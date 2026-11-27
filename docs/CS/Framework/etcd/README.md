@@ -110,7 +110,7 @@ digraph etcd_index {
 
 - **启动与生命周期** —— [boot](/docs/CS/Framework/etcd/boot.md)：构建部署、整体架构、v2/v3 数据模型、`start → startEtcd → NewServer → serveClients → run` 启动链，以及启动时如何把外置 Raft 接线进来。
 - **请求处理路径** —— [request](/docs/CS/Framework/etcd/request.md)：gRPC 拦截器、`KVServer`、quota 请求限流（`ErrTooManyRequests` / `MaxRequestBytes` / 7s 超时），以及 `get` / `put` 在 etcd 内部的全链路（propose → Raft → apply → 通知客户端）。
-- **跨层主链** —— [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)：以 v3.7.2 源码贯通 proposal、Raft `Ready`、apply、MVCC 提交、watch/read 与恢复，重点解释 committed/applied、三套序号、请求超时、WAL/backend 持久化和 compaction 崩溃恢复。
+- **跨层主链** —— [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)：以 3.7 系列源码贯通 proposal、Raft `Ready`、apply、MVCC 提交、watch/read 与恢复，重点解释 committed/applied、三套序号、请求超时、WAL/backend 持久化和 compaction 崩溃恢复。
 - **高层特性** —— [features](/docs/CS/Framework/etcd/features.md)：基于 etcd 的服务发现原理与 Apache APISIX 实战、v3 迷你事务（Txn）与 ACID。更完整的横向对比见 [compare](/docs/CS/Framework/etcd/compare.md)。
 
 如果需要把 etcd 作为库嵌进自己的进程，而不是独立部署，看 [embed](/docs/CS/Framework/etcd/embed.md)（`server/embed` 模块，3.5 起稳定）。
@@ -154,8 +154,8 @@ etcd 的一致性由 [raft](/docs/CS/Framework/etcd/raft.md) 提供——日志�
 ## References
 
 1. [etcd 官方文档](https://etcd.io/docs/)
-2. [etcd v3.7.2 - EtcdServer](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/server.go)
-3. [etcd v3.7.2 - Raft Ready processing](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/raft.go)
-4. [etcd v3.7.2 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore_txn.go)
-5. [etcd v3.7.2 - Bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/bootstrap.go)
+2. [etcd v3.7.4 - EtcdServer](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/server.go)
+3. [etcd v3.7.4 - Raft Ready processing](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/raft.go)
+4. [etcd v3.7.4 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore_txn.go)
+5. [etcd v3.7.4 - Bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/bootstrap.go)
 6. [etcd Documentation - Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)

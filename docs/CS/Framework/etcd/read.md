@@ -451,25 +451,12 @@ func uint64ToBigEndianBytes(number uint64) []byte {
 
 ## Links
 
-- [client（读请求的重试语义）](/docs/CS/Framework/etcd/client.md)
 - [MVCC（状态机视图与 revision）](/docs/CS/Framework/etcd/MVCC.md)
-- [watch（与读共享的 MVCC 状态）](/docs/CS/Framework/etcd/watch.md)
-
-## References
-
-1. [etcd v3.7.2 source - EtcdServer.Range](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/v3_server.go)
-2. [etcd v3.7.2 source - linearizable read loop](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/read/read.go)
-| 层 | 讲什么 |
-| :--- | :--- |
-| [raft](/docs/CS/Framework/etcd/raft.md) | `Ready` 五步、`ReadStates` 只取最后一个并写入 `readStateC`、WAL 落盘 |
-| 本文 | `Range` 何时触发、`LinearizableReadLoop` 如何聚合多读、`appliedIndex` 如何通过 `ApplyWait` 等待、leader 变更如何转成可重试错误 |
-
-## Links
-
+- [client（读请求的重试语义）](/docs/CS/Framework/etcd/client.md)
 - [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
 - [request（get/put 消息处理全链路）](/docs/CS/Framework/etcd/request.md)
+- [watch（与读共享的 MVCC 状态）](/docs/CS/Framework/etcd/watch.md)
 - [watch（与读共享的 MVCC 视图）](/docs/CS/Framework/etcd/watch.md)
-- [client（读请求的重试语义）](/docs/CS/Framework/etcd/client.md)
 
 ## References
 
@@ -477,3 +464,4 @@ func uint64ToBigEndianBytes(number uint64) []byte {
 2. [etcd v3.7.4 源码（server/etcdserver/read/util.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/read/util.go)
 3. [etcd v3.7.4 源码（server/etcdserver/v3_server.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/v3_server.go)
 4. [etcd v3.7.4 源码（server/etcdserver/server.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/server.go)
+

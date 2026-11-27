@@ -326,7 +326,6 @@ func (g *generation) walk(f func(rev Revision) bool) int {
 	ki.generations = ki.generations[genIdx:]
 }
 
-
 ## v3.7.2 Differences
 
 v3.4.9 的片段有助于理解布局，但直接照搬类型与压缩行为会得到过时结论：
@@ -373,36 +372,15 @@ MVCC 与 [compact](/docs/CS/Framework/etcd/compact.md) 只能删除 key-value �
 ## Links
 
 - [Core_Mechanisms（backend 提交与恢复边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
-- [MVCC（多版本并发控制）](/docs/CS/Framework/etcd/MVCC.md)
-- [cluster（磁盘数据布局）](/docs/CS/Framework/etcd/cluster.md)
-- [tuning（--backend-batch-interval / --backend-batch-limit）](/docs/CS/Framework/etcd/tuning.md)
-
-## References
-
-1. [etcd mvcc/revision.go (v3.4.9)](https://github.com/etcd-io/etcd/blob/v3.4.9/mvcc/revision.go)
-2. [etcd mvcc/kvstore.go (v3.4.9)](https://github.com/etcd-io/etcd/blob/v3.4.9/mvcc/kvstore.go)
-3. [etcd mvcc/kvstore_txn.go (v3.4.9)](https://github.com/etcd-io/etcd/blob/v3.4.9/mvcc/kvstore_txn.go)
-4. [etcd mvcc/key_index.go (v3.4.9)](https://github.com/etcd-io/etcd/blob/v3.4.9/mvcc/key_index.go)
-5. [bbolt (Bolt 的派生分支)](https://github.com/etcd-io/bbolt)
-6. [etcd Documentation - Maintenance](https://etcd.io/docs/v3.7/op-guide/maintenance/)
-7. [etcd 3.5.9 源代码分析](https://www.cnblogs.com/janeysj/p/17401891.html)
-8. [etcd v3.7.2 - Revision and backend key encoding](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/revision.go)
-9. [etcd v3.7.2 - Backend read transaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/backend/read_tx.go)
-10. [etcd v3.7.2 - Backend batch transaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/backend/batch_tx.go)
-11. [etcd v3.7.2 - MVCC key index](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/key_index.go)
-唯一的回收方式是 **defrag**：重建紧凑 db 并原子替换，丢弃空闲页。`etcdctl defrag` 正是干这个，它是**阻塞操作**（期间该节点不响应请求），生产上要逐台执行。完整处置流程见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md) 的 NOSPACE 章节。
-
-> [!NOTE]
-> freelist 有 O(N) 问题：频繁删除大 value 的 key 会把大量 page 释放进 freelist，扫描成本随空闲页数线性增长，碎片过多时 compaction 本身会变慢。这也是 [monitoring](/docs/CS/Framework/etcd/monitoring.md) 里 `etcdDatabaseHighFragmentationRatio` 告警要提前发现的原因。
-
-## Links
-
-- [treeIndex](/docs/CS/Framework/etcd/treeIndex.md)
 - [MVCC](/docs/CS/Framework/etcd/MVCC.md)
-- [compact](/docs/CS/Framework/etcd/compact.md)
-- [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)
+- [MVCC（多版本并发控制）](/docs/CS/Framework/etcd/MVCC.md)
 - [cluster](/docs/CS/Framework/etcd/cluster.md)
+- [cluster（磁盘数据布局）](/docs/CS/Framework/etcd/cluster.md)
+- [compact](/docs/CS/Framework/etcd/compact.md)
+- [treeIndex](/docs/CS/Framework/etcd/treeIndex.md)
+- [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)
 - [tuning](/docs/CS/Framework/etcd/tuning.md)
+- [tuning（--backend-batch-interval / --backend-batch-limit）](/docs/CS/Framework/etcd/tuning.md)
 
 ## References
 
@@ -411,3 +389,4 @@ MVCC 与 [compact](/docs/CS/Framework/etcd/compact.md) 只能删除 key-value �
 3. [etcd v3.7.4 源码（server/storage/mvcc/kvstore_txn.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore_txn.go)
 4. [etcd v3.7.4 源码（server/storage/mvcc/key_index.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/key_index.go)
 5. [bbolt（Bolt 的派生分支）](https://github.com/etcd-io/bbolt)
+

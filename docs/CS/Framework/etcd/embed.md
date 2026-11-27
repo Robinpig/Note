@@ -4,7 +4,7 @@
 
 `go.etcd.io/etcd/server/v3/embed`（3.5 起位于 `server/embed` module，旧版是 `go.etcd.io/etcd/embed`）把 etcd 作为**库**嵌入 Go 程序，而不是依赖外部二进制。典型场景：单测里起一个临时目录的 etcd、把 etcd 作为单二进制应用的内置存储、或简化部署。
 
-etcd 枢纽只保留版本与导航；启动链细节在 [boot](/docs/CS/Framework/etcd/boot.md)。本文补全 embed 的生命周期与字段，所有字段名与默认值以 **v3.7.2** 的 `server/embed/config.go` 为准。
+etcd 枢纽只保留版本与导航；启动链细节在 [boot](/docs/CS/Framework/etcd/boot.md)。本文补全 embed 的生命周期与字段，所有字段名与默认值以 **3.7.4** 的 `server/embed/config.go`（commit 2e8a5c99）为准。
 > 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下字段名与默认值取自该 tag 的 `server/embed/config.go` / `etcd.go`。
 
 从源码核实的反直觉点：
@@ -148,7 +148,7 @@ if cfg.ElectionMs > maxElectionMs {
 | `MaxWalFiles` | `--max-wals` | **5** | 保留 WAL 文件数 |
 
 > [!NOTE]
-> `SnapshotCount=10000` 是 **Raft 层**的落盘快照阈值：`appliedi - diskSnapshotIndex > SnapshotCount` 时才触发，因此实际是超过 10000 条而非恰好第 10000 条。3.6 起默认值从 100000 降到 10000，v3.7.2 保持该值。它不等于 V2 后端快照逻辑，也不控制 MVCC 历史；后者靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact/defrag。
+> `SnapshotCount=10000` 是 **Raft 层**的落盘快照阈值：`appliedi - diskSnapshotIndex > SnapshotCount` 时才触发，因此实际是超过 10000 条而非恰好第 10000 条。3.6 起默认值从 100000 降到 10000，3.7 系列保持该值。它不等于 V2 后端快照逻辑，也不控制 MVCC 历史；后者靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact/defrag。
 > `SnapshotCount=10000` 是 **Raft 层**快照频率（压缩 raft log），3.6 起从 100000 降下。MVCC 历史靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact/defrag 回收，两者不是一回事——调 `--snapshot-count` 改的是 Raft 日志而非 MVCC 历史。
 
 ### Security and Compaction
@@ -170,25 +170,14 @@ if cfg.ElectionMs > maxElectionMs {
 
 ## Links
 
-- [etcd（启动流程里的 embed 调用点）](/docs/CS/Framework/etcd/etcd.md)
 - [Core_Mechanisms（backend、WAL 与 snapshot 的持久边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
-- [cluster（数据目录布局 member/snap、member/wal）](/docs/CS/Framework/etcd/cluster.md)
 - [boltdb（后端存储引擎）](/docs/CS/Framework/etcd/boltdb.md)
-
-## References
-
-1. [etcd v3.7.2 - StartEtcd and lifecycle](https://github.com/etcd-io/etcd/blob/v3.7.2/server/embed/etcd.go)
-2. [etcd v3.7.2 - Config fields and defaults](https://github.com/etcd-io/etcd/blob/v3.7.2/server/embed/config.go)
-3. [Embedding etcd in a Go Application](https://etcd.io/docs/v3.7/dev-guide/golang_embed_pkg/)
-- [etcd](/docs/CS/Framework/etcd/etcd.md)
-- [cluster](/docs/CS/Framework/etcd/cluster.md)
-- [boltdb](/docs/CS/Framework/etcd/boltdb.md)
-- [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)
-- [security](/docs/CS/Framework/etcd/security.md)
-- [tuning](/docs/CS/Framework/etcd/tuning.md)
+- [cluster（数据目录布局 member/snap、member/wal）](/docs/CS/Framework/etcd/cluster.md)
+- [etcd（启动流程里的 embed 调用点）](/docs/CS/Framework/etcd/etcd.md)
 
 ## References
 
 1. [etcd v3.7.4 源码（server/embed/etcd.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/embed/etcd.go)
 2. [etcd v3.7.4 源码（server/embed/config.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/embed/config.go)
 3. [etcd Documentation - Embedded etcd](https://etcd.io/docs/v3.7/integrations/embed/)
+

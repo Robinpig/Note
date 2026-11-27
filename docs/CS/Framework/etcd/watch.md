@@ -3,7 +3,7 @@
 ## Introduction
 
 > [!NOTE]
-> 本篇以 **etcd v3.7.2** 为源码基线。`watchableStore` 的 channel 容量、批量同步和 victim 重试常量均以该版本为准；跨层的事件发布边界见 [MVCC](/docs/CS/Framework/etcd/MVCC.md)。
+> 本篇以 **etcd 3.7.4**（commit 2e8a5c99）为源码基线。`watchableStore` 的 channel 容量、批量同步和 victim 重试常量均以该版本为准；跨层的事件发布边界见 [MVCC](/docs/CS/Framework/etcd/MVCC.md)。
 
 在etcd v2 Watch机制实现中，使用的是HTTP/1.x协议，实现简单、兼容性好，每个watcher对应一个TCP连接。client通过HTTP/1.1协议长连接定时轮询server，获取最新的数据变化事件。
 然而当你的watcher成千上万的时，即使集群空负载，大量轮询也会产生一定的QPS，server端会消耗大量的socket、内存等资源，导致etcd的扩展性、稳定性无法满足Kubernetes等业务场景诉求
@@ -120,7 +120,6 @@ func (eb *eventBatch) add(ev mvccpb.Event) {
 
 WatchResponse表示一次响应
 
-
 ```go
 type WatchResponse struct {
     Header *ResponseHeader `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
@@ -154,14 +153,12 @@ type WatchResponse struct {
 }
 ```
 
-
 ## Watch Request Flow
 
 当你通过etcdctl或API发起一个watch key请求的时候，etcd的gRPCWatchServer收到watch请求后，会创建一个serverWatchStream, 它负责接收client的gRPC Stream的create/cancel watcher请求(recvLoop goroutine)，并将从MVCC模块接收的Watch事件转发给client(sendLoop goroutine)。
 当serverWatchStream收到create watcher请求后，serverWatchStream会调用MVCC模块的WatchStream子模块分配一个watcher id，并将watcher注册到MVCC的WatchableKV模块。
 在etcd启动的时候，WatchableKV模块会运行syncWatchersLoop和syncVictimsLoop goroutine，分别负责不同场景下的事件推送，它们也是Watch特性可靠性的核心之一。
 从架构图中你可以看到Watch特性的核心实现是WatchableKV模块
-
 
 ```go
 type WatchableKV interface {
@@ -323,7 +320,7 @@ func (s *watchableStore) Write(trace *traceutil.Trace) TxnWrite {
 }
 ```
 
-接收 Watch 事件的 channel 由 `NewWatchStream` 创建，v3.7.2 默认 buffer 容量为 **128**（`chanBufLen`），不是旧笔记中的 1024。若 channel 已满，etcd 不会丢弃待发送事件，而是把 watcher 从 synced/unsynced 分组中移出，将 watcher 与事件批次保存为 victim，交给异步机制重试。
+接收 Watch 事件的 channel 由 `NewWatchStream` 创建，3.7 默认 buffer 容量为 **128**（`chanBufLen`），不是旧笔记中的 1024。若 channel 已满，etcd 不会丢弃待发送事件，而是把 watcher 从 synced/unsynced 分组中移出，将 watcher 与事件批次保存为 victim，交给异步机制重试。
 
 `notify` 在修改事务结束时同步调用，必须轻量、高性能且不阻塞，否则会严重影响集群写性能。
 若网络波动、CPU 高负载等异常使 watcher 进入 victim 集合，WatchableKV 启动的两个异步 goroutine 中，`syncVictimsLoop` 负责推送慢 watcher 积压的事件。
@@ -343,86 +340,6 @@ backend 恢复时，`watchableStore.Restore` 把 synced watcher 移到 unsynced 
 
 ## Fast Event Matching
 etcd 使用 map 记录监听单个 key 的 watcher。Watch 也支持 key 范围与前缀，因此 etcd 还用区间树保存监听区间；区间的 value 是共享该区间的 watcher 集合。事件产生时，先查单 key map，再查与事件 key 相交的所有区间，从这些区间取出 watcher 集合。
-
-## Links
-
-- [etcd](/docs/CS/Framework/etcd/etcd.md)
-- [Core_Mechanisms（Apply → MVCC → Watch 的发布边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
-- [compact（历史水位与 CompactRevision）](/docs/CS/Framework/etcd/compact.md)
-- [troubleshooting（revision 已被压缩导致 watch 失效）](/docs/CS/Framework/etcd/troubleshooting.md)
-
-## References
-
-- [etcd v3.7.2 - watchable store](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store.go)
-- [etcd v3.7.2 - watcher group](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watcher_group.go)
-- [etcd v3.7.2 - watch transaction publication](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store_txn.go)
-- [etcd v3.7.2 - gRPC watch server](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/v3rpc/watch.go)
-`notify` 只匹配 synced 组：投递成功的 watcher 继续留在 synced，失败的打 `victim` 标记并移出；无论成功与否都把 `minRev` 更新为 `rev + 1`。
-
-```go
-func (s *watchableStore) notify(rev int64, evs []*mvccpb.Event) {
-	victim := make(watcherBatch)
-	for w, eb := range newWatcherBatch(&s.synced, evs) {
-		if eb.revs != 1 {
-			s.store.lg.Panic(
-				"unexpected multiple revisions in watch notification",
-				zap.Int("number-of-revisions", eb.revs),
-			)
-		}
-		if w.send(WatchResponse{WatchID: w.id, Events: eb.evs, Revision: rev}) {
-			pendingEventsGauge.Add(float64(len(eb.evs)))
-		} else {
-			// move slow watcher to victims
-			w.victim = true
-			victim[w] = eb
-			s.synced.delete(w)
-			slowWatcherGauge.Inc()
-		}
-		// always update minRev
-		// in case 'send' returns true and watcher stays synced, this is needed for Restore when all watchers become unsynced
-		// in case 'send' returns false, this is needed for syncWatchers
-		w.minRev = rev + 1
-	}
-	s.addVictim(victim)
-}
-```
-
-`watcher.send` 先过 filter，再做非阻塞投递；如果所有事件都被过滤掉，当作「无事可做」返回 true：
-
-```go
-func (w *watcher) send(wr WatchResponse) bool {
-	progressEvent := len(wr.Events) == 0
-
-	if len(w.fcs) != 0 {
-		ne := make([]*mvccpb.Event, 0, len(wr.Events))
-		for i := range wr.Events {
-			filtered := false
-			for _, filter := range w.fcs {
-				if filter(wr.Events[i]) {
-					filtered = true
-					break
-				}
-			}
-			if !filtered {
-				ne = append(ne, wr.Events[i])
-			}
-		}
-		wr.Events = ne
-	}
-	// ... 省略 verify.Verify 的 startRev 断言 ...
-
-	// if all events are filtered out, we should send nothing.
-	if !progressEvent && len(wr.Events) == 0 {
-		return true
-	}
-	select {
-	case w.ch <- wr:
-		return true
-	default:
-		return false
-	}
-}
-```
 
 ## Slow Watchers and Historical Sync
 
@@ -551,10 +468,14 @@ func (eb *eventBatch) add(ev *mvccpb.Event) {
 
 ## Links
 
+- [Core_Mechanisms（Apply → MVCC → Watch 的发布边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
+- [client（断线重连与 revision 续传）](/docs/CS/Framework/etcd/client.md)
+- [compact（CompactRevision 的成因）](/docs/CS/Framework/etcd/compact.md)
+- [compact（历史水位与 CompactRevision）](/docs/CS/Framework/etcd/compact.md)
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
 - [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
 - [read（与 watch 共享的 MVCC 视图）](/docs/CS/Framework/etcd/read.md)
-- [compact（CompactRevision 的成因）](/docs/CS/Framework/etcd/compact.md)
-- [client（断线重连与 revision 续传）](/docs/CS/Framework/etcd/client.md)
+- [troubleshooting（revision 已被压缩导致 watch 失效）](/docs/CS/Framework/etcd/troubleshooting.md)
 
 ## References
 
@@ -564,3 +485,4 @@ func (eb *eventBatch) add(ev *mvccpb.Event) {
 4. [etcd v3.7.4 源码（server/storage/mvcc/watcher.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/watcher.go)
 5. [etcd v3.7.4 源码（server/etcdserver/api/v3rpc/watch.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/api/v3rpc/watch.go)
 6. [etcd v3.7.4 源码（server/etcdserver/api/v2store/event_history.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/api/v2store/event_history.go)
+

@@ -450,7 +450,7 @@ func isPriorityRequest(r *pb.InternalRaftRequest) bool {
 
 ### 消息入口
 
-一个 v3.7.2 etcd 节点运行后，主要有 3 类消息入口：
+一个 3.7 etcd 节点运行后，主要有 3 类消息入口：
 
 1. **client 的 gRPC 调用**：启动时把 quota 增强后的 `KVServer` 注册到 gRPC server；消息解析完后调用 `Range`/`Put`/`DeleteRange`/`Txn`/`Compact`，最终落到 `EtcdServer` 的实现。
 2. **peer 的 Raft 消息**：每个 member 通过 `rafthttp.Transport` 与其它成员通信，使用 HTTP/2 流与 POST，而不是 gRPC；`streamReader` 的 `recvc`/`propc` 队列收到消息后交给 `raftNode.Process`。
@@ -568,20 +568,10 @@ digraph RequestWritePath {
 
 ## Links
 
-- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
 - [boot（启动与生命周期）](/docs/CS/Framework/etcd/boot.md)
+- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
 - [net（gRPC 传输与 Peer）](/docs/CS/Framework/etcd/net.md)
 - [troubleshooting（NOSPACE / slow apply）](/docs/CS/Framework/etcd/troubleshooting.md)
-
-## References
-
-1. [etcd v3.7.2 - gRPC KV service](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/v3rpc/key.go)
-2. [etcd v3.7.2 - gRPC interceptors](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/v3rpc/interceptor.go)
-3. [etcd v3.7.2 - EtcdServer request processing](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/v3_server.go)
-4. [etcd v3.7.2 - apply dispatcher](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/apply/apply.go)
-5. [etcd v3.7.2 - quota applier](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/apply/quota.go)
-- [MVCC（revision 与 apply 落库）](/docs/CS/Framework/etcd/MVCC.md)
-- [tuning（quota 与 expensive request 调优）](/docs/CS/Framework/etcd/tuning.md)
 
 ## References
 
@@ -591,3 +581,4 @@ digraph RequestWritePath {
 4. [etcd v3.7.4 源码（server/etcdserver/api/v3rpc/quota.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/api/v3rpc/quota.go)
 5. [etcd v3.7.4 源码（server/etcdserver/v3_server.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/v3_server.go)
 6. [etcd v3.7.4 源码（server/etcdserver/util.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/util.go)
+

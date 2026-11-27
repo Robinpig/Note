@@ -98,6 +98,10 @@ digraph framework_index {
 - [gorm](/docs/CS/Framework/gorm.md)：Go ORM 框架。
 - [PydanticAI](/docs/CS/AI/LLM/LangTool/PydanticAI.md)：Python 侧的类型驱动 AI Agent 框架。
 
+## AI Agent CLI
+
+- [Claude Code Snapshot](/docs/CS/Framework/ClaudeCodeSnapshot/ClaudeCodeSnapshot.md)：Claude Code CLI（Anthropic 终端 AI 编码助手）源码快照深挖——查询引擎主循环、40+ 工具系统、六层权限模式、Agent Swarm（tmux/iTerm2/InProcess 四种 backend）、Bridge 协议（IDE 集成 WebSocket + JWT）、系统提示词组装优先级。源码快照来自 2026-03 npm sourcemap 泄露，TypeScript + Bun + React/Ink。分册：[Engine](/docs/CS/Framework/ClaudeCodeSnapshot/Engine.md)、[Tool_System](/docs/CS/Framework/ClaudeCodeSnapshot/Tool_System.md)、[Permission_System](/docs/CS/Framework/ClaudeCodeSnapshot/Permission_System.md)、[Agent_Swarm](/docs/CS/Framework/ClaudeCodeSnapshot/Agent_Swarm.md)、[Bridge](/docs/CS/Framework/ClaudeCodeSnapshot/Bridge.md)、[System_Prompt](/docs/CS/Framework/ClaudeCodeSnapshot/System_Prompt.md)。
+
 ## Links
 
 - [CS 主目录](/docs/CS/CS.md)

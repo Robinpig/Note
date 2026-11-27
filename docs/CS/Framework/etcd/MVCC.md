@@ -7,7 +7,7 @@ etcd v3 不是“把全部数据加载进内存”的内存数据库。它把**�
 etcd v2 则是内存数据库：整个 store 由大锁保护，持久化主要依赖把内存状态序列化为快照。它的读写锁竞争明显，watch 又只保留固定长度的历史事件窗口；写请求较多或网络抖动时，窗口淘汰会迫使客户端重新全量拉取。v3 用 MVCC 同时解决了历史版本、多 key 事务和 watch 回放问题。
 
 > [!NOTE]
-> 本篇以 **etcd v3.7.2** 为源码基线。跨模块的 `Propose → Raft → Apply → MVCC` 顺序见 [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)；这里只展开状态机内部的数据模型、事务与可见性边界。
+> 本篇以 **etcd 3.7.4**（commit 2e8a5c99）为源码基线。跨模块的 `Propose → Raft → Apply → MVCC` 顺序见 [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)；这里只展开状态机内部的数据模型、事务与可见性边界。
 
 ## Components
 
@@ -584,23 +584,8 @@ func (tw *storeTxnWrite) End() {
 
 NOSPACE 的一个关键细节是：quota applier 先执行 Put，再根据入口空间预算返回 `ErrNoSpace`，所以触发配额的写可能已经生效；NOSPACE Alarm 本身也要经 Raft apply，成员才进入拒绝后续写入的状态。请求超时同样只清理 waiter，不撤回已提交 entry。详细入口、限流和告警顺序见 [request](/docs/CS/Framework/etcd/request.md) 与 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)。
 
-## Links
-
-- [treeIndex（用户 key 与 revision 代际索引）](/docs/CS/Framework/etcd/treeIndex.md)
-- [read（线性读如何等待 apply）](/docs/CS/Framework/etcd/read.md)
-- [watch（事件发布、历史回放与 victim）](/docs/CS/Framework/etcd/watch.md)
-- [concurrency（STM 的 readSet 依赖 revision）](/docs/CS/Framework/etcd/concurrency.md)
-
-## References
-
-- [etcd v3.7.2 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore_txn.go)
-- [etcd v3.7.2 - revision encoding](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/revision.go)
-- [etcd v3.7.2 - key index](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/key_index.go)
-- [etcd v3.7.2 - backend read transaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/backend/read_tx.go)
-- [etcd v3.7.2 - backend batch transaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/backend/batch_tx.go)
-- [etcd v3.7.2 - watch transaction publication](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store_txn.go)
-- [etcd v3.7.2 - MVCC restore and compaction metadata](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore.go)
 ## Quota, Alarm and Compaction
+
 
 bbolt 只有一个 `key` bucket 承载所有用户数据，etcd 不做分片。配额常量定义了软默认与建议上限：
 
@@ -619,16 +604,21 @@ const (
 
 compact 负责回收历史版本：它把过期 revision 从 `treeIndex` 与 bbolt 中裁掉，但只是把空间标记为 Free 供后续复用，**不会缩小 db 文件**；要真正回收磁盘得跑 defrag，它会重写整个 db，对服务影响较大，不建议在生产频繁执行。配额设为 `0` 走 2GB 默认，设为负数则禁用配额，可能让 db 失控。
 
+
 ## Links
 
-- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
-- [treeIndex（内存索引与 generation）](/docs/CS/Framework/etcd/treeIndex.md)
+
 - [boltdb（底层存储结构）](/docs/CS/Framework/etcd/boltdb.md)
 - [compact（历史版本回收）](/docs/CS/Framework/etcd/compact.md)
+- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
 - [lease（Put 时的 Attach / Detach）](/docs/CS/Framework/etcd/lease.md)
-- [concurrency（STM 的 revision 依赖）](/docs/CS/Framework/etcd/concurrency.md)
+- [read（线性读如何等待 apply）](/docs/CS/Framework/etcd/read.md)
+- [treeIndex（用户 key 与 revision 代际索引）](/docs/CS/Framework/etcd/treeIndex.md)
+- [treeIndex（内存索引与 generation）](/docs/CS/Framework/etcd/treeIndex.md)
+- [watch（事件发布、历史回放与 victim）](/docs/CS/Framework/etcd/watch.md)
 
 ## References
+
 
 1. [etcd v3.7.4 源码（server/storage/mvcc/revision.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/revision.go)
 2. [etcd v3.7.4 源码（server/storage/mvcc/index.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/index.go)

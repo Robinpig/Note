@@ -250,6 +250,7 @@ Docker、Kubernetes、CNI、Ingress、Helm
 - **Compute and Storage Engines**：[Flink](/docs/CS/Framework/Flink/Flink.md)、[Spark](/docs/CS/Framework/Spark/Spark.md)、[Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md)、[ES](/docs/CS/Framework/ES/ES.md)、[BookKeeper](/docs/CS/Framework/BookKeeper/BookKeeper.md)（[Ledger](/docs/CS/Framework/BookKeeper/Ledger.md)、[Write](/docs/CS/Framework/BookKeeper/Write.md)、[Read](/docs/CS/Framework/BookKeeper/Read.md)、[Storage](/docs/CS/Framework/BookKeeper/Storage.md)、[Cluster](/docs/CS/Framework/BookKeeper/Cluster.md)、[Ops](/docs/CS/Framework/BookKeeper/Ops.md)）
 - **Job Scheduling**：[Job](/docs/CS/Framework/Job/Job.md)（分布式任务调度枢纽）——[Quartz](/docs/CS/Framework/Job/Quartz.md)（[集群](/docs/CS/Framework/Job/Quartz/Clustering.md)）、[xxl-job](/docs/CS/Framework/Job/xxl-job.md)（[执行器](/docs/CS/Framework/Job/xxl-job/Executor.md) / [调度中心](/docs/CS/Framework/Job/xxl-job/Scheduler.md) / [触发链路](/docs/CS/Framework/Job/xxl-job/Trigger.md)）、[ElasticJob](/docs/CS/Framework/Job/ElasticJob.md)、[PowerJob](/docs/CS/Framework/Job/PowerJob.md)、[DolphinScheduler](/docs/CS/Framework/Job/DolphinScheduler.md)
 - **Go / Python**：[gorm](/docs/CS/Framework/gorm.md)、[kitex](/docs/CS/Framework/kitex.md)、[evio](/docs/CS/Framework/evio.md)、[Netpoll](/docs/CS/Framework/Netpoll.md)、[FastAPI](/docs/CS/Framework/FastAPI.md)
+- **AI Agent CLI**：[Claude Code Snapshot](/docs/CS/Framework/ClaudeCodeSnapshot/ClaudeCodeSnapshot.md)（Claude Code 源码快照深挖——查询引擎、工具系统、权限模式、Agent Swarm、Bridge 协议、系统提示词组装）
 
 ### Developer Tooling
 

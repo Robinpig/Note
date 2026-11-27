@@ -3,7 +3,7 @@
 ## Introduction
 
 > [!NOTE]
-> 本篇以 **etcd v3.7.2** 为源码基线。compact 回收的是 MVCC 历史版本，不是 Raft log snapshot，也不会直接缩小 bbolt 文件。
+> 本篇以 **etcd 3.7.4**（commit 2e8a5c99）为源码基线。compact 回收的是 MVCC 历史版本，不是 Raft log snapshot，也不会直接缩小 bbolt 文件。
 
 Compact（压缩）负责回收 [MVCC](/docs/CS/Framework/etcd/MVCC.md) 不断累积的历史版本占用的空间。etcd 保留每个 key 的完整修改历史，若不定期压缩，[boltdb](/docs/CS/Framework/etcd/boltdb.md) 的 db 文件会持续膨胀直至触发 `NOSPACE` alarm。压缩既可由客户端 API 人工发起，也可配置为自动周期/按版本执行。
 
@@ -21,7 +21,7 @@ Compact（压缩）负责回收 [MVCC](/docs/CS/Framework/etcd/MVCC.md) 不断�
 
 ## Compaction Phases
 
-v3.7.2 把一次 compaction 拆成逻辑水位、索引压缩、物理删除和完成标记四个阶段：
+3.7 把一次 compaction 拆成逻辑水位、索引压缩、物理删除和完成标记四个阶段：
 
 1. **Advance Logical Watermark**：在 `revMu` 保护下检查目标 revision，更新内存 `compactMainRev`，把 scheduled compact revision 写入 meta bucket，并立即 `ForceCommit`。从这一刻起，早于该水位的读会被拒绝，即使历史记录尚未删完。
 2. **Compact Tree Index**：FIFO scheduler 调用 `kvindex.Compact`，裁剪每个 key 不再需要的 revision 代际，并计算出必须保留的 revision 集合 `keep`。
@@ -201,23 +201,10 @@ func (ki *keyIndex) compact(lg *zap.Logger, atRev int64, available map[Revision]
 ## Links
 
 - [Core_Mechanisms（compaction 的持久化与恢复顺序）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
+- [concurrency（STM readSet 受历史压缩影响）](/docs/CS/Framework/etcd/concurrency.md)
 - [etcd](/docs/CS/Framework/etcd/etcd.md)
 - [troubleshooting（NOSPACE 处置）](/docs/CS/Framework/etcd/troubleshooting.md)
 - [tuning（--auto-compaction-mode / --quota-backend-bytes）](/docs/CS/Framework/etcd/tuning.md)
-- [concurrency（STM readSet 受历史压缩影响）](/docs/CS/Framework/etcd/concurrency.md)
-
-## References
-
-- [etcd v3.7.2 - MVCC compaction scheduling and restore](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore.go)
-- [etcd v3.7.2 - physical compaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore_compaction.go)
-- [etcd v3.7.2 - key index compaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/key_index.go)
-- [etcd v3.7.2 - Compaction RPC](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/v3_server.go)
-- [MVCC](/docs/CS/Framework/etcd/MVCC.md)
-- [boltdb](/docs/CS/Framework/etcd/boltdb.md)
-- [treeIndex](/docs/CS/Framework/etcd/treeIndex.md)
-- [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)
-- [tuning](/docs/CS/Framework/etcd/tuning.md)
-- [concurrency](/docs/CS/Framework/etcd/concurrency.md)
 
 ## References
 
@@ -225,3 +212,4 @@ func (ki *keyIndex) compact(lg *zap.Logger, atRev int64, available map[Revision]
 2. [etcd v3.7.4 源码（server/storage/mvcc/key_index.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/key_index.go)
 3. [etcd v3.7.4 源码（server/storage/mvcc/kvstore.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore.go)
 4. [etcd Documentation - Maintenance](https://etcd.io/docs/v3.7/op-guide/maintenance/)
+

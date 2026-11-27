@@ -2,7 +2,7 @@
 
 ## Introduction
 
-[etcd](/docs/CS/Framework/etcd/etcd.md) 是版本与分层导航枢纽。本文列出**可直接改的运维 flag 与默认值**，并给每项的适用场景与风险。默认值以 **v3.7.2** 的 `server/embed/config.go` 与 `server/etcdserver/server.go` 为准；涉及版本变化时单独标注。
+[etcd](/docs/CS/Framework/etcd/etcd.md) 是版本与分层导航枢纽。本文列出**可直接改的运维 flag 与默认值**，并给每项的适用场景与风险。默认值以 **3.7.4** 的 `server/embed/config.go` 与 `server/etcdserver/server.go`（commit 2e8a5c99）为准；涉及版本变化时单独标注。
 
 > [!NOTE]
 > 调优的优先级：先保证磁盘 I/O 与网络，再动下面这些 flag。绝大多数 3/5/7 节点集群用默认就能跑好；flag 主要解决"单 key 大值 / 高频写 / 跨数据中心高 RTT / 磁盘慢"这几类问题。
@@ -43,7 +43,7 @@ DefaultMaxRequestBytes             = 1.5 * 1024 * 1024
 | `--max-wals` | **5** (`DefaultMaxWALs`) | 保留的 WAL 文件数 |
 
 > [!NOTE]
-> `--snapshot-count=10000` 是 **Raft 层**日志压缩频率，与 MVCC 历史无关。3.6 起默认值从 100000 降到 10000，v3.7.2 保持 10000；这不是 V2 后端快照逻辑。想回收 MVCC 历史空间要靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact + defrag，而不是调这个 flag。`--max-snapshots` / `--max-wals` 调小省磁盘、调大便于故障回滚与调试。
+> `--snapshot-count=10000` 是 **Raft 层**日志压缩频率，与 MVCC 历史无关。3.6 起默认值从 100000 降到 10000，3.7 系列保持 10000；这不是 V2 后端快照逻辑。想回收 MVCC 历史空间要靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact + defrag，而不是调这个 flag。`--max-snapshots` / `--max-wals` 调小省磁盘、调大便于故障回滚与调试。
 > `--snapshot-count` 是 **Raft 层**日志压缩频率，与 MVCC 历史无关。早期 V2 后端"每 10,000 次变更做快照"的旧值与当前的 100000/10000 不是一回事——3.7.4 当前是 10000。想回收 MVCC 历史空间要靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact + defrag，而不是调这个 flag。`--max-snapshots` / `--max-wals` 调小省磁盘、调大便于故障回滚与调试。
 
 ## Backend Batching
@@ -111,33 +111,6 @@ Raft 保证同一 term 最多一个 leader，且写提案必须获得多数派�
 
 `--snapshot-count` 控制 Raft 日志快照频率，不控制 MVCC 历史保留。长期写入的集群还应配置 auto-compaction，并在需要回收 bbolt 空闲页时执行 defrag；三者分别解决日志增长、历史版本增长和文件空闲页问题，不能互相替代。
 
-## Links
-
-- [Core_Mechanisms（apply、WAL 与 backend 的延迟边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
-- [raft（心跳、选举与日志复制）](/docs/CS/Framework/etcd/raft.md)
-- [cluster（成员变更与 quorum）](/docs/CS/Framework/etcd/cluster.md)
-
-## References
-
-1. [etcd v3.7.2 source - server/embed/config.go](https://github.com/etcd-io/etcd/blob/v3.7.2/server/embed/config.go)
-2. [etcd v3.7.2 source - server/etcdserver/server.go](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/server.go)
-3. [etcd Documentation - Configuration](https://etcd.io/docs/v3.7/op-guide/configuration/)
-`Config.Verify()` 强制这些比例，源码里的校验：
-
-```go
-if cfg.ElectionMs == 0 {
-	return fmt.Errorf("--election-timeout must be >0 (set to %dms)", cfg.ElectionMs)
-}
-if 5*cfg.TickMs > cfg.ElectionMs {
-	return fmt.Errorf("--election-timeout[%vms] should be at least as 5 times as --heartbeat-interval[%vms]", cfg.ElectionMs, cfg.TickMs)
-}
-if cfg.ElectionMs > maxElectionMs { // maxElectionMs = 50000
-	return fmt.Errorf("--election-timeout[%vms] is too long, and should be set less than %vms", cfg.ElectionMs, maxElectionMs)
-}
-```
-
-跨数据中心、RTT 大时按 `heartbeat ≈ RTT`、`election ≈ 10×RTT` 上调；**所有成员必须一致**，否则集群不稳。
-
 ## Principles of Heartbeat Election Disk Network and CPU
 
 flag 级默认值见上方各表，这里补充原理。默认设置对局域网（低延迟）表现良好；跨多数据中心或高延迟网络时需调心跳与选举超时。网络不是唯一延迟源——leader 与 follower 的慢盘都会拖慢每次请求响应。
@@ -157,15 +130,19 @@ flag 级默认值见上方各表，这里补充原理。默认设置对局域网
 
 ## Links
 
-- [etcd](/docs/CS/Framework/etcd/etcd.md)
-- [embed](/docs/CS/Framework/etcd/embed.md)
-- [cluster](/docs/CS/Framework/etcd/cluster.md)
+- [Core_Mechanisms（apply、WAL 与 backend 的延迟边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
 - [boltdb](/docs/CS/Framework/etcd/boltdb.md)
+- [cluster](/docs/CS/Framework/etcd/cluster.md)
+- [cluster（成员变更与 quorum）](/docs/CS/Framework/etcd/cluster.md)
 - [compact](/docs/CS/Framework/etcd/compact.md)
+- [embed](/docs/CS/Framework/etcd/embed.md)
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
 - [monitoring](/docs/CS/Framework/etcd/monitoring.md)
+- [raft（心跳、选举与日志复制）](/docs/CS/Framework/etcd/raft.md)
 
 ## References
 
 1. [etcd v3.7.4 源码（server/embed/config.go — 默认值常量）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/embed/config.go)
 2. [etcd v3.7.4 源码（server/etcdserver/server.go — DefaultSnapshotCount）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/server.go)
 3. [etcd Documentation - Tuning](https://etcd.io/docs/v3.7/op-guide/configuration/)
+

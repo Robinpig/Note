@@ -5,7 +5,7 @@
 etcd 是 Kubernetes 的默认后端存储，也是一个通用的强一致键值仓库。本页是 etcd 家族的入口，负责版本基线、阅读顺序与分册导航；具体机制按“启动 → 请求 → 共识 → 存储 → 特性”拆开，避免与 [raft](/docs/CS/Framework/etcd/raft.md) / [net](/docs/CS/Framework/etcd/net.md) 等成熟分册重复。
 
 > [!NOTE]
-> **版本基线**：etcd **3.7.2**，Raft 在 3.6 起外置为 `go.etcd.io/raft/v3`，本基线使用 **v3.7.0**。默认配额 2 GiB、建议上限 8 GiB；`/livez`、`/readyz` 自 v3.5.12 引入；3.6 起移除 v2 启用开关。生产版本应结合 Kubernetes 与客户端兼容矩阵选择，不把本文的源码基线等同于部署建议。详见 [cluster](/docs/CS/Framework/etcd/cluster.md) 的版本基线表。
+> **版本基线**：etcd **3.7.4**（commit 2e8a5c99，Go 1.26），Raft 在 3.6 起外置为 `go.etcd.io/raft/v3`，本基线使用 **v3.7.0**。默认配额 2 GiB、建议上限 8 GiB；`/livez`、`/readyz` 自 v3.5.12 引入；3.6 起移除 v2 启用开关。生产版本应结合 Kubernetes 与客户端兼容矩阵选择，不把本文的源码基线等同于部署建议。详见 [cluster](/docs/CS/Framework/etcd/cluster.md) 的版本基线表。
 
 etcd 用 Go 编写，通过 [Raft](/docs/CS/Distributed/Consensus/Raft.md) 管理高可用复制日志；对外提供 gRPC API，并可选 TLS 与 RBAC。它还能提供服务发现、分布式锁、选举等协调原语。
 
@@ -15,7 +15,7 @@ etcd 用 Go 编写，通过 [Raft](/docs/CS/Distributed/Consensus/Raft.md) 管�
 
 - **启动与生命周期** —— [boot](/docs/CS/Framework/etcd/boot.md)：构建部署、整体架构、v2/v3 数据模型、`start → startEtcd → NewServer → serveClients → run` 启动链，以及启动时如何把外置 Raft 接线进来。
 - **请求处理路径** —— [request](/docs/CS/Framework/etcd/request.md)：gRPC 拦截器、`KVServer`、quota 请求限流（`ErrTooManyRequests` / `MaxRequestBytes` / 7s 超时），以及 `get` / `put` 在 etcd 内部的全链路（propose → Raft → apply → 通知客户端）。
-- **跨层主链** —— [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)：以 v3.7.2 源码贯通 `Propose → Raft → Apply → MVCC → Watch / Read → Recovery`，讲清 committed/applied、三套序号、并发与持久化边界、故障恢复和反直觉行为。
+- **跨层主链** —— [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)：以 3.7 系列源码贯通 `Propose → Raft → Apply → MVCC → Watch / Read → Recovery`，讲清 committed/applied、三套序号、并发与持久化边界、故障恢复和反直觉行为。
 - **共识层 Raft** —— [raft](/docs/CS/Framework/etcd/raft.md)（外置库的调用侧、`Ready` 五步消费、落盘、线性读）与 [tracker](/docs/CS/Framework/etcd/tracker.md)（ProgressTracker / 流控）。
 - **KV 状态机 / MVCC 存储** —— [MVCC](/docs/CS/Framework/etcd/MVCC.md)、[treeIndex](/docs/CS/Framework/etcd/treeIndex.md)、[boltdb](/docs/CS/Framework/etcd/boltdb.md)、[compact](/docs/CS/Framework/etcd/compact.md)、[lease](/docs/CS/Framework/etcd/lease.md)、[watch](/docs/CS/Framework/etcd/watch.md)。
 - **客户端与 API 接入** —— [client](/docs/CS/Framework/etcd/client.md)、[net](/docs/CS/Framework/etcd/net.md)（gRPC 传输与 Peer）、[gateway](/docs/CS/Framework/etcd/gateway.md)、[naming](/docs/CS/Framework/etcd/naming.md)、[read](/docs/CS/Framework/etcd/read.md)（线性读 / 串行读语义）。
@@ -24,22 +24,6 @@ etcd 用 Go 编写，通过 [Raft](/docs/CS/Distributed/Consensus/Raft.md) 管�
 
 完整的分层架构图与逐页索引见 [etcd 目录 README](/docs/CS/Framework/etcd/README.md)。
 
-## Links
-
-- [K8s 中的 etcd 存储](/docs/CS/Container/k8s/etcd.md)
-- [K8s](/docs/CS/Container/k8s/K8s.md)
-- [ZooKeeper](/docs/CS/Framework/ZooKeeper/ZooKeeper.md)
-- [Nacos](/docs/CS/Framework/nacos/Nacos.md)
-- [Consul](/docs/CS/Framework/consul/README.md)
-etcd 是 Kubernetes 的默认后端存储，也是一个通用的强一致键值仓库：用 Raft 复制日志、用 MVCC + bbolt 落地状态机，对外暴露 gRPC API，并可选 TLS / RBAC。理解 etcd 的钥匙是把它拆成「接入 → 共识 → 状态机 → 存储」四层，顺着一次写请求自上而下看：gRPC 入口做完参数校验与配额检查后打包成提案，Raft 达成多数派提交，apply 模块把日志应用到 MVCC，最终落入 bbolt。
-
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。Raft 自 3.7 起外置为独立 module `go.etcd.io/raft/v3` v3.7.0，主仓库只有调用侧（见 `server/etcdserver/raft.go`）。以下片段均取自该 tag。
-
-3.7.4 相对旧资料的几个反直觉点：
-
-- **启动不再是扁平的 `NewServer` 直接建对象**：3.7 引入 `bootstrap(cfg)` 阶段机，先建 backend / WAL / cluster / storage，最后才 `bootstrapRaft`；且完全从 v3store 启动，`buildConfStateFromV3store` 从 backend 读成员重建 `ConfState`——v2store 已被移除。
-- **quota 检查不在 `kvServer.Put` 里**：它被包成 `quotaKVServer` 装饰器，`Put` / `Txn` 先过 `qa.check` 再委派给真正的 KVServer；超限不是简单报错，而是发 `NOSPACE` alarm 并置集群只读。
-- **`alarmStore` 不是 map + 锁**：3.7.4 改为 `atomic.Pointer[v3alarm.AlarmStore]`，配合 patch 修复并发访问告警存储的竞态。
 
 ## Architecture
 
@@ -329,6 +313,12 @@ type raftNodeConfig struct {
 > 主仓库对 raft 的调用侧在 `server/etcdserver/raft.go`，共识算法本身已迁到 `go.etcd.io/raft/v3` v3.7.0。本目录的 [raft](/docs/CS/Framework/etcd/raft.md) 讲的是 etcd 侧如何消费 `Ready`、落盘与做线性读；算法细节见 [Raft 共识算法](/docs/CS/Distributed/Consensus/Raft.md)。
 
 ## Links
+
+- [K8s 中的 etcd 存储](/docs/CS/Container/k8s/etcd.md)
+- [K8s](/docs/CS/Container/k8s/K8s.md)
+- [ZooKeeper](/docs/CS/Framework/ZooKeeper/ZooKeeper.md)
+- [Nacos](/docs/CS/Framework/nacos/Nacos.md)
+- [Consul](/docs/CS/Framework/consul/README.md)
 
 - [boot（启动与生命周期）](/docs/CS/Framework/etcd/boot.md)
 - [request（请求处理路径）](/docs/CS/Framework/etcd/request.md)

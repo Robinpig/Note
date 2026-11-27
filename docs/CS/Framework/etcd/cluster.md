@@ -250,24 +250,6 @@ $ etcdutl snapshot restore backup.db \
 
 ## References
 
-1. [etcd Documentation - Runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/)
-2. [etcd Documentation - Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)
-3. [etcd Documentation - Maintenance](https://etcd.io/docs/v3.7/op-guide/maintenance/)
-4. [etcd v3.7.2 - WAL implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/wal/wal.go)
-5. [etcd v3.7.2 - Raft snapshotter](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/snap/snapshotter.go)
-6. [etcd v3.7.2 - Backend snapshot database](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/snap/db.go)
-7. [etcd v3.7.2 - Bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/bootstrap.go)
-8. [etcd v3.7.2 - Membership learner validation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/membership/cluster.go)
-9. [etcd v3.7.2 - Snapshot restore](https://github.com/etcd-io/etcd/blob/v3.7.2/etcdutl/snapshot/v3_snapshot.go)
-- [raft](/docs/CS/Framework/etcd/raft.md)
-- [boltdb](/docs/CS/Framework/etcd/boltdb.md)
-- [treeIndex](/docs/CS/Framework/etcd/treeIndex.md)
-- [compact](/docs/CS/Framework/etcd/compact.md)
-- [naming](/docs/CS/Framework/etcd/naming.md)
-- [gateway](/docs/CS/Framework/etcd/gateway.md)
-
-## References
-
 1. [etcd v3.7.4 源码（server/etcdserver/bootstrap.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/bootstrap.go)
 2. [etcd Documentation - Runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/)
 3. [etcd Documentation - Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)

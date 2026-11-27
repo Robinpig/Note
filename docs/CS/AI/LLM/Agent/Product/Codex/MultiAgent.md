@@ -1,5 +1,3 @@
-> 版本基线：核实于 2026-10-16，对应 commit `6b991972c5b5`（`main`，2026-10-15）。
-
 ## Introduction
 
 2026 年的 Codex 已经从「一个会话跑一个任务」长成了**多 Agent 运行时**：会话可以派生子 Agent（`ThreadSpawn`）、角色可配置（`agent-roles`）、Agent 之间有消息板与图存储。与之配套的三块——**Memories**（跨会话记忆）、**Code Mode**（远程代码执行会话）、**Cloud Tasks**（云端任务）——共同回答「一个内核如何同时服务本地与云端、当前与跨会话」。

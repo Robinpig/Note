@@ -151,25 +151,23 @@ func (ti *treeIndex) Compact(rev int64) map[Revision]struct{} {
 
 ## Links
 
-- [Core_Mechanisms（跨层主链与 revision 边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
-- [etcd](/docs/CS/Framework/etcd/etcd.md)
-- [watch（历史回放与事件发布）](/docs/CS/Framework/etcd/watch.md)
-- [compact（revision 代际压缩）](/docs/CS/Framework/etcd/compact.md)
+- **watch**：以 revision 为游标，配合 MVCC 能精确推送"某 key 自某 revision 之后的变更"。
 - **写路径**：API 层 → [MVCC](/docs/CS/Framework/etcd/MVCC.md) 分配 revision → `treeIndex.Put` 更新 key→revision → boltdb 写值 → [raft](/docs/CS/Framework/etcd/raft.md) 复制日志。内存索引与 bbolt 写入在 `storeTxnWrite.put` 同一函数内完成，保证一致。
 - **读路径**：`Revisions` 从内存拿到候选 revision 列表，再逐个到 bbolt 点查 value；历史读通过 `atRev` 定位到旧版本。
-- **watch**：以 revision 为游标，配合 MVCC 能精确推送"某 key 自某 revision 之后的变更"。
 - **重启重建**：`treeIndex` 不持久化；进程重启后由 bbolt 里的 key bucket 回放重建（见 [cluster](/docs/CS/Framework/etcd/cluster.md) 的磁盘布局）。
-
-## Links
-
-- [boltdb](/docs/CS/Framework/etcd/boltdb.md)
+- [Core_Mechanisms（跨层主链与 revision 边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
 - [MVCC](/docs/CS/Framework/etcd/MVCC.md)
-- [compact](/docs/CS/Framework/etcd/compact.md)
-- [raft](/docs/CS/Framework/etcd/raft.md)
+- [boltdb](/docs/CS/Framework/etcd/boltdb.md)
 - [cluster](/docs/CS/Framework/etcd/cluster.md)
+- [compact](/docs/CS/Framework/etcd/compact.md)
+- [compact（revision 代际压缩）](/docs/CS/Framework/etcd/compact.md)
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
+- [raft](/docs/CS/Framework/etcd/raft.md)
+- [watch（历史回放与事件发布）](/docs/CS/Framework/etcd/watch.md)
 
 ## References
 
 1. [etcd v3.7.4 源码（server/storage/mvcc/index.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/index.go)
 2. [etcd v3.7.4 源码（server/storage/mvcc/key_index.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/key_index.go)
 3. [google/btree — 泛型 B-tree for Go](https://github.com/google/btree)
+

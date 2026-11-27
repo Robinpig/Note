@@ -2,10 +2,10 @@
 
 etcd 的源码很容易读成“很多模块各自完成一段工作”，但真正决定它语义的，是几条跨模块的不变量：**谁有权提出写入、日志以什么顺序提交、状态机何时可见、客户端何时收到结果、崩溃后从哪里继续**。单独看 Raft、MVCC 或 boltdb，都不足以回答“一次 Put 到底什么时候成功”。
 
-本文以 **etcd v3.7.2** 为固定源码基线，贯通 `Propose → Raft → Apply → MVCC → Watch / Read → Recovery`。它不是启动教程，也不重复 Raft 算法本身；重点是把 [raft](/docs/CS/Framework/etcd/raft.md)、[MVCC](/docs/CS/Framework/etcd/MVCC.md)、[boltdb](/docs/CS/Framework/etcd/boltdb.md)、[watch](/docs/CS/Framework/etcd/watch.md)、[read](/docs/CS/Framework/etcd/read.md) 之间的边界接起来。启动与恢复的完整调用树见 [boot](/docs/CS/Framework/etcd/boot.md)，请求入口与限流细节见 [request](/docs/CS/Framework/etcd/request.md)。
+本文以 **etcd 3.7.4** 为固定源码基线，贯通 `Propose → Raft → Apply → MVCC → Watch / Read → Recovery`。它不是启动教程，也不重复 Raft 算法本身；重点是把 [raft](/docs/CS/Framework/etcd/raft.md)、[MVCC](/docs/CS/Framework/etcd/MVCC.md)、[boltdb](/docs/CS/Framework/etcd/boltdb.md)、[watch](/docs/CS/Framework/etcd/watch.md)、[read](/docs/CS/Framework/etcd/read.md) 之间的边界接起来。启动与恢复的完整调用树见 [boot](/docs/CS/Framework/etcd/boot.md)，请求入口与限流细节见 [request](/docs/CS/Framework/etcd/request.md)。
 
 > [!NOTE]
-> 版本基线：etcd **v3.7.2**，Raft 依赖 `go.etcd.io/raft/v3 v3.7.0`。本文行号均对应该 tag；3.5 资料中的 `server/etcdserver/raft.go:linearizableReadLoop`、`applyResult` 等路径或类型已经变化。
+> 版本基线：etcd **3.7.4**（commit 2e8a5c99，Go 1.26），Raft 依赖 `go.etcd.io/raft/v3 v3.7.0`。以下片段均取自该 tag；3.5 资料中的 `server/etcdserver/raft.go:linearizableReadLoop`、`applyResult` 等路径或类型已经变化。
 
 ## Four Layers and Three Sequence Numbers
 
@@ -80,7 +80,7 @@ EtcdServer->Client: trigger waiter by request ID
 5. 创建带 `ReqTimeout()` 的 context，调用 `r.Propose`；
 6. 等待 apply 结果、context 超时或 server 停止。
 
-v3.7.2 的普通 apply-gap 阈值是 **5000**。`PriorityRequest` feature gate 默认关闭、Alpha；只有开启后，`LeaseRevoke` 才能把阈值放宽到 **10000**，其他请求不能享受这个例外（`etcdserver/v3_server.go:50-52`、`etcdserver/util.go:57-74`、`features/etcd_features.go:82-98`）。
+3.7 的普通 apply-gap 阈值是 **5000**。`PriorityRequest` feature gate 默认关闭、Alpha；只有开启后，`LeaseRevoke` 才能把阈值放宽到 **10000**，其他请求不能享受这个例外（`etcdserver/v3_server.go:50-52`、`etcdserver/util.go:57-74`、`features/etcd_features.go:82-98`）。
 
 > [!WARNING]
 > 入口的 apply-gap 检查与 backend quota 不是同一个机制。前者限制“共识队列积压”，后者限制“状态机后端空间”。NOSPACE 甚至可能在 apply 阶段才被发现。
@@ -173,7 +173,60 @@ apply.Apply
         -> Put / DeleteRange / Txn / Compact / Lease / Auth ...
 ```
 
-`apply.Apply` 先解析 `InternalRaftRequest`，再决定是否需要结果、是否需要执行；`UberApplier` 负责把请求分派给具体状态机操作（`etcdserver/apply/apply.go:27-53`、`etcdserver/apply/uber_applier.go:82-211`）。
+`apply.Apply` 先解析 `InternalRaftRequest`，再决定是否需要结果、是否需要执行；`UberApplier` 负责把请求分派给具体状态机操作。整个分派链的构造顺序是 Backend → Quota → Auth（内层到外层），Alarm 存在时再在最外层包 Capped / Corrupt，因此 **Corrupt 最外层、Backend 最内层**（`etcdserver/apply/uber_applier.go:44-77`）。
+
+### Two-Phase Apply: Check Then Execute
+
+`UberApplier.Apply` 分两阶段走完整条装饰器链，源码注释明确写了这个设计意图：
+
+1. **Apply 阶段**：请求逐层往下传递（Corrupt → Capped → Auth → Quota → Backend），每层执行通用检查（认证、权限、配额、损坏）。这是装饰器模式的 `Apply(r, shouldApplyV3, dispatch)` 方法。
+2. **Dispatch 阶段**：请求被 unpack 成具体操作（Put / DeleteRange / Txn / LeaseRevoke 等），然后逐层调用对应的具体方法（CorruptApplier.Put → CappedApplier.Put → ... → BackendApplier.Put）。这是 `dispatch(r, shouldApplyV3)` 方法内部用 switch 把请求类型映射到方法调用。
+
+两阶段分开的好处是：第一阶段做**跨请求的通用检查**（比如 Auth 的管理员权限、Txn 的递归权限扫描），第二阶段做**单操作的业务语义**。每层装饰器可以只重写 Apply 或只重写 Put，另一阶段自动透传。
+
+### CorruptApplier: Silent Rejection of All Operations
+
+CorruptApplier 是最短的装饰器——**所有方法都直接返回 ErrCorrupt，绝不调用下层**。它的作用不是"拒绝某个操作"，而是**在数据损坏的集群上短路整条 apply 链**：一旦 CORRUPT Alarm 存在，Auth、Quota、Backend 都不会被执行。这样不需要在每层加 `if corrupt { return ErrCorrupt }` 的判断，优雅且不会在损坏状态下继续写 backend。
+
+创建 Capped / Corrupt 的时机是 Alarm apply 本身：`Alarm(ar)` 在 activate/deactivate 后调 `restoreAlarms()`，它会根据 AlarmStore 里的当前状态动态增减装饰器层。这是 etcd 少数能在 apply 中途修改自身行为的路径（`etcdserver/apply/corrupt.go`、`etcdserver/apply/uber_applier.go:195-212`）。
+
+### CappedApplier: Only Block Write-Increasing Operations
+
+CappedApplier 比 CorruptApplier 更精细——它只拦截**会增加后端数据**的操作：
+
+| 操作 | 行为 | 原因 |
+| :--- | :--- | :--- |
+| `Put` | 直接返回 `ErrNoSpace` | 新增 key |
+| `LeaseGrant` | 直接返回 `ErrNoSpace` | 新 lease 可能 attach key |
+| `Txn` | 先算 `q.Cost(r)`，> 0 才拒绝 | 事务里的 Put 增加后端，Range 不增加 |
+| `DeleteRange` / `LeaseRevoke` / `Compaction` | **自动透传**（没重写方法） | 减少或不影响后端大小 |
+
+这意味着 NOSPACE 集群**仍然可以删除 key、撤销 lease、执行 compaction、做 Range 查询**——这些操作有助于恢复空间配额，不是应该拒绝的"坏操作"。
+
+### AuthApplier: Raft Entry Holds Credentials
+
+AuthApplier 最容易被忽略的设计是**从 Raft entry 的 Header 里取 Username / AuthRevision**，而不是依赖 gRPC 连接上的认证上下文：
+
+```go
+aa.authInfo.Username = r.Header.Username
+aa.authInfo.Revision = r.Header.AuthRevision
+```
+
+这是必要的——apply 可能在 leader 或任何 follower 上执行，必须靠 Raft log 里的 header 来恢复原始请求者身份。gRPC 层的认证只是第一层，直接构造 InternalRaftRequest 注入 WAL 能绕过它。
+
+另一个关键设计是 **Apply 阶段加 `sync.Mutex`**：注释写得很清楚，`mu serializes Apply so that user isn't corrupted and so that serialized requests don't leak data from TOCTOU errors`。TOCTOU 是 "time-of-check to time-of-use"——如果认证检查和实际执行之间没有锁，并发请求可能导致权限检查时是 OK 的、执行时权限已变更（AuthDisable 或 RoleRevoke）。
+
+Txn 的权限检查是**递归的**：先检查所有 Compare 的 key 是否有 Range 权限，然后分别扫描 Success 和 Failure 分支里的每个 RequestOp，遇到嵌套 Txn 就递归调 `checkTxnPermission`。任何一步权限不足都会拒绝整个事务。
+
+LeaseRevoke 的授权也很特别——它不检查 DeleteRange 权限，而是**遍历 lease 下挂的所有 key，检查调用者对每个 key 是否有 Put 权限**（或已过期）。逻辑是："你能 put 这些 key，就能 revoke 它们"。
+
+### v2 WAL Compatibility and Silent Drop
+
+`apply.Apply` 在反序列化 InternalRaftRequest 失败时，会 fallback 尝试 legacy v2 Request：
+
+- **metadata 请求**（`IsMetadataRequest()` 为 true）：静默丢弃，打一行 Info 日志。v2 store 已移除，成员属性在启动前已重新发布，集群版本由新成员维护。
+- **非 metadata v2 请求**：直接 panic。这不是"老版本兼容"，而是 WAL 损坏的明确信号。
+- **完全无法反序列化**：panic。任何不是预期两种形状的数据都是 WAL 损坏，不能静默丢弃。
 
 `applyEntryNormal` 在 apply 返回后按 request ID 触发 waiter。空 data 是 leader 在当前 term 确认时生成的 noop entry，用于推进 first-commit-in-term 与 lessor promotion，不修改用户键空间（`etcdserver/server.go:1945-2003`）。
 
@@ -192,6 +245,125 @@ if err == nil && !ok {
 也就是说，**导致后端超过配额的那次 Put 可能已经写入，但调用者收到 `ErrNoSpace`**。正常路径会在 goroutine 中先执行 Alarm 的 `raftRequest`，再 `Trigger` 原 waiter；已有 NOSPACE Alarm 等分支则直接 Trigger。因此 Trigger 不代表 Alarm 已提交，Alarm 仍需经 Raft apply，成员才进入 capped 状态并拒绝后续写入，“发现超配额”与“整个集群开始拒绝”之间存在窗口（`etcdserver/apply/quota.go:36-60`、`etcdserver/server.go:1981-2002`、`etcdserver/apply/uber_applier.go:70-88`）。
 
 这与“超时后写入不确定”一样，都是 etcd 错误语义中必须显式处理的边界。
+
+## Alarm: The Cross-Layer Brake
+
+Alarm 机制是 etcd 少数能**修改 apply 层自身行为**的路径。NOSPACE / CORRUPT 一旦激活，会把 CappedApplier / CorruptApplier 热插到装饰器链最外层，让后续 apply 不再执行 Auth、Quota、Backend 任何操作，直接返回错误。它不是"一个计数器"，而是整个写入路径的**热插拔断路开关**。
+
+### Two Activation Paths, One Raft Destination
+
+Alarm 触发有两个独立位置，但**都走 Raft apply 才最终生效**，不存在本地直接 Activate 的旁路：
+
+| 触发位置 | 时机 | Put 是否已提交 | 典型源码 |
+| :--- | :--- | :--- | :--- |
+| **gRPC 层 quotaKVServer.check()** | Put 到达 gRPC 时，BackendQuota.Available 检查 | **否**——check 返回 false 直接拒绝，Raft 都没提 | `api/v3rpc/quota.go` |
+| **apply 层 quotaApplierV3.Put** | Put 过了 Raft、Auth、Quota 检查，真正写入 backend buffer 后 | **可能是**——ok=false 时才把 err 改成 ErrNoSpace | `apply/quota.go` |
+
+两层检查都调 `BackendQuota.Available(req)`，内部是 `be.Size() + cost(req) < maxBackendBytes`。那为什么两层都要？因为 gRPC check 用的是 check 时刻的 backend Size，并发 apply 可能让 Size 在 check 和 apply 之间突破阈值——**apply 层的 quota 是真正的边界**。
+
+两种路径触发 Alarm 后都不会"直接调 alarmStore.Activate"：
+
+- gRPC quota → `EtcdServer.Alarm(ctx, AlarmRequest{ACTIVATE, NOSPACE})` → `raftRequestOnce` 提 Raft
+- apply quota → `s.GoAttach` goroutine → `raftRequest(AlarmRequest{ACTIVATE, NOSPACE})`，然后 Trigger waiter
+
+apply 层 detect NoSpace 时额外有一个守护条件：如果 alarm 已存在（`len(s.alarmStore.Get(NOSPACE)) > 0`），直接 Trigger 不再发新的 Raft Alarm request。这避免了每次超配额都重复提 Alarm entry。
+
+### CORRUPT Alarm: A Different Trigger Path
+
+CORRUPT 的触发不在 quota 层，而是在**一致性校验失败**时：
+
+- `VerifyBackendConsistency` panic 时
+- `HashKV` 集群级哈希比对发现数据不一致时
+- `triggerCorruptAlarm(memberID)` → `GoAttach` goroutine → `raftRequest`
+
+CORRUPT Alarm 的 apply 效果和 NOSPACE 一样：CorruptApplier 热插拔，短路所有操作。但语义差异在于——**CORRUPT 是数据损坏，NOSPACE 是容量上限**，前者通常意味着节点需要重启或用 snapshot 恢复。
+
+### Alarm Apply: The Decisive Step
+
+AlarmRequest 作为 Raft entry 被 apply 时，执行链是 `UberApplier.dispatch` 匹配 `r.Alarm != nil` → `UberApplier.Alarm(ar)`：
+
+```go
+func (a *uberApplier) Alarm(ar *pb.AlarmRequest) (*pb.AlarmResponse, error) {
+    resp, err := a.applyV3.Alarm(ar)
+    if ar.Action == pb.AlarmRequest_ACTIVATE ||
+        ar.Action == pb.AlarmRequest_DEACTIVATE {
+        a.restoreAlarms()
+    }
+    return resp, err
+}
+```
+
+`a.applyV3.Alarm(ar)` 最终落到 `apply.go` 的 Alarm 处理：ACTIVATE 调 `alarmStore.Activate(memberID, alarmType)`，DEACTIVATE 调 `alarmStore.Deactivate(memberID, alarmType)`。Activate 内部用 `sync.Mutex` 保护，把 AlarmMember 写入 backend 的 Alarm bucket，同时加到内存 map——这一步本身就在 apply 锁内，对所有成员严格一致。
+
+**关键时序**：`restoreAlarms()` 是在 Activate 之后调的，它检查 alarmStore 当前状态，决定是否在装饰器链最外层包 CappedApplier 或 CorruptApplier。这意味着：
+
+1. **同一 apply 批次里不会有 Put 和 Alarm 同时出现**——Alarm 是 detect NoSpace 后发起的新 Raft 提案，Put 已经 apply 完才会 detect
+2. **Alarm apply 之后，该成员后续的 Put 立刻被拦截**——CappedApplier 在同一个 goroutine 里热插拔完成
+3. **DEACTIVATE 同样走 restoreAlarms**——etcdctl `alarm disarm` 也是 Raft apply，DEACTIVATE 后检查 NOSPACE/CORRUPT 是否还有残留，没有就拆掉对应装饰器
+
+### AlarmStore: In-Memory Map + Persistent Bucket
+
+AlarmStore 的结构非常简单：
+
+```go
+type AlarmStore struct {
+    mu    sync.Mutex
+    types map[pb.AlarmType]alarmSet  // AlarmType → memberID → AlarmMember
+    be    schema.AlarmBackend
+}
+```
+
+**所有 Alarm 类型都持久化到 backend 的 Alarm bucket**——NOSPACE 和 CORRUPT 都一样。`AlarmMember` protobuf 同时用作 key 和 value（`MemberID` + `AlarmType` 唯一确定一条）。
+
+这意味着 Alarm 是**集群级状态**：follower 也会 apply 同一条 Alarm entry，各自的 AlarmStore.Activate 往自己的 backend 写 Alarm bucket，各自的 restoreAlarms 热插拔装饰器。所以 NOSPACE Alarm 一 apply，**所有成员**都会进入 capped 状态，这正是 etcdctl `alarm disarm` 必须在每个成员都执行（或等 apply 同步后自动解除）的原因。
+
+### Bootstrap: Restore Alarms Before Apply
+
+启动时的恢复顺序是：
+
+```
+backend 打开 → restoreAlarms() 创建 AlarmStore → UberApplier 构造（内部再调一次 restoreAlarms）
+```
+
+`restoreAlarms()` 内部调用 `AlarmStore.restore()`：
+
+1. `be.CreateAlarmBucket()` 创建 bucket（如果不存在）
+2. `be.GetAllAlarms()` 遍历 bucket，反序列化所有 AlarmMember
+3. 逐个 `addToMap(m)` 加回内存 map
+4. `be.ForceCommit()` 确保 bucket 创建立即持久化
+
+然后 UberApplier.NewUberApplier() 构造时调 `ua.restoreAlarms()`——这一步基于刚恢复的 AlarmStore 状态，**热插拔 Capped/Corrupt 装饰器**。所以如果节点是在 NOSPACE 状态下崩溃的，重启后会自动回到 capped 状态，不会接受新写入。
+
+### Restore vs ForceNewCluster
+
+`ForceNewCluster` 路径会把 HardState.Commit 提升到 `max(WAL Commit, consistentIndex)` 并丢弃未提交尾部，但**不会清除 Alarm bucket 内容**。如果节点之前处于 NOSPACE 状态，用 ForceNewCluster 启动后 AlarmStore 仍会恢复 NOSPACE Alarm，UberApplier 仍会包 CappedApplier。要解除必须显式执行 AlarmRequest{DEACTIVATE}。
+
+### Non-Existent Race Window
+
+之前担心的"gRPC quota check 和 apply 之间窗口、Alarm 还没 apply 但 Put 已经能过"的窗口**实际上不存在**——因为 Raft log 是有序的：
+
+- gRPC quota check 拦截 → Alarm Raft entry 先写 WAL → Put 根本没提 Raft
+- apply quota → Put 已 apply（但返回 ErrNoSpace）→ Alarm 异步提 Raft
+
+两种情况下 Alarm Raft entry 的 index 都比同批 Put 大（或者 Put 根本没进 Raft）。apply 时按 index 顺序执行，后到的 Alarm apply 会触发 restoreAlarms 热插拔，不会有"Alarm apply 前 Put 还能过"的窗口。
+
+真正的"同一 apply 批次里 Alarm apply 后 Capped 还没插上"也不存在——因为同一批次的 entries 按 index 顺序 apply，apply 是串行的，Alarm 那条 entry apply 完才会 apply 下一条 entry。如果下一条是 Put，它一定会被已经热插好的 CappedApplier 拦住。
+
+### Alarm.GET: A Non-Guaranteed Read
+
+AlarmRequest.GET 是特殊的——它不 modify 状态，只读 AlarmStore.Get()。但它仍然走 Raft apply 路径，所以是线性一致的（所有成员对当前 Alarm 集合的视图一致）。这和直接读本地 alarmStore 不同——后者可能在 follower 上落后。
+
+### Summary of All Alarm Entry Points
+
+| 类型 | 触发者 | 入口 | 效果 |
+| :--- | :--- | :--- | :--- |
+| NOSPACE | gRPC quota | quotaKVServer.check() → EtcdServer.Alarm → raftRequestOnce | Put 未提交，客户端直接收到 ErrNoSpace |
+| NOSPACE | apply quota | quotaApplierV3 后置 check → server.go applyEntryNormal → GoAttach → raftRequest | Put 可能已写入 backend buffer |
+| CORRUPT | HashKV / verify | corrupt.go triggerCorruptAlarm → GoAttach → raftRequest | 通常意味着节点需要恢复 |
+| DEACTIVATE | 运维 | etcdctl alarm disarm → EtcdServer.Alarm → raftRequestOnce | restoreAlarms 拆掉装饰器 |
+| GET | 运维 | etcdctl alarm list → EtcdServer.Alarm → raftRequestOnce | 线性一致读取 |
+
+
 
 ## MVCC Commit Boundary
 
@@ -271,7 +443,7 @@ tw.s.mu.Unlock()
 
 ### Serializable vs Linearizable
 
-`Range` 在 v3.7.2 的入口是 `etcdserver/v3_server.go:106-155`：
+`Range` 在 3.7 的入口是 `etcdserver/v3_server.go:106-155`：
 
 - `Serializable=false`：先调用 `s.read.LinearizableReadNotify(ctx)`，再读本地 MVCC；
 - `Serializable=true`：跳过 ReadIndex，直接读本地 MVCC；
@@ -296,7 +468,7 @@ tw.s.mu.Unlock()
 
 ### RangeStream
 
-v3.7.2 新增 `RangeStream`。默认仍是线性读，但流式响应有一个关键约束：若客户端没有显式指定 revision，第一批响应得到 `headerRev` 后，后续 chunk 会固定在该 revision（`etcdserver/v3_server.go:157-292`）。
+3.7 新增 `RangeStream`。默认仍是线性读，但流式响应有一个关键约束：若客户端没有显式指定 revision，第一批响应得到 `headerRev` 后，后续 chunk 会固定在该 revision（`etcdserver/v3_server.go:157-292`）。
 
 因此，流开始后提交的新写不会出现在后续 chunk 中。首批 chunk limit 为 10，之后根据前一批响应大小动态调整。它解决的是“大 Range 分批发送时快照漂移”，不是把 Range 变成 Watch。
 
@@ -326,7 +498,7 @@ lease 到期不是本地定时器直接从 backend 删除 key，而是一条需�
 4. apply 分派到 `Lessor.Revoke`，在一个 MVCC 写事务中排序 key 并逐项 `DeleteRange`；
 5. 删除 lease 元数据并结束事务，生成 DELETE watch 事件。
 
-源码落点：`lease/lessor.go:620-662`、`etcdserver/server.go:836-901`、`etcdserver/apply/backend.go:94-96`、`lease/lessor.go:326-364`。v3.7.2 的 `LeaseCheckpoint` 与 `LeaseCheckpointPersist` 默认均为 false；启用 `LeaseCheckpoint` 后，checkpoint 同样通过 Raft 传播 remaining TTL，但 checkpoint 本身不删除 key，也不增加 MVCC revision。
+源码落点：`lease/lessor.go:620-662`、`etcdserver/server.go:836-901`、`etcdserver/apply/backend.go:94-96`、`lease/lessor.go:326-364`。3.7 的 `LeaseCheckpoint` 与 `LeaseCheckpointPersist` 默认均为 false；启用 `LeaseCheckpoint` 后，checkpoint 同样通过 Raft 传播 remaining TTL，但 checkpoint 本身不删除 key，也不增加 MVCC revision。
 
 这解释了一个看似矛盾的现象：TTL 已过后才提交的 Put 仍可能成功，但随后被撤销；同一 key 上，普通 Put 与 LeaseRevoke 的最终顺序由 Raft log 顺序决定，而不是客户端调用时间。
 
@@ -409,7 +581,7 @@ scheduled 与 finished 是一对恢复锚点，但**存在性也必须一致**�
 
 `checkPrevCompactionCompleted` 同时比较值和 `found` 标志；restore 则在 `scheduledCompact > compactMainRev` 时重新调度压缩（`storage/mvcc/kvstore.go:224-232,389-423`）。
 
-v3.7.2 的 `CompactionRequest.Physical` 还允许调用者等待物理阶段完成；完成后 server 会 `ForceCommit`，避免 finished compaction 在崩溃后回退并重复执行（`etcdserver/v3_server.go:382-431`）。
+3.7 的 `CompactionRequest.Physical` 还允许调用者等待物理阶段完成；完成后 server 会 `ForceCommit`，避免 finished compaction 在崩溃后回退并重复执行（`etcdserver/v3_server.go:382-431`）。
 
 Compaction 删除的是历史版本，不等于 defrag 立即缩小数据库文件。完整操作对比见 [compact](/docs/CS/Framework/etcd/compact.md)。
 
@@ -431,7 +603,7 @@ Compaction 删除的是历史版本，不等于 defrag 立即缩小数据库文�
 
 更完整的指标、告警与处置见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md) 与 [monitoring](/docs/CS/Framework/etcd/monitoring.md)。
 
-## v3.7.2 Counterintuitive Points
+## 3.7 Counterintuitive Points
 
 1. **revision 在 apply 才分配。** API 层只负责构造请求，Raft 只负责对 entry 排序。
 2. **committed 与 applied 是两个水位。** 线性读等待 applied，不是等待 commit。
@@ -451,7 +623,7 @@ Compaction 删除的是历史版本，不等于 defrag 立即缩小数据库文�
 
 ## Source Map
 
-| 主题 | v3.7.2 源码 |
+| 主题 | 3.7 源码 |
 | :--- | :--- |
 | Put / Txn / Range / RangeStream / 提案入口 | `server/etcdserver/v3_server.go` |
 | Ready 消费与角色差异 | `server/etcdserver/raft.go` |
@@ -475,19 +647,19 @@ Compaction 删除的是历史版本，不等于 defrag 立即缩小数据库文�
 
 ## References
 
-- [etcd v3.7.2 - EtcdServer API and proposal path](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/v3_server.go)
-- [etcd v3.7.2 - raftNode Ready processing](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/raft.go)
-- [etcd v3.7.2 - EtcdServer apply pipeline](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/server.go)
-- [etcd v3.7.2 - apply dispatcher](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/apply/apply.go)
-- [etcd v3.7.2 - quota applier](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/apply/quota.go)
-- [etcd v3.7.2 - transaction execution](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/txn/txn.go)
-- [etcd v3.7.2 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore_txn.go)
-- [etcd v3.7.2 - watch transaction publication](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store_txn.go)
-- [etcd v3.7.2 - watch synchronization](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store.go)
-- [etcd v3.7.2 - backend batch transaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/backend/batch_tx.go)
-- [etcd v3.7.2 - linearizable read loop](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/read/read.go)
-- [etcd v3.7.2 - lessor](https://github.com/etcd-io/etcd/blob/v3.7.2/server/lease/lessor.go)
-- [etcd v3.7.2 - WAL implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/wal/wal.go)
-- [etcd v3.7.2 - bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/bootstrap.go)
-- [etcd v3.7.2 - MVCC compaction and restore](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore.go)
-- [etcd v3.7.2 - physical compaction](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore_compaction.go)
+- [etcd v3.7.4 - EtcdServer API and proposal path](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/v3_server.go)
+- [etcd v3.7.4 - raftNode Ready processing](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/raft.go)
+- [etcd v3.7.4 - EtcdServer apply pipeline](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/server.go)
+- [etcd v3.7.4 - apply dispatcher](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/apply/apply.go)
+- [etcd v3.7.4 - quota applier](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/apply/quota.go)
+- [etcd v3.7.4 - transaction execution](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/txn/txn.go)
+- [etcd v3.7.4 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore_txn.go)
+- [etcd v3.7.4 - watch transaction publication](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/watchable_store_txn.go)
+- [etcd v3.7.4 - watch synchronization](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/watchable_store.go)
+- [etcd v3.7.4 - backend batch transaction](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/backend/batch_tx.go)
+- [etcd v3.7.4 - linearizable read loop](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/read/read.go)
+- [etcd v3.7.4 - lessor](https://github.com/etcd-io/etcd/blob/v3.7.4/server/lease/lessor.go)
+- [etcd v3.7.4 - WAL implementation](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/wal/wal.go)
+- [etcd v3.7.4 - bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/bootstrap.go)
+- [etcd v3.7.4 - MVCC compaction and restore](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore.go)
+- [etcd v3.7.4 - physical compaction](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore_compaction.go)

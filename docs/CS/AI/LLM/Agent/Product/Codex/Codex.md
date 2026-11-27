@@ -1,5 +1,3 @@
-> 版本基线：核实于 2026-10-16，对应 commit `6b991972c5b5`（`main`，2026-10-15）。本文早期的版本记录（commit `633ab199cf`）已大幅过期：Rust 工作区从十几个 crate 扩到约 110 个，并长出 Skills / Hooks / Plugins / Memories / Multi-Agent / Code Mode / Cloud Tasks 整层能力。各专题页的细节均以该基线核实。
-
 ## Introduction
 
 OpenAI Codex 是一个 AI 编程代理（AI Coding Agent），目标不是帮你补全代码，而是直接参与并完成整个开发任务——写代码、修 Bug、跑测试、提 Pull Request。它有多种形态：本地 CLI、IDE 扩展（VS Code / Cursor / Windsurf）、桌面应用（`codex app`）与云端 Codex Web，但**它们共享同一个 Rust 实现的内核**——协议不变，前端可以任意增加。
