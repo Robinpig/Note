@@ -4,6 +4,7 @@
 
 `go.etcd.io/etcd/server/v3/embed`（3.5 起位于 `server/embed` module，旧版是 `go.etcd.io/etcd/embed`）把 etcd 作为**库**嵌入 Go 程序，而不是依赖外部二进制。典型场景：单测里起一个临时目录的 etcd、把 etcd 作为单二进制应用的内置存储、或简化部署。
 
+etcd 枢纽只保留版本与导航；启动链细节在 [boot](/docs/CS/Framework/etcd/boot.md)。本文补全 embed 的生命周期与字段，所有字段名与默认值以 **v3.7.2** 的 `server/embed/config.go` 为准。
 > 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下字段名与默认值取自该 tag 的 `server/embed/config.go` / `etcd.go`。
 
 从源码核实的反直觉点：
@@ -30,6 +31,10 @@ kv := e.Server.KV()             // e.Server 是 *etcdserver.EtcdServer，可进�
 
 `StartEtcd` 的签名与失败回滚逻辑（`server/embed/etcd.go`）：
 
+- `func StartEtcd(inCfg *Config) (e *Etcd, err error)`（`server/embed/etcd.go:110`）。它同步完成参数校验、listener 配置、`NewServer` 与 `Server.Start()`，返回时相关 goroutine 已启动，但**不保证已加入集群或可服务**；需等 `e.Server.ReadyNotify()` 或监听 `e.ServerReadyC()`。
+- `e.Server` 字段是 `*etcdserver.EtcdServer`（`:260` 赋值），是访问存储与集群状态的入口。
+- `func (e *Etcd) Close()`（`:414`）**不是幂等操作**：`closeOnce` 只保护 `stopc` 的关闭，listeners、clients、`Server.Stop()` 与 `errc` 等清理步骤每次调用都会执行，重复关闭可能 panic。每个实例只调用一次。
+- 启动失败时，defer 会回滚已建资源并调用 `e.Close()`（`:117-129`），随后把返回的 `e` 置为 `nil`；调用方拿到 `err` 后不必再 Close。
 ```go
 func StartEtcd(inCfg *Config) (e *Etcd, err error) {
 	if err = inCfg.Validate(); err != nil {
@@ -105,6 +110,7 @@ func StartEtcd(inCfg *Config) (e *Etcd, err error) {
 | `TickMs` | `--heartbeat-interval` | **100** ms | 必须 > 0 |
 | `ElectionMs` | `--election-timeout` | **1000** ms | 必须 ≥ 5×TickMs，上限 `maxElectionMs = 50000` ms |
 
+源码里 `Verify()` 检查：`TickMs==0` / `ElectionMs==0` 报错；`5*TickMs > ElectionMs` 报错；`ElectionMs > 50000` 报错。这组约束与 [tuning](/docs/CS/Framework/etcd/tuning.md) 的心跳/选举调优一致，只是这里从配置校验角度再次确认。
 `Validate()` 的检查（`server/embed/config.go`）：
 
 ```go
@@ -129,6 +135,10 @@ if cfg.ElectionMs > maxElectionMs {
 | 字段 | flag | 默认 | 说明 |
 | :--- | :--- | :--- | :--- |
 | `MaxTxnOps` | `--max-txn-ops` | **128** (`DefaultMaxTxnOps`) | 单事务最大操作数 |
+| `MaxRequestBytes` | `--max-request-bytes` | **1.5 MiB** (`DefaultMaxRequestBytes = 1.5*1024*1024`) | 单请求最大字节 |
+| `SnapshotCount` | `--snapshot-count` | **10000** (`etcdserver.DefaultSnapshotCount`) | 距上次落盘快照的 applied 差值超过该值时触发 |
+| `QuotaBackendBytes` | `--quota-backend-bytes` | 2 GiB（8 GiB 为建议上限） | boltdb 配额，超限触发 NOSPACE（见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)） |
+| `BackendBatchInterval` | `--backend-batch-interval` | 0（etcd 内部约 100ms 批处理） | 后端事务提交前最大等待 |
 | `MaxRequestBytes` | `--max-request-bytes` | **1.5 MiB** (`DefaultMaxRequestBytes`) | 单请求最大字节 |
 | `SnapshotCount` | `--snapshot-count` | **10000** (`etcdserver.DefaultSnapshotCount`) | 每多少条 Raft entry 做一次快照 |
 | `QuotaBackendBytes` | `--quota-backend-bytes` | 2 GiB（上限 8 GiB，建议 8 GiB） | boltdb 配额，超限触发 NOSPACE（见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)） |
@@ -138,6 +148,7 @@ if cfg.ElectionMs > maxElectionMs {
 | `MaxWalFiles` | `--max-wals` | **5** | 保留 WAL 文件数 |
 
 > [!NOTE]
+> `SnapshotCount=10000` 是 **Raft 层**的落盘快照阈值：`appliedi - diskSnapshotIndex > SnapshotCount` 时才触发，因此实际是超过 10000 条而非恰好第 10000 条。3.6 起默认值从 100000 降到 10000，v3.7.2 保持该值。它不等于 V2 后端快照逻辑，也不控制 MVCC 历史；后者靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact/defrag。
 > `SnapshotCount=10000` 是 **Raft 层**快照频率（压缩 raft log），3.6 起从 100000 降下。MVCC 历史靠 [compact](/docs/CS/Framework/etcd/compact.md) 的 compact/defrag 回收，两者不是一回事——调 `--snapshot-count` 改的是 Raft 日志而非 MVCC 历史。
 
 ### Security and Compaction
@@ -145,6 +156,7 @@ if cfg.ElectionMs > maxElectionMs {
 - `ClientTLSInfo` / `PeerTLSInfo`（`transport.TLSInfo`）：客户端/peer 的 TLS 材料（见 [security](/docs/CS/Framework/etcd/security.md)）。
 - `AuthToken` / `AuthTokenTTL`：认证 token 类型与 TTL。
 - `AutoCompactionMode` / `AutoCompactionRetention`：`periodic`（如 `1h`）或 `revision`（如 `1000`）。
+- `ExperimentalEnableLeaseCheckpoint` 是旧版配置名；3.7.2 使用 `LeaseCheckpoint` / `LeaseCheckpointPersist` feature gate，二者均为 alpha 且**默认关闭**（见 [lease](/docs/CS/Framework/etcd/lease.md)）。
 - `EnableLeaseCheckpoint`：leader 定期向 follower 发 checkpoint，防止 leader 切换时剩余 TTL 被重置（3.6 起默认开启）。
 - `ExperimentalInitialCorruptCheck`：启动即做一次损坏检查（见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md) 的 corrupt 段）。
 
@@ -158,6 +170,16 @@ if cfg.ElectionMs > maxElectionMs {
 
 ## Links
 
+- [etcd（启动流程里的 embed 调用点）](/docs/CS/Framework/etcd/etcd.md)
+- [Core_Mechanisms（backend、WAL 与 snapshot 的持久边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
+- [cluster（数据目录布局 member/snap、member/wal）](/docs/CS/Framework/etcd/cluster.md)
+- [boltdb（后端存储引擎）](/docs/CS/Framework/etcd/boltdb.md)
+
+## References
+
+1. [etcd v3.7.2 - StartEtcd and lifecycle](https://github.com/etcd-io/etcd/blob/v3.7.2/server/embed/etcd.go)
+2. [etcd v3.7.2 - Config fields and defaults](https://github.com/etcd-io/etcd/blob/v3.7.2/server/embed/config.go)
+3. [Embedding etcd in a Go Application](https://etcd.io/docs/v3.7/dev-guide/golang_embed_pkg/)
 - [etcd](/docs/CS/Framework/etcd/etcd.md)
 - [cluster](/docs/CS/Framework/etcd/cluster.md)
 - [boltdb](/docs/CS/Framework/etcd/boltdb.md)
