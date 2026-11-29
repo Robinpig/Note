@@ -1,16 +1,47 @@
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。Agent Loop 的结束判断与 Session 事件溯源是 DSH 最有辨识度的两块——前者把结束拆成五层边界，后者把一切操作变成可重建的追加日志。
-
 ## Introduction
 
-DSH 的默认 Agent Loop 本身也是一个插件（`AgentLoop extends Service implements AgentFactory`）。它不是裸 `while` 循环，而是**状态机 + 事件日志 + 拦截链**：从插件图取能力（工具、模型、上下文），把每个事实写回 session log。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3。
+DSH 的默认 Agent Loop 本身也是一个插件（`AgentLoop extends Service implements AgentFactory`）。它不是裸 `while` 循环，而是**状态机 + 事件日志 + 拦截链**：从插件图取能力（工具、模型、上下文），把每个事实写回 session log。
 
 几个反直觉的点：
 
 - **turn-stopping 没有布尔返回**：`agent/turn-stopping` 是 serial 事件，监听器**不能**靠返回 false 否决继续，只能 `agent.steer()` 往 inbox 写消息——机器在 await 之后重新读 `inbox.nextStep.length` 决定开不开下一步。
 - **重试不重跑门禁**：step 内 `agent/request-error` 返回 `{ kind:'retry' }` 只重跑 `prepareRequest/buildRequest/stream`，不重跑 `agent/pre-step`、不重新组装提示词、不重复追加 user/message。
 - **取消时边界事件仍落盘，system/user 不落盘**：`turn/start`/`turn/end` 必有，但被取消的 step 若停在提交之前的异步阶段，则不会写入任何模型可见输入。
+
+## Mechanism at a Glance
+
+```dot
+digraph AgentLoopTurnStep {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  inbox [label="inbox 投影\nnext-turn / next-step"];
+  pre [label="agent/pre-step waterfall\nclaim + 冻结 modelSelection + assemble"];
+  prep [label="prepareRequest\nagent/request + llm.prepareCall"];
+  commit [label="提交 system/user message\n取消前不落盘"];
+  stream [label="llm.stream\nassistant/message durable"];
+  batch [label="tools.execute 批次\nconcluded 按 OR 聚合"];
+  stop [label="agent/turn-stopping serial\n无布尔返回，靠 steer 写 inbox"];
+  end [label="turn/end reason\n必有且唯一"];
+
+  inbox -> pre;
+  pre -> prep [label="enter"];
+  pre -> end [label="reject = blocked", style=dashed];
+  prep -> commit [label="signal 未 abort"];
+  commit -> stream;
+  stream -> batch [label="有 tool-call"];
+  stream -> stop [label="无 tool-call"];
+  batch -> stop [label="无回复债务"];
+  batch -> pre [label="欠一次回访"];
+  stop -> end [label="inbox 为空"];
+  stop -> pre [label="inbox 有待处理", style=dashed];
+  end -> inbox [label="hasPending 开新 turn", style=dashed];
+}
+```
 
 ## The Driver and Phase State Machine
 
@@ -335,6 +366,19 @@ Goal Driver 监听 idle → 检查 Goal 有效/phase active/round 上限 → 构
 
 **持久 phase（active/complete/blocked/paused）与进程内 activation（armed/disarmed）分离**：恢复后 active Goal 默认 disarmed，需人工授权（fail-safe）。Goal 只记录状态、不调度工作——续跑就是"给自己 inbox 投一条消息"，仍在同一 session、同一 loop 里。
 
+## Why This Shape
+
+- **模型债务 + 消息债务双条件**：turn 结束既要求 tool-call 已收口，也要求 next-step inbox 为空。只看前者会在用户消息已在队列里时提前关闭 turn，把新输入拖到下一轮。
+- **turn-stopping 不给布尔返回**：多个插件各返回 true/false 无法合成一个确定的否决语义；改成只能 `agent.steer()` 往 inbox 写消息，把决定权收回同一个状态机。
+- **提交前多次 `throwIfAborted()`**：取消落在任何异步阶段都不写 system/message 与 user/message，日志才能保持"模型当时看到什么"的真相语义。
+- **max-tokens 粘性**：一个 turn 里后续成功 step 不能覆盖先前的 max-tokens 结论，否则触发重试的那一轮会被误记为正常完成。
+
+## Corrections
+
+> [!WARNING]
+>
+> `agent/request` 在 rc.3 已弃用，监听器只能调 controls，不能改 provider、model、reasoningEffort（要改得用 `agent.model.select()`）。`TurnEndReason` 七种里 `interrupted` 与 `forked` 是崩溃恢复、分叉切分时的冷路径合成标记，活跃 loop 只产生其余五种。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -346,6 +390,6 @@ Goal Driver 监听 idle → 检查 Goal 有效/phase active/round 上限 → 构
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）agent-loop](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/core/agent-loop)
-2. [架构文档 — Turn flow](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/architecture.md)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）agent-loop](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/core/agent-loop)
+2. [架构文档 — Turn flow](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/architecture.md)
 3. [DSH 和 Pi 的 Agent Loop 循环结束判断架构细节解析](https://mp.weixin.qq.com/s/7KJgpnKQ0VVHe-oMnS2L5Q)

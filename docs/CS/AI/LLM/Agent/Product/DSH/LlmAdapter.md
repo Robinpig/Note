@@ -1,14 +1,37 @@
 ## Introduction
 
-`ctx.llm` 是 DSH 的模型能力接缝：它把"选哪家模型"与"怎么发请求"解耦，并用**两段式 prepareCall** 把配置解析、adapter 绑定、能力快照压缩成一次原子提交。上下文装配（system prompt 分节 + 模型可见 context 注入）与前缀缓存策略都围绕这个 seam 展开。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。
+`ctx.llm` 是 DSH 的模型能力接缝：它把"选哪家模型"与"怎么发请求"解耦，并用**两段式 prepareCall** 把配置解析、adapter 绑定、能力快照压缩成一次原子提交。上下文装配（system prompt 分节 + 模型可见 context 注入）与前缀缓存策略都围绕这个 seam 展开。
 
 几个反直觉的点：
 
 - **`NO_ADAPTER` 在 loop 的 prepare 阶段被吞掉**，不是致命错误——middleware 可以为未注册路由提供响应（回放/模拟），但真正的 terminal dispatch 仍必须有 adapter。
 - **`PreparedLlmCall.stream()` 是一次性消费品**：`dispatched` 标志让第二次调用直接抛 `INVALID_PREPARED_CALL`，且要求 options 与冻结 config 逐字段相等。
 - **context 快照走 user 消息，不是 system 消息**：runtime-context / time-context / workspace instructions 都通过带来源归因的 user message 注入派生历史；system prompt 单独落成 `system/message`（surface node 0）。
+
+## Mechanism at a Glance
+
+```dot
+digraph PrepareCall {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  cfg [label="proposedConfig\nprovider + model + controls"];
+  route [label="registration(provider)\n路由表"];
+  prep [label="adapter.prepareCall()\n能力快照 + 连接世代"];
+  freeze [label="deepFreeze resolvedConfig\n生成 PreparedLlmCall"];
+  stream [label="preparedCall.stream(options)\ndispatched 一次性"];
+  wrap [label="llm/stream waterfall\nmiddleware 可包裹"];
+  chunk [label="adapter stream → finish chunk\nerror / aborted 也归一化"];
+  prompt [label="systemPrompt.assemble()\n确定性分节排序"];
+
+  cfg -> route -> prep -> freeze -> stream -> wrap -> chunk;
+  prompt -> cfg [label="messages 来自 session 派生"];
+}
+```
 
 ## The llm/stream Waterfall and Types
 
@@ -161,6 +184,19 @@ export type ToolUpdate = 'in-history' | 'addition-only'
 
 `'in-history'` 让变化跟在缓存历史之后而非改写 message 0；`deferLoading` + `tool-addition` 让新增工具走历史内追加。surface 的 `contentGeneration` 变化或工具列表变化时，loop 置 `startsSeries`、**主动切断前缀复用**并开新 series；pi-ai 的 `bindThinkingToPrefix` 还用 system+tools+消息的哈希链校验签名 thinking，前缀被改写就移除签名块，否则端点会整单拒绝。
 
+## Why This Shape
+
+- **提交前绑定 adapter**：动态 adapter 的 prepareCall 会返回携带当前连接世代的闭包，把 endpoint 与 capability 绑成同一 generation；若等到 dispatch 再解析，HMR 期间可能用 A 世代的能力打 B 世代的端点。
+- **一次性 prepared call**：`dispatched` 标志 + 配置逐字段相等校验，防止同一请求被派发两次造成重复计费或日志错配。
+- **异常归一化成 finish chunk**：adapter 的 throw 与迭代器失败在 runtime 变成终态 `error` / `aborted` chunk，`for await` 正常结束不代表成功，消费方必须检查 `finish.reason.kind`。
+- **分节确定性排序**：system prompt 按硬编码 order 排序，本地路径与端点排在可复用指令之后、不进缓存主体，前缀缓存才稳定。
+
+## Corrections
+
+> [!WARNING]
+>
+> `NO_ADAPTER` 在 loop 的 prepare 阶段被吞掉，不代表 adapter 可选：middleware 可以为未注册路由提供响应，但 terminal dispatch 仍走 `streamWithRegistration` 并再次解析 adapter。上下文快照也走带来源的 user message，不是 system message；只有 system prompt 落成 surface node 0 的 `system/message`。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -171,6 +207,6 @@ export type ToolUpdate = 'in-history' | 'addition-only'
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）llm](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/llm/llm)
-2. [架构文档 — Turn flow / Session log](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/architecture.md)
-3. [cookbook: adding an LLM adapter](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/cookbook/adding-an-llm-adapter.md)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）llm](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/llm/llm)
+2. [架构文档 — Turn flow / Session log](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/architecture.md)
+3. [cookbook: adding an LLM adapter](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/cookbook/adding-an-llm-adapter.md)

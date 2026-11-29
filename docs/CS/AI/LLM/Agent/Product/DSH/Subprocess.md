@@ -1,6 +1,8 @@
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。源码里真正把进程拉起来的 spawn 调用只有十来行，剩下五百多行在回答同一个问题：**怎么让这个进程死干净**。
-
 ## Introduction
+
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
 起进程从来不难，难的是收。主线案例是 bash 执行器跑一条 `npm run build`：npm 自己是 node 进程，它再拉起构建器，构建器还自带进程池。从 Harness 视角看，这不是"一个子进程"，而是**一棵进程树**。围绕这棵树，六种死法各自长出一层机制。
 
@@ -12,6 +14,32 @@
 | 2GB 构建日志 | Node 先 OOM | 字节精确的尾部窗口 + 有上限的 spill 文件 |
 | exit 来了 close 不来 | 工具调用挂死在 await 上 | 同一个 `graceMs` 兜底强制结算 |
 | 宿主先死 | 活树留在系统里 | `prependListener('exit')` 队首同步 SIGKILL |
+
+## Mechanism at a Glance
+
+```dot
+digraph ProcessTreeTeardown {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  env [label="scrubbedParentEnv\n剔除凭据变量"];
+  spawn [label="spawn detached\nPOSIX 独立进程组"];
+  term [label="terminate()\nSIGTERM 负 pid"];
+  obs [label="observeTreeExit()\n15ms 探活"];
+  fence [label="treeExitObserved = true\n首次确认即永久停手"];
+  kill [label="graceMs 到点\n重探活后 SIGKILL"];
+  close [label="exit 后 close 未到\n同一 graceMs 兜底 settle"];
+  host [label="prependListener exit\n同步 SIGKILL 队首"];
+
+  env -> spawn;
+  spawn -> term [label="AbortSignal abort"];
+  term -> obs;
+  obs -> fence;
+  fence -> kill [label="撤销待发升级"];
+  term -> close;
+  host -> kill [label="宿主先死"];
+}
+```
 
 ## Independent Process Group and Negative pid
 
@@ -236,6 +264,19 @@ Windows 侧则用 koffi 绑 Toolhelp32 快照枚举 + `GetProcessTimes` 取创�
 - **15ms 轮询浪费吗**：对比 `SIGCHLD`/`waitid` 方案——信号不排队、要配 `waitpid` 循环、跨平台语义碎。规模小（每棵活树一个 observer）时，轮询是白捡的简单。
 - **改这个包的人要先信注释**：`graceTimer` 刻意不清、首次确认即永久停手、活跃轮询单 syscall，这三处行为都反直觉，也都把理由写在旁边了。动这几行之前先读注释，否则很容易"顺手优化"掉一道防线。
 
+## Why This Shape
+
+- **负 pid 组信号**：默认 spawn 只杀 leader，构建器会变孤儿；`detached: true` 让整棵树成为收尾单位，Windows 则用 `taskkill /T /F` 对应。
+- **首次确认树亡即永久停手**：pid 会被回收复用，组 id 可能指向不相干的新进程。`treeExitObserved` 一旦置 true 就不再回头，撤销待发的 SIGKILL——这是唯一安全的选择。
+- **graceTimer 刻意不清**：leader 收到 TERM 退出不等于整棵树退出；捕获 TERM 的 helper 可能还在写临时文件。宽限必须跨越直接孩子的结算，且每次 kill 前重新探活。
+- **exit 与 close 共用 graceMs**：继承 stdout 管道的后代会攥着写端不放，`close` 永远不来；同一宽限值兜底结算，避免工具调用永久挂死。
+
+## Corrections
+
+> [!WARNING]
+>
+> subprocess-local 没有 Config：stdio 处置、尾部字节上限、宽限时长都由调用方 spec 逐次带来。超时语义在消费侧（bash-local 用 `deadline()` 合成信号），本包只响应 AbortSignal。另外 15ms 轮询的 ref'd timer 是刻意设计——被 await 的收尾必须保住事件循环。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -246,6 +287,6 @@ Windows 侧则用 koffi 绑 Toolhelp32 快照枚举 + `GetProcessTimes` 取创�
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）subprocess-local](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/subprocess/subprocess-local)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）subprocess-local](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/subprocess/subprocess-local)
 2. [源码深读 04：起一个子进程只要十行，送走它用了五百行（subprocess-local）](https://mp.weixin.qq.com/s/mmprMkOaTMP2IBTeH6uQuw)
-3. [subsystems/shell.md](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/subsystems/shell.md)
+3. [subsystems/shell.md](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/subsystems/shell.md)

@@ -1,14 +1,42 @@
 ## Introduction
 
-DSH 的 Session 是一份**追加式事件日志**（event-sourced），它同时是"系统刚才做过什么"的记录、模型上下文的唯一真相源、以及 fork / 回放 / 迁移 / 遥测的共同基座。理解 Session 就理解了 DSH 为什么能把上下文当成整个 Harness 的数据底座。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。
+DSH 的 Session 是一份**追加式事件日志**（event-sourced），它同时是"系统刚才做过什么"的记录、模型上下文的唯一真相源、以及 fork / 回放 / 迁移 / 遥测的共同基座。理解 Session 就理解了 DSH 为什么能把上下文当成整个 Harness 的数据底座。
 
 几个反直觉的点：
 
 - **"append 成功" ≠ "已落盘"**：事件 push 进内存 log 即 committed，持久化是另一个异步、带 flush 检查点的通道。
 - **压缩是"遮蔽"不是"删除"**：`surfaceOp: {op:'replace'}` 让 surface 遮蔽一段节点，被遮蔽事件仍完整留在 log 里，所以回放确定性、恢复后派生历史一致。
 - **未知事件默认"必需"**：读者遇到不认识的类型必须**拒绝重建**而非丢弃，可忽略必须显式标 `ignorable: true`——宁可过度拒绝，不可静默 resume 一个被掏空的 session。
+
+## Mechanism at a Glance
+
+```dot
+digraph SessionLogFlow {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  append [label="Session.append()\n深拷贝 + surface 校验"];
+  log [label="log[]\nseq = log.length"];
+  flush [label="异步 flush\nJSONL 持久化检查点"];
+  surface [label="Surface 视图\nappend / replace / project"];
+  derive [label="deriveMessages()\n日志的纯函数"];
+  req [label="request.messages\n模型可见输入"];
+  fork [label="fork / repair\n复制前缀 + 补尾"];
+  gen [label="代际文件 session.vN.jsonl\n排他发布"];
+
+  append -> log [label="内存 push 即 committed"];
+  log -> flush [label="异步，可丢未 flush 尾部"];
+  log -> surface;
+  surface -> derive [label="contentGeneration 触发重建"];
+  derive -> req;
+  log -> fork;
+  fork -> gen [label="迁移不覆盖旧代际"];
+}
+```
 
 ## The Append-Only Log
 
@@ -280,6 +308,19 @@ export const sessionFormatCatalogOptions: SessionFormatCatalogOptions = {
 
 读取时若 storedVersion === currentVersion 直接走当前解码器、**不跑迁移**；否则用 `chain.createStream()` 流式串接各步，最后做当前版本的关系统一校验。
 
+## Why This Shape
+
+- **`seq = log.length` 同时当下标**：回放、fork、修复、投影共享同一坐标系，不必维护第二套 offset 映射，也不会出现两套序号对不上的情况。
+- **未知事件默认必需**：读者遇到不认识的类型必须拒绝重建，显式标 `ignorable: true` 才可忽略。宁可过度拒绝，也不能静默 resume 一个历史被掏空的会话。
+- **压缩遮蔽而非删除**：摘要以 `surfaceOp: replace` 遮住旧节点，原始事件留盘，审计范围与摘要来源都可追踪；代价是模型无法召回被遮蔽的内容。
+- **代际文件 + 排他发布**：格式迁移写成更高版本的新文件，`fs.link` 存在即失败，绝不覆盖已提交代际，读者永远能定位到一份完整的旧格式。
+
+## Corrections
+
+> [!WARNING]
+>
+> `append()` 成功只表示事件 push 进内存 log 并被同步通知，不等于 fsync 落盘；崩溃可能丢未 flush 的尾部，靠 `interrupted` 补写关闭打开的 turn。读取永远选目录中数值最高的代际，`session.vN.jsonl` 不会原地升级。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -290,6 +331,6 @@ export const sessionFormatCatalogOptions: SessionFormatCatalogOptions = {
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）core/session](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/core/session)
-2. [架构文档 — Session log](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/architecture.md)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）core/session](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/core/session)
+2. [架构文档 — Session log](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/architecture.md)
 3. [DSH 的宝藏之一：Session 持久化的设计](https://mp.weixin.qq.com/s/uH3vuY9nNCmp-q4yUtRRYA)

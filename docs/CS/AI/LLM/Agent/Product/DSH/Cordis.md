@@ -1,16 +1,43 @@
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。Cordis 是 DSH 底层的 TypeScript 插件运行时（元框架）；设计论文：[*A Programming Paradigm for Spatiotemporal Composability*](https://arxiv.org/abs/2608.25512)。
-
 ## Introduction
 
-Cordis 是 DSH 的**插件运行时**：它不提供模型、工具或 UI，只提供"组织能力的方式"——谁提供能力、谁使用、何时启动、如何退出、不同场景加载哪组能力。DSH 把它的源码 vendored 在 `vendor/`（重映射到 `@deepseek-ai`），本地改动包含 Fiber 重入卸载加固、配置更新事务、HMR 精确监听。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3。
+Cordis 是 DSH 的**插件运行时**：它不提供模型、工具或 UI，只提供"组织能力的方式"——谁提供能力、谁使用、何时启动、如何退出、不同场景加载哪组能力。DSH 把它的源码 vendored 在 `vendor/`（重映射到 `@deepseek-ai`），本地改动包含 Fiber 重入卸载加固、配置更新事务、HMR 精确监听。
 
 几个反直觉的点：
 
 - **"一切皆插件"不递归到元层**：根 Context 构造函数里直接 `new Fiber/ReflectService/RegistryService/EventsService/LoggerService`，这些不是插件、不可被插件卸载。可替换的是产品能力，不是让插件得以存在的机制。
 - **`provide` 返回的 disposer 不是"必须手动调用才清理"**：它本身已经是 fiber effect 的 wrapper，登记进 `_disposables`；不调用，fiber 卸载照样逆序回收，调用了也是幂等触发同一个 dispose。
 - **waterfall 的 `next()` 是 Koa 式"包裹剩余链"**：不调用即否决内建行为（如服务解析、配置校验），调用两次直接抛错——把它当普通观察者漏掉 `next()`，会导致"服务读不到/配置没应用"这类难定位的现象。
+
+## Mechanism at a Glance
+
+```dot
+digraph CordisFiberLifecycle {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  cfg [label="cordis.yml entry\nloader: include"];
+  reg [label="registry.plugin()\n创建 Fiber 实例"];
+  fiber [label="Fiber 状态\nPENDING → LOADING → ACTIVE"];
+  proxy [label="ReflectService Proxy\nctx.foo 沿 fiber 链解析"];
+  effect [label="fiber.effect()\n注册并收集 disposer"];
+  barrier [label="dependents 屏障\n等下游清空"];
+  unload [label="逆序 await disposer\n进入 DISPOSED"];
+  hmr [label="HMR 失败\n备份缓存回滚"];
+
+  cfg -> reg;
+  reg -> fiber;
+  fiber -> proxy [label="inject 就绪"];
+  proxy -> effect [label="provide / on / timer"];
+  effect -> barrier [label="卸载触发"];
+  barrier -> unload;
+  fiber -> hmr [label="reload 失败", style=dashed];
+  hmr -> fiber [label="按原 rawConfig 重建", style=dashed];
+}
+```
 
 ## Context: A Proxy-Backed Service Boundary
 
@@ -289,6 +316,19 @@ HMR 失败恢复靠"备份缓存 + 旧插件按原配置重建"（`vendor/hmr/sr
 3. **`FiberState` 的真相来源不是 `state` 字段**：ACTIVE/FAILED/PENDING 由 `_getState()` 依据 `uid/_error/runner.epoch` 派生，`state` 只是用于 `internal/status` 的缓存值。
 4. **`emit` 并非普遍保证逐监听器隔离错误**：只有被特判的生命周期通知路径逐个 try/catch；公共 listener 抛错仍会中断同批后续 listener。
 
+## Why This Shape
+
+- **元层不可被插件卸载**：根 Context 在构造函数里直接 new Fiber、ReflectService、RegistryService、EventsService、LoggerService。若连"执行卸载"的机制本身也能被替换，卸载就没有可信的执行者；可替换的是产品能力，不是让插件得以存在的运行时。
+- **注册即 effect**：插件只写 setup 与返回的 disposer，运行时负责逆序回收。这让热更新不必要求每个插件作者手动配对注销；代价是可逆不等于事务，已发出的网络消息与已写的共享文件无法回滚。
+- **dependents 屏障**：卸载先等所有 provision 的 dependents 清空，避免下游还在用某个服务时上游先撤销它——HMR 里这类悬空引用会表现为"服务读不到"而不是明确的异常。
+- **isolate 用 label 而非新容器**：同名服务在不同 realm 各绑一个 symbol，preset 才能给每个会话独立工具集与提示词，而不必为每个 preset 复制整套插件树。
+
+## Corrections
+
+> [!WARNING]
+>
+> `declare module '@deepseek-ai/cordis' { interface Context { ... } }` 只是 TypeScript 声明合并，不产生任何运行时接线，插件仍须自行 `provide` 服务或发事件。事件 `emit` 也不普遍逐监听器隔离异常——只有被特判的生命周期通知路径逐个 try/catch，公共 listener 抛错会中断同批后续 listener。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -299,7 +339,7 @@ HMR 失败恢复靠"备份缓存 + 旧插件按原配置重建"（`vendor/hmr/sr
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）vendor/cordis](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/vendor/cordis)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）vendor/cordis](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/vendor/cordis)
 2. [Cordis 框架](https://github.com/cordiverse/cordis) / [时空可组合性论文](https://arxiv.org/abs/2608.25512)
 3. [Cordis 框架教程](https://deepseek-harness.github.io/deepseek-harness/develop/cordis-tutorial/)
 4. [DSH 的 Cordis 插件架构](https://mp.weixin.qq.com/s/XFWvHB8ke_LjcSZ06IajsA)

@@ -1,8 +1,33 @@
-> 版本基线：核实于 2026-10-06。参考：[第一个插件](https://deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/)（前置：完成[从源码运行](https://github.com/deepseek-ai/deepseek-harness#run-from-source)）
-
 ## Introduction
 
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
+
 插件是 DeepSeek Harness 扩展的基本单元。它导出一个 `apply` 函数，框架加载时传入 `ctx`（上下文对象），插件通过 `ctx` 注册服务、事件监听器、工具等能力。**一切皆插件**的意思是：工具、LLM 适配器、文件访问乃至 Agent Loop 本身都是插件。
+
+## Mechanism at a Glance
+
+```dot
+digraph PluginLifecycle {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  form [label="三种形态\nfunction apply / object / Service 类"];
+  inject [label="static inject\n依赖就绪才加载"];
+  apply [label="apply(ctx)\n只注册，不清理"];
+  effect [label="ctx.effect()\nsetup + disposer 同处"];
+  fiber [label="Fiber 卸载\n逆序回收"];
+  patch [label="patch YAML\n按 id 整块替换"];
+  realm [label="isolate + provide\n私有 fs realm"];
+
+  form -> inject -> apply;
+  apply -> effect;
+  effect -> fiber;
+  patch -> form [label="装配决定加载谁"];
+  apply -> realm;
+}
+```
 
 ## What Is a Plugin
 
@@ -88,36 +113,52 @@ export function apply(ctx, config) {
 
 关键模式：`ctx.effect(() => { ...setup... ; return () => ...cleanup... })`——setup 和 cleanup 写在同一个 effect 里，框架保证卸载时调用返回的 disposer。
 
-### Real Example: Tool Registration with Timeout
+### Real Example: Tool Registration Contract
 
-工具插件的 effect 模式：
+工具插件的 effect 模式没变，但注册契约在 rc.3 已经收紧。`register()` 在注册时就校验 `output`，缺了直接抛错；返回的是 disposer（`packages/core/tools/src/index.ts`）：
+
+```ts
+  register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void {
+    const name = definition.name
+    const output = (definition as Partial<ToolDefinition>).output
+    if (output === undefined || typeof output !== 'object'
+      || typeof output.render !== 'function'
+      || (output.presentationMeta !== undefined && typeof output.presentationMeta !== 'function')) {
+      throw new TypeError(`tool "${name}" must declare output { schema, render, presentationMeta? }`)
+    }
+    assertSupportedJsonSchema(output.schema)
+    const timeoutMs = definition.timeoutMs
+    if (timeoutMs !== undefined
+      && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
+      throw new TypeError(`tool "${name}" timeoutMs must be a positive finite number`)
+    }
+```
+
+`ToolOutputDefinition` 要求 `schema` 与纯函数 `render(args, value)`，`presentationMeta` 可选（`packages/core/tools/src/contracts.ts`）。对应写法是：
 
 ```ts
 export const name = 'my-tool-plugin'
-export const inject = ['tools', 'shell']
+export const inject = ['tools']
 
 export function apply(ctx: Context) {
-  ctx.effect(() => {
-    const registration = ctx.tools.register({
-      name: 'run_my_command',
-      description: 'Runs my custom build command',
-      parameters: {
-        type: 'object',
-        properties: {
-          target: { type: 'string', description: 'Build target name' }
-        },
-        required: ['target']
-      },
-      timeoutMs: 120000,
-      execute: async (args) => {
-        const result = await ctx.shell.bash(`my-build-tool ${args.target}`)
-        return { success: result.exitCode === 0, output: result.stdout }
-      }
-    })
-    return () => registration.unregister()
-  })
+  ctx.effect(() => ctx.tools.register({
+    name: 'run_my_command',
+    description: 'Runs my custom build command',
+    parameters: { type: 'object', properties: { target: { type: 'string' } }, required: ['target'] },
+    output: {
+      schema: { type: 'object', properties: { target: { type: 'string' } } },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    timeoutMs: 120000,
+    execute: async (args, exec) => {
+      // 必须观察 exec.signal；引擎不会硬杀忽略信号的实现
+      return { target: args.target, aborted: exec.signal.aborted }
+    },
+  }))
 }
 ```
+
+这里没有沿用旧示例里的 `ctx.shell.bash(...)`：shell 调用要经 `ctx.shell` 的 seam 与沙箱边界，见 [DSH Subprocess](/docs/CS/AI/LLM/Agent/Product/DSH/Subprocess.md)。
 
 ## Declare Dependencies (inject)
 
@@ -213,6 +254,19 @@ Loader 加载顺序（后层按 id **整块替换**或插入）：
 4. **创建 patch YAML**：`- insert:` 条目引用插件路径（绝对路径）
 5. **启动验证**：`pnpm dsh web --patch <your-patch.yml>`，看终端输出
 6. **dump-config 排障**：`dsh --dump-config` 查看最终的插件配置树
+
+## Why This Shape
+
+- **一切皆插件但不递归到元层**：模型、工具、loop、前端都能替换，但 Cordis 的 Proxy、Fiber、Events 是构造根 Context 时直接 new 的元层，插件无法卸载它们。
+- **apply 只注册、effect 负责撤销**：插件作者把 setup 与 cleanup 写在同一个 effect 里，运行时保证卸载时执行；热更新因此不必要求每个插件手动配对注销。
+- **inject 是顺序不是权限**：原生 JS 插件仍在宿主进程执行，未注入 `fs` 不代表 OS 层失去文件访问。安全边界只能由沙箱提供。
+- **patch 按 id 整块替换**：避免深度合并对数组、表达式、删除语义的歧义；代价是用户覆盖一个键也要重述整段 config。
+
+## Corrections
+
+> [!WARNING]
+>
+> 本页早期示例（基线 2026-10-06）已不适用于 rc.3：`ctx.tools.register()` 现在强制要求 `output: { schema, render, presentationMeta? }`，缺 `output` 会抛 `TypeError`；它返回 `() => void` disposer，不是带 `unregister()` 方法的对象。旧示例里的 `registration.unregister()` 写法必须改成直接调用返回的 disposer。另外 `https://deepseek-ai/deepseek-harness/blob/...` 不是有效 URL，参考资料见本页 References。
 
 ## Links
 
