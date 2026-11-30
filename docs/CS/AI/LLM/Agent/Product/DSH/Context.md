@@ -1,8 +1,8 @@
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。上下文、记忆、知识三者围绕 Session Log 协同，共享一条约束：**模型看到的内容必须有可追踪来源，且能从会话记录重建**。
-
-> 版本基线：v0.2.2-rc.3。模型侧 adapter seam 与 system prompt 分节装配见 [DSH LLM Adapter & Context](/docs/CS/AI/LLM/Agent/Product/DSH/LlmAdapter.md)；session 事件与 surface 折叠见 [DSH Session & Persistence](/docs/CS/AI/LLM/Agent/Product/DSH/SessionPersistence.md)。
-
 ## Introduction
+
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
 上下文、记忆、知识三者不是三个独立系统，而是围绕 Session Log 协同工作。核心链路：
 
@@ -16,6 +16,34 @@ SystemPrompt.assemble() 组装上下文
 ```
 
 本文覆盖：四类上下文的装配与避免重复注入、Compaction（会话内记忆压缩）的完整机制、以及 DSH 如何获取外部知识（不依赖统一向量库）。
+
+## Mechanism at a Glance
+
+```dot
+digraph ContextAssembly {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  sys [label="SystemPrompt.sections\n稳定提示词"];
+  runtime [label="RuntimeContextProjection\ndeepEqualJson 去重"];
+  tools [label="ToolRuntime schema"];
+  hist [label="Session Log\nsurface 节点"];
+  assemble [label="systemPrompt.assemble()"];
+  pre [label="agent/pre-step\n决定动态内容入场"];
+  append [label="Session.append()"];
+  derive [label="deriveMessages()"];
+  req [label="buildRequest + llm.stream"];
+
+  sys -> assemble;
+  tools -> assemble;
+  runtime -> pre;
+  pre -> append [label="有变化才注入快照"];
+  append -> hist;
+  hist -> derive;
+  assemble -> req;
+  derive -> req;
+}
+```
 
 ## Context Management
 
@@ -86,6 +114,19 @@ DSH **没有传统统一向量知识库**。知识入口 = 文件路径引用 + 
 - **Web 检索三层**：`WebRuntime` 定义能力 → search/fetch provider 具体请求 → `tool-web` 注册为模型可见工具；provider 选择严格（指定 id 或唯一可用，多 provider 报错，避免加载顺序影响线上行为）
 - **网络边界**：HTTP fetch provider 限制协议/私网地址/重定向/字节数/固定 DNS；模型生成的 URL 是不可信输入，Prompt Injection 可能诱导请求内网——**网络策略必须在模型之外执行**
 
+## Why This Shape
+
+- **模型输入是日志的纯函数**：`request.messages` 就是 `session.deriveMessages()`，没有旁路数组。这样重放、fork、崩溃恢复都从同一份日志派生，模型当时看到什么才能被审计。
+- **快照去重 + 覆盖式替换**：runtime-context 用 `deepEqualJson` 比较，不变不注入、变化才追加新快照。既省 token，又保留状态变化轨迹；投影状态可从 Session 恢复，重启不会重复注入。
+- **压缩只改 surface**：`replace` 遮蔽旧节点而原始事件留盘，审计范围可追踪；代价是模型无法取回被遮蔽内容，召回工具目前仍是 proposed 状态的 Agent Note。
+- **知识不建统一向量库**：代码仓库有路径、符号、引用结构，统一切块会损失结构；检索优先消耗确定性信息（已知路径 → grep → LSP），只有概念描述才考虑语义检索。
+
+## Corrections
+
+> [!WARNING]
+>
+> rc.3 里跨 Session 的长期记忆没有形成完整系统，现有记忆能力只有服务当前会话的 Compaction。把 `recall_history` 式历史召回当成已实现功能是不成立的；压缩失败时旧 surface 继续可用，但摘要若漏掉约束，模型仍可能执行错误命令。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -96,6 +137,6 @@ DSH **没有传统统一向量知识库**。知识入口 = 文件路径引用 + 
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）compaction](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/compaction)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）compaction](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/compaction)
 2. [DSH 的上下文管理、记忆和知识库剖析](https://mp.weixin.qq.com/s/RG5oQ6rpNDNn7Fwo9GoqIA)
 3. [DSH 的宝藏之一：Session 持久化的设计](https://mp.weixin.qq.com/s/uH3vuY9nNCmp-q4yUtRRYA)

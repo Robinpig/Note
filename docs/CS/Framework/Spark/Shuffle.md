@@ -77,6 +77,338 @@ Shuffle 是 Spark 里**跨 Stage 重新分布数据**的过程：宽依赖算子
 > [!TIP]
 > 4.3.0 的差异：`getWriter` 三个分支的构造参数都新增了 `shuffleExecutorComponents`，这是可插拔 shuffle 后端（本地 / 远程）的注入点；经典实现里 data/index 文件由 `IndexShuffleBlockResolver.writeIndexFileAndCommit` 直接落盘，4.3.0 则封装进 `createMapOutputWriter` / `commitAllPartitions`，为远程 shuffle 让路。同时 `MapStatus` 新增了 checksum 字段。
 
+### The Three Paths Side by Side
+
+三条路径不是三种 shuffle 算法，而是**同一个 sort-based shuffle 在不同约束下的三种实现取舍**：都产出「一个 data 文件 + 一个 index 文件」，区别只在 map 端如何把记录摆进分区。
+
+| 路径 | Handle | 触发条件 | 内存里排什么 | 是否反序列化排序 | 适用 |
+| ---- | ---- | ---- | ---- | ---- | ---- |
+| Bypass Merge Sort | `BypassMergeSortShuffleHandle` | 无 map-side combine 且分区数 ≤ `bypassMergeThreshold`（默认 200） | 不排序，每分区一个临时文件 | — | 分区少的 DataFrame shuffle |
+| Unsafe / Serialized | `SerializedShuffleHandle` | 序列化器支持对象重定位、无 combine、分区数 ≤ $2^{24}$ | 8 字节打包指针（分区号 + 页号 + 页内偏移） | 否 | Kryo / SQL 内部行，主流大数据量路径 |
+| Sort（通用） | `BaseShuffleHandle` | 其余情况（需 map 端聚合，或序列化器不支持重定位） | Java 对象（破坏性分区迭代器） | 是 | `reduceByKey` / `groupByKey` 等需 combine 的算子 |
+
+注意 Bypass 与 Unsafe 的触发条件**互斥地卡在 combine 上**：两者都要求 `mapSideCombine == false`。所以 `reduceByKey`、`aggregateByKey` 这类带 map 端聚合的算子，无论分区多少都只能走通用 Sort 路径——它们虽然省了网络传输，却同时失去了 Bypass 和 Unsafe 两条优化路径。
+
+### Path 1: Bypass Merge Sort
+
+这条路径的理念是「既然不需要排序，就别排序」：为**每个分区开一个独立的临时文件和一个 serializer**，每条记录算出分区号后直接写进对应文件，最后把所有分区文件按顺序拼接成一个 data 文件。整个过程不进内存排序、不 spill、不做聚合。
+
+先按分区数一次性建好 writer 数组，这里同时打开的 `numPartitions` 个文件流正是它昂贵的地方：
+
+```java
+      final SerializerInstance serInstance = serializer.newInstance();
+      final long openStartTime = System.nanoTime();
+      partitionWriters = new DiskBlockObjectWriter[numPartitions];
+      partitionWriterSegments = new FileSegment[numPartitions];
+      for (int i = 0; i < numPartitions; i++) {
+        final Tuple2<TempShuffleBlockId, File> tempShuffleBlockIdPlusFile =
+            blockManager.diskBlockManager().createTempShuffleBlock();
+        final File file = tempShuffleBlockIdPlusFile._2();
+        final BlockId blockId = tempShuffleBlockIdPlusFile._1();
+        DiskBlockObjectWriter writer =
+          blockManager.getDiskWriter(blockId, file, serInstance, fileBufferSize, writeMetrics);
+        if (partitionChecksums.length > 0) {
+          writer.setChecksum(partitionChecksums[i]);
+        }
+        partitionWriters[i] = writer;
+      }
+```
+
+写入循环里没有聚合、没有排序，只有 `partitioner.getPartition(key)` 和直接 `write`：
+
+```java
+      while (records.hasNext()) {
+        final Product2<K, V> record = records.next();
+        final K key = record._1();
+        final int partitionId = partitioner.getPartition(key);
+        partitionWriters[partitionId].write(key, record._2());
+        if (rowBasedChecksums.length > 0) {
+          rowBasedChecksums[partitionId].update(key, record._2());
+        }
+      }
+
+      for (int i = 0; i < numPartitions; i++) {
+        try (DiskBlockObjectWriter writer = partitionWriters[i]) {
+          partitionWriterSegments[i] = writer.commitAndGet();
+        }
+      }
+```
+
+收尾时把各分区临时文件**原样拼接**进最终的 `ShuffleMapOutputWriter`。这里的拷贝有两档：开启 `spark.file.transferTo` 时走 NIO `transferTo`，让数据不经用户态缓冲区直接从文件通道送到输出通道；否则退回普通文件流。注意拼接只是字节搬运，不再解释记录内容，所以分区文件里的顺序就是最终 data 文件里的顺序：
+
+```java
+    if (partitionWriters != null) {
+      final long writeStartTime = System.nanoTime();
+      try {
+        for (int i = 0; i < numPartitions; i++) {
+          final File file = partitionWriterSegments[i].file();
+          ShufflePartitionWriter writer = mapOutputWriter.getPartitionWriter(i);
+          if (file.exists()) {
+            if (transferToEnabled) {
+              Optional<WritableByteChannelWrapper> maybeOutputChannel = writer.openChannelWrapper();
+              if (maybeOutputChannel.isPresent()) {
+                writePartitionedDataWithChannel(file, maybeOutputChannel.get());
+              } else {
+                writePartitionedDataWithStream(file, writer);
+              }
+            } else {
+              writePartitionedDataWithStream(file, writer);
+            }
+            if (!file.delete()) {
+              logger.error("Unable to delete file for partition {}",
+                MDC.of(LogKeys.PARTITION_ID, i));
+            }
+          }
+        }
+      } finally {
+        writeMetrics.incWriteTime(System.nanoTime() - writeStartTime);
+      }
+      partitionWriters = null;
+    }
+```
+
+权衡很清楚：省掉了通用路径「写出 spill 文件 → 反序列化 → 排序合并 → 再序列化」的两次 ser/deser，代价是同时持有 `numPartitions` 个 serializer 与文件句柄。分区一旦上千，文件与缓冲区开销就会压过收益——这正是 `bypassMergeThreshold` 默认只给 200 的原因。源码注释也直说这是一条 hash-style 的兜底路径，社区甚至提过要整个移除它（SPARK-6026）。
+
+### Path 2: Unsafe Shuffle (Tungsten)
+
+这是 Spark 内存计算优化在 shuffle 上的集中体现。核心思想：**序列化一次，之后全程只排「指针」不碰对象**。记录被序列化成字节写进 `TaskMemoryManager` 分配的内存页，排序数组里只放 8 字节的打包指针；spill 和 merge 全程操作序列化字节，不做反序列化。
+
+入口 `insertRecordIntoSorter` 先把 key/value 序列化进复用的缓冲区，再把缓冲区的字节交给 sorter——注意传给 sorter 的不是对象，而是字节数组加长度：
+
+```java
+  @VisibleForTesting
+  void insertRecordIntoSorter(Product2<K, V> record) throws IOException {
+    assert(sorter != null);
+    final K key = record._1();
+    final int partitionId = partitioner.getPartition(key);
+    serBuffer.reset();
+    serOutputStream.writeKey(key, OBJECT_CLASS_TAG);
+    serOutputStream.writeValue(record._2(), OBJECT_CLASS_TAG);
+    serOutputStream.flush();
+
+    final int serializedRecordSize = serBuffer.size();
+    assert (serializedRecordSize > 0);
+
+    sorter.insertRecord(
+      serBuffer.getBuf(), Platform.BYTE_ARRAY_OFFSET, serializedRecordSize, partitionId);
+    if (rowBasedChecksums.length > 0) {
+      rowBasedChecksums[partitionId].update(key, record._2());
+    }
+  }
+```
+
+**打包指针**是这条路的关键数据结构。一个 64 位 long 同时塞进分区号、内存页号、页内偏移：
+
+```java
+/**
+ * Wrapper around an 8-byte word that holds a 24-bit partition number and 40-bit record pointer.
+ * <p>
+ * Within the long, the data is laid out as follows:
+ * <pre>
+ *   [24 bit partition number][13 bit memory page number][27 bit offset in page]
+ * </pre>
+ * This implies that the maximum addressable page size is 2^27 bits = 128 megabytes, assuming that
+ * our offsets in pages are not 8-byte-word-aligned. Since we have 2^13 pages (based off the
+ * 13-bit page numbers assigned by {@link org.apache.spark.memory.TaskMemoryManager}), this
+ * implies that we can address 2^13 * 128 megabytes = 1 terabyte of RAM per task.
+ */
+final class PackedRecordPointer {
+
+  static final int MAXIMUM_PAGE_SIZE_BYTES = 1 << 27;  // 128 megabytes
+
+  /**
+   * The maximum partition identifier that can be encoded. Note that partition ids start from 0.
+   */
+  static final int MAXIMUM_PARTITION_ID = (1 << 24) - 1;  // 16777215
+```
+
+打包与解包都是位运算，没有任何对象分配：
+
+```java
+  public static long packPointer(long recordPointer, int partitionId) {
+    assert (partitionId <= MAXIMUM_PARTITION_ID);
+    // Note that without word alignment we can address 2^27 bytes = 128 megabytes per page.
+    // Also note that this relies on some internals of how TaskMemoryManager encodes its addresses.
+    final long pageNumber = (recordPointer & MASK_LONG_UPPER_13_BITS) >>> 24;
+    final long compressedAddress = pageNumber | (recordPointer & MASK_LONG_LOWER_27_BITS);
+    return (((long) partitionId) << 40) | compressedAddress;
+  }
+```
+
+这解释了前面那个看似随意的上限 $2^{24}$：24 位分区号最多编码 16777215，于是 `MAX_SHUFFLE_OUTPUT_PARTITIONS_FOR_SERIALIZED_MODE = MAXIMUM_PARTITION_ID + 1`；13 位页号配 27 位页内偏移（单页 ≤ 128 MB），合起来一个 task 可寻址 1 TB。超过这些界限就退回通用 Sort 路径。
+
+`ShuffleInMemorySorter` 只维护一个 `LongArray`，插入就是往数组塞打包指针；排序时比较器也只比分区号，完全不读取记录本体：
+
+```java
+  private static final class SortComparator implements Comparator<PackedRecordPointer> {
+    @Override
+    public int compare(PackedRecordPointer left, PackedRecordPointer right) {
+      return Integer.compare(left.getPartitionId(), right.getPartitionId());
+    }
+  }
+```
+
+```java
+  public void insertRecord(long recordPointer, int partitionId) {
+    if (!hasSpaceForAnotherRecord()) {
+      throw new IllegalStateException("There is no space for new record");
+    }
+    array.set(pos, PackedRecordPointer.packPointer(recordPointer, partitionId));
+    pos++;
+  }
+```
+
+排序有两种实现，由 `useRadixSort` 决定：基数排序直接按打包指针里的分区号字节位排（快，但要预留一半数组当临时缓冲），否则用 Tim sort 加一个比较器（只需一半额外空间）。这对应 `getUsableCapacity` 里 `size / (useRadixSort ? 2 : 1.5)` 的容量折损——数组不是全用来存指针，得留一部分给排序：
+
+```java
+  public ShuffleSorterIterator getSortedIterator() {
+    if (pos == 0) {
+      return new ShuffleSorterIterator(0, array, 0);
+    }
+
+    int offset = 0;
+    if (useRadixSort) {
+      offset = RadixSort.sort(
+        array, pos,
+        PackedRecordPointer.PARTITION_ID_START_BYTE_INDEX,
+        PackedRecordPointer.PARTITION_ID_END_BYTE_INDEX, false, false);
+    } else {
+      MemoryBlock unused = new MemoryBlock(
+        array.getBaseObject(),
+        array.getBaseOffset() + pos * 8L,
+        (array.size() - pos) * 8L);
+      LongArray buffer = new LongArray(unused);
+      Sorter<PackedRecordPointer, LongArray> sorter =
+        new Sorter<>(new ShuffleSortDataFormat(buffer));
+
+      sorter.sort(array, 0, pos, SORT_COMPARATOR);
+    }
+    return new ShuffleSorterIterator(pos, array, offset);
+  }
+```
+
+`ShuffleExternalSorter.insertRecord` 负责把记录字节真正放进内存页：先写 4/8 字节的 UAO 长度头（`UnsafeAlignedOffset`），再拷贝记录字节，`pageCursor` 前移；最后把 `TaskMemoryManager` 编码出的地址连同分区号交给内存排序器。函数开头两处 `spill()` 是内存与记录数双阈值触发，这里正是 [Memory](/docs/CS/Framework/Spark/Memory.md) 里执行内存池回收与 spill 的具体落点：
+
+```java
+    assert(currentPage != null);
+    final Object base = currentPage.getBaseObject();
+    final long recordAddress = taskMemoryManager.encodePageNumberAndOffset(currentPage, pageCursor);
+    UnsafeAlignedOffset.putSize(base, pageCursor, length);
+    pageCursor += uaoSize;
+    Platform.copyMemory(recordBase, recordOffset, base, pageCursor, length);
+    pageCursor += length;
+    inMemSorter.insertRecord(recordAddress, partitionId);
+```
+
+写出 spill 文件时，遍历的是**已排序的指针**：按分区号顺序取出每条记录的地址，解码回内存页与页内偏移，把字节从页里拷到写缓冲。分区切换时 `commitAndGet()` 记下该分区长度，所以每个 spill 文件内部本身也是按分区分段的：
+
+```java
+      int currentPartition = -1;
+      final FileSegment committedSegment;
+      try (DiskBlockObjectWriter writer =
+          blockManager.getDiskWriter(blockId, file, ser, fileBufferSizeBytes, writeMetricsToUse)) {
+
+        final int uaoSize = UnsafeAlignedOffset.getUaoSize();
+        while (sortedRecords.hasNext()) {
+          sortedRecords.loadNext();
+          final int partition = sortedRecords.packedRecordPointer.getPartitionId();
+          assert (partition >= currentPartition);
+          if (partition != currentPartition) {
+            // Switch to the new partition
+            if (currentPartition != -1) {
+              final FileSegment fileSegment = writer.commitAndGet();
+              spillInfo.partitionLengths[currentPartition] = fileSegment.length();
+            }
+            currentPartition = partition;
+            if (partitionChecksums.length > 0) {
+              writer.setChecksum(partitionChecksums[currentPartition]);
+            }
+          }
+
+          final long recordPointer = sortedRecords.packedRecordPointer.getRecordPointer();
+          final Object recordPage = taskMemoryManager.getPage(recordPointer);
+          final long recordOffsetInPage = taskMemoryManager.getOffsetInPage(recordPointer);
+          int dataRemaining = UnsafeAlignedOffset.getSize(recordPage, recordOffsetInPage);
+          long recordReadPosition = recordOffsetInPage + uaoSize; // skip over record length
+          while (dataRemaining > 0) {
+            final int toTransfer = Math.min(diskWriteBufferSize, dataRemaining);
+            Platform.copyMemory(
+              recordPage, recordReadPosition, writeBuffer, Platform.BYTE_ARRAY_OFFSET, toTransfer);
+            writer.write(writeBuffer, 0, toTransfer);
+            recordReadPosition += toTransfer;
+            dataRemaining -= toTransfer;
+          }
+          writer.recordWritten();
+        }
+```
+
+最后 `mergeSpills` 按 spill 文件数量分三档，这是整条路径的性能收口：
+
+```java
+  private long[] mergeSpills(SpillInfo[] spills) throws IOException {
+    long[] partitionLengths;
+    if (spills.length == 0) {
+      final ShuffleMapOutputWriter mapWriter = shuffleExecutorComponents
+          .createMapOutputWriter(shuffleId, mapId, partitioner.numPartitions());
+      return mapWriter.commitAllPartitions(
+        ShuffleChecksumHelper.EMPTY_CHECKSUM_VALUE).getPartitionLengths();
+    } else if (spills.length == 1) {
+      Optional<SingleSpillShuffleMapOutputWriter> maybeSingleFileWriter =
+          shuffleExecutorComponents.createSingleFileMapOutputWriter(shuffleId, mapId);
+      if (maybeSingleFileWriter.isPresent()) {
+        // Here, we don't need to perform any metrics updates because the bytes written to this
+        // output file would have already been counted as shuffle bytes written.
+        partitionLengths = spills[0].partitionLengths;
+        logger.debug("Merge shuffle spills for mapId {} with length {}", mapId,
+            partitionLengths.length);
+        maybeSingleFileWriter.get()
+          .transferMapSpillFile(spills[0].file, partitionLengths, sorter.getChecksums());
+      } else {
+        partitionLengths = mergeSpillsUsingStandardWriter(spills);
+      }
+    } else {
+      partitionLengths = mergeSpillsUsingStandardWriter(spills);
+    }
+    return partitionLengths;
+  }
+```
+
+- **0 个 spill**：直接提交一个空的 map output，连文件都不写。
+- **1 个 spill**：若后端提供 `SingleSpillShuffleMapOutputWriter`，直接把整个 spill 文件移交（`transferMapSpillFile`），零拷贝——这是 4.3.0 可插拔 shuffle 后端的新增能力。
+- **多个 spill**：走 `mergeSpillsUsingStandardWriter`，按分区把各 spill 的对应区段拼起来。这里再分快慢两档：
+
+```java
+    final boolean fastMergeEnabled =
+        (boolean) sparkConf.get(package$.MODULE$.SHUFFLE_UNSAFE_FAST_MERGE_ENABLE());
+    final boolean fastMergeIsSupported = !compressionEnabled ||
+        CompressionCodec$.MODULE$.supportsConcatenationOfSerializedStreams(compressionCodec);
+    final boolean encryptionEnabled = blockManager.serializerManager().encryptionEnabled();
+```
+
+```java
+      if (fastMergeEnabled && fastMergeIsSupported) {
+        // Compression is disabled or we are using an IO compression codec that supports
+        // decompression of concatenated compressed streams, so we can perform a fast spill merge
+        // that doesn't need to interpret the spilled bytes.
+        if (transferToEnabled && !encryptionEnabled) {
+          logger.debug("Using transferTo-based fast merge");
+          mergeSpillsWithTransferTo(spills, mapWriter);
+        } else {
+          logger.debug("Using fileStream-based fast merge");
+          mergeSpillsWithFileStream(spills, mapWriter, null);
+        }
+      } else {
+        logger.debug("Using slow merge");
+        mergeSpillsWithFileStream(spills, mapWriter, compressionCodec);
+      }
+```
+
+快合并成立的前提是「压缩关闭，或压缩编解码器支持拼接压缩流」：此时每个 spill 的分区段可以直接字节拼接，用 `transferTo` 或带缓冲的文件流搬运，全程不解压、不解释记录；否则只能走慢合并，逐条解压再压缩。加密会禁用 `transferTo` 快路径，退回带缓冲的文件流。这段就是 SortShuffleManager 类注释里「spill merge 不反序列化记录」「可拼接时直接 `transferTo`」两个优化承诺的落地处。
+
+### Path 3: Sort ShuffleWriter
+
+当 `mapSideCombine == true`（如 `reduceByKey`）或序列化器不支持对象重定位时，落到通用路径。它不做位级优化，直接委托 `ExternalSorter` 在 Java 对象上排序与聚合——下文 [Map 端发生了什么](?id=map-端发生了什么) 会展开这条路径的完整写入流程。
+
 ## Map 端发生了什么
 
 ```
@@ -278,3 +610,8 @@ Spark 3.2 引入（SPARK-30602）：map task 写完数据后**主动把分区数
 4. [Spark Release 4.3.0（SPARK-58185 PipelinedShuffleDependency、SPARK-57141 StreamingShuffleManager）](https://spark.apache.org/releases/spark-release-4-3-0.html)
 5. [SortShuffleManager.scala @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/scala/org/apache/spark/shuffle/sort/SortShuffleManager.scala)
 6. [ShuffleManager.scala @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/scala/org/apache/spark/shuffle/ShuffleManager.scala)
+7. [BypassMergeSortShuffleWriter.java @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/java/org/apache/spark/shuffle/sort/BypassMergeSortShuffleWriter.java)
+8. [UnsafeShuffleWriter.java @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/java/org/apache/spark/shuffle/sort/UnsafeShuffleWriter.java)
+9. [ShuffleExternalSorter.java @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/java/org/apache/spark/shuffle/sort/ShuffleExternalSorter.java)
+10. [ShuffleInMemorySorter.java @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/java/org/apache/spark/shuffle/sort/ShuffleInMemorySorter.java)
+11. [PackedRecordPointer.java @ v4.3.0](https://github.com/apache/spark/blob/v4.3.0/core/src/main/java/org/apache/spark/shuffle/sort/PackedRecordPointer.java)

@@ -1,14 +1,44 @@
 ## Introduction
 
-DSH 没有 harness 级的独立多 Agent 编排循环。它把"多 Agent"拆成两件正交的事：`subagent` 是一个 provider seam（负责"怎么跑一个子 agent"），`team` 是一个共享任务板（负责"谁干什么"），结果靠 inbox/turn 送回父 agent。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。
+DSH 没有 harness 级的独立多 Agent 编排循环。它把"多 Agent"拆成两件正交的事：`subagent` 是一个 provider seam（负责"怎么跑一个子 agent"），`team` 是一个共享任务板（负责"谁干什么"），结果靠 inbox/turn 送回父 agent。
 
 几个反直觉的点：
 
 - **spawn 不是一次性进程**：它和 fork 一样实现 `prepareContinuable`，都是可后续发消息的可续子 agent；差异只在 seed——spawn 返回空 seed、不继承上下文，fork 冻结父级已完成回合前缀。真正"一次性"的是走 `start()` 的 provider（codex/claude-code/acp）。
 - **`inheritsParentContext` 不是能力开关**：它只是描述性字段，不继承工具注册、注入服务或权限；fork 甚至不能独立选 preset（`agentPreset: false`）。
 - **team 的任务变更不唤醒任何人**：写任务不结束 wait_agent、不加 inbox 消息、不启动 idle agent——要别人动就得 `send_message`。
+
+## Mechanism at a Glance
+
+```dot
+digraph SubagentAndTeam {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  seam [label="SubagentProvider seam\nstart / prepareContinuable"];
+  fork [label="fork\n冻结已完成回合前缀"];
+  spawn [label="spawn\n空 seed，不继承上下文"];
+  ext [label="external\ncodex / claude-code / acp"];
+  cat [label="subagent/catalog 事件\n写入父 Session"];
+  inbox [label="delivery parent\n结果作为新消息回父 inbox"];
+  board [label="team task board\nCAS revision + 依赖 DAG"];
+  tools [label="subagent / team 工具\n模型可见入口"];
+
+  seam -> fork;
+  seam -> spawn;
+  seam -> ext;
+  fork -> cat;
+  spawn -> cat;
+  cat -> inbox;
+  ext -> inbox;
+  tools -> seam;
+  board -> tools [label="assignee 必须是可继续后代"];
+}
+```
 
 ## The Subagent Provider Seam
 
@@ -180,6 +210,19 @@ assignee 必须是 root 的可继续后代——team 完全寄生在 subagent �
 - **Codex / Claude Code = harness 拥有编排**：内建 Task/Agent 工具，父 agent 主动拉结果。
 - **DSH = provider seam + task board**：provider 负责"怎么跑子 agent"，task board 负责"谁干什么"，agent 自己靠 inbox/turn 推进。模型调完 `subagent` 立即拿到 name 并**结束自己的 turn**，结果到达时开新 turn。
 
+## Why This Shape
+
+- **没有 harness 级编排循环**：子 agent 复用同一个 Agent Loop，结果经 inbox 开新 turn。省掉第二套调度语义，父 agent 的模型调用与结果回传走同一条日志。
+- **用方法存在与否表达能力**：有没有 `prepareContinuable` 决定走 local 可续还是 external 一次性；新增 provider 不必改 manager 的分派表。
+- **team 寄生在 subagent 树**：assignee 必须是 root 的可继续后代，成员身份从 runtime ownership 解析，任务板不必自己维护一套成员注册。
+- **任务变更不唤醒**：写任务不会加 inbox 消息、不结束 wait_agent；要别人动就得 `send_message`。这让改个标题与叫醒一个人两件事彻底分开。
+
+## Corrections
+
+> [!WARNING]
+>
+> `inheritsParentContext` 是描述性字段，不继承工具注册、注入服务或权限；fork 甚至不能独立选 preset（`agentPreset: false`）。`spawn` 也不是一次性进程——它和 fork 一样实现 `prepareContinuable`，真正一次性的是走 `start()` 的外部 provider。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -190,6 +233,6 @@ assignee 必须是 root 的可继续后代——team 完全寄生在 subagent �
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）subagent](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/subagent)
-2. [架构文档 — Capability seams](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/architecture.md)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）subagent](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/subagent)
+2. [架构文档 — Capability seams](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/architecture.md)
 3. [DSH 官方文档站](https://deepseek-harness.github.io/deepseek-harness/)

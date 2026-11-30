@@ -40,7 +40,7 @@ digraph framework_index {
 
 按"强一致键值底座 / 配置与注册中心"两类定位取舍，完整维度矩阵见 [etcd 横向对照](/docs/CS/Framework/etcd/compare.md)。
 
-- [etcd](/docs/CS/Framework/etcd/README.md)：K8s 后端首选的强一致 KV；枢纽 + boot（启动生命周期）/ request（请求路径）/ features（服务发现·事务）分册，配套完整的共识（raft/tracker）、存储（boltdb/MVCC）、网关、运维笔记。
+- [etcd](/docs/CS/Framework/etcd/README.md)：K8s 后端首选的强一致 KV；枢纽 + boot（启动生命周期）/ request（请求路径）/ [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)（Propose → Raft → Apply → MVCC → Read/Watch → Recovery 跨层主链）/ features（服务发现·事务）分册，配套完整的共识（raft/tracker）、存储（boltdb/MVCC）、网关、运维笔记。
 - [ZooKeeper](/docs/CS/Framework/ZooKeeper/README.md)：经典协调底座，Zab 共识、znode树、watch 与 session 配方。
 - [Nacos](/docs/CS/Framework/nacos/README.md)：配置中心 + 注册中心，AP（Distro）与 CP（JRaft）双模式。
 - [Apollo](/docs/CS/Framework/Apollo/Apollo.md)：携程出品的分布式**配置管理中心**，定位是「配置发布平台」——app/env/cluster/namespace 四维坐标、修改与发布双权限、灰度分支、编辑审计。已拆为**枢纽 + 分册**（[Architecture](/docs/CS/Framework/Apollo/Architecture.md) / [Client](/docs/CS/Framework/Apollo/Client.md) / [Config Push](/docs/CS/Framework/Apollo/Config_Push.md) / [Namespace](/docs/CS/Framework/Apollo/Namespace.md) / [Portal](/docs/CS/Framework/Apollo/Portal.md) / [Storage](/docs/CS/Framework/Apollo/Storage.md) / [Deployment and Ops](/docs/CS/Framework/Apollo/Deployment_and_Ops.md)），四条判定线是「四维坐标先问维度、服务端唯一外部依赖 MySQL、推送是通知+拉取两段式、Java 客户端已拆到独立仓库 apollo-java」。版本基线：服务端 3.0.0（Java 17，database-discovery 默认），客户端线独立演进。
@@ -76,7 +76,7 @@ digraph framework_index {
 
 ## Computing and Data
 
-- [Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md)：HDFS 与 MapReduce 生态。
+- [Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md)：Hadoop 3.5.0 枢纽，覆盖 Common、HDFS、YARN 与 MapReduce；源码深挖已完成 [Common RPC](/docs/CS/Framework/Hadoop/RPC.md) 与 [NameNode 元数据/Stage-1 锁拆分](/docs/CS/Framework/Hadoop/HDFS.md)，下一步进入 HA/QJM 与数据面。
 - [Flink](/docs/CS/Framework/Flink/Flink.md)：流批一体计算，DataStream / Table API / 状态与Checkpoint。枢纽页含 2.3.0 模块地图与 "Why This Shape"；子树导航见 [Flink](/docs/CS/Framework/Flink/Flink.md) 的 Directory Index。源码级深挖写在归属页内：[Checkpoint](/docs/CS/Framework/Flink/Checkpoint.md)（协调器触发链 / ack / barrier Step 0~5 / 2PC commit）、[State](/docs/CS/Framework/Flink/State.md)（key-group 数学 / HashMap-RocksDB-ForSt / 异步状态 / TTL）、[Dataflow](/docs/CS/Framework/Flink/Dataflow.md)（四层图 / ApplicationID / AdaptiveScheduler 双 parallelism store）。版本锚点 2.3.0，打假点：`StreamTask` 等已移入 `flink-runtime` 模块、ForSt 仍 experimental 且不支持 canonical savepoint。
 - [Spark](/docs/CS/Framework/Spark/Spark.md)：批处理与 Spark SQL。
 - [ES](/docs/CS/Framework/ES/ES.md)：Elasticsearch 分布式检索与倒排索引。已拆为**枢纽 + 17 分册**（基线 9.5.5，默认值均带 `文件:行号`），打假点集中在 `not_analyzed` 已抛异常、`minimum_master_nodes` 已移除、bundled JDK 27、写路径是 Lucene 先/translog 后、熔断器默认 95%/40%/60%、堆上限 31GB。机制层：[Replication](/docs/CS/Framework/ES/Replication.md)（bulk 分组/seq_no/primary_term/in-sync/noop/translog）、[Search_Internals](/docs/CS/Framework/ES/Search_Internals.md)（分片 topN=from+size/batched reduce/11 个 fetch 子 phase/scroll 内部）、[Cluster_State](/docs/CS/Framework/ES/Cluster_State.md)（publication 四级/`_state` 持久化/21 决策器/磁盘水位）、[Merge](/docs/CS/Framework/ES/Merge.md)（Tiered vs LogByteSize/ThreadPoolMergeScheduler/HybridDirectory）、[Thread_Pools](/docs/CS/Framework/ES/Thread_Pools.md)（24 池/协调执行分离/429 来源/两条背压）；应用层：[Install](/docs/CS/Framework/ES/Install.md)、[Mapping](/docs/CS/Framework/ES/Mapping.md)、[Query_DSL](/docs/CS/Framework/ES/Query_DSL.md)、[Analyzer](/docs/CS/Framework/ES/Analyzer.md)、[Troubleshooting](/docs/CS/Framework/ES/Troubleshooting.md)、[Lucene](/docs/CS/Framework/ES/Lucene.md)、[Cluster](/docs/CS/Framework/ES/Cluster.md)、[Script](/docs/CS/Framework/ES/Script.md)、[Kibana](/docs/CS/Framework/ES/Kibana.md)、[Beats](/docs/CS/Framework/ES/Beats.md)、[Logstash](/docs/CS/Framework/ES/Logstash.md)、[OpenSearch](/docs/CS/Framework/ES/OpenSearch.md)。
@@ -101,8 +101,6 @@ digraph framework_index {
 ## Links
 
 - [CS 主目录](/docs/CS/CS.md)
-- [etcd 横向对照（协调组件选型）](/docs/CS/Framework/etcd/compare.md)
-- [Istio](/docs/CS/Framework/Istio/Istio.md)
 - [LangTool（AI 领域入口）](/docs/CS/AI/LLM/LLM.md)
 
 ## References

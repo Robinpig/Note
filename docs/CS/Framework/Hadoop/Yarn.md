@@ -70,6 +70,7 @@ YARN 是**以 Hadoop 为中心的静态资源分配 + Container 启动**模型�
 ## Links
 
 - [Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md)
+- [Common RPC](/docs/CS/Framework/Hadoop/RPC.md)
 - [MapReduce](/docs/CS/Framework/Hadoop/MapReduce.md)
 - [HDFS](/docs/CS/Framework/Hadoop/HDFS.md)
 - [Flink on YARN](/docs/CS/Framework/Flink/JobManager.md)

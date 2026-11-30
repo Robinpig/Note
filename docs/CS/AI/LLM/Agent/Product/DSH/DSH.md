@@ -2,7 +2,15 @@
 
 DeepSeek Harness（`dsh`）是一个**"一切皆插件"的 AI 编程 Agent harness**：它把模型、工具、会话日志、沙箱乃至驱动 Agent 运转的主循环都做成可替换插件，由自研 Cordis 运行时按一份层层叠加的配置树装配出实际运行的系统。
 
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`，package.json `version=0.2.2-rc.3`，release 源码快照无 `.git`）。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。全子树源码片段逐字取自该 tag，结论只对该版本成立。
+>
+> **版本现状（2026-11-29 核实）**：npm `latest` 已是 **0.2.2-rc.5**（2026-11-18），预览线 `0.2.3-alpha.3`（2026-11-28）。本子树停留在 rc.3，是因为所有逐字片段都锚定该 tag、rc.4/rc.5 尚未逐条复核；不要把这些结论直接当成 rc.5 的事实。
+
+> [!WARNING]
+>
+> 早期本页与各分册的 References 写成 `tree/v0.2.2-rc.3` / `blob/v0.2.2-rc.3`，实测 **404**——仓库 45 个 tag 中唯一匹配的是 `dsh-v0.2.2-rc.3`（带 `dsh-` 前缀返回 200）。全子树链接已按真实 tag 修正。
 
 几个反直觉的点：
 
@@ -334,6 +342,9 @@ export class Session {
 
 ## Subsystem Deep Dives
 
+本子树每一页都按同一套读法展开：先看 `## Mechanism at a Glance` 的分层与控制流图，再沿真实片段读决策点，最后用 `## Why This Shape` 看设计意图、`## Corrections` 看已过时的说法。
+
+
 内核运行时与插件模型的逐字源码拆解见 [DSH Cordis](/docs/CS/AI/LLM/Agent/Product/DSH/Cordis.md)：根 Context 与 Proxy、Fiber 状态机与 effect 逆序回滚、registry/reflect 的 provide/inject、事件五模式、isolate/realm 空间隔离、Loader 与 HMR 失败恢复。启动配置与前端接入见 [DSH Boot & Frontends](/docs/CS/AI/LLM/Agent/Product/DSH/BootAndFrontends.md)：profile/bundle/patch 分层、Web host 的 remote 事件流、SDK JSON-RPC 与 ACP、Desktop 的 Electron→host→Web 链路。
 
 主循环与工具管线的独立深挖见 [DSH Agent Loop](/docs/CS/AI/LLM/Agent/Product/DSH/AgentLoop.md)（turn/step 状态机、pre-step 门禁、取消传播、工具收口）与 [DSH Tools & Capability Seams](/docs/CS/AI/LLM/Agent/Product/DSH/Tools.md)（注册→schema 注入→pre/post-execute→审批→有序提交，以及 executor/fs/subagent 三角色 seam）。会话层的事件溯源见 [DSH Session & Persistence](/docs/CS/AI/LLM/Agent/Product/DSH/SessionPersistence.md)。
@@ -351,8 +362,8 @@ export class Session {
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3)
-2. [架构文档 docs/architecture.md](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/architecture.md)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3)
+2. [架构文档 docs/architecture.md](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/architecture.md)
 3. [Cordis 框架](https://github.com/cordiverse/cordis) / [时空可组合性论文](https://arxiv.org/abs/2608.25512)
 4. [DSH 官方文档站](https://deepseek-harness.github.io/deepseek-harness/)
 5. [DSH：DeepSeek Harness 架构解析](https://mp.weixin.qq.com/s/Kf87hcNdSmY4ODWI4UZ8cg)

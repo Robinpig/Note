@@ -1,14 +1,42 @@
 ## Introduction
 
-DSH 的 Web、headless、SDK、ACP、Desktop 不是五套程序，而是**同一个 `dsh` launcher + 同一套 Cordis/Loader，叠加不同 profile patch** 得到的表示层。前端是薄壳：它把外部协议翻译成对同一棵插件树上 `ctx.agents` / `ctx.llm` / `ctx.sessions` 的调用，自己不含 agent 逻辑。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。
+DSH 的 Web、headless、SDK、ACP、Desktop 不是五套程序，而是**同一个 `dsh` launcher + 同一套 Cordis/Loader，叠加不同 profile patch** 得到的表示层。前端是薄壳：它把外部协议翻译成对同一棵插件树上 `ctx.agents` / `ctx.llm` / `ctx.sessions` 的调用，自己不含 agent 逻辑。
 
 几个反直觉的点：
 
 - **browser client 里根本没有 `ctx.agents`**：`create/steer/followup` 全在 host 侧 `api/session-controller`；前端只发 typed remote 调用 + 消费事件流。
 - **`sdk-minimal` 不叠 `dsh-base`**：它是唯一的单 bundle profile，自带一整棵显式最小树，不是"更薄的 sdk"。
 - **Python SDK 走的就是 Node 版 dsh CLI**：没有独立运行器或解析器，`runtime-bootstrap.mjs` 直接 import `runCli`，客户端只是多传 `--profile sdk`。
+
+## Mechanism at a Glance
+
+```dot
+digraph LaunchAndFrontends {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  cli [label="dsh name\n等于 --profile name"];
+  profile [label="PROFILE_TEMPLATES\nbundle 列表"];
+  patch [label="patch 层叠加\nbundle → profile → home → --patch"];
+  loader [label="Loader 挂载 cordis:include\nawait 后审计"];
+  host [label="host 核心\nsessions / agents / llm"];
+  gw [label="typert-gateway\n事件白名单 + Remote 控制面"];
+  web [label="Web SPA\n只读事件流"];
+  sdk [label="SDK JSON-RPC / ACP\nstdio 表示层"];
+  desk [label="Desktop\nweb profile + IPC"];
+
+  cli -> profile -> patch -> loader -> host;
+  host -> gw;
+  gw -> web;
+  gw -> sdk;
+  desk -> web [label="同一 Web 组合"];
+  web -> host [label="remote 调用 steer/create", style=dashed];
+}
+```
 
 ## Profile Selection and Bundle Composition
 
@@ -155,6 +183,19 @@ Electron 主进程 spawn `dsh-desktop-host/lib/index.js`，host 用 `runProfile(
 
 ready 后把认证 URL 与 boot injections 通过 IPC 回传 Electron；浏览器加载的还是同一个 SPA 入口 `AppWebEntry`，Desktop 只是多一道 boot gate（`apps/web/src/main.ts`）。CLI 的 `rejectElectronProfile` 显式拒绝 `dsh --profile desktop`——管理 desktop 插件要走 Electron 内置 CLI 转发。
 
+## Why This Shape
+
+- **前端是协议薄壳**：Web、SDK、ACP、Desktop 共用同一棵插件树，差异压在 transport 层；browser client 里甚至没有 `ctx.agents`，`create` / `steer` / `followup` 全在 host 侧 session-controller。
+- **profile 与 preset 正交**：profile 决定进程叠哪些 bundle（进程轴），agent preset 决定会话内挂哪棵 agent realm（会话轴）。同一 Web 进程能服务不同 preset 的会话，无需重启。
+- **patch 按 id 整块替换**：每层只声明自己拥有的完整值，可预测、可审计；代价是 override 一个键也要重述整段 config，值随 mode 变化时每个 mode bundle 都得重述。
+- **前端可见事件白名单**：每项声明分派模式与资源访问，前端只读由类型层保证，而不是靠运行时约定。
+
+## Corrections
+
+> [!WARNING]
+>
+> `sdk-minimal` 是唯一不叠 `dsh-base` 的 profile，自带一整棵显式最小树，不是更薄的 sdk。Python SDK 没有独立运行器，`runtime-bootstrap.mjs` 直接 import Node CLI 的 `runCli`，客户端只是多传 `--profile sdk`。另外 stdout 在 SDK / ACP 下是协议信道，任何 stdout logger 都会破坏帧。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -165,6 +206,6 @@ ready 后把认证 URL 与 boot injections 通过 IPC 回传 Electron；浏览�
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）apps/cli](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/apps/cli)
-2. [架构文档 — Profiles and bundles / Application launch / Desktop](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/architecture.md)
-3. [packages/boot/app-boot](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/boot/app-boot)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）apps/cli](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/apps/cli)
+2. [架构文档 — Profiles and bundles / Application launch / Desktop](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/architecture.md)
+3. [packages/boot/app-boot](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/boot/app-boot)

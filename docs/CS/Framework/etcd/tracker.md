@@ -413,6 +413,7 @@ func (p *ProgressTracker) ConfState() pb.ConfState {
 
 ## Links
 
+- [monitoring（监控与指标阈值）](/docs/CS/Framework/etcd/monitoring.md)
 - [raft](/docs/CS/Framework/etcd/raft.md)
 - [net](/docs/CS/Framework/etcd/net.md)
 - [cluster](/docs/CS/Framework/etcd/cluster.md)
@@ -421,6 +422,13 @@ func (p *ProgressTracker) ConfState() pb.ConfState {
 
 ## References
 
+1. [etcd-io/raft：tracker/progress.go（外置仓库）](https://github.com/etcd-io/raft/blob/main/tracker/progress.go)
+2. [etcd-io/raft：tracker/inflights.go（外置仓库）](https://github.com/etcd-io/raft/blob/main/tracker/inflights.go)
+3. [etcd-io/raft：tracker/state.go（外置仓库）](https://github.com/etcd-io/raft/blob/main/tracker/state.go)
+4. [etcd-io/raft：tracker/tracker.go（外置仓库）](https://github.com/etcd-io/raft/blob/main/tracker/tracker.go)
+5. [etcd-io/raft：raft.go（外置仓库）](https://github.com/etcd-io/raft/blob/main/raft.go)
+6. [In Search of an Understandable Consensus Algorithm (Extended Version)](https://ongardie.net/var/blurbs/pubs/raft-tr14.pdf)
+7. [etcd Raft implementation](https://github.com/etcd-io/raft)
 1. [etcd-io/raft v3.7.0：tracker/progress.go](https://github.com/etcd-io/raft/blob/v3.7.0/tracker/progress.go)
 2. [etcd-io/raft v3.7.0：tracker/inflights.go](https://github.com/etcd-io/raft/blob/v3.7.0/tracker/inflights.go)
 3. [etcd-io/raft v3.7.0：tracker/tracker.go](https://github.com/etcd-io/raft/blob/v3.7.0/tracker/tracker.go)

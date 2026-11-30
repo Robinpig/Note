@@ -2,6 +2,11 @@
 
 ## Introduction
 
+> [!NOTE]
+> 本篇以 **etcd v3.7.2** 为源码基线。`watchableStore` 的 channel 容量、批量同步和 victim 重试常量均以该版本为准；跨层的事件发布边界见 [MVCC](/docs/CS/Framework/etcd/MVCC.md)。
+
+在etcd v2 Watch机制实现中，使用的是HTTP/1.x协议，实现简单、兼容性好，每个watcher对应一个TCP连接。client通过HTTP/1.1协议长连接定时轮询server，获取最新的数据变化事件。
+然而当你的watcher成千上万的时，即使集群空负载，大量轮询也会产生一定的QPS，server端会消耗大量的socket、内存等资源，导致etcd的扩展性、稳定性无法满足Kubernetes等业务场景诉求
 etcd 的 Watch 是「gRPC 双向流 + MVCC 状态机」的组合：client 在一个 stream 上创建任意多个 watcher，`serverWatchStream` 用 `recvLoop` 收 create / cancel 控制消息、用 `sendLoop` 推事件；真正的事件匹配与可靠性由 `watchableStore` 负责，它把 watcher 分成 synced / unsynced / victims 三类分别处理。状态机如何产生事件见 [MVCC](/docs/CS/Framework/etcd/MVCC.md)，revision 被压缩后的处置见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)。
 
 > 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag。
@@ -29,12 +34,29 @@ type EventHistory struct {
 v3 把事件历史搬进 bbolt（由 MVCC 的 revision 增量承载），并把连接模型换成 HTTP/2 gRPC 双向流：一个 TCP 连接可承载多个 gRPC Stream，一个 Stream 可承载多个 watcher。`serverWatchStream` 同时持有 gRPC stream 与一个 `mvcc.WatchStream`：
 
 ```go
+// server/storage/mvcc/watchable_store.go:542-572（节选）
+type watcher struct {
+    key []byte
+    end []byte
 type serverWatchStream struct {
 	lg *zap.Logger
 
 	clusterID int64
 	memberID  int64
 
+    // compacted is set when the watcher is removed because of compaction
+    compacted bool
+    // restore is true when a synced watcher is moved to unsynced after restore.
+    restore bool
+
+    startRev int64
+    // minRev is the minimum revision update the watcher will accept
+    minRev int64
+    id     WatchID
+
+    fcs []FilterFunc
+    // The channel might be shared with other watchers in the same stream.
+    ch chan<- WatchResponse
 	maxRequestBytes uint
 
 	sg        apply.RaftStatusGetter
@@ -66,6 +88,98 @@ type serverWatchStream struct {
 
 ## WatchableStore: Two Groups and Victims
 
+eventBatch.add添加Event实例
+```go
+func (eb *eventBatch) add(ev mvccpb.Event) {
+    if eb.revs > watchBatchMaxRevs {
+        // maxed out batch size
+        return
+    }
+
+    if len(eb.evs) == 0 {
+        // base case
+        eb.revs = 1
+        eb.evs = append(eb.evs, ev)
+        return
+    }
+
+    // revision accounting
+    ebRev := eb.evs[len(eb.evs)-1].Kv.ModRevision
+    evRev := ev.Kv.ModRevision
+    if evRev > ebRev {
+        eb.revs++
+        if eb.revs > watchBatchMaxRevs {
+            eb.moreRev = evRev
+            return
+        }
+    }
+
+    eb.evs = append(eb.evs, ev)
+}
+```
+
+WatchResponse表示一次响应
+
+
+```go
+type WatchResponse struct {
+    Header *ResponseHeader `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+    // watch_id is the ID of the watcher that corresponds to the response.
+    WatchId int64 `protobuf:"varint,2,opt,name=watch_id,json=watchId,proto3" json:"watch_id,omitempty"`
+    // created is set to true if the response is for a create watch request.
+    // The client should record the watch_id and expect to receive events for
+    // the created watcher from the same stream.
+    // All events sent to the created watcher will attach with the same watch_id.
+    Created bool `protobuf:"varint,3,opt,name=created,proto3" json:"created,omitempty"`
+    // canceled is set to true if the response is for a cancel watch request.
+    // No further events will be sent to the canceled watcher.
+    Canceled bool `protobuf:"varint,4,opt,name=canceled,proto3" json:"canceled,omitempty"`
+    // compact_revision is set to the minimum index if a watcher tries to watch
+    // at a compacted index.
+    //
+    // This happens when creating a watcher at a compacted revision or the watcher cannot
+    // catch up with the progress of the key-value store.
+    //
+    // The client should treat the watcher as canceled and should not try to create any
+    // watcher with the same start_revision again.
+    CompactRevision int64 `protobuf:"varint,5,opt,name=compact_revision,json=compactRevision,proto3" json:"compact_revision,omitempty"`
+    // cancel_reason indicates the reason for canceling the watcher.
+    CancelReason string `protobuf:"bytes,6,opt,name=cancel_reason,json=cancelReason,proto3" json:"cancel_reason,omitempty"`
+    // framgment is true if large watch response was split over multiple responses.
+    Fragment             bool            `protobuf:"varint,7,opt,name=fragment,proto3" json:"fragment,omitempty"`
+    Events               []*mvccpb.Event `protobuf:"bytes,11,rep,name=events,proto3" json:"events,omitempty"`
+    XXX_NoUnkeyedLiteral struct{}        `json:"-"`
+    XXX_unrecognized     []byte          `json:"-"`
+    XXX_sizecache        int32           `json:"-"`
+}
+```
+
+
+## Watch Request Flow
+
+当你通过etcdctl或API发起一个watch key请求的时候，etcd的gRPCWatchServer收到watch请求后，会创建一个serverWatchStream, 它负责接收client的gRPC Stream的create/cancel watcher请求(recvLoop goroutine)，并将从MVCC模块接收的Watch事件转发给client(sendLoop goroutine)。
+当serverWatchStream收到create watcher请求后，serverWatchStream会调用MVCC模块的WatchStream子模块分配一个watcher id，并将watcher注册到MVCC的WatchableKV模块。
+在etcd启动的时候，WatchableKV模块会运行syncWatchersLoop和syncVictimsLoop goroutine，分别负责不同场景下的事件推送，它们也是Watch特性可靠性的核心之一。
+从架构图中你可以看到Watch特性的核心实现是WatchableKV模块
+
+
+```go
+type WatchableKV interface {
+    KV
+    Watchable
+}
+```
+
+```shell
+etcdctl watch hello -w=json –rev=1
+```
+
+Watch特性的核心实现模块是watchableStore watchableStore结构体完成了注册watcher实例、管理watcher实例，以及发送触发watcher之后的响应等核心功能
+etcd根据不同场景将watcher分类，实现了轻重分离、低耦合。我首先给你介绍下synced watcher、unsynced watcher它们各自的含义。
+synced watcher，顾名思义，表示此类watcher监听的数据都已经同步完毕，在等待新的变更。
+如果你创建的watcher未指定版本号(默认0)、或指定的版本号大于etcd sever当前最新的版本号(currentRev)，那么它就会保存到synced watcherGroup中。watcherGroup负责管理多个watcher，能够根据key快速找到监听该key的一个或多个watcher。
+unsynced watcher，表示此类watcher监听的数据还未同步完成，落后于当前最新数据变更，正在努力追赶。
+如果你创建的watcher指定版本号小于etcd server当前最新版本号，那么它就会保存到unsynced watcherGroup中。比如我们的这个案例中watch带指定版本号1监听时，版本号1和etcd server当前版本之间的数据并未同步给你，因此它就属于此类。
 `watchableStore` 嵌在 `store` 之上，核心状态是两组 watcher 加一组 victim 批次：
 
 ```go
@@ -209,6 +323,40 @@ func (s *watchableStore) Write(trace *traceutil.Trace) TxnWrite {
 }
 ```
 
+接收 Watch 事件的 channel 由 `NewWatchStream` 创建，v3.7.2 默认 buffer 容量为 **128**（`chanBufLen`），不是旧笔记中的 1024。若 channel 已满，etcd 不会丢弃待发送事件，而是把 watcher 从 synced/unsynced 分组中移出，将 watcher 与事件批次保存为 victim，交给异步机制重试。
+
+`notify` 在修改事务结束时同步调用，必须轻量、高性能且不阻塞，否则会严重影响集群写性能。
+若网络波动、CPU 高负载等异常使 watcher 进入 victim 集合，WatchableKV 启动的两个异步 goroutine 中，`syncVictimsLoop` 负责推送慢 watcher 积压的事件。
+其基本工作方式是遍历 victim 中的 watcher batch，尝试再次发送已计算好的响应；仍失败就保留在 victim 中等待下一轮。`syncVictimsLoop` 在没有 victim 时等待通知，有 victim 时使用 **10ms** timer 重试。
+
+重试成功后，如果 `minRev <= currentRev`，说明可能仍有历史事件未推送，watcher 转入 unsynced；否则说明已追上当前 revision，转回 synced。若批次还有 `moreRev`，先更新 `minRev` 再做上述判断。
+
+## Historical Replay
+
+WatchableKV 模块的另一个 goroutine `syncWatchersLoop` 负责 unsynced watcher 的历史事件推送。v3.7.2 的默认周期为 **100ms**，每批最多选择 **512** 个 watcher（`maxWatchersPerSync`）。
+
+它选出这批 watcher 的最小 `minRev`，固定当前 `curRev`，然后按 backend revision key 范围 `[minRev, curRev+1)` 扫描历史记录，将命中的用户 key 转换为 Event 后发送。扫描结束后，若还有更多事件则继续留在 unsynced，否则转入 synced。用户前缀过滤发生在把 revision 记录转换为 Event 之后，不是直接按用户 key 扫描 bbolt。
+
+如果 `minRev < compactMainRev`，历史已不可读，server 发送带 `CompactRevision` 的取消响应；client 应重新拉取最新数据，再以新的 revision 创建 watch。channel 满时不会删除 watcher，下一轮会重试发送该压缩响应。创建 watch 时若传入负的 `StartRevision`，gRPC 层直接返回 `Created + Canceled`，原因放在 `CancelReason`；正常历史追赶遇到的压缩则设置 `CompactRevision` 与 `Canceled`。
+
+backend 恢复时，`watchableStore.Restore` 把 synced watcher 移到 unsynced 并设置 `restore` 标记，使追赶逻辑可以处理恢复前记下的未来 revision，避免误 panic。
+
+## Fast Event Matching
+etcd 使用 map 记录监听单个 key 的 watcher。Watch 也支持 key 范围与前缀，因此 etcd 还用区间树保存监听区间；区间的 value 是共享该区间的 watcher 集合。事件产生时，先查单 key map，再查与事件 key 相交的所有区间，从这些区间取出 watcher 集合。
+
+## Links
+
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
+- [Core_Mechanisms（Apply → MVCC → Watch 的发布边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
+- [compact（历史水位与 CompactRevision）](/docs/CS/Framework/etcd/compact.md)
+- [troubleshooting（revision 已被压缩导致 watch 失效）](/docs/CS/Framework/etcd/troubleshooting.md)
+
+## References
+
+- [etcd v3.7.2 - watchable store](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store.go)
+- [etcd v3.7.2 - watcher group](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watcher_group.go)
+- [etcd v3.7.2 - watch transaction publication](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/watchable_store_txn.go)
+- [etcd v3.7.2 - gRPC watch server](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/api/v3rpc/watch.go)
 `notify` 只匹配 synced 组：投递成功的 watcher 继续留在 synced，失败的打 `victim` 标记并移出；无论成功与否都把 `minRev` 更新为 `rev + 1`。
 
 ```go

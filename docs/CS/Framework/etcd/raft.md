@@ -8,6 +8,9 @@
 
 四个先要扭转的直觉：
 
+> [!NOTE]
+>
+> 本篇所有代码块、行号均取自 **etcd v3.7.2** 解压源码，**只贴主仓库文件**。需要算法实现（`stepLeader`、`MaybeDecrTo`、`readOnly` 等）请去 `etcd-io/raft` 仓库；本库 [tracker.md](/docs/CS/Framework/etcd/tracker.md) 已把其中最关键的 `tracker` 部分单独抽出解析。
 - **`raftNode` 定义在 `server/etcdserver/raft.go`**，不在 `raft_node.go`；`raftNodeConfig` 用**内嵌 `raft.Node`** 而非具名字段，所以 `r.Tick()` / `r.Ready()` / `r.Advance()` / `r.Step()` 都是接口方法的直接转发。
 - **`Ready` 的消费顺序被 etcd 改了一处**：先投 `applyc`，leader 随即发消息，之后才落盘——这是 Raft 论文 10.2.1 的并行优化；follower 反而必须等 `notifyc`（落盘完成）才发。
 - **两个 `Storage` 同名不同物**：raft 包的 `Storage` 已随算法外置；`server/storage` 里还有一个 etcd 自己的 `Storage`，服务的是 WAL / snapshot，方法集是 `Save` / `SaveSnap` / `Close` / `Release` / `Sync` / `MinimalEtcdVersion`。
@@ -672,6 +675,370 @@ func (r *raftNode) ReadState() <-chan raft.ReadState {
 }
 ```
 
+`AddCallerSkip(1)` 是必需的：调用方是 `logutil` 的包装层，多跳一层才能报到真正的 raft 代码位置。`zapRaftLogger`（`:52`）逐个转发 12 个方法到 `sugar`，注意 `Warning`/`Warningf` 映射到 zap 的 `Warn`/`Warnf`（`raft.Logger` 用的是 etcd 早期 zap 之前的 `Warning` 命名）。
+
+## Ready Five Processing Steps
+
+外置库的 `Ready` 结构体定义在 `go.etcd.io/raft/v3`，本篇**不贴**（它已不属于 etcd 主仓库）。这里只讲 etcdserver 如何消费它——全部在 `raft.go:185-243` 及其延伸。
+
+关键前提：`Ready` 只在当前批次有效，消费方不能修改它的字段。etcd 的处理顺序也不是统一的“先落盘、再发消息、最后 apply”：**所有节点都先投 `applyc`；leader 随后先发副本消息再落盘，follower 则先落盘再发消息**。含 ConfChange 的 follower 还要等待配置变更 apply。
+
+### Step 1: SoftState —— Acknowledge Leadership
+
+```go
+// server/etcdserver/raft.go:185-207
+case rd := <-r.Ready():
+	if rd.SoftState != nil {
+		newLeader := rd.SoftState.Lead != raft.None && rh.getLead() != rd.SoftState.Lead
+		if newLeader {
+			leaderChanges.Inc()
+		}
+
+		if rd.SoftState.Lead == raft.None {
+			hasLeader.Set(0)
+		} else {
+			hasLeader.Set(1)
+		}
+
+		rh.updateLead(rd.SoftState.Lead)
+		islead = rd.RaftState == raft.StateLeader
+		if islead {
+			isLeader.Set(1)
+		} else {
+			isLeader.Set(0)
+		}
+		rh.updateLeadership(newLeader)
+		r.td.Reset()
+	}
+```
+
+`islead` 是本轮循环的局部变量，**第 4 步的「leader 先发消息」完全依赖它**。`newLeader` 的判定是「有 leader 且与上次不同」——同一个 leader 反复当选不算变更。
+
+### Step 2: ReadStates —— Feed Linearizable Read
+
+```go
+// server/etcdserver/raft.go:209-217
+if len(rd.ReadStates) != 0 {
+	select {
+	case r.readStateC <- rd.ReadStates[len(rd.ReadStates)-1]:
+	case <-time.After(internalTimeout):
+		r.lg.Warn("timed out sending read state", zap.Duration("timeout", internalTimeout))
+	case <-r.stopped:
+		return
+	}
+}
+```
+
+`internalTimeout` 硬编码为 `time.Second`（`:175`）。只取**最后一个** `ReadState`：`readStateC` 容量为 1，发送方要么等待消费，要么在超时分支放弃本次投递，并不会覆盖一个尚未消费的值——线性读要的是「当前已确认的最新 read index」。消费方见 [Linearizable Read](/docs/CS/Framework/etcd/raft.md?id=linearizable-read-and-client-mutex)。
+
+### Step 3: Package toApply and Submit to State Machine
+
+```go
+// server/etcdserver/raft.go:218-235
+committedEntries := rd.CommittedEntries
+notifyc := make(chan struct{}, 1)
+raftAdvancedC := make(chan struct{}, 1)
+raftSnap := proto.Clone(rd.Snapshot).(*raftpb.Snapshot)
+ap := toApply{
+	entries:       committedEntries,
+	snapshot:      proto.Clone(rd.Snapshot).(*raftpb.Snapshot),
+	notifyc:       notifyc,
+	raftAdvancedC: raftAdvancedC,
+}
+
+updateCommittedIndex(&ap, rh)
+
+select {
+case r.applyc <- ap:
+case <-r.stopped:
+	return
+}
+```
+
+三点值得注意：
+
+- **两次 `proto.Clone`**：一份给 `raftSnap` 供本循环落盘，一份进 `ap`。因为 `Ready` 只在当前批次有效，而 `ap` 要跨 goroutine 活到 `applyAll` 执行完。
+- **`notifyc`/`raftAdvancedC` 容量都是 1**：普通路径只发送一次持久化阶段通知；含 ConfChange 的 follower 会复用同一个 `notifyc` 槽位发送第二次屏障，因此必须等 `applyAll` 消费第一次通知后才能继续（`:317`）。
+- **`updateCommittedIndex`（`:344`）** 取 `entries` 末条与 snapshot index 的较大者，只在非 0 时回调——snapshot 的 index 可能远大于本批 entries。
+
+`applyc` 是**无缓冲**信道（`raft.go:146`），所以这一步会阻塞直到 `EtcdServer.run()` 的调度器接走：
+
+```go
+// server/etcdserver/server.go:843-845
+case ap := <-s.r.apply():
+	f := schedule.NewJob("server_applyAll", func(context.Context) { s.applyAll(&ep, &ap) })
+	sched.Schedule(f)
+```
+
+`schedule.NewFIFOScheduler` 接收 apply 任务；`applyEntries` 另用 index 连续性检查保证日志不会跳序执行。`applyAll` 的第一行是 `s.applySnapshot(ep, apply)`，第二行是 `s.applyEntries(ep, apply)`（`server.go:972-974`）。
+
+**普通 entry 路径不会先等待本地 WAL**：`applyAll` 先 apply entries、校验 backend、推进并 Trigger applied index，最后才等待 raft goroutine 的 `notifyc`，然后创建 snapshot / 压缩 Raft log（`server.go:975-985`）。这个等待是 snapshot 的前置屏障，避免 applied index 超过 Raft storage 中已有的日志。非空 snapshot 是例外：`applySnapshot` 会先消费 `notifyc`，确认快照与 WAL snapshot record 已持久化，再切换 backend（`server.go:1030-1042`）。
+
+> [!NOTE]
+>
+> `applyAll` 的第二个参数类型是 `*toApply`（不是老笔记里的 `*apply`）：
+>
+> ```go
+> // server/etcdserver/server.go:972
+> func (s *EtcdServer) applyAll(ep *etcdProgress, apply *toApply) {
+> ```
+>
+> 同理 `applySnapshot(ep *etcdProgress, toApply *toApply)`。`apply` 只是形参名，容易和 `EtcdServer.apply()` 方法（`server.go:1892`）混淆。
+
+### Step 4: Persist to Disk
+
+持久化内部有严格约束：**快照文件与 WAL snapshot record 必须早于同批其它 entries 和 HardState**（`:245-246`）：
+
+```go
+// server/etcdserver/raft.go:245-262
+// Must save the snapshot file and WAL snapshot entry before saving any other entries or hardstate to
+// ensure that recovery after a snapshot restore is possible.
+if !raft.IsEmptySnap(raftSnap) {
+	// gofail: var raftBeforeSaveSnap struct{}
+	if err := r.storage.SaveSnap(raftSnap); err != nil {
+		r.lg.Fatal("failed to save Raft snapshot", zap.Error(err))
+	}
+	// gofail: var raftAfterSaveSnap struct{}
+}
+
+// gofail: var raftBeforeSave struct{}
+if err := r.storage.Save(rd.HardState, rd.Entries); err != nil {
+	r.lg.Fatal("failed to save Raft hard state and entries", zap.Error(err))
+}
+if !raft.IsEmptyHardState(rd.HardState) {
+	proposalsCommitted.Set(float64(rd.HardState.GetCommit()))
+}
+```
+
+快照分支**内部**还有一段 `Sync` + `ApplySnapshot` + `Release`（`:264-285`）：先强制 WAL fsync HardState，再通知 `applySnapshot` 可以恢复 backend，最后释放旧 WAL。`Sync` 的注释直接引用了 issue #10219——不强制 fsync hard state 就 `Release` 旧 WAL，会触发 `panic: tocommit(107) is out of range [lastIndex(84)]`。分支结束后，`r.raftStorage.Append(rd.Entries)`（`:287`）更新内存态。
+
+### Step 5: Send Message + Advance
+
+leader 与 follower 的路径**故意不同**。下面是 leader 分支，但它在源码中位于上面的 `Save` **之前**：
+
+```go
+// server/etcdserver/raft.go:237-243
+// the leader can write to its disk in parallel with replicating to the followers and then
+// writing to their disks.
+// For more details, check raft thesis 10.2.1
+if islead {
+	// gofail: var raftBeforeLeaderSend struct{}
+	r.transport.Send(r.processMessages(rd.Messages))
+}
+```
+
+leader 在**投完 `applyc` 之后立刻发**（不等本地落盘），这就是论文 10.2.1 的并行优化。follower 则在 `Save` 完成后才处理并发送消息（`:297-324`）：普通 follower 先向 `notifyc` 写一次，解除 `applyAll` 的 snapshot 屏障；若本批含 ConfChange，还要**再等一次 apply 完成**。`applyWait.Trigger` 本身不消费 channel；真正腾出槽位的是 `applyAll` 在 Trigger 后执行的 `<-apply.notifyc`，随后 follower 才能发送第二次通知：
+
+```go
+// server/etcdserver/raft.go:304-321
+// Candidate or follower needs to wait for all pending configuration
+// changes to be applied before sending messages.
+// Otherwise we might incorrectly count votes (e.g. votes from removed members).
+// Also slow machine's follower raft-layer could proceed to become the leader
+// on its own single-node cluster, before toApply-layer applies the config change.
+// We simply wait for ALL pending entries to be applied for now.
+// We might improve this later on if it causes unnecessary long blocking issues.
+
+if confChanged {
+	// blocks until 'applyAll' calls 'applyWait.Trigger'
+	// to be in sync with scheduled config-change job
+	// (assume notifyc has cap of 1)
+	select {
+	case notifyc <- struct{}{}:
+	case <-r.stopped:
+		return
+	}
+}
+
+// gofail: var raftBeforeFollowerSend struct{}
+r.transport.Send(msgs)
+```
+
+leader 在本地 `Save` 后也会写一次 `notifyc`（`:325-327`）。两条路径最后都调用 `r.Advance()`（`:331`），再在 `confChanged` 时补 `raftAdvancedC <- struct{}{}`（`:333-336`）。完整跨 goroutine 时序见 [Core Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)。
+
+### processMessages: Four Filter Rules
+
+发出去之前每条消息过一遍筛（`:357-402`）：
+
+| 规则 | 动作 | 理由 |
+| :--- | :--- | :--- |
+| `r.isIDRemoved(m.GetTo())` | 丢弃 | 收件人已被移出集群 |
+| 多个 `MsgAppResp` | 只留最后一个（`sentAppResp` 标记） | 同一批里的多个 ack 冗余 |
+| `MsgSnap` | 转投 `r.msgSnapC`（容量 16，满则丢） | 需要与 v2 store / v3 KV 快照合并，不能由 raft 层直接处理 |
+| `MsgHeartbeat` | `r.td.Observe(m.GetTo())`，超时则 `heartbeatSendFailures.Inc()` + WARN | 检测 leader 磁盘过慢 |
+
+`MsgSnap` 的注释解释得很清楚：`raft.go:374-377` —— v2 store 与 v3 KV 是两套数据，`msgSnap` 只含不含 KV 的那部分，必须交给 etcdserver 主循环合并。合并发生在 `applyAll` 尾部（`server.go:988-992`）：`<-s.r.msgSnapC` → `createMergedSnapshotMessage` → `sendMergedSnap`。
+
+> [!TIP]
+>
+> `maxInFlightMsgSnap = 16`（`server.go:98`）是个背压设计：`select` + `default` 意味着**满了就丢快照消息**而不是阻塞 raft 循环。这是有意的——快照可以由后续 `MsgApp` 重新触发，阻塞 raft 循环的代价更高。
+
+## Log and Snapshot Flushing
+
+raft 算法外置了，但**持久化全在主仓库**。etcd 的稳定存储是两层：`WAL`（追加日志）+ `Snapshotter`（快照文件）。
+
+### Directory and Responsibilities
+
+| 路径 | 内容 |
+| :--- | :--- |
+| `server/storage/wal/` | WAL 实现（`wal.go` 15 个 Go 文件 + `walpb/`），另有 `server/storage/storage.go` 定义 etcd 自己的 `Storage` 接口 |
+| `server/etcdserver/api/snap/` | `snapshotter.go`（文件型快照）、`db.go`（后端 KV 快照）、`snappb/` |
+
+WAL 的公开入口（`server/storage/wal/wal.go`）：
+
+| 函数 | 用途 |
+| :--- | :--- |
+| `Create`（`:101`）/ `Open`（`:346`）/ `OpenForRead`（`:359`） | 创建 / 打开 / 只读打开 |
+| `ReadAll`（`:472`） | 读全量，返回 `([]byte, *raftpb.HardState, []*raftpb.Entry, error)` |
+| `Save`（`:995`）/ `SaveSnapshot`（`:1039`）/ `ReleaseLockTo`（`:904`） | 写日志 / 写快照记录 / 释放旧锁 |
+| `cut`（`:785`）/ `sync`（`:869`）/ `Sync`（`:896`） | 切段（64MB）/ fsync |
+| `ValidSnapshotEntries`（`:608`）/ `LatestSnapshotEntry`（`:597`） | 快照记录查询 |
+
+`server/storage/storage.go` 的 `Storage` 接口只有 6 个方法，注意它服务的是 WAL 而非 raft 状态机：
+
+```go
+// server/storage/storage.go
+type Storage interface {
+	// Save function saves ents and state to the underlying stable storage.
+	// Save MUST block until st and ents are on stable storage.
+	Save(st *raftpb.HardState, ents []*raftpb.Entry) error
+	// SaveSnap function saves snapshot to the underlying stable storage.
+	SaveSnap(snap *raftpb.Snapshot) error
+	// Close closes the Storage and performs finalization.
+	Close() error
+	// Release releases the locked wal files older than the provided snapshot.
+	Release(snap *raftpb.Snapshot) error
+	// Sync WAL
+	Sync() error
+	// MinimalEtcdVersion returns minimal etcd storage able to interpret WAL log.
+	MinimalEtcdVersion() *semver.Version
+}
+```
+
+> [!WARNING]
+>
+> 这个接口签名里出现 `*raftpb.HardState` / `[]*raftpb.Entry`，看起来像 raft 包的类型——**它们确实来自外置库**。所以「raft 的 `Storage` 接口已外置」和「etcd 的 WAL 还在主仓库」两件事同时成立：主仓库通过 `raftpb`（数据契约）而不是通过 `raft.Storage`（算法接口）与 raft 相连。
+
+`Snapshotter` 的关键方法（`server/etcdserver/api/snap/snapshotter.go`）：`New`（`:60`）、`SaveSnap`（`:72`）、`Load`（`:112`）、`LoadNewestAvailable`（`:117`）、`ReleaseSnapDBs`（`:259`）、包级 `Read`（`:160`）。
+
+### Startup Order
+
+`EtcdServer.run()`（`server.go:756` 起）第一件事就是从 raft storage 读快照，读不到直接 `lg.Panic`：
+
+```go
+// server/etcdserver/server.go:757-762
+sn, err := s.r.raftStorage.Snapshot()
+if err != nil {
+	lg.Panic("failed to get snapshot from Raft storage", zap.Error(err))
+}
+
+// asynchronously accept toApply packets, dispatch progress in-order
+sched := schedule.NewFIFOScheduler(lg)
+```
+
+`Node` 本身在 `bootstrap.go:555-570` 创建（有 peers 走 `StartNode`，否则 `RestartNode`），紧接着把 `n.Status` 挂到 expvar，再构造 `raftNode`。
+
+### Stop Order Has Hard Constraints
+
+`EtcdServer.run()` 的 defer 块（`server.go:826-833`）：
+
+```go
+// server/etcdserver/server.go:826-833
+// must stop raft after scheduler-- etcdserver can leak rafthttp pipelines
+// by adding a peer after raft stops the transport
+s.r.stop()
+
+s.Cleanup()
+
+close(s.done)
+```
+
+`raftNode.stop()`（`:408`）是**双向握手**——发信号后必须等 `onStop()` 关闭 `done` 才返回。`onStop()`（`:420`）的顺序同样固定：`r.Stop()` → `ticker.Stop()` → `transport.Stop()` → `storage.Close()` → `close(r.done)`。`transport.Stop()` 必须在 `storage.Close()` 之前，否则 rafthttp 可能还在写已关闭的 WAL。
+
+## Linearizable Read and Client Mutex
+
+这两个主题都曾写在 raft.md 里，且都属于**主仓库**。
+
+### Linearizable Read Migrated to read Package and Exported Uppercase
+
+ReadIndex 算法本身在外置库，但 etcdserver 侧的实现已从 `etcdserver` 迁到独立包 `server/etcdserver/read/`，且两个关键方法**导出为大写**：
+
+| 3.5 时代 | 3.7.2 实际 | 位置 |
+| :--- | :--- | :--- |
+| `s.linearizableReadLoop()` | `read.LinearizableReadLoop` | `read/read.go:96` |
+| `s.linearizableReadNotify(ctx)` | `read.LinearizableReadNotify` | `read/read.go:74` |
+
+启动点在 `EtcdServer.Start()`（`server.go:537`）：`s.GoAttach(s.read.LinearizableReadLoop)`。这一版 `Start()` 的内容与旧笔记差异明显：
+
+```go
+// server/etcdserver/server.go:529-541
+func (s *EtcdServer) Start() {
+	s.start()
+	s.GoAttach(func() { s.adjustTicks() })
+	s.GoAttach(func() { s.publishV3(s.Cfg.ReqTimeout()) })
+	s.GoAttach(s.purgeFile)
+	s.GoAttach(func() { monitorFileDescriptor(s.Logger(), s.stopping) })
+	s.GoAttach(s.monitorClusterVersions)
+	s.GoAttach(s.monitorStorageVersion)
+	s.GoAttach(s.read.LinearizableReadLoop)
+	s.GoAttach(s.monitorKVHash)
+	s.GoAttach(s.monitorCompactHash)
+	s.GoAttach(s.monitorDowngrade)
+}
+```
+
+对照旧记录：`goAttach` → `GoAttach`、`publish` → `publishV3`、`monitorVersions` → `monitorClusterVersions`，并新增了 `monitorStorageVersion` / `monitorCompactHash` / `monitorDowngrade` / `adjustTicks`。
+
+`read` 包通过 `raftInterface`（`read/read.go:69-72`）拿 raft 能力，**只暴露两个方法**——与算法相关的接触面被压到最小：
+
+```go
+// server/etcdserver/read/read.go:69-72
+type raftInterface interface {
+	ReadState() <-chan raft.ReadState
+	ReadIndex(ctx context.Context, rctx []byte) error
+}
+```
+
+对应 `raftNode.ReadState()`（`raft.go:451`，返回 `r.readStateC`）与内嵌的 `raft.Node.ReadIndex`。
+
+批量聚合是这一层的设计核心：`LinearizableReadNotify` 只往 `r.waitC` 塞一个信号（**非阻塞 `select` + `default`**），由唯一的 `LinearizableReadLoop` 合并处理：
+
+```go
+// server/etcdserver/read/read.go:74-93
+func (r *Read) LinearizableReadNotify(ctx context.Context) error {
+	r.mux.RLock()
+	nc := r.notifier
+	r.mux.RUnlock()
+
+	// signal linearizable loop for current notify if it hasn't been already
+	select {
+	case r.waitC <- struct{}{}:
+	default:
+	}
+
+	// wait for read state notification
+	select {
+	case <-nc.c:
+		return nc.err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-r.server.Done():
+		return errors.ErrStopped
+	}
+}
+```
+
+循环体（`:96` 起）每次先换一个新 notifier，再 `requestCurrentIndex` 拿 read index；正常情况下，等 `appliedIndex >= confirmedIndex` 后 `nr.notify(nil)` 一次性放行所有等在这个 notifier 上的读。first-commit-in-term 与 retry timer 都会触发重发，过期 request ID 会被过滤。完整链路见 [read.md](/docs/CS/Framework/etcd/read.md) 与 [Core Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)。
+
+### Client Mutex.TryLock
+
+`client/v3/concurrency/mutex.go` 是纯客户端代码，**与 raft 无关**——它用一条 Txn 的比较-写入实现分布式锁，靠 `CreateRevision` 判所有权：
+
+```go
+// client/v3/concurrency/mutex.go:50-70
+// TryLock locks the mutex if not already locked by another session.
+// If lock is held by another session, return immediately after attempting necessary cleanup
+// The ctx argument is used for the sending/receiving Txn RPC.
 `client/v3/concurrency/mutex.go` 则是纯客户端代码，用一条 Txn 的比较-写入实现分布式锁，靠 `CreateRevision` 判所有权；「获取失败也要删 key」是在清理自己上一轮的残留：
 
 ```go
@@ -709,6 +1076,16 @@ func (m *Mutex) TryLock(ctx context.Context) error {
 ## Links
 
 - [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
+- [net（网络层与 Pipeline/Stream）](/docs/CS/Framework/etcd/net.md)
+- [Raft 论文精读](/docs/CS/Distributed/Consensus/Raft.md)
+
+## References
+
+1. [etcd-io/raft（外置的 Raft 算法实现仓库）](https://github.com/etcd-io/raft)
+2. [etcd v3.7.2 Release Notes](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.7.md)
+3. [In Search of an Understandable Consensus Algorithm (Extended Version)](https://ongardie.net/var/blurbs/pubs/raft-tr14.pdf)
+4. [etcd 源码分析（知乎专栏）](https://www.zhihu.com/column/c_1574793366772060162)
+5. [etcd Raft 库解析](https://www.codedump.info/post/20180922-etcd-raft/)
 - [request（请求进入提案的路径）](/docs/CS/Framework/etcd/request.md)
 - [tracker（ProgressTracker 与流控）](/docs/CS/Framework/etcd/tracker.md)
 - [net（网络层与 Pipeline / Stream）](/docs/CS/Framework/etcd/net.md)
