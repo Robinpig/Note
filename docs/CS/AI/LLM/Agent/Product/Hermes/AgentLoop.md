@@ -1,25 +1,12 @@
 ## Introduction
 
-Hermes 的 agent 循环是**完全同步**的：`run_agent.py` 里的 `AIAgent` 是 facade，由若干 mixin 拼装（`agent/turn_facade.py`、`client_lifecycle.py`、`stream_delivery.py`、`session_persistence.py`、`compression_facade.py` …）。构造经 `agent/agent_init.py::init_agent`；一次 turn 是 `agent/conversation_loop.py::run_conversation`，由 `AIAgent.run_conversation` 在抢到会话 turn 租约（`turn_facade_lease.py`）后转发。
+Agent loop 是 Hermes 的心脏：一个 turn = 一次用户消息从进入到 `final_response` 的全过程。当前源码（main @ `7bdd2f4`）把它拆成 **`run_agent.py` 的 AIAgent facade + `agent/conversation_loop.py` 的驱动 + `agent/turn_*.py` 的阶段函数**，核心是一个 `_run_phase()` 裁决机。
 
-> 事实来源：`agent/AGENTS.md`、`agent/conversation_loop.py`、`agent/turn_*.py`。基线 main @ 2026-10-17。
+> 版本基线：main @ `7bdd2f4`（2026-11-29）。纠偏：旧笔记的「34 个 turn_*.py 顺序阶段 / max_iterations=500」已过时——实际由 `_run_phase()` 分派，每个阶段返回 verdict（`.action` ∈ break/continue/return），`max_iterations` 默认 `sys.maxsize`。
 
-## Facade and Construction
+## Loop Shape
 
-`AIAgent.__init__` 约 **60 个参数**（credentials / routing / callbacks / session context / budget / credential pool …），常触碰的子集：
-
-- `base_url`、`api_key`、`provider`、`api_mode`（`"chat_completions" | "codex_responses" | …`）
-- `model`（空 → 后续由 config/provider 解析）
-- `max_iterations`（默认 **500**，与子代理共享）
-- `enabled_toolsets` / `disabled_toolsets`
-- `quiet_mode`、`save_trajectories`、`platform`（`"cli"` / `"telegram"` / …）
-- `session_id`、`skip_context_files`、`skip_memory`、`credential_pool`
-
-简单接口 `chat(message) -> str`；完整接口 `run_conversation(user_message, system_message=None, conversation_history=None, task_id=None) -> dict`，返回 `final_response` 与 `messages`。
-
-## The Loop
-
-核心是一个带中断检查、预算跟踪、一次 grace call 的同步循环：
+`agent/AGENTS.md` 给出的收敛视图（同步循环 + 中断检查 + 预算 + one-turn grace call）：
 
 ```python
 while (api_call_count < self.max_iterations and self.iteration_budget.remaining > 0) \
@@ -34,56 +21,122 @@ while (api_call_count < self.max_iterations and self.iteration_budget.remaining 
         return response.content
 ```
 
-消息用 OpenAI 格式 `{"role": "system|user|assistant|tool", ...}`；推理内容存在 `assistant_msg["reasoning"]`。
+真实循环体（`agent/conversation_loop.py::_run_conversation_turn`）是裁决式的，每个阶段用 `_run_phase()` 包裹：
 
-## Turn Phases: 34 Sibling Files
+```python
+while _prelude_action != "break" and (
+    (s.api_call_count < agent.max_iterations and agent.iteration_budget.remaining > 0) or agent._budget_grace_call
+):
+    if _run_phase(begin_iteration, agent, s).action == "break":
+        break
+    _run_phase(prepare_iteration, agent, s)
+    _run_phase(route_change_offload, agent, s)
+    _run_phase(assemble_api_request, agent, s)
+    _pg = _run_phase(run_preflight_gate, agent, s)
+    if _pg.action == "return": return _pg.result
+    if _pg.action == "break": break
+    if _pg.action == "continue": continue
+    _run_phase(announce_api_call, agent, s)
 
-每个迭代阶段拆成独立的 sibling，改某环节只动一个 ~600 行文件。grep `def X` 于 `agent/turn_*.py` 定位阶段。代表性阶段：
+    early_result = _run_api_retry_loop(agent, s)
+    if early_result is not None: return early_result
+    ...
+    _v = _run_phase(
+        run_tool_round if s.assistant_message.tool_calls else finish_text_response, agent, s
+    )
+    ...
+result = _finalize_from_state(agent, s)
+```
 
-`turn_preflight*` → `turn_iteration_prep` → `turn_request_assembly` / `turn_api_request` → `turn_api_call` → `turn_api_error` → `turn_response_intake` / `turn_response_check` → `turn_empty_response` → `turn_tool_round` / `turn_tool_validation` → `turn_overflow` → `turn_truncation` → `turn_scripted_prelude`（工具调用前由提示词内建播放的 prompt）→ `turn_context_compaction` → `turn_recovery` / `turn_recovery_autorecover`（耗尽后 wait-and-retry 阶梯）→ `turn_retry_state` → `turn_stop_gates` → `turn_liveness` → `turn_usage` → `turn_final_response` → `turn_finalizer` → `turn_summary`。
+`_run_phase()` 用反射把阶段函数声明的参数从 `_LoopState` 注入，并把 verdict 字段回写状态（只有 action/result 例外）：
 
-**Agent 级工具**（`todo`、`memory` …）在 `handle_function_call()` 之前由 `agent/tool_executor.py` 经 `INLINE_TOOL_EXECUTORS` 表拦截（注册进表，不用 `if name == …` 链）；`tools/todo_tool.py` 是范式。
+```python
+def _run_phase(fn, agent, state: _LoopState, **extra):
+    params = _PHASE_PARAMS.get(fn)
+    if params is None:
+        params = _PHASE_PARAMS[fn] = tuple(p for p in inspect.signature(fn).parameters if p != "agent")
+    verdict = fn(agent, **{n: extra[n] if n in extra else getattr(state, n) for n in params})
+    latched = _LATCHED_VERDICT_FIELDS.get(getattr(fn, "__name__", ""), ())
+    for f in fields(verdict):
+        if f.name in ("action", "result"):
+            continue
+        value = getattr(verdict, f.name)
+        if f.name not in latched:
+            setattr(state, f.name, value)
+        elif value:
+            setattr(state, f.name, True)
+    return verdict
+```
+
+## Phase Map
+
+阶段函数在 `agent/turn_*.py`（按主题分文件，改一个阶段只碰一个 ~600 行文件）：`turn_preflight*` / `turn_iteration_prep` / `turn_request_assembly` / `turn_api_request` / `turn_api_call` / `turn_api_error` / `turn_response_*` / `turn_empty_response` / `turn_tool_round` / `turn_tool_validation` / `turn_overflow` / `turn_truncation` / `turn_scripted_prelude` / `turn_context_compaction` / `turn_recovery*` / `turn_retry_state` / `turn_stop_gates` / `turn_liveness` / `turn_usage` / `turn_final_response` / `turn_finalizer` / `turn_summary`。
+
+工具轮次 `run_tool_round` 有一个关键持久化不变量——**persist-before-execute**（破坏性工具重启后 resume 必须看到已执行块）：
+
+```python
+def run_tool_round(...) -> ToolRoundVerdict:
+    """Execute one tool round in the exact original order. Persist-before-execute is a
+    durability invariant: resume must see the executed block if a destructive tool restarts
+    Hermes; a failed canonical append ends the turn rather than running tools from
+    process-only state."""
+```
+
+API 调用自身也有一层重试循环 `_run_api_retry_loop`（guard → build → call → check，错误处理器可 return 结果 / break / 重启）：
+
+```python
+while s.retry_count < s.max_retries:
+    _ng = _run_phase(nous_rate_limit_guard, agent, s)
+    if _ng.action == "return": return _ng.result
+    if _ng.action == "break": return None
+    try:
+        _run_phase(build_api_request, agent, s)
+        if _run_phase(perform_api_call, agent, s).action == "break": return None
+        _rc = _run_phase(check_api_response, agent, s)
+        ...
+```
 
 ## Message-Flow Invariants
 
-每条变更都按这两条评审：
+所有改动都对着这三条审（`agent/AGENTS.md` 原文）：
 
-- **Prompt 缓存不可破**：绝不改动历史上下文、切换 toolset、重载记忆或重建系统提示；系统提示在会话生命周期内**字节稳定**。唯一的上下文变更是压缩。任何必须中途注入的内容，都走**用户消息或工具结果**，绝不进系统提示——Skill 的 slash 命令（`agent/skill_commands.py`）以用户消息注入；子目录 `AGENTS.md` 提示（`agent/subdirectory_hints.py`）追加到工具结果（head+尾超出 `_MAX_HINT_CHARS = 32_000` 的部分被截断并记录日志，绝不排进 chat 状态告警）。
-- **严格角色交替**：绝不连续两条同角色消息，绝不循环中途注入合成 user 消息。唯一例外是 `/steer`，作为工具结果之后的独立 user 行（`assistant(tool_calls) → tool → user` 在每条 provider 路径上都合法），且绝不涂抹到已持久化的 tool 行（append-only 持久化会使其与实时请求发散）。Cron 投递因此跑在独立会话。
+- **Prompt caching 不能破**：system prompt 在会话生命周期内字节稳定；唯一上下文变更是压缩。中途注入走 user message 或 tool result——skill slash 命令（`agent/skill_commands.py`）注入为 user message；子目录 `AGENTS.md` 提示追加到 tool result（`_MAX_HINT_CHARS = 32_000`，头尾截断，只记日志不排队告警）。
+- **严格角色交替**：不连续两条同角色消息，不中途插入合成 user 消息。唯一例外是 `/steer`——作为独立 user 行跟在 tool result 之后（`assistant(tool_calls) → tool → user` 在所有 provider 路径合法）。cron 投递因此独立成会话。
+- **Context files 只在启动时从 CWD 加载**，且有上限（`CONTEXT_FILE_MAX_CHARS` / 窗口动态上限）。绝不把安装树的 `AGENTS.md` 当项目上下文；子目录提示拒绝工作目录外的路径（`~/.codex/AGENTS.md` / `~/.claude/CLAUDE.md` 不会混入）。
 
-**上下文文件**（`agent/prompt_builder.py`）只在启动时从 CWD 加载并设上限（`CONTEXT_FILE_MAX_CHARS` / 由上下文窗口动态推算的 `context_file_max_chars`）。绝不把安装树的 `AGENTS.md` 当项目上下文加载（PR #64611）；子目录提示拒绝工作目录外的路径，所以 `~/.codex/AGENTS.md` / `~/.claude/CLAUDE.md` 永不混入。
+消息用 OpenAI 格式 `{"role": "system|user|assistant|tool", ...}`，推理内容存在 `assistant_msg["reasoning"]`。**Agent-level tools**（`todo`、`memory` 等）在 `handle_function_call()` 之前被 `agent/tool_executor.py` 通过 `INLINE_TOOL_EXECUTORS` 表拦截：
 
-> 注意：`model_tools.py` 里的 `_last_resolved_tool_names` 是**进程全局**；`tools/delegate_tool.py::_run_single_child()` 在子代理执行前后 save/restore，读取方可能在子运行期间看到临时陈旧值。
+```python
+_RAW_INLINE_TOOL_EXECUTORS: dict[str, InlineToolExecutor] = {
+    ...
+    "memory": _memory,
+    ...
+}
+# adding one: register in that table (no `if name == ...` chain)
+```
 
-## Compression: The Only Sanctioned Cache Break
+## Compression
 
-两层（来自 `agent/AGENTS.md` § Compression）：
+两层压缩（`agent/AGENTS.md`）：网关 session hygiene（**85%** 阈值）与 agent 的 `ContextCompressor`（**50%**，可配置 + 每模型覆盖 + provider 溢出后的 failure cooldown）。算法顺序：**先剪旧 tool 结果（无 LLM 调用）→ 选边界 → 用 auxiliary 压缩模型生成结构化摘要**。in-place compaction 保持单一稳定 session id。压缩是唯一 sanctioned 的 cache break。
 
-1. **网关会话卫生**——阈值 **85%**。
-2. **agent `ContextCompressor`**——阈值 **50%**，可配置，支持 per-model 覆盖；provider 证明过溢后进入失败冷却。
+手动 `/compress` 走 `agent/conversation_compression_manual.py::compress_now`（一个 parser 处理 `here [N]` / focus / `--preview` / `--aggressive`；各 surface 只解析自己的 argv、装 `after_messages`、渲染）。停滞的摘要流在 `auxiliary.compression.fallback_chain` 上重试一次，重复停滞则以确定性 fallback 摘要收尾——但**绝不在 lease/fence 之外提交 prune**。
 
-算法：先剪旧工具结果（**不调 LLM**），再选边界，最后用 **auxiliary 压缩模型**生成结构化摘要。原地压缩保持单一稳定 session id；原生 Responses / Codex 压缩路径是 provider 特定的。卡住的摘要流在 `auxiliary.compression.fallback_chain` 上重试一次；重复卡住（已上冷却阶梯的 stall 类失败）以确定性兜底摘要走同一管线结束——**绝不**在 lease/fence 之外提交一次 prune。压缩是被批准的缓存破坏点，保持它是唯一的一个。
+## Model and Auxiliary Resolution
 
-## Model and Provider Resolution
-
-- 运行期 provider/model 解析与优先级：`agent/model_metadata.py` 持有上下文长度与能力；provider profiles 是**插件**（`plugins/model-providers/<name>/`，详见 [Extensions](/docs/CS/AI/LLM/Agent/Product/Hermes/Extensions.md)）。
-- **Auxiliary（side-LLM）工作**——curator、vision、embedding、标题生成、session_search、压缩——经 `agent/auxiliary_client.py::_resolve_auto_route` 解析；每个任务可在 `config.yaml` 的 `auxiliary:` 下钉死自己的 `provider`/`model`/`base_url`/`reasoning_effort`。每次物理尝试都汇聚到 `_relay_sync_completion` / `_relay_async_completion` / `_relay_sync_stream`，由 `agent/auxiliary_hooks.py` 发出 `pre_auxiliary_call` / `post_auxiliary_call`（仅观察、fail-open，`aux_task` 集合）；主循环的 `pre/post_api_request` 事件**绝不为 aux 调用触发**（#79733）。
-
-## i18n
-
-`t(key)` 解析层级（插件包 → 用户覆盖 `<home>/locales/<lang>.yaml` → 内置 `locales/<lang>.yaml` → 同样的 `en` → 裸 key）；每层都是平铺点分 key，可部分覆盖。每 `(home, lang)` 合并一个 dict 并缓存；`reset_language_cache()` 在每次包注册与 `config set display.language` 时清空。`supported_languages()` 是实时集合（内置 ∪ 覆盖 ∪ 包），也是 `display.language` 校验与 `_normalize_lang` 接受的范围。
+- Runtime provider/model 解析与优先级见 `website/docs/developer-guide/provider-runtime.md`；provider profile 是插件（`plugins/model-providers/<name>/`），`agent/model_metadata.py` 存上下文长度与能力。
+- **Auxiliary（side-LLM）工作**——curator、vision、embedding、title 生成、session_search、压缩——统一经 `agent/auxiliary_client.py::_resolve_auto_route`，每个任务可在 config.yaml 的 `auxiliary:` 下 pin 自己的 `provider/model/base_url/reasoning_effort`。每次物理调用汇入 `_relay_sync_completion` / `_relay_async_completion` / `_relay_sync_stream`，由 `agent/auxiliary_hooks.py` 发 `pre_auxiliary_call` / `post_auxiliary_call`（observer-only、fail-open）；主循环的 `pre/post_api_request` 事件**不为 aux 调用触发**。
 
 ## Links
 
 - [Hermes](/docs/CS/AI/LLM/Agent/Product/Hermes/Hermes.md)
 - [Architecture](/docs/CS/AI/LLM/Agent/Product/Hermes/Architecture.md)
 - [Tools](/docs/CS/AI/LLM/Agent/Product/Hermes/Tools.md)
-- [Skills](/docs/CS/AI/LLM/Agent/Product/Hermes/Skills.md)
 - [Memory](/docs/CS/AI/LLM/Agent/Product/Hermes/Memory.md)
-- [Extensions](/docs/CS/AI/LLM/Agent/Product/Hermes/Extensions.md)
+- [Evolve](/docs/CS/AI/LLM/Agent/Product/Hermes/Evolve.md)
 
 ## References
 
-- [Hermes Agent agent/AGENTS.md](https://github.com/NousResearch/hermes-agent/blob/main/agent/AGENTS.md)
-- [Hermes Agent 上下文压缩与缓存文档](https://hermes-agent.nousresearch.com/docs/developer-guide/context-compression-and-caching)
-- [Hermes Agent agent loop 文档](https://hermes-agent.nousresearch.com/docs/developer-guide/agent-loop)
+- [Hermes AgentLoop 实现（agent/conversation_loop.py, main）](https://github.com/NousResearch/hermes-agent/blob/main/agent/conversation_loop.py)
+- [Hermes agent/ 开发规范（AGENTS.md）](https://github.com/NousResearch/hermes-agent/blob/main/agent/AGENTS.md)
+- [Hermes Agent Loop 开发文档](https://hermes-agent.nousresearch.com/docs/developer-guide/agent-loop)
+- [Hermes Context Compression and Caching](https://hermes-agent.nousresearch.com/docs/developer-guide/context-compression-and-caching)

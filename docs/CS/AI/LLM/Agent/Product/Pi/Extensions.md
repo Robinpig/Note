@@ -248,10 +248,10 @@ export type ToolExposure = "direct" | "model-only" | "codemode" | "deferred" | "
 
 - [Pi 枢纽](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
 - [Skill 理论](/docs/CS/AI/LLM/Agent/Theory/Skill.md)
-- [MCP](/docs/CS/AI/LLM/Protocol/MCP.md)
 - [CodeMode：codemode 实现机制](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)
 - [Events：扩展事件 / 钩子总表](/docs/CS/AI/LLM/Agent/Product/Pi/Events.md)
 - [Tools：工具系统](/docs/CS/AI/LLM/Agent/Product/Pi/Tools.md)
+- [Modes and RPC：扩展 UI 的 RPC 桥接](/docs/CS/AI/LLM/Agent/Product/Pi/ModesAndRpc.md)
 
 ## References
 

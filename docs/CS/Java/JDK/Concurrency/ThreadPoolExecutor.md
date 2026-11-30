@@ -1344,6 +1344,7 @@ public static ScheduledExecutorService newScheduledThreadPool(
 - [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)
 - [Thread](/docs/CS/Java/JDK/Concurrency/Thread.md)
 - [Future](/docs/CS/Java/JDK/Concurrency/Future.md)
+- [Hippo4j](/docs/CS/Framework/Hippo4j.md)
 
 ## References
 
