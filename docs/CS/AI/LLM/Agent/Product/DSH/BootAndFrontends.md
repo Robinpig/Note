@@ -78,7 +78,7 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   ])
 ```
 
-patch 按 id 整块替换（`target[key] = value`），不做深合并。HMR 用三层开关控制：base 默认启用（仅配置重载），headless/sdk/acp 显式 `disabled: true`，web 另挂 `client-hmr`；是否挂 HMR 还决定插件安装能否即时生效（`plugin-manager.reload` 有 HMR 才走 `hmr.reconcileProfile`，否则重启时重组合）。
+patch 按 id 定位后逐键覆盖（`target[key] = value`，其中 `config` 键整体替换），不做深合并。HMR 用三层开关控制：base 默认启用（仅配置重载），headless/sdk/acp 显式 `disabled: true`，web 另挂 `client-hmr`；是否挂 HMR 还决定插件安装能否即时生效（`plugin-manager.reload` 有 HMR 才走 `hmr.reconcileProfile`，否则重启时重组合）。
 
 boot 驱动 Loader 挂载根 `cordis:include` 并等整棵树 settle 后审计激活（`packages/boot/app-boot/src/index.ts`）：
 
@@ -187,7 +187,7 @@ ready 后把认证 URL 与 boot injections 通过 IPC 回传 Electron；浏览�
 
 - **前端是协议薄壳**：Web、SDK、ACP、Desktop 共用同一棵插件树，差异压在 transport 层；browser client 里甚至没有 `ctx.agents`，`create` / `steer` / `followup` 全在 host 侧 session-controller。
 - **profile 与 preset 正交**：profile 决定进程叠哪些 bundle（进程轴），agent preset 决定会话内挂哪棵 agent realm（会话轴）。同一 Web 进程能服务不同 preset 的会话，无需重启。
-- **patch 按 id 整块替换**：每层只声明自己拥有的完整值，可预测、可审计；代价是 override 一个键也要重述整段 config，值随 mode 变化时每个 mode bundle 都得重述。
+- **patch 逐键覆盖、`config` 整体替换**：每层只声明自己拥有的完整值，可预测、可审计；代价是 override 配置的一个键也要重述整段 `config`，值随 mode 变化时每个 mode bundle 都得重述。
 - **前端可见事件白名单**：每项声明分派模式与资源访问，前端只读由类型层保证，而不是靠运行时约定。
 
 ## Corrections

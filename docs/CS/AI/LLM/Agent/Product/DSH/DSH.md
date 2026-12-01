@@ -181,7 +181,7 @@ boot 读 profile 声明的每个 bundle 的 `dsh.bundle`，把它的 patch 文�
   ])
 ```
 
-patch 的核心算法是**按 id 整块替换**，不是深度合并（`vendor/include/src/patch.ts`）：
+patch 的核心算法是**按 id 定位后逐键覆盖**，不是深度合并（`vendor/include/src/patch.ts`）：
 
 ```ts
     const target = entryMap.get(id)
@@ -195,7 +195,7 @@ patch 的核心算法是**按 id 整块替换**，不是深度合并（`vendor/i
     }
 ```
 
-`target[key] = value` 对 `config` 是整体赋值。利：可预测、可审计、每层只声明自己拥有的完整值。弊：值若随 mode 变化就必须在每个 mode bundle 里整段重述，用户 override 一个键也要重述整段 `config`。
+`target[key] = value` 逐键赋值，其中 `config` 这个键是整体替换（不深合并）。利：可预测、可审计、每层只声明自己拥有的完整值。弊：值若随 mode 变化就必须在每个 mode bundle 里整段重述，用户 override 配置的一个键也要重述整段 `config`。
 
 于是有两条**正交的组合轴**：进程轴是 profile（web/headless/sdk/acp/sdk-minimal + bundles），会话轴是 agent preset（standard/ptc/minimal/cordis）——同一个 Web 进程可服务不同 preset 的会话，preset 改变的是会话内层 agent realm，不改 host/transport/端口。详见 [Boot & Frontends](/docs/CS/AI/LLM/Agent/Product/DSH/BootAndFrontends.md)。
 
