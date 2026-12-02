@@ -7,7 +7,7 @@ etcd v3 不是“把全部数据加载进内存”的内存数据库。它把**�
 etcd v2 则是内存数据库：整个 store 由大锁保护，持久化主要依赖把内存状态序列化为快照。它的读写锁竞争明显，watch 又只保留固定长度的历史事件窗口；写请求较多或网络抖动时，窗口淘汰会迫使客户端重新全量拉取。v3 用 MVCC 同时解决了历史版本、多 key 事务和 watch 回放问题。
 
 > [!NOTE]
-> 本篇以 **etcd 3.7.4**（commit 2e8a5c99）为源码基线。跨模块的 `Propose → Raft → Apply → MVCC` 顺序见 [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)；这里只展开状态机内部的数据模型、事务与可见性边界。
+> 本篇以 **etcd 3.7.4**（commit `2e8a5c99e4982c8d4c521be15364ea4c5c68a489`）为源码基线。跨模块的 `Propose → Raft → Apply → MVCC` 顺序见 [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)；这里只展开状态机内部的数据模型、事务与可见性边界。
 
 ## Components
 
@@ -38,44 +38,54 @@ Raft entry  ──apply──>  MVCC write txn  ──>  main = currentRev + 1
 
 正常 revision 编码为 `main(8, big-endian) + '_' + sub(8, big-endian)`，共 17 字节；tombstone 在尾部追加 `'t'`，共 18 字节。编码细节见 [boltdb](/docs/CS/Framework/etcd/boltdb.md)。
 
+## Revision, currentRev and resourceVersion
+
+这些概念都带“版本”语义，但作用域不同：
+
+| 概念 | 来源 | 准确含义 |
+| :--- | :--- | :--- |
+| `Revision{Main, Sub}` | MVCC 内部 | 对存储层变更全排序；同一 Main 的多个 Sub 属于一个原子事务 |
+| `currentRev` | `store` | 最后一个已完成事务的 main revision；写事务的 `beginRev + 1` 是下一个 Main |
+| `compactMainRev` | `store` | 当前可读取的历史下界；请求 revision 小于它才返回 `ErrCompacted` |
+| `RangeRequest.Revision` | v3 API | 读取点，只使用 Main；`<= 0` 表示 newest，client-v3 对应 `WithRev` |
+| `ResponseHeader.Revision` | v3 API | 请求执行时的 KV store revision；普通读返回读快照的 `currentRev`，不是被读取 key 的 `ModRevision` |
+| `KeyValue.ModRevision` | `mvccpb.KeyValue` | 某个 key 最近一次修改的 Main；`CreateRevision` 与 `Version` 只描述该 key 当前 generation |
+| `resourceVersion` | 上层抽象 | etcd v3 API 没有这个字段；若调用方这样命名，通常是在保存 etcd revision，不能直接等同于单个 key 的 `ModRevision` |
+
+因此，历史读应保存**全局 revision**，而不是只保存某个 key 的 `ModRevision`。一个 key 的 `ModRevision` 可以作为全局时间轴上的一个 Main 使用，但它不表示该 key 创建时的 revision，也不表示整个 store 的当前 revision。watch 的 `StartRevision` 是 inclusive 的事件起点，同样使用 Main；progress 响应的 header 表示进度，后续事件 revision 更高。
+
+API 到 MVCC 的映射是直接透传，响应 header 则来自 `RangeResult.Rev`：
+
 ```go
-// server/storage/mvcc/kvstore_txn.go:174-184, 204-207
-func (s *store) Write(trace *traceutil.Trace) TxnWrite {
-    s.mu.RLock()
-    tx := s.b.BatchTx()
-    tx.LockInsideApply()
-    tw := &storeTxnWrite{
-        storeTxnCommon: storeTxnCommon{s, tx, 0, 0, trace},
-        tx:             tx,
-        beginRev:       s.currentRev,
-        changes:        make([]*mvccpb.KeyValue, 0, 4),
-    }
-    return newMetricsTxnWrite(tw)
+// server/etcdserver/txn/range.go
+ro := mvcc.RangeOptions{
+	Limit:          limit,
+	Rev:            r.Revision,
+	CountOnly:      r.CountOnly,
+	FastKeysOnly:   r.KeysOnly && r.SortTarget != pb.RangeRequest_VALUE,
+	WithTotalCount: withTotalCount,
 }
 
-func (tw *storeTxnWrite) Put(key, value []byte, lease lease.LeaseID) int64 {
-    tw.put(key, value, lease)
-    return tw.beginRev + 1
+rr, err := txnRead.Range(ctx, r.Key, mkGteRange(r.RangeEnd), ro)
+if err != nil {
+	return nil, err
 }
 ```
 
-## Response Metadata
+```go
+// server/etcdserver/txn/range.go
+resp.Header.Revision = rr.Rev
+resp.Count = int64(rr.Count)
+resp.Kvs = make([]*mvccpb.KeyValue, len(rr.KVs))
+```
 
-`ResponseHeader.Revision` 是请求执行时 KV store 的 revision，不等于返回 key 自身的 `ModRevision`。普通读响应的 header 表示读取快照；watch progress 响应的 header 表示进度，后续事件 revision 更高。
-etcd 的 MVCC 状态机由两半拼成：内存里的 `treeIndex`（B 树，保存用户 key → revision 的映射）与磁盘上的 bbolt（保存 revision → `KeyValue`）。一次读先在内存索引里把 key 翻成 revision，再回 bbolt 取增量；一次写生成全局递增的 `(Main, Sub)` revision，把 `KeyValue` 写进 bbolt 的 `key` bucket，同时更新内存索引。配额与压缩围绕这套增量结构设计，apply 细节见 [request](/docs/CS/Framework/etcd/request.md)。
+`treeIndex` 与 backend 的分工也按这个时间轴展开：用户 key / 前缀查询先由内存 B-tree 选出 revision，再由 backend 按该 revision 取完整 `KeyValue`；watch 历史回放则直接按 backend 的 revision 区间扫描。backend 保存的是每个 revision 的完整值，不是相对上一版本的增量。apply 入口与配额检查见 [request](/docs/CS/Framework/etcd/request.md)。
 
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag。
-
-四个从源码核验出来的反直觉点：
-
-- **`store` 不再直接暴露 ReadTx / BatchTx / Buffer 三件套**：3.7.4 的 `store` 嵌入 `ReadView` / `WriteView` 两个接口，写事务用 `LockInsideApply()`，后台提交走 `LockOutsideApply()`，读事务则分 `ReadTx` 与 `ConcurrentReadTx` 两种模式。
-- **`treeIndex` 是泛型 B 树**：字段是 `tree *btree.BTree[*keyIndex]`；`keyIndex` 用一组 `generations` 记录「创建 → 删除 → 再创建」的多段历史，删除不是抹掉数据，而是打 tombstone 并开启新 generation。
-- **revision 是二元组且有明确字节编码**：`(Main, Sub)` 被编码成 8 字节大端 Main + `_` + 8 字节大端 Sub，tombstone 再追加一个 `'t'` 标记字节；同一 Main 下的不同 Sub 属于同一个原子事务。
-- **读不总是打到 bbolt**：`baseReadTx.UnsafeRange` 先查内存 `buf`，命中即返回；`ConcurrentReadTx` 会复制一份 buffer 快照，让只读负载与正在阻塞的写并发。
+> 版本基线：etcd 3.7.4（commit `2e8a5c99e4982c8d4c521be15364ea4c5c68a489`，Go 1.26）。以下片段均取自该 tag。
 
 ## Why MVCC Replaced v2
 
-etcd v2 是整库大锁的内存数据库，读锁与写锁互相阻塞；watch 依赖滑动窗口，容量固定 1000，写多或网络抖动时事件丢失，client 只能全量拉取，进而产生 expensive request 甚至雪崩。3.7.4 仍保留 v2 的实现代码，`EventHistory` 就是那个环形窗口：
+etcd v2 是整库大锁的内存数据库，读锁与写锁互相阻塞；watch 依赖滑动窗口，容量固定 1000，写多或网络抖动时事件丢失，client 只能全量拉取，进而产生 expensive request 甚至雪崩。3.7.4 已移除 v2 HTTP/active 数据面，但仍保留 `v2store`、`EventHistory` 与 snapshot 兼容代码；`EventHistory` 就是那个环形窗口：
 
 ```go
 type EventHistory struct {
@@ -86,8 +96,7 @@ type EventHistory struct {
 }
 ```
 
-`KeyValue` 同时携带业务值与版本元数据：
-窗口容量由 `newWatchHub(1000)` 固定；`addEvent` 把新事件插进队列后更新 `StartIndex` / `LastIndex`，超出容量即淘汰最旧事件。v3 把历史版本落到 bbolt，watch 从「最近 1000 条」变成「从指定 revision 到当前 revision 的全部增量」，可靠性不再受窗口大小限制，见 [watch](/docs/CS/Framework/etcd/watch.md)。
+窗口容量由 `newWatchHub(1000)` 固定；`addEvent` 把新事件插进队列后更新 `StartIndex` / `LastIndex`，超出容量即淘汰最旧事件。v3 把历史版本落到 bbolt，watch 可以在**未被 compaction 截断的区间内**从指定 revision 回放到当前 revision，不再受固定 1000 条窗口限制；一旦起点早于 `compactMainRev`，仍会收到 compaction 错误。
 
 ## Revision and Bucket Key
 
@@ -112,14 +121,22 @@ func (a Revision) GreaterThan(b Revision) bool {
 	}
 	return a.Sub > b.Sub
 }
+```
 
+`BucketKey` 在 `Revision` 上增加删除标记：
+
+```go
 // BucketKey indicates modification of the key-value space.
 // The set of changes that share same main revision changes the key-value space atomically.
 type BucketKey struct {
 	Revision
 	tombstone bool
 }
+```
 
+写入 backend 时按固定位置编码；普通 revision 为 17 字节，tombstone 再追加一个字节：
+
+```go
 func BucketKeyToBytes(rev BucketKey, bytes []byte) []byte {
 	binary.BigEndian.PutUint64(bytes, uint64(rev.Main))
 	bytes[8] = '_'
@@ -143,264 +160,10 @@ func BucketKeyToBytes(rev BucketKey, bytes []byte) []byte {
 
 ## Read Path
 
-`ReadTx` 在一次读取开始时固定 `compactMainRev` 与 `currentRev`。只读请求使用 `ConcurrentReadTx()` 复制读缓冲，减少与正在提交的 backend 写事务之间的阻塞。
-
-1. 请求 revision 大于快照 `currentRev` 时返回 `ErrFutureRev`；`rev <= 0` 先归一为 `currentRev`，归一后小于 `compactMainRev` 才返回 `ErrCompacted`。
-2. `treeIndex` 按用户 key 范围和目标 revision 选出每个 key 对应的 revision。
-3. backend 的 `UnsafeRange` 先查写缓冲，未命中再查 bbolt，并合并结果；单 key 查询强制 `limit = 1`，避免缓冲与磁盘中的同一记录重复。
-4. 将完整 value 反序列化为 `mvccpb.KeyValue`，返回时 header 携带读取快照的 revision。
+`store.Read` 在打开读事务时快照 `firstRev = compactMainRev` 与 `rev = currentRev`。只读请求使用 `ConcurrentReadTx()` 复制读缓冲；写事务内部的读使用共享 buffer，避免额外复制。两种模式都从打开到 `End` 持有 `store.mu.RLock()`：
 
 ```go
-// server/storage/mvcc/kvstore_txn.go:108-150（节选）
-revpairs, total := tr.s.kvindex.Revisions(key, end, rev, int(ro.Limit), ro.WithTotalCount)
-// ...
-for i, revpair := range revpairs[:len(kvs)] {
-    revBytes = RevToBytes(revpair, revBytes)
-    _, vs := tr.tx.UnsafeRange(schema.Key, revBytes, nil, 0)
-    // ...
-    kv := &mvccpb.KeyValue{}
-    if err := proto.Unmarshal(vs[0], kv); err != nil {
-        tr.s.lg.Fatal("failed to unmarshal mvccpb.KeyValue", zap.Error(err))
-    }
-    kvs[i] = kv
-}
-```
-
-这里有两个容易混淆的“范围扫描”：**用户 key / 前缀查询**由 treeIndex 定位；**watch 历史回放**按 backend 的 revision 区间扫描。后者不是因为 revision 排序就能直接回答任意用户前缀查询。
-
-## Write Path
-
-写事务固定 `beginRev = currentRev`，每次 put / delete 都使用 `beginRev + 1` 作为 main，以 `len(changes)` 作为 sub：
-
-```go
-// server/storage/mvcc/kvstore_txn.go:223-261（节选）
-rev := tw.beginRev + 1
-// ...
-idxRev := Revision{Main: rev, Sub: int64(len(tw.changes))}
-ibytes = RevToBytes(idxRev, ibytes)
-
-kv := &mvccpb.KeyValue{
-    Key:            key,
-    Value:          value,
-    CreateRevision: c,
-    ModRevision:    rev,
-    Version:        ver,
-    Lease:          int64(leaseID),
-}
-
-d, err := proto.Marshal(kv)
-// ...
-tw.tx.UnsafeSeqPut(schema.Key, ibytes, d)
-tw.s.kvindex.Put(key, idxRev)
-tw.changes = append(tw.changes, kv)
-```
-
-delete 使用带 tombstone 标记的 revision key，value 只序列化 `Key`；随后调用 `kvindex.Tombstone` 开启新的 generation。整个事务的变更先累积在 `changes`，供 watch 在提交边界发布事件。
-
-## Commit Boundary
-
-“提交”在 etcd 中至少有三层，不能混用：
-
-| 边界 | 含义 | 保证 |
-| :--- | :--- | :--- |
-| Raft commit | entry 已被多数派复制，获得全局顺序 | 尚不代表本地状态机已应用 |
-| MVCC `TxnWrite.End` | 推进 `currentRev` 并发布本次事务的可见状态 | 同事务变更对外原子可见 |
-| backend commit / WAL sync | bbolt 事务或 WAL 真正落盘 | 决定 crash 后的持久状态 |
-
-普通 put 只进入 backend 写缓冲，不必每次都立即提交 bbolt；达到 batch limit 才提交。**只要本批存在 delete，就必须在解锁时提交**，否则后续请求可能从 bbolt 读到 stale value，破坏线性一致性。put 有覆盖在 bbolt 之上的读缓冲，delete 没有等价的安全读取路径。
-
-```go
-// server/storage/mvcc/kvstore_txn.go:209-220
-func (tw *storeTxnWrite) End() {
-    if len(tw.changes) != 0 {
-        tw.s.revMu.Lock()
-        tw.s.currentRev++
-    }
-    tw.tx.Unlock()
-    if len(tw.changes) != 0 {
-        tw.s.revMu.RUnlock()
-    }
-    tw.s.mu.RUnlock()
-}
-```
-
-watchable store 在底层 `TxnWrite.End()` **之前**调用 `notify`，并在整个过程中持有 watchable store 锁，避免异步发布方看到 revision 已推进但 watcher 状态尚未准备好的半完成状态：
-
-```go
-// server/storage/mvcc/watchable_store_txn.go（节选）
-tw.s.mu.Lock()
-tw.s.notify(rev, evs)
-tw.TxnWrite.End()
-tw.s.mu.Unlock()
-```
-
-因此，watch 事件的产生与 MVCC 可见性属于同一个原子边界，但网络发送可以滞后；发送阻塞由 victim 机制处理，不回滚写事务。
-
-## Restore
-
-启动或恢复 backend 时，etcd 从 `key` bucket 按 revision 顺序扫描，解析完整 `mvccpb.KeyValue` 重建 treeIndex，并恢复 key 与 lease 的关联。历史 value 不是“相对上一版本的增量”，每个 revision 都保存独立完整的值。
-
-恢复同时读取 finished / scheduled compact revision：
-
-- `finishedCompact` 恢复逻辑压缩水位；若扫描到的最大 revision 更小，`currentRev` 不能低于它。
-- 若上次在删除最新 tombstone 后、写入 finished 水位前崩溃，`scheduledCompact` 防止 revision 回退。
-- `scheduledCompact > finishedCompact` 时重新调度压缩，继续完成上次未完成的工作。
-
-## Put Example
-`ResponseHeader.Revision` 是请求 apply 后的当前 revision；`KeyValue.CreateRevision` / `ModRevision` / `Version` 分别记录最近创建、最近修改与修改次数，删除会把 `Version` 归零。
-
-## treeIndex and keyIndex
-
-`index` 接口把「key → revision」的查询能力定死，`treeIndex` 是它在内存里的实现：
-
-```go
-type index interface {
-	Get(key []byte, atRev int64) (rev, created Revision, ver int64, err error)
-	Range(key, end []byte, atRev int64, limit int, withTotalCount bool) (keys [][]byte, modifies, creates []Revision, versions []int64, totalCount int)
-	Revisions(key, end []byte, atRev int64, limit int, withTotalCount bool) ([]Revision, int)
-	CountRevisions(key, end []byte, atRev int64) int
-	Put(key []byte, rev Revision)
-	Tombstone(key []byte, rev Revision) error
-	Compact(rev int64) map[Revision]struct{}
-	Keep(rev int64) map[Revision]struct{}
-	Equal(b index) bool
-
-	Insert(ki *keyIndex)
-	KeyIndex(ki *keyIndex) *keyIndex
-}
-
-type treeIndex struct {
-	sync.RWMutex
-	tree *btree.BTree[*keyIndex]
-	lg   *zap.Logger
-}
-
-func (ti *treeIndex) Put(key []byte, rev Revision) {
-	keyi := &keyIndex{key: key}
-
-	ti.Lock()
-	defer ti.Unlock()
-	okeyi, ok := ti.tree.Get(keyi)
-	if !ok {
-		keyi.put(ti.lg, rev.Main, rev.Sub)
-		ti.tree.ReplaceOrInsert(keyi)
-		return
-	}
-	okeyi.put(ti.lg, rev.Main, rev.Sub)
-}
-```
-
-`keyIndex` 的历史不是一条扁平数组，而是按「generation」分段：tombstone 结束当前 generation 并开一个空的新 generation，compact 会从最老的 generation 开始裁掉过期版本。
-
-```go
-// For example: put(1.0);put(2.0);tombstone(3.0);put(4.0);tombstone(5.0) on key "foo"
-// generate a keyIndex:
-// key:     "foo"
-// modified: 5
-// generations:
-//
-//	{empty}
-//	{4.0, 5.0(t)}
-//	{1.0, 2.0, 3.0(t)}
-type keyIndex struct {
-	key         []byte
-	modified    Revision // the main rev of the last modification
-	generations []generation
-}
-
-// put puts a revision to the keyIndex.
-func (ki *keyIndex) put(lg *zap.Logger, main int64, sub int64) {
-	rev := Revision{Main: main, Sub: sub}
-
-	if !rev.GreaterThan(ki.modified) {
-		lg.Panic(
-			"'put' with an unexpected smaller revision",
-			zap.Int64("given-revision-main", rev.Main),
-			zap.Int64("given-revision-sub", rev.Sub),
-			zap.Int64("modified-revision-main", ki.modified.Main),
-			zap.Int64("modified-revision-sub", ki.modified.Sub),
-		)
-	}
-	if len(ki.generations) == 0 {
-		ki.generations = append(ki.generations, generation{})
-	}
-	g := &ki.generations[len(ki.generations)-1]
-	if len(g.revs) == 0 { // create a new key
-		keysGauge.Inc()
-		g.created = rev
-	}
-	g.revs = append(g.revs, rev)
-	g.ver++
-	ki.modified = rev
-}
-```
-
-## Store, ReadView and WriteView
-
-`store` 把读、写视图作为匿名字段嵌进来，并用 `revMu` 保护 `currentRev` 与 `compactMainRev`：
-
-```go
-type store struct {
-	ReadView
-	WriteView
-
-	cfg StoreConfig
-
-	// mu read locks for txns and write locks for non-txn store changes.
-	mu sync.RWMutex
-
-	b       backend.Backend
-	kvindex index
-
-	le lease.Lessor
-
-	// revMuLock protects currentRev and compactMainRev.
-	// Locked at end of write txn and released after write txn unlock lock.
-	// Locked before locking read txn and released after locking.
-	revMu sync.RWMutex
-	// currentRev is the revision of the last completed transaction.
-	currentRev int64
-	// compactMainRev is the main revision of the last compaction.
-	compactMainRev int64
-
-	fifoSched schedule.Scheduler
-	// ... 省略 stopc / lg / hashes 字段 ...
-}
-```
-
-`ReadView` / `WriteView` 只是把 `KV` 接口拆成两半，便于 `watchableStore` 替换实现（写事务末尾才能发 watch 事件）：
-
-```go
-type readView struct{ kv KV }
-
-func (rv *readView) FirstRev() int64 {
-	return rv.kv.FirstRev()
-}
-
-func (rv *readView) Rev() int64 {
-	return rv.kv.Rev()
-}
-
-func (rv *readView) Range(ctx context.Context, key, end []byte, ro RangeOptions) (r *RangeResult, err error) {
-	return rv.kv.Range(ctx, key, end, ro)
-}
-
-type writeView struct{ kv KV }
-
-func (wv *writeView) DeleteRange(key, end []byte) (n, rev int64) {
-	return wv.kv.DeleteRange(key, end)
-}
-
-func (wv *writeView) Put(key, value []byte, lease lease.LeaseID) (rev int64) {
-	return wv.kv.Put(key, value, lease)
-}
-```
-
-## Read Path: Buffer Before Bolt
-
-`store.Read` 在 `ConcurrentReadTxMode` 下取一个带 buffer 快照的读事务，否则复用 backend 的共享 `readTx`：
-
-```go
+// server/storage/mvcc/kvstore_txn.go
 func (s *store) Read(mode ReadTxMode, trace *traceutil.Trace) TxnRead {
 	s.mu.RLock()
 	s.revMu.RLock()
@@ -422,9 +185,38 @@ func (s *store) Read(mode ReadTxMode, trace *traceutil.Trace) TxnRead {
 }
 ```
 
-一次 `Range` 先用内存索引把 key 翻成 revision 列表，再交给 backend 的 `UnsafeRange` 取 value；后者先查 `buf`，不足部分才用 bbolt cursor 补：
+读取分四步：
+
+1. 请求 revision 大于快照 `currentRev` 时返回 `ErrFutureRev`；`rev <= 0` 先归一为快照 `currentRev`。
+2. `rangeKeys` 用归一后的 revision 与**实时的 `tr.s.compactMainRev`** 比较；只有 `rev < compactMainRev` 才返回 `ErrCompacted`，等于 compaction 点仍可读。
+3. `treeIndex` 按用户 key 范围和目标 revision 选出每个 key 对应的 revision，backend 再按 revision 取完整 value。
+4. `RangeResult.Rev` 始终返回读事务打开时的 `curRev`，所以历史读的响应 header 也不等于请求 revision 或返回 key 的 `ModRevision`。
 
 ```go
+// server/storage/mvcc/kvstore_txn.go（连续节选，截止到 compaction 检查）
+func (tr *storeTxnCommon) Range(ctx context.Context, key, end []byte, ro RangeOptions) (r *RangeResult, err error) {
+	return tr.rangeKeys(ctx, key, end, tr.Rev(), ro)
+}
+
+func (tr *storeTxnCommon) rangeKeys(ctx context.Context, key, end []byte, curRev int64, ro RangeOptions) (*RangeResult, error) {
+	rev := ro.Rev
+	if rev > curRev {
+		return &RangeResult{KVs: nil, Count: -1, Rev: curRev}, ErrFutureRev
+	}
+	if rev <= 0 {
+		rev = curRev
+	}
+	if rev < tr.s.compactMainRev {
+		return &RangeResult{KVs: nil, Count: -1, Rev: 0}, ErrCompacted
+	}
+```
+
+关键区别是：`FirstRev()` 返回打开事务时的快照，但 `rangeKeys` 没有用它做 compaction 判断，而是每次读取 `tr.s.compactMainRev`。与此同时，公开的 `store.Compact` 在推进水位前获取 `store.mu.Lock()`，读事务直到 `End` 都持有 `store.mu.RLock()`，所以正常 compaction 会等待已打开的读事务结束，而不是在一个长读事务中途推进水位。不能把“字段读取是实时的”误解为“长读期间水位可以任意变化”；准确实现同时包含字段选择与锁调度两层。
+
+backend 的 `UnsafeRange` 先查写缓冲，未命中再查 bbolt，并合并结果；单 key 查询强制 `limit = 1`，避免缓冲与磁盘中的同一记录重复：
+
+```go
+// server/storage/backend/read_tx.go
 func (baseReadTx *baseReadTx) UnsafeRange(bucketType Bucket, key, endKey []byte, limit int64) ([][]byte, [][]byte) {
 	if endKey == nil {
 		// forbid duplicates for single keys
@@ -440,6 +232,7 @@ func (baseReadTx *baseReadTx) UnsafeRange(bucketType Bucket, key, endKey []byte,
 	if int64(len(keys)) == limit {
 		return keys, vals
 	}
+
 	// find/cache bucket
 	bn := bucketType.ID()
 	baseReadTx.txMu.RLock()
@@ -471,9 +264,10 @@ func (baseReadTx *baseReadTx) UnsafeRange(bucketType Bucket, key, endKey []byte,
 }
 ```
 
-`concurrentReadTx` 的 `RLock` 是空操作，`RUnlock` 只做 `txWg.Done()`——它靠复制 buffer 而不是持锁来避免阻塞写：
+`concurrentReadTx` 的 `RLock` 是空操作，`RUnlock` 通过 `txWg.Done()` 释放对旧 bbolt read transaction 的引用；复制 buffer 让它不必长期持有共享 `readTx.mu`：
 
 ```go
+// server/storage/backend/read_tx.go
 type concurrentReadTx struct {
 	baseReadTx
 }
@@ -488,16 +282,48 @@ func (rt *concurrentReadTx) RLock() {}
 func (rt *concurrentReadTx) RUnlock() { rt.txWg.Done() }
 ```
 
-## Write Path: Put
+```go
+// server/storage/mvcc/kvstore_txn.go
+func (tr *storeTxnRead) End() {
+	tr.tx.RUnlock() // RUnlock signals the end of concurrentReadTx.
+	tr.s.mu.RUnlock()
+}
+```
 
-写事务的 `Put` 只记录 change 并返回 `beginRev + 1`；真正落库在内部的 `put`：先从索引拿旧 lease，用 `(rev, len(changes))` 生成 Sub，序列化 `KeyValue` 后 `UnsafeSeqPut` 到 `schema.Key` bucket，再更新 `treeIndex`。
+这里有两个容易混淆的“范围扫描”：**用户 key / 前缀查询**由 treeIndex 定位；**watch 历史回放**按 backend 的 revision 区间扫描。后者不是因为 revision 排序就能直接回答任意用户前缀查询。
+
+## Write Path
+
+写事务固定 `beginRev = currentRev`，并在 apply 路径锁住 backend batchTx：
 
 ```go
+// server/storage/mvcc/kvstore_txn.go
+func (s *store) Write(trace *traceutil.Trace) TxnWrite {
+	s.mu.RLock()
+	tx := s.b.BatchTx()
+	tx.LockInsideApply()
+	tw := &storeTxnWrite{
+		storeTxnCommon: storeTxnCommon{s, tx, 0, 0, trace},
+		tx:             tx,
+		beginRev:       s.currentRev,
+		changes:        make([]*mvccpb.KeyValue, 0, 4),
+	}
+	return newMetricsTxnWrite(tw)
+}
+```
+
+`Put` 返回 `beginRev + 1`，实际变更在 `put` 中完成：旧 key 通过索引取回 `CreateRevision` / `Version` 与旧 lease，新 revision 使用 `(beginRev+1, len(changes))`，完整 `KeyValue` 序列化后写入 `schema.Key`，再更新 treeIndex 和 lease 关联：
+
+```go
+// server/storage/mvcc/kvstore_txn.go
 func (tw *storeTxnWrite) Put(key, value []byte, lease lease.LeaseID) int64 {
 	tw.put(key, value, lease)
 	return tw.beginRev + 1
 }
+```
 
+```go
+// server/storage/mvcc/kvstore_txn.go
 func (tw *storeTxnWrite) put(key, value []byte, leaseID lease.LeaseID) {
 	rev := tw.beginRev + 1
 	c := rev
@@ -543,14 +369,94 @@ func (tw *storeTxnWrite) put(key, value []byte, leaseID lease.LeaseID) {
 		tw.trace.Step("attach lease to kv pair")
 		return
 	}
-	// ... 省略旧 lease Detach 与新 lease Attach ...
+
+	if oldLease != lease.NoLease {
+		if tw.s.le == nil {
+			panic("no lessor to detach lease")
+		}
+		err = tw.s.le.Detach(oldLease, []lease.LeaseItem{{Key: string(key)}})
+		if err != nil {
+			tw.storeTxnCommon.s.lg.Error(
+				"failed to detach old lease from a key",
+				zap.Error(err),
+			)
+		}
+	}
+	if leaseID != lease.NoLease {
+		if tw.s.le == nil {
+			panic("no lessor to attach lease")
+		}
+		err = tw.s.le.Attach(leaseID, []lease.LeaseItem{{Key: string(key)}})
+		if err != nil {
+			panic("unexpected error from lease Attach")
+		}
+	}
 	tw.trace.Step("attach lease to kv pair")
 }
 ```
 
-`End()` 只在真有 change 时推进 `currentRev`，并在 `revMu` 保护下解锁 batchTx——这样新读事务不会在写回完成前打开：
+delete 使用带 tombstone 标记的 revision key，value 只序列化 `Key`；随后调用 `kvindex.Tombstone` 开启新的 generation，并解除旧 lease：
 
 ```go
+// server/storage/mvcc/kvstore_txn.go
+func (tw *storeTxnWrite) delete(key []byte) {
+	ibytes := NewRevBytes()
+	idxRev := newBucketKey(tw.beginRev+1, int64(len(tw.changes)), true)
+	ibytes = BucketKeyToBytes(idxRev, ibytes)
+
+	kv := &mvccpb.KeyValue{Key: key}
+
+	d, err := proto.Marshal(kv)
+	if err != nil {
+		tw.storeTxnCommon.s.lg.Fatal(
+			"failed to marshal mvccpb.KeyValue",
+			zap.Error(err),
+		)
+	}
+
+	tw.tx.UnsafeSeqPut(schema.Key, ibytes, d)
+	err = tw.s.kvindex.Tombstone(key, idxRev.Revision)
+	if err != nil {
+		tw.storeTxnCommon.s.lg.Fatal(
+			"failed to tombstone an existing key",
+			zap.String("key", string(key)),
+			zap.Error(err),
+		)
+	}
+	tw.changes = append(tw.changes, kv)
+
+	item := lease.LeaseItem{Key: string(key)}
+	leaseID := tw.s.le.GetLease(item)
+
+	if leaseID != lease.NoLease {
+		err = tw.s.le.Detach(leaseID, []lease.LeaseItem{item})
+		if err != nil {
+			tw.storeTxnCommon.s.lg.Error(
+				"failed to detach old lease from a key",
+				zap.Error(err),
+			)
+		}
+	}
+}
+```
+
+整个事务的变更先累积在 `changes`，供 watch 在提交边界发布事件；空事务不会推进 `currentRev`。
+
+## Commit Boundary
+
+“提交”在 etcd 中至少有四层，不能混用：
+
+| 边界 | 含义 | 保证 |
+| :--- | :--- | :--- |
+| Raft commit | entry 已被多数派复制，获得全局顺序 | 尚不代表本地状态机已应用 |
+| MVCC `TxnWrite.End` | 解锁 backend 写事务并推进 `currentRev` | 同事务变更在本地对外原子可见 |
+| backend batch commit | bbolt write transaction 真正提交 | 决定 backend 的持久状态；不等于 Raft WAL sync |
+| Raft WAL sync | Raft log 在本地持久化 | 保证已提交日志可恢复；与 bbolt 提交是不同文件、不同阶段 |
+
+普通 put 进入 backend 写缓冲，达到 batch limit 或后台 batch interval 到期才提交 bbolt。**只要本批存在 delete，就必须在解锁时提交**，否则后续请求可能从 bbolt 读到 stale value，破坏线性一致性。put 有覆盖在 bbolt 之上的读缓冲，delete 没有等价的安全读取路径。
+
+```go
+// server/storage/mvcc/kvstore_txn.go
 func (tw *storeTxnWrite) End() {
 	// only update index if the txn modifies the mvcc state.
 	if len(tw.changes) != 0 {
@@ -565,6 +471,54 @@ func (tw *storeTxnWrite) End() {
 	tw.s.mu.RUnlock()
 }
 ```
+
+watchable store 在底层 `TxnWrite.End()` **之前**调用 `notify`，并在整个过程中持有 watchable store 锁，避免异步发布方看到 revision 已推进但 watcher 状态尚未准备好的半完成状态：
+
+```go
+// server/storage/mvcc/watchable_store_txn.go
+func (tw *watchableStoreTxnWrite) End() {
+	changes := tw.Changes()
+	if len(changes) == 0 {
+		tw.TxnWrite.End()
+		return
+	}
+
+	rev := tw.Rev() + 1
+	evs := make([]*mvccpb.Event, len(changes))
+	for i, change := range changes {
+		evs[i] = &mvccpb.Event{Kv: changes[i]}
+		if change.CreateRevision == 0 {
+			evs[i].Type = mvccpb.Event_DELETE
+			evs[i].Kv.ModRevision = rev
+		} else {
+			evs[i].Type = mvccpb.Event_PUT
+		}
+	}
+
+	// end write txn under watchable store lock so the updates are visible
+	// when asynchronous event posting checks the current store revision
+	tw.s.mu.Lock()
+	tw.s.notify(rev, evs)
+	tw.TxnWrite.End()
+	tw.s.mu.Unlock()
+}
+```
+
+因此，watch 事件的产生与 MVCC 可见性属于同一个原子边界，但网络发送可以滞后；发送阻塞由 victim 机制处理，不回滚写事务。
+
+## Restore
+
+启动或恢复 backend 时，etcd 从 `key` bucket 按 revision 顺序扫描，解析完整 `mvccpb.KeyValue` 重建 treeIndex，并恢复 key 与 lease 的关联。历史 value 不是“相对上一版本的增量”，每个 revision 都保存独立完整的值。
+
+恢复同时读取 finished / scheduled compact revision：
+
+- `finishedCompact` 恢复逻辑压缩水位；若扫描到的最大 revision 更小，`currentRev` 不能低于它。
+- 若上次在删除最新 tombstone 后、写入 finished 水位前崩溃，`scheduledCompact` 防止 revision 回退。
+- `scheduledCompact > finishedCompact` 时重新调度压缩，继续完成上次未完成的工作。
+
+## Put Example
+
+普通 Put 响应的 `ResponseHeader.Revision` 是请求执行时的 store revision；返回 `KeyValue` 的 `CreateRevision` / `ModRevision` / `Version` 分别记录当前 generation 的创建、最近修改与修改次数。delete 事件只携带 key 与 `ModRevision`，不携带原 value 或 Version；同名 key 重新创建后 Version 从 1 开始。
 
 <div style="text-align: center;">
 
@@ -607,15 +561,12 @@ compact 负责回收历史版本：它把过期 revision 从 `treeIndex` 与 bbo
 
 ## Links
 
-
-- [boltdb（底层存储结构）](/docs/CS/Framework/etcd/boltdb.md)
 - [compact（历史版本回收）](/docs/CS/Framework/etcd/compact.md)
-- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
 - [lease（Put 时的 Attach / Detach）](/docs/CS/Framework/etcd/lease.md)
-- [read（线性读如何等待 apply）](/docs/CS/Framework/etcd/read.md)
 - [treeIndex（用户 key 与 revision 代际索引）](/docs/CS/Framework/etcd/treeIndex.md)
-- [treeIndex（内存索引与 generation）](/docs/CS/Framework/etcd/treeIndex.md)
 - [watch（事件发布、历史回放与 victim）](/docs/CS/Framework/etcd/watch.md)
+- [raft（提案、提交与日志持久化）](/docs/CS/Framework/etcd/raft.md)
+- [tuning（backend 配额与压缩参数）](/docs/CS/Framework/etcd/tuning.md)
 
 ## References
 

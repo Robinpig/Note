@@ -12,28 +12,24 @@ etcd 的运维面和数据面一样围绕 [Raft](/docs/CS/Framework/etcd/raft.md
 
 两节点集群的多数派也是 2，摘掉一个就失去 quorum，且没有第三份副本容忍移除过程中的失败，所以不安全。
 
-3.7.4 相对旧资料的纠偏点：
+当前实现的几个关键边界：
 
-- **启动完全从 v3store 引导**：`bootstrap.go` 的 `buildConfStateFromV3store` 从 backend 成员表重建 `ConfState`，不再读 v2store（见 [v2](/docs/CS/Framework/etcd/v2.md)）。
-- **raft 外置**为独立 module `go.etcd.io/raft/v3` v3.7.0，主仓库只有调用侧。
-- **默认配额 2 GB，建议上限 8 GB**；`/livez` / `/readyz` 自 v3.5.12 提供；`--snapshot-count` 默认已降到 10000。
+- **已有 WAL 的恢复路径会从 backend 成员表重建 `ConfState`**：`bootstrap.go` 只在 `haveWAL` 分支调用 `buildConfStateFromV3store`，用 backend membership 覆盖 Raft snapshot 的成员视图。`v2store` 与 `EventHistory` 代码仍保留用于兼容与快照表示，不能据此认为 v2 HTTP 数据面仍可用（见 [v2](/docs/CS/Framework/etcd/v2.md)）。
+- **Raft 是独立 module**：etcd 主仓库调用 `go.etcd.io/raft/v3 v3.7.0`。
+- **默认 backend 配额为 2 GiB**：8 GiB 是源码与文档给出的建议值，不是不可突破的硬上限。
+- **`--snapshot-count` 默认 10000**：它控制 Raft 日志快照频率，不控制 MVCC 历史。
 
-| 项 | 值（3.7.4） |
+| 项 | 当前值 |
 | :--- | :--- |
-| 源码基线 | **3.7.2** |
-| Raft 依赖 | `go.etcd.io/raft/v3 v3.7.0` |
-| Learner 支持 | v3.4 起；`--max-learners` 默认 **1**，可显式调整 |
-| `/livez`、`/readyz` 健康端点 | v3.5.12 起 |
-| Raft snapshot-count | **10000**（3.6 起从 100000 下调） |
-| 默认配额 | 2 GiB；8 GiB 是**建议上限**，不是硬性配置上限 |
-| raft module | `go.etcd.io/raft/v3` v3.7.0 |
-| bbolt | v1.5.0 |
-| 默认配额 | 2 GB（建议上限 8 GB） |
-| learner 支持 | v3.4 起，单集群最多 1 个 |
-| `/livez`、`/readyz` | v3.5.12 起 |
+| etcd 源码 | **v3.7.4**，commit `2e8a5c99e4982c8d4c521be15364ea4c5c68a489` |
+| Raft / bbolt | `go.etcd.io/raft/v3 v3.7.0` / `go.etcd.io/bbolt v1.5.0` |
+| Learner 上限 | `--max-learners` 默认 **1**，可显式调整 |
+| Raft snapshot-count | **10000** |
+| backend 配额 | 0 表示使用默认 **2 GiB**；8 GiB 为建议值 |
+| 健康端点 | `/health`、`/livez`、`/readyz` |
 
 > [!WARNING]
-> 3.6 起 `--enable-v2` 与 `--experimental-enable-v2v3` 已被移除，v2 API 代码路径彻底下线。新部署不要依赖 v2 接口，迁移前确认客户端（老版本 Curator、Dubbo 的 ZooKeeper 抽象层）是否还在用 v2。
+> `--enable-v2` 与 `--experimental-enable-v2v3` 已移除，v2 HTTP/active 数据面不再提供；但 `v2store`、`EventHistory` 与 snapshot 兼容代码仍在。新部署不要依赖 v2 接口，迁移前确认客户端是否仍在访问 `/v2/keys`。
 
 ## On-disk Layout
 
@@ -65,20 +61,41 @@ ${data-dir}/
 
 > [!NOTE]
 > **只热拷贝 `db` 也不能替代一致性备份。** bbolt 可能仍有未提交事务，而且文件本身不包含恢复所需的 Raft 身份、HardState 与 WAL snapshot record。`db` 里的 lease 并不会因为“没拷 WAL”而凭空消失；真正的问题是 MVCC 水位与 Raft 提交边界无法由单个热拷贝文件共同保证。
-    │   ├── 000000000000001f-0000000000c0433e.snap   # raft 快照（term-index 命名）
-    │   └── db                                        # boltdb 后端，承载全部 key-value
-    └── wal/
-        ├── 0000000000000000-0000000000000000.wal     # WAL 段
-        └── 0000000000000000-0000000000000000.wal.lock
+Raft `.snap` 的 Data 不是 v3 KV 状态，而是由当前 membership 生成的 v2-format 视图：
+
+```go
+func GetMembershipInfoInV2Format(lg *zap.Logger, cl *membership.RaftCluster) []byte {
+	st := v2store.New(StoreClusterPrefix, StoreKeysPrefix)
+	cl.Store(st)
+	d, err := st.SaveNoCopy()
+	if err != nil {
+		lg.Panic("failed to save v2 store", zap.Error(err))
+	}
+	return d
+}
 ```
 
-三类文件分工对应 Raft 的持久化要求：
+完整 v3 状态由 backend `db` 和可选的 `.snap.db` 承载。启动时，WAL 的 snapshot record 提供 Raft metadata；`RecoverSnapshotBackend` 再比较该 index 与现有 backend 的 `consistent_index`：
 
-- **`.snap`**：Raft 快照，按 `term-index` 命名，把该 index 前的日志压成状态机镜像，作用是**截断日志**。
-- **`.wal`**：预写日志，提案先落 WAL 再返回，崩溃后靠回放重建未落盘条目。
-- **`db`**：[boltdb](/docs/CS/Framework/etcd/boltdb.md) 后端，key-value、lease、member、cluster、auth 全部数据在此；[treeIndex](/docs/CS/Framework/etcd/treeIndex.md) 只在内存存 key→revision，重启由 `db` 回放重建。
+```go
+func RecoverSnapshotBackend(cfg config.ServerConfig, oldbe backend.Backend, snapshot *raftpb.Snapshot, beExist bool, hooks *BackendHooks) (backend.Backend, error) {
+	consistentIndex := uint64(0)
+	if beExist {
+		consistentIndex, _ = schema.ReadConsistentIndex(oldbe.ReadTx())
+	}
+	if snapshot.Metadata.GetIndex() <= consistentIndex {
+		cfg.Logger.Info("Skipping snapshot backend", zap.Uint64("consistent-index", consistentIndex), zap.Uint64("snapshot-index", snapshot.Metadata.GetIndex()))
+		return oldbe, nil
+	}
+	cfg.Logger.Info("Recovering from snapshot backend", zap.Uint64("consistent-index", consistentIndex), zap.Uint64("snapshot-index", snapshot.Metadata.GetIndex()))
+	oldbe.Close()
+	return OpenSnapshotBackend(cfg, snap.New(cfg.Logger, cfg.SnapDir()), snapshot, hooks)
+}
+```
 
-启动如何重建 ConfState——`bootstrap.go` 从 backend 成员表读 voters/learners：
+这里的不变量是 `snapshot.Metadata.Index < db.consistentIndex`：Raft snapshot 已持久化、backend 尚未推进时，重启应使用对应 `.snap.db` 替换落后的 `db`。`OpenSnapshotBackend` 会把 `.snap.db` 重命名为当前 `db`。若已存在 WAL 的 v3 集群缺少 backend `db`，`Finalize` 会直接报错，而不是把 `.snap` 当成完整状态机镜像。
+
+启动时如何从 backend 成员表重建 ConfState：
 
 ```go
 func buildConfStateFromV3store(lg *zap.Logger, be backend.Backend) raftpb.ConfState {
@@ -94,15 +111,15 @@ func buildConfStateFromV3store(lg *zap.Logger, be backend.Backend) raftpb.ConfSt
 			voters = append(voters, uint64(m.ID))
 		}
 	}
-	return raftpb.ConfState{Voters: voters, Learners: learners}
+	return raftpb.ConfState{
+		Voters:   voters,
+		Learners: learners,
+	}
 }
 ```
 
-> [!TIP]
-> **`db` 文件删除不会丢数据**：有 `.snap` + `.wal` 就能重建全部状态。换机迁移可直接拷 `.snap`/`.wal`（通常比几个 G 的 `db` 小得多）。反之只拷 `db` 会丢失未压缩的历史版本与 lease 状态。
-
-> [!NOTE]
-> **删掉 `.snap`/`.wal` 但保留 `db` 有风险**：`db` 的 MVCC 历史能支持旧版本读，但 Raft 提交索引会退回快照位置，等于放弃这段写历史。官方无损做法是 `etcdutl snapshot restore`，而不是手工拼文件。
+> [!WARNING]
+> **只保留 `.snap` 与 `.wal` 无法重建 v3 全部状态。** `.snap` 只含 Raft metadata 与 membership 视图；MVCC、lease、auth 等状态依赖 backend。冷备份应停服后完整复制 `member/`，或使用 `etcdctl snapshot save` 生成一致性 backend 快照，再通过 `etcdutl snapshot restore` 恢复。
 
 ## Member Management
 
@@ -138,37 +155,52 @@ $ etcdctl member promote 9bf1b35fc7761a23
 Member 9bf1b35fc7761a23 promoted in cluster a7ef944b95711739
 ```
 
-learner 的价值在于**不计入 quorum**：直接以投票成员加入时，新成员配置错误（如 peer URL 写错）就被计入多数派基数，可能把集群推进失去 quorum 的死局；learner 只接收数据不投票，失败直接摘掉重来，代价极低。`promote` 会校验安全性，未追平会报 `can only promote a learner member which is in sync with leader`。
+learner 的价值在于**不计入 quorum**：直接以投票成员加入时，新成员配置错误（如 peer URL 写错）就被计入多数派基数，可能把集群推进失去 quorum 的死局；learner 只接收数据不投票，失败后摘掉重来的代价较低。
+
+`promote` 不是简单改一个标志：leader 先等待本地 apply 到位，再比较 learner 的 `Progress.Match` 与自身 `Match`。低于 `0.9` 会返回 `ErrLearnerNotReady`；通过后还要经过 voting quorum 安全检查。
 
 > [!WARNING]
-> v3.7.2 的 `--max-learners` **默认值是 1，但不是不可变上限**。该参数控制 membership 允许的 learner 数量，默认配置下确实一次只能有一个未提升的 learner：
+> v3.7.4 的 `--max-learners` **默认值是 1，但不是不可变上限**。该参数控制 membership 允许的 learner 总数，bootstrap 与运行时成员变更都会校验。超过上限会返回 `ErrTooManyLearners`：
+>
 > ```shell
 > $ etcdctl member add infra4 --peer-urls=http://10.0.1.14:2380 --learner
 > Error: etcdserver: too many learner members in cluster
 > ```
-> 如果显式调高 `--max-learners`，可以容纳多个 learner；但 bootstrap 与成员变更仍会按配置校验。没有明确的容量与网络规划时，仍应保持“加一个、追平、提升”的串行节奏。
+>
+> 显式调高 `--max-learners` 可以容纳多个 learner；没有明确容量与网络规划时，仍应保持“加一个、追平、提升”的串行节奏。
 
-### strict-reconfig-check
+### Strict Reconfiguration Check
 
-`--strict-reconfig-check` 控制 etcd 是否在重配置时做 quorum 校验。**默认开启**，行为是：如果这次重配置会导致"已启动成员数 < 新集群的多数派"，直接拒绝该提案。
+`--strict-reconfig-check` 默认开启。它不是一句“已启动成员数小于新多数派就拒绝”，而是三类检查的组合：
 
-这个校验专门防的是“一次加多个、其中一个没起来”这类事故——因为未启动的新成员仍被计入 quorum 基数。生产操作应把成员变更拆成**可验证的串行步骤**，每步确认新集群仍有 quorum、目标成员已健康，再继续下一步：
-> **单集群最多 1 个 learner**（v3.4 起的设计约束，官方理由是限制 leader 向 learner 传播数据的额外负载）：加第二个会报 `too many learner members in cluster`。所以 learner 扩容是**串行**的，一次加一个、追平、提升，再加下一个。
+- **加 voting member**：`IsReadyToAddVotingMember()` 检查现有 started members 加上新成员后能否构成 quorum；`isConnectedToQuorumAfterAddingNewMemberSince()` 再把新成员视为不可用，检查本地在最近 `HealthInterval` 内是否持续连接了扩容后 quorum。单成员集群被特殊放行，允许扩成多成员。
+- **移除 voting member**：先检查移除后 started members 是否仍够新 quorum；若目标不是本地且从未活跃，可直接放行；否则还检查当前 active connections，避免摘除仍处在 active quorum 中的成员。learner 移除不经过 voting quorum 检查。
+- **提升 learner**：先检查 learner 是否追到 leader Match 的 90% 以上，再检查提升后的 voting quorum。
 
-### strict-reconfig-check
+新增 voting member 的连接检查直接取自 `server/etcdserver/util.go`：
 
-`--strict-reconfig-check` 控制重配置时是否做 quorum 校验，**默认开启**：若这次重配置会导致"已启动成员数 < 新集群多数派"，直接拒绝提案。该校验专门防"一次加多个、其中一个没起来"——未启动的新成员仍被计入 quorum 基数。
+```go
+func isConnectedToQuorumAfterAddingNewMemberSince(transport rafthttp.Transporter, since time.Time, self types.ID, members []*membership.Member) bool {
+	if len(members) == 1 {
+		// If it's a single member cluster, we should allow adding a new member
+		return true
+	}
+	return numConnectedSince(transport, since, self, members) >= quorum(len(members)+1)
+}
+```
 
-| 场景 | 操作序列 |
+因此 strict check 是**请求到达时的安全护栏**，不能替代变更后的健康验证，也不能消除变更过程中再次故障的风险。生产操作应逐次提交、逐次观察：
+
+| 场景 | 推荐操作序列 |
 | :--- | :--- |
-| 3 → 5 节点 | 两次 `member add`（不能一次加俩） |
-| 5 → 3 节点 | 两次 `member remove` |
-| 替换健康节点 | 先 `remove` 旧，再 `add` 新 |
-| 滚动升级 | 一次只动一个成员，确认恢复再动下一个 |
+| 3 → 5 个 voting members | 每加一个就等待其启动、追平并验证 quorum，再添加下一个 |
+| 5 → 3 个 voting members | 每移除一个就验证剩余成员健康与 quorum，再继续 |
+| 替换仍健康的节点 | 优先先加新成员并确认追平，再移除旧成员；容量不足时先规划临时 learner 或更新地址 |
+| 滚动升级 | 一次只动一个成员，确认 endpoint 与数据健康后再动下一个 |
 
 ### Common Startup Errors
 
-这几类错误共同根因都是 **peer URL 与集群记录不匹配**，排查时优先核对 `etcdctl member list` 与启动参数：
+前两类通常来自 **初始 cluster、peer URLs 与已有 WAL/metadata 不一致**；第三类来自成员身份已被集群移除。排查时先停止写入并保留现场，再核对 `etcdctl member list`、启动参数与 WAL 元数据：
 
 ```text
 etcdserver: assign ids error: the member count is unequal
@@ -177,8 +209,7 @@ etcd: this member has been permanently removed from the cluster. Exiting.
 ```
 
 > [!NOTE]
-> 第三条尤其容易踩：删掉节点后把它的 `data-dir` 拷到新机器再启动，etcd 一连上集群就会发现自己是已移除成员并退出。**替换已被移除的成员必须使用新的 `data-dir`**，数据通过 `member add` 后的正常同步获得；如果要做整集群灾难恢复，则走下面的 snapshot restore，生成新的集群身份。
-> 第三条尤其容易踩：删掉节点后把它的 `data-dir` 拷到新机器再启动，etcd 一连上集群就自杀。**换机必须换新的 `data-dir`**，数据靠 `member add` + 重新同步（或迁移 `.snap`/`.wal`）送过去。
+> 已移除成员的 `data-dir` 不能直接当作新成员复用：它会保留旧 member ID，连上集群后自行退出。常规替换应使用新的 `data-dir`，通过 `member add` 后的正常复制获得数据；整集群灾难恢复则使用 snapshot restore 生成新的集群身份。
 
 ## Backup and Restore
 
@@ -208,11 +239,9 @@ $ etcdutl snapshot restore backup.db \
 - **`--bump-revision` 维护客户端看到的 revision 单调性**。它让恢复后的 revision 高于旧值，避免仍持有旧 revision 的客户端把新数据误判为回退；它不是为了解决两个 Raft 集群之间的 ID 冲突。Kubernetes 恢复通常还会使用 `--mark-compacted`，让旧 informer 的缓存失效。
 
 多节点恢复的标准顺序是：**停掉并隔离旧集群 → 对每个成员分别 restore 到全新目录 → 所有成员使用同一 `--initial-cluster` 启动 → 验证 quorum 后恢复流量**。这些成员在 restore 时就已经写入初始 membership，启动后直接组成新集群，**不需要再逐个 `member add`**；后续扩容才走运行时重配置。
-- **cluster ID 与 member ID 重新生成**：旧 member ID 仍被其他成员持有，沿用会导致重复 member、破坏投票唯一性。
-- **`--initial-cluster` 必填且必须与后续扩容计划一致**，写死在恢复出的数据里。
-- **`--bump-revision` 把 revision 往上推**，避免恢复后集群与存活旧集群产生 revision 冲突（分裂脑场景必须加）。
 
-多节点恢复标准顺序：每个成员各恢复一份 → 全部用新的 `--initial-cluster` 启动 → 逐个 `member add` 扩容。所有成员必须用同一份 `--initial-cluster` 字符串。
+> [!WARNING]
+> `--bump-revision` 只解决恢复后 revision 对客户端的单调性问题，不改变 Raft cluster ID，也不能让两个独立集群安全合并。旧集群仍可写时，首要动作是隔离并停止它，而不是依赖 revision 数字。
 
 ## Disaster Recovery
 
@@ -220,10 +249,10 @@ $ etcdutl snapshot restore backup.db \
 
 ### Minority Members Failure
 
-单节点故障等于"替换坏机器"，走常规成员变更：`member remove` 坏的，`member add` 新的。
+少数派故障时仍应优先保住 quorum。有富余容量就先添加并追平替代成员，再移除故障成员；若必须维持成员总数，则先摘除已确认不在 active quorum 中的故障成员，再用新 `data-dir` 加入替代节点。
 
 > [!WARNING]
-> **已故障但还没 remove 的成员会继续影响 quorum**：虽不可用却仍算在多数派基数里，降低对"再挂一个"的容忍度。故障节点要尽快摘除。
+> **已故障但还没 remove 的成员会继续影响 quorum 基数**：它降低对“再挂一个”的容忍度，但也不能在剩余健康节点不足时强行摘除。先评估 `strict-reconfig-check` 和实际 active connections，再决定操作顺序。
 
 ### Majority Members Failure
 
@@ -234,23 +263,37 @@ $ etcdutl snapshot restore backup.db \
 3. **用恢复时的新 `--initial-cluster` 启动全部目标成员**，先形成新集群的 quorum，再验证 key、revision、lease 与 endpoint 健康。
 4. 对仍持有旧 revision 的客户端使用 `--bump-revision`；Kubernetes 场景按官方恢复指南同时使用 `--mark-compacted`。
 
-`--force-new-cluster` 是另一种**最后手段**，不是 snapshot restore 后的第二步。它用于尝试复用某个成员现有的数据目录与 WAL 恢复旧集群身份：bootstrap 会把 HardState.Commit 提升到 `max(WAL Commit, backend consistent index)`，丢弃未提交尾部，并强制提交配置变更 entries。它可能造成数据取舍，且旧成员仍在线时可能 panic，因此官方强烈不建议将其作为常规备份方案。只有确认所有旧成员都已隔离、且没有可用快照时，才考虑使用；恢复出一个成员后，再通过运行时重配置补回其他成员。
-多数派丢失或所有节点 IP 都变了，Raft 无法自行恢复，须手工介入。官方套路三步：用旧数据创建新集群（`etcdutl snapshot restore`）→ 强制单成员成为 leader（`--force-new-cluster`）→ 用运行时重配置把其余成员逐个加回。
+`--force-new-cluster` 是另一种**最后手段**，不是 snapshot restore 后的第二步。它尝试复用某个成员现有的数据目录与 WAL：bootstrap 把 HardState.Commit 提升到 `max(WAL Commit, backend consistent index)`，丢弃未提交尾部，并强制提交配置变更 entries：
+
+```go
+		bwal.st.Commit = new(adjustedCommitIndex)
+
+		// discard the previously uncommitted entries
+		bwal.ents = bwal.CommitedEntries()
+		entries := bwal.NewConfigChangeEntries()
+		// force commit config change entries
+		bwal.AppendAndCommitEntries(entries)
+```
+
+它可能造成数据取舍，且旧成员仍在线时可能 panic，因此不能作为常规备份方案。只有确认所有旧成员已隔离、且没有可用一致性快照时才考虑使用；先恢复一个成员，再通过运行时重配置补回其他成员。
 
 > [!WARNING]
 > `restore` 出来的是**新集群**（新 cluster ID），与旧集群没有任何 Raft 关联。若旧集群还有存活节点，必须先停掉——两个集群同时对外服务会写出两套不同数据，即分裂脑。
 
 ## Links
 
-- [Core_Mechanisms（WAL、snapshot 与 consistent index 的恢复边界）](/docs/CS/Framework/etcd/Core_Mechanisms.md)
-- [compact（MVCC 历史压缩）](/docs/CS/Framework/etcd/compact.md)
+- [Core Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)
+- [compact](/docs/CS/Framework/etcd/compact.md)
 - [K8s 中的 etcd 存储](/docs/CS/Container/k8s/etcd.md)
-- [naming（成员/实例 endpoints 的服务发现）](/docs/CS/Framework/etcd/naming.md)
-- [gateway（grpc-proxy：水平扩展 / watch-lease 合并）](/docs/CS/Framework/etcd/gateway.md)
+- [naming](/docs/CS/Framework/etcd/naming.md)
+- [gateway](/docs/CS/Framework/etcd/gateway.md)
 
 ## References
 
-1. [etcd v3.7.4 源码（server/etcdserver/bootstrap.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/bootstrap.go)
-2. [etcd Documentation - Runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/)
-3. [etcd Documentation - Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)
-4. [etcd Documentation - Maintenance](https://etcd.io/docs/v3.7/op-guide/maintenance/)
+1. [etcd v3.7.4 server/etcdserver/bootstrap.go](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/bootstrap.go)
+2. [etcd v3.7.4 server/etcdserver/server.go](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/server.go)
+3. [etcd v3.7.4 server/storage/backend.go](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/backend.go)
+4. [etcd v3.7.4 server/etcdserver/cluster_util.go](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/cluster_util.go)
+5. [etcd Documentation - Runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/)
+6. [etcd Documentation - Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)
+7. [etcd Documentation - Maintenance](https://etcd.io/docs/v3.7/op-guide/maintenance/)

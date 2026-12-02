@@ -6,11 +6,11 @@ etcd 客户端有 v2 / v3 两代 API 库。v2 用 HTTP+JSON，靠 1.1 长连接�
 
 本篇聚焦 clientv3 的三个内核问题：连接怎么建、哪些 RPC 可以安全重试、认证 token 怎么注入。三点反直觉，均为 3.7.4 源码核验所得：
 
-- **连接建立已换成 `grpc.NewClient`，且默认不再阻塞等待。** 3.7.4 的 `dial()` 末尾是 `grpc.NewClient(target, opts...)`，不再是旧版的 `grpc.DialContext(dctx, ...)`；`DialTimeout` 也不再包成 dial 的 context。这意味着构造 `Client` 很快返回，真正的连接失败推迟到首次 RPC（除非显式配 `grpc.WithBlock()`）。
-- **重试拦截器已拆到独立文件，且默认值与旧资料不同。** `unaryClientInterceptor` / `isSafeRetry` 在 `client/v3/retry_interceptor.go`（旧版在 `retry.go`），默认退避 `defaultBackoffWaitBetween = 25ms`、`defaultBackoffJitterFraction = 0.10`、`defaultUnaryMaxRetries = 100`——都不是旧资料常见的 250ms / 0.5。
-- **写操作保证 at-most-once，不进重试循环。** `retryKVClient.Put` 连 repeatable policy 都不传；只有 immutable 读（`Range`）标记 `repeatable`。把 `Unavailable` 的 Put 盲目重试会造成重复写，应用层必须自己读回判断或用 Txn 保证幂等。
+- **连接建立已换成 `grpc.NewClient`，默认不阻塞等待。** `dial()` 末尾是 `grpc.NewClient(target, opts...)`；`grpc.NewClient` 忽略 `grpc.WithBlock()`，不会等 subchannel 进入 READY。`DialTimeout` 也不再包成 transport 建连的 context，而是约束认证、集群版本检查等同步操作；raw clientv3 的默认值是 0，etcdctl 才另行设置 2s。
+- **重试拦截器已拆到独立文件，默认值与旧资料不同。** `unaryClientInterceptor` / `isSafeRetry` 在 `client/v3/retry_interceptor.go`，默认退避 `defaultBackoffWaitBetween = 25ms`、`defaultBackoffJitterFraction = 0.10`、`defaultUnaryMaxRetries = 100`。这个 100 是拦截器最多调用 invoker 的总次数，不是“首次之外再重试 100 次”。
+- **写操作没有绕开重试拦截器，但采用更窄的 `nonRepeatable` 策略。** `retryKVClient.Put` / `DeleteRange` / `Txn` 不追加 `repeatable`，而是落入默认 mutable 判定；只有连接尚未建立、错误描述为 `there is no address available` 或 `there is no connection available` 时才重放。连接建立后的 `Unavailable` 不再自动重试，以避免重复应用已经提交的写请求。
 
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag；client/v3 module 通过 `replace` 指向主仓库，api/v3 版本为 3.7.4。旧笔记基于 v3.5.34，凡冲突处以本节源码为准并用 `[!WARNING]` 标注。
+> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag；client/v3 module 通过 `replace` 指向主仓库，api/v3 版本为 3.7.4。
 
 ## The v2 Client (Historical)
 
@@ -87,7 +87,7 @@ type Client struct {
 > [!WARNING]
 > 相比 v3.5.34，3.7.4 的 `Client` 有几处结构性变化，别照旧代码写：`mu *sync.RWMutex` 换成 `epMu` + `endpoints` 切片；`authTokenBundle` 类型从 `credentials.Bundle` 变成 `credentials.PerRPCCredentialsBundle`；`Token` 升为独立字段（与 `Username`/`Password` 互斥）；logger 从 `lgMu + lg` 换成 `lg atomic.Pointer[zap.Logger]`。
 
-负载均衡由 gRPC 的 round-robin resolver 完成：每个请求轮询地从 endpoint 列表选一个连接访问。`dialWithBalancer` 把自定义 resolver 注入，`dial` 完成实际连接——注意末尾已是 `grpc.NewClient`：
+负载均衡不是“每个请求新建一条长连接”。`EtcdManualResolver` 把 endpoint 列表发布为 gRPC resolver 状态并指定 `round_robin`；`ClientConn` 负责维护 subconnection、筛选 READY 地址并在后续 RPC 间复用它们。`dialWithBalancer` 注入自定义 resolver，`dial` 只创建非阻塞的 `ClientConn`：
 
 ```go
 // client/v3/client.go
@@ -155,7 +155,23 @@ func (c *Client) dialSetupOpts(creds grpccredentials.TransportCredentials, dopts
 	} else {
 		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	}
-	// ... 省略 MaxUnaryRetries / backoff 读取
+
+	unaryMaxRetries := defaultUnaryMaxRetries
+	if c.cfg.MaxUnaryRetries > 0 {
+		unaryMaxRetries = c.cfg.MaxUnaryRetries
+	}
+
+	backoffWaitBetween := defaultBackoffWaitBetween
+	if c.cfg.BackoffWaitBetween > 0 {
+		backoffWaitBetween = c.cfg.BackoffWaitBetween
+	}
+
+	backoffJitterFraction := defaultBackoffJitterFraction
+	if c.cfg.BackoffJitterFraction > 0 {
+		backoffJitterFraction = c.cfg.BackoffJitterFraction
+	}
+
+	// Interceptor retry and backoff.
 	rrBackoff := withBackoff(c.roundRobinQuorumBackoff(backoffWaitBetween, backoffJitterFraction))
 	opts = append(opts,
 		// Disable stream retry by default since go-grpc-middleware/retry does not support client streams.
@@ -168,19 +184,50 @@ func (c *Client) dialSetupOpts(creds grpccredentials.TransportCredentials, dopts
 }
 ```
 
-stream 拦截器的 `withMax(0)` 是**故意的**：client stream 重试不被支持，需要自己单独处理。默认值集中在 `options.go`：
+stream 拦截器的 `withMax(0)` 是**故意的**：client stream 重试不被支持，需要自己单独处理。默认值集中在 `client/v3/options.go`：
 
 ```go
 // client/v3/options.go
+var (
+	// client-side handling retrying of request failures where data was not written to the wire or
+	// where server indicates it did not process the data. gRPC default is "WaitForReady(false)"
+	// but for etcd we default to "WaitForReady(true)" to minimize client request error responses due to
+	// transient failures.
+	defaultWaitForReady = grpc.WaitForReady(true)
+
+	// client-side request send limit, gRPC default is math.MaxInt32
+	// Make sure that "client-side send limit < server-side default send/recv limit"
+	// Same value as "embed.DefaultMaxRequestBytes" plus gRPC overhead bytes
+	defaultMaxCallSendMsgSize = grpc.MaxCallSendMsgSize(2 * 1024 * 1024)
+
+	// client-side response receive limit, gRPC default is 4MB
+	// Make sure that "client-side receive limit >= server-side default send/recv limit"
+	// because range response can easily exceed request send limits
+	// Default to math.MaxInt32; writes exceeding server-side send limit fails anyway
+	defaultMaxCallRecvMsgSize = grpc.MaxCallRecvMsgSize(math.MaxInt32)
+
+	// client-side non-streaming retry limit, only applied to requests where server responds with
+	// a error code clearly indicating it was unable to process the request such as codes.Unavailable.
+	// If set to 0, retry is disabled.
 	defaultUnaryMaxRetries uint = 100
+
+	// client-side streaming retry limit, only applied to requests where server responds with
+	// a error code clearly indicating it was unable to process the request such as codes.Unavailable.
+	// If set to 0, retry is disabled.
+	defaultStreamMaxRetries = ^uint(0) // max uint
+
+	// client-side retry backoff wait between requests.
 	defaultBackoffWaitBetween = 25 * time.Millisecond
+
+	// client-side retry backoff default jitter fraction.
 	defaultBackoffJitterFraction = 0.10
+)
 ```
 
 > [!WARNING]
 > **默认退避值已变。** 旧资料写 `BackoffWaitBetween = 250ms`、`BackoffJitterFraction = 0.5`，3.7.4 源码是 **25ms** 与 **0.10**；`MaxUnaryRetries` 默认 100。运维脚本若依赖旧默认值调整超时，需以本节为准重新核对。
 
-`roundRobinQuorumBackoff` 的语义不变：重试次数没达到 quorum 就直接返回 0（立刻轮询到下一节点重试），达到 quorum 才真正计算退避等待——配合 round-robin 负载均衡，实现"单节点故障秒切、集群多数故障才退避"。
+`roundRobinQuorumBackoff` 只按 endpoint 数量计算一个“轮询批次”，并不查询成员健康或集群 quorum 状态：重试次数没达到该批次边界时返回 0，达到后才计算退避等待。真正的 READY/故障判断在 gRPC subchannel 与 balancer；因此这个函数不能替代 etcd 集群健康检查。
 
 ```go
 // client/v3/client.go
@@ -222,20 +269,40 @@ func (c *Client) unaryClientInterceptor(optFuncs ...retryOption) grpc.UnaryClien
 			if err := waitRetryBackoff(ctx, attempt, callOpts); err != nil {
 				return err
 			}
+			c.GetLogger().Debug(
+				"retrying of unary invoker",
+				zap.String("target", cc.Target()),
+				zap.String("method", method),
+				zap.Uint("attempt", attempt),
+			)
 			lastErr = invoker(ctx, method, req, reply, cc, grpcOpts...)
 			if lastErr == nil {
 				return nil
 			}
-			// ... 省略日志与 context / token 判断
+			c.GetLogger().Warn(
+				"retrying of unary invoker failed",
+				zap.String("target", cc.Target()),
+				zap.String("peer", p.String()),
+				zap.String("method", method),
+				zap.Uint("attempt", attempt),
+				zap.Error(lastErr),
+			)
 			if isContextError(lastErr) {
 				if ctx.Err() != nil {
+					// its the context deadline or cancellation.
 					return lastErr
 				}
+				// its the callCtx deadline or cancellation, in which case try again.
 				continue
 			}
 			if c.shouldRefreshToken(lastErr, callOpts) {
 				gtErr := c.refreshToken(ctx)
 				if gtErr != nil {
+					c.GetLogger().Warn(
+						"retrying of unary invoker failed to fetch new auth token",
+						zap.String("target", cc.Target()),
+						zap.Error(gtErr),
+					)
 					return gtErr // lastErr must be invalid auth token
 				}
 				continue
@@ -313,7 +380,7 @@ func isSafeRetryImmutableRPC(err error) bool {
 }
 ```
 
-**写操作**（Put / Delete / Txn）根本不进重试循环——`retryKVClient.Put` 连 policy 都不传，只有 `Range` 传 `withRepeatablePolicy()`（旧版叫 `withRetryPolicy(repeatable)`）。新增的 `RangeStream` 同样不重试。
+**写操作**（Put / Delete / Txn）仍调用底层 KV client，因此仍经过同一个 unary 拦截器；它们只是不追加 `withRepeatablePolicy()`，使用默认 `nonRepeatable`。只有 `Range` 显式追加 repeatable；`RangeStream` 是 stream，默认 stream retry 上限为 0，也不会自动重放。
 
 ```go
 // client/v3/retry.go
@@ -345,9 +412,9 @@ func isSafeRetryMutableRPC(err error) bool {
 ```
 
 > [!WARNING]
-> **这是 etcd 客户端最重要的设计取舍**：写操作保证 **at-most-once** 而非 at-least-once。客户端无法区分"请求没到达"和"请求已提交但响应丢失"，重试一个可能已成功的 Put 就会造成重复写。应用层收到 `Unavailable` 的 Put 不能盲目重试，应重新读回目标 key 判断是否生效，或用带 CAS 的 Txn 保证幂等。
+> **这是 etcd 客户端最重要的设计取舍**：其目标是在连接建立后保持 **write-at-most-once**，而不是盲目 at-least-once。客户端无法区分“请求没到达”和“请求已提交但响应丢失”，所以连接建立后的 `Unavailable` 不会自动重放写请求。应用层仍不能用固定睡眠后盲重试来消除不确定性，应重新读回目标 key，或用带 CAS 的 Txn 表达幂等意图。
 
-对照 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md) 的错误码表还能看出一处错配：`database space exceeded` 的 code 是 `ResourceExhausted`，落在 gRPC 官方"可重试"集合里，但 etcd 的 `isSafeRetry*` 只放行 `Unavailable`——所以 NOSPACE 不会被客户端自动重试，这个坑实际上被客户端挡住了。
+对照 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md) 的错误码表还要区分两层语义：`database space exceeded` 的 code 是 `ResourceExhausted`，它**不属于 gRPC 透明重试默认处理的错误**；gRPC 的重试策略需要显式配置状态码。etcd 自己的 `isSafeRetry*` 又只放行 `Unavailable`，且可变 RPC 仅允许建连阶段的极窄情况，因此 NOSPACE 不会被客户端自动重试。
 
 ## Authentication: Token Injection and Refresh
 
@@ -380,20 +447,20 @@ func (c *Client) getToken(ctx context.Context) error {
 }
 ```
 
-服务端对 token 的校验是 fail-closed：改了权限后旧 token 的 auth revision 落后，请求会报 `revision of auth store is old`（`ErrAuthOldRevision`），客户端的应对是重新 `Authenticate` 拿新 token 而非重试。拦截器里的 `shouldRefreshToken` + `refreshToken` 正是这条路径。认证与 RBAC 的服务端实现见 [security](/docs/CS/Framework/etcd/security.md)。
+服务端对 token 的校验是 fail-closed：JWT 或 simple token 对应的 auth revision 落后于当前节点时，请求会报 `revision of auth store is old`（`ErrAuthOldRevision`）。拦截器的 `shouldRefreshToken` + `refreshToken` 会重新 `Authenticate`，成功后 `continue` 到下一轮并重放原 RPC；刷新失败则直接返回刷新错误。认证与 RBAC 的服务端实现见 [security](/docs/CS/Framework/etcd/security.md)。
 
 ## Config Items
 
 | 配置项 | 默认值 | 说明 |
 | :--- | :--- | :--- |
 | `Endpoints` | 无（必填） | 成员地址列表，支持 `http://`、`https://`、`unix://`、`unixs://`；为空 `New` 直接报错 |
-| `DialTimeout` | 2s | 用于建连等操作的超时；租约 keepalive 超时为 `DialTimeout + 1s` |
+| `DialTimeout` | 0 | 约束认证、集群版本检查等同步操作；不约束 gRPC transport 建连；初始租约 keepalive 超时为 `DialTimeout + 1s`（etcdctl 默认另设 2s） |
 | `DialKeepAliveTime` | 0（禁用） | 客户端主动 ping 探测连接存活的间隔 |
 | `DialKeepAliveTimeout` | 20s | keep-alive 探测等待响应的超时，超时则断开 |
 | `AutoSyncInterval` | 0（关闭） | 周期性 `MemberList` 拉取最新成员并更新 Endpoints |
-| `MaxCallSendMsgSize` | 2 MiB | 请求发送字节上限；须小于服务端 `--max-request-bytes` |
+| `MaxCallSendMsgSize` | 2 MiB | 客户端请求发送字节上限；服务端另有 `MaxRequestBytes`（`--max-request-bytes`）检查 |
 | `MaxCallRecvMsgSize` | `math.MaxInt32` | 响应接收字节上限 |
-| `MaxUnaryRetries` | 100 | Unary RPC 最大重试次数（3.7.4 默认值） |
+| `MaxUnaryRetries` | 100 | unary 拦截器最多调用 invoker 的总次数；设为 0 禁用拦截器重试 |
 | `BackoffWaitBetween` | 25ms | 重试退避的基础等待时间（3.7.4 默认值） |
 | `BackoffJitterFraction` | 0.10 | 退避抖动系数（3.7.4 默认值） |
 | `RejectOldCluster` | false | 拒绝连接低于"当前主版本前一 minor"的旧集群 |
@@ -468,11 +535,11 @@ foo2 = bar2
 
 ## Links
 
-- [etcd（架构与启动流程）](/docs/CS/Framework/etcd/etcd.md)
-- [watch（订阅与断线重连）](/docs/CS/Framework/etcd/watch.md)
-- [naming（gRPC naming / resolver 服务发现）](/docs/CS/Framework/etcd/naming.md)
-- [concurrency（基于 clientv3 Session 的分布式原语）](/docs/CS/Framework/etcd/concurrency.md)
-- [request（请求处理全链路）](/docs/CS/Framework/etcd/request.md)
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
+- [watch](/docs/CS/Framework/etcd/watch.md)
+- [naming](/docs/CS/Framework/etcd/naming.md)
+- [concurrency](/docs/CS/Framework/etcd/concurrency.md)
+- [request](/docs/CS/Framework/etcd/request.md)
 
 ## References
 
@@ -481,3 +548,4 @@ foo2 = bar2
 3. [etcd v3.7.4 源码（client/v3/retry_interceptor.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/client/v3/retry_interceptor.go)
 4. [etcd v3.7.4 源码（client/v3/options.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/client/v3/options.go)
 5. [etcd Documentation - Interacting with etcd](https://etcd.io/docs/v3.7/dev-guide/interacting_v3/)
+6. [gRPC Retry](https://grpc.io/docs/guides/retry/)

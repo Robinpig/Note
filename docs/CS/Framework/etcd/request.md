@@ -66,13 +66,41 @@ func Server(s *etcdserver.EtcdServer, tls *tls.Config, interceptor grpc.UnarySer
 	if interceptor != nil {
 		chainUnaryInterceptors = append(chainUnaryInterceptors, interceptor)
 	}
-	// ... 省略 stream 拦截器、tracing 与 msg size 配置 ...
+
+	chainStreamInterceptors := []grpc.StreamServerInterceptor{
+		serverMetrics.StreamServerInterceptor(),
+		newStreamInterceptor(s),
+	}
+
+	if s.Cfg.EnableDistributedTracing {
+		opts = append(opts, grpc.StatsHandler(otelgrpc.NewServerHandler(s.Cfg.TracerOptions...)))
+	}
+
 	opts = append(opts, grpc.ChainUnaryInterceptor(chainUnaryInterceptors...))
 	opts = append(opts, grpc.ChainStreamInterceptor(chainStreamInterceptors...))
+
+	opts = append(opts, grpc.MaxRecvMsgSize(int(s.Cfg.MaxRequestBytesWithOverhead())))
+	opts = append(opts, grpc.MaxSendMsgSize(maxSendBytes))
+	opts = append(opts, grpc.MaxConcurrentStreams(s.Cfg.MaxConcurrentStreams))
 
 	grpcServer := grpc.NewServer(append(opts, gopts...)...)
 
 	pb.RegisterKVServer(grpcServer, NewQuotaKVServer(s))
+	pb.RegisterWatchServer(grpcServer, NewWatchServer(s))
+	pb.RegisterLeaseServer(grpcServer, NewQuotaLeaseServer(s))
+	pb.RegisterClusterServer(grpcServer, NewClusterServer(s))
+	pb.RegisterAuthServer(grpcServer, NewAuthServer(s))
+
+	hsrv := health.NewServer()
+	healthNotifier := newHealthNotifier(hsrv, s)
+	healthpb.RegisterHealthServer(grpcServer, hsrv)
+	pb.RegisterMaintenanceServer(grpcServer, NewMaintenanceServer(s, healthNotifier))
+
+	// set zero values for metrics registered for this grpc server
+	serverMetrics.InitializeMetrics(grpcServer)
+
+	return grpcServer
+}
 ```
 
 真正做前置检查的是 `newUnaryInterceptor`，Leader 检查是**条件触发**的：
@@ -172,9 +200,9 @@ func (s *quotaKVServer) Txn(ctx context.Context, r *pb.TxnRequest) (*pb.TxnRespo
 ```
 
 > [!WARNING]
-> 把「超限后调大 `quota-backend-bytes` 就能恢复写入」当成结论是错的。`check` 触发的是一条经 Raft 同步并持久化的 `NOSPACE` alarm，apply 路径会持续检查告警并拒绝写入；必须 `etcdctl alarm disarm` 消除告警后集群才恢复可写。详见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)。
+> 把「超限后调大 `quota-backend-bytes` 就能恢复写入」当成结论是错的。`check` 触发的是一条经 Raft 同步并持久化的 `NOSPACE` alarm，apply 路径会持续检查告警并拒绝 Put、正成本 Txn 与 LeaseGrant；必须 `etcdctl alarm disarm` 消除告警后集群才恢复可写。详见 [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)。
 
-配额常量在 `server/storage/quota.go`：`DefaultQuotaBytes` 为 2GB，`MaxQuotaBytes` 为 8GB。不建议超过 8G 的原因是 etcd 不做分片，所有 key-value 落在 bbolt 单 bucket；启动重建 `treeIndex`、提交时 freelist 遍历、查询触发的主缺页中断都会被放大。
+配额常量在 `server/storage/quota.go`：`DefaultQuotaBytes` 为 2 GiB，`MaxQuotaBytes` 为 8 GiB。后者只是建议值，不是硬配置上限；`NewBackendQuota` 超过它时只告警。etcd 不做分片，所有 key-value 落在 bbolt 单 bucket；启动重建 `treeIndex`、提交时 freelist 遍历、查询触发的主缺页中断都会被过大后端放大。
 
 ## KVServer: Validation and Delegation
 
@@ -211,7 +239,11 @@ func (s *kvServer) Range(ctx context.Context, r *pb.RangeRequest) (*pb.RangeResp
 	s.hdr.fill(resp.Header)
 	return resp, nil
 }
+```
 
+`Put` 的校验与委派方式相同：
+
+```go
 func (s *kvServer) Put(ctx context.Context, r *pb.PutRequest) (*pb.PutResponse, error) {
 	if err := checkPutRequest(r); err != nil {
 		return nil, err
@@ -273,7 +305,11 @@ func (s *EtcdServer) Put(ctx context.Context, r *pb.PutRequest) (*pb.PutResponse
 	}
 	return resp.(*pb.PutResponse), nil
 }
+```
 
+`raftRequest` 解包 apply 结果并修正 trace 起始时间：
+
+```go
 func (s *EtcdServer) raftRequest(ctx context.Context, r *pb.InternalRaftRequest) (proto.Message, error) {
 	result, err := s.processInternalRaftRequestOnce(ctx, r)
 	if err != nil {
@@ -283,7 +319,15 @@ func (s *EtcdServer) raftRequest(ctx context.Context, r *pb.InternalRaftRequest)
 	if result.Err != nil {
 		return nil, result.Err
 	}
-	// ... 省略 trace 起止时间修正 ...
+	if startTime, ok := ctx.Value(traceutil.StartTimeKey{}).(time.Time); ok && result.Trace != nil {
+		applyStart := result.Trace.GetStartTime()
+		// The trace object is created in toApply. Here reset the start time to trace
+		// the raft request time by the difference between the request start time
+		// and toApply start time
+		result.Trace.SetStartTime(startTime)
+		result.Trace.InsertStep(0, applyStart, "process raft request")
+		result.Trace.LogIfLong(traceThreshold)
+	}
 	return result.Resp, nil
 }
 ```
@@ -373,6 +417,10 @@ func (s *EtcdServer) processInternalRaftRequestOnce(ctx context.Context, r *pb.I
 
 ```go
 const (
+	// In the health case, there might be a small gap (10s of entries) between
+	// the applied index and committed index.
+	// However, if the committed entries are very heavy to toApply, the gap might grow.
+	// We should stop accepting new proposals if the gap growing to a certain point.
 	maxGapBetweenApplyAndCommitIndex = 5000
 	maxNormalGap                     = maxGapBetweenApplyAndCommitIndex
 	maxPriorityGap                   = 2 * maxGapBetweenApplyAndCommitIndex
@@ -382,7 +430,14 @@ const (
 	// lease related operations, such as LeaseRenew and LeaseTimeToLive.
 	applyTimeout = time.Second
 )
+```
 
+间隙判定与优先级判定在 `server/etcdserver/util.go` 中相邻实现：
+
+```go
+// exceedsRequestLimit checks if the committed index is too far ahead of the applied index.
+// LeaseRevoke requests are prioritized to ensure timely lease expiration,
+// which helps mitigate pressure on the cluster.
 func exceedsRequestLimit(appliedIndex, committedIndex uint64, r *pb.InternalRaftRequest, enablePriority bool) bool {
 	if committedIndex <= appliedIndex+maxNormalGap {
 		return false
@@ -395,73 +450,60 @@ func exceedsRequestLimit(appliedIndex, committedIndex uint64, r *pb.InternalRaft
 	return true
 }
 
-限流的核心判定在 `EtcdServer.processInternalRaftRequestOnce`：先比 committed / applied 间隙，再生成 request ID、检查包大小，最后才 `Propose`：
-
-```go
-// etcdserver/v3_server.go:1058-1133（节选）
-func (s *EtcdServer) processInternalRaftRequestOnce(ctx context.Context, r *pb.InternalRaftRequest) (*apply.Result, error) {
-    ai := s.getAppliedIndex()
-    ci := s.getCommittedIndex()
-    if exceedsRequestLimit(ai, ci, r, s.FeatureEnabled(features.PriorityRequest)) {
-        return nil, errors.ErrTooManyRequests          // ① 已提交但还未 apply 的日志过多
-    }
-
-    r.Header = &pb.RequestHeader{ID: s.reqIDGen.Next()}
-    // 认证信息写入 Header 后序列化 data
-    if len(data) > int(s.Cfg.MaxRequestBytes) {
-        return nil, errors.ErrRequestTooLarge          // ② 包大小超 --max-request-bytes（默认 1.5M）
-    }
-
-    ch := s.w.Register(id)
-    err = s.r.Propose(cctx, data)
-    select {
-    case x := <-ch:
-        return x.(*apply.Result), nil
-    case <-cctx.Done():
-        proposalsFailed.Inc()
-        s.w.Trigger(id, nil) // 只清理 waiter，不撤回已提交日志
-        return nil, s.parseProposeCtxErr(cctx.Err(), start)  // ③ 等待 apply 结果超时（默认 7s）
-    case <-s.done:
-        return nil, errors.ErrStopped
-    }
-}
-```
-
-| 判定 | 返回错误 | 触发条件 | 默认值 / 出处 |
-|---|---|---|---|
-| ① apply lag | `ErrTooManyRequests`（"etcdserver: too many requests"） | `committed - applied > maxNormalGap` | 普通请求 5000 |
-| ① priority apply lag | 同上 | 仅 feature gate 开启后的 `LeaseRevoke` 可使用 `maxPriorityGap` | `PriorityRequest` 默认 false / Alpha，阈值 10000 |
-| ② 包过大 | `ErrRequestTooLarge`（"etcdserver: request is too large"） | `len(data) > MaxRequestBytes` | `--max-request-bytes` 默认 1.5M（1572864） |
-| ③ 提案超时 | `ErrTimeout`（"etcdserver: request timed out"） | Propose 或等待 apply 通知超过 ctx 超时（5s 磁盘 IO + 2×1s 竞选超时 ≈ 7s） | 默认 7s |
 func isPriorityRequest(r *pb.InternalRaftRequest) bool {
 	return r != nil && r.LeaseRevoke != nil
 }
 ```
 
-| 判定 | 返回错误 | 触发条件 | 默认值 |
+| 判定 | 返回错误 | 触发条件 | 默认值 / 出处 |
 | :--- | :--- | :--- | :--- |
-| apply 落后 | `ErrTooManyRequests` | `committed > applied + maxNormalGap`，priority 请求用 `maxPriorityGap` | 5000 / 10000 |
-| 包过大 | `ErrRequestTooLarge` | `len(data) > MaxRequestBytes` | `--max-request-bytes` 默认 1.5M |
-| 提案超时 | `ErrTimeout` | 等待 apply 通知超过 ctx 超时 | `5s + 2 × ElectionTimeout`，默认约 7s |
+| apply lag | `ErrTooManyRequests`（"etcdserver: too many requests"） | `committed > applied + maxNormalGap` | 普通请求 5000 |
+| priority apply lag | 同上 | 仅 feature gate 开启后的 `LeaseRevoke` 可使用 `maxPriorityGap` | `PriorityRequest` 默认 false / Alpha，阈值 10000 |
+| 包过大 | `ErrRequestTooLarge`（"etcdserver: request is too large"） | `len(data) > MaxRequestBytes` | `--max-request-bytes` 默认 1.5 MiB（1572864） |
+| 提案超时 | `ErrTimeout`（"etcdserver: request timed out"） | Propose 或等待 apply 通知超过 ctx 超时 | `5s + 2 × ElectionTicks × TickMs`，默认约 7s |
 
 > 限流只挡在写路径入口；读路径（含线性读）不受 quota 约束，其一致性由 [read](/docs/CS/Framework/etcd/read.md) 的 ReadIndex 机制保证。
 
 ## Read Path and Message Entry
 
-### 消息入口
+### Message Entry
 
 一个 3.7 etcd 节点运行后，主要有 3 类消息入口：
 
 1. **client 的 gRPC 调用**：启动时把 quota 增强后的 `KVServer` 注册到 gRPC server；消息解析完后调用 `Range`/`Put`/`DeleteRange`/`Txn`/`Compact`，最终落到 `EtcdServer` 的实现。
-2. **peer 的 Raft 消息**：每个 member 通过 `rafthttp.Transport` 与其它成员通信，使用 HTTP/2 流与 POST，而不是 gRPC；`streamReader` 的 `recvc`/`propc` 队列收到消息后交给 `raftNode.Process`。
+2. **peer 的 Raft 消息**：每个 member 通过 `rafthttp.Transport` 与其它成员通信，使用 HTTP stream 与独立 POST，而不是 gRPC；`streamReader` 的 `recvc`/`propc` 队列收到消息后交给 `raftNode.Process`。具体 HTTP 协议版本取决于 RoundTripper 与 TLS 配置。
 3. **内部异步事件**：例如 lessor 的过期 lease 批次、apply 调度、snapshot 请求与 compaction barrier。它们不是新的客户端 API，但会驱动写路径与后台状态转换。
 
-v2 的 HTTP `/v2/keys` 入口在 v3.6 已移除，不能再把 v2 handler 当作 3.7.2 的第三条客户端入口。
+v2 的 HTTP `/v2/keys` 入口已移除，不能再把 v2 handler 当作 3.7.4 的第三条客户端入口。`v2store` 包与 snapshot 成员元数据兼容代码仍保留，但这不是 active v2 数据面。
 
-clientv3 库基于 gRPC 封装了 KVServer / Cluster / Auth / Lease / Watch 等 API，并自带负载均衡与健康探测。其负载均衡算法为 **Round-robin**（每个请求轮询选 endpoint 建长连接）。
+clientv3 把 endpoint 列表交给 gRPC resolver，并由 gRPC 在可用 subconnection 之间做请求级负载均衡；resolver 的 service config 明确选择 `round_robin`：
 
-> 1. client 版本 ≤ 3.3 时，配多个 endpoint 只会 **Pinned endpoint**（选一个 IP 建一条连接），heavy usage 下可能 server 负载不均。
-> 2. client 3.4 之前的负载均衡有严重 Bug：首节点异常可能让 client 访问异常（K8s 场景导致 APIServer 不可用），已在 Kubernetes 1.16 后修复。
+```go
+func (r *EtcdManualResolver) Build(target resolver.Target, cc resolver.ClientConn, opts resolver.BuildOptions) (resolver.Resolver, error) {
+	r.serviceConfig = cc.ParseServiceConfig(`{"loadBalancingPolicy": "round_robin"}`)
+	if r.serviceConfig.Err != nil {
+		return nil, r.serviceConfig.Err
+	}
+	res, err := r.Resolver.Build(target, cc, opts)
+	if err != nil {
+		return nil, err
+	}
+	// Populates endpoints stored in r into ClientConn (cc).
+	r.updateState()
+	return res, nil
+}
+```
+
+`SetEndpoints` 更新的是 resolver 发布的 endpoint 状态，不是手工为每个 endpoint 绑定一条客户端长连接。连接建立、READY 状态与重连由 gRPC `ClientConn` 管理；etcd 的 retry interceptor 只负责 RPC 失败后的有限重试，两者不是同一层机制。
+
+客户端构造当前使用非阻塞的 `grpc.NewClient`：
+
+```go
+target := fmt.Sprintf("%s://%p/%s", resolver.Schema, c, authority(c.endpoints[0]))
+return grpc.NewClient(target, opts...)
+```
+
+因此 `DialTimeout` 不限制 gRPC transport 建连；它用于 Authenticate、`RejectOldCluster` 版本检查等建 client 期间的同步操作。`grpc.NewClient` 忽略 `grpc.WithBlock()`，不能靠它把 `NewClient` 变成阻塞建连。
 
 ### get
 
@@ -497,7 +539,8 @@ etcdctl get hello --endpoints http://127.0.0.1:2379
 func (s *EtcdServer) Process(ctx context.Context, m *raftpb.Message) error {
 	lg := s.Logger()
 	if s.cluster.IsIDRemoved(types.ID(m.GetFrom())) {
-		lg.Warn("rejected Raft message from removed member",
+		lg.Warn(
+			"rejected Raft message from removed member",
 			zap.String("local-member-id", s.MemberID().String()),
 			zap.String("removed-member-id", types.ID(m.GetFrom()).String()),
 		)
@@ -539,7 +582,7 @@ digraph RequestWritePath {
   subgraph cluster_server {
     label="Server / EtcdServer";
     raftreq [label="raftRequest\n→ processInternalRaftRequestOnce"];
-    propose [label="r.Propose\n生成 revision + Raft 条目"];
+    propose [label="r.Propose\n序列化请求并提交 Raft 条目"];
   }
 
   subgraph cluster_consensus {
@@ -562,16 +605,49 @@ digraph RequestWritePath {
 4. follower 把 proposal 交给 Raft 转发给 leader；leader 复制到多数派后形成 committed entry；
 5. `Ready` 把 committed entries 投递到 apply 队列，`applyAll` 按日志顺序执行；
 6. apply 阶段经过 Auth / Quota / Backend / MVCC，**此时才分配 `(main, sub)` revision**并更新 treeIndex 与 backend buffer；
-7. apply 返回后按 request ID 触发 waiter，调用者收到 Put / Txn 结果；超时只清理 waiter，不撤回已提交日志。
+7. `applyEntryNormal` 在 `apply.Apply` 返回后按 request ID 触发 waiter。普通结果同步 Trigger；若结果是 `ErrNoSpace` 且尚无 NOSPACE Alarm，则后台先调用 Alarm 的 `raftRequest`，待其返回后再 Trigger。调用者超时只清理 waiter，不撤回已提交日志。
 
-> 写路径上许多步骤是异步/并发的（如 WAL 落盘与向副本发 AppendEntries 并行），序号表示逻辑依赖而非严格时间序。`applyAll` 甚至先 apply、先 trigger applyWait，再等待 Raft 持久化 `notifyc`；该等待主要保护 snapshot 与 Raft log compaction。
+```go
+ar, id := apply.Apply(s.lg, e, s.uberApply, s.w, shouldApplyV3)
+
+// do not re-toApply applied entries.
+if !shouldApplyV3 {
+	return
+}
+
+if ar == nil {
+	return
+}
+
+if !errorspkg.Is(ar.Err, errors.ErrNoSpace) || len(s.alarmStore.Load().Get(pb.AlarmType_NOSPACE)) > 0 {
+	s.w.Trigger(id, ar)
+	return
+}
+
+lg := s.Logger()
+lg.Warn(
+	"message exceeded backend quota; raising alarm",
+	zap.Int64("quota-size-bytes", s.Cfg.QuotaBackendBytes),
+	zap.String("quota-size", humanize.Bytes(uint64(s.Cfg.QuotaBackendBytes))),
+	zap.Error(ar.Err),
+)
+
+s.GoAttach(func() {
+	a := &pb.AlarmRequest{
+		MemberID: uint64(s.MemberID()),
+		Action:   pb.AlarmRequest_ACTIVATE,
+		Alarm:    pb.AlarmType_NOSPACE,
+	}
+	s.raftRequest(s.ctx, &pb.InternalRaftRequest{Alarm: a})
+	s.w.Trigger(id, ar)
+})
+```
+
+> 写路径上许多步骤是异步/并发的（如 WAL 落盘与向副本发 AppendEntries 并行），序号表示逻辑依赖而非严格时间序。`applyAll` 甚至先 apply、先 trigger applyWait，再等待 Raft 持久化 `notifyc`；该等待主要保护 snapshot 与 Raft log compaction。首次 NOSPACE 的 waiter 是明显例外：它要等后台 Alarm 调用返回。
 
 ## Links
 
-- [boot（启动与生命周期）](/docs/CS/Framework/etcd/boot.md)
-- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
-- [net（gRPC 传输与 Peer）](/docs/CS/Framework/etcd/net.md)
-- [troubleshooting（NOSPACE / slow apply）](/docs/CS/Framework/etcd/troubleshooting.md)
+- [net](/docs/CS/Framework/etcd/net.md)
 
 ## References
 

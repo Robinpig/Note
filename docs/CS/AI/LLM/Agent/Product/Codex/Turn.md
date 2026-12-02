@@ -96,7 +96,7 @@ Rollout 的存储形态（`rollout/src/lib.rs`）：
 
 ## Links
 
-- [Codex 主入口](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Architecture：仓库与 crate 地图](/docs/CS/AI/LLM/Agent/Product/Codex/Architecture.md)
+- [Codex 主入口](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Architecture：仓库与 crate 地图](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md?id=architecture)
 - [Approval：审批](/docs/CS/AI/LLM/Agent/Product/Codex/Approval.md) / [Extensions：MCP/Skills/Plugins/Hooks](/docs/CS/AI/LLM/Agent/Product/Codex/Extensions.md)
 - [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) — 压缩的通用机制与各家实现对比
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) — 「工程实例：Codex」提炼的可迁移设计

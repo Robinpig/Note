@@ -2,17 +2,17 @@
 
 ## Introduction
 
-「在 etcd 源码里读 Raft 实现」在 3.7 已经不成立：共识算法外置为 `go.etcd.io/raft/v3` v3.7.0，主仓库里既没有 `raft/` 目录，也没有 `raft_node.go`。本文讲的是**调用侧**——`server/etcdserver/raft.go` 的一个事件循环，加上 `EtcdServer` 里消费 `Ready` 的状态机。
+「在 etcd 主仓库里读 Raft 算法实现」在当前 3.7 基线已经不成立：共识算法位于独立 module `go.etcd.io/raft/v3` v3.7.0，主仓库里既没有 `raft/` 目录，也没有 `raft_node.go`。本文讲的是**调用侧**——`server/etcdserver/raft.go` 的一个事件循环，加上 `EtcdServer` 里消费 `Ready` 的状态机。
 
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。Raft 自 3.7 起外置为独立 module `go.etcd.io/raft/v3` v3.7.0，主仓库只有调用侧。以下片段均取自该 tag。
+> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26），依赖 `go.etcd.io/raft/v3 v3.7.0`。以下片段均取自该 tag。
 
 四个先要扭转的直觉：
 
 > [!NOTE]
 >
-> 本篇所有代码块、行号均取自 **etcd 3.7.4**（commit 2e8a5c99）源码，**只贴主仓库文件**。需要算法实现（`stepLeader`、`MaybeDecrTo`、`readOnly` 等）请去 `etcd-io/raft` 仓库；本库 [tracker.md](/docs/CS/Framework/etcd/tracker.md) 已把其中最关键的 `tracker` 部分单独抽出解析。
+> 本篇代码片段均取自 **etcd 3.7.4**（commit 2e8a5c99）源码，**只贴主仓库文件**。需要算法实现（`stepLeader`、`MaybeDecrTo`、`readOnly` 等）请去 `etcd-io/raft` 仓库；本库 [tracker.md](/docs/CS/Framework/etcd/tracker.md) 已把其中最关键的 `tracker` 部分单独抽出解析。
 - **`raftNode` 定义在 `server/etcdserver/raft.go`**，不在 `raft_node.go`；`raftNodeConfig` 用**内嵌 `raft.Node`** 而非具名字段，所以 `r.Tick()` / `r.Ready()` / `r.Advance()` / `r.Step()` 都是接口方法的直接转发。
-- **`Ready` 的消费顺序被 etcd 改了一处**：先投 `applyc`，leader 随即发消息，之后才落盘——这是 Raft 论文 10.2.1 的并行优化；follower 反而必须等 `notifyc`（落盘完成）才发。
+- **`Ready` 的发送与持久化顺序按角色分叉**：先投 `applyc`；leader 随即发消息，再执行本地 WAL / snapshot 写入；follower 先持久化，再处理并发送待发消息。
 - **两个 `Storage` 同名不同物**：raft 包的 `Storage` 已随算法外置；`server/storage` 里还有一个 etcd 自己的 `Storage`，服务的是 WAL / snapshot，方法集是 `Save` / `SaveSnap` / `Close` / `Release` / `Sync` / `MinimalEtcdVersion`。
 - **`notifyc` 与 `raftAdvancedC` 容量都是 1**，且后者只在 `Ready` 含 `EntryConfChange` 时才写——整个「raft 循环 ↔ apply 循环」的同步都建立在这个一次性信号上。
 
@@ -25,7 +25,7 @@
 | `raft`（状态机本体）、`StateType` / `StateLeader` | 外置 | 只用常量 `raft.StateLeader`、`raft.None` |
 | `Node` 接口、`node` 实现、`RawNode`、`Config`、`Status` | 外置 | `raftNodeConfig` 内嵌 `raft.Node`，直接调方法 |
 | `Ready`、`MemoryStorage`、`ReadState` | 外置 | `rd := <-r.Ready()`、`raftStorage *raft.MemoryStorage` |
-| `readOnly`（`addRequest` / `advance` / `recvAck`）、`log` / `unstable` / `tracker.*` | 外置 | **零引用**，只经 `rd.ReadStates` 间接使用 |
+| `readOnly`（`addRequest` / `maybeAdvance` / `recvAck`）、`log` / `unstable` / `tracker.*` | 外置 | **零引用**，只经 `rd.ReadStates` 间接使用 |
 | `raftpb.Message` / `Entry` / `HardState` / `Snapshot` / `ConfChange` | 外置 | 大量使用，是两侧的数据契约 |
 | `raftNode`、`raftNodeConfig`、`toApply`、`raftReadyHandler` | **主仓库** | `server/etcdserver/raft.go`、`server.go` |
 | `WAL`、`Snapshotter`、`serverstorage.Storage` | **主仓库** | `server/storage/`、`server/etcdserver/api/snap/` |
@@ -77,7 +77,11 @@ type raftNodeConfig struct {
 	// If transport is nil, server will panic.
 	transport rafthttp.Transporter
 }
+```
 
+`raftNode` 本体在源码中位于 `raftNodeConfig` 之前：
+
+```go
 type raftNode struct {
 	lg *zap.Logger
 
@@ -190,9 +194,9 @@ func (s *EtcdServer) Start() {
 }
 ```
 
-## The Ready Loop: Five Steps
+## The Ready Loop: Role-Dependent Persistence and Send
 
-`Ready` 的字段全部只读，且处理顺序有强约束（先落盘、再发消息、最后 apply）。etcd 把顺序改了一处：**先投 `applyc`**。下面五步都在 `raftNode.start(rh)` 的 goroutine 里。
+`Ready` 的字段全部只读。公共前缀是处理 `SoftState` / `ReadStates`、打包 `toApply` 并投递**无缓冲** `applyc`；此后 leader 与 follower 在“发送消息”和“本地持久化”的顺序上分叉。下面五步都在 `raftNode.start(rh)` 的 goroutine 里。
 
 ```dot
 digraph ReadyLoop {
@@ -203,29 +207,45 @@ digraph ReadyLoop {
     label="raft 循环 / raft.go";
     tick [label="ticker.C → tick()"];
     ready [label="rd := <-r.Ready()"];
-    soft [label="1. SoftState\n更新 lead / islead/ 回调状态机"];
+    soft [label="1. SoftState\n更新 lead / islead / 回调状态机"];
     readst [label="2. ReadStates\n取最后一个 → readStateC"];
     pkg [label="3. 打包 toApply\nupdateCommittedIndex → applyc"];
-    send [label="4. leader 立刻 Send\nfollower 等 notifyc 再 Send"];
-    save [label="5. SaveSnap → Save → Sync → Release\nraftStorage.Append → Advance"];
+    leaderSend [label="leader: transport.Send\n先复制，再写本地磁盘"];
+    persist [label="SaveSnap(if any) → Save\nSync / ApplySnapshot / Release(if snap)\nraftStorage.Append"];
+    followerProcess [label="follower: processMessages\nnotifyc（持久化完成）"];
+    confBarrier [label="含 ConfChange:\n等待 applyWait.Trigger"];
+    followerSend [label="follower: transport.Send"];
+    leaderNotify [label="leader: notifyc"];
+    advance [label="Advance()\nConfChange → raftAdvancedC"];
   }
 
   subgraph cluster_applyloop {
     label="apply 循环 / server.go";
     fifo [label="FIFOScheduler\n严格按产出顺序"];
     applyall [label="applyAll → applySnapshot → applyEntries"];
-    notify [label="applyWait.Trigger\n唤醒提案等待者与线性读"];
+    notify [label="applyWait.Trigger\n唤醒线性读与配置变更屏障"];
   }
 
-  tick -> ready -> soft -> readst -> pkg -> send -> save;
-  pkg -> fifo -> applyall -> notify;
-  save -> send [label="follower 路径\nnotifyc"];
+  tick -> ready -> soft -> readst -> pkg;
+  pkg -> leaderSend [label="leader"];
+  leaderSend -> persist;
+  pkg -> persist [label="follower"];
+  persist -> followerProcess [label="follower"];
+  followerProcess -> confBarrier [label="ConfChange"];
+  confBarrier -> followerSend;
+  followerProcess -> followerSend [label="普通 follower"];
+  followerSend -> advance;
+  persist -> leaderNotify [label="leader"];
+  leaderNotify -> advance;
+
+  pkg -> fifo [label="并行"];
+  fifo -> applyall -> notify;
 }
 ```
 
 ### Step 1: SoftState —— Acknowledge Leadership
 
-`islead` 是本轮循环的局部变量，第 4 步的「leader 先发消息」完全依赖它；`newLeader` 的判定是「有 leader 且与上次不同」：
+`islead` 是本轮循环的局部变量，后续 leader / follower 分支完全依赖它；`newLeader` 的判定是「有 leader 且与上次不同」：
 
 ```go
 		case rd := <-r.Ready():
@@ -255,7 +275,7 @@ digraph ReadyLoop {
 
 ### Step 2: ReadStates —— Feed Linearizable Read
 
-`internalTimeout` 是 `time.Second`。只取**最后一个** `ReadState`：`readStateC` 容量为 1，前面的要么已被消费、要么被覆盖——线性读要的是「当前已确认的最新 read index」。
+`internalTimeout` 是 `time.Second`。代码只尝试发送**最后一个** `ReadState`；它不会遍历或覆盖 channel 中的旧值。如果消费方暂时没空位，发送方最多等待一秒，超时后记录警告并继续 Ready 循环，本轮更早的 ReadStates 不会补发。这样既可批量转发最新确认，又不会让读侧积压阻塞 Raft。
 
 ```go
 			if len(rd.ReadStates) != 0 {
@@ -304,7 +324,7 @@ digraph ReadyLoop {
 			sched.Schedule(f)
 ```
 
-`applyAll` 的第一行是 `applySnapshot`，第二行 `applyEntries`，之后还有 3.7 新增的一致性校验与 `<-apply.notifyc` 等待：
+`applyAll` 的第一行是 `applySnapshot`，第二行 `applyEntries`，之后执行 backend 一致性校验、推进 applied 水位，再等待 `<-apply.notifyc`：
 
 ```go
 func (s *EtcdServer) applyAll(ep *etcdProgress, apply *toApply) {
@@ -507,7 +527,15 @@ func (r *raftNode) processMessages(ms []*raftpb.Message) []*raftpb.Message {
 		keep[i] = true
 		count++
 	}
-	// ... 省略按 keep 重建 messages ...
+	if count == 0 {
+		return nil
+	}
+	messages := make([]*raftpb.Message, 0, count)
+	for i, ok := range keep {
+		if ok {
+			messages = append(messages, ms[i])
+		}
+	}
 	return messages
 }
 ```
@@ -679,18 +707,18 @@ func (r *raftNode) ReadState() <-chan raft.ReadState {
 
 - **API 签名照抄老笔记必错**：`applyAll` / `applySnapshot` 的参数是 `*toApply` 而非 `*apply`；`Message` / `Snapshot` 等 protobuf 字段是指针，枚举要 `.Enum()`，字段走 getter（`snap.Metadata.GetIndex()`）。
 - **raftexample 的入口是包级 `newRaftNode()`**，不是 `raftNode.start()` 方法；它内部 `go rc.startRaft()`，`startRaft` 里才分叉 `StartNode` / `RestartNode`。
-- **raftexample 不调用 `becomeLeader` / `becomeFollower`**（全树零命中），角色切换由外置库内部触发；主仓库 `campaign` 也零命中，靠 `MsgHup` 触发。
+- **当前 `contrib/raftexample` 不调用 `becomeLeader` / `becomeFollower`**，角色切换由 Raft module 内部触发；主仓库也没有 `campaign` 调用点，示例靠 `MsgHup` 触发选举。
 - **时序写反是高频错误**：leader 投完 `applyc` 就发消息、不等落盘；follower 必须等落盘，含 `ConfChange` 时还要再等 apply。
+- **ReadState 不是环形覆盖队列**：每轮只发送最后一个，发送超时会丢弃本轮通知，不会覆盖旧值或补发更早的 ReadStates。
 - **停机顺序不能反**：`sched.Stop()` / `s.wg.Wait()` 在 `s.r.stop()` 之前，`transport.Stop()` 在 `storage.Close()` 之前。
-- **raft 3.6.5 即完成外置**：3.7.4 的 `go.mod` 与 `server/go.mod` 都声明 `go.etcd.io/raft/v3 v3.7.0`，主仓库无 `raft/` 目录、无 `raft_node.go`、无 `tracker` 字符串（含 metrics 层）。
+- **不要把当前依赖关系倒推成历史版本断言**：3.7.4 的 `go.mod` 与 `server/go.mod` 都声明 `go.etcd.io/raft/v3 v3.7.0`，主仓库无 `raft/` 目录、无 `raft_node.go`；算法实现应到该 module 核对。
 
 
 ## Links
 
-- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
-- [net（网络层与 Pipeline / Stream）](/docs/CS/Framework/etcd/net.md)
-- [request（请求进入提案的路径）](/docs/CS/Framework/etcd/request.md)
-- [tracker（ProgressTracker 与流控）](/docs/CS/Framework/etcd/tracker.md)
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
+- [net](/docs/CS/Framework/etcd/net.md)
+- [request](/docs/CS/Framework/etcd/request.md)
 - [Raft 共识算法](/docs/CS/Distributed/Consensus/Raft.md)
 
 ## References

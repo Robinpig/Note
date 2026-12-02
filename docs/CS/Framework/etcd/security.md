@@ -13,7 +13,7 @@ etcd 的"安全"不是一块开关，而是**四层彼此独立的机制**，混
 
 四层要分开看的原因很实际：`auth enable` 之后 `etcdctl get` 需要 `--user`，但 `curl http://127.0.0.1:2379/metrics` 依然畅通——`/metrics` 与 `/health` 走独立的 HTTP handler，**不受 v3 RBAC 保护**。反过来，打开 TLS 也不代表有认证（`--auto-tls` 只加密不验身份）。
 
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag。3.7 没有引入新的认证机制，但授权路径有 `rangePermCache`（见下文），且 feature gate 里留下一条"注释说要删却没删"的活化石。
+> 版本基线：etcd 3.7.4（commit `2e8a5c99`，Go 1.26）。以下片段均取自该 tag。授权路径使用 `rangePermCache`（见下文），feature gate 里还留着一条“注释说要删却没删”的配置。
 
 > [!WARNING]
 > etcd 的 TLS 只保护**传输中的**数据，**不加密磁盘上的 key/value**。静态加密要靠客户端自己加解密，或用底层存储的加密能力（如 dm-crypt / LUKS）。以为"用了 TLS 就安全了"是选型时最常见的边界误判。
@@ -41,7 +41,7 @@ etcd 的"安全"不是一块开关，而是**四层彼此独立的机制**，混
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(r.Password), s.authStore.BcryptCost())
 ```
 
-cost 由 `--bcrypt-cost` 指定，默认 `bcrypt.DefaultCost`，有效范围受 `bcrypt.MinCost` / `bcrypt.MaxCost` 约束。调高它会线性拉长每次 `user add` / `user passwd` 与登录校验的耗时——这是用算力换抗爆破能力。
+cost 由 `--bcrypt-cost` 指定，默认 `bcrypt.DefaultCost`，有效范围受 `bcrypt.MinCost` / `bcrypt.MaxCost` 约束。bcrypt 的工作量随 cost **指数增长**（每加 1 约翻倍），不是线性增长；调高它会显著拉长每次 `user add` / `user passwd` 与登录校验的耗时。
 
 开启鉴权前必须先创建 `root` 账号（拥有最高读写权限，`root` 角色可授予任意用户）：
 
@@ -53,47 +53,57 @@ Authentication Enabled
 ```
 
 > [!WARNING]
-> `auth enable` **不接受任何参数**——身份必须用 `--user` 这个**全局 flag** 传，写成 `etcdctl auth enable --user root:root` 会被 cobra 当成位置参数而报错。`--user` 接受 `user:password`、只给 `user`（交互式提示）、配合独立 `--password` 三种形态，另有隐藏的 `--auth-jwt-token` 直接携带 JWT。
+> `auth enable` 的子命令不接受位置参数，但 `--user` 是**持久化 Cobra flag**，写成 `etcdctl auth enable --user root:root` 合法。`--user` 接受 `user:password`、只给 `user`（交互式提示）、配合独立 `--password` 三种形态，另有隐藏的 `--auth-jwt-token` 直接携带 JWT。
 
 鉴权模块用 bcrypt 基于明文密码、随机 salt、cost 迭代算出 hash，把**算法版本 + salt + cost + hash** 拼成字符串，以用户名为 key 存入 boltdb 的 `authUsers` bucket。访问时先调 `Authenticate` 接口：按用户名取出加密密码，hash 里含算法版本 / salt / cost，据此用请求明文算出最终 hash，一致则通过。
 
 ### Token Lifecycle
 
-每个 Token 都有 TTL，过期后 client 需再次验证身份——这缩小了数据泄露的时间窗口。server 定时检查过期 token 并从内存 map 删除，清理由 `simpleTokenTTLKeeper` 负责，**扫描精度 1 秒**：
-
-```go
-// server/auth/simple_token.go
-	simpleTokenTTLResolution = 1 * time.Second
-	// ...
-	tokenTicker := time.NewTicker(simpleTokenTTLResolution)
-```
-
-所以实际过期时刻可能比 TTL 晚至多 1 秒。
-
-Token 生成由 `TokenProvider` 负责，`--auth-token` 选择实现（默认 `simple`）：
+Token 生成由 `TokenProvider` 负责，`--auth-token` 选择实现（默认 `simple`）。两种实现的失效语义不同，不能都概括成“到期后删除”：
 
 | 维度 | Simple Token | JWT |
 | :--- | :--- | :--- |
-| 是否有状态 | **有**（内存 map 存 token → 用户） | **无**（自包含签名） |
+| 是否有状态 | **有**：内存 map 存 token → username，TTL keeper 另存到期时间 | **无**：验证签名与 claim，不保存逐 token 状态 |
 | 默认 TTL | 300 秒（`--auth-token-ttl`） | 5 分钟（options 的 `DefaultTTL`） |
-| 可描述性 | 差，client 读不出任何信息 | 含 `username` / `revision` / `exp` claim |
-| 抗伪造 | 弱（启动即 warn "not cryptographically signed"） | 强（非对称签名） |
-| 失效方式 | `disable()` 遍历 map 全部作废 | 只能等 TTL 自然过期 |
+| 可描述性 | 字符串不含用户名、签发时间或到期时间 | 含 `username` / `revision` / `exp` claim |
+| 抗伪造 | 随机 token，但不像 JWT 那样由服务端签名 | 由配置的签名算法与密钥验证 |
+| 续期 | 每次成功使用都会重置该 token 的到期时间 | `exp` 固定，不因使用而延长 |
+| 显式失效 | 改密码、删除用户调用 `invalidateUser`；`disable()` 清空全部 | provider 的 `invalidateUser` 是 no-op；依靠签名 revision 与 `exp` |
 | 官方定位 | 开发 / 测试环境 | 对安全要求高的环境 |
 
-> [!TIP]
-> Simple Token 字符串本身**未含任何有价值信息**——没有签发时间、过期时间、用户名。client 无法提前得知 Token 何时失效，只能被动等请求返回 `Unauthenticated` 后重新认证。这是它只被建议在开发测试环境使用的核心原因。
+Simple Token 是**滑动续期**，不是从签发起固定存活 TTL：
 
-JWT 签出的 token 携带三个 claim，其中 `revision` 是**兜底的重放防护**：
+```go
+// server/auth/simple_token.go
+func (t *tokenSimple) info(ctx context.Context, token string, revision uint64) (*AuthInfo, bool) {
+	if !t.isValidSimpleToken(ctx, token) {
+		return nil, false
+	}
+	t.simpleTokensMu.Lock()
+	username, ok := t.simpleTokens[token]
+	if ok && t.simpleTokenKeeper != nil {
+		t.simpleTokenKeeper.resetSimpleToken(token)
+	}
+	t.simpleTokensMu.Unlock()
+	return &AuthInfo{Username: username, Revision: revision}, ok
+}
+```
+
+`simpleTokens` 只保存 token → username；auth revision 是校验时从 AuthStore 读取并传入的，不是 token map 里的字段。TTL keeper 每秒扫描一次，所以过期 entry 的物理删除可能滞后；在删除前成功使用还会续期。
+
+JWT 签出的 token 携带三个 claim，其中 `revision` 是**兜底的旧授权判据**：
 
 ```go
 // server/auth/jwt.go
+	tk := jwt.NewWithClaims(t.signMethod,
+		jwt.MapClaims{
 			"username": username,
 			"revision": revision,
-			"exp":      ...,
+			"exp":      time.Now().Add(t.ttl).Unix(),
+		})
 ```
 
-`isOpPermitted` 会拒绝 `authInfo.Revision` 小于本节点 auth revision 的请求（返回 `ErrAuthOldRevision`）。这个字段对 simple token 同样存在，只是 JWT 里由服务端签入、simple token 里由内存 map 记录。
+`tokenJWT.info` 从签名中取回 revision；`isOpPermitted` 随后拒绝 `authInfo.Revision` 小于本节点 auth revision 的请求（返回 `ErrAuthOldRevision`）。因此改变 auth revision 的管理操作会使旧 JWT 在权限检查时失效，不必等 `exp`；但这不是 JWT provider 的逐用户吊销机制，`invalidateUser` 本身是空实现。
 
 `--auth-token-ttl` 只作用于 simple token；JWT 走自己的 `ttl` 选项：
 
@@ -112,11 +122,28 @@ JWT 签出的 token 携带三个 claim，其中 `revision` 是**兜底的重放�
 ```
 
 > [!WARNING]
-> 写错的键**不会报错**，只会打一条 `unknown JWT options` 的 warn 然后被忽略——配置拼错了却静默生效，是这条路径上最容易踩的坑。键名必须是 `priv-key`，不是 `private-key`。
+> 未知 JWT 选项只打 `unknown JWT options` warn；但缺失或拼错**必需**的 key 不会静默降级成无签名 token，`opts.Key()` 会返回 `ErrMissingKey` 等错误。键名必须是 `priv-key`，不是 `private-key`。
 
 ### Certificate Identity (CN Authentication)
 
 除密码外，还有一条**不依赖密码**的认证路径：从客户端证书的 Common Name 取用户名。
+
+```go
+// server/etcdserver/v3_server.go
+func (s *EtcdServer) AuthInfoFromCtx(ctx context.Context) (*auth.AuthInfo, error) {
+	authInfo, err := s.AuthStore().AuthInfoFromCtx(ctx)
+	if authInfo != nil || err != nil {
+		return authInfo, err
+	}
+	if !s.Cfg.ClientCertAuthEnabled {
+		return nil, nil
+	}
+	authInfo = s.AuthStore().AuthInfoFromTLS(ctx)
+	return authInfo, nil
+}
+```
+
+身份解析顺序是 **token 优先，TLS-CN 兜底**：请求带 token 时不会退回 CN；只有没有有效 token 且服务端开启 `--client-cert-auth` 时才读取证书 CN。`VerifiedChains` 由 `crypto/tls` 在证书链验证通过后填写，因此 CN 认证依附于可信 CA 与 mTLS。
 
 ```go
 // server/auth/store.go
@@ -135,16 +162,37 @@ func (as *authStore) AuthInfoFromTLS(ctx context.Context) (ai *AuthInfo) {
 			Username: chains[0].Subject.CommonName,
 			Revision: as.Revision(),
 		}
-		// ... 省略 gateway 识别与日志
+		md, ok := metadata.FromIncomingContext(ctx)
+		if !ok {
+			return nil
+		}
+
+		// gRPC-gateway proxy request to etcd server includes Grpcgateway-Accept
+		// header. The proxy uses etcd client server certificate. If the certificate
+		// has a CommonName we should never use this for authentication.
+		if gw := md["grpcgateway-accept"]; len(gw) > 0 {
+			as.lg.Warn(
+				"ignoring common name in gRPC-gateway proxy request",
+				zap.String("common-name", ai.Username),
+				zap.String("user-name", ai.Username),
+				zap.Uint64("revision", ai.Revision),
+			)
+			return nil
+		}
+		as.lg.Debug(
+			"found command name",
+			zap.String("common-name", ai.Username),
+			zap.String("user-name", ai.Username),
+			zap.Uint64("revision", ai.Revision),
+		)
+		break
 	}
 	return ai
 }
 ```
 
-前提是服务端开了 `--client-cert-auth` 且客户端**同时**不提供用户名密码——两者都提供时密码认证优先。`VerifiedChains` 是 `crypto/tls` 在**验证通过后**才填的，所以没有可信 CA 签发就不会有身份，这也是 CN 认证天然依附于 mTLS 的原因。
-
 > [!WARNING]
-> CN 认证**无法配合 gRPC-proxy 与 gRPC-gateway 使用**。proxy 在客户端侧终结 TLS，所有下游客户端共用 proxy 那张证书，服务端看到的 CN 永远是 proxy 的。etcd 有专门防护：请求头带 `grpcgateway-accept` 时，CN 直接被丢弃并打 warn——源码里就是上面片段省略的那段 `md["grpcgateway-accept"]` 检查；grpc-proxy 则在证书 CN 非空时直接报错退出。
+> gRPC-gateway 请求带 `grpcgateway-accept` 时，CN 会被显式丢弃，避免把 proxy 的证书身份当成下游用户。gRPC-proxy 终结客户端 TLS 后，etcd server 看到的也是 proxy 的证书；不能用“所有下游共用 proxy CN”的方式表达最终用户身份。
 
 ## Authorization
 
@@ -180,11 +228,37 @@ func getMergedPerms(tx UnsafeAuthReader, userName string) *unifiedRangePermissio
 		}
 
 		for _, perm := range role.KeyPermission {
-			// ... 省略区间构造，按 PermType 插入 readPerms / writePerms
+			var ivl adt.Interval
+			var rangeEnd []byte
+
+			if len(perm.RangeEnd) != 1 || perm.RangeEnd[0] != 0 {
+				rangeEnd = perm.RangeEnd
+			}
+
+			if len(perm.RangeEnd) != 0 {
+				ivl = adt.NewBytesAffineInterval(perm.Key, rangeEnd)
+			} else {
+				ivl = adt.NewBytesAffinePoint(perm.Key)
+			}
+
+			switch perm.PermType {
+			case authpb.Permission_READWRITE:
+				readPerms.Insert(ivl, struct{}{})
+				writePerms.Insert(ivl, struct{}{})
+
+			case authpb.Permission_READ:
+				readPerms.Insert(ivl, struct{}{})
+
+			case authpb.Permission_WRITE:
+				writePerms.Insert(ivl, struct{}{})
+			}
 		}
 	}
 
-	return &unifiedRangePermissions{readPerms: readPerms, writePerms: writePerms}
+	return &unifiedRangePermissions{
+		readPerms:  readPerms,
+		writePerms: writePerms,
+	}
 }
 ```
 
@@ -203,7 +277,7 @@ func isOpenEnded(rangeEnd []byte) bool { // check rule b3
 
 ### rangePermCache: per-user Interval Tree Cache
 
-仅有区间树还不够。`isOpPermitted` 是**每个请求**都走的热路径，要先拿用户对象、遍历角色列表、再查树——源码里留着 TODO 承认它很贵。3.7 的答案是 `rangePermCache`：**在鉴权配置变更时，为每个用户预先合并好区间树**（读 + 写各一棵），查询时只查缓存、不遍历角色。
+仅有区间树还不够。`isOpPermitted` 是**每个请求**都走的热路径，要先拿用户对象、遍历角色列表、再查树——源码里留着 TODO 承认它很贵。当前基线使用 `rangePermCache`：**在鉴权配置变更时，为每个用户预先合并好区间树**（读 + 写各一棵），查询时只查缓存、不遍历角色。
 
 ```go
 // server/auth/range_perm_cache.go
@@ -214,7 +288,10 @@ func (as *authStore) isRangeOpPermitted(userName string, key, rangeEnd []byte, p
 
 	rangePerm, ok := as.rangePermCache[userName]
 	if !ok {
-		as.lg.Error("user doesn't exist", zap.String("user-name", userName))
+		as.lg.Error(
+			"user doesn't exist",
+			zap.String("user-name", userName),
+		)
 		return false
 	}
 	if len(rangeEnd) == 0 {
@@ -224,7 +301,7 @@ func (as *authStore) isRangeOpPermitted(userName string, key, rangeEnd []byte, p
 }
 ```
 
-注意锁的粒度：查询路径只拿 **RLock**，且**连 boltdb 事务都不开**——对比 `isOpPermitted` 里的 `tx := as.be.ReadTx(); tx.RLock()`，缓存把整条 boltdb 读取链路从热路径上摘掉了。这才是它真正的收益。
+注意锁的粒度：区间查询只拿 `rangePermCacheMu.RLock`，但外层 `isOpPermitted` 仍会打开 backend read transaction 并读取 user、检查 root role。缓存省掉的是“每次请求重新遍历角色并构造 interval tree”，不是整个 boltdb 读取链路。
 
 代价写在源码注释里，非常直白：
 
@@ -236,11 +313,28 @@ func (as *authStore) refreshRangePermCache(tx UnsafeAuthReader) {
 	// This can be a costly operation.
 	as.rangePermCacheMu.Lock()
 	defer as.rangePermCacheMu.Unlock()
-	// ... 全量重建
+
+	as.lg.Debug("Refreshing rangePermCache")
+
+	as.rangePermCache = make(map[string]*unifiedRangePermissions)
+
+	users := tx.UnsafeGetAllUsers()
+	for _, user := range users {
+		userName := string(user.Name)
+		perms := getMergedPerms(tx, userName)
+		if perms == nil {
+			as.lg.Error(
+				"failed to create a merged permission",
+				zap.String("user-name", userName),
+			)
+			continue
+		}
+		as.rangePermCache[userName] = perms
+	}
 }
 ```
 
-**全量失效 + 全量重建**，没有增量更新。因此读多写少的场景几乎白嫖性能收益；频繁变更角色权限的管理面操作，每次变更都触发 O(用户数 × 权限数) 重建，期间写锁阻塞所有授权查询。`AuthEnable` / `UserAdd` / `UserDelete` / `RoleAdd` / `RoleDelete` / `RoleGrantPermission` 等**所有**改动鉴权配置的入口都会触发它——包括 `user passwd` 这种看似无关的操作。
+**全量失效 + 全量重建**，没有增量更新。因此读多写少的场景收益明显；频繁变更角色权限的管理面操作会触发 O(用户数 × 权限数) 重建，期间写锁阻塞区间权限查询。调用点包括 `AuthEnable`、`UserAdd`、`UserDelete`、`UserChangePassword`、角色授权/撤权、`RoleGrantPermission` 等；但不是所有 auth 变更都调用它，例如 `RoleAdd` 只提交 auth revision，`AuthDisable` 也不重建。
 
 > [!NOTE]
 > 排查"权限改了但不生效"或"改了权限后 etcd 卡住"时，第一反应应当是 `rangePermCache` 的重建，而不是怀疑 Raft 同步。开启 debug 日志后能看到 `Refreshing rangePermCache` 这条日志的出现频率。
@@ -255,7 +349,7 @@ func (as *authStore) refreshRangePermCache(tx UnsafeAuthReader) {
 | `--auth-token-ttl` | `300`（秒） | **仅作用于 simple token** |
 | `--bcrypt-cost` | `bcrypt.DefaultCost` | 密码哈希迭代成本 |
 
-鉴权配置带一个独立的 **auth revision**，与 MVCC 数据 revision 不是一回事。它在请求校验时充当**新旧裁决的判据**：请求携带的 `authInfo.Revision` 是签发 Token 那一刻的 auth revision；若之后有人改了权限，各节点 apply 完新配置后 auth revision 前进，旧 Token 带着老 revision 就会被拒（`ErrAuthOldRevision`，对外是 `InvalidArgument`）。
+鉴权配置带一个独立的 **auth revision**，与 MVCC 数据 revision 不是一回事。JWT 把签发时的 revision 写入签名 claim；simple token 不保存 revision，而是在每次校验时取当前 AuthStore revision。若请求携带的 revision 落后于本节点，`isOpPermitted` 返回 `ErrAuthOldRevision`；因此旧 JWT 是否已失效取决于 auth revision 是否前进以及该节点是否 apply，而不是 JWT provider 的逐用户黑名单。
 
 ```go
 // server/auth/store.go
@@ -271,55 +365,58 @@ func (as *authStore) refreshRangePermCache(tx UnsafeAuthReader) {
 ```
 
 > [!NOTE]
-> 这解释了一个常见困惑：**改了角色权限后，客户端报 `revision of auth store is old` 而不是 `permission denied`**。这不是 bug，是设计——权限变更让所有未重新认证的旧 Token 立刻失效，属于 fail-closed。客户端应重新 `Authenticate` 拿新 Token，而不是重试。该 revision 也作为不稳定指标 `etcd_debugging_auth_revision` 暴露。
+> 这解释了一个常见困惑：**auth revision 前进后，旧 JWT 可能报 `revision of auth store is old` 而不是 `permission denied`**。这是 fail-closed 设计，但“前进”发生在各节点 apply 之后，不是全球同一时刻。客户端应重新 `Authenticate` 拿新 Token。simple token 由于校验时读取当前 revision，不会出现这种“token 自带旧 revision”的拒绝路径；改密码或删除用户仍会显式删除其 simple token。该 revision 也作为不稳定指标 `etcd_debugging_auth_revision` 暴露。
 
 ## 3.7 Impact of Feature Gate on Related Behavior
 
-3.7 引入了统一的 feature gate 机制（`server/features/etcd_features.go`），其中两项与租约 / 存储行为相关：
+`server/features/etcd_features.go` 中的租约 gate 与鉴权周边的运维行为相关，阅读时必须区分“gate 默认值”和“集群版本触发的自动启用”：
 
 | gate | 阶段 | 默认 | 影响 |
 | :--- | :--- | :--- | :--- |
 | `LeaseCheckpoint` | alpha | false | leader 定期向其他成员发 checkpoint，防止 leader 切换时 TTL 被重置 |
-| `LeaseCheckpointPersist` | alpha | false | 持久化 remainingTTL，防止长租约被无限续租 |
+| `LeaseCheckpointPersist` | alpha | false | 持久化 remaining TTL，避免重启或故障切换后 TTL 被重置 |
 
-`LeaseCheckpointPersist` 是一条**计划与现实脱节的实证**：它的注释明确写着"Always enabled in v3.6"，还留着 `TODO: Delete in v3.7`，但 3.7.4 源码里**它仍然存在**，默认仍是 `false`：
+`LeaseCheckpointPersist` 的 gate 默认值不代表实际持久化一定关闭：源码注释写着 "Always enabled in v3.6"，集群版本 ≥3.6 时会自动启用；gate 本身在 3.7.4 仍保留且默认 `false`，用于兼容旧集群升级路径：
 
 ```go
 // server/features/etcd_features.go
-	// LeaseCheckpointPersist enables persisting remainingTTL to prevent indefinite auto-renewal of long lived leases. Always enabled in v3.6. Should be used to ensure smooth upgrade from v3.5 clusters with this feature enabled.
-	// Requires EnableLeaseCheckpoint featuragate to be enabled.
-	// TODO: Delete in v3.7
-	LeaseCheckpointPersist featuregate.Feature = "LeaseCheckpointPersist"
-	// ...
+var DefaultEtcdServerFeatureGates = map[featuregate.Feature]featuregate.FeatureSpec{
+	StopGRPCServiceOnDefrag:      {Default: false, PreRelease: featuregate.Alpha},
+	InitialCorruptCheck:          {Default: false, PreRelease: featuregate.Alpha},
+	CompactHashCheck:             {Default: false, PreRelease: featuregate.Alpha},
+	TxnModeWriteWithSharedBuffer: {Default: true, PreRelease: featuregate.Beta},
+	LeaseCheckpoint:              {Default: false, PreRelease: featuregate.Alpha},
 	LeaseCheckpointPersist:       {Default: false, PreRelease: featuregate.Alpha},
+	SetMemberLocalAddr:           {Default: false, PreRelease: featuregate.Alpha},
+	FastLeaseKeepAlive:           {Default: true, PreRelease: featuregate.Beta},
+	PriorityRequest:              {Default: false, PreRelease: featuregate.Alpha},
+}
 ```
 
-这类"注释说该删但没删"的情况，正是必须以源码而不是以注释为准的典型例子。
+因此不能只读 gate 的 `Default` 就推断运行行为；还要看集群版本与 lessor 的启用条件。租约细节见 [lease](/docs/CS/Framework/etcd/lease.md)。
 
 ## Pitfall List
 
 > [!WARNING]
 > 这套体系里有几处最容易配错的点：
 
-1. **`auth enable` 不接受参数** —— 身份必须用全局 flag `--user` 传，写成 `etcdctl auth enable --user root:root` 会被 cobra 判为位置参数而报错退出。
+1. **`auth enable` 不接受位置参数，但接受 `--user` flag** —— `etcdctl auth enable --user root:root` 合法；不要把 flag 与 positional argument 混为一谈。
 2. **开了 auth 不等于 `/metrics` 也被保护** —— `/metrics`、`/health` 走独立 HTTP handler，不受 v3 RBAC 管辖。要保护它们得用 mTLS，或绑到 `--listen-metrics-urls` 指定的内部地址。
-3. **JWT 配置项拼错不报错** —— 键名必须是 `priv-key`（不是 `private-key`），未知键只打一条 warn 就被忽略，token 仍正常签发，于是你以为配了密钥、其实用的是无签名路径。
-4. **JWT 无法即时吊销** —— 改密码、改角色都不会让已签发的 JWT 失效，只能等 `exp` 到期。需要立即吊销时，Simple Token 的 `disable()` 反而更直接。
+3. **JWT 未知选项只 warn，必需 key 缺失会报错** —— 键名必须是 `priv-key`（不是 `private-key`）；拼错未知键可能被忽略，但缺失密钥会返回 `ErrMissingKey`，不会签发无签名 token。
+4. **JWT 没有逐用户黑名单** —— `invalidateUser` 是 no-op；旧 JWT 是否可用由签名 revision、当前 auth revision 与 `exp` 共同决定。simple token 则在改密码、删除用户时显式失效。
 5. **`--auth-token-ttl` 对 JWT 无效** —— 它只改 simple token 的 TTL，JWT 走 `--auth-token` 里的 `ttl` 选项。
-6. **频繁改权限会触发全量缓存重建** —— `rangePermCache` 是全量失效设计（源码注释自认 "can be a costly operation"），所有鉴权变更入口都会触发，包括看起来无关的 `user passwd`。
-7. **CN 认证在 gRPC-proxy / gRPC-gateway 下失效** —— proxy 终结 TLS 后所有客户端共用一张证书；gateway 请求带 `grpcgateway-accept` 头时 CN 被显式丢弃。
-8. **空密码用户不能登录** —— `etcdctl user add anonymous:''` 看似能建号，但这类账号无法通过用户名密码认证，请求报 `user name is empty`。要免密访问请用 `--no-password` 配合证书 CN。
+6. **频繁改权限会触发全量缓存重建** —— `rangePermCache` 是全量失效设计，但并非所有 auth 变更都调用它；`RoleAdd` 只推进 auth revision，`user passwd` 则会重建。
+7. **token 身份优先于 CN** —— 只有没有 token 且开启 `--client-cert-auth` 时才尝试 CN；gateway 的 `grpcgateway-accept` 会显式禁用 CN 兜底。
+8. **区分缺凭证、空密码与 CN-only 用户** —— 缺少身份会得到 `ErrUserEmpty`；普通用户以空密码做 bcrypt 校验会得到 `ErrAuthFailed`；`--no-password` 创建的是不能走密码认证、需配合证书 CN 的用户。
 9. **etcd 不做静态加密** —— TLS 只保护传输过程，磁盘上的 key/value 是明文，这是 [boltdb](/docs/CS/Framework/etcd/boltdb.md) 文件被拷走后可直接读取的原因。
 10. **etcd 不校验密码强度** —— API 与 `etcdctl` 都不强制长度或复杂度，这是管理员的责任。
-11. **改权限后旧 Token 报的是 `revision of auth store is old`，不是 `permission denied`** —— 这是 auth revision 机制的正常行为，客户端应重新认证而非重试。
+11. **旧 JWT 报 `revision of auth store is old` 是正常行为** —— 客户端应重新认证；simple token 不走“token 携带旧 revision”的路径。
 
 ## Links
 
-- [client（客户端认证配置与 token 注入）](/docs/CS/Framework/etcd/client.md)
-- [boltdb（鉴权 bucket 的落盘结构）](/docs/CS/Framework/etcd/boltdb.md)
-- [raft（鉴权元数据为何要走共识）](/docs/CS/Framework/etcd/raft.md)
-- [gateway（proxy / gateway 与 CN 认证的冲突）](/docs/CS/Framework/etcd/gateway.md)
-- [tuning（bcrypt cost 与性能权衡）](/docs/CS/Framework/etcd/tuning.md)
+- [client](/docs/CS/Framework/etcd/client.md)
+- [gateway](/docs/CS/Framework/etcd/gateway.md)
+- [tuning](/docs/CS/Framework/etcd/tuning.md)
 
 ## References
 
@@ -328,3 +425,6 @@ func (as *authStore) refreshRangePermCache(tx UnsafeAuthReader) {
 3. [etcd Documentation - Transport security model](https://etcd.io/docs/v3.7/op-guide/security/)
 4. [etcd v3.7.4 源码（server/auth/range_perm_cache.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/auth/range_perm_cache.go)
 5. [etcd v3.7.4 源码（server/auth/store.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/auth/store.go)
+6. [etcd v3.7.4 源码（server/auth/simple_token.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/auth/simple_token.go)
+7. [etcd v3.7.4 源码（server/auth/jwt.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/auth/jwt.go)
+8. [etcd v3.7.4 源码（server/auth/options.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/auth/options.go)

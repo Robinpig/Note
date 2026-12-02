@@ -6,11 +6,11 @@ etcd 成员之间的 Raft 消息不走客户端端口（默认 2379），而是�
 
 按旧版印象去源码里搜函数名，是读这一篇最容易踩的坑。三点先放在前面，均为 3.7.4 源码核验所得：
 
-- **`raftpb.Message` 已全面指针化。** `Raft` 接口是 `Process(ctx context.Context, m *raftpb.Message) error`，`Transporter.Send` 是 `Send(m []*raftpb.Message)`，peer 的收发通道是 `chan *raftpb.Message`。任何还写 `raftpb.Message` 值类型的示例代码都停留在 3.4 及更早。同时 `snap.Message` 是 struct（内嵌 `*raftpb.Message`、`io.ReadCloser`、`TotalSize`），`SendSnapshot` 收 `*snap.Message`。
+- **`raftpb.Message` 在接口与通道上全面指针化。** `Raft` 接口是 `Process(ctx context.Context, m *raftpb.Message) error`，`Transporter.Send` 是 `Send(m []*raftpb.Message)`，peer 的收发通道是 `chan *raftpb.Message`。同时 `snap.Message` 是 struct（内嵌 `*raftpb.Message`、`io.ReadCloser`、`TotalSize`），`SendSnapshot` 收 `*snap.Message`。
 - **消息类型定义已外置。** `MsgApp` / `MsgHeartbeat` / `MsgVote` / `MsgSnap` / `MsgProp` 全部来自独立模块 `go.etcd.io/raft/v3/raftpb`（`go.mod` 声明 `go.etcd.io/raft/v3 v3.7.0`）。在 etcd 主仓库里找不到 `raftpb` 目录——去主仓库搜这些枚举会白跑。
-- **读写驱动入口换了模型。** 3.5 之前 `rafthttp.Transport` 自己起 `readMessages` / `sendMessages` 两个后台 goroutine 主动泵消息；这两个函数在 3.7.4 已不存在（全仓库 0 命中）。消息由 `raftNode.start` 在 `case rd := <-r.Ready():` 分支里经 `r.transport.Send(r.processMessages(rd.Messages))` 被动交出。3.5 时代的 `peerHandler` 类型也已不存在，peer 侧的角色是 `Peer` 接口与 `peer` 实现，由 `startPeer` 创建。
+- **消息由 Ready 循环被动交出。** 当前 `rafthttp.Transport` 不自行启动 `readMessages` / `sendMessages` 后台泵；消息由 `raftNode.start` 在 `case rd := <-r.Ready():` 分支里经 `r.transport.Send(r.processMessages(rd.Messages))` 发出。peer 侧是 `Peer` 接口与 `peer` 实现，由 `startPeer` 创建。
 
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag；Raft 自 3.7 起外置为独立 module `go.etcd.io/raft/v3` v3.7.0。双通道架构本身与 3.5 一脉相承，变的只是签名与入口，不是设计。
+> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。以下片段均取自该 tag；Raft 消息类型与算法实现来自独立 module `go.etcd.io/raft/v3` v3.7.0，主仓库保留调用侧与 HTTP 传输层。
 
 > [!NOTE]
 > 本篇只讲 peer 端口（2380）上的 Raft 传输。客户端端口（2379）上的对外入口见 [gateway](/docs/CS/Framework/etcd/gateway.md)，`Ready` 的消费与线性读见 [raft](/docs/CS/Framework/etcd/raft.md)。
@@ -31,9 +31,9 @@ snapshotLimitByte = 64 * 1024 * 1024
 ```
 
 - **Stream 通道**：维护 HTTP 长连接，传输小而频繁的消息（`MsgApp`、`MsgHeartbeat`、`MsgVote`）。节点启动后主动向每个对端建立，连接一旦建立就长期复用。
-- **Pipeline 通道**：每次发一个 HTTP POST，请求结束即关连接——`peer.go` 顶部注释明确写"连接必须被杀掉，否则会被 http 包塞回连接池"，只用来传大而低频的消息（`MsgSnap`）。
+- **Pipeline 通道**：每次发一个独立 HTTP POST，不占用 stream 长连接。它既承接 `MsgSnap`，也在 stream 尚未建立或 `working == false` 时兜底普通消息。
 
-`peer.pick` 把这条规则写成了代码：快照永远走 pipeline，绝不占用 stream——因为一个 1 GB 的快照会把长连接卡住几分钟。
+`peer.pick` 的路由规则是：类型为 `MsgSnap` 的消息选择 pipeline，避免大消息阻塞 stream。这里必须区分两个层次：`pick` 处理的是 `peer.send(*raftpb.Message)`；etcd 正常合并后的 v3 快照由 `peer.sendSnap(*snap.Message)` 交给独立 `snapshotSender`，直接 POST 到 `/raft/snapshot`，不经过 `pick`。
 
 ```go
 // server/etcdserver/api/rafthttp/peer.go
@@ -52,7 +52,7 @@ func (p *peer) pick(m *raftpb.Message) (writec chan<- *raftpb.Message, picked st
 }
 ```
 
-优先级是：**快照 → pipeline**；**`MsgApp` → 专用优化流 `msgAppV2Writer`**；**其余 → 通用流 `writer`**；流不可用（`writec()` 返回 `working == false`）时兜底 pipeline。这也解释了 peer 结构体里为什么有**两个** `streamWriter`：普通流与 MsgApp 优化流各一个。
+优先级是：**`MsgSnap` → pipeline**；**`MsgApp` → 专用优化流 `msgAppV2Writer`**；**其余 → 通用流 `writer`**；流不可用（`writec()` 返回 `working == false`）时兜底 pipeline。这也解释了 peer 结构体里为什么有**两个** `streamWriter`：普通流与 MsgApp 优化流各一个。正常的 merged snapshot 仍走下一节介绍的独立 sender。
 
 ### Four HTTP Paths
 
@@ -186,7 +186,14 @@ func (t *Transport) Send(msgs []*raftpb.Message) {
 			g.send(m)
 			continue
 		}
-		// ... 未知目标，打 Debug 日志后丢弃
+
+		if t.Logger != nil {
+			t.Logger.Debug(
+				"ignored message send request; unknown remote peer target",
+				zap.String("type", m.GetType().String()),
+				zap.String("unknown-target-peer-id", to.String()),
+			)
+		}
 	}
 }
 ```
@@ -220,7 +227,15 @@ func (t *Transport) AddPeer(id types.ID, us []string) {
 	t.peers[id] = startPeer(t, urls, id, fs)
 	addPeerToProber(t.Logger, t.pipelineProber, id.String(), us, RoundTripperNameSnapshot, rttSec)
 	addPeerToProber(t.Logger, t.streamProber, id.String(), us, RoundTripperNameRaftMessage, rttSec)
-	// ... 打 "added remote peer" 日志
+
+	if t.Logger != nil {
+		t.Logger.Info(
+			"added remote peer",
+			zap.String("local-member-id", t.ID.String()),
+			zap.String("remote-peer-id", id.String()),
+			zap.Strings("remote-peer-urls", us),
+		)
+	}
 }
 ```
 
@@ -257,7 +272,7 @@ type Peer interface {
 }
 ```
 
-接口上方的注释是理解双通道设计的最佳说明：stream 是常开的 long-polling 接收连接，**除通用流外还有一个专发 MsgApp 的优化流**（MsgApp 占全部消息的绝大部分），且**只有 leader 用它**；pipeline 是一串 HTTP 客户端，**仅在流尚未建立时使用**。
+接口上方的注释说明设计意图：stream 是常开的 long-polling 接收连接，**除通用流外还有一个专发 MsgApp 的优化流**（MsgApp 占全部消息的绝大部分），且**只有 leader 用它**；pipeline 是一串 HTTP 客户端，注释概括为“仅在 stream 尚未建立时使用”。实现上还要看 `pick`：只要对应 writer 的 `working == false`，普通消息也会兜底到 pipeline，而不只发生在初次建连之前。
 
 `peer` 结构体的字段几乎就是双通道架构的数据结构化表达：
 
@@ -289,7 +304,7 @@ type peer struct {
 	mu     sync.Mutex
 	paused bool
 
-	cancel context.CancelFunc
+	cancel context.CancelFunc // cancel pending works in go routine created by peer.
 	stopc  chan struct{}
 }
 ```
@@ -303,7 +318,7 @@ type peer struct {
 3. 起**两个消费 goroutine**，分别读 `recvc` 与 `propc`。
 4. 建两个 `streamReader` 并 `start()`（各起一个 `run` goroutine）；两个 `streamWriter` 在结构体字面量里就已通过 `startStreamWriter` 启动（各起一个 `run` goroutine）。
 
-拆开数，一个 peer 运行期共有这些常驻 goroutine：2 个 writer + 2 个 reader + 4 个 pipeline handler + 1 个 snapshotSender（`sendSnap` 里 `go p.snapSender.send(m)` 按需起）+ 2 个 recvc / propc 消费器。
+拆开数，一个 peer 的常驻 goroutine 是 2 个 writer + 2 个 reader + 4 个 pipeline handler + 2 个 recvc / propc 消费器，共 10 个。`snapshotSender` 本身没有常驻 run goroutine；每次 `sendSnap` 调用才通过 `go p.snapSender.send(m)` 按需创建一个发送 goroutine。
 
 **`recvc` 与 `propc` 必须分成两个 goroutine**，源码注释讲得很直接：
 
@@ -354,7 +369,12 @@ func (p *peer) send(m *raftpb.Message) {
 		if p.lg != nil {
 			p.lg.Warn(
 				"dropped internal Raft message since sending buffer is full",
-				// ... 省略 message-type / local-member-id / remote-peer-id 等字段
+				zap.String("message-type", m.GetType().String()),
+				zap.String("local-member-id", p.localID.String()),
+				zap.String("from", types.ID(m.GetFrom()).String()),
+				zap.String("remote-peer-id", p.id.String()),
+				zap.String("remote-peer-name", name),
+				zap.Bool("remote-peer-active", p.status.isActive()),
 			)
 		}
 		sentFailures.WithLabelValues(types.ID(m.GetTo()).String()).Inc()
@@ -362,7 +382,7 @@ func (p *peer) send(m *raftpb.Message) {
 }
 ```
 
-`select` 带 `default` 是**故意的**：队列满时立刻丢，绝不阻塞 Raft 主循环。丢弃会通过 `ReportUnreachable` 反馈给 raft 状态机，raft 层面再决定是否重试或推进 commit。`p.paused` 由 `Pause()` / `Resume()` 控制，用于测试时静默掐流——注意 `Pause` 也会连带 pause 两个 reader。`isMsgApp` / `isMsgSnap` 是两个只有一行的辅助函数，用 `GetType()` 而非直接取字段：
+`select` 带 `default` 是**故意的**：队列满时立刻丢，绝不阻塞 Raft 主循环。丢弃会通过 `ReportUnreachable` 反馈给 raft 状态机；`MsgUnreachable` 是 Raft 的本地消息，leader 在 Replicate 状态下收到它会把该 follower 切回 Probe，重新探测日志位置，而不是删除日志或直接推进 commit。`p.paused` 由 `Pause()` / `Resume()` 控制，用于测试时静默掐流——注意 `Pause` 也会连带 pause 两个 reader。`isMsgApp` / `isMsgSnap` 是两个只有一行的辅助函数，用 `GetType()` 而非直接取字段：
 
 ```go
 // server/etcdserver/api/rafthttp/peer.go
@@ -445,7 +465,30 @@ func (t streamType) endpoint(lg *zap.Logger) string {
 		select {
 		case recvc <- m:
 		default:
-			// ... 缓冲区满，按连接活跃度打不同日志，recvFailures.Inc()
+			if cr.status.isActive() {
+				if cr.lg != nil {
+					cr.lg.Warn(
+						"dropped internal Raft message since receiving buffer is full (overloaded network)",
+						zap.String("message-type", m.GetType().String()),
+						zap.String("local-member-id", cr.tr.ID.String()),
+						zap.String("from", types.ID(m.GetFrom()).String()),
+						zap.String("remote-peer-id", types.ID(m.GetTo()).String()),
+						zap.Bool("remote-peer-active", cr.status.isActive()),
+					)
+				}
+			} else {
+				if cr.lg != nil {
+					cr.lg.Warn(
+						"dropped Raft message since receiving buffer is full (overloaded network)",
+						zap.String("message-type", m.GetType().String()),
+						zap.String("local-member-id", cr.tr.ID.String()),
+						zap.String("from", types.ID(m.GetFrom()).String()),
+						zap.String("remote-peer-id", types.ID(m.GetTo()).String()),
+						zap.Bool("remote-peer-active", cr.status.isActive()),
+					)
+				}
+			}
+			recvFailures.WithLabelValues(types.ID(m.GetFrom()).String()).Inc()
 		}
 ```
 
@@ -475,7 +518,11 @@ const (
 	// is out of work for less than 1 second in good path.
 	pipelineBufSize = 64
 )
+```
 
+`pipeline.start` 创建缓冲并启动固定数量的 handler：
+
+```go
 func (p *pipeline) start() {
 	p.stopc = make(chan struct{})
 	p.msgc = make(chan *raftpb.Message, pipelineBufSize)
@@ -483,7 +530,14 @@ func (p *pipeline) start() {
 	for i := 0; i < connPerPipeline; i++ {
 		go p.handle()
 	}
-	// ... 打 "started HTTP pipelining with remote peer"
+
+	if p.tr != nil && p.tr.Logger != nil {
+		p.tr.Logger.Info(
+			"started HTTP pipelining with remote peer",
+			zap.String("local-member-id", p.tr.ID.String()),
+			zap.String("remote-peer-id", p.peerID.String()),
+		)
+	}
 }
 ```
 
@@ -601,7 +655,8 @@ type Message struct {
 	if err := proto.Unmarshal(b, &m); err != nil {
 		h.lg.Warn(
 			"failed to unmarshal Raft message",
-			// ... 省略 local-member-id / error 等字段
+			zap.String("local-member-id", h.localID.String()),
+			zap.Error(err),
 		)
 		http.Error(w, "error unmarshalling raft message", http.StatusBadRequest)
 		recvFailures.WithLabelValues(r.RemoteAddr).Inc()
@@ -616,7 +671,13 @@ type Message struct {
 		case errors.As(err, &writerErr):
 			writerErr.WriteTo(w)
 		default:
-			// ... 省略日志与 Flush
+			h.lg.Warn(
+				"failed to process Raft message",
+				zap.String("local-member-id", h.localID.String()),
+				zap.Error(err),
+			)
+			http.Error(w, "error processing raft message", http.StatusInternalServerError)
+			w.(http.Flusher).Flush()
 			// disconnect the http stream
 			panic(err)
 		}
@@ -667,7 +728,7 @@ MsgApp 优化格式才是 rafthttp 里唯一"自己造轮子"的地方，三种�
 | :--- | :--- | :--- |
 | `MsgApp` | 日志复制 | 走 MsgApp 优化流；stream 不可用时降级 pipeline |
 | `MsgHeartbeat` | 心跳 / 提交位点推进 | 走通用流；`From==To==0` 时是链路层心跳 |
-| `MsgSnap` | 快照 | **强制** pipeline（pick 层）/ 独立 sender；接收在 snapshotHandler |
+| `MsgSnap` | 快照 | `peer.send` 在 `pick` 层路由到 pipeline；正常 merged snapshot 由独立 sender 发送，接收在 snapshotHandler |
 | `MsgProp` | 提案 | 收到后转 `propc` 通道 |
 | `MsgVote` / `MsgVoteResp` | 投票 | rafthttp **不区分**，走通用流 |
 | `MsgAppResp` | 复制响应 | 不区分，走通用流 |
@@ -675,10 +736,10 @@ MsgApp 优化格式才是 rafthttp 里唯一"自己造轮子"的地方，三种�
 两点值得说明：
 
 - **`MsgProp` 在 rafthttp 生产代码里是有一处引用的**（`decodeLoop` 里选 `propc` 通道），不是"只在测试文件出现"。真正只在测试文件出现的是 `MsgVote` / `MsgVoteResp`——因为投票消息由 raft 库内部直接发出，rafthttp 层的类型判断不需要关心它。
-- **`MsgSnap` 走 pipeline 这条"事实"只在 `pick` 层面成立**。真正的快照数据由 `snapshotSender` 直接 POST 到 `/raft/snapshot`，根本不经过 `pick`。`pick` 里的 `isMsgSnap` 分支处理的是那些"类型是 MsgSnap 但没有独立 sender 可用"的边缘情形（例如 leader 刚切换时的在途消息）。
+- **`MsgSnap` 走 pipeline 这条"事实"只在 `pick` 层面成立**。正常 merged snapshot 由 `snapshotSender` 直接 POST 到 `/raft/snapshot`，根本不经过 `pick`；`pick` 只说明直接调用 `peer.send` 时，类型为 `MsgSnap` 的消息会选择 pipeline。
 
 > [!WARNING]
-> 3.7 的 rafthttp 里还有两类消息**不属于 raft**：`linkHeartbeatMessage`（链路层保活）与 `MsgUnreachable` 类错误反馈（`r.ReportUnreachable`）。前者不被 `Process` 消费，后者根本不走上行通道。
+> `linkHeartbeatMessage` 是 rafthttp 自己构造的链路层保活消息，`From` / `To` 均为 0，接收后不会交给 Raft。`MsgUnreachable` 则属于 `raftpb`：`Node.ReportUnreachable` 把它作为本地消息送回 Raft 状态机，leader 在 Replicate 状态下据此转 Probe。两者都不是对端通过网络发来的普通 Raft 消息。
 
 ## Pitfall List
 
@@ -686,12 +747,12 @@ MsgApp 优化格式才是 rafthttp 里唯一"自己造轮子"的地方，三种�
 > 这一节的每一条都对应"按旧版印象读 3.7 源码会得出的错误结论"。
 
 1. **`raftpb.Message` 已是指针。** `Send` 收 `[]*raftpb.Message`，`Process` 收 `*raftpb.Message`，`recvc` / `propc` 是 `chan *raftpb.Message`。仍写值类型、`chan raftpb.Message`、`m raftpb.Message` 入参的代码片段一律过时。`snap.Message` 是 struct，`SendSnapshot` 收 `*snap.Message`。
-2. **`readMessages` / `sendMessages` 不存在。** 全仓库 0 命中。3.7 的消息出入口是 `raftNode.start` 的 `case rd := <-r.Ready():` 与 `r.transport.Send(r.processMessages(rd.Messages))`，过滤逻辑在 `processMessages`。
+2. **当前 etcd 主仓库没有 `readMessages` / `sendMessages`。** 消息出入口是 `raftNode.start` 的 `case rd := <-r.Ready():` 与 `r.transport.Send(r.processMessages(rd.Messages))`，过滤逻辑在 `processMessages`。
 3. **`peerHandler` 不存在。** peer 侧角色是 `Peer` 接口 / `peer` 实现，创建者是 `startPeer`，由 `Transport.AddPeer` 调用。`remote` 确实存在但它只有 pipeline。
 4. **`pkg/transport` 不存在。** TLS 相关类型（`transport.TLSInfo`、`transport.IsClosedConnError`）在 `client/pkg/v3/transport`。
 5. **raftpb 不在主仓库。** 找不到 `raftpb/` 目录不是环境问题，是架构：类型定义在外部模块 `go.etcd.io/raft/v3/raftpb`。
 6. **`AddPeer` 在 `Start()` 之前调用会 panic。** 源码显式 `panic("transport stopped")`。
-7. **pipeline 的错误比较已改为 `errors.Is`。** `if err == errMemberRemoved` 是 3.5 及之前的写法；`http.go` 也用 `errors.As` 取 `writerToResponse`。
+7. **pipeline 的错误比较使用 `errors.Is`。** 不要照旧写法直接比较 `err == errMemberRemoved`；`http.go` 也用 `errors.As` 取 `writerToResponse`。
 8. **`ioutil` 已清零。** `pipeline.go` 与 `http.go` 都用 `io.ReadAll`，import 块里没有 `io/ioutil`。
 9. **判定消息类型的 helper 优先于裸比较。** 有 `isMsgApp`、`isMsgSnap`、`isLinkHeartbeatMessage`，且全部走 `GetType()` / `GetFrom()` 这些 protoc-gen-go v2 的指针友好 getter，不是裸字段访问。
 10. **丢包的默认行为是"静默"。** `peer.send` 与 `streamReader.decodeLoop` 队列满即丢，只在日志与指标上体现。排障要看 `etcd_network_peer_sent_failures_total` 与 `peer_received_failures_total`，而不是等报错。监控指标阈值见 [monitoring](/docs/CS/Framework/etcd/monitoring.md)。
@@ -700,10 +761,10 @@ MsgApp 优化格式才是 rafthttp 里唯一"自己造轮子"的地方，三种�
 
 ## Links
 
-- [request（请求处理主路径）](/docs/CS/Framework/etcd/request.md)
-- [watch（MVCC watch 与事件流）](/docs/CS/Framework/etcd/watch.md)
-- [tuning（网络与性能调优）](/docs/CS/Framework/etcd/tuning.md)
-- [troubleshooting（网络丢包与 RTT 排障）](/docs/CS/Framework/etcd/troubleshooting.md)
+- [request](/docs/CS/Framework/etcd/request.md)
+- [watch](/docs/CS/Framework/etcd/watch.md)
+- [tuning](/docs/CS/Framework/etcd/tuning.md)
+- [troubleshooting](/docs/CS/Framework/etcd/troubleshooting.md)
 
 ## References
 

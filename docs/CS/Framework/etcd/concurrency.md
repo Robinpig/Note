@@ -38,7 +38,38 @@ func NewSession(client *v3.Client, opts ...SessionOption) (*Session, error) {
 	for _, opt := range opts {
 		opt(ops, lg)
 	}
-	// ... 省略：Grant lease 并启动 keepalive
+
+	id := ops.leaseID
+	if id == v3.NoLease {
+		resp, err := client.Grant(ops.ctx, int64(ops.ttl))
+		if err != nil {
+			return nil, err
+		}
+		id = resp.ID
+	}
+
+	ctx, cancel := context.WithCancel(ops.ctx)
+	keepAlive, err := client.KeepAlive(ctx, id)
+	if err != nil || keepAlive == nil {
+		cancel()
+		return nil, err
+	}
+
+	donec := make(chan struct{})
+	s := &Session{client: client, opts: ops, id: id, ctx: ctx, cancel: cancel, donec: donec}
+
+	// keep the lease alive until client error or cancelled context
+	go func() {
+		defer func() {
+			close(donec)
+			cancel()
+		}()
+		for range keepAlive {
+			// eat messages until keep alive channel closes
+		}
+	}()
+
+	return s, nil
 }
 ```
 
@@ -46,8 +77,8 @@ func NewSession(client *v3.Client, opts ...SessionOption) (*Session, error) {
 
 - `WithTTL(ttl)` 设租约秒数；`WithLease(leaseID)` 复用已有租约；`WithContext(ctx)` 用自定义 ctx。
 - `s.Lease()` 返回 `v3.LeaseID`，所有原语把 key 的租约设成它。
-- `s.Done()` 在会话失效时关闭（租约过期 / 断连 / `Close()`）——基于 Session 的锁、选主随之自动释放，这是"崩溃不死锁"的关键。
-- `s.Close()` 主动释放租约；`s.Orphan()` 让 Session 失效但不删租约（接管场景）。
+- `s.Done()` 不是网络断连信号，而是在 keepalive channel 关闭后由 goroutine 关闭：租约无法继续刷新、`Orphan()` 或底层 client 关闭都会到达这里。基于 Session 的锁、选主依赖租约到期删除 key，这是“崩溃不死锁”的关键。
+- `s.Close()` 先 `Orphan()` 停止刷新，再用 `Revoke` 主动删除租约；`s.Orphan()` 只取消刷新并等待 `Done()`，不撤销租约，适用于连接状态不确定或转移租约所有权的场景。
 
 > [!WARNING]
 > 务必 `defer s.Close()`：Session 背后是 keepalive 流，不关会泄漏 goroutine 与租约。更要紧的是锁/选主的生命周期跟随 Session——若你手动 `Close()` 了 Session，对应锁立即释放，即使业务还没跑完。
@@ -108,10 +139,19 @@ func (m *Mutex) Lock(ctx context.Context) error {
 }
 ```
 
-`TryLock` 在已被他人持有时立即返回 `ErrLocked`（先删掉自己刚创建的 key）。`IsOwner() v3.Cmp` 返回一个 `Compare`，可在自己的 Txn 里判断"是否仍持锁"做 fencing；`NewLocker` 把 Mutex 包成标准库 `sync.Locker`。
+`TryLock` 在已被他人持有时立即返回 `ErrLocked`（先删掉自己刚创建的 key）。`IsOwner()` 返回的不是单调递增的 fencing token，而是比较自己的 key 是否仍由原创建 revision 持有：
+
+```go
+// client/v3/concurrency/mutex.go
+func (m *Mutex) IsOwner() v3.Cmp {
+	return v3.Compare(v3.CreateRevision(m.myKey), "=", m.myRev)
+}
+```
+
+`NewLocker` 把 Mutex 包成标准库 `sync.Locker`。
 
 > [!WARNING]
-> 锁的自动释放依赖租约保活。若持锁方长 GC / 网络分区导致 keepalive 没续上、租约过期，锁会被释放、另一客户端可能同时拿到——出现双持。严格 fencing 的业务应叠加 `IsOwner()` 的 Txn 校验或版本号 token。
+> 锁的自动释放依赖租约保活。若持锁方长 GC / 网络分区导致 keepalive 没续上、租约过期，锁会被释放、另一客户端可能同时拿到。`IsOwner()` 只能验证“这个 key 仍属于本次 acquisition”，旧持有者无法凭它否决新持有者；外部资源仍需应用侧保存并校验更高版本的 token/revision。
 
 ## STM
 
@@ -133,33 +173,116 @@ const (
 	// ReadCommitted reads keys from any committed revision.
 	ReadCommitted
 )
+```
 
+`STMOption` 的定义如下：
+
+```go
 // STMOption configures STM.
 type STMOption func(*stmOptions)
+```
 
+`NewSTM` 的定义如下：
+
+```go
 // NewSTM initiates a new STM instance, using serializable snapshot isolation by default.
 func NewSTM(c *v3.Client, apply func(STM) error, so ...STMOption) (*v3.TxnResponse, error) {
-	// ... 省略：应用 WithIsolation / WithPrefetch，runSTM 执行
+	opts := &stmOptions{ctx: c.Ctx()}
+	for _, f := range so {
+		f(opts)
+	}
+	if len(opts.prefetch) != 0 {
+		f := apply
+		apply = func(s STM) error {
+			s.Get(opts.prefetch...)
+			return f(s)
+		}
+	}
+	return runSTM(mkSTM(c, opts), apply)
 }
 ```
 
-- `STM` 接口方法：`Get(keys ...string) string`、`Put(key, val string, opts...)`、`Del(key)`、`Rev(key string) int64`（返回的是 MVCC 全局 revision，**int64 不是 string**）。
-- 选项：`WithIsolation(lvl)`、`WithAbortContext(ctx)`、`WithPrefetch(keys...)`。
-- 实现是乐观并发：读写攒在 readSet / writeSet，提交时把 readSet 各 key 的 revision 作为 `v3.Cmp` 放进 Txn；任一 key 被改过则失败重试 `apply`。
+- `STM` 接口方法：`Get(keys ...string) string`、`Put(key, val string, opts...)`、`Del(key)`、`Rev(key string) int64`。`Rev` 返回所选 key 的 `ModRevision`，key 不存在时返回 0，不是事务快照的全局 revision。
+- 选项：`WithIsolation(lvl)`、`WithAbortContext(ctx)`、`WithPrefetch(keys...)`。`WithPrefetch` 会在每次 attempt 的 `apply` 前先读这些 key，减少逐 key 往返；它不是跨 attempt 的缓存。
+- 实现是乐观并发：读写攒在 readSet / writeSet，提交时把 readSet 各 key 的 revision 作为 `v3.Cmp` 放进 Txn；默认 `SerializableSnapshot` 还检查 write-set 在首个读 revision 之后是否被修改。失败后 `runSTM` 清空集合并重新执行 `apply`，没有固定重试上限，只能由 abort context 终止。
+- `Serializable` 会把后续读固定到首个读的 revision；`RepeatableReads` 缓存已读 key；`ReadCommitted` 不提交冲突比较，隔离语义最弱。
+
+```go
+// client/v3/concurrency/stm.go
+func (s *stm) Rev(key string) int64 {
+	if resp := s.fetch(key); resp != nil && len(resp.Kvs) != 0 {
+		return resp.Kvs[0].ModRevision
+	}
+	return 0
+}
+```
 
 > [!NOTE]
-> readSet 依赖的旧 revision 若被 [compact](/docs/CS/Framework/etcd/compact.md) 掉，事务会失败需重试——这是 STM 与历史压缩强相关的点。
+> [compact](/docs/CS/Framework/etcd/compact.md) 的风险来自“用于读快照的历史 revision 已不可用”，主要影响固定 revision 的 serializable STM；默认比较当前 `ModRevision` 并不意味着每个冲突比较都变成历史读。
 
 ## Election
 
 `Election` 与 Mutex 同源：leader 是 `pfx` 下 `createRevision` 最小的带租约 key。`Campaign` 创建带 Session 租约的 key，非最小者阻塞等前驱：
 
 ```go
-func NewElection(s *Session, pfx string) *Election { /* ... */ }
+// client/v3/concurrency/election.go
+func NewElection(s *Session, pfx string) *Election {
+	return &Election{session: s, keyPrefix: pfx + "/"}
+}
+```
 
-// Campaign puts a value as eligible for the election on the prefix.
-// It blocks until elected; it fails with an ErrSessionExpired if the session expired.
-func (e *Election) Campaign(ctx context.Context, val string) error { /* ... */ }
+`Campaign` 创建或复用 leader key：
+
+```go
+// Campaign puts a value as eligible for the election on the prefix
+// key.
+// Multiple sessions can participate in the election for the
+// same prefix, but only one can be the leader at a time.
+//
+// If the context is 'context.TODO()/context.Background()', the Campaign
+// will continue to be blocked for other keys to be deleted, unless server
+// returns a non-recoverable error (e.g. ErrCompacted).
+// Otherwise, until the context is not cancelled or timed-out, Campaign
+// will continue to be blocked until it becomes the leader.
+func (e *Election) Campaign(ctx context.Context, val string) error {
+	s := e.session
+	client := e.session.Client()
+
+	k := fmt.Sprintf("%s%x", e.keyPrefix, s.Lease())
+	txn := client.Txn(ctx).If(v3.Compare(v3.CreateRevision(k), "=", 0))
+	txn = txn.Then(v3.OpPut(k, val, v3.WithLease(s.Lease())))
+	txn = txn.Else(v3.OpGet(k))
+	resp, err := txn.Commit()
+	if err != nil {
+		return err
+	}
+	e.leaderKey, e.leaderRev, e.leaderSession = k, resp.Header.Revision, s
+	if !resp.Succeeded {
+		kv := resp.Responses[0].GetResponseRange().Kvs[0]
+		e.leaderRev = kv.CreateRevision
+		if string(kv.Value) != val {
+			if err = e.Proclaim(ctx, val); err != nil {
+				e.Resign(ctx)
+				return err
+			}
+		}
+	}
+
+	err = waitDeletes(ctx, client, e.keyPrefix, e.leaderRev-1)
+	if err != nil {
+		// clean up in case of context cancel
+		select {
+		case <-ctx.Done():
+			e.Resign(client.Ctx())
+		default:
+			e.leaderSession = nil
+		}
+		return err
+	}
+	e.hdr = resp.Header
+
+	return nil
+}
 ```
 
 - `ResumeElection(s, pfx, leaderKey, leaderRev)` 从已知 leader 信息恢复。
@@ -172,32 +295,31 @@ leader 崩溃 → 租约过期 → key 删 → 其余候选者中 createRevision
 
 ## Cooperation with Client Retry Semantics
 
-[client](/docs/CS/Framework/etcd/client.md) 里讲明：写操作是 **at-most-once**，仅在"连接都没建起来"时才重试。`Lock`/`Campaign`/`STM` 提交底层都是 Txn/Put，因此：
+[client](/docs/CS/Framework/etcd/client.md) 里讲明：写 RPC 使用 `nonRepeatable`，连接建立后不会自动重放，仅在连接尚未建立时窄重试。`Lock`/`Campaign`/`STM` 提交底层都是 Txn/Put，因此：
 
-- 拿到 `Unavailable` 等错误**不要盲目重放** `Lock`/`Campaign`——客户端无法区分"请求没到"和"已提交但响应丢了"。
-- 正确做法是依赖 Session 租约自动释放 + 业务幂等，而非在调用点无脑重试。
+- 应用拿到连接建立后的 `Unavailable` **不要盲目重放** `Lock`/`Campaign`——客户端无法区分“请求没到”和“已提交但响应丢了”。
+- `Campaign` 与 `Lock` 的重入语义不同：重复 `Campaign` 会复用相同 lease key，重复 `Lock` 可能创建新的候选 key；调用方必须按各原语的恢复规则处理，而不是套统一 retry wrapper。
+- 正确做法是依赖 Session 租约自动释放、检查已创建的 key，并让业务操作保持幂等。
 
 ## Pitfall List
 
 > [!WARNING]
 > 以下几条都是"照旧文档抄下来就跑不对"的点，均对照 3.7.4 源码核实。
 
-1. **`so ...stmOption` 编译不过** —— 3.7 已导出为 `STMOption`，`sessionOption` 同样改为 `SessionOption`。
-2. **`Rev()` 返回 `int64` 不是 `string`** —— 拿它和字符串比大小会静默出错。
-3. **Session 默认 TTL 60 秒** —— `WithTTL(0)` 只会被 Warn 并沿用 60s；想真不失效要传极大值并容忍 `MaxLeaseTTL` 上限。
-4. **别只判断 `ErrLocked`** —— `ErrSessionExpired`（Session 失效）与 `ErrLockReleased`（锁已易主）走不同分支，笼统 retry 会做错误的事务补偿。
+1. **`so ...stmOption` 编译不过** —— 当前导出类型是 `STMOption`，Session 对应的是 `SessionOption`。
+2. **`Rev()` 返回 key 的 `ModRevision`** —— 类型是 `int64`，不存在时返回 0；它不是事务快照 revision。
+3. **Session 默认 TTL 60 秒** —— `WithTTL(0)` 只会被 Warn 并保留当前值；想真不失效要传极大值并容忍 `MaxLeaseTTL` 上限。
+4. **别只判断 `ErrLocked`** —— `ErrSessionExpired`（Session 失效）与 `ErrLockReleased`（锁已释放）走不同分支，笼统 retry 会做错误的事务补偿。
 5. **defer 顺序有语义差别** —— `defer s.Close()` 与 `defer m.Unlock(ctx)` 的顺序决定谁先执行；先 `Close` 后 `Unlock` 会拿到 `ErrLockReleased`。
-6. **自动释放 ≠ 绝对互斥** —— 长 GC / 分区导致租约过期时锁会消失，严格 fencing 要叠加 `IsOwner()` 或版本号 token。
-7. **别在 `Lock`/`Campaign` 失败点无脑重试** —— 写操作 at-most-once（见上节）。
+6. **自动释放 ≠ 绝对互斥** —— 长 GC / 分区导致租约过期时锁会消失；`IsOwner()` 不是 fencing token，外部资源仍需应用侧版本校验。
+7. **别在 `Lock`/`Campaign` 失败点无脑重试** —— 连接建立后的写 RPC 不自动重放（见上节）。
 8. **三个旧构造函数已 Deprecated** —— `NewSTMRepeatable` / `NewSTMSerializable` / `NewSTMReadCommitted` 仍能编译，新代码用 `NewSTM` + `WithIsolation`。
 9. **包里没有 Queue** —— 需要队列就基于 `Election` 或 `Mutex` + 前缀自建。
 
 ## Links
 
-- [client](/docs/CS/Framework/etcd/client.md)
 - [lease](/docs/CS/Framework/etcd/lease.md)
 - [MVCC](/docs/CS/Framework/etcd/MVCC.md)
-- [compact](/docs/CS/Framework/etcd/compact.md)
 - [etcd](/docs/CS/Framework/etcd/etcd.md)
 
 ## References

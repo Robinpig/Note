@@ -9,7 +9,7 @@
 从源码核实的点：
 
 - Txn 的客户端接口是 `If(cs...Cmp).Then(ops...Op).Else(ops...Op).Commit()`，`If` / `Then` / `Else` 内部用 `sync.Mutex` 防重复调用（如调两次 `If` 会 panic）。
-- 隔离级别不是 etcd 自己实现的 SQL 等级，而是基于 [MVCC](/docs/CS/Framework/etcd/MVCC.md) revision + bbolt 事务能做到的几档，上层由 [STM](/docs/CS/Framework/etcd/concurrency.md) 封装。
+- 原生 `Txn` 是单次 RPC 内的原子比较与写入，不提供交互式事务；跨多次读写的隔离由 [STM](/docs/CS/Framework/etcd/concurrency.md) 基于 [MVCC](/docs/CS/Framework/etcd/MVCC.md) revision 和乐观冲突重试实现。
 - 服务发现最容易犯的错是不处理 Watch 返回的 `ErrCompacted`（revision 已被 [compact](/docs/CS/Framework/etcd/compact.md)），APISIX 从 v2 切到 v3 早期也踩过。
 
 ## Service Discovery
@@ -39,7 +39,7 @@ Apache APISIX 就是这个架构里的 proxy，由控制面（Admin API 下发�
 
 ## Transaction
 
-etcd v3 为解决多 key 原子操作提供迷你事务 API，基于 MVCC 版本号还能实现各种隔离级别。客户端接口定义在 `client/v3/txn.go`：
+etcd v3 为解决多 key 原子操作提供迷你事务 API。客户端把比较和操作一次性提交给服务端；接口定义在 `client/v3/txn.go`：
 
 ```go
 // Txn is the interface that wraps mini-transactions.
@@ -75,9 +75,15 @@ func (txn *txn) If(cs ...Cmp) Txn {
 	txn.mu.Lock()
 	defer txn.mu.Unlock()
 
-	if txn.cif { panic("cannot call If twice!") }
-	if txn.cthen { panic("cannot call If after Then!") }
-	if txn.celse { panic("cannot call If after Else!") }
+	if txn.cif {
+		panic("cannot call If twice!")
+	}
+	if txn.cthen {
+		panic("cannot call If after Then!")
+	}
+	if txn.celse {
+		panic("cannot call If after Else!")
+	}
 
 	txn.cif = true
 	for i := range cs {
@@ -99,32 +105,43 @@ func (txn *txn) If(cs ...Cmp) Txn {
 | `version` | `Version(key)` | 修改次数；`version("key")<"3"` 按修改次数控制 |
 | `value` | `Value(key)` | key 的 value；`value("Alice")="200"` 按内容判断 |
 
-配合等于/大于/小于/不等于等运算符，实现灵活的条件判断。
+配合等于/大于/小于/不等于等运算符，实现灵活的条件判断。服务端在 apply 阶段对同一读视图执行全部比较，再选择 `Success` 或 `Failure` 分支：
+
+```go
+func applyCompares(rv mvcc.ReadView, cmps []*pb.Compare) bool {
+	for _, c := range cmps {
+		if !applyCompare(rv, c) {
+			return false
+		}
+	}
+	return true
+}
+```
+
+写事务在 Raft apply 循环中串行执行，因此比较与随后写入之间不会插入另一个已提交写事务。若业务需要“先读、再计算、再写”跨多个 RPC 保持隔离，应使用 STM，而不是假设原生 `Txn` 会持有客户端读快照。
 
 ### ACID
 
 - **原子性**：一个事务要么全成功要么全失败，基于 WAL 日志、consistent index、bbolt 事务能力支持。
-- **一致性**：转账前后数据库与应用期望的恒等状态不变，由数据库与业务应用协作完成。
-- **持久性**：事务提交后数据不丢（WAL + bbolt 落盘）。
-- **隔离性**：etcd 不存在脏读，基于 MVCC + bbolt 事务可实现可重复读、串行化快照隔离，保障并发事务的数据安全。
+- **一致性**：比较条件与写入在同一 apply 中生效；余额恒等式等业务约束仍需应用设计。
+- **持久性**：事务提交后按 WAL 与 backend 的 fsync 策略落盘。
+- **隔离性**：单个 `Txn` 的写在 apply 中串行执行，读只暴露已提交 revision；跨 RPC 的读改写隔离由 STM 的冲突检查提供。
 
-### Isolation Levels
+### STM Isolation Levels
 
-etcd 基于 MVCC + bbolt 事务可实现的隔离级别：
+原生 `Txn` 不暴露 SQL 式隔离等级。`client/v3/concurrency/stm.go` 用普通 `Get` 收集 read-set、用 `Put` / `Del` 收集 write-set，并在提交时生成 `If(...).Then(...)`：
 
-| 隔离级别 | 实现机制 | 可见性保证 |
+| STM 选项 | 读行为 | 提交冲突检查 |
 | :--- | :--- | :--- |
-| 读已提交（Read Committed） | bbolt 单事务 | 仅见已提交数据 |
-| 可重复读（Repeatable Read） | MVCC 多版本 + 固定 revision 快照 | 事务内多次读看到同一快照 |
-| 串行化快照隔离（SSI） | MVCC revision + 冲突检测 | 并发事务串行化，无脏读 / 幻读 |
+| `SerializableSnapshot`（默认） | 后续读固定到首个读 revision | read-set 各 key 的 `ModRevision`，以及 write-set 在首个读 revision 之后是否变化 |
+| `Serializable` | 后续读固定到首个读 revision | 只检查 read-set |
+| `RepeatableReads` | 缓存已读 key；不同 key 可在不同读取中看到不同已提交 revision | 检查 read-set |
+| `ReadCommitted` | 使用 serializable `Get`，不固定整个事务快照 | 不生成冲突比较 |
 
-社区 `STM`（`client/v3/concurrency/stm.go`）已封装上述隔离级别，把 `If(mod("Alice")=v1).Then(...)` 的手写 Txn 简化成 `Get`/`Put` + 自动冲突重试，简化应用编程（见 [concurrency](/docs/CS/Framework/etcd/concurrency.md)）。
+冲突时 `runSTM` 清空 read-set / write-set 并重新执行 `apply`，没有固定重试上限，只能由 abort context 终止。完整链路见 [concurrency](/docs/CS/Framework/etcd/concurrency.md)。
 
 ## Links
 
-- [MVCC](/docs/CS/Framework/etcd/MVCC.md)
-- [naming](/docs/CS/Framework/etcd/naming.md)
-- [concurrency](/docs/CS/Framework/etcd/concurrency.md)
 - [compare](/docs/CS/Framework/etcd/compare.md)
 - [watch](/docs/CS/Framework/etcd/watch.md)
 
@@ -132,4 +149,5 @@ etcd 基于 MVCC + bbolt 事务可实现的隔离级别：
 
 1. [etcd v3.7.4 源码（client/v3/txn.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/client/v3/txn.go)
 2. [etcd v3.7.4 源码（client/v3/compare.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/client/v3/compare.go)
-3. [Apache APISIX - Service Discovery](https://apisix.apache.org/docs/apisix/discovery/)
+3. [etcd v3.7.4 源码（server/etcdserver/txn/txn.go）](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/txn/txn.go)
+4. [Apache APISIX - Service Discovery](https://apisix.apache.org/docs/apisix/discovery/)

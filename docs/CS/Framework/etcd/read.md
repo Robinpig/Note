@@ -2,7 +2,7 @@
 
 ## Introduction
 
-[raft.md](/docs/CS/Framework/etcd/raft.md) 讲了 Raft 层的 **ReadIndex** 算法：leader 记下当前 commit index、向 follower 广播心跳、收到多数派响应后，等状态机 apply 到该 index 再返回，从而避免网络分区下的 stale read。本文讲 etcd **服务端**如何把这套算法接到 `Range` / 只读 `Txn` 上，即 v3.7.2 中 `etcdserver/read` 包的胶水层。
+[raft.md](/docs/CS/Framework/etcd/raft.md) 讲了 Raft 层的 **ReadIndex** 算法：leader 记下当前 commit index、向 follower 广播心跳、收到多数派响应后，等状态机 apply 到该 index 再返回，从而避免网络分区下的 stale read。本文讲 etcd **服务端**如何把这套算法接到 `Range` / 只读 `Txn` 上，即 v3.7.4 中 `server/etcdserver/read` 包的胶水层。
 
 写路径的 Propose、apply 与 revision 边界见 [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)，`Range` 的完整入口见 [request](/docs/CS/Framework/etcd/request.md)。本文只聚焦读路径，并区分 linearizable 与 serializable 两种读。
 etcd 的服务端读路径，是把外置 raft 的 ReadIndex 确认接到 `Range` / 只读 `Txn` 上的胶水层：先与集群「对账」拿到一个已提交 index，再等本地状态机 apply 到该 index，最后读 MVCC 快照。Raft 侧如何消费 `Ready` 与转发 `ReadState` 见 [raft](/docs/CS/Framework/etcd/raft.md)，状态机侧的 revision 见 [MVCC](/docs/CS/Framework/etcd/MVCC.md)。
@@ -21,86 +21,6 @@ etcd 的服务端读路径，是把外置 raft 的 ReadIndex 确认接到 `Range
 `RangeRequest.Serializable` 直接决定走不走 ReadIndex。默认 `false`，即线性读：
 
 ```go
-// server/etcdserver/v3_server.go:106-155（节选）
-func (s *EtcdServer) Range(ctx context.Context, r *pb.RangeRequest) (*pb.RangeResponse, error) {
-    if !r.Serializable {
-        err = s.read.LinearizableReadNotify(ctx) // 默认（Serializable=false）走这里
-        if err != nil {
-            return nil, err
-        }
-    }
-    get := func() { resp, _, err = txn.Range(ctx, s.Logger(), s.KV(), r, true) }
-    // 鉴权后执行 get，最终读本地 MVCC
-}
-```
-
-- **Linearizable（默认，`Serializable=false`）**：先调 `LinearizableReadNotify` 与集群"对一下账"，保证读到 ReadIndex 确认 index 之前已提交的数据（线性一致）。代价是一次 ReadIndex 往返，并可能等待本地 apply。
-- **Serializable（`Serializable=true`）**：跳过 `LinearizableReadNotify`，直接读本地 MVCC 状态机。延迟低、不加重 leader 负担，但可能读到稍旧的数据（stale）——因为本地状态机可能还没 apply 到最新 commit index。
-
-只读事务 `Txn` 同理：若 `txn.IsTxnReadonly(r)` 且 `!txn.IsTxnSerializable(r)`，也会先调用 `s.read.LinearizableReadNotify(ctx)`（`v3_server.go:325-372`）。
-
-> [!NOTE]
-> serializable 读不是"错误数据"，而是"可能落后一个 apply 延迟"。监控读取、最终一致即可的业务、或扛大量读压力时常用它；要求强一致（如读刚写下去的配置）必须用默认 linearizable。
-
-## Linearizable Read Flow
-
-`Range` 调用 `s.read.LinearizableReadNotify(ctx)` 只是记录当前 notifier，并尽可能向 `waitC` 发信号；真正的 ReadIndex 由后台 `LinearizableReadLoop` 驱动。3.7.2 的实现位于 `server/etcdserver/read/read.go`：
-
-```go
-// read/read.go:74-146（节选）
-func (r *Read) LinearizableReadNotify(ctx context.Context) error {
-    r.mux.RLock()
-    nc := r.notifier
-    r.mux.RUnlock()
-
-    select {
-    case r.waitC <- struct{}{}:
-    default:
-    }
-
-    select {
-    case <-nc.c:
-        return nc.err
-    case <-ctx.Done():
-        return ctx.Err()
-    case <-r.server.Done():
-        return errors.ErrStopped
-    }
-}
-```
-
-`LinearizableReadLoop` 每轮替换 notifier，让在该轮注册的多个读共享一次 ReadIndex：
-
-```go
-confirmedIndex, err := r.requestCurrentIndex(leaderChangedNotifier)
-if err != nil {
-    nr.notify(err)
-    continue
-}
-
-appliedIndex := r.server.AppliedIndex()
-if appliedIndex < confirmedIndex {
-    select {
-    case <-r.server.ApplyWait(confirmedIndex):
-    case <-r.server.Stopping():
-        return
-    }
-}
-nr.notify(nil)
-```
-
-`requestCurrentIndex` 内部：
-
-1. 生成 8 字节 `requestID`，通过 `raft.ReadIndex` 发送；
-2. 用 `map[uint64]struct{}` 保存本轮所有已发送 ID；
-3. 收到 `ReadState` 后匹配 `RequestCtx`，忽略过期响应；
-4. first commit in current term 或 retry timer 到期时重发；
-5. 返回 `confirmedIndex`，循环再等待本地 applied index 追上。
-
-> [!NOTE]
-> 一个 loop 唤醒一批读，把多次并发线性读的 ReadIndex 往返合并。但“同批”不是由客户端显式传入的批次，而是 notifier 切换与后台循环时序自然形成的聚合。
-func (s *EtcdServer) Range(ctx context.Context, r *pb.RangeRequest) (*pb.RangeResponse, error) {
-	// ... 省略 tracing 与 expensive request 告警 ...
 	if !r.Serializable {
 		err = s.read.LinearizableReadNotify(ctx)
 		trace.Step("agreement among raft nodes before linearized reading")
@@ -118,11 +38,89 @@ func (s *EtcdServer) Range(ctx context.Context, r *pb.RangeRequest) (*pb.RangeRe
 		return nil, err
 	}
 	return resp, err
+```
+
+- **Linearizable（默认，`Serializable=false`）**：先调 `LinearizableReadNotify` 与集群"对一下账"，保证读到 ReadIndex 确认 index 之前已提交的数据（线性一致）。代价是一次 ReadIndex 往返，并可能等待本地 apply。
+- **Serializable（`Serializable=true`）**：跳过 `LinearizableReadNotify`，直接读本地 MVCC 状态机。延迟低、不加重 leader 负担，但可能读到稍旧的数据（stale）——因为本地状态机可能还没 apply 到最新 commit index。
+
+只读事务 `Txn` 同理：若 `txn.IsTxnReadonly(r)` 且 `!txn.IsTxnSerializable(r)`，也会先调用 `s.read.LinearizableReadNotify(ctx)`（`v3_server.go`）。
+
+> [!NOTE]
+> serializable 读不是"错误数据"，而是"可能落后一个 apply 延迟"。监控读取、最终一致即可的业务、或扛大量读压力时常用它；要求强一致（如读刚写下去的配置）必须用默认 linearizable。
+
+## Linearizable Read Flow
+
+`Range` 调用 `s.read.LinearizableReadNotify(ctx)` 只是记录当前 notifier，并尽可能向 `waitC` 发信号；真正的 ReadIndex 由后台 `LinearizableReadLoop` 驱动。v3.7.4 的实现位于 `server/etcdserver/read/read.go`：
+
+```go
+func (r *Read) LinearizableReadNotify(ctx context.Context) error {
+	r.mux.RLock()
+	nc := r.notifier
+	r.mux.RUnlock()
+
+	// signal linearizable loop for current notify if it hasn't been already
+	select {
+	case r.waitC <- struct{}{}:
+	default:
+	}
+
+	// wait for read state notification
+	select {
+	case <-nc.c:
+		return nc.err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-r.server.Done():
+		return errors.ErrStopped
+	}
 }
 ```
 
-- **Linearizable（`Serializable=false`）**：先 `LinearizableReadNotify` 与集群对账，保证读到最新已提交数据；代价是一次 ReadIndex 往返（leader 心跳 + 等 apply）。
-- **Serializable（`Serializable=true`）**：跳过对账，直接在 `doSerialize` 里读本地 MVCC 状态机，延迟低但不加重 leader 负担，代价是可能读到稍旧的数据。
+`LinearizableReadLoop` 每轮替换 notifier，让在该轮注册的多个读共享一次 ReadIndex：
+
+```go
+		confirmedIndex, err := r.requestCurrentIndex(leaderChangedNotifier)
+		if isStopped(err) {
+			return
+		}
+		if err != nil {
+			nr.notify(err)
+			continue
+		}
+
+		trace.Step("read index received")
+
+		trace.AddField(traceutil.Field{Key: "readStateIndex", Value: confirmedIndex})
+
+		appliedIndex := r.server.AppliedIndex()
+		trace.AddField(traceutil.Field{Key: "appliedIndex", Value: strconv.FormatUint(appliedIndex, 10)})
+
+		if appliedIndex < confirmedIndex {
+			select {
+			case <-r.server.ApplyWait(confirmedIndex):
+			case <-r.server.Stopping():
+				return
+			}
+		}
+		// unblock all l-reads requested at indices before confirmedIndex
+		nr.notify(nil)
+		trace.Step("applied index is now lower than readState.Index")
+
+		trace.LogAllStepsIfLong(100 * time.Millisecond)
+```
+
+`requestCurrentIndex` 内部：
+
+1. 生成 8 字节 `requestID`，通过 `raft.ReadIndex` 发送；
+2. 用 `map[uint64]struct{}` 保存本轮所有已发送 ID；
+3. 收到 `ReadState` 后匹配 `RequestCtx`，忽略过期响应；
+4. first commit in current term 或 retry timer 到期时重发；
+5. 返回 `confirmedIndex`，循环再等待本地 applied index 追上。
+
+> [!NOTE]
+> 一个 loop 唤醒一批读，把多次并发线性读的 ReadIndex 往返合并。但“同批”不是由客户端显式传入的批次，而是 notifier 切换与后台循环时序自然形成的聚合。
+
+完整入口的 tracing、权限检查与取数分支见 `server/etcdserver/v3_server.go`；上面的连续片段已经包含一致性判断和最终 `doSerialize` 调用。
 
 只读事务走同一分支：`Txn` 先判断 `txn.IsTxnReadonly(r)`，若 `!txn.IsTxnSerializable(r)` 也调 `LinearizableReadNotify`，随后用 `txn.Txn(...)` 读快照：
 
@@ -140,7 +138,14 @@ func (s *EtcdServer) Range(ctx context.Context, r *pb.RangeRequest) (*pb.RangeRe
 		chk := func(ai *auth.AuthInfo) error {
 			return apply2.CheckTxnAuth(s.authStore, ai, s.lessor, r)
 		}
-		// ... 省略 expensive request 告警 ...
+
+		defer func(start time.Time) {
+			txn.WarnOfExpensiveReadOnlyTxnRequest(s.Logger(), s.Cfg.WarningApplyDuration, start, r, resp, err)
+			trace.LogIfLong(traceThreshold)
+			success := err == nil
+			requestDurationSec.WithLabelValues("ReadonlyTxn", strconv.FormatBool(success)).Observe(time.Since(start).Seconds())
+		}(time.Now())
+
 		get := func() {
 			resp, _, err = txn.Txn(ctx, s.Logger(), r, s.Cfg.ServerFeatureGate.Enabled(features.TxnModeWriteWithSharedBuffer), s.KV(), s.lessor, false)
 		}
@@ -438,25 +443,20 @@ func uint64ToBigEndianBytes(number uint64) []byte {
 
 等待 ReadState 期间若 leader 变更，`requestCurrentIndex` 返回 `ErrLeaderChanged`；`LinearizableReadLoop` 通过 notifier 把错误交给本轮读，随后继续等待下一批请求。客户端可按自身重试策略重新发起读。
 
-3.7.2 还增加了 first-commit-in-term 重发与周期 retry：前者避免新 term 尚未提交日志时 ReadIndex 卡住，后者处理响应丢失或本地节点排队。旧请求的迟到响应会因 request ID 不在当前 map 中被忽略并计入 `slowReadIndex`，不会错误放行当前读。
-
-## Connection with raft.md
+v3.7.4 的 `requestCurrentIndex` 同时监听 first-commit-in-term 与周期 retry：前者避免新 term 尚未提交日志时 ReadIndex 卡住，后者处理响应丢失或本地节点排队。旧请求的迟到响应会因 request ID 不在当前 map 中被忽略并计入 `slowReadIndex`，不会错误放行当前读。
 
 | 层 | 文件 | 讲什么 |
 | :--- | :--- | :--- |
 | Raft 算法 | [raft.md](/docs/CS/Framework/etcd/raft.md) `## ReadIndex` | ReadIndex 四步、心跳确认、stale read 成因、`ReadState` / `readOnly` 结构 |
-| 服务端胶水 | 本文 / `etcdserver/read/read.go` | `Range` 如何触发、loop 如何聚合多读、如何等待 `ApplyWait`、leader 变更与重试如何返回 |
+| 服务端胶水 | 本文 / `server/etcdserver/read/read.go` | `Range` 如何触发、loop 如何聚合多读、如何等待 `ApplyWait`、leader 变更与重试如何返回 |
 
 一句话：raft.md 解释"leader 如何确认自己仍是 leader 且读 index 足够新"，本文解释"etcd 如何把该确认接到 `Range` / 只读 Txn，并批量放行并发读"。
 
 ## Links
 
-- [MVCC（状态机视图与 revision）](/docs/CS/Framework/etcd/MVCC.md)
-- [client（读请求的重试语义）](/docs/CS/Framework/etcd/client.md)
-- [etcd（总览与架构）](/docs/CS/Framework/etcd/etcd.md)
-- [request（get/put 消息处理全链路）](/docs/CS/Framework/etcd/request.md)
-- [watch（与读共享的 MVCC 状态）](/docs/CS/Framework/etcd/watch.md)
-- [watch（与读共享的 MVCC 视图）](/docs/CS/Framework/etcd/watch.md)
+- [client](/docs/CS/Framework/etcd/client.md)
+- [etcd](/docs/CS/Framework/etcd/etcd.md)
+- [watch](/docs/CS/Framework/etcd/watch.md)
 
 ## References
 
