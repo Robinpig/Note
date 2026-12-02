@@ -2,66 +2,127 @@
 
 Hermes 的工具系统遵循「**footprint ladder**」：先扩展现有代码 → CLI 命令 + Skill → service-gated tool（`check_fn` 回答可达性/opt-in，绝不在每会话暴露）→ 插件 → catalog 里的 MCP server → 最后才考虑新核心工具（fundamental、广有用、否则不可达）。核心工具因为随每次 API 调用下发，门槛最高。
 
-> 事实来源：`tools/AGENTS.md`、`tools/registry.py`、`toolsets.py`、`model_tools.py`、`tools/delegate_tool.py`。基线 main @ 2026-10-17。
+> 版本基线：main @ `7bdd2f4`（2026-11-29）源码级剖析。纠偏：toolset 列表、终端后端、delegation 默认值均以当前源码为准（旧笔记的 singularity 已不在 core 后端表；orchestrator 需显式开启）。
 
 ## Registry and Discovery
 
-`tools/registry.py` 零依赖、被每个工具文件 import；每个 `tools/*.py` 在 import 期调用 `registry.register()`。`model_tools.py::discover_builtin_tools()` 触发发现，`run_agent.py` / `cli.py` / `batch_runner.py` / `environments/` 消费之。任何带顶层 `registry.register()` 的 `tools/*.py` 都会被**自动 import**——没有手工 import 列表。一整个包的工具从 `tools/<pkg>/tool.py` 注册（discovery 只在包内扫这一个文件），包内其他文件天然是库。
+`tools/registry.py` 无依赖、被所有工具 import；每个 `tools/*.py` 在 import 期调用 `registry.register()` 声明 schema/handler/toolset/可用性；`model_tools.py` 导入 registry 并触发 `discover_builtin_tools()`，再由 `run_agent.py` / `cli.py` / `batch_runner.py` 消费。源码注释实证这个无环链：
 
-- 所有 handler 返回 **JSON 字符串**；唯一例外是「把像素交给模型」的工具，可返回多模态信封 `{"_multimodal": True, "content": [text, image_url…], "text_summary": str}`，图片路径必须走 `vision_tools._native_tool_result_images`，绝不用私有 vision 检查。
-- 加核心工具 = 2 个文件：`tools/your_tool.py`（定义 + `registry.register(name=…, toolset=…, handler=…, check_fn=…, requires_env=[…])`）+ `toolsets.py`（把名字加进 `_HERMES_CORE_TOOLS` 或新 toolset）。`_HERMES_CORE_TOOLS` 是每个平台基础 toolset 默认继承的捆绑集，不是死代码。
-- Schema 描述的「禁例」：不能点名其他 toolset 的工具（如 `browser_navigate` 写"prefer web_search"），跨引用在 `model_tools.py::get_tool_definitions()` 里动态注入。
-- **Paths 用 `display_hermes_home()`（schema 构建于 import 期，multiplex 下显示启动 home，仅显示用）；状态文件用 `get_hermes_home()`（call 期，绝不 `Path.home()/.hermes` 或模块常量）**，让每个被服务的 profile 拿到自己的状态。
+```python
+"""Central registry for all hermes-agent tools: each tool file calls ``registry.register()``
+at import to declare schema, handler, toolset membership and availability check;
+``model_tools.py`` queries the registry instead of keeping parallel data structures.
+Cycle-safe import chain: this module imports nothing from model_tools or tool files;
+tools/*.py import it at module level; model_tools.py imports both; run_agent/cli import
+model_tools."""
+```
 
-## Toolsets
+`register()` 在**注册期**就校验 schema（拒绝 list 型 parameters，避免污染每次 provider 请求而 400 在远离元凶处）：
 
-`toolsets.py` 单一 `TOOLSETS` 字典，精确 **28 个键**（官方文档明确「不要写死列表到测试里」）：
+```python
+def register(self, name, toolset, schema, handler, check_fn=None, ..., override=False, ...):
+    """Register a tool (called at import time by each tool file). ``override=True`` is an
+    explicit opt-in for plugins replacing a built-in implementation; without it,
+    cross-toolset shadowing is rejected."""
+    if not isinstance(schema, dict):
+        raise ValueError(f"Tool {name!r}: schema must be a dict, got {type(schema).__name__}")
+    params = schema.get("parameters")
+    if params is not None and not isinstance(params, dict):
+        raise ValueError(f"Tool {name!r}: schema['parameters'] must be an object (JSON Schema dict)")
+```
 
-`browser, clarify, code_execution, cronjob, debugging, delegation, discord, discord_admin, feishu_doc, feishu_drive, file, image_gen, kanban, memory, messaging, moa, rl, safe, search, session_search, skills, terminal, todo, tts, video, vision, web, yuanbao`。
+**所有 handler 返回 JSON 字符串**，除了交给模型像素的工具可返回多模态信封 `{"_multimodal": True, "content": [text, image_url…], "text_summary": str}`（`registry._normalize_handler_result` 只接受这个形状）。
 
-按能力分组（非官方分组，便于索引；仅归类、不臆测各 toolset 内部语义）：
+## Toolsets and Selection
 
-| 分组 | toolset 键 |
-| :--- | :--- |
-| 代码执行 | `terminal`, `code_execution`, `debugging`, `file` |
-| 检索与记忆 | `search`, `web`, `session_search`, `memory`, `vision`, `browser` |
-| 消息与平台集成 | `messaging`, `discord`, `discord_admin`, `feishu_doc`, `feishu_drive`, `yuanbao` |
-| 任务编排 | `cronjob`, `kanban`, `todo`, `delegation`, `rl`, `moa`, `safe` |
-| 多模态生成 | `image_gen`, `tts`, `video` |
-| 技能与澄清 | `skills`, `clarify` |
+单一 `TOOLSETS` dict。当前 key（源码 `tools/AGENTS.md`，测试不 assert 列表）：`browser, clarify, code_execution, cronjob, debugging, delegation, discord, discord_admin, file, image_gen, kanban, memory, messaging, moa, rl, safe, search, session_search, skills, terminal, todo, tts, video, vision, web`。`_HERMES_CORE_TOOLS` 是每个平台基础 toolset 继承的默认包（不是死代码）——包含 `web_search / web_extract / terminal / read_file / write_file / patch / search_files / vision_analyze / browser_exec / execute_code / delegate_task / cronjob_manage / kanban_* / computer_use / manage_connections` 等。
 
-> GUI 网关另有 `desktop_ui` / `project` 两个命名 toolset，经 `_load_enabled_toolsets(platform)` 折叠进，不出现在上面的核心 `TOOLSETS` 里（`tools/AGENTS.md`）。当 `browser.backend` 为 `browser-use` 时，`browser_exec` 取代其他 browser 工具。
+选择逻辑的关键：**disabled toolset 最后减去**，保证组合 toolset 重新启用时也不会带出被禁工具（issue #17309）：
 
-按平台启用/禁用：`hermes tools`（curses）或 `config.yaml` 的 `tools.<platform>.enabled/disabled`。
+```python
+def _select_tool_names(enabled_toolsets, disabled_toolsets, quiet_mode) -> set:
+    tools: set = set()
+    if enabled_toolsets is not None:
+        enabled = list(enabled_toolsets)
+        # Dispatcher-spawned kanban workers always get the lifecycle handoff tools
+        if (os.environ.get("HERMES_KANBAN_TASK") and not _is_delegated_child_context()
+                and _is_dispatcher_owned_worker() and "kanban" not in enabled):
+            enabled.append("kanban")
+        _apply_toolset_selection(tools, enabled, quiet_mode, disable=False)
+    ...
+    # Disabled toolsets are always subtracted LAST
+    if disabled_toolsets:
+        _apply_toolset_selection(tools, disabled_toolsets, quiet_mode, disable=True)
+    return tools
+```
 
-## Terminal Backends
+`check_fn` 结果在 `registry.py::_check_fn_cache` 里按 `hermes_home_key()` 进程级 TTL 缓存——一个进程服务多个 session 与多个 profile，探针必须经 `agent.secret_scope.get_secret` 读凭据，绝不裸 `os.getenv`（那会用启动 profile 的 `.env` 回答所有人）。
 
-工具的终端不在笔记本上裸跑，而是跑在 `tools/environments/` 的终端后端之一：`terminal_tool_backends.py` / `tool_backend_helpers.py` 列出 **local、docker、ssh、modal、daytona、singularity** 六种（README 另称含 Vercel Sandbox 共 7 种）。Modal / Daytona 提供 serverless 持久化——空闲休眠、按需唤醒，idle 近乎零成本。远程后端文件可见性问题在 mount 处修复，而非加工具。
+## Tool Dispatch
 
-## Browser, MCP, TTS
+`handle_function_call()` → `_execute_tool()` → `registry.dispatch()`。`_execute_tool` 负责把 task/session/conversation id 塞进 dispatch kwargs，并在 approval observability 上下文里经 tool-execution middleware 分发：
 
-- **Browser**：`browser_tool_*.py`（cdp / cloud / install / lifecycle / session / real_profile / vision）。原生 vision 嵌入是「历史」不是一次性载荷——`vision_tools._vision_analyze_native` 把图片烤进工具结果、之后每次 API 调用都重发；尺寸与重复策略在 `vision_tools_history_budget.py`（`vision: embed_target_bytes`、`max_calls_per_image`）。
-- **MCP 客户端**：`mcp_tool_*.py`（config / discovery / transport / registration / content / errors）。**MCP 信任是 per-profile 记录**：`mcp_tool_registration.py::_record_scope_trust` 按 home 建键；次级 profile 绝不采用启动 profile 对同一 server 名的信任（见 [Extensions](/docs/CS/AI/LLM/Agent/Product/Hermes/Extensions.md)）。
-- **TTS**：`tts_tool_providers.py` / `tts_command_provider.py`。
+```python
+def _execute_tool(function_name, function_args, original_args, ids, *, user_task,
+                  enabled_tools, skip_tool_execution_middleware) -> Any:
+    dispatch_kwargs = {"task_id": ids.task_id, "session_id": ids.session_id, "conversation_id": ids.conversation_id}
+    if function_name == "execute_code":
+        dispatch_kwargs["turn_id"] = ids.turn_id
+        # Prefer the caller's list so subagents can't overwrite the parent's tool set via the process-global.
+        dispatch_kwargs["enabled_tools"] = enabled_tools if enabled_tools is not None else _last_resolved_tool_names
+    ...
+    def _dispatch(next_args):
+        if is_connector_name(function_name):
+            return dispatch_connector_call(function_name, next_args, ids.tool_call_id, ids.turn_id, ids.task_id)
+        return registry.dispatch(function_name, next_args, **dispatch_kwargs)
+```
 
-## Every Spawn Goes Through One Env Builder
+`_last_resolved_tool_names` 是 `model_tools.py` 的进程全局；`tools/delegate_tool.py::_run_single_child()` 在子代理执行前后 save/restore 它——读取者可能在委托期间看到暂时陈旧的值。
 
-子进程（terminal、`execute_code`、后台进程、delegation 子、ACP/MCP stdio 子）的环境统一由 `environments/local.py::build_subprocess_env`（+ `hermes_constants.apply_subprocess_home_env` + `env_passthrough.py::resolve_passthrough_value`）构建。**为代表被服务 profile 行动的子进程**用 `served_profile_child_env(target_home=, inherit_credentials=)`：丢弃启动 profile 的 `.env` / `TERMINAL_*` 残留（`strip_launch_profile_env`），钉死目标 home，只叠加目标自己的密钥。`os.environ.copy()` 会钉死启动 profile；contextvars 不跨进程，所以要在 `Popen` 前解析。`UnscopedSecretError` 是 spawn-site bug，不是加 environ fallback 的理由。
+## Backends
 
-**后台进程 teardown 先通知父进程**：`process_registry_termination.py::ProcessTerminationMixin._terminate_host_pid` 先快照后代、只 SIGTERM 记录的父进程、等 `terminal.daemon_term_grace_seconds` 让其退出并收割子进程，再 SIGTERM 快照幸存者、最后 SIGKILL 仍无视两者的——绝不在父进程之前 SIGTERM 后代（否则浏览器 zygote 中途被杀会把 exit 0 变成 SIGTRAP core dump）。
+终端后端在 `tools/environments/`：local / docker / ssh / modal / daytona（外加 managed_modal；`terminal_tool_backends.py` 是 name→variant 表，新增后端 = 加 sibling 或表项，绝不 `elif on backend name`）：
 
-## Delegation: Subagents
+```python
+from tools.environments.docker import DockerEnvironment as _DockerEnvironment
+from tools.environments.local import LocalEnvironment as _LocalEnvironment
+from tools.environments.managed_modal import ManagedModalEnvironment as _ManagedModalEnvironment
+from tools.environments.modal import ModalEnvironment as _ModalEnvironment
+from tools.environments.ssh import SSHEnvironment as _SSHEnvironment
+```
 
-`tools/delegate_tool.py` 派生一个**隔离上下文 + 终端会话**的子代理；父进程等摘要，除非 `background=true`（返回 delegation id，经 async-delegation 完成队列回填）。形态：单发（`goal` + 可选 `context` / `toolsets`）或批处理（`tasks: […]`），并发由 `delegation.max_concurrent_children` 封顶（**默认 10**；异步派发超出部分同步跑，下限 1、无上限）。后台批处理默认作为一个完成返回；`delegation.independent_completions` 拆成完成**单元**（`delegate_tool_dispatch._units_of`）：同 `group` 的 task 合并报告，未分组的各自独立完成。
+每个 spawn 都经 `environments/local.py::build_subprocess_env` 构造环境；为 served profile 行动的子进程用 `served_profile_child_env(target_home=, inherit_credentials=)` 丢掉启动 profile 的 `.env` 残留（环境构造的集中化实现见 [Infrastructure](/docs/CS/AI/LLM/Agent/Product/Hermes/Infrastructure.md)）。后台进程 teardown **先信号父进程**（`process_registry_termination.py::_terminate_host_pid`：快照后代 → SIGTERM 记录的 parent → 等 `daemon_term_grace_seconds` 让它 reap 自己的子树 → 再 SIGTERM 幸存者 → SIGKILL 顽固者），绝不先杀后代（否则 Chromium zygote 中途被杀会 SIGTRAP core dump）。
 
-- **角色**：`leaf`（默认，无 `delegate_task`/`clarify`/`memory`/`send_message`/`cronjob`，保留 `execute_code`）与 `orchestrator`（保留 `delegate_task`，由 `delegation.orchestrator_enabled` 门控、受 `delegation.max_spawn_depth` **默认 1（扁平；2 才启用 orchestrator→leaf，3+ 更深）** 约束）。
-- 配置旋钮：`max_concurrent_children`、`independent_completions`、`max_spawn_depth`、`child_timeout_seconds`、`orchestrator_enabled`、`subagent_auto_approve`、`inherit_mcp_toolsets`、`max_iterations`。
-- **后台 delegation 是进程局部的**；必须跨重启存活的工作用 `cronjob` 或 `terminal(background=True, notify_on_complete=True)`。`heartbeat=N` 在同一次派生上发 `heartbeat` 事件（仅 delta 输出，`HEARTBEAT_MIN_SECONDS` 下限，所有会话共用一个 daemon 定时器线程）。
-- **Stop fan-out**：turn 的硬中断只触达 `_active_children`；后台单元在派发时即分离，所以每个 stop 表面（网关 `/stop` 忙/闲路径、TUI `session.interrupt`、ACP `cancel`、CLI `/stop` via `interrupt_all`）也调用 `async_delegation.interrupt_for_session`。深度 > 0 的 delegation 总是同步的，中断递归穿过子自己的 `_active_children` fan-out；被中断项的 `summary` 是子最后的真实 assistant 文本。
+Browser 用 CDP（`browser_exec` 经 browser-harness），CDP 端点优先级：operator `BU_CDP_*` > live `/browser connect` > `BROWSER_CDP_URL` > hybrid `::local` sidecar > cloud > local。MCP 客户端在 `mcp_tool_*.py`；MCP trust 是 **per-profile 记录**（`_record_scope_trust` 按 home 记，次级不继承启动 profile 的 trust）。
 
-## Approval and Floors
+## Delegation
 
-`tools/approval*.py` 覆盖命令审批：`approval`（门面）、`approval_context`、`approval_detection`、`approval_floors`（基线门槛）、`approval_gateway_wait`、`approval_human_wait`、`approval_prompt`、`approval_smart`（分类器）、`approval_yolo`。`security.tirith_*` 在执行前扫描同形异义 URL、pipe-to-shell、终端注入、环境变量篡改，`tirith_fail_open` 控制不可用时是否放行。详见 [Memory](/docs/CS/AI/LLM/Agent/Product/Hermes/Memory.md) 的 secret scope 与 [Hermes](/docs/CS/AI/LLM/Agent/Product/Hermes/Hermes.md) 的「能力属于会话而非进程」原则。
+`tools/delegate_tool.py` 用隔离上下文 + 独立终端会话 spawn 子代理。形状：单任务（`goal` + 可选 `context`/`toolsets`）或批量（`tasks: [...]`，并发受 `delegation.max_concurrent_children` 限制，默认 10）。角色二选一：
+
+```python
+_ROLES = frozenset({"leaf", "orchestrator"})
+def _normalize_role(r):
+    r_norm = str(r).strip().lower() if r else "leaf"
+    if r_norm not in _ROLES:
+        logger.warning("Unknown delegate_task role=%r, coercing to 'leaf'", r)
+        return "leaf"
+```
+
+- **leaf**（默认）：没有 `delegate_task` / `clarify` / `memory` / `send_message` / `cronjob`，保留 `execute_code`。
+- **orchestrator**：保留 `delegate_task`，但需 `delegation.orchestrator_enabled` 开启且受 `delegation.max_spawn_depth`（默认 1）约束。源码实证——role 参数被忽略，实际 role 由开关 + 深度决定：
+
+```python
+role: str = "leaf",
+# depth budget remains below max_spawn_depth. The `role` arg is ignored.
+max_spawn = _get_max_spawn_depth()
+effective_role = "orchestrator" if _get_orchestrator_enabled() and child_depth < max_spawn else "leaf"
+```
+
+配置键在 `delegation:` 下：`max_concurrent_children, independent_completions, gateway_mode, max_spawn_depth, child_timeout_seconds, orchestrator_enabled, subagent_auto_approve, ...`。**Stop fan-out**：一个 turn 的硬中断只到 `_active_children`；后台 unit 在 dispatch 时被 detach、故意存活（Teknium ruling：后台子代理独立于 spawn 它的对话）。只有显式 `/stop` 与 session close/reset 才结束它们。深度 >0 的委托总是同步。
+
+## Approval
+
+`tools/approval.py` 维护 session/permanent 两级批准集（`_session_approved` / `_permanent_approved_by_home`）。有 **denial breaker**：一个 session 连续 N 次 guardian DENY（默认 3，0 禁用）后，拒绝消息升级为 hard-stop。schema 描述禁止点名其他 toolset 的工具（那些工具可能不可用，模型会幻觉调用）——跨引用在 `model_tools.py::get_tool_definitions()` 里动态加入。
 
 ## Links
 
@@ -69,11 +130,11 @@ Hermes 的工具系统遵循「**footprint ladder**」：先扩展现有代码 �
 - [Architecture](/docs/CS/AI/LLM/Agent/Product/Hermes/Architecture.md)
 - [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Hermes/AgentLoop.md)
 - [Skills](/docs/CS/AI/LLM/Agent/Product/Hermes/Skills.md)
-- [Memory](/docs/CS/AI/LLM/Agent/Product/Hermes/Memory.md)
 - [Extensions](/docs/CS/AI/LLM/Agent/Product/Hermes/Extensions.md)
 
 ## References
 
-- [Hermes Agent tools/AGENTS.md](https://github.com/NousResearch/hermes-agent/blob/main/tools/AGENTS.md)
-- [Hermes Agent Tools & Toolsets 文档](https://hermes-agent.nousresearch.com/docs/user-guide/features/tools)
-- [Hermes Agent 添加工具文档](https://hermes-agent.nousresearch.com/docs/developer-guide/adding-tools)
+- [Hermes tools 开发规范（tools/AGENTS.md）](https://github.com/NousResearch/hermes-agent/blob/main/tools/AGENTS.md)
+- [Hermes registry.py（main）](https://github.com/NousResearch/hermes-agent/blob/main/tools/registry.py)
+- [Hermes delegate_tool.py（main）](https://github.com/NousResearch/hermes-agent/blob/main/tools/delegate_tool.py)
+- [Hermes 添加工具文档](https://hermes-agent.nousresearch.com/docs/developer-guide/adding-tools)

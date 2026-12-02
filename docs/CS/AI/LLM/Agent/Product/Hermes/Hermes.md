@@ -1,65 +1,106 @@
 ## Introduction
 
-Hermes Agent（"The agent that grows with you"）是 **Nous Research 开源、MIT 许可的自进化个人 AI agent**：同一套 agent core 跑在 CLI、TUI、消息网关（Telegram / Discord / Slack 等约 27 个平台）、Electron 桌面端上；它**跨会话持续沉淀记忆与 Skill**，用任意模型（Nous Portal / OpenRouter / OpenAI / Anthropic / 自托管 endpoint 等 40+ 个 model-provider 插件），并在本地硬件或云端 24/7 运行。
+Hermes Agent（"The agent that grows with you"）是 **Nous Research 开源、MIT 许可的自进化个人 AI agent**：同一套 agent core 跑在 CLI、TUI、Electron 桌面端、Web dashboard、ACP 编辑器与消息网关（25+ 平台插件）上；它**跨会话持续沉淀记忆与 Skill**，用任意模型（Nous Portal / OpenRouter / OpenAI / Anthropic / 自托管 endpoint 等 provider 插件），并在本地或云端 24/7 运行。
 
-> 事实基线：本文为 **main 分支 @ 2026-10-17 的源码剖析**（仓库 `NousResearch/hermes-agent`，创建于 2025-07-22）。`pyproject.toml` 的 `version` 字段是占位 `0.0.0`——版本由独立的 config schema 版本管理，结论全部来自源码与仓库各级 `AGENTS.md`。GitHub API 同日显示约 **25.4 万 stars / 5.5 万 forks**（数值异常高，可能反映极强的社区热度，或承接了 OpenClaw 生态的动量；`hermes claw migrate` 命令可一键导入 OpenClaw 的设置/记忆/Skill/密钥，见 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)）。
+> 版本基线：本文为 **main @ `7bdd2f4`（2026-11-29）** 的源码级剖析（仓库 `NousResearch/hermes-agent`，本地镜像 `E:/Projects/hermes-agent-src`，codegraph 索引 2171 文件 / 78183 节点）。`pyproject.toml` 的 `version` 是占位 `0.0.0`——版本由独立 config schema 管理。此前基线（2026-10-17）关于「34 个 turn_*.py 顺序阶段」的描述已过时，当前 turn 循环是 `_run_phase()` 驱动的**阶段裁决机**（见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Hermes/AgentLoop.md)）。
 
-它和本库 [Practice/Hermes](/docs/CS/AI/LLM/Agent/Practice/Hermes.md) 是同一对象的两面：那篇把它当 **Self-Evolving 的落地标本**（三层记忆、后台复盘、自主建 Skill），本家族则从**工程实现**角度做源码级拆解。两条不变式贯穿全部设计：
+源码里三条反直觉点贯穿全部设计，是理解任何子系统的透镜（来自仓库根 `AGENTS.md`）：
 
-- **每会话 prompt 缓存神圣不可侵犯**——会话期间不改历史上下文、不换 toolset、不重载记忆、不重建系统提示；唯一允许的上下文变更是压缩。
-- **核心窄腰，能力在边缘**——每个核心工具都会随每次 API 调用发出，所以新能力应走 CLI 命令 + Skill、service-gated tool 或插件，而非塞进 core。
+- **每会话 prompt 缓存神圣不可侵犯**——会话期间不改历史上下文、不换 toolset、不重载记忆、不重建系统提示；唯一例外是压缩。任何中途注入都走 **user message 或 tool result**，绝不碰 system prompt。
+- **核心窄腰，能力在边缘**——每个模型工具随每次 API 调用下发，新增 core 工具门槛极高；能力应按 `footprint ladder` 逐层外移（extend → CLI+skill → service-gated tool → plugin → MCP catalog → 最后是 core tool）。
+- **表面能力属于会话，不属于进程**——一个只在「对面是谁」才有意义的工具（桌面面板、应用内浏览器、消息反应）必须由 session 的 platform 决定加载，绝不能用 `HERMES_DESKTOP=1` 之类的 env 开关（client 与 backend 可能在不同机器）。
 
-## Installation
+它和本库 [Practice/Hermes](/docs/CS/AI/LLM/Agent/Practice/Hermes.md) 是同一对象的两面：那篇把它当 **Self-Evolving 的落地标本**（三层记忆、后台复盘、自主建 Skill），本家族从**工程实现**角度做源码级拆解。
 
-一行安装（Linux / macOS / WSL2）：
+## Architecture
 
-```bash
-curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+主链路是 [Architecture](/docs/CS/AI/LLM/Agent/Product/Hermes/Architecture.md)：三层骨架（入口层 / 核心层 / 后端层）+ facade-siblings 模式 + 三条不变式，四套表面共享同一 core。整体调用拓扑：
+
+```dot
+digraph HermesArch {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  subgraph cluster_surface {
+    label="入口层 / Surfaces";
+    cli [label="CLI + TUI\ncli.py + ui-tui"];
+    gw [label="Messaging Gateway\ngateway/ (25+ 平台)"];
+    desk [label="Desktop / Web / ACP\nElectron + tui_gateway"];
+  }
+
+  subgraph cluster_core {
+    label="核心层 / Narrow-Waist Core";
+    agent [label="AIAgent facade\nrun_agent.py"];
+    loop [label="turn 循环\nconversation_loop.py\n_run_phase 裁决机"];
+    prompt [label="Prompt Builder\nsystem_prompt.py"];
+    tools [label="Tool Dispatch\nmodel_tools.py + registry.py"];
+    model [label="Provider Resolution\n18+ provider 插件"];
+  }
+
+  subgraph cluster_evolve {
+    label="自进化闭环 / Evolve";
+    review [label="background_review\n每轮后 fork 复盘"];
+    curator [label="curator\nSkill active/stale/archived"];
+    memory [label="memory_provider\n记忆 + FTS5 召回"];
+  }
+
+  subgraph cluster_backend {
+    label="后端层 / Backends";
+    persist [label="persistence/\nSessionDB + SQLite FTS5"];
+    terminal [label="terminal backends\nlocal/docker/ssh/modal/daytona"];
+    plugin [label="plugins/ + MCP\n能力在边缘"];
+  }
+
+  cli -> agent;
+  gw -> agent;
+  desk -> agent;
+  agent -> loop;
+  loop -> prompt;
+  loop -> tools;
+  tools -> model;
+  loop -> review;
+  review -> curator;
+  loop -> memory;
+  memory -> persist;
+  tools -> terminal;
+  tools -> plugin;
+}
 ```
 
-Windows（原生 PowerShell，无需 WSL）：
+三条不变式与 footprint ladder 的原文（仓库根 `AGENTS.md`）：
 
-```powershell
-iex (irm https://hermes-agent.nousresearch.com/install.ps1)
+```markdown
+- **Per-conversation prompt caching is sacred.** Mutating past context, swapping toolsets,
+  reloading memories or rebuilding the system prompt mid-conversation breaks the cached prefix and
+  multiplies the user's cost; the ONE exception is context compression.
+- **The core is a narrow waist; capability lives at the edges.** Every model tool is sent on
+  every API call, so the bar for a new *core* tool is high.
+
+**Footprint ladder** (take the highest rung that solves it): extend existing code → CLI command +
+skill → service-gated tool (`check_fn` answers reachability/opt-in, never per-session surface) →
+plugin → MCP server in the catalog → new core tool (fundamental, broadly useful, unreachable
+otherwise).
 ```
-
-Android / Termux 走签名 APT 仓库（`stable` + `canary` 双通道，含 Python / Node.js / TUI）。安装器把 Python 3.14、Node.js、ripgrep、FFmpeg 与依赖托管给内置的 **PM**（基于 `uv` 的包/环境管理器）统一管理；Git 缺失时 staging 经校验的 Git for Windows 到 Hermes 工具目录，不替换系统 Git。装完 `source ~/.bashrc && hermes` 即可。
-
-## Common Commands
-
-| 命令 | 作用 |
-| :--- | :--- |
-| `hermes` | 启动交互式 TUI（多行编辑、slash 补全、对话历史、中断重定向、流式工具输出） |
-| `hermes model` | 切换 LLM provider / model，无代码改动、无锁定 |
-| `hermes tools` | 配置启用的 toolset（curses 交互） |
-| `hermes config set/get <NAME>` | 读写 `config.yaml` / `.env` 中的配置项 |
-| `hermes gateway` | 启动消息网关（`gateway setup` + `gateway start`），从 Telegram / Discord / Slack / WhatsApp / Signal / Email 等对话 |
-| `hermes setup` | 全量配置向导（含从 OpenClaw 迁移检测） |
-| `hermes claw migrate` | 从 OpenClaw 导入设置 / 记忆 / Skill / API 密钥（支持 `--dry-run` / `--preset`） |
-| `hermes update` | 事务化升级（plan → snapshot → apply → restart → verify → report） |
-| `hermes doctor` | 诊断安装与配置问题 |
-
-CLI 与网关共享大量 slash 命令（`/new`、`/model`、`/personality`、`/retry`、`/compress`、`/skills`、`/stop`、`/usage` 等）；`/model [provider:model]`、`/compress`、`/usage` 在两个界面通用。
 
 ## The Nine Companion Volumes
 
-主链路是 [Architecture](/docs/CS/AI/LLM/Agent/Product/Hermes/Architecture.md)：三层骨架（入口层 / 核心层 / 后端层）+ facade-siblings 模式 + 两条不变式，四套表面（CLI / TUI / 网关 / 桌面端）共享同一 core。围绕它展开八个专题：
+围绕主链路展开八个专题（均为源码级拆解）：
 
-- **[AgentLoop](/docs/CS/AI/LLM/Agent/Product/Hermes/AgentLoop.md)**——`AIAgent` facade 与 `conversation_loop`；turn 被拆成 34 个 `turn_*.py` 阶段文件；同步循环、`max_iterations=500`、OpenAI 消息格式、两条消息流不变式（字节稳定的 system prompt / 严格角色交替）、压缩双层级（网关 85% + agent 50%）、模型/aux 解析与 side-LLM 路由。
-- **[Tools](/docs/CS/AI/LLM/Agent/Product/Hermes/Tools.md)**——`registry` 导入期自发现、精确 28 个 toolset（按能力分组表）、6 种终端后端（local / docker / ssh / modal / daytona / singularity，README 另称含 Vercel Sandbox 共 7）、browser（CDP / cloud）、MCP 客户端、TTS、delegation 子代理（默认并发 10、最大深度 1（扁平；2 才启用 orchestrator→leaf））、approval 与「能力属于会话而非进程」原则。
-- **[Skills](/docs/CS/AI/LLM/Agent/Product/Hermes/Skills.md)**——两套 surface（`skills/` 内置 13 类 + `optional-skills/` 23 类，默认不激活）；`SKILL.md` frontmatter 兼容 agentskills.io 开放标准；作者规范（description ≤ 60 字）；curator 生命周期（`agent/curator.py` 后台维护、只归档不删除、pinned 豁免），即自进化闭环的 Skill 侧。
-- **[Memory](/docs/CS/AI/LLM/Agent/Product/Hermes/Memory.md)**——三层记忆；持久化 memory provider 插件（含 Honcho 辩证式用户建模）；`state.db` 的 SQLite **FTS5 全文检索**（自带 CJK 分词原生扩展 `native/fts5_cjk`）；`hermes_state_*.py` 的 SessionDB 家族；secret scope 与多 profile 隔离。
-- **[Gateway](/docs/CS/AI/LLM/Agent/Product/Hermes/Gateway.md)**——单一网关进程接约 27 个平台适配器 + `api_server`（OpenAI 兼容 `/v1` 路由）+ webhook + A2A；双消息守卫、流式投递契约、`/login`（仅配对 DM）、profile scope 与 token 锁、multiplex 多 profile 同进程服务。
-- **[Evolve](/docs/CS/AI/LLM/Agent/Product/Hermes/Evolve.md)**——自进化闭环（Hermes 的灵魂）：每轮后的 **background review**（fork 复盘）、**curator** 的 active/stale/archived 状态机（7 天周期、只归档不删、pinned 豁免）、**`/learn`** 把任意来源蒸馏成 Skill（8 段 authoring 标准 + book-to-skill 布局）、**learning graph** 桌面学习可视化、**periodic scheduler** 全进程单一定时器、**skill bundles** 多 Skill 别名。
-- **[Extensions](/docs/CS/AI/LLM/Agent/Product/Hermes/Extensions.md)**——插件种类（general / memory / model-provider / context-engine / image-gen / platform）与「插件不碰 core」铁律；`plugin-catalog/` 646 个社区插件；42 个 model-provider、65 个 optional-mcp；`cron`（含 kanban 多 agent 工作队列）与 context files。
-- **[Infrastructure](/docs/CS/AI/LLM/Agent/Product/Hermes/Infrastructure.md)**——差异化硬基建：`native/fts5_cjk`（C 写 FTS5 扩展，unicode61 + CJK bigram，自带 sqlite 头）、`pm`（uv 系包管理器 + 14 天 release-age 护栏）、`docker/`（s6-rc 监管 + tini + 多层 entrypoint）、`acp_adapter/`（ACP 协议适配层）。
+- **[AgentLoop](/docs/CS/AI/LLM/Agent/Product/Hermes/AgentLoop.md)**——`AIAgent` facade 与 `conversation_loop.run_conversation`；turn 由 `_run_phase()` 驱动阶段机（break/continue/return 裁决），`max_iterations=500`、OpenAI 消息格式、两条消息流不变式（字节稳定的 system prompt / 严格角色交替）、压缩双层级（网关 85% + agent 50%）、aux side-LLM 路由。
+- **[Tools](/docs/CS/AI/LLM/Agent/Product/Hermes/Tools.md)**——`registry` 导入期自发现、`_HERMES_CORE_TOOLS` 窄腰、`check_fn` service-gate、toolset 按会话加载、终端五后端（local/docker/ssh/modal/daytona）、browser CDP、MCP、delegation 子代理（默认并发 10、深度 1；orchestrator 需显式开启）、approval。
+- **[Skills](/docs/CS/AI/LLM/Agent/Product/Hermes/Skills.md)**——两套 surface（`skills/` 内置 + `optional-skills/` 不默认激活）；`SKILL.md` frontmatter 兼容 agentskills.io；HARDLINE authoring 标准；curator 的 active/stale/archived 状态机（只归档不删、pinned 豁免）。
+- **[Memory](/docs/CS/AI/LLM/Agent/Product/Hermes/Memory.md)**——`memory_provider` ABC + orchestrator；持久化 SessionDB（SQLite + FTS5，自带 CJK bigram 扩展）；secret scope 与多 profile 隔离。
+- **[Gateway](/docs/CS/AI/LLM/Agent/Product/Hermes/Gateway.md)**——单进程接 25+ 平台适配器 + API Server（OpenAI 兼容 `/v1`）+ webhook + A2A；两道消息守卫、stream-is-the-message 四条投递契约、`/login`、profile scope 与 multiplex。
+- **[Evolve](/docs/CS/AI/LLM/Agent/Product/Hermes/Evolve.md)**——自进化闭环（Hermes 的灵魂）：每轮后的 `background_review` fork 复盘、curator 状态机、`/learn` 蒸馏 Skill、schedule/periodic、skill bundles。
+- **[Extensions](/docs/CS/AI/LLM/Agent/Product/Hermes/Extensions.md)**——插件种类（general / memory / model-provider / context-engine / image-gen / platform）与「插件不碰 core」铁律；`plugin-catalog/`；`cron`（含 kanban 多 agent 队列）、context files、i18n。
+- **[Infrastructure](/docs/CS/AI/LLM/Agent/Product/Hermes/Infrastructure.md)**——差异化硬基建：`pm`（uv 系包管理器 + 3 天 release-age 护栏）、SessionDB/FTS5 检索、`acp_adapter/`（IDE 驱动 + 审批桥接）、`hermes_platform`。（纠偏：旧说法的 `native/fts5_cjk` 与 docker s6+tini 结构在当前 main 源码树未发现，见该篇。）
 
 ## Positioning and Boundary
 
 与同族产品对照，Hermes 的差异化是 **local-first、model-agnostic、跨会话持久进化**：
 
-- 对比 **[OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)**：两者都走本地优先的个人助手网关，Hermes 在记忆/Skill 自进化与多模型广度上走得更远（42 provider vs OpenClaw 以少量原生平台为主），并显式提供 OpenClaw 迁移路径。
-- 对比 **[Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)**：后两者绑定单一模型厂商、重在工具闭环与执行安全；Hermes 不绑厂商，重在跨会话的记忆与 Skill 沉淀，且以「可靠设计」为卖点——Nous Research 人工筛选并压测随附的每项 Skill/工具/插件，让 30B 级本地模型也能开箱即用。
+- 对比 **[OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)**：两者都走本地优先的个人助手网关，Hermes 在记忆/Skill 自进化与多模型广度上走得更远，并显式提供 `hermes claw migrate` 迁移路径。
+- 对比 **[Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md)**：后两者绑定单一模型厂商、重在工具闭环与执行安全；Hermes 不绑厂商，重在跨会话的记忆与 Skill 沉淀，且以「可靠设计」为卖点，让 30B 级本地模型也能开箱即用。
 - 对比 **[DSH](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)**：DSH 哲学最激进（一切皆插件、无特权内核）；Hermes 则是「窄腰核心 + 边缘插件」，core 刻意小、扩展走插件/Skill/MCP。
 
 它属于 [Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) 的「上下文 / 记忆进化 + Harness 级轻量结构进化」完整落地：Skill 创建与 patch 是 Harness 层轻量结构进化，**不更新权重，不属于参数进化**。可靠 Evolve Loop 仍需治理（成功率/成本/人工反馈/回归测试），见 Practice 篇。
@@ -69,14 +110,14 @@ CLI 与网关共享大量 slash 命令（`/new`、`/model`、`/personality`、`/
 - [Architecture](/docs/CS/AI/LLM/Agent/Product/Hermes/Architecture.md)
 - [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Hermes/AgentLoop.md)
 - [Tools](/docs/CS/AI/LLM/Agent/Product/Hermes/Tools.md)
-- [Skills](/docs/CS/AI/LLM/Agent/Product/Hermes/Skills.md)
 - [Evolve](/docs/CS/AI/LLM/Agent/Product/Hermes/Evolve.md)
+- [Memory](/docs/CS/AI/LLM/Agent/Product/Hermes/Memory.md)
 - [Infrastructure](/docs/CS/AI/LLM/Agent/Product/Hermes/Infrastructure.md)
 
 ## References
 
-- [Hermes Agent 官方仓库（NousResearch/hermes-agent）](https://github.com/NousResearch/hermes-agent)
-- [Hermes Agent 文档](https://hermes-agent.nousresearch.com/)
-- [Hermes Agent 安装脚本](https://hermes-agent.nousresearch.com/install.sh)
+- [Hermes Agent 官方仓库（NousResearch/hermes-agent, main @ 7bdd2f4）](https://github.com/NousResearch/hermes-agent)
+- [Hermes Agent 开发文档（developer-guide）](https://hermes-agent.nousresearch.com/docs/developer-guide/)
+- [Hermes Agent 文档站](https://hermes-agent.nousresearch.com/)
 - [agentskills.io（Skill 开放标准）](https://agentskills.io)
 - [Honcho（辩证式用户建模）](https://github.com/plastic-labs/honcho)

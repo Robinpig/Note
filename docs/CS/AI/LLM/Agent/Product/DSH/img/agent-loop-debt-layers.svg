@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="300" viewBox="0 0 680 300" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Agent Loop · 五层收口语义</title>
+  <rect x="0" y="0" width="680" height="300" fill="#FFFFFF"/>
+  <text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">"什么时候停" 分成五层，而不是一个 hasToolCalls</text>
+
+  <rect x="40" y="52" width="600" height="38" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="60" y="71" text-anchor="start" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">1 · 模型请求结束</text>
+  <text x="220" y="71" text-anchor="start" dominant-baseline="central" font-size="11" fill="#5F5E5A">finish.reason：正常 / 工具 / max-tokens / 错误 / 取消</text>
+
+  <rect x="40" y="98" width="600" height="38" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="60" y="117" text-anchor="start" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">2 · step 结束</text>
+  <text x="220" y="117" text-anchor="start" dominant-baseline="central" font-size="11" fill="#5F5E5A">一次模型调用 + 整批工具；欠回访则 step 完而 turn 未完</text>
+
+  <rect x="40" y="144" width="600" height="38" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
+  <text x="60" y="163" text-anchor="start" dominant-baseline="central" font-size="12" font-weight="500" fill="#0C447C">3 · turn 结束</text>
+  <text x="220" y="163" text-anchor="start" dominant-baseline="central" font-size="11" fill="#185FA5">模型债务 + 消息债务双清零</text>
+
+  <rect x="40" y="190" width="600" height="38" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="60" y="209" text-anchor="start" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">4 · driver activity 结束</text>
+  <text x="220" y="209" text-anchor="start" dominant-baseline="central" font-size="11" fill="#5F5E5A">一个 driver 连跑多个 turn，队列耗尽回 idle</text>
+
+  <rect x="40" y="236" width="600" height="38" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="60" y="255" text-anchor="start" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">5 · 长期工作流结束</text>
+  <text x="220" y="255" text-anchor="start" dominant-baseline="central" font-size="11" fill="#5F5E5A">Goal Driver 在 idle 检查持久 Goal 开新 turn</text>
+
+  <text x="40" y="292" font-size="11" fill="#888780">idle 只描述当前 activity，不回答长期目标是否完成</text>
+</svg>

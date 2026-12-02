@@ -161,6 +161,7 @@ export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhi
 - [Providers：Provider 与模型目录](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)
 - [Tools：工具系统](/docs/CS/AI/LLM/Agent/Product/Pi/Tools.md)
 - [TUI：终端渲染机制](/docs/CS/AI/LLM/Agent/Product/Pi/TUI.md)
+- [Configuration：设置优先级与持久化](/docs/CS/AI/LLM/Agent/Product/Pi/Configuration.md)
 
 ## References
 

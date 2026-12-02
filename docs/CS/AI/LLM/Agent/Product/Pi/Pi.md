@@ -180,6 +180,10 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 **五个基础能力包**（本次补齐，均在枢纽 Packages 表挂入口）：[Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) 是跨进程对象 + 插件热替换运行时、`pi-durable` 的底座——注意它没有 `service/` / `rpc/` 目录，facet 只声明不执行；[Schema](/docs/CS/AI/LLM/Agent/Product/Pi/Schema.md) 把 JSON Schema 编成闭包做到无 eval，是工具参数校验的落点（TypeBox 超集特性已失效）；[TUI](/docs/CS/AI/LLM/Agent/Product/Pi/TUI.md) 用行级字符串比较做差分渲染，变化滚出可视区即全量重绘；[MCP](/docs/CS/AI/LLM/Agent/Product/Pi/MCP.md) 自研 JSON-RPC + 四 transport，只有 OAuth 改编自官方 SDK；[Telemetry](/docs/CS/AI/LLM/Agent/Product/Pi/Telemetry.md) 是厂商中立契约 + 内存参考，schema 只做编译期类型、运行时零校验。
 
+**从用户行为下探到实现层**：[Session Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/SessionRuntime.md) 补上会话装配与压缩实现——runtime 持有「session + cwd-bound services」整体替换，压缩是纯函数、结果作为 compaction entry 追加；[Configuration](/docs/CS/AI/LLM/Agent/Product/Pi/Configuration.md) 讲 global/project 双层设置、未信任项目整层失效、以及「只写改动字段」的并发安全持久化；[Model Resolution](/docs/CS/AI/LLM/Agent/Product/Pi/ModelResolution.md) 把用户给的字符串变成 provider + model + thinking 级别，并与扩展注入的 provider 组合；[Modes and RPC](/docs/CS/AI/LLM/Agent/Product/Pi/ModesAndRpc.md) 讲四种外壳如何共享一个内核、严格 JSONL 分帧为何不用 readline、以及扩展 UI 怎样桥接给外部客户端。
+
+**再往下一层是协议与生态**：[Stream Normalization](/docs/CS/AI/LLM/Agent/Product/Pi/StreamNormalization.md) 把几十家 provider 的原生流归一成 `AssistantMessageEvent`，`partial` 是共享累积对象而非快照；[Auth and Images](/docs/CS/AI/LLM/Agent/Product/Pi/AuthAndImages.md) 讲凭据所有权、按 provider 串行化的刷新，以及图像生成那条完全独立的 API 支路；[Evals](/docs/CS/AI/LLM/Agent/Product/Pi/Evals.md) 是架在 `vitest-evals` 上的文档增益评测，只有 `*.docs.eval.ts` 走两臂配对；[Experimental Apps](/docs/CS/AI/LLM/Agent/Product/Pi/ExperimentalApps.md) 记录 p2/p3 的实验设计——乐观 UI、reload loop、Pi Roam 方向，**都是设计文档而非已发布能力**。
+
 ## Trade-offs
 
 - **上手快但需自己配置**：安装一条命令，但不像 [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) 那样开箱带 Plan mode、子 agent、审批框——这些在 Pi 里要么装包要么写扩展。
@@ -209,6 +213,7 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 - [MCP](/docs/CS/AI/LLM/Protocol/MCP.md) — Pi 内置 MCP 客户端的外部协议面
 - [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) — agent 主循环原理专项
 - [Chord / Schema / TUI / MCP / Telemetry](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) — 五个基础能力包的分册入口（从 Chord 互链可达其余四篇）
+- [SessionRuntime / Configuration / ModelResolution / ModesAndRpc](/docs/CS/AI/LLM/Agent/Product/Pi/SessionRuntime.md) — 实现层四册（互链可达）；从其中的 StreamNormalization 再进协议与生态四册（StreamNormalization / AuthAndImages / Evals / ExperimentalApps）
 
 ## References
 

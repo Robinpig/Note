@@ -725,6 +725,8 @@ Nacos 与 etcd 定位有交集也有分野：etcd 是**通用的强一致 KV 协
 
 **选型**：要配置中心 + 注册中心开箱即用（尤其 Spring Cloud Alibaba / Dubbo）→ Nacos；要云原生通用协调底座、K8s 后端、或需要 Txn 原子事务与线性一致读 → etcd。两者都常被拿来和 ZooKeeper、Consul 比较（见 [etcd 横向对照](/docs/CS/Framework/etcd/compare.md)）。
 
+配置中心只负责可靠分发配置；把 Nacos 中的线程池参数落到 JUC 执行器，并补充容量、活跃度与拒绝告警，是 [Hippo4j](/docs/CS/Framework/Hippo4j.md) 配置模式进一步解决的问题。
+
 ## Links
 
 - [Nacos 目录索引](/docs/CS/Framework/nacos/README.md)

@@ -1,16 +1,41 @@
-> 版本基线：v0.2.2-rc.3（`E:/Projects/deepseek-harness-dsh-v0.2.2-rc.3`）。`packages/tool/` 不存在——工具核心在 `core/tools`，执行器在 `tool-executor-native` / `tool-executor-ptc`，审批在 `interaction/user-approval`，loop guard 在 `guard/`。
-
 ## Introduction
 
-工具系统是 DSH "能力接缝"最完整的样本：注册表（`ctx.tools`）只认契约，执行器是可替换 provider，审批与 guard 是挂在事件 seam 上的策略。工具从注册到结果回流经过一条严格管线，同时保持"换 provider 不动 loop"。
+> [!NOTE]
+>
+> 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-> 版本基线：v0.2.2-rc.3。
+工具系统是 DSH "能力接缝"最完整的样本：注册表（`ctx.tools`）只认契约，执行器是可替换 provider，审批与 guard 是挂在事件 seam 上的策略。工具从注册到结果回流经过一条严格管线，同时保持"换 provider 不动 loop"。
 
 几个反直觉的点：
 
 - **审批没有"永久授权"**：结果词汇只有 `allowed-once` / `rejected` / `cancelled` / `unavailable`，没有 allow-always、记住的规则或授权存储。
 - **"并行"只并行工具 body**：策略（pre-execute）与结果提交（post-execute/落库）严格按模型顺序；并发分类 fail-closed——只有 `isConcurrencySafe === true` 才并行。
 - **`timeoutMs` 只是声明**：注册表从不强制执行，真正的 deadline 由 `tools/execute` 包装层 timeout-policy 协作式读取 `exec.signal`，忽略信号的工具不会被引擎硬杀；fs 的 read/write/edit 干脆不设超时。
+
+## Mechanism at a Glance
+
+```dot
+digraph ToolPipeline {
+  rankdir=TB;
+  node [shape=box, style=rounded];
+
+  resolve [label="resolve()\n按 when(context) 冻结准入工具集"];
+  pre [label="tools/pre-execute waterfall\nallow / deny / ask / guard"];
+  ask [label="approval/request\nallowed-once"];
+  body [label="tools/execute waterfall\n只有 body 并发"];
+  pool [label="滚动并行池\ncommitReady 按序提交"];
+  post [label="tools/post-execute\n内容投影 + finalize"];
+  result [label="tools/result emit\n只读"];
+
+  resolve -> pre;
+  pre -> ask [label="ask"];
+  ask -> body [label="allow"];
+  pre -> body [label="allow"];
+  body -> pool;
+  pool -> post;
+  post -> result;
+}
+```
 
 ## Tool Catalog
 
@@ -266,6 +291,19 @@ seam 三角色以工具执行器为例：
 
 把 YAML 里的 native executor 换成 PTC executor，loop 零改动——PTC 只把 `describe` 改成只暴露 `run_code` 并生成 TS SDK，审批与 guard 原样复用。这就是"换 provider 不动 loop"的本质：loop 只认服务契约与事件 seam。
 
+## Why This Shape
+
+- **契约与 provider 分离**：`ctx.tools` 只认 `ToolExecutor` 契约，dispatch 时才按作用域链晚绑定。把 YAML 里的 native executor 换成 PTC executor，loop 零改动——PTC 只把 `describe` 改成暴露 `run_code`。
+- **策略与提交串行、body 并行**：审批、guard、结果落库若也并发，模型给的工具顺序与日志顺序就会错乱，`tool/result` 无法与 `tool-call` 配对。滚动池只重叠 body，提交仍按模型顺序。
+- **guard 只能 deny**：pre-execute 里被 guard 拒后任何下游都改不回 allow，防止后注册的审批监听器绕过策略。
+- **`timeoutMs` 只是声明**：注册表只校验它是正数，真正 deadline 由 `tools/execute` 包装层协作式读取 `exec.signal`；不响应信号的工具会拖住整个 step，引擎不做硬杀——避免强杀留下半截外部副作用。
+
+## Corrections
+
+> [!WARNING]
+>
+> `packages/tool/` 在 rc.3 不存在，工具核心在 `core/tools`，执行器在 `tool-executor-native` 与 `tool-executor-ptc`。`ctx.tools.register()` 强制要求 `output: { schema, render, presentationMeta? }`，缺 `output` 会抛 `TypeError`；返回值是 `() => void` disposer，不是带 `unregister()` 的对象——旧插件示例按后者写会在注册时就失败。
+
 ## Links
 
 - [DSH 主入口](/docs/CS/AI/LLM/Agent/Product/DSH/DSH.md)
@@ -276,6 +314,6 @@ seam 三角色以工具执行器为例：
 
 ## References
 
-1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）core/tools](https://github.com/deepseek-ai/deepseek-harness/tree/v0.2.2-rc.3/packages/core/tools)
-2. [架构文档 — Tool execution pipeline](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/tool-execution-pipeline.md)
-3. [cookbook: adding a tool](https://github.com/deepseek-ai/deepseek-harness/blob/v0.2.2-rc.3/docs/cookbook/adding-a-tool.md)
+1. [deepseek-ai/deepseek-harness（v0.2.2-rc.3）core/tools](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.3/packages/core/tools)
+2. [架构文档 — Tool execution pipeline](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/tool-execution-pipeline.md)
+3. [cookbook: adding a tool](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.3/docs/cookbook/adding-a-tool.md)

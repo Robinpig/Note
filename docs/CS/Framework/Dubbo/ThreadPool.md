@@ -536,6 +536,8 @@ public enum InvokeMode {
 | 「`iothreads` 也要按 `threads` 那样配」 | 走 `getPositiveParameter`，≤0 自动回落 | 与业务线程池调优混淆 |
 | 「`direct` 只是少一层包装」 | 非 `ThreadlessExecutor` 时业务直接在 IO 线程执行 | IO 线程被业务阻塞 |
 
+Dubbo 线程池解决 RPC 线程模型、隔离与调度；若要进一步统一 JUC 线程池的运行参数刷新、容量监控与告警，可对照 [Hippo4j](/docs/CS/Framework/Hippo4j.md) 的增强模型。
+
 ## Links
 
 - [Dubbo](/docs/CS/Framework/Dubbo/Dubbo.md)
