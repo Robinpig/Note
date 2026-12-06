@@ -12,13 +12,19 @@ DeepSeek Harness（`dsh`）是一个**"一切皆插件"的 AI 编程 Agent harne
 >
 > 早期本页与各分册的 References 写成 `tree/v0.2.2-rc.3` / `blob/v0.2.2-rc.3`，实测 **404**——仓库 45 个 tag 中唯一匹配的是 `dsh-v0.2.2-rc.3`（带 `dsh-` 前缀返回 200）。全子树链接已按真实 tag 修正。
 
-几个反直觉的点：
+读这一页只要回答三个问题：
 
-- **没有"特权内核"可以打补丁，但"一切皆插件"有边界**：Cordis 自己在构造根 Context 时直接 `new Fiber/ReflectService/RegistryService/EventsService/LoggerService`（见 `vendor/cordis/src/context.ts`），这些元层机制不是插件、也无法被插件卸载。可替换的是产品能力，不是让插件得以存在的运行时。
-- **"配置"不是描述最终状态，而是装配意图**：每次启动都把 profile 根 `cordis.yml` 重写回空条目 `[]`，真正的系统是 bundle + 多层 patch 现叠出来的。静态代码 ≠ 实际系统，排障入口是 `dsh --profile web --dump-config`。
-- **追加事件成功 ≠ 已落盘**：`session.append()` 把事件 push 进内存 log 即 committed，持久化是另一个异步、带 flush 检查点的通道。崩溃可能丢未 flush 的尾部，于是有 `interrupted` 补写。
+1. **它是什么**——一个"一切皆插件"的 Agent harness，连驱动主循环本身都是可替换插件。
+2. **一堆插件怎么变成一个正在跑的系统**——profile 声明 bundle，bundle 的 patch 层层叠加，Cordis 运行时按这张配置树挂载插件图。
+3. **跑起来之后靠什么维持**——一份 append-only 事件日志既是模型上下文的唯一来源，也是崩溃恢复、fork、回放的共同坐标。
+
+一句话主张：**把"组成"外置成配置、把"历史"外置成日志、把"能力"外置成接缝**。于是换能力、换形态、崩溃恢复都变成数据操作，不需要改代码。
+
+读法：先读 `## Architecture` 的分层图建立骨架，再沿各节的"这一节回答什么"逐层深入；最后用 `## Subsystem Deep Dives` 进入对应分册看源码级细节。三个最容易踩空的判断（元层边界、配置语义、落盘语义）已就地写进相关章节。
 
 ## What DSH Is
+
+这一节回答"DSH 由哪三样东西组成"。
 
 把 DSH 理解成三个平面的协作：
 
@@ -26,9 +32,11 @@ DeepSeek Harness（`dsh`）是一个**"一切皆插件"的 AI 编程 Agent harne
 - **追加式事件流**：Session 维护"系统刚才做过什么"——一份不可变日志，模型历史、fork、回放、遥测都从它派生。
 - **装配配置**：profile / bundle / patch 决定"启动时把哪些插件叠成那张图"。
 
-Agent loop 夹在图与日志之间：从插件图取能力（工具、模型、上下文），把事实写回日志。之所以这样切，是因为同一套运行时要同时服务 Web、headless、SDK、ACP、Desktop 五种形态，还要支持会话中途换工具/提示词而不打断已缓存前缀——把"组成"外置成配置、把"历史"外置成日志，才能让能力替换和崩溃恢复都变成数据操作而不是改代码。
+Agent loop 夹在图与日志之间：从插件图取能力（工具、模型、上下文），把事实写回日志。之所以这样切，是因为同一套运行时要同时服务 Web、headless、SDK、ACP、Desktop 五种形态，还要支持会话中途换工具/提示词而不打断已缓存前缀——这正是 Introduction 里"三个外置"的由来。
 
 ## Installation
+
+这一节回答"怎么最快把 DSH 跑起来、怎么看到真实装配结果"。
 
 安装 Node.js 后免安装运行（本机默认监听 `http://127.0.0.1:3080` 并打开浏览器，SSH 下只打印宿主机 URL，`--no-open` 只起服务器）：
 
@@ -46,74 +54,17 @@ dsh --profile web --dump-config
 
 ## Architecture
 
+这一节回答"静态的插件集合怎么变成一张运行中的系统图"。先俯瞰分层，再顺着启动链往下走。
+
 ### Layered Architecture
 
-```dot
-digraph DshArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![DSH 分层架构](img/dsh-layered-architecture.svg)
 
-  subgraph cluster_dist {
-    label="发布与启动 / Launch";
-    cli [label="dsh CLI\napps/cli args.ts + bin.ts"];
-    boot [label="app-boot\nprofile → bundle → patch 装配"];
-  }
-
-  subgraph cluster_front {
-    label="前端 / Frontends（薄壳，仅翻译协议）";
-    web [label="Web host + client\nsession/event 流转 remote 事件"];
-    sdk [label="SDK JSON-RPC / ACP\nstdio 表示层适配器"];
-    desktop [label="Desktop\ndesktop profile = Web + IPC"];
-  }
-
-  subgraph cluster_api {
-    label="接入 / Gateway";
-    gateway [label="typert-gateway + session-controller\n$events 流 + @Remote 控制面"];
-  }
-
-  subgraph cluster_spine {
-    label="核心脊柱 / Core Spine（均可替换）";
-    loop [label="agent-loop\n默认 turn/step driver"];
-    sess [label="session\nappend-only 事件日志"];
-    tools [label="tools + system-prompt\n工具管线 + 提示词装配"];
-    llm [label="llm\nadapter seam + 两段式 prepareCall"];
-  }
-
-  subgraph cluster_seam {
-    label="能力接缝 / Capability Seams";
-    seam [label="fs / shell / sandbox / subagent\nDefinition → Provider → Consumer"];
-  }
-
-  subgraph cluster_kernel {
-    label="内核 / Cordis 元层（不可被插件卸载）";
-    kernel [label="Context(Fiber/Registry/Events/Reflect)\neffect 回滚 + 五模式事件 + isolate realm"];
-  }
-
-  subgraph cluster_infra {
-    label="基础设施 / Infra";
-    infra [label="subprocess-local / fs-local / sandbox-local\n进程树收割 + bwrap/Landlock/Seatbelt"];
-  }
-
-  cli -> boot;
-  boot -> kernel [label="按配置挂载插件树"];
-  web -> gateway;
-  sdk -> gateway;
-  desktop -> web [label="同一 Web 组合 + IPC"];
-  gateway -> loop [label="agent.steer/create"];
-  gateway -> sess [label="follow/page 流"];
-  loop -> tools;
-  loop -> llm;
-  loop -> sess [label="append 事实"];
-  tools -> seam;
-  seam -> infra;
-  llm -> infra;
-  loop -> kernel;
-  sess -> kernel;
-  seam -> kernel;
-}
-```
+图读法：左侧六条带是**可替换的产品能力**，从 CLI/boot 装配、前端协议翻译、gateway 接入，到核心脊柱、能力接缝、基础设施，实线是装配/调用/写入主链；右侧竖条是**不可被插件卸载的 Cordis 元层**，虚线表示左侧各层由它的 Fiber 提供生命周期。Desktop 与 Web 的关系、gateway 的两类写入写在图注里。
 
 ### The Launcher: `dsh` Is a Profile Selector
+
+这一节回答"一条命令凭什么选中一整套插件组合"。
 
 `dsh <name>` 不是独立命令，而是 `--profile <name>` 的语法糖；`plugin` 是保留名，需要写 `dsh --profile plugin`。CLI 解析后交给 `runProfile`，按 mode 分发（文件 `apps/cli/src/args.ts`、`apps/cli/src/bin.ts`）：
 
@@ -160,6 +111,8 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
 
 ### Configuration Is Assembly
 
+这一节回答"多份声明叠在一起，哪份说了算"。
+
 boot 读 profile 声明的每个 bundle 的 `dsh.bundle`，把它的 patch 文件逐层解析成 layer，再叠加 profile 层、home 层、`--patch` overlay（`packages/boot/app-boot/src/profile.ts`、`packages/boot/app-boot/src/profile-context.ts`）：
 
 ```ts
@@ -197,11 +150,15 @@ patch 的核心算法是**按 id 定位后逐键覆盖**，不是深度合并（
 
 `target[key] = value` 逐键赋值，其中 `config` 这个键是整体替换（不深合并）。利：可预测、可审计、每层只声明自己拥有的完整值。弊：值若随 mode 变化就必须在每个 mode bundle 里整段重述，用户 override 配置的一个键也要重述整段 `config`。
 
+注意**静态代码 ≠ 实际系统**：每次启动把 profile 根 `cordis.yml` 重写回空条目 `[]`，真正的系统是 bundle + 多层 patch 现叠出来的；排障入口是 `dsh --profile web --dump-config`，看装配结果而不是看源码。
+
 于是有两条**正交的组合轴**：进程轴是 profile（web/headless/sdk/acp/sdk-minimal + bundles），会话轴是 agent preset（standard/ptc/minimal/cordis）——同一个 Web 进程可服务不同 preset 的会话，preset 改变的是会话内层 agent realm，不改 host/transport/端口。详见 [Boot & Frontends](/docs/CS/AI/LLM/Agent/Product/DSH/BootAndFrontends.md)。
 
 ### The Kernel: Cordis
 
-根 Context 的构造直接创建元层服务，并把核心方法 mixin 到 `ctx`（`vendor/cordis/src/context.ts`）：
+这一节回答"插件装上、换掉、卸载时，谁来兜底"。
+
+根 Context 的构造直接创建元层服务，并把核心方法 mixin 到 `ctx`（`vendor/cordis/src/context.ts`）。**这就是"一切皆插件"的边界**：Fiber/Registry/Events/Reflect/Logger 由构造函数直接 `new`，不是插件、无法被插件卸载；可替换的是产品能力，不是让插件得以存在的运行时。
 
 ```ts
   constructor() {
@@ -263,6 +220,8 @@ patch 的核心算法是**按 id 定位后逐键覆盖**，不是深度合并（
 
 ### The Core Spine: Loop Between Graph and Log
 
+这一节回答"模型的一轮往返由谁驱动、从哪取能力"。
+
 核心脊柱是六个包：`core/session`、`core/system-prompt`、`core/tools`、`core/agent`、`core/agent-loop`、`llm/llm`。默认 driver 是一个可被替换的服务（`packages/core/agent-loop/src/index.ts`、`packages/core/agent-loop/src/agent.ts`）：
 
 ```ts
@@ -291,6 +250,8 @@ export class AgentLoop extends Service implements AgentFactory {
 
 ### The Session Log: Single Source of Model Context
 
+这一节回答"模型看到的历史存在哪、为什么能 fork 和回放"。
+
 Session 是纯类（不是 Service），核心是 append-only 日志（`packages/core/session/src/index.ts`）：
 
 ```ts
@@ -303,9 +264,11 @@ export class Session {
   }
 ```
 
-`seq = log.length` 让 seq 同时是数组下标，回放、fork、修复、投影共享同一坐标。发给模型的 `request.messages` 没有任何旁路数组，就是 `session.deriveMessages()`——这就是"model-visible means logged"的字面实现。fork 用 `inheritedEventCount` 标记复制前缀，JSONL 后端用 `session.vN.jsonl` 代际文件 + 排他发布做到"永不覆盖已提交代际"。详见 [Session & Persistence](/docs/CS/AI/LLM/Agent/Product/DSH/SessionPersistence.md)。
+`seq = log.length` 让 seq 同时是数组下标，回放、fork、修复、投影共享同一坐标。注意**append 成功 ≠ 已落盘**：`session.append()` push 进内存 log 即 committed，持久化是另一条异步、带 flush 检查点的通道，崩溃可能丢未 flush 的尾部，于是有 `interrupted` 补写。发给模型的 `request.messages` 没有任何旁路数组，就是 `session.deriveMessages()`——这就是"model-visible means logged"的字面实现。fork 用 `inheritedEventCount` 标记复制前缀，JSONL 后端用 `session.vN.jsonl` 代际文件 + 排他发布做到"永不覆盖已提交代际"。详见 [Session & Persistence](/docs/CS/AI/LLM/Agent/Product/DSH/SessionPersistence.md)。
 
 ### Capability Seams: Swap Provider, Not Loop
+
+这一节回答"换一个实现为什么主循环不用改"。
 
 能力接缝由三角色构成：Service Definition（接口 + 事件词汇）、Service Provider（实现）、Consumer（模型可见工具）。以工具执行器为例，`ctx.tools` 只认契约、在 dispatch 时才按作用域链解析 provider（`packages/core/tools/src/index.ts`）：
 
@@ -331,19 +294,18 @@ export class Session {
 
 ### Why This Shape
 
-把上面几层串起来，DSH 长成"元内核 + 配置装配 + 事件日志 + 能力接缝"是几个约束共同决定的：
+这一节回答"为什么长成这四层，各付出了什么代价"。
 
-- **同运行时多形态**：Web/headless/SDK/ACP/Desktop 要复用同一套 agent 逻辑，于是把前端做成"协议翻译薄壳"、把能力做成晚绑定服务，load 哪套取决于 profile。
-- **能力要独立替换**：同一进程并存多套组合、运行期可热更新，于是提供/消费分离成 capability seam，注册动作收敛成 effect（可撤销），HMR 失败时恢复最后一棵可用树。
-- **崩溃与 fork 要可重建**：把"历史"外置成不可变日志，模型上下文是日志的纯函数，才能做到确定性回放、会话分叉、格式代际迁移而不覆盖旧数据。
-- **安全要分层**：不可信"路径"用 fs-sandbox 策略围栏（受信代码做规范化→包含判定），不可信"代码"用 sandbox-local 内核隔离（bwrap/Landlock/Seatbelt），两者 fail-closed。
+- **同运行时多形态 → 薄壳前端 + 晚绑定能力**：收益是 Web/headless/SDK/ACP/Desktop 共用一套 agent 逻辑，load 哪套取决于 profile；代价是静态代码 ≠ 实际系统，排障必须 dump 配置树。
+- **能力要独立替换 → capability seam + 可撤销 effect**：收益是同一进程并存多套组合、运行期可热更新、HMR 失败可回滚到最后一棵可用树；代价是动态依赖放大因果链，且可逆 ≠ 事务——外部副作用无法回滚。
+- **崩溃与 fork 要可重建 → append-only 日志作唯一坐标**：收益是模型上下文成为日志的纯函数，回放、分叉、格式代际迁移都不覆盖旧数据；代价是 append ≠ 落盘，需要 flush 检查点与 `interrupted` 补写兜底。
+- **安全要分层 → 路径用策略围栏、代码用内核隔离**：收益是不可信"路径"由 fs-sandbox 做规范化→包含判定，不可信"代码"由 sandbox-local 做 bwrap/Landlock/Seatbelt 隔离，两者 fail-closed；代价是两套机制要分别配置、分别排障。
 
-代价也真实：静态代码 ≠ 实际系统（必须 dump 配置树排障）、动态依赖放大因果链、可逆不等于事务（外部副作用无法回滚）、vendor Cordis 带来元框架维护成本。更完整的反直觉点与纠偏在各分册。
+此外还有一项固定成本：vendor 的 Cordis 是元框架，升级时要复核它与 DSH 插件树的兼容边界。
 
 ## Subsystem Deep Dives
 
-本子树每一页都按同一套读法展开：先看 `## Mechanism at a Glance` 的分层与控制流图，再沿真实片段读决策点，最后用 `## Why This Shape` 看设计意图、`## Corrections` 看已过时的说法。
-
+这一节回答"想搞透某一块，该翻哪一页"。各分册按同一套读法展开：先看机制图，再沿真实片段读决策点，最后用 `## Why This Shape` 看设计意图、`## Corrections` 看已过时的说法。分页依据不是源码目录，而是上面六个问题各自的责任边界。
 
 内核运行时与插件模型的逐字源码拆解见 [DSH Cordis](/docs/CS/AI/LLM/Agent/Product/DSH/Cordis.md)：根 Context 与 Proxy、Fiber 状态机与 effect 逆序回滚、registry/reflect 的 provide/inject、事件五模式、isolate/realm 空间隔离、Loader 与 HMR 失败恢复。启动配置与前端接入见 [DSH Boot & Frontends](/docs/CS/AI/LLM/Agent/Product/DSH/BootAndFrontends.md)：profile/bundle/patch 分层、Web host 的 remote 事件流、SDK JSON-RPC 与 ACP、Desktop 的 Electron→host→Web 链路。
 
