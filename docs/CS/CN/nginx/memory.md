@@ -461,6 +461,7 @@ void ngx_slab_free_locked(ngx_slab_pool_t *pool, void *p);
 - [Upstream](/docs/CS/CN/nginx/upstream.md) — `zone` 与跨 worker 状态
 - [Event](/docs/CS/CN/nginx/event.md) — 共享内存互斥（`ngx_shmtx_t`）的使用场景
 - [slab 分配器](/docs/CS/OS/Linux/mm/slab.md) — 内核 slab，与 nginx 在共享内存里自管的那套「按页 slab」对照
+- [slab 与 shmtx 深潜](/docs/CS/CN/nginx/slab.md) — nginx 侧同主题的源码级展开：页描述符编码、三种 chunk 形态、自旋+信号量锁
 - [futex](/docs/CS/OS/Linux/Lock/futex.md) — `ngx_shmtx_t` 为什么不用 futex，而用原子自旋 + POSIX 信号量
 
 ## References

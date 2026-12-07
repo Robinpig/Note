@@ -51,6 +51,8 @@ nginx 快的原因不是某一个魔法优化，而是一组彼此咬合的设�
 
 **机制层**回答「nginx 为什么快」：[event](/docs/CS/CN/nginx/event.md) 讲事件循环、accept 与惊群、定时器，是理解单 worker 维持数万连接的根；[memory](/docs/CS/CN/nginx/memory.md) 讲连接与请求背后的内存池、共享内存与 slab 分配；[HTTP](/docs/CS/CN/nginx/HTTP.md) 把一个请求拆成 11 个阶段与过滤链；[stream](/docs/CS/CN/nginx/stream.md) 是与 http 平行、不共享 location/rewrite 语法的四层代理实现，同端口混用二者时 `nginx -t` 不报错，排障必读。
 
+四个机制另有源码级深潜：[threadpool](/docs/CS/CN/nginx/threadpool.md) 讲 `aio threads` 的任务队列、线程循环与 eventfd 完成路径，[buffer](/docs/CS/CN/nginx/buffer.md) 讲 buf 标志位、output chain 的拷贝-or-直通决策与 free/busy 复用，[slab](/docs/CS/CN/nginx/slab.md) 讲共享内存分区分配的页描述符编码与 shmtx 的自旋+信号量两级锁，[parser](/docs/CS/CN/nginx/parser.md) 讲请求行/头行的可中断状态机与 large header buffer 的指针平移。
+
 **配置层**是日常接触最多的部分：[config](/docs/CS/CN/nginx/config.md) 建立上下文、location 匹配与变量的心智模型，[tls](/docs/CS/CN/nginx/tls.md) 管握手、会话复用与回源加密，[log](/docs/CS/CN/nginx/log.md) 管日志格式、缓冲与 error_log——排障时这三页使用频率最高。
 
 **数据面**决定流量实际怎么走：[upstream](/docs/CS/CN/nginx/upstream.md) 覆盖负载均衡算法、重试与长连接，[cache](/docs/CS/CN/nginx/cache.md) 覆盖缓存状态机与击穿防护，两者共同决定后端压力与源站命中率。
@@ -916,6 +918,7 @@ gdb /usr/sbin/nginx <core file>
 - [TCP](/docs/CS/CN/TCP/TCP.md)
 - [Socket](/docs/CS/CN/Socket.md)
 - [Caddy](/docs/CS/CN/Caddy.md)
+- [F5](/docs/CS/CN/f5/f5.md)
 
 ## References
 
