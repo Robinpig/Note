@@ -6,38 +6,17 @@
 
 工具系统是 DSH "能力接缝"最完整的样本：注册表（`ctx.tools`）只认契约，执行器是可替换 provider，审批与 guard 是挂在事件 seam 上的策略。工具从注册到结果回流经过一条严格管线，同时保持"换 provider 不动 loop"。
 
-几个反直觉的点：
-
-- **审批没有"永久授权"**：结果词汇只有 `allowed-once` / `rejected` / `cancelled` / `unavailable`，没有 allow-always、记住的规则或授权存储。
-- **"并行"只并行工具 body**：策略（pre-execute）与结果提交（post-execute/落库）严格按模型顺序；并发分类 fail-closed——只有 `isConcurrencySafe === true` 才并行。
-- **`timeoutMs` 只是声明**：注册表从不强制执行，真正的 deadline 由 `tools/execute` 包装层 timeout-policy 协作式读取 `exec.signal`，忽略信号的工具不会被引擎硬杀；fs 的 read/write/edit 干脆不设超时。
+理解这一页只需回答三个问题：**工具怎么被发现和准入**（注册与 `when(context)`）、**一次调用怎么走完**（四段 waterfall）、**为什么能换执行器不动 loop**（能力接缝）。一句话主张：**`ctx.tools` 只认契约，执行器按作用域晚绑定；策略与提交严格串行，只有工具 body 允许并发。**
 
 ## Mechanism at a Glance
 
-```dot
-digraph ToolPipeline {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![工具管线 · 四段 waterfall](img/tool-pipeline.svg)
 
-  resolve [label="resolve()\n按 when(context) 冻结准入工具集"];
-  pre [label="tools/pre-execute waterfall\nallow / deny / ask / guard"];
-  ask [label="approval/request\nallowed-once"];
-  body [label="tools/execute waterfall\n只有 body 并发"];
-  pool [label="滚动并行池\ncommitReady 按序提交"];
-  post [label="tools/post-execute\n内容投影 + finalize"];
-  result [label="tools/result emit\n只读"];
-
-  resolve -> pre;
-  pre -> ask [label="ask"];
-  ask -> body [label="allow"];
-  pre -> body [label="allow"];
-  body -> pool;
-  pool -> post;
-  post -> result;
-}
-```
+一次调用从 `resolve()` 冻结准入工具集开始，经 pre-execute 门禁、只有 body 并发的执行池，最后按模型顺序提交结果。下面沿管线顺序拆开。
 
 ## Tool Catalog
+
+先看清有哪些工具、各自挂在哪个后端上。
 
 面向模型的工具由独立插件提供，注册在 `ctx.tools` 上、通过 `ToolSchema` 暴露，不是硬编码在 Agent Loop 里的函数集合。base bundle 挂入的工具按用途分组：
 
@@ -52,6 +31,8 @@ digraph ToolPipeline {
 工具后端由抽象的 `ctx.fs` / `ctx.shell` 与本地或沙箱 provider 支撑；MCP 与 LSP 经各自 capability seam 接入，不混进工具内核。
 
 ## Registry: Registration and Step Admission
+
+再回答注册与准入：契约长什么样，每步如何冻结工具集。
 
 `ToolsService` 构造时向 systemPrompt 注册一个 schema provider，工具 schema 由此进入提示词（`packages/core/tools/src/index.ts`）：
 
@@ -120,6 +101,8 @@ export interface ToolDefinition extends ToolSchema {
 
 ## The Execution Pipeline: Four Waterfalls
 
+接着沿管线走一遍：四段 waterfall 各自负责什么。
+
 工具执行管线是四段 waterfall（`packages/core/tools/src/events.ts`）：
 
 ```ts
@@ -175,6 +158,8 @@ guard 只有 deny、没有 allow，所以 pre-execute 里被 guard 拒绝后任�
 
 ## Approval: allowed-once and Fail-Closed
 
+管线里的 ask 分支怎么收口，审批缺失时如何降级。
+
 `serviceAsk()` 机会式地取 `ctx.get('approval')`，缺失/无 agent/非 grant 一律 fail-closed 为 deny（`packages/core/tools/src/pipeline.ts`）：
 
 ```ts
@@ -202,6 +187,8 @@ const OUTCOMES: readonly ApprovalOutcome[] = ['allowed-once', 'rejected', 'cance
 
 ## Concurrency and Ordered Commit
 
+然后回答并发边界：哪些能重叠、哪些必须按序。
+
 `executeToolBatch` 先按 `isConcurrencySafe` 分类，只有精确返回 `true` 才进滚动并行池，否则退化为 exclusive 并作为屏障（`packages/core/tools/src/batch.ts`）：
 
 ```ts
@@ -224,6 +211,8 @@ export const DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10
 ```
 
 ## Guards and Read-Before-Write
+
+guard 与观测策略如何叠加在流水线上。
 
 重复调用提醒挂在 post-execute：`next()` 先跑拿到下游决策，再把提醒 context 前置（`packages/guard/repeat-tool-reminder/src/index.ts`）：
 
@@ -263,6 +252,8 @@ read-before-write 是 fs 上的观测策略：edit/delete 要求本 actor 先读
 
 ## Capability Seams: Swap Provider, Not Loop
 
+最后回答替换问题：为什么换 provider 不用改 loop。
+
 seam 三角色以工具执行器为例：
 
 - **Service Definition**：`ctx.tools` + `ToolExecutor` 接口（`describe(definitions)` / `execute(batch)`）。
@@ -291,12 +282,23 @@ seam 三角色以工具执行器为例：
 
 把 YAML 里的 native executor 换成 PTC executor，loop 零改动——PTC 只把 `describe` 改成只暴露 `run_code` 并生成 TS SDK，审批与 guard 原样复用。这就是"换 provider 不动 loop"的本质：loop 只认服务契约与事件 seam。
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| 审批可以"永久记住" | 结果词汇只有 allowed-once / rejected / cancelled / unavailable，没有规则存储 |
+| 并行连结果落库一起并 | `commitReady()` 只提交连续槽位，重叠的只有工具 body，结果按模型顺序落库 |
+| `timeoutMs` 会被引擎强制执行 | 注册表只校验声明；deadline 由包装层协作式读 `exec.signal`，忽略信号的工具不会被硬杀 |
+| `packages/tool/` 是工具核心 | rc.3 里不存在该目录；核心在 `core/tools`，执行器在 native / ptc 两个包 |
+
 ## Why This Shape
 
-- **契约与 provider 分离**：`ctx.tools` 只认 `ToolExecutor` 契约，dispatch 时才按作用域链晚绑定。把 YAML 里的 native executor 换成 PTC executor，loop 零改动——PTC 只把 `describe` 改成暴露 `run_code`。
-- **策略与提交串行、body 并行**：审批、guard、结果落库若也并发，模型给的工具顺序与日志顺序就会错乱，`tool/result` 无法与 `tool-call` 配对。滚动池只重叠 body，提交仍按模型顺序。
-- **guard 只能 deny**：pre-execute 里被 guard 拒后任何下游都改不回 allow，防止后注册的审批监听器绕过策略。
-- **`timeoutMs` 只是声明**：注册表只校验它是正数，真正 deadline 由 `tools/execute` 包装层协作式读取 `exec.signal`；不响应信号的工具会拖住整个 step，引擎不做硬杀——避免强杀留下半截外部副作用。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **契约与 provider 分离**：`ctx.tools` 只认 `ToolExecutor` 契约，dispatch 时才按作用域链晚绑定。代价是多一层间接寻址；收益是 native 换 PTC 时 loop 零改动，审批与 guard 原样复用。
+2. **策略与提交串行、body 并行**：审批、guard、结果落库若也并发，模型给的工具顺序与日志顺序就会错乱。代价是吞吐受提交端限制；收益是 `tool/result` 永远能与 `tool-call` 配对。
+3. **guard 只能 deny**：pre-execute 被拒后任何下游都改不回 allow。代价是策略不能用"豁免"表达；收益是后注册的审批监听器绕不过策略。
+4. **`timeoutMs` 只是声明**：注册表只校验正数，deadline 由包装层协作式读 `exec.signal`。代价是不响应信号的工具会拖住整个 step；收益是引擎不硬杀，不会在外部留下半截副作用。
 
 ## Corrections
 

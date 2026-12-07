@@ -6,39 +6,16 @@
 
 DSH 的 Web、headless、SDK、ACP、Desktop 不是五套程序，而是**同一个 `dsh` launcher + 同一套 Cordis/Loader，叠加不同 profile patch** 得到的表示层。前端是薄壳：它把外部协议翻译成对同一棵插件树上 `ctx.agents` / `ctx.llm` / `ctx.sessions` 的调用，自己不含 agent 逻辑。
 
-几个反直觉的点：
-
-- **browser client 里根本没有 `ctx.agents`**：`create/steer/followup` 全在 host 侧 `api/session-controller`；前端只发 typed remote 调用 + 消费事件流。
-- **`sdk-minimal` 不叠 `dsh-base`**：它是唯一的单 bundle profile，自带一整棵显式最小树，不是"更薄的 sdk"。
-- **Python SDK 走的就是 Node 版 dsh CLI**：没有独立运行器或解析器，`runtime-bootstrap.mjs` 直接 import `runCli`，客户端只是多传 `--profile sdk`。
-
+理解这一页只需回答三个问题：**一个命令行怎么变成五种形态**（profile 与 patch）、**前端怎么拿到状态与控制**（事件白名单与 remote 调用）、**桌面和 SDK 为什么不算新运行时**（同一棵插件树）。一句话主张：**五种形态共用一个 launcher 和一棵插件树，差异只压在 transport 层；前端是协议薄壳，不是第二套 agent 实现。**
 ## Mechanism at a Glance
 
-```dot
-digraph LaunchAndFrontends {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![启动与前端 · 一个 launcher 四种表示层](img/launch-and-frontends.svg)
 
-  cli [label="dsh name\n等于 --profile name"];
-  profile [label="PROFILE_TEMPLATES\nbundle 列表"];
-  patch [label="patch 层叠加\nbundle → profile → home → --patch"];
-  loader [label="Loader 挂载 cordis:include\nawait 后审计"];
-  host [label="host 核心\nsessions / agents / llm"];
-  gw [label="typert-gateway\n事件白名单 + Remote 控制面"];
-  web [label="Web SPA\n只读事件流"];
-  sdk [label="SDK JSON-RPC / ACP\nstdio 表示层"];
-  desk [label="Desktop\nweb profile + IPC"];
-
-  cli -> profile -> patch -> loader -> host;
-  host -> gw;
-  gw -> web;
-  gw -> sdk;
-  desk -> web [label="同一 Web 组合"];
-  web -> host [label="remote 调用 steer/create", style=dashed];
-}
-```
+命令行选 profile → patch 叠加 → Loader 挂载 → host 核心 → gateway 推给四种表示层；前端的 remote 调用再回到 host。下面按这条链依次拆开。
 
 ## Profile Selection and Bundle Composition
+
+先回答第一问：profile 怎样选 bundle、patch 按什么顺序叠加。
 
 `dsh <name>` 是 `--profile <name>` 的语法糖（`plugin` 是保留名）；CLI 解析后按 mode 分发到 `runProfile`（`apps/cli/src/args.ts`、`apps/cli/src/bin.ts`）：
 
@@ -94,6 +71,8 @@ boot 驱动 Loader 挂载根 `cordis:include` 并等整棵树 settle 后审计�
 
 ## Web: Remote Events and Session Follow
 
+接着回答第二问：前端如何拿到事件流、控制又落在哪里。
+
 host 侧把 Cordis 事件（含 `api-session/*`）压入一个队列，通过 typert-gateway 的 `$events` 流推给 browser（`packages/api/remotes/src/index.ts`、`packages/api/gateway/src/index.ts`）：
 
 ```ts
@@ -134,6 +113,8 @@ WebSocket upgrade 的注册要等 `appReady`——重启中的 Host 不接受流
 
 ## SDK and ACP: stdio Presentation Adapters
 
+再回答表示层：SDK 与 ACP 怎样把 stdio 变成协议信道。
+
 SDK server 把 stdin 接进 JSON-RPC transport，`initialize` 是 readiness 边界——等到整棵 Loader 树稳定才宣告就绪（`packages/sdk/server/src/index.ts`）：
 
 ```ts
@@ -169,6 +150,8 @@ stdout 是协议信道，不是日志——任何 stdout logger 都会破坏 JSO
 
 ## Desktop: Electron Host Running a Web Profile
 
+最后回答桌面形态：Electron 为什么只是 web profile 的一层壳。
+
 Electron 主进程 spawn `dsh-desktop-host/lib/index.js`，host 用 `runProfile({ profile: 'desktop' })` 拉起的**仍是 web-app 那棵插件图**（`apps/desktop/src/host-process.ts`、`apps/desktop-host/src/index.ts`）：
 
 ```ts
@@ -183,12 +166,23 @@ Electron 主进程 spawn `dsh-desktop-host/lib/index.js`，host 用 `runProfile(
 
 ready 后把认证 URL 与 boot injections 通过 IPC 回传 Electron；浏览器加载的还是同一个 SPA 入口 `AppWebEntry`，Desktop 只是多一道 boot gate（`apps/web/src/main.ts`）。CLI 的 `rejectElectronProfile` 显式拒绝 `dsh --profile desktop`——管理 desktop 插件要走 Electron 内置 CLI 转发。
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| browser client 里有 `ctx.agents` | 没有；`create/steer/followup` 全在 host 侧 `api/session-controller`，前端只发 typed remote 调用 |
+| `sdk-minimal` 是更薄的 sdk | 它是唯一不叠 `dsh-base` 的单 bundle profile，自带一整棵显式最小树 |
+| Python SDK 有独立运行器 | 没有；`runtime-bootstrap.mjs` 直接 import Node CLI 的 `runCli`，只是多传 `--profile sdk` |
+| stdout 可以打日志 | SDK / ACP 下 stdout 是协议信道，任何 stdout logger 都会破坏 JSON-RPC / NDJSON 帧 |
+
 ## Why This Shape
 
-- **前端是协议薄壳**：Web、SDK、ACP、Desktop 共用同一棵插件树，差异压在 transport 层；browser client 里甚至没有 `ctx.agents`，`create` / `steer` / `followup` 全在 host 侧 session-controller。
-- **profile 与 preset 正交**：profile 决定进程叠哪些 bundle（进程轴），agent preset 决定会话内挂哪棵 agent realm（会话轴）。同一 Web 进程能服务不同 preset 的会话，无需重启。
-- **patch 逐键覆盖、`config` 整体替换**：每层只声明自己拥有的完整值，可预测、可审计；代价是 override 配置的一个键也要重述整段 `config`，值随 mode 变化时每个 mode bundle 都得重述。
-- **前端可见事件白名单**：每项声明分派模式与资源访问，前端只读由类型层保证，而不是靠运行时约定。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **前端是协议薄壳**：Web、SDK、ACP、Desktop 共用同一棵插件树，差异压在 transport 层。代价是协议适配要逐种实现；收益是 agent 逻辑只有一份，browser client 甚至没有 `ctx.agents`。
+2. **profile 与 preset 正交**：profile 决定进程叠哪些 bundle（进程轴），agent preset 决定会话内挂哪棵 agent realm（会话轴）。代价是要区分两套组合语义；收益是同一 Web 进程能服务不同 preset 的会话，无需重启。
+3. **patch 逐键覆盖、`config` 整体替换**：每层只声明自己拥有的完整值。代价是 override 一个键也要重述整段 `config`；收益是可预测、可审计，装配结果可用 `--dump-config` 直接检查。
+4. **前端可见事件白名单**：每项声明分派模式与资源访问。代价是新增事件要显式登记；收益是"前端只读"由类型层保证，而不是靠运行时约定。
 
 ## Corrections
 

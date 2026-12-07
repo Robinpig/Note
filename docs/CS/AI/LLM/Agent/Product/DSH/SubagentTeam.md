@@ -6,41 +6,16 @@
 
 DSH 没有 harness 级的独立多 Agent 编排循环。它把"多 Agent"拆成两件正交的事：`subagent` 是一个 provider seam（负责"怎么跑一个子 agent"），`team` 是一个共享任务板（负责"谁干什么"），结果靠 inbox/turn 送回父 agent。
 
-几个反直觉的点：
-
-- **spawn 不是一次性进程**：它和 fork 一样实现 `prepareContinuable`，都是可后续发消息的可续子 agent；差异只在 seed——spawn 返回空 seed、不继承上下文，fork 冻结父级已完成回合前缀。真正"一次性"的是走 `start()` 的 provider（codex/claude-code/acp）。
-- **`inheritsParentContext` 不是能力开关**：它只是描述性字段，不继承工具注册、注入服务或权限；fork 甚至不能独立选 preset（`agentPreset: false`）。
-- **team 的任务变更不唤醒任何人**：写任务不结束 wait_agent、不加 inbox 消息、不启动 idle agent——要别人动就得 `send_message`。
-
+理解这一页只需回答三个问题：**子 agent 怎么跑**（provider seam 与三种路径）、**结果怎么回来**（catalog 与 delivery）、**多人怎么分工**（共享任务板）。一句话主张：**没有 harness 级编排循环——provider 负责"怎么跑"，任务板负责"谁干什么"，结果经 inbox 开新 turn 回到父 agent。**
 ## Mechanism at a Glance
 
-```dot
-digraph SubagentAndTeam {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![子代理与任务板 · provider seam](img/subagent-team.svg)
 
-  seam [label="SubagentProvider seam\nstart / prepareContinuable"];
-  fork [label="fork\n冻结已完成回合前缀"];
-  spawn [label="spawn\n空 seed，不继承上下文"];
-  ext [label="external\ncodex / claude-code / acp"];
-  cat [label="subagent/catalog 事件\n写入父 Session"];
-  inbox [label="delivery parent\n结果作为新消息回父 inbox"];
-  board [label="team task board\nCAS revision + 依赖 DAG"];
-  tools [label="subagent / team 工具\n模型可见入口"];
-
-  seam -> fork;
-  seam -> spawn;
-  seam -> ext;
-  fork -> cat;
-  spawn -> cat;
-  cat -> inbox;
-  ext -> inbox;
-  tools -> seam;
-  board -> tools [label="assignee 必须是可继续后代"];
-}
-```
+模型可见的委派工具进入 provider seam，按能力分出 fork / spawn / external 三条路，结果经 catalog 与 delivery 回到父 inbox；任务板寄生在这棵树上。下面依次拆开。
 
 ## The Subagent Provider Seam
+
+先回答第一问：一个 provider 如何声明能力并被分派。
 
 `SubagentProvider` 是 Service Definition：trusted 同进程实现，按能力声明自己支持什么（`packages/subagent/subagent/src/types.ts`）：
 
@@ -82,6 +57,8 @@ export interface SubagentProvider {
 ```
 
 ## Fork vs Spawn vs External
+
+再回答三条路径：seed 与继承标记到底差在哪。
 
 三个 provider 的差异集中在 seed 与继承标记：
 
@@ -135,6 +112,8 @@ class CodexProvider implements SubagentProvider {
 
 ## Runtime Tree Membership
 
+接着回答归属：树成员关系从 runtime ownership 解析。
+
 subagent 的树成员关系从 runtime ownership 解析，不依赖创建者是否驻留（`packages/subagent/subagent/src/manager.ts`）：
 
 ```ts
@@ -156,6 +135,8 @@ subagent 的树成员关系从 runtime ownership 解析，不依赖创建者是�
 ```
 
 ## Agent Teams: A Shared Task Board
+
+再回答第二问：任务板如何建立在 subagent 树之上。
 
 team 不新增创建或消息机制（那些归 subagent），只在 Lead Session 里加一个任务 DAG。任务快照带 CAS 修订号、依赖、owner 与咨询式写范围（`packages/team/agent-team/src/types.ts`）：
 
@@ -191,6 +172,8 @@ assignee 必须是 root 的可继续后代——team 完全寄生在 subagent �
 
 ## Presets, Goals, Workflow
 
+然后澄清三种"看起来像编排"的机制其实各是什么。
+
 **Preset** 是会话级 agent 组合：在 `cordis:group` isolate realm 内挂一棵 preset 插件树，且服务不得泄漏到 root realm（`packages/preset/agent-preset-registry/src/mount.ts`）：
 
 ```ts
@@ -207,15 +190,28 @@ assignee 必须是 root 的可继续后代——team 完全寄生在 subagent �
 
 ## Comparison with Codex / Claude Code
 
+最后对照：谁拥有编排循环。
+
 - **Codex / Claude Code = harness 拥有编排**：内建 Task/Agent 工具，父 agent 主动拉结果。
 - **DSH = provider seam + task board**：provider 负责"怎么跑子 agent"，task board 负责"谁干什么"，agent 自己靠 inbox/turn 推进。模型调完 `subagent` 立即拿到 name 并**结束自己的 turn**，结果到达时开新 turn。
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| spawn 是一次性进程 | 它和 fork 一样实现 `prepareContinuable`；真正一次性的是走 `start()` 的外部 provider |
+| `inheritsParentContext` 是能力开关 | 它只是描述性字段，不继承工具注册、注入服务或权限；fork 甚至不能独立选 preset |
+| 写任务会唤醒 agent | 任务变更不加 inbox 消息、不结束 wait_agent；要别人动就得 `send_message` |
+| harness 内有独立多 Agent 编排循环 | 子 agent 复用同一个 Agent Loop，结果经 inbox 开新 turn |
+
 ## Why This Shape
 
-- **没有 harness 级编排循环**：子 agent 复用同一个 Agent Loop，结果经 inbox 开新 turn。省掉第二套调度语义，父 agent 的模型调用与结果回传走同一条日志。
-- **用方法存在与否表达能力**：有没有 `prepareContinuable` 决定走 local 可续还是 external 一次性；新增 provider 不必改 manager 的分派表。
-- **team 寄生在 subagent 树**：assignee 必须是 root 的可继续后代，成员身份从 runtime ownership 解析，任务板不必自己维护一套成员注册。
-- **任务变更不唤醒**：写任务不会加 inbox 消息、不结束 wait_agent；要别人动就得 `send_message`。这让改个标题与叫醒一个人两件事彻底分开。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **没有 harness 级编排循环**：子 agent 复用同一个 Agent Loop，结果经 inbox 开新 turn。代价是委派后父 agent 先结束 turn；收益是省掉第二套调度语义，模型调用与结果回传走同一条日志。
+2. **用方法存在与否表达能力**：有没有 `prepareContinuable` 决定走 local 可续还是 external 一次性。代价是能力靠鸭子类型判断；收益是新增 provider 不必改 manager 的分派表。
+3. **team 寄生在 subagent 树**：assignee 必须是 root 的可继续后代，成员身份从 runtime ownership 解析。代价是任务板不能独立管理成员；收益是不必维护第二套成员注册。
+4. **任务变更不唤醒**：写任务不加 inbox 消息、不结束 wait_agent。代价是改完任务还得显式 `send_message`；收益是"改个标题"与"叫醒一个人"两件事彻底分开。
 
 ## Corrections
 

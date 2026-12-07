@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="480" viewBox="0 0 680 480" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="680" height="480" fill="#FFFFFF"/>
+  <text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">两个正交旋钮，四种结局</text>
+  <rect x="260" y="46" width="160" height="48" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="340.0" y="70" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">permission preset</text>
+  <text x="340.0" y="87" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">workspace-write / full-access</text>
+  <path d="M300 94 V112 H190 V136" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M380 94 V112 H490 V136" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="40" y="136" width="280" height="52" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
+  <text x="180.0" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">approval/policy</text>
+  <text x="180.0" y="179" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">要不要问人</text>
+  <rect x="380" y="136" width="260" height="52" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
+  <text x="510.0" y="162" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">sandbox/mode</text>
+  <text x="510.0" y="179" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">进程能碰什么文件</text>
+  <path d="M120 188 V226" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M240 188 V226" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M460 188 V226" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M580 188 V226" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="40" y="226" width="136" height="66" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="108.0" y="259" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">never</text>
+  <text x="108.0" y="276" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">分发前直接 rejected</text>
+  <rect x="186" y="226" width="134" height="66" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="253.0" y="252" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">ask</text>
+  <text x="253.0" y="269" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">waterfall 白名单</text>
+  <text x="253.0" y="286" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">→ allowed-once</text>
+  <rect x="370" y="226" width="130" height="66" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="435.0" y="252" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">fs-sandbox</text>
+  <text x="435.0" y="269" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">策略围栏</text>
+  <text x="435.0" y="286" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">不可信路径</text>
+  <rect x="510" y="226" width="130" height="66" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="575.0" y="252" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">sandbox-local</text>
+  <text x="575.0" y="269" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">内核隔离</text>
+  <text x="575.0" y="286" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">不可信代码</text>
+  <path d="M575 292 V336" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="470" y="336" width="170" height="52" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="555.0" y="362" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">无后端 → fail-closed</text>
+  <text x="555.0" y="379" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">SANDBOX_UNAVAILABLE</text>
+  <text x="340" y="374" text-anchor="middle" font-size="10" fill="#888780">两条线独立事件，preset 只做组合</text>
+  <text x="40" y="420" font-size="11" fill="#888780">SandboxMode 三态只管文件效果；网络与进程可见性不在词汇内。</text>
+  <text x="40" y="442" font-size="11" fill="#888780">FS_SANDBOX_DENIED 是策略围栏；FS_PERMISSION_DENIED 才是内核拒绝。</text>
+  <text x="40" y="464" font-size="11" fill="#888780">要求绝对边界的消费方必须拒绝后端上报的 partial 完整性等级。</text>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>

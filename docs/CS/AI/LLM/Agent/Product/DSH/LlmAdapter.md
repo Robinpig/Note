@@ -6,34 +6,16 @@
 
 `ctx.llm` 是 DSH 的模型能力接缝：它把"选哪家模型"与"怎么发请求"解耦，并用**两段式 prepareCall** 把配置解析、adapter 绑定、能力快照压缩成一次原子提交。上下文装配（system prompt 分节 + 模型可见 context 注入）与前缀缓存策略都围绕这个 seam 展开。
 
-几个反直觉的点：
-
-- **`NO_ADAPTER` 在 loop 的 prepare 阶段被吞掉**，不是致命错误——middleware 可以为未注册路由提供响应（回放/模拟），但真正的 terminal dispatch 仍必须有 adapter。
-- **`PreparedLlmCall.stream()` 是一次性消费品**：`dispatched` 标志让第二次调用直接抛 `INVALID_PREPARED_CALL`，且要求 options 与冻结 config 逐字段相等。
-- **context 快照走 user 消息，不是 system 消息**：runtime-context / time-context / workspace instructions 都通过带来源归因的 user message 注入派生历史；system prompt 单独落成 `system/message`（surface node 0）。
-
+理解这一页只需回答三个问题：**一次调用怎么被准备**（注册、路由、两段式 prepareCall）、**流式结果怎么收口**（ waterfall 与 finish chunk）、**提示词和上下文怎么保持稳定**（确定性分节与前缀缓存）。一句话主张：**把"选模型"和"发请求"拆成准备与派发两段，在提交前把 adapter、能力快照和连接世代绑成同一代，才能让 HMR 与前缀缓存都安全。**
 ## Mechanism at a Glance
 
-```dot
-digraph PrepareCall {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![prepareCall · 两段式提交](img/prepare-call.svg)
 
-  cfg [label="proposedConfig\nprovider + model + controls"];
-  route [label="registration(provider)\n路由表"];
-  prep [label="adapter.prepareCall()\n能力快照 + 连接世代"];
-  freeze [label="deepFreeze resolvedConfig\n生成 PreparedLlmCall"];
-  stream [label="preparedCall.stream(options)\ndispatched 一次性"];
-  wrap [label="llm/stream waterfall\nmiddleware 可包裹"];
-  chunk [label="adapter stream → finish chunk\nerror / aborted 也归一化"];
-  prompt [label="systemPrompt.assemble()\n确定性分节排序"];
-
-  cfg -> route -> prep -> freeze -> stream -> wrap -> chunk;
-  prompt -> cfg [label="messages 来自 session 派生"];
-}
-```
+proposedConfig 经注册路由找到 adapter，prepareCall 冻结出一次性 PreparedLlmCall，再经 waterfall 派发并归一化成 finish chunk。下面沿这条提交链拆开。
 
 ## The llm/stream Waterfall and Types
+
+先看契约：每次流式调用的拦截点与 chunk 词汇表。
 
 `llm/stream` 是围绕每次流式调用的 waterfall——bound 到 `LlmRuntime`，调 `next()` 到 adapter 的 stream，或自己 yield chunk 短路（`packages/llm/llm/src/index.ts`）：
 
@@ -58,6 +40,8 @@ adapter 的 throw / iterator 失败会在 runtime 归一化成终态 `error`/`ab
 
 ## Adapter Registration and Routing
 
+接着回答注册：provider 名怎样映射到 adapter，释放语义如何。
+
 `registerAdapter` 用 provider 名列表注册 adapter，路由增删在 `commitRoutes` 的单个同步段内完成（`packages/llm/llm/src/index.ts`）：
 
 ```ts
@@ -79,6 +63,8 @@ adapter 的 throw / iterator 失败会在 runtime 归一化成终态 `error`/`ab
 注意空 providers 的语义前后有意不同：初次注册空列表抛 `INVALID_ADAPTER`，但 `handle.replace([])` 合法（配置段被清空但注册仍在、随时可挂回）。disposer 已运行后调用 `replace()` 抛 `REGISTRATION_DISPOSED`，靠独立 `released` 布尔判断（空 owned 集合无法区分"空注册"与"已释放"）。
 
 ## prepareCall: Two-Phase Commit
+
+核心回答准备：为什么要在提交前绑定能力快照与连接世代。
 
 `prepareCall` 把"选择 adapter → 解析能力 → 绑定 stream"压缩成一次提交（`packages/llm/llm/src/index.ts`）：
 
@@ -134,6 +120,8 @@ DeepSeek adapter 的 `generate()` 用 `AbortSignal.any` + idle watchdog，并把
 
 ## System Prompt Assembly
 
+再回答提示词：分节、context 与工具 schema 怎样汇成一次装配。
+
 `systemPrompt.assemble()` 把分节、context、工具 schema 汇总成一个 `PromptAssembly`，最后过 `system-prompt/assemble` waterfall（`packages/core/system-prompt/src/index.ts`）：
 
 ```ts
@@ -158,6 +146,8 @@ DeepSeek adapter 的 `generate()` 用 `AbortSignal.any` + idle watchdog，并把
 分节顺序表是硬编码的确定性排序（HARNESS_IDENTITY=-1000 … TOOL_SUBAGENT=2800 … HARNESS_SOURCE=10000），本地路径与端点排在可复用指令之后、不进缓存的系统提示词主体。只有当前执行器的 `describe()` 产出的 schema 进入 wire。
 
 ## Context Injection and Prefix Cache
+
+最后回答稳定性：快照注入与前缀缓存如何避免打断复用。
 
 runtime-context 把当前会话的快照投影成一条带来源的 user message，无变化则不注入（`packages/core/agent-loop/src/runtime-context.ts`）：
 
@@ -184,12 +174,23 @@ export type ToolUpdate = 'in-history' | 'addition-only'
 
 `'in-history'` 让变化跟在缓存历史之后而非改写 message 0；`deferLoading` + `tool-addition` 让新增工具走历史内追加。surface 的 `contentGeneration` 变化或工具列表变化时，loop 置 `startsSeries`、**主动切断前缀复用**并开新 series；pi-ai 的 `bindThinkingToPrefix` 还用 system+tools+消息的哈希链校验签名 thinking，前缀被改写就移除签名块，否则端点会整单拒绝。
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| `NO_ADAPTER` 是致命错误 | loop 在 prepare 阶段吞掉它（middleware 可代答），但 terminal dispatch 仍必须解析 adapter |
+| PreparedLlmCall 可重复 stream | `dispatched` 标志让第二次调用抛 `INVALID_PREPARED_CALL`，还要求 options 与冻结 config 逐字段相等 |
+| context 快照走 system 消息 | runtime / time / workspace 都走带来源归因的 user message；只有 system prompt 落成 surface node 0 的 `system/message` |
+| `for await` 正常结束就是成功 | adapter 的 throw 会归一化成 `error` / `aborted` finish chunk，必须检查 `finish.reason.kind` |
+
 ## Why This Shape
 
-- **提交前绑定 adapter**：动态 adapter 的 prepareCall 会返回携带当前连接世代的闭包，把 endpoint 与 capability 绑成同一 generation；若等到 dispatch 再解析，HMR 期间可能用 A 世代的能力打 B 世代的端点。
-- **一次性 prepared call**：`dispatched` 标志 + 配置逐字段相等校验，防止同一请求被派发两次造成重复计费或日志错配。
-- **异常归一化成 finish chunk**：adapter 的 throw 与迭代器失败在 runtime 变成终态 `error` / `aborted` chunk，`for await` 正常结束不代表成功，消费方必须检查 `finish.reason.kind`。
-- **分节确定性排序**：system prompt 按硬编码 order 排序，本地路径与端点排在可复用指令之后、不进缓存主体，前缀缓存才稳定。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **提交前绑定 adapter**：prepareCall 返回携带当前连接世代的闭包，把 endpoint 与 capability 绑成同一 generation。代价是多一次准备往返；收益是 HMR 期间不会用 A 世代的能力打 B 世代的端点。
+2. **一次性 prepared call**：`dispatched` 标志加配置逐字段相等校验。代价是重试要重新 prepare；收益是同一请求不会被派发两次造成重复计费或日志错配。
+3. **异常归一化成 finish chunk**：adapter 抛错与迭代器失败都变成终态 `error` / `aborted`。代价是调用方必须检查 `finish.reason.kind`；收益是流式协议只有一种收口形状，不会被Promise reject 打断。
+4. **分节确定性排序**：system prompt 按硬编码 order 排序，本地路径与端点排在可复用指令之后。代价是扩展点要申请 order；收益是前缀字节稳定，缓存复用才成立。
 
 ## Corrections
 

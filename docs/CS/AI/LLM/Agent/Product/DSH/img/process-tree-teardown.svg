@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="500" viewBox="0 0 680 500" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="680" height="500" fill="#FFFFFF"/>
+  <text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">一棵树，六个收尾点</text>
+  <rect x="40" y="48" width="170" height="52" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="125.0" y="74" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">spawn detached</text>
+  <text x="125.0" y="91" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">POSIX 独立进程组</text>
+  <path d="M210 74 H256" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="256" y="48" width="170" height="52" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
+  <text x="341.0" y="74" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">terminate()</text>
+  <text x="341.0" y="91" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">SIGTERM 负 pid</text>
+  <path d="M426 74 H474" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="474" y="48" width="166" height="52" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="557.0" y="74" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">observeTreeExit()</text>
+  <text x="557.0" y="91" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">15ms 探活</text>
+  <path d="M557 100 V134 H340 V164" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="180" y="164" width="320" height="52" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
+  <text x="340.0" y="190" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">treeExitObserved = true</text>
+  <text x="340.0" y="207" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">首次确认即永久停手</text>
+  <path d="M340 216 V250" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="180" y="250" width="320" height="52" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="340.0" y="276" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">graceMs 到点 → SIGKILL</text>
+  <text x="340.0" y="293" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">kill 前重新 treeAlive()</text>
+  <path d="M340 302 V338" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="180" y="338" width="320" height="52" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="340.0" y="364" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="500" fill="#2C2C2A">整树退出后才释放所有权</text>
+  <text x="340.0" y="381" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">handle 从 live 集合删除</text>
+  <path d="M40 100 V134 H130 V164" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="40" y="164" width="130" height="52" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="105.0" y="190" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="500" fill="#2C2C2A">exit 到 close</text>
+  <text x="105.0" y="207" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">同 graceMs 兜底</text>
+  <path d="M40 216 V250 H180" fill="none" stroke="#888780" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
+  <path d="M40 338 V292 H180" fill="none" stroke="#888780" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
+  <rect x="40" y="292" width="130" height="46" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
+  <text x="105.0" y="315" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="500" fill="#2C2C2A">host exit</text>
+  <text x="105.0" y="332" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">prepend 队首</text>
+  <text x="40" y="418" font-size="11" fill="#888780">leader 收到 TERM 退出 ≠ 整棵树退出，graceTimer 刻意不清。</text>
+  <text x="40" y="440" font-size="11" fill="#888780">pid 会被回收复用：首次确认树亡后永不回头，撤销待发 SIGKILL。</text>
+  <text x="40" y="462" font-size="11" fill="#888780">2GB 输出只留字节精确的尾部窗口；spill 文件也有总量上限。</text>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>

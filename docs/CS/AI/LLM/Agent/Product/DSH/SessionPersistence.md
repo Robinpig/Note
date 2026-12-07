@@ -6,39 +6,17 @@
 
 DSH 的 Session 是一份**追加式事件日志**（event-sourced），它同时是"系统刚才做过什么"的记录、模型上下文的唯一真相源、以及 fork / 回放 / 迁移 / 遥测的共同基座。理解 Session 就理解了 DSH 为什么能把上下文当成整个 Harness 的数据底座。
 
-几个反直觉的点：
-
-- **"append 成功" ≠ "已落盘"**：事件 push 进内存 log 即 committed，持久化是另一个异步、带 flush 检查点的通道。
-- **压缩是"遮蔽"不是"删除"**：`surfaceOp: {op:'replace'}` 让 surface 遮蔽一段节点，被遮蔽事件仍完整留在 log 里，所以回放确定性、恢复后派生历史一致。
-- **未知事件默认"必需"**：读者遇到不认识的类型必须**拒绝重建**而非丢弃，可忽略必须显式标 `ignorable: true`——宁可过度拒绝，不可静默 resume 一个被掏空的 session。
+理解这一页只需回答三个问题：**事件怎么编号**（seq 与提交点）、**模型历史怎么派生**（log → surface → messages）、**崩溃与格式升级怎么恢复**（fork、补尾、代际文件）。一句话主张：**Session 是一份追加式事件日志，seq 是唯一坐标系；surface 只改视图不改日志，fork / 恢复 / 迁移全从同一份日志派生。**
 
 ## Mechanism at a Glance
 
-```dot
-digraph SessionLogFlow {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![会话日志 · 一条 seq 轴三条出口](img/session-log-flow.svg)
 
-  append [label="Session.append()\n深拷贝 + surface 校验"];
-  log [label="log[]\nseq = log.length"];
-  flush [label="异步 flush\nJSONL 持久化检查点"];
-  surface [label="Surface 视图\nappend / replace / project"];
-  derive [label="deriveMessages()\n日志的纯函数"];
-  req [label="request.messages\n模型可见输入"];
-  fork [label="fork / repair\n复制前缀 + 补尾"];
-  gen [label="代际文件 session.vN.jsonl\n排他发布"];
-
-  append -> log [label="内存 push 即 committed"];
-  log -> flush [label="异步，可丢未 flush 尾部"];
-  log -> surface;
-  surface -> derive [label="contentGeneration 触发重建"];
-  derive -> req;
-  log -> fork;
-  fork -> gen [label="迁移不覆盖旧代际"];
-}
-```
+append 把事件写进内存 log，surface 折叠出可见序列，deriveMessages 再产出模型输入；fork、投影与持久化从同一份日志分叉出去。下面先立坐标系，再讲派生与恢复。
 
 ## The Append-Only Log
+
+先立坐标系：seq 为什么等于 log.length，提交点又在何处。
 
 Session 是纯类（不是 Service），核心是日志与 seq 契约（`packages/core/session/src/index.ts`）：
 
@@ -103,6 +81,8 @@ export class Session {
 
 ## SessionEvent and Surface Metadata
 
+接着明确类型边界：哪些事件能改 surface，未知事件如何处理。
+
 `SessionEventMap` 是 merge-extensible、append-only 的真相源；`SessionEvent` 是对 `type` 的判别联合，不是独立的 type/data 联合（`packages/core/session/src/types.ts`）：
 
 ```ts
@@ -125,6 +105,8 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 只有五类消息产出事件（`system/message`、`user/message`、`assistant/message`、`tool/result`、checkpoint）能携带 `surfaceOp` / `sourceEventSeqs`；边界标记、attempt、错误等 log-only 事件在类型层就没有 surface 字段。`ignorable` 缺省即"必需"——读者遇到未知且不可忽略的类型必须拒绝重建。
 
 ## deriveMessages: The Single Source of Model Context
+
+再回答派生：模型历史如何从日志算出，何时增量、何时重建。
 
 模型历史是日志的纯函数。`deriveMessages()` 遍历 surface 维护的节点序列（都是 seq），回查日志、逐条派生消息（`packages/core/session/src/index.ts`）：
 
@@ -182,6 +164,8 @@ function applySurfacePlan(
 
 ## Projection Seam
 
+投影 seam 把日志 fold 成前端只读视图，唯一数据源仍是日志。
+
 `ctx.sessionProjections` 是可增生传播的投影 seam。一个投影单元声明 `init`（空日志状态）+ `apply`（纯转移）+ 可选 `wire`（前端视图），对不关心的事件必须返回**同一状态引用**以产生零下游工作（`packages/session/session-projection/src/index.ts`）：
 
 ```ts
@@ -211,6 +195,8 @@ AgentLoop 的 inbox、goal、preset、time-context 都靠这个 seam 把持久�
 
 ## Fork and Repair
 
+然后回答恢复：fork 与崩溃补尾如何共用同一套 seq。
+
 `fork()` 复制一段前缀作为子会话 seed，并标记继承长度与 `isSeeded`（`packages/core/session/src/index.ts`）：
 
 ```ts
@@ -239,6 +225,8 @@ AgentLoop 的 inbox、goal、preset、time-context 都靠这个 seam 把持久�
 这只对"已被后续 turn/start 封口的有限重启"插入缺失 turn/end；普通未封尾的中断仍由 handle 消费者修复。
 
 ## JSONL Generations and Exclusive Publication
+
+落盘层用代际文件与排他发布，保证旧格式字节不被改写。
 
 JSONL 后端把每个事件写成一行（无尾换行，writer 补），压缩用拼接 zstd 帧容器（`packages/session/session-persistence-jsonl/src/format.ts`、`zstd.ts`）：
 
@@ -285,6 +273,8 @@ export function sessionFormatLogFilename(version: number): string {
 
 ## The Adjacent Migration Chain
 
+最后回答格式升级：为什么迁移必须一步一步走。
+
 版本迁移由相邻步骤串成，每步强制 `to === from + 1`（`packages/session/session-format/src/chain.ts`）：
 
 ```ts
@@ -308,12 +298,23 @@ export const sessionFormatCatalogOptions: SessionFormatCatalogOptions = {
 
 读取时若 storedVersion === currentVersion 直接走当前解码器、**不跑迁移**；否则用 `chain.createStream()` 流式串接各步，最后做当前版本的关系统一校验。
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| `append()` 成功就是落盘了 | 内存 push 即 committed；fsync 是另一条异步通道，崩溃会丢未 flush 的尾部 |
+| 压缩删掉了旧事件 | `surfaceOp: replace` 只遮蔽 surface 节点，原始事件完整留盘 |
+| 遇到未知事件可以跳过 | 缺省即"必需"，读者必须拒绝重建；可忽略要显式标 `ignorable: true` |
+| 格式升级原地覆盖旧文件 | 读取选数值最高的代际，迁移写成新文件并 `fs.link` 排他发布 |
+
 ## Why This Shape
 
-- **`seq = log.length` 同时当下标**：回放、fork、修复、投影共享同一坐标系，不必维护第二套 offset 映射，也不会出现两套序号对不上的情况。
-- **未知事件默认必需**：读者遇到不认识的类型必须拒绝重建，显式标 `ignorable: true` 才可忽略。宁可过度拒绝，也不能静默 resume 一个历史被掏空的会话。
-- **压缩遮蔽而非删除**：摘要以 `surfaceOp: replace` 遮住旧节点，原始事件留盘，审计范围与摘要来源都可追踪；代价是模型无法召回被遮蔽的内容。
-- **代际文件 + 排他发布**：格式迁移写成更高版本的新文件，`fs.link` 存在即失败，绝不覆盖已提交代际，读者永远能定位到一份完整的旧格式。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **`seq = log.length` 同时当下标**：回放、fork、修复、投影共享同一坐标系。代价是日志不可中间删除；收益是不维护第二套 offset 映射，也不会出现两套序号对不上。
+2. **未知事件默认必需**：遇到不认识的类型必须拒绝重建，标了 `ignorable: true` 才可忽略。代价是向前兼容变保守；收益是不会静默 resume 一个历史被掏空的会话。
+3. **压缩遮蔽而非删除**：摘要以 `surfaceOp: replace` 遮住旧节点。代价是模型无法召回被遮蔽内容；收益是原始事件留盘、审计范围与摘要来源都可追踪，恢复后派生历史一致。
+4. **代际文件 + 排他发布**：迁移写成更高版本的新文件，`fs.link` 存在即失败。代价是磁盘上会留多代文件；收益是绝不覆盖已提交代际，读者永远能定位到一份完整的旧格式。
 
 ## Corrections
 
