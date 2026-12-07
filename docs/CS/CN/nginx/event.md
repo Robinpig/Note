@@ -601,6 +601,7 @@ http {
 - [Processes 知识地图](/docs/CS/OS/Linux/proc/README.md)
 - [惊群](/docs/CS/OS/Linux/proc/thundering_herd.md)
 - [HTTP](/docs/CS/CN/nginx/HTTP.md)
+- [threadpool（aio threads）](/docs/CS/CN/nginx/threadpool.md) — 完成路径依赖本页的 `ngx_notify`（eventfd）
 - [内核协同链路](/docs/CS/OS/Linux/Architecture.md)
 
 ## References
