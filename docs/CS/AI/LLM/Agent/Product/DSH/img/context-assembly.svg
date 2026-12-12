@@ -1,44 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="470" viewBox="0 0 680 470" font-family="Microsoft YaHei, PingFang SC, sans-serif">
-  <rect x="0" y="0" width="680" height="470" fill="#FFFFFF"/>
-  <text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">四类上下文，一处装配</text>
-  <rect x="40" y="48" width="140" height="54" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
-  <text x="110.0" y="75" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">SystemPrompt</text>
-  <text x="110.0" y="92" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">sections 稳定提示</text>
-  <rect x="200" y="48" width="140" height="54" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
-  <text x="270.0" y="75" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">RuntimeContext</text>
-  <text x="270.0" y="92" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">deepEqualJson 去重</text>
-  <rect x="360" y="48" width="140" height="54" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
-  <text x="430.0" y="75" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">ToolRuntime</text>
-  <text x="430.0" y="92" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">schema 白名单</text>
-  <rect x="520" y="48" width="120" height="54" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
-  <text x="580.0" y="75" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">Session Log</text>
-  <text x="580.0" y="92" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">surface 节点</text>
-  <path d="M110 102 V134 H200 V166" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <path d="M270 102 V166" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <path d="M430 102 V166" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <rect x="40" y="166" width="280" height="54" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
-  <text x="180.0" y="193" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">systemPrompt.assemble()</text>
-  <text x="180.0" y="210" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">sections + contexts + tools</text>
-  <rect x="380" y="166" width="260" height="54" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
-  <text x="510.0" y="193" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">agent/pre-step</text>
-  <text x="510.0" y="210" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">决定动态内容是否入场</text>
-  <path d="M510 220 V256 H340 V296" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="392" y="248" text-anchor="start" font-size="10" fill="#888780">变化才注入快照</text>
-  <path d="M580 102 V122 H662 V412 H500" fill="none" stroke="#888780" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
-  <rect x="180" y="296" width="320" height="54" rx="8" fill="#FFFFFF" stroke="#D3D1C7" stroke-width="0.5"/>
-  <text x="340.0" y="323" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">Session.append()</text>
-  <text x="340.0" y="340" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">写入 log + 更新 surface</text>
-  <path d="M340 350 V386" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <rect x="180" y="386" width="320" height="54" rx="8" fill="#FFFFFF" stroke="#378ADD" stroke-width="0.5"/>
-  <text x="340.0" y="413" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="500" fill="#2C2C2A">deriveMessages() → buildRequest</text>
-  <text x="340.0" y="430" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#5F5E5A">模型输入是日志的纯函数</text>
-  <text x="40" y="462" font-size="11" fill="#888780">无变化不注入；快照覆盖式替换，重启不重复注入。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="519" viewBox="0 0 680 519" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="680" height="519" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="519" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">四类上下文，一处装配</text>
+  <rect x="40" y="48" width="140" height="54" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="48" width="124" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="160" y="54" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(162.3,56.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="110" y="75" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SystemPrompt</text>
+  <text x="110" y="92" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">sections 稳定提示</text>
+  <rect x="200" y="48" width="140" height="54" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="208" y="48" width="124" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="320" y="54" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,56.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="270" y="75" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RuntimeContext</text>
+  <text x="270" y="92" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">deepEqualJson 去重</text>
+  <rect x="360" y="48" width="140" height="54" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="368" y="48" width="124" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="480" y="54" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,56.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="430" y="75" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ToolRuntime</text>
+  <text x="430" y="92" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">schema 白名单</text>
+  <rect x="520" y="48" width="120" height="54" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="528" y="48" width="104" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="54" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,56.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="580" y="75" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Session Log</text>
+  <text x="580" y="92" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">surface 节点</text>
+  <path d="M110 102 V134 H200 V166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M270 102 V166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M430 102 V166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="166" width="280" height="54" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp5"><rect x="40" y="166" width="280" height="54" rx="9.5"/></clipPath>
+  <rect x="40.8" y="166" width="3.6" height="54" fill="#3E82F7" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="300" y="172" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(302.3,174.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="180" y="193" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">systemPrompt.assemble()</text>
+  <text x="180" y="210" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">sections + contexts + tools</text>
+  <rect x="380" y="166" width="260" height="54" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp6"><rect x="380" y="166" width="260" height="54" rx="9.5"/></clipPath>
+  <rect x="380.8" y="166" width="3.6" height="54" fill="#3E82F7" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="172" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,174.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="510" y="193" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">agent/pre-step</text>
+  <text x="510" y="210" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">决定动态内容是否入场</text>
+  <path d="M510 220 V256 H340 V296" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="392" y="248" font-size="10.0" fill="#8C97A6" text-anchor="start">变化才注入快照</text>
+  <path d="M580 102 V122 H662 V412 H500" fill="none" stroke="#9AA7BA" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
+  <rect x="180" y="296" width="320" height="54" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="180" y="296" width="320" height="54" rx="9.5"/></clipPath>
+  <rect x="180.8" y="296" width="3.6" height="54" fill="#93A5BE" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="480" y="302" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,304.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="340" y="323" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Session.append()</text>
+  <text x="340" y="340" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">写入 log + 更新 surface</text>
+  <path d="M340 350 V386" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="180" y="386" width="320" height="54" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp8"><rect x="180" y="386" width="320" height="54" rx="9.5"/></clipPath>
+  <rect x="180.8" y="386" width="3.6" height="54" fill="#3E82F7" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="480" y="392" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,394.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="340" y="413" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">deriveMessages() → buildRequest</text>
+  <text x="340" y="430" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">模型输入是日志的纯函数</text>
   <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
+  <rect x="32" y="462" width="616" height="41" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="463" width="3" height="39" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,474.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="486" font-size="10.5" fill="#5A6575">无变化不注入；快照覆盖式替换，重启不重复注入。</text>
 </svg>

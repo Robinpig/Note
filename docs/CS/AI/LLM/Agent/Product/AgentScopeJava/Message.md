@@ -100,6 +100,10 @@ metadata 常量分两处，别找错地方：
 
 ## Three Event Views
 
+![消息与事件双视图](img/message-dual-view.svg)
+
+图读法：上半张说明「一条执行核、两种消费方式」——`call` 也不是自己拼消息，它订阅同一份事件流，只是取走 `AgentResultEvent` 携带的整条 `Msg`；`streamEvents` 则把同一批事件原样交给你，所以两条路径不存在「两套真相」。下半张三格是最容易混淆的地方：Agent 层的 `AgentEvent` 是实时通知，到达 ≠ 已提交日志；harness 的 `RemoteAgentEvent` 是为过网设计的扁平 DTO，未知事件统一塞进 `payload`；Service 层的 `SessionEventDto` 才带 `seq` 与持久化语义。
+
 同一份执行事实在三层有三种表示，互不等价：
 
 **① Agent 层 `AgentEvent`**（agentscope-core）——`streamEvents()` 的实时通知，适合展示当前请求。实时到达**不代表**对应日志已提交。

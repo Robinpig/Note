@@ -98,6 +98,10 @@ HarnessAgent agent = HarnessAgent.builder()
 
 同一份目录布局落在三种地方，这是 HarnessAgent「代码不动、部署形态切换」的根因。在 `HarnessAgent.Builder` 上用 `filesystem(...)` **三选一**（不调就是默认模式 3）；`filesystem(...)` 与 `abstractFilesystem(...)` 互斥，后者是完全自管的逃生口。
 
+![工作区三种模式](img/workspace-modes.svg)
+
+图读法：三列共享同一份逻辑目录，差别只在「文件最终落在哪、能不能执行 shell、隔离域怎么算」。模式 1 故意不提供 shell（要 shell 就得进沙箱或退回本地）；模式 2 的隔离域是**顺序复用**而非实时共享，同一 scope 并发调用各自开容器、末尾快照胜出，需要串行就上 `executionGuard`；模式 3 实际是 overlay——上层 workspace 可写并有 shell，下层 project 只读，`projectWritable(true)` 才把代码写回项目。中段「两层读」是全篇最值钱的机制：模板作 fallback，共享存储上的覆盖才是事实。
+
 ### Mode 1 · Shared Store (`RemoteFilesystemSpec`)
 
 多副本共享 MEMORY.md / 对话日志 / 子任务到 KV，**不提供 shell**（故意的：要 shell 用模式 2 或 3）。

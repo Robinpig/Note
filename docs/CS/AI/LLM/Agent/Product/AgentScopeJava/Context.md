@@ -8,6 +8,10 @@
 
 核心认知：**压缩后的工作历史用于「接着做」，长期记忆用于「以后还记得」，完整 Session Log 用于「回看当时发生了什么」——三者互不替代**。
 
+![状态三层](img/state-three-layers.svg)
+
+图读法：三层按「生命周期」切，不按「模块」切，所以每层只有一个写者。层 1 是 per-call 瞬态，只在订阅期间存在；层 2 按 `(userId, sessionId)` 持久，它的 `context` 不只是对话历史，还是**带暂停态、带权限态的中断现场**；层 3 是跨会话沉淀，只从层 2 单向派生、绝不回写。右侧两个旁路口径不同：Transcript 记完整历史（可回看，不改现态），而压缩是改现态（旧前缀从 `context` 移除，但已在日志里）。三者互不替代的判据就是图下那句话。
+
 ## AgentState
 
 `AgentState`（`state/AgentState.java`）是当前工作状态的完整快照，字段（源码顺序）：
@@ -129,27 +133,9 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 - `synthesizeErrorResultsForPendingToolCalls`（@2203）：若中断发生在「reasoning 已写 tool_use、acting 未产 result」之间，为每个 pending tool call 合成 error `ToolResultBlock` 补上，**必须早于 recovery message 添加**（否则 last assistant 变成 recovery msg，pending 检测失效）——避免恢复后 context 不一致、provider 返回空响应。
 - `compressStructuredOutputContext`（@1444）：`clear()` + 重建过滤临时消息——「压实 `contextMutable()`」手法的另一处（compaction 也用同款 clear+addAll 重建）。
 
-```dot
-digraph react_context {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![上下文装配](img/context-turn-assembly.svg)
 
-  ENTRY [label="call 入口\nresolveAgentState(ctx) 安装 call-scoped AgentState", color="#1f6feb"];
-  REASON [label="reasoning(iter)\nfirePreReasoning(contextMutable) + 合成 modelInput", color="#1f6feb"];
-  PREPEND [label="prependSystemMessage(systemMsg, context)\nsystemMsg 仅临时 prepend, 不写 context", color="#2da44e"];
-  LLM [label="LLM 推理 → finalMsg(assistant + tool_use)", color="#2da44e"];
-  ADDA [label="contextMutable().add(finalMsg)\n即使 RequestStop 也持久化", color="#2da44e"];
-  ACTING [label="acting(iter)\n权限闸门 → runToolBatch", color="#cf222e"];
-  ADDT [label="ToolResultMessageBuilder → contextMutable().add(toolResult)", color="#cf222e"];
-  PEND [label="pendingToolUseIds 非空?", shape=diamond, color="#6e7781"];
-  STOP [label="结束 / HITL 暂停\ncontext 即中断现场", shape=octagon, color="#6e7781"];
-
-  ENTRY -> REASON;
-  REASON -> PREPEND -> LLM -> ADDA -> ACTING -> ADDT -> PEND;
-  PEND -> REASON [label="非空 → 下一轮"];
-  PEND -> STOP [label="空"];
-}
-```
+图读法：这张图回答「模型到底看到了什么」。三块来源只在发请求那一刻拼接：`systemMsg` 是本次调用临时合成的指令与参考材料，**从不写进** `AgentState.context`；`context` 是持久历史；本轮输入是刚落盘的用户消息。左侧五个写入点说明「改动 context 的地方只有这么多」——凡经历这些点，都必须经 `saveStateToSession` 刷写，否则中断后恢复出来的现场是残缺的。右侧三道护栏各管一件事：system 不落盘、结构化输出失败要回滚、压缩用重建代替删除。
 
 ## HITL & Permission State in Context
 
