@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="679" viewBox="0 0 680 679" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>send() 的七步：调用线程一直走到入队为止</title>
+  <rect x="0" y="0" width="680" height="679" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="679" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">send() 的七步：调用线程一直走到入队为止</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">send 是异步的，但「异步」指的是发送，不是调用——元数据没到就阻塞在这儿</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">调用线程上同步走完的部分</text>
+  <text x="402" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">三处容易读错的点</text>
+  <rect x="40" y="88" width="348" height="58" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp1"><rect x="40" y="88" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="88" width="3.6" height="58" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="368" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="214" y="106" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">interceptors.onSend(record)</text>
+  <text x="214" y="120" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">可以改写 record，也可以直接丢弃</text>
+  <text x="214" y="134" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">但抛异常会当场炸掉 send()</text>
+  <path d="M214 146 L214 158" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="158" width="348" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="158" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="158" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="368" y="164" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,166.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.3"/></g>
+  <text x="214" y="176" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">waitOnMetadata(topic)</text>
+  <text x="214" y="190" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">缓存里有就过；没有就发 METADATA 请求</text>
+  <text x="214" y="204" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">阻塞上限是 max.block.ms</text>
+  <path d="M214 216 L214 228" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="228" width="348" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="228" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="228" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="368" y="234" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,236.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="214" y="246" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">serialize + partition</text>
+  <text x="214" y="260" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">key / value 各自序列化成 byte[]</text>
+  <text x="214" y="274" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">有 key 走 murmur2(key) 再取模</text>
+  <path d="M214 286 L214 298" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="298" width="348" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="298" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="298" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="368" y="304" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,306.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="214" y="316" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ensureValidRecordSize</text>
+  <text x="214" y="330" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">超过 max.request.size 直接抛</text>
+  <text x="214" y="344" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">RecordTooLargeException</text>
+  <path d="M214 356 L214 368" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="368" width="348" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="368" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="368" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="368" y="374" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,376.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="214" y="386" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RecordAccumulator.append</text>
+  <text x="214" y="400" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 partition 取一条 deque，攒成同一批</text>
+  <text x="214" y="414" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">批满了才从 BufferPool 领新块</text>
+  <path d="M214 426 L214 438" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="438" width="348" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="40" y="438" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="438" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="368" y="444" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,446.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="214" y="456" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Sender.wakeup()</text>
+  <text x="214" y="470" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只有批满 / 开了新批才唤醒</text>
+  <text x="214" y="484" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">否则 Sender 继续在 poll 里睡着</text>
+  <path d="M214 496 L214 508" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="508" width="348" height="58" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="508" width="348" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="508" width="3.6" height="58" fill="#2FA35A" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="368" y="514" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,516.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="214" y="533" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">返回 Future&lt;RecordMetadata&gt;</text>
+  <text x="214" y="547" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">此刻只代表「已入队」，不代表已发送</text>
+  <rect x="402" y="88" width="238" height="92" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="88" width="222" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="521" y="124" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">max.block.ms 才是坑</text>
+  <text x="521" y="138" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">元数据拿不到时，send 在调用线程上等</text>
+  <text x="521" y="150" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 60s，然后抛 TimeoutException</text>
+  <rect x="402" y="196" width="238" height="84" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="196" width="222" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="202" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,204.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.3"/></g>
+  <text x="521" y="228" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">batch.size 是上限</text>
+  <text x="521" y="242" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">不是「攒够这么多才发」</text>
+  <text x="521" y="254" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">等多久由 linger.ms 决定</text>
+  <rect x="402" y="296" width="238" height="92" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="296" width="222" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="302" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,304.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="521" y="332" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">回调不在你的线程</text>
+  <text x="521" y="346" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">Callback 在 Sender 线程执行</text>
+  <text x="521" y="358" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">回调里阻塞会拖住整批发送</text>
+  <rect x="402" y="404" width="238" height="78" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="404" width="222" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="620" y="410" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,412.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="521" y="432" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">选分区是一次性的</text>
+  <text x="521" y="446" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">分区算完写进 record，之后不改</text>
+  <text x="521" y="460" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">topic 扩分区后旧 key 映射会变</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="588" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="589" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,600.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="612" font-size="10.5" fill="#5A6575">读法：左边七步全在业务线程上同步跑完，右侧四张是这几步最容易看反的地方。</text>
+  <text x="82" y="629" font-size="10.5" fill="#5A6575">打假：send 返回 Future 不等于「发出去了」。它只表示已进 RecordAccumulator 的队列。</text>
+  <text x="82" y="646" font-size="10.5" fill="#5A6575">打假：真正的失败（NotEnoughReplicas、超时）只在 Callback 里出现，不看回调等于没做重试。</text>
+</svg>

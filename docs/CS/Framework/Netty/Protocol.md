@@ -18,6 +18,15 @@ public class SslHandler extends ByteToMessageDecoder implements ChannelOutboundH
 
 一个 handler 同时承担两个方向：入站继承 `ByteToMessageDecoder`（密文 → 明文），出站实现 `ChannelOutboundHandler`（明文 → 密文）。这意味着它天然享有 `ByteToMessageDecoder` 的累积与拆包能力——TLS 是 record 协议，密文侧必须先攒够一个完整 record 才能 `unwrap`。
 
+把这件事画成一条链，分界的位置就一目了然：
+
+![一条典型 pipeline 与密文/明文分界](img/protocol-pipeline-boundary.svg)
+
+图读法：左列自上而下是入站方向，横线以下是 TLS record 密文、以上是明文 `ByteBuf`，右侧三条是放错位置的代价。
+
+> [!TIP]
+> `HttpObjectAggregator` 在 4.2 里没有无参构造，必须显式传 `maxContentLength`；`DEFAULT_MAX_COMPOSITEBUFFER_COMPONENTS` 定义在父类 `MessageAggregator`，不在本类。
+
 ### Inbound
 
 ```java
@@ -78,6 +87,15 @@ setCumulator(engineType.cumulator);
 | `JDK`                           | `false`             | `MERGE_CUMULATOR`      | `true`                 |
 
 源码注释解释了原因（`handler/src/main/java/io/netty/handler/ssl/SslHandler.java:406`）：JDK `SSLEngine` 的 `unwrap(ByteBuffer, ByteBuffer[])` 只吃**单个** `ByteBuffer`，所以必须用 `MERGE_CUMULATOR` 把密文合并成一块连续内存；而 `OpenSslEngine` 有 `unwrap(ByteBuffer[], ByteBuffer[])`，可以直接喂多块，于是用 `COMPOSITE_CUMULATOR` 省掉拷贝。详见 [编解码器体系 - Cumulator](/docs/CS/Framework/Netty/Codec.md?id=cumulator)。
+
+三种引擎在这件事上分成两类：
+
+![三种 SslEngineType 与 cumulator 的对应](img/protocol-ssl-engine-cumulator.svg)
+
+图读法：一行三格是「引擎 → 它能接受的 `unwrap` 形状 → 因此必须选哪个 cumulator」，箭头是原因不是调用。
+
+> [!TIP]
+> `SslEngineType.CONSCRYPT` 的 `jdkCompatibilityMode` 返回 `true`，别按「非 JDK 引擎一律 false」记；`SslProvider.OPENSSL` 造出来的引擎在运行期仍映射为 `TCNATIVE`。
 
 这个选择也决定了入站代码走哪条分支（源码：`.../SslHandler.java:1435`）：JDK 兼容模式走 `decodeJdkCompatible`（先解析 record 头、凑够一个 record 再 unwrap），tcnative/conscrypt 走 `decodeNonJdkCompatible`（直接把全部可读字节喂给引擎）。
 
@@ -164,6 +182,15 @@ private boolean runDelegatedTasks(boolean inUnwrap) {
 ```
 
 4.2 在这里多了 `AsyncRunnable` 分支：支持异步执行的引擎（主要是 tcnative）可以把 task 提交到自己的线程池，通过 `AsyncTaskCompletionHandler` 回调决定是否 `resumeLater()`，从而不占住 EventLoop。
+
+把上面那个 `switch` 的分支与两条退出路径放在一张图里：
+
+![握手状态循环与两条退出路径](img/protocol-handshake-loop.svg)
+
+图读法：上排三个分支都回到循环开头，下排三个直接结束本轮；虚线箭头是唯一的回边。
+
+> [!TIP]
+> 握手超时是 `SslHandler` 上的字段（默认 10000ms，`0` 表示不设），不是 `SslContext` 的配置；超时调度用的是 `ctx.executor()`。
 
 ### Handshake Timeout
 
@@ -640,6 +667,13 @@ private ChannelFuture handshake0(final ChannelOutboundInvoker invoker, final Cha
 ```
 
 替换序列：移除 `HttpObjectAggregator` → 移除 `HttpContentCompressor` → 插入 `wsencoder` → 插入 `wsdecoder`（或 replace `HttpRequestDecoder`）→ **写完 101 响应成功后才移除原 HTTP codec**。这个顺序保证 HTTP codec 不会提前消失导致 101 响应发不出去。
+
+![WebSocket 升级时的 pipeline 替换序列](img/protocol-ws-upgrade.svg)
+
+图读法：左列是 `handshake0` 里的六步，右列是四处容易读漏的边界。
+
+> [!TIP]
+> 握手超时走的是 `ctx.flush().fireUserEventTriggered(...).close()`——直接关连接，而不是按 `sendCloseFrame` 发关闭帧，因为此时对端还在 HTTP 语义下。
 
 三个容易忽略的点：
 

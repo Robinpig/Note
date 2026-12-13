@@ -68,25 +68,12 @@ public interface HandlerWrapper {
 
 一个典型的包装序（顺序自外向内，越靠外的越先执行）：
 
-```dot
-digraph handler_chain {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  socket [label="SocketChannel / XNIO", shape=ellipse];
-  root [label="root HttpHandler\n(Builder.setHandler)"];
-  graceful [label="GracefulShutdownHandler"];
-  limit [label="RequestLimitingHandler"];
-  predicates [label="PredicatesHandler\n(DSL: if ... { ... })"];
-  vhost [label="NameVirtualHostHandler"];
-  path [label="PathHandler\n(PathMatcher + SubstringMap)"];
-  leaf [label="leaf handler\nResourceHandler / ProxyHandler / 业务 handler"];
-  socket -> root [label="executeRootHandler"];
-  root -> graceful -> limit -> predicates;
-  predicates -> vhost [label="true branch"];
-  predicates -> leaf [label="false / next", style=dashed];
-  vhost -> path -> leaf;
-}
-```
+![handler 链的包装顺序](img/handler-chain.svg)
+
+图读法：左列自上而下是包装顺序，越靠上越先执行；右列两张卡只解释左列其中两处为什么这么写。
+
+> [!TIP]
+> 没有 `NextHandler`，也没有 handler 基类——`next` 是构造期注入的普通字段，不是运行时参数。
 
 `Handlers` 工具类（`io/undertow/Handlers.java`）提供工厂方法把这些 wrapper 说清楚，行号为该版本源码位置：
 
@@ -197,6 +184,13 @@ public class PathHandler implements HttpHandler {
 3. **命中即切分**：`paths.get(path, pathLength)` 返回 `SubstringMatch`，直接产出 `(matched = 前缀, remaining = 剩余)`；一个都没中就落到 `defaultHandler`（`remaining` 是整个 path）。
 
 `/` 的注册被特殊处理：`addPrefixPath` 里如果规范化后等于 `/`，**赋给 `defaultHandler` 并直接返回**（`io/undertow/util/PathMatcher.java:129-132`），不进前缀树。所以 default 没有段边界检查，任何未命中路径都会落到它身上。
+
+![前缀匹配的三步](img/pathmatcher-two-step.svg)
+
+图读法：左列是一条匹配流程，右列三张卡解释其中一步为什么这么写；从第二张卡起就只剩前缀枚举。
+
+> [!TIP]
+> `/` 注册时直接赋给 `defaultHandler`，没有段边界检查——所有未命中路径都会掉进去。
 
 ### Why SubstringMap avoids substring
 
@@ -382,6 +376,13 @@ public interface Predicate {
 `:156-164`。注意 `wrap(this)`：每个谓词分支的 handler 链在组装时就把**自己所在的 `PredicatesHandler` 当作 next 的回环点**包进去——这正是「子链跑完能回来继续扫」的实现方式。类注释也解释了为什么要用一张扁平数组而不是层层嵌套 `Holder`：**链太多会把栈撑爆**（`:36-37`）。
 
 `done()` 与 `restart()` 两个 DSL handler 直接体现了状态机：`done` 只写 `DONE` 标记然后继续下游（`:224-242`），`restart` 只写 `RESTART` 并计数（`:271-288`）。
+
+![谓词扫描的重扫回边](img/predicates-restart.svg)
+
+图读法：左边三步是主流程，虚线是唯一的重扫回边——它从第三张卡回到第一张卡，不会重跑已命中的分支。
+
+> [!TIP]
+> 谓词不是纯函数：`regex` 与 `path-template` 会写 `PREDICATE_CONTEXT`，同一个谓词求值两遍可能覆盖上下文。
 
 ### DSL parsing and ServiceLoader hooks
 

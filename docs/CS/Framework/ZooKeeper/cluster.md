@@ -48,17 +48,11 @@ server.4=zk4:2888:3888:observer
 
 ## Rolling Upgrade and Version Line
 
-```dot
-digraph "Upgrade" {
-  rankdir = "LR";
-  EOL [label = "3.7 EOL(2024-02)\n需升级"];
-  A [label = "3.8.x\n维护"];
-  B [label = "3.9.x\n当前主线"];
-  F [label = "3.10.0\n规划中"];
+![版本升级时间线](img/version-upgrade.svg)
 
-  EOL -> A -> B -> F;
-}
-```
+图读法：按时间从左到右升级即可，3.8 → 3.9 是平滑滚动升级；3.7 集群不存在跨版本直升 3.10 的官方路径。
+
+打假：EOL 指社区不再发安全补丁，不是说服务会停；仍在 3.7 的集群风险是 CVE 无修复版本。
 
 - **支持线**：社区同时维护两条——当前主线 3.9.x 与维护线 3.8.x；3.7 已 EOL，不再收补丁/CVE。
 - **兼容**：客户端 3.5.x+ 与 3.9 服务端完全兼容；滚动升级时只要不启用新特性，quorum 全程可用。

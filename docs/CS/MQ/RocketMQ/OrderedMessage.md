@@ -257,68 +257,23 @@ private boolean tryRemoveOrderMessageQueue(final MessageQueue mq, final ProcessQ
 
 顺序消费的「不丢序」本质是：**offset 只在成功消费后由 `ProcessQueue.commit()` 推进**（`ConsumeMessageOrderlyService.java:288-302`），且消费被本地锁串行化；即使因锁过期/rebalance 导致某批次被重新投递，它仍会在同一队列内按原有次序被重新串行处理，只是下游需容忍重复。
 
-```dot
-digraph ordered_lifecycle {
-  rankdir = TB;
-  subgraph cluster_producer {
-    label = "Producer (选队列)";
-    style = filled;
-    P1 [label="send(msg, selector, arg)", shape=box];
-    P2 [label="SelectMessageQueueByHash\narg.hashCode()%size", shape=box];
-    P3 [label="sendSelectImpl → sendKernelImpl\n锁定到单个 MessageQueue", shape=box];
-  }
-  subgraph cluster_broker {
-    label = "Broker (存储 + 锁)";
-    style = filled;
-    B1 [label="CommitLog 顺序追加该队列消息", shape=box];
-    B2 [label="RebalanceLockManager.tryLockBatch\nmqLockTable: group→mq→clientId", shape=box];
-  }
-  subgraph cluster_consumer {
-    label = "Consumer (串行消费)";
-    style = filled;
-    C1 [label="RebalanceImpl.lockAll / lock\n续租 Broker 锁", shape=box];
-    C2 [label="ConsumeRequest.run\nsynchronized(messageQueueLock)", shape=box];
-    C3 [label="takeMessages + consumeMessage\n单队列单线程", shape=box];
-    C4 [label="ProcessQueue.commit() 推进 offset", shape=box];
-  }
-  P1 -> P2 [label="selector.select"];
-  P2 -> P3 [label="选定 mq"];
-  P3 -> B1 [label="写入单队列"];
-  C1 -> B2 [label="lockBatchMQ RPC"];
-  B2 -> C1 [label="返回锁定集合"];
-  C1 -> C2 [label="持锁后提交"];
-  C2 -> C3 [label="串行取消息"];
-  C3 -> C4 [label="消费成功"];
-  C4 -> B1 [label="offset 进度回写"];
-}
-```
+顺序消息从选队列到串行消费：
 
-```dot
-digraph rebalance_lock_coupling {
-  rankdir = TB;
-  subgraph cluster_reb {
-    label = "Rebalance (isOrder=isConsumeOrderly)";
-    style = filled;
-    R1 [label="DefaultMQPushConsumerImpl.doRebalance", shape=box];
-    R2 [label="updateProcessQueueTableInRebalance\nneedLockMq=isOrder", shape=box];
-    R3 [label="新增队列: lock(mq) 失败则跳过\n+ rebalanceLater(500)", shape=box];
-    R4 [label="移除队列: removeUnnecessaryMessageQueue", shape=box];
-  }
-  subgraph cluster_rel {
-    label = "顺序锁释放/暂停";
-    style = filled;
-    S1 [label="tryRemoveOrderMessageQueue\nconsumeLock.writeLock()", shape=box];
-    S2 [label="pq.setLocked(false)\nunlock(mq,true) 通知 Broker", shape=box];
-    S3 [label="consumeLock 读锁 与 rebalance 写锁互斥", shape=box];
-  }
-  R1 -> R2 [label="rebalanceByTopic"];
-  R2 -> R3 [label="新增 mq"];
-  R2 -> R4 [label="不再分配的 mq"];
-  R4 -> S1 [label="顺序模式"];
-  S1 -> S2 [label="释放 Broker 锁"];
-  S3 -> S1 [label="等待当前批次结束"];
-}
-```
+![顺序消息全链](img/rmq-ordered-message.svg)
+
+图读法：从生产者选队列，到 broker 顺序追加与放锁，再到消费者持锁串行消费——顺序是两端配合出来的。
+
+> [!TIP]
+> 不存在 ConsumeRequest.take 方法，实际是 ProcessQueue.takeMessages(int batchSize)。
+
+顺序消费与 Rebalance 的强耦合——先锁后消费、变分配先释放：
+
+![顺序锁与 Rebalance 耦合](img/rmq-ordered-lock-coupling.svg)
+
+图读法：左列只有「不再分配」才走到释放链；移除前必须先拿写锁排空当前消费，才敢把 isLocked 置回 false。
+
+> [!TIP]
+> consumeLock 互斥的是「当前消费批次」，不是队列生命周期；Broker 锁过期 30s 靠每 20s 续租兜底。
 
 ## Links
 

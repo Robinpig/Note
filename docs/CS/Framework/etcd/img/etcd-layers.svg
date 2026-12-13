@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="706" viewBox="0 0 680 706" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>etcd 分层 · 一个进程里的四层与三个入口</title>
+  <rect x="0" y="0" width="680" height="706" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="706" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">etcd 分层 · 一个进程里的四层与三个入口</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">自上而下是一次写请求的去向；三个带 proxy 字样的入口不在同一层</text>
+  <text x="40" y="74" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">接入层 Access · 三种 client，三个 proxy 各在不同层</text>
+  <rect x="40" y="82" width="193.333" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="82" width="177" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="213" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(215.6,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="137" y="100" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">clientv3 / etcdctl</text>
+  <text x="137" y="114" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">gRPC :2379</text>
+  <text x="137" y="128" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">对 peers 轮询与重试</text>
+  <rect x="243.333" y="82" width="193.333" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="251" y="82" width="177" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="417" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(419.0,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="340" y="100" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HTTP/JSON /v3/</text>
+  <text x="340" y="114" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">进程内 grpc-gateway</text>
+  <text x="340" y="128" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">流式走 websocket</text>
+  <rect x="446.667" y="82" width="193.333" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="455" y="82" width="177" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="543" y="100" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">gateway / grpc-proxy</text>
+  <text x="543" y="114" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">L4 TCP 转发</text>
+  <text x="543" y="128" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">L7 合并 watch</text>
+  <path d="M200 142 L200 168" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="330" y="159" font-size="10.0" fill="#8C97A6" text-anchor="middle">统一落到 kvServer</text>
+  <rect x="40" y="168" width="600" height="52" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp4"><rect x="40" y="168" width="600" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="168" width="3.6" height="52" fill="#3E82F7" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="174" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,176.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="340" y="190" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">v3rpc：kvServer ← quotaKVServer 装饰器（先查配额，再委派）</text>
+  <text x="340" y="204" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ChainUnaryInterceptor：log → metrics → capability / Learner / Leader</text>
+  <text x="40" y="246" font-size="8.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Server 层 EtcdServer · 聚合点，不自己算共识</text>
+  <rect x="40" y="254" width="190.667" height="58" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="254" width="175" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="211" y="260" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(213.0,262.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="135" y="272" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">EtcdServer</text>
+  <text x="135" y="286" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">bootstrap → start → run</text>
+  <text x="135" y="300" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">applied / committed 原子读</text>
+  <rect x="244.667" y="254" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="253" y="254" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="415" y="260" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(417.6,262.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="340" y="272" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">raftNode</text>
+  <text x="340" y="286" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">包装 go.etcd.io/raft/v3</text>
+  <text x="340" y="300" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Tick / Step / Ready</text>
+  <rect x="449.333" y="254" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="457" y="254" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="260" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,262.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="545" y="272" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">UberApplier</text>
+  <text x="545" y="286" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">applyAll</text>
+  <text x="545" y="300" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 FIFO 严格串行</text>
+  <text x="40" y="336" font-size="8.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">共识与日志 Raft · 外置模块 + 本地 WAL</text>
+  <path d="M136 312 L136 320 L340 320 L340 344" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="406" y="333" font-size="10.0" fill="#8C97A6" text-anchor="middle">Propose</text>
+  <rect x="40" y="352" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="352" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="211" y="358" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(213.0,360.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="135" y="370" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">node.Step / Ready</text>
+  <text x="135" y="384" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">日志复制与投票</text>
+  <text x="135" y="398" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">多数派确认才 committed</text>
+  <rect x="244.667" y="352" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="253" y="352" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="415" y="358" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(417.6,360.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="340" y="370" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WAL</text>
+  <text x="340" y="384" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">entry 先落盘再 Send</text>
+  <text x="340" y="398" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">重启靠它回放</text>
+  <rect x="449.333" y="352" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="457" y="352" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="358" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,360.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="545" y="370" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Snapshot</text>
+  <text x="545" y="384" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">落后过多时整包传</text>
+  <text x="545" y="398" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">与 WAL 互补</text>
+  <text x="40" y="434" font-size="8.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">状态机与存储 MVCC + Storage · apply 之后才可见</text>
+  <path d="M340 410 L340 442" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="430" y="434" font-size="10.0" fill="#8C97A6" text-anchor="middle">CommittedEntries</text>
+  <rect x="40" y="450" width="190.667" height="58" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="450" width="175" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="211" y="456" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(213.0,458.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="135" y="468" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WatchableKV</text>
+  <text x="135" y="482" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">treeIndex 内存 B-tree</text>
+  <text x="135" y="496" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">bbolt 存每个 revision</text>
+  <rect x="244.667" y="450" width="190.667" height="58" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="253" y="450" width="175" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="415" y="456" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(417.6,458.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="340" y="468" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Lessor</text>
+  <text x="340" y="482" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">TTL 最小堆</text>
+  <text x="340" y="496" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">过期走 Raft 撤约</text>
+  <rect x="449.333" y="450" width="190.667" height="58" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="457" y="450" width="175" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="456" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,458.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="545" y="468" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Backend 批量提交</text>
+  <text x="545" y="482" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">10000 ops 或 100ms</text>
+  <text x="545" y="496" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">有删除就强制提交</text>
+  <rect x="40" y="530" width="600" height="46" rx="12" fill="#FBFAF6" stroke="#E8E3D7" stroke-width="1"/>
+  <text x="54" y="548" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">横切</text>
+  <text x="100" y="548" font-size="8.5" fill="#566270">concurrency.Mutex / Election / STM 建在 client 之上；auth 与 TLS 横切传输层</text>
+  <text x="100" y="564" font-size="9.0" fill="#8C97A6">两者都不在下图主链上，所以没有画成箭头</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="598" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="599" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,610.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="622" font-size="10.5" fill="#5A6575">读法：从上往下读是一次写；从下往上读是状态机的支撑关系。Raft 是外置模块，etcd 只是调它。</text>
+  <text x="82" y="639" font-size="10.5" fill="#5A6575">打假：三个 proxy 不是同一层 —— gateway 是 L4（不懂 KV），grpc-proxy 是 L7（能合并 watch），</text>
+  <text x="82" y="656" font-size="10.5" fill="#5A6575">grpc-gateway 在进程内只做 HTTP/JSON 转换。</text>
+  <text x="82" y="673" font-size="10.5" fill="#5A6575">打假：WatchableKV 与 Lessor 是并列的两个状态机入口，lease 过期删 key 也走同一条 Raft 日志。</text>
+</svg>

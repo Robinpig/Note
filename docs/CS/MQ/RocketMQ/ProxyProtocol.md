@@ -6,27 +6,14 @@ RocketMQ 5.x 引入 **gRPC 协议面**：多语言 SDK（`rocketmq-clients`，�
 
 协议转换不是简单透传，而是 **四层栈**：proto 对象 → 内部领域对象 → RemotingCommand Header → 真正发出去的线缆帧。理解这条链路是理解 5.x 架构的关键。
 
-```dot
-digraph proxy_protocol_stack {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_client { label="客户端 gRPC 面 (rocketmq-apis / protobuf over HTTP2)";
-    GRPC [label="SendMessage / ReceiveMessage\nAckMessage / EndTransaction\nQueryRoute / Heartbeat", fillcolor="#cfe8ff", style="filled,rounded"];
-  }
-  subgraph cluster_proxy { label="Proxy 进程（协议网关）";
-    APP [label="GrpcMessagingApplication\n(MessagingServiceImplBase)", fillcolor="#fff2cc", style="filled,rounded"];
-    ACT [label="Activity 层\nproto → 内部领域对象", fillcolor="#ffe8cc", style="filled,rounded"];
-    PROC [label="Processor 层\n构造 RemotingCommand Header", fillcolor="#ffe8cc", style="filled,rounded"];
-    SVC [label="Service 层\ngRPC → Remoting 落地", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  BROKER [label="Broker 内部\nSendMessageProcessor / PopMessageProcessor\nAckMessageProcessor / EndTransactionProcessor", fillcolor="#d9ead3", style="filled,rounded"];
-  GRPC -> APP [label="1 gRPC"];
-  APP -> ACT [label="2 方法分派"];
-  ACT -> PROC [label="3 领域对象"];
-  PROC -> SVC [label="4 header"];
-  SVC -> BROKER [label="CLUSTER: 网络 RemotingCommand\nLOCAL: 进程内 processRequest"];
-}
-```
+四层协议转换与两种落地方式：
+
+![Proxy 协议栈](img/rmq-proxy-protocol.svg)
+
+图读法：上排是四层协议转换，下排是两种到 broker 的方式：默认 CLUSTER 走网络，LOCAL 走进程内。
+
+> [!TIP]
+> 协议转换不是简单透传，而是四层线；proxyMode 默认 CLUSTER，决定的是「怎么到达」。
 
 ## 1. gRPC 服务面（GrpcMessagingApplication）
 
@@ -124,21 +111,6 @@ Processor 层构造对应的 Remoting header，Service 层通过 `MQClientAPIImp
 - `batchAckMessage` → `RequestCode.BATCH_ACK_MESSAGE`（`:384`）；`recallMessage` → `RequestCode.RECALL_MESSAGE`（`:488`）。
 
 > `LocalRemotingCommand` 是 Remoting 协议的**内存载体抽象**——它复用与网络版完全相同的 `RemotingCommand` 结构与 `CommandCustomHeader`，只是不走 Netty 编码，而是直接喂给 Broker 的 `processRequest`。这使得 LOCAL 模式下协议逻辑（校验、路由、存储）与 CLUSTER 模式**完全复用同一套 Processor 代码**，是 RocketMQ 5.x 把「Proxy 计算职责剥离」落到工程上的关键技巧：用同一抽象屏蔽「网络 vs 进程内」差异。
-
-```dot
-digraph proxy_dual_path {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  H [label="RemotingCommand Header\n(proto→领域→header)", fillcolor="#ffe8cc", style="filled,rounded"];
-  CLUSTER [label="ClusterMessageService\nMQClientAPIImpl\n→ 网络 RemotingCommand", fillcolor="#f4cccc", style="filled,rounded"];
-  LOCAL [label="LocalMessageService\nLocalRemotingCommand\n→ 进程内 processRequest", fillcolor="#f4cccc", style="filled,rounded"];
-  B [label="BrokerController\nSend/Pop/Ack/EndTransaction\nProcessor", fillcolor="#d9ead3", style="filled,rounded"];
-  H -> CLUSTER [label="proxyMode=CLUSTER"];
-  H -> LOCAL [label="proxyMode=LOCAL"];
-  CLUSTER -> B [label="TCP/HTTP2→Remoting"];
-  LOCAL -> B [label="同 JVM 调用"];
-}
-```
 
 ## 6. 双端口与部署
 

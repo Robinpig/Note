@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="664" viewBox="0 0 680 664" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>一次请求的五层 · 每层归属不同</title>
+  <rect x="0" y="0" width="680" height="664" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="664" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">一次请求的五层 · 每层归属不同</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">自上而下是调用顺序；最下面那张卡是回程，它不换线程</text>
+  <rect x="40" y="82" width="372" height="44" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="372" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="44" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="392" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="100" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">XNIO Accept 线程</text>
+  <text x="226" y="114" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">NioXnioWorker 恒 1 条，独占 selector</text>
+  <rect x="40" y="146" width="372" height="44" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="146" width="372" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="146" width="3.6" height="44" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="392" y="152" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,154.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="226" y="164" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">IO 线程 · HttpReadListener</text>
+  <text x="226" y="178" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">RequestParser 手写状态机，:59-345</text>
+  <path d="M226 126 L226 146" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="210" width="372" height="44" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp3"><rect x="40" y="210" width="372" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="210" width="3.6" height="44" fill="#3E82F7" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="392" y="216" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,218.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="228" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">HttpServerExchange（final）</text>
+  <text x="226" y="242" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">volatile int 位域，低 10 位是响应码</text>
+  <path d="M226 190 L226 210" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="274" width="372" height="44" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="274" width="372" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="274" width="3.6" height="44" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="392" y="280" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,282.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="292" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">HttpHandler 链</text>
+  <text x="226" y="306" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">PathHandler / Predicate / HandlerWrapper</text>
+  <path d="M226 254 L226 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="338" width="372" height="44" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="338" width="372" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="338" width="3.6" height="44" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="392" y="344" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,346.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="356" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Connectors.executeRootHandler</text>
+  <text x="226" y="370" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">栈返回时统一裁决 dispatch，:319-351</text>
+  <path d="M226 318 L226 338" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="402" width="372" height="44" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="40" y="402" width="372" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="402" width="3.6" height="44" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="392" y="408" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,410.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="420" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">ServletInitialHandler</text>
+  <text x="226" y="434" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 exchange.dispatch 到 worker，:80</text>
+  <path d="M226 382 L226 402" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M226 446 L226 472" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="472" width="372" height="62" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="472" width="372" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="472" width="3.6" height="62" fill="#B8770F" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="392" y="478" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,480.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="226" y="492" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">回程 · 仍在原线程</text>
+  <text x="226" y="506" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">同步跑完就直接 endExchange 写回</text>
+  <text x="226" y="520" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只有 dispatch / resumeReads 才换线程</text>
+  <text x="432" y="72" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">这几层分别谁提供</text>
+  <rect x="432" y="82" width="208" height="108" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="82" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="119" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">XNIO 3.8.16</text>
+  <text x="536" y="133" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">socket / selector / 线程都在这</text>
+  <text x="536" y="146" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">conduit 链也是它的扩展点</text>
+  <text x="536" y="159" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Undertow 一行 NIO 都不写</text>
+  <rect x="432" y="210" width="208" height="108" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="210" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="216" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,218.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="247" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">undertow-core 2.4.4</text>
+  <text x="536" y="261" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">exchange、handler 链、收口</text>
+  <text x="536" y="274" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Servlet 概念一个都没有</text>
+  <text x="536" y="287" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">所以能当轻量 HTTP 库用</text>
+  <rect x="432" y="338" width="208" height="108" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="338" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="344" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,346.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
+  <text x="536" y="375" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">undertow-servlet 2.3.26</text>
+  <text x="536" y="389" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">部署器，产出一个 HttpHandler</text>
+  <text x="536" y="402" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">版本线与 core 不同步</text>
+  <text x="536" y="415" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">2.3 之后没有 javax 分支</text>
+  <rect x="432" y="472" width="208" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="472" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="478" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,480.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="492" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">两个线程数</text>
+  <text x="536" y="506" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">IO = max(cpus, 2)</text>
+  <text x="536" y="520" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">worker = IO × 8（写死倍率）</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="556" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="557" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,568.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="580" font-size="10.5" fill="#5A6575">读法：左列是一次请求自外向内的六站，右列回答「这一站由哪个 jar 提供」，两列按高度对齐，不是调用关系。</text>
+  <text x="82" y="597" font-size="10.5" fill="#5A6575">打假：Accept 不属于 Undertow，线程与 selector 都是 xnio-nio 的。</text>
+  <text x="82" y="614" font-size="10.5" fill="#5A6575">打假：Servlet 层不在核心里，它只产出一个 HttpHandler 交出去，随时可以整块换掉。</text>
+  <text x="82" y="631" font-size="10.5" fill="#5A6575">打假：回程不换线程——handler 同步跑完时，flush 响应的还是原来那条 IO 线程。</text>
+</svg>

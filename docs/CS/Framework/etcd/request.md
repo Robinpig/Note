@@ -566,36 +566,9 @@ func (s *EtcdServer) Process(ctx context.Context, m *raftpb.Message) error {
 
 一次写请求因此是两段异步管道，序号不是严格时间序：
 
-```dot
-digraph RequestWritePath {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![写路径](img/etcd-write-path.svg)
 
-  subgraph cluster_ingress {
-    label="接入 / Ingress";
-    client [label="clientv3 / etcdctl\ngRPC :2379"];
-    chain [label="ChainUnaryInterceptor\nlog → metrics → capability/Learner/Leader"];
-    quota [label="quotaKVServer\nqa.check → NOSPACE alarm"];
-    kvs [label="kvServer\ncheckPutRequest → RaftKV.Put"];
-  }
-
-  subgraph cluster_server {
-    label="Server / EtcdServer";
-    raftreq [label="raftRequest\n→ processInternalRaftRequestOnce"];
-    propose [label="r.Propose\n序列化请求并提交 Raft 条目"];
-  }
-
-  subgraph cluster_consensus {
-    label="共识与状态机 / Consensus + Apply";
-    raftnode [label="raftNode（外置 go.etcd.io/raft/v3）\nReady 五步 + WAL"];
-    apply [label="UberApplier\napplyAll → MVCC put"];
-  }
-
-  client -> chain; chain -> quota; quota -> kvs;
-  kvs -> raftreq; raftreq -> propose; propose -> raftnode;
-  raftnode -> apply;
-}
-```
+图读法：蛇形三行 —— 第一行向右（client → 拦截器 → 配额），第二行向左（校验 → `EtcdServer.Put` → 提案入口），第三行再向右（raft → apply → MVCC）。红色的 `processInternalRaftRequestOnce` 是唯一阻塞等待的地方，它 select 三选一决定了这次请求是成功、超时还是服务器已停。
 
 写流程相比读额外经过 **Proposal + Raft + Apply + MVCC**：
 

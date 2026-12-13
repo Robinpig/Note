@@ -29,45 +29,9 @@ CacheItem在Nacos服务端对应一个配置文件，缓存了配置的md5，持
 
 一次配置发布横跨「控制台 → DB → 落盘 → 集群扩散 → 客户端推送 → 回拉」六段。先把主链路画出来，后面各节逐一展开（注意推给客户端的只是「变更标识」，内容要靠客户端回拉）：
 
-```dot
-digraph ConfigFlow {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![配置发布链](img/config-publish-path.svg)
 
-  subgraph cluster_publish {
-    label="发布侧 / server write";
-    ctl [label="ConfigControllerV3\n publishConfig"];
-    op [label="ConfigOperationService\n beta/tag → gray 统一"];
-    db [label="config_info / config_info_gray\n (外部 DB 或 JRaft)"];
-    evt [label="ConfigDataChangeEvent"];
-  }
-
-  subgraph cluster_dump {
-    label="落盘与集群扩散 / server";
-    async [label="AsyncNotifyService\n gRPC 通知其它节点"];
-    dumpsvc [label="DumpService → DumpProcessor\n → DumpConfigHandler"];
-    disk [label="data/config-data/{group}/{dataId}\n + ConfigCacheService.md5"];
-    local [label="LocalDataChangeEvent"];
-  }
-
-  subgraph cluster_push {
-    label="客户端推送 / gRPC";
-    ctx [label="ConfigChangeListenContext\ngroupKey → connections"];
-    push [label="RpcConfigChangeNotifier\nConfigChangeNotifyRequest\n(仅标识)"];
-    client [label="ClientWorker\n置 receiveNotifyChanged"];
-    query [label="ConfigQueryRequest\n回拉内容 + 比对 MD5"];
-    cb [label="Listener.receiveConfigInfo"];
-  }
-
-  ctl -> op -> db -> evt;
-  evt -> async [label="节点间 gRPC"];
-  evt -> dumpsvc [label="本节点"];
-  async -> dumpsvc [label="远端节点 dump"];
-  dumpsvc -> disk -> local;
-  local -> ctx -> push -> client;
-  client -> query -> cb;
-}
-```
+图读法：三行蛇形。第一行向右（控制台 → 操作服务 → DB），第二行向左（变更事件 → DumpService → 本地磁盘 + md5），第三行再向右（本地变更事件 → 通知器 → 客户端回拉）。注意第三行最后一张卡属于**客户端**：服务端只推「变了」，内容由客户端自己查。
 
 > [!WARNING]
 > 下面这版 `CacheItem`（`md5` / `lastModifiedTs` / `isBeta` / `md54Beta`）是 **2.x 形态**。

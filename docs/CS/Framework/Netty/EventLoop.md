@@ -197,52 +197,12 @@ serverBootstrap.group(bossGroup, workerGroup);
 
 Special EventExecutorGroup which allows [registering Channels](/docs/CS/Framework/Netty/Channel.md?id=register) that get processed for later selection during the event loop.
 
-```dot
-digraph  {
-    node [shape=plaintext, fontsize=18];
-    rankdir = "TB"
-    
-    subgraph cluster_Group {
-        label="EventLoopGroup"
-        
-    Chooser;
-    node [shape=record, fontcolor=black, fontsize=14, width=4.75, fixedsize=true];
-    group [label="<f0> EventLoop | <f1> EventLoop | <f2> ...", color=black, fillcolor=white, style=filled];
-    
-    Chooser -> group:f0;
-  
-        subgraph cluster_NioEventLoop {
-            label="EventLoop"
-         
-          subgraph cluster_se {
-            label="Selector"
-            keys [label="<f0> SelectedKey | <f1> SelectedKey | <f2> ...", color=black, fillcolor=white, style=filled];
-          }
-          
-            Thread [label="FastThreadLocalThread"];
-            Thread -> keys:f0 [label="select()/selectNow()"]
-            Thread -> keys:f2 [label="process SelectedKeys()"]
-            
-            
-             subgraph cluster_queue {
-                label="MpscUnboundedArrayQueue";
-                queue [label="<f0> Task | <f1> Task | <f2> ...", color=black, fillcolor=white, style=filled];
-            }
-            
-            Thread -> queue:f0 [label="runAllTasks()"]
-            
-            
-            
-           
-           
-          
-        }
-        
-        group:f0 -> keys:f0;
-        
-    }
-}
-```
+![EventLoopGroup 与 EventLoop 的结构](img/eventloop-structure.svg)
+
+图读法：第一行是 group 的分配职责与绑定关系，中间两行是一个 EventLoop 内部的四件东西，最后一行是它每轮做的三件事。
+
+> [!TIP]
+> group 不排队、不均衡负载，只是按序把 Channel 分给某个 loop；一个 loop 可以管成千上万个 Channel。
 
 
 ```java
@@ -1541,6 +1501,13 @@ protected void run() {
     } while (!confirmShutdown() && !canSuspend());
 }
 ```
+
+![4.2 run loop 的分时](img/eventloop-run-loop.svg)
+
+图读法：左列是一轮循环的五步加一个出口条件，右侧三个决策点决定这一轮能不能阻塞、任务能跑多久。
+
+> [!TIP]
+> 任务时间片跟着上一轮 IO 耗时走：IO 越忙，任务分到的时间越少，所以别指望 `runAllTasks` 替你扛住突发业务量。
 
 `context` 是 `SingleThreadIoEventLoop` 内部的匿名 `IoHandlerContext`，三个决策方法直接转给 loop 自身（源码：`SingleThreadIoEventLoop.java:49`）：
 

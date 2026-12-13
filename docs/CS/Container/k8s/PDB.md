@@ -18,41 +18,12 @@ PodDisruptionBudget（PDB）保护**自愿中断（voluntary disruption）**期�
 
 PDB 的实现横跨两个进程，用 PDB 的 status 字段做账本对账：
 
-```dot
-digraph pdb {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fb"];
+![PDB 的五道闸与事后对账](img/pdb-five-gates.svg)
 
-  subgraph cluster_1 {
-    label="apiserver（eviction REST）—— 事后扣款";
-    style=filled; color="#c5d7ef"; fontsize=11;
+图读法：左边是批准一次驱逐的全过程，自上而下；右边是事后对账的三步。中间那条虚线是 status 变更触发的同步，不是 RPC 调用。
 
-    client [label="kubectl drain / descheduler<br/>POST pods/eviction", fillcolor="#e8f5e9"];
-    check  [label="checkAndDecrement<br/>五道闸检查", fillcolor="#fff8e1"];
-    cond   [label="Update Pod<br/>加 DisruptionTarget condition", fillcolor="#fff8e1"];
-    del    [label="Delete Pod", fillcolor="#ffd6d6"];
-    dec    [label="PDB UpdateStatus<br/>DisruptionsAllowed--<br/>DisruptedPods[pod]=now", fillcolor="#ffe0b2"];
-
-    client -> check;
-    check -> dec [label="通过"];
-    dec -> cond -> del;
-  }
-
-  subgraph cluster_2 {
-    label="controller-manager（disruption controller）—— 周期对账";
-    style=filled; color="#f5d9c5"; fontsize=11;
-
-    sync   [label="trySync<br/>重算 currentHealthy / desiredHealthy<br/>disruptionsAllowed = 差值", fillcolor="#ffe0b2"];
-    stale  [label="DisruptedPods 超过 2min<br/>未删除 → 退款", fillcolor="#e8f5e9"];
-    failsafe [label="sync 失败<br/>→ DisruptionsAllowed=0", fillcolor="#ffd6d6"];
-
-    dec -> sync [label="status 变更触发"];
-    del -> sync;
-    sync -> stale;
-    sync -> failsafe [style=dashed, label="出错"];
-  }
-}
-```
+> [!TIP]
+> 记账单元只是一个 `int32`（`status.disruptionsAllowed`）：apiserver 乐观扣减，controller 周期覆盖，账目短暂失真没关系。
 
 **Why This Shape：为什么是"apiserver 扣款 + controller 对账"的两方记账？** 这是整个设计里最核心的权衡。检查"删掉这个 Pod 后是否还满足预算"必须是一个原子操作，但 apiserver 与 controller 是两个进程，没有共享内存也没有分布式锁。K8s 的解法是：**把记账单元压到一个 int32 字段（`status.disruptionsAllowed`）上**，apiserver 在批准 eviction 时做乐观扣减（用 conflict retry 保证并发下不超卖），controller 周期性全量重算真实值并覆盖。账目短暂失真（扣了没删、删了没扣）没关系——下一次对账自动纠正。这个设计的成立条件是：eviction 是低频操作（运维动作，不是每秒并发抢购），20 次 conflict retry 足够；且最坏情况宁可少批（fail-closed），不会超删。
 

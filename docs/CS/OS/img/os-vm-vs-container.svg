@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="340" viewBox="0 0 680 340" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>虚拟机 vs 容器：隔离边界划在哪一层</title>
+  <rect x="0" y="0" width="680" height="340" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="340" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">虚拟机 vs 容器：隔离边界划在哪一层</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">两条泳道各是一条从应用到硬件的完整栈</text>
+  <text x="40" y="70" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">虚拟机 · 边界划在硬件层</text>
+  <text x="350" y="70" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">容器 · 边界划在内核层</text>
+  <rect x="40" y="78" width="290" height="40" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="78" width="290" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="78" width="3.6" height="40" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="310" y="84" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(312.3,86.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="185" y="98" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">应用 A / B</text>
+  <rect x="40" y="132" width="290" height="52" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="132" width="290" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="132" width="3.6" height="52" fill="#B8770F" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="310" y="138" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(312.3,140.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="185" y="154" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Guest OS A / B</text>
+  <text x="185" y="168" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">每个租户自己背一整套内核</text>
+  <rect x="40" y="198" width="290" height="44" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp3"><rect x="40" y="198" width="290" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="198" width="3.6" height="44" fill="#3E82F7" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="310" y="204" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(312.3,206.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="185" y="220" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Hypervisor</text>
+  <rect x="350" y="78" width="290" height="40" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="350" y="78" width="290" height="40" rx="9.5"/></clipPath>
+  <rect x="350.8" y="78" width="3.6" height="40" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="84" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,86.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="495" y="98" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">应用 A / B（+ 各自依赖）</text>
+  <rect x="350" y="132" width="290" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="350" y="132" width="290" height="52" rx="9.5"/></clipPath>
+  <rect x="350.8" y="132" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="620" y="138" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,140.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="495" y="154" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">cgroup + namespace</text>
+  <text x="495" y="168" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">资源配额 / 视图隔离</text>
+  <rect x="350" y="198" width="290" height="44" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="350" y="198" width="290" height="44" rx="9.5"/></clipPath>
+  <rect x="350.8" y="198" width="3.6" height="44" fill="#B8770F" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="204" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,206.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="495" y="216" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">宿主机内核</text>
+  <text x="495" y="230" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">所有容器共享同一个</text>
+  <rect x="40" y="250" width="290" height="0.8" rx="0" fill="none" stroke-width="0.5" stroke="#B9B7AC" stroke-dasharray="4 3"/>
+  <rect x="350" y="192" width="290" height="0.8" rx="0" fill="none" stroke-width="0.5" stroke="#B9B7AC" stroke-dasharray="4 3"/>
+  <rect x="40" y="274" width="600" height="40" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="274" width="600" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="274" width="3.6" height="40" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="620" y="280" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,282.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="294" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">宿主硬件</text>
+  <path d="M185 118 L185 132" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M185 184 L185 198" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M185 242 L185 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M495 118 L495 132" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M495 184 L495 198" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M495 242 L495 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>

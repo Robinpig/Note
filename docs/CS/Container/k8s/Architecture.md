@@ -21,26 +21,9 @@ Kubernetes 的架构一旦抓住一句话就清楚了：它不是一个"编排�
 
 四条链路在同一个模型上跑，这也是为什么它们能被独立替换：
 
-```dot
-digraph linkage {
-  rankdir=LR;
-  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10];
-  edge [fontname="Helvetica", fontsize=9];
+![全局：一个写入口与三条自治回路](img/k8s-global-loops.svg)
 
-  cm   [label="controller-manager\n(desired state)", fillcolor="#CECBF6", color="#534AB7"];
-  sch  [label="scheduler\n(pick nodeName)", fillcolor="#CECBF6", color="#534AB7"];
-  api  [label="kube-apiserver\nthe only writer", fillcolor="#AFA9EC", color="#534AB7", fontcolor="#26215C"];
-  etcd [label="etcd\nsource of truth", fillcolor="#CECBF6", color="#534AB7"];
-  kl   [label="kubelet\n(actual state)", fillcolor="#9FE1CB", color="#0F6E56"];
-
-  cm   -> api  [label="watch + write status"];
-  sch  -> api  [label="write binding"];
-  api  -> etcd [label="OptimisticPut"];
-  etcd -> api  [label="RV + watch stream"];
-  api  -> kl   [label="watch Pod"];
-  kl   -> api  [label="status / lease"];
-}
-```
+图读法：上半是写侧——所有变更都收在 kube-apiserver 这一条入口，再落到 etcd；下半从同一条 watch 上分叉出三条自治回路。箭头表示数据流，不是调用关系：scheduler 写 nodeName、kubelet 写 status，谁都不直接喊谁。
 
 组件分工：
 

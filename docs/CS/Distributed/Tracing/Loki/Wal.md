@@ -993,34 +993,12 @@ func (l *Limiter) UnorderedWrites(userID string) bool {
 }
 ```
 
-```dot
-digraph wal_flow {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Loki WAL 与恢复](img/loki-wal-recovery.svg)
 
-  subgraph cluster_write {
-    label="正常运行：写路径";
-    push [label="Push\n(instance.Push)"];
-    wal  [label="WAL 落盘\n(tsdb wlog)"];
-    chk  [label="Checkpoint\n(已 flush chunk 快照)"];
-    obj  [label="对象存储\n(flush 后 chunk)"];
-    push -> wal;
-    push -> obj [style=dashed, label="flush"];
-    wal -> chk [style=dotted, label="周期 checkpoint"];
-  }
+图读法：上行是写路径（WAL + 周期 checkpoint），下行是恢复路径——先 checkpoint 快照起步，再重放 WAL 未 flush 的段。
 
-  subgraph cluster_recover {
-    label="重启：恢复路径";
-    rchk [label="RecoverCheckpoint"];
-    rwal [label="RecoverWAL\n(仅未 flush 段)"];
-    mem  [label="内存状态重建"];
-    rchk -> rwal -> mem;
-  }
-
-  chk -> rchk [style=dotted, label="定位起始段"];
-  wal -> rwal [style=dotted];
-}
-```
+> [!TIP]
+> checkpoint 的周期由 flush 间隔驱动；对象存储里的 chunk 不参与恢复。
 
 ## Unordered / Out-of-order Support
 

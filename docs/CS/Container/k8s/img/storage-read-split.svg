@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="507" viewBox="0 0 680 507" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>存储分层 · 写全透传，读先分流</title>
+  <rect x="0" y="0" width="680" height="507" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="507" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">存储分层 · 写全透传，读先分流</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">缓存不是「查不到再回源」，而是一个按请求语义分流的开关</text>
+  <rect x="40" y="80" width="600" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp1"><rect x="40" y="80" width="600" height="56" rx="9.5"/></clipPath>
+  <rect x="40.8" y="80" width="3.6" height="56" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="620" y="86" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,88.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g>
+  <text x="340" y="104" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">REST Storage + registry store</text>
+  <text x="340" y="118" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Scheme / GVK → strategy → storage.Interface</text>
+  <path d="M215 136 L215 160" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M465 136 L465 160" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="164" width="260" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp2"><rect x="40" y="164" width="260" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="164" width="3.6" height="66" fill="#3E82F7" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="280" y="170" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(282.3,172.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="170" y="186" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Create / Update / Delete</text>
+  <text x="170" y="200" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">不经过任何缓存</text>
+  <text x="170" y="214" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">也不 invalidate 缓存</text>
+  <path d="M170 230 L170 248" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="248" width="260" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="248" width="260" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="248" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="280" y="254" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(282.3,256.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></g>
+  <text x="170" y="270" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">etcd3 store</text>
+  <text x="170" y="284" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">key / codec / lease</text>
+  <text x="170" y="298" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">transformer 加密链</text>
+  <path d="M170 314 L170 332" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="332" width="260" height="62" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="332" width="260" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="332" width="3.6" height="62" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="280" y="338" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(282.3,340.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="170" y="352" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">etcd CAS 事务</text>
+  <text x="170" y="366" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">OptimisticPut / Delete</text>
+  <text x="170" y="380" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">锁在 etcd，不在进程内</text>
+  <rect x="380" y="164" width="260" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="380" y="164" width="260" height="66" rx="9.5"/></clipPath>
+  <rect x="380.8" y="164" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="620" y="170" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,172.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="510" y="186" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CacheDelegator</text>
+  <text x="510" y="200" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">RV 为空 / cache 未 ready</text>
+  <text x="510" y="214" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">→ 原地透传（兼容旧语义）</text>
+  <path d="M510 230 L510 248" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="380" y="248" width="260" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="380" y="248" width="260" height="66" rx="9.5"/></clipPath>
+  <rect x="380.8" y="248" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="254" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,256.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="510" y="270" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Cacher + watch cache</text>
+  <text x="510" y="284" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">btree 当前态</text>
+  <text x="510" y="298" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">环形缓冲存事件序列</text>
+  <path d="M510 314 L510 332" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="380" y="332" width="260" height="62" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="380" y="332" width="260" height="62" rx="9.5"/></clipPath>
+  <rect x="380.8" y="332" width="3.6" height="62" fill="#2FA35A" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="620" y="338" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,340.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="510" y="352" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">cacheWatcher（每客户端一个）</text>
+  <text x="510" y="366" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">同一资源的订阅收敛成一条</text>
+  <text x="510" y="380" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">到 etcd 的 watch</text>
+  <path d="M380 197 L352 197 L352 281 L306 281" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="416" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="417" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,428.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="440" font-size="10.5" fill="#5A6575">读法：左列是写、右列是读；虚线是 delegator 的透传回退——一致性读或缓存未就绪时，读也走 etcd。</text>
+  <text x="82" y="457" font-size="10.5" fill="#5A6575">打假：这里没有「写后清缓存」。Cacher 自己从 etcd watch 到这次写，再推进 resourceVersion。</text>
+  <text x="82" y="474" font-size="10.5" fill="#5A6575">打假：只有启用了 watch cache 的资源才有 delegator；未启用时 REST Storage 直接握 etcd3 store。</text>
+</svg>

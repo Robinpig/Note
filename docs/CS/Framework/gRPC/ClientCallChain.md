@@ -16,21 +16,11 @@
 
 一次调用分四步，对应 gRPC 通用调用模型：
 
-```dot
-digraph ClientCallChain {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![gRPC 客户端调用链](img/client-call-chain.svg)
 
-  app [label="应用\nstub.blockingUnaryCall"];
-  impl [label="ClientCallImpl\nstart/sendMessage/halfClose"];
-  stream [label="ClientStream\n(AbstractClientStream)"];
-  transport [label="NettyClientTransport\nwriteHeaders/deliverFrame"];
+图读法：四层各管一件事——stub 转译调用、ClientCallImpl 排时序、Stream 组帧、Transport 上线；返回方向走同一条链的反向。
 
-  app -> impl [label="method.streamRequest"];
-  impl -> stream [label="writeMessage / request"];
-  stream -> transport [label="framer.deliverFrame"];
-}
-```
+打假：blockingUnaryCall 不是独立线程阻塞实现——它只是 async 链上包了一层 CountDownLatch 等待。
 
 ## Stage 1: start() — Deadline & Header Preparation
 

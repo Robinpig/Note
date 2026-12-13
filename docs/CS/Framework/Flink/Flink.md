@@ -43,43 +43,11 @@ standalone的Flink会启动MiniCluster模拟分布式集群环境 和真正的�
 
 Flink 把「API / 编译优化 / 调度协调 / 执行与状态」压进一套运行时，四层各自只解决一类问题。源码核实于 2.3.0 tag：
 
-```dot
-digraph FlinkArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Flink 整体架构](img/flink-arch.svg)
 
-  subgraph cluster_api {
-    label="API 层 / Client";
-    ds [label="DataStream API\nTransformation 登记"];
-    sql [label="Table API / SQL\nCalcite 优化"];
-  }
+图读法：实线自上而下是提交与部署路径；CheckpointCoordinator 与 StateBackend 之间那条虚线是快照 ack 的回路。
 
-  subgraph cluster_compile {
-    label="编译层 / Client";
-    sg [label="StreamGraph\n算子级 DAG"];
-    jg [label="JobGraph\nchain 合并 / JobVertex\n(2.3 带 ApplicationID)"];
-  }
-
-  subgraph cluster_sched {
-    label="调度协调层 / JobManager";
-    disp [label="Dispatcher + ResourceManager\nREST 提交 / Slot 管理"];
-    jm [label="JobMaster + AdaptiveScheduler\n并行度决策 / RescaleTimeline"];
-    cc [label="CheckpointCoordinator\nPending → Completed"];
-  }
-
-  subgraph cluster_exec {
-    label="执行与状态层 / TaskManager";
-    tm [label="Task / StreamTask\noperator chain 线程"];
-    net [label="Netty + credit-based\nResultPartition / InputGate"];
-    sb [label="StateBackend\nHashMap / RocksDB / ForSt"];
-  }
-
-  ds -> sg; sql -> sg; sg -> jg;
-  jg -> disp; disp -> jm; jm -> cc;
-  jm -> tm [label="部署 Task"]; tm -> net; tm -> sb;
-  sb -> cc [label="快照 ack"];
-}
-```
+打假：AdaptiveScheduler 的并行度决策在 JobMaster 侧而非 Client；Table API / SQL 最终也编译成 StreamGraph 同一条路。
 
 四层边界的源码级证据（见 [Dataflow](/docs/CS/Framework/Flink/Dataflow.md) 与 [Checkpoint](/docs/CS/Framework/Flink/Checkpoint.md) 的源码章节）：JobGraph 用 `LinkedHashMap<JobVertexID, JobVertex>` 存顶点；ExecutionGraph 是接口、靠 `attachJobGraph()` 挂载；CheckpointCoordinator 只做决策、快照在 Task 侧 `checkpointState()` 完成。
 

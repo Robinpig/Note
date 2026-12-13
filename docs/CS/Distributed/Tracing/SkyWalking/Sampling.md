@@ -145,40 +145,12 @@ private void onUpdated(final SamplingPolicySettings samplingPolicySettings) {
 
 ## Mental Model
 
-```dot
-digraph sampling {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Segment 采样](img/skywalking-sampling.svg)
 
-  subgraph cluster_in {
-    label="接收段";
-    seg [label="SegmentObject\ntraceId + service + duration"];
-  }
+图读法：先哈希取桶（0–9999），再查该 service 的策略——慢于阈值的链路强制保留，其余按采样率放行或丢弃。
 
-  subgraph cluster_hash {
-    label="TraceSegmentSampler";
-    h [label="sample = |traceId.hashCode()| % 10000\n同 trace 同值 → 整条同生共死"];
-    seg -> h;
-  }
-
-  subgraph cluster_policy {
-    label="TraceSamplingPolicyWatcher (AtomicReference)";
-    p [label="按 service 取 SamplingPolicy\n慢阈值(duration) 优先于 采样率(rate)\n无策略 → 默认"];
-    h -> p;
-  }
-
-  subgraph cluster_cfg {
-    label="动态配置中心";
-    c [label="ConfigChangeWatcher.notify\n热更新策略表(原子替换)"];
-    c -> p [style=dashed, label="推送"];
-  }
-
-  p -> keep [label="sample<rate 或 慢链路", color="green"];
-  p -> drop [label="否则", color="red"];
-  keep [label="保留", shape=ellipse, color="green"];
-  drop [label="丢弃", shape=ellipse, color="red"];
-}
-```
+> [!TIP]
+> 策略热更新是 AtomicReference 整表替换；「同 trace 同值」由哈希天然保证，不需要额外状态。
 
 一句话总结：**SkyWalking 的 OAP 侧采样 = 确定性哈希（整 trace 一致）+ 按服务可配的「采样率 / 慢阈值」双档（慢优先）+ 配置中心热更新；`sample` 落在 `[0,rate)` 才按率采，但只要 `duration >= 阈值` 慢链路一律强制保留，且服务策略未覆盖的维度回落全局默认。**
 

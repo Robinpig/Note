@@ -236,6 +236,13 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 
 注意 `SSLHostConfig` 里**没有** `defaultSniProxy` 之类字段（全树检索无命中），「按 SNI 反代到别的上游」不是 Tomcat TLS 层的概念，别照抄其他服务器的说法。
 
+![TLS 的两条实现路线](img/tls-two-routes.svg)
+
+图读法：上面是两条实现路线，左下是握手前的解析链，右列是这条链上三个硬边界。
+
+> [!TIP]
+> SNI 只决定用哪份证书；连接最终落到哪个 Host，由 HTTP 层的 Host 头与 Mapper 决定。
+
 ## OCSP switches and soft fail
 
 `SSLHostConfig.java:202-214`（含注释，原样摘录字段行）：

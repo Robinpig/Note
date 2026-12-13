@@ -31,55 +31,9 @@ etcd 用 Go 编写，通过 [Raft](/docs/CS/Distributed/Consensus/Raft.md) 管�
 
 四层架构如下。实线是一次写请求自上而下的主链路；Raft 通过 `Ready` 五步与 apply 模块交互；协调原语（锁 / 选举 / STM）建立在客户端之上，安全横切传输层。
 
-```dot
-digraph EtcdArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![etcd 分层](img/etcd-layers.svg)
 
-  subgraph cluster_access {
-    label="接入层 / Access";
-    sdk [label="clientv3 / etcdctl\ngRPC :2379"];
-    http [label="HTTP/JSON client\n/v3/"];
-    tcpgw [label="etcd gateway start\nL4 TCP proxy"];
-    grpcproxy [label="etcd grpc-proxy start\nL7 v3 gRPC proxy"];
-    restgw [label="embedded grpc-gateway\nHTTP/JSON → gRPC"];
-    eps [label="etcd endpoints"];
-    kvsrv [label="v3rpc: kvServer\n+ quotaKVServer 装饰器"];
-  }
-
-  subgraph cluster_server {
-    label="Server 层 / EtcdServer";
-    es [label="EtcdServer\nbootstrap → start → run"];
-    raftnode [label="raftNode\ngo.etcd.io/raft/v3"];
-    apply [label="UberApplier\napply 已提交日志"];
-  }
-
-  subgraph cluster_store {
-    label="状态机与存储 / MVCC + Storage";
-    mvcc [label="mvcc.WatchableKV\ntreeIndex + bbolt"];
-    lease [label="lease.Lessor\n租约 TTL"];
-    wal [label="WAL + Snapshot\n持久化与恢复"];
-  }
-
-  subgraph cluster_coord {
-    label="协调原语 / Primitives";
-    conc [label="concurrency\nMutex / Election / STM"];
-  }
-
-  sdk -> kvsrv;
-  http -> restgw;
-  tcpgw -> eps [label="L4 转发"];
-  grpcproxy -> eps [label="L7 转发"];
-  eps -> kvsrv;
-  restgw -> kvsrv [label="进程内转换"];
-  kvsrv -> es [label="Propose"];
-  es -> raftnode [label="Node.Tick/Step"];
-  raftnode -> apply [label="Ready.CommittedEntries"];
-  apply -> mvcc; apply -> lease;
-  raftnode -> wal [label="WAL 落盘"];
-  conc -> sdk;
-}
-```
+图读法：自上而下是一次写请求的去向 —— 客户端经三个入口之一落到 `kvServer`，`EtcdServer` 把提案交给外置的 raft 模块，多数派确认后由 `UberApplier` 推进 MVCC 与 lease。三个带 proxy 字样的入口不在同一层：`gateway` 是 L4 TCP 转发，`grpc-proxy` 是 L7 gRPC 反向代理，`grpc-gateway` 在进程内只做 HTTP/JSON 转换。
 
 ### Proxy Entry Points
 

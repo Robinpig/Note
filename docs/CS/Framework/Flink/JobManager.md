@@ -15,40 +15,11 @@ JobManager 是 Flink 集群的**管理节点（master）**，负责接收并执�
 
 ## Component Boundaries in Source
 
-```dot
-digraph JobManagerArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![JobManager 提交链](img/jobmanager-arch.svg)
 
-  client [label="Client\n提交 ExecutionPlan"];
+图读法：Dispatcher 是作业入口，每作业各有一套 Leader 选举；JobMaster 与 ResourceManager 之间是「要资源 ↔ 给 Slot」的协商环。
 
-  subgraph cluster_disp {
-    label="Dispatcher";
-    rest [label="REST / WebUI\nsubmitJob"];
-    writer [label="ExecutionPlanWriter\n持久化 + ApplicationID"];
-    runner [label="JobManagerRunner\n每作业一个"];
-    rest -> writer -> runner;
-  }
-
-  subgraph cluster_leader {
-    label="Per-job leadership";
-    le [label="LeaderElection\nLeaderContender"];
-    jmslr [label="JobMasterServiceLeadershipRunner\ngrant / revoke"];
-    le -> jmslr;
-  }
-
-  jm [label="JobMaster\nSchedulerNG + SlotPoolService\nCheckpointCoordinator"];
-  rm [label="ResourceManager\nSlotManager"];
-  tm [label="TaskManager / TaskExecutor\nSlot + Task"];
-
-  client -> rest;
-  runner -> le;
-  jmslr -> jm [label="fencing token"];
-  jm -> rm [label="ResourceRequirement"];
-  rm -> tm [label="注册 / 分配 Slot"];
-  tm -> jm [label="offerSlots / Task 部署"];
-}
-```
+打假：fencing token 防的是旧 Leader 僵尸——revoke 后旧 JobMaster 的请求会被 RM 直接拒绝，而不是靠重启兜底。
 
 ### Dispatcher: Submission and Application Ownership
 

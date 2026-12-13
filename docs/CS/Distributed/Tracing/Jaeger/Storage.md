@@ -163,44 +163,12 @@ ID 映射也是直接复用 OTel 的字节序约定（otelids.go）：v1 的 `mo
 
 ## Mental Model
 
-```dot
-digraph storage {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Jaeger 存储工厂](img/jaeger-storage-factory.svg)
 
-  subgraph cluster_ingest {
-    label="写入侧";
-    otlp [label="otlpreceiver"];
-    exp [label="storageexporter\nWriteTraces(ptrace.Traces)"];
-    otlp -> exp;
-  }
+图读法：写侧 exporter 与读侧 query 都汇入同一工厂；switch 后两条去路——原生后端直连、badger 经 v1 包裹。
 
-  subgraph cluster_registry {
-    label="jaeger_storage extension";
-    js [label="TraceStorageFactory(name)\n惰性+缓存"];
-    dispatch [label="storageconfig.CreateTraceStorageFactory\nswitch 后端类型"];
-    js -> dispatch;
-  }
-
-  subgraph cluster_backends {
-    label="后端实现";
-    native [label="cassandra / es / os /\nclickhouse / memory / grpc\n原生 tracestore.Factory"];
-    badger [label="badger.Factory\n(v1 spanstore)"];
-    adapter [label="v1adapter\nTraceWriter/TraceReader"];
-    badger -> adapter [style=dashed, label="包裹"];
-  }
-
-  subgraph cluster_query {
-    label="查询侧";
-    q [label="jaegerquery extension\nquerysvc.NewQueryService"];
-  }
-
-  exp -> js [label="GetTraceStoreFactory"];
-  dispatch -> native;
-  dispatch -> badger;
-  q -> js [label="CreateTraceReader"];
-}
-```
+> [!TIP]
+> badger 走 v1adapter 老 spanstore 通道；factory 惰性初始化，首次调用才有连接开销。
 
 一句话总结：**v2 的存储契约是统一的，但实现是分层的**——重后端已原生 v2，Badger 仍靠 `v1adapter` 顶着 v1 老壳；转换交给 OTel 官方 translator，Jaeger 自己只做 ID 字节序和告警搬运。
 

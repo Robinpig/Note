@@ -22,26 +22,11 @@ public interface RequestProcessor {
 
 ## Leader Side Chain
 
-```dot
-digraph "LeaderPipeline" {
-  rankdir = "TB";
-  node [shape = box, style = "rounded,filled", fillcolor = "#e6f2ff"];
-  Prep [label = "PrepRequestProcessor\n校验/建 Txn/ACL/配额"];
-  Proposal [label = "ProposalRequestProcessor\n广播 PROPOSAL(Zab)"];
-  Sync [label = "SyncRequestProcessor\n写 TxnLog + 触发快照"];
-  Ack [label = "AckRequestProcessor\nLeader 自 ack"];
-  Commit [label = "CommitProcessor\n排序提交/读穿插"];
-  ToBe [label = "ToBeAppliedRequestProcessor\n从 toBeApplied 应用"];
-  Final [label = "FinalRequestProcessor\n应用 DataTree/构响应/注册 watch"];
+![Leader 请求管线](img/leader-pipeline.svg)
 
-  Prep -> Proposal;
-  Proposal -> Sync [label = "写请求"];
-  Proposal -> Commit [label = "读请求直转"];
-  Sync -> Ack;
-  Commit -> ToBe [label = "Leader"];
-  ToBe -> Final;
-}
-```
+图读法：Proposal 与 Sync 是 Zab 的落账双件套——先广播再落日志，Ack 由 Leader 自己补一票；读请求不走 Zab，在 Commit 排序后直出。
+
+打假：Final 是所有请求的汇聚点，写请求要等 toBeApplied 出队才应用，读请求则按到达序穿插执行，不保证与写同序。
 
 1. **PrepRequestProcessor**：做预处理——权限校验（ACL）、构造事务体（`Txn`）、配额检查、把会话/ watch 元数据补到请求上。它是唯一在 Leader 上对所有请求做 ACL 检查的地方。
 2. **ProposalRequestProcessor**：
@@ -55,20 +40,11 @@ digraph "LeaderPipeline" {
 
 ## Follower / Observer Side Chain
 
-```dot
-digraph "FollowerPipeline" {
-  rankdir = "TB";
-  node [shape = box, style = "rounded,filled", fillcolor = "#fff2e6"];
-  FReq [label = "FollowerRequestProcessor\n写请求先转发 Leader"];
-  FSync [label = "SyncRequestProcessor\n(收到 PROPOSAL 时写日志)"];
-  FCommit [label = "CommitProcessor"];
-  FFinal [label = "FinalRequestProcessor"];
+![Follower 请求管线](img/follower-pipeline.svg)
 
-  FReq -> FCommit [label = "本地排队"];
-  FCommit -> FFinal;
-  FSync -> FCommit [label = "ack 后提交"];
-}
-```
+图读法：两条进路——客户端写请求从上左进，Leader 的 PROPOSAL 从 Sync 进；都汇到 CommitProcessor 等多数派提交才放行。
+
+打假：Follower 的 SyncRequestProcessor 与 Leader 同名但职责不同——它只写日志和 ack，不做快照决策。
 
 - **FollowerRequestProcessor**：对写请求，先转发给 Leader（由 Leader 走完整提案流程），同时把请求放进 `CommitProcessor` 队列，待收到 Leader 的 COMMIT 后才真正处理；对读请求直接进 `CommitProcessor`。
 - Follower 收到 Leader 的 PROPOSAL 时由自己的 `SyncRequestProcessor` 写日志并回 ACK；收到 COMMIT 后 `CommitProcessor` 放行到 `FinalRequestProcessor`。
@@ -76,25 +52,11 @@ digraph "FollowerPipeline" {
 
 ## Complete Path of a Write Request
 
-```dot
-digraph "WriteFlow" {
-  rankdir = "LR";
-  C [label = "Client"];
-  F [label = "Follower\nFollowerRequestProcessor"];
-  L [label = "Leader\nPrep→Proposal→Sync"];
-  Q [label = "Quorum\n(Proposal+Ack)"];
-  Commit [label = "COMMIT 广播"];
-  Apply [label = "各节点 FinalRequestProcessor\n应用 DataTree"];
+![一次写请求的完整旅程](img/write-flow.svg)
 
-  C -> F [label = "1 写请求"];
-  F -> L [label = "2 转发"];
-  L -> Q [label = "3 PROPOSAL"];
-  Q -> L [label = "4 Ack(含 Leader 自 ack)"];
-  L -> Commit [label = "5 quorum 达成"];
-  Commit -> Apply [label = "6 COMMIT"];
-  Apply -> C [label = "7 响应"];
-}
-```
+图读法：①–⑦ 是完整时序；哪怕客户端连的是 Follower，写也必须绕行 Leader——没有任何写会绕过 Zab。
+
+打假：quorum 只投 PROPOSAL 的 ack，不含 Leader 之外的全部节点；COMMIT 阶段不再投票，只是通知应用。
 
 1. 客户端把写请求发给任一节点（通常是 Follower）。
 2. Follower 转给 Leader；Leader 的 `PrepRequestProcessor` → `ProposalRequestProcessor` 把事务通过 Zab 广播。
@@ -113,19 +75,11 @@ digraph "WriteFlow" {
 
 保证读到"已提交最新状态"需显式 `sync()`：
 
-```dot
-digraph "SyncRead" {
-  rankdir = "LR";
-  C [label = "Client"];
-  F [label = "Follower"];
-  L [label = "Leader"];
-  C -> F [label = "sync()"];
-  F -> L [label = "SYNC 请求"];
-  L -> F [label = "SYNC 提交(确保其 COMMIT 已应用到本节点)"];
-  F -> C [label = "sync 完成"];
-  C -> F [label = "紧接读请求(此时为线性一致)"];
-}
-```
+![sync() 读](img/sync-read.svg)
+
+图读法：sync 完成意味着该 Follower 已看到这条之前的所有 COMMIT，紧跟着的读不会再读到旧值。
+
+打假：代价是一次额外往返，非必须场景不要每个读都包 sync；sync 只保证「本次读不旧于 sync 时点」。
 
 `sync()` 本身是一条会经 Zab 提交的空写，强制本节点先 apply 到 Leader 已提交的最新 zxid，之后的读即线性一致。但 `sync()` 不是默认行为——客户端缓存 + watch 才是 ZooKeeper 扛读的主流手段（见 [client](/docs/CS/Framework/ZooKeeper/client.md) 的 watch 一节）。这与 etcd 默认 `ReadIndex` 线性读（见 [etcd read](/docs/CS/Framework/etcd/read.md)）形成对照。
 

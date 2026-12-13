@@ -179,31 +179,12 @@ grep 证实五个传输适配器**同构**——都 `extends CollectorComponent`
 
 也就是说，**差异化只在「怎么把字节从各自 MQ 拉出来」**——Kafka 是 `poll` 循环、RabbitMQ 是 `RabbitMQSpanConsumer extends DefaultConsumer` 的 `handleDelivery` 回调、Scribe 是 Thrift RPC server——拉到字节后，解码、采样、落库的链路**完全共用核心 `Collector`**。这也是为什么各 collector 模块极薄：传输是适配，语义在核心。
 
-```dot
-digraph zipkin_collectors {
-  rankdir=TB;
-  subgraph cluster_mq {
-    label="消息队列";
-    k[label="Kafka topic 'zipkin'"];
-    r[label="RabbitMQ queue"];
-    s[label="Scribe / Pulsar / ActiveMQ"];
-  }
-  subgraph cluster_workers {
-    label="薄适配 Worker (poll / callback)";
-    kw[label="KafkaCollectorWorker\n字节级嗅探: <=16 && !=12 → Thrift单span"];
-    rw[label="RabbitMQ/Scribe/... Worker"];
-  }
-  subgraph cluster_core {
-    label="核心 Collector (共用)";
-    cs[label="CollectorSampler\n低64位 traceId 边界判定"];
-    det[label="SpanBytesDecoderDetector\ndecoderForListMessage"];
-    acc[label="accept(List<Span>)\n→ sample → StoreSpans (异步)"];
-  }
-  sc[label="StorageComponent.spanConsumer()"];
-  k -> kw -> cs; r -> rw -> cs; s -> rw;
-  cs -> det -> acc -> sc;
-}
-```
+![Zipkin Collector 分层](img/zipkin-collectors.svg)
+
+图读法：三条队列支流汇进同一个核心链（采样 → 嗅探 → accept）；Worker 只做协议适配，判型与入库全部共用。
+
+> [!TIP]
+> Kafka Worker 的嗅探规则只针对单 span 消息；accept 内部是异步批量。
 
 ## Contrast With Jaeger
 

@@ -8,42 +8,12 @@ Pod 是 Kubernetes 中**最小的可部署、可调度单元**。它不是直接
 
 Pod 的生命周期横跨三个进程（apiserver、scheduler、kubelet）和一个容器运行时，全靠 etcd 里的对象交接：
 
-```dot
-digraph pod_bigpicture {
-    rankdir=TB;
-    node [shape=box, style=filled, fillcolor="#e8f0fe", fontname="sans-serif"];
-    edge [fontname="sans-serif", fontsize=10];
+![Pod 从提交到运行](img/pod-lifecycle.svg)
 
-    subgraph cluster_controlplane {
-        label="控制面（无容器操作权限）";
-        style="rounded,dashed";
-        color="#999999";
-        apiserver [label="apiserver\n存储 Pod 对象"];
-        scheduler [label="scheduler\n挑选节点后\nbind 子资源写 nodeName"];
-    }
+图读法：第一行向右（提交 → 存储 → 绑定），第二行向左（watch → 沙箱 → 容器），第三行是回写。第二行的顺序是硬约束：沙箱不建好，业务容器就没有网络命名空间可 join。
 
-    subgraph cluster_node {
-        label="节点（kubelet + 容器运行时）";
-        style="rounded,dashed";
-        color="#999999";
-        kubelet [label="kubelet\nwatch 本节点 Pod\n逐个容器调和"];
-        sandbox [label="CRI RunPodSandbox\n创建 pause 容器\n持有 net/ipc/uts ns"];
-        containers [label="CRI CreateContainer\n业务容器 join pause 的 ns"];
-        status [label="status 子资源\n回写 phase/conditions"];
-    }
-
-    user [label="用户\nkubectl apply", shape=ellipse, fillcolor="#fff2cc"];
-
-    user -> apiserver [label="POST Pod"];
-    apiserver -> scheduler [label="nodeName 为空\n进入调度队列"];
-    scheduler -> apiserver [label="Binding"];
-    apiserver -> kubelet [label="watch 推送"];
-    kubelet -> sandbox [label="先创建沙箱"];
-    sandbox -> containers [label="共享 ns 已就绪"];
-    kubelet -> status [label="周期回写"];
-    status -> apiserver [label="PUT /status"];
-}
-```
+> [!TIP]
+> scheduler 不通知 kubelet，它只往 etcd 里写 `nodeName`；`RunPodSandbox` 先于 `CreateContainer`，是因为 net / ipc / uts 由 pause 容器持有。
 
 三个根本约束决定了整个形态（详见 [Why This Shape](#why-this-shape)）：控制面没有容器操作权限、kubelet 没有 etcd 写权限之外的对象语义、跨组件交接只能靠对象状态。
 

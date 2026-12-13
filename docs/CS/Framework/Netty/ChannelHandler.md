@@ -56,6 +56,13 @@ ChannelPipeline 是 Netty 的核心编排组件，负责组装各种 ChannelHand
   */
 ```
 
+![Pipeline 的两个传播方向](img/pipeline-inbound-outbound.svg)
+
+图读法：中间一行是静态链表结构，上下两条箭头才是运行期的两个方向；同一对 Handler 在示例里只会走其中一边。
+
+> [!TIP]
+> outbound 不是「从 Head 往后传」——它从 Tail 起反向走到 Head，最后落到 `HeadContext` 持有的 unsafe。
+
 ChannelPipeline 中包含入站 ChannelInboundHandler 和出站 ChannelOutboundHandler 两种处理器
 
 ChannelPipeline 中每加入一个 ChannelHandler 都会绑定一个 ChannelHandlerContext

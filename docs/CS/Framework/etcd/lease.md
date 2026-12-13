@@ -159,6 +159,10 @@ type LeaseServer struct {
 
 ## Grant, Attach and Renew
 
+![lease 生命周期](img/etcd-lease-ttl.svg)
+
+图读法：左列是一条租约的完整一生 —— Grant 过 Raft 且 TTL 被钳制，落库后只由 primary 入堆；Put 侧 Attach 挂 key，client 侧 KeepAlive 只刷 `expiry`；过期由 500ms 主循环发现，再经 Raft 撤约才删 key。
+
 `Grant` 检查 ID 与 TTL 上限，把 TTL 钳到 `minLeaseTTL`，写入内存 map 与 bbolt 的 `lease` bucket，并在 primary lessor 上注册到过期堆：
 
 ```go

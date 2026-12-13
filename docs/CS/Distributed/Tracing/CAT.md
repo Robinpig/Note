@@ -10,28 +10,12 @@ CAT（Central Application Tracking）是美团点评开源的**实时监控**系
 
 CAT 代码按职责拆成六个 Maven 模块，运行时逻辑上仍是经典三段式：**客户端埋点 → Collector 实时分析 → 控制台展示**。实际部署中 cat-consumer 与 cat-home 跑在**同一个 JVM**，每个服务端节点既可当 consumer 也可当 home，以提升稳定性。
 
-```dot
-digraph cat_arch {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  subgraph cluster_client { label="cat-client (业务进程内)";
-    App [label="业务线程\nThreadLocal 监控树"];
-    Sender [label="TcpSocketSender\nNetty NIO TCP :2280"];
-  }
-  subgraph cluster_collector { label="cat-consumer (Collector)";
-    Recv [label="接收\n入内存队列"];
-    An [label="12+ Analyzer\n每报表独立线程\n增量计算报表"];
-    Store [label="ReportManager\n本地文件 + MySQL"];
-  }
-  subgraph cluster_home { label="cat-home (控制台)";
-    UI [label="报表浏览 / 告警"];
-  }
-  HDFS [label="cat-hadoop\n原始 logview → 本地磁盘 → HDFS", shape=cylinder];
-  App -> Sender -> Recv -> An -> Store;
-  An -> HDFS [style=dashed];
-  Store -> UI; HDFS -> UI [style=dashed];
-}
-```
+![CAT 三段式架构](img/cat-arch.svg)
+
+图读法：主链三跳（埋点 → TCP 上报 → 入队分析）；Store 与 HDFS 是同一份报表的两条持久化去向，最后都汇进控制台。
+
+> [!TIP]
+> Analyzer 与报表一一对应（12+ 条线程），不是一条流水线；HDFS 里只有原始 logview。
 
 - **cat-client**：轻量 JAR，直接嵌入应用进程，负责构造 `MessageTree`、ThreadLocal 上下文、Netty 异步发送到 Collector。多语言支持 Java / C/C++ / .NET / Node.js / Python / Go。
 - **cat-consumer（Collector）**：实时分析引擎，产出 12+ 种报表（Transaction / Event / Problem / Heartbeat / Cross / Matrix / Dependency 等）；每个报表独立线程、增量计算。

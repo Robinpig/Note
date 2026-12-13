@@ -21,24 +21,11 @@ ZooKeeper zk = new ZooKeeper(
 
 ## Session Lifecycle
 
-```dot
-digraph "Session" {
-  rankdir = "TB";
-  node [shape = box, style = "rounded,filled", fillcolor = "#e6f2ff"];
-  Connect [label = "CONNECTING"];
-  Connected [label = "CONNECTED\n(sessionId+password 下发"];
-  Disconnect [label = "DISCONNECTED\n(连接抖动，会话仍在)"];
-  Expired [label = "EXPIRED\n(超过 sessionTimeout 无心跳)"];
-  Closed [label = "CLOSED"];
+![会话状态机](img/session-states.svg)
 
-  Connect -> Connected;
-  Connected -> Disconnect [label = "网络抖动"];
-  Disconnect -> Connected [label = "自动重连(同 sessionId)"];
-  Disconnect -> Expired [label = "超时未重连"];
-  Expired -> Closed;
-  Connected -> Closed [label = "close()"];
-}
-```
+图读法：抖动只走 DISCONNECTED 短暂绕行；判死刑的唯一条件是 sessionTimeout 内没有心跳，EXPIRED 不可逆。
+
+打假：重连成功的前提是服务端还没判过期——session 过期由服务端按 tick 判定，客户端时钟无关；EXPIRED 后 sessionId 作废。
 
 - 建连成功后服务端下发 `sessionId` + `password`；客户端重连时携带它们即可**恢复同一会话**（临时节点不丢、watch 不丢）。
 - **会话超时**：`sessionTimeout` 必须在服务端 `minSessionTimeout` ~ `maxSessionTimeout` 之间（默认 `2×tickTime` ~ `20×tickTime`）。客户端发心跳（ping）续租；若服务端在 `sessionTimeout` 内未收到任何包，判定会话过期。

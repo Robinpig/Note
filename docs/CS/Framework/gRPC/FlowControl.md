@@ -14,38 +14,11 @@ gRPC 不另造流控，直接复用 HTTP/2 的两级窗口：stream 级（单 RP
 
 ## Two-Level Windows
 
-```dot
-digraph FlowControl {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![gRPC 两套流控机制](img/flowcontrol.svg)
 
-  subgraph cluster_app {
-    label="应用层 / ClientCall";
-    req [label="request(n)\n消息计数背压"];
-    ready [label="isReady()\n可写信号"];
-  }
+图读法：request(n) 是 gRPC 自己的消息闸门，HTTP/2 窗口是字节闸门；两个闸门同时起作用，isReady 只是前者的对外信号。
 
-  subgraph cluster_grpc {
-    label="gRPC 层 / AbstractClientStream";
-    framer [label="MessageFramer\n写 DATA 帧"];
-    deframer [label="MessageDeframer\nbytesRead 回调"];
-  }
-
-  subgraph cluster_h2 {
-    label="HTTP/2 / Netty";
-    sw [label="Stream 窗口\n单 stream"];
-    cw [label="Connection 窗口\n整连接"];
-    wu [label="WINDOW_UPDATE\n归还额度"];
-    bdp [label="BDP 自动调优\n带宽延迟积"];
-  }
-
-  req -> deframer [label="放行 n 条消息"];
-  framer -> sw -> cw [label="发送扣减"];
-  deframer -> wu [label="消费后归还"];
-  wu -> sw; bdp -> sw [label="动态上调"];
-  sw -> ready [label="窗口耗尽→不可写"];
-}
-```
+打假：WINDOW_UPDATE 是消费后归还；BDP 调优只上调，窗口初始 64KB 不是上限。
 
 ## Netty Defaults: Source of Truth
 

@@ -293,25 +293,12 @@ private void writeEntry(HttpRequestWriter writer, int index) {
 
 每条文档被序列化成两行 NDJSON：`{元数据}\n{文档}\n`（`serialize` 方法里 `payload.writeBytes(metadata).writeByte('\n').writeBytes(document).writeByte('\n')`）。
 
-```dot
-digraph es_write {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![ES 写路径](img/zipkin-es-write.svg)
 
-  subgraph cluster_consumer {
-    label="ElasticsearchSpanConsumer";
-    acc [label="accept(List<Span>)"];
-    idx [label="indexSpans\n定索引桶(秒级)\n+ autocomplete 节流"];
-  }
-  bi [label="BulkSpanIndexer", shape=box];
-  bc [label="BulkCallBuilder.index(...)", shape=box];
-  ser [label="serialize\n元数据\\n文档 NDJSON", shape=box];
-  stream [label="HttpRequest.streaming\n背压逐条写", shape=box];
-  es [label="ES /_bulk", shape=box, style=filled];
+图读法：第一行定桶建索引，第二行从右向左组装批量请求，第三行靠 HTTP 流式逐条写出发挥背压。
 
-  acc -> idx -> bi -> bc -> ser -> stream -> es;
-}
-```
+> [!TIP]
+> 索引桶按秒级时间分片，不是按天；autocomplete 词条更新被节流。
 
 ## 6. 文档 ID 是内容寻址：天然幂等
 

@@ -343,58 +343,12 @@ public class BanyanDBStorageConfig extends ModuleConfig {
 
 ## Mental Model
 
-```dot
-digraph storage {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![BanyanDB 存储模块](img/skywalking-storage.svg)
 
-  subgraph cluster_core {
-    label="OAP Core 契约层";
-    sm [label="StorageModule\nservices(): ~40 个 DAO 接口"];
-    ib [label="IBatchDAO\ninsert / flush / endOfFlush"];
-    sd [label="StorageDAO\nnewMetricsDao / newRecordDao / ..."];
-    sm -> ib; sm -> sd;
-  }
+图读法：契约层 40 个接口由 Provider 一次性注册；写路径按类型分三个 BulkProcessor 共用一个 gRPC client；模型映射决定进哪类 catalog。
 
-  subgraph cluster_provider {
-    label="BanyanDBStorageProvider (ModuleProvider)";
-    prov [label="prepare() 注册全部实现\nstart() connect+modelInstaller"];
-    inst [label="BanyanDBIndexInstaller\n建 group/measure/stream (DDL)"];
-    prov -> inst;
-  }
-
-  subgraph cluster_write {
-    label="写路径";
-    w1 [label="MetricsStreamProcessor / L1 worker"];
-    bat [label="BanyanDBBatchDAO\n按类型分流"];
-    str [label="StreamBulkWriteProcessor"];
-    mea [label="MeasureBulkWriteProcessor"];
-    tr [label="TraceBulkWriteProcessor"];
-    grpc [label="BanyanDBClient gRPC stub"];
-    w1 -> bat;
-    bat -> str; bat -> mea; bat -> tr;
-    str -> grpc; mea -> grpc; tr -> grpc;
-  }
-
-  subgraph cluster_model {
-    label="模型映射";
-    reg [label="MetadataRegistry\nModel → BanyanDB Schema"];
-    grp [label="group/measure/stream\ntrace 三类 catalog"];
-    reg -> grp;
-  }
-
-  subgraph cluster_query {
-    label="查路径（独立注册）";
-    q [label="ITraceQueryDAO / IMetricsQueryDAO\nITopologyQueryDAO ..."];
-  }
-
-  ib -> prov [label="注册"];
-  sd -> prov [label="注册"];
-  grpc -> grp [label="写 group"];
-  reg -> inst [label="提供 schema"];
-  q -> prov [label="注册"];
-}
-```
+> [!TIP]
+> 查询 DAO 的注册与 Registry 给 Installer 供 schema 发生在 start() 阶段，不在请求路径。
 
 一句话总结：**SkyWalking 的存储是「SPI 模块 + 一份超宽 DAO 契约」，写路径靠 `IBatchDAO` 把流式 append 与批量 upsert 分开、再按 Stream/Measure/Trace 三类 catalog 走各自的 bulk 处理器落进 BanyanDB；模型到 BanyanDB 的映射集中在 `MetadataRegistry`，指标的分钟/小时/天降采样直接翻译成多个带独立 TTL 的 measure group。** 与 Jaeger（extension + 单一 `tracestore.Factory`）和 Zipkin（Spring bean + 单一 `StorageComponent`）相比，它的后端要填的「能力表」最广，但也因此把链路/指标/拓扑/日志/告警的存储语义一次性钉死。
 
@@ -493,7 +447,6 @@ public void in(Metrics metrics) {
 - **未注册类静默丢弃**。上面 `in()` 里 `warnedUnroutableClasses` 的 `putIfAbsent` 保证每个未知指标类只告警一次——这是为 OAL 热更新 / 滚动发布窗口设计的：新指标在一个节点上还没注册时，样本不会刷屏日志，而是被默默丢弃。
 
 这套两段式聚合与 [SkyWalking Agent 机理](/docs/CS/Distributed/Tracing/SkyWalking/Agent.md) 里讲的 `MetricsSessionCache` / `combine()` 是同一链路的两面：本篇看到的是「worker 怎么编排」，Internals 看到的是「一次 combine 合并了什么（拓扑边只并 componentIds 集合）」。
-
 
 ## Links
 

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="592" viewBox="0 0 680 592" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>查询链 · GraphQL 四层到 DAO</title>
+  <rect x="0" y="0" width="680" height="592" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="592" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">查询链 · GraphQL 四层到 DAO</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">UI 经 /graphql 进 Handler，Resolver 异步编排后跨模块取 DAO</text>
+  <text x="40" y="74" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">外部</text>
+  <rect x="40" y="88" width="220" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="88" width="204" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="240" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(242.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="150" y="112" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">UI / 外部客户端</text>
+  <text x="150" y="126" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">POST /graphql (HTTP 12800)</text>
+  <text x="40" y="166" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">query 模块 (ModuleProvider)</text>
+  <rect x="40" y="180" width="220" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="180" width="204" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="240" y="186" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(242.3,188.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="150" y="200" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GraphQLQueryHandler</text>
+  <text x="150" y="214" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@Post(/graphql) @Blocking</text>
+  <text x="150" y="228" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">复杂度限制</text>
+  <rect x="320" y="180" width="230" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="328" y="180" width="214" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="530" y="186" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(532.3,188.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></g>
+  <text x="435" y="200" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GraphQLQueryProvider</text>
+  <text x="435" y="214" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">prepare 装配 graphqls</text>
+  <text x="435" y="228" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">start 注册 /graphql</text>
+  <text x="40" y="276" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Resolver → CoreModule</text>
+  <rect x="40" y="290" width="220" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="290" width="204" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="240" y="296" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(242.3,298.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="150" y="310" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Resolver 层</text>
+  <text x="150" y="324" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">TraceQuery / TopologyQuery…</text>
+  <text x="150" y="338" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">queryAsync → CompletableFuture</text>
+  <rect x="320" y="290" width="230" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="328" y="290" width="214" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="530" y="296" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(532.3,298.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="435" y="317" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CoreModule 查询服务</text>
+  <text x="435" y="331" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">编排 + DAO 能力探测</text>
+  <text x="40" y="386" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">StorageModule</text>
+  <rect x="40" y="400" width="220" height="62" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="400" width="204" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="240" y="406" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(242.3,408.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="150" y="420" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">查询 DAO</text>
+  <text x="150" y="434" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ITraceQueryDAO 等</text>
+  <text x="150" y="448" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按能力探测选择实现</text>
+  <path d="M150 144 L150 180" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M320 211 L260 211" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M150 242 L150 290" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M260 321 L320 321" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M320 321 L150 400" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="484" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="485" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,496.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="508" font-size="10.5" fill="#5A6575">读法：主线沿左列下行；Provider 只在启动时装配 Handler；Resolver 到 CoreModule、CoreModule 到 DAO 都是</text>
+  <text x="82" y="525" font-size="10.5" fill="#5A6575">跨模块 find()。</text>
+  <text x="82" y="542" font-size="10.5" fill="#5A6575">打假：DAO 不是唯一实现——CoreModule 会先探测后端能力再选 DAO；GraphQL 复杂度限制在 Handler 层，不在</text>
+  <text x="82" y="559" font-size="10.5" fill="#5A6575">Resolver。</text>
+</svg>

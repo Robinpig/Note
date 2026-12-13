@@ -35,42 +35,14 @@ GrpcMessagingApplication.writeResponse → ResponseWriter.write → observer.onN
 
 `ResponseBuilder` 是**全局唯一的错误码→protobuf `Status` 映射中心**（`grpc/v2/common/ResponseBuilder.java:38`，单例 `getInstance()` 见 `:56`）。`GrpcConverter` 仅补足「消息体 / 资源 / 队列」的 protobuf 表达（`grpc/v2/common/GrpcConverter.java:51`）。
 
-```dot
-digraph reverse_pipeline {
-  rankdir = TB;
-  subgraph cluster_grpc {
-    label = "gRPC v2 接入层";
-    style = filled;
-    A [label="GrpcMessagingApplication\nwhenComplete → writeResponse", shape=box];
-    B [label="XxxActivity\nconvertToXxxResponse", shape=box];
-    C [label="ResponseBuilder.buildStatus", shape=box];
-    D [label="ResponseWriter\nonNext + onCompleted", shape=box];
-  }
-  subgraph cluster_act {
-    label = "Activity 层（模式无关，领域对象→protobuf）";
-    style = filled;
-    E [label="MessagingProcessor\n返回 CompletableFuture<领域对象>", shape=box];
-  }
-  subgraph cluster_local {
-    label = "LOCAL 模式 : LocalMessageService";
-    style = filled;
-    F [label="LocalRemotingCommand\n→ BrokerController.processRequest", shape=box];
-    G [label="RemotingCommand → SendResult/PopResult/AckResult", shape=box];
-  }
-  subgraph cluster_cluster {
-    label = "CLUSTER 模式 : ClusterMessageService";
-    style = filled;
-    H [label="MQClientAPIImpl.sendMessageAsync\n网络往返", shape=box];
-    I [label="SendResult（领域对象）", shape=box];
-  }
-  A -> B -> E;
-  E -> F [label="proxyMode=LOCAL"];
-  E -> H [label="proxyMode=CLUSTER"];
-  F -> G -> B;
-  H -> I -> B;
-  B -> C -> D;
-}
-```
+gRPC 响应的上行转换链：
+
+![gRPC 反向响应链](img/rmq-grpc-response.svg)
+
+图读法：上排是响应的四步上行，中排是 LOCAL / CLUSTER 两条路径，二者都先归一成领域对象再转 protobuf。
+
+> [!TIP]
+> GrpcConverter 只有消息/资源构造方法，不存在任务里批量 toXxx 响应方法。
 
 ## 2. GrpcConverter 的真实职责（方法名纠偏）
 
@@ -128,29 +100,14 @@ default: {
 
 `popMessage`（`:226-312`）、`ackMessage`（`:368-376`）、`changeInvisibleTime`（`:329-350`）、`recallMessage`（`:498-505`）走同样的「`processRequest` → 解析 `RemotingCommand`(code/remark/customHeader) → 领域对象 → 可能的 `ProxyException`」模式。`changeInvisibleTime`/`ackMessage` 直接用 `future.complete(response)`（同步返回），而 `sendMessage`/`popMessage` 用 `InvocationContext.handle` 走 opaque 关联。
 
-```dot
-digraph local_bridge {
-  rankdir = TB;
-  subgraph cluster_proxy {
-    label = "Proxy 进程 (LOCAL)";
-    style = filled;
-    S1 [label="LocalMessageService.sendMessage", shape=box];
-    S2 [label="LocalRemotingCommand.createRequestCommand\n(code, header, language)", shape=box];
-    S3 [label="SimpleChannel + InvocationContext\nregisterInvocationContext(opaque)", shape=box];
-    S4 [label="future.thenApply\nRemotingCommand → SendResult\n未知 code → ProxyException", shape=box];
-  }
-  subgraph cluster_broker {
-    label = "同进程 BrokerController";
-    style = filled;
-    B1 [label="SendMessageProcessor.processRequest", shape=box];
-    B2 [label="RemotingCommand response（同步返回）", shape=box];
-  }
-  S1 -> S2 -> S3 -> B1;
-  B1 -> B2 [label="response"];
-  B2 -> S3 [label="invocationContext.handle(response)"];
-  S3 -> S4;
-}
-```
+LOCAL 模式如何同进程调用 broker：
+
+![LOCAL 桥](img/rmq-local-bridge.svg)
+
+图读法：上排是 proxy 侧构造请求与注册上下文，下排是同进程处理并按 opaque 把响应配回 future。
+
+> [!TIP]
+> LOCAL 不是「绕过 RemotingCommand 直接调方法」，它仍构造完整命令，只是用 SimpleChannel 省掉网络。
 
 ## 4. CLUSTER 模式：经 MQClientAPIImpl 网络往返
 

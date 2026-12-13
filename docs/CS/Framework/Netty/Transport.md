@@ -66,6 +66,13 @@ IoHandler 侧 run() select 到就绪：
       → AbstractNioUnsafe.handle() → dispatch CONNECT / WRITE / READ_AND_ACCEPT
 ```
 
+![IoHandler 四件套与注册调用序](img/transport-quartet.svg)
+
+图读法：上面一行是四个接口的分工，左列是一次注册的调用序（箭头是调用关系），右侧是四条边界。
+
+> [!TIP]
+> 改兴趣位不再直接写 `SelectionKey.interestOps`——`registration.submit(ops)` 之后由各自的 registration 去改底层句柄。
+
 #### IoHandle
 
 `AbstractNioUnsafe implements NioIoHandle`——Channel 的 `unsafe()` 对象就是 IoHandle，不需要中间包装。handle() 的分发顺序有讲究：

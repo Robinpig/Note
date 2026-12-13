@@ -92,6 +92,12 @@ This strategy requires special hardware (the DMA controller) but frees up the CP
 If the DMA controller is not capable of driving the device at full speed, or the CPU usually has nothing to do anyway while waiting for the DMA interrupt, then interrupt-driven I/O or even programmed I/O may be better.
 Most of the time, though, DMA is worth it.
 
+![三种 I/O 控制方式](img/io-modes.svg)
+
+图读法：三行各是一种控制方式，行内左卡是 CPU 在做什么、右卡是设备侧在做什么，中间箭头是两者的交互。自上而下 CPU 介入越来越少：PIO 逐字搬运，中断驱动只在完成时被打扰一次，DMA 连搬运都外包给了专用引擎。
+
+打假：中断并不总是更优——快设备首轮询更便宜；网络包洪峰时中断会活锁，反而要退回轮询。
+
 ## I/O Software
 
 I/O software is typically organized in four layers.

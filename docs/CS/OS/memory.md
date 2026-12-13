@@ -124,6 +124,12 @@ Thus, the purpose of the page table is to map virtual pages onto page frames.
 Mathematically speaking, the page table is a function, with the virtual page number as argument and the physical frame number as result.
 Using the result of this function, the virtual page field in a virtual address can be replaced by a page frame field, thus forming a physical memory address.
 
+![虚拟地址翻译路径](img/mem-translate.svg)
+
+图读法：三张卡从左到右是同一次访存的三步。offset 一路原样拼接、不参与翻译；真正被替换的只有 VPN → PFN 这一段，而给出这个替换函数的数据结构就是页表。
+
+打假：这是最朴素的线性单级页表；x86-64 实际是 4/5 级页表，且翻译绝大多数由 TLB 兜住，不会每次都真的访问内存里的页表。
+
 #### Page Table Entry
 
 he simplest form is called a linear page table, which is just an array.
@@ -211,6 +217,12 @@ Suppose the page walk does not find the page in the process’ page table and th
 - Third, it is possible that the program simply accessed an invalid address and no mapping needs to be added in the TLB at all.
   In that case, the operating system typically kills the program with a *segmentation fault*. Only in this case did the program do something wrong.
   All other cases are automatically fixed by the hardware and/or the operating system—at the cost of some performance.
+
+![TLB 与缺页](img/mem-tlb.svg)
+
+图读法：三行自上而下是三次「落空」。第一行 TLB 命中即结束；miss 落入第二行走 Page Walk，PTE 可用就回填 TLB 重试；PTE 标记页不在内存才落到第三行，按三种缺页分流。
+
+打假：TLB 的 valid 位与页表的 Present 位含义不同——前者只是缓存槽位为空，后者才是「页未分配或不在内存」。
 
 > TLB valid bit != page table valid bit
 

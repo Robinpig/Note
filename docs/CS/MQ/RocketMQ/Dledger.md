@@ -32,15 +32,10 @@ Dledger 的定位就是把上一层的 StateMachine 给去除，只留下 Commit
 Dledger 对外提供的是简单的 API，如下图 6 所示。可以把它理解为一个可以无限写入操作记录的文件，可以不停 append，每一个 append 的记录会加上一个编号。
 所以直接去访问 Dledger 的话就是两个 API：一个是 append，另一个是 get，即根据编号拿到相应的 entry（一条记录）。
 
-
 ## Architecture
-
-
 
 主要有两件事：选举和复制，对应到上面的架构图中，也就是两个核心类：DLedgerLeaderElector 和 DLedgerStore，选举和文件存储。
 选出 leader 后，再由 leader 去接收数据的写入，同时同步到其他的 follower，这样就完成了整个 Raft 的写入过程。
-
-
 
 build
 
@@ -53,10 +48,6 @@ mvn clean install -DskipTests
 - DLedgerConfig
 - MemberState 节点状态机
 - DLedgerClientProtocol 客户端通信协议
-
-
-
-
 
 ```java
 package io.openmessaging.storage.dledger.protocol;
@@ -110,8 +101,6 @@ RocketMQ 原来的架构里是有 CommitLog 的，现在用 Dledger 去替代原
 
 对于用户来说，这样做最直接的好处是：若使用 Master/Slave 架构模式，一旦一个 broker 挂了，则需要手动控制。但是使用 Dledger 之后不需要这么做。因为 Dledger 可以通过自己选举，然后把选举结果直接传给 RocketMQ 的 broker，这样通过 nameserver 拿到路由的时候就可以自动找到 leader 节点去访问消息，达到自动切换的目的。
 
-
-
 ## Source-Level Integration（RocketMQ 侧，5.5.1）
 
 > 版本基线：**5.5.1**（目录 `rocketmq-all-5.5.1`，源码即该 release）。DLedger 共识引擎（`DLedgerServer` / `DLedgerLeaderElector` / `DLedgerEntryPusher` 等）来自外部依赖 `io.openmessaging.storage:dledger`，**不在本仓源码内**；本仓的「DLedger 部分」是三层集成胶水，下面逐层看源码如何把 Raft 日志接进 RocketMQ。
@@ -157,28 +146,14 @@ RocketMQ 原来的架构里是有 CommitLog 的，现在用 Dledger 去替代原
 
 ### 调用与时序（append + 选主投影）
 
-```dot
-digraph dledger_integration {
-  subgraph cluster_append {
-    label="Leader 写入路径 (DLedgerCommitLog.asyncPutMessage)";
-    msg [label="MessageExtBrokerInner"];
-    append [label="dLedgerServer.handleAppend()\nRaft quorum 复制"];
-    future [label="AppendFuture.getPos()"];
-    offset [label="wroteOffset = getPos() + BODY_OFFSET"];
-    dispatch [label="doDispatch -> ConsumerQueue/Index"];
-    msg -> append -> future -> offset -> dispatch;
-  }
-  subgraph cluster_role {
-    label="RoleChange 投影 (DLedgerRoleChangeHandler.handle)";
-    elect [label="DLedgerLeaderElector\n角色变化"];
-    leader [label="role=LEADER 且\nledgerEnd==committed 且\ndispatchBehind==0"];
-    master [label="changeToMaster(SYNC_MASTER)\nregisterBrokerAll"];
-    follower [label="FOLLOWER/CANDIDATE\nchangeToSlave"];
-    elect -> leader -> master;
-    elect -> follower;
-  }
-}
-```
+把 Leader 写入投影与选举 / 复制 / 存储三个引擎职责画在一起：
+
+![DLedger 核心三件事](img/rmq-dledger-core.svg)
+
+图读法：三块对应 DLedger 的三个引擎职责，箭头是「成为 Leader 后启动复制，过半后推进提交点」的因果。
+
+> [!TIP]
+> DLedger 在 5.1 已落标记废弃，官方文档页至今未标注——新部署不要选它。
 
 ## Source-Level Core（dledger 库，0.3.3.4）
 
@@ -218,36 +193,6 @@ DLedger 是单组 Raft 变体，选举逻辑集中在 `DLedgerLeaderElector`（7
 3. 存储 **`appendAsLeader` data+index（:345）** → `wroteOffset = getPos() + BODY_OFFSET`（:589）。
 
 > 纠偏（旧笔记「DLedger 去除 StateMachine」）：准确表述是——**DLedger 库本身提供 `statemachine/StateMachine.java` + `StateMachineCaller.java` 抽象**（源码在 `dledger/src/main/java/io/openmessaging/storage/dledger/statemachine/`）；是否注册由集成方决定：rocketmq 的 broker 集成模式（`DLedgerCommitLog`）**不注册 fsmCaller**（commit 即 ack 客户端），而 controller 模式（`DLedgerControllerStateMachine`）**注册了**，把元数据变更 apply 到 `ReplicasInfoManager`。
-
-```dot
-digraph dledger_core {
-  subgraph cluster_elect {
-    label="① 选举 DLedgerLeaderElector";
-    cand [label="maintainAsCandidate\n随机退避 + nextTerm"];
-    vote [label="handleVote\n日志/term 比较，每 term 一票"];
-    role [label="handleRoleChange\n遍历 roleChangeHandlers"];
-    cand -> vote -> role;
-  }
-  subgraph cluster_repl {
-    label="② 复制 DLedgerEntryPusher";
-    disp [label="EntryDispatcher(per peer)\ndoAppendInner: store.get → RPC push"];
-    qac [label="QuorumAckChecker.doWork\nquorumIndex = 多数派中位数"];
-    handler [label="EntryHandler\nCOMPARE → TRUNCATE → APPEND"];
-    disp -> qac;
-    handler -> disp [dir=back label="拉取"];
-    qac -> handler [style=dashed label="INCONSISTENT → COMPARE"];
-  }
-  subgraph cluster_store {
-    label="③ 存储 DLedgerMmapFileStore";
-    append [label="appendAsLeader\ndata + index(32B 定长)"];
-    commit [label="updateCommittedIndex\ncommittedPos = pos + size"];
-    trunc [label="truncate(仅 Follower)\ndata + index 双截断"];
-    append -> commit;
-  }
-  role -> disp [label="成为 Leader 后启动 pusher"];
-  qac -> commit [label="updateCommittedIndex(quorumIndex)"];
-}
-```
 
 ## Links
 

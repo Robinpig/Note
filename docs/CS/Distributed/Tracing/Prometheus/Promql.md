@@ -163,32 +163,12 @@ func (ng *Engine) execEvalStmt(ctx context.Context, query *query, s *parser.Eval
 
 Grafana 的 `/api/ds/query` 最终打到上面的 `/api/v1/query(_range)`；rule manager 则不走 HTTP，直接持有 `QueryFunc`（`rules.EngineQueryFunc(queryEngine, fanoutStorage)`）调用同一个引擎。两条消费路径共享全部限流配置——这意味着**规则评估过重同样会触发 MaxSamples 限制**，recording rule 的表达式复杂度直接影响告警可用性。
 
-```dot
-digraph prometheus_promql {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontname="sans-serif"];
+![PromQL 执行链](img/prometheus-promql-chain.svg)
 
-  subgraph cluster_in { label="Consumers"; color="#1f6fb2";
-    http [label="web/api/v1\n/query  /query_range", color="#1f6fb2"];
-    rules [label="rules.Manager\nQueryFunc", color="#1f6fb2"];
-  }
-  subgraph cluster_eng { label="promql.Engine"; color="#2d7d46";
-    parse [label="NewInstantQuery\nparse + validate AST", color="#2d7d46"];
-    exec [label="exec\nbudget / timeout / tracker", color="#2d7d46"];
-    prep [label="execEvalStmt\nQuerier + populateSeries", color="#2d7d46"];
-    ev [label="evaluator.Eval\nper-step AST recursion", color="#2d7d46"];
-  }
-  subgraph cluster_st { label="Storage"; color="#7a4fb5";
-    q [label="DB.Querier\nblocks + head merge", color="#7a4fb5"];
-  }
+图读法：解析、预算、装配 series、逐步求值四步横向推进；DB.Querier 的 samples 沿虚线回流给 evaluator。
 
-  http -> parse;
-  rules -> parse [style=dashed];
-  parse -> exec -> prep -> ev;
-  prep -> q [label="Select"];
-  q -> ev [label="samples", style=dashed];
-}
-```
+> [!TIP]
+> rules.Manager 走同一个 Engine 入口；budget 限制的是查询内存与时间，不是并发数。
 
 ## Links
 

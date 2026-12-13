@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="605" viewBox="0 0 680 605" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Pulsar 的分层：算在一层，存在另一层</title>
+  <rect x="0" y="0" width="680" height="605" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="605" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">Pulsar 的分层：算在一层，存在另一层</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">Broker 不存消息，只做路由与协议；数据在 BookKeeper，元数据在 metadata store</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">一条消息从客户端到 ledger</text>
+  <text x="402" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">分层换来的三个后果</text>
+  <rect x="40" y="88" width="348" height="68" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="88" width="332" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="368" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="214" y="112" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">① Client → 查归属</text>
+  <text x="214" y="126" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">先问 metadata store：这个 topic 归哪个 broker</text>
+  <text x="214" y="138" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">Proxy 只是可选入口，不改变归属</text>
+  <path d="M214 156 L214 172" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="172" width="348" height="68" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="172" width="332" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="368" y="178" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,180.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="214" y="196" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">② Broker · 装载 topic</text>
+  <text x="214" y="210" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">broker 无状态：owning broker 才有这条 topic</text>
+  <text x="214" y="222" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">unload 之后换个 broker 重新加载，位点在外</text>
+  <path d="M214 240 L214 256" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="256" width="348" height="68" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="256" width="332" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="368" y="262" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,264.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="214" y="280" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">③ 写入 ManagedLedger</text>
+  <text x="214" y="294" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">ManagedLedger = 一串 ledger，ledger 由 bookie 存</text>
+  <text x="214" y="306" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">E / Qw / Qa 三级 quorum，默认 2/2/2</text>
+  <path d="M214 324 L214 340" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="340" width="348" height="68" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="340" width="332" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="368" y="346" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,348.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="214" y="364" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">④ 订阅 · cursor</text>
+  <text x="214" y="378" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">每个 subscription 一条 cursor，与 topic 分开放</text>
+  <text x="214" y="390" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">ack 才推进 markDeletePosition</text>
+  <path d="M214 408 L214 424" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="424" width="348" height="68" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="424" width="332" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="368" y="430" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(370.3,432.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="214" y="448" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">⑤ 投递 · dispatcher</text>
+  <text x="214" y="462" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">按 SubscriptionType 决定推给谁</text>
+  <text x="214" y="474" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">Exclusive / Shared / Failover / Key_Shared</text>
+  <rect x="402" y="88" width="238" height="80" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="88" width="222" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="521" y="118" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">扩容两边各自加</text>
+  <text x="521" y="132" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">存储不够加 bookie，算不够加 broker</text>
+  <text x="521" y="144" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Kafka 里这两件事绑在一起</text>
+  <rect x="402" y="184" width="238" height="80" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="184" width="222" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="190" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,192.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="521" y="214" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">卸载粒度到 namespace</text>
+  <text x="521" y="228" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">bundle 按 hash 区间切，可单独迁走</text>
+  <text x="521" y="240" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Kafka 只能整 topic 增分区</text>
+  <rect x="402" y="280" width="238" height="80" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="280" width="222" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="286" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,288.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="521" y="310" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">代价是两跳网络</text>
+  <text x="521" y="324" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">写要过 broker → bookie，读也要回来</text>
+  <text x="521" y="336" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">延迟高于 Kafka 的本地读</text>
+  <rect x="402" y="376" width="238" height="80" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="410" y="376" width="222" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="620" y="382" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,384.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></g>
+  <text x="521" y="406" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">元数据默认仍是 ZK</text>
+  <text x="521" y="420" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">4.x 另有 etcd / oxia provider</text>
+  <text x="521" y="432" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">但不显式配就回退 zk</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="514" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="515" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,526.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="538" font-size="10.5" fill="#5A6575">读法：左边五步里，只有②③落在 broker 进程内，数据实体全在 BookKeeper 那一侧。</text>
+  <text x="82" y="555" font-size="10.5" fill="#5A6575">打假：geo-replication 没有被移除，删掉的是独立模块与 PulsarBackup 类，复制能力还在 broker 里。</text>
+  <text x="82" y="572" font-size="10.5" fill="#5A6575">打假：非事务订阅是 at-least-once——readPosition 在读时推进，不是 ack 时。</text>
+</svg>

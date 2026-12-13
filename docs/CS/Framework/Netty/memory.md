@@ -2176,6 +2176,13 @@ Each queue manages same size of runs.
 Runs are sorted by offset, so that we always allocate runs with smaller offset.
 
 
+![PoolChunk 的位域与两级索引](img/poolchunk-layout.svg)
+
+图读法：第一行是 page / chunk / run 三级单位，第二行是一个 handle 的五个位段，第三行是找空间用的两个索引。
+
+> [!TIP]
+> chunk 默认 4 MiB（`pageSize 8 KiB << maxOrder 9`），不是 16 MiB；subpage 分配不再搜索空闲页，直接取位图里的槽。
+
 ### Algorithm
 
 As we allocate runs, we update values stored in runsAvailMap and runsAvail so that the property is maintained.

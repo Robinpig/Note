@@ -6,48 +6,11 @@ Pub/Sub 与 Streams 的核心区别在于"消息是否被存储"：Pub/Sub 是�
 
 > 版本基线：Redis 8.10.2（commit 498ecd0d）。本文只讲「把 Redis 当队列用」的模式与投递语义；Stream 的底层数据结构（radix tree / listpack、PEL 的内部表示、 Consumer Group 结构）见 [struct/Stream](/docs/CS/DB/Redis/struct/Stream.md)，两者不重复。
 
-```dot
-digraph RedisMQ {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontsize=11];
+![Pub/Sub 与 Streams 投递语义](img/mq-semantics.svg)
 
-  subgraph cluster_pubsub {
-    label="Pub/Sub (fire-and-forget)";
-    color=lightblue;
-    P  [label="Publisher\nPUBLISH channel msg"];
-    R  [label="Redis Server\n(no storage)"];
-    S1 [label="Subscriber A\nSUBSCRIBE"];
-    S2 [label="Subscriber B\nSUBSCRIBE"];
-    OF [label="Offline Subscriber\n=> message LOST"];
-    P -> R [label="push"];
-    R -> S1 [label="fan-out"];
-    R -> S2 [label="fan-out"];
-    R -> OF [style=dashed, color=red, label="missed"];
-  }
+图读法：上排箭头全部单向、离线即断；下排 XADD 落日志、XREADGROUP 领任务进 PEL、XACK 才销账，两套投递语义完全不同。
 
-  subgraph cluster_streams {
-    label="Streams (durable log)";
-    color=lightgreen;
-    SP  [label="Producer\nXADD mystream *"];
-    SS  [label="Redis Stream\nappend-only, AOF/RDB"];
-    CG  [label="Consumer Group\nXREADGROUP >"];
-    PEL [label="PEL\n(pending entries)"];
-    C1  [label="Consumer 1"];
-    C2  [label="Consumer 2"];
-    ACK [label="XACK\n(remove from PEL)"];
-    TR  [label="XTRIM / MAXLEN\n(cap growth)"];
-    SP -> SS;
-    SS -> CG [label="deliver"];
-    CG -> PEL [label="track unacked"];
-    CG -> C1;
-    CG -> C2;
-    C1 -> ACK;
-    C2 -> ACK;
-    ACK -> SS [style=dashed];
-    SS -> TR [style=dashed, color=orange];
-  }
-}
-```
+打假：XACK 之后消息不会消失——日志仍在，只是 PEL 清账；没确认的消息重连后仍在 PEL 里等 XAUTOCLAIM。
 
 ## Pub/Sub Pattern
 

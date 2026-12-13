@@ -257,38 +257,9 @@ try {
 }
 ```
 
-```dot
-digraph ConsistencySplit {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![一致性抽象层](img/nacos-dual-protocol.svg)
 
-  subgraph cluster_entry {
-    label="业务层 / Business";
-    proxy [label="ClientOperationServiceProxy\n按 isEphemeral() 分流"];
-    cfg [label="config 模块\n(无临时/持久之分)"];
-  }
-
-  subgraph cluster_core {
-    label="内核层 / ProtocolManager";
-    pm [label="ProtocolManager\n懒加载双检锁"];
-    ap [label="APProtocol\n→ DistroProtocol"];
-    cp [label="CPProtocol\n→ JRaftProtocol"];
-  }
-
-  subgraph cluster_store {
-    label="存储 / Storage";
-    mem [label="内存 DataStore\n(异步最终一致)"];
-    db [label="Raft 日志 + NacosStateMachine\n→ 外部 DB"];
-  }
-
-  proxy -> ap [label="临时实例"];
-  proxy -> cp [label="持久实例"];
-  cfg -> cp;
-  pm -> ap; pm -> cp;
-  ap -> mem;
-  cp -> db;
-}
-```
+图读法：上半回答「谁决定用哪个协议」，下半回答「协议把数据放哪」。AP 那路走到内存就停了——没有 DB 这一步是刻意的，分区时每个节点仍能用本地副本响应。CP 那路必须多数派提交后才落库。两路协议不是主备关系，是同时存在、按数据类型各走一半。
 
 ## Config Side: Always CP
 

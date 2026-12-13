@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="557" viewBox="0 0 680 557" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>ZooKeeper 分层总览 · 客户端 → 管线 → Zab → 存储</title>
+  <rect x="0" y="0" width="680" height="557" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="557" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">ZooKeeper 分层总览 · 客户端 → 管线 → Zab → 存储</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">客户端只对接管线入口，写入靠 Zab 达成多数派，持久化由 TxnLog 与快照共同兜底</text>
+  <rect x="260" y="92" width="160" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="268" y="92" width="144" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="400" y="98" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,100.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="116" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ZooKeeper 客户端</text>
+  <text x="340" y="130" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">client / Jute</text>
+  <text x="40" y="160" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">服务端请求处理 (pipeline)</text>
+  <rect x="40" y="172" width="160" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="172" width="144" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <text x="120" y="196" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Prep</text>
+  <text x="120" y="210" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">校验 / 建 Txn</text>
+  <rect x="220" y="172" width="170" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="228" y="172" width="154" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <text x="305" y="196" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Proposal</text>
+  <text x="305" y="210" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Zab 广播</text>
+  <rect x="410" y="172" width="110" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="465" y="196" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Commit</text>
+  <text x="465" y="210" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">排序提交</text>
+  <rect x="540" y="172" width="100" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="590" y="196" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Final</text>
+  <text x="590" y="210" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">应用 / 响应</text>
+  <text x="40" y="244" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Zab 共识 (仅 Leader 写)</text>
+  <rect x="250" y="252" width="170" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="258" y="252" width="154" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="400" y="258" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,260.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="335" y="276" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Zab</text>
+  <text x="335" y="290" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">选举 / PROPOSAL / COMMIT</text>
+  <text x="40" y="320" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">存储 / 内存</text>
+  <rect x="40" y="332" width="170" height="64" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="332" width="154" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="190" y="338" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(192.3,340.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="125" y="360" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FileTxnLog</text>
+  <text x="125" y="374" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">WAL 顺序追加</text>
+  <rect x="240" y="332" width="170" height="64" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="248" y="332" width="154" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="390" y="338" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(392.3,340.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="325" y="360" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FileSnap</text>
+  <text x="325" y="374" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">快照 全量物化</text>
+  <rect x="440" y="332" width="200" height="64" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="332" width="184" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="338" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,340.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="540" y="360" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DataTree / ZKDatabase</text>
+  <text x="540" y="374" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">内存数据</text>
+  <path d="M340 148 L120 172" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M200 200 L220 200" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M305 228 L340 252" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M400 262 L465 228" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M520 200 L550 200" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M590 228 L540 332" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M210 396 L210 412 L540 412 L540 396" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="375" y="424" font-size="10.5" fill="#8C97A6" text-anchor="middle">replay</text>
+  <path d="M410 364 L440 364" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="425" y="352" font-size="10.5" fill="#8C97A6" text-anchor="middle">load</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="449" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="450" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,461.6) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="473" font-size="10.5" fill="#5A6575">读法：请求自上而下：管线处理、Zab 只圈写路径、Final 应用进 DataTree；重启时靠快照 load 加 TxnLog</text>
+  <text x="82" y="490" font-size="10.5" fill="#5A6575">replay 恢复。</text>
+  <text x="82" y="507" font-size="10.5" fill="#5A6575">打假：Zab 只在 Leader 上完整跑；Follower 侧的 SyncProcessor 是同名不同职，详见 pipeline 页的 Leader /</text>
+  <text x="82" y="524" font-size="10.5" fill="#5A6575">Follower 两张图。</text>
+</svg>

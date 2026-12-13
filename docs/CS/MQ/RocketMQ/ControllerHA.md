@@ -88,47 +88,14 @@ Proxy 路由缓存参数（`ProxyConfig.java`）：
 
 **切主感知全链路**（Controller 模式下 Proxy 如何"间接"拿到新 master）：
 
-```dot
-digraph proxy_shield {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+master 宕机后，切主决定如何一路传播到客户端：
 
-  subgraph cluster_controller {
-    label="Controller (Raft, 高可用)";
-    color=lightgrey;
-    C1 [label="electMaster\nReplicasInfoManager:193"];
-    C2 [label="scanNeedReelect\n:468"];
-  }
-  subgraph cluster_broker {
-    label="Broker 组";
-    color=lightgrey;
-    B1 [label="changeToMaster\nReplicasManager:237"];
-    B2 [label="registerBrokerWhenRoleChange\nregisterBrokerAll :321"];
-  }
-  subgraph cluster_ns {
-    label="NameServer (路由发现)";
-    color=lightgrey;
-    N1 [label="RouteInfoManager\n更新 masterAddr"];
-  }
-  subgraph cluster_proxy {
-    label="Proxy (无状态)";
-    color=lightgrey;
-    P1 [label="TopicRouteService 缓存 20s 刷新\nClusterTopicRouteService:38"];
-  }
-  subgraph cluster_client {
-    label="Client";
-    color=lightgrey;
-    Q1 [label="gRPC / Remoting SDK"];
-  }
+![切主的涟漪](img/rmq-controller-failover.svg)
 
-  C2 -> C1 [label="master 宕机触发"];
-  C1 -> B1 [label="notifyBrokerRoleChanged :3217\n或 getReplicaInfo 拉取 :644"];
-  B1 -> B2 [label="切主后"];
-  B2 -> N1 [label="registerBrokerAll"];
-  N1 -> P1 [label="下次路由刷新 <=20s"];
-  P1 -> Q1 [label="写请求路由到新 master"];
-}
-```
+图读法：左列六步是切主影响的传播顺序，右列三张解释每一步为什么必须存在。
+
+> [!TIP]
+> Controller 模式默认关闭（enableControllerMode=false），5.x 默认仍是传统主从。
 
 即：Controller 裁定新 master → broker 切主并 `registerBrokerAll` 更新 NameServer → Proxy 至多 20s 后刷新路由缓存拿到新 masterAddr → 把写请求转发到新 master。Proxy 与客户端全程**不直接与 Controller 通信**，所有选主复杂性被 NameServer 路由层 + Proxy 缓存屏蔽。
 

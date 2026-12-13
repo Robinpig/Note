@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="729" viewBox="0 0 680 729" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>部署链 · 顺序写死在 deployApps 里</title>
+  <rect x="0" y="0" width="680" height="729" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="729" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">部署链 · 顺序写死在 deployApps 里</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">描述符优先于 war，war 优先于目录；配置不是被调用出来的，是生命周期事件倒过来的</text>
+  <rect x="14" y="57" width="204" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="68" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="68" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="72" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+  <text x="40" y="72" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">deployApps 的三步，顺序不可换</text>
+  <rect x="40" y="82" width="600" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="600" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3.2 6.5h5.6l2 2.2h10V18H3.2z"/></g>
+  <text x="340" y="102" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">描述符 → war → 目录</text>
+  <text x="340" y="116" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">configBase/*.xml 先建成 Context   →   appBase/*.war 才是真相   →   appBase/*/ 最后处理</text>
+  <text x="340" y="130" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">同名 war 遇到已存在的描述符时不重复部署，只登记成它的 redeploy 资源</text>
+  <rect x="14" y="149" width="114" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="160" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="160" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="164" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+  <text x="40" y="164" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">一次部署经过谁</text>
+  <rect x="40" y="174" width="372" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="174" width="372" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="174" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="392" y="180" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,182.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M9.2 6.5h11M9.2 12h11M9.2 17.5h11"/><path d="M4.4 6.5h.1M4.4 12h.1M4.4 17.5h.1"/></g>
+  <text x="226" y="196" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">HostConfig.check()</text>
+  <text x="226" y="210" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">后台任务里被调，自己不起线程</text>
+  <rect x="40" y="246" width="372" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="246" width="372" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="246" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="392" y="252" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,254.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="226" y="268" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">deployWAR() / deployDirectory()</text>
+  <text x="226" y="282" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">定 docBase，用 ContextName 换算 path</text>
+  <path d="M226 226 L226 246" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="318" width="372" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="318" width="372" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="318" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="392" y="324" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,326.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="226" y="340" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">host.addChild(context)</text>
+  <text x="226" y="354" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">子容器 start 前先发 ADD_CHILD 事件</text>
+  <path d="M226 298 L226 318" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="390" width="372" height="52" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="390" width="372" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="390" width="3.6" height="52" fill="#B8770F" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="392" y="396" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,398.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="226" y="412" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">CONFIGURE_START_EVENT</text>
+  <text x="226" y="426" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ContextConfig 作为 listener 接到</text>
+  <path d="M226 370 L226 390" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="462" width="372" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="40" y="462" width="372" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="462" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="392" y="468" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,470.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="226" y="484" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">StandardContext.startInternal()</text>
+  <text x="226" y="498" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">建 Loader、filter、load-on-startup</text>
+  <path d="M226 442 L226 462" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="432" y="164" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">这一路上的边界</text>
+  <rect x="432" y="174" width="208" height="96" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="174" width="192" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="180" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,182.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="536" y="212" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">ContextConfig 没有入口</text>
+  <text x="536" y="226" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只实现 LifecycleListener</text>
+  <text x="536" y="238" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">程序化建的 Context 要补 listener</text>
+  <rect x="432" y="282" width="208" height="96" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="282" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="288" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,290.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3.2 6.5h5.6l2 2.2h10V18H3.2z"/></g>
+  <text x="536" y="320" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">warTracker 的用法</text>
+  <text x="536" y="334" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">tracker 的 mtime 设成 war 的</text>
+  <text x="536" y="346" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">比两个文件就等于比版本</text>
+  <rect x="432" y="390" width="208" height="84" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="390" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="396" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,398.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="415" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">三个哨兵时间戳</text>
+  <text x="536" y="429" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">mtime = 上次已知</text>
+  <text x="536" y="442" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">0 = 出现即触发</text>
+  <text x="536" y="455" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">-1 = 撤销登记</text>
+  <rect x="432" y="486" width="208" height="96" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="486" width="192" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="492" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,494.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
+  <text x="536" y="524" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">servicedSet 是互斥集</text>
+  <text x="536" y="538" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">同名应用不并发部署</text>
+  <text x="536" y="550" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">deployXxx 都不线程安全</text>
+  <text x="40" y="528" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">失败语义</text>
+  <rect x="40" y="540" width="372" height="76" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="540" width="356" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="392" y="546" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,548.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="226" y="568" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">失败不等于进程退出</text>
+  <text x="226" y="582" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">filterStart 或 loadOnStartup 失败，只让这个 context 不可用</text>
+  <text x="226" y="594" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">结果是该应用全 404，其它应用照常</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="638" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="639" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,650.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="662" font-size="10.5" fill="#5A6575">读法：上面一行是「先看谁」，左列是「谁做了什么」，右列是这一路上四个容易踩的边界。</text>
+  <text x="82" y="679" font-size="10.5" fill="#5A6575">打假：目录形态里的 foo/ 不是真相，foo.war 才是；deployDirectory 把 war 登记成 redeploy 触发器。</text>
+  <text x="82" y="696" font-size="10.5" fill="#5A6575">打假：war 停机期间被换掉、重启后仍然重新展开，靠的就是那个 tracker 文件的时间戳。</text>
+</svg>

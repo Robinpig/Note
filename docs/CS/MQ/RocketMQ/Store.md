@@ -22,41 +22,14 @@ Producer ──▶ ┌───────────────────�
 
 把「一条消息从进来到被读出」的存储链路单独串一遍，比孤立看三大文件更直观。整条链分三段：**顺序写 CommitLog（唯一真相源）→ 异步派发补全二级索引（ConsumeQueue / IndexFile）→ 经索引随机读 CommitLog**。每一跳的源码锚点如下（5.5.1 真文件核验）：
 
-```dot
-digraph storage_path {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_write {
-    label="WRITE: 顺序写 CommitLog（单一真相源）";
-    p1 [label="DefaultMessageStore.putMessage :716"];
-    p2 [label="asyncPutMessage → CommitLog.appendMessage → MappedFile.appendMessage :1109/:340"];
-    p3 [label="DefaultAppendMessageCallback.doAppend :1990\n byteBuffer.put(preEncodeBuffer) → 仅写内存 :2099\n WROTE_POSITION_UPDATER.addAndGet :416"];
-    p4 [label="handleDiskFlushAndHA :1360"];
-    p5 [label="SYNC_FLUSH → GroupCommitService :1705\n ASYNC_FLUSH → FlushRealTimeService :1578"];
-  }
-  subgraph cluster_dispatch {
-    label="DISPATCH: 异步派发（ReputMessageService.doReput :2711，每 1ms sleep :2825）";
-    d1 [label="commitLog.getData(reputFromOffset)\n + checkMessageAndReturnSize :2723/:2734"];
-    d2 [label="doDispatch(request) :2745"];
-    d3 [label="BuildConsumeQueue.dispatch :2241\n 仅 NON_TYPE/COMMIT_TYPE 入 CQ，跳过 PREPARED/ROLLBACK"];
-    d4 [label="ConsumeQueue.putMessagePositionInfo :836\n 20B 单元 putLong(offset)+putInt(size)+putLong(tagsCode) :851-853"];
-    d5 [label="BuildIndex.dispatch :2258 → IndexService.buildIndex → IndexFile.putKey :116\n hashSlot + 头插反向链表"];
-  }
-  subgraph cluster_read {
-    label="READ: 经索引随机读 CommitLog（page cache 友好）";
-    r1 [label="getMessage :853 → findConsumeQueue :896"];
-    r2 [label="consumeQueue.iterateFrom(offset) :932\n CqUnit.getPos()/getSize() :946"];
-    r3 [label="commitLog.getMessage(offsetPy,sizePy) :983\n MappedFile.selectMappedBuffer(pos,size) :1444"];
-  }
-  p1 -> p2 -> p3 -> p4 -> p5 [label="写路径（同步/阻塞或异步/定时）"];
-  p3 -> d1 [style=dashed, label="doReput 异步回扫，非阻塞写"];
-  d1 -> d2 -> d3 -> d4;
-  d2 -> d5;
-  r1 -> r2 -> r3;
-  d4 -> r2 [style=dotted, label="CQ 索引供拉取"];
-  d5 -> r2 [style=dotted, label="IndexFile 供按 key/时间查"];
-}
-```
+把三条链路并排画，读写为什么能并行就清楚了：
+
+![Store 的三条车道](img/rocketmq-store-three-lanes.svg)
+
+图读法：上一行写、中间派发、下一行读；虚线是「回扫」与「供拉取」，不是调用返回。
+
+> [!TIP]
+> doAppend 只写 mmap，不保证落盘，SYNC_FLUSH 要等 GroupCommitService 回执；CQ 里只有 8B offset + 4B size + 8B tagsCode，消息体永远在 CommitLog 里。
 
 ### 写路径：只动 CommitLog，落内存即返回
 

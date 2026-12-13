@@ -44,6 +44,10 @@ client-v3 分别暴露为 `rpctypes.ErrCompacted` 与 `rpctypes.ErrFutureRev`；
 
 ## Compaction Phases
 
+![compact 五阶段](img/etcd-compaction.svg)
+
+图读法：左列五步必须按序发生，右列不是流程而是最容易被读错的五条边界。水位一推进读就被拒，但历史记录还在磁盘上；删掉的 page 进 freelist，文件要变小还得另做 defrag。
+
 一次 compaction 跨越 Raft apply、逻辑水位、内存索引、backend 删除和完成标记：
 
 1. **Apply and Advance Logical Watermark**：请求经 Raft 提交后 apply。`store.Compact` 在 `store.mu.Lock()` 内检查上次 compaction 是否完成，再由 `updateCompactRev` 在 `revMu` 下推进 `compactMainRev`、持久化 scheduled revision 并立即 `ForceCommit`。从这一刻起，早于该水位的读会被拒绝，即使历史记录尚未删完。

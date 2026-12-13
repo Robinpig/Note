@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="579" viewBox="0 0 680 579" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>索引家族：谁继承谁，谁又不走这条线</title>
+  <rect x="0" y="0" width="680" height="579" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="579" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">索引家族：谁继承谁，谁又不走这条线</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">索引文件用 mmap 预映射全部槽位，所以 lookup 能当数组做真二分</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">继承线 · 三个实现两种索引</text>
+  <text x="300" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">LazyIndex 只在旁边包一层</text>
+  <rect x="40" y="88" width="200" height="44" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="88" width="184" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="220" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(222.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="140" y="106" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Closeable（接口）</text>
+  <text x="140" y="120" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">close() 而已</text>
+  <rect x="300" y="88" width="200" height="44" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="308" y="88" width="184" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="480" y="94" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,96.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="400" y="106" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TransactionIndex</text>
+  <text x="400" y="120" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">只实现 Closeable</text>
+  <path d="M300 110 L244 110" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <rect x="40" y="160" width="200" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="160" width="184" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="220" y="166" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(222.3,168.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="140" y="182" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AbstractIndex</text>
+  <text x="140" y="196" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">append(entries) / lookup 的基类</text>
+  <path d="M140 160 L140 136" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="232" width="200" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="232" width="184" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="220" y="238" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(222.3,240.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="140" y="254" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OffsetIndex</text>
+  <text x="140" y="268" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">offset → position，二分定位</text>
+  <rect x="40" y="302" width="200" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="302" width="184" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="220" y="308" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(222.3,310.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="140" y="324" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TimeIndex</text>
+  <text x="140" y="338" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">timestamp → offset，按时间找</text>
+  <path d="M140 232 L140 216" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M40 328 L26 328 L26 186 L38 186" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="300" y="160" width="200" height="84" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="308" y="160" width="184" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="480" y="166" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,168.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="400" y="192" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LazyIndex&lt;T&gt;</text>
+  <text x="400" y="206" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">持有一个 AbstractIndex 引用</text>
+  <text x="400" y="218" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">首次访问才 create，仅两类索引</text>
+  <path d="M300 190 L246 186" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="272" y="178" font-size="10.0" fill="#8C97A6" text-anchor="middle">wrap</text>
+  <rect x="300" y="268" width="200" height="96" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="308" y="268" width="184" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="480" y="274" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,276.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="400" y="299" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">两个索引的分工</text>
+  <text x="400" y="313" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">offset 索引：offset → position</text>
+  <text x="400" y="326" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">time 索引：timestamp → offset</text>
+  <text x="400" y="339" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">都按 4096B 一条稀疏插入</text>
+  <rect x="40" y="400" width="600" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="40" y="400" width="600" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="400" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="340" y="422" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">为什么不给 txnindex 也套一层 LazyIndex</text>
+  <text x="340" y="436" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">事务索引要按 producerId 随机读写，没有「顺序追加、偶尔查一次」的模式可省</text>
+  <text x="340" y="450" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">LazyIndex 省的是「打开就建索引文件」这个开销，而 .txnindex 只在事务写入时才存在</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="488" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="489" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,500.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="512" font-size="10.5" fill="#5A6575">读法：左列是继承，右侧是包装——LazyIndex 不是父类，它拿着一个 AbstractIndex 干活。</text>
+  <text x="82" y="529" font-size="10.5" fill="#5A6575">打假：方法在 OffsetIndex#lookup，不在 LogSegment#lookup；二分靠的是 mmap 出来的数组。</text>
+  <text x="82" y="546" font-size="10.5" fill="#5A6575">补：index.size.max.bytes 默认 10 MB，因为是稀疏索引，这点空间足够索引数亿条消息。</text>
+</svg>

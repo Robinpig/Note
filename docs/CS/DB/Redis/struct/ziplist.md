@@ -21,20 +21,11 @@ The general layout of the ziplist is as follows:
 ```
 
 
-```dot
-digraph  {
-    node [shape=plaintext, fontsize=18];
-    rankdir = "TB"
-       
-    Sets [label="<f0> zlbytes | <f1> zltail | <f2> entry1 | <f3> entry2| <f4> ...| <f5> entryN | <f6> zlend:255", color=black, fillcolor=white, style=filled,shape=record, fontcolor=black, fontsize=14, width=6, fixedsize=true];
+![ziplist 内存布局](img/ziplist-layout.svg)
 
-    entrys [label="<f0> prerawlen | <f1> len | <f2> data | <f3> prerawlen | <f4> len | <f5> data | <f6> ... | <7> prerawlen | <f8> len | <f9> data ", color=black, fillcolor=white, style=filled, shape=record, fontcolor=black, fontsize=14, width=12, fixedsize=true]; 
-     
-    Sets:f2 -> entrys:f1; 
-    Sets:f3 -> entrys:f4; 
-    Sets:f5 -> entrys:f8;          
-}
-```
+图读法：zltail 存尾 entry 偏移所以尾部操作 O(1)；每个 entry 的 prerawlen 让反向迭代不用解析 len，这是它和 listpack 的本质差别。
+
+打假：ziplist 自 7.0 起被 listpack 全面替代——listpack 去掉 prerawlen，杜绝级联更新；本页仅存于兼容与教学。
 
 
 

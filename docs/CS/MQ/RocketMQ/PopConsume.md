@@ -92,24 +92,14 @@ RocketMQ 5.5.1 同时存在**两条 ck/ack 持久化路径**，由 `BrokerConfig
 
 两条路径**语义等价**：invisibleTime 内 ack 则清除 ck（不重投），超时未 ack 则重投到重试主题；差异仅在 ck/ack 是落 RocksDB 还是落 Revive 主题。
 
-```dot
-digraph pop_ck_ack_revive {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_flow { label="POP ck/ack/revive 闭环";
-    POP [label="PopMessageProcessor\nPOP_MESSAGE=200050", fillcolor="#cfe8ff", style="filled,rounded"];
-    KV [label="ck 记录\n(popTime+invisibleTime 计时)", fillcolor="#ffe8cc", style="filled,rounded"];
-    ACK [label="ACK_MESSAGE=200051\n删除/抵消 ck", fillcolor="#d9ead3", style="filled,rounded"];
-    REV [label="revive() 扫描过期\n重投重试主题", fillcolor="#f4cccc", style="filled,rounded"];
-    RETRY [label="%RETRY%<group>%<topic>\n(V1/V2)", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  POP -> KV [label="pop 成功写 ck"];
-  KV -> ACK [label="invisibleTime 内 ack\n清除 ck"];
-  KV -> REV [label="超时未 ack"];
-  REV -> RETRY [label="reconsumeTimes+1"];
-  RETRY -> POP [label="消费者再次 pop", style=dashed];
-}
-```
+POP 的 ck / ack / revive 闭环：
+
+![POP ck/ack/revive 闭环](img/rmq-pop-ck-ack.svg)
+
+图读法：从 POP 取消息、写 ck 计时，到 ack 抵消或超时 revive 重投，构成一条闭环。
+
+> [!TIP]
+> POP 不依赖提交 offset 来保序；顺序 POP 用 ConsumerOrderInfoManager 做队列级阻滤。
 
 ## 4.3 ck/ack 内存合并缓冲（PopBufferMergeService）
 
@@ -133,26 +123,14 @@ digraph pop_ck_ack_revive {
 - **空洞处理**：① Revive 主题 offset 自修正（`max(reviveOffset, consumeOffset)+1`，`:342`），容忍位点回退；② `mockCkForAck`（`:470`）处理「ack 先于 ck 到达」的乱序——当 `ackWaitTime > reviveAckWaitMs` 且 `enableSkipLongAwaitingAck` 时构造 `mockPoint`（num=0）跳过孤立 ack；③ 源队列空洞由 `PopCheckPoint.queueOffsetDiff`（`d` 字段）记录 offset 差值，使 `ackOffsetByIndex` 仍能正确映射（`:133`）。
 - **提交位点**：全部 ck 处理完 `commitOffset` 推进 Revive 主题消费位点（`:550`）。
 
-```dot
-digraph pop_revive_scan {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_scan { label="PopReviveService 扫描（每 Revive 队列一个）";
-    SCAN [label="consumeReviveMessage\n按 offset 聚合 ck/ack\nmergeKey 匹配", fillcolor="#cfe8ff", style="filled,rounded"];
-    MERGE [label="mergeAndRevive\nendTime-reviveTime>阈值?", fillcolor="#fff2cc", style="filled,rounded"];
-    CK [label="reviveMsgFromCk\n遍历 num 条", fillcolor="#ffe8cc", style="filled,rounded"];
-    BIT [label="bitMap 未置位?\n(未 ack)", fillcolor="#fff2cc", style="filled,rounded"];
-    RETRY [label="reviveRetry\n重投 %RETRY%/V2", fillcolor="#f4cccc", style="filled,rounded"];
-    REPUT [label="rePutCK\n延长 invisibleTime 退避重写", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  SCAN -> MERGE [label="聚合完成"];
-  MERGE -> CK [label="到点"];
-  CK -> BIT;
-  BIT -> RETRY [label="是"];
-  BIT -> MERGE [label="否(已ack)", style=dashed];
-  RETRY -> REPUT [label="失败/未完成"];
-}
-```
+PopReviveService 的扫描与复活判定：
+
+![PopReviveService 扫描](img/rmq-pop-revive.svg)
+
+图读法：左列是扫描到重投的主流程，bitMap 判断是分叉点——未置位才重投；右侧是两条旁路。
+
+> [!TIP]
+> ck/ack 先在内存合并、延迟批量落盘，超时或 serving 关闭才强制刷盘；新 KV 路径不走该缓冲。
 
 ## 5. PopCheckPoint 与 AckMsg 编码
 
@@ -215,23 +193,14 @@ POP 名为「拉」，但通过**服务端长轮询**注入了「推」语义—
 
 **客户端入口**：`PopConsumer` 示例使用 `DefaultMQAdminExt.setMessageRequestMode(brokerAddr, topic, group, MessageRequestMode.POP, 8, 3000)` 把消费组切换为 POP 模式（`PopConsumer.java:54-64`，`8`=popSharedQueueCount，`3000`=invisibleTime ms），并 `setClientRebalance(false)` 把 rebalance 交由 Broker 侧（`:50`）。底层长轮询由 `MQClientAPIImpl.popMessage` 携带 `pollTime`/`bornTime` 实现，收到 `POLLING_SUC` 即挂起等待 Broker 唤醒。
 
-```dot
-digraph pop_longpolling {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  C [label="Consumer\nPOP_MESSAGE\n(pollTime 挂起时长)", fillcolor="#cfe8ff", style="filled,rounded"];
-  B [label="PopMessageProcessor\n本次无消息?", fillcolor="#fff2cc", style="filled,rounded"];
-  LP [label="PopLongPollingService\npollingMap 挂起", fillcolor="#ffe8cc", style="filled,rounded"];
-  W [label="notifyMessageArriving\n新消息到达唤醒", fillcolor="#d9ead3", style="filled,rounded"];
-  WAKE [label="wakeUp\n重跑 processRequest\nwriteResponse", fillcolor="#d9ead3", style="filled,rounded"];
-  C -> B [label="1 拉取"];
-  B -> LP [label="2 无消息挂起"];
-  B -> C [label="命中直接返回", style=dashed];
-  LP -> W [label="3 消息到达"];
-  W -> WAKE [label="4 唤醒"];
-  WAKE -> C [label="5 推送响应"];
-}
-```
+POP 的长轮询路径：
+
+![POP 长轮询](img/rmq-pop-longpoll.svg)
+
+图读法：五步是一条长轮询的时间线，② 是分叉点——有消息直接返回，没消息才挂起。
+
+> [!TIP]
+> 长轮询不是「broker 主动推」，而是拉取请求被挂起，新消息到达时唤醒后写回响应。
 
 ## 9. changeInvisibleTime 延时重试（CHANGE_MESSAGE_INVISIBLE_TIME）
 

@@ -163,40 +163,12 @@ SDK 通过 remote sampling 的 gRPC/HTTP 接口拉取 `GetSamplingStrategy(servi
 
 ## Mental Model
 
-```dot
-digraph adaptive_loop {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![自适应采样闭环](img/jaeger-adaptive-loop.svg)
 
-  subgraph cluster_sensor {
-    label="采集侧 (collector pipeline)";
-    spans [label="OTLP span 流"];
-    proc [label="adaptivesampling processor\n仅观测 root span"];
-    agg [label="aggregator\n按窗口累计吞吐"];
-    spans -> proc -> agg;
-  }
+图读法：agg 吞吐先入 store，postAggregator 取数算完写回，Provider 再下发 SDK；lock 虚线是 leader 探活。
 
-  subgraph cluster_loop {
-    label="控制回路 (remotesampling 扩展)";
-    store [label="sampling store\n(jaeger_storage)"];
-    pa [label="postAggregator\nleader 才计算概率"];
-    lock [label="distributed lock\nleader election"];
-    prov [label="Provider\n概率→api_v2 策略"];
-    agg -> store [label="InsertThroughput"];
-    store -> pa [label="GetThroughput"];
-    lock -> pa [style=dashed, label="isLeader?"];
-    pa -> store [label="InsertProbabilities"];
-    store -> prov [label="GetLatestProbabilities"];
-  }
-
-  subgraph cluster_client {
-    label="客户端";
-    sdk [label="SDK\nhead sampling"];
-  }
-
-  prov -> sdk [label="GetSamplingStrategy\n(api_v2 gRPC/HTTP)", dir=back];
-}
-```
+> [!TIP]
+> 计算只在 leader 上发生，非 leader 只读不写；概率的版本号与抖动逻辑图中省略。
 
 一句话总结：**adaptive sampling 是 head sampling 的控制回路，不是 tail sampling**。处理器只观测、不丢弃；leader 用加权 QPS 把每个 operation 收敛到目标采样量；概率经 `api_v2` 老协议下发，SDK 在入口处执行。Tail sampling（异常链路保全）走的是另一条 OTel Tail Sampling Processor 链路，两者正交、可叠加。
 

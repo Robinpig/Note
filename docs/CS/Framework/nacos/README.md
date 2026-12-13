@@ -9,34 +9,12 @@ Nacos 是**注册中心（Service Registry）与配置中心（Config Center）�
 
 这套「AP + CP 混合」架构是 Nacos 区别于 etcd（全程 Raft + boltdb）和 ZooKeeper（全程 Zab）的根本特征。本目录按「对外 API / 共识层 / 存储层 / 子系统 / 客户端 / 运维」分层组织，建议阅读顺序：**先 `Nacos.md` 总览与启动 → `jraft.md` 理解 CP 侧共识 → `storage.md` 理解持久化边界（哪些在内存、哪些落库）→ `registry.md` / `config.md` 两个子系统 → `client.md` / `security.md` / `monitoring.md` / `troubleshooting.md` 生产面**。
 
-```dot
-digraph Nacos {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Nacos 全景](img/nacos-readme-map.svg)
 
-  Console [label="Console (Web UI)"];
-  SDK [label="SDK / OpenAPI\n(gRPC :9848 + HTTP :8848)"];
+图读法：SDK 是分岔点——服务发现向左进 AP 链（Distro，内存 + 异步同步），配置中心向右进 CP 链（JRaft，日志 + 状态机），两条链最终共用同一个数据库。
 
-  subgraph core {
-    Naming [label="Naming 模块\n(服务发现)"];
-    Config [label="Config 模块\n(配置中心)"];
-  }
-
-  Distro [label="Distro 协议 (AP)\n内存 + 异步同步"];
-  JRaft [label="JRaft (CP)\nRaftGroupService :7848"];
-
-  DB [label="Derby (单机)\n/ MySQL (集群)"];
-
-  Console -> SDK;
-  SDK -> Naming;
-  SDK -> Config;
-  Naming -> Distro;
-  Config -> JRaft;
-  JRaft -> DB;
-  Config -> DB [style=dashed, label="持久化"];
-  Distro -> DB [style=dashed, label="tenant/权限"];
-}
-```
+> [!TIP]
+> Distro 与 DB 之间的虚线只同步 tenant / 权限等元数据，实例数据本身在内存里；Config 直写库的虚线只发生在 JRaft 状态机落库时。
 
 ## Overview and Startup
 

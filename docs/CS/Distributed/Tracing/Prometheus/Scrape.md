@@ -248,38 +248,12 @@ func (sl *scrapeLoop) scrapeAndReport(last, appendTime time.Time, errc chan<- er
 
 抓取循环写入的样本落进 TSDB Head（内存 + mmap chunks + WAL），查询端 `web/api/v1` 的 `/api/v1/query` 随后从 `Queryable` 读出——读路径与 PromQL 引擎见 [PromQL Engine](/docs/CS/Distributed/Tracing/Prometheus/Promql.md)，存储细节见 [TSDB](/docs/CS/Distributed/Tracing/Prometheus/Tsdb.md)。
 
-```dot
-digraph prometheus_scrape {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontname="sans-serif"];
+![Prometheus 抓取链](img/prometheus-scrape-chain.svg)
 
-  subgraph cluster_sd { label="Service Discovery"; color="#1f6fb2";
-    prov [label="SD providers\n(k8s/consul/file/...)", color="#1f6fb2"];
-    dm [label="discovery.Manager\nsender / SyncCh", color="#1f6fb2"];
-  }
-  subgraph cluster_sc { label="scrape"; color="#2d7d46";
-    mgr [label="scrape.Manager\nRun(tsets) / reload", color="#2d7d46"];
-    pool [label="scrapePool\nSync / sync", color="#2d7d46"];
-    loop [label="scrapeLoop.run\noffset + ticker", color="#2d7d46"];
-    rep [label="scrapeAndReport\nCommit / Rollback / report", color="#2d7d46"];
-    cache [label="scrapeCache\nrefs + staleness", color="#2d7d46"];
-  }
-  subgraph cluster_st { label="Storage"; color="#7a4fb5";
-    app [label="storage.Appender", color="#7a4fb5"];
-    head [label="TSDB Head\nchunks + WAL", color="#7a4fb5"];
-  }
+图读法：SD 产出 target 组，Manager 装配后每个 target 一个 loop；loop 左虚线是 ref 缓存回路，右虚线把 stale 标记送到 Appender。
 
-  prov -> dm;
-  dm -> mgr [label="tsets map[job][]group"];
-  mgr -> pool;
-  pool -> loop [label="1 loop per target"];
-  loop -> rep;
-  rep -> app;
-  app -> head;
-  loop -> cache [style=dashed, label="ref cache"];
-  cache -> app [style=dashed, label="stale NaN"];
-}
-```
+> [!TIP]
+> offset 是对齐抓取间隔的抖动偏移；stale 标记由 cache 检测 series 消失产生，不是抓取失败。
 
 ## Links
 

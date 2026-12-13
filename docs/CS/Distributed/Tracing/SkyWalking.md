@@ -136,37 +136,12 @@ public void init(ApplicationConfiguration applicationConfiguration)
 | 默认存储 | BanyanDB（11.x 起） | 内存（`max_traces=100000`） | 内存 |
 | 水平扩展 | 多 OAP + 共享存储 + 集群选主 | 同二进制换 YAML / Kafka connector | 多 server + Kafka collector + 共享存储 |
 
-```dot
-digraph skywalking_oap {
-  rankdir=LR;
-  subgraph cluster_boot {
-    label="ModuleManager.init (SPI)";
-    yaml[label="application.yml\nselector: SW_*"];
-    spi[label="ServiceLoader\nModuleDefine/Provider"];
-  }
-  subgraph cluster_rx {
-    label="Receiver";
-    grpc[label="gRPC :11800\nSegmentObject"];
-    parser[label="SegmentParserServiceImpl\nsend()"];
-    analyzer[label="TraceAnalyzer\ndoAnalysis()"];
-  }
-  subgraph cluster_dispatch {
-    label="Dispatch (runtime scan)";
-    src[label="SourceReceiverImpl\nscan() ClassPath"];
-    disp[label="DispatcherManager\nforward by scope"];
-  }
-  subgraph cluster_agg {
-    label="Aggregation";
-    sample[label="TraceSegmentSampler\n|traceId.hash|%10000"];
-    l1[label="L1 MetricsAggregateWorker\n(500ms flush)"];
-    l2[label="L2 PersistentWorker\nmin/hour/day"];
-  }
-  storage[label="BanyanDB"];
+![SkyWalking OAP 主链](img/skywalking-oap-chain.svg)
 
-  yaml -> spi -> grpc;
-  grpc -> parser -> analyzer -> src -> disp -> sample -> l1 -> l2 -> storage;
-}
-```
+图读法：四行蛇形：装配出 gRPC 入口后 Source 分发按 scope 路由到指标流，采样后 L1 窗口聚合、L2 分桶持久化进 BanyanDB。
+
+> [!TIP]
+> Dispatch 是运行时扫描 ClassPath 注册的，不属于 SPI 装配；L1/L2 之间是内存批量。
 
 ## 端到端生命周期（Putting It Together）
 
@@ -222,7 +197,6 @@ digraph skywalking_oap {
 | OAL 编译成 Java 类 | 运行期零解释开销、可用标准调试器 | 改脚本需重启、集群需一致 |
 | 时间用定长数字前缀 | 排序/截断降采样极廉价 | 区间判别粒度固定，新增粒度需改编码 |
 | Series 按 hash 分片 | 同 Series 数据聚簇、免跨节点 join | 扩分片需重分布，冷热不均需处理 |
-
 
 ## Relationship to OpenTelemetry
 

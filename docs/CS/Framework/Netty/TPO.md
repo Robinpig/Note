@@ -14,6 +14,15 @@ Netty 对 TFO 的支持**依赖操作系统原生能力，只有 native epoll tr
 - **NIO transport 不支持**：`ChannelOption.TCP_FASTOPEN` / `TCP_FASTOPEN_CONNECT` 虽然定义在核心 `transport` 模块，但 `NioSocketChannelConfig` / `NioServerSocketChannelConfig` **不处理**这两个 option，JDK 的 `StandardSocketOptions` 里也没有对应项。所以 `NioServerSocketChannel` 上设这个 option 是无效的，必须换到 epoll（Linux）。
 - 操作系统/内核也要启用，见 [Kernel Prerequisites](/docs/CS/Framework/Netty/TPO.md?id=kernel-prerequisites)。
 
+先用一张图把两个方向分开：
+
+![TFO 的服务端开关与客户端开关](img/tpo-two-sides.svg)
+
+图读法：左右各是一条路——服务端管「允许多少个半开 TFO 请求」，客户端管「这一次要不要带首包」。
+
+> [!TIP]
+> `EpollChannelOption` 上的 `TCP_FASTOPEN` / `TCP_FASTOPEN_CONNECT` 已 `@Deprecated`，且直接指向 `ChannelOption` 上的同一对象，行为完全一致。
+
 ### Option Names
 
 > [!NOTE]
@@ -266,6 +275,15 @@ protected void enableTcpFastOpen(ServerBootstrap sb, Bootstrap cb) {
 测试还覆盖了两个边界：首包带**非零 readerIndex** 的 buffer（`BAD-PREFIX-` 前缀会被跳过）和 **`CompositeByteBuf`** 首包——因为 `doConnect0` 里有 `curr instanceof ByteBuf` 判断，`CompositeByteBuf` 也是 `ByteBuf`，可以正常带出去。
 
 第一次连接没有 Cookie，仍走标准握手并获取 Cookie；内核缓存该 Cookie 后，对同一目的地址的后续连接即可在 SYN 中带数据。Cookie 由内核维护，Netty 侧没有 Cookie 缓存代码。
+
+省下的那个 RTT 花在哪一拍，要看 Cookie 有没有到手：
+
+![首次连接与后续连接的握手时序](img/tpo-cookie-timeline.svg)
+
+图读法：左列是「没有 Cookie」时的四拍，右列是「有 Cookie」时少掉的那一拍。
+
+> [!TIP]
+> 首包带非零 `readerIndex` 或 `CompositeByteBuf` 也能带出去——`doConnect0` 只判断 `instanceof ByteBuf`。
 
 ## Kernel Prerequisites
 

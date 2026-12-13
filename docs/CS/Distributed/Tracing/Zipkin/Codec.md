@@ -399,44 +399,12 @@ public static boolean read(ReadBuffer buffer, Collection<Span> out) {
 
 这印证了前文判断：**v2 是主线，v1 仅作兼容留存**——两种 v1 格式都必须经过 `V1Span` 这个「annotations 元组 + binaryAnnotation（lc/ca/sa/ma）」的旧模型，再被 `V1SpanConverter` 折叠进 v2 的 `Span`。
 
-```dot
-digraph decode_dispatch {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![解码分派](img/zipkin-codec.svg)
 
-  subgraph cluster_input {
-    label="线缆字节";
-    raw [label="byte[] / ByteBuffer"];
-  }
+图读法：嗅探只看首字节与关键字子串；四种解码器里 v2 两路直出 zipkin2.Span，v1 两路先落 V1Span 再转换。
 
-  subgraph cluster_detect {
-    label="SpanBytesDecoderDetector.detectDecoder";
-    det [label="首字节 ≤16 / '[' / '{'\n+ Endpoint\"/tags 子串"];
-  }
-
-  subgraph cluster_decode {
-    label="SpanBytesDecoder 枚举";
-    jv2 [label="JSON_V2\nV2SpanReader"];
-    p3  [label="PROTO3\nSPAN.read"];
-    jv1 [label="JSON_V1\nV1JsonSpanReader"];
-    th  [label="THRIFT\nV1ThriftSpanReader"];
-  }
-
-  subgraph cluster_mid {
-    label="中间模型（仅 v1）";
-    v1  [label="V1Span"];
-    conv [label="V1SpanConverter.convert"];
-  }
-
-  out [label="zipkin2.Span（v2 模型）", shape=box, style=filled];
-
-  raw -> det;
-  det -> jv2; det -> p3; det -> jv1; det -> th;
-  jv2 -> out; p3 -> out;
-  jv1 -> v1 -> conv -> out;
-  th -> v1;
-}
-```
+> [!TIP]
+> JSON_V2 走左走廊、PROTO3 走右缘走廊直达统一输出，完全不经过中间模型。
 
 ## 4. JSON 序列化：V2SpanWriter vs V1SpanWriter
 

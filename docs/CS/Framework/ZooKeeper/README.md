@@ -7,41 +7,11 @@
 
 ## Layered Architecture Diagram
 
-```dot
-digraph "ZooKeeperStack" {
-  rankdir = "TB";
-  node [shape = box, style = "rounded,filled", fillcolor = "#e6f2ff"];
+![ZooKeeper 分层总览](img/zk-stack.svg)
 
-  subgraph client {
-    label = "客户端 / 协议";
-    C [label = "ZooKeeper 客户端\n(client / Jute)"];
-  }
-  subgraph srv {
-    label = "服务端请求处理 (pipeline)";
-    Prep [label = "PrepRequestProcessor"];
-    Proposal [label = "ProposalRequestProcessor"];
-    Commit [label = "CommitProcessor"];
-    Final [label = "FinalRequestProcessor"];
-  }
-  subgraph consensus {
-    label = "Zab 共识 (仅 Leader 写)";
-    Zab [label = "Zab\n(选举 / PROPOSAL / COMMIT)"];
-  }
-  subgraph storage {
-    label = "存储 / 内存";
-    Txn [label = "FileTxnLog (WAL)"];
-    Snap [label = "FileSnap (快照)"];
-    Tree [label = "DataTree / ZKDatabase"];
-  }
+图读法：请求自上而下：管线处理、Zab 只圈写路径、Final 应用进 DataTree；重启时靠快照 load 加 TxnLog replay 恢复。
 
-  C -> Prep;
-  Prep -> Proposal -> Zab;
-  Zab -> Commit -> Final;
-  Final -> Tree;
-  Txn -> Tree [style = dashed, label = "replay"];
-  Snap -> Tree [style = dashed, label = "load"];
-}
-```
+打假：Zab 只在 Leader 上完整跑；Follower 侧的 SyncProcessor 是同名不同职，详见 pipeline 页的 Leader / Follower 两张图。
 
 实线为一次写请求的主链路：客户端 → 预处理 → 提案（经 Zab 广播）→ 提交 → 应用内存树；虚线为启动恢复时快照/日志回填内存。
 

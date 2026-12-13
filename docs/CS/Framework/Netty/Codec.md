@@ -119,6 +119,13 @@ public void channelRead(ChannelHandlerContext ctx, Object input) throws Exceptio
 }
 ```
 
+![ByteToMessageDecoder 的四段](img/bytetomessage-decode-loop.svg)
+
+图读法：左列是一个 `channelRead` 内部走一遍，第四步是循环出口的判断而不是顺序里的下一步；右侧是四个容易记错的点。
+
+> [!TIP]
+> 半包不是靠抛异常处理的：解不出就留在 `cumulation` 里，等下一条报文进来接在后面重新解码。
+
 注意职责边界：**`channelRead` 里不触发 `channelReadComplete`**，只负责累积、解码、逐条 `fireChannelRead`。
 
 ### callDecode

@@ -10,48 +10,14 @@ Apache RocketMQ is used in asynchronous decoupling and load shifting scenarios.
 
 
 
-```dot
-digraph RocketMQ {
-    rankdir=TB;
-    node [shape=box, style=rounded];
+把主链和存储结构画在一起：
 
-    subgraph cluster_client {
-        label="客户端";
-        direction=LR;
-        producer [label="Producer\n幂等/事务/批量"];
-        consumer [label="Consumer\nPush/Pull/POP"];
-        remoting [label="Remoting 协议\n自定义编解码"];
-        grpc [label="gRPC 协议\nProtobuf"];
-    }
+![RocketMQ 的一条主链](img/rocketmq-layered-map.svg)
 
-    subgraph cluster_route {
-        label="路由与通信";
-        direction=LR;
-        namesrv [label="NameServer\n轻量注册中心"];
-        net [label="NettyRemoting\nopaque 配对"];
-    }
+图读法：左边六步里，④以后的存储结构全部围绕「一个 CommitLog」组织，⑤只是它的投影。
 
-    subgraph cluster_broker {
-        label="Broker 与存储";
-        broker [label="BrokerController\n存储 + 副本"];
-        commitlog [label="CommitLog\n全 topic 共用 1G"];
-        cq [label="ConsumeQueue\n每 topic 一份索引"];
-        store [label="Store\n刷盘/恢复/清理"];
-    }
-
-    producer -> remoting;
-    producer -> grpc;
-    remoting -> net;
-    grpc -> net;
-    net -> namesrv;
-    net -> broker;
-    broker -> commitlog;
-    broker -> cq;
-    broker -> store;
-    commitlog -> cq [label="dispatch"];
-    consumer -> net;
-}
-```
+> [!TIP]
+> Push Consumer 不是 broker 主动推，客户端拉取请求挂在 broker 上、有消息才返回（长轮询）；ConsumeQueue 不是消息副本，只存 offset / size / tagsCode 这 20 字节。
 
 ### Domain Model
 
@@ -148,16 +114,14 @@ Fig.1. 事务消息处理流程
 7. 生产者根据检查到的本地事务的最终状态再次提交二次确认，服务端仍按照步骤4对半事务消息进行处理。
 
 
-<div style="text-align: center;">
+事务消息的完整状态迁移：
 
-![](./img/lifecyclefortrans.png)
+![事务消息的七个状态](img/rocketmq-transaction-states.svg)
 
-</div>
+图读法：左列只能往下走；右边两条支路都是「从②分出去」，一条终止、一条重新回到主链。
 
-<p style="text-align: center;">
-Fig.1. 事务消息生命周期
-</p>
-
+> [!TIP]
+> 半消息不是「先发给消费者再撤回」，它从一开始就存在 RMQ_SYS_TRANS_HALF_TOPIC，消费者根本读不到；消费提交只改标记，消息仍在 CommitLog 里可回溯。
 
 * 初始化：半事务消息被生产者构建并完成初始化，待发送到服务端的状态。
 * 事务待提交：半事务消息被发送到服务端，和普通消息不同，并不会直接被服务端持久化，而是会被单独存储到事务存储系统中，等待第二阶段本地事务返回执行结果后再提交。此时消息对下游消费者不可见。

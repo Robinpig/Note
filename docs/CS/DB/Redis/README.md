@@ -8,48 +8,11 @@
 
 建议按「问题层次」顺序阅读：**执行模型**（为什么快、事件循环与线程边界）→ **编码与持久化**（数据怎么放、怎么落盘）→ **检索与扩展**（怎么查内容、怎么改行为）→ **原子性与一致性**（成组命令与缓存对齐）→ **复制与分片**（扩得开、挂不掉）→ **客户端与替代**（怎么接、什么时候不用它）。想按源码推进顺序读，可直接走 [start](/docs/CS/DB/Redis/start.md) → [server](/docs/CS/DB/Redis/server.md) → [ae](/docs/CS/DB/Redis/ae.md) → [struct 总纲](/docs/CS/DB/Redis/struct/struct.md) → [persist](/docs/CS/DB/Redis/persist.md) → [cluster](/docs/CS/DB/Redis/cluster.md)。
 
-```dot
-digraph RedisIndex {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Redis 知识地图](img/readme-map.svg)
 
-  subgraph cluster_access {
-    label="接入层 / Access";
-    client [label="RESP client\nredis-cli / Jedis / Lettuce / Redisson"];
-    conn [label="networking.c\nreadQueryFromClient"];
-  }
+图读法：请求自上而下穿过接入、执行两层，在执行层分岔出数据、持久化、高可用三个去向；下面各章就按这三条岔路展开。
 
-  subgraph cluster_exec {
-    label="执行层 / Execution";
-    loop [label="ae.c / aeMain\n文件事件 + 时间事件"];
-    cmd [label="command / call()\n单线程串行执行"];
-  }
-
-  subgraph cluster_data {
-    label="数据层 / Encoding";
-    obj [label="redisObject / kvobj\nobject.h"];
-    enc [label="SDS / listpack / quicklist\ndict / skiplist / rax"];
-  }
-
-  subgraph cluster_durability {
-    label="持久化 / Durability";
-    rdb [label="RDB 快照\nrdb.c / fork 子进程"];
-    aof [label="AOF 日志\naof.c / bio fsync"];
-  }
-
-  subgraph cluster_ha {
-    label="高可用与扩展 / HA & Scale";
-    repl [label="Replication PSYNC\nreplication.c"];
-    ha [label="Sentinel / Cluster\nsentinel.c / cluster.c"];
-  }
-
-  client -> conn -> loop -> cmd;
-  cmd -> obj -> enc;
-  cmd -> rdb;
-  cmd -> aof;
-  cmd -> repl -> ha;
-}
-```
+打假：「单线程」只指命令执行；fsync、异步释放、关闭文件都由后台线程（bio / lazyfree）代劳。
 
 ## Hub
 

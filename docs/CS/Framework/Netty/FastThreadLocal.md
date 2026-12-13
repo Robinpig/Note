@@ -6,6 +6,13 @@ JDK 的 `ThreadLocal` 把变量存在线程的 `ThreadLocalMap` 里，这是一�
 
 按下面顺序读：先看 Index Allocation 搞清 index 从哪来，再看 InternalThreadLocalMap 的数组结构与扩容，然后看 Variables To Remove 与 `removeAll()` 这套批量清理机制（这是它在线程池场景下不泄漏的关键），最后看 FastThreadLocalThread 为什么是快路径的前提。
 
+![FastThreadLocal 的 index 与数组](img/fastthreadlocal-index.svg)
+
+图读法：三行分别是「号从哪来」「怎么取」「怎么清」，只有第一行是写时动作，其余都在读时。
+
+> [!TIP]
+> 它不继承 `ThreadLocal`，只是 API 像；线程不是 `FastThreadLocalThread` 时会退回 JDK 的实现，快路径就没了一半。
+
 ## Index Allocation
 
 index 由 `InternalThreadLocalMap` 的一个静态 `AtomicInteger` 全局单调分配，因此不同线程上同一个 `FastThreadLocal` 的下标是一致的，数组可以按同一个 layout 复用。

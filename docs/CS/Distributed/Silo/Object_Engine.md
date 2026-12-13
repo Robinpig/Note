@@ -18,23 +18,12 @@
 
 源码里对象层是三层结构，每层各管一件事。codegraph 的关系图（implements / calls）显示得很清楚：
 
-```dot
-digraph SiloObjectLayer {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![MinIO 对象层源码分层](img/silo-object-layers.svg)
 
-  handler [label="S3 Handler\nobject-handlers.go\nPutObjectHandler"];
-  pools [label="erasureServerPools\n选 pool / 扩容 / decommission\ngetPoolIdx()"];
-  sets [label="erasureSets\n对象 → set 的哈希放置\ngetHashedSet()"];
-  objects [label="erasureObjects\nset 内编码 / quorum / ns 锁\nputObject() / getObjectFileInfo()"];
-  disks [label="StorageAPI[]\n每块盘的 xl.meta + part.1"];
+图读法：五层各管一件事：pools 管容量与运维、sets 管放置、objects 管纠删编码与 quorum 写，最后落到每块盘的 xl.meta。
 
-  handler -> pools [label="ObjectLayer 接口"];
-  pools -> sets [label="已有对象定位 / 新对象分配"];
-  sets -> objects [label="SipHash(bucket/object) % setCount"];
-  objects -> disks [label="Reed-Solomon 分片 + bitrot 摘要"];
-}
-```
+> [!TIP]
+> decommission 是 pools 层运维动作，不经过下三层；图中不包含网关模式与 NFS 前端。
 
 `erasureSets` 的注释直接点明 set 是静态的——这是理解"扩容靠加 pool、不靠动 set"的源头：
 

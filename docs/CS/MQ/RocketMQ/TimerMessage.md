@@ -36,23 +36,14 @@ RocketMQ 5.5.1 存在**两条**延迟消息实现路径，二者在协议入口�
 - 备份真实 topic/queueId 到 `PROPERTY_REAL_TOPIC` / `PROPERTY_REAL_QUEUE_ID`（`:254-255`）。
 - `msg.setTopic(TopicValidator.RMQ_SYS_SCHEDULE_TOPIC); msg.setQueueId(ScheduleMessageService.delayLevel2QueueId(level))`（`:258-259`）——**延迟级别 → queueId 的映射**由 `delayLevel2QueueId = level-1`（`ScheduleMessageService.java:103-105`）完成。
 
-```dot
-digraph timer_dispatch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_in { label="Broker putMessage 钩子 HookUtils.handleScheduleMessage";
-    P [label="MessageExtBrokerInner\n(delayTimeLevel / TIMER_DELIVER_MS)", fillcolor="#cfe8ff", style="filled,rounded"];
-    CHK [label="checkIfTimerMessage\n带 TIMER_* 且 level<=0?", fillcolor="#fff2cc", style="filled,rounded"];
-    NEW [label="transformTimerMessage\n→ TIMER_TOPIC(rmq_sys_wheel_timer)\n写 PROPERTY_TIMER_OUT_MS/REAL_TOPIC", fillcolor="#d9ead3", style="filled,rounded"];
-    OLD [label="transformDelayLevelMessage\n→ RMQ_SYS_SCHEDULE_TOPIC\nqueueId=level-1", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  P -> CHK;
-  CHK -> NEW [label="新 Timer"];
-  CHK -> OLD [label="delayTimeLevel>0\n旧 18 级"];
-  NEW -> C1 [label="CommitLog(TIMER_TOPIC)", fillcolor="#cfe8ff", style="filled,rounded"];
-  OLD -> C2 [label="CommitLog(SCHEDULE_TOPIC)", fillcolor="#cfe8ff", style="filled,rounded"];
-}
-```
+定时消息的两条分派路径：
+
+![定时消息分派](img/rmq-timer-dispatch.svg)
+
+图读法：从钩子分出两条路，左边是新时间轮（毫秒级），右边是旧 18 级（固定档位）。
+
+> [!TIP]
+> 新 Timer 默认开启（timerWheelEnable=true），但旧 delayTimeLevel 路径并未删除。
 
 ## 2. 5.x 新 Timer 机制核心（`store/timer/`）
 
@@ -148,30 +139,14 @@ size(4) + prevPos(8) + magic(4) + currWriteTime(8) + delayedTime(4) + offsetPy(8
 - **Broker 角色**：仅 Master（或 `shouldRunningDequeue` 的从 acting master）执行出轮，避免主从重复重投（`TimerMessageStore.java:161`）；从节点通过 [Broker](/docs/CS/MQ/RocketMQ/Broker.md) 的 `SlaveSynchronize` 同步 Timer 指标与 dequeue 开关（`SlaveSynchronize.java:236-262`）。
 - **生命周期**：一条延迟消息从 [Producer](/docs/CS/MQ/RocketMQ/Producer.md) 的 `setDelayTimeMs` 到最终被消费，跨越「改写内部主题 → 时间轮等待 → 回查重投 → 正常消费」四阶段，完整轨迹见 [MessageLifecycle](/docs/CS/MQ/RocketMQ/MessageLifecycle.md)。
 
-```dot
-digraph timer_enqueue_dequeue {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_e { label="入轮 enqueue";
-    EG [label="TimerEnqueueGetService\nenqueue(0)\n读 TIMER_TOPIC 的 CQ", fillcolor="#cfe8ff", style="filled,rounded"];
-    EP [label="TimerEnqueuePutService\ndoEnqueue\nTimerLog.append + TimerWheel.putSlot", fillcolor="#ffe8cc", style="filled,rounded"];
-  }
-  subgraph cluster_d { label="出轮 dequeue（到点重投）";
-    DG [label="TimerDequeueGetService\ndequeue()\n读 slot 链表", fillcolor="#fff2cc", style="filled,rounded"];
-    DGM [label="TimerDequeueGetMessageService\n回查 CommitLog 原消息", fillcolor="#d9ead3", style="filled,rounded"];
-    DPM [label="TimerDequeuePutMessageService\nconvert+doPut\n还原 REAL_TOPIC 重投", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  C [label="CommitLog(原消息)", fillcolor="#cfe8ff", style="filled,rounded"];
-  EG -> EP [label="TimerRequest"];
-  EP -> TW [label="slot 指针", fillcolor="#ffe8cc", style="filled,rounded"];
-  TW [label="TimerWheel + TimerLog", fillcolor="#ffe8cc", style="filled,rounded"];
-  DG -> TW [label="currReadTimeMs"];
-  DG -> DGM [label="TimerRequest"];
-  DGM -> C [label="offsetPy"];
-  DGM -> DPM;
-  DPM -> C [label="重投 REAL_TOPIC"];
-}
-```
+时间轮的入轮与出轮：
+
+![时间轮入轮出轮](img/rmq-timer-wheel.svg)
+
+图读法：上排是入轮三步、下排出轮三步，中间的 TimerWheel + TimerLog 是两者的共享结构。
+
+> [!TIP]
+> 时间轮里不存消息体，只存槽位指针与请求；消息体始终在 CommitLog，靠 offset 回查。
 
 ## Links
 

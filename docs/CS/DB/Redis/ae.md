@@ -25,44 +25,11 @@
 
 事件循环的分层调用链如下（各层的真源码片段见本页 processEvents / beforeSleep / afterSleep / epoll 各节）：
 
-```dot
-digraph AELoop {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![ae 事件循环六步](img/ae-loop.svg)
 
-  subgraph cluster_driver {
-    label="驱动层 / ae.c";
-    main [label="aeMain()\nwhile (!stop)"];
-    proc [label="aeProcessEvents()\nALL_EVENTS | BEFORE_SLEEP | AFTER_SLEEP"];
-  }
+图读法：①–⑥ 是一轮 aeProcessEvents 的固定顺序；beforeSleep 在阻塞前抢跑（AOF 落盘、刷回复都在这），poll 返回后先走④再派发⑤⑥。
 
-  subgraph cluster_hooks {
-    label="钩子层 / server.c 回调";
-    before [label="beforeSleep()\n过期清理 / AOF buffer 落盘 / 刷回复"];
-    after [label="afterSleep()"];
-  }
-
-  subgraph cluster_poll {
-    label="多路复用层 / ae_epoll.c 等";
-    timer [label="aeSearchNearestTimer()\n计算阻塞时长 tvp"];
-    poll [label="aeApiPoll()\nepoll_wait / kqueue / select / evport"];
-  }
-
-  subgraph cluster_dispatch {
-    label="派发层 / 回调";
-    file [label="文件事件\nacceptHandler / readQueryFromClient / writeToClient"];
-    time [label="时间事件\nprocessTimeEvents() → serverCron()"];
-  }
-
-  main -> proc;
-  proc -> before [label="① 阻塞前"];
-  proc -> timer [label="② 找最近定时器"];
-  timer -> poll [label="③ 阻塞等待"];
-  proc -> after [label="④ 阻塞后"];
-  poll -> file [label="⑤ 就绪 fd"];
-  proc -> time [label="⑥ 到期"];
-}
-```
+打假：不要把分层画成调用栈——钩子层、多路复用层、派发层都在同一个线程的同一次循环里，只是调用时机不同。
 
 `Redis` 需要对事件做整体抽象，于是定义了 `aeEventLoop` 结构。
 

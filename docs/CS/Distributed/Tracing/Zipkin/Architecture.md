@@ -90,27 +90,12 @@ public class ZipkinServer {
 - `strictTraceId=false` 时，128-bit 与 64-bit 的 traceId 按**低 64 位**归并——这是为了兼容老 instrumentation 截断 traceId 的过渡期，但会引入不同 trace 碰撞的风险（`StorageComponent.Builder` 的 javadoc 有详尽说明）。
 - `Span` 的合并（client + server 两段）发生在**入库前**的 `Builder.merge`，存储层拿到的是已经拼好的完整 span，因此同一 `spanId` 的 client/server 视图在存储里是「一条记录 + shared 标志」，而非两条。
 
-```dot
-digraph zipkin_flow {
-  rankdir=LR;
-  subgraph cluster_in {
-    label="Instrumented App";
-    reporter[label="Brave / OTel\nexporter"];
-  }
-  subgraph cluster_srv {
-    label="Zipkin server (single process)";
-    detect[label="SpanBytesDecoderDetector\n(byte-level sniff)"];
-    collector[label="Collector\n(decode→sample→store)"];
-    storage[label="StorageComponent\n(InMemory/ES/Cassandra/MySQL)"];
-    linker[label="DependencyLinker\nserver-side view"];
-    ui[label="Web UI + Query API\n(:9411)"];
-  }
-  reporter -> detect;
-  detect -> collector -> storage;
-  storage -> linker[style=dashed];
-  storage -> ui;
-}
-```
+![Zipkin 组件图](img/zipkin-arch.svg)
+
+图读法：主链三跳（嗅探 → Collector → 存储）；存储后分岔——DependencyLinker 异步算依赖（虚线），UI 直接查询。
+
+> [!TIP]
+> 全部组件在同一个 server 进程里；:9411 同时服务收集与查询两个端口面。
 
 ## Links
 

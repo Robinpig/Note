@@ -27,19 +27,14 @@ Undertow 的 Servlet 支持不是"内核里长出来的 Servlet 容器"，而是
 - `ServletContainer`：部署注册表（`api/ServletContainer.java:28`），关键方法是 **`addDeployment(DeploymentInfo):36`**，实现在 `core/ServletContainerImpl.java`（`addDeployment` 处 `new DeploymentManagerImpl(...)`，`:51`）。
 - `DeploymentManager`：单个部署的控制器（`api/DeploymentManager.java`），只有 `deploy():39`、`start():46`（**返回 `HttpHandler`**）、`stop():48`。
 
-```dot
-digraph deployment {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  Servlets -> DeploymentInfo [label=" deployment() / servlet() / filter()"];
-  Servlets -> ServletContainer [label=" newContainer()"];
-  DeploymentInfo -> DeploymentManager [label=" addDeployment(info)", style=dashed];
-  ServletContainer -> DeploymentManager [label=" ServletContainerImpl:51"];
-  DeploymentManager -> Deployment [label=" deploy():144"];
-  DeploymentManager -> HttpHandler [label=" start():558  ← 挂到 core"];
-  HttpHandler -> ServletInitialHandler [label="实际类型"];
-}
-```
+四者的调用顺序，与每一步留下的东西：
+
+![一个部署的两段](img/servlet-deployment.svg)
+
+图读法：左列是调用顺序，右列是这一步留下的对象与坑，按高度对齐读；最后一张跨两列的绿卡是出口。
+
+> [!TIP]
+> 没有 `DeploymentManager.create()` 这个静态工厂，入口只有 `container.addDeployment(info)`。
 
 正确嵌入代码（2.x；**不要写 `DeploymentManager.create()`**，见「纠偏」）：
 
@@ -108,6 +103,13 @@ if (exchange.isInIoThread() || executor != null) {
 - **运行期**：facade 的 `getServletHandlerByPath()`（`handlers/ServletPathMatches.java:124`）带"配置变了就重建表"的守卫；真正的查找在 `handlers/ServletPathMatchesData.java:60-83`，顺序是 `exactPathMatches.get(path)` → `SubstringMap` 最长前缀命中 → 命中前缀内部再按**最后一个 `.`** 之后的扩展名查 `extensionMatches`，查不到退回该前缀的 `defaultHandler`。前缀匹配用的是 `SubstringMap`（core 的最长前缀结构），所以是 O(path) 而不是遍历。
 
 `ServletPathMatch.Type` 只有 `REDIRECT`（`:103`）与 `REWRITE`（`:108`）两个非平凡值：目录访问（`/dir` 而映射是 `/dir/`）出 REDIRECT，welcome-file 重写为具体文件出 REWRITE；`RedirectDirHandler` 负责前者，REWRITE 的落回上面 `ServletInitialHandler:146-151`。⚠️ **core 里没有 `PathTemplateParser` 这个类**（有 `PathTemplateHandler` / `template/PathTemplate`，是另一套东西），别把两者混为一谈。forward / include 的实现在 **servlet** 模块的 `util/DispatchUtils.java`（不在 core）。
+
+![映射的两段](img/servlet-url-matching.svg)
+
+图读法：左列是构建期归出来的三张表（加一条自动补的兜底），右列是运行期查表的固定顺序。
+
+> [!TIP]
+> 静态资源的 range 与目录列表语义来自 core 的 `ResourceHandler`，servlet 侧只是包了一层。
 
 ## Filter chain
 
@@ -185,6 +187,13 @@ if(deploymentInfo.getUrlEncoding() != null) {
 1. **initial wrapper 跑在 IO 线程上**（它包在 `ServletInitialHandler` 外面），所以只能做非阻塞、极短的事；要做重活放 inner / outer。
 2. **outer wrapper 只覆盖 `DispatcherType.REQUEST`**，forward / include 会绕过它 —— 想给所有 dispatch 都插桩只能用 inner。
 3. `ServletDispatchingHandler.INSTANCE`（`handlers/ServletDispatchingHandler.java:31`、`:34-36`）是链条的哑终端，它只做一件事：`exchange` 上取 `ServletPathMatch` 然后 `info.getHandler().handleRequest(exchange)`。这就是 forward/include 能"重新落到链条中段"的原因 —— `DispatchUtils` 改了上下文里的 `ServletPathMatch`，同一个位置就能拿到新的 chain。
+
+![Servlet 的 handler 树与线程边界](img/servlet-handler-tree.svg)
+
+图读法：左边自上而下是请求穿过的顺序，前四张是一条线程、后五张是另一条；右边四张是旁注。
+
+> [!TIP]
+> outer wrapper 不是「外层所有 handler」——它只包住 `REQUEST` 那一次 dispatch，forward 绕得过去。
 
 Spring Boot 侧不做任何 Undertow 内部改造：它的 factory 只是构造一个 `DeploymentInfo`、把 `mgr.start()` 返回的 `HttpHandler` 当成根 handler 交给 `Undertow.builder()`（镜像里没有任何 Spring 代码，这句话是对 Boot 行为的说明，不是源码事实）。Boot 的 servlet 容器抽象见 [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)；响应式栈不用 Servlet 层，见 [WebFlux](/docs/CS/Framework/Spring/webflux.md)。
 

@@ -79,37 +79,14 @@ OP 消费进度 `opOffset` 在推进（OFFSET_ILLEGAL 分支 `updateConsumeOffse
 3. **为何 OP 与 half 同 queueId**：保证 OP 与 half 分区对齐，`pullOpMsg` 能按 queue 精确对账，避免跨分区全扫。
 4. **为何 OP 只增不删**：消费位点前移即可重建 removeMap，OP 保留使重启/主从切换后对账不丢。
 
-```dot
-digraph op_msg {
-  rankdir=TB;
-  node [shape=box, style=rounded, fontsize=11];
+OP 消息的写入（二阶段触发）与回查消费：
 
-  subgraph cluster_write {
-    label="OP 写入路径 (二阶段触发)";
-    ET [label="EndTransactionProcessor\nCOMMIT:150 / ROLLBACK:177"];
-    DP [label="deletePrepareMessage:597\noffer offset+',' 进 contextQueue"];
-    CTX [label="MessageQueueOpContext\nLinkedBlockingQueue<String> (maxSize累加)"];
-    BATCH [label="TransactionalOpBatchService\nServiceThread, 周期3000ms:46"];
-    BSO [label="batchSendOpMessage:698\n聚合多 offset 成一条"];
-    GETOP [label="getOpMessage:656\nbody=offset1,offset2,..."];
-    WOP [label="writeOp:324 + makeOpMessageInner:297"];
-    OPTOPIC [label="RMQ_SYS_TRANS_OP_HALF_TOPIC\nqueueId=half.queueId, tag=d"];
-    ET -> DP -> CTX;
-    BATCH -> BSO -> GETOP -> WOP -> OPTOPIC;
-    DP -> BATCH [label="totalSize>4096 唤醒", style=dashed];
-  }
+![OP 消息写入与回查](img/rmq-op-message.svg)
 
-  subgraph cluster_read {
-    label="OP 回查消费路径 (每30s check:162)";
-    CHK [label="check:162\nopOffset=fetchConsumeOffset(opQueue)"];
-    FILL [label="fillOpRemoveMap:379\npullOpMsg OP_MSG_PULL_NUMS=32"];
-    RMAP [label="removeMap\nhalfOffset -> opOffset"];
-    LOOP [label="主循环:207\nremoveMap.remove(i)!=null?"];
-    SKIP [label="已决 -> 跳过不回查"];
-    CHK -> FILL -> RMAP -> LOOP -> SKIP;
-  }
-}
-```
+图读法：上排「提交决定如何被记下来」，下排是「回查时如何知道哪些已决」，removeMap 是两排的汇合点。
+
+> [!TIP]
+> deletePrepareMessage 不直接落盘，只做内存聚合；totalSize > 4096 才唤醒刷盘线程。
 
 ## Links
 

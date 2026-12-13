@@ -59,15 +59,13 @@ Netty 结构一共分为三个模块：
 Netty 的逻辑处理架构为典型网络分层架构设计，共分为网络通信层、事件调度层、服务编排层，每一层各司其职
 
 
-<div style="text-align: center;">
+![Netty 逻辑架构的三层与模块划分](img/netty-logical-arch.svg)
 
-![Fig.1. Netty architecture](./img/Logic_Arch.png)
+图读法：上面三行是「一次请求穿过什么」，最后一行是「代码分成哪几块」，两张经典图其实是两个维度。
 
-</div>
+> [!TIP]
+> 模块划分里的 Core / Protocol Support / Transport Service 不对应那三层——`ByteBuf` 属于 Core，却被三层里每一层都用着。
 
-<p style="text-align: center;">
-图 2. Netty 逻辑架构。
-</p>
 
 
 网络通信层的**核心组件**包含 Bootstrap、ServerBootstrap、Channel 三个组件
@@ -130,51 +128,12 @@ Netty 自己实现的 [Channel](/docs/CS/Framework/Netty/Channel.md) 是以 JDK 
 - 首次注册为 `register(Selector, 0, ServerSocketChannel)`，此时 interestOps 为 0
 - bind 之后在 `fireChannelActive()` 里才把 `selectionKey.interestOps` 置为 OP_ACCEPT
 
-```plantuml
-skinparam backgroundColor #DDDDDD
+![bind 的六步与线程切换](img/netty-bind.svg)
 
-title: Bind sequence
-participant MainThread as ma
-participant ServerBootstrap as sb
-participant BossEventLoopGroup as we
-participant BossEventLoop as bl
-participant ServerSocketChannel as cc
-activate ma
-ma ->> we: create EventLoopGroup
-we ->> bl: create EventLoops
-bl -->> bl: openSelector
-note right: one Selector per EventLoop
-we -->> ma: EventLoopGroup
-ma ->> sb: bind()
-sb ->> cc: init ServerSocketChannel
-note right
-init ChannelPipeline 
-with ServerBootstrapAceptor
-end note
-cc -->> sb: ServerSocketChannel with OP_ACCEPT
-sb ->> we: register()
-note right: not inEventLoop
-we ->> bl: execute
-sb --> ma: ChannelFuture
-deactivate ma
-bl --> bl: startThread()
-activate bl
-bl ->> cc: register(Selector, 0, ServerSocketChannel)
-cc ->> cc: invokeHandlerAddedIfNeeded
-cc ->> cc: notify the promise
-note right: call doBind task
-cc ->> cc: fireChannelRegistered
-cc --> bl: Registration was complete and successful
-bl ->> cc: Channel.bind()
-participant AbstractUnsafe as au
-cc ->> au: bind()
-au -->> cc: doBind()
-note left #AAAAAA: javaChannel().bind()
-cc ->> au: fireChannelActive
-au -->> cc: doBeginRead()
-note left: selectionKey.interestOps(OP_ACCEPT)
-deactivate bl
-```
+图读法：左列自上而下是一次 bind 的六步，第三步之后执行者从主线程换成 boss 线程；右侧是四条容易读错的边界。
+
+> [!TIP]
+> 首次 register 的 `interestOps` 是 0，`OP_ACCEPT` 是在 `fireChannelActive` 里才补上的——「注册成功」与「能接连接」是两件事。
 
 ### Connect
 
@@ -189,36 +148,12 @@ NioServerSocketChannel 中包含了一种特殊的处理器 ServerBootstrapAccep
 - 首次注册为 `register(Selector, 0, SocketChannel)`，interestOps 为 0
 - 在 `fireChannelActive()` 里才把 `selectionKey.interestOps` 置为 OP_READ
 
-```plantuml
-skinparam backgroundColor #DDDDDD
+![accept 与新连接的分发](img/netty-accept.svg)
 
-title: Connect sequence
-participant BossNioEventLoop as bg
-participant Channel.Unsafe as us
-participant ServerSocketChannel as sc
-participant ServerBootstrapAceptor as sa
-participant WorkerEventLoopGroup as wg
-participant WorkerEventLoop as el
-participant SocketChannel as sl
-participant ChannelPipeline as pipe
-activate bg
-bg ->> bg: Selector.select()
-note left: OP_ACCEPT event
-bg ->> us: NioUnsafe.read()
-us ->> sc: create SocketChannel
-note right: ServerSocketChannel.accept()
-sc -->> us: SocketChannel
-us ->> sa: pipeline.fireChannelRead()
-sa ->> sa: init SocketChannel
-sa ->> wg: regster()
-wg ->> el: execute()
-el --> el: startThread()
-activate el
-el -> sl: register(selector, 0, Channel)
-sl ->> pipe: fireChannelRegistered()
-sl ->> pipe: fireChannelActive()
-note right: selectionKey.interestOps(OP_READ)
-```
+图读法：boss 线程只做「接住 + 转交」，第五步把注册动作投给 `childGroup` 挑出的 worker，此后的读写在 worker 上。
+
+> [!TIP]
+> 4.2 的 `ServerBootstrapAcceptor` 没有 `initChild` 方法，逻辑已内联进 `channelRead`；注册用的是 `childGroup.register(child)`，不是 `child.register()`。
 
 ### Read
 
@@ -245,69 +180,13 @@ Netty服务端对于一次OP_READ事件的处理，会在一个do{}while()循环
 - `AdaptiveRecvByteBufAllocator` 缩容要连续满足两次条件才动手，扩容一次就放大
 - Handler 默认在 WorkerEventLoop 上执行，也可以在添加 Handler 时指定独立线程池
 
+![read loop 的十六轮与三条出口](img/netty-read-loop.svg)
+
+图读法：左列是一轮内循环，第五步是循环判断而不是顺序里的下一步；右侧是三条退出条件与两条异常出口。
+
 > [!TIP]
 >
 > 不要用 EventLoopGroup 执行业务逻辑——它的线程亲和性会让业务阻塞直接顶在 IO 线程上。
-
-```plantuml
-skinparam backgroundColor #DDDDDD
-
-title: Read sequence
-participant WorkEventLoop as we
-participant Selector as se
-activate we
-we ->> we: Selector.select()
-note right: OP_READ event
-participant Channel.Unsafe as ue
-we ->> ue: read()
-participant NioSocketChannel as so
-participant Allocator as ac
-participant ByteBuf as bb
-participant ChannelPipeline as pipe
-participant ChannelInboundHandler as ch
-loop continueReading
-    ue ->> ac: allocate()
-    ac -->> ue: ByteBuf 
-    ue ->> so: doReadBytes(ByteBuf) 
-        note over so, bb #AAAAAA
-            javaChannel.readBytes()
-        end note
-    break read EOF
-    bb -->> bb: release()
-        note over so #AAAAAA
-            close = true
-        end note
-    end
-    break IOException | OOM
-        so -->> so: closeOnRead()
-    end
-    alt readPending
-        so ->> pipe: fireChannelRead()
-        pipe ->> ch: fireChannelRead()
-            note right
-                handle data
-                From Head to Tail
-            end note
-    end
-end
-so ->> ac: readComplete()
-so ->> pipe: fireChannelReadComplete()
-participant ChannelOutboundBuffer as ob
-alt close == true
-    so -->> so: closeOnRead()
-    so -->> pipe: deRegister()
-    so -->> so: doCLose()
-        note right 
-        close javaChannel
-        cancel SelectionKey
-        end note
-    so -->> pipe: deRegister()
-    so -->> ob: fail pending message \n ChannelOutboundBuffer = null
-    so -->> pipe: fireChannelInactive()
-    so -->> pipe: fireChannelUnRegister()
-end
-
-```
 
 
 #### AdaptiveRecvByteBufAllocator
@@ -630,53 +509,12 @@ clearOpWrite() 方法，由于 channel 上的 OP_WRITE 事件就绪，表明此�
 - Socket 缓冲区不可写时注册 OP_WRITE，等可写后再继续写
 - `write` / `flush` 最终都在 EventLoop 线程里执行
 
-```plantuml
-skinparam backgroundColor #DDDDDD
+![write 入队与 flush 落地](img/netty-write-flush.svg)
 
-participant Handler as hl
-participant ChannelPipeline as pipe
-participant ByteBuf as bb
-participant HeadContext as hc
-participant Channel.Unsafe as ue
-participant WorkerEventLoop as we
-activate we
-hl ->> pipe: write()
-pipe ->> hc: write()
-hc ->> ue: write()
+图读法：前三步是一次 write 调用（只入队），第三到五步是一次 flush 调用（才碰 socket）；写不完的部分挂 `OP_WRITE` 等下一轮。
 
-bb -->> ue: addMessage()
-participant SocketChannel as so
-participant ChannelOutboundBuffer as ob
-alt ChannelOutboundBuffer == null
-    note over ue
-        release msg prevent resource-leak
-        safeSetFailure
-    end note
-else 
-    ue ->> ob: addMessage()
-    note over ob: Increment the pending bytes
-end
-hl ->> pipe: flush()
-pipe ->> hc: flush()
-hc ->> ue: flush()
-ue ->> ob: addFlush()
-ue ->> so: doWrite()
-loop writeSpinCount > 0
-    break msg done
-        so ->> so: clearOpWrite()
-    end
-    ue ->> so: writeInternal()
-    so -->> ue: doWriteBytes/doWriteFileRegion
-    note left #AAAAAA: javaChannel.write()
-end
-
-alt incompleteWrite
-    so ->> so: setOpWrite()
-else completely
-    so ->> so: clearOpWrite()
-    so -->> we: Schedule flush again later
-end
-```
+> [!TIP]
+> `flush()` 不是「清空缓冲」，是「尽量写出去」；只 write 不 flush，数据会一直躺在 `ChannelOutboundBuffer` 里。
 
 
 
@@ -709,37 +547,12 @@ OP_READ 事件在 NioSocketChannel 注册到 Reactor 时就会注册（首次注
 
 `IoHandler.prepareToDestroy()` 在 `NioIoHandler` 里的实现是同步关闭所有注册的 `IoHandle`（`NioIoHandle.close()` 会调 `SelectionKey.cancel()` + `SocketChannel.close()`），然后 `destroy()` 里 `selector.close()`。这和 4.1 里 NioEventLoop.cleanup() 直接 `closeAll` + `selector.close()` 的效果等价，只是入口换成了 IoHandler。
 
-```plantuml
-skinparam backgroundColor #DDDDDD
+![shutdown 的五步](img/netty-shutdown.svg)
 
-title: shutdown
-actor User
-participant EventLoopGroup as eg
-participant SingleThreadIoEventLoop as el
-participant IoHandler as ih
-activate el
-User -> eg: shutdownGracefully()
-eg -> el: shutdownGracefully()
-loop shutdown
-    break isShuttingDown
-        note over el #AAAAAA: return
-    end
-    note over el: cas set state \n ST_STARTED -> ST_SHUTTING_DOWN
-end
-el -> ih: prepareToDestroy()
-activate ih
-ih -> ih: close all IoHandles
-note right: SelectionKey.cancel() + SocketChannel.close()
-deactivate ih
-el -> el: runAllTasks()
-el -> el: confirmShutdown()
-note right: numRegistrations == 0 才能挂起
-el -> ih: destroy()
-activate ih
-ih -> ih: selector.close()
-deactivate ih
-deactivate el
-```
+图读法：五步都在同一条 EventLoop 线程上靠状态机推进；`prepareToDestroy` 可能被多次调用，`destroy` 只在最后调一次。
+
+> [!TIP]
+> shutdown 不会替你 flush 未写完的数据——要保数据得先 close 并等 `closeFuture`，再 `shutdownGracefully`。
 
 
 ## Under Hood

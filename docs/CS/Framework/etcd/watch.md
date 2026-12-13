@@ -124,6 +124,10 @@ type serverWatchStream struct {
 
 ## WatchableStore: Two Groups and Victims
 
+![watch 事件流](img/etcd-watch-flow.svg)
+
+图读法：上层是连接模型，中层是 `serverWatchStream` 的两条 loop，下层是 watcher 的两组加 victim 队列。分组只看 `startRev` 与当前 revision 的关系；channel 满了不丢事件，整个 watcher 进 victims 异步重投。
+
 `watchableStore` 嵌在普通 `store` 之上：普通 store 管 revision、key index 与 backend，watchable store 额外管 synced / unsynced 两组 watcher 和 victim 批次。核心常量与结构定义位于 `server/storage/mvcc/watchable_store.go`：
 
 ```go

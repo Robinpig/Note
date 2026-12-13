@@ -7,35 +7,14 @@ RocketMQ 的批量消息是「消息协议」中最容易被误读的一处：�
 
 > 版本基线：**5.5.1**（tag `rocketmq-all-5.5.1`）。本篇所有 `file:line` 均对应该基线源码；单条消息的定长头布局见 [MessageProtocol](/docs/CS/MQ/RocketMQ/MessageProtocol.md) §3，不重复展开。
 
-```dot
-digraph batch_paths {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_wire {
-    label="线缆层（两条路径相同）";
-    w1 [label="DefaultMQProducer.send(Collection)\n → MessageBatch.generateFromList :1175"];
-    w2 [label="MessageBatch.encode → encodeMessages\n 子消息简化格式拼接 :733"];
-    w3 [label="SEND_BATCH_MESSAGE = 320\n RequestCode.java:199"];
-  }
-  subgraph cluster_broker {
-    label="Broker：SendMessageProcessor.handleBatchMessage :596";
-    b1 [label="inner 判定: isBatchCq && UNIQ_ID!=null\n 设 NEED_UNWRAP+INNER_BATCH :618"];
-    b2 [label="inner=true → putMessage(单数)"];
-    b3 [label="inner=false → putMessages(复数)"];
-  }
-  subgraph cluster_store {
-    label="存储层物理编码";
-    s1 [label="MessageExtEncoder.encode(MessageExtBatch)\n 0 占位→真实魔数/CRC，取外层 topic :282"];
-    s2 [label="inner: doAppend(msgInner) 整体 1 记录\n DefaultMappedFile:380"];
-    s3 [label="传统: doAppend(messageExtBatch)\n 逐条回填 N 记录 :2121"];
-  }
-  w1 -> w2 -> w3 -> b1;
-  b1 -> b2 [label="isBatchCq"];
-  b1 -> b3 [label="非 batchCq"];
-  b2 -> s1 -> s2;
-  b3 -> s1 -> s3;
-}
-```
+把「线缆编码相同、落盘粒度分叉」单独画出来：
+
+![批量消息两条路径](img/rmq-batch-encoding.svg)
+
+图读法：上排是两种批量共同的发送路径，中间是 broker 的 inner 判定，下排对比两种落盘粒度。
+
+> [!TIP]
+> 批量不是把 N 条塞进一条物理记录——默认走传统路径落盘仍是 N 条；inner=true 时 ConsumeQueue 只有 1 个条目，消费端靠 NEED_UNWRAP 展开。
 
 ## 1. 线缆批量编码（Producer → Wire）
 
@@ -106,31 +85,6 @@ Producer 侧批量入口是 `DefaultMQProducer.send(Collection<Message>)`，内�
 
 - **传统批量**（`isInnerBatch()==false`）：走 `doAppend(messageExtBatch)`（`CommitLog.java:2121-2216`）。它读 `encodedBuff`，循环每条子消息：读 `TOTALSIZE` 定长切分（`:2163`），回填 `QUEUEOFFSET`（连续递增，`:2184`）、`PHYSICALOFFSET`（`:2186`）、`STORETIMESTAMP`（`:2190`），最后 `byteBuffer.put(messagesByteBuff)` 整体写入（`:2209`）。结果是 **N 条各自带完整 MAGIC_CODE 头的物理记录连续排布**，ConsumeQueue 派发 N 个 20B 条目——与单条消息存储无本质区别，批量只在网络层省开销。
 - **inner 批量**（`isInnerBatch()==true`）：走 `doAppend(msgInner)` 分支（`:380`，即 `CommitLog.java:1990-2119` 的单条落盘路径，把整个 `encodedBuff` 当作**一条大消息**的 body）。结果是 **1 条物理记录**（外层 1 个 91B 头 + body=整批序列化），ConsumeQueue 仅 **1 个 20B 条目**；消费端按 `NEED_UNWRAP_FLAG` 把这条记录解码展开成 N 条。
-
-```dot
-digraph batch_store {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  subgraph cluster_trad {
-    label="传统批量（N 条独立记录）";
-    t0 [label="SEND_BATCH_MESSAGE 320"];
-    t1 [label="子记录1 (91B头+body+topic)"];
-    t2 [label="子记录2 (91B头+body+topic)"];
-    t3 [label="..."];
-    t4 [label="ConsumeQueue: N 个 20B 条目"];
-  }
-  subgraph cluster_inner {
-    label="inner 批量（1 条记录）";
-    i0 [label="SEND_BATCH_MESSAGE 320"];
-    i1 [label="外层 91B 头"];
-    i2 [label="body = 整批子消息序列化"];
-    i3 [label="ConsumeQueue: 1 个 20B 条目"];
-    i4 [label="消费端按 NEED_UNWRAP 展开 N 条"];
-  }
-  t0 -> t1 -> t2 -> t3 -> t4;
-  i0 -> i1 -> i2 -> i3 -> i4;
-}
-```
 
 ## 5. 两条消息 ID（批量场景）
 

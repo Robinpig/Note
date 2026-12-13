@@ -11,53 +11,14 @@
 
 ## End-to-End Pipeline（全景）
 
-```dot
-digraph lifecycle {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+一条消息从生产到消费的完整链：
 
-  subgraph cluster_producer {
-    label="Producer Client";
-    P1 [label="DefaultMQProducerImpl.sendDefaultImpl\n(:738)"];
-    P2 [label="tryToFindTopicPublishInfo\n(:894)"];
-    P3 [label="selectOneMessageQueue\n(:720, MQFaultStrategy 容错)"];
-    P4 [label="sendKernelImpl\n(:911)"];
-    P1 -> P2 -> P3 -> P4;
-  }
+![一条消息的生命周期](img/rmq-message-lifecycle.svg)
 
-  NS [label="NameServer\n路由/心跳", shape=ellipse];
-  P2 -> NS [style=dashed];
+图读法：横着看是消息的流向，竖着看是三段客户端 / broker 的边界，虚线是路由查询与 offset 回写。
 
-  subgraph cluster_broker {
-    label="Broker";
-    B1 [label="SendMessageProcessor\n(:82)"];
-    B2 [label="CommitLog.putMessage\n(Store.md)"];
-    B3 [label="ConsumeQueue / Index 构建\n(Store.md)"];
-    B4 [label="SYNC_FLUSH / 主从复制\n(SYNC_MASTER)"];
-    B5 [label="PullMessageProcessor\n(:290)"];
-    B1 -> B2 -> B3 -> B4;
-    B5 -> B3 [dir=back];
-  }
-
-  P4 -> B1;
-  B4 -> DL [label="DLedger(可选)", shape=ellipse];
-  DL -> B4 [style=dashed];
-
-  subgraph cluster_consumer {
-    label="Consumer Client";
-    C1 [label="PullMessageService\n(Consumer.md)"];
-    C2 [label="DefaultMQPushConsumerImpl.pullMessage\n(:246)"];
-    C3 [label="PullCallback\n(:345) -> ProcessQueue"];
-    C4 [label="ConsumeMessageConcurrentlyService\n线程池 (:73)"];
-    C5 [label="业务 MessageListener"];
-    C6 [label="offset 提交\nupdateOffset(:308)->Broker"];
-    C1 -> C2 -> C3 -> C4 -> C5 -> C6;
-  }
-
-  B5 -> C2;
-  C6 -> B5 [style=dashed, label="UPDATE_CONSUMER_OFFSET"];
-}
-```
+> [!TIP]
+> PushConsumer 的「Push」是长轮询拉取的伪装，不是 broker 主动推。
 
 > 链路中段（Broker 写入、ConsumeQueue/Index 构建、刷盘与主从复制）的源码细节见 [Store](/docs/CS/MQ/RocketMQ/Store.md) 与 [Dledger](/docs/CS/MQ/RocketMQ/Dledger.md)；下图各阶段只点出端到端衔接点与源码行号。
 

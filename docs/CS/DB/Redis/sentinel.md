@@ -442,39 +442,11 @@ char *sentinelVoteLeader(sentinelRedisInstance *master, uint64_t req_epoch, char
 
 从主观下线到 failover 完成的完整状态流（前半段是 `sentinelHandleRedisInstance` 的判定，后半段才是 `sentinelFailoverStateMachine` 驱动的状态机）：
 
-```dot
-digraph SentinelFailover {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Sentinel failover 状态流](img/sentinel-failover.svg)
 
-  subgraph cluster_detect {
-    label="故障判定 / Detection";
-    sdown [label="S_DOWN\n主观下线"];
-    odown [label="O_DOWN\n客观下线 (quorum)"];
-    vote [label="选举 Leader\n多数派投票"];
-  }
+图读法：上排是「所有人怎么说」（判定与选主），下排六格严格串行、由 sentinelFailoverStateMachine 每轮推进一格，走完回到普通监控。
 
-  subgraph cluster_fsm {
-    label="Failover 状态机 / sentinelFailoverStateMachine";
-    wait [label="WAIT_START\n等 +elected-leader"];
-    select [label="SELECT_SLAVE\npriority → repl_offset → runid"];
-    noone [label="SEND_SLAVEOF_NOONE\nSLAVEOF NO ONE"];
-    promo [label="WAIT_PROMOTION\n等新主角色生效"];
-    reconf [label="RECONF_SLAVES\n逐个重定向其余副本"];
-    update [label="UPDATE_CONFIG\n切换监控到新主"];
-  }
-
-  sdown -> odown [label="quorum 达成"];
-  odown -> vote [label="is-master-down-by-addr"];
-  vote -> wait [label="+elected-leader"];
-  wait -> select;
-  select -> noone;
-  noone -> promo;
-  promo -> reconf;
-  reconf -> update;
-  update -> sdown [label="继续监控新主", style=dashed];
-}
-```
+打假：S_DOWN 只是一个 sentinel 的怀疑，绝不会触发 failover；选主拿不到多数派时整轮原地重试。
 
 状态机的分发入口如下（`case` 顺序即上面图的推进顺序）：
 

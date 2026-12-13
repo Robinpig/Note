@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="601" viewBox="0 0 680 601" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>前缀匹配 · 便宜在段边界校验</title>
+  <rect x="0" y="0" width="680" height="601" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="601" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">前缀匹配 · 便宜在段边界校验</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">不遍历已注册路径，只遍历「已注册前缀的长度」数组</text>
+  <rect x="40" y="82" width="300" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="300" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="320" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="190" y="104" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">match(path)</text>
+  <text x="190" y="118" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">匹配的是 relativePath，不是 requestPath</text>
+  <path d="M190 134 L190 150" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="150" width="300" height="46" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="150" width="300" height="46" rx="9.5"/></clipPath>
+  <rect x="40.8" y="150" width="3.6" height="46" fill="#B8770F" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="320" y="156" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,158.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="190" y="169" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">exactPathMatches 命中？</text>
+  <text x="190" y="183" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">一次 equals 级查找</text>
+  <rect x="364" y="150" width="276" height="46" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="364" y="150" width="276" height="46" rx="9.5"/></clipPath>
+  <rect x="364.8" y="150" width="3.6" height="46" fill="#2FA35A" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="620" y="156" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,158.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="502" y="169" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">直接返回，remaining 为空</text>
+  <text x="502" y="183" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">精确注册抢在前缀规则之前</text>
+  <path d="M340 173 L364 173" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 196 L190 222" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="222" width="300" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="222" width="300" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="222" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="320" y="228" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,230.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="190" y="247" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">枚举 lengths[] 里的每个 L</text>
+  <text x="190" y="261" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">先做一件极便宜的事：path.charAt(L) == '/'</text>
+  <path d="M190 280 L190 300" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="300" width="300" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="300" width="300" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="300" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="320" y="306" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,308.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="190" y="325" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">paths.get(path, L) 命中即切分</text>
+  <text x="190" y="339" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">matched = 前 L 个字符，remaining = 其余</text>
+  <path d="M190 358 L190 378" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="378" width="300" height="52" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="40" y="378" width="300" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="378" width="3.6" height="52" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="320" y="384" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,386.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g>
+  <text x="190" y="400" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">都没中 → defaultHandler</text>
+  <text x="190" y="414" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">注册 / 时直接变成 default，不进前缀树</text>
+  <rect x="364" y="222" width="276" height="84" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="364" y="222" width="276" height="84" rx="9.5"/></clipPath>
+  <rect x="364.8" y="222" width="3.6" height="84" fill="#93A5BE" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="620" y="228" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,230.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="502" y="254" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">charAt 这一步买到了什么</text>
+  <text x="502" y="268" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/foo 不会匹配 /foobar</text>
+  <text x="502" y="280" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">复杂度是 O(候选长度数)</text>
+  <rect x="364" y="324" width="276" height="84" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="364" y="324" width="276" height="84" rx="9.5"/></clipPath>
+  <rect x="364.8" y="324" width="3.6" height="84" fill="#93A5BE" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="330" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,332.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.3"/></g>
+  <text x="502" y="356" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">SubstringMap 不做 substring</text>
+  <text x="502" y="370" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">开放寻址 + 线性探测</text>
+  <text x="502" y="382" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">哈希与比较只取前 L 个字符</text>
+  <rect x="364" y="426" width="276" height="62" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp9"><rect x="364" y="426" width="276" height="62" rx="9.5"/></clipPath>
+  <rect x="364.8" y="426" width="3.6" height="62" fill="#B8770F" opacity="0.85" clip-path="url(#cp9)"/>
+  <rect x="620" y="432" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,434.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="502" y="453" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">写路径是 copy-on-write</text>
+  <text x="502" y="467" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">启动期组装一次，运行期只读</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="510" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="511" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,522.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="534" font-size="10.5" fill="#5A6575">读法：左列是一条匹配流程，右列三张卡解释其中一步为什么这么写；从第二张卡开始就只剩前缀枚举。</text>
+  <text x="82" y="551" font-size="10.5" fill="#5A6575">打假：`/` 被注册时直接赋给 defaultHandler，没有段边界检查——所有未命中路径都会掉进去。</text>
+  <text x="82" y="568" font-size="10.5" fill="#5A6575">补：把 PathHandler 当动态路由表、每请求 addPrefixPath，会把 CPU 烧在数组复制上。</text>
+</svg>

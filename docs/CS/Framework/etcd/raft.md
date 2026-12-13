@@ -198,50 +198,9 @@ func (s *EtcdServer) Start() {
 
 `Ready` 的字段全部只读。公共前缀是处理 `SoftState` / `ReadStates`、打包 `toApply` 并投递**无缓冲** `applyc`；此后 leader 与 follower 在“发送消息”和“本地持久化”的顺序上分叉。下面五步都在 `raftNode.start(rh)` 的 goroutine 里。
 
-```dot
-digraph ReadyLoop {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Ready 五步](img/etcd-raft-ready.svg)
 
-  subgraph cluster_raftloop {
-    label="raft 循环 / raft.go";
-    tick [label="ticker.C → tick()"];
-    ready [label="rd := <-r.Ready()"];
-    soft [label="1. SoftState\n更新 lead / islead / 回调状态机"];
-    readst [label="2. ReadStates\n取最后一个 → readStateC"];
-    pkg [label="3. 打包 toApply\nupdateCommittedIndex → applyc"];
-    leaderSend [label="leader: transport.Send\n先复制，再写本地磁盘"];
-    persist [label="SaveSnap(if any) → Save\nSync / ApplySnapshot / Release(if snap)\nraftStorage.Append"];
-    followerProcess [label="follower: processMessages\nnotifyc（持久化完成）"];
-    confBarrier [label="含 ConfChange:\n等待 applyWait.Trigger"];
-    followerSend [label="follower: transport.Send"];
-    leaderNotify [label="leader: notifyc"];
-    advance [label="Advance()\nConfChange → raftAdvancedC"];
-  }
-
-  subgraph cluster_applyloop {
-    label="apply 循环 / server.go";
-    fifo [label="FIFOScheduler\n严格按产出顺序"];
-    applyall [label="applyAll → applySnapshot → applyEntries"];
-    notify [label="applyWait.Trigger\n唤醒线性读与配置变更屏障"];
-  }
-
-  tick -> ready -> soft -> readst -> pkg;
-  pkg -> leaderSend [label="leader"];
-  leaderSend -> persist;
-  pkg -> persist [label="follower"];
-  persist -> followerProcess [label="follower"];
-  followerProcess -> confBarrier [label="ConfChange"];
-  confBarrier -> followerSend;
-  followerProcess -> followerSend [label="普通 follower"];
-  followerSend -> advance;
-  persist -> leaderNotify [label="leader"];
-  leaderNotify -> advance;
-
-  pkg -> fifo [label="并行"];
-  fifo -> applyall -> notify;
-}
-```
+图读法：左列是一次 Ready 的处理顺序，右列是另一个 goroutine 同时在做的事，虚线是两者交接的 `applyc`。第 4 步按角色分叉：leader 先把消息发出去再写本地磁盘，follower 先落盘再回消息 —— 顺序反了，一个会回滚已提交日志，一个会在重启后丢日志。
 
 ### Step 1: SoftState —— Acknowledge Leadership
 

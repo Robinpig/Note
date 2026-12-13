@@ -1348,34 +1348,12 @@ BloomGatewayEnabled bool `yaml:"bloom_gateway_enable_filtering" json:"bloom_gate
 
 `Overrides.BloomGatewayEnabled(userID)` 在 `pkg/bloomgateway/querier.go` 的 `FilterChunkRefs` 短路分支处被检查（见上文贴出的源码）。
 
-```dot
-digraph bloom_flow {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Loki Bloom Gateway](img/loki-bloom-gateway.svg)
 
-  subgraph cluster_build {
-    label="Build (offline, bloom-build)";
-    idx   [label="TSDB index + chunks\n(object storage)"];
-    plan  [label="BloomPlanner\n(what to build: gaps)"];
-    build [label="BloomBuilder\n(how: bloom block)"];
-    blk   [label="bloom blocks\nseries + bloom files"];
-    idx -> plan -> build -> blk;
-  }
+图读法：上行离线把「哪些 chunk 还没 bloom」补齐；下行查询按 jump-hash 分片测 bloom，把必不含的 chunk 记入 skip list。
 
-  subgraph cluster_query {
-    label="Query (online, bloom-gateway)";
-    q   [label="Querier / Index Gateway"];
-    gw  [label="BloomGateway\n(jump-hash sharded)"];
-    res [label="BlockResolver\n(meta -> blocks)"];
-    pro [label="Processor\n(bloom test per chunk)"];
-    out [label="skip list\n(excluded chunk refs)"];
-    q -> gw -> res -> pro -> out;
-    out -> q [style=dashed, label="fetch only survivors"];
-  }
-
-  blk -> res [style=dotted, label="read"];
-}
-```
+> [!TIP]
+> bloom 只用于跳过 chunk，不用于确认命中——幸存者仍要真正读取判断。
 
 ## Links
 

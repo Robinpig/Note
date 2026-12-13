@@ -26,39 +26,14 @@ while (true) {
 ```
 
 
-```dot
-digraph "Consumer" {
+八个实现的分家依据：
 
-splines  = ortho;
-fontname = "Inconsolata";
+![Pulsar Consumer 家族](img/pulsar-consumer-family.svg)
 
-node [colorscheme = ylgnbu4];
-edge [colorscheme = dark28, dir = both];
+图读法：上排三张是「订阅一个还是多个」，下排三张是「同一支里换一种队列或游标语义」。
 
-"Consumer<T>"                       [shape = record, label = "{ \<\<interface\>\>\nConsumer\<T\> |  }"];
-"ConsumerBase<T>"                   [shape = record, label = "{ ConsumerBase\<T\> |  }"];
-"ConsumerImpl<T>"                   [shape = record, label = "{ ConsumerImpl\<T\> |  }"];
-"MultiTopicsConsumerImpl<T>"        [shape = record, label = "{ MultiTopicsConsumerImpl\<T\> |  }"];
-"PatternMultiTopicsConsumerImpl<T>" [shape = record, label = "{ PatternMultiTopicsConsumerImpl\<T\> |  }"];
-RawConsumerImpl                     [shape = record, label = "{ RawConsumerImpl |  }"];
-RawReaderImpl                       [shape = record, label = "{ RawReaderImpl |  }"];
-"ZeroQueueConsumerImpl<T>"          [shape = record, label = "{ ZeroQueueConsumerImpl\<T\> |  }"];
-
-"ConsumerBase<T>"                   -> "Consumer<T>"                       [color = "#008200", style = dashed, arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-"ConsumerImpl<T>"                   -> "ConsumerBase<T>"                   [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-"MultiTopicsConsumerImpl<T>"        -> "ConsumerBase<T>"                   [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-"PatternMultiTopicsConsumerImpl<T>" -> "MultiTopicsConsumerImpl<T>"        [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-RawConsumerImpl                     -> "ConsumerImpl<T>"                   [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-RawConsumerImpl                     -> RawReaderImpl                       [color = "#820000", style = solid , arrowtail = odot    , arrowhead = none    , taillabel = "", label = "", headlabel = ""];
-"ZeroQueueConsumerImpl<T>"          -> "ConsumerImpl<T>"                   [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-
-}
-
-```
-
-
-
-
+> [!TIP]
+> MultiTopics 不是一个 consumer 订多个 topic，它内部是每个 topic 一个 ConsumerImpl；Reader 没有 subscription，不产生 cursor，也不参与 rebalance。
 
 ## ConsumerBase
 

@@ -62,27 +62,11 @@ public class DedupFunction extends KeyedProcessFunction<String, Event, Event> {
 
 状态后端决定**状态存在哪里、怎么存**。最容易被误解的一点是：`StateBackend` **自身不存数据**，它是一个可序列化的工厂，负责创建 `CheckpointableKeyedStateBackend`（键控状态）与 `OperatorStateBackend`（算子状态）两个服务对象。这个定位决定了后端可插拔、状态可序列化迁移，以及 2.x 能长出 ForSt 这种"远端为主存"的分离式后端而不改上层 API。
 
-```dot
-digraph StateBackendArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![StateBackend 工厂与三种实现](img/statebackend-arch.svg)
 
-  sb [label="StateBackend (factory, Serializable)\ncreateKeyedStateBackend / createOperatorStateBackend"];
-  ksb [label="CheckpointableKeyedStateBackend<K>\n按 key-group 分桶"];
-  osb [label="OperatorStateBackend\n按 subtask 分桶"];
-  kg [label="KeyGroupRange\n[start, end] 半开区间"];
+图读法：中间一行是运行时接口（按 key-group / subtask 分桶），底行三种实现都从同一个工厂方法创建，可按作业替换。
 
-  subgraph cluster_impl {
-    label="三种实现";
-    hm [label="HashMapStateBackend\nJVM 堆 / 全量快照"];
-    rdb [label="EmbeddedRocksDBStateBackend\n本地 RocksDB / 增量"];
-    forst [label="ForStStateBackend (2.x)\n远端 SST + 本地缓存"];
-  }
-
-  sb -> ksb; sb -> osb; ksb -> kg;
-  hm -> sb; rdb -> sb; forst -> sb;
-}
-```
+打假：key-group 数量在作业启动时就固定（默认 128），不是随并行度动态变；RocksDB 增量快照依赖 SST 复用，放大恢复成本。
 
 ### The Factory Contract
 

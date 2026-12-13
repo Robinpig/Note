@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="489" viewBox="0 0 680 489" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>IndexFile 的 400MB 布局：三段连续排布</title>
+  <rect x="0" y="0" width="680" height="489" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="489" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">IndexFile 的 400MB 布局：三段连续排布</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">文件固定 ≈ 420,000,040 B，头 + 哈希槽 + 索引项依次铺开</text>
+  <rect x="40" y="120" width="150" height="130" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="120" width="134" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="170" y="126" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(172.3,128.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="115" y="168" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Header · 40B</text>
+  <text x="115" y="182" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">beginTs / endTs</text>
+  <text x="115" y="195" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">beginPhy / endPhy</text>
+  <text x="115" y="208" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">槽数 / 索引数</text>
+  <rect x="204" y="120" width="180" height="130" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="212" y="120" width="164" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="364" y="126" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(366.3,128.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="294" y="168" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Hash Slot · 20MB</text>
+  <text x="294" y="182" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">5,000,000 × 4B</text>
+  <text x="294" y="195" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">每槽存链表头序号</text>
+  <text x="294" y="208" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">hashSlot = key.hashCode()%N</text>
+  <rect x="398" y="120" width="242" height="130" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="398" y="120" width="242" height="130" rx="9.5"/></clipPath>
+  <rect x="398.8" y="120" width="3.6" height="130" fill="#2FA35A" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="620" y="126" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,128.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="519" y="168" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Index Item · 400MB</text>
+  <text x="519" y="182" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">20,000,000 × 20B</text>
+  <text x="519" y="195" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">hashCode | phyOffset</text>
+  <text x="519" y="208" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">timeDiff | nextIndexPos</text>
+  <path d="M190 185 L204 185" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M384 185 L398 185" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="105" font-size="8.5" fill="#8C97A6">连续排布：一个 mmap 文件依次切成三段</text>
+  <rect x="40" y="286" width="600" height="90" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="286" width="584" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="292" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,294.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
+  <text x="340" y="314" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">一次按 key 查询怎么走这张表</text>
+  <text x="340" y="328" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">① key.hashCode()%5000000 定位 Hash Slot，取出链表头序号</text>
+  <text x="340" y="341" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">② 沿 Index Item 的 nextIndexPos 走冲突链，用 timeDiff + beginTs 过滤时间区间</text>
+  <text x="340" y="354" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">③ 命中项的 phyOffset 回 CommitLog 取真实消息体</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="398" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="399" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,410.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="422" font-size="10.5" fill="#5A6575">读法：三段按文件里的物理顺序从左到右，箭头是「槽位指向链表头、链表项再指向下一项」的寻址方向。</text>
+  <text x="82" y="439" font-size="10.5" fill="#5A6575">打假：indexCount 初始化为 1 而不是 0，避免槽值为 0 与「空槽」冲突。</text>
+  <text x="82" y="456" font-size="10.5" fill="#5A6575">补：每个 Index Item 20B = 4B hashCode + 8B phyOffset + 4B timeDiff + 4B nextIndexPos。</text>
+</svg>

@@ -15,26 +15,12 @@ Tomcat 11.0.x 的 Jasper 对应 Jakarta EE 11 代的 JSP 规范 Jakarta Pages 4.
 
 一个 `GET /hello.jsp` 请求在 Jasper 内部的对象链如下（容器侧管线见 [Container](/docs/CS/Framework/Tomcat/Container.md)）：
 
-```dot
-digraph JasperRequestFlow {
-  rankdir = LR;
-  node [shape = box];
+![从 URL 到 _jspService](img/jasper-request-path.svg)
 
-  req [label = "GET /hello.jsp"];
-  sw  [label = "StandardWrapper jsp\nJspServlet"];
-  js  [label = "JspServlet.service\nresolve jspUri + jsp_precompile"];
-  rc  [label = "JspRuntimeContext\njsps map"];
-  w   [label = "JspServletWrapper.service\ncompile, load, service"];
-  c   [label = "Compiler.compile\ngenerateJava + generateClass"];
-  s   [label = "hello_jsp instance\nHttpJspBase._jspService"];
+图读法：左列是一条请求真正走过的对象，右列是这段路上四个判断点。两次「查」的对象不同，一个是表，一个是时间。
 
-  req -> sw -> js;
-  js -> rc [label = "getWrapper"];
-  rc -> w;
-  w -> c [label = "development or mustCompile"];
-  w -> s [label = "servlet.service"];
-}
-```
+> [!TIP]
+> JSP 不是每次请求都编译：development 才按 mtime 反复检查，production 编一次就复用。
 
 `JspServlet.service()` 先拼出 jspUri（优先 `jspFile` init-param，其次 include 属性，最后 `getServletPath() + getPathInfo()`），再查 `jsp_precompile` 查询参数，最后按 jspUri 从 `JspRuntimeContext` 拿或建 wrapper（`相对 /tmp/src/tree/ tomcat-jasper-11.0.26/org/apache/jasper/servlet/JspServlet.java:247-344`）：
 
@@ -209,6 +195,13 @@ public void compile(boolean compileClass, boolean jspcMode)
 ```
 
 注意两个细节：生成的 `.java` 与 `.class` 的 `lastModified` 被刻意**对齐到 JSP 源文件的时间戳**，这是后面 `isOutDated()` 用 `!=` 比较的基础；`compile(jspcMode=true)` 是 `JspC` 预编译复用同一条管线的入口。javadoc 同时说明「被本页引用的 tag file 也会顺带编译」（`Compiler.java:369-371`）。
+
+![JSP 编译的五个阶段](img/jasper-compile-pipeline.svg)
+
+图读法：左列是顺序，右列是这条管线的产物规则；两者并行看，不要当成一条流程。
+
+> [!TIP]
+> 默认编译器是进程内的 JDT，不是外部 javac——配了 `compiler` 命令才反过来先试 Ant。
 
 ### Parse
 

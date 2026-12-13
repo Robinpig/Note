@@ -13,28 +13,11 @@
 
 ## Channel State Machine
 
-```dot
-digraph ChannelState {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![ManagedChannel 状态机](img/channel-states.svg)
 
-  IDLE [label="IDLE\n无 resolver / LB"];
-  CONNECTING [label="CONNECTING\nexitIdleMode()"];
-  READY [label="READY\nLB 有可用 subchannel"];
-  TRANSIENT_FAILURE [label="TRANSIENT_FAILURE\n连接失败, 退避重连"];
-  SHUTDOWN [label="SHUTDOWN\n终态"];
+图读法：三条线进 SHUTDOWN 都是同一个 shutdown() 入口；失败与重连之间是退避循环，不经过 IDLE。
 
-  IDLE -> CONNECTING [label="首次 RPC / exitIdle"];
-  CONNECTING -> READY [label="pick 到 READY subchannel"];
-  CONNECTING -> TRANSIENT_FAILURE [label="所有地址失败"];
-  TRANSIENT_FAILURE -> CONNECTING [label="backoff 到期"];
-  READY -> IDLE [label="空闲 30min"];
-  READY -> TRANSIENT_FAILURE [label="连接丢失"];
-  IDLE -> SHUTDOWN [label="shutdown"];
-  CONNECTING -> SHUTDOWN [label="shutdown"];
-  READY -> SHUTDOWN [label="shutdown"];
-}
-```
+打假：IDLE 不是「断开」——只是拆掉 resolver/LB 省内存；空闲阈值受 idleTimeout 控制，可禁用。
 
 ## IDLE: Lazy by Default
 

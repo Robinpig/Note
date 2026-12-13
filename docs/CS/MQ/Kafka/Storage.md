@@ -266,6 +266,15 @@ listWithLogPrefix(TopicConfig.RETENTION_MS_CONFIG,
 
 ## Zero-copy: Kafka Uses sendfile, Not mmap to Read Data
 
+为什么数据文件走 sendfile、索引文件却走 mmap，对比着看最清楚：
+
+![sendfile 与 mmap 的分岔](img/kafka-sendfile-vs-mmap.svg)
+
+图读法：左右各三步，讲的是同一件事的两条路——谁把字节搬到哪里，以及为此丢掉了什么。
+
+> [!TIP]
+> Kafka 不是「全程零拷贝」：索引文件仍是 mmap，写入仍是 write 进 page cache。
+
 这是 Kafka 与 RocketMQ 最本质的架构分野，值得单写。
 
 > [!IMPORTANT]

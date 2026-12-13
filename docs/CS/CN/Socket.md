@@ -199,7 +199,11 @@ int main(int argc, char *argv[]) {
 
 #### Internal Call Flow of epoll
 
-![图 2. epoll的内部调用流程](https://upload-images.jianshu.io/upload_images/14368201-d95003f50adb77ec.png?imageMogr2/auto-orient/strip%7CimageView2/2/w/1240)
+![epoll 内部调用流程](img/epoll-internal.svg)
+
+图读法：上排是用户态三个系统调用，中排是内核两个数据结构加一个回调，下排是收割路径——fd 就绪 → `ep_poll_callback` 挂 rdlist → 唤醒 `epoll_wait` → txlist → events 拷回用户态，回路在 wait 的阻塞与唤醒之间闭合。
+
+打假：「红黑树建在 mmap 内存上以减少拷贝」是流传很广的旧说法，新内核 epoll 已不使用 mmap。
 
 (0) 红黑树是在mmap出的内存上的，减少了用户空间和内核空间的拷贝
 (1) epoll_wait调用ep_poll，当rdlist为空（无就绪fd）时挂起当前进程，知道rdlist不空时进程才被唤醒。
