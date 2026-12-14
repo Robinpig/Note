@@ -114,16 +114,9 @@ APM 会话有独立的生命周期与超时配置，与 LTM 的连接超时是�
 
 AFM 是网络层防火墙，工作在 L3/L4，判据是**五元组 + IP 信誉 + 应用识别**，与 ASM 的「内容合法性」完全不是一个维度。
 
-| 特性 | 说明 |
-| :-- | :-- |
-| **规则列表** | 按顺序匹配，first-match 语义 |
-| **IP 列表** | 命名地址集合，可被规则引用 |
-| **Application** | 应用识别（基于签名），决定允许的协议 |
-| **Bot Defense** | 爬虫识别与分类（Traffic 类 / 恶意类 / 良好类） |
-| **DOS / L3-L7 防护** | SYN flood 防护等 |
-| **日志** | 独立的 AFM 日志与过滤器 |
-
 **AFM 与 ASM 的关系是并行的，不是互补的**：AFM 挡的是「不该到这个 IP 的流量」，ASM 挡的是「这个 URL 里的内容不对」。两者可以同时挂在同一个 virtual server 上（ASM 挂 L7，AFM 挂 L3/L4），但它们**不共享策略**，配置与告警要分别处理。
+
+规则模型（rule list、五类动作、IP 情报、DDoS 缓解闭环、协议安全）的完整展开在归属分册：[AFM](/docs/CS/CN/f5/afm.md)。
 
 ## Module Boundaries and Licensing
 
