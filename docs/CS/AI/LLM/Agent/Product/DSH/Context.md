@@ -4,48 +4,19 @@
 >
 > 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-上下文、记忆、知识三者不是三个独立系统，而是围绕 Session Log 协同工作。核心链路：
+上下文、记忆、知识不是三个独立系统，而是围绕 Session Log 协同：装配决定提示词，动态状态以快照写进日志，模型历史从日志派生，外部知识经工具回流进日志。
 
-```
-SystemPrompt.assemble() 组装上下文
-→ ReactLoopAgent.preStep() 决定动态内容是否进入会话
-→ Session.append() 保存事件
-→ Session.deriveMessages() 生成模型历史
-→ buildRequest() 构建最终请求
-→ llm.stream() 完成模型调用
-```
-
-本文覆盖：四类上下文的装配与避免重复注入、Compaction（会话内记忆压缩）的完整机制、以及 DSH 如何获取外部知识（不依赖统一向量库）。
+理解这一页只需回答三个问题：**哪些内容进入模型视野**（四类上下文与装配）、**历史太长怎么办**（Compaction 只改 surface）、**外部知识从哪来**（路径 / grep / LSP，不建统一向量库）。一句话主张：**模型输入是日志的纯函数——任何要被模型看见的东西，都必须先成为 session 事件。**
 
 ## Mechanism at a Glance
 
-```dot
-digraph ContextAssembly {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![上下文装配 · 四类输入一条链](img/context-assembly.svg)
 
-  sys [label="SystemPrompt.sections\n稳定提示词"];
-  runtime [label="RuntimeContextProjection\ndeepEqualJson 去重"];
-  tools [label="ToolRuntime schema"];
-  hist [label="Session Log\nsurface 节点"];
-  assemble [label="systemPrompt.assemble()"];
-  pre [label="agent/pre-step\n决定动态内容入场"];
-  append [label="Session.append()"];
-  derive [label="deriveMessages()"];
-  req [label="buildRequest + llm.stream"];
-
-  sys -> assemble;
-  tools -> assemble;
-  runtime -> pre;
-  pre -> append [label="有变化才注入快照"];
-  append -> hist;
-  hist -> derive;
-  assemble -> req;
-  derive -> req;
-}
-```
+四类输入在 `systemPrompt.assemble()` 与 `agent/pre-step` 两处汇合；只有变化的状态才写成快照事件，模型历史再由 `deriveMessages()` 从日志派生。下面按"进入视野 → 压缩 → 知识回流"依次拆开。
 
 ## Context Management
+
+先回答第一问：哪些内容进入模型视野，谁负责拼接。
 
 ### Four Categories of Context, Each with Ownership
 
@@ -71,6 +42,8 @@ runtime-context 的快照注入用 `deepEqualJson` 去重、无变化不注入�
 ```
 
 ## Memory Compaction (Compaction = Session Memory)
+
+接着回答第二问：历史撑爆窗口时，压缩改的是哪一层。
 
 跨 Session 的长期记忆目前**没有形成完整系统**，现有记忆能力是 Compaction——服务于当前会话的连续运行。
 
@@ -107,6 +80,8 @@ runtime-context 的快照注入用 `deepEqualJson` 去重、无变化不注入�
 
 ## Knowledge Acquisition (without vector store)
 
+最后回答第三问：没有统一向量库，知识怎么进入会话。
+
 DSH **没有传统统一向量知识库**。知识入口 = 文件路径引用 + Web 搜索抓取 + 工具结果写回 Session。代码仓库有路径/符号/引用结构，统一切块进向量库会损失结构信息。
 
 - **文件引用分层**：`file-reference-local` 只负责找到路径（`@path` 插入输入框），`read` 工具负责读取内容——选择路径时就展开文件会占满上下文、绕过 guard、丢失版本记录；`WorkspaceFileSearch` 控制目录边界、拒绝 `..`/符号链接跳出 workspace
@@ -114,12 +89,23 @@ DSH **没有传统统一向量知识库**。知识入口 = 文件路径引用 + 
 - **Web 检索三层**：`WebRuntime` 定义能力 → search/fetch provider 具体请求 → `tool-web` 注册为模型可见工具；provider 选择严格（指定 id 或唯一可用，多 provider 报错，避免加载顺序影响线上行为）
 - **网络边界**：HTTP fetch provider 限制协议/私网地址/重定向/字节数/固定 DNS；模型生成的 URL 是不可信输入，Prompt Injection 可能诱导请求内网——**网络策略必须在模型之外执行**
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| 已有跨 session 的长期记忆系统 | rc.3 只有服务当前会话的 Compaction；`recall_history` 式召回仍是 proposed 状态的 Agent Note |
+| 压缩就是删除旧历史 | `surfaceOp: replace` 只遮蔽 surface 节点，原始事件完整留盘 |
+| 摘要之后旧信息还能召回 | 模型取不回被遮蔽内容；摘要漏约束就可能执行错误命令 |
+| 知识检索优先走向量库 | 优先消耗确定性信息：已知路径 → grep → LSP，只有概念描述才考虑语义检索 |
+
 ## Why This Shape
 
-- **模型输入是日志的纯函数**：`request.messages` 就是 `session.deriveMessages()`，没有旁路数组。这样重放、fork、崩溃恢复都从同一份日志派生，模型当时看到什么才能被审计。
-- **快照去重 + 覆盖式替换**：runtime-context 用 `deepEqualJson` 比较，不变不注入、变化才追加新快照。既省 token，又保留状态变化轨迹；投影状态可从 Session 恢复，重启不会重复注入。
-- **压缩只改 surface**：`replace` 遮蔽旧节点而原始事件留盘，审计范围可追踪；代价是模型无法取回被遮蔽内容，召回工具目前仍是 proposed 状态的 Agent Note。
-- **知识不建统一向量库**：代码仓库有路径、符号、引用结构，统一切块会损失结构；检索优先消耗确定性信息（已知路径 → grep → LSP），只有概念描述才考虑语义检索。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **模型输入是日志的纯函数**：`request.messages` 就是 `session.deriveMessages()`，没有旁路数组。代价是所有可见内容都得先落成事件；收益是重放、fork、崩溃恢复共用同一份真相，模型当时看到什么可审计。
+2. **快照去重 + 覆盖式替换**：runtime-context 用 `deepEqualJson` 比较，不变不注入、变化才追加新快照。代价是状态变化要以事件形式记账；收益是省 token、保留变化轨迹，且重启后从 Session 恢复投影，不会重复注入。
+3. **压缩只改 surface**：`replace` 遮蔽旧节点而原始事件留盘。代价是模型无法召回被遮蔽内容；收益是压缩范围与摘要来源都可审计，压缩失败时旧 surface 继续可用。
+4. **知识不建统一向量库**：代码仓库有路径、符号、引用结构。代价是概念级模糊查询不如语义检索顺手；收益是检索优先消耗确定性信息（已知路径 → grep → LSP），不损失结构信息，网络与文件边界也能在模型之外执行。
 
 ## Corrections
 

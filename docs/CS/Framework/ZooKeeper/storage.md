@@ -9,25 +9,11 @@ ZooKeeper 的所有写操作都先落 **事务日志（TxnLog，WAL）**，再�
 
 ## Overall Structure
 
-```dot
-digraph "ZKStorage" {
-  rankdir = "LR";
-  node [shape = box, style = rounded];
-  Client [label = "写请求"];
-  Sync [label = "SyncRequestProcessor"];
-  TxnLog [label = "FileTxnLog\n(WAL, 顺序追加)", color = "#b30000", fontcolor = "#b30000"];
-  Snap [label = "FileSnap\n(快照, 全量物化)", color = "#006d2c", fontcolor = "#006d2c"];
-  ZKDB [label = "ZKDatabase\n(内存)"];
-  Tree [label = "DataTree\n(DataNode map)"];
+![写路径与恢复路径](img/zk-storage.svg)
 
-  Client -> Sync;
-  Sync -> TxnLog [label = "append"];
-  Sync -> Snap [label = "shouldSnapshot"];
-  ZKDB -> Tree;
-  TxnLog -> ZKDB [label = "replay(恢复)"];
-  Snap -> ZKDB [label = "deserialize(恢复)"];
-}
-```
+图读法：上排是写入（append 必然先行，快照按策略触发）；下排是恢复的两条进路，ZKDatabase 再把 DataTree 暴露给请求管线。
+
+打假：快照不是每笔写都做——shouldSnapshot 按距离上次快照的事务数决定；恢复时 log 文件可能要跨多个回放。
 
 - **TxnLog**：接口，磁盘实现 `FileTxnLog`。顺序追加的 WAL，一个事务一条记录，是持久化的"真相来源"。
 - **SnapShot**：接口，磁盘实现 `FileSnap`。某一时刻 DataTree 的全量物化，加速重启。
@@ -115,20 +101,11 @@ ZooKeeper 把整棵树常驻内存，因此**数据量受 JVM 堆上限约束（
 
 服务器 `loadData()` 的双阶段恢复，等价于"快照打底 + 日志增量 replay"：
 
-```dot
-digraph "Recover" {
-  rankdir = "TB";
-  node [shape = box, style = rounded];
-  A [label = "找到最新 snapshot.<zxid>"];
-  B [label = "FileSnap.deserialize\nDataTree 载入内存"];
-  C [label = "lastProcessedZxid = 快照的 zxid"];
-  D [label = "找到 zxid > lastProcessedZxid 的 log 文件"];
-  E [label = "逐条 replay TxnHeader+Record\n应用到 DataTree"];
-  F [label = "ZKDatabase 完整恢复，对外服务"];
+![恢复流程](img/zk-recover.svg)
 
-  A -> B -> C -> D -> E -> F;
-}
-```
+图读法：A→F 一条线走完；恢复的正确性依赖「快照 + 之后的 log」这对组合，快照旧一点没关系，log 会补齐。
+
+打假：snapshot.<zxid> 的 zxid 是快照时刻，不是快照内最后一条事务；重放时 zxid 小于等于快照点的 log 会被跳过。
 
 1. 选定 `dataDir` 中 zxid 最大的快照文件，反序列化为 DataTree，把 `lastProcessedZxid` 设为快照 zxid。
 2. 扫描 `dataLogDir` 中 zxid 大于该值的日志文件，按序 replay 每条事务到内存树。

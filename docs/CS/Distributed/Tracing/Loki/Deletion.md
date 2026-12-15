@@ -824,26 +824,12 @@ func (d *deletionManifestBuilder) buildObjectKey(filename string) string {
 
 manager 侧的 `buildDeletionManifestLoop` / `buildDeletionManifest` 周期驱动上述 builder。
 
-```dot
-digraph deletion_flow {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Loki 删除流](img/loki-deletion-flow.svg)
 
-  user   [label="用户\nHTTP /loki/api/v1/delete"];
-  store  [label="delete-request store\n(received)"];
-  mgr    [label="DeleteRequestsManager"];
-  jb     [label="JobBuilder\n(BuildJobs)"];
-  jr     [label="JobRunner\n(Run: 逐行重写 chunk)"];
-  mani   [label="DeletionManifest\n(__deletion_manifest__/)"];
-  q      [label="Querier / Index Gateway"];
+图读法：主链是登记 → 建任务 → 逐行重写 → 产 manifest；查询端不等重写完成，直接按 selector+区间先行屏蔽。
 
-  user -> store;
-  store -> mgr;
-  mgr -> jb -> jr -> mani;
-  store -> q [style=dashed, label="读取 store，按 selector+区间屏蔽行"];
-  mani -> jr [style=dotted, label="job 来源"];
-}
-```
+> [!TIP]
+> manifest 是查询过滤的即时手段，物理重写是异步终态。
 
 ## Query-time Skipping — 软删除如何「隐藏」数据
 

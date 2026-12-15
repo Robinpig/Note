@@ -13,40 +13,11 @@
 
 启动链路按阶段可读成下面五段，源码集中在 `server.c` 的 `main()`：
 
-```dot
-digraph BootstrapChain {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![启动五阶段](img/startup-chain.svg)
 
-  subgraph cluster_boot {
-    label="阶段 1-2 / 运行时与配置";
-    rt [label="main()\n播种随机数 / crc64_init\nsetproctitle / umask"];
-    cfg [label="initServerConfig()\n默认值 / 命令表 / hash seed"];
-  }
+图读法：阶段 1-4 全是开工前准备，进入 aeMain 后才开始服务请求；右侧两张卡是运行期的两个出口（处理命令 / 关机）。
 
-  subgraph cluster_res {
-    label="阶段 3 / 资源初始化";
-    srv [label="initServer()\n监听 socket / 共享对象\naeCreateEventLoop / 事件处理器"];
-  }
-
-  subgraph cluster_load {
-    label="阶段 4 / 数据加载";
-    load [label="loadServerConfig()\nInitServerLast() / loadDataFromDisk()"];
-  }
-
-  subgraph cluster_run {
-    label="阶段 5 / 运行与关闭";
-    loop [label="aeMain()\naeProcessEvents / beforeSleep / serverCron"];
-    cmd [label="readQueryFromClient()\nprocessInputBuffer / processCommand / addReply"];
-    stop [label="prepareForShutdown()\nflush AOF / 关闭连接"];
-  }
-
-  rt -> cfg -> srv -> load -> loop;
-  loop -> cmd;
-  cmd -> loop;
-  loop -> stop;
-}
-```
+打假：加载量大的实例阻塞的是阶段 4（loadDataFromDisk），不是阶段 5；initServerConfig 在几乎所有 init 之前跑。
 
 以下是启动 Redis 服务器最关键的几个步骤。
 

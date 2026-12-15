@@ -196,58 +196,11 @@ Redis 把「网络接入 / 事件驱动 / 命令执行 / 数据对象 / 持久�
 
 > 版本基线：Redis 8.10.2（commit 498ecd0d，2026-09-17）。以下片段均取自该 tag。
 
-```dot
-digraph RedisArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Redis 架构与请求路径](img/redis-arch.svg)
 
-  subgraph cluster_access {
-    label="接入层 / Access";
-    client [label="redis-cli / RESP client\nJedis / Lettuce / Redisson"];
-    conn [label="networking.c\nreadQueryFromClient\nprocessInputBuffer"];
-  }
+图读法：实线是同步调用链——aeMain 一轮先跑文件事件（call() 执行命令），时间事件由 serverCron 周期驱动；右列灰蓝卡是异步旁路，最终都汇入 bio。
 
-  subgraph cluster_exec {
-    label="执行层 / Single-threaded Core";
-    ae [label="ae.c / aeMain\nepoll + beforeSleep"];
-    cmd [label="commands.def 自动生成\ncall() → proc()"];
-    cron [label="serverCron\n时间事件 hz=10"];
-  }
-
-  subgraph cluster_data {
-    label="数据层 / Object & Encoding";
-    robj [label="redisObject / kvobj\nobject.h"];
-    enc [label="SDS / listpack / quicklist\ndict / skiplist / rax"];
-  }
-
-  subgraph cluster_durability {
-    label="持久化 / Durability";
-    rdb [label="RDB 快照\nrdb.c / fork 子进程"];
-    aof [label="AOF 日志\naof.c / bio fsync"];
-  }
-
-  subgraph cluster_ha {
-    label="高可用与扩展 / HA & Scale";
-    repl [label="Replication PSYNC\nreplication.c"];
-    ha [label="Sentinel / Cluster\nsentinel.c / cluster.c"];
-  }
-
-  subgraph cluster_bg {
-    label="后台 / Background";
-    bio [label="bio.c\n3 worker threads"];
-    lazy [label="lazyfree.c\nUNLINK / FLUSH ASYNC"];
-  }
-
-  client -> conn -> ae;
-  ae -> cmd;
-  ae -> cron;
-  cmd -> robj -> enc;
-  cmd -> rdb; cmd -> aof;
-  rdb -> bio; aof -> bio;
-  cmd -> lazy -> bio;
-  ae -> repl -> ha;
-}
-```
+打假：Redis 6 的「多线程 IO」默认关闭且只并行协议读写，命令执行永远单线程；bio 线程从不碰键空间。
 
 ### The Bootstrap Chain
 

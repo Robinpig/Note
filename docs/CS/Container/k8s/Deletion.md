@@ -648,23 +648,12 @@ func (m *manager) canBeDeleted(logger klog.Logger, pod *v1.Pod, status v1.PodSta
 
 **完整闭环**：
 
-```dot
-digraph deletion {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10];
+![一次 DELETE 只是打时间戳](img/pod-deletion-chain.svg)
 
-  cli   [label="kubectl delete", fillcolor="#FAC775", color="#854F0B"];
-  api1  [label="apiserver\ndeletionTimestamp = now+30s", fillcolor="#AFA9EC", color="#534AB7"];
-  kl    [label="kubelet see MODIFIED\npodWorkers → TerminatingPod", fillcolor="#9FE1CB", color="#0F6E56"];
-  kill  [label="SyncTerminatingPod\npreStop → StopContainer(≥2s)", fillcolor="#9FE1CB", color="#0F6E56"];
-  term  [label="SyncTerminatedPod\nunmount / cgroup / secret", fillcolor="#9FE1CB", color="#0F6E56"];
-  fin   [label="TerminatePod\npodIsFinished=true", fillcolor="#9FE1CB", color="#0F6E56"];
-  del2  [label="status manager\nDELETE grace=0 + UID precondition", fillcolor="#F7C1C1", color="#A32D2D"];
-  api2  [label="apiserver 真删\nwatch DELETED", fillcolor="#AFA9EC", color="#534AB7"];
+图读法：第一行是 apiserver 的第一次写，第二行是接力（自右向左），第三行是它可能停住的地方。注意第二行的第一张卡在最右边——kubelet 先停容器，status manager 才补第二刀，最后才是 etcd 真删。
 
-  cli -> api1 -> kl -> kill -> term -> fin -> del2 -> api2;
-}
-```
+> [!TIP]
+> 删 Pod 的返回不是 202/204，而是 **200 加一个带 `deletionTimestamp` 的完整对象**；`foregroundDeletion` 也不会阻塞任何 goroutine。
 
 ### No One Counts Down the grace period
 

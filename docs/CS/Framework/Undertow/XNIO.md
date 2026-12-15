@@ -85,23 +85,12 @@ server.resumeAccepts();
 
 一个连接从 accept 到 handler 落地的线程归属：
 
-```dot
-digraph XNIOThreads {
-  rankdir=TB;
-  node [shape=box, fontname="Helvetica"];
-  client [label="新连接到达"];
-  accept [label="XNIO-1 Accept\n恒 1 条, 独立 Selector"];
-  io1 [label="XNIO-1 I/O-1\nSelector + 默认执行 handler 链"];
-  ioN [label="XNIO-1 I/O-n"];
-  task [label="XNIO-1 task-*\nEnhancedQueueExecutor"];
-  client -> accept [label="createStreamConnectionServer + resumeAccepts"];
-  accept -> io1 [label="getIoThread(hash)\nMath.abs(hash % ioThreads)"];
-  accept -> ioN [label="chooseThread()\nThreadLocalRandom"];
-  io1 -> io1 [label="readable -> HttpReadListener -> executeRootHandler"];
-  io1 -> task [label="exchange.dispatch() 可选, 默认不走"];
-  task -> io1 [label="读写事件仍归该 IO 线程"];
-}
-```
+![一条连接落哪条线程](img/xnio-threads.svg)
+
+图读法：左列是「新连接被交给谁」，右列是三处旁注——1:8 的比例、I/O 线程里的循环、worker 的回程；虚线那一步默认不发生。
+
+> [!TIP]
+> Accept 线程恒为 1 且有自己的 selector；I/O 线程数来自 `Undertow.java:447-449` 的公式，不是 XNIO 推出来的。
 
 IO 线程的选择器两条路径值得记住（`NioXnioWorker.java:145-159`）：
 
@@ -173,6 +162,13 @@ OptionMap.builder().addAll(socketOptions).addAll(listener.overrideSocketOptions)
 ```
 
 所以 `setWorkerOption(Options.WORKER_IO_THREADS, n)` 能覆盖 `:126`，`setSocketOption(Options.BACKLOG, n)` 能覆盖 `:143`；而 `serverOptions` 与 `socketOptions` 彼此独立——把 `NO_REQUEST_TIMEOUT` 用 `setSocketOption` 塞进去是**静默无效**的（HTTP 层从 `serverOptions` 读，socket 层从 `socketOptions` 读）。
+
+![三个 OptionMap 与覆盖顺序](img/xnio-optionmap.svg)
+
+图读法：第一段是「哪个桶」，第二段是「谁覆盖谁」，第三段是「塞错了会怎样」——三段合起来才是完整配置面。
+
+> [!TIP]
+> 两个桶彼此独立：把 `NO_REQUEST_TIMEOUT` 用 `setSocketOption` 传进去不会报错，只是没人读。
 
 ## EnhancedQueueExecutor and fallback path
 

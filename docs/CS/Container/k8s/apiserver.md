@@ -22,46 +22,12 @@ kube-apiserver 是 Kubernetes 的 API 门面，也是集群里**唯一的写入�
 
 一个写请求从进门到落盘，穿过的是三条相互独立的链：
 
-```dot
-digraph apiserver {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fa", color="#5b7fb5", fontname="Helvetica"];
-  edge [color="#5b7fb5"];
+![写请求穿过三条链](img/apiserver-request-path.svg)
 
-  client [label="client\nkubectl / controller / kubelet", style=filled, fillcolor="#eef7ee", color="#5bb57f"];
+图读法：三行是三条相互独立的链，依次通过才落库。每一行内部是从左到右，行与行之间只靠一个竖箭头衔接；任意一个竖箭头断开，请求在这里就结束了。
 
-  subgraph cluster_filter {
-    label="Filter Chain（每个请求必经）";
-    fontsize=12;
-    authn [label="Authentication\n你是谁"];
-    apf [label="APF\n排不排得上队"];
-    authz [label="Authorization\n能不能做"];
-    authn -> apf -> authz;
-  }
-
-  subgraph cluster_delegation {
-    label="Delegation Chain（谁来处理）";
-    fontsize=12;
-    agg [label="AggregatorServer\nAPIService 聚合"];
-    kube [label="KubeAPIServer\n内建资源"];
-    ext [label="APIExtensionServer\nCRD"];
-    agg -> kube -> ext [label="未匹配则下抛"];
-  }
-
-  subgraph cluster_storage {
-    label="Storage Pipeline（怎么落库）";
-    fontsize=12;
-    handler [label="create handler\ndecode → SSA 合并 → mutating admit"];
-    store [label="genericregistry.Store\ndefaults → validate → validating admit"];
-    etcd [label="etcd\n乐观 CAS 事务", style=filled, fillcolor="#f6eaea", color="#b55b5b"];
-    handler -> store -> etcd;
-  }
-
-  client -> authn;
-  authz -> agg;
-  kube -> handler [label="匹配到内建资源路由"];
-}
-```
+> [!TIP]
+> 注意 Delegation 一行的**每一层都跑一遍完整的 Filter Chain**，图上只画了最外层那一条；APF 排在鉴权之前，被 403 的请求也先占过队列席位。
 
 关键节奏：**一个请求的命运在链路上只有三道关卡**——认证答"你是谁"，APF 答"排不排得上队"，鉴权答"能不能做"。过了这三关，剩下的路径几乎是一条固定流水线：解码 → 准入改写 → 默认值与校验 → etcd CAS。三条链各管一件事，读源码时随时可以问自己"这段代码属于哪条链"，归属清楚了，再复杂的装配也不迷路。
 

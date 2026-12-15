@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="479" viewBox="0 0 680 479" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>gRPC 服务端调用链 · 从 HEADERS 帧到业务实现</title>
+  <rect x="0" y="0" width="680" height="479" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="479" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">gRPC 服务端调用链 · 从 HEADERS 帧到业务实现</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">Netty 收帧，ServerImpl 重建 deadline、查方法、包 interceptor，最后交给业务 handler</text>
+  <text x="40" y="80" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Transport 层</text>
+  <rect x="40" y="92" width="270" height="64" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="92" width="270" height="64" rx="9.5"/></clipPath>
+  <rect x="40.8" y="92" width="3.6" height="64" fill="#B8770F" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="290" y="98" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(292.3,100.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="175" y="120" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">NettyServerTransport</text>
+  <text x="175" y="134" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">HEADERS 帧到达</text>
+  <rect x="350" y="92" width="290" height="64" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="350" y="92" width="290" height="64" rx="9.5"/></clipPath>
+  <rect x="350.8" y="92" width="3.6" height="64" fill="#2FA35A" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="620" y="98" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,100.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="495" y="120" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerStream</text>
+  <text x="495" y="134" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">statsTraceCtx</text>
+  <text x="40" y="168" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">分派层 / ServerImpl</text>
+  <rect x="40" y="180" width="180" height="64" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="180" width="164" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="200" y="186" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(202.3,188.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="130" y="208" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CancellableContext</text>
+  <text x="130" y="222" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">grpc-timeout 重建 deadline</text>
+  <rect x="250" y="180" width="180" height="64" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="258" y="180" width="164" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="410" y="186" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(412.3,188.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="208" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MethodLookup</text>
+  <text x="340" y="222" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 :path 查方法</text>
+  <rect x="460" y="180" width="180" height="64" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="468" y="180" width="164" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="186" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,188.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="550" y="208" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">wrapMethod</text>
+  <text x="550" y="222" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">逐层包 interceptor</text>
+  <text x="40" y="256" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">调用层</text>
+  <rect x="40" y="268" width="220" height="64" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="268" width="204" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="240" y="312" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(242.3,314.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="150" y="290" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerCallImpl</text>
+  <text x="150" y="304" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">sendHeaders / sendMessage</text>
+  <text x="150" y="316" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">close</text>
+  <rect x="300" y="268" width="240" height="64" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="300" y="268" width="240" height="64" rx="9.5"/></clipPath>
+  <rect x="300.8" y="268" width="3.6" height="64" fill="#2FA35A" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="520" y="312" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(522.3,314.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="420" y="296" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerCallHandler</text>
+  <text x="420" y="310" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">业务实现 + interceptor</text>
+  <path d="M310 124 L350 124" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M495 156 L495 168 L130 168 L130 180" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M220 212 L250 212" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M430 212 L460 212" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M550 244 L420 268" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M300 300 L260 300" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="280" y="288" font-size="10.0" fill="#8C97A6" text-anchor="middle">onHalfClose 后响应</text>
+  <path d="M60 268 L60 76 L495 76 L495 92" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="354" width="616" height="109" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="355" width="3" height="107" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,366.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="378" font-size="10.5" fill="#5A6575">stream.close(status, trailers)</text>
+  <text x="82" y="395" font-size="10.5" fill="#5A6575">读法：进站自上而下（Transport → 分派 → 调用层），出站那条长虚线是响应收尾——close 携带 status 与</text>
+  <text x="82" y="412" font-size="10.5" fill="#5A6575">trailers 回到 Stream。</text>
+  <text x="82" y="429" font-size="10.5" fill="#5A6575">打假：deadline 是从 grpc-timeout 头重建的绝对时间戳，不是「剩余时长倒计时」；interceptor 包裹发生在查</text>
+  <text x="82" y="446" font-size="10.5" fill="#5A6575">到方法之后。</text>
+</svg>

@@ -107,6 +107,13 @@ if (cache) {
 10. 有约束则 `realm.hasResourcePermission(...)`（`:650-662`）做角色判定。
 11. 全部通过后放行，并在 JASPIC 生效时调用 `secureResponseJaspic()`（`:660-664`）。
 
+![认证链的判据顺序](img/auth-invoke-chain.svg)
+
+图读法：左列是 `invoke` 里的判据顺序，右列是按「谁产生这个状态码」分类。
+
+> [!TIP]
+> 没配任何 `auth-constraint` 时认证根本不会发生，除非开了 `preemptiveAuthentication` 或配了 JASPIC。
+
 ## 401 or 403
 
 判断口径很简单：**401 由 Authenticator 决定（凭据没拿到或不对），403 由 Realm 决定（身份没问题但角色不够、或 `redirectPort` 被禁用）**。

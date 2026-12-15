@@ -6,6 +6,10 @@
 
 ## The Observability Model
 
+![可观测性四层与三段 span](img/observability-spans.svg)
+
+图读法：上排四层不是四个可选插件，而是两条并存的路（现代 event + middleware / legacy hook）加两条增强线（JSONL 导出、studio 遥测）。中间三段 span 说明追踪粒度：一个 agent span 下面按轮次挂 `chat`，工具批再挂 `execute_tool`，父子上下午关系靠 `ContextPropagationOperator` 跨线程传播。下排三个细节都是踩过的坑：三路终止信号要 CAS 才只 end 一次、no-op provider 时零成本短路、`execute_tool` 的 span 名取首个工具名以免基数爆炸。
+
 AgentScope Java 的可观测性由四层叠加构成，沿「信息最丰富 → 最轻量」排列：
 
 | 层 | 包 / 类 | 状态 | 作用 |

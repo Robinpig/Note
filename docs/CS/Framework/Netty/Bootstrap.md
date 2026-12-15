@@ -6,7 +6,13 @@ Bootstrap 是“引导”的意思，它主要负责整个 Netty 程序的启动
 
 
 
-![Bootstrap](img/Bootstrap.png)
+![Bootstrap 与 ServerBootstrap 的装配](img/bootstrap-init-register.svg)
+
+图读法：第一行是两者唯一的硬差别（group 数量），第二行是共用的 `initAndRegister` 三步，第三行是 `init` 内部的分叉。
+
+> [!TIP]
+> `childHandler` 不是在 bind 时挂上去的，它先被存进 `ServerBootstrapAcceptor`，accept 到新连接时才 `addLast` 到子 Channel。
+
 
 
 

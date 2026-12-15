@@ -119,6 +119,13 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 
 `getUpgradeProtocolName()` 又按连接器是否 TLS 返回 `h2` 或 `h2c`（`:639-645`），这个名字会进入 JMX ObjectName，所以**同一个 connector 的 HTTP/1.1 与 HTTP/2 统计是两个 MBean**。
 
+![HTTP/2 的两条协商路径](img/http2-two-paths.svg)
+
+图读法：四段是「怎么进来 → 谁接 → 接成什么 → 限多少」，最后一行解释第三段那两个数字为什么不同。
+
+> [!TIP]
+> Tomcat 11 没有服务端 push API，只剩 `PUSH_PROMISE` 的常量和状态白名单。
+
 ## Connection and stream object model
 
 层次是「一个连接一个 handler，一个流一个 Stream + 一个 StreamProcessor」：

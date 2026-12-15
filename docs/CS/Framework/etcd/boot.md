@@ -112,45 +112,9 @@ func startEtcd(cfg *embed.Config) (<-chan struct{}, <-chan error, error) {
 
 整条启动调用链：
 
-```dot
-digraph startup {
-  rankdir=TB;
-  node [shape=box, style=rounded, fontsize=10];
+![启动自举链](img/etcd-bootstrap.svg)
 
-  subgraph cluster_entry {
-    label="入口 / etcdmain";
-    main [label="etcdmain.Main"];
-    proxy [label="startEtcdOrProxyV2"];
-    se [label="startEtcd\n等 ReadyNotify / StopNotify"];
-    notify [label="notifySystemd"];
-    wait [label="等待 stop / listener error"];
-    main -> proxy -> se -> notify -> wait;
-  }
-
-  subgraph cluster_embed {
-    label="嵌入层 / server/embed";
-    eStart [label="embed.StartEtcd"];
-    bind [label="创建 peer / client listener\nbind ≠ ready"];
-    serve [label="servePeers / serveClients / serveMetrics\n异步启动"];
-    eStart -> bind;
-  }
-
-  subgraph cluster_server {
-    label="Server 层 / etcdserver";
-    ns [label="NewServer → bootstrap"];
-    st [label="EtcdServer.Start\ngo run()"];
-    rn [label="raftNode.start(rh)"];
-    ready [label="publishV3 经 Raft 成功\n关闭 ReadyNotify"];
-    ns -> st -> rn -> ready;
-  }
-
-  se -> eStart [label="调用"];
-  bind -> ns [label="NewServer"];
-  st -> serve [label="启动 handler"];
-  ready -> se [label="握手"];
-  ready -> serve [label="serveCtx 放行"];
-}
-```
+图读法：左列五跳是构造顺序，右列是同一时间里并行发生的事。判据在右列第三张：`StartEtcd` 返回时 listener 已建好、异步 serve 已启动，但集群未必 ready；真正的放行信号是第一个提案走完 Raft 后关闭的 `ReadyNotify`。
 
 ## The Bootstrap Chain
 

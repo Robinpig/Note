@@ -14,36 +14,11 @@
 
 ## The Server Dispatch Flow
 
-```dot
-digraph ServerCallChain {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![gRPC 服务端调用链](img/server-call-chain.svg)
 
-  subgraph cluster_transport {
-    label="Transport 层";
-    h2 [label="NettyServerTransport\nHEADERS 帧到达"];
-    ss [label="ServerStream\nstatsTraceCtx"];
-  }
+图读法：进站自上而下（Transport → 分派 → 调用层），出站那条长线是响应收尾——close 携带 status 与 trailers 回到 Stream。
 
-  subgraph cluster_dispatch {
-    label="分派层 / ServerImpl";
-    ctx [label="CancellableContext\n从 grpc-timeout 重建 deadline"];
-    lookup [label="MethodLookup\n按 :path 查方法"];
-    wrap [label="wrapMethod\n逐层包 interceptor"];
-  }
-
-  subgraph cluster_call {
-    label="调用层";
-    sci [label="ServerCallImpl\nsendHeaders/sendMessage/close"];
-    handler [label="ServerCallHandler\n业务实现"];
-  }
-
-  h2 -> ss -> ctx;
-  ctx -> lookup -> wrap -> handler;
-  handler -> sci [label="onHalfClose 后响应"];
-  sci -> ss [label="stream.close(status, trailers)"];
-}
-```
+打假：deadline 是从 grpc-timeout 头重建的绝对时间戳，不是「剩余时长倒计时」；interceptor 包裹发生在查到方法之后。
 
 ## Context Creation: Deadline from the Wire
 

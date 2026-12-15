@@ -681,39 +681,11 @@ int clusterStartHandshake(char *ip, int port, int cport) {
 
 把前面的 Message types 与 Gossip 串起来看，一次完整的「故障发现 → 选主 → 接管」消息流是这样的：
 
-```dot
-digraph ClusterFailoverFlow {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Cluster failover 消息流](img/cluster-failover.svg)
 
-  subgraph cluster_discover {
-    label="故障发现 / Gossip";
-    cron [label="clusterCron\n每秒 10 次"];
-    ping [label="PING / PONG\n携带 1/10 gossip 条目"];
-    pfail [label="PFAIL\nnode_delay > node-timeout"];
-    fail [label="FAIL\nFAIL 消息广播达多数"];
-    cron -> ping;
-    ping -> pfail [label="超时"];
-    pfail -> fail;
-  }
+图读法：上排是 Gossip 层的判定链（PFAIL 单点怀疑 → FAIL 集群共识），下排是副本选举五步；两排由 FAIL 衔接，选完广播新配置回到 PING。
 
-  subgraph cluster_elect {
-    label="选主 / Election";
-    rep [label="Replica\nclusterHandleSlaveFailover"];
-    rank [label="计算 rank\n按 repl_offset 排名延迟 1s/rank"];
-    req [label="FAILOVER_AUTH_REQUEST\ncurrentEpoch++"];
-    ack [label="FAILOVER_AUTH_ACK\n每个 master 每 epoch 一票"];
-    win [label="拿到 N/2+1 票\nclusterFailoverReplaceYourMaster"];
-    rep -> rank;
-    rank -> req;
-    req -> ack;
-    ack -> win;
-  }
-
-  fail -> rep [label="master 进入 FAIL"];
-  win -> ping [label="广播 PONG 新配置", style=dashed];
-}
-```
+打假：FAIL 不必然触发 failover——没有可用副本时集群只保持不可用；投票按 epoch 计数，每个 master 一票不可重复投。
 
 ### handleSlave
 

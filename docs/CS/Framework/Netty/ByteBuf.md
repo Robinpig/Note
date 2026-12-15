@@ -31,6 +31,13 @@ ByteBuf
 4. Pool area
 5. Zero copy
 
+![ByteBuf 的四个游标与派生视图](img/bytebuf-indices.svg)
+
+图读法：上面那条是同一段内存被两个游标切成三段，下面两行分别是「切分怎么变」与「派生视图怎么借内存」。
+
+> [!TIP]
+> ByteBuf 没有 `flip()`：读靠 `readerIndex`、写靠 `writerIndex`，两个游标互不影响，写满了才 `ensureWritable` 扩容。
+
 ### Implementations
 
 按「是否池化 × 内存位置」两个维度交叉，4.2.19 的实现类如下（源码均位于 `buffer/src/main/java/io/netty/buffer/`）：

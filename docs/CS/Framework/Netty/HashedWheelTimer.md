@@ -1,6 +1,12 @@
 ## Introduction
 
-![](img/Timer.png)
+![时间轮的结构与一个 tick](img/hashed-wheel.svg)
+
+图读法：第一行是静态结构，第二行是「提交怎么落地」，第三行是 worker 每格做的四件事。
+
+> [!TIP]
+> 时间轮不是每格扫全表，只扫当前格；但 `transferTimeoutsToBuckets` 每次最多搬 10 万个，突发提交会把这一格拖长。
+
 
 `HashedWheelTimer` 是 Netty 的 `Timer` 实现，一个**为近似 I/O 超时调度而优化**的单层时间轮。它解决的问题与 `ScheduledThreadPoolExecutor` 相同，但取舍完全不同：后者用最小堆（优先级队列）保证精确，`schedule` / `cancel` 都是 O(log n)；时间轮则把任务按到期时间散列到固定数量的槽位里，**插入与取消都是 O(1)**，代价是执行时刻只能精确到 tick，且轮子会「空转」。
 

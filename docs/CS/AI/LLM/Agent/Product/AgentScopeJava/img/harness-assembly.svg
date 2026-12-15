@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="701" viewBox="0 0 680 701" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>HarnessAgent 装配 · build() 阶段与运行时转发</title>
+  <rect x="0" y="0" width="680" height="701" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="701" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">HarnessAgent · 装配期 build() 与运行期转发</text>
+  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">左：build 按阶段把能力注入内层 ReActAgent　右：每次 call 先把能力写进 RuntimeContext</text>
+
+  <text x="40" y="72" font-size="11.0" fill="#566270">装配期　Builder → build() → delegate</text>
+
+  <rect x="40" y="80" width="380" height="48" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="80" width="364" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="400" y="86" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,88.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M20 5.6a4.2 4.2 0 01-5.3 5.3L7.2 18.4 5.6 16.8l7.5-7.5A4.2 4.2 0 0118.4 4l-2.6 2.6 1.6 1.6z"/></g>
+  <rect x="32" y="84" width="227" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="95" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="95" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="99" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+  <text x="58" y="99" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">toolkit 深拷贝 + 校验 + 解析身份</text>
+  <text x="58" y="116" font-size="10.0" fill="#566270">三种 spec 互斥；workspace 四级回退</text>
+  <path d="M230 128 V140" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="144" width="380" height="48" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="144" width="364" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="400" y="150" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,152.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <rect x="32" y="148" width="281" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="159" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="159" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="163" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+  <text x="58" y="163" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">DistributedStore 接线 + 默认 stateStore</text>
+  <text x="58" y="180" font-size="8.0" fill="#566270">priority: builder &gt; store &gt; 默认；JsonFile 根在 ~/.agentscope/state</text>
+  <path d="M230 192 V204" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="208" width="380" height="48" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="208" width="364" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="400" y="214" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,216.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3.2 6.5h5.6l2 2.2h10V18H3.2z"/></g>
+  <rect x="32" y="212" width="343" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="223" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="223" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="227" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+  <text x="58" y="227" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">IsolationScope → NamespaceFactory → filesystem</text>
+  <text x="58" y="244" font-size="10.0" fill="#566270">USER/SESSION/AGENT 定命名空间；remote 需分布式 stateStore</text>
+  <path d="M230 256 V268" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="272" width="380" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="272" width="364" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="400" y="278" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,280.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.2l7.2 4.1v9.4L12 20.8 4.8 16.7V7.3z"/><path d="M4.8 7.3L12 11.4l7.2-4.1M12 11.4v9.4"/></g>
+  <rect x="32" y="276" width="245" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="287" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="287" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="291" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+  <text x="58" y="291" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">沙箱集成 + WorkspaceManager + 闭包</text>
+  <text x="58" y="308" font-size="10.0" fill="#566270">SandboxManager · LifecycleMiddleware · Sandboxed FS</text>
+  <text x="58" y="324" font-size="10.0" fill="#566270">WorkspaceManager + baked-context 闭包 + MessageBus</text>
+  <path d="M230 334 V346" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="350" width="380" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="350" width="364" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="400" y="356" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,358.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <rect x="32" y="354" width="223" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="365" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="365" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="369" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+  <text x="58" y="369" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">中间件按固定顺序 append（18 个）</text>
+  <text x="58" y="386" font-size="10.0" fill="#566270">sandbox → trace → workspaceContext → transcript</text>
+  <text x="58" y="402" font-size="8.5" fill="#566270">→ memory ×2 → compaction → eviction → inbox → teams → subagents</text>
+  <path d="M230 412 V424" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="428" width="380" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="428" width="364" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="400" y="434" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,436.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></g>
+  <rect x="32" y="432" width="301" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="443" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="443" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="447" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">6</text>
+  <text x="58" y="447" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">内置工具 + plan mode + tools.json + skills</text>
+  <text x="58" y="464" font-size="10.0" fill="#566270">memory / fs / shell / web / plan / skill 按 disableXxx 注册</text>
+  <text x="58" y="480" font-size="10.0" fill="#566270">McpServerRegistrar 注册 MCP；ToolFilter 后置过滤（平台工具豁免）</text>
+  <path d="M230 490 V502" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="506" width="380" height="48" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="506" width="364" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="400" y="512" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,514.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <rect x="32" y="510" width="307" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="44" cy="521" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="44" cy="521" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="44" y="525" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">7</text>
+  <text x="58" y="525" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">inner.toolkit(...) → inner.build() → 装饰</text>
+  <text x="58" y="542" font-size="10.0" fill="#566270">delegate = inner.build() → new HarnessAgent(...)</text>
+
+  <text x="440" y="72" font-size="11.0" fill="#566270">运行期　一次 call 的转发</text>
+  <rect x="440" y="80" width="204" height="40" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="448" y="80" width="188" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="624" y="86" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(626.3,88.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="542" y="97" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">call(msgs, ctx)</text>
+  <text x="542" y="112" font-size="10.0" fill="#566270" text-anchor="middle">streamEvents 同构</text>
+  <path d="M542 120 V134" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="440" y="138" width="204" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="448" y="138" width="188" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="624" y="144" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(626.3,146.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.2l7.2 4.1v9.4L12 20.8 4.8 16.7V7.3z"/><path d="M4.8 7.3L12 11.4l7.2-4.1M12 11.4v9.4"/></g>
+  <text x="456" y="156" font-size="10.0" fill="#1F2A3A" font-weight="500">ensureSessionDefaults</text>
+  <text x="456" y="172" font-size="9.5" fill="#566270">注入 sessionId / SandboxContext /</text>
+  <text x="456" y="187" font-size="9.5" fill="#566270">filesystem / WorkspaceManager /</text>
+  <text x="456" y="198" font-size="9.5" fill="#566270">pathNormalizer 进 per-call 上下文</text>
+  <path d="M542 200 V214" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="440" y="218" width="204" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="218" width="188" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="624" y="224" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(626.3,226.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="456" y="236" font-size="10.0" fill="#1F2A3A" font-weight="500">wrappedCall · Mono.using</text>
+  <text x="456" y="252" font-size="10.0" fill="#566270">acquire → 执行 → release</text>
+  <text x="456" y="265" font-size="10.0" fill="#566270">沙箱按调用生命周期借还</text>
+  <path d="M542 270 V284" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="440" y="288" width="204" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="288" width="188" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="624" y="294" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(626.3,296.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g>
+  <text x="456" y="306" font-size="10.0" fill="#1F2A3A" font-weight="500">delegate.call(...)</text>
+  <text x="456" y="322" font-size="10.0" fill="#566270">消费 inner 中间件链（含全部</text>
+  <text x="456" y="335" font-size="10.0" fill="#566270">harness 中间件）→ ReAct 循环</text>
+
+  <rect x="440" y="356" width="204" height="70" rx="12" fill="url(#panelG)" stroke="#DBE5F4" stroke-width="1"/>
+  <text x="456" y="374" font-size="10.0" fill="#566270">上下文溢出兜底</text>
+  <text x="456" y="390" font-size="10.0" fill="#566270">wrappedCall 挂 compactionHook：</text>
+  <text x="456" y="405" font-size="10.0" fill="#566270">识别 context_length_exceeded 后</text>
+  <text x="456" y="420" font-size="9.5" fill="#566270">forceCompactAndRetry；无压缩则报错</text>
+
+  <text x="440" y="452" font-size="11.0" fill="#566270">迁移关系</text>
+  <rect x="440" y="460" width="204" height="94" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="460" width="188" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="624" y="534" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(626.3,536.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="456" y="478" font-size="9.0" fill="#566270">Builder.fromAgent(ReActAgent) 继承</text>
+  <text x="456" y="493" font-size="10.0" fill="#566270">name / sysPrompt / model /</text>
+  <text x="456" y="508" font-size="10.0" fill="#566270">toolkit 拷贝 / middlewares</text>
+  <text x="456" y="525" font-size="9.0" fill="#566270">但整体排除 HarnessRuntimeMiddleware</text>
+  <text x="456" y="541" font-size="10.0" fill="#566270">——框架自有，按场景重新装配</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="576" width="616" height="109" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="577" width="3" height="107" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,588.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="600" font-size="10.5" fill="#5A6575">装饰而非继承：HarnessAgent implements Agent, AutoCloseable，所有 call / stream / observe /</text>
+  <text x="82" y="617" font-size="10.5" fill="#5A6575">interrupt 转发给 delegate。</text>
+  <text x="82" y="634" font-size="10.5" fill="#5A6575">Builder setter 只暂存配置（toolkit(...) 明确标注「先别推到 inner」），真正注入发生在 build() 末尾。</text>
+  <text x="82" y="651" font-size="10.5" fill="#5A6575">默认 stateStore 位于 workspace 之外（~/.agentscope/state/&lt;agentId&gt;/）：agent 状态不与工作</text>
+  <text x="82" y="668" font-size="10.5" fill="#5A6575">区数据纠缠，这是沙箱恢复的前提。</text>
+</svg>

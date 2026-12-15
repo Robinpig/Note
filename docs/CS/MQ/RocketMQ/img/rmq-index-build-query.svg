@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="557" viewBox="0 0 680 557" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>IndexFile 的三条路：建索引、按 key 查、按 msgId 看</title>
+  <rect x="0" y="0" width="680" height="557" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="557" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">IndexFile 的三条路：建索引、按 key 查、按 msgId 看</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">索引异步构建；按 msgId 查看根本不走索引</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Build · 异步派发</text>
+  <rect x="40" y="88" width="186" height="74" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="88" width="170" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="206" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(208.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="133" y="114" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">CommitLog → Reput</text>
+  <text x="133" y="128" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">写入 page cache</text>
+  <text x="133" y="142" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">doReput 异步重放</text>
+  <path d="M226 125 L238 125" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="247" y="88" width="186" height="74" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="255" y="88" width="170" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="413" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(415.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="114" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">doDispatch</text>
+  <text x="340" y="128" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">遍历 dispatcherList</text>
+  <text x="340" y="142" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">取 UNIQ_KEY / keys / tags</text>
+  <path d="M433 125 L445 125" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="454" y="88" width="186" height="74" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="462" y="88" width="170" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="547" y="114" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">IndexFile.putKey</text>
+  <text x="547" y="128" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">hashSlot%N 链入冲突链</text>
+  <text x="547" y="142" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">isMessageIndexEnable 才建</text>
+  <text x="40" y="186" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Query · 按 key（走索引）</text>
+  <rect x="40" y="196" width="600" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="196" width="600" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="196" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="202" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,204.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="340" y="218" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">queryMessage :12 → 沿冲突链回查消息体</text>
+  <text x="340" y="232" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">IndexService.queryOffset(isTimeMatched 粗筛) → IndexFile.selectPhyOffset</text>
+  <text x="340" y="246" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">→ phyOffset 排序 → commitLog.getData(offset) 回查真实消息</text>
+  <text x="40" y="286" font-size="9.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">View by Id · 按 msgId（不走索引）</text>
+  <rect x="40" y="296" width="600" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="296" width="600" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="296" width="3.6" height="66" fill="#2FA35A" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="620" y="302" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,304.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="340" y="318" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">msgId → storeHost + phyOffset → 直接定位</text>
+  <text x="340" y="332" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">MessageDecoder.decodeMessageId 解析出 offset 入参</text>
+  <text x="340" y="346" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">viewMessageById :33 → selectOneMessageByOffset(offset)</text>
+  <rect x="40" y="386" width="600" height="58" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="40" y="386" width="600" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="386" width="3.6" height="58" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="392" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,394.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="340" y="404" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">两条查询路径的分野</text>
+  <text x="340" y="418" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 key 查要沿哈希冲突链 + 时间区间过滤；按 msgId 查直接解出物理 offset，不碰 IndexFile</text>
+  <text x="340" y="432" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只有设了 UNIQ_KEY / keys / tags 的消息才被索引，无 key 消息不可按 key 查</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="466" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="467" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,478.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="490" font-size="10.5" fill="#5A6575">读法：上排是索引如何被异步建出来，中排是按 key 查（走索引），下排是按 msgId 看（不走索引）。</text>
+  <text x="82" y="507" font-size="10.5" fill="#5A6575">打假：索引不是在写 CommitLog 时同步构建，而是 ReputMessageService 异步重放后由 dispatcher 构建。</text>
+  <text x="82" y="524" font-size="10.5" fill="#5A6575">补：按 msgId 查看直接把 msgId 解成 storeHost + phyOffset，完全绕开 IndexFile。</text>
+</svg>

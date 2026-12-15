@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="435" viewBox="0 0 680 435" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>PoolChunk · 一个 chunk 切 run，一页再切 subpage</title>
+  <rect x="0" y="0" width="680" height="435" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="435" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">PoolChunk · 一个 chunk 切 run，一页再切 subpage</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">page 是最小单位，run 是连续若干 page，chunk 是若干 run；分配结果压成一个 long 叫 handle</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">三级单位与默认尺寸</text>
+  <rect x="40" y="88" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="88" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="211" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(213.0,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="135" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">page · 8 KiB</text>
+  <text x="135" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">最小分配单位</text>
+  <text x="135" y="134" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">pageSize 可配，最小 4K</text>
+  <rect x="244.667" y="88" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="253" y="88" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="415" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(417.6,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5 19v-7.5M12 19V5M19 19v-4.5"/></g>
+  <text x="340" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">chunk · 4 MiB</text>
+  <text x="340" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">一次向 OS 申请的量</text>
+  <text x="340" y="134" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">pageSize &lt;&lt; maxOrder(9)</text>
+  <rect x="449.333" y="88" width="190.667" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="457" y="88" width="175" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="545" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">run 与 subpage</text>
+  <text x="545" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">run：连续多个 page</text>
+  <text x="545" y="134" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">subpage：一页切等大槽</text>
+  <text x="40" y="166" font-size="9.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">handle 是一个 long，五段位域拼出来</text>
+  <rect x="40" y="176" width="118" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="99" y="201" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">offset · 15b</text>
+  <text x="99" y="215" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">chunk 内页偏移</text>
+  <rect x="166" y="176" width="112" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="222" y="201" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">size · 15b</text>
+  <text x="222" y="215" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">占几个 page</text>
+  <rect x="286" y="176" width="112" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="342" y="201" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">used · 1b</text>
+  <text x="342" y="215" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">是否已分配</text>
+  <rect x="406" y="176" width="108" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="460" y="201" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">subpage · 1b</text>
+  <text x="460" y="215" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">页内切片吗</text>
+  <rect x="522" y="176" width="118" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="581" y="201" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">bitmap · 32b</text>
+  <text x="581" y="215" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">页内槽位号</text>
+  <text x="40" y="254" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">找空间的两级索引</text>
+  <rect x="40" y="264" width="293" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp9"><rect x="40" y="264" width="293" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="264" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp9)"/>
+  <rect x="313" y="270" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(315.3,272.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="186" y="282" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">runsAvail</text>
+  <text x="186" y="296" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 size 分组的优先队列</text>
+  <text x="186" y="310" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">组内按 offset 排序，小 offset 优先</text>
+  <rect x="347" y="264" width="293" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp10"><rect x="347" y="264" width="293" height="58" rx="9.5"/></clipPath>
+  <rect x="347.8" y="264" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp10)"/>
+  <rect x="620" y="270" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,272.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="494" y="282" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">PoolSubpage</text>
+  <text x="494" y="296" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">bitmap 记槽位，满则离链</text>
+  <text x="494" y="310" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">nextAvail 优先给刚归还的槽</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="344" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="345" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,356.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="368" font-size="10.5" fill="#5A6575">读法：中间一行不是一个流程，而是一个 long 的五段；subpage 位为 1 时 bitmapIdx 才有意义。</text>
+  <text x="82" y="385" font-size="10.5" fill="#5A6575">打假：chunk 默认是 4 MiB 不是 16 MiB——pageSize 8 KiB 左移 maxOrder 9 位得来的。</text>
+  <text x="82" y="402" font-size="10.5" fill="#5A6575">打假：subpage 分配不搜索空闲页，它挂在对应 size class 的链表上，直接取位图里的槽。</text>
+</svg>

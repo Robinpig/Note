@@ -10,6 +10,10 @@
 
 ## ReAct Loop State Machine
 
+![ReAct 循环 · 一轮迭代](img/react-loop-iterations.svg)
+
+图读法：主干五步全在 `CallExecution` 这个非静态内部类里跑，外层 `ReActAgent` 只提供 `toolkit` / `model` / `middlewares` 这些不可变配置。右侧七条出口不是异常处理的补丁，而是**一等的终止语义**：它们各自把 `GenerateReason` 写进 `AgentResultEvent`，调用方从结果里就能分辨「模型答完了」与「工具挂起了」。两个易忽略处：`resumeAgent()` 不走 reasoning，直接 `acting(0)` 补上次欠下的工具结果；循环回边不读布尔标志，只看 context 里是否还有 pending 的 `toolUseIds`。
+
 `ReActAgent` 是 `AgentBase` 的子类（`agentscope-core/src/main/java/io/agentscope/core/ReActAgent.java:218`），但真正的循环体不在顶层方法里，而在**非静态内部类 `CallExecution`**（`ReActAgent.java:1706`，Javadoc 明写 "hosts the entire ReAct reasoning loop"，`:1699-1704`）。
 
 一轮迭代的阶段顺序（`CallExecution` 内）：
@@ -36,6 +40,10 @@
 - `CallExecution` 是 per-call 作用域（Javadoc `ReActAgent.java:1699-1704`），非静态内部类，可变字段含 `InterruptControl interruption`、`AgentState state`、`PermissionEngine permissionEngine`、`Msg systemMsg`、`FluxSink<AgentEvent> eventSink`、`RuntimeContext rc`、`ToolRequestConfig toolRequestConfig` 等（`:1710-1791`）。
 - Reactor Context 的 key：`AgentBase.CALL_SCOPE_KEY`（`:228`）、`RUNTIME_CONTEXT_KEY`（`:236-237`）、`EVENT_SINK_KEY`。写入 `body.contextWrite(c -> c.put(CALL_SCOPE_KEY, scope))`（`:348-349`）；读取 `Mono.deferContextual(cv -> { CallExecution scope = scopeFrom(cv); ... })`（ReActAgent.java:1205-1208）。
 - **并发保证**：`slotKey(userId, sessionId)` 归一化键（`:397-399`）；实例级 `ConcurrentHashMap<String, AgentState> stateCache`、`slotVersions`（`:286-303`）；`AgentBase.serializeOnKey` 让同 slot 的调用 FIFO 串行、异 slot 并发（AgentBase.java:354-397），类注释直给 "Calls sharing a (userId, sessionId) slot are serialized; distinct slots can execute concurrently"（ReActAgent.java:212-215）。`CALL_SCOPE_KEY` 把 per-call scope 挂 Reactor Context，注释明确 "so concurrent calls on one instance never share mutable per-call state"（AgentBase.java:222-227）。`toolkit` 共享且 "never copied and never mutated per call"（ReActAgent.java:1755-1762）。
+
+![无状态执行 · per-call 作用域与 slot 串行](img/call-scope-slots.svg)
+
+图读法：把「无状态」拆成两个可检验的性质——左列是**per-call 可变状态不外泄**，右列是**同槽不交叉**。左列的四层包装说明作用域是订阅出来的：没有订阅就没有 `CallExecution`，于是「惰性执行」「冷流多订阅」「实例复用」三者并不矛盾。右列提醒一个部署级边界：slot 串行只保证同 `(userId, sessionId)` 的调用不交错，不保证多副本之间的顺序——跨副本排序是 session log 的 CAS 与 `ConflictPolicy` 的职责。
 
 ## call And streamEvents Are One Core
 
@@ -68,12 +76,20 @@
 
 ## Tool Execution Chain
 
+![工具批量执行](img/tool-batch-concurrency.svg)
+
+图读法：分区的动机不是「更快」，而是「快且可预期」——连续安全工具进 `mergeSequential`（并发但保序），不安全工具独占串行槽，外层 `Flux.concat` 按 chunk 顺序串起，再配合按 index 配对，最终「结果顺序 = 请求顺序」。下排四层基础设施是 **per-tool** 的，批量层只叠加并发控制，所以超时 / 重试 / 优雅关闭对每个工具独立生效，一个工具超时不会连坐整批。
+
 - **注册** `Toolkit.registerTool(Object)`：对象是 `AgentTool` 直接注册；否则 `getDeclaredMethods()` + `isAnnotationPresent(Tool.class)` 反射扫描（Toolkit.java:176-200）→ `ReflectiveFunctionTool`（ToolBase 子类） → `toolRegistry.registerTool`（`:233-237`）；MCP 注册（`:653-655`）。
 - **schema 生成** `ToolSchemaGenerator.generateParameterSchema`（只收带 `@ToolParam` 的参数，类型 schema 由 `JsonSchemaUtils.generateSchemaFromType` 生成）（ToolSchemaGenerator.java:50-93）。
 - **并行还是串行**：`ToolkitConfig.Builder.parallel` 默认 **true**（tool/ToolkitConfig.java:127）。`!parallel` → `Flux.concat` 严格串行；`parallel` → 按 `isConcurrencySafe` 把连续 safe 工具切批，用 **`Flux.mergeSequential`** 并发且保序，不安全或不可探查的 legacy 工具单独成串行槽（ToolExecutor.java:374-434）。**结果顺序保证**：`mergeSequential` 保序 + `collectList`；`ReActAgent.dispatchToolCalls` 把结果按 index 与 tool id 配对（`:3596-3599`），再按**原 `toolCalls` 顺序** `concatMap` 重组（`:3604-3623`）。
 - **单工具异常** `onErrorResume` → `ToolResultBlock.error`，不中断整批（ToolExecutor.java:479-488）。功能语义见 [工具分册 MCP 与工具组](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
 
 ## Permission Decision Chain
+
+![权限六闸门](img/permission-six-gates.svg)
+
+图读法：这是条**短路链**，读懂三件事就够。① 第 3 步「工具自带检查」的位置决定了 BYPASS 不是后门——工具显式返回 `DENY` / `ASK` 时根本走不到第 5 步；② 第 6 步默认是 `ASK`，`DONT_ASK` 只是把它翻成 `DENY`，不是另一套独立策略；③ 出厂默认（`isTrivial()` 为 true）压根不启用引擎，等于只有第 3 步在跑，这也解释了「开箱即用时规则与五模式为何不生效」。右侧三个终态里只有 `ALLOW` 会真正进工具执行，另外两个都落成 context 里的一条结果。
 
 - `PermissionBehavior` 4 值：`ALLOW` / `DENY` / `ASK` / **`PASSTHROUGH`**（工具把决策踢回引擎做规则匹配）（permission/PermissionBehavior.java:32-36）；`PermissionMode` 5 值 `DEFAULT/ACCEPT_EDITS/EXPLORE/BYPASS/DONT_ASK`。默认 mode = `DEFAULT`（PermissionContextState.Builder.mode，PermissionContextState.java:202）。
 - **六步决策**（`PermissionEngine.checkPermission`，PermissionEngine.java:139-178，javadoc :31-41）：`deny 规则` → `ask 规则` → `工具自带检查（bypass-immune）` → `allow 规则` → `BYPASS 模式兜底` → `默认 ASK（DONT_ASK 模式下变 DENY）`。
@@ -82,6 +98,10 @@
 - **规则 DSL**：无统一 parser。`PermissionRule` 是 record（tool_name / rule_content / behavior / source）；`ruleContent` 的语义由 `tool.matchRule(content, input)` 解释（PermissionEngine.java:310-316），`ToolBase` 默认实现 `return ruleContent == null`（ToolBase.java:244-246，即只有工具名级规则命中）。功能语义见 [工具分册权限](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
 
 ## Middleware Composition
+
+![中间件组合](img/middleware-onion.svg)
+
+图读法：先分清两类钩子再谈顺序——四个洋葱钩子才是嵌套（before 由外向内，after 随终止信号由内向外），`onSystemPrompt` 只是把字符串依次映射，不存在「包住」。order 大者在外，所以「想最后看到结果」的中间件反而要给自己小 order。图下那行提醒很关键：after 的逆序是 Reactor 终止信号传播的必然结果，不是框架维护了一个 after 栈——写中间件时别假设存在一个对称的收尾调用。
 
 - `MiddlewareBase` 是接口，**6 个方法**：`order()` + 5 个拦截（`MiddlewareBase.java:59-160`）。其中 4 个洋葱型 `onAgent` / `onReasoning` / `onActing` / `onModelCall`（before/after 包裹），1 个管道型 `onSystemPrompt`（顺序变换字符串）。`order()` 默认 1，是排序配置不是 hook。
 - **order 决定洋葱顺序**：`Builder.build()` 里 `middlewares.sort(Comparator.comparingInt(MiddlewareBase::order).reversed())`（ReActAgent.java:5620-5621），大 order 在前、同级稳定。`MiddlewareChain.build` 从最后一个向前循环组合（`:46-62`），列表第一个成为最外层。

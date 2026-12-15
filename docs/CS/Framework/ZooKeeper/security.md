@@ -76,15 +76,11 @@ ZooKeeper 原生支持 SASL，常用于 Hadoop / Kafka 等 Kerberos 环境：
 
 `zookeeper.DigestAuthenticationProvider.superDigest` 配置一个 `super:base64(sha1(super:password))`。持有该身份的连接拥有**绕过一切 ACL** 的权限，用于 ACL 配错导致锁死时的应急修复。
 
-```dot
-digraph "Super" {
-  rankdir = "LR";
-  A [label = "运维紧急修复\nsuperDigest 身份"];
-  B [label = "绕过节点 ACL\n删除/改权限"];
-  C [label = "恢复正常 ACL"];
-  A -> B -> C;
-}
-```
+![superDigest 紧急修复流程](img/super-digest.svg)
+
+图读法：superDigest 只该出现在事故现场——它是绕过一切 ACL 的万能身份，用完立即退场。
+
+打假：super 凭据不配置就不存在（空 digest 不启用）；它绕过的是 ACL 校验，不是配额与日志审计。
 
 > [!WARNING]
 > superDigest 等同 root，必须存于安全的运维配置、绝不进代码仓库；一旦泄露可任意篡改集群数据。

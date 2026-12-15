@@ -16,39 +16,11 @@ Sorted Set 是有序集合：元素唯一，每个元素挂一个 `double score`
 
 `zset` 编码只有两种在用：`OBJ_ENCODING_LISTPACK`（紧凑小对象）与 `OBJ_ENCODING_SKIPLIST`（跳表 + 哈希表）。转换决策由「元素个数 / 单元素长度 / 总字节数」三个量共同决定，且**建库时**与**插入时**走不同函数：
 
-```dot
-digraph ZsetEncoding {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![ZSET 编码转换三条路](img/zset-convert.svg)
 
-  subgraph cluster_create {
-    label="创建 / zaddGenericCommand";
-    tc [label="zsetTypeCreate\nsize_hint<=max_entries && val_len_hint<=max_value"];
-    lp1 [label="createZsetListpackObject\nLISTPACK"];
-    sl1 [label="createZsetObject\nSKIPLIST + dictExpand"];
-    tc -> lp1 [label="满足阈值"];
-    tc -> sl1 [label="超出阈值"];
-  }
+图读法：创建用 size_hint 一次定型，插入用实时规模升级，聚合后用反向判据降回 listpack——编码不是单向升级。
 
-  subgraph cluster_insert {
-    label="插入 / zsetAdd";
-    ad [label="zsetAdd\n当前编码?"];
-    c1 [label="LISTPACK: zzlFind / zzlInsert"];
-    cv [label="zsetConvertAndExpand\nSKIPLIST"];
-    c2 [label="SKIPLIST: dictFindLink + zslInsert"];
-    ad -> c1;
-    c1 -> cv [label="length+1>max_entries\n或 ele 过长 / lpSafeToAdd 失败"];
-    ad -> c2;
-  }
-
-  subgraph cluster_aggregate {
-    label="聚合落库 / zunionstore";
-    ag [label="zsetConvertToListpackIfNeeded\nlength/单元素/总字节 均达阈值"];
-    back [label="转回 LISTPACK"];
-    ag -> back;
-  }
-}
-```
+打假：SKIPLIST 编码的 zset 同时持有 dict（O(1) 查分数）；单元素过长即使个数很少也会强制升级。
 
 编码枚举在 `object.h`，注意 `LISTPACK_EX` 是 hash 字段级过期用的扩展编码，zset 不用：
 

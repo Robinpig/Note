@@ -387,19 +387,12 @@ Raft 的要求之一是**安全性不得依赖时序**：系统不能因为某�
 
 为保证安全，配置变更必须采用两阶段方法，具体实现各有不同（例如有的系统第一阶段禁用旧配置使其不再处理客户端请求，第二阶段再启用新配置）。Raft 的做法是：集群先切换到一个称为 **joint consensus（联合共识）**的过渡配置，联合共识提交后，系统再切到新配置。
 
-```dot
-digraph joint_consensus {
-    rankdir=LR;
-    node [shape=box, style=rounded];
+![Raft 联合共识两阶段](img/raft-joint-consensus.svg)
 
-    Cold [label="C_old\n旧配置"];
-    Cjoint [label="C_old,new\n联合共识"];
-    Cnew [label="C_new\n新配置"];
+图读法：两次提交各是一条日志：先提交联合配置、再提交新配置；任一阶段崩溃都可安全重试。
 
-    Cold -> Cjoint [label="提交联合配置日志条目"];
-    Cjoint -> Cnew [label="提交新配置日志条目"];
-}
-```
+> [!TIP]
+> C_old,new 的法定人数是新旧两组各取多数，不是并集多数；两阶段之间没有「先停旧再启新」的窗口。
 
 联合共识同时涵盖新旧两套配置：
 

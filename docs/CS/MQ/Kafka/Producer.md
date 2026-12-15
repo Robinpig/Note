@@ -52,15 +52,14 @@ A simple producer thread supporting two send modes:
 
 ### Init Producer
 
-```dot
-strict digraph {
-    Producer [shape="polygon" ]
-    Sender [shape="polygon" ]
-    metadata [shape="polygon" ]
-    Producer -> Sender [label="start Thread"]
-    Sender -> metadata [label="renew"]
-}
-```
+这三个部件各管一段：
+
+![KafkaProducer 的三个部件](img/kafka-producer-anatomy.svg)
+
+图读法：左边一列是「谁在什么线程上碰什么」，虚线是唤醒与读取，不是所有权。
+
+> [!TIP]
+> Producer 没有一个后台线程池，整个客户端只有一个 Sender 线程做 IO；close() 会唤醒并 join 它，不 close 就泄漏一个非守护线程。
 
 start IO Thread(Sender)
 
@@ -476,31 +475,14 @@ This allows the producer to batch together individual records for efficiency.
 6. append into buffer
 7. if buffer if full or new buffer, wakeup [Sender](/docs/CS/MQ/Kafka/Producer.md?id=sender) which is responsible for sending those batches of records to the appropriate Kafka brokers.
 
-```plantuml
-actor Actor
-Actor -> KafkaProducer : send
-activate KafkaProducer
-participant ProducerInterceptors
-participant RecordAccumulator
-KafkaProducer -> ProducerInterceptors : onSend
-activate ProducerInterceptors
-ProducerInterceptors --> KafkaProducer: ProducerRecord
-deactivate ProducerInterceptors
-KafkaProducer -> KafkaProducer : doSend
-KafkaProducer -> KafkaProducer : waitOnMetadata
-KafkaProducer -> KafkaProducer : serialize key and value
-KafkaProducer -> KafkaProducer : partition
-KafkaProducer -> RecordAccumulator : append
-activate RecordAccumulator
-RecordAccumulator --> KafkaProducer
-deactivate RecordAccumulator
-KafkaProducer -> Sender : wakeup
-activate Sender
-Sender --> KafkaProducer
-deactivate Sender
-deactivate KafkaProducer
-```
+把 send() 走到入队为止摊开看：
 
+![send() 的七步](img/kafka-producer-send.svg)
+
+图读法：左边七步全在业务线程上同步跑完，右侧四张是这几步最容易看反的地方。
+
+> [!TIP]
+> send 返回 Future 不等于「发出去了」，它只表示已进 RecordAccumulator 队列；真正的失败（NotEnoughReplicas、超时）只在 Callback 里出现。
 
 ```java
 public class KafkaProducer<K, V> implements Producer<K, V> {
@@ -750,29 +732,14 @@ TODO:
 The background thread that handles the sending of produce requests to the Kafka cluster. 
 This thread makes metadata requests to renew its view of the cluster and then sends produce requests to the appropriate nodes.
 
-```plantuml
-Sender ->  RecordAccumulator :ready
-RecordAccumulator -->  Sender :readyCheckResults
-Sender -> NetworkClient : client.send()
-activate NetworkClient
-NetworkClient -> KSelector : selector.send()
-activate KSelector
-KSelector -> KafkaChannel : setSend()
-KafkaChannel --> KSelector
-deactivate KSelector
-Sender -> NetworkClient : client.poll()
-activate KSelector
-NetworkClient -> NetworkClient : maybeUpdateMetadata
-NetworkClient -> KSelector : selector.poll()
-KSelector -> KSelector : clear()
-KSelector -> Selector : select()
-KSelector -> Selector : pollSelectionKeys()
-KSelector -> KSelector : addToCompletedReceives()
-NetworkClient -> NetworkClient : process completed actions
-deactivate Sender
-return
-```
+runOnce 其实是「先送、再收」两段：
 
+![Sender 一轮 runOnce 的两相](img/kafka-sender-loop.svg)
+
+图读法：左列是「送」，右列是「收」；两边不是两个线程，而是 Sender 线程里先后执行的两段。
+
+> [!TIP]
+> client.send() 不写 socket：数据挂在 channel 的 outbound 队列，poll 里才真正写出；回调也只在 poll 收到响应后才跑。
 
 runOnce():
 

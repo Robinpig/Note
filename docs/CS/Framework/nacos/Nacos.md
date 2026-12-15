@@ -69,44 +69,9 @@ Nacos 把「用户交互 / 业务能力 / 分布式内核 / 扩展插件」压�
 
 > 版本基线：Nacos 3.2.4（commit 2c587c0，Java 17 / Spring Boot 3）。以下片段均取自该 tag。
 
-```dot
-digraph NacosArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Nacos 分层](img/nacos-layers.svg)
 
-  subgraph cluster_user {
-    label="用户层 / User";
-    console [label="console + console-ui-next\n(Web UI)"];
-    sdk [label="client / OpenAPI\nHTTP :8848 + gRPC :9848"];
-  }
-
-  subgraph cluster_biz {
-    label="业务层 / Business";
-    naming [label="naming\n服务发现 (AP 临时实例)"];
-    cfg [label="config\n配置中心 (CP)"];
-  }
-
-  subgraph cluster_core {
-    label="内核层 / Core + Consistency";
-    pm [label="ProtocolManager\nAP=Distro / CP=JRaft"];
-    member [label="ServerMemberManager\nMemberLookup 寻址"];
-    sec [label="core/plugin\n鉴权 SPI"];
-  }
-
-  subgraph cluster_plugin {
-    label="插件层 / Plugin";
-    ds [label="persistence 数据源插件\nMySQL/Derby/PG/Oracle"];
-    ext [label="ai / istio / lock\nAI注册 / 网格 / 分布式锁"];
-  }
-
-  console -> naming; console -> cfg;
-  sdk -> naming; sdk -> cfg;
-  naming -> pm [label="AP 写"];
-  cfg -> pm [label="CP 写"];
-  pm -> ds [label="JRaft 状态机落库"];
-  member -> pm [label="成员变更"];
-}
-```
+图读法：自上而下是「谁在用 → 两套子系统 → 协议与成员 → 可替换实现」，箭头只画主链。业务层的 naming 与 config 是重点：naming 按实例类型分临时 / 持久两套一致性，config 全程 CP。插件层是唯一可以整层替换的部分——数据源换 MySQL、Derby、PG 或 Oracle 都不影响上面三层。
 
 ### The Bootstrap Chain
 
@@ -173,6 +138,10 @@ public static List<NacosStartUp> getReverseStartedList() {
     return result;
 }
 ```
+
+![启动自举链](img/nacos-bootstrap-chain.svg)
+
+图读法：主链四跳——Spring 的 RunListener 钩子（`getOrder` 取最小，抢在 `EventPublishingRunListener` 之前）→ SPI 加载的 `NacosApplicationListener` → 单例阶段机 `NacosStartUpManager` → 各模块提供的 `NacosStartUp`。右侧是失败路径：`failed()` 拿 `startedList` 的逆序逐个回滚，所以是「后启动的先撤」，启动失败不会留下半成品。
 
 3.2.4 里的阶段实现有 `NacosCoreStartUp` / `NacosWebStartUp` / `NacosConsoleStartUp` / `NacosAiRegistryStartUp`，分别由 core / console / ai-registry-adaptor 模块提供——启动本身也是插件化的。
 

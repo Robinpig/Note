@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="405" viewBox="0 0 680 405" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>PoW 链选择 · 最重链胜出</title>
+  <rect x="0" y="0" width="680" height="405" fill="#FFFFFF"/>
+  <text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">PoW 链选择 · 最重链胜出</text>
+  <text x="40" y="48" font-size="11" fill="#888780">从共同祖先 A 分叉：诚实链 4 块比攻击者的私链 2 块更重，成为公认主链</text>
+  <rect x="40" y="190" width="150" height="50" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#DCE4F0"/>
+  <text x="115" y="211" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">Block A</text>
+  <text x="115" y="225" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">共同祖先</text>
+  <rect x="240" y="100" width="130" height="50" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#2DA44E"/>
+  <text x="305" y="121" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">B1</text>
+  <text x="305" y="135" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">诚实节点</text>
+  <rect x="400" y="100" width="130" height="50" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#2DA44E"/>
+  <text x="465" y="121" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">C1</text>
+  <text x="465" y="135" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">诚实节点</text>
+  <rect x="240" y="280" width="130" height="50" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#A4262C"/>
+  <text x="305" y="301" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">B2</text>
+  <text x="305" y="315" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">攻击者私藏</text>
+  <rect x="400" y="280" width="130" height="50" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#A4262C"/>
+  <text x="465" y="301" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">C2</text>
+  <text x="465" y="315" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">攻击者私藏</text>
+  <path d="M190 202 L240 140 L240 150" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M370 125 L400 125" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M190 216 L240 288 L240 280" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M370 305 L400 305" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="530" y="180" width="120" height="50" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#2DA44E"/>
+  <text x="590" y="201" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">D1 最重链</text>
+  <text x="590" y="215" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">诚实链第 4 块</text>
+  <path d="M530 125 L590 125 L590 180" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="40" y="354" fill="#888780" font-size="12">读法：右上角 D1 是诚实链的第 4 块（最重）；攻击者在 B2/C2 上私挖，承认失败后把节点切回主链重算。</text>
+  <text x="40" y="374" fill="#888780" font-size="12">打假：图没画 D1——它是诚实链延长后的结果；「最长链」的说法不准确，规则比的是累计难度（最重），不是块数。</text>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>

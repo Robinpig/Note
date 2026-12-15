@@ -219,6 +219,13 @@ Unsafe operations that should never be called from user-code. These methods are 
 - deregister(ChannelPromise)
 - voidPromise()
 
+![Channel 的四个面与线程门](img/channel-unsafe.svg)
+
+图读法：第一行是一个 Channel 的四个面，第二行是用户调用 write / close 之后的固定前缀（先判线程），第三行是 `register0` 内部的三段。
+
+> [!TIP]
+> Unsafe 不是「线程不安全」，是「不许用户直接调」：除少数几个方法外，它的方法都要求在 IO 线程上执行。
+
 ```java
 interface Unsafe {
 

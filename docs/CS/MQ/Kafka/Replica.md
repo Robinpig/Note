@@ -21,6 +21,15 @@ Wait for an ISR to come back online. This is the default behavior, and this make
 
 Enable unclean.leader.election.enable=true and start producing to non-ISR partitions. We are going to lose all messages that were written to the old leader while that replica was out of sync and also cause some inconsistencies in consumers.
 
+ISR 与 HW 的关系，画成三条副本的日志窗口最直观：
+
+![ISR 与 HW：写成功不等于读得到](img/kafka-isr-window.svg)
+
+图读法：三条横条是同一条 partition 的三个副本，红色虚线是 HW——它右边的数据消费者读不到。
+
+> [!TIP]
+> acks=all 等的不是「全部副本」，是当前 ISR 的全部；min.insync.replicas 才是兜底下限，ISR 缩到 1 时它拦着才不会成功。
+
 ### Consumers Replicas Fetching
 
 Kafka consumers read by default from the partition leader.

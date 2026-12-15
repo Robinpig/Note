@@ -2,27 +2,12 @@
 
 本目录是 **Netty** 的专题索引。Netty 的主线是从「事件循环驱动」出发的一条异步链路：Bootstrap 引导启动 → EventLoop 驱动 → Channel 承载连接 → Pipeline 装配 ChannelHandler → ByteBuf 在内存中读写。围绕这条主线，本目录收录了内存池、线程模型、以及配套的私有工具类笔记。
 
-```dot
-digraph netty_index {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  edge [color="#555", fontsize=10];
+![Netty 阅读地图](img/netty-readme-map.svg)
 
-  boot [label="启动\nBootstrap", fillcolor="#fdeccb"];
-  loop [label="事件循环\nEventLoop/Transport/TPO", fillcolor="#f7e9e4"];
-  chan [label="通道与管道\nChannel/ChannelHandler/Limiter", fillcolor="#e7f4e4"];
-  codec [label="编解码与协议\nCodec/Protocol", fillcolor="#fbe4e4"];
-  mem [label="内存与缓冲\nByteBuf/memory", fillcolor="#e4eef7"];
-  util [label="配套工具\nFastThreadLocal/MpscQueue/Timer/Future", fillcolor="#f3e4f7"];
+图读法：主干三张卡自上而下是建议的阅读顺序（先启动、再事件循环、后通道），下面一排是通道延伸出的三个方向；内存一格也依赖最右侧的工具类。
 
-  boot -> loop;
-  loop -> chan;
-  chan -> codec;
-  chan -> mem;
-  chan -> util;
-  mem -> util;
-}
-```
+> [!TIP]
+> 这是阅读地图不是调用关系——Codec 与普通 ChannelHandler 同在 pipeline 里，Transport 与 TPO 是事件循环一层的两个视角。
 
 版本基线以 **Netty 4.2**（最新 GA 4.2.19.Final，2026-10-06）源码为准；4.1 系列最新为 4.1.139.Final。4.2 相对 4.1 的破坏性变化集中在 `IoHandler` 抽象、默认分配器改为 `adaptive`、引用计数改 `RefCnt` 三处，各专题页已就地标注。
 

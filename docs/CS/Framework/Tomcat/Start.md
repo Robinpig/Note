@@ -69,6 +69,13 @@ The most important methods in Lifecycle are start and stop.
 A component provides implementations of these methods so that its parent component can start and stop it.
 Listeners are attached via `addLifecycleListener` and notified on every transition; `findLifecycleListeners()` 仍然存在（`Lifecycle.java:184`）。
 
+![Lifecycle 的状态迁移](img/lifecycle-states.svg)
+
+图读法：左边是主链，箭头上的小字是触发条件；右边是三个入口各自不做什么。
+
+> [!TIP]
+> 停在 FAILED 的 Context 不会拖垮 Engine，但它对 Mapper 来说根本不存在，所以是 404 不是 500。
+
 ## Bootstrap
 
 Tomcat supports multiple styles of configuration and startup - the most common and stable is server.xml-based, implemented in `org.apache.catalina.startup.Bootstrap`.

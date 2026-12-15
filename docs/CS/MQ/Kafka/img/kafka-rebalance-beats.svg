@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="591" viewBox="0 0 680 591" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>classic 协议的再均衡：五拍走完，分区才落到手上</title>
+  <rect x="0" y="0" width="680" height="591" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="591" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">classic 协议的再均衡：五拍走完，分区才落到手上</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">以一个新消费者 C1 加入为例；C2、C3 本来在正常消费</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">五拍 · 谁是发起者、谁在等</text>
+  <text x="428" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">三个配套事实</text>
+  <rect x="40" y="88" width="372" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="88" width="356" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="392" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="226" y="110" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">① C1 发 JoinGroup</text>
+  <text x="226" y="124" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">带着订阅列表加入，coordinator 记下这次触发</text>
+  <text x="226" y="138" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">此刻 C2 / C3 照常心跳、照常消费</text>
+  <path d="M226 154 L226 166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="166" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="166" width="356" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="392" y="172" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,174.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="226" y="188" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">② 心跳回包塞进通知</text>
+  <text x="226" y="202" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">coordinator 在下次 Heartbeat 里回 REBALANCE_IN_PROGRESS</text>
+  <text x="226" y="216" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">老成员收到后准备下一次 poll 时 rejoin</text>
+  <path d="M226 232 L226 244" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="244" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="244" width="356" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="392" y="250" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,252.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="226" y="266" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">③ 全员重新 JoinGroup</text>
+  <text x="226" y="280" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">三个成员都重发订阅；coordinator 指定一人当 leader</text>
+  <text x="226" y="294" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">classic 协议不再要求「首个加入者当 leader」</text>
+  <path d="M226 310 L226 322" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="322" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="322" width="356" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="392" y="328" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,330.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="226" y="344" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">④ leader 算完，SyncGroup 下发</text>
+  <text x="226" y="358" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">leader 在客户端跑 assignor，把方案交给 coordinator</text>
+  <text x="226" y="372" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">follower 发空的 SyncGroup，只等结果</text>
+  <path d="M226 388 L226 400" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="400" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="400" width="356" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="392" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g>
+  <text x="226" y="422" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">⑤ 各自拿到分区</text>
+  <text x="226" y="436" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">响应里带本成员的分配，心跳恢复正常</text>
+  <text x="226" y="450" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">没分到的分区立刻停止拉取</text>
+  <rect x="428" y="88" width="212" height="92" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="436" y="88" width="196" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="534" y="124" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">coordinator 不是独立进程</text>
+  <text x="534" y="138" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">它就是某个 broker 上的一块逻辑</text>
+  <text x="534" y="150" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 group.id 哈希到位移 topic 分区</text>
+  <rect x="428" y="196" width="212" height="92" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="436" y="196" width="196" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="202" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,204.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="534" y="232" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">leader 只负责分配</text>
+  <text x="534" y="246" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">心跳、超时、位移提交始终在 coordinator</text>
+  <text x="534" y="258" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">leader 挂了只需重新选一个，不丢状态</text>
+  <rect x="428" y="304" width="212" height="92" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1"/>
+  <rect x="436" y="304" width="196" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="310" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,312.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g>
+  <text x="534" y="340" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">静态成员少走两拍</text>
+  <text x="534" y="354" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">设 instance.id 后不发 LeaveGroup</text>
+  <text x="534" y="366" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">重启靠 session.timeout 兜底触发</text>
+  <rect x="428" y="400" width="212" height="78" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1"/>
+  <rect x="436" y="400" width="196" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="534" y="428" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">两种撤销语义</text>
+  <text x="534" y="442" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">eager：先交回全部分区再重分</text>
+  <text x="534" y="456" font-size="9.0" fill="#566270" text-anchor="middle" dominant-baseline="central">cooperative：留着自有分区，分两轮挪</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="500" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="501" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,512.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="524" font-size="10.5" fill="#5A6575">读法：发起者只有 C1 一个，但②③两步会把另外两个成员全卷进来——这就是「一次加入，全员停下」。</text>
+  <text x="82" y="541" font-size="10.5" fill="#5A6575">打假：分配不是 coordinator 算的。coordinator 只挑 leader 并转发方案，assignor 跑在客户端。</text>
+  <text x="82" y="558" font-size="10.5" fill="#5A6575">打假：这五拍属于 classic 协议；4.x 里 KIP-848 那套由 broker 直接算分配，默认仍是 classic。</text>
+</svg>

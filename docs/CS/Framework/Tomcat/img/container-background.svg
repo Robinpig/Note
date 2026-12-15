@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="659" viewBox="0 0 680 659" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>后台任务 · 默认全树只有一条线程</title>
+  <rect x="0" y="0" width="680" height="659" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="659" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">后台任务 · 默认全树只有一条线程</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">两个 future 容易只看一个就下错结论：monitor 是看门的，真正干活的是 recursion</text>
+  <rect x="40" y="82" width="372" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="392" y="88" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,90.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="226" y="104" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">monitorFuture（60 s）</text>
+  <text x="226" y="118" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只在 backgroundProcessorDelay &gt; 0 时挂</text>
+  <text x="226" y="132" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">容器还可用就调 threadStart()</text>
+  <rect x="40" y="166" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="166" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="166" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="392" y="172" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,174.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="188" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">backgroundProcessorFuture</text>
+  <text x="226" y="202" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">周期是 backgroundProcessorDelay 秒</text>
+  <text x="226" y="216" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Engine 默认 10，其余默认 -1</text>
+  <path d="M226 148 L226 166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="250" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="250" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="250" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="392" y="256" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,258.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.2l7.2 4.1v9.4L12 20.8 4.8 16.7V7.3z"/><path d="M4.8 7.3L12 11.4l7.2-4.1M12 11.4v9.4"/></g>
+  <text x="226" y="272" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">processChildren(this)</text>
+  <text x="226" y="286" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">递归下钻 Host / Context / Wrapper</text>
+  <text x="226" y="300" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">delay &gt; 0 的子容器跳过，留给它自己</text>
+  <path d="M226 232 L226 250" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="432" y="72" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">每层周期干的事</text>
+  <rect x="432" y="82" width="208" height="80" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="82" width="192" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="536" y="112" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">ContainerBase</text>
+  <text x="536" y="126" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Cluster → Realm</text>
+  <text x="536" y="138" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">→ 逐个 Valve → 事件</text>
+  <rect x="432" y="174" width="208" height="80" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="174" width="192" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="180" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,182.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="536" y="204" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">StandardContext</text>
+  <text x="536" y="218" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Loader / Manager / Resources</text>
+  <text x="536" y="230" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">最后才 super</text>
+  <rect x="432" y="266" width="208" height="80" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="266" width="192" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="272" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,274.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="536" y="302" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">StandardWrapper</text>
+  <text x="536" y="316" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">PeriodicEventListener 回调</text>
+  <rect x="432" y="358" width="208" height="96" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="440" y="358" width="192" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="364" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,366.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M9.2 6.5h11M9.2 12h11M9.2 17.5h11"/><path d="M4.4 6.5h.1M4.4 12h.1M4.4 17.5h.1"/></g>
+  <text x="536" y="396" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">HostConfig</text>
+  <text x="536" y="410" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">监听 PERIODIC_EVENT</text>
+  <text x="536" y="422" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">→ check() 热部署扫描</text>
+  <rect x="432" y="466" width="208" height="80" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="466" width="192" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="472" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,474.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></g>
+  <text x="536" y="502" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">AccessLogValve</text>
+  <text x="536" y="516" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">刷盘、按日轮转、清过期</text>
+  <text x="40" y="330" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">两个前提</text>
+  <rect x="40" y="340" width="372" height="88" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp9"><rect x="40" y="340" width="372" height="88" rx="9.5"/></clipPath>
+  <rect x="40.8" y="340" width="3.6" height="88" fill="#93A5BE" opacity="0.85" clip-path="url(#cp9)"/>
+  <rect x="392" y="346" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,348.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.2l7.2 4.1v9.4L12 20.8 4.8 16.7V7.3z"/><path d="M4.8 7.3L12 11.4l7.2-4.1M12 11.4v9.4"/></g>
+  <text x="226" y="374" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">为什么只有一条</text>
+  <text x="226" y="388" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ContainerBase 默认 delay = -1，只有 Engine 构造里写成 10</text>
+  <text x="226" y="400" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">于是所有子容器都靠 Engine 的递归覆盖到</text>
+  <rect x="40" y="440" width="372" height="88" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp10"><rect x="40" y="440" width="372" height="88" rx="9.5"/></clipPath>
+  <rect x="40.8" y="440" width="3.6" height="88" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp10)"/>
+  <rect x="392" y="446" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,448.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="226" y="474" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">递归里的一个隐含前提</text>
+  <text x="226" y="488" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">进 Context 先 bind(null) 把 TCCL 切到 webapp</text>
+  <text x="226" y="500" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">退出 unbind，Valve 才加载得到应用类</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="568" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="569" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,580.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="592" font-size="10.5" fill="#5A6575">读法：左边是「谁排程谁」，右边是「每层被调用时干什么」；两边不是调用关系。</text>
+  <text x="82" y="609" font-size="10.5" fill="#5A6575">打假：给某个 Context 配 backgroundProcessorDelay 不会让它更快，只会让它脱离 Engine 的递归自己跑。</text>
+  <text x="82" y="626" font-size="10.5" fill="#5A6575">打假：Server 自己还有一条 PERIODIC_EVENT，与容器树这条互不相干。</text>
+</svg>

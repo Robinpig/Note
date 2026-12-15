@@ -1,25 +1,71 @@
 ## Introduction
 
-[Kubernetes](https://kubernetes.io/)（简称 K8s）是一个开源系统，用于自动化部署、扩缩容与管理[容器化](/docs/CS/Container/Container.md)应用。
+[Kubernetes](https://kubernetes.io/)（简称 K8s）是 Google 开源、现由 CNCF 托管的容器编排系统，用来自动化部署、扩缩容和管理[容器化](/docs/CS/Container/Container.md)应用。它脱胎于 Google 内部的 [Borg](/docs/CS/Distributed/Borg.md) 与 Omega，Pod、调度器、声明式 API 这些设计基本是从那里搬过来的。
 
-> Kubernetes 源自 Google 内部的 [Borg](/docs/CS/Distributed/Borg.md) 与 Omega 集群管理系统。
+单看功能表，它和别的编排器差得不多：Docker Swarm、Apache Mesos、HashiCorp Nomad、Rancher 都能调度容器、都能扩缩容。差别在模型。K8s 里所有组件只跟 apiserver 打交道，谁也不直接改别人；一次变更被拆成两半，写入者只负责说出期望状态，收敛交给一组反复对账的控制器。Mesos 也有调度器和持久化层（它用 Zookeeper，K8s 用 etcd），但 Mesos 的思路是把资源分给框架去跑，K8s 的思路是让对象自己爬回期望状态。这个差别能解释后面几乎所有细节：为什么删除总比创建慢，为什么控制器崩了不要紧，为什么丢一个事件不会让集群跑偏。
 
-Kubernetes 具备以下特征：
+本页按"集群长什么样 → 怎么装 → 对象怎么表达 → Pod 怎么跑 → 各子系统怎么配合 → 对象和节点怎么生灭 → 它不管什么"的顺序走，需要源码级细节的地方给出分册链接。
 
-- 由一组管理节点（Manager）与一组工作节点（Node）构成
-- 内置调度器（Scheduler）把容器放置到集群中
-- 提供 API Server 与基于 etcd 的持久化层
-- 通过控制器（Controller）持续把实际状态调谐到期望状态
-- 可部署在虚拟机或裸金属机器上，既支持公有云，也支持本地机房（on-premise）
-- 使用 Go 语言编写
+> [!NOTE]
+> 版本基线：本页描述以 K8s v1.37 的行为为准，涉及源码的篇目多数已对齐 v1.37.2（commit `91c32c2b`）；[四条主链路](/docs/CS/Container/k8s/Architecture.md) 一篇仍锚在 v1.36.4，跨版本结论的差异由各篇自己标注。
 
-Kubernetes 是管理容器化应用的一套成熟且功能丰富的方案。它并非唯一的容器编排器，另外还有四种：Docker Swarm、Apache Mesos、HashiCorp Nomad、Rancher。
+## Reading Path
 
-从高层视角看，Kubernetes 与其它集群系统并无本质不同：一个中央管理器对外暴露 API，调度器把工作负载落到一组节点上，集群状态保存在持久化层里。区别在于，Kubernetes 的持久化层用 etcd 实现，而 Mesos 用的是 Zookeeper。
+同一份内容有三种读法，取决于你带着什么问题进来：
 
-## Installing K8s
+- **想弄懂它为什么长这样**：Architecture 一节先建立"一个存储加一圈客户端"的模型，再看 API and Resource Model 明白对象怎么表达，然后进 [四条主链路](/docs/CS/Container/k8s/Architecture.md) 走一遍写请求、调谐、调度、落地。要读源码就从 [apiserver](/docs/CS/Container/k8s/apiserver.md) 和 [client-go](/docs/CS/Container/k8s/client-go.md) 入手，这两处是其余组件的公共底座。
+- **要把集群装起来并跑上应用**：Installing a Cluster → Pod → Workloads → Networking → Storage 是一条完整链路，命令层看 [kubectl](/docs/CS/Container/k8s/kubectl.md) 与 [kubeadm](/docs/CS/Container/k8s/kubeadm.md)。
+- **接手一个已经在跑的集群**：先看 Compute Resources and QoS 和 Object Lifecycle，知道什么情况下 Pod 会被杀掉；再看 Node Lifecycle，知道节点会怎么坏、怎么退。具体的症状按 [Issues](/docs/CS/Container/k8s/Issues.md) 反查，顺序始终是 Events → 容器日志 → 组件日志。
 
-先把关闭 swap 等前置条件准备好，再安装组件；生产环境更推荐用 [kubeadm](/docs/CS/Container/k8s/kubeadm.md) 引导集群，日常操作见 [kubectl](/docs/CS/Container/k8s/kubectl.md)。
+## Architecture
+
+K8s 分控制平面（Control Plane）和工作节点（Worker Node）。这个分法讲的是机器怎么摆，不是权责怎么划。真正的分界线在状态上：整个集群只有 [etcd](/docs/CS/Framework/etcd/etcd.md) 里那一份事实，其余进程要么读它要么改它，杀掉重建都不丢数据。
+
+![集群形状：一个存储、一个入口、一圈客户端](img/k8s-cluster-shape.svg)
+
+图读法：上下两块是两类机器。中间那张卡是唯一入口，其余卡片都指着它；etcd 在最左，只有 apiserver 能碰。跨过两块面板的只有一根出站实线和一根反向虚线。图里省掉了 kubectl、Operator、CI 这些调用方，它们和 kube-proxy 属于同一类，都是 apiserver 的客户端。
+
+控制面和节点上各跑什么，一张表过完：
+
+| 层 | 组件 | 干什么 | 状态 | 多副本时 |
+| :--- | :--- | :--- | :--- | :--- |
+| 存储 | etcd | 唯一事实来源，分配 resourceVersion | 有，Raft 强一致 | 3 节点起步，生产 5 个 |
+| 入口 | kube-apiserver | 认证鉴权、准入、写存储、广播变化 | 无 | 2~3 副本挂在 LB 后面 |
+| 决策 | kube-scheduler | 只写一个 `nodeName` 字段 | 无 | Lease 选主，单活 |
+| 决策 | controller-manager | 节点生命周期、副本数、Endpoint、配额等回路 | 无 | Lease 选主，单活 |
+| 执行 | kubelet | 把 Pod 落到本机，回写节点与 Pod 状态 | 有本地状态 | 每节点一个 |
+| 执行 | kube-proxy | watch Service、EndpointSlice，写内核规则 | 无，内核才是实际状态 | 每节点一个 |
+| 执行 | 容器运行时 | 真正创建容器 | 有本地状态 | 每节点一个 |
+
+### Control Plane
+
+etcd 用 Raft 选出一个写者，多数派落盘才算写成功，所以副本数只能是 3、5 这类奇数。[kubeadm](/docs/CS/Container/k8s/kubeadm.md) 默认把它和控制面组件放在同一批机器上（stacked etcd），规模大了才拆成 external etcd 单独运维。K8s 的所有对象都挂在 `/registry` 前缀下，`etcdctl` 看到的就是这个布局。
+
+[apiserver](/docs/CS/Container/k8s/apiserver.md) 是唯一写入口，也是唯一读 etcd 的进程。它几乎不执行领域逻辑，只做三件事：认证鉴权、把声明一致地写进存储、把变化广播给关心它的人。外面看是一个进程，里面是三层 server 委托链（Aggregator → KubeAPIServer → APIExtension），每层各跑一遍完整的 filter chain，匹配不到路由就往下抛，CRD 请求最后在 apiextensions 那层被吃掉。因为无状态，加副本挂 LB 是常规操作；代价是进程内的锁保护不了别的副本，并发正确性只能下推给 etcd 的乐观 CAS，冲突就是 409，客户端重试。
+
+[scheduler](/docs/CS/Container/k8s/scheduler.md) 和 [controller-manager](/docs/CS/Container/k8s/controller-manager.md) 都是决策者，多副本同时跑、靠 Lease 选主，只有一个在改东西。scheduler 的职责窄到只写一个 `nodeName`，单线程主循环是它的瓶颈，所有优化都围绕"让这一趟尽早结束"展开；controller-manager 里塞着一堆互不相干的回路，共享一个进程，各有各的队列。
+
+apiserver 和 etcd 之间还夹着一层 watch cache。它把 N 个订阅者收敛成每个资源类型一条到 etcd 的 watch，否则一个中等集群里上万个 informer 几秒就能把 etcd 打垮。缓存怎么和 resourceVersion 配合、`410 Gone` 与 `504` 分别从哪来，见 [WatchCache](/docs/CS/Container/k8s/WatchCache.md)。
+
+### Worker Node
+
+[kubelet](/docs/CS/Container/k8s/kubelet.md) 是数据面唯一的入口。它从 apiserver、静态文件、HTTP 三个来源收 Pod 期望状态，在本机收敛，再把节点与 Pod 状态回写。它内部不止一个循环：status manager、probe manager、eviction manager、volume manager 各自独立跑，写的是本地状态和节点 status 子资源，不碰 etcd。还有两条完全绕开 apiserver 的本地链路，镜像 GC 和节点压力驱逐，"对象还在但容器没了"这类现象就出在那儿。
+
+[kube-proxy](/docs/CS/Container/k8s/kube-proxy.md) 名字里带 proxy，却不转发任何流量。它独立 watch Service 与 EndpointSlice，把"一组 Pod 一个虚拟 IP"翻译成 iptables / IPVS / nftables 规则，转发全在内核里发生。它不受 kubelet 指挥，是 apiserver 的另一个平级客户端。
+
+容器运行时负责真正创建容器。主流是 [containerd](/docs/CS/Container/k8s/containerd.md)（Docker 底下也是它），它不属于 K8s 组件，通过 CRI 被 kubelet 调用；轻一点的另一条路线是 [CRI-O](/docs/CS/Container/k8s/CRI-O.md)。
+
+### Direction of Traffic
+
+所有连接都是出站的。kubelet、kube-proxy、scheduler、controller-manager、[kubectl](/docs/CS/Container/k8s/kubectl.md) 全是 apiserver 的客户端，节点上没有任何进程等着被控制面拨号。唯一反向的是流式请求：`kubectl exec`、`logs -f`、`port-forward` 由 apiserver 拨到 kubelet 的 10250，所以节点防火墙通常只需放行这一条入站。连这条也不想暴露，可以让 apiserver 的出站走 egress selector 代理。
+
+这些客户端在 Go 里是同一套东西。scheduler、controller-manager、kubelet 都跑在 [client-go](/docs/CS/Container/k8s/client-go.md) 上，区别只在挑哪种客户端，RESTClient、ClientSet、DynamicClient、DiscoveryClient 各有各的泛化程度。
+
+这一节讲的是静态形状。这些东西跑起来是四条链路：写请求到账、控制回路、调度决策、kubelet 落地，外加贯穿全局的 ResourceVersion、OwnerReference、水平触发三个契约，完整拆解见 [K8s 架构与四条主链路](/docs/CS/Container/k8s/Architecture.md)。
+
+## Installing a Cluster
+
+前置条件先备齐：关 swap、设 `vm.swappiness`，再装组件。生产环境推荐用 [kubeadm](/docs/CS/Container/k8s/kubeadm.md) 引导集群。
 
 ```shell
 swapoff -a
@@ -31,16 +77,16 @@ sudo sysctl -p /etc/sysctl.d/k8s.conf
 
 官方安装工具清单见 [Install Tools](https://kubernetes.io/docs/tasks/tools/)。
 
-> Windows 上 WSL 与虚拟机不适用：在 `minikube start` 时会因"不支持双重虚拟化"报错。安装 minikube 依赖 Docker，需先确认镜像能否下载（`minikube status` 可查看状态）。
+> Windows 上的 WSL 和虚拟机都不适用：`minikube start` 会因"不支持双重虚拟化"报错。minikube 依赖 Docker，装之前先确认镜像能拉（`minikube status` 看状态）。
 
-到目前为止，在容器里运行 kubelet 仍没有很好的解决办法，也不推荐用容器去部署 Kubernetes 项目。[kubeadm](/docs/CS/Container/k8s/kubeadm.md) 选择了一种妥协方案：把 kubelet 直接运行在宿主机上，再用容器部署其它 Kubernetes 组件。
+在容器里跑 kubelet 至今没有好办法，也不推荐把 K8s 自己容器化部署。[kubeadm](/docs/CS/Container/k8s/kubeadm.md) 是妥协方案：kubelet 直接跑在宿主机上，其余组件放容器里。
 
 ### kubeadm, kubelet and kubectl
 
-你需要在所有机器上安装以下三个包：
+所有机器上装这三个包：
 
-- **kubeadm**：引导（bootstrap）集群的命令。
-- **kubelet**：运行在集群每一台机器上的组件，负责启动 Pod 与容器等具体工作。
+- **kubeadm**：引导集群的命令。
+- **kubelet**：每台机器上的节点代理，负责启动 Pod 与容器。
 - **kubectl**：与集群交互的命令行工具。
 
 <!-- tabs:start -->
@@ -102,9 +148,11 @@ Mac 下通常使用 Docker Desktop 自带的 K8s。
 
 <!-- tabs:end -->
 
+装完只是开始，版本偏移是长期要守的规则：控制面先升、kubelet 只能比 apiserver 旧、不能跨小版本直接跳。三条规则为何成立、升级顺序怎么排、etcd 快照什么时候打，见 [升级与版本偏移](/docs/CS/Container/k8s/Upgrade.md)。
+
 ### Build
 
-早期 K8s 支持使用 Bazel 构建；由于 Bazel 方式产出的二进制维护复杂度较高，而 Go 语言本身已通过缓存编译中间结果实现了类似增量编译的效果，K8s 在 1.21 版本移除了 Bazel 构建方式。
+早期 K8s 支持 Bazel 构建。Bazel 产出的二进制维护成本高，而 Go 自己缓存中间编译结果已经能实现类似的增量效果，于是 K8s 在 1.21 把 Bazel 移除了。
 
 <!-- tabs:start -->
 
@@ -134,54 +182,15 @@ container_ip="127.0.0.1"
 
 <!-- tabs:end -->
 
-## Architecture
+## API and Resource Model
 
-K8s 借鉴了 Borg 的架构设计理念，例如 Scheduler 调度器、Pod 资源对象管理等。
-
-<div style="text-align: center;">
-
-![Fig.1. Kubernetes cluster architecture](../img/Kubernetes-Cluster-Architecture.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Kubernetes cluster architecture
-</p>
-
-K8s 架构分为 Control Plane（控制平面）与 Worker Node（工作节点）两部分。
-
-> [!TIP]
-> 本文按组件展开。若想先看**全局串联**——四条主链路（写请求到账、控制回路、调度决策、kubelet 落地）如何从同一个模型上长出来，以及 ResourceVersion、OwnerReference、水平触发这三个贯穿全局的契约，见 [K8s 架构与四条主链路](/docs/CS/Container/k8s/Architecture.md)。该篇基于 v1.36.4 源码，并附有一条"v1.36 反直觉清单"。
-
-Control Plane 基于 [etcd](/docs/CS/Framework/etcd/etcd.md) 做分布式键值存储：一个具备数据副本的最小可运行集群至少要有 3 个 etcd 节点，生产环境建议 5 个。etcd 集群存储着 K8s 的系统状态与元数据，包括所有资源对象信息、集群节点信息等；K8s 把全部数据存到 etcd 中前缀为 `/registry` 的目录下。
-
-Control Plane 主要包含以下组件：
-
-- [scheduler](/docs/CS/Container/k8s/scheduler.md)
-- [apiServer](/docs/CS/Container/k8s/apiserver.md)
-- [controller-manager](/docs/CS/Container/k8s/controller-manager.md)
-
-工作节点主要包含以下组件：
-
-- [kubelet](/docs/CS/Container/k8s/kubelet.md)：运行在每个节点上的主要"节点代理"，负责接收、处理、上报 kube-apiserver 下发的任务。
-- [kube-proxy](/docs/CS/Container/k8s/kube-proxy.md)：负责把 Service 与 EndpointSlice 翻译成节点上的负载均衡规则（iptables / IPVS / nftables），独立 watch apiserver，不受 kubelet 指挥。
-- Container Runtime：负责提供容器的基础管理服务，接收 `kubelet` 的指令。
-
-Kubernetes 支持 containerd、CRI-O 以及其它任意实现了 CRI（Container Runtime Interface）的运行时。生产环境主流是 **containerd**：它本身并非 K8s 组件，而是独立的通用运行时（Docker 底层也是它），通过 CRI Plugin 接入 K8s；kubelet 发出 CRI 请求后，containerd 内部如何翻译、准备 rootfs、经 shim 落到 runc，见 [containerd](/docs/CS/Container/k8s/containerd.md)。另一轻量实现 CRI-O 的定位与机制见 [CRI-O](/docs/CS/Container/k8s/CRI-O.md)。
-
-此外，Kubernetes 官方提供命令行工具（CLI），用户通过 [kubectl](/docs/CS/Container/k8s/kubectl.md) 以命令行方式与 API Server 通信，协议为 HTTP/JSON。K8s 系统使用 client-go 作为 Go 语言的官方编程式客户端库，提供对 API Server 的交互访问，其它组件与 apiserver 的通信也基于 client-go 实现。
-
-## Resource
-
-Kubernetes 是一套"以 API 为核心"的基础设施：所有概念都被抽象成资源（Resource），不同资源承担不同职责；对资源的操作都通过 API 完成，kube-apiserver 提供一系列 REST API 来完成资源的增删改查。换句话说，REST API 是 K8s 的骨架，集群里的一切都被视为 API 对象。
-
-K8s 源码中，所有 API 资源都由 `APIGroup`、`APIVersions`、`APIResource` 三个数据结构承载。执行 `kubectl api-versions -v 10` 可以查看全部 API 版本与 HTTP 请求的详细信息。
+说 K8s 是"以 API 为核心"的基础设施，不是修辞。Pod、Service、ConfigMap、你自己注册的 CRD，全都是 API 对象，读写都走 apiserver 的 REST 接口，没有第二条路。源码里这些资源由 `APIGroup`、`APIVersions`、`APIResource` 三个结构承载，`kubectl api-versions -v 10` 能把版本和 HTTP 请求一起打出来。
 
 ### Group Version Resource
 
-在庞大而复杂的系统里，仅有"资源"还不够。Kubernetes 把资源进一步分组并版本化，形成 **Group / Version / Resource** 三级：一个集群支持多个 Group，每个 Group 支持多个 Version，每个 Version 支持多个 Resource，其中部分资源还会拥有自己的 SubResource。例如，写一个 Deployment 的 YAML 时，首行 `apiVersion: apps/v1` 中的 `apps` 就是 Group，`v1` 就是 Version。
+光有"资源"这个概念不够用，K8s 又把资源分组、再版本化，形成 Group / Version / Resource 三级：一个集群可以有多个 Group，每个 Group 有多个 Version，每个 Version 有多个 Resource，部分 Resource 还带自己的 SubResource。写 Deployment 时 `apiVersion: apps/v1` 里的 `apps` 是 Group，`v1` 是 Version。
 
-为了区分"对外暴露"与"内部使用"，每个资源至少有两个版本：**外部版本（External Version）** 用于面向用户的请求接口；**内部版本（Internal Version）** 不对外暴露，仅在 apiserver 内部使用。
+对外和对内用的是两套版本。**外部版本**（External Version）面向用户，就是 YAML 里写的那个；**内部版本**（Internal Version）不暴露，只在 apiserver 进程内部流转，跨版本转换都在那里做。
 
 ```go
 type GroupVersionKind struct {
@@ -199,9 +208,9 @@ type GroupVersionResource struct {
 
 ### Kind and Scheme
 
-每种资源类型都有一个具体表示，称为 **Kind**（又称 Object Scheme），分为 Object / List / Simple 三类。Scheme 则负责 API 对象的序列化与反序列化、Group/Version/Kind 与 Go 结构体之间的类型注册，以及不同版本 Go 结构体之间的转换映射——它是"带版本的 API 与配置"随时间演化的基础。Scheme、NewScheme 的源码与内外版本转换逻辑，见 [资源模型 Resource](/docs/CS/Container/k8s/Resource.md)。
+每种资源类型的具体表示叫 **Kind**（也叫 Object Scheme），分 Object / List / Simple 三类。Scheme 负责的事情比名字听起来多：序列化与反序列化、把 Group/Version/Kind 注册到 Go 结构体、以及不同版本结构体之间的转换映射。内外版本能共存、API 能随时间演化，靠的就是它。Scheme、NewScheme 的实现与转换逻辑见 [资源模型 Resource](/docs/CS/Container/k8s/Resource.md)。
 
-资源在源码中的落点如下：
+资源在源码里的落点：
 
 - 内部定义：有组在 `pkg/apis/<group>/`，无组在 `pkg/apis/core/types.go`
 - 外部版本：有组在 `staging/src/k8s.io/api/<group>/<version>/<resource file>`，无组在 `staging/src/k8s.io/api/core/v1`
@@ -211,7 +220,7 @@ type GroupVersionResource struct {
 
 ### Source Layout
 
-按 Standard Go Project Layout 方案来看 Kubernetes 的工程布局：
+按 Standard Go Project Layout 看 Kubernetes 的工程布局：
 
 | 目录 | 说明 |
 | --- | --- |
@@ -220,89 +229,140 @@ type GroupVersionResource struct {
 | staging | 核心库暂存目录，该目录下的核心包多以软链接的方式链接到 `vendor/k8s.io` 目录 |
 | vendor / api / build / test / docs / hack / third_party / plugin / translations / CHANGELOG | 其余标准目录（从略） |
 
-K8s 各组件的 `main` 入口结构风格高度一致。
+各组件的 `main` 入口结构风格高度一致，读懂一个就能猜到其余的写法。
 
 ## Pod
 
-Pod 是 K8s 的最小调度单元。它并非内核里的实体，而是一个逻辑概念——一组共享了部分资源的容器。Kubernetes 真正处理的，依旧是宿主机上 Linux 容器的 Namespace 与 Cgroups，并不存在一道名为"Pod"的隔离边界。具体来说：同一个 Pod 里的容器共享同一个 Network Namespace，并可以声明共享同一个 Volume。
+Pod 是 K8s 的最小调度单元，但它在内核里不存在。它是一组共享了部分资源的容器的逻辑集合，K8s 真正摆弄的仍然是宿主机上的 namespace 与 cgroup，没有一道名为 Pod 的隔离边界。同一个 Pod 内的容器共享 Network Namespace，也可以声明共享 Volume。
 
-pause（infra）容器是 Pod 的"地基"：它永远是 Pod 里第一个被创建的容器，用户定义的容器通过 Join 它的 Network Namespace 与之关联。infra 容器占用极少资源，使用的是一个用汇编编写、永远处于"暂停"状态的特殊镜像 `k8s.gcr.io/pause`（解压后仅 100~200 KB）。Pod 这种"超亲密关系"容器的设计思想，本质上是建议：当你想在一个容器里跑多个功能并不紧密相关的应用时，应优先考虑把它们描述成一个 Pod 里的多个容器。
+pause（infra）容器是这套假设的地基：它是 Pod 里第一个被创建的容器，业务容器通过 join 它的 Network Namespace 与之关联，所以 Pod 里所有容器看见的是同一张网卡、同一个 localhost。v1.37 有一处变化值得知道：pause 镜像不再由 kubelet 的 `--pod-infra-container-image` 指定，选择权交给了运行时的 CRI 配置（containerd 里是 `sandbox_image`），换 kubelet 不再连带换沙箱镜像。
 
-两类典型模式：
+两种常见用法：
 
-- **Init 容器 + 普通容器**：以 WAR 包 + Tomcat 为例，把 WAR 包做成 Init Container、Tomcat 做成普通容器，二者作为同一 Pod 的两个容器"组合"在一起，绕开了"改 WAR 就要重做镜像"或"维护分布式存储挂载"的两难。
-- **sidecar**：以日志收集为例，应用容器把日志写到 `/var/log`，同 Pod 的 sidecar 容器挂载同一个 Volume，持续把日志转发到 MongoDB / Elasticsearch。
+- **Init 容器 + 普通容器**。WAR 包放 Init Container、Tomcat 放普通容器，二者同属一个 Pod。这样改 WAR 不用重做镜像，也不必为了共享文件去维护一套分布式存储。
+- **sidecar**。应用把日志写到 `/var/log`，同 Pod 的 sidecar 挂同一个 Volume，持续把日志转发出去。
 
-凡是调度、网络、存储以及安全相关的属性，基本都是 Pod 级别的；凡是与容器 Linux Namespace 相关的属性，也一定是 Pod 级别的——这些属性描述的都是"机器"这个整体，而非里面运行的"程序"。
+凡是调度、网络、存储、安全相关的属性，基本都是 Pod 级的；凡是与 Linux Namespace 相关的属性，也一定是 Pod 级的。这些属性描述的是"机器"这个整体，不是里面跑的那个程序。这也是为什么 K8s 不理会"一个容器一个进程"的教条：它假装 Pod 是一台小机器，机器上跑几个进程当然可以。
 
-Pod 里主要包含三类容器：Init 容器、普通容器、临时容器（Ephemeral Containers），分别对应 `InitContainers`、`Containers`、`EphemeralContainers`。Pod 的声明（PodSpec）、生命周期状态（Pending / Running / Succeeded / Failed / Unknown 及其细分 Conditions）、探针（启动/存活/就绪）、QoS 分级（Guaranteed / Burstable / BestEffort）与优雅终止，以及 kubelet 侧 `syncPod` 的调谐流程与容器启停的源码，全部在 [Pod](/docs/CS/Container/k8s/Pod.md) 中展开。
+Pod 里主要放三类容器：Init 容器、普通容器、临时容器（Ephemeral Containers），分别对应 `InitContainers`、`Containers`、`EphemeralContainers`。PodSpec 的完整字段、生命周期状态（包括 kubelet 算出来的 phase 与真正决定可用性的 Conditions）、三种探针、QoS 分级、优雅终止，以及 kubelet 侧 `syncPod` 的调谐流程，都在 [Pod](/docs/CS/Container/k8s/Pod.md) 里展开；探针本身的实现单独成篇，见 [Probe](/docs/CS/Container/k8s/Probe.md)。
 
-## Workload Management
+Pod 的行为还受两块与业务代码无关的字段支配：配置注入，由 [ConfigMap / Secret](/docs/CS/Container/k8s/Config.md) 把配置从镜像里摘出来（注意 Secret 默认只是 base64，不是加密）；资源声明，见下一节。
 
-K8s 对"怎么跑应用"的回答不是单个对象，而是五个控制器各自对 Pod 的身份、顺序与生命周期做出不同假设：Deployment 以 ReplicaSet 为版本单位做滚动替换，StatefulSet 直接管理 Pod 与 PVC 并保证稳定序号和 DNS，DaemonSet 绕过调度器给每个合格节点放一个 Pod，Job 管"成功 N 次"，CronJob 只是按 cron 表达式生成 Job 的薄壳。
+## Workloads
 
-"会用"与"懂"的差距通常落在三处：**默认值**（`replicas=1`、`maxSurge`/`maxUnavailable=25%`、`backoffLimit=6`、`progressDeadlineSeconds=600`）、**滚动更新的算式**（`maxSurge` 向上取整、`maxUnavailable` 向下取整，两者都算成 0 时 `maxUnavailable` 被抬到 1）、以及**超时不会自动回滚**（`progressDeadline` 只把失败写进 condition）。逐条源码核对见 [工作负载控制器](/docs/CS/Container/k8s/Workloads.md)，ReplicaSet 与 Job 的调谐细节另见 [ReplicaSetController](/docs/CS/Container/k8s/ReplicaSetController.md)、[jobController](/docs/CS/Container/k8s/jobController.md)。
+"怎么跑应用"这个问题，K8s 交给五个控制器回答。它们各自对 Pod 的身份、顺序和生命周期做了不同假设：Deployment 以 ReplicaSet 为版本单位做滚动替换，副本是可互换的；StatefulSet 直接管 Pod 与 PVC，保证稳定序号和 DNS，副本是有身份的；DaemonSet 绕过调度器，每个合格节点放一个；Job 管"成功 N 次"；CronJob 只是按 cron 表达式生成 Job 的薄壳。
 
-## Network Management
+会用和懂之间隔着的就是三件事。一是默认值：`replicas=1`、`maxSurge`/`maxUnavailable` 各 25%、`backoffLimit=6`、`progressDeadlineSeconds=600`。二是滚动更新的算式：`maxSurge` 向上取整、`maxUnavailable` 向下取整，两者都算成 0 时 `maxUnavailable` 会被抬到 1。三是超时不会自动回滚：`progressDeadline` 到点只把失败写进 condition，回滚得自己动手。
 
-[Kubernetes 网络模型](/docs/CS/Container/k8s/net.md) 设计的一个基本原则是：每个 Pod 都拥有一个独立的 IP 地址，并假定所有的 Pod 都在一个可以直接联通、扁平的网络空间。
-
-这条链路在实现上被切成两段：**Pod 网络的建立权交给了容器运行时**——kubelet 只发 CRI 的 `RunPodSandbox`，CNI 插件由 containerd / CRI-O 调用，`pkg/kubelet/network/` 在 v1.36 只剩 DNS 相关代码；**Service 网络的实现权在 kube-proxy**，它把 Service/EndpointSlice 翻译成内核规则，数据面在 iptables / IPVS / nftables 三者中选一（v1.36 默认仍是 iptables）。一个报文从出 netns、命中规则、DNAT 到 conntrack 反向还原的完整旅程见 [K8s 网络](/docs/CS/Container/k8s/net.md)。
-
-南北向的七层入口则是另一条演进线：Ingress 之后的新标准是 [Gateway API](/docs/CS/Container/k8s/Gateway_API.md)——把 Gateway（平台侧）与 Route（应用侧）按角色拆开、路由语义可移植，ingress-nginx 终止维护后的官方迁移方向即此；旧模型的能力边界与灰度写法见 [Ingress](/docs/CS/Container/k8s/Ingress.md)。
-
-## Resource Management
-
-资源管理围绕 `requests` / `limits` 两个声明展开：requests 决定调度放置，limits 由 [Cgroup](/docs/CS/OS/Linux/cgroup.md) 强制执行。由此推导出 Guaranteed / Burstable / BestEffort 三档 QoS，它是**内核 OOM killer** 挑 victim 的依据（经 `oom_score_adj`），详见 [Pod 资源与 QoS](/docs/CS/Container/k8s/Pod.md?id=resources-and-qos)。
-
-注意不要把 OOM killer 与 kubelet 驱逐混为一谈：**kubelet 的节点压力驱逐排序并不看 QoS**，而是按"是否超过 request → priority → 绝对用量"排序。节点侧的保障机制（资源预留、驱逐阈值与两套 eviction 的分野）见 [驱逐](/docs/CS/Container/k8s/Eviction.md)。
+逐条源码核对见 [工作负载控制器](/docs/CS/Container/k8s/Workloads.md)，ReplicaSet 与 Job 的调谐骨架另见 [ReplicaSetController](/docs/CS/Container/k8s/ReplicaSetController.md)、[jobController](/docs/CS/Container/k8s/jobController.md)。副本数怎么扛住节点维护这类主动驱逐，是另一个话题，靠 [PDB](/docs/CS/Container/k8s/PDB.md) 约束，不是靠控制器。
 
 ## Scheduling
 
-调度由 kube-scheduler 完成：先 predicates（预选）过滤不可用节点，再 priorities（优选）打分选出最优节点，调度框架支持以插件方式扩展每个阶段。详见 [scheduler](/docs/CS/Container/k8s/scheduler.md)。
+kube-scheduler 的职责窄到只有一句：给还没绑定的 Pod 挑一个 nodeName。它不管上层业务，也不管 Pod 起来之后能不能正常服务。
+
+网上还在流传"先 predicates 预选、再 priorities 优选"的说法，那是 1.15 之前的事。从 1.15 起调度算法改成了 **Scheduling Framework**，预选优选被拆成 PreFilter / Filter / PostFilter / PreScore / Score 等一串有序的扩展点，插件可以在任意阶段增删，抢占和提名也走同一套框架。今天读源码应该从框架入手，按两阶段去理解会处处对不上。
+
+Pod 卡在 Pending 时，找的是哪个 Filter 插件返回了 Unschedulable：资源不够、亲和性不满足、污点未容忍、PVC 没绑定，都会在这里留下拒绝理由。调度队列、缓存快照、绑定流程、抢占的完整拆解见 [scheduler](/docs/CS/Container/k8s/scheduler.md)。
+
+## Compute Resources and QoS
+
+资源管理就两个声明：`requests` 决定调度时给你留多少，`limits` 交给 [Cgroup](/docs/CS/OS/Linux/cgroup.md) 强制执行。这两个值是否相等，顺手决定了 Guaranteed / Burstable / BestEffort 三档 QoS，而 QoS 档位是内核 OOM killer 挑 victim 的依据（通过 `oom_score_adj`）。细节见 [Pod 资源与 QoS](/docs/CS/Container/k8s/Pod.md?id=resources-and-qos)。
+
+这里有个常被混为一谈的地方：kubelet 的节点压力驱逐排序并不看 QoS，它按"是否超过 request → priority → 绝对用量"排序。内核 OOM 与 kubelet 驱逐是两套机制，触发者、执行者、日志位置都不同，节点侧的预留与阈值见 [驱逐](/docs/CS/Container/k8s/Eviction.md)。
+
+CPU 和内存之外的硬件走另一套模型。GPU 这类设备由 [DevicePlugin](/docs/CS/Container/k8s/DevicePlugin.md) 登记成扩展资源（`nvidia.com/gpu`），调度器只认"还剩几个"，怎么切分是节点侧的黑盒；[DRA](/docs/CS/Container/k8s/DRA.md) 把它换成声明式对象，Pod 可以写"我要什么属性的设备"，自 1.34 GA 后已是主线方案。
+
+## Networking
+
+K8s 网络模型只有一条假设：每个 Pod 一个独立 IP，所有 Pod 处在同一个扁平、可直接互通的空间里。实现上这条假设被切成两段，权力也分了两次。
+
+Pod 建网的权力在容器运行时。kubelet 只发 CRI 的 `RunPodSandbox`，CNI 插件由 containerd / CRI-O 去调，v1.36 起 kubelet 代码树里只剩 DNS 相关逻辑，`/etc/hosts` 也由它负责。所以"Pod 网络不通报 CNI"是对的，"报 kubelet 网络插件"就找错地方了。[CNI](/docs/CS/Container/k8s/CNI.md) 讲插件标准与 Flannel / Calico / Cilium 的取舍，[Pod 网络](/docs/CS/Container/k8s/net.md) 讲从 API 对象到 veth 的完整过程。
+
+Service 的实现权在 kube-proxy。它把 Service 与 EndpointSlice 翻译成 iptables / IPVS / nftables 规则，自己不碰任何报文；v1.36 的默认模式仍是 iptables，nftables 虽然 1.33 就 GA 了，把它设成默认是另一个 KEP，1.37 才起步。虚拟 IP 怎么变成内核规则、报文怎么命中规则再被 DNAT、conntrack 怎么把无状态规则变成有状态，见 [K8s 网络](/docs/CS/Container/k8s/net.md)；[Service](/docs/CS/Container/k8s/Service.md) 讲服务发现与四种类型。
+
+南北向的七层入口在换代。Ingress 的能力边界靠 annotation 撑，基础设施路由与应用路由挤在同一个对象里；[Gateway API](/docs/CS/Container/k8s/Gateway_API.md) 把 Gateway（平台侧）与 Route（应用侧）按角色拆开，路由语义可移植。2026 年 3 月 ingress-nginx 终止维护之后，官方给出的迁移方向就是它。旧模型怎么用、灰度怎么写，见 [Ingress](/docs/CS/Container/k8s/Ingress.md)。
+
+东西向的管控是另一个维度。[NetworkPolicy](/docs/CS/Container/k8s/NetworkPolicy.md) 只是声明，能不能生效取决于 CNI 实现，写了不生效也不报错；再往上做流量治理、mTLS 与遥测，就进入 [服务网格](/docs/CS/Container/k8s/ServiceMesh.md) 的地盘，代价是每个 Pod 多一个容器和一层网络栈。
+
+## Storage
+
+存储分两层抽象。**Volume** 是 Pod 级的，随 Pod 生灭（emptyDir）或独立于 Pod 存在（hostPath、PV）；**PV / PVC / StorageClass** 是声明式的供给：用户只声明"要多大、什么访问模式"，StorageClass 触发动态供给建出 PV，把"怎么用"和"谁提供"解耦。
+
+从一个 PVC 到容器里的一个目录，要穿过四个执行体：PV controller、AttachDetach controller、kubelet 的 VolumeManager、kuberuntime。中间的交接不走 RPC，全靠 etcd 里的对象（PVC annotation、VolumeAttachment、Node.Status）互相 watch 接力。这么设计的代价是 Pod 拿到卷总要等往返，好处是四方彻底解耦，任何一方重启都不影响别人接着干。三段链路见 [持久化存储](/docs/CS/Container/k8s/Storage.md)。
+
+集群状态自身的持久化是另一回事：所有 API 对象怎么分层落进 etcd、watch 怎么工作，见 [etcd](/docs/CS/Container/k8s/etcd.md)。
 
 ## Scaling
 
-Pod 数量由扩缩容机制动态决定：手动用 `kubectl scale`；自动由 HPA 根据 `期望副本数 = ceil(当前副本数 × 当前平均利用率 / 目标利用率)` 调整副本数，配合 VPA（纵向调整 requests/limits）与 Cluster Autoscaler（Node 池扩缩）构成完整的弹性体系。原理、冷却期、指标类型与实战案例见 [扩缩容与 HPA](/docs/CS/Container/k8s/Scaling.md)。
+手动扩缩容就是 `kubectl scale`。自动的三层各管一段：HPA 按 `期望副本数 = ceil(当前副本数 × 当前平均利用率 / 目标利用率)` 算副本数，带冷却期和抖动抑制；VPA 调 requests / limits；Cluster Autoscaler 加减节点。它们是串联而非并列的关系：HPA 要副本，副本要节点，最后才轮到 CA 去要机器。公式里的每个参数、指标类型与常见坑见 [扩缩容与 HPA](/docs/CS/Container/k8s/Scaling.md)。
 
-## Storage Management
+## Object Lifecycle
 
-K8s 存储分为两层抽象：
+创建是一条链路，删除不是。`DELETE` 只做第一件事：给对象打上 `metadata.deletionTimestamp`，后面由 apiserver、garbage collector、kubelet 三方接力，最后一个摘掉 finalizer 的组件才让对象真正从 etcd 里消失。所以"删比建慢"不是性能问题，而是协议形状的问题。一个 Pod 卡在 `Terminating`，可能卡在三段里的任意一段：finalizer 没清干净、`foregroundDeletion` 还在等 GC 删依赖、kubelet 还在停容器。三个卡点各自对应什么症状，见 [删除与级联](/docs/CS/Container/k8s/Deletion.md)。
 
-- **Volume**：Pod 级存储，随 Pod 生命周期（emptyDir）或独立于 Pod（hostPath、PV）；
-- **PV / PVC / StorageClass**：声明式存储供给——用户只声明 PVC（要多少、什么模式），StorageClass 触发动态供给创建 PV，解耦"存储使用"与"存储实现"。
+级联同样不是一棵硬编码的树。对象之间用 `metadata.ownerReferences` 声明所有权，GC 在删除那一刻按当时的引用关系现算一遍，所以同一个 Deployment 在不同时刻删，展开的树可以不一样。所以卡住时先查的是 finalizer 和 ownerReferences，翻 apiserver 日志没有用。
 
-从 PVC 到容器里一个目录，这条链路要穿过四个执行体（PV controller → AttachDetach controller → kubelet VolumeManager → kuberuntime），中途经由 etcd 做两次异步交接。完整过程见 [持久化存储](/docs/CS/Container/k8s/Storage.md)。
+"被驱逐"是三条互不相干的路径，混着谈是排障时最常见的误判：污点驱逐由 controller-manager 里的 nodelifecycle 控制器执行，节点压力驱逐由 kubelet 在本地执行且不经过 apiserver，只有第三条 Eviction API（`kubectl drain`、descheduler 用的那个）带 PDB 检查。PDB 只挡第三条，所以"配了 PDB 还是被删"多半是前两条干的，机制见 [驱逐](/docs/CS/Container/k8s/Eviction.md)，闸门本身在 [PDB](/docs/CS/Container/k8s/PDB.md)。
 
-集群状态的持久化（所有 API 对象的存储分层与 watch 机制）见 [etcd](/docs/CS/Container/k8s/etcd.md)。
+还有一个容易误信的兜底：PodGC 确实会回收卡住的 Terminating Pod，但只对带 out-of-service 污点且 NotReady 的节点生效（`gcTerminating`），普通节点上挂着的它不管。另外名字里都叫 GC 的两套机制也不相干：一套回收容器与镜像（kubelet 本地），一套回收 API 对象（controller-manager 的级联删除），前者见 [节点侧 GC](/docs/CS/Container/k8s/GC.md)。
 
-## Others
+## Node Lifecycle
 
-K8s 集群是一个具有严格 [acl](/docs/CS/Container/k8s/acl.md) 控制机制的安全系统。
+节点上线时自己还没有任何凭据：先用 bootstrap token 换一张 CSR，审批通过后拿到 kubelet 的客户端证书，之后在证书生命周期的 70%~90% 处自动轮换。三套信任根（组件证书、ServiceAccount token、Pod 证书）的分工见 Security and Identity。
 
-这套控制机制背后是**三套彼此独立的身份体系**：组件/节点用 x509 客户端证书（信任根是集群 CA）、工作负载用 ServiceAccount JWT（签发与校验都在 apiserver 内部，与集群 CA 无关）、v1.36 起还有 Beta 中的 Pod 证书。节点首次加入时的"鸡生蛋"问题由 bootstrap token 解决，日常则由证书 70%~90% 生命周期处的自动轮换维持。完整链路见 [身份与证书](/docs/CS/Container/k8s/Identity.md)。
+之后是心跳。kubelet 每 10s 续一次 Node Lease，租期 40s；而判断节点失联用的是 `nodeMonitorGracePeriod`，默认 **50s**，不是常被引用的 40s。这个值不是随手取的，它必须大于 HTTP2 ping 的 30s 加读空闲的 15s，否则一条"慢但活着"的连接会被误判成死节点。
 
-入口侧的另一道防线是过载保护：apiserver 不再只用两个粗粒度信号量挡流量，而是用 APF 把 600 个总并发按 FlowSchema 分类、按 PriorityLevel 分份额，排队靠 shuffle sharding 隔离租户、靠虚拟时钟保证公平，空闲优先级还会把并发自动借给繁忙者。watch 只在初始化阶段占席位，kubelet 心跳与 leader election 各有独立优先级，过载时不会被业务流量挤死。完整机制见 [APF](/docs/CS/Container/k8s/APF.md)。
+节点被判成 NotReady 之后，nodelifecycle 控制器给它打上 `node.kubernetes.io/not-ready` 或 `unreachable` 的 `NoExecute` 污点，而 Pod 默认带着 `tolerationSeconds=300`。所以从节点掉线到控制面开始删 Pod，中间还有五分钟。如果是网络分区而不是宕机，旧 Pod 这时候可能还在跑，双写风险就出在这个窗口里。
 
-容器运行时链路（kubelet → CRI → containerd → shim → runc）见 [containerd](/docs/CS/Container/k8s/containerd.md)。部署工具链：[kubeadm](/docs/CS/Container/k8s/kubeadm.md) 负责引导集群，[Helm](/docs/CS/Container/k8s/Helm.md) 负责应用包管理，日常操作见 [kubectl](/docs/CS/Container/k8s/kubectl.md)，故障排查速查见 [Issues](/docs/CS/Container/k8s/Issues.md)。
+维护动作分两级：`cordon` 只把节点标成 unschedulable，挡住新 Pod，存量不动；`drain` 才是真的赶人，而且走 Eviction API，会被 PDB 拦。退役是 `kubectl delete node`，Node 对象一没，挂在上面的 Pod 就成了孤儿，由 PodGC 的 `gcOrphaned` 收走，隔离期 40s，不用等那台机器回来。版本上只有一条硬规则：kubelet 不能比 apiserver 新，也不能跨小版本跳，顺序与 etcd 快照的时机见 [升级与版本偏移](/docs/CS/Container/k8s/Upgrade.md)。
 
-K8s 的 API 本身是开放可扩展的：CRD 让你在不改 apiserver 的前提下注册新类型，Controller/Operator 把运维知识写成调谐循环，聚合 apiserver 与准入 Webhook 分别扩展"资源从哪来"和"写入前怎么校验"。四类扩展点的分工、失败模式（`failurePolicy: Fail` 会直接卡住写请求）与 v1.36 中 GA 的 ValidatingAdmissionPolicy / MutatingAdmissionPolicy 见 [扩展机制](/docs/CS/Container/k8s/Extension.md)。
+## Extensibility
 
-集群"跑起来"之后要回答三个问题：出了什么问题、为什么慢、请求经过了哪。指标侧 kubelet 暴露 `/metrics`、`/metrics/cadvisor`、`/metrics/resource` 三组端点，metrics-server 只取资源核算那一组，完整监控栈另走 Prometheus；日志落在 `/var/log/pods` 并按 10Mi × 5 轮转；链路追踪统一走 OTLP。三条链路的采集点、指标 API 的分层（`metrics.k8s.io` / `custom.metrics.k8s.io` / `external.metrics.k8s.io`）与常见反模式见 [可观测性](/docs/CS/Container/k8s/Observability.md)。
+K8s 的内建对象总有不够用的一天，所以它把扩展点也做成了 API。四类扩展复杂度依次上升：CRD 在不改 apiserver 的前提下注册新类型，只是多了个 GVK 与存储；Controller / Operator 在此之上加调谐逻辑，得自己起进程；聚合 apiserver 提供完整的 REST 能力（含子资源、watch、protobuf）；准入 Webhook 守在写入路径上做校验或改写。
 
-最后，YAML 怎么进集群也在演进：从 CI 里 `kubectl apply` 的 push 模型，转向集群内 agent 持续拉取 Git 的 pull 模型。GitOps 的关键不是工具，而是"Git 是唯一期望状态来源、集群内只有一个写入者"这两条约束，Argo CD / Flux 只是它的两种实现；漂移纠正、渐进式发布与 Secret 入库的取舍见 [GitOps 交付](/docs/CS/Container/k8s/GitOps.md)。
+准入这一层近年往进程内搬了不少。ValidatingAdmissionPolicy 从 1.30 起 GA，1.36 时 feature gate 已经移除，属于无条件可用；MutatingAdmissionPolicy 在 1.36 GA 并默认开启，把"补默认值、加标签"这类简单 mutation 从 webhook 服务搬回 apiserver，少一个故障点。扩展点也会自伤：`failurePolicy: Fail` 的 webhook 挂掉会直接卡住写请求，这类事故比想象中常见。四类扩展的分工与失败模式见 [扩展机制](/docs/CS/Container/k8s/Extension.md)。
 
-## Summary
+## Security and Identity
 
-K8s 改变了传统的应用部署发布方式，为容器化的应用服务提供了灵活方便的容器编排、容器调度与简单的服务发现机制，但也缺少更丰富、更细粒度的服务治理能力。
+每个请求进 apiserver 都要过三道关卡：认证确认你是谁，授权确认你能做什么，准入再看一眼对象合不合规，任何一道失败就拒绝。三道关卡都在 apiserver 内部，顺序与实现见 [acl](/docs/CS/Container/k8s/acl.md)。
+
+身份有三套，各有各的签发者和生命周期，混在一起谈是最常见的混乱来源。组件与节点用 x509 客户端证书，信任根是集群 CA；工作负载用 ServiceAccount JWT，签发和校验都在 apiserver 内部，跟集群 CA 没有关系；v1.37 起 Pod 证书 GA，工作负载可以直接申请 x509 证书挂进自己的文件系统。节点第一次加入时的鸡生蛋问题由 bootstrap token 解决，之后靠证书在 70%~90% 生命周期处自动轮换。三套信任根的对照见 [身份与证书](/docs/CS/Container/k8s/Identity.md)。
+
+入口侧还有一道不是安全、但同样在保护 apiserver 的防线：过载保护。早期只有读、写两个并发信号量（默认 400 与 200），一个失控的 controller 就能把它们占满，把 kubelet 心跳和 leader election 饿死。APF 把同样的 600 个并发按 FlowSchema 分类、按 PriorityLevel 切份额，排队用 shuffle sharding 隔离租户、用虚拟时钟保证公平，空闲优先级还会把余量借给别人。机制见 [APF](/docs/CS/Container/k8s/APF.md)。
+
+落到工作负载上，还有 [Pod Security Standards](/docs/CS/Container/k8s/PodSecurity.md) 的三档基线（Privileged / Baseline / Restricted），由命名空间标签强制执行，它是已被移除的 PSP 的正统替代。
+
+## Observability and Troubleshooting
+
+集群跑起来之后，运维要回答三个问题：出了什么问题、为什么慢、请求经过了哪些地方。指标侧 kubelet 暴露 `/metrics`、`/metrics/cadvisor`、`/metrics/resource` 三组端点，metrics-server 只取资源核算那一组，完整的监控栈另走 Prometheus；日志落在 `/var/log/pods`，按 10Mi × 5 轮转；链路追踪统一走 OTLP。指标 API 本身还分三层（`metrics.k8s.io`、`custom.metrics.k8s.io`、`external.metrics.k8s.io`），分层原因与常见反模式见 [可观测性](/docs/CS/Container/k8s/Observability.md)。
+
+三条管线之外还有一类东西经常被当成日志用，其实不是：[Events](/docs/CS/Container/k8s/Events.md) 是 API 对象，能被 watch、会占 etcd 写入、默认只保留 1 小时，适合定位"刚刚发生了什么"，不适合事后考古。节点本地回收容器与镜像的机制是 [GC](/docs/CS/Container/k8s/GC.md)，它和对象级联删除是两套不相干的 GC；而"删了半小时还卡在 Terminating"要看 [删除与级联](/docs/CS/Container/k8s/Deletion.md)。
+
+按症状查的速查表在 [Issues](/docs/CS/Container/k8s/Issues.md)：Pod 状态异常、节点异常、网络不通、组件失联、证书问题五类，排查顺序永远是 Events → 容器日志 → 组件日志。
+
+## Delivery
+
+Helm 解决的是同一套应用在 dev / staging / prod 之间参数不同、以及几十个对象要作为一个整体安装和回滚的问题。Chart 是打包格式，Release 是版本化实例，`helm rollback` 的可信度建立在 revision 上，见 [Helm](/docs/CS/Container/k8s/Helm.md)。
+
+YAML 怎么进集群也在换代。过去是 CI 里 `kubectl apply` 的 push 模型，现在更多是集群内 agent 持续拉 Git 的 pull 模型。[GitOps](/docs/CS/Container/k8s/GitOps.md) 的关键约束只有两条：Git 是期望状态的唯一来源，集群内只有一个写入者。Argo CD 和 Flux 只是这两条约束的两种实现，漂移纠正、渐进式发布、Secret 要不要入库，都是这两条约束的推论。
+
+日常操作还是靠 [kubectl](/docs/CS/Container/k8s/kubectl.md)，集群引导与升级靠 [kubeadm](/docs/CS/Container/k8s/kubeadm.md)。
+
+## Limits
+
+K8s 擅长的是让一堆机器看起来像一台、让应用按声明慢慢收敛。它不做的事也很清楚。
+
+细粒度的服务治理要另找地方：超时、重试、熔断、按流量比例灰度，这些在 K8s 原生对象里没有，要么靠 Ingress Controller 的 annotation，要么交给服务网格。有状态中间件的运维语义（数据库的备份恢复、主从切换、版本升级顺序）K8s 只提供原语，剩下的是 Operator 的活。CRD 加得越多，集群越像一套自研平台，升级时越要自己兜底。
+
+这些不是缺陷，是分工。把它当操作系统用，别当应用服务器用。
 
 ## Links
 
 - [K8s 架构与四条主链路](/docs/CS/Container/k8s/Architecture.md)
+- [Pod](/docs/CS/Container/k8s/Pod.md)
 - [工作负载控制器](/docs/CS/Container/k8s/Workloads.md)
-- [扩展机制](/docs/CS/Container/k8s/Extension.md)
-- [可观测性](/docs/CS/Container/k8s/Observability.md)
-- [GitOps 交付](/docs/CS/Container/k8s/GitOps.md)
+- [scheduler](/docs/CS/Container/k8s/scheduler.md)
+- [持久化存储](/docs/CS/Container/k8s/Storage.md)
 - [容器知识地图](/docs/CS/Container/README.md)
 
 ## References

@@ -88,22 +88,12 @@ Paxos 节点必须知道"多数派"是多少个 acceptor。算法分两个阶段
 
 acceptor 接受提案后，该值**被多数派接受即视为选中**（chosen）。一个 proposer 可随时放弃某个提案而不影响正确性——即使相关请求在放弃后很久才到达也无妨；若 acceptor 因已收到更高编号 prepare 而忽略请求，它应顺手通知 proposer 放弃，这是不影响正确性的性能优化。
 
-```dot
-digraph basic_paxos {
-    rankdir=TB;
-    node [shape=box, style=rounded];
+![Basic Paxos 两阶段](img/paxos-two-phase.svg)
 
-    P  [label="Proposer"];
-    A  [label="Acceptors (majority)"];
-    L  [label="Learners"];
+图读法：Phase 1 走上面两条走廊，Phase 2 走下面两条；promise 回报已接受的最大提案，accept 的 v 必须取其中的最大值。
 
-    P -> A [label="Phase 1: prepare(n)"];
-    A -> P [label="promise: 不再接受 < n\n返回已接受的最大编号提案"];
-    P -> A [label="Phase 2: accept(n, v)\nv = 最大已接受值 或 任意"];
-    A -> P [label="accepted"];
-    A -> L [label="通知已选中的值"];
-}
-```
+> [!TIP]
+> 多 Proposer 并存只会引起编号竞争与重试；A→L 的通知不是协议步骤，Learner 通常主动查询。
 
 ### A Worked Conflict
 

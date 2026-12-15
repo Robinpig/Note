@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="552" viewBox="0 0 680 552" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Nacos 分层 · 一个进程，四层装配</title>
+  <rect x="0" y="0" width="680" height="552" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="552" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">Nacos 分层 · 一个进程，四层装配</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">自上而下是调用方向，自下而上是支撑方向；插件层是唯一可替换的一层</text>
+  <text x="40" y="74" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">用户层 User · 谁在用</text>
+  <rect x="40" y="82" width="293" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="293" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="313" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(315.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12s3.4-5.6 9.2-5.6S21.2 12 21.2 12s-3.4 5.6-9.2 5.6S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.6"/></g>
+  <text x="186" y="104" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">console + console-ui-next</text>
+  <text x="186" y="118" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">控制台 Web UI</text>
+  <rect x="347" y="82" width="293" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="347" y="82" width="293" height="52" rx="9.5"/></clipPath>
+  <rect x="347.8" y="82" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="494" y="104" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">client / OpenAPI</text>
+  <text x="494" y="118" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">HTTP :8848 + gRPC :9848</text>
+  <path d="M340 134 L340 158" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="392" y="151" font-size="10.0" fill="#8C97A6" text-anchor="middle">HTTP / gRPC</text>
+  <text x="40" y="176" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">业务层 Business · 两套子系统</text>
+  <rect x="40" y="184" width="293" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp3"><rect x="40" y="184" width="293" height="56" rx="9.5"/></clipPath>
+  <rect x="40.8" y="184" width="3.6" height="56" fill="#3E82F7" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="313" y="190" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(315.3,192.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.3"/></g>
+  <text x="186" y="202" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">naming</text>
+  <text x="186" y="216" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">服务发现</text>
+  <text x="186" y="228" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">临时实例 AP / 持久实例 CP</text>
+  <rect x="347" y="184" width="293" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp4"><rect x="347" y="184" width="293" height="56" rx="9.5"/></clipPath>
+  <rect x="347.8" y="184" width="3.6" height="56" fill="#3E82F7" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="190" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,192.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M9.2 6.5h11M9.2 12h11M9.2 17.5h11"/><path d="M4.4 6.5h.1M4.4 12h.1M4.4 17.5h.1"/></g>
+  <text x="494" y="202" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">config</text>
+  <text x="494" y="216" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">配置中心</text>
+  <text x="494" y="228" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">发布与监听全程 CP</text>
+  <path d="M340 240 L340 264" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="400" y="257" font-size="10.0" fill="#8C97A6" text-anchor="middle">一致性下沉</text>
+  <text x="40" y="282" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">内核层 Core + Consistency · 协议与成员</text>
+  <rect x="40" y="290" width="293" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="290" width="293" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="290" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="313" y="296" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(315.3,298.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
+  <text x="186" y="308" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ProtocolManager</text>
+  <text x="186" y="322" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">AP = Distro / CP = JRaft</text>
+  <text x="186" y="336" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">懒加载 + 双检锁</text>
+  <rect x="347" y="290" width="293" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="347" y="290" width="293" height="58" rx="9.5"/></clipPath>
+  <rect x="347.8" y="290" width="3.6" height="58" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="296" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,298.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g>
+  <text x="494" y="308" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerMemberManager</text>
+  <text x="494" y="322" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">MemberLookup 寻址</text>
+  <text x="494" y="336" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">成员变更事件源</text>
+  <path d="M340 348 L340 372" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="408" y="365" font-size="10.0" fill="#8C97A6" text-anchor="middle">SPI 加载实现</text>
+  <text x="40" y="390" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">插件层 Plugin · 可替换实现</text>
+  <rect x="40" y="398" width="293" height="58" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="398" width="293" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="398" width="3.6" height="58" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="313" y="404" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(315.3,406.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g>
+  <text x="186" y="416" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">persistence 数据源插件</text>
+  <text x="186" y="430" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">MySQL / Derby / PG / Oracle</text>
+  <text x="186" y="444" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">每种方言自带建表脚本</text>
+  <rect x="347" y="398" width="293" height="58" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="347" y="398" width="293" height="58" rx="9.5"/></clipPath>
+  <rect x="347.8" y="398" width="3.6" height="58" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="404" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,406.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g>
+  <text x="494" y="416" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ai / istio / lock</text>
+  <text x="494" y="430" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">AI 注册 · 网格 · 分布式锁</text>
+  <text x="494" y="444" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">3.x 新模块也挂在这层</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="478" width="616" height="58" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="479" width="3" height="56" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,490.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="502" font-size="10.5" fill="#5A6575">读法：箭头只画主链，鉴权（core/plugin 的 SPI）横切所有层，没画成一条线。</text>
+  <text x="82" y="519" font-size="10.5" fill="#5A6575">打假：这四层不是四个 maven 模块。core 与 consistency 是平级模块，业务层才依赖内核层。</text>
+</svg>

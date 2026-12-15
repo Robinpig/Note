@@ -139,54 +139,14 @@ Broker 用 `ConsumerOffsetManager` 维护集群消费的进度（`ConsumerOffset
 
 > 关键交汇点：**两条路径最终都落到 Broker 的 `ConsumerOffsetManager`**——传统路径由 `RemoteBrokerOffsetStore.persistAll` 写入，POP 路径由 `PopBufferMergeService.commitOffset` 在 ck 全部 ack 后写入（见 [PopConsume](/docs/CS/MQ/RocketMQ/PopConsume.md) §4.3）。区别在于推进的**中间机制**：传统靠「队列归属 + 提交 offset」，POP 靠「ck 计时 + 单条 ack」。端到端不丢三道防线见 [MessageLifecycle（消息生命周期）](/docs/CS/MQ/RocketMQ/MessageLifecycle.md)。
 
-```dot
-digraph rebalance_offset_flow {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_rebalance { label="Rebalance (client 侧, 每 20s)";
-    RS [label="RebalanceService\n20s 触发 doRebalance", fillcolor="#cfe8ff", style="filled,rounded"];
-    RB [label="rebalanceByTopic\nCLUSTERING: 排序+allocate\nBROADCASTING: 全队列", fillcolor="#fff2cc", style="filled,rounded"];
-    STRAT [label="AllocateMessageQueueStrategy\nAVG / AVG_BY_CIRCLE /\nCONSISTENT_HASH / CONFIG /\nMACHINE_ROOM / MACHINE_ROOM_NEARBY", fillcolor="#ffe8cc", style="filled,rounded"];
-    PQ [label="ProcessQueue\n(每队列一个)", fillcolor="#d9ead3", style="filled,rounded"];
-  }
-  RS -> RB [label="doRebalance"];
-  RB -> STRAT [label="strategy.allocate"];
-  RB -> PQ [label="dispatchPullRequest\n新增队列"];
-  subgraph cluster_store { label="Offset 双实现";
-    RBROKER [label="RemoteBrokerOffsetStore\n集群: updateOffset→persistAll", fillcolor="#f4cccc", style="filled,rounded"];
-    RLOCAL [label="LocalFileOffsetStore\n广播: offsets.json", fillcolor="#f4cccc", style="filled,rounded"];
-    BROKER [label="ConsumerOffsetManager\noffsetTable: topic@group@queueId", fillcolor="#fce5cd", style="filled,rounded"];
-  }
-  PQ -> RBROKER [label="消费完 updateOffset\n(increaseOnly)"];
-  PQ -> RLOCAL [label="广播本地写"];
-  RBROKER -> BROKER [label="UPDATE_CONSUMER_OFFSET=15\n定时推送"];
-  BROKER -> RBROKER [label="QUERY_CONSUMER_OFFSET=14\n启动时拉取", style=dashed];
-}
-```
+rebalance 与位点存储：
 
-```dot
-digraph traditional_vs_pop {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  subgraph cluster_trad { label="传统 Pull/Push (有状态)";
-    T1 [label="Rebalance 固定队列归属", fillcolor="#cfe8ff", style="filled,rounded"];
-    T2 [label="ProcessQueue + 消费线程池", fillcolor="#d9ead3", style="filled,rounded"];
-    T3 [label="updateOffset 队列级位点", fillcolor="#ffe8cc", style="filled,rounded"];
-    T4 [label="persistAll→ConsumerOffsetManager", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  subgraph cluster_pop { label="POP (无状态, 见 PopConsume)";
-    P1 [label="Broker 轮询分发队列", fillcolor="#cfe8ff", style="filled,rounded"];
-    P2 [label="ck 计时 + 单条 ack", fillcolor="#d9ead3", style="filled,rounded"];
-    P3 [label="Revive 复活 / 重试主题", fillcolor="#ffe8cc", style="filled,rounded"];
-    P4 [label="PopBufferMergeService.commitOffset", fillcolor="#f4cccc", style="filled,rounded"];
-  }
-  T1 -> T2 -> T3 -> T4 [label="队列归属驱动"];
-  P1 -> P2 -> P3 -> P4 [label="ck/ack 驱动"];
-  T4 -> B [label="topic@group@queueId", style=dashed];
-  P4 -> B [label="topic@group@queueId", style=dashed];
-  B [label="ConsumerOffsetManager\n(两条路径最终汇合点)", fillcolor="#fce5cd", style="filled,rounded"];
-}
-```
+![Rebalance 与 offset](img/rmq-rebalance-offset.svg)
+
+图读法：上排是客户端重分队列的四步，中排是集群/广播两种位点存储，二者最终汇集到 broker 的 offsetTable。
+
+> [!TIP]
+> 分配由客户端的 AllocateMessageQueueStrategy 完成，不是 broker 算好推给客户端。
 
 ## 6. 与存储 / 协议衔接
 

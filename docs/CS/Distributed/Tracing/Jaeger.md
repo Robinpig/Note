@@ -89,41 +89,13 @@ service:
 | Kafka + ingester 是独立服务 | 同一二进制换 YAML；`kafka` 既是 exporter 也是 receiver | `config-kafka-collector.yaml` / `config-kafka-ingester.yaml` |
 | 死信队列要新进程 | `jaeger_storage_exporter` 注册成 connector 即带死信输出（RFC 0007） | `components.go` connectors；`storageexporter/factory.go` |
 
-```dot
-digraph jaeger_v2 {
-  rankdir=LR;
-  subgraph cluster_recv {
-    label="Receivers (same binary)";
-    otlp[label="otlp"];
-    thrift[label="jaeger thrift
-(contrib receiver)"];
-    zipkin[label="zipkin"];
-    kafka_in[label="kafka (receiver)"];
-  }
-  subgraph cluster_pipe {
-    label="Collector pipeline";
-    batch[label="batch"];
-    tail[label="tail_sampling /
-adaptive_sampling"];
-    exp[label="jaeger_storage_exporter"];
-  }
-  subgraph cluster_ext {
-    label="Extensions";
-    storage[label="jaeger_storage
-(resolves writer)"];
-    query[label="jaeger_query
-(UI + /api/v3)"];
-  }
-  backend[label="storage backend
-(ES / Cassandra /
-ClickHouse / Badger / memory)"];
+![Jaeger v2 组件图](img/jaeger-v2-components.svg)
 
-  otlp -> batch; thrift -> batch; zipkin -> batch; kafka_in -> batch;
-  batch -> tail -> exp;
-  exp -> storage -> backend;
-  storage -> query[style=dashed];
-}
-```
+图读法：四路协议汇进 batch，经采样加工交给 jaeger_storage 解析后端；右缘走廊是写路径直通后端，虚线是 query 复用 storage。
+
+> [!TIP]
+> 所有组件都在一个进程里，图分三列只是逻辑分层；zipkin receiver 也内嵌。
+
 ## Data Model
 
 Jaeger 模型与 OpenTelemetry trace 模型基本一一对应：

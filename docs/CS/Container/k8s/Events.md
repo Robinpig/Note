@@ -15,38 +15,12 @@ Events 是集群内**对象状态变更**的记录：Pod 调度失败、镜像�
 
 ## Big Picture
 
-```dot
-digraph events {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fb"];
+![事件的聚合、落库与过期](img/events-aggregation.svg)
 
-  subgraph cluster_1 {
-    label="生产端（每个组件进程内）";
-    style=filled; color="#c5d7ef"; fontsize=11;
+图读法：第一行在生产端聚合，第二行落库与过期（自右向左，TTL 是终点），第三行是两种消费方式；跨行箭头只有一条，从 Event REST 指向消费端。
 
-    rec  [label="EventRecorder<br/>Eventf(reason, msg)", fillcolor="#e8f5e9"];
-    brd  [label="EventBroadcaster<br/>eventKey 内存聚合", fillcolor="#fff8e1"];
-    agg  [label="首见 → Create<br/>再现 → Series.Count++<br/>(仅 Patch 一次)", fillcolor="#ffe0b2"];
-  }
-
-  subgraph cluster_2 {
-    label="apiserver";
-    style=filled; color="#f5d9c5"; fontsize=11;
-
-    rest [label="Event REST<br/>TTLFunc → 固定 TTL", fillcolor="#fff8e1"];
-    etcd [label="etcd key TTL<br/>默认 1h 自动过期", fillcolor="#ffd6d6"];
-  }
-
-  cons [label="消费端<br/>kubectl describe / get events<br/>Event Router → Loki/ES", fillcolor="#e3f2fd"];
-
-  rec -> brd;
-  brd -> agg;
-  agg -> rest [label="Create / Patch"];
-  rest -> etcd;
-  rest -> cons [label="List/Watch"];
-  etcd -> etcd [label="TTL 到期删除"];
-}
-```
+> [!TIP]
+> 事件的保留只靠 etcd 的 TTL，没有 GC 也没有控制器负责清理——想长期留存必须外送。
 
 **Why This Shape：为什么把聚合放在客户端而不是 apiserver？** Events 的量级决定了设计。一个大集群每秒可能产生几十上百个事件，其中绝大多数是同一个 Pod 反复重试同一件事（CrashLoopBackOff、BackOff……）。如果把每条都 POST 到 apiserver，etcd 会立刻被"日志"打爆。所以 K8s 把去重的第一道闸放进了 client-go：同一条事件在**客户端内存里**合并成一个计数器，只有首见时发 Create、系列每 6 分钟收尾时发一次 Patch。apiserver 端反而几乎不做任何特殊处理——一个普通的 genericregistry.Store 加一个固定 TTL。
 

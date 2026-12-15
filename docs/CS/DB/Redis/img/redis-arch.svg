@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="556" viewBox="0 0 680 556" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Redis 架构 · 请求路径与后台线程</title>
+  <rect x="0" y="0" width="680" height="556" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="556" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">Redis 架构 · 请求路径与后台线程</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">主链：client → networking → ae → call()；持久化与释放的重活都甩给后台线程</text>
+  <text x="40" y="80" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">接入层</text>
+  <rect x="40" y="88" width="130" height="50" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="88" width="114" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="150" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(152.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+  <text x="105" y="102" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RESP client</text>
+  <text x="105" y="116" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">redis-cli / Jedis</text>
+  <text x="105" y="130" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Lettuce / Redisson</text>
+  <rect x="210" y="88" width="160" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="218" y="88" width="144" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="350" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(352.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="290" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">networking.c</text>
+  <text x="290" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">readQueryFromClient</text>
+  <text x="290" y="132" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">processInputBuffer</text>
+  <path d="M170 113 L210 113" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="162" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">执行层 · 单线程核心</text>
+  <rect x="40" y="170" width="150" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="170" width="134" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="170" y="176" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(172.3,178.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="115" y="194" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">serverCron</text>
+  <text x="115" y="208" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">时间事件 hz=10</text>
+  <rect x="240" y="170" width="160" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="248" y="170" width="144" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="380" y="176" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(382.3,178.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="320" y="194" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ae.c / aeMain</text>
+  <text x="320" y="208" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">epoll + beforeSleep</text>
+  <rect x="440" y="170" width="160" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="448" y="170" width="144" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="580" y="176" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(582.3,178.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="520" y="194" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">call() → proc()</text>
+  <text x="520" y="208" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">commands.def 自动生成</text>
+  <path d="M290 144 L320 170" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M400 198 L440 198" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M240 198 L190 198" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="252" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">数据 / 持久化 / 后台</text>
+  <rect x="40" y="260" width="180" height="50" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="260" width="164" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="200" y="266" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(202.3,268.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="130" y="281" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">redisObject / kvobj</text>
+  <text x="130" y="295" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">object.h</text>
+  <rect x="40" y="330" width="180" height="60" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="330" width="164" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="200" y="336" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(202.3,338.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="130" y="343" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">内存编码</text>
+  <text x="130" y="357" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">SDS · listpack</text>
+  <text x="130" y="370" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">quicklist · dict</text>
+  <text x="130" y="383" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">skiplist · rax</text>
+  <rect x="260" y="260" width="140" height="50" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="268" y="260" width="124" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="380" y="266" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(382.3,268.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="330" y="274" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RDB 快照</text>
+  <text x="330" y="288" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">rdb.c</text>
+  <text x="330" y="302" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">fork 子进程</text>
+  <rect x="260" y="330" width="140" height="50" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="268" y="330" width="124" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="380" y="336" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(382.3,338.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="330" y="351" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AOF 日志</text>
+  <text x="330" y="365" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">aof.c</text>
+  <rect x="260" y="404" width="140" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="268" y="404" width="124" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="380" y="410" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(382.3,412.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="330" y="428" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">bio.c</text>
+  <text x="330" y="442" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">3 worker threads</text>
+  <rect x="440" y="260" width="170" height="50" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="260" width="154" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="590" y="266" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(592.3,268.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="525" y="274" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">lazyfree.c</text>
+  <text x="525" y="288" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">UNLINK / FLUSH ASYNC</text>
+  <text x="525" y="302" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">重活交 bio</text>
+  <rect x="440" y="330" width="170" height="50" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="330" width="154" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="590" y="336" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(592.3,338.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="525" y="351" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Replication</text>
+  <text x="525" y="365" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">PSYNC / replication.c</text>
+  <rect x="440" y="404" width="170" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="404" width="154" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="590" y="410" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(592.3,412.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="525" y="428" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Sentinel / Cluster</text>
+  <text x="525" y="442" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">sentinel.c / cluster.c</text>
+  <path d="M520 226 L130 260" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M130 310 L130 330" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M520 226 L330 260" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M520 226 L430 240 L430 345 L400 345" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M520 226 L520 260" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 310 L245 322 L245 420 L260 420" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 380 L330 404" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M320 226 L415 250 L415 355 L440 355" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M520 380 L520 404" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="482" width="616" height="58" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="483" width="3" height="56" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,494.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="506" font-size="10.5" fill="#5A6575">读法：aeMain 一轮先跑文件事件，时间事件由 serverCron 周期驱动；实线主链，右列灰蓝卡是旁路。</text>
+  <text x="82" y="523" font-size="10.5" fill="#5A6575">打假：「单线程」只指命令执行；fsync、异步释放、关文件都由 bio / lazyfree 后台线程代劳。</text>
+</svg>

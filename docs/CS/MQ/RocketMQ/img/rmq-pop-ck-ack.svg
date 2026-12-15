@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="505" viewBox="0 0 680 505" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>POP 的 ck / ack / revive 闭环</title>
+  <rect x="0" y="0" width="680" height="505" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="505" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">POP 的 ck / ack / revive 闭环</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">不提交队列级 offset，改用每条消息的 ck 计时 + ack 抵消</text>
+  <rect x="40" y="88" width="600" height="58" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp1"><rect x="40" y="88" width="600" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="88" width="3.6" height="58" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="340" y="113" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">一条消息被 POP 出去之后</text>
+  <text x="340" y="127" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ck 记录 popTime + invisibleTime 计时，ack 在时限内抵消 ck</text>
+  <text x="40" y="170" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">闭环的五个节点</text>
+  <rect x="40" y="180" width="112" height="78" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="132" y="186" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(134.3,188.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="96" y="215" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">POP_MESSAGE</text>
+  <text x="96" y="229" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">broker 返回消息</text>
+  <path d="M152 219 L158 219" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="160" y="180" width="112" height="78" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="252" y="186" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(254.3,188.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="216" y="215" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">写 ck</text>
+  <text x="216" y="229" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">计时开始</text>
+  <path d="M272 219 L278 219" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="280" y="180" width="112" height="78" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="372" y="186" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(374.3,188.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="336" y="215" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">时限内 ack</text>
+  <text x="336" y="229" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">删除 / 抵消 ck</text>
+  <path d="M392 219 L398 219" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="400" y="180" width="112" height="78" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="492" y="186" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(494.3,188.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="456" y="215" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">revive() 扫描</text>
+  <text x="456" y="229" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">超时未 ack</text>
+  <path d="M512 219 L518 219" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="520" y="180" width="112" height="78" rx="9.5" fill="#FEF6F6" stroke="#F2CDCD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="612" y="186" width="14" height="14" rx="4.2" fill="#C8383F" fill-opacity="0.10" stroke="#C8383F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(614.3,188.3) scale(0.392)" fill="none" stroke="#C8383F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/></g>
+  <text x="576" y="215" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">%RETRY%</text>
+  <text x="576" y="229" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">重投，次数 +1</text>
+  <path d="M664 219 L664 288 L40 288 L40 258" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="350" y="300" font-size="10.0" fill="#8C97A6" text-anchor="middle">消费者再次 POP</text>
+  <rect x="40" y="326" width="600" height="66" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="326" width="600" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="326" width="3.6" height="66" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="620" y="332" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,334.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="340" y="348" font-size="9.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">和传统消费的根本差别</text>
+  <text x="340" y="362" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">传统：Rebalance 固定队列归属 + 队列级 offset；POP：无队列归属，broker 轮询分发</text>
+  <text x="340" y="376" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ck 超时就 revive 重投，因此天然至少一次，且不需要客户端持有队列</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C8383F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#C8383F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#C8383F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="414" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="415" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,426.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="438" font-size="10.5" fill="#5A6575">读法：从 POP 取消息、写 ck 计时，到 ack 抵消或超时 revive 重投，构成一条闭环。</text>
+  <text x="82" y="455" font-size="10.5" fill="#5A6575">打假：POP 不依赖提交 offset 来保序；顺序 POP 用 ConsumerOrderInfoManager 做队列级阻塞。</text>
+  <text x="82" y="472" font-size="10.5" fill="#5A6575">补：重试主题 %RETRY%&lt;group&gt;%&lt;topic&gt; 有 V1/V2 两套，revive 时 reconsumeTimes +1。</text>
+</svg>

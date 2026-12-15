@@ -114,6 +114,10 @@ agent.reconcileToolOutcomes(ctx, Map.of(result.getId(), result), "已核对订�
 
 ## Identity Model
 
+![会话日志 · 身份与 seq 轴](img/session-log-axis.svg)
+
+图读法：上半张是身份三层——turn 描述「一件任务」，run 描述「一次执行」，所以刷新页面、steer 都不换 turn 与 run，只有中断续做、挂起后继续才新起 run。中间那条 seq 轴是整层基础设施的坐标：排序、续读、回放、fork 共用它，而 `eventId` 只负责去重。下半张三个出口对应三种使用方式：恢复（`AgentSession`）、分支与导出（`SessionMigration` / `SessionLogExporter`）、观察（`log().scan` / transcript / Service SSE）——它们读同一份日志，但恢复与导出对执行状态的前置条件不同。
+
 session / turn / run 三层身份，官方文档用一张表说得最清楚：
 
 | 用户操作或执行状态 | turnId | runId |

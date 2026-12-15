@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="567" viewBox="0 0 680 567" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>顺序消息：选同一队列 + 单队列单线程消费</title>
+  <rect x="0" y="0" width="680" height="567" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="567" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">顺序消息：选同一队列 + 单队列单线程消费</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">顺序不是 broker 存储保证的，而是两端配合出来的</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Producer · 选队列</text>
+  <rect x="40" y="88" width="290" height="78" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp1"><rect x="40" y="88" width="290" height="78" rx="9.5"/></clipPath>
+  <rect x="40.8" y="88" width="3.6" height="78" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="310" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(312.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="185" y="116" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MessageQueueSelector</text>
+  <text x="185" y="130" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">send(msg, selector, arg)</text>
+  <text x="185" y="144" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">hashCode(arg)%size 选同一队列</text>
+  <rect x="350" y="88" width="290" height="78" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="350" y="88" width="290" height="78" rx="9.5"/></clipPath>
+  <rect x="350.8" y="88" width="3.6" height="78" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="495" y="116" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Broker · 顺序追加</text>
+  <text x="495" y="130" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">CommitLog 顺序追加该队列消息</text>
+  <text x="495" y="144" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">同 key 的消息进同一 MessageQueue</text>
+  <path d="M330 127 L350 127" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="190" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Broker 锁 · 集群模式</text>
+  <rect x="40" y="200" width="600" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="200" width="600" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="200" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="620" y="206" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,208.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="340" y="222" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RebalanceLockManager.tryLockBatch</text>
+  <text x="340" y="236" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">mqLockTable: group → mq → clientId</text>
+  <text x="340" y="250" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">只有持有 Broker 锁的实例才允许消费该队列</text>
+  <text x="40" y="290" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Consumer · 串行消费</text>
+  <rect x="40" y="300" width="139" height="72" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="300" width="123" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="159" y="306" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(161.3,308.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="110" y="332" font-size="9.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">lock(mq) 续租</text>
+  <text x="110" y="346" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">续租 Broker 锁</text>
+  <path d="M179 336 L189 336" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="190" y="300" width="139" height="72" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="198" y="300" width="123" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="309" y="306" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(311.3,308.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="260" y="332" font-size="9.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">ConsumeRequest.run</text>
+  <text x="260" y="346" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">synchronized 本地锁</text>
+  <path d="M329 336 L339 336" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="340" y="300" width="139" height="72" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="348" y="300" width="123" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="459" y="306" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(461.3,308.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="410" y="332" font-size="9.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">takeMessages</text>
+  <text x="410" y="346" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">单队列单线程</text>
+  <path d="M479 336 L489 336" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="490" y="300" width="139" height="72" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="498" y="300" width="123" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="609" y="306" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(611.3,308.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="560" y="332" font-size="9.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">commit()</text>
+  <text x="560" y="346" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">推进 offset</text>
+  <rect x="40" y="396" width="600" height="58" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="40" y="396" width="600" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="396" width="3.6" height="58" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="402" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,404.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="340" y="414" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">两把锁</text>
+  <text x="340" y="428" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Broker 锁（RebalanceLockManager）：决定哪个实例能消费该队列</text>
+  <text x="340" y="442" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">本地锁（messageQueueLock）：决定队列内同一时刻只有一个线程消费</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="476" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="477" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,488.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="500" font-size="10.5" fill="#5A6575">读法：从生产者选队列，到 broker 顺序追加与加锁，再到消费者持锁串行消费——顺序是两端配合出来的。</text>
+  <text x="82" y="517" font-size="10.5" fill="#5A6575">打假：不存在 ConsumeRequest.take 方法，实际是 ProcessQueue.takeMessages(int batchSize)。</text>
+  <text x="82" y="534" font-size="10.5" fill="#5A6575">补：brokerAllowSuspend / brokerLock 是长轮询拉取参数，不是顺序消费的锁。</text>
+</svg>

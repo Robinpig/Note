@@ -161,47 +161,14 @@ public enum MetricsExporterType {
 - `msgTraceEnable` / `isTraceOn()`（`BrokerConfig.java:808`）：属于**消息轨迹（Trace）**体系，与本节统计计数无关，勿混淆。
 - Opentelemetry Prometheus 依赖确已随包发布：`pom.xml:1015-1016` 引入 `opentelemetry-exporter-prometheus`（version `1.47.0-alpha`）。**结论：5.5.1 已经内置 Prometheus exporter，只是默认关闭**，彻底推翻"5.5.1 仍仅 JMX"的假设。
 
-```dot
-digraph stats_flow {
-  rankdir = TB;
-  subgraph cluster_produce {
-    label = "Produce Path";
-    style = filled;
-    P1 [label="SendMessageProcessor\n(:481-486)", shape=box];
-    P2 [label="incTopicPutNums / incBrokerPutNums", shape=box];
-    P3 [label="incTopicPutLatency\n(now - beginTimeMillis)", shape=box];
-  }
-  subgraph cluster_consume {
-    label = "Consume Path";
-    style = filled;
-    C1 [label="Pull/Pop/Ack Processor\n(:116 / :793 / :271)", shape=box];
-    C2 [label="incGroupGetNums / incGroupGetLatency\nincGroupCkNums / incGroupAckNums", shape=box];
-    C3 [label="ConsumerStatsManager (client)\nCONSUME_OK_TPS / CONSUME_RT / PULL_TPS", shape=box];
-  }
-  subgraph cluster_store {
-    label = "Sliding-Window Store (common.stats)";
-    style = filled;
-    S1 [label="StatsItemSet\n(sampling 10s / 10m / 1h)", shape=box];
-    S2 [label="StatsItem: value/times LongAdder\ncsListMinute/Hour/Day", shape=box];
-    S3 [label="computeStatsData\ntps = (last-first)*1000 / dt", shape=box];
-  }
-  subgraph cluster_export {
-    label = "Export (5.5.1: no JMX)";
-    style = filled;
-    E1 [label="RocketmqStats log\n(printAtMinutes/Hour/Day)", shape=box];
-    E2 [label="BrokerMetricsManager (OTel)\nDISABLE(default)/PROM/OTLP/LOG", shape=box];
-    L1 [label="ConsumerLagCalculator\nlag = maxOffset - consumerOffset", shape=box];
-  }
-  P2 -> S1 [label="addValue"];
-  P3 -> S1 [label="addRTValue"];
-  C2 -> S1 [label="addValue"];
-  C1 -> C3 [label="client-side"];
-  S1 -> S2 -> S3;
-  S3 -> E1;
-  S3 -> E2;
-  L1 -> E2 [label="GAUGE_CONSUMER_LAG_*"];
-}
-```
+统计从埋点到滑窗再到导出：
+
+![Broker 统计](img/rmq-stats.svg)
+
+图读法：三条埋点路径汇进同一个滑窗，滑窗再分别喂日志、OTel 和 lag；箭头是数据流不是调用。
+
+> [!TIP]
+> 5.1 没有 JMX（全仓 grep MBean 零命中）；metricsExporterType 默认 DISABLE，需显式配置才出数据。
 
 ## Links
 

@@ -60,11 +60,29 @@ final class RingBuffer {
 }
 ```
 
+把 SQ / CQ 与一次 `enter` 放在一起看：
+
+![SQ 与 CQ 一对共享内存环](img/uring-two-rings.svg)
+
+图读法：上环由用户写、内核读，下环反过来；蓝色竖标是 head，琥珀色是 tail，中间填色的区间才是在途。
+
+> [!TIP]
+> `run()` 有两条路径：`canBlock` 时 `submitAndWaitWithTimeout`，否则 `submitAndClearNow`——空转还是阻塞由 `IoHandlerContext` 决定，不是固定策略。
+
 ### True Async vs epoll Reactor
 
 epoll 是**就绪通知**模型（Reactor）：`epoll_wait` 只告诉你"某个 fd 可读/可写"，真正的数据搬运仍需用户线程**同步**执行 `read`/`write` 系统调用，在内核态与用户态之间拷贝字节——它依然是同步 IO。
 
 io_uring 是 **Proactor** 风格：用户态提交 IO 请求（SQE）后，由内核异步完成数据搬运，当 CQE 回来时数据已经就绪（或已写入完成），回调里直接拿到结果，无需再发一次同步 `read`/`write`。结合 EventLoop.md 的归类，io_uring 是 Netty 在 Linux 上"真异步"的落地。
+
+两条模型的差别，落到时间轴上就是两步和一步：
+
+![epoll 与 io_uring 的两次/一次系统调用](img/uring-proactor-lanes.svg)
+
+图读法：上排两步、下排一步，箭头就是系统调用次数；中间那张蓝卡干的是原本用户线程干的活。
+
+> [!TIP]
+> io_uring 在 4.2 里只提供 `IoHandler` 后端，循环仍复用 `SingleThreadIoEventLoop`——它不是 epoll 的替代传输，而是同一套循环的另一种后端。
 
 ### Netty Integration
 
@@ -102,6 +120,15 @@ private boolean handle(int res, int flags, long udata, ByteBuffer extraCqeData) 
     registration.handle(res, flags, op, userData, extraCqeData);  // 最终 → IoUringIoHandle.handle(...)
 }
 ```
+
+CQE 回来之后要靠 `user_data` 找到「这是谁的完成事件」：
+
+![CQE 的路由链与各操作的 opcode](img/uring-cqe-dispatch.svg)
+
+图读法：左列是一次 CQE 的路由，右列是各 Channel 把动作映射成的 opcode。
+
+> [!TIP]
+> 这个包在 4.2 里既没有 `IoUringEventLoopGroup` 也没有 `IoUringEventLoop`，4.1 时代孵化器的命名已经全部消失。
 
 各 Channel 把 read/write/accept/connect 映射成对应的 SQE（`IoUringIoOps`），通过 `IoRegistration.submit(IoOps)` 入队：
 

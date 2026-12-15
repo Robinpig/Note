@@ -124,6 +124,13 @@ WebAppClassLoader 可以使用 SharedClassLoader 加载到的类，但各个 Web
 
 共享的第三方 JAR 包加载特定 Web 应用的类，是通过把该应用的 `WebappClassLoader` 设为线程上下文类加载器（TCCL）来解决的——这一步发生在 `StandardContext.bind()` / `unbind()` 里，见 [Container](/docs/CS/Framework/Tomcat/Container.md)。
 
+![类加载器层次与查找次序](img/classloader-model.svg)
+
+图读法：左列是父子关系，右列是同一个应用请求一个类时真正的尝试顺序。
+
+> [!TIP]
+> `delegate="true"` 只把第 2、3 步挪到第 5 步之后，JDK 类与 System 的位置不变——「完全反双亲委派」这个说法是错的。
+
 ## CommonLoader
 
 ### initClassLoaders

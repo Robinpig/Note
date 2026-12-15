@@ -27,28 +27,11 @@ TaskManager 是 Flink 集群的**工作节点（worker）**，是真正干活的
 
 Flink 的 Task 不用"锁 + 多线程"处理并发事件，而是把**数据处理**与**控制事件**（checkpoint 触发、timer、watermark、取消）塞进同一个 **mailbox**，由**单线程**顺序执行。核心类在 `flink-runtime/src/main/java/org/apache/flink/streaming/runtime/tasks/mailbox/`（2.x 已归入 `flink-runtime`，不在 `flink-streaming-java`）。
 
-```dot
-digraph MailboxLoop {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Mailbox 环](img/mailbox-loop.svg)
 
-  ext [label="外部线程\ncheckpoint / cancel / timer\n(经 MailboxExecutor)"];
-  box [label="TaskMailboxImpl\nBlockingQueue + batch\nurgent mail 优先"];
-  loop [label="MailboxProcessor\nrunMailboxLoop()\n单线程顺序执行"];
-  def [label="MailboxDefaultAction\nStreamTask::processInput\n处理一条输入"];
-  io [label="InputGate / RecordWriter\nbuffer 可用性"];
-  susp [label="suspendDefaultAction\n+ resumeFuture"];
-  back [label="空闲/背压计时器\nsoftBackPressured / idle", style=dashed];
+图读法：主循环每轮先清邮箱再跑一段默认动作；没有可用 buffer 时默认动作被挂起，控制流回到邮箱继续响应外部干预。
 
-  ext -> box;
-  box -> loop [label="processMail"];
-  loop -> def;
-  def -> io;
-  io -> susp [label="无可用 buffer"];
-  susp -> back;
-  back -> box [label=" future 完成 → resume", style=dashed];
-}
-```
+打假：Task 的所有并发约束都靠「单线程 + 队列」而不是锁；urgent mail 用于 checkpoint 触发这类不能排在慢请求后面的操作。
 
 主循环的结构极简：**先跑邮箱里的信，再跑默认动作**，循环往复：
 

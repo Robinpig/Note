@@ -263,39 +263,12 @@ static class InMemoryConfiguration {
 
 当 `zipkin.storage.type=elasticsearch` 时，ES 模块用同样的 `@ConditionalOnMissingBean(StorageComponent.class)` 提供自己的 bean 顶替（`zipkin-storage` 各模块如 `ZipkinMySQLStorageConfiguration`、`ZipkinCassandra3StorageConfiguration` 都如此）。**收集器不参与选后端**——Kafka/Scribe/ActiveMQ 的 collector 配置只 `@Bean(initMethod="start")` 并注入 `StorageComponent storage`，然后调 `storage.spanConsumer()`（见 `ZipkinKafkaCollectorConfiguration` 等）。也就是说「谁写」由后端契约决定，「怎么收」由 collector 决定，二者通过 `StorageComponent` 这个接口解耦。
 
-```dot
-digraph zipkin_storage {
-  rankdir=TB;
-  subgraph cluster_spine {
-    label="StorageComponent (抽象脊柱)";
-    sc[label="traces() / spanStore() / spanConsumer()"];
-  }
-  subgraph cluster_ifaces {
-    label="五个子接口";
-    w[label="SpanConsumer\naccept(List<Span>)"];
-    rs[label="SpanStore\ngetTraces(QueryRequest)"];
-    tr[label="Traces\ngetTrace(s) by ID (2.17+)"];
-    sn[label="ServiceAndSpanNames"];
-    at[label="AutocompleteTags"];
-  }
-  subgraph cluster_deco {
-    label="装饰器/工具";
-    fwd[label="ForwardingStorageComponent\ndelegate() 透传"];
-    st[label="StrictTraceId\n低64位碰撞再过滤"];
-    gb[label="GroupByTraceId\n零散span按traceId分组"];
-  }
-  subgraph cluster_backends {
-    label="后端分派 (Spring @ConditionalOnMissingBean)";
-    mem[label="InMemoryStorage\n(兜底, 单类实现5接口)"];
-    es[label="ElasticsearchStorage"];
-    my[label="MySQLStorage"];
-    ca[label="Cassandra3Storage"];
-  }
-  sc -> w; sc -> rs; sc -> tr; sc -> sn; sc -> at;
-  sc -> fwd[style=dashed]; rs -> st[style=dashed]; rs -> gb[style=dashed];
-  mem -> sc; es -> sc; my -> sc; ca -> sc;
-}
-```
+![StorageComponent 脊柱](img/zipkin-storage-spine.svg)
+
+图读法：脊柱扇出五个子接口；StrictTraceId 与 GroupByTraceId 是查询侧装饰（虚线）；后端四选一由 Spring 条件装配决定。
+
+> [!TIP]
+> InMemory 兜底只有一个类同时实现五个接口；装饰器包的是 SpanStore 不是 Consumer。
 
 ## Contrast With Jaeger / SkyWalking
 

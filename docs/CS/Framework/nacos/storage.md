@@ -14,30 +14,9 @@ Nacos 的存储最容易踩的坑是：**它不是一个「全量落盘」的中
 
 ## Persistence Boundary
 
-```dot
-digraph StorageBoundary {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![持久化边界](img/storage-boundary.svg)
 
-  subgraph cluster_ap {
-    label="AP 侧 / 临时实例 (Distro)";
-    mem [label="内存 DataStore\n(每个节点全量)"];
-    snap [label="Distro 快照/校验\n仅内存数据交换"];
-  }
-
-  subgraph cluster_cp {
-    label="CP 侧 / 配置 + 持久实例 (JRaft)";
-    raft [label="Raft 日志 + NacosStateMachine"];
-    db [label="外部 DB / 内嵌 Derby\nconfig_info 等 13 表"];
-    disk [label="本地磁盘 dump\nconfig-data / worker_{port}"];
-  }
-
-  mem -> snap [label="异步同步"];
-  raft -> db [label="onApply 落库"];
-  db -> disk [label="DumpService 全量/增量"];
-  disk -> mem [label="客户端直读降 DB 压力"];
-}
-```
+图读法：左右两列走到最后一张卡就分岔——左边是「丢」（临时实例只在内存，重启靠客户端重注册补回），右边是「查得到」（配置与持久实例经 Raft 落库，再由磁盘 dump 供客户端直读）。记住这条边界，就能解释大多数运维现象。
 
 ## The persistence Module
 

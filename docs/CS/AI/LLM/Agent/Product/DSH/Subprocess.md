@@ -15,33 +15,17 @@
 | exit 来了 close 不来 | 工具调用挂死在 await 上 | 同一个 `graceMs` 兜底强制结算 |
 | 宿主先死 | 活树留在系统里 | `prependListener('exit')` 队首同步 SIGKILL |
 
+理解这一页只需回答三个问题：**怎么送走一整棵树**（detached 与负 pid）、**怎么知道树真的死了**（探活与不可逆栅栏）、**输出与宿主退出怎么收尾**（尾部窗口与队首 SIGKILL）。一句话主张：**起进程只要十行，送走它要处理六种死法——所有收尾都围绕一棵进程树，而不是一个 pid。**
+
 ## Mechanism at a Glance
 
-```dot
-digraph ProcessTreeTeardown {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![进程树收尾 · 六个边界](img/process-tree-teardown.svg)
 
-  env [label="scrubbedParentEnv\n剔除凭据变量"];
-  spawn [label="spawn detached\nPOSIX 独立进程组"];
-  term [label="terminate()\nSIGTERM 负 pid"];
-  obs [label="observeTreeExit()\n15ms 探活"];
-  fence [label="treeExitObserved = true\n首次确认即永久停手"];
-  kill [label="graceMs 到点\n重探活后 SIGKILL"];
-  close [label="exit 后 close 未到\n同一 graceMs 兜底 settle"];
-  host [label="prependListener exit\n同步 SIGKILL 队首"];
-
-  env -> spawn;
-  spawn -> term [label="AbortSignal abort"];
-  term -> obs;
-  obs -> fence;
-  fence -> kill [label="撤销待发升级"];
-  term -> close;
-  host -> kill [label="宿主先死"];
-}
-```
+从 spawn 的负 pid 开始，TERM → 探活 → 首次确认栅栏 → SIGKILL → 整树退出释放所有权；exit/close 与宿主退出各有兜底。下面按这条收尾链拆开。
 
 ## Independent Process Group and Negative pid
+
+先回答第一问：为什么负 pid 是"杀一棵树"的全部秘密。
 
 `child_process` 的默认 spawn 治不了孤儿：信号发给 npm，到不了它 fork 的构建器。DSH 的解法写在一个参数里——POSIX 上 `detached: true` 让孩子拥有自己的进程组，组 id 等于它的 pid：
 
@@ -79,6 +63,8 @@ export function taskkillProcessTree(pid: number): void {
 注释里"结果故意不检查"是重点：**终止逻辑必须幂等**，第二次杀一棵死树不能抛异常，否则收尾代码会自己把自己绊倒。
 
 ## pid Reuse: First Confirmation Is a Permanent Boundary
+
+再回答探活：pid 会被回收复用时，怎样保证不误杀别人。
 
 发信号的核心就是那个负号——`process.kill(-pid, sig)` 发给整个进程组，组消失时吞掉异常并回退直子（`packages/subprocess/subprocess-local/src/spawn.ts`）：
 
@@ -137,6 +123,8 @@ const observeTreeExit = (): Promise<void> => {
 
 ## Leader Death Does Not Mean Tree Death
 
+接着回答宽限：leader 退出了为什么还不能停手。
+
 `terminate()` 是终止的全部：已观测退出或已有 `graceTimer` 就直接返回，否则先 `observeTreeExit()`，发 SIGTERM 给整组，再挂一个 `graceMs` 的定时器到点升级 SIGKILL。
 
 ```ts
@@ -167,6 +155,8 @@ const handle = this.ctx.subprocess.spawn(this.spawnSpec(spec, argv, spec.stdoutM
 `using` 在作用域结束时自动 dispose 定时器，超时与上游取消在上层合成一个信号，下层只管响应——两层各认各的账。
 
 ## Output: Byte-Precise Diagnostic Tail
+
+然后回答输出：2GB 日志怎样只留有用的尾巴。
 
 构建挂掉时编译器把每个文件的错误全吐出来，stdout 两 GB，全量缓存进内存 Node 先 OOM。截断该截头部还是尾部？依据是**错误和最终结果聚在命令输出的末尾**（引自 pi / OpenCode 的实践），所以内存里只留尾部。
 
@@ -200,6 +190,8 @@ push(chunk: Buffer): void {
 
 ## exit Arrives, close Does Not
 
+再回答一个收尾死法：exit 来了 close 不来怎么办。
+
 孩子退出不等于输出齐了：Node 的 `close` 事件要等 stdio 流全部关闭，而 npm 退场时留下的后台子进程继承了 stdout 管道、攥着写端不放，于是 exit 触发了 close 永远不来，工具调用挂死在 `await` 上。兜底是两条路先到先得：
 
 ```ts
@@ -217,6 +209,8 @@ child.on('close', settle)
 close 正常来就 settle，graceMs 内没来就强制 settle 并 destroy 掉服务自己 collect 的管道（`'pipe'` 模式的流属于调用方，不动）。注意这里**复用的又是 `graceMs`**——杀树的宽限和等管道的宽限是同一个数。settle 的产物是 `{ exitCode, signal }`：正常退出带 exitCode、被信号杀带 signal，terminal 那条线上再做一次归一（exit 带非零信号时 exitCode 记 null），两个入口吐同一种形状，上层不用分辨。
 
 ## Host Dies First
+
+最后回答宿主先死的极端时序。
 
 最坏的时序是 dsh 自己要退出：插件树开始 dispose，promise 链还在飞，而 Node 的 `exit` 事件是同步的，里面 promise 不会 resolve、await 全部失效。所以兜底挂在队列**最前面**：
 
@@ -243,6 +237,8 @@ constructor(ctx: Context) {
 
 ## PTY Line: Why There Is No Config
 
+终端线是另一套难题，顺带交代它为什么没有 Config。
+
 包的另一半 `spawnTerminal` 起 node-pty 会话给终端面用，自成一套难题（shell 在自己的会话里，前台进程组归 tty 管，**负 pid 一刀切不适用**）。其中最深的是一个布尔值 `isStdinWaiting`——前台进程组是不是在等输入。Linux 实现扫 `/proc/<pid>/task/<tid>/syscall`，按体系结构查表：
 
 ```ts
@@ -258,18 +254,22 @@ Windows 侧则用 koffi 绑 Toolhelp32 快照枚举 + `GetProcessTimes` 取创�
 
 还有一件值得记住的小事：**这个插件没有 Config**。文件头注释写明 every disposition and limit arrives on the spec——stdio 怎么处置、尾部留多少、宽限多长，全由调用方的 spec 逐次带来；部署相关选择留在 bash 执行器、LSP host 各自的配置里，进程管理本身无配置可言。
 
-## Three Counter-Intuitive Points, All in the Comments
+## Common Misconceptions
 
-- **Windows 的树语义弱一档吗**：spawn 线确实弱（无组、无探活，`taskkill /F` 直接强杀，没有 TERM 宽限），但 terminal 线用 Windows inspector 补上了创建时间戳防御。
-- **15ms 轮询浪费吗**：对比 `SIGCHLD`/`waitid` 方案——信号不排队、要配 `waitpid` 循环、跨平台语义碎。规模小（每棵活树一个 observer）时，轮询是白捡的简单。
-- **改这个包的人要先信注释**：`graceTimer` 刻意不清、首次确认即永久停手、活跃轮询单 syscall，这三处行为都反直觉，也都把理由写在旁边了。动这几行之前先读注释，否则很容易"顺手优化"掉一道防线。
+| 容易以为 | 源码事实 |
+| --- | --- |
+| Windows 的树语义弱一档 | spawn 线确实弱（无组、无探活、`taskkill /F` 直接强杀），但 terminal 线用 Windows inspector 的创建时间戳补上了 pid 复用防御 |
+| 15ms 轮询太浪费 | 对比 `SIGCHLD`/`waitid`：信号不排队、要配 `waitpid` 循环、跨平台语义碎；每棵活树一个 observer 时轮询更简单 |
+| 可以顺手优化掉那几处反直觉逻辑 | `graceTimer` 刻意不清、首次确认即永久停手、活跃轮询单 syscall——理由都写在旁边注释里，动之前先读注释 |
 
 ## Why This Shape
 
-- **负 pid 组信号**：默认 spawn 只杀 leader，构建器会变孤儿；`detached: true` 让整棵树成为收尾单位，Windows 则用 `taskkill /T /F` 对应。
-- **首次确认树亡即永久停手**：pid 会被回收复用，组 id 可能指向不相干的新进程。`treeExitObserved` 一旦置 true 就不再回头，撤销待发的 SIGKILL——这是唯一安全的选择。
-- **graceTimer 刻意不清**：leader 收到 TERM 退出不等于整棵树退出；捕获 TERM 的 helper 可能还在写临时文件。宽限必须跨越直接孩子的结算，且每次 kill 前重新探活。
-- **exit 与 close 共用 graceMs**：继承 stdout 管道的后代会攥着写端不放，`close` 永远不来；同一宽限值兜底结算，避免工具调用永久挂死。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **负 pid 组信号**：默认 spawn 只杀 leader，构建器会变孤儿；`detached: true` 让整棵树成为收尾单位。代价是平台差异要分别处理；收益是 Windows 可用 `taskkill /T /F` 对应同一语义。
+2. **首次确认树亡即永久停手**：pid 会被回收复用，组 id 可能指向不相干的新进程。代价是确认后不能再重探；收益是撤销待发 SIGKILL，不会误杀别人。
+3. **graceTimer 刻意不清**：leader 收到 TERM 退出不等于整棵树退出。代价是宽限期可能白等；收益是捕获 TERM 的 helper 仍有被升级的机会，每次 kill 前还会重探活。
+4. **exit 与 close 共用 graceMs**：继承 stdout 管道的后代会攥着写端不放。代价是结果结算可能晚 `graceMs`；收益是工具调用不会永久挂死，两个入口还吐同一种结果形状。
 
 ## Corrections
 

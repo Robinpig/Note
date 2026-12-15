@@ -49,30 +49,14 @@ if (namesrvConfig.isEnableControllerInNamesrv()) {
 
 也就是说，内嵌的 Controller 与 NameServer 的路由发现职责是解耦的——Controller 用 Raft（DLedgerController 或 JRaftController，由 `controllerType` 决定，默认 `DLEDGER_CONTROLLER`，`ControllerConfig.java:31`）保证自身高可用，NameServer 仍可被客户端只读拉路由。部署方**不强制每台 NameServer 都开** `enableControllerInNamesrv`（`:9`），可部分节点内嵌以减小运维 footprint。
 
-```dot
-digraph embedded {
-  subgraph cluster_ns {
-    label = "NameServer 进程 (无状态路由)";
-    style = filled;
-    NS0 [label="NS-0\n路由发现"];
-    NS1 [label="NS-1\n路由发现"];
-    NS2 [label="NS-2\n路由发现"];
-  }
-  subgraph cluster_ctrl {
-    label = "内嵌 Controller (Raft, 仅切换)";
-    style = filled;
-    C0 [label="Controller-0"];
-    C1 [label="Controller-1"];
-    C2 [label="Controller-2"];
-  }
-  NS0 -> C0 [label="enableControllerInNamesrv=true", style=dashed];
-  NS1 -> C1 [label="enableControllerInNamesrv=true", style=dashed];
-  NS2 [label="NS-2 (纯路由, 不内嵌)", color=grey];
-  C0 -> C1 [label="Raft 选主/日志", dir=both];
-  C1 -> C2 [label="Raft 日志", dir=both];
-  C2 -> C0 [label="Raft 日志", dir=both];
-}
-```
+Controller 可以内嵌进 NameServer 进程：
+
+![Controller 内嵌拓扑](img/rmq-controller-embedded.svg)
+
+图读法：上排三个 NameServer，下排与之对应的 Controller——只有前两个内嵌，三者间 Raft 互联。
+
+> [!TIP]
+> Controller 可内嵌也可独立部署；内嵌不是默认，需要显式开关。
 
 ## 2. 复制语意（AutoSwitchHA Replication Semantics）
 
@@ -183,39 +167,14 @@ public ControllerResult<AlterSyncStateSetResponseHeader> alterSyncStateSet(...) 
 }
 ```
 
-```dot
-digraph replication {
-  subgraph cluster_master {
-    label = "Master (AutoSwitchHAService)";
-    style = filled;
-    M1 [label="写 CommitLog"];
-    M2 [label="computeConfirmOffset\n= min(ISR ack)", shape=box];
-    M3 [label="syncStateSet (ISR)"];
-    M4 [label="EpochFileCache\n(epoch,startOffset)"];
-  }
-  subgraph cluster_slave {
-    label = "Slave (AutoSwitchHAClient)";
-    style = filled;
-    S1 [label="握手 doTruncate\nfindConsistentPoint"];
-    S2 [label="TRANSFER 追数据"];
-    S3 [label="reportSlaveMaxOffset"];
-  }
-  subgraph cluster_ctrl {
-    label = "Controller";
-    style = filled;
-    C [label="alterSyncStateSet\n(masterEpoch+ssEpoch 防 fencing)"];
-  }
-  M1 -> M2 [dir=both];
-  M2 -> M3 [label="ISR 决定提交点"];
-  M3 -> M2 [style=dashed, label="ack 推进"];
-  M1 -> S2 [label="HA 复制"];
-  S1 -> S2 [label="先截断分歧"];
-  S2 -> S3 [label="上报 maxOffset"];
-  S3 -> M2 [label="slaveAckOffset"];
-  M3 -> C [label="上报 ISR 变更"];
-  C -> M3 [label="权威 syncStateSet"];
-}
-```
+复制与确认点：
+
+![ISR 复制与提交点](img/rmq-controller-confirm.svg)
+
+图读法：master 写日志、slave 复制并回报偏移，二者在 ISR 这里汇合，得出消费者能读到的提交点。
+
+> [!TIP]
+> computeConfirmOffset 取 ISR 内所有 slave 的 min(slaveAckOffset)，不是简单多数派。
 
 ## 3. 容灾（Disaster Recovery & Unclean Master Election）
 
@@ -269,28 +228,14 @@ private boolean enableElectUncleanMaster = false;   // 默认关闭
 
 AutoSwitchHA 的本质是把「复制」从选举协议里解耦出来，复用改造后的 HA 管线，再用 Controller 的 syncStateSet + confirmOffset 补上一致性边界，工程上更轻、迁移更平滑。
 
-```dot
-digraph election {
-  rankdir = LR;
-  subgraph cluster_prefer {
-    label = "优先路径（保数据）";
-    style = filled;
-    E1 [label="ISR 内 tryElect\nsyncStateBrokers"];
-  }
-  subgraph cluster_unclean {
-    label = "兜底路径（保可用, 可能丢数）";
-    style = filled;
-    E2 [label="ISR 外 tryElect\nallReplicaBrokers"];
-  }
-  SW [label="enableElectUncleanMaster\n(ControllerConfig.java:63, 默认 false)"];
-  EL [label="DefaultElectPolicy.elect\n(:77)"];
-  EL -> E1 [label="第一步"];
-  EL -> SW [label="第二步前判开关"];
-  SW -> E2 [label="true 才放行"];
-  E1 -> OK [label="选出新主", shape=point];
-  E2 -> OK [label="选出新主(可能落后)"];
-}
-```
+选主如何优先保数据、兜底保可用：
+
+![选主两条路径](img/rmq-controller-election.svg)
+
+图读法：从 elect 出发分成下两条路，右侧开关控制是否允许走兜底路径。
+
+> [!TIP]
+> enableElectUncleanMaster 默认 false，且关闭时第二步根本拿不到候选集。
 
 ## Links
 - /docs/CS/MQ/RocketMQ/DLedgerCommitLog.md

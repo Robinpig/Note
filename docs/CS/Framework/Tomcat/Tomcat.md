@@ -34,241 +34,30 @@ Catalina is consisting of two main modules: the [connector](/docs/CS/Framework/T
 Connector 与 Container 描述的是「请求怎么流动」。在这棵树起来之后，还有第三个方向的问题：应用是怎么被塞进这棵树的 —— war 落盘、展开、描述符合并、Context 启动这条链，以及绕开 `server.xml` 的内嵌编程入口，见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)。
 
 
-<div style="text-align: center;">
+![Catalina 的两半与 Adapter 缝](img/tomcat-decomposition.svg)
 
-```plantuml
-@startuml
+图读法：三行是「启动链 → 两个模块 → 缝合点」，行内从左到右；第三行那条缝不是可选层，所有请求都得经过它。
 
-!theme plain
-top to bottom direction
-skinparam linetype ortho
-
-class Connector
-interface Container << interface >>
-
-@enduml
-```
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Tomcat architecture
-</p>
+> [!TIP]
+> Connector 不负责「把请求交给容器」，它只交到 Adapter；进了 Engine 之后与 connector 再无关系。
 
 详细类图如下:
 
-<div style="text-align: center;">
+![Tomcat 的对象归属](img/tomcat-object-model.svg)
 
-```plantuml
-@startuml
+图读法：上下是持有关系，左右是两套机制；两列之间没有箭头，因为它们只在 Adapter 处相遇。最下面那行说明 Mapper 与容器树平行。
 
-!theme plain
-top to bottom direction
-skinparam linetype ortho
-
-class AbstractEndpoint<S, U>
-class AbstractProtocol<S>
-interface Adapter << interface >>
-class ApplicationFilterChain
-class Catalina
-class Connector
-interface Container << interface >>
-interface Context << interface >>
-class CoyoteAdapter
-interface Engine << interface >>
-interface Executor << interface >>
-interface Host << interface >>
-interface Lifecycle << interface >>
-class Mapper
-class MapperListener
-interface Pipeline << interface >>
-interface Processor << interface >>
-interface ProtocolHandler << interface >>
-interface Server << interface >>
-interface Service << interface >>
-interface Servlet << interface >>
-class StandardPipeline
-class StandardWrapper
-interface Valve << interface >>
-interface Wrapper << interface >>
-
-AbstractProtocol       "1" *-[#595959,plain]-> "endpoint\n1" AbstractEndpoint   
-AbstractProtocol       "1" *-[#595959,plain]-> "adapter\n1" Adapter            
-AbstractProtocol       "1" *-[#595959,plain]-> "waitingProcessors\n*" Processor          
-AbstractProtocol        -[#008200,dashed]-^  ProtocolHandler    
-ApplicationFilterChain "1" *-[#595959,plain]-> "servlet\n1" Servlet            
-Catalina               "1" *-[#595959,plain]-> "server\n1" Server             
-Connector              "1" *-[#595959,plain]-> "adapter\n1" Adapter            
-Connector               -[#595959,dashed]->  CoyoteAdapter          : "«create»"
-Connector               -[#008200,dashed]-^  Lifecycle          
-Connector              "1" *-[#595959,plain]-> "protocolHandler\n1" ProtocolHandler    
-Connector              "1" *-[#595959,plain]-> "service\n1" Service            
-Container               -[#008200,plain]-^  Lifecycle          
-Context                 -[#008200,plain]-^  Container          
-CoyoteAdapter           -[#008200,dashed]-^  Adapter            
-CoyoteAdapter          "1" *-[#595959,plain]-> "connector\n1" Connector          
-Engine                  -[#008200,plain]-^  Container          
-Executor                -[#008200,plain]-^  Lifecycle          
-Host                    -[#008200,plain]-^  Container          
-Mapper                  -[#595959,dashed]->  Context                : "«create»"
-Mapper                 "1" *-[#595959,plain]-> "contextObjectToContextVersionMap\n*" Context            
-MapperListener          -[#008200,dashed]-^  Lifecycle          
-MapperListener         "1" *-[#595959,plain]-> "mapper\n1" Mapper             
-MapperListener         "1" *-[#595959,plain]-> "service\n1" Service            
-Server                  -[#008200,plain]-^  Lifecycle          
-Service                 -[#008200,plain]-^  Lifecycle          
-StandardPipeline       "1" *-[#595959,plain]-> "container\n1" Container          
-StandardPipeline        -[#008200,dashed]-^  Lifecycle          
-StandardPipeline        -[#008200,dashed]-^  Pipeline           
-StandardPipeline        -[#595959,dashed]->  Valve                  : "«create»"
-StandardPipeline       "1" *-[#595959,plain]-> "basic\n1" Valve              
-StandardWrapper         -[#008200,dashed]-^  Container          
-StandardWrapper         -[#008200,dashed]-^  Lifecycle          
-StandardWrapper        "1" *-[#595959,plain]-> "instance\n1" Servlet            
-StandardWrapper         -[#008200,dashed]-^  Wrapper            
-Wrapper                 -[#008200,plain]-^  Container          
-@enduml
-
-```
-
-
-</div>
-
-<p style="text-align: center;">
-Fig.2. Tomcat 
-</p>
+> [!TIP]
+> Pipeline 不是 Wrapper 的子组件——四层容器各有一条，basic valve 恒在链尾。
 
 请求处理流程图:
 
-<div style="text-align: center;">
+![一次请求的三条线程](img/tomcat-request-flow.svg)
 
+图读法：左列自上而下是一条连接的完整生命周期，右列只回答「此刻在哪条线程上」。两者是并行的两个视角，不是两条流程。
 
-```dot
-strict digraph  {
-  rankdir=LR;
-  autosize=false;
-  size="15.0, 5";
-  node [shape=box];
-
-  User;
-
-  Acceptor -> Poller
-  Poller -> Executor
-  Processor;
-  Executor -> Processor 
-  
-  StanardEngineValve -> Host_Valve;
-  Host_Valve -> StandardHostValve;
-  StandardHostValve -> Context_Valve;
-  Context_Valve -> StandardContextValve;
-  StandardContextValve -> Wrapper_Valve_1;
-  Wrapper_Valve_1 -> StandardWrapperValve;
-  
-   SocketWrapper -> Acceptor;
-   SocketWrapper -> User;
-  
-    subgraph cluster_Server {
-        label="Server"
- 
-  
-    subgraph cluster_Service {
-        label="Serice"
-    
-        Mapper;
-        Mapper2[style=invis];
-    
-            {rank="same"; Mapper2;Mapper;}
-        subgraph cluster_Connector {
-            label="Connector"
-
-            Executor [label=<Executor<BR/> <FONT POINT-SIZE="12">Thread Pool</FONT>>] ;
-
-            subgraph cluster_ProtocolHandler {
-                label="ProtocolHandler"
-  
-                    subgraph cluster_Endpoint {
-                        label="Endpoint"
-                        forcelabels= true
-  
-                        SocketWrapper;
-                        Poller;
-                        Acceptor;
-                        
-        
-                        {rank="same"; SocketWrapper;Acceptor;Poller;}
-                        LimitLatch;
-                    }
-                Processor;
-  
-                }
-            Adapter;
-            Processor -> Adapter;
-            Adapter -> Mapper;
-         
-            {rank="same"; Executor;Processor;}
-        }
-
-        subgraph cluster_Engine {
-            label="Engine"
-        
-              subgraph cluster_Engine_Pipeline {
-                label="Pipeline"
-                Engine_Valve [label="Valve"];
-                
-                StanardEngineValve[label="Stanard\nEngineValve"]
-              }  
-             Adapter -> Engine_Valve;
-             Engine_Valve -> StanardEngineValve;
-             subgraph cluster_Host {
-                label="Host"
-                subgraph cluster_Host_Pipeline {
-                  label="Pipeline"
-                  Host_Valve [label="Valve"];
-                  
-                  StandardHostValve[label="Standard\nHostValve"]
-                }
-                subgraph cluster_Context {
-                    label="Context"
-                    autosize=false;
-                    size="10.0, 18.3";
-                    subgraph cluster_Engine_Pipeline {
-                      label="Pipeline"
-                      Context_Valve [label="Valve"];
-                      StandardContextValve[label="Standard\nContextValve"]
-                    }  
-                    subgraph cluster_Wrapper_1 {
-                        label="Wrapper"
-                    
-                        subgraph cluster_Host_Pipeline {
-                          label="Pipeline"
-                          Wrapper_Valve_1 [label="Valve"];
-                          StandardWrapperValve[label="Standard\nWrapperValve"]
-                        }
-                        StandardWrapperValve;
-                        Servlet_1[label="Servlet"];
-            
-                        StandardWrapperValve -> Servlet_1 [headlabel="FilterChain"];
-                    }
-                
-                }
-  
-            }
-        }
-    }
-}
-  User -> SocketWrapper;
-
-}
-
-```
-
-
-</div>
-
-<p style="text-align: center;">
-Fig.3. Tomcat请求处理流程
-</p>
-
+> [!TIP]
+> 四层 Valve 不做 URL 映射——映射早在 CoyoteAdapter 里由 Mapper 一次算完。
 
 - [start](/docs/CS/Framework/Tomcat/Start.md)
 - [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)
@@ -288,43 +77,13 @@ Each conceptual level above is represented by an interface in the org.apache.cat
 These interfaces are Engine, Host, Context, and Wrapper. All the four extends the Container interface.
 Standard implementations of the four containers are StandardEngine, StandardHost, StandardContext, and StandardWrapper, respectively, all of which are part of the org.apache.catalina.core package.
 
-```plantuml
-@startuml
+![容器四层与各自的约束](img/tomcat-container-ladder.svg)
 
-!theme plain
-top to bottom direction
-skinparam linetype ortho
+图读法：从上到下是「接口 → 基类 → 四个实现 → 两类例外」，最后两行不是容器，而是最容易被误认成容器的东西。
 
-interface Container << interface >>
-class ContainerBase
-interface Context << interface >>
-interface Engine << interface >>
-interface Host << interface >>
-interface Lifecycle << interface >>
-class StandardContext
-class StandardEngine
-class StandardHost
-class StandardWrapper
-interface Wrapper << interface >>
+> [!TIP]
+> 跨级 addChild 一律抛异常；StandardContext 重写启停且不回调 super，所以它那层的 startStopThreads 实际不起作用。
 
-Container        -[#008200,plain]-^  Lifecycle   
-ContainerBase    -[#008200,dashed]-^  Container   
-ContainerBase    -[#008200,dashed]-^  Lifecycle   
-Context          -[#008200,plain]-^  Container   
-Engine           -[#008200,plain]-^  Container   
-Host             -[#008200,plain]-^  Container   
-StandardContext  -[#000082,plain]-^  ContainerBase   
-StandardContext  -[#008200,dashed]-^  Context   
-StandardEngine   -[#000082,plain]-^  ContainerBase   
-StandardEngine   -[#008200,dashed]-^  Engine  
-StandardHost     -[#000082,plain]-^  ContainerBase   
-StandardHost     -[#008200,dashed]-^  Host  
-StandardWrapper  -[#000082,plain]-^  ContainerBase   
-StandardWrapper  -[#008200,dashed]-^  Wrapper   
-Wrapper          -[#008200,plain]-^  Container   
-@enduml
-
-```
 
 Note All implementation classes derive from the abstract class ContainerBase.
 
@@ -660,7 +419,12 @@ UpgradeProcessor
 > 本节旧版写的 `HttpProtocolHandler` 与 `UpgradeProtocolHandler` **在 11.0.26 源码里都不存在**（catalina / coyote / websocket 三个模块全树零命中）。真实的抽象是接口 `org.apache.coyote.UpgradeProtocol`（HTTP/2 就是它的一个实现，见 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)）与 `AbstractProtocol` 这一对，协议查找走 `getUpgradeProtocol(name)` 查表，不存在「替换 ProtocolHandler」这种动作。
 
 
-![alt text](./img/WebSocket.png)
+![WebSocket 的握手与升级](img/tomcat-websocket.svg)
+
+图读法：四段是一条连接的时间顺序——①② 是握手，③ 是握手之后才创建的对象，④ 是之后的流量去向。
+
+> [!TIP]
+> WebSocket 走的是 `UpgradeProcessorInternal`（由容器内的 `HttpUpgradeHandler` 驱动），`UpgradeProcessorExternal` 留给外部代码直接读写 socket，两条不是一回事。
 
 
 Tomcat 对 WebSocket 请求的处理没有经过
@@ -858,7 +622,12 @@ this.request.getCoyoteRequest().action(ActionCode.ASYNC_START, this);
 
 使用ConcurrentHashMap缓存ScoketWrapper和Processor的映射
 
-![alt text](./img/ASync.png)
+![异步 Servlet 的线程与对象](img/tomcat-async.svg)
+
+图读法：左列是一条异步请求的时间顺序，右列是源码里三个容易漏掉的判断点。
+
+> [!TIP]
+> 异步不换连接，只换线程；socket 还是那条，所以超时与断连语义不变。
 
 
 

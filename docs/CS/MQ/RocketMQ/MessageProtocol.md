@@ -4,26 +4,14 @@ RocketMQ 的「消息协议」是理解它所有链路的地基，分两层：**
 
 > 版本基线：**5.5.1**（tag `rocketmq-all-5.5.1`）。5.x 引入了 gRPC/Proxy 这条新面，但存量的 NameServer / Broker / 客户端内核仍是本篇剖析的 Remoting 私有协议。
 
-```dot
-digraph protocol_layers {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_wire {
-    label="线缆协议（Remoting 传输层）";
-    w1 [label="NettyDecoder: LengthFieldBasedFrameDecoder\n 16MB, offset=0, len=4, strip=4 :29-37"];
-    w2 [label="RemotingCommand.decode / fastEncodeHeader :191/:458"];
-    w3 [label="serializeType: JSON(0) 默认 / ROCKETMQ(1) 二进制头 :73"];
-  }
-  subgraph cluster_msg {
-    label="消息编码（存储/对象层）";
-    m1 [label="MessageDecoder.encode 定长头 + 变长体 :196"];
-    m2 [label="CommitLog.doAppend: byteBuffer.put(preEncodeBuffer) :2099"];
-    m3 [label="ConsumeQueue 20B 单元 :851-853"];
-    m4 [label="Message / MessageExt / MessageExtBrokerInner 对象模型"];
-  }
-  w2 -> m1 [style=dashed, label="body 里装的是已编码消息/请求体"];
-}
-```
+线缆协议与消息记录两个层次，以及 CommitLog 记录的字节布局：
+
+![协议两层](img/rmq-message-protocol.svg)
+
+图读法：上排两层各管各的，中间虚线表示 body 里装的是已编码消息；底部是记录内部从定长头到变长体的字节序。
+
+> [!TIP]
+> flag 是位图不是状态码；FRAME_MAX_LENGTH 默认 16MB，既防半包粘包也防超大包撑爆内存。
 
 线缆协议把一次 RPC 的请求头（code、opaque、flag、extFields）与 body 编码成「4 字节总长 + 4 字节（序列化类型<<24 | 头长）+ 头 + body」；消息编码则把业务消息落盘成一条「91 字节定长头（IPv4）+ 变长 body/topic/properties」的记录。两者通过 `RemotingCommand.body` 衔接：发消息时 body 是序列化后的消息体，拉消息时 body 是消息列表。
 
@@ -155,27 +143,6 @@ int    mapLenIndex(占位) + (FastCodesHeader.encode 直接字段) + extFields
 - `BLANK_MAGIC_CODE = -875286124`：CommitLog 文件尾部不足一条消息时的**填充块**（`CommitLog.java:2057-2063`，只写 8 字节 TOTALSIZE+BLANK_MAGIC_CODE 即视为文件结束）。
 
 `doAppend` 在锁内回填两个运行期才知道的值：写指针推进后回填 `PHYSICALOFFSET`（`CommitLog.java:2079-2080`），存储时间戳在锁内回填 `STORETIMESTAMP`（`:2085`）；若开启 `enabledAppendPropCRC` 还会在尾部追加整条消息的 CRC32 作为 `crc32ReservedLength` 校验段（`:2086-2094`）。
-
-```dot
-digraph commitlog_record {
-  rankdir=LR;
-  node [shape=box, style=rounded];
-  subgraph cluster_fixed {
-    label="定长头 (IPv4=91B / IPv6=115B)";
-    f1 [label="TOTALSIZE+MAGICCODE+BODYCRC"];
-    f2 [label="QUEUEID+FLAG+QUEUEOFFSET+PHYSICALOFFSET"];
-    f3 [label="SYSFLAG+BORNTIMESTAMP+BORNHOST"];
-    f4 [label="STORETIMESTAMP+STOREHOST+RECONSUMETIMES+PREPAREDTXOFFSET"];
-  }
-  subgraph cluster_var {
-    label="变长体";
-    v1 [label="BODY (int len + bytes)"];
-    v2 [label="TOPIC (byte len + bytes)"];
-    v3 [label="PROPERTIES (short len + kv-string)"];
-  }
-  f1 -> f2 -> f3 -> f4 -> v1 -> v2 -> v3;
-}
-```
 
 ## 4. ConsumeQueue 与 IndexFile 条目编码
 

@@ -21,6 +21,13 @@ EndPoint 负责提供字节流给 Processor，Processor 负责提供 Tomcat Requ
 
 另外 `SecurityManager` 支持在 11 被彻底移除，旧版 `ApplicationFilterFactory` / `ApplicationFilterChain` 里成段的 `Globals.IS_SECURITY_ENABLED` 与 `AccessController.doPrivileged` 分支都不存在了——这直接改变了 FilterChain 的复用策略，见 [createFilterChain](/docs/CS/Framework/Tomcat/Connector.md?id=createfilterchain)。
 
+![Connector 的三层抽象](img/connector-three-layers.svg)
+
+图读法：左列三层各有自己的输入输出，右列是这套设计留下的两个接口面。
+
+> [!TIP]
+> HTTP/2 不在 `protocol` 的取值里——它挂成 HTTP/1.1 之上的 `UpgradeProtocol`。
+
 ## ProtocolHandler
 
 I/O模型很多都与应用层协议解析在一起, 设置ProtocolHandler, 子类实现各种应用层协议与I/O的组合
@@ -334,6 +341,13 @@ protected boolean tryReleaseShared(int arg) {
     return true;
 }
 ```
+
+![NIO endpoint 的三条线程与三个上限](img/connector-nio-threads.svg)
+
+图读法：三行分别是线程、共享状态、上限；上限那行的三个数字不属于同一个池，别混着调。
+
+> [!TIP]
+> `maxConnections` 默认 8192，10000 是已删除的 APR connector 的默认值。
 
 ### Acceptor
 
@@ -1549,15 +1563,12 @@ final class StandardEngineValve extends ValveBase {
 ```
 编织成多层Pipeline-Valve
 
-<div style="text-align: center;">
+![Pipeline 的跨层编织](img/connector-pipeline.svg)
 
-![](./img/Pipeline.png)
+图读法：左列是容器层级，右列是那层的 basic valve；横箭头是「左调右」，竖箭头是「basic 里再往下钻」。
 
-</div>
-
-<p style="text-align: center;">
-Fig.1. Pipeline-Valve
-</p>
+> [!TIP]
+> 这不是一条长链——四层各有各的 pipeline，调用关系是嵌套而不是串联。
 
 最终调用到 StandardWrapperValve。装配顺序、`StandardPipeline` 只能「插到 basic 之前」这条硬约束、以及 30 多个内置 Valve 各自的用途，都在 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 里；容器四件套与 `getPipeline()` 的归属见 [Container](/docs/CS/Framework/Tomcat/Container.md)。
 

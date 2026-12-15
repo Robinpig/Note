@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="709" viewBox="0 0 680 709" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>JSP 编译 · 五个阶段，一条管线</title>
+  <rect x="0" y="0" width="680" height="709" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="709" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">JSP 编译 · 五个阶段，一条管线</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">JspC 预编译走的是同一条管线，只是 jspcMode=true 且不产生 wrapper</text>
+  <rect x="40" y="82" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="392" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="98" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Parse</text>
+  <text x="226" y="112" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">EncodingDetector 探编码</text>
+  <text x="226" y="125" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">经典语法 → Parser</text>
+  <text x="226" y="138" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">XML 语法 → JspDocumentParser</text>
+  <rect x="40" y="166" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="40" y="166" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="166" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="392" y="172" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,174.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="182" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Validate</text>
+  <text x="226" y="196" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">属性、EL 对照规范</text>
+  <text x="226" y="209" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">TLD 走 TldCache 两张表</text>
+  <text x="226" y="222" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">tag file 顺带校验</text>
+  <path d="M226 148 L226 166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="250" width="372" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="250" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="250" width="3.6" height="66" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="392" y="256" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,258.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="226" y="266" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Generate</text>
+  <text x="226" y="280" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">Node 树 → .java</text>
+  <text x="226" y="293" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">ELFunctionMapper / 文本折叠</text>
+  <text x="226" y="306" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">SMAP 行号映射一起收集</text>
+  <path d="M226 232 L226 250" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="334" width="372" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="334" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="334" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="392" y="340" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,342.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="226" y="350" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Compile</text>
+  <text x="226" y="364" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 JDTCompiler（进程内）</text>
+  <text x="226" y="377" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">配了外部 javac 才先试 Ant</text>
+  <text x="226" y="390" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">失败经 ErrorDispatcher 聚合</text>
+  <path d="M226 316 L226 334" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="418" width="372" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="418" width="372" height="66" rx="9.5"/></clipPath>
+  <rect x="40.8" y="418" width="3.6" height="66" fill="#2FA35A" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="392" y="424" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(394.3,426.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="226" y="434" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Load</text>
+  <text x="226" y="448" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">JasperLoader 只对 org.apache.jsp</text>
+  <text x="226" y="461" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">child-first，其余问 parent</text>
+  <text x="226" y="474" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">父类是 HttpJspBase</text>
+  <path d="M226 400 L226 418" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="432" y="72" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">产物与命名</text>
+  <rect x="432" y="82" width="208" height="110" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="82" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3.2 6.5h5.6l2 2.2h10V18H3.2z"/></g>
+  <text x="536" y="120" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">work/ 下的三层目录</text>
+  <text x="536" y="134" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">work/&lt;engine&gt;/&lt;host&gt;/&lt;context&gt;/</text>
+  <text x="536" y="147" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">包名 org.apache.jsp 打底</text>
+  <text x="536" y="160" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">JSP 所在子目录变包名后缀</text>
+  <rect x="432" y="204" width="208" height="96" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="204" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="210" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,212.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="242" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">类名转义</text>
+  <text x="536" y="256" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">点变下划线</text>
+  <text x="536" y="268" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">其余非法字符 → _ + 4 位十六进制</text>
+  <rect x="432" y="312" width="208" height="96" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="440" y="312" width="192" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="318" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,320.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="536" y="350" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">时间戳被刻意对齐</text>
+  <text x="536" y="364" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">生成的 .java/.class 用 JSP 时间</text>
+  <text x="536" y="376" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">isOutDated 靠 != 判断</text>
+  <rect x="432" y="420" width="208" height="96" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1"/>
+  <rect x="440" y="420" width="192" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="426" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,428.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="458" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">keepGenerated 默认 true</text>
+  <text x="536" y="472" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">.java 留在 work/ 里</text>
+  <text x="536" y="484" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">排编译错误直接对照</text>
+  <rect x="432" y="520" width="208" height="76" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1"/>
+  <rect x="440" y="520" width="192" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="526" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,528.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="536" y="548" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">tag file 也走这条路</text>
+  <text x="536" y="562" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">org.apache.jsp.tag 包</text>
+  <text x="536" y="574" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">被引用的 tag 顺带编译</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="618" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="619" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,630.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="642" font-size="10.5" fill="#5A6575">读法：左列是顺序，右列是这条管线的产物规则；两者并行看，不要当成一条流程。</text>
+  <text x="82" y="659" font-size="10.5" fill="#5A6575">打假：默认编译器是进程内的 JDT，不是外部 javac——配了 compiler 命令才反过来先试 Ant。</text>
+  <text x="82" y="676" font-size="10.5" fill="#5A6575">打假：JasperLoader 只对 org.apache.jsp 前缀 child-first，其余仍然先问 parent。</text>
+</svg>

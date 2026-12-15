@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="638" viewBox="0 0 680 638" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>完成是一次无锁会合 · 谁最后到谁触发回调</title>
+  <rect x="0" y="0" width="680" height="638" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="638" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">完成是一次无锁会合 · 谁最后到谁触发回调</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">两侧各自置位并检查对方；只有一方会看到「两个都齐」，调用链就停在它那里</text>
+  <rect x="14" y="57" width="136" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="68" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="68" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="72" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+  <text x="40" y="72" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">两侧对等，没有主次</text>
+  <rect x="40" y="82" width="293" height="68" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="293" height="68" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="68" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="313" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(315.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="186" y="106" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">terminateRequest()</text>
+  <text x="186" y="120" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">置 FLAG_REQUEST_TERMINATED</text>
+  <text x="186" y="132" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">若响应已终止 → 触发回调</text>
+  <rect x="346" y="82" width="293" height="68" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="346" y="82" width="293" height="68" rx="9.5"/></clipPath>
+  <rect x="346.8" y="82" width="3.6" height="68" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="619" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(621.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="492" y="106" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">terminateResponse()</text>
+  <text x="492" y="120" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">置 FLAG_RESPONSE_TERMINATED</text>
+  <text x="492" y="132" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">若请求已终止 → 触发回调</text>
+  <rect x="40" y="176" width="600" height="52" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="176" width="600" height="52" rx="9.5"/></clipPath>
+  <rect x="40.8" y="176" width="3.6" height="52" fill="#2FA35A" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="620" y="182" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,184.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="54" y="198" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="start" dominant-baseline="central">invokeExchangeCompleteListeners()</text>
+  <text x="54" y="212" font-size="10.0" fill="#566270" text-anchor="start" dominant-baseline="central">count 立刻置 -1：第二次进来谁都不调，天生幂等</text>
+  <path d="M186 150 L186 176" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M492 150 L492 176" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="14" y="241" width="180" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="252" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="252" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="256" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+  <text x="40" y="256" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">完成监听器：后注册的先执行</text>
+  <rect x="40" y="266" width="300" height="40" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="266" width="300" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="266" width="3.6" height="40" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="320" y="272" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,274.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g>
+  <text x="190" y="286" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">listener[2]（最后注册）</text>
+  <rect x="40" y="314" width="300" height="40" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="314" width="300" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="314" width="3.6" height="40" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="320" y="320" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,322.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="190" y="334" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">listener[1]</text>
+  <rect x="40" y="362" width="300" height="40" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="40" y="362" width="300" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="362" width="3.6" height="40" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="320" y="368" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,370.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="190" y="382" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">listener[0]</text>
+  <rect x="40" y="410" width="300" height="40" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="410" width="300" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="410" width="3.6" height="40" fill="#2FA35A" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="320" y="416" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,418.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="190" y="430" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">connection.exchangeComplete</text>
+  <rect x="364" y="266" width="276" height="90" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="364" y="266" width="276" height="90" rx="9.5"/></clipPath>
+  <rect x="364.8" y="266" width="3.6" height="90" fill="#93A5BE" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="272" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,274.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="502" y="300" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">幂等靠一个数字</text>
+  <text x="502" y="314" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">count 从 0 变 -1 是单向的</text>
+  <text x="502" y="328" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">没有锁，也没有第二次机会</text>
+  <rect x="364" y="370" width="276" height="90" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp9"><rect x="364" y="370" width="276" height="90" rx="9.5"/></clipPath>
+  <rect x="364.8" y="370" width="3.6" height="90" fill="#93A5BE" opacity="0.85" clip-path="url(#cp9)"/>
+  <rect x="620" y="376" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,378.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="502" y="404" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">为什么是逆序</text>
+  <text x="502" y="418" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">proceed() 把 i 一路减到 -1</text>
+  <text x="502" y="432" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">与 filter 的后进先出收尾一致</text>
+  <rect x="40" y="480" width="600" height="62" rx="9.5" fill="#FEF6F6" stroke="#F2CDCD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp10"><rect x="40" y="480" width="600" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="480" width="3.6" height="62" fill="#C8383F" opacity="0.85" clip-path="url(#cp10)"/>
+  <rect x="620" y="486" width="14" height="14" rx="4.2" fill="#C8383F" fill-opacity="0.10" stroke="#C8383F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,488.3) scale(0.392)" fill="none" stroke="#C8383F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/></g>
+  <text x="54" y="500" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="start" dominant-baseline="central">drain 会把控制权交出去</text>
+  <text x="54" y="514" font-size="8.0" fill="#566270" text-anchor="start" dominant-baseline="central">一次读不到数据就挂 drainListener + resumeReads，回来时已在别的线程</text>
+  <text x="54" y="528" font-size="10.0" fill="#566270" text-anchor="start" dominant-baseline="central">所以 endExchange 之后，调用方不许再碰 exchange</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C8383F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#C8383F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#C8383F" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="564" width="616" height="58" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="565" width="3" height="56" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,576.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="588" font-size="10.5" fill="#5A6575">读法：上面是两条对称的路汇到一个点，下面是汇到之后回调的推进方向——自上而下即执行顺序。</text>
+  <text x="82" y="605" font-size="10.5" fill="#5A6575">打假：没有一个「完成状态」枚举对象；状态就是两个 TERMINATED 位，isComplete() 是两个位的与。</text>
+</svg>

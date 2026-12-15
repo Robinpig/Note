@@ -218,35 +218,10 @@ AgentScope-Java 的 skill 加载**不是单一实现**，而是**按「是否使
 
 这正是「skill = 能力包」的落地：skill 可以携带工具、子 agent、MCP 连接，而不只是文本指令。`apply()` 后这些能力随 skill 一起进入 per-call 视图。
 
-```dot
-digraph Tracks {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontsize=11];
-  subgraph cluster_core {
-    label="Core 轨 (裸 ReActAgent)";
-    R1 [label="ReActAgent"];
-    M1 [label="DynamicSkillMiddleware\nonSystemPrompt"];
-    B1 [label="SkillBox\n(存 RuntimeContext)"];
-    D1 [label="signature temp dir\n(computeSignature SHA-256)"];
-    C1 [label="SkillRegistry"];
-    C1 -> M1 -> B1 -> D1;
-    R1 -> M1;
-  }
-  subgraph cluster_harness {
-    label="Harness 轨 (HarnessAgent)";
-    R2 [label="HarnessAgent\n(implements Agent)"];
-    M2 [label="HarnessSkillMiddleware\nonSystemPrompt"];
-    RT [label="SkillRuntime"];
-    CAT [label="SkillCatalog\n(不可变, scope key)"];
-    STAGER [label="MarketplaceStager\n.skills-cache"];
-    R2 -> M2 -> RT -> CAT;
-    M2 -> STAGER -> CAT;
-  }
-  RC [label="RuntimeContext\n授权视图载体", shape=ellipse];
-  B1 -> RC [style=dashed, label="put(SkillBox.class)"];
-  CAT -> RC [style=dashed, label="put(SkillCatalog.class)"];
-}
-```
+![Skill 双轨与四层组合](img/skill-two-tracks.svg)
+
+图读法：上半条是「谁能覆盖谁」——四层同时生效，下层独有的 skill 仍保留，只在重名时被上层挡住，所以同一个 `code-reviewer` 可以对团队可见、对某个项目变样、对 Alice 再变一次。中间两栏才是本节重点：两轨不是两套打架的实现，Core 轨服务裸 `ReActAgent`（`SkillBox` + signature temp 目录），Harness 轨服务带沙箱与多租户的 `HarnessAgent`（`SkillRuntime` + 不可变 `SkillCatalog` + scope key）；它们的共同点是**把 per-call 授权视图存进 `RuntimeContext`**，因此工具在调用期读到的可见范围永远是本次调用的。下方状态机说明「自学习」不是随手写文件：草稿要经晋升才生效，失效后归档而不是删除。
+
 
 ## Self-Learning Loop
 

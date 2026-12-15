@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="503" viewBox="0 0 680 503" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="680" height="503" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="503" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">一棵树，六个收尾点</text>
+  <rect x="40" y="48" width="170" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="48" width="154" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="190" y="54" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(192.3,56.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="125" y="74" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">spawn detached</text>
+  <text x="125" y="91" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">POSIX 独立进程组</text>
+  <path d="M210 74 H256" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="256" y="48" width="170" height="52" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="264" y="48" width="154" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="406" y="54" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(408.3,56.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="341" y="74" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">terminate()</text>
+  <text x="341" y="91" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">SIGTERM 负 pid</text>
+  <path d="M426 74 H474" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="474" y="48" width="166" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="482" y="48" width="150" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="620" y="54" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,56.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="557" y="74" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">observeTreeExit()</text>
+  <text x="557" y="91" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">15ms 探活</text>
+  <path d="M557 100 V134 H340 V164" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="180" y="164" width="320" height="52" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp4"><rect x="180" y="164" width="320" height="52" rx="9.5"/></clipPath>
+  <rect x="180.8" y="164" width="3.6" height="52" fill="#3E82F7" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="480" y="170" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,172.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="190" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">treeExitObserved = true</text>
+  <text x="340" y="207" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">首次确认即永久停手</text>
+  <path d="M340 216 V250" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="180" y="250" width="320" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="180" y="250" width="320" height="52" rx="9.5"/></clipPath>
+  <rect x="180.8" y="250" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="480" y="256" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,258.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="276" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">graceMs 到点 → SIGKILL</text>
+  <text x="340" y="293" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">kill 前重新 treeAlive()</text>
+  <path d="M340 302 V338" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="180" y="338" width="320" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="180" y="338" width="320" height="52" rx="9.5"/></clipPath>
+  <rect x="180.8" y="338" width="3.6" height="52" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="480" y="344" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(482.3,346.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="364" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">整树退出后才释放所有权</text>
+  <text x="340" y="381" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">handle 从 live 集合删除</text>
+  <path d="M40 100 V134 H130 V164" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="164" width="130" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="164" width="114" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="150" y="170" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(152.3,172.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M13.2 3.4L6.4 13.4h4.6L10.8 20.6l6.8-10.2h-4.6z"/></g>
+  <text x="105" y="190" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">exit 到 close</text>
+  <text x="105" y="207" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">同 graceMs 兜底</text>
+  <path d="M40 216 V250 H180" fill="none" stroke="#9AA7BA" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
+  <path d="M40 338 V292 H180" fill="none" stroke="#9AA7BA" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
+  <rect x="40" y="292" width="130" height="46" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="292" width="114" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="150" y="298" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(152.3,300.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="105" y="315" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">host exit</text>
+  <text x="105" y="332" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">prepend 队首</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="412" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="413" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,424.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="436" font-size="10.5" fill="#5A6575">leader 收到 TERM 退出 ≠ 整棵树退出，graceTimer 刻意不清。</text>
+  <text x="82" y="453" font-size="10.5" fill="#5A6575">pid 会被回收复用：首次确认树亡后永不回头，撤销待发 SIGKILL。</text>
+  <text x="82" y="470" font-size="10.5" fill="#5A6575">2GB 输出只留字节精确的尾部窗口；spill 文件也有总量上限。</text>
+</svg>

@@ -12,96 +12,14 @@ etcd 是 Kubernetes 的默认后端存储，也是一个通用的强一致键值
 
 下图把每条笔记映射到它在 etcd 中的层次。实线箭头表示一次写请求自上而下经过的主链路；协调原语建立在客户端之上，安全横切传输层。
 
-```dot
-digraph etcd_index {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  edge [color="#555", fontsize=10];
+下图把每条笔记映射到它在 etcd 中的位置。实线箭头是一次写请求自上而下的主线：client → net → raft → MVCC → 五路存储；共识支撑、入口页与横切运维在最下两排，按需横向翻。
 
-  subgraph cluster_api {
-    label="客户端与 API 接入层";
-    color="#c9d8ef";
-    client   [label="client.md\n客户端与重试"];
-    net      [label="net.md\n传输层 / gRPC"];
-    gateway  [label="gateway.md\nREST + grpc-proxy"];
-    naming   [label="naming.md\n服务发现"];
-    read     [label="read.md\n读路径与一致性"];
-  }
-  subgraph cluster_raft {
-    label="Raft 共识层";
-    color="#d6ead0";
-    raft    [label="raft.md\n共识算法"];
-    tracker [label="tracker.md\nProgressTracker / 流控"];
-  }
-  subgraph cluster_store {
-    label="KV 状态机 / MVCC 存储层";
-    color="#f6e4cf";
-    mvcc    [label="MVCC.md\n多版本"];
-    tree    [label="treeIndex.md\n内存索引"];
-    bolt    [label="boltdb.md\n持久化 B+tree"];
-    compact [label="compact.md\n压缩回收"];
-    lease   [label="lease.md\n租约 TTL"];
-    watch   [label="watch.md\n监听推送"];
-  }
-  subgraph cluster_coord {
-    label="分布式协调原语";
-    color="#efe0ef";
-    conc    [label="concurrency.md\n锁 / 选举 / STM"];
-  }
-  subgraph cluster_sec {
-    label="安全（横切）";
-    color="#f2cfcf";
-    sec     [label="security.md\nTLS / 认证 / RBAC"];
-  }
-  subgraph cluster_ops {
-    label="生产运维";
-    color="#e6e6e6";
-    cluster [label="cluster.md\n成员 / 备份"];
-    monitor [label="monitoring.md\n监控"];
-    trouble [label="troubleshooting.md\n排查"];
-    tuning  [label="tuning.md\n调优"];
-  }
-  subgraph cluster_form {
-    label="形态与版本";
-    color="#dcdcc9";
-    embed   [label="embed.md\n嵌入式"];
-    v2      [label="v2.md\nv2 vs v3"];
-    compare [label="compare.md\n横向对比"];
-  }
-  subgraph cluster_boot {
-    label="启动与请求路径（从 etcd.md 拆出）";
-    color="#dfeaf5";
-    boot    [label="boot.md\n启动与生命周期"];
-    req     [label="request.md\n请求处理路径"];
-    feat    [label="features.md\n服务发现 / 事务"];
-  }
-  subgraph cluster_core {
-    label="跨层机制（v3.7.4 源码主线）";
-    color="#d9d2e9";
-    core    [label="Core_Mechanisms.md\nPropose → Raft → Apply → MVCC\nRead / Watch → Recovery"];
-  }
+![etcd 知识地图](img/etcd-readme-map.svg)
 
-  client -> net -> raft;
-  gateway -> net;
-  naming -> client;
-  read -> raft;
-  raft -> mvcc;
-  mvcc -> tree;
-  mvcc -> bolt;
-  mvcc -> compact;
-  mvcc -> lease;
-  mvcc -> watch;
-  conc -> client;
-  sec -> net;
-  boot -> raft;
-  req -> raft;
-  feat -> client;
-  req -> core [style=dashed, arrowhead=none, constraint=false];
-  core -> raft [style=dashed, arrowhead=none, constraint=false];
-  core -> mvcc [style=dashed, arrowhead=none, constraint=false];
-  core -> watch [style=dashed, arrowhead=none, constraint=false];
-}
-```
+图读法：中间一条主线（client→net→raft→MVCC→boltdb 五路），raft 右侧挂 tracker 流控；最下两排是入口页、横切机制与运维形态，没有连线。
+
+> [!TIP]
+> read.md 不在 net 下一行——读请求也要过 raft 取已提交状态，图中直接落到共识层；tracker 属于 raft 内部，不是独立一层。
 
 ## Overview and Startup
 

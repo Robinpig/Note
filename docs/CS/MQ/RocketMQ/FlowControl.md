@@ -222,77 +222,23 @@ if (!this.consumeOrderly
 
 > 注意：`GROUP_CK_NUMS` 在 5.5.1 已标记 `@Deprecated`（`BrokerStatsManager.java:76`），POP 场景下仍有实际写入；CK = Checkpoint（确认检查点）次数，RT = 时延，均为观测指标而非流控开关。
 
-```dot
-digraph broker_reject {
-  rankdir = TB;
-  subgraph cluster_req {
-    label = "请求进入 (NettyRemotingAbstract)";
-    style = filled;
-    R1 [label="rejectRequest()?", shape=diamond];
-    R2 [label="线程池队列满? (RejectedExecutionException)", shape=diamond];
-    R3 [label="返回 SYSTEM_BUSY\n[REJECTREQUEST]", shape=box];
-    R4 [label="返回 SYSTEM_BUSY\n[OVERLOAD]", shape=box];
-  }
-  subgraph cluster_send {
-    label = "SendMessageProcessor";
-    style = filled;
-    S1 [label="HookUtils.checkBeforePutMessage\nisOSPageCacheBusy?", shape=diamond];
-    S2 [label="putMessage\nOS_PAGE_CACHE_BUSY / MESSAGE_SIZE_EXCEEDED", shape=box];
-    S3 [label="BrokerFastFailure 10ms 定时\nPCBUSY_CLEAN_QUEUE (仅 send 队列)\nTIMEOUT_CLEAN_QUEUE", shape=box];
-  }
-  subgraph cluster_cfg {
-    label = "阈值 (BrokerConfig / MessageStoreConfig)";
-    style = filled;
-    C1 [label="osPageCacheBusyTimeOutMills=1000ms"];
-    C2 [label="waitTimeMillsInSendQueue=200ms"];
-    C3 [label="waitTimeMillsInPullQueue=5000ms"];
-    C4 [label="send/pullThreadPoolQueueCapacity=10000/100000"];
-    C5 [label="maxMessageSize=4MB"];
-  }
-  R1 -> R3 [label="true"];
-  R1 -> R2 [label="false"];
-  R2 -> R4 [label="抛异常"];
-  R2 -> S1 [label="正常提交"];
-  S1 -> S2 [label="busy / 超长"];
-  S1 -> S3 [label="完成"];
-}
-```
+broker 侧的限流拒绝点：
 
-```dot
-digraph consumer_gate {
-  rankdir = TB;
-  subgraph cluster_pull {
-    label = "DefaultMQPushConsumerImpl.pullMessage";
-    style = filled;
-    P0 [label="ProcessQueue.isDropped?", shape=diamond];
-    P1 [label="msgCount > pullThresholdForQueue(1000)?", shape=diamond];
-    P2 [label="msgSize > pullThresholdSizeForQueue(100MiB)?", shape=diamond];
-    P3 [label="getMaxSpan > consumeConcurrentlyMaxSpan(2000)?", shape=diamond];
-    P4 [label="executePullRequestLater 50ms\n(CACHE_FLOW_CONTROL) 降速", shape=box];
-    P5 [label="真正向 Broker 拉取", shape=box];
-  }
-  subgraph cluster_pq {
-    label = "ProcessQueue";
-    style = filled;
-    Q1 [label="putMessage\n累加 msgCount / msgSize / msgTreeMap", shape=box];
-  }
-  subgraph cluster_topic {
-    label = "RebalancePushImpl (topic 级)";
-    style = filled;
-    T1 [label="pullThresholdForTopic != -1 时\n按队列数均分改写每队列阈值", shape=box];
-  }
-  P0 -> P1 [label="false"];
-  P0 -> P4 [label="true(drop)"];
-  P1 -> P4 [label="yes"];
-  P1 -> P2 [label="no"];
-  P2 -> P4 [label="yes"];
-  P2 -> P3 [label="no"];
-  P3 -> P4 [label="yes"];
-  P3 -> P5 [label="no"];
-  Q1 -> P1 [label="缓存增长"];
-  T1 -> P1 [label="改写阈值"];
-}
-```
+![Broker 限流四道闸](img/rmq-broker-reject.svg)
+
+图读法：左列是请求从 Netty 进来可能撞上的四道闸，右列是统一拒绝码与兜底清理。
+
+> [!TIP]
+> waitTimeMillsInPullQueue 默认 5000ms 不是 1000ms；200ms 的是 sendQueue。
+
+消费侧的缓存超限降速：
+
+![消费侧拉取流控](img/rmq-consumer-gate.svg)
+
+图读法：上排四道判定串成链，任一命中就走 50ms 降速；右侧两个输入源决定阈值怎么算。
+
+> [!TIP]
+> pullThresholdForQueue 默认 1000、maxSpan 默认 2000；topic 级阈值会按队列数均分改写。
 
 ## Links
 - /docs/CS/MQ/RocketMQ/Stats.md

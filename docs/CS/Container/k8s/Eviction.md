@@ -23,43 +23,12 @@ Kubernetes 里 **"eviction" 这个词至少覆盖三条完全不同的路径**�
 
 ## Big Picture
 
-```dot
-digraph eviction {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fb"];
+![驱逐的两条路径](img/eviction-two-paths.svg)
 
-  subgraph cluster_1 {
-    label="路径 A：污点驱逐（控制面）";
-    style=filled; color="#c5d7ef"; fontsize=11;
+图读法：两列各是一条完整路径，列内自上而下；顶上那张卡是两条路共享的前提，虚线是它们唯一的交集——压力 condition 被映射成污点。
 
-    kubelet_hb    [label="kubelet 心跳<br/>(Node status + Lease)", fillcolor="#e8f5e9"];
-    nlc           [label="nodelifecycle controller<br/>超时判定 → 写 Unknown condition", fillcolor="#fff8e1"];
-    taints        [label="node.spec.taints<br/>NoExecute 污点", fillcolor="#ffebee"];
-    tm            [label="taint-eviction-controller<br/>(独立控制器)", fillcolor="#e3f2fd"];
-    poddel        [label="DELETE Pod<br/>(先 patch DisruptionTarget)", fillcolor="#ffd6d6"];
-
-    kubelet_hb -> nlc [label="停发 50s"];
-    nlc -> taints [label="doNoExecuteTaintingPass<br/>限速 0.1 QPS"];
-    taints -> tm [label="Node informer<br/>(etcd 解耦)"];
-    tm -> poddel;
-  }
-
-  subgraph cluster_2 {
-    label="路径 B：节点压力驱逐（kubelet 本地）";
-    style=filled; color="#f5d9c5"; fontsize=11;
-
-    stats [label="cAdvisor / summary<br/>每 10s 观测资源水位", fillcolor="#e8f5e9"];
-    thr   [label="阈值判定<br/>memory/disk/inode/PID", fillcolor="#fff8e1"];
-    kill  [label="本地 kill 容器<br/>killPodNow → CRI", fillcolor="#ffd6d6"];
-    cond  [label="Node condition<br/>MemoryPressure=True", fillcolor="#ffebee"];
-
-    stats -> thr;
-    thr -> kill  [label="超阈值"];
-    thr -> cond  [label="上报压力"];
-    cond -> taints [style=dashed, label="nodelifecycle 映射<br/>成 NoSchedule 污点"];
-  }
-}
-```
+> [!TIP]
+> kubelet 没有 Pod 的 DELETE 权限，压力驱逐只杀本地容器；控制面反过来，只能删对象、不能碰容器。
 
 **Why This Shape：为什么没有统一的"驱逐入口"？** 这三条路径的形状由三个根本约束决定：
 

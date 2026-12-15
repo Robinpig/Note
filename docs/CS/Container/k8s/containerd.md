@@ -28,42 +28,12 @@ crictl info | jq '.config.containerd.runtimes.runc.runtimeType'
 
 containerd 不是"收到 CRI 请求就调 runc"的黑盒。它把自己拆成一张**插件依赖图**：每个能力（元数据存储、内容寻址、快照、任务、CRI 入口……）都是一个插件，按依赖顺序在启动时初始化，互相通过接口组合：
 
-```dot
-digraph containerd {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fb", color="#5b7bb5", fontname="Helvetica"];
-  edge [color="#8a9bb5"];
+![CRI 请求在 containerd 内的落点](img/containerd-plugin-graph.svg)
 
-  subgraph cluster_k8s {
-    label="K8s 侧入口"; fontsize=11;
-    kubelet [label="kubelet"];
-    cri [label="CRI Plugin\n(io.containerd.grpc.v1.cri)", fillcolor="#fdeee8", color="#c8763f"];
-  }
+图读法：左列是 CRI 请求一路下沉的顺序（kubelet → CRI plugin → gRPC → Runtime v2 → shim → runc），右列是创建时顺带调用的三个存储插件；两列不在同一条调用链上。
 
-  subgraph cluster_core {
-    label="containerd core"; fontsize=11;
-    grpc [label="gRPC Server 插件\n(汇总注册所有服务)"];
-    meta [label="Metadata\nBoltDB + GC"];
-    content [label="Content Store\n(digest 寻址)"];
-    snap [label="Snapshots\n(overlayfs/btrfs/…)"];
-    tasks [label="Runtime v2\nShimManager"];
-  }
-
-  subgraph cluster_host {
-    label="宿主机"; fontsize=11;
-    shim [label="containerd-shim-runc-v2\n(每 Pod 一个, ttrpc)"];
-    runc [label="runc"];
-  }
-
-  kubelet -> cri [label="CRI gRPC (sock)"];
-  cri -> grpc [label="in-memory client\n(WithInMemoryServices)", style=dashed];
-  grpc -> meta [style=invis];
-  meta -> content; meta -> snap; meta -> tasks;
-  cri -> tasks [label="sandbox Controller"];
-  tasks -> shim [label="ttrpc + bootstrap.json"];
-  shim -> runc [label="OCI spec"];
-}
-```
+> [!TIP]
+> shim 是**每 Pod 一个**，不是每容器一个；containerd 本身是 systemd 服务，与 kubelet 生命周期解耦。
 
 五个内部模块各管一摊：
 

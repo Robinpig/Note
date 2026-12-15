@@ -14,43 +14,11 @@ gRPC 的负载均衡默认在**客户端**完成——客户端持有后端列�
 
 ## The Resolution → Balancing Chain
 
-```dot
-digraph LoadBalancing {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Resolver 到 Picker 的装配与挑选](img/loadbalancing.svg)
 
-  subgraph cluster_channel {
-    label="ManagedChannelImpl";
-    mc [label="exitIdleMode()\n懒加载 resolver + LB"];
-    nrl [label="NameResolverListener\n装配 ResolvedAddresses"];
-  }
+图读法：左半是装配（exitIdle 懒加载 → DNS 解析 → 交给 LB），右下是挑选；两种 LB 各自维护 subchannel 列表，最终都吐出一个 Picker。
 
-  subgraph cluster_resolver {
-    label="NameResolver";
-    dns [label="DnsNameResolver\n地址 + service config"];
-    rr [label="ResolutionResult\naddresses / config"];
-  }
-
-  subgraph cluster_lb {
-    label="LoadBalancer";
-    pf [label="PickFirstLoadBalancer\n单 subchannel + shuffle"];
-    rrb [label="RoundRobinLoadBalancer\n随机起点 + 取模"];
-    picker [label="SubchannelPicker\npickSubchannel()"];
-  }
-
-  subgraph cluster_sub {
-    label="Subchannel";
-    sub [label="InternalSubchannel\nobtainActiveTransport()"];
-  }
-
-  mc -> dns [label="start(Listener2)"];
-  dns -> rr -> nrl;
-  nrl -> pf [label="tryAcceptResolvedAddresses"];
-  nrl -> rrb;
-  pf -> picker; rrb -> picker;
-  picker -> sub [label="PickResult"];
-}
-```
+打假：PickFirst 只有一条 subchannel，地址列表只是备用顺序；RoundRobin 取模起点随机是为了避免所有客户端同时打同一台。
 
 ## Lazy Initialization: exitIdleMode()
 

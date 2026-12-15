@@ -16,29 +16,11 @@ Quicklist 是 List 类型的底层实现，本质是一个**双向链表，每�
 
 `quicklist` 描述整条链表；`quicklistNode` 描述单个节点。8.10.2 在 `quicklist` 里多了 `alloc_size`（内存追踪用），在 `quicklistNode` 里把 `zl` 改名为 `entry`、`sz` 升为 `size_t`，并新增 `dont_compress` 位（阻止后续会复用节点的压缩）。
 
-```dot
-digraph QuicklistStruct {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![quicklist / quicklistNode 字段一览](img/quicklist-fields.svg)
 
-  subgraph cluster_ql {
-    label="quicklist（40 字节 / 64 位）";
-    h [label="head / tail\n双向链表两端"];
-    meta [label="count 总元素数 / len 节点数\nfill 填充因子 / compress 压缩深度"];
-    bm [label="bookmarks[]\n按需 realloc，不用时不占内存"];
-  }
+图读法：左边 40 字节表头管两端与全局参数，右边 32 字节节点管邻居、数据与位域；fill/compress 是全局默认，节点级 override 才决定重压缩。
 
-  subgraph cluster_node {
-    label="quicklistNode（32 字节）";
-    links [label="prev / next"];
-    entry [label="entry\nPACKED=listpack 或 PLAIN=裸字节"];
-    bits [label="count:16 / encoding:2 (RAW|LZF)\ncontainer:2 (PLAIN|PACKED)\nrecompress / dont_compress / extra:9"];
-  }
-
-  h -> links;
-  entry -> bits;
-}
-```
+打假：quicklist 不是「链表套链表」——PLAIN 节点绕过 listpack 直接裸存字节；8.10 把 zl 改名 entry 并新增 dont_compress 位。
 
 `quicklist` 结构（`alloc_size` 是 8.x 新增的内存追踪字段）：
 

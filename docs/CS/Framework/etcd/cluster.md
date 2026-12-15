@@ -33,6 +33,10 @@ etcd 的运维面和数据面一样围绕 [Raft](/docs/CS/Framework/etcd/raft.md
 
 ## On-disk Layout
 
+![数据目录](img/etcd-disk-layout.svg)
+
+图读法：四类文件各管一段 —— `*.snap` 只存 Raft 元数据与成员视图，`db` 才是完整 v3 状态，`*.snap.db` 是 backend 的历史快照，`wal/` 存尚未落库的日志。理解这个分工，才理解为什么"只拷 `.snap` 和 `.wal`"恢复不出数据。
+
 etcd 启动时把数据目录组织成 **Raft 元数据快照、可选的 v3 backend 快照、WAL 和当前 backend `db`**。以单节点默认布局为例：
 
 ```text

@@ -264,6 +264,12 @@ changes_visible
   }
 ```
 
+![ReadView 判定链](img/mysql-readview.svg)
+
+图读法：五行梯形自上而下就是 `changes_visible` 的短路求值顺序，任一步命中即返回；不可见不是报错，而是拿着 `DB_ROLL_PTR` 去 undo log 重放旧版本。
+
+打假：图中省略了临时表直通与 sanity check 两个分支；RR 全事务共用一个 ReadView，RC 每条语句重建一个。
+
 ```c
 
 /** Updates a record when the update causes no size changes in its fields.  */

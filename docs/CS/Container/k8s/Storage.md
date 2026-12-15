@@ -29,41 +29,12 @@
 
 整条链路里，每个执行体只做自己有权限做的事，跨执行体交接全部经由 etcd 里的对象：
 
-```dot
-digraph storage_bigpicture {
-    rankdir=TB;
-    node [shape=box, style=filled, fillcolor="#e8f0fe", fontname="sans-serif"];
-    edge [fontname="sans-serif", fontsize=10];
+![存储的三段粒度](img/volume-three-stages.svg)
 
-    subgraph cluster_control {
-        label="控制面（不碰任何设备）";
-        style="rounded,dashed"; color="#999999";
-        pvc [label="PVC/PV\n绑定状态机"];
-        provisioner [label="external-provisioner\nCSI CreateVolume"];
-        adctrl [label="AttachDetach controller\nDSW/ASW 对账"];
-        attacher [label="external-attacher\nCSI ControllerPublishVolume"];
-    }
+图读法：三段自上而下，每段三张卡；段与段之间只交接一个 etcd 对象（PVC/PV → VolumeAttachment → Node.Status），没有任何 RPC。
 
-    subgraph cluster_node {
-        label="节点（kubelet 侧）";
-        style="rounded,dashed"; color="#999999";
-        volmgr [label="kubelet VolumeManager\n读 Node.Status.VolumesAttached"];
-        stage [label="Stage：NodeStageVolume\n节点级全局一次"];
-        publish [label="Publish：NodePublishVolume\nPod 级每 Pod 一次"];
-        runtime [label="kuberuntime\n挂进容器 spec"];
-    }
-
-    pvc -> provisioner [label="storage-provisioner\nannotation"];
-    provisioner -> pvc [label="建 PV + claimRef"];
-    pvc -> adctrl [label="PVC Bound →\n建 VolumeAttachment"];
-    adctrl -> attacher [label="watch VolumeAttachment.Spec"];
-    attacher -> adctrl [label="回写 Status.Attached"];
-    adctrl -> volmgr [label="Node.Status.\nVolumesAttached"];
-    volmgr -> stage [label="MarkVolumeAsAttached\n之后才允许"];
-    stage -> publish;
-    publish -> runtime;
-}
-```
+> [!TIP]
+> 两个「世界」的边界在第二段：控制面只写 `VolumeAttachment`，节点侧只读 `Node.Status.VolumesAttached`，谁都不越界去动设备。
 
 ## Why This Shape
 

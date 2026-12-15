@@ -10,27 +10,12 @@ kube-proxy 运行在每个节点上，监听 Service 与 EndpointSlice 资源变
 
 kube-proxy 的全部机制可以画成一条单向流水线，中间有一道缓冲：
 
-```dot
-digraph kubeproxy {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fa", color="#5b7fb5", fontname="Helvetica"];
-  edge [color="#5b7fb5"];
+![kube-proxy 的事件到内核流水线](img/kube-proxy-pipeline.svg)
 
-  apiserver [label="kube-apiserver", style=filled, fillcolor="#f6eaea", color="#b55b5b"];
-  informers [label="informer 事件回调\nOnServiceUpdate 等"];
-  trackers [label="serviceChanges /\nendpointsChanges\n变更缓冲"];
-  syncRunner [label="BoundedFrequencyRunner\n限频防抖"];
-  syncRules [label="syncProxyRules\n算规则 → 写缓冲"];
-  kernel [label="内核\niptables-restore / IPVS /\nnftables 事务", style=filled, fillcolor="#f6eaea", color="#b55b5b"];
+图读法：第一行是事件侧，第二行是应用侧（左触发、右重算），第三行是内核。全图只有一个跨行箭头——缓冲到重算，这意味着事件永远不会直接写内核。
 
-  apiserver -> informers [label="watch"];
-  informers -> trackers [label="只缓冲，不碰内核"];
-  trackers -> syncRules [label="sync 时消费"];
-  syncRunner -> syncRules [label="触发"];
-  syncRules -> kernel [label="原子应用"];
-  kernel -> syncRules [label="失败 → needFullSync", style=dashed];
-}
-```
+> [!TIP]
+> 两种同步：部分同步不读内核，只有启动、失败恢复、外部篡改或 1 小时兜底才做全量对账。
 
 关键节奏：**事件永远不直接碰内核**。informer 回调只把变更写进内存缓冲（change trackers），真正的规则应用由一个限频器（BoundedFrequencyRunner）统一触发 `syncProxyRules`，一次性消费缓冲、算出规则、原子写进内核。事件风暴在缓冲里被合并成"一次重算"。
 

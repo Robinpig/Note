@@ -21,23 +21,12 @@ Undertow 是 JBoss / Red Hat 出的非阻塞 Web 服务器。它在 Java Web 容
 
 把一次 HTTP 请求在 Undertow 里的旅程画出来，五篇专篇各自占据一段：
 
-```dot
-digraph undertow_layers {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fontname="Helvetica", fillcolor="#eef3fb"];
-  edge [fontsize=10, color="#555"];
+![一次请求的五层](img/undertow-layers.svg)
 
-  accept [label="XNIO Accept 线程\nNioXnioWorker (:84-119)", fillcolor="#e7f4e4"];
-  io [label="IO 线程 XNIO-1 I/O-n\nHttpReadListener (:59-345)\nRequestParser 手写状态机", fillcolor="#e7f4e4"];
-  exch [label="HttpServerExchange (:96)\nvolatile int state 位域 (:267-331)", fillcolor="#fdeccb"];
-  chain [label="HttpHandler.handleRequest\nPathHandler / Predicate / HandlerWrapper", fillcolor="#f3e4f7"];
-  dispatch [label="栈返回时统一切换\nConnectors.executeRootHandler (:319-351)", fillcolor="#eeeeF7"];
-  servlet [label="ServletInitialHandler (:80)\ndispatch 到 worker", fillcolor="#f7e9e4"];
+图读法：左列是一次请求自外向内的六站，右列回答「这一站由哪个 jar 提供」——两列按高度对齐，不是调用关系；最下面那张琥珀卡是回程。
 
-  accept -> io -> exch -> chain -> dispatch -> servlet;
-  dispatch -> exch [label="同线程跑完则直接写回", style=dashed];
-}
-```
+> [!TIP]
+> Accept 不属于 Undertow：`xnio.createWorker()` 与 `createStreamConnectionServer()` 拿到的监听句柄，线程也是 xnio-nio 建的。
 
 最上面一层不属于 Undertow。Undertow 不自己写 NIO：`Undertow.start()` 里 `xnio.createWorker(...)`、`worker.createStreamConnectionServer(...)` 拿到一个 `AcceptingChannel<StreamConnection>`（`Undertow.java:121-134`、`:174`、`:196`），连线程都归 XNIO 建。想理解「为什么它的 IO 线程数默认是 `max(cpus, 2)`、worker 是它的 8 倍」（公式在 `Undertow.java:447-449`，而**不在** XNIO 里），以及 conduit 链是什么，读 [XNIO](/docs/CS/Framework/Undertow/XNIO.md)。
 
@@ -54,6 +43,13 @@ digraph undertow_layers {
 三家都在解决同一个问题（少量线程服务大量连接 + 可插拔的处理链），但把「可切换线程的时机」放在不同位置：Tomcat 把它交给 processor 状态机与异步 servlet（见 [Connector](/docs/CS/Framework/Tomcat/Connector.md)），Jetty 让每个事件方法返回一个 `Runnable` 由调用方决定在哪跑（见 [Jetty RequestFlow](/docs/CS/Framework/Jetty/RequestFlow.md)），Undertow 把决定权收拢到**栈返回时的一个集中点**。三种解法的取舍与代价放在一起看才清楚，见 [三容器横向对照](/docs/CS/Framework/Tomcat/compare.md)。
 
 另一个分岔是依赖方向。Tomcat 的 Catalina 与 Coyote 互相咬合，Jetty 12 的核心干脆不许依赖 `jakarta.servlet`（`module-info` 层面强制），而 Undertow 的核心连 Servlet 概念都没有——它的 `io.undertow` 包里没有一个 Servlet 类型，这正是「可以只把 Undertow 当作一个轻量 HTTP 库用」的原因，也是它成为 WildFly 内层 HTTP 监听器的原因。
+
+![三家把线程切换的决策放在哪](img/undertow-switch-decision.svg)
+
+图读法：三行是三家对「线程切换决策」的三种放法，第三列只给一句取向；最下面那张卡记的是各自付出的代价。
+
+> [!TIP]
+> 「决策集中」不等于「不换线程」——Undertow 只是把下决心的位置从每个 handler 挪到了 `executeRootHandler` 一处。
 
 ## Current status and selection
 

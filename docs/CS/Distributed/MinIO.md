@@ -23,26 +23,12 @@ MinIO 是一个用 Go 编写、高性能、S3 兼容的对象存储。它把对�
 
 MinIO 的设计哲学是"为对象而生的单层的存储"，刻意不做 SAN/NAS 的网关，也不引入独立的元数据/监控服务。
 
-```dot
-digraph minio_arch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  client [label="S3 Client (AWS SigV4)"];
-  lb [label="Load Balancer / DNS"];
-  subgraph cluster_pool {
-    label="Server Pool (一组对等节点)";
-    n1 [label="Node 1\nminio server"];
-    n2 [label="Node N\nminio server"];
-  }
-  subgraph cluster_es {
-    label="Erasure Set (跨节点的盘组)";
-    d1 [label="Drive"]; d2 [label="Drive"]; d3 [label="Drive"]; d4 [label="Drive"];
-  }
-  client -> lb -> n1;
-  client -> lb -> n2;
-  n1 -> d1; n1 -> d2; n2 -> d3; n2 -> d4;
-}
-```
+![MinIO 部署拓扑](img/minio-layers.svg)
+
+图读法：上两层是「谁接请求」（对等节点随便打），下一层是「对象放哪」（按 bucket/object 哈希进某个纠删集）。
+
+> [!TIP]
+> 真实纠删集通常 4–16 块盘且跨节点分布；Drive 卡只是示意。
 
 ### Erasure Coding
 

@@ -24,6 +24,10 @@ MVCC 把一次键空间变更拆成四种职责：
 
 ## Revision Model
 
+![MVCC 版本轴](img/etcd-mvcc-revision.svg)
+
+图读法：上半是版本怎么编号（一个 main 加一串 sub），下半是写到哪一步才算数（四个「提交」不是同一件事）。读路径与写路径共用同一根轴，所以历史读必须保存全局 revision，而不是某个 key 的 `ModRevision`。
+
 一次原子事务只推进一次 main revision；同一事务中的多个变更使用 sub 排序：
 
 ```text

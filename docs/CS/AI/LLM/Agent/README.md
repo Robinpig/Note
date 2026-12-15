@@ -6,11 +6,11 @@
 
 | 分层 | 装什么 | 
 | :--- | :--- |  
-| Theory | 机制与概念：Agent 四组件、经典范式、Harness 工程、权限与沙箱、Skill 规范、上下文压缩、可观测性 |  
+| Theory | 机制与概念：Agent 四组件、经典范式、Harness 工程、权限与沙箱、Skill 规范、上下文压缩、可观测性、云端托管 |  
 | Product | 具体的 Agent 产品与框架实现 |  
 | Practice | 演进方向与开发方式的自变化 | 
 
-## How the Seven Theory Articles Divide Responsibilities
+## How the Eight Theory Articles Divide Responsibilities
 
 这几篇的关系是**从抽象到具体**，不是并列：
 
@@ -27,6 +27,8 @@
 **Compaction** 讲长会话怎么在窗口耗尽前活下来。它最反直觉的地方在**代价结构**上：压缩不是免费的，而是拿「模型对原始上下文的可见性」换「更长的会话时长」——厂商承认能力会下降（Codex 每次压缩后向用户发警告，说长线程与多次压缩会让模型变得不够准确）。这篇的骨架是六件事：阈值怎么定（**几乎全是 token 预算，不是「最近 N 轮」**）、保留什么、摘要由谁生成（**基本都要额外调一次 LLM**）、能否恢复（**原文通常还在盘上，但模型几乎都取不回**）、失败怎么处理、以及和 KV 缓存的交互（**各家在压缩过程中刻意在保缓存**：DSH 把指令放在回放前缀之后以复用热前缀，Claude Code 复用 system prompt 层，Pi 干脆禁掉摘要请求的 cache 写入）。附一张五家对比表与「陷阱」清单——其中「压缩会不会丢 skill 正文」的精确答案在 Claude Code 官方表里：**会重新注入，但每 skill 上限 5K、总计 25K token，超限时最老的先被丢弃**，这比直接消失更隐蔽。
 
 **Observability** 讲怎么观测一个会自己决策的循环。它最反直觉的地方在**主数据结构的选择**上：观测的基础不是 trace 而是回放记录——既然模型决策不可复现，就必须完整记录 I/O，而这份记录恰好就是崩溃恢复需要的那份，所以观测应该建立在持久化之上而非另建一套。它与传统服务可观测性有四点根本差异（非确定性主体、遥测自激、观测数据即用户代码、观测面不能绕过权限），核心框架提炼自 Codex 的 OTel 实现：四种失效模式各自对应一组必须可见的信号，外加一张八条的设计检查单。
+
+**Cloud** 回答的是「这层架构能不能不住在你的机器上」。它最反直觉的地方是**判据不在界面而在执行面**：网页、手机 App、Slack 入口都可能是远控；只有「关掉本机还能跑完」且「执行命令的 CPU 不是你的」才叫托管。那篇把「云」拆成控制面 / 推理面 / 执行面三个平面，给出三种归位组合（全托管、自托管执行面、远控）与主流产品在表里的位置；机制侧讲清了两阶段运行时（setup 联网装依赖、agent 阶段默认断网）、环境即「版本化产物」、凭据的「兑换而非分发」，以及为什么云端权限模型必然从「问人」退化成网络策略；实现侧拿 OpenAI 开源的 `codex-rs/exec-server` 做源码级证据（注册与 rendezvous、`process` 四方法 + 输出序号、断线按 seq 补洞、60 秒 pong 看门狗、能力协商），并划清「执行面开源、控制面闭源」的证据边界。它也纠正了最常被答错的那一题：**自托管执行面 ≠ 数据不出厂商**，执行面落地不等于推理面落地。
 
 ## Product: Ten Implementations
 
@@ -78,3 +80,4 @@
 - [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
 - [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)
 - [Observability](/docs/CS/AI/LLM/Agent/Theory/Observability.md)
+- [Cloud](/docs/CS/AI/LLM/Agent/Theory/Cloud.md)

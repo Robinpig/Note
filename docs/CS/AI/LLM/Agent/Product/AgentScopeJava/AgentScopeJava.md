@@ -120,6 +120,10 @@ return Mono.using(
 
 ## Architecture Overview
 
+![AgentScope Java 分层](img/agentscope-java-layers.svg)
+
+图读法：左列自上而下是「入口 → 执行核 → 装配层 → 扩展构件 → 底座」，实线表示调用方向而不是依赖倒置——`HarnessAgent` 调 `ReActAgent`，两者都不认识具体 model / store / sandbox 实现。右列不是另一套模块，而是同一批对象在三种时间尺度上的存在形式：`RuntimeContext` 每次 call 新建、`AgentState` 按 `(userId, sessionId)` 持久、长期记忆跨会话累积，Session Log 则把发生过的都记成 append-only 事件。虚线标出「谁读写谁」：执行核读 per-call 上下文并把结果写回 `AgentState`；装配层在每次 call 前把 filesystem / sandbox / workspace 塞进 `RuntimeContext`。把这张图记住，后面每一节都是在放大其中一个方块。
+
 ### Two Agent Classes, One Loop
 
 Java 版把 Python 版的「单一 `Agent` 类」拆成两层，这是两版架构最直观的差异：
@@ -151,6 +155,18 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 - **工作区**：`AGENTS.md` / `MEMORY.md` / `tools.json` / `skills/` / `subagents/` / `plans/` / `knowledge/` 一套逻辑目录，同一布局可落本机磁盘、共享 KV 或沙箱容器。
 - **会话**：`AgentState` 持久化（`JsonFile` / Redis / JDBC / Mongo / PG / COS / OSS 的 `AgentStateStore`）与 harness 的 `TranscriptStore`（append-only JSONL）两套独立基础设施 + `AgentSession` 后台调度。⚠️ 官方文档站描述的 `commits` / `blobs` / `exports` / `inbox` 四目录与 `checkpoint` 在 v2.0.4 源码未落地，源码级事实见 [执行内核分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md) 的 State Persistence 段。
 - **服务化**：重新设计的 AgentScope Service（Session / Turn 模型 + 公共 SSE + 快照）+ Channel / Gateway（会话管理、per-session 并发、多 agent 路由）。
+
+### Why This Shape
+
+这一节回答「这套架子为什么长成这样，各付出了什么代价」。四条取舍对应前面四个小节，最后一条是固定成本：
+
+- **同一执行核、两种入口**：收益是 `call` 与 `streamEvents` 永远不会漂移——`call` 的最终 `Msg` 就是从 `AgentResultEvent` 取的，不存在「两套真相」；代价是任何事件语义调整会同时影响两条路径，下游必须用 `AgentEventType.fromValue` 而不是字符串硬匹配。
+- **装配层用装饰而非继承**：收益是能力可裁剪（一串 `disableXxx()`）、可从 vanilla `ReActAgent` 迁移（`fromAgent()`）；代价是构造一个实例要装 19 个组件，排障时得同时看 `HarnessAgent` 与内层 `ReActAgent` 两层。
+- **状态分三层、每层单一写者**：收益是短期 / 长期 / 日志三者的生命周期与隔离维度互不污染；代价是多套存储与命名空间规则并存，跨层一致性只靠 `saveStateToSession` 的时点保证。
+- **能力一律走 SPI / Spec**：收益是换模型、换存储、换沙箱、换技能市场都不改 agent 代码；代价是默认值分散在多个 Spec 里（工具 5min 超时不重试，模型 5min 超时重试三次），且个别后端会静默退化——`AgentStateStore` 不支持乐观并发时，`saveIfVersion` 直接退化为无条件 `save`。
+- **事件流是唯一出口**：收益是观测与执行共用同一份数据，工具、子 Agent、legacy hook 都往同一个 sink 发；代价是 `FluxSink` 用 `BUFFER` 无界缓冲——慢消费者不再对生产端形成背压。
+
+固定成本还有两项：legacy `hook` 体系与新 `MiddlewareBase` 并存，读源码时要先分清事件来自哪个包；官方文档站描述的 Session Log 对象模型（`commits` / `blobs` / `exports` / `inbox`）在 v2.0.4 源码未落地，升级复核时必须回源码确认而不是照文档改配置。
 
 ## Execution Core (Source-level)
 

@@ -10,29 +10,12 @@ Kubernetes 对 [etcd](/docs/CS/Framework/etcd/etcd.md) 的封装是分层的：r
 
 ## The Big Picture: One Key-Value Store, Four Layers
 
-```dot
-digraph etcd_stack {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fb", color="#5b7bb5", fontname="Helvetica"];
-  edge [color="#8a9bb5"];
+![写全透传，读先分流](img/storage-read-split.svg)
 
-  subgraph cluster_apiserver {
-    label="apiserver 进程内"; fontsize=11;
-    rest [label="REST Storage\n(registry: Scheme/GVK 映射)"];
-    delegator [label="CacheDelegator\n读分流: 缓存 or 透传\n(仅启用 watch cache 时)", fillcolor="#fdeee8", color="#c8763f"];
-    cacher [label="Cacher + watch cache\n(btree + history, 每 group-resource 一个)"];
-    store [label="etcd3 store\nkey / codec / lease / transformer"];
-  }
+图读法：左列是写、右列是读，同一个 `storage.Interface` 分出两条路。虚线是 delegator 的透传回退——一致性读、或缓存尚未就绪时，读也直接落到 etcd3 store。
 
-  etcd [label="etcd\nMVCC revision = resourceVersion", shape=ellipse, fillcolor="#e8f4ec", color="#5b9b6f"];
-
-  rest -> delegator;
-  delegator -> cacher [label="Get/GetList (部分)", style=dashed];
-  delegator -> store [label="写全部透传\nGet/GetList (部分)"];
-  cacher -> store [label="Reflector: List + Watch"];
-  store -> etcd [label="CAS 事务\n(OptimisticPut/Delete)"];
-}
-```
+> [!TIP]
+> 这里没有「写后清缓存」：Cacher 自己从 etcd watch 到这次写并推进 resourceVersion；写路径从头到尾不碰缓存。
 
 三条关键流量走向：
 

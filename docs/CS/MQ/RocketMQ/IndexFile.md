@@ -188,62 +188,23 @@ for (long offset : queryOffsetResult.getPhyOffsets()) {
 | 6 | 冲突链是双向/平衡结构 | 实际是**单向 LIFO 链表**，哈希碰撞越严重退化成链表遍历，最坏 O(n) | `IndexFile.java:148,244-251` |
 | 7 | 槽满会抛异常 | 槽满（单文件 `indexCount >= indexNum`）`putKey` 仅 `return false`，由 `IndexService.putKey` 滚动新建文件，不直接抛异常 | `IndexFile.java:168-173`、`IndexService.java:284-297` |
 
-```dot
-digraph index_build_query {
-  rankdir = TB;
-  subgraph cluster_build {
-    label = "Build (异步派发)";
-    style = filled;
-    B1 [label="CommitLog 写入\npage cache", shape=box];
-    B2 [label="ReputMessageService.doReput\n重放 CommitLog", shape=box];
-    B3 [label="DefaultMessageStore.doDispatch\n遍历 dispatcherList", shape=box];
-    B4 [label="CommitLogDispatcherBuildIndex.dispatch", shape=box];
-    B5 [label="IndexService.buildIndex\n取 UNIQ_KEY/keys/tags", shape=box];
-    B6 [label="IndexFile.putKey\nhashSlot%N 链入冲突链", shape=box];
-  }
-  subgraph cluster_query {
-    label = "Query (按 key)";
-    style = filled;
-    Q1 [label="QueryMessageProcessor.queryMessage\nQUERY_MESSAGE=12", shape=box];
-    Q2 [label="IndexService.queryOffset\nisTimeMatched 粗筛", shape=box];
-    Q3 [label="IndexFile.selectPhyOffset\n沿冲突链 + 时间区间过滤", shape=box];
-    Q4 [label="DefaultMessageStore.queryMessage\nphyOffset 排序", shape=box];
-    Q5 [label="commitLog.getData(offset)\n回查真实消息体", shape=box];
-  }
-  subgraph cluster_view {
-    label = "View by Id (不走索引)";
-    style = filled;
-    V1 [label="MessageDecoder.decodeMessageId\nmsgId→storeHost+phyOffset", shape=box];
-    V2 [label="QueryMessageProcessor.viewMessageById\nVIEW_MESSAGE_BY_ID=33", shape=box];
-    V3 [label="selectOneMessageByOffset(offset)", shape=box];
-  }
-  B1 -> B2 [label="异步"];
-  B2 -> B3;
-  B3 -> B4;
-  B4 -> B5 [label="isMessageIndexEnable"];
-  B5 -> B6;
-  Q1 -> Q2;
-  Q2 -> Q3;
-  Q3 -> Q4;
-  Q4 -> Q5 [label="按 phyOffset 回查"];
-  V1 -> V2 [label="offset 入参"];
-  V2 -> V3;
-}
-```
+索引的构建、按 key 查、按 msgId 看三条路：
 
-```dot
-digraph indexfile_layout {
-  rankdir = LR;
-  subgraph cluster_layout {
-    label = "IndexFile 内存映射布局 (420,000,040 B ≈ 400.7 MiB)";
-    style = filled;
-    H [label="Header 40B\nbeginTs/endTs/beginPhy/endPhy/\nhashSlotCount/indexCount", shape=box];
-    S [label="Hash Slot 区\n5,000,000 × 4B = 20MB\n每槽存「链表头序号」", shape=box];
-    I [label="Index Item 区\n20,000,000 × 20B = 400MB\nhashCode|phyOffset|timeDiff|nextIndexPos", shape=box];
-  }
-  H -> S -> I [label="连续排布"];
-}
-```
+![IndexFile 三条路](img/rmq-index-build-query.svg)
+
+图读法：上排是索引如何被异步派发出来，中排是按 key 查（走索引），下排是按 msgId 看（不走索引）。
+
+> [!TIP]
+> 索引不是在写 CommitLog 时同步构建，而是 ReputMessageService 异步派发后由 dispatcher 构造。
+
+IndexFile 内部的三段连续排布：
+
+![IndexFile 布局](img/rmq-indexfile-layout.svg)
+
+图读法：三段按文件里的物理顺序从左到右，箭头是「槽位指向链表头、链表项再指向下一项」的寻址方向。
+
+> [!TIP]
+> indexCount 初始化为 1 不是 0，越界阈值为 0 与「空槽」冲突。
 
 ## Links
 

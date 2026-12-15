@@ -43,6 +43,10 @@ page header 中的 `overflow` 表示同一个逻辑 page 额外占用多少个�
 
 ## Bucket
 
+![BoltDB 布局](img/etcd-boltdb-layout.svg)
+
+图读法：左边是文件怎么排（meta / freelist / branch / leaf），右边是文件里装了哪些 bucket，底部是这些内容什么时候真正落盘。三件事常被混成一件：写进 bucket 不等于提交，提交也不等于落了 WAL。
+
 bbolt 数据组织的核心概念是 bucket：每个 bucket 是一棵独立的 B+ tree，上层用它做命名空间隔离。bucket 的磁盘头保存 root pgid 与 sequence；小 bucket 还可以把根 leaf page 内联在 bucket 值中。
 
 etcd v3.7.4 的 bucket 名与 `backend.Bucket` 定义集中在 `server/storage/schema/bucket.go`：

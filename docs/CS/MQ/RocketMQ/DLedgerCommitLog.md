@@ -139,67 +139,23 @@ dledger 模式与老 `HAService` **互斥**：启用 dledger 即完全弃用 `HA
 
 > 反直觉点：dledger 提供 **Raft 一致性保证的是 CommitLog（日志复制）**；而**消费队列 ConsumeQueue 仍由每个节点本地异步构建**——`DefaultMessageStore` 的 `ReputMessageService` 从 dledger 提交位点 `reput` 派发（dispatch 链 `CommitLogDispatcherBuildConsumeQueue` 等，在 `DefaultMessageStore.java:248-250` 注册，dledger 模式同样生效）。即「日志一致」≠「索引一致自动同步」，从节点各自本地重建二级索引。
 
-```dot
-digraph dledger_append {
-  rankdir = TB;
-  subgraph cluster_broker {
-    label = "Broker (DLedgerCommitLog, asyncPutMessage)";
-    style = filled;
-    P1 [label="MessageSerializer.serialize\n(CommitLog 物理格式编码)", shape=box];
-    P2 [label="dLedgerServer.handleAppend\n(check isLeader)", shape=box];
-  }
-  subgraph cluster_dledger {
-    label = "DLedger 状态机 (dledger engine)";
-    style = filled;
-    A [label="appendAsLeader\n落本地 dLedgerStore", shape=box];
-    B [label="DLedgerEntryPusher.doAppend\nPushEntryRequest → followers", shape=box];
-    C [label="QuorumAckChecker\n过半 watermark → committedIndex", shape=box];
-    D [label="Follower EntryHandler.handlePush\n落本地 + ack", shape=box];
-  }
-  subgraph cluster_local {
-    label = "本地构建 (各节点独立)";
-    style = filled;
-    E [label="ReputMessageService\n从 committed 位点 reput", shape=box];
-    F [label="ConsumeQueue\n本地异步派发", shape=box];
-  }
-  P1 -> P2 [label="body bytes"];
-  P2 -> A [label="handleAppend"];
-  A -> B [label="waitAck"];
-  B -> D [label="推送给 follower"];
-  D -> C [label="ack 回报"];
-  C -> E [label="committedPos 推进"];
-  E -> F [label="dispatch"];
-}
-```
+DLedger 模式下一条消息的追加与提交：
 
-```dot
-digraph dledger_role_ha {
-  rankdir = LR;
-  subgraph cluster_elect {
-    label = "DLedgerLeaderElector (dledger engine)";
-    style = filled;
-    EL [label="选举 → CANDIDATE/FOLLOWER/LEADER", shape=box];
-  }
-  subgraph cluster_handler {
-    label = "DLedgerRoleChangeHandler (broker 包)";
-    style = filled;
-    H [label="handle(term, role)", shape=box];
-    S [label="changeToSlave(id)\nbrokerId=id, role=SLAVE", shape=box];
-    M [label="changeToMaster(0)\nbrokerId=0, role=SYNC_MASTER", shape=box];
-  }
-  subgraph cluster_ha {
-    label = "HAService 装配 (DefaultMessageStore)";
-    style = filled;
-    HA [label="initializeHAService\n!enableDLegerCommitLog 才建", shape=box];
-    NONE [label="haService == null\n(dledger 模式整体旁路)", shape=box];
-  }
-  EL -> H [label="addRoleChangeHandler"];
-  H -> S [label="FOLLOWER/CANDIDATE"];
-  H -> M [label="LEADER 且追平"];
-  M -> HA [style=dashed, label="dledger 下条件为假"];
-  HA -> NONE;
-}
-```
+![DLedger 追加路径](img/rmq-dledger-log-append.svg)
+
+图读法：写请求先序列化交给 DLedger 状态机，过半复制后才提交，再由各节点本地 reput 构建索引。
+
+> [!TIP]
+> DLedgerCommitLog 已标 @Deprecated，是兼容旧部署的适配层，不是 5.x 推荐方案。
+
+Raft 角色如何投射成 broker 主从身份：
+
+![角色变化与 HA 旁路](img/rmq-dledger-role-ha.svg)
+
+图读法：上排是选举，中排是身份如何投射到 broker，下排说明为什么 dledger 下没有传统 HA。
+
+> [!TIP]
+> DLedger 模式下 haService 为 null、传统 HAService 整体旁路——因为复制已由 Raft 引擎做了。
 
 ## Links
 

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="571" viewBox="0 0 680 571" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>一个部署的两段 · deploy 定型，start 让它活</title>
+  <rect x="0" y="0" width="680" height="571" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="571" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">一个部署的两段 · deploy 定型，start 让它活</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">四个对象是包含关系，不是继承；对 core 只交出 start() 的返回值</text>
+  <rect x="40" y="82" width="300" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="300" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="320" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="190" y="109" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Servlets.deployment()</text>
+  <text x="190" y="123" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">拿到一个纯数据的 DeploymentInfo</text>
+  <rect x="364" y="82" width="276" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="364" y="82" width="276" height="62" rx="9.5"/></clipPath>
+  <rect x="364.8" y="82" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="502" y="109" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">改 info 不再影响部署</text>
+  <text x="502" y="123" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">deploy 第一件事就是 clone()</text>
+  <rect x="40" y="158" width="300" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="158" width="300" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="158" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="320" y="164" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,166.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="190" y="185" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">container.addDeployment(info)</text>
+  <text x="190" y="199" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ServletContainerImpl:51 造管理器</text>
+  <rect x="364" y="158" width="276" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="364" y="158" width="276" height="62" rx="9.5"/></clipPath>
+  <rect x="364.8" y="158" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="164" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,166.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="502" y="185" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">DeploymentManager</text>
+  <text x="502" y="199" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">单个部署的控制器，三个方法</text>
+  <rect x="40" y="234" width="300" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="234" width="300" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="234" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="320" y="240" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,242.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="190" y="261" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">manager.deploy()</text>
+  <text x="190" y="275" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">建 Deployment，把 mapping 编成 handler 树</text>
+  <rect x="364" y="234" width="276" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="364" y="234" width="276" height="62" rx="9.5"/></clipPath>
+  <rect x="364.8" y="234" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="240" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,242.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="502" y="261" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Deployment + 三类 Managed</text>
+  <text x="502" y="275" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">deploy 的产物不是 handler</text>
+  <rect x="40" y="310" width="300" height="70" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp7"><rect x="40" y="310" width="300" height="70" rx="9.5"/></clipPath>
+  <rect x="40.8" y="310" width="3.6" height="70" fill="#3E82F7" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="320" y="316" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,318.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="190" y="334" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">manager.start()</text>
+  <text x="190" y="348" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">listener / filter / eager servlet</text>
+  <text x="190" y="362" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">返回值就是根 HttpHandler</text>
+  <rect x="364" y="310" width="276" height="62" rx="9.5" fill="#FEF6F6" stroke="#F2CDCD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="364" y="310" width="276" height="62" rx="9.5"/></clipPath>
+  <rect x="364.8" y="310" width="3.6" height="62" fill="#C8383F" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="316" width="14" height="14" rx="4.2" fill="#C8383F" fill-opacity="0.10" stroke="#C8383F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,318.3) scale(0.392)" fill="none" stroke="#C8383F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/></g>
+  <text x="502" y="337" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">返回 null 就是部署失败</text>
+  <text x="502" y="351" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">直接塞进 builder 就是 NPE</text>
+  <path d="M190 144 L190 158" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 220 L190 234" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 296 L190 310" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="396" width="600" height="62" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp9"><rect x="40" y="396" width="600" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="396" width="3.6" height="62" fill="#2FA35A" opacity="0.85" clip-path="url(#cp9)"/>
+  <rect x="620" y="402" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,404.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="54" y="423" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="start" dominant-baseline="central">唯一的出口是 ServletInitialHandler</text>
+  <text x="54" y="437" font-size="8.0" fill="#566270" text-anchor="start" dominant-baseline="central">它同时是 HttpHandler 与 ServletDispatcher；core 侧只需要一个 handler，其余全靠它转</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C8383F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#C8383F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#C8383F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="480" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="481" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,492.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="504" font-size="10.5" fill="#5A6575">读法：左列是调用顺序，右列是这一步留下的对象与坑，按高度对齐读；最后一张卡跨两列，是出口。</text>
+  <text x="82" y="521" font-size="10.5" fill="#5A6575">打假：没有 DeploymentManager.create() 这个静态工厂，入口只有 container.addDeployment(info)。</text>
+  <text x="82" y="538" font-size="10.5" fill="#5A6575">补：deploy 之后 handler 树还不算活——listener 没跑、session manager 没 start。</text>
+</svg>

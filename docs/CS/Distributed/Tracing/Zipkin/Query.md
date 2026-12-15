@@ -222,35 +222,12 @@ if (hasRemoteEndpoint) result.addBinaryAnnotation(md.addr, value.remoteEndpoint(
 
 - **`V1SpanConverter`（v1 → v2）**：反向，「split a v1 span when necessary」（javadoc 原话，针对读出合并过的 client+server v1 span 的场景）——把合并的 client+server v1 span 用 `forEndpoint(source, a.endpoint)` 按端点拆成两个 v2 `Span`（client 侧带 cs/cr，server 侧带 sr/ss）。这正是老 v1 存储里「一条合并记录」读出来变「v2 两条」的地方。
 
-```dot
-digraph zipkin_dual_protocol {
-  rankdir=LR;
-  subgraph cluster_ingest {
-    label="Ingest (ZipkinHttpCollector)";
-    v2[label="/api/v2/spans\nJSON_V2 + PROTO3"];
-    v1[label="/api/v1/spans\nJSON_V1 + THRIFT"];
-  }
-  subgraph cluster_model {
-    label="模型转换";
-    c1[label="V1SpanConverter\nv1→v2"];
-    c2[label="V2SpanConverter\nv2→v1 (老存储)"];
-    v1m[label="V1Span (@Deprecated)"];
-  }
-  subgraph cluster_store {
-    label="StorageComponent";
-    sc[label="spanConsumer() / spanStore()"];
-  }
-  subgraph cluster_query {
-    label="Query (ZipkinQueryApiV2, 仅 v2)";
-    q[label="/api/v2/*\nJSON_V2 编码"];
-  }
-  v2 -> collector[label="Collector"];
-  v1 -> c1 -> collector;
-  collector -> sc;
-  sc -> c2[style=dashed]; c2 -> v1m[style=dashed];
-  sc -> q;
-}
-```
+![Zipkin 双协议面](img/zipkin-dual-protocol.svg)
+
+图读法：v2 入口走顶部走廊直达 Collector；v1 先降到 V1SpanConverter 转成 v2；虚线是老存储方向（v2→v1）。
+
+> [!TIP]
+> V1Span 已 @Deprecated，只为老存储后端保留；查询 API 没有 v1 版本。
 
 ## Contrast With Jaeger
 

@@ -151,6 +151,12 @@ The supremum is not a real index record, so, in effect, this next-key lock locks
 > By default, `InnoDB` operates in `REPEATABLE READ` transaction isolation level.
 > In this case, **`InnoDB` uses next-key locks for searches and index scans, which prevents `phantom rows`**.
 
+![行锁三态](img/mysql-row-locks.svg)
+
+图读法：三行共用同一横轴，自上而下是三种锁各自的覆盖范围——行锁是点、间隙锁是段、next-key 是两者的和（左开右闭），最后一个区间一直盖到 supremum 伪记录。
+
+打假：gap 锁之间互不冲突、也无共享排他之分，唯一职责是阻止插入；RC 隔离级基本放弃 gap 锁。
+
 ### Insert Intention Locks
 
 **An insert intention lock is a type of gap lock set by `INSERT` operations prior to row insertion**.
@@ -293,14 +299,11 @@ runnable.
 
 同一条锁队列在逻辑上分成两组：已授予的从 HEAD 进，等待中的从 TAIL 进。源码注释直接画了示意图：
 
-```text
-                                           |
-Grows <---- [HEAD] [G7 -- G3 -- G2 -- G1] -|- [W4 -- W5 -- W6] [TAIL] ---> Grows
-                         Grant Group       |         Wait Group
+![锁队列](img/mysql-lock-queue.svg)
 
-        G - Granted W - waiting,
-        suffix number is the chronological order of requests.
-```
+图读法：左侧 Grant Group 逆时间序（断言保证），新授予的锁插到 HEAD；右侧 Wait Group 按请求时间进队，但授予前会按 CATS 权重重排，所以顺序无意义、源码也不加断言。
+
+打假：新请求与 GRANTED+WAITING 全队列查冲突；WAITING 的 X 不会被源源不断的 S 绕过（防饿死规则）。
 
 两个分组对「顺序」的态度截然不同：
 

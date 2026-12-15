@@ -24,21 +24,14 @@ RocketMQ 的消费重试与死信机制，是保证「至少一次（at-least-on
 
 重试主题在**消费者心跳注册时即被创建**：`ClientManageProcessor` 收到 `HEART_BEAT` 后，用 `MixAll.getRetryTopic(groupName)` + `retryQueueNums` 调 `createTopicInSendMessageBackMethod` 建主题（`ClientManageProcessor.java:116-118`）。这保证了消费者还没开始重试时，主题已存在。
 
-```dot
-digraph retry_topic_system {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_topic { label="重试/死信主题体系";
-    MIX [label="MixAll.getRetryTopic\n%RETRY%<group>\n(MixAll.java:179)", fillcolor="#cfe8ff", style="filled,rounded"];
-    DLQ [label="MixAll.getDLQTopic\n%DLQ%<group>\n(MixAll.java:199)", fillcolor="#f4cccc", style="filled,rounded"];
-    CFG [label="SubscriptionGroupConfig\nretryQueueNums=1\nretryMaxTimes=16\n(SubscriptionGroupConfig.java:50,52)", fillcolor="#fff2cc", style="filled,rounded"];
-    HB [label="ClientManageProcessor\n心跳建 %RETRY% 主题\n(ClientManageProcessor.java:116)", fillcolor="#d9ead3", style="filled,rounded"];
-  }
-  CFG -> MIX;
-  CFG -> DLQ;
-  HB -> MIX [label="createTopicInSendMessageBackMethod"];
-}
-```
+重试 / 死信主题体系与重试主链路：
+
+![重试与死信](img/rmq-retry-dlq.svg)
+
+图读法：上排是两个内部主题，下排是消费失败后的三步重试链，阈值决定进 RETRY 还是 DLQ。
+
+> [!TIP]
+> retryMaxTimes 默认 16；5.1 没有自动重投 DLQ 的命令，死信只能人工处理。
 
 ## 2. 发送端重试 vs 服务端重试（两条独立的重试）
 
@@ -106,29 +99,6 @@ int timesTotal = communicationMode == CommunicationMode.SYNC
 - **到点重投**：`ScheduleMessageService` 的 `DeliverDelayedMessageTimerTask` 到点触发，重建消息并把主题还原为 `PROPERTY_REAL_TOPIC`（即 `%RETRY%<group>`），清空延迟相关属性（`ScheduleMessageService.java:350-357`）。于是消息重新进入 `%RETRY%` 主题，被原消费组再次拉取消费。
 
 > 这条「`%RETRY%` 主题 + `SCHEDULE_TOPIC_XXXX` 阶梯延迟」链路，正是消费重试与 [Store（CommitLog / ConsumeQueue 存储）](/docs/CS/MQ/RocketMQ/Store.md) 中定时消息引擎的复用点。新 5.x 另提供 `CustomizedRetryPolicy` / `ExponentialRetryPolicy`（与 `messageDelayLevel` 兼容的自定义退避），属 5.x 重试策略扩展，不在本文 4.x 主链路范围。
-
-```dot
-digraph retry_main_path {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_retry { label="消费失败重试主链路（传统 Pull/Push）";
-    FAIL [label="消费返回 RECONSUME_LATER\nprocessConsumeResult\n(ConsumeMessageConcurrentlyService.java:262)", fillcolor="#fff2cc", style="filled,rounded"];
-    BACK [label="CONSUMER_SEND_MSG_BACK=36\nconsumerSendMsgBack\n(AbstractSendMessageProcessor.java:92)", fillcolor="#cfe8ff", style="filled,rounded"];
-    DLQDEC [label="reconsumeTimes >= max(16)?\n(AbstractSendMessageProcessor.java:182)", fillcolor="#fff2cc", style="filled,rounded"];
-    RETRY [label="%RETRY%<group>\n+delayLevel=3+reconsumeTimes\n(AbstractSendMessageProcessor.java:209,228)", fillcolor="#d9ead3", style="filled,rounded"];
-    DEAD [label="%DLQ%<group>\n(AbstractSendMessageProcessor.java:193)", fillcolor="#f4cccc", style="filled,rounded"];
-    SCHED [label="SCHEDULE_TOPIC_XXXX\nqueue=delayLevel-1\n(HookUtils.java:258)", fillcolor="#ffe8cc", style="filled,rounded"];
-    REDLVR [label="ScheduleMessageService 到点\n还原 REAL_TOPIC 重投\n(ScheduleMessageService.java:357)", fillcolor="#ffe8cc", style="filled,rounded"];
-  }
-  FAIL -> BACK;
-  BACK -> DLQDEC;
-  DLQDEC -> RETRY [label="否"];
-  DLQDEC -> DEAD [label="是 / delayLevel<0"];
-  RETRY -> SCHED [label="putMessage"];
-  SCHED -> REDLVR;
-  REDLVR -> FAIL [label="再次消费", style=dashed];
-}
-```
 
 ## 5. 死信队列 DLQ（需人工干预）
 

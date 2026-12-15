@@ -15,34 +15,11 @@ Checkpoint（检查点）是 Flink 容错的基石：**周期性地对整条流�
 
 ## Two Sides, One Protocol
 
-```dot
-digraph CheckpointArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Checkpoint 架构](img/checkpoint-arch.svg)
 
-  subgraph cluster_jm {
-    label="JobManager / CheckpointCoordinator";
-    sched [label="CheckpointRequestDecider\n周期触发决策"];
-    plan [label="CheckpointPlanCalculator\n算 tasksToTrigger / toAck / toCommit"];
-    pend [label="PendingCheckpoint\nack 累加器"];
-    store [label="CompletedCheckpointStore\n+ SharedStateRegistry"];
-    sched -> plan -> pend -> store;
-  }
+图读法：左列是协调器决策链，右列是 subtask 触发与快照；RPC 触发、ack 回收、2PC 式完成通知把两列缝起来。
 
-  subgraph cluster_tm {
-    label="TaskManager / SubtaskCheckpointCoordinatorImpl";
-    trig [label="checkpointState()\nStep 1~5"];
-    bar [label="CheckpointBarrier\nbroadcastEvent"];
-    snap [label="takeSnapshotSync()\noperatorChain.snapshotState"];
-    chan [label="ChannelStateWriter\n非对齐在途数据"];
-    trig -> bar; trig -> snap; trig -> chan;
-  }
-
-  plan -> trig [label="triggerCheckpoint RPC"];
-  snap -> pend [label="AcknowledgeCheckpoint"];
-  store -> trig [label="notifyCheckpointComplete\n(2PC commit)"];
-}
-```
+打假：barrier 对齐不是「停世界」——非对齐 checkpoint 用 ChannelStateWriter 把在途数据也纳入快照，代价是更大状态。
 
 ## How Snapshots Work: Barrier Alignment
 

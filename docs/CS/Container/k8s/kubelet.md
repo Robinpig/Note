@@ -28,34 +28,12 @@ kubelet 自己不实现 CRI / CNI / CSI，只定义契约交给外部实现。�
 
 kubelet 的全部机制可以画成一个"观测-收敛"闭环加三条旁路：
 
-```dot
-digraph kubelet {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fa", color="#5b7fb5", fontname="Helvetica"];
-  edge [color="#5b7fb5"];
+![kubelet 的事件总线与三态机](img/kubelet-three-states.svg)
 
-  apiserver [label="kube-apiserver", style=filled, fillcolor="#f6eaea", color="#b55b5b"];
-  sources [label="config sources\napiserver / file / http"];
-  podManager [label="podManager\n期望状态"];
-  syncLoop [label="syncLoop\n八路 select 事件总线"];
-  podWorkers [label="podWorkers\n每 Pod 一个 worker"];
-  kuberuntime [label="kubeGenericRuntimeManager\ncomputePodActions"];
-  cri [label="CRI runtime\ncontainerd / CRI-O", style=filled, fillcolor="#f6eaea", color="#b55b5b"];
-  pleg [label="PLEG\n轮询 diff 运行时"];
-  statusManager [label="statusManager\n批量回写 status"];
+图读法：上两行回答「谁知道 Pod 该是什么样」，中间三张是每个 Pod 自己的状态机，最下一行是执行与回写。同一行内从左到右，跨行只走中间的竖箭头。
 
-  apiserver -> sources [label="watch"];
-  sources -> podManager;
-  podManager -> syncLoop [label="configCh"];
-  pleg -> syncLoop [label="plegCh 事件"];
-  syncLoop -> podWorkers [label="UpdatePod"];
-  podWorkers -> kuberuntime [label="SyncPod"];
-  kuberuntime -> cri [label="gRPC"];
-  cri -> pleg [label="GetPods 观测"];
-  podWorkers -> statusManager [label="SetPodStatus"];
-  statusManager -> apiserver [label="PATCH status"];
-}
-```
+> [!TIP]
+> 终止不是 `SyncPod` 的职责：`TerminatingPod` 负责停容器、`TerminatedPod` 负责清资源并写终态，两个状态各自对应一次成功。
 
 关键节奏：**主链路是一个"期望 → 观测 → 差异 → 执行 → 再观测"的循环**——syncLoop 只负责把"该收敛了"的信号分发给对应 Pod 的 worker，真正的收敛由 `computePodActions` 算差异清单后执行。PLEG 是观测的起点，statusManager 是回写的终点，两条旁路（镜像 GC / 驱逐）完全绕开 apiserver。
 

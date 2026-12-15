@@ -24,28 +24,10 @@
 
 把上面三个缺憾映射到系统的真实组件，得到一张全景心智模型。请先记住这张图，后面每一章都是在放大其中一个方块：
 
-```
-                对话进行中
-                    │
-                    ▼
-        ┌───────────────────────────┐
-        │  AgentState.context       │  ← 短期记忆（唯一真源）
-        │  (USER/ASSISTANT/TOOL)    │
-        └─────────────┬─────────────┘
-                      │ 涨满时（压缩主线）
-          ┌───────────┼───────────────────────────────┐
-          ▼           ▼                                ▼
-   ① 抽记忆    ② 存全量                      ③ 收敛 context
-   flush 日账   offload .jsonl/.log.jsonl      summarizePrefix → [summary]+tail
-          │                                     │
-          ▼                                     ▼
-   长期记忆（两层文件）                    AgentState.context 被整体替换
-   memory/YYYY-MM-DD.md                       （旧前缀从现态移除）
-   MEMORY.md
-          │ 后台合并（Consolidation）
-          ▼
-   MEMORY.md（curated, bounded）
-```
+![记忆主线](img/memory-pipeline.svg)
+
+图读法：整张图的因果是单向的——`AgentState.context` 是唯一真源，其他都是它的派生：抽成日账（①）、整体存档（②）、蒸馏成摘要（③）。上半部分是「涨满时同时发生三件事」，下半部分把两层长期记忆的写者分开：日账只由 `MemoryFlushManager` 追加（append-only，保留 90 天），策划版只由 `MemoryConsolidator` 覆写（去重、有界 4000 token，按水位 + CAS 并发安全）。左侧那条虚线是闭环的最后一环：下次 call 把 `MEMORY.md` 作为**参考上下文**注入，而不是塞成 system 指令——它只是材料，不是命令。
+
 
 | 层级 | 组件 | 解决哪个缺憾 | 生命周期 |
 | :--- | :--- | :--- | :--- |

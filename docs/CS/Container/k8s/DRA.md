@@ -12,54 +12,12 @@ DRA（Dynamic Resource Allocation，动态资源分配）是 Kubernetes 的**新
 
 DRA 的角色跨度是所有 K8s 资源机制里最大的：**设备信息由驱动发布、调度决策由调度器做、节点准备由 kubelet 驱动插件做**，三方通过 etcd 里的对象交接，没有任何一环直接调用另一环。
 
-```dot
-digraph dra {
-  rankdir=LR;
-  fontname="Segoe UI"; fontsize=11;
-  node [fontname="Segoe UI", fontsize=10, shape=box, style="rounded,filled"];
+![DRA 的三段交接](img/dra-allocation.svg)
 
-  subgraph cluster_controlplane {
-    label="控制面 (apiserver + scheduler + controllers)";
-    style="rounded,dashed"; color="#8888aa";
-    driver_ext [label="DRA Driver\n(集群级进程)", fillcolor="#ffe0e0", color="#cc4444"];
-    apiserver [label="apiserver\nresource.k8s.io API", fillcolor="#dbe9ff", color="#4477cc"];
-    scheduler [label="scheduler\nDynamicResources 插件\nFilter→Score→Reserve→PreBind", fillcolor="#dbe9ff", color="#4477cc"];
-    bim [label="resourceclaim controller\n(BI-manager: 建 Claim/记账)", fillcolor="#dbe9ff", color="#4477cc"];
-    dte [label="devicetainteviction controller\n(设备污点→驱逐使用方)", fillcolor="#dbe9ff", color="#4477cc"];
-  }
+图读法：第一行向右（driver 发布清单），第二行向左（scheduler 选设备并把 allocation 写进 claim），第三行再向右（kubelet 只处理已绑定的 claim）。第三行必须等 Pod 完成绑定。
 
-  subgraph cluster_node {
-    label="节点";
-    style="rounded,dashed"; color="#8888aa";
-    kubelet [label="kubelet\ncm/dra Manager", fillcolor="#e2f0dc", color="#4d9944"];
-    driverplugin [label="DRA driver 插件\n(每节点 gRPC server)", fillcolor="#ffe0e0", color="#cc4444"];
-    runtime [label="CRI runtime\n容器拿到 CDI 设备", fillcolor="#e2f0dc", color="#4d9944"];
-  }
-
-  subgraph cluster_objects {
-    label="etcd 对象 (交接点)";
-    style="rounded,dashed"; color="#999999";
-    slice [label="ResourceSlice\n(设备清单: driver 发布)", fillcolor="#fff4cc", color="#b8a029"];
-    claim [label="ResourceClaim\n(申请 + allocation + reservedFor)", fillcolor="#fff4cc", color="#b8a029"];
-    dc [label="DeviceClass\n(设备类别抽象)", fillcolor="#fff4cc", color="#b8a029"];
-    taintrule [label="DeviceTaintRule\n(运维污点, v1.37 GA)", fillcolor="#fff4cc", color="#b8a029"];
-  }
-
-  driver_ext -> slice [label="发布设备清单"];
-  slice -> apiserver [label="写(RBAC 约束 driver 身份)"];
-  apiserver -> scheduler [label="informer: slices/claims/classes"];
-  scheduler -> claim [label="写 status.allocation\n+ reservedFor"];
-  bim -> claim [label="finalizer 生命周期"];
-  bim -> apiserver [label="pod.status.\nresourceClaimStatuses"];
-  dte -> taintrule [label="watch 规则"];
-  dte -> apiserver [label="驱逐 Pod"];
-  apiserver -> kubelet [label="watch claims\n(pod 已绑定)"];
-  kubelet -> driverplugin [label="NodePrepareResources\ngRPC"];
-  driverplugin -> kubelet [label="设备结果/健康状态"];
-  kubelet -> runtime [label="CDI 设备名传入容器"];
-  claim -> dc [label="deviceClassName"];
-}
-```
+> [!TIP]
+> kubelet 不选设备，它只对 scheduler 已经写好的 allocation 做 prepare；`ResourceSlice` 由 driver 按节点实际能力发布，不是配出来的。
 
 读这张图的关键是分清**三类写入者**：ResourceSlice 只有驱动写（数据权威在驱动手里）；ResourceClaim 的 `status.allocation`/`reservedFor` 由调度器写（调度是分配的权威）；`status.devices` 由节点上的驱动写（设备实际状态在节点上）。三组写入走的是**不同的鉴权路径**（`DRAResourceClaimGranularStatusAuthorization` gate 把 claim 的状态更新拆成 `binding`/`driver` 两种子资源分别鉴权，v1.37 生效）。
 

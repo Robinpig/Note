@@ -50,6 +50,10 @@ etcd 的服务端读路径，是把外置 raft 的 ReadIndex 确认接到 `Range
 
 ## Linearizable Read Flow
 
+![读模式与 ReadIndex](img/etcd-read-modes.svg)
+
+图读法：上半是分支条件（`Serializable`），左列是默认路径的后台循环，右列是四条容易读错的边界。重点在最后两步：`confirmedIndex` 只保证「不比它旧」，本地 `applied` 追上之后 `notify(nil)` 才放行本轮所有读。
+
 `Range` 调用 `s.read.LinearizableReadNotify(ctx)` 只是记录当前 notifier，并尽可能向 `waitC` 发信号；真正的 ReadIndex 由后台 `LinearizableReadLoop` 驱动。v3.7.4 的实现位于 `server/etcdserver/read/read.go`：
 
 ```go
