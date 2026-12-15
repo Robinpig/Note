@@ -101,12 +101,9 @@
 
 ![中间件组合](img/middleware-onion.svg)
 
-图读法：先分清两类钩子再谈顺序——四个洋葱钩子才是嵌套（before 由外向内，after 随终止信号由内向外），`onSystemPrompt` 只是把字符串依次映射，不存在「包住」。order 大者在外，所以「想最后看到结果」的中间件反而要给自己小 order。图下那行提醒很关键：after 的逆序是 Reactor 终止信号传播的必然结果，不是框架维护了一个 after 栈——写中间件时别假设存在一个对称的收尾调用。
+中间件是 4 个洋葱钩子加 1 个转换钩子，`order()` 默认 1、大者在外、同级稳定；`call()` 与 `streamEvents()` 共用 `onAgent` 链且只包一次。这节的源码级完整展开——`MiddlewareChain.build` 从后向前的函数组合、四个钩子的全部调用点、`RequestStopEvent` 控制通道、per-call 状态的订阅纪律、内置 18 个实现的真实层序——已独立成册，见 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)。
 
-- `MiddlewareBase` 是接口，**6 个方法**：`order()` + 5 个拦截（`MiddlewareBase.java:59-160`）。其中 4 个洋葱型 `onAgent` / `onReasoning` / `onActing` / `onModelCall`（before/after 包裹），1 个管道型 `onSystemPrompt`（顺序变换字符串）。`order()` 默认 1，是排序配置不是 hook。
-- **order 决定洋葱顺序**：`Builder.build()` 里 `middlewares.sort(Comparator.comparingInt(MiddlewareBase::order).reversed())`（ReActAgent.java:5620-5621），大 order 在前、同级稳定。`MiddlewareChain.build` 从最后一个向前循环组合（`:46-62`），列表第一个成为最外层。
-- **onSystemPrompt 管道串接** `applySystemPromptMiddlewares`：先用反射检查是否有任一中间件覆写了 `onSystemPrompt`（未覆写则原样返回），否则 `Mono` 链式 `flatMap` 串行接力，顺序 = 排好序的列表（ReActAgent.java:789-820）。
-- **after 阶段是否逆序**：框架只显式编排 before；after 依赖中间件把后置挂到返回 `Flux` 上（`.doFinally` 等），Reactor 终止信号由内向外传播 → 严格逆序是**官方范式而非框架强制**。未找到显式的 after 栈 / 逆序注册表。功能语义见 [工具分册中间件](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
+本节只保留执行内核视角的一条结论：after 的严格逆序来自 Reactor 终止信号由内向外传播，不是框架维护了一个 after 栈——写中间件时别假设存在对称的收尾调用。功能语义见 [工具分册中间件](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
 
 ## Structured Output
 

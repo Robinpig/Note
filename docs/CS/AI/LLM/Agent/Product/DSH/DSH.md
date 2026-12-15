@@ -315,12 +315,8 @@ export class Session {
 
 ## Links
 
-- [DSH Cordis 微内核](/docs/CS/AI/LLM/Agent/Product/DSH/Cordis.md)
-- [DSH Agent Loop](/docs/CS/AI/LLM/Agent/Product/DSH/AgentLoop.md)
-- [DSH Session & Persistence](/docs/CS/AI/LLM/Agent/Product/DSH/SessionPersistence.md)
-- [DSH Tools & Capability Seams](/docs/CS/AI/LLM/Agent/Product/DSH/Tools.md)
-- [DSH Boot & Frontends](/docs/CS/AI/LLM/Agent/Product/DSH/BootAndFrontends.md)
 - [Agent 理论](/docs/CS/AI/LLM/Agent/Theory/Agent.md)
+- [Pi](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
 
 ## References
 

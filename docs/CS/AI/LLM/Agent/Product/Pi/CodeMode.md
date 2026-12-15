@@ -493,7 +493,7 @@ export type CodemodeResult =
 
 ## Links
 
-- [Pi：产品总览与子系统索引](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
+- [Pi](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
 - [Providers：Provider 与模型目录](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)
 - [Tools：工具系统](/docs/CS/AI/LLM/Agent/Product/Pi/Tools.md)
 - [Durable：可重放执行](/docs/CS/AI/LLM/Agent/Product/Pi/Durable.md)
