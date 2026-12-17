@@ -5,7 +5,7 @@
 Spring AI 解决了 AI 集成的根本难题：将企业数据和 API 与 AI 模型连接起来。
 
 > [!NOTE]
-> 版本基线：Spring AI **1.0** 于 2025-05 GA，对应 Spring Boot 3.4+；Jackson 3 支持在其 2.0 一线引入（Spring AI 是 Spring 家族中最晚切换到 Jackson 3 的项目）。其自动配置完全沿用 Boot 的 starter + `AutoConfiguration.imports` 机制。
+> 本页原文的版本基线是 Spring AI **1.0**（2025-05 GA，Boot 3.4+）。当前稳定线已是 **2.1.0 GA**（Boot 4 / Framework 7），2.x 把工具循环从 `ChatModel` 移到 `ChatClient` advisor 链、`ChatMemory` 换成事件日志式 session，并改了大量配置前缀；源码级结论与迁移清单见 [Spring AI 源码深挖](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md) 与 [2.x Migration](/docs/CS/AI/LLM/LangTool/SpringAI/Migration2x.md)。下面 1.x 示例仅作历史对照，照抄到 2.x 前请先核对那两页。
 
 ![spring-ai-integration-diagram-3](https://images.ctfassets.net/mnrwi97vnhts/4mda205vy509Dx3vGkMwFr/af520e66dc79fb80cd1bc129a11d6d23/spring-ai-integration-diagram-3.svg)
 
@@ -194,6 +194,7 @@ Micrometer Observation 侧自动产出 `spring.ai.chat.client` / `spring.ai.chat
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)
 - [RAG](/docs/CS/AI/RAG.md)
 - [LangChain4j](/docs/CS/AI/LLM/LangTool/LangChain4j.md)
+- [Spring AI 源码深挖](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md)
 
 ## References
 

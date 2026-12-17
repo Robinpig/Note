@@ -27,6 +27,7 @@
 | 框架 | 定位 | 什么时候选它 |
 | --- | --- | --- |
 | [Pydantic AI](/docs/CS/AI/LLM/LangTool/PydanticAI.md) | 类型优先的 Python Agent 框架 | 团队本就吃 Pydantic 的类型约束，要的是能嵌进真实代码库的 Agent |
+| [Spring AI](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md) | Spring 生态的 Java 框架，以 advisor 链组织工具/RAG/记忆 | 团队主力是 Spring Boot 4，要求可观测性与自动配置原生 |
 | CrewAI | 角色扮演式多 Agent | 快速搭"一组角色分工协作"的原型 |
 | OpenAI Agents SDK | 厂商原生 Agent SDK | 只用 OpenAI，或想跟着官方路线走 |
 | Claude Agent SDK | 厂商原生 Agent SDK | 同上，且更偏"在开发机上干活的编码 Agent" |
@@ -36,7 +37,7 @@
 - **要标准 tool-calling Agent，且预期会换模型** → [LangChain](/docs/CS/AI/LLM/LangTool/LangChain.md)
 - **要长任务开箱即用：规划、文件系统、子 Agent 都现成** → [Deep Agents](/docs/CS/AI/LLM/LangTool/DeepAgents.md)
 - **要多步长任务、人工审批、断点恢复** → [LangGraph](/docs/CS/AI/LLM/LangTool/LangGraph.md)
-- **团队主力是 Java 后端** → [LangChain4j](/docs/CS/AI/LLM/LangTool/LangChain4j.md)
+- **团队主力是 Java 后端** → [LangChain4j](/docs/CS/AI/LLM/LangTool/LangChain4j.md)（`AiServices` 声明式接口）或 [Spring AI](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md)（advisor 链 + Boot 自动配置）
 - **想先把流程搭出来看看效果** → [Langflow](/docs/CS/AI/LLM/LangTool/Langflow.md)，或直接用[平台](/docs/CS/AI/LLM/Platform/Platform.md)
 - **要追踪、评测与部署上线** → [LangSmith](/docs/CS/AI/LLM/LangTool/LangSmith.md)
 - **只有一两次模型调用** → 直接用厂商 SDK 最快，框架反而是负担
@@ -67,6 +68,7 @@ llm = ChatOpenAI(model="gpt-4", temperature=0)
 - [LangChain](/docs/CS/AI/LLM/LangTool/LangChain.md)
 - [LangGraph](/docs/CS/AI/LLM/LangTool/LangGraph.md)
 - [LangChain4j](/docs/CS/AI/LLM/LangTool/LangChain4j.md)
+- [Spring AI](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md)
 - [Langflow](/docs/CS/AI/LLM/LangTool/Langflow.md)
 - [Pydantic AI](/docs/CS/AI/LLM/LangTool/PydanticAI.md)
 - [Platform](/docs/CS/AI/LLM/Platform/Platform.md)
