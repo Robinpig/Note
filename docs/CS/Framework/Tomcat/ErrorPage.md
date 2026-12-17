@@ -66,40 +66,12 @@ while (!Object.class.equals(clazz)) {
 
 命中后由 `custom()` 执行 ERROR dispatch：响应未提交则 `resetBuffer` 后 `forward`；已提交则退化为 `include` + flush + `CLOSE_NOW`（相对 /tmp/src/tree/tomcat-catalina-11.0.26/org/apache/catalina/core/StandardHostValve.java:357-383）。全部落空后，响应带着错误状态回到 `ErrorReportValve`（报告阀的链入位置见 [Container](/docs/CS/Framework/Tomcat/Container.md)）。
 
-```dot
-digraph errorpage {
-  rankdir=TB;
-  node [shape=box, fontsize=11];
+![错误页的两条查找路径](img/errorpage-decision.svg)
 
-  err       [label="errorReportRequired\\n(sendError / uncaught exception)"];
-  hasExc    [label="ERROR_EXCEPTION set?", shape=diamond];
-  abort     [label="ClientAbortException:\\ndebug log, return"];
-  byThrow   [label="findErrorPage(throwable)\\nwalk class hierarchy to Object"];
-  byReal    [label="findErrorPage(realError)\\nServletException root cause"];
-  force500  [label="status<400 -> 500, setError(),\\nfall into status()"];
-  st        [label="status(): response.isError()?", shape=diamond];
-  byCode    [label="findErrorPage(statusCode)"];
-  byDefault [label="findErrorPage(0)\\ndefault error page"];
-  custom    [label="custom(): ERROR dispatch\\nforward, or include if committed"];
-  valve     [label="ErrorReportValve.report()\\nvalve-level static page\\nor default HTML report"];
+图读法：左边是异常路线，右边是状态码路线，最后一行是两条路线共同的三个结局。
 
-  err -> hasExc;
-  hasExc -> abort   [label="client abort"];
-  hasExc -> byThrow [label="yes"];
-  byThrow -> byReal [label="miss and unwrapped"];
-  byThrow -> custom [label="hit"];
-  byReal  -> custom [label="hit"];
-  byReal  -> force500 [label="miss"];
-  force500 -> st;
-  hasExc  -> st [label="no"];
-  st -> byCode [label="yes"];
-  byCode -> custom [label="hit"];
-  byCode -> byDefault [label="miss"];
-  byDefault -> custom [label="hit"];
-  byDefault -> valve [label="miss"];
-  st -> valve [label="no"];
-}
-```
+> [!TIP]
+> 异常页按继承链匹配，状态码只做精确匹配——配了 500 的页不会接管 503。
 
 ## ERROR Request Attributes
 

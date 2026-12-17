@@ -176,29 +176,14 @@ authenticationEnabled=true
 
 核心反直觉点（均被源码证实）：① ACL 是**请求级**、业务处理前校验（`AuthorizationPipeline.java:48` 早返回）；② 签名用 **SecretKey** 而非 AccessKey（服务端 `user.getPassword()`，`DefaultAuthenticationHandler.java:65`）；③ 默认未开 `authorizationEnabled` 则**完全不校验**（`AuthorizationPipeline.java:48` return）；④ 客户端不配 `AclClientRPCHook` 则无签名，`authenticationEnabled=true` 时会被拒（缺 `ACCESS_KEY` → `username cannot be null`）；⑤ 无匹配 ACL 策略即 **DENY**（白名单语义）。
 
-```dot
-digraph acl_request_flow {
-  rankdir = TB;
-  subgraph cluster_client {
-    label = "Producer / Consumer (client)";
-    style = filled;
-    C1 [label="AclClientRPCHook.doBeforeRequest\n塞 AccessKey/SecurityToken/Signature", shape=box];
-    C2 [label="AclSigner.calSignature(HmacSHA1)\n签名=所有ext fields排序后算", shape=box];
-  }
-  subgraph cluster_auth {
-    label = "Broker RequestPipeline (broker/.../BrokerController.java:1143)";
-    style = filled;
-    A1 [label="AuthenticationPipeline\n验签名 (DefaultAuthenticationHandler)", shape=box];
-    A2 [label="AuthorizationPipeline\n查 ACL (AclAuthorizationHandler)", shape=box];
-    A3 [label="业务处理\nSendMessageProcessor / AdminBrokerProcessor", shape=box];
-  }
-  C1 -> C2 [label="secretKey"];
-  C2 -> A1 [label="RemotingCommand(ext fields)"];
-  A1 -> A2 [label="签名一致才放行"];
-  A2 -> A3 [label="策略 ALLOW 才放行\n否则 NO_PERMISSION"];
-  A2 -> A1 [style=dashed, label="无策略/DENY 抛异常中断"];
-}
-```
+客户端签名 → 认证 → 授权 → 业务，两条 pipeline 串在 initialRequestPipeline：
+
+![ACL 请求链](img/rmq-acl-pipeline.svg)
+
+图读法：客户端先在 ext fields 上签名，broker 两条 pipeline 分别验签名、查策略，都放行才到业务。
+
+> [!TIP]
+> 默认无匹配策略是 DENY（白名单）不是放行；5.5.1 里 AccessValidator / PlainAccessValidator 已不存在，等价物是 AclAuthorizationHandler。
 
 ## Links
 

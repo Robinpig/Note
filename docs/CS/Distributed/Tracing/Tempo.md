@@ -114,34 +114,12 @@ Grafana ──▶ Query frontend ──▶ Querier ──┬──▶ Live-store
 
                          Maintenance path
 Backend scheduler ──▶ Backend worker ──▶ Compaction / retention / blocklist / redaction
-```dot
-digraph tempo {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontname="sans-serif"];
+![Tempo 数据流](img/tempo-dataflow.svg)
 
-  distributor [label="Distributor\n(OTLP/Jaeger/Zipkin)", color="#2d7d46"];
-  kafka [label="Kafka\n(持久化缓冲, 唯一副本)", shape=cylinder, color="#7a4fb5"];
-  bb [label="Block-builder\n(消费Kafka→写Parquet)", color="#2d7d46"];
-  ls [label="Live-store\n(消费Kafka→近期查询)", color="#1f6fb2"];
-  gen [label="Metrics-generator\n(消费Kafka→RED/服务图)", color="#b5832a"];
-  obj [label="对象存储\n(Parquet blocks)", shape=cylinder, color="#555555"];
-  bs [label="Backend Scheduler", color="#9c2d2d"];
-  bw [label="Backend Worker\n(压缩/保留/blocklist)", color="#9c2d2d"];
-  qf [label="Query Frontend", color="#1f6fb2"];
-  q [label="Querier\n(扫块执行TraceQL)", color="#1f6fb2"];
+图读法：Kafka 是唯一副本、四个消费方各自订阅；查询时 Querier 先问 Live-store（近期），再扫对象存储（历史）。
 
-  distributor -> kafka [label="ProduceSync", color="#7a4fb5"];
-  kafka -> bb [color="#2d7d46"];
-  kafka -> ls [color="#1f6fb2"];
-  kafka -> gen [color="#b5832a"];
-  bb -> obj [color="#2d7d46"];
-  bs -> bw [color="#9c2d2d"];
-  bw -> obj [color="#9c2d2d"];
-  qf -> q [color="#1f6fb2"];
-  q -> ls [label="近期", color="#1f6fb2"];
-  q -> obj [label="历史", color="#555555"];
-}
-```
+> [!TIP]
+> Live-store 不读对象存储——只消费 Kafka 维护内存态；Backend Worker 只做压缩与 blocklist。
 
 3.x 把 ingester 的职责拆开：
 

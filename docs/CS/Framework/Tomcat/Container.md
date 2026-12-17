@@ -26,6 +26,13 @@
 
 `StandardEngine` 在此之上补了一个兜底：`getRealm()` 若为空则当场 `setRealm(new NullRealm())`（`core/StandardEngine.java:91-101`），所以全树任何层级 `getRealm()` 都不返回 null。
 
+![组件的实际归属](img/container-ownership.svg)
+
+图读法：四段按「哪里有什么」排；最后一段不是新组件，而是同一批组件的两个取用口径。
+
+> [!TIP]
+> Mapper 不在 Engine 里，也不在 Host 里——把它当容器字段，是读容器源码最常见的弯路。
+
 ## Child container map and names
 
 ```java
@@ -167,6 +174,13 @@ Wrapper 自带一个三态可用性字段 `available`（`:101`）：0 表示可�
 | `HostConfig` | 监听 `PERIODIC_EVENT` → `check()` 热部署 | `startup/HostConfig.java:284` |
 
 两条推论：其一，Valve 的 `backgroundProcess()` 只在**其所属容器被递归覆盖到**时才执行，所以挂在自管 delay 的 Context 之外的 Valve 不会被漏掉，但反过来挂在一个 delay>0 的 Context 里的 Valve 也不会被 Engine 的递归看到；其二，`Server` 自己另有一条 `PERIODIC_EVENT` 源（`core/StandardServer.java:881-896`），与容器树那条互不相干。
+
+![后台任务的调度拓扑](img/container-background.svg)
+
+图读法：左边是「谁排程谁」，右边是「每层被调用时干什么」；两边不是调用关系。
+
+> [!TIP]
+> 给某个 Context 配 `backgroundProcessorDelay` 不会让它更快，只会让它脱离 Engine 的递归自己跑。
 
 ## Pause and drain
 

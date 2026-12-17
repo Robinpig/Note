@@ -13,30 +13,9 @@
 - **双端口**：主服务 8848 / gRPC 9848，MCP Registry 协议适配另起 **9080**（`nacos.ai.registry.port`），且默认关闭。
 - A2A 端点 metadata 的键**全部以双下划线结尾**（`__nacos.agent.endpoint.path__`），与 MCP 侧的 `__nacos.ai.mcp.service__` 不是一套命名。
 
-```dot
-digraph AI_Registry {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![AI Registry 双写](img/ai-registry.svg)
 
-  Admin [label="Console / Admin API\n/v3/admin/ai/**"];
-  Client [label="Client API\n/v3/client/ai/** + gRPC"];
-  Adaptor [label="ai-registry-adaptor\n官方 MCP Registry 协议 (:9080)"];
-
-  subgraph cluster_storage {
-    label="复用既有设施 / Storage";
-    Config [label="配置中心 (CP / JRaft)\n规格 JSON"];
-    Naming [label="注册中心 (AP / Distro)\n端点实例"];
-    Table [label="ai_resource(_version)\n元数据 / 版本 / 可见性"];
-  }
-
-  Admin -> Config;
-  Admin -> Table;
-  Client -> Config;
-  Adaptor -> Table;
-  Naming -> Client [label="地址发现"];
-  Config -> Client [label="变更推送"];
-}
-```
+图读法：上半是「谁在调」（Admin / Client / 对外的 MCP Registry 适配），中间是「双写到哪」（规格进配置中心走 CP，端点进注册中心走 AP），下半是元数据表与 gRPC 下发通道。三套 API 改的是同一份资源，所以 Admin 发的版、Client 查到的端点、adaptor 列出的 server 必须对得上。
 
 ## Constants: Group, dataId and Paths
 

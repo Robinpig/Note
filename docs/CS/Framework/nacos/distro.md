@@ -25,42 +25,9 @@ Distro 常被类比 Gossip，但关键差异在「谁说话」：
 
 源码分 `core` 与 `naming` 两模块：`core/distributed/distro/` 定义协议框架，`naming/.../distro/v2/` 提供临时实例的具体组件：
 
-```dot
-digraph DistroArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Distro 三层](img/distro-three-layers.svg)
 
-  subgraph cluster_dispatch {
-    label="路由层 / core";
-    dp [label="DistroProtocol\nsync / syncToTarget / onReceive / onVerify"];
-    ch [label="DistroComponentHolder\n按 resourceType 查组件"];
-    te [label="DistroDelayTaskExecuteEngine\n延迟合并队列"];
-  }
-
-  subgraph cluster_execute {
-    label="执行层 / core";
-    pr [label="DistroDelayTaskProcessor\n转 SyncChange / SyncDelete"];
-    ew [label="DistroExecuteTaskExecuteEngine\n并发 worker"];
-  }
-
-  subgraph cluster_biz {
-    label="业务层 / naming";
-    rg [label="DistroClientComponentRegistry\n注册四类组件"];
-    da [label="DistroClientDataProcessor\n数据存取 + 校验处理"];
-    ta [label="DistroClientTransportAgent\ngRPC 收发"];
-    fh [label="DistroClientTaskFailedHandler\n失败重试"];
-  }
-
-  rg -> ch [label="@PostConstruct 注册"];
-  dp -> ch;
-  dp -> te [label="sync()"];
-  te -> pr [label="延迟到期"];
-  pr -> ew;
-  ew -> ta [label="syncData"];
-  da -> dp [label="onReceive / onVerify"];
-  fh -> te [label="retry()"];
-}
-```
+图读法：实线下行是「一次写怎么传出去」（协议 → 延迟合并队列 → 执行层 → 传输代理），实线上行是「组件怎么被找到」（注册表 → holder → 协议）。虚线是失败回炉。`DistroProtocol` 本身既不搬数据也不发包，它只是路由与查找。
 
 `DistroComponentHolder` 是四张 `Map<String, …>`，把「数据类型 → 组件」解耦，其它模块（如 config）也能注册自己的 processor 复用同一框架：
 

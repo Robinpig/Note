@@ -281,6 +281,18 @@ Linux 网络子系统（socket 抽象、协议栈收发、NAPI 软中断、TCP �
 
 线上问题往往不是"不知道机制"，而是**指标读错了**。[性能排查](/docs/CS/OS/Linux/performance.md) 从最容易被误读的 **load average** 切入：它统计的不只是可运行任务，还包括处在**不可中断睡眠**（D 状态）的任务——所以磁盘 I/O 阻塞会把 load 推高，而此时 CPU 可能很闲，照着 CPU 使用率排查会完全跑偏。笔记顺着 `scheduler_tick` 与 `/proc/loadavg` 讲清这三个数是怎么算出来的，另含 CPU 侧的观测口径。
 
+## Performance
+
+性能排查的**方法论与分层**集中在 [Performance](/docs/CS/OS/Linux/Performance/README.md)：它按 **CPU / 内存 / I/O / 网络**四个资源维度分篇，讲清"先定性（哪一维饱和）→ 再定位（哪个进程）→ 再归因（哪个机制）"的收敛顺序，并专门有一节讲**跨维度伪装**（load 高但 CPU 空闲其实是磁盘 D 状态阻塞、`iowait` 高其实是 swap 换入、`%util` 100% 在 NVMe 上失真等）——这些是排查跑偏的主要原因。
+
+- [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md) — 四维分篇导航、诊断顺序、工具选型、跨维度伪装对照表
+- [CPU 排查](/docs/CS/OS/Linux/Performance/CPU.md) — /proc/stat 口径、run queue 与 PSI 判饱和、上下文切换、软中断
+- [内存排查](/docs/CS/OS/Linux/Performance/Memory.md) — MemAvailable 而非 free、PSI memory、direct reclaim、slab 与 OOM
+- [I/O 排查](/docs/CS/OS/Linux/Performance/IO.md) — await/aqu-sz 而非 %util、排队 vs 设备慢、buffered vs direct
+- [网络排查](/docs/CS/OS/Linux/Performance/Network.md) — softnet 丢包、重传率、带宽受限 vs 延迟受限、accept 队列溢出
+
+单看 **load average 怎么算出来的**（`scheduler_tick` → `calc_global_load_tick` → `calc_load_fold_active` 把 D 状态计入），见 [performance](/docs/CS/OS/Linux/performance.md)——它是 Performance 目录的指标源码侧补充，两者视角不同。工具机制见 [Tools](/docs/CS/OS/Linux/Tools/README.md)。
+
 ## Commands
 
 命令行速查与工具笔记都在 [Tools](/docs/CS/OS/Linux/Tools/README.md)：目录首页按用途串起 16 篇工具笔记——[perf](/docs/CS/OS/Linux/Tools/Perf.md) 与 [ftrace](/docs/CS/OS/Linux/Tools/ftrace.md) 做性能剖析与追踪、[eBPF](/docs/CS/OS/Linux/Tools/eBPF.md) 做动态插桩、[strace](/docs/CS/OS/Linux/Tools/strace.md) 看系统调用、[Debug](/docs/CS/OS/Linux/Tools/Debug.md) 收调试手段。
@@ -342,9 +354,10 @@ Linux 网络子系统（socket 抽象、协议栈收发、NAPI 软中断、TCP �
 ### 目录与文件
 
 - **`Linux/Linux.md` 是唯一枢纽**，全库被引最多的文件，**不要改名**。`Linux/` 下没有 `README.md` 是全库常态——很多目录都缺，别顺手新建。
-- **`Linux/` 根目录放横切机制**（不属于单一子系统）：`Interrupt.md`、`Calls.md`、`timer.md`、`workqueue.md`、`LXC.md` / `namespace.md` / `cgroup.md` / `SELinux.md`、`KVM.md`、`Swap.md`、`ZeroCopy.md`、`performance.md`、`Architecture.md`、`Experience.md`、`build.md`。
+- `Linux/` 根目录放横切机制**（不属于单一子系统）**：`Interrupt.md`、`Calls.md`、`timer.md`、`workqueue.md`、`LXC.md` / `namespace.md` / `cgroup.md` / `SELinux.md`、`KVM.md`、`Swap.md`、`ZeroCopy.md`、`performance.md`、`Architecture.md`、`Experience.md`、`build.md`。
 - **子系统各建子目录**：`proc/`（进程/调度/信号/IPC）、`mm/`、`fs/`、`net/`、`IO/`、`Lock/`、`dev/`、`boot/`（启动链）、`module/`、`struct/`（内核数据结构）、`Tools/`、`Distribution/`。
-- **较新的两个子目录**（2026-10 新增，各有独立 README 枢纽）：`cgroup/`（v2 三篇：知识地图 / 控制器接口 / 委派实践；根目录的 `cgroup.md` 保留为 **v1 视角**入口）、`PM/`（电源管理六篇：知识地图 / cpuidle / cpufreq / suspend / runtime PM / devfreq）。
+- **较新的三个子目录**（2026-10 起新增，各有独立 README 枢纽）：`cgroup/`（v2 三篇：知识地图 / 控制器接口 / 委派实践；根目录的 `cgroup.md` 保留为 **v1 视角**入口）、`PM/`（电源管理六篇：知识地图 / cpuidle / cpufreq / suspend / runtime PM / devfreq）、`Performance/`（2026-12 新增，性能排查五篇：总纲 / CPU / 内存 / I/O / 网络）。
+- ⚠️ **`Linux/performance.md` 与 `Linux/Performance/` 是两个东西**：前者是 **load average 的单篇源码剖析**（`performance.md` 在根目录），后者是**性能排查方法论的子树**（`Performance/` 目录，有 README 枢纽）。两者视角不同、互相链接，不要合并，也不要认为 `performance.md` 是 Performance 目录的入口——入口是 `Performance/README.md`。
 - **新增子目录后必须回 `Linux.md` 挂入口**（踩过：目录迁移完忘了挂，新目录的 README 引用数一度为 0）。
 - **所有锁相关笔记统一放 `Linux/Lock/`**，不要在 `Linux/` 根目录新建 `lock.md`（历史撞名已合并）。
 

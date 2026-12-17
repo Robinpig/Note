@@ -398,38 +398,12 @@ async init(options?: AppInitOptions) {
 
 面板查询通过 `BackendSrv` 发 `POST /api/ds/query`，与服务端 `QueryMetricsV2` 对接；查询结果的 `data frames` 由面板类型（timeseries / table / trace / nodeGraph …）渲染。
 
-```dot
-digraph grafana_boot {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontname="sans-serif"];
+![Grafana 数据面链路](img/grafana-query-chain.svg)
 
-  subgraph cluster_fe { label="前端 public/app (React SPA)"; color="#1f6fb2";
-    app [label="app.ts init()\nconfigureStore / dataSourceSrv.init", color="#1f6fb2"];
-    bsrv [label="BackendSrv\nPOST /api/ds/query", color="#1f6fb2"];
-  }
-  subgraph cluster_be { label="grafana-server (Go)"; color="#555555";
-    http [label="HTTPServer.Run", color="#2d7d46"];
-    route [label="route /ds/query", color="#2d7d46"];
-    qh [label="QueryMetricsV2\nds_query.go", color="#2d7d46"];
-    qs [label="query.Service\nquery/query.go", color="#2d7d46"];
-    pm [label="plugin mgr client\nmanager/client/client.go", color="#7a4fb5"];
-  }
-  subgraph cluster_plg { label="Data source plugin"; color="#7a4fb5";
-    grpc [label="backend plugin (gRPC)\ngrpcplugin/grpc_plugin.go", color="#b5832a"];
-    proxy [label="HTTP proxy\npluginproxy/ds_proxy.go", color="#b5832a"];
-  }
-  store [label="Loki / Mimir / Tempo / ...", shape=cylinder, color="#555555"];
+图读法：前端 POST /api/ds/query 后走服务端五连，最后由插件管理器分发给 gRPC 插件或 HTTP 代理。
 
-  app -> bsrv;
-  bsrv -> http [label="HTTP"];
-  http -> route -> qh -> qs -> pm;
-  pm -> grpc [label="QueryData"];
-  pm -> proxy;
-  grpc -> store;
-  proxy -> store;
-  store -> qs [style=dashed, label="frames"];
-}
-```
+> [!TIP]
+> HTTP proxy 不是所有插件的必经路，只有代理型数据源才走；数据以 DataFrame 帧回流。
 
 ## Data Sources
 

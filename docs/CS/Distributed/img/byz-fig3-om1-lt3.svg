@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="362" viewBox="0 0 680 362" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Fig.3 · OM(1)，副官 3 是叛徒</title>
+  <rect x="0" y="0" width="680" height="362" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="362" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">Fig.3 · OM(1)，副官 3 是叛徒</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">司令发 v 后三个副官互转：Lt3 向 Lt2 谎报 x，其余都说 v</text>
+  <rect x="250" y="82" width="180" height="50" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="258" y="82" width="164" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="410" y="88" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(412.3,90.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="103" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Commander（忠诚）</text>
+  <text x="340" y="117" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">发 v</text>
+  <rect x="40" y="210" width="180" height="56" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="210" width="164" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="200" y="216" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(202.3,218.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="130" y="234" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Lieutenant 1</text>
+  <text x="130" y="248" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">v</text>
+  <rect x="250" y="210" width="180" height="56" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="258" y="210" width="164" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="410" y="216" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(412.3,218.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="340" y="234" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Lieutenant 2</text>
+  <text x="340" y="248" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">v · 多数 = v</text>
+  <rect x="460" y="210" width="180" height="56" rx="9.5" fill="#FEF6F6" stroke="#F2CDCD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="468" y="210" width="164" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="216" width="14" height="14" rx="4.2" fill="#C8383F" fill-opacity="0.10" stroke="#C8383F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,218.3) scale(0.392)" fill="none" stroke="#C8383F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/></g>
+  <text x="550" y="234" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Lieutenant 3</text>
+  <text x="550" y="248" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">叛徒 · 报 x</text>
+  <path d="M280 132 L130 210" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="170" y="168" font-size="10.0" fill="#8C97A6" text-anchor="middle">v</text>
+  <path d="M340 132 L340 210" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M400 132 L550 210" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="490" y="168" font-size="10.0" fill="#8C97A6" text-anchor="middle">v</text>
+  <path d="M220 238 L250 238" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="222" y="228" font-size="10.0" fill="#8C97A6" text-anchor="middle">v</text>
+  <path d="M460 262 L430 262" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="436" y="252" font-size="10.0" fill="#8C97A6" text-anchor="middle">x</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C8383F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#C8383F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#C8383F" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="288" width="616" height="58" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="289" width="3" height="56" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,300.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="312" font-size="10.5" fill="#5A6575">读法：第二轮是副官互转收到的值——Lt1 报 v、叛徒 Lt3 报 x；Lt2 看到 {v, x} 取多数。</text>
+  <text x="82" y="329" font-size="10.5" fill="#5A6575">打假：Lt2→Lt3 的白色箭头在原论文里只是排版示意（无需再传），不是被丢弃的消息。</text>
+</svg>

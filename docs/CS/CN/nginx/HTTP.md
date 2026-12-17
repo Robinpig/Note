@@ -445,6 +445,8 @@ location = /mirror {
 - [Upstream](/docs/CS/CN/nginx/upstream.md)
 - [Cache](/docs/CS/CN/nginx/cache.md)
 - [Event](/docs/CS/CN/nginx/event.md)
+- [parser（请求/头解析状态机）](/docs/CS/CN/nginx/parser.md)
+- [buffer（buf/chain I/O 模型）](/docs/CS/CN/nginx/buffer.md)
 - [ZeroCopy](/docs/CS/OS/Linux/ZeroCopy.md)
 
 ## References

@@ -223,43 +223,12 @@ query := querysvc.GetTraceParams{
 
 ## 数据流图
 
-```dot
-digraph QueryFlow {
-    rankdir=LR;
-    node [shape=box, style=rounded];
+![Jaeger 查询链](img/jaeger-query-flow.svg)
 
-    subgraph cluster_ext {
-        label="jaegerquery extension";
-        style=dashed;
-        DEP [label="Start()\nGetTraceStoreFactory\n.CreateTraceReader", shape=box];
-        QS  [label="QueryService\n(ptrace.Traces 原生)", shape=box];
-        DEP -> QS [label="build"];
-    }
+图读法：两个 handler 都从左侧汇入 QueryService；出站分岔——v2 经 v1adapter 转老模型（左走廊），v3 零拷贝直出（右竖线）。
 
-    subgraph cluster_srv {
-        label="queryapp.Server (同端口)";
-        style=dashed;
-        V2H [label="api_v2 gRPC\n/api/* HTTP", shape=box, color=orange];
-        V3H [label="api_v3 gRPC\n/api/v3/* HTTP", shape=box, color=teal];
-    }
-
-    subgraph cluster_reader {
-        label="tracestore.Reader (v2)";
-        style=dashed;
-        RDR [label="FindTraces / GetTraces\niter<ptrace.Traces>", shape=box];
-    }
-
-    V2H -> QS [label="GetTraces"];
-    V3H -> QS [label="GetTraces"];
-
-    QS -> RDR [label="ptrace.Traces 迭代器"];
-
-    V2H -> V2CONV [label="出站", style=dotted];
-    V2CONV [label="v1adapter\nV1TracesFromSeq2\nptrace → []*model.Span", shape=box, color=orange];
-    V3H -> V3NATIVE [label="出站", style=dotted];
-    V3NATIVE [label="jptrace.TracesData\n零拷贝直出", shape=box, color=teal];
-}
-```
+> [!TIP]
+> v3 并不是新服务，只是同一 Server 上多挂的一组路由。
 
 ## 与已落笔记的呼应
 

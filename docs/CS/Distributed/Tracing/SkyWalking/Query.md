@@ -187,44 +187,12 @@ private IComponentLibraryCatalogService getComponentLibraryCatalogService() {
 
 ## Mental Model
 
-```dot
-digraph query {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![GraphQL 查询链](img/skywalking-query-chain.svg)
 
-  subgraph cluster_client {
-    label="外部";
-    ui [label="UI / 外部客户端\nPOST /graphql (HTTP 12800)"];
-  }
+图读法：主线沿左列下行；Provider 只在启动时装配 Handler；Resolver 到 CoreModule、CoreModule 到 DAO 都是跨模块 find()。
 
-  subgraph cluster_provider {
-    label="query 模块 (ModuleProvider)";
-    gp [label="GraphQLQueryProvider\nprepare(): 装配 query-protocol/*.graphqls\nstart(): 注册 /graphql"];
-    h [label="GraphQLQueryHandler\n@Post(/graphql) @Blocking\nMaxQueryComplexityInstrumentation"];
-    gp -> h;
-  }
-
-  subgraph cluster_resolver {
-    label="Resolver 层";
-    r [label="TraceQuery / TopologyQuery /\nMetricsExpressionQuery …\nqueryAsync → CompletableFuture"];
-  }
-
-  subgraph cluster_core {
-    label="CoreModule 查询服务";
-    qs [label="TraceQueryService / TopologyQueryService …\n编排 + DAO 能力探测"];
-  }
-
-  subgraph cluster_storage {
-    label="StorageModule";
-    dao [label="ITraceQueryDAO / ITopologyQueryDAO\nIMetricsQueryDAO …"];
-  }
-
-  ui -> h;
-  h -> r;
-  r -> qs [label="moduleManager.find(CoreModule)"];
-  qs -> dao [label="moduleManager.find(StorageModule)"];
-}
-```
+> [!TIP]
+> DAO 不是唯一实现——CoreModule 先探测后端能力再选；复杂度限制在 Handler 层。
 
 一句话总结：**SkyWalking 的查询是「一条 query ModuleProvider + 单一 `/graphql` 端点 + 由 `query-protocol/*.graphqls` 版本共存的 schema」，版本演进藏在 GraphQL schema 内部（v1/v2/v3）而非 wire 路径；resolver 不直接碰存储，而是经 CoreModule 的查询服务再落到 StorageModule 的各 `*QueryDAO`——三层桥接，与 Jaeger 双 wire API、Zipkin 非对称 v1/v2 是三种不同的「查询 API 怎么暴露」答案。**
 

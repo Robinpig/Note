@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="331" viewBox="0 0 680 331" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Basic Paxos · 两阶段投票</title>
+  <rect x="0" y="0" width="680" height="331" fill="#FFFFFF"/>
+  <text x="40" y="28" font-size="14" font-weight="500" fill="#2C2C2A">Basic Paxos · 两阶段投票</text>
+  <text x="40" y="48" font-size="11" fill="#888780">上下两条走廊是 Proposer 与 Acceptors 的两轮往返，选中的值最后广播给 Learners</text>
+  <rect x="40" y="150" width="160" height="56" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#378ADD"/>
+  <text x="120" y="174" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">Proposer</text>
+  <text x="120" y="188" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">提出编号 n</text>
+  <rect x="270" y="150" width="180" height="56" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#854F0B"/>
+  <text x="360" y="174" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">Acceptors (majority)</text>
+  <text x="360" y="188" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">多数派集合</text>
+  <rect x="520" y="150" width="140" height="56" rx="8" fill="#FFFFFF" stroke-width="0.5" stroke="#DCE4F0"/>
+  <text x="590" y="174" fill="#2C2C2A" font-size="12" text-anchor="middle" dominant-baseline="central">Learners</text>
+  <text x="590" y="188" fill="#5F5E5A" font-size="11" text-anchor="middle" dominant-baseline="central">学习选中值</text>
+  <path d="M120 150 L120 104 L360 104 L360 150" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="240" y="98" fill="#888780" font-size="10" text-anchor="middle">prepare(n)</text>
+  <path d="M160 150 L160 126 L320 126 L320 150" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="240" y="120" fill="#888780" font-size="10" text-anchor="middle">accept(n, v)</text>
+  <path d="M320 206 L320 232 L160 232 L160 206" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="240" y="226" fill="#888780" font-size="10" text-anchor="middle">promise</text>
+  <path d="M360 206 L360 256 L120 256 L120 206" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="240" y="250" fill="#888780" font-size="10" text-anchor="middle">accepted</text>
+  <path d="M450 178 L520 178" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="40" y="280" fill="#888780" font-size="12">读法：Phase 1 走 y104/y232 两条走廊，Phase 2 走 y126/y256；promise 承诺不再接受更小编号并回报已接受的最大提案，accept 的 v 必须取 promise 里看到的最大值。</text>
+  <text x="40" y="300" fill="#888780" font-size="12">打假：图中只有一个 Proposer，真实系统可并存多个——编号竞争只会让投票重试，不影响安全；A→L 的通知不是协议步骤，通常由 Learner 主动查询。</text>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>

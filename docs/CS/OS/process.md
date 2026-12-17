@@ -95,16 +95,11 @@ In both cases the process is willing to run, only in the second one, there is te
 The third state is fundamentally different from the first two in that the process cannot run, even if the CPU is idle and has nothing else to do.
 
 
-<div style="text-align: center;">
+![Process State](img/process-state.svg)
 
+图读法：四条边按编号走。① 进程自己发现走不下去（等 I/O），② 调度器剥夺 CPU 给别的进程，③ 调度器又选中它，④ 它等的事件到达。①④ 是进程能感知的，②③ 发生在进程不知不觉中。
 
-![Process State](./img/Process%20State.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. A compiler.
-</p>
+打假：Blocked 的进程即使 CPU 空闲也不会被调度；UNIX 里退出后未被 `wait()` 回收的 zombie 是第五种状态，不在这张三状态图里。
 
 Four transitions are possible among these three states, as shown.
 

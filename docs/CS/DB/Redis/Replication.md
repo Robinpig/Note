@@ -69,38 +69,11 @@ However if there is not enough *backlog* in the master buffers, or if the replic
 
 两条分支的状态流（PSYNC 请求发出后由 master 的 `masterTryPartialResynchronization` 判决，replica 侧由 `slaveTryPartialResynchronization` 解析回复）：
 
-```dot
-digraph ReplicationSync {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![PSYNC 判决流程](img/psync-flow.svg)
 
-  subgraph cluster_handshake {
-    label="连接建立 / Handshake";
-    conn [label="REPLICAOF\nreplicationSetMaster → connectWithMaster"];
-    psync [label="slaveTryPartialResynchronization\n发送 PSYNC replid offset"];
-  }
+图读法：判决只看两件事——replid 对不对得上、offset 有没有落在 replication backlog 覆盖范围内；两条路最终都进入同一条命令传播流。
 
-  subgraph cluster_partial {
-    label="部分重同步 / Partial";
-    hit [label="masterTryPartialResynchronization\nreplid 匹配 + offset 在 backlog 内"];
-    cont [label="+CONTINUE\naddReplyReplicationBacklog"];
-  }
-
-  subgraph cluster_full {
-    label="全量重同步 / Full";
-    miss [label="+FULLRESYNC replid offset\nstartBgsaveForReplication"];
-    rdb [label="RDB 传输 + replication buffer 追平"];
-  }
-
-  conn -> psync;
-  psync -> hit [label="命中"];
-  hit -> cont;
-  psync -> miss [label="replid 不符 / backlog 不足"];
-  miss -> rdb;
-  cont -> conn [label="进入命令传播", style=dashed];
-  rdb -> conn [label="进入命令传播", style=dashed];
-}
-```
+打假：部分重同步救的是「断线不久」的场景；replid 一旦不匹配（如 failover 后换了实例）永远走全量。
 
 This is how a full synchronization works in more details:
 

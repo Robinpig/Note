@@ -4,41 +4,19 @@
 >
 > 版本基线：**v0.2.2-rc.3**（tag `dsh-v0.2.2-rc.3`，commit `38a6a5c`，2026-11-13 发布）。本页源码片段逐字取自该 tag，结论只对该版本成立。
 
-DSH 把「能不能做」拆成两个正交的 knob：**审批策略**（`approval/policy`，管「要不要问人」）与**沙箱模式**（`sandbox/mode`，管「进程能碰什么文件」）。二者由 `dsh-permission-presets` 捆绑成客户端可见的具名预设，但底层始终是两个独立事件。
+DSH 把"能不能做"拆成两个正交旋钮：**审批策略**（`approval/policy`，问不问人）与**沙箱模式**（`sandbox/mode`，进程能碰什么文件）。`dsh-permission-presets` 把它们捆成具名预设，但底层始终是两个独立事件。
 
-几个反直觉的点：
-
-- **类型层面不存在"永久授权"**：`ApprovalOutcome` 只有 `allowed-once` / `rejected` / `cancelled` / `unavailable`——这是 DSH 在同类产品里最保守的设计。
-- **沙箱有两个层次常被混为一谈**：fs-sandbox 是策略围栏（受信代码做路径规范化→包含判定，明确"不是安全边界"），sandbox-local 才是内核隔离；前者防不可信"路径"，后者防不可信"代码"。
-- **`never` 策略在 waterfall 之外确定**：审批服务在分发前就返回 `rejected`，因为后注册的 `prepend` 监听器不可能被"listener 形状的门"可靠地绕过。
+理解这一页只需回答三个问题：**审批怎么判定**（allowed-once 与 fail-closed）、**沙箱靠什么隔离**（策略围栏还是内核边界）、**预设如何组合**（preset 层不拥有策略）。一句话主张：**结果类型里没有"永久授权"，策略围栏也不是安全边界——能确定拒绝的门必须在事件分发之外。**
 
 ## Mechanism at a Glance
 
-```dot
-digraph PermissionKnobs {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![权限双旋钮 · 审批与沙箱](img/permission-knobs.svg)
 
-  preset [label="permission preset\nworkspace-write / danger-full-access"];
-  knobs [label="两个正交旋钮\nsandbox/mode + approval/policy"];
-  never [label="approval/policy = never\nwaterfall 前直接 rejected"];
-  ask [label="approval/request waterfall\nOUTCOMES 白名单"];
-  once [label="allowed-once\n无永久授权"];
-  fence [label="fs-sandbox\n受信代码的策略围栏"];
-  kernel [label="sandbox-local\nbwrap / Landlock / Seatbelt"];
-  fail [label="无后端则 SANDBOX_UNAVAILABLE\nfail-closed"];
-
-  preset -> knobs;
-  knobs -> never;
-  knobs -> ask;
-  ask -> once;
-  knobs -> fence [label="不可信路径"];
-  knobs -> kernel [label="不可信代码"];
-  kernel -> fail;
-}
-```
+预设展开成两个旋钮：审批线决定要不要问人，沙箱线决定文件效果。两条线独立发事件，下面依次拆开。
 
 ## Approval: allowed-once and Fail-Closed
+
+先回答审批侧：问不问人、什么结果才算放行。
 
 `ctx.approval` 是闭合的审批 seam。结果类型把 fail-closed 写进类型系统（`packages/interaction/user-approval/src/index.ts`）：
 
@@ -71,6 +49,8 @@ const OUTCOMES: readonly ApprovalOutcome[] = ['allowed-once', 'rejected', 'cance
 每个请求有品牌化 `ApprovalRequestId`，`approval/asked` 与 `approval/decided` 成对写入 session 审计日志。 consume 侧（tools 管线）只把 `allowed-once` 映射成 allow，其余拒绝（见 [Tools 的审批接线](/docs/CS/AI/LLM/Agent/Product/DSH/Tools.md)）。
 
 ## Two Forms of the Sandbox
+
+接着回答沙箱侧：策略围栏与内核边界分别防什么。
 
 | 形态 | 提供方 | 隔离性质 | 防什么 |
 | --- | --- | --- | --- |
@@ -145,6 +125,8 @@ macOS 用 Seatbelt 的 SBPL 规则（`(deny file-write*)` + 白名单 subpath）
 
 ## Permission Preset Layer
 
+最后回答组合层：具名 preset 如何落到两个 knob 上。
+
 `dsh-permission-presets` 把两个旋钮捆成具名预设（`packages/interaction/permission-presets/src/index.ts`）：
 
 ```ts
@@ -160,12 +142,23 @@ macOS 用 Seatbelt 的 SBPL 规则（`(deny file-write*)` + 白名单 subpath）
 
 默认两项：`workspace-write`（workspace-write + ask）与 `danger-full-access`（danger-full-access + never）；`custom` / `auto` 是保留名。切换写 `permission/preset` 事件，再经各 knob 的 setter 落到 `sandbox/mode` 与 `approval/policy`——该层不拥有执行策略，只做组合。进程树收尾见 [Subprocess](/docs/CS/AI/LLM/Agent/Product/DSH/Subprocess.md)。
 
+## Common Misconceptions
+
+| 容易以为 | 源码事实 |
+| --- | --- |
+| 存在"永久授权" | `ApprovalOutcome` 只有 allowed-once / rejected / cancelled / unavailable，没有 allow-always 或规则存储 |
+| fs-sandbox 是安全边界 | 它只是受信代码对模型可控路径做规范化与包含判定，源码注释明确写着 NOT a kernel boundary |
+| `never` 由某个监听器把关 | 后注册 `prepend: true` 的监听器会排在任何门之前；服务在 waterfall 分发前就返回 `rejected` |
+| `SandboxMode` 管网络与进程 | 它只有 read-only / workspace-write / danger-full-access 三态，只管文件效果 |
+
 ## Why This Shape
 
-- **审批与沙箱正交**：一个回答要不要问人，一个回答进程能碰什么文件。捆绑成具名预设只是客户端便利，底层始终是两个独立事件，preset 层不拥有执行策略。
-- **类型层消除永久授权**：`ApprovalOutcome` 只有 allowed-once、rejected、cancelled、unavailable。没有 allow-always、没有规则存储，攻击面因此少一大块。
-- **`never` 在 waterfall 之外判定**：后注册 `prepend: true` 的监听器会排在任何门之前，listener 形状的门无法兑现确定拒绝的承诺，所以服务在分发前就返回 rejected。
-- **两层沙箱分工**：fs-sandbox 是受信代码对模型可控路径做规范化与包含判定，明确不是安全边界；sandbox-local 才用内核机制隔离不可信代码。混为一谈会误把策略检查当内核边界。
+前面回答"是什么"，这一节回答"为什么只能这样"。每条都是一次取舍。
+
+1. **审批与沙箱正交**：一个回答要不要问人，一个回答进程能碰什么文件。代价是客户端要同时设置两个 knob；收益是预设只做组合、不拥有执行策略，两层可以独立演进。
+2. **类型层消除永久授权**：`ApprovalOutcome` 只有 allowed-once、rejected、cancelled、unavailable。代价是每次都要重新问；收益是没有规则存储与授权持久化，攻击面少一大块。
+3. **`never` 在 waterfall 之外判定**：后注册 `prepend: true` 的监听器会排在任何门之前。代价是策略不能靠插件扩展；收益是确定拒绝不依赖监听器注册顺序，不会被绕过。
+4. **两层沙箱分工**：fs-sandbox 做路径规范化与包含判定，sandbox-local 做内核隔离。代价是要理解两套错误码与完整性等级；收益是不把策略检查误当内核边界，且无后端时一律 fail-closed。
 
 ## Corrections
 

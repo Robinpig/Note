@@ -355,6 +355,13 @@ private void addListener0(GenericFutureListener<? extends Future<? super V>> lis
 
 ## State Machine
 
+![Promise 的状态与监听器线程](img/promise-state.svg)
+
+图读法：第一行是三种起点，第二行是 `setValue0` 的两条 CAS 路径，第三行是完成之后监听器在哪个线程跑。
+
+> [!TIP]
+> `UNCANCELLABLE` 不是终态：`isDone()` 仍为 false，只是 `cancel()` 换不动它——Bootstrap 注册之后、绑端口之前正是这个状态。
+
 `DefaultPromise` 的结果落在一个 `Object result` 字段上，用三个哨兵对象区分终态：
 
 ```java

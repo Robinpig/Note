@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="531" viewBox="0 0 680 531" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>集群的四个角色：谁管路由、谁管选主、谁存数据</title>
+  <rect x="0" y="0" width="680" height="531" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="531" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">集群的四个角色：谁管路由、谁管选主、谁存数据</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">三代演进：传统主从 → DLedger → Controller（5.x 推荐）</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">控制面 · 只做协调，不存消息</text>
+  <rect x="40" y="88" width="290" height="76" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp1"><rect x="40" y="88" width="290" height="76" rx="9.5"/></clipPath>
+  <rect x="40.8" y="88" width="3.6" height="76" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="310" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(312.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g>
+  <text x="185" y="109" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">NameServer</text>
+  <text x="185" y="123" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">路由注册中心</text>
+  <text x="185" y="136" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">master/slave 向它注册</text>
+  <text x="185" y="149" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">无状态，可多实例</text>
+  <rect x="350" y="88" width="290" height="76" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp2"><rect x="350" y="88" width="290" height="76" rx="9.5"/></clipPath>
+  <rect x="350.8" y="88" width="3.6" height="76" fill="#B8770F" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="495" y="109" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Controller</text>
+  <text x="495" y="123" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Raft 组（DLedger / jRaft）</text>
+  <text x="495" y="136" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">裁定 master，写回路由</text>
+  <text x="495" y="149" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只管选主，不管路由</text>
+  <path d="M330 118 L350 118" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="190" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">数据面 · 真正存消息的地方</text>
+  <rect x="40" y="200" width="290" height="82" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp3"><rect x="40" y="200" width="290" height="82" rx="9.5"/></clipPath>
+  <rect x="40.8" y="200" width="3.6" height="82" fill="#2FA35A" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="310" y="206" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(312.3,208.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="185" y="224" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Master Broker</text>
+  <text x="185" y="238" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">brokerId = 0</text>
+  <text x="185" y="251" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">对外读写，兼任组协调者</text>
+  <text x="185" y="264" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">HA socket 向 slave 推 12B 头 + 8B offset</text>
+  <rect x="350" y="200" width="290" height="82" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="350" y="200" width="290" height="82" rx="9.5"/></clipPath>
+  <rect x="350.8" y="200" width="3.6" height="82" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="206" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,208.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="495" y="224" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Slave Broker</text>
+  <text x="495" y="238" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">syncStateSet 成员</text>
+  <text x="495" y="251" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">复制 CommitLog，可被选举</text>
+  <text x="495" y="264" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">回上报 offset</text>
+  <path d="M120 164 L120 200" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M430 164 L430 200" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 224 L350 224" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M350 262 L330 262" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="310" width="600" height="74" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="310" width="600" height="74" rx="9.5"/></clipPath>
+  <rect x="40.8" y="310" width="3.6" height="74" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="620" y="316" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,318.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="340" y="336" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">三代复制的变化</text>
+  <text x="340" y="350" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">传统主从：socket 转发 CommitLog；DLedger：Raft 接管 CommitLog（已废弃）</text>
+  <text x="340" y="364" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Controller：Raft 只管选主，复制回到 HA socket；5.x 默认两者都不开</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="406" width="616" height="109" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="407" width="3" height="107" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,418.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="430" font-size="10.5" fill="#5A6575">读法：NameServer 只做路由发现，Controller 只做选主，master/slave 才是数据节点；HA 流的是 CommitLog 字</text>
+  <text x="82" y="447" font-size="10.5" fill="#5A6575">节。</text>
+  <text x="82" y="464" font-size="10.5" fill="#5A6575">打假：5.x 默认既不开 Controller 也不开 DLedger，HA 必须显式开启；DLedger 源码已标 @Deprecated，官方文</text>
+  <text x="82" y="481" font-size="10.5" fill="#5A6575">档没写。</text>
+  <text x="82" y="498" font-size="10.5" fill="#5A6575">打假：DLedger 模式不向 NameServer 注册路由，升级时极易踩坑。</text>
+</svg>

@@ -244,61 +244,23 @@ return flushResultFuture.thenCombine(replicaResultFuture, (flush, replica) -> {
 
 slave 侧落盘后由 `dispatchReadRequest` 调 `appendToCommitLog`，再 `reputMessageService.wakeup()` 触发本地 ConsumeQueue 派发（`DefaultMessageStore.java:1379-1381`），形成与 master 平行的二级索引，保证从 slave 消费也能读到（前提是 `isSlaveOK` 判定为近同步）。
 
-```dot
-digraph ha_replication {
-  rankdir = TB;
-  subgraph cluster_master {
-    label = "Master (DefaultHAService)";
-    style = filled;
-    M1 [label="CommitLog.appendMessage\n写 page cache", shape=box];
-    M2 [label="handleDiskFlush (GroupCommitService)\n落盘", shape=box];
-    M3 [label="handleHA (SYNC_MASTER)\n投 GroupTransferService", shape=box];
-    M4 [label="ReadSocketService\n收 slaveMaxOffset→slaveAckOffset", shape=box];
-    M5 [label="WriteSocketService\n按 nextTransferFromWhere 推 12B头+body", shape=box];
-  }
-  subgraph cluster_slave {
-    label = "Slave (DefaultHAClient)";
-    style = filled;
-    S1 [label="reportSlaveMaxOffset (8B)", shape=box];
-    S2 [label="processReadEvent\ndispatchReadRequest", shape=box];
-    S3 [label="appendToCommitLog\n写本地 CommitLog", shape=box];
-    S4 [label="reportSlaveMaxOffsetPlus", shape=box];
-  }
-  M1 -> M2 [label="flush 路径"];
-  M1 -> M3 [label="HA 路径 (SYNC_MASTER)"];
-  M3 -> M4 [label="notifyTransferSome 唤醒"];
-  S1 -> M4 [label="上报 offset"];
-  M5 -> S2 [label="12B头+body 推送"];
-  S2 -> S3 [label="偏移严丝合缝才落盘"];
-  S3 -> S4 [label="落盘后回报"];
-  S4 -> M4 [label="新 offset"];
-}
-```
+传统 HA 的复制与确认：
 
-```dot
-digraph ha_startup {
-  rankdir = LR;
-  subgraph cluster_sel {
-    label = "DefaultMessageStore.initializeHAService (:1976)";
-    style = filled;
-    SEL [label="enableControllerMode?", shape=diamond];
-    D [label="new DefaultHAService()\n传统 HA"];
-    A [label="new AutoSwitchHAService()\n选主+复制"];
-  }
-  subgraph cluster_comp {
-    label = "DefaultHAService 组件";
-    style = filled;
-    ACC [label="AcceptSocketService\n(master 监听 10912)"];
-    GT [label="GroupTransferService\n(同步等 ack)"];
-    HC [label="DefaultHAClient\n(仅 SLAVE 启动)"];
-  }
-  SEL -> A [label="true"];
-  SEL -> D [label="false"];
-  D -> ACC;
-  D -> GT;
-  D -> HC [style=dashed, label="brokerRole==SLAVE"];
-}
-```
+![传统 HA 复制链](img/rmq-ha-replication.svg)
+
+图读法：上排是 master 的两条分支——刷盘与 HA 复制；下排是 slave 收到后落盘并回报偏移。
+
+> [!TIP]
+> isSlaveRead / reportTransferRT 在 5.5.1 均不存在；是否可从 slave 读由 isSlaveOK + haMaxGapNotInSync 决定。
+
+HAService 的装配分岔：
+
+![HAService 装配分岔](img/rmq-ha-startup.svg)
+
+图读法：从装配入口分出左右两条路，各自列出关键组件；右路是 Controller 推荐路径。
+
+> [!TIP]
+> Controller 模式默认关闭（enableControllerMode=false），5.x 默认仍是传统主从。
 
 ## Links
 - /docs/CS/MQ/RocketMQ/DLedgerCommitLog.md

@@ -35,6 +35,13 @@ Record of undo log modifications are written to redo log.
 Page is modified in buffer pool; rollback pointer is pointed to previous version written in undo log.
 Record of page modifications are written to redo log.
 Page is marked as “dirty” (needs to be flushed to disk). Therefore the answer is yes.
+
+![UPDATE 六笔账](img/mysql-update-writes.svg)
+
+图读法：蛇形读，从分配 undo 到标脏页共六步——undo 与 redo 交替出现，数据页永远最后才被改；每一步都在为「能回滚」与「能重放」这两个保证服务。
+
+打假：标脏只是标记，真正落盘由 flush 线程按 checkpoint 推进，与事务提交不是一回事。
+
 Transaction commit
 When the transaction is committed (implicitly or explicitly):
 

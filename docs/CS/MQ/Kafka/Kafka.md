@@ -10,43 +10,14 @@ It can be deployed on bare-metal hardware, virtual machines, and containers in o
 > ⚠️ 4.x 相对 3.x 是**大版本级重构**：`kafka.log` 包已迁到 `storage` 模块的 `org.apache.kafka.storage.internals.log`（全树 `.scala` 只剩 309 个），`connect-runtime` 改名 `connect/runtime`，ZooKeeper 模式彻底移除。照旧资料写必错 —— 逐条对照见 [Storage](/docs/CS/MQ/Kafka/Storage.md) 与 [Security](/docs/CS/MQ/Kafka/Security.md)。
 
 
-```dot
-digraph Kafka {
-    rankdir=TB;
-    node [shape=box, style=rounded];
+把主干与约束画在一张图上：
 
-    subgraph cluster_core {
-        label="核心链路";
-        direction=LR;
-        produce [label="Producer\n幂等/事务/批量"];
-        log [label="Log 存储\nsegment+稀疏索引"];
-        fetch [label="Fetch\n零拷贝 sendfile"];
-        consume [label="Consumer\n分区独占"];
-    }
+![Kafka 的一条主链与四道约束](img/kafka-layered-map.svg)
 
-    subgraph cluster_control {
-        label="控制面与副本";
-        direction=LR;
-        kr [label="KRaft\ncontroller quorum"];
-        replica [label="Replica\nISR/leader 选举"];
-    }
+图读法：左边自上而下是一次写入到一次读出的顺序，右边四张是挂在这条链上的约束。
 
-    subgraph cluster_ecosystem {
-        label="生态子系统";
-        direction=LR;
-        connect [label="Connect\n数据搬运"];
-        streams [label="Streams\n流内计算"];
-        mirror [label="MirrorMaker v2\n跨集群复制"];
-    }
-
-    produce -> log -> fetch -> consume;
-    kr -> replica;
-    kr -> log;
-    log -> connect;
-    log -> streams;
-    log -> mirror;
-}
-```
+> [!TIP]
+> 4.x 没有 ZooKeeper 这一段：控制面由 controller quorum 自己选主、自己复制元数据；broker 同时是存储节点，扩存储就得扩 broker。
 
 ## Core Path: Write to Consume
 
@@ -111,15 +82,14 @@ Kafka combines three key capabilities so you can implement your use cases for ev
 
 ## Architecture
 
-<div style="text-align: center;">
+集群的真实形态（替换掉那张还画着 ZooKeeper 的旧图）：
 
-![Fig.1. Kafka Architecture](./img/Architecture.png)
+![Kafka 4.x 的集群形态](img/kafka-cluster-topology.svg)
 
-</div>
+图读法：中间那摞 broker 同时干三件事——存分区副本、应答 produce/fetch、兼任组协调者。
 
-<p style="text-align: center;">
-Fig.1. Apache Kafka Components.
-</p>
+> [!TIP]
+> 旧 Fig.1 里还画着 ZooKeeper；4.x 元数据由 controller 用 Raft 自己复制。消费并发由分区数决定，加 broker 只是把分区摊开。
 
 We will learn all of the fundamentals and understand the various Apache Kafka components such as:
 

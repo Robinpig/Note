@@ -47,32 +47,21 @@
 
 先考察图 1 所示场景：司令忠诚并发送“进攻”命令，但副官 2 是叛徒，向副官 1 谎称自己收到“撤退”命令。为满足 IC2，副官 1 必须服从进攻命令。
 
-```dot
-digraph {
-    label="Fig.1.  Lieutenant 2 a traitor."
-    Lieutenant1[label="Lieutenant 1"];
-    Lieutenant2[label="Lieutenant 2"  style=filled];
-    Commander -> Lieutenant1[label="attack"];
-    Commander -> Lieutenant2[label="attack"];
-    Lieutenant2 -> Lieutenant1[label="he said 'retreat'"];
-    {rank="same";Lieutenant1;Lieutenant2;}
-}
-```
+![Fig.1 司令忠诚，副官2是叛徒](img/byz-fig1-lt2-traitor.svg)
+
+图读法：实线是司令的诚实广播（两条 attack）；红色副官经虚线向 Lt1 递了假值，Lt1 面对两个不同的值。
+
+> [!TIP]
+> IC2 只约束忠诚的副官——叛徒说什么不受限制；这条虚线是谎报，不是第二轮广播。
 
 再考虑另一场景：司令是叛徒，向副官 1 发送“进攻”命令，向副官 2 发送“撤退”命令。副官 1 不知道谁是叛徒，也无法判断司令实际向副官 2 发送了什么消息。
 
-```dot
-digraph {
-    label="Fig.2.  The commander a traitor."
-    Commander[style=filled]
-    Lieutenant1[label="Lieutenant 1"];
-    Lieutenant2[label="Lieutenant 2"];
-    Commander -> Lieutenant1[label="attack"];
-    Commander -> Lieutenant2[label="retreat"];
-    Lieutenant2 -> Lieutenant1[label="he said 'retreat'"];
-    {rank="same";Lieutenant1;Lieutenant2;}
-}
-```
+![Fig.2 司令是叛徒](img/byz-fig2-cmd-traitor.svg)
+
+图读法：通信结构与 Fig.1 相同，只是说谎的人换了：司令发不一致命令，Lt2 如实转述 retreat。
+
+> [!TIP]
+> IC1 会被叛徒司令打破——两位忠诚副官拿不到一致值；算法只保证忠诚者之间一致。
 
 因此，这两幅图对副官 1 而言看起来完全相同。若叛徒始终如一地撒谎，副官 1 无法区分这两种情况，因此在两种情况下都必须服从“进攻”命令。于是，只要副官 1 从司令那里收到“进攻”命令，他就必须服从。类似论证表明，若副官 1 从司令收到“撤退”命令，即便副官 2 告诉他司令说了“进攻”，他也必须服从。
 
@@ -112,55 +101,21 @@ Algorithm OM(m)，m > 0。
 
 为理解算法如何工作，考虑 m = 1, n = 4 的情况。图 3 展示了当司令发送值 v、副官 3 是叛徒时，副官 2 收到的消息。在 OM(1) 的第一步，司令将 v 发送给全部三名副官。在第二步，副官 1 使用平凡算法 OM(0) 将值 v 发送给副官 2。同样在第二步，叛徒副官 3 向副官 2 发送了某个其他值 x。在第三步，副官 2 得到 $v_1 = v_2 = v$ 与 $v_3 = x$，因此得到正确值 v = majority(v, v, x)。
 
-```dot
-digraph {
-    label="Fig.3.  Algorithm OM(1); lieutenant 3 a traitor."
-  
-    Lieutenant1[label="Lieutenant 1"];
-    Lieutenant2[label="Lieutenant 2"];
-    Lieutenant3[label="Lieutenant 3"  style=filled];
-  
-    Commander -> Lieutenant1[label="v"];
-    Commander -> Lieutenant2[label="v"];
-    Commander -> Lieutenant3[label="v"];
-  
-    {rank="same";Lieutenant1;Lieutenant2;Lieutenant3;}
-  
-    Lieutenant2 -> Lieutenant3[ color="white"];
-    Lieutenant3 -> Lieutenant2[label="x"];
-    Lieutenant1 -> Lieutenant2[label="v"];
-}
-```
+![Fig.3 OM(1)，副官3是叛徒](img/byz-fig3-om1-lt3.svg)
+
+图读法：司令发 v 后第二轮副官互转：Lt1 报 v、叛徒 Lt3 报 x，Lt2 按 {v, x} 取多数。
+
+> [!TIP]
+> Lt2→Lt3 的白色箭头在原论文里只是排版示意，不是被丢弃的消息。
 
 图 4 展示了若叛徒司令向三名副官发送三个任意值 x、y、z 时，副官们收到的值。每位副官得到 $v_1 = x$、$v_2 = y$、$v_3 = z$，因此在步骤(3)中他们都得到相同值 majority(x, y, z)，无论 x、y、z 三者是否有相等者。
 
-```dot
-digraph {
-    label="Fig.4.  Algorithm OM(1); the commander a traitor."
-    nodesep=2;
-    ranksep=1;
-    splines=ortho;
-  
-    Commander[style=filled]
-    Lieutenant1[label="Lieutenant 1"];
-    Lieutenant2[label="Lieutenant 2"];
-    Lieutenant3[label="Lieutenant 3"];
-  
-    Commander -> Lieutenant1[taillabel="x"];
-    Commander -> Lieutenant2[taillabel="y"];
-    Commander -> Lieutenant3[taillabel="z"];
-  
-    {rank="same";Lieutenant1;Lieutenant2;Lieutenant3;}
-  
-    Lieutenant2 -> Lieutenant3[taillabel="y"];
-    Lieutenant2 -> Lieutenant1[taillabel="y"];
-    Lieutenant3 -> Lieutenant1[taillabel="\nz"];
-    Lieutenant3 -> Lieutenant2[taillabel="z"];
-    Lieutenant1 -> Lieutenant2[taillabel="x"];
-    Lieutenant1 -> Lieutenant3[taillabel="\nx"];
-  
-}
-```
+![Fig.4 OM(1)，司令是叛徒](img/byz-fig4-om1-cmd.svg)
+
+图读法：司令分别发 x/y/z，三位忠诚副官把自己收到的原值广播给其余两人（六条转述），最后各取多数。
+
+> [!TIP]
+> z 走上走廊、x 走下走廊只是绕开中间人的画法；x/y/z 是占位符不是具体命令。
 
 递归算法 OM(m) 会调用 n - 1 次独立的 OM(m - 1) 执行，而每次又调用 n - 2 次 OM(m - 2) 执行，依此类推。这意味着，当 m > 1 时，一名副官要向其他每位副官发送许多独立的消息。必须有某种方式区分这些不同的消息。读者可以验证：若每位副官 i 在步骤(2)发送的值 $v_i$ 前加上序号 i，则所有歧义都被消除。随着递归“展开”，算法 OM(m - k) 会被调用 (n - 1) ... (n - k) 次，以发送带有 k 名副官序号前缀的值。
 
@@ -191,20 +146,12 @@ Algorithm SM(m)。初始时 $V_i = \emptyset$。
 
 注意，在步骤(2)中，副官 i 会忽略任何包含已在集合 $V_i$ 中的命令 v 的消息。
 
-```dot
-digraph {
-    nodesep=2;
-    label="Fig.5.  Algorithm SM(1); the commander a traitor."
-    Commander[style=filled]
-    Lieutenant1[label="Lieutenant 1"];
-    Lieutenant2[label="Lieutenant 2"];
-    Commander -> Lieutenant1[label="attack"];
-    Commander -> Lieutenant2[label="retreat"];
-    Lieutenant1 -> Lieutenant2[label="attack:0:1"];
-    Lieutenant2 -> Lieutenant1[label="retreat:0:2"];
-    {rank="same";Lieutenant1;Lieutenant2;}
-}
-```
+![Fig.5 SM(1) 签名消息](img/byz-fig5-sm1.svg)
+
+图读法：签名消息带「值:序号:签名者」链，任何副官都能验出消息确实出自司令；两位副官各握矛盾签名证据。
+
+> [!TIP]
+> SM 的前提是 n > 3m——签名让叛徒司令被直接指认，不需要多轮互转。
 
 图 5 展示了在司令是叛徒、共三名将军时算法 SM(1) 的情形。司令向一名副官发送“进攻”命令，向另一名发送“撤退”命令。两名副官在步骤(2)都收到了这两条命令，因此步骤(2)后 $V_1 = V_2 = \{\text{attack}, \text{retreat}\}$，他们都服从命令 choice($\{\text{attack}, \text{retreat}\}$)。注意，与图 2 不同，此处副官知道司令是叛徒，因为他的签名出现在两条不同的命令上，而 A4 表明只有他才能生成那些签名。
 

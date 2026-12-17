@@ -100,38 +100,12 @@ all-in-one 是最小可用管线。真实生产配置（`config.yaml`、`config-
 
 ## Mental Model
 
-```dot
-digraph ingestion {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![Jaeger 摄入链](img/jaeger-ingestion.svg)
 
-  subgraph cluster_in {
-    label="receivers (标准 OTel)";
-    otlp [label="otlp :4317/:4318"];
-    leg [label="jaeger thrift/binary\n:14250/:6831/:6832"];
-    zip [label="zipkin :9411"];
-  }
+图读法：三路端口汇进同一个 batch，再沿「exporter → storage 工厂 → Writer」一条缝落库。
 
-  subgraph cluster_pipe {
-    label="OTel Collector 管线 (YAML 装配)";
-    batch [label="batch processor"];
-    otlp -> batch;
-    leg -> batch;
-    zip -> batch;
-  }
-
-  subgraph cluster_seam {
-    label="Jaeger 缝";
-    exp [label="jaeger_storage_exporter\nTraceWriter"];
-    js [label="jaeger_storage 扩展\nGetTraceStoreFactory"];
-    writer [label="tracestore.Writer\nWriteTraces(sanitize(td))"];
-    batch -> exp -> js -> writer;
-  }
-
-  backend [label="后端: cassandra/es/clickhouse/badger"];
-  writer -> backend;
-}
-```
+> [!TIP]
+> thrift/binary 的三个端口是同一 receiver 的三种监听；sanitize 在 Writer 内部做。
 
 一句话总结：**摄入侧是标准 OTel Collector 管线，Jaeger 只在末尾用 `jaeger_storage_exporter` 这一道缝把 `ptrace.Traces` 接进自己的 v2 存储抽象**；多协议 receiver 保证老客户端和 Zipkin 生态零改动接入。
 

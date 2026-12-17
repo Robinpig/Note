@@ -11,20 +11,13 @@ RESTClient       底层原语，以上三种都基于它
 
 所有四种最终都收敛到同一条链路：`rest.Config → Transport → Request → http.Client`。Informer 机制则在 REST 层之上叠加了"List + Watch + 本地缓存 + 事件回调"这一整套声明式同步模式。
 
-```mermaid
-strict digraph {
-    rankdir = "BT"
-    ClientSet -> RESTClient
-    DynamicClient -> RESTClient
-    DiscoveryClient -> RESTClient
-    RESTClient -> Request -> http.Client -> RoundTripper
-    RoundTripper -> tlsCache
-    RoundTripper -> [auth wrappers]
-    tlsCache -> rest.Config
-    [auth wrappers] -> rest.Config
-    rest.Config -> kubeconfig
-}
-```
+![client-go 的客户端与请求栈](img/clientgo-client-stack.svg)
+
+图读法：第一行是三个有类型的入口，第二行把它们收敛成 RESTClient，第三行是一次请求真正经过的三层。`rest.Config` 是这一整条链的输入，不参与流转。
+
+> [!TIP]
+> 这一处原先是一段标成 `mermaid` 的代码块，内容却是 Graphviz 语法，站点也没加载 mermaid 插件——实际只会渲染成一段代码，现在换成了图。
+
 
 ## Configuration Loading
 
@@ -469,6 +462,13 @@ func (r *Reflector) startResync(ctx, errc) {
 ## Informer Architecture
 
 Informer 是一个持久运行的 goroutine，职责是**从队列取对象 → 存进 Indexer → 触发回调**。Reflector 只负责 List + Watch，它把事件塞进 **FIFO 队列**（DeltaFIFO 或 RealFIFO），Informer 则从队列另一端消费。
+
+![informer 的四级流水线](img/informer-pipeline.svg)
+
+图读法：上行是拉（Reflector），中间是落地（队列 → Indexer → 回调），下行是消费（WorkQueue → reconcile → 写回）；下行自右向左，闭环由写回之后的那条 watch 事件接上，不需要额外的调用。
+
+> [!TIP]
+> 三个容易记混的点：RealFIFO 不再按 key 合并；WorkQueue 里只有 `namespace/name`；resync 不发任何 apiserver 请求。
 
 ### RealFIFO（当前默认）
 

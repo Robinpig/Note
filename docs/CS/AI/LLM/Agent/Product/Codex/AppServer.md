@@ -60,7 +60,7 @@ app-server 有三种部署形态，对应三组 crate：
 
 ## Links
 
-- [Codex 主入口](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Architecture：仓库与 crate 地图](/docs/CS/AI/LLM/Agent/Product/Codex/Architecture.md)
+- [Codex 主入口](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Architecture：仓库与 crate 地图](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md?id=architecture)
 - [Turn：任务生命周期](/docs/CS/AI/LLM/Agent/Product/Codex/Turn.md) — app-server 驱动的正是 Turn 生命周期
 - [Approval：审批](/docs/CS/AI/LLM/Agent/Product/Codex/Approval.md) — 审批事件在协议层的Params/Response 成对出现
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) — Host/Harness/Model 三层边界

@@ -3047,34 +3047,14 @@ public class LogSegments {
 ## index
 
 
-```dot
-digraph "AbstractIndex" {
+几个 Index 类的关系：
 
-splines  = ortho;
-fontname = "Inconsolata";
+![索引家族的继承与包装](img/kafka-index-family.svg)
 
-node [colorscheme = ylgnbu4];
-edge [colorscheme = dark28, dir = both];
+图读法：左列是继承，右侧是包装——LazyIndex 不是父类，它拿着一个 AbstractIndex 干活。
 
-AbstractIndex    [shape = record, label = "{ AbstractIndex |  }"];
-Closeable        [shape = record, label = "{ \<\<interface\>\>\nCloseable |  }"];
-"LazyIndex<T>"   [shape = record, label = "{ LazyIndex\<T\> |  }"];
-OffsetIndex      [shape = record, label = "{ OffsetIndex |  }"];
-TimeIndex        [shape = record, label = "{ TimeIndex |  }"];
-TransactionIndex [shape = record, label = "{ TransactionIndex |  }"];
-
-AbstractIndex    -> Closeable        [color = "#008200", style = dashed, arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-"LazyIndex<T>"   -> AbstractIndex    [color = "#595959", style = dashed, arrowtail = none    , arrowhead = vee     , taillabel = "", label = "", headlabel = ""];
-"LazyIndex<T>"   -> Closeable        [color = "#008200", style = dashed, arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-"LazyIndex<T>"   -> OffsetIndex      [color = "#595959", style = dashed, arrowtail = none    , arrowhead = vee     , taillabel = "", label = "«create»", headlabel = ""];
-"LazyIndex<T>"   -> TimeIndex        [color = "#595959", style = dashed, arrowtail = none    , arrowhead = vee     , taillabel = "", label = "«create»", headlabel = ""];
-OffsetIndex      -> AbstractIndex    [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-TimeIndex        -> AbstractIndex    [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-TransactionIndex -> Closeable        [color = "#008200", style = dashed, arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-
-}
-
-```
+> [!TIP]
+> 查找方法在 OffsetIndex#lookup，不在 LogSegment#lookup，二分靠的是 mmap 出来的数组；index.size.max.bytes 默认 10 MB，稀疏索引足够索引数亿条消息。
 
 Indexing helps consumers to read data starting from any specific offset or using any time range. 
 As mentioned previously, the .index file contains an index that maps the logical offset to the byte offset of the record within the .log file.

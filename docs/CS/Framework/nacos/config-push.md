@@ -71,40 +71,9 @@ public void run() {
 
 3.x 配置监听改走 gRPC 长连接。服务端用 `ConfigChangeListenContext`（`config/server/remote/`）维护「哪些连接关注哪些配置」——**不是** `ClientWatchContext`（该名在 3.2.4 全树 0 命中）。
 
-```dot
-digraph ConfigPush {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![配置监听回路](img/config-push-watch.svg)
 
-  subgraph cluster_client {
-    label="客户端 / client";
-    cw [label="ClientWorker + CacheData\naddListener 批量注册关注"];
-    req [label="ConfigQueryRequest\n收到通知后重新查询"];
-  }
-
-  subgraph cluster_server {
-    label="服务端 / config server";
-    bh [label="ConfigChangeBatchListenRequestHandler\ngRPC 批量监听入口"];
-    ctx [label="ConfigChangeListenContext\ngroupKey↔connectionId 双向映射"];
-    nt [label="RpcConfigChangeNotifier\n监听 LocalDataChangeEvent"];
-  }
-
-  subgraph cluster_store {
-    label="存储 / DB + 磁盘";
-    db [label="config_info (MySQL)"];
-    dmp [label="DumpService\n落本地磁盘"];
-  }
-
-  cw -> bh [label="ConfigBatchListenRequest"];
-  bh -> ctx [label="addListen / removeListen"];
-  db -> dmp [label="dump"];
-  dmp -> nt [label="LocalDataChangeEvent"];
-  ctx -> nt [label="getListeners(groupKey)"];
-  nt -> cw [label="ConfigChangeNotifyRequest\n仅 dataId/group/tenant"];
-  cw -> req [label="内部重查"];
-  req -> db;
-}
-```
+图读法：一条环形链。左列客户端注册关注、收到通知后回查；右列服务端自下而上是「数据真的变了 → 通知器 → 查关注关系」，最上面那张才是注册入口。右列箭头朝上不是画反了——因果方向就是从磁盘变更流向通知器，再流向关注表。
 
 ### Batch Listen Registration
 

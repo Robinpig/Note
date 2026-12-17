@@ -258,55 +258,14 @@ for (MessageExt m : qr.getMessageList())
 - **隐藏系统 topic**：轨迹落 `RMQ_SYS_TRACE_TOPIC`，占用存储/带宽/副本；数据量大时建议通过 `customizedTraceTopic` 指定**独立 topic 与消费组**，避免与业务 topic 争资源。
 - **无 broker 介入**：broker 侧无任何 Trace 代码路径（全仓仅 client/tools 引用 `TraceType`/`TraceDispatcher`），服务端把轨迹当普通消息处理——这正是它"轻量却易丢"的根源。
 
-```dot
-digraph trace_pipeline {
-  rankdir = TB;
-  subgraph cluster_producer {
-    label = "Client: Producer";
-    style = filled;
-    P1 [label="SendMessageTraceHookImpl\nsendMessageBefore -> Pub", shape=box];
-    P2 [label="DefaultMQProducerImpl\nexecuteSendMessageHookBefore/After", shape=box];
-    P3 [label="EndTransactionTraceHookImpl\nEndTransaction", shape=box];
-  }
-  subgraph cluster_consumer {
-    label = "Client: Consumer";
-    style = filled;
-    C1 [label="ConsumeMessageTraceHookImpl\nSubBefore / SubAfter", shape=box];
-    C2 [label="DefaultMQPushConsumerImpl\nexecuteHookBefore/After", shape=box];
-  }
-  subgraph cluster_dispatcher {
-    label = "AsyncTraceDispatcher";
-    style = filled;
-    D1 [label="append()\ntraceContextQueue(2048)", shape=box];
-    D2 [label="AsyncRunnable + traceExecutor(2~4)\nflushTraceContext(5s/20条)", shape=box];
-    D3 [label="TraceDataEncoder\nsendTraceData -> flushData", shape=box];
-    D4 [label="sendTraceDataByMQ\n内部 traceProducer(setEnableTrace=false)", shape=box];
-  }
-  subgraph cluster_broker {
-    label = "Broker (普通消息处理)";
-    style = filled;
-    B1 [label="RMQ_SYS_TRACE_TOPIC\n落盘/复制/查询=普通消息", shape=box];
-  }
-  subgraph cluster_query {
-    label = "Query";
-    style = filled;
-    Q1 [label="QueryMsgTraceByIdSubCommand\nadmin.queryMessage(traceTopic,msgId)", shape=box];
-    Q2 [label="TraceView.decodeFromTraceTransData\n打印 Pub / Sub", shape=box];
-  }
-  P2 -> P1 [style=dashed, label="调用"];
-  P2 -> P3 [style=dashed];
-  C2 -> C1 [style=dashed, label="调用"];
-  P1 -> D1 [label="append"];
-  C1 -> D1 [label="append"];
-  P3 -> D1 [label="append"];
-  D1 -> D2 [label="poll"];
-  D2 -> D3 [label="提交任务"];
-  D3 -> D4 [label="编码+分片"];
-  D4 -> B1 [label="send 到系统 topic"];
-  B1 -> Q1 [label="按 msgId 回查"];
-  Q1 -> Q2 [label="解码展示"];
-}
-```
+消息轨迹从埋点到系统 topic 再到查询：
+
+![消息轨迹](img/rmq-trace.svg)
+
+图读法：上排是三个埋点源，中间是异步上报的五级管道，底部是 broker 存储与查询——trace 消息走的全是普通消息路径。
+
+> [!TIP]
+> 5.1 没有独立采样率配置，要么全开要么全关；「采样」只体现为队列满丢弃与批量聚合的被动限流。
 
 ## Links
 

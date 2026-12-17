@@ -5,24 +5,14 @@ RocketMQ 的高可用复制经历了三代演进：**传统主从（socket 转�
 > [!NOTE]
 > **版本基线：RocketMQ 5.5.1**（2026-08-20 发布）。本文所有类名、行号与默认值均以 `rocketmq-all-5.5.1` 源码核实。
 
-```dot
-digraph rmq_ha {
-    rankdir=LR;
-    node [shape=box, style=rounded];
+NameServer / Controller / Master / Slave 各管什么：
 
-    ns [label="NameServer\n路由注册中心"];
-    ctrl [label="Controller\nDLedger/jRaft 组\n只管选主"];
-    master [label="Master Broker\nbrokerId = 0"];
-    slave [label="Slave Broker\nsyncStateSet"];
+![集群四方角色](img/rmq-cluster-ha.svg)
 
-    ns -> master [label="注册路由"];
-    ns -> slave;
-    ctrl -> master [label="选主 / 副本组"];
-    ctrl -> slave;
-    master -> slave [label="HA socket\n12B 传输头 + 8B offset"];
-    slave -> master [label="上报 offset"];
-}
-```
+图读法：NameServer 只做路由发现，Controller 只做选主，master/slave 才是数据节点；HA 流的是 CommitLog 字节。
+
+> [!TIP]
+> 5.x 默认既不开 Controller 也不开 DLedger，HA 必须显式开启；DLedger 源码已标 @Deprecated。
 
 > [!IMPORTANT]
 > **最容易记错的一点：Controller 自身默认用的就是 DLedger 做 Raft，不是 jRaft。** 源码常量 `ControllerConfig.java:31` 是 `controllerType = DLEDGER_CONTROLLER`，jRaft 需要显式配置并额外提供 `jRaftInitConf` 与 `jRaftServerId`（`ControllerManager.java:104-107`）。

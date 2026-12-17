@@ -34,23 +34,11 @@ API 调用 -> StreamGraph -> JobGraph(chain 优化) -> ExecutionGraph(按并行�
 - **`ExecutionGraph` 是接口不是类**：2.3 源码里它是含 `attachJobGraph()` / `initializeJobVertex()` 的接口，具体实现由 scheduler 注入；
 - **2.3 的 `JobGraph` 已经带 `ApplicationID`**：FLIP-549 的"应用一等公民"不是纯 UI 变化，它渗进了图模型的构造参数。
 
-```dot
-digraph GraphEvolution {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![执行图演化](img/graph-evolution.svg)
 
-  sg [label="StreamGraph\nClient: 算子 DAG\nTransformation 一一对应"];
-  jg [label="JobGraph\nClient: chain 合并\nJobVertex + IntermediateDataSet\n(2.3 带 ApplicationID)"];
-  ps [label="VertexParallelismStore\nScheduler: 并行度决策\n(REACTIVE 可重算)"];
-  eg [label="ExecutionGraph\n接口: attachJobGraph\nExecutionJobVertex / ExecutionVertex"];
-  task [label="物理 Task\nTaskManager Slot\noperator chain 线程"];
+图读法：前两步在 Client 完成（提交前），后三步在 JobManager 侧；REACTIVE 调度下并行度可在运行期重算，再重新生成执行图。
 
-  sg -> jg [label=" StreamingJobGraphGenerator"];
-  jg -> ps;
-  ps -> eg [label=" ExecutionGraphFactory"];
-  eg -> task [label=" deploy / TaskDeploymentDescriptor"];
-}
-```
+打假：JobVertex 不是 ExecutionVertex——前者是 chain 合并后的静态节点，后者才是带并行度实例、会被逐个部署的运行时对象。
 
 ### JobGraph: The Submission Contract
 
@@ -199,28 +187,11 @@ Flink 会把满足条件的多个算子**链（chain）**在一起，放进同�
 - **credit 在下游按 channel 记账，但"可发多少"由上游的 reader 决定**——不是下游直接推一个全局数字；
 - **批模式的 shuffle 不再只有"全内存 / 全落盘"两种极端**：Hybrid Shuffle 把数据按 segment 在 memory / disk / remote 三层之间动态切换，但这个能力仍是 `@Experimental`。
 
-```dot
-digraph NetworkStack {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![网络栈与 credit 流](img/network-stack.svg)
 
-  wr [label="RecordWriter\n按 partitioner 选 subpartition"];
-  rp [label="ResultPartition\nPipelined / Blocking /\nTieredResultPartition"];
-  tier [label="Tiered Storage\nmemory → disk → remote\n按 segment 切换"];
-  netty [label="Netty\nCreditBasedSequenceNumberingViewReader\nnumCreditsAvailable"];
-  ig [label="InputGate\nRemoteInputChannel\nunannouncedCredit"];
-  task [label="下游 Task\nMailbox 处理 buffer"];
+图读法：实线是数据前进方向，虚线是 credit 回路——下游消费掉 buffer 才归还额度，上游拿到 credit 才被允许继续发。
 
-  wr -> rp;
-  rp -> tier [label=" batch + hybrid mode"];
-  rp -> netty [label=" pipelined"];
-  tier -> netty;
-  netty -> ig [label=" buffer + backlog"];
-  ig -> task;
-  task -> ig [label=" 回收 buffer → 新增 credit", style=dashed];
-  ig -> netty [label=" notifyCreditAvailable", style=dashed];
-}
-```
+打假：backlog 会让下游临时抬高 credit 需求，堵的不是 TCP 而是应用层额度；Tiered 只在 batch / hybrid 模式出现。
 
 **Credit 的记账处**：下游 `RemoteInputChannel` 用 `unannouncedCredit` 累计尚未通告的信用，只在从 0 变正时触发一次通知：
 

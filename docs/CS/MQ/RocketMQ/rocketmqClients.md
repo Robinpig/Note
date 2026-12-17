@@ -169,74 +169,14 @@ this.requestObserver = sessionHandler.telemetry(endpoints, this);  // this = 响
 
 **消费位点的关键差异**：新 SDK 客户端**不维护本地 offset**——消息可见性由 Proxy 用 `invisibleDuration` + `receiptHandle` 管控（Pop 模型），ack 按 handle 归还、超时/失败由服务端重新投递、重试次数由 `getRetryPolicy().getMaxAttempts()` 决定（`PushConsumerImpl.java:551`）。这与老 `DefaultMQPushConsumer` 的本地 `offsetStore` + Pull 完全不同（对照 [Consumer](/docs/CS/MQ/RocketMQ/Consumer.md)）。
 
-```dot
-digraph client_architecture {
-  rankdir = TB;
-  subgraph cluster_client {
-    label = "rocketmq-clients Java (org.apache.rocketmq.client.java)";
-    style = filled;
-    PROD [label="ProducerImpl\nextends ClientImpl", shape=box];
-    SIMC [label="SimpleConsumerImpl\nextends ConsumerImpl", shape=box];
-    PUSHC [label="PushConsumerImpl\nextends ConsumerImpl", shape=box];
-    CLIM [label="ClientImpl\n(AbstractIdleService)", shape=box];
-    CMGR [label="ClientManagerImpl", shape=box];
-    CS [label="ClientSessionImpl\n(StreamObserver)", shape=box];
-    PLB [label="PublishingLoadBalancer", shape=box];
-    SLB [label="SubscriptionLoadBalancer", shape=box];
-  }
-  subgraph cluster_proxy {
-    label = "RocketMQ 5.x Proxy (gRPC apache.rocketmq.v2.MessagingServiceGrpc)";
-    style = filled;
-    PROXY [label="Proxy Endpoints\n(configured accessPoint)", shape=box];
-  }
-  PROD -> CLIM [label="send/heartbeat/telemetry"];
-  SIMC -> CLIM;
-  PUSHC -> CLIM;
-  CLIM -> CMGR [label="getClientManager()"];
-  CMGR -> CS [label="per-endpoint session"];
-  CMGR -> PROXY [label="QueryRoute/Send/Receive/Ack/Heartbeat gRPC"];
-  PLB -> PROD [style=dashed, label="queue pick"];
-  SLB -> PUSHC [style=dashed, label="assignment"];
-}
-```
+新 Java 客户端的类架构与收发路径：
 
-```dot
-digraph client_server_flow {
-  rankdir = LR;
-  subgraph cluster_pub {
-    label = "Producer publish path";
-    style = filled;
-    P1 [label="ProducerImpl.send()", shape=box];
-    P2 [label="getPublishingLoadBalancer\nQueryRoute(gRPC, cached)", shape=box];
-    P3 [label="PublishingLoadBalancer\ntakeMessageQueues(RR) /\ntakeMessageQueueByMessageGroup(sipHash)", shape=box];
-    P4 [label="wrapSendMessageRequest\nSendMessageRequest{Message[]}", shape=box];
-    P5 [label="ClientManagerImpl.sendMessage\ngRPC to Proxy", shape=box];
-  }
-  subgraph cluster_con {
-    label = "PushConsumer consume path";
-    style = filled;
-    C1 [label="scanAssignments(5s)\nQueryAssignment(gRPC)", shape=box];
-    C2 [label="syncProcessQueue\ncreate ProcessQueueImpl", shape=box];
-    C3 [label="ProcessQueueImpl.fetch\nReceiveMessage(gRPC, long-poll)", shape=box];
-    C4 [label="ConsumeService\n(Standard/Fifo)", shape=box];
-    C5 [label="ackMessage /\nchangeInvisibleDuration (gRPC)", shape=box];
-  }
-  subgraph cluster_tel {
-    label = "Telemetry (bidirectional gRPC)";
-    style = filled;
-    T1 [label="ClientSessionImpl\nopen stream + onNext", shape=box];
-    T2 [label="Server pushes Settings\n(onSettingsCommand->sync)", shape=box];
-    T3 [label="Heartbeat(10s)\nover telemetry", shape=box];
-    PROXYX [label="Proxy", shape=box];
-  }
-  P1 -> P2 -> P3 -> P4 -> P5;
-  C1 -> C2 -> C3 -> C4 -> C5;
-  T1 -> T2;
-  T1 -> T3 [style=dashed];
-  P5 -> PROXYX;
-  C5 -> PROXYX;
-}
-```
+![新客户端类架构](img/rmq-clients.svg)
+
+图读法：上排是类继承关系，中排是两个负载均衡器，下排是生产与消费各自的 gRPC 调用链。
+
+> [!TIP]
+> 选发送队列的是 PublishingLoadBalancer，不是 ProducerLoadBalancer（后者不存在）。
 
 ## Links
 

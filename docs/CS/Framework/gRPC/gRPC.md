@@ -26,51 +26,11 @@ gRPC Java 把一次调用压进三层：面向应用的 **Stub / Channel 层**�
 
 > 版本基线：grpc-java 1.75.0（commit 3abc0e6）。以下片段均取自该 tag。
 
-```dot
-digraph GrpcArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![gRPC 全链架构](img/grpc-arch.svg)
 
-  subgraph cluster_stub {
-    label="应用 / Stub 层";
-    stub [label="生成 stub\nblockingFutureStub / asyncStub"];
-    call [label="ClientCallImpl\nstart / sendMessage / halfClose"];
-    ctx [label="Context + Deadline\n取消与超时传播"];
-  }
+图读法：一条 RPC 自上而下穿过四层；Channel 层三个组件协作决定这帧发给哪个后端，右列是请求被驱动的路径。
 
-  subgraph cluster_channel {
-    label="Channel 层 / ManagedChannelImpl";
-    mc [label="ManagedChannelImpl\nIDLE→CONNECTING 懒加载"];
-    resolver [label="NameResolver\n地址 + service config"];
-    lb [label="LoadBalancer\nPickFirst / RoundRobin"];
-    sub [label="Subchannel\n单后端 + 连接池"];
-  }
-
-  subgraph cluster_transport {
-    label="Transport 层 / Netty HTTP/2";
-    ts [label="ClientStream / ServerStream"];
-    framer [label="MessageFramer / Deframer\n5B 头 + 消息体"];
-    h2 [label="Http2ConnectionHandler\n帧 / 流控 / keepalive"];
-  }
-
-  subgraph cluster_server {
-    label="服务端";
-    si [label="ServerImpl\n按 path 分派"];
-    sci [label="ServerCallImpl\nsendHeaders / close"];
-    handler [label="ServerCallHandler\n业务实现 + interceptor"];
-  }
-
-  stub -> call; ctx -> call [label="attach 的 deadline"];
-  call -> mc [label="newStream"];
-  mc -> resolver [label="start(Listener2)"];
-  resolver -> lb [label="ResolvedAddresses"];
-  lb -> sub [label="pickSubchannel"];
-  sub -> ts [label="obtainActiveTransport"];
-  ts -> framer -> h2;
-  h2 -> si [label="HTTP/2 帧"];
-  si -> sci -> handler;
-}
-```
+打假：Channel 是轻量对象可以随便建，真正的 TCP 连接在 Subchannel 里共享；NameResolver 返回的 service config 会动态改 LB 策略。
 
 ### The Client Boot Chain
 

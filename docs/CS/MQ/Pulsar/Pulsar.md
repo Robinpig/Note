@@ -10,52 +10,14 @@
 > ⚠️ 但**「geo-replication 被移除」是说法过头**：被移除的是独立模块与 `PulsarBackup` 类；跨地域复制作为 broker 能力仍在（文档 `concepts-replication` 现行，5.0 发布说明还明列「Fixes across geo-replication」）。机制在 Broker 侧的 replicator，见下文。
 
 
-```dot
-digraph Pulsar {
-    rankdir=TB;
-    node [shape=box, style=rounded];
+计算与存储分在做不同的层，画出来是这样：
 
-    subgraph cluster_client {
-        label="客户端";
-        direction=LR;
-        producer [label="Producer"];
-        consumer [label="Consumer\nCursor"];
-        share [label="Share Consumer"];
-        function [label="Functions\nSource/Sink/Function"];
-    }
+![Pulsar 的分层](img/pulsar-layered-map.svg)
 
-    subgraph cluster_frontend {
-        label="接入层";
-        direction=LR;
-        broker [label="Broker\n无状态计算\n支持 unload"];
-        proxy [label="Proxy\n4.x 可选无状态接入"];
-    }
+图读法：左边五步里，只有②③落在 broker 进程内，数据实体全在 BookKeeper 那一侧。
 
-    subgraph cluster_bundle {
-        label="路由与多租户";
-        direction=LR;
-        tenant [label="tenant\n→ namespace"];
-        bundleNode [label="bundle 切分\n按 hash 区间"];
-    }
-
-    subgraph cluster_storage {
-        label="存储层";
-        direction=LR;
-        meta [label="metadata store\nzk/etcd/rocksdb/oxia"];
-        bk [label="BookKeeper\nledger → segment → entry"];
-    }
-
-    producer -> broker;
-    consumer -> broker;
-    share -> broker;
-    function -> broker;
-    proxy -> broker;
-    broker -> bundleNode;
-    bundleNode -> meta;
-    broker -> bk;
-    bk -> meta;
-}
-```
+> [!TIP]
+> geo-replication 没被移除，删掉的是独立模块与 PulsarBackup 类，复制能力还在 broker 里；非事务订阅是 at-least-once——readPosition 在读时推进，不是 ack 时。
 
 ## Storage-Compute Separation
 

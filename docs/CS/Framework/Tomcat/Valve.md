@@ -58,6 +58,13 @@
 
 装配过程**没有并发保护**，类注释直接警告不能在请求处理期间 addValve/removeValve（`:42-45`）。`ContainerBase.addValve()` 是 `synchronized` 的，但那只是给 Digester 用的便利方法（`core/ContainerBase.java:918-921`）；`getPipeline().addValve()` 本身无锁。
 
+![Pipeline 的装配语义](img/valve-assembly.svg)
+
+图读法：上面是链的形状，中间是三个入口各自的效果，下面三条是被源码否掉的想法。
+
+> [!TIP]
+> 忘了 `getNext()` 不会报错，请求直接以 200 空响应返回，日志里一条线索都没有。
+
 ## Pipeline lifecycle
 
 `StandardPipeline` 继承 `LifecycleBase`，但它的 `initInternal()` 是 NO-OP（`core/StandardPipeline.java:140-142`）——Valve 的初始化不在这里。`addValve()` 的三步顺序是 **先 `setContainer()`，再在 pipeline 已可用时 `start()`，最后才改链**（`:270-303`），而 `start()` 对处于 NEW 状态的对象会先补跑 `init()`（`util/LifecycleBase.java:159-161`）。因此 `ValveBase.initInternal()` 里那条 container 非空断言（`valves/ValveBase.java:145-152`）恰好成立——**顺序是设计出来的，不是巧合**，任何绕过 `addValve()` 自己拼链的嵌入用法都会踩空。

@@ -1,53 +1,21 @@
-# Memory
-
 ## Introduction
 
-本分册覆盖 AgentScope Java 的**记忆子系统设计实现**——agent 如何"记住"东西：两层长期记忆（`memory/YYYY-MM-DD.md` 日账与 `MEMORY.md` 策划记忆）是怎么被写入、合并、检索、清理的；对话上下文（`AgentState.context`）涨满时如何压缩收敛；会话历史如何在本地与跨机持久化；以及 builder 平台的托管记忆（Managed Memory Store）如何作为第三套体系接入。
+AgentScope Java 的记忆子系统回答一个问题：agent 如何"记住"东西——两层长期记忆（`memory/YYYY-MM-DD.md` 日账与 `MEMORY.md` 策划记忆）怎么被写入、合并、检索、清理；对话上下文（`AgentState.context`）涨满时如何收敛；会话历史如何在本地与跨机持久化；builder 平台的托管记忆（Managed Memory Store）又如何作为第三套体系接入。
 
-**分工约定**：[上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md) 的 `Memory In V2` 节已写清**概念层**（两层职责、文件布局、`MemoryConfig` 字段默认值、开关）；本分册聚焦**源码机制**——四个核心类的算法、中间件的调度与节流、水位与并发安全、三个工具的落点。
+> "为什么 agent 需要记忆、记忆方案如何从向量库演进到文件知识库"属于通用理论，见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Agent.md?id=memory)
 
-**源码基线**：本分册所有类名、方法签名与算法均核对自本地 `v2.0.4` 源码树（`agentscope-harness/.../agent/memory/`、`.../agent/middleware/`、`.../agent/tool/`、`agentscope-core/.../core/memory/`、`agentscope-service/.../builder/web/managed/`）。
-
-**阅读路线**：本章不假设你已熟悉该系统。我们从"为什么需要记忆"讲起，先建立一张全景心智模型，再按"短期记忆 → 压缩 → 长期记忆 → 会话持久化 → 平台托管 → 历史遗产"由浅入深展开；每个关键技术点都会追问一句"为什么这么设计"。
-
-## Why Memory Exists: 从大模型的三个缺憾讲起
-
-要理解整套记忆子系统，先要明白它**要解决什么**——否则下面的三层文件、水位、CAS、双文件都会显得零散。大模型 + agent 循环本身有三个根深蒂固的缺憾，记忆子系统正是为它们逐一补洞：
-
-1. **无状态**：每次推理只看得见传入的 `context`，调用结束即忘。同一用户下一条消息必须靠"把历史重新塞进 context"才能延续对话——于是需要一套**短期记忆**（`AgentState.context`）作为对话的现态。
-2. **上下文有限且昂贵**：context 窗口有上限、token 要花钱。长对话必须裁剪，但**裁剪 ≠ 丢弃**——被裁掉的用户偏好、关键决策若真丢了，agent 就"失忆"。于是需要一条**压缩主线**：把旧上下文蒸馏成摘要、把原文救回归档，再让上下文窗口重新可用。
-3. **跨会话/跨 agent 的知识要沉淀复用**：用户偏好、项目决策、操作说明不应每轮重新从对话里抠，而应沉淀成可被任意会话检索的**长期记忆**；团队共享知识还应跨 agent、跨租户复用。于是需要**两层文件长期记忆**与**平台托管记忆**。
-
-这三个缺憾对应三类不同的"记忆需求"——**短期现态、长期沉淀、共享知识**——它们的生命周期、读写频率、隔离维度都不同。这正是整套系统"分成三套、而非一套"的根本原因（详见下一节）。
+全篇先建立一张全景心智模型，再按"短期记忆 → 压缩 → 长期记忆 → 会话持久化 → 平台托管 → 历史遗产"由浅入深展开，逐层放大每个组件，每个关键技术点都会追问一句"为什么这么设计"。
 
 ## Mental Model: 三层记忆 + 一条压缩主线
 
-把上面三个缺憾映射到系统的真实组件，得到一张全景心智模型。请先记住这张图，后面每一章都是在放大其中一个方块：
+把上述记忆需求映射到系统的真实组件，得到一张全景心智模型。请先记住这张图，后面每一章都是在放大其中一个方块：
 
-```
-                对话进行中
-                    │
-                    ▼
-        ┌───────────────────────────┐
-        │  AgentState.context       │  ← 短期记忆（唯一真源）
-        │  (USER/ASSISTANT/TOOL)    │
-        └─────────────┬─────────────┘
-                      │ 涨满时（压缩主线）
-          ┌───────────┼───────────────────────────────┐
-          ▼           ▼                                ▼
-   ① 抽记忆    ② 存全量                      ③ 收敛 context
-   flush 日账   offload .jsonl/.log.jsonl      summarizePrefix → [summary]+tail
-          │                                     │
-          ▼                                     ▼
-   长期记忆（两层文件）                    AgentState.context 被整体替换
-   memory/YYYY-MM-DD.md                       （旧前缀从现态移除）
-   MEMORY.md
-          │ 后台合并（Consolidation）
-          ▼
-   MEMORY.md（curated, bounded）
-```
+![记忆主线](img/memory-pipeline.svg)
 
-| 层级 | 组件 | 解决哪个缺憾 | 生命周期 |
+图读法：整张图的因果是单向的——`AgentState.context` 是唯一真源，其他都是它的派生：抽成日账（①）、整体存档（②）、蒸馏成摘要（③）。上半部分是「涨满时同时发生三件事」，下半部分把两层长期记忆的写者分开：日账只由 `MemoryFlushManager` 追加（append-only，保留 90 天），策划版只由 `MemoryConsolidator` 覆写（去重、有界 4000 token，按水位 + CAS 并发安全）。左侧那条虚线是闭环的最后一环：下次 call 把 `MEMORY.md` 作为**参考上下文**注入，而不是塞成 system 指令——它只是材料，不是命令。
+
+
+| 层级 | 组件 | 解决哪个需求 | 生命周期 |
 | :--- | :--- | :--- | :--- |
 | **短期记忆** | `AgentState.context` | 无状态（现态延续） | 单次会话，随会话恢复/重置 |
 | **压缩主线** | Compaction（summarize + offload + reload） | 上下文有限（裁剪不丢） | 每次推理前按需触发 |
@@ -74,7 +42,7 @@
 
 ## Compaction: 当 context 涨满时如何收敛
 
-短期记忆会无限增长，而 context 窗口有限——这是第一节说的第二个缺憾。这一章专讲"压缩主线"：如何把旧上下文收敛、同时保证不丢历史。
+短期记忆会无限增长，而 context 窗口有限——这一章专讲"压缩主线"：如何把旧上下文收敛、同时保证不丢历史。
 
 ### Why Compaction（动机先行）
 
@@ -338,6 +306,10 @@ context 一旦接近窗口上限，继续追加就会截断或超预算。但被
 
 **`compactIfNeeded` 四步编排**
 
+![压缩四步时序](img/memory-compact-sequence.svg)
+
+图读法：四个动作的顺序是硬约束——`flush`（抽记忆）与 `offload`（存全量）都排在 `applyToContext`（context 整体替换）**之前**。因为它们在 prefix 还是「现态真源」时把它派生出去；一旦先替换，抽取 LLM 看不到原文、全量原文也无从救回。底部三条持久化线互不重叠：offload 写被压掉的 prefix，transcript 写压缩后的 `[summary]+tail`，两者合起来才是全量历史；`AgentStateStore` 则是物理隔离的另一条线。
+
 ```
 Step 1 flushStep  : MemoryFlushManager.flushMemories(rc, flushInput)
                     flushInput = filterSummaryMessages(summaryInput)   ← 剔旧摘要，只抽新增原始消息进日账
@@ -394,7 +366,7 @@ ctx.addAll(compacted);       // ← 整体替换为 [summaryMsg] + tail
 
 ## Long-Term Memory: 两层文件模型
 
-讲完短期记忆与压缩，现在进入"长期沉淀"——把对话里值得留下的东西跨会话保存、可被任意未来会话检索。这是第一节说的第三个缺憾的解法。
+讲完短期记忆与压缩，现在进入"长期沉淀"——把对话里值得留下的东西跨会话保存、可被任意未来会话检索。
 
 ### Why Two Layers（动机先行）
 
@@ -1033,6 +1005,254 @@ digraph ExtensionMemory {
 }
 ```
 
+## v2.0.5 Hardening: Conditional Commits and Emergency Compaction
+
+> [!NOTE]
+> 本节单独锚定 tag **`v2.0.5`**（commit `5df96ea7`，2026-11-14 发布，最新 GA），片段全部取自该 tag 的 `agentscope-harness/.../agent/memory/` 与 `.../agent/middleware/`。主线各节仍是 `v2.0.4`（本地源码树：`agentscope-harness/.../agent/memory/`、`.../middleware/`、`.../tool/`、`agentscope-core/.../core/memory/`、`agentscope-service/.../builder/web/managed/`）。核对方式：逐文件比对两 tag 的 blob SHA——`MemoryConfig.java`（`557ad6f0`）与 `MemoryBackgroundTasks.java`（`4b1add9a`）两版相同；`MemoryConsolidator.java`（`e776323f` → `b48d0d74`）、`MemoryFlushManager.java`（`679eacb3` → `ba83aceb`）、`CompactionMiddleware.java`（`facd45b1` → `a8405f26`）三文件有实质变化。变化集中在两件事：**给记忆写入加提交闸门**，**给推理期的上下文溢出加就地恢复**。
+
+主线讲的是 v2.0.4 的「水位 + CAS + 先抽先存再压缩」。但那套算法有个共同的隐含前提：**LLM 输出一旦拿到就提交**——摘要文本strip 后非空就写 `MEMORY.md` 并推进水位，压缩结果一旦算出来就替换 context。v2.0.5 把这两个前提都拆掉了，因为它们在真实模型上会出错：推理模型的输出可能是**长度截断**的（finish reason 报 limit），可能夹带非文本块，可能在写文件的中途被取消；而 context 溢出也可能**发生在推理过程中**而不是推理前——此时预检式的压缩根本来不及。
+
+### Commit Gate: A Consolidation Result Must Earn Its Write
+
+![合并提交闸门](img/memory-consolidation-commit-gate.svg)
+
+图读法：旧版是「拿到输出 → strip → 非空即写 → 推进水位」两步；v2.0.5 在写之前插了一串闸门——**截断、非文本、空、超预算、已取消，任一命中就整份拒收**，`MEMORY.md` 与水位都不动；写入还要**读回确认**才推进水位。图右侧的「正文 / 水位不对称」框点出关键取舍：确认失败时正文可能已经变了，但水位留在原处，下一轮拿同一批日账重试。
+
+流式聚合器不再是 `StringBuilder`，而是 `ConsolidationOutput`——它在聚合文本的同时记住终止信号、metadata 和「是否见过非文本块」：
+
+```java
+        return Mono.defer(
+                () -> {
+                    AtomicBoolean cancelled = new AtomicBoolean();
+                    return model.stream(messages, null, null)
+                            .reduce(
+                                    new ConsolidationOutput(),
+                                    (acc, chatResponse) -> {
+                                        acc.accept(chatResponse);
+                                        return acc;
+                                    })
+                            .flatMap(
+                                    acc ->
+                                            Mono.fromRunnable(
+                                                            () ->
+                                                                    commitConsolidation(
+                                                                            rc, acc, maxChars,
+                                                                            runStart, cancelled))
+                                                    .subscribeOn(Schedulers.boundedElastic()))
+                            .doOnCancel(() -> cancelled.set(true))
+                            .then();
+                });
+```
+
+注意提交被挪到 `boundedElastic` 上的 `Mono.fromRunnable`——提交阶段的阻塞 I/O（写文件 + 读回确认）不占事件循环线程；`doOnCancel` 翻转的 `cancelled` 是**每订阅独立**的，不是类字段。
+
+`.accept` 里对内容块分类：`TextBlock` 才追加正文，`ThinkingBlock` 是推理模型的思考、**与 `MEMORY.md` 正文无关所以忽略**，其余任何块（tool / media / data / hint / null）都把整份结果标成不完整：
+
+```java
+        void accept(ChatResponse chunk) {
+            if (chunk.getFinishReason() != null) {
+                finishReason = chunk.getFinishReason();
+            }
+            if (chunk.getMetadata() != null && !chunk.getMetadata().isEmpty()) {
+                metadata.putAll(chunk.getMetadata());
+            }
+            if (chunk.getContent() != null) {
+                for (var block : chunk.getContent()) {
+                    if (block instanceof TextBlock tb) {
+                        if (tb.getText() != null) {
+                            text.append(tb.getText());
+                        }
+                    } else if (!(block instanceof ThinkingBlock)) {
+                        // Reasoning is separate from the MEMORY.md body; every other non-text
+                        // block (tool, media, data, hint, or a null entry) makes the body
+                        // incomplete, so the whole result must not be committed.
+                        sawNonTextBlock = true;
+                    }
+                }
+            }
+        }
+```
+
+闸门本体是一段顺序 return，条件命中就「保留现有 `MEMORY.md` 与水位」：
+
+```java
+        String consolidated = acc.text().strip();
+        if (FinishReasons.indicatesOutputLimit(acc.finishReason(), acc.metadata())) {
+            log.warn(
+                    "Consolidation output truncated (finish reason {}) —"
+                            + " keeping existing MEMORY.md and watermark",
+                    acc.finishReason());
+            return;
+        }
+        if (acc.sawNonTextBlock()) {
+            log.warn(
+                    "Consolidation output contained non-text content blocks —"
+                            + " keeping existing MEMORY.md and watermark");
+            return;
+        }
+        if (consolidated.isBlank()) {
+            log.warn("Consolidation produced empty output, skipping");
+            return;
+        }
+        if (consolidated.length() > maxChars) {
+            log.warn(
+                    "Consolidation output of {} chars exceeds the {}-char body"
+                            + " target — keeping existing MEMORY.md and watermark",
+                    consolidated.length(),
+                    maxChars);
+            return;
+        }
+```
+
+四道闸门之后是**两次**取消检查，夹住写文件动作：
+
+```java
+        // The scheduled subscription can interrupt shared-lock waiting. The per-subscription
+        // guard also survives IO implementations that swallow scheduler interruption.
+        if (cancelled.get()) {
+            return;
+        }
+        // No cross-store transaction: an unconfirmed body may change, but ledgers remain eligible.
+        if (!workspaceManager.writeMemoryFileUtf8AndConfirm(
+                rc, "MEMORY.md", consolidated, cancelled::get)) {
+            log.warn(
+                    "MEMORY.md write could not be confirmed — keeping"
+                            + " watermark so the next run retries");
+            return;
+        }
+        // No rollback once physical body IO has begun; progress can still stop.
+        if (cancelled.get() || Thread.currentThread().isInterrupted()) {
+            return;
+        }
+        writeWatermark(rc, runStart);
+```
+
+为什么写后还要再查一次取消？源码注释给出的理由是「physical body IO 一旦开始就没有回滚」——所以能做的只是在**推进水位**这个「进度标记」上刹车：正文可能已经写进去了，但水位不动，下一轮合并会把同一批日账再读一遍重新蒸馏。这是一种刻意的**重复覆盖优于丢失**的取舍。
+
+还有一条容易被误读的边界：`maxMemoryTokens` 是**正文目标**，写在提示词里、也用来校验提交后的正文长度（`maxChars = maxTokens × 4`），但**没有**作为模型 API 的输出上限传入。javadoc 解释了原因：推理模型的 API 上限必须同时容纳思考 token，把两者划等号要么让正文被挤没、要么把上限撑得虚高。
+
+### Emergency Compaction: Overflow Recovery Inside a Reasoning Round
+
+![溢出紧急恢复](img/memory-emergency-recovery.svg)
+
+图读法：预检式压缩只发生在推理**之前**；v2.0.5 补的是推理**中途**抛 context overflow 的情况。恢复有九道守卫（`attempt` 非空、有 emergency model、有中断控制、state 一致、没有部分输出、不是中断错误、确属溢出、`compareAndSet` 抢到一次性机会），任一不满足就把原错误原样抛回。注意 `partial` 这个标志：一旦下游吐出过 `ModelCallStartEvent` 之外的任何事件，**就不许重试**——不能把已经露给用户的一半输出偷偷换成一次「成功」的回复。
+
+`partial` 的设置在包装流的最外层，判据刻意写得很保守：
+
+```java
+        return Flux.defer(() -> next.apply(input))
+                .doOnNext(
+                        event -> {
+                            // A model-call start is harmless; any later event may expose partial
+                            // text, thinking, a tool call, or a downstream stop request. Never hide
+                            // that output by converting a failed round to a successful retry.
+                            if (!(event instanceof ModelCallStartEvent)) {
+                                partial.set(true);
+                            }
+                        })
+```
+
+九个守卫挤在一个 `if` 里；注意 `rc.getAgentState() != state` 这个引用比较——它要求恢复时拿到的还是**推理开始时那个 state 实例**，否则说明期间 state 已被换掉（例如并发的另一次调用），不能就地替换上下文：
+
+```java
+                            if (attempt == null
+                                    || emergencyModel == null
+                                    || control == null
+                                    || state == null
+                                    || rc.getAgentState() != state
+                                    || partial.get()
+                                    || ExceptionUtils.containsInterruptedException(error)
+                                    || !isContextOverflowError(error)
+                                    || !attempt.compareAndSet(false, true)) {
+                                return Flux.error(error);
+                            }
+                            return emergencyCompact(rc, state, control, agentId, sessionId)
+                                    .flatMapMany(
+                                            result -> {
+                                                if (control.isInterrupted()) {
+                                                    return Flux.error(
+                                                            new InterruptedException(
+                                                                    "Agent execution interrupted"));
+                                                }
+                                                if (result.isEmpty()) {
+                                                    return Flux.error(error);
+                                                }
+                                                // No reload or separate save: the existing call-end
+                                                // and error paths persist this exact scoped state.
+                                                state.contextMutable().clear();
+                                                state.contextMutable().addAll(result.get());
+                                                // Retry only the downstream model reasoning stage,
+                                                // not normal compaction or input admission again.
+                                                return Flux.defer(
+                                                        () ->
+                                                                next.apply(
+                                                                        rebuildInput(
+                                                                                input,
+                                                                                systemMsg,
+                                                                                result.get())));
+                                            });
+```
+
+`attempt` 是一次性 CAS 槽——`compareAndSet(false, true)` 保证同一轮里只有第一次溢出触发恢复，重试再次溢出就直接抛错，不会无限套娃。它从 Reactor Context 里按 `this`（中间件实例）取，注释明确写着「Harness wiring 需要额外的私有 call-context opt-in」——即 `CompactionMiddleware` 的三参数构造器把 `emergencyModel` 置 null，恢复分支实际不可达；要启用必须走五参数构造器并由装配层把 `attempt` 槽写进 context。
+
+`emergencyCompact` 用 `triggerMessages(1)` 强制压缩（跳过阈值判断），把压缩丢到 `boundedElastic`，并用 **25 ms 轮询**做协作式中断：
+
+```java
+        Mono<Void> interrupted =
+                Flux.interval(Duration.ofMillis(25))
+                        .concatMap(ignored -> checkInterrupted(control))
+                        .then();
+        return checkInterrupted(control)
+                .then(
+                        Mono.defer(
+                                () -> {
+                                    log.warn(
+                                            "Context overflow detected, compacting in reasoning"
+                                                    + " scope");
+                                    List<Msg> conversation = List.copyOf(state.contextMutable());
+                                    MemoryFlushManager fm =
+                                            new MemoryFlushManager(
+                                                    workspaceManager,
+                                                    emergencyModel,
+                                                    emergencyFlushPrompt);
+                                    return new ConversationCompactor(emergencyModel, fm)
+                                            .compactIfNeeded(
+                                                    rc,
+                                                    conversation,
+                                                    CompactionConfig.builder()
+                                                            .triggerMessages(1)
+                                                            .build(),
+                                                    agentId,
+                                                    sessionId);
+                                }))
+                .subscribeOn(Schedulers.boundedElastic())
+                // firstWithSignal cancels the losing summary publisher even when the interrupt
+                // publisher fails; takeUntilOther does not cancel its source on an other-error.
+                .or(interrupted.then(Mono.empty()));
+```
+
+末尾用 `Mono.or` 而不是 `takeUntilOther`，注释给了确切理由：即使中断发布者自己报错，`.or` 也会取消掉落败的摘要发布者。这个细节决定「用户点中断后，后台那次 LLM 摘要是否还在烧钱」。
+
+`isContextOverflowError` 是纯字符串匹配，覆盖七种厂商措辞（`context_length_exceeded` / `context length` / `maximum context` / `token limit` / `too many tokens` / `exceeds the model's maximum` / `reduce the length`）——换成结构化错误码会更稳，但各家模型的异常封装没有统一契约，所以这里只能保守匹配。
+
+### The Quiet Change: Flush File API Rename
+
+`MemoryFlushManager` 在 v2.0.5 的算法与 v2.0.4 完全相同，只换了两处文件 API：`appendUtf8WorkspaceRelative` → `appendMemoryFileUtf8`，`readManagedWorkspaceFileUtf8` → `readMemoryFileUtf8`。这不是行为变化，但会打断「按老方法名在源码里搜写入点」的习惯——主线 `Passive Extraction` 一节描述的是 v2.0.4 的方法名。
+
+### Why This Shape
+
+- **提交闸门保护的是「记忆污染」而不是「写入失败」**：截断的摘要、夹了工具调用的正文一旦写进 `MEMORY.md`，后面每一轮都会把它当权威上下文读回来，错误会被反复放大；所以宁可整份拒收、下一轮重做，也不写入一份「看起来差不多」的记忆。
+- **水位与正文刻意不对称**：正文允许重复覆盖（可能已被写入），水位只在读回确认后前进——用「进度标记滞后」换取「不会因确认失败而永久跳过一批日账」。这与主线 CAS 只锁 watermark 不锁正文是同一个哲学的延续。
+- **紧急恢复选择「就地重试一次」而不是「上报让用户重试」**：context overflow 是确定性错误，整轮重来仍会在同一位置溢出；只有先缩小 context 再重试才有出路。九道守卫则把这条捷径限制在「还没有任何输出泄露给用户」的安全窗口内。
+- **取消检查放在写前后两处**：因为写文件没有回滚，唯一能撤销的只有「进度」。这类"partial commit"在跨文件系统（Local / Sandbox / Store）场景下无法做成事务，只能用最终一致兜底。
+
+### Not Verified
+
+1. **`attempt` 槽的装配层注入**：`v2.0.5` 的 `ReActAgent.java` 在推理作用域写入了 `InterruptControl.class` 与 `ReasoningContext.class` 两个 context key，但未找到按 `CompactionMiddleware` 实例写入 `AtomicBoolean` 的代码；五参数构造器的调用点本轮未追到 Harness builder，故恢复分支是否在默认 `HarnessAgent` 下可达，未证实。
+2. **`writeMemoryFileUtf8AndConfirm` 的读回实现**：确认语义来自 javadoc 与调用点，该方法的具体实现在 `WorkspaceManager`，本轮未展开。
+3. **`v2.1.0-beta2` 是否继续加固记忆写入**：beta 线未纳入基线。
+4. **紧急恢复与 HITL 暂停的交互**：守卫里有 `control.isInterrupted()`，但 `PERMISSION_ASKING` 一类暂停态是否在恢复窗口内出现，未实测。
+
 ## Appendix: LLM Prompts — What the Model Is Actually Told
 
 记忆的三套 LLM 操作各有独立 prompt（flush / consolidation / summary），由 `MemoryConfig` 与 `CompactionConfig` 各自持有并暴露为 `public static final`，允许调用方在构建时覆盖（如追加项目特定指南）。三者的"工作语言"决定了记忆实际怎么被抽取、合并、压缩——这是理解 memory 子系统行为的实现原理关键。
@@ -1204,6 +1424,8 @@ render();
 
 ## References
 
+- [AgentScope Java v2.0.5 — harness/MemoryConsolidator.java](https://github.com/agentscope-ai/agentscope-java/blob/v2.0.5/agentscope-harness/src/main/java/io/agentscope/harness/agent/memory/MemoryConsolidator.java)
+- [AgentScope Java v2.0.5 — harness/CompactionMiddleware.java](https://github.com/agentscope-ai/agentscope-java/blob/v2.0.5/agentscope-harness/src/main/java/io/agentscope/harness/agent/middleware/CompactionMiddleware.java)
 - [AgentScope Java 上下文管理](https://java.agentscope.io/v2/zh/docs/harness/context)
 - [AgentScope Java 工作区](https://java.agentscope.io/v2/zh/docs/harness/workspace)
 - [AgentScope Java 会话日志](https://java.agentscope.io/v2/zh/docs/harness/session-log)

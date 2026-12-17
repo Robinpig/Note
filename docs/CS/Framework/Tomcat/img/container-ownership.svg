@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="661" viewBox="0 0 680 661" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>组件归属 · 字段表比架构图可靠</title>
+  <rect x="0" y="0" width="680" height="661" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="661" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">组件归属 · 字段表比架构图可靠</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">「容器有哪些组件」这句话给人的印象，比 ContainerBase 实际持有的多得多</text>
+  <rect x="14" y="57" width="211" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="68" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="68" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="72" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+  <text x="40" y="72" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">ContainerBase 持有（四层共用）</text>
+  <rect x="40" y="82" width="600" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp1"><rect x="40" y="82" width="600" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="82" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="620" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="340" y="102" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">六个字段，都在这一个类里</text>
+  <text x="340" y="116" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">children（HashMap + 读写锁）  ·  pipeline（final，构造即建）  ·  realm  ·  cluster</text>
+  <text x="340" y="130" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">parentClassLoader（逐级上溯到系统加载器）  ·  accessLog（扫描 pipeline 得出）</text>
+  <rect x="14" y="157" width="125" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="168" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="168" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="172" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+  <text x="40" y="172" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">只有 Context 有</text>
+  <rect x="40" y="182" width="286" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp2"><rect x="40" y="182" width="286" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="182" width="3.6" height="62" fill="#3E82F7" opacity="0.85" clip-path="url(#cp2)"/>
+  <rect x="306" y="188" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(308.3,190.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="183" y="209" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Manager · Loader</text>
+  <text x="183" y="223" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">会话与类加载，Context 独占</text>
+  <rect x="354" y="182" width="286" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp3"><rect x="354" y="182" width="286" height="62" rx="9.5"/></clipPath>
+  <rect x="354.8" y="182" width="3.6" height="62" fill="#3E82F7" opacity="0.85" clip-path="url(#cp3)"/>
+  <rect x="620" y="188" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,190.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="497" y="209" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">Resources · InstanceManager</text>
+  <text x="497" y="223" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">资源根与实例化的默认实现</text>
+  <rect x="14" y="257" width="202" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="268" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="268" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="272" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+  <text x="40" y="272" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">挂在 Service 上，与容器树平行</text>
+  <rect x="40" y="282" width="600" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="282" width="600" height="62" rx="9.5"/></clipPath>
+  <rect x="40.8" y="282" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="288" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,290.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="340" y="309" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Mapper · MapperListener</text>
+  <text x="340" y="323" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">不属于任何容器；靠容器事件把「谁在哪」翻译成三级数组，供请求寻址</text>
+  <rect x="14" y="357" width="125" height="22" rx="11" fill="#E4EEFD" stroke="#D2E1FA" stroke-width="0.8"/>
+  <circle cx="26" cy="368" r="10.6" fill="url(#accentG)" opacity="0.14"/>
+  <circle cx="26" cy="368" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <text x="26" y="372" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+  <text x="40" y="372" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">两个容易混的视图</text>
+  <rect x="40" y="382" width="286" height="84" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp5"><rect x="40" y="382" width="286" height="84" rx="9.5"/></clipPath>
+  <rect x="40.8" y="382" width="3.6" height="84" fill="#93A5BE" opacity="0.85" clip-path="url(#cp5)"/>
+  <rect x="306" y="388" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(308.3,390.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="183" y="420" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">getRealm() / getCluster()</text>
+  <text x="183" y="434" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">带继承语义：本层没有就往上找</text>
+  <rect x="354" y="382" width="286" height="84" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp6"><rect x="354" y="382" width="286" height="84" rx="9.5"/></clipPath>
+  <rect x="354.8" y="382" width="3.6" height="84" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
+  <rect x="620" y="388" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,390.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.2l7.2 4.1v9.4L12 20.8 4.8 16.7V7.3z"/><path d="M4.8 7.3L12 11.4l7.2-4.1M12 11.4v9.4"/></g>
+  <text x="497" y="420" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">getXxxInternal()</text>
+  <text x="497" y="434" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">只看本容器挂的那一个；startInternal 一律用它</text>
+  <rect x="40" y="492" width="600" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp7"><rect x="40" y="492" width="600" height="56" rx="9.5"/></clipPath>
+  <rect x="40.8" y="492" width="3.6" height="56" fill="#93A5BE" opacity="0.85" clip-path="url(#cp7)"/>
+  <rect x="620" y="498" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,500.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.2l7.2 4.1v9.4L12 20.8 4.8 16.7V7.3z"/><path d="M4.8 7.3L12 11.4l7.2-4.1M12 11.4v9.4"/></g>
+  <text x="340" y="516" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">用 Internal 变体的原因</text>
+  <text x="340" y="530" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">否则父容器已启动过的 Realm 会在每个子容器 start 时被重复 start</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="570" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="571" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,582.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="594" font-size="10.5" fill="#5A6575">读法：四段按「哪里有什么」排，第 ④ 段不是新组件，是同一批组件的两个取用口径。</text>
+  <text x="82" y="611" font-size="10.5" fill="#5A6575">打假：Mapper 不在 Engine 里，也不在 Host 里——把它当容器字段，是读容器源码最常见的弯路。</text>
+  <text x="82" y="628" font-size="10.5" fill="#5A6575">打假：setRealm / setCluster 停旧起新都在锁外，因为生命周期回调会反过来读本容器，持锁会自锁。</text>
+</svg>

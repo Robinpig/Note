@@ -307,45 +307,12 @@ reader 构造时 `prefillCache=true`，会 `preloadServices` / `preloadOperation
 
 ## 键空间布局图
 
-```dot
-digraph BadgerKeys {
-    rankdir=LR;
-    node [shape=box, style=rounded];
+![Badger 键空间布局](img/jaeger-badger-keys.svg)
 
-    subgraph cluster_write {
-        label="WriteSpan(model.Span)";
-        style=dashed;
-        W [label="编码所有 entry\n(事务外)", shape=box];
-        TX [label="store.Update\n单次事务", shape=box];
-        W -> TX;
-        TX -> CACHE [label="事务后", style=dotted];
-        CACHE [label="CacheStore.Update\nservice/operation", shape=box, color=blue];
-    }
+图读法：0x80 是主键存全量 span，0x81–0x84 是四类倒排索引；有 service 名走 mergeJoin，没有就退化为时间范围全扫。
 
-    subgraph cluster_keys {
-        label="Badger 有序键空间";
-        style=dashed;
-        K80 [label="0x80 <traceID><startTime><spanID>\n(主键, 值=序列化 span)", shape=box, color=red];
-        K81 [label="0x81 <service><startTime><traceID>\n(索引, 值=nil)", shape=box, color=orange];
-        K82 [label="0x82 <svc+op><startTime><traceID>\n(索引)", shape=box, color=orange];
-        K83 [label="0x83 <svc+tagKey+val><startTime><traceID>\n(索引)", shape=box, color=orange];
-        K84 [label="0x84 <duration><startTime><traceID>\n(索引)", shape=box, color=orange];
-    }
-
-    subgraph cluster_read {
-        label="FindTraceIDs";
-        style=dashed;
-        SEEK [label="serviceQueries\n拼索引前缀", shape=box];
-        MJ [label="scanIndexKeys\n+ mergeJoin 交集", shape=box];
-        FS [label="scanTimeRange\n(无 service 名→全表扫)", shape=box, color=gray];
-        SEEK -> MJ;
-        SEEK -> FS [label="无 service", style=dotted];
-        MJ -> GET [label="traceID 列表"];
-        FS -> GET;
-        GET [label="getTraces\n0x80 主键前缀 seek\n解码 proto/json", shape=box, color=red];
-    }
-}
-```
+> [!TIP]
+> 索引的值都是 nil，真正的 span 只在 0x80；「事务外编码」指 entry 组装不占事务时间，不是没有事务。
 
 ## 与已落笔记的呼应
 

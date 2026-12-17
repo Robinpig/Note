@@ -117,6 +117,10 @@ for (RequestProcessor4CP processor : processors) {
 > [!WARNING]
 > 上面源码注释里的 `LogProcessor` / ASCII 图里的 `LogProcessor4CP` 是**历史概念名**。3.2.4 里实际类型是 `RequestProcessor4CP`（processor 接口）与 `NacosStateMachine`（状态机）。不要把「状态机由 LogProcessor4CP 实现」写进当前实现的描述。
 
+![JRaft 建组与日志复制](img/jraft-replication.svg)
+
+图读法：左列是进程内只跑一次的建组——每个 processor 用自己的 group 名建一个 `RaftGroupService`，各自配一个 `NacosStateMachine`；右列是每次写都要走的一轮：先落日志，多数派确认才提交，然后状态机 `onApply` 转给业务 processor 落库。最下面那张「快照」是退路：没实现 `loadSnapshotOperate()` 的 group 直接把快照间隔置 0，等于关掉快照。
+
 ### Raft Config Defaults
 
 `JRaftServer.init()` 里选举超时取配置值与下限的 `Math.max`，下限默认 **5000 ms**（`RaftSysConstants.DEFAULT_ELECTION_TIMEOUT`）；快照间隔默认 **1800 s**（`DEFAULT_RAFT_SNAPSHOT_INTERVAL_SECS = 30 * 60`），且业务未提供 `loadSnapshotOperate()` 时直接置 0（关闭快照）：
@@ -373,28 +377,12 @@ localPeerId = PeerId.parsePeer(self);
 
 ## Comparison with etcd-raft / Zab
 
-```dot
-digraph RaftCompare {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![共识模型对比](img/raft-compare.svg)
 
-  subgraph cluster_full {
-    label="全量强一致 / No AP branch";
-    etcd [label="etcd\netcd-raft + bbolt"];
-    zk [label="ZooKeeper\nZab + DataTree"];
-  }
+图读法：左列 etcd 与 ZooKeeper 把所有数据都放进共识层；右列 Nacos 按数据性质分流——两条斜线是「同构关系」，etcd 与 JRaft 同为 Raft 模型，ZK 与 JRaft 同为单 Leader + 多数派。
 
-  subgraph cluster_split {
-    label="Nacos 分流 / AP + CP 并存";
-    ap [label="临时实例 → Distro\nAP 内存 + 异步同步"];
-    cp [label="配置 + 持久实例 → JRaft\nCP 日志 + 状态机 + DB"];
-  }
-
-  etcd -> cp [label="同为 Raft 模型"];
-  zk -> cp [label="同为单 Leader + 多数派"];
-  ap -> cp [label="同进程内互补"];
-}
-```
+> [!TIP]
+> Nacos 不是「纯 AP 系统」——临时实例走 Distro（AP），持久实例与配置走 JRaft（CP）；etcd / ZK 也没有 AP 分支可关。
 
 三者都解决「单 Leader 定序 + 多数派复制 + 提交后应用」，差异在**作用范围**：etcd 全程 Raft（KV 全强一致）、ZooKeeper 全程 Zab、Nacos 的 Raft 只覆盖 CP 子系统，命名默认走 Distro（AP）。这就是 Nacos「既能做注册中心又能做配置中心」的代价。
 

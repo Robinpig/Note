@@ -33,37 +33,12 @@ Diamond 服务于淘宝内部几乎所有应用，典型场景包括：数据库
 
 ## Architecture
 
-```dot
-digraph DiamondArch {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![Diamond 三方结构](img/diamond-arch.svg)
 
-  subgraph cluster_server {
-    label="服务端 / Server";
-    server [label="diamond-server\n查询 / 监听 / 发布接口"];
-    db [label="中心化数据库\n配置内容 / 强一致来源"];
-    console [label="Diamond 控制台\n查询 / 创建 / 发布"];
-  }
+图读法：服务端在上、客户端在下、地址服务器在左；右侧两条竖线是读写闭环——上行是客户端查询 + 监听，下行是服务端长轮询推送变更，左下角是寻址回路。
 
-  subgraph cluster_edge {
-    label="寻址 / Address";
-    address [label="地址服务器\n服务端列表注册与查询 broker"];
-  }
-
-  subgraph cluster_client {
-    label="客户端 / Client";
-    client [label="diamond-client\n查询 / 监听 / 发布"];
-  }
-
-  console -> server [label="变更配置"];
-  server -> db [label="覆盖式写"];
-  server -> server [label="通知其它节点同步本地缓存"];
-  address -> client [label="返回 server 列表"];
-  server -> address [label="注册 / 注销 IP"];
-  client -> server [label="查询 + 监听"];
-  server -> client [label="长轮询推送变更"];
-}
-```
+> [!TIP]
+> 顶部虚线自环是「通知其它 server 节点同步本地缓存」，不是客户端通知；对 DB 是覆盖式全量写，没有增量版本号。
 
 <div style="text-align: center;">
 

@@ -38,43 +38,9 @@ Nacos Service Registry（服务发现子系统）回答一个问题：服务实�
 
 一次服务发现跨越 client 与 server 两侧，注册（写）与订阅（读）走的是两条截然不同的路径。把主链路先画出来，后文各小节只是把每个方框展开：
 
-```dot
-digraph NamingFlow {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![注册与发现主链](img/registry-register-path.svg)
 
-  subgraph cluster_client {
-    label="客户端 / client";
-    reg [label="NacosNamingService\nregisterInstance"];
-    proxy [label="NamingClientProxyDelegate\n按 isEphemeral 分流"];
-    grpc [label="NamingGrpcClientProxy\nInstanceRequest (gRPC)"];
-    http [label="NamingHttpClientProxy\n/v3 HTTP (持久实例兜底)"];
-    sub [label="subscribe + ServiceInfoHolder\n本地缓存 + UpdateTask"];
-  }
-
-  subgraph cluster_server {
-    label="服务端 / naming";
-    handler [label="InstanceRequestHandler\n(InstanceControllerV3 for HTTP)"];
-    op [label="ClientOperationService\n临时=Distro / 持久=JRaft"];
-    store [label="ServiceStorage\n从 publisherIndexes 聚合全量"];
-    distro [label="DistroClientDataProcessor\nsyncToAllServer"];
-    rpush [label="PushDelayTask → UDP/gRPC push\n触发客户端更新"];
-  }
-
-  reg -> proxy;
-  proxy -> grpc [label="ephemeral"];
-  proxy -> http [label="persistent 且服务端不支持 gRPC"];
-  grpc -> handler;
-  http -> handler;
-  handler -> op;
-  op -> distro [label="临时实例事件"];
-  op -> store [label="索引变更"];
-  sub -> handler [label="SubscribeServiceRequest"];
-  store -> handler [label="本地全量返回"];
-  op -> rpush [label="ServiceChangedEvent"];
-  rpush -> sub [label="变更推送"];
-}
-```
+图读法：左列是客户端代理链（统一入口 → 按 `isEphemeral` 选代理 → gRPC 或 HTTP），右列是服务端分流（同一个 `InstanceRequestHandler` → 按实例类型选 `ClientOperationService` 实现）。临时实例写内存、发事件，再由 Distro 同步；持久实例直接作为 JRaft 写请求落盘。最下面两张卡构成读路径：`PushDelayTask` 推「变了」，客户端刷新本地缓存。
 
 <!-- tabs:start -->
 

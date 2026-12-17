@@ -55,38 +55,12 @@ protected void startInternal() throws LifecycleException {
 
 ## Object map
 
-```dot
-digraph cluster {
-    rankdir=LR;
-    node [shape=box, fontname="Helvetica"];
+![Session 复制的两段](img/cluster-replication.svg)
 
-    subgraph cluster_ha {
-        label="catalina-ha (semantics)";
-        ReplicationValve; DeltaManager; DeltaSession; DeltaRequest;
-        SimpleTcpCluster; ClusterSessionListener;
-    }
-    subgraph cluster_tribes {
-        label="tribes (transport)";
-        GroupChannel; Interceptors; ChannelCoordinator;
-        McastService; ReplicationTransmitter; PooledParallelSender; NioReceiver;
-    }
+图读法：左上是本节点出手的四个动作，左下是对端接住的三个动作，右列是夹在中间的传输件。
 
-    Request -> ReplicationValve [label="invoke (end of request)"];
-    ReplicationValve -> DeltaManager [label="requestCompleted(sessionId)"];
-    DeltaSession -> DeltaRequest [label="records deltas"];
-    DeltaManager -> SimpleTcpCluster [label="SessionMessage"];
-    SimpleTcpCluster -> GroupChannel [label="channel.send(msg, options)"];
-    GroupChannel -> Interceptors [label="stack in order"];
-    Interceptors -> ChannelCoordinator;
-    ChannelCoordinator -> McastService [label="membership"];
-    ChannelCoordinator -> ReplicationTransmitter;
-    ReplicationTransmitter -> PooledParallelSender [label="TCP fan-out"];
-    PooledParallelSender -> NioReceiver [label="to peers"];
-    NioReceiver -> ClusterSessionListener [label="complete message"];
-    ClusterSessionListener -> DeltaManager [label="messageDataReceived"];
-    DeltaManager -> DeltaSession [label="apply delta"];
-}
-```
+> [!TIP]
+> 复制不是「每次请求都发」——没有改动就没有 DeltaRequest，`hasMembers()` 为假时连发都不发。
 
 ## Membership
 

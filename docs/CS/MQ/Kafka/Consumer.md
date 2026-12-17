@@ -947,59 +947,14 @@ JOIN_GROUP -> SYNC_GROUP
 
 new Consumer1 subscribes and the Coordinator sends REBALANCE_IN_PROGRESS through Heartbeat
 
-```dot
-digraph g{
-    Coordinator
-    Consumer1 ->Coordinator [label="JoinGroup: suscribe"]
-    Coordinator->Consumer2 [label="Hearbeat: REBALANCE_IN_PROGRESS"]
-    Coordinator->Consumer3 [label="Hearbeat: REBALANCE_IN_PROGRESS"]
-}
-```
+把前面五张小图合成一条完整时序：
 
-All consumers send subscribe info
+![classic 再均衡的五拍](img/kafka-rebalance-beats.svg)
 
-```dot
-digraph g{
-    Coordinator
-    Consumer1 -> Coordinator
-    Consumer2 -> Coordinator [label="JoinGroup: suscribe"]
-    Consumer3 -> Coordinator [label="JoinGroup: suscribe"]
-}
-```
+图读法：发起者只有 C1 一个，但②③两步会把另外两个成员全卷进来——这就是「一次加入，全员停下」。
 
-choose a leader
-
-```dot
-digraph g{
-    Coordinator
-    Coordinator -> Consumer1 [label="null"]
-    Coordinator -> Consumer2 [label="suscribe info"]
-    Coordinator -> Consumer3 [label="null"]
-}
-```
-
-syncGroup
-
-```dot
-digraph g{
-blank1 [label="",color=none];
-    Coordinator -> Consumer1 [headlabel="SyncGroup: \n null" dir=back]
-    Coordinator -> Consumer2 [label="SyncGroup: \n suscribe" dir=back]
-    Coordinator -> Consumer3 [label="SyncGroup: \n null" dir=back]
-}
-```
-
-learning
-
-```dot
-digraph g{
-    Coordinator
-    Coordinator -> Consumer1 [label="suscribe info"]
-    Coordinator -> Consumer2 [label="suscribe info"]
-    Coordinator -> Consumer3 [label="suscribe info"]
-}
-```
-
+> [!TIP]
+> 分配不是 coordinator 算的：assignor 跑在客户端，coordinator 只挑 leader 并转发方案；这五拍属于 classic 协议，4.x 的 KIP-848 由 broker 直接算分配，默认仍是 classic。
 
 sendFindCoordinatorRequest
 

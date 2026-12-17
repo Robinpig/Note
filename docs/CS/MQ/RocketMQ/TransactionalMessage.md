@@ -132,53 +132,14 @@ this.transactionalMessageBridge.writeOp(queueId, msg);   // 落 RMQ_SYS_TRANS_OP
 
 ## End-to-end Call Graph
 
-```dot
-digraph TransactionalMessage {
-    rankdir=TB;
-    node [shape=box, style=rounded];
+事务消息的完整链路：
 
-    subgraph cluster_producer {
-        label="Producer 端";
-        direction=LR;
-        txproducer [label="TransactionMQProducer\nsendMessageInTransaction"];
-        impl [label="DefaultMQProducerImpl\nsendMessageInTransaction / endTransaction"];
-        listener [label="TransactionListener\nexecuteLocalTransaction / checkLocalTransaction"];
-    }
+![事务消息链路](img/rmq-transactional.svg)
 
-    subgraph cluster_broker {
-        label="Broker 端";
-        direction=LR;
-        send [label="SendMessageProcessor\n识别 TRAN_MSG 改走 prepared"];
-        bridge [label="TransactionalMessageBridge\nparseHalfMessageInner 改写 topic"];
-        endproc [label="EndTransactionProcessor\ncommitMessage / rollbackMessage"];
-        checksum [label="sendFinalMessage / deletePrepareMessage\n写真实 topic + 写 OP"];
-        check [label="TransactionalMessageCheckService\ncheck() 回查循环"];
-        checksvc [label="DefaultTransactionalMessageCheckListener\nresolveHalfMsg -> sendCheckMessage"];
-    }
+图读法：Producer 发半消息并二次确认，Broker 用三个内部 topic 承接，CheckService 负责回查未决。
 
-    subgraph cluster_topic {
-        label="内部 Topic";
-        direction=LR;
-        half [label="RMQ_SYS_TRANS_HALF_TOPIC\n半消息"];
-        op [label="RMQ_SYS_TRANS_OP_HALF_TOPIC\n已决标记"];
-        real [label="REAL_TOPIC\n最终可见消息"];
-    }
-
-    txproducer -> impl;
-    impl -> listener [label="执行本地事务"];
-    impl -> send [label="① send(HALF)"];
-    impl -> endproc [label="③ END_TRANSACTION"];
-    send -> bridge;
-    bridge -> half [label="改写 topic"];
-    endproc -> checksum;
-    checksum -> real [label="COMMIT"];
-    checksum -> op [label="COMMIT/ROLLBACK 打标"];
-    check -> half [label="② 拉未决"];
-    check -> checksvc;
-    checksvc -> impl [label="CHECK_TRANSACTION_STATE 单向RPC"];
-    op -> check [label="fillOpRemoveMap 排除已决"];
-}
-```
+> [!TIP]
+> 半消息并不落盘，而是改写 topic 写入 commitlog，所以普通消费者拉不到。
 
 ## Links
 

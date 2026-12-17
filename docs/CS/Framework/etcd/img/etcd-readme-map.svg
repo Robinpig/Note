@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="764" viewBox="0 0 680 764" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>etcd 知识地图 · 一条写主线加两侧支撑</title>
+  <rect x="0" y="0" width="680" height="764" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="764" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">etcd 知识地图 · 一条写主线加两侧支撑</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">主线 client → net → raft → MVCC → boltdb 自上而下；外围是共识支撑、入口页与横切运维</text>
+  <text x="40" y="74" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">接入层</text>
+  <rect x="40" y="82" width="170" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="82" width="154" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="190" y="88" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(192.3,90.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.3"/></g>
+  <text x="125" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">client.md · 客户端</text>
+  <text x="125" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">重试 · naming 服务发现</text>
+  <rect x="240" y="82" width="150" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="248" y="82" width="134" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="370" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(372.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="315" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">gateway.md</text>
+  <text x="315" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">REST + grpc-proxy</text>
+  <rect x="420" y="82" width="140" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="428" y="82" width="124" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="540" y="88" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(542.3,90.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12s3.4-5.6 9.2-5.6S21.2 12 21.2 12s-3.4 5.6-9.2 5.6S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.6"/></g>
+  <text x="490" y="106" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">read.md</text>
+  <text x="490" y="120" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">读路径 · 一致性</text>
+  <text x="40" y="158" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">传输与共识</text>
+  <rect x="40" y="166" width="190" height="50" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="166" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="210" y="172" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(212.3,174.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="135" y="187" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">net.md · gRPC 传输</text>
+  <text x="135" y="201" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">watch / lease 长连接</text>
+  <rect x="240" y="246" width="180" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="248" y="246" width="164" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="400" y="252" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,254.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="330" y="270" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">raft.md · 共识算法</text>
+  <text x="330" y="284" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Leader · 日志 · 状态机</text>
+  <rect x="440" y="246" width="160" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="448" y="246" width="144" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="580" y="252" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(582.3,254.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="520" y="270" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">tracker.md</text>
+  <text x="520" y="284" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ProgressTracker 流控</text>
+  <path d="M125 138 L125 166" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M315 138 L315 191 L230 191" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M135 216 L135 274 L240 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M490 138 L410 246" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M420 274 L440 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="322" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">KV 状态机 · MVCC 存储</text>
+  <rect x="240" y="330" width="180" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="248" y="330" width="164" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="400" y="336" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(402.3,338.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
+  <text x="330" y="354" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MVCC.md · 多版本</text>
+  <text x="330" y="368" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">revision · keyIndex</text>
+  <path d="M330 302 L330 330" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="410" width="120" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="410" width="104" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="140" y="416" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(142.3,418.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="100" y="434" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">treeIndex</text>
+  <text x="100" y="448" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">内存索引</text>
+  <rect x="168" y="410" width="120" height="56" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <rect x="176" y="410" width="104" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="268" y="416" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(270.3,418.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="228" y="434" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">boltdb</text>
+  <text x="228" y="448" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">B+tree 落盘</text>
+  <rect x="296" y="410" width="120" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="304" y="410" width="104" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="396" y="416" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(398.3,418.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4v6M12 20.6v-6"/><path d="M8.6 6.6L12 3.4l3.4 3.2M8.6 17.4L12 20.6l3.4-3.2"/></g>
+  <text x="356" y="434" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">compact</text>
+  <text x="356" y="448" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">压缩回收</text>
+  <rect x="424" y="410" width="120" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="432" y="410" width="104" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="524" y="416" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(526.3,418.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></g>
+  <text x="484" y="434" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">lease</text>
+  <text x="484" y="448" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">TTL 租约</text>
+  <rect x="552" y="410" width="120" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="560" y="410" width="104" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="652" y="416" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(654.3,418.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="612" y="434" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">watch</text>
+  <text x="612" y="448" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">监听推送</text>
+  <path d="M330 386 L100 410" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 386 L228 410" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 386 L356 410" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 386 L484 410" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M330 386 L612 410" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="40" y="494" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">入口页 · 横切与运维</text>
+  <rect x="40" y="502" width="150" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="502" width="134" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="170" y="508" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(172.3,510.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="115" y="526" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">boot.md</text>
+  <text x="115" y="540" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">启动与生命周期</text>
+  <rect x="200" y="502" width="150" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="208" y="502" width="134" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="330" y="508" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(332.3,510.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="275" y="526" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">request.md</text>
+  <text x="275" y="540" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">请求处理路径</text>
+  <rect x="360" y="502" width="150" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="368" y="502" width="134" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="490" y="508" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(492.3,510.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9"/></g>
+  <text x="435" y="526" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">concurrency.md</text>
+  <text x="435" y="540" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">锁 · 选举 · STM</text>
+  <rect x="520" y="502" width="120" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="528" y="502" width="104" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="508" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,510.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="580" y="526" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">security</text>
+  <text x="580" y="540" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">TLS · RBAC</text>
+  <rect x="40" y="578" width="190" height="56" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="578" width="174" height="2.4" rx="1.2" fill="url(#bar4)" opacity="0.9"/>
+  <rect x="210" y="584" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(212.3,586.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="135" y="602" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Core_Mechanisms.md</text>
+  <text x="135" y="616" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Propose→Raft→Apply→MVCC</text>
+  <rect x="240" y="578" width="210" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="248" y="578" width="194" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="430" y="584" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(432.3,586.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="345" y="596" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">运维四篇</text>
+  <text x="345" y="610" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">cluster · monitoring</text>
+  <text x="345" y="622" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">troubleshooting · tuning</text>
+  <rect x="460" y="578" width="180" height="56" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <rect x="468" y="578" width="164" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="620" y="584" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,586.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="550" y="602" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">形态与版本</text>
+  <text x="550" y="616" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">embed · v2 · compare</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="656" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="657" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,668.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="680" font-size="10.5" fill="#5A6575">读法：中间一条主线（client→net→raft→MVCC→五路存储）；raft 右侧挂流控，最下两排是入口页与横切机制，</text>
+  <text x="82" y="697" font-size="10.5" fill="#5A6575">按需横向翻。</text>
+  <text x="82" y="714" font-size="10.5" fill="#5A6575">打假：read.md 不走 net 一行——读请求也要过 raft 取已提交状态，图中直接落到共识层；tracker 属于 raft</text>
+  <text x="82" y="731" font-size="10.5" fill="#5A6575">内部不是独立层。</text>
+</svg>

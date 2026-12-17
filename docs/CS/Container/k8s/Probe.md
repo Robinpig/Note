@@ -12,54 +12,12 @@ Probe（探针）是 kubelet 对容器的**主动健康检查机制**：用户�
 
 探针机制横跨 kubelet 的三个子系统，一次失败探测从产生到生效要走完整条链：
 
-```dot
-digraph probes {
-  rankdir=LR;
-  fontname="Segoe UI"; fontsize=11;
-  node [fontname="Segoe UI", fontsize=10, shape=box, style="rounded,filled"];
+![探针的三条出口](img/probe-three-exits.svg)
 
-  subgraph cluster_worker {
-    label="pkg/kubelet/prober（每容器每探针一个 worker goroutine）";
-    style="rounded,dashed"; color="#8888aa";
-    addpod [label="AddPod\nnewWorker ×3 种", fillcolor="#dbe9ff", color="#4477cc"];
-    worker [label="worker.doProbe\n阈值计数 → Set", fillcolor="#dbe9ff", color="#4477cc"];
-    prober [label="prober.runProbe\nexec/http/tcp/grpc", fillcolor="#dbe9ff", color="#4477cc"];
-    addpod -> worker [label="ticker / manualTrigger"];
-    worker -> prober;
-  }
+图读法：上是一台 worker（每容器每探针一个 goroutine），中间是三个结果管理器，下是三条不同的出口；三列互不影响，同一列自上而下读。
 
-  subgraph cluster_results {
-    label="pkg/kubelet/prober/results（三个独立结果管理器）";
-    style="rounded,dashed"; color="#8888aa";
-    lm [label="livenessManager\ninitial=Success", fillcolor="#fff4cc", color="#b8a029"];
-    rm [label="readinessManager\ninitial=Failure", fillcolor="#fff4cc", color="#b8a029"];
-    sm [label="startupManager\ninitial=Unknown", fillcolor="#fff4cc", color="#b8a029"];
-  }
-
-  subgraph cluster_effect {
-    label="结果消费（kubelet 三个不同子系统）";
-    style="rounded,dashed"; color="#8888aa";
-    syncloop [label="syncLoopIteration\nUpdates() 通道", fillcolor="#e2f0dc", color="#4d9944"];
-    statusmgr [label="statusManager\nSetContainerReadiness/Startup", fillcolor="#e2f0dc", color="#4d9944"];
-    kill [label="SyncPod →\ncomputePodContainerChanges\nContainersToKill", fillcolor="#e2f0dc", color="#4d9944"];
-    cond [label="Pod Ready condition\n→ EndpointSlice 摘流量", fillcolor="#e2f0dc", color="#4d9944"];
-  }
-
-  container [label="容器", fillcolor="#ffe0e0", color="#cc4444"];
-  container -> prober [label="HTTP/1.1+h2c/TCP/gRPC/exec"];
-
-  worker -> lm [label="liveness"];
-  worker -> rm [label="readiness"];
-  worker -> sm [label="startup"];
-
-  lm -> syncloop [label="Failure"];
-  sm -> syncloop [label="任意变更"];
-  rm -> statusmgr [label="Set"];
-  sm -> statusmgr [label="Set"];
-  syncloop -> kill [label="HandlePodSyncs"];
-  statusmgr -> cond;
-}
-```
+> [!TIP]
+> liveness 失败不直接杀容器——它只写结果，kill 是下一轮 `SyncPod` 里 `computePodContainerActions` 的决定。
 
 读这张图的关键是**三个结果管理器的通路不对称**：liveness 走 `Updates()` 通道触发一轮 Pod sync（间接杀容器），readiness/startup 走 statusManager 直接改状态（不触发重启）。
 

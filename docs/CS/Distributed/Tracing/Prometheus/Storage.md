@@ -159,40 +159,12 @@ type CircularExemplarStorage struct {
 
 整条链路可以概括为：
 
-```dot
-digraph G {
-  graph [label="Prometheus 存储聚合层", labelloc=t, fontsize=18];
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fb", color="#3b6ea5", fontname="Helvetica"];
-  edge [color="#5a7aa0"];
+![Prometheus 存储两路径](img/prometheus-storage-lanes.svg)
 
-  subgraph cluster_write {
-    label="写路径";
-    scrape [label="Scrape"];
-    wal [label="Head + WAL"];
-    watcher [label="WAL Watcher"];
-    qm [label="QueueManager"];
-    rw [label="Remote Write 接收端"];
+图读法：两条路径互不相连：写路径只为远端复制（本地落盘在 Head 里早已完成）；读路径 fanout 默认全走本地 TSDB。
 
-    scrape -> wal;
-    wal -> watcher [label="tail"];
-    watcher -> qm;
-    qm -> rw;
-  }
-
-  subgraph cluster_read {
-    label="读路径";
-    promql [label="PromQL Engine"];
-    fanout [label="fanout"];
-    tsdb [label="TSDB (primary)"];
-    remote [label="Remote Read (secondary)"];
-
-    promql -> fanout;
-    fanout -> tsdb;
-    fanout -> remote [label="本地裁剪后"];
-  }
-}
-```
+> [!TIP]
+> Remote Write 不参与本地查询；Remote Read 只在本地时间范围裁剪后兜底。
 
 写路径把「本地持久」与「远端转发」解耦在 WAL 上；读路径把「本地权威」与「远端补充」解耦在 fanout 上。两个不对称——写全量转发、读主从裁剪——正是 Prometheus「单机自治 + 可选长期存储」架构的全部秘密。
 

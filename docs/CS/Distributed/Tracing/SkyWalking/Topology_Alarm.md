@@ -143,37 +143,12 @@ public void forward(Metrics metrics) {
 
 ## Mental Model
 
-```dot
-digraph topo_alarm {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![拓扑与告警两去向](img/skywalking-topo-alarm.svg)
 
-  subgraph cluster_ingest {
-    label="摄入期（分析核心）";
-    seg [label="Segment"];
-    disp [label="Source 分发 (scope 路由)\nServiceRelation / EndpointRelation"];
-    rel [label="关系型指标\nServerSide/ClientSide Metrics"];
-    seg -> disp -> rel [label="双端检测"];
-  }
+图读法：左列是摄入主链；拓扑卡从 DAO 回读（虚线向上）；告警从 L1/L2 聚合旁路订阅指标流。
 
-  subgraph cluster_topo {
-    label="拓扑";
-    tdao [label="ITopologyQueryDAO (存储)\n+ Metadata / ComponentCatalog 补全"];
-    rel -> tdao [label="落库"];
-  }
-
-  subgraph cluster_alarm {
-    label="告警（指标流旁路）";
-    w [label="L1/L2 聚合 → AlarmNotifyWorker"];
-    ae [label="AlarmEntrance.forward(Metrics)"];
-    mn [label="MetricsNotify.notify\n规则判定"];
-    w -> ae -> mn;
-  }
-
-  q [label="TopologyQueryService\n(读路径: resolver→CoreModule→DAO)"];
-  tdao -> q [style=dashed, label="回读"];
-}
-```
+> [!TIP]
+> 告警不直接读 Segment，只消费聚合后的 Metrics；双端检测在分发到指标的过渡里。
 
 一句话总结：**SkyWalking 的拓扑边是摄入期由分析核心「CLIENT/SERVER 双端检测」派生出的关系指标、提前落库，查询只是回读补全；告警则寄生在指标聚合流上（经由 `AlarmNotifyWorker` → `AlarmEntrance.forward(Metrics)` → `MetricsNotify`），规则作用于 Metrics 而非 trace。两者都是「主动算、提前存」，与 Zipkin 查询期反推依赖、Jaeger 靠外部 UI 形成对照。**
 
@@ -202,7 +177,6 @@ public void dispatch(ServiceRelation source) {
 为什么两端都要？因为**单端检测会丢数据**：若只靠 CLIENT 侧，被调服务重启或 agent 未接入时这条边就断了；反之只靠 SERVER 侧，调用方未接入时同样断。两侧独立记录，UI 合并展示，任意一侧存活即可维持拓扑。TLS 状态也在这时被编码成 component id（`m-tls = 142`、`tls = 130`），使拓扑图能区分加密链路。
 
 `ServiceRelation` 的 `entityId` 同样是 `source_service_id` + `dest_service_id` 的组合去重键——**同一对服务在同一个时间桶内只有一条关系记录**，`combine` 只负责把 componentIds 合并进去。
-
 
 ## Links
 

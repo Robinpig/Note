@@ -15,13 +15,7 @@ Namesrv组件
 - - 注册Broker，提供Broker信息（名字、角色编号、地址、集群名）
   - 注册Topic，提供Topic信息（Topic名、读写权限、队列情况）
 
-
-
-
-
 NameServer不仅仅是存储了各个Broker的IP地址和端口，还存储了对应的Topic的路由数据
-
-
 
 Name Server动态扩容/缩容需要地址服务的配置 以让客户端感知 实现动态寻址的效果
 
@@ -31,8 +25,6 @@ Name Server动态扩容/缩容需要地址服务的配置 以让客户端感知 
 ## start
 
 > 启动前注意环境变量`ROCKETMQ_HOME`的设置
-
-
 
 Brokers send heart beats to name server every 30 seconds and name server update live broker table time stamp.
 Name server scan live broker table every 10s and remove last time stamp > 120s brokers.
@@ -63,7 +55,6 @@ public class NamesrvStartup {
     }
 }
 ```
-
 
 ### createNamesrvController
 ```java
@@ -142,17 +133,11 @@ public class NamesrvController {
 }
 ```
 
-
-
-
-
 Three tasks
 
 scanNotActiveBroker 处理不活跃的客户端链接
 
 定时器周期性输出KV信息
-
-
 
 ```java
 private void startScheduleService() {
@@ -171,12 +156,6 @@ private void startScheduleService() {
     }, 10, 1, TimeUnit.SECONDS);
   }
 ```
-
-
-
-
-
-
 
 监听通信运行状态
 
@@ -214,8 +193,6 @@ public class BrokerHousekeepingService implements ChannelEventListener {
     }
 }
 ```
-
-
 
 ### DefaultRequestProcessor::processRequest
 
@@ -352,14 +329,14 @@ Use [ReentrantReadWriteLock](/docs/CS/Java/JDK/Concurrency/Lock.md?id=lock)
 
 ### 路由全景图（注册 / 心跳保活 / 查询 / 注销）
 
-```dot
-digraph G {
-  rankdir=TB;
-  subgraph cluster_register { label="注册 & 心跳"; broker[label="Broker (register/heartbeat)"]; drp[label="DefaultRequestProcessor :218/:379"]; rim[label="RouteInfoManager.registerBroker :226"]; live[label="brokerLiveTable :367/:469"]; broker -> drp -> rim -> live; }
-  subgraph cluster_query { label="客户端查询"; client[label="Producer/Consumer GET_ROUTEINFO_BY_TOPIC"]; crp[label="ClientRequestProcessor :419"]; pickup[label="pickupTopicRouteData :700"]; client -> crp -> pickup; }
-  subgraph cluster_offline { label="故障注销(5.5.1 异步批量)"; scan[label="scanNotActiveBroker :803"]; destroy[label="onChannelDestroy :820"]; batch[label="BatchUnregistrationService :61"]; clean[label="unRegisterBroker(Set) :571"]; scan -> destroy -> batch -> clean; }
-}
-```
+NameServer 的注册、查询、故障注销三条路径：
+
+![NameServer 三条路径](img/rmq-namesrv.svg)
+
+图读法：三行车各自独立，但都落到同一张内存路由表——broker 注册写它、客户端查询读它、故障注销删它。
+
+> [!TIP]
+> 故障注销 5.1 是异步批量的（BatchUnregistrationService），不是同步逐条删除。
 
 RouteInfoManager
 
@@ -378,7 +355,6 @@ public class DefaultRequestProcessor implements NettyRequestProcessor {
     }
 }
 ```
-
 
 Route info is not real-time. The clients need to pull latest topic info in fix rate.
 
@@ -558,7 +534,6 @@ RocketMQ 选择自研 NameServer 而非使用 Zookeeper、Nacos，核心原因�
 2. **轻量与高可用**：NameServer 之间不同步数据，Broker 向所有 NameServer 注册，只要有一个 NameServer 存活，就能提供服务（对比 Zookeeper 需要半数以上节点存活）。
 
 这种设计以牺牲数据一致性为代价，但对 RocketMQ 而言，客户端只需获取一个可用 Broker 即可，无需完整路由表，因此是可接受的。
-
 
 ## Links
 

@@ -77,6 +77,15 @@ public GlobalTrafficShapingHandler(EventExecutor executor)               // 不�
 
 ## How Limiting Works
 
+两个方向各有一条路径，落点完全不同：
+
+![读路径关自动读、写路径排队放行](img/limiter-two-paths.svg)
+
+图读法：左列入站的落点是「关自动读 + 定时重开」，右列出站的落点是「进队列 + 定时放行」。
+
+> [!TIP]
+> 读方向那个 `ReopenReadTimerTask` 缓存在 channel 的 `REOPEN_TASK` 属性里复用，不是每次限速都 new 一个。
+
 ### Read Path
 
 ```java
@@ -211,6 +220,15 @@ time         = lastsum * 1000 / limitTraffic - lastinterval + pastDelay;
 
 - **`time > MINIMAL_WAIT`（10 ms）才真的等**。否则返回 0。这是性能保护：为几 KB 数据起一个 1 ms 的定时任务，光调度开销就比省下的带宽贵。
 - **`maxTime` 截断**：`time > maxTime && now + time - localReadingTime > maxTime` 时把 `time` 压到 `maxTime`（默认 15000 ms）。第二个条件是防止反复截断导致饿死。
+
+公式本身不难，难的是三段各自对应时间轴上的哪一段：
+
+![等多久：一条时间轴上的三个量](img/limiter-wait-formula.svg)
+
+图读法：上排是「本该花的总时长」，下排被 `now` 切成「已过去」与「还要等」，深色那一小截是上窗口的欠账。
+
+> [!TIP]
+> `pastDelay` 不会无限累积：`resetAccounting` 里 `lastReadingTime = max(lastReadingTime, readingTime)` 把目标时刻向后推平。
 
 ### Traffic Counter
 
@@ -351,6 +369,15 @@ void checkWriteSuspend(ChannelHandlerContext ctx, long delay, long queueSize) {
     }
 }
 ```
+
+`isWritable()` 背后是四个位，不是一个水位线：
+
+![isWritable() 的四个位与各自的主人](img/limiter-writable-bits.svg)
+
+图读法：上排四位各有主人，中间是判定与置位入口，下面是它和写缓冲水位线的关系。
+
+> [!TIP]
+> Global 级必须全进程共享同一个 handler 实例——误给每个 channel new 一个，每个实例都会带一个「全局」计数器，限速反而失效。
 
 结论：
 

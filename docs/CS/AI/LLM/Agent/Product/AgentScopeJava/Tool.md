@@ -747,34 +747,13 @@ digraph PermMgmt {
 
 ## Middleware
 
-`MiddlewareBase` 是**接口**（`middleware/MiddlewareBase.java:59`），提供 **5 个 hook**，分两种模式：
+`MiddlewareBase` 是**接口**，核心 5 个 hook：4 个洋葱型（`onAgent` / `onReasoning` / `onActing` / `onModelCall`，before/after 包裹）加 1 个管道型（`onSystemPrompt`，顺序变换字符串）。`order()` 默认 1，大者在外、同级保持 builder 注册顺序；输入是 `record`，要改只能 new 新对象传给 `next`。
 
-**洋葱型（4 个，before/after 包裹）**：
+> 中间件原理（链构造、调用点、`RequestStopEvent` 控制通道、状态纪律、18 个内置实现与 order 证伪）的完整源码级展开见 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)；本节只保留与工具执行链直接相关的接入点。
 
-```java
-default Flux<AgentEvent> onAgent(Agent agent, RuntimeContext ctx, AgentInput input,
-                                 Function<AgentInput, Flux<AgentEvent>> next);
-default Flux<AgentEvent> onReasoning(Agent agent, RuntimeContext ctx, ReasoningInput input,
-                                 Function<ReasoningInput, Flux<AgentEvent>> next);
-default Flux<AgentEvent> onActing(Agent agent, RuntimeContext ctx, ActingInput input,
-                                 Function<ActingInput, Flux<AgentEvent>> next);
-default Flux<AgentEvent> onModelCall(Agent agent, RuntimeContext ctx, ModelCallInput input,
-                                 Function<ModelCallInput, Flux<AgentEvent>> next);
-```
+`onActing` 与工具链的关系：它包住的是 `Toolkit` 那一批工具调用；`onModelCall` 的 javadoc 明确——**中间件对返回流中 `TextBlockDeltaEvent` 的变换会反映进最终回复消息**，因此可以在原生结构化输出解析之前归一化模型文本。中间件要动态注册工具时，必须用 `agent.getToolkit()` 拿运行时 toolkit（agents may deep-copy the toolkit during construction，build 时捕获的引用可能不是实际用的那个）。
 
-**管道型（1 个，顺序变换字符串）**：
-
-```java
-default Mono<String> onSystemPrompt(Agent agent, RuntimeContext ctx, String currentPrompt);
-```
-
-排序：`order()` 默认 **1**，数值越大越靠外层（`2` 在 `1` 之前执行），同级保持 builder 注册顺序。所有 hook 默认直接委托 `next`，子类只覆写关心的。
-
-一个高价值细节写在 `onModelCall` 的 javadoc 里（`:127-131`）：**中间件对返回流中 `TextBlockDeltaEvent` 的变换会反映进最终回复消息**，因此可以在原生结构化输出解析之前归一化模型文本。
-
-配套输入类型：`AgentInput`（消息）、`ReasoningInput`（消息 + 工具 + 选项）、`ActingInput`（工具调用）、`ModelCallInput`（消息 + 工具 + 选项 + model）、`MiddlewareChain`。
-
-这 5 个中间件钩子也是可观测性的接入点：`OtelTracingMiddleware` 挂在 `onAgent` / `onModelCall` / `onActing` 上，把 agent / 模型 / 工具三段包成符合 GenAI semantic conventions 的 OpenTelemetry span；其机制与事件流、JSONL 导出一并收在 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
+这 5 个钩子也是可观测性的接入点：`OtelTracingMiddleware` 挂在 `onAgent` / `onModelCall` / `onActing` 上，把 agent / 模型 / 工具三段包成符合 GenAI semantic conventions 的 OpenTelemetry span；其机制与事件流、JSONL 导出一并收在 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
 
 ### Built-in Middleware
 

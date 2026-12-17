@@ -12,46 +12,12 @@ kube-scheduler 是 Kubernetes 的默认调度器，职责窄到只有一件事�
 
 整个调度器可以抽象成三个子系统、两条周期：
 
-```dot
-digraph scheduler {
-  rankdir=LR;
-  node [shape=box, style=filled, fillcolor="#eef3fa", color="#5b7fb5", fontname="Helvetica"];
-  edge [color="#5b7fb5"];
+![调度周期与绑定周期](img/scheduler-two-cycles.svg)
 
-  subgraph cluster_queue {
-    label="Scheduling Queue（等待区）";
-    fontsize=12;
-    activeQ [label="activeQ\n（按优先级堆排序）"];
-    backoffQ [label="backoffQ\n（退避重试）"];
-    unschedQ [label="unschedulablePods\n（等集群事件唤醒）"];
-  }
+图读法：第一行是三个等待区，第二行同步选节点，第三行异步落库；两行的走向在右端折返，所以第三行是自右向左读的。
 
-  subgraph cluster_sched {
-    label="Scheduling Cycle（同步，选节点）";
-    fontsize=12;
-    filter [label="PreFilter → Filter\n（并行过滤）"];
-    score [label="PreScore → Score\n（加权打分）"];
-    select [label="选出最高分节点"];
-    filter -> score -> select;
-  }
-
-  subgraph cluster_bind {
-    label="Binding Cycle（异步 goroutine，落库）";
-    fontsize=12;
-    permit [label="Reserve → Permit"];
-    bind [label="PreBind → Bind\n（POST binding）"];
-    postbind [label="PostBind"];
-    permit -> bind -> postbind;
-  }
-
-  activeQ -> filter [label="Pop 取最优 Pod"];
-  backoffQ -> activeQ [label="退避到期"];
-  unschedQ -> activeQ [label="相关集群事件"];
-  select -> permit [label="assume + Reserve"];
-  bind -> kubeapiserver [label="POST binding"];
-  kubeapiserver [label="kube-apiserver", style=filled, fillcolor="#f6eaea", color="#b55b5b"];
-}
-```
+> [!TIP]
+> AssumePod 不是写 apiserver，它只把 Pod 写进调度器缓存，让下一个周期立刻看到资源占用；真正的落库在第三行的 `Bind`。
 
 关键节奏：**调度周期是同步、串行、单 goroutine 的**——同一时刻只有一个 Pod 在被调度；**绑定周期是异步的**——调度周期选出节点后就返回去取下一个 Pod，真正的 apiserver 写入在后台 goroutine 完成。这两条设计合起来决定了后面所有机制的形状。
 

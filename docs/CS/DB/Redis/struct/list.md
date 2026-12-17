@@ -14,33 +14,11 @@ List 是线性的有序结构，可用作队列、栈。它的底层实现经历
 
 ## Encodings and Conversion Decision
 
-```dot
-digraph ListEncoding {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![List 编码转换双向阀门](img/list-convert.svg)
 
-  subgraph cluster_lp {
-    label="LISTPACK（小列表）";
-    new [label="pushGenericCommand\ncreateListListpackObject\nlpNew(0)"];
-    push1 [label="listTypePush\nlpPrepend / lpAppend"];
-    up [label="listTypeTryConvertListpack\n超 list-max-listpack-size"];
-    new -> push1;
-    push1 -> up;
-  }
+图读法：两排等价于一个双向阀门——LP 侧判「该升了」（超 list-max-listpack-size），QL 侧判「能降回来」（只剩一个 PACKED 节点且低于半阈值）。
 
-  subgraph cluster_ql {
-    label="QUICKLIST（大列表）";
-    conv [label="quicklistNew + quicklistAppendListpack"];
-    push2 [label="listTypePush\nquicklistPush → lpPrepend/lpAppend"];
-    down [label="listTypeTryConvertQuicklist\n仅 1 个 PACKED 节点且低于半阈值"];
-    conv -> push2;
-    push2 -> down;
-  }
-
-  up -> conv [label="增长超阈值"];
-  down -> new [label="缩减到阈值一半以下"];
-}
-```
+打假：转换是整表一次性的，不是逐节点渐进；PLAIN 节点（大元素裸存）不算 PACKED，会阻止降级。
 
 ## Creation: createListListpackObject / createQuicklistObject
 

@@ -91,35 +91,12 @@ public void collectInSync(final SegmentCollection request, final StreamObserver<
 
 ## Mental Model
 
-```dot
-digraph receiver {
-  rankdir=LR;
-  node [shape=box, style=rounded];
+![gRPC 接收链](img/skywalking-receiver.svg)
 
-  subgraph cluster_agent {
-    label="探针侧";
-    a [label="SkyWalking Agent\nSegment (protobuf)"];
-  }
+图读法：一条竖链三跳——探针流式上报、Handler 收流、ParserService.send 送入分析核心。
 
-  subgraph cluster_grpc {
-    label="OAP gRPC server :11800";
-    h [label="TraceSegmentReportServiceHandler\n(GRPCHandler)"];
-    a -> h [label="collect (stream) / collectInSync (batch)"];
-  }
-
-  subgraph cluster_analyzer {
-    label="AnalyzerModule";
-    sp [label="ISegmentParserService.send(SegmentObject)"];
-    h -> sp;
-    sp -> core [label="TraceAnalyzer.doAnalysis\n(见本页「从 gRPC 到 TraceAnalyzer」)"];
-  }
-
-  subgraph cluster_storage {
-    label="写路径（见 Storage.md）";
-    core [label="Source → L1/L2 聚合 → IBatchDAO"];
-  }
-}
-```
+> [!TIP]
+> collect 是客户端流式 gRPC，collectInSync 才是批量同步；真正的分析在 TraceAnalyzer。
 
 一句话总结：**原生 trace 的接收是 `skywalking-trace-receiver-plugin` 里一个极薄的 gRPC handler——它把 agent 推上来的 `SegmentObject`（流式 `collect` 或批量 `collectInSync`）原样交给 `AnalyzerModule` 的 `ISegmentParserService.send`，自己不做采样/解析；「接收」在 SkyWalking 里是按遥测来源切分的一族 receiver 插件，而非集中式 collector 进程。**
 
@@ -146,7 +123,6 @@ public class SegmentParserServiceImpl implements ISegmentParserService {
 ```
 
 `doAnalysis` 内部遍历 Segment 的每个 Span，按类型（First / Entry / Exit / Local / Segment）分派给一组 `AnalysisListener`——正是 [SkyWalking Agent 机理](/docs/CS/Distributed/Tracing/SkyWalking/Agent.md) 里描述的 `SegmentAnalysisListener` / `EndpointDependencyBuilder` / `RPCTrafficSourceBuilder` 那套机制。这里想强调的是：**解析与「产出什么 Source」是分层的**——`SegmentParserServiceImpl` 只负责把字节变成 `TraceAnalyzer`，真正的语义提取在 listener 里，这样新增一种派生数据不必改 receiver。
-
 
 ## Links
 

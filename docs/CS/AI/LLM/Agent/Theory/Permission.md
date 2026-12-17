@@ -356,6 +356,8 @@ Claude Code 官方文档自己列了 12 条限制，挑最该记住的：
 
 云端侧 Codex 用两阶段运行时收窄注入面：setup 阶段可联网装依赖，agent 阶段默认离线，且**secrets 只在 setup 阶段可用、进入 agent 阶段前移除**。Claude Code Cloud sessions 类似：GitHub token 存在沙箱外的独立代理里，沙箱内只拿到 scope 受限的仓库凭据。
 
+本节只给信任边界的结论；执行面搬走后环境、凭据、产物通道与调度怎么重排，见 [Cloud](/docs/CS/AI/LLM/Agent/Theory/Cloud.md)。
+
 来源：https://learn.chatgpt.com/docs/sandboxing、https://developers.openai.com/codex/agent-approvals-security、https://code.claude.com/docs/en/sandbox-environments.md（均为 WebSearch 官方页快照）
 
 ---

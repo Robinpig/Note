@@ -105,32 +105,11 @@ build() 直接 `agentToolkit.registerTool(...)`（或通过中间件 `getTools()
 - **DistributedStore 自动接线**（`:384`）：分布式部署下自动把 stateStore / messageBus / asyncToolRegistry / sandbox snapshot / execution guard 接好；remote filesystem 强制要求分布式 stateStore（本地实现会抛异常，`:431`）——保证多副本可恢复。
 - **默认 stateStore 独立于 workspace**：`~/.agentscope/state/<agentId>/`（`:1134-1141`）位于 workspace 之外，agent 状态（沙箱状态恢复的前提）不与工作区数据纠缠。
 
-## Diagram: Delegation + Assembly + Forwarding
+## Diagram: Assembly And Forwarding
 
-```dot
-digraph HarnessAgent {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![HarnessAgent 装配与转发](img/harness-assembly.svg)
 
-  user    [label="用户代码\nHarnessAgent.builder()\n.setXxx(...).build()"];
-  builder [label="Builder\n内嵌 ReActAgent.Builder inner\n+ harness 专属字段\n+ disableXxx 开关"];
-  build   [label="build() 有序装配 2356"];
-  steps   [label="深拷贝 toolkit / 解析 workspace+agentId\nDistributedStore 接线\nIsolationScope -> NamespaceFactory\nresolveFilesystem / Sandbox 集成\nWorkspaceManager / baked-context 闭包\nMessageBus + AsyncToolRegistry 默认"];
-  mw      [label="中间件固定顺序 append 到 inner\n18 个 HarnessRuntimeMiddleware"];
-  tools   [label="内置工具 registerTool\nmemory/fs/shell/web/plan/skill/协作"];
-  inner   [label="inner.toolkit(...)\ninner.build()\n-> ReActAgent delegate"];
-  wrap    [label="new HarnessAgent(delegate, 19 组件...)"];
-
-  runtime [label="运行时 call(msgs, ctx) 747"];
-  ensure  [label="ensureSessionDefaults 1014\n注入 sessionId/SandboxContext/\nfilesystem/WorkspaceManager/pathNormalizer\n进 per-call RuntimeContext"];
-  wrapped [label="wrappedCall 942\nMono.using 包裹\nsandboxLifecycle acquire/release"];
-  delegate [label="delegate.call()\n消费 inner 中间件链\n(含全部 harness 中间件)"];
-
-  user -> builder -> build -> steps -> mw -> tools -> inner -> wrap;
-  wrap -> runtime [style=dashed, label="实例就绪"];
-  runtime -> ensure -> wrapped -> delegate;
-}
-```
+图读法：左列七步就是 `build()` 的真实顺序，其中只有走到 ⑥ 之后 toolkit 的最终形态才确定——所以任何依赖「工具已注册完」的配置都必须排在这之后（`ToolFilter` 正是这么做的）。右列是运行期：`ensureSessionDefaults` 先把沙箱、文件系统、工作区管理器写进 per-call `RuntimeContext`，`wrappedCall` 再用 `Mono.using` 借还沙箱；顺序反了就会出现「工具拿着还没 acquire 的沙箱」。这张图也解释了 `fromAgent()` 为什么必须排除 `HarnessRuntimeMiddleware`：它们不是用户配置，而是第 ⑤ 步的产物。
 
 ## Links
 

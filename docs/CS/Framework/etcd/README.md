@@ -2,107 +2,24 @@
 
 ## Introduction
 
-etcd 是 Kubernetes 的默认后端存储，也是一个通用的强一致键值仓库。本目录按"从对外 API 到底层存储"的纵向分层来组织笔记：请求先进入客户端 / API 接入层，经 Raft 达成共识，再落到 KV 状态机（MVCC + boltdb）完成持久化；协调原语、安全、运维、版本与横向对比则横贯或补充在这条主链之外。
+etcd 是 Kubernetes 的默认后端存储，也是一个通用的强一致键值仓库。本目录按“从对外 API 到底层存储”的纵向分层组织：请求先进入客户端 / API 接入层，经 Raft 达成共识，再落到 KV 状态机（MVCC + bbolt）完成持久化；协调原语、安全、运维、版本与横向对比横贯或补充这条主链。
 
-[etcd](/docs/CS/Framework/etcd/etcd.md) 是概念枢纽：版本基线、分层导航与逐页索引都在这里。原先承载全部细节的单一长文已按「启动 → 请求 → 特性」拆成 [boot](/docs/CS/Framework/etcd/boot.md) / [request](/docs/CS/Framework/etcd/request.md) / [features](/docs/CS/Framework/etcd/features.md)，避免与成熟的 [raft](/docs/CS/Framework/etcd/raft.md) / [net](/docs/CS/Framework/etcd/net.md) 分册重复；[Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md) 则把这些分册重新接成一条 `Propose → Raft → Apply → MVCC → Read/Watch → Recovery` 的源码级主链。本页是导航索引，建议阅读顺序是「枢纽 → 启动与生命周期 → 请求处理路径 → 跨层主链 → 共识层 Raft → 存储与 MVCC 引擎 → 客户端与 API」，再按需跳到协调原语、安全、运维与版本对比。
-> 版本基线：etcd 3.7.4（commit 2e8a5c99，Go 1.26）。全目录笔记按该 tag 源码级重写；Raft 自 3.7 起外置为 `go.etcd.io/raft/v3` v3.7.0、v2store 已移除、protobuf 改 `google.golang.org/protobuf`、新增 `RangeStream`。详细纠偏见 [etcd 枢纽](/docs/CS/Framework/etcd/etcd.md)。
+[etcd](/docs/CS/Framework/etcd/etcd.md) 是概念枢纽；[boot](/docs/CS/Framework/etcd/boot.md) / [request](/docs/CS/Framework/etcd/request.md) / [features](/docs/CS/Framework/etcd/features.md) 分别展开启动、请求与高层特性，[Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md) 再把它们接成 `Propose → Raft → Apply → MVCC → Read/Watch → Recovery` 的源码级主链。建议按「枢纽 → 启动 → 请求 → 跨层主链 → Raft → MVCC 存储 → 客户端与 API」阅读，再按需进入协调原语、安全、运维与版本对比。
 
-[etcd](/docs/CS/Framework/etcd/etcd.md) 是概念枢纽：版本基线、分层导航与逐页索引都在这里。原先承载全部细节的单一长文（架构、构建部署、启动链、server、quota、节点消息处理、网络、Peer、特性）已按「启动 → 请求 → 特性」拆成 [boot](/docs/CS/Framework/etcd/boot.md) / [request](/docs/CS/Framework/etcd/request.md) / [features](/docs/CS/Framework/etcd/features.md)，避免与成熟的 [raft](/docs/CS/Framework/etcd/raft.md) / [net](/docs/CS/Framework/etcd/net.md) 分册重复。本页是这些笔记的导航索引：建议阅读顺序是「枢纽 → 启动与生命周期 → 请求处理路径 → 共识层 Raft → 存储与 MVCC 引擎 → 客户端与 API」，再按需跳到协调原语、安全、运维与版本对比。
+> 版本基线：etcd 3.7.4（commit `2e8a5c99`，Go 1.26）。Raft 自 3.7 起外置为 `go.etcd.io/raft/v3` v3.7.0，v2store 已移除，3.7 新增 `RangeStream`。详细版本差异见 [etcd 枢纽](/docs/CS/Framework/etcd/etcd.md)。
 
 ## Layered Architecture Diagram
 
 下图把每条笔记映射到它在 etcd 中的层次。实线箭头表示一次写请求自上而下经过的主链路；协调原语建立在客户端之上，安全横切传输层。
 
-```dot
-digraph etcd_index {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  edge [color="#555", fontsize=10];
+下图把每条笔记映射到它在 etcd 中的位置。实线箭头是一次写请求自上而下的主线：client → net → raft → MVCC → 五路存储；共识支撑、入口页与横切运维在最下两排，按需横向翻。
 
-  subgraph cluster_api {
-    label="客户端与 API 接入层";
-    color="#c9d8ef";
-    client   [label="client.md\n客户端与重试"];
-    net      [label="net.md\n传输层 / gRPC"];
-    gateway  [label="gateway.md\nREST + grpc-proxy"];
-    naming   [label="naming.md\n服务发现"];
-    read     [label="read.md\n读路径与一致性"];
-  }
-  subgraph cluster_raft {
-    label="Raft 共识层";
-    color="#d6ead0";
-    raft    [label="raft.md\n共识算法"];
-    tracker [label="tracker.md\nProgressTracker / 流控"];
-  }
-  subgraph cluster_store {
-    label="KV 状态机 / MVCC 存储层";
-    color="#f6e4cf";
-    mvcc    [label="MVCC.md\n多版本"];
-    tree    [label="treeIndex.md\n内存索引"];
-    bolt    [label="boltdb.md\n持久化 B+tree"];
-    compact [label="compact.md\n压缩回收"];
-    lease   [label="lease.md\n租约 TTL"];
-    watch   [label="watch.md\n监听推送"];
-  }
-  subgraph cluster_coord {
-    label="分布式协调原语";
-    color="#efe0ef";
-    conc    [label="concurrency.md\n锁 / 选举 / STM"];
-  }
-  subgraph cluster_sec {
-    label="安全（横切）";
-    color="#f2cfcf";
-    sec     [label="security.md\nTLS / 认证 / RBAC"];
-  }
-  subgraph cluster_ops {
-    label="生产运维";
-    color="#e6e6e6";
-    cluster [label="cluster.md\n成员 / 备份"];
-    monitor [label="monitoring.md\n监控"];
-    trouble [label="troubleshooting.md\n排查"];
-    tuning  [label="tuning.md\n调优"];
-  }
-  subgraph cluster_form {
-    label="形态与版本";
-    color="#dcdcc9";
-    embed   [label="embed.md\n嵌入式"];
-    v2      [label="v2.md\nv2 vs v3"];
-    compare [label="compare.md\n横向对比"];
-  }
-  subgraph cluster_boot {
-    label="启动与请求路径（从 etcd.md 拆出）";
-    color="#dfeaf5";
-    boot    [label="boot.md\n启动与生命周期"];
-    req     [label="request.md\n请求处理路径"];
-    feat    [label="features.md\n服务发现 / 事务"];
-  }
-  subgraph cluster_core {
-    label="跨层机制（v3.7.2 源码主线）";
-    color="#d9d2e9";
-    core    [label="Core_Mechanisms.md\nPropose → Raft → Apply → MVCC\nRead / Watch → Recovery"];
-  }
+![etcd 知识地图](img/etcd-readme-map.svg)
 
-  client -> net -> raft;
-  gateway -> net;
-  naming -> client;
-  read -> raft;
-  raft -> mvcc;
-  mvcc -> tree;
-  mvcc -> bolt;
-  mvcc -> compact;
-  mvcc -> lease;
-  mvcc -> watch;
-  conc -> client;
-  sec -> net;
-  boot -> raft;
-  req -> raft;
-  feat -> client;
-  req -> core [style=dashed, arrowhead=none, constraint=false];
-  core -> raft [style=dashed, arrowhead=none, constraint=false];
-  core -> mvcc [style=dashed, arrowhead=none, constraint=false];
-  core -> watch [style=dashed, arrowhead=none, constraint=false];
-}
-```
+图读法：中间一条主线（client→net→raft→MVCC→boltdb 五路），raft 右侧挂 tracker 流控；最下两排是入口页、横切机制与运维形态，没有连线。
+
+> [!TIP]
+> read.md 不在 net 下一行——读请求也要过 raft 取已提交状态，图中直接落到共识层；tracker 属于 raft 内部，不是独立一层。
 
 ## Overview and Startup
 
@@ -110,7 +27,7 @@ digraph etcd_index {
 
 - **启动与生命周期** —— [boot](/docs/CS/Framework/etcd/boot.md)：构建部署、整体架构、v2/v3 数据模型、`start → startEtcd → NewServer → serveClients → run` 启动链，以及启动时如何把外置 Raft 接线进来。
 - **请求处理路径** —— [request](/docs/CS/Framework/etcd/request.md)：gRPC 拦截器、`KVServer`、quota 请求限流（`ErrTooManyRequests` / `MaxRequestBytes` / 7s 超时），以及 `get` / `put` 在 etcd 内部的全链路（propose → Raft → apply → 通知客户端）。
-- **跨层主链** —— [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)：以 v3.7.2 源码贯通 proposal、Raft `Ready`、apply、MVCC 提交、watch/read 与恢复，重点解释 committed/applied、三套序号、请求超时、WAL/backend 持久化和 compaction 崩溃恢复。
+- **跨层主链** —— [Core_Mechanisms](/docs/CS/Framework/etcd/Core_Mechanisms.md)：以 3.7 系列源码贯通 proposal、Raft `Ready`、apply、MVCC 提交、watch/read 与恢复，重点解释 committed/applied、三套序号、请求超时、WAL/backend 持久化和 compaction 崩溃恢复。
 - **高层特性** —— [features](/docs/CS/Framework/etcd/features.md)：基于 etcd 的服务发现原理与 Apache APISIX 实战、v3 迷你事务（Txn）与 ACID。更完整的横向对比见 [compare](/docs/CS/Framework/etcd/compare.md)。
 
 如果需要把 etcd 作为库嵌进自己的进程，而不是独立部署，看 [embed](/docs/CS/Framework/etcd/embed.md)（`server/embed` 模块，3.5 起稳定）。
@@ -154,8 +71,8 @@ etcd 的一致性由 [raft](/docs/CS/Framework/etcd/raft.md) 提供——日志�
 ## References
 
 1. [etcd 官方文档](https://etcd.io/docs/)
-2. [etcd v3.7.2 - EtcdServer](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/server.go)
-3. [etcd v3.7.2 - Raft Ready processing](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/raft.go)
-4. [etcd v3.7.2 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.2/server/storage/mvcc/kvstore_txn.go)
-5. [etcd v3.7.2 - Bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.2/server/etcdserver/bootstrap.go)
+2. [etcd v3.7.4 - EtcdServer](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/server.go)
+3. [etcd v3.7.4 - Raft Ready processing](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/raft.go)
+4. [etcd v3.7.4 - MVCC transaction implementation](https://github.com/etcd-io/etcd/blob/v3.7.4/server/storage/mvcc/kvstore_txn.go)
+5. [etcd v3.7.4 - Bootstrap recovery](https://github.com/etcd-io/etcd/blob/v3.7.4/server/etcdserver/bootstrap.go)
 6. [etcd Documentation - Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)

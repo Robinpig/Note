@@ -26,6 +26,13 @@ MPSC 是 **Multi-Producer, Single-Consumer** 的缩写：任意多个线程可�
 
 注意 unpadded 系列的真实类名是 `MpscUnpaddedArrayQueue` / `MpscVarHandleUnpaddedArrayQueue` / `MpscAtomicUnpaddedArrayQueue`，**不存在 `MpscUnpaddedQueue`**。
 
+![MPSC 队列的选型与无锁前提](img/mpsc-queue.svg)
+
+图读法：第一行是选型、第二行是同一语义的三种实现、第三行才是它能无锁的原因，顺序不能倒。
+
+> [!TIP]
+> 无锁的前提是「只有一个消费者」，不是「只有一个生产者」——多线程 `execute()` 恰恰是常态。
+
 ## Queue Selection
 
 实际类型由 `PlatformDependent` 的私有静态内部类 `Mpsc` 决定（源码：`common/src/main/java/io/netty/util/internal/PlatformDependent.java:1252-1302`）：

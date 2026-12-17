@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="576" viewBox="0 0 680 576" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>工具批量执行 · 分区、保序与四层基础设施</title>
+  <rect x="0" y="0" width="680" height="576" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="576" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">工具批量执行 · 按并发安全性分区，外层串行保序</text>
+  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">ToolkitConfig.parallel 默认 true；结果顺序由 mergeSequential + 按原 toolCalls 重组双重保证</text>
+
+  <text x="40" y="72" font-size="11.0" fill="#566270">输入：模型一轮给出的 tool calls（顺序即结果顺序）</text>
+  <rect x="60" y="80" width="72" height="30" rx="7.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <text x="96" y="100" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">A · safe</text>
+  <rect x="146" y="80" width="72" height="30" rx="7.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <text x="182" y="100" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">B · safe</text>
+  <rect x="232" y="80" width="72" height="30" rx="7.5" fill="#FEF6F6" stroke="#F2CDCD" stroke-width="1" filter="url(#shs)"/>
+  <text x="268" y="100" font-size="8.5" fill="#1F2A3A" font-weight="500" text-anchor="middle">C · unsafe</text>
+  <rect x="318" y="80" width="72" height="30" rx="7.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <text x="354" y="100" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">D · safe</text>
+  <rect x="404" y="80" width="72" height="30" rx="7.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <text x="440" y="100" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">E · safe</text>
+  <text x="496" y="100" font-size="10" fill="#888780">← 连续 safe 才合并成批</text>
+
+  <path d="M182 110 V136" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M268 110 V136" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M354 110 V136" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="140" width="158" height="46" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="68" y="140" width="142" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <text x="139" y="158" font-size="8.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">chunk 1 · mergeSequential(A,B)</text>
+  <text x="139" y="174" font-size="10.0" fill="#566270" text-anchor="middle">并发推进，输出保序</text>
+  <rect x="232" y="140" width="72" height="46" rx="9.5" fill="#FEF6F6" stroke="#F2CDCD" stroke-width="1" filter="url(#shs)"/>
+  <text x="268" y="158" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">chunk 2</text>
+  <text x="268" y="174" font-size="8.0" fill="#566270" text-anchor="middle">C 独占串行槽</text>
+  <rect x="318" y="140" width="158" height="46" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="326" y="140" width="142" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <text x="397" y="158" font-size="8.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">chunk 3 · mergeSequential(D,E)</text>
+  <text x="397" y="174" font-size="9.0" fill="#566270" text-anchor="middle">遇到 unsafe 先 flush 前一批</text>
+
+  <path d="M139 186 V204 H397 V204" fill="none" stroke="#9AA7BA" stroke-width="1.6"/>
+  <path d="M268 186 V204" fill="none" stroke="#9AA7BA" stroke-width="1.6"/>
+  <path d="M268 204 V212" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="60" y="216" width="416" height="40" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp9"><rect x="60" y="216" width="416" height="40" rx="9.5"/></clipPath>
+  <rect x="60.8" y="216" width="3.6" height="40" fill="#3E82F7" opacity="0.85" clip-path="url(#cp9)"/>
+  <rect x="456" y="222" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(458.3,224.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="268" y="234" font-size="8.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">Flux.concat(chunk1, chunk2, chunk3)</text>
+  <text x="268" y="249" font-size="8.0" fill="#566270" text-anchor="middle">外层串行：批与批不重叠，批内并发</text>
+
+  <path d="M268 256 V274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="60" y="278" width="416" height="34" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="68" y="278" width="400" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <text x="268" y="299" font-size="8.0" fill="#566270" text-anchor="middle">结果按 index + toolCallId 配对，再按原 toolCalls 顺序 concatMap 重组 → R1..R5</text>
+
+  <rect x="490" y="140" width="150" height="60" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="498" y="140" width="134" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="620" y="146" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,148.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
+  <text x="565" y="158" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">parallel = false</text>
+  <text x="565" y="174" font-size="10.0" fill="#566270" text-anchor="middle">退化为 Flux.concat</text>
+  <text x="565" y="188" font-size="10.0" fill="#566270" text-anchor="middle">严格按声明顺序逐个跑</text>
+
+  <text x="40" y="340" font-size="11.0" fill="#566270">单工具的四层基础设施（executeWithInfrastructure，逐层叠加在 executeCore 的结果上）</text>
+  <rect x="60" y="350" width="130" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="68" y="350" width="114" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="170" y="356" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(172.3,358.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M19.6 12a7.6 7.6 0 11-2.4-5.5"/><path d="M19.8 4.6v4.2h-4.2"/></g>
+  <text x="125" y="369" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">调度</text>
+  <text x="125" y="385" font-size="8.0" fill="#566270" text-anchor="middle">boundedElastic</text>
+  <text x="125" y="399" font-size="8.0" fill="#566270" text-anchor="middle">阻塞 I/O 离开事件循环</text>
+  <rect x="204" y="350" width="130" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="212" y="350" width="114" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="314" y="356" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(316.3,358.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></g>
+  <text x="269" y="369" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">超时</text>
+  <text x="269" y="385" font-size="8.0" fill="#566270" text-anchor="middle">Reactor timeout</text>
+  <text x="269" y="399" font-size="8.0" fill="#566270" text-anchor="middle">默认 5 分钟，超时即取消</text>
+  <rect x="348" y="350" width="130" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="356" y="350" width="114" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="458" y="356" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(460.3,358.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></g>
+  <text x="413" y="369" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">重试</text>
+  <text x="413" y="385" font-size="8.0" fill="#566270" text-anchor="middle">默认 maxAttempts=1</text>
+  <text x="413" y="399" font-size="8.0" fill="#566270" text-anchor="middle">工具默认不重试</text>
+  <rect x="492" y="350" width="130" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="500" y="350" width="114" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
+  <rect x="602" y="356" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(604.3,358.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
+  <text x="557" y="369" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">优雅关闭</text>
+  <text x="557" y="385" font-size="9.5" fill="#566270" text-anchor="middle">firstWithSignal 竞速</text>
+  <text x="557" y="399" font-size="10.0" fill="#566270" text-anchor="middle">关机信号一来即取消</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C8383F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#C8383F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#C8383F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="434" width="616" height="126" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="435" width="3" height="124" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,446.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="458" font-size="10.5" fill="#5A6575">为什么默认不重试：工具失败多是不可重试的业务 / 系统错误，重试可能重复写文件；模型侧则是 5min + 3 次 +</text>
+  <text x="82" y="475" font-size="10.5" fill="#5A6575">2s/30s 退避。</text>
+  <text x="82" y="492" font-size="10.5" fill="#5A6575">单工具异常不中断整批：onErrorResume → ToolResultBlock.error，其余工具照常执行。</text>
+  <text x="82" y="509" font-size="10.5" fill="#5A6575">legacy AgentTool 没有 isConcurrencySafe，统一按 true——保持 2.0 前的并发行为，由作者保证线程安全。</text>
+  <text x="82" y="526" font-size="10.5" fill="#5A6575">Retry 取消的是订阅而非底层调用：卡住的远程工具在重试间隙可能仍占着连接，这是「重试 ≠ 无缝切换」的代价</text>
+  <text x="82" y="543" font-size="10.5" fill="#5A6575">。</text>
+</svg>

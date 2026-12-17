@@ -31,6 +31,12 @@ A deadlock situation can arise if the following four conditions hold simultaneou
 All four of these conditions must be present for a resource deadlock to occur.
 The circular-wait condition implies the hold-and-wait condition, so the four conditions are not completely independent.
 
+![资源分配图的环](img/deadlock-cycle.svg)
+
+图读法：进程指向资源的箭头是「请求」（还没到手），资源指向进程的箭头是「分配」（已持有）。①→④ 沿箭头走一圈回到起点，A 与 B 互等，这就是循环等待的图形化定义。
+
+打假：图里的环只是循环等待，不必然死锁——若资源有多个同类实例，环可以自行解开；死锁要求四个必要条件同时成立。
+
 
 ### Handling Deadlocks
 

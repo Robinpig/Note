@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="592" viewBox="0 0 680 592" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>StorageComponent · 一条脊柱五个子接口</title>
+  <rect x="0" y="0" width="680" height="592" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="592" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">StorageComponent · 一条脊柱五个子接口</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">脊柱派生五个能力接口；装饰器在不改后端的前提下包功能；后端按条件装配</text>
+  <text x="40" y="74" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">StorageComponent 抽象脊柱</text>
+  <rect x="40" y="88" width="300" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <clipPath id="cp1"><rect x="40" y="88" width="300" height="56" rx="9.5"/></clipPath>
+  <rect x="40.8" y="88" width="3.6" height="56" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
+  <rect x="320" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(322.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3 12h3.6l2.1-5.6 3.4 11 2.4-5.4H21"/></g>
+  <text x="190" y="112" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">StorageComponent</text>
+  <text x="190" y="126" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">traces() / spanStore() / spanConsumer()</text>
+  <text x="40" y="166" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">五个子接口</text>
+  <rect x="40" y="190" width="125" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="190" width="109" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <text x="102" y="217" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SpanConsumer</text>
+  <text x="102" y="231" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">accept(spans)</text>
+  <rect x="170" y="190" width="125" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="178" y="190" width="109" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <text x="232" y="217" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SpanStore</text>
+  <text x="232" y="231" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">getTraces(req)</text>
+  <rect x="305" y="190" width="120" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="313" y="190" width="104" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <text x="365" y="217" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Traces</text>
+  <text x="365" y="231" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">getTrace by ID</text>
+  <rect x="435" y="190" width="120" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="443" y="190" width="104" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <text x="495" y="217" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServiceAnd</text>
+  <text x="495" y="231" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">SpanNames</text>
+  <rect x="565" y="190" width="105" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="618" y="217" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Autocmpl</text>
+  <text x="618" y="231" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Tags</text>
+  <text x="40" y="276" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">装饰器 / 工具</text>
+  <rect x="40" y="300" width="200" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="300" width="184" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="220" y="306" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(222.3,308.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="140" y="324" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ForwardingComponent</text>
+  <text x="140" y="338" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">delegate() 透传</text>
+  <rect x="270" y="300" width="180" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="278" y="300" width="164" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="430" y="306" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(432.3,308.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3 12h3.6l2.1-5.6 3.4 11 2.4-5.4H21"/></g>
+  <text x="360" y="324" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">StrictTraceId</text>
+  <text x="360" y="338" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">低64位碰撞再过滤</text>
+  <rect x="480" y="300" width="190" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="488" y="300" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="650" y="306" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(652.3,308.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3 12h3.6l2.1-5.6 3.4 11 2.4-5.4H21"/></g>
+  <text x="575" y="324" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GroupByTraceId</text>
+  <text x="575" y="338" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">零散 span 按 traceId 分组</text>
+  <text x="40" y="386" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">后端分派 · @ConditionalOnMissingBean</text>
+  <rect x="40" y="400" width="150" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="48" y="400" width="134" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="170" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(172.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></g>
+  <text x="115" y="427" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">InMemory</text>
+  <text x="115" y="441" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">兜底 · 实现5接口</text>
+  <rect x="210" y="400" width="150" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="218" y="400" width="134" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="340" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(342.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="285" y="428" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Elasticsearch</text>
+  <rect x="380" y="400" width="140" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="388" y="400" width="124" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="500" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(502.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+  <text x="450" y="428" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MySQL</text>
+  <rect x="540" y="400" width="130" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="548" y="400" width="114" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="650" y="406" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(652.3,408.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
+  <text x="605" y="428" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Cassandra3</text>
+  <path d="M190 144 L102 190" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 144 L232 190" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 144 L365 190" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 144 L495 190" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M190 144 L617 190" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M40 116 L20 116 L20 328 L40 328" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M230 252 L330 300" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M290 252 L530 300" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="484" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="485" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,496.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="508" font-size="10.5" fill="#5A6575">读法：脊柱扇出到五个子接口；StrictTraceId 与 GroupByTraceId 是查询侧装饰（虚线），后端四选一由 Spring</text>
+  <text x="82" y="525" font-size="10.5" fill="#5A6575">条件装配决定。</text>
+  <text x="82" y="542" font-size="10.5" fill="#5A6575">打假：InMemory 兜底只有一个类同时实现五个接口；装饰器包的是 SpanStore 不是 Consumer；四类后端互斥共存需</text>
+  <text x="82" y="559" font-size="10.5" fill="#5A6575">额外配置。</text>
+</svg>

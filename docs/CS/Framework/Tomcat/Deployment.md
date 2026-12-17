@@ -28,6 +28,13 @@
 
 值得强调的是第 3、4 步的耦合方式：**部署的"配置"不是被调用出来的，而是靠生命周期事件倒过来的**。`ContextConfig` 没有任何 public 入口，它只实现 `LifecycleListener`（`startup/ContextConfig.java:288`），靠 `case Lifecycle.CONFIGURE_START_EVENT -> configureStart();`（`:300`）被 `StandardContext` 的 `start()` 流程驱动。理解了这点，就能理解为什么「程序化创建的 Context」必须显式补一个 listener 才能正常启动。
 
+![一次部署的固定链](img/deploy-chain.svg)
+
+图读法：上面一行是「先看谁」，左列是「谁做了什么」，右列是这一路上四个容易踩的边界。
+
+> [!TIP]
+> `foo/` 不是真相，`foo.war` 才是；`deployDirectory` 反而把 war 登记成 redeploy 触发器。
+
 ## server.xml and directory layout
 
 部署链的全部输入都来自 `Host` 上的几个属性，它们决定了后面所有判断：

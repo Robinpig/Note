@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="535" viewBox="0 0 680 535" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>时间轮：入轮写槽位，出轮到点重投</title>
+  <rect x="0" y="0" width="680" height="535" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="535" fill="url(#dots)"/>
+  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">时间轮：入轮写槽位，出轮到点重投</text>
+  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">TimerWheel 存槽位指针，TimerLog 存请求，原消息仍在 CommitLog</text>
+  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">入轮 enqueue</text>
+  <rect x="40" y="88" width="186" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="88" width="170" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="206" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(208.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="133" y="117" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">EnqueueGetService</text>
+  <text x="133" y="131" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">读 TIMER_TOPIC 的 CQ</text>
+  <path d="M226 121 L238 121" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="247" y="88" width="186" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="255" y="88" width="170" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="413" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(415.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="340" y="117" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">EnqueuePutService</text>
+  <text x="340" y="131" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">TimerLog.append</text>
+  <path d="M433 121 L445 121" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="454" y="88" width="186" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="462" y="88" width="170" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="547" y="117" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">doEnqueue</text>
+  <text x="547" y="131" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">TimerWheel.putSlot</text>
+  <rect x="40" y="180" width="600" height="58" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp4"><rect x="40" y="180" width="600" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="180" width="3.6" height="58" fill="#B8770F" opacity="0.85" clip-path="url(#cp4)"/>
+  <rect x="620" y="186" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,188.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
+  <text x="340" y="205" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TimerWheel + TimerLog</text>
+  <text x="340" y="219" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">槽位指针指向 TimerLog 链；原消息体始终留在 CommitLog，这里只存 offset 与投递时间</text>
+  <text x="40" y="262" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">出轮 dequeue（到点重投）</text>
+  <rect x="40" y="272" width="186" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="48" y="272" width="170" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="206" y="278" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(208.3,280.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
+  <text x="133" y="301" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">DequeueGetService</text>
+  <text x="133" y="315" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">按 currReadTimeMs 读 slot</text>
+  <path d="M226 305 L238 305" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="247" y="272" width="186" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="255" y="272" width="170" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="413" y="278" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(415.3,280.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M4 5.5h16v10.2H9.4L4 19.6z"/></g>
+  <text x="340" y="301" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">GetMessageService</text>
+  <text x="340" y="315" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">回查 CommitLog 原消息</text>
+  <path d="M433 305 L445 305" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="454" y="272" width="186" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
+  <rect x="462" y="272" width="170" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="620" y="278" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,280.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
+  <text x="547" y="301" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">PutMessageService</text>
+  <text x="547" y="315" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">还原 REAL_TOPIC 重投</text>
+  <rect x="40" y="364" width="600" height="58" rx="9.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
+  <clipPath id="cp8"><rect x="40" y="364" width="600" height="58" rx="9.5"/></clipPath>
+  <rect x="40.8" y="364" width="3.6" height="58" fill="#A9B7CA" opacity="0.85" clip-path="url(#cp8)"/>
+  <rect x="620" y="370" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <g transform="translate(622.3,372.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
+  <text x="340" y="382" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">两段共享一个 CommitLog</text>
+  <text x="340" y="396" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">入轮只写 Timer 请求，出轮按 offsetPy 回查原消息再重投——不复制消息体</text>
+  <text x="340" y="410" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">到点才从 TimerWheel 取出，精度由 slot 的时间跨度决定</text>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDFEFF"/>
+      <stop offset="0.55" stop-color="#F4F8FE"/>
+      <stop offset="1" stop-color="#EAF1FA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FAFCFF"/>
+    </linearGradient>
+    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFE"/>
+      <stop offset="1" stop-color="#EDF2FA"/>
+    </linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#7FB1FA"/>
+    </linearGradient>
+    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E82F7"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A9B7CA" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="32" y="444" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
+  <rect x="32" y="445" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
+  <g transform="translate(57.5,456.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
+  <text x="82" y="468" font-size="10.5" fill="#5A6575">读法：上排是入轮三步、下排是出轮三步，中间的 TimerWheel + TimerLog 是两者的共享结构。</text>
+  <text x="82" y="485" font-size="10.5" fill="#5A6575">打假：时间轮里不存消息体，只存槽位指针与请求；消息体始终在 CommitLog，靠 offset 回查。</text>
+  <text x="82" y="502" font-size="10.5" fill="#5A6575">补：出轮按 currReadTimeMs 推进读指针，到点才还原 REAL_TOPIC 重投。</text>
+</svg>

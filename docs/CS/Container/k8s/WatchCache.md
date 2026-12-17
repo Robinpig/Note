@@ -22,6 +22,13 @@ Kubernetes 的每个组件都在做同一件事：从 apiserver 读一份自己�
 
 ---
 
+![watch cache 的窗口与三种结局](img/watchcache-window.svg)
+
+图读法：①是同一个 Cacher 内部的三块结构，②是这段滑动窗口对三种 `resourceVersion` 的三种反应，③是事件从 etcd 到客户端的单向下行。三行自上而下，行内从左到右。
+
+> [!TIP]
+> 410 只说明「你要的起点已经不在 apiserver 内存里」，**不一定**与 etcd 的 compaction 有关；反向也成立——请求透传到 etcd 撞上 compaction 时，410 来自 etcd 侧的错误转换，两者排查方向完全不同。
+
 ## Segment 1: Before the Read Request Comes — Where the Cache Should Be
 
 apiserver 的存储栈自上而下是：REST handler → registry store → **CacheDelegator** → Cacher 或 etcd。

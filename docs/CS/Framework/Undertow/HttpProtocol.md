@@ -27,25 +27,14 @@ readDataStreamSourceConduit = new ReadDataStreamSourceConduit(channel.getSourceC
 
 写侧的 `fixedLengthStreamSinkConduit` 常驻链中用于「exchange 切换时按固定长度收口」，`exchangeComplete` 时先 `clearExchange()` 再转交 read listener（`:242`）；读侧的 `ReadDataStreamSourceConduit` 则负责在 entity body 读完后自动 `terminateRequest`。
 
-完整链序（自 socket 向外）：
+两个方向各有一条链，下面是自上而下逐层深入、最终落到 socket 的顺序：
 
-```dot
-digraph conduits {
-  rankdir=TB;
-  node [shape=box, style=rounded, fontname="Sans"];
-  "XNIO StreamConnection\n(source/sink conduit)" -> "IdleTimeoutConduit\n[仅当 IDLE_TIMEOUT]";
-  "IdleTimeoutConduit\n[仅当 IDLE_TIMEOUT]" -> "ReadTimeoutStreamSourceConduit\n[仅当 Options.READ_TIMEOUT]";
-  "IdleTimeoutConduit\n[仅当 IDLE_TIMEOUT]" -> "WriteTimeoutStreamSinkConduit\n[仅当 Options.WRITE_TIMEOUT]";
-  "ReadTimeoutStreamSourceConduit\n[仅当 Options.READ_TIMEOUT]" -> "BytesReceivedStreamSourceConduit\n[仅当 ENABLE_STATISTICS]";
-  "WriteTimeoutStreamSinkConduit\n[仅当 Options.WRITE_TIMEOUT]" -> "BytesSentStreamSinkConduit\n[仅当 ENABLE_STATISTICS]";
-  "BytesReceivedStreamSourceConduit\n[仅当 ENABLE_STATISTICS]" -> "ReadDataStreamSourceConduit";
-  "BytesSentStreamSinkConduit\n[仅当 ENABLE_STATISTICS]" -> "ServerFixedLengthStreamSinkConduit";
-  "ServerFixedLengthStreamSinkConduit" -> "PipeliningBufferingStreamSinkConduit\n[可选]";
-  "PipeliningBufferingStreamSinkConduit\n[可选]" -> "HttpResponseConduit";
-  "HttpResponseConduit" -> "ContentEncoding conduit 链";
-  "ContentEncoding conduit 链" -> "Socket";
-}
-```
+![conduit 链的两个方向](img/http-conduit-chain.svg)
+
+图读法：两列是同一条连接的两个方向，各自自上而下逐层包；左右不是先后，是并列的两条链。
+
+> [!TIP]
+> 这张图不含 TLS 与 AJP：`SslConduit` 与 `AjpServer*Conduit` 是另一套装配，别和 HTTP 的混着读。
 
 三段接入点各司其职：
 
@@ -280,6 +269,13 @@ if(requestIdleTimeout < 0 && requestParseTimeout < 0) {
 
 即 **`REQUEST_PARSE_TIMEOUT` 与 `NO_REQUEST_TIMEOUT` 的 option 默认值都是「关闭」（`-1`）**，但 Builder 在 `Undertow.java:148` 无条件 `.set(UndertowOptions.NO_REQUEST_TIMEOUT, 60 * 1000)`，所以实际部署下「空闲连接 60 秒断开」是默认生效的；`REQUEST_PARSE_TIMEOUT`（option `:89`）则需要显式设置才会启用 slowloris 防护。裸用 `HttpOpenListener` 而不走 Builder 的连接会得到「永不因无请求而关闭」的行为——这是最常见的隐性差异。
 
+![三层超时各管一个窗口](img/timeout-three-layers.svg)
+
+图读法：左列是在计时的三样东西，右列是它们各自读哪个 option——一一对应，不是三步流程。
+
+> [!TIP]
+> `MAX_HEADER_SIZE` 只作用于请求头字节累加，不是超时；超时全在 conduit 与 `ParseTimeoutUpdater` 上。
+
 ## HTTP/2
 
 三层分工：`server/protocol/http2/`（服务器侧连接与流适配）+ `protocols/http2/`（协议通道本身，与服务器无关，可被客户端复用）+ `protocols/alpn/`（协议协商）。
@@ -301,6 +297,13 @@ alpn.addProtocol(Http2OpenListener.HTTP2_14, http2Listener, 7);
 `HTTP2` 常量即字符串 `"h2"`（`server/protocol/http2/Http2OpenListener.java:62`）。权重语义：`addProtocol(String, DelegateOpenListener, int)`（`server/protocol/http/AlpnOpenListener.java:224`），比较器 `return -Integer.compare(this.weight, o.weight)` 表示**按 weight 降序择优**（`:220`）；构造时传入的 `httpOpenListener` 以 weight `0` 注册为 `fallbackProtocol`（`:125`）。所以优先级是 `h2(10) > h2-14(7) > http/1.1(0)`。
 
 h2c（明文升级）不经过 ALPN：Builder 直接把根 handler 包一层 `Http2UpgradeHandler`（`Undertow.java:184-186`），该 handler 识别 `Upgrade: h2c` + `Connection: Upgrade` 并在 `101` 之后 `exchange.upgradeChannel(...)` 接管裸连接（`server/protocol/http2/Http2UpgradeHandler.java:57`、`:155-161`）。
+
+![HTTP/2 的两条入口](img/http2-two-routes.svg)
+
+图读法：上面是两条互斥的入口——左边走 TLS 协商，右边走明文升级，最后汇到同一个连接对象；下面两张卡是两个硬边。
+
+> [!TIP]
+> h2c 不经过 ALPN；`ENABLE_HTTP2` 关着时，`PRI` 请求直接 400 并关连接。
 
 ### Connection object and two-layer flow control
 

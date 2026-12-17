@@ -4,7 +4,7 @@ AgentScope Java 是 AgentScope 的 **Java 实现**，仓库 `agentscope-ai/agent
 
 必须先说清一个容易混淆的前提：**agentscope-java 与 agentscope 是同一家族下用不同编程语言开发的两个独立框架**，不是同一个项目的语言绑定，也不是 Python 版的移植层。两者共享 AgentScope 品牌、模型无关（model-agnostic）的思路与 ReAct 主循环这些核心思想，但代码库、API 形态、工程约定完全独立：Python 版是 `async` / `AsyncGenerator` 世界，Java 版是 Reactor 的 `Mono` / `Flux` 世界；Python 版把一切能力塞进单一 `Agent` 类，Java 版拆成 `ReActAgent`（基础循环）与 `HarnessAgent`（工程能力装配）两层。读 Python 版笔记建立的直觉在这里只能复用一半，**差异部分正是本笔记要记录的主体**。
 
-本笔记以官方文档 **v2 线**为基准，版本事实：JDK 17+（`pom.xml` `<java.version>17`）、Maven 3.9+；GA 线最新 **v2.0.4**（Release Notes 准备日期 2026-10-08），Maven Central 另有 `2.1.0-BETA1`（2026-10-15 实测 `agentscope-harness` 的 `maven-metadata.xml`）。本笔记的事实来源是**本地 `v2.0.4` 源码树逐包核对**（`/Users/robin/Projects/agentscope-java`，git tag `v2.0.4`）+ 官方文档站（v2 中文文档全量抓取）+ GitHub 仓库元数据 + Maven Central 坐标；凡涉及类名、方法签名、默认值、枚举值的地方，一律以源码为准，文档与源码冲突时以源码为准并在文中标注。
+本笔记以官方文档 **v2 线**为基准，版本事实：JDK 17+（`pom.xml` `<java.version>17`）、Maven 3.9+；GA 线最新 **v2.0.5**（commit `5df96ea7`，2026-11-14 发布，订正了此前「v2.0.4 为最新」的记载；仓库另有 `v2.1.0-beta2` 的 beta 标签，不计入 GA）。本枢纽及其余分册的事实来源仍是**本地 `v2.0.4` 源码树逐包核对**（`/Users/robin/Projects/agentscope-java`，git tag `v2.0.4`）+ 官方文档站（v2 中文文档全量抓取）+ GitHub 仓库元数据 + Maven Central 坐标；新增的 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 单独锚定 `v2.0.5`，因 `middleware` 包的四个文件在两版间 blob SHA 完全一致，两处结论可互认。凡涉及类名、方法签名、默认值、枚举值的地方，一律以源码为准，文档与源码冲突时以源码为准并在文中标注。
 
 本笔记采用「枢纽 + 分册」结构，与 Python 版 AgentScope 家族的分册惯例对齐（主笔记 + 分册同目录，分册不带文件名前缀）。各专题已拆为独立分册（均基于本地 `v2.0.4` 源码逐包核对，统一放在 `AgentScopeJava/` 子目录）。各分册由哪里接手、按什么顺序读，见下文 [How to Read the Subsystem Notes](#how-to-read-the-subsystem-notes)。
 
@@ -120,6 +120,10 @@ return Mono.using(
 
 ## Architecture Overview
 
+![AgentScope Java 分层](img/agentscope-java-layers.svg)
+
+图读法：左列自上而下是「入口 → 执行核 → 装配层 → 扩展构件 → 底座」，实线表示调用方向而不是依赖倒置——`HarnessAgent` 调 `ReActAgent`，两者都不认识具体 model / store / sandbox 实现。右列不是另一套模块，而是同一批对象在三种时间尺度上的存在形式：`RuntimeContext` 每次 call 新建、`AgentState` 按 `(userId, sessionId)` 持久、长期记忆跨会话累积，Session Log 则把发生过的都记成 append-only 事件。虚线标出「谁读写谁」：执行核读 per-call 上下文并把结果写回 `AgentState`；装配层在每次 call 前把 filesystem / sandbox / workspace 塞进 `RuntimeContext`。把这张图记住，后面每一节都是在放大其中一个方块。
+
 ### Two Agent Classes, One Loop
 
 Java 版把 Python 版的「单一 `Agent` 类」拆成两层，这是两版架构最直观的差异：
@@ -147,10 +151,22 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 
 - **工具**：`Toolkit` 统一注册 Java 工具（`@Tool` 注解反射或继承 `ToolBase`）、MCP 客户端、技能；工具组可运行时切换。
 - **权限**：五模式（DEFAULT / ACCEPT_EDITS / EXPLORE / BYPASS / DONT_ASK）+ 规则 DSL + 工具自带 `checkPermissions`（不可绕过）+ 危险路径保护。
-- **中间件**：**5 个 hook**（`MiddlewareBase` 接口）——4 个洋葱型（`onAgent` / `onReasoning` / `onActing` / `onModelCall`，before/after 包裹）+ 1 个管道型（`onSystemPrompt`，顺序变换字符串）；`order()` 默认 1，数值越大越靠外层，同级保持注册顺序。
+- **中间件**：**5 个 hook**（`MiddlewareBase` 接口）——4 个洋葱型（`onAgent` / `onReasoning` / `onActing` / `onModelCall`，before/after 包裹）+ 1 个管道型（`onSystemPrompt`，顺序变换字符串）；`order()` 默认 1，数值越大越靠外层，同级保持注册顺序。源码级机制见 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)。
 - **工作区**：`AGENTS.md` / `MEMORY.md` / `tools.json` / `skills/` / `subagents/` / `plans/` / `knowledge/` 一套逻辑目录，同一布局可落本机磁盘、共享 KV 或沙箱容器。
 - **会话**：`AgentState` 持久化（`JsonFile` / Redis / JDBC / Mongo / PG / COS / OSS 的 `AgentStateStore`）与 harness 的 `TranscriptStore`（append-only JSONL）两套独立基础设施 + `AgentSession` 后台调度。⚠️ 官方文档站描述的 `commits` / `blobs` / `exports` / `inbox` 四目录与 `checkpoint` 在 v2.0.4 源码未落地，源码级事实见 [执行内核分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md) 的 State Persistence 段。
 - **服务化**：重新设计的 AgentScope Service（Session / Turn 模型 + 公共 SSE + 快照）+ Channel / Gateway（会话管理、per-session 并发、多 agent 路由）。
+
+### Why This Shape
+
+这一节回答「这套架子为什么长成这样，各付出了什么代价」。四条取舍对应前面四个小节，最后一条是固定成本：
+
+- **同一执行核、两种入口**：收益是 `call` 与 `streamEvents` 永远不会漂移——`call` 的最终 `Msg` 就是从 `AgentResultEvent` 取的，不存在「两套真相」；代价是任何事件语义调整会同时影响两条路径，下游必须用 `AgentEventType.fromValue` 而不是字符串硬匹配。
+- **装配层用装饰而非继承**：收益是能力可裁剪（一串 `disableXxx()`）、可从 vanilla `ReActAgent` 迁移（`fromAgent()`）；代价是构造一个实例要装 19 个组件，排障时得同时看 `HarnessAgent` 与内层 `ReActAgent` 两层。
+- **状态分三层、每层单一写者**：收益是短期 / 长期 / 日志三者的生命周期与隔离维度互不污染；代价是多套存储与命名空间规则并存，跨层一致性只靠 `saveStateToSession` 的时点保证。
+- **能力一律走 SPI / Spec**：收益是换模型、换存储、换沙箱、换技能市场都不改 agent 代码；代价是默认值分散在多个 Spec 里（工具 5min 超时不重试，模型 5min 超时重试三次），且个别后端会静默退化——`AgentStateStore` 不支持乐观并发时，`saveIfVersion` 直接退化为无条件 `save`。
+- **事件流是唯一出口**：收益是观测与执行共用同一份数据，工具、子 Agent、legacy hook 都往同一个 sink 发；代价是 `FluxSink` 用 `BUFFER` 无界缓冲——慢消费者不再对生产端形成背压。
+
+固定成本还有两项：legacy `hook` 体系与新 `MiddlewareBase` 并存，读源码时要先分清事件来自哪个包；官方文档站描述的 Session Log 对象模型（`commits` / `blobs` / `exports` / `inbox`）在 v2.0.4 源码未落地，升级复核时必须回源码确认而不是照文档改配置。
 
 ## Execution Core (Source-level)
 
@@ -171,7 +187,7 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 
 ## How to Read the Subsystem Notes
 
-各分册按「**装配 → 边界 → 状态 → 持久 → 能力 → 隔离**」几条线组织，大致对应上面 `The Extension Surface` 一节枚举的那些扩展维度。只想把框架用起来的读者读完 Quickstart 与 Architecture Overview 即可；要改框架行为、或判断某个能力该不该自己补，按下面几条线找对应分册。
+各分册按「**装配 → 边界 → 状态 → 持久 → 能力 → 隔离**」几条线组织，大致对应上面 `The Extension Surface` 一节枚举的那些扩展维度。只想把框架用起来的读者读完 Quickstart 与 Architecture Overview 即可；要改框架行为、或判断某个能力该不该自己补，按下面几条线找对应分册。[Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 是唯一的横切扩展面归属页——四个洋葱钩子加一个转换钩子承载了压缩、追踪、记忆、技能、沙箱借还等几乎所有工程能力，要自己写中间件或判断某个横切能力该挂在哪一层，从它入手。
 
 **装配线：一次调用长什么样。**[智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md) 讲智能体接口与调用方式——`Agent` 三段式接口组合、`ReActAgent.Builder` 完整参数、实例生命周期、结构化输出、单次执行控制句柄 `AgentRun`、中断与 HITL、模型容错。串起「一次 call 内部发生了什么」的另一半在 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)：`Msg` + `AgentEvent` 双视图，`call` 消费全部事件还你一条 `Msg`、`streamEvents` 逐事件交给你，以及和 harness 远程线格式、Service 持久事件的边界。HarnessAgent 作为该装配层的内部架构——委托装饰器模式、`build()` 的 18 个中间件固定装配链、19 个内置工具、运行时转发与 `RuntimeContext` 注入、隔离并发——见 [HarnessAgent 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)。
 

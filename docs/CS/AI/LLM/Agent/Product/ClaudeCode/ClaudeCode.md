@@ -203,7 +203,7 @@ Agent SDK（Python/TypeScript）把同一个循环嵌进用户程序，消息流
 
 ### Where It Runs
 
-同一循环、工具与能力在所有界面相同，变的是**代码在哪里执行**：Local（本机，默认）、Cloud（Anthropic 管理的 VM 或组织自建环境）、Remote Control（本机执行、浏览器遥控）。界面覆盖终端、桌面 app、IDE 扩展、claude.ai/code、Slack 与 CI/CD。
+同一循环、工具与能力在所有界面相同，变的是**代码在哪里执行**：Local（本机，默认）、Cloud（Anthropic 管理的 VM 或组织自建环境）、Remote Control（本机执行、浏览器遥控）。界面覆盖终端、桌面 app、IDE 扩展、claude.ai/code、Slack 与 CI/CD。三者的差别不止在界面——云会话拿不到你的本地配置、没有 Manual 审批档、产物只能走分支与 PR，这套「执行面搬迁」的完整代价见 [Cloud](/docs/CS/AI/LLM/Agent/Theory/Cloud.md)。
 
 组织可自建 **Claude apps gateway**（`claude gateway`）作统一出口与管控点，客户端 `/login` 直通其 SSO 屏幕。CHANGELOG 给出能力面（upstream 路由支持 Anthropic API/Bedrock/Vertex/Foundry/Mantle、`managed.policies[]` 的 `cli`/`code`/`desktop` 三键、`load_test_mode` 压测等），而 `examples/gateway/{aws,gcp}/` 的部署模板坐实了几条 CHANGELOG 不会说的实现事实：
 

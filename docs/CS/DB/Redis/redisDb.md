@@ -198,45 +198,11 @@ Inside `object.c` there are all the functions that operate with Redis objects at
 
 逻辑类型与内存表示之间的决策关系（按类型与规模切换，小对象优先紧凑编码）：
 
-```dot
-digraph ObjectEncoding {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+![type 到 encoding 的接线](img/type-encoding.svg)
 
-  subgraph cluster_types {
-    label="逻辑类型 / type";
-    str [label="OBJ_STRING"];
-    list [label="OBJ_LIST"];
-    hash [label="OBJ_HASH"];
-    set [label="OBJ_SET"];
-    zset [label="OBJ_ZSET"];
-  }
+图读法：左列五种对外类型，右列是底层编码；实线是默认接线，虚线是「小到够紧凑」时的降级编码，切换阈值由配置决定。
 
-  subgraph cluster_enc {
-    label="内存表示 / encoding";
-    raw [label="RAW / INT / EMBSTR"];
-    lp [label="LISTPACK / LISTPACK_EX"];
-    quick [label="QUICKLIST\nlist of listpacks"];
-    skiplist [label="SKIPLIST\n大 zset"];
-    ht [label="HT"];
-    ins [label="INTSET"];
-    tmpl [label="TMPL_LP / TMPL_ARRAY\n8.10 compact hash"];
-    arr [label="SLICED_ARRAY"];
-    legacy [label="ZIPLIST / ZIPMAP / LINKEDLIST\nNo longer used"];
-  }
-
-  str -> raw;
-  str -> lp;
-  list -> quick;
-  hash -> lp;
-  hash -> ht;
-  hash -> tmpl;
-  set -> ht;
-  set -> ins;
-  zset -> skiplist;
-  zset -> lp;
-}
-```
+打假：ZIPLIST/ZIPMAP/LINKEDLIST 一行是历史遗留，只用于兼容旧数据；新写入永远不会落到 legacy 编码。
 
 各聚合类型的具体编码切换阈值见 [struct 总纲](/docs/CS/DB/Redis/struct/struct.md) 与各类型分册。
 

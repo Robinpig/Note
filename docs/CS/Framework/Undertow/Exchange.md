@@ -96,6 +96,13 @@ public final class HttpServerExchange extends AbstractAttachable {      // HSE:9
     }
 ```
 
+![state 的位布局](img/exchange-state-bitfield.svg)
+
+图读法：中间那条是真正的 `state` 布局，左宽右窄不是绘图偷懒——前 10 位只有一个字段，后面才是标志位；13 号是空洞。
+
+> [!TIP]
+> 位号是历史累积的 ABI：删过标志但没回收位号，所以不能把 `PERSISTENT` 从 14 挪到 13 去补洞。
+
 四个设计后果值得单独讲：
 
 1. **为什么不是一个枚举加几个 boolean**。`boolean isDispatched() { return anyAreSet(state, FLAG_DISPATCHED); }`（`HSE:852`）这样的读是无锁的，但「改一个字段」如果落在对象上就要么加 `synchronized`（IO 线程与 worker 争锁），要么每个字段各自 volatile（无法原子推进「同时置 DISPATCHED 并存 task」这类组合状态）。一个 int 让**任意多个标志位的变更共享一次 CAS**，且 exchange 上没有任何锁。
@@ -154,24 +161,12 @@ public final class AttachmentList<T> implements List<T>, RandomAccess {
 | 切换 | `dispatch(...)` 三 overload | **当前调用栈返回时** | `dispatchExecutor`，为 null 则 XNIO worker |
 | 原地阻塞 | `startBlocking()` + `getInputStream()` | 不提交，占住当前线程 | 当前线程（因此必须先 dispatch 到 worker） |
 
-```dot
-digraph dispatch_paths {
-  rankdir=TB; node [shape=box, fontname="Helvetica"];
-  io [label="IO 线程：HttpServerConnection 解析请求头\nnew HttpServerExchange(connection)"];
-  root [label="Connectors.executeRootHandler(rootHandler, exchange)\nsetInCall(true)", shape=box];
-  h [label="handler.handleRequest(exchange)"];
-  q [label="栈返回后看 exchange 位标志", shape=diamond];
-  ret [label="endExchange()\n→ drain 请求体 → flush 响应 → connection.exchangeComplete"];
-  wk [label="worker 线程：executor.execute(dispatchTask)\nunDispatch() 后重跑 handler 链", shape=box, color=blue];
-  asyn [label="异步 IO：resumeReads/resumeWrites\n栈返回时 runResumeReadWrite()", shape=box];
-  blk [label="阻塞：startBlocking() + getInputStream()\n只能在 worker 上用", shape=box, style=filled, fillcolor="#ffe9e9"];
-  io -> root -> h -> q;
-  q -> ret [label="未 dispatch 且未 resume"];
-  q -> wk [label="FLAG_DISPATCHED"];
-  q -> asyn [label="FLAG_SHOULD_RESUME_*"];
-  wk -> blk [label="servlet / 阻塞 handler"];
-}
-```
+![三条执行路线与一个收口点](img/exchange-dispatch-paths.svg)
+
+图读法：上面是一条链，下面是一次分流——三张卡按「栈返回时看到哪个标志位」分家，最下面一行是三张脚注，不是新分支。
+
+> [!TIP]
+> 栈内调用 `dispatch` 不做任何切换，只置位存任务；真正的切换发生在 `executeRootHandler` 的收口处。
 
 三条路共用同一个「栈返回时统一裁决」的收口，收口逻辑就在 `executeRootHandler` 里。
 
@@ -291,6 +286,13 @@ digraph dispatch_paths {
 ```
 
 计数立刻置 `-1`，第二次进来谁都不调；链式推进交给 `ExchangeCompleteNextListener.proceed()`（`HSE:2055-2075`），它从 `i` 递减到 -1 才轮到 `connection.exchangeComplete`——**后注册的 `ExchangeCompletionListener` 先执行**，与 filter 的「后进先出收尾」一致。`isComplete()` 就是两个 TERMINATED 都齐（`HSE:1388-1390`）。
+
+![完成会合与回调顺序](img/exchange-completion.svg)
+
+图读法：上面两条对称的路汇到一个点，下面是汇到之后回调的推进方向——自上而下即执行顺序，后注册的先执行。
+
+> [!TIP]
+> 没有「完成状态」枚举对象；状态就是两个 TERMINATED 位，`isComplete()` 是两个位的与。
 
 `endExchange()`（`HSE:1753` 起）是 handler 主动结束交换的唯一入口，顺序如下：
 
