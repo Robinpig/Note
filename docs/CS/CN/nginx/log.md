@@ -2,7 +2,7 @@
 
 日志是 nginx 排障的第一现场，但 `log_format` 的行为细节经常被误解：`access_log` 不写参数时用的是哪套格式、`buffer=` 什么时候刷盘、`escape=json` 到底转义什么、为什么 stream 的 `access_log` 不给格式名直接启动失败。
 
-本文覆盖：`log_format` 的编译机制、`access_log` 全参数与默认值、`error_log` 级别体系与 `--with-debug` 的真实关系、syslog、结构化 JSON。事实基于 **nginx 1.31.6** 源码。
+本文覆盖：`log_format` 的编译机制、`access_log` 全参数与默认值、`error_log` 级别体系与 `--with-debug` 的真实关系、syslog、结构化 JSON。事实基于 **nginx 1.31.11** 源码。
 
 ## Default Behavior of access_log
 

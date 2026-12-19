@@ -4,7 +4,7 @@ nginx 的 worker 是单线程事件循环，任何一个阻塞系统调用都会
 
 本文拆解这条链路：任务怎么排队（`ngx_thread_task_post`）→ 线程怎么消费（`ngx_thread_pool_cycle`）→ 结果怎么回到事件循环（done 队列 + `ngx_notify`）→ HTTP 侧怎么用（copy filter 的 `thread_handler` 协议）。
 
-> 版本基线：nginx **1.31.6**，片段取自官方 tarball `src/core/ngx_thread_pool.c`、`src/os/unix/`、`src/http/ngx_http_copy_filter_module.c`。`thread_pool` 指令与 `aio threads` 同为 1.7.11 引入。
+> 基线：nginx **1.31.11**，片段取自官方 tarball `src/core/ngx_thread_pool.c`、`src/os/unix/`、`src/http/ngx_http_copy_filter_module.c`。`thread_pool` 指令与 `aio threads` 同为 1.7.11 引入。
 
 ## Data Structure
 
@@ -551,6 +551,6 @@ ngx_linux_sendfile_thread(ngx_connection_t *c, ngx_buf_t *file, size_t size)
 
 ## References
 
-- [ngx_thread_pool.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/core/ngx_thread_pool.c)
+- [ngx_thread_pool.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/core/ngx_thread_pool.c)
 - [Thread pools in nginx (nginx.com blog)](https://www.nginx.com/blog/thread-pools-boost-nginx-9x-performance/)
 - [nginx changelog 1.7.11](https://nginx.org/en/CHANGES-1.7)

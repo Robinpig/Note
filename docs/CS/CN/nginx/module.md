@@ -2,7 +2,7 @@
 
 nginx 的可扩展性几乎完全建立在模块上：编译期决定模块清单，运行期通过回调表驱动。但 nginx 模块的写法是出了名的「宏驱动」——`NGX_MODULE_V1`、`NGX_HTTP_MODULE`、`NGX_CONF_TAKE1`，不了解这些宏背后填充的是什么结构，照抄模板就只是抄模板。
 
-本文讲清三件事：**模块在 nginx 里以什么结构存在**（`ngx_module_t` 与两级 ctx）、**指令如何接进配置系统**（`ngx_command_t` 位掩码）、**四类模块各怎么写**（content handler / 过滤器 / 变量 / upstream）。最后给可直接编译的最小骨架。事实基于 **nginx 1.31.6** 源码。
+本文讲清三件事：**模块在 nginx 里以什么结构存在**（`ngx_module_t` 与两级 ctx）、**指令如何接进配置系统**（`ngx_command_t` 位掩码）、**四类模块各怎么写**（content handler / 过滤器 / 变量 / upstream）。最后给可直接编译的最小骨架。事实基于 **nginx 1.31.11** 源码。
 
 ## ngx_module_t: The Skeleton of All Modules
 
@@ -45,7 +45,7 @@ struct ngx_module_s {
 
 | 回调 | 时机 | 典型用途 |
 | :-- | :-- | :-- |
-| `init_master` | — | **1.31.6 中从未被调用**（全树零引用） |
+| `init_master` | — | **1.31.11 中从未被调用**（全树零引用） |
 | `init_module` | master 完成配置解析、创建新 cycle 后（reload 也是） | 初始化共享内存之外的资源 |
 | `init_process` | **每个 worker** fork 之后 | 初始化与本进程相关的资源（连接池、随机种子） |
 | `init_thread` / `exit_thread` | — | **从未被调用**（nginx 基本单线程） |
@@ -199,7 +199,7 @@ ngx_http_my_module_preconfiguration(ngx_conf_t *cf)
 
 ### 4. upstream Module (Connect Upstream)
 
-一个上游协议模块（如 proxy/fastcgi/memcached）要填 `ngx_http_upstream_t` 的一组回调，**1.31.6 中实际被调用的有五个**：
+一个上游协议模块（如 proxy/fastcgi/memcached）要填 `ngx_http_upstream_t` 的一组回调，**1.31.11 中实际被调用的有五个**：
 
 | 回调 | 作用 |
 | :-- | :-- |
@@ -209,7 +209,7 @@ ngx_http_my_module_preconfiguration(ngx_conf_t *cf)
 | `finalize_request` | 收尾 |
 | `input_filter` | 解析响应 body（可选） |
 
-`abort_request` 在 1.31.6 里**只有赋值、从未被调用**，是个死钩子——网上教程说「客户端中断时调用 abort_request」在当前源码不成立，别照写。
+`abort_request` 在 1.31.11 里**只有赋值、从未被调用**，是个死钩子——网上教程说「客户端中断时调用 abort_request」在当前源码不成立，别照写。
 
 调用次序：`ngx_http_upstream_create()` → `ngx_http_read_client_request_body()`（或直接）→ `ngx_http_upstream_init()` → `create_request` → 连接 peer → `process_header` → `input_filter`。
 
@@ -376,7 +376,7 @@ ngx_http_hello_filter_init(ngx_conf_t *cf)
 
 ## Pitfall List
 
-1. **`init_master` / `init_thread` / `exit_thread` 不会被调用**，填 `NULL` 即可——很多教程还煞有介事地介绍 init_master，1.31.6 全树零引用。
+1. **`init_master` / `init_thread` / `exit_thread` 不会被调用**，填 `NULL` 即可——很多教程还煞有介事地介绍 init_master，1.31.11 全树零引用。
 2. **`abort_request` 是死钩子**，只赋值不调用。
 3. **`headers_out` 里同名字段从 1.23.0 起是链表**（`ngx_table_elt_t` 加了 `next`），push 进 `headers` 后忘记 `h->next = NULL` 会随机崩溃。
 4. **变量必须注册在 preconfiguration**，postconfiguration 里注册会晚于配置解析。

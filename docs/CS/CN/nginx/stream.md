@@ -4,7 +4,7 @@ nginx 里其实住着**两套并列的框架**：`http{}` 处理七层，`stream
 
 `stream{}` 的正确心智模型是：**它不认识任何应用层协议**。拿到一个连接，读到的都是裸字节；它既不解析 HTTP，也不解析 MySQL 协议，只负责把两个 socket 粘起来对拷。正因为看不懂内容，它才快、才通用，也才需要 `ssl_preread` 这种「只偷看 ClientHello 明文、不解密」的技巧来做分流。
 
-本文按由浅入深组织：先给能跑起来的配置，再讲会话模型与 7 个阶段，然后是 `ssl_preread` 与 `proxy_pass` 的实现，最后是与 http 的系统性差异和陷阱清单。事实基于 **nginx 1.31.6** 源码（`src/stream/` 共 23 个模块）。
+本文按由浅入深组织：先给能跑起来的配置，再讲会话模型与 7 个阶段，然后是 `ssl_preread` 与 `proxy_pass` 的实现，最后是与 http 的系统性差异和陷阱清单。事实基于 **nginx 1.31.11** 源码（`src/stream/` 共 21 个模块文件）。
 
 > [!NOTE]
 > 一个常见误解：stream 与 http 共享 upstream 代码。源码里**不是**——`src/stream/ngx_stream_upstream*.c` 不 include 任何 `ngx_http*` 头文件，结构体和函数全部另写了一份，只共用 core 层的 `ngx_connection_t`、`ngx_peer_connection_t`、resolver。
@@ -188,21 +188,15 @@ ngx_stream_finalize_session(ngx_stream_session_t *s, ngx_uint_t rc)
 
 `ls->handler = ngx_stream_init_connection`（`ngx_stream.c:1000`），完整链路：
 
-```dot
-digraph stream_flow {
-    rankdir=TB;
-    node [shape=box, style=rounded];
-    accept -> init_connection [label="新连接"];
-    init_connection -> build_session [label="借用 default_server 的 conf"];
-    build_session -> proxy_protocol [label="listen ... proxy_protocol"];
-    proxy_protocol -> session_handler [label="阶段引擎之前"];
-    build_session -> session_handler [label="无 proxy_protocol"];
-    session_handler -> run_phases;
-    run_phases -> content [label="cscf->handler"];
-    content -> finalize;
-    finalize -> log [label="LOG 阶段在此调用"];
-}
-```
+<div style="text-align: center;">
+
+![stream 连接建立流程](./img/stream-connection-flow.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. stream 连接建立：session 先借 <code>default_server</code> 的配置，SNI 命中后再整体替换。
+</p>
 
 关键点：session 建立时**先用 `default_server` 的配置**，之后若 SNI 匹配成功，再由 `ngx_stream_find_virtual_server()` 把 `s->srv_conf` 整体换掉。所以四层也能做「虚拟主机」，只是匹配依据不是 Host 头而是 SNI（1.25.5 起）。
 
@@ -376,7 +370,7 @@ http 能按响应状态决定是否换机器，stream 不能。源码里只有�
 
 ## Module List and Variables
 
-`src/stream/` 共 23 个模块，默认编译的有：`stream`、`core`、`log`、`proxy`、`upstream`、`write_filter`、`limit_conn`、`access`、`geo`、`map`、`split_clients`、`return`、`pass`、`set`，以及 `upstream_hash/least_conn/least_time/random/zone`。
+`src/stream/` 共 21 个模块文件，默认编译的有：`stream`、`core`、`log`、`proxy`、`upstream`、`write_filter`、`limit_conn`、`access`、`geo`、`map`、`split_clients`、`return`、`pass`、`set`，以及 `upstream_hash/least_conn/least_time/random/zone`。
 
 需要显式 `--with-*` 的四个：`stream_ssl_module`、`stream_realip_module`、`stream_geoip_module`、`stream_ssl_preread_module`。
 
@@ -427,7 +421,7 @@ stream {
 5. **`preread_buffer_size` 是 core 的指令**，不在 ssl_preread 模块里。
 6. **stream 的 `access_log` 必须带格式名**，这是与 http 最容易撞的行为差异。
 7. **stream 没有 location、没有 rewrite**（`grep location src/stream/*.c` 零命中），别指望 `if`、`try_files`。
-8. **`1.31.6` 源码树里没有 `zone_sync` 模块**，网上有些文章提到的流状态同步是 NGINX Plus 的能力。
+8. **`1.31.11` 源码树里没有 `zone_sync` 模块**，网上有些文章提到的流状态同步是 NGINX Plus 的能力。
 9. **UDP 的 `proxy_responses` 语义特殊**：设为 0 表示「不等响应」，常用于单向日志上报类协议；默认不限。
 
 ## Links

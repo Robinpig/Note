@@ -6,8 +6,8 @@ nginx 的实现在源码里分成两块，这个划分本身就说明了问题�
 
 | 位置 | 内容 | 数量级 |
 | :-- | :-- | :-- |
-| `src/event/quic/` | **整套 QUIC 传输协议**：连接、流、包收发、ACK、丢包与拥塞控制、连接迁移、令牌、BPF 路由 | 30 个文件 |
-| `src/http/v3/` | HTTP/3 语义层：QPACK 表、控制流、请求流解析、过滤模块 | 12 个文件 |
+| `src/event/quic/` | **整套 QUIC 传输协议**：连接、流、包收发、ACK、丢包与拥塞控制、连接迁移、令牌、BPF 路由 | 34 个文件 |
+| `src/http/v3/` | HTTP/3 语义层：QPACK 表、控制流、请求流解析、过滤模块 | 13 个文件 |
 
 也就是说 nginx 没有把 QUIC 交给内核，而是**在 worker 里自己实现了可靠传输**——内核只负责 [UDP](/docs/CS/OS/Linux/net/UDP.md) 收发（`sendmsg`/`recvmsg` + `UDP_SEGMENT`），报文重组、ACK、重传、拥塞控制全在用户态。理解这一点，才能理解后面那些看起来奇怪的设计（为什么需要 eBPF、为什么没有 `backlog`、为什么 `listen ... quic` 与 `ssl` 互斥）。
 
@@ -162,11 +162,14 @@ HTTP/3 是 nginx 近两年 CVE 的集中区，选版本时值得单独看：
 
 | 版本 | 内容 |
 | :-- | :-- |
+| 1.31.11（2026-12-09） | **CVE-2026-141135**：HTTP/3 配合 OCSP stapling / `ssl_ocsp` 时 worker 的 use-after-free |
+| 1.31.9（2026-11-18） | **CVE-2026-121810**：`worker_connections` 不足时 HTTP/3 的 use-after-free；同批还修了 HTTP/2 的同类问题与流控窗口溢出 |
+| 1.31.7（2026-10-14） | **CVE-2026-95101**：HTTP/3 请求体注入 |
 | 1.31.6（2026-09-15） | **CVE-2026-90439**：HTTP/3 + OpenSSL ≤ 3.5.0 时 worker 可能出现堆缓冲区溢出 |
 | 1.31.2 | CVE-2026-42530：`ngx_http_v3_module` 的 use-after-free |
 | 1.31.0 | CVE-2026-40460：HTTP/3 连接迁移导致的地址伪造 |
 
-实践结论：**开 HTTP/3 就必须跟到最新的 mainline/stable 补丁版本**，并且同时升级 OpenSSL —— 1.31.6 的这枚 CVE 同时涉及 nginx 与 OpenSSL 两侧。
+实践结论：**开 HTTP/3 就必须跟到最新的 mainline/stable 补丁版本**，并且同时升级 OpenSSL —— 1.31.6 那枚（CVE-2026-90439）同时涉及 nginx 与 OpenSSL 两侧。上表只是 HTTP/3 直接相关的部分，2026-10 以来四批发布共修 22 个 CVE，完整清单见 nginx 官方的 security advisories。
 
 ## Boundary with stream, HTTP/2
 

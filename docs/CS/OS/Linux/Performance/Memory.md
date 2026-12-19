@@ -308,6 +308,95 @@ cat /sys/fs/cgroup/<path>/memory.stat | grep -E 'oom|high|max'
 
 **`vm.swappiness` 最常被误调**。它的语义是"多倾向于把匿名页换出，而不是回收页缓存"，**默认值 60 不是"内存用了 60% 就换出"**。在有大量页缓存的机器上，适当调低（1~10）能让内核更倾向于回收页缓存而不是换出匿名页，往往能立刻消除 swap 抖动。但**不要盲目调成 0**——那会完全禁止换出，在 cgroup 限额场景下反而触发 OOM。
 
+### Set the Objective First
+
+上表按手段排列，但"该改什么"取决于目标——内存优化的三个目标互相冲突，不先定目标很容易按下葫芦浮起瓢：
+
+| 目标 | 主指标 | 典型手段 | 冲突 |
+| --- | --- | --- | --- |
+| 降 footprint（密度 / 成本） | 每实例 RSS、工作集大小 | 主动归还、共享化、减小缓存 | 回收更激进 → PSI memory 升高 |
+| 降延迟（避免卡顿） | PSI memory `some`、`pgscan_direct` | 预留水位、绑 NUMA、关 THP | 留出更多空闲 → footprint 上升 |
+| 避免 OOM（稳定性） | `memory.events` 的 `oom_kill` | 限额留余量、保护关键组 | 余量过大 → 密度下降 |
+
+一个具体冲突：`vm.swappiness` 调低保护了匿名页延迟，却让页缓存更难回收，在写密集场景会把压力推给脏页回写（I/O 维度）。**先写下目标值**（例如"P99 < 50 ms 且每实例 RSS < 2 GiB"），再选手段。
+
+### Workload-Side Levers Come First
+
+和 CPU 篇同理，收益最大的是应用自己少占内存，而不是让内核更辛苦地回收。按优先级：
+
+| 层次 | 做法 | 收益来源 |
+| --- | --- | --- |
+| 减少分配 | 对象池、buffer 复用、避免不必要的深拷贝 | 内存从未被占用 |
+| 主动归还 | `madvise` / `posix_fadvise` 告诉内核哪些页不再需要 | 回收不必等水位触发 |
+| 减小碎片 | 调整 malloc arena 数、换 jemalloc / tcmalloc | 同样数据占更少页 |
+| 调内核 | 上表的 sysctl / THP / cgroup | 只能改善回收效率 |
+| 加内存 | 真不够时 | 花钱 |
+
+`madvise` 是其中最被低估的一组系统调用——**只有应用知道自己哪些缓存已经过期**，内核的 LRU 只能靠访问时间猜。几个关键建议的语义差异很大，用错方向就反了：
+
+| 建议 | 语义 | 起始版本 | 代价 |
+| --- | --- | --- | --- |
+| `MADV_DONTNEED` | 匿名页立即释放，再访问补零；文件页丢弃干净页缓存 | 早期就有 | 再访问触发缺页 |
+| `MADV_FREE` | 匿名页标为"压力时可回收"，**中途写入即取消释放** | 4.5 | 释放可能延迟 |
+| `MADV_COLD` | 把页降级到 inactive LRU，**不销毁数据**，压力时优先回收 | 5.4 | 只是提示，可能被忽略 |
+| `MADV_PAGEOUT` | 立即回收：匿名页换出，文件脏页回写 | 5.4 | 真正产生 I/O |
+| `MADV_WILLNEED` | 预读页缓存，配合 `posix_fadvise` | 早期就有 | 占用更多内存 |
+
+**别把 `MADV_COLD` 当 `MADV_PAGEOUT`**：前者只是"以后可以优先回收它"，后者是真的立刻换出/回写，会产生 I/O。缓存过期、但一会儿可能再用，用 `MADV_DONTNEED` 或 `MADV_FREE`；进程进入后台长期不用，才用 `MADV_PAGEOUT`。`MADV_FREE` / `MADV_PAGEOUT` 的完整边界条件见 [madvise(2)](https://man7.org/linux/man-pages/man2/madvise.2.html)。
+
+对文件缓存，`posix_fadvise(fd, offset, len, POSIX_FADV_DONTNEED)` 可以在读完大文件后立刻丢弃页缓存，避免一次性扫描把整个 cache 冲掉（见 [posix_fadvise(2)](https://man7.org/linux/man-pages/man2/posix_fadvise.2.html)）。
+
+### Container Memory: high Before max
+
+容器里最容易配错的是把 `memory.max` 当"期望值"用——它是硬墙，撞上就 OOM。正确的层次是：
+
+- **`memory.high` 是日常节流线**：超过后本组进程被节流并承受重回收压力，**绝不 OOM**。它才是"期望内存"该放的地方。
+- **`memory.max` 是兜底硬限**：只在收不回来时触发组内 OOM。它应比 `high` 留一截余量。
+- **`memory.low` / `memory.min` 是保护盾**：让回收器优先去别处找内存，关键信息：一个组设了 `min` 之后，即使整机 OOM，它的内存也不会被回收。
+
+判据看 `memory.events` 的四个计数器：
+
+```shell
+cat /sys/fs/cgroup/<path>/memory.events
+# low  high  max  oom  oom_kill
+```
+
+- `high` 持续增长、`max` / `oom_kill` 都为 0 → 系统在节流，还没出事，但**工作集可能长期顶在 high 上，延迟已经受影响**，此时应查 PSI memory 而非庆祝没 OOM；
+- `oom_kill` 增长但整机 `/proc/vmstat` 的 `oom_kill` 不动 → 容器局部 OOM，宿主机毫无感知；
+- 只有 `oom` 增长、`oom_kill` 不动 → OOM 被 `memory.oom.group` 或 cgroup 释放路径吸收，细节见 [memcg](/docs/CS/OS/Linux/mm/memcg.md)。
+
+**限额该设多大**：用 `memory.peak`（历史峰值）和 `memory.current` 观察真实占用，不要拿 RSS 相加——共享页会被重复计数。设完限额后回到 `workingset_refault` 验证：如果这个计数器跟着涨，说明工作集被挤出又不断换回，限额太紧了。
+
+### NUMA and zone_reclaim_mode
+
+跨节点访存的延迟可能是本地的一倍以上，"内存够但访问慢"有时是放置问题。`zone_reclaim_mode` 控制"本地节点不够时，是先回收本地页缓存，还是直接去别的 node 分配"：
+
+- **默认 0（禁用）**——这是 2014 年上游 commit `4f9b16a6` 主动改的：多数现代负载下，强行本地回收造成的抖动比远端访问更糟；
+- 位标志可组合：`1` 开启本地回收、`2` 允许写回脏页、`4` 允许换出；
+- 只在**负载已被明确切分到单个 NUMA node、且远端访问代价可测**时才考虑开启，搭配 `numactl --cpunodebind` 与 `--membind` 使用。
+
+自动平衡（`kernel.numa_balancing`）的开关与发行版默认值差异、hinting fault 机制见 [Numa](/docs/CS/OS/Linux/mm/Numa.md)——这里只讲优化决策：手动绑好 node 的应用应关掉自动平衡，别让两套机制互相迁移同一批页。
+
+### THP: A Trade-off, Not a Free Lunch
+
+透明大页用更大的页减少 TLB miss，但代价是内部碎片和 compaction 开销。全局 `enabled` 取 `always` / `madvise` / `never`；**v7.2 的 `defrag` 默认是 `madvise`**（只在 madvised VMA 上允许阻塞式造连续块），`always` 下每次大页缺页都可能触发同步压缩。别凭默认值下结论，先看 `/sys/kernel/mm/transparent_hugepage/` 下的实际值。
+
+| 场景 | 建议 | 原因 |
+| --- | --- | --- |
+| 大块顺序访问、计算密集 | `always` 或对热点 VMA 加 `MADV_HUGEPAGE` | TLB 收益大于碎片 |
+| 小对象、随机访问 | `never` 或 `madvise` | 内部碎片浪费明显 |
+| 延迟敏感、内存紧张 | `madvise` + `defrag=defer` | 避免同步 compaction 阻塞分配 |
+
+`MADV_HUGEPAGE` 只置 VMA 标志、不立即分配大页；折叠由 khugepaged 在后台做。多尺寸 THP、拆分路径、sysfs ABI 见 [THP](/docs/CS/OS/Linux/mm/THP.md)——本节只讲取舍。
+
+### Validate the Change
+
+内存改动最容易误判的地方是"看总量不看路径"：RSS 没变不代表问题没改善（可能只是不再走 direct reclaim）。三条最低要求：
+
+- **同时记录水位与等待**：`MemAvailable` / `memory.current` 是水位，PSI memory / `pgscan_direct` 是等待路径。优化的目标通常是后者下降，前者可能反而略降（页缓存被回收了）。
+- **看 P99 / P999 与缺页率**：`MADV_*` 类改动往往会抬高 minor fault 数，只要尾延迟没恶化就是可接受的代价。
+- **多轮、同负载、看趋势**：`workingset_refault` / `oom_kill` 这类是累计计数器，必须做差分；单次采样没有意义。
+
 ## Common Misjudgments
 
 | 错误结论 | 实际情况 | 怎么区分 |
@@ -353,3 +442,7 @@ cat /sys/fs/cgroup/<path>/memory.stat | grep -E 'oom|high|max'
 3. [Memory Management — kernel.org documentation](https://www.kernel.org/doc/html/latest/mm/index.html)
 4. [Pressure Stall Information — kernel.org documentation](https://www.kernel.org/doc/html/latest/accounting/psi.html)
 5. [MemAvailable: An Estimation of Available Memory — kernel commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=34e431b0ae398fc54ea69ff85ec700722c9da7738)
+6. [madvise(2) — Linux manual page](https://man7.org/linux/man-pages/man2/madvise.2.html)
+7. [posix_fadvise(2) — Linux manual page](https://man7.org/linux/man-pages/man2/posix_fadvise.2.html)
+8. [Transparent Huge Pages — kernel.org documentation](https://www.kernel.org/doc/html/latest/admin-guide/mm/transhuge.html)
+9. [mm: disable zone_reclaim_mode by default — kernel commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=4f9b16a64753d0bb607454347036dc997fd03b82)

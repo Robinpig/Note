@@ -304,6 +304,100 @@ static const char * const softirq_to_name[NR_SOFTIRQS] = {
 2. **优先减少工作，而不是加快工作。** 缓存命中率的优化（改数据结构、改算法）通常远大于调内核参数。
 3. **警惕"CPU 优化"把问题推给别的维度。** 减少上下文切换会提升 CPU 效率但可能增加 I/O 等待；绑核提升局部性但可能让某个核过载。
 
+### Set the Objective First
+
+上表按代价排序，但"该怎么改"取决于目标——三种目标经常互相冲突，选错方向的优化越努力越糟：
+
+| 目标 | 主指标 | 典型手段 | 冲突 |
+| --- | --- | --- | --- |
+| 吞吐（批处理、转码、离线计算） | 单位时间完成量、IPC | 拉满并行度、增大批次、满载运行 | 与延迟、成本冲突 |
+| 延迟（RPC、交易、在线服务） | P99 / P999 | 忙轮询、冗余计算、更小批次、核隔离 | 通常**增加** CPU 开销 |
+| 成本（云上按量付费） | 每请求 CPU 时间 | 缓存、批处理、降频、合并请求 | 与低延迟冲突 |
+
+最常见的错误是**把降本手段用在延迟敏感场景**：合并请求、降频、加大批次都在省 CPU，但都在拉高尾延迟。反过来，在线服务用忙轮询换低延迟是合理开销，不是"浪费 CPU"。
+
+所以优化前先写下一个可测的目标值（例如"P99 < 50 ms，单请求 CPU 时间 < 2 ms"），否则无法判断改动是优化还是劣化。
+
+### Reduce Work Before Speeding It Up
+
+收益从大到小的层次，越靠前收益越稳：
+
+| 层次 | 做法 | 收益来源 |
+| --- | --- | --- |
+| 消除 | 砍掉 no-op 逻辑、去掉重复序列化、轮询改事件驱动 | 工作直接消失 |
+| 批量 | `sendmmsg` / `recvmmsg`、写合并、向量化 I/O | N 次 syscall 变 1 次 |
+| 数据布局 | 结构体按 cache line 对齐、拆分热点字段、避免 false sharing | 减少 cache 一致性流量 |
+| 并行 | 多线程、绑核、NUMA 本地化 | 多核分摊 |
+| 编译 | `-O2` / `-O3`、`-march=native`、LTO / PGO | 同一份工作跑得更快 |
+
+**编译优化常被低估**：对计算密集路径，`-O2` → `-O3`、`-march=native`、LTO/PGO 的收益通常大于任何内核参数，且不改一行内核配置。它只影响自己的二进制，风险比改全局 sysctl 小得多——计算密集的服务应优先试这一层。
+
+伪共享（false sharing）是"CPU 满但吞吐上不去"的一类隐蔽根因：多个核写同一 cache line 的不同字段，硬件缓存一致性协议让每次写都把别核的 line 失效。它没有单独的开关，靠 **HITM（Hit Modified）** 信号识别：
+
+```shell
+perf c2c record -F 4000 -g -- sleep 30
+perf c2c report --stdio
+```
+
+报告里看 `LLC Misses to Remote Cache (HITM)` 那一行。若单条 cache line 的 HITM 占比高、且访问的 offset 集中在 0~63 字节内，基本可判定为伪共享——修复是把热点字段按 64 字节对齐或加 padding，而不是加 CPU。工具依赖 PMU 事件（x86 上是 `mem-loads` / `mem-stores`），虚拟机里常被 hypervisor 屏蔽，拿不到数据不代表没有问题。
+
+### Detect cgroup Throttling
+
+容器里"CPU 没打满但 P99 周期性抖"的第一嫌疑人是 CFS 带宽限流，不是应用变慢了。
+
+```shell
+cat /sys/fs/cgroup/cpu.max     # "50000 100000" = 每 100ms 最多用 50ms
+cat /sys/fs/cgroup/cpu.stat
+# nr_periods      86400
+# nr_throttled    41287
+# throttled_usec  2914837261
+```
+
+只需读两个比值：
+
+- `nr_throttled / nr_periods` —— 被限流的周期占比。经验阈值：超过 5% 值得调查，超过 10% 应当处理。
+- `throttled_usec / nr_throttled` —— 每次限流平均停顿多久，它决定 P99 尖刺有多高。
+
+**机理**：quota 按周期结算。多线程应用在周期开头抢光额度，余下的时间里所有线程挂起等下个周期。结果是平均利用率被拉低（所以监控看着"CPU 没满"），但尾延迟尖刺极明显——这是"CPU 指标骗人"的典型案例，和 Introduction 里"CPU 30% 但请求超时"是同一类现象。
+
+`cpu.stat` 的完整字段、v1/v2 字段名差异（v1 是 `throttled_time` 且单位为纳秒，v2 是 `throttled_usec`，差 1000 倍）见 [cgroup v2 的 CPU 控制器](/docs/CS/OS/Linux/cgroup/controllers.md)——本节只讲判据，不重复字段定义。
+
+对策按代价排序：提高 quota；把"表达优先级"的需求改用 `cpu.weight` / requests 而不是过紧的 limit；限制应用内线程数，减少周期开头的"抢跑"。
+
+### NUMA and Cache Locality
+
+"CPU 用不满 + 延迟高"也可能是内存本地性问题伪装成 CPU 问题：跨 socket 访存的延迟可能是本地的一倍以上，而这些时间在很多工具里表现为 CPU 停滞。
+
+```shell
+numastat -p <pid>       # numa_hit / numa_miss / numa_foreign
+numactl --hardware      # node 拓扑与 node distance
+```
+
+判据是 `numa_miss` / `numa_foreign` 持续增长——任务在 A node 跑，内存却落在 B node。对策是 `numactl --cpunodebind` 配 `--membind` 把计算和内存绑到同一 node，再用 `taskset` 收敛线程，避免调度器把它迁走。
+
+`kernel.numa_balancing` 是自动平衡的总开关，但**别凭默认值下结论**：上游是否编译进来、各发行版默认值都不同（RHEL 系默认开，通用内核常见默认关），先看 `/proc/sys/kernel/numa_balancing` 的实际值。它的做法是周期性 unmap 页、靠 hinting fault 采样后再迁移，本身有开销——**已经手动绑好 NUMA 的应用应当关掉它**，让两套机制别打架。完整机制见 [Numa](/docs/CS/OS/Linux/mm/Numa.md)。
+
+### Latency-Sensitive Isolation
+
+延迟敏感服务的 CPU 优化不是"跑得更快"，而是"别被打扰"：
+
+| 手段 | 做法 | 代价 |
+| --- | --- | --- |
+| 核隔离 | 启动参数 `isolcpus=` / `nohz_full=` / `rcu_nocbs=` 把核留给关键线程 | 失去自动均衡，需自己管理 |
+| 中断亲和 | `/proc/irq/<n>/smp_affinity` 或 irqbalance 把网卡中断挪出业务核 | 配错反而更糟，见 [Network](/docs/CS/OS/Linux/Performance/Network.md) |
+| 固定高频 | cpufreq governor 切 `performance`，避免调频引入抖动 | 功耗上升，见 [cpufreq](/docs/CS/OS/Linux/PM/cpufreq.md) |
+| 调度类 | `chrt` 设 RT 策略 | 用错会饿死系统线程 |
+
+`isolcpus` / `nohz_full` 是**启动参数，要重启才生效**，不是 sysctl；`nohz_full` 还要求至少留一个非隔离核做 housekeeping。governor 与 cgroup throttle 的双向耦合（限流会反过来影响调频决策）见 cpufreq 篇。
+
+### Validate the Change
+
+性能改动最容易自我欺骗的地方是"测了一次，好像快了"。三条最低要求：
+
+- **同一负载、多轮**：单次运行的噪声足以淹没 5% 的优化，至少跑 3 轮看分布，别拿单次最好成绩对比单次最差成绩。
+- **看 P99 / P999，不看均值**：CPU 优化的收益常常只在尾延迟上，均值几乎不动。
+- **CPU 指标与业务指标一起记录**：只降了 `%CPU` 而吞吐也跟着降，那不叫优化，叫少干活。
+
 ## Common Misjudgments
 
 | 错误结论 | 实际情况 | 怎么区分 |
@@ -325,7 +419,6 @@ static const char * const softirq_to_name[NR_SOFTIRQS] = {
 - [调度器 EEVDF 与运行队列](/docs/CS/OS/Linux/proc/sche.md)
 - [perf 采样模型](/docs/CS/OS/Linux/Tools/Perf.md)
 - [PSI 压力失速](/docs/CS/OS/Linux/mm/PSI.md)
-- [cgroup CPU 控制器](/docs/CS/OS/Linux/cgroup/controllers.md)
 
 ## References
 
@@ -334,3 +427,6 @@ static const char * const softirq_to_name[NR_SOFTIRQS] = {
 3. [Off-CPU Analysis — Brendan Gregg](https://www.brendangregg.com/blog/2017/03/off-cpu-analysis/)
 4. [A Systematic Method for Performance Tuning — Brendan Gregg](https://www.brendangregg.com/blog/2016/02/a-systematic-method-for-performance-tuning/)
 5. [The Linux Scheduler: CPU Tuning for Systems Running 2.6.x — Tuning部分](https://www.kernel.org/doc/html/latest/scheduler/sched-tuning.html)
+6. [perf-c2c(1) — Shared Data C2C/HITM Analyzer](https://man7.org/linux/man-pages/man1/perf-c2c.1.html)
+7. [Cgroup v2 — kernel.org](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html)
+8. [NUMA Memory Policy — kernel.org](https://www.kernel.org/doc/html/latest/admin-guide/mm/numa_memory_policy.html)

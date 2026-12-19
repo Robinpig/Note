@@ -224,8 +224,8 @@ static u_char ngx_http_server_build_string[] = "Server: " NGINX_VER_BUILD CRLF;
 
 | 值 | 实际发出的头 |
 | :-- | :-- |
-| `on`（默认） | `Server: nginx/1.31.6` |
-| `build` | `Server: nginx/1.31.6 <编译信息>` |
+| `on`（默认） | `Server: nginx/1.31.11` |
+| `build` | `Server: nginx/1.31.11 <编译信息>` |
 | `off` | `Server: nginx` |
 
 也就是说 **`off` 只是去掉版本号，`Server` 头依然存在**（错误页脚注里的版本也会消失）。想彻底不发这个头，得用 `more_set_headers`（headers-more 模块）或改源码。
@@ -329,4 +329,4 @@ nginx 1.31.0 引入了 `ngx_http_tunnel_module`（`tunnel_pass`），把 HTTP �
 4. [Module ngx_http_referer_module](https://nginx.org/en/docs/http/ngx_http_referer_module.html)
 5. [ModSecurity-nginx connector](https://github.com/owasp-modsecurity/ModSecurity-nginx)
 6. [OWASP Core Rule Set](https://coreruleset.org/)
-7. [nginx 源码：src/http/ngx_http_header_filter_module.c、modules/ngx_http_*](https://nginx.org/download/nginx-1.31.6.tar.gz)
+7. [nginx 源码：src/http/ngx_http_header_filter_module.c、modules/ngx_http_*](https://nginx.org/download/nginx-1.31.11.tar.gz)

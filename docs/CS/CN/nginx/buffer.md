@@ -2,7 +2,7 @@
 
 `ngx_buf_t` 与 `ngx_chain_t` 是 nginx 所有 I/O 的货币单位：模块之间、filter 链上下游、输出到 socket 或文件，传递的从来不是"响应内容"，而是一条 buf 链。理解它要回答四个问题：**一个 buf 怎么同时描述内存和文件**（双指针 + 标志位）、**chain 节点怎么分配回收**（pool 空闲链复用）、**发送前怎么按需拷贝**（`ngx_output_chain` 的 free/busy 缓冲池）、**发到哪算发完**（`update_sent` 的指针推进）。
 
-> 版本基线：nginx **1.31.6**，片段取自官方 tarball `src/core/ngx_buf.h`、`src/core/ngx_buf.c`、`src/core/ngx_output_chain.c`、`src/os/unix/ngx_linux_sendfile_chain.c`。
+> 基线：nginx **1.31.11**，片段取自官方 tarball `src/core/ngx_buf.h`、`src/core/ngx_buf.c`、`src/core/ngx_output_chain.c`、`src/os/unix/ngx_linux_sendfile_chain.c`。
 
 ## Data Structure
 
@@ -512,6 +512,6 @@ ngx_chain_update_sent(ngx_chain_t *in, off_t sent)
 
 ## References
 
-- [ngx_buf.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/core/ngx_buf.c)
-- [ngx_output_chain.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/core/ngx_output_chain.c)
+- [ngx_buf.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/core/ngx_buf.c)
+- [ngx_output_chain.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/core/ngx_output_chain.c)
 - [Inside NGINX: How We Designed for Performance & Scale](https://www.nginx.com/blog/inside-nginx-how-we-designed-for-performance-scale/)

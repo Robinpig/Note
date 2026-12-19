@@ -19,7 +19,7 @@ nginx 自己定义的一组状态码（`src/http/ngx_http_request.h:114`），�
 
 ## Error Log Keyword Reference Table
 
-每条都核实过 1.31.6 源码出处：
+每条都核实过 1.31.11 源码出处：
 
 | error_log 关键字 | 出处 | 原因与方向 |
 | :-- | :-- | :-- |
