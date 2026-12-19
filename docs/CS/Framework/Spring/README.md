@@ -75,7 +75,7 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 - [Modulith](/docs/CS/Framework/Spring/Modulith.md)：模块化单体（Modulith 2.0）。
 - [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)：springdoc-openapi 3.x。
 - [Migration](/docs/CS/Framework/Spring/Migration.md)：框架迁移与版本升级注意事项。
-- [AI](/docs/CS/Framework/Spring/AI.md)：Spring AI 集成。
+- [AI](/docs/CS/Framework/Spring/AI.md)：Spring AI 集成（1.x 时代概览）；2.1 源码级机制见 [Spring AI 深挖](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md)。
 
 ## Links
 

@@ -4,6 +4,12 @@ Agent loop 是 Hermes 的心脏：一个 turn = 一次用户消息从进入到 `
 
 > 版本基线：main @ `7bdd2f4`（2026-11-29）。纠偏：旧笔记的「34 个 turn_*.py 顺序阶段 / max_iterations=500」已过时——实际由 `_run_phase()` 分派，每个阶段返回 verdict（`.action` ∈ break/continue/return），`max_iterations` 默认 `sys.maxsize`。
 
+## Verdict loop at a glance
+
+一次 turn 就是一个 verdict 阶段机：外层 `run_conversation` 管出口边界，内层 `_run_conversation_turn` 用 `_LoopState` 承载全部循环局部，每个 `turn_*.py` 阶段函数只声明自己需要的入参、返回一个 verdict，`_run_phase()` 按参数名注入、按字段名回填。工具调用走虚线回路进入下一轮迭代，文本收尾走 finalize 出口：
+
+![Hermes AgentLoop verdict loop](/docs/diagrams/hermes_agentloop_verdict_loop.svg)
+
 ## Loop Shape
 
 `agent/AGENTS.md` 给出的收敛视图（同步循环 + 中断检查 + 预算 + one-turn grace call）：
@@ -96,6 +102,120 @@ while s.retry_count < s.max_retries:
         ...
 ```
 
+## Preflight gate
+
+`run_preflight_gate` 在每次 API 调用前按原顺序跑一条 guard 链，它比较的是**完整组装后的请求**而非裸 `messages`（后者不含 `api_content`、插件注入、prefill、MoA 上下文、临时 system 文本）：
+
+```python
+def run_preflight_gate(agent, *, request_pressure_tokens, ...):
+    v = PreflightGateVerdict(action="fallthrough", ...)
+    _runtime_context_error = _ollama_context_limit_error(agent, request_pressure_tokens)
+    if _runtime_context_error:
+        v.final_response = _runtime_context_error
+        v.failed = True
+        v._turn_exit_reason = "ollama_runtime_context_too_small"
+        append_message(messages, {"role": "assistant", "content": v.final_response})
+        v.api_call_count -= 1
+        agent._api_call_count = v.api_call_count
+        with suppress(Exception):
+            agent.iteration_budget.refund()
+        v.action = "break"
+        return v
+    ...
+    if (
+        _last_preflight_pressure is not None
+        and request_pressure_tokens >= _preflight_threshold
+        and not _compression_warrants_another_preflight_pass(
+            _last_preflight_pressure, request_pressure_tokens, _preflight_threshold
+        )
+    ):
+        # Stop proactive retries this turn without consuming the shared overflow-
+        # recovery budget; the provider's error handler may still compact.
+        v._preflight_compression_blocked = True
+    return run_preflight_compression(agent, v, compressor=_compressor, ...)
+```
+
+Ollama runtime context 太小时退款预算并 break；「压缩后进展不足」用 `_compression_warrants_another_preflight_pass` 判断，只封本轮的主动重试、不消耗共享 overflow 恢复预算。`_last_preflight_pressure` 在此消费后置 None，只由压缩 pass 重新 arm，避免拿旧数字比较。
+
+`run_tool_round` 在真正执行前有完整的护栏链（validate → expand local batches → cap delegate / dedup → normalize provider tool call ids → mixed-batch 保留全部 call 只 dispatch 有效者），核心不变量是 **persist-before-execute**：破坏性工具重启后 resume 必须看到已执行块，canonical append 失败就结束 turn，而不是从进程内状态跑工具。
+
+## State and budget
+
+`_LoopState` 是整轮唯一的可变状态载体——它把过去散落在循环体内的局部变量收敛成 dataclass 字段，`_run_phase()` 用反射把阶段函数声明的参数名映射到字段。**新增一个阶段只需加字段 + 声明参数，不用改调度器**。字段分三层（`agent/conversation_loop.py`）：
+
+```python
+class _LoopState:
+    # Fixed for the turn.
+    user_message: Any
+    system_message: Any
+    moa_config: Any
+    original_user_message: Any
+    conversation_history: Any
+    effective_task_id: Any
+    turn_id: Any
+    ...
+    # Turn-scoped state (rebound by the phases).
+    messages: Any
+    active_system_prompt: Any
+    current_turn_user_idx: Any
+    ...
+    # Per-iteration slots.
+    request_logger: Any
+    api_messages: Any
+    tools_for_api: Any
+    ...
+    retry_count: int = 0
+    finish_reason: str = "stop"
+    response: Any = None
+    assistant_message: Any = None
+```
+
+种子来自 `_CTX_FIELDS`——字段名去掉前导下划线从 `TurnContext` 取（`build_turn_context` 构造它），`_LoopState(... **{f.name: getattr(_ctx, f.name.lstrip("_")) ...})`。回填有两个例外：`action`/`result` 永远不写回状态（它们是控制信号），以及 `_LATCHED_VERDICT_FIELDS`——`handle_api_error` 的 `_provider_overflow_recovery_pending` 只能 latch True，不能清掉先前已 arm 的恢复标志。
+
+预算是**双口径**，别混为一谈：
+
+```python
+# run_agent.py — 默认无限（工具调用迭代次数）
+max_iterations: int = sys.maxsize,  # unlimited tool-calling iterations by default (shared with subagents)
+
+# agent/iteration_budget.py — 线程安全的 consume/refund 计数器
+class IterationBudget:
+    """Each AIAgent (parent or subagent) holds its own IterationBudget: the parent's
+    cap is max_iterations (default 500), each subagent's delegation.max_iterations
+    (default 50), so total iterations across parent + subagents can exceed the parent's cap."""
+    def consume(self) -> bool: ...   # 用满返回 False
+    def refund(self) -> None: ...    # execute_code（程序化工具调用）迭代退款
+```
+
+`agent.iteration_budget` 由 `IterationBudget(agent.max_iterations)` 初始化，所以默认是 `sys.maxsize`（无限）；docstring 里的 500/50 是**配置上限口径**，不是默认值。`begin_iteration` 里先 `api_call_count += 1`，再判断 grace——`_budget_grace_call`（由截断续写阶段 arm）消耗掉标志而不吃预算，保证耗尽后仍有一次**无工具**的收尾调用，无论是否发过 checkpoint 警告都不扩硬预算。另有 `restart_count` 跨迭代存活（不像 `retry_count` 每轮归零），防止 redirect/压缩/重建反复 arm restart 导致无限退款、长期占住 turn lease。
+
+## Exit envelope
+
+`run_conversation` 是每个出口的统一信封——成功、partial/error、interrupt、retry 耗尽、tool-limit、preflight 超时、codex runtime 全部经它，保证 `{turn_id, current_turn_user_idx}` 与它寻址的 `messages` 在每次历史改写（包括 turn 后微压缩）之后一起盖章：
+
+```python
+def run_conversation(agent, user_message, ...):
+    from agent.turn_context import export_current_turn_boundary
+    from agent.turn_finalizer import fence_result_reply, settle_held_final
+    from agent.prompt_cache_lifecycle import end_turn_prompt_cache_warming
+    with native_turn_images(user_message):
+        try:
+            result = _run_conversation_turn(agent, user_message, ...)
+        finally:
+            end_voice_turn_route(agent)
+            # Every turn exit (early returns included): a machine session stops warming;
+            # a chat a person types into keeps its keep-alive budget while idle.
+            end_turn_prompt_cache_warming(agent)
+    fence_result_reply(result)
+    lead_failed_turn_with_primary_auth(agent, result)
+    settle_held_final(agent, result)
+    result = export_current_turn_boundary(agent, result, user_message)
+    ...
+    return result
+```
+
+`fence_result_reply` 防 result 被重复消费，`settle_held_final` 执行 hold_stream transform 的延迟最终稿，`export_current_turn_boundary` 盖边界，`_close_durable_failed_turn` 关掉失败 turn 的 durable 记录。
+
 ## Message-Flow Invariants
 
 所有改动都对着这三条审（`agent/AGENTS.md` 原文）：
@@ -137,6 +257,8 @@ _RAW_INLINE_TOOL_EXECUTORS: dict[str, InlineToolExecutor] = {
 ## References
 
 - [Hermes AgentLoop 实现（agent/conversation_loop.py, main）](https://github.com/NousResearch/hermes-agent/blob/main/agent/conversation_loop.py)
+- [Hermes 迭代预算（agent/iteration_budget.py, main）](https://github.com/NousResearch/hermes-agent/blob/main/agent/iteration_budget.py)
+- [Hermes Preflight gate（agent/turn_preflight_gate.py, main）](https://github.com/NousResearch/hermes-agent/blob/main/agent/turn_preflight_gate.py)
 - [Hermes agent/ 开发规范（AGENTS.md）](https://github.com/NousResearch/hermes-agent/blob/main/agent/AGENTS.md)
 - [Hermes Agent Loop 开发文档](https://hermes-agent.nousresearch.com/docs/developer-guide/agent-loop)
 - [Hermes Context Compression and Caching](https://hermes-agent.nousresearch.com/docs/developer-guide/context-compression-and-caching)
