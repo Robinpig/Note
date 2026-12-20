@@ -6,7 +6,7 @@
 
 第二个反直觉的点更关键：**nginx 并不理解 gRPC**。全源码 grep `grpc-status` 与 `grpc-message` **零命中**——它不解析 gRPC 的「1 字节压缩标志 + 4 字节长度」消息帧，也不解释状态码。gRPC 消息体对它来说只是 HTTP/2 DATA 帧里的不透明 payload，`grpc-status` 只是普通的 HTTP/2 **trailer**，被原样透传。所谓「nginx 支持 gRPC」，准确说法是「nginx 支持把 HTTP/2 双向流和 trailer 正确转发」。这一点决定了很多行为边界，后文会反复用到。
 
-本文事实基于 **nginx 1.31.6** 源码（`src/http/modules/ngx_http_grpc_module.c`，5344 行）逐条核实。
+本文事实基于 **nginx 1.31.11** 源码（`src/http/modules/ngx_http_grpc_module.c`，5344 行）逐条核实。
 
 ### Quick Start
 

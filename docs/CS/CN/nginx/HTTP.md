@@ -36,20 +36,15 @@ ngx_http_init_connection(ngx_connection_t *c)
 
 解析链路：
 
-```dot
-digraph parse {
-    rankdir=TB;
-    node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=10];
+<div style="text-align: center;">
 
-    wait [label="ngx_http_wait_request_handler\n等第一个字节"];
-    line [label="ngx_http_process_request_line\nngx_http_parse_request_line"];
-    hdr  [label="ngx_http_process_request_headers\nngx_http_parse_header_line"];
-    vs   [label="ngx_http_set_virtual_server\n按 Host 选 server", fillcolor="#fdf1e0"];
-    proc [label="ngx_http_process_request\n→ ngx_http_handler → run_phases"];
+![请求行与请求头的解析链路](./img/http-parse-chain.svg)
 
-    wait -> line -> hdr -> vs -> proc;
-}
-```
+</div>
+
+<p style="text-align: center;">
+图 1. 请求行与请求头的解析链路；`set_virtual_server` 之后才能确定由哪个 server 处理。
+</p>
 
 `ngx_http_handler()` 决定从哪个阶段开始跑，这是"外部请求"与"内部重定向"的分水岭：
 
@@ -343,6 +338,76 @@ keepalive_time 1h;           # 单连接最长存活时间（1.19.10+）
 
 这层「连接复用」完全建立在 TCP 之上：空闲超时关闭、`Connection: close` 后的 FIN 挥手，都对应内核的连接状态机；`worker_connections` 与 `somaxconn` 一起决定到底能挂住多少这样的连接，见 [TCP](/docs/CS/OS/Linux/net/TCP/TCP.md)。
 
+## Early Hints (103)
+
+`early_hints`（1.29.0 起，`http`/`server`/`location`）决定**上游发来的 `103 (Early Hints)` 在什么条件下透给客户端**。它自己不会生成 103，只是一个放行开关：
+
+```nginx
+map $http_sec_fetch_mode $early_hints {
+    navigate  $http2$http3;      # 仅浏览器导航 + h2/h3 时透传
+}
+
+location / {
+    early_hints $early_hints;     # 值为空或 "0" 时丢弃 103
+    proxy_pass http://backend;
+}
+```
+
+关键点：**103 是原样透传的**，nginx 不解析其中的 `Link` 头。预加载哪几个资源完全由上游决定，nginx 侧只能控制"透不透"。这也意味着它只对 `proxy_pass` 类上游有意义，静态文件服务没有 103 可透。
+
+## Request Body Early Read (1.31.5)
+
+`client_body_early_read string ...;`（`http`/`server`）让 nginx **在读完请求头后立刻开始读请求体**，而不是等 content handler 主动来要。判断条件同样是"至少一个字符串参数非空且不为 `0`"：
+
+```nginx
+map $http_content_type $is_json {
+    application/json  1;
+}
+
+server {
+    client_body_early_read  $is_json;
+    client_max_body_size    256;
+    client_body_buffer_size 256;
+}
+```
+
+三条硬限制（官方明确写出）：
+
+- 与**无缓冲读请求体**的模块不兼容，如 `ngx_http_grpc_module`
+- 与**把请求体落盘**的模块不兼容，如 `ngx_http_dav_module`
+- 早读模式下 `client_body_in_file_only` 被忽略
+
+## JSON Body to Variables (1.31.5)
+
+`ngx_http_json_module` 把**变量里的 JSON 文档**按路径取值、落成 nginx 变量——不用 Lua、不用 njs，就能在 `proxy_set_header`、`map`、`log_format` 里直接引用请求体里的字段。**非默认模块**，需要 `--with-http_json_module`。
+
+```nginx
+http {
+    json_max_depth 8;                          # 默认 32，允许 1~256
+
+    json_set $req_id    $request_body request.id;
+    json_set $enabled   $request_body settings.enabled;
+    json_set $first_tag $request_body tags[0];
+}
+```
+
+路径语法（左列是配置里写的，右列是取到的位置）：
+
+| 写法 | 含义 |
+| :-- | :-- |
+| `a.b.c` | 逐层取对象成员 |
+| `tags[0]` | 数组按 0 基下标 |
+| `'["a.b.com"]'` | 成员名为空、或含 `.` `/` `[` `]` 时，必须写成 JSON 字符串 + 方括号，且**整个参数要加引号** |
+| `'obj["a.b"].c[2]'` | 两种写法可以混用 |
+
+取值规则里有几条容易误判：
+
+- **每个请求只解析一次**，无论从同一文档里取多少个变量；解析发生在第一次访问任一变量时
+- 字符串值**去转义**后存入；数字、布尔、`null` 按文档原文存；路径指向对象或数组时，存的是**含大括号/方括号的整段文本**
+- 成员不存在 → 该变量「不存在」；源变量为空、不存在、或**不是合法完整的 JSON** → 从该源取出的**所有**变量一起判为不存在
+
+两个配合上的坑：`$request_body` 只有在请求体被读过之后才有值，纯 `return` 或静态文件场景它是空的，因此典型用法是搭 `client_body_early_read`（见上一节）或 `proxy_pass`；`json_max_depth` 超限的文档按**非法**处理而不是截断，症状就是变量集体 not found。
+
 ## HTTP/2
 
 HTTP/2 由 `ngx_http_v2_module` 实现（1.9.5 起），启用方式在 1.25.1 之后改成了独立指令：
@@ -455,5 +520,5 @@ location = /mirror {
 2. [Module ngx_http_v2_module](https://nginx.org/en/docs/http/ngx_http_v2_module.html)
 3. [Module ngx_http_v3_module](https://nginx.org/en/docs/http/ngx_http_v3_module.html)
 4. [Module ngx_http_mirror_module](https://nginx.org/en/docs/http/ngx_http_mirror_module.html)
-5. [nginx 源码：src/http/ngx_http_request.c、ngx_http_core_module.c、ngx_http.c](https://nginx.org/download/nginx-1.31.6.tar.gz)
+5. [nginx 源码：src/http/ngx_http_request.c、ngx_http_core_module.c、ngx_http.c](https://nginx.org/download/nginx-1.31.11.tar.gz)
 6. [HTTP/2 in NGINX](https://www.nginx.com/blog/http2-module-nginx/)

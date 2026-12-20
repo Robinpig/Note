@@ -37,54 +37,31 @@ http {
 
 ## Three Components
 
-```dot
-digraph cache_arch {
-    rankdir=TB;
-    node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=10];
+缓存不是"worker 里一个 hash 表"那么简单：它由三类实体协作，理解它们的分工是理解后面状态机的前提。
 
-    worker [label="worker 进程\n读写缓存、回源、落盘"];
-    shm [label="共享内存 keys_zone\n红黑树（按 key 查）\n+ LRU 队列（淘汰）", fillcolor="#fdf1e0"];
-    disk [label="磁盘文件\nMD5 命名的缓存文件\nlevels 分层目录"];
-    loader [label="cache loader\n启动后扫描磁盘建立索引\n完成后退出", fillcolor="#e8f0e4"];
-    manager [label="cache manager\n周期性清理、控制 max_size", fillcolor="#e8f0e4"];
+<div style="text-align: center;">
 
-    worker -> shm [label="查找/插入"];
-    shm -> disk [label="指向文件"];
-    worker -> disk [label="读文件（sendfile）\n写临时文件后 rename"];
-    loader -> shm [label="重建索引"];
-    manager -> disk [label="删除过期文件"];
-    manager -> shm [label="摘除节点"];
-}
-```
+![缓存的三个组成部分](./img/cache-architecture.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 缓存由 worker、共享内存索引与磁盘文件三部分组成，loader/manager 是两个辅助进程。
+</p>
 
 ## State Machine
 
 一次请求在缓存侧的判定发生在 `ngx_http_upstream_cache()` 与 `ngx_http_file_cache_open()` 之间：
 
-```dot
-digraph cache_flow {
-    rankdir=TB;
-    node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=10];
+<div style="text-align: center;">
 
-    start [label="ngx_http_file_cache_open"];
-    exists [label="共享内存里有这个 key 吗？"];
-    fresh [label="文件存在且未过期 → HIT"];
-    expired [label="已过期"];
-    miss [label="没有 → MISS（回源并写缓存）"];
-    stale [label="上游不可用 → 送旧内容 STALE"];
-    updating [label="有别人正在回源\n→ UPDATING（等待或送旧）"];
-    reval [label="上游返回 304 → REVALIDATED"];
+![缓存状态流转](./img/cache-state-flow.svg)
 
-    start -> exists;
-    exists -> fresh [label="有"];
-    exists -> miss [label="无"];
-    fresh -> reval [label="开启 revalidate\n发条件请求"];
-    expired -> stale [label="use_stale 允许"];
-    expired -> miss;
-    miss -> updating [label="cache_lock 已开\n且别人持有锁"];
-    stale -> updating;
-}
-```
+</div>
+
+<p style="text-align: center;">
+图 2. 一次请求在缓存侧的判定路径与 <code>$upstream_cache_status</code> 的取值来源。
+</p>
 
 ### Seven Cache States
 
@@ -346,4 +323,4 @@ min_free          = 0;
 1. [Module ngx_http_proxy_module — proxy_cache](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache)
 2. [NGINX Content Caching](https://docs.nginx.com/nginx/admin-guide/content-cache/content-caching/)
 3. [A Guide to Caching with NGINX](https://www.nginx.com/blog/nginx-caching-guide/)
-4. [nginx 源码：src/http/ngx_http_file_cache.c、ngx_http_upstream.c](https://nginx.org/download/nginx-1.31.6.tar.gz)
+4. [nginx 源码：src/http/ngx_http_file_cache.c、ngx_http_upstream.c](https://nginx.org/download/nginx-1.31.11.tar.gz)

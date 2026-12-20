@@ -154,6 +154,8 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 ## Subsystem Notes
 
+**记忆机制总览**从 [Memory](/docs/CS/AI/LLM/Agent/Product/Pi/Memory.md) 入手：Pi 没有单一 memory 子系统，`memory` 字样几乎全是 `InMemory*` 反记忆实现；真正的"记住"由会话树、上下文投影、压缩摘要、上下文文件、扩展持久化 entry 五类载体分工完成，且生产路径**无跨会话长期记忆**。它是把 [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md) / [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md) / [Durable](/docs/CS/AI/LLM/Agent/Product/Pi/Durable.md) 串成一个框架的总览页。
+
 **Agent 主循环（原理）**从 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) 入手：两层循环如何咬合、工具批次的并发/终止、steering/follow-up/abort 三种队列语义、为何没有最大轮数保护——这是理解其余机制的总钥匙。
 
 **日常交互**从 [Interaction](/docs/CS/AI/LLM/Agent/Product/Pi/Interaction.md) 入手：`@` 引用与图片粘贴、`!`/`!!` 两条 Shell 前缀（注意每条命令都是独立进程，旧文「持久化 Shell」已不成立）、可自定义的命名快捷键体系、七档思考级别与模型切换、steering/follow-up 两种排队语义。

@@ -91,9 +91,32 @@ Skill 的 staleness 由确定性 pass 维护（不是 LLM 决定），详见 [Sk
 - **Skill bundles** 让多个 Skill 以别名打包复用。
 - **Periodic scheduler** 全进程单一定时器（`cron/scheduler.py`），驱动 curator 的 7 天 interval 与后台维护。
 
+## Trade-offs
+
+两条引擎的闭环、门控与优缺点一览（SVG 可在浏览器打开，另有同目录 HTML 交互版）：
+
+![Evolve 双引擎闭环与优缺点](/docs/diagrams/hermes_evolve_loop_content_a3de1ecd4a6edae5322adb6fe0b07df7.svg)
+
+### Advantages
+
+- **缓存与成本控制**：同模型 review fork 与父会话在 system prompt / `tools[]` 上字节级一致，共享 `session_id` 前缀复用 prompt cache；输入预算取上下文窗口的 75%、上限 600k。异模型 routed 才退化为 `_digest_history`（保留最近 24 条、更早压成合成摘要）。
+- **强隔离**：fork 完全 detach 持久化（不写 state.db、不跑 external memory provider）；压缩 detach fail-closed——`bind_session_state` 失败就保持压缩禁用，避免写回父会话。写工具 deny、只读工具白名单、自主维护走 `skill_manage` 校验；非交互下 `_bg_review_auto_deny` 把危险命令判 deny、`_bg_review_skip_secret` 跳过密钥弹窗，避免死锁。
+- **确定性护栏**：curator 是纯函数状态机——pinned / cron 引用 / locked 的 skill 跳过、`use_count==0` 且新近活动的 skill 不归档、首次见到先 seed 时钟、配置值 <1 回退默认；支持 dry-run 只报告不变更。
+- **可观测与路由**：verbose action 汇总、usage/cost 日志、结果分类为 none/skill/memory/skill+memory；managed local llama-server 后端 defer 到机器空闲，不占用户 GPU。
+
+### Risks
+
+- **写入质量依赖 auxiliary 模型**：review 判断写什么，prompt 要求 "Be ACTIVE"（多数会话都该有 skill 更新），可能产生噪音；`_LESSON_LAYER_BLOCK` 的存在正说明实际出现过 hoarding 倾向。
+- **门控交织、排障困难**：feature flag / delegate depth / finite turn / safe worker / idle defer / approval 多层 early-return，多处只 log 或静默 return。
+- **护栏与模型能力曾错配**：历史上 deny `read_file` / `search_files` 触发 denial storm（某部署 2 天约 142 次 deny + 204 次 read-before-write 拒绝），几乎饿死 self-improvement loop。
+- **固定阈值可能误伤**：14/30 天不能适配高频迭代的 skill，pinned / locked 需人工标记。
+- **整合默认关闭**：`consolidate` 默认 OFF，知识合并需手动触发，Skill 库可能碎片化。
+- **缓存一致性脆弱**：换模型或路由即 cache 冷 + digest 有损，成本与效果双退化。
+- **默认无人工审批**：引擎一 review 没有 dry-run（只有 curator 有），自主写入缺少默认关卡。
+
 ## Boundary
 
-Evolve 改的是 Harness 层，属于 [Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) 的「上下文/记忆进化 + 轻量结构进化」。可靠 Evolve Loop 仍需治理：review 写什么由 auxiliary 模型判断，可能写入噪音；curator 的确定性 staleness 阈值（14/30 天）是防误伤护栏。它**不更新权重**。
+Evolve 改的是 Harness 层轻量结构，**不更新模型权重**，属于 [Self-Evolving](/docs/CS/AI/LLM/Agent/Practice/Self-Evolving.md) 的「上下文/记忆进化 + 轻量结构进化」。具体利弊权衡见上文 Trade-offs。
 
 ## Links
 

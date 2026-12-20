@@ -4,9 +4,7 @@ AgentScope Java 是 AgentScope 的 **Java 实现**，仓库 `agentscope-ai/agent
 
 必须先说清一个容易混淆的前提：**agentscope-java 与 agentscope 是同一家族下用不同编程语言开发的两个独立框架**，不是同一个项目的语言绑定，也不是 Python 版的移植层。两者共享 AgentScope 品牌、模型无关（model-agnostic）的思路与 ReAct 主循环这些核心思想，但代码库、API 形态、工程约定完全独立：Python 版是 `async` / `AsyncGenerator` 世界，Java 版是 Reactor 的 `Mono` / `Flux` 世界；Python 版把一切能力塞进单一 `Agent` 类，Java 版拆成 `ReActAgent`（基础循环）与 `HarnessAgent`（工程能力装配）两层。读 Python 版笔记建立的直觉在这里只能复用一半，**差异部分正是本笔记要记录的主体**。
 
-本笔记以官方文档 **v2 线**为基准，版本事实：JDK 17+（`pom.xml` `<java.version>17`）、Maven 3.9+；GA 线最新 **v2.0.5**（commit `5df96ea7`，2026-11-14 发布，订正了此前「v2.0.4 为最新」的记载；仓库另有 `v2.1.0-beta2` 的 beta 标签，不计入 GA）。本枢纽及其余分册的事实来源仍是**本地 `v2.0.4` 源码树逐包核对**（`/Users/robin/Projects/agentscope-java`，git tag `v2.0.4`）+ 官方文档站（v2 中文文档全量抓取）+ GitHub 仓库元数据 + Maven Central 坐标；新增的 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 单独锚定 `v2.0.5`，因 `middleware` 包的四个文件在两版间 blob SHA 完全一致，两处结论可互认。凡涉及类名、方法签名、默认值、枚举值的地方，一律以源码为准，文档与源码冲突时以源码为准并在文中标注。
-
-本笔记采用「枢纽 + 分册」结构，与 Python 版 AgentScope 家族的分册惯例对齐（主笔记 + 分册同目录，分册不带文件名前缀）。各专题已拆为独立分册（均基于本地 `v2.0.4` 源码逐包核对，统一放在 `AgentScopeJava/` 子目录）。各分册由哪里接手、按什么顺序读，见下文 [How to Read the Subsystem Notes](#how-to-read-the-subsystem-notes)。
+> 版本事实： **v2.0.5**（commit `5df96ea7`，2026-11-14 发布）
 
 ## Modules And Versions
 

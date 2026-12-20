@@ -308,7 +308,7 @@ if (UserContext.getUserRole().equals("ROLE_ADMIN")) {
 
 实例级配置走 `ConfigController.publishConfig()`，管理员使用 `insertOrUpdate(identify, true, config)`。`identify` 非空时写入 `config_instance`，空且需要通知时会为缓存中的在线实例生成实例配置。全局配置与实例配置的读取优先级由 `findConfigRecentInfo()` 决定。
 
-管理员全局更新传入的 `isChangeNotice=false`，因此不会在写入时主动发布本地变更事件。更关键的是，`Md5ConfigUtil.compareMd5()` 最终调用 `ConfigCacheService.isUpdateData()`；缓存已存在时只返回缓存 MD5，不会重新查询数据库。因此全局更新在同一 Server JVM 内可能不会唤醒既有长轮询，需要显式清理缓存、发布事件或重启 Server 才能保证发现。审批通过后的最终发布同样要检查通知路径，不能假设「数据库更新完成」等于「所有客户端立即生效」。
+管理员全局更新传入的 `isChangeNotice=false`，因此不会在写入时主动发布本地变更事件。更关键的是，`Md5ConfigUtil.compareMd5()` 最终调用 `ConfigCacheService.isUpdateData()`；缓存已存在时只返回缓存 MD5，不会重新查询数据库。因此这条全局更新路径在同一 Server JVM 内可能不会唤醒既有长轮询，需要显式清理缓存、发布事件或重启 Server 才能保证发现。作为对照，实例级管理员发布与审批通过后的实例修改都使用 `insertOrUpdate(identify, true, config)`，会写入实例配置并发布事件；风险主要集中在 `ThreadPoolServiceImpl` 的管理员全局更新分支，不能把所有控制台写入口一概视为同一通知语义。
 
 ### Long Polling and MD5
 

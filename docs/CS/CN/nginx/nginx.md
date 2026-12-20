@@ -2,24 +2,6 @@
 
 [nginx](https://nginx.org/en/)（`engine x`）是 Igor Sysoev 于 2002 年开始编写、2004 年开源的 HTTP 服务器与反向代理，最初是为了解决 C10K 问题：同样一台机器，Apache 的 `prefork` 模型在几千并发连接时内存与上下文切换开销就压垮了系统，而 nginx 用**一个单线程事件循环 + 少量进程**就能稳住数万长连接。今天它的角色早已超出 Web Server：反向代理、负载均衡、API 网关、静态资源与缓存层、TLS 终结点，以及通用的 TCP/UDP（`stream`）与邮件（`mail`）代理。
 
-> [!NOTE]
-> **版本基线：1.31.6 mainline / 1.30.5 stable**（2026-10 逐篇核实，解官方 tarball 后 Grep 取默认值，**别凭印象**）。
-> 本目录各专题页的默认值均以本页基线为准；导航以本页为唯一枢纽。
->
-> **最容易记错的几条**（默认值与直觉相反）：
-> - `accept_mutex` 默认 **off**；抢accept 的优先级是 reuseport > accept_mutex > EPOLLEXCLUSIVE > 普通
-> - upstream `keepalive` 自 **1.29.7 起默认开启**（连接池 32），**要关必须显式写 `keepalive 0`**
-> - `server` 的 `max_fails` 默认 **1**（不是 0）；`ssl_session_cache` 默认 **none**（**不等于 off**）
-> - `proxy_ssl_verify` 默认 **off**；`limit_req_status` 默认 **503**
-> - **开源版没有** `slow_start` / `queue` / `state` / `proxy_cache_purge` / `health_check`（这些是 Plus 版）
-> - `init_master` / `init_thread` / `exit_thread` **从未被调用**（配置写了不生效）
->
-> **stream / mail 是平行实现，不是 http 的子集**：stream **没有** loc_conf/rewrite/location，也不支持 sticky/ip_hash/keepalive；同端口 http+stream 的冲突 `nginx -t` **不报错**。mail 没有 phase/变量/access_log，认证只能 `auth_http` 且**忽略 HTTP 状态码**（只看 `Auth-Status`）。
->
-> **实测行为**（与直觉相反，值得单独记）：`worker_connections` 不足**不会启动失败**，而是走 `ngx_drain_connections()`；`access_log buffer=` 攒满或 reload 才落盘；无 `nodelay` 的 `limit_req` 在并发 < burst 时**只延迟不拒绝**。
->
-> **`ngx_shmtx` 不用 futex** —— 是原子 CAS + 指数退避自旋 + POSIX 信号量，在 `src/core/ngx_shmtx.c`。
-
 nginx 快的原因不是某一个魔法优化，而是一组彼此咬合的设计选择：
 
 | 设计 | 带来的直接后果 |
@@ -30,7 +12,33 @@ nginx 快的原因不是某一个魔法优化，而是一组彼此咬合的设�
 | 零拷贝链路 | `sendfile`、`aio`、`directio`、`accept4`、`TCP_CORK` 全部按平台能力启用 |
 | 模块化的流水线 | 阶段（phase）+ 过滤链（filter chain），第三方能力以模块挂载而非改核心 |
 
-> 版本基线（2026-10 核对）：**stable 1.30.5 / mainline 1.31.6**。下文所有源码事实均取自 `nginx-1.31.6`。奇数版本是主线，偶数版本是稳定版；新特性先出现在主线，稳定版只收 bugfix。写笔记与做方案时务必先确认落地的那个版本号，因为 nginx 有大量"默认值悄悄改变"的历史（见 [Common Pitfalls](#common-pitfalls)）。
+> [!NOTE]
+> **基线：1.31.11（mainline）/ 1.30.9（stable）。** 奇数版本是主线，偶数版本只收 bugfix，新特性先进主线。本页与各专题页的默认值、行号均以此版本实测；但涉及**历史**的表述——CVE 的修复版本、「某版本已修 X」——按当时版本原样记录，不随基线改写（否则会把历史读成现在）。
+>
+> **读之前先校准几处直觉**（默认值常与传言相反，细节见 [Common Pitfalls](#common-pitfalls) 与各专题页）：
+> - `server` 的 `max_fails` 默认 **1**，不是 0——单个节点的失败比多数人以为的更早被判定
+> - `ssl_session_cache` 默认 **none**，**不等于 off**；不写 `shared:` 就退化成每 worker 各自缓存
+> - `proxy_ssl_verify` 默认 **off**——回源 TLS 默认**不校验证书**
+> - **开源版没有** `slow_start` / `queue` / `state` / `proxy_cache_purge` / `health_check`（均属 Plus）
+> - `init_master` / `init_thread` / `exit_thread` **从未被调用**，写了也不生效
+> - `worker_connections` 不足**不会启动失败**，而是走 `ngx_drain_connections()` 回收连接；`access_log buffer=` 要攒满或 reload 才落盘
+> - **`stream` / `mail` 是平行实现，不是 http 的子集**：stream 没有 loc_conf/rewrite/location，同端口 http+stream 混用 `nginx -t` 不报错
+> - `ngx_shmtx` 不用 futex——原子 CAS + 指数退避自旋 + POSIX 信号量
+
+### New Capabilities Since 1.29
+
+1.29 之后陆续进场的一批能力，不少是把以前只有 Plus 才有的东西放进开源版。它们散在各分册里，这里按进场顺序列一张索引，「起始版本」一列回答的是「这东西从哪版开始能用」：
+
+| 能力 | 起始版本 | 落点 |
+| :-- | :-- | :-- |
+| `location $var` 谓词匹配 | 1.31.5 | [config](/docs/CS/CN/nginx/config.md) |
+| Control API（master 进程的 REST 接口） | 1.31.5 | [practice](/docs/CS/CN/nginx/practice.md) |
+| `client_body_early_read` 提前读请求体 | 1.31.5 | [HTTP](/docs/CS/CN/nginx/HTTP.md) |
+| `ngx_http_json_module` 请求体 JSON 取变量 | 1.31.5 | [HTTP](/docs/CS/CN/nginx/HTTP.md) |
+| `early_hints` 透传 103 Early Hints | 1.29.0 | [HTTP](/docs/CS/CN/nginx/HTTP.md) |
+| `ssl_ech_file`（ECH，需 OpenSSL 4.0+） | 1.29.4 | [tls](/docs/CS/CN/nginx/tls.md) |
+| `ssl_certificate_compression` 证书压缩 | 1.29.1 | [tls](/docs/CS/CN/nginx/tls.md) |
+| upstream 侧 sticky 会话 | 1.29.6 | [upstream](/docs/CS/CN/nginx/upstream.md) |
 
 生态与竞品：
 
@@ -44,22 +52,6 @@ nginx 快的原因不是某一个魔法优化，而是一组彼此咬合的设�
 | Envoy / [Pingora](/docs/CS/CN/Pingora.md) | 云原生 / Rust 时代的新一代代理，xDS 动态配置、HTTP/2 上游为一等公民 |
 
 各代代理的系统性对比（nginx / HAProxy / Envoy / Caddy / Pingora）单独成篇：[compare](/docs/CS/CN/nginx/compare.md)。
-
-### Notes Navigation
-
-本目录以本文为唯一枢纽：先读本文建立「事件驱动 + 多进程 + 内存池 + 模块化流水线」的整体框架，再按工作需要下沉专题。
-
-**机制层**回答「nginx 为什么快」：[event](/docs/CS/CN/nginx/event.md) 讲事件循环、accept 与惊群、定时器，是理解单 worker 维持数万连接的根；[memory](/docs/CS/CN/nginx/memory.md) 讲连接与请求背后的内存池、共享内存与 slab 分配；[HTTP](/docs/CS/CN/nginx/HTTP.md) 把一个请求拆成 11 个阶段与过滤链；[stream](/docs/CS/CN/nginx/stream.md) 是与 http 平行、不共享 location/rewrite 语法的四层代理实现，同端口混用二者时 `nginx -t` 不报错，排障必读。
-
-四个机制另有源码级深潜：[threadpool](/docs/CS/CN/nginx/threadpool.md) 讲 `aio threads` 的任务队列、线程循环与 eventfd 完成路径，[buffer](/docs/CS/CN/nginx/buffer.md) 讲 buf 标志位、output chain 的拷贝-or-直通决策与 free/busy 复用，[slab](/docs/CS/CN/nginx/slab.md) 讲共享内存分区分配的页描述符编码与 shmtx 的自旋+信号量两级锁，[parser](/docs/CS/CN/nginx/parser.md) 讲请求行/头行的可中断状态机与 large header buffer 的指针平移。
-
-**配置层**是日常接触最多的部分：[config](/docs/CS/CN/nginx/config.md) 建立上下文、location 匹配与变量的心智模型，[tls](/docs/CS/CN/nginx/tls.md) 管握手、会话复用与回源加密，[log](/docs/CS/CN/nginx/log.md) 管日志格式、缓冲与 error_log——排障时这三页使用频率最高。
-
-**数据面**决定流量实际怎么走：[upstream](/docs/CS/CN/nginx/upstream.md) 覆盖负载均衡算法、重试与长连接，[cache](/docs/CS/CN/nginx/cache.md) 覆盖缓存状态机与击穿防护，两者共同决定后端压力与源站命中率。
-
-**协议扩展**里，[http3](/docs/CS/CN/nginx/http3.md) 讲 QUIC 传输、连接迁移与 0-RTT，[grpc](/docs/CS/CN/nginx/grpc.md) 讲 HTTP/2 上游的流式与重试语义，[mail](/docs/CS/CN/nginx/mail.md) 讲 SMTP/POP3/IMAP 代理的 auth_http 认证，[njs](/docs/CS/CN/nginx/njs.md) 提供不引第三方依赖的官方 JS 脚本能力。
-
-**工程层**面向落地与协作：[module](/docs/CS/CN/nginx/module.md) 写 C 模块，[practice](/docs/CS/CN/nginx/practice.md) 管灰度发布与优雅下线，[security](/docs/CS/CN/nginx/security.md) 汇总访问控制、限流与签名 URL，[troubleshooting](/docs/CS/CN/nginx/troubleshooting.md) 是状态码与日志关键字对照的故障剧本，[recipes](/docs/CS/CN/nginx/recipes.md) 是可直接抄的配置集，[benchmark](/docs/CS/CN/nginx/benchmark.md) 用实测数据给前面所有结论兜底。
 
 ### Quick Start
 
@@ -113,32 +105,21 @@ nginx -s reopen          # SIGUSR1：重开日志文件（配合 logrotate）
 kill -USR2 $(cat /run/nginx.pid)   # 热升级：换成新二进制而不中断服务
 ```
 
+上面是最小骨架。缓存、限流、灰度、TLS 落地的完整配置组合可以直接抄 [recipes](/docs/CS/CN/nginx/recipes.md)。
+
 ### Request Lifecycle
 
 理解 nginx 最快的方式是把一次请求从头到尾走一遍。下图是主干路径，每个节点都能展开成一整篇笔记：
 
-```dot
-digraph request_lifecycle {
-    rankdir=TB;
-    node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=10];
+<div style="text-align: center;">
 
-    kernel [label="内核：SYN → 完成握手 → 放入 accept 队列", fillcolor="#e8f0e4"];
-    accept [label="worker: ngx_event_accept\naccept4() + 取空闲 connection"];
-    init   [label="ngx_http_init_connection\n设置读事件为 wait_request"];
-    parse  [label="解析请求行 + 请求头\nngx_http_process_request"];
-    vs     [label="按 Host 选 server\nngx_http_set_virtual_server"];
-    phases [label="11 个 HTTP 阶段\nngx_http_core_run_phases", fillcolor="#fdf1e0"];
-    loc    [label="FIND_CONFIG：location 匹配\n切换 r->loc_conf"];
-    content[label="CONTENT：proxy_pass / static\n可能产生 upstream 子请求", fillcolor="#fdf1e0"];
-    up     [label="upstream：选 peer → 建立连接\n→ 发请求 → 收响应"];
-    filter [label="过滤链：header → body\n→ write filter → sendfile"];
-    log    [label="LOG 阶段：写 access_log"];
-    ka     [label="keepalive 或 lingering close"];
+![一次请求在 nginx 内部的主干路径](./img/request-lifecycle.svg)
 
-    kernel -> accept -> init -> parse -> vs -> phases -> loc -> content -> up -> filter -> log -> ka;
-    ka -> parse [label="keepalive：复用连接", style=dashed];
-}
-```
+</div>
+
+<p style="text-align: center;">
+图 1. 一次请求从 accept 到 keepalive 的主干路径，橙底为框架内置阶段，紫底为上游交互。
+</p>
 
 这条链路上有四个"分叉点"最值得投入时间，它们各自对应一篇专题笔记：
 
@@ -156,10 +137,10 @@ digraph request_lifecycle {
 | 目录 | 内容 |
 | :-- | :-- |
 | `core` | 基础数据结构（`ngx_queue_t` / `ngx_rbtree_t` / `ngx_radix_tree_t` / `ngx_hash_t`）、内存池、buf/chain、配置解析、`ngx_cycle_t` |
-| `event` | 事件循环抽象与各平台实现（`modules/ngx_epoll_module.c`、`ngx_kqueue_module.c` …）、`accept`、定时器、线程池 |
+| `event` | 事件循环与各平台实现（`modules/ngx_epoll_module.c`、`ngx_kqueue_module.c` …）、`accept`、定时器、线程池。accept 竞争与定时器的实现见 [event](/docs/CS/CN/nginx/event.md) |
 | `http` | HTTP 框架（`ngx_http_request.c` / `ngx_http_core_module.c`）、`modules/` 下是所有官方 HTTP 模块、上游与缓存 |
-| `stream` | 四层（TCP/UDP）代理框架 |
-| `mail` | 邮件代理（SMTP/POP3/IMAP） |
+| `stream` | 四层（TCP/UDP）代理框架——与 http **平行**，不共享 location/rewrite 语法，见 [stream](/docs/CS/CN/nginx/stream.md) |
+| `mail` | 邮件代理（SMTP/POP3/IMAP），认证只能靠 `auth_http`，见 [mail](/docs/CS/CN/nginx/mail.md) |
 | `os` | 平台适配层，`os/unix/` 与 `os/win32/` |
 | `misc` | 少量杂项（如 `ngx_cpp_test_module`） |
 
@@ -381,6 +362,8 @@ ngx_process_events_and_timers(ngx_cycle_t *cycle)
 - 旧 worker 的退出时机取决于它手上的连接。如果有长连接（WebSocket、SSE、长轮询）一直不释放，旧 worker 就会一直存在，表现为 `ps` 里 worker 数量翻倍甚至更多。用 `worker_shutdown_timeout 30s;` 给一个硬上限（默认 0，即不限）。
 - reload 会重建共享内存区（limit_req/conn 的计数、cache 索引），因此**限流计数与缓存命中率会重置**。
 
+把这两点变成可执行的发布流程（摘流量、排空、回滚判据）见 [practice](/docs/CS/CN/nginx/practice.md)。
+
 ### Hot Upgrade: Swap Binary Without Dropping Connections
 
 ```shell
@@ -438,6 +421,35 @@ http {                    # 七层
 - 配置解析是**线性扫描**所有模块的所有指令（`ngx_conf_handler()` 两层 for 循环，没有 hash），所以解析只在启动时发生一次，慢也无所谓。
 - 同一指令在父子块同时出现时，**是否合并取决于指令的实现**：标量指令（`keepalive_timeout`、`client_max_body_size`）在子块未设置时继承父块；**数组型指令（`proxy_set_header`、`add_header`）是覆盖不是合并**——这是最常见的配置事故，详见 [Configuration](/docs/CS/CN/nginx/config.md)。
 
+## Configuration Parsing
+
+配置解析由 `ngx_conf_parse()` 驱动，它是**递归**的（遇到块就递归下去）：
+
+```c
+// core/ngx_conf_file.c（简化）
+char *
+ngx_conf_parse(ngx_conf_t *cf, ngx_str_t *filename)
+{
+    for ( ;; ) {
+        rc = ngx_conf_read_token(cf);        /* 词法：读出一个 token 序列 */
+
+        if (rc == NGX_CONF_BLOCK_START) {    /* 遇到 '{' */
+            if (ngx_conf_parse(cf, NULL) != NGX_CONF_OK) { goto failed; }   /* 递归 */
+            continue;
+        }
+
+        rc = ngx_conf_handler(cf, rc);       /* 语义：找模块指令并执行它的 set() */
+    }
+}
+```
+
+- `ngx_conf_read_token()` 处理引号（单双引号皆可）、`#` 注释（只在 token 起始位置生效）、`\` 转义、以及 `${var}` 里 `{` 的特殊豁免；
+- `ngx_conf_handler()` 用两层循环匹配指令名，**校验模块类型、上下文（`cmd->type & cf->cmd_type`）、参数个数**，最后算出配置结构体指针并调用 `cmd->set()`；
+- 找不到指令报 `unknown directive`，找到了但上下文不对报 `is not allowed here`；
+- 指令的 `set()` 回调只是把值写进配置结构体，真正的"合并"发生在解析完成后的 `merge_srv_conf` / `merge_loc_conf`。
+
+细节与继承/合并规则见 [Configuration](/docs/CS/CN/nginx/config.md)。
+
 ## HTTP Overview
 
 一个 HTTP 请求在 nginx 内部要穿过 **11 个阶段**，每个阶段可以挂载若干模块的 handler，模块通过返回值告诉框架"继续/接管/等待"：
@@ -457,6 +469,8 @@ http {                    # 七层
 | 10 | `LOG` | `access_log` |
 
 阶段机制、content handler 的唯一性、过滤链与子请求的实现都在 [HTTP](/docs/CS/CN/nginx/HTTP.md)。
+
+请求行与请求头怎么被那段**可中断的状态机**读出来、large header buffer 如何平移指针，单独在 [parser](/docs/CS/CN/nginx/parser.md)。
 
 ## Upstream and Load Balancing
 
@@ -482,14 +496,14 @@ upstream backend {
 }
 ```
 
-几个必须知道的事实（源码核实，1.31.6）：
+几个必须知道的事实（源码核实）：
 
 - 默认算法不是简单的 `i % n`，而是**平滑加权轮询**：每轮给候选 peer 累加 `effective_weight`，取 `current_weight` 最大者，选中后减去本轮 `total`；失败的 peer 会被 `effective_weight -= weight / max_fails` 降权，并缓慢恢复。
 - `max_fails/fail_timeout` 的默认值是 **1 / 10s**，而且这是**被动健康检查**——nginx 开源版没有主动探活，节点"故障"只能在真实请求失败时才能发现。需要主动健康检查要用 NGINX Plus、Tengine 或第三方模块。
 - `backup` 只在算法声明支持时才生效：默认轮询与 `least_conn` 支持，`ip_hash` / `hash` / `random` 不支持。
 - 重试默认只对 `error|timeout` 生效，且 **POST 默认不重试**（`non_idempotent`），避免重复下单。
 
-完整的算法源码、重试状态机、长连接池与超时矩阵见 [Upstream](/docs/CS/CN/nginx/upstream.md)。
+完整的算法源码、重试状态机、长连接池与超时矩阵见 [Upstream](/docs/CS/CN/nginx/upstream.md)；gRPC 这类 HTTP/2 上游的流式与重试语义在 [grpc](/docs/CS/CN/nginx/grpc.md)。
 
 ## Cache
 
@@ -561,6 +575,8 @@ if ((ngx_uint_t) excess > limit->burst) return NGX_BUSY;  /* 超限 → 拒绝 *
 
 即：**`rate` 决定漏桶的出口速率，`burst` 决定桶的容量**。`burst` 内的请求默认排队延迟处理（`delay=0`），加 `nodelay` 后立即放行但记账；`delay=N`（1.15.7+）表示前 N 个突发请求立即放行、超出的才排队。`$binary_remote_addr` 比 `$remote_addr` 省内存（4/16 字节定长 vs 字符串），zone 里用红黑树查找 + LRU 队列淘汰。
 
+限流只管**速率与并发**；访问控制、签名 URL、防盗链这类"谁能进来"的问题在 [security](/docs/CS/CN/nginx/security.md)。
+
 ## TLS / HTTP2 / HTTP3
 
 ```nginx
@@ -592,6 +608,8 @@ server {
 - HTTP/2 上 nginx 会在服务完 `http2_max_requests`（默认 1000）个请求后发 `GOAWAY` 并换一条新连接，这是有意为之的设计（限制单连接的累积错误），不要当成故障；
 - HTTP/3 侧 nginx 自带 QUIC 实现（1.25.0 起实验性，需 `--with-http_v3_module`），`quic_bpf` 用于 `reuseport` 场景下的连接路由。
 
+握手与密钥（会话复用、证书双向认证、回源加密、Early Data）的完整梳理见 [tls](/docs/CS/CN/nginx/tls.md)；QUIC 的连接迁移、0-RTT 与帧格式见 [http3](/docs/CS/CN/nginx/http3.md)。
+
 ## Observability
 
 ```nginx
@@ -620,6 +638,8 @@ server {
 
 排障时的标准动作：`error_log ... debug;` + `debug_connection <client_ip>;`（需编译时 `--with-debug`），或者用 [strace](/docs/CS/OS/Linux/Tools/strace.md) 看系统调用。
 
+日志字段怎么选、`buffer=` 为什么攒着不落盘、error_log 各级别到底记什么，见 [log](/docs/CS/CN/nginx/log.md)。
+
 ## Performance Tuning Checklist
 
 **进程与连接**
@@ -640,7 +660,7 @@ server {
 **传输**
 
 - 静态文件：`sendfile on; tcp_nopush on; tcp_nodelay on;`（`nopush` 与 `nodelay` 并不矛盾，前者管响应头+首块一起发，后者管后续小块不再攒）
-- 大文件：`sendfile_max_chunk 2m;`（防止单个大连接独占 worker）、`aio threads;` + `directio 8m;`
+- 大文件：`sendfile_max_chunk 2m;`（防止单个大连接独占 worker）、`aio threads;` + `directio 8m;`（线程池的任务队列与 eventfd 完成路径见 [threadpool](/docs/CS/CN/nginx/threadpool.md)）
 - 文件描述符缓存：`open_file_cache max=10000 inactive=30s;`
 - 响应体缓冲：`output_buffers`、`postpone_output`（默认 1460，凑一个 MSS）
 
@@ -662,6 +682,8 @@ net.ipv4.tcp_fin_timeout = 15
 fs.file-max = 1000000
 ```
 
+这些开关各自的收益量级，看 [benchmark](/docs/CS/CN/nginx/benchmark.md)：8 组对照实验，顺带标出哪些差异其实落在噪声里——比记住一堆"调优建议"更有用。
+
 ## Common Pitfalls
 
 > [!WARNING]
@@ -680,6 +702,7 @@ fs.file-max = 1000000
 11. **`worker_connections` 不够时不是 OOM，而是 `EMFILE`** —— nginx 会打印 `accept4() failed (24: Too many open files)` 并暂停 accept，客户端表现为连接超时。
 12. **HTTP/2 的 GOAWAY 不是错误**：`http2_max_requests` 达到后正常换连接。
 13. **`$request_uri` 是可缓存变量，`$uri` 才是不可缓存的**（内部重定向会改后者），日志里取错会得到改写前/后的 URI。
+14. **1.31.9 起对畸形请求更严格**：请求头行不带冒号（以前被容忍）现在**直接拒绝**；chunked 请求体分帧开销异常大时也直接拒绝。升级后 400/501 变多，先怀疑这条而不是业务。
 
 ## Struct
 
@@ -771,8 +794,8 @@ typedef struct {
 
 - `ngx_hash_t`：**只读**哈希表，启动时一次性构建（`ngx_hash_init`），运行期无锁查找，用于 `server_name`、`mime.types`、变量表；
 - `ngx_array_t` / `ngx_list_t`：配置期动态数组与链表，运行期只读；
-- `ngx_buf_t` / `ngx_chain_t`：缓冲区与缓冲区链，是所有 I/O 的货币单位（`ngx_chain_t` 用 `ngx_free_chain` 做复用）；
-- `ngx_pool_t`、`ngx_slab_pool_t`：见 [Memory](/docs/CS/CN/nginx/memory.md)。
+- `ngx_buf_t` / `ngx_chain_t`：缓冲区与缓冲区链，是所有 I/O 的货币单位（`ngx_chain_t` 用 `ngx_free_chain` 做复用）；标志位含义与 output chain 的"拷贝还是直通"决策见 [buffer](/docs/CS/CN/nginx/buffer.md)；
+- `ngx_pool_t`：请求级内存池，见 [Memory](/docs/CS/CN/nginx/memory.md)；`ngx_slab_pool_t`：共享内存的页级分配，页描述符编码与自旋+信号量两级锁见 [slab](/docs/CS/CN/nginx/slab.md)。
 
 ## Module
 
@@ -846,34 +869,7 @@ typedef struct {
 | `init_process` | 每个 worker fork 之后 | 打开资源、初始化每进程状态 |
 | `exit_process` / `exit_master` | 进程退出时 | 清理 |
 
-## Configuration Parsing
-
-配置解析由 `ngx_conf_parse()` 驱动，它是**递归**的（遇到块就递归下去）：
-
-```c
-// core/ngx_conf_file.c（简化）
-char *
-ngx_conf_parse(ngx_conf_t *cf, ngx_str_t *filename)
-{
-    for ( ;; ) {
-        rc = ngx_conf_read_token(cf);        /* 词法：读出一个 token 序列 */
-
-        if (rc == NGX_CONF_BLOCK_START) {    /* 遇到 '{' */
-            if (ngx_conf_parse(cf, NULL) != NGX_CONF_OK) { goto failed; }   /* 递归 */
-            continue;
-        }
-
-        rc = ngx_conf_handler(cf, rc);       /* 语义：找模块指令并执行它的 set() */
-    }
-}
-```
-
-- `ngx_conf_read_token()` 处理引号（单双引号皆可）、`#` 注释（只在 token 起始位置生效）、`\` 转义、以及 `${var}` 里 `{` 的特殊豁免；
-- `ngx_conf_handler()` 用两层循环匹配指令名，**校验模块类型、上下文（`cmd->type & cf->cmd_type`）、参数个数**，最后算出配置结构体指针并调用 `cmd->set()`；
-- 找不到指令报 `unknown directive`，找到了但上下文不对报 `is not allowed here`；
-- 指令的 `set()` 回调只是把值写进配置结构体，真正的"合并"发生在解析完成后的 `merge_srv_conf` / `merge_loc_conf`。
-
-细节与继承/合并规则见 [Configuration](/docs/CS/CN/nginx/config.md)。
+写一个 C 模块的骨架、怎么挂进 `configure`、怎么调试，见 [module](/docs/CS/CN/nginx/module.md)。不想动 C 的话，官方 njs 能直接在配置里跑 JS（`js_content`、`js_set`），见 [njs](/docs/CS/CN/nginx/njs.md)。
 
 ## Debug
 
@@ -911,6 +907,8 @@ ulimit -c unlimited      # systemd 下还需 LimitCORE=infinity
 gdb /usr/sbin/nginx <core file>
 ```
 
+线上出问题的第一动作通常不是 gdb，而是拿状态码和日志关键字去对剧本：见 [troubleshooting](/docs/CS/CN/nginx/troubleshooting.md)。
+
 ## Links
 
 - [Computer Network](/docs/CS/CN/CN.md)
@@ -923,7 +921,7 @@ gdb /usr/sbin/nginx <core file>
 ## References
 
 1. [nginx documentation](https://nginx.org/en/docs/)
-2. [nginx 源码（1.31.6）](https://nginx.org/download/nginx-1.31.6.tar.gz)
+2. [nginx 源码（1.31.11）](https://nginx.org/download/nginx-1.31.11.tar.gz)
 3. [Inside NGINX: How We Designed for Performance & Scale](https://www.nginx.com/blog/inside-nginx-how-we-designed-for-performance-scale/)
 4. [The Architecture of Open Source Applications — nginx](https://www.aosabook.org/en/nginx.html)
 5. [Nginx 教程](https://dunwu.github.io/nginx-tutorial/#/README)

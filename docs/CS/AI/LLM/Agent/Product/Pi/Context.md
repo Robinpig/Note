@@ -366,6 +366,7 @@ return sections ? { role: "system", content: "", sections, timestamp: Date.now()
 ## Links
 
 - [Pi 枢纽](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
+- [Memory：记忆机制总览](/docs/CS/AI/LLM/Agent/Product/Pi/Memory.md)
 - [Compaction 理论](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)
 - [Extensions：扩展体系](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)
 - [Events：扩展事件 / 钩子总表](/docs/CS/AI/LLM/Agent/Product/Pi/Events.md)

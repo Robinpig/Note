@@ -2,7 +2,7 @@
 
 多 worker 之间共享状态的唯一合法通道是**共享内存**（cache 索引、limit_req/conn 计数、upstream 状态、SSL session cache），共享内存里的分配走 **slab 分配器**，互斥走 **`ngx_shmtx_t`**。三者构成一组咬合的机制：zone（共享内存块）+ slab pool（分区分配）+ shmtx（自旋 + 信号量互斥）。
 
-> 版本基线：nginx **1.31.6**，片段取自官方 tarball `src/core/ngx_slab.h`、`src/core/ngx_slab.c`、`src/core/ngx_shmtx.c`、`src/core/ngx_cycle.c`。关于锁实现的一般性结论（不用 futex）与本文一致。
+> 基线：nginx **1.31.11**，片段取自官方 tarball `src/core/ngx_slab.h`、`src/core/ngx_slab.c`、`src/core/ngx_shmtx.c`、`src/core/ngx_cycle.c`。关于锁实现的一般性结论（不用 futex）与本文一致。
 
 ## Layout
 
@@ -528,6 +528,6 @@ ngx_shmtx_wakeup(ngx_shmtx_t *mtx)
 
 ## References
 
-- [ngx_slab.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/core/ngx_slab.c)
-- [ngx_shmtx.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/core/ngx_shmtx.c)
+- [ngx_slab.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/core/ngx_slab.c)
+- [ngx_shmtx.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/core/ngx_shmtx.c)
 - [nginx shmtx 不用 futex（本库 nginx.md 实测笔记）](/docs/CS/CN/nginx/nginx.md?id=common-pitfalls)
