@@ -1,6 +1,6 @@
 ## Introduction
 
-`chord` 是 Pi 仓库里最容易被低估的包：它不是 Pi 编码 agent 的组件，而是一套**让对象跨进程存在、并且插件能在运行中热替换**的应用组合运行时。`pi-durable` 的存储和 Harness 建立在它之上，`pi-env` 用它做远程守护进程，但 `coding-agent` **不依赖它**（见 [Pi 枢纽](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)）。本页按 v1.5.2（commit `b4afdddf`）源码核验，规则以 `docs/design.md` + `docs/layer-1.md` + 真实源码为准。
+`chord` 是 Pi 仓库里最容易被低估的包：它不是 Pi 编码 agent 的组件，而是一套**让对象跨进程存在、并且插件能在运行中热替换**的应用组合运行时。`pi-durable` 的存储和 Harness 建立在它之上，`pi-env` 用它做远程守护进程，但 `coding-agent` **不依赖它**（见 [Pi 枢纽](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)）。本页按 v1.10.0（commit `23b38e60`，2026-12-11 发布）源码核验，规则以 `docs/design.md` + `docs/layer-1.md` + 真实源码为准。本轮 `design.md` 大幅扩写（新增 §6 Admission、§11 Events、§14 Step checks 等），wire 协议版本从 1 升到 5，facet 接口补上 `principalKey` / `admit`——这些变化补在对应小节，其余机制（delta tracker、watch、reload cycle）源码未动。
 
 先纠正一处最常见的地图误读：**Chord v2 的 `src/` 下没有 `service/` 或 `rpc/` 目录**。v1 的分层是 L1 数据 / L2 watch / L3 存储 / L4 对象 / L5 引用 / L6 link / L7 host / L8 routine / L9 registry，v2 已改成按垂直 slice 推进，源码布局是 `contracts/` `data/` `delta/` `documents/` `host/` `link/` `jobs/` `registries/` `remote/` `store/` `sync/` 等；旧内核（`src/next-frozen/`）从不导入、从不编辑。`docs/layer-2.md` 明确标了 `superseded`——它的 watch handle 部分仍有效，其余只是背景，**不要照它实现**。
 
@@ -29,26 +29,29 @@ params 是扁平的必填字段（string / int / bool / 字符串字面量 union
 
 ## Facets and Hosts
 
-facet 是插件针对**某一个 host** 的声明文件，它 `serve` 契约类型与注册表、`contribute` 注册表值，仅此而已——**不含 documents / routines / natives，所以 load 之后 facet 不可能失败**：
+facet 是插件针对**某一个 host** 的声明文件，它 `serve` 契约类型与注册表、`contribute` 注册表值，仅此而已——**不含 documents / routines / natives / jobs，所以 load 之后 facet 不可能失败**。v1.10.0 的接口补了两项：暴露 host 的 `principalKey(principal, context)`（供 factory 按 principal 存放数据，用 host 自己的键函数而非模块单例）与远程类型的 `admit`（见 [Admission](#admission)）；`serve` 的参数从 `options?` 改成条件式变参——声明了 `admission` 或 ticks 的契约**必须**带 `admit`，传错是声明错误：
 
 ```ts
 // Facets (§16): a plugin's setup for one host, typed by the app's principal type. A setup only declares: the types and
-// registries it serves, its contributions to registries (slice 8) and the host's presence lists; it has no documents,
-// routines or natives, so a facet cannot fail after `load`.
+// registries it serves, its contributions to registries (slice 8), the host's presence lists and principal keys; it
+// has no documents, routines or natives, so a facet cannot fail after `load`.
 export interface FacetHost<P extends Principal = Principal> {
-	serve<C extends Contract>(Type: C, factory: Factory<C, P>, options?: ServeOptions<C>): void;
+	serve<C extends Contract>(Type: C, factory: Factory<C, P>, ...options: ServeArguments<C, P>): void;
 	serve<C, V>(R: Registry<C, V>, provider: RegistryProvider<C, V>): void;
 	references<C extends Contract>(Type: C): Watchable<readonly Presence<C, P>[]>;
+	principalKey(principal: P, context: Context): string;
 }
 ```
 
-`ServeOptions` 里两个值得记：`accepts` 在声明处就校验（坏映射让 load / reload 直接失败），`linger` 是最后一个引用释放后对象继续存活的毫秒数（默认 0，期间新引用复用同一对象及其 documents 和依赖），`untraced: true` 关掉 `chord.method` span（telemetry ingest 自己调自己时会用它避免无限记录）。`host.serve` 同一注册表第二次声明会被拒绝。
+`ServeArguments<C, P>` 用条件类型 `[AdmittedOf<C>] extends [never] ? [options?] : [options & { admit }]` 保证「需要 admit 的契约不带就编译不过」。facet 的形态是 `defineFacet<P>(setup)`（base code 绑定好 principal 类型 `P`，host 只接受同 `P` 的 facet，运行时不检查），`setup(host, self)` 只在 setup 期间可调用 `serve` / `contribute`；`setUp()` 执行后设 `open = false`，再调用会抛错。
+
+`ServeOptions` 里值得记：`accepts` 在声明处就校验（坏映射让 load / reload 直接失败），`linger` 是最后一个引用释放后对象继续存活的毫秒数（默认 0，期间新引用复用同一对象及其 documents 和依赖），`untraced: true` 关掉 `chord.method` span（telemetry ingest 自己调自己时会用它避免无限记录）。`host.serve` 同一注册表第二次声明会被拒绝。
 
 `createHost()` 建 host，`host.load([...], context)` 加载 facet 列表，`host.get(Type, params, context)` 返回 **live reference**：state 有值、方法可调，`release()` 后最后一个引用释放才结束对象。方法调用必须传显式 `Context`（取消信号 + telemetry span），没有 ambient current span；`BACKGROUND_CONTEXT` / `TODO_CONTEXT` 用 no-op span。
 
 ## Links and Principals
 
-link 是 host 之间的消息边界，内置 `memoryLinkPair` / `ipcLink` / `webSocketLink`；host origin 的 JSON part 超过 16 KiB 可用 `nodeCompression`（raw deflate）压缩。调用经 link 时 principal 由 link 打戳，wire 上传的是 params 本身而不是进程内 map key；版本在握手时比较 `PROTOCOL_VERSION = 1`，reason 与 code 的配对表也属协议——加一个 reason 必须升版本，有测试把表和版本钉在一起。错误统一为 `ChordError`（`code` / `reason` / `message` / `details`），`toJSON()` 不传 stack 和 cause，`chordErrorFromJson()` 在网络解码这个信任边界只校验信封，`details` 按引用保留不遍历。
+link 是 host 之间的消息边界，内置 `memoryLinkPair` / `ipcLink` / `webSocketLink`；host origin 的 JSON part 超过 16 KiB 可用 `nodeCompression`（raw deflate）压缩。调用经 link 时 principal 由 link 打戳，wire 上传的是 params 本身而不是进程内 map key；版本在握手时比较 `PROTOCOL_VERSION`，**v1.10.0 已是 5**（v1 版笔记记为 1；2 是 variant 时代的 hello 拒绝，3 加了 `follow` 消息，4 让 `bound` 的 `granted` 索引 ticks，5 加了 `hold.rebind` 中继推送）——不同版本在 `hello` 互相拒绝。reason 与 code 的配对表、消息种类、索引含义都属协议，改任一处必须升版本，有测试把表和版本钉在一起。错误统一为 `ChordError`（`code` / `reason` / `message` / `details`），`toJSON()` 不传 stack 和 cause，`chordErrorFromJson()` 在网络解码这个信任边界只校验信封，`details` 按引用保留不遍历。wire 仍**不用 CBOR**：JSON + 原始字节段，文档只在基准显示编码成瓶颈时才重议。
 
 ## Delta: Transactional JSON Tracker
 
@@ -106,6 +109,27 @@ const replica = applyImmutable(prepared.base, prepared.ops);
 
 derive 是同步纯函数 `derive([sources], compute, publication)`，只在有消费者时挂载并在 flush 中按依赖秩重算；无消费者时读取才懒计算。`mapShared(f)` 用 WeakMap 记住元素结果，让 2000 条列表里改一条只产生一个 op。L2 规范虽已 superseded，「decided while specifying」一节仍有效：watchable state 只许 JSON（bytes 只在方法参数 / 结果中出现），一个 host 一个 publication（非模块单例），wire **不用 CBOR**（JSON + 原始字节段）。
 
+## Admission
+
+v1.10.0 的 `design.md` 把 admission（slice 14）收进正式规则：远程契约可以声明 `admission: schema`（描述「关于调用者的数据」）和 `ticks`，工厂是同步的、不能在构造对象前读调用者数据，admission 补上这一步。`host.serve(Type, factory, { admit })` 里的 `admit(params, principal, self)` 用 `self.get` / `self.registry` / `self.derive` / `self.liveQuery` 读数据，返回 `allow(value)` 或 `deny(reason)` 的 watchable；factory 收到 admitted 值，被拒绝时对象进入 `failed { denied }`、getter 立即 reject、在跑的调用以 `forbidden/revoked` 失败，值变化时重建对象。`local` 类型或非 admission 契约带 `admit` 是声明错误；admitted factory 里禁止 `self.job`。
+
+```ts
+export const Transcript = remote("transcript", { version: 1, params: { session: str() },
+  hostAddress: ({ session }) => Session({ id: session }),
+  admission: obj({ mode: oneOf("read", "write") }),          // the data's schema: not in the wire fingerprint
+  state: { title: str() }, methods: { say: method(str(), str()) }, ticks: { speak: { gives: ["say"] } } });
+host.serve(Transcript, (params, principal, { mode, granted }, self) => ({ title, say }),
+  { admit: ({ session }, principal, self) =>
+      self.derive([self.get(SessionAnswer, { session, person: principal.id }).mode], ([mode]) =>
+        mode === "none" ? deny("no access") : allow({ mode, granted: mode === "write" ? ["speak"] : [] })) });
+```
+
+同一批设计还定下两点：① state 的折叠/流量窗口对「慢页面拿最新值」是对的，对「时序采样」（如球拍位置）是错的，于是新增第三类成员 **events**——fire-and-forget、永不折叠、不保留，emit 累积到微任务 flush，flush 排在同批 `state` 消息之后发送；② **step checks**（`self.tx(tx => tx.check(...))`）把「权限检查 + 它许可的写入」合进一个事务步骤，避免检查与写入之间被撤销造成竞态。
+
+### Why This Shape
+
+admission 把「谁能拿到这个对象」从工厂内部挪到声明层：工厂保持同步（容易推理、无 await 竞态），授权则是可观察、可随数据变化重建的 watchable，拒绝状态走统一的 failure 通道。events 与 step checks 都是「把一类特殊语义升成协议一等公民」：events 用独立的 flush 时序避免在流控窗口里丢采样，step checks 用事务原子性替代插件各自维护的队列——两者都让规则集中在 Chord 里，而不是散落在每个插件的约定中。
+
 ## Reload
 
  reload 是 Chord 区别于普通插件系统的核心：**代码替换不改 host 身份**。每个插件版本是一组 attempt，新版本按 host 逐个 rollout；旧 work 在新的 attempt 上启动，旧 attempt drain 完后退出，data / 连接 / 正在跑的 work 尽量存活。规则「reload restarts every affected object; old work finishes on old code」被 `ReloadCycles` 强制：如果一段旧 work 等待的是某个 activation，而那个 activation 又通过 parked 依赖或 gate 反向等待这段旧 work 自己所在的 attempt，就构成死锁环，立刻以 `unavailable/reload_cycle` 失败（等开始时查一次，之后每次 park 或 gate 等待再查）。
@@ -121,7 +145,9 @@ Chord 的入口按运行环境切分，可选 peer 依赖只出现在对应入�
 | 常见误述 | 源码事实 |
 | :--- | :--- |
 | Chord v2 = Context / Service / RPC / facet 四层，有 `service/` `rpc/` 目录 | 源码没有这两个目录；v1 的 L1–L9 已被 vertical slices 取代，旧内核 `next-frozen/` 不导入 |
-| facet 是插件的可执行部分，load 后还能失败 | facet **只声明** types / registries / contributions，不含 documents / routines / natives，load 后不会失败 |
+| facet 是插件的可执行部分，load 后还能失败 | facet **只声明** types / registries / contributions / presence / principalKey，不含 documents / routines / natives / jobs，load 后不会失败 |
+| facet 里 `serve` 的选项永远是可选的 | 声明了 admission 或 ticks 的远程契约必须给 `admit`（`ServeArguments` 条件变参）；其余传 `admit` 是声明错误 |
+| `PROTOCOL_VERSION` 恒为 1 | v1.10.0 已是 5（1→2 variant hello、3 `follow`、4 ticks 索引、5 `hold.rebind`）；消息/原因/索引含义变更都要升版本 |
 | `host.get()` 返回对象本身 | 返回 live reference，本地与跨 link 同形，最后一个引用 release 才结束对象（可配 linger） |
 | Delta tracker 是乐观并发控制 | prepare 不夺取权威，adopt 校验 baseRevision + base 后换根；竞争 draft 标 stale |
 | tracker 会冻结 / 深拷贝数据保证安全 | 信任不可变所有权，不遍历不冻结；原地改发布值会破坏权威 |
@@ -141,10 +167,10 @@ Chord 的入口按运行环境切分，可选 peer 依赖只出现在对应入�
 
 ## References
 
-- [Chord README（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/README.md)
-- [Chord design：规则唯一来源（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/docs/design.md)
-- [L1 data and contracts 规范（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/docs/layer-1.md)
-- [Slice plan（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/docs/slices.md)
-- [Facet 声明（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/src/host/facet.ts)
-- [Delta tracker（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/src/delta/tracker.ts)
-- [Reload cycle 检测（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/chord/src/host/reload-cycle.ts)
+- [Chord README（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/README.md)
+- [Chord design：规则唯一来源（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/docs/design.md)
+- [L1 data and contracts 规范（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/docs/layer-1.md)
+- [Slice plan（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/docs/slices.md)
+- [Facet 声明（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/src/host/facet.ts)
+- [Delta tracker（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/src/delta/tracker.ts)
+- [Reload cycle 检测（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/src/host/reload-cycle.ts)

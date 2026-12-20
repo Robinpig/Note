@@ -2,6 +2,8 @@
 
 ## Introduction
 
+> 版本基线：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验。`plan.ts` / `report.ts` / `docker.ts` / `cli.ts` 与 v1.5.2 逐字一致；v1.10.0 的变化集中在 `harness.ts` 新增 `extensions` 选项，以及新增一组 codemode 工具负载对比评测与 `lab/` 工具目录——下列片段仍成立。
+
 `pi-evals` 是 Pi 仓库里的行为评测包，它不参与主构建链，也不测试框架自身的单元逻辑，而是把「装了文档 / 没装文档」这类条件差异变成可量化的模型行为对比。理解它的关键是先认清它的定位：**它只是 `vitest-evals` 的适配层加上一层 Docker 编排**，case 用 vitest 语法写、报告由 vitest JSON 读回，框架自己负责的是两臂配对、任务展开、lift 计算与隔离环境。
 
 包在 `packages/evals`，源码约五个文件（`cli.ts` / `harness.ts` / `plan.ts` / `report.ts` / `docker.ts`），评测定义平铺在 `evals/`。
@@ -122,6 +124,19 @@ function comparisonFlags(pairs: readonly Pair[], controlPassRate: number | null,
 
 除了通过率，报告还配对统计 token、工具调用数、耗时和估算成本。饱和标记很重要：control 或 treatment 通过率已是 100% 时，这一组数据没有区分力，继续解读 lift 会误导。
 
+## Injectable Extensions and Loadout Evals (v1.10.0)
+
+v1.10.0 给 harness 选项加了一个 `extensions` 字段，让 host eval 能显式注入扩展（如 Pi 内置的 `codemode`），而隔离运行默认不加载任何其它扩展（`packages/evals/src/harness.ts`）：
+
+```ts
+	/** Extensions to load, such as pi's built-in `codemode`; an isolated run loads no others. */
+	extensions?: readonly InlineExtension[];
+```
+
+配套地，创建 extension factories 处从空数组改为展开传入项（`const extensionFactories: InlineExtension[] = [...(options.extensions ?? [])];`），并在隔离运行时校验没有意外扩展被加载。新增的 `evals/codemode-tools.eval.ts` 就用这个能力做**工具负载对比**：同一个任务在「codemode + `api()` 查找」与「`tool_search`」两种 loadout 下跑，任务需要跨 11 个无关 namespace 才能取到分页发票、按 slug 寻址账户、整数分金额等细节；第三种变体把这些契约从工具描述移进参数描述。README 明确它属于 host eval（`--project host`）、不是 documentation-lift 配对评测，因此仍不计算 lift，只看正确率与用量。
+
+**Why This Shape**：把扩展注入做成 harness 选项而非写死，是因为要对比的不是「文档有无」而是「工具暴露形态」——codemode 与 tool_search 是两种正交的 loadout，需要一个干净的开关来切换，同时保证隔离容器里不混入开发者本机的扩展。`lab/` 目录则收录了这批对比用的工具目录（Atlassian / AWS / GitHub / Gitlab 等），让负载评测有可复用的真实 schema 语料。
+
 ## Corrections
 
 | 常见误述 | 源码事实 |
@@ -132,6 +147,8 @@ function comparisonFlags(pairs: readonly Pair[], controlPassRate: number | null,
 | flaky 指两臂结果不一致 | 指同一 `(caseId, variant)` 跨 run 出现不同通过结果 |
 | 默认多跑几轮取平均 | 默认每臂一轮；稳定性测量要显式 `--runs-per-variant` |
 | 评测直接复用本机登录态 | `requireEvalAuthFile()` 要求显式提供鉴权文件，两臂在隔离容器里跑 |
+| 隔离运行会自动加载 Pi 内置扩展 | v1.10.0 的 harness 默认不加载其它扩展；`codemode` 这类需显式经 `options.extensions` 注入 |
+| `codemode-tools.eval.ts` 是 documentation-lift 评测 | 它是 host eval，对比 codemode / `tool_search` 负载的正确率与用量，不计算 lift |
 
 ## Links
 
@@ -143,8 +160,9 @@ function comparisonFlags(pairs: readonly Pair[], controlPassRate: number | null,
 
 ## References
 
-- [pi-evals README（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/evals/README.md)
-- [Harness 适配层（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/evals/src/harness.ts)
-- [任务计划（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/evals/src/plan.ts)
-- [报告与 lift（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/evals/src/report.ts)
-- [Docker 编排（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/evals/src/docker.ts)
+- [pi-evals README（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/README.md)
+- [Harness 适配层（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/harness.ts)
+- [任务计划（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/plan.ts)
+- [报告与 lift（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/report.ts)
+- [Docker 编排（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/docker.ts)
+- [codemode 工具负载评测（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/evals/codemode-tools.eval.ts)

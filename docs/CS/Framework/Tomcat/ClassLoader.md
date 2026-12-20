@@ -29,22 +29,22 @@ The reasons why Tomcat needs a custom class loader also include the following:
 11.0.26 的 `org.apache.catalina.Loader` 只有这些方法（`catalina/Loader.java`）：
 
 ```java
-void backgroundProcess();                                     // :46
-ClassLoader getClassLoader();                                 // :54
-Context getContext();                                         // :62
-void setContext(Context context);                             // :70
-boolean getDelegate();                                        // :78
-void setDelegate(boolean delegate);                           // :86
-void addPropertyChangeListener(PropertyChangeListener l);     // :94
-boolean modified();                                           // :103
-void removePropertyChangeListener(PropertyChangeListener l);  // :111
+void backgroundProcess();
+ClassLoader getClassLoader();
+Context getContext();
+void setContext(Context context);
+boolean getDelegate();
+void setDelegate(boolean delegate);
+void addPropertyChangeListener(PropertyChangeListener l);
+boolean modified();
+void removePropertyChangeListener(PropertyChangeListener l);
 ```
 
 三个值得注意的收敛：
 
 1. **没有 `getContainer()`/`setContainer()`**。Loader 只服务于 `Context`，接口签名直接写死 `Context`——旧版那个「Loader 可以挂在任意 Container 上」的抽象早已名存实亡。
 2. **没有 `getReloadable()`/`setReloadable()`**。`reloadable` 现在是 **`Context` 的属性**而不是 Loader 的，判断在 `WebappLoader.backgroundProcess()` 里做（见下）。所以 `<Context reloadable="true">` 是对的写法，`<Loader reloadable="true"/>` 从来就不该写。
-3. **没有 `getLoaderClass()`/`setLoaderClass()` 在接口上**——它们只存在于实现 `WebappLoader` 里（`:98`），因为换 loader 实现类是标准实现细节，不是契约。
+3. **没有 `getLoaderClass()`/`setLoaderClass()` 在接口上**——它们只存在于实现 `WebappLoader` 里，因为换 loader 实现类是标准实现细节，不是契约。
 
 `modified()` 仍在接口上，这保证了「实现自己判断有没有变」的语义；但触发方是容器的后台线程，不是 Loader 自己。
 
@@ -143,7 +143,6 @@ The purpose of this roundabout approach is to keep the Catalina internal classes
 such as an XML parser) out of the system class path and therefore not visible to application level classes.
 
 ```java
-// Bootstrap.java:134-151
 public final class Bootstrap {
 
     ClassLoader commonLoader = null;
@@ -172,7 +171,6 @@ public final class Bootstrap {
 `createClassLoader()` 在 11 有两处变化，一处是 API 现代化，一处是实质语义：
 
 ```java
-// Bootstrap.java:159-195
 private ClassLoader createClassLoader(String name, ClassLoader parent) throws Exception {
 
     String value = CatalinaProperties.getProperty(name + ".loader");
@@ -223,10 +221,10 @@ private ClassLoader createClassLoader(String name, ClassLoader parent) throws Ex
 
 ## WebappClassLoader
 
+`WebappLoader` 的类声明与关键字段：
+
 ```java
-// WebappLoader.java:84, :98
-public class WebappLoader extends LifecycleMBeanBase
-        implements Loader, PropertyChangeListener {
+public class WebappLoader extends LifecycleMBeanBase implements Loader {
 
     private boolean delegate = false;
 
@@ -238,16 +236,23 @@ public class WebappLoader extends LifecycleMBeanBase
     private String loaderClass = ParallelWebappClassLoader.class.getName();
 
     @Override
-    public boolean modified() {                       // :293
+    public boolean modified() {
         return classLoader != null && classLoader.modified();
     }
 }
+```
 
-// ParallelWebappClassLoader.java:28
+而默认的 `loaderClass` 指向的类几乎是空的：
+
+```java
 public class ParallelWebappClassLoader extends WebappClassLoaderBase {
 ```
 
-`loaderClass` 默认是 `ParallelWebappClassLoader`（`:98`）——这个默认值从 8.0 起就没变过，但今天它已经**不代表「并行加载」**：`ParallelWebappClassLoader` 只剩 73 行，类体里几乎没有逻辑，因为并行加载所需的 `getClassLoadingLock(name)` 早已上提到 JDK `ClassLoader`（Java 7u25+）并由 `WebappClassLoaderBase` 无条件使用。留着这个类只是为了兼容 `<Loader loaderClass="...">` 的历史配置。看到线程名或类名里带 Parallel 就以为开了并行加载，是没有依据的。
+> [!WARNING]
+>
+> 旧摘录写的是 `implements Loader, PropertyChangeListener`。11.0.26 的 `WebappLoader` **只 implements `Loader`**——`PropertyChangeListener` 虽仍被 import，但只用于 `addPropertyChangeListener` / `removePropertyChangeListener` 的方法签名，不再是类实现的接口。
+
+`loaderClass` 默认是 `ParallelWebappClassLoader`——这个默认值从 8.0 起就没变过，但今天它已经**不代表「并行加载」**：`ParallelWebappClassLoader` 只剩 73 行，类体里几乎没有逻辑，因为并行加载所需的 `getClassLoadingLock(name)` 早已上提到 JDK `ClassLoader`（Java 7u25+）并由 `WebappClassLoaderBase` 无条件使用。留着这个类只是为了兼容 `<Loader loaderClass="...">` 的历史配置。看到线程名或类名里带 Parallel 就以为开了并行加载，是没有依据的。
 
 ## WebappClassLoaderBase
 
@@ -258,7 +263,6 @@ It is designed to be fully compatible with a normal `URLClassLoader`, although i
 11.0.26 的类声明去掉了 `PermissionCheck`：
 
 ```java
-// WebappClassLoaderBase.java:106-107
 public abstract class WebappClassLoaderBase extends URLClassLoader
         implements Lifecycle, InstrumentableClassLoader, WebappProperties {
 ```
@@ -276,7 +280,6 @@ public abstract class WebappClassLoaderBase extends URLClassLoader
 它连同实现一起消失了——没有 SecurityManager，就没有「有没有 SM」这个分支前提。
 
 ```java
-// WebappClassLoaderBase.java:257
 protected boolean delegate = false;
 ```
 
@@ -285,7 +288,6 @@ protected boolean delegate = false;
 这是 11 相对 9.x/10.0 变化最大、也最容易写错的一块。**旧版那个「`ResourceEntry[]` 数组 + 按访问序的 LinkedHashMap + `cacheMaxSize` 可调 LRU」已经整体不存在**，取而代之是两个职责分离的结构：
 
 ```java
-// WebappClassLoaderBase.java:244-248
 /**
  * The cache of ResourceEntry for classes and resources we have loaded, keyed by resource path, not binary name.
  * Path is used as the key since resources may be requested by binary name (classes) or path (other resources such
@@ -293,7 +295,6 @@ protected boolean delegate = false;
  */
 protected final Map<String,ResourceEntry> resourceEntries = new ConcurrentHashMap<>();
 
-// WebappClassLoaderBase.java:359-364
 /*
  * Class resources are not cached since they are loaded on first use and the resource is then no longer required. It
  * does help, however, to cache classes that are not found as in some scenarios the same class will be searched for
@@ -307,7 +308,6 @@ private final ConcurrentLruCache<String> notFoundClassResources = new Concurrent
 1. **键是资源路径而不是二进制类名**。注释给了理由：同一个缓存要同时服务类（按 `a.b.C` 请求）和普通资源（按 `a/b/C.properties` 请求），类名→路径的映射是单射，反向不是，所以统一存路径。`findLoadedClass0()` 因此要先做一次转换：
 
 ```java
-// WebappClassLoaderBase.java:2367-2376
 protected Class<?> findLoadedClass0(String name) {
 
     String path = binaryNameToPath(name, true);
@@ -324,20 +324,18 @@ protected Class<?> findLoadedClass0(String name) {
 3. **负向缓存才是 LRU，默认 1000 条**，且只缓存「没找到」。它现在有自己的调优入口：
 
 ```java
-// WebappClassLoaderBase.java:374-375
 public void setNotFoundClassResourceCacheSize(int notFoundClassResourceCacheSize) {
     notFoundClassResources.setLimit(notFoundClassResourceCacheSize);
 }
 ```
 
-这个负缓存的实际价值在 `WEB-INF/lib` jar 很多的时候：一个不存在的类（例如某个可选依赖的探测）会被反复请求，每次都全量扫 jar 代价极高，所以 `findResource` 路径上用 `notFoundClassResources.contains(path)`（`:761`）直接短路。
+这个负缓存的实际价值在 `WEB-INF/lib` jar 很多的时候：一个不存在的类（例如某个可选依赖的探测）会被反复请求，每次都全量扫 jar 代价极高，所以 `findResource` 路径上用 `notFoundClassResources.contains(path)` 直接短路。
 
 ## Forced delegation
 
 `delegate="false"` 时本地优先，但有一批包**永远强制先委派给父级**，由 `filter()` 决定：
 
 ```java
-// WebappClassLoaderBase.java:2387-2408
 protected boolean filter(String name, boolean isClassName) {
 
     if (name == null) {
@@ -386,7 +384,6 @@ protected boolean filter(String name, boolean isClassName) {
 If the class was found using the above steps, and the `resolve` flag is true, this method will then call `resolveClass(Class)` on the resulting Class object.
 
 ```java
-// WebappClassLoaderBase.java:1170-1249
 @Override
 public Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
 
@@ -548,7 +545,6 @@ public Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundExce
 现在的机制是搭容器后台处理线程的顺风车：
 
 ```java
-// WebappLoader.java:229-243
 @Override
 public void backgroundProcess() {
     Context context = getContext();
@@ -570,9 +566,21 @@ public void backgroundProcess() {
 四个要点：
 
 1. 检查由 `ContainerBase` 的后台线程周期性调用 `Loader.backgroundProcess()` 触发（该线程与调度拓扑见 [memory](/docs/CS/Framework/Tomcat/memory.md) 与 [Container](/docs/CS/Framework/Tomcat/Container.md)），不是独立线程。
-2. 判定条件 `context.getReloadable() && modified()`：`reloadable` 是 **Context** 属性；`WebappLoader.modified()`（`:293`）只是转发给 `classLoader.modified()`，由类加载器比对 `WEB-INF/classes` 与 `WEB-INF/lib` 里各类文件的最后修改时间。
+2. 判定条件 `context.getReloadable() && modified()`：`reloadable` 是 **Context** 属性；`WebappLoader.modified()` 只是转发给 `classLoader.modified()`，由类加载器比对 `WEB-INF/classes` 与 `WEB-INF/lib` 里各类文件的最后修改时间。
 3. reload 之前把 **TCCL 换成 `WebappLoader.class.getClassLoader()`**（容器侧 loader）再执行 `context.reload()`——因为重建应用类加载器时不能让正在被丢弃的那个 loader 参与加载。`finally` 里必须还原，否则会把后台线程的上下文永久留在错误的 loader 上。
 4. 重载会丢弃整个旧 `WebappClassLoader` 及其 `resourceEntries` 缓存，因此**这是内存泄漏的高发点**：静态字段、线程、JDBC driver 注册都可能把旧 loader 钉住。生产环境不开 `reloadable`，改用 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md) 里的重新部署流程。
+
+## Why this shape
+
+把这一页的四个部分串起来，其实是在回答同一个问题的四次追问：**一个 JVM 里跑多个互不信任的 Web 应用，类该怎么加载？**
+
+**第一问：为什么要每个应用一个 loader？** 因为「同名类要能各加载各的版本」。JVM 判定两个类是否是同一个，靠的是「类名 + 定义它的 loader」这个二元组——所以只要给每个 Context 配一个独立的 `WebappClassLoader`，两个应用各带一份 `log4j` 就不再冲突。`Loader` 接口收紧到 `getContext()` / `setContext(Context)` 正是这个模型的最小契约：一个 Loader 只服务一个 Context，不再有挂到任意 Container 上的自由度。
+
+**第二问：既然要隔离，为什么又不完全自己加载？** 因为隔离不能越过两条线：JVM 的基础类（`java.*`）必须所有人共用，否则 `String` 都会变成多个版本；容器实现的 Jakarta EE API（Servlet / EL / WebSocket 等）必须所有应用看到同一份，否则容器强转应用对象时会 `ClassCastException`。于是 `loadClass` 的形状就被这两条线决定了——`(0.2)` 先用 `getResource()` 探一眼是不是 Java SE 类、`filter()` 再把 Jakarta API 强制走父级，剩下的才「本地优先」。这不是「反双亲委派」，而是**在双亲委派上开了两个精确的口子**：JDK 类永远先委派，容器 API 永远先委派，其余本地优先。用 `getResource()` 而非 `loadClass()` 去探，纯粹是因为前者失败不抛异常——省掉构造 `ClassNotFoundException` 填栈轨迹的开销。
+
+**第三问：反复加载同一批类，怎么不拖慢？** 两级缓存分工，对应两种完全不同的失败模式。正向缓存（`resourceEntries`，无界 `ConcurrentHashMap`）缓存「加载成功」的类——它不能淘汰，因为同一个 Class 一旦被回收再加载就是另一个类了，所以淘汰它既无意义又危险。负向缓存（`notFoundClassResources`，默认 1000 的 LRU）缓存「没找到」——它必须能淘汰，因为「某个类不存在」只在当前 classpath 快照下成立，而应用依赖会变；而探测不存在的类恰恰是最贵的（要扫遍 `WEB-INF/lib` 每个 jar），所以单独给它一个有上限的 LRU。一个无界、一个有界，不是设计不一致，而是两者的失效语义本来就不同。
+
+**第四问：改了类想生效，为什么要重建整个 loader 而不是替换那个类？** 因为类与 loader 是绑定关系，没有「卸载单个类」的 API——要换掉一个已加载的类，只能连同定义它的 loader 一起丢弃，再建一个新的从头加载。`reloadable` 的全部真相就是 `backgroundProcess()` 里那几行：搭后台线程的顺风车检查时间戳，换掉 TCCL，调 `context.reload()`。代价是旧 loader 必须能整体回收——任何静态字段、线程、driver 注册抓住它，都会让这次重载变成一次永久泄漏。所以「热重载」在 Tomcat 里从来是开发期便利，不是生产特性；理解这一点，也就理解了为什么 [memory](/docs/CS/Framework/Tomcat/memory.md) 里的线程替换和 TCCL 切换与它是同一条链。
 
 ## What changed in 11
 

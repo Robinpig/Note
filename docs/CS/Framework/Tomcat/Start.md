@@ -67,7 +67,7 @@ Any state can transition to FAILED.
 
 The most important methods in Lifecycle are start and stop.
 A component provides implementations of these methods so that its parent component can start and stop it.
-Listeners are attached via `addLifecycleListener` and notified on every transition; `findLifecycleListeners()` 仍然存在（`Lifecycle.java:184`）。
+Listeners are attached via `addLifecycleListener` and notified on every transition; `findLifecycleListeners()` 仍然存在（`Lifecycle.java`）。
 
 ![Lifecycle 的状态迁移](img/lifecycle-states.svg)
 
@@ -90,7 +90,7 @@ startup.sh -> catalina.sh start -> java org.apache.catalina.startup.Bootstrap st
 2. invoke [org.apache.catalina.startup.Catalina#load()](/docs/CS/Framework/Tomcat/Start.md?id=load) and [org.apache.catalina.startup.Catalina#start](/docs/CS/Framework/Tomcat/Start.md?id=start) by Reflection
 
 ```java
-// Bootstrap.java:443 起
+// Bootstrap.java
 public static void main(String[] args) {
 
     synchronized (daemonLock) {
@@ -182,7 +182,7 @@ Initialize daemon.
 [initClassLoaders](/docs/CS/Framework/Tomcat/ClassLoader.md?id=initclassloaders)
 
 ```java
-// Bootstrap.java:65 起
+// Bootstrap.java
 public void init() throws Exception {
 
     initClassLoaders();
@@ -224,7 +224,7 @@ public void init() throws Exception {
 ### load
 
 ```java
-// Catalina.java:166 起
+// Catalina.java
 public void load() {
 
     if (loaded) {
@@ -273,15 +273,15 @@ public void load() {
 三个变化：
 
 1. **`initDirs()` 没有了**。旧版 load() 的第一行是它（创建 catalina.home/base 临时目录），现在这部分职责上移到了 Bootstrap 的静态初始化，load() 直接从 `Bootstrap.getCatalinaHomeFile()` 取。
-2. **`ConfigFileLoader.setSource(...)` + `configFile()` + Digester 那一大段被抽成 `parseServerXml(boolean)`**（`:648`）。参数 `start` 决定用 `createStartDigester()` 还是 `createStopDigester()`——stop 路径也解析 server.xml（只为找到 shutdown 端口），用更小的规则集。更重要的是这个方法里藏着一条**生成代码路径**：`useGeneratedCode`/`generateCode` 时，Digester 的解析规则会被预编译成 `ServerXml` / `ServerXmlStop` 类（`Catalina.generateLoader()` 会把 `DigesterGeneratedCodeLoader` 写成 .java 文件），启动时直接调编译产物跳过 Digester 的反射规则匹配。这是近年 Tomcat 提速启动的官方手段，默认关闭。
+2. **`ConfigFileLoader.setSource(...)` + `configFile()` + Digester 那一大段被抽成 `parseServerXml(boolean)`**。参数 `start` 决定用 `createStartDigester()` 还是 `createStopDigester()`——stop 路径也解析 server.xml（只为找到 shutdown 端口），用更小的规则集。更重要的是这个方法里藏着一条**生成代码路径**：`useGeneratedCode`/`generateCode` 时，Digester 的解析规则会被预编译成 `ServerXml` / `ServerXmlStop` 类（`Catalina.generateLoader()` 会把 `DigesterGeneratedCodeLoader` 写成 .java 文件），启动时直接调编译产物跳过 Digester 的反射规则匹配。这是近年 Tomcat 提速启动的官方手段，默认关闭。
 3. **init 失败的处理收敛到一个字段**。旧版是内联 `Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_FAILURE")`，11 改成可设置的受保护字段：
 
 ```java
-// Catalina.java:140
+// Catalina.java
 protected boolean throwOnInitFailure = Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_FAILURE");
 ```
 
-默认 `false`：`getServer().init()` 失败只 `log.error`，进程继续活着但 `getServer()` 为 null（`Bootstrap.main` 的 `start` 分支会因此 `System.exit(1)`）。设为 true 时直接 `throw new Error(e)` 进程即死——容器管理器（systemd/K8s）依赖这个语义才能感知启动失败并重启。同一个系统属性还会被 `Connector` 的构造函数读取并传给 `LifecycleBase.setThrowOnFailure()`（`Connector.java:119`、`:134`），所以「初始化失败要不要抛」是贯穿三层的一个开关。
+默认 `false`：`getServer().init()` 失败只 `log.error`，进程继续活着但 `getServer()` 为 null（`Bootstrap.main` 的 `start` 分支会因此 `System.exit(1)`）。设为 true 时直接 `throw new Error(e)` 进程即死——容器管理器（systemd/K8s）依赖这个语义才能感知启动失败并重启。同一个系统属性还会被 `Connector` 的构造函数读取并传给 `LifecycleBase.setThrowOnFailure()`（`Connector.java`），所以「初始化失败要不要抛」是贯穿三层的一个开关。
 
 #### initInternal
 
@@ -310,7 +310,7 @@ public final synchronized void init() throws LifecycleException {
 }
 ```
 
-`handleSubClassException` 里有一个不起眼但贯穿全局的开关：`throwOnFailure` 默认 **true**（`LifecycleBase.java:61`），即组件失败默认向上抛；`Connector` 构造时会按 `EXIT_ON_INIT_FAILURE` 系统属性覆盖它（`Connector.java:119`）。所以「init 失败进程要不要死」由三个层次共同决定：组件默认抛 → Catalina 按开关决定吞还是抛 Error → Bootstrap 里 `getServer() == null` 兜底退出。
+`handleSubClassException` 里有一个不起眼但贯穿全局的开关：`throwOnFailure` 默认 **true**（`LifecycleBase.java`），即组件失败默认向上抛；`Connector` 构造时会按 `EXIT_ON_INIT_FAILURE` 系统属性覆盖它（`Connector.java`）。所以「init 失败进程要不要死」由三个层次共同决定：组件默认抛 → Catalina 按开关决定吞还是抛 Error → Bootstrap 里 `getServer() == null` 兜底退出。
 
 `StandardServer.initInternal` 在 11 **大幅缩水**——旧摘录里那段遍历 `URLClassLoader` 找 jar、调 `ExtensionValidator.addSystemResource(f)` 的整块循环随 `ExtensionValidator` 类一起消失了（该类做的是可选扩展/依赖 jar 的校验，早年的可选包机制早已经无人使用）：
 
@@ -341,7 +341,7 @@ protected void initInternal() throws LifecycleException {
 }
 ```
 
-旧摘录里的 `reconfigureUtilityExecutor(...)` 与 `register(utilityExecutor, "type=UtilityExecutor")` 也不再出现在这里——共享的调度线程池 `utilityExecutor`（默认 `utilityThreads = 2`，`StandardServer.java:179`）改由 StandardServer 的属性 setter 路径创建（`:398`），init 阶段只负责注册 MBean 与初始化 naming 资源和 services。
+旧摘录里的 `reconfigureUtilityExecutor(...)` 与 `register(utilityExecutor, "type=UtilityExecutor")` 也不再出现在这里——共享的调度线程池 `utilityExecutor`（默认 `utilityThreads = 2`，`StandardServer.java`）改由 StandardServer 的属性 setter 路径创建，init 阶段只负责注册 MBean 与初始化 naming 资源和 services。
 
 ### start
 
@@ -511,7 +511,7 @@ protected void startInternal() throws LifecycleException {
 在 startInternal 里 fire 了 ServletContextListener
 
 ```java
-// core/StandardContext.java:4105 起
+// core/StandardContext.java
 public boolean listenerStart() {
     //...
     Object instances[] = getApplicationLifecycleListeners();
@@ -633,7 +633,7 @@ public final synchronized void stop() throws LifecycleException {
 `CatalinaShutdownHook` 是 Catalina 的内部类，本质只有一件事：调 `Catalina.stop()`。
 
 ```java
-// Catalina.java:1110 起
+// Catalina.java
 protected class CatalinaShutdownHook extends Thread {
 
     @Override
@@ -660,7 +660,7 @@ protected class CatalinaShutdownHook extends Thread {
 围绕它有一套容易被忽略的协调逻辑，全部源于 **JVM 的 shutdown hook 是并行执行的**：
 
 - 注册时（`Catalina.start()`）：`addShutdownHook(shutdownHook)` 之后立刻 `((ClassLoaderLogManager) logManager).setUseShutdownHook(false)` 禁用 JULI 自己的 hook——否则 JULI 可能在 Catalina 停完之前就关掉日志系统，停机过程的日志全部丢失。
-- 正常 `stop()`（`Catalina.java:930` 起）：**先 `removeShutdownHook(shutdownHook)` 再停 server**，注释明写「so that server.stop() doesn't get invoked twice」；随后把 JULI 的 hook 重新 `setUseShutdownHook(true)`。
+- 正常 `stop()`（`Catalina.java` 起）：**先 `removeShutdownHook(shutdownHook)` 再停 server**，注释明写「so that server.stop() doesn't get invoked twice」；随后把 JULI 的 hook 重新 `setUseShutdownHook(true)`。
 - hook 自身的 finally 里最后调 `ClassLoaderLogManager.shutdown()`——顺序是「server 停干净之后才关日志」。
 
 所以日志丢失问题的完整答案是双向的：正常停机走 removeHook + 手动恢复；异常停机（kill）走 hook，但 JULI 的 hook 已被禁用，由 CatalinaShutdownHook 的 finally 亲自关日志。

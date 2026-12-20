@@ -1,4 +1,4 @@
-> 版本基线：v1.5.2（commit `b4afdddf`，2026-11-10 发布）。事实以 GitHub `earendil-works/pi` 该 tag 与本地 `E:/Projects/pi-1.5.2` 源码为准。相较早期 v1.0.0 记录：远程会话三包（`protocol`/`client`/`server`）已删除、新增 `env`（SSH 远程执行）与 `pi-schema`（无 eval 的 JSON Schema 校验）两包，workspace 包从 11 增至 **12**；运行模式四种（JSON 事件流转正）；技能体系切换到 Agent Skills 规范；工具参数校验 v1.5.0 起改走 pi-schema（TypeBox 超 JSON Schema 特性不再生效）。本文为 v1.5.2 全家族源码级重写后的枢纽，架构正文已并入下方 `## Architecture`（原独立 `Architecture.md` 已删除）。
+> 版本基线：v1.10.0（commit `23b38e60`，2026-12-11 发布）。事实以 GitHub `earendil-works/pi` 该 tag 与本地 `E:/Projects/pi-1.10.0` 源码为准；12 个 workspace 包全部锁步 `1.10.0`。**历史沿革（v1.0.0 → v1.5.2 关键差异，保留）**：远程会话三包（`protocol`/`client`/`server`）已删除、新增 `env`（SSH 远程执行）与 `pi-schema`（无 eval 的 JSON Schema 校验）两包，workspace 包从 11 增至 **12**；运行模式四种（JSON 事件流转正）；技能体系切换到 Agent Skills 规范；工具参数校验 v1.5.0 起改走 pi-schema（TypeBox 超 JSON Schema 特性不再生效）。本文为 v1.5.2 全家族源码级重写、并逐版升到 v1.10.0 的枢纽，架构正文已并入下方 `## Architecture`（原独立 `Architecture.md` 已删除）。
 
 ## Introduction
 
@@ -6,7 +6,7 @@ Pi 是一个跑在终端里的 AI 编程 agent，口号是 **minimal, extensible
 
 它同时是 Harness 抽象的优秀标本：[Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md) 的「对模型能力缺口的补偿面」在 Pi 身上被拆成了可替换的层——会话树、压缩、工具、信任机制各自独立成篇；内部实现见下方 [Architecture](#architecture) 与 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)，与 [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) 的 Loop/Tools/Memory/Harness 四构成对照阅读最清楚。
 
-模型无关是卖点：内置目录覆盖 44 个 provider（Anthropic / OpenAI / Google / Bedrock / OpenRouter / 国产各家……），`builtinProviders()` 实注册 43 个（差额是纯动态 Provider），`/login` 选 provider、`/model` 选模型，凭证、目录、兼容端点都可自定义—详见 [Providers](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)。
+模型无关是卖点：内置目录覆盖各类 provider（Anthropic / OpenAI / Google / Bedrock / OpenRouter / 国产各家……），`/login` 选 provider、`/model` 选模型，凭证、目录、兼容端点都可自定义—详见 [Providers](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)。v1.10.0 目录有 44 个 provider（较 v1.5.2 新增 `google-ai-ultra`，需应用自己的 Google client、不在 `builtinProviders()` 内），`builtinProviders()` 仍实注册 43 个；v1.6.0 起默认模型陆续换成 GPT-6.2 Astra/Sol → v1.10.0 的 GPT-6.3 Astra。
 
 ## Installation
 
@@ -45,7 +45,7 @@ Pi 的运行时正是 [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)（Loop / To
 
 ### Packages and Layering
 
-根 `package.json` 是私有 monorepo 元包（版本 `0.0.3`，不随发布走），workspace 包各自锁步发布 `1.5.2`。共 **12 个包**：
+根 `package.json` 是私有 monorepo 元包（版本 `0.0.3`，不随发布走），workspace 包各自锁步发布 `1.10.0`。共 **12 个包**（包职责较 v1.5.2 无增减；`codemode` 内部职责扩展见下）：
 
 | 包 | npm 名 | 职责 | 内部依赖 |
 | :--- | :--- | :--- | :--- |
@@ -53,7 +53,7 @@ Pi 的运行时正是 [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)（Loop / To
 | `schema` | @earendil-works/pi-schema | 无 eval 的 JSON Schema 校验（drafts 2020-12/7 编译成闭包）— 见 [Schema](/docs/CS/AI/LLM/Agent/Product/Pi/Schema.md) | — |
 | `chord` | @earendil-works/chord | 跨进程对象 + 插件热替换的应用组合运行时（**非 service/rpc 分层**）— 见 [Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) | — |
 | `tui` | @earendil-works/pi-tui | 终端 UI：行级差分渲染、布局缓存、输入缓冲、编辑器 — 见 [TUI](/docs/CS/AI/LLM/Agent/Product/Pi/TUI.md) | — |
-| `codemode` | @earendil-works/pi-codemode | 沙箱化 JavaScript 执行（QuickJS WASM；脚本经 `tools.<name>()` 调注入工具）— 见 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md) | — |
+| `codemode` | @earendil-works/pi-codemode | 沙箱化 JavaScript 执行（QuickJS WASM；脚本用 `api(namespace)` / `api("tool.name")` 查找并调工具，另有 pending namespace）— 见 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md) | — |
 | `mcp` | @earendil-works/pi-mcp | 自研 JSON-RPC 的 Model Context Protocol 客户端（不依赖官方 SDK）— 见 [MCP](/docs/CS/AI/LLM/Agent/Product/Pi/MCP.md) | — |
 | `ai` | @earendil-works/pi-ai | 统一多 Provider LLM API、模型发现、鉴权 | telemetry, schema |
 | `agent` | @earendil-works/pi-agent-core | 通用 Agent 核心：传输抽象、状态管理（不含持久化 Harness） | ai |
@@ -62,7 +62,7 @@ Pi 的运行时正是 [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)（Loop / To
 | `evals` | @earendil-works/pi-evals | 评测工具（不参与主构建链） | — |
 | `coding-agent` | @earendil-works/pi-coding-agent | 交互式编码 Agent CLI，最终组装层 | agent, ai, codemode, mcp, tui |
 
-> v1.0.0 → v1.5.2 的关键差异：① `protocol`/`client`/`server`（CBOR 帧远程会话，实验性）已删除，远程执行改由 `env` 承担；② 新增 `pi-schema`（v1.5.0 起工具参数校验从 TypeBox 迁来）；③ `pi-ai` 现依赖 schema；④ coding-agent **不依赖 chord**（旧文写错）——直接从 `package.json` 的 dependencies 可核。
+> 历史沿革：v1.0.0 → v1.5.2 的关键差异：① `protocol`/`client`/`server`（CBOR 帧远程会话，实验性）已删除，远程执行改由 `env` 承担；② 新增 `pi-schema`（v1.5.0 起工具参数校验从 TypeBox 迁来）；③ `pi-ai` 现依赖 schema；④ coding-agent **不依赖 chord**（旧文写错）——直接从 `package.json` 的 dependencies 可核。v1.5.2 → v1.10.0 包边界与依赖图未再变化，变化发生在包内部（codemode 的 `api()` 查找与 pending namespace、tui 的长 transcript 行复用等）。
 
 ```dot
 digraph deps {
@@ -71,7 +71,7 @@ digraph deps {
     label="基础能力层";
     telemetry [label="telemetry\n遥测契约"];
     schema    [label="schema\nJSON Schema 校验"];
-    chord     [label="chord\nContext/Service/RPC"];
+    chord     [label="chord\n跨进程对象/热替换"];
     tui       [label="tui\n终端渲染"];
     codemode  [label="codemode\nQuickJS 沙箱"];
     mcp       [label="mcp\nMCP 客户端"];
@@ -148,7 +148,7 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 ### Build and Configuration
 
-- **构建顺序**（v1.5.2 实际）：`telemetry → schema → chord → tui → codemode → mcp → ai → durable → env → agent → coding-agent`（`evals` 不参与主构建链）。
+- **构建顺序**（v1.10.0 实际，与 v1.5.2 一致）：`telemetry → schema → chord → tui → codemode → mcp → ai → durable → env → agent → coding-agent`（`evals` 不参与主构建链）；另有 `build:offline` 用已有模型数据。
 - **质量门禁**：Biome（lint/format）+ 原生 TypeScript 类型检查 + 一组结构检查（`check:pinned-deps` 钉版、`check:runtime-deps`、`check:ts-imports`、`check:entry-graphs` 入口图防分层破坏、`check:install-lock:coding-agent`、`check:browser-smoke`）；`npm run check` 改代码后必跑。引擎要求 Node ≥ 22.19。依赖钉版与 `--ignore-scripts` 是供应链硬化的核心（安装器用 `install-lock/` 钉传递依赖）。
 - **数据/配置位置**：`~/.pi/agent/{settings.json,keybindings.json,mcp.json,models.json,auth.json,trust.json}`、会话仓库 `~/.pi/agent/sessions/`（JSONL）；项目侧 `.pi/{settings.json,mcp.json,extensions,skills,prompts,themes}`。格式升级经 `migrations.ts`。
 
@@ -164,13 +164,13 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 **上下文与压缩**在 [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md)：AGENTS.md 层级与 override 语义、SYSTEM.md 两级优先、压缩的阈值公式（默认保留 16k 响应空间、20k 近期消息）、切割点规则与结构化摘要格式。
 
-**扩展体系**在 [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)：Skill（Agent Skills 规范，两阶段加载）、Prompt Template（文件名即命令）、Pi Package（npm/git 分发 + peerDependencies 纪律）、TypeScript Extension（工具 exposure 五态、嵌套调用、生命周期纪律）四层由浅入深。
+**扩展体系**在 [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)：Skill（Agent Skills 规范，两阶段加载）、Prompt Template（文件名即命令）、Pi Package（npm/git 分发 + peerDependencies 纪律）、TypeScript Extension（工具 exposure 五态、pending namespace、嵌套调用、`render()` 只读、生命周期纪律）四层由浅入深。
 
 **代码执行（codemode）**在 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)：模型写 JS、在 QuickJS WASM 沙箱里调工具的机制——沙箱内核（三类 Sandbox）/ 脚本环境全局 / 工具桥接与嵌套调用 / 声明 loadout（on·only）/ 执行器链路 / 确定性重放 start()。
 
 **工具系统**在 [Tools](/docs/CS/AI/LLM/Agent/Product/Pi/Tools.md)：默认四件套与只读集的真实实现与限制、工厂、共享截断（行+字节双上限）与并发锁、可插拔 `operations` 如何成为远程执行接缝。
 
-**Provider 与模型目录**在 [Providers](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)：`pi-ai` 与 `coding-agent` 的包边界、43 个内建 Provider、目录三重生成与五层刷新、订阅 OAuth 与 pi-virtual 路由、faux 测试桩纠正。
+**Provider 与模型目录**在 [Providers](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)：`pi-ai` 与 `coding-agent` 的包边界、v1.10.0 目录 44 个 Provider（`builtinProviders()` 实注册 43）、目录三重生成与五层刷新、订阅 OAuth 与 pi-virtual 路由、faux 测试桩纠正。
 
 **扩展事件 / 钩子总表**在 [Events](/docs/CS/AI/LLM/Agent/Product/Pi/Events.md)：`pi.on()` 全部事件按 A–J 分类、handler 六种组合模式、真实事件名 `tool_call`/`tool_result` 与嵌套调用的贯穿。
 
@@ -180,7 +180,7 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 **信任与隔离**在 [Security](/docs/CS/AI/LLM/Agent/Product/Pi/Security.md)：Pi 无内置权限系统，project trust 管加载（决策链七级、`trust.json`、非交互模式行为），隔离靠四种外部环境（Docker 两类 / OpenShell / Gondolin）。
 
-**五个基础能力包**（本次补齐，均在枢纽 Packages 表挂入口）：[Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) 是跨进程对象 + 插件热替换运行时、`pi-durable` 的底座——注意它没有 `service/` / `rpc/` 目录，facet 只声明不执行；[Schema](/docs/CS/AI/LLM/Agent/Product/Pi/Schema.md) 把 JSON Schema 编成闭包做到无 eval，是工具参数校验的落点（TypeBox 超集特性已失效）；[TUI](/docs/CS/AI/LLM/Agent/Product/Pi/TUI.md) 用行级字符串比较做差分渲染，变化滚出可视区即全量重绘；[MCP](/docs/CS/AI/LLM/Agent/Product/Pi/MCP.md) 自研 JSON-RPC + 四 transport，只有 OAuth 改编自官方 SDK；[Telemetry](/docs/CS/AI/LLM/Agent/Product/Pi/Telemetry.md) 是厂商中立契约 + 内存参考，schema 只做编译期类型、运行时零校验。
+**五个基础能力包**（本次补齐，均在枢纽 Packages 表挂入口）：[Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) 是跨进程对象 + 插件热替换运行时、`pi-durable` 的底座——注意它没有 `service/` / `rpc/` 目录，facet 只声明不执行；[Schema](/docs/CS/AI/LLM/Agent/Product/Pi/Schema.md) 把 JSON Schema 编成闭包做到无 eval，是工具参数校验的落点（TypeBox 超集特性已失效）；[TUI](/docs/CS/AI/LLM/Agent/Product/Pi/TUI.md) 用行级字符串比较做差分渲染，变化滚出可视区即全量重绘，v1.9.1+v1.10.0 复用屏幕上方未变行让 5 万行 transcript 一帧约 8ms；[MCP](/docs/CS/AI/LLM/Agent/Product/Pi/MCP.md) 自研 JSON-RPC + 四 transport，只有 OAuth 改编自官方 SDK；[Telemetry](/docs/CS/AI/LLM/Agent/Product/Pi/Telemetry.md) 是厂商中立契约 + 内存参考，schema 只做编译期类型、运行时零校验。
 
 **从用户行为下探到实现层**：[Session Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/SessionRuntime.md) 补上会话装配与压缩实现——runtime 持有「session + cwd-bound services」整体替换，压缩是纯函数、结果作为 compaction entry 追加；[Configuration](/docs/CS/AI/LLM/Agent/Product/Pi/Configuration.md) 讲 global/project 双层设置、未信任项目整层失效、以及「只写改动字段」的并发安全持久化；[Model Resolution](/docs/CS/AI/LLM/Agent/Product/Pi/ModelResolution.md) 把用户给的字符串变成 provider + model + thinking 级别，并与扩展注入的 provider 组合；[Modes and RPC](/docs/CS/AI/LLM/Agent/Product/Pi/ModesAndRpc.md) 讲四种外壳如何共享一个内核、严格 JSONL 分帧为何不用 readline、以及扩展 UI 怎样桥接给外部客户端。
 
@@ -219,8 +219,8 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 ## References
 
-- [earendil-works/pi 仓库（v1.5.2）](https://github.com/earendil-works/pi/tree/v1.5.2)
+- [earendil-works/pi 仓库（v1.10.0）](https://github.com/earendil-works/pi/tree/v1.10.0)
 - [Pi 官方文档](https://pi.dev/docs) / [Pi package gallery](https://pi.dev/packages) / [Pi 模型目录](https://pi.dev/models)
-- [pi/packages/agent/src/agent-loop.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/agent/src/agent-loop.ts) — 两层协作循环的核心
+- [pi/packages/agent/src/agent-loop.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — 两层协作循环的核心
 - [PI 系列（三）：扩展能力与选型指南](https://mp.weixin.qq.com/s/Rv0a2_7dzSSWJeTOXKQiLA)
 - [Pi 中文文档](https://pi-doc.com)

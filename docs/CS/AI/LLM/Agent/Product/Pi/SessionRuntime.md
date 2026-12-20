@@ -4,6 +4,8 @@
 
 [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md) 讲的是会话作为 JSONL 树的数据形态，[Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md) 讲的是压缩的策略与阈值直觉。这一页补的是中间那一层「实现」：会话对象由谁装配、切换 cwd 时怎么整体换掉、以及压缩到底怎么从投影里选切割点并生成摘要。核心结论是：**压缩逻辑是纯函数，会话管理器负责 I/O，压缩后会话被重新加载**——这是理解整条链路的钥匙。
 
+> 版本基线：v1.10.0（2026-12-11 发布，commit `23b38e60`），本地 `E:/Projects/pi-1.10.0` 已 checkout 到该 tag；本页结论以该版本源码为准。
+
 ## Runtime Owns Session Plus Services
 
 `AgentSessionRuntime` 不是 session 的别名，而是「当前 session + 与 cwd 绑定的 services」这一对组合的持有者。类注释写明：替换会话的方法会先拆掉当前 runtime，再创建并应用下一个；创建失败时错误直接抛给调用方，宿主自己决定怎么展示：
@@ -118,6 +120,42 @@ token 估算用 `chars/4` 启发式并且刻意高估；图片块按 `ESTIMATED_
 
 分支摘要（`branch-summarization.ts`）是同一套思路的近亲：`collectEntriesForBranchSummary()` + `prepareBranchEntries()` 从离开的分支收集条目，`generateBranchSummary()` 产出摘要，让 `/tree` 切分支时能把上下文带过去。它与 compaction 的差别在于输入范围（分支 vs 当前路径）而不是生成机制。
 
+## Runtime Diagnostics and Selection Restore
+
+v1.10.0 给 runtime 补了两处此前笔记没覆盖的状态管理。第一处是**诊断的去重上报**：runtime 持有一组 `_diagnostics`（settings 警告等），宿主在启动和每次会话替换（`/new`、`/resume`、`/fork`、import）后调用 `takeUnreportedDiagnostics()`，同 type+message 的诊断只报一次，避免换会话就重复弹同一条设置警告：
+
+```ts
+	/**
+	 * Return the current runtime's diagnostics that were not reported yet, and mark them reported.
+	 *
+	 * The host calls this at startup and after each session replacement (/new, /resume, /fork,
+	 * import), whose runtime collects its diagnostics again. A diagnostic with the same type and
+	 * message as one returned before is left out, so an unchanged settings warning is not repeated
+	 * on every replacement.
+	 */
+	takeUnreportedDiagnostics(): AgentSessionRuntimeDiagnostic[] {
+		return this._diagnostics.filter((diagnostic) => {
+			const key = `${diagnostic.type}\0${diagnostic.message}`;
+			if (this.reportedDiagnosticKeys.has(key)) return false;
+			this.reportedDiagnosticKeys.add(key);
+			return true;
+		});
+	}
+```
+
+第二处是**把当前 live 的 model/thinking 级别回写到分支**，让 resume 能原样还原。树导航可能让最新的 `model_change` / `thinking_level_change` 落在别的分支上，`_recordSelection()` 只在分支暗示了不同选择时才追加新 entry；thinking 级别先按当前模型钳制再比较，避免把被钳制过的级别（如 `xhigh` 实际跑成 `high`）当成请求值记录下来（`agent-session.ts`）：
+
+```ts
+	/** Record the live model and thinking level on the current branch, so a resume restores them. */
+	private _recordSelection(): void {
+		const branch = this.sessionManager.getBranch();
+		this._recordModelSelection(branch);
+		this._recordThinkingLevel(branch);
+	}
+```
+
+**Why This Shape**：诊断按 runtime 收集、由宿主按「消息去重」消费，是因为每次会话替换都会重建 services 从而重新产生同样的警告——去重键放在宿主侧（跨 runtime 存活）才能既覆盖新会话又不刷屏。选择回写则刻意做成「按需追加 entry」而非每次 prompt 都写：会话树已经用 append-only 表达历史，把切换也变成树节点，就能让任意分支的 resume 精确落到当时的 model/thinking，同时钳制后再比较保证记录的是用户请求值而非被模型能力裁剪后的实际值。
+
 ## Corrections
 
 | 常见误述 | 源码事实 |
@@ -128,6 +166,8 @@ token 估算用 `chars/4` 启发式并且刻意高估；图片块按 `ESTIMATED_
 | 切割点一定在消息边界 | 可能在轮次中间（`isSplitTurn`），前半段要用专门的 prompt 单独摘要 |
 | 换 cwd 只改一个路径字段 | runtime 先拆掉当前 session + services，再整体创建并应用新 runtime |
 | teardown 可以在 session_shutdown 前做 | 必须在 handlers 之后、session invalidate 之前同步执行，否则扩展 TUI 组件会悬空 |
+| 换会话就应重新弹一遍设置警告 | `takeUnreportedDiagnostics()` 按 type+message 去重，同样的警告跨会话替换只报一次 |
+| resume 时 model/thinking 靠会话目录猜 | `_recordSelection()` 把 live 选择按需追加为树 entry，thinking 先钳制再比较，记录的是请求值 |
 
 ## Links
 
@@ -139,8 +179,8 @@ token 估算用 `chars/4` 启发式并且刻意高估；图片块按 `ESTIMATED_
 
 ## References
 
-- [会话运行时（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/agent-session-runtime.ts)
-- [会话管理器（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/session-manager.ts)
-- [压缩实现（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/compaction/compaction.ts)
-- [分支摘要（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/compaction/branch-summarization.ts)
-- [Pi 压缩文档（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/compaction.md)
+- [会话运行时（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session-runtime.ts)
+- [会话管理器（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts)
+- [压缩实现（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/compaction/compaction.ts)
+- [分支摘要（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/compaction/branch-summarization.ts)
+- [Pi 压缩文档（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/compaction.md)

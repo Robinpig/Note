@@ -12,7 +12,7 @@ Pi 核心刻意保持极小——默认只启用四个工具（`read` / `bash` /
 | 接不支持的模型服务 | Custom provider |
 | 把上述资源一起分发 | Pi package |
 
-Theme（终端配色）是第五种资源形态，与四者并列但不改变行为。本页按 v1.5.2（commit `b4afdddf`，2026-11-10 发布）源码核验重写；这一版 workspace 共 **12 个包**，较 v1.3.0 新增 `pi-schema`（无 eval 的 JSON Schema 校验，供工具参数与结构化输出复用）。本页按「Skills → Prompt Templates → Packages → Extensions」展开；信任与加载门槛在 [Security](/docs/CS/AI/LLM/Agent/Product/Pi/Security.md)。
+Theme（终端配色）是第五种资源形态，与四者并列但不改变行为。本页按 v1.10.0（commit `23b38e60`，2026-12-11 发布）源码核验；12 个 workspace 包全部锁步 `1.10.0`（`pi-schema` 自 v1.5.0 起承担无 eval 的 JSON Schema 校验，供工具参数与结构化输出复用）。本页按「Skills → Prompt Templates → Packages → Extensions」展开；信任与加载门槛在 [Security](/docs/CS/AI/LLM/Agent/Product/Pi/Security.md)。v1.6→v1.10 与本篇直接相关的两处实质变化：扩展组件的 `render()` 改为只读（v1.6.0 breaking，见 [State and UI](#state-and-ui)）；`registerPendingNamespace()` 与 `ToolNamespace` 让「还在连接的工具组」可被声明与等待（v1.10.0，见 [Tool Exposure](#tool-exposure)）。
 
 ## Skills
 
@@ -176,9 +176,12 @@ Extension 是最高形态：跑在 Pi 进程内、与 Pi 同权限的 TS 模块�
 
 ### Tool Exposure
 
-`exposure` 控制模型如何 reaching 一个工具。v1.5.2 的**五态真实定义**在 `src/core/extensions/types.ts`，连同注释原文：
+`exposure` 控制模型如何 reaching 一个工具。**v1.10.0 仍保留这五态**（`src/core/extensions/types.ts`，注释原文已核实未变）：
 
 ```typescript
+ * How the model reaches a tool. "Callable" means callable from other tools through
+ * `ctx.executeTool()`, as the `codemode` tool does.
+ *
  * - `direct`: declared to the model while active, and callable while active.
  * - `model-only`: declared to the model while active, never callable. Use it for orchestrating or
  *   interactive tools.
@@ -201,7 +204,16 @@ export type ToolExposure = "direct" | "model-only" | "codemode" | "deferred" | "
 | `deferred` | 同 codemode 但不被列出——只有 `tool search` 能找到 |
 | `hidden` | 注册但不可达（工具不能注销，重新注册为 hidden 即撤回） |
 
-`direct` 和 `model-only` **注册即激活**，其余三态注册不激活。配套机制：`namespace` 给一组工具分组（MCP server 风格，脚本用 `describeNamespace(name)` 读长说明）；`annotations` 带 MCP 式四个 hint（`readOnlyHint`/`destructiveHint`/`idempotentHint`/`openWorldHint`，缺省按「非只读、可能破坏、开放世界」），权限扩展可据此决定弹不弹确认；`reachesTools(input)` 声明一次调用可能 reaching 哪些工具；`prepareLoadout` 让编排型工具改写活跃工具集的声明与隐藏。`pi.setActiveTools()` 做动态激活——工具集变化会记入转录，不能表达这种变迁的 provider 会拿到完整检查点（可能击穿缓存前缀）。
+`direct` 和 `model-only` **注册即激活**，其余三态注册不激活。配套机制：`namespace` 给一组工具分组，v1.10.0 把它提升为 `ToolNamespace { name, aliases?, description?, instructions? }`——`aliases` 是 `api()` / `describeNamespace()` / `searchTools({ namespace })` 的别名，`instructions` 是按需取的长说明，工具名形如 `<namespace>__<tool>`；`annotations` 带 MCP 式四个 hint（`readOnlyHint`/`destructiveHint`/`idempotentHint`/`openWorldHint`，缺省按「非只读、可能破坏、开放世界」），权限扩展可据此决定弹不弹确认；`reachesTools(input)` 声明一次调用可能 reaching 哪些工具，返回 `"all"` 或名字数组；`prepareLoadout` 让编排型工具改写活跃工具集的声明与隐藏。`pi.setActiveTools()` 做动态激活——工具集变化会记入转录，不能表达这种变迁的 provider 会拿到完整检查点（可能击穿缓存前缀）。
+
+v1.10.0 新增 **pending namespace**（面向「MCP server 首次连接/重连/登录后暂时没有工具」）：
+
+```typescript
+	registerPendingNamespace(namespace: ToolNamespace, ready: Promise<unknown>): void;
+	getPendingNamespaces(): PendingNamespace[];
+```
+
+`PendingNamespace { namespace, ready: Promise<void> }` 的 `ready` 在工具注册完成时 resolve、在连接失败时 reject；同名再次声明会替换旧声明。codemode 段把仍在 pending 的组显示为 connecting，脚本对它的调用/查找才等待（最多一分钟），其余工具不受阻——这项机制由 codemode 扩展用 `getPendingNamespaces()` 喂给 section，详见 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)。
 
 ### Discovery and Loading
 
@@ -238,6 +250,8 @@ export type ToolExposure = "direct" | "model-only" | "codemode" | "deferred" | "
 
 状态放哪取决于它如何参与对话：跟随活跃分支的工具状态放工具结果 `details`；不进上下文的持久数据用 `pi.appendEntry()`；要发给模型的自定义内容用 `pi.sendMessage()`；单会话之外的数据进外部存储。分支敏感状态从 `ctx.sessionManager.getBranch()` 重建，**别从所有 file entry 重建**——被放弃的分支是另一部历史。
 
+**v1.6.0 breaking change：扩展组件的 `render()` 现在返回 `readonly string[]`。** `Container.render()` 在 children 未变时返回**同一份缓存数组**（`Text` / `Markdown` / `Box` 早已如此）。任何原地修改 `render()` 输出的扩展——包括在 `Container` 子类里改 `super.render()` 的结果、或改嵌入组件的输出——都必须先 copy（`[...lines]` 或 `lines.slice()`）再改，否则会污染缓存、让终端渲染出错。这条约束是 v1.10.0 行复用优化的前提：缓存里的行字符串对象必须可信不可变，才能在长 transcript 里按 identity 复用。
+
 扩展在 interactive / RPC / JSON / print 四种模式下都会加载；交互模式有完整 TUI，RPC 能转发受支持的对话框与通知（自定义终端组件不行），JSON/print 没有 UI。终端专属行为用 `ctx.mode === "tui"` 守门，交互类用 `ctx.hasUI`。
 
 ### Community Packages
@@ -255,9 +269,9 @@ export type ToolExposure = "direct" | "model-only" | "codemode" | "deferred" | "
 
 ## References
 
-- [Pi Extensions 源码（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/extensions.md)
-- [ToolExposure / ExtensionAPI 类型定义（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/extensions/types.ts)
-- [Skill 两阶段加载（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/skills.ts)
-- [扩展发现与 jiti 加载（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/extensions/loader.ts)
-- [Pi Package parseSource（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/package-manager.ts)
+- [Pi Extensions 源码（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/extensions.md)
+- [ToolExposure / PendingNamespace / ExtensionAPI 类型定义（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts)
+- [Skill 两阶段加载（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/skills.ts)
+- [扩展发现与 jiti 加载（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/loader.ts)
+- [Pi Package parseSource（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/package-manager.ts)
 - [Agent Skills Specification](https://agentskills.io/specification)

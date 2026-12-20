@@ -224,7 +224,7 @@ public class CoyoteAdapter implements Adapter {
 HttpServletRequest 的 getSession 方法时，由 Web 容器（比如 Tomcat）创建的
 
 
-服务端生成session id 通过set-cookie放在响应header中
+服务端生成 session id 通过 set-cookie 放在响应 header 中
 
 Tomcat 的 Session 管理器提供了多种持久化方案来存储 Session，通常会采用高性能的存
 储方式，比如 Redis，并且通过集群部署的方式，防止单点故障，从而提升高可用。同时，
@@ -239,7 +239,7 @@ Tomcat 自带一套日志实现 JULI（`org.apache.juli`），它不是「又一
 **门面层** `juli/logging/`：`Log` 接口 + `LogFactory`。工厂默认直接落到 JDK 日志上：
 
 ```java
-// juli/logging/LogFactory.java:112-118
+// juli/logging/LogFactory.java
 public Log getInstance(String name) throws LogConfigurationException {
     if (discoveredLogConstructor == null) {
         return DirectJDKLog.getInstance(name);
@@ -254,7 +254,7 @@ public Log getInstance(String name) throws LogConfigurationException {
 **管理器层** `juli/ClassLoaderLogManager.java`：
 
 ```java
-// org/apache/juli/ClassLoaderLogManager.java:44
+// org/apache/juli/ClassLoaderLogManager.java
 public class ClassLoaderLogManager extends LogManager {
 ```
 
@@ -402,46 +402,16 @@ public class StandardRoot extends LifecycleMBeanBase implements WebResourceRoot 
 
 ## WebSocket
 
+跟 Servlet 不同，每个 WebSocket 连接对应一个 Endpoint 实例：握手阶段还是一次普通 HTTP 请求，识别到 `Upgrade: websocket` 后回 `101`，随后这条连接的 processor 被换成 `UpgradeProcessorInternal`，后续帧直接交给端点，不再经过 Servlet 容器。端点在部署期由 `WsSci`（`ServletContainerInitializer`）扫描发布，升级后的 I/O 绕过 Servlet API，因此与具体的 NIO/NIO2 模型解耦。
 
-跟 Servlet 不同的地方在于，Tomcat 会给每一个 WebSocket 连接创建一个 Endpoint实例。
-
-
-Tomcat 的 WebSocket 加载是通过 ServletContainerInitializer 机制完成
-
-UpgradeProcessor
-
-当 WebSocket 的握手请求到来时，处理它的仍然是普通的 HTTP 协议实现（`AbstractProtocol` 的子类，走 `Http11Processor` 那条链）。Tomcat 在判断出 `Upgrade: websocket` 头后，回 `101 Switching Protocols` 并加上 WebSocket 响应头，然后完成协议升级。
-
-升级的具体动作是把这条连接的 processor 换成 `org.apache.coyote.http11.upgrade` 包下的类：`UpgradeProcessorBase` 是公共基类，`UpgradeProcessorInternal` 由容器内的 `HttpUpgradeHandler` 驱动（WebSocket 走这条），`UpgradeProcessorExternal` 留给外部代码直接读写。与此同时 Tomcat 创建 WebSocket Session 实例与 Endpoint 实例，与这条连接一一对应。连接不会立即关闭，后续帧不再经过原来的 `Http11Processor`，而是由升级后的 processor 直接交给对应的 Endpoint。
-
-> [!WARNING]
->
-> 本节旧版写的 `HttpProtocolHandler` 与 `UpgradeProtocolHandler` **在 11.0.26 源码里都不存在**（catalina / coyote / websocket 三个模块全树零命中）。真实的抽象是接口 `org.apache.coyote.UpgradeProtocol`（HTTP/2 就是它的一个实现，见 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)）与 `AbstractProtocol` 这一对，协议查找走 `getUpgradeProtocol(name)` 查表，不存在「替换 ProtocolHandler」这种动作。
-
-
-![WebSocket 的握手与升级](img/tomcat-websocket.svg)
-
-图读法：四段是一条连接的时间顺序——①② 是握手，③ 是握手之后才创建的对象，④ 是之后的流量去向。
-
-> [!TIP]
-> WebSocket 走的是 `UpgradeProcessorInternal`（由容器内的 `HttpUpgradeHandler` 驱动），`UpgradeProcessorExternal` 留给外部代码直接读写 socket，两条不是一回事。
-
-
-Tomcat 对 WebSocket 请求的处理没有经过
-Servlet 容器，而是通过 UpgradeProcessor 组件直接把请
-求发到 ServerEndpoint 实例，并且 Tomcat 的
-WebSocket 实现不需要关注具体 I/O 模型的细节，从而实
-现了与具体 I/O 方式的解耦
+握手链、`UpgradeProcessor` 两条路线、帧处理与线程语义、以及 11 里的版本勘误见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)。
 
 
 ## Buffer pool
 
-Tomcat连接器中 SocketWrapper 和 SocketProcessor
+连接器里有三类高频对象在进入池化：Processor、SocketProcessor、PollerEvent、NioChannel 都走 `SynchronizedStack`——一个用普通 `int` 索引 + `synchronized` 方法维护的 `Object[]` 栈，以「只扩容不缩容」换取最低的分配与 GC 开销。NioEndpoint 启动时一次性建三个栈（processorCache / eventCache / nioChannels），池化粒度是 Endpoint 局部而非全局。
 
-SynchronizedStack内部维护了一个对象数组，并且用数组来实现栈的接口：push 和 pop 方法，这两个方法分别用来归还对象和获取对象
-
-SynchronizedStack 用数组而不是链表来维护对象，可以减少结点维护的内存开销，并且它本身只支持扩容不支持缩容，也就是说数组对象在使用过程中不会被重新赋值，也就不会被 GC。
-这样设计的目的是用最低的内存和 GC 的代价来实现无界容器，同时Tomcat 的最大同时请求数是有限制的，因此不需要担心对象的数量会无限膨胀
+池化只解决分配开销，解决不了「引用还在」的泄漏——JRE 单例、线程池 `ThreadLocal`、后台任务都可能把 webapp 的 classloader 钉住。这三层内存治理（对象复用 / 泄漏防护 / 后台清理）的源码全貌见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
 ## Adavance
 
@@ -454,48 +424,10 @@ SynchronizedStack 用数组而不是链表来维护对象，可以减少结点�
 
 Private runnable class to invoke the backgroundProcess method of this container and its children after a fixed delay.
 
-在顶层容器，也就是Engine 容器中启动一个后台线程，那么这个线程不但会执行 Engine 容器的周期性任务，它还会执行所有子容器的周期性任务
+在顶层容器，也就是 Engine 容器中启动一个后台线程，那么这个线程不但会执行 Engine 容器的周期性任务，它还会执行所有子容器的周期性任务。遍历到 Context 时会临时 `bind` 到 webapp 类加载器，保证 `backgroundProcess()` 里的类加载落在正确的 classloader 上，`finally` 里恢复。
 
-```java
-protected class ContainerBackgroundProcessor implements Runnable {
-
-    @Override
-    public void run() {
-        processChildren(ContainerBase.this);
-    }
-
-    protected void processChildren(Container container) {
-        ClassLoader originalClassLoader = null;
-
-        try {
-            if (container instanceof Context) {
-                Loader loader = ((Context) container).getLoader();
-                // Loader will be null for FailedContext instances
-                if (loader == null) {
-                    return;
-                }
-
-                // Ensure background processing for Contexts and Wrappers is performed under the web app's class loader
-                originalClassLoader = ((Context) container).bind(false, null);
-            }
-            container.backgroundProcess();
-            Container[] children = container.findChildren();
-            for (int i = 0; i < children.length; i++) {
-                if (children[i].getBackgroundProcessorDelay() <= 0) {
-                    processChildren(children[i]);
-                }
-            }
-        } catch (Throwable t) {
-            ExceptionUtils.handleThrowable(t);
-            log.error(sm.getString("containerBase.backgroundProcess.error"), t);
-        } finally {
-            if (container instanceof Context) {
-                ((Context) container).unbind(false, originalClassLoader);
-            }
-        }
-    }
-}
-```
+> [!WARNING]
+> 这段旧稿的 `bind(false, null)` / `unbind(false, originalClassLoader)` 是 9.0/10.1 的双参签名，在 11 里已改为单参 `bind(null)` / `unbind(originalClassLoader)`。完整的 `ContainerBackgroundProcessor`、`ContainerBackgroundProcessorMonitor` 与 `backgroundProcess()` 链条见 [memory](/docs/CS/Framework/Tomcat/memory.md) 的 Background cleanup 一节。
 
 #### backgroundProcess
 
@@ -538,7 +470,7 @@ public class WebappLoader extends LifecycleMBeanBase implements Loader {
 
 #### reload
 
-在context层级实现热加载 通过创建新的类加载器来实现重新加载
+在 context 层级实现热加载 通过创建新的类加载器来实现重新加载
 
 Reload this web application, if reloading is supported.
 **This method is designed to deal with reloads required by changes to classes in the underlying repositories of our class loader and changes to the web.xml file.**
@@ -620,7 +552,7 @@ this.request.getCoyoteRequest().action(ActionCode.ASYNC_START, this);
 ```
 
 
-使用ConcurrentHashMap缓存ScoketWrapper和Processor的映射
+使用 ConcurrentHashMap 缓存 ScoketWrapper 和 Processor 的映射
 
 ![异步 Servlet 的线程与对象](img/tomcat-async.svg)
 
@@ -674,7 +606,7 @@ Tomcat 为了支持 JSP，在应用启动的时候会扫描 JAR 包里面的 TLD
 
 如果你的项目没有使用 JSP 作为 Web 页面模板，而是使用 Velocity 之类的模板引擎，你
 完全可以把 TLD 扫描禁止掉。方法是，找到 Tomcat 的conf/目录下的context.xml文
-件，在这个文件里 Context 标签下，加上JarScanner和JarScanFilter子标签，像下面这
+件，在这个文件里 Context 标签下，加上 JarScanner 和 JarScanFilter 子标签，像下面这
 样。
 ```xml
 <Context>
@@ -725,13 +657,13 @@ JVM tuning
 
 排障时先分清症状属于哪一层，因为三层的观测手段完全不同：
 
-**连接层**（收不进新连接、连接数打满）。看 `LimitLatch` 与 `maxConnections`（11 里默认 **8192**，`AbstractEndpoint.java:1016`）——注意旧资料里的 10000 是已删除的 APR connector 的默认值。`Acceptor` 线程卡在 accept 之外通常是 `accept-count`（backlog）耗尽，用 `ss -ltnp` 看 `Recv-Q` 即可确认，不必进 JVM。
+**连接层**（收不进新连接、连接数打满）。看 `LimitLatch` 与 `maxConnections`（11 里默认 **8192**，`AbstractEndpoint.java`）——注意旧资料里的 10000 是已删除的 APR connector 的默认值。`Acceptor` 线程卡在 accept 之外通常是 `accept-count`（backlog）耗尽，用 `ss -ltnp` 看 `Recv-Q` 即可确认，不必进 JVM。
 
-**线程层**（请求排队、响应变慢但连接正常）。看 `maxThreads` 与 `TaskQueue` 的互动：`getSubmittedCount()` 大于 `getPoolSize()` 才允许建新线程，所以「线程数没到 maxThreads 却在排队」是正常表现而不是故障。jstack 里线程名可作快速判据：`Catalina-exec-N` 是常规工作线程，`Catalina-virt-N` 说明 `useVirtualThreads` 生效了（此时池相关参数全部失效，见 [threads](/docs/CS/Framework/Tomcat/threads.md)）。怀疑有请求卡死时挂 `StuckThreadDetectionValve`（见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)），它会在阈值超时后打印堆栈而不是等你手动 dump。
+**线程层**（请求排队、响应变慢但连接正常）。看 `maxThreads` 与 `TaskQueue` 的互动：`getSubmittedCount()` 大于 `getPoolSizeNoLock()` 才允许建新线程，所以「线程数没到 maxThreads 却在排队」是正常表现而不是故障。jstack 里线程名可作快速判据：`Catalina-exec-N` 是常规工作线程，`Catalina-virt-N` 说明 `useVirtualThreads` 生效了（此时池相关参数全部失效，见 [threads](/docs/CS/Framework/Tomcat/threads.md)）。怀疑有请求卡死时挂 `StuckThreadDetectionValve`（见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)），它会在阈值超时后打印堆栈而不是等你手动 dump。线程池还有一条容易被忽略的线：Context 停止时会触发 worker 逐个「退休」以释放 webapp classloader，靠 `threadRenewalDelay` 铺开——热部署后偶发的线程抖动源于此，详见 threads 的 Thread renewal 一节。
 
 **容器层**（个别应用异常、500 与 404 混淆）。`Context` 的状态机是关键：启动失败会停在 `FAILED` 而不会拖垮整个 Engine，所以「Tomcat 起来了但某个 app 全 404」通常是 `StandardContext.startInternal` 中途失败，去 `localhost.<date>.log` 找第一条异常，而不是看 `catalina.out`。
 
-**摘流与停机**。优雅停机由 `StandardService` 的 `gracefulStopAwaitMillis` 驱动（`:112`，**默认 0，即不等待**），它调用 `AbstractEndpoint.awaitConnectionsClose(waitMillis)`（`:2475`）等在途请求收尾，之后 `Connector.pause()`（`:1229`）停接新连接。默认值为 0 意味着**开箱 Tomcat 的「优雅停机」实际上不等**——滚动发布时出现请求被截断，先检查这个属性而不是怀疑负载均衡。执行器侧还有 `executorTerminationTimeoutMillis`（`AbstractEndpoint.java:968`，默认 5000）。
+**摘流与停机**。优雅停机由 `StandardService` 的 `gracefulStopAwaitMillis` 驱动（**默认 0，即不等待**），它调用 `AbstractEndpoint.awaitConnectionsClose(waitMillis)` 等在途请求收尾，之后 `Connector.pause()` 停接新连接。默认值为 0 意味着**开箱 Tomcat 的「优雅停机」实际上不等**——滚动发布时出现请求被截断，先检查这个属性而不是怀疑负载均衡。执行器侧还有 `executorTerminationTimeoutMillis`（`AbstractEndpoint.java`，默认 5000）。
 
 ## How to read this subtree
 
@@ -743,9 +675,9 @@ JVM tuning
 
 应用是怎么被塞进这棵树的（war 探测、描述符合并顺序、内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；进程起来又停不干净的问题见上面的「故障处理」节。
 
-请求路径之外还有三条支线：JSP 从 URL 到 `_jspService` 的运行期编译链（parse / validate / generate / compile / load，以及 `work/` 目录的成因）见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)；错误页的三层兜底（应用 `<error-page>` → Context 错误页集合 → [ErrorReportValve](/docs/CS/Framework/Tomcat/ErrorPage.md) 的默认报告）与 `showServerInfo` 这类信息泄露面见 ErrorPage；跨节点的 Session 复制（DeltaManager / BackupManager / ReplicatedMap 三种模型与 tribes 拦截器栈）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)。
+请求路径之外还有五条支线：JSP 从 URL 到 `_jspService` 的运行期编译链（parse / validate / generate / compile / load，以及 `work/` 目录的成因）见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)；错误页的三层兜底（应用 `<error-page>` → Context 错误页集合 → [ErrorReportValve](/docs/CS/Framework/Tomcat/ErrorPage.md) 的默认报告）与 `showServerInfo` 这类信息泄露面见 ErrorPage；跨节点的 Session 复制（DeltaManager / BackupManager / ReplicatedMap 三种模型与 tribes 拦截器栈）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)；把 HTTP 升级成 WebSocket 的那条独立链（`WsSci` 部署期发布端点 → `WsFilter` 握手闸门 → 替换 processor → 帧处理）见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)；横向的内存治理（对象池复用、两个泄漏防护监听器、后台清理线程，以及 11 里 `bind`/`unbind` 的签名变化）见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
-最后一条必读：本目录里 [Connector](/docs/CS/Framework/Tomcat/Connector.md)、[memory](/docs/CS/Framework/Tomcat/memory.md) 等篇的源码摘写自 9.0/10.1 时代，机制成立而类名与默认值已变。哪些结论过期、哪些符号已消失，统一记在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)，那一篇同时充当本子树的勘误表。与 Jetty、Undertow 的维度对照见 [compare](/docs/CS/Framework/Tomcat/compare.md)。
+最后一条必读：本目录里 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 等篇的源码摘写自 9.0/10.1 时代，机制成立而类名与默认值已变；WebSocket、threads、memory 三篇已按 11.0.26 源码重写。哪些结论过期、哪些符号已消失，统一记在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)，那一篇同时充当本子树的勘误表。与 Jetty、Undertow 的维度对照见 [compare](/docs/CS/Framework/Tomcat/compare.md)。
 
 ## Links
 

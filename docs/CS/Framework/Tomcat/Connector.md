@@ -12,11 +12,11 @@ EndPoint 负责提供字节流给 Processor，Processor 负责提供 Tomcat Requ
 
 | 变化 | 11.0.26 的现实 | 出处 |
 | :-- | :-- | :-- |
-| endpoint 继承链 | `NioEndpoint extends AbstractNetworkChannelEndpoint<NioChannel, SocketChannel>`，`AbstractJsseEndpoint` 已消失 | `NioEndpoint.java:73` |
-| 连接上限默认值 | `maxConnections = 8 * 1024`（10000 是已删除的 APR connector 的默认值） | `AbstractEndpoint.java:1016` |
-| Poller 线程 | 线程名 `-Poller`（不再是 `-ClientPoller`），优先级用独立的 `pollerThreadPriority` | `NioEndpoint.java:541` |
+| endpoint 继承链 | `NioEndpoint extends AbstractNetworkChannelEndpoint<NioChannel, SocketChannel>`，`AbstractJsseEndpoint` 已消失 | `NioEndpoint.java` |
+| 连接上限默认值 | `maxConnections = 8 * 1024`（10000 是已删除的 APR connector 的默认值） | `AbstractEndpoint.java` |
+| Poller 线程 | 线程名 `-Poller`（不再是 `-ClientPoller`），优先级用独立的 `pollerThreadPriority` | `NioEndpoint.java` |
 | `SelectorPool` | **整体删除**，`bind()` 不再 open 它 | 全树零命中 |
-| key 取消的所有权 | `Poller.cancelledKey()` 已不存在，所有取消路径改为 `socketWrapper.close()` | `NioEndpoint.java:1129` 起 |
+| key 取消的所有权 | `Poller.cancelledKey()` 已不存在，所有取消路径改为 `socketWrapper.close()` | `NioEndpoint.java` |
 | native 后端 | APR connector 移除，只剩 JSSE 与 OpenSSL 两条 TLS 路线 | 见 [TLS](/docs/CS/Framework/Tomcat/TLS.md) |
 
 另外 `SecurityManager` 支持在 11 被彻底移除，旧版 `ApplicationFilterFactory` / `ApplicationFilterChain` 里成段的 `Globals.IS_SECURITY_ENABLED` 与 `AccessController.doPrivileged` 分支都不存在了——这直接改变了 FilterChain 的复用策略，见 [createFilterChain](/docs/CS/Framework/Tomcat/Connector.md?id=createfilterchain)。
@@ -37,10 +37,9 @@ I/O模型很多都与应用层协议解析在一起, 设置ProtocolHandler, 子�
 - org.apache.coyote.ajp.AjpNioProtocol
 - org.apache.coyote.ajp.AjpNio2Protocol
 
-`ProtocolHandler` 在 11 是接口，工厂方法是接口上的 `static` 方法（`coyote/ProtocolHandler.java:237`）。默认映射与 9.x 一致：
+`ProtocolHandler` 在 11 是接口，工厂方法是接口上的 `static` 方法（`coyote/ProtocolHandler.java`）。默认映射与 9.x 一致：
 
 ```java
-// Connector.java:91, :101, :106
 public Connector() {
     this("HTTP/1.1");
 }
@@ -50,7 +49,6 @@ public Connector(String protocol) {
     p = ProtocolHandler.create(protocol);
 }
 
-// ProtocolHandler.java:237-252
 static ProtocolHandler create(String protocol)
         throws ClassNotFoundException, InstantiationException, IllegalAccessException, IllegalArgumentException,
         InvocationTargetException, NoSuchMethodException, SecurityException {
@@ -73,7 +71,6 @@ static ProtocolHandler create(String protocol)
 default use HTTP1.1 NioEndpoint
 
 ```java
-// Http11NioProtocol.java:36-38
 public Http11NioProtocol() {
     this(new NioEndpoint());
 }
@@ -87,17 +84,15 @@ NIO tailored thread pool, providing the following services:
 
 1. Socket acceptor thread, default 1, accept new Channel then turn to Poller
 2. Socket poller thread, default 1, use Selector, get Ready Channel from Channel array，wrap a SocketProcessor to Executor
-3. Worker threads pool call SocketProcessor.run(), `maxThreads` 默认 200、`minSpareThreads` 默认 10（`AbstractEndpoint.java:1475`、`:1435`）
-4. `LimitLatch` 限制 `maxConnections`，默认 **8192**（`AbstractEndpoint.java:1016`）
-5. `acceptCount`（backlog）默认 100（`AbstractEndpoint.java:1266`）
+3. Worker threads pool call SocketProcessor.run(), `maxThreads` 默认 200、`minSpareThreads` 默认 10（`AbstractEndpoint.java`）
+4. `LimitLatch` 限制 `maxConnections`，默认 **8192**（`AbstractEndpoint.java`）
+5. `acceptCount`（backlog）默认 100（`AbstractEndpoint.java`）
 
 Start the NIO endpoint, creating acceptor, poller threads.
 
 ```java
-// NioEndpoint.java:73
 public class NioEndpoint extends AbstractNetworkChannelEndpoint<NioChannel,SocketChannel> {
 
-// NioEndpoint.java:514-549
 @Override
 public void startInternal() throws Exception {
 
@@ -138,7 +133,7 @@ public void startInternal() throws Exception {
 
 三个和 9.x 不同的点都在这里。
 
-**其一，NIO channel 池的大小不再由 `bufferPool` 直接决定**，而是走 `getActualBufferPool(bufferOverhead)`，且 SSL 开启时额外预留 `sniParseLimit * 2`（默认 `64 * 1024 * 2`，`AbstractEndpoint.java:357`）——因为 SNI 解析要为每个连接缓冲 ClientHello。这个方法的实现里藏着一个容易踩的行为：
+**其一，NIO channel 池的大小不再由 `bufferPool` 直接决定**，而是走 `getActualBufferPool(bufferOverhead)`，且 SSL 开启时额外预留 `sniParseLimit * 2`（默认 `64 * 1024 * 2`，`AbstractEndpoint.java`）——因为 SNI 解析要为每个连接缓冲 ClientHello。这个方法的实现里藏着一个容易踩的行为：
 
 ```java
 // SocketProperties.java
@@ -162,11 +157,11 @@ public int getActualBufferPool(int bufferOverhead) {
 }
 ```
 
-`bufferPool` 的哨兵值 `-2` 表示「按堆自动算」：堆大于 2 GiB 时取 `maxMemory / 32` 再除以单连接缓冲开销；**堆不大于 2 GiB 时直接返回 0，也就是池不启用**。所以小堆容器里看不到 channel 复用不是配置错了，而是默认策略如此。另外 `directBuffer` 与 `directSslBuffer` 默认都是 `false`（`SocketProperties.java:64`、`:69`），网络缓冲默认在堆上。
+`bufferPool` 的哨兵值 `-2` 表示「按堆自动算」：堆大于 2 GiB 时取 `maxMemory / 32` 再除以单连接缓冲开销；**堆不大于 2 GiB 时直接返回 0，也就是池不启用**。所以小堆容器里看不到 channel 复用不是配置错了，而是默认策略如此。另外 `directBuffer` 与 `directSslBuffer` 默认都是 `false`（`SocketProperties.java`），网络缓冲默认在堆上。
 
 **其二，Poller 线程名与优先级**。名字是 `getName() + "-Poller"`；优先级用 `pollerThreadPriority` 而非 connector 的 `threadPriority`——调 `threadPriority` 只影响工作线程，不影响 Poller。排障时 jstack 里的线程名因此是 `http-nio-8080-Poller`、`http-nio-8080-Acceptor`、`http-nio-8080-exec-N`，若开了虚拟线程则是 `http-nio-8080-virt-N`（见 [threads](/docs/CS/Framework/Tomcat/threads.md)）。
 
-**其三，`startAcceptorThread()` 上提到了基类**（`AbstractEndpoint.java:2296`），不再各 endpoint 各写一份：
+**其三，`startAcceptorThread()` 上提到了基类**（`AbstractEndpoint.java`），不再各 endpoint 各写一份：
 
 ```java
 protected void startAcceptorThread() {
@@ -234,7 +229,6 @@ protected void initServerSocket() throws Exception {
 LimitLatch like [CountDownLatch](/docs/CS/Java/JDK/Concurrency/CountDownLatch.md) extends [AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)
 
 ```java
-// AbstractEndpoint.java:77, :1016
 public abstract class AbstractEndpoint<S, U> {
     private int maxConnections = 8 * 1024;
 
@@ -283,7 +277,6 @@ Sync extends AQS
 countUpOrAwait
 
 ```java
-// AbstractEndpoint.java:2407
 protected void countUpOrAwaitConnection() throws InterruptedException {
     if (maxConnections==-1) {
         return;
@@ -312,7 +305,7 @@ protected int tryAcquireShared(int ignored) {
 }
 ```
 
-一个容易误解的点：`maxConnections` 限制的是**已接受的连接数**，不是并发处理数。超限时 Acceptor 不是拒绝连接，而是**阻塞在 latch 上不再 accept**，于是新连接堆在 backlog（`acceptCount`，默认 100）里，最终由内核拒绝。所以「连接被拒」的现场通常是 `ss` 里 `Recv-Q` 打满，而不是 Tomcat 日志里有异常。开虚拟线程也不改变这一层——`useVirtualThreads`（`AbstractEndpoint.java:1094`）只换工作线程的实现（`createExecutor()` `:1934`）。
+一个容易误解的点：`maxConnections` 限制的是**已接受的连接数**，不是并发处理数。超限时 Acceptor 不是拒绝连接，而是**阻塞在 latch 上不再 accept**，于是新连接堆在 backlog（`acceptCount`，默认 100）里，最终由内核拒绝。所以「连接被拒」的现场通常是 `ss` 里 `Recv-Q` 打满，而不是 Tomcat 日志里有异常。开虚拟线程也不改变这一层——`useVirtualThreads`（`AbstractEndpoint.java`）只换工作线程的实现（`createExecutor()`）。
 
 ##### countDownConnection
 
@@ -357,7 +350,7 @@ call in Endpoint
 - Accept the next incoming connection from the server socket
 - [setSocketOptions()](/docs/CS/Framework/Tomcat/Connector.md?id=setsocketoptions) will hand the socket off to an appropriate processor if successful
 
-`Acceptor` 在 11 是独立的泛型类 `org.apache.tomcat.util.net.Acceptor<U>`（`Acceptor.java:32`），不再嵌在 endpoint 里。它的暂停循环被重写过，是本页最值得读的改动之一：
+`Acceptor` 在 11 是独立的泛型类 `org.apache.tomcat.util.net.Acceptor<U>`（`Acceptor.java`），不再嵌在 endpoint 里。它的暂停循环被重写过，是本页最值得读的改动之一：
 
 ```java
 // Acceptor.java
@@ -524,7 +517,6 @@ protected boolean setSocketOptions(SocketChannel socket) {
 与 9.x 唯一的结构差别：`if (isSSLEnabled()) new SecureNioChannel(...) else new NioChannel(...)` 被抽成可覆写的工厂方法。
 
 ```java
-// NioEndpoint.java:828-833
 @Override
 protected NioChannel createChannel(SocketBufferHandler buffer) {
     if (isSSLEnabled()) {
@@ -545,14 +537,12 @@ Registers a newly created socket with the poller.
 events is a SynchronizedQueue
 
 ```java
-// NioEndpoint.java:1052-1056  （Poller 的方法，注意已不是 endpoint 的方法）
 public void register(final NioSocketWrapper socketWrapper) {
     socketWrapper.interestOps(SelectionKey.OP_READ);// this is what OP_REGISTER turns into.
     PollerEvent pollerEvent = createPollerEvent(socketWrapper, OP_REGISTER);
     addEvent(pollerEvent);
 }
 
-// NioEndpoint.java:952-957
 private void addEvent(PollerEvent event) {
     events.offer(event);
     if (wakeupCounter.incrementAndGet() == 0) {
@@ -563,8 +553,8 @@ private void addEvent(PollerEvent event) {
 
 两个变化：
 
-1. `register()`、`addEvent()` 与 `events` 队列现在都属于 **`Poller` 内部类**（`NioEndpoint.java:901`、`:904`），不再是 endpoint 字段。endpoint 侧只留 `poller.register(socketWrapper)` 一个调用点。
-2. 事件对象的取用从「内联 `eventCache.pop()` + `new PollerEvent(...)` + `reset(...)`」抽成 `createPollerEvent(socketWrapper, interestOps)`（`:959`），归还统一在 `events()` 末尾做。`OP_REGISTER` 常量在 `:93`（`0x100`），它是 JDK `SelectionKey` 兴趣位之外的自定义标记。
+1. `register()`、`addEvent()` 与 `events` 队列现在都属于 **`Poller` 内部类**（`NioEndpoint.java`），不再是 endpoint 字段。endpoint 侧只留 `poller.register(socketWrapper)` 一个调用点。
+2. 事件对象的取用从「内联 `eventCache.pop()` + `new PollerEvent(...)` + `reset(...)`」抽成 `createPollerEvent(socketWrapper, interestOps)`，归还统一在 `events()` 末尾做。`OP_REGISTER` 常量在（`0x100`），它是 JDK `SelectionKey` 兴趣位之外的自定义标记。
 
 `wakeupCounter` 值得单独说明，这是 JDK NIO 老坑的标准解法：`Selector.wakeup()` 会给下一次 `select()` 留下「立即返回」的标记，每次都调就会让 Poller 空转。这里用 `incrementAndGet() == 0` 判断「在我之前有没有人已经请求过唤醒」，只有从 0 变 1 的那次真调 `wakeup()`；`run()` 里则用 `getAndSet(-1) > 0` 把状态切到「已知有活」并改用 `selectNow()`。
 
@@ -574,7 +564,7 @@ This is intended as a (mostly) GC-free alternative to [java.util.concurrent.Conc
 when the requirement is to create an unbounded queue with no requirement to shrink the queue.
 The aim is to provide the bare minimum of required functionality as quickly as possible with minimum garbage.
 
-⚠️ **包位置变了**：11 里它是 `org.apache.tomcat.util.collections.SynchronizedQueue`（`tomcat-util` 模块，`:26`），不再属于 `org.apache.tomcat.util.net`——和 `SynchronizedStack` 搬到了一起。实现本身没变（环形数组 + `synchronized` 的 `offer`/`poll`/`size`/`clear`，`offer` `:76`、`poll` `:96`、`expand` `:115`）：
+⚠️ **包位置变了**：11 里它是 `org.apache.tomcat.util.collections.SynchronizedQueue`（`tomcat-util` 模块，），不再属于 `org.apache.tomcat.util.net`——和 `SynchronizedStack` 搬到了一起。实现本身没变（环形数组 + `synchronized` 的 `offer`/`poll`/`size`/`clear`，`offer`、`poll`、`expand`）：
 
 ```java
 public class SynchronizedQueue<T> {
@@ -656,7 +646,6 @@ call in NioEndpoint
 > 在 Nio2Endpoint 即异步 IO 模式下没有 Poller，Selector 的工作由 Kernel 完成
 
 ```java
-// NioEndpoint.java:901-921
 public class Poller implements Runnable {
 
     private final Selector selector;
@@ -681,7 +670,6 @@ public class Poller implements Runnable {
 还有一个容易混淆的点：字段 `keyCount` 与方法 `getKeyCount()` **不是一回事**。
 
 ```java
-// NioEndpoint.java:923-931
 public int getKeyCount() {
     return selector.keys().size();
 }
@@ -761,7 +749,7 @@ public void run() {
 
 循环骨架与 9.x 相同，三处细节值得注意：
 
-- `selectorTimeout` 默认 **1000** ms（`NioEndpoint.java:316`），所以这个线程每秒至少醒一次去跑 `timeout()`——超时清理不靠事件驱动，靠这个兜底轮询。
+- `selectorTimeout` 默认 **1000** ms（`NioEndpoint.java`），所以这个线程每秒至少醒一次去跑 `timeout()`——超时清理不靠事件驱动，靠这个兜底轮询。
 - `hasEvents = (hasEvents | events())` 用的是**非短路或**，注释原文写着 `Non-shorrt-circuit OR since events() always needs to run here.`（源码里 `shorrt` 是真实拼写错误）。若改成 `||`，`hasEvents` 为 true 时 `events()` 就不会被调用，积压事件不会被消费。
 - 注释里「another thread has called `cancelledKey()`」是**过时注释**：该方法在 11 已不存在，现在等价路径是 `NioSocketWrapper.close()`。这类残留注释是本库坚持回源核对的理由之一。
 
@@ -770,7 +758,6 @@ public void run() {
 Processes events in the event queue of the Poller.
 
 ```java
-// NioEndpoint.java:993-1043
 public boolean events() {
     boolean result = false;
 
@@ -836,7 +823,6 @@ public boolean events() {
 #### processKey
 
 ```java
-// NioEndpoint.java:1129-1183
 protected void processKey(SelectionKey sk, NioSocketWrapper socketWrapper) {
     try {
         if (close) {
@@ -911,7 +897,6 @@ Process the given SocketWrapper with the given status.
 Used to trigger processing as if the Poller (for those endpoints that have one) selected the socket.
 
 ```java
-// AbstractEndpoint.java:2098-2130
 public boolean processSocket(SocketWrapperBase<S> socketWrapper,
                              SocketEvent event, boolean dispatch) {
     try {
@@ -954,7 +939,6 @@ public boolean processSocket(SocketWrapperBase<S> socketWrapper,
 `SocketProcessor` is the equivalent of the Worker, but will simply use in an external Executor thread pool.
 
 ```java
-// NioEndpoint.java:2139-2200
 protected class SocketProcessor extends SocketProcessorBase<NioChannel> {
 
     public SocketProcessor(SocketWrapperBase<NioChannel> socketWrapper, SocketEvent event) {
@@ -1044,7 +1028,7 @@ Process the request from this socket, call `AbstractProtocol.process()` -> [Proc
 
 四处变化：
 
-1. **TLS 握手日志有了专属 logger**：`logHandshake = LogFactory.getLog(NioEndpoint.class.getName() + ".handshake")`（`:87`，另有 `.certificate` 的 `logCertificate` `:86`）。这意味着可以只把握手失败调成 debug 而不动全局级别——排 handshake 问题时单独开这个 logger 即可。
+1. **TLS 握手日志有了专属 logger**：`logHandshake = LogFactory.getLog(NioEndpoint.class.getName() + ".handshake")`。这意味着可以只把握手失败调成 debug 而不动全局级别——排 handshake 问题时单独开这个 logger 即可。
 2. `IOException` 与 `CancelledKeyException` 的 catch **拆开了**（9.x 合并成一行），因为前者现在要打印远端地址与端口。
 3. `event == null` 的分支被 `Objects.requireNonNullElse(event, SocketEvent.OPEN_READ)` 取代。
 4. 所有 `poller.cancelledKey(getSelectionKey(), socketWrapper)` 变成 `socketWrapper.close()`；`finally` 的归还条件同样去掉了 `!paused`。
@@ -1066,11 +1050,11 @@ AbstractProcessorLight is a light-weight abstract processor implementation that 
 -> [CoyoteAdapter.service()](/docs/CS/Framework/Tomcat/Connector.md?id=adapter)
 -> [StandardWrapperValve.invoke()](/docs/CS/Framework/Tomcat/Connector.md?id=invoke)
 
-返回值 `SocketState` 定义在 `AbstractEndpoint.Handler` 接口内部（`AbstractEndpoint.java:102`），它是 endpoint 与 processor 之间唯一的协议：`OPEN` 表示连接可继续处理下一个请求、`LONG` 表示长处理（异步或请求体未读完）、`CLOSED` 表示关闭、`UPGRADING` 表示交给升级处理器、`SENDFILE` 表示还有 sendfile 未完。endpoint 侧只按这个枚举决定要不要 `socketWrapper.close()`，不理解 HTTP 语义。
+返回值 `SocketState` 定义在 `AbstractEndpoint.Handler` 接口内部（`AbstractEndpoint.java`），它是 endpoint 与 processor 之间唯一的协议：`OPEN` 表示连接可继续处理下一个请求、`LONG` 表示长处理（异步或请求体未读完）、`CLOSED` 表示关闭、`UPGRADING` 表示交给升级处理器、`SENDFILE` 表示还有 sendfile 未完。endpoint 侧只按这个枚举决定要不要 `socketWrapper.close()`，不理解 HTTP 语义。
 
 #### Http11Processor
 
-下面这段按 11.0.26 复核过，与源码逐行对应（`coyote/http11/Http11Processor.java:260` 起）。它是整个 connector 里最稳定的一块——keep-alive 循环、升级判定、异步让出、sendfile 收尾的结构多年未变：
+下面这段按 11.0.26 复核过，与源码逐行对应（`coyote/http11/Http11Processor.java`）。它是整个 connector 里最稳定的一块——keep-alive 循环、升级判定、异步让出、sendfile 收尾的结构多年未变：
 
 ```java
 public class Http11Processor extends AbstractProcessor {
@@ -1203,10 +1187,10 @@ Has an upgrade been requested?
             }
 ```
 
-这段是 WebSocket 与 HTTP/2 共用的升级入口（`:341` 起）。三个要点：
+这段是 WebSocket 与 HTTP/2 共用的升级入口。三个要点：
 
 1. 判据是 `Connection` 头含 `upgrade` token **且** `Upgrade` 头的值能在 `protocol.getUpgradeProtocol(name)` 的注册表里查到——查不到就按普通 HTTP/1.1 请求继续处理，而不是报错。
-2. `cloneRequest(request)`（`:510`）必须克隆：升级后的协议要拿到一份独立的 request 副本，因为原 request 马上要被 recycle 回池子。
+2. `cloneRequest(request)` 必须克隆：升级后的协议要拿到一份独立的 request 副本，因为原 request 马上要被 recycle 回池子。
 3. `action(ActionCode.UPGRADE, upgradeToken)` 之后立刻 `return SocketState.UPGRADING`，把这条连接的 processor 换成 `UpgradeProcessorInternal`，见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)。
 
 ```java
@@ -1232,7 +1216,7 @@ Has an upgrade been requested?
             }
 ```
 
-`prepareRequest()`（`:643`）是「解析请求头但**不读请求体**」的地方：Host、Content-Length、Transfer-Encoding、Expect、Cookie、Range 等都在这里落到 `request`/`response` 上。`maxKeepAliveRequests == 1` 被特判成直接关连接，而不是等 `decrementKeepAlive()` 归零——这是为了兼容「一条连接只服务一个请求」的配置语义。
+`prepareRequest()` 是「解析请求头但**不读请求体**」的地方：Host、Content-Length、Transfer-Encoding、Expect、Cookie、Range 等都在这里落到 `request`/`response` 上。`maxKeepAliveRequests == 1` 被特判成直接关连接，而不是等 `decrementKeepAlive()` 归零——这是为了兼容「一条连接只服务一个请求」的配置语义。
 
 Process the request in the [adapter](/docs/CS/Framework/Tomcat/Connector.md?id=adapter)
 
@@ -1342,25 +1326,24 @@ Process the request in the [adapter](/docs/CS/Framework/Tomcat/Connector.md?id=a
 `STAGE_*` 这一串不只是埋点，它是**判断请求处于哪一阶段的唯一依据**，有三个真实消费方：
 
 ```java
-// org/apache/coyote/Request.java:1330-1332
 public boolean isProcessing() {
     return reqProcessorMX.getStage() == Constants.STAGE_SERVICE;
 }
 ```
 
-`isProcessing()` 用 `STAGE_SERVICE` 表达「正在被容器处理」；`RequestInfo` 本身作为 `type=RequestProcessor` 的 JMX MBean 注册（`AbstractProtocol.java:1566`），所以 stage 是可监控属性，能直接查——这是「线程池看着全忙但吞吐为 0」时该看的指标：全部停在 `STAGE_PARSE`/`STAGE_KEEPALIVE` 说明在等客户端，停在 `STAGE_SERVICE` 说明卡在应用里。第三个消费方是异步链路：`AsyncContextImpl.java:628` 会把 `rp.getStage()` 转成字符串放进错误信息，所以异步超时的日志里那个数字就是 stage。
+`isProcessing()` 用 `STAGE_SERVICE` 表达「正在被容器处理」；`RequestInfo` 本身作为 `type=RequestProcessor` 的 JMX MBean 注册（`AbstractProtocol.java`），所以 stage 是可监控属性，能直接查——这是「线程池看着全忙但吞吐为 0」时该看的指标：全部停在 `STAGE_PARSE`/`STAGE_KEEPALIVE` 说明在等客户端，停在 `STAGE_SERVICE` 说明卡在应用里。第三个消费方是异步链路：`AsyncContextImpl.java` 会把 `rp.getStage()` 转成字符串放进错误信息，所以异步超时的日志里那个数字就是 stage。
 
-常量定义在 `coyote/Constants.java`（`STAGE_PARSE = 1`、`STAGE_SERVICE = 3`、`STAGE_KEEPALIVE = 6`，`:53`、`:63`、`:78`），字段与读写在 `RequestInfo.java:76`、`:258`、`:267`。
+常量定义在 `coyote/Constants.java`（`STAGE_PARSE = 1`、`STAGE_SERVICE = 3`、`STAGE_KEEPALIVE = 6`），字段与读写在 `RequestInfo.java`。
 
 `upload timeout` 的切换逻辑常被误解：解析完请求头后把读超时改成 `connectionUploadTimeout`（等请求体），请求处理完再改回 `connectionTimeout`（等下一个请求）。所以「客户端发完 header 就慢慢发 body」占用连接的时间由前者控制，而不是 `connectionTimeout`。
 
-返回值的判定顺序也值得记：错误优先于异步，异步优先于升级，`openSocket && !readComplete` 才返回 `LONG`。这解释了为什么半包请求（header 读了一半）不会被 recycle——它带着 request 一起挂在 socket 上，下次可读时继续。顺带一提，`statusDropsConnection()`（`Http11Processor.java:212`）决定哪些响应码直接断开 keep-alive（400 / 408 / 411 / 413 / 414 / 500 / 501 / 503），而错误响应本身的呈现策略（应用 `<error-page>` → Context 错误页 → 默认报告阀）见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)。
+返回值的判定顺序也值得记：错误优先于异步，异步优先于升级，`openSocket && !readComplete` 才返回 `LONG`。这解释了为什么半包请求（header 读了一半）不会被 recycle——它带着 request 一起挂在 socket 上，下次可读时继续。顺带一提，`statusDropsConnection()`（`Http11Processor.java`）决定哪些响应码直接断开 keep-alive（400 / 408 / 411 / 413 / 414 / 500 / 501 / 503），而错误响应本身的呈现策略（应用 `<error-page>` → Context 错误页 → 默认报告阀）见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)。
 
 ### Adapter
 
 get Valve by getPipeline().getFirst(), then Value.invoke()
 
-`Adapter` 接口有两个入口，对应同步与异步两条路：`service()` 处理首次请求，`asyncDispatch()` 处理 `AsyncContext` 的重新派发。后者在 9.x 的笔记里几乎没被提过，而它是异步链路真正容易出错的地方。先看 `service()`（`catalina/connector/CoyoteAdapter.java:305` 起）：
+`Adapter` 接口有两个入口，对应同步与异步两条路：`service()` 处理首次请求，`asyncDispatch()` 处理 `AsyncContext` 的重新派发。后者在 9.x 的笔记里几乎没被提过，而它是异步链路真正容易出错的地方。先看 `service()`（`catalina/connector/CoyoteAdapter.java`）：
 
 ```java
 public class CoyoteAdapter implements Adapter {
@@ -1402,10 +1385,12 @@ public class CoyoteAdapter implements Adapter {
 
 这一层的核心职责是 **note 机制**：`org.apache.coyote.Request`（协议层）与 `org.apache.catalina.connector.Request`（容器层）是**两个对象**，靠 `req.getNote(ADAPTER_NOTES)` 互相引用，而不是继承或包装字段。好处是协议层完全不需要知道 Catalina 的存在——这也是 AJP/HTTP/2/升级处理器能共用同一套容器代码的原因。
 
+> [!WARNING]
+> 下面 `service()` 片段里异步读回调处的 `request.getContext().bind(null)` / `unbind(oldCL)` 是 11 的**单参**签名。旧稿的 `bind(false, null)` / `unbind(false, oldCL)`（9.0/10.1 双参）在 11 已不存在，照抄会编译不过——与 [memory](/docs/CS/Framework/Tomcat/memory.md) 里 `ContainerBase` 的 `bind`/`unbind` 是同一处 API 变更。
+
 `setRequestThread()` 在 11 取代了旧版的 `req.getRequestProcessor().setWorkerThreadName(THREAD_NAME.get())`：
 
 ```java
-// org/apache/coyote/Request.java:1163-1175
 public void clearRequestThread() {
     threadId = 0;
 }
@@ -1419,10 +1404,9 @@ public void setRequestThread() {
 
 变化不只是封装：**新增的是 `threadId`（long）而不是线程名（String）**。线程名继续保留只为排障可读，但「这个请求当前是不是被它的归属线程在处理」这种检查改用 id 比较，避免字符串比较与 ThreadLocal 读取。异步 dispatch 换线程时，这对方法成对出现在进入与退出点。
 
-`X-Powered-By` 在 11 仍然存在（`:330`），值里的规范版本可作版本自证：
+`X-Powered-By` 在 11 仍然存在，值里的规范版本可作版本自证：
 
 ```java
-// CoyoteAdapter.java:69
 private static final String POWERED_BY = "Servlet/6.1 JSP/4.0 " + "(" + ServerInfo.getServerInfo() + " Java/" +
 ```
 
@@ -1447,12 +1431,12 @@ Call the [first Valve.invoke()](/docs/CS/Framework/Tomcat/Connector.md?id=pipeli
                     // method so this needs to be checked here
                     ClassLoader oldCL = null;
                     try {
-                        oldCL = request.getContext().bind(false, null);
+                        oldCL = request.getContext().bind(null);
                         if (req.sendAllDataReadEvent()) {
                             req.getReadListener().onAllDataRead();
                         }
                     } finally {
-                        request.getContext().unbind(false, oldCL);
+                        request.getContext().unbind(oldCL);
                     }
                 }
 
@@ -1524,7 +1508,7 @@ Call the [first Valve.invoke()](/docs/CS/Framework/Tomcat/Connector.md?id=pipeli
 2. **异步请求不 recycle**。`if (!async)` 这个条件是整个对象池语义的关键：异步请求的 request/response 还活着，回收由 `asyncDispatch()` 完成路径负责。
 3. `catch (IOException e) { // Ignore }` 是真实的源码——客户端在响应写完前断开属于常态，这里刻意不记日志。真正的断开异常在更内层被包成 `ClientAbortException` 处理，见下面 invoke 的 catch 分支。
 
-`asyncDispatch()`（`:109` 起）与 `service()` 结构对称，差异在于它多了一段「异步错误上报」的处理（`response.isErrorReportRequired()` 时走 `getPipeline().getFirst().invoke()`，`:236`/`:241`），并且它要求 `request != null` 否则直接抛 `IllegalStateException`。
+`asyncDispatch()`与 `service()` 结构对称，差异在于它多了一段「异步错误上报」的处理（`response.isErrorReportRequired()` 时走 `getPipeline().getFirst().invoke()`，/），并且它要求 `request != null` 否则直接抛 `IllegalStateException`。
 
 ### Pipeline
 
@@ -1611,7 +1595,7 @@ final class StandardWrapperValve extends ValveBase {
         // Allocate a servlet instance to process this request
         try {
             if (!unavailable) {
-                servlet = wrapper.allocate();          // :114
+                servlet = wrapper.allocate();
             }
         } catch (UnavailableException e) {
             // ...
@@ -1628,11 +1612,11 @@ final class StandardWrapperValve extends ValveBase {
         if (request.getDispatcherType() == DispatcherType.ASYNC) {
             dispatcherType = DispatcherType.ASYNC;
         }
-        request.setAttribute(Globals.DISPATCHER_TYPE_ATTR, dispatcherType);          // :137
-        request.setAttribute(Globals.DISPATCHER_REQUEST_PATH_ATTR, requestPathMB);   // :138
+        request.setAttribute(Globals.DISPATCHER_TYPE_ATTR, dispatcherType);
+        request.setAttribute(Globals.DISPATCHER_REQUEST_PATH_ATTR, requestPathMB);
         // Create the filter chain for this request
         ApplicationFilterChain filterChain =
-                ApplicationFilterFactory.createFilterChain(request, wrapper, servlet); // :140
+                ApplicationFilterFactory.createFilterChain(request, wrapper, servlet);
 
         // Call the filter chain for this request
         // NOTE: This also calls the servlet's service() method
@@ -1642,7 +1626,7 @@ final class StandardWrapperValve extends ValveBase {
                 // Swallow output if needed
                 if (context.getSwallowOutput()) {
                     try {
-                        SystemLogHandler.startCapture();          // :150
+                        SystemLogHandler.startCapture();
                         if (request.isAsyncDispatching()) {
                             request.getAsyncContextInternal().doInternalDispatch();
                         } else {
@@ -1682,7 +1666,7 @@ final class StandardWrapperValve extends ValveBase {
         } finally {
             // Release the filter chain (if any) for this request
             if (filterChain != null) {
-                filterChain.release();          // :221
+                filterChain.release();
             }
 
             // Deallocate the allocated servlet instance
@@ -1713,7 +1697,7 @@ final class StandardWrapperValve extends ValveBase {
 
 **`ClientAbortException | CloseNowException` 只打 debug**。这两类是「客户端提前断开」，生产环境量很大；把它们按 error 记日志是最常见的日志噪音来源。而 `IOException` 仍然记 error——区分点是「能不能归因于客户端行为」。
 
-**`Globals.DISPATCHER_TYPE_ATTR` 是 Filter 匹配的前置条件**。`createFilterChain` 要靠这个 attribute 决定哪些 filter 参与本次派发（`REQUEST`/`FORWARD`/`INCLUDE`/`ASYNC`/`ERROR`），所以它必须在建链之前设好。常量定义在 `org.apache.catalina.Globals:47`、`:53`。
+**`Globals.DISPATCHER_TYPE_ATTR` 是 Filter 匹配的前置条件**。`createFilterChain` 要靠这个 attribute 决定哪些 filter 参与本次派发（`REQUEST`/`FORWARD`/`INCLUDE`/`ASYNC`/`ERROR`），所以它必须在建链之前设好。常量定义在 `org.apache.catalina.Globals`。
 
 **`filterChain.release()` 在 finally 里**。这是 FilterChain 能被复用（见下一节）的前提：不 release 就等于把链对象泄漏给这个请求。
 
@@ -1722,7 +1706,6 @@ final class StandardWrapperValve extends ValveBase {
 Construct a FilterChain implementation that will wrap the execution of the specified servlet instance.
 
 ```java
-// core/ApplicationFilterFactory.java:54 起
 public static ApplicationFilterChain createFilterChain(ServletRequest request,
                                                        Wrapper wrapper, Servlet servlet) {
 
@@ -1773,7 +1756,6 @@ If there are no more filters in this chain, invoke the [service()](/docs/CS/Fram
 11 里 `doFilter` 是**一个扁平方法**，`internalDoFilter` 与 `doPrivileged` 包装都不存在了：
 
 ```java
-// core/ApplicationFilterChain.java:101 起
 @Override
 public void doFilter(ServletRequest request, ServletResponse response)
         throws IOException, ServletException {
@@ -1826,9 +1808,19 @@ public void doFilter(ServletRequest request, ServletResponse response)
 
 `ASYNC_SUPPORTED_ATTR` 的**逐层降级**是规范要求的语义：只要链上任何 filter 或 servlet 没声明 `asyncSupported`，请求上的这个属性就被置为 false，后续若尝试 `startAsync()` 就会拿到 `IllegalStateException`。这是「加了个第三方 filter 之后异步突然报错」的根因，且报错点离原因很远。
 
-`lastServicedRequest` / `lastServicedResponse` 是 `private static final ThreadLocal<>`（`:45`、`:46`），只在 `dispatcherWrapsSameObject` 为真时读写。它们存在的理由很具体：`RequestDispatcher.forward()/include()` 需要判断「传进来的还是不是同一个 request 对象」，而 Servlet 包装链会让对象身份不可靠——`Globals.DISPATCHER_TYPE_ATTR` 那套 attribute 加这两个 ThreadLocal 一起构成判定依据。代价是**静态 ThreadLocal 会跨请求残留**，所以 finally 里必须显式 set(null)。
+`lastServicedRequest` / `lastServicedResponse` 是 `private static final ThreadLocal<>`，只在 `dispatcherWrapsSameObject` 为真时读写。它们存在的理由很具体：`RequestDispatcher.forward()/include()` 需要判断「传进来的还是不是同一个 request 对象」，而 Servlet 包装链会让对象身份不可靠——`Globals.DISPATCHER_TYPE_ATTR` 那套 attribute 加这两个 ThreadLocal 一起构成判定依据。代价是**静态 ThreadLocal 会跨请求残留**，所以 finally 里必须显式 set(null)。
 
 We fell off the end of the chain -- call the [servlet.service()](/docs/CS/Java/JDK/Servlet.md?id=request-handling) instance
+
+## Why this shape
+
+把从 socket 到 servlet 的整条路放在一起，三层抽象的分工就清楚了：**Endpoint 管连接与字节，Processor 管协议与状态，Adapter 管容器语义**。
+
+- **为什么 Endpoint 与 Processor 要分开？** 因为 I/O 模型（NIO / NIO2）与协议（HTTP/1.1 / AJP / HTTP/2 升级）是两个正交的维度。分开之后，换 I/O 模型只换 Endpoint 实现（`Http11NioProtocol` 构造时传不同的 endpoint），换协议只换 Processor——两者可以自由组合，而不是 `I/O × 协议` 的笛卡尔积个类。Poller 只认 `SocketEvent` 和 `SocketState`，完全不懂 HTTP；`Http11Processor` 只认 `SocketWrapper` 的读写接口，完全不懂 selector。
+- **为什么 Poller 不直接干活的活要分三种路径？** `processKey` 里 `readOperation` / `readBlocking` / `processSocket` 三层优先级，对应三种「这个 socket 现在怎么处置」：异步读就绪就 Poller 自己执行回调、工作线程正阻塞等资源就只 `notify`、普通情况才丢进线程池。把轻量操作留在 Poller 线程、把重操作交给 worker，是事件循环的经典取舍。
+- **为什么 `SocketState` 是 Endpoint 与 Processor 之间唯一的协议？** 它是一个枚举，让 endpoint 无需理解 HTTP 语义就能决定「关闭 / 继续 / 交给升级处理器 / 还有 sendfile」。`UPGRADING` 这个值尤其关键——WebSocket 和 HTTP/2 正是靠它把连接从 HTTP 处理器上摘下来，交给 `UpgradeProcessor`，而 endpoint 一行都不用改。
+- **为什么 Adapter 用 note 而不是包装或继承？** `org.apache.coyote.Request` 与 `org.apache.catalina.connector.Request` 是两个对象，靠 `getNote(ADAPTER_NOTES)` 互相引用。这样协议层完全不需要 import Catalina 的类——AJP、HTTP/2、升级处理器才能共用同一套容器代码。这是「依赖方向」的刻意设计，不是权宜之计。
+- **为什么 FilterChain 是数组下标推进而不是装饰器嵌套？** filter 调 `chain.doFilter()` 就是递归进入下一格，返回后自然回溯，finally 顺序天然是后进先出。配合 `filterChain.release()` 在 finally 里归还、以及 keep-alive 下一条请求重置复用，把「每请求建链」的开销压到最低——这是 SecurityManager 移除后复用变得无条件的原因。
 
 ## Native layer
 

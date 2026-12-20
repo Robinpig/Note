@@ -1,6 +1,8 @@
 ## Introduction
 
-Pi 的模型接入被拆成两层：**宿主无关的 `@earendil-works/pi-ai`**（Provider 抽象、API 实现、凭证、目录存储）和 **`coding-agent` 的运行层**（把内建 Provider 聚合成 `builtinProviders()`、生成目录、叠加用户 `models.json` 覆盖、解析 CLI 凭证）。本文事实基线为 **v1.5.2**（commit `b4afdddf`，2026-11-10 发布）：12 个 workspace 包（agent / ai / chord / codemode / coding-agent / durable / env / evals / mcp / schema / telemetry / tui，全部 `version=1.5.2`，本版新增 `pi-schema`）全部按该 tag 的真实源码核对，结论以源码为准。
+> 版本基线：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验；结论以源码为准，历史沿革（如 v1.5.2 的行为）另行标注。
+
+Pi 的模型接入被拆成两层：**宿主无关的 `@earendil-works/pi-ai`**（Provider 抽象、API 实现、凭证、目录存储）和 **`coding-agent` 的运行层**（把内建 Provider 聚合成 `builtinProviders()`、生成目录、叠加用户 `models.json` 覆盖、解析 CLI 凭证）。12 个 workspace 包（agent / ai / chord / codemode / coding-agent / durable / env / evals / mcp / schema / telemetry / tui，全部 `version=1.10.0`；`pi-schema` 自 v1.5.0 起纳入）全部按该 tag 的真实源码核对，结论以源码为准。v1.6→v1.10 的变化集中在模型目录与默认模型（GPT-6.2/6.3、Radius 成员资格、`rank`/`label`、Google AI Ultra），Provider 工厂清单本身未增减。
 
 统一契约可分三层：`ProviderStreams`（协议实现）→ `Provider<TApi>`（一个厂商运行时单元）→ `Models`（聚合与路由集合）。Provider 工厂只声明 `id` / `baseUrl` / `auth` / `models` / `api`，具体协议放在 `api/*.ts` 并用 `lazyApi()` 动态加载。codemode 脚本里的 `models.*` 全局正是从这套目录系统取模型，见 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)。
 
@@ -170,7 +172,21 @@ export function lazyApi(load: () => Promise<ProviderStreams>, capabilities?: Laz
 
 `providers/all.ts` 是聚合入口：导入 `models.generated.ts` 的三类目录常量、导入全部工厂，在 `builtinProviders()` 里实例化。`BuiltinProvider = keyof typeof MODELS`，即在生成目录里有静态条目的 Provider。
 
-**v1.5.2 的 `builtinProviders()` 注册 43 个 Provider**（旧版笔记记的 42 已过时；README「Supported Providers」对外宣称 44，差额来自纯动态 Provider——如 `radius` 没有静态目录条目——以及测试用 `faux`）：
+**v1.10.0 重新核对：`builtinProviders()` 仍注册 43 个 Provider**，工厂清单与 v1.5.2 完全一致（两版逐一比对，未增未减）。旧笔记记的 42 已过时；README 的「Supported Providers」宣称数更高，差额来自：① 纯动态 Provider（`radius` 没有静态目录条目）；② v1.9 新增的 `google-ai-ultra` 被 `builtinProviders()` **显式排除**——它需要宿主自己的 Google OAuth client，不能作为内建工厂实例化；③ 测试用 `faux`。源码函数注释写得很清楚：
+
+```ts
+/**
+ * All built-in providers, freshly constructed, except `google-ai-ultra`, which needs the app's own Google client
+ * (see `googleAiUltraProvider`).
+ */
+export function builtinProviders(): Provider[] {
+	return [
+		amazonBedrockProvider(),
+		antLingProvider(),
+		anthropicProvider(),
+```
+
+所以「43」是 v1.10.0 的当前结论；把 Google AI Ultra 算进「Pi 支持的 Provider」在功能层面成立（它随 v1.9 可用、有独立目录与登录入口），但它不在 `builtinProviders()` 的数组里，这两件事要分开讲。
 
 函数开头是一串工厂调用（连续片段），逐个实例化后返回：
 
@@ -247,23 +263,145 @@ export function getBuiltinModel<TProvider extends BuiltinProvider, TModelId exte
 
 三者都是构建期脚本生成进 `models.generated.ts`、带 `data/.manifest.json`（`getBuiltinModelDataGeneratedAt()` 可读 `generatedAt`）。`CLASSIFIER_MODELS` 是真实生成的目录条目（由 OpenRouter、Clef / Workers AI、TypeSafe 等的 classifier API 支撑，**不是测试桩 `faux`**），用于 Decisions / System One 的自动压缩、路由、意图判别；`IMAGE_MODELS` 承载多模态输入与图像生成。
 
-目录分层链由 `createProvider` 维护，`currentModels()` 按 `type + id` 做覆盖式合并（`packages/ai/src/models.ts`）：
+目录分层链由 `createProvider` 维护；v1.10.0 把合并逻辑收进 `setDynamicModels()`，按 `type\0id` 建索引 Map 做覆盖式合并（旧版用 `findIndex` 线性查找，语义相同、复杂度更优；`packages/ai/src/models.ts`）：
 
 ```ts
-	const currentModels = (): readonly ProviderModel<TApi>[] => {
+	const setDynamicModels = (dynamicModels: readonly ProviderModel<TApi>[]): void => {
 		const merged = [...baselineModels];
+		const indexByKey = new Map<string, number>();
+		const keyOf = (model: ProviderModel<TApi>) => `${getModelType(model)}\0${model.id}`;
+		merged.forEach((model, index) => {
+			const key = keyOf(model);
+			if (!indexByKey.has(key)) indexByKey.set(key, index);
+		});
 		for (const model of dynamicModels) {
-			const index = merged.findIndex(
-				(entry) => getModelType(entry) === getModelType(model) && entry.id === model.id,
-			);
-			if (index >= 0) merged[index] = model;
-			else merged.push(model);
+			const key = keyOf(model);
+			const index = indexByKey.get(key);
+			if (index !== undefined) {
+				merged[index] = model;
+			} else {
+				indexByKey.set(key, merged.length);
+				merged.push(model);
+			}
 		}
-		return merged;
-	};
+		allModels = merged;
 ```
 
 完整五层：`baseline`（`*.models.ts` 静态基线）→ `dynamic`（`refreshModels` 从厂商 API 拉取）→ `stored`（`ModelsStoreEntry` 离线快照，无网络时恢复）→ `fetched`（网络刷新后事务性写回）→ `filtered`（`getAvailable()` 按当前凭据筛掉无 key 的模型）。同步访问器读的是合并结果，刷新在后台并发。
+
+## Model Defaults and Catalog Evolution (v1.6 → v1.10)
+
+Provider 清单没变，但**默认模型与模型目录**在 v1.6→v1.10 之间是实打实换过几轮的。`defaultModelPerProvider`（`packages/coding-agent/src/core/model-resolver.ts`，v1.10.0 原文）是每家 Provider 的默认聊天模型表：
+
+```ts
+/** Default chat model IDs for providers with built-in chat models. */
+export const defaultModelPerProvider: Partial<Record<KnownProvider, string>> = {
+	"amazon-bedrock": "us.anthropic.claude-opus-5-5",
+	"ant-ling": "Ling-3.1-flash",
+	anthropic: "claude-opus-5-5",
+	openai: "gpt-6.2-sol",
+	azure: "gpt-6.2-sol",
+	"openai-codex": "gpt-6.2-sol",
+	radius: "deepseek-v4.1-flash",
+	nvidia: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+	deepseek: "deepseek-v4-pro",
+	google: "gemini-4-argon",
+	"google-vertex": "gemini-4-argon",
+	"google-ai-ultra": "gemini-4-hydrogen",
+	"github-copilot": "gpt-6.1-sol",
+	// ...
+	"qwen-token-plan": "qwen3.8-max",
+	"qwen-token-plan-cn": "qwen3.8-max",
+	"qwen-token-plan-individual": "qwen3.8-max",
+	"qwen-token-plan-individual-cn": "qwen3.8-max",
+	// ...
+};
+```
+
+对照 v1.5.2 的同一张表，逐项变化有版本出处：
+
+| 变化 | 版本 | 旧 → 新（`defaultModelPerProvider`） |
+| :--- | :--- | :--- |
+| OpenAI / Azure / Codex 默认 | v1.6.0 | `gpt-6.1-sol` → `gpt-6.2-sol` |
+| Radius 默认 | v1.9.1 | `balanced`（虚拟模型，已退役）→ `deepseek-v4.1-flash` |
+| ant-ling 默认 | v1.6→v1.10 | `Ring-2.6-1T` → `Ling-3.1-flash` |
+| Google AI Ultra | v1.9.0 | 新增 Provider，默认 `gemini-4-hydrogen` |
+
+模型目录本身新增了 **GPT-6.3 Astra**（v1.10.0）——注意它是**新增的可选模型，不是新默认**：`defaultModelPerProvider.openai` 仍是 `gpt-6.2-sol`。GPT-6 家族的价格与「拒绝 `reasoning.effort: none`」清单都把它列入（`packages/ai/catalog/families/openai.ts`）：
+
+```ts
+	"gpt-6.2-astra": { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10 },
+	"gpt-6.2-sol": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+	"gpt-6.3-astra": { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10 },
+};
+
+// ... （此处略去若干工具搜索 / 对话中改思考级别等模型集合常量）
+
+// GPT-6 models that reject reasoning.effort "none", so `off` is unavailable. For GPT-6.2 and GPT-6.3 see
+// https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort
+const GPT_6_NO_NONE_EFFORT_MODEL_IDS = new Set([
+	"gpt-6-astra",
+	"gpt-6.1-sol",
+	"gpt-6.2-astra",
+	"gpt-6.2-sol",
+	"gpt-6.3-astra",
+]);
+```
+
+**Why This Shape**：默认模型与目录分开维护，是为了让「厂商发布了新模型」和「Pi 默认改用哪个模型」成为两次可独立回滚的决定。GPT-6.3 进目录而默认不动，正是这种解耦——模型可用，但默认仍是经过验证的 `gpt-6.2-sol`。`no-none-effort` 这种家族级规则放在 `catalog/families/`，则避免每个 Provider 的 `*.models.ts` 重复同一份思考级别约束。
+
+**Provider 自身的网关也会变**：v1.6.0 把 Qwen Token Plan 的网关从 `token-plan.ap-southeast-1.maas.aliyuncs.com` 换到 `token-plan.maas.qwencloudapi.com`（`packages/ai/src/providers/qwen-token-plan.ts`，v1.10.0 原文）：
+
+```ts
+export function qwenTokenPlanProvider(): Provider<"openai-completions"> {
+	return createProvider({
+		id: "qwen-token-plan",
+		name: "Qwen Token Plan Team",
+		baseUrl: "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+		auth: {
+			apiKey: envApiKeyAuth("Qwen Token Plan Team API key", [
+				"QWEN_TOKEN_PLAN_TEAM_API_KEY",
+				"QWEN_TOKEN_PLAN_API_KEY",
+			]),
+		},
+		models: Object.values(QWEN_TOKEN_PLAN_MODELS),
+		api: openAICompletionsApi(),
+	});
+}
+```
+
+目录里 `qwen4-max` 已加入 individual 变体（`qwen-token-plan-individual.ts`），旧的 `qwen3.8-max-preview` 仍按 models.dev 标记做弃用排除。这类「网关 / 模型 id」改动不改变 Provider 数量，但会改变用户实际看到的模型与计费用量，因此值得单独记录。
+
+## Model rank and label (v1.9.0)
+
+v1.9.0 起 `BaseModel` 多两个可选字段，专供 `/model` 选择器与模糊搜索排序（`packages/ai/src/types.ts`，v1.10.0 原文）：
+
+```ts
+	/**
+	 * Place among similar matches in model lists and fuzzy model lookups. Lower sorts first; unset is 0.
+	 * One scale across all providers: lookups compare it between models of different providers.
+	 * Providers set it to demote secondary entries, such as llama.cpp's cached copy of a preset's model file.
+	 */
+	rank?: number;
+	/** Short note that model lists show next to the model and search, such as "preset" or "hf cache". */
+	label?: string;
+```
+
+搜索端把 `rank` 变成模糊匹配的惩罚分，`label` 追加进搜索文本（`packages/coding-agent/src/modes/interactive/model-search.ts`）：
+
+```ts
+// Half a word-boundary match per rank step: a lower rank wins among near-equal matches, while a
+// better match still wins. "3b" must find Llama-3.2-3B (rank 1) before the preset gemma-3-12b,
+// which matches only through "3-12b" and scores about 8 worse.
+const RANK_SEARCH_PENALTY = 5;
+
+/** Fuzzy-search score penalty for a model's `rank`, to pass as `fuzzyFilter`'s `getPenalty`. */
+export function getModelSearchPenalty(model: { rank?: number }): number {
+	return (model.rank ?? 0) * RANK_SEARCH_PENALTY;
+}
+```
+
+这就解释了 v1.9.0 的「llama.cpp 模型排序」：llama.cpp 会把同一个预设模型文件缓存成本地条目，用 `rank` 把这份次要副本往后排、用 `label: "preset"` / `"hf cache"` 在列表里标注来源。**Why This Shape**：把排序权重做成跨 Provider 的同一把尺子（`rank` 默认 0），而不是给 llama.cpp 写特例——任何 Provider 想给次级条目降权都能用，模糊搜索天然得到稳定顺序，且不改变目录的合并逻辑。
 
 ## User Override Layer
 
@@ -496,6 +634,17 @@ export class ModelRegistry {
 	}
 ```
 
+## Corrections
+
+| 常见误述 | 源码事实 |
+| :--- | :--- |
+| v1.5.2 的 `builtinProviders()` 注册 42 个 Provider | v1.5.2 是 43 个；**v1.10.0 重新核对仍是 43 个**，工厂清单两版一致 |
+| v1.10.0 把 Google AI Ultra 加进了 `builtinProviders()` | 显式排除——它需要宿主自己的 Google OAuth client（`googleAiUltraProvider`），不计入 43 |
+| GPT-6.3 Astra 是 v1.10.0 的新默认模型 | 它只是新增的目录模型；OpenAI / Azure / Codex 默认仍是 `gpt-6.2-sol` |
+| Radius 的默认模型还是虚拟模型 `balanced` | v1.9.1 起默认改为 `deepseek-v4.1-flash`，`balanced` 虚拟模型退役 |
+| Provider 合并还在用 `findIndex` 线性查找 | v1.10.0 的 `setDynamicModels()` 改用 `type\0id` 索引 Map |
+| `rank` / `label` 是 llama.cpp 的专属字段 | 是 `BaseModel` 上的跨 Provider 通用字段；llama.cpp 只是用它给缓存副本降权、标注 `"preset"` / `"hf cache"` |
+
 ## Links
 
 - [Pi：产品总览与子系统索引](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
@@ -507,11 +656,14 @@ export class ModelRegistry {
 
 ## References
 
-- [pi 仓库（v1.5.2）](https://github.com/earendil-works/pi/tree/v1.5.2)
-- [providers/all.ts — builtinProviders() 聚合 43 个](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/providers/all.ts)
-- [types.ts — ProviderStreams / AssistantMessageEvent](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/types.ts)
-- [models.ts — Provider 契约与目录分层](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/models.ts)
-- [api/lazy.ts — lazyApi() 动态加载](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/api/lazy.ts)
-- [auth/credential-store.ts — 串行化凭证存储](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/auth/credential-store.ts)
-- [auth/resolve.ts — 锁内 OAuth 刷新](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/auth/resolve.ts)
-- [virtual-models.ts — pi-virtual 路由](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/virtual-models.ts)
+- [pi 仓库（v1.10.0）](https://github.com/earendil-works/pi/tree/v1.10.0)
+- [providers/all.ts — builtinProviders() 聚合 43 个（排除 google-ai-ultra）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/all.ts)
+- [types.ts — ProviderStreams / rank / label](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts)
+- [models.ts — Provider 契约与目录分层](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/models.ts)
+- [model-resolver.ts — 各 Provider 默认模型](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/model-resolver.ts)
+- [catalog/families/openai.ts — GPT-6.3 Astra 与思考级别规则](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/catalog/families/openai.ts)
+- [model-search.ts — rank/label 搜索排序](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/model-search.ts)
+- [api/lazy.ts — lazyApi() 动态加载](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/api/lazy.ts)
+- [auth/credential-store.ts — 串行化凭证存储](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/auth/credential-store.ts)
+- [auth/resolve.ts — 锁内 OAuth 刷新](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/auth/resolve.ts)
+- [virtual-models.ts — pi-virtual 路由](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/virtual-models.ts)

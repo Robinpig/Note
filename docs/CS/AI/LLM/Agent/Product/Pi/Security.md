@@ -1,12 +1,12 @@
 ## Introduction
 
-Pi **不内置权限系统**：它跑在哪个目录就能访问该目录的全部文件，工具调用不弹确认框，收到删文件指令就执行——运行身份就是启动它的那个操作系统用户。这不是疏漏而是定位（minimal harness），安全边界因此全部外移：**project trust 管「加载什么」，隔离环境管「够得着什么」**。本页按 v1.5.2（commit `b4afdddf`）源码核验，把这两层加上凭证处理一次讲完。
+Pi **不内置权限系统**：它跑在哪个目录就能访问该目录的全部文件，工具调用不弹确认框，收到删文件指令就执行——运行身份就是启动它的那个操作系统用户。这不是疏漏而是定位（minimal harness），安全边界因此全部外移：**project trust 管「加载什么」，隔离环境管「够得着什么」**。本页按 v1.10.0（commit `23b38e60`，2026-12-11 发布）源码核验，把这两层加上凭证处理一次讲完。v1.6→v1.10 之间信任决策链与 trust store 的源码几乎没变（`project-trust.ts` 只多了一行、trust store 未改）；变化集中在对话框的程序状态标记、终端 session resume 的 token / 限制旗标处理与凭证命令，见文末 [What Changed in v1.6 to v1.10](#what-changed-in-v16-to-v110)。
 
 > 官方安全模型的第一性原理：把模型生成的命令与代码当作**不可信输入**。文件、注释、指令、命令输出、模型回复都能经 prompt injection 操纵模型；看转录、用 trust、review 改动**都不构成安全边界**——它们降低暴露或加速恢复，但不限制生成动作能碰到什么。
 
 ## Project Trust
 
-Project trust 控制一个工作文件夹的哪些资源会被加载，防的是「打开一个陌生仓库，它的可执行扩展悄悄跑起来」。v1.5.2 把判定收在 `resolveProjectTrusted()` 一条决策链里（`src/core/project-trust.ts`）：
+Project trust 控制一个工作文件夹的哪些资源会被加载，防的是「打开一个陌生仓库，它的可执行扩展悄悄跑起来」。v1.10.0 把判定收在 `resolveProjectTrusted()` 一条决策链里（`src/core/project-trust.ts`）：
 
 ```typescript
 export async function resolveProjectTrusted(options: ResolveProjectTrustedOptions): Promise<boolean> {
@@ -76,7 +76,7 @@ export async function resolveProjectTrusted(options: ResolveProjectTrustedOption
 }
 ```
 
-`ui.select` 的选项来自 `getProjectTrustOptions()`，带 session-only 时是四项：Trust / Do not trust / Trust parent folder / Do not trust (this session only)——「信任父目录」让一次决策覆盖整个仓库树。
+`ui.select` 的选项来自 `getProjectTrustOptions()`，交互模式带 `includeSessionOnly: true` 时是五项（无祖先目录时四项）：Trust / Trust parent folder / Trust (this session only) / Do not trust / Do not trust (this session only)——「信任父目录」让一次决策覆盖整个仓库树，session-only 项 `updates` 为空、不写进 `trust.json`。v1.6.0 起这个选择对话框通过 `blockedKind: "permission"` 向终端报告 OSC 7501 的 permission 状态（`selectProjectTrustOption()` 里传给 `ctx.ui.select`），兼容终端能把它显示成权限请求；多行标题只取首行 `Trust project folder?` 作为 blocked 消息。
 
 ### Trust Store
 
@@ -176,7 +176,23 @@ docker run --rm -it -e ANTHROPIC_API_KEY -v "$PWD:/workspace" -v pi-agent-home:/
 
 ## Credentials
 
-凭证默认存 `~/.pi/agent/auth.json`（`/login` 写入，`/logout` 清除）；CI 等场景可改用 provider 环境变量，让 Pi 不落盘。解析顺序：运行时 `--api-key` > `auth.json` > `models.json` 的 `apiKey` > 环境变量/云 ambient 凭证。原则：只给任务所需的最小权限、用短时效窄范围凭证、能放宿主机就别放进隔离环境。
+凭证默认存 `~/.pi/agent/auth.json`（`/login` 写入，`/logout` 清除）；CI 等场景可改用 provider 环境变量，让 Pi 不落盘。解析顺序：运行时 `--api-key` > `auth.json` > `models.json` 的 `apiKey` > 环境变量/云 ambient 凭证。原则：只给任务所需的最小权限、用短时效窄范围凭证、能放宿主机就别放进隔离环境。凭证也可从 shell 用 `pi auth login/logout <provider>` 管理（v1.5.1 起无需起会话）、`pi auth check` 预检、`pi auth print-api-key` / `print-bearer-token` 导出给外部客户端（自动刷新、可设最短有效期）。v1.6.0 修了 `/login` 把 `auth.json` 里失效的 `!command` 值误报成「已配置」的问题——现在显示 `stored key did not resolve` 且不会复用缓存的失败值；v1.9.1 修了 `print-api-key` 在只给 `--model` 而未给 `--provider`、且 key 来自环境变量或 `models.json` 时误报「模型未找到」。
+
+终端 session resume（v1.7.0 OSC 7577）有两条安全约束：终端在 `OSC7577_TOKEN` 里设置 token，Pi 在任何子进程启动**前**用 `takeProgramResumeToken()` 把它从环境里取走，免得子进程继承；上报的恢复命令只由终端原样执行，因此 Pi 把启动时的限制 / 资源旗标（`--tools`、`--no-extensions`、`-e`、`--skill`、`--system-prompt`、project trust、`--models` 等）与 `--agent-dir` 一并按原样重复，保证终端恢复出的会话不会比原来**更多权限**。这是「挂载即授权」在 resume 路径上的延伸——终端规则必须信任每条旗标组合，否则恢复出来只是普通 shell。
+
+## What Changed in v1.6 to v1.10
+
+| 变化 | 版本 | 对安全边界的影响 |
+| :--- | :--- | :--- |
+| 项目信任对话框带 `blockedKind: "permission"` | v1.6.0 | 权限提示能被终端识别为 OSC 7501 permission 状态；多行标题只报首行 |
+| `/login` 不再把失效的 `!command` 存储键误报为已配置 | v1.6.0 | 凭证状态显示真实，避免「看起来有 key」的错觉 |
+| OSC 7577 resume：token 从子进程环境移除、限制旗标原样重复 | v1.7.0 | 恢复会话不继承 token、不获得比原会话更宽的工具/指令 |
+| `pi auth print-api-key` 在 `--model` 无 `--provider`、key 来自环境变量/`models.json` 时不再误报模型未找到 | v1.9.1 | 凭证导出路径与解析顺序一致 |
+| 原生 OS `sandbox/` 扩展示例被移除；Gondolin 示例更新到 0.14.0（安全公告） | v1.5.0（历史，v1.5.2 基线已含） | 隔离指引收敛到 [containerization.md](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/containerization.md) 与 Gondolin |
+
+### Why This Shape
+
+信任决策链和 trust store 源码跨版本几乎不动，说明 project trust 的边界定义已经稳定——变的都是它**如何被呈现与恢复**：把对话标记为 permission、把恢复命令钉死限制旗标、把 token 从子进程环境摘走。这些都是「不让安全提示被绕过、不让恢复路径成为提权通道」的外围加固，而非新增权限模型；与主页面的第一性原理一致——Pi 不制造边界，只保证已有的边界（用户看到的提示、启动时施加的限制）在跨进程/跨重启时不被悄悄放宽。
 
 ## Reduce Impact and Improve Recovery
 
@@ -193,8 +209,9 @@ docker run --rm -it -e ANTHROPIC_API_KEY -v "$PWD:/workspace" -v pi-agent-home:/
 
 ## References
 
-- [Pi Security（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/security.md)
-- [Pi Containerization（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/containerization.md)
-- [resolveProjectTrusted 信任决策链（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/project-trust.ts)
-- [ProjectTrustStore / 触发资源（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/trust-manager.ts)
-- [Pi Configuration（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/configuration.md)
+- [Pi Security（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/security.md)
+- [Pi Containerization（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/containerization.md)
+- [resolveProjectTrusted 信任决策链（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/project-trust.ts)
+- [ProjectTrustStore / 触发资源（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/trust-manager.ts)
+- [Terminal setup：Program Resume（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/terminal-setup.md)
+- [Pi Configuration（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/configuration.md)

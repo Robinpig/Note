@@ -4,6 +4,8 @@
 
 Pi 的设置不是「一个 JSON 文件读进来」这么简单。`coding-agent` 的 `SettingsManager` 把配置拆成 **global**（用户目录）与 **project**（仓库内 `.pi/`）两层，project 层只有在项目被信任时才生效；运行时合并两者的结果供全局读取，写回时却只把「本次确实改过的字段」在文件锁内合并回磁盘。这套设计同时解决了三件事：仓库级覆盖、未信任目录不加载可执行配置、多进程同时写 settings 不互相覆盖。
 
+> 版本基线：v1.10.0（2026-12-11 发布，commit `23b38e60`），本地 `E:/Projects/pi-1.10.0`；本页结论以该版本源码为准。
+
 ## File Layout and Scope
 
 `SettingsManager.create()` 固定了两个路径：global 是 `<agentDir>/settings.json`，project 是 `<cwd>/.pi/settings.json`（`CONFIG_DIR_NAME` 默认 `.pi`，可被包清单覆盖）：
@@ -62,6 +64,41 @@ Pi 的设置不是「一个 JSON 文件读进来」这么简单。`coding-agent`
 ```
 
 迁移是「读时转换、不回写」：磁盘文件保持旧格式直到某个字段被修改触发保存。
+
+### Notices and Removed Settings (v1.7.0 / v1.10.0)
+
+旧布尔设置 `showCacheMissNotices` 在 v1.10.0 被拆成 `notices.*` 四档（缓存未命中、cache warming、压缩成本、reasoning 丢弃）。迁移把旧布尔值广播到四项，但已在 `notices` 里显式设过的键优先保留：
+
+```ts
+		// Migrate showCacheMissNotices -> notices.*; keys already set in notices win
+		if (typeof settings.showCacheMissNotices === "boolean") {
+			const shown = settings.showCacheMissNotices;
+			const notices = typeof settings.notices === "object" && settings.notices !== null ? settings.notices : {};
+			settings.notices = {
+				cacheMisses: shown,
+				cacheWarming: shown,
+				compactionCosts: shown,
+				reasoningDrops: shown,
+				...notices,
+			};
+		}
+		delete settings.showCacheMissNotices;
+```
+
+对应的默认值（`settings-defaults.ts`）四项都关，且 `getNotices()` 会把默认值补齐后返回，`setNotice(key, shown)` 只改一个键——所以改一项不会把其他项从「跟随默认」变成显式值：
+
+```ts
+	notices: {
+		cacheMisses: false,
+		cacheWarming: false,
+		compactionCosts: false,
+		reasoningDrops: false,
+	},
+```
+
+v1.7.0 则**移除**了安装遥测：`enableInstallTelemetry` 设置与 `getEnableInstallTelemetry()` / `setEnableInstallTelemetry()` 一起从 schema、默认值和 `SettingsManager` 里删掉（旧文件里残留的该字段被静默忽略）。`pi-telemetry` 包本身仍在，与这项设置无关。
+
+**Why This Shape**：把一个笼统的布尔开关拆成四个具名 notice，是为了让用户精确控制哪类转录提示要显示；迁移时「显式值优先、其余广播旧值」避免升级后覆盖用户刚设过的子项。移除安装遥测设置则是产品决策的落地——当上报端点下线，保留一个空转的开关只会误导用户。两者都沿用「读时迁移、不回写」的既有策略，升级不会破坏旧 settings 文件。
 
 ## Modification Tracking and Persistence
 
@@ -135,6 +172,8 @@ Pi 的设置不是「一个 JSON 文件读进来」这么简单。`coding-agent`
 | 改一个设置会把整份合并配置写回文件 | 只写改动字段，且在锁内基于当前磁盘内容合并；其他进程的写入不会被冲掉 |
 | settings.json 解析失败会中断启动 | 退化为 `{}` 并记录 `SettingsError`，且该 scope 后续禁止写入以防覆盖原始文件 |
 | 旧字段迁移会立即改写磁盘 | 读时迁移，直到该 scope 因其他改动触发保存才落盘 |
+| `showCacheMissNotices` 仍是当前开关 | v1.10.0 迁移为 `notices.*` 四档，显式设置的子键优先，旧字段被删除 |
+| `enableInstallTelemetry` 还能关闭安装上报 | v1.7.0 已移除该设置及相关 getter/setter；`pi-telemetry` 包不受影响 |
 
 ## Links
 
@@ -146,7 +185,7 @@ Pi 的设置不是「一个 JSON 文件读进来」这么简单。`coding-agent`
 
 ## References
 
-- [SettingsManager（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/settings-manager.ts)
-- [Settings schema（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/settings-schema.ts)
-- [Settings defaults（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/settings-defaults.ts)
-- [Pi 设置文档（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/settings.md)
+- [SettingsManager（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/settings-manager.ts)
+- [Settings schema（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/settings-schema.ts)
+- [Settings defaults（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/settings-defaults.ts)
+- [Pi 设置文档（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/settings.md)

@@ -1,6 +1,8 @@
 ## Introduction
 
-`pi-mcp` 是 Pi 自带的 **Model Context Protocol 客户端**：自己实现 JSON-RPC 2.0、四种 transport、OAuth 流程与结果裁剪，不依赖官方 MCP TypeScript SDK。但「完全自研」也不准确——OAuth 那一支明确标注改编自官方 SDK v1.29.0 的 `client/auth.ts`，去掉了 SDK/Zod 依赖并改用 WebCrypto 做 PKCE。本页按 v1.5.2（commit `b4afdddf`）源码核验。
+> 版本锚点：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验；结论以源码为准。`client.ts` 在 v1.10.0 几乎重写，新增 2026-07-28 **stateless 协议修订**（`server/discover`、subscriptions、input requests），并修好了 v1.9.1 的 stdio 子进程残留问题——下文按现版写透，历史行为另行标注。
+
+`pi-mcp` 是 Pi 自带的 **Model Context Protocol 客户端**：自己实现 JSON-RPC 2.0、五种 transport、OAuth 流程与结果裁剪，不依赖官方 MCP TypeScript SDK。但「完全自研」也不准确——OAuth 那一支明确标注改编自官方 SDK v1.29.0 的 `client/auth.ts`，去掉了 SDK/Zod 依赖并改用 WebCrypto 做 PKCE。
 
 它只负责**连上 server、收发 JSON-RPC、把结果变成 Pi 能用的内容**；在 coding-agent 里以内置扩展 `createMcpExtension()` 接入，工具默认注册为 `mcp__<server>__<tool>` 且 `exposure: "codemode"`（模型工具声明里看不到，只能从脚本可达），详见 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)。协议本身见 [MCP](/docs/CS/AI/LLM/Protocol/MCP.md)。
 
@@ -8,9 +10,20 @@
 
 ## Protocol Layer
 
-`protocol/jsonrpc.ts` 是纯函数层：JSON-RPC 2.0 的类型守卫（`isJsonRpcRequest` / `isJsonRpcResponse` / `isJsonRpcNotification`）、错误码表、解析与 `toError()`。所有 transport 共用一个 `McpTransport` 接口，`send()` 的第二个参数带可取消信号；监听器注册统一由抽象基类 `TransportEvents` 记账，`emitClose()` 保证每个 transport 最多触发一次 close：
+`protocol/jsonrpc.ts` 是纯函数层：JSON-RPC 2.0 的类型守卫（`isJsonRpcRequest` / `isJsonRpcResponse` / `isJsonRpcNotification`）、错误码表、解析与 `toError()`。所有 transport 共用一个 `McpTransport` 接口，`send()` 的第二个参数带可取消信号；监听器注册统一由抽象基类 `TransportEvents` 记账，`emitClose()` 保证每个 transport 最多触发一次 close。v1.10.0 为该接口补了两处与 stateless 修订相关的能力：`send()` 可带 HTTP headers，transport 用只读的 `sendsHeaders` 声明自己是否支持（`packages/mcp/src/transports/transport.ts`）：
 
 ```ts
+export interface McpTransportSendOptions {
+	/**
+	 * Aborted once the sender no longer waits for a reply (the request was cancelled, timed out, answered,
+	 * or the client closed). A transport must not dispatch the message after that, for example when
+	 * retrying it after an authorization refresh. It does not undo a message already dispatched.
+	 */
+	signal?: AbortSignal;
+	/** HTTP headers for this message (`Mcp-Param-*` of MCP 2026-07-28), for transports with `sendsHeaders`. */
+	headers?: Record<string, string>;
+}
+
 export interface McpTransport {
 	start(): Promise<void>;
 	send(message: JsonRpcMessage, options?: McpTransportSendOptions): Promise<void>;
@@ -18,6 +31,16 @@ export interface McpTransport {
 	onMessage(listener: McpTransportMessageListener): () => void;
 	onError(listener: McpTransportErrorListener): () => void;
 	onClose(listener: McpTransportCloseListener): () => void;
+	/**
+	 * Set by transports whose messages are HTTP requests, which send {@link McpTransportSendOptions.headers}.
+	 * On MCP 2026-07-28, the client then also leaves out tools whose `x-mcp-header` annotations are invalid.
+	 */
+	readonly sendsHeaders?: boolean;
+	/**
+	 * The negotiated protocol version, for transports that send it with every message. Also called with
+	 * `2026-07-28` before the first request of the stateless revision, which some transports carry
+	 * differently (no session over HTTP).
+	 */
 	setProtocolVersion?(version: string): void;
 }
 ```
@@ -26,15 +49,27 @@ export interface McpTransport {
 
 ## Client and Correlation
 
-连接后客户端持有 transport 与状态（`disconnected` / `connecting` / `connected` / `closing` / `closed`）。每个请求分配递增数字 id，用 `pending: Map<id, PendingRequest>` 做响应关联；`onProgress` 存在时把 id 作为 `progressToken` 塞进 `_meta`。关键约束写在 `requestInternal` 里：
+连接后客户端持有 transport 与状态（`idle` / `connecting` / `connected` / `closed`）。每个请求分配递增数字 id，用 `pending: Map<id, PendingRequest>` 做响应关联；`onProgress` 存在时把 id 作为 `progressToken` 塞进 `_meta`。v1.10.0 的 `requestInternal` 多了两个参数——`allowConnecting`（连接握手阶段允许在未 connected 时发请求）与 `send`（携带 headers 和 `onId` 回调）；stateless 模式下还会先用 `withStatelessMeta()` 把协议版本/clientInfo/capabilities 注进 `_meta`。关键约束仍是 `initialize` 不可取消：
 
 ```ts
+	private async requestInternal(
+		method: string,
+		params: Record<string, unknown> | undefined,
+		options: McpRequestOptions,
+		allowConnecting: boolean,
+		send: { headers?: Record<string, string> | undefined; onId?: (id: JsonRpcId) => void } = {},
+	): Promise<unknown> {
+		const transport = this.requireTransport(allowConnecting);
+		if (options.signal?.aborted) throw new McpAbortError();
 		const id = this.nextRequestId++;
+		send.onId?.(id);
+		const { headers } = send;
 		const progressToken = options.onProgress ? id : undefined;
+		const metaParams = this.stateless ? withStatelessMeta(params, this.meta) : params;
 		const requestParams =
 			progressToken === undefined
-				? params
-				: { ...params, _meta: { ...(isObject(params?._meta) ? params._meta : {}), progressToken } };
+				? metaParams
+				: { ...metaParams, _meta: { ...(isObject(metaParams?._meta) ? metaParams._meta : {}), progressToken } };
 		const message: JsonRpcRequest = {
 			jsonrpc: "2.0",
 			id,
@@ -45,7 +80,7 @@ export interface McpTransport {
 			const entry: PendingRequest = {
 				resolve,
 				reject,
-				timeoutMs: options.timeoutMs ?? this.options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
+				timeoutMs: options.timeoutMs ?? this.requestTimeoutMs(),
 				timer: undefined,
 				signal: options.signal,
 				// The spec forbids cancelling `initialize`.
@@ -63,7 +98,7 @@ export interface McpTransport {
 			};
 ```
 
-`handleMessage()` 按响应 / server 发起的请求 / notification 分派：响应找 `pending` 并结算；server 请求查 `requestHandlers`，未注册就回 `methodNotFound`；notification 走 `notifications/progress` 与 `notifications/cancelled` 后广播给监听器。分页辅助 `listAll()` 会一路跟 `nextCursor`，但用 `Set` 检测重复 cursor（防 server 死循环），上限 `MAX_LIST_PAGES`，超限直接抛错。`callTool()` 的结果经过 `validateCallToolResult()` 校验后才返回——自研客户端仍有严格的结果形状检查。
+`handleMessage()` 按响应 / server 发起的请求 / notification 分派：响应找 `pending` 并结算；server 请求查 `requestHandlers`，未注册就回 `methodNotFound`；notification 走 `notifications/progress` 与 `notifications/cancelled` 后广播给监听器，stateless 下还有 `notifications/subscriptions` 的确认与结束。分页辅助 `listAll()` 会一路跟 `nextCursor`，但用 `Set` 检测重复 cursor（防 server 死循环），上限 `MAX_LIST_PAGES`，超限直接抛错。`callTool()` 的结果经过 `validateCallToolResult()` 校验后才返回——自研客户端仍有严格的结果形状检查。v1.10.0 把公开请求入口收敛成 `request<Result>()`（内部走 `requestConnected()`），stateless 结果的多轮问答就封装在这一层，见下文。
 
 ## Transports
 
@@ -90,6 +125,86 @@ export interface McpTransport {
 ```
 
 重连用指数退避（默认 1s 起、30s 上限、5 次），`onId` 收到 SSE `id` 用于恢复，`onRetry` 尊重服务端建议。401 时先走 `AuthProvider` 刷新再重放——这正是 `send()` 的 `signal` 存在的原因：一旦请求已结算，刷新后的重放必须放弃。
+
+## Stdio Launcher and Process Cleanup (v1.9.1)
+
+v1.9.1 修掉了一个真实部署事故：stdio server 进程退出后，它派的 wrapper（如 `npx` / `uvx`）或持有管道的子进程仍在，导致 `close()` 一直等 EOF 而挂起（约 2.5s 才放弃），Windows 上 `cmd.exe` shim 被 kill 后真正的 server 还留着。`stdio.ts` 现在的做法（`packages/mcp/src/transports/stdio.ts`）有三层：
+
+- **进程组**：非 Windows 用 `detached: true` 让 server 独立成组，关闭时 `process.kill(-pid, signal)` 杀整组，wrapper 不留子进程；Windows 用 `taskkill /pid <pid> /T /F` 连子进程树一起杀。
+- **退出钩子兜底**：`liveServers` 记录所有启动的 pid，`process.once("exit", killLiveServers)` 在宿主异常退出时补杀——Windows 上同步 `spawnSync("taskkill", ["/F", "/T", ...])` 并等它结束。源码注释点明为什么不挂在 `"exit"`：一个进程组会比组长活得久，子进程仍握着管道。
+- **分级关闭**：先关 stdin 给 server `STDIN_CLOSE_GRACE_MS = 500` 的宽限期自主退出，再 SIGTERM，再 SIGKILL；SIGKILL 时连 stdout/stderr 一起 `destroy()`，否则握着管道的遗留进程会让 `close()` 永远等不到 `"close"`：
+
+```ts
+			timers.push(setTimeout(() => killProcessTree(child, "SIGKILL"), grace + closeTimeoutMs));
+```
+
+**Why This Shape**：stdio transport 的难点不在启动而在「收尾确定性」——server 是外部进程，Pi 不能假设它听话退出。进程组 + 退出钩子 + 强制管道销毁分别覆盖「正常关闭 / 宿主崩溃 / 顽固子进程」三种情形，缺一就会在真实世界挂住或残留进程。
+
+## Stateless Protocol Revision (v1.10.0)
+
+v1.10.0 的 `client.ts` 从约 620 行涨到近千行，主要是支持 MCP 的 **2026-07-28 stateless 修订**。它与旧修订最大的差别是**没有 initialize 握手**、用 `server/discover` 报告能力，且请求/结果都带一套 `io.modelcontextprotocol/*` 的 `_meta` 字段。协议版本常量（`packages/mcp/src/protocol/types.ts`）：
+
+```ts
+export const LATEST_PROTOCOL_VERSION = "2025-11-25";
+export const SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05"] as const;
+export type SupportedProtocolVersion = (typeof SUPPORTED_PROTOCOL_VERSIONS)[number];
+
+export const STATELESS_PROTOCOL_VERSION = "2026-07-28";
+export type McpProtocolMode = "auto" | typeof STATELESS_PROTOCOL_VERSION;
+```
+
+`connect()` 默认走 `initializeOrDiscover()`：**先按旧方式 `initialize`，只有 server 拒绝时才回退到 `server/discover`**，这样旧 revision 的 server 看到的和以前完全一样；显式配置 `protocol === STATELESS_PROTOCOL_VERSION` 则直接 `discover()`，不握手。回退逻辑与错误分类（`packages/mcp/src/client.ts`）：
+
+```ts
+	private async initializeOrDiscover(transport: McpTransport): Promise<InitializeResult> {
+		try {
+			return await this.initialize(transport);
+		} catch (error) {
+			const rejection = error instanceof StatelessInitializeError ? "stateless" : initializeRejection(error);
+			if (rejection === undefined) throw error;
+			const timeoutMs =
+				rejection === "stateless"
+					? this.connectTimeoutMs()
+					: Math.min(this.connectTimeoutMs(), DISCOVER_AFTER_INITIALIZE_TIMEOUT_MS);
+			try {
+				return await this.discover(transport, timeoutMs);
+			} catch (discoverError) {
+				const answered = discoverError instanceof McpError;
+				if (rejection === "stateless" && !answered && !isConnectionLost(discoverError)) throw discoverError;
+				const message = rejection === "stateless" && answered ? discoverError.message : toError(error).message;
+				throw new McpInitializeRejectedError(message, error, discoverError);
+			}
+		}
+	}
+```
+
+**"auto" 模式先 initialize 再按需 discover** 是关键兼容策略：直接对旧 server 发 `server/discover` 会得到一个 `methodNotFound`，无法区分「老 server」与「临时故障」；反过来先 initialize 只多一次被拒请求，却对所有历史 revision 零侵入。
+
+stateless 修订还有两个新机制：
+
+1. **每个请求带元数据**：`withStatelessMeta()` 把 `protocolVersion` / `clientInfo` / `clientCapabilities` / `logLevel` 注进 `_meta`，键用 `io.modelcontextprotocol/` 前缀（`packages/mcp/src/protocol/stateless.ts`）——因为无握手，server 只能从每请求元数据获知客户端身份。
+
+```ts
+export function withStatelessMeta(
+	params: Record<string, unknown> | undefined,
+	meta: StatelessRequestMeta,
+): Record<string, unknown> {
+	return {
+		...params,
+		_meta: {
+			...(isObject(params?._meta) ? params._meta : {}),
+			"io.modelcontextprotocol/protocolVersion": meta.protocolVersion,
+			"io.modelcontextprotocol/clientInfo": meta.clientInfo,
+			"io.modelcontextprotocol/clientCapabilities": meta.clientCapabilities,
+			...(meta.logLevel === undefined ? {} : { "io.modelcontextprotocol/logLevel": meta.logLevel }),
+		},
+	};
+}
+```
+
+2. **多轮结果 + 订阅**：stateless 结果按 `resultType` 分 `complete` / `input_required` / 扩展自定义三种。`requestConnected()` 遇到 `input_required` 会调用本地注册的 `requestHandlers` 回答 server 的提问（仅 `tools/call` / `resources/read` / `prompts/get` 允许），把答案塞回 params 后作为**新的 JSON-RPC 请求**重发，最多 `MAX_INPUT_ROUNDS = 16` 轮；`listen()` 则发起一个无限期的 `subscriptions/listen` 请求，返回一个 `McpSubscription`（`notifications` 确认过滤器、`closed` promise、`close()`），server 用结果或 `notifications/cancelled` 结束订阅。相关类型与惩罚常量见 `protocol/stateless.ts` 与 `protocol/types.ts`。
+
+**Why This Shape**：无状态修订把「握手时的协商」摊到「每请求的元数据」，换来的是 HTTP 无会话下的水平扩展；代价是客户端要能处理 server 反过来要输入、以及长连接订阅这两种旧修订没有的形态。Pi 把它们封装进 `requestConnected()` / `listen()`，对上层工具调用保持同一套 `request()` 接口——扩展几乎无感。
 
 ## OAuth
 
@@ -159,6 +274,10 @@ function truncateMiddle(text: string, maxBytes: number): MiddleTruncation | unde
 | 工具名 `mcp__<server>__<tool>` 唯一且不限长 | provider 限 64 字符；非法字符清洗后可能撞名，冲突或超长追加 8 位 hash |
 | 长输出直接截断给模型 | 20 KiB 中间截断，保留首尾、报告总行数与估算 token，并可保存全文供模型用 `offset/limit` 读取 |
 | Pi 把 MCP 工具直接列进模型工具声明 | 默认是 `exposure: "codemode"`（deferred），只从脚本可达；只有显式 `direct` 才直接暴露 |
+| MCP 永远靠 `initialize` 握手 | v1.10.0 支持 2026-07-28 stateless 修订：先试 `initialize`，被拒才回退 `server/discover`；无握手时能力靠每请求 `_meta` 传递 |
+| stateless 请求/结果是一次性的 | `requestConnected()` 把 `input_required` 结果用本地 handler 回答后重发，最多 16 轮；另有 `listen()` 长订阅 |
+| `McpTransport` 只传 JSON-RPC 消息 | v1.10.0 的 `send()` 可带 headers，transport 用 `sendsHeaders` 声明；用于 `Mcp-Param-*` 与工具头注解校验 |
+| stdio server 退出后 Pi 总能干净收尾 | v1.9.1 前 wrapper/子进程残留会导致 `close()` 挂起；现用进程组 + 退出钩子 + SIGKILL 时销毁管道兜底 |
 
 ## Links
 
@@ -171,10 +290,13 @@ function truncateMiddle(text: string, maxBytes: number): MiddleTruncation | unde
 
 ## References
 
-- [pi-mcp README（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/README.md)
-- [McpClient（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/src/client.ts)
-- [JSON-RPC 协议层（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/src/protocol/jsonrpc.ts)
-- [Transport 契约（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/src/transports/transport.ts)
-- [Streamable HTTP transport（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/src/transports/streamable-http.ts)
-- [OAuth flow（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/src/oauth/flow.ts)
-- [工具命名与输出裁剪（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/mcp/src/naming.ts)
+- [pi-mcp README（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/README.md)
+- [McpClient（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/client.ts)
+- [JSON-RPC 协议层（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/protocol/jsonrpc.ts)
+- [Stateless 协议规则（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/protocol/stateless.ts)
+- [协议版本与类型（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/protocol/types.ts)
+- [Transport 契约（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/transports/transport.ts)
+- [Stdio transport 与进程清理（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/transports/stdio.ts)
+- [Streamable HTTP transport（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/transports/streamable-http.ts)
+- [OAuth flow（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/oauth/flow.ts)
+- [工具命名与输出裁剪（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/src/naming.ts)

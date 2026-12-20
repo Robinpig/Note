@@ -1,12 +1,16 @@
 # Pi Experimental Apps
 
+> 版本基线：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验。重要现状变化：**`apps/p3` 在 v1.10.0 已整体移除**，`apps/` 现为 `p2` / `p2-mac` / `p4` / `p4-mac` / `p4-windows`；本文引用的 p3 三份设计文档（decisions / direction-pi-roam / reload-loop book）在 v1.10.0 不复存在，只能保留 v1.5.2 的历史引用，不能改成 v1.10.0 tag。其余 p2 文档（`optimistic-ui.md` / `DEV.md`）仍在。
+
 ## Introduction
 
-`apps/p2` 与 `apps/p3` 不是产品，而是 Pi 作者用来把 [Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) 的插件热替换模型推到极限的实验场。这里的设计文档记录的是**方向、决策与待办**，不是已交付功能：p2 是一个带 web/TUI 双前端的服务器实验，p3 是「reload loop」与资源模型的下一轮构想。读这些文档的正确姿势是先分清「已经写进代码的机制」与「owner 拍板但仍在纸上的决策」——把后者写成已实现是这一 subtree 最容易犯的错。
+`apps/p2` 与（v1.5.2 时的）`apps/p3` 不是产品，而是 Pi 作者用来把 [Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) 的插件热替换模型推到极限的实验场。这里的设计文档记录的是**方向、决策与待办**，不是已交付功能：p2 是一个带 web/TUI 双前端的服务器实验，p3 是「reload loop」与资源模型的下一轮构想。读这些文档的正确姿势是先分清「已经写进代码的机制」与「owner 拍板但仍在纸上的决策」——把后者写成已实现是这一 subtree 最容易犯的错。
 
 ## Evals-Facing Evidence vs Design Vision
 
 有趣的是，这些实验文档的一部分已经被 [Evals](/docs/CS/AI/LLM/Agent/Product/Pi/Evals.md) 反过来当成测试素材：`evals/*.docs.eval.ts` 用「有文档 / 无文档」两臂对比，测量模型读到这些设计文档后行为是否改善。也就是说，p2/p3 文档既是设计意图的载体，也是评测用的语料。
+
+> 现状提示（v1.10.0）：`apps/p3` 已删除，其文档不再随仓库分发；下面关于 p3 的章节是对 v1.5.2 当时文档内容的历史记录，用来解释设计脉络与评测语料的来源，不代表 v1.10.0 仍可在仓库中打开这些文件。v1.10.0 的 `evals/lab/` 与新增的 `codemode-tools.eval.ts` 已改用工具目录语料（见 [Evals](/docs/CS/AI/LLM/Agent/Product/Pi/Evals.md)）。
 
 ## Optimistic UI: The One Pattern Actually Written Down
 
@@ -64,6 +68,8 @@ successor is live and can show unstyled meanwhile
 | 任何方法都能用乐观猜测 | 效果晚于返回的工作必须显示 pending state，不显示猜测 |
 | p3 有 dev mode 与生产路径之分 | 文档明确 "p3 has no dev mode"，手机、测试与生产走同一条路径 |
 | p2 的安全边界等同于生产 CLI | p2 文档要求在下载模块求值前丢弃多种 Node 权限，姿态比生产 CLI 更硬 |
+| v1.10.0 仓库里仍有 `apps/p3` 及其三份设计文档 | v1.10.0 已整体删除 `apps/p3`；本文相关引用保留 v1.5.2 tag 作为历史记录，不代表新版仍可取用 |
+| v1.10.0 的 `apps/` 还是 p2/p3 两个实验 | 现为 `p2` / `p2-mac` / `p4` / `p4-mac` / `p4-windows`，p3 被 p4 系列取代 |
 
 ## Links
 
@@ -75,8 +81,8 @@ successor is live and can show unstyled meanwhile
 
 ## References
 
-- [p2 乐观 UI 模式](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p2/docs/optimistic-ui.md)
-- [p2 开发与安全边界](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p2/DEV.md)
-- [p3 reload loop](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p3/docs/reload-loop/book.md)
-- [p3 决策日志](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p3/docs/decisions.md)
-- [Pi Roam 方向讨论](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p3/docs/direction-pi-roam.md)
+- [p2 乐观 UI 模式（v1.10.0，仍存在）](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p2/docs/optimistic-ui.md)
+- [p2 开发与安全边界（v1.10.0，仍存在）](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p2/DEV.md)
+- [p3 reload loop（v1.5.2；v1.10.0 已删除，链接仅作历史存档）](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p3/docs/reload-loop/book.md)
+- [p3 决策日志（v1.5.2；v1.10.0 已删除，链接仅作历史存档）](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p3/docs/decisions.md)
+- [Pi Roam 方向讨论（v1.5.2；v1.10.0 已删除，链接仅作历史存档）](https://github.com/earendil-works/pi/blob/v1.5.2/apps/p3/docs/direction-pi-roam.md)

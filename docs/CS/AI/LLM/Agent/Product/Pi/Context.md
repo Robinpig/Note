@@ -2,7 +2,7 @@
 
 一次模型请求的上下文由几块拼成：**系统提示**（分 section 的结构化提示 + 发现的上下文文件）、**活跃分支**的会话历史、**工具定义**、**技能描述**。系统提示不整段重写，而是按 section 做差异写进 transcript；历史逼近窗口上限时触发压缩，摘要以 user 角色回注。压缩的插入点由 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) 的两层循环裁决（轮间 `prepareNextTurn` 与请求前 `prepareRequest`）。本页覆盖上下文文件发现、系统提示的 section 化与差异写入，以及压缩的完整链路。
 
-> 版本基线：核实于 2026-11-16，对应 **v1.5.2**（commit `b4afdddf44e059c67ccf5097e5317d913521b470`，2026-11-10 发布）。所有结论以该 tag 的源码为准。交互侧细节在 [Interaction](/docs/CS/AI/LLM/Agent/Product/Pi/Interaction.md)；会话树与分支摘要在 [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md)。
+> 版本基线：对应 **v1.10.0**（commit `23b38e60d3506a7fefc2b31db65e680f4d7a8350`，2026-12-11 发布），本地 `E:/Projects/pi-1.10.0`。所有结论以该 tag 的源码为准。交互侧细节在 [Interaction](/docs/CS/AI/LLM/Agent/Product/Pi/Interaction.md)；会话树与分支摘要在 [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md)。
 
 ## Context Files
 
@@ -62,6 +62,44 @@ private discoverSystemPromptFile(): string | undefined {
 ```
 
 改完任何上下文文件，`/reload` 立即生效，不用重启。
+
+### Duplicate AGENTS.md (v1.10.0)
+
+v1.10.0 修复了同一份 `AGENTS.md` 被注入两次的问题：agent 目录可能通过符号链接指向某个祖先目录，Windows 上同一路径还可能大小写不同（`C:\Temp\demo` vs `C:\Temp\Demo`），旧逻辑按字符串看是两条路径，于是把同一文件加了两遍。现在 `loadProjectContextFiles()` 用一个 `seenPathKeys` 集合按**规范化后的真实路径 + 平台大小写规则**去重，遍历祖先目录时只收第一次出现的：
+
+```ts
+	const contextFiles: Array<{ path: string; content: string }> = [];
+	// Keyed by real path and platform casing: the agent dir can name an ancestor's
+	// file through a symlink or, on Windows, in different casing (`C:\Temp\demo`
+	// vs `C:\Temp\Demo`), and the same file must be injected only once.
+	const seenPathKeys = new Set<string>();
+
+	const globalContext = loadContextFileFromDir(resolvedAgentDir);
+	if (globalContext) {
+		contextFiles.push(globalContext);
+		seenPathKeys.add(getResourcePathKey(globalContext.path));
+	}
+	// ... ancestor walk ...
+		if (contextFile && !isShadowed) {
+			const pathKey = getResourcePathKey(contextFile.path);
+			if (!seenPathKeys.has(pathKey)) {
+				ancestorContextFiles.unshift(contextFile);
+				seenPathKeys.add(pathKey);
+			}
+		}
+```
+
+键由 `getResourcePathKey()` 生成（`source-info.ts`），它先按是否合成路径分流，真实路径再经 `getPathComparisonKey()`——Windows 上 `resolve()` 后转小写，其余平台只 `resolve()`：
+
+```ts
+export function getResourcePathKey(path: string): string {
+	return isSyntheticPath(path) ? path : getPathComparisonKey(canonicalizePath(path));
+}
+```
+
+同一套去重还处理了 git worktree：worktree 里符号链接回主仓库的 `AGENTS.md` 被 `findShadowedContextFile()` 识别为「已遮蔽」，避免主仓库指令在 worktree 下重复生效。
+
+**Why This Shape**：上下文文件是按目录层级自动发现的，而符号链接与 Windows 大小写让「路径文本」不再是文件的唯一身份。用规范化真实路径作为去重键，既保留「每个目录最多一份、近者优先」的继承语义，又不会因同一文件的两种写法把指令重复塞进 system prompt（重复指令会稀释注意力并占用窗口）。
 
 ## Compaction
 
@@ -242,7 +280,7 @@ export async function generateSummary(
 
 ### System Prompt Sections
 
-系统提示不是一整段字符串，而是**有序、可独立替换的 section**（`packages/coding-agent/src/core/system-prompt.ts`）：`preamble`（无标签的裸文本）、`tools`、`rules`、`docs`、`addendum`、`project_context`、`skills`、`cwd`。除 `preamble` 外每个 section 都用同名 XML 标签包起来，方便模型把后续更新对上号：
+系统提示不是一整段字符串，而是**有序、可独立替换的 section**（`packages/coding-agent/src/core/system-prompt.ts`）：`preamble`（无标签的裸文本）、`tools`、`rules`、`docs`、`addendum`、`project_context`、`skills`、`model`、`cwd`。除 `preamble` 外每个 section 都用同名 XML 标签包起来，方便模型把后续更新对上号：
 
 ```ts
 if (appendSystemPrompt) promptSections.addendum = appendSystemPrompt;
@@ -256,6 +294,8 @@ if (skillFileReadTool && skills.length > 0) {
 	const skillsPrompt = formatSkillsForPrompt(skills, skillFileReadTool).trim();
 	if (skillsPrompt) promptSections.skills = skillsPrompt;
 }
+// Some models (Qwen4) reason far less on agent turns when the prompt does not name them.
+if (model) promptSections.model = renderModel(model);
 promptSections.cwd = cwd.replace(/\\/g, "/");
 for (const [name, content] of Object.entries(customSections)) {
 	if (content) promptSections[name] = content;
@@ -266,6 +306,29 @@ for (const [name, content] of Object.entries(promptSections)) {
 	if (name !== "preamble") sections[name] = `<${name}>\n${content}\n</${name}>`;
 }
 return sections;
+```
+
+`model` section 是 v1.9.1 加入的：一段简短的身份声明，让某些模型（注释点名 Qwen4）在 agent 回合里不会因 prompt 没提自己而大幅降低推理强度。内容由 `renderModel()` 生成：
+
+```ts
+function renderModel({ id, name, provider }: SystemPromptModel): string {
+	const details = name === id ? `provider: ${provider}` : `id: ${id}, provider: ${provider}`;
+	return `You are powered by the model ${name} (${details}).`;
+}
+```
+
+这个 section 会**跟随模型切换**：切换模型不重建基础 prompt options，v1.10.0 修了扩展因此在 `before_agent_start` / `ctx.getSystemPrompt()` 里看到旧模型的问题——`_currentBaseSystemPromptOptions()` 在每次读取时把当前请求模型写回去：
+
+```ts
+	/**
+	 * The live base prompt options, set to name the model the next request goes to. A model switch does not rebuild
+	 * them, so `before_agent_start` and `getSystemPromptOptions()` would otherwise show the model of the last rebuild,
+	 * and a prompt an extension builds from them would send it.
+	 */
+	private _currentBaseSystemPromptOptions(): NormalizedBuildSystemPromptOptions {
+		this._baseSystemPromptOptions.model = this._promptModel();
+		return this._baseSystemPromptOptions;
+	}
 ```
 
 `diffSystemPromptSections` 把「模型当前持有的 section」（从 transcript 回放，永不为 null）与期望值对比，**只返回变化的 section** 作为 patch；没变化返回 `undefined`，被删掉的 section 用 `null` 标记：
@@ -311,8 +374,9 @@ return sections ? { role: "system", content: "", sections, timestamp: Date.now()
 
 ## References
 
-- [Pi Compaction Reference（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/compaction.md)
-- [Pi Configuration（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/configuration.md)
-- [Pi How Pi Works（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/how-pi-works.md)
-- [compaction.ts（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/compaction/compaction.ts)
-- [system-prompt.ts（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/system-prompt.ts)
+- [Pi Compaction Reference（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/compaction.md)
+- [Pi Configuration（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/configuration.md)
+- [Pi How Pi Works（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/how-pi-works.md)
+- [compaction.ts（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/compaction/compaction.ts)
+- [system-prompt.ts（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/system-prompt.ts)
+- [resource-loader.ts（AGENTS.md 去重，v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/resource-loader.ts)
