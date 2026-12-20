@@ -299,7 +299,7 @@ min_free          = 0;
 4. **`inactive` 要大于 `proxy_cache_valid`**，否则会出现"上游说能缓存 1 小时，但 10 分钟没人访问就被淘汰"的困惑。
 5. **磁盘选择**：缓存是随机小文件读 + 顺序大块写，`XFS`/`ext4` 均可；用 SSD 时注意写放大，`max_size` 留足余量，并配 `min_free` 防止磁盘写满。
 6. **热点 key 一定开 `proxy_cache_lock`**，同时配 `lock_age` 兜底。
-7. **reload 会重建共享内存索引**：缓存文件还在磁盘上，但索引丢了 → 需要 loader 重新扫描。大缓存区 reload 后会有短暂的命中率下降与 IO 上升，这也是"不要频繁 reload"的理由之一。
+7. **reload 保留缓存索引**：同名同 `size` 的 `keys_zone` 会复用旧共享内存，索引与磁盘文件都还在，不需要 loader 重新扫描。只有改了 `size` 才重建（`path`/`levels` 改了则直接报错拒绝启动）。所以"不要频繁 reload"的理由是内存翻倍与旧 worker 滞留，**不是**索引丢失（机制见 [process](/docs/CS/CN/nginx/process.md?id=reload-what-the-new-cycle-inherits)）。
 8. **`open_file_cache` 不是缓存响应**，它缓存的是**文件描述符与 stat 结果**，两者别混。
 
 ## Pitfalls

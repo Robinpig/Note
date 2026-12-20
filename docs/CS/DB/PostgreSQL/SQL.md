@@ -39,6 +39,8 @@ SELECT * FROM orders WHERE tenant_id = $1 AND created_at > now() - interval '1 d
 - 实际行数（`rows=N`）与估算（EXPLAIN）和统计值（ANALYZE 后）
 - 节点耗时及 `* Execution time`
 
+`cost` 是相对单位（锚点 `seq_page_cost = 1.0`，不是毫秒）、`rows` 是规划器的估算、`actual rows` 是本次被上层拉取的行数——这三个量最容易读错，完整读法与一条 SQL 的端到端链路见 [Query](/docs/CS/DB/PostgreSQL/Query.md)。
+
 ## Common SQL Features
 
 | 特性 | 说明 |
@@ -57,6 +59,7 @@ SELECT * FROM orders WHERE tenant_id = $1 AND created_at > now() - interval '1 d
 ## Links
 
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
+- [Query](/docs/CS/DB/PostgreSQL/Query.md)
 - [Index](/docs/CS/DB/PostgreSQL/Index.md)
 - [MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
 - [Transaction](/docs/CS/DB/PostgreSQL/Transaction.md)

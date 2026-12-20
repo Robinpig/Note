@@ -414,6 +414,134 @@ ss -tan | awk '{split($2,a,":"); print a[2]}' | sort -n | uniq -c | tail -20
 | "TIME_WAIT 多就调 tcp_tw_reuse" | 根因是短连接没有池化 | 改连接池 |
 | "开了 RPS 性能就变好" | RPS 有额外 CPU 开销 | 对比 CPU 使用率 |
 
+## Production Incident Patterns
+
+前面各节给的是散点判据，线上故障给的是一条时间线——**症状先到，指标后到，而客户端看到的往往只有"超时"两个字**。下面六个场景按"症状 → 第一反应为何错 → 判据顺序 → 根因 → 修复与验证"展开。共同方法论只有一条：**先定位丢包/阻塞发生在链路的哪一环——内核队列、对端、还是应用——再谈调哪个参数**。
+
+### Case 1: Connections Time Out but the Network Is Perfectly Healthy
+
+**症状**：客户端偶发 `connection timeout` / `connection refused`，服务端应用日志毫无异常，CPU、带宽、重传率全部正常，抓包看到 SYN 到了服务端。
+
+**第一反应为何错**："抓包看到 SYN 了，网络没问题"——SYN 到了服务端**不等于**连接建立了。TCP 三次握手完成后，连接要先进 accept 队列，等应用调用 `accept()` 取走。队列满了，内核**静默丢弃**新连接（默认不回 RST），客户端只能重传 SYN 直到超时。这一步完全在内核队列里发生，应用日志当然干净。
+
+**判据顺序**：
+
+```shell
+# 1. 第一现场：内核统计
+nstat -az | grep -E 'ListenOverflows|ListenDrops'
+# 2. LISTEN socket 的 Recv-Q 就是 accept 队列当前长度
+ss -ltn | grep <port>
+# 3. 两侧上限：应用 backlog 与内核 somaxconn 取小者
+sysctl net.core.somaxconn
+# Nginx 侧看 listen 指令的 backlog 参数
+```
+
+**根因与修复**：有效队列深度 = `min(应用 listen backlog, net.core.somaxconn)`。**注意版本差异**：`somaxconn` 默认在 Linux 5.4 从 128 提高到 4096（glibc 的 `SOMAXCONN` 宏同步改），所以老内核上"应用配了 1024 却只有 128 生效"是常态。修法是**两侧一起调**——只调应用 backlog 没用（被 `somaxconn` 截断），只调 `somaxconn` 也没用（应用没请求那么多）。但先别急着调大：如果 `Recv-Q` 长期顶格，根因常是**应用 accept 太慢**（事件循环卡住、accept 被串行化），调大队列只是把雪堆到更大的地方。`tcp_abort_on_overflow` 默认 0（静默丢弃、给客户端重试机会），一般不动。**验证**：`ListenOverflows` 停止增长，尖峰期 `ss -ltn` 的 Recv-Q 不再顶格。
+
+### Case 2: tcpdump Sees the Packets but the Application Never Does
+
+**症状**：抓包在网卡上看到流量进来，但应用就是收不到，监控显示"丢包"。两边各执一词：网络组说包到了，应用组说没收到。
+
+**第一反应为何错**："抓包看到包了，所以网络没问题"——这是网络排查最经典的矛盾现象。tcpdump 在**网卡层**抓包，而包要再经过内核的软中断处理、协议栈、socket 缓冲区才到应用。任何一层都能把包丢掉，而 tcpdump 看不见。**内核收包队列溢出**（`softnet_stat` 列 2）正是其一：包到了网卡，但 CPU 来不及取，被内核丢弃。
+
+**判据顺序**：
+
+```shell
+# 1. 内核收包丢包——最常被跳过的一步
+cat /proc/net/softnet_stat | awk '{print $2}'   # 第 2 列 dropped，非零即内核丢包
+# 2. NAPI 预算耗尽（time_squeeze 高会连带丢包）
+cat /proc/net/softnet_stat | awk '{print $3}'
+# 3. 网卡层队列溢出（ring buffer 满）
+ip -s link show eth0                            # RX dropped / overruns
+ethtool -g eth0                                # 当前 ring 大小
+# 4. 排除 UDP socket 缓冲区满（见 Case 4）
+nstat -az | grep UdpRcvbufErrors
+```
+
+**根因与修复**：分三层定责。**内核队列溢出**（列 2 非零）→ 调大 `net.core.netdev_max_backlog` 和 NAPI 预算 `net.core.dev_weight`（默认 64）/ `netdev_budget`，代价是软中断占 CPU 更久；多队列网卡还要看中断是否集中在单核（见 Case 5）。**网卡 ring 溢出**（`RX dropped` / `overruns`）→ `ethtool -G` 调大 ring。**socket 缓冲区满** → 见 Case 4。`softnet_stat` 的列 2/3 是**累计值**、列 7 是**瞬时值**，判断"还在不在丢"必须做差分，别只看单次快照。**验证**：`dropped` 差分归零，应用实际收到包。
+
+### Case 3: Throughput Won't Scale, and More Bandwidth Doesn't Help
+
+**症状**：跨地域/跨可用区调用，单连接吞吐只有几 MB/s，链路标称 1 Gbps。加了带宽、换了机器都没用。
+
+**第一反应为何错**："吞吐低就是带宽不够"——这是**延迟受限**（BDP 窗口不足）而非带宽受限。单 TCP 流的吞吐上限 ≈ 窗口 / RTT，高延迟链路上窗口装不满管道，带宽再大也用不上。另一个伪装是**窗口被内核上限静默截断**：应用设了很大的 `SO_RCVBUF`，但超过 `net.core.rmem_max` 会被内核砍到上限，应用毫不知情。
+
+**判据顺序**：
+
+```shell
+# 1. 单流 vs 多流：单流低、多流高 = 延迟受限，不是带宽不足
+iperf3 -c <server> -t 30
+iperf3 -c <server> -t 30 -P 4
+# 2. 看实际 RTT 与 socket 的真实窗口
+ss -ti dst <peer> | grep -E 'rtt|rcv_space|snd_space|cwnd'
+# 3. 内核上限是否截断了应用的设置
+sysctl net.core.rmem_max net.core.wmem_max
+sysctl net.ipv4.tcp_rmem net.ipv4.tcp_wmem
+```
+
+**根因与修复**：确认延迟受限后，方向是**把窗口做大**，不是加带宽。增大 `rmem_max`/`wmem_max` 让应用的大缓冲生效，或启用 **BBR** 让拥塞控制基于 BDP 自动调整发送窗口（机制见 [BBR](/docs/CS/OS/Linux/net/TCP/BBR.md)）。**验证**：`ss -ti` 的 `rcv_space` 不再贴近上限，单流吞吐随 BDP 上升；如果 `-P 4` 吞吐显著高于单流，说明瓶颈是单流窗口而非链路，两条流并行也是有效的工程解法。
+
+### Case 4: A UDP/QUIC Service Drops Packets at Random
+
+**症状**：DNS / 日志采集 / QUIC 网关随机丢包，链路质量和 CPU 都正常，重传（QUIC 侧）集中发生时没有明显的流量峰值。
+
+**第一反应为何错**："UDP 丢包就是网络抖动"——UDP 没有重传，丢包就是丢了，但**丢在哪一层**完全不同。UDP 丢包的头号原因是 `UdpRcvbufErrors`——**socket 接收缓冲区满**，这完全在应用可控范围内，和网络质量无关。QUIC 走 UDP，这条链路同样适用。
+
+**判据顺序**：
+
+```shell
+# 1. UDP 丢包计数器拆分
+nstat -az | grep -E 'Udp(InErrors|NoPorts|RcvbufErrors|SndbufErrors|InDatagrams)'
+# 2. 确认是哪个 socket、缓冲多大
+ss -uap | grep <port>
+sysctl net.core.rmem_max net.core.rmem_default
+```
+
+**根因与修复**：`UdpRcvbufErrors` 增长 → 调大应用侧 `SO_RCVBUF` **并且** `net.core.rmem_max`（只调前者会被内核截断，详见 Case 3）；同时检查应用读取循环是否有阻塞，缓冲区满也可能是消费太慢。`UdpNoPorts` 增长则是端口没监听或配错，与应用缓冲无关。**验证**：`UdpRcvbufErrors` 停止增长，丢包率随之下降。
+
+### Case 5: One Core Is on Fire While the Others Sleep
+
+**症状**：整体 CPU 不高，但某个核软中断（`si`）占用 90%+，网络吞吐卡在这个核的天花板上，加机器核数无效。
+
+**第一反应为何错**："CPU 没满就不是 CPU 瓶颈"——**单核满载**会被整体平均值掩盖。网络收包在软中断里处理，如果网卡中断/NAPI 处理集中在 CPU 0，那一个核就是全局瓶颈，其他核闲着也帮不上。这是"CPU 问题伪装成网络问题"的镜像（见 [CPU](/docs/CS/OS/Linux/Performance/CPU.md?id=soft-interrupts)）。
+
+**判据顺序**：
+
+```shell
+# 1. 软中断分布：NET_RX 是否集中在个别核
+grep NET_RX /proc/softirqs
+# 2. 单核占用（看 %si 列）
+mpstat -P ALL 1
+# 3. 网卡队列数与中断亲和
+ethtool -l eth0
+cat /proc/interrupts | grep eth0
+systemctl status irqbalance      # 云镜像常默认不装/没跑
+```
+
+**根因与修复**：先确认网卡多队列是否开启（`ethtool -l` 的 `Combined`）——单队列网卡物理上就只有一个中断源。多队列仍集中则查 irqbalance 是否运行，或手工配置中断亲和性把队列绑到不同核。无法增加硬件队列时用 **RPS** 把收包负载软件分摊到多核（`echo <cpumask> > /sys/class/net/eth0/queues/rx-0/rps_cpus`，机制见 [NAPI](/docs/CS/OS/Linux/net/NAPI.md)）。**验证**：`NET_RX` 增量在多核间分布均匀，`mpstat` 单核 `%si` 回落，吞吐随之上升。
+
+### Case 6: A Network Blip, Then the Connection Hangs for 15 Minutes
+
+**症状**：网络闪断几秒后恢复，但应用连接没报错也没恢复，请求卡住十几分钟后才超时；或者大量短连接服务突然报"无法分配请求的地址"。
+
+**第一反应为何错**："网络恢复了连接就该恢复"——已建立连接断了但没被内核判定死亡时，TCP 会按 `tcp_retries2` **指数退避重传**，默认 15 次、约 **924.6 秒（15 分钟）**才向上层报错。期间应用既收不到数据也等不到错误。另一个独立问题是**端口耗尽**：短连接主动关闭方在 TIME_WAIT 停留 2MSL，大量短连接耗尽本地端口，新连接建不出来。两者都表现为"卡住/建连失败"，但根因完全不同。
+
+**判据顺序**：
+
+```shell
+# 1. 连接是否在重传（timer 列：retrans 的 remaining/TIME_WAIT 计时）
+ss -ot | grep -E 'retrans|timer'
+# 2. 判定断连的重试上限
+sysctl net.ipv4.tcp_retries2           # 默认 15
+# 3. 端口耗尽？
+ss -tan state time-wait | wc -l
+sysctl net.ipv4.ip_local_port_range
+# 4. 连不上的另一大原因：accept 队列（回到 Case 1）
+nstat -az | grep -E 'ListenOverflows|ListenDrops'
+```
+
+**根因与修复**：**卡十几分钟**——对健康检查类连接，把 `tcp_retries2` 调小（如 5，约几十秒）能让上层更快感知断连；注意 TCP Keepalive 探测会被重传压制，光调 keepalive 参数不会更快报错。**端口耗尽**——首选连接池 / 长连接复用（HTTP Keep-Alive、gRPC），而不是调内核参数。这里有两个必须纠正的过时做法：`tcp_tw_recycle` 已在 **Linux 4.12 移除**（NAT 下会静默丢包），任何建议打开它的教程都是过时的；`tcp_tw_reuse` 当前上游默认 **2（仅 loopback 复用）**，且**只对主动发起方有效**、对监听侧无帮助，内核文档明确"非专家勿改"。2MSL 的 60 秒是编译期常量，不可调；`tcp_fin_timeout` 管的是 FIN_WAIT_2，不影响 TIME_WAIT。**验证**：断连感知时间落到预期区间，TIME_WAIT 数量不再顶满端口池，新连接建立恢复。
+
 ## Links
 
 - [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md)
@@ -430,3 +558,4 @@ ss -tan | awk '{split($2,a,":"); print a[2]}' | sort -n | uniq -c | tail -20
 3. [nstat — network statistics tool](https://www.mankier.com/5/nstat)
 4. [iproute2 — ss(8)](https://man7.org/linux/man-pages/man8/ss.8.html)
 5. [TCP Congestion Control — kernel.org documentation](https://www.kernel.org/doc/html/latest/networking/tcp.html)
+6. [tcp(7) — Linux manual page](https://man7.org/linux/man-pages/man7/tcp.7.html)

@@ -191,76 +191,24 @@ PG 使用 V3 消息协议（主要类型，`src/backend/libpq/pqcomm.c`）：
 
 `PortalRun` 是扩展查询的执行入口（`src/backend/tcop/pquery.c`），debug 必打断点：`PostgresMain` / `exec_parse_message` / `exec_bind_message` / `exec_execute_message` / `PortalRun` / `ExecutorRun` / `pg_plan_query` / `PortalDrop`。
 
-## Query Lifecycle
+## Query Execution
 
-### Comprehensive View: 5 Stages
+一条 SQL 的五阶段流水线（原始解析 → 语义分析 → 重写 → 规划 → 执行）、各阶段的数据结构与失败点、Path 与 Plan 的差别、代价模型、火山执行模型，已独立成 [Query](/docs/CS/DB/PostgreSQL/Query.md)，本页不重复展开。
 
-| # | 阶段 | 入口 | 责任 |
-| :--- | :--- | :--- | :--- |
-| 1 | **Parser** | `raw_parser()` | flex/bison 检查字面语法错误 → 输出 raw_parsetree |
-| 2 | **Analyzer** | `parse_analyze_fixedparams()` | 表名/字段名解析、OID 转换、类型检查 → query tree |
-| 3 | **Rewriter** | `QueryRewrite()` | 把 VIEW/RULE 引用展开 → 重写后的 query tree |
-| 4 | **Planner** | `pg_plan_queries()` | 估算成本、生成多条 path → 最优 PlannedStmt |
-| 5 | **Executor** | `ExecutorRun()` | 拉取 TupleTableSlot → 通过 Portal/DestReceiver 输出 |
-
-辅助模块：`get_relation_info()`（`optimizer/util/plancat.c`）告诉规划器每张表的页数/元组数/索引/列类型；HeapAccessMethod（`access/heap/`）是执行器最终读写 Heap 数据页的层。
-
-### End-to-End Path Under Simple Query Protocol
+调试时只需要记住这条入口链：
 
 ```
-字符串 (Query)
-   │ pg_parse_query
-   ▼ parsenodes
-   │ parse_analyze (analyzer)
-   ▼ Query ← pg_rewrite_query (rewriter)
-   │ planner (optimizer)
-   ▼ PlannedStmt
-   │ CreatePortal / PortalRun
-   ▼ Executor ← ExecutorRun / ExecutorStart
-   ▼ 结果集 / 消息流回客户端
+PostgresMain
+└─ exec_simple_query 或 exec_parse_message → exec_bind_message → exec_execute_message
+   ├─ pg_parse_query
+   ├─ pg_analyze_and_rewrite_fixedparams
+   ├─ pg_plan_queries
+   └─ CreatePortal → PortalRun → ExecutorRun → ExecutorFinish → ExecutorEnd
 ```
 
-每一步都可以被 hook 拦截：`planner_hook` / `set_rel_pathlist_hook` / `ProcessUtility_hook` / `ExplainOneQuery_hook`。
+- 单用户模式（`postgres --single`）+ GDB 调单条 SQL 最省事；服务器模式则 `gdb -p <backend_pid>`。
+- 常用断点：`exec_simple_query` / `standard_planner` / `ExecutorRun` / `ExecProcNode` / `heap_insert` / `XLogInsert`。
 
-### Parser
-
-`src/backend/parser/`：`scan.l`（flex）词法 → `scan.c`；`gram.y`（bison）语法 → `gram.c`；`analyze.c` 语义分析注入列类型/权限/命名空间。输出 `List *parsetree`，每个元素为 `RawStmt`/`SelectStmt`/...，再被 `parse_analyze` 包成 `Query`。
-
-### Analyzer
-
-`parse_analyze` 把 `SELECT *` 展开、解析子查询为子 `Query`、解析 RTE、进行 `pg_*` 系统表查询。这一步大量命中 `pg_class` / `pg_attribute` / `pg_proc`，PG 用 `syscache`（`utils/cache/syscache.c`）缓存系统表查询结果。
-
-### Rewriter
-
-`rewrite/rewriteHandler.c` + `rewrite/rewriteManip.c`：视图展开、RULE 系统（`CREATE RULE`）、`COPY` 折叠。简单 SELECT 通常不触发重写，带视图/规则的 SQL 必然经过。
-
-### Planner / Optimizer
-
-`src/backend/optimizer/`：`plan/planner.c` 主入口；`paths/allpaths.c` 路径生成；`paths/costsize.c` 代价估算；`plan/createplan.c` 从路径生成 Plan。典型流程：`planner → subquery_planner → grouping_planner → query_planner → generate_paths → create_plan`。
-
-### Executor
-
-`src/backend/executor/`：`execMain.c`（`ExecutorStart/Run/Finish/End`）、`execProcnode.c`（Plan 节点分发）、`nodeSeqscan.c`/`nodeIndexscan.c`/...、`execQual.c`（表达式求值）、`execTuples.c`（TupleTableSlot）。每个 Plan 节点遵循同一范式：`Exec<Name>Node` 每次返回一条 tuple。
-
-PG 11+ 引入了 LLVM JIT 编译表达式：`src/backend/jit/`（`jit.c`/`llvmjit.c`/`llvmjit_expr.c`/`llvmjit_deform.c`）。
-
-### Parallel Query and JIT
-
-> 这两个能力是 PG 执行层近年的重要演进，归在 Query Lifecycle 一并说明。
-
-**并行查询**（PG 9.6 引入 seq scan 并行，PG 10+ 增强）：规划器在顶层插入 `Gather` / `Gather Merge` 节点，并行 worker 通过 `RegisterDynamicBackgroundWorker` 派生（dynamic bgworker，见 Background Workers），各自扫描分片后由 Gather 汇总。受 `max_parallel_workers_per_gather`、`min_parallel_table_scan_size` 控制；worker 数与表大小、并行度设置相关。
-
-**JIT**（PG 11 引入）：当查询估算代价超过 `jit_above_cost` 时，把表达式求值（`ExecInterpExpr` 的字节码）与 tuple deform 编译为 LLVM 机器码，降低热点循环的解析开销。更激进的内联/优化由 `jit_inline_above_cost` / `jit_optimize_above_cost` 控制；`jit` 扩展需编译期 `--with-llvm` 启用。
-
-### Plan Tree and Portal
-
-`pg_plan_queries()` 把 Query 链表变 PlannedStmt 链表，`PlannedStmt.planTree` 是根节点（`Plan *`，多态）。所有 SQL 执行都通过 Portal：
-
-```
-CreatePortal → PortalDefineQuery → PortalStart → PortalRun → PortalDrop
-```
-
-策略选择 `ChoosePortalStrategy`：`PORTAL_ONE_SELECT` / `PORTAL_ONE_RETURNING` / `PORTAL_UTIL_SELECT` / `PORTAL_MULTI_QUERY`。
 
 ## Memory Context
 
@@ -303,7 +251,7 @@ typedef struct MemoryContextData {
 
 ## Background Workers
 
-`src/backend/postmaster/` 与 `src/backend/storage/bgworker/` 提供通用 worker 框架，启动顺序在 `PostmasterMain` 中：先启动 startup 回放（崩溃恢复），再 fork 自定义 `bgworkers`。除内置 bgwriter/checkpointer/autovacuum/逻辑复制 launcher 外，用户可用 `RegisterBackgroundWorker` / `RegisterDynamicBackgroundWorker` 注册自定义 worker（并行查询的 worker 即 dynamic bgworker）。
+内置 worker（bgwriter / checkpointer / autovacuum launcher / 逻辑复制 launcher）与自定义 bgworker 的注册接口、启动顺序，见 [枢纽页的架构章节](/docs/CS/DB/PostgreSQL/PostgreSQL.md?id=architecture)；并行查询派生的 dynamic bgworker 见 [Query](/docs/CS/DB/PostgreSQL/Query.md)。
 
 ## How to Read the Source
 
@@ -315,27 +263,13 @@ typedef struct MemoryContextData {
 - 阅读 `src/backend/executor/execMain.c` 的 `ExecutorRun`，看 Plan 节点如何被调度
 - 阅读 `src/backend/access/transam/xlog.c::XLogInsert` 了解 WAL 写入路径
 
-## Mechanisms Detail Elsewhere
-
-以下机制的源码细节已拆到独立专题（机制原理 + 源码路径）：
-
-- 存储页与 Buffer Pool：[Storage](/docs/CS/DB/PostgreSQL/Storage.md)
-- 多版本与可见性：[MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
-- WAL 记录与崩溃恢复：[WAL](/docs/CS/DB/PostgreSQL/WAL.md)
-- 状态机与 CLOG：[Transaction](/docs/CS/DB/PostgreSQL/Transaction.md)
-- B-Tree 物理组织：[Index](/docs/CS/DB/PostgreSQL/Index.md)
-- LOCK/PROCLOCK 与死锁：[Lock](/docs/CS/DB/PostgreSQL/Lock.md)
-- autovacuum 与 freeze：[Vacuum](/docs/CS/DB/PostgreSQL/Vacuum.md)
-- 逻辑解码与复制槽：[Replication](/docs/CS/DB/PostgreSQL/Replication.md)
-- 扩展 hook 与 FDW：[Extensions](/docs/CS/DB/PostgreSQL/Extensions.md)
-
 ## Links
 
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
 - [MySQL Mvcc](/docs/CS/DB/MySQL/Mvcc.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
-- [Architecture](/docs/CS/DB/PostgreSQL/Architecture.md)
-- [Query Lifecycle 相关: Storage](/docs/CS/DB/PostgreSQL/Storage.md)
+- [Query](/docs/CS/DB/PostgreSQL/Query.md)
+- [Storage](/docs/CS/DB/PostgreSQL/Storage.md)
 
 ## References
 

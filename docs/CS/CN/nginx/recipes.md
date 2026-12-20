@@ -173,7 +173,7 @@ server {
 }
 ```
 
-漏桶参数（`burst`/`nodelay`/`delay=`）的语义见 [nginx 的限流一节](/docs/CS/CN/nginx/nginx.md?id=rate-limiting-and-throttling)；原理（excess 计算、LRU）在源码层的拆解见 [Cache 的共享内存一节](/docs/CS/CN/nginx/cache.md)。
+漏桶参数（`burst`/`nodelay`/`delay=`）的语义见 [security 的漏桶一节](/docs/CS/CN/nginx/security.md?id=leaky-bucket-burst-nodelay-and-delay)；共享内存里 zone 的查找与 LRU 淘汰见 [Cache](/docs/CS/CN/nginx/cache.md)。
 
 ## Hotlink Protection (Referer + Signed URL)
 

@@ -52,7 +52,7 @@ CREATE SUBSCRIPTION sub_orders
   PUBLICATION pub_orders;
 ```
 
-逻辑复制可用于跨版本升级、选择性表复制、零停机迁移。
+逻辑复制可用于跨版本升级、选择性表复制、零停机迁移；用它做集群整体升级的前置条件与切换步骤见 [Upgrade](/docs/CS/DB/PostgreSQL/Upgrade.md)。
 
 ### Logical Decoding
 

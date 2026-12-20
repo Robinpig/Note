@@ -28,19 +28,12 @@ repmgr 是更轻量的流复制管理工具，自带 `repmgrd` 守护进程做�
 >
 > 无论哪种方案，failover 都依赖 [复制槽](/docs/CS/DB/PostgreSQL/Replication.md) 不丢 WAL、且应用端能透明切换主端点（连接串 / 服务发现）。
 
-## Connection Pooling (pgbouncer)
+## Connection Pooling
 
-PostgreSQL 是 one-process-per-connection 模型，连接数过高时 backend 私有内存（relcache/syscache/MemoryContext）线性膨胀。pgbouncer 在应用与 PG 间做池化，三种模式：
+PG 是 one-process-per-connection 模型，连接数过高时 backend 私有内存（relcache/syscache/MemoryContext）线性膨胀。`max_connections`、`pool_mode` 三种模式的精确语义与兼容性边界统一在 [Connections](/docs/CS/DB/PostgreSQL/Connections.md) 展开，HA 视角只关心两点：
 
-| 模式 | 语义 | 适用 |
-| :--- | :--- | :--- |
-| session | 连接绑定到会话结束 | 默认；支持所有特性（session 级临时表、预备语句） |
-| transaction | 连接按事务借用/归还 | 多数 OLTP，连接复用率最高 |
-| statement | 每条语句后归还 | 短查询且不支持多语句事务，少用 |
-
-> [!WARNING]
->
-> `transaction` / `statement` 模式下，session 级状态（临时表、`SET`、预备语句、`LISTEN`）不可跨事务复用——应用若依赖这些会出错。务必先在预发验证。
+- 池化把后端连接数从"客户端数"压到"并发事务数"，这是连接风暴期间超级用户仍能登录救火的前提（配合 `superuser_reserved_connections`）。
+- `transaction` / `statement` 模式下 session 级状态（临时表、`SET`、`LISTEN`、`WITH HOLD` 游标）不可跨事务复用，应用若依赖这些会出错，务必先在预发验证。
 
 ## Monitoring
 
@@ -64,7 +57,7 @@ PostgreSQL 是 one-process-per-connection 模型，连接数过高时 backend �
 ## Links
 
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
-- [Architecture](/docs/CS/DB/PostgreSQL/Architecture.md)
+- [Upgrade](/docs/CS/DB/PostgreSQL/Upgrade.md)
 - [Replication](/docs/CS/DB/PostgreSQL/Replication.md)
 - [Performance](/docs/CS/DB/PostgreSQL/Performance.md)
 - [Lock](/docs/CS/DB/PostgreSQL/Lock.md)

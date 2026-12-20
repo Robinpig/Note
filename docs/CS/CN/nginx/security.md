@@ -208,7 +208,24 @@ limit_conn_status 429;     # 默认 503
 - `limit_req` / `limit_conn` 的**默认状态码都是 503**，对客户端（和监控）不友好，建议统一改成 429；
 - `limit_req_dry_run` 可以先「只记录不拦截」，用来观察真实阈值再上线规则。
 
-漏桶参数（`burst` / `nodelay` / `delay=`）的详细语义见 [nginx 的限流一节](/docs/CS/CN/nginx/nginx.md?id=rate-limiting-and-throttling)。
+### Leaky Bucket: burst, nodelay and delay
+
+`limit_req` 用的是**漏桶**（leaky bucket），不是令牌桶。每个 key 在 zone 里有一个节点，`excess` 记着"桶里的水位"（单位 0.001 个请求），`burst` 就是桶的容量：
+
+```c
+// http/modules/ngx_http_limit_req_module.c
+excess = lr->excess - ctx->rate * ms / 1000 + 1000;   /* 旧水位 - 期间漏掉的量 + 本次注入 1 个请求 */
+if (excess < 0) excess = 0;
+if ((ngx_uint_t) excess > limit->burst) return NGX_BUSY;   /* 超容量 → 拒绝 */
+```
+
+即 **`rate` 决定出口速率，`burst` 决定桶的容量**：
+
+- 桶内的请求默认**排队**（延迟处理，`delay=0`），队列长度就是 `burst`；
+- 加 `nodelay` 后不排队，立即放行但照样记账——它压的是平均速率，不是瞬时并发；
+- `delay=N`（1.15.7+）是两者的折中：前 N 个突发立即放行，超出的才排队。
+
+两个容易忽略的点：`$binary_remote_addr` 比 `$remote_addr` 省内存（4/16 字节定长 vs 字符串），zone 里是红黑树查找 + LRU 队列淘汰；`limit_rate` / `limit_rate_after` 与限流无关，它是**单连接带宽**限速，作用在输出链上。
 
 ## Response Layer: Say Less
 
