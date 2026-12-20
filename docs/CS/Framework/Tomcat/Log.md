@@ -1,0 +1,147 @@
+## Introduction
+
+Tomcat 自带一套日志实现 JULI（`org.apache.juli`）。它不是「又一个 log4j」，而是**为「一个 JVM 里跑多个 webapp，而每个 webapp 需要自己的日志配置」这个 JDK 日志系统不支持的问题**打的补丁：`java.util.logging` 的 `LogManager` 是进程级单例，一份配置对全进程生效，容器与各应用的日志边界无从划分。
+
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
+本文覆盖 JULI 的三层结构、`logging.properties` 里那些看起来奇怪的属性名是怎么来的、落盘与格式化的默认值、桥接到 logback / log4j2 的两条路线，以及与容器行为耦合的 `swallowOutput`。事实基于 **Tomcat 11.0.26** 源码与发行版 `conf/logging.properties`。
+
+## Three Layers
+
+JULI 被拆成三层，每层解决一个独立问题：
+
+| 层 | 类 | 解决的问题 |
+| :-- | :-- | :-- |
+| 门面 | `org.apache.juli.logging.Log` / `LogFactory` | 容器内部代码只依赖接口，换后端不改容器代码 |
+| 管理器 | `org.apache.juli.ClassLoaderLogManager extends LogManager` | 让「日志配置」按类加载器分桶，一个 webapp 一套 |
+| 落盘 | `FileHandler` / `AsyncFileHandler` + 四种 formatter | 高并发下的写盘瓶颈与格式统一 |
+
+门面层的工厂默认直接落到 JDK 日志上：找不到自定义实现时返回 `DirectJDKLog`。它是**反射发现**的——`LogFactory` 在初始化时尝试按配置拿到某个 `Log` 实现类的构造器并缓存，注释里那句「only those 2 methods need to change to use a different direct logger」说明了设计意图：
+
+```java
+// juli/logging/LogFactory.java
+public Log getInstance(String name) throws LogConfigurationException {
+    if (discoveredLogConstructor == null) {
+        return DirectJDKLog.getInstance(name);
+    }
+
+    try {
+        return discoveredLogConstructor.newInstance(name);
+```
+
+这也是 Tomcat 能把日志桥到 logback / log4j2 而不改一行容器代码的原因：换的是门面背后的实现，不是调用方。
+
+管理器层的关键是**按类加载器分桶**，用弱引用哈希表存配置：
+
+```java
+// org/apache/juli/ClassLoaderLogManager.java
+/**
+ * Map containing the classloader information, keyed per classloader. A weak hashmap is used to ensure no
+ * classloader reference is leaked from application redeployment.
+ */
+protected final Map<ClassLoader,ClassLoaderLogInfo> classLoaderLoggers = new WeakHashMap<>(); // Guarded by this
+```
+
+每个类加载器对应一个 `ClassLoaderLogInfo`，里面不是一张平坦的表，而是**一棵 `LogNode` 树**（父指针 + children）再加两个 Map：`loggers`（`ConcurrentHashMap`，按名字取 logger）与 `handlers`（普通 `HashMap`）。树结构是为了回答「这个 logger 该继承谁的 level 和 handler」——按名字逐级向上找父节点，找到为止。
+
+用弱引用是必须的：键是应用自己的 `WebappClassLoader`，如果这里是强引用，日志配置会把已经 undeploy 的 classloader 永久钉住，这是一类典型的 `Metaspace` 泄漏。`readConfiguration(ClassLoader)` 就是「按这个加载器去读它自己那份配置」的入口。
+
+## Where Configuration Lives
+
+配置只在两个位置生效，对应两个层级：
+
+- **全局**：`${catalina.base}/conf/logging.properties`，由启动脚本通过 `java.util.logging.config.file` 系统属性指定。
+- **单应用**：`WEB-INF/classes/logging.properties`。`ClassLoaderLogManager.readConfiguration(ClassLoader)` 会在这个 webapp 的类加载器下找它，于是同一个 JVM 里不同应用可以有不同的级别与 handler。
+
+默认文件（11.0.26 发行版）长这样，去掉注释后只有十几行：
+
+```properties
+handlers = 1catalina.org.apache.juli.AsyncFileHandler, 2localhost.org.apache.juli.AsyncFileHandler, 3manager.org.apache.juli.AsyncFileHandler, 4host-manager.org.apache.juli.AsyncFileHandler, java.util.logging.ConsoleHandler
+.handlers = 1catalina.org.apache.juli.AsyncFileHandler, java.util.logging.ConsoleHandler
+
+1catalina.org.apache.juli.AsyncFileHandler.level = ALL
+1catalina.org.apache.juli.AsyncFileHandler.directory = ${catalina.base}/logs
+1catalina.org.apache.juli.AsyncFileHandler.prefix = catalina.
+1catalina.org.apache.juli.AsyncFileHandler.maxDays = 90
+1catalina.org.apache.juli.AsyncFileHandler.encoding = UTF-8
+```
+
+三处容易读错的地方：
+
+- **`1catalina.` 这个数字前缀不是文件名，是 handler 实例名。** JUL 的 handler 属性格式是 `<handler 名>.<属性>`，`org.apache.juli.AsyncFileHandler` 是类名，前面那截 `1catalina.` 是给它起的实例名。数字只是为了让三个 `AsyncFileHandler` 实例在属性文件里排序稳定、初始化顺序可预期（catalina 先，其余后）。
+- **`handlers` 与 `.handlers` 是两个语义。** `handlers` 只描述根 logger 挂哪些 handler；`.handlers` 是 JULI 的扩展属性，表示「这个类加载器下所有 logger 的默认 handler 集」。所以只改 `handlers` 而不改 `.handlers`，效果是根 logger 变了、各包 logger 的日志还是去原来的文件——这是「改了配置没生效」的第一大原因。
+- **同一个 handler 类的多个实例靠 `ThreadLocal` 前缀区分。** `ClassLoaderLogManager` 里有个 `protected final ThreadLocal<String> prefix`，读配置时把实例名放进去，`AsyncFileHandler.setProperty` 之类就能拿到「我这份配置该读哪一组键」。
+
+默认值速查：
+
+| 属性 | 默认 | 说明 |
+| :-- | :-- | :-- |
+| `directory` | `${catalina.base}/logs` | 相对路径按 `catalina.base` 解析 |
+| `prefix` / `suffix` | `catalina.` / `.log` | 最终文件名是 `prefix + 日期 + suffix` |
+| `maxDays` | `90` | 按天轮转后保留的天数 |
+| `encoding` | `UTF-8` | 写入编码，和 `file.encoding` 无关 |
+| `rotatable` | `true` | 关掉后单文件持续增长，直到重启才切 |
+
+## Handlers and Formatters
+
+落盘层默认用 `AsyncFileHandler`（内部 `LoggerExecutorService extends ThreadPoolExecutor`），原因很实际：JDK 自带的 `FileHandler` 写盘时持锁，高并发下日志会成为吞吐瓶颈。异步化的代价是**有界队列**——队满之后写日志的线程会被阻塞，也就是说日志风暴会顺着 `log.info()` 反压到业务线程上。它不是「无损异步」，只是把锁竞争换成了排队。
+
+formatter 有四种，默认只显式给 `ConsoleHandler` 配了 `OneLineFormatter`：
+
+- `OneLineFormatter`：把多行堆栈压成一行，方便日志采集按行切
+- `JsonFormatter`：结构化输出，直接进 ES / Loki
+- `VerbatimFormatter`：不做格式化，消息原样
+- `JdkLoggerFormatter`：JUL 自带的两行格式
+
+另有一个容易被忽略的类 `DateFormatCache`：日期格式化在老 JDK 上是一次相当贵的 `synchronized` 调用，JULI 按秒缓存了格式化结果，所以日志时间戳的精度是秒级。
+
+## swallowOutput
+
+一个和容器行为耦合的细节：`StandardContext` 的 `swallowOutput` 属性控制是否捕获应用在 `System.out` / `System.err` 上的裸打印并转进容器日志，配合的是 coyote 侧的 `SystemLogHandler`（把 `System.out` 换成一层线程局部的包装）。
+
+生产环境一般保持开启，否则应用的 `printStackTrace()` 会直接落进 `catalina.out`，脱离日志格式、脱离轮转、也无法按应用区分。关掉它只在「应用自己已经接管了 `System.out`」时才合理。
+
+两点副作用要知道：捕获的内容是**请求结束时统一写出**的，所以时间戳是 flush 的时刻，不是 `println` 的那一刻；而且它只覆盖 `System.out` / `System.err` 这两个 `PrintStream`，应用自己 `new PrintStream(new FileOutputStream(...))` 写出去的抓不到。
+
+## Bridging to Other Backends
+
+两条路线，改动范围完全不同：
+
+| 路线 | 做法 | 影响面 |
+| :-- | :-- | :-- |
+| 换门面实现 | 提供 `org.apache.juli.logging.Log` 的替代实现，让 `LogFactory` 反射发现它 | 保留 `ClassLoaderLogManager` 与 `logging.properties`，只是日志往别处写 |
+| 换 JUL 层 | `-Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager` | JULI 的 per-classloader 配置、`.handlers` 语义全部失效，配置交给 log4j2 |
+
+应用内的日志不在这套体系里。`WEB-INF/lib` 放 slf4j + 绑定，应用日志走自己的 appender，跟容器日志是两条流水线——这正是「应用日志没进 `catalina.out`」这个常见疑问的答案：它本来就不该进。想让两者合并，得让应用也走 JUL 门面，或者反过来把容器日志接到应用的后端（路线一）。
+
+## Access Logs Are Not JULI
+
+最容易混淆的一件事：**访问日志和 JULI 没有任何关系**。它由 `AccessLogValve`（`org/apache/catalina/valves/AccessLogValve.java`，`AbstractAccessLogValve` 的子类）在 Valve 链上按请求写一行，输出路径、轮转、格式全由它自己的属性决定（`directory` / `prefix` / `suffix` / `rotatable` / `fileDateFormat` / `maxDays`），**不经过 `Logger`，也不读 `logging.properties`**。
+
+三个直接后果：
+
+- `catalina.out` 里没有访问日志，`localhost.<date>.log` 里也没有——它在 `logs/localhost_access_log.<date>.txt`（默认 `suffix` 是 `.txt`，不是 `.log`）
+- 改 `logging.properties` 的 level、handler、formatter，对访问日志没有任何影响；反过来改 `pattern` 也不会改变容器日志的格式
+- 想让访问日志变成结构化输出，换的是 valve 实现（`JsonAccessLogValve`）或 `pattern`，而不是换日志后端
+
+pattern 语法（`%h` / `%t` / `%r` / `%s` / `%b` / `%D` 这些令牌）与 `condition` / `conditionIf` 的条件语义见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)。排查「访问日志里全是代理 IP」时记住 `%a` 取的是连接对端地址，要在前置代理后面还原客户端 IP，得靠 `RemoteIpValve` 或 `%{X-Forwarded-For}i`。
+
+## Common Pitfalls
+
+- **只改 `handlers` 不改 `.handlers`**：各包 logger 的日志去向不变，看着像「配置没生效」
+- **用 `-Djava.util.logging.config.file` 指向自定义文件，却忘了 handler 类名要带实例名前缀**：`org.apache.juli.AsyncFileHandler.directory=...` 不报错但也不生效，因为没有实例引用这个 handler
+- **`AsyncFileHandler` 在日志风暴下阻塞业务线程**：异步不等于无界，队列满即反压；日志量大的应用该降 level 或换采集侧异步
+- **应用 redeploy 后 `Metaspace` 不降**：先查是不是自己在 `WEB-INF/lib` 里放了另一份 JULI / 自定义 `LogManager`，把配置钉在了应用 classloader 上
+- **改了 `logging.properties` 重启才生效**：`ClassLoaderLogManager` 只在启动与 webapp 加载时读配置，运行期改文件不会被监听
+
+## Links
+
+- [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)
+- [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)
+- [Valve](/docs/CS/Framework/Tomcat/Valve.md)
+- [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)
+
+## References
+
+- [Logging in Tomcat](https://tomcat.apache.org/tomcat-11.0-doc/logging.html)
+- [Apache Tomcat 11.0.26 源码](https://github.com/apache/tomcat/tree/11.0.26)

@@ -2,6 +2,8 @@
 
 Tomcat 是少数在同一个三年窗口里同时改动了**四件事**的基础组件：包命名空间（`javax.*` → `jakarta.*`）、Java 运行时基线（8 → 11 → 17）、native I/O 层（APR/native connector 整体下线）、以及一个 HTTP/2 特性（server push）。这四件事彼此独立，却都落在同一批 API 与 `server.xml` 属性上。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 后果是：**互联网上绝大多数 Tomcat 文章、书籍章节、StackOverflow 回答写于 8.5/9.0 时代**，其中关于「性能不够就上 APR」「`-ClientPoller` 线程」「SecurityManager policy 文件」「`maxParameterCount` 默认 10000」的叙述，今天在 11 上要么不成立，要么指向已经不存在的代码。它们不会报错，只会安静地误导——因为类名还在、属性名还在、只是语义或默认值变了。
 
 本页面给整个 Tomcat 子树提供**版本坐标**：本库 [Connector](/docs/CS/Framework/Tomcat/Connector.md)、[threads](/docs/CS/Framework/Tomcat/threads.md) 等笔记停在 9.0/10.1 视角，读它们时必须知道哪些结论已经过期。因此本文同时充当**勘误表**（见「本库旧笔记的已知偏差」）。
@@ -66,7 +68,7 @@ EE 侧把 `jakarta.servlet.Servlet` 这类接口的**全限定类名**改了，�
 
 - **旧写法**：`<Listener className="org.apache.catalina.core.AprLifecycleListener" SSLEngine="on"/>` + `<Connector protocol="org.apache.coyote.http11.Http11AprProtocol">`，并配合「并发高 / 需要原生 socket 就切 APR」的性能建议。
 - **11 的现实**：APR 后端已不存在（10.1 起下线，11 里连残留都没有）。连接器只剩纯 Java 的 NIO / NIO2，TLS 走 JDK 自带 JSSE。`AprLifecycleListener` 这个类**还在**，但职责缩到只服务 OpenSSL/FIPS 配置：它的成员是 `FIPSMode`、`fipsModeActive`、以及「取 OpenSSL 版本串」，不再注册任何 connector 后端。
-- **源码证据**：`Http11AprProtocol`、`AprEndpoint` 零命中；`catalina/core/AprLifecycleListener.java` 仍在（:49 类声明，:93-:115 为 `FIPSMode` 相关常量，:179 是「Get the installed OpenSSL version string」），:272 为 FIPS 初始化失败即 fatal。
+- **源码证据**：`Http11AprProtocol`、`AprEndpoint` 零命中；`catalina/core/AprLifecycleListener.java` 仍在——里面还留着 `FIPSMode` 相关常量、「Get the installed OpenSSL version string」这句日志，以及 FIPS 初始化失败即 fatal 的分支。但已经没有任何 connector 会去用它：APR 只剩一个悬挂的监听器。
 - **迁移动作**：删掉 `<Connector protocol="...Http11AprProtocol">` 的显式指定（改成 `HTTP/1.1` 让默认 NIO 生效），否则启动即失败；把「性能不够上 APR」的容量预案换成 NIO 参数调优（`maxConnections` / `acceptCount` / 线程池，见 Connector 与 threads 两篇）；只有在**确实需要 OpenSSL/FIPS 证书栈**时才保留 `AprLifecycleListener`。
 
 ### HTTP/2 server push removed
@@ -136,7 +138,7 @@ curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class
 | **常量或名字还在**，消费方没了 | 语义已死，名字是残留 | `FrameType.PUSH_PROMISE` 还在，但没有任何 push 实现；`AprLifecycleListener` 还在，但不再注册 connector | 最容易写错的一档：搜到符号就以为能力还在 |
 | 属性名不变、**默认值变了** | 静默行为变更 | `maxParameterCount` 1000、`maxConnections` 8192 | 不报错、不失败，只在高负载或大批量参数时丢数据 |
 
-反过来也成立：**存在 ≠ 仍是原语义**。同一份镜像里 `minSpareThreads` 的字段还在（:1435），但围绕它的 `prestartminSpareThreads` 开关已消失，所以「预热线程」这个动作需要重新确认由谁负责（:1450 的 setter 会直接调 `setCorePoolSize`）。
+反过来也成立：**存在 ≠ 仍是原语义**。同一份镜像里 `minSpareThreads` 的字段还在，但围绕它的 `prestartminSpareThreads` 开关已消失——预热线程改由构造函数无条件执行，而 `setMinSpareThreads` 仍会转调 `setCorePoolSize`。查「这个属性还能不能配」时，要看 setter 是否还有调用方，而不是字段是否存在。
 
 ### Writing conventions for this subtree
 
@@ -162,6 +164,11 @@ curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class
 | memory.md（旧稿） | `((Context) container).bind(false, null)` / `unbind(false, originalClassLoader)`（双参）；「8.5+ 移除全局池，改 per-socket 裸 `ByteBuffer` 复用」 | 11 里 `ContainerBase` 的 `bind`/`unbind` 是**单参**（`bind(null)` / `unbind(originalClassLoader)`）；NioEndpoint 仍建 Endpoint 级 `SynchronizedStack<NioChannel>` 池（`processorCache`/`eventCache`/`nioChannels`），池化的是持有 `SocketBufferHandler` 的 channel，不是裸 buffer；全局 `NioBufferPool` 确实不存在 | 11.0.26 源码：`catalina/ContainerBase.java` `processChildren`、`util/net/NioEndpoint.java` `startInternal`、`util/net/SocketBufferHandler.java` 字段 |
 | Connector.md（旧稿） | Adapter 异步回调处 `request.getContext().bind(false, null)` / `unbind(false, oldCL)`（双参） | 与 memory.md 同一处 API 变更：`CoyoteAdapter.service()` 里已全是单参 `bind(null)` / `unbind(oldCL)`；旧双参写法在 11 编译不过 | 11.0.26 源码：`catalina/connector/CoyoteAdapter.java` `service`/`asyncDispatch` 的 bind 调用点 |
 | ClassLoader.md（旧稿） | `WebappLoader extends LifecycleMBeanBase implements Loader, PropertyChangeListener` | 11 只 `implements Loader`；`PropertyChangeListener` 仍被 import，但只用于两个方法的签名，不再是实现的接口 | 11.0.26 源码：`catalina/loader/WebappLoader.java` 类声明 |
+| 各类调优文（非本库） | 用 `acceptorThreadCount` 给 NIO endpoint 加 acceptor 线程 | 属性在 11 源码里**零命中**；`AbstractEndpoint` 只有一个 `acceptor` 字段，`startAcceptorThread()` 起的线程名不带序号（`http-nio-8080-Acceptor`），poller 同理 | `util/net/AbstractEndpoint.java` 的 `acceptor` 字段与 `startAcceptorThread()`、`util/net/NioEndpoint.java` 的单个 `poller` |
+| 访问日志配置示例 | `AccessLogValve` 不写 `pattern` 时默认按 `common` 记 | `pattern` 字段默认 `null`，`setPattern(null)` 置空串 → `logElements` 为 `null` → `log()` 首个判断直接 return，**一行都不写**；发行版示例因此永远显式带 `pattern` | `valves/AbstractAccessLogValve.java` 的 `pattern` 字段、`setPattern()`、`log()` 的空值判断 |
+| 访问日志字段说明 | `%D` 是「处理耗时，毫秒」 | 类注释与实现都是**微秒**（`ElapsedTimeElement.Style.MICROSECONDS`）；毫秒级看 `%F`（到响应提交）或 `%T`（秒） | `valves/AbstractAccessLogValve.java` 的令牌注释与 `case 'D'` / `case 'F'` 分支 |
+| [Cluster.md](/docs/CS/Framework/Tomcat/Cluster.md)（旧稿） | `Manager` 上有 `replicationMode`，取值 `DATAGRAM` / `POOL` / `SYNC` | 源码中**不存在 `ReplicationMode` 枚举**；`ReplicationTransmitter` 默认持有 `new PooledParallelSender()`，换的是 `<Sender className>` 与 `channelSendOptions` 位 | `catalina/tribes/transport/ReplicationTransmitter.java`；`enum ReplicationMode` 零命中 |
+| [Container.md](/docs/CS/Framework/Tomcat/Container.md)（旧稿） | `deployXML="false"` 等于「忽略 `META-INF/context.xml`」 | war 内带该文件时是**拒绝部署**并记 error（`hostConfig.deployDescriptor.blocked`），因为里面可能有安全配置；外部 `<app>.xml` 则还受 `unpackWARs` 与 war/目录时间戳的三联合判断约束 | `catalina/startup/HostConfig.java` 的 `!deployThisXML && xmlInWar` 分支与 `useXml` 判断 |
 
 另有两条「本库暂无、但补笔记时别按旧资料加回来」的符号：`AbstractJsseEndpoint`（父类已被 `AbstractNetworkChannelEndpoint` 取代）与 `SelectorPool`（整体删除，旧类图里它是 NIO 阻塞读复用 selector 的关键部件）。当前 Tomcat 子树没有引用它们，列出只为防回归。
 

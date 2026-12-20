@@ -1,24 +1,14 @@
 ## Introduction
 
-Every time you create an instance of a Java class, the class must first be loaded into memory.
-The [system class loader](/docs/CS/Java/JDK/JVM/ClassLoader.md) is the default class loader and searches the directories and JAR files specified in the CLASSPATH environment variable.
+Servlet 容器为什么不能直接用系统 class loader？一句话：**它不能信任自己运行的 servlet**。系统 class loader 的可见范围是整个 `CLASSPATH`，用它加载应用类，等于让任意一个 servlet 摸到 JVM 里所有库——这是权限边界问题，不是风格问题。
 
-A servlet container needs a customized loader and cannot simply use the system's class loader because it should not trust the servlets it is running.
-If it were to load all servlets and other classes needed by the servlets using the system's class loader, then a servlet would be able to access any class and library included in the CLASSPATH environment variable of the running JVM.
-This would be a breach of security.
-A servlet is only allowed to load classes in the WEB-INF/classes directory and its subdirectories and from the libraries deployed into the WEB-INF/lib directory.
-That's why a servlet container requires a loader of its own.
-Each web application (context) in a servlet container has its own loader.
-A loader employs a class loader that applies certain rules to loading classes.
-In Catalina, a loader is represented by the `org.apache.catalina.Loader` interface.
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
 
-Tomcat 的自定义 class loader 还要解决规范层面的两个问题：**每个应用能加载自己版本的 API 实现**（同一个 JVM 里两个应用各带一份不同版本的库），以及**改一个类不用重启进程**。后者在 11 的实现方式与旧资料差别最大，见 [Reloading](/docs/CS/Framework/Tomcat/ClassLoader.md?id=reloading)。
+所以 Catalina 给每个 `Context` 配一个自己的 `Loader`，把可见范围收窄到 `WEB-INF/classes` 与 `WEB-INF/lib`。一个 `Loader` 做三件事：按固定规则加载类、缓存已加载的类、按需预加载。
 
-The reasons why Tomcat needs a custom class loader also include the following:
+Tomcat 的自定义 class loader 还要解决规范之外的两个工程问题：**每个应用能加载自己版本的 API 实现**（同一个 JVM 里两个应用各带一份不同版本的库），以及**改一个类不用重启进程**。后者在 11 的实现方式与旧资料差别最大，见 [Reloading](/docs/CS/Framework/Tomcat/ClassLoader.md?id=reloading)。
 
-- To specify certain rules in loading classes.
-- To cache the previously loaded classes.
-- To pre-load classes so they are ready to use.
+本文按 11.0.26 的真实实现讲：`Loader` 接口现在只剩什么、四层 class loader 各自看得到什么、`loadClass` 的判断顺序、热加载的边界在哪。事实基于 **Tomcat 11.0.26** 源码。
 
 > [!WARNING]
 >
@@ -50,7 +40,7 @@ void removePropertyChangeListener(PropertyChangeListener l);
 
 ## ClassLoader hierarchy
 
-When Tomcat is started, it creates a set of class loaders that are organized into the following parent-child relationships, where the parent class loader is above the child class loader:
+Tomcat 启动时会建一组 class loader，父子关系如下（父在上，可见性从上往下单向传递）：
 
 ```
       Bootstrap
@@ -63,9 +53,7 @@ When Tomcat is started, it creates a set of class loaders that are organized int
 
 ```
 
-A more complex class loader hierarchy may also be configured.
-By default, the Server and Shared class loaders are not defined and the simplified hierarchy shown above is used.
-This more complex hierarchy may be used by defining values for the `server.loader` and/or `shared.loader` properties in `conf/catalina.properties`.
+也可以配成更复杂的形态：默认 `Server` 与 `Shared` 两层并不存在，只有上面那套简化结构；在 `conf/catalina.properties` 里给 `server.loader` / `shared.loader` 赋值，才会多出这两层：
 
 ```
   Bootstrap
@@ -80,21 +68,14 @@ Server  Shared
 
 ```
 
-- The Server class loader is only visible to Tomcat internals and is completely invisible to web applications.
-- The Shared class loader is visible to all web applications and may be used to share code across all web applications. However, any updates to this shared code will require a Tomcat restart.
+- `Server` 层只对 Tomcat 内部可见，web 应用完全看不到
+- `Shared` 层对所有 web 应用可见，用来跨应用共享代码——代价是这份共享代码一改就必须重启 Tomcat
 
-The Common class loader contains additional classes that are made visible to both Tomcat internal classes and to all web applications.
-Normally, application classes should NOT be placed here.
-The locations searched by this class loader are defined by the `common.loader` property in `$CATALINA_BASE/conf/catalina.properties`.
+`Common` 层装的类对 Tomcat 内部与所有 web 应用都可见，**应用自己的类不应该放这里**。它的搜索路径由 `$CATALINA_BASE/conf/catalina.properties` 的 `common.loader` 定义。
 
-The Webapp class loader is created for each web application that is deployed in a single Tomcat instance.
-All unpacked classes and resources in the `/WEB-INF/classes` directory of your web application, plus classes and resources in JAR files under the `/WEB-INF/lib` directory, are made visible to this web application, but not to other ones.
+`Webapp` 层每个部署的应用一个：`/WEB-INF/classes` 下的类与资源、`/WEB-INF/lib` 下的 jar，都只对这个应用可见，对其他应用不可见。
 
-As mentioned above, the web application class loader diverges from the default [Java delegation model](/docs/CS/Java/JDK/JVM/ClassLoader.md?id=delegation-model).
-When a request to load a class from the web application's WebappX class loader is processed, this class loader will look in the local repositories first, instead of delegating before looking.
-There are exceptions. Classes which are part of the JRE base classes cannot be overridden.
-Lastly, the web application class loader will always delegate first for Jakarta EE API classes for the specifications implemented by Tomcat (Servlet, JSP, EL, WebSocket, Authentication, Annotations) — 这条硬规则由 `filter()` 实现，见 [Forced delegation](/docs/CS/Framework/Tomcat/ClassLoader.md?id=forced-delegation)。
-All other class loaders in Tomcat follow the usual delegation pattern.
+如上一节所说，web 应用的 loader 偏离了默认的双亲委派：收到加载请求时**先查自己的仓库**，找不到才向上委派。三个例外：JRE 基础类不可覆盖；Tomcat 所实现的规范 API（Servlet、JSP、EL、WebSocket、Authentication、Annotations）**永远先委派**；Tomcat 里其余 class loader 都按常规委派模式工作。最后这条硬规则由 `filter()` 实现，见 [Forced delegation](/docs/CS/Framework/Tomcat/ClassLoader.md?id=forced-delegation)。
 
 因此，从 web 应用视角看，类与资源的查找次序是：
 
@@ -104,27 +85,32 @@ All other class loaders in Tomcat follow the usual delegation pattern.
 - System class loader classes
 - Common class loader classes
 
-If the web application class loader is configured with `<Loader delegate="true"/>` then the order becomes:
+如果给 web 应用的 loader 配上 `<Loader delegate="true"/>`，次序就退回常规委派：
 
-- Bootstrap classes of your JVM
-- System class loader classes
-- Common class loader classes
-- /WEB-INF/classes of your web application
-- /WEB-INF/lib/*.jar of your web application
+- JVM 的 Bootstrap 类
+- System class loader 的类
+- Common class loader 的类
+- 应用的 `/WEB-INF/classes`
+- 应用的 `/WEB-INF/lib/*.jar`
 
 ⚠️ 上面这个次序表里「System class loader classes」的位置需要修正一处认知：**`delegate="false"` 时 Java SE 类依然最先被查**（`loadClass` 的 `(0.2)` 步），所以「本地优先」不包括 JDK 类。旧资料常把它简化成「完全反双亲委派」，会误导排查。
 
-WebappClassLoader was designed for optimization and security in mind.
-For example, it caches the previously loaded classes to enhance performance.
-It also caches the names of classes it has failed to find, so that the next time the same classes are requested, the class loader can throw the ClassNotFoundException without first trying to find them.
-两个缓存的具体结构在 11 已经换掉，见 [Resource cache](/docs/CS/Framework/Tomcat/ClassLoader.md?id=resource-cache)。
+`WebappClassLoader` 的设计目标同时是性能与安全：它缓存已加载的类以加速后续查找；也缓存**查找失败**的类名，于是下次请求同一个类时可以直接抛 `ClassNotFoundException`，不必再走一遍仓库。两个缓存的具体结构在 11 已经换掉，见 [Resource cache](/docs/CS/Framework/Tomcat/ClassLoader.md?id=resource-cache)。
 
 CommonClassLoader 能加载的类都可以被 CatalinaClassLoader 和 SharedClassLoader 用，而 CatalinaClassLoader 和 SharedClassLoader 能加载的类则与对方相互隔离。
 WebAppClassLoader 可以使用 SharedClassLoader 加载到的类，但各个 WebAppClassLoader 实例之间相互隔离。
 
 共享的第三方 JAR 包加载特定 Web 应用的类，是通过把该应用的 `WebappClassLoader` 设为线程上下文类加载器（TCCL）来解决的——这一步发生在 `StandardContext.bind()` / `unbind()` 里，见 [Container](/docs/CS/Framework/Tomcat/Container.md)。
 
-![类加载器层次与查找次序](img/classloader-model.svg)
+<div style="text-align: center;">
+
+![类加载器层次与查找次序](./img/classloader-model.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 类加载器的层次，以及一次 `loadClass` 的查找次序。
+</p>
 
 图读法：左列是父子关系，右列是同一个应用请求一个类时真正的尝试顺序。
 
@@ -135,12 +121,9 @@ WebAppClassLoader 可以使用 SharedClassLoader 加载到的类，但各个 Web
 
 ### initClassLoaders
 
-Bootstrap loader for Catalina.
-This application constructs a class loader for use in loading the Catalina internal classes
-(by accumulating all of the JAR files found in the "server" directory under "catalina.home"),
-and starts the regular execution of the container.
-The purpose of this roundabout approach is to keep the Catalina internal classes (and any other classes they depend on,
-such as an XML parser) out of the system class path and therefore not visible to application level classes.
+Catalina 自己的 bootstrap loader：它先攒出 `catalina.home/server` 目录下所有 jar，构造一个只用于加载 Catalina 内部类的 class loader，再启动容器。
+
+之所以要这么绕，是为了让 Catalina 内部类（以及它们依赖的 XML 解析器等）**离开系统 classpath**，从而对应用级类不可见——否则内部实现就成了应用的公开 API。
 
 ```java
 public final class Bootstrap {
@@ -374,7 +357,7 @@ protected boolean filter(String name, boolean isClassName) {
 
 默认 loadClass 方法是双亲委派机制；Tomcat 反过来：先查自己的仓库，再委派给父级。
 
-11.0.26 的算法（类注释 `:1148-1166`）：
+11.0.26 的实现（`WebappClassLoaderBase.loadClass`）按这个顺序判断：
 
 - Call `findLoadedClass(String)` to check if the class has already been loaded. If it has, the same `Class` object is returned.
 - If the `delegate` property is set to `true`(**default false**), call the `loadClass()` method of the parent class loader, if any.
@@ -599,6 +582,14 @@ public void backgroundProcess() {
 | `Loader` 接口 | 无 `getContainer`/`setContainer`（改 `getContext`/`setContext`）、无 `getReloadable`/`setReloadable` |
 | `Reloader` 接口 | **已删除**；重载由 `WebappLoader.backgroundProcess()` 承担 |
 | `Bootstrap.createClassLoader` | URL 探测改 `new URI(...).toURL()`（`URL(String)` 已废弃） |
+
+## Common Pitfalls
+
+- **`delegate` 管不到 JDK 类**：`java.` / `jakarta.` / `javax.` 等前缀始终委派给父加载器，应用里放一份同名 jar 也覆盖不了；想让应用优先只能在 `delegate=false` 的前提下靠前缀规则以外的手段
+- **`WEB-INF/lib` 的 jar 数量直接换启动时间**：`StandardJarScanner` 要扫 TLD 与 `ServletContainerInitializer`，几百个 jar 时启动会明显变慢；`jarsToSkip` 是正则清单，不是文件列表
+- **`$CATALINA_BASE/lib` 的可见性是单向的**：应用能看见共享库，共享库看不见应用类。把「会用应用类的工具」放进共享库，运行期就是 `NoClassDefFoundError`
+- **`ThreadLocal`、JDBC 驱动、自建定时器是 `Metaspace` 泄漏三大件**：`clearReferences*` 系列只能兜住容器认得的几类引用；驱动没注销时 classloader 会被 `DriverManager` 钉住
+- **`clearReferencesStopThreads` 默认 false**：应用自己起的非守护线程不会被杀，`WebappClassLoader` 因此无法回收，reload 一次涨一次内存
 
 ## Links
 

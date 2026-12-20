@@ -4,6 +4,8 @@
 
 Tomcat 的「内存管理」不是单一主题，而是三层各自独立的机制叠在一起，用同一条不变量串起来：**服务对象可以复用，但加载它们的类加载器必须能在应用停止后被回收**。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 - **对象复用层**：把高频创建/销毁的对象（Processor、SocketProcessor、PollerEvent、NioChannel）放进池里循环使用，目标是「尽量不产生垃圾」，代价是峰值规模会被长期记住。
 - **类加载器泄漏防护层**：JRE 的单例、线程的 `ThreadLocal`、日志配置都可能把 webapp 的 `WebappClassLoader` 钉住，让热部署后旧应用无法回收。两个 `LifecycleListener` 分别在启动和停止两个时间点切断这些引用。
 - **后台清理层**：`ContainerBackgroundProcessor` 周期性遍历容器树，触发 reload、session 过期、缓存清理等惰性清理动作，并在遍历 Context 时绑定 webapp 类加载器。

@@ -1,6 +1,8 @@
 ## Introduction
 
-`Start.md` 讲的是进程侧的事：`Bootstrap` 如何加载 `Catalina`、`Server → Service → Engine → Host` 这棵对象树如何被 `Digester` 从 `server.xml` 里读出来并逐层 `start()`。那棵树起来之后其实是空的——它能接受连接，但任何 URI 都只会命中一个 `404`。
+`Start.md` 讲的是进程侧的事：`Bootstrap` 如何加载 `Catalina`、`Server → Service → Engine → Host` 这棵对象树如何被 `Digester` 从 `server.xml` 里读出来并逐层 `start()`。那棵树起来之后其实是空的——它能接受连接，但任何 URI 都只会命中一个 `404`。本篇按 **Tomcat 11.0.26** 核对。
+
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
 
 本篇讲另一件事：**一个 war 从被扔进 `webapps/` 到能正确处理请求，中间被哪些代码经手**。这条链由四个组件接力完成，各自职责边界很清楚：
 
@@ -13,7 +15,7 @@
 
 链路之外还有一个入口 `startup.Tomcat`：它把上面这套东西包装成可编程 API，是「内嵌 Tomcat」的唯一正道。Spring Boot、Quarkus、Gradle 的 `tomcat-run` 插件走的都是这条路，而不是去解析 `server.xml`。
 
-本文全部源码路径相对 `/tmp/src/tree/tomcat-catalina-11.0.26/`，即 `org/apache/catalina/...` 的简写；行号为 11.0.26 实测。
+本文源码路径一律写相对 Tomcat 11.0.26 源码根的路径（如 `org/apache/catalina/...`），不标行号；引用处均贴真实片段。
 
 ## Deployment chain overview
 
@@ -28,7 +30,15 @@
 
 值得强调的是第 3、4 步的耦合方式：**部署的"配置"不是被调用出来的，而是靠生命周期事件倒过来的**。`ContextConfig` 没有任何 public 入口，它只实现 `LifecycleListener`（`startup/ContextConfig.java`），靠 `case Lifecycle.CONFIGURE_START_EVENT -> configureStart();`被 `StandardContext` 的 `start()` 流程驱动。理解了这点，就能理解为什么「程序化创建的 Context」必须显式补一个 listener 才能正常启动。
 
-![一次部署的固定链](img/deploy-chain.svg)
+<div style="text-align: center;">
+
+![一次部署的固定链](./img/deploy-chain.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 一次部署的固定链：`HostConfig` 发现 → `ContextConfig` 合并描述符 → `StandardContext` 分阶段启动。
+</p>
 
 图读法：上面一行是「先看谁」，左列是「谁做了什么」，右列是这一路上四个容易踩的边界。
 
@@ -341,13 +351,13 @@ tomcat.getServer().await();                  // 阻塞，交给 Server 的 shutd
 - `redeployResources`：**整个应用重部署**。war 文件本身、外部 `context.xml`、`${catalina.base}/conf/Catalina/context.xml` 与 host 级 `context.xml`（由 `addGlobalRedeployResources()` 登记，永不删除）。
 - `reloadResources`：**只重启 context**。来源是 `Context` 的 `<WatchedResource>`，默认覆盖 `WEB-INF/web.xml`、`WEB-INF/classes/**` 与 `WEB-INF/lib/**`（`addWatchedResources()`）。
 
-边界很清楚：动 war 或动描述符 → 换 `docBase`、可能重新展开；动 `WEB-INF/web.xml` → 复用现有目录，走 stop/start。后者还要满足 `Context.getReloadable()` 且 `WEB-INF/classes` 里出现变化时通过 `HostConfig` 的 `reload(DeployedApplication, File, String)`完成，真正的 session 迁移与旧 webapp ClassLoader 释放语义见 [Tomcat 的 Adavance](/docs/CS/Framework/Tomcat/Tomcat.md?id=adavance)，本篇不重复。
+边界很清楚：动 war 或动描述符 → 换 `docBase`、可能重新展开；动 `WEB-INF/web.xml` → 复用现有目录，走 stop/start。后者还要满足 `Context.getReloadable()` 且 `WEB-INF/classes` 里出现变化时通过 `HostConfig` 的 `reload(DeployedApplication, File, String)`完成，真正的 session 迁移与旧 webapp ClassLoader 释放语义见 [Tomcat 的热加载与热部署](/docs/CS/Framework/Tomcat/Tomcat.md?id=hot-deploy-and-reload)，本篇不重复。
 
 并行部署的回收是另一条路：`ContextName` 会把 `app##v2.war` 解析成同一 `path` 下的新版本，`checkUndeploy()`（ 起）按名字排序比较相邻项，若旧版本 `Manager.getActiveSessions()`（集群下用 `getActiveSessionsFull()`）为 `0`，就 `undeploy()` 并用 `-1` 哨兵清掉它的全部 redeploy 资源。**"旧版本先活着直到没人用"是并行部署的全部难点**，而它的实现只是这一段字符串排序。
 
 把一个 war 批量同步到集群所有节点的对应物是 `FarmWarDeployer` + `WarWatcher`（watch 目录轮询 + 文件消息分片传输），它挂在 `ClusterDeployer` 契约下，见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)。
 
-## Pitfalls
+## Common Pitfalls
 
 | 现象                        | 根因与结论                                                                                     |
 | :------------------------ | :--------------------------------------------------------------------------------------- |

@@ -2,6 +2,8 @@
 
 本篇讲容器四件套（Engine / Host / Context / Wrapper）在 Tomcat 11.0.26 里的**实现机制**，不复述概念定义（定义与类图见 [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)），也不重复 `LifecycleBase` 的模板方法流程（见 [Start](/docs/CS/Framework/Tomcat/Start.md)）。聚焦四件事：`ContainerBase` 到底持有什么、子容器增删与生命周期如何递归、请求路径上的名字→容器解析由谁承担、`backgroundProcess` 在容器树上的调度拓扑。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 行号引用一律相对 `org/apache/catalina/`，例如 `core/ContainerBase.java` 指 `org/apache/catalina/core/ContainerBase.java` 第 135 行，基线 11.0.26。
 
 ## Ownership of components
@@ -18,7 +20,7 @@
 | AccessLog | `ContainerBase.accessLog`（扫描 pipeline 得出） | `core/ContainerBase.java` | 是，`logAccess()` 向父级回溯 |
 | Manager（会话） | `StandardContext.manager` | `core/StandardContext.java` | 只有 Context 有 |
 | Loader（类加载） | `StandardContext.loader` | `core/StandardContext.java` | 只有 Context 有 |
-| Mapper / MapperListener | `StandardService` | `core/StandardService.java,109` | 与容器树平行，不属于任何容器 |
+| Mapper / MapperListener | `StandardService` | `core/StandardService.java` | 与容器树平行，不属于任何容器 |
 
 两个 `getXxx()` / `getXxxInternal()` 的区分容易被忽略：公开方法是**带继承语义**的视图（`core/ContainerBase.java`、`317-333`），`Internal` 变体只返回本容器直接挂载的组件（`502-510`、`341-349`）。`startInternal` 一律用 `Internal` 变体（`719-726`）——否则父容器已启动过的 Realm 会在每个子容器 start 时被重复 start。
 
@@ -26,7 +28,15 @@
 
 `StandardEngine` 在此之上补了一个兜底：`getRealm()` 若为空则当场 `setRealm(new NullRealm())`（`core/StandardEngine.java`），所以全树任何层级 `getRealm()` 都不返回 null。
 
-![组件的实际归属](img/container-ownership.svg)
+<div style="text-align: center;">
+
+![组件的实际归属](./img/container-ownership.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 组件的实际归属：谁持有谁，`Service` 与容器树是两条平行线。
+</p>
 
 图读法：四段按「哪里有什么」排；最后一段不是新组件，而是同一批组件的两个取用口径。
 
@@ -96,7 +106,7 @@ Wrapper 侧还有一条：`setParent()` 要求父必须是 `Context`，并顺带
 
 第一套是**静态寻址**：`findChild(name)` 走 `children`（`core/ContainerBase.java`），供管理代码与 JMX 用，与 URL 无关。
 
-第二套是**请求寻址**，由 `Mapper` 承担。`Mapper` 挂在 `StandardService` 上（`core/StandardService.java`），`CoyoteAdapter.postParseRequest` 通过 `connector.getService().getMapper().map(serverName, decodedURI, version, request.getMappingData())` 调用它（`connector/CoyoteAdapter.java`）。映射结果写进 `MappingData`，而 `Request.getHost()` / `getContext()` / `getWrapper()` 只是 `mappingData` 的三个字段的视图（`connector/Request.java,659,785`）。**所以四层 basic valve 都不做映射**，它们只从 `mappingData` 取下一级容器再进它的 pipeline——链路细节见 [Connector](/docs/CS/Framework/Tomcat/Connector.md)。
+第二套是**请求寻址**，由 `Mapper` 承担。`Mapper` 挂在 `StandardService` 上（`core/StandardService.java`），`CoyoteAdapter.postParseRequest` 通过 `connector.getService().getMapper().map(serverName, decodedURI, version, request.getMappingData())` 调用它（`connector/CoyoteAdapter.java`）。映射结果写进 `MappingData`，而 `Request.getHost()` / `getContext()` / `getWrapper()` 只是 `mappingData` 的三个字段的视图（`connector/Request.java`）。**所以四层 basic valve 都不做映射**，它们只从 `mappingData` 取下一级容器再进它的 pipeline——链路细节见 [Connector](/docs/CS/Framework/Tomcat/Connector.md)。
 
 `Mapper` 内部结构是三级有序数组：`MappedHost[]` → `ContextList`/`MappedContext` → `ContextVersion[]` → `MappedWrapper[]`，查找用二分（`mapper/Mapper.java` 起的 `find()`、`1306` 起的 `exactFind()`）。中间那层 `ContextVersion` 是并行部署（同一 `contextPath` 多版本共存）的根基：`versions` 数组按注册顺序排列，`map()` 默认返回最后一个即最新版本（`mapper/Mapper.java`）。
 
@@ -133,6 +143,21 @@ Wrapper 侧还有一条：`setParent()` 要求父必须是 `Context`，并顺带
 - 子 Wrapper 的启动发生在当前线程（ 的 `for` 循环），Context 上的 `startStopThreads` 实际无意义——`reconfigureStartStopExecutor()` 只在 `ContainerBase.startInternal()` 里被调用；Wrapper 通常早已在 `addChild` 阶段被自动启动（`core/ContainerBase.java` 允许 `STARTING_PREP` 状态下启动子容器，而 `ContextConfig` 正是在这个阶段解析 web.xml）。
 - Realm 由 Context 自己启动，而 **Cluster 不在这里启动**，它依赖父容器的递归或 `setCluster()` 的即时启动。
 - `setState(STARTING)` 的位置也不同：Context 在整段逻辑的最后，失败路径显式 `setState(FAILED)`。
+
+### Who creates the Context
+
+上表讲的是「Context 已经存在之后如何启动」，而**创建 Context 的不是容器树，是 `HostConfig`**（`startup/HostConfig.java`）。它按 `Host` 的四个属性决定怎么造：
+
+| Host 属性 | 默认 | 作用 |
+| :-- | :-- | :-- |
+| `deployXML` | **true** | 是否解析应用自带的 `META-INF/context.xml` 与 `conf/<engine>/<host>/<app>.xml` |
+| `copyXML` | false | 首次部署时把 war 内的 `META-INF/context.xml` 复制到 `conf/<engine>/<host>/<app>.xml`，此后以复制品为准 |
+| `unpackWARs` | true | 是否解包成目录；GC 周期里「war 比目录新」也据此判断要不要重新部署 |
+| `deployIgnore` | null | 按路径正则排除某些应用，连扫描都不扫 |
+
+`deployXML=false` 有一个不显眼但重要的行为：**war 里带 `META-INF/context.xml` 时不是忽略，而是直接拒绝部署**并记 error（`hostConfig.deployDescriptor.blocked`）。原因是这份文件可能承载安全配置（Realm、`security-constraint` 的容器侧等价物），静默丢弃会让「以为配了、其实没生效」变成默认结果。
+
+还有个容易被绕进去的条件：外部 `<app>.xml` 只有在 `unpackWARs=true` 且展开目录不比 war 旧时才会被采用（`useXml` 的三联合判断）。关掉 `unpackWARs` 之后，放在 `conf/<engine>/<host>/` 下的描述符就不再生效——这是「改了 context.xml 没反应」的常见原因。
 
 ## Wrapper hosts Servlets
 
@@ -175,7 +200,15 @@ Wrapper 自带一个三态可用性字段 `available`：0 表示可用，`Long.M
 
 两条推论：其一，Valve 的 `backgroundProcess()` 只在**其所属容器被递归覆盖到**时才执行，所以挂在自管 delay 的 Context 之外的 Valve 不会被漏掉，但反过来挂在一个 delay>0 的 Context 里的 Valve 也不会被 Engine 的递归看到；其二，`Server` 自己另有一条 `PERIODIC_EVENT` 源（`core/StandardServer.java`），与容器树那条互不相干。
 
-![后台任务的调度拓扑](img/container-background.svg)
+<div style="text-align: center;">
+
+![后台任务的调度拓扑](./img/container-background.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 2. `backgroundProcess` 的调度拓扑：父容器按 `backgroundProcessorDelay` 逐层下推。
+</p>
 
 图读法：左边是「谁排程谁」，右边是「每层被调用时干什么」；两边不是调用关系。
 
@@ -202,6 +235,14 @@ Context 级摘流是「reload 期间不丢请求」的实现，链路跨四个�
 ## What no longer exists in 11
 
 搜源码时不要指望这些符号：`Globals.IS_SECURITY_ENABLED`、`AccessController.doPrivileged`、`PermissionCheck` 在 11.0.26 的 catalina 与 util 两棵树里已全部消失（SecurityManager 支持被移除），`ContainerBase` 相应地也没有 `stateInfo`/`AccessController` 包裹的分支。同样，`PipelineBase` 这个类名已不存在——`ContainerBase.pipeline` 直接是 `StandardPipeline`（`core/ContainerBase.java`），旧的 `PipelineBase` 实现细节都并进了它。
+
+## Common Pitfalls
+
+- **同名 `addChild` 会抛 `IllegalArgumentException`**：重复部署同名 Context 前必须先 `removeChild`，否则异常被 `HostConfig` 吞掉后表现为「新版本没生效」
+- **`Context` 的 `path` 只能是 `""` 或 `/name`**：写成 `name` 会被 `HostConfig` 补上前导斜杠，但反过来 `docBase` 若也带了同名目录，路径会叠加成 `/name/name`
+- **`backgroundProcessorDelay` 默认 10 秒，且父容器应不大于子容器**：父容器调度时会把 `backgroundProcess()` 逐层下推，父容器取值过大时子容器的过期扫描也跟着变慢
+- **`Wrapper` 的 `load-on-startup`：负数 = 懒加载，空值 = 0**：`<load-on-startup/>` 不写值时是 0，意思是「启动时加载、顺序最先」，不是「不加载」
+- **`stop()` 不释放资源**：`LifecycleBase` 的状态机里，`stop` 只是停止接收新请求，`destroy` 才释放；热部署流程只走到 stop 时会攒下未销毁的组件
 
 ## Links
 

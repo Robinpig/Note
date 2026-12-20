@@ -1,6 +1,8 @@
 ## Introduction
 
-Tomcat 的 WebSocket **不是一种 Servlet**：握手阶段它还是一次普通的 HTTP 请求，走完 `Http11Processor` 之后，这条连接的处理器被整体换掉，后续帧不再经过 Servlet 容器。触发这次「换 processor」的是 Servlet 规范里的 `HttpUpgradeHandler` 契约，Tomcat 侧的实现类是 `WsHttpUpgradeHandler`。
+Tomcat 的 WebSocket **不是一种 Servlet**：握手阶段它还是一次普通的 HTTP 请求，走完 `Http11Processor` 之后，这条连接的处理器被整体换掉，后续帧不再经过 Servlet 容器。触发这次「换 processor」的是 Servlet 规范里的 `HttpUpgradeHandler` 契约，Tomcat 侧的实现类是 `WsHttpUpgradeHandler`。本篇按 **Tomcat 11.0.26** 核对端点发现、握手链与帧处理三段的真实实现。
+
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
 
 ```java
 public interface HttpUpgradeHandler {
@@ -293,7 +295,15 @@ do {
 
 这一段顺带回答了「HTTP/2 在 Tomcat 里是什么」：`upgradeToken == null` 的分支就是 h2c——它拿的是 `UpgradeProtocol` 实现，而不是一个 `HttpUpgradeHandler`；两条路在 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md) 里才分开讲。
 
-![WebSocket 的握手与升级](img/tomcat-websocket.svg)
+<div style="text-align: center;">
+
+![WebSocket 的握手与升级](./img/tomcat-websocket.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. WebSocket 的握手与升级：回 `101` 之后 processor 被换掉，后续帧不再经过容器。
+</p>
 
 图读法：四段是一条连接的时间顺序——①② 是握手，③ 是握手之后才创建的对象，④ 是之后的流量去向。
 
@@ -517,6 +527,14 @@ public SocketState upgradeDispatch(SocketEvent status) {
 | SCI 只按 `@HandlesTypes` 扫描 | 增加 `isExported(clazz)`（JPMS）与 `jakarta.websocket.*` 包过滤 |
 | `WsFilter` 由应用配置 | `WsServerContainer` 构造函数里动态注册，映射 `/*` |
 | 「替换 ProtocolHandler」 | 替换 Processor；协议查找走 `UpgradeProtocol` 接口 |
+
+## Common Pitfalls
+
+- **注解端点要求 `metadata-complete="false"`**：`WsSci` 靠扫描注解发现端点，`web.xml` 声明了 `metadata-complete="true"` 时整片端点不会被注册
+- **`maxTextMessageBufferSize` 默认 8192**：超长消息不会截断，而是以 `1009`（message too big）关闭连接，前端看到的是「莫名断开」
+- **`jakarta.websocket.Session` 不是线程安全的**：`@OnMessage` 可能被多个线程并发调用，需要自己串行化（`getBasicRemote()` 的写操作也要同步）
+- **反向代理必须转发 `Upgrade` / `Connection`**：nginx 要 `proxy_http_version 1.1` 加两个 `proxy_set_header`，否则握手停在 101 之前，表现为「连接一直 pending」
+- **握手成功之后的超时归容器管**：`connectionTimeout` 不再适用于这条连接，读空闲由 `maxIdleTimeout`（端点/容器级）决定
 
 ## Links
 

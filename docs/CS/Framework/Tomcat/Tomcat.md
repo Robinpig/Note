@@ -1,96 +1,127 @@
 ## Introduction
 
-[The Apache Tomcat® software](https://tomcat.apache.org/) is an open source implementation of the Jakarta [Servlet](/docs/CS/Java/JDK/Servlet.md), Jakarta Server Pages, Jakarta Expression Language, Jakarta WebSocket, Jakarta Annotations and Jakarta Authentication specifications. These specifications are part of the Jakarta EE platform.
+[The Apache Tomcat® software](https://tomcat.apache.org/) 是 Jakarta Servlet、Jakarta Pages（JSP）、Jakarta Expression Language、Jakarta WebSocket、Jakarta Annotations 与 Jakarta Authentication 的开源实现，也是 Jakarta EE 平台上被部署得最多的 Servlet 容器。它同时是两样东西：一套能直接跑 war 的独立服务器，和一套能被 Spring Boot 这类框架嵌进进程的 `Lifecycle` 组件树。
 
-Different versions of Apache Tomcat are available for different versions of the specifications.
-The mapping between the specifications and the respective [Apache Tomcat Versions](https://tomcat.apache.org/whichversion.html).
+它没有那种「一个魔法优化撑起全部」的叙事。Tomcat 的形状是被一个约束推出来的：**在同一个 JVM 里托管多个互不信任、可以热替换的应用**。下面每条设计选择，都是对这个约束的一次回答。
 
-读下面所有小节之前先校准版本坐标：本页与 [Connector](/docs/CS/Framework/Tomcat/Connector.md)、[threads](/docs/CS/Framework/Tomcat/threads.md) 等篇按 9.0/10.1 时代的源码摘写，机制叙述成立但类名与默认值已在 11 变化（`AbstractJsseEndpoint`、`-ClientPoller`、APR 后端、`maxParameterCount` 等）。哪些结论过期、哪些符号已消失，统一记在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)，该篇同时充当子树的勘误表。
+| 设计 | 带来的直接后果 |
+| :-- | :-- |
+| `Server → Service → Engine → Host → Context → Wrapper` 的组件树 | 部署就是往树上挂节点：加一个 webapp 不用改一行代码，`server.xml` 与 war 就是全部装配信息 |
+| 每层容器一条 `Pipeline`，basic valve 恒在链尾 | 日志、认证、限流、错误页都以 valve 插拔，容器实现本身不动 |
+| Connector 只把请求交到 `Adapter` | 换 I/O 模型（NIO/NIO2）、换协议（HTTP/2、WebSocket）都不碰容器；反过来也一样 |
+| 每个连接一个 socket 包装、每个请求一个 `Processor` | 协议状态与业务线程解耦——异步只是换线程，不换连接 |
+| 每个 webapp 一个 `WebappClassLoader` | 一个 JVM 里多应用的依赖互不干扰；代价是类加载器泄漏面（见 [Object Pools](#object-pools)） |
+| 统一 `Lifecycle` 接口 + 状态机 | 组件树按状态递归启停，热部署 = 销毁并重建子树，而不是重启进程 |
 
+> [!NOTE]
+> **基线：11.0.26（Tomcat 11，Java 17+，Servlet 6.1 / Pages 4.0 / EL 6.0 / WebSocket 2.2）。** [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)、[threads](/docs/CS/Framework/Tomcat/threads.md)、[memory](/docs/CS/Framework/Tomcat/memory.md) 三篇已按 11.0.26 源码重写；[Connector](/docs/CS/Framework/Tomcat/Connector.md)、[Valve](/docs/CS/Framework/Tomcat/Valve.md) 等篇的源码摘写仍来自 9.0/10.1 时代，机制叙述成立而类名与默认值已变。哪些结论过期、哪些符号已消失，统一记在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)，该篇同时是本子树的勘误表。涉及**历史**的表述（「某版本移除了 X」）按当时版本原样记录，不随基线改写。
 
-### Debug Tomcat
+读之前先校准几处直觉，每条都在下文或专题页里有出处：
 
-```shell
-git clone git@github.com:apache/tomcat.git
+- `maxConnections` 默认 **8192**，不是旧资料里的 10000——那个数是已删除的 APR connector 留下的
+- `gracefulStopAwaitMillis` 默认 **0**，即开箱 Tomcat 的「优雅停机」其实**不等**在途请求
+- 线程数没到 `maxThreads` 却在排队是**正常**的：`TaskQueue` 要 `getSubmittedCount() > getPoolSizeNoLock()` 才建新线程
+- `Context` 启动失败只停在 `FAILED`，不拖垮 Engine——「Tomcat 起来了但某个应用全 404」是应用侧失败，不是容器挂了
+- 四层 Valve **不做 URL 映射**，映射早在 `CoyoteAdapter` 里由 `Mapper` 一次算完
+- APR native 后端在 **10.1** 就整体下线了，不是 11 才没的；「性能不够就上 APR」的整条建议作废
+- 11 里 HTTP/2 的 server push 移除，`PushBuilder` 相关代码与文档一律过期
 
-git switch -c origin/10.1.x
+## Quick Start
 
-# edit build.properties
-base.path={project.absolute.path}/tomcat-build-libs
+一个能跑的 Tomcat 只需要 `conf/server.xml` 里的四层结构加一份 war。下面是最小骨架，去掉了一切默认值以外的装饰：
 
-# Tomcat需要使用ant编译
-ant ide-intellij
+```xml
+<Server port="8005" shutdown="SHUTDOWN">
+  <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
+  <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
+
+  <Service name="Catalina">
+    <Connector port="8080" protocol="HTTP/1.1"
+               connectionTimeout="20000" maxThreads="200" />
+    <Engine name="Catalina" defaultHost="localhost">
+      <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="true" />
+    </Engine>
+  </Service>
+</Server>
 ```
 
-change password in conf/tomcat-users.xml
+`protocol="HTTP/1.1"` 在 11 里就映射到 `Http11NioProtocol`（11 的 connector 后端只剩 NIO 与 NIO2，APR native 已在 10.1 下线）；HTTP/2 不走这条 `protocol` 链，它是挂在 connector 上的 `UpgradeProtocol`，见 [Connector](/docs/CS/Framework/Tomcat/Connector.md)。
+
+起停都走 `bin/` 下的脚本，没有「进程内重载配置」这种概念，改 `server.xml` 一律要重启：
+
+```shell
+$CATALINA_HOME/bin/version.sh        # 版本、JVM、已加载的服务端信息
+$CATALINA_HOME/bin/configtest.sh     # 只校验 server.xml，不起服务；CI 里必跑
+$CATALINA_HOME/bin/catalina.sh run   # 前台启动，Ctrl-C 即停
+$CATALINA_HOME/bin/shutdown.sh       # 走 8005 关停端口，发 SHUTDOWN
+$CATALINA_HOME/bin/setenv.sh         # JAVA_OPTS / CATALINA_OPTS，被 catalina.sh 自动 source
+```
+
+容器里一律用 `catalina.sh run`，不要 `start.sh`：后者会 fork 到后台并把 stdout 重定向进 `logs/catalina.out`，于是 PID 1 变成 shell，编排系统发来的 `SIGTERM` 不会转发给 JVM，停机就变成等超时后被 `SIGKILL`。
+
+骨架立起来之后，应用怎么被放进去（war 探测、展开、描述符合并顺序、绕开 `server.xml` 的内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；这套结构如何被启动与关停、关停顺序为什么是「先 connector 后容器」见 [Start](/docs/CS/Framework/Tomcat/Start.md)。
 
 ## Architecture
 
+Catalina 由两半组成：**Connector** 负责把字节变成 `Request`，**Container** 负责把 `Request` 交给某棵树。两半之间只有一条缝——`Adapter`。这条缝值得单独强调，因为「换协议不动容器」的全部依据就在这里。
 
-Catalina is a very sophisticated piece of software, which was elegantly designed and developed.
-It is also modular too.<br>
-Catalina is consisting of two main modules: the [connector](/docs/CS/Framework/Tomcat/Connector.md) and the [container](/docs/CS/Framework/Tomcat/Tomcat.md?id=container).
+<div style="text-align: center;">
 
-Connector 与 Container 描述的是「请求怎么流动」。在这棵树起来之后，还有第三个方向的问题：应用是怎么被塞进这棵树的 —— war 落盘、展开、描述符合并、Context 启动这条链，以及绕开 `server.xml` 的内嵌编程入口，见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)。
+![Catalina 的两半与 Adapter 缝](./img/tomcat-decomposition.svg)
 
+</div>
 
-![Catalina 的两半与 Adapter 缝](img/tomcat-decomposition.svg)
-
-图读法：三行是「启动链 → 两个模块 → 缝合点」，行内从左到右；第三行那条缝不是可选层，所有请求都得经过它。
-
-> [!TIP]
-> Connector 不负责「把请求交给容器」，它只交到 Adapter；进了 Engine 之后与 connector 再无关系。
-
-详细类图如下:
-
-![Tomcat 的对象归属](img/tomcat-object-model.svg)
-
-图读法：上下是持有关系，左右是两套机制；两列之间没有箭头，因为它们只在 Adapter 处相遇。最下面那行说明 Mapper 与容器树平行。
+<p style="text-align: center;">
+图 1. 三行是「启动链 → 两个模块 → 缝合点」，行内从左到右；第三行那条缝不是可选层，所有请求都得经过它。
+</p>
 
 > [!TIP]
-> Pipeline 不是 Wrapper 的子组件——四层容器各有一条，basic valve 恒在链尾。
+> Connector 不负责「把请求交给容器」，它只交到 `Adapter`；进了 Engine 之后与 connector 再无关系。
 
-请求处理流程图:
+对象归属与两套机制（容器的父子树、组件的生命周期）是两条正交的线：
 
-![一次请求的三条线程](img/tomcat-request-flow.svg)
+<div style="text-align: center;">
 
-图读法：左列自上而下是一条连接的完整生命周期，右列只回答「此刻在哪条线程上」。两者是并行的两个视角，不是两条流程。
+![Tomcat 的对象归属](./img/tomcat-object-model.svg)
 
-> [!TIP]
-> 四层 Valve 不做 URL 映射——映射早在 CoyoteAdapter 里由 Mapper 一次算完。
+</div>
 
-- [start](/docs/CS/Framework/Tomcat/Start.md)
-- [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)
+<p style="text-align: center;">
+图 2. 上下是持有关系，左右是两套机制；两列之间没有箭头，因为它们只在 Adapter 处相遇。最下面那行说明 Mapper 与容器树平行。
+</p>
+
+### Server and Service
+
+`Server` 是进程里的顶层对象：它持有若干 `Service`，并自己占一个端口（默认 8005）等 `SHUTDOWN` 字符串来触发关停——所以关停端口必须绑定在只有本机能访问的地址上。
+
+`Service` 把**一个 Engine** 和**一组 Connector** 绑在一起。这就是「同一棵容器树同时对外提供 HTTP 与 HTTPS」的实现方式，而不是两个 Engine：
+
+```java
+public class StandardService extends LifecycleMBeanBase implements Service {
+
+    protected Connector connectors[] = new Connector[0];
+
+    private Engine engine = null;
+}
+```
+
+`Service` 层（准确说是 `Server` 层）还挂两个常被忽略的 `<Listener>`，它们解决的问题都不在容器逻辑里，而在 JVM 里：
+
+- `JreMemoryLeakPreventionListener`：趁 Tomcat 自己的类加载器还是 TCCL 时**提前初始化**那些 JRE 单例（`java.awt.Toolkit`、`sun.misc.GC` 之类）。否则第一次加载发生在某个 webapp 的 TCCL 下，那个类加载器就被 JRE 单例永久钉住，热部署几次就是 `OutOfMemoryError: Metaspace`。它顺带关掉 Jar URL 连接缓存，避免 jar 文件被锁住后无法删除。
+- `ThreadLocalLeakPreventionListener`：`Context` 停止时让 `Executor` 池里的 worker 线程**逐个退休重建**，把应用留在 `ThreadLocal` 里的引用随线程一起丢掉；正在跑任务的线程要等它回到池里才换（`ThreadPoolExecutor.afterExecute()`）。退休节奏没控好就表现为「热部署后线程号乱跳」，见 [threads](/docs/CS/Framework/Tomcat/threads.md) 的 Thread renewal 一节。
 
 ### Container
 
-A container must implement `org.apache.catalina.Container`.
+容器有四个概念层级，每层一个接口、一个 `Standard` 实现，全部继承 `ContainerBase`：
 
-The first thing to note about containers in Catalina is that there are four types of containers at different conceptual levels:
+| 容器 | 接口 / 标准实现 | 代表什么 | 边界 |
+| :-- | :-- | :-- | :-- |
+| Engine | `Engine` / `StandardEngine` | 整个 Catalina servlet 引擎 | 永远是树的顶端，`setParent()` 必须抛 `IllegalArgumentException` |
+| Host | `Host` / `StandardHost` | 一个虚拟主机（`ServerName` 的位置） | 子节点通常是一个或多个 Context |
+| Context | `Context` / `StandardContext` | 一个 web 应用 | 子节点是 Wrapper；可以没有父节点单独存在 |
+| Wrapper | `Wrapper` / `StandardWrapper` | 一个 servlet 定义 | 最低层，`addChild()` 必须抛 `IllegalArgumentException` |
 
-- **Engine**. Represents the entire Catalina servlet engine.
-- **Host**. Represents a virtual host with a number of contexts.
-- **Context**. Represents a web application. A context contains one or more wrappers.
-- **Wrapper**. Represents an individual servlet.
-
-Each conceptual level above is represented by an interface in the org.apache.catalina package.
-These interfaces are Engine, Host, Context, and Wrapper. All the four extends the Container interface.
-Standard implementations of the four containers are StandardEngine, StandardHost, StandardContext, and StandardWrapper, respectively, all of which are part of the org.apache.catalina.core package.
-
-![容器四层与各自的约束](img/tomcat-container-ladder.svg)
-
-图读法：从上到下是「接口 → 基类 → 四个实现 → 两类例外」，最后两行不是容器，而是最容易被误认成容器的东西。
-
-> [!TIP]
-> 跨级 addChild 一律抛异常；StandardContext 重写启停且不回调 super，所以它那层的 startStopThreads 实际不起作用。
-
-
-Note All implementation classes derive from the abstract class ContainerBase.
-
-A container can have zero or more child containers of the lower level.
-For instance, a context normally has one or more wrappers and a host can have zero or more contexts.
-However, a wrapper, being the lowest in the 'hierarchy', cannot contain a child container.
-To add a child container to a container, you use the Container interface's addChild method whose signature is as follows.
+父子关系只有四个方法，`addChild` 的契约是「跨级一律拒绝」：
 
 ```java
 public interface Container extends Lifecycle {
@@ -104,96 +135,28 @@ public interface Container extends Lifecycle {
 }
 ```
 
-A container can also contain a number of support components such as Loader, Logger, Manager, Realm, and Resources.
-One thing worth noting here is that the Container interface provides the get and set methods for associating itself with those components.
-These methods include getLoader and setLoader, getLogger and setLogger, getManager and
-setManager, getRealm and setRealm, and getResources and setResources.
-More interestingly, the Container interface has been designed in such a way that at the time of deployment a Tomcat administrator can determine what a container performs by editing the configuration file (server.xml).
-This is achieved by introducing a pipeline and a set of valves in a container.
+两条容易读错的边界：**Engine 不是必需的**——把 Catalina 接到前置 web server（由它决定由哪个 Context 处理）时，Engine 可以省掉，多个虚拟主机才需要它；**Context 的父节点也可以没有**，规范允许一个 Context 独立存在，`Host` 只是最常见的那一种。
 
-#### Engine
+<div style="text-align: center;">
 
-An Engine is a Container that represents the entire Catalina servlet engine. It is useful in the following types of scenarios:
+![容器四层与各自的约束](./img/tomcat-container-ladder.svg)
 
-- You wish to use Interceptors that see every single request processed by the entire engine.
-- You wish to run Catalina in with a standalone HTTP connector, but still want support for multiple virtual hosts.
+</div>
 
-In general, you would not use an Engine when deploying Catalina connected to a web server (such as Apache), because the Connector will have utilized the web server's facilities to determine which Context (or perhaps even which Wrapper) should be utilized to process this request.
-The child containers attached to an Engine are generally implementations of Host (representing a virtual host) or Context (representing individual an individual servlet context), depending upon the Engine implementation.
-If used, an Engine is always the top level Container in a Catalina hierarchy. Therefore, the implementation's setParent() method should throw IllegalArgumentException.
+<p style="text-align: center;">
+图 3. 从上到下是「接口 → 基类 → 四个实现 → 两类例外」，最后两行不是容器，而是最容易被误认成容器的东西。
+</p>
 
-#### Context
+> [!TIP]
+> 跨级 addChild 一律抛异常；StandardContext 重写启停且不回调 super，所以它那层的 startStopThreads 实际不起作用。
 
-A Context is a Container that represents a servlet context, and therefore an individual web application, in the Catalina servlet engine.
-It is therefore useful in almost every deployment of Catalina (even if a Connector attached to a web server (such as Apache) uses the web server's facilities to identify the appropriate Wrapper to handle this request.
-It also provides a convenient mechanism to use Interceptors that see every request processed by this particular web application.
-**The parent Container attached to a Context is generally a Host, but may be some other implementation, or may be omitted if it is not necessary.**
-The child containers attached to a Context are generally implementations of Wrapper (representing individual servlet definitions).
+每个容器除子容器外还挂一组支撑组件：`Loader`（webapp 类加载器）、`Manager`（Session）、`Realm`（认证数据源）、`Resources`（静态资源与 `WEB-INF` 视图）、`Logger`。它们是 `server.xml` / `context.xml` 在部署期决定的，容器只负责按配置装配——这就是「改配置就能改行为」的落点。
 
-#### Wrapper
+父子关系的实现、名字到容器的两套解析（`Mapper` 与 `findChild`）、生命周期递归与 `backgroundProcess()` 的调度拓扑，见 [Container](/docs/CS/Framework/Tomcat/Container.md)。
 
-A Wrapper is a Container that represents an individual servlet definition from the deployment descriptor of the web application.
-It provides a convenient mechanism to use Interceptors that see every single request to the servlet represented by this definition.
-Implementations of Wrapper are responsible for managing the servlet life cycle for their underlying servlet class, including calling init() and destroy() at appropriate times.
-The parent Container attached to a Wrapper will generally be an implementation of Context, representing the servlet context (and therefore the web application) within which this servlet executes.
-Since a wrapper is the lowest level of container, you must not add a child to it.
-Child Containers are not allowed on Wrapper implementations, so the addChild() method should throw an IllegalArgumentException.
+### Pipeline and Valve
 
-### Server and Service
-
-A Server element represents the entire Catalina servlet container.
-Its attributes represent the characteristics of the servlet container as a whole.
-A Server may contain one or more Services, and the top level set of naming resources.
-Normally, an implementation of this interface will also implement Lifecycle, such that when the start() and stop() methods are called, all of the defined Services are also started or stopped.
-In between, the implementation must open a server socket on the port number specified by the port property. When a connection is accepted, the first line is read and compared with the specified shutdown command.
-If the command matches, shutdown of the server is initiated.
-
-- `JreMemoryLeakPreventionListener` Provide a workaround for known places where the Java Runtime environment can cause a memory leak or lock files.
-  Memory leaks occur when JRE code uses the context class loader to load a singleton as this will cause a memory leak if a web application class loader happens to be the context class loader at the time. 
-  The work-around is to initialise these singletons when Tomcat's common class loader is the context class loader.
-  Locked files usually occur when a resource inside a JAR is accessed without first disabling Jar URL connection caching. The workaround is to disable this caching by default.
-- `ThreadLocalLeakPreventionListener` A LifecycleListener that triggers the renewal of threads in Executor pools when a Context is being stopped to avoid thread-local related memory leaks.
-  Note : active threads will be renewed one by one when they come back to the pool after executing their task, see ThreadPoolExecutor.afterExecute().
-
-A service component encapsulates a container and one or many connectors.
-
-The `org.apache.catalina.core.StandardService` class is the standard implementation of Service.
-The StandardService class's initialize method initializes all the connectors added to the service.
-StandardService implements Service as well as the `org.apache.catalina.Lifecycle` interface.
-Its start method starts the container and all the connectors.
-
-A StandardService instance contains two types of components: a container and one or more connectors.
-Being able to have multiple connectors enable Tomcat to service multiple protocols.
-One connector can be used to service HTTP requests, and another for servicing HTTPS requests.
-
-Standard implementation of the Service interface. The associated Container is generally an instance of Engine, but this is not required.
-
-```java
-public class StandardService extends LifecycleMBeanBase implements Service {
-
-    protected Connector connectors[] = new Connector[0];
-
-    private Engine engine = null;
-}
-```
-
-### Pipeline
-
-A pipeline contains tasks that the container will invoke.
-A valve represents a specific task.
-There is one basic valve in a container's pipeline, but you can add as many valves as you want.
-The number of valves is defined to be the number of additional valves, i.e. not including the basic valve.
-Interestingly, valves can be added dynamically by editing Tomcat's configuration file (server.xml).
-
-If you understand servlet filters, it is not hard to imagine how a pipeline and its valve work.
-A pipeline is like a filter chain and each valve is a filter. Like a filter, a valve can manipulate the request and response objects passed to it.
-After a valve finishes processing, it calls the next valve in the pipeline. The basic valve is always called the last.
-
-A container can have one pipeline.
-When a container's invoke method is called, the container passes processing to its pipeline and the pipeline invokes the first valve in it, which will then invoke the next valve, and so on, until there is no more valve in the pipeline.
-
-A container does not hard code what it is supposed to do when its invoke method is called by the connector.
-Instead, the container calls its pipeline's invoke method.
+每个容器只有一条 `Pipeline`，里面有一条**恒在链尾**的 basic valve 和任意多条自定义 valve。容器自己不 hard code「收到请求该干什么」，`invoke()` 只是把请求转给 pipeline 的第一个 valve，剩下的由链条推进：
 
 ```java
 public interface Valve {
@@ -201,375 +164,157 @@ public interface Valve {
 }
 ```
 
-A Valve is a request processing component associated with a particular Container.
-A series of Valves are generally associated with each other into a Pipeline.
-The detailed contract for a Valve is included in the description of the invoke() method below.
-HISTORICAL NOTE: The "Valve" name was assigned to this concept because a valve is what you use in a real world pipeline to control and/or modify flows through it.
+valve 和 servlet 的 `Filter` 长得很像（都能改 request/response、都靠「调下一个」推进），但作用域与装配方式完全不同：Filter 由应用的 `web.xml` 声明、只看得到本 Context 的请求；valve 由 `server.xml` 装配、看得到 Engine/Host 层的全量流量，典型用法是访问日志（`AccessLogValve`）、单点登录、限流与卡死检测（`StuckThreadDetectionValve`）。
 
-```java
-public class CoyoteAdapter implements Adapter {
-    @Override
-    public boolean asyncDispatch(org.apache.coyote.Request req, org.apache.coyote.Response res, SocketEvent status) throws Exception {
-        // ...
-        connector.getService().getContainer().getPipeline().getFirst().invoke(request, response);
-        // ...
-    }
-}
-```
+装配语义（只能插到 basic 之前、没有前插 API）与 30 多个内置 valve 各自解决什么，见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)。
 
- 
+### Hot Deploy and Reload
 
-## Session
-在 Java 中，是 Web 应用程序在调用
-HttpServletRequest 的 getSession 方法时，由 Web 容器（比如 Tomcat）创建的
+两种「改完不用重启」的机制，粒度与代价都不同：
 
+| 机制 | 触发方 | 粒度 | 代价 |
+| :-- | :-- | :-- | :-- |
+| 热加载 reload | `WebappLoader.backgroundProcess()` 发现类文件或 `web.xml` 变化，且 `Context` 的 `reloadable=true` | 整个 Context stop/start，**新建一个 `WebappClassLoader`** | Session 保留（`Manager` 不重建），但类加载器泄漏会累积 |
+| 热部署 autoDeploy | `HostConfig.check()` 发现 war 或目录级变化 | 销毁旧 Context、部署新 Context | **Session 全丢**，适合发布而不是开发调试 |
 
-服务端生成 session id 通过 set-cookie 放在响应 header 中
+两个前提值得记住：`reload()` 只处理「类文件或 `web.xml` 变了」，`context.xml` 变了它不处理——那必须停掉 Context 重建；热部署的检查是**目录级**的，`HostConfig` 不会去看单个类文件。
 
-Tomcat 的 Session 管理器提供了多种持久化方案来存储 Session，通常会采用高性能的存
-储方式，比如 Redis，并且通过集群部署的方式，防止单点故障，从而提升高可用。同时，
-Session 有过期时间，因此 Tomcat 会开启后台线程定期的轮询，如果 Session 过期了就
-将 Session 失效。容器内置的跨节点复制（不走 Redis，靠 tribes 组播与 TCP 复制
-delta）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)。
+`deployApps()` 的固定顺序、`servicedSet` 互斥、war 重新展开的判据，以及 reload 与 redeploy 的精确边界见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；`backgroundProcess()` 的链与 11 里 `bind`/`unbind` 的单参签名见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
-## Log
+## Request Lifecycle
 
-Tomcat 自带一套日志实现 JULI（`org.apache.juli`），它不是「又一个 log4j」，而是**为「一个 JVM 里跑多个 webapp，每个 webapp 要自己的日志配置」这个问题设计的 JULI 补丁**。三个部分各有各的存在理由：
+进程与容器回答了「谁在处理」，这一节回答「一个请求怎么走」。下图是主干，每个节点都对应一篇专题页：
 
-**门面层** `juli/logging/`：`Log` 接口 + `LogFactory`。工厂默认直接落到 JDK 日志上：
+<div style="text-align: center;">
 
-```java
-// juli/logging/LogFactory.java
-public Log getInstance(String name) throws LogConfigurationException {
-    if (discoveredLogConstructor == null) {
-        return DirectJDKLog.getInstance(name);
-    }
+![一次请求的三条线程](./img/tomcat-request-flow.svg)
 
-    try {
-        return discoveredLogConstructor.newInstance(name);
-```
+</div>
 
-`discoveredLogConstructor` 是反射发现的结果——注释里那句「only those 2 methods need to change to use a different direct logger」说明了设计意图：换后端只需替换 `Log` 实现，Tomcat 内部代码永远只依赖 `Log`/`LogFactory`。这也是为什么 Tomcat 能把日志桥到 logback/log4j2 而不改一行容器代码。
+<p style="text-align: center;">
+图 4. 左列自上而下是一条连接的完整生命周期，右列只回答「此刻在哪条线程上」。两者是并行的两个视角，不是两条流程。
+</p>
 
-**管理器层** `juli/ClassLoaderLogManager.java`：
+1. **accept**：`Acceptor` 线程从 `ServerSocketChannel` 取连接，`setSocketOptions()` 把它包装成 `NioChannel` + `SocketWrapper` 并注册到 `Poller`。能不能收进来由 `maxConnections`（默认 8192，`LimitLatch`）与 `acceptCount`（backlog，默认 100）两道闸决定。→ [Connector](/docs/CS/Framework/Tomcat/Connector.md)
 
-```java
-// org/apache/juli/ClassLoaderLogManager.java
-public class ClassLoaderLogManager extends LogManager {
-```
+2. **读请求**：`Poller` 就绪后交给 `SocketProcessor`，`Http11Processor` 解析请求行、头与（可能分块的）body。解析限额本身是安全面：`maxHeaderCount`、`maxHttpHeaderSize`、`maxParameterCount`（11 起默认值收紧）。→ [Connector](/docs/CS/Framework/Tomcat/Connector.md)
 
-关键在类注释里那句「Map containing the classloader information, **keyed per classloader**. A weak hashmap is used to ensure no class loader is kept alive by this map」（`:84` 附近）。也就是说 `Logger`/`Handler` 的配置是**按类加载器分桶**的：`readConfiguration(getClassLoader())`（`:302`）会去找该 webapp 自己的 `META-INF/context.xml` 关联的 logging 配置。用弱引用是必须的——否则日志配置会把已经 undeploy 的 classloader 永久钉住，变成一类典型的内存泄漏。
+3. **Adapter 与映射**：`CoyoteAdapter.service()` 是 coyote 与 catalina 的唯一边界。它用 **note 机制**把 `org.apache.coyote.Request` 挂到 `org.apache.catalina.connector.Request` 上，再在 `postParseRequest()` 里由 `Mapper` 一次算完 `Host` / `Context` / `Wrapper` 三级映射。→ [Connector](/docs/CS/Framework/Tomcat/Connector.md)、映射规则与优先级见 [Mapper](/docs/CS/Framework/Tomcat/Mapper.md)
 
-**落盘层** `juli/FileHandler.java`（`:80` `extends Handler`）与 `juli/AsyncFileHandler.java`（`:41` `extends FileHandler`，内部 `LoggerExecutorService extends ThreadPoolExecutor`，`:193`）。异步版本存在的原因很实际：JDK 自带的 `FileHandler` 在写盘时持有锁，高并发下日志会成为吞吐瓶颈。格式化器提供 `OneLineFormatter`（把多行堆栈压成一行，方便日志采集）、`JsonFormatter`、`VerbatimFormatter`、`JdkLoggerFormatter`，另有 `DateFormatCache` 缓存日期格式化结果——日期格式化在老 JDK 上是相当贵的一次 `synchronized` 调用。
+4. **Engine → Host 的 Pipeline**：`getPipeline().getFirst().invoke()` 进入 `StandardEngineValve`，靠 `Mapper` 的结果直接投递到目标 Host；Host 级 valve（访问日志、SSO）在这里生效。→ [Valve](/docs/CS/Framework/Tomcat/Valve.md)
 
-一个和容器行为耦合的细节：`StandardContext` 的 `swallowOutput` 属性控制是否捕获应用在 `System.out`/`err` 上的裸打印并转进容器日志，配合的是 coyote 侧的 `SystemLogHandler`。生产环境一般保持开启，否则应用的 `printStackTrace()` 会散落到 `catalina.out` 而脱离日志格式。
+5. **Context**：`StandardContextValve` 先堵住对 `WEB-INF` / `META-INF` 的直接访问，然后进入 Context 的 Pipeline——认证与授权（`Authenticator` + `Realm`）在这条链上，不是 servlet 的事。→ [Security](/docs/CS/Framework/Tomcat/Security.md)
 
-## DefaultServlet
+6. **Wrapper 与 Servlet**：`StandardWrapperValve` 从 `StandardWrapper` 分到 servlet 实例，构造 `ApplicationFilterChain`（按 `web.xml` 声明顺序），最后 `servlet.service()`。`load-on-startup` 决定实例是启动时建还是首次请求时建。→ [Container](/docs/CS/Framework/Tomcat/Container.md)
 
-The default resource-serving servlet for most web applications, used to serve static resources such as HTML pages and images.
+7. **收尾**：正常返回后 `CoyoteAdapter` 调 `finishResponse()` 刷响应，再 `recycle()` 回收 request/response；keep-alive 的连接回到 `Poller` 等下一条请求，异常则先走错误页兜底。→ [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)
 
-This servlet is intended to be mapped to /e.g.:
+8. **三条旁路**：`Upgrade`（WebSocket 握手成功后 processor 被换掉，之后不再经过容器）、异步 Servlet（`ASYNC_START` 之后不回收对象也不刷响应，容器线程先还回池）、HTTP/2（`UpgradeProtocol` 挂在 connector 上，一条 TCP 承载多 stream）。→ [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)、[HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)
 
-```xml
-<servlet-mapping>
-    <servlet-name>default</servlet-name>
-    <url-pattern>/</url-pattern>
-</servlet-mapping>
-```
+### Async Servlet
 
-input output buffer
+异步的意义只有一句：**不换连接，只换线程**。容器线程在 `startAsync()` 后立刻回到池里，业务线程（或 `AsyncContext` 的回调）随后完成响应；socket 还是那条，所以超时、断连、`LimitLatch` 的语义都不变。`CoyoteAdapter` 判断到异步请求就不销毁 `Request`/`Response`，也不把响应刷给浏览器，等到 `complete()` 才走正常收尾。
 
-```java
-protected void serveResource(HttpServletRequest request,
-                               HttpServletResponse response,
-                               boolean content,
-                               String inputEncoding)
-          throws IOException, ServletException {
-      // omitted 
-      // Check if the conditions specified in the optional If headers are
-      // satisfied.
-      if (resource.isFile()) {
-        // Checking If headers
-        included = (request.getAttribute(
-                RequestDispatcher.INCLUDE_CONTEXT_PATH) != null);
-        if (!included && !isError && !checkIfHeaders(request, response, resource)) {
-          return;
-        }
-      }
-}
-```
+<div style="text-align: center;">
 
-checkIfHeaders
+![异步 Servlet 的线程与对象](./img/tomcat-async.svg)
 
-- Etag : If-None-Match
-- Last-Modified : If-Modified-Since
+</div>
 
-```java
-public class DefaultServlet {
-  protected boolean checkIfHeaders(HttpServletRequest request,
-                                   HttpServletResponse response,
-                                   WebResource resource)
-          throws IOException {
+<p style="text-align: center;">
+图 5. 左列是一条异步请求的时间顺序，右列是源码里三个容易漏掉的判断点。
+</p>
 
-    return checkIfMatch(request, response, resource)
-            && checkIfModifiedSince(request, response, resource)
-            && checkIfNoneMatch(request, response, resource)
-            && checkIfUnmodifiedSince(request, response, resource);
+排队、线程回收与虚拟线程的细节见 [threads](/docs/CS/Framework/Tomcat/threads.md)；`Processor` 被升级之后不回池的回收规则见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
-  }
+### WebSocket
 
-  protected boolean checkIfNoneMatch(HttpServletRequest request, HttpServletResponse response, WebResource resource)
-          throws IOException {
-
-    String headerValue = request.getHeader("If-None-Match");
-    if (headerValue != null) {
-
-      boolean conditionSatisfied;
-
-      String resourceETag = generateETag(resource);
-      if (!headerValue.equals("*")) {
-        if (resourceETag == null) {
-          conditionSatisfied = false;
-        } else {
-          // RFC 7232 requires weak comparison for If-None-Match headers
-          Boolean matched = EntityTag.compareEntityTag(new StringReader(headerValue), true, resourceETag);
-          if (matched == null) {
-            if (debug > 10) {
-              log("DefaultServlet.checkIfNoneMatch:  Invalid header value [" + headerValue + "]");
-            }
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-            return false;
-          }
-          conditionSatisfied = matched.booleanValue();
-        }
-      } else {
-        conditionSatisfied = true;
-      }
-
-      if (conditionSatisfied) {
-        // For GET and HEAD, we should respond with
-        // 304 Not Modified.
-        // For every other method, 412 Precondition Failed is sent
-        // back.
-        if ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod())) {
-          response.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
-          response.setHeader("ETag", resourceETag);
-        } else {
-          response.sendError(HttpServletResponse.SC_PRECONDITION_FAILED);
-        }
-        return false;
-      }
-    }
-    return true;
-  }
-}
-```
-
-CacheResource
-
-If the `cachingAllowed` flag is true, the cache for static resources will be used.
-If not specified, the default value of the flag is true.
-This value may be changed while the web application is running (e.g. via JMX).
-When the cache is disabled any resources currently in the cache are cleared from the cache.
-
-The maximum size of the static resource cache in kilobytes.
-If `cacheMaxSize` not specified, the default value is 10240(10 megabytes).
-This value may be changed while the web application is running (e.g. via JMX).
-If the cache is using more memory than the new limit the cache will attempt to reduce in size over time to meet the new limit.
-If necessary, cacheObjectMaxSize will be reduced to ensure that it is no larger than cacheMaxSize/20.
-
-The amount of time in milliseconds between the revalidation of cache entries.
-If `cacheTtl` not specified, the default value is 5000 (5 seconds).
-This value may be changed while the web application is running(e.g. via JMX).
-When a resource is cached it will inherit the TTL in force at the time it was cached and retain that TTL until the resource is evicted from the cache regardless of any subsequent changes that may be made to this attribute.
-
-```java
-public class StandardRoot extends LifecycleMBeanBase implements WebResourceRoot {
-  protected WebResource getResource(String path, boolean validate,
-                                    boolean useClassLoaderResources) {
-    if (validate) {
-      path = validate(path);
-    }
-
-    if (isCachingAllowed()) {
-      return cache.getResource(path, useClassLoaderResources);
-    } else {
-      return getResourceInternal(path, useClassLoaderResources);
-    }
-  }
-}
-```
-
-## WebSocket
-
-跟 Servlet 不同，每个 WebSocket 连接对应一个 Endpoint 实例：握手阶段还是一次普通 HTTP 请求，识别到 `Upgrade: websocket` 后回 `101`，随后这条连接的 processor 被换成 `UpgradeProcessorInternal`，后续帧直接交给端点，不再经过 Servlet 容器。端点在部署期由 `WsSci`（`ServletContainerInitializer`）扫描发布，升级后的 I/O 绕过 Servlet API，因此与具体的 NIO/NIO2 模型解耦。
+第 8 步里那条 `Upgrade` 旁路值得单独走完，因为它是**唯一一条离开主干之后不再回到容器**的路径：跟 Servlet 不同，每个 WebSocket 连接对应一个 Endpoint 实例，握手阶段还是一次普通 HTTP 请求，识别到 `Upgrade: websocket` 后回 `101`，随后这条连接的 processor 被换成 `UpgradeProcessorInternal`，后续帧直接交给端点，不再经过 Servlet 容器。端点在部署期由 `WsSci`（`ServletContainerInitializer`）扫描发布，升级后的 I/O 绕过 Servlet API，因此与具体的 NIO/NIO2 模型解耦。
 
 握手链、`UpgradeProcessor` 两条路线、帧处理与线程语义、以及 11 里的版本勘误见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)。
 
+## Beyond the Business Code
 
-## Buffer pool
+主干走完，两条能走到底的旁路（异步换线程、WebSocket 换处理器）也走完了，一条请求在容器里的旅程就结束。剩下四件事的共同点是**都不经过你写的 servlet 代码**：请求可能根本没走到业务逻辑（静态资源）；走到了，容器也会把用户状态留在自己这里（Session）、把痕迹记到自己的日志体系里（Log）、把用过的对象留给下一条请求（Object Pools）。
 
-连接器里有三类高频对象在进入池化：Processor、SocketProcessor、PollerEvent、NioChannel 都走 `SynchronizedStack`——一个用普通 `int` 索引 + `synchronized` 方法维护的 `Object[]` 栈，以「只扩容不缩容」换取最低的分配与 GC 开销。NioEndpoint 启动时一次性建三个栈（processorCache / eventCache / nioChannels），池化粒度是 Endpoint 局部而非全局。
+理解了它们，才算理解了「容器」和「框架」的差别——这四样都是容器替应用兜的。
 
-池化只解决分配开销，解决不了「引用还在」的泄漏——JRE 单例、线程池 `ThreadLocal`、后台任务都可能把 webapp 的 classloader 钉住。这三层内存治理（对象复用 / 泄漏防护 / 后台清理）的源码全貌见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
+### Session
 
-## Adavance
+`getSession()` 第一次被调用时由 `Manager` 创建 `StandardSession`，服务端生成的 ID 通过 `Set-Cookie: JSESSIONID` 下发。`StandardManager` 负责过期（`maxInactiveInterval`，默认 30 分钟，由 `backgroundProcess()` 周期性扫描，不是每请求检查）与停机持久化——但**11 里 `pathname` 的默认值是 `null`，即默认不落盘**，要跨重启保留 session 必须显式配一个非空路径（相对该 Context 的 `work` 目录）。
 
-### background
+跨节点有两条路：容器内置的 `DeltaManager` / `BackupManager` 复制（不依赖任何外部组件，代价是 Java 序列化耦合与广播开销），和外置 Redis 之类的共享存储。生命周期、`Manager` 的层次与持久化格式见 [Session](/docs/CS/Framework/Tomcat/Session.md)；复制拓扑与 tribes 拦截器栈见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)。
 
-热加载 后台线程监听类文件变化 不会清空session 常用于开发环境
+### Log
 
-热部署 同上 会清空session 适合生产环境
+Tomcat 自带 JULI（`org.apache.juli`）。它不是「又一个 log4j」，而是**为「一个 JVM 里跑多个 webapp、每个 webapp 要自己的日志配置」这个 JDK 日志系统不支持的问题**打的补丁：门面层（`Log` / `LogFactory`）、按类加载器分桶的管理器（`ClassLoaderLogManager`）、落盘层（`FileHandler` / `AsyncFileHandler` 与四种 formatter）。
 
+三个组成部分为何缺一不可、`logging.properties` 的分层、`swallowOutput` 怎么把应用的 `printStackTrace()` 收进容器日志，见 [Log](/docs/CS/Framework/Tomcat/Log.md)；启动期日志初始化的顺序见 [Start](/docs/CS/Framework/Tomcat/Start.md)。
 
-Private runnable class to invoke the backgroundProcess method of this container and its children after a fixed delay.
+### Static Resources
 
-在顶层容器，也就是 Engine 容器中启动一个后台线程，那么这个线程不但会执行 Engine 容器的周期性任务，它还会执行所有子容器的周期性任务。遍历到 Context 时会临时 `bind` 到 webapp 类加载器，保证 `backgroundProcess()` 里的类加载落在正确的 classloader 上，`finally` 里恢复。
+`DefaultServlet` 是 `/` 的默认映射，也是第 6 步里那个「最后 `servlet.service()`」的默认实现：条件请求（`If-None-Match` 弱比较、`If-Modified-Since` → 304）、Range、目录列表，以及一层可配置的静态资源缓存（`cachingAllowed` 默认开、`cacheMaxSize` 默认 10240 KB、`cacheTtl` 默认 5000 ms）。缓存挂在 `StandardRoot` 上而不是 servlet 上，所以运行期用 JMX 改就即时生效。
 
-> [!WARNING]
-> 这段旧稿的 `bind(false, null)` / `unbind(false, originalClassLoader)` 是 9.0/10.1 的双参签名，在 11 里已改为单参 `bind(null)` / `unbind(originalClassLoader)`。完整的 `ContainerBackgroundProcessor`、`ContainerBackgroundProcessorMonitor` 与 `backgroundProcess()` 链条见 [memory](/docs/CS/Framework/Tomcat/memory.md) 的 Background cleanup 一节。
+四条条件请求的判定顺序、`cacheObjectMaxSize` 与 `cacheMaxSize` 的联动、以及为什么生产环境通常让前置代理顶住静态流量，见 [DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md)。
 
-#### backgroundProcess
+### Object Pools
 
+连接器里有几类高频对象在池化。`NioChannel`、`SocketProcessor`、`PollerEvent` 走 `SynchronizedStack`——一个用普通 `int` 索引加 `synchronized` 方法维护的 `Object[]` 栈，以「只扩容不缩容」换最低的分配与 GC 开销。`Processor` 走的是它的子类 `RecycledProcessors`，多一个 `AtomicInteger` 计数用来执行 `processorCache` 上限（默认 200）。池化粒度是 **Endpoint 局部**而非全局。
 
-```java
-public class StandardContext extends ContainerBase implements Context, NotificationEmitter {
-    @Override
-    public void backgroundProcess() {
-        Loader loader = getLoader();
-        if (loader != null) {
-            loader.backgroundProcess();
-        }
-        // ...
-    }
-}
-```
+池化只解决分配开销，解决不了「引用还在」的泄漏：JRE 单例、线程池 `ThreadLocal`、后台任务都可能把 webapp 的 classloader 钉住。对象复用 / 泄漏防护 / 后台清理这三层治理的源码全貌见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
-Execute a periodic task, such as reloading, etc. This method will be invoked inside the classloading context of this container. 
-Unexpected throwables will be caught and logged.
+## Tuning
 
-```java
-public class WebappLoader extends LifecycleMBeanBase implements Loader {
-    @Override
-    public void backgroundProcess() {
-        Context context = getContext();
-        if (context != null) {
-            if (context.getReloadable() && modified()) {
-                ClassLoader originalTccl = Thread.currentThread().getContextClassLoader();
-                try {
-                    Thread.currentThread().setContextClassLoader(WebappLoader.class.getClassLoader());
-                    context.reload();
-                } finally {
-                    Thread.currentThread().setContextClassLoader(originalTccl);
-                }
-            }
-        }
-    }
-}
-```
+知道容器在每个请求前后维护什么，才谈得上往哪边推参数。下面按子系统归类，是起点不是教条：
 
-#### reload
+**连接与线程**
 
-在 context 层级实现热加载 通过创建新的类加载器来实现重新加载
+- `maxThreads` 默认 200、`acceptCount` 默认 100：前者是池上限，后者是内核 backlog。连接打满时先 `ss -ltnp` 看 `Recv-Q`，再决定动哪个
+- `maxConnections` 默认 8192（`LimitLatch`），与 `maxThreads` 是两层独立的闸门，只调一个不会有用
+- `connectionTimeout` 默认 20s，`keepAliveTimeout` 不写就继承它；反代后面建议显式给短值，避免连接堆在 Tomcat 侧
+- 虚拟线程：`useVirtualThreads="true"`（Java 21+，10.1.10 起提供 `StandardVirtualThreadExecutor`）会让 `maxThreads`、`TaskQueue`、`maxQueueSize` 全部失效，但 `maxConnections` 与 `LimitLatch` 仍然有效；用 jstack 里的 `-virt-` 线程名确认真的生效
 
-Reload this web application, if reloading is supported.
-**This method is designed to deal with reloads required by changes to classes in the underlying repositories of our class loader and changes to the web.xml file.**
-It does not handle changes to any context.xml file.
-If the context.xml has changed, you should stop this Context and create (and start) a new Context instance instead.
-Note that there is additional code in CoyoteAdapter#postParseRequest() to handle mapping requests to paused Contexts.
+**停机与发布**
 
-```java
-public class StandardContext extends ContainerBase implements Context, NotificationEmitter {
-  @Override
-    public synchronized void reload() {
+- `gracefulStopAwaitMillis` 默认 **0**，要做零截断的滚动发布必须显式配
+- `executorTerminationTimeoutMillis` 默认 5000，决定关停时等执行器多久
+- `threadRenewalDelay` 决定 Context 停止时 worker 退休的铺开节奏，热部署抖动时调它
 
-    // Validate our current component state
+**启动速度**
 
-    // Stop accepting requests temporarily.
-    setPaused(true);
+- 删掉没用到的 `webapps/`（`docs`、`examples`、`host-manager`、`manager`），每个都要走一遍完整部署链
+- 不用 JSP 就关掉 TLD 扫描：`<JarScanner><JarScanFilter defaultTldScan="false"/></JarScanner>`
+- 用 JSP 则反过来，只扫确实带 TLD 的包：`tomcat.util.scan.StandardJarScanFilter.jarsToSkip=xxx.jar`
+- 熵源改非阻塞：`-Djava.security.egd=file:/dev/./urandom`（`SecureRandom` 卡在 `/dev/random` 时启动会长时间挂住）
+- 多应用并行启动只配 `Host` 层的 `startStopThreads`——`StandardContext` 自己那层的同名属性不起作用（见上文 Container）
 
-    stop();
+**静态资源**
 
-    start();
+- 静态文件交给前置代理，Tomcat 只跑动态；必须由 Tomcat 出静态时再调 `cacheMaxSize`（默认 10 MB）与 `cacheTtl`（默认 5 s）
 
-    setPaused(false);
-  }
-}
-```
+**JVM**
 
-#### Hot Deployment
+- 堆与 Metaspace 分开看：热部署环境下 Metaspace 单调上涨通常不是「堆不够」，而是类加载器没被回收
+- `-XX:+HeapDumpOnOutOfMemoryError` 配 `-XX:HeapDumpPath`，容器里要写到挂载卷上，否则 dump 跟着容器一起消失
 
-热部署过程中 Context 容器被销毁了，执行行为在 Host 
+## Troubleshooting
 
-HostConfig 做的事情都是比较“宏观”的，它不会去检查具体类文件或者资源文件是否有变化，而是检查 Web应用目录级别的变化。
+调优处理的是「还没坏」，这一节处理「已经坏了」。坏在不同层，观测手段完全不同，所以第一步不是看日志，是判断症状属于哪一层：
 
-```java
-public class HostConfig implements LifecycleListener {
-  protected void check() {
+| 症状 | 先看 | 判据 |
+| :-- | :-- | :-- |
+| 收不进新连接 | `maxConnections`、`acceptCount`、`ss -ltnp` 的 `Recv-Q` | `Acceptor` 卡在 accept 之外，通常不是 JVM 问题 |
+| 连接正常但请求排队、变慢 | `maxThreads` 与 `TaskQueue` 的 `submittedCount` | 线程数没到 `maxThreads` 却排队是正常表现 |
+| 个别应用 500/404、其它正常 | `Context` 状态机与 `localhost.<date>.log` | 启动失败停在 `FAILED` 不拖垮 Engine；第一条异常通常不在 `catalina.out` |
+| 发布时请求被截断 | `gracefulStopAwaitMillis` | 默认 0，即不等在途请求 |
 
-        if (host.getAutoDeploy()) {
-            // Check for resources modification to trigger redeployment
-            DeployedApplication[] apps = deployed.values().toArray(new DeployedApplication[0]);
-            for (DeployedApplication app : apps) {
-                if (tryAddServiced(app.name)) {
-                    try {
-                        checkResources(app, false);
-                    } finally {
-                        removeServiced(app.name);
-                    }
-                }
-            }
+jstack 里的线程名是最快的判据：`Catalina-exec-N` 是常规工作线程，`Catalina-virt-N` 说明虚拟线程生效（此时池相关参数全部失效）。怀疑请求卡死时挂 `StuckThreadDetectionValve`，它在阈值超时后主动打印堆栈，比等人工 dump 靠谱。
 
-            // Check for old versions of applications that can now be undeployed
-            if (host.getUndeployOldVersions()) {
-                checkUndeploy();
-            }
+### JMX
 
-            // Hotdeploy applications
-            deployApps();
-        }
-    }
-}
-```
-
-热部署只是监听粗粒度的事件即可 不需要重写backgroundProcessor做定时任务
-
-
-
-### ASync
-
-
-
-Tomcat 中，负责 flush 响应数据的是 CoyoteAdaptor，它还会销毁 Request 对象和
-Response 对象
-连接器是调用 CoyoteAdapter 的 service 方法来处理请求的，而
-CoyoteAdapter 会调用容器的 service 方法，当容器的 service 方法返回时，
-CoyoteAdapter 判断当前的请求是不是异步 Servlet 请求，如果是，就不会销毁 Request
-和 Response 对象，也不会把响应信息发到浏览器
-
-```
-this.request.getCoyoteRequest().action(ActionCode.ASYNC_START, this);
-```
-
-
-使用 ConcurrentHashMap 缓存 ScoketWrapper 和 Processor 的映射
-
-![异步 Servlet 的线程与对象](img/tomcat-async.svg)
-
-图读法：左列是一条异步请求的时间顺序，右列是源码里三个容易漏掉的判断点。
-
-> [!TIP]
-> 异步不换连接，只换线程；socket 还是那条，所以超时与断连语义不变。
-
-
-
-### Metrics
-
-
-JMX
+排障之前先把 MBean 打开，`bin/setenv.sh` 里加：
 
 ```shell
-#setenv.sh
 export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote"
 export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.port=9001"
 export JAVA_OPTS="${JAVA_OPTS} -Djava.rmi.server.hostname=x.x.x.x"
@@ -577,117 +322,130 @@ export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.ssl=false"
 export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.authenticate=false"
 ```
 
+`Connector`、`Executor`、`Context`、`StandardRoot` 都是 MBean，连接数、线程池、Session 数、静态缓存都能直接读。关掉 `authenticate` 只适合隔离网络里的临时排障——它等于把整个 JVM 交给任何能连上 9001 的人。
 
-## Tuning
+## Common Pitfalls
 
-### Startup Speed
+上面的表是「症状 → 层」的映射，下面这批是「配置 → 反直觉行为」的映射，两者互补：现象归哪层用表查，配置有没有错用清单查。
 
-清理不必要的 Web 应用 删除掉 webapps 文件夹下不需要的工程，一般是 host-manager、
-example、doc 等这些默认的工程
+> [!WARNING]
+> 下面每一条都是「配置看起来没问题，但行为与直觉不符」的类型，排查时优先怀疑它们。
 
- Tomcat 在启动的时候会解析所有的 XML 配置文件，但 XML 解析的代价可不小，
-因此我们要尽量保持配置文件的简洁，需要解析的东西越少，速度自然就会越快
+1. **线程数没到 `maxThreads` 却在排队**：`TaskQueue.offer()` 只有在 `getSubmittedCount() > getPoolSizeNoLock()` 时才返回 false 触发建线程。队列里有任务不等于要扩池；用 `getActiveCount()` 判断会低估负载、过早入队。
+2. **`maxConnections` 是 8192 不是 10000**：10000 属于已删除的 APR connector。改小它不会让线程池变小，只会让连接在 `LimitLatch` 上等。
+3. **`gracefulStopAwaitMillis` 默认 0**：滚动发布出现请求截断，先查这个，而不是先怀疑负载均衡。
+4. **应用 404/500 往往不是容器挂了**：`StandardContext` 启动失败只停在 `FAILED`，去 `localhost.<date>.log` 找第一条异常，`catalina.out` 里通常只有一条笼统的容器级错误。
+5. **热加载与热部署不是一回事**：reload 只重建 `WebappClassLoader`、Session 保留；autoDeploy 销毁整个 Context、Session 全丢。
+6. **`reload()` 不处理 `context.xml`**：改了 `context.xml` 必须停掉 Context 重建，否则改动静默不生效。
+7. **`StandardContext` 那层的 `startStopThreads` 不起作用**：它重写了启停且不回调 `super`，并行启动只能在 `Host` 层配。
+8. **`swallowOutput` 关掉之后应用日志会散掉**：`System.out` / `err` 上的裸打印会绕过 handler 直接进 `catalina.out`，格式与轮转全丢。
+9. **`jarsToSkip` 写错会让 JSP 标签库扫不到**：`Unknow tag` / `ClassNotFoundException` 报在 JSP 上，根因却在扫描过滤器；反过来不写又会让启动多等几十秒。
+10. **热部署后线程号乱跳不是 bug**：`ThreadLocalLeakPreventionListener` 让 worker 逐个退休重建，节奏由 `threadRenewalDelay` 决定。
+11. **APR 的整条建议在 10.1 就作废了**：native 后端下线，`tomcat-native` 相关配置与「上 APR 提升性能」的资料都不要再照抄。
+12. **11 里 `bind` / `unbind` 是单参**：老笔记里 `bind(false, null)` 那种双参写法在 11 编译不过；Context 停止时 TCCL 的绑定与恢复见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
-删除所有不需要的 JAR 文件。JVM 的类加载器在加载类时，需要查找每一个
-JAR 文件，去找到所需要的类。如果删除了不需要的 JAR 文件，查找的速度就会快一些。这
-里请注意：Web 应用中的 lib 目录下不应该出现 Servlet API 或者 Tomcat 自身的 JAR，
-这些 JAR 由 Tomcat 负责提供。如果你是使用 Maven 来构建你的应用，对 Servlet API 的
-依赖应该指定为`<scope>provided</scope>`
+## Source Reading and Debugging
 
-及时清理日志，删除 logs 文件夹下不需要的日志文件。同样还有 work 文件夹下的 catalina
-文件夹，它其实是 Tomcat 把 JSP 转换为 Class 文件的工作目录。有时候我们也许会遇到修
-改了代码，重启了 Tomcat，但是仍没效果，这时候便可以删除掉这个文件夹，Tomcat 下
-次启动的时候会重新生成
+踩完这些坑还想追到代码里，入口有两处：**连接器**（`org.apache.coyote` 与 `org.apache.tomcat.util.net`，见 [Connector](/docs/CS/Framework/Tomcat/Connector.md)）与**容器**（`org.apache.catalina.core`，见 [Container](/docs/CS/Framework/Tomcat/Container.md)）。这一节只讲怎么把它跑起来、把断点挂上去。
 
+### Build from Source
 
-Tomcat 为了支持 JSP，在应用启动的时候会扫描 JAR 包里面的 TLD 文件，加载里面定义的
-标签库
+```shell
+git clone git@github.com:apache/tomcat.git
+cd tomcat
+git switch 11.0.x                      # 或切到具体 tag：git switch -c 11.0.26 11.0.26
 
+# build.properties：第三方依赖（ECJ、Ant 等）的下载与缓存目录
+base.path=/path/to/tomcat-build-libs
 
-如果你的项目没有使用 JSP 作为 Web 页面模板，而是使用 Velocity 之类的模板引擎，你
-完全可以把 TLD 扫描禁止掉。方法是，找到 Tomcat 的conf/目录下的context.xml文
-件，在这个文件里 Context 标签下，加上 JarScanner 和 JarScanFilter 子标签，像下面这
-样。
-```xml
-<Context>
-  <JarScanner>
-    <JarScanFilter defaultTldScan="false"/>
-  </JarScanner>
-</Context>
+ant ide-intellij                       # 生成 IDEA 工程；Eclipse 用 ant ide-eclipse
 ```
 
+Tomcat 只有 Ant 构建入口，没有 Maven 构建。工程生成后直接跑 `org.apache.catalina.startup.Bootstrap`：工作目录设成 `$CATALINA_HOME`，VM 参数带上 `-Dcatalina.base=... -Dcatalina.home=...`，否则找不到 `conf/` 与 `webapps/`。
 
-如果你的项目使用了 JSP 作为 Web 页面模块，意味着 TLD 扫描无法避免，但是我们可以
-通过配置来告诉 Tomcat，只扫描那些包含 TLD 文件的 JAR 包。方法是，找到 Tomcat
-的conf/目录下的catalina.properties文件，在这个文件里的 jarsToSkip 配置项
-中，加上你的 JAR 包
+### Remote Debugging
 
-```properties
-tomcat.util.scan.StandardJarScanFilter.jarsToSkip=xxx.jar
+```shell
+# bin/setenv.sh
+export CATALINA_OPTS="${CATALINA_OPTS} -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
 ```
 
-关闭 WebSocket 支持
+`suspend=n` 是必须的：写成 `y` 会让进程一启动就挂在那儿等调试器，重启即停机。排障结束立刻摘掉这个参数，它同时是一个对外开放的调试端口。
 
-关闭 JSP 支持
+### In-Process Inspection
 
-因此如果你没有使用 Servlet 注解这个功能，可以告诉 Tomcat 不要去扫描
-Servlet 注解
+- **线程**：`jstack` 里 `Catalina-exec-N` 是工作线程、`Catalina-virt-N` 是虚拟线程；卡死先看这两类，再看 `Poller` 与 `Acceptor`
+- **类加载**：`-verbose:class` 太吵；要定位「类从哪个 jar 来的」，用 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md) 里那套「抛 `ClassNotFoundException` 前打印 classpath」的 debug 开关
+- **MBean**：`Connector`、`Executor`、`Context`、`StandardRoot` 都能直接读，比临时加日志快，见上文 [JMX](#jmx)
 
-配置 Web-Fragment 扫描
+## Source Baseline
 
+本子树所有源码引证都以本机这份源码树为准：
 
-Tomcat 7 以上的版本依赖 Java 的 SecureRandom 类来生成随
-机数，比如 Session ID。而 JVM 默认使用阻塞式熵源（/dev/random）， 在某些情况下
-就会导致 Tomcat 启动变慢。当阻塞时间较长时， 你会看到这样一条警告日志：
-解决方案是通过设置，让 JVM
-使用非阻塞式的熵源。
-`-Djava.security.egd=file:/dev/./urandom`
+`E:\Projects\apache-tomcat-11.0.26`
 
+- 版本取自 `build.properties.default`：`version.major=11`、`version.minor=0`、`version.build=26`
+- 它是**官方源码树**而不是发行包：`java/org/apache/{catalina,coyote,jasper,juli,tomcat}`、`conf/`、`modules/jdbc-pool`、`test/` 都在，可以直接 grep 与断点
+- 文中路径一律相对 `java/` 根（如 `org/apache/catalina/mapper/Mapper.java`），不写行号；片段为原文摘录，省略处标 `// ...`
+- 配置默认值优先取 `conf/` 下的真实文件（`logging.properties`、`web.xml`），取不到才退回文档
 
-去除AJP
+这条基准替换掉的是旧稿里的 `/tmp/src/tree/tomcat-*-11.0.26/...`——那是某台 Linux 机器上的解包目录，既不可复现也无从核对。换版本时先改这一处，再按 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 的「How to re-verify each claim」逐条回源码确认，最后才动正文。
 
+## New Capabilities Since 10
 
-并行启动多个 Web 应用 Host
+正文到这里结束，接下来几节是索引。10.0 之后进场的能力散在各分册里，这里按「从哪版开始能用」列一张表：
 
+| 能力 | 起始版本 | 落点 |
+| :-- | :-- | :-- |
+| `jakarta.*` 命名空间（不可绕过，无兼容模式） | 10.0 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) |
+| APR native 后端下线 | 10.1 | [Connector](/docs/CS/Framework/Tomcat/Connector.md) |
+| `StandardVirtualThreadExecutor` 虚拟线程执行器（Java 21+） | 10.1.10 | [threads](/docs/CS/Framework/Tomcat/threads.md) |
+| SecurityManager 支持整体移除 | 11.0 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) |
+| HTTP/2 server push 移除（`PushBuilder`） | 11.0 | [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md) |
+| `maxParameterCount` 等默认值收紧 | 11.0 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) |
+| 传输层只剩 JSSE 与 OpenSSL 两条实现路线 | 11.0 | [TLS](/docs/CS/Framework/Tomcat/TLS.md) |
 
-JVM tuning
+## Ecosystem
 
+同一个位置上还站着这些容器与网络层，选型与排障时值得对照：
 
-### Fault Handling
-
-排障时先分清症状属于哪一层，因为三层的观测手段完全不同：
-
-**连接层**（收不进新连接、连接数打满）。看 `LimitLatch` 与 `maxConnections`（11 里默认 **8192**，`AbstractEndpoint.java`）——注意旧资料里的 10000 是已删除的 APR connector 的默认值。`Acceptor` 线程卡在 accept 之外通常是 `accept-count`（backlog）耗尽，用 `ss -ltnp` 看 `Recv-Q` 即可确认，不必进 JVM。
-
-**线程层**（请求排队、响应变慢但连接正常）。看 `maxThreads` 与 `TaskQueue` 的互动：`getSubmittedCount()` 大于 `getPoolSizeNoLock()` 才允许建新线程，所以「线程数没到 maxThreads 却在排队」是正常表现而不是故障。jstack 里线程名可作快速判据：`Catalina-exec-N` 是常规工作线程，`Catalina-virt-N` 说明 `useVirtualThreads` 生效了（此时池相关参数全部失效，见 [threads](/docs/CS/Framework/Tomcat/threads.md)）。怀疑有请求卡死时挂 `StuckThreadDetectionValve`（见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)），它会在阈值超时后打印堆栈而不是等你手动 dump。线程池还有一条容易被忽略的线：Context 停止时会触发 worker 逐个「退休」以释放 webapp classloader，靠 `threadRenewalDelay` 铺开——热部署后偶发的线程抖动源于此，详见 threads 的 Thread renewal 一节。
-
-**容器层**（个别应用异常、500 与 404 混淆）。`Context` 的状态机是关键：启动失败会停在 `FAILED` 而不会拖垮整个 Engine，所以「Tomcat 起来了但某个 app 全 404」通常是 `StandardContext.startInternal` 中途失败，去 `localhost.<date>.log` 找第一条异常，而不是看 `catalina.out`。
-
-**摘流与停机**。优雅停机由 `StandardService` 的 `gracefulStopAwaitMillis` 驱动（**默认 0，即不等待**），它调用 `AbstractEndpoint.awaitConnectionsClose(waitMillis)` 等在途请求收尾，之后 `Connector.pause()` 停接新连接。默认值为 0 意味着**开箱 Tomcat 的「优雅停机」实际上不等**——滚动发布时出现请求被截断，先检查这个属性而不是怀疑负载均衡。执行器侧还有 `executorTerminationTimeoutMillis`（`AbstractEndpoint.java`，默认 5000）。
+| 项目 | 与 Tomcat 的关系 |
+| :-- | :-- |
+| [Jetty](/docs/CS/Framework/Jetty/Jetty.md) | 同为 Servlet 容器，12 起按 EE10/EE11 双代次拆模块，嵌入式与海量长连接场景更常见 |
+| [Undertow](/docs/CS/Framework/Undertow/Undertow.md) | 基于 XNIO 的非阻塞容器，WildFly 的默认实现，用 handler 链而不是 Pipeline |
+| [Netty](/docs/CS/Framework/Netty/Netty.md) | 不是 Servlet 容器：没有 spec 约束，换来极致可控，也换来生态兼容成本 |
+| [Spring Boot 内嵌](/docs/CS/Framework/Spring_Boot/Spring_Boot.md) | 把 Tomcat 当库用：`TomcatServletWebServerFactory` 装配同一套 `StandardServer` 树，只是不读 `server.xml` |
+| [三容器横向对照](/docs/CS/Framework/Tomcat/compare.md) | 线程模型、Servlet 依赖位置、版本线差异的逐维对比 |
 
 ## How to read this subtree
 
-本页讲的是「请求怎么在对象树里流动」。这棵树本身如何被装配起来、以及几个子系统各自的机制，分散在下面这些篇里，它们按因果顺序排列而不是按重要性：
+本页讲的是「请求怎么在对象树里流动」，以及容器在请求之外替应用维护了什么。这棵树如何被装配、各子系统各自的机制，分散在下面这些篇里，按因果顺序排列而不是按重要性：
 
 `Connector` 与 `Container` 是同一棵树的两半，但只有 Connector 有源码级专篇（[Connector](/docs/CS/Framework/Tomcat/Connector.md)），容器侧此前一直是缺口——四件套的父子关系、子容器生命周期如何递归、名字到容器的两套解析、后台处理线程的调度拓扑，都在 [Container](/docs/CS/Framework/Tomcat/Container.md)。紧接着的问题是「请求进了 Context 之后依次经过谁」，那是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 的范围：Pipeline 的装配语义（只能插到 basic 之前、无前插 API）与 30 多个内置 Valve 各自解决什么。
 
-认证与授权是另一条独立的链，它不由 Valve 驱动而是由 `Authenticator` 与 `Realm` 协作完成，且必须理解 JASPIC 前置与 SSO 的放置位置才能配对，见 [Security](/docs/CS/Framework/Tomcat/Security.md)。它下面一层是传输：11 里 APR native 后端已经整体移除、TLS 只剩 JSSE 与 OpenSSL 两条实现路线，多证书与 SNI 的配置模型因此完全变了，见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。同一层再往上，HTTP/2 在 Tomcat 里不是连接器而是可插拔的 `UpgradeProtocol` 实现，双层并发上限与 push 的移除都在 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)。
+认证与授权是另一条独立的链，它不由 Valve 驱动而是由 `Authenticator` 与 `Realm` 协作完成，且必须理解 JASPIC 前置与 SSO 的放置位置才能配对，见 [Security](/docs/CS/Framework/Tomcat/Security.md)。它下面一层是传输：APR native 后端已经整体移除、TLS 只剩 JSSE 与 OpenSSL 两条实现路线，多证书与 SNI 的配置模型因此完全变了，见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。同一层再往上，HTTP/2 在 Tomcat 里不是连接器而是可插拔的 `UpgradeProtocol` 实现，双层并发上限与 push 的移除都在 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)。
 
-应用是怎么被塞进这棵树的（war 探测、描述符合并顺序、内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；进程起来又停不干净的问题见上面的「故障处理」节。
+应用怎么被塞进这棵树的（war 探测、描述符合并顺序、内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；进程起来又停不干净的问题见上文 Troubleshooting；从 `Bootstrap` 到 `Lifecycle` 状态机的完整启停链见 [Start](/docs/CS/Framework/Tomcat/Start.md)；webapp 类加载器的层次与资源加载见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)。
 
-请求路径之外还有五条支线：JSP 从 URL 到 `_jspService` 的运行期编译链（parse / validate / generate / compile / load，以及 `work/` 目录的成因）见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)；错误页的三层兜底（应用 `<error-page>` → Context 错误页集合 → [ErrorReportValve](/docs/CS/Framework/Tomcat/ErrorPage.md) 的默认报告）与 `showServerInfo` 这类信息泄露面见 ErrorPage；跨节点的 Session 复制（DeltaManager / BackupManager / ReplicatedMap 三种模型与 tribes 拦截器栈）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)；把 HTTP 升级成 WebSocket 的那条独立链（`WsSci` 部署期发布端点 → `WsFilter` 握手闸门 → 替换 processor → 帧处理）见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)；横向的内存治理（对象池复用、两个泄漏防护监听器、后台清理线程，以及 11 里 `bind`/`unbind` 的签名变化）见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
+请求路径之外还有几条支线：JSP 从 URL 到 `_jspService` 的运行期编译链（parse / validate / generate / compile / load，以及 `work/` 目录的成因）见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)；错误页的三层兜底（应用 `<error-page>` → Context 错误页集合 → `ErrorReportValve` 的默认报告）与 `showServerInfo` 这类信息泄露面见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)；跨节点的 Session 复制（DeltaManager / BackupManager / ReplicatedMap 三种模型与 tribes 拦截器栈）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)；把 HTTP 升级成 WebSocket 的那条独立链见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)。
 
-最后一条必读：本目录里 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 等篇的源码摘写自 9.0/10.1 时代，机制成立而类名与默认值已变；WebSocket、threads、memory 三篇已按 11.0.26 源码重写。哪些结论过期、哪些符号已消失，统一记在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)，那一篇同时充当本子树的勘误表。与 Jetty、Undertow 的维度对照见 [compare](/docs/CS/Framework/Tomcat/compare.md)。
+「不经过业务代码」的那四件事各有一篇：[Session](/docs/CS/Framework/Tomcat/Session.md) 讲创建、过期、持久化与 `Manager` 层次；[Log](/docs/CS/Framework/Tomcat/Log.md) 讲 JULI 的门面、按类加载器分桶的管理器与异步落盘；[DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md) 讲静态资源与条件请求；[memory](/docs/CS/Framework/Tomcat/memory.md) 讲对象池复用、两个泄漏防护监听器与后台清理线程这套横向内存治理。
+
+最后一条必读：本目录里 Connector、Valve 等篇的源码摘写自 9.0/10.1 时代，机制成立而类名与默认值已变；WebSocket、threads、memory 三篇已按 11.0.26 源码重写。哪些结论过期、哪些符号已消失，统一记在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)，那一篇同时充当本子树的勘误表。
 
 ## Links
 
-- [Container](/docs/CS/Framework/Tomcat/Container.md)
-- [Valve](/docs/CS/Framework/Tomcat/Valve.md)
-- [Security](/docs/CS/Framework/Tomcat/Security.md)
-- [TLS](/docs/CS/Framework/Tomcat/TLS.md)
-- [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)
-- [三容器横向对照](/docs/CS/Framework/Tomcat/compare.md)
+- [Servlet](/docs/CS/Java/JDK/Servlet.md)
+- [HTTP](/docs/CS/CN/HTTP/HTTP.md)
+- [TCP](/docs/CS/CN/TCP/TCP.md)
+- [Socket](/docs/CS/CN/Socket.md)
+- [nginx](/docs/CS/CN/nginx/nginx.md)
 
 ## References
 
-1. [JSR 356, Java API for WebSocket](https://www.oracle.com/technical-resources/articles/java/jsr356.html)
+1. [Apache Tomcat 11 Documentation](https://tomcat.apache.org/tomcat-11.0-doc/index.html)
+2. [Which Version of Apache Tomcat Do You Want?](https://tomcat.apache.org/whichversion.html)
+3. [Apache Tomcat 11.0.26 源码](https://github.com/apache/tomcat/tree/11.0.26)
+4. [Apache Tomcat Migration Guide](https://tomcat.apache.org/migration.html)
+5. [Jakarta Servlet 6.1 Specification](https://jakarta.ee/specifications/servlet/6.1/)
+6. [Apache Tomcat Downloads](https://tomcat.apache.org/download.cgi)

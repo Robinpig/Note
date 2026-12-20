@@ -5,6 +5,8 @@ Connector 负责:
 - 协议解析
 - Servlet req/resp 与 Tomcat req/resp的转换
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 三个组件负责以上职能, 分别是 EndPoint、Processor 和 Adapter。
 EndPoint 负责提供字节流给 Processor，Processor 负责提供 Tomcat Request 对象给 Adapter，Adapter 负责提供 ServletRequest 对象给容器
 
@@ -21,7 +23,15 @@ EndPoint 负责提供字节流给 Processor，Processor 负责提供 Tomcat Requ
 
 另外 `SecurityManager` 支持在 11 被彻底移除，旧版 `ApplicationFilterFactory` / `ApplicationFilterChain` 里成段的 `Globals.IS_SECURITY_ENABLED` 与 `AccessController.doPrivileged` 分支都不存在了——这直接改变了 FilterChain 的复用策略，见 [createFilterChain](/docs/CS/Framework/Tomcat/Connector.md?id=createfilterchain)。
 
-![Connector 的三层抽象](img/connector-three-layers.svg)
+<div style="text-align: center;">
+
+![Connector 的三层抽象](./img/connector-three-layers.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. Connector 的三层抽象：`ProtocolHandler` 持有 `Endpoint` 与 `Processor`，`Adapter` 是通向容器的唯一边界。
+</p>
 
 图读法：左列三层各有自己的输入输出，右列是这套设计留下的两个接口面。
 
@@ -80,15 +90,15 @@ public Http11NioProtocol() {
 
 ### NioEndPoint
 
-NIO tailored thread pool, providing the following services:
+NIO endpoint 是「一个定制的线程池 + 三层分工」，它提供的服务可以列成五条：
 
-1. Socket acceptor thread, default 1, accept new Channel then turn to Poller
-2. Socket poller thread, default 1, use Selector, get Ready Channel from Channel array，wrap a SocketProcessor to Executor
-3. Worker threads pool call SocketProcessor.run(), `maxThreads` 默认 200、`minSpareThreads` 默认 10（`AbstractEndpoint.java`）
-4. `LimitLatch` 限制 `maxConnections`，默认 **8192**（`AbstractEndpoint.java`）
-5. `acceptCount`（backlog）默认 100（`AbstractEndpoint.java`）
+1. **acceptor 线程**（默认 1 个）：接新连接，把 channel 交给 poller
+2. **poller 线程**（默认 1 个）：用 `Selector` 从 channel 数组里挑出就绪的，包装成 `SocketProcessor` 丢给 executor
+3. **worker 线程池**：执行 `SocketProcessor.run()`；`maxThreads` 默认 200，`minSpareThreads` 默认 10（`AbstractEndpoint.java`）
+4. **`LimitLatch`**：限制 `maxConnections`，默认 **8192**（`AbstractEndpoint.java`）
+5. **`acceptCount`**（backlog）：默认 100（`AbstractEndpoint.java`）
 
-Start the NIO endpoint, creating acceptor, poller threads.
+启动时它要做的就是把这三层线程建起来：
 
 ```java
 public class NioEndpoint extends AbstractNetworkChannelEndpoint<NioChannel,SocketChannel> {
@@ -226,7 +236,7 @@ protected void initServerSocket() throws Exception {
 
 #### LimitLatch
 
-LimitLatch like [CountDownLatch](/docs/CS/Java/JDK/Concurrency/CountDownLatch.md) extends [AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)
+`LimitLatch` 是一个基于 [AQS](/docs/CS/Java/JDK/Concurrency/AQS.md) 的共享锁，语义上像可扩容的 [CountDownLatch](/docs/CS/Java/JDK/Concurrency/CountDownLatch.md)：允许被获取有限次，超出的请求进入 FIFO 队列等待，直到有连接释放。
 
 ```java
 public abstract class AbstractEndpoint<S, U> {
@@ -259,7 +269,7 @@ public abstract class AbstractEndpoint<S, U> {
 }
 ```
 
-Shared latch that allows the latch to be acquired a limited number of times after which all subsequent requests to acquire the latch will be placed in a FIFO queue until one of the shares is returned.
+它的实现要点是「限额可变」：`setMaxConnections()` 可以在运行期改限额，改成 `-1` 就释放整个 latch（不再限制连接数），改成正数则同步到现有 latch 或新建一个。
 
 ```java
 public class LimitLatch {
@@ -335,7 +345,15 @@ protected boolean tryReleaseShared(int arg) {
 }
 ```
 
-![NIO endpoint 的三条线程与三个上限](img/connector-nio-threads.svg)
+<div style="text-align: center;">
+
+![NIO endpoint 的三条线程与三个上限](./img/connector-nio-threads.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 2. NIO endpoint 的三条线程（Acceptor / Poller / Worker）与三个上限（`maxConnections`、`acceptCount`、`maxThreads`）。
+</p>
 
 图读法：三行分别是线程、共享状态、上限；上限那行的三个数字不属于同一个池，别混着调。
 
@@ -457,7 +475,7 @@ public void run() {
 
 另一处删除：9.x 在 `catch (Throwable t)` 里有一段 APR 专属判断（`t instanceof Error && e.getError() == 233`，为 HP-UX 上的 accept 假错误降级别，bug 50273）。APR 移除后这段连带消失，现在只剩一行 `log.error`。
 
-摘流与停机的完整路径（`pause()`、`resume()`、`closeServerSocketGraceful()`、`awaitConnectionsClose()`、`Acceptor.stopMillis()`）见 [Tomcat 的故障处理一节](/docs/CS/Framework/Tomcat/Tomcat.md?id=fault-handling)。
+摘流与停机的完整路径（`pause()`、`resume()`、`closeServerSocketGraceful()`、`awaitConnectionsClose()`、`Acceptor.stopMillis()`）见 [Tomcat 的故障处理一节](/docs/CS/Framework/Tomcat/Tomcat.md?id=troubleshooting)。
 
 ### setSocketOptions
 
@@ -1142,7 +1160,7 @@ public class Http11Processor extends AbstractProcessor {
 
 `UserDataHelper` 是解析异常刷屏的限流器：恶意/畸形请求会连续触发 400，第一档打 INFO，之后降到 DEBUG，一段时间后（`fallToDebug`）再回到 INFO。所以「日志里偶尔出现 header parse 异常」是设计行为，不是丢日志。
 
-`request.getMimeHeaders().setLimit(protocol.getMaxHeaderCount())` 那行注释「Set this every time in case limit has been changed via JMX」值得留意：头部数量上限是**每请求重设**的，因为可以通过 JMX 热改，见 [Metrics 与 JMX](/docs/CS/Framework/Tomcat/Tomcat.md?id=metrics)。
+`request.getMimeHeaders().setLimit(protocol.getMaxHeaderCount())` 那行注释「Set this every time in case limit has been changed via JMX」值得留意：头部数量上限是**每请求重设**的，因为可以通过 JMX 热改，见 [Metrics 与 JMX](/docs/CS/Framework/Tomcat/Tomcat.md?id=jmx)。
 
 Has an upgrade been requested?
 
@@ -1547,7 +1565,15 @@ final class StandardEngineValve extends ValveBase {
 ```
 编织成多层Pipeline-Valve
 
-![Pipeline 的跨层编织](img/connector-pipeline.svg)
+<div style="text-align: center;">
+
+![Pipeline 的跨层编织](./img/connector-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 3. Pipeline 的跨层编织：一个请求依次穿过 Engine / Host / Context / Wrapper 四条管道。
+</p>
 
 图读法：左列是容器层级，右列是那层的 basic valve；横箭头是「左调右」，竖箭头是「basic 里再往下钻」。
 
@@ -1832,6 +1858,15 @@ We fell off the end of the chain -- call the [servlet.service()](/docs/CS/Java/J
 - TLS 侧多了一条 **OpenSSL provider** 路线（`util/net/openssl/`），通过 connector 的 `sslImplementationName` 选择，与默认 JSSE 实现并列。能力差异（ALPN、FIPS、TLS 1.3、OCSP、会话缓存）见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。
 
 `sendfile` 本身还在（`SendfileState`、`processSendfile()`、`SocketState.SENDFILE`），但走的是 JDK 的 `FileChannel.transferTo`。这也带来一个 HTTP/2 相关的坑：`useSendfile` 在 h2 下需要异步 IO 支持才生效，见 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)。
+
+## Common Pitfalls
+
+- **两套闸要一起看**：`maxConnections`（默认 8192，`LimitLatch` 计数）管「同时握着多少连接」，`maxThreads`（默认 200）管「同时有多少线程在跑请求」。只调大前者会让连接堆在 Poller 里等线程，表现是有连接、没响应
+- **`acceptCount` 满了不是 503**：它是 `ServerSocket` 的 backlog，满了之后内核直接拒绝新 SYN，客户端看到的是连接超时/重置，日志里什么都不会有
+- **`maxSwallowSize` 默认 2MB**：服务端提前拒绝请求（如上传超限）后要「吞掉」剩余请求体才能复用连接，超限就断开——客户端表现为写到一半连接被 RST
+- **`connectionTimeout` 一个属性管两件事**：TLS 握手与 keep-alive 空闲；`keepAliveTimeout` 不配时继承它，想区分开必须显式写
+- **`maxHttpHeaderSize` 是单行上限（默认 8KB）**：Cookie 膨胀、超长 `Authorization` 都会直接 400，且日志里只有一句「request header is too large」
+- **`maxParameterCount` 超限是静默丢参**：默认 10000，超出的参数被直接丢弃，业务侧看到的是「少了几个字段」而不是报错
 
 ## Links
 

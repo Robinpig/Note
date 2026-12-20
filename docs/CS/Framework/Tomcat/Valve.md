@@ -2,7 +2,9 @@
 
 本篇与 [Container](/docs/CS/Framework/Tomcat/Container.md) 是一对：那篇讲容器持有什么、如何递归，这篇讲**每个容器那条 pipeline 是怎么被装配起来的**，以及 `catalina/valves/` 下那些内置 Valve 各自解决什么问题。请求进入 pipeline 之后的执行细节（`CoyoteAdapter.service` → 四层 Valve → `ApplicationFilterChain`）已在 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 展开，此处不重复。
 
-基线 Tomcat 11.0.26，行号相对 `org/apache/catalina/`。概念定义与类图见 [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)。
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
+基线 Tomcat 11.0.26，源码路径相对 `org/apache/catalina/`，不标行号。概念定义与类图见 [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)。
 
 ## Valve and Pipeline contract
 
@@ -58,7 +60,15 @@
 
 装配过程**没有并发保护**，类注释直接警告不能在请求处理期间 addValve/removeValve。`ContainerBase.addValve()` 是 `synchronized` 的，但那只是给 Digester 用的便利方法（`core/ContainerBase.java`）；`getPipeline().addValve()` 本身无锁。
 
-![Pipeline 的装配语义](img/valve-assembly.svg)
+<div style="text-align: center;">
+
+![Pipeline 的装配语义](./img/valve-assembly.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. Pipeline 的装配语义：valve 只能插到 basic 之前，`Standard*Valve` 永远是最后一个。
+</p>
 
 图读法：上面是链的形状，中间是三个入口各自的效果，下面三条是被源码否掉的想法。
 
@@ -143,6 +153,57 @@
 
 **日志的开关与条件是两层。** `enabled` 决定这条 Valve 是否参与（`valves/AbstractAccessLogValve.java`），`condition` / `conditionIf` 决定单条请求是否落笔——后者读的是 request attribute，因此与上一条 pitfall 同源：**写属性的 Valve 必须排在日志 Valve 之前**。别名 `common` / `combined` 在 `setPattern()` 里就地展开成字面 pattern，所以运行期看到的 pattern 永远是展开后的串。
 
+## Access Log Pattern Reference
+
+`pattern` 的语法照着 httpd 的 `mod_log_config` 做，类注释自己就写明了这一点。两个别名在 `setPattern()` 里就地展开：
+
+| 别名 | 展开后 |
+| :-- | :-- |
+| `common` | `%h %l %u %t "%r" %s %b` |
+| `combined` | `%h %l %u %t "%r" %s %b "%{Referer}i" "%{User-Agent}i"` |
+
+单字符令牌（`AbstractAccessLogValve` 类注释即权威清单）：
+
+| 令牌 | 输出 | 常用度 |
+| :-- | :-- | :-- |
+| `%a` | 对端 IP（代理后面就是代理 IP） | 必用 |
+| `%A` | 本机 IP | 多网卡时用 |
+| `%h` | 对端主机名，`enableLookups=false` 时退化为 IP | 替代 `%a` 的老写法 |
+| `%l` | identd 身份，**恒为 `-`** | 只为了格式对齐 |
+| `%u` | 认证后的用户名，未认证为 `-` | 必用 |
+| `%t` | Common Log Format 时间 | 必用 |
+| `%r` | 请求行首行（`GET /a?b=1 HTTP/1.1`） | 必用 |
+| `%s` | 响应状态码 | 必用 |
+| `%b` | body 字节数，**为 0 时输出 `-`** | CLF 惯例 |
+| `%B` | body 字节数，为 0 就写 `0` | 要机器解析时用它 |
+| `%m` / `%U` / `%q` | 方法 / 路径（不含查询串）/ 查询串（带前导 `?`，没有则空） | 拆开记比 `%r` 好解析 |
+| `%H` | 协议（`HTTP/1.1`、`HTTP/2.0`） | 判断是否走了 h2 |
+| `%p` / `%v` | 本地端口 / 本地 server name | 虚拟主机区分 |
+| `%S` | session id，没有会话为 `-` | 排「会话是否复用」 |
+| `%D` | 处理耗时，**微秒** | 见下方陷阱 |
+| `%T` | 处理耗时，**秒** | |
+| `%F` | 到响应提交（commit）的耗时，**毫秒** | 首字节时间 |
+| `%I` | 当前处理线程名 | 与 `jstack` 对齐用 |
+| `%X` | 连接终态：`X` 中途断开 / `+` 保持复用 / `-` 响应后关闭 | 看 keep-alive 是否真生效 |
+
+带参数的四种（与 httpd 同名同义）：
+
+| 形式 | 取什么 |
+| :-- | :-- |
+| `%{xxx}i` / `%{xxx}o` | 请求头 / 响应头，`xxx` 不区分大小写 |
+| `%{xxx}c` | 指定 cookie |
+| `%{xxx}r` | `ServletRequest` 属性 |
+| `%{xxx}s` | `HttpSession` 属性 |
+| `%{xxx}t` | 时间，`xxx` 是 **SimpleDateFormat** 模式（不是 `strftime`） |
+
+三个容易踩的实现细节：
+
+- **不写 `pattern` 的 `AccessLogValve` 一行都不记**。`pattern` 字段默认 `null`，`setPattern(null)` 把它置成空串，`logElements` 因此为 `null`，而 `log()` 的第一个判断就是 `logElements == null` 直接 return（`valves/AbstractAccessLogValve.java`）。发行版示例永远带着 `pattern="%h %l %u %t "%r" %s %b"`，正是这个原因。
+- **`%D` 是微秒**。类注释写着 microseconds，实现走的是 `ElapsedTimeElement.Style.MICROSECONDS`；老资料按「毫秒」理解会把 12 ms 读成 12 µs 而误判性能。要毫秒用 `%F`（提交耗时）或自己拿 `%{xxx}t` 换算。
+- **`%t` 的默认格式是 CLF**，`%{xxx}t` 换成 `SimpleDateFormat` 模式后**时区跟 JVM 一致**，跨时区集群里两台机器的日志时间会对不上——要么统一 `-Duser.timezone`，要么日志侧按 UTC 格式写。
+
+想把访问日志送到其它后端（logback / log4j2 / JSON 采集），改的是 valve 实现而不是 `pattern`；这条边界见 [Log](/docs/CS/Framework/Tomcat/Log.md)。
+
 ## Ordering quick reference
 
 `ContainerBase` 对四层一视同仁，任何一层都能 `addValve()`；Wrapper 级实际很少用，因为那时映射与实例分配已经完成。把上面的机制压成一张表：
@@ -184,6 +245,14 @@ public class MyValve extends ValveBase {
 3. **异常处理**：Wrapper/Context 层的异常由 `StandardHostValve` 兜住并转成错误页（`core/StandardHostValve.java`）；Engine/Host 层的 Valve 抛出去就穿透 `CoyoteAdapter.service`（只 catch `IOException`），由连接器兜底：置 500、`CLOSE_CLEAN` 关连接、并额外记一次 access log（`http11/Http11Processor.java`）。想「出错也放行」必须在 Valve 内部自己 catch。
 4. **属性时机**：`Globals.DISPATCHER_TYPE_ATTR`、`DISPATCHER_REQUEST_PATH_ATTR` 到 `StandardWrapperValve` 才写入（`core/StandardWrapperValve.java`）；`request.getWrapper()` 在 `postParseRequest` 之后即已就绪（映射结果，`connector/Request.java`）；会话在 `parseSessionCookiesId` 后才可用。写 Valve 前先确认要读的东西在哪一层被填上。
 5. **热改配置**：运行期 `addValve` / `removeValve` 无锁（`core/StandardPipeline.java`），且 AccessLog 类 Valve 还受一次性扫描影响（`core/ContainerBase.java`）。真要动态开关，优先用 `AccessLogValve` 的 `condition` / `enabled`，而不是重排 pipeline。
+
+## Common Pitfalls
+
+- **`addValve` 只能追加到 basic 之前**：没有前插 API，顺序完全由调用顺序决定；想让某个阀永远第一个，只能重排整个 Pipeline
+- **Valve 是并发共享的**：一个实例服务所有请求线程，字段必须是线程安全的；在 Valve 里存「当前请求」是最经典的串数据写法
+- **不调 `getNext().invoke()` 就是短路**：后面的阀与 servlet 都不执行，响应由当前阀负责；`AccessLogValve` 因此必须放在最后
+- **Host 级阀影响该 Host 下所有应用**：只想改一个应用的行为，挂到 Context 上；`ErrorReportValve` 是例外，它约定挂在 Host / Engine（见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)）
+- **阀里抛异常会终止整个 Pipeline**：异常一路抛到 `StandardHostValve` 的错误处理，中间的阀（包括访问日志）都不会执行
 
 ## Links
 

@@ -3,6 +3,8 @@
 > [!NOTE]
 > 版本基线：Tomcat **11.0.26**（tag `11.0.26`）。本文所有源码片段均取自该 tag 的真实源码，按 `java/` 单树布局核对。线程池的实现在 10.1 → 11 之间动过结构（最显著的是 `ThreadPoolExecutor` 不再继承 JDK 同名类），读旧资料时请以本页为准，差异汇总见 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md)。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 一个请求从 socket 到业务代码，跨越三类线程，名字都能在 jstack 里直接认出来：
 
 - **`Acceptor`**：负责接收连接。它只做 accept 和注册事件，不读请求体，所以永远不该出现在「请求变慢」的堆栈顶部。
@@ -39,6 +41,31 @@ digraph threads {
 ```
 
 图读法：横轴是一条连接从被接起到落到一个工作线程的路径。`LimitLatch` 卡的是「已接受连接数」，线程池卡的是「同时执行的任务数」，两者互相独立——这就是为什么开虚拟线程能消除排队，却消除不了 `maxConnections`。
+
+### One acceptor, one poller
+
+11 的 endpoint 里这两个线程都是**恰好一个**，而且没有任何属性能把它们变成多个：
+
+```java
+// org/apache/tomcat/util/net/AbstractEndpoint.java
+protected void startAcceptorThread() {
+    acceptor = new Acceptor<>(this);
+    String threadName = getName() + "-Acceptor";
+    acceptor.setThreadName(threadName);
+    Thread t = new Thread(acceptor, threadName);
+    t.setPriority(getAcceptorThreadPriority());
+    t.setDaemon(getDaemon());
+    t.start();
+}
+```
+
+`acceptor` 是单个字段而不是数组，线程名也没有序号后缀（`NioEndpoint` 起 poller 的方式一样，只有一个 `Poller` 与 `-Poller` 线程）。所以 `jstack` 里 `http-nio-8080-Acceptor` / `http-nio-8080-Poller` 各只有一条。Tomcat 9 时代存在过的 `acceptorThreadCount` 在 11 源码里零命中——看到有人照老文章去调它，那是无效配置。
+
+三条推论：
+
+- **接连接的并行度没有开关**。`accept()` 本身极快（取一个连接、注册进 Selector），真正的瓶颈永远在下游的 latch 与线程池；历史上多 acceptor 也只是为了绕开某些平台的 `accept` 惊群，JDK 早已处理。
+- **`acceptCount` 不是线程数**，它是 `ServerSocket` 的 backlog（默认 100）。队列满了以后新连接直接被拒（客户端看到 RST / `Connection reset`），不是「排队等线程」。
+- 能调的只有 `maxConnections`（`LimitLatch` 上限，默认 8192）、`acceptCount`、`maxThreads`，以及 `acceptorThreadPriority` / `pollerThreadPriority` 两个优先级。
 
 ## Two places that build a pool
 
@@ -410,6 +437,14 @@ public class VirtualThreadExecutor extends AbstractExecutorService {
 - **`getSubmittedCount()` 为什么不用 `getActiveCount()`？** 后者只算真正跑起来的线程，任务在队列里或刚交给 worker 还没开跑时统计不到。用它做「线程够不够」的判据会低估负载、过早入队；`submittedCount` 覆盖全生命周期，才是对的信号。
 - **线程替换为什么绑在任务边界而不是定时强制？** 在任务结束后换线程，天然的静默点，不需要抢锁中断正在处理的请求；`threadRenewalDelay` 再把退休动作铺开到时间轴上，避免整池同时重建。保护的是「热部署不泄漏 classloader」这条不变量。
 - **虚拟线程为什么做成 endpoint 的分支而不是新 executor 类？** 它和传统池是互斥的两种工作线程来源，放在 `createExecutor()` 的一个 if 里能让上层 `processSocket()` 完全无感——后者只认 `Executor` 接口。代价是 `maxThreads` 等参数在该模式下静默失效，只能靠线程名区分。
+
+## Common Pitfalls
+
+- **`maxThreads` 只是上限之一**：真正同时在跑的请求数受 `maxConnections`、`acceptCount` 与队列策略共同约束，单看这一个数字会得出错误的容量结论
+- **共享 `executor` 时 Connector 上的线程参数被忽略**：一旦指定 `executor`，`maxThreads` / `minSpareThreads` 由 Executor 决定，Connector 上写的那份不生效也不报错
+- **开虚拟线程后 `maxThreads` 失去意义**：每个请求一个虚拟线程，池大小不再限制并发；但 `maxConnections` 仍然有效，瓶颈转移到连接数与下游
+- **`TaskQueue` 默认无界**：「先扩线程、扩不动再入队」，队列一旦显式设小，超出的任务会变成拒绝而不是排队
+- **`prestartminSpareThreads` 在 11 已不存在**：预启动改为构造期无条件执行，还按老文档配这个属性会得到「未知属性」告警
 
 ## Links
 

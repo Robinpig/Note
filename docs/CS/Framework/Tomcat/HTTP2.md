@@ -4,7 +4,9 @@
 
 Tomcat 11.0.26 的 HTTP/2 实现全部住在 `tomcat-coyote` 的 **`org.apache.coyote.http2`** 包里（注意：不是 `org.apache.tomcat.http2`，旧资料常写错）。它不是一个独立的 connector，也不是一个 `ProtocolHandler`，而是一个**挂在 HTTP/1.1 `ProtocolHandler` 下面的协议插件** `Http2Protocol implements UpgradeProtocol`（`tomcat-coyote-11.0.26/org/apache/coyote/http2/Http2Protocol.java`）。
 
-本篇覆盖：这个插件为什么这样设计、怎么开、连接与流的对象模型、双层并发上限、HPACK、流控唤醒、流状态机、overhead 防护、服务端 push 移除的影响面，以及几个高频坑。源码引用一律标 `相对 /tmp/src/tree/ 路径:行号`。
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
+本篇覆盖：这个插件为什么这样设计、怎么开、连接与流的对象模型、双层并发上限、HPACK、流控唤醒、流状态机、overhead 防护、服务端 push 移除的影响面，以及几个高频坑。源码引用只标相对源码根的路径，不写行号。
 
 `UpgradeToken` / `UpgradeProcessor` 这条 HTTP/1.1 → 升级处理器的衔接链路在 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 里已经讲过，本篇只写 HTTP/2 特有的部分。
 
@@ -119,7 +121,15 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 
 `getUpgradeProtocolName()` 又按连接器是否 TLS 返回 `h2` 或 `h2c`，这个名字会进入 JMX ObjectName，所以**同一个 connector 的 HTTP/1.1 与 HTTP/2 统计是两个 MBean**。
 
-![HTTP/2 的两条协商路径](img/http2-two-paths.svg)
+<div style="text-align: center;">
+
+![HTTP/2 的两条协商路径](./img/http2-two-paths.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. HTTP/2 的两条协商路径：TLS 上的 ALPN，与明文上的 `Upgrade: h2c`。
+</p>
 
 图读法：四段是「怎么进来 → 谁接 → 接成什么 → 限多少」，最后一行解释第三段那两个数字为什么不同。
 
@@ -165,7 +175,7 @@ Tomcat 对「并发」开了两个互相独立的闸，这是调优时最容易�
 
 | 层 | 字段 | 默认 | 语义 |
 | :--- | :--- | :--- | :--- |
-| 协议层 | `maxConcurrentStreams` | 100（`Http2Protocol.java, 94`，注释写明「spec recommends a minimum default of 100」） | 通过 SETTINGS 广告给客户端，限制**对端能开多少流** |
+| 协议层 | `maxConcurrentStreams` | 100（`Http2Protocol.java`，注释写明「spec recommends a minimum default of 100」） | 通过 SETTINGS 广告给客户端，限制**对端能开多少流** |
 | 执行层 | `maxConcurrentStreamExecution` | 20 | 限制本端同时**在容器线程上执行**的流数 |
 
 必须分两层，是因为这两个数字衡量的东西不同：`maxConcurrentStreams` 保护的是**客户端能占用的连接资源**（流表、每流的窗口与 HPACK 上下文都在服务端内存里），它管不住 CPU；而一条连接上开着 100 个流完全可能是 99 个在等 I/O、只有 1 个在算——如果让 100 个流全部涌向容器线程，几条连接就能吃光 `maxThreads`。执行层的实现是排队而不是拒绝（`http2/Http2UpgradeHandler.java`）：
@@ -202,7 +212,7 @@ void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent
 
 解码端 `HpackDecoder` 独立跟踪自己的表预算，`resizeIfRequired()` 在解码路径上被调用（`http2/HpackDecoder.java`，方法定义 ）。头部体积限制走的是 `maxHeaderSize`（默认 `Constants.DEFAULT_MAX_HEADER_SIZE` = 8 KiB，`http2/Constants.java`），并且有**两级阈值**：`headerSize + unreadSize > maxHeaderSize` 判超限，`> 2 * maxHeaderSize` 用于提前放弃读取（`http2/HpackDecoder.java`）。相关的还有 `DEFAULT_HEADER_READ_BUFFER_SIZE` = 1024、`DEFAULT_HEADERS_FRAME_SIZE` = 1024、`DEFAULT_HEADERS_ACK_FRAME_SIZE` = 64（`Constants.java`），以及 `DEFAULT_MAX_COOKIE_COUNT` = 200。
 
-Huffman 编解码在 `HPackHuffman`（注意大小写是 `HPack`，不是 `Hpack`）：`decode(ByteBuffer, int, StringBuilder, boolean isFieldName)` 与 `encode(ByteBuffer, String, boolean forceLowercase)`（`http2/HPackHuffman.java, 410, 480, 498`）。`forceLowercase` 参数对应 HPACK 强制 header name 小写的要求。
+Huffman 编解码在 `HPackHuffman`（注意大小写是 `HPack`，不是 `Hpack`）：`decode(ByteBuffer, int, StringBuilder, boolean isFieldName)` 与 `encode(ByteBuffer, String, boolean forceLowercase)`（`http2/HPackHuffman.java`）。`forceLowercase` 参数对应 HPACK 强制 header name 小写的要求。
 
 ## Flow control and WindowAllocationManager
 
@@ -295,7 +305,7 @@ static final int DEFAULT_OVERHEAD_WINDOW_UPDATE_THRESHOLD = 1024;
 
 这是从 Tomcat 9/10 迁移过来最容易踩空的一点：**Tomcat 11 不提供服务端 push API**。在整个 `tomcat-coyote-11.0.26` 镜像里搜 `PushBuilder` / `Http2PushBuilder` / `pushPromise`，命中的只有 Jetty 与 Undertow 的 `PushBuilderImpl`，Tomcat 侧一个都没有——`javax`/`jakarta` 的 `PushBuilder` 早已废弃，Tomcat 11 干脆把实现删掉了。
 
-残骸只剩常量：`FrameType.PUSH_PROMISE(5, ...)`（`http2/FrameType.java`，帧类型号到枚举的映射在 ），以及 `StreamStateMachine` 的三张白名单里仍列着 `FrameType.PUSH_PROMISE`（`http2/StreamStateMachine.java, 184, 203`）。
+残骸只剩常量：`FrameType.PUSH_PROMISE(5, ...)`（`http2/FrameType.java`，帧类型号到枚举的映射在 ），以及 `StreamStateMachine` 的三张白名单里仍列着 `FrameType.PUSH_PROMISE`（`http2/StreamStateMachine.java`）。
 
 影响面：
 
@@ -313,7 +323,7 @@ HTTP/2 与线程模型的关系集中在两点。
 
 与 `useVirtualThreads` 的组合因此是**两层叠加**：虚拟线程把「每个流一个线程」的成本压下去，但如果 `maxConcurrentStreamExecution` 仍是默认 20，流照样在 `queuedRunnable` 里排队，虚拟线程的收益拿不到。要放开执行层（`streamConcurrency` 未启用的分支即等价于不门控），同时把客户端侧的 `maxConcurrentStreams` 也一并评估——两个数不匹配时，瓶颈取小的那个。这里没做基准验证，属于「按源码语义推的配置方向」，上线前请自行压测。
 
-## Pitfalls
+## Common Pitfalls
 
 - **`useSendfile` 在 h2 下的真实语义**。默认 `true`（`Http2Protocol.java`），但 sendfile 只有在「异步 IO + 显式开启」时才生效：`this.coyoteRequest.setSendfile(handler.hasAsyncIO() && handler.getProtocol().getUseSendfile());`（`http2/Stream.java`）。同步 handler 的 `processSendfile()` 直接 `return SendfileState.DONE;` 什么都不做（`http2/Http2UpgradeHandler.java`），真正的实现在 `http2/Http2AsyncUpgradeHandler.java`（含 `SendfileCompletionHandler`，失败路径返回 `SendfileState.ERROR`）。所以「用了 NIO2 + useSendfile=false」和「用了同步 NIO + useSendfile=true」在静态文件吞吐上的差别可能和你预期相反。
 - **`initiatePingDisabled`**。setter 的 javadoc 写明是关掉**服务端主动发的周期性 PING 帧**（`http2/Http2Protocol.java`，getter ），实现在 `Http2UpgradeHandler` 的 `protected class PingManager`。关掉能省帧，但注意 graceful shutdown 的两次 GOAWAY 之间默认取**最近一次测得的 RTT** 当排空时间，PING 是 RTT 的主要来源——关 PING 又同时依赖自动排空，drain 时间可能失准，此时应显式配 `drainTimeout`。

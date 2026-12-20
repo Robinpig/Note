@@ -2,6 +2,8 @@
 
 Tomcat 的容器级认证授权由三层拼成：部署期把 `web.xml` 与注解中的安全约束解析成 `SecurityConstraint` 数组挂在 `Context` 上；运行期由 `AuthenticatorBase` 这个 Valve 逐请求判断「要不要认证、认证方式是什么、角色够不够」；把凭据换成 `Principal` 的活交给 `Realm`。跨 Context 的单点登录由 `SingleSignOn` Valve 维护一张以 cookie 值为键的会话表。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 版本基线 **Tomcat 11.0.26**。下文路径缩写：
 
 | 缩写 | 实际目录 |
@@ -107,7 +109,15 @@ if (cache) {
 10. 有约束则 `realm.hasResourcePermission(...)`做角色判定。
 11. 全部通过后放行，并在 JASPIC 生效时调用 `secureResponseJaspic()`。
 
-![认证链的判据顺序](img/auth-invoke-chain.svg)
+<div style="text-align: center;">
+
+![认证链的判据顺序](./img/auth-invoke-chain.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 认证链的判据顺序：先看约束、再看已认证状态，最后才决定 401 还是 403。
+</p>
 
 图读法：左列是 `invoke` 里的判据顺序，右列是按「谁产生这个状态码」分类。
 
@@ -199,7 +209,7 @@ Realm 侧 `RealmBase.authenticate(X509Certificate[])`（`CAT/realm/RealmBase.jav
 
 `CAT/authenticator/jaspic/` 下 Tomcat 自带的实现是 `AuthConfigFactoryImpl`、`SimpleAuthConfigProvider`、`SimpleServerAuthConfig`、`SimpleServerAuthContext`、`MessageInfoImpl`、`CallbackHandlerImpl`、`PersistentProviderRegistrations`；持久注册写在 `conf/jaspic-providers.xml`（`CAT/authenticator/jaspic/AuthConfigFactoryImpl.java`）。`AuthConfigFactoryImpl` 本身由 JASPIC API 的工厂发现机制装载，与 Tomcat 的 `<Realm>` 体系完全平行：JASPIC 生效时模块自己负责挑战与响应，容器只做约束匹配与角色判定。
 
-## Pitfalls
+## Common Pitfalls
 
 | 现象 | 根因 | 定位 |
 | :--- | :--- | :--- |

@@ -2,12 +2,14 @@
 
 Tomcat 内置集群（`catalina-ha` 模块）做的是一件事：**让 distributable 应用的 HttpSession 在多台节点之间保持一致**。它的整体形态可以概括成「Valve 触发 + tribes 传输」的两层结构：
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 - **上层 catalina-ha**：`org.apache.catalina.ha.*`。`ReplicationValve` 在每个请求结束时收集"这个请求改了哪些 session"，把差异交给 Manager（`DeltaManager` / `BackupManager`）打包成 `ClusterMessage`；
 - **下层 tribes**：`org.apache.catalina.tribes.*`。一个与 HTTP 完全无关的 group communication 框架，负责成员发现、消息分帧、分片、加密、可靠送达。
 
 分两层的原因很直接：session 复制的**语义**（delta 怎么记录、故障时怎么转移）和**传输**（TCP 还是组播、要不要分片加密）是两个独立演化的维度。tribes 自己就设计成可独立使用的通用消息总线，`catalina-ha` 只是它的一个消费者。
 
-与 nginx + Redis 这类外置 session 方案的定位差异：内置集群不需要任何外部组件、与应用同生命周期部署，代价是节点间全量/半量广播带来的网络开销和 Java 序列化耦合；外置方案把状态挪到共享存储，Web 层变薄但要额外运维一个 Redis。横向对比见 [compare](/docs/CS/Framework/Tomcat/compare.md)，Tomcat 总览见 [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)。
+与 nginx + Redis 这类外置 session 方案的定位差异：内置集群不需要任何外部组件、与应用同生命周期部署，代价是节点间全量/半量广播带来的网络开销和 Java 序列化耦合；外置方案把状态挪到共享存储，Web 层变薄但要额外运维一个 Redis。事实基于 **Tomcat 11.0.26** 的 `catalina-ha` 与 `tribes` 模块。横向对比见 [compare](/docs/CS/Framework/Tomcat/compare.md)，Tomcat 总览见 [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)。
 
 ## Two layers: catalina-ha and tribes
 
@@ -18,8 +20,6 @@ protected Channel channel = new GroupChannel();
 // ...
 private int channelSendOptions = Channel.SEND_OPTIONS_ASYNCHRONOUS;
 ```
-
-相对 /tmp/src/tree/tomcat-catalina-ha-11.0.26/org/apache/catalina/ha/tcp/SimpleTcpCluster 里，java、:181。
 
 注意默认发送选项就是 **ASYNC**——这是集群吞吐的关键配置，同步 ACK 模式会把请求线程挂住等对端确认。启动链条在 `startInternal`：
 
@@ -36,11 +36,11 @@ protected void startInternal() throws LifecycleException {
 }
 ```
 
-相对 /tmp/src/tree/tomcat-catalina-ha-11.0.26/org/apache/catalina/ha/tcp/SimpleTcpCluster 里，java。`checkDefaults()` 里若发现 channel 为 null 会兜底 `new GroupChannel()`；`registerClusterValve()`负责把配置在 `<Cluster>` 内的 ClusterValve（如 `ReplicationValve`）装进所在容器的 Valve 管线——Valve 的挂载层级与调用链见 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 与 [Container](/docs/CS/Framework/Tomcat/Container.md)。`<Cluster>` 到各组件的装配由 `ClusterRuleSet`（ha/ClusterRuleSet.java）完成，它就是 server.xml 里 `<Cluster>` 嵌套解析规则的定义。
+`org/apache/catalina/ha/tcp/SimpleTcpCluster.java` 的 `startInternal` 里，三个调用各有职责：`checkDefaults()` 若发现 channel 为 null 会兜底 `new GroupChannel()`；`registerClusterValve()`负责把配置在 `<Cluster>` 内的 ClusterValve（如 `ReplicationValve`）装进所在容器的 Valve 管线——Valve 的挂载层级与调用链见 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 与 [Container](/docs/CS/Framework/Tomcat/Container.md)。`<Cluster>` 到各组件的装配由 `ClusterRuleSet`（ha/ClusterRuleSet.java）完成，它就是 server.xml 里 `<Cluster>` 嵌套解析规则的定义。
 
 发送路径：`cluster.send(msg)` → `channel.send(dest, msg, channelSendOptions)`（SimpleTcpCluster.java）。接收路径：tribes 收到完整消息后回调 `ChannelListener`，`SimpleTcpCluster` 自己实现了该接口（startInternal 里 `channel.addChannelListener(this)`），再把消息分发给注册的 `ClusterListener`（ha/ClusterListener.java）——比如 `ClusterSessionListener`（ha/session/ClusterSessionListener.java），后者按 context 找到 `ClusterManager` 并调用 `manager.messageDataReceived(msg)`。
 
-`Channel` 的发送选项是理解消息语义的钥匙（相对 /tmp/src/tree/tomcat-tribes-11.0.26/org/apache/catalina/tribes/Channel.java）：
+`Channel` 的发送选项是理解消息语义的钥匙（`org/apache/catalina/tribes/Channel.java`）：
 
 | 常量 | 值 | 含义 |
 | :--- | :--- | :--- |
@@ -55,7 +55,15 @@ protected void startInternal() throws LifecycleException {
 
 ## Object map
 
-![Session 复制的两段](img/cluster-replication.svg)
+<div style="text-align: center;">
+
+![Session 复制的两段](./img/cluster-replication.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 一次请求结束到 session 复制的两段：`ReplicationValve` 触发、tribes 传输。
+</p>
 
 图读法：左上是本节点出手的四个动作，左下是对端接住的三个动作，右列是夹在中间的传输件。
 
@@ -120,7 +128,33 @@ private String encryptionKeyString;
 private long replayWindowTime = 10_000;
 ```
 
-相对 /tmp/src/tree/tomcat-tribes-11.0.26/org/apache/catalina/tribes/group/interceptors/EncryptInterceptor 里，java。加密算法/密钥长度在不同 Tomcat 小版本间出现过破坏性调整（含默认值与互操作性），具体是哪个版本、影响哪些配置，需按发布说明核对——本库已在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 中按此口径记录，升级集群时该拦截器两侧必须同步配置。
+`EncryptInterceptor`（`org/apache/catalina/tribes/group/interceptors/EncryptInterceptor.java`）有一处版本敏感点：加密算法/密钥长度在不同 Tomcat 小版本间出现过破坏性调整（含默认值与互操作性），具体是哪个版本、影响哪些配置，需按发布说明核对——本库已在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 中按此口径记录，升级集群时该拦截器两侧必须同步配置。
+
+## Transport and Failure Detection
+
+拦截器栈负责「消息怎么加工」，**传输实现**负责「消息怎么出去」，两者在 `<Channel>` 里分开配：
+
+```java
+// org/apache/catalina/tribes/transport/ReplicationTransmitter.java
+private MultiPointSender transport = new PooledParallelSender();
+```
+
+默认是 `PooledParallelSender`（池化、并行发送）。想换发送行为，换的是 `MultiPointSender` 的实现（`<Channel><Sender className="...">`），不是某个模式开关。
+
+> [!NOTE]
+> 旧资料里常写「`replicationMode` 有 `DATAGRAM` / `POOL` / `SYNC` 三档」。11.0.26 源码里**没有这个枚举**——那套属性随旧的 cluster 实现一起消失了，现在等价的选择是「用哪个 `MultiPointSender`」，加上 `channelSendOptions` 的 `SEND_OPTIONS_*` 位。按老文档配 `replicationMode` 会被当成未知属性忽略，不报错也不生效。
+
+成员「消失」有三级判定，节奏都在源码里写着默认值：
+
+| 组件 | 默认值 | 作用 |
+| :-- | :-- | :-- |
+| `GroupChannel.heartbeatSleeptime` | 5000 ms（`heartbeat=true`） | 集群自己的心跳线程，定期把消息推给成员 |
+| `TcpPingInterceptor.interval` | 1000 ms（`useThread=false`、`staticOnly=false`） | 主动 ping，补齐心跳间隙 |
+| `TcpFailureDetector` | `connectTimeout=1000` ms、`performSendTest=true`、`performReadTest=false`、`readTestTimeout=5000` ms、`removeSuspectsTimeout=300` s | 收到「成员消失」时**直接开 TCP 连接去验**，验不通才真移除 |
+
+`TcpFailureDetector` 的类注释把动机写得很直白：网络或系统繁忙时，membership 接收线程拿不到时间片，成员会被**误判超时**；它的做法是拦住 `memberDisappeared`（真正的 shutdown 消息除外），用 TCP 实连一次再决定。`removeSuspectsTimeout` 是「判为可疑之后多久真移除」的宽限期，默认 300 秒——把它调小，一次 Full GC 停顿就能把健康节点踢出集群，然后触发一轮无谓的 session 全量复制。
+
+注意发行版的 `conf/server.xml` 里只有一行裸的 `<Cluster className="org.apache.catalina.ha.tcp.SimpleTcpCluster"/>`，**拦截器要自己加**（`TcpFailureDetector` 几乎必加）。生产上没配它的集群，会把「网络抖动」直接当成「节点下线」。
 
 ## Session sharing models
 
@@ -141,7 +175,7 @@ Manager 决定 session 状态如何分布。三种模型对比：
 
 `DeltaSession`（ha/session/DeltaSession.java）在 `StandardSession` 之上把每次属性变更记录进 `DeltaRequest`（ha/session/DeltaRequest.java）——一个可序列化的**动作序列**（setAttribute / removeAttribute / …），而不是整个 session 快照。请求期间被触碰的 session 会登记到 ReplicationValve 的 ThreadLocal（`ClusterManagerBase.registerSessionAtReplicationValve`，ha/session/ClusterManagerBase.java，由 DeltaSession.java 调用）。
 
-消息类型由 `SessionMessage` 常量定义（相对 /tmp/src/tree/tomcat-catalina-ha-11.0.26/org/apache/catalina/ha/session/SessionMessage.java）：`EVT_SESSION_CREATED=1`、`EVT_SESSION_EXPIRED=2`、`EVT_SESSION_ACCESSED=3`、`EVT_GET_ALL_SESSIONS=4`、`EVT_ALL_SESSION_DATA=12`、`EVT_SESSION_DELTA=13`、`EVT_ALL_SESSION_TRANSFERCOMPLETE=14`、`EVT_CHANGE_SESSION_ID=15`。
+消息类型由 `SessionMessage` 常量定义（`org/apache/catalina/ha/session/SessionMessage.java`）：`EVT_SESSION_CREATED=1`、`EVT_SESSION_EXPIRED=2`、`EVT_SESSION_ACCESSED=3`、`EVT_GET_ALL_SESSIONS=4`、`EVT_ALL_SESSION_DATA=12`、`EVT_SESSION_DELTA=13`、`EVT_ALL_SESSION_TRANSFERCOMPLETE=14`、`EVT_CHANGE_SESSION_ID=15`。
 
 成员加入时的全量 state transfer：新节点的 DeltaManager 发 `EVT_GET_ALL_SESSIONS`（DeltaManager.java），任一持有全量数据的节点回 `EVT_ALL_SESSION_DATA` + `EVT_ALL_SESSION_TRANSFERCOMPLETE`；期间带时间戳丢弃过期的转移消息。
 
@@ -155,7 +189,7 @@ LazyReplicatedMap<String,Session> map = new LazyReplicatedMap<>(this, cluster.ge
 map.setChannelSendOptions(mapSendOptions);
 ```
 
-相对 /tmp/src/tree/tomcat-catalina-ha-11.0.26/org/apache/catalina/ha/session/BackupManager 里，java。请求结束时的复制不再打包 delta，而是让 map 自己推送：`requestCompleted` 直接 `map.replicate(sessionId, false)` 后返回 null（BackupManager.java）。map 底层经 `RpcChannel`（tribes/group/RpcChannel.java）做请求/响应式协商，primary 失效时全序中的 backup 提升，其余节点持有的是只有主键的 PROXY 占位。
+`BackupManager`（`org/apache/catalina/ha/session/BackupManager.java`）的复制时机与 Delta 族不同：请求结束时的复制不再打包 delta，而是让 map 自己推送：`requestCompleted` 直接 `map.replicate(sessionId, false)` 后返回 null（BackupManager.java）。map 底层经 `RpcChannel`（tribes/group/RpcChannel.java）做请求/响应式协商，primary 失效时全序中的 backup 提升，其余节点持有的是只有主键的 PROXY 占位。
 
 ## Replication timeline
 
@@ -196,7 +230,7 @@ if (context != null && cluster != null && context.getManager() instanceof Cluste
         resetReplicationRequest(request, isCrossContext);
 ```
 
-相对 /tmp/src/tree/tomcat-catalina-ha-11.0.26/org/apache/catalina/ha/tcp/ReplicationValve 里，java。`sendReplicationMessage`遍历本请求触碰过的（含 cross-context 的）session，最终走到：
+`org/apache/catalina/ha/tcp/ReplicationValve.java` 的 `sendReplicationMessage` 遍历本请求触碰过的（含 cross-context 的）session，最终走到：
 
 ```java
 protected void send(ClusterManager manager, String sessionId) {
@@ -206,7 +240,7 @@ protected void send(ClusterManager manager, String sessionId) {
         // ...
 ```
 
-相对 /tmp/src/tree/tomcat-catalina-ha-11.0.26/org/apache/catalina/ha/tcp/ReplicationValve 里，java。也就是说 **ReplicationValve 是触发器、DeltaManager 是打包器、cluster.send 是出口**；delta 消息不带确认逐节点应用，接收侧在 `messageDataReceived` 的 `EVT_*` 分支里完成（DeltaManager.java）。
+把这两处源码对照着看，分工就是固定的：**`ReplicationValve` 是触发器、`DeltaManager` 是打包器、`cluster.send` 是出口**；delta 消息不带确认逐节点应用，接收侧在 `messageDataReceived` 的 `EVT_*` 分支里完成（DeltaManager.java）。
 
 传输层的接收模型：`NioReceiver`（tribes/transport/nio/NioReceiver.java，实现 Runnable）是**单线程 Selector 多路复用**的接收循环，解析出完整消息后交给 worker 池中的 `NioReplicationTask`（nio/NioReplicationTask.java，任务池见 transport/RxTaskPool.java）执行；公共连接配置在 `ReceiverBase`（transport/ReceiverBase.java）。发送侧 `ReplicationTransmitter`（transport/ReplicationTransmitter.java）是 `ChannelSender` 门面，实际是 `PooledParallelSender`（nio/PooledParallelSender.java）维护的发送器池，每个 `ParallelNioSender`（nio/ParallelNioSender.java）内含对每个成员的非阻塞 `NioSender`（nio/NioSender.java），一次广播在多个 TCP 连接上并行推进。
 
@@ -223,9 +257,9 @@ sticky 负载均衡（mod_jk / mod_proxy / 独立 LB，参见 [Connector](/docs/
 
 `FarmWarDeployer`（ha/deploy/FarmWarDeployer.java，继承 `ClusterListener` 实现 `ClusterDeployer` 与 `FileChangeListener`）把 war 部署扩散到整个集群：一个节点上投掷 war，其余节点自动下载并部署。核心机制：
 
-- 三个目录：`watchDir`（监视目录，:88）、`deployDir`（安装目录，:76）、`tempDir`（下载中转，:82），`watchEnabled` 默认 false——不开 watch 就只被动接收别人的部署；
+- 三个目录：`watchDir`（监视目录）、`deployDir`（安装目录）、`tempDir`（下载中转），`watchEnabled` 默认 false——不开 watch 就只被动接收别人的部署；
 - `WarWatcher`（ha/deploy/WarWatcher.java）周期扫描 watchDir，记录每个 war 的修改时间，识别新增/变更/删除；
-- 检测到变化后按块读取 war，包装成 `FileMessage`（ha/deploy/FileMessage.java）经集群发送；接收侧用 `FileMessageFactory`（ha/deploy/FileMessageFactory.java）按 `messageNumber` 重组（:100 的 msgBuffer、:210 的 writeMessage），落盘 tempDir 后安装；
+- 检测到变化后按块读取 war，包装成 `FileMessage`（ha/deploy/FileMessage.java）经集群发送；接收侧用 `FileMessageFactory`（ha/deploy/FileMessageFactory.java）按 `messageNumber` 重组（`msgBuffer` 收块、`writeMessage` 落盘），落盘 tempDir 后安装；
 - `processDeployFrequency` 默认 2，即每 2 个引擎后台处理周期扫描一次 watchDir；删除对应 `UndeployMessage`（ha/deploy/UndeployMessage.java），集群侧接受 `FileMessage` 或 `UndeployMessage` 两类消息。
 
 与一般应用部署流程的关系见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)。
@@ -234,7 +268,7 @@ sticky 负载均衡（mod_jk / mod_proxy / 独立 LB，参见 [Connector](/docs/
 
 集群版 SSO 阀 `ClusterSingleSignOn`（ha/authenticator/ClusterSingleSignOn.java，继承 `SingleSignOn` 实现 `ClusterValve` 与 `MapOwner`）把单点登录映射表放进 tribes 的 `ReplicatedMap`，使任一节点建立的 SSO 关联在其余节点可见；消息监听由 `ClusterSingleSignOnListener`（ha/authenticator/ClusterSingleSignOnListener.java）承担。单节点 SSO 与安全体系（Realm、认证阀链）的机制见 [Security](/docs/CS/Framework/Tomcat/Security.md)。
 
-## Common pitfalls
+## Common Pitfalls
 
 - **组播被云网络禁用**：公有云 VPC 常不支持 IGMP 组播，`McastService` 心跳发不出去会导致成员表互不可见（表现为各节点都认为自己是唯一成员）。换 `CloudMembershipService`（K8s/DNS provider）或静态成员列表，并考虑 `DomainFilterInterceptor` 隔离共用组播地址的多套集群。
 - **EncryptInterceptor 版本兼容**：默认 `AES/GCM/NoPadding`，但算法配置与密钥格式在 11.x 各小版本间有过破坏性变化（需按发布说明核对，另见 Version_Migration）。两侧节点算法/密钥/重放窗口不一致会直接互发失败。

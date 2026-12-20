@@ -4,14 +4,16 @@
 
 Tomcat 11 的 TLS 栈比多数旧文章描述的**窄得多**：连接器（Connector）之下只剩两条实现路线。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 1. **JSSE**：`org.apache.tomcat.util.net.jsse.*`，走 JDK 的 `SSLContext` / `SSLEngine`，是默认路线。
 2. **OpenSSL provider**：`org.apache.tomcat.util.net.openssl.*`，走 Java binding 调用 OpenSSL，通过 `sslImplementationName` 显式选择。
 
 两条路线共享同一个配置装配基类 `SSLUtilBase` 和同一套对象模型 `SSLHostConfig` / `SSLHostConfigCertificate`，差异被压到「实现 SPI」这一层。
 
-**「APR 时代」的资料整体失效**。APR/native 连接器在 Tomcat 10.1 起弃用、11 中彻底移除：coyote 里查不到任何 `Http11AprProtocol` 或 `AprEndpoint` 的 Java 实现，`net/` 目录剩下的端点只有 `NioEndpoint` 与 `Nio2Endpoint`（`tomcat-coyote-11.0.26/org/apache/tomcat/util/net/` 目录清单）。`AprLifecycleListener` 字样只在两处残留：`openssl/OpenSSLContext.java` 的注释，以及 `net/LocalStrings*.properties`、`catalina/core/LocalStrings*.properties` 里未清理的旧消息串（`aprListener.*` 现在只剩 FIPS 相关文案）。所以凡是讲 `APR` + `SSLProtocol` + `useSSLEngine`、或把 `tcnative` 当作性能必选项的文章，都需要按本篇重写。`docs/CS/Framework/Tomcat/Connector.md` 末尾的 APR 一节同属过时内容。
+**「APR 时代」的资料整体失效**。APR/native 连接器在 Tomcat 10.1 起弃用、11 中彻底移除：coyote 里查不到任何 `Http11AprProtocol` 或 `AprEndpoint` 的 Java 实现，`net/` 目录剩下的端点只有 `NioEndpoint` 与 `Nio2Endpoint`（`tomcat-coyote-11.0.26/org/apache/tomcat/util/net/` 目录清单）。`AprLifecycleListener` 字样只在两处残留：`openssl/OpenSSLContext.java` 的注释，以及 `net/LocalStrings*.properties`、`catalina/core/LocalStrings*.properties` 里未清理的旧消息串（`aprListener.*` 现在只剩 FIPS 相关文案）。所以凡是讲 `APR` + `SSLProtocol` + `useSSLEngine`、或把 `tcnative` 当作性能必选项的文章，都需要按本篇重写。[Connector](/docs/CS/Framework/Tomcat/Connector.md) 里保留的 APR 段落只作历史对照，不是可用能力。
 
-另一条影响全局的前提：**11 已移除 SecurityManager**，旧文里 `AccessController.doPrivileged` 包裹 TLS 初始化的叙述一律不成立。
+另一条影响全局的前提：**11 已移除 SecurityManager**，旧文里 `AccessController.doPrivileged` 包裹 TLS 初始化的叙述一律不成立。本篇事实基于 **Tomcat 11.0.26** 的 `tomcat-coyote` 与 `tomcat-util` 源码。
 
 ## Two implementation routes and SPI
 
@@ -236,7 +238,15 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 
 注意 `SSLHostConfig` 里**没有** `defaultSniProxy` 之类字段（全树检索无命中），「按 SNI 反代到别的上游」不是 Tomcat TLS 层的概念，别照抄其他服务器的说法。
 
-![TLS 的两条实现路线](img/tls-two-routes.svg)
+<div style="text-align: center;">
+
+![TLS 的两条实现路线](./img/tls-two-routes.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. TLS 的两条实现路线：JSSE 与 OpenSSL（后者随 APR 在 10.1 下线）。
+</p>
 
 图读法：上面是两条实现路线，左下是握手前的解析链，右列是这条链上三个硬边界。
 
@@ -314,7 +324,7 @@ public interface SSLSessionManager {
 | OCSP | JDK 安全属性为主 | 四个 cmd 直接下发 | `SSLUtilBase.java`、`OpenSSLContext.java` |
 | 配置语言 | 仅 Java 属性 | `OpenSSLConf` / `OpenSSLConfCmd` | `openssl/OpenSSLConf.java` |
 | 会话统计 | 走 JSSE 标准 API | `OpenSSLSessionStats` | `openssl/OpenSSLSessionStats.java` |
-| 不安全 renegotiation | 无对应项 | `insecureRenegotiation`，标为 OpenSSL 专有 | `SSLHostConfig.java,1522-1524` |
+| 不安全 renegotiation | 无对应项 | `insecureRenegotiation`，标为 OpenSSL 专有 | `SSLHostConfig.java` |
 | FIPS | 换外部 JSSE provider | 历史上经 `AprLifecycleListener` 的 FIPSMode 配置 | `catalina/core/LocalStrings*.properties` 残留 `aprListener.*FIPS*` 文案 |
 | 性能 | 受 JDK GC / 栈影响 | 传统上握手与批量吞吐更优，但要装 native | 经验结论，需自测 |
 
@@ -337,7 +347,7 @@ public interface SSLSessionManager {
 
 TLS 在 LB / Ingress 终结时，Tomcat 这一跳是**明文 HTTP**，于是 `isSecure()` 为 false、`HSTS` 判断失效、重定向回到 http、客户端证书彻底消失。必须补一个 Valve 从转发头恢复语义：`RemoteIpValve` 管 `X-Forwarded-For` / `X-Forwarded-Proto`，`SSLValve` 管证书头（并把剩余链按规则拆分）。详见 `docs/CS/Framework/Tomcat/Valve.md`。
 
-## Pitfalls
+## Common Pitfalls
 
 **多证书与 `type` 冲突**。`addCertificate()`（约 `SSLHostConfig.java`）有硬校验：
 
