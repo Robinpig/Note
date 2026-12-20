@@ -2,7 +2,9 @@
 
 Pi 的扩展用 `pi.on(event, handler)` 订阅 agent 生命周期事件，`on()` 返回取消订阅的函数。**真实事件名是 `tool_call` / `tool_result`**：`beforeToolCall` / `afterToolCall` 不是 `ExtensionAPI.on()` 的事件，而是 `packages/agent` 里 `AgentLoopConfig` 的底层 hook——`AgentSession` 把它们接到 `_beforeToolCall` / `_afterToolCall`，再分别转成 `tool_call` / `tool_result` 扩展事件。旧笔记说「`beforeToolCall`/`afterToolCall` 已不存在」方向对但归属说反了：它们一直存在，只是层级不同、不在扩展事件表里。
 
-这些事件对应 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) 两层的各钩子点（turn 边界、工具执行、结算）。本文是 v1.5.2（2026-11-10 发布，commit `b4afdddf`）中 `packages/coding-agent/src/core/extensions/types.ts` 里 `ExtensionEvent` 联合类型与 `ExtensionAPI.on()` 全部重载的**权威总表**；纠正了散落各页的旧事件名。handler 的通用签名为 `(event, ctx) => R | void`；不同事件对返回值的处理分六种组合模式（见下）。所有事件的精确 payload 字段都在 `types.ts`，下表只列关键字段与行为。
+这些事件对应 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) 两层的各钩子点（turn 边界、工具执行、结算）。本文是 **v1.10.0**（2026-12-11 发布，commit `23b38e60`）中 `packages/coding-agent/src/core/extensions/types.ts` 里 `ExtensionEvent` 联合类型与 `ExtensionAPI.on()` 全部重载的**权威总表**；纠正了散落各页的旧事件名。handler 的通用签名为 `(event, ctx) => R | void`；不同事件对返回值的处理分六种组合模式（见下）。所有事件的精确 payload 字段都在 `types.ts`，下表只列关键字段与行为。
+
+> 版本核验：v1.5.2 → v1.10.0 的 `ExtensionEvent` 联合成员与 `ExtensionAPI.on()` 重载**逐一比对无增删**——事件表在两版间稳定。`types.ts` 的 +121 行变化主要是新增 `PendingNamespace` / `ToolNamespace.aliases` / `getPendingNamespaces()` 等 codemode 相关类型（见 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)），不改变事件名与 handler 组合模式；唯需留意 `before_agent_start` 的 `systemPrompt` getter 在 v1.10 跟随模型切换（见下表与「最后覆盖型」一节）。
 
 ```sequence
 Title: 单次 turn 的事件流（生产路径）
@@ -492,6 +494,22 @@ packages/coding-agent/src/core/extensions/runner.ts：
 
 **最后覆盖型**在 `before_agent_start` 上体现为：`systemPromptOptions` 是原地修改（后续 handler 的 `event.systemPrompt` getter 会重新渲染当前 prompt），而返回 `systemPrompt` 会写入 `forceSystemPrompt`，后写覆盖先写。`cache_warming_decision` 同理，最后一个返回 action 的 handler 胜出。
 
+**v1.10 修复的陈旧模型 bug**：v1.9.1 起 system prompt 多了一个 `model` 段并随模型切换。但 `AgentSession` 传给 `emitBeforeAgentStart` 的 base options 原先是构建时快照——切换模型（`/model` / `cycleModel` / 扩展调用）后再跑 agent，`event.systemPrompt` 与 `ctx.getSystemPrompt()` 会渲染出**上一个模型的 model 段**。v1.10 改成在 emit 前用 `_currentBaseSystemPromptOptions()` 现场刷新 `model`：
+
+```typescript
+	/**
+	 * The live base prompt options, set to name the model the next request goes to. A model switch does not rebuild
+	 * them, so `before_agent_start` and `getSystemPromptOptions()` would otherwise show the model of the last rebuild,
+	 * and a prompt an extension builds from them would send it.
+	 */
+	private _currentBaseSystemPromptOptions(): NormalizedBuildSystemPromptOptions {
+		this._baseSystemPromptOptions.model = this._promptModel();
+		return this._baseSystemPromptOptions;
+	}
+```
+
+随后 `emitBeforeAgentStart(trigger, this._currentBaseSystemPromptOptions())`（`agent-session.ts`）。因此**扩展在 `before_agent_start` 里读到/基于 `event.systemPrompt` 拼出的 prompt，现在带的是下一个请求真正要用的模型**——写扩展时可依赖这个 getter 反映当前模型，不必自己再查一次 registry。
+
 packages/coding-agent/src/core/extensions/runner.ts：
 
 ```typescript
@@ -614,6 +632,14 @@ packages/coding-agent/src/core/extensions/runner.ts：
 
 `session_start` → `resources_discover` → （`project_trust` 视情况）→ `before_agent_start` → `agent_start` → `turn_start` → `context`/`context_with_system` → `before_provider_*` → `provider_stream_event` → `after_provider_response` → `message_*` → `tool_execution_*`/`tool_call`/`tool_result` → `turn_end`（可续跑）→ … → `agent_before_settle` → `agent_settled`；退出时 `session_shutdown`（需幂等）。
 
+## Corrections
+
+| 常见误述 / 旧结论 | v1.10.0 源码事实 |
+| :--- | :--- |
+| v1.6→v1.10 新增或删除了若干扩展事件，事件表需重列 | `ExtensionEvent` 联合成员与 `ExtensionAPI.on()` 重载逐成员比对两版**完全一致**，无需增删；`types.ts` 的扩行来自 `PendingNamespace` 等 codemode 类型 |
+| `before_agent_start` 的 `event.systemPrompt` / `ctx.getSystemPrompt()` 可能渲染出切换前的旧模型段 | v1.10 修：emit 前用 `_currentBaseSystemPromptOptions()` 现场刷新 `model`，getter 反映下一请求真正要用的模型 |
+| `api.on()` 与 `event-bus.ts` 的 `on()` 是同一套实现 | 不同：扩展事件由 `ExtensionRunner` 读 `extension.handlers` Map 分发，event-bus 是独立 EventEmitter；v1.10 给 loader 的 `events:<channel>` 订阅包了 `reportingHandler`，异常走 `emitError` 不再 `console.error` 画花 TUI |
+
 ## Links
 
 - [Extensions：扩展体系](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)
@@ -625,8 +651,9 @@ packages/coding-agent/src/core/extensions/runner.ts：
 
 ## References
 
-- [pi/types.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/extensions/types.ts) — `ExtensionEvent` 联合类型与 `ExtensionAPI.on()` 全部重载（权威事件清单）
-- [pi/runner.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/extensions/runner.ts) — 六种返回值处理模式的实际实现
-- [pi/event-bus.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/event-bus.ts) — 独立的内部 EventEmitter 总线
-- [pi/agent.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/agent/src/agent.ts) — `AgentLoopConfig` 的 `beforeToolCall` / `afterToolCall` hook
-- [pi/extensions.md](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/extensions.md) — 扩展作者文档
+- [pi/types.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — `ExtensionEvent` 联合类型与 `ExtensionAPI.on()` 全部重载（权威事件清单）
+- [pi/runner.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/runner.ts) — 六种返回值处理模式的实际实现
+- [pi/event-bus.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/event-bus.ts) — 独立的内部 EventEmitter 总线
+- [pi/agent.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent.ts) — `AgentLoopConfig` 的 `beforeToolCall` / `afterToolCall` hook
+- [pi/agent-session.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — `_currentBaseSystemPromptOptions()` 的 model 段修复
+- [pi/extensions.md](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/extensions.md) — 扩展作者文档

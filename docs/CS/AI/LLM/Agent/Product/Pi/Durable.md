@@ -1,8 +1,8 @@
 ## Introduction
 
-`@earendil-works/pi-durable`（源码 `packages/durable`，v1.5.2）是 Pi 的**持久化 Agent 执行框架**：在单一 `Storage` 后端之上建立 `Session` 内核，再叠一个 `Harness` 作为「耐执行（durable）」的 Agent 引擎。设计目标是把一次 Agent 运行（多轮对话、工具调用、压缩、任务依赖）的全部状态落到可持久化存储里，进程崩溃后能从中恢复。
+`@earendil-works/pi-durable`（源码 `packages/durable`，v1.10.0）是 Pi 的**持久化 Agent 执行框架**：在单一 `Storage` 后端之上建立 `Session` 内核，再叠一个 `Harness` 作为「耐执行（durable）」的 Agent 引擎。设计目标是把一次 Agent 运行（多轮对话、工具调用、压缩、任务依赖）的全部状态落到可持久化存储里，进程崩溃后能从中恢复。
 
-有一层关系必须先摆正：**pi-durable 是独立于 coding-agent 的实验性运行时**。它的 `package.json` 依赖 `chord` / `pi-ai` / `pi-codemode` / `pi-schema` / `pi-telemetry`，**coding-agent 并不依赖它**；现役 coding-agent 有自己的 `SessionManager`，durable 的 `Harness` + 三个内置任务尚未进入其生产主循环。本页按 v1.5.2（commit `b4afdddf`）源码核验，重点放在「分层契约」——每一层都是可替换的后端或可被继承扩展的内核。
+有一层关系必须先摆正：**pi-durable 是独立于 coding-agent 的实验性运行时**。它的 `package.json` 依赖 `chord` / `pi-ai` / `pi-codemode` / `pi-schema` / `pi-telemetry`，**coding-agent 并不依赖它**；现役 coding-agent 有自己的 `SessionManager`，durable 的 `Harness` + 三个内置任务尚未进入其生产主循环。本页按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验，重点放在「分层契约」——每一层都是可替换的后端或可被继承扩展的内核。v1.10 在任务层新增了「信号唤醒」、在 `FileSystem` 面新增了后台模糊搜索与目录 fsync（见下文）。
 
 ## Layer Overview
 
@@ -50,7 +50,7 @@ digraph durable {
 
 ### Backends
 
-v1.5.2 主包直接实现五种后端，类名可从源码逐一核对（`src/storage/`）：
+v1.10.0 主包直接实现以下后端（六个类，含 Cloudflare 变体），类名可从源码逐一核对（`src/storage/`）：
 
 | 后端 | 类名 | 说明 |
 | :--- | :--- | :--- |
@@ -129,7 +129,36 @@ export const BUILTIN_TASKS: readonly AnyTask[] = [GenerationTask, ToolTask, Comp
 - **ToolTask**：执行一次工具调用（嵌套调用也走这套任务，权限检查不漏底）。
 - **CompactionTask**：把上下文压缩成摘要，控制上下文长度。
 
-`createRegistry()` 先装内置三任务，扩展（`Extension`）可追加自己的任务 / 工具 / 提示段（section），但任务名冲突会抛错，`instructions` section key 被保留给 Agent 指令。这把「Agent 能力 = 内置任务 + 扩展任务」的设计落在可执行契约上。
+`createRegistry()` 先装内置三任务，扩展（`Extension`）可追加自己的任务 / 工具 / 提示段（section），但任务名冲突会抛错，`instructions` section key 被保留给 Agent 指令。这把「Agent 能力 = 内置任务 + 扩展任务」的设计落在可执行契约上。v1.10 对 section key 放宽了校验：非空的 key 只要不保留、不重复即可；带 `tag` 的 section 才要求 key 是合法标签名（`/^[a-z][a-z0-9_-]*$/`），因为它的文本会被 `<key>…</key>` 包起来。
+
+### Task Signals and Wake Reasons（v1.10 新增）
+
+v1.10 给任务状态机补上「信号唤醒」：任务可以 `sleep` 在一组 `SignalKey` 上，别的任务/提交 settle 时用 `runtime.signal(taskId, token, key, value)` 投递一个带 schema 的值；没被任何 wake 消费过的值会唤醒睡眠中的任务。于是 `sleeping` 状态从「只有截止时间」变成「截止时间或信号，先到者为准」：
+
+```typescript
+		/**
+		 * Parked without an invocation until the Harness clock reaches `until`, in milliseconds on the
+		 * `HarnessOptions.now` clock, or one of `signals` holds a value no wake used, whichever comes first; then resumes
+		 * at `checkpoint`. Needs `until` or a non-empty `signals`. An abort mark does not wait for it.
+		 */
+		readonly status: "sleeping";
+		readonly checkpoint: S;
+		readonly until?: number;
+		readonly signals?: readonly SignalKey<unknown>[];
+		readonly outcome?: never;
+```
+
+任务的 `running` / `pending` 状态多了一个可选的 `wake?: WakeReason`，记住**这次为何被唤醒**——`time`（睡到点）/ `expired`（截止早于任何信号）/ `signal`（某个 key 的值，用 `readSignal()` 读）/ `tasks`（等待的某几个任务 terminal）。它保留在任务提交下一个 checkpoint 或再次 park 之前：
+
+```typescript
+export type WakeReason =
+	| { readonly reason: "time" }
+	| { readonly reason: "expired" }
+	| { readonly reason: "signal"; readonly signal: string; readonly key: string }
+	| { readonly reason: "tasks"; readonly ended: readonly TaskId[] };
+```
+
+等待策略 `JoinPolicy` 也从 `failFast` / `allSettled` 增加第三种 `any`（`on` 中任一任务 terminal 就恢复，不必全部结束）。`runtime` 相应增加 `readSignal(token, key)`（读已提交、迁移到 token 版本的值）与 `signal(...)`（投递值）。**Why This Shape**：纯定时睡眠无法表达「等另一个任务给我结果」这种依赖，此前只能轮询或把所有等待摊成 `waitForIdle`；把信号做成带 token/schema 的持久化值并让唤醒原因入状态，任务可以「睡在一个具名邮箱上」、醒来时确切知道自己被谁唤醒，且这一切都走已提交的 checkpoint/wake 语义、崩溃后照常重放——与 durable「一切状态可重放」的核心契约一致。
 
 ## Documents and Entries
 
@@ -169,6 +198,25 @@ export interface ExecutionEnv extends FileSystem, Shell {}
 
 本地实现 `NodeExecutionEnv` **也在 durable**（`src/env/node.ts`，`implements ExecutionEnv`），直接走进程内系统调用；`index.ts` 另给出抽象与远端协商工具（`rangeDecoder` / `StreamDecoder` / `LineScanner`），正是 `pi-env` 的远端 daemon 实现的那套接口。
 
+v1.10 给 `FileSystem` 面加了两个能力（都是可选/新增，不破坏既有实现）：
+
+- `flushDir(path, context)`：把目录里的增删改名 fsync 到盘（POSIX 用 `O_DIRECTORY` 只读打开后 fsync，Windows 用 `FlushFileBuffers`），只管本目录、不管父目录——调用方新建了目录还要各自 flush 其父目录。此前只有 `flushFile`，目录项变更在掉电后不保证存活。
+- `openFileSearch?(path, options, context)`：可选的**后台模糊文件搜索**（fzf 式匹配），供补全用；walk 在后台跑到完成或关闭，每次 `query(text)` 对已扫描到的条目排序（文件名命中优先于路径命中），返回带 `marks`（高亮偏移）的 `FileSearchMatch`。远处旧 daemon 不支持时以 `not_supported` 失败。
+
+```typescript
+	/**
+	 * Optional: a fuzzy search for files and directories below a directory, for completion. Fails with `not_supported`
+	 * when the environment cannot search right now (an older remote daemon).
+	 */
+	openFileSearch?(
+		path: string,
+		options: FileSearchOptions | undefined,
+		context: Context,
+	): Promise<Result<FileSearch, FileError>>;
+```
+
+**Why This Shape**：把「补全用的模糊搜索」做成 Env 的可选面而非宿主内建，让本地与远端 daemon 用同一套接口——本地直接扫盘、远端在 daemon 侧边扫边返回；旧 daemon 缺这个方法就自然降级，不必升级协议。`flushDir` 补齐了持久化的最后一环：文件内容的 fsync 早就有，但工程里「新建文件」是否真的落盘取决于目录项，目录 fsync 让 rename/create 的持久性有明确契约。
+
 > 关键衔接：同一个 `ExecutionEnv` 接口，本地后端走进程内调用、远端后端走 daemon RPC。工具的远端 `operations` 与远程执行最终都落到这一层——`pi-env` 的 `RemoteExecutionEnv` 实现的就是 durable 的 `ExecutionEnv`。这两条接缝分别在 Tools 与 Env 两篇展开。
 
 ## Integration with coding-agent
@@ -182,10 +230,19 @@ export interface ExecutionEnv extends FileSystem, Shell {}
 - **四层可替换架构**：Storage（多后端）→ Session（单变更线内核）→ Harness（耐执行引擎）→ Tasks/Docs/Env（构件）。
 - **Storage** 是原子边界，后端含 `MemoryStorage` / `SqliteStorage` / `IndexedDbStorage` / `JsonlStorage` / `StoreStorage`；SQLite 与 Store 后端基于 `chord`。
 - **Session** 绑定单一后端，用 `#tail` Promise 链串行化所有写入，经 `CachedStorage` 的 `Lru` 淘汰缓存，按令牌做类型化文档寻址。
-- **Harness** 继承 Session，以 `pi.generation` / `pi.tool` / `pi.compaction` 三个不可移除的内置任务驱动 Agent 运行。
+- **Harness** 继承 Session，以 `pi.generation` / `pi.tool` / `pi.compaction` 三个不可移除的内置任务驱动 Agent 运行；v1.10 新增信号唤醒（`signal` / `readSignal` / `WakeReason`）、`JoinPolicy: "any"`。
 - **EntryRecord** 无 parent 字段；`head` / `edits` 表达上下文边界，fork 来源记在 `ConversationRecord.parent`。
-- **ExecutionEnv** 定义在 durable 的 `src/env/index.ts`，`NodeExecutionEnv` 也在 durable；远端实现见 `pi-env`。
+- **ExecutionEnv** 定义在 durable 的 `src/env/index.ts`，`NodeExecutionEnv` 也在 durable；v1.10 的 `FileSystem` 增加 `flushDir` 与可选 `openFileSearch`；远端实现见 `pi-env`。
 - 生产 coding-agent 暂未采用 durable 的 Harness，但 env 抽象已被远程执行链路复用。
+
+## Corrections
+
+| 常见误述 / v1.5.2 旧结论 | v1.10.0 源码事实 |
+| :--- | :--- |
+| 任务只能睡到截止时间（sleeping 只有 `until`） | v1.10 `until?` 变可选、新增 `signals?`；`WakeReason` 记下 `time`/`expired`/`signal`/`tasks` 四种唤醒原因 |
+| 等待策略只有 `failFast` / `allSettled` | 新增 `any`：等待集合里任一任务 terminal 即恢复 |
+| `FileSystem` 只能 flush 文件内容 | v1.10 新增 `flushDir`（目录项 fsync）；另有可选 `openFileSearch` 供后台模糊搜索，旧 daemon 以 `not_supported` 降级 |
+| 主包实现「五种」存储后端 | v1.10 实为六个类（`MemoryStorage` / `SqliteStorage` / `openDurableObjectSqliteStorage` / `IndexedDbStorage` / `JsonlStorage` / `StoreStorage`），后文表格已列全 |
 
 ## Links
 
@@ -197,9 +254,11 @@ export interface ExecutionEnv extends FileSystem, Shell {}
 
 ## References
 
-- [earendil-works/pi · packages/durable（v1.5.2）](https://github.com/earendil-works/pi/tree/v1.5.2/packages/durable)
-- [BUILTIN_TASKS 定义（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/durable/src/harness/registry.ts)
-- [Session #tail 变更线（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/durable/src/session/session.ts)
-- [CachedStorage Lru（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/durable/src/session/cached-storage.ts)
-- [EntryRecord 字段（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/durable/src/types.ts)
-- [ExecutionEnv 接口（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/durable/src/env/index.ts)
+- [earendil-works/pi · packages/durable（v1.10.0）](https://github.com/earendil-works/pi/tree/v1.10.0/packages/durable)
+- [BUILTIN_TASKS 定义（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/harness/registry.ts)
+- [Task 状态与 WakeReason（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/types.ts)
+- [Signals（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/signals.ts)
+- [Session #tail 变更线（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/session/session.ts)
+- [CachedStorage Lru（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/session/cached-storage.ts)
+- [EntryRecord 字段（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/types.ts)
+- [ExecutionEnv 接口（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/src/env/index.ts)

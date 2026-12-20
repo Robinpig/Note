@@ -1,5 +1,7 @@
 # Pi Auth and Images
 
+> 版本基线：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验；结论以源码为准。v1.7 的图像生成选项、v1.9 的 Google AI Ultra 登录与 Radius 成员资格变化已织入下文。
+
 ## Introduction
 
 `pi-ai` 的鉴权不是「从环境变量读一个 key」这么短。它有一套 provider 中立的凭据契约（`CredentialStore` / `AuthResult`）、一套优先级明确的解析函数（`resolveProviderAuth`），以及一个把 OAuth 流程代码切出去按需加载的打包策略。图像生成则完全另一条支路：独立模型类型、独立 API 注册表、不复用 chat 的流式事件。理解两者有助于看清 `pi-ai` 的边界——它只定义契约与注册机制，持久化与交互由上层应用注入。
@@ -85,7 +87,7 @@ if (typeof process !== "undefined" && (process.versions?.node || process.version
 
 ## Lazy OAuth Flow Loading
 
-订阅型 provider（Anthropic、OpenAI Codex/ChatGPT、GitHub Copilot、OpenRouter、Kimi Coding、Meta、xAI、Radius）的 OAuth 流程不在主入口静态导入。`lazy-oauth.ts` 用字面量动态 import 注册 loader，注释解释了为什么必须是字面量：**esbuild 的 splitting / Chord worker base 只能跟随字面量动态 import 拆 chunk；变量 specifier 会退化成从 pi-ai 自己的文件加载**：
+订阅型 provider（Anthropic、OpenAI Codex/ChatGPT、GitHub Copilot、Google AI Ultra、OpenRouter、Kimi Coding、Meta、xAI、Radius）的 OAuth 流程不在主入口静态导入。`lazy-oauth.ts` 用字面量动态 import 注册 loader，注释解释了为什么必须是字面量：**esbuild 的 splitting / Chord worker base 只能跟随字面量动态 import 拆 chunk；变量 specifier 会退化成从 pi-ai 自己的文件加载**。v1.10.0 的 loader 表比 v1.5.2 多了两项：`googleAiUltra`（v1.9.0 新增，需要一个宿主自带 OAuth client 作参数）和 `radius` 的参数化注册（v1.9.1 起传成员资格/网关选项）：
 
 ```ts
 export function registerLazyOAuthFlows(): void {
@@ -94,11 +96,19 @@ export function registerLazyOAuthFlows(): void {
 		openaiCodex: async () => (await import("./auth/oauth/openai-codex.ts")).openaiCodexOAuth,
 		openaiChatGPT: async () => (await import("./auth/oauth/openai-chatgpt.ts")).openaiChatGPTOAuth,
 		githubCopilot: async () => (await import("./auth/oauth/github-copilot.ts")).githubCopilotOAuth,
+		googleAiUltra: async (client) =>
+			(await import("./auth/oauth/google-ai-ultra.ts")).createGoogleAiUltraOAuth(client),
 		openrouter: async () => (await import("./auth/oauth/openrouter.ts")).openRouterOAuth,
 		kimiCoding: async () => (await import("./auth/oauth/kimi-coding.ts")).kimiCodingOAuth,
+		// ...
+		radius: async (options) => (await import("./auth/oauth/radius.ts")).createRadiusOAuth(options),
+	});
+}
 ```
 
 浏览器构建明确**不得**导入这个模块——这些 flow 是 Node-only。这与 [MCP](/docs/CS/AI/LLM/Agent/Product/Pi/MCP.md) 里「PKCE 走 WebCrypto」形成对比：MCP 客户端刻意保持跨运行时，模型 OAuth 则用了 Node 特性换取打包体积。
+
+**Google AI Ultra 登录（v1.9.0）** 尤其特殊：它不是 Pi 打包好的通用 client，而是 Google 专门批给 Pi 的 `Desktop app` OAuth client（`PI_GOOGLE_AI_ULTRA_CLIENT` 在 `coding-agent/src/core/client-identity.ts`，client secret 按 RFC 8252 公开），因此 `google-ai-ultra` Provider 不进 `builtinProviders()`（见 [Providers](/docs/CS/AI/LLM/Agent/Product/Pi/Providers.md)）；fork 必须注册自己的 client 才能用。`lazyOAuth` 的 loader 收到这个 client 参数后才惰性加载 Node-only 的 flow 代码。Radius 登录则从「固定网关」升级为按 memberships 选择网关/账户（`radiusProvider` 的 `gateway` 选项），loader 因此也改成接 `(options)` 参数。这两处是 v1.5.2 笔记里没有的分支。
 
 ## Images: A Separate API Registry
 
@@ -122,6 +132,73 @@ function wrapGenerateImages<TOptions extends ImagesOptions>(
 
 `sourceId` 记录了 provider 来源，用于内置注册与用户/扩展注册的覆盖判定。图像调用是一次性 `Promise<AssistantImages>`，没有 `start/delta/end` 生命周期——这是它与 chat 支路最根本的形态差异，也解释了为什么 provider 组合里的扩展钩子只对 chat 模型生效。
 
+## Image Generation Options (v1.7.0)
+
+v1.7.0 给图像支路补上了生成参数：`models.generateImages()` 可以在第三参传 `{ aspectRatio, size }`，这两个字段是**跨 Provider 中立**的，原样下发给具体图像 API（`packages/ai/src/types.ts`，v1.10.0 原文）：
+
+```ts
+export interface ImagesOptions extends ProviderRequestOptions<ImageModel<ImageApi>> {
+	/** Desired aspect ratio, e.g. `"1:1"`, `"16:9"`, `"4:3"`, `"9:16"`. Sent to the provider unchanged; supported values depend on the model. */
+	aspectRatio?: string;
+	/** Desired resolution, e.g. `"1K"`, `"2K"`, `"4K"`. Sent to the provider unchanged; supported values depend on the model. */
+	size?: string;
+```
+
+各图像 API 自己决定如何映射：`openrouter-images.ts` 把 `aspectRatio` 映射成 `aspect_ratio`、`size` 映射成 `resolution`；`openrouter-chat-images.ts` 则用 `image_size`；Pi 自己的 `pi-image.ts`（Radius 走这条）把两个字段连同 `sessionId`/`metadata` 原样写进 wire body：
+
+```ts
+	const wireOptions: PiImageRequest["options"] = {
+		...(options?.aspectRatio !== undefined ? { aspectRatio: options.aspectRatio } : {}),
+		...(options?.size !== undefined ? { size: options.size } : {}),
+		...(options?.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
+		...(options?.metadata !== undefined ? { metadata: options.metadata } : {}),
+	};
+```
+
+codemode 脚本里的 `models.generateImages()` 也支持这两个选项（v1.7.0 起）：`coding-agent/src/extensions/codemode/execute.ts` 对第三参做严格校验——只认 `aspectRatio` / `size`，未知键直接报错以防止把 `apiKey` 之类的请求字段误传进去：
+
+```ts
+type CodemodeImagesOptions = Pick<ImagesOptions, "aspectRatio" | "size">;
+
+const IMAGES_OPTION_KEYS = new Set(["aspectRatio", "size"]);
+
+/** Validate optional generation options from a script; unknown keys throw, so typos and request fields such as `apiKey` never pass silently. */
+function checkImagesOptions(options: unknown): CodemodeImagesOptions | undefined {
+	if (options === undefined || options === null) return undefined;
+	const fail = (problem: string) =>
+		new Error(
+			`models.generateImages() ${problem}. Expected options: { aspectRatio?, size? }. See "Generate images" in ${CODEMODE_DOCS_PATH}.`,
+		);
+	if (typeof options !== "object" || Array.isArray(options)) {
+		throw fail(`expects an options object as its third argument, got ${describeValue(options)}`);
+	}
+	const record = options as Record<string, unknown>;
+	const unknownKey = Object.keys(record).find((key) => !IMAGES_OPTION_KEYS.has(key));
+	if (unknownKey !== undefined) throw fail(`does not accept options.${unknownKey}`);
+```
+
+调用时把校验后的选项、`signal` 和 `sessionId` 一起交给 `models.generateImages()`，并统计脚本生成但未 `image()` 展示的图片块：
+
+```ts
+		"models.generateImages": (args, { signal }) => {
+			const [, , rawOptions] = args as unknown[];
+			return runModelCall(
+				"models.generateImages",
+				"image",
+				args as unknown[],
+				(context) => ({ context: checkImagesContext(context), options: checkImagesOptions(rawOptions) }),
+				async (resolved, { context, options }) => {
+					const result = await models.generateImages(resolved, context, {
+						...options,
+						signal,
+						...(sessionId ? { sessionId } : {}),
+					});
+					addGeneratedImages(result.output.filter((block) => block.type === "image").length);
+					return result;
+```
+
+**Why This Shape**：生成参数放在 `ImagesOptions` 而不是塞进 `ImagesContext`，是因为比例/分辨率是**这一次生成的意图**，与输入内容无关；用字符串而非枚举，是为了让新模型的新取值（`4K` 之类）无需改 SDK 就能透传。codemode 侧宁可严格报错也不静默丢弃未知键，是因为脚本里的一个拼写错误（写成 `imageSize`）原本会被忽略、生成出的图却不是想要的尺寸——在一次性、无 delta、无法中途纠正的图像调用里，这种错误只能在发起前拦住。Radius 的图像模型（`RADIUS_IMAGE_MODELS`）走 `pi-image` 支路，因而同样受益于这两个选项。
+
 ## Corrections
 
 | 常见误述 | 源码事实 |
@@ -132,6 +209,10 @@ function wrapGenerateImages<TOptions extends ImagesOptions>(
 | OAuth flow 全部打进主 bundle | 通过字面量动态 import 拆成按需 chunk；浏览器构建禁止导入该注册模块 |
 | 图像生成复用 chat 的流式事件 | 独立 `ImageModel` / API 注册表，一次性返回，无 delta 生命周期 |
 | 同一个 credential store 能被并发刷新 | `InMemoryCredentialStore` 按 provider 用 promise 链串行化写操作 |
+| 图像生成的比例/分辨率是 Provider 专属字段 | `aspectRatio` / `size` 是 v1.7.0 起 `ImagesOptions` 的中立字段，各 API 自行映射到 `aspect_ratio` / `image_size` / `resolution` 等 |
+| codemode 脚本能传任意图像请求字段 | `checkImagesOptions()` 只认 `aspectRatio` / `size`，未知键直接报错 |
+| Google AI Ultra 用 Pi 内置 OAuth client 自动登录 | 需宿主自带 Google `Desktop app` client 作参数，不进 `builtinProviders()`；fork 必须注册自己的 client |
+| Radius 登录网关固定不变 | v1.9.1 起 `radiusProvider` 按 memberships/网关选项参数化，OAuth loader 改为接 `(options)` |
 
 ## Links
 
@@ -143,8 +224,12 @@ function wrapGenerateImages<TOptions extends ImagesOptions>(
 
 ## References
 
-- [Provider 鉴权解析（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/auth/resolve.ts)
-- [凭据存储契约与内存实现（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/auth/credential-store.ts)
-- [环境变量 API key（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/env-api-keys.ts)
-- [惰性 OAuth flow（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/lazy-oauth.ts)
-- [图像 API 注册表（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/ai/src/images-api-registry.ts)
+- [Provider 鉴权解析（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/auth/resolve.ts)
+- [凭据存储契约与内存实现（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/auth/credential-store.ts)
+- [环境变量 API key（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/env-api-keys.ts)
+- [惰性 OAuth flow（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/lazy-oauth.ts)
+- [Google AI Ultra 登录（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/auth/oauth/google-ai-ultra.ts)
+- [图像 API 注册表（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/images-api-registry.ts)
+- [图像生成选项 ImagesOptions（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts)
+- [pi-image 图像支路（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/api/pi-image.ts)
+- [codemode 图像调用校验（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/extensions/codemode/execute.ts)

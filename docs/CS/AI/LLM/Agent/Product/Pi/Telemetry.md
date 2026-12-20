@@ -1,6 +1,8 @@
 ## Introduction
 
-`pi-telemetry` 常被误读成「Pi 自带的 OpenTelemetry 封装」，其实它**没有任何 exporter、没有全局 current-span、也不依赖任何后端**：它只定义一套厂商中立的 span / metric 契约，附一个内存参考适配器、一个 noop 上下文、类型化 schema 工具和渲染器。应用可以把它桥到 OpenTelemetry / Sentry / 日志，也可以完全不用。本页按 v1.5.2（commit `b4afdddf`）源码核验。
+> 版本锚点：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验。`pi-telemetry` 包本身与 v1.5.2 源码一致（仅版本号/CHANGELOG 变化）；v1.7.0 移除的是 coding-agent 侧的**安装遥测**，不是这个包——两者别混为一谈，详见下文 Corrections。
+
+`pi-telemetry` 常被误读成「Pi 自带的 OpenTelemetry 封装」，其实它**没有任何 exporter、没有全局 current-span、也不依赖任何后端**：它只定义一套厂商中立的 span / metric 契约，附一个内存参考适配器、一个 noop 上下文、类型化 schema 工具和渲染器。应用可以把它桥到 OpenTelemetry / Sentry / 日志，也可以完全不用。
 
 三个先摆正的事实：① `startSpan()` 用**回调**持有 span 生命周期，没有公开的 `end()`；② schema 只在**编译期**约束名字与属性，`defineTelemetrySchema()` 是恒等函数、运行时零校验；③ noop 不是「记录后丢弃」，而是**共享的冻结空对象**，连参数都不读。
 
@@ -226,6 +228,30 @@ function createCase(
 
 套件覆盖能力身份（root / 子 span / 提取的父 / inert span）、同步单次回调、返回值与拒绝值身份、自动与显式状态、属性合并、事件顺序、结算后惰性、嵌套与并发父子关系、links；夹具提供 `propagation` / `metrics` 时追加 JSON roundtrip、多跳传播、未知 carrier 回退、测量顺序与 exemplar 检查。它**不测畸形输入、也不要求吞掉后端异常**。注意 testing 子路径用 Node 的 assertion API，根包保持运行时中立——这是它独立导出的原因，Pi 自己也用这套套件验证 `InMemoryTelemetryContext`。
 
+## Install Telemetry Removed (v1.7.0)
+
+有一个容易和本包混淆的东西：coding-agent 过去有一套**安装遥测**——首次运行时向 `https://pi.dev/api/report-install` 发一个 POST，报告版本号；受 `enableInstallTelemetry` 设置控制，并可用环境变量 `PI_TELEMETRY=0/1` 覆盖。它与 `pi-telemetry` 的 span/metric 契约**完全无关**：前者是一次性 HTTP 上报，后者是进程内可插拔契约，只是名字里都有「telemetry」。
+
+v1.7.0 把这套安装遥测**整体移除**：`/api/report-install` 请求、`enableInstallTelemetry` 设置项（`settings-defaults.ts` / `settings-schema.ts` / `settings-selector.ts`）、`PI_TELEMETRY` 环境变量、`core/telemetry.ts` 的 `isInstallTelemetryEnabled()`、`client-identity.ts` 里按开关决定 `attribution` 的逻辑，以及 interactive 模式的 `reportInstallTelemetry()` 全部删除。v1.10.0 全文 grep 这些标识已无任何命中。现在的 client identity 无条件带 attribution（v1.10.0 `core/client-identity.ts`）：
+
+```ts
+/**
+ * How pi's requests identify it to providers: a detailed `User-Agent` with pi's version, and attribution to pi as a
+ * CLI agent.
+ */
+export function getClientIdentity(): ClientIdentity {
+	return {
+		userAgent: "detailed",
+		version: VERSION,
+		attribution: PI_ATTRIBUTION,
+	};
+}
+```
+
+注意区分范围：**被删的是 coding-agent 的安装上报，`pi-telemetry` 包本身（契约 + memory/noop renderer + testing 一致性套件）在 v1.10.0 原样保留，本文下面讲的所有 span/metric 机制都仍然成立**。
+
+**Why This Shape**：安装上报是「产品首次运行统计」，与运行时的类型化遥测契约是两种不同关注点——它引入了一个默认开启的外发网络请求和一项需要用户关闭的设置。移除它降低了默认隐私面，而由于两者代码路径本就分离（一个在 interactive 启动流程，一个在独立 workspace 包），删除安装遥测不需要动 `pi-telemetry` 一行代码。
+
 ## Corrections
 
 | 常见误述 | 源码事实 |
@@ -237,6 +263,8 @@ function createCase(
 | `findMetrics()` 返回聚合计数器 | 内存实现每条测量映射为 `count:1` 行；聚合是 SQLite 适配器的行为 |
 | `endAttributes` 是独立的结束阶段数据 | 只是完成时的可选补充，落进同一个属性 bag，不负责结算 |
 | 指标属性可以带 request ID 做高基数分析 | `TelemetryMetricAttributeDefinition.cardinality` 只允许 `"low"`，注释明确策略不因省略注解而放宽 |
+| v1.7.0 移除安装遥测 = `pi-telemetry` 包被删/失效 | 被删的是 coding-agent 的 `/api/report-install` 上报、`enableInstallTelemetry`、`PI_TELEMETRY`；`pi-telemetry` 包本身在 v1.10.0 原样保留、机制不变 |
+| v1.10.0 仍可用 `PI_TELEMETRY` 关闭上报 | 该环境变量及配套设置已整体移除；client identity 现无条件带 `PI_ATTRIBUTION` |
 
 ## Links
 
@@ -249,9 +277,10 @@ function createCase(
 
 ## References
 
-- [pi-telemetry README（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/telemetry/README.md)
-- [契约与类型化 schema（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/telemetry/src/index.ts)
-- [指标契约（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/telemetry/src/metrics.ts)
-- [内存参考适配器（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/telemetry/src/memory.ts)
-- [noop 上下文（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/telemetry/src/noop.ts)
-- [渲染器（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/telemetry/src/render.ts)
+- [pi-telemetry README（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/README.md)
+- [契约与类型化 schema（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/src/index.ts)
+- [指标契约（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/src/metrics.ts)
+- [内存参考适配器（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/src/memory.ts)
+- [noop 上下文（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/src/noop.ts)
+- [渲染器（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/src/render.ts)
+- [client-identity.ts — 安装遥测移除后的无条件 attribution（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/client-identity.ts)

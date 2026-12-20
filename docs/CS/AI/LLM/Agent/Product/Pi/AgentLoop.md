@@ -1,6 +1,6 @@
-> 版本基线：v1.5.2（commit `b4afdddf`，2026-11-10 发布）。全部结论以本地 `E:/Projects/pi-1.5.2` 该 tag 源码逐函数核验，结论以代码为准、非以文档为准。
-
 ## Introduction
+
+> 版本锚点：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验；结论以源码为准，历史沿革（如 v1.5.2 的旧行为）另行标注。
 
 Pi 把 agent 主循环拆成**有状态的外壳**与**无状态的核心循环**两层：生产路径是 `coding-agent/core` 的 `AgentSession`（外层，负责压缩/重试/排队/结算）驱动 `pi-agent-core` 的 `Agent`（内层 `runLoop`，只管一轮轮的"生成→工具→回填"）。这个切分是理解 Pi 全部机制的骨架——工具批次、steering/follow-up、压缩插入点都落在这两层的接缝上。
 
@@ -172,6 +172,41 @@ async function failToolCallsFromTruncatedMessage(
 
 终止也受工具结果影响：`shouldTerminateToolBatch` 要求整批每一个 result 都 `terminate===true` 才早停；`beforeToolCall` 的 block 也能带 terminate 参与这个"全体一致"规则。工具集本身是可声明变更的一等公民——`context.tools` 是"运行时能执行什么"，transcript 的 system message 才是"模型能调用什么"，`declareToolChanges` 每次请求前把差异写成 `toolsAdded`/`toolsRemoved` 注入，重放始终还原为 `context.tools`。详见 [Tools](/docs/CS/AI/LLM/Agent/Product/Pi/Tools.md) 与 [Events](/docs/CS/AI/LLM/Agent/Product/Pi/Events.md)。
 
+### Abort and Tool Batches（v1.6 起收紧）
+
+v1.5.2 里串行 / 并行批次在循环过程中用 `if (signal?.aborted) break;` 提前跳出，可能造成 assistant 消息里后面的 toolCall 既没执行也没有对应结果。v1.10 移除了这些 `break`，改为「**先判 abort、每个 call 都留下一个 error result**」（issue #9986），保证结果数与 toolCall 数一一对应。串行与并行路径各有一次检查：
+
+```ts
+	// Once aborted, skip preparation and the hooks; callers still record this result, so no call
+	// is left without one (#9986).
+	if (signal?.aborted) {
+		return {
+			kind: "immediate",
+			result: createErrorToolResult("Operation aborted"),
+			isError: true,
+		};
+	}
+	const tool = tools.find((t) => t.name === toolCall.name);
+```
+
+并行路径的 `Promise.all` 映射里还有第二道检查（准备阶段之后、真正执行之前）：
+
+```ts
+		finalizedCalls.push(async () => {
+			if (signal?.aborted) {
+				const finalized = {
+					toolCall,
+					result: createErrorToolResult("Operation aborted"),
+					isError: true,
+				} satisfies FinalizedToolCallOutcome;
+				await emitToolExecutionEnd(finalized, emit);
+				return finalized;
+			}
+			const executed = await executePreparedToolCall(preparation, signal, emitToolExecutionUpdate(toolCall, emit));
+```
+
+`runToolCall` 的文档也点明这个次序：aborted 的 `signal` **在 hooks 之前**就被检查，一律回 `isError: true`（连同 unknown tool / 校验失败 / block / 抛错），从不 reject。**Why This Shape**：agent loop 契约要求「一个 toolCall 必有一个 tool_result」以维持 transcript 可重放、消息角色配对；abort 若让结果缺失，压缩与回放会在半截批次上失衡。把 abort 检查前移到 hooks 之前，也避免 abort 后还触发 `tool_call` 权限/确认扩展。
+
 ## Queues: Steering / Follow-up / Abort
 
 `Agent` 维护两个独立 `PendingMessageQueue`（steering / follow-up），各有 `mode: "all" | "one-at-a-time"`，默认都是 `one-at-a-time`：
@@ -215,8 +250,8 @@ async function failToolCallsFromTruncatedMessage(
 
 ## References
 
-- [pi/packages/agent/src/agent-loop.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/agent/src/agent-loop.ts) — `runLoop` 双层循环、工具批次、队列语义
-- [pi/packages/agent/src/agent.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/agent/src/agent.ts) — `Agent`、`PendingMessageQueue`、`steer/followUp/abort`
-- [pi/packages/agent/src/types.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/agent/src/types.ts) — `AgentEvent`、`ToolExecutionMode`、`QueueMode`
-- [pi/packages/coding-agent/src/core/agent-session.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/agent-session.ts) — 外层 `_handlePostAgentRun` 裁决与结算
+- [pi/packages/agent/src/agent-loop.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — `runLoop` 双层循环、工具批次、队列语义、abort 结果完整性（#9986）
+- [pi/packages/agent/src/agent.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent.ts) — `Agent`、`PendingMessageQueue`、`steer/followUp/abort`
+- [pi/packages/agent/src/types.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/types.ts) — `AgentEvent`、`ToolExecutionMode`、`QueueMode`
+- [pi/packages/coding-agent/src/core/agent-session.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — 外层 `_handlePostAgentRun` 裁决与结算、system prompt model 段
 - [Pi 官方文档：How Pi Works](https://pi.dev/docs/latest/coding-agent/how-pi-works) — 官方机制概览（辅助，结论以源码为准）
