@@ -1,8 +1,8 @@
 ## Introduction
 
-Pi 的工具是一套工程化分层：`ToolName` 声明八种能力，工厂按用途装配，ToolDefinition 经 `wrapToolDefinition` 变成可执行的 AgentTool；模型侧只默认激活四个（`read`/`bash`/`edit`/`write`），其余靠扩展、`--tools` 或 `defaultTools` 启用。输出限制统一走 `truncate.ts` 的**行 + 字节双上限**，与 token 无关；一次工具批次的并发度、截断响应下工具调用的处置，则由 `pi-agent-core` 的 agent loop 决定（见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)）。本页按 v1.5.2 源码把这几条链路拆开讲清。
+Pi 的工具是一套工程化分层：`ToolName` 声明八种能力，工厂按用途装配，ToolDefinition 经 `wrapToolDefinition` 变成可执行的 AgentTool；模型侧只默认激活四个（`read`/`bash`/`edit`/`write`），其余靠扩展、`--tools` 或 `defaultTools` 启用。输出限制统一走 `truncate.ts` 的**行 + 字节双上限**，与 token 无关；一次工具批次的并发度、截断响应下工具调用的处置，则由 `pi-agent-core` 的 agent loop 决定（见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)）。本页按 v1.10.0 源码把这几条链路拆开讲清；其中 `find` 的路径 pattern 语义在 v1.6.0 有一次 breaking change（见下文）。
 
-> 版本基线：核实于 2026-11-16，对应 **v1.5.2**（commit `b4afdddf44e059c67ccf5097e5317d913521b470`，2026-11-10 发布）。所有事实以该 tag 的源码为准，非以文档为准；源码路径相对仓库根。
+> 版本基线：**v1.10.0**（commit `23b38e60d3506a7fefc2b31db65e680f4d7a8350`，2026-12-11 发布）。所有事实以该 tag 的源码为准，非以文档为准；源码路径相对仓库根。历史叙述里出现的 v1.5.2 行为只为对照，已过期处用 Corrections 标明。
 
 ```dot
 digraph tools {
@@ -202,7 +202,54 @@ if (!fdPath) {
 const args: string[] = ["--color=never", "--hidden"];
 ```
 
-`FindOperations` 的 `exists`/`glob` 可整体替换掉 fd（自定义 `glob` 存在时直接走它）；`--no-require-git` 只在仓库外追加，含 `/` 的模式走 `--full-path` 并补 `**/`，Windows 上带路径的 glob 改由 `Minimatch` 兜底。`ls` 用 `fs.readdir`，大小写不敏感字母序、目录加 `/`、含 dotfile，上限 500 条 / 50KB；`LsOperations`（`exists`/`stat`/`readdir`）可替换后端。
+**路径 pattern 语义是 v1.6.0 的 breaking change**：含 `/` 的 pattern 现在**相对搜索目录解析**（像 grep 的 glob），不再自动补 `**/` 前缀。`findSchema` 的描述就写明了这一点：
+
+```ts
+const findSchema = Type.Object({
+	pattern: Type.String({
+		description:
+			"Glob pattern relative to the search directory, e.g. 'src/**/*.ts'. Without '/', e.g. '*.ts', it matches file names at any depth",
+	}),
+	path: Type.Optional(Type.String({ description: "Directory to search in (default: current directory)" })),
+	limit: Type.Optional(Type.Number({ description: "Maximum number of results (default: 1000)" })),
+});
+```
+
+对照 v1.5.2：旧版把任何非 `/`、`**/`、`**` 开头的路径模式自动补成 `**/${pattern}`，所以 `src/*.ts` 会匹配**任意深度**下的 `src/a.ts`（含 `pkg/src/a.ts`）。v1.10 改成锚定搜索目录：
+
+```ts
+						// A relative path pattern is anchored at the search path, like grep's glob (#12066):
+						// 'src/*.ts' finds 'src/a.ts' but not 'pkg/src/b.ts'; '**/src/*.ts' finds both.
+						// Absolute patterns are matched as given.
+						const isRelativePathPattern = isPathPattern && !path.isAbsolute(effectivePattern);
+						// fd's smart case: an all-lowercase pattern matches case-insensitively.
+						const ignoreCase = effectivePattern === effectivePattern.toLowerCase();
+```
+
+参数组装处，相对路径模式把 glob 转义后的搜索根拼到模式前面（`fd` 的 `--full-path` 匹配的是绝对路径），并显式设置 `--ignore-case`（因为大小写判定来自用户模式而非搜路径的字母）：
+
+```ts
+						if (windowsPathMatcher) {
+							args.push("--", "", searchPath);
+						} else {
+							// One result past the limit tells "exactly N matches" apart from "more than N" (#7121).
+							args.push("--glob", "--max-results", String(effectiveLimit + 1));
+							if (isPathPattern) args.push("--full-path");
+							if (isRelativePathPattern) {
+								// fd matches the absolute path, so the pattern is prefixed with the glob-escaped
+								// search path. Smart case is decided by the user's pattern, not by the search
+								// path's letters, so it is set explicitly.
+								const escapedRoot = searchPath.replace(/\/+$/, "").replace(/[\\*?[\]{}]/g, "\\$&");
+								effectivePattern = `${escapedRoot}/${effectivePattern}`;
+								if (ignoreCase) args.push("--ignore-case");
+							}
+							args.push("--", effectivePattern, searchPath);
+						}
+```
+
+**Why This Shape**：旧语义让 `src/*.ts` 这类「看起来是相对路径」的模式实际匹配任意深度，与用户从 grep/rg 得来的直觉相反，且无法通过模式表达「只要顶层的 src」。锚定到搜索目录后语义变可预测：想任意深度就显式写 `**/src/*.ts`，不带 `/` 的 `*.ts` 仍是「任意深度的文件名」——与 grep 的 `--glob` 一致，降低跨工具的心智负担。代价是升级后依赖旧"任意深度"行为的脚本要补 `**/`。
+
+`FindOperations` 的 `exists`/`glob` 可整体替换掉 fd（自定义 `glob` 存在时直接走它）；结果路径经 `relativizeFindResultPath` 相对搜索目录并归一成 posix 分隔符，`--no-require-git` 只在仓库外追加，Windows 上带路径的 glob 改由 `Minimatch` 兜底。`ls` 用 `fs.readdir`，大小写不敏感字母序、目录加 `/`、含 dotfile，上限 500 条 / 50KB；`LsOperations`（`exists`/`stat`/`readdir`）可替换后端。
 
 ## Shared Truncation（`truncate.ts`）
 
@@ -228,7 +275,7 @@ export interface TruncationResult {
 	outputLines: number;
 	/** Number of bytes in the truncated output */
 	outputBytes: number;
-	/** Whether the last line was partially truncated (only for tail truncation edge case) */
+	/** Whether the first output line was partially truncated: an over-long line at the end, possibly followed by blank lines (only for tail truncation) */
 	lastLinePartial: boolean;
 	/** Whether the first line exceeded the byte limit (for head truncation) */
 	firstLineExceedsLimit: boolean;
@@ -391,6 +438,15 @@ Note over A,B: realpath 不同（不同文件）则各自并行，不互锁
 
 `constrainedSampling: { type: "json_schema", strict: "prefer" }` 只出现在四个默认工具（`read`/`bash`/`edit`/`write`）的定义上，`grep`/`find`/`ls` 不带；wrapToolDefinition 只是把它原样透传给 AgentTool。工具集可由 `--tools` / `--exclude-tools` / `defaultTools` 选择；事件与持久化顺序见 [Events](/docs/CS/AI/LLM/Agent/Product/Pi/Events.md)。
 
+## Corrections
+
+| 常见误述 / v1.5.2 旧结论 | v1.10.0 源码事实 |
+| :--- | :--- |
+| `find` 的路径 pattern（如 `src/*.ts`）自动补 `**/`，匹配任意深度 | v1.6.0 起路径 pattern 相对搜索目录锚定（grep 式）：`src/*.ts` 只匹配 `src/a.ts`，不匹配 `pkg/src/a.ts`；任意深度须写 `**/src/*.ts`。不带 `/` 的 `*.ts` 仍匹配任意深度文件名 |
+| `grep` 的 glob `src/**/*.ts` 天然相对 path | v1.10 schema 明确「relative to path」；无 `/` 的 glob 匹配任意深度文件名（语义与 find 对齐） |
+| `truncateTail` 的超长行只在「一行都没加」时取行尾 | v1.10 拓宽到「超长行之后只有空行」时也取行尾（避免只剩空行），`lastLinePartial` 注释相应改写；`truncateHead` / `truncateLine` / 行+字节双上限不变 |
+| 工具输出按 token 截断 | 始终按行 + 字节双上限、先到为准，与 token 无关 |
+
 ## Links
 
 - [Pi 枢纽](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
@@ -402,8 +458,9 @@ Note over A,B: realpath 不同（不同文件）则各自并行，不互锁
 
 ## References
 
-- [Pi coding-agent tools 源码（v1.5.2）](https://github.com/earendil-works/pi/tree/v1.5.2/packages/coding-agent/src/core/tools)
-- [pi-agent-core agent-loop（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/agent/src/agent-loop.ts)
-- [AgentSession 工具装配（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/agent-session.ts)
-- [Pi Extensions（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/extensions.md)
-- [Pi Shell Aliases（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/shell-aliases.md)
+- [Pi coding-agent tools 源码（v1.10.0）](https://github.com/earendil-works/pi/tree/v1.10.0/packages/coding-agent/src/core/tools)
+- [find 工具（路径 pattern 语义，v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/tools/find.ts)
+- [pi-agent-core agent-loop（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts)
+- [AgentSession 工具装配（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts)
+- [Pi Extensions（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/extensions.md)
+- [Pi Shell Aliases（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/shell-aliases.md)

@@ -606,7 +606,7 @@ http {
 
 ## References
 
-1. [nginx 源码：src/event/ngx_event.c、ngx_event_accept.c、modules/ngx_epoll_module.c](https://nginx.org/download/nginx-1.31.6.tar.gz)
+1. [nginx 源码：src/event/ngx_event.c、ngx_event_accept.c、modules/ngx_epoll_module.c](https://nginx.org/download/nginx-1.31.11.tar.gz)
 2. [Module ngx_core_module — worker_connections](https://nginx.org/en/docs/ngx_core_module.html#worker_connections)
 3. [Module ngx_event_core_module](https://nginx.org/en/docs/ngx_core_module.html)
 4. [Inside NGINX: How We Designed for Performance & Scale](https://www.nginx.com/blog/inside-nginx-how-we-designed-for-performance-scale/)

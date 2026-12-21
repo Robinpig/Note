@@ -40,6 +40,8 @@ PG 在每行保存：
 
 `t_infomask` 中的 hint bit（`HEAP_XMIN_COMMITTED`/`HEAP_XMAX_INVALID` 等）可加速判定，绕过 clog/SLRU 读——但这些是"提示"而非真相来源，未被设置时仍要查 CLOG。
 
+这些函数由执行器在取行的瞬间逐行调用（`SeqNext` / 索引取 tuple 之后），所以"一行可见不可见"是执行期的判断，不是规划期的过滤——链路位置见 [Query](/docs/CS/DB/PostgreSQL/Query.md)。
+
 ## SnapshotData
 
 ```c

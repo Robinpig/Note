@@ -1,24 +1,14 @@
 ## Introduction
 
-Every time you create an instance of a Java class, the class must first be loaded into memory.
-The [system class loader](/docs/CS/Java/JDK/JVM/ClassLoader.md) is the default class loader and searches the directories and JAR files specified in the CLASSPATH environment variable.
+Servlet 容器为什么不能直接用系统 class loader？一句话：**它不能信任自己运行的 servlet**。系统 class loader 的可见范围是整个 `CLASSPATH`，用它加载应用类，等于让任意一个 servlet 摸到 JVM 里所有库——这是权限边界问题，不是风格问题。
 
-A servlet container needs a customized loader and cannot simply use the system's class loader because it should not trust the servlets it is running.
-If it were to load all servlets and other classes needed by the servlets using the system's class loader, then a servlet would be able to access any class and library included in the CLASSPATH environment variable of the running JVM.
-This would be a breach of security.
-A servlet is only allowed to load classes in the WEB-INF/classes directory and its subdirectories and from the libraries deployed into the WEB-INF/lib directory.
-That's why a servlet container requires a loader of its own.
-Each web application (context) in a servlet container has its own loader.
-A loader employs a class loader that applies certain rules to loading classes.
-In Catalina, a loader is represented by the `org.apache.catalina.Loader` interface.
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
 
-Tomcat 的自定义 class loader 还要解决规范层面的两个问题：**每个应用能加载自己版本的 API 实现**（同一个 JVM 里两个应用各带一份不同版本的库），以及**改一个类不用重启进程**。后者在 11 的实现方式与旧资料差别最大，见 [Reloading](/docs/CS/Framework/Tomcat/ClassLoader.md?id=reloading)。
+所以 Catalina 给每个 `Context` 配一个自己的 `Loader`，把可见范围收窄到 `WEB-INF/classes` 与 `WEB-INF/lib`。一个 `Loader` 做三件事：按固定规则加载类、缓存已加载的类、按需预加载。
 
-The reasons why Tomcat needs a custom class loader also include the following:
+Tomcat 的自定义 class loader 还要解决规范之外的两个工程问题：**每个应用能加载自己版本的 API 实现**（同一个 JVM 里两个应用各带一份不同版本的库），以及**改一个类不用重启进程**。后者在 11 的实现方式与旧资料差别最大，见 [Reloading](/docs/CS/Framework/Tomcat/ClassLoader.md?id=reloading)。
 
-- To specify certain rules in loading classes.
-- To cache the previously loaded classes.
-- To pre-load classes so they are ready to use.
+本文按 11.0.26 的真实实现讲：`Loader` 接口现在只剩什么、四层 class loader 各自看得到什么、`loadClass` 的判断顺序、热加载的边界在哪。事实基于 **Tomcat 11.0.26** 源码。
 
 > [!WARNING]
 >
@@ -29,28 +19,28 @@ The reasons why Tomcat needs a custom class loader also include the following:
 11.0.26 的 `org.apache.catalina.Loader` 只有这些方法（`catalina/Loader.java`）：
 
 ```java
-void backgroundProcess();                                     // :46
-ClassLoader getClassLoader();                                 // :54
-Context getContext();                                         // :62
-void setContext(Context context);                             // :70
-boolean getDelegate();                                        // :78
-void setDelegate(boolean delegate);                           // :86
-void addPropertyChangeListener(PropertyChangeListener l);     // :94
-boolean modified();                                           // :103
-void removePropertyChangeListener(PropertyChangeListener l);  // :111
+void backgroundProcess();
+ClassLoader getClassLoader();
+Context getContext();
+void setContext(Context context);
+boolean getDelegate();
+void setDelegate(boolean delegate);
+void addPropertyChangeListener(PropertyChangeListener l);
+boolean modified();
+void removePropertyChangeListener(PropertyChangeListener l);
 ```
 
 三个值得注意的收敛：
 
 1. **没有 `getContainer()`/`setContainer()`**。Loader 只服务于 `Context`，接口签名直接写死 `Context`——旧版那个「Loader 可以挂在任意 Container 上」的抽象早已名存实亡。
 2. **没有 `getReloadable()`/`setReloadable()`**。`reloadable` 现在是 **`Context` 的属性**而不是 Loader 的，判断在 `WebappLoader.backgroundProcess()` 里做（见下）。所以 `<Context reloadable="true">` 是对的写法，`<Loader reloadable="true"/>` 从来就不该写。
-3. **没有 `getLoaderClass()`/`setLoaderClass()` 在接口上**——它们只存在于实现 `WebappLoader` 里（`:98`），因为换 loader 实现类是标准实现细节，不是契约。
+3. **没有 `getLoaderClass()`/`setLoaderClass()` 在接口上**——它们只存在于实现 `WebappLoader` 里，因为换 loader 实现类是标准实现细节，不是契约。
 
 `modified()` 仍在接口上，这保证了「实现自己判断有没有变」的语义；但触发方是容器的后台线程，不是 Loader 自己。
 
 ## ClassLoader hierarchy
 
-When Tomcat is started, it creates a set of class loaders that are organized into the following parent-child relationships, where the parent class loader is above the child class loader:
+Tomcat 启动时会建一组 class loader，父子关系如下（父在上，可见性从上往下单向传递）：
 
 ```
       Bootstrap
@@ -63,9 +53,7 @@ When Tomcat is started, it creates a set of class loaders that are organized int
 
 ```
 
-A more complex class loader hierarchy may also be configured.
-By default, the Server and Shared class loaders are not defined and the simplified hierarchy shown above is used.
-This more complex hierarchy may be used by defining values for the `server.loader` and/or `shared.loader` properties in `conf/catalina.properties`.
+也可以配成更复杂的形态：默认 `Server` 与 `Shared` 两层并不存在，只有上面那套简化结构；在 `conf/catalina.properties` 里给 `server.loader` / `shared.loader` 赋值，才会多出这两层：
 
 ```
   Bootstrap
@@ -80,21 +68,14 @@ Server  Shared
 
 ```
 
-- The Server class loader is only visible to Tomcat internals and is completely invisible to web applications.
-- The Shared class loader is visible to all web applications and may be used to share code across all web applications. However, any updates to this shared code will require a Tomcat restart.
+- `Server` 层只对 Tomcat 内部可见，web 应用完全看不到
+- `Shared` 层对所有 web 应用可见，用来跨应用共享代码——代价是这份共享代码一改就必须重启 Tomcat
 
-The Common class loader contains additional classes that are made visible to both Tomcat internal classes and to all web applications.
-Normally, application classes should NOT be placed here.
-The locations searched by this class loader are defined by the `common.loader` property in `$CATALINA_BASE/conf/catalina.properties`.
+`Common` 层装的类对 Tomcat 内部与所有 web 应用都可见，**应用自己的类不应该放这里**。它的搜索路径由 `$CATALINA_BASE/conf/catalina.properties` 的 `common.loader` 定义。
 
-The Webapp class loader is created for each web application that is deployed in a single Tomcat instance.
-All unpacked classes and resources in the `/WEB-INF/classes` directory of your web application, plus classes and resources in JAR files under the `/WEB-INF/lib` directory, are made visible to this web application, but not to other ones.
+`Webapp` 层每个部署的应用一个：`/WEB-INF/classes` 下的类与资源、`/WEB-INF/lib` 下的 jar，都只对这个应用可见，对其他应用不可见。
 
-As mentioned above, the web application class loader diverges from the default [Java delegation model](/docs/CS/Java/JDK/JVM/ClassLoader.md?id=delegation-model).
-When a request to load a class from the web application's WebappX class loader is processed, this class loader will look in the local repositories first, instead of delegating before looking.
-There are exceptions. Classes which are part of the JRE base classes cannot be overridden.
-Lastly, the web application class loader will always delegate first for Jakarta EE API classes for the specifications implemented by Tomcat (Servlet, JSP, EL, WebSocket, Authentication, Annotations) — 这条硬规则由 `filter()` 实现，见 [Forced delegation](/docs/CS/Framework/Tomcat/ClassLoader.md?id=forced-delegation)。
-All other class loaders in Tomcat follow the usual delegation pattern.
+如上一节所说，web 应用的 loader 偏离了默认的双亲委派：收到加载请求时**先查自己的仓库**，找不到才向上委派。三个例外：JRE 基础类不可覆盖；Tomcat 所实现的规范 API（Servlet、JSP、EL、WebSocket、Authentication、Annotations）**永远先委派**；Tomcat 里其余 class loader 都按常规委派模式工作。最后这条硬规则由 `filter()` 实现，见 [Forced delegation](/docs/CS/Framework/Tomcat/ClassLoader.md?id=forced-delegation)。
 
 因此，从 web 应用视角看，类与资源的查找次序是：
 
@@ -104,27 +85,32 @@ All other class loaders in Tomcat follow the usual delegation pattern.
 - System class loader classes
 - Common class loader classes
 
-If the web application class loader is configured with `<Loader delegate="true"/>` then the order becomes:
+如果给 web 应用的 loader 配上 `<Loader delegate="true"/>`，次序就退回常规委派：
 
-- Bootstrap classes of your JVM
-- System class loader classes
-- Common class loader classes
-- /WEB-INF/classes of your web application
-- /WEB-INF/lib/*.jar of your web application
+- JVM 的 Bootstrap 类
+- System class loader 的类
+- Common class loader 的类
+- 应用的 `/WEB-INF/classes`
+- 应用的 `/WEB-INF/lib/*.jar`
 
 ⚠️ 上面这个次序表里「System class loader classes」的位置需要修正一处认知：**`delegate="false"` 时 Java SE 类依然最先被查**（`loadClass` 的 `(0.2)` 步），所以「本地优先」不包括 JDK 类。旧资料常把它简化成「完全反双亲委派」，会误导排查。
 
-WebappClassLoader was designed for optimization and security in mind.
-For example, it caches the previously loaded classes to enhance performance.
-It also caches the names of classes it has failed to find, so that the next time the same classes are requested, the class loader can throw the ClassNotFoundException without first trying to find them.
-两个缓存的具体结构在 11 已经换掉，见 [Resource cache](/docs/CS/Framework/Tomcat/ClassLoader.md?id=resource-cache)。
+`WebappClassLoader` 的设计目标同时是性能与安全：它缓存已加载的类以加速后续查找；也缓存**查找失败**的类名，于是下次请求同一个类时可以直接抛 `ClassNotFoundException`，不必再走一遍仓库。两个缓存的具体结构在 11 已经换掉，见 [Resource cache](/docs/CS/Framework/Tomcat/ClassLoader.md?id=resource-cache)。
 
 CommonClassLoader 能加载的类都可以被 CatalinaClassLoader 和 SharedClassLoader 用，而 CatalinaClassLoader 和 SharedClassLoader 能加载的类则与对方相互隔离。
 WebAppClassLoader 可以使用 SharedClassLoader 加载到的类，但各个 WebAppClassLoader 实例之间相互隔离。
 
 共享的第三方 JAR 包加载特定 Web 应用的类，是通过把该应用的 `WebappClassLoader` 设为线程上下文类加载器（TCCL）来解决的——这一步发生在 `StandardContext.bind()` / `unbind()` 里，见 [Container](/docs/CS/Framework/Tomcat/Container.md)。
 
-![类加载器层次与查找次序](img/classloader-model.svg)
+<div style="text-align: center;">
+
+![类加载器层次与查找次序](./img/classloader-model.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 类加载器的层次，以及一次 `loadClass` 的查找次序。
+</p>
 
 图读法：左列是父子关系，右列是同一个应用请求一个类时真正的尝试顺序。
 
@@ -135,15 +121,11 @@ WebAppClassLoader 可以使用 SharedClassLoader 加载到的类，但各个 Web
 
 ### initClassLoaders
 
-Bootstrap loader for Catalina.
-This application constructs a class loader for use in loading the Catalina internal classes
-(by accumulating all of the JAR files found in the "server" directory under "catalina.home"),
-and starts the regular execution of the container.
-The purpose of this roundabout approach is to keep the Catalina internal classes (and any other classes they depend on,
-such as an XML parser) out of the system class path and therefore not visible to application level classes.
+Catalina 自己的 bootstrap loader：它先攒出 `catalina.home/server` 目录下所有 jar，构造一个只用于加载 Catalina 内部类的 class loader，再启动容器。
+
+之所以要这么绕，是为了让 Catalina 内部类（以及它们依赖的 XML 解析器等）**离开系统 classpath**，从而对应用级类不可见——否则内部实现就成了应用的公开 API。
 
 ```java
-// Bootstrap.java:134-151
 public final class Bootstrap {
 
     ClassLoader commonLoader = null;
@@ -172,7 +154,6 @@ public final class Bootstrap {
 `createClassLoader()` 在 11 有两处变化，一处是 API 现代化，一处是实质语义：
 
 ```java
-// Bootstrap.java:159-195
 private ClassLoader createClassLoader(String name, ClassLoader parent) throws Exception {
 
     String value = CatalinaProperties.getProperty(name + ".loader");
@@ -223,10 +204,10 @@ private ClassLoader createClassLoader(String name, ClassLoader parent) throws Ex
 
 ## WebappClassLoader
 
+`WebappLoader` 的类声明与关键字段：
+
 ```java
-// WebappLoader.java:84, :98
-public class WebappLoader extends LifecycleMBeanBase
-        implements Loader, PropertyChangeListener {
+public class WebappLoader extends LifecycleMBeanBase implements Loader {
 
     private boolean delegate = false;
 
@@ -238,16 +219,23 @@ public class WebappLoader extends LifecycleMBeanBase
     private String loaderClass = ParallelWebappClassLoader.class.getName();
 
     @Override
-    public boolean modified() {                       // :293
+    public boolean modified() {
         return classLoader != null && classLoader.modified();
     }
 }
+```
 
-// ParallelWebappClassLoader.java:28
+而默认的 `loaderClass` 指向的类几乎是空的：
+
+```java
 public class ParallelWebappClassLoader extends WebappClassLoaderBase {
 ```
 
-`loaderClass` 默认是 `ParallelWebappClassLoader`（`:98`）——这个默认值从 8.0 起就没变过，但今天它已经**不代表「并行加载」**：`ParallelWebappClassLoader` 只剩 73 行，类体里几乎没有逻辑，因为并行加载所需的 `getClassLoadingLock(name)` 早已上提到 JDK `ClassLoader`（Java 7u25+）并由 `WebappClassLoaderBase` 无条件使用。留着这个类只是为了兼容 `<Loader loaderClass="...">` 的历史配置。看到线程名或类名里带 Parallel 就以为开了并行加载，是没有依据的。
+> [!WARNING]
+>
+> 旧摘录写的是 `implements Loader, PropertyChangeListener`。11.0.26 的 `WebappLoader` **只 implements `Loader`**——`PropertyChangeListener` 虽仍被 import，但只用于 `addPropertyChangeListener` / `removePropertyChangeListener` 的方法签名，不再是类实现的接口。
+
+`loaderClass` 默认是 `ParallelWebappClassLoader`——这个默认值从 8.0 起就没变过，但今天它已经**不代表「并行加载」**：`ParallelWebappClassLoader` 只剩 73 行，类体里几乎没有逻辑，因为并行加载所需的 `getClassLoadingLock(name)` 早已上提到 JDK `ClassLoader`（Java 7u25+）并由 `WebappClassLoaderBase` 无条件使用。留着这个类只是为了兼容 `<Loader loaderClass="...">` 的历史配置。看到线程名或类名里带 Parallel 就以为开了并行加载，是没有依据的。
 
 ## WebappClassLoaderBase
 
@@ -258,7 +246,6 @@ It is designed to be fully compatible with a normal `URLClassLoader`, although i
 11.0.26 的类声明去掉了 `PermissionCheck`：
 
 ```java
-// WebappClassLoaderBase.java:106-107
 public abstract class WebappClassLoaderBase extends URLClassLoader
         implements Lifecycle, InstrumentableClassLoader, WebappProperties {
 ```
@@ -276,7 +263,6 @@ public abstract class WebappClassLoaderBase extends URLClassLoader
 它连同实现一起消失了——没有 SecurityManager，就没有「有没有 SM」这个分支前提。
 
 ```java
-// WebappClassLoaderBase.java:257
 protected boolean delegate = false;
 ```
 
@@ -285,7 +271,6 @@ protected boolean delegate = false;
 这是 11 相对 9.x/10.0 变化最大、也最容易写错的一块。**旧版那个「`ResourceEntry[]` 数组 + 按访问序的 LinkedHashMap + `cacheMaxSize` 可调 LRU」已经整体不存在**，取而代之是两个职责分离的结构：
 
 ```java
-// WebappClassLoaderBase.java:244-248
 /**
  * The cache of ResourceEntry for classes and resources we have loaded, keyed by resource path, not binary name.
  * Path is used as the key since resources may be requested by binary name (classes) or path (other resources such
@@ -293,7 +278,6 @@ protected boolean delegate = false;
  */
 protected final Map<String,ResourceEntry> resourceEntries = new ConcurrentHashMap<>();
 
-// WebappClassLoaderBase.java:359-364
 /*
  * Class resources are not cached since they are loaded on first use and the resource is then no longer required. It
  * does help, however, to cache classes that are not found as in some scenarios the same class will be searched for
@@ -307,7 +291,6 @@ private final ConcurrentLruCache<String> notFoundClassResources = new Concurrent
 1. **键是资源路径而不是二进制类名**。注释给了理由：同一个缓存要同时服务类（按 `a.b.C` 请求）和普通资源（按 `a/b/C.properties` 请求），类名→路径的映射是单射，反向不是，所以统一存路径。`findLoadedClass0()` 因此要先做一次转换：
 
 ```java
-// WebappClassLoaderBase.java:2367-2376
 protected Class<?> findLoadedClass0(String name) {
 
     String path = binaryNameToPath(name, true);
@@ -324,20 +307,18 @@ protected Class<?> findLoadedClass0(String name) {
 3. **负向缓存才是 LRU，默认 1000 条**，且只缓存「没找到」。它现在有自己的调优入口：
 
 ```java
-// WebappClassLoaderBase.java:374-375
 public void setNotFoundClassResourceCacheSize(int notFoundClassResourceCacheSize) {
     notFoundClassResources.setLimit(notFoundClassResourceCacheSize);
 }
 ```
 
-这个负缓存的实际价值在 `WEB-INF/lib` jar 很多的时候：一个不存在的类（例如某个可选依赖的探测）会被反复请求，每次都全量扫 jar 代价极高，所以 `findResource` 路径上用 `notFoundClassResources.contains(path)`（`:761`）直接短路。
+这个负缓存的实际价值在 `WEB-INF/lib` jar 很多的时候：一个不存在的类（例如某个可选依赖的探测）会被反复请求，每次都全量扫 jar 代价极高，所以 `findResource` 路径上用 `notFoundClassResources.contains(path)` 直接短路。
 
 ## Forced delegation
 
 `delegate="false"` 时本地优先，但有一批包**永远强制先委派给父级**，由 `filter()` 决定：
 
 ```java
-// WebappClassLoaderBase.java:2387-2408
 protected boolean filter(String name, boolean isClassName) {
 
     if (name == null) {
@@ -376,7 +357,7 @@ protected boolean filter(String name, boolean isClassName) {
 
 默认 loadClass 方法是双亲委派机制；Tomcat 反过来：先查自己的仓库，再委派给父级。
 
-11.0.26 的算法（类注释 `:1148-1166`）：
+11.0.26 的实现（`WebappClassLoaderBase.loadClass`）按这个顺序判断：
 
 - Call `findLoadedClass(String)` to check if the class has already been loaded. If it has, the same `Class` object is returned.
 - If the `delegate` property is set to `true`(**default false**), call the `loadClass()` method of the parent class loader, if any.
@@ -386,7 +367,6 @@ protected boolean filter(String name, boolean isClassName) {
 If the class was found using the above steps, and the `resolve` flag is true, this method will then call `resolveClass(Class)` on the resulting Class object.
 
 ```java
-// WebappClassLoaderBase.java:1170-1249
 @Override
 public Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
 
@@ -548,7 +528,6 @@ public Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundExce
 现在的机制是搭容器后台处理线程的顺风车：
 
 ```java
-// WebappLoader.java:229-243
 @Override
 public void backgroundProcess() {
     Context context = getContext();
@@ -570,9 +549,21 @@ public void backgroundProcess() {
 四个要点：
 
 1. 检查由 `ContainerBase` 的后台线程周期性调用 `Loader.backgroundProcess()` 触发（该线程与调度拓扑见 [memory](/docs/CS/Framework/Tomcat/memory.md) 与 [Container](/docs/CS/Framework/Tomcat/Container.md)），不是独立线程。
-2. 判定条件 `context.getReloadable() && modified()`：`reloadable` 是 **Context** 属性；`WebappLoader.modified()`（`:293`）只是转发给 `classLoader.modified()`，由类加载器比对 `WEB-INF/classes` 与 `WEB-INF/lib` 里各类文件的最后修改时间。
+2. 判定条件 `context.getReloadable() && modified()`：`reloadable` 是 **Context** 属性；`WebappLoader.modified()` 只是转发给 `classLoader.modified()`，由类加载器比对 `WEB-INF/classes` 与 `WEB-INF/lib` 里各类文件的最后修改时间。
 3. reload 之前把 **TCCL 换成 `WebappLoader.class.getClassLoader()`**（容器侧 loader）再执行 `context.reload()`——因为重建应用类加载器时不能让正在被丢弃的那个 loader 参与加载。`finally` 里必须还原，否则会把后台线程的上下文永久留在错误的 loader 上。
 4. 重载会丢弃整个旧 `WebappClassLoader` 及其 `resourceEntries` 缓存，因此**这是内存泄漏的高发点**：静态字段、线程、JDBC driver 注册都可能把旧 loader 钉住。生产环境不开 `reloadable`，改用 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md) 里的重新部署流程。
+
+## Why this shape
+
+把这一页的四个部分串起来，其实是在回答同一个问题的四次追问：**一个 JVM 里跑多个互不信任的 Web 应用，类该怎么加载？**
+
+**第一问：为什么要每个应用一个 loader？** 因为「同名类要能各加载各的版本」。JVM 判定两个类是否是同一个，靠的是「类名 + 定义它的 loader」这个二元组——所以只要给每个 Context 配一个独立的 `WebappClassLoader`，两个应用各带一份 `log4j` 就不再冲突。`Loader` 接口收紧到 `getContext()` / `setContext(Context)` 正是这个模型的最小契约：一个 Loader 只服务一个 Context，不再有挂到任意 Container 上的自由度。
+
+**第二问：既然要隔离，为什么又不完全自己加载？** 因为隔离不能越过两条线：JVM 的基础类（`java.*`）必须所有人共用，否则 `String` 都会变成多个版本；容器实现的 Jakarta EE API（Servlet / EL / WebSocket 等）必须所有应用看到同一份，否则容器强转应用对象时会 `ClassCastException`。于是 `loadClass` 的形状就被这两条线决定了——`(0.2)` 先用 `getResource()` 探一眼是不是 Java SE 类、`filter()` 再把 Jakarta API 强制走父级，剩下的才「本地优先」。这不是「反双亲委派」，而是**在双亲委派上开了两个精确的口子**：JDK 类永远先委派，容器 API 永远先委派，其余本地优先。用 `getResource()` 而非 `loadClass()` 去探，纯粹是因为前者失败不抛异常——省掉构造 `ClassNotFoundException` 填栈轨迹的开销。
+
+**第三问：反复加载同一批类，怎么不拖慢？** 两级缓存分工，对应两种完全不同的失败模式。正向缓存（`resourceEntries`，无界 `ConcurrentHashMap`）缓存「加载成功」的类——它不能淘汰，因为同一个 Class 一旦被回收再加载就是另一个类了，所以淘汰它既无意义又危险。负向缓存（`notFoundClassResources`，默认 1000 的 LRU）缓存「没找到」——它必须能淘汰，因为「某个类不存在」只在当前 classpath 快照下成立，而应用依赖会变；而探测不存在的类恰恰是最贵的（要扫遍 `WEB-INF/lib` 每个 jar），所以单独给它一个有上限的 LRU。一个无界、一个有界，不是设计不一致，而是两者的失效语义本来就不同。
+
+**第四问：改了类想生效，为什么要重建整个 loader 而不是替换那个类？** 因为类与 loader 是绑定关系，没有「卸载单个类」的 API——要换掉一个已加载的类，只能连同定义它的 loader 一起丢弃，再建一个新的从头加载。`reloadable` 的全部真相就是 `backgroundProcess()` 里那几行：搭后台线程的顺风车检查时间戳，换掉 TCCL，调 `context.reload()`。代价是旧 loader 必须能整体回收——任何静态字段、线程、driver 注册抓住它，都会让这次重载变成一次永久泄漏。所以「热重载」在 Tomcat 里从来是开发期便利，不是生产特性；理解这一点，也就理解了为什么 [memory](/docs/CS/Framework/Tomcat/memory.md) 里的线程替换和 TCCL 切换与它是同一条链。
 
 ## What changed in 11
 
@@ -591,6 +582,14 @@ public void backgroundProcess() {
 | `Loader` 接口 | 无 `getContainer`/`setContainer`（改 `getContext`/`setContext`）、无 `getReloadable`/`setReloadable` |
 | `Reloader` 接口 | **已删除**；重载由 `WebappLoader.backgroundProcess()` 承担 |
 | `Bootstrap.createClassLoader` | URL 探测改 `new URI(...).toURL()`（`URL(String)` 已废弃） |
+
+## Common Pitfalls
+
+- **`delegate` 管不到 JDK 类**：`java.` / `jakarta.` / `javax.` 等前缀始终委派给父加载器，应用里放一份同名 jar 也覆盖不了；想让应用优先只能在 `delegate=false` 的前提下靠前缀规则以外的手段
+- **`WEB-INF/lib` 的 jar 数量直接换启动时间**：`StandardJarScanner` 要扫 TLD 与 `ServletContainerInitializer`，几百个 jar 时启动会明显变慢；`jarsToSkip` 是正则清单，不是文件列表
+- **`$CATALINA_BASE/lib` 的可见性是单向的**：应用能看见共享库，共享库看不见应用类。把「会用应用类的工具」放进共享库，运行期就是 `NoClassDefFoundError`
+- **`ThreadLocal`、JDBC 驱动、自建定时器是 `Metaspace` 泄漏三大件**：`clearReferences*` 系列只能兜住容器认得的几类引用；驱动没注销时 classloader 会被 `DriverManager` 钉住
+- **`clearReferencesStopThreads` 默认 false**：应用自己起的非守护线程不会被杀，`WebappClassLoader` 因此无法回收，reload 一次涨一次内存
 
 ## Links
 

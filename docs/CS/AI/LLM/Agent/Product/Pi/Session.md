@@ -2,9 +2,9 @@
 
 Pi 的会话不是一段线性聊天记录，而是一棵由**不可变 append-only entry 日志 + `leafId` 指针**构成的树：每条 entry 用 `id` / `parentId` 连成父子关系，`leafId` 指向当前所在节点；模型看到的上下文并不是被存下来的状态，而是**读取时现算的投影**——`buildSessionPath` → `buildContextEntries` → `buildSessionProjection`。「回到过去」因此不是撤销，而是把 `leafId` 移回旧节点再从那里追加；被放弃的分支原样留在文件里，随时可以走回去。
 
-本页覆盖树的三种操作、持久化与存储位置、导出分享，以及 v1.5.2 的实现纠偏。谁驱动活跃分支的读取与续跑见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)；压缩（context 超限时的摘要机制）在 [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md)，交互细节在 [Interaction](/docs/CS/AI/LLM/Agent/Product/Pi/Interaction.md)。
+本页覆盖树的三种操作、持久化与存储位置、导出分享，以及 v1.10.0 的实现纠偏。谁驱动活跃分支的读取与续跑见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)；压缩（context 超限时的摘要机制）在 [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md)，交互细节在 [Interaction](/docs/CS/AI/LLM/Agent/Product/Pi/Interaction.md)。
 
-> 版本基线：v1.5.2（2026-11-10 发布，commit `b4afdddf`），本地 `E:/Projects/pi-1.5.2` 已 checkout 到该 tag。此前笔记沿用的旧版本口径整体作废；v1.0.0 之前社区文章里的「会话树 + `/sessions`」同样过期——查看会话树是 `/tree`，挑选历史会话是 `/resume`。
+> 版本基线：v1.10.0（2026-12-11 发布，commit `23b38e60`），本地 `E:/Projects/pi-1.10.0` 已 checkout 到该 tag。此前笔记沿用的旧版本口径整体作废；v1.0.0 之前社区文章里的「会话树 + `/sessions`」同样过期——查看会话树是 `/tree`，挑选历史会话是 `/resume`。
 
 ## Entry Log and Tree
 
@@ -349,6 +349,121 @@ sessionDir 设置                # settings.json，最低
 
 会话挑选器支持搜索、改名、删除，也能显示路径、切换排序、过滤「仅有名字」的会话（`ctrl+p` / `ctrl+s` / `ctrl+n` / `ctrl+r` / `ctrl+d`）。`/session` 随时查看当前会话的文件、ID、消息数、token 用量与成本。约束：`--fork` 不能与 `--session` / `--continue` / `--resume` / `--no-session` 组合；会话 ID 首尾必须是字母或数字。
 
+## Terminal Session Resume (OSC 7577)
+
+v1.7.0 起，支持 Program Resume Protocol（OSC 7577）的终端能在重启后自动把 Pi 拉回原会话。终端通过环境变量 `OSC7577_TOKEN` 把一个一次性 token 交给第一个进程；Pi 在**任何子进程启动前**把它从环境里取走（`takeProgramResumeToken()`），因此 shell、编辑器和扩展进程都不会继承它去冒名注册恢复命令。取 token 的实现在 `packages/tui/src/program-resume.ts`：
+
+```ts
+/** Environment variable through which the terminal hands its token to the first process. */
+const PROGRAM_RESUME_TOKEN_ENV = "OSC7577_TOKEN";
+
+/**
+ * Remove the token from `env` and return it. A program that reports must not pass the token on: a child that
+ * kept it could replace the parent's command or, if it runs with fewer rights, register one that later runs
+ * with the user's full rights.
+ */
+export function takeProgramResumeToken(env: NodeJS.ProcessEnv = process.env): string | undefined {
+	const token = env[PROGRAM_RESUME_TOKEN_ENV];
+	delete env[PROGRAM_RESUME_TOKEN_ENV];
+	return token || undefined;
+}
+```
+
+上报由 `ProgramResumeReporter` 负责，它的命令来源、`sender` 结构和五个动作都写在 `packages/coding-agent/src/modes/interactive/program-resume-reporter.ts`：
+
+```ts
+/**
+ * Tells the terminal how to resume the current session after the terminal restarts (OSC 7577). Only created
+ * when the terminal supplied a token. The terminal holds one command per process; it is replaced when the
+ * command changes (new, resumed or forked session, first message written) and cleared when the session has
+ * no file to resume or the user quits. Ending pi through the terminal (SIGHUP, SIGTERM) keeps it, because
+ * that is when the terminal needs it.
+ */
+export class ProgramResumeReporter {
+	private readonly token: string;
+	private readonly getTerminal: () => Terminal;
+	private readonly getResumeCommand: () => ProgramResumeCommand | undefined;
+	/** The command the terminal holds for this process, as JSON. Undefined when it holds none. */
+	private reported: string | undefined;
+
+	/** Report the current command if it changed since the last report. */
+	report(): void {
+		const command = this.getResumeCommand();
+		if ((command && JSON.stringify(command)) !== this.reported) this.send(command);
+	}
+
+	/** Report once the session gets a file to resume. No work while a command is reported: after that it only
+	 * changes on a session switch, which calls {@link report}. */
+	reportIfNone(): void {
+		if (this.reported === undefined) this.report();
+	}
+
+	/** Report the current command even if unchanged. A program that ran while pi was suspended may have replaced
+	 * pi's command in a terminal that keeps only the latest one. */
+	reportAgain(): void {
+		const command = this.getResumeCommand();
+		if (command || this.reported !== undefined) this.send(command);
+	}
+
+	/** Remove the command because the user quit. */
+	clear(): void {
+		if (this.reported !== undefined) this.send(undefined);
+	}
+
+	private send(command: ProgramResumeCommand | undefined): void {
+		const sender = { token: this.token, pid: process.pid, time: Math.floor(Date.now() / 1000) };
+		// A command the protocol cannot carry is cleared, so the terminal does not resume an older one in its place.
+		const sequence = (command && formatProgramResume(command, sender)) ?? formatProgramResumeClear(sender);
+		this.reported = command && JSON.stringify(command);
+		this.getTerminal().write(sequence);
+	}
+}
+```
+
+上报的命令不是裸 `pi --session <id>`：它是「退出时打印的恢复参数 + 启动时带过的限制/资源 flags」，并绑定会话的工作目录。构造逻辑在 `interactive-mode.ts` 的 `getProgramResumeCommand()`：
+
+```ts
+export function getProgramResumeCommand(
+	sessionManager: SessionManager,
+	resumeFlags: readonly string[],
+): ProgramResumeCommand | undefined {
+	const argv = getResumeArgs(sessionManager);
+	if (!argv) return undefined;
+	const cwd = sessionManager.getCwd();
+	// pi never changes its working directory, so it is still the one the flags were typed in.
+	if (resumeFlags.length > 0 && !pathsEqual(cwd, process.cwd())) return undefined;
+	return { argv: [...argv, ...resumeFlags], cwd };
+}
+```
+
+关键约束是：**限制类 flags 必须原样回带**。终端记录哪些 flags 由 `packages/coding-agent/src/cli/args.ts` 的 `RESUME_FLAGS` 决定——只收录会改变工具/资源/指令、从而可能让恢复出来的会话权限更大的那些；model、thinking level、name 存在会话里，密钥类 flag 则刻意不记录：
+
+```ts
+// Without these a resumed session would have other tools, resources or instructions than the one that ran, possibly
+// more access. The other flags either live in the session (model, thinking level, name), pick the session, are
+// cosmetic, or are secrets (--api-key) a terminal must not store.
+const RESUME_FLAGS = new Set([
+	"--tools", "-t", "--exclude-tools", "-xt", "--no-tools", "-nt", "--no-builtin-tools", "-nbt",
+	"--extension", "-e", "--no-extensions", "-ne", "--no-mcp", "--skill", "--no-skills", "-ns",
+	"--prompt-template", "--no-prompt-templates", "-np", "--theme", "--no-themes", "--no-context-files", "-nc",
+	"--system-prompt", "--append-system-prompt", "--approve", "-a", "--no-approve", "-na", "--models",
+]);
+```
+
+flags 按「输入时的原样」保存（含它消费掉的值），因为终端要比对的是 Pi 的命令行字符串：
+
+```ts
+		// As typed, with the value the branch above consumed: a terminal compares the resume command with pi's
+		// command line, so `-t read` must stay `-t read` and `./ext.ts` must stay relative (Rex does).
+		if (RESUME_FLAGS.has(arg)) {
+			result.resumeFlags.push(...args.slice(flagStart, i + 1));
+		}
+```
+
+`--agent-dir` 也在 v1.7.0 加入（`packages/coding-agent/src/cli/agent-dir-arg.ts`）：它设置 `PI_CODING_AGENT_DIR` 环境变量，从而同时影响 Pi、扩展的 `getAgentDir()` 与子进程。
+
+**Why This Shape**：恢复命令被建模成「终端为某个 pid 持有的一条命令」而非 Pi 自己的持久化状态——token 保证只有真终端能注册、一次性 pickup 防止子进程冒名、`reported` 去重避免反复刷写；把限制 flags 一并回带，是为了杜绝「恢复后的会话比原会话权限更大」这一特权提升面。通过终端退出（SIGHUP/SIGTERM）时**不**清除命令，恰恰因为那是终端最需要它的时候；只有用户主动退出才 `clear()`。
+
 ## Branches, Fork and Clone
 
 三种分支操作的分工：
@@ -502,6 +617,35 @@ export function serializeSessionBranch(
 
 导出/分享前先过一遍内容——会话里可能有提示词、工具参数、命令输出、文件内容和对话中暴露的凭证。同理，`/bug [description]` 生成的诊断报告默认可以不带 transcript，带上之前也要 review。
 
+### Export token/cost counting (v1.9.1)
+
+v1.9.1 修复了导出视图的 token/cost 计数：导出的 HTML 与 `/session`、`getSessionStats()` 现在用同一套口径。核心是把所有携带 usage 的 entry 都累加——assistant 回复、带 usage 的 toolResult、`cache_warm` 等独立 `usage` entry、压缩与分支摘要——而不只是数 assistant 消息。导出模板 `packages/coding-agent/src/core/export-html/template.js` 的 `computeStats()`：
+
+```js
+function computeStats(entryList) {
+  // ...
+  // Counts every usage /session and the footer count: assistant replies, tool results, cache
+  // warming and other usage entries, compactions and branch summaries.
+  function addUsage(usage) {
+    if (!usage) return;
+    tokens.input += usage.input || 0;
+    tokens.output += usage.output || 0;
+    tokens.cacheRead += usage.cacheRead || 0;
+    tokens.cacheWrite += usage.cacheWrite || 0;
+    if (!usage.cost) return;
+    // ...
+    // Provider-reported totals can intentionally differ from catalog-estimated components.
+    // Fall back to the component sum for sessions written before cost.total was recorded.
+    cost.total += typeof usage.cost.total === 'number' ? usage.cost.total : componentTotal;
+  }
+  // ...
+}
+```
+
+会话侧的同一口径在 `getSessionStats()`（`agent-session.ts`）——它遍历**全部** entry（含被压缩掉的历史），把 `usage`、`compaction`/`branch_summary` 与 `toolResult.usage` 一并计入：`if (entry.type === "usage") addUsage...`；`else if ((entry.type === "branch_summary" || entry.type === "compaction") && entry.usage) addUsage...`。`cost.total` 优先采用 provider 上报值，缺失时回退到各分量之和，以兼容旧会话文件。
+
+**Why This Shape**：计费真相分散在多种 entry 上（工具结果、cache warming、压缩摘要），只要导出漏掉其中一类，就会和 `/session` 显示的账单对不上。把这些 usage 来源统一成一个 `addUsage()` 并在导出/会话两处复用，才能让「看到的成本」和「实际计费」一致；对没有 `cost.total` 的老文件保留分量求和作为兼容路径。
+
 ## Two Independent Stores
 
 Pi 的会话存储与 `pi-durable` 是**两套独立存储、无代码依赖**：`packages/coding-agent/package.json` 不依赖 `packages/durable`，反向也没有；源码里只有一条「保持同步」的注释提到对方，没有 import。前者是 app 层的会话 JSONL 树，后者是面向应用的通用 durable state/store；不要把它们当成同一份状态的两层封装。
@@ -517,9 +661,11 @@ Pi 的会话存储与 `pi-durable` 是**两套独立存储、无代码依赖**�
 
 ## References
 
-- [Pi Sessions and Context](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/sessions.md)
-- [Pi Session Format](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/session-format.md)
-- [Pi Command Line](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/docs/cli.md)
-- [session-manager.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/session-manager.ts)
-- [session-export.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/session-export.ts)
-- [agent-session-runtime.ts](https://github.com/earendil-works/pi/blob/v1.5.2/packages/coding-agent/src/core/agent-session-runtime.ts)
+- [Pi Sessions and Context](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/sessions.md)
+- [Pi Session Format](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/session-format.md)
+- [Pi Command Line](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/cli.md)
+- [session-manager.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts)
+- [session-export.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-export.ts)
+- [agent-session-runtime.ts](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session-runtime.ts)
+- [program-resume-reporter.ts（OSC 7577）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/program-resume-reporter.ts)
+- [cli/args.ts（resumeFlags）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/cli/args.ts)

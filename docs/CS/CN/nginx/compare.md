@@ -2,7 +2,7 @@
 
 反向代理赛道已经分化成四代形态：**C 语言事件驱动服务器**（nginx/HAProxy）、**Go 运行时集成**（Caddy）、**xDS 动态数据平面**（Envoy）、**Rust 框架**（Pingora）。它们不是简单的竞争关系——定位差异比性能差异更重要：nginx 是「高性能瑞士军刀」，HAProxy 是「负载均衡专家」，Envoy 是「服务网格数据平面」，Caddy 是「零配置自动 HTTPS」，Pingora 是「自建代理的框架而非产品」。
 
-版本基线（2026-10 核实）：nginx **1.31.6** mainline / **1.30.5** stable；Envoy **1.39.2**；HAProxy **3.4.6**（LTS 3.4，2026-06 发布，引入 dynamic backends）；Caddy **2.11.4**；Pingora **0.9.0**。网关侧：Traefik Proxy **3.7.13**（2026-09-04）、Apache APISIX **3.18.0**（2026-08-20）、Kong Gateway **3.16**（LTS 3.14，2026-04）、Higress **2.2.4**（2026-08，阿里开源 / CNCF 沙箱，Envoy 内核云原生网关）。
+版本基线（nginx 部分 2026-12-18 复核，其余产品 2026-10 核实）：nginx **1.31.11** mainline / **1.30.9** stable；Envoy **1.39.2**；HAProxy **3.4.6**（LTS 3.4，2026-06 发布，引入 dynamic backends）；Caddy **2.11.4**；Pingora **0.9.0**。网关侧：Traefik Proxy **3.7.13**（2026-09-04）、Apache APISIX **3.18.0**（2026-08-20）、Kong Gateway **3.16**（LTS 3.14，2026-04）、Higress **2.2.4**（2026-08，阿里开源 / CNCF 沙箱，Envoy 内核云原生网关）。
 
 ## One-Screen Comparison
 

@@ -308,6 +308,95 @@ cat /sys/fs/cgroup/<path>/memory.stat | grep -E 'oom|high|max'
 
 **`vm.swappiness` 最常被误调**。它的语义是"多倾向于把匿名页换出，而不是回收页缓存"，**默认值 60 不是"内存用了 60% 就换出"**。在有大量页缓存的机器上，适当调低（1~10）能让内核更倾向于回收页缓存而不是换出匿名页，往往能立刻消除 swap 抖动。但**不要盲目调成 0**——那会完全禁止换出，在 cgroup 限额场景下反而触发 OOM。
 
+### Set the Objective First
+
+上表按手段排列，但"该改什么"取决于目标——内存优化的三个目标互相冲突，不先定目标很容易按下葫芦浮起瓢：
+
+| 目标 | 主指标 | 典型手段 | 冲突 |
+| --- | --- | --- | --- |
+| 降 footprint（密度 / 成本） | 每实例 RSS、工作集大小 | 主动归还、共享化、减小缓存 | 回收更激进 → PSI memory 升高 |
+| 降延迟（避免卡顿） | PSI memory `some`、`pgscan_direct` | 预留水位、绑 NUMA、关 THP | 留出更多空闲 → footprint 上升 |
+| 避免 OOM（稳定性） | `memory.events` 的 `oom_kill` | 限额留余量、保护关键组 | 余量过大 → 密度下降 |
+
+一个具体冲突：`vm.swappiness` 调低保护了匿名页延迟，却让页缓存更难回收，在写密集场景会把压力推给脏页回写（I/O 维度）。**先写下目标值**（例如"P99 < 50 ms 且每实例 RSS < 2 GiB"），再选手段。
+
+### Workload-Side Levers Come First
+
+和 CPU 篇同理，收益最大的是应用自己少占内存，而不是让内核更辛苦地回收。按优先级：
+
+| 层次 | 做法 | 收益来源 |
+| --- | --- | --- |
+| 减少分配 | 对象池、buffer 复用、避免不必要的深拷贝 | 内存从未被占用 |
+| 主动归还 | `madvise` / `posix_fadvise` 告诉内核哪些页不再需要 | 回收不必等水位触发 |
+| 减小碎片 | 调整 malloc arena 数、换 jemalloc / tcmalloc | 同样数据占更少页 |
+| 调内核 | 上表的 sysctl / THP / cgroup | 只能改善回收效率 |
+| 加内存 | 真不够时 | 花钱 |
+
+`madvise` 是其中最被低估的一组系统调用——**只有应用知道自己哪些缓存已经过期**，内核的 LRU 只能靠访问时间猜。几个关键建议的语义差异很大，用错方向就反了：
+
+| 建议 | 语义 | 起始版本 | 代价 |
+| --- | --- | --- | --- |
+| `MADV_DONTNEED` | 匿名页立即释放，再访问补零；文件页丢弃干净页缓存 | 早期就有 | 再访问触发缺页 |
+| `MADV_FREE` | 匿名页标为"压力时可回收"，**中途写入即取消释放** | 4.5 | 释放可能延迟 |
+| `MADV_COLD` | 把页降级到 inactive LRU，**不销毁数据**，压力时优先回收 | 5.4 | 只是提示，可能被忽略 |
+| `MADV_PAGEOUT` | 立即回收：匿名页换出，文件脏页回写 | 5.4 | 真正产生 I/O |
+| `MADV_WILLNEED` | 预读页缓存，配合 `posix_fadvise` | 早期就有 | 占用更多内存 |
+
+**别把 `MADV_COLD` 当 `MADV_PAGEOUT`**：前者只是"以后可以优先回收它"，后者是真的立刻换出/回写，会产生 I/O。缓存过期、但一会儿可能再用，用 `MADV_DONTNEED` 或 `MADV_FREE`；进程进入后台长期不用，才用 `MADV_PAGEOUT`。`MADV_FREE` / `MADV_PAGEOUT` 的完整边界条件见 [madvise(2)](https://man7.org/linux/man-pages/man2/madvise.2.html)。
+
+对文件缓存，`posix_fadvise(fd, offset, len, POSIX_FADV_DONTNEED)` 可以在读完大文件后立刻丢弃页缓存，避免一次性扫描把整个 cache 冲掉（见 [posix_fadvise(2)](https://man7.org/linux/man-pages/man2/posix_fadvise.2.html)）。
+
+### Container Memory: high Before max
+
+容器里最容易配错的是把 `memory.max` 当"期望值"用——它是硬墙，撞上就 OOM。正确的层次是：
+
+- **`memory.high` 是日常节流线**：超过后本组进程被节流并承受重回收压力，**绝不 OOM**。它才是"期望内存"该放的地方。
+- **`memory.max` 是兜底硬限**：只在收不回来时触发组内 OOM。它应比 `high` 留一截余量。
+- **`memory.low` / `memory.min` 是保护盾**：让回收器优先去别处找内存，关键信息：一个组设了 `min` 之后，即使整机 OOM，它的内存也不会被回收。
+
+判据看 `memory.events` 的四个计数器：
+
+```shell
+cat /sys/fs/cgroup/<path>/memory.events
+# low  high  max  oom  oom_kill
+```
+
+- `high` 持续增长、`max` / `oom_kill` 都为 0 → 系统在节流，还没出事，但**工作集可能长期顶在 high 上，延迟已经受影响**，此时应查 PSI memory 而非庆祝没 OOM；
+- `oom_kill` 增长但整机 `/proc/vmstat` 的 `oom_kill` 不动 → 容器局部 OOM，宿主机毫无感知；
+- 只有 `oom` 增长、`oom_kill` 不动 → OOM 被 `memory.oom.group` 或 cgroup 释放路径吸收，细节见 [memcg](/docs/CS/OS/Linux/mm/memcg.md)。
+
+**限额该设多大**：用 `memory.peak`（历史峰值）和 `memory.current` 观察真实占用，不要拿 RSS 相加——共享页会被重复计数。设完限额后回到 `workingset_refault` 验证：如果这个计数器跟着涨，说明工作集被挤出又不断换回，限额太紧了。
+
+### NUMA and zone_reclaim_mode
+
+跨节点访存的延迟可能是本地的一倍以上，"内存够但访问慢"有时是放置问题。`zone_reclaim_mode` 控制"本地节点不够时，是先回收本地页缓存，还是直接去别的 node 分配"：
+
+- **默认 0（禁用）**——这是 2014 年上游 commit `4f9b16a6` 主动改的：多数现代负载下，强行本地回收造成的抖动比远端访问更糟；
+- 位标志可组合：`1` 开启本地回收、`2` 允许写回脏页、`4` 允许换出；
+- 只在**负载已被明确切分到单个 NUMA node、且远端访问代价可测**时才考虑开启，搭配 `numactl --cpunodebind` 与 `--membind` 使用。
+
+自动平衡（`kernel.numa_balancing`）的开关与发行版默认值差异、hinting fault 机制见 [Numa](/docs/CS/OS/Linux/mm/Numa.md)——这里只讲优化决策：手动绑好 node 的应用应关掉自动平衡，别让两套机制互相迁移同一批页。
+
+### THP: A Trade-off, Not a Free Lunch
+
+透明大页用更大的页减少 TLB miss，但代价是内部碎片和 compaction 开销。全局 `enabled` 取 `always` / `madvise` / `never`；**v7.2 的 `defrag` 默认是 `madvise`**（只在 madvised VMA 上允许阻塞式造连续块），`always` 下每次大页缺页都可能触发同步压缩。别凭默认值下结论，先看 `/sys/kernel/mm/transparent_hugepage/` 下的实际值。
+
+| 场景 | 建议 | 原因 |
+| --- | --- | --- |
+| 大块顺序访问、计算密集 | `always` 或对热点 VMA 加 `MADV_HUGEPAGE` | TLB 收益大于碎片 |
+| 小对象、随机访问 | `never` 或 `madvise` | 内部碎片浪费明显 |
+| 延迟敏感、内存紧张 | `madvise` + `defrag=defer` | 避免同步 compaction 阻塞分配 |
+
+`MADV_HUGEPAGE` 只置 VMA 标志、不立即分配大页；折叠由 khugepaged 在后台做。多尺寸 THP、拆分路径、sysfs ABI 见 [THP](/docs/CS/OS/Linux/mm/THP.md)——本节只讲取舍。
+
+### Validate the Change
+
+内存改动最容易误判的地方是"看总量不看路径"：RSS 没变不代表问题没改善（可能只是不再走 direct reclaim）。三条最低要求：
+
+- **同时记录水位与等待**：`MemAvailable` / `memory.current` 是水位，PSI memory / `pgscan_direct` 是等待路径。优化的目标通常是后者下降，前者可能反而略降（页缓存被回收了）。
+- **看 P99 / P999 与缺页率**：`MADV_*` 类改动往往会抬高 minor fault 数，只要尾延迟没恶化就是可接受的代价。
+- **多轮、同负载、看趋势**：`workingset_refault` / `oom_kill` 这类是累计计数器，必须做差分；单次采样没有意义。
+
 ## Common Misjudgments
 
 | 错误结论 | 实际情况 | 怎么区分 |
@@ -337,6 +426,135 @@ cat /sys/fs/cgroup/<path>/memory.stat | grep -E 'oom|high|max'
 - **direct reclaim 伪装成 CPU 高**：回收要扫页表，消耗 CPU，`perf` 热点落在 `shrink_*`，见 [CPU](/docs/CS/OS/Linux/Performance/CPU.md)；
 - **socket 缓冲不足伪装成网络慢**：`UdpRcvbufErrors` / `rcv_space` 耗尽，见 [Network](/docs/CS/OS/Linux/Performance/Network.md?id=the-socket-buffer-dimension)。
 
+## Production Incident Patterns
+
+前面各节给的是散点判据，线上故障给的是一条时间线——**症状先到，指标后到，且两者常常不属于同一维度**。下面六个场景按"症状 → 第一反应为何错 → 判据顺序 → 根因 → 修复与验证"展开。共同方法论只有一条：**先分清"水位"和"等待"，再谈是谁占内存**。
+
+### Case 1: OOMKilled but the GC Log Is Clean
+
+**症状**：Pod 反复 `CrashLoopBackOff`，`Last State` 显示 `OOMKilled`、Exit 137；但应用日志里没有任何 `OutOfMemoryError`，GC 日志显示堆用量从未触及 `-Xmx`。
+
+**第一反应为何错**："没抛 OOM 异常，怎么会被 OOM？" GC 日志只记录**堆**，cgroup 按**整个进程**记账。堆外（Metaspace、Direct Buffer、线程栈、Code Cache、GC 结构）撑破限额时，JVM 根本没机会抛异常——内核直接发 SIGKILL，137 = 128 + 9。
+
+**判据顺序**：
+
+```shell
+# 1. 分清局部 OOM 还是整机 OOM
+cat /sys/fs/cgroup/<path>/memory.events      # oom_kill 增长？
+grep oom_kill /proc/vmstat                    # 整机的动了吗？
+# 前者动、后者不动 → 容器局部 OOM，宿主机毫无感知
+
+# 2. 看峰值不看瞬时（当前值可能已被重启清零）
+cat /sys/fs/cgroup/<path>/memory.peak
+# 把它和 -Xmx 比：peak 明显高于 Xmx，差值就是堆外
+
+# 3. 拆堆外（需提前开 -XX:NativeMemoryTracking=summary）
+jcmd <pid> VM.native_memory summary
+jcmd <pid> GC.class_histogram
+```
+
+**根因与修复**：最常见是 `-Xmx` 设得贴近 limit（例如 limit 4 GiB、`-Xmx` 3.8 GiB），堆外几百 MiB 就顶穿。容器感知由 JDK 10 的 JDK-8146115 引入、8u191 backport，且**默认开启**；显式用 `-XX:MaxRAMPercentage=70` 让堆占限额的 70%，留 25%~30% 给堆外——不要依赖各版本不同的默认值。堆外本身在涨则另查：Netty 的 Direct Buffer 未释放、线程数暴涨（`线程数 × Xss`）、Metaspace 元数据膨胀，分别见 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md) 与 [CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md)。**验证**：`memory.peak` 稳定低于 limit 且 `oom_kill` 不再增长。
+
+### Case 2: Periodic P99 Spikes with a Flat Memory Curve
+
+**症状**：每隔几小时、或每次定时任务后 P99 尖刺，内存水位曲线却是平的——没有 OOM，也没有明显上涨。
+
+**第一反应为何错**：水位平不代表分配路径没阻塞。`PSI memory` 的 `some` 和 `pgscan_direct` 记录的是**等待**，它们可以在水位完全正常时飙升。定时任务的本质往往是"短时间内集中分配或 fork"，正好撞上这一路径。
+
+**判据顺序**：
+
+```shell
+# 1. 把尖刺时刻和内存等待对齐
+cat /sys/fs/cgroup/<path>/memory.events      # high 计数是否在尖刺点增长
+grep -E 'pgscan_direct|workingset_refault' /proc/vmstat   # 做差分，看增量
+
+# 2. Redis：fork 相关（BGSAVE / BGREWRITEAOF 是经典触发源）
+redis-cli INFO stats | grep latest_fork_usec
+redis-cli INFO persistence | grep rdb_last_cow_size
+grep AnonHugePages /proc/<pid>/smaps_rollup
+
+# 3. Java：对齐 GC / safepoint
+jstat -gcutil <pid> 1000
+```
+
+**根因与修复**：两条路径。一是 Redis 在 fork 后用写时复制生成快照，**THP 把 COW 粒度从 4 KiB 放大到 2 MiB**——繁忙实例里几次事件循环就能复制几乎整个进程的页，延迟和内存同时飙升；Redis 官方文档明确建议关闭 THP（`echo never > /sys/kernel/mm/transparent_hugepage/enabled`），Redis 7+ 另有进程级 `disable-thp`。二是定时批量分配触发 direct reclaim，分配线程自己去扫页，这时回到 `pgscan_direct` 那条线处理。**验证**：`latest_fork_usec` 下降、`pgscan_direct` 增量归零、P99 曲线平滑。
+
+### Case 3: Plenty of Free Memory, Yet Every Request Is Slow
+
+**症状**：`free -h` 显示还有十几 GiB，`MemAvailable` 也够，但接口普遍变慢，重启后短暂恢复。
+
+**第一反应为何错**："内存够就不是内存问题"——这是全篇反复强调的误判。这里"够"的是**水位**，慢的是**工作集与限额的错位**：进程频繁访问的工作集超过了 cgroup 限额，`high` 节流让线程反复被拖住回收，被回收的页很快又被访问（`workingset_refault` 上涨），形成"够用但一直抖"。
+
+**判据顺序**：
+
+```shell
+cat /sys/fs/cgroup/<path>/memory.pressure     # some 是否显著非零
+cat /sys/fs/cgroup/<path>/memory.events       # high 是否持续增长
+grep -E 'workingset_refault|pgscan_direct' /proc/vmstat   # 差分
+numastat -p <pid>                              # 排除跨 node 访存（见 Numa 篇）
+```
+
+**根因与修复**：`high` 长期顶格 + `workingset_refault` 涨 = 限额小于真实工作集，此时该调高 `high` 或减小工作集，而不是"加整机内存"（整机内存根本不是约束）。NUMA 机器上还要排除 `numa_miss`——任务和数据不在同一 node，水位再高也慢。手段回看 [Container Memory](?id=container-memory-high-before-max) 与 [NUMA](?id=numa-and-zone_reclaim_mode) 两节。**验证**：PSI `some` 下降、`workingset_refault` 增量趋零。
+
+### Case 4: Swap Storm After a "Swap Optimization"
+
+**症状**：为了"防 OOM"给节点开了 swap 或调高了 `swappiness`，随后 `iowait` 飙到 30%+、磁盘 await 高企；监控看磁盘像瓶颈，换SSD 也没用。
+
+**第一反应为何错**：`iowait` 高只说明 CPU 在等 I/O，不说明 I/O 来自应用。**swap 换入是 `si/so` 的唯一来源**——只要 `si` 非零，所有等待都可归因于内存，磁盘只是被动背锅。
+
+**判据顺序**：
+
+```shell
+vmstat 1 5                                  # si/so 是否持续非零
+cat /proc/sys/vm/swappiness
+grep -E 'pswpin|pswpout|workingset_refault' /proc/vmstat
+```
+
+**根因与修复**：swap 一旦开始换入换出，工作集大于可用内存，`workingset_refault` 高说明换出去的页马上又被访问——这是抖动（thrashing），不是"内存优化"。修法：把 `swappiness` 调低（1~10，别调 0）让内核优先回收页缓存而非匿名页；容器里确认 `memory.swap.max` 是否放开了无限制 swap；有压缩需求的场景用 zswap / zram 而非磁盘 swap。完整机制见 [Swap](/docs/CS/OS/Linux/Swap.md)。**验证**：`si/so` 归零、`iowait` 回落。
+
+### Case 5: A Slow Leak That a Restart Always Fixes
+
+**症状**：服务运行几天后 RSS 单调爬升，重启立刻回到基线，于是运维加了定时重启——但内存曲线从锯齿变成持续爬升。
+
+**第一反应为何错**："重启能恢复就不是泄漏"恰恰相反。泄漏的定义就是**对象仍可达、GC 或内核无法回收**；重启只是把地址空间清空，掩盖了根因。
+
+**判据顺序**：
+
+```shell
+# 1. 单调上涨 vs 锯齿（锯齿 = 缓存正常回收）
+watch -n 5 'ps -o pid,rss,vsz,comm -p <pid>'
+
+# 2. 排共享页重复计数：看 PSS 和私有脏页
+grep -E '^(Pss|Private_Dirty|Private_Clean):' /proc/<pid>/smaps_rollup
+
+# 3. 分清 Java 堆内、堆外、内核 slab
+jcmd <pid> GC.class_histogram                 # 堆内对象分布
+sudo slabtop -o | head -30                    # SReclaimable 是否单调涨
+```
+
+**根因与修复**：三类根因对应三种动作——堆内泄漏看 heap dump 找可达链；堆外泄漏看 Netty Direct Buffer / JNI；`SReclaimable` 里 `dentry`/`inode` 单调涨则是内核侧，常见于 overlayfs 反复创建销毁挂载点，属于内核 slab 泄漏而非应用问题（见 Kernel Memory 节）。**验证**：修复后趋势线走平，而不是靠重启"回到基线"。
+
+### Case 6: Memory Won't Drop After Traffic Subsides
+
+**症状**：大促流量回落后 RSS 居高不下，被怀疑泄漏，但 `MemAvailable` 充足、`oom_kill` 为 0。
+
+**第一反应为何错**：把"RSS 没降"等同于"内存没释放"。JVM 做完 GC 后对象已不可达，但**堆只是标记为可复用，不会主动把页还给内核**；glibc 的 malloc arena 在多线程下也会缓存空闲页。这些是"进程占着但系统可用"的内存，不是泄漏——`MemAvailable` 充足正是证据。
+
+**判据顺序**：
+
+```shell
+# RSS 高但 available 充足 → 堆内空闲，不是泄漏
+grep -E 'MemAvailable|Inactive\(file\)' /proc/meminfo
+jcmd <pid> GC.heap_info                       # 堆内已用 vs 容量
+grep -E '^(Pss|Private_Dirty):' /proc/<pid>/smaps_rollup
+
+# 若确需把页还回内核（谨慎评估）
+#   glibc: MALLOC_ARENA_MAX 限制 arena 数；malloc_trim 触发归还
+#   JVM: 选用能在空闲时归还内存的 collector
+```
+
+**根因与修复**：先不要"修"——只要 `MemAvailable` 充足且 `workingset_refault` 不涨，RSS 不降是无害的。真要降低驻留（例如为了密度），手段是限制 malloc arena 数量、主动 `madvise(MADV_DONTNEED)`（见 Workload-Side Levers 节），或换用支持内存归还的 collector。**验证**：以"同负载下 `memory.peak` 下降"为目标，而非单纯追求 RSS 数字变小。
+
 ## Links
 
 - [性能排查总纲](/docs/CS/OS/Linux/Performance/README.md)
@@ -353,3 +571,10 @@ cat /sys/fs/cgroup/<path>/memory.stat | grep -E 'oom|high|max'
 3. [Memory Management — kernel.org documentation](https://www.kernel.org/doc/html/latest/mm/index.html)
 4. [Pressure Stall Information — kernel.org documentation](https://www.kernel.org/doc/html/latest/accounting/psi.html)
 5. [MemAvailable: An Estimation of Available Memory — kernel commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=34e431b0ae398fc54ea69ff85ec700722c9da7738)
+6. [madvise(2) — Linux manual page](https://man7.org/linux/man-pages/man2/madvise.2.html)
+7. [posix_fadvise(2) — Linux manual page](https://man7.org/linux/man-pages/man2/posix_fadvise.2.html)
+8. [Transparent Huge Pages — kernel.org documentation](https://www.kernel.org/doc/html/latest/admin-guide/mm/transhuge.html)
+9. [mm: disable zone_reclaim_mode by default — kernel commit](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=4f9b16a64753d0bb607454347036dc997fd03b82)
+10. [Java Improvements for Docker Containers — JDK 8u191 Release Notes](https://www.oracle.com/java/technologies/javase/8u191-relnotes.html)
+11. [Redis latency troubleshooting — Redis documentation](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/)
+12. [Linux memory concepts — kernel.org documentation](https://www.kernel.org/doc/html/latest/admin-guide/mm/concepts.html)

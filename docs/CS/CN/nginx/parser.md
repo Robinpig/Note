@@ -6,7 +6,7 @@ nginx 的 HTTP 请求解析是**手写的逐字节状态机**（`ngx_http_parse.
 - **零回溯、单遍扫描**：字节只被看一次，方法名靠"按长度 + 一次字比较"识别，不扫描两遍。
 - **零拷贝解析**：解析结果不是新建字符串，而是一组**指向请求缓冲区的指针**（`r->uri_start` / `r->header_name_start` / `r->header_end` …）。缓冲区扩容时这组指针要整体平移（见下文 large header buffer）。
 
-> 版本基线：nginx **1.31.6**，片段取自官方 tarball `src/http/ngx_http_parse.c`、`src/http/ngx_http_request.c`。默认值：`client_header_buffer_size 1k`、`large_client_header_buffers 4 8k`、`client_header_timeout 60s`、`max_headers 1000`（1.31.2 新增）。
+> 基线：nginx **1.31.11**，片段取自官方 tarball `src/http/ngx_http_parse.c`、`src/http/ngx_http_request.c`。默认值：`client_header_buffer_size 1k`、`large_client_header_buffers 4 8k`、`client_header_timeout 60s`、`max_headers 1000`（1.31.2 新增）。
 
 ## Request Line State Machine
 
@@ -527,6 +527,6 @@ ngx_http_set_keepalive(ngx_http_request_t *r)
 
 ## References
 
-- [ngx_http_parse.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/http/ngx_http_parse.c)
-- [ngx_http_request.c (1.31.6)](https://github.com/nginx/nginx/blob/branches/stable-1.28/src/http/ngx_http_request.c)
+- [ngx_http_parse.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/http/ngx_http_parse.c)
+- [ngx_http_request.c (1.31.11)](https://github.com/nginx/nginx/blob/release-1.31.11/src/http/ngx_http_request.c)
 - [max_headers directive（nginx 1.31 changelog）](https://nginx.org/en/CHANGES)

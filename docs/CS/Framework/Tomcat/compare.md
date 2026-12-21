@@ -2,6 +2,8 @@
 
 Java 三大 Web 容器（Tomcat / Jetty / Undertow）的对比资料绝大多数停在两个问题上：「谁快」和「谁省内存」。这两个问题都没有稳定答案——它们都是同一代 benchmark 的产物，而三家的线程模型这些年各自改了两到三轮。
 
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
+
 真正决定选型的是另外三个维度，且都能从源码里读出确定答案：
 
 1. **Servlet 依赖在架构里的位置**——决定你能不能把它当纯 HTTP 库用、以及规范升级时它怎么变。
@@ -48,12 +50,12 @@ Java 三大 Web 容器（Tomcat / Jetty / Undertow）的对比资料绝大多数
 
 | | Tomcat 11.0.26 | Jetty 12.1.14 | Undertow 2.4.4 |
 | :-- | :-- | :-- | :-- |
-| 接连接 | Acceptor 线程 + `LimitLatch`（`maxConnections` 默认 **8192**，`AbstractEndpoint:1016`） | acceptor **默认恒为 1 个**，且是提交到 Executor 的任务（`AbstractConnector:199-204`、`:321-330`） | XNIO 独立 `XNIO-1 Accept` 线程（`NioXnioWorker:84-119`） |
-| 事件循环 | Poller（`-Poller` 线程，`NioEndpoint:541`） | selectors，数量 `max(1, min(cpus/2, threads/16))`（`SelectorManager:70-79`） | IO 线程 `max(cpus, 2)`（`Undertow:447-449`） |
+| 接连接 | Acceptor 线程 + `LimitLatch`（`maxConnections` 默认 **8192**，`AbstractEndpoint`） | acceptor **默认恒为 1 个**，且是提交到 Executor 的任务（`AbstractConnector` 的 `accept()` 与 `createAcceptors`） | XNIO 独立 `XNIO-1 Accept` 线程（`NioXnioWorker`） |
+| 事件循环 | Poller（`-Poller` 线程，`NioEndpoint`） | selectors，数量 `max(1, min(cpus/2, threads/16))`（`SelectorManager`） | IO 线程 `max(cpus, 2)`（`Undertow.java` 的 `ioThreads`） |
 | 工作线程 | processor 池，`maxThreads` 200 + `TaskQueue` 的「先扩线程后入队」技巧 | `QueuedThreadPool` 默认 200 + `AdaptiveExecutionStrategy`（旧名 EatWhatYouKill） | worker = `ioThreads * 8`，由 XNIO 的 `EnhancedQueueExecutor` 承载 |
-| 谁决定 handler 跑在哪 | processor 状态机（协程式 `action` 循环） | **事件方法返回 `Runnable`**，调用方就地决定；`_handling` CAS 决定要不要让出（`HttpConnection:416-452`） | **集中一处**：handler 栈返回时由 `Connectors.executeRootHandler` 看 `FLAG_DISPATCHED` 决定（`:319-351`） |
+| 谁决定 handler 跑在哪 | processor 状态机（协程式 `action` 循环） | **事件方法返回 `Runnable`**，调用方就地决定；`_handling` CAS 决定要不要让出（`HttpConnection`） | **集中一处**：handler 栈返回时由 `Connectors.executeRootHandler` 看 `FLAG_DISPATCHED` 决定（`executeRootHandler` 里） |
 | 阻塞代码的后果 | 占住工作线程，池满即排队 | 占住 QTP 线程；策略会尽量把生产交回别的线程 | 裸 core 会**占住 IO 线程**；Servlet 层已默认 dispatch 到 worker |
-| 虚拟线程 | 有：`useVirtualThreads`（`AbstractEndpoint:1094`，默认 false）→ `VirtualThreadExecutor`，线程名 `-virt-` | 有：`VirtualThreadPool` + `VirtualThreads.Configurable`（**没有** `VirtualThreadExecutor` 这个类） | **无**：core 2.4.4 全镜像 `virtualthread` 零命中 |
+| 虚拟线程 | 有：`useVirtualThreads`（`AbstractEndpoint`，默认 false）→ `VirtualThreadExecutor`，线程名 `-virt-` | 有：`VirtualThreadPool` + `VirtualThreads.Configurable`（**没有** `VirtualThreadExecutor` 这个类） | **无**：core 2.4.4 全镜像 `virtualthread` 零命中 |
 
 三条判断：
 
@@ -61,7 +63,7 @@ Java 三大 Web 容器（Tomcat / Jetty / Undertow）的对比资料绝大多数
 
 第二，虚拟线程这一行是**当前最实用的分岔**。Tomcat 与 Jetty 都给了官方逃生口（各自实现不同：Tomcat 走 `JreCompat` 反射以保持基线以下可加载，Jetty 走 `VirtualThreads` 探测 + 可替换的 `ThreadPool` 实现），而 Undertow 没有——它的答复是「别在 IO 线程上阻塞」。若技术栈是阻塞 JDBC 且并发高，Undertow 需要自己配足 worker 线程，而另两家可以一行配置换掉整个池。
 
-第三，Undertow「Servlet 请求默认不在 IO 线程」这一点常被忽略，却是它作为 Boot/WildFly 内层能稳定服务混合负载的原因（`ServletInitialHandler:176`）。
+第三，Undertow「Servlet 请求默认不在 IO 线程」这一点常被忽略，却是它作为 Boot/WildFly 内层能稳定服务混合负载的原因（`ServletInitialHandler` 的 dispatch 判断）。
 
 深入：[Tomcat threads](/docs/CS/Framework/Tomcat/threads.md)、[Jetty Threading](/docs/CS/Framework/Jetty/Threading.md)、[Undertow XNIO](/docs/CS/Framework/Undertow/XNIO.md)、[Undertow Exchange](/docs/CS/Framework/Undertow/Exchange.md)。
 
@@ -77,6 +79,35 @@ Java 三大 Web 容器（Tomcat / Jetty / Undertow）的对比资料绝大多数
 
 **Undertow 的 predicate DSL 是三家里独一份**：把「条件 + 动作」写成字符串并在运行时重扫（`PredicatesHandler` 的 `CURRENT_POSITION`/`DONE`/`RESTART` 三 attachment 实现可重入两遍扫描），代价是这类逻辑脱离了类型检查。Jetty 的差别在于它是唯一把「handler 是否允许阻塞」编码成类型（`InvocationType`）并据此决定调度行为的容器。
 
+## Tomcat and nginx
+
+上面三家的对比是「同类替换」，而生产里更常见的是**两层叠着用**：nginx 在前面接连接、发静态文件、做 TLS 与限流，Tomcat 在后面只跑 Servlet。这两层有一批功能是重叠的，重叠处正是配置最容易写歪的地方。
+
+| 职责 | nginx | Tomcat 11 |
+| :-- | :-- | :-- |
+| 连接模型 | master + N 个 worker，事件循环里一个线程管上千连接 | 1 个 Acceptor + 1 个 Poller + worker 池（`maxThreads` 200）+ `LimitLatch`（8192） |
+| 一次阻塞调用的代价 | 卡住该 worker 的整个事件循环 | 只卡住一个 worker 线程，池满才排队 |
+| 静态文件 | `sendfile on` 零拷贝，不经过任何应用代码 | `DefaultServlet` 的 `sendfileSize`（48KB）门限，被 filter 包装过就静默退化成 `copy()` |
+| 动态内容 | 只能反代：`proxy_pass` / `fastcgi_pass` | 自己执行 Servlet，对外用 HTTP 或 AJP connector |
+| 会话粘滞 | `upstream` 的 `ip_hash` / `hash $cookie_JSESSIONID` | `jvmRoute` 后缀 + `JvmRouteBinderValve`，或干脆做 Cluster 复制 |
+| 限流 | `limit_req`（速率）/ `limit_conn`（并发） | `SemaphoreValve`、`maxConnections`、`maxThreads` |
+| 请求体上限 | `client_max_body_size`（默认 1m，超了直接 413） | `maxPostSize`、`maxSwallowSize`（默认 2MB，超了断连接） |
+| 缓冲 | `proxy_buffering on` 先收后发 | 没有等价物，写慢就是慢在 worker 线程上 |
+| 访问日志 | `log_format` + `access_log` | `AccessLogValve`，同一套 `mod_log_config` 语法 |
+| 错误页 | `error_page 502 /50x.html` | `<error-page>` + `ErrorReportValve` |
+| 配置重载 | `nginx -s reload`，老 worker 排空后退出 | 应用级 `StandardContext.reload()`；`gracefulStopAwaitMillis` 默认 0，停机不排空 |
+| 压缩 | `gzip on` + `gzip_types` | `CompressionFilter`（应用级，占 worker 线程） |
+
+五条来自这套叠放的判断：
+
+1. **静态文件留在 nginx**。Tomcat 那条 sendfile 路径要求 request/response 都没被包过，任何鉴权 filter 都会让它失效（见 [DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md)）；nginx 的 sendfile 没有这个约束，还顺带省掉一次用户态拷贝与应用堆分配。
+2. **`proxy_pass` 之后必须配 `RemoteIpValve`**，且它要排在 `AccessLogValve` 之前，否则日志里全是代理 IP——机制见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)。
+3. **超时要三层对齐**。nginx `proxy_read_timeout` 默认 60 s，如果应用有更慢的接口，nginx 会先断开，Tomcat 侧表现为 `ClientAbortException` 刷日志（[ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md) 里那条「只打 debug」的异常）。要么把 nginx 侧放大，要么把慢接口改成异步。
+4. **keep-alive 要两边一起配**。nginx 到 upstream 默认不复用连接，每次请求新建 TCP；开启 upstream `keepalive` 后，Tomcat 侧的 `connectionTimeout`（20 s）与 `maxKeepAliveRequests`（100）就成了实际复用上限——一侧先关，另一侧就在 TIME_WAIT 里堆着。
+5. **访问日志只在一侧记全量**。两边都记会得到两份时间口径不同的日志：nginx 的 `$request_time` 含 Tomcat 处理时间，Tomcat 的 `%D` 只含容器内耗时。排查时用 `$upstream_response_time` 对齐 Tomcat 的 `%D`，差值就是网络与排队。
+
+两棵子树各自的入口：[nginx](/docs/CS/CN/nginx/nginx.md)、[Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)。
+
 ## Selection tendencies
 
 | 场景 | 倾向 | 依据 |
@@ -89,7 +120,7 @@ Java 三大 Web 容器（Tomcat / Jetty / Undertow）的对比资料绝大多数
 | WildFly / 受管 Java EE 应用服务器内部 | Undertow | 它的实际部署形态 |
 | 端到端真非阻塞（流式、背压、大量下游） | Jetty 或 Undertow | 事件驱动抽象更贴近该模型（`Content.Source` 的 read/demand、exchange 的 conduit） |
 
-## Trap list
+## Common Pitfalls
 
 这些是「凭旧印象写必错」的具体位置，全部已在源码上复核：
 

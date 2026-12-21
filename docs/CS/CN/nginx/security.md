@@ -208,7 +208,24 @@ limit_conn_status 429;     # 默认 503
 - `limit_req` / `limit_conn` 的**默认状态码都是 503**，对客户端（和监控）不友好，建议统一改成 429；
 - `limit_req_dry_run` 可以先「只记录不拦截」，用来观察真实阈值再上线规则。
 
-漏桶参数（`burst` / `nodelay` / `delay=`）的详细语义见 [nginx 的限流一节](/docs/CS/CN/nginx/nginx.md?id=rate-limiting-and-throttling)。
+### Leaky Bucket: burst, nodelay and delay
+
+`limit_req` 用的是**漏桶**（leaky bucket），不是令牌桶。每个 key 在 zone 里有一个节点，`excess` 记着"桶里的水位"（单位 0.001 个请求），`burst` 就是桶的容量：
+
+```c
+// http/modules/ngx_http_limit_req_module.c
+excess = lr->excess - ctx->rate * ms / 1000 + 1000;   /* 旧水位 - 期间漏掉的量 + 本次注入 1 个请求 */
+if (excess < 0) excess = 0;
+if ((ngx_uint_t) excess > limit->burst) return NGX_BUSY;   /* 超容量 → 拒绝 */
+```
+
+即 **`rate` 决定出口速率，`burst` 决定桶的容量**：
+
+- 桶内的请求默认**排队**（延迟处理，`delay=0`），队列长度就是 `burst`；
+- 加 `nodelay` 后不排队，立即放行但照样记账——它压的是平均速率，不是瞬时并发；
+- `delay=N`（1.15.7+）是两者的折中：前 N 个突发立即放行，超出的才排队。
+
+两个容易忽略的点：`$binary_remote_addr` 比 `$remote_addr` 省内存（4/16 字节定长 vs 字符串），zone 里是红黑树查找 + LRU 队列淘汰；`limit_rate` / `limit_rate_after` 与限流无关，它是**单连接带宽**限速，作用在输出链上。
 
 ## Response Layer: Say Less
 
@@ -224,8 +241,8 @@ static u_char ngx_http_server_build_string[] = "Server: " NGINX_VER_BUILD CRLF;
 
 | 值 | 实际发出的头 |
 | :-- | :-- |
-| `on`（默认） | `Server: nginx/1.31.6` |
-| `build` | `Server: nginx/1.31.6 <编译信息>` |
+| `on`（默认） | `Server: nginx/1.31.11` |
+| `build` | `Server: nginx/1.31.11 <编译信息>` |
 | `off` | `Server: nginx` |
 
 也就是说 **`off` 只是去掉版本号，`Server` 头依然存在**（错误页脚注里的版本也会消失）。想彻底不发这个头，得用 `more_set_headers`（headers-more 模块）或改源码。
@@ -329,4 +346,4 @@ nginx 1.31.0 引入了 `ngx_http_tunnel_module`（`tunnel_pass`），把 HTTP �
 4. [Module ngx_http_referer_module](https://nginx.org/en/docs/http/ngx_http_referer_module.html)
 5. [ModSecurity-nginx connector](https://github.com/owasp-modsecurity/ModSecurity-nginx)
 6. [OWASP Core Rule Set](https://coreruleset.org/)
-7. [nginx 源码：src/http/ngx_http_header_filter_module.c、modules/ngx_http_*](https://nginx.org/download/nginx-1.31.6.tar.gz)
+7. [nginx 源码：src/http/ngx_http_header_filter_module.c、modules/ngx_http_*](https://nginx.org/download/nginx-1.31.11.tar.gz)

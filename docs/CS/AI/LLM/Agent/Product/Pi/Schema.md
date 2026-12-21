@@ -1,6 +1,8 @@
 ## Introduction
 
-`pi-schema` 是 v1.5.0 新增、v1.5.2 随 Pi 一并发布的**无 eval JSON Schema 校验器**：schema 只编译一次，变成一堆普通闭包，因此在严格 CSP（禁止 `Function` / `eval`）下也能跑，且零依赖、压缩后 8.5 KiB。覆盖 draft 2020-12 与 7，官方 JSON-Schema-Test-Suite 核心用例通过 2222/2223。本页按 v1.5.2（commit `b4afdddf`）源码核验。
+> 版本基线：本文按 **v1.10.0**（commit `23b38e60`，2026-12-11 发布）源码核验。`pi-schema` 自 v1.5.0 起纳入，本版除版本号与 CHANGELOG 外源码文件与 v1.5.2 完全一致，下列片段逐字仍成立。历史沿革（v1.5.0 新增、v1.5.1 补回 BigInt/Undefined）原样保留。
+
+`pi-schema` 是 v1.5.0 新增的**无 eval JSON Schema 校验器**：schema 只编译一次，变成一堆普通闭包，因此在严格 CSP（禁止 `Function` / `eval`）下也能跑，且零依赖、压缩后 8.5 KiB。覆盖 draft 2020-12 与 7，官方 JSON-Schema-Test-Suite 核心用例通过 2222/2223。
 
 Pi 的工具参数校验从 TypeBox 迁到这个包之后，一条实际影响必须记住：**只有纯 JSON Schema 特性还生效**——TypeBox 的 `Function` / `Symbol`、refinements、codecs，以及 `Intersect` / `Cyclic` / `Ref` 等超出 JSON Schema 的 kind 不再得到校验（ builders 的 `Static` 对其中一部分直接给 `unknown`）。`pi-mcp` 处理外部 server 的 schema 时正是依赖这一点。
 
@@ -207,9 +209,10 @@ README 的基准数据（Node 24.4.1、单核 i9-13900）说明设计取舍：�
 
 ## References
 
-- [pi-schema README（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/schema/README.md)
-- [编译器：闭包化与动态作用域（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/schema/src/compiler.ts)
-- [Validator 与惰性解释（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/schema/src/validator.ts)
-- [引用解析（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/schema/src/resolver.ts)
-- [强制转换三趟（v1.5.2）](https://github.com/earendil-works/pi/blob/v1.5.2/packages/schema/src/coerce.ts)
+- [pi-schema README（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/README.md)
+- [编译器：闭包化与动态作用域（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/src/compiler.ts)
+- [Validator 与惰性解释（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/src/validator.ts)
+- [引用解析（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/src/resolver.ts)
+- [强制转换三趟（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/src/coerce.ts)
+- [Pi 集成：validation.ts（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/utils/validation.ts)
 - [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite)

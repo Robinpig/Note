@@ -38,6 +38,31 @@ upstream app {
 - `drain`：置 `NGX_HTTP_UPSTREAM_DRAINING`，**依赖 sticky 会话**（源码在 `#if (NGX_HTTP_UPSTREAM_STICKY)` 块里）——带会话的请求还能路由到它，新会话不再进入。1.29.6 起进开源版
 - 只想临时摘除时，`down` 是配置级操作，需要 reload；运行时摘除要用 API（Plus）或 upstream zone + 动态模块
 
+## Control API (1.31.5+)
+
+开源版 1.31.5 起有了运行时控制面。它不是配置指令，而是**跑在 master 进程里的 REST 接口**，默认关闭，开法只有启动参数：
+
+```bash
+nginx -V 2>&1 | grep -- '--with-control-api'   # 无输出说明二进制没编进去
+nginx -l unix:/tmp/nginx.sock                  # 也可监听 TCP 端口，但不建议
+```
+
+只有三个端点：
+
+| 端点 | 作用 |
+| :-- | :-- |
+| `/1/nginx` | 版本与编译参数 |
+| `/1/control/processes` | worker 进程名、PID、退出状态 |
+| `/1/control/config` | `GET` 取内存中的完整配置；`PATCH` 触发 reload 并返回 reload 日志 |
+
+```bash
+curl --unix-socket /tmp/nginx.sock http://localhost/1/control/processes
+```
+
+它是 `nginx -T` 与 `nginx -s reload` 的**在线版本**，价值在只读排障：reload 失败时能直接读到 master 的判定结果，不必翻 error.log 推断。安全上必须只走 unix socket（用文件权限兜底），能读全量配置、能触发 reload 的接口不该监听公网。
+
+与 Plus 的 `/api/` 不是一回事：这里的 control API 只管进程、配置、版本三项；upstream 状态、连接数、缓存、SSL 等运行时读写在 Plus 的 API 里。
+
 ## Health Check: Open Source Version Only Passive
 
 **开源 nginx 没有 `health_check` 指令**（http 和 stream 都没有，源码里的 `health_check:1` 位只是给 Plus/第三方预留的）。开源版的手段是被动健康检查：
@@ -121,7 +146,7 @@ map $upstream_v $backend {
 
 ### Official Image
 
-`nginx:alpine` / `nginx:1.31.6` 的关键约定：
+`nginx:alpine` / `nginx:1.31.11` 的关键约定：
 
 - 入口 `nginx -g daemon off;`（前台运行，配合容器 PID 1 信号模型）
 - 主配置 `/etc/nginx/nginx.conf`，`conf.d/*.conf` 被 include

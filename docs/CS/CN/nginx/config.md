@@ -108,25 +108,15 @@ struct ngx_command_s {
 
 ## Parsing Flow
 
-```dot
-digraph conf_parse {
-    rankdir=TB;
-    node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=10];
+<div style="text-align: center;">
 
-    read [label="ngx_conf_read_token\n词法：切出 token 序列"];
-    handler [label="ngx_conf_handler\n遍历模块×指令，按名字匹配"];
-    check [label="校验：模块类型 / 上下文 / 参数个数"];
-    set [label="cmd->set() 写入配置结构体"];
-    block [label="遇到 { → 递归 ngx_conf_parse"];
-    merge [label="解析完成后\nmerge_srv_conf / merge_loc_conf", fillcolor="#fdf1e0"];
-    phase [label="postconfiguration\n展开阶段、构建 location 树", fillcolor="#fdf1e0"];
+![配置解析流程](./img/conf-parsing-flow.svg)
 
-    read -> handler -> check -> set -> block;
-    block -> read [label="递归", style=dashed];
-    read -> merge [label="文件结束"];
-    merge -> phase;
-}
-```
+</div>
+
+<p style="text-align: center;">
+图 1. <code>ngx_conf_parse()</code> 的词法/语义两步与块递归，合并发生在解析完成之后。
+</p>
 
 ### Lexical: `ngx_conf_read_token()`
 
@@ -339,9 +329,31 @@ location $is_mobile    { }   # 1.31.5 起：predicate location，按变量真假
 匹配过程（`ngx_http_core_find_location()`）：
 
 1. 在**静态 location 树**里找最长前缀；
-2. 若最长前缀命中且带 `^~`（`noregex`），直接采用，**跳过正则**；
+2. 若最长前缀命中且带 `^~`（`noregex`），直接采用，**跳过正则和 predicate**；
 3. 否则按配置顺序遍历正则 location，第一个命中的采用；
-4. 都没命中就用最长前缀的结果；再没有就是 server 级 location。
+4. 正则全不命中，才按配置顺序遍历 **predicate location**（1.31.5），第一个命中的采用；
+5. 都没命中就用最长前缀的结果；再没有就是 server 级 location。
+
+### Predicate Locations
+
+`location $var { }` 不是「按变量路由」的语法糖，它占的是**独立的第四段匹配**，位置在正则之后、前缀回落之前。启动阶段 `ngx_http_init_locations()` 把四段排好序（named / predicate / regex / 静态），所以 predicate 的检查顺序就是配置里出现的顺序。
+
+命中条件是**变量值非空且不等于 `0`**。注意这里没有"真假"概念：`off`、`false` 都会被判为命中（和 `if` 的语义相反），想当开关用必须让变量取空串或 `0`。
+
+变量求值时机还有一条坑：**可缓存变量每个请求只求值一次**，内部跳转之后的再次 location 搜索、以及子请求里都复用它。要让每次搜索都重新求值，得用不可缓存变量，典型是带 `volatile` 的 `map`：
+
+```nginx
+map $args $need_api {
+    volatile;
+    ~api=1   1;
+}
+
+server {
+    location $need_api { proxy_pass http://api; }
+}
+```
+
+另外 `alias` 写在 predicate location 里时必须是**完整文件路径**（与正则 location 的规则一致，不做前缀替换）。
 
 ### Static location Is a Tree, Not Linear Scan
 
@@ -611,4 +623,4 @@ location /images/ {
 2. [Module ngx_http_rewrite_module](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html)
 3. [Alphabetical index of directives](https://nginx.org/en/docs/dirindex.html)
 4. [If is Evil](https://www.nginx.com/resources/wiki/start/topics/depth/ifisevil/)
-5. [nginx 源码：src/http/ngx_http.c、src/core/ngx_conf_file.c](https://nginx.org/download/nginx-1.31.6.tar.gz)
+5. [nginx 源码：src/http/ngx_http.c、src/core/ngx_conf_file.c](https://nginx.org/download/nginx-1.31.11.tar.gz)

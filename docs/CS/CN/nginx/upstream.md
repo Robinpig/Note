@@ -2,8 +2,6 @@
 
 当 `location` 里写了 `proxy_pass`，nginx 就不再自己产生响应，而是把自己变成一个**客户端**去访问上游服务。这一整套机制叫 upstream，它是 nginx 作为反向代理/网关的核心：选哪台机器、连不上怎么办、上游慢怎么办、响应怎么传回客户端、连接能不能复用、响应能不能缓存。
 
-本文按"由浅入深"组织：先用一段配置建立直觉，再拆数据结构与回调链，然后逐个讲算法与重试，最后是长连接、超时与调优。整体脉络见 [nginx](/docs/CS/CN/nginx/nginx.md)，缓存部分见 [Cache](/docs/CS/CN/nginx/cache.md)。
-
 ```nginx
 upstream backend {
     server 10.0.0.1:8080 weight=3 max_fails=3 fail_timeout=10s;
@@ -71,7 +69,7 @@ u->process_header   = ngx_http_proxy_process_status_line;
 u->finalize_request = ngx_http_proxy_finalize_request;
 ```
 
-> `abort_request` 虽被多个模块赋值，但框架在 1.31.6 里**并没有任何调用点**——它是历史遗留钩子，别指望它会在请求中止时被回调。
+> `abort_request` 虽被多个模块赋值，但框架在 1.31.11 里**并没有任何调用点**——它是历史遗留钩子，别指望它会在请求中止时被回调。
 
 ### `ngx_peer_connection_t`: Select peer and Establish Connection
 
@@ -409,7 +407,7 @@ HTTP/1.1 的长连接能省掉大量 TIME_WAIT 与握手开销。nginx 侧由 `n
 3. `get` 时**先问负载均衡器选 peer**，再在空闲池里按 `sockaddr` 精确匹配找可复用连接；命中返回 `NGX_DONE`（复用），没命中返回 `NGX_OK`（照常新建）；
 4. `free` 时若一切正常（未失败、未超时、`u->keepalive` 为真、请求体已发完、进程未退出）就放回池中，池满则**淘汰队尾最老的连接**；并给这条连接挂上 `keepalive_timeout` 的定时器，handler 用 `recv(MSG_PEEK)` 探活，对端已关闭就立即回收。
 
-关键参数（1.31.6）：
+关键参数（1.31.11）：
 
 | 指令 | 默认 | 说明 |
 | :-- | :-- | :-- |
@@ -542,4 +540,4 @@ log_format up '$remote_addr rt=$request_time uct="$upstream_connect_time" '
 2. [Module ngx_http_proxy_module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
 3. [Module ngx_http_upstream_keepalive_module](https://nginx.org/en/docs/http/ngx_http_upstream_keepalive_module.html)
 4. [NGINX Load Balancing — HTTP Load Balancer](https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/)
-5. [nginx 源码：src/http/ngx_http_upstream.c、ngx_http_upstream_round_robin.c](https://nginx.org/download/nginx-1.31.6.tar.gz)
+5. [nginx 源码：src/http/ngx_http_upstream.c、ngx_http_upstream_round_robin.c](https://nginx.org/download/nginx-1.31.11.tar.gz)
