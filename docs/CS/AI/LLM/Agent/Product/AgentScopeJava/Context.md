@@ -1,12 +1,10 @@
-# Context
-
 ## Introduction
 
 本分册覆盖 AgentScope Java 的**状态与上下文管理**：`AgentState` 与它的存储实现、`RuntimeContext` 的 per-call 语义、Harness 如何把 System / 对话 / 状态 / 参考材料组织成一次模型请求、上下文压缩与工具结果卸载的取舍，以及两层长期记忆。
 
 本分册所有类名、字段、默认值均核对自本地 `v2.0.4` 源码树（`agentscope-core/.../state/`、`.../memory/`，`agentscope-harness/.../memory/`、`.../middleware/`）。**最重要的一条订正：core 的 `memory` 包在 2.0.0 已整体废弃**——「Long-term memory is removed; conversation context now lives on `AgentState`」，v2 的记忆能力全部迁到 harness 层。
 
-核心认知：**压缩后的工作历史用于「接着做」，长期记忆用于「以后还记得」，完整 Session Log 用于「回看当时发生了什么」——三者互不替代**。
+核心认知：**压缩后的工作历史用于「接着做」，长期记忆用于「以后还记得」，完整 transcript（不可变 JSONL 段）用于「回看当时发生了什么」——三者互不替代**。
 
 ![状态三层](img/state-three-layers.svg)
 
@@ -50,22 +48,22 @@ Set<String> listSessionIds(String userId);
 
 javadoc 明确的槽位约定：`sessionId` 非空非空白；**`userId` 可空，`null` 表示匿名/单租户调用方**（CLI、测试），实现把所有匿名会话归到单一命名空间；调用方**不得**手工拼接两者，由实现决定怎么合成存储键。
 
-并发控制：`supportsOptimisticConcurrency()` 默认 false，此时 `saveIfVersion(...)` 退化为无条件 `save`；支持时走 `getVersioned(...)` / `saveIfVersion(...)` 的 CAS。
+并发控制：`supportsVersioning()` 默认 `false`，此时 `saveIfVersion(...)` 退化为无条件 `save` 并返回 `UNVERSIONED`；只有返回 `true` 的后端才走 `getVersioned(...)` / `saveIfVersion(...)` 的真 CAS。
 
-**实现只有两个**：`InMemoryAgentStateStore`（测试用）与 `JsonFileAgentStateStore`（本地 JSON 文件）。默认本地根是 `~/.agentscope/state/<agentId>/`，可用 builder 的 `stateStore` 替换。
+**core 内置两个实现**：`InMemoryAgentStateStore`（测试用）与 `JsonFileAgentStateStore`（本地 JSON 文件，`HarnessAgent` 的默认）；扩展模块另有 `RedisAgentStateStore` / `JedisAgentStateStore` / `RedissonAgentStateStore` / `JdbcAgentStateStore` / `MysqlAgentStateStore` / `PostgresAgentStateStore` / `MongoAgentStateStore` / `CosAgentStateStore` / `OssAgentStateStore`，Service 侧是 `JpaAgentStateStore`。默认根是 `~/.agentscope/state/<agentId>/`，可用 builder 的 `stateStore` 替换；谁支持版本 CAS 见 [会话分册后端矩阵](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=agentstatestore)。
 
-⚠️ **定位变化**：v2 默认是 **EVENT_LOG 模式**——`AgentState` 的 checkpoint 与完整执行事实都进原生 Session Log，`AgentStateStore` 退化为「LEGACY 恢复来源 + 显式迁移来源」。另有两个辅助类：`LegacyStateLoader`（读旧格式）、`VersionedState` / `ConflictPolicy`（版本与冲突策略）、`ConcurrentSessionModificationException`（CAS 冲突）、`SessionInfo`、`ReadCacheEntry`、`ListHashUtil`。
+⚠️ **一处常见误读**：文档站把 v2 说成「默认 EVENT_LOG 模式，checkpoint 与完整执行事实都进原生 Session Log，`AgentStateStore` 退化为 LEGACY 恢复来源」。源码不是这样：**`AgentStateStore` 就是主存储**（`HarnessAgent` 默认 `JsonFileAgentStateStore`），全仓没有 `EVENT_LOG`，也没有名为 `checkpoint` 的类；完整执行事实另走 harness 的 transcript（不可变 JSONL 段）。配套的辅助类：`LegacyStateLoader`（读 v1 旧键）、`VersionedState` / `ConflictPolicy`（版本与冲突策略）、`ConcurrentSessionModificationException`（CAS 冲突）、`SessionInfo`、`ReadCacheEntry`、`ListHashUtil`。
 
 ### CAS 持久化（源码级）
 
-每次 `call()` 结束（或关键节点）都会把 `AgentState` 落盘。`ReActAgent.persistAgentStateCas(...)`（@4699）走**乐观并发**：
+每次 `call()` 结束（或关键节点）都会把 `AgentState` 落盘。`ReActAgent.persistAgentStateCas(...)` 走**乐观并发**：
 
 ```java
 persistAgentStateCas(userId, sessionId, slot, state, expected, state.getContext().size());
 // expected = 上一个成功持久化的版本号；CAS 失败抛 ConcurrentSessionModificationException
 ```
 
-- `getVersioned(...)` / `saveIfVersion(...)` 只在 `supportsOptimisticConcurrency()==true` 时启用；默认 `InMemoryAgentStateStore` / `JsonFileAgentStateStore` 都**不支持**（退化为无条件 `save`，`UNVERSIONED=-1L` 哨兵）。
+- `getVersioned(...)` / `saveIfVersion(...)` 只在 `supportsVersioning() == true` 时启用；core 的两个内置实现（`InMemoryAgentStateStore` / `JsonFileAgentStateStore`）——前者支持，后者**不支持**（退化为无条件 `save`，`UNVERSIONED = -1L` 哨兵）。
 - 持久化尺寸以 `getContext().size()` 计（注意是防御拷贝视图的 size，等价于 live 列表长度），作为版本外的辅助校验。
 - 落盘粒度：reasoning 产生 `finalMsg`、PostReasoning 的 `eventMsg`、acting 的工具结果、`RequestStopEvent` 暂停态——凡改变 `contextMutable()` 的节点，最终都经 `saveStateToSession(scope)`（如 `doCallInner` 后、`runPostReasoningPipeline` 末尾）统一刷写，保证中断后可从 `AgentState.context` 重放 pending tool calls。
 
@@ -114,24 +112,24 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 - 全新调用：`coreAgent()` → `executeIteration(0)` → `reasoning(0, false)`。
 - 带 pending tool calls 的恢复：`resumeAgent()` → `acting(0)`（**直入 acting，跳过 reasoning**——上次已产生 tool_use，只需补结果）。
 
-**reasoning 阶段（@2410 起，逐轮构建 context）**：
+**reasoning 阶段（逐轮构建 context）**：
 
 1. `firePreReasoning(state.contextMutable(), systemMsg, modelName)` —— 把**当前 live context** 交给 PreReasoning hook（hook 可读可改）。
 2. `modelInput = MessageUtils.prependSystemMessage(event.getInputMessages(), event.getSystemMessage())` —— system message **临时 prepend** 到 `modelInput`，**不触碰** `AgentState.context`。
 3. 模型流产生 `finalMsg`（assistant，含 `ToolUseBlock`）。
-4. 即使 `RequestStopEvent`（HITL/中间件停止）也 `state.contextMutable().add(finalMsg)`（@2498）——**暂停态也持久化，保证下次 call 能从 pending tool calls 恢复**。
-5. `InterruptedException` 时 `context.buildFinalMessage()` 除非 `DISCARD` 策略否则 `contextMutable().add(msg)`（@2520）。
-6. `runPostReasoningPipeline`（@2542）：PostReasoning hook 的 `eventMsg` 也 `add`（@2549）；然后判定 HITL stop / `gotoReasoning`（→ `reasoning(iter+1,true)`）/ finish / `buildEmptyResponseReminder`（空响应则加提醒并回 reasoning）/ **continue → `acting(iter)`（@2590）**。
+4. 即使 `RequestStopEvent`（HITL/中间件停止）也 `state.contextMutable().add(finalMsg)`——**暂停态也持久化，保证下次 call 能从 pending tool calls 恢复**。
+5. `InterruptedException` 时 `context.buildFinalMessage()` 除非 `DISCARD` 策略否则 `contextMutable().add(msg)`。
+6. `runPostReasoningPipeline`：PostReasoning hook 的 `eventMsg` 也 `add`；然后判定 HITL stop / `gotoReasoning`（→ `reasoning(iter+1,true)`）/ finish / `buildEmptyResponseReminder`（空响应则加提醒并回 reasoning）/ **continue → `acting(iter)`**。
 
-**acting 阶段（@3001 起）**：`actingStream` → `evaluatePermissions(toolCalls)`（权限闸门，见权限分册）→ `runToolBatch` → 工具结果经 `ToolResultMessageBuilder.buildToolResultMsg(...)` 写成 `Msg` 再 `state.contextMutable().add(...)`（@3091/@3706/@3764）。
+**acting 阶段**：`actingStream` → `evaluatePermissions(toolCalls)`（权限闸门，见权限分册）→ `runToolBatch` → 工具结果经 `ToolResultMessageBuilder.buildToolResultMsg(...)` 写成 `Msg` 再 `state.contextMutable().add(...)`。
 
-**循环判定（@1905）**：acting 之后若 `!pendingToolUseIds(state.contextMutable()).isEmpty()` 则回到下一轮 `reasoning → acting`；为空则结束。
+**循环判定**：acting 之后若 `!pendingToolUseIds(state.contextMutable()).isEmpty()` 则回到下一轮 `reasoning → acting`；为空则结束。
 
 **错误与中断的 context 一致性保护**：
 
-- `doNativeStructuredCall.doOnError`（@1342-1349）：把 context 回滚到 `contextSizeBefore`（移除错误后多 append 的临时消息），**失败不污染持久化 context**。
-- `synthesizeErrorResultsForPendingToolCalls`（@2203）：若中断发生在「reasoning 已写 tool_use、acting 未产 result」之间，为每个 pending tool call 合成 error `ToolResultBlock` 补上，**必须早于 recovery message 添加**（否则 last assistant 变成 recovery msg，pending 检测失效）——避免恢复后 context 不一致、provider 返回空响应。
-- `compressStructuredOutputContext`（@1444）：`clear()` + 重建过滤临时消息——「压实 `contextMutable()`」手法的另一处（compaction 也用同款 clear+addAll 重建）。
+- `doNativeStructuredCall.doOnError`：把 context 回滚到 `contextSizeBefore`（移除错误后多 append 的临时消息），**失败不污染持久化 context**。
+- `synthesizeErrorResultsForPendingToolCalls`：若中断发生在「reasoning 已写 tool_use、acting 未产 result」之间，为每个 pending tool call 合成 error `ToolResultBlock` 补上，**必须早于 recovery message 添加**（否则 last assistant 变成 recovery msg，pending 检测失效）——避免恢复后 context 不一致、provider 返回空响应。
+- `compressStructuredOutputContext`：`clear()` + 重建过滤临时消息——「压实 `contextMutable()`」手法的另一处（compaction 也用同款 clear+addAll 重建）。
 
 ![上下文装配](img/context-turn-assembly.svg)
 
@@ -141,9 +139,9 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 
 权限/HITL 的**暂停态不是存在另一个字段里，而是编码进 `AgentState.context` 本身**——这正是「context 即可恢复中断现场」的落地：
 
-- **replyId 持久化进 context**：`persistPendingRequestReplyId`（@2044）把 replyId 写入 **last assistant message 的 metadata**（`Msg.METADATA_CONFIRM_REQUEST_REPLY_ID`）。因为 assistant message 拥有那些被暂停的 `ToolUseBlock`，把关联键存那，下次 `call()` 才能从 session state 找回是哪个 pending 请求；恢复接受后 `clearPendingRequestReplyId`（@2058）清除。
-- **用户确认结果回写**：`applyConfirmResults`（@2088）——确认则 `MessageUtils.replaceToolUseBlocks(contextMutable(), replacements)` 把 ASKING 的 `ToolUseBlock` 替换为 ALLOWED（可带用户修改的参数）并注册其 `PermissionRule`；拒绝则合成 DENIED `ToolResultBlock` 经 `contextMutable().add(...)`（@2128）写入——这样 resume 时该 tool 不再是 pending。
-- **pending 兜底修补**：`maybePatchPendingToolCalls`（@2144）——恢复时若 pending tool calls 无结果、且用户也没提供结果，自动合成 error `ToolResultBlock`，防止 context 不一致导致 provider 空响应。
+- **replyId 持久化进 context**：`persistPendingRequestReplyId` 把 replyId 写入 **last assistant message 的 metadata**（`Msg.METADATA_CONFIRM_REQUEST_REPLY_ID`）。因为 assistant message 拥有那些被暂停的 `ToolUseBlock`，把关联键存那，下次 `call()` 才能从 session state 找回是哪个 pending 请求；恢复接受后 `clearPendingRequestReplyId`清除。
+- **用户确认结果回写**：`applyConfirmResults`——确认则 `MessageUtils.replaceToolUseBlocks(contextMutable(), replacements)` 把 ASKING 的 `ToolUseBlock` 替换为 ALLOWED（可带用户修改的参数）并注册其 `PermissionRule`；拒绝则合成 DENIED `ToolResultBlock` 经 `contextMutable().add(...)`写入——这样 resume 时该 tool 不再是 pending。
+- **pending 兜底修补**：`maybePatchPendingToolCalls`——恢复时若 pending tool calls 无结果、且用户也没提供结果，自动合成 error `ToolResultBlock`，防止 context 不一致导致 provider 空响应。
 
 > 结论：`AgentState.context` 远不止「对话历史」——它是**带暂停态、带权限态、可逐 call 重放的中断现场**；权限引擎的 ALLOW/ASK/DENY 决策最终都物化为 context 里的 `ToolUseBlock.state` 与 `ToolResultBlock.state`，靠 `saveStateToSession` 跨 call 持久化。
 
@@ -158,6 +156,8 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 | Prune | **默认开启**：聚合旧工具结果输出，可裁剪总量超 **20k** token 时修剪（保护最近 **40k** token） |
 | 摘要 | 开启 |
 
+字段级默认值（`triggerMessages=50` / `triggerTokens=0` / `reserved=20k` / `keepTokens=-1` / `keepTokensMin=2k` …）与动态窗口的解析公式归 [记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md) 的 Dynamic Compaction Window 段；本节只给行为层结论与六步骨架，两处不重复维护同一张表。
+
 `ConversationCompactor` 的六步算法（javadoc 原文）：
 
 ```text
@@ -171,7 +171,7 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 
 调用方（`CompactionMiddleware`）负责同时更新 agent 工作记忆与面向 LLM 的消息列表；该中间件在 `onReasoning` 触发，并把 `ReasoningInput` 重建成 `[systemMsg] + ...`。
 
-压缩事件进 Session Log：`compaction/start` / `compaction/end`，其中 **`compaction/end` 的载荷含 `compactionId`、`status`、`beforeMsgCount`、`beforeTokenCount`**；仅当 `status` 为 completed 时才带 `afterMsgCount` / `afterTokenCount`——失败或取消时**不伪造压缩后指标**。
+⚠️ 压缩的报告路径在这一版是空的：`SessionEventTypes` 里声明了 `agent.thread_context_compacted`，但全仓只有读取侧用它（`AgentScopeContractController` 重建上下文时按它切分消息），**没有找到写它的地方**；文档站写的 `compaction/start` / `compaction/end` 与 `compactionId` / `beforeMsgCount` / `afterTokenCount` 那套载荷**零命中**。要观测压缩，只能看压缩后的上下文本身，或自己加 middleware 埋点，别指望会话事件流里有现成的压缩记录。
 
 ## Tool Result Eviction
 

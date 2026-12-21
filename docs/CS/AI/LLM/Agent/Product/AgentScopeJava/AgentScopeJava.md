@@ -85,7 +85,7 @@ public class FirstAgent {
 }
 ```
 
-三个要点：`call` 返回 `Mono<Msg>`，`.block()` 只是命令行示例的等待方式；一次 call 内部可以多次推理 + 多次工具执行；相同 `(userId, sessionId)` 的下一次调用会自动从 Session Log 恢复上下文——Harness 默认保存执行日志与 checkpoint，**不需要额外创建 `AgentSession`**。原生日志落在 workspace 为当前身份解析的根下 `.agentscope-runtime/`。
+三个要点：`call` 返回 `Mono<Msg>`，`.block()` 只是命令行示例的等待方式；一次 call 内部可以多次推理 + 多次工具执行；相同 `(userId, sessionId)` 的下一次调用会自动接着上次的上下文——状态由 `AgentStateStore` 保存，`HarnessAgent` 默认是 `JsonFileAgentStateStore`，根在 `~/.agentscope/state/<agentId>/`（**故意留在 workspace 之外**），**不需要任何会话对象**。
 
 ### Streaming And Web
 
@@ -114,9 +114,11 @@ return Mono.using(
 
 `userId` 应来自已认证身份，`sessionId` 应经过访问权限检查；共享的模型、工具与中间件必须支持并发使用。不同会话可并行，**同一会话跨实例的请求要由应用按顺序调度**——日志写入隔离不等于自动排队。
 
-### When To Use AgentSession
+### When To Use Managed Sessions
 
-日常问答、工作流节点、随请求完成的流式界面继续用 `call` / `streamEvents`。当产品需要「关闭页面后继续运行」「忙时接收并保存下一项任务」「运行中补充要求」「中断后继续原任务」时，用 `agent.session(ctx)` 提供的 `AgentSession`：它负责持久接收任务、安排后台执行，前端独立读快照与持久事件。完整机制见 [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)。
+日常问答、工作流节点、随请求完成的流式界面继续用 `call` / `streamEvents`。当产品需要「关闭页面后继续运行」「忙时接收并保存下一项任务」「多个待答确认」「跨副本只让一个 turn 跑」时，要的是**托管服务层**（`agentscope-service`）：会话是一行记录 + 一条 append-only 事件流，客户端通过 `POST /api/sessions/{id}/events` 提交 `user.message`，用 `GET .../events/stream` 观察。
+
+文档站写的 `agent.session(ctx)` / `AgentSession` 在 v2.0.4 **不存在**，逐项对应关系（`submit` / `await` / `pending` / `respond` / `interrupt` 各自落到哪个接口）见 [会话分册 Session API 段](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=session-api)。
 
 ## Architecture Overview
 
@@ -140,7 +142,7 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 一次执行读起来是四步：**读取当前会话状态 → 构建模型输入 → 按需调用工具 → 保存结果**。工作区、记忆、压缩都在这些步骤里生效。身份与状态的分界是这套架构的骨架：
 
 - **`RuntimeContext`**（per-call）：`userId` / `sessionId`、字符串属性、类型化属性、`runId`。瞬态，不持久化，决定这次调用读写哪个状态槽位。
-- **`AgentState`**（持久化）：对话上下文、压缩摘要、权限规则、Plan Mode 状态、任务与工具状态。由 `AgentStateStore` 或（默认）原生 Session Log 的 checkpoint 保存。
+- **`AgentState`**（持久化）：对话上下文、压缩摘要、权限规则、Plan Mode 状态、任务与工具状态。由 `AgentStateStore` 保存，默认是 `JsonFileAgentStateStore`（根 `~/.agentscope/state/<agentId>/`）。
 - **长期记忆**（跨 session）：`memory/YYYY-MM-DD.md` 只追加，后台节流任务合并进 `MEMORY.md`，每次 call 加载为**参考上下文**而非 System 指令。
 
 状态分三层流转（调用内 / 跨调用 / 长期），框架自动在层之间搬数据；压缩、记忆提炼、后台维护都受节流闸门管着，不会每轮都跑。
@@ -153,7 +155,7 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 - **权限**：五模式（DEFAULT / ACCEPT_EDITS / EXPLORE / BYPASS / DONT_ASK）+ 规则 DSL + 工具自带 `checkPermissions`（不可绕过）+ 危险路径保护。
 - **中间件**：**5 个 hook**（`MiddlewareBase` 接口）——4 个洋葱型（`onAgent` / `onReasoning` / `onActing` / `onModelCall`，before/after 包裹）+ 1 个管道型（`onSystemPrompt`，顺序变换字符串）；`order()` 默认 1，数值越大越靠外层，同级保持注册顺序。源码级机制见 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)。
 - **工作区**：`AGENTS.md` / `MEMORY.md` / `tools.json` / `skills/` / `subagents/` / `plans/` / `knowledge/` 一套逻辑目录，同一布局可落本机磁盘、共享 KV 或沙箱容器。
-- **会话**：`AgentState` 持久化（`JsonFile` / Redis / JDBC / Mongo / PG / COS / OSS 的 `AgentStateStore`）与 harness 的 `TranscriptStore`（append-only JSONL）两套独立基础设施 + `AgentSession` 后台调度。⚠️ 官方文档站描述的 `commits` / `blobs` / `exports` / `inbox` 四目录与 `checkpoint` 在 v2.0.4 源码未落地，源码级事实见 [执行内核分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md) 的 State Persistence 段。
+- **会话**：`AgentState` 持久化（core 的 `JsonFile` / `InMemory`，扩展的 Redis / JDBC / MySQL / PG / Mongo / COS / OSS，Service 的 JPA——只有部分后端支持版本 CAS）与 harness 的 `TranscriptStore`（不可变 JSONL 段）两套独立基础设施；harness 层**没有**会话对象，需要持久队列 / 后台调度 / 待答确认时上托管服务层的会话事件流（`SessionEventLog` + `DataSessionApiController`）。⚠️ 官方文档站描述的 `commits` / `blobs` / `exports` / `inbox` 四目录与 `checkpoint` 在 v2.0.4 源码未落地，源码级事实见 [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)。
 - **服务化**：重新设计的 AgentScope Service（Session / Turn 模型 + 公共 SSE + 快照）+ Channel / Gateway（会话管理、per-session 并发、多 agent 路由）。
 
 ### Why This Shape
@@ -183,25 +185,25 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 - **Harness 组合（非继承）** `ReActAgent`：`build()` 按阶段注入 stateStore / sandbox / workspace / messageBus / middlewares / toolkit / skills / plan。
 - **状态持久化无 `checkpoint` 类**：每次 call 后 `saveStateToSession`，`ConflictPolicy` 三值处理跨副本冲突；v2.0.4 真实落地是 `AgentStateStore` + harness `TranscriptStore`，**不是**文档站的 `commits`/`blobs`/`exports`。
 
-各分册按「装配 → 边界 → 状态 → 持久 → 能力 → 隔离」几条线组织，大致对应上面 `The Extension Surface` 一节枚举的那些扩展维度。
+这一册不复述 API 与默认值，只回答「源码里到底怎么实现」；功能语义仍以各分册为准，两者冲突时以源码事实为准并在文中标注。
 
 ## How to Read the Subsystem Notes
 
-各分册按「**装配 → 边界 → 状态 → 持久 → 能力 → 隔离**」几条线组织，大致对应上面 `The Extension Surface` 一节枚举的那些扩展维度。只想把框架用起来的读者读完 Quickstart 与 Architecture Overview 即可；要改框架行为、或判断某个能力该不该自己补，按下面几条线找对应分册。[Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 是唯一的横切扩展面归属页——四个洋葱钩子加一个转换钩子承载了压缩、追踪、记忆、技能、沙箱借还等几乎所有工程能力，要自己写中间件或判断某个横切能力该挂在哪一层，从它入手。
+各分册按「**装配 → 边界 → 状态 → 持久 → 隔离 → 能力 → 可观测**」七条线组织，大致对应上面 `The Extension Surface` 一节枚举的那些扩展维度。只想把框架用起来的读者读完 Quickstart 与 Architecture Overview 即可；要改框架行为、或判断某个能力该不该自己补，按下面几条线找对应分册。[Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 是唯一的横切扩展面归属页——四个洋葱钩子加一个转换钩子承载了压缩、追踪、记忆、技能、沙箱借还等几乎所有工程能力，要自己写中间件或判断某个横切能力该挂在哪一层，从它入手。
 
-**装配线：一次调用长什么样。**[智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md) 讲智能体接口与调用方式——`Agent` 三段式接口组合、`ReActAgent.Builder` 完整参数、实例生命周期、结构化输出、单次执行控制句柄 `AgentRun`、中断与 HITL、模型容错。串起「一次 call 内部发生了什么」的另一半在 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)：`Msg` + `AgentEvent` 双视图，`call` 消费全部事件还你一条 `Msg`、`streamEvents` 逐事件交给你，以及和 harness 远程线格式、Service 持久事件的边界。HarnessAgent 作为该装配层的内部架构——委托装饰器模式、`build()` 的 18 个中间件固定装配链、19 个内置工具、运行时转发与 `RuntimeContext` 注入、隔离并发——见 [HarnessAgent 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)。
+**装配线：一次调用长什么样。**[智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md) 讲智能体接口与调用方式——`Agent` 三段式接口组合、`ReActAgent.Builder` 完整参数、实例生命周期、结构化输出、单次执行控制句柄 `AgentRun`、中断与 HITL、模型容错。串起「一次 call 内部发生了什么」的另一半在 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)：`Msg` + `AgentEvent` 双视图，`call` 消费全部事件还你一条 `Msg`、`streamEvents` 逐事件交给你，以及和 harness 远程线格式、Service 持久事件的边界。HarnessAgent 作为该装配层的内部架构——委托装饰器模式、`build()` 的 18 个中间件固定装配链、按领域分组的内置工具、运行时转发与 `RuntimeContext` 注入、隔离并发——见 [HarnessAgent 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)。
 
 **边界线：工具与工具调用这条路。**[工具分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md) 把工具体系、权限（五模式 + 规则 DSL + 工具自带 `checkPermissions`）、中间件（5 个 hook）、Plan Mode 合在一册，并新增 **Internal Architecture**（Toolkit/ToolRegistry/ToolExecutor/ToolBase/ReflectiveFunctionTool/ToolMethodInvoker/ToolSchemaGenerator/ToolRequestConfig 等组件职责与协作）与 **Execution Chain**（从 `acting` → `evaluatePermissions` 前瞻闸门 → `runToolBatch` → `ToolExecutor.executeAll` 并发分区 → `executeCore` → 反射调用 → 结果转换的完整链路图），权限章还深挖了 **Two Safety Layers**（前瞻引擎闸门 vs 工具自带安全自检）并订正了「危险路径非框架强制」的误读，以及 **Permission Management**（配置注入与不可变快照、运行时模式切换、子 Agent 层级权限继承、HITL 决策闭环固化、Spring Boot Admin 只读可观测端点）。它们都挂在「一次工具调用怎么被放行、执行、拦截」这条链上。与 Python 版 7-hook 反射自动检测不同，Java 版是 5 个 hook + 显式 `order()` 排序。
 
 **状态线：上下文与记忆。**[上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md) 讲 `AgentState` 与它的存储实现、`RuntimeContext` 的 per-call 语义、上下文压缩与工具结果卸载的取舍、两层长期记忆（概念层）。记忆子系统的设计实现——四件套算法（`MemoryConfig`/`MemoryFlushManager`/`MemoryConsolidator`/两中间件）、flush 与 consolidate 的写入合并链路、`MemoryConsolidator` 水位 + CAS 并发安全、中间件调度节流（`FLUSH_QUEUES` 按 key 合并、`shouldFlushNow` 三态 trigger、`IsolationScope` 对齐命名空间）、三个工具落点（`MemorySaveTool` 双写唯一授权入口、`MemorySearchTool` 纯关键词不接 LLM）——见 [记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md)。最值得记的一条订正：core 的 `memory` 包在 2.0.0 已整体废弃，v2 记忆能力全部迁到 harness 层。
 
-**持久线：会话恢复与服务化。**[会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md) 把 Session Log 当一层独立于 Agent 执行的持久基础设施讲——可回放、可恢复、可导出，`AgentSession` 在其上提供「提交任务、后台执行、中断续做」；[工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md) 解决 Agent 与文件世界的关系，拆成工作区目录 / 文件系统访问模式 / 沙箱后端三个正交关注点，是 HarnessAgent 定义与进化的 source of truth。
+**持久线：会话恢复与服务化。**[会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md) 把持久化拆成两层讲——`AgentStateStore` 的覆盖写与版本 CAS（`saveIfVersion` 三态、`ConflictPolicy` 三档、每个 slot 一本版本账、关机保存路径、9 种后端谁支持版本），以及 `TranscriptStore` / 工作区 JSONL 组成的不可变段历史；文档站那套 Session Log 对象模型（`commits`/`blobs`/`exports`/`inbox`）降为附录对照；会话编排不在 harness——`AgentSession` 本版不存在，真正落地的是服务层「会话记录 + append-only 事件流」（`SessionEventLog` / `DataSessionApiController`），文档站 API 与它的逐项对应见该分册 [Session API 段](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=session-api)；[工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md) 解决 Agent 与文件世界的关系，拆成工作区目录 / 文件系统访问模式 / 沙箱后端三个正交关注点，再加一层 `BaseStore` 的并发语义（`putIfVersion` 契约、哪些实现根本没覆写、COS / OSS 只是读-比对-写而非原子 CAS），是 HarnessAgent 定义与进化的 source of truth。
 
 **隔离线：沙箱执行环境。**[沙箱分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Sandbox.md) 把「agent 的命令与文件读写放进隔离环境」这件事从机制层面讲清——`Sandbox` / `SandboxClient` SPI、acquire 优先级链、`SandboxLifecycleMiddleware` 的 per-call 借还、IsolationScope 的顺序复用语义、工作区投影与快照的协作顺序、文件系统桥如何把读写转发进容器、五种后端对照、以及 USER / AGENT / GLOBAL 多并发串行化的执行护栏。它与 [工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md) 互补：Workspace 讲文件世界的关系（目录 / 身份 / 三种 filesystem 模式），Sandbox 讲隔离环境本身。
 
 **能力线：可复用能力与委派。**[技能分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Skill.md) 覆盖 Skill 与子 Agent——Skill 是「能力包」（`SKILL.md` + 参考文档，解决上下文预算问题），子 Agent 是「能力的执行体」，两者共用工作区声明与沙箱投影机制，合册最能看清「委派」这条链路。Skill 分册深挖了**双轨加载架构**（core 的 `SkillBox`+`DynamicSkillMiddleware` 按 signature 缓存 temp 目录 vs harness 的 `SkillRuntime`+`SkillCatalog` 按 scope key 隔离，都把授权视图存进 `RuntimeContext`）与**自管理源码机制**（`SkillManageTool` 六 action、`SkillPromoter` 晋升五步、`SkillUsageRecord` 状态机 DRAFT→ACTIVE→STALE→ARCHIVED、`SkillSecurityScanner` 危险正则库、`SkillAuditLog` 审计）。
 
-**可观测性线：追踪、事件与导出。** [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md) 把「一次调用内部每一步如何被记录、追踪、导出」讲清——现代 `AgentEvent` 31 事件流（与 Message 分册的双视图同源）、挂在 middleware 链上的 `OtelTracingMiddleware`（产出符合 GenAI semantic conventions 的 OpenTelemetry span）、已废弃的 legacy `hook` 体系（`JsonlTraceExporter` 反射注入 `trace_id`/`span_id` 的 JSONL 本地 trace），以及 studio extension 更完整的遥测桥。它同时订正了「core 无 metrics registry、指标是 admin starter 领域」这一常见误读。
+**可观测性线：追踪、事件与导出。** [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md) 把「一次调用内部每一步如何被记录、追踪、导出」讲清——现代 `AgentEvent` 31 事件流（与 Message 分册的双视图同源）、挂在 middleware 链上的 `OtelTracingMiddleware`（产出符合 GenAI semantic conventions 的 OpenTelemetry span）、已废弃的 legacy `hook` 体系（`JsonlTraceExporter` 反射注入 `trace_id`/`span_id` 的 JSONL 本地 trace），以及 studio extension 更完整的遥测桥；还补上两套事件的翻译关系——执行期 `AgentEvent` 如何经 `SessionEventMapper` 变成落库的 `SessionEventTypes`（持久 / 仅预览 / 丢弃三类规则、64 KB 载荷截断），这是「流式看得到、库里的却少一截」这类困惑的根。它同时订正了「core 无 metrics registry、指标是 admin starter 领域」这一常见误读。
 
 ## Comparison With Python AgentScope
 
@@ -217,7 +219,7 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 | 上下文压缩 | `ContextConfig` 三 ratio + `SummarySchema` 五维摘要 | `CompactionConfig`（token / 消息条数双触发，动态阈值）+ `ToolResultEvictionConfig`（宽度卸载，与压缩正交） |
 | 记忆 | 三类长期记忆中间件 | 两层记忆（`memory/YYYY-MM-DD.md` 日流水账 + `MEMORY.md` 策划版）+ `memory_search` / `memory_get` / `memory_save` / `session_search` 四个工具 |
 | 工作区 | `BackendBase` 三原语 + 6 种 workspace 后端 | 逻辑目录布局 + 3 种 filesystem 模式 + 5 种沙箱后端 + `IsolationScope` |
-| 会话持久化 | `AgentState` Pydantic 模型 + SQL / Redis storage | `AgentState` + `AgentStateStore`（LEGACY）；**默认 EVENT_LOG 原生 Session Log + checkpoint** |
+| 会话持久化 | `AgentState` Pydantic 模型 + SQL / Redis storage | `AgentState` + `AgentStateStore`（**主存储**，默认 `JsonFileAgentStateStore`，多后端里只有部分支持版本 CAS）+ harness `TranscriptStore`（不可变 JSONL 段） |
 | 服务化 | FastAPI app + Web UI + `MessageBus` 六原语 | AgentScope Service（Session / Turn + 公共 SSE）+ Channel / Gateway + Spring starters |
 | 技能 | `skill/` 包 + Jinja2 渲染 | 四层合成（projectGlobal → 市场 → workspace/skills → <userId>/skills）+ 市场后端（Git / Nacos / MySQL / classpath）+ 自学习闭环 |
 | 子 Agent | `A2AAgent` 适配器 + Pipeline 编排 | `subagents/*.md` 声明 + `agent_spawn` + 远程 Agent Protocol（HTTP SSE） |

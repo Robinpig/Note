@@ -41,7 +41,7 @@ Python 版把这三件事揉在工具层各自实现，Java 版则提升为一�
 | 运行时文件（每次 call 写回） | 框架 / agent | 框架下次 call 时还原 | `agents/<agentId>/sessions/`、`agents/<agentId>/tasks/`、`plans/` |
 | 长期记忆（跨会话累积） | agent + 后台任务 | 每次 call 加载为参考上下文 + agent 用工具查询 | `MEMORY.md`、`memory/YYYY-MM-DD.md` |
 
-**区分文件产物和恢复状态**：计划、技能、记忆是 Workspace 文件；`AgentState` 是结构化运行状态，默认 EVENT_LOG 模式把 checkpoint 放进原生 Session Log，LEGACY 才以独立 `AgentStateStore` 为恢复来源。
+**区分文件产物和恢复状态**：计划、技能、记忆是 Workspace 文件；`AgentState` 是结构化运行状态，由 `AgentStateStore` 保存（`HarnessAgent` 默认 `JsonFileAgentStateStore`，根在 `~/.agentscope/state/<agentId>/`，**故意放在 workspace 之外**——状态是恢复工作区的前提）。文档站那套「EVENT_LOG + 原生 Session Log + checkpoint」在 v2.0.4 未落地，见 [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=storage-backends)。
 
 ## Builder And Resolution
 
@@ -77,7 +77,7 @@ HarnessAgent agent = HarnessAgent.builder()
 | `disableSubagents()` | 整个子 agent 子系统 |
 | `disableDynamicSkills()` | 每次 call 重新合并技能 → 改成 build 时一次 |
 | `disableToolsConfig()` | 不读 `tools.json` |
-| `disableSessionPersistence()` | 兼容 no-op；**不能用它关闭原生 Session Log** |
+| `disableSessionPersistence()` | **自 2.0 起是 no-op**（javadoc 原话：session persistence is owned by `ReActAgent` itself）；要真不落盘就注入 `InMemoryAgentStateStore` |
 
 ## Two-Layer Read
 
@@ -132,7 +132,7 @@ HarnessAgent agent = HarnessAgent.builder()
 | `agents/<agentId>/sessions/` | sessions |
 | `agents/<agentId>/tasks/` | tasks |
 
-其余不在表内的路径落到本地 `LocalFilesystem`（无 shell）。`BaseStore` 三个内置实现：`RedisStore`（Jedis，低延迟高并发）、`JdbcStore`（MySQL / PostgreSQL / H2 / SQLite）、`InMemoryStore`（测试）。
+其余不在表内的路径落到本地 `LocalFilesystem`（无 shell）。core 内置三个实现：`RedisStore`（Jedis，低延迟高并发）、`JdbcStore`（MySQL / PostgreSQL / H2 / SQLite）、`InMemoryStore`（测试）；扩展模块另有 Cos / OSS / Mongo / Postgres / Sqlite 与`ControlPlaneBaseStore`。**谁支持 CAS、`putIfVersion` 怎么用、哪些实现其实不是原子操作**，见下一节 [Store Concurrency](#store-concurrency-basestore)。
 
 ### Mode 2 · Sandbox (The SandboxFilesystemSpec Family)
 
@@ -194,7 +194,43 @@ K8s 后端完全基于 **agent-sandbox**：沙箱 pod 由集群里的 agent-sand
 | 工作区元数据 | workspace | `MEMORY.md`、`memory/`、`agents/`、`skills/`、`knowledge/`、`plans/`、`subagents/`、`rules/`、`tools.json` |
 | 其他所有文件 | 项目目录 | `src/main/java/App.java`、`pom.xml`、`README.md`、`docker-compose.yml` |
 
-读取行为不变——仍 是 workspace 优先、project 兜底。
+读取行为不变——仍是 workspace 优先、project 兜底。
+
+## Store Concurrency (BaseStore)
+
+共享存储模式下，工作区文件最终落在 `BaseStore`——命名空间（路径段元组）+ key 的 KV。`put` 无条件覆盖，所以默认语义是**后写赢**；真正的乐观并发只在一个入口上：`putIfVersion`。
+
+契约（`BaseStore.java`，方法摘录）：
+
+```java
+    default boolean putIfVersion(
+            List<String> namespace, String key, Map<String, Object> value, long expectedVersion) {
+        return false;
+    }
+```
+
+- 用法是三步循环：`get` 记住 `StoreItem.version()` → 本地算出新值 → `putIfVersion(..., 记住的版本)`；返回 `false` 说明别人先改了，从第一步重来。
+- `expectedVersion = 0` 是特例，语义是 **create-if-absent**。
+- 默认实现恒返回 `false`，注释写明这是「让已有实现不必改动就能编译」。**后果很实际**：调用方若只判返回值，会把「不支持」误读成「版本冲突」，于是无限重试。
+
+实现分布：
+
+| 实现 | `putIfVersion` |
+| :--- | :--- |
+| `InMemoryStore` | 未覆写 → 恒 `false` |
+| `RedisStore`（Jedis） | 覆写：版本读 + hash 写 + 索引更新合成一条 Lua `EVAL`，可跨进程当分布式 CAS；`search` 不在同一事务里，索引可能短暂指向尚未落盘的项，实现靠跳过缺失项容忍 |
+| `JdbcStore`（MySQL / PostgreSQL / H2 / SQLite 方言） | 覆写：`0` 走 INSERT，撞唯一键返回 `false`；否则 `UPDATE ... WHERE version = ?`，`executeUpdate() == 1` 即成功；负数直接抛 `IllegalArgumentException` |
+| `PostgresBaseStore` / `SqliteBaseStore` | 覆写，各自方言下的原子实现 |
+| `MongoBaseStore` | 覆写 |
+| `CosBaseStore` / `OssBaseStore` | 覆写，但是**读-比对-写**：先读版本对象、比对通过再写数据与版本两个对象，两步之间没有条件头保护，**不是原子的**，并发写仍可能双双成功 |
+| `ControlPlaneBaseStore` | 覆写：转给控制面 API，用 HTTP `409` 表示版本不匹配 |
+
+两条容易混的边界：
+
+1. **这不是 Agent 状态的并发机制**。`BaseStore` 管工作区文件 KV，`AgentStateStore#saveIfVersion` 管 agent 状态，两者各有各的版本号与冲突策略；混着用会得到「文件是新的、上下文还是旧的」这种半更新状态。组合方式见 [会话分册 Storage Composition](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=storage-composition-distributedstore)，状态侧的三态语义与 `ConflictPolicy` 见 [会话分册 AgentStateStore](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=agentstatestore)。
+2. **`WorkspaceManager` 的路径锁只管进程内**。跨副本做 read-modify-write 时它锁不住（那条注释的原文见 [会话分册 Physical Layout And Atomic Writes](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=physical-layout-and-atomic-writes)）；要么业务自己用 `putIfVersion` 重试，要么接受后写赢。
+
+选型上还有一条容易被忽略的：`putIfVersion` 支持与否**在同一个 `BaseStore` 类型上是统一的**，但 `JdbcStore` 的三种方言走同一个实现，所以「换了数据库就自动有 CAS」这件事成立；反过来，选了 COS / OSS 就要接受它只是尽力而为。
 
 ## IsolationScope
 

@@ -1,5 +1,3 @@
-# Message
-
 ## Introduction
 
 AgentScope Java 的输出模型是**消息（Msg）+ 事件（AgentEvent）双视图**：`call` 消费全部事件后还你一条完整 `Msg`，`streamEvents` 把执行过程逐事件交给你。本分册记录这两套类型的完整事实，以及与 harness 远程线格式、Service 持久事件、公共 SSE 的边界。这两套事件如何被追踪为 OpenTelemetry span、被 legacy hook 导出为 JSONL，见 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
@@ -18,13 +16,13 @@ v2 里同时存在两套事件体系，**必须分清**：
 | 配套 | `EventSource` 是 **final class 不是枚举**（`agentKey/agentId/agentName/sessionId/parentSessionId/taskId/depth/path`） | `source` 字段直接挂在事件上（`/` 分隔路径，如 `main/researcher`） |
 | 入口 | `stream(...)` 返回 `Flux<Event>` | `streamEvents(...)` 返回 `Flux<AgentEvent>` |
 
-`AgentEvent` 基类只提供 `id` / `createdAt` / `source` / `metadata` 四样（`event/AgentEvent.java:98-103`），外加三个 metadata 键常量：`METADATA_TASK_ID = "taskId"`（`:80`）、`METADATA_PARENT_SESSION_ID = "parentSessionId"`（`:87`）、`METADATA_GENERATE_REASON = "generate_reason"`（`:96`）。
+`AgentEvent` 基类只提供 `id` / `createdAt` / `source` / `metadata` 四样（`event/AgentEvent.java`），外加三个 metadata 键常量：`METADATA_TASK_ID = "taskId"`、`METADATA_PARENT_SESSION_ID = "parentSessionId"`、`METADATA_GENERATE_REASON = "generate_reason"`。
 
-> 源码内部有一处过期注释：`Event.java:53` 的 javadoc 写「28 typed events」，而实际枚举值/子类是 **31 个**。以 `AgentEventType.java` 与 `@JsonSubTypes` 列表为准。
+> 源码内部有一处过期注释：`Event.java` 的 javadoc 写「28 typed events」，而实际枚举值/子类是 **31 个**。以 `AgentEventType.java` 与 `@JsonSubTypes` 列表为准。
 
 ## Event Catalog
 
-`event/` 包下共 **31 个具体事件类**（`@JsonSubTypes` 注册表在 `AgentEvent.java:36-72`），按功能分七组：
+`event/` 包下共 **31 个具体事件类**（注册表就是 `AgentEvent.java` 上的 `@JsonSubTypes`），按功能分七组：
 
 | 分组 | 事件类 |
 | :--- | :--- |
@@ -52,8 +50,8 @@ v2 里同时存在两套事件体系，**必须分清**：
 
 两个容易踩的细节：
 
-1. **增量字段统一叫 `delta`**（`String`），唯一例外是 `ToolResultDataDeltaEvent` 用 **`data`**（`ContentBlock`）。源码里**不存在** `textDelta` / `argumentsDelta` 这类名字——`ToolCallDeltaEvent` 语义上是参数增量，字段名仍叫 `delta`（`ToolCallDeltaEvent.java:26-29`）。
-2. **`HintBlockEvent` 明确不流式**（`HintBlockEvent.java:21-27` javadoc）：「Unlike text/thinking blocks, hint blocks are not streamed — the full content is available at creation time」，团队消息、后台工具结果、用户中断都走它。
+1. **增量字段统一叫 `delta`**（`String`），唯一例外是 `ToolResultDataDeltaEvent` 用 **`data`**（`ContentBlock`）。源码里**不存在** `textDelta` / `argumentsDelta` 这类名字——`ToolCallDeltaEvent` 语义上是参数增量，字段名仍叫 `delta`。
+2. **`HintBlockEvent` 明确不流式**（`HintBlockEvent` 类注释）：「Unlike text/thinking blocks, hint blocks are not streamed — the full content is available at creation time」，团队消息、后台工具结果、用户中断都走它。
 
 ## ID Contract
 
@@ -64,18 +62,18 @@ v2 里同时存在两套事件体系，**必须分清**：
 | `replyId` | 各子类私有字段（约 20 处），基类没有 | 一次「回复/turn」的关联键，同一 reply 内所有事件共享 |
 | `blockId` | `TextBlock*` / `ThinkingBlock*` / `DataBlock*` / `HintBlockEvent` | reply 内定位一个内容块的生命周期 |
 | `toolCallId` | `ToolCall*` / `ToolResult*` | 把工具调用与其结果配对 |
-| `sessionId` | 仅 `AgentStartEvent:26` 与 `SubagentExposedEvent:30` | **不是**通用事件字段 |
-| `runId` | **不在事件包**，在 `agent/AgentRun.java:54` | 单次执行的稳定 ID，不属事件体系 |
+| `sessionId` | 仅 `AgentStartEvent` 与 `SubagentExposedEvent` | **不是**通用事件字段 |
+| `runId` | **不在事件包**，在 `agent/AgentRun.java` | 单次执行的稳定 ID，不属事件体系 |
 
-**从事件流拿完整 `Msg` 的正规入口是 `AgentResultEvent`**（`event/AgentResultEvent.java:35-41`，直接携带整个 `Msg`，`call()` 与 `streamEvents()` 两条路径都发它，位于 `AgentEndEvent` 之前）——不需要自己回放 delta 拼消息。
+**从事件流拿完整 `Msg` 的正规入口是 `AgentResultEvent`**（`event/AgentResultEvent.java`，直接携带整个 `Msg`，`call()` 与 `streamEvents()` 两条路径都发它，位于 `AgentEndEvent` 之前）——不需要自己回放 delta 拼消息。
 
 `agent/accumulator/` 包**不是** Msg 重建器：`ContentAccumulator` / `TextAccumulator` / `ThinkingAccumulator` / `ToolCallsAccumulator` 的粒度是 **ContentBlock**（把模型流式 chunk 聚合成单个块），服务的是 v1 `stream()` 路径。全仓 grep `MsgAccumulator` **零命中**——这个名字不存在。
 
 ## Msg And ContentBlock
 
-`Msg` 用 builder 构造，**没有** `Msg.user(...)` 这类静态工厂：`Msg.builder()` 返回基础 builder，`Msg.builderForRole(MsgRole)` 按角色分派到 `UserMessage` / `AssistantMessage` / `SystemMessage` / `ToolResultMessage` 的 builder（`Msg.java:240-250`）。`MsgRole` 四值：`USER` / `ASSISTANT` / `SYSTEM` / `TOOL`。`getStructuredData(Class)` / `getStructuredData(boolean)` / `hasStructuredData()` 都在 `Msg.java:401-506`。
+`Msg` 用 builder 构造，**没有** `Msg.user(...)` 这类静态工厂：`Msg.builder()` 返回基础 builder，`Msg.builderForRole(MsgRole)` 按角色分派到 `UserMessage` / `AssistantMessage` / `SystemMessage` / `ToolResultMessage` 的 builder。`MsgRole` 四值：`USER` / `ASSISTANT` / `SYSTEM` / `TOOL`。`getStructuredData(Class)` / `getStructuredData(boolean)` / `hasStructuredData()` 同在 `Msg` 上。
 
-`ContentBlock` 是 **sealed 抽象类**（`ContentBlock.java:58-67`，`implements State`），`permits` 恰好 9 个 final 子类，JSON 判别器 `"type"` 映射 `text` / `thinking` / `image` / `audio` / `video` / `tool_use` / `tool_result` / `hint` / `data`：
+`ContentBlock` 是 **sealed class**（`ContentBlock.java`，`implements State`）——注意不是 `abstract class`，`sealed` 本身已限定继承，`permits` 恰好 9 个 final 子类，JSON 判别器 `"type"` 映射 `text` / `thinking` / `image` / `audio` / `video` / `tool_use` / `tool_result` / `hint` / `data`：
 
 ```java
 public sealed class ContentBlock implements State
@@ -88,14 +86,14 @@ public sealed class ContentBlock implements State
 
 | 枚举 | 值 |
 | :--- | :--- |
-| `ToolCallState`（`ToolCallState.java:20-29`） | `PENDING`（默认）/ `ASKING` / `ALLOWED` / `SUBMITTED` / `FINISHED` |
-| `ToolResultState`（`ToolResultState.java:20-29`） | `SUCCESS` / `ERROR` / `INTERRUPTED` / `DENIED` / `RUNNING`（默认） |
+| `ToolCallState` | `PENDING`（默认）/ `ASKING` / `ALLOWED` / `SUBMITTED` / `FINISHED` |
+| `ToolResultState` | `SUCCESS` / `ERROR` / `INTERRUPTED` / `DENIED` / `RUNNING`（默认） |
 
-`GenerateReason` 共 **11 值**（`GenerateReason.java:36-89`）：`MODEL_STOP`、`TOOL_CALLS`、`STRUCTURED_OUTPUT`、`TOOL_SUSPENDED`、`REASONING_STOP_REQUESTED`、`ACTING_STOP_REQUESTED`、`PERMISSION_ASKING`、`MIDDLEWARE_STOP_REQUESTED`、`ALL_TOOLS_DENIED`、`INTERRUPTED`、`MAX_ITERATIONS`、`TOOL_RETURN_DIRECT`（后两者对应 `ExceedMaxItersEvent` 与 `@Tool(returnDirect=true)`）。
+`GenerateReason` 共 **12 值**：`MODEL_STOP`、`TOOL_CALLS`、`STRUCTURED_OUTPUT`、`TOOL_SUSPENDED`、`REASONING_STOP_REQUESTED`、`ACTING_STOP_REQUESTED`、`PERMISSION_ASKING`、`MIDDLEWARE_STOP_REQUESTED`、`ALL_TOOLS_DENIED`、`INTERRUPTED`、`MAX_ITERATIONS`、`TOOL_RETURN_DIRECT`（后两者对应 `ExceedMaxItersEvent` 与 `@Tool(returnDirect=true)`）。
 
 metadata 常量分两处，别找错地方：
 
-- `MessageMetadataKeys.java` 8 个：`BYPASS_MULTIAGENT_HISTORY_MERGE`、`STRUCTURED_OUTPUT_REMINDER`、`STRUCTURED_OUTPUT_REMINDER_TYPE`、`SUMMARY_FAILED`、`CHAT_USAGE`、`STRUCTURED_OUTPUT`（`"_structured_output"`，`:120`）、`CACHE_CONTROL`、`TOOL_RETURN_DIRECT`。
+- `MessageMetadataKeys.java` 8 个：`BYPASS_MULTIAGENT_HISTORY_MERGE`、`STRUCTURED_OUTPUT_REMINDER`、`STRUCTURED_OUTPUT_REMINDER_TYPE`、`SUMMARY_FAILED`、`CHAT_USAGE`、`STRUCTURED_OUTPUT`（`"_structured_output"`）、`CACHE_CONTROL`、`TOOL_RETURN_DIRECT`。
 - `Msg.java` 6 个：`METADATA_GENERATE_REASON`、`METADATA_CONFIRM_RESULTS`、`METADATA_CONFIRM_REQUEST_REPLY_ID`、`METADATA_EXTERNAL_EXECUTION_REQUEST_REPLY_ID`、`METADATA_SYNTHETIC`、`METADATA_REMINDER_KIND`。
 
 ## Three Event Views
@@ -117,7 +115,7 @@ metadata 常量分两处，别找错地方：
 
 - `service-common`：`SessionEventDto`（record，`id/sessionId/seq/type/payload/processedAt/createdAt`）、`SessionEventTypes`（约 30 个事件名常量，含 `event_start` / `event_delta` 这类**只流式不落库**的）、`SessionEventEntity`（JPA）、`SessionEventLog`（append-only，seq 冲突重试）。
 - `service-dataplane`：`SessionEventMapper` 把 harness 的 `AgentEvent` 映射成持久事件类型 + payload；`SessionEventPreviewBus` 是进程内 `event_start`/`event_delta` 预览总线，**从不落库**。
-- **SSE 出口**在 `DataSessionApiController.java:199-201`：`GET /{id}/events/stream`，帧构造在 `:379-386`（`.id(seq)` / `.event(dto.type())` / `.data(json)`）。
+- **SSE 出口**在 `DataSessionApiController.java`：`GET /{id}/events/stream`，帧由 `ServerSentEvent` 构造器逐个拼出（`.id(seq)` / `.event(dto.type())` / `.data(json)`）。
 
 另有两个旁支：AG-UI 协议适配器在 `io.agentscope.core.agui.adapter.strategy`（11 个 `*EventConverter` + `AguiEventEncoder`）；aistio 子模块有 Level-2 的 `io.agentscope.extensions.aistio.model.SessionEvent`（镜像 ASDP protobuf）。
 

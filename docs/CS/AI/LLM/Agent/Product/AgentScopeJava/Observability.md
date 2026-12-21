@@ -55,6 +55,33 @@ AgentEventEmitter.fromContext(ctx).ifPresent(emitter -> emitter.emit(new Subagen
 
 **设计动机**：为什么事件流是「一等公民」而不是事后埋点？因为 `call()` 与 `streamEvents()` **共用同一条执行核**（`buildAgentStream`），事件从 `FluxSink` 源头发出，`call()` 的终结 `Msg` 是从 `AgentResultEvent` 取的——观测与执行是同一份数据，不存在「两套真相」。再加上 Reactor Context 传递，连跨线程运行的工具都能可靠发事件，使「agent 调用一个会 spawn 子 agent 的工具」这类深度嵌套场景依然可被完整追踪。
 
+## From AgentEvent To Session Events
+
+`AgentEventType` 与 [会话分册的事件目录](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=event-catalog) 里的 `SessionEventTypes` **不是同一套东西**：前者是执行期在 `Flux` 里流动的瞬时事件（31 个枚举值，大写下划线），后者是落库的点号命名会话事件。托管服务层用 `SessionEventMapper` 把前者翻译成后者，规则只有三类：**持久、仅预览、丢弃**。
+
+| core `AgentEvent` | 映射结果 | 落库 |
+| :--- | :--- | :--- |
+| `AgentStartEvent` / `AgentEndEvent` | 无 | 丢弃——run 身份由服务端另写 `session.run_started` |
+| `ModelCallStartEvent` | `span.model_request_start` | 持久；同时**开新的预览窗口**（重置 message / thinking 的 id） |
+| `ModelCallEndEvent` | `span.model_request_end` | 持久，带 `usage` |
+| `TextBlockDeltaEvent` | `event_delta`（target `agent.message`） | 仅预览 |
+| `ThinkingBlockDeltaEvent` | `event_delta`（target `agent.thinking`） | 仅预览 + 累积，轮末补一条 `agent.thinking` |
+| `AgentResultEvent` | `agent.message` | 持久（`text` + `content`），复用流式已用的 `eventId`；`TOOL_SUSPENDED` 时另外落待答工具 |
+| `ToolCallStartEvent` | `event_start`（target `agent.tool_use`） | 仅预览 |
+| `ToolCallDeltaEvent` | `event_delta`（target `agent.tool_use`） | 仅预览 |
+| `ToolCallEndEvent` | `agent.tool_use` | 持久；参数 JSON 解析成 `input`，超 64 KB 截断并标 `truncated` / `originalSize` |
+| `ToolResultTextDeltaEvent` / `ToolResultDataDeltaEvent` | 无 | 只累积，不发 |
+| `ToolResultEndEvent` | `agent.tool_result` | 持久（`output` / `text` / `content` 与 `state`） |
+
+三条由此推出的读法：
+
+1. **流式细节不进数据库**。`TEXT_BLOCK_DELTA` 那一整串只走 SSE 预览，落库的是聚合后的 `agent.message`——这正是事件目录里 `event_start` / `event_delta` 被标成「仅流式（不持久）」的原因。
+2. **`eventId` 跨两套复用**。预览帧先分配 id，落库时沿用（`consumeMessageEventId()`），所以前端用预览拼出的消息与之后拉到的事件是同一个 id，可以直接对账；表上 `event_id` 也确实是唯一列。
+3. **工具载荷有上限**。参数与输出都按 64 KB（`MAX_TOOL_PAYLOAD_CHARS`）截断，截断时额外写 `truncated` 与 `originalSize`——排查「工具参数怎么少了一截」先看这两个字段。
+
+> [!WARNING]
+> 两套事件别混着配：`AgentEventType` 用于 `streamEvents()` 消费与 `OtelTracingMiddleware` 的判断，`SessionEventTypes` 用于 `GET /events?types=` 过滤。字符串也不通用——前者是 `TOOL_CALL_END` 这种大写下划线，后者是 `agent.tool_use` 这种小写点号。
+
 ## Middleware Tracing: OtelTracingMiddleware
 
 `OtelTracingMiddleware`（`core/tracing/OtelTracingMiddleware.java`，实现 `MiddlewareBase`）是当前**官方推荐**的分布式追踪接入点。它不自己持有 span 存储，而是从**全局已注册的 OpenTelemetry** 取 tracer：

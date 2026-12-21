@@ -922,7 +922,7 @@ digraph managed_memory {
 
 ### Memory：v1 对话消息缓冲
 
-`Memory` 接口（`Memory.java:34`）是 v1 的会话消息缓冲抽象，方法：
+`Memory` 接口（`Memory.java`）是 v1 的会话消息缓冲抽象，方法：
 
 - `addMessage(Msg)` / `getMessages()` / `deleteMessage(int)` / `clear()` —— 消息级增删查改（越界 `deleteMessage` 是 no-op 不抛异常）；
 - `saveTo(AgentStateStore, userId, sessionId)` / `loadFrom(...)` —— 把整份消息列表以 key `memory_messages` 持久化到 `AgentStateStore`（legacy v1 session）。
@@ -939,9 +939,9 @@ javadoc 明确：新代码应直接用 `AgentState#getContext()`；本接口只�
 
 ### 接线现实（校准）
 
-`ReActAgent.Builder` 仍保留 `longTermMemory(...)` / `longTermMemoryMode(...)` / `longTermMemoryAsyncRecord(...)`（`ReActAgent.java:5266` / `:5275` / `:5284`），且 `build()` 在 `longTermMemory != null` 时会调用 `configureLongTermMemory(...)`（`:5600` 调、`configureLongTermMemory` 定义于 `:5470`）。因此 deprecated 的 `LongTermMemory` 在 v2.0.4 仍**可被源码兼容启用**，并不是「整包已移除」。
+`ReActAgent.Builder` 仍保留 `longTermMemory(...)` / `longTermMemoryMode(...)` / `longTermMemoryAsyncRecord(...)`，且 `Builder.build()` 在 `longTermMemory != null` 时会调用 `configureLongTermMemory(...)`。因此 deprecated 的 `LongTermMemory` 在 v2.0.4 仍**可被源码兼容启用**，并不是「整包已移除」。
 
-关键桥梁：`configureLongTermMemory` 把 `new AgentStateMemoryView(reactAgent::getAgentState)` 作为只读视图传给 `StaticLongTermMemoryHook`——也就是说，即使启用「deprecated LTM」，它读取的对话上下文也是 v2 真实的 `AgentState.context`。`HookEvent.getMemory()`（`HookEvent.java:139`）同样返回这个只读视图，便于遗留 hook/tool 在 2.0 下继续工作。
+关键桥梁：`configureLongTermMemory` 把 `new AgentStateMemoryView(reactAgent::getAgentState)` 作为只读视图传给 `StaticLongTermMemoryHook`——也就是说，即使启用「deprecated LTM」，它读取的对话上下文也是 v2 真实的 `AgentState.context`。`HookEvent.getMemory()`（`HookEvent.getMemory()`）同样返回这个只读视图，便于遗留 hook/tool 在 2.0 下继续工作。
 
 > **结论**：对话状态的唯一真源是 `AgentState.context`；`Memory` 只是兼容镜像。`io.agentscope.core.memory` 整包被 `@Deprecated(forRemoval = true)` 标记、javadoc 不建议新代码使用，但 `Memory` 接口本身与 `ReActAgent.Builder.longTermMemory(...)` 接线都还在。**v2 推荐的事实长期记忆机制是 harness 文件体系**（上文），而非这套遗留 API。
 
@@ -1330,7 +1330,7 @@ digraph MemoryFlow {
 }
 ```
 
-上面这张静态图给出全貌；下面是可交互版本（基于 v2.0.4 harness 源码的写入/合并路径）。切换五个场景，可高亮该场景实际流经的节点与路径，并在下方即时给出源码级关键事实。**注意两条最易踩的边界**：① `flushMemories` 把 `MEMORY.md` 与当日日账都作为**只读去重上下文**喂给抽取 LLM，但写入**只碰 daily、不碰 MEMORY.md**（`MemoryFlushManager.java:221`）；② `memorySave` 是唯一被认可的**显式双写入口**（同时追加 daily + 写 MEMORY.md，`:28-29,76-86`），模型不应直接 `write_file` 改这两个文件（`:54`）。压缩主线（summarize + offload）在短期 context 内独立收敛，不写这两个文件。
+上面这张静态图给出全貌；下面是可交互版本（基于 v2.0.4 harness 源码的写入/合并路径）。切换五个场景，可高亮该场景实际流经的节点与路径，并在下方即时给出源码级关键事实。**注意两条最易踩的边界**：① `flushMemories` 把 `MEMORY.md` 与当日日账都作为**只读去重上下文**喂给抽取 LLM，但写入**只碰 daily、不碰 MEMORY.md**（`MemoryFlushManager` 的 flush 路径）；② `memorySave` 是唯一被认可的**显式双写入口**（同时追加 daily + 写 MEMORY.md），模型不应直接 `write_file` 改这两个文件。压缩主线（summarize + offload）在短期 context 内独立收敛，不写这两个文件。
 
 <div class="mf-root">
 <h2 class="mf-sr">三层记忆数据流交互图：切换场景可高亮从短期 context 到日账、长期记忆与读取工具的流经路径</h2>
