@@ -156,7 +156,7 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 | Prune | **默认开启**：聚合旧工具结果输出，可裁剪总量超 **20k** token 时修剪（保护最近 **40k** token） |
 | 摘要 | 开启 |
 
-字段级默认值（`triggerMessages=50` / `triggerTokens=0` / `reserved=20k` / `keepTokens=-1` / `keepTokensMin=2k` …）与动态窗口的解析公式归 [记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md) 的 Dynamic Compaction Window 段；本节只给行为层结论与六步骨架，两处不重复维护同一张表。
+字段级默认值（`triggerMessages=50` / `triggerTokens=0` / `reserved=20k` / `keepTokens=-1` / `keepTokensMin=2k` …）与动态窗口的解析公式归 [压缩分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Compaction.md?id=dynamic-compaction-window-trigger--keep-resolution) 的 Dynamic Compaction Window 段；本节只给行为层结论与六步骨架，两处不重复维护同一张表。
 
 `ConversationCompactor` 的六步算法（javadoc 原文）：
 
@@ -184,7 +184,7 @@ Builder 支持 `sessionId/userId/agentState/put/putAll/toolExecutionContext/tool
 
 ## Memory In V2
 
-设计实现与源码机制（四件套算法、中间件调度节流、`MemoryConsolidator` 水位 CAS、三工具落点）见 [记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md)。本节约写概念层。
+设计实现与源码机制见两本实现册：[压缩分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Compaction.md)（窗口公式、cutoff/pruning、offload 时序）与 [长期记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/LongTermMemory.md)（日账 + 策划版、水位 CAS、节流、三工具）。本节约写概念层。
 
 ⚠️ **core 的 `memory` 包整体废弃**：`LongTermMemory`、`Memory`、`StateBackedMemory`、`InMemoryMemory`、`AgentStateMemoryView`、`LongTermMemoryTools`、`StaticLongTermMemoryHook`、`LongTermMemoryMode` 全部 `@Deprecated(forRemoval = true, since = "2.0.0")`。`LongTermMemory` 的 javadoc 原文：「Long-term memory is removed; conversation context now lives on `AgentState#getContext()`」；`Memory`：「Conversation context is now held on ...」。`ReActAgent.Builder` 里的 `longTermMemory(...)` / `longTermMemoryMode(...)` / `longTermMemoryAsyncRecord(...)` 只是 1.x 兼容 setters。
 
@@ -227,7 +227,10 @@ workspace/
 - [智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)
 - [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)
 - [工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md)
-- [记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md)
+- [记忆总览](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md)
+- [压缩分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Compaction.md)
+- [长期记忆分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/LongTermMemory.md)
+- [会话日志分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/SessionLog.md)
 - [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)
 - [AgentScope（Python 版）](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)
 

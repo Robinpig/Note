@@ -571,6 +571,7 @@ sleep(retryIntervalMs);                              // 未过期 → 继续轮�
 - [技能](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Skill.md)
 - [智能体](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)
 - [会话](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)
+- [服务](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Service.md)：hands 工作队列与 `self_hosted` 的 schema-only 工具
 - [AgentScope Java 枢纽](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)
 
 ## References

@@ -842,6 +842,7 @@ MCP（Model Context Protocol）让 AgentScope 把**远程 / 外部**工具当成
 - [主笔记](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)
 - [智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)
 - [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)
+- [检索分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/RAG.md)：`retrieve_knowledge` 是 RAG 的 AGENTIC 模式落点
 - [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
 - [AgentScope（Python 版）](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)
 

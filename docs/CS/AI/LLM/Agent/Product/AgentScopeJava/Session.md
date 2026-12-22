@@ -493,6 +493,8 @@ agents/s_<agent>/sessions/s_<user>/s_<session>/
 - [智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)
 - [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)
 - [工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md)
+- [服务分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Service.md)：托管会话所在的数据面、租约与 HITL
+- [接入分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Channel.md)：`MsgContext` 如何折出 session key
 - [AgentScope（Python 版）](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)
 
 ## References

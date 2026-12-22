@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>长期记忆：水位与 CAS，为什么只锁水位不锁正文</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFEFF"/><stop offset="0.55" stop-color="#F4F8FE"/><stop offset="1" stop-color="#EAF1FA"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/><stop offset="1" stop-color="#3E82F7" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/></pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FAFCFF"/></linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E82F7"/><stop offset="1" stop-color="#7FB1FA"/></linearGradient>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="560" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="880" height="560" fill="url(#dots)"/>
+  <ellipse cx="230" cy="-40" rx="560" ry="230" fill="url(#glow)"/>
+
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">长期记忆 · 水位与 CAS：为什么只锁水位、不锁正文</text>
+  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">输入是「水位之后被改过的日账」，输出是整份覆写；正文允许重复，水位只许前进</text>
+
+  <!-- 左：五步 -->
+  <rect x="40" y="66" width="392" height="54" rx="9" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="56" y="86" font-size="9.2" fill="#1F2A3A" font-weight="600">① 读水位</text>
+  <text x="56" y="105" font-size="8.4" fill="#566270">.consolidation_state 里记的最后一次合并进度</text>
+
+  <line x1="236" y1="120" x2="236" y2="128" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="128" width="392" height="54" rx="9" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="56" y="148" font-size="9.2" fill="#1F2A3A" font-weight="600">② 取增量日账</text>
+  <text x="56" y="167" font-size="8.4" fill="#566270">只读水位之后被改过的 memory/*.md；显式跳过 archive/</text>
+
+  <line x1="236" y1="182" x2="236" y2="190" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="190" width="392" height="54" rx="9" fill="#F7FBF8" stroke="#CFE6D6" stroke-width="1" filter="url(#shs)"/>
+  <text x="56" y="210" font-size="9.2" fill="#245437" font-weight="600">③ 一次 LLM 调用：合并 / 去重 / 裁剪</text>
+  <text x="56" y="229" font-size="8.4" fill="#3F6B50">有界 maxTokens=4000（maxChars = ×4），超了就裁</text>
+
+  <line x1="236" y1="244" x2="236" y2="252" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="252" width="392" height="54" rx="9" fill="#F7FBF8" stroke="#CFE6D6" stroke-width="1" filter="url(#shs)"/>
+  <text x="56" y="272" font-size="9.2" fill="#245437" font-weight="600">④ 整份覆写 MEMORY.md</text>
+  <text x="56" y="291" font-size="8.4" fill="#3F6B50">不是追加一段，而是整体替换——旧版本不留</text>
+
+  <line x1="236" y1="306" x2="236" y2="314" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="314" width="392" height="62" rx="9" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#shs)"/>
+  <text x="56" y="334" font-size="9.2" fill="#1F2A3A" font-weight="600">⑤ 读回确认，再 CAS 推进水位</text>
+  <text x="56" y="353" font-size="8.4" fill="#566270">compareAndSet 最多重试 5 次，失败可回退文件</text>
+  <text x="56" y="369" font-size="8.2" fill="#8A5A1F">v2.0.5：确认的是正文已落盘，不是「LLM 说完了」</text>
+
+  <!-- 右：两种不对称 -->
+  <rect x="452" y="66" width="388" height="150" rx="10" fill="#FFFBF4" stroke="#E8D5B8" stroke-width="1" filter="url(#shs)"/>
+  <text x="466" y="86" font-size="9.6" fill="#8A5A1F" font-weight="600">不对称一：正文写了，水位没动（v2.0.5 读回确认带来的）</text>
+  <text x="466" y="108" font-size="8.5" fill="#7A6448">确认步骤失败或中途被取消 → 正文可能已经变了</text>
+  <text x="466" y="126" font-size="8.5" fill="#7A6448">但水位停在原处 → 下一轮拿同一批日账重做</text>
+  <text x="466" y="148" font-size="8.5" fill="#7A6448">结果可能是 MEMORY.md 里出现近似重复的条目</text>
+  <text x="466" y="168" font-size="8.5" fill="#7A6448">这是刻意的取舍：重复覆盖 &gt; 丢失一批日账</text>
+  <text x="466" y="192" font-size="8.2" fill="#9A8563">所以「水位保证不漏」——它不保证「恰好合并一次」</text>
+
+  <rect x="452" y="228" width="388" height="148" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="466" y="248" font-size="9.6" fill="#1F2A3A" font-weight="600">不对称二：多副本并发写同一个 workspace</text>
+  <text x="466" y="270" font-size="8.5" fill="#566270">A 副本读到水位 W，B 副本也读到 W，两边都合并</text>
+  <text x="466" y="288" font-size="8.5" fill="#566270">先到者 CAS 成功，后到者失败 → 重读水位、重算一遍</text>
+  <text x="466" y="306" font-size="8.5" fill="#566270">5 次仍冲突 → 放弃本轮，下一轮再来，不阻塞主链路</text>
+  <text x="466" y="330" font-size="8.2" fill="#8C97A6">正文不上锁：整份覆写本来就是幂等替换</text>
+  <text x="466" y="348" font-size="8.2" fill="#8C97A6">锁正文反而会把一次 LLM 调用变成跨机临界区</text>
+  <text x="466" y="366" font-size="8.2" fill="#8A5A1F">代价是短窗口内的内容抖动，换来的是不互锁</text>
+
+  <!-- 底部：三条边界 -->
+  <rect x="40" y="400" width="800" height="118" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="54" y="420" font-size="9.6" fill="#1F2A3A" font-weight="600">三条边界，判错就会误读这套设计</text>
+  <circle cx="60" cy="439" r="2.4" fill="#3E82F7"/>
+  <text x="72" y="443" font-size="8.6" fill="#566270">归档即消费：日账被移进 archive/ 后不再参与任何合并，水位也就永远不再覆盖它</text>
+  <circle cx="60" cy="461" r="2.4" fill="#3E82F7"/>
+  <text x="72" y="465" font-size="8.6" fill="#566270">水位单调：只前进、不回退；撤回一次合并只能人工改文件，框架不提供回滚</text>
+  <circle cx="60" cy="483" r="2.4" fill="#3E82F7"/>
+  <text x="72" y="487" font-size="8.6" fill="#566270">与 flush 同一取舍：flush 也是「宁可重复写日账，不可漏一条事实」，两条链方向一致</text>
+  <text x="54" y="508" font-size="8.2" fill="#8C97A6">换句话说：这套机制追求的是最终一致的「不漏」，而不是严格的「一次」</text>
+</svg>

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <title>Protocol：一个 Agent 的四张面孔</title>
+  <rect x="0" y="0" width="880" height="600" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="880" height="600" fill="url(#dots)"/>
+  <ellipse cx="240" cy="-30" rx="560" ry="250" fill="url(#glow)"/>
+
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
+  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">Protocol · 一个 Agent 的四张面孔</text>
+  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">四种入站语义收敛到同一对 API（RuntimeContext + streamEvents），差异全在边界处理上</text>
+
+  <rect x="40" y="66" width="190" height="150" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="52" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">A2A · 双向机器协议</text>
+  <text x="52" y="101" font-size="8.2" fill="#566270">client 31 + server 23 主源</text>
+  <text x="52" y="119" font-size="8.5" fill="#566270">A2aAgent extends AgentBase</text>
+  <text x="52" y="134" font-size="8.2" fill="#8C97A6">远端 agent 就是个 Agent</text>
+  <text x="52" y="152" font-size="8.5" fill="#566270">服务端只组装，不监听端口</text>
+  <text x="52" y="170" font-size="8.5" fill="#566270">每次 call 重新解析 AgentCard</text>
+  <text x="52" y="188" font-size="8.5" fill="#566270">取消预算 2s 后强关 client</text>
+  <text x="52" y="206" font-size="8.2" fill="#8A5A1F">memory 整包发一条 Message</text>
+
+  <rect x="243" y="66" width="190" height="150" rx="10" fill="#F7FBF8" stroke="#CFE6D6" stroke-width="1" filter="url(#shs)"/>
+  <text x="255" y="84" font-size="9.6" fill="#245437" font-weight="600">AG-UI · 出站事件流</text>
+  <text x="255" y="101" font-size="8.2" fill="#3F6B50">55 主源 · 28 种 AguiEvent</text>
+  <text x="255" y="119" font-size="8.5" fill="#3F6B50">threadId 直接当 sessionId</text>
+  <text x="255" y="134" font-size="8.2" fill="#5E8471">一个 thread 一个 session</text>
+  <text x="255" y="152" font-size="8.5" fill="#3F6B50">17 converter + 3 enricher</text>
+  <text x="255" y="167" font-size="8.2" fill="#5E8471">内置优先，自定义后置</text>
+  <text x="255" y="185" font-size="8.5" fill="#3F6B50">interrupt ↔ resume[] 回环</text>
+  <text x="255" y="206" font-size="8.2" fill="#8A5A1F">同 thread 只能有一个活跃 run</text>
+
+  <rect x="446" y="66" width="190" height="150" rx="10" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#shs)"/>
+  <text x="458" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">Chat Completions</text>
+  <text x="458" y="101" font-size="8.2" fill="#566270">12 主源，几乎全是 DTO</text>
+  <text x="458" y="119" font-size="8.5" fill="#566270">OpenAI 报文 ↔ Msg</text>
+  <text x="458" y="137" font-size="8.5" fill="#566270">增量流 + 末帧去重</text>
+  <text x="458" y="152" font-size="8.2" fill="#8C97A6">见过增量就丢掉 isLast 文本</text>
+  <text x="458" y="170" font-size="8.5" fill="#566270">finish_reason 二选一</text>
+  <text x="458" y="185" font-size="8.2" fill="#8C97A6">tool_calls / stop</text>
+  <text x="458" y="206" font-size="8.2" fill="#8A5A1F">无状态靠客户端带全量历史</text>
+
+  <rect x="649" y="66" width="190" height="150" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="661" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">Agent Protocol</text>
+  <text x="661" y="101" font-size="8.2" fill="#566270">12 主源，唯一自带自动装配</text>
+  <text x="661" y="119" font-size="8.5" fill="#566270">POST /tasks 提交任务</text>
+  <text x="661" y="137" font-size="8.5" fill="#566270">GET /events 走 SSE 重放</text>
+  <text x="661" y="155" font-size="8.5" fill="#566270">任务落盘 taskStorePath</text>
+  <text x="661" y="173" font-size="8.5" fill="#566270">只认 HarnessAgent</text>
+  <text x="661" y="191" font-size="8.2" fill="#8C97A6">并发要 prototype 或 checkRunning</text>
+  <text x="661" y="209" font-size="8.2" fill="#8A5A1F">端点没有 base path，全在根上</text>
+
+  <rect x="40" y="232" width="800" height="78" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="54" y="251" font-size="9.6" fill="#1F2A3A" font-weight="600">同一条主干 · 四个外壳</text>
+  <text x="54" y="271" font-size="8.5" fill="#566270">入站报文 → 各自转成 Msg / AgentEvent → agent.streamEvents(RuntimeContext) → 再转回协议事件</text>
+  <text x="54" y="289" font-size="8.5" fill="#566270">终态只有两类：正常完成（带 finish 原因）与错误（AGUI RUN_ERROR / A2A task fail / OpenAI error chunk）</text>
+  <text x="54" y="304" font-size="8.2" fill="#8C97A6">四种外壳共用 RuntimeContext 一条缝：userId / sessionId 都从协议字段映射进来</text>
+
+  <rect x="40" y="326" width="258" height="146" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="52" y="345" font-size="9.6" fill="#1F2A3A" font-weight="600">A2A 的硬失败</text>
+  <text x="52" y="365" font-size="8.5" fill="#566270">拿不到 AgentCard → 直接抛错</text>
+  <text x="52" y="381" font-size="8.2" fill="#8C97A6">错误里带 agent 名与 resolver 类型</text>
+  <text x="52" y="400" font-size="8.5" fill="#566270">非流式却无终态 → 当失败处理</text>
+  <text x="52" y="415" font-size="8.2" fill="#8C97A6">reply ended without a final response</text>
+  <text x="52" y="434" font-size="8.5" fill="#566270">流提前结束 → 也当失败</text>
+  <text x="52" y="449" font-size="8.2" fill="#8C97A6">stream completed before final response</text>
+  <text x="52" y="466" font-size="8.2" fill="#8A5A1F">卡失效 = 整个 agent 失效，没有缓存退路</text>
+
+  <rect x="311" y="326" width="258" height="146" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="323" y="345" font-size="9.6" fill="#1F2A3A" font-weight="600">AG-UI 的活跃区间</text>
+  <text x="323" y="365" font-size="8.5" fill="#566270">putIfAbsent 占住 thread</text>
+  <text x="323" y="380" font-size="8.2" fill="#8C97A6">同 thread 第二个 run 直接被拒</text>
+  <text x="323" y="399" font-size="8.5" fill="#566270">冲突码：AGUI_INTERRUPT_CONTRACT_ERROR</text>
+  <text x="323" y="418" font-size="8.5" fill="#566270">finishRun 幂等，三条信号都收口</text>
+  <text x="323" y="433" font-size="8.2" fill="#8C97A6">doOnComplete 先于终态传播</text>
+  <text x="323" y="452" font-size="8.5" fill="#566270">serverSideMemory 只取最后一条 user</text>
+  <text x="323" y="466" font-size="8.2" fill="#8A5A1F">「紧跟上一轮 resume」是设计内的用法</text>
+
+  <rect x="582" y="326" width="258" height="146" rx="10" fill="#FFF9F0" stroke="#F0DFC4" stroke-width="1" filter="url(#shs)"/>
+  <text x="594" y="345" font-size="9.6" fill="#8A5A1F" font-weight="600">Agent Protocol 的坑</text>
+  <text x="594" y="365" font-size="8.5" fill="#7A6448">@RestController 无类级前缀</text>
+  <text x="594" y="380" font-size="8.2" fill="#96795A">/tasks 直接落在应用根路径</text>
+  <text x="594" y="399" font-size="8.5" fill="#7A6448">配置里也没有 base-path 可改</text>
+  <text x="594" y="418" font-size="8.5" fill="#7A6448">合成 agent id 是 _agentscope_protocol</text>
+  <text x="594" y="433" font-size="8.2" fill="#96795A">任务全部塞进 _tasks 一个 session</text>
+  <text x="594" y="452" font-size="8.5" fill="#7A6448">attributes 命名空间化，保留键不可覆写</text>
+  <text x="594" y="466" font-size="8.2" fill="#96795A">agentId / outboundAddress 受保护</text>
+
+  <rect x="40" y="488" width="800" height="92" rx="10" fill="#F7F9FE" stroke="#DCE6F5" stroke-width="1" filter="url(#shs)"/>
+  <text x="54" y="507" font-size="9.6" fill="#33507A" font-weight="600">文档与源码不一致的四条</text>
+  <text x="54" y="526" font-size="8.5" fill="#566270">a2a.md 写的 starter 是 agentscope-spring-boot-starter-a2a-server，实际是 agentscope-a2a-spring-boot-starter</text>
+  <text x="54" y="543" font-size="8.5" fill="#566270">同一页让读者「详见快速开始」，而快速开始没有 Spring Boot 一节</text>
+  <text x="54" y="560" font-size="8.5" fill="#566270">overview 把 Agent Protocol 归到 agentprotocol.ai 规范，实现是自家 TaskStore，端点集并不对应</text>
+  <text x="54" y="575" font-size="8.5" fill="#566270">chat-completions-web 页没有任何 Spring Boot 段落；A2aAgent 的重拉卡与 2s 取消预算未提</text>
+
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFEFF"/><stop offset="0.55" stop-color="#F4F8FE"/><stop offset="1" stop-color="#EAF1FA"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/><stop offset="1" stop-color="#3E82F7" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/></pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FAFCFF"/></linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E82F7"/><stop offset="1" stop-color="#7FB1FA"/></linearGradient>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+</svg>

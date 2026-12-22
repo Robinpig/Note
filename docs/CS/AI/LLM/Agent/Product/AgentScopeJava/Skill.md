@@ -553,6 +553,7 @@ chat.sendToSubagent(subagentId, "重点关注 LLM agent").block();
 - [Workspace 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md)
 - [Sandbox 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Sandbox.md)
 - [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)
+- [团队分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Team.md)：委派的另一种形状——子 Agent 是单向下派，团队是共享看板加邮箱
 
 
 ## References

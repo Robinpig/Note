@@ -405,6 +405,8 @@ return chain;
 
 ## Model Failover And SPI
 
+本节只讲执行循环侧的失败转移：重试怎么触发、什么时候必须放弃、fallback 在哪一刻切换。模型对象本身怎么被 `ModelRegistry` 造出来、四个能力位如何改变请求形状、`HttpTransport` 的五个超时默认值（含「`backoffMultiplier` 实际不生效」这条校准），见 [模型分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Model.md)，本篇不重复。
+
 - **配置**：`ModelConfig(DEFAULT_MAX_RETRIES = 3)`；`ExecutionConfig.MODEL_DEFAULTS` 为 `timeout 5min` / `maxAttempts 3` / `initialBackoff 2s` / `maxBackoff 30s` / `backoffMultiplier 2.0`，`RETRYABLE_ERRORS` 判 429 / 5xx / `TimeoutException` / `IOException`；`TOOL_DEFAULTS` 是 `maxAttempts(1)`，即工具默认不重试。
 - **retry**：`ModelUtils.applyTimeoutAndRetry` 用 Reactor `Retry.backoff(maxAttempts-1, initialBackoff).maxBackoff(...).jitter(0.5).filter(retryOn)` + `retryWhen`；工具侧 `ToolExecutor.applyRetry` 同构。
 - **fallback**：`modelForCall()` 返回一个匿名 `Model` 包装，用 `Flux.defer` 把「同步建连失败」也变成流上的错误信号，再用 `switchOnFirst` 在**第一个错误信号**上整体切换：
@@ -520,6 +522,8 @@ public final class AgentState implements State {
 - [工具分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)
 - [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)
 - [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)
+- [协议分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Protocol.md)：`streamEvents` 的四种对外出口，AG-UI 直接消费同一份 `AgentEvent`
+- [训练分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Training.md)：`PreCallEvent` / `PostCallEvent` 的另一个用法——在回合末尾复制一份执行、换模型重跑
 
 ## References
 
