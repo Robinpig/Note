@@ -74,6 +74,8 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 > [!TIP]
 > 停在 FAILED 的 Context 不会拖垮 Engine，但它对 Mapper 来说根本不存在，所以是 404 不是 500。
 
+主链是 `LifecycleBase` 的通用实现，但 `StandardContext` 重写了 `startInternal()` / `stopInternal()` 且不回调 `super`，只有 `initInternal()` / `destroyInternal()` 走父类那段——所以 Context 这一层的启停路径与图上的通用主链并不完全一致，它那一层的 `startStopThreads` 参数实际不起作用。
+
 ## Bootstrap
 
 Tomcat 支持多种配置与启动形态，其中最常见、最稳定的是基于 `server.xml` 的那条，实现落在 `org.apache.catalina.startup.Bootstrap`。

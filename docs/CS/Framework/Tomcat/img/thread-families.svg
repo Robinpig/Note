@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>一条连接上的四类线程</title>
+  <text x="34" y="32" font-size="15" fill="#1e1e1e" font-weight="600">一条连接上的四类线程</text>
+  <text x="34" y="52" font-size="10.5" fill="#495057">名字即坐标：在 jstack 里按名字数线程，比翻配置快</text>
+
+  <ellipse cx="54" cy="120" rx="34" ry="18" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="124" font-size="10" fill="#1F2A3A" text-anchor="middle">client</text>
+
+  <line x1="88" y1="120" x2="94" y2="120" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <rect x="96" y="96" width="134" height="48" rx="9" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="163" y="116" font-size="12" fill="#1F2A3A" font-weight="600" text-anchor="middle">Acceptor</text>
+  <text x="163" y="133" font-size="8.8" fill="#566270" text-anchor="middle">http-nio-8080-Acceptor</text>
+
+  <line x1="230" y1="120" x2="236" y2="120" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <polygon points="240,120 298,88 356,120 298,152" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="298" y="117" font-size="10.5" fill="#1F2A3A" font-weight="600" text-anchor="middle">LimitLatch</text>
+  <text x="298" y="132" font-size="9.4" fill="#566270" text-anchor="middle">8192</text>
+  <text x="298" y="172" font-size="9.2" fill="#566270" text-anchor="middle">连接数闸门（AQS 信号量）</text>
+
+  <line x1="356" y1="120" x2="368" y2="120" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <rect x="370" y="96" width="132" height="48" rx="9" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="436" y="116" font-size="12" fill="#1F2A3A" font-weight="600" text-anchor="middle">Poller</text>
+  <text x="436" y="133" font-size="8.8" fill="#566270" text-anchor="middle">http-nio-8080-Poller</text>
+
+  <line x1="436" y1="144" x2="436" y2="194" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="444" y="176" font-size="9.2" fill="#495057">就绪事件</text>
+
+  <rect x="300" y="196" width="350" height="84" rx="9" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="475" y="220" font-size="12.5" fill="#1F2A3A" font-weight="600" text-anchor="middle">ThreadPoolExecutor</text>
+  <text x="475" y="238" font-size="9.6" fill="#566270" text-anchor="middle">core = minSpareThreads 10　·　max = maxThreads 200</text>
+  <text x="475" y="257" font-size="9.8" fill="#2B4674" text-anchor="middle">TaskQueue：先扩线程，扩不动再入队</text>
+
+  <line x1="475" y1="280" x2="475" y2="310" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="484" y="300" font-size="9.2" fill="#495057">submit</text>
+
+  <rect x="300" y="312" width="350" height="56" rx="9" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="475" y="336" font-size="12" fill="#1F2A3A" font-weight="600" text-anchor="middle">Servlet / Filter / Valve</text>
+  <text x="475" y="353" font-size="9.6" fill="#566270" text-anchor="middle">业务代码跑在这里</text>
+
+  <rect x="24" y="196" width="250" height="84" rx="8" fill="#f8f9fa" stroke="#1e1e1e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="149" y="220" font-size="10" fill="#2B4674" font-weight="600" text-anchor="middle">useVirtualThreads = true</text>
+  <text x="149" y="238" font-size="9.4" fill="#566270" text-anchor="middle">没有池、没有队列</text>
+  <text x="149" y="256" font-size="9.4" fill="#566270" text-anchor="middle">每个任务一条 -virt-N</text>
+
+  <rect x="24" y="312" width="250" height="56" rx="8" fill="#f8f9fa" stroke="#1e1e1e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="149" y="336" font-size="10" fill="#2B4674" font-weight="600" text-anchor="middle">Catalina-utility-N</text>
+  <text x="149" y="352" font-size="8.8" fill="#566270" text-anchor="middle">Session 过期 / 热部署检查，不在这条链上</text>
+
+  <text x="34" y="398" font-size="9.6" fill="#1e1e1e">jstack 计数：-Acceptor ×1　·　-Poller ×1　·　-exec-N ≤ maxThreads　·　-utility-N 若干</text>
+  <text x="34" y="416" font-size="9.2" fill="#566270">出现 -virt-N 说明虚拟线程已生效，此时池的那几个参数全部失效</text>
+</svg>

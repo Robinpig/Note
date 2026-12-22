@@ -61,7 +61,7 @@ digraph framework_index {
 ## Networking and RPC
 
 - [Netty](/docs/CS/Framework/Netty/Netty.md)：NIO 框架，内存池、编解码器、零拷贝、事件循环。
-- [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)：Servlet/JSP 容器子树（22 篇，基线 11.0.26）——连接器与线程、容器与 Pipeline、请求映射、认证与 TLS、HTTP/2、部署与内嵌 API、日志 / Session / 静态资源、版本勘误与选型对照。
+- [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)：Servlet/JSP 容器子树（23 篇，基线 11.0.26）——连接器与线程、AJP 前置接入、容器与 Pipeline、请求映射、认证与 TLS、HTTP/2、部署与内嵌 API、日志 / Session / 静态资源、版本勘误与选型对照。
 - [Jetty](/docs/CS/Framework/Jetty/Jetty.md)：轻量容器与嵌入式服务器子树（12.1.x）——核心与 EE 层解耦、连接与线程模型、请求推进链路、非阻塞 IO 抽象。
 - [Undertow](/docs/CS/Framework/Undertow/Undertow.md)：基于 XNIO 的非阻塞容器子树（2.4.x）——exchange 与 dispatch、handler 链与 predicate、Servlet 部署层。
 - 三者的线程模型、Servlet 依赖位置与版本线差异对照见 [三容器横向对照](/docs/CS/Framework/Tomcat/compare.md)。

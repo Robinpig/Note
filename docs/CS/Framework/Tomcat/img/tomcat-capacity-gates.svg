@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="432" viewBox="0 0 680 432" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>一道连接要过三道闸：acceptCount、maxConnections、maxThreads</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#5B8DEF"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一道连接要过三道闸</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0.3">三个数是独立的：调一个不会带动另一个，先判断卡在哪一道，再决定动哪个</text>
+
+  <text x="462" y="76" font-size="10" fill="#495057" letter-spacing="0.4">满了会怎样</text>
+
+  <rect x="55" y="86" width="330" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="55" y="86" width="3.6" height="54" rx="1.8" fill="#F0B429"/>
+  <text x="72" y="108" font-size="13" fill="#1e1e1e" font-weight="600">① acceptCount = 100</text>
+  <text x="72" y="126" font-size="10.5" fill="#495057">内核已完成握手的等待队列（backlog）</text>
+
+  <rect x="462" y="96" width="176" height="34" rx="7" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.8"/>
+  <text x="474" y="117" font-size="10.5" fill="#1e1e1e">满了 → 新连接被丢弃或拒绝</text>
+
+  <path d="M220 140 L220 152" stroke="#1e1e1e" stroke-width="1.6" fill="none"/>
+  <path d="M216 148 L220 154 L224 148" stroke="#1e1e1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+
+  <rect x="70" y="158" width="330" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="70" y="158" width="3.6" height="54" rx="1.8" fill="#E8833A"/>
+  <text x="87" y="180" font-size="13" fill="#1e1e1e" font-weight="600">② maxConnections = 8192</text>
+  <text x="87" y="198" font-size="10.5" fill="#495057">LimitLatch 卡住「已接受但还没释放」的连接</text>
+
+  <rect x="462" y="168" width="176" height="34" rx="7" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8"/>
+  <text x="474" y="189" font-size="10.5" fill="#1e1e1e">满了 → Acceptor 阻塞，连不进来</text>
+
+  <path d="M235 212 L235 224" stroke="#1e1e1e" stroke-width="1.6" fill="none"/>
+  <path d="M231 220 L235 226 L239 220" stroke="#1e1e1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+
+  <rect x="85" y="230" width="330" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="85" y="230" width="3.6" height="54" rx="1.8" fill="#3E7BDB"/>
+  <text x="102" y="252" font-size="13" fill="#1e1e1e" font-weight="600">③ maxThreads = 200</text>
+  <text x="102" y="270" font-size="10.5" fill="#495057">线程池上限；队列只在 submittedCount &gt; poolSize 时才扩线程</text>
+
+  <rect x="462" y="240" width="176" height="34" rx="7" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8"/>
+  <text x="474" y="261" font-size="10.5" fill="#1e1e1e">满了 → 任务进 TaskQueue 排队</text>
+
+  <path d="M250 284 L250 296" stroke="#1e1e1e" stroke-width="1.6" fill="none"/>
+  <path d="M246 292 L250 298 L254 292" stroke="#1e1e1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+
+  <rect x="100" y="302" width="300" height="44" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8"/>
+  <text x="118" y="329" font-size="12.5" fill="#1e1e1e" font-weight="600">servlet.service()</text>
+  <text x="248" y="329" font-size="10.5" fill="#495057">到这一步才真正在干活</text>
+
+  <line x1="40" y1="368" x2="640" y2="368" stroke="#1e1e1e" stroke-width="1.8"/>
+  <text x="40" y="390" font-size="10.5" fill="#495057">三个数没有联动：maxConnections 小于 maxThreads 时，线程永远先被连接数卡住；反过来只调大线程池也没用。</text>
+  <text x="40" y="410" font-size="10.5" fill="#495057">虚拟线程把 ③ 整层拿掉（池与队列失效），但 ①② 仍然有效——这就是「开了虚拟线程还连不进来」的原因。</text>
+</svg>

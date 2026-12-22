@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="743" viewBox="0 0 680 743" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="652" viewBox="0 0 680 652" font-family="Microsoft YaHei, PingFang SC, sans-serif">
   <title>TLS · 两条实现路线，SNI 必须在握手里就答完</title>
-  <rect x="0" y="0" width="680" height="743" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="743" fill="url(#dots)"/>
+  <rect x="0" y="0" width="680" height="652" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="652" fill="url(#dots)"/>
   <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
   <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
   <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">TLS · 两条实现路线，SNI 必须在握手里就答完</text>
@@ -172,10 +172,4 @@
       <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="32" y="652" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="653" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,664.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="676" font-size="10.5" fill="#5A6575">读法：上面是两条实现路线，左下是握手前的解析链，右列是这条链上三个硬边界。</text>
-  <text x="82" y="693" font-size="10.5" fill="#5A6575">打假：SNI 只决定用哪份证书；连接最终落到哪个 Host，由 HTTP 层的 Host 头与 Mapper 决定。</text>
-  <text x="82" y="710" font-size="10.5" fill="#5A6575">打假：SSLHostConfig 里没有「按 SNI 反代到别的上游」这种东西，那是反向代理的职责。</text>
 </svg>

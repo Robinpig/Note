@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="572" viewBox="0 0 700 572" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>响应方向的两次攒批与 sendfile 旁路</title>
+  <text x="34" y="32" font-size="15" fill="#1e1e1e" font-weight="600">响应方向的两次攒批与 sendfile 旁路</text>
+  <text x="34" y="52" font-size="10.5" fill="#495057">左：普通写靠 8KB 缓冲攒批，首次真正写字节才提交响应头；右：sendfile 让应用一个字节都不写</text>
+
+  <text x="34" y="80" font-size="10.8" fill="#1F2A3A" font-weight="600">普通响应：三层缓冲 + 懒提交</text>
+  <text x="370" y="80" font-size="10.8" fill="#1F2A3A" font-weight="600">sendfile：应用不写，Poller 搬字节</text>
+
+  <rect x="34" y="90" width="300" height="48" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="184" y="111" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">1  write() / print()</text>
+  <text x="184" y="127" font-size="9" fill="#566270" text-anchor="middle">Writer 走 C2BConverter，Stream 直接给字节</text>
+
+  <rect x="34" y="148" width="300" height="48" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="184" y="169" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">2  catalina OutputBuffer  8KB</text>
+  <text x="184" y="185" font-size="9" fill="#566270" text-anchor="middle">setBufferSize 只能调大，调小静默无效</text>
+
+  <rect x="34" y="206" width="300" height="48" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="184" y="227" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">3  ActionCode.COMMIT（首次写才触发）</text>
+  <text x="184" y="243" font-size="9" fill="#566270" text-anchor="middle">状态行与响应头拼进 headerBuffer（默认 8KB）</text>
+
+  <rect x="34" y="264" width="300" height="48" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="184" y="285" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">4  输出过滤链</text>
+  <text x="184" y="301" font-size="9" fill="#566270" text-anchor="middle">VOID / CHUNKED / GZIP / IDENTITY，后进先出</text>
+
+  <rect x="34" y="322" width="300" height="48" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="184" y="343" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">5  Http11OutputBuffer.doWrite</text>
+  <text x="184" y="359" font-size="9" fill="#566270" text-anchor="middle">交给最外层 filter，逐层往下传</text>
+
+  <rect x="370" y="90" width="300" height="48" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="520" y="111" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">1  DefaultServlet.checkSendfile</text>
+  <text x="520" y="127" font-size="9" fill="#566270" text-anchor="middle">大于 48KB，且必须是未包装的 Facade</text>
+
+  <rect x="370" y="148" width="300" height="48" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="520" y="169" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">2  只设三个 request attribute</text>
+  <text x="520" y="185" font-size="9" fill="#566270" text-anchor="middle">filename / start / end，body 一个字节不写</text>
+
+  <rect x="370" y="206" width="300" height="48" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="520" y="227" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">3  prepareSendfile + VOID_FILTER</text>
+  <text x="520" y="243" font-size="9" fill="#566270" text-anchor="middle">createSendfileData(fileName, pos, end-pos)</text>
+
+  <rect x="370" y="264" width="300" height="48" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="520" y="285" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">4  PENDING → SocketState.SENDFILE</text>
+  <text x="520" y="301" font-size="9" fill="#566270" text-anchor="middle">worker 立刻归还，连接改由 Poller 持有</text>
+
+  <rect x="370" y="322" width="300" height="48" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="520" y="343" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">5  Poller: fchannel.transferTo</text>
+  <text x="520" y="359" font-size="9" fill="#566270" text-anchor="middle">搬完按 keepAliveState 走 OPEN/PIPELINED/NONE</text>
+
+  <line x1="184" y1="138" x2="184" y2="146" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="184" y1="196" x2="184" y2="204" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="184" y1="254" x2="184" y2="262" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="184" y1="312" x2="184" y2="320" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="520" y1="138" x2="520" y2="146" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="520" y1="196" x2="520" y2="204" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="520" y1="254" x2="520" y2="262" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="520" y1="312" x2="520" y2="320" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <line x1="184" y1="370" x2="262" y2="396" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="520" y1="370" x2="442" y2="396" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <rect x="200" y="400" width="300" height="46" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="350" y="420" font-size="10.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">socketWrapper.write → socket</text>
+  <text x="350" y="436" font-size="9" fill="#566270" text-anchor="middle">TLS 下先过 SSL 引擎；sendfile 在这里不是零拷贝</text>
+
+  <text x="34" y="470" font-size="10.8" fill="#1F2A3A" font-weight="600">prepareResponse()：谁来决定 Content-Length</text>
+
+  <rect x="24" y="480" width="212" height="66" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="130" y="501" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle">应用 setContentLength(n)</text>
+  <text x="130" y="518" font-size="9" fill="#566270" text-anchor="middle">Content-Length + IDENTITY</text>
+  <text x="130" y="533" font-size="8.6" fill="#6B7280" text-anchor="middle">设了 trailer 也会被强制 chunked</text>
+
+  <rect x="244" y="480" width="212" height="66" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="350" y="501" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle">没设 CL，body 装得进 8KB</text>
+  <text x="350" y="518" font-size="9" fill="#566270" text-anchor="middle">close() 时补 CL，不做 chunked</text>
+  <text x="350" y="533" font-size="8.6" fill="#6B7280" text-anchor="middle">一旦中途 flush 就失去这个机会</text>
+
+  <rect x="464" y="480" width="212" height="66" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="570" y="501" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle">没设 CL，且超过 8KB</text>
+  <text x="570" y="518" font-size="9" fill="#566270" text-anchor="middle">HTTP/1.1 → chunked</text>
+  <text x="570" y="533" font-size="8.6" fill="#6B7280" text-anchor="middle">HTTP/1.0 或 Connection: close → 断连定界</text>
+</svg>

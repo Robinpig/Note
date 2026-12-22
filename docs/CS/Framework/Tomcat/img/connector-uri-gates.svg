@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="500" viewBox="0 0 680 500" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>URI 从字节到 mapping 的六道闸</title>
+  <text x="34" y="32" font-size="15" fill="#1e1e1e" font-weight="600">URI 从字节到 mapping 的六道闸</text>
+  <text x="34" y="52" font-size="10.5" fill="#495057">全部发生在 CoyoteAdapter.postParseRequest() 里；每一道都能把请求挡回去，右侧是它的出口</text>
+
+  <rect x="110" y="76" width="320" height="46" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="97" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">1  原始字节 requestURI()</text>
+  <text x="270" y="113" font-size="9" fill="#566270" text-anchor="middle">OPTIONS * 直接回 Allow、CONNECT 直接 501</text>
+
+  <line x1="270" y1="122" x2="270" y2="134" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <rect x="110" y="136" width="320" height="46" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="157" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">2  parsePathParameters()</text>
+  <text x="270" y="173" font-size="9" fill="#566270" text-anchor="middle">剥掉 ;name=value，原始 URI 仍留在 requestURI 里</text>
+
+  <line x1="270" y1="182" x2="270" y2="194" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <rect x="110" y="196" width="320" height="46" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="217" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">3  %xx 解码 URLDecoder.convert()</text>
+  <text x="270" y="233" font-size="9" fill="#566270" text-anchor="middle">%5C 默认 DECODE，%2F 默认 REJECT</text>
+  <line x1="432" y1="219" x2="492" y2="219" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="500" y="216" font-size="9.2" fill="#8A3B3B">400 invalidURI</text>
+  <text x="500" y="229" font-size="8.6" fill="#566270">编码斜杠被拒</text>
+
+  <line x1="270" y1="242" x2="270" y2="254" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <rect x="110" y="256" width="320" height="46" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="277" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">4  normalize()</text>
+  <text x="270" y="293" font-size="9" fill="#566270" text-anchor="middle">消掉 . 与 ..，越出根目录即失败</text>
+  <line x1="432" y1="279" x2="492" y2="279" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="500" y="276" font-size="9.2" fill="#8A3B3B">400 invalidURI</text>
+  <text x="500" y="289" font-size="8.6" fill="#566270">路径穿越</text>
+
+  <line x1="270" y1="302" x2="270" y2="314" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <rect x="110" y="316" width="320" height="46" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="337" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">5  convertURI() 字节 → 字符</text>
+  <text x="270" y="353" font-size="9" fill="#566270" text-anchor="middle">默认 UTF-8；useBodyEncodingForURI 时跟着 body 编码</text>
+
+  <line x1="270" y1="362" x2="270" y2="374" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <rect x="110" y="376" width="320" height="46" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="397" font-size="10.6" fill="#1F2A3A" font-weight="600" text-anchor="middle">6  Mapper.map()</text>
+  <text x="270" y="413" font-size="9" fill="#566270" text-anchor="middle">无 context 也返回 true，交给 rewrite Valve 与错误页</text>
+  <line x1="432" y1="399" x2="492" y2="399" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="500" y="396" font-size="9.2" fill="#8A6A1F">302 / 405</text>
+  <text x="500" y="409" font-size="8.6" fill="#566270">补斜杠、TRACE</text>
+
+  <rect x="110" y="440" width="320" height="46" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="461" font-size="10.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">Pipeline.getFirst().invoke()</text>
+  <text x="270" y="477" font-size="9" fill="#566270" text-anchor="middle">到这里才真正进入容器</text>
+  <line x1="270" y1="422" x2="270" y2="434" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+</svg>

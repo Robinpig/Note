@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="729" viewBox="0 0 680 729" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="638" viewBox="0 0 680 638" font-family="Microsoft YaHei, PingFang SC, sans-serif">
   <title>部署链 · 顺序写死在 deployApps 里</title>
-  <rect x="0" y="0" width="680" height="729" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="729" fill="url(#dots)"/>
+  <rect x="0" y="0" width="680" height="638" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="638" fill="url(#dots)"/>
   <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
   <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
   <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">部署链 · 顺序写死在 deployApps 里</text>
@@ -158,10 +158,4 @@
       <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="32" y="638" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="639" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,650.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="662" font-size="10.5" fill="#5A6575">读法：上面一行是「先看谁」，左列是「谁做了什么」，右列是这一路上四个容易踩的边界。</text>
-  <text x="82" y="679" font-size="10.5" fill="#5A6575">打假：目录形态里的 foo/ 不是真相，foo.war 才是；deployDirectory 把 war 登记成 redeploy 触发器。</text>
-  <text x="82" y="696" font-size="10.5" fill="#5A6575">打假：war 停机期间被换掉、重启后仍然重新展开，靠的就是那个 tracker 文件的时间戳。</text>
 </svg>
