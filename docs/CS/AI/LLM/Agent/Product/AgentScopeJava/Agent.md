@@ -168,6 +168,8 @@ metadata 常量定义在 `Msg.java` 而**不是** `MessageMetadataKeys.java`：`
 
 ## Model Failover
 
+两个模型 id 的字符串装配、能力位与窗口大小这些"模型对象"层面的机制在 [模型分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Model.md)，本节只讲 Agent builder 上的容错开关怎么配。
+
 ```java
 ReActAgent.builder()
         .model("dashscope:qwen-plus")

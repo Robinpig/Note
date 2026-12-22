@@ -89,7 +89,7 @@
   <text x="266" y="306" font-size="8.0" fill="#566270">3 记忆冲刷（可选）　4 offload 进 session JSONL（可选）</text>
   <text x="266" y="324" font-size="8.0" fill="#566270">5 一次 LLM 调用把前缀蒸馏成结构化摘要</text>
   <text x="266" y="342" font-size="8.0" fill="#566270">6 重建 [summaryUserMsg] + preservedTail</text>
-  <text x="266" y="360" font-size="8.0" fill="#566270">失败或取消时只发 compaction/start，不伪造 end 指标</text>
+  <text x="266" y="360" font-size="8.0" fill="#566270">失败或取消时不推进水位、不写 MEMORY.md，只 warn</text>
 
   <rect x="250" y="382" width="390" height="72" rx="12" fill="#FBFAF6" stroke="#E8E3D7" stroke-width="1"/>
   <text x="266" y="401" font-size="10.0" fill="#1F2A3A" font-weight="500">与压缩正交的宽度治理</text>

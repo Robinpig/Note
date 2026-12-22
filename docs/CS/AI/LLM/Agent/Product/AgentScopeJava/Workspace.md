@@ -322,6 +322,8 @@ userId 的物理表现按模式分：本机 = 路径前缀 `workspace/alice/...`
 - [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)
 - [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)
 - [技能分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Skill.md)
+- [检索分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/RAG.md)：`knowledge/` 目录与向量库是两条路
+- [团队分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Team.md)：`LocalTeamClient` 是 `BaseStore` 的另一个使用者——用 `putIfVersion` 把看板当作带乐观锁的共享状态
 - [AgentScope（Python 版）](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)
 
 ## References

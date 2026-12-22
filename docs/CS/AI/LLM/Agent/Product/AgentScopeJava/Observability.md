@@ -184,6 +184,7 @@ private Tracer getTracer() {
 - [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)
 - [工具分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)
 - [执行内核分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md)
+- [训练分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Training.md)：legacy hook 面的另一个真实消费者——`TrainingRouter` 以 `priority()=500` 挂在所有 agent 上做影子流量
 
 ## References
 

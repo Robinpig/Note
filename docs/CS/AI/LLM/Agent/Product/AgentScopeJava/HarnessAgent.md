@@ -262,6 +262,8 @@ if (compactionHook != null) {
 - [技能分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Skill.md)
 - [工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md)
 - [会话分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md)
+- [记忆总览](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Memory.md)：uild() 里记忆中间件与工具的位置
+- [服务分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Service.md)：数据面每个 turn 现搭这个对象
 - [主笔记](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)
 
 ## References

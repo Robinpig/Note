@@ -439,6 +439,8 @@ core 侧另有内核自带的 `DynamicSkillMiddleware`（`core/skill/` 包，不
 
 - [AgentScope Java 枢纽](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)
 - [Tool](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md) / [Execution](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md) / [Observability](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)
+- [服务](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Service.md)：`ToolConfirmationMiddleware` 在托管侧的持久票据与跨副本续接
+- [团队](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Team.md) / [训练](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Training.md)：两处**不在**中间件面上的横切能力——一个挂 `TeamsMiddleware` 但靠静态表桥接，一个直接走 legacy hook（`AgentBase.addSystemHook`）
 - [AgentScope Python 版中间件](/docs/CS/AI/LLM/Agent/Product/AgentScope/Middleware.md)
 
 ## References
