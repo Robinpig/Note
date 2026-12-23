@@ -180,6 +180,16 @@ createIntConfig("list-max-listpack-size", "list-max-ziplist-size", MODIFIABLE_CO
 
 控制节点大小的意义：既避免节点过小退化成「链表套单元素 listpack」而浪费指针，也避免节点过大回到接近单块连续内存、让修改又触发大范围内存拷贝。由于 listpack 本身**没有 ziplist 的级联更新问题**，这里控制粒度纯粹是为了 realloc 成本与迭代局部性，而非旧资料强调的「缩小级联更新范围」。
 
+## 8.12 的三处小改
+
+`quicklist.h` 在 8.10 → 8.12 之间**一行未变**，变化都在 `quicklist.c`，且都是「压缩节点」相关的边角：
+
+- `quicklistCreateNode()` 里多了一句 `node->attempted_compress = 0`，把「这个节点试过压缩但压不动」的标记显式复位，避免节点被复用/重建后带着上一轮的标记而跳过压缩。
+- 解压改调 `lzf_decompress2()`（`lzf` 库的新入口），`lzf_decompress()` 的语义保留给老调用点。
+- 遍历取用时由 `quicklistDecompressNode()` 换成 `quicklistDecompressNodeForUse()`——即在「为读取就地解压」与「解压后允许后续再压回去」之间区分开。
+
+这三处都不改结构、不改 `fill` 语义，只是让压缩路径在节点复用后更不容易出错。
+
 ## Summary
 
 - Quicklist 是 listpack 的双向链表；节点容器只有 `PACKED`（listpack）与 `PLAIN`（单元素），ZIPLIST 枚举已不存在。

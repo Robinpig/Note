@@ -675,6 +675,12 @@ void sdsclear(sds s) {
 
 incr
 
+## sdscatrepr 与单引号
+
+`sdscatrepr()` 负责把任意字节串转成「能被 `sdssplitargs()` 原样读回」的带引号形式。8.12 修掉了一个往返不一致：它以前只转义 `\\`、`"`、换行、回车，**单引号原样输出**；而 `sdssplitargs()` 在双引号之外遇到 `'` 会开启一段单引号字符串。于是 `sdscatrepr("it's")` 的输出再被 `sdssplitargs()` 解析，就会在单引号处断成两段。
+
+8.12.2 把判据补成 `*p == '\\' || *p == '"' || *p == '\'' || ...`，并顺手加了往返自测（`sdscatrepr` 输出必须能被 `sdssplitargs()` 还原成一个参数）。这条修复影响所有把字符串 `repr` 进配置/脚本文本的地方。
+
 ## Impl
 
 分布式 id 生成器
