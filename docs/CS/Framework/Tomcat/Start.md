@@ -59,6 +59,8 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 
 `Lifecycle` 上最重要的方法是 `start` 与 `stop`：组件实现它们，父组件才有办法起停自己；监听器通过 `addLifecycleListener` 挂上，每次状态迁移都会收到通知，`findLifecycleListeners()` 仍然存在（`Lifecycle.java`）。
 
+这一节只交代「启动链路上发生了哪些状态迁移」。模板方法的完整规则——子类可用的四条迁移白名单、`FAILED` 的两条来路、事件为什么不冒泡、`isAvailable()` 的三态——单独成篇：[Lifecycle](/docs/CS/Framework/Tomcat/Lifecycle.md)。
+
 <div style="text-align: center;">
 
 ![Lifecycle 的状态迁移](./img/lifecycle-states.svg)

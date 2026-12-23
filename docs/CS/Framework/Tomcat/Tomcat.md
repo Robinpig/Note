@@ -458,6 +458,8 @@ export CATALINA_OPTS="${CATALINA_OPTS} -agentlib:jdwp=transport=dt_socket,server
 
 `Connector` 与 `Container` 是同一棵树的两半，两侧都有源码级专篇。请求怎么进来、连接与线程怎么排，是 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 的范围；四件套的父子关系、子容器生命周期如何递归、名字到容器的两套解析、后台处理线程的调度拓扑，是 [Container](/docs/CS/Framework/Tomcat/Container.md) 的范围。紧接着的问题是「请求进了 Context 之后依次经过谁」，那是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 的范围：Pipeline 的装配语义（只能插到 basic 之前、无前插 API）与 30 多个内置 Valve 各自解决什么。中间还夹着一层容易被跳过的东西——`Mapper` 怎么把 URL 算成 Host / Context / Wrapper 三级映射，规则与优先级见 [Mapper](/docs/CS/Framework/Tomcat/Mapper.md)。
 
+字节进入 connector 之后先过语法层：`HttpParser` 的查表式切分、`MessageBytes` 的三视图、`MimeHeaders` 的定长数组，以及四个上限各自对应的状态码（8KB 头总量与头个数是 400，参数个数会变成 500），见 [Protocol_Parsing](/docs/CS/Framework/Tomcat/Protocol_Parsing.md)。
+
 映射之后是最终的处理者：servlet 从哪来（`web.xml` / 注解 / 编程式三条路）、实例怎么被造与回收、filter 链怎么两遍匹配装起来、forward / include / async 各自改了什么，见 [Servlet](/docs/CS/Framework/Tomcat/Servlet.md)。
 
 filter 链上还站着一批容器自带的现成过滤器——安全响应头、CORS、两套 CSRF、按 IP 的限流、代理后还原真实地址、编码与缓存头。它们默认值各有陷阱、且多数与「排在链的第几位」强相关，见 [Filters](/docs/CS/Framework/Tomcat/Filters.md)。
@@ -466,7 +468,7 @@ filter 链上还站着一批容器自带的现成过滤器——安全响应头�
 
 认证与授权是另一条独立的链，它不由 Valve 驱动而是由 `Authenticator` 与 `Realm` 协作完成，且必须理解 JASPIC 前置与 SSO 的放置位置才能配对，见 [Security](/docs/CS/Framework/Tomcat/Security.md)。它下面一层是传输：APR native 后端已经整体移除、TLS 只剩 JSSE 与 OpenSSL 两条实现路线，多证书与 SNI 的配置模型因此完全变了，见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。同一层再往上，HTTP/2 在 Tomcat 里不是连接器而是可插拔的 `UpgradeProtocol` 实现，双层并发上限与 push 的移除都在 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)。同一层还有一条正在退场的路：把 HTTP 解析外包给前置 httpd 的 AJP——二进制包格式、拉取式的请求体、`END_RESPONSE` 定界，以及认证到底归 httpd 还是归 Tomcat，见 [AJP](/docs/CS/Framework/Tomcat/AJP.md)。
 
-应用怎么被塞进这棵树的（war 探测、描述符合并顺序、内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；进程起来又停不干净的问题见上文 Troubleshooting；从 `Bootstrap` 到 `Lifecycle` 状态机的完整启停链见 [Start](/docs/CS/Framework/Tomcat/Start.md)；webapp 类加载器的层次与资源加载见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)。
+应用怎么被塞进这棵树的（war 探测、描述符合并顺序、内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；进程起来又停不干净的问题见上文 Troubleshooting；从 `Bootstrap` 到 `Lifecycle` 状态机的完整启停链见 [Start](/docs/CS/Framework/Tomcat/Start.md)，而状态迁移白名单、`FAILED` 的两种收场、事件接线这些模板规则在 [Lifecycle](/docs/CS/Framework/Tomcat/Lifecycle.md)；webapp 类加载器的层次与资源加载见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)。
 
 请求路径之外还有几条支线：JSP 从 URL 到 `_jspService` 的运行期编译链（parse / validate / generate / compile / load，以及 `work/` 目录的成因）见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)；错误页的三层兜底（应用 `<error-page>` → Context 错误页集合 → `ErrorReportValve` 的默认报告）与 `showServerInfo` 这类信息泄露面见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)；跨节点的 Session 复制（DeltaManager / BackupManager / ReplicatedMap 三种模型与 tribes 拦截器栈）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)；把 HTTP 升级成 WebSocket 的那条独立链见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)。
 
@@ -490,6 +492,9 @@ filter 链上还站着一批容器自带的现成过滤器——安全响应头�
 | 开了压缩但大 JS/CSS 依然没压 | [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=compression) → [Servlet](/docs/CS/Framework/Tomcat/Servlet.md) |
 | 爆破锁不住、被锁得太快 | [Security](/docs/CS/Framework/Tomcat/Security.md?id=stacking-realms) → [Filters](/docs/CS/Framework/Tomcat/Filters.md?id=rate-limiting) |
 | 读源码、挂断点 | Source Reading and Debugging → [Connector](/docs/CS/Framework/Tomcat/Connector.md) / [Container](/docs/CS/Framework/Tomcat/Container.md) |
+| 400 到底是谁判的、头/参数超限为什么码不一样 | [Protocol_Parsing](/docs/CS/Framework/Tomcat/Protocol_Parsing.md) → [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=request-body) |
+| 旧路径要兼容、要按 host 或 URI 改道 | [Valve](/docs/CS/Framework/Tomcat/Valve.md?id=url-rewriting) → [Mapper](/docs/CS/Framework/Tomcat/Mapper.md) |
+| 自定义组件报 invalidTransition、组件停了没停干净 | [Lifecycle](/docs/CS/Framework/Tomcat/Lifecycle.md) → [Container](/docs/CS/Framework/Tomcat/Container.md) |
 | 准备升级版本 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) → [compare](/docs/CS/Framework/Tomcat/compare.md) |
 
 ## Links

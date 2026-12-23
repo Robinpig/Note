@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="640" fill="#ffffff"/>
+
+  <text x="450" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">事件不冒泡：谁关心，谁注册</text>
+  <text x="450" y="58" text-anchor="middle" font-size="13" fill="#566270">左边是三组真实的注册关系，右边是一次 Context 启停的事件序</text>
+
+  <text x="40" y="86" font-size="12" fill="#1F2A3A">注册关系</text>
+
+  <rect x="40" y="96" width="150" height="34" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="52" y="118" font-size="11" fill="#1F1F1F">StandardServer</text>
+  <line x1="190" y1="113" x2="230" y2="113" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <rect x="232" y="96" width="188" height="34" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="242" y="118" font-size="10.5" fill="#1F1F1F">NamingContextListener</text>
+
+  <rect x="40" y="150" width="150" height="34" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="52" y="172" font-size="11" fill="#1F1F1F">StandardEngine</text>
+  <line x1="190" y1="167" x2="230" y2="167" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <rect x="232" y="150" width="188" height="34" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="242" y="172" font-size="10.5" fill="#1F1F1F">Host 与 Context（子容器）</text>
+
+  <rect x="40" y="204" width="150" height="34" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="52" y="226" font-size="11" fill="#1F1F1F">HostConfig</text>
+  <line x1="190" y1="221" x2="230" y2="221" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <rect x="232" y="204" width="188" height="34" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="242" y="226" font-size="10.5" fill="#1F1F1F">Context 的 ContextConfig</text>
+
+  <rect x="40" y="256" width="380" height="118" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="278" font-size="11" fill="#1F1F1F">没有「事件冒泡」这回事</text>
+  <text x="54" y="300" font-size="10.5" fill="#1F2A3A">fireLifecycleEvent 只遍历自己身上的监听器</text>
+  <text x="54" y="320" font-size="10.5" fill="#1F2A3A">（CopyOnWriteArrayList，同步回调）</text>
+  <text x="54" y="342" font-size="10.5" fill="#1F2A3A">父容器想知道子容器的事，就得自己 add 上去；</text>
+  <text x="54" y="362" font-size="10.5" fill="#1F2A3A">这也解释了 Engine 为什么给 Host/Context 逐个注册。</text>
+
+  <text x="40" y="404" font-size="10.5" fill="#566270">ContextConfig 只认四个事件：</text>
+  <text x="40" y="424" font-size="10.5" fill="#566270">before_start / configure_start / after_start / configure_stop。</text>
+  <text x="40" y="444" font-size="10.5" fill="#566270">所以「解析 web.xml」发生在 start 过程中间，不在构造时。</text>
+
+  <text x="470" y="86" font-size="12" fill="#1F2A3A">一次 Context 启停</text>
+
+  <line x1="492" y1="100" x2="492" y2="600" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+
+  <circle cx="492" cy="112" r="5" fill="#a5d8ff" stroke="#1e1e1e"/>
+  <text x="510" y="106" font-size="11" fill="#1F1F1F">before_start → STARTING_PREP</text>
+  <text x="510" y="124" font-size="10" fill="#566270">ContextConfig.beforeStart：固化 docBase、准备 work 目录</text>
+
+  <circle cx="492" cy="172" r="5" fill="#a5d8ff" stroke="#1e1e1e"/>
+  <text x="510" y="166" font-size="11" fill="#1F1F1F">start → STARTING</text>
+  <text x="510" y="184" font-size="10" fill="#566270">startInternal 第一件事就是 setState(STARTING)</text>
+
+  <circle cx="492" cy="232" r="5" fill="#fff3bf" stroke="#1e1e1e"/>
+  <text x="510" y="226" font-size="11" fill="#1F1F1F">configure_start → 状态不变</text>
+  <text x="510" y="244" font-size="10" fill="#566270">解析 web.xml 与 fragment、建 Wrapper、装配 filter 与 Valve</text>
+
+  <circle cx="492" cy="292" r="5" fill="#b2f2bb" stroke="#1e1e1e"/>
+  <text x="510" y="286" font-size="11" fill="#1F1F1F">after_start → STARTED</text>
+  <text x="510" y="304" font-size="10" fill="#566270">子容器与 Valve 都已起好，此时才可对外服务</text>
+
+  <circle cx="492" cy="364" r="5" fill="#a5d8ff" stroke="#1e1e1e"/>
+  <text x="510" y="358" font-size="11" fill="#1F1F1F">before_stop → STOPPING_PREP</text>
+  <text x="510" y="376" font-size="10" fill="#566270">仍是可用态，正在处理的请求走完</text>
+
+  <circle cx="492" cy="424" r="5" fill="#a5d8ff" stroke="#1e1e1e"/>
+  <text x="510" y="418" font-size="11" fill="#1F1F1F">stop → STOPPING</text>
+  <text x="510" y="436" font-size="10" fill="#566270">从后往前停子容器，再停 Valve</text>
+
+  <circle cx="492" cy="484" r="5" fill="#fff3bf" stroke="#1e1e1e"/>
+  <text x="510" y="478" font-size="11" fill="#1F1F1F">configure_stop → 状态不变</text>
+  <text x="510" y="496" font-size="10" fill="#566270">解绑 JNDI 资源（NamingContextListener 在这里动手）</text>
+
+  <circle cx="492" cy="544" r="5" fill="#b2f2bb" stroke="#1e1e1e"/>
+  <text x="510" y="538" font-size="11" fill="#1F1F1F">after_stop → STOPPED</text>
+  <text x="510" y="556" font-size="10" fill="#566270">组件还在，但已不可用；再 destroy 才释放资源</text>
+
+  <text x="470" y="600" font-size="10.5" fill="#566270">configure_* 两个事件不携带状态迁移，是「挂载点」而不是「阶段」。</text>
+</svg>

@@ -186,6 +186,112 @@ public void invoke(Request request, Response response) throws IOException, Servl
 
 **日志的开关与条件是两层。** `enabled` 决定这条 Valve 是否参与（`valves/AbstractAccessLogValve.java`），`condition` / `conditionIf` 决定单条请求是否落笔——后者读的是 request attribute，因此与上一条 pitfall 同源：**写属性的 Valve 必须排在日志 Valve 之前**。别名 `common` / `combined` 在 `setPattern()` 里就地展开成字面 pattern，所以运行期看到的 pattern 永远是展开后的串。
 
+## URL Rewriting
+
+`RewriteValve` 是 httpd `mod_rewrite` 的兼容实现：一份纯文本规则文件、一套 `RewriteCond` / `RewriteRule` 语法、一套方括号开头的 flag。它不是 servlet 规范的一部分，行为完全由 Tomcat 自己定义。
+
+规则文件的位置随挂载层级变，这一点在上一节已经提过，这里给出完整规则：
+
+| 挂载层级 | 默认路径 | 说明 |
+| :-- | :-- | :-- |
+| Context | `/WEB-INF/rewrite.config` | 通过 `ServletContext.getResourceAsStream` 读，所以 war 里就是 `WEB-INF/rewrite.config` |
+| Host / Engine | `conf/<engine>/<host>/rewrite.config` | 由 `Container.getConfigPath()` 拼出，Host 配了 `xmlBase` 则用它 |
+
+文件不存在时 valve **不报错**，只打一条 `rewriteValve.noConfiguration` 的 info 日志然后放行——「配了规则却没生效」的第一现场是这条日志，不是异常。
+
+一份最小的规则长这样：
+
+```text
+# 条件必须紧跟在它所修饰的那条 RewriteRule 之前
+RewriteCond %{HTTP_HOST} ^www\.example\.com$ [NC]
+RewriteRule ^/old/(.*)$ /new/$1 [R=301,L]
+
+RewriteRule ^/api/v1/(.*)$ /api/v2/$1 [L]
+```
+
+`RewriteCond` 会被攒进一个列表，遇到下一条 `RewriteRule` 时整体挂到它身上再清空；`RewriteMap` 行则立即创建并启动（如果它实现 `Lifecycle`）。这段逻辑在 `parse(BufferedReader)` 里，不到二十行，值得直接读。
+
+### What the rule sees
+
+规则看到的不是浏览器发来的原始 URI，而是三段处理后的结果：
+
+<div style="text-align: center;">
+
+![RewriteValve 的三段编码与重入路径](./img/rewrite-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. RewriteValve 的三段编码与重入路径：左边是 URL 进入规则前的四步处理，右边是规则命中后「回收映射 → 重新 prepare → 整棵树重进」的链路，底部两块注是 query 的取舍规则与和 nginx 的能力差别。</p>
+
+三点结论：
+
+1. **匹配对象随层级变**。挂在 Context 上时用 `request.getRequestPathMB()`，已经剥掉 contextPath；挂在 Host / Engine 上时用 `getDecodedRequestURIMB()`，带 contextPath。写规则时少写或多写一段前缀，根因就在这里。
+2. **字面的 `%`、`;`、`?` 在规则里必须写成 `%nn`**。`encodeForRewrite()` 先把它们转义，规则替换完再用 `REWRITE_DEFAULT_ENCODER` 编回去（该 encoder 把 `%` 当安全字符，避免二次编码）。
+3. **`[H]` 把匹配对象换成 `serverName`**。带 `[H]` 的规则改的是主机名而不是路径，这是唯一能改 host 的开关。
+
+### Flags
+
+flag 分三类，混在同一对方括号里、逗号分隔：
+
+| 类别 | flag | 行为 |
+| :-- | :-- | :-- |
+| 控制流 | `[C]` / `[chain]` | 本条不匹配就跳过链上其余规则，直到最后一条无 `C` 的规则 |
+| 控制流 | `[L]` / `[last]` | 命中即停止遍历 |
+| 控制流 | `[N]` / `[next]` | 命中后从头再跑一遍（`i = -1`），天然有自旋风险 |
+| 控制流 | `[S=n]` / `[skip=n]` | 命中后跳过后面 n 条 |
+| 控制流 | `[VS]` / `[valveSkip]` | 跳过 Pipeline 里的下一个 valve |
+| 立即响应 | `[F]` / `[forbidden]` | 直接 403 |
+| 立即响应 | `[G]` / `[gone]` | 直接 410 |
+| 立即响应 | `[R]` / `[R=301]` / `[R=permanent]` | 重定向，可写 `temp` / `permanent` / `seeother` 或数字 |
+| 修改请求 | `[QSA]` | 改写的 query 后面追加原 query |
+| 修改请求 | `[QSD]` | 丢弃原 query（与 `QSA` 同时出现时 QSD 赢，`parse` 阶段直接把 qsa 置回 false） |
+| 修改请求 | `[CO=name:value:...]` | 往响应里塞 Cookie，冒号分段依次是 domain / lifetime / path / secure / httpOnly |
+| 修改请求 | `[E=name:value]` | 写 request attribute（注意它设的是属性，不是环境变量） |
+| 修改请求 | `[T=type]` | 设 `Content-Type`，且**不强制**覆盖应用自己的设置 |
+| 匹配语义 | `[NC]` | 忽略大小写 |
+| 匹配语义 | `[NE]` / `[noescape]` | 重定向时对 URL 做一次 decode，不再转义 |
+| 匹配语义 | `[B]` | 反向引用里的特殊字符先转义 |
+| 匹配语义 | `[H]` | 匹配 host 而不是 path |
+
+没有 `[P]`（proxy）：源码里一行注释写着 `Note: Proxy is not supported as Tomcat does not have proxy capabilities`。想反代，前置 nginx / httpd。
+
+### The re-entry cost
+
+命中改写之后，`RewriteValve` 不是把新 URI 塞回 request 就完事，而是让整条容器链重来一遍：
+
+```java
+// java/org/apache/catalina/valves/rewrite/RewriteValve.java
+request.getMappingData().recycle();
+request.recycleSessionInfo();
+// Reinvoke the whole request recursively
+Connector connector = request.getConnector();
+if (!connector.getProtocolHandler().getAdapter().prepare(request.getCoyoteRequest(),
+        response.getCoyoteResponse())) {
+    return;
+}
+Pipeline pipeline = connector.getService().getContainer().getPipeline();
+request.setAsyncSupported(pipeline.isAsyncSupported());
+pipeline.getFirst().invoke(request, response);
+```
+
+重入会**再进一次这个 valve**，靠 `ThreadLocal<Boolean> invoked` 挡住自旋：第二次进来直接透传给 `next`。所以：
+
+- 一次命中的代价 ≈ 再走一遍 Engine / Host / Context 三级 pipeline，规则写宽了开销按倍数涨；
+- 重写后的路径会重新过 `normalize()`，返回 null（试图跳出根目录）直接 400；
+- 因为走的是 `adapter.prepare()`，重写后的 URI 会**重新参与 Mapper 匹配**——这才是它能实现「把 `/old/x` 指到另一个 Context」的原因。
+
+### Compared with nginx
+
+| 能力 | nginx `rewrite` | Tomcat `RewriteValve` |
+| :-- | :-- | :-- |
+| 匹配对象 | `$uri`、`$args` 等变量 | 路径或 host，二选一（`[H]`） |
+| 改完是否重匹配 location | 是（`rewrite ... last`） | 是，代价是整棵树重入 |
+| 反向代理 | `proxy_pass` | **不支持**，只能改 URI |
+| 正则风险 | PCRE2，有回溯但可配 JIT 限制 | Java 正则，类注释明确警告 ReDoS |
+
+结论性建议：只做 URI 规整（去尾斜杠、旧路径兼容、大小写统一）放 `RewriteValve` 合适；一旦涉及转发、鉴权、限流，交给前置网关更稳——`RewriteValve` 的每次命中都要重跑一遍容器链。
+
+
 ## Access Log Pattern Reference
 
 `pattern` 的语法照着 httpd 的 `mod_log_config` 做，类注释自己就写明了这一点。两个别名在 `setPattern()` 里就地展开：
@@ -286,6 +392,9 @@ public class MyValve extends ValveBase {
 - **不调 `getNext().invoke()` 就是短路**：后面的阀与 servlet 都不执行，响应由当前阀负责；`AccessLogValve` 因此必须放在最后
 - **Host 级阀影响该 Host 下所有应用**：只想改一个应用的行为，挂到 Context 上；`ErrorReportValve` 是例外，它约定挂在 Host / Engine（见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)）
 - **阀里抛异常会终止整个 Pipeline**：异常一路抛到 `StandardHostValve` 的错误处理，中间的阀（包括访问日志）都不会执行
+- **`rewrite.config` 不存在不会报错**：只打一条 `rewriteValve.noConfiguration` 的 info 日志，规则为空时 valve 直接透传，表现像「没配」
+- **规则里的 `?` 和 `%` 必须写成 `%nn`**：`encodeForRewrite()` 先把字面特殊字符转义，直接写 `?` 会被当成 query 分隔符
+- **一次命中等于整棵树重入**：`mappingData.recycle()` 后重走 `adapter.prepare()` 与 Engine pipeline，规则写宽了开销翻倍；`[N]` 还可能自旋
 
 ## Links
 

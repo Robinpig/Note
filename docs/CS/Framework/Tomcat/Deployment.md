@@ -170,7 +170,7 @@
         }
 ```
 
-之后的九个编号步骤（ 起）：Step 1 `processJarsForWebFragments()` 收集容器与应用两侧 JAR 的 `web-fragment.xml`；Step 2 `WebXml.orderWebFragments()` 按 `<absolute-ordering>` / `metadata-complete` 排序；Step 3 `processServletContainerInitializers()`；Step 4 & 5 `processClasses()` 做注解扫描；Step 6 `webXml.merge(orderedFragments)`；Step 7a merge `tomcat-web.xml`；Step 7b merge `defaults`；Step 8 `convertJsps()`；Step 9 `configureContext()` 把结果落到 `Context` 上。
+之后的九个编号步骤（同一方法内以 `// Step ...` 注释标号）：Step 1 `processJarsForWebFragments()` 收集容器与应用两侧 JAR 的 `web-fragment.xml`；Step 2 `WebXml.orderWebFragments()` 按 `<absolute-ordering>` / `metadata-complete` 排序；Step 3 `processServletContainerInitializers()`；Step 4 & 5 `processClasses()` 做注解扫描；Step 6 `webXml.merge(orderedFragments)`；Step 7a merge `tomcat-web.xml`；Step 7b merge `defaults`；Step 8 `convertJsps()`；Step 9 `configureContext()` 把结果落到 `Context` 上。
 
 **为什么全局 `conf/web.xml` 排在最后 merge，却仍然优先级最低？** 因为 `WebXml.merge()` 的语义是"只填坑不覆盖"：先加入者的定义胜出，后来者只有在名字未被占用时才生效。基底是应用自己的 web.xml，所以应用永远压过全局；全局默认（`DefaultServlet`、`JspServlet`、mime 映射）作为"兜底"最后补齐空白。方法开头的注释给出了这个两难的另一半解法：
 
@@ -186,7 +186,7 @@
 
 也就是说：web.xml 层面的覆盖靠 merge 顺序，SCI（注解 / `ServletContainerInitializer`）层面的覆盖靠 `overridable` 标记——否则应用就无法替换容器提供的 `JspServlet` 了。这是全站关于"默认 servlet 为什么能被覆盖"最省事的解释。
 
-注解部分的三条规则同样写在同一个注释块里（-），值得单列出来，因为它们是各种"注解没生效"报告的根源：
+注解部分的三条规则同样写在同一个注释块里（见上段引用），值得单列出来，因为它们是各种"注解没生效"报告的根源：
 
 - 无论 web.xml 声明哪个 Servlet 规范版本，都会扫注解（SRV.1.6.2）。
 - `metadata-complete="true"` 时 JAR 仍要扫，但**只为了找 SCI**。
@@ -231,6 +231,95 @@ SCI 的发现走 `startup/WebappServiceLoader`（全文 239 行），类注释�
 | 定位 entry  | `ClassLoader.getResources()`                  | 自定义 CL 时退化到 `servletContext.getResource()` + `JarFactory.getJarEntryURL()` |
 
 为什么要自造，源码注释给了两个理由，都不是"格式不同"：其一是 `@HandlesTypes` 要求容器**内省全部**实现，懒加载模型（`ServiceLoader.stream()` 那套）拿不到类型信息；其二是 webapp 常用自定义 ClassLoader，而 `ClassLoader.findResources()` 是 `protected`，Tomcat 不想为此破坏兼容性，只能绕 `ServletContext.getResource()`。容器 SCI 排在应用 SCI 之前、但**统一用 webapp ClassLoader 加载**，这意味着应用理论上可以塞一个同名实现去顶掉容器提供的 SCI——注释里明确说这是有意为之。
+
+## Jar scanning and what it costs
+
+上一节的 merge 顺序有个默认前提：那些 `web-fragment.xml` 与 `ServletContainerInitializer` 是**怎么被找到**的。答案是每个 `Context` 启动时都会把 `WEB-INF/lib` 和容器 classpath 上的 JAR 逐个打开扫一遍。这段开销往往占冷启动的大头，也是「只改了一行代码，启动却多花了好几秒」最常见的成因。
+
+### Three scan types, two callers
+
+`JarScanType` 只有三个值：`TLD`、`PLUGGABILITY`、`OTHER`。`ContextConfig` 用 `PLUGGABILITY` 找 fragment 与 SCI，Jasper 的 `TldScanner.scan()` 用 `TLD` 找 `.tld`。于是同一个 JAR 在一次启动里通常被打开两次，两次的过滤规则也各有一套。
+
+```java
+        JarScanner jarScanner = context.getJarScanner();
+        ...
+        jarScanner.scan(JarScanType.PLUGGABILITY, context.getServletContext(), callback);
+```
+
+`JarScanner` 是接口（`org.apache.tomcat.JarScanner`），默认实现 `StandardJarScanner`（`tomcat/util/scan`），可以在 `context.xml` 里替换实现或挂 `JarScanFilter`。
+
+### Where it looks
+
+`StandardJarScanner.scan()` 的顺序是固定的四段，前两段针对应用，后两段针对容器：
+
+| 位置                         | 开关                                   | 默认    | 说明                                                     |
+| :------------------------- | :----------------------------------- | :---- | :----------------------------------------------------- |
+| `WEB-INF/lib/*.jar`        | 无（受 `JarScanFilter` 约束）              | 必扫    | 解包目录（exploded）也按 JAR 处理                               |
+| `WEB-INF/classes/META-INF` | `scanAllDirectories`                 | `true` | 决定是否回调 `scanWebInfClasses()`，让放在 classes 里的 `META-INF/services` 也被发现 |
+| 容器 classpath               | `scanClassPath`                      | `true` | 遍历 `java.class.path`；`bin/` 下那串 JAR 就在这一段                |
+| 容器 JAR 的 manifest         | `scanManifest`                       | `true` | 展开 `Class-Path` 头指向的 JAR，逐个追加继续扫                       |
+
+<div style="text-align: center;">
+
+![四段扫描来源、一个过滤器与两个消费者](./img/jar-scan-gates.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 四段扫描来源、一个过滤器与两个消费者：自上而下是「找出候选 JAR → 过滤判定 → 两个扫描类型各取所需」，底部是收敛启动耗时的顺序。</p>
+
+manifest 那段有个容易误判的边界：`processManifest()` 开头就是 `if (isWebapp || classPathUrlsToProcess == null) return;`——**应用自己的 JAR 写了 `Class-Path` 也不会被展开**，只有容器侧（`bin`、`lib`）的 JAR 才会。
+
+"扫目录"和"扫文件"是两个不同开关，别混：`scanAllDirectories=true`（默认）指的是「把 classpath 上每个目录都当 exploded JAR 检查一遍有没有 `META-INF/resources` 之类」，`scanAllFiles=false`（默认）则是不把普通文件当 JAR。所以默认配置下遍历的是**大量目录项**，这在小文件多的场景比读 JAR 还慢。
+
+### The filter decides, not the scanner
+
+`JarScanFilter.check(scanType, jarName)` 是唯一的收口，默认实现 `StandardJarScanFilter` 的判定写得很直白，值得逐行看，因为「为什么我配了 jarsToScan 还是没扫」几乎都出在这四行分支里：
+
+```java
+            if (defaultScan) {
+                if (Matcher.matchName(toSkip, jarName)) {
+                    return Matcher.matchName(toScan, jarName);
+                }
+                return true;
+            } else {
+                if (Matcher.matchName(toScan, jarName)) {
+                    return !Matcher.matchName(toSkip, jarName);
+                }
+                return false;
+            }
+```
+
+三条结论：
+
+- **默认是扫**（`defaultTldScan` 与 `defaultPluggabilityScan` 都是 `true`）：没命中任何名单的 JAR 一律扫。这是个"不认识就打开看看"的策略，也是启动慢的根。
+- **`toScan` 不是白名单，是豁免名单**：`defaultScan=true` 时它只用来"救回"被 skip 命中的 JAR，救不回来就 `false`；只有把 `defaultScan` 显式设成 `false`，才会变成只扫名单内的。
+- **skip 优先**：两个名单同时命中，结果是 `false`。想扫一个在 skip 里的 JAR，正确的做法是让它只出现在 `jarsToScan`（`Matcher.matchName(toScan, ...)` 那一支才返回 true）——这就是 `catalina.properties` 里那两段注释在讲的事。
+
+名单本身来自 `conf/catalina.properties` 的两个属性，默认值是一长串 Tomcat 自身的 JAR：
+
+```properties
+tomcat.util.scan.StandardJarScanFilter.jarsToSkip=\
+tomcat-util-scan.jar,\
+...
+tomcat.util.scan.StandardJarScanFilter.jarsToScan=\
+```
+
+`jarsToSkip`、`jarsToScan` 是全局默认，`tldSkip`/`tldScan`、`pluggabilitySkip`/`pluggabilityScan` 可以在 `context.xml` 的 `<JarScanFilter>` 上做**按 Context 的覆盖**——两者是相加还是替换取决于属性名（`setTldSkip` 会 `populateSetFromAttribute` 重建集合，即替换而非追加）。
+
+### What this costs at startup
+
+一次启动的扫描次数 ≈ `PLUGGABILITY` 一遍 + `TLD` 一遍，每遍都要打开范围内全部 JAR 的中央目录。经验量级：`WEB-INF/lib` 里一百多个 JAR 的 Spring 应用，冷启动里扫描占 3~10 秒；容器 classpath 上多挂几个大 JAR（比如把 `lib` 塞满）会成倍放大。
+
+排查与收敛的顺序建议这样走：
+
+1. 先确认到底扫了什么：把 `StandardJarScanner` 的日志级别开到 `FINE`（`logging.properties` 里 `org.apache.tomcat.util.scan.level = FINE`），会逐条打 `jarScan.webinflibJarScan` / `jarScan.classloaderScan`。
+2. 再看 merge 结果对不对：`Context` 上设 `logEffectiveWebXml="true"`，启动日志里会打印合并后的完整 web.xml，`contextConfig.effectiveWebXml` 那条。这一步能区分"没扫到"与"扫到了但被 merge 顺序吃掉"。
+3. 最后才动手跳：把确定不含 `web-fragment.xml`、`META-INF/services`、`.tld` 的库追加进 `jarsToSkip`。**不要**图省事写 `*.jar`：那会让 `defaultSkipAll` 为真，容器侧所有 SCI（包括 Jasper 的 `JasperInitializer`、WebSocket 的 `WsSci`）一起消失，症状是 JSP 不编译、`@ServerEndpoint` 失效。
+4. 只想关注解、不关 SCI/fragment 时，用 `metadata-complete="true"`（关 fragment merge 与注解、仍扫 SCI）或 `Context` 的 `ignoreAnnotations`（关整个注解段），比动 JAR 名单精确。
+
+> [!WARNING]
+>
+> `metadata-complete="true"` 不是"完全不扫"。按 `webConfig()` 注释里的四条规则：JAR 仍会为找 SCI 而扫；若同时给了 absolute ordering，被排除的 JAR 连 SCI 也不扫；只要有一个 SCI 带 `@HandlesTypes`，除被排除的 JAR 外全部类都要扫。把这三条揉成"加了 metadata-complete 就不扫了"是排查时最常见的误判。
 
 ## StandardContext start phases
 
@@ -360,11 +449,13 @@ tomcat.getServer().await();                  // 阻塞，交给 Server 的 shutd
 | 生产环境 CPU 周期性抖动、日志反复重部署    | `autoDeploy="true"`。每轮 `check()` 会 `appBase.list()` 并对每个应用 stat 两组资源树；任何写入 `appBase` 的进程（备份、健康检查、日志切割）都会改 mtime。生产应显式关掉，并把 `deployOnStartup` 也设为 `false` 后用 Manager 或编排系统下发 |
 | 部署后 404 但目录存在且 `Context` 在 | context 处于 FAILED / 未 configured（`ContextConfig` 的 `ok=false` → `setConfigured(false)`），或 filter / load-on-startup 失败。看 `catalina.out` 里 `startup failed` 那条，不要只看 HTTP 码 |
 | war 改了但重启没生效              | 展开目录的 `warTracker` mtime 恰好与 war 相同（复制保留了时间戳、或部署脚本只 `touch` 目录）。删掉展开目录 + tracker 再启动             |
-| `unpackWARs="false"` 后 JSP 变慢或报找不到资源 | 不展开时全部读走 jar entry，`WebResourceRoot` 要维护 jar 缓存；同时 war 内 `META-INF/context.xml` 的 `copyXML` 路径也变了（-） |
+| `unpackWARs="false"` 后 JSP 变慢或报找不到资源 | 不展开时全部读走 jar entry，`WebResourceRoot` 要维护 jar 缓存；同时 war 内 `META-INF/context.xml` 的 `copyXML` 路径也变了，见 `War expansion and re-expand checks` 一节 |
 | `webapps/` 只读、镜像化部署启动失败     | `ExpandWar.expand()` 会 `docBase.mkdir()` 并在失败时抛 `expandWar.createFailed`；只读介质必须 `unpackWARs="false"` 或用外部 `docBase` + `configBase` 描述符 |
 | 应用挂到 `/` 不生效，出现两个 ROOT      | context path 为空串才是 ROOT；`addWebapp("", ...)` 与 appBase 里的 `ROOT/` 会互相覆盖。`addWebapp` 遇到同名 child / 同名 war+dir 会直接抛 `tomcat.addWebapp.conflictChild` / `conflictFile` |
-| war 名字带 `##` 或路径带正则特殊字符被忽略 | `##` 是并行部署的版本分隔（正常），`deployIgnore` 命中的路径会被 `filterAppPaths()` 静默跳过（只打 debug 日志， 附近）——排查时先把日志级别开到 debug |
+| war 名字带 `##` 或路径带正则特殊字符被忽略 | `##` 是并行部署的版本分隔（正常），`deployIgnore` 命中的路径会被 `filterAppPaths()` 静默跳过，日志里只有 debug 级的 `hostConfig.deployIgnoring`——排查时先把日志级别开到 debug |
 | 端口没起来                       | 只调了 `setPort()`。默认 `Connector` 在 `getConnector()`里懒创建，`start()` 前必须至少碰一次；`getHost()` / `getEngine()` 同理有各自的隐式建副作用 |
+| 启动多花好几秒，日志里又没有报错 | 每个 `Context` 都会扫 `WEB-INF/lib` 与容器 classpath 找 fragment / SCI / TLD，`defaultTldScan` 与 `defaultPluggabilityScan` 默认 `true`，不认识就打开。先开 `StandardJarScanner` 的 FINE 日志看扫了谁 |
+| 配了 `jarsToSkip` 之后 JSP 不编译、`@ServerEndpoint` 失效 | 写成了 `*.jar`，`defaultSkipAll` 成立，容器侧 SCI（`JasperInitializer`、`WsSci`）一起消失。只跳确定不含 `web-fragment.xml` / `META-INF/services` / `.tld` 的库 |
 | 内嵌场景 `META-INF/services` 里的 SCI 不生效 | 用了 `addContext()`（不跑部署链）或 `setAddDefaultWebXmlToWebapp(false)` 后又自己塞了 web.xml；或被 `containerSciFilter` 正则过滤掉                      |
 
 ## Links

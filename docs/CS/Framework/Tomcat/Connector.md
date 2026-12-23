@@ -2415,7 +2415,7 @@ APR 曾经是「堆外内存 + C 程序库 + sendfile 少一次拷贝」的那�
 
 - **`maxSwallowSize` 默认 2MB**：服务端提前拒绝请求（如上传超限）后要「吞掉」剩余请求体才能复用连接，超限就断开——客户端表现为写到一半连接被 RST
 - **`connectionTimeout` 一个属性管两件事**：TLS 握手与 keep-alive 空闲；`keepAliveTimeout` 不配时继承它，想区分开必须显式写
-- **`maxHttpHeaderSize` 是单行上限（默认 8KB）**：Cookie 膨胀、超长 `Authorization` 都会直接 400，且日志里只有一句「request header is too large」
+- **`maxHttpHeaderSize` 是「请求行 + 全部头」的总量上限（默认 8KB），不是单行上限**：Cookie 膨胀或几个超长 `Authorization` 一起就会撞线，判定是 `position() > headerBufferSize`，撞线抛 `IllegalArgumentException` 后被兜成 400 并干净关闭连接
 - **`maxParameterCount` 超限是抛异常，不是静默丢参**：11 的默认值是 **1000**（网文里的 10000 是更早的默认值），超了 `Parameters.addParameter` 抛 `InvalidParameterException`（`IllegalStateException` 子类），业务侧会看到 500。`maxPostSize` 超限同样抛异常，不是「参数为空」
 - **路径里的 `%2F` 默认直接 400**：`encodedSolidusHandling` 默认 `REJECT`，`%5C` 则默认 `DECODE`。想允许编码斜杠得显式改，光看 `normalize()` 找不到这个行为
 - **`/app` 跳 `/app/` 是 302，地址由 connector 的 `proxyName`/`proxyPort` 拼**：反代后配错这两个属性，重定向会把内网地址暴露给客户端

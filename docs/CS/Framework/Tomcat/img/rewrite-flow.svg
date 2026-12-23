@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="610" viewBox="0 0 900 610" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="610" fill="#ffffff"/>
+
+  <text x="450" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">RewriteValve：先编码、再匹配、然后整棵树重来</text>
+  <text x="450" y="58" text-anchor="middle" font-size="13" fill="#566270">左边是规则看到的 URL 怎么来的，右边是改写命中之后发生了什么</text>
+
+  <text x="40" y="90" font-size="12" fill="#1F2A3A">规则看到的 URL：三段处理</text>
+
+  <rect x="40" y="100" width="380" height="52" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="122" font-size="11" fill="#1F1F1F">① 取 URL</text>
+  <text x="54" y="142" font-size="10" fill="#1F2A3A">Context 级：requestPathMB（已剥 contextPath）</text>
+
+  <rect x="40" y="164" width="380" height="62" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="186" font-size="11" fill="#1F1F1F">② encodeForRewrite</text>
+  <text x="54" y="206" font-size="10" fill="#1F2A3A">字面的 % ; ? 先转成 %nn，免得规则里混淆</text>
+  <text x="54" y="222" font-size="10" fill="#566270">这一步之后，规则里写 %3F 才表示问号</text>
+
+  <rect x="40" y="238" width="380" height="66" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="260" font-size="11" fill="#1F1F1F">③ 用 RewriteRule 匹配并替换</text>
+  <text x="54" y="280" font-size="10" fill="#1F2A3A">替换结果里可以带 ? 来改 query</text>
+  <text x="54" y="296" font-size="10" fill="#566270">Host 级规则匹配的是 serverName（H 标志）</text>
+
+  <rect x="40" y="316" width="380" height="64" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="338" font-size="11" fill="#1F1F1F">④ 重新编码回真实 URI</text>
+  <text x="54" y="358" font-size="10" fill="#1F2A3A">REWRITE_DEFAULT_ENCODER 把 % 视作安全字符</text>
+  <text x="54" y="374" font-size="10" fill="#566270">避免二次编码；query 用另一个 encoder</text>
+
+  <line x1="230" y1="152" x2="230" y2="164" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="230" y1="226" x2="230" y2="238" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="230" y1="304" x2="230" y2="316" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <text x="40" y="406" font-size="10.5" fill="#566270">QSA 追加原 query、QSD 丢弃原 query；两个都写时 QSD 赢</text>
+  <text x="40" y="426" font-size="10.5" fill="#566270">（parse 阶段直接把 qsa 置回 false）。</text>
+  <text x="40" y="454" font-size="10.5" fill="#566270">配置位置：Context 下读 /WEB-INF/rewrite.config，</text>
+  <text x="40" y="474" font-size="10.5" fill="#566270">其它层级读 conf/&lt;engine&gt;/&lt;host&gt;/rewrite.config。</text>
+  <text x="40" y="494" font-size="10.5" fill="#566270">文件不存在不报错，只打一条 info，valve 直接透传。</text>
+
+  <text x="480" y="90" font-size="12" fill="#1F2A3A">改写命中之后：不是就地改 URI</text>
+
+  <rect x="480" y="100" width="380" height="46" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="494" y="120" font-size="11" fill="#1F1F1F">规则循环结束，rewritten = true</text>
+  <text x="494" y="138" font-size="10" fill="#566270">若某条规则带 [F]/[G]/[R]，此处已经返回</text>
+
+  <rect x="480" y="164" width="380" height="46" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="494" y="184" font-size="11" fill="#1F1F1F">stripPathParams + normalize</text>
+  <text x="494" y="202" font-size="10" fill="#566270">normalize 返回 null（试图跳出根）→ 400</text>
+
+  <rect x="480" y="228" width="380" height="46" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="494" y="248" font-size="11" fill="#1F1F1F">mappingData.recycle + recycleSessionInfo</text>
+  <text x="494" y="266" font-size="10" fill="#566270">旧的映射与会话状态全部作废</text>
+
+  <rect x="480" y="292" width="380" height="46" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="494" y="312" font-size="11" fill="#1F1F1F">adapter.prepare() 重新映射</text>
+  <text x="494" y="330" font-size="10" fill="#566270">再走一遍 Engine pipeline 的第一个 valve</text>
+
+  <rect x="480" y="356" width="380" height="46" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="494" y="376" font-size="11" fill="#1F1F1F">再次进入 RewriteValve 时 invoked 已为真</text>
+  <text x="494" y="394" font-size="10" fill="#566270">ThreadLocal 防自旋：这次直接透传给 next</text>
+
+  <line x1="670" y1="146" x2="670" y2="164" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="670" y1="210" x2="670" y2="228" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="670" y1="274" x2="670" y2="292" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="670" y1="338" x2="670" y2="356" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <text x="480" y="440" font-size="10.5" fill="#566270">代价要说清楚：一次命中重写，等于整条容器链再走一遍。</text>
+  <text x="480" y="460" font-size="10.5" fill="#566270">规则写宽了（比如把所有请求都改一次），开销按倍数涨。</text>
+  <text x="480" y="482" font-size="10.5" fill="#c92a2a">类注释专门警告 ReDoS：正则灾难性回溯能打死线程。</text>
+
+  <rect x="40" y="512" width="820" height="62" fill="#ffc9c9" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="56" y="536" font-size="11" fill="#1F1F1F">和 nginx 的差别：Tomcat 没有 proxy 能力（类注释：Proxy is not supported），</text>
+  <text x="56" y="556" font-size="11" fill="#1F1F1F">[P] 这类标志不存在；反向代理仍要交给前面的 nginx / httpd，这里只管改 URI。</text>
+</svg>
