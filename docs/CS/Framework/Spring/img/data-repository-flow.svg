@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="716" viewBox="0 0 760 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="64" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Data · Repository 代理、查询派生与结果投影</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Data · Repository 代理、查询派生与结果投影</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Repository 接口 → 代理工厂 → 查询查找 → 派生查询 / @Query → 参数绑定 → 投影 / 分页</text>
+  <rect x="32" y="64" width="696" height="126" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 伞形家族：公共抽象在 Spring Data Commons，各存储模块各自适配</text>
+  <rect x="46" y="96" width="150" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="96" width="150" height="56" rx="9.5"/></clipPath>
+  <rect x="46.8" y="96" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="121.0" y="117.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Commons</text>
+<text x="121.0" y="132.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">Repository · Pageable · 投影 · 审计</text>
+  <rect x="208" y="96" width="130" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="208" y="96" width="130" height="56" rx="9.5"/></clipPath>
+  <rect x="208.8" y="96" width="3.6" height="56" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="273.0" y="117.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JPA</text>
+<text x="273.0" y="132.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">Hibernate / ORM</text>
+  <rect x="350" y="96" width="130" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="350" y="96" width="130" height="56" rx="9.5"/></clipPath>
+  <rect x="350.8" y="96" width="3.6" height="56" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="415.0" y="117.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JDBC</text>
+<text x="415.0" y="132.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">JdbcRepository</text>
+  <rect x="492" y="96" width="108" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="492" y="96" width="108" height="56" rx="9.5"/></clipPath>
+  <rect x="492.8" y="96" width="3.6" height="56" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="546.0" y="117.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">R2DBC</text>
+<text x="546.0" y="132.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">响应式 SQL</text>
+  <rect x="612" y="96" width="100" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="612" y="96" width="100" height="56" rx="9.5"/></clipPath>
+  <rect x="612.8" y="96" width="3.6" height="56" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="662.0" y="117.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Redis / Mongo</text>
+<text x="662.0" y="132.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">KV / 文档</text>
+  <rect x="46" y="168" width="668" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="168" width="668" height="34" rx="9.5"/></clipPath>
+  <rect x="46.8" y="168" width="3.6" height="34" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="59" y="187" font-size="6.7" fill="#495057">接口继承：Repository → CrudRepository → ListCrudRepository → PagingAndSortingRepository → JpaRepository / MongoRepository / R2dbcRepository ...</text>
+<text x="46" y="200" font-size="6.6" fill="#566270">新代码优先 ListCrudRepository / ListPagingAndSortingRepository，避免 CrudRepository 的 Iterable 返回值。</text>
+  <rect x="32" y="208" width="696" height="144" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="224" font-size="10.5" fill="#1B7A4B" font-weight="600">② 启动期：注解驱动扫描接口，注册 FactoryBean，运行时生成 JDK 代理</text>
+  <rect x="46" y="238" width="152" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="46" y="238" width="152" height="50" rx="9.5"/></clipPath>
+  <rect x="46.8" y="238" width="3.6" height="50" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="122.0" y="256.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@EnableJpaRepositories</text>
+<text x="122.0" y="271.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">ImportBeanDefinitionRegistrar</text>
+  <line x1="198" y1="263" x2="214" y2="263" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="214" y="238" width="160" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="214" y="238" width="160" height="50" rx="9.5"/></clipPath>
+  <rect x="214.8" y="238" width="3.6" height="50" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="294.0" y="256.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RepositoryConfigurationDelegate</text>
+<text x="294.0" y="271.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">扫描接口 + 注册 BeanDefinition</text>
+  <line x1="374" y1="263" x2="390" y2="263" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="390" y="238" width="152" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="390" y="238" width="152" height="50" rx="9.5"/></clipPath>
+  <rect x="390.8" y="238" width="3.6" height="50" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="466.0" y="256.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RepositoryFactoryBeanSupport</text>
+<text x="466.0" y="271.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">FactoryBean 创建代理</text>
+  <line x1="542" y1="263" x2="558" y2="263" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="558" y="238" width="156" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="558" y="238" width="156" height="50" rx="9.5"/></clipPath>
+  <rect x="558.8" y="238" width="3.6" height="50" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="636.0" y="256.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RepositoryFactory</text>
+<text x="636.0" y="271.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">查询方法查找 + 拦截器</text>
+  <rect x="46" y="300" width="668" height="38" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="46" y="300" width="668" height="38" rx="9.5"/></clipPath>
+  <rect x="46.8" y="300" width="3.6" height="38" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="59" y="319" font-size="6.6" fill="#495057">代理拦截：SimpleJpaRepository 兜底 CRUD；QueryExecutorMethodInterceptor 处理查询方法；Querydsl / Specifications 走对应实现；事务由 @Transactional 代理与 JpaTransactionManager 协同。</text>
+  <rect x="32" y="370" width="696" height="164" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="386" font-size="10.5" fill="#8A5A00" font-weight="600">③ 查询方法的解析管线：名字派生、@Query、参数与结果三段式</text>
+  <rect x="46" y="400" width="208" height="120" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="46" y="400" width="208" height="120" rx="9.5"/></clipPath>
+  <rect x="46.8" y="400" width="3.6" height="120" fill="#F5C99B" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="59" y="419" font-size="7.3" fill="#1e1e1e" font-weight="600">1. 查询查找与派生</text>
+<text x="59" y="435" font-size="6.4" fill="#495057">有 @Query / @Procedure：直接解析声明查询</text>
+<text x="59" y="449.5" font-size="6.4" fill="#495057">否则按方法名剥离前缀，逐段匹配属性路径</text>
+<text x="59" y="464.0" font-size="6.3" fill="#495057">findByAddressZipCode → address.zipCode；歧义时用 _ 分隔</text>
+<text x="59" y="478.5" font-size="6.2" fill="#495057">主题：find / read / query / get / count / delete / exists</text>
+  <rect x="270" y="400" width="214" height="120" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="270" y="400" width="214" height="120" rx="9.5"/></clipPath>
+  <rect x="270.8" y="400" width="3.6" height="120" fill="#93A5BE" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="283" y="419" font-size="7.3" fill="#1e1e1e" font-weight="600">2. 参数绑定</text>
+<text x="283" y="435" font-size="6.4" fill="#495057">位置参数或 @Param(&quot;name&quot;) 命名参数</text>
+<text x="283" y="449.5" font-size="6.4" fill="#495057">Pageable / Sort 参与查询拼装与排序</text>
+<text x="283" y="464.0" font-size="6.3" fill="#495057">集合参数自动展开 IN；SpEL 支持 :#{#name} 等写法</text>
+<text x="283" y="478.5" font-size="6.3" fill="#C92A2A" font-weight="600">分页：Page 额外查 count；Slice 用 limit+1 判断 hasNext</text>
+  <rect x="498" y="400" width="216" height="120" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp14"><rect x="498" y="400" width="216" height="120" rx="9.5"/></clipPath>
+  <rect x="498.8" y="400" width="3.6" height="120" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp14)"/>
+<text x="511" y="419" font-size="7.3" fill="#1e1e1e" font-weight="600">3. 结果映射与投影</text>
+<text x="511" y="435" font-size="6.4" fill="#495057">闭合接口投影：只 SELECT getter 对应列</text>
+<text x="511" y="449.5" font-size="6.4" fill="#495057">开放接口投影：@Value SpEL 运行期求值，难优化</text>
+<text x="511" y="464.0" font-size="6.4" fill="#495057">DTO 构造投影：new com.x.UserDto(...)</text>
+<text x="511" y="478.5" font-size="6.4" fill="#495057">动态投影：泛型 &lt;T&gt; + Class&lt;T&gt; 参数</text>
+  <line x1="254" y1="458" x2="270" y2="458" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="484" y1="458" x2="498" y2="458" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="32" y="550" width="696" height="104" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="566" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 写入与缓存边界</text>
+<text x="46" y="580" font-size="6.9" fill="#495057">• @Modifying 查询：返回受影响行数；默认不清理一级缓存，批量更新后用 clearAutomatically=true / flushAutomatically=true。</text>
+<text x="46" y="598" font-size="6.9" fill="#495057">• 派生删除 deleteBy：需要 @Transactional；返回删除条数时用 long / int 接收，返回实体列表会先查再逐条删。</text>
+<text x="46" y="616" font-size="6.9" fill="#495057">• 审计：@EnableJpaAuditing + @CreatedDate / @LastModifiedDate / @CreatedBy / @LastModifiedBy，由 AuditingEntityListener 在持久化时机填充。</text>
+<text x="46" y="634" font-size="6.9" fill="#495057">• Spring Data 缓存：@Cacheable 放在 Repository 方法上与普通 Bean 一致，注意事务提交前清缓存会造成并发脏读（见 Cache 页）。</text>
+<rect x="32" y="676" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="698" font-size="10.5" fill="#495057">读法：接口 → 代理 → 查询查找 → 参数绑定 → 投影映射；派生查询和 @Query 只是“生成查询”的不同入口，执行都走存储模块。</text>
+<text x="48" y="715" font-size="10.5" fill="#495057">排障：方法名歧义用 _ 显式分段；Page 慢先看 count 查询；投影字段缺失查列别名；修改不生效看 @Modifying 缓存清理。</text>
+</svg>

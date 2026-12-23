@@ -15,7 +15,13 @@ Spring 的关键组件之一就是 AOP 框架。虽然 Spring IoC 容器并不�
 If the target object to be proxied implements at least one interface, a JDK dynamic proxy is used. All of the interfaces implemented by the target type are proxied. 
 If the target object does not implement any interfaces, a CGLIB proxy is created.
 
-![](img/AOP.png)
+<div style="text-align: center;">
+
+![JDK 动态代理与 CGLIB 代理对比](img/aop-proxy-types.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. JDK 动态代理与 CGLIB 代理：一个实现同一接口，一个继承目标类。</p>
 
 
 ## AOP Concepts
@@ -91,7 +97,13 @@ Pointcut types:
 
 ### AOP Hierarchy
 
-![](img/Hierarchy.png)
+<div style="text-align: center;">
+
+![Spring AOP 的核心类型地图](img/aop-hierarchy.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. Spring AOP 的核心类型地图：Pointcut 选方法、Advice 定动作、Advisor 绑成对、AopProxyFactory 织成代理。</p>
 
 ## start
 
@@ -473,7 +485,13 @@ class CglibAopProxy implements AopProxy, Serializable {
 Spring AOP uses either JDK dynamic proxies or CGLIB to create the proxy for a given target object.
 (JDK dynamic proxies are preferred whenever you have a choice).
 
-![](img/AnnotationAwareAspectJAutoProxyCreator.png)
+<div style="text-align: center;">
+
+![AnnotationAwareAspectJAutoProxyCreator 的继承链](img/aop-auto-proxy-creator.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. AnnotationAwareAspectJAutoProxyCreator 的继承链：从 BeanPostProcessor 逐层叠出自动代理能力，右侧是混入接口与 wrapIfNecessary 的判断。</p>
 
 `AbstractAutoProxyCreator` implements [BeanPostProcessor](/docs/CS/Framework/Spring/IoC.md?id=beanpostprocessor)
 

@@ -17,6 +17,14 @@ Both [Spring MVC](/docs/CS/Framework/Spring/MVC.md) and Spring WebFlux support a
 
 
 
+<div style="text-align: center;">
+
+![Spring WebFlux 请求管线与两套编程模型](img/webflux-request-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring WebFlux 请求管线与两套编程模型：上方是 Netty → DispatcherHandler → HandlerMapping → HandlerAdapter 的处理链路，中部是注解式 Controller 与 RouterFunction 的对比，下方是 WebClient、响应式异常传播与 Reactor Context 的约束。</p>
+
 ## Start Server
 
 [AbstractApplicationContext#refresh()](/docs/CS/Framework/Spring/IoC.md?id=refresh)-> finishRefresh -> LifecycleProcessor#onRefresh() -> DefaultLifecycleProcessor#startBeans() -> DefaultLifecycleProcessor#doStart()
@@ -55,7 +63,7 @@ private void startDaemonAwaitThread(DisposableServer disposableServer) {
 }
 ```
 
-reactor.netty.tcp.TcpServerBind#bind() invoke [io.netty.bootstrap.ServerBootstrap#bind()](/docs/CS/Framework/Netty/Bootstrap.md?id=bind)
+reactor.netty.tcp.TcpServerBind#bind() invoke [io.netty.bootstrap.ServerBootstrap#bind()](/docs/CS/Framework/Netty/Bootstrap.md?id=server-side-bind)
 ```java
 // reactor.netty.tcp.TcpServerBind#bind()
 public Mono<? extends DisposableServer> bind(ServerBootstrap b) {
@@ -440,3 +448,4 @@ WebFlux 已把 `ServerRequest`、`ExchangeContext`（承载 `SecurityContext`）
 - [Spring WebFlux - Functional Endpoints](https://docs.spring.io/spring-framework/reference/web/webflux-functional.html)
 - [Spring WebFlux - WebClient](https://docs.spring.io/spring-framework/reference/web/webflux-webclient.html)
 - [Spring Boot - WebClient Auto-configuration](https://docs.spring.io/spring-boot/reference/io/webclient.html)
+

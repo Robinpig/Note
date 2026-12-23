@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="420" viewBox="0 0 820 420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="27" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="820" height="420" fill="#ffffff"/>
+
+  <text x="410" y="30" text-anchor="middle" font-size="18" fill="#1F2A3A">processSocket 的两个分支：交给线程池，还是就地跑</text>
+
+  <rect x="20" y="150" width="196" height="80" rx="9" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="118" y="174" text-anchor="middle" font-size="12" fill="#1F2A3A">Poller 发现 key 就绪</text>
+  <text x="118" y="194" text-anchor="middle" font-size="11" fill="#566270">processKey 取事件类型</text>
+  <text x="118" y="212" text-anchor="middle" font-size="11" fill="#566270">再调 processSocket</text>
+
+  <rect x="240" y="138" width="244" height="104" rx="9" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="362" y="161" text-anchor="middle" font-size="11.5" fill="#1F2A3A">processSocket(wrapper,</text>
+  <text x="362" y="177" text-anchor="middle" font-size="11.5" fill="#1F2A3A">event, dispatch)</text>
+  <text x="362" y="198" text-anchor="middle" font-size="11" fill="#566270">先 pop 一个复用的</text>
+  <text x="362" y="214" text-anchor="middle" font-size="11" fill="#566270">SocketProcessor，没有才 new</text>
+  <text x="362" y="232" text-anchor="middle" font-size="11" fill="#566270">dispatch &amp;&amp; executor != null ?</text>
+
+  <rect x="516" y="56" width="284" height="84" rx="9" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="658" y="80" text-anchor="middle" font-size="12" fill="#1F2A3A">是 → executor.execute(sc)</text>
+  <text x="658" y="100" text-anchor="middle" font-size="11" fill="#566270">worker 线程上解析协议、跑容器</text>
+  <text x="658" y="117" text-anchor="middle" font-size="11" fill="#566270">Poller 立刻回去继续 select</text>
+  <text x="658" y="133" text-anchor="middle" font-size="11" fill="#566270">一个请求不占住 IO 线程</text>
+
+  <rect x="516" y="164" width="284" height="104" rx="9" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="658" y="187" text-anchor="middle" font-size="12" fill="#1F2A3A">否 → sc.run()</text>
+  <text x="658" y="207" text-anchor="middle" font-size="11" fill="#566270">整条请求就在 Poller 线程上跑</text>
+  <text x="658" y="224" text-anchor="middle" font-size="11" fill="#566270">dispatch=false，或没有线程池</text>
+  <text x="658" y="240" text-anchor="middle" font-size="11" fill="#566270">这期间没人 select：</text>
+  <text x="658" y="257" text-anchor="middle" font-size="11" fill="#566270">新连接迟迟无人察觉</text>
+
+  <rect x="516" y="282" width="284" height="82" rx="9" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="658" y="304" text-anchor="middle" font-size="11.5" fill="#1F2A3A">execute 被拒：RejectedExecutionException</text>
+  <text x="658" y="324" text-anchor="middle" font-size="11" fill="#566270">只记一条 WARN 并返回 false，</text>
+  <text x="658" y="341" text-anchor="middle" font-size="11" fill="#566270">调用方随即 closeSocket</text>
+  <text x="658" y="356" text-anchor="middle" font-size="11" fill="#566270">日志里不是 error，容易被漏掉</text>
+
+  <line x1="216" y1="190" x2="238" y2="190" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="484" y1="172" x2="514" y2="126" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="522" y="158" font-size="11" fill="#566270">是</text>
+  <line x1="484" y1="200" x2="514" y2="206" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="502" y="228" text-anchor="end" font-size="11" fill="#566270">否</text>
+  <line x1="658" y1="140" x2="658" y2="162" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 5"/>
+  <line x1="658" y1="268" x2="658" y2="280" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 5"/>
+
+  <text x="410" y="398" text-anchor="middle" font-size="11.5" fill="#566270">「线程池满导致连接被直接关掉」在日志里只是一条 WARN —— 这是排障时最容易漏的一行。</text>
+</svg>

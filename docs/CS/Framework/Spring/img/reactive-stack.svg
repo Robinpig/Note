@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="716" viewBox="0 0 760 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="19" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Reactive · 从 Reactive Streams 到 WebFlux 的端到端链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Reactive · 从 Reactive Streams 到 WebFlux 的端到端链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Manifesto / Reactive Streams → Reactor Mono / Flux → WebFlux / WebClient / R2DBC → Context 传递</text>
+  <rect x="32" y="64" width="696" height="152" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 两个时代背景：Reactive Manifesto 是系统特性，Reactive Streams 是 JVM 规范</text>
+  <rect x="46" y="94" width="340" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="340" height="108" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="108" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="59" y="113" font-size="7.4" fill="#1e1e1e" font-weight="600">Reactive Manifesto：四个特质</text>
+<text x="59" y="129" font-size="6.6" fill="#495057">Responsive：及时响应，是可用性的基石</text>
+<text x="59" y="143.5" font-size="6.6" fill="#495057">Resilient：故障隔离、复制、委派，保持响应</text>
+<text x="59" y="158.0" font-size="6.6" fill="#495057">Elastic：负载变化时弹性伸缩，无中心瓶颈</text>
+<text x="59" y="172.5" font-size="6.6" fill="#495057">Message Driven：异步消息 + 背压，支撑前三条</text>
+  <rect x="400" y="94" width="330" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="400" y="94" width="330" height="108" rx="9.5"/></clipPath>
+  <rect x="400.8" y="94" width="3.6" height="108" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="413" y="113" font-size="7.4" fill="#1e1e1e" font-weight="600">Reactive Streams：4 个接口 + 背压</text>
+<text x="413" y="129" font-size="6.5" fill="#495057">Publisher / Subscriber / Subscription / Processor</text>
+<text x="413" y="143.5" font-size="6.6" fill="#495057">Subscriber 通过 request(n) 向上游声明需求</text>
+<text x="413" y="158.0" font-size="6.5" fill="#495057">Project Reactor 实现：Mono&lt;T&gt;（0..1）、Flux&lt;T&gt;（0..N）</text>
+<text x="413" y="172.5" font-size="6.5" fill="#C92A2A" font-weight="600">只有 subscribe 才真正触发执行；操作符是声明式组合</text>
+<text x="46" y="218" font-size="6.7" fill="#566270">背压策略：onBackpressureBuffer 排队、Drop 丢弃、Latest 留最新、Error 报错；WebFlux 里背压可沿 HTTP 响应 → 业务流 → R2DBC 驱动传导。</text>
+  <rect x="32" y="232" width="696" height="136" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="248" font-size="10.5" fill="#8A5A00" font-weight="600">② 选型：MVC + 虚拟线程 vs WebFlux，不是“高并发就上响应式”</text>
+  <rect x="46" y="262" width="320" height="94" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="46" y="262" width="320" height="94" rx="9.5"/></clipPath>
+  <rect x="46.8" y="262" width="3.6" height="94" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="59" y="281" font-size="7.3" fill="#1e1e1e" font-weight="600">Spring MVC + 虚拟线程（JDK 21+）</text>
+<text x="59" y="297" font-size="6.4" fill="#495057">同步阻塞写法，一请求一虚拟线程；栈追踪可读、调试简单</text>
+<text x="59" y="311.5" font-size="6.4" fill="#495057">阻塞 JDBC / JPA 照常可用，吞吐足够</text>
+<text x="59" y="326.0" font-size="6.4" fill="#C92A2A" font-weight="600">没有端到端背压；流式推送不擅长</text>
+  <rect x="382" y="262" width="332" height="94" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="382" y="262" width="332" height="94" rx="9.5"/></clipPath>
+  <rect x="382.8" y="262" width="3.6" height="94" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="395" y="281" font-size="7.3" fill="#1e1e1e" font-weight="600">Spring WebFlux + Reactor</text>
+<text x="395" y="297" font-size="6.4" fill="#495057">事件循环线程扛大量连接；Mono / Flux 声明式流水线</text>
+<text x="395" y="311.5" font-size="6.4" fill="#495057">端到端背压；适合流式、网关聚合、海量并发下游调用</text>
+<text x="395" y="326.0" font-size="6.4" fill="#C92A2A" font-weight="600">必须整条链路非阻塞：WebClient + R2DBC / 响应式 NoSQL</text>
+<text x="46" y="376" font-size="6.7" fill="#495057">结论：典型 CRUD、内部系统优先 MVC + 虚拟线程；需要流式响应、背压或超高并发出站调用时再选 WebFlux。</text>
+  <rect x="32" y="386" width="696" height="168" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="402" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 端到端非阻塞链路：一处阻塞就会卡住事件循环</text>
+  <rect x="46" y="416" width="128" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="46" y="416" width="128" height="52" rx="9.5"/></clipPath>
+  <rect x="46.8" y="416" width="3.6" height="52" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="110.0" y="435.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebFlux 入口</text>
+<text x="110.0" y="450.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">DispatcherHandler / WebFilter</text>
+  <line x1="174" y1="442" x2="186" y2="442" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="186" y="416" width="146" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="186" y="416" width="146" height="52" rx="9.5"/></clipPath>
+  <rect x="186.8" y="416" width="3.6" height="52" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="259.0" y="435.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Controller / Handler</text>
+<text x="259.0" y="450.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">返回 Mono / Flux</text>
+  <line x1="332" y1="442" x2="344" y2="442" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="344" y="416" width="146" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="344" y="416" width="146" height="52" rx="9.5"/></clipPath>
+  <rect x="344.8" y="416" width="3.6" height="52" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="417.0" y="435.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebClient / R2DBC</text>
+<text x="417.0" y="450.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">非阻塞 HTTP / SQL</text>
+  <line x1="490" y1="442" x2="502" y2="442" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="502" y="416" width="146" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="502" y="416" width="146" height="52" rx="9.5"/></clipPath>
+  <rect x="502.8" y="416" width="3.6" height="52" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="575.0" y="435.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">响应式驱动</text>
+<text x="575.0" y="450.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">Netty / R2DBC Driver</text>
+  <line x1="648" y1="442" x2="660" y2="442" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="660" y="416" width="54" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="660" y="416" width="54" height="52" rx="9.5"/></clipPath>
+  <rect x="660.8" y="416" width="3.6" height="52" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="687.0" y="435.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DB / 下游</text>
+<text x="687.0" y="450.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">IO 事件</text>
+  <rect x="46" y="480" width="322" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="480" width="322" height="62" rx="9.5"/></clipPath>
+  <rect x="46.8" y="480" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="59" y="499" font-size="7.0" fill="#1e1e1e" font-weight="600">阻塞调用要挪走</text>
+<text x="59" y="515" font-size="6.3" fill="#495057">subscribeOn(Schedulers.boundedElastic()) 承载阻塞 IO</text>
+<text x="59" y="529.5" font-size="6.3" fill="#495057">publishOn 只影响其后的操作符，不改变上游执行线程</text>
+  <rect x="384" y="480" width="330" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="384" y="480" width="330" height="62" rx="9.5"/></clipPath>
+  <rect x="384.8" y="480" width="3.6" height="62" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="397" y="499" font-size="7.0" fill="#1e1e1e" font-weight="600">响应式 Cache / Security</text>
+<text x="397" y="515" font-size="6.2" fill="#495057">@Cacheable 没有标准响应式实现，改用 ReactiveRedisTemplate 等</text>
+<text x="397" y="529.5" font-size="6.3" fill="#495057">Security 基于 WebFilter，认证信息放 Reactor Context</text>
+  <rect x="32" y="568" width="696" height="88" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="584" font-size="10.5" fill="#5F3DC4" font-weight="600">④ Reactor Context：响应式链里没有 ThreadLocal，数据随订阅链向下传递</text>
+<text x="46" y="598" font-size="6.8" fill="#495057">• Context 是不可变键值视图：从订阅点（publisher 源头）沿链向下传；在 subscribeOn 切换后的下游 contextWrite 不会回流上游。</text>
+<text x="46" y="616" font-size="6.8" fill="#495057">• 典型用法：Security 的 ReactiveSecurityContextHolder 把认证信息放 Context；业务用 contextWrite / deferContextual 读写；WebFilter 中链式改造。</text>
+<text x="46" y="636" font-size="6.8" fill="#495057">• 与 ThreadLocal 互操作：Hooks.enableAutomaticContextPropagation() 可让 Reactor Context 桥接到 ThreadLocal（MDC、Security），但仍有调度边界。</text>
+<rect x="32" y="678" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="700" font-size="10.5" fill="#495057">读法：Manifesto 讲系统要具备什么，Reactor 讲代码怎么写，WebFlux / WebClient / R2DBC 把非阻塞串成端到端。</text>
+<text x="48" y="717" font-size="10.5" fill="#495057">排障：性能反而变差先找阻塞调用；认证信息丢失查 Context 写入位置是否在订阅点上游；跨线程 MDC 丢失查 Context 传播。</text>
+</svg>

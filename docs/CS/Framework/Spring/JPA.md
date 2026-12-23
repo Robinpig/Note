@@ -17,6 +17,16 @@ Spring Data JPA, part of the larger Spring Data family, makes it easy to easily 
 
 本文讲 **JPA 侧**的内容（实体映射、持久化上下文、抓取策略、缓存、锁、审计）；Repository 抽象、派生查询、分页排序等通用能力见 [Spring Data](/docs/CS/Framework/Spring/Data.md)。
 
+> 源码基线：`spring-orm` **7.1.1** 官方源码。正文片段均取自该版本，不引用源码行号；为便于阅读，代码块省略了 Javadoc 注释，方法体保持原样。
+
+<div style="text-align: center;">
+
+![JPA Repository 代理、共享 EntityManager 与持久化上下文](img/jpa-persistence-context.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. JPA Repository 代理、共享 EntityManager 与持久化上下文：上方是 Repository 接口到事务绑定 EntityManager 的调用链，中部是实体四种状态与转换，下方是 JpaTransactionManager 的事务绑定与 Open EntityManager in View 边界。</p>
+
 ## Entity Mapping
 
 ### Common Annotations
@@ -282,6 +292,51 @@ class QueryExecutorMethodInterceptor implements MethodInterceptor {
 ```
 
 SQL 解析实现在 commons 包里。
+
+## Shared EntityManager and Transaction Binding
+
+`SimpleJpaRepository` 拿到的 `EntityManager` 不是每个 Repository 各创建一份，而是容器注入的**共享代理**。7.1.1 的 `SharedEntityManagerCreator` 用 JDK 动态代理实现 `EntityManager` 与 `EntityManagerProxy`，每次方法调用时再按当前事务解析真实 `EntityManager`：
+
+```java
+	public static EntityManager createSharedEntityManager(
+			EntityManagerFactory emf, @Nullable Map<?, ?> properties, boolean synchronizedWithTransaction,
+			Class<?>... entityManagerInterfaces) {
+
+		ClassLoader cl = null;
+		if (emf instanceof EntityManagerFactoryInfo emfInfo) {
+			cl = emfInfo.getBeanClassLoader();
+		}
+		Class<?>[] ifcs = new Class<?>[entityManagerInterfaces.length + 1];
+		System.arraycopy(entityManagerInterfaces, 0, ifcs, 0, entityManagerInterfaces.length);
+		ifcs[entityManagerInterfaces.length] = EntityManagerProxy.class;
+		return (EntityManager) Proxy.newProxyInstance(
+				(cl != null ? cl : SharedEntityManagerCreator.class.getClassLoader()),
+				ifcs, new SharedEntityManagerInvocationHandler(emf, properties, synchronizedWithTransaction));
+	}
+```
+
+`SharedEntityManagerInvocationHandler` 的解析规则可以概括为：
+
+- 当前线程存在与 `EntityManagerFactory` 绑定的 `EntityManagerHolder`：直接返回其中的 `EntityManager`，这是 `@Transactional` 场景，多个 Repository / `@PersistenceContext` 共享同一个持久化上下文；
+- 没有事务但处于 `Open EntityManager in View` 拦截器的请求范围：使用请求绑定的 EntityManager；
+- 都没有：为本次调用临时 `createEntityManager()`，调用结束后关闭（除非 `@PersistenceContext(type = EXTENDED)` 或显式 `synchronizedWithTransaction = false` 的扩展模式）。
+
+真正的绑定由 `JpaTransactionManager` 完成。它继承 `AbstractPlatformTransactionManager`，在 `doBegin` 中为新事务创建 `EntityManagerHolder`、调用 `EntityTransaction.begin()`，然后：
+
+```java
+			if (txObject.isNewEntityManagerHolder()) {
+				TransactionSynchronizationManager.bindResource(
+						obtainEntityManagerFactory(), txObject.getEntityManagerHolder());
+			}
+			txObject.getEntityManagerHolder().setSynchronizedWithTransaction(true);
+```
+
+提交时 `doCommit` 会先 flush 再提交 `EntityTransaction`，然后解绑并关闭 EntityManager；回滚时 `doRollback` 回滚 `EntityTransaction` 后做同样的清理。因此：
+
+- 同一个事务里通过不同 Repository 查到的同一实体是**同一个 Java 对象**，一级缓存天然共享；
+- 事务提交前不会自动 flush（除 flush 模式或查询触发），所以同一事务内的 JPQL / Criteria 查询可能先触发 auto-flush，再看到刚改的数据；
+- 事务外的 `find()` / `save()` 在临时 EntityManager 下执行，每次 Repository 调用都是独立持久化上下文；`save()` 返回的实体在方法返回后就是 detached，访问未加载的懒属性会抛 `LazyInitializationException`；
+- `OpenEntityManagerInViewInterceptor` 会让 EntityManager 在整个 Web 请求期间保持打开，方便视图渲染懒加载，但也掩盖了 N+1 与事务边界问题，生产环境通常建议 `spring.jpa.open-in-view=false`。
 
 ## Persistence Context and Entity State
 

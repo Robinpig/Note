@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="700" fill="#ffffff"/>
+
+  <text x="450" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">filter 站在哪儿：Valve 之后，servlet 之前</text>
+  <text x="450" y="58" text-anchor="middle" font-size="13" fill="#566270">左边是容器自己的管线，右边是这一包 filter 的四个分组；中间那条线是 Servlet API 的边界</text>
+
+  <!-- container side -->
+  <rect x="24" y="78" width="556" height="238" fill="#f8f9fa" stroke="#adb5bd" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="40" y="100" font-size="13" fill="#566270">容器侧：每层容器一个 basic valve，随内部派发重入</text>
+
+  <rect x="44" y="112" width="250" height="38" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="60" y="137" font-size="12.5" fill="#1F1F1F">Engine → StandardEngineValve</text>
+
+  <rect x="44" y="162" width="250" height="38" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="60" y="187" font-size="12.5" fill="#1F1F1F">Host → StandardHostValve</text>
+
+  <rect x="44" y="212" width="250" height="38" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="60" y="237" font-size="12.5" fill="#1F1F1F">Context → StandardContextValve</text>
+
+  <rect x="44" y="262" width="250" height="38" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="60" y="287" font-size="12.5" fill="#1F1F1F">Wrapper → StandardWrapperValve</text>
+
+  <line x1="169" y1="150" x2="169" y2="162" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="169" y1="200" x2="169" y2="212" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="169" y1="250" x2="169" y2="262" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <text x="312" y="128" font-size="11.5" fill="#566270">Mapping 结果在这里落地</text>
+  <text x="312" y="148" font-size="11.5" fill="#566270">Context 级做 welcome / 错误页兜底</text>
+  <text x="312" y="196" font-size="11.5" fill="#566270">RemoteIpValve 通常挂在这一层</text>
+  <text x="312" y="216" font-size="11.5" fill="#566270">访问日志也在 Host / Engine 级</text>
+  <text x="312" y="264" font-size="11.5" fill="#566270">关键一步：createFilterChain()</text>
+  <text x="312" y="284" font-size="11.5" fill="#566270">allocate() 取 servlet 实例</text>
+
+  <!-- boundary -->
+  <line x1="24" y1="322" x2="876" y2="322" stroke="#868e96" stroke-dasharray="4 6"/>
+  <text x="450" y="316" text-anchor="middle" font-size="11" fill="#868e96">Servlet API 边界：filter 只看到 Servlet 请求与响应</text>
+
+  <!-- filter side -->
+  <rect x="24" y="336" width="556" height="150" fill="#f8f9fa" stroke="#adb5bd" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="40" y="358" font-size="13" fill="#566270">应用侧：ApplicationFilterChain，声明顺序即执行顺序</text>
+
+  <rect x="44" y="374" width="96" height="40" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="92" y="399" text-anchor="middle" font-size="12.5" fill="#1F1F1F">filter 1</text>
+
+  <rect x="164" y="374" width="96" height="40" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="212" y="399" text-anchor="middle" font-size="12.5" fill="#1F1F1F">filter 2</text>
+
+  <rect x="284" y="374" width="96" height="40" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="332" y="399" text-anchor="middle" font-size="12.5" fill="#1F1F1F">filter n</text>
+
+  <rect x="424" y="374" width="132" height="40" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="490" y="399" text-anchor="middle" font-size="12.5" fill="#1F1F1F">servlet.service()</text>
+
+  <line x1="140" y1="394" x2="164" y2="394" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="260" y1="394" x2="284" y2="394" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="380" y1="394" x2="424" y2="394" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <text x="44" y="444" font-size="11.5" fill="#566270">pos 沿链递增，pos == n 时才落到 servlet；每个 filter 都靠 chain.doFilter 交棒</text>
+  <text x="44" y="466" font-size="11.5" fill="#566270">forward / include / error / async 的内部派发会重新装配这条链</text>
+
+  <!-- right notes -->
+  <rect x="600" y="78" width="276" height="238" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="616" y="102" font-size="13" fill="#1F1F1F">三个前提</text>
+  <text x="616" y="130" font-size="11.5" fill="#1F2A3A">① filter 改不了协议层：连接、</text>
+  <text x="628" y="150" font-size="11.5" fill="#1F2A3A">超时、TLS 都在 Connector</text>
+  <text x="616" y="180" font-size="11.5" fill="#1F2A3A">② init 发生在 Context 启动期，</text>
+  <text x="628" y="200" font-size="11.5" fill="#1F2A3A">不是首请求</text>
+  <text x="616" y="230" font-size="11.5" fill="#1F2A3A">③ 默认值两个极端：安全头默认</text>
+  <text x="628" y="250" font-size="11.5" fill="#1F2A3A">就发，HSTS 默认等于没开</text>
+  <text x="616" y="286" font-size="11.5" fill="#566270">所以用之前必须逐条对默认值</text>
+
+  <!-- four groups -->
+  <text x="24" y="516" font-size="13" fill="#566270">这一包代码的四个分组（按「解决什么问题」分，不按包内顺序）</text>
+
+  <rect x="24" y="530" width="204" height="146" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="40" y="556" font-size="13" fill="#1F1F1F">响应头与跨站</text>
+  <text x="40" y="582" font-size="11.5" fill="#1F2A3A">HttpHeaderSecurityFilter</text>
+  <text x="40" y="604" font-size="11.5" fill="#1F2A3A">CorsFilter</text>
+  <text x="40" y="626" font-size="11.5" fill="#1F2A3A">CsrfPreventionFilter</text>
+  <text x="40" y="648" font-size="11.5" fill="#1F2A3A">RestCsrfPreventionFilter</text>
+  <text x="40" y="668" font-size="11" fill="#566270">管「谁能读、谁被伪造」</text>
+
+  <rect x="248" y="530" width="204" height="146" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="264" y="556" font-size="13" fill="#1F1F1F">来源与限流</text>
+  <text x="264" y="582" font-size="11.5" fill="#1F2A3A">RemoteIpFilter</text>
+  <text x="264" y="604" font-size="11.5" fill="#1F2A3A">RemoteCIDRFilter</text>
+  <text x="264" y="626" font-size="11.5" fill="#1F2A3A">RemoteHostFilter</text>
+  <text x="264" y="648" font-size="11.5" fill="#1F2A3A">RateLimitFilter</text>
+  <text x="264" y="668" font-size="11" fill="#566270">先还原真实 IP，再谈限额</text>
+
+  <rect x="472" y="530" width="204" height="146" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="488" y="556" font-size="13" fill="#1F1F1F">表示与缓存</text>
+  <text x="488" y="582" font-size="11.5" fill="#1F2A3A">SetCharacterEncodingFilter</text>
+  <text x="488" y="604" font-size="11.5" fill="#1F2A3A">AddDefaultCharsetFilter</text>
+  <text x="488" y="626" font-size="11.5" fill="#1F2A3A">ExpiresFilter</text>
+  <text x="488" y="648" font-size="11.5" fill="#566270">三个都是「有条件才动手」</text>
+  <text x="488" y="668" font-size="11" fill="#566270">配错条件 = 看起来没生效</text>
+
+  <rect x="696" y="530" width="180" height="146" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="712" y="556" font-size="13" fill="#1F1F1F">诊断</text>
+  <text x="712" y="582" font-size="11.5" fill="#1F2A3A">RequestDumperFilter</text>
+  <text x="712" y="604" font-size="11.5" fill="#1F2A3A">SessionInitializerFilter</text>
+  <text x="712" y="632" font-size="11" fill="#566270">前者只在排查时开</text>
+  <text x="712" y="652" font-size="11" fill="#566270">后者是给 WebSocket</text>
+  <text x="712" y="670" font-size="11" fill="#566270">握手补 session 的</text>
+</svg>

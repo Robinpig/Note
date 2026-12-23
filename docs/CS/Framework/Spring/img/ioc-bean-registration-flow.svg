@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="730" viewBox="0 0 760 730" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="39" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>IoC · BeanDefinition 从哪里来，如何进入 BeanFactory</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">IoC · BeanDefinition 从哪里来，如何进入 BeanFactory</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">注册期写 BeanDefinition；刷新期展开 @Configuration / @ComponentScan / @Import / @Bean</text>
+  <rect x="32" y="72" width="696" height="214" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="88" font-size="10.5" fill="#2B4674" font-weight="600">① 注册入口：把类、XML、扫描结果写成 BeanDefinition</text>
+  <rect x="48" y="98" width="158" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="48" y="98" width="158" height="58" rx="9.5"/></clipPath>
+  <rect x="48.8" y="98" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="61" y="117" font-size="7.4" fill="#1F2A3A" font-weight="600">AnnotationConfig</text>
+<text x="61" y="133" font-size="7.4" fill="#1F2A3A" font-weight="600">ApplicationContext</text>
+<text x="61" y="147.5" font-size="6.4" fill="#566270">register(Class...) / scan(pkg)</text>
+<rect x="136.7" y="104" width="61.3" height="15" rx="7.5" fill="#F1F3F5" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="167.3" y="112.2" font-size="8.5" fill="#495057" font-weight="600" text-anchor="middle" dominant-baseline="central">annotation</text>
+  <rect x="214" y="98" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="214" y="98" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="214.8" y="98" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="227" y="117" font-size="7.4" fill="#1F2A3A" font-weight="600">ClassPath</text>
+<text x="227" y="133" font-size="7.4" fill="#1F2A3A" font-weight="600">BeanDefinitionScanner</text>
+<text x="227" y="147.5" font-size="6.4" fill="#566270">@ComponentScan / @Component</text>
+<rect x="324.3" y="104" width="31.7" height="15" rx="7.5" fill="#F1F3F5" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="340.1" y="112.2" font-size="8.5" fill="#495057" font-weight="600" text-anchor="middle" dominant-baseline="central">scan</text>
+  <rect x="372" y="98" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="372" y="98" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="372.8" y="98" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="385" y="117" font-size="7.4" fill="#1F2A3A" font-weight="600">XmlBeanDefinitionReader</text>
+<text x="385" y="133" font-size="6.4" fill="#566270"></text>
+<text x="385" y="147.5" font-size="6.4" fill="#566270">&lt;bean&gt; / context:component-scan</text>
+<rect x="487.2" y="104" width="26.8" height="15" rx="7.5" fill="#F1F3F5" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="500.6" y="112.2" font-size="8.5" fill="#495057" font-weight="600" text-anchor="middle" dominant-baseline="central">xml</text>
+  <rect x="530" y="98" width="174" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="530" y="98" width="174" height="58" rx="9.5"/></clipPath>
+  <rect x="530.8" y="98" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="543" y="117" font-size="7.4" fill="#1F2A3A" font-weight="600">GenericApplicationContext</text>
+<text x="543" y="133" font-size="6.4" fill="#566270"></text>
+<text x="543" y="147.5" font-size="6.4" fill="#566270">registerBean / BeanRegistrar</text>
+<rect x="649.5" y="104" width="46.5" height="15" rx="7.5" fill="#F1F3F5" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="672.7" y="112.2" font-size="8.5" fill="#495057" font-weight="600" text-anchor="middle" dominant-baseline="central">program</text>
+  <line x1="206" y1="127" x2="214" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="364" y1="127" x2="372" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="522" y1="127" x2="530" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="127.0" y1="156" x2="127.0" y2="176" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="289.0" y1="156" x2="289.0" y2="176" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="447.0" y1="156" x2="447.0" y2="176" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="617.0" y1="156" x2="617.0" y2="176" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M127.0 176 L617.0 176" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="380" y1="176" x2="380" y2="192" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="96" y="192" width="568" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="96" y="192" width="568" height="34" rx="9.5"/></clipPath>
+  <rect x="96.8" y="192" width="3.6" height="34" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="380.0" y="209.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">BeanDefinition（AnnotatedGeneric / Scanned / Generic / Root）→ BeanDefinitionHolder</text>
+  <line x1="380" y1="226" x2="380" y2="242" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="150" y="242" width="460" height="32" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="150" y="242" width="460" height="32" rx="9.5"/></clipPath>
+  <rect x="150.8" y="242" width="3.6" height="32" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="380.0" y="258.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DefaultListableBeanFactory（BeanDefinitionRegistry）</text>
+<text x="655" y="238" font-size="7.4" fill="#566270">beanDefinitionMap</text>
+<text x="655" y="252" font-size="7.4" fill="#566270">beanDefinitionNames</text>
+  <rect x="32" y="302" width="696" height="238" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="318" font-size="10.5" fill="#5F3DC4" font-weight="600">② 刷新期展开：ConfigurationClassPostProcessor（BDRPP + PriorityOrdered）</text>
+  <rect x="48" y="330" width="664" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="48" y="330" width="664" height="34" rx="9.5"/></clipPath>
+  <rect x="48.8" y="330" width="3.6" height="34" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="62" y="340.5" font-size="8.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">processConfigBeanDefinitions</text>
+<text x="62" y="355.0" font-size="7.2" fill="#566270" dominant-baseline="central">扫描 registry 中的候选配置类；按 @Order 排序</text>
+  <line x1="380" y1="364" x2="380" y2="372" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="372" width="664" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="48" y="372" width="664" height="34" rx="9.5"/></clipPath>
+  <rect x="48.8" y="372" width="3.6" height="34" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="62" y="382.5" font-size="8.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">ConfigurationClassParser.parse</text>
+<text x="62" y="397.0" font-size="7.2" fill="#566270" dominant-baseline="central">处理 @ComponentScan / @Import / @PropertySource / @Bean 方法</text>
+  <line x1="380" y1="406" x2="380" y2="414" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="414" width="664" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="48" y="414" width="664" height="34" rx="9.5"/></clipPath>
+  <rect x="48.8" y="414" width="3.6" height="34" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="62" y="424.5" font-size="8.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">ConfigurationClassBeanDefinitionReader</text>
+<text x="62" y="439.0" font-size="7.2" fill="#566270" dominant-baseline="central">把 @Bean、导入配置、ImportBeanDefinitionRegistrar、BeanRegistrar 写成 BeanDefinition</text>
+  <line x1="380" y1="448" x2="380" y2="456" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="456" width="664" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="48" y="456" width="664" height="34" rx="9.5"/></clipPath>
+  <rect x="48.8" y="456" width="3.6" height="34" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="62" y="466.5" font-size="8.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">enhanceConfigurationClasses</text>
+<text x="62" y="481.0" font-size="7.2" fill="#566270" dominant-baseline="central">仅 FULL 模式 @Configuration：生成 CGLIB 子类代理，保证 @Bean 调用返回单例</text>
+<text x="66" y="510" font-size="7.6" fill="#5F3DC4" font-weight="600">循环：parse → loadBeanDefinitions；新出现的配置类继续加入候选，直到没有新的配置类</text>
+<text x="66" y="526" font-size="7.4" fill="#566270">分界：@Bean 方法本身是 BeanDefinition；它的返回对象要到 getBean / preInstantiateSingletons 才创建</text>
+  <rect x="32" y="558" width="336" height="80" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="574" font-size="10.5" fill="#8A5A00" font-weight="600">③ 注册期（Refresh 前段）</text>
+  <rect x="46" y="584" width="308" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="46" y="584" width="308" height="42" rx="9.5"/></clipPath>
+  <rect x="46.8" y="584" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="59" y="603" font-size="8.8" fill="#1F2A3A" font-weight="600">改定义，不造业务 Bean</text>
+<text x="59" y="619" font-size="7.0" fill="#566270">BeanFactoryPostProcessor / BeanDefinitionRegistryPostProcessor</text>
+<text x="59" y="633.5" font-size="7.4" fill="#566270">新增、删改、替换 BeanDefinition 与占位符</text>
+  <rect x="388" y="558" width="340" height="80" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="402" y="574" font-size="10.5" fill="#1B7A4B" font-weight="600">④ 实例化期（Refresh 后段）</text>
+  <rect x="402" y="584" width="312" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="402" y="584" width="312" height="42" rx="9.5"/></clipPath>
+  <rect x="402.8" y="584" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="415" y="603" font-size="8.4" fill="#1F2A3A" font-weight="600">preInstantiateSingletons / getBean 才实例化</text>
+<text x="415" y="619" font-size="7.2" fill="#566270">BeanPostProcessor 拦截实例化、属性填充与初始化</text>
+<text x="415" y="633.5" font-size="7.2" fill="#566270">FactoryBean 的 getObject() 在 getObjectForBeanInstance 触发</text>
+<rect x="32" y="652" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="674" font-size="10.5" fill="#495057">读法：左边入口产出 BeanDefinition → 右侧刷新期展开配置类 → BeanFactory 持有定义 → 实例化期才创建单例。</text>
+<text x="48" y="691" font-size="10.5" fill="#495057">纠偏：@Configuration 的代理只增强配置类自身（FULL 模式）；@Bean 返回的对象由容器管理，不是“注册时就 new 出来”。</text>
+</svg>

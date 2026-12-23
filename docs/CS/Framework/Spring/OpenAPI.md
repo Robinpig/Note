@@ -33,6 +33,16 @@ springdoc-openapi 的主版本号与 Spring Boot 主版本**同步递增**，选
 > [!WARNING]
 > **Boot 4 必须用 springdoc 3.x**。用 2.8.x 对接 Boot 4 会因为 Boot 4 的模块化改造（`spring-boot-autoconfigure` 拆分、自动配置包名变更）而失效——这与 Flyway/Liquibase 的遭遇是同一类问题。
 
+> 基线说明：OpenAPI 本身是语言/框架无关规范（当前 3.1）；Spring 侧生成器为第三方项目 **springdoc-openapi 3.x**（Boot 4 一代）。本文不把 springdoc 源码当作 Spring Framework 源码，版本对应关系以 springdoc 官方兼容矩阵为准。
+
+<div style="text-align: center;">
+
+![OpenAPI 契约生成管线与消费端](img/openapi-contract-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. OpenAPI 契约生成管线与消费端：上方区分 OpenAPI 规范、springdoc 生成器与 Swagger UI，中部是 Controller / DTO / Validation 推导为 /v3/api-docs 并驱动下游工具，下方是全局元数据、分组、Schema 语义与生产关闭策略。</p>
+
 ## Quick Start
 
 ```xml
@@ -156,6 +166,23 @@ class OpenApiGroupsConfig {
 | **MCP** | springdoc 3.x 支持把 REST API **同时暴露为 MCP 工具**，让 AI Agent 直接调用 |
 
 最后一项是值得留意的新方向：既然 OpenAPI 已经完整描述了 API 的入参出参，它天然就是一份高质量的 tool definition。springdoc 3.0.3 起支持把 API 同时注册成 MCP 工具（含"安全/会修改数据"的分类标注与人工确认环节），相关背景见 [MCP](/docs/CS/AI/LLM/Protocol/MCP.md)。
+
+## Contract Lifecycle
+
+生成文档只是起点，真正防漂移要把契约纳入交付流水线：
+
+1. **构建期导出**：测试阶段启动应用或使用 `MockMvc` 触发 `/v3/api-docs`，把 JSON 保存为 `build/openapi.json` 作为制品；也可在 CI 里用 `springdoc.api-docs.enabled=true` 的测试 profile 生成。
+2. **版本比对**：用 `openapi-diff` 等工具对比主干与当前分支的契约，识别破坏性变更（删字段、改类型、收紧校验、移除接口）并在 PR 阶段评审。
+3. **契约测试**：根据 OpenAPI 生成请求校验或 mock server，让 Provider 测试响应符合契约、Consumer 测试请求符合契约；避免“文档写一套、实际返回另一套”。
+4. **下游生成**：前端 / 客户端 SDK 从同一份 JSON 生成；网关或 BFF 用契约做响应校验。
+5. **运行时暴露策略**：生产关闭端点或加鉴权；对外 API 网关只暴露必要分组（`GroupedOpenApi`）。
+
+常见细节：
+
+- `@Schema` 的 `example`、`description` 会进入契约，可作为文档契约测试的一部分；`@Hidden` 可隐藏某个 Controller 或方法；
+- 分页、排序等通用参数建议抽成公共模型或统一约定，避免不同接口的 `Pageable` 描述不一致；
+- 文件上传 / 下载接口要显式声明 `consumes` / `produces` 与二进制 Schema，默认推导容易把 `MultipartFile` 渲染成不准确的字段；
+- 使用 `@JsonView` 时，不同接口可能复用同一个 DTO 但字段集合不同，契约评审时要核对实际序列化配置与 springdoc 输出是否一致。
 
 ## Production Environment
 

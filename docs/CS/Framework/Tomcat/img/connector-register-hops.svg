@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="450" viewBox="0 0 860 450" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="21" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="860" height="450" fill="#ffffff"/>
+
+  <text x="430" y="30" text-anchor="middle" font-size="18" fill="#1F2A3A">register() 自己不碰 Selector：一次注册要绕三跳</text>
+
+  <line x1="300" y1="48" x2="300" y2="340" stroke="#566270" stroke-width="1.2" stroke-dasharray="7 6"/>
+  <line x1="540" y1="48" x2="540" y2="340" stroke="#566270" stroke-width="1.2" stroke-dasharray="7 6"/>
+  <text x="150" y="44" text-anchor="middle" font-size="11.5" fill="#566270">Acceptor 线程</text>
+  <text x="420" y="44" text-anchor="middle" font-size="11.5" fill="#566270">共享</text>
+  <text x="700" y="44" text-anchor="middle" font-size="11.5" fill="#566270">Poller 线程</text>
+
+  <rect x="22" y="62" width="256" height="70" rx="9" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="150" y="86" text-anchor="middle" font-size="12" fill="#1F2A3A">setSocketOptions</text>
+  <text x="150" y="105" text-anchor="middle" font-size="11" fill="#566270">新连接在这里设成非阻塞</text>
+  <text x="150" y="121" text-anchor="middle" font-size="11" fill="#566270">然后交给 poller</text>
+
+  <rect x="22" y="148" width="256" height="86" rx="9" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="150" y="172" text-anchor="middle" font-size="12" fill="#1F2A3A">poller.register(wrapper)</text>
+  <text x="150" y="191" text-anchor="middle" font-size="11" fill="#566270">interestOps(OP_READ) 只是占位</text>
+  <text x="150" y="207" text-anchor="middle" font-size="11" fill="#566270">再造一个 OP_REGISTER 事件</text>
+  <text x="150" y="223" text-anchor="middle" font-size="11" fill="#566270">这里没有 selector 调用</text>
+
+  <rect x="22" y="252" width="256" height="72" rx="9" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="150" y="276" text-anchor="middle" font-size="12" fill="#1F2A3A">addEvent：events.offer</text>
+  <text x="150" y="295" text-anchor="middle" font-size="11" fill="#566270">wakeupCounter 0 变 1 才唤醒</text>
+  <text x="150" y="311" text-anchor="middle" font-size="11" fill="#566270">否则 Poller 不会被叫醒</text>
+
+  <rect x="322" y="148" width="190" height="140" rx="9" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="417" y="172" text-anchor="middle" font-size="12" fill="#1F2A3A">events 队列</text>
+  <text x="417" y="194" text-anchor="middle" font-size="11" fill="#566270">装的是 PollerEvent</text>
+  <text x="417" y="212" text-anchor="middle" font-size="11" fill="#566270">不是待执行的任务</text>
+  <text x="417" y="234" text-anchor="middle" font-size="11" fill="#566270">无界，对象可复用</text>
+  <text x="417" y="252" text-anchor="middle" font-size="11" fill="#566270">跨线程只传这一个对象</text>
+  <text x="417" y="272" text-anchor="middle" font-size="11" fill="#566270">offer 完就看计数值</text>
+
+  <rect x="560" y="62" width="280" height="64" rx="9" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="700" y="86" text-anchor="middle" font-size="12" fill="#1F2A3A">Poller.events() 取出事件</text>
+  <text x="700" y="106" text-anchor="middle" font-size="11" fill="#566270">按 interestOps 分流</text>
+
+  <rect x="560" y="148" width="200" height="78" rx="9" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="660" y="171" text-anchor="middle" font-size="11.5" fill="#1F2A3A">== OP_REGISTER（0x100）</text>
+  <text x="660" y="190" text-anchor="middle" font-size="11" fill="#566270">sc.register(selector,</text>
+  <text x="660" y="206" text-anchor="middle" font-size="11" fill="#566270">OP_READ, wrapper)</text>
+  <text x="660" y="221" text-anchor="middle" font-size="11" fill="#566270">真正注册只在这一跳</text>
+
+  <rect x="560" y="252" width="280" height="80" rx="9" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="700" y="275" text-anchor="middle" font-size="11.5" fill="#1F2A3A">其它：keyFor().interestOps()</text>
+  <text x="700" y="295" text-anchor="middle" font-size="11" fill="#566270">key 为 null 说明已被取消，</text>
+  <text x="700" y="311" text-anchor="middle" font-size="11" fill="#566270">走 cancelledKey 分支</text>
+  <text x="700" y="326" text-anchor="middle" font-size="11" fill="#566270">读写关注就在这一步改</text>
+
+  <line x1="150" y1="132" x2="150" y2="146" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="150" y1="234" x2="150" y2="250" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="278" y1="288" x2="320" y2="258" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="512" y1="196" x2="558" y2="118" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="660" y1="126" x2="660" y2="146" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text x="672" y="142" font-size="11" fill="#566270">是</text>
+  <line x1="800" y1="126" x2="800" y2="250" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text x="812" y="196" font-size="11" fill="#566270">否则</text>
+
+  <text x="430" y="378" text-anchor="middle" font-size="11.5" fill="#566270">两条虚线是两个线程的边界：注册动作真正发生在 Poller 线程里，</text>
+  <text x="430" y="400" text-anchor="middle" font-size="11.5" fill="#566270">这样注册与 select 在同一线程完成，不必为一次注册再去争 selector 的锁。</text>
+  <text x="430" y="424" text-anchor="middle" font-size="11" fill="#566270">0x100 不是 NIO 的兴趣位，是 Tomcat 自己造的事件码，永远不会写进 key。</text>
+</svg>

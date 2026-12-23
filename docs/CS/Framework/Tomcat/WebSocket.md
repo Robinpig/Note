@@ -301,11 +301,7 @@ do {
 
 </div>
 
-<p style="text-align: center;">
-图 1. WebSocket 的握手与升级：回 `101` 之后 processor 被换掉，后续帧不再经过容器。
-</p>
-
-图读法：四段是一条连接的时间顺序——①② 是握手，③ 是握手之后才创建的对象，④ 是之后的流量去向。
+<p style="text-align: center;">图 1. WebSocket 的握手与升级：回 101 之后 processor 被换掉，后续帧不再经过容器。图读法：四段是一条连接的时间顺序——①② 是握手，③ 是握手之后才创建的对象，④ 是之后的流量去向。</p>
 
 > [!TIP]
 > 换的是 processor，不是连接：socket 还是那条，所以超时与断连语义由升级后的协议自己接管（`UpgradeProcessorInternal` 会把 wrapper 的读写超时设成 `INFINITE_TIMEOUT`）。

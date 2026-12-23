@@ -11,6 +11,14 @@
 
 Spring AMQP **4.0.0**（2025-11-19 GA）是 Boot 4 / Framework 7 一代的配套版本，改动集中在：支持 Jackson 3（并弃用所有 Jackson 2 组件）、JSpecify 空安全、迁移到 Spring Core Retry、新增面向 AMQP 1.0 协议的客户端模块。
 
+<div style="text-align: center;">
+
+![Spring AMQP 模板、监听容器与 RabbitMQ 可靠性边界](img/amqp-rabbit-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring AMQP 模板、监听容器与 RabbitMQ 可靠性边界：上方是 ConnectionFactory / RabbitAdmin / RabbitTemplate / ListenerContainer 四个角色，中部是 Producer → Exchange → Binding → Queue → Consumer 的消息路径，下方是发送端 confirms / returns 与消费端 ack、重试、DLQ 的可靠性边界。</p>
+
 ## Three-Layer Abstraction
 
 Spring AMQP 的整个 API 围绕三个角色展开：
@@ -244,3 +252,4 @@ spring:
 2. [Spring AMQP Reference - What's New](https://docs.spring.io/spring-amqp/reference/whats-new.html)
 3. [Spring AMQP 4.0 API — converter 包](https://docs.spring.io/spring-amqp/docs/4.0.2/api/org/springframework/amqp/support/converter/package-summary.html)
 4. [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
+

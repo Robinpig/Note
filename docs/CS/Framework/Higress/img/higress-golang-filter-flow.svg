@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="462" viewBox="0 0 820 462" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/><text x="24" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">golang-filter：两个 EnvoyFilter 与一条 Redis 往返</text><text x="24" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">higress-config.mcpServer → mcp-session（CORS 之后）→ mcp-server（router 之前）；一个 .so 注册两个 plugin_name</text>
+<rect x="16" y="62" width="140" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="28" cy="73" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="28" cy="73" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="28" y="73.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text><text x="42" y="73.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">控制面注入</text>
+<rect x="24" y="90" width="208" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="128" y="108" font-size="10.8" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">higress-config.mcpServer</text>
+<text x="128" y="126" font-size="9.3" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">enable · sse_path_suffix · match_list</text>
+<text x="128" y="140" font-size="9.3" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">servers[] · redis · user-level · rate_limit</text>
+<rect x="24" y="182" width="208" height="80" rx="9.5" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.8" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="128" y="200" font-size="10.8" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">ConstructEnvoyFilters</text>
+<text x="128" y="218" font-size="9.0" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">2 × EnvoyFilter + EXT_CONFIG</text>
+<text x="128" y="233" font-size="9.0" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">config_discovery: ads</text>
+<text x="128" y="248" font-size="8.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">library=…/golang-filter.so</text>
+<line x1="128" y1="162" x2="128" y2="180" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="250" y="62" width="170" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="262" cy="73" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="262" cy="73" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="262" y="73.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">2</text><text x="276" y="73.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">请求经过的 filter 链</text>
+<rect x="274" y="88" width="262" height="268" rx="9.5" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="288" y="104" font-size="10.2" fill="#2B4674" font-weight="700" text-anchor="start" dominant-baseline="central">Gateway HTTP filter chain</text>
+<rect x="290" y="116" width="230" height="86" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="405" y="134" font-size="10.4" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">mcp-session（INSERT_AFTER cors）</text>
+<text x="405" y="152" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">match_list 空 → 放行；/config 仅内网</text>
+<text x="405" y="167" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">SSE 路径 → 本地 SSE + Redis 订阅</text>
+<text x="405" y="182" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">x-higress-mcpserver-config · 限流（tools/call）</text>
+<line x1="405" y1="202" x2="405" y2="220" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="290" y="220" width="230" height="70" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="405" y="238" font-size="10.4" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">mcp-server（INSERT_BEFORE router）</text>
+<text x="405" y="256" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">POST → httptest → HandleMessage</text>
+<text x="405" y="271" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">→ SendLocalReply（网关进程内应答）</text>
+<line x1="405" y1="290" x2="405" y2="310" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="290" y="310" width="230" height="34" rx="9.5" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="405" y="327" font-size="10.4" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">envoy.filters.http.router</text>
+<line x1="214" y1="222" x2="272" y2="160" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="240" y="206" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">ECDS</text>
+<rect x="574" y="62" width="150" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="586" cy="73" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="586" cy="73" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="586" y="73.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">3</text><text x="600" y="73.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">共享状态：Redis</text>
+<rect x="570" y="90" width="226" height="96" rx="9.5" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="683" y="108" font-size="10.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">Redis（可选，但 SSE 必需）</text>
+<text x="683" y="126" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">pub/sub: mcp-server-sse:&lt;sessionId&gt;</text>
+<text x="683" y="141" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">config store: /config GET/POST</text>
+<text x="683" y="156" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">限流：Lua 固定窗口 incrby -1</text>
+<text x="683" y="171" font-size="9.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">无 Redis → 本地 SSE 直接 503 文案</text>
+<line x1="540" y1="140" x2="568" y2="140" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="4 5" marker-end="url(#ah)"/>
+<text x="554" y="158" font-size="8.4" fill="#495057" font-weight="400" text-anchor="middle" dominant-baseline="central">SSE/POST</text>
+<rect x="270" y="366" width="200" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="282" cy="377" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="282" cy="377" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="282" y="377.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">4</text><text x="296" y="377.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">mcp-server 注册表</text>
+<rect x="274" y="392" width="522" height="52" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="535" y="410" font-size="10.2" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">已注册 type：higress-api · higress-ops · rag · tool-search · database · nacos-mcp-registry</text>
+<text x="535" y="428" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">nginx-migration 需 higress_integration 构建标签，不在默认导入列表里</text>
+</svg>

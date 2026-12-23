@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="640" viewBox="0 0 760 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="67" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Session · Filter + Request Wrapper 与集群会话存储</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Session · Filter + Request Wrapper 与集群会话存储</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">SessionRepositoryFilter → SessionRequestWrapper → SessionRepository → Redis / JDBC；SecurityContext 持久化</text>
+  <rect x="32" y="64" width="696" height="138" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 原理：一个 Filter 把 HttpSession 替换成由 SessionRepository 支持的实现</text>
+  <rect x="46" y="96" width="128" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="96" width="128" height="64" rx="9.5"/></clipPath>
+  <rect x="46.8" y="96" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="110.0" y="121.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Servlet Container</text>
+<text x="110.0" y="136.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">请求进入</text>
+  <line x1="174" y1="128" x2="182" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="182" y="96" width="150" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="182" y="96" width="150" height="64" rx="9.5"/></clipPath>
+  <rect x="182.8" y="96" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="257.0" y="121.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SessionRepositoryFilter</text>
+<text x="257.0" y="136.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">包装 request / response</text>
+  <line x1="332" y1="128" x2="342" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="342" y="96" width="150" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="342" y="96" width="150" height="64" rx="9.5"/></clipPath>
+  <rect x="342.8" y="96" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="417.0" y="121.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SessionRequestWrapper</text>
+<text x="417.0" y="136.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">getSession() 返回 Spring Session</text>
+  <line x1="492" y1="128" x2="506" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="506" y="96" width="150" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="506" y="96" width="150" height="64" rx="9.5"/></clipPath>
+  <rect x="506.8" y="96" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="581.0" y="121.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SessionRepository</text>
+<text x="581.0" y="136.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">save / findById / deleteById</text>
+  <line x1="656" y1="128" x2="670" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="670" y="96" width="62" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="670" y="96" width="62" height="64" rx="9.5"/></clipPath>
+  <rect x="670.8" y="96" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="701.0" y="121.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Store</text>
+<text x="701.0" y="136.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">Redis / JDBC</text>
+<text x="46" y="180" font-size="6.7" fill="#495057">Cookie 里仍是 JSESSIONID（或自定义 cookie），客户端无感知；容器原生 HttpSession 被包装对象替代，业务代码继续用 HttpServletRequest.getSession()。</text>
+<text x="46" y="198" font-size="6.7" fill="#495057">响应提交前 / 请求结束时 Filter 统一写回：只持久化变更过的属性（delta），减少 Redis 往返。</text>
+  <rect x="32" y="214" width="696" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="230" font-size="10.5" fill="#1B7A4B" font-weight="600">② 存储与集群策略</text>
+  <rect x="46" y="244" width="212" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="244" width="212" height="98" rx="9.5"/></clipPath>
+  <rect x="46.8" y="244" width="3.6" height="98" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="59" y="263" font-size="7.1" fill="#1e1e1e" font-weight="600">Redis（最常用）</text>
+<text x="59" y="279" font-size="6.3" fill="#495057">spring-session-data-redis</text>
+<text x="59" y="293.5" font-size="6.3" fill="#495057">Namespace + key 过期（TTL）</text>
+<text x="59" y="308.0" font-size="6.3" fill="#495057">集群共享天然适配</text>
+<text x="59" y="322.5" font-size="6.2" fill="#495057">需配置序列化器避免 JDK 序列化</text>
+  <rect x="270" y="244" width="212" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="270" y="244" width="212" height="98" rx="9.5"/></clipPath>
+  <rect x="270.8" y="244" width="3.6" height="98" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="283" y="263" font-size="7.1" fill="#1e1e1e" font-weight="600">JDBC</text>
+<text x="283" y="279" font-size="6.3" fill="#495057">spring-session-jdbc</text>
+<text x="283" y="293.5" font-size="6.3" fill="#495057">SPRING_SESSION / ATTRIBUTES 表</text>
+<text x="283" y="308.0" font-size="6.3" fill="#495057">事务与过期清理依赖数据库</text>
+<text x="283" y="322.5" font-size="6.3" fill="#495057">适合已有强 DB 治理的团队</text>
+  <rect x="494" y="244" width="220" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="494" y="244" width="220" height="98" rx="9.5"/></clipPath>
+  <rect x="494.8" y="244" width="3.6" height="98" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="507" y="263" font-size="7.1" fill="#1e1e1e" font-weight="600">其他与并发控制</text>
+<text x="507" y="279" font-size="6.3" fill="#495057">Hazelcast / MongoDB / 自定义实现</text>
+<text x="507" y="293.5" font-size="6.3" fill="#495057">maxInactiveInterval 控制空闲过期</text>
+<text x="507" y="308.0" font-size="6.3" fill="#495057">并发登录控制：SessionRegistry</text>
+<text x="507" y="322.5" font-size="6.3" fill="#495057">会话固定攻击防护：登录后换 ID</text>
+  <rect x="32" y="372" width="696" height="128" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="388" font-size="10.5" fill="#8A5A00" font-weight="600">③ 与 Spring Security 的关系</text>
+  <rect x="46" y="402" width="668" height="88" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="46" y="402" width="668" height="88" rx="9.5"/></clipPath>
+  <rect x="46.8" y="402" width="3.6" height="88" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="59" y="421" font-size="6.6" fill="#495057">SecurityContext 默认存在 HttpSession 的 SPRING_SECURITY_CONTEXT 属性里：会话一旦托管给 Spring Session，认证状态自动跟随会话共享，多实例免粘滞。</text>
+<text x="59" y="437" font-size="6.6" fill="#495057">会话过期 / 注销：SessionRepository 删除会话后，SecurityContext 随之失效；Remember-Me、CSRF token、SavedRequest 也存于会话或 cookie，需一起评估。</text>
+<text x="59" y="451.5" font-size="6.6" fill="#495057">并发控制：maxSessionsPreventsLogin(true) 阻止新登录，false 踢掉旧会话；集群下需共享 SessionRegistry 存储或依赖 SessionRepository 事件。</text>
+<text x="59" y="466.0" font-size="6.6" fill="#C92A2A" font-weight="600">注意：Session 共享解决的是会话状态，不是业务分布式锁；跨实例缓存一致性、序列化兼容性（类变更导致旧会话反序列化失败）都要提前处理。</text>
+  <rect x="32" y="516" width="696" height="52" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="532" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 常见坑</text>
+<text x="46" y="544" font-size="6.7" fill="#495057">• 本地开发没配 Store 会退化为内存 Map，看似正常；上线多实例必须配 Redis / JDBC 并验证跨实例共享。</text>
+<text x="46" y="562" font-size="6.7" fill="#495057">• 存储里的属性类版本升级不兼容：滚动发布期间共享会话可能反序列化失败；给会话存储加命名空间 / 版本前缀或灰度隔离。</text>
+<rect x="32" y="598" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="620" font-size="10.5" fill="#495057">读法：Filter 把请求 Session 换成 Spring Session 实现，Repository 负责持久化，Security 认证状态寄存在会话属性里。</text>
+<text x="48" y="637" font-size="10.5" fill="#495057">排查：多实例登录态丢失先看是否真的配了共享 Store 与 cookie 作用域；会话反序列化失败查类版本；过期异常查 TTL 与刷新策略。</text>
+</svg>

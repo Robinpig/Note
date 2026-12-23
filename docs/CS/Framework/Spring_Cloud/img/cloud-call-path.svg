@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="696" viewBox="0 0 760 696" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>一次 OpenFeign 调用的责任链 · 从接口方法到字节流</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一次 OpenFeign 调用的责任链 · 从接口方法到字节流</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">左列是调用方进程内的顺序步骤，右列是每一步依赖的外部输入与常见坑</text>
+  <rect x="38" y="74" width="440" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="38" y="74" width="440" height="58" rx="9.5"/></clipPath>
+  <rect x="38.8" y="74" width="3.6" height="58" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="51" y="93" font-size="10.6" fill="#1F2A3A" font-weight="600">调用接口方法</text>
+<text x="51" y="109" font-size="8.6" fill="#566270">orderClient.pay(id) —— 拿到的是 Feign 代理，不是实现类</text>
+  <line x1="258" y1="132" x2="258" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="142" width="440" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="38" y="142" width="440" height="58" rx="9.5"/></clipPath>
+  <rect x="38.8" y="142" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="51" y="161" font-size="10.6" fill="#1F2A3A" font-weight="600">MethodInterceptor 链</text>
+<text x="51" y="177" font-size="8.6" fill="#566270">RequestInterceptor / Capability / 自定义拦截器，按 order 执行，可改写请求或短路</text>
+  <line x1="258" y1="200" x2="258" y2="210" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="210" width="440" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="38" y="210" width="440" height="58" rx="9.5"/></clipPath>
+  <rect x="38.8" y="210" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="51" y="229" font-size="10.6" fill="#1F2A3A" font-weight="600">RequestTemplate 构建</text>
+<text x="51" y="245" font-size="8.6" fill="#566270">Contract 解析 @FeignClient 得到 MethodMetadata，据此拼 URL、header、body</text>
+  <line x1="258" y1="268" x2="258" y2="278" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="278" width="440" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="38" y="278" width="440" height="58" rx="9.5"/></clipPath>
+  <rect x="38.8" y="278" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="51" y="297" font-size="10.6" fill="#1F2A3A" font-weight="600">负载均衡选实例</text>
+<text x="51" y="313" font-size="8.6" fill="#566270">FeignBlockingLoadBalancerClient 把 URL 换成选中的实例（服务名 → host:port）</text>
+  <line x1="258" y1="336" x2="258" y2="346" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="346" width="440" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="38" y="346" width="440" height="58" rx="9.5"/></clipPath>
+  <rect x="38.8" y="346" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="51" y="365" font-size="10.6" fill="#1F2A3A" font-weight="600">熔断 / 超时包装</text>
+<text x="51" y="381" font-size="8.6" fill="#566270">FeignCircuitBreakerTargeter 包装调用；经 CircuitBreakerFactory 进 Resilience4j / Sentinel</text>
+  <line x1="258" y1="404" x2="258" y2="414" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="414" width="440" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="38" y="414" width="440" height="58" rx="9.5"/></clipPath>
+  <rect x="38.8" y="414" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="51" y="433" font-size="10.6" fill="#1F2A3A" font-weight="600">发送与解码</text>
+<text x="51" y="449" font-size="8.6" fill="#566270">Client.execute(Request, Options) → ResponseHandler 解码；非 2xx 交 ErrorDecoder</text>
+  <rect x="496" y="74" width="226" height="142" rx="9.5" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <clipPath id="cp7"><rect x="496" y="74" width="226" height="142" rx="9.5"/></clipPath>
+  <rect x="496.8" y="74" width="3.6" height="142" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="509" y="93" font-size="9.6" fill="#1B7A4B" font-weight="600">实例列表从哪来</text>
+<text x="509" y="109" font-size="8.4" fill="#566270">ServiceInstanceListSupplier 链：</text>
+<text x="509" y="123.5" font-size="8.4" fill="#566270">DiscoveryClient →</text>
+<text x="509" y="138.0" font-size="8.4" fill="#566270">Caching（默认 Caffeine，35s）→</text>
+<text x="509" y="152.5" font-size="8.4" fill="#566270">ZonePreference / HealthCheck →</text>
+<text x="509" y="167.0" font-size="8.4" fill="#566270">RoundRobinLoadBalancer（默认）</text>
+  <rect x="496" y="226" width="226" height="112" rx="9.5" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <clipPath id="cp8"><rect x="496" y="226" width="226" height="112" rx="9.5"/></clipPath>
+  <rect x="496.8" y="226" width="3.6" height="112" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="509" y="245" font-size="9.6" fill="#C92A2A" font-weight="600">超时别配反</text>
+<text x="509" y="261" font-size="8.4" fill="#566270">Connect / Read 超时 &lt; 熔断 TimeLimiter</text>
+<text x="509" y="275.5" font-size="8.4" fill="#566270">重试只给幂等接口</text>
+<text x="509" y="290.0" font-size="8.4" fill="#566270">LB 重试与 Feign Retryer 别叠加</text>
+<text x="509" y="304.5" font-size="8.4" fill="#566270">重试次数 × 超时要算进总预算</text>
+  <rect x="496" y="348" width="226" height="112" rx="9.5" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <clipPath id="cp9"><rect x="496" y="348" width="226" height="112" rx="9.5"/></clipPath>
+  <rect x="496.8" y="348" width="3.6" height="112" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="509" y="367" font-size="9.6" fill="#5F3DC4" font-weight="600">阻塞与响应式各走各的</text>
+<text x="509" y="383" font-size="8.4" fill="#566270">Feign 是阻塞栈（Servlet）</text>
+<text x="509" y="397.5" font-size="8.4" fill="#566270">WebClient 侧另走 LB 过滤函数</text>
+<text x="509" y="412.0" font-size="8.4" fill="#566270">响应式链路全程不阻塞线程</text>
+<text x="509" y="426.5" font-size="8.4" fill="#566270">@LoadBalanced 仅用于 RestTemplate 注入</text>
+  <rect x="496" y="470" width="226" height="84" rx="9.5" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <clipPath id="cp10"><rect x="496" y="470" width="226" height="84" rx="9.5"/></clipPath>
+  <rect x="496.8" y="470" width="3.6" height="84" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="509" y="489" font-size="9.6" fill="#8A5A00" font-weight="600">怎么确认走了代理</text>
+<text x="509" y="505" font-size="8.4" fill="#566270">启动时看日志里的别名</text>
+<text x="509" y="519.5" font-size="8.4" fill="#566270">/actuator/conditions 查 Feign 客户端</text>
+<text x="509" y="534.0" font-size="8.4" fill="#566270">断点打 SynchronousMethodHandler</text>
+<rect x="32" y="600" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="622" font-size="10.5" fill="#495057">读法：左列 1 → 6 是同一次调用的固定顺序；右列虚线框不是步骤，是每一步要提前想清楚的依赖与取舍。</text>
+<text x="48" y="639" font-size="10.5" fill="#495057">打假：Feign 的接口默认不是「写完就能用」——@EnableFeignClients 没开、包没扫到、或方法参数没注解时会启动失败或运行期 404。</text>
+<text x="48" y="656" font-size="10.5" fill="#495057">打假：熔断器包在 Feign 调用外层时，它的 TimeLimiter 通常比 HTTP 超时更短才有意义；反过来配会让熔断永远等不到触发。</text>
+</svg>

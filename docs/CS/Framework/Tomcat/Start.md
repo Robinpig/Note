@@ -53,7 +53,7 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 - 已经处在 STOPPING_PREP / STOPPING / STOPPED 时再调 `stop()`，什么都不做
 - 在 NEW 状态调 `stop()` 会把组件直接转到 STOPPED——典型场景是「启动失败、子组件没起全」，此时 `stop()` 仍会去停**所有**子组件，包括它根本没启动的那些
 
-这张状态图来自 `LifecycleBase` 的 javadoc，在 11 仍是权威版本。但要配合 11 `stop()` 里新增的两个守卫一起读，见 [stopInternal](/docs/CS/Framework/Tomcat/Start.md?id=stopinternal)。
+这张状态图来自 `LifecycleBase` 的 javadoc，在 11 仍是权威版本。但要配合 11 `stop()` 里新增的两个守卫一起读，见 [stopInternal](/docs/CS/Framework/Tomcat/Start.md?id=stop-two-early-return-guards)。
 
 事件常量在 11 一共 **13 个**（`Lifecycle.java`）：`BEFORE_INIT_EVENT` / `AFTER_INIT_EVENT` / `BEFORE_START_EVENT` / `START_EVENT` / `AFTER_START_EVENT` / `BEFORE_STOP_EVENT` / `STOP_EVENT` / `AFTER_STOP_EVENT` / `BEFORE_DESTROY_EVENT` / `AFTER_DESTROY_EVENT` / `PERIODIC_EVENT` / `CONFIGURE_START_EVENT` / `CONFIGURE_STOP_EVENT`。旧资料里「six events」的说法早已过时。
 
@@ -65,11 +65,7 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 
 </div>
 
-<p style="text-align: center;">
-图 1. `Lifecycle` 的状态迁移：`LifecycleBase` 用一把锁串起 `init` / `start` / `stop` / `destroy`。
-</p>
-
-图读法：左边是主链，箭头上的小字是触发条件；右边是三个入口各自不做什么。
+<p style="text-align: center;">图 1. Lifecycle 的状态迁移：LifecycleBase 用一把锁串起 init / start / stop / destroy。图读法：左边是主链，箭头上的小字是触发条件；右边是三个入口各自不做什么。</p>
 
 > [!TIP]
 > 停在 FAILED 的 Context 不会拖垮 Engine，但它对 Mapper 来说根本不存在，所以是 404 不是 500。
@@ -87,7 +83,7 @@ startup.sh -> catalina.sh start -> java org.apache.catalina.startup.Bootstrap st
 ```
 
 1. 进入 [Catalina](/docs/CS/Framework/Tomcat/Start.md?id=invoke-catalina)
-2. 通过反射调用 [org.apache.catalina.startup.Catalina#load()](/docs/CS/Framework/Tomcat/Start.md?id=load) 与 [org.apache.catalina.startup.Catalina#start](/docs/CS/Framework/Tomcat/Start.md?id=start)
+2. 通过反射调用 [org.apache.catalina.startup.Catalina#load()](/docs/CS/Framework/Tomcat/Start.md?id=load) 与 [org.apache.catalina.startup.Catalina#start](/docs/CS/Framework/Tomcat/Start.md?id=catalinastart-the-entry)
 
 ```java
 // Bootstrap.java
@@ -177,9 +173,7 @@ Bootstrap 里所有对 Catalina 的调用（`load`/`start`/`stop`/`stopServer`/`
 
 ### invoke Catalina
 
-Initialize daemon.
-
-[initClassLoaders](/docs/CS/Framework/Tomcat/ClassLoader.md?id=initclassloaders)
+这一步做的是「把 Catalina 装进 `catalinaLoader` 的世界」：建三个 loader、切主线程 TCCL、反射实例化 `Catalina`、再通过反射把 `sharedLoader` 设成它的 parent。之后 Bootstrap 与 Catalina 的全部往来都走这个 `catalinaDaemon` 句柄。loader 的层次见 [initClassLoaders](/docs/CS/Framework/Tomcat/ClassLoader.md?id=initclassloaders)。
 
 ```java
 // Bootstrap.java
@@ -222,6 +216,8 @@ public void init() throws Exception {
 4. `setParentClassLoader(sharedLoader)` 通过**反射**调用——Bootstrap 不能静态引用 Catalina 的任何类型。
 
 ### load
+
+`load()` 只跑一次（`loaded` 标志，失败也不重试）：把 `conf/server.xml` 与 `conf/web.xml` 解析成 Server / Service / Connector / Engine / Host 的对象树，**不启动任何线程、不开任何端口**。
 
 ```java
 // Catalina.java
@@ -283,7 +279,7 @@ protected boolean throwOnInitFailure = Boolean.getBoolean("org.apache.catalina.s
 
 默认 `false`：`getServer().init()` 失败只 `log.error`，进程继续活着但 `getServer()` 为 null（`Bootstrap.main` 的 `start` 分支会因此 `System.exit(1)`）。设为 true 时直接 `throw new Error(e)` 进程即死——容器管理器（systemd/K8s）依赖这个语义才能感知启动失败并重启。同一个系统属性还会被 `Connector` 的构造函数读取并传给 `LifecycleBase.setThrowOnFailure()`（`Connector.java`），所以「初始化失败要不要抛」是贯穿三层的一个开关。
 
-#### initInternal
+### initInternal
 
 模板方法模式：`init()` 是 `final synchronized` 的模板，真正干活的是子类实现的 `initInternal()`。
 
@@ -340,14 +336,15 @@ protected void initInternal() throws LifecycleException {
 
 旧摘录里的 `reconfigureUtilityExecutor(...)` 与 `register(utilityExecutor, "type=UtilityExecutor")` 也不再出现在这里——共享的调度线程池 `utilityExecutor`（默认 `utilityThreads = 2`，`StandardServer.java`）改由 StandardServer 的属性 setter 路径创建，init 阶段只负责注册 MBean 与初始化 naming 资源和 services。
 
-### start
+### Catalina.start: the entry
 
-Start Flow:
+`Catalina.start()` 自己只做三件事：必要时先 `load()`、启动 `Server`、注册关闭钩子。真正的顺序藏在两个别处——`LifecycleBase` 的模板方法（管状态迁移）与 `StandardService.startInternal()`（管子组件先后）。先把整条链铺开：
 
-1. start Server
-2. start Service
-3. start [Connector](/docs/CS/Framework/Tomcat/Connector.md)
-4. register [Shutdown Hooks](/docs/CS/Java/JDK/JVM/destroy.md?id=two-sets-of-shutdown-hooks)
+1. `Server` 还不存在时先 `load()`，把 `conf/server.xml` 装配成对象树；
+2. `Server.start()` 进入 `LifecycleBase` 模板，逐层往下走到 `StandardService.startInternal()`；
+3. 在 Service 里，**容器树（Engine）先起，Executor 次之，connector 最后**——先有处理能力，再开监听端口；
+4. `generateCode` 为真时补一个 `generateLoader()`（JSP 预编译场景）；
+5. `useShutdownHook` 为真时注册 `CatalinaShutdownHook`，并顺手禁用 JULI 自己的钩子。
 
 ```java
 // Catalina.java
@@ -410,19 +407,25 @@ public void start() {
 }
 ```
 
-start 失败会**先 destroy 再返回**（`:serverStartFail` 那段）——这是 11 明确写出的语义：start 到一半失败，已经起来的子组件要拆干净，而不是留着半死状态。注释还解释了关闭 JULI 自己的 shutdown hook 的原因：**JVM 的 shutdown hook 是并行执行的**，如果 JULI 先跑完，CatalinaShutdownHook 期间的日志就丢了——所以注册自己的 hook 时必须禁用 JULI 的（stop 时再恢复，见 [ShutdownHook](/docs/CS/Framework/Tomcat/Start.md?id=shutdownhook)）。
+start 失败会**先 destroy 再返回**（`:serverStartFail` 那段）——这是 11 明确写出的语义：起了一半的组件要拆干净，而不是留一个半死状态。注释还解释了为什么注册自己的钩子时要禁用 JULI 的：**JVM 的 shutdown hook 是并行执行的**，JULI 先跑完，Catalina 停机期间的日志就全丢了（stop 时再恢复，见 [ShutdownHook](#shutdownhook)）。
 
-`await` 为 true 时主线程阻塞在 `getServer().await()`（监听 shutdown 端口），收到关闭命令后 `stop()`。这就是 `start` 与 `startd` 两个命令的真实分岔点。
+`await` 为 true 时主线程阻塞在 `getServer().await()`（监听 shutdown 端口），收到关闭命令后再 `stop()`——这就是 `start` 与 `startd` 两个命令的真实分岔点。
 
-#### startInternal
+## The template method
 
-Prepare for the beginning of active use of the public methods other than property getters/setters and life cycle methods of this component.
-The following LifecycleEvents will be fired in the following order:
+`LifecycleBase` 把「状态机 + 三个事件 + 失败处理」写成一个 `final` 模板，子类只实现 `startInternal()` / `stopInternal()`。读懂这一层，`Server`、`Service`、`Engine`、`Context`、`Wrapper` 的启动代码就都变成同一句话：**各自的 `startInternal()` 只决定「先起谁、后起谁」**。
 
-1. BEFORE_START_EVENT: At the beginning of the method. It is as this point the state transitions to LifecycleState.STARTING_PREP.
-2. START_EVENT: During the method once it is safe to call start() for any child components.
-   It is at this point that the state transitions to LifecycleState.STARTING and that the public methods other than property getters/setters and life cycle methods may be used.
-3. AFTER_START_EVENT: At the end of the method, immediately before it returns. It is at this point that the state transitions to LifecycleState.STARTED.
+### start: guards, events, two failure modes
+
+一次 `start()` 按顺序发三个事件，状态跟着迁移：
+
+| 事件 | 触发点 | 迁移到 |
+| :-- | :-- | :-- |
+| `BEFORE_START_EVENT` | 方法入口 | `STARTING_PREP` |
+| `START_EVENT` | `startInternal()` 内部调 `setState(STARTING)` 时 | `STARTING` |
+| `AFTER_START_EVENT` | 返回之前 | `STARTED` |
+
+进模板之前还有几道守卫：`STARTING_PREP` / `STARTING` / `STARTED` 三种状态下的重复 start 直接返回；`NEW` 先 `init()`、`FAILED` 先 `stop()`。
 
 ```java
 // LifecycleBase.java
@@ -465,97 +468,11 @@ public final synchronized void start() throws LifecycleException {
 }
 ```
 
-模板方法的两个失败路径值得对照：「受控失败」（子类自己把自己置为 FAILED，模板负责调 stop() 收尾）与「非受控失败」（异常冒上来，`handleSubClassException` 置 FAILED 并按 `throwOnFailure` 决定抛还是记）。
+模板方法的两个失败路径值得对照：「受控失败」——子类自己把自己置为 `FAILED`，模板负责调 `stop()` 收尾；「非受控失败」——异常冒上来，`handleSubClassException` 置 `FAILED`，并按 `throwOnFailure` 决定抛还是只记日志。
 
-##### StandardService
+### stop: two early-return guards
 
-```java
-// core/StandardService.java
-protected void startInternal() throws LifecycleException {
-
-    if (log.isInfoEnabled()) {
-        log.info(sm.getString("standardService.start.name", this.name));
-    }
-    setState(LifecycleState.STARTING);
-
-    // Start our defined Container first
-    if (engine != null) {
-        engine.start();
-    }
-
-    for (Executor executor : findExecutors()) {
-        executor.start();
-    }
-
-    mapperListener.start();
-
-    // Start our defined Connectors second
-    for (Connector connector : findConnectors()) {
-        // If it has already failed, don't try and start it
-        if (connector.getState() != LifecycleState.FAILED) {
-            connector.start();
-        }
-    }
-}
-```
-
-与旧摘录相比：`synchronized (engine)`、`synchronized (connectorsLock)` 两把锁没了，`executors.start()` 改成逐个遍历 `findExecutors()`，connectors 也改成逐个遍历。**最值得注意的是启动顺序与旧注释的说法相反**：engine（容器树）先起，connector 最后——「先有处理能力再开监听端口」，connector 打开端口的瞬间请求就能被处理，容器必须已经就绪。`connector.getState() != FAILED` 的跳过逻辑意味着**单个 connector 起不来不会拖垮整个 Service**。
-
-对应地，`stopInternal()` 的顺序完全镜像：先对每个 connector `closeServerSocketGraceful()` + `awaitConnectionsClose(gracefulStopAwaitMillis)`，再 pause，再逐层 stop——优雅停机的细节在 [Connector 的摘流一节](/docs/CS/Framework/Tomcat/Connector.md)与 [故障处理](/docs/CS/Framework/Tomcat/Tomcat.md?id=troubleshooting)。
-
-##### StandardContext
-
-在 startInternal 里 fire 了 ServletContextListener
-
-```java
-// core/StandardContext.java
-public boolean listenerStart() {
-    //...
-    Object instances[] = getApplicationLifecycleListeners();
-    //...
-    for (Object instance : instances) {
-        if (!(instance instanceof ServletContextListener listener)) {
-            continue;
-        }
-        try {
-            fireContainerEvent("beforeContextInitialized", listener);
-            if (noPluggabilityListeners.contains(listener)) {
-                listener.contextInitialized(tldEvent);
-            } else {
-                listener.contextInitialized(event);
-            }
-            fireContainerEvent("afterContextInitialized", listener);
-        } catch (Throwable t) {
-            ExceptionUtils.handleThrowable(t);
-            fireContainerEvent("afterContextInitialized", listener);
-            getLogger().error(sm.getString("standardContext.listenerStart", instance.getClass().getName()), t);
-            ok = false;
-        }
-    }
-    return ok;
-}
-```
-
-11 的两处细节：`instance instanceof ServletContextListener listener` 用了模式匹配（旧的强制转型写法没了）；catch 里**也会触发 `afterContextInitialized` 事件**，保证监听器事件序列对称——依赖这个事件做清理的代码在 listener 抛异常时也能收到通知。
-
-tomcat首先会加载进ContextLoaderListener
-
-这里可以通过 Spring MVC 的 [ContextLoaderListener](/docs/CS/Framework/Spring/MVC.md?id=contextloaderlistener) 进行初始化
-
-#### stopInternal
-
-Gracefully terminate the active use of the public methods other than property getters/setters and life cycle methods of this component.
-
-- Once the STOP_EVENT is fired, the public methods other than property getters/setters and life cycle methods should not be used.
-  The following LifecycleEvents will be fired in the following order:
-- BEFORE_STOP_EVENT: At the beginning of the method. It is at this point that the state transitions to LifecycleState.STOPPING_PREP.
-- STOP_EVENT: During the method once it is safe to call stop() for any child components.
-  It is at this point that the state transitions to LifecycleState.STOPPING and that the public methods other than property getters/setters and life cycle methods may no longer be used.
-- AFTER_STOP_EVENT: At the end of the method, immediately before it returns.
-  It is at this point that the state transitions to LifecycleState.STOPPED.
-
-Note that if transitioning from LifecycleState.FAILED then the three events above will be fired
-but the component will transition directly from LifecycleState.FAILED to LifecycleState.STOPPING, bypassing LifecycleState.STOPPING_PREP
+`stop()` 的事件序列是 `BEFORE_STOP_EVENT` → `STOPPING_PREP` → `STOP_EVENT` → `STOPPING` → `AFTER_STOP_EVENT` → `STOPPED`。`FAILED` 状态的组件会**跳过 `STOPPING_PREP`**：已经坏掉的组件不该被短暂标成「可用」。
 
 ```java
 // LifecycleBase.java
@@ -621,9 +538,86 @@ public final synchronized void stop() throws LifecycleException {
 
 > [!WARNING]
 >
-> 上面这段在 11.0.26 里与旧摘录的差异不在主链路，而在**两类早退守卫**：其一，`STOPPING_PREP/STOPPING/STOPPED` 状态下重复 stop 不再静默返回，而是 debug（附一个新建的异常栈）或 info 打一条 `lifecycleBase.alreadyStopped`；其二，新增 `if (state.equals(LifecycleState.INITIALIZED)) { return; }`——init 过但没 start 的组件 stop 是 no-op。这两条守卫直接影响嵌入场景：引擎/connector 在半初始化状态被停止时不会再抛 `invalidTransition`。
+> 这段与旧摘录的差异不在主链路，而在**两类早退守卫**：其一，`STOPPING_PREP/STOPPING/STOPPED` 下重复 stop 不再静默返回，而是 debug（附一条新建的异常栈）或 info 打一条 `lifecycleBase.alreadyStopped`；其二，新增 `if (state.equals(LifecycleState.INITIALIZED)) { return; }`——init 过但没 start 的组件 stop 是 no-op。这两条直接影响嵌入场景：引擎/connector 在半初始化状态被停止时不会再抛 `invalidTransition`。
 
-`finally` 里的 `Lifecycle.SingleUse` 分支值得知道：标记为单次使用的组件（如内嵌场景的一次性 Server）stop 完成后立刻 destroy，避免「停了但没释放」的中间状态。
+`finally` 里的 `Lifecycle.SingleUse` 分支值得知道：标记为单次使用的组件（如内嵌场景的一次性 Server）stop 完立刻 destroy，避免「停了但没释放」的中间状态。
+
+## What starts what
+
+模板只保证「进子类、发事件、处理失败」，顺序由每个 `startInternal()` 自己写。两个最值得看的实现：Service 决定「容器与连接谁先」，Context 决定「应用初始化回调什么时候跑」。
+
+### StandardService: container first, connector last
+
+```java
+// core/StandardService.java
+protected void startInternal() throws LifecycleException {
+
+    if (log.isInfoEnabled()) {
+        log.info(sm.getString("standardService.start.name", this.name));
+    }
+    setState(LifecycleState.STARTING);
+
+    // Start our defined Container first
+    if (engine != null) {
+        engine.start();
+    }
+
+    for (Executor executor : findExecutors()) {
+        executor.start();
+    }
+
+    mapperListener.start();
+
+    // Start our defined Connectors second
+    for (Connector connector : findConnectors()) {
+        // If it has already failed, don't try and start it
+        if (connector.getState() != LifecycleState.FAILED) {
+            connector.start();
+        }
+    }
+}
+```
+
+与旧摘录相比：`synchronized (engine)`、`synchronized (connectorsLock)` 两把锁没了，`executors.start()` 与 connector 启动都改成逐个遍历。**最值得注意的是启动顺序**：engine（容器树）先起、connector 最后——「先有处理能力，再开监听端口」，因为端口一开请求就会进来。`connector.getState() != FAILED` 的跳过逻辑意味着**单个 connector 起不来不会拖垮整个 Service**。
+
+对应地，`stopInternal()` 完全镜像：先对每个 connector `closeServerSocketGraceful()` + `awaitConnectionsClose(gracefulStopAwaitMillis)`，再 pause，再逐层 stop——摘流细节见 [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=pause-resume-and-503) 与 [Troubleshooting](/docs/CS/Framework/Tomcat/Tomcat.md?id=troubleshooting)。
+
+### StandardContext: where ContextLoaderListener runs
+
+Context 这一层最常被问的是「Spring 什么时候初始化」。答案就在 `listenerStart()`：它遍历 `ServletContextListener`，在 `contextInitialized` 之前发 `beforeContextInitialized` 容器事件。
+
+```java
+// core/StandardContext.java
+public boolean listenerStart() {
+    //...
+    Object instances[] = getApplicationLifecycleListeners();
+    //...
+    for (Object instance : instances) {
+        if (!(instance instanceof ServletContextListener listener)) {
+            continue;
+        }
+        try {
+            fireContainerEvent("beforeContextInitialized", listener);
+            if (noPluggabilityListeners.contains(listener)) {
+                listener.contextInitialized(tldEvent);
+            } else {
+                listener.contextInitialized(event);
+            }
+            fireContainerEvent("afterContextInitialized", listener);
+        } catch (Throwable t) {
+            ExceptionUtils.handleThrowable(t);
+            fireContainerEvent("afterContextInitialized", listener);
+            getLogger().error(sm.getString("standardContext.listenerStart", instance.getClass().getName()), t);
+            ok = false;
+        }
+    }
+    return ok;
+}
+```
+
+11 的两处细节：`instance instanceof ServletContextListener listener` 用了模式匹配（旧的强制转型写法没了）；catch 里**也会触发 `afterContextInitialized`**，保证事件序列对称——依赖这个事件做清理的代码，在监听器抛异常时也能收到通知。
+
+Spring MVC 的 `ContextLoaderListener` 正是在这里被回调，`WebApplicationContext` 就在这一刻建起来，见 [ContextLoaderListener](/docs/CS/Framework/Spring/MVC.md?id=contextloaderlistener)。
 
 ## ShutdownHook
 

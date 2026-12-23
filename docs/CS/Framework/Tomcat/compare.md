@@ -297,7 +297,7 @@ if (exchange.isInIoThread() || executor != null) {
 
 五条叠放判断：
 
-1. **静态文件优先留在 nginx**。Tomcat 的 sendfile 路径要求请求与响应都没有被包装过，任何鉴权 Filter 或包装 Filter 都会让它静默退化（见 [Tomcat DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md)）；nginx 的 sendfile 没有这个约束，还能省掉一次用户态拷贝与应用堆分配。
+1. **静态文件优先留在 nginx**。Tomcat 的 sendfile 路径要求请求与响应都没有被包装过，任何鉴权 Filter 或包装 Filter 都会让它静默退化（见 [Tomcat DefaultServlet](/docs/CS/Framework/Tomcat/Servlet.md?id=sendfile-and-large-files)）；nginx 的 sendfile 没有这个约束，还能省掉一次用户态拷贝与应用堆分配。
 2. **`proxy_pass` 之后要配 `RemoteIpValve`**，并且排在 `AccessLogValve` 之前，否则访问日志里记录的全是代理 IP；机制见 [Tomcat Valve](/docs/CS/Framework/Tomcat/Valve.md)。
 3. **超时要三层对齐**。nginx 的 `proxy_read_timeout` 默认 60 秒，如果应用里有更慢的同步接口，nginx 会先断开，Tomcat 侧表现为 `ClientAbortException` 刷日志（见 [Tomcat ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)）。要么把 nginx 侧放大，要么把慢接口改成异步。
 4. **keep-alive 要两边一起配**。nginx 到 upstream 默认不复用连接；开启 upstream keepalive 后，Tomcat 侧的 `connectionTimeout` 与 `maxKeepAliveRequests`（默认 100）就成为实际复用上限。注意 Tomcat HTTP 协议实现里的 `connectionTimeout` 默认是 60 秒，而 `server.xml` 模板通常写成 20 秒——看配置时以实际生效值为准，不要只记模板数字。

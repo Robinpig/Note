@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="690" viewBox="0 0 760 690" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring AOP 的核心类型地图 · 从「切哪儿」到「怎么织进去」</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring AOP 的核心类型地图 · 从「切哪儿」到「怎么织进去」</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">四块职责：切点 / 通知 / 顾问 / 代理工厂；实线箭头表示继承、组合或生产</text>
+  <rect x="32" y="72" width="696" height="148" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="88" font-size="10.5" fill="#2B4674" font-weight="600">① 切哪儿 · 切点与通知：一个决定匹配，一个决定动作</text>
+  <rect x="46" y="100" width="200" height="46" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="100" width="200" height="46" rx="9.5"/></clipPath>
+  <rect x="46.8" y="100" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="146.0" y="116.5" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Pointcut 切点</text>
+<text x="146.0" y="131.0" font-size="8.2" fill="#566270" text-anchor="middle" dominant-baseline="central">ClassFilter + MethodMatcher</text>
+  <rect x="46" y="156" width="200" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="46" y="156" width="200" height="46" rx="9.5"/></clipPath>
+  <rect x="46.8" y="156" width="3.6" height="46" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="146.0" y="172.5" font-size="8.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AspectJExpressionPointcut</text>
+<text x="146.0" y="187.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">execution(* com..*(..))</text>
+  <line x1="146" y1="156" x2="146" y2="148" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="430" y="100" width="282" height="46" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="430" y="100" width="282" height="46" rx="9.5"/></clipPath>
+  <rect x="430.8" y="100" width="3.6" height="46" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="571.0" y="116.5" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Advice 通知</text>
+<text x="571.0" y="131.0" font-size="8.2" fill="#566270" text-anchor="middle" dominant-baseline="central">Before · AfterReturning · AfterThrowing · Around</text>
+  <rect x="430" y="156" width="282" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="430" y="156" width="282" height="46" rx="9.5"/></clipPath>
+  <rect x="430.8" y="156" width="3.6" height="46" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="571.0" y="172.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AdvisorAdapter → MethodInterceptor</text>
+<text x="571.0" y="187.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">所有通知统一适配成环绕拦截器</text>
+  <rect x="32" y="232" width="696" height="140" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="714" y="250" font-size="10.5" fill="#5F3DC4" font-weight="600" text-anchor="end">② 顾问 Advisor · 把「切哪儿」和「做什么」绑成一对</text>
+  <rect x="270" y="264" width="220" height="44" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="270" y="264" width="220" height="44" rx="9.5"/></clipPath>
+  <rect x="270.8" y="264" width="3.6" height="44" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="380.0" y="279.5" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Advisor 顾问</text>
+<text x="380.0" y="294.0" font-size="8.4" fill="#566270" text-anchor="middle" dominant-baseline="central">Advice + 可选 Pointcut</text>
+  <rect x="56" y="322" width="320" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="56" y="322" width="320" height="44" rx="9.5"/></clipPath>
+  <rect x="56.8" y="322" width="3.6" height="44" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="69" y="341" font-size="9.4" fill="#1F2A3A" font-weight="600">PointcutAdvisor</text>
+<text x="69" y="357" font-size="7.8" fill="#566270">带切点：DefaultPointcutAdvisor / AspectJExpressionPointcutAdvisor</text>
+  <rect x="406" y="322" width="310" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="406" y="322" width="310" height="44" rx="9.5"/></clipPath>
+  <rect x="406.8" y="322" width="3.6" height="44" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="419" y="341" font-size="9.4" fill="#1F2A3A" font-weight="600">IntroductionAdvisor</text>
+<text x="419" y="357" font-size="7.8" fill="#566270">引介：给目标额外加接口提供实现，日常很少用</text>
+  <path d="M146 202 L146 258 L300 258 L300 264" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M452 202 L452 264" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="32" y="384" width="696" height="200" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="400" font-size="10.5" fill="#8A5A00" font-weight="600">③ 代理工厂 · 把 Advisor 链接进代理对象</text>
+  <rect x="46" y="412" width="230" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="46" y="412" width="230" height="50" rx="9.5"/></clipPath>
+  <rect x="46.8" y="412" width="3.6" height="50" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="161.0" y="430.5" font-size="10.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ProxyCreatorSupport</text>
+<text x="161.0" y="445.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">继承 AdvisedSupport：持有 advisors · targetSource</text>
+  <line x1="276" y1="437" x2="302" y2="437" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="302" y="412" width="160" height="50" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="302" y="412" width="160" height="50" rx="9.5"/></clipPath>
+  <rect x="302.8" y="412" width="3.6" height="50" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="382.0" y="430.5" font-size="9.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AopProxyFactory</text>
+<text x="382.0" y="445.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 DefaultAopProxyFactory</text>
+  <rect x="500" y="406" width="216" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="500" y="406" width="216" height="42" rx="9.5"/></clipPath>
+  <rect x="500.8" y="406" width="3.6" height="42" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="608.0" y="420.5" font-size="9.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JdkDynamicAopProxy</text>
+<text x="608.0" y="435.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">目标有接口时</text>
+  <rect x="500" y="460" width="216" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="500" y="460" width="216" height="42" rx="9.5"/></clipPath>
+  <rect x="500.8" y="460" width="3.6" height="42" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="608.0" y="474.5" font-size="9.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CglibAopProxy</text>
+<text x="608.0" y="489.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">无接口或 proxyTargetClass=true</text>
+  <path d="M462 428 L482 428 L482 425 L500 425" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M462 446 L482 446 L482 480 L500 480" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="46" y="512" font-size="8.8" fill="#566270">ProxyFactory · ProxyFactoryBean · AspectJProxyFactory 都继承 ProxyCreatorSupport</text>
+<text x="46" y="532" font-size="8.8" fill="#566270">AspectJ 切面由 AnnotationAwareAspectJAutoProxyCreator 收集成 Advisor 后交给 ProxyFactory</text>
+<text x="46" y="552" font-size="8.8" fill="#566270">getInterceptorsAndDynamicInterceptionAdvice：把 Advisor 链展开成 MethodInterceptor 列表</text>
+<rect x="32" y="596" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="618" font-size="10.5" fill="#495057">读法：Pointcut 选方法，Advice 定动作，Advisor 绑成一对，AopProxyFactory 再把它织进代理对象。</text>
+<text x="48" y="635" font-size="10.5" fill="#495057">打假：@Aspect 不是 Advisor，AutoProxyCreator 会把它解析成 Advisor 列表；只有方法执行连接点。</text>
+</svg>

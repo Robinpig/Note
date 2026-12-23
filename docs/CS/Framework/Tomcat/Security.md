@@ -30,13 +30,13 @@ for (SecurityConstraint constraint : webxml.getSecurityConstraints()) {
 }
 ```
 
-`CAT/startup/ContextConfig.java` 里，`**`（`ROLE_ALL_AUTHENTICATED_USERS`）在应用自己声明了同名角色时会被降级成普通角色名，这是 `treatAllAuthenticatedUsersAsApplicationRole()` 存在的原因。
+两个角色通配符容易看混：`"*"`（`ROLE_ALL_ROLES`）表示所有角色，`"**"`（`ROLE_ALL_AUTHENTICATED_USERS`）表示所有已认证用户，两者都在 `util/descriptor/web/SecurityConstraint.java` 里定义。`ContextConfig` 里，`**` 在应用自己声明了同名角色时会被降级成普通角色名，这是 `treatAllAuthenticatedUsersAsApplicationRole()` 存在的原因。
 
-注解路径独立于 web.xml：`applicationAnnotationsConfig()`（由 `configureStart()` 在调用）→ `WebAnnotationSet.loadApplicationAnnotations()`（`CAT/startup/WebAnnotationSet.java`）→ `@ServletSecurity` 转成 `ServletSecurityElement` 后交给 `context.addServletSecurity(...)`。`CAT/core/StandardContext.java` 里的实现按 URL pattern 逐个比对：只要该 pattern 上已有 `isFromDescriptor()` 为真的集合就判定冲突并跳过（同一 pattern 不允许描述符与注解混用），否则先删掉注解来源的旧 pattern 再装换后的新约束（`SecurityConstraint.createConstraints`，`CAT/core/StandardContext.java`）。`@DeclareRoles` 与 `@RunAs` 分别落在 `WebAnnotationSet.java` 与 。
+注解路径独立于 web.xml：`applicationAnnotationsConfig()`（由 `configureStart()` 在调用）→ `WebAnnotationSet.loadApplicationAnnotations()`（`CAT/startup/WebAnnotationSet.java`）→ `@ServletSecurity` 转成 `ServletSecurityElement` 后交给 `context.addServletSecurity(...)`。`CAT/core/StandardContext.java` 里的实现按 URL pattern 逐个比对：只要该 pattern 上已有 `isFromDescriptor()` 为真的集合就判定冲突并跳过（同一 pattern 不允许描述符与注解混用），否则先删掉注解来源的旧 pattern 再装换后的新约束（`SecurityConstraint.createConstraints`，`CAT/core/StandardContext.java`）。`@DeclareRoles` 在这一层直接展开成 Context 的角色表，`@RunAs` 则记进 `LoginConfig`，真正生效要等 `run-as` 的 principal 被 Realm 认出来。
 
 约束解析完，`validateSecurityConstraints()` 那一段（`CAT/startup/ContextConfig.java`）会把约束里引用到、但 `<security-role>` 没声明的角色名补成 Context 角色，`run-as` 与 `security-role-ref` 的 link 目标同样纳入检查。
 
-最后 `authenticatorConfig()`（`CAT/startup/ContextConfig.java`）按 `login-config` 的 `auth-method` 自动装 Valve：映射表是 `CAT/startup/Authenticators.properties`（ 加载），没有 Realm 直接报 `contextConfig.missingRealm` 并让部署失败。
+最后 `authenticatorConfig()`（`CAT/startup/ContextConfig.java`）按 `login-config` 的 `auth-method` 自动装 Valve：映射表不是外部配置文件，而是 `ContextConfig` 从**类路径**读的 `org/apache/catalina/startup/Authenticators.properties`（打在 `tomcat-catalina` jar 里），想换默认实现只能改 `customAuthenticators`。没有 Realm 直接报 `contextConfig.missingRealm` 并让部署失败。
 
 | auth-method | Authenticator 实现 |
 | :--- | :--- |
@@ -57,12 +57,12 @@ Authenticator 只负责「按 auth-method 把客户端凭据取出来」，取�
 
 `RealmBase.findSecurityConstraints()`（`CAT/realm/RealmBase.java`）按四轮匹配挑出适用约束，先命中先返回：
 
-| 轮次 | 模式形态 | 位置 | 要点 |
-| :--- | :--- | :--- | :--- |
-| 1 | 精确路径 |  | 空 pattern 特判为 Context 根 |
-| 2 | `/xxx/*` 前缀 |  | 取**最长**匹配，更长者会清空已收集结果 |
-| 3 | `*.ext` 扩展名 |  | 点后缀长度必须与 pattern 一致 |
-| 4 | `/` |  | 命中即收集，不再校验 HTTP method |
+| 轮次 | 模式形态 | 要点 |
+| :--- | :--- | :--- |
+| 1 | 精确路径 | 空 pattern 特判为 Context 根 |
+| 2 | `/xxx/*` 前缀 | 取**最长**匹配，更长者会清空已收集结果 |
+| 3 | `*.ext` 扩展名 | 点后缀长度必须与 pattern 一致 |
+| 4 | `/` | 命中即收集，不再校验 HTTP method |
 
 第 4 轮不查 method 是刻意的，但也是坑：给 `/` 加 `user-data-constraint` 等于对全部方法生效。
 
@@ -80,9 +80,64 @@ Realm 的选取是就近原则：`CAT/core/ContainerBase.java` 的 `getRealm()` 
 | `NullRealm` | 永远返回 null，作为未配置 Realm 时的兜底 |
 | `AuthenticatedUserRealm` | 只按用户名造 `GenericPrincipal`，不校验凭据，配 NonLogin 之外的 Authenticator 不安全 |
 
+## Stacking Realms
+
+单个 Realm 只解决「凭据存哪」，多 Realm 才解决「凭据存好几处怎么办」「怎么防爆破」。Tomcat 只提供两种组合器，且它们的位置不能互换。
+
+<div style="text-align: center;">
+
+![Realm 的嵌套与认证路径](./img/realm-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 左边是 server.xml 的嵌套形态（外层 setRealm、内层 addRealm），右边是同一次认证依次经过的四个环节；底部两块注是顺序写反的后果与两个容易漏的默认值。</p>
+
+### CombinedRealm asks in order
+
+`CombinedRealm` 的语义很朴素：`addRealm()` 只是往 `List` 里加，认证时按配置顺序逐个问，**第一个返回非 null 的 principal 胜出**：
+
+```java
+// java/org/apache/catalina/realm/CombinedRealm.java
+for (Realm realm : realms) {
+    principal = realm.authenticate(username, credentials);
+    if (principal != null) {
+        return principal;
+    }
+}
+```
+
+由此得出三条硬约束：
+
+1. **用户名必须全局唯一**。同一个用户名在两个 Realm 里角色不同时，命中哪个只取决于书写顺序，权限会随机漂移；
+2. **顺序就是优先级**，没有「更具体优先」之类的额外规则；
+3. **子 Realm 启动失败会被静默摘掉**——`startInternal()` 里 `catch (LifecycleException)` 之后 `iter.remove()` 并打一条 `combinedRealm.realmStartFail`。LDAP 挂了、本地 `tomcat-users.xml` 还能登录，就是这个机制在兜；反过来「配了 LDAP 却走了本地库」，第一现场也在启动日志里那条 error。
+
+还有一个容易被忽略的细节：`CombinedRealm` 自己不持有口令散列算法。子 Realm 的 handler 可能各不相同（LDAP 不校验、数据库用 SHA-256），所以没有显式配置时它会装一个 `CombinedRealmCredentialHandler`，把 digest 类校验转发给嵌套 Realm 各自的 handler。
+
+### LockOutRealm must be outermost
+
+`LockOutRealm` 继承 `CombinedRealm`，做的事只有一件：把六个 `authenticate(...)` 重载全部套上 `filterLockedAccounts()`——先查失败记录，锁住就直接返回 `null`，不往下问。
+
+判断条件在源码里是连在一起的两个 AND：
+
+```java
+// java/org/apache/catalina/realm/LockOutRealm.java
+return lockRecord.getFailures() >= failureCount &&
+        (System.currentTimeMillis() - lockRecord.getLastFailureTime()) / 1000 < lockOutTime;
+```
+
+`failureCount` 默认 **5**、`lockOutTime` 默认 **300** 秒，且 `caseSensitive` 默认 **false**——`Admin` 与 `admin` 共用同一份计数，这一点在「明明只试了两次就被锁」时经常被忽略。
+
+失败记录存在 `failedUsers`（一个重写了 `removeEldestEntry` 的 `LinkedHashMap`）：条目超过 `cacheRemovalWarningTime`（默认 **3600** 秒）没更新就会被移除，同时打一条 warning。所以它**不是**无限增长的内存泄漏点，但也意味着「一年前失败过 4 次」的记录早已不在。
+
+位置是唯一的硬要求：**`LockOutRealm` 必须在最外层**。写成 `CombinedRealm` 包 `LockOutRealm` 时，只有被包住的那一个 Realm 的失败被计数，外层 Realm 的拒绝不累计，爆破永远锁不住；而 `LockOutRealm` 包 `CombinedRealm` 才能覆盖所有子 Realm。
+
+最后区分一下职责边界：`LockOutRealm` 按**用户名**计数，按 IP 限流是 `RateLimitFilter`（见 [Filters](/docs/CS/Framework/Tomcat/Filters.md?id=rate-limiting)），二者不重叠、也不互相兜底——被爆破的是「一个账号被猜」还是「一台机器在扫」，用的是两套配置。
+
+
 ## AuthenticatorBase.invoke chain
 
-`CAT/authenticator/AuthenticatorBase.java` 起，一条请求依次经过下面几步（行号均为该方法内）：
+一条请求进入 `AuthenticatorBase.invoke()` 之后按固定顺序过下面几步，任何一步 `return` 都不会再回到链上：
 
 ```java
 // Have we got a cached authenticated Principal to record?
@@ -101,9 +156,37 @@ if (cache) {
 2. `realm.findSecurityConstraints(request, context)`取约束。
 3. `getJaspicContextState()`：只要 Context 配了 JASPIC，`authRequired` 无条件为真，即使没有任何安全约束。
 4. 无约束且未开 `preemptiveAuthentication` 且不需要认证 → 直接 `getNext().invoke()` 放行。
-5. `disableCaching()`（、实现 ）给受约束资源加 `Pragma: No-cache` 或 `Cache-Control: private`；`securePagesWithPragma` 默认已是 false。
+5. `disableCaching()` 给受约束资源加 `Cache-Control: private`（`securePagesWithPragma` 默认已是 false，不再发 `Pragma: No-cache`）。
 6. `checkUserDataConstraints()`→ `RealmBase.hasUserDataPermission()`（`CAT/realm/RealmBase.java`）执行 `transport-guarantee`：非 secure 请求先问 `redirectPort`，`<=0` 直接 403，否则按 `transportGuaranteeRedirectStatus` 重定向，默认 302。
 7. 扫一遍约束算出 `hasAuthConstraint`：只有 `auth-constraint` 存在且列了角色（或 `allRoles` / `authenticatedUsers`）才算需要身份。
+
+这段扫描的语义比描述更严：它**要求所有命中的约束都需要身份**，只要有任意一条不需要，就把 `hasAuthConstraint` 否掉：
+
+```java
+// authenticator/AuthenticatorBase.java
+boolean hasAuthConstraint = false;
+if (constraints != null) {
+    hasAuthConstraint = true;
+    for (int i = 0; i < constraints.length && hasAuthConstraint; i++) {
+        if (constraints[i].getAllRoles() || constraints[i].getAuthenticatedUsers()) {
+            // NO-OP - has hasAuthConstraint
+        } else if (!constraints[i].getAuthConstraint()) {
+            hasAuthConstraint = false;
+        } else {
+            String[] roles = constraints[i].findAuthRoles();
+            if (roles == null || roles.length == 0) {
+                hasAuthConstraint = false;
+            }
+        }
+    }
+}
+
+if (!authRequired && hasAuthConstraint) {
+    authRequired = true;
+}
+```
+
+所以「同一个 URL 既有需要角色的约束、又有一条不带 `auth-constraint` 的约束」时，认证**不会**触发，`hasAuthConstraint` 直接是 false——这和很多人「加了约束就会要求登录」的直觉相反。
 8. `allowCorsPreflightBypass(request)`：`allowCorsPreflight` 取 `NEVER`/`FILTER`/`ALWAYS`（默认 `NEVER`），OPTIONS 预检可在认证前放行。
 9. `authRequired` 为真时走 `doAuthenticateExtended()`，基类只是包一层 `doAuthenticate()`；返回值三态见 `AuthenticationResult`，`PASSED_CONSTRAINTS_NEED_REFRESH` 会重算约束、重做缓存禁用与用户数据约束检查。
 10. 有约束则 `realm.hasResourcePermission(...)`做角色判定。
@@ -115,11 +198,7 @@ if (cache) {
 
 </div>
 
-<p style="text-align: center;">
-图 1. 认证链的判据顺序：先看约束、再看已认证状态，最后才决定 401 还是 403。
-</p>
-
-图读法：左列是 `invoke` 里的判据顺序，右列是按「谁产生这个状态码」分类。
+<p style="text-align: center;">图 2. 认证链的判据顺序：先看约束、再看已认证状态，最后才决定 401 还是 403；左列是 invoke 里的判据顺序，右列按「谁产生这个状态码」分类。</p>
 
 > [!TIP]
 > 没配任何 `auth-constraint` 时认证根本不会发生，除非开了 `preemptiveAuthentication` 或配了 JASPIC。
@@ -225,6 +304,8 @@ Realm 侧 `RealmBase.authenticate(X509Certificate[])`（`CAT/realm/RealmBase.jav
 | 改密后旧散列无法校验 | 单一 handler 只认自己格式，需 `NestedCredentialHandler` | `CAT/realm/NestedCredentialHandler.java` |
 | DIGEST 换算法后部分客户端失败 | 服务端会发多条 `WWW-Authenticate`，旧客户端只认 MD5 | `CAT/authenticator/DigestAuthenticator.java` |
 | 会话固定防护误伤 | `SESSION_ID_NOTE` 与 `changeSessionIdOnAuthentication` 联动 | `CAT/authenticator/FormAuthenticator.java` |
+| 爆破怎么试都锁不住 | `LockOutRealm` 被写在 `CombinedRealm` 里面，外层 Realm 的失败不计数 | `CAT/realm/LockOutRealm.java` |
+| 只试两次就被锁 / 换个大小写又能试 | `caseSensitive` 默认 false，`Admin` 与 `admin` 共用计数 | `CAT/realm/LockOutRealm.java` |
 
 `Authenticator` 与框架自身安全层（如 Spring Security 的过滤器链）是两套并行机制：容器认证发生在进入 Servlet 之前，框架认证发生在过滤器链内，二者对 `isUserInRole`、`authenticate()` 的语义并不等价，选型时只保留一层为主。
 

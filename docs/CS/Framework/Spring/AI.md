@@ -11,6 +11,14 @@ Spring AI 解决了 AI 集成的根本难题：将企业数据和 API 与 AI 模
 
 设计思路与 Spring 一贯的抽象哲学一致：`ChatModel` 之于大模型，如同 `JdbcTemplate` 之于数据库——统一接口屏蔽厂商差异（OpenAI、Anthropic、Ollama、DeepSeek 等各有 starter），可移植的 prompt 与 options 配置不绑定具体供应商。
 
+<div style="text-align: center;">
+
+![Spring AI ChatClient 调用链与扩展点](img/ai-chatclient-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring AI ChatClient 调用链与扩展点：上方是 ChatClient → Advisor Chain → ChatModel 的核心链路，中部是记忆 / RAG / Tool Calling 三类 Advisor 扩展点，下方是结构化输出、可观测性以及成本与安全边界。</p>
+
 ## Core Concepts
 
 | 概念 | 职责 |

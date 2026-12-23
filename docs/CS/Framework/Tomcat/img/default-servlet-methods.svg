@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="560" viewBox="0 0 820 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="41" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="820" height="560" fill="#ffffff"/>
+
+  <text x="410" y="30" text-anchor="middle" font-size="18" fill="#1F2A3A">六种方法各自的闸门与状态码</text>
+  <text x="410" y="52" text-anchor="middle" font-size="11" fill="#566270">GET 与 HEAD 走同一条资源路径；POST 看开关和 dispatch type；PUT 与 DELETE 先过 readOnly 双闸；OPTIONS 只回 Allow</text>
+
+  <rect x="30" y="70" width="760" height="56" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="52" y="94" font-size="12" fill="#1F2A3A">GET → doGet → serveResource(content = true)</text>
+  <text x="52" y="114" font-size="11" fill="#566270">200 全量 · 206 区间 · 304 条件命中 · 404 不存在 · 403 存在但不可读</text>
+
+  <rect x="30" y="134" width="760" height="56" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="52" y="158" font-size="12" fill="#1F2A3A">HEAD → doHead（content 只有 include 时才为 true）</text>
+  <text x="52" y="178" font-size="11" fill="#566270">状态码与 GET 完全一致，只是不写 body；include 时必须写，否则被包含页的长度算错</text>
+
+  <rect x="30" y="198" width="760" height="56" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="52" y="222" font-size="12" fill="#1F2A3A">POST → allowPostAsGet ? 当 GET : 看 dispatch type</text>
+  <text x="52" y="242" font-size="11" fill="#566270">REQUEST / ASYNC 直接 POST → 405 带 Allow；FORWARD / INCLUDE / ERROR → 当 GET 处理</text>
+
+  <rect x="30" y="262" width="760" height="56" rx="10" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="52" y="286" font-size="12" fill="#1F2A3A">PUT → readOnly 双闸 → 带 Content-Range 走部分写</text>
+  <text x="52" y="306" font-size="11" fill="#566270">201 新建 · 204 覆盖 · 409 写失败 · 400 头写坏或禁用部分写 · 405 只读 · 412 前置条件不满足</text>
+
+  <rect x="30" y="326" width="760" height="56" rx="10" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="52" y="350" font-size="12" fill="#1F2A3A">DELETE → readOnly 双闸 → 先过 If-Match / If-Unmodified-Since</text>
+  <text x="52" y="370" font-size="11" fill="#566270">204 删除成功 · 404 本来就不存在 · 405 存在但删不掉 · 412 前置条件不满足</text>
+
+  <rect x="30" y="390" width="760" height="56" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="52" y="414" font-size="12" fill="#1F2A3A">OPTIONS → doOptions 只写 Allow</text>
+  <text x="52" y="434" font-size="11" fill="#566270">200，Allow: OPTIONS, GET, HEAD[, POST][, PUT, DELETE][, TRACE]；405 也带同一个 Allow</text>
+
+  <rect x="30" y="462" width="760" height="66" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="410" y="486" text-anchor="middle" font-size="12" fill="#1F2A3A">service() 先看 dispatch type</text>
+  <text x="410" y="508" text-anchor="middle" font-size="11" fill="#566270">ERROR 派发一律按 GET 走，所以错误页指向静态图片时，原始请求是 POST 也照样能出图。</text>
+</svg>

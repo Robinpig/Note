@@ -19,6 +19,14 @@ Tomcat 是少数在同一个三年窗口里同时改动了**四件事**的基础
 | 10.1.x | 11+ | Servlet 6.0 / JSP 3.1 / EL 5.0（Jakarta EE 10） | **`jakarta.*`** | NIO / NIO2（**APR-native 下线**） | 迁移目标代：换包名 + 换 Java 基线，应用侧改动最大 |
 | 11.0.x | **17+** | Servlet 6.1 / Pages 4.0 / EL 6.0 / WebSocket 2.2 / Authentication 3.1 / Annotations 3.0（Jakarta EE 11） | `jakarta.*` | NIO / NIO2（纯 Java + JSSE/Java 自带 TLS） | **SecurityManager 支持整体移除**；push 移除；默认值继续收紧 |
 
+<div style="text-align: center;">
+
+![四条版本线的坐标矩阵](./img/version-matrix.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 四条版本线 × 五件同时改了的事：橙色列是 Jakarta 的迁移目标代，红色列是本页基线；只有第一行「命名空间」没有兼容模式。</p>
+
 维护状态（哪条线还在收 CVE、哪条已 EOL）**不写死在本页**，以官方 [Apache Tomcat Downloads](https://tomcat.apache.org/download.cgi) 为准（该页按版本线列出当前推荐版本）；spec 与版本线的对应关系以 [Which Version Do You Want?](https://tomcat.apache.org/whichversion.html) 为准。这两页会随发布节奏更新，抄进笔记必然过时。
 
 Java 基线与 EE 代次的对应（17 / Servlet 6.1 / Pages 4.0 / EL 6.0 / WebSocket 2.2 / Authentication 3.1 / Annotations 3.0）来自官方版本映射页，与镜像目录 `tomcat-*-11.0.26` 一致。
@@ -138,6 +146,14 @@ curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class
 | **常量或名字还在**，消费方没了 | 语义已死，名字是残留 | `FrameType.PUSH_PROMISE` 还在，但没有任何 push 实现；`AprLifecycleListener` 还在，但不再注册 connector | 最容易写错的一档：搜到符号就以为能力还在 |
 | 属性名不变、**默认值变了** | 静默行为变更 | `maxParameterCount` 1000、`maxConnections` 8192 | 不报错、不失败，只在高负载或大批量参数时丢数据 |
 
+<div style="text-align: center;">
+
+![零命中的三种读法](./img/zero-hit-reading.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 「grep 不到」的三种含义按两个问题依次分流：先问符号在不在，再问还有没有人消费它；最右一档最危险——不报错，只丢数据。</p>
+
 反过来也成立：**存在 ≠ 仍是原语义**。同一份镜像里 `minSpareThreads` 的字段还在，但围绕它的 `prestartminSpareThreads` 开关已消失——预热线程改由构造函数无条件执行，而 `setMinSpareThreads` 仍会转调 `setCorePoolSize`。查「这个属性还能不能配」时，要看 setter 是否还有调用方，而不是字段是否存在。
 
 ### Writing conventions for this subtree
@@ -148,9 +164,9 @@ curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class
 
 ## Known drift in this vault
 
-本表是本文对子树的直接贡献：**读下列笔记时把右列当作现状**。表中每一条旧说法都按给出的行号定位过，右列与「证据」均由 11.0.26 镜像逐条 grep 复核。
+下表的作用不是「给笔记打折」，而是**记录那些已经消失、改名或默认值变了的符号**——按旧资料去搜这些名字会扑空，按旧类图去反射会拿到 `NoClassDefFoundError`。左列的旧说法**已在对应笔记里就地改掉**（本库各篇均按 11.0.26 校准），右列是当前源码里的现状；保留左列只为让下一次版本跳动时知道该重查哪几句。表中每一条都按 11.0.26 镜像逐条 grep 复核过，不写行号。
 
-| 位置 | 笔记里的说法 | 11.0.26 现实 | 证据 |
+| 笔记 | 旧说法（已在本库修正） | 11.0.26 现实 | 证据 |
 | :-- | :-- | :-- | :-- |
 | [Connector.md](/docs/CS/Framework/Tomcat/Connector.md)（旧稿） | `class NioEndpoint extends AbstractJsseEndpoint<NioChannel,SocketChannel>` | 父类是 `AbstractNetworkChannelEndpoint<NioChannel,SocketChannel>`；`AbstractJsseEndpoint` 类已不存在 | `util/net/NioEndpoint.java`；全树零命中 |
 | Connector.md（旧稿） | `LimitLatch maxConnection = 10000` | `maxConnections` 默认 **8192**（`8 * 1024`）；10000 那个值属于已删的 APR 时代默认 | `util/net/AbstractEndpoint.java` |
@@ -169,6 +185,9 @@ curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class
 | 访问日志字段说明 | `%D` 是「处理耗时，毫秒」 | 类注释与实现都是**微秒**（`ElapsedTimeElement.Style.MICROSECONDS`）；毫秒级看 `%F`（到响应提交）或 `%T`（秒） | `valves/AbstractAccessLogValve.java` 的令牌注释与 `case 'D'` / `case 'F'` 分支 |
 | [Cluster.md](/docs/CS/Framework/Tomcat/Cluster.md)（旧稿） | `Manager` 上有 `replicationMode`，取值 `DATAGRAM` / `POOL` / `SYNC` | 源码中**不存在 `ReplicationMode` 枚举**；`ReplicationTransmitter` 默认持有 `new PooledParallelSender()`，换的是 `<Sender className>` 与 `channelSendOptions` 位 | `catalina/tribes/transport/ReplicationTransmitter.java`；`enum ReplicationMode` 零命中 |
 | [Container.md](/docs/CS/Framework/Tomcat/Container.md)（旧稿） | `deployXML="false"` 等于「忽略 `META-INF/context.xml`」 | war 内带该文件时是**拒绝部署**并记 error（`hostConfig.deployDescriptor.blocked`），因为里面可能有安全配置；外部 `<app>.xml` 则还受 `unpackWARs` 与 war/目录时间戳的三联合判断约束 | `catalina/startup/HostConfig.java` 的 `!deployThisXML && xmlInWar` 分支与 `useXml` 判断 |
+
+| [Session.md](/docs/CS/Framework/Tomcat/Session.md)（旧稿） | `PersistentManager` 换出到 `JDBCStore`（自带 `driverClassName` / `url`） | 11 里类名是 `DataSourceStore`，`JDBCStore` 零命中；它按 `dataSourceName` 从 JNDI 取 `DataSource`，连接配置交给资源定义 | `catalina/session/` 目录、`DataSourceStore.java` 的 `setDataSourceName()` 与 `javax.naming` import |
+| 各类安全加固文（非本库） | 用 `RemoteAddrFilter` / `RemoteAddrValve` 配正则白名单 | 11.0.13 起两者标记弃用（12 移除），替代者是 `RemoteCIDRFilter` / `RemoteCIDRValve`；`allow` / `deny` 收 CIDR 而非正则 | `filters/RemoteAddrFilter.java` 的 `@deprecated`、`filters/RemoteCIDRFilter.java`、`util/NetMaskSet.java` |
 
 另有两条「本库暂无、但补笔记时别按旧资料加回来」的符号：`AbstractJsseEndpoint`（父类已被 `AbstractNetworkChannelEndpoint` 取代）与 `SelectorPool`（整体删除，旧类图里它是 NIO 阻塞读复用 selector 的关键部件）。当前 Tomcat 子树没有引用它们，列出只为防回归。
 

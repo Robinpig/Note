@@ -14,7 +14,7 @@
 | 统一 `Lifecycle` 接口 + 状态机 | 组件树按状态递归启停，热部署 = 销毁并重建子树，而不是重启进程 |
 
 > [!NOTE]
-> **基线：11.0.26（Tomcat 11，Java 17+，Servlet 6.1 / Pages 4.0 / EL 6.0 / WebSocket 2.2）。** 全子树 23 篇的源码引证都已按这一版校准：路径相对 `java/` 根、不标行号，默认值取 `conf/` 与源码字段而非旧文档。已经消失或改名的符号（`AbstractJsseEndpoint`、`aprEndpoint`、`prestartminSpareThreads` 之类）集中在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 的 Known drift 表，照旧资料 grep 扑空时先去那里。涉及**历史**的表述（「某版本移除了 X」）按当时版本原样记录，不随基线改写。
+> **基线：11.0.26（Tomcat 11，Java 17+，Servlet 6.1 / Pages 4.0 / EL 6.0 / WebSocket 2.2）。** 全子树的源码引证都已按这一版校准：路径相对 `java/` 根、不标行号，默认值取 `conf/` 与源码字段而非旧文档。已经消失或改名的符号（`AbstractJsseEndpoint`、`aprEndpoint`、`prestartminSpareThreads` 之类）集中在 [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 的 Known drift 表，照旧资料 grep 扑空时先去那里。涉及**历史**的表述（「某版本移除了 X」）按当时版本原样记录，不随基线改写。
 
 读之前先校准几处直觉，每条都在下文或专题页里有出处：
 
@@ -86,9 +86,7 @@ Catalina 由两半组成：**Connector** 负责把字节变成 `Request`，**Con
 
 </div>
 
-<p style="text-align: center;">
-图 1. Catalina 的两半与 Adapter 缝：三行是「启动链 → 两个模块 → 缝合点」，行内从左到右；第三行那条缝不是可选层，所有请求都得经过它。
-</p>
+<p style="text-align: center;">图 1. Catalina 的两半与 Adapter 缝：三行是「启动链 → 两个模块 → 缝合点」，行内从左到右；第三行那条缝不是可选层，所有请求都得经过它。</p>
 
 > [!TIP]
 > Connector 不负责「把请求交给容器」，它只交到 `Adapter`；进了 Engine 之后与 connector 再无关系。
@@ -101,9 +99,7 @@ Catalina 由两半组成：**Connector** 负责把字节变成 `Request`，**Con
 
 </div>
 
-<p style="text-align: center;">
-图 2. Tomcat 的对象归属：上下是持有关系，左右是两套机制；两列之间没有箭头，因为它们只在 Adapter 处相遇。最下面那行说明 Mapper 与容器树平行。
-</p>
+<p style="text-align: center;">图 2. Tomcat 的对象归属：上下是持有关系，左右是两套机制；两列之间没有箭头，因为它们只在 Adapter 处相遇。最下面那行说明 Mapper 与容器树平行。</p>
 
 ### Server and Service
 
@@ -158,9 +154,7 @@ public interface Container extends Lifecycle {
 
 </div>
 
-<p style="text-align: center;">
-图 3. 容器四层与各自的约束：从上到下是「接口 → 基类 → 四个实现 → 两类例外」，最后两行不是容器，而是最容易被误认成容器的东西。
-</p>
+<p style="text-align: center;">图 3. 容器四层与各自的约束：从上到下是「接口 → 基类 → 四个实现 → 两类例外」，最后两行不是容器，而是最容易被误认成容器的东西。</p>
 
 > [!TIP]
 > 跨级 addChild 一律抛异常；StandardContext 重写启停且不回调 super，所以它那层的 startStopThreads 实际不起作用。
@@ -206,9 +200,7 @@ valve 和 servlet 的 `Filter` 长得很像（都能改 request/response、都�
 
 </div>
 
-<p style="text-align: center;">
-图 4. 一次请求的三条线程：左列自上而下是一条连接的完整生命周期，右列只回答「此刻在哪条线程上」。两者是并行的两个视角，不是两条流程。
-</p>
+<p style="text-align: center;">图 4. 一次请求的三条线程：左列自上而下是一条连接的完整生命周期，右列只回答「此刻在哪条线程上」。两者是并行的两个视角，不是两条流程。</p>
 
 1. **accept**：`Acceptor` 线程从 `ServerSocketChannel` 取连接，`setSocketOptions()` 把它包装成 `NioChannel` + `SocketWrapper` 并注册到 `Poller`。能不能收进来由 `maxConnections`（默认 8192，`LimitLatch`）与 `acceptCount`（backlog，默认 100）两道闸决定。→ [Connector](/docs/CS/Framework/Tomcat/Connector.md)
 
@@ -236,9 +228,7 @@ valve 和 servlet 的 `Filter` 长得很像（都能改 request/response、都�
 
 </div>
 
-<p style="text-align: center;">
-图 5. 异步 Servlet 的线程与对象：左列是一条异步请求的时间顺序，右列是源码里三个容易漏掉的判断点。
-</p>
+<p style="text-align: center;">图 5. 异步 Servlet 的线程与对象：左列是一条异步请求的时间顺序，右列是源码里三个容易漏掉的判断点。</p>
 
 三个容易漏掉的判断点里最隐蔽的一个：`complete()` 返回之后仍可能有一帧数据在途，收尾工作由 `asyncDispatch` 的 `finally` 做，而不是在 `complete()` 里一次清完。
 
@@ -270,9 +260,9 @@ Tomcat 自带 JULI（`org.apache.juli`）。它不是「又一个 log4j」，而
 
 ### Static Resources
 
-`DefaultServlet` 是 `/` 的默认映射，也是第 6 步里那个「最后 `servlet.service()`」的默认实现：条件请求（`If-None-Match` 弱比较、`If-Modified-Since` → 304）、Range、目录列表，以及一层可配置的静态资源缓存（`cachingAllowed` 默认开、`cacheMaxSize` 默认 10240 KB、`cacheTtl` 默认 5000 ms）。缓存挂在 `StandardRoot` 上而不是 servlet 上，所以运行期用 JMX 改就即时生效。
+`DefaultServlet` 是 `/` 的默认映射，也是第 6 步里那个「最后 `servlet.service()`」的默认实现（servlet 层的完整讲解见 [Servlet](/docs/CS/Framework/Tomcat/Servlet.md)）：条件请求（`If-None-Match` 弱比较、`If-Modified-Since` → 304）、Range、目录列表，以及一层可配置的静态资源缓存（`cachingAllowed` 默认开、`cacheMaxSize` 默认 10240 KB、`cacheTtl` 默认 5000 ms）。缓存挂在 `StandardRoot` 上而不是 servlet 上，所以运行期用 JMX 改就即时生效。
 
-四条条件请求的判定顺序、`cacheObjectMaxSize` 与 `cacheMaxSize` 的联动、以及为什么生产环境通常让前置代理顶住静态流量，见 [DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md)。
+四条条件请求的判定顺序、`cacheObjectMaxSize` 与 `cacheMaxSize` 的联动、以及为什么生产环境通常让前置代理顶住静态流量，见 [Servlet](/docs/CS/Framework/Tomcat/Servlet.md?id=defaultservlet)。
 
 ### Object Pools
 
@@ -295,9 +285,7 @@ Tomcat 自带 JULI（`org.apache.juli`）。它不是「又一个 log4j」，而
 
 </div>
 
-<p style="text-align: center;">
-图 6. 一道连接要过三道闸：三个数各管一段——acceptCount 是内核队列、maxConnections 是已接受连接上限、maxThreads 是同时干活的线程数。满了之后的后果完全不同，所以「慢」要先分清是连不进来还是进来了不干活。
-</p>
+<p style="text-align: center;">图 6. 一道连接要过三道闸：三个数各管一段——acceptCount 是内核队列、maxConnections 是已接受连接上限、maxThreads 是同时干活的线程数。满了之后的后果完全不同，所以「慢」要先分清是连不进来还是进来了不干活。</p>
 
 - `connectionTimeout` 默认 20s，`keepAliveTimeout` 不写就继承它；反代后面建议显式给短值，避免连接堆在 Tomcat 侧
 - 虚拟线程：`useVirtualThreads="true"`（Java 21+，10.1.10 起提供 `StandardVirtualThreadExecutor`）会让 `maxThreads`、`TaskQueue`、`maxQueueSize` 全部失效，但 `maxConnections` 与 `LimitLatch` 仍然有效；用 jstack 里的 `-virt-` 线程名确认真的生效
@@ -350,7 +338,38 @@ export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.ssl=false"
 export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.authenticate=false"
 ```
 
-`Connector`、`Executor`、`Context`、`StandardRoot` 都是 MBean，连接数、线程池、Session 数、静态缓存都能直接读。关掉 `authenticate` 只适合隔离网络里的临时排障——它等于把整个 JVM 交给任何能连上 9001 的人。
+关掉 `authenticate` 只适合隔离网络里的临时排障——它等于把整个 JVM 交给任何能连上 9001 的人。
+
+**命名规则**：Tomcat 的 ObjectName 是「域 + type + key properties」，容器层级直接编码在 key 里：
+
+```text
+Catalina:type=Server
+Catalina:type=Service
+Catalina:type=Connector,port=8080
+Catalina:type=Executor,name=tomcatThreadPool
+Catalina:type=Context,host=localhost,context=/app
+Catalina:type=Manager,host=localhost,context=/app
+Catalina:type=Wrapper,host=localhost,context=/app,name=dispatcher
+```
+
+几个容易找错的点：根应用的 `context` 是 `/` 而不是空；`Wrapper` 的 `name` 是 `servlet-name`（`web.xml` 里的那个），不是类名；`Manager` 挂在 Context 下，所以没配 `<Manager>` 时它用的是默认实现，但 MBean 依然在。
+
+指标不在于多，而在于每读一个就知道该去看哪一层：
+
+| 想回答的问题 | MBean type | 关键属性 | 读不懂时对应哪一层 |
+| :-- | :-- | :-- | :-- |
+| 线程是不是打满了 | `Executor` | `poolSize`、`activeCount`、`largestPoolSize`、`queueSize`、`maxThreads` | Endpoint 与线程池（`threads.md`） |
+| 哪个 servlet 在拖 | `Wrapper` | `processingTime`、`maxTime`、`loadTime`、`errorCount`、`countAllocated` | Container 与 Pipeline |
+| 会话是不是在涨 | `Manager` | `sessionCounter`、`activeSessions`、`expiredSessions`、`rejectedSessions`、`maxActive` | Session 过期与持久化（`Session.md`） |
+| 静态缓存生效了没 | `WebResourceRoot` | `cacheMaxSize`、`cacheObjectMaxSize`、`cacheTtl`、`cacheStrategy` | 资源层（`Servlet.md`） |
+
+三个读数陷阱：
+
+- `processingTime` 是**累计毫秒**，单看没意义，要隔一段时间采两次做差；`maxTime` 是历史峰值且永不回落，重启才会清零；
+- `countAllocated` 是「分配出去的请求数」，与 `processingTime` 相除才是平均耗时——直接拿 `processingTime` 除以时间会算出荒谬的数字；
+- `activeSessions` 只算还没过期的，`expiredSessions` 只统计被后台线程清理掉的；两者对不上时看 `rejectedSessions`，它统计的是「因为 `maxActiveSessions` 上限而没建成的新会话」。
+
+还有一项**读不到**：QPS 与累计请求数。`Connector` 和 `AbstractProtocol` 都不维护 `requestCount` 这样的计数器，想要请求量只能靠 access log 聚合，或者自己在 filter 里埋点——这也是为什么线上排查通常先看 access log、再看 JMX。
 
 ## Common Pitfalls
 
@@ -419,6 +438,7 @@ export CATALINA_OPTS="${CATALINA_OPTS} -agentlib:jdwp=transport=dt_socket,server
 | HTTP/2 server push 移除（`PushBuilder`） | 11.0 | [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md) |
 | `maxParameterCount` 等默认值收紧 | 11.0 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) |
 | 传输层只剩 JSSE 与 OpenSSL 两条实现路线 | 11.0 | [TLS](/docs/CS/Framework/Tomcat/TLS.md) |
+| `RateLimitFilter`（按 remoteAddr 计数的 429 限流） | 11.0 | [Filters](/docs/CS/Framework/Tomcat/Filters.md) |
 
 ## Ecosystem
 
@@ -438,15 +458,21 @@ export CATALINA_OPTS="${CATALINA_OPTS} -agentlib:jdwp=transport=dt_socket,server
 
 `Connector` 与 `Container` 是同一棵树的两半，两侧都有源码级专篇。请求怎么进来、连接与线程怎么排，是 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 的范围；四件套的父子关系、子容器生命周期如何递归、名字到容器的两套解析、后台处理线程的调度拓扑，是 [Container](/docs/CS/Framework/Tomcat/Container.md) 的范围。紧接着的问题是「请求进了 Context 之后依次经过谁」，那是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 的范围：Pipeline 的装配语义（只能插到 basic 之前、无前插 API）与 30 多个内置 Valve 各自解决什么。中间还夹着一层容易被跳过的东西——`Mapper` 怎么把 URL 算成 Host / Context / Wrapper 三级映射，规则与优先级见 [Mapper](/docs/CS/Framework/Tomcat/Mapper.md)。
 
+映射之后是最终的处理者：servlet 从哪来（`web.xml` / 注解 / 编程式三条路）、实例怎么被造与回收、filter 链怎么两遍匹配装起来、forward / include / async 各自改了什么，见 [Servlet](/docs/CS/Framework/Tomcat/Servlet.md)。
+
+filter 链上还站着一批容器自带的现成过滤器——安全响应头、CORS、两套 CSRF、按 IP 的限流、代理后还原真实地址、编码与缓存头。它们默认值各有陷阱、且多数与「排在链的第几位」强相关，见 [Filters](/docs/CS/Framework/Tomcat/Filters.md)。
+
+再往下一层是容器代管的配置面：`java:comp/env` 这棵树什么时候建、`<Resource>` 绑进去的为什么只是一个 `Reference`、全局资源为什么要过 `<ResourceLink>`、`@Resource` 注入为什么会静默失效，见 [Naming](/docs/CS/Framework/Tomcat/Naming.md)。
+
 认证与授权是另一条独立的链，它不由 Valve 驱动而是由 `Authenticator` 与 `Realm` 协作完成，且必须理解 JASPIC 前置与 SSO 的放置位置才能配对，见 [Security](/docs/CS/Framework/Tomcat/Security.md)。它下面一层是传输：APR native 后端已经整体移除、TLS 只剩 JSSE 与 OpenSSL 两条实现路线，多证书与 SNI 的配置模型因此完全变了，见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。同一层再往上，HTTP/2 在 Tomcat 里不是连接器而是可插拔的 `UpgradeProtocol` 实现，双层并发上限与 push 的移除都在 [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)。同一层还有一条正在退场的路：把 HTTP 解析外包给前置 httpd 的 AJP——二进制包格式、拉取式的请求体、`END_RESPONSE` 定界，以及认证到底归 httpd 还是归 Tomcat，见 [AJP](/docs/CS/Framework/Tomcat/AJP.md)。
 
 应用怎么被塞进这棵树的（war 探测、描述符合并顺序、内嵌编程入口）见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；进程起来又停不干净的问题见上文 Troubleshooting；从 `Bootstrap` 到 `Lifecycle` 状态机的完整启停链见 [Start](/docs/CS/Framework/Tomcat/Start.md)；webapp 类加载器的层次与资源加载见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)。
 
 请求路径之外还有几条支线：JSP 从 URL 到 `_jspService` 的运行期编译链（parse / validate / generate / compile / load，以及 `work/` 目录的成因）见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)；错误页的三层兜底（应用 `<error-page>` → Context 错误页集合 → `ErrorReportValve` 的默认报告）与 `showServerInfo` 这类信息泄露面见 [ErrorPage](/docs/CS/Framework/Tomcat/ErrorPage.md)；跨节点的 Session 复制（DeltaManager / BackupManager / ReplicatedMap 三种模型与 tribes 拦截器栈）见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)；把 HTTP 升级成 WebSocket 的那条独立链见 [WebSocket](/docs/CS/Framework/Tomcat/WebSocket.md)。
 
-「不经过业务代码」的那四件事各有一篇：[Session](/docs/CS/Framework/Tomcat/Session.md) 讲创建、过期、持久化与 `Manager` 层次；[Log](/docs/CS/Framework/Tomcat/Log.md) 讲 JULI 的门面、按类加载器分桶的管理器与异步落盘；[DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md) 讲静态资源与条件请求；[memory](/docs/CS/Framework/Tomcat/memory.md) 讲对象池复用、两个泄漏防护监听器与后台清理线程这套横向内存治理。
+「不经过业务代码」的那四件事各有一篇：[Session](/docs/CS/Framework/Tomcat/Session.md) 讲创建、过期、持久化与 `Manager` 层次；[Log](/docs/CS/Framework/Tomcat/Log.md) 讲 JULI 的门面、按类加载器分桶的管理器与异步落盘；[Servlet](/docs/CS/Framework/Tomcat/Servlet.md) 讲 servlet 生命周期、filter 链与静态资源；[memory](/docs/CS/Framework/Tomcat/memory.md) 讲对象池复用、两个泄漏防护监听器与后台清理线程这套横向内存治理。
 
-最后一条必读：23 篇的源码引证都已按 11.0.26 校准（口径见上文 Source Baseline），本文出现的类名、字段与默认值都是能直接 grep 到的。反过来，旧资料里那些已经消失的符号，[Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 的 Known drift 表会告诉你它去哪了、被什么取代。
+最后一条必读：全子树的源码引证都已按 11.0.26 校准（口径见上文 Source Baseline），本文出现的类名、字段与默认值都是能直接 grep 到的。反过来，旧资料里那些已经消失的符号，[Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) 的 Known drift 表会告诉你它去哪了、被什么取代。
 
 带着具体目的进来时，不必按上面的因果顺序读，直接走这张表：
 
@@ -457,6 +483,12 @@ export CATALINA_OPTS="${CATALINA_OPTS} -agentlib:jdwp=transport=dt_socket,server
 | 线上坏了、发布时请求被截断 | Troubleshooting → Common Pitfalls |
 | 认证、TLS、HTTP/2 要改 | [Security](/docs/CS/Framework/Tomcat/Security.md) → [TLS](/docs/CS/Framework/Tomcat/TLS.md) → [HTTP2](/docs/CS/Framework/Tomcat/HTTP2.md)
 | 在 httpd 后面接 Tomcat、排查 403 | [AJP](/docs/CS/Framework/Tomcat/AJP.md) → [Connector](/docs/CS/Framework/Tomcat/Connector.md) |
+| 写 filter / servlet 不生效、异步报 ISE | [Servlet](/docs/CS/Framework/Tomcat/Servlet.md) → [Container](/docs/CS/Framework/Tomcat/Container.md) |
+| 安全头 / CSRF / CORS / 限流配了不生效 | [Filters](/docs/CS/Framework/Tomcat/Filters.md) → [Servlet](/docs/CS/Framework/Tomcat/Servlet.md) |
+| 数据源 lookup 不到、@Resource 注入为 null | [Naming](/docs/CS/Framework/Tomcat/Naming.md) → [Deployment](/docs/CS/Framework/Tomcat/Deployment.md) |
+| 上传报 413 / 大文件被拒后连接被重置 | [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=request-body) → [Servlet](/docs/CS/Framework/Tomcat/Servlet.md) |
+| 开了压缩但大 JS/CSS 依然没压 | [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=compression) → [Servlet](/docs/CS/Framework/Tomcat/Servlet.md) |
+| 爆破锁不住、被锁得太快 | [Security](/docs/CS/Framework/Tomcat/Security.md?id=stacking-realms) → [Filters](/docs/CS/Framework/Tomcat/Filters.md?id=rate-limiting) |
 | 读源码、挂断点 | Source Reading and Debugging → [Connector](/docs/CS/Framework/Tomcat/Connector.md) / [Container](/docs/CS/Framework/Tomcat/Container.md) |
 | 准备升级版本 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) → [compare](/docs/CS/Framework/Tomcat/compare.md) |
 

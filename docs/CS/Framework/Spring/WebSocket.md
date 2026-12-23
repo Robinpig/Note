@@ -18,6 +18,16 @@ WebSocket 是其中唯一提供**双向、低开销长连接**的方案：握手
 
 Spring Framework **7.0** 把 baseline 提升到了 **Jakarta WebSocket 2.2**（配合 Servlet 6.1），应用应跑在 Tomcat 11+ / Jetty 12.1+。同时 7.0 **移除了老式 WebSocket 的 fallback 支持**（旧的浏览器降级机制），现代浏览器直接使用原生 WebSocket 即可。Spring Security **7.0** 则删除了遗留的 WebSocket 安全配置基类（见「鉴权」节）。
 
+> 源码基线：`spring-websocket` **7.1.1** 官方源码。正文片段均取自该版本，不引用源码行号；为便于阅读，代码块省略了 Javadoc 注释，方法体保持原样。
+
+<div style="text-align: center;">
+
+![WebSocket 握手、STOMP 路由与集群边界](img/websocket-stomp-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. WebSocket 握手、STOMP 路由与集群边界：上方是轮询 / SSE / WebSocket / STOMP 的定位对比，中部是 HTTP Upgrade 到 @MessageMapping 与 broker 的消息链路，下方是握手与帧两层鉴权和集群稳定性清单。</p>
+
 ## Why STOMP Is Still Needed
 
 WebSocket 只定义了"怎么传 bytes"，没有任何消息语义——没有目的地、没有订阅、没有发布/订阅寻址。直接用 `WebSocketHandler` 时，所有路由逻辑都得自己写。
@@ -66,6 +76,32 @@ class RawWebSocketConfig implements WebSocketConfigurer {
 > [!WARNING]
 > **必须显式配置允许的 Origin**。WebSocket **不受同源策略约束**——任意站点的脚本都能向你的 ws 端点发起握手，并带着用户的 cookie，这就是跨站 WebSocket 劫持（CSWSH）。
 > 要用 `setAllowedOriginPatterns(...)` 白名单，不要图省事写 `"*"`。这也是 Origin 校验比普通 HTTP 更致命的地方。
+
+### Handler Contract
+
+`WebSocketHandler` 是 7.1.1 中裸 WebSocket 编程模型的核心接口，只有五个方法：
+
+```java
+public interface WebSocketHandler {
+
+	void afterConnectionEstablished(WebSocketSession session) throws Exception;
+
+	void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception;
+
+	void handleTransportError(WebSocketSession session, Throwable exception) throws Exception;
+
+	void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) throws Exception;
+
+	boolean supportsPartialMessages();
+}
+```
+
+- `afterConnectionEstablished`：握手成功、会话就绪后回调；可在这里把 `session` 放入在线会话表或初始化用户上下文；
+- `handleMessage`：收到文本帧或二进制帧时回调；`session.sendMessage(...)` 是同步发送，长耗时发送要考虑并发与背压；
+- `handleTransportError` + `afterConnectionClosed`：两个回调都可能触发，且顺序不保证，清理在线会话时必须做幂等；
+- `supportsPartialMessages`：返回 `true` 时，大消息可能被拆成多次 `handleMessage`，需要自己用 `WebSocketMessage#isLast()` 拼装。
+
+`WebSocketSession#sendMessage` 并非线程安全，多个线程并发向同一个会话发送时需自行串行化；实际业务中建议为每个会话配发送队列，或使用 `ConcurrentWebSocketSessionDecorator` 包装并设置发送时间与缓冲上限，避免一个慢客户端拖住广播线程。若需要更细粒度的子协议处理，可使用 `SubProtocolWebSocketHandler` / `WebSocketHandlerDecorator` 组合。
 
 ## STOMP over WebSocket
 
@@ -233,3 +269,4 @@ public void configureMessageBroker(MessageBrokerRegistry registry) {
 2. [Spring Framework 7.0 Release Notes](https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes)
 3. [Spring Security Reference - WebSocket Security](https://docs.spring.io/spring-security/reference/servlet/integrations/websocket.html)
 4. [STOMP 协议规范](https://stomp.github.io/stomp-specification-1.2.html)
+

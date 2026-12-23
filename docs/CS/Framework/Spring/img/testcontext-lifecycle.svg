@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="760" viewBox="0 0 760 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="87" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Test · TestContext 生命周期、默认监听器与上下文缓存</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Test · TestContext 生命周期、默认监听器与上下文缓存</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">JUnit Jupiter → SpringExtension → TestContextManager → TestExecutionListener → ContextCache</text>
+  <rect x="32" y="64" width="696" height="122" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 执行入口：JUnit 只负责回调，Spring 的测试能力全部挂在监听器上</text>
+  <rect x="42" y="94" width="114" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="94" width="114" height="54" rx="9.5"/></clipPath>
+  <rect x="42.8" y="94" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="99.0" y="114.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@ExtendWith</text>
+<text x="99.0" y="129.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">SpringExtension</text>
+  <line x1="156" y1="121" x2="166" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="166" y="94" width="130" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="166" y="94" width="130" height="54" rx="9.5"/></clipPath>
+  <rect x="166.8" y="94" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="231.0" y="114.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TestContextManager</text>
+<text x="231.0" y="129.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">每测试类构建一次</text>
+  <line x1="296" y1="121" x2="306" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="306" y="94" width="146" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="306" y="94" width="146" height="54" rx="9.5"/></clipPath>
+  <rect x="306.8" y="94" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="379.0" y="114.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TestContext</text>
+<text x="379.0" y="129.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">测试类 + MergedContextConfiguration</text>
+  <line x1="452" y1="121" x2="462" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="462" y="94" width="126" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="462" y="94" width="126" height="54" rx="9.5"/></clipPath>
+  <rect x="462.8" y="94" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="525.0" y="114.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ContextCache</text>
+<text x="525.0" y="129.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 key 复用 ApplicationContext</text>
+  <line x1="588" y1="121" x2="598" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="598" y="94" width="118" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="598" y="94" width="118" height="54" rx="9.5"/></clipPath>
+  <rect x="598.8" y="94" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="657.0" y="114.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ApplicationContext</text>
+<text x="657.0" y="129.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Bean 容器</text>
+<text x="46" y="166" font-size="7.0" fill="#495057">TestContextManager 构造时向 bootstrapper 要 TestContext 与监听器列表，并注册到自身；JUnit / TestNG 在类、方法各阶段回调它。</text>
+<text x="46" y="178" font-size="6.8" fill="#566270">源码摘录（TestContextManager 构造器）：this.testContext = bootstrapper.buildTestContext(); 再 registerTestExecutionListeners(bootstrapper.getTestExecutionListeners())。</text>
+  <rect x="32" y="198" width="696" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="214" font-size="10.5" fill="#1B7A4B" font-weight="600">② 7.1.1 默认 TestExecutionListener 顺序（来自 spring-test 的 META-INF/spring.factories）</text>
+  <rect x="46" y="228" width="330" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="228" width="330" height="20" rx="9.5"/></clipPath>
+  <rect x="46.8" y="228" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="211.0" y="231.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">1  ServletTestExecutionListener</text>
+<text x="211.0" y="246.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">绑定 MockHttpServletRequest 到 RequestContextHolder</text>
+  <rect x="46" y="252" width="330" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="46" y="252" width="330" height="20" rx="9.5"/></clipPath>
+  <rect x="46.8" y="252" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="211.0" y="255.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">2  DirtiesContextBeforeModesTestExecutionListener</text>
+<text x="211.0" y="270.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">处理 BEFORE_CLASS / BEFORE_TEST_CLASS</text>
+  <rect x="46" y="276" width="330" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="46" y="276" width="330" height="20" rx="9.5"/></clipPath>
+  <rect x="46.8" y="276" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="211.0" y="279.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">3  ApplicationEventsTestExecutionListener</text>
+<text x="211.0" y="294.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@RecordApplicationEvents</text>
+  <rect x="46" y="300" width="330" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="46" y="300" width="330" height="20" rx="9.5"/></clipPath>
+  <rect x="46.8" y="300" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="211.0" y="303.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">4  BeanOverrideTestExecutionListener</text>
+<text x="211.0" y="318.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@MockitoBean / @TestBean 覆盖与重注入</text>
+  <rect x="46" y="324" width="330" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="324" width="330" height="20" rx="9.5"/></clipPath>
+  <rect x="46.8" y="324" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="211.0" y="327.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">5  DependencyInjectionTestExecutionListener</text>
+<text x="211.0" y="342.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">执行 @Autowired / @Resource 注入</text>
+  <rect x="46" y="348" width="330" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="46" y="348" width="330" height="20" rx="9.5"/></clipPath>
+  <rect x="46.8" y="348" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="211.0" y="351.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">6  MicrometerObservationRegistryTestExecutionListener</text>
+<text x="211.0" y="366.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">为测试注入 ObservationRegistry</text>
+  <rect x="388" y="228" width="326" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="388" y="228" width="326" height="20" rx="9.5"/></clipPath>
+  <rect x="388.8" y="228" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="551.0" y="231.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">7  DirtiesContextTestExecutionListener</text>
+<text x="551.0" y="246.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">处理 AFTER_CLASS / AFTER_TEST_METHOD 等</text>
+  <rect x="388" y="252" width="326" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="388" y="252" width="326" height="20" rx="9.5"/></clipPath>
+  <rect x="388.8" y="252" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="551.0" y="255.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">8  CommonCachesTestExecutionListener</text>
+<text x="551.0" y="270.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@DirtiesContext 时清理上下文缓存</text>
+  <rect x="388" y="276" width="326" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp14"><rect x="388" y="276" width="326" height="20" rx="9.5"/></clipPath>
+  <rect x="388.8" y="276" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp14)"/>
+<text x="551.0" y="279.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">9  TransactionalTestExecutionListener</text>
+<text x="551.0" y="294.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">开启测试事务，默认回滚</text>
+  <rect x="388" y="300" width="326" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp15"><rect x="388" y="300" width="326" height="20" rx="9.5"/></clipPath>
+  <rect x="388.8" y="300" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp15)"/>
+<text x="551.0" y="303.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">10 SqlScriptsTestExecutionListener</text>
+<text x="551.0" y="318.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">执行 @Sql / @SqlGroup 脚本</text>
+  <rect x="388" y="324" width="326" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp16"><rect x="388" y="324" width="326" height="20" rx="9.5"/></clipPath>
+  <rect x="388.8" y="324" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp16)"/>
+<text x="551.0" y="327.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">11 EventPublishingTestExecutionListener</text>
+<text x="551.0" y="342.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@RecordApplicationEvents 记录事件</text>
+  <rect x="388" y="348" width="326" height="20" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp17"><rect x="388" y="348" width="326" height="20" rx="9.5"/></clipPath>
+  <rect x="388.8" y="348" width="3.6" height="20" fill="#93A5BE" opacity="0.9" clip-path="url(#cp17)"/>
+<text x="551.0" y="351.5" font-size="5.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">12 MockitoResetTestExecutionListener</text>
+<text x="551.0" y="366.0" font-size="5.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@MockitoBean 重置，隔离测试方法</text>
+  <rect x="32" y="402" width="696" height="156" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="418" font-size="10.5" fill="#8A5A00" font-weight="600">③ 上下文缓存：key 是 MergedContextConfiguration，命中则复用同一个容器</text>
+  <rect x="46" y="434" width="310" height="110" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp18"><rect x="46" y="434" width="310" height="110" rx="9.5"/></clipPath>
+  <rect x="46.8" y="434" width="3.6" height="110" fill="#F5C99B" opacity="0.9" clip-path="url(#cp18)"/>
+<text x="59" y="453" font-size="7.6" fill="#1e1e1e" font-weight="600">缓存 key 组成</text>
+<text x="59" y="469" font-size="6.6" fill="#495057">locations / classes / contextInitializerClasses</text>
+<text x="59" y="483.5" font-size="6.6" fill="#495057">activeProfiles / propertySourceProperties</text>
+<text x="59" y="498.0" font-size="6.5" fill="#495057">contextCustomizers（如 @MockitoBean、@DynamicPropertySource）</text>
+<text x="59" y="512.5" font-size="6.6" fill="#495057">contextLoader / parent（可选）</text>
+  <rect x="374" y="434" width="340" height="110" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp19"><rect x="374" y="434" width="340" height="110" rx="9.5"/></clipPath>
+  <rect x="374.8" y="434" width="3.6" height="110" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp19)"/>
+<text x="387" y="453" font-size="7.6" fill="#1e1e1e" font-weight="600">缓存行为（DefaultContextCache）</text>
+<text x="387" y="469" font-size="6.5" fill="#495057">默认上限 32：ContextCache.DEFAULT_MAX_CONTEXT_CACHE_SIZE</text>
+<text x="387" y="483.5" font-size="6.5" fill="#495057">超限按 LRU 关闭最久未用上下文</text>
+<text x="387" y="498.0" font-size="6.5" fill="#495057">可用 spring.test.context.cache.maxSize 调整</text>
+<text x="387" y="512.5" font-size="6.5" fill="#C92A2A" font-weight="600">@DirtiesContext 标记该 key 失效并重建</text>
+<text x="46" y="550" font-size="6.9" fill="#495057">实践：测试配置尽量复用同一组 key；@TestPropertySource 给不同值、随意 @DirtiesContext 都会把缓存“撑大”，直接拉长套件耗时。</text>
+  <rect x="32" y="572" width="696" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="588" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 两条最常踩的边界：测试事务与 Web 环境</text>
+  <rect x="46" y="602" width="330" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp20"><rect x="46" y="602" width="330" height="68" rx="9.5"/></clipPath>
+  <rect x="46.8" y="602" width="3.6" height="68" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp20)"/>
+<text x="59" y="621" font-size="7.4" fill="#1e1e1e" font-weight="600">事务测试 @Transactional</text>
+<text x="59" y="637" font-size="6.4" fill="#495057">MOCK 环境：测试线程与业务共享事务，方法后默认回滚；@Commit 改为提交</text>
+<text x="59" y="651.5" font-size="6.4" fill="#C92A2A" font-weight="600">RANDOM_PORT：请求在容器线程处理，测试事务管不到，数据会真正写入</text>
+  <rect x="388" y="602" width="326" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp21"><rect x="388" y="602" width="326" height="68" rx="9.5"/></clipPath>
+  <rect x="388.8" y="602" width="3.6" height="68" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp21)"/>
+<text x="401" y="621" font-size="7.4" fill="#1e1e1e" font-weight="600">Web 测试三档</text>
+<text x="401" y="637" font-size="6.4" fill="#495057">MockMvc：不起容器，直接驱动 DispatcherServlet；@WebMvcTest 切片</text>
+<text x="401" y="651.5" font-size="6.4" fill="#495057">WebTestClient（WebFlux）/ RestTestClient（Boot 4 Servlet）走真实端口</text>
+<rect x="32" y="700" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="722" font-size="10.5" fill="#495057">读法：SpringExtension 是入口，真正干活的是按顺序执行的 TestExecutionListener；上下文由 ContextCache 按 key 复用。</text>
+<text x="48" y="739" font-size="10.5" fill="#495057">排障：注入失败先看 @TestExecutionListeners 是否 REPLACE_DEFAULTS；测试慢先看缓存被哪些不同配置或 @DirtiesContext 打散。</text>
+</svg>

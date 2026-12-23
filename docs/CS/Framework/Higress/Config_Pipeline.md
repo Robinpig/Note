@@ -297,6 +297,89 @@ K8s API → informer(resync=0) → controllers.Queue(maxAttempts=5) → onEvent
 
 fork 内部常量现已可核：本仓 `.gitmodules` 把 `istio/istio` 钉在 **istio-1.27** 分支，本地该分支 HEAD 为 `65133dd`（与 submodule pin 一致），即下方证据的权威来源。`AlwaysPushLabel = "internal.istio.io/always-push"`（`pkg/config/constants/constants.go:132`）；pilot 的 `DebounceAfter` 默认 **100ms**（`PILOT_DEBOUNCE_AFTER`，`pilot/pkg/features/pilot.go:77`），但 Higress 侧三个 debounce 字段是死字段，该默认值对 Higress 推送行为无影响；`AddDebugHandlers`（`:154`）注册约 30 个 `/debug/*` 端点（`configz` / `adsz` / `ecdsz` / `syncz` / `registryz` / `endpointz` / `cachez` / `config_dump` / `push_status` / `connections` 等均在列），但整组受 `features.EnableDebugOnHTTP` 门控。`model.IngressRoute` 是 **fork 专有类型**（`pilot/pkg/model/ali_push_context.go:38`），字段含 `Host` / `Path` / `PathType` / `DestinationType` / `ServiceName` / `ServiceList []BackendService` / `Error` / `IngressNamespacedName` / `FullRequestURI` / `UnsupportedAnnotations`——它是 Ali push context 扩展对 Ingress 聚合的表示，并非上游 istio 类型。同一批 fork 基础设施里还有 `aggregate` 层：`MakeCache(caches []model.ConfigStoreController)`（`pilot/pkg/config/aggregate/config.go:79`）只是 `MakeWriteableCache(caches, nil)` 的薄壳（`:62`）⇒ **聚合后的 config store 恒不可写**（`Create` / `Delete` 返回 `errorUnsupported`，`:128-139`），`List` 按 `types.NamespacedName` 去重合并多个 store（`:109-126`）、`Get` 返回首个命中（`:98-106`）。这与 IngressConfig 自身 `Create/Update/Delete` 一律 `ErrUnsupportedOp` 是两层独立的事实：**先因为聚合层不写，再因为翻译层不写**。
 
+## CRD Version Gate at Startup
+
+`pkg/bootstrap/server.go` 的 `Server.Start` 在启动服务器之前先做一次 CRD 契约自检——它不阻止启动，只打告警。这段逻辑分布在三处：`api/kubernetes` 里嵌入的生成 CRD（提供"本 build 期望什么"）、`pkg/kube/crd_version.go`（对比逻辑）、`bootstrap/server.go`（调用时机与输出）。
+
+### 调用时机与超时语义
+
+```go
+const crdVersionCheckTimeout = 30 * time.Second
+crdCheckCtx, crdCheckCancel := context.WithTimeout(context.Background(), crdVersionCheckTimeout)
+defer crdCheckCancel()
+go func() {
+	select {
+	case <-stop:
+		crdCheckCancel()
+	case <-crdCheckCtx.Done():
+	}
+}()
+
+log.Info("Checking CRD versions...")
+crdWarnings := higresskube.CheckCRDVersions(crdCheckCtx, s.kubeClient.RESTConfig())
+if len(crdWarnings) > 0 {
+	log.Warn("=================================================================")
+	log.Warn("                      CRD VERSION WARNINGS                       ")
+	...
+	log.Warn("⚠️  Some features may not work correctly with outdated CRDs.")
+	log.Warn("Apply the CRDs that match this Higress version:")
+	log.Warn("  # From the same source tree or release bundle used for this build:")
+	log.Warn("  kubectl apply -f api/kubernetes/customresourcedefinitions.gen.yaml")
+	...
+}
+```
+
+要点：**只告警、不返回错误、不中止启动**；整个检查（一次 List CRD）被 30 秒超时包围，且收到进程 `stop` 信号时立即取消；如果 ctx 已取消/过期，`CheckCRDVersions` 返回单条 `"CRD version check skipped: %v"`，而不是失败。`server.Start` 在检查完之后才 `s.server.Start(stop)` → `waitForCacheSync` → 启动 gRPC/HTTP discovery 监听，因此这条告警会出现在启动日志靠前的位置，排查"CRD 是旧的"时直接搜 `CRD VERSION WARNINGS`。
+
+### 期望值从哪来：嵌入的 CRD 清单
+
+"本 build 期望哪个 storage 版本、有哪些关键字段"不写死在代码里，而是来自 `api/kubernetes` 的生成物：`LoadCRDContracts()` 用 `//go:embed customresourcedefinitions.gen.yaml` 解析出每个 CRD 的 `Name` 与 `ExpectedVersion`（`Spec.Versions[i].Storage == true` 的那个版本），`LoadCRDStorageSchemas()` 另给一份 storage 版本的 OpenAPI schema。`pkg/kube/crd_version.go` 的 `loadExpectedCRDContracts()` 再把 `criticalCRDFieldPaths[name]` 挂到每个 `CRDVersionInfo.RequiredFields` 上。这条链的源头就是 [API and Codegen](/docs/CS/Framework/Higress/API_and_Codegen.md)：改 `.proto` → `make gen-api` → `pre-install`/`helm-push` 拷进 Helm，二进制里的嵌入文件随之更新。
+
+### 检查项
+
+`checkCRDVersionsWithClient` 按 CRD 逐个做四步短路检查，任何一步失败就 `continue` 到下一个 CRD（同一 CRD 不重复报）：
+
+| 顺序 | 检查 | 告警文案要点 |
+| --- | --- | --- |
+| 1 | 集群里有没有这个 CRD（按名字查 `crdMap`） | `Required CRD '%s' not found. Please apply the Higress CRDs that match this build.` |
+| 2 | CRD 是否有 `storage: true` 的版本 | `has no storage version configured. Current versions: %v.` |
+| 3 | storage 版本名是否等于嵌入清单的 `ExpectedVersion` | `does not have expected storage version '%s'. Current storage version is '%s'; available versions: %v.` |
+| 4 | storage 版本的 `Schema.OpenAPIV3Schema` 是否存在 | `has no schema configured; cannot verify the shipped Higress CRD contract.` |
+| 5 | 关键字段是否都在集群侧 storage schema 里 | `is missing required fields: %v.`（字段列表排序后输出） |
+
+列表请求本身失败返回 `"Failed to list CRDs: %v"`；契约加载失败返回 `"Failed to load generated CRD contracts: %v"`；创建 client 失败返回 `"Failed to create API extension client: %v"`——三者都只是告警字符串，没有 error 返回路径。
+
+### 关键字段清单与维护契约
+
+`criticalCRDFieldPaths` 只列"本 build 功能上离不开"的字段：
+
+```go
+var criticalCRDFieldPaths = map[string][]string{
+	"wasmplugins.extensions.higress.io": {"spec.pluginName", "spec.url", "spec.matchRules"},
+	"http2rpcs.networking.higress.io":   {"spec.dubbo", "spec.grpc"},
+	"mcpbridges.networking.higress.io":  {"spec.registries", "spec.proxies"},
+}
+```
+
+其余所有 `spec.*` 字段路径全部列在 `optionalCRDFieldPaths` 里；源码注释给出了一条可执行的维护契约：
+
+```go
+// Maintenance contract (enforced by TestCriticalAndOptionalCRDFieldPaths_ClassifyAllShippedSpecFields):
+// the union of criticalCRDFieldPaths and optionalCRDFieldPaths for each CRD
+// must contain every spec.* field path present in the shipped storage schema
+// (customresourcedefinitions.gen.yaml), and nothing more. Adding a new field
+// to the generated manifest therefore forces a classification decision here ...
+```
+
+也就是说，从 proto 新增字段并重新生成 CRD 后，单测 `TestCriticalAndOptionalCRDFieldPaths_ClassifyAllShippedSpecFields` 会失败，直到你在 critical 或 optional 里显式归类——避免"生成的 schema 多了字段、校验表却还是旧的"这种静默漂移。`pkg/kube/crd_version_test.go` 覆盖了字段存在性、缺字段、版本不符、nil schema、List 失败、ctx 取消、optional 路径绕过等场景；`api/kubernetes/crd_contract_test.go` 的 `TestLoadCRDContracts` 负责嵌入清单可解析。
+
+两个实现细节：
+
+- `collectComparableSchemaPathSet` 只看 `spec` 子树；递归时遇到 `XPreserveUnknownFields == true`（对 `WasmPlugin` 即 `spec.pluginConfig` 这类开放对象）会把当前路径记为叶子后**停止向下**，不再展开其子字段；`prop.Items` 同时作为数组元素继续展开，保证 `spec.matchRules[].config` 这类路径能被收集为 `spec.matchRules.config`。
+- `isIgnoredPath` 除了精确匹配可选路径，还按 `path + "."` 前缀匹配（把整棵可选子树当忽略项）。若集群 CRD 的 schema 整个缺了 `spec`，`collectComparableSchemaPathSet` 返回空集合，于是该 CRD 的所有 critical 字段都会报缺失——这正是旧 CRD 或手改 CRD 时最直接的症状。
+
+对运维的含义：看到 `CRD VERSION WARNINGS` 不等于网关一定起不来，但**要么 storage 版本不对、要么 schema 缺字段、要么根本没有这个 CRD**，对应功能会按旧结构工作或静默失效；修复方式是告警里给出的两条路径之一（源码树 `api/kubernetes/customresourcedefinitions.gen.yaml` 或 chart 副本 `helm/core/crds/customresourcedefinitions.gen.yaml`）。
+
 ## Debug Endpoints
 
 `bootstrap/server.go:481` 只有一句 `s.xdsServer.AddDebugHandlers(s.httpMux, nil, true, nil)`：**`/debug/*` 的全部端点由 pilot fork 注册**，Higress 自己往 mux 上只加了两条——`:482` `/ready`（遍历 `readinessProbes`，`:495-504`）与 `:483` `/registry/watcherStatus`（经 `IngressTranslation` → `IngressConfig` → `RegistryReconciler.GetRegistryWatcherStatusList()`，`:506-527`）。
@@ -322,7 +405,7 @@ fork 内部常量现已可核：本仓 `.gitmodules` 把 `istio/istio` 钉在 **
 - [Source Map](/docs/CS/Framework/Higress/Source_Map.md)
 - [Service Registry Internals](/docs/CS/Framework/Higress/Service_Registry_Internals.md)
 - [Plugin System](/docs/CS/Framework/Higress/Plugin.md)
-- [Traffic Governance](/docs/CS/Framework/Higress/Traffic_Governance.md)
+- [API and Codegen](/docs/CS/Framework/Higress/API_and_Codegen.md)
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
 - [Envoy](/docs/CS/Framework/Istio/Envoy.md)
 

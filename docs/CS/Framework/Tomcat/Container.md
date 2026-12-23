@@ -22,9 +22,9 @@
 | Loader（类加载） | `StandardContext.loader` | `core/StandardContext.java` | 只有 Context 有 |
 | Mapper / MapperListener | `StandardService` | `core/StandardService.java` | 与容器树平行，不属于任何容器 |
 
-两个 `getXxx()` / `getXxxInternal()` 的区分容易被忽略：公开方法是**带继承语义**的视图（`core/ContainerBase.java`、`317-333`），`Internal` 变体只返回本容器直接挂载的组件（`502-510`、`341-349`）。`startInternal` 一律用 `Internal` 变体（`719-726`）——否则父容器已启动过的 Realm 会在每个子容器 start 时被重复 start。
+两个 `getXxx()` / `getXxxInternal()` 的区分容易被忽略：公开方法是**带继承语义**的视图（沿 `getParent()` 向上找），`Internal` 变体只返回本容器直接挂载的组件。`ContainerBase.startInternal()` 一律用 `Internal` 变体——否则父容器已启动过的 Realm 会在每个子容器 start 时被重复 start。
 
-`setRealm()` / `setCluster()` 的写法是同一套模式：**写锁内只换引用并调 `setContainer(this)`，stop 旧组件与 start 新组件全部放到锁外**（`core/ContainerBase.java`、`353-392`）。因为生命周期方法可能回调本容器（例如 Realm 启动时读 `getContainer()`），持锁调用会自锁。
+`setRealm()` / `setCluster()` 的写法是同一套模式：**写锁内只换引用并调 `setContainer(this)`，stop 旧组件与 start 新组件全部放到锁外**（`core/ContainerBase.java`）。因为生命周期方法可能回调本容器（例如 Realm 启动时读 `getContainer()`），持锁调用会自锁。
 
 `StandardEngine` 在此之上补了一个兜底：`getRealm()` 若为空则当场 `setRealm(new NullRealm())`（`core/StandardEngine.java`），所以全树任何层级 `getRealm()` 都不返回 null。
 
@@ -34,11 +34,7 @@
 
 </div>
 
-<p style="text-align: center;">
-图 1. 组件的实际归属：谁持有谁，`Service` 与容器树是两条平行线。
-</p>
-
-图读法：四段按「哪里有什么」排；最后一段不是新组件，而是同一批组件的两个取用口径。
+<p style="text-align: center;">图 1. 组件的实际归属：谁持有谁，Service 与容器树是两条平行线。图读法：四段按「哪里有什么」排；最后一段不是新组件，而是同一批组件的两个取用口径。</p>
 
 > [!TIP]
 > Mapper 不在 Engine 里，也不在 Host 里——把它当容器字段，是读容器源码最常见的弯路。
@@ -55,7 +51,7 @@
 
 普通 `HashMap` + `ReentrantReadWriteLock`，而不是 `ConcurrentHashMap`：读多写少但要保证 `findChildren()` 快照一致性（`core/ContainerBase.java`）。同一把锁的选择在 `listeners` 上反过来——那里是 `CopyOnWriteArrayList`，源码注释给出理由：监听器回调里可能增删自己或其他监听器，读写锁会死锁（`core/ContainerBase.java`）。
 
-名字在四层的含义不同，`children` 的 key 就是它：Host 用（小写化的）域名，Context 用路径或 `##name`（部署期临时名），Wrapper 用 servlet-name。`getLogName()` 沿 `getParent()` 逐级拼接并把空名替换为 `/`、`##` 前缀补 `/`（`core/ContainerBase.java`），`toString()` 则递归父级生成 `StandardEngine[engine].StandardHost[localhost]...` 形式（`1108-1121`）——日志与 JMX ObjectName 的可读性都来自这两个方法。
+名字在四层的含义不同，`children` 的 key 就是它：Host 用（小写化的）域名，Context 用路径或 `##name`（部署期临时名），Wrapper 用 servlet-name。`getLogName()` 沿 `getParent()` 逐级拼接并把空名替换为 `/`、`##` 前缀补 `/`（`core/ContainerBase.java`），`toString()` 则递归父级生成 `StandardEngine[engine].StandardHost[localhost]...` 形式——日志与 JMX ObjectName 的可读性都来自这两个方法。
 
 ## Boundaries of addChild and removeChild
 
@@ -65,7 +61,37 @@
 2. 锁外 `fireContainerEvent(ADD_CHILD_EVENT, child)`；
 3. 锁外 `child.start()`，条件是父容器 `isAvailable()` 或处于 `STARTING_PREP`，且 `startChildren` 为真；失败包成 `IllegalStateException`。
 
-第 2、3 步在锁外是刻意的，源码注释写明 start 很慢且持锁会引发别处问题。**事件先于 start**，这正是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 之外另一条装配通道——`MapperListener` 靠这个事件在子容器已启动的情况下补登记。
+第 2、3 步在锁外是刻意的，源码注释写明 start 很慢且持锁会引发别处问题。
+
+```java
+// core/ContainerBase.java
+public void addChild(Container child) {
+    childrenLock.writeLock().lock();
+    try {
+        if (children.get(child.getName()) != null) {
+            throw new IllegalArgumentException(sm.getString("containerBase.child.notUnique", child.getName()));
+        }
+        child.setParent(this); // May throw IAE
+        children.put(child.getName(), child);
+    } finally {
+        childrenLock.writeLock().unlock();
+    }
+
+    fireContainerEvent(ADD_CHILD_EVENT, child);
+
+    // Start child
+    // Don't do this inside sync block - start can be a slow process and
+    // locking the children object can cause problems elsewhere
+    try {
+        if ((getState().isAvailable() || LifecycleState.STARTING_PREP.equals(getState())) && startChildren) {
+            child.start();
+        }
+    } catch (LifecycleException e) {
+        throw new IllegalStateException(sm.getString("containerBase.child.start"), e);
+    }
+}
+```
+**事件先于 start**，这正是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 之外另一条装配通道——`MapperListener` 靠这个事件在子容器已启动的情况下补登记。
 
 `removeChild` 是反向的：先 `stop()`，再 `destroy()`（若子容器已处于 `DESTROYING` 则跳过，避免 `destroyInternal` 触发的回调重入，`core/ContainerBase.java`），最后才摘表并 `fireContainerEvent(REMOVE_CHILD_EVENT)`。**摘表放最后**意味着 stop 期间 `findChild()` 仍能查到该容器。
 
@@ -73,7 +99,7 @@
 
 | 容器 | 覆写 | 允许的子容器 | 额外动作 |
 | :--- | :--- | :--- | :--- |
-| Engine | `core/StandardEngine.java` | 仅 `Host`，否则 `IllegalArgumentException` | `setParent()` 直接抛异常，Engine 必须是根（`175-180`） |
+| Engine | `core/StandardEngine.java` | 仅 `Host`，否则 `IllegalArgumentException` | `setParent()` 直接抛异常，Engine 必须是根 |
 | Host | `core/StandardHost.java` | 仅 `Context` | 给子 Context 挂 `MemoryLeakTrackingListener`；`path` 为空时从 `docBase` 反推 |
 | Context | `core/StandardContext.java` | 仅 `Wrapper` | 子节点名为 `jsp` 时先摘掉继承自全局 web.xml 的旧 Wrapper，并把它的 mappings 转交给新的 |
 | Wrapper | `core/StandardWrapper.java` | 无 | 抛 `IllegalStateException`（接口 javadoc 建议的是 `IllegalArgumentException`，实现没照做） |
@@ -96,7 +122,7 @@ Wrapper 侧还有一条：`setParent()` 要求父必须是 `Context`，并顺带
 
 第 3、4 步合起来解释了一个常见现象：一台机器上 30 个 webapp，只挂掉 1 个时其他仍然正常完成初始化，错误在末尾一次性聚合抛出。
 
-第 1 步是并行启动的开关：`startStopThreads` 默认 1（`core/ContainerBase.java`），此时 executor 是 `InlineExecutorService`——`submit()` 在当前栈上直接跑，等价串行；设为 `>1` 时改为向 `Server` 申请共享工具线程池，并**顺手把 `Server.utilityThreads` 调到同一数量**（`core/ContainerBase.java`）。也就是说 Engine/Host 上的 `startStopThreads` 会重定义整个进程的后台调度池，而那个池默认只有 2 个线程（`core/StandardServer.java`、`403`）。
+第 1 步是并行启动的开关：`startStopThreads` 默认 1（`core/ContainerBase.java`），此时 executor 是 `InlineExecutorService`——`submit()` 在当前栈上直接跑，等价串行；设为 `>1` 时改为向 `Server` 申请共享工具线程池，并**顺手把 `Server.utilityThreads` 调到同一数量**（`core/ContainerBase.java`）。也就是说 Engine/Host 上的 `startStopThreads` 会重定义整个进程的后台调度池，而那个池默认只有 2 个线程（`core/StandardServer.java` 里 `utilityThreads` 的默认值）。
 
 `stopInternal()`是镜像但**顺序相反**：取消 monitor → `threadStop()` → `setState(STOPPING)` → stop pipeline → 并发 stop 子容器 → stop Realm/Cluster → `startStopExecutor.shutdownNow()`。先停 pipeline 再停子容器，意味着 stop 一开始请求就被挡在容器之外。`destroyInternal()`除销毁 Realm/Cluster/pipeline 外还做两件事：把所有子容器 `removeChild`，以及**若还有父容器则主动 `parent.removeChild(this)`**，保证被直接 destroy 的容器不会在父表里留尸体。
 
@@ -126,21 +152,21 @@ Wrapper 侧还有一条：`setParent()` 要求父必须是 `Context`，并顺带
 
 `StandardContext.startInternal()`（`core/StandardContext.java` 起）是整棵树里最长的一段启动逻辑，挑出与容器机制相关的节点：
 
-| 阶段 | 内容 | 位置 |
-| :--- | :--- | :--- |
-| 资源 | 无 `WebResourceRoot` 时建 `StandardRoot` 并 start |  |
-| 类加载 | `getLoader() == null` 时补 `WebappLoader`，继承 `delegate` |  |
-| 子容器 | 未可用的 Wrapper 逐个 `child.start()`（绕开 `ContainerBase` 的并发路径） |  |
-| Pipeline | start 本容器 pipeline |  |
-| 会话 | Manager 为空时按 Cluster + `distributable` 决定用哪个实现 |  |
-| 实例化设施 | `InstanceManager` 缺省为 `DefaultInstanceManager`，同时写进 ServletContext 并绑定到 Webapp 类加载器 | 、`4712-4719` |
-| 过滤器 | `filterStart()` |  |
-| 预加载 | `loadOnStartup(findChildren())` |  |
-| 后台 | `super.threadStart()` |  |
+| 阶段 | 内容 |
+| :--- | :--- |
+| 资源 | 无 `WebResourceRoot` 时建 `StandardRoot` 并 start |
+| 类加载 | `getLoader() == null` 时补 `WebappLoader`，继承 `delegate` |
+| 子容器 | 未可用的 Wrapper 逐个 `child.start()`（绕开 `ContainerBase` 的并发路径） |
+| Pipeline | start 本容器 pipeline |
+| 会话 | Manager 为空时按 Cluster + `distributable` 决定用哪个实现 |
+| 实例化设施 | `InstanceManager` 缺省为 `DefaultInstanceManager`，同时写进 ServletContext 并绑定到 Webapp 类加载器 |
+| 过滤器 | `filterStart()` |
+| 预加载 | `loadOnStartup(findChildren())` |
+| 后台 | `super.threadStart()` |
 
-第 3 行背后的事实是：**四类容器里只有 `StandardContext` 重写了启停且不回调 `super.startInternal()` / `super.stopInternal()`**（Engine `core/StandardEngine.java`、Host `core/StandardHost.java`、Wrapper `core/StandardWrapper.java`、 都回调了；Context 只在 `initInternal`  与 `destroyInternal`  回调）。后果有三个，都只能从「没走父类那段代码」推出来：
+表里「子容器」那一行背后的事实是：**四类容器里只有 `StandardContext` 重写了启停且不回调 `super.startInternal()` / `super.stopInternal()`**（`StandardEngine`、`StandardHost`、`StandardWrapper` 的 `startInternal()` 都回调了父类；`StandardContext` 只在 `initInternal()` 与 `destroyInternal()` 回调）。后果有三个，都只能从「没走父类那段代码」推出来：
 
-- 子 Wrapper 的启动发生在当前线程（ 的 `for` 循环），Context 上的 `startStopThreads` 实际无意义——`reconfigureStartStopExecutor()` 只在 `ContainerBase.startInternal()` 里被调用；Wrapper 通常早已在 `addChild` 阶段被自动启动（`core/ContainerBase.java` 允许 `STARTING_PREP` 状态下启动子容器，而 `ContextConfig` 正是在这个阶段解析 web.xml）。
+- 子 Wrapper 的启动发生在当前线程（`StandardContext.startInternal()` 里的 `for` 循环），Context 上的 `startStopThreads` 实际无意义——`reconfigureStartStopExecutor()` 只在 `ContainerBase.startInternal()` 里被调用；Wrapper 通常早已在 `addChild` 阶段被自动启动（`core/ContainerBase.java` 允许 `STARTING_PREP` 状态下启动子容器，而 `ContextConfig` 正是在这个阶段解析 web.xml）。
 - Realm 由 Context 自己启动，而 **Cluster 不在这里启动**，它依赖父容器的递归或 `setCluster()` 的即时启动。
 - `setState(STARTING)` 的位置也不同：Context 在整段逻辑的最后，失败路径显式 `setState(FAILED)`。
 
@@ -206,11 +232,7 @@ Wrapper 自带一个三态可用性字段 `available`：0 表示可用，`Long.M
 
 </div>
 
-<p style="text-align: center;">
-图 2. `backgroundProcess` 的调度拓扑：父容器按 `backgroundProcessorDelay` 逐层下推。
-</p>
-
-图读法：左边是「谁排程谁」，右边是「每层被调用时干什么」；两边不是调用关系。
+<p style="text-align: center;">图 2. backgroundProcess 的调度拓扑：父容器按 backgroundProcessorDelay 逐层下推；左列是「谁排程谁」，右列是「每层被调用时干什么」，两列不是调用关系。</p>
 
 > [!TIP]
 > 给某个 Context 配 `backgroundProcessorDelay` 不会让它更快，只会让它脱离 Engine 的递归自己跑。
@@ -222,7 +244,7 @@ Context 级摘流是「reload 期间不丢请求」的实现，链路跨四个�
 1. `paused` 是 `volatile boolean`（`core/StandardContext.java`），`setPaused()` 是**私有**方法，唯一调用方是 `reload()`：置 true → `stop()` → `start()` → 置 false。
 2. `Context` 接口对外只读：`getPaused()`（`Context.java`、实现 `core/StandardContext.java`）。
 3. stop 触发生命周期事件，`MapperListener.unregisterContext()` 分叉：`getPaused()` 为真调 `mapper.pauseContextVersion(...)`，否则调 `removeContextVersion(...)`（`mapper/MapperListener.java`）。
-4. `Mapper.pauseContextVersion()` 找到对应 `ContextVersion` 并 `markPaused()`（`mapper/Mapper.java`），标记位是 `ContextVersion` 上的 `volatile boolean paused`（、`1838-1840`）。
+4. `Mapper.pauseContextVersion()` 找到对应 `ContextVersion` 并 `markPaused()`（`mapper/Mapper.java`），标记位是 `ContextVersion` 上的 `volatile boolean paused`。
 
 效果分两处。`Mapper.internalMap()` 命中 context 后**跳过 wrapper 映射**（`mapper/Mapper.java`），于是 `mappingData.wrapper` 为空；`CoyoteAdapter` 发现映射到的 context 处于 paused，就 `Thread.sleep(1000)` → `mappingData.recycle()` → 再映射，把请求原地压在循环里直到新版本注册（`connector/CoyoteAdapter.java`）。`reload()` 的 javadoc 也特意提示了这段适配器代码的存在（`core/StandardContext.java`）。
 

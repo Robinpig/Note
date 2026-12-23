@@ -49,7 +49,7 @@ DelegatingFilterProxy can be registered via standard Servlet container mechanism
 
 Here is a picture of how DelegatingFilterProxy fits into the Filters and the FilterChain.
 
-![DelegatingFilterProxy](https://docs.spring.io/spring-security/reference/_images/servlet/architecture/delegatingfilterproxy.png)
+![DelegatingFilterProxy](img/security-delegating-filter-proxy.svg)
 
 DelegatingFilterProxy looks up *Bean Filter0* from the ApplicationContext and then invokes *Bean Filter0*.
 
@@ -64,7 +64,7 @@ Spring Security’s Servlet support is contained within FilterChainProxy.
 FilterChainProxy is a special Filter provided by Spring Security that allows delegating to many Filter instances through SecurityFilterChain. 
 Since FilterChainProxy is a Bean, it is typically wrapped in a DelegatingFilterProxy.
 
-![FilterChainProxy](https://docs.spring.io/spring-security/reference/_images/servlet/architecture/filterchainproxy.png)
+![FilterChainProxy](img/security-filterchainproxy.svg)
 
 SecurityFilterChain is used by FilterChainProxy to determine which Spring Security Filters should be invoked for this request.
 
@@ -125,7 +125,7 @@ strict digraph{
 
 At the heart of Spring Security’s authentication model is the SecurityContextHolder. It contains the SecurityContext.
 
-![SecurityContextHolder](https://docs.spring.io/spring-security/reference/_images/servlet/authentication/architecture/securitycontextholder.png)
+![SecurityContextHolder](img/security-context-holder.svg)
 
 ### Authentication Filters
 

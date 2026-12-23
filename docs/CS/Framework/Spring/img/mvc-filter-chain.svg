@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="476" viewBox="0 0 760 476" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="73" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>一次请求经过的 Filter 与 HandlerInterceptor · 两个拦截点不是一回事</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一次请求经过的 Filter 与 HandlerInterceptor · 两个拦截点不是一回事</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Filter 在 Servlet 容器里、DispatcherServlet 之外；HandlerInterceptor 在 DispatcherServlet 内部、围绕 Controller</text>
+  <rect x="32" y="84" width="176" height="286" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="100" font-size="10.5" fill="#8A5A00" font-weight="600">Filters · Servlet 容器级</text>
+  <rect x="44" y="118" width="152" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="44" y="118" width="152" height="44" rx="9.5"/></clipPath>
+  <rect x="44.8" y="118" width="3.6" height="44" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="120.0" y="133.5" font-size="9.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Filter 1</text>
+<text x="120.0" y="148.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">编码 / CORS 等</text>
+  <rect x="44" y="176" width="152" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="44" y="176" width="152" height="44" rx="9.5"/></clipPath>
+  <rect x="44.8" y="176" width="3.6" height="44" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="120.0" y="191.5" font-size="9.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Filter 2</text>
+<text x="120.0" y="206.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Spring Security 入口</text>
+  <rect x="44" y="234" width="152" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="44" y="234" width="152" height="44" rx="9.5"/></clipPath>
+  <rect x="44.8" y="234" width="3.6" height="44" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="120.0" y="249.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">… 最后一个 Filter</text>
+<text x="120.0" y="264.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">doFilter → 交给 Servlet</text>
+<text x="44" y="306" font-size="8.2" fill="#6C757D">注册在 ServletContext</text>
+<text x="44" y="324" font-size="8.2" fill="#6C757D">按声明顺序正序进入、</text>
+<text x="44" y="342" font-size="8.2" fill="#6C757D">响应时逆序返回</text>
+  <line x1="208" y1="200" x2="232" y2="200" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="232" y="84" width="496" height="286" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="6 5"/>
+<text x="246" y="100" font-size="10.5" fill="#2B4674" font-weight="600">Spring MVC · DispatcherServlet 内部调度</text>
+  <rect x="248" y="118" width="160" height="54" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="248" y="118" width="160" height="54" rx="9.5"/></clipPath>
+  <rect x="248.8" y="118" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="328.0" y="138.5" font-size="9.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DispatcherServlet</text>
+<text x="328.0" y="153.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">doDispatch</text>
+  <line x1="408" y1="145" x2="438" y2="145" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="438" y="116" width="274" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="438" y="116" width="274" height="40" rx="9.5"/></clipPath>
+  <rect x="438.8" y="116" width="3.6" height="40" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="451" y="135" font-size="9.0" fill="#1F2A3A" font-weight="600">HandlerInterceptor 1</text>
+<text x="451" y="151" font-size="7.6" fill="#566270">preHandle ↓ 进入 / postHandle ↑ afterCompletion ↑ 返回</text>
+  <rect x="438" y="166" width="274" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="438" y="166" width="274" height="40" rx="9.5"/></clipPath>
+  <rect x="438.8" y="166" width="3.6" height="40" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="451" y="185" font-size="9.0" fill="#1F2A3A" font-weight="600">HandlerInterceptor 2</text>
+<text x="451" y="201" font-size="7.6" fill="#566270">多个拦截器按正序 preHandle、逆序收尾</text>
+  <line x1="575" y1="206" x2="575" y2="232" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="438" y="232" width="274" height="52" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="438" y="232" width="274" height="52" rx="9.5"/></clipPath>
+  <rect x="438.8" y="232" width="3.6" height="52" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="451" y="251" font-size="9.6" fill="#1F2A3A" font-weight="600">Controller · @RestController</text>
+<text x="451" y="267" font-size="7.8" fill="#566270">业务逻辑；返回 ModelAndView 或 @ResponseBody</text>
+<text x="250" y="308" font-size="8.2" fill="#566270">① preHandle 正序进入，返回 false 直接短路，不调 Controller</text>
+<text x="250" y="328" font-size="8.2" fill="#566270">② postHandle / afterCompletion 逆序返回；afterCompletion 总执行</text>
+<text x="250" y="348" font-size="8.2" fill="#566270">③ 拦截器由 HandlerMapping 放进 HandlerExecutionChain</text>
+<rect x="32" y="384" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="406" font-size="10.5" fill="#495057">读法：Filter 由 Servlet 容器按注册顺序调用；HandlerInterceptor 由 DispatcherServlet 围绕 Controller 调用。</text>
+<text x="48" y="423" font-size="10.5" fill="#495057">打假：Filter 里抛的异常与容器级 404 到不了 @ControllerAdvice；统一兜底要靠 Boot 的 /error 端点或 Filter 自己处理。</text>
+</svg>

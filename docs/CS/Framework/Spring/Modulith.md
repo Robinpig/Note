@@ -15,6 +15,14 @@
 
 Spring Modulith **2.0**（2025-11-21 GA）把基线升到 Spring Boot 4 / Framework 7，同时迁移到 JSpecify 空安全。最大的改动是重做了 Event Publication Registry 的状态模型（下文详述），并移除了旧的 `@ApplicationEventListener` 注解。
 
+<div style="text-align: center;">
+
+![Spring Modulith 模块边界、事件解耦与发布注册表](img/modulith-module-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Modulith 模块边界、事件解耦与发布注册表：上方是 Application Module 的包划分与依赖验证规则，中部是模块间通过事件解耦并由 Event Publication Registry 保证可靠投递，下方是事件外发与文档可视化能力。</p>
+
 ## Application Module
 
 Modulith 的模块划分**不用新配置文件**，而是直接读包结构：约定 Spring Boot 主应用类所在包的**每个直接子包**就是一个应用模块。
@@ -207,3 +215,4 @@ Modulith 适合"单体，但有明确的领域边界"的场景。不太适合的
 1. [Spring Modulith 2.0 GA 发布公告](https://spring.io/blog/2025/11/21/spring-modulith-2-0-ga-1-4-5-and-1-3-11-released)
 2. [Spring Modulith 2.0 M1 发布公告（Event Publication Registry 详解）](https://spring.io/blog/2025/07/26/spring-modulith-2-0-M1-released)
 3. [Spring Modulith Reference](https://docs.spring.io/spring-modulith/reference/)
+

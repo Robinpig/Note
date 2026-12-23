@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="738" viewBox="0 0 760 738" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="79" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>JPA · Repository 代理、共享 EntityManager 与持久化上下文</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">JPA · Repository 代理、共享 EntityManager 与持久化上下文</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Repository 接口 → JpaRepositoryFactoryBean → SimpleJpaRepository → Shared EntityManager → 事务绑定 EM → flush / DB</text>
+  <rect x="32" y="64" width="696" height="158" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 调用链：Repository 代理不会直接持有 EntityManager，而是每次经共享代理拿到事务绑定的那一个</text>
+  <rect x="46" y="94" width="150" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="150" height="64" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="64" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="121.0" y="119.5" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Repository 接口</text>
+<text x="121.0" y="134.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">UserRepository</text>
+  <rect x="212" y="94" width="154" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="212" y="94" width="154" height="64" rx="9.5"/></clipPath>
+  <rect x="212.8" y="94" width="3.6" height="64" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="289.0" y="119.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JpaRepositoryFactoryBean</text>
+<text x="289.0" y="134.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">FactoryBean 创建代理</text>
+  <rect x="382" y="94" width="154" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="382" y="94" width="154" height="64" rx="9.5"/></clipPath>
+  <rect x="382.8" y="94" width="3.6" height="64" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="459.0" y="119.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SimpleJpaRepository</text>
+<text x="459.0" y="134.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 CRUD 实现</text>
+  <rect x="552" y="94" width="162" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="552" y="94" width="162" height="64" rx="9.5"/></clipPath>
+  <rect x="552.8" y="94" width="3.6" height="64" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="633.0" y="119.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Shared EntityManager</text>
+<text x="633.0" y="134.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">@PersistenceContext 代理</text>
+  <line x1="196" y1="126" x2="212" y2="126" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="366" y1="126" x2="382" y2="126" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="536" y1="126" x2="552" y2="126" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="46" y="170" width="668" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="46" y="170" width="668" height="42" rx="9.5"/></clipPath>
+  <rect x="46.8" y="170" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="59" y="189" font-size="6.6" fill="#495057">事务内：SharedEntityManager 委托给 TransactionSynchronizationManager 中绑定的 EntityManagerHolder；无事务：临时 createEntityManager，操作完关闭（Extended 模式除外）</text>
+<text x="46" y="224" font-size="6.8" fill="#566270">SharedEntityManagerCreator 用 JDK 动态代理实现 EntityManager 接口，并额外实现 EntityManagerProxy；每次方法调用按当前事务查找真实 EntityManager。</text>
+  <rect x="32" y="236" width="696" height="188" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="252" font-size="10.5" fill="#1B7A4B" font-weight="600">② 实体生命周期：状态由 EntityManager 的持久化上下文决定，不是实体字段</text>
+  <rect x="46" y="268" width="138" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="268" width="138" height="58" rx="9.5"/></clipPath>
+  <rect x="46.8" y="268" width="3.6" height="58" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="115.0" y="290.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">transient</text>
+<text x="115.0" y="305.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">new 出来，未持久化</text>
+  <rect x="228" y="268" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="228" y="268" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="228.8" y="268" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="303.0" y="290.5" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">managed</text>
+<text x="303.0" y="305.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">在持久化上下文内，脏检查生效</text>
+  <rect x="422" y="268" width="140" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="422" y="268" width="140" height="58" rx="9.5"/></clipPath>
+  <rect x="422.8" y="268" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="492.0" y="290.5" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">detached</text>
+<text x="492.0" y="305.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">上下文关闭 / 显式 detach</text>
+  <rect x="606" y="268" width="108" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="606" y="268" width="108" height="58" rx="9.5"/></clipPath>
+  <rect x="606.8" y="268" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="660.0" y="290.5" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">removed</text>
+<text x="660.0" y="305.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">已标记删除</text>
+  <line x1="184" y1="297" x2="228" y2="297" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="188" y="288" font-size="6.2" fill="#495057">persist</text>
+  <line x1="378" y1="297" x2="422" y2="297" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="384" y="288" font-size="6.2" fill="#495057">detach</text>
+  <line x1="562" y1="297" x2="606" y2="297" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="568" y="288" font-size="6.2" fill="#495057">remove</text>
+  <line x1="422" y1="326" x2="300" y2="326" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="340" y="342" font-size="6.2" fill="#495057">merge 会返回新的 managed 副本，原对象仍是 detached</text>
+  <rect x="46" y="358" width="668" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="358" width="668" height="54" rx="9.5"/></clipPath>
+  <rect x="46.8" y="358" width="3.6" height="54" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="59" y="377" font-size="6.5" fill="#495057">刷新：persist / merge 只进入上下文，flush（提交或显式 flush）才发 SQL；clear 让全部实体 detached。</text>
+<text x="59" y="393" font-size="6.5" fill="#C92A2A" font-weight="600">Hibernate 7：detached 实体不再支持 update / saveOrUpdate 重新关联，只剩 merge() 或 StatelessSession。</text>
+  <rect x="32" y="440" width="696" height="148" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="456" font-size="10.5" fill="#8A5A00" font-weight="600">③ 事务边界：JpaTransactionManager 在 doBegin 时创建 / 复用 EntityManager 并绑定到线程资源</text>
+  <rect x="46" y="470" width="320" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="46" y="470" width="320" height="104" rx="9.5"/></clipPath>
+  <rect x="46.8" y="470" width="3.6" height="104" fill="#F5C99B" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="59" y="489" font-size="7.3" fill="#1e1e1e" font-weight="600">JpaTransactionManager.doBegin 的关键动作</text>
+<text x="59" y="505" font-size="6.5" fill="#495057">1. 创建新的 EntityManagerHolder（newEntityManagerHolder=true）</text>
+<text x="59" y="519.5" font-size="6.5" fill="#495057">2. EntityManager 的 EntityTransaction.begin()</text>
+<text x="59" y="534.0" font-size="6.3" fill="#495057">3. TransactionSynchronizationManager.bindResource(emf, emHolder)</text>
+<text x="59" y="548.5" font-size="6.4" fill="#C92A2A" font-weight="600">4. 同一事务内任何 @PersistenceContext / Repository 都拿到同一个 EM</text>
+  <rect x="382" y="470" width="332" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="382" y="470" width="332" height="104" rx="9.5"/></clipPath>
+  <rect x="382.8" y="470" width="3.6" height="104" fill="#93A5BE" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="395" y="489" font-size="7.3" fill="#1e1e1e" font-weight="600">Open EntityManager in View 的边界</text>
+<text x="395" y="505" font-size="6.4" fill="#495057">OpenEntityManagerInViewInterceptor 让 EM 在请求期间开放，用于渲染懒加载</text>
+<text x="395" y="519.5" font-size="6.4" fill="#495057">与 @Transactional 事务内的 EM 是同一个；异步线程 / 定时任务没有请求上下文</text>
+<text x="395" y="534.0" font-size="6.3" fill="#C92A2A" font-weight="600">Spring Boot 默认开启 spring.jpa.open-in-view=true，建议关闭以尽早暴露懒加载问题</text>
+  <rect x="32" y="604" width="696" height="86" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="620" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 性能与一致性关键词</text>
+<text x="46" y="634" font-size="6.9" fill="#495057">• N+1：@ManyToOne 默认 EAGER、@OneToMany 默认 LAZY；用 join fetch / @EntityGraph 一次抓取，或 hibernate.default_batch_fetch_size 批量加载。</text>
+<text x="46" y="652" font-size="6.9" fill="#495057">• 一级缓存 = 持久化上下文，事务内天然共享；二级缓存跨事务，需 @Cacheable + @Cache 声明并配 RegionFactory；查询缓存缓存的是 ID 列表。</text>
+<text x="46" y="670" font-size="6.9" fill="#495057">• 乐观锁 @Version 冲突抛 OptimisticLockingFailureException；悲观锁 PESSIMISTIC_WRITE 生成 FOR UPDATE，必须短事务并注意索引与死锁。</text>
+<rect x="32" y="698" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="720" font-size="10.5" fill="#495057">读法：Repository 只是入口，真正干活的是共享 EntityManager 背后的持久化上下文；事务决定何时绑定、何时 flush、何时关闭。</text>
+<text x="48" y="737" font-size="10.5" fill="#495057">排查：懒加载异常看事务 / OSIV 边界；批量插入失效看是否用 IDENTITY；数据不一致看 @Modifying 后是否清理上下文。</text>
+</svg>

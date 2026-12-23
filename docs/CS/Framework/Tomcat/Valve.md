@@ -19,12 +19,12 @@
 
 `ValveBase` 是绝大多数实现的基类，四件事值得记住（`valves/ValveBase.java`）：
 
-| 成员 | 语义 | 位置 |
-| :--- | :--- | :--- |
-| `asyncSupported` | 构造参数决定；**无参构造默认 false** | 、 |
-| `container` / `containerLog` | 由 pipeline 通过 `Contained.setContainer()` 注入 | 、 |
-| `next` | 链指针，`getNext()` / `setNext()` | 、 |
-| `backgroundProcess()` | 默认 NO-OP |  |
+| 成员 | 语义 |
+| :--- | :--- |
+| `asyncSupported` | 构造参数决定；**无参构造默认 false** |
+| `container` / `containerLog` | 由 pipeline 通过 `Contained.setContainer()` 注入 |
+| `next` | 链指针，`getNext()` / `setNext()` |
+| `backgroundProcess()` | 默认 NO-OP |
 
 `initInternal()` 要求此时 `container` 已经注入，否则直接 `IllegalStateException`——这是「Valve 必须先被 addValve 再被 init」这条隐含顺序的来源。JMX ObjectName 形如 `type=Valve,<容器层级>,name=类简名`，同类型重复挂载时用 `seq=N` 区分。
 
@@ -66,11 +66,7 @@
 
 </div>
 
-<p style="text-align: center;">
-图 1. Pipeline 的装配语义：valve 只能插到 basic 之前，`Standard*Valve` 永远是最后一个。
-</p>
-
-图读法：上面是链的形状，中间是三个入口各自的效果，下面三条是被源码否掉的想法。
+<p style="text-align: center;">图 1. Pipeline 的装配语义：valve 只能插到 basic 之前，Standard*Valve 永远是最后一个。图读法：上面是链的形状，中间是三个入口各自的效果，下面三条是被源码否掉的想法。</p>
 
 > [!TIP]
 > 忘了 `getNext()` 不会报错，请求直接以 200 空响应返回，日志里一条线索都没有。
@@ -93,6 +89,43 @@
 | Wrapper | `StandardWrapperValve` | `core/StandardWrapper.java` | 可用性检查、`allocate()`、建 filter chain（`core/StandardWrapperValve.java`） |
 
 四层都是 package-private 的 `final class`，且都以 `super(true)` 构造——它们不破坏 async。
+
+上表里「拦 `/WEB-INF`」这一条是 `StandardContextValve` 的全部开头，值得看原样：
+
+```java
+// core/StandardContextValve.java
+public void invoke(Request request, Response response) throws IOException, ServletException {
+
+    // Disallow any direct access to resources under WEB-INF or META-INF
+    MessageBytes requestPathMB = request.getRequestPathMB();
+    if ((requestPathMB.startsWithIgnoreCase("/META-INF/", 0)) || (requestPathMB.equalsIgnoreCase("/META-INF")) ||
+            (requestPathMB.startsWithIgnoreCase("/WEB-INF/", 0)) || (requestPathMB.equalsIgnoreCase("/WEB-INF"))) {
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        return;
+    }
+
+    // Select the Wrapper to be used for this Request
+    Wrapper wrapper = request.getWrapper();
+    if (wrapper == null || wrapper.isUnavailable()) {
+        response.sendError(HttpServletResponse.SC_NOT_FOUND);
+        return;
+    }
+
+    // Acknowledge the request
+    response.sendAcknowledgement(ContinueResponseTiming.IMMEDIATELY);
+```
+
+三个细节：`startsWithIgnoreCase` 意味着 `/web-inf/x`、`/WEB-INF/x` 一起拦；返回的是 **404 而不是 403**，所以「403 目录探测」在这层拿不到信息；`sendAcknowledgement` 才是 `Expect: 100-continue` 真正被回应的位置，它发生在 servlet 被调用**之前**。
+
+顺带纠一个常见混淆：这两层的「不可用」出口不同。**Context 层**发现 wrapper 为 null 或不可用给 **404**；**Wrapper 层**发现 Context 未 available、或 `wrapper.allocate()` 抛 `UnavailableException`，给的是 **503**（`core/StandardWrapperValve.java`）。一句话记法：没找到目标 = 404，找到了但此刻不可用 = 503。
+
+<div style="text-align: center;">
+
+![四层 basic valve 的拦截与出口](./img/valve-standard-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 四层 basic valve 的拦截与出口：左列是请求自上而下穿过的主干，右列是各层自己的短路出口；404 与 503 的分界就画在最后两格里。</p>
 
 在配置之外，还有三处运行期自动装配：
 
@@ -135,13 +168,13 @@
 
 **`RemoteIpValve` 的改写是「作用域」而非「永久」。** 它在 `getNext().invoke()` 的 `finally` 里把 remoteAddr、remoteHost、secure、scheme、serverName、serverPort 以及两个转发头**全部还原成代理带来的原始值**（`valves/RemoteIpValve.java`）。下游链路（含应用）看到的是真实 client，但 pipeline 返回之后、也就是访问日志落笔时，`request.getRemoteAddr()` 又是代理地址。真实 client 之所以还能进日志，全靠还原前写入的六个属性：`AccessLog.REMOTE_ADDR_ATTRIBUTE` 等，前提是 `requestAttributesEnabled=true` 且日志侧也开启属性读取。这条链给出了一个硬性的顺序要求：**`RemoteIpValve` 必须排在 `AccessLogValve` 之前**。
 
-**`HealthCheckValve` 的 path 语义随层级漂移。** 挂在 Context 上比较 `requestPathMB`（已剥掉 contextPath），挂在 Engine/Host 上比较完整 URI（`valves/HealthCheckValve.java`、可用性判定在 ）。同一份配置换个层级，探测路径就得跟着改。它的可用性判断是递归的：整棵子树任一容器 not available 就返回 DOWN + 503。
+**`HealthCheckValve` 的 path 语义随层级漂移。** 挂在 Context 上比较 `requestPathMB`（已剥掉 contextPath），挂在 Engine/Host 上比较完整 URI（`valves/HealthCheckValve.java`）。同一份配置换个层级，探测路径就得跟着改。它的可用性判断是递归的：整棵子树任一容器 not available 就返回 DOWN + 503。
 
 **`SemaphoreValve` 的三个坑集中在这一个类里。** `semaphore` 在 `startInternal()` 里创建（`valves/SemaphoreValve.java`），改 `concurrency` 必须重启；`highConcurrencyStatus` 默认 -1，配合 `block="false"` 时超阈请求会**静默返回空响应**（`permitDenied()` 只在 `>0` 时 `sendError`）；它虽 `super(true)` 声明支持 async，但 javadoc 自己提示「一个 async 请求在内部可能是多个串行请求」，permit 的持有范围与直觉不符。
 
 **`ParameterLimitValve` 依赖「参数尚未被解析」。** 它按正则命中后调 `request.setMaxParameterCount()` / `setMaxPartCount()` / `setMaxPartHeaderSize()`（`valves/ParameterLimitValve.java`），而这些值是解析期才读的。`ParameterLimitValve` 与任何会触发参数解析的东西（读 cookie、会话、另一条 Valve 里的 `getParameter`）的相对顺序因此是功能性的，不只是风格问题。它同时支持 `context` 标志切换用 `requestPathMB` 还是完整 URI 匹配。
 
-**`LoadBalancerDrainingValve` 判的是属性而不是集群状态。** 条件是 `"DIS".equals(request.getAttribute("JK_LB_ACTIVATION"))` 且会话 id 无效（`valves/LoadBalancerDrainingValve.java`），属性由连接器侧写入；命中后清会话 cookie、剥掉 `;jsessionid`、以 307 重定向回 LB。它必须排在认证 Valve 之前，否则受保护资源会被先保存再重定向（类注释 ）。
+**`LoadBalancerDrainingValve` 判的是属性而不是集群状态。** 条件是 `"DIS".equals(request.getAttribute("JK_LB_ACTIVATION"))` 且会话 id 无效（`valves/LoadBalancerDrainingValve.java`），属性由连接器侧写入；命中后清会话 cookie、剥掉 `;jsessionid`、以 307 重定向回 LB。它必须排在认证 Valve 之前，否则受保护资源会被先保存再重定向——类注释里专门写了这一点。
 
 **容器文件的解析路径只有一种算法。** `RewriteValve` 与 `ParameterLimitValve` 都用 `Container.getConfigPath(getContainer(), resourcePath)` 定位配置（`valves/rewrite/RewriteValve.java`、`valves/ParameterLimitValve.java`），实现在 `Container.java`：沿 `getParent()` 找到 Host 与 Engine，若 Host 配了 `xmlBase` 就用它，否则拼 `conf/<engine>/<host>/`。想给某个虚拟 host 单独一份 `rewrite.config`，改的是 Host 的名字而不是文件位置。
 

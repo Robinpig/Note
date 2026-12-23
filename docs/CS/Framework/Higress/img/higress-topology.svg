@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="452" viewBox="0 0 780 452" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="37" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/><text x="24" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">默认 Helm 装出来的三块与三个默认关闭的可选件</text><text x="24" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">数字取自 helm/core/values.yaml 与 templates（v2.2.5）：controller 1 副本 · gateway 2 副本 · console 独立子 chart</text>
+<rect x="18" y="78" width="96" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="66" y="96" font-size="11.5" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">客户端</text>
+<text x="66" y="113" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">80 / 443</text>
+<rect x="134" y="74" width="196" height="58" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="232" y="94" font-size="11.4" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">Service higress-gateway</text>
+<text x="232" y="112" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">LoadBalancer · 80 / 443</text>
+<rect x="350" y="70" width="206" height="66" rx="9.5" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="453" y="90" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">higress-gateway ×2</text>
+<text x="453" y="107" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">Deployment（可换 DaemonSet）</text>
+<text x="453" y="123" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">Envoy · proxy router</text>
+<rect x="576" y="78" width="186" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="669" y="96" font-size="11.5" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">上游服务</text>
+<text x="669" y="113" font-size="10.0" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">K8s Service / ServiceEntry</text>
+<line x1="114" y1="103" x2="132" y2="103" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="330" y1="103" x2="348" y2="103" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="556" y1="103" x2="574" y2="103" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="178" y="208" width="392" height="122" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.8" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="192" y="224" font-size="10.5" fill="#2B4674" font-weight="700" text-anchor="start" dominant-baseline="central">higress-controller Pod ×1（Deployment）</text>
+<rect x="196" y="238" width="172" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="282" y="255" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">higress-core</text>
+<text x="282" y="273" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">higress serve</text>
+<text x="282" y="290" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">8888 / 8889 / 15051</text>
+<text x="282" y="306" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">翻译 + MCP 源</text>
+<rect x="384" y="238" width="168" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="468" y="255" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">discovery</text>
+<text x="468" y="273" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">pilot discovery</text>
+<text x="468" y="290" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">反向 pull :15051</text>
+<text x="468" y="306" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">xDS → 网关 :15012</text>
+<line x1="482" y1="208" x2="482" y2="138" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="560" y="186" font-size="10" fill="#495057" font-weight="400" text-anchor="middle" dominant-baseline="central">xDS（15012）</text>
+<rect x="20" y="226" width="134" height="72" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="87" y="246" font-size="11.4" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">higress-console</text>
+<text x="87" y="264" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">独立子 chart</text>
+<text x="87" y="280" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">helm/higress 依赖 2.2.5</text>
+<line x1="154" y1="262" x2="192" y2="262" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="173" y="248" font-size="9.2" fill="#495057" font-weight="400" text-anchor="middle" dominant-baseline="central">CRD</text>
+<rect x="590" y="226" width="170" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="675" y="246" font-size="11.4" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">K8s API Server</text>
+<text x="675" y="264" font-size="10.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">informer list / watch</text>
+<text x="675" y="280" font-size="9.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">Ingress · Gateway API · CRD</text>
+<line x1="588" y1="262" x2="572" y2="262" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="4 5" marker-end="url(#ah)"/>
+<text x="580" y="246" font-size="9.2" fill="#495057" font-weight="400" text-anchor="middle" dominant-baseline="central">watch</text>
+<rect x="16" y="352" width="348" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="28" cy="363" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="28" cy="363" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="28" y="363.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">3</text><text x="42" y="363.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">三个默认关闭的可选件（模板存在，但默认不创建）</text>
+<rect x="22" y="384" width="234" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="139" y="401" font-size="11.0" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">plugin-server ×2</text>
+<text x="139" y="417" font-size="9.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">global.enablePluginServer: false</text>
+<rect x="272" y="384" width="234" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="389" y="401" font-size="11.0" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">redis</text>
+<text x="389" y="417" font-size="9.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">global.enableRedis: false</text>
+<rect x="522" y="384" width="240" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="642" y="401" font-size="10.8" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">o11y（promtail / loki / grafana）</text>
+<text x="642" y="417" font-size="9.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">global.o11y.enabled: false</text>
+</svg>

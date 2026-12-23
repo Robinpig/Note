@@ -23,11 +23,7 @@ Tomcat 11.0.x 的 Jasper 对应 Jakarta EE 11 代的 JSP 规范 Jakarta Pages 4.
 
 </div>
 
-<p style="text-align: center;">
-图 1. 从 URL 到 `_jspService`：`JspServlet` → `JspServletWrapper` → 编译产物。
-</p>
-
-图读法：左列是一条请求真正走过的对象，右列是这段路上四个判断点。两次「查」的对象不同，一个是表，一个是时间。
+<p style="text-align: center;">图 1. 从 URL 到 _jspService：JspServlet → JspServletWrapper → 编译产物。图读法：左列是一条请求真正走过的对象，右列是这段路上四个判断点。两次「查」的对象不同，一个是表，一个是时间。</p>
 
 > [!TIP]
 > JSP 不是每次请求都编译：development 才按 mtime 反复检查，production 编一次就复用。
@@ -212,11 +208,7 @@ public void compile(boolean compileClass, boolean jspcMode)
 
 </div>
 
-<p style="text-align: center;">
-图 2. JSP 编译的五个阶段：解析 → 校验 → 生成 → 编译 → 加载。
-</p>
-
-图读法：左列是顺序，右列是这条管线的产物规则；两者并行看，不要当成一条流程。
+<p style="text-align: center;">图 2. JSP 编译的五个阶段：解析 → 校验 → 生成 → 编译 → 加载。图读法：左列是顺序，右列是这条管线的产物规则；两者并行看，不要当成一条流程。</p>
 
 > [!TIP]
 > 默认编译器是进程内的 JDT，不是外部 javac——配了 `compiler` 命令才反过来先试 Ant。

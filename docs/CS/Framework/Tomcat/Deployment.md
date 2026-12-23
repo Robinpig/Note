@@ -36,11 +36,7 @@
 
 </div>
 
-<p style="text-align: center;">
-图 1. 一次部署的固定链：`HostConfig` 发现 → `ContextConfig` 合并描述符 → `StandardContext` 分阶段启动。
-</p>
-
-图读法：上面一行是「先看谁」，左列是「谁做了什么」，右列是这一路上四个容易踩的边界。
+<p style="text-align: center;">图 1. 一次部署的固定链：HostConfig 发现 → ContextConfig 合并描述符 → StandardContext 分阶段启动。图读法：上面一行是「先看谁」，左列是「谁做了什么」，右列是这一路上四个容易踩的边界。</p>
 
 > [!TIP]
 > `foo/` 不是真相，`foo.war` 才是；`deployDirectory` 反而把 war 登记成 redeploy 触发器。

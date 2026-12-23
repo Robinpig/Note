@@ -19,6 +19,14 @@
 > [!WARNING]
 > 旧 starter 名 `spring-boot-starter-oauth2-client` / `-resource-server` / `-authorization-server` 在 Boot 4 已弃用，建议统一换成 `spring-boot-starter-security-oauth2-*`。
 
+<div style="text-align: center;">
+
+![Spring Security OAuth2 三种角色与令牌流转](img/oauth2-roles-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Security OAuth2 三种角色与令牌流转：上方是 Client / Authorization Server / Resource Server 的职责与 starter，中部是授权码 + PKCE 的四步流转，下方是 JWT 本地校验与 opaque token 内省两条路径及迁移提醒。</p>
+
 ## Client
 
 OAuth2 Client 负责发起授权、保存与刷新 token、在调用下游时自动带上 `Authorization: Bearer` 头。
@@ -204,7 +212,6 @@ token 内容的定制走 `OAuth2TokenGenerator` / `OAuth2TokenCustomizer<JwtEnco
 
 - [Spring Security](/docs/CS/Framework/Spring/Security.md)
 - [Spring Web MVC](/docs/CS/Framework/Spring/MVC.md)
-- [Spring Authorization Server 并入 Spring Security 公告](https://spring.io/blog/2025/09/11/spring-authorization-server-moving-to-spring-security-7-0)
 
 ## References
 
@@ -212,3 +219,4 @@ token 内容的定制走 `OAuth2TokenGenerator` / `OAuth2TokenCustomizer<JwtEnco
 2. [Spring Authorization Server moving to Spring Security 7.0（官方公告）](https://spring.io/blog/2025/09/11/spring-authorization-server-moving-to-spring-security-7-0)
 3. [OAuth 2.1 Authorization Framework Draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/)
 4. [RFC 7636 - Proof Key for Code Exchange（PKCE）](https://datatracker.ietf.org/doc/html/rfc7636)
+

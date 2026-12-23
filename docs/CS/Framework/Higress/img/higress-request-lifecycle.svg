@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="430" viewBox="0 0 780 430" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="53" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/><text x="24" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一次请求在 gateway 里的五站</text><text x="24" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">主干全在 Envoy；Higress 只负责把每一站的配置翻译出来</text>
+<rect x="16" y="74" width="142" height="186" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="87.0" y="98" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">1 监听</text>
+<text x="87.0" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">Listener :80 / :443</text>
+<text x="87.0" y="148" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">由 Gateway 资源生成</text>
+<text x="87.0" y="170" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">TLS：Secret 或自动签发</text>
+<text x="87.0" y="192" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">自动证书只认 HTTP-01</text>
+<line x1="159" y1="167.0" x2="169" y2="167.0" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="170" y="74" width="142" height="186" rx="9.5" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="241.0" y="98" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">2 filter 链</text>
+<text x="241.0" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">HTTP filter chain</text>
+<text x="241.0" y="148" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">+ Wasm 插件</text>
+<text x="241.0" y="170" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">阶段：AUTHN → AUTHZ</text>
+<text x="241.0" y="192" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">→ STATS → UNSPECIFIED</text>
+<line x1="313" y1="167.0" x2="323" y2="167.0" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="324" y="74" width="142" height="186" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="395.0" y="98" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">3 路由</text>
+<text x="395.0" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">VirtualService / HTTPRoute</text>
+<text x="395.0" y="148" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">/ Ingress 翻出的 route</text>
+<text x="395.0" y="170" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">按 host、path、</text>
+<text x="395.0" y="192" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">header / query 匹配</text>
+<line x1="467" y1="167.0" x2="477" y2="167.0" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="478" y="74" width="142" height="186" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="549.0" y="98" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">4 选 cluster</text>
+<text x="549.0" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">DestinationRule 给</text>
+<text x="549.0" y="148" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">LB / 子集 / 健康检查</text>
+<text x="549.0" y="170" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">后端：K8s Service 或</text>
+<text x="549.0" y="192" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">ServiceEntry（mcp）</text>
+<line x1="621" y1="167.0" x2="631" y2="167.0" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="632" y="74" width="142" height="186" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="703.0" y="98" font-size="11.6" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">5 上游与返回</text>
+<text x="703.0" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">转发到上游</text>
+<text x="703.0" y="148" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">响应原路回写</text>
+<text x="703.0" y="170" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">access log 默认</text>
+<text x="703.0" y="192" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">/dev/stdout</text>
+<text x="390" y="286" font-size="10.2" fill="#495057" font-weight="400" text-anchor="middle" dominant-baseline="central">每一站的配置都来自同一条翻译链：Ingress / Gateway API / CRD → IngressConfig → MCP → pilot → xDS</text>
+<rect x="16" y="312" width="210" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="28" cy="323" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="28" cy="323" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="28" y="323.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">6</text><text x="42" y="323.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">三条旁路（都不改主干）</text>
+<rect x="18" y="346" width="236" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="136" y="364" font-size="10.8" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">HTTP/2 → gRPC / Dubbo</text>
+<text x="136" y="382" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">Http2Rpc 生成 EnvoyFilter 改写协议</text>
+<rect x="272" y="346" width="236" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="390" y="364" font-size="10.8" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">MCP SSE 会话保持</text>
+<text x="390" y="382" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">loadbalance 注解 → 一次性 EnvoyFilter</text>
+<rect x="526" y="346" width="236" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="644" y="364" font-size="10.8" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">AI 协议改写</text>
+<text x="644" y="382" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">ai-proxy 等 Wasm 插件在 filter 链里完成</text>
+</svg>

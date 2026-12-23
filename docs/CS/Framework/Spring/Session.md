@@ -5,6 +5,14 @@ Spring Session 解决的是分布式 / 集群部署下的**会话共享**问题�
 
 在单体、单实例时代，`HttpSession` 由 Web 容器保存在本地内存里即可。一旦一个服务横向扩成多个实例、由负载均衡器分发请求，就必须解决“下一次请求落到另一台机器时还能不能读到同一份 session”的问题。
 
+<div style="text-align: center;">
+
+![Spring Session Filter + Request Wrapper 与集群会话存储](img/session-cluster-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Session 集群会话模型：上方是 SessionRepositoryFilter 包装请求、SessionRepository 持久化的链路，中部是 Redis / JDBC / 其他 Store 的取舍与并发控制，下方是 SecurityContext 随会话共享的边界与常见坑。</p>
+
 ## Cluster Session Strategies
 
 业界常见三种集群会话方案：
@@ -164,3 +172,4 @@ Spring Session 还能把 HTTP session 与 WebSocket 会话关联起来，让长�
 
 1. [Spring Session Reference](https://docs.spring.io/spring-session/reference/)
 2. [Spring Session - Redis](https://docs.spring.io/spring-session/reference/guides/boot-redis.html)
+

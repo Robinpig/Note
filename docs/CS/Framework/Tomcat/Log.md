@@ -46,6 +46,14 @@ protected final Map<ClassLoader,ClassLoaderLogInfo> classLoaderLoggers = new Wea
 
 用弱引用是必须的：键是应用自己的 `WebappClassLoader`，如果这里是强引用，日志配置会把已经 undeploy 的 classloader 永久钉住，这是一类典型的 `Metaspace` 泄漏。`readConfiguration(ClassLoader)` 就是「按这个加载器去读它自己那份配置」的入口。
 
+<div style="text-align: center;">
+
+![JULI 的三层与共享队列](./img/juli-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. JULI 的三层结构与落盘侧的那个共享队列：左边是调用链从门面到写盘，右上角是队列满时的四种丢弃策略，右下角标出这两个旋钮其实不在 logging.properties 里。</p>
+
 ## Where Configuration Lives
 
 配置只在两个位置生效，对应两个层级：
@@ -84,7 +92,30 @@ handlers = 1catalina.org.apache.juli.AsyncFileHandler, 2localhost.org.apache.jul
 
 ## Handlers and Formatters
 
-落盘层默认用 `AsyncFileHandler`（内部 `LoggerExecutorService extends ThreadPoolExecutor`），原因很实际：JDK 自带的 `FileHandler` 写盘时持锁，高并发下日志会成为吞吐瓶颈。异步化的代价是**有界队列**——队满之后写日志的线程会被阻塞，也就是说日志风暴会顺着 `log.info()` 反压到业务线程上。它不是「无损异步」，只是把锁竞争换成了排队。
+落盘层默认用 `AsyncFileHandler`（内部 `LoggerExecutorService extends ThreadPoolExecutor`），原因很实际：JDK 自带的 `FileHandler` 写盘时持锁，高并发下日志会成为吞吐瓶颈。
+
+异步化的代价是**有界队列 + 丢弃策略**，而不是反压。这个细节流传得相当混乱，值得按源码说清：
+
+```java
+// juli/AsyncFileHandler.java
+public static final int OVERFLOW_DROP_LAST = 1;      // 丢队列里最新的一条（默认）
+public static final int OVERFLOW_DROP_FIRST = 2;     // 丢最旧的一条
+public static final int OVERFLOW_DROP_FLUSH = 3;     // 清空队列后重试
+public static final int OVERFLOW_DROP_CURRENT = 4;   // 丢掉当前这条
+public static final int DEFAULT_OVERFLOW_DROP_TYPE = 1;
+public static final int DEFAULT_MAX_RECORDS = 10000;
+
+private static final LoggerExecutorService LOGGER_SERVICE =
+        new LoggerExecutorService(OVERFLOW_DROP_TYPE, MAX_RECORDS);
+```
+
+三点结论：
+
+- **容量 10000 是全局共享的**，`LOGGER_SERVICE` 是 `static`，多个 `AsyncFileHandler` 实例（catalina / localhost / manager …）抢的是同一个队列
+- 入队走 `offer(r, 1000, TimeUnit.MILLISECONDS)`：**最多等 1 秒**，等不到才交给丢弃策略；所以业务线程不会被无限阻塞，但极端情况下每个 `log.info()` 最坏多花 1 秒
+- 默认策略是 `DROP_LAST`——日志风暴时**丢的是日志**，不是把压力推回业务。排障时发现「日志缺行」先想到这条，别去怀疑磁盘
+
+两个旋钮都不是 `logging.properties` 的属性，而是系统属性：`org.apache.juli.AsyncMaxRecordCount`、`org.apache.juli.AsyncOverflowDropType`，要写在启动参数的 `CATALINA_OPTS` 里。
 
 formatter 有四种，默认只显式给 `ConsoleHandler` 配了 `OneLineFormatter`：
 
@@ -130,7 +161,8 @@ pattern 语法（`%h` / `%t` / `%r` / `%s` / `%b` / `%D` 这些令牌）与 `con
 
 - **只改 `handlers` 不改 `.handlers`**：各包 logger 的日志去向不变，看着像「配置没生效」
 - **用 `-Djava.util.logging.config.file` 指向自定义文件，却忘了 handler 类名要带实例名前缀**：`org.apache.juli.AsyncFileHandler.directory=...` 不报错但也不生效，因为没有实例引用这个 handler
-- **`AsyncFileHandler` 在日志风暴下阻塞业务线程**：异步不等于无界，队列满即反压；日志量大的应用该降 level 或换采集侧异步
+- **`AsyncFileHandler` 队列满时是丢日志，不是反压**：全局 10000 条，默认丢最新一条；「日志少了几行」在日志风暴期间是预期行为
+- **把 `AsyncMaxRecordCount` 写进 `logging.properties`**：它只认系统属性，写在配置文件里静默无效
 - **应用 redeploy 后 `Metaspace` 不降**：先查是不是自己在 `WEB-INF/lib` 里放了另一份 JULI / 自定义 `LogManager`，把配置钉在了应用 classloader 上
 - **改了 `logging.properties` 重启才生效**：`ClassLoaderLogManager` 只在启动与 webapp 加载时读配置，运行期改文件不会被监听
 

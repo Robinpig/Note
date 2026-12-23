@@ -1,9 +1,9 @@
 ## Introduction
 
-本目录是 **Spring Framework 7.x / Boot 4** 的专题索引。Spring 的主线是 [Spring](/docs/CS/Framework/Spring/Spring.md)（IoC 容器、AOP、事务），并向外延伸到数据访问（Data / JPA）、Web（MVC / WebFlux / RestClient）、消息与集成（AMQP / Kafka / Integration）、安全（Security / OAuth）、以及测试与 AOT 等横切关注点。相关组件见 [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md) 与 [Spring Cloud](/docs/CS/Framework/Spring_Cloud/README.md)。
+本目录是 **Spring Framework 7.x / Boot 4** 的专题索引。Spring 的主线是 [Spring](/docs/CS/Framework/Spring/Spring.md)（IoC 容器、AOP、事务），并向外延伸到配置与环境（Environment）、数据访问（Data / JPA）、Web（MVC / WebFlux / RestClient）、消息与集成（JMS / AMQP / Kafka / Integration）、安全（Security / OAuth）、以及测试与 AOT 等横切关注点。相关组件见 [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md) 与 [Spring Cloud](/docs/CS/Framework/Spring_Cloud/README.md)。
 
 > [!NOTE]
-> 版本基线以 [Spring](/docs/CS/Framework/Spring/Spring.md) 顶部的「版本基线」表为准：Framework 7.x / Boot 4.x / Security 7.x / Data 2025.1.x 等。starter 改名（`web`→`webmvc` 等）、`javax`→`jakarta`、配置根变化等破坏性变更均已在各篇标注。
+> 版本基线以 [Spring](/docs/CS/Framework/Spring/Spring.md) 顶部的版本表为准（Framework 7.1.1 / Boot 4.2.1 / Security 7.2.1 / Data 2026.1.1，2026-12-23 核对）。starter 改名（`web`→`webmvc` 等）、`javax`→`jakarta`、配置根变化等破坏性变更均已在各篇标注。
 
 ```dot
 digraph spring_index {
@@ -11,10 +11,10 @@ digraph spring_index {
   node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
   edge [color="#555", fontsize=10];
 
-  core [label="核心容器\nIoC/AOP/SPI/SpEL/Resource/Exception", fillcolor="#fdeccb"];
+  core [label="核心容器\nIoC/AOP/SpEL/Environment\nResource/SPI/Exception/Retry", fillcolor="#fdeccb"];
   data [label="数据访问\nData/JPA/Transaction", fillcolor="#e7f4e4"];
   web [label="Web 与响应式\nMVC/WebFlux/Reactive/RestClient", fillcolor="#e4eef7"];
-  integ [label="集成与消息\nAMQP/Kafka/Integration/Batch/Task/Event", fillcolor="#f3e4f7"];
+  integ [label="集成与消息\nAMQP/Kafka/JMS/Integration\nBatch/Task/Event", fillcolor="#f3e4f7"];
   sec [label="安全与横切\nSecurity/OAuth/Session/Cache/Validation", fillcolor="#f7e9e4"];
   adv [label="测试与进阶\nTest/AOT/Modulith/OpenAPI/Migration/AI", fillcolor="#efefef"];
 
@@ -33,9 +33,11 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 - [IoC](/docs/CS/Framework/Spring/IoC.md)：容器与 Bean 生命周期、`BeanFactory` / `ApplicationContext`、依赖注入与自动装配。
 - [AOP](/docs/CS/Framework/Spring/AOP.md)：代理机制（`JDK` 动态代理 vs CGLIB）、切面表达式、拦截器链。
 - [SPI](/docs/CS/Framework/Spring/SPI.md)：`Java SPI` 的 Spring 实现（`spring.factories` / `aot.factories`）、扩展点注册。
-- [Resource](/docs/CS/Framework/Spring/Resource.md)：资源抽象与加载、`Environment` 抽象。
+- [Environment](/docs/CS/Framework/Spring/Environment.md)：`Environment` / `PropertySource` / Profile、占位符与 `@Value`、`ConversionService` / `DataBinder`、`MessageSource` 国际化。
+- [Resource](/docs/CS/Framework/Spring/Resource.md)：资源抽象与加载（`ResourceLoader`、`classpath*:`、`ResourceEditor`）。
 - [SpEL](/docs/CS/Framework/Spring/SpEL.md)：表达式语言，配置绑定与运行时计算的基础。
 - [Exception](/docs/CS/Framework/Spring/Exception.md)：异常体系与错误处理。
+- [Retry](/docs/CS/Framework/Spring/Retry.md)：Framework 7.0 内建重试（`RetryTemplate`、`@Retryable`、`@ConcurrencyLimit`），替代 Spring Retry。
 
 ## Data Access
 
@@ -55,6 +57,7 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 ## Integration and Messaging
 
 - [AMQP](/docs/CS/Framework/Spring/AMQP.md)：Spring AMQP（RabbitMQ）。
+- [JMS](/docs/CS/Framework/Spring/JMS.md)：spring-jms（Jakarta Messaging），`JmsTemplate` / `JmsClient`、`@JmsListener`、监听容器与本地 / XA 事务。
 - [Kafka](/docs/CS/Framework/Spring/Kafka.md)：Spring for Apache Kafka，消费语义与 `AckMode`（默认 `BATCH` 是 at-least-once，精准控须 `MANUAL_IMMEDIATE`）。
 - [Integration](/docs/CS/Framework/Spring/Integration.md)：Spring Integration 消息编排。
 - [Batch](/docs/CS/Framework/Spring/Batch.md)：批处理（Boot 4 默认改内存，谨慎）。
@@ -70,7 +73,7 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 
 ## Testing and Advanced Topics
 
-- [Test](/docs/CS/Framework/Spring/Test.md)：测试支持（`@MockitoBean` 取代 `@MockBean`；测试依赖拆 `xxx-test` starter）。
+- [Test](/docs/CS/Framework/Spring/Test.md)：测试支持（`@MockitoBean` 取代 `@MockBean`；测试依赖按技术拆分，如 `spring-boot-starter-webmvc-test` / `spring-boot-starter-webflux-test`）。
 - [AOT](/docs/CS/Framework/Spring/AOT.md)：Ahead-of-Time 编译（经 `aot.factories`），配合 GraalVM native。
 - [Modulith](/docs/CS/Framework/Spring/Modulith.md)：模块化单体（Modulith 2.0）。
 - [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)：springdoc-openapi 3.x。
@@ -80,7 +83,7 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 ## Links
 
 - [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)
-- [Spring Cloud](/docs/CS/Framework/Spring_Cloud/README.md)
+- [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)
 - [MyBatis（常用持久层替代）](/docs/CS/Framework/MyBatis/README.md)
 - [Hibernate（JPA 实现）](/docs/CS/Framework/Hibernate/Hibernate.md)
 - [Framework 总索引](/docs/CS/Framework/README.md)

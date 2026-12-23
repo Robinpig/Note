@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="506" viewBox="0 0 760 506" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="30" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring MVC 的上下文层级 · Controller 找不到的 Bean 会去父容器找</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring MVC 的上下文层级 · Controller 找不到的 Bean 会去父容器找</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">传统 war 部署可以是父子两层；Boot 默认只有一个 WebApplicationContext</text>
+  <rect x="32" y="72" width="696" height="342" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="6 5"/>
+<text x="46" y="88" font-size="10.5" fill="#495057" font-weight="600">ServletContext（一个 Web 应用）</text>
+  <rect x="270" y="96" width="220" height="42" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="270" y="96" width="220" height="42" rx="9.5"/></clipPath>
+  <rect x="270.8" y="96" width="3.6" height="42" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="380.0" y="110.5" font-size="10.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DispatcherServlet</text>
+<text x="380.0" y="125.0" font-size="7.8" fill="#566270" text-anchor="middle" dominant-baseline="central">每个 DispatcherServlet 持有自己的上下文</text>
+  <line x1="380" y1="138" x2="380" y2="158" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="158" width="344" height="222" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="70" y="174" font-size="10.5" fill="#2B4674" font-weight="600">子上下文 · Servlet WebApplicationContext</text>
+<text x="70" y="196" font-size="8.0" fill="#566270">只放 Web 层 Bean：Controller · HandlerMapping · ViewResolver</text>
+  <rect x="72" y="208" width="150" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="72" y="208" width="150" height="40" rx="9.5"/></clipPath>
+  <rect x="72.8" y="208" width="3.6" height="40" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="147.0" y="228.5" font-size="9.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Controllers</text>
+  <rect x="234" y="208" width="152" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="234" y="208" width="152" height="40" rx="9.5"/></clipPath>
+  <rect x="234.8" y="208" width="3.6" height="40" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="310.0" y="228.5" font-size="9.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HandlerMapping</text>
+  <rect x="72" y="260" width="150" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="72" y="260" width="150" height="40" rx="9.5"/></clipPath>
+  <rect x="72.8" y="260" width="3.6" height="40" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="147.0" y="280.5" font-size="9.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ViewResolver</text>
+  <rect x="234" y="260" width="152" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="234" y="260" width="152" height="40" rx="9.5"/></clipPath>
+  <rect x="234.8" y="260" width="3.6" height="40" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="310.0" y="280.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HandlerInterceptor</text>
+<text x="72" y="326" font-size="8.2" fill="#6C757D">不放 Service / Repository / DataSource</text>
+<text x="72" y="344" font-size="8.2" fill="#6C757D">getBean 找不到 → 沿 parent 委托</text>
+<text x="72" y="362" font-size="7.6" fill="#6C757D">（BeanFactoryPostProcessor 默认先在自己这里找）</text>
+  <rect x="428" y="158" width="284" height="222" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="442" y="174" font-size="10.5" fill="#1B7A4B" font-weight="600">根上下文 · Root WebApplicationContext</text>
+<text x="442" y="196" font-size="8.0" fill="#566270">中间层 Bean：Service · Repository · DataSource · 事务</text>
+  <rect x="442" y="208" width="120" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="442" y="208" width="120" height="40" rx="9.5"/></clipPath>
+  <rect x="442.8" y="208" width="3.6" height="40" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="502.0" y="228.5" font-size="9.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Services</text>
+  <rect x="572" y="208" width="126" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="572" y="208" width="126" height="40" rx="9.5"/></clipPath>
+  <rect x="572.8" y="208" width="3.6" height="40" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="635.0" y="228.5" font-size="9.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Repositories</text>
+  <rect x="442" y="260" width="256" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="442" y="260" width="256" height="40" rx="9.5"/></clipPath>
+  <rect x="442.8" y="260" width="3.6" height="40" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="570.0" y="280.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DataSource / PlatformTransactionManager</text>
+  <rect x="442" y="310" width="256" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="442" y="310" width="256" height="42" rx="9.5"/></clipPath>
+  <rect x="442.8" y="310" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="570.0" y="331.5" font-size="9.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">事务 · 缓存 · 消息模板</text>
+  <path d="M228 380 L228 407 L570 407 L570 380" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="384" y="397" font-size="8.0" fill="#6C757D" text-anchor="middle">子上下文 getBean 找不到 → 委托 parent</text>
+<rect x="32" y="428" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="450" font-size="10.5" fill="#495057">读法：DispatcherServlet 先在自己的子上下文找 Bean，找不到就沿 parent 链向根上下文委托。</text>
+<text x="48" y="467" font-size="10.5" fill="#495057">打假：Boot 默认没有父子两层——ServletWebServerApplicationContext 兼任根与 Web 层，注入 Service 不跨容器。</text>
+</svg>

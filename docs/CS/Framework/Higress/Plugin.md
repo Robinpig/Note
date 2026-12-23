@@ -243,11 +243,31 @@ Redis 侧**必须先初始化再调用**：`wrapper.NewRedisClusterClient(wrappe
 
 Envoy 侧的插件类型有三种，Higress 网关逻辑用的是第一种：Http Filter（`envoy.filters.http.wasm`，处理 HTTP）、Network Filter（`envoy.filters.network.wasm`，处理 TCP）、Wasm Service（`envoy.bootstrap.wasm`，`singleton: true` 时在主线程跑单例 VM，适合指标与日志聚合这类不该阻塞工作线程的活）。
 
+### Other Language SDKs
+
+插件源码不只有 Go。v2.2.5 主仓里并存四个目录，构建方式各不相同：
+
+| 目录 | 语言 / 底座 | 构建方式 | 内置插件（`extensions/`） |
+| --- | --- | --- | --- |
+| `plugins/wasm-go` | Go 1.24 原生 wasm + `higress-group/proxy-wasm-go-sdk` | `GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared` | 53 个目录（AI、认证扩展、路由等），但认证基础族不在这里 |
+| `plugins/wasm-cpp` | C++（Bazel） | `PLUGIN_NAME=key_auth make build`，Docker BuildKit 输出 `extensions/<name>/plugin.wasm` | 12 个（snake_case）：`basic_auth` / `bot_detect` / `custom_response` / `hmac_auth` / `jwt_auth` / `key_auth` / `key_rate_limit` / `model_mapper` / `model_router` / `oauth` / `request_block` / `sni_misdirect` |
+| `plugins/wasm-rust` | Rust（基于 `higress-group/proxy-wasm-rust-sdk`） | 构建镜像 `wasm-rust-builder:rust1.82-oras1.0.0`，`make build PLUGIN_ROOT=extensions PLUGIN_NAME=ai-data-masking`；`make lint-base` / `test-base` | 1 个：`ai-data-masking`；`example/` 下另有 `ai-intent` / `demo-wasm` / `request-block` / `say-hello` / `sse-timing` / `wrapper-say-hello` 示例 |
+| `plugins/wasm-assemblyscript` | AssemblyScript SDK（`@higress/wasm-assemblyscript` ^0.0.4） | `npm run asbuild`，产物 `build/release.wasm` / `debug.wasm` | 2 个：`custom-response`、`hello-world` |
+
+按语言分的真实分工（与插件清单对照用）：
+
+- **wasm-cpp**：官方文档里的认证基础族（`key-auth` + `basic-auth` + `jwt-auth` + `hmac-auth` + `oauth`）与 `bot-detect`、`request-block`、`key-rate-limit`、`custom-response`、`sni-misdirect`、`model-mapper`、`model-router` 的源码都在这里，目录名用下划线，与插件市场里的 kebab-case 名不同。构建入口是 `wasm-cpp/Makefile`：`docker build --build-arg PLUGIN_NAME=${PLUGIN_NAME} --output extensions/${PLUGIN_NAME}`；`PLUGIN_NAME` 默认 `key_auth`。**注意 `plugins/wasm-cpp/README_EN.md` 开头的 "This SDK is used to develop the WASM Plugins for Higress in Go" 是沿用的旧文案**，不要据此以为 wasm-cpp 是 Go。
+- **wasm-rust**：主仓唯一的 Rust 生产插件是 `ai-data-masking`；`Makefile` 里 `PLUGIN_NAME` 默认 `ai-data-masking`、`PLUGIN_ROOT` 默认 `extensions`、`RUST_VERSION` 默认 1.82，`build` / `build-image` / `lint` / `test` 都按插件级 `Cargo.toml` 走（`cargo clippy --manifest-path ${PLUGIN_ROOT}/${PLUGIN_NAME}/Cargo.toml`）。README 要求 Rust 1.80+ 并 `rustup target add wasm32-wasip1`，同时提醒个别插件（如 `ai-data-masking`）依赖 C 库，需按对应 Dockerfile 构建。
+- **wasm-assemblyscript**：SDK 层是 TypeScript 写的胶水（`assembly/{plugin_wrapper,http_wrapper,cluster_wrapper,request_wrapper,rule_matcher,log_wrapper,index}.ts`），下游项目在 `asconfig.json` 里要求 `"use": "abort=abort_proc_exit"`。SDK 锁定 AssemblyScript 0.27.29，README 明确该版本**尚未支持闭包、异常、迭代器**，JSON 与正则也不在标准库中，需社区实现。
+- **跨语言构建入口**：`tools/hack/build-wasm-plugins.sh` 用 `PLUGIN_TYPE` 分派——`CPP` 进入 `plugins/wasm-cpp/` 且必须指定 `PLUGIN_NAME`；`RUST` 进入 `plugins/wasm-rust/` 先 `make lint-base` + `make test-base`，未指定插件时遍历 `extensions/` 逐个 `lint` / `test` / `build`，指定时支持 `PLUGIN_ROOT` 指向 `example/`；`GO`（空值默认）不按目录遍历，而是读 `plugins/release/catalog.json` 里 `implementation == "go" && releaseEligible == true` 的条目（由 `PLUGIN_GO_BATCH_SCOPE=release` 控制），保证发布批构建与 e2e 构建集合分开。
+
+不管哪种语言，运行期装载方式一致：产物是 `plugin.wasm`，打成 OCI 镜像后由 `WasmPlugin.spec.url` 引用，经 ECDS 下发到同一个 `envoy.filters.http.wasm` filter 链——语言差异只在编译与 SDK，不改变插件的作用域、优先级和热更新模型。另外一条不经过 Wasm 的扩展线是 Go 原生 Envoy filter `golang-filter`（`envoy.filters.http.golang` 加载 `golang-filter.so`，不是 `WasmPlugin`），承载 MCP 的 `mcp-session` / `mcp-server`，见 [Golang Filters](/docs/CS/Framework/Higress/Golang_Filters.md)。
+
 ### Wasm Development Unverified
 
 已从源码核实两项：① 镜像构建用的 CLI 是 `oras push`（`hgctl/pkg/plugin/build/build.go:446`），`templates.go:44-52` 还给出完整命令链 `tinygo build -o plugin.wasm` → `tar czf plugin.tar.gz plugin.wasm` → 把 tar.gz 作为最后一层追加；两套 OCI 规范的差异见 Hot Reload via ECDS。② `hgctl plugin` 的二级子命令已按 `hgctl/pkg/plugin/` 目录与 cobra `Use:` 核实为 `build` / `config`（下含 `create` / `edit`）/ `init` / `install` / `ls` / `test`（下含 `clean` / `create` / `ls` / `start` / `stop`）/ `uninstall`；`install` 有 `-y` 从 YAML 与 `-g` 从 Go 源码两条路径，后者先 build+push 镜像、再按 `spec.yaml` 的 `configSchema` 交互式问配置、生成 `plugin-conf.yaml`、最终 `Create` 到 `higress-system`（`install/install.go:141-290`、`config/templates.go:29-51`）。
 
-仍缺一手出处的两项：Rust / JS SDK 的现状与 API 名（文档站在 `user/plugins/**` 与 `llms.txt` 索引里没有对应页面，本次只核实到 Go 路径）；wasm17 示例在发起外部调用后**确切返回哪个 Action**——该页可见代码只印出 `types.ActionContinue`，暂停 / 恢复的权威表述在 wasm-go 页，引用要引后者。另需注意：外部 SDK 仓 `github.com/higress-group/wasm-go` 本机无工作树，运行时规则匹配的实现细节不在本页证据范围内（见 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md) 的 Unverified）。
+其余语言的 SDK 现状已在上一节按源码补齐（wasm-cpp 12 个、wasm-rust 1 个、wasm-assemblyscript 2 个，含各自 Makefile / package 入口）。仍未核实的是：① 这三个 SDK 的 API 级对照（例如 wasm-cpp 的 `proxy_wasm::Context` 回调名、wasm-rust wrapper 的 trait 方法名）未逐个读源码核实，只确认了语言、构建入口与目录清单；② wasm17 示例在发起外部调用后**确切返回哪个 Action**——该页可见代码只印出 `types.ActionContinue`，暂停 / 恢复的权威表述在 wasm-go 页，引用要引后者。另需注意：外部 SDK 仓 `github.com/higress-group/wasm-go` 本机无工作树，运行时规则匹配的实现细节不在本页证据范围内（见 [Plugin Loading Internals](/docs/CS/Framework/Higress/Plugin_Loading_Internals.md) 的 Unverified）。
 
 ## AI Plugins
 

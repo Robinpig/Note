@@ -50,7 +50,7 @@ spec:
 
 Higress 自有的、nginx 侧没有对应的路由增强 annotation：`higress.io/timeout`（**单位秒**，且官方强调"超时设置作用在**应用层，非传输层 TCP**"）、`higress.io/request-header-control-add` / `-update` / `-remove` 与 response 侧同名共 6 条（add 是拼接、update 是覆盖；单个写 `Key Value`，多个用 yaml `|` 每行一对；remove 单个写 `Key`、多个逗号分隔）、流量镜像 `higress.io/mirror-target-service`（格式 `namespace/name:port`，namespace 默认取 Ingress 所在、port 默认第一个端口）与 `higress.io/mirror-percentage`（0~100，默认 100）、TLS 版本 `higress.io/tls-min-protocol-version`（默认 TLSv1.0）与 `higress.io/tls-max-protocol-version`（默认 TLSv1.3）。
 
-四层路由是唯一必须走 Gateway API 的场景：`global.enableGatewayAPI` 默认 false、需预装 Gateway API CRD，然后用 `TCPRoute` 而不是任何 annotation。它还有两条硬约束——**该文档明确"不适用于版本 ≥ 2.2.0 且 < 2.2.4"**，且 `TCPRoute` 的 apiVersion 随版本分档（≥ 2.2.4 + Gateway API 1.6.0 用 `gateway.networking.k8s.io/v1`；< 2.2.4 + ≤ 1.4.0 用 `v1alpha2`）；配完 Gateway 资源还不够，**必须手工 `kubectl edit service higress-gateway -n higress-system` 在 `spec.ports` 里加对应端口**（默认只有 80 的 `http2` 与 443 的 `https`），否则流量根本进不到网关。
+四层路由是唯一必须走 Gateway API 的场景：`global.enableGatewayAPI` 在 v2.2.5 的 Helm 默认已是 `true`（`hgctl` 的 `k8s` profile 会显式关掉）、但集群仍需预装 Gateway API CRD，然后用 `TCPRoute` 而不是任何 annotation。它还有两条硬约束——**该文档明确"不适用于版本 ≥ 2.2.0 且 < 2.2.4"**，且 `TCPRoute` 的 apiVersion 随版本分档（≥ 2.2.4 + Gateway API 1.6.0 用 `gateway.networking.k8s.io/v1`；< 2.2.4 + ≤ 1.4.0 用 `v1alpha2`）；配完 Gateway 资源还不够，**必须手工 `kubectl edit service higress-gateway -n higress-system` 在 `spec.ports` 里加对应端口**（默认只有 80 的 `http2` 与 443 的 `https`），否则流量根本进不到网关。Gateway API 的完整源码机制见 [Gateway API](/docs/CS/Framework/Higress/Gateway_API.md)；Knative 的 `networking.internal.knative.dev/v1alpha1` Ingress 入口单列在 [Knative](/docs/CS/Framework/Higress/Knative.md)。
 
 ## Gray Release
 

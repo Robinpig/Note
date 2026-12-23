@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="530" viewBox="0 0 760 530" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="5" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="760" height="530" fill="#ffffff"/>
+
+  <text x="380" y="40" text-anchor="middle" font-size="20" fill="#1F2A3A">四层 basic valve：每层拦什么、出口是哪个状态码</text>
+
+  <rect x="30" y="84" width="320" height="76" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190" y="108" text-anchor="middle" font-size="13.5" fill="#1F2A3A">StandardEngineValve</text>
+  <text x="190" y="128" text-anchor="middle" font-size="12" fill="#566270">取 request.getHost()，没有就用默认 Host</text>
+  <text x="190" y="147" text-anchor="middle" font-size="12" fill="#566270">把 asyncSupported 与下级 pipeline 求与</text>
+
+  <rect x="30" y="186" width="320" height="76" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190" y="210" text-anchor="middle" font-size="13.5" fill="#1F2A3A">StandardHostValve</text>
+  <text x="190" y="230" text-anchor="middle" font-size="12" fill="#566270">bind / unbind TCCL，fireRequestInit/Destroy</text>
+  <text x="190" y="249" text-anchor="middle" font-size="12" fill="#566270">Context 未选中 → 404；异常 → custom 错误页</text>
+
+  <rect x="30" y="288" width="320" height="76" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190" y="312" text-anchor="middle" font-size="13.5" fill="#1F2A3A">StandardContextValve</text>
+  <text x="190" y="332" text-anchor="middle" font-size="12" fill="#566270">拦 /WEB-INF、/META-INF（大小写不敏感）</text>
+  <text x="190" y="351" text-anchor="middle" font-size="12" fill="#566270">wrapper 为 null 或不可用 → 404；回 100-continue</text>
+
+  <rect x="30" y="390" width="320" height="76" rx="10" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190" y="414" text-anchor="middle" font-size="13.5" fill="#1F2A3A">StandardWrapperValve</text>
+  <text x="190" y="434" text-anchor="middle" font-size="12" fill="#566270">available ? allocate() : 503；建 filterChain</text>
+  <text x="190" y="453" text-anchor="middle" font-size="12" fill="#566270">swallowOutput → SystemLogHandler 捕获</text>
+
+  <rect x="430" y="99" width="300" height="46" rx="9" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="580" y="127" text-anchor="middle" font-size="12.5" fill="#1F2A3A">Host 为空 → 404（请求就此结束）</text>
+
+  <rect x="430" y="201" width="300" height="46" rx="9" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="580" y="229" text-anchor="middle" font-size="12.5" fill="#1F2A3A">异常 → 转错误页（三层兜底见 ErrorPage）</text>
+
+  <rect x="430" y="303" width="300" height="46" rx="9" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="580" y="331" text-anchor="middle" font-size="12.5" fill="#1F2A3A">WEB-INF / META-INF → 404，不是 403</text>
+
+  <rect x="430" y="405" width="300" height="46" rx="9" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="580" y="433" text-anchor="middle" font-size="12.5" fill="#1F2A3A">Context / Wrapper 不可用 → 503</text>
+
+  <line x1="190" y1="160" x2="190" y2="184" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="190" y1="262" x2="190" y2="286" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="190" y1="364" x2="190" y2="388" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <line x1="350" y1="122" x2="428" y2="122" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="350" y1="224" x2="428" y2="224" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="350" y1="326" x2="428" y2="326" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="350" y1="428" x2="428" y2="428" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <text x="380" y="500" text-anchor="middle" font-size="12.5" fill="#566270">左边是主干（请求自上而下穿过四层 pipeline），右边是各层自己的出口；</text>
+  <text x="380" y="520" text-anchor="middle" font-size="12.5" fill="#566270">404 与 503 的分界：容器没找到目标 = 404，找到了但当前不可用 = 503</text>
+</svg>

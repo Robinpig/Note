@@ -16,7 +16,7 @@
 
 </div>
 
-<p style="text-align: center;">图 1. Connector 的三层抽象：左列是三层各自的输入输出，右列是这套设计留下的两个接口面——`ProtocolHandler` 持有 `Endpoint` 与 `Processor`，`Adapter` 是通向容器的唯一边界。</p>
+<p style="text-align: center;">图 1. Connector 的三层抽象：左边三层写明各自拿到什么、交出什么，右边是这套设计留下的四个约定——协议与 I/O 的组合、SocketState 这个枚举、endpoint 不看 HTTP 语义、协议名只认 HTTP/1.1 与 AJP/1.3。</p>
 
 读完这张图，全文的路线是四段，由浅入深：
 
@@ -464,11 +464,7 @@ protected boolean tryReleaseShared(int arg) {
 
 </div>
 
-<p style="text-align: center;">
-图 2. NIO endpoint 的三条线程（Acceptor / Poller / Worker）与三个上限（`maxConnections`、`acceptCount`、`maxThreads`）。
-</p>
-
-图读法：三行分别是线程、共享状态、上限；上限那行的三个数字不属于同一个池，别混着调。
+<p style="text-align: center;">图 2. NIO endpoint 的三条线程、两处共享状态、三个上限：上部是线程分工，中部是 events 队列与 wakeupCounter，下部是 LimitLatch 8192 / maxThreads 200 / processorCache 200 这三个数字，它们不属于同一个池，别混着调。</p>
 
 > [!TIP]
 > `maxConnections` 默认 8192，10000 是已删除的 APR connector 的默认值。
@@ -693,9 +689,17 @@ private void addEvent(PollerEvent event) {
 两个变化：
 
 1. `register()`、`addEvent()` 与 `events` 队列现在都属于 **`Poller` 内部类**（`NioEndpoint.java`），不再是 endpoint 字段。endpoint 侧只留 `poller.register(socketWrapper)` 一个调用点。
-2. 事件对象的取用从「内联 `eventCache.pop()` + `new PollerEvent(...)` + `reset(...)`」抽成 `createPollerEvent(socketWrapper, interestOps)`，归还统一在 `events()` 末尾做。`OP_REGISTER` 常量在（`0x100`），它是 JDK `SelectionKey` 兴趣位之外的自定义标记。
+2. 事件对象的取用从「内联 `eventCache.pop()` + `new PollerEvent(...)` + `reset(...)`」抽成 `createPollerEvent(socketWrapper, interestOps)`，归还统一在 `events()` 末尾做。`OP_REGISTER` 定义在 `NioEndpoint` 里、值为 `0x100`，它是 JDK `SelectionKey` 兴趣位之外的自定义标记——正因为不是 NIO 的位，它不会被写进真正的 key，只活在事件队列里。
 
 `wakeupCounter` 值得单独说明，这是 JDK NIO 老坑的标准解法：`Selector.wakeup()` 会给下一次 `select()` 留下「立即返回」的标记，每次都调就会让 Poller 空转。这里用 `incrementAndGet() == 0` 判断「在我之前有没有人已经请求过唤醒」，只有从 0 变 1 的那次真调 `wakeup()`；`run()` 里则用 `getAndSet(-1) > 0` 把状态切到「已知有活」并改用 `selectNow()`。
+
+<div style="text-align: center;">
+
+![一次注册的三跳](./img/connector-register-hops.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. 一次注册的三跳：Acceptor 线程只负责把 OP_REGISTER 事件塞进队列，真正的 selector.register 发生在 Poller 线程里，两条虚线就是线程边界。</p>
 
 ### SynchronizedQueue
 
@@ -893,9 +897,9 @@ public void run() {
 - `hasEvents = (hasEvents | events())` 用的是**非短路或**，注释原文写着 `Non-shorrt-circuit OR since events() always needs to run here.`（源码里 `shorrt` 是真实拼写错误）。若改成 `||`，`hasEvents` 为 true 时 `events()` 就不会被调用，积压事件不会被消费。
 - 注释里「another thread has called `cancelledKey()`」是**过时注释**：该方法在 11 已不存在，现在等价路径是 `NioSocketWrapper.close()`。这类残留注释是本库坚持回源核对的理由之一。
 
-#### events
+### events: the event queue
 
-Processes events in the event queue of the Poller.
+`events()` 消费的是 `register()` 塞进队列的 `PollerEvent`——新连接注册、兴趣位变更、注销，全走这一条队列。它一次最多处理「进循环时队列长度」那么多事件（`size` 在循环前就取好），避免事件持续涌入时 Poller 线程被活埋。
 
 ```java
 public boolean events() {
@@ -960,7 +964,9 @@ public boolean events() {
 3. 归还缓存的条件从 `running && !paused && eventCache != null` 变成 `running && eventCache != null`——**`paused` 判断去掉了**。暂停期间事件仍会归还缓存，这在旧版会导致暂停时事件对象改为每次新建。
 4. `PollerEvent pe;` 不再赋初值 null，因为循环条件已保证非空。
 
-#### processKey
+### processKey: three priorities
+
+`processKey()` 拿到一个就绪的 key，决定这个 socket 现在怎么处置——整篇 NIO 调度策略都落在这一段里。
 
 ```java
 protected void processKey(SelectionKey sk, NioSocketWrapper socketWrapper) {
@@ -1031,10 +1037,17 @@ protected void processKey(SelectionKey sk, NioSocketWrapper socketWrapper) {
 
 所有 `cancelledKey(...)` 已替换为 `socketWrapper.close()`，与 `events()` 的变化一致。
 
-#### processSocket
+### processSocket: dispatch to a worker
 
-Process the given SocketWrapper with the given status.
-Used to trigger processing as if the Poller (for those endpoints that have one) selected the socket.
+`processSocket()` 是「把连接交给 worker」的唯一出口：构造 `SocketProcessor` 再交给 executor。线程池满或建线程失败（OOM 一类）时只打一条 WARN 返回 false，Poller 不会因此挂掉。
+
+<div style="text-align: center;">
+
+![processSocket 的两个分支](./img/connector-process-socket.svg)
+
+</div>
+
+<p style="text-align: center;">图 4. processSocket 的两个分支：只有 dispatch 为 true 且线程池存在才进 worker，否则整条请求就在 Poller 线程上跑完，这期间没有人在 select。</p>
 
 ```java
 public boolean processSocket(SocketWrapperBase<S> socketWrapper,
@@ -1074,9 +1087,9 @@ public boolean processSocket(SocketWrapperBase<S> socketWrapper,
 
 这一段在 11 与 9.x 基本一致。两个排障要点：`RejectedExecutionException` 只打 **WARN** 并返回 false，调用方 `processKey` 会因此 `closeSocket`——所以「线程池满导致连接被直接关掉」在日志里是一条 warn，而不是 error；而 `sc.run()` 这条非 dispatch 路径是**在 Poller 线程上同步执行**的，任何用 `dispatch=false` 的调用点都要保证不阻塞。
 
-#### SocketProcessor
+### SocketProcessor
 
-`SocketProcessor` is the equivalent of the Worker, but will simply use in an external Executor thread pool.
+`SocketProcessor` 就是 worker 线程里跑的那个 Runnable：先把没做完的 TLS 握手补完，再调 `handler.process()`（`AbstractProtocol.process()`）。到这一行，协议层才正式接手字节。
 
 ```java
 protected class SocketProcessor extends SocketProcessorBase<NioChannel> {
@@ -1491,6 +1504,14 @@ keep-alive 不是「配了就一直连着」，`Http11Processor` 里有五处会
 | 响应码命中 `statusDropsConnection()` | `endRequest()` | 400 / 408 / 411 / 413 / 414 / 500 / 501 / 503 一律断 |
 | 达到 `maxKeepAliveRequests` | `socketWrapper.decrementKeepAlive()` | 默认 100 次后断开 |
 
+<div style="text-align: center;">
+
+![三个计时器与五个断点](./img/connector-keepalive-timeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 5. 一条 keep-alive 连接上的三个计时器与五个断点：计时器管「多久」，断点管「何时不再复用」，两类原因最后都体现为响应头上的 Connection: close。</p>
+
 ```java
 private void checkMaxSwallowSize() {
     long contentLength = -1;
@@ -1689,9 +1710,7 @@ Call the [first Valve.invoke()](/docs/CS/Framework/Tomcat/Connector.md?id=pipeli
 
 </div>
 
-<p style="text-align: center;">
-图 3. URI 从字节到 mapping 的六道闸：剥路径参数 → `%xx` 解码 → `normalize` → 字符解码 → `Mapper.map` → Pipeline；右侧是每一道的出口（400 / 302 / 405）。
-</p>
+<p style="text-align: center;">图 6. URI 从字节到 mapping 的六道闸：剥路径参数 → %xx 解码 → normalize → 字符解码 → Mapper.map → Pipeline；右侧是每一道的出口（400 / 302 / 405）。</p>
 
 核心那几行连起来看，顺序不能换：
 
@@ -1785,11 +1804,7 @@ final class StandardEngineValve extends ValveBase {
 
 </div>
 
-<p style="text-align: center;">
-图 4. Pipeline 的跨层编织：一个请求依次穿过 Engine / Host / Context / Wrapper 四条管道。
-</p>
-
-图读法：左列是容器层级，右列是那层的 basic valve；横箭头是「左调右」，竖箭头是「basic 里再往下钻」。
+<p style="text-align: center;">图 7. Pipeline 的跨层编织：一个请求依次穿过 Engine / Host / Context / Wrapper 四条管道。图读法：左列是容器层级，右列是那层的 basic valve；横箭头是「左调右」，竖箭头是「basic 里再往下钻」。</p>
 
 > [!TIP]
 > 这不是一条长链——四层各有各的 pipeline，调用关系是嵌套而不是串联。
@@ -2088,6 +2103,93 @@ public void addUpgradeProtocol(UpgradeProtocol upgradeProtocol) {
 `addUpgradeProtocol()` 只往 `List` 里塞一个对象，真正建索引是在 `init()` 的 `configureUpgradeProtocol()` 里——把 `Http2Protocol` 的 `getHttpUpgradeName()` 与 `getAlpnName()` 分别放进 `httpUpgradeProtocols`、`negotiatedProtocols` 两张 map。**运行期再调 `addUpgradeProtocol()` 不会生效**，因为没有人重跑 `configureUpgradeProtocol()`；`<UpgradeProtocol>` 必须写在 server.xml 里、在 connector 初始化之前。这也解释了「换个协议」的两条路为什么不同：AJP 是换 handler（`ProtocolHandler.create()`），HTTP/2 与 WebSocket 是挂 upgrade（`protocol` 属性一个字都不用改）。
 
 
+## Request Body
+
+请求体是 connector 里最容易被忽略的一段：同一条 socket 上的字节，可能被当成 urlencoded 参数、multipart 分段，或者根本没人读。三条路的入口、上限与失败语义都不同，排障时先确定请求落在哪条路上。
+
+### urlencoded
+
+只有 `application/x-www-form-urlencoded` 且方法是「允许带 body」的那几个（POST / PUT / DELETE 等，由 `Connector.isParseBodyMethod()` 判定）才会走这条路，并且是**懒解析**——第一次 `getParameter()` 才真正读 body。
+
+```java
+// java/org/apache/catalina/connector/Request.java
+int maxPostSize = connector.getMaxPostSize();
+if ((maxPostSize >= 0) && (len > maxPostSize)) {
+    String message = sm.getString("coyoteRequest.postTooLarge");
+    ...
+    checkSwallowInput();
+    parametersParseException =
+            new InvalidParameterException(message, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+```
+
+`maxPostSize` 默认 **2 MB**，超过直接给 413，且先调 `checkSwallowInput()`——这个顺序很关键：**拒绝之前先把 body 吞掉**，否则连接只能关掉。参数总量另有 `maxParameterCount`（默认 1000）兜底，到顶后新参数被丢弃。
+
+### multipart
+
+multipart 不是「有 `Content-Type` 就解析」，而是**必须先声明**。`parseParts()` 的第一段就是这个判断：
+
+```java
+// java/org/apache/catalina/connector/Request.java
+MultipartConfigElement mce = getWrapper().getMultipartConfigElement();
+if (mce == null) {
+    if (context.getAllowCasualMultipartParsing()) {
+        mce = new MultipartConfigElement(null, connector.getMaxPostSize(), connector.getMaxPostSize(),
+                connector.getMaxPostSize());
+    } else {
+        if (explicit) {
+            partsParseException = new IllegalStateException(sm.getString("coyoteRequest.noMultipartConfig"));
+        } else {
+            parts = Collections.emptyList();
+        }
+        return;
+    }
+}
+```
+
+四层限额，来自三个不同的地方：
+
+| 限额 | 来源 | 默认 | 作用 |
+| :-- | :-- | :-- | :-- |
+| `maxFileSize` | `@MultipartConfig` / `<multipart-config>` | `-1` | 单个文件上限 |
+| `maxRequestSize` | 同上 | `-1` | 整个 multipart 请求上限 |
+| `fileSizeThreshold` | 同上 | `0` | 超过就落盘，0 表示全落盘 |
+| `maxPostSize` | Connector | 2 MB | 非文件 part 的「name=value」总字节 |
+| `maxPartCount` | Connector | **50** | 分段数量上限 |
+| `maxPartHeaderSize` | Connector | **512** | 单个 part 的头部字节上限 |
+
+part 数量的实际上限取的是**两个限制的较小值**：
+
+```java
+// java/org/apache/catalina/connector/Request.java
+int partLimit = maxParameterCount;
+if (partLimit > -1) {
+    partLimit = partLimit - parameters.size();
+}
+int maxPartCount = this.maxPartCount;
+if (maxPartCount > -1) {
+    if (partLimit < 0 || partLimit > maxPartCount) {
+        partLimit = maxPartCount;
+    }
+}
+upload.setFileCountMax(partLimit);
+```
+
+还有一个不太直观的副作用：文件 part 不进参数表，但会 `maxParameterCount--`——所以一个表单带 3 个文件，剩余可用的普通字段配额就少 3 个；而 `getParameter()` 与 `getParts()` 的调用顺序，决定了「配额先给谁」。源码在 `parseParts()` 上方专门写了一段注释解释这件事，说明它是刻意设计而不是 bug。
+
+临时文件落在 `MultipartConfigElement.location`，为空时落 `ServletContext.TEMPDIR`；`createUploadTargets` 为真时目录不存在会自动建。失败语义分三档：分段超限/请求体超限 → `InvalidParameterException` 带 413 并 swallow；`Content-Type` 不合法或文件名非法 → 500 的 `ServletException`；其余 IO 异常原样抛出。**失败时已经落盘的临时文件会被逐个删掉**，不会留垃圾。
+
+### The Body Nobody Reads
+
+第三种情况最常见也最容易被忽略：响应已经写完（401、403、413、重定向），请求体却还没读完。为了保住 keep-alive，容器会「吞掉」剩余 body，但只吞到 `maxSwallowSize` 为止：
+
+- `maxSwallowSize` 默认 **2 MB**（`AbstractHttp11Protocol`）；
+- 超过上限时，`checkMaxSwallowSize()` 直接把 `keepAlive` 置假，响应补 `Connection: close`；
+- 客户端看到的现象是「服务端先返回了 413，然后连接被重置」。
+
+这解释了为什么「大文件上传被网关拒绝后，浏览器报 `ERR_CONNECTION_RESET` 而不是显示那个 413」——响应本身是对的，坏在 body 没吞完、连接被关。
+
+还有一条相关但独立的限额：`maxSavePostSize` 默认 **4 KB**，只服务于 FORM 认证——未认证的 POST 会被缓存下来，登录成功后重放；超过 4 KB 就不缓存，登录后只能回到 GET 目标页。它的存在说明「登录后原请求丢了」不一定是 session 问题。
+
 ## Response path
 
 前面从 `### NioEndpoint` 到 `### Pipeline` 讲的都是请求方向。响应方向是另一条链，而且它有两次攒批：应用侧的 8KB 缓冲，和协议层把「头」压成一个 buffer 再一次性写出。
@@ -2098,9 +2200,7 @@ public void addUpgradeProtocol(UpgradeProtocol upgradeProtocol) {
 
 </div>
 
-<p style="text-align: center;">
-图 5. 响应方向的两次攒批与 sendfile 旁路：左边是普通写经过的缓冲与过滤链，右边是 sendfile 把搬字节的活从 worker 转给 Poller。
-</p>
+<p style="text-align: center;">图 8. 响应方向的两次攒批与 sendfile 旁路：左边是普通写经过的缓冲与过滤链，右边是 sendfile 把搬字节的活从 worker 转给 Poller。</p>
 
 ### From write() to the socket
 
@@ -2208,6 +2308,77 @@ if (sendfileSize > 0 && length > sendfileSize &&
 - **TLS 下不是零拷贝**。`WritableByteChannel wc = ((sc instanceof SecureNioChannel) ? sc : sc.getIOChannel())`，加密连接走 `SecureNioChannel`，`transferTo` 进的是 SSL 引擎，仍要一次加密拷贝，只省掉用户态缓冲；
 - **AJP 关掉了 sendfile**。`AbstractAjpProtocol` 构造时直接 `getEndpoint().setUseSendfile(false)`，因为 AJP 的 body 是分包发的，没有 sendfile 这种原语。
 
+## Compression
+
+Tomcat 的响应压缩不是 filter，而是 `Http11Processor` 在提交响应时做的一次判定，真正的压缩器是 `GzipOutputFilter`。
+
+开关只有一个 `compression` 属性，但它有四种取值，语义差别很大：
+
+```java
+// java/org/apache/coyote/CompressionConfig.java
+public void setCompression(String compression) {
+    switch (compression) {
+        case "on" -> this.compressionLevel = 1;
+        case "force" -> this.compressionLevel = 2;
+        case "off" -> this.compressionLevel = 0;
+        default -> {
+            try {
+                setCompressionMinSize(Integer.parseInt(compression));
+                this.compressionLevel = 1;
+            } catch (Exception e) {
+                this.compressionLevel = 0;
+            }
+        }
+    }
+}
+```
+
+- `off`：关闭（默认）；
+- `on`：按规则压；
+- `force`：跳过长度、MIME、浏览器能力检查，只保留「响应还没有 `Content-Encoding`」这一条；
+- 数字：等价于「`on` + 把 `compressionMinSize` 设成这个值」，写错成别的字符串会**静默变成 `off`**。
+
+`on` 之下的判定链固定，顺序不能换：
+
+<div style="text-align: center;">
+
+![响应压缩的判定链](./img/compression-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 9. 压缩只在 prepareResponse 时问一次：先看是否已经有 Content-Encoding，再看长度与 MIME，最后才看 TE / ETag / Accept-Encoding；任何一步不过就原样发。</p>
+
+几个默认值先记住：`compressionMinSize` 是 **2048** 字节，`compressibleMimeType` 默认覆盖 `text/html`、`text/xml`、`text/plain`、`text/css`、`text/javascript`、`application/javascript`、`application/json`、`application/xml`，`noCompressionUserAgents` 默认空（不排除任何 UA）。
+
+MIME 判断是**前缀匹配**（`startsWithStringArray`），所以列表里写 `text/html` 能匹配 `text/html;charset=UTF-8`，写 `text/` 能匹配所有文本类型；也意味着写成 `text/html,` 之外的任何多余字符都会让这一项失效。
+
+判定过程中的五个「不压」理由，每一条都对应一类现场问题：
+
+| 条件 | 源码判断 | 现场症状 |
+| :-- | :-- | :-- |
+| 已经有 `Content-Encoding` | 解析后若含 `gzip`/`br` 等直接放弃 | 前面挂了 filter 先压过，再压会双重压缩 |
+| `Content-Length` 小于 `compressionMinSize` | `contentLength != -1 && contentLength < minSize` | 小响应不压，正常 |
+| MIME 不在列表 | 前缀匹配失败 | 自定义 MIME（`application/problem+json`）默认不压 |
+| 响应带**强** ETag | `eTag != null && !eTag.startsWith("W/")` | 压缩会改字节，强校验必然失配，所以宁可不压 |
+| `Accept-Encoding` 不含 gzip | 逐项解析后没找到 | 老旧客户端或中间层剥掉了头 |
+
+`TE: gzip` 是另一条路：请求头里带 `TE: gzip` 时走 `Transfer-Encoding`，并且**跳过强 ETag 检查**（因为是逐跳压缩）。
+
+真正压缩时做三件事：装 `GzipOutputFilter`、把 `Content-Encoding` 设成 `gzip`、给响应加 `Vary: accept-encoding`。源码里有一段注释解释为什么用 `Content-Encoding` 而不是最初设想的 `Transfer-Encoding`——端到端压缩更可靠、更高效。压缩后长度不可知，所以响应退回 chunked（HTTP/1.1）或靠关连接定界（HTTP/1.0）。
+
+**最值得记住的一条**：`useCompression()` 只在 `entityBody && sendfileData == null` 时被调用。
+
+```java
+// java/org/apache/coyote/http11/Http11Processor.java
+boolean useCompression = false;
+if (entityBody && sendfileData == null) {
+    useCompression = protocol.useCompression(request, response);
+}
+```
+
+而 `DefaultServlet` 在文件大于 `sendfileSize`（默认 **48 KB**）时优先走 sendfile（`checkSendfile()`）。两者相遇的结果是：**大于 48 KB 的静态文件走 sendfile，压缩配置对它完全不生效；小于 48 KB 的走普通写出，才有机会被压**。这就是「`compression="on"` 开了但大 JS/CSS 依然没压」的根因。要压大文件，要么把 `sendfileSize` 调成 0（放弃零拷贝），要么把压缩前置到 nginx。
+
+
 ## AJP
 
 AJP 是另一条接入路径：把 HTTP 的文本解析交给前置的 httpd / IIS，Tomcat 只收二进制定长包。三层抽象在这里几乎不用改——换的只是 `ProtocolHandler` 与 `Processor`，Endpoint、Poller、Adapter、Pipeline 全部复用。
@@ -2254,6 +2425,10 @@ APR 曾经是「堆外内存 + C 程序库 + sendfile 少一次拷贝」的那�
 - **两个 `processorCache` 不是一回事**：`<Connector processorCache>`（默认 200）管协议 Processor 池，`socket.processorCache`（默认 0）管 `SocketProcessor` 对象池；调整前者才影响 `RequestProcessor` 的 MBean 数量
 - **`<UpgradeProtocol>` 只能写在 server.xml**：`addUpgradeProtocol()` 只往 list 里塞对象，真正建名字索引发生在 `init()` 的 `configureUpgradeProtocol()`，运行期加进去不会生效
 - **`pause()` 不关端口**：它只置 `paused` 标志并停掉 accept 循环，端口仍在 listen（新连接堆 backlog），已建连接上的新请求回 503；要「关监听 + 排空」得走停机流程
+- **压缩和大文件天生互斥**：`useCompression()` 只在 `sendfileData == null` 时被问，而默认 48KB 以上的静态文件优先走 sendfile——`compression="on"` 对它们完全不生效
+- **`compression` 写错字符串等于关掉**：只认 `on` / `force` / `off` 和纯数字，其余值静默落成 `off`，日志里不会有一句警告
+- **multipart 不是「有 Content-Type 就解析」**：wrapper 上没有 `MultipartConfigElement`、且 `allowCasualMultipartParsing` 保持默认 false 时，`getParts()` 抛 `IllegalStateException`，`getParameter()` 拿到的是空列表
+
 
 ## Links
 

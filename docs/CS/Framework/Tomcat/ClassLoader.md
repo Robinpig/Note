@@ -108,11 +108,7 @@ WebAppClassLoader 可以使用 SharedClassLoader 加载到的类，但各个 Web
 
 </div>
 
-<p style="text-align: center;">
-图 1. 类加载器的层次，以及一次 `loadClass` 的查找次序。
-</p>
-
-图读法：左列是父子关系，右列是同一个应用请求一个类时真正的尝试顺序。
+<p style="text-align: center;">图 1. 类加载器的层次，以及一次 loadClass 的查找次序。图读法：左列是父子关系，右列是同一个应用请求一个类时真正的尝试顺序。</p>
 
 > [!TIP]
 > `delegate="true"` 只把第 2、3 步挪到第 5 步之后，JDK 类与 System 的位置不变——「完全反双亲委派」这个说法是错的。
@@ -239,11 +235,9 @@ public class ParallelWebappClassLoader extends WebappClassLoaderBase {
 
 ## WebappClassLoaderBase
 
-Specialized web application class loader.
-This class loader is a full reimplementation of the `URLClassLoader` from the JDK.
-It is designed to be fully compatible with a normal `URLClassLoader`, although its internal behavior may be completely different.
+**一句话：它是 `URLClassLoader` 的重写版，行为对外兼容、内部完全另写。**
 
-11.0.26 的类声明去掉了 `PermissionCheck`：
+JDK 的 `URLClassLoader` 逐条查 URL，Tomcat 需要的是「按 webapp 隔离 + 缓存 + 可控委派」，所以这个类自己管仓库、自己管缓存。11.0.26 的类声明还去掉了 `PermissionCheck`：
 
 ```java
 public abstract class WebappClassLoaderBase extends URLClassLoader
@@ -355,16 +349,20 @@ protected boolean filter(String name, boolean isClassName) {
 
 ## loadClass
 
-默认 loadClass 方法是双亲委派机制；Tomcat 反过来：先查自己的仓库，再委派给父级。
+默认的 `loadClass` 是「双亲委派」：先问父亲，父亲没有才自己找。Tomcat 反着来：**先查自己的仓库，再委派给父级**。
 
-11.0.26 的实现（`WebappClassLoaderBase.loadClass`）按这个顺序判断：
+`WebappClassLoaderBase.loadClass` 的判断顺序只有四步，但每一步都有前提：
 
-- Call `findLoadedClass(String)` to check if the class has already been loaded. If it has, the same `Class` object is returned.
-- If the `delegate` property is set to `true`(**default false**), call the `loadClass()` method of the parent class loader, if any.
-- Call `findClass()` to find this class in our locally defined repositories.
-- Call the `loadClass()` method of our parent class loader, if any.
+| 顺序 | 动作 | 前提 / 默认 |
+| --: | :-- | :-- |
+| 0 | `(0)` 查 Tomcat 自己的 `resourceEntries`；`(0.1)` 查 JVM 的 `findLoadedClass`；`(0.2)` 用 `getResource()` 试探是否 Java SE 类 | 两级缓存顺序不能换 |
+| 1 | `delegate` 为真时先委派父加载器 | `delegate` **默认 false**，即本地优先 |
+| 2 | `findClass()` 在本地仓库里找 | webapp 的 `WEB-INF/classes` 与 `WEB-INF/lib` |
+| 3 | 无条件委派父加载器（`system` / `common`） | 本地找不到才走到这里 |
 
-If the class was found using the above steps, and the `resolve` flag is true, this method will then call `resolveClass(Class)` on the resulting Class object.
+找到之后若 `resolve` 为真，再 `resolveClass(Class)` 完成链接。
+
+### Two caches and the (0.2) probe
 
 ```java
 @Override
@@ -455,6 +453,10 @@ public Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundExce
 3. 紧随其后的 `(0.5)` 步（`securityManager.checkPackageAccess(...)` 与 `webappClassLoader.restrictedPackage` 报错）整块删除。**这意味着「受限包」不再由类加载器拦截**：旧版那种「SM 下访问 `sun.misc.*` 会抛 ClassNotFoundException(restrictedPackage)」的行为在 11 不复存在。
 
 `(0)` 与 `(0.1)` 两级缓存的顺序也不能换：`(0)` 查 Tomcat 自己的 `resourceEntries`（只含本 loader 加载的），`(0.1)` 查 JVM 的 `findLoadedClass`。GraalVM 下 `(0.1)` 被跳过并直接返回 null（`JreCompat.isGraalAvailable()`），同时锁也退化成 `this`——因为 Graal 的 native-image 不支持 `getClassLoadingLock` 的并行语义。
+
+### Local first, parent second
+
+缓存都没命中之后，才进入「找」的过程。这一段的关键是一个布尔 `delegateLoad`：它同时控制「先委派」与「最后委派」两个入口，保证同一次加载只走一边。
 
 ```java
         // (1) Delegate to our parent if requested

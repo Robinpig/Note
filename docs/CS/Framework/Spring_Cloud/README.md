@@ -3,9 +3,9 @@
 本目录是 **Spring Cloud** 的专题索引。Spring Cloud 把分布式系统常见的「网关 / 声明式调用 / 负载均衡 / 容错 / 配置 / 消息」做成一套组件，配合注册中心（[Nacos](/docs/CS/Framework/nacos/README.md) / [Consul](/docs/CS/Framework/consul/README.md) / Eureka）与分布式事务（[Seata](/docs/CS/Framework/Seata/Seata.md)）组装成微服务栈。
 
 > [!NOTE]
-> 版本基线与 [Spring](/docs/CS/Framework/Spring/README.md) 同步：Cloud **2025.1（Oakwood）**。旧版 Zuul / Ribbon / Hystrix / Sleuth 属 Netflix 遗留栈，新栈推荐 Gateway / LoadBalancer / Resilience4j / Micrometer Tracing（见 [Spring_Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)）。
+> 版本基线以 [Spring Cloud 总览](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md) 顶部的版本表为准（2026-12-23 核对）：Cloud **2026.0.1（Paddington，子项目 5.1.x）** 对应 Boot 4.2.x；上一代 2025.1.6（Oakwood，子项目 5.0.x）对应 Boot 4.0.x。旧版 Zuul / Ribbon / Hystrix / Sleuth 属 Netflix 遗留栈，新栈推荐 Gateway 5.x / LoadBalancer / Resilience4j / Micrometer Tracing。
 
-```dot
+`dot
 digraph cloud_index {
   rankdir=TB;
   node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];

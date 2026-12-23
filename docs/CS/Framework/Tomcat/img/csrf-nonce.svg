@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="580" viewBox="0 0 900 580" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="580" fill="#ffffff"/>
+
+  <text x="450" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">CsrfPreventionFilter：nonce 的一圈闭环</text>
+  <text x="450" y="58" text-anchor="middle" font-size="13" fill="#566270">发一个、带回来、验一次、换新的——每一格都可以是线上 403 的来源</text>
+
+  <!-- step 1 -->
+  <rect x="36" y="96" width="230" height="90" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="52" y="122" font-size="13" fill="#1F1F1F">① 请求到达</text>
+  <text x="52" y="148" font-size="11.5" fill="#1F2A3A">先取 session 与 requestedPath</text>
+  <text x="52" y="170" font-size="11.5" fill="#566270">session 不存在时先不建</text>
+
+  <!-- step 2 -->
+  <rect x="300" y="96" width="240" height="90" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="316" y="122" font-size="13" fill="#1F1F1F">② 要不要查 nonce</text>
+  <text x="316" y="146" font-size="11.5" fill="#1F2A3A">非 GET：一定查</text>
+  <text x="316" y="166" font-size="11.5" fill="#1F2A3A">GET：entry point 或静态后缀可免</text>
+  <text x="316" y="182" font-size="11" fill="#c92a2a">查不到或不在 cache → 403</text>
+
+  <!-- step 3 -->
+  <rect x="574" y="96" width="290" height="90" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="590" y="122" font-size="13" fill="#1F1F1F">③ 生成 nonce 入缓存</text>
+  <text x="590" y="146" font-size="11.5" fill="#1F2A3A">缓存挂在 session 属性上，容量 5</text>
+  <text x="590" y="166" font-size="11.5" fill="#1F2A3A">响应包一层 CsrfResponseWrapper</text>
+  <text x="590" y="182" font-size="11" fill="#566270">同时写进 request attribute</text>
+
+  <line x1="266" y1="141" x2="296" y2="141" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="540" y1="141" x2="570" y2="141" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <!-- wrap arrow -->
+  <path d="M 719 186 L 719 214 L 86 214 L 86 236" fill="none" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <text x="400" y="208" text-anchor="middle" font-size="11" fill="#566270">页面开始渲染</text>
+
+  <!-- step 4 -->
+  <rect x="36" y="240" width="272" height="92" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="52" y="266" font-size="13" fill="#1F1F1F">④ 渲染：链接被追加 nonce</text>
+  <text x="52" y="290" font-size="11.5" fill="#1F2A3A">只有 encodeURL / encodeRedirectURL</text>
+  <text x="52" y="310" font-size="11.5" fill="#1F2A3A">出去的 URL 才带 nonce</text>
+  <text x="52" y="328" font-size="11" fill="#c92a2a">手写 a href 不在其中</text>
+
+  <!-- step 5 -->
+  <rect x="340" y="240" width="270" height="92" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="356" y="266" font-size="13" fill="#1F1F1F">⑤ 提交带回 nonce</text>
+  <text x="356" y="290" font-size="11.5" fill="#1F2A3A">从请求参数取 nonce（参数名可配）</text>
+  <text x="356" y="310" font-size="11.5" fill="#1F2A3A">命中 cache → 放行</text>
+  <text x="356" y="328" font-size="11" fill="#c92a2a">未命中 → sendError(denyStatus=403)</text>
+
+  <!-- step 6 -->
+  <rect x="644" y="240" width="220" height="92" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="660" y="266" font-size="13" fill="#1F1F1F">⑥ 换发新的</text>
+  <text x="660" y="290" font-size="11.5" fill="#1F2A3A">新 nonce 入 cache</text>
+  <text x="660" y="310" font-size="11.5" fill="#1F2A3A">旧的留到被 LRU 挤掉</text>
+
+  <line x1="308" y1="286" x2="336" y2="286" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="610" y1="286" x2="640" y2="286" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <!-- notes -->
+  <rect x="36" y="362" width="272" height="180" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="52" y="388" font-size="12.5" fill="#1F1F1F">豁免只对 GET 生效</text>
+  <text x="52" y="414" font-size="11.5" fill="#1F2A3A">entryPoints 要逐个登记</text>
+  <text x="52" y="436" font-size="11.5" fill="#1F2A3A">noNoncePatterns 默认是静态后缀</text>
+  <text x="52" y="458" font-size="11.5" fill="#1F2A3A">（css / js / 图片 / mjs）</text>
+  <text x="52" y="484" font-size="11.5" fill="#1F2A3A">POST / PUT / DELETE 一视同仁，</text>
+  <text x="52" y="504" font-size="11.5" fill="#1F2A3A">没有「只保护表单」的选项</text>
+  <text x="52" y="530" font-size="11" fill="#566270">enforce=false 时只 trace，不拦</text>
+
+  <rect x="328" y="362" width="272" height="180" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="344" y="388" font-size="12.5" fill="#1F1F1F">轮换带来的三个现象</text>
+  <text x="344" y="414" font-size="11.5" fill="#1F2A3A">缓存里同时有几个可用 nonce</text>
+  <text x="344" y="436" font-size="11.5" fill="#1F2A3A">多标签页一起提交会互相挤掉</text>
+  <text x="344" y="458" font-size="11.5" fill="#1F2A3A">回退到很早的历史页再提交 → 403</text>
+  <text x="344" y="484" font-size="11.5" fill="#1F2A3A">容量调到 1 就必然随机 403</text>
+  <text x="344" y="512" font-size="11" fill="#566270">本质是「一次性通行证」，不是 token</text>
+
+  <rect x="620" y="362" width="244" height="180" fill="#ffc9c9" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="636" y="388" font-size="12.5" fill="#1F1F1F">线上 403 的根因排序</text>
+  <text x="636" y="414" font-size="11.5" fill="#1F2A3A">① 页面里手写 a href / fetch</text>
+  <text x="636" y="434" font-size="11.5" fill="#1F2A3A">　 没走 encodeURL</text>
+  <text x="636" y="458" font-size="11.5" fill="#1F2A3A">② 用户收藏内页直接打开</text>
+  <text x="636" y="480" font-size="11.5" fill="#1F2A3A">③ 入口页没进 entryPoints</text>
+  <text x="636" y="502" font-size="11.5" fill="#1F2A3A">④ 灰度时把 enforce 当开关用</text>
+  <text x="636" y="528" font-size="11" fill="#566270">逐条对照就能定位</text>
+</svg>
