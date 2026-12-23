@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>Computer Notes</title>
+  <title>Note · 个人知识库</title>
   <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
-  <meta name="description" content="Description">
+  <meta name="description" content="个人知识库：计算机科学、数学、哲学、经济学、心理学、医学与运动健康笔记。">
   <meta name="viewport" content="width=device-width,user-scalable=no,  initial-scale=1.0, minimum-scale=1.0">
   <!-- 主题层叠顺序（2026-10-08 修正，勿调换）：
        vue.css 先、docsify-darklight-theme 后 —— 同特异性下后加载者胜。
@@ -106,6 +106,22 @@
     }
     .kb-home .kb-card h3 a { color: inherit; text-decoration: none; }
     .kb-home .kb-card h3 a:hover { color: var(--theme-color, #42b983); text-decoration: none; }
+    /* 卡片标题用 div（不进入侧边栏目录、避免和正文章节标题生成重复锚点） */
+    .kb-home .kb-card .kb-card-title {
+      margin: 0 0 6px;
+      padding: 0;
+      font-size: 1.02rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .kb-home .kb-card .kb-card-title p {
+      margin: 0;
+      font-size: inherit;
+      line-height: 1.4;
+      opacity: 1;
+    }
+    .kb-home .kb-card .kb-card-title a { color: inherit; text-decoration: none; }
+    .kb-home .kb-card .kb-card-title a:hover { color: var(--theme-color, #42b983); text-decoration: none; }
     .kb-home .kb-card p {
       margin: 0 0 10px;
       font-size: .88rem;
@@ -137,6 +153,208 @@
     }
     .kb-home details summary { cursor: pointer; font-weight: 600; }
     .kb-home table { display: table; width: 100%; }
+
+    /* ---------- site home (README.md): hero / paths / domains ---------- */
+    .kb-home .kb-hero {
+      position: relative;
+      overflow: hidden;
+      margin: 6px 0 30px;
+      padding: 26px 30px 24px;
+      border: 1px solid rgba(128, 128, 128, 0.22);
+      border-radius: 16px;
+      background:
+        radial-gradient(115% 150% at 100% 0%, rgba(66, 185, 131, 0.16) 0%, rgba(66, 185, 131, 0) 48%),
+        rgba(128, 128, 128, 0.04);
+    }
+    .kb-home .kb-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: linear-gradient(180deg, var(--theme-color, #42b983), rgba(66, 185, 131, 0.12));
+    }
+    .kb-home .kb-hero .kb-eyebrow {
+      margin: 0 0 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--theme-color, #42b983);
+    }
+    .kb-home .kb-hero h1 {
+      margin: 0 0 8px;
+      font-size: 2.35rem;
+      line-height: 1.15;
+    }
+    .kb-home .kb-hero .kb-lead {
+      max-width: 64ch;
+      margin: 0 0 16px;
+      font-size: 1rem;
+      line-height: 1.85;
+      opacity: 0.86;
+    }
+    .kb-home .kb-quote {
+      margin: 0;
+      padding: 0 0 0 16px;
+      border: 0;
+      border-left: 2px solid rgba(128, 128, 128, 0.35);
+      border-radius: 0;
+      background: transparent;
+      font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      font-size: 0.96rem;
+      line-height: 1.8;
+      opacity: 0.82;
+    }
+    .kb-home .kb-quote p { margin: 0; }
+    .kb-home .kb-quote cite {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.8rem;
+      font-style: normal;
+      opacity: 0.7;
+    }
+
+    .kb-home .kb-paths {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 14px;
+    }
+    .kb-home .kb-path { display: flex; flex-direction: column; }
+    .kb-home .kb-path-kicker {
+      margin: 0 0 2px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--theme-color, #42b983);
+      opacity: 0.9;
+    }
+    .kb-home .kb-path h3 { margin-bottom: 4px !important; }
+    .kb-home .kb-path > p:not(.kb-path-kicker) {
+      flex: 1;
+      margin-bottom: 12px;
+    }
+    .kb-home .kb-more {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 1;
+    }
+    .kb-home .kb-more p {
+      margin: 0;
+      font-size: inherit;
+      line-height: 1.5;
+      opacity: inherit;
+    }
+    .kb-home .kb-more a {
+      color: var(--theme-color, #42b983);
+      text-decoration: none;
+    }
+    .kb-home .kb-more a:hover { text-decoration: underline; }
+
+    .kb-home .kb-domains {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    @media screen and (max-width: 1100px) {
+      .kb-home .kb-domains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media screen and (max-width: 1000px) {
+      .kb-home .kb-paths { grid-template-columns: 1fr; }
+    }
+    @media screen and (max-width: 640px) {
+      .kb-home .kb-domains { grid-template-columns: 1fr; }
+    }
+    .kb-home .kb-domain {
+      display: flex;
+      flex-direction: column;
+      --kb-accent: #42b983;
+      --kb-accent-soft: rgba(66, 185, 131, 0.13);
+    }
+    .kb-home .kb-domain::before {
+      background: linear-gradient(90deg, var(--kb-accent), transparent);
+    }
+    .kb-home .kb-domain:hover { border-color: var(--kb-accent); }
+    .kb-home .kb-domain .kb-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: var(--kb-accent-soft);
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+    .kb-home .kb-domain h3 { margin-bottom: 4px !important; }
+    .kb-home .kb-domain h3 a:hover { color: var(--kb-accent); }
+    .kb-home .kb-domain > p {
+      flex: 1;
+      margin-bottom: 12px;
+    }
+    .kb-home .kb-domain .kb-more a { color: var(--kb-accent); }
+    .kb-home .kb-featured { grid-column: 1 / -1; padding: 18px 22px; }
+    .kb-home .kb-featured .kb-icon {
+      width: 46px;
+      height: 46px;
+      font-size: 1.4rem;
+    }
+    .kb-home .kb-featured h3 { font-size: 1.18rem; }
+    @media screen and (min-width: 640px) {
+      .kb-home .kb-featured {
+        display: grid;
+        grid-template-columns: 56px 1fr auto;
+        grid-template-areas:
+          "icon title more"
+          "icon desc  desc";
+        column-gap: 18px;
+        row-gap: 2px;
+        align-items: center;
+        padding: 20px 24px;
+      }
+      .kb-home .kb-featured .kb-icon {
+        grid-area: icon;
+        width: 56px;
+        height: 56px;
+        margin: 0;
+        border-radius: 14px;
+        font-size: 1.7rem;
+      }
+      .kb-home .kb-featured h3 {
+        grid-area: title;
+        align-self: end;
+        margin: 0 !important;
+      }
+      .kb-home .kb-featured > p {
+        grid-area: desc;
+        align-self: start;
+        margin: 0;
+      }
+      .kb-home .kb-featured .kb-more {
+        grid-area: more;
+        justify-self: end;
+        align-self: center;
+        white-space: nowrap;
+      }
+    }
+    .kb-home .kb-domain-cs { --kb-accent: #3aa981; --kb-accent-soft: rgba(66, 185, 131, 0.14); }
+    .kb-home .kb-domain-math { --kb-accent: #4b7fe8; --kb-accent-soft: rgba(75, 127, 232, 0.14); }
+    .kb-home .kb-domain-econ { --kb-accent: #c98524; --kb-accent-soft: rgba(201, 133, 36, 0.15); }
+    .kb-home .kb-domain-phil { --kb-accent: #8a63d2; --kb-accent-soft: rgba(138, 99, 210, 0.15); }
+    .kb-home .kb-domain-psych { --kb-accent: #d0608f; --kb-accent-soft: rgba(208, 96, 143, 0.14); }
+    .kb-home .kb-domain-med { --kb-accent: #d05353; --kb-accent-soft: rgba(208, 83, 83, 0.13); }
+    .kb-home .kb-domain-sport { --kb-accent: #2f9e9e; --kb-accent-soft: rgba(47, 158, 158, 0.14); }
+
+    /* ---------- 底部固定分页条（dark 模式漏白的修复） ----------
+       docsify-slides@1.1.2 在 >=768px 时把 .docsify-pagination-container 钉到视口底部，
+       并硬编码 background-color:#ffffff，深色主题下就是页面底部那条白矩形。
+       它是在运行时把 <style> 追加到 head 末尾，位置晚于本 <style>，
+       同特异性下后者胜出，所以这里必须带 !important 才能盖回去。
+       颜色用主题变量，light 下仍是 #ffffff，行为不变。 */
+    @media screen and (min-width: 768px) {
+      .docsify-pagination-container {
+        background-color: var(--background, #fff) !important;
+        border-top: 1px solid var(--borderColor, rgba(0, 0, 0, 0.07));
+      }
+    }
   </style>
 
 
@@ -196,7 +414,12 @@
     },
     loadSidebar: false,
     alias: {
-      '/.*/_sidebar.md': '/_sidebar.md'
+      '/.*/_sidebar.md': '/_sidebar.md',
+      // 2026-12-20：PostgreSQL 的 Architecture.md 已并入枢纽页 `## Architecture` 章节，
+      // 这里保留旧路径重定向，避免外部收藏/外链 404。
+      '/docs/CS/DB/PostgreSQL/Architecture.md': '/docs/CS/DB/PostgreSQL/PostgreSQL.md',
+      // 2026-12-21：Internals.md 已并入枢纽页 `## Source Map` 与 `## Installation`，同样保留旧路径。
+      '/docs/CS/DB/PostgreSQL/Internals.md': '/docs/CS/DB/PostgreSQL/PostgreSQL.md'
     },
     maxLevel: 4,
     externalLinkTarget: '_blank',
