@@ -69,6 +69,9 @@ PG 的版本号是 `主版本.次版本`。次版本（18.6 → 18.7）只换二
 | `-N` / `--no-sync` | 不等 fsync 落盘，更快但崩溃会留下损坏的数据目录，只适合演练 |
 | `--no-statistics` | 不搬运优化器统计（18 起默认搬运） |
 | `--set-char-signedness=` | 跨平台迁移时显式指定 `char` 的符号性 |
+| `-r` / `--retain` | 成功后保留 SQL 脚本与日志（默认删除，排查时很有用） |
+| `-s` / `--socketdir` | 两个临时实例的 socket 目录，默认当前目录 |
+| `--sync-method=` | `fsync` 或 `syncfs`；关系极多时 `fsync` 更可控 |
 
 ## What Does Not Transfer
 
@@ -85,8 +88,75 @@ PG 的版本号是 `主版本.次版本`。次版本（18.6 → 18.7）只换二
 | 逻辑复制槽 | 有条件搬运 | 见下节 |
 | `pg_stat_statements` 历史 | **否** | 重建扩展后历史清零 |
 | 大版本新增的 GUC 默认值 | — | 旧 `postgresql.conf` 会保留旧值，需逐项复核 |
+| 文本索引的排序前提（collation 版本） | **否** | 换 libc/ICU 后必须 `REINDEX`，见下节 |
 
 最后一条最阴：升级不会"重置"配置。旧集群里为了绕开某个 bug 而调过的参数，会在新版本继续生效，可能反而变成瓶颈（典型如 `random_page_cost` 与 `effective_io_concurrency`）。
+
+## Collation Across Versions and Platforms
+
+`pg_upgrade` 只比较 catalog 版本与页格式，**它看不见 collation 变了**——而 collation 的实现根本不在数据库里，在 libc / ICU 库里。文本 B-Tree 的索引项是"按建索引那天的排序规则"排好的，查找时按"现在的排序规则"二分；两套规则不一致，索引就会丢行、唯一约束就会漏判。
+
+版本信息记在两个地方：
+
+```text
+  collname  | collprovider | collversion | actual
+------------+--------------+-------------+---------
+ C          | c            |             |
+ C.utf8     | c            |             |
+ en_US.utf8 | c            | 2.41        | 2.41
+ und-x-icu  | i            | 153.128     | 153.128
+```
+
+- `collprovider`：`c` = libc、`i` = ICU、`b` = builtin、`d` = `"default"` 别名。
+- `C` / `C.utf8` 的 `collversion` 为 **NULL**：纯字节序比较，没有"版本"这回事，所以永远不会失配——这是它们最被低估的优点。
+- `en_US.utf8` 的 `2.41` 就是 glibc 的版本号；`und-x-icu` 的 `153.128` 是 ICU 的版本。
+- 数据库级还有一份 `pg_database.datcollversion`（PG 15+），`template0` 常为 NULL——它是克隆源，版本在克隆时写入。
+
+检测失配：
+
+```sql
+SELECT oid::regcollation AS coll, collprovider, collversion,
+       pg_collation_actual_version(oid) AS actual
+FROM pg_collation
+WHERE collprovider IN ('c', 'i')
+  AND collversion IS NOT NULL
+  AND collversion <> pg_collation_actual_version(oid);
+```
+
+必须排除 `collprovider = 'd'` 的 `"default"` 行：它的 `collversion` 恒为 NULL 而 `actual` 非空，不加这个条件会永远报一条假阳性（本机实测就踩到了）。
+
+处置是两步，顺序不能反：
+
+1. `ALTER COLLATION "en_US.utf8" REFRESH VERSION;` —— 只更新版本号（版本没变时返回 `NOTICE: version has not changed`），**不重建任何索引**。它的作用只是"承认现状、停掉告警"。
+2. `REINDEX` 所有受影响的文本索引。清单可以生成出来：
+
+```sql
+SELECT format('REINDEX INDEX CONCURRENTLY %I.%I;', n.nspname, c.relname) AS stmt
+FROM pg_index i
+JOIN pg_class c ON c.oid = i.indexrelid
+JOIN pg_class t ON t.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY (i.indkey)
+JOIN pg_type ty ON ty.oid = a.atttypid
+JOIN pg_opclass oc ON oc.oid = i.indclass[0]
+WHERE i.indisvalid
+  AND ty.typname IN ('text', 'varchar', 'bpchar')
+  AND oc.opcmethod = (SELECT oid FROM pg_am WHERE amname = 'btree')
+GROUP BY 1 ORDER BY 1;
+```
+
+本机实测输出 5 条：4 个 `pg_catalog` 系统索引 + `REINDEX INDEX CONCURRENTLY public.ct_t`。系统索引不必手工处理（`pg_upgrade` 之后 catalog 索引本就重建），实际要跑的是 `nspname NOT IN ('pg_catalog', 'information_schema')` 那一批。
+
+什么时候一定会遇到：容器基础镜像从 `debian:12` 换成 `debian:13`（glibc 2.36 → 2.41）、OS 大版本升级（RHEL 8 → 9）、ICU 大版本升级、跨平台（Linux → macOS）。这些场景里 `pg_upgrade` 的 `--check` 全部通过，问题在业务查询上才暴露。
+
+预防只有两条路：
+
+| 方案 | 做法 | 代价 |
+| :--- | :--- | :--- |
+| `builtin` provider | 建库时 `LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8'`，`datlocprovider = b` | 只有 `C` / `C.UTF-8`，没有语言相关排序 |
+| ICU + 锁版本 | 固定镜像与 ICU 版本，把 collation 检查与 `REINDEX` 写进升级 checklist | 每次换环境都要跑一遍 |
+
+业务依赖"按语言排序"（`ORDER BY name` 要按字母/拼音）时只能用 ICU，那就必须接受"换环境 = 重建文本索引"这条规则，而不是指望 `pg_upgrade` 提醒你。
 
 ## Upgrading via Logical Replication
 
@@ -143,7 +213,8 @@ vacuumdb --all --analyze-only --jobs 8
 2. 复核 `postgresql.conf` 与新版本默认值的差异（尤其 `io_method`、`random_page_cost`、`effective_io_concurrency`、`max_parallel_workers`）。
 3. 重装并 `CREATE EXTENSION` 那些不随 catalog 迁移的扩展，检查版本号是否需要 `ALTER EXTENSION ... UPDATE`。
 4. 重建物理备库与备份策略，确认 PITR 链路在新版本上验证过一次。
-5. 观察期重点看 `pg_stat_statements` 里 plan time 与 shared read 的变化——升级后计划变化比 bug 更常见。
+5. 跑一遍 collation 失配检测（见上文 SQL），安静则跳过，有输出就先 `REFRESH VERSION` 再 `REINDEX`。
+6. 观察期重点看 `pg_stat_statements` 里 plan time 与 shared read 的变化——升级后计划变化比 bug 更常见。
 
 ## Links
 
@@ -159,3 +230,5 @@ vacuumdb --all --analyze-only --jobs 8
 2. [PostgreSQL 官方文档: Upgrading a Cluster with Logical Replication](https://www.postgresql.org/docs/18/logical-replication-upgrade.html)
 3. [PostgreSQL 官方文档: Migration to Version 18](https://www.postgresql.org/docs/18/release-18.html)
 4. [PostgreSQL 19 发布说明](https://www.postgresql.org/docs/19/release-19.html)
+5. [PostgreSQL 官方文档: ALTER COLLATION](https://www.postgresql.org/docs/18/sql-altercollation.html)
+6. [PostgreSQL 官方文档: Collation Support](https://www.postgresql.org/docs/18/collation.html)

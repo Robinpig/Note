@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="500" fill="#FCFBF6"/>
+  <rect width="1000" height="500" fill="url(#grid)"/>
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">一条 SQL 的五阶段：每步只做一件事</text>
+  <text x="48" y="62" font-size="11.5" fill="#6C7A88">产物决定错误在哪层报、锁在哪层拿、计划在哪层定死</text>
+  <text x="30" y="140" font-size="11" font-weight="700" fill="#6C7A88">SQL</text>
+  <text x="30" y="154" font-size="11" font-weight="700" fill="#6C7A88">文本</text>
+  <path d="M60 148 Q75.0 148.0 90 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M99.4 142.3 L90 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M99.4 153.7 L90 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="92" y="110" width="158" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="171.0" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">原始解析</text>
+  <text x="171.0" y="162" font-size="9.8" font-weight="400" fill="#6C7A88" text-anchor="middle">flex + bison，纯语法</text>
+  <rect x="98" y="208" width="146" height="48" rx="10" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="171.0" y="226" font-size="9" font-weight="400" fill="#6C7A88" text-anchor="middle">产物</text>
+  <text x="171.0" y="245" font-size="11.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">RawStmt</text>
+  <text x="171.0" y="290" font-size="10.2" font-weight="400" fill="#A2512B" text-anchor="middle">语法错误</text>
+  <path d="M250 148 Q262.0 148.0 274 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M283.4 142.3 L274 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M283.4 153.7 L274 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="274" y="110" width="158" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="353.0" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">语义分析</text>
+  <text x="353.0" y="162" font-size="9.8" font-weight="400" fill="#6C7A88" text-anchor="middle">查系统表，补 OID</text>
+  <rect x="280" y="208" width="146" height="48" rx="10" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="353.0" y="226" font-size="9" font-weight="400" fill="#6C7A88" text-anchor="middle">产物</text>
+  <text x="353.0" y="245" font-size="11.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">Query</text>
+  <text x="353.0" y="290" font-size="10.2" font-weight="400" fill="#A2512B" text-anchor="middle">表不存在 / 无权限 / 加锁</text>
+  <path d="M432 148 Q444.0 148.0 456 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M465.4 142.3 L456 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M465.4 153.7 L456 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="456" y="110" width="158" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="535.0" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">重写</text>
+  <text x="535.0" y="162" font-size="9.8" font-weight="400" fill="#6C7A88" text-anchor="middle">视图与规则展开</text>
+  <rect x="462" y="208" width="146" height="48" rx="10" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="535.0" y="226" font-size="9" font-weight="400" fill="#6C7A88" text-anchor="middle">产物</text>
+  <text x="535.0" y="245" font-size="11.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">Query 列表</text>
+  <text x="535.0" y="290" font-size="10.2" font-weight="400" fill="#A2512B" text-anchor="middle">一条变多条</text>
+  <path d="M614 148 Q626.0 148.0 638 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M647.4 142.3 L638 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M647.4 153.7 L638 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="638" y="110" width="158" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="717.0" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">规划</text>
+  <text x="717.0" y="162" font-size="9.8" font-weight="400" fill="#6C7A88" text-anchor="middle">Path 枚举 → 选代价</text>
+  <rect x="644" y="208" width="146" height="48" rx="10" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="717.0" y="226" font-size="9" font-weight="400" fill="#6C7A88" text-anchor="middle">产物</text>
+  <text x="717.0" y="245" font-size="11.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">PlannedStmt</text>
+  <text x="717.0" y="290" font-size="10.2" font-weight="400" fill="#A2512B" text-anchor="middle">选错计划（回看统计）</text>
+  <path d="M796 148 Q808.0 148.0 820 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M829.4 142.3 L820 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M829.4 153.7 L820 148" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <rect x="820" y="110" width="158" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="899.0" y="138" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">执行</text>
+  <text x="899.0" y="162" font-size="9.8" font-weight="400" fill="#6C7A88" text-anchor="middle">火山模型逐行拉取</text>
+  <rect x="826" y="208" width="146" height="48" rx="10" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="899.0" y="226" font-size="9" font-weight="400" fill="#6C7A88" text-anchor="middle">产物</text>
+  <text x="899.0" y="245" font-size="11.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">PlanState 树</text>
+  <text x="899.0" y="290" font-size="10.2" font-weight="400" fill="#A2512B" text-anchor="middle">等锁、等 IO</text>
+  <text x="34" y="346" font-size="13" font-weight="700" fill="#D9822B">链条上的三个分界点：</text>
+  <text x="34" y="372" font-size="12" font-weight="400" fill="#6C7A88">① 解析器只认语法，表名写错要到「语义分析」才报；</text>
+  <text x="34" y="396" font-size="12" font-weight="400" fill="#6C7A88">② 表锁在语义分析阶段就拿，并持有到事务结束——一条慢查询会连带锁住别人；</text>
+  <text x="34" y="420" font-size="12" font-weight="400" fill="#6C7A88">③ 计划在执行前就定死；扩展协议下规划发生在 Bind，参数值此时才可见。</text>
+  <text x="34" y="458" font-size="12" font-weight="400" fill="#6C7A88">每一阶段的数据结构、源码函数与一次真实 EXPLAIN 见 Query 分册；规划器的输入见 Statistics。</text>
+</svg>

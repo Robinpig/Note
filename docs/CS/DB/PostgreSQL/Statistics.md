@@ -272,7 +272,6 @@ WHERE stxrelid = 'orders'::regclass;
 - [Index](/docs/CS/DB/PostgreSQL/Index.md)
 - [Vacuum](/docs/CS/DB/PostgreSQL/Vacuum.md)
 - [SQL](/docs/CS/DB/PostgreSQL/SQL.md)
-- [Internals](/docs/CS/DB/PostgreSQL/Internals.md)
 
 ## References
 

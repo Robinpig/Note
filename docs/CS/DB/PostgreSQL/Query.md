@@ -2,7 +2,7 @@
 
 一条 SQL 从客户端字节流到第一行结果，在 PG 里固定经过五个阶段：**原始解析 → 语义分析 → 重写 → 规划 → 执行**。每一阶段只做一件事，产出一棵明确的数据结构；搞清这几种产物的差别，比背函数名有用得多——它们决定了错误在哪一层报、锁在哪一层拿、计划在哪一层定，以及 `EXPLAIN` 打印的到底是什么。
 
-本页以一条具体的多表查询为线索走完全程，源码基线 **PostgreSQL 18.7（`REL_18_STABLE`）**，计划与计时在官方 `postgres:18` 容器上实测。源码导航、进程与连接模型、内存上下文、catalog 缓存见 [Internals](/docs/CS/DB/PostgreSQL/Internals.md)；SQL 用法与 `EXPLAIN` 关注点见 [SQL](/docs/CS/DB/PostgreSQL/SQL.md)。
+本页以一条具体的多表查询为线索走完全程，源码基线 **PostgreSQL 18.7（`REL_18_STABLE`）**，计划与计时在官方 `postgres:18` 容器上实测。源码导航、内存上下文与 catalog 缓存见 [枢纽页的 Source Map 章节](/docs/CS/DB/PostgreSQL/PostgreSQL.md?id=source-map)；SQL 用法与 `EXPLAIN` 关注点见 [SQL](/docs/CS/DB/PostgreSQL/SQL.md)。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -377,12 +377,138 @@ ExecSeqScan(PlanState *pstate)
 - `ExecInsertIndexTuples` 对每个索引调各自的访问方法，唯一索引在这里查冲突——`ON CONFLICT` 走的是 `table_tuple_insert_speculative` 加冲突后的 `ExecCheckIndexConstraints`。
 - 所有写入行插入完成后，`ExecutorFinish` 才触发 AFTER 行触发器与延迟约束；`ExecutorEnd` 释放 `PlanState`、关闭表，`PortalDrop` 回收整个执行期的内存上下文。
 
-### Parallelism and JIT
+### Parallel Query
 
-两个挂在执行层的加速开关，都属于“计划定完之后”的事：
+并行是"规划期定形状、执行期才见分晓"的典型：规划器只往计划树里插 `Gather` / `Gather Merge`，真正派 worker 是 `ExecGather` 建 `ParallelContext`、开 DSM、给每个 worker 挂一条 `shm_mq` 队列时的事。
 
-- **并行**：规划器判断 `parallelModeOK` 后，在计划顶部插入 `Gather` / `Gather Merge`；执行时由 dynamic bgworker 分担子计划，`Gather` 汇总 tuple。受 `max_parallel_workers_per_gather`、`min_parallel_table_scan_size` 约束，且只对 `CMD_SELECT` 且无改写 CTE 的语句开放。
-- **JIT**：当估算总代价超过 `jit_above_cost`（默认 100000）时，把表达式求值（`ExecInterpExpr` 的字节码）与 tuple deform 编译成 LLVM 机器码；`jit_inline_above_cost` / `jit_optimize_above_cost`（默认各 500000）控制是否进一步内联与优化。需要编译期 `--with-llvm`。
+**并行度是"每大三倍加一个"。** 每个可并行的 baserel 由 `compute_parallel_worker` 决定切几份：
+
+```c
+			heap_parallel_threshold = Max(min_parallel_table_scan_size, 1);
+			while (heap_pages >= (BlockNumber) (heap_parallel_threshold * 3))
+			{
+				heap_parallel_workers++;
+				heap_parallel_threshold *= 3;
+				if (heap_parallel_threshold > INT_MAX / 3)
+					break;		/* avoid overflow */
+			}
+```
+
+（节选自 `compute_parallel_worker`，`src/backend/optimizer/path/allpaths.c`。）
+
+注意循环体里是 `heap_parallel_workers++` 而不是 `*= 3`：**表每变大三倍，worker 才加一个**。26688 页（约 209MB）的表实测：
+
+| `min_parallel_table_scan_size` | 有效阈值 | Workers Planned | 为什么 |
+| :--- | :--- | :--- | :--- |
+| 8MB（默认） | 1024 页 | 3 | 26688 ≥ 1024×3，≥ 3072×3，< 9216×3 |
+| 32MB | 4096 页 | 2 | 26688 ≥ 4096×3，< 12288×3 |
+| 64MB | 8192 页 | 2 | 同上 |
+| 1GB | 131072 页 | 无 `Gather` | `relpages < 阈值` 在函数开头直接 `return 0` |
+
+`max_parallel_workers_per_gather`（默认 2）是另一道上限，所以"物理机 64 核、计划里只切 2 份"是默认配置的必然结果，不是没生效。
+
+**三个代价旋钮决定"值得不值得"。** `parallel_setup_cost`（默认 1000，付一次 DSM 与 worker 启动）、`parallel_tuple_cost`（默认 0.1，**每个 tuple 过一次队列**的代价）、以及上面两个 `min_parallel_*_size`。由此分出两类查询的命运：
+
+- 聚合、`LIMIT`、过滤后行数少的：tuple 传输少，并行稳赚。
+- `SELECT * FROM big` 这种"扫全表返回全部行"的：每行都要经 `shm_mq` 复制一遍，`parallel_tuple_cost` 累积到抵掉省下的 IO，规划器直接选串行——不是不能并行，是不划算。
+
+**Planned 与 Launched 是两件事。** 抽干 worker 池（`max_parallel_workers=0`）和关掉开关（`max_parallel_workers_per_gather=0`）得到的计划形状完全不同：
+
+| 设置 | 计划形状 | 谁在干活 |
+| :--- | :--- | :--- |
+| 默认 | `Gather Merge` → `Partial HashAggregate` → `Parallel Seq Scan`，`Planned: 2` / `Launched: 2` | 两个 dynamic bgworker |
+| `max_parallel_workers=0` | 同样的树，`Planned: 2` / `Launched: 0` | **leader 自己**：`Parallel Seq Scan` 的 `loops=1`、`actual rows` 是每 worker 的两倍 |
+| `max_parallel_workers_per_gather=0` | 退化成 `Seq Scan` + `HashAggregate` | leader，串行 |
+
+中间那一行是关键：计划**没有**被降级，只是 leader 把整份子计划自己跑了一遍，而代价估算仍按"切 2 份"给出（`37104.67`，串行等价是 `51688`）——所以"并行计划跑得比串行还慢"时，先看 `Workers Launched`。
+
+**`PARALLEL UNSAFE` 是用户函数的默认值。** 这是线上并行"悄悄消失"的头号原因：
+
+```sql
+SELECT proname, proparallel FROM pg_proc WHERE proname IN ('abs', 'now', 'nextval');
+--  abs     | s
+--  now     | s
+--  nextval | u
+```
+
+自建函数不写 `PARALLEL` 子句就是 `u`（unsafe）。实测同一个 200 万行聚合：
+
+| 写法 | 计划 | 耗时 |
+| :--- | :--- | :--- |
+| `WHERE myabs(id) > 0`（默认 `proparallel='u'`） | `Seq Scan` + `HashAggregate`，无 `Gather` | 337 ms |
+| 之后 `ALTER FUNCTION myabs(int) PARALLEL SAFE` | `Gather Merge` + `Parallel Seq Scan` | 118 ms |
+
+不报错、不警告，只是回不到并行。
+
+**`Gather` 没有 work stealing。** 每个 worker 一条独立队列，leader 从一条队列连续读到"必须阻塞"为止：
+
+```c
+		/*
+		 * Advance nextreader pointer in round-robin fashion.  Note that we
+		 * only reach this code if we weren't able to get a tuple from the
+		 * current worker.  We used to advance the nextreader pointer after
+		 * every tuple, but it turns out to be much more efficient to keep
+		 * reading from the same queue until that would require blocking.
+		 */
+```
+
+（节选自 `ExecGather`，`src/backend/executor/nodeGather.c`。）
+
+所以并行查询的耗时由**最慢那个 worker** 决定，不是平均值。`Parallel Seq Scan` 按块把表切给各 worker，倾斜的数据（某段全是宽行、或只有某些块需要回表）会让一个 worker 拖住全部；`Gather Merge` 更明显，它还要等每个 worker 有序吐完。这是"并行反而更慢"最常见的成因，也是 `parallel_leader_participation` 之外唯一能解释"worker 都闲着、查询还在跑"的机制。
+
+**写语句不并行。** `ModifyTable` 不是 parallel-aware 节点，partial path 只生成在 `CMD_SELECT` 的扫描侧。实测 `INSERT INTO t2 SELECT id FROM big WHERE k=5`：计划里没有 `Gather`，`Seq Scan` 单进程扫完 200 万行（172 ms），`Insert` 逐行写入。`CREATE TABLE AS` / `REFRESH MATERIALIZED VIEW` 是例外——它们是 SELECT 直接接 DestReceiver，没有 `ModifyTable`。
+
+### JIT
+
+JIT 看起来是执行期的事，决策点却在规划期，`standard_planner` 收尾时一次定死：
+
+```c
+	result->jitFlags = PGJIT_NONE;
+	if (jit_enabled && jit_above_cost >= 0 &&
+		top_plan->total_cost > jit_above_cost)
+	{
+		result->jitFlags |= PGJIT_PERFORM;
+
+		/*
+		 * Decide how much effort should be put into generating better code.
+		 */
+		if (jit_optimize_above_cost >= 0 &&
+			top_plan->total_cost > jit_optimize_above_cost)
+			result->jitFlags |= PGJIT_OPT3;
+		if (jit_inline_above_cost >= 0 &&
+			top_plan->total_cost > jit_inline_above_cost)
+			result->jitFlags |= PGJIT_INLINE;
+```
+
+（节选自 `standard_planner`，`src/backend/optimizer/plan/planner.c`。）
+
+`EXPLAIN` 的 `Options:` 行就是这三个 flag 的打印结果，因此**不执行也能预判**。三个阈值的默认值：`jit_above_cost=100000` 开户、`jit_inline_above_cost` / `jit_optimize_above_cost` 各 500000 才进一步内联与 O3。
+
+**编的只有两样东西。** `Expressions` 把 `ExecInterpExpr` 的 `switch` 调度换成机器码；`Deforming` 把 tuple deform（按 `attlen/attalign` 从页里抠列）编掉。算子本身不编——仍然是每行一次 `ExecProcNode`，并行也一样。
+
+**四段耗时的量级很反直觉。** 一条串行 hash join（代价约 210000，越过 100000 阈值）：
+
+```text
+ JIT:
+   Functions: 13
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.343 ms (Deform 0.119 ms), Inlining 0.000 ms, Optimization 0.294 ms, Emission 4.552 ms, Total 5.188 ms
+ Execution Time: 354.346 ms
+```
+
+Generation（生成 LLVM IR）只要 0.343 ms，**Emission（把 IR 落成机器码）4.552 ms，是前者的 13 倍**。同一查询 `jit=off` 是 376.855 ms，JIT 净赚约 22 ms、6%。注意 `Options: Optimization false` 与 `Optimization 0.294 ms` 并存：基础 opt pass 总会跑，`PGJIT_OPT3` 才是"多跑几轮"的开关。
+
+**编译时间算在 `Execution Time` 里**：`Total 5.188 ms` 是 `Execution Time` 的一部分，不是额外项。所以"开了 JIT 更慢"几乎都是编译开销砸在短查询上：
+
+| 场景（同一 1000 行 `count(*)`） | 耗时 |
+| :--- | :--- |
+| `jit=off` | 0.308 ms |
+| `jit_above_cost=0`，同会话第二次 | 1.469 ms（其中 JIT 1.272 ms） |
+| `jit_above_cost=0`，首次执行 | 22.093 ms |
+
+稳态慢 4.8 倍、首次慢 70 倍。阈值就是为此存在的——但阈值本身也是陷阱：**比的是代价，不是毫秒**。上面那条 200 ms 级的并行 join 总代价约 70000，**不到 100000，JIT 从不触发**；把并行关掉把代价抬到 210000，`JIT:` 段才出现。判断"该不该开"要看 `EXPLAIN` 的 `cost`，不是 `pg_stat_statements` 的 `mean_exec_time`。
+
+**还得真装上。** `jit=on` 与"JIT 生效"是两件事：编译期要 `--with-llvm`，运行期要能加载 provider 动态库（Debian/Ubuntu 下 `postgresql-18` 与 `postgresql-18-llvmjit` 是两个包）。缺 provider 时 `jit=on` 静默无效，`EXPLAIN` 里干脆没有 `JIT:` 段，也没有任何警告——"容器里明明开了 JIT 却看不到效果"多半是这里。`SHOW jit_provider` 返回 `llvmjit` 才算配好。
 
 ### Statements Outside the Row Pipeline
 
@@ -580,7 +706,7 @@ SELECT o.id, o.amount, c.name
 | `debug_print_parse` / `debug_print_rewritten` / `debug_print_plan` | 阶段产物本身（`nodeToString` 格式） | 会话级开关，输出进日志；这是唯一能直接看 `Query` 树的手段 |
 | `pg_stat_statements` | 归一化后的 SQL 级耗时、`queryId` | 同一 SQL 文本的不同计划会归到同一个 `queryId`，要按计划区分得自己记录 `EXPLAIN` |
 | `pg_stat_activity` | `wait_event` 定位卡在 IO / 锁 / 客户端 | 能区分“执行慢”和“等锁” |
-| GDB 断点 | `exec_simple_query` / `standard_planner` / `ExecProcNode` | 单用户模式调试最省事，见 [Internals](/docs/CS/DB/PostgreSQL/Internals.md) |
+| GDB 断点 | `exec_simple_query` / `standard_planner` / `ExecProcNode` | 单用户模式调试最省事，见 [Source Map](/docs/CS/DB/PostgreSQL/PostgreSQL.md?id=source-map) |
 
 复现示例数据的做法：把上面的建表与 `VACUUM ANALYZE` 跑一遍，再 `SET debug_print_plan = on` 执行查询，日志里就能看到与 `EXPLAIN` 同源的 `Plan` 树文本——`EXPLAIN` 只是把这棵树格式化输出。
 
@@ -593,12 +719,16 @@ SELECT o.id, o.amount, c.name
 - **`cost` 不是毫秒**：它是相对单位，只能横向比较；唯一能用绝对值解释的是 `seq_page_cost = 1.0` 这个锚点。
 - **`actual rows` 不是“真实行数”**：它是本次被上层拉取的行数，`LIMIT`、`Nested Loop`、`Merge Join` 都只拉一部分。
 - **每行一次函数调用是固定成本**：百万行查询的主要开销是表达式求值与页访问，JIT 只在 `jit_above_cost` 之上才介入。
+- **表再大也不会自动多切几份**：worker 数是"每大三倍加一个"的加法，且被 `max_parallel_workers_per_gather`（默认 2）封顶。
+- **`Workers Planned` 不是承诺**：worker 池被占满时 `Launched: 0`，leader 照并行计划自己跑完，代价估算却仍按多 worker 计。
+- **一个没写 `PARALLEL SAFE` 的自建函数就能让整条查询回单进程**：默认 `proparallel='u'`，不报错、不警告。
+- **JIT 的编译时间算在 `Execution Time` 里**：`JIT: Timing` 的 `Total` 是 execution 的一部分，短查询上 JIT 是纯亏损。
+- **`jit_above_cost` 比的是代价不是毫秒**：一条 200 ms 的并行查询总代价可能只有 70000，永远不会触发 JIT。
 - **通用计划会“学会”一条错误的计划**：前 5 次 custom plan 之后切通用，参数分布一变就可能长期劣化，`pg_prepared_statements` 与 `EXPLAIN EXECUTE` 是排查入口。
 
 ## Links
 
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
-- [PostgreSQL Internals](/docs/CS/DB/PostgreSQL/Internals.md)
 - [Storage](/docs/CS/DB/PostgreSQL/Storage.md)
 - [MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
 - [Index](/docs/CS/DB/PostgreSQL/Index.md)
@@ -610,4 +740,6 @@ SELECT o.id, o.amount, c.name
 2. [PostgreSQL 官方文档: Planner/Optimizer](https://www.postgresql.org/docs/18/planner-optimizer.html)
 3. [PostgreSQL 官方文档: Using EXPLAIN](https://www.postgresql.org/docs/18/using-explain.html)
 4. [PostgreSQL 官方文档: Row Estimation Examples](https://www.postgresql.org/docs/18/row-estimation-examples.html)
+5. [PostgreSQL 官方文档: Parallel Query](https://www.postgresql.org/docs/18/parallel-query.html)
+6. [PostgreSQL 官方文档: Just-in-Time Compilation](https://www.postgresql.org/docs/18/jit.html)
 5. [PostgreSQL 源码（REL_18_STABLE）](https://git.postgresql.org/gitweb/?p=postgresql.git;a=tree;hb=REL_18_STABLE)

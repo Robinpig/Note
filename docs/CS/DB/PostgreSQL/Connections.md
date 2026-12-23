@@ -204,7 +204,6 @@ FROM pg_stat_activity;
 - [Performance](/docs/CS/DB/PostgreSQL/Performance.md)
 - [Lock](/docs/CS/DB/PostgreSQL/Lock.md)
 - [HA](/docs/CS/DB/PostgreSQL/HA.md)
-- [Internals](/docs/CS/DB/PostgreSQL/Internals.md)
 
 ## References
 

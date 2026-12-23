@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="940" height="620" fill="#FCFBF6"/>
+  <rect width="940" height="620" fill="url(#grid)"/>
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">几个机制怎么咬在一起</text>
+  <text x="48" y="62" font-size="11.5" fill="#6C7A88">单独看每一册都成立，串起来才知道「快」和「不丢」是互相欠债的</text>
+  <ellipse cx="470" cy="330" rx="150" ry="86" fill="#FFF7E2" stroke="#D9822B" stroke-width="2.2" filter="url(#rough)"/>
+  <text x="470" y="318" font-size="15" font-weight="700" fill="#22303C" text-anchor="middle">堆表页 + 行版本</text>
+  <text x="470" y="342" font-size="10.8" font-weight="400" fill="#6C7A88" text-anchor="middle">所有读写最终落到 8KB 页</text>
+  <text x="470" y="362" font-size="10.8" font-weight="400" fill="#6C7A88" text-anchor="middle">页里有 xmin/xmax 决定可见性</text>
+  <rect x="50" y="118" width="230" height="74" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="66" y="146" font-size="14" font-weight="700" fill="#22303C">缓冲与存储</text>
+  <text x="66" y="168" font-size="10.5" font-weight="400" fill="#6C7A88">shared_buffers、刷脏策略</text>
+  <path d="M280 155 Q336.0 208.5 392 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M402.7 264.4 L392 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M394.9 272.6 L392 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="336.0" y="199.5" font-size="9.5" font-weight="400" fill="#6C7A88" text-anchor="middle">读页 / 写页</text>
+  <rect x="656" y="118" width="230" height="74" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="672" y="146" font-size="14" font-weight="700" fill="#22303C">MVCC</text>
+  <text x="672" y="168" font-size="10.5" font-weight="400" fill="#6C7A88">版本链、快照、xmin/xmax</text>
+  <path d="M656 155 Q602.0 208.5 548 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M545.3 272.7 L548 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M537.3 264.6 L548 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="602.0" y="199.5" font-size="9.5" font-weight="400" fill="#6C7A88" text-anchor="middle">可见性判断</text>
+  <rect x="50" y="300" width="230" height="74" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="66" y="328" font-size="14" font-weight="700" fill="#22303C">WAL</text>
+  <text x="66" y="350" font-size="10.5" font-weight="400" fill="#6C7A88">先写日志再改页</text>
+  <path d="M280 337 Q300.0 333.5 320 330" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M328.3 322.8 L320 330" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M330.3 334.0 L320 330" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="300.0" y="324.5" font-size="9.5" font-weight="400" fill="#6C7A88" text-anchor="middle">先落日志</text>
+  <rect x="656" y="300" width="230" height="74" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="672" y="328" font-size="14" font-weight="700" fill="#22303C">锁</text>
+  <text x="672" y="350" font-size="10.5" font-weight="400" fill="#6C7A88">行锁、表锁、谓词锁</text>
+  <path d="M656 337 Q638.0 333.5 620 330" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M609.7 333.8 L620 330" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M611.8 322.6 L620 330" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="638.0" y="324.5" font-size="9.5" font-weight="400" fill="#6C7A88" text-anchor="middle">并发写</text>
+  <rect x="50" y="482" width="230" height="74" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="66" y="510" font-size="14" font-weight="700" fill="#22303C">VACUUM</text>
+  <text x="66" y="532" font-size="10.5" font-weight="400" fill="#6C7A88">回收死元组、冻结</text>
+  <path d="M280 519 Q336.0 458.5 392 398" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M394.2 387.2 L392 398" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M402.6 394.9 L392 398" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="336.0" y="449.5" font-size="9.5" font-weight="400" fill="#6C7A88" text-anchor="middle">回收旧版本</text>
+  <rect x="656" y="482" width="230" height="74" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="672" y="510" font-size="14" font-weight="700" fill="#22303C">索引与统计</text>
+  <text x="672" y="532" font-size="10.5" font-weight="400" fill="#6C7A88">少读页 / 决定计划</text>
+  <path d="M656 519 Q602.0 458.5 548 398" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M537.5 394.7 L548 398" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M546.0 387.2 L548 398" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="602.0" y="449.5" font-size="9.5" font-weight="400" fill="#6C7A88" text-anchor="middle">少读几页</text>
+  <text x="60" y="566" font-size="12.2" font-weight="400" fill="#6C7A88">欠债关系：MVCC 让读不阻塞写，代价是留死元组 → VACUUM 来还；</text>
+  <text x="60" y="588" font-size="12.2" font-weight="400" fill="#6C7A88">索引让读变快，代价是每次写要多维护一份 → 写放大；WAL 让崩溃能恢复，代价是每次提交一次 fsync。</text>
+</svg>

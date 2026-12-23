@@ -315,7 +315,7 @@ dberr_t btr_cur_update_in_place(ulint flags, btr_cur_t *cursor, ulint *offsets,
 - [Locks](/docs/CS/DB/MySQL/lock.md)
 - [Index](/docs/CS/DB/MySQL/Index.md)
 - [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)
-- [PostgreSQL Internals](/docs/CS/DB/PostgreSQL/Internals.md)
+- [PostgreSQL MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
 
 ## References
 

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="980" height="520" fill="#FCFBF6"/>
+  <rect width="980" height="520" fill="url(#grid)"/>
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">枢纽页的阅读顺序</text>
+  <text x="48" y="62" font-size="11.5" fill="#6C7A88">八步不是目录排列，而是一条推理链：每一步都以上一步的结论为前提</text>
+  <rect x="40" y="96" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="63" cy="121" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="63" y="126" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">1</text>
+  <text x="85" y="127" font-size="16" font-weight="700" fill="#22303C">形态</text>
+  <text x="56" y="154" font-size="10.5" font-weight="400" fill="#3C6E9F">## Architecture</text>
+  <text x="56" y="176" font-size="12" font-weight="400" fill="#6C7A88">实例由什么构成</text>
+  <rect x="268" y="96" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="291" cy="121" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="291" y="126" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">2</text>
+  <text x="313" y="127" font-size="16" font-weight="700" fill="#22303C">语句</text>
+  <text x="284" y="154" font-size="10.5" font-weight="400" fill="#3C6E9F">## SQL Execution Path</text>
+  <text x="284" y="176" font-size="12" font-weight="400" fill="#6C7A88">一条 SQL 怎么跑</text>
+  <rect x="496" y="96" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="519" cy="121" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="519" y="126" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">3</text>
+  <text x="541" y="127" font-size="16" font-weight="700" fill="#22303C">源码地图</text>
+  <text x="512" y="154" font-size="10.5" font-weight="400" fill="#3C6E9F">## Source Map</text>
+  <text x="512" y="176" font-size="12" font-weight="400" fill="#6C7A88">代码在哪、怎么断点</text>
+  <rect x="724" y="96" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="747" cy="121" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="747" y="126" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">4</text>
+  <text x="769" y="127" font-size="16" font-weight="700" fill="#22303C">上手</text>
+  <text x="740" y="154" font-size="10.5" font-weight="400" fill="#3C6E9F">## Installation</text>
+  <text x="740" y="176" font-size="12" font-weight="400" fill="#6C7A88">先装一个能动手的</text>
+  <rect x="40" y="300" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="63" cy="325" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="63" y="330" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">5</text>
+  <text x="85" y="331" font-size="16" font-weight="700" fill="#22303C">机制</text>
+  <text x="56" y="358" font-size="10.5" font-weight="400" fill="#3C6E9F">## Core Mechanisms</text>
+  <text x="56" y="380" font-size="12" font-weight="400" fill="#6C7A88">凭什么可靠、凭什么快</text>
+  <rect x="268" y="300" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="291" cy="325" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="291" y="330" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">6</text>
+  <text x="313" y="331" font-size="16" font-weight="700" fill="#22303C">数据保障</text>
+  <text x="284" y="358" font-size="10.5" font-weight="400" fill="#3C6E9F">## Replication and Backup</text>
+  <text x="284" y="380" font-size="12" font-weight="400" fill="#6C7A88">不在单点、不只有一份</text>
+  <rect x="496" y="300" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="519" cy="325" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="519" y="330" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">7</text>
+  <text x="541" y="331" font-size="16" font-weight="700" fill="#22303C">运维</text>
+  <text x="512" y="358" font-size="10.5" font-weight="400" fill="#3C6E9F">## Operations and HA</text>
+  <text x="512" y="380" font-size="12" font-weight="400" fill="#6C7A88">连、调、不断、换代</text>
+  <rect x="724" y="300" width="206" height="110" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <circle cx="747" cy="325" r="13" fill="#FFE9A8" stroke="#D9822B" stroke-width="1.6" filter="url(#soft)"/>
+  <text x="747" y="330" font-size="13" font-weight="700" fill="#D9822B" text-anchor="middle">8</text>
+  <text x="769" y="331" font-size="16" font-weight="700" fill="#22303C">边界</text>
+  <text x="740" y="358" font-size="10.5" font-weight="400" fill="#3C6E9F">## Partitioning…</text>
+  <text x="740" y="380" font-size="12" font-weight="400" fill="#6C7A88">太大、太自由、要换引擎</text>
+  <path d="M246 151.0 Q257.0 147.0 268 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M278.8 148.9 L268 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M274.9 159.6 L268 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M474 151.0 Q485.0 147.0 496 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M506.8 148.9 L496 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M502.9 159.6 L496 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M702 151.0 Q713.0 147.0 724 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M734.8 148.9 L724 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M730.9 159.6 L724 151.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M827.0 206 L827.0 232 L143.0 232" fill="none" stroke="#7B8B9A" stroke-width="1.8" stroke-dasharray="6 5" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M143.0 232 Q143.0 266.0 143.0 300" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="6 5" filter="url(#soft)"/>
+  <path d="M148.7 309.4 L143.0 300" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M137.3 309.4 L143.0 300" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M246 355.0 Q257.0 359.0 268 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M274.9 346.4 L268 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M278.8 357.1 L268 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M474 355.0 Q485.0 359.0 496 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M502.9 346.4 L496 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M506.8 357.1 L496 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M702 355.0 Q713.0 359.0 724 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M730.9 346.4 L724 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M734.8 357.1 L724 355.0" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round"/>
+  <text x="40" y="454" font-size="12.5" font-weight="400" fill="#6C7A88">读法：想弄清「它为什么这样设计」，从 1 往下；只想动手，直接跳 4；排障先看 7，再回到 2 里对应的分册。</text>
+  <text x="40" y="478" font-size="12.5" font-weight="400" fill="#6C7A88">每一节都承接上一节的结论，按序读不会出现「这段在讲什么」的断层。</text>
+</svg>
