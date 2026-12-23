@@ -2,14 +2,18 @@
 
 本目录是 **Netty** 的专题索引。Netty 的主线是从「事件循环驱动」出发的一条异步链路：Bootstrap 引导启动 → EventLoop 驱动 → Channel 承载连接 → Pipeline 装配 ChannelHandler → ByteBuf 在内存中读写。围绕这条主线，本目录收录了内存池、线程模型、以及配套的私有工具类笔记。
 
-![Netty 阅读地图](img/netty-readme-map.svg)
+<div style="text-align: center;">
 
-图读法：主干三张卡自上而下是建议的阅读顺序（先启动、再事件循环、后通道），下面一排是通道延伸出的三个方向；内存一格也依赖最右侧的工具类。
+![Netty 阅读地图](./img/netty-readme-map.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Netty 阅读地图：主干三张卡自上而下是建议的阅读顺序（先启动、再事件循环、后通道），下面一排是通道延伸出的三个方向；内存一格也依赖最右侧的工具类。</p>
 
 > [!TIP]
 > 这是阅读地图不是调用关系——Codec 与普通 ChannelHandler 同在 pipeline 里，Transport 与 TPO 是事件循环一层的两个视角。
 
-版本基线以 **Netty 4.2**（最新 GA 4.2.19.Final，2026-10-06）源码为准；4.1 系列最新为 4.1.139.Final。4.2 相对 4.1 的破坏性变化集中在 `IoHandler` 抽象、默认分配器改为 `adaptive`、引用计数改 `RefCnt` 三处，各专题页已就地标注。
+版本基线以 **Netty 4.2** 为准，源码取本地 `E:\Projects\netty-4.2.22.Final`（4.1 系列仍在维护）。4.2 相对 4.1 的结构性变化集中在 `IoHandler` 抽象、默认分配器改为 `adaptive`、引用计数改 `RefCnt`、`ioRatio` 默认语义反转四处；主页面已按 4.2.22 复核，专题页随批次逐篇对齐，取证口径见 [Netty 主页](/docs/CS/Framework/Netty/Netty.md) 的 Source Baseline。
 
 ## Startup and Bootstrap
 

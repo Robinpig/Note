@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="470" viewBox="0 0 700 470" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="470" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="470" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>ChannelPipeline 三层分工与两个传播方向</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="470" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600">ChannelPipeline · 三层分工与两个传播方向</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264">Pipeline 只编排，Context 是链表节点兼状态位，Handler 才是业务；一次事件只走一个方向</text>
+
+  <text x="40" y="76" font-size="10.5" fill="#7A7264" font-weight="600">三层：编排 → 节点 → 业务</text>
+
+  <g filter="url(#rough)"><rect x="40" y="86" width="210" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="107" font-size="11.5" fill="#33302B" font-weight="600">ChannelPipeline</text>
+  <text x="54" y="125" font-size="10" fill="#4A4640">增删 handler + fire* 事件入口</text>
+
+  <g filter="url(#rough)"><line x1="145" y1="140" x2="145" y2="154" stroke="#C9BCA2" stroke-width="1.5" stroke-dasharray="3 3"/></g>
+  <g filter="url(#rough)"><polygon points="145,158 141,150 149,150" fill="#C9BCA2"/></g>
+
+  <g filter="url(#rough)"><rect x="40" y="158" width="210" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="179" font-size="11.5" fill="#33302B" font-weight="600">ChannelHandlerContext</text>
+  <text x="54" y="197" font-size="8.6" fill="#4A4640">节点：prev/next、handlerState、executor</text>
+
+  <g filter="url(#rough)"><line x1="145" y1="212" x2="145" y2="226" stroke="#C9BCA2" stroke-width="1.5" stroke-dasharray="3 3"/></g>
+  <g filter="url(#rough)"><polygon points="145,230 141,222 149,222" fill="#C9BCA2"/></g>
+
+  <g filter="url(#rough)"><rect x="40" y="230" width="210" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="251" font-size="11.5" fill="#33302B" font-weight="600">ChannelHandler</text>
+  <text x="54" y="269" font-size="10" fill="#4A4640">业务回调：inbound / outbound</text>
+
+  <text x="272" y="92" font-size="10.5" fill="#2F6690" font-weight="600">inbound：head → tail</text>
+
+  <g filter="url(#rough)"><rect x="272" y="100" width="64" height="64" rx="8" fill="#FFFDF6" stroke="#2F6690" stroke-width="1.2" /></g>
+  <text x="304" y="126" font-size="11" fill="#33302B" font-weight="600" text-anchor="middle">head</text>
+  <text x="304" y="143" font-size="9" fill="#7A7264" text-anchor="middle">HeadContext</text>
+
+  <g filter="url(#rough)"><rect x="348" y="100" width="64" height="64" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="380" y="126" font-size="11" fill="#33302B" font-weight="600" text-anchor="middle">ctx A</text>
+  <text x="380" y="143" font-size="9" fill="#7A7264" text-anchor="middle">inbound</text>
+
+  <g filter="url(#rough)"><rect x="424" y="100" width="64" height="64" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="456" y="126" font-size="11" fill="#33302B" font-weight="600" text-anchor="middle">ctx B</text>
+  <text x="456" y="143" font-size="9" fill="#7A7264" text-anchor="middle">duplex</text>
+
+  <g filter="url(#rough)"><rect x="500" y="100" width="64" height="64" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="532" y="126" font-size="11" fill="#33302B" font-weight="600" text-anchor="middle">ctx C</text>
+  <text x="532" y="143" font-size="9" fill="#7A7264" text-anchor="middle">outbound</text>
+
+  <g filter="url(#rough)"><rect x="576" y="100" width="64" height="64" rx="8" fill="#FFFDF6" stroke="#2F6690" stroke-width="1.2" /></g>
+  <text x="608" y="126" font-size="11" fill="#33302B" font-weight="600" text-anchor="middle">tail</text>
+  <text x="608" y="143" font-size="9" fill="#7A7264" text-anchor="middle">TailContext</text>
+
+  <g filter="url(#rough)"><polygon points="338,120 334,116 334,124" fill="#5D90BF"/></g>
+  <g filter="url(#rough)"><polygon points="414,120 410,116 410,124" fill="#5D90BF"/></g>
+  <g filter="url(#rough)"><polygon points="490,120 486,116 486,124" fill="#5D90BF"/></g>
+  <g filter="url(#rough)"><polygon points="566,120 562,116 562,124" fill="#5D90BF"/></g>
+
+  <g filter="url(#rough)"><polygon points="346,148 350,144 350,152" fill="#F0A9AC"/></g>
+  <g filter="url(#rough)"><polygon points="422,148 426,144 426,152" fill="#F0A9AC"/></g>
+  <g filter="url(#rough)"><polygon points="498,148 502,144 502,152" fill="#F0A9AC"/></g>
+  <g filter="url(#rough)"><polygon points="574,148 578,144 578,152" fill="#F0A9AC"/></g>
+
+  <text x="272" y="184" font-size="10.5" fill="#B5432E" font-weight="600">outbound：tail → head</text>
+
+  <g filter="url(#rough)"><rect x="32" y="300" width="636" height="52" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="301" width="3" height="50" rx="1.5" fill="#B5432E" opacity="0.75"/></g>
+  <text x="56" y="320" font-size="10.5" fill="#4A4640">两个哨兵恒在：head 持 unsafe，是所有出站动作的落地点；tail 兜底未被消费的消息与异常，并负责 release。</text>
+  <text x="56" y="338" font-size="10.5" fill="#4A4640">它们不是用户 handler，但同样在链表里，同样是 ChannelHandlerContext 节点（4.2 起 handler() 返回自身）。</text>
+
+  <g filter="url(#rough)"><rect x="32" y="362" width="636" height="52" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="363" width="3" height="50" rx="1.5" fill="#2F6690"/></g>
+  <text x="56" y="382" font-size="10.5" fill="#4A4640">每个 handler 配一个 ctx；ctx 的 executionMask 决定它「有没有资格」处理某类事件，没资格的节点被 skipContext 跳过。</text>
+  <text x="56" y="400" font-size="10.5" fill="#4A4640">所以链表顺序是静态的，一次事件真正经过的节点是动态算出来的——两件事不要混为一谈。</text>
+
+  <g filter="url(#rough)"><rect x="32" y="424" width="636" height="26" rx="10" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <text x="56" y="441" font-size="10" fill="#7A7264">读法：横向看链表位置，箭头看运行方向；同一个 duplex handler 在两条路上都可能被经过。</text>
+</svg>

@@ -1,556 +1,616 @@
 ## Introduction
 
-Netty uses its own buffer API instead of NIO [ByteBuffer](/docs/CS/Java/JDK/IO/NIO.md?id=buffers) to represent a sequence of bytes.
-This approach has significant advantages over using ByteBuffer. 
-Netty's new buffer type, ByteBuf has been designed from the ground up to address the problems of ByteBuffer and to meet the daily needs of network application developers. 
-To list a few cool features:
+`ByteBuf` 是 Netty 里唯一的字节容器。收到数据先落进它、编解码在它身上改、发送前从它读出，一条报文从 Socket 到业务 handler 全程不换容器。它替掉了 JDK 的 [ByteBuffer](/docs/CS/Java/JDK/IO/NIO.md?id=buffers)，因为 ByteBuffer 有五个绕不开的麻烦：
 
-- You can define your own buffer type if necessary.
-- Transparent zero copy is achieved by a built-in composite buffer type.
-- A dynamic buffer type is provided out-of-the-box, whose capacity is expanded on demand, just like StringBuffer.
-- There's no need to call flip() anymore.
-- It is often faster than ByteBuffer.
+- **只有一个 position，读写要 `flip()`**。写满之后忘了 flip、或者 flip 早了，都是线上常见的"数据莫名丢失"。
+- **容量固定**。不够就得自己 new 一个更大的再拷贝。
+- **没有引用计数**。一块内存谁负责释放，全靠约定和注释。
+- **没有池化**。每次分配都直落 GC 或 `malloc`。
+- **没有"多段拼一段"的能力**。HTTP 分块、TLS 记录这类天然分段的场景只能自己拷。
 
+`ByteBuf` 把这五件事逐个对应成了五个机制，本页就按这五个机制的依赖顺序往下走：
 
+1. 索引模型（`readerIndex` / `writerIndex`）与读写语义——知道"一段内存怎么被当成流来用"；
+2. 容量增长与压缩（`ensureWritable` / `discardReadBytes`）——知道"写满了会怎样、读走的空间怎么还"；
+3. 实现家族（池化 × 内存位置 × 是否 Unsafe）——知道"手上这个对象到底是什么"；
+4. 引用计数（`RefCnt` 与 touch）——知道"谁该 release、release 之后还能不能碰"；
+5. 复合 buffer（`CompositeByteBuf` 与累积器）——知道"多段拼一段的零拷贝怎么做到、什么时候反而更慢"。
 
+泄漏检测（`ResourceLeakDetector`）放在文末单独一节：它不改变任何语义，只在前五步都成立的前提下回答"漏了怎么查"，先读它反而容易把机制和排障手段混在一起。
 
-ByteBuf 是 Netty 中的数据容器，Netty 在接收网络数据和发送网络数据时，都会首先将这些网络数据事先缓存在 ByteBuf 中，然后在将它们丢给 pipeline 处理或者发送给 Socket ，
-这样做的目的是防止在接收网络数据的过程中网络数据一直积压在 Socket 的接收缓冲区中使得接收缓冲区的数据越来越多，导致对端 TCP 协议中的窗口关闭（滑动窗口），影响到了整个 TCP 通信的速度
+一句话记法：**`ByteBuf` = 一段（或几段）内存 + 一对游标 + 一个引用计数**。索引决定"逻辑视图"，计数决定"物理寿命"，两者互不相干——这正是很多线上事故的裂缝。
 
+## Source Baseline
 
-### ByteBuf Hierarchy
+本页所有默认值与代码以本地源码树 `netty-4.2.22.Final` 为准。先把要背的数字集中放一张表：
 
-![ByteBuf](img/ByteBuf.png)
+| 项 | 4.2.22 的值 | 系统属性 / 出处 |
+| :--- | :--- | :--- |
+| 默认分配器 | `AdaptiveByteBufAllocator` | `io.netty.allocator.type`（默认 `adaptive`） |
+| 默认初始容量 | 256 | `AbstractByteBufAllocator.DEFAULT_INITIAL_CAPACITY` |
+| 默认最大容量 | `Integer.MAX_VALUE` | `DEFAULT_MAX_CAPACITY` |
+| 复合 buffer 默认组件上限 | 16 | `DEFAULT_MAX_COMPONENTS` |
+| 扩容分段阈值 | 4 MiB | `CALCULATE_THRESHOLD`（`1048576 * 4`） |
+| 扩容向下取整下限 | 64 B | `calculateNewCapacity` 里 `Math.max(minNewCapacity, 64)` |
+| 泄漏检测等级 | `SIMPLE` | `io.netty.leakDetection.level` |
+| 泄漏采样间隔 | 128（每 128 次分配抽查 1 次） | `io.netty.leakDetection.samplingInterval` |
+| 泄漏栈记录条数 | 4 | `io.netty.leakDetection.targetRecords` |
+| 关闭后是否仍记录一次栈 | true | `io.netty.leakDetection.trackClose` |
+| 写缓冲高水位 | 64 KiB | `WriteBufferWaterMark.DEFAULT` |
+| 写缓冲低水位 | 32 KiB | 同上 |
 
+"默认容量 256" 只影响第一次分配，之后按需长；"默认分配器是 adaptive" 决定了你手上多半是池化 buffer——它的 `deallocate()` 是把内存还给池、把对象还给 `Recycler`，而不是交给 GC。分配侧细节见 [Allocator](/docs/CS/Framework/Netty/memory.md?id=allocator)，本页只讲 buffer 自身的语义。
 
+## Buffer Anatomy
 
-ByteBuf
-1. readIndex and  writeIndex
-2. auto expand
-3. reference count
-4. Pool area
-5. Zero copy
+### Indices
 
-![ByteBuf 的四个游标与派生视图](img/bytebuf-indices.svg)
-
-图读法：上面那条是同一段内存被两个游标切成三段，下面两行分别是「切分怎么变」与「派生视图怎么借内存」。
-
-> [!TIP]
-> ByteBuf 没有 `flip()`：读靠 `readerIndex`、写靠 `writerIndex`，两个游标互不影响，写满了才 `ensureWritable` 扩容。
-
-### Implementations
-
-按「是否池化 × 内存位置」两个维度交叉，4.2.19 的实现类如下（源码均位于 `buffer/src/main/java/io/netty/buffer/`）：
-
-|          | Heap                                                                              | Direct                                                                                    |
-| :------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| Unpooled | `UnpooledHeapByteBuf`（`:38`） → `UnpooledUnsafeHeapByteBuf`（`:25`）                     | `UnpooledDirectByteBuf`（`:39`） → `UnpooledUnsafeDirectByteBuf`（`:32`）                        |
-| Pooled   | `PooledHeapByteBuf`（`:26`） → `PooledUnsafeHeapByteBuf`（`:22`）                          | `PooledDirectByteBuf`（`:28`）／`PooledUnsafeDirectByteBuf`（`:28`）                              |
-
-"Unsafe" 后缀代表用 `sun.misc.Unsafe` 直接读写内存地址 / 数组，绕过 `ByteBuffer` 与数组边界检查；是否可用由 `PlatformDependent.hasUnsafe()` 决定，分配侧在 `UnsafeByteBufUtil` 里做选择。
-
-继承骨架（`ByteBuf.java:248` / `AbstractByteBuf.java:47` / `AbstractReferenceCountedByteBuf.java:24` / `PooledByteBuf.java:30`）：
+`AbstractByteBuf` 只持五个 `int` 字段，其余状态全在子类的内存里：
 
 ```java
-public abstract class ByteBuf implements ReferenceCounted, Comparable<ByteBuf>, ByteBufConvertible {
-public abstract class AbstractByteBuf extends ByteBuf {
-public abstract class AbstractReferenceCountedByteBuf extends AbstractByteBuf {
-abstract class PooledByteBuf<T> extends AbstractReferenceCountedByteBuf {
+    int readerIndex;
+    int writerIndex;
+    private int markedReaderIndex;
+    private int markedWriterIndex;
+    private int maxCapacity;
 ```
 
-> [!NOTE]
->
-> 两个容易记错的地方：
->
-> 1. `PooledUnsafeDirectByteBuf extends PooledByteBuf<ByteBuffer>`——它**不是** `PooledDirectByteBuf` 的子类，两者是兄弟（源码：`buffer/src/main/java/io/netty/buffer/PooledUnsafeDirectByteBuf.java:28`）。堆内那边则相反，`PooledUnsafeHeapByteBuf extends PooledHeapByteBuf`（`PooledUnsafeHeapByteBuf.java:22`）。
-> 2. 池化 buffer 对象本身由 `Recycler` 复用（`PooledByteBuf` 持有 `Recycler.Handle`），详见 [Recycler](/docs/CS/Framework/Netty/memory.md?id=recycler)。
+<div style="text-align: center;">
 
-分配入口在 `AbstractByteBufAllocator`：默认 `initialCapacity = 256`、`maxCapacity = Integer.MAX_VALUE`、`maxComponents = 16`（源码：`AbstractByteBufAllocator.java:31-33`）。
+![ByteBuf 的四个游标与派生视图](./img/bytebuf-indices.svg)
 
-### Derived Buffers
+</div>
 
-`duplicate()` / `slice()` 创建的是**派生 buffer**：它们没有自己的引用计数，`retain()` / `release()` / `refCnt()` 全部委派给 `unwrap()` 返回的父 buffer：
+<p style="text-align: center;">图 1. ByteBuf 的游标与三段区域：同一段内存被 readerIndex / writerIndex 切成已读、可读、可写三块，派生视图（slice / duplicate）借的是同一段内存，只是各自带一套游标。</p>
 
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractDerivedByteBuf.java:53-58
+一个 buffer 的状态就是这条不变式：
+
+\[
+0 \le readerIndex \le writerIndex \le capacity \le maxCapacity
+\]
+
+- 读方法（`readXxx`）只看 `readerIndex`，读不了就抛 `IndexOutOfBoundsException`；
+- 写方法（`writeXxx`）只看 `writerIndex`，写不下就先调 `ensureWritable`；
+- `getXxx(index)` / `setXxx(index, value)` 是**绝对**寻址，不碰任何游标——这一点决定了它们既能读"已读区"，也能预写"可写区"。
+
+容量变更前的唯一闸门是 `checkNewCapacity`：
+
 ```java
-@Override
-public final ByteBuf retain() {
-    unwrap().retain();
-    return this;
-}
-```
-
-`retainedXxx()` 就是"先派生、再 retain"的语法糖，一次调用让**父 buffer** 的 `refCnt` +1：
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBuf.java:1205-1234
-```java
-@Override
-public ByteBuf duplicate() {
-    ensureAccessible();
-    return new UnpooledDuplicatedByteBuf(this);
-}
-
-@Override
-public ByteBuf retainedDuplicate() {
-    return duplicate().retain();
-}
-
-@Override
-public ByteBuf slice() {
-    return slice(readerIndex, readableBytes());
-}
-
-@Override
-public ByteBuf retainedSlice() {
-    return slice().retain();
-}
-
-@Override
-public ByteBuf slice(int index, int length) {
-    ensureAccessible();
-    return new UnpooledSlicedByteBuf(this, index, length);
-}
-
-@Override
-public ByteBuf retainedSlice(int index, int length) {
-    return slice(index, length).retain();
-}
-```
-
-| 方法                                                                | 是否拷贝内存 | 是否增加 refCnt | 释放责任                    |
-| :---------------------------------------------------------------- | :----- | :---------- | :---------------------- |
-| `duplicate()`                                                     | 否，共享父内存，独立读写指针 | 否           | 父 buffer 负责             |
-| `slice()` / `slice(int, int)` / `readSlice(int)`                    | 否，共享父内存切片 | 否           | 父 buffer 负责             |
-| `retainedDuplicate()`                                             | 否      | **是（+1）**   | 派生 buffer 自己必须 release 一次 |
-| `retainedSlice()` / `retainedSlice(int, int)` / `readRetainedSlice(int)` | 否      | **是（+1）**   | 同上                      |
-| `copy()` / `copy(int, int)`                                        | **是，深拷贝** | 新 buffer 自带 refCnt=1 | 自己 release             |
-| `readBytes(int)`                                                  | **是，深拷贝** | 新 buffer 自带 refCnt=1 | 自己 release             |
-
-`order(ByteOrder)` 也返回一个共享引用计数的视图，但它的实现路径不同：`AbstractByteBuf.order()` 在字节序已匹配时直接 `return this`，否则返回 `newSwappedByteBuf()`；`SwappedByteBuf` **不继承 `AbstractDerivedByteBuf`**（`public class SwappedByteBuf extends ByteBuf`，源码：`SwappedByteBuf.java:38`），而是手工把 `refCnt` / `retain` / `release` / `touch` 逐条委派给被包装的 `buf`（源码：`SwappedByteBuf.java:1006-1047`）：
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBuf.java:338-350
-```java
-public ByteBuf order(ByteOrder endianness) {
-    if (endianness == order()) {
-        return this;
-    }
-    ObjectUtil.checkNotNull(endianness, "endianness");
-    return newSwappedByteBuf();
-}
-
-/**
- * Creates a new {@link SwappedByteBuf} for this {@link ByteBuf} instance.
- */
-protected SwappedByteBuf newSwappedByteBuf() {
-    return new SwappedByteBuf(this);
-}
-```
-
-### ByteBufUtil
-
-`ByteBufUtil`（`buffer/src/main/java/io/netty/buffer/ByteBufUtil.java`）是 ByteBuf 的静态工具箱，也是 `ByteBufAllocator.DEFAULT` 的所在地。常用的几组：
-
-| 方法                                                                                 | 用途                                              | 源码行号  |
-| :--------------------------------------------------------------------------------- | :---------------------------------------------- | :---- |
-| `DEFAULT_ALLOCATOR`                                                                | `ByteBufAllocator.DEFAULT` 指向的字段，静态块里按 `io.netty.allocator.type` 选择 | `:76` |
-| `hexDump(...)` / `decodeHexDump(...)`                                                | 十六进制转储与反向解析，调试协议报文最常用                           | `:144` |
-| `equals(ByteBuf, ByteBuf)` / `compare(ByteBuf, ByteBuf)`                            | 内容比较 / 字典序比较，支撑 `ByteBuf implements Comparable` | `:417` |
-| `indexOf(ByteBuf needle, ByteBuf haystack)`                                         | 在 haystack 中搜索 needle（两阶段：先找首字节，再比剩余）            | `:243` |
-| `writeUtf8(...)` / `utf8MaxBytes(...)` / `writeAscii(...)`                          | 字符串编码写入，`reserveAndWriteUtf8` 可预留长度前缀的字节数        | `:845` |
-| `readBytes(ByteBufAllocator, ByteBuf, int)`                                         | 从 buffer 读成新 buffer（深拷贝，需要释放）                    | `:711` |
-| `threadLocalDirectBuffer()`                                                         | 线程本地复用的 direct buffer，受 `io.netty.threadLocalDirectBufferSize` 控制 | `:1379` |
-| `isAccessible(ByteBuf)` / `ensureAccessible(ByteBuf)`                               | 存活检查，读已释放 buffer 时给出明确报错                         | `:125` |
-| `swapShort/swapMedium/swapInt/swapLong`                                             | 字节序翻转原语                                         | `:634` |
-
-
-
-`AbstractByteBuf` 只持有索引与 `maxCapacity` 三个状态，真正的字节存取由子类实现（`_getByte` / `_setByte` 等抽象方法）：
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBuf.java:71-75
-```java
-int readerIndex;
-int writerIndex;
-private int markedReaderIndex;
-private int markedWriterIndex;
-private int maxCapacity;
-```
-
-`0 <= readerIndex <= writerIndex <= capacity <= maxCapacity` 这条不变式由 `checkIndexBounds()` 与 `checkNewCapacity()` 共同维护；`markReaderIndex()` / `resetReaderIndex()` 只是把索引暂存进 `markedXxx` 字段，不产生任何拷贝。
-
-### capacity( )
-
-auto expand
-
-写入前统一走 `ensureWritable0()`；只有容量不够时才扩容，扩容策略交给 `alloc().calculateNewCapacity()`：
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBuf.java:1079-1084
-```java
-public ByteBuf writeBytes(byte[] src, int srcIndex, int length) {
-    ensureWritable(length);
-    setBytes(writerIndex, src, srcIndex, length);
-    writerIndex += length;
-    return this;
-}
-```
-
-> [!NOTE]
->
-> **4.2 的实现如下**（以 4.2.19 为准）。写扩容逻辑时最容易踩的坑是"先算 2 的幂、再用 `maxFastWritableBytes()` 修正"这个顺序——4.2 把它倒过来了：**先问 `maxFastWritableBytes()`**，够用就直接 `writerIndex + fastWritable`，一次 `calculateNewCapacity` 都不调用；不够才回落到 `calculateNewCapacity(targetCapacity, maxCapacity)`。更早的 Netty 版本（本仓库仅检出 4.2.19，未做逐行对照）走的是前一种顺序，因此网上流传的片段常与本处不同。
->
-> 边界检查也值得记一下：`targetCapacity >= 0 & targetCapacity <= capacity()` 用的是**非短路 `&`**，注释说明这是为了减少热路径上的分支（溢出极少发生）。
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBuf.java:284-306
-```java
-final void ensureWritable0(int minWritableBytes) {
-    final int writerIndex = writerIndex();
-    final int targetCapacity = writerIndex + minWritableBytes;
-    // using non-short-circuit & to reduce branching - this is a hot path and targetCapacity should rarely overflow
-    if (targetCapacity >= 0 & targetCapacity <= capacity()) {
+    protected final void checkNewCapacity(int newCapacity) {
         ensureAccessible();
-        return;
-    }
-    if (checkBounds && (targetCapacity < 0 || targetCapacity > maxCapacity)) {
-        ensureAccessible();
-        throw new IndexOutOfBoundsException(String.format(
-                "writerIndex(%d) + minWritableBytes(%d) exceeds maxCapacity(%d): %s",
-                writerIndex, minWritableBytes, maxCapacity, this));
-    }
-
-    // Normalize the target capacity to the power of 2.
-    final int fastWritable = maxFastWritableBytes();
-    int newCapacity = fastWritable >= minWritableBytes ? writerIndex + fastWritable
-            : alloc().calculateNewCapacity(targetCapacity, maxCapacity);
-
-    // Adjust to the new capacity.
-    capacity(newCapacity);
-}
-```
-
-扩容阈值是 4 MiB：低于阈值向上取到 2 的幂（下限 64 B），高于阈值则不再翻倍、改为按 4 MiB 步进，避免大 buffer 一次翻倍浪费一半内存：
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBufAllocator.java:232-259
-```java
-public int calculateNewCapacity(int minNewCapacity, int maxCapacity) {
-    checkPositiveOrZero(minNewCapacity, "minNewCapacity");
-    if (minNewCapacity > maxCapacity) {
-        throw new IllegalArgumentException(String.format(
-                "minNewCapacity: %d (expected: not greater than maxCapacity(%d)",
-                minNewCapacity, maxCapacity));
-    }
-    final int threshold = CALCULATE_THRESHOLD; // 4 MiB page
-
-    if (minNewCapacity == threshold) {
-        return threshold;
-    }
-
-    // If over threshold, do not double but just increase by threshold.
-    if (minNewCapacity > threshold) {
-        int newCapacity = minNewCapacity / threshold * threshold;
-        if (newCapacity > maxCapacity - threshold) {
-            newCapacity = maxCapacity;
-        } else {
-            newCapacity += threshold;
+        if (checkBounds && (newCapacity < 0 || newCapacity > maxCapacity())) {
+            throw new IllegalArgumentException("newCapacity: " + newCapacity +
+                    " (expected: 0-" + maxCapacity() + ')');
         }
-        return newCapacity;
     }
-
-    // 64 <= newCapacity is a power of 2 <= threshold
-    final int newCapacity = MathUtil.findNextPositivePowerOfTwo(Math.max(minNewCapacity, 64));
-    return Math.min(newCapacity, maxCapacity);
-}
 ```
 
-`CALCULATE_THRESHOLD = 1048576 * 4`（源码：`AbstractByteBufAllocator.java:34`）。
+`markReaderIndex()` / `resetReaderIndex()` 只是把当前值抄进 `markedReaderIndex` / `markedWriterIndex`，不产生任何拷贝。真正的坑在"标记之后又压缩过"：`discardReadBytes()` 与缩容都会走 `adjustMarkers(decrement)`——标记位置落在被丢弃区间里就归零，落在后面就整体前移，所以 `reset` 拿回来的索引永远落在当前有效区间内。
 
-真正的容量迁移由具体子类实现。以堆内非池化为例，4.2 的实现比 4.1 简洁不少——不再手工搬运 `writerIndex`，而是抽出 `trimIndicesToCapacity()` 统一裁剪索引：
+派生出来的三个量常被混淆，区别只在"要不要扩容 / 要不要拷贝"：
 
-// 源码：buffer/src/main/java/io/netty/buffer/UnpooledHeapByteBuf.java:118-138
+| 方法 | 含义 | 典型值 |
+| :--- | :--- | :--- |
+| `writableBytes()` | 当前容量内还能写多少 | `capacity - writerIndex` |
+| `maxWritableBytes()` | 扩容到 `maxCapacity` 后理论上还能写多少 | `maxCapacity - writerIndex` |
+| `maxFastWritableBytes()` | **不扩容、不拷贝**就能写的上限 | 默认同 `writableBytes()`；池化实现见下文 |
+
+### Read and Write
+
+读写方法的命名是严格的两套：`readXxx` / `writeXxx` 动游标，`getXxx` / `setXxx` 只寻址。最常用的写路径长这样：
+
 ```java
-public ByteBuf capacity(int newCapacity) {
-    checkNewCapacity(newCapacity);
-    byte[] oldArray = array;
-    int oldCapacity = oldArray.length;
-    if (newCapacity == oldCapacity) {
+    public ByteBuf writeBytes(byte[] src, int srcIndex, int length) {
+        ensureWritable(length);
+        setBytes(writerIndex, src, srcIndex, length);
+        writerIndex += length;
         return this;
     }
-
-    int bytesToCopy;
-    if (newCapacity > oldCapacity) {
-        bytesToCopy = oldCapacity;
-    } else {
-        trimIndicesToCapacity(newCapacity);
-        bytesToCopy = newCapacity;
-    }
-    byte[] newArray = allocateArray(newCapacity);
-    System.arraycopy(oldArray, 0, newArray, 0, bytesToCopy);
-    setArray(newArray);
-    freeArray(oldArray);
-    return this;
-}
 ```
 
-### discardReadBytes
+三步固定剧本：**先确保有地方写 → 再按当前 `writerIndex` 落字节 → 最后推进游标**。所有 `writeXxx` 都是这个形状，所以看到"数据写进去了但 `writerIndex` 没动"的诡异现象，基本可以断定有人直接调了 `setBytes`。
 
-把 `[readerIndex, writerIndex)` 的数据搬到 0 号位置，腾出可写空间。代价是一次 `System.arraycopy`，所以只在"读走了一大半"时才划算——`discardSomeReadBytes()` 就是带这个门槛的版本：只有 `readerIndex >= capacity() >>> 1`（读走超过一半）才真正搬运，否则空转返回：
+读侧有一个容易忽略的选择：同样是"取走 n 字节"，三个方法的成本完全不同。
 
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBuf.java:216-255
 ```java
-public ByteBuf discardReadBytes() {
-    if (readerIndex == 0) {
-        ensureAccessible();
-        return this;
+    public ByteBuf readSlice(int length) {
+        checkReadableBytes(length);
+        ByteBuf slice = slice(readerIndex, length);
+        readerIndex += length;
+        return slice;
     }
 
-    if (readerIndex != writerIndex) {
-        setBytes(0, this, readerIndex, writerIndex - readerIndex);
-        writerIndex -= readerIndex;
-        adjustMarkers(readerIndex);
-        readerIndex = 0;
-    } else {
-        ensureAccessible();
-        adjustMarkers(readerIndex);
-        writerIndex = readerIndex = 0;
+    @Override
+    public ByteBuf readRetainedSlice(int length) {
+        checkReadableBytes(length);
+        ByteBuf slice = retainedSlice(readerIndex, length);
+        readerIndex += length;
+        return slice;
     }
-    return this;
-}
+```
 
-public ByteBuf discardSomeReadBytes() {
-    if (readerIndex > 0) {
-        if (readerIndex == writerIndex) {
+`readSlice` 不拷贝、不增计数，返回的视图和父 buffer 同生共死；`readRetainedSlice` 不拷贝但把父 buffer 的引用计数 +1，等于把"这段内存的所有权"正式交出去。而 `readBytes(int)` 是第三种：真分配、真拷贝、返回的新 buffer 自带 `refCnt = 1`。
+
+```java
+    public ByteBuf readBytes(int length) {
+        checkReadableBytes(length);
+        if (length == 0) {
+            return Unpooled.EMPTY_BUFFER;
+        }
+
+        ByteBuf buf = alloc().buffer(length, maxCapacity);
+        buf.writeBytes(this, readerIndex, length);
+        readerIndex += length;
+        return buf;
+    }
+```
+
+注意 `length == 0` 的特例直接返回 `Unpooled.EMPTY_BUFFER`（一个容量 0、`release` 无副作用的共享单例），省掉一次零长度分配。这条短路也解释了为什么"读 0 字节却要 release"在 Netty 里是合法且无害的。
+
+### Capacity Growth
+
+写之前统一走 `ensureWritable0`，它是整页最值得逐行读的一段：
+
+```java
+    final void ensureWritable0(int minWritableBytes) {
+        final int writerIndex = writerIndex();
+        final int targetCapacity = writerIndex + minWritableBytes;
+        // using non-short-circuit & to reduce branching - this is a hot path and targetCapacity should rarely overflow
+        if (targetCapacity >= 0 & targetCapacity <= capacity()) {
             ensureAccessible();
-            adjustMarkers(readerIndex);
-            writerIndex = readerIndex = 0;
+            return;
+        }
+        if (checkBounds && (targetCapacity < 0 || targetCapacity > maxCapacity)) {
+            ensureAccessible();
+            throw new IndexOutOfBoundsException(String.format(
+                    "writerIndex(%d) + minWritableBytes(%d) exceeds maxCapacity(%d): %s",
+                    writerIndex, minWritableBytes, maxCapacity, this));
+        }
+
+        // Normalize the target capacity to the power of 2.
+        final int fastWritable = maxFastWritableBytes();
+        int newCapacity = fastWritable >= minWritableBytes ? writerIndex + fastWritable
+                : alloc().calculateNewCapacity(targetCapacity, maxCapacity);
+
+        // Adjust to the new capacity.
+        capacity(newCapacity);
+    }
+```
+
+三个细节：
+
+1. `targetCapacity >= 0 & targetCapacity <= capacity()` 用的是**非短路 `&`**，注释直说了原因——热路径上少一次分支，而 `targetCapacity` 溢出在实践中几乎不发生。副作用是 `targetCapacity` 为负时**两个条件都会被求值**，第二个条件仍然安全（负数自然不大于容量）。
+2. 够写就直接返回，连 `ensureAccessible()` 也在返回前补齐——"快路径不等于跳过存活检查"。
+3. 扩容决策**先问 `maxFastWritableBytes()`**：够用就用 `writerIndex + fastWritable`，一次 `calculateNewCapacity` 都不调；不够才回落到分配器的策略。顺序颠倒（先算 2 的幂再拿 fast 修正）是很多旧笔记的写法，4.2 是前一种。
+
+`maxFastWritableBytes` 的默认实现就是 `writableBytes()`，但池化实现把它放大到了"这一片内存真正能延伸到的地方"：
+
+```java
+    public int maxFastWritableBytes() {
+        return Math.min(maxLength, maxCapacity()) - writerIndex;
+    }
+```
+
+`PooledByteBuf` 的 `length` 是本次分配到的可用长度，`maxLength` 是同一片 chunk 内存能扩到的上限。只要请求没越过 `maxLength`，扩容只需改 `length` 字段，**不重新向池申请、也不拷字节**——这就是"fast"的含义，也是池化 buffer 在高频小写入下比非池化省的地方。
+
+缩容反过来有个滞回条件：只有"缩得不狠"（`newCapacity > maxLength >>> 1`，且 `maxLength > 512` 或缩得极轻）才就地改长度，否则走 `chunk.arena.reallocate(...)` 重新申请——把多出来的内存真正还给池，而不是攥在一个用不上的大 handle 上。这也是"容量只减一点就别指望立刻省内存"的原因。
+
+真的需要重新定容时，策略在分配器里，只有两段：
+
+```java
+    public int calculateNewCapacity(int minNewCapacity, int maxCapacity) {
+        checkPositiveOrZero(minNewCapacity, "minNewCapacity");
+        if (minNewCapacity > maxCapacity) {
+            throw new IllegalArgumentException(String.format(
+                    "minNewCapacity: %d (expected: not greater than maxCapacity(%d)",
+                    minNewCapacity, maxCapacity));
+        }
+        final int threshold = CALCULATE_THRESHOLD; // 4 MiB page
+
+        if (minNewCapacity == threshold) {
+            return threshold;
+        }
+
+        // If over threshold, do not double but just increase by threshold.
+        if (minNewCapacity > threshold) {
+            int newCapacity = minNewCapacity / threshold * threshold;
+            if (newCapacity > maxCapacity - threshold) {
+                newCapacity = maxCapacity;
+            } else {
+                newCapacity += threshold;
+            }
+            return newCapacity;
+        }
+
+        // 64 <= newCapacity is a power of 2 <= threshold
+        final int newCapacity = MathUtil.findNextPositivePowerOfTwo(Math.max(minNewCapacity, 64));
+        return Math.min(newCapacity, maxCapacity);
+    }
+```
+
+- **小于 4 MiB**：向上取到 2 的幂（下限 64 B），也就是"翻倍长"。小 buffer 翻倍只浪费一点，而 `PoolArena` 的 size class 本身就是 2 的幂，取整能让分配命中缓存。
+- **大于 4 MiB**：不再翻倍，按 4 MiB 步进；快撞到 `maxCapacity` 时直接取 `maxCapacity` 收口。理由是 16 MiB 翻倍到 32 MiB 会白白多占 16 MiB 地址空间，而大 buffer 的写入往往是一次性大块，线性步进更划算。
+
+迁移动作由具体实现执行。堆内非池化版本最典型：
+
+```java
+    public ByteBuf capacity(int newCapacity) {
+        checkNewCapacity(newCapacity);
+        byte[] oldArray = array;
+        int oldCapacity = oldArray.length;
+        if (newCapacity == oldCapacity) {
             return this;
         }
 
-        if (readerIndex >= capacity() >>> 1) {
+        int bytesToCopy;
+        if (newCapacity > oldCapacity) {
+            bytesToCopy = oldCapacity;
+        } else {
+            trimIndicesToCapacity(newCapacity);
+            bytesToCopy = newCapacity;
+        }
+        byte[] newArray = allocateArray(newCapacity);
+        System.arraycopy(oldArray, 0, newArray, 0, bytesToCopy);
+        setArray(newArray);
+        freeArray(oldArray);
+        return this;
+    }
+```
+
+两个要点：**缩容不是"只改长度"**，先 `trimIndicesToCapacity(newCapacity)` 把 `writerIndex`（必要时连 `readerIndex`）压进新容量，否则搬完就会出现 `writerIndex > capacity` 的非法状态；**扩容一次性 `arraycopy` 全部旧容量**，包括已读区——所以"先 `discardReadBytes` 再扩容"能显著减少要搬的字节。
+
+三种实现的搬家代价差别很大：
+
+| 实现 | 扩容动作 | 代价 |
+| :--- | :--- | :--- |
+| `UnpooledHeapByteBuf` | 新建 `byte[]` + `arraycopy` | 一次全量拷贝，旧数组交 GC |
+| `UnpooledDirectByteBuf` | 新建 `ByteBuffer`（`allocateDirect`）+ 拷贝 | 拷贝 + 一次直接内存分配，可能触发 `OutOfMemoryError: Direct buffer memory` |
+| `PooledByteBuf` | 在 `maxLength` 内改长度；越过就重新向 `PoolArena` 申请并 `copy` | 命中 `maxLength` 时零拷贝，否则一次池内拷贝 + 归还旧 handle |
+
+### Discard and Compact
+
+`readerIndex` 之前的字节逻辑上已经没用了，但物理上还占着容量。两个方法负责回收：
+
+```java
+    public ByteBuf discardReadBytes() {
+        if (readerIndex == 0) {
+            ensureAccessible();
+            return this;
+        }
+
+        if (readerIndex != writerIndex) {
             setBytes(0, this, readerIndex, writerIndex - readerIndex);
             writerIndex -= readerIndex;
             adjustMarkers(readerIndex);
             readerIndex = 0;
-            return this;
+        } else {
+            ensureAccessible();
+            adjustMarkers(readerIndex);
+            writerIndex = readerIndex = 0;
         }
+        return this;
     }
-    ensureAccessible();
-    return this;
-}
+
+    @Override
+    public ByteBuf discardSomeReadBytes() {
+        if (readerIndex > 0) {
+            if (readerIndex == writerIndex) {
+                ensureAccessible();
+                adjustMarkers(readerIndex);
+                writerIndex = readerIndex = 0;
+                return this;
+            }
+
+            if (readerIndex >= capacity() >>> 1) {
+                setBytes(0, this, readerIndex, writerIndex - readerIndex);
+                writerIndex -= readerIndex;
+                adjustMarkers(readerIndex);
+                readerIndex = 0;
+                return this;
+            }
+        }
+        ensureAccessible();
+        return this;
+    }
 ```
 
-`ByteToMessageDecoder` 每轮 decode 后调用的就是 `discardSomeReadBytes()`，正是出于这个"避免无谓拷贝"的考虑。
+- `discardReadBytes()` 无条件搬：把 `[readerIndex, writerIndex)` 平移到 0，`writerIndex` 相应减少。搬完 `capacity` 不变，腾出的可写空间就是 `readerIndex` 那段。
+- `discardSomeReadBytes()` 加了门槛：只有"读走的量 ≥ 容量一半"才搬。这条门槛是为 `ByteToMessageDecoder` 这类"每来一段就读一点"的循环准备的——每次都搬会变成 O(n²)，攒到一半再搬均摊下来才便宜。
 
+两个方法都调 `adjustMarkers`，所以"discard 之后 `resetReaderIndex()` 还能回到原位"是不成立的：标记落在被丢弃区间里的会归零。要保住标记，就在 discard 之前重新 `markReaderIndex()`。
 
+压缩不是自动的。`ByteBuf` 自己不会在写满时偷偷搬字节，谁攒数据谁负责调——`ByteToMessageDecoder` 的做法是每轮 `decode` 结束后调一次 `discardSomeReadBytes()`，源码里那句注释就是"free up memory"。
 
+## Implementations
 
-## ReferenceCounting
+### Class Skeleton
 
+继承关系决定了"哪些行为是共享的、哪些由子类兜底"：
 
+```
+ByteBuf                       ← 契约：索引、读写、派生、引用计数
+├── AbstractByteBuf           ← 索引维护、边界检查、ensureWritable、派生视图
+│   ├── AbstractReferenceCountedByteBuf   ← 把计数外派给 RefCnt，deallocate 抽象
+│   │   ├── PooledByteBuf<T>             ← 池化的真实载体（chunk / handle / offset）
+│   │   ├── CompositeByteBuf             ← 组件数组，逻辑上连续
+│   │   ├── AbstractPooledDerivedByteBuf ← 池化派生视图（自有 refCnt）
+│   │   └── UnpooledHeapByteBuf / UnpooledDirectByteBuf  ← 非池化的真实载体
+│   └── AbstractDerivedByteBuf           ← 非池化派生视图（refCnt 委派 unwrap()）
+├── WrappedByteBuf            ← 装饰基类（泄漏包装、Unreleasable 都挂在它上面）
+└── EmptyByteBuf              ← 容量 0 的共享单例
+```
 
-The general rule of thumb is that the party that accesses a reference-counted object last is also responsible for the destruction of that reference-counted object. Specifically:
+按"是否池化 × 内存位置"交叉，真实载体只有四族，每族再分出 Unsafe 变体：
 
-- If a sending component is supposed to pass a reference-counted object to another receiving component, the sending component usually does not need to destroy it but defers that decision to the receiving component.
-- If a component consumes a reference-counted object and knows nothing else will access it anymore (i.e., does not pass along a reference to yet another component), the component should destroy it.
+| | Heap | Direct |
+| :--- | :--- | :--- |
+| Unpooled | `UnpooledHeapByteBuf` → `UnpooledUnsafeHeapByteBuf` | `UnpooledDirectByteBuf` → `UnpooledUnsafeDirectByteBuf`（另有 NoCleaner 变体） |
+| Pooled | `PooledHeapByteBuf` → `PooledUnsafeHeapByteBuf` | `PooledDirectByteBuf` / `PooledUnsafeDirectByteBuf` |
 
+"Unsafe" 后缀的含义是用 `sun.misc.Unsafe`（或 `VarHandle`）直接按地址读写，省掉 `ByteBuffer` 的边界检查与数组下标检查；可用性由 `PlatformDependent.hasUnsafe()` 决定，底层原语集中在 `UnsafeByteBufUtil` / `HeapByteBufUtil`。
 
+两处容易记错的继承关系：
 
+- `PooledUnsafeDirectByteBuf extends PooledByteBuf<ByteBuffer>`——它**不是** `PooledDirectByteBuf` 的子类，两者是兄弟。堆内那边相反：`PooledUnsafeHeapByteBuf extends PooledHeapByteBuf`。
+- 池化 buffer 的对象壳子由 `Recycler` 复用（`PooledByteBuf` 持有一个 `EnhancedHandle`）。一次"分配"可能是"从池里拿字节 + 从 `Recycler` 拿对象"，两个池各管一半，细节见 [Recycler](/docs/CS/Framework/Netty/memory.md?id=recycler)。
 
+另外三个特例值得知道名字：`EmptyByteBuf`（`Unpooled.EMPTY_BUFFER`，`capacity() == 0`，`release()` 永远返回 `false`——没有资源可还，所以"release 一个空 buffer"是合法且无副作用的）、`ReadOnlyByteBuf`（派生视图，所有写方法抛 `ReadOnlyBufferException`）、`FixedCompositeByteBuf`（组件在构造时固定、只读的复合 buffer，由 `Unpooled.wrappedUnmodifiableBuffer(...)` 在多段只读拼装时使用）。
 
-`ByteBuf.duplicate()`, `ByteBuf.slice()` and `ByteBuf.order(ByteOrder)` create a *derived* buffer which shares the memory region of the parent buffer. 
-A derived buffer does not have its own reference count, but shares the reference count of the parent buffer.
+### Derived Buffers
 
+`duplicate()` / `slice()` 返回的视图**不复制内存**，只复制游标。这类视图分两族，引用计数的处理完全相反。
 
-In contrast, `ByteBuf.copy()` and `ByteBuf.readBytes(int)` are *not derived* buffers. The returned `ByteBuf` is allocated and will need to be released.
+非池化派生视图（`AbstractDerivedByteBuf`）**没有自己的计数**，全部委派给 `unwrap()`：
 
+```java
+    ByteBuf retain0() {
+        unwrap().retain();
+        return this;
+    }
+```
 
+所以 `slice().release()` 实际减的是父 buffer 的计数。这也意味着：**把派生视图传给别的组件之前必须 `retain()`**，否则对方 release 一次就把父 buffer 弄死了，而你手上还拿着一个 view。
 
-Sometimes, a `ByteBuf` is contained by a buffer holder, such as `DatagramPacket`, `HttpContent`, and `WebSocketFrame`.
-Those types extend a common interface called `ByteBufHolder`.
-A buffer holder shares the reference count of the buffer it contains, just like a derived buffer.
+```java
+    @Override
+    public ByteBuf duplicate() {
+        ensureAccessible();
+        return new UnpooledDuplicatedByteBuf(this);
+    }
 
+    @Override
+    public ByteBuf retainedDuplicate() {
+        return duplicate().retain();
+    }
 
-> [!NOTE]
-> 
-> Note that a parent buffer and its derived buffers share the same reference count, and the reference count does not increase when a derived buffer is created. 
-> 
-> Therefore, if you are going to pass a derived buffer to an other component of your application, you will have to call `retain()` on it first.
+    @Override
+    public ByteBuf slice() {
+        return slice(readerIndex, readableBytes());
+    }
 
+    @Override
+    public ByteBuf retainedSlice() {
+        return slice().retain();
+    }
 
+    @Override
+    public ByteBuf slice(int index, int length) {
+        ensureAccessible();
+        return new UnpooledSlicedByteBuf(this, index, length);
+    }
 
+    @Override
+    public ByteBuf retainedSlice(int index, int length) {
+        return slice(index, length).retain();
+    }
+```
 
+`retainedXxx()` 就是"派生 + retain"的语法糖，一行换来"父 buffer 计数 +1"，语义上等价于把所有权正式移交。`slice()` 不带参数时取的是 `[readerIndex, writerIndex)`——即"当前可读的那一段"，这也是解码器里最常用的写法。
 
-If you are in doubt or you want to simplify releasing the messages, you can use `ReferenceCountUtil.release()`.
-Alternatively, you could consider extending `SimpleChannelInboundHandler` which calls `ReferenceCountUtil.release(msg)` for all messages you receive.
+池化派生视图（`AbstractPooledDerivedByteBuf`）是另一套设计：**它自己带一份引用计数**，构造时先把父 buffer `retain()` 一次。
 
+```java
+    /**
+     * Deallocations of a pooled derived buffer should always propagate through the entire chain of derived buffers.
+     * This is because each pooled derived buffer maintains its own reference count and we should respect each one.
+     * If deallocations cause a release of the "root parent" then we may prematurely release the underlying
+     * content before all the derived buffers have been released.
+     */
+```
 
+注释把理由写透了：如果派生视图直接共享根 buffer 的计数，"释放一个 slice"就可能把整块内存还给池，而别的 slice 还在用。所以链式传递：`slice.release()` 减自己的计数，减到 0 时 `deallocate()` 再减 parent 的，一跳一跳往上走。`init(...)` 里那句 `wrapped.retain()` 就是预先"占住"父 buffer。
+
+完整的所有权对照：
+
+| 方法 | 拷贝内存 | 父 buffer 计数 | 谁负责 release |
+| :--- | :--- | :--- | :--- |
+| `duplicate()` / `slice()` / `readSlice()` | 否 | 不变 | 父 buffer（视图只是别名） |
+| `retainedDuplicate()` / `retainedSlice()` / `readRetainedSlice()` | 否 | **+1** | 拿到视图的人 |
+| `copy()` / `copy(int, int)` / `readBytes(int)` | **是** | 新 buffer 计数 1 | 拿到新 buffer 的人 |
+| `order(ByteOrder)` | 否 | 不变 | 父 buffer |
+
+`order()` 是一条单独的路径，它连 `AbstractDerivedByteBuf` 都不继承：
+
+```java
+    public ByteBuf order(ByteOrder endianness) {
+        if (endianness == order()) {
+            return this;
+        }
+        ObjectUtil.checkNotNull(endianness, "endianness");
+        return newSwappedByteBuf();
+    }
+
+    /**
+     * Creates a new {@link SwappedByteBuf} for this {@link ByteBuf} instance.
+     */
+    protected SwappedByteBuf newSwappedByteBuf() {
+        return new SwappedByteBuf(this);
+    }
+```
+
+`SwappedByteBuf extends ByteBuf`，自己逐条把 `refCnt` / `retain` / `release` / `touch` 转给被包装的 `buf`，读写时把多字节值翻个字节序。字节序相同就直接 `return this`——所以"小端平台读大端报文"这种场景，**每次 `order()` 都可能多包一层对象**，热路径上应该缓存下来。
+
+还有一个常被当成派生视图的类型：`ByteBufHolder`（`DatagramPacket`、`HttpContent`、`WebSocketFrame` 都实现它）。holder **共享**内部 buffer 的计数：`holder.release()` 减的是内部 buffer 的计数，`holder.retain()` 加的也是它。所以"取出 content 的 buffer 存起来"和"把 slice 存起来"一样，都得先 `retain()`。
+
+### ByteBufUtil
+
+`ByteBufUtil` 是静态工具箱，也是 `ByteBufAllocator.DEFAULT` 的落地处（`DEFAULT_ALLOCATOR` 由静态块按 `io.netty.allocator.type` 选出来，逻辑见 [Allocator](/docs/CS/Framework/Netty/memory.md?id=allocator)）。常用的几组：
+
+| 方法 | 用途 |
+| :--- | :--- |
+| `hexDump(...)` / `decodeHexDump(...)` | 十六进制转储与反解，排查协议报文第一顺位 |
+| `equals(ByteBuf, ByteBuf)` / `compare(ByteBuf, ByteBuf)` | 内容比较与字典序比较，支撑 `Comparable<ByteBuf>` |
+| `indexOf(ByteBuf needle, ByteBuf haystack)` | 子串搜索：单字节 needle 退化成 `indexOf(value)`，多字节走 two-way 匹配（先算 needle 的首尾重复度，再按跳跃量滑窗比对） |
+| `writeUtf8(...)` / `utf8Bytes(...)` / `writeAscii(...)` | 字符串编码写入；`reserveAndWriteUtf8` 可预留长度前缀 |
+| `readBytes(ByteBufAllocator, ByteBuf, int)` | 与实例方法同名但**换分配器**：从指定分配器取新 buffer |
+| `threadLocalDirectBuffer()` | 线程本地复用的 direct buffer，受 `io.netty.threadLocalDirectBufferSize` 控制（默认 0，关闭） |
+| `isAccessible(ByteBuf)` / `ensureAccessible(ByteBuf)` | 存活检查；读已释放 buffer 时给出带堆栈的明确异常 |
+| `swapShort` / `swapMedium` / `swapInt` / `swapLong` | 字节序翻转原语，`SwappedByteBuf` 的实现基础 |
+
+## Reference Counting
+
+引用计数的规则只有一条：**最后一个访问这块内存的人负责释放它**。落到工程上变成四条：
+
+- 发送方把对象交给接收方时，**不要**顺手释放——要不要释放由接收方决定；
+- 接收方消费完且确定没人再用，才 release；
+- 把对象存进字段、放进集合、丢进队列（即"延后使用"），等于又多了一个持有者，**必须先 `retain()`**；
+- 不确定时用 `ReferenceCountUtil.release(msg)`，它对非引用计数对象是空操作。
+
+<div style="text-align: center;">
+
+![RefCnt 的编码与状态迁移](./img/refcnt-state.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. RefCnt 的编码与状态迁移：一个 volatile int 同时承载"计数"和"是否已释放"，retain 加 2、release 减 2，最后一次释放把值写成奇数哨兵 1。</p>
+
+两个最常崩的用法：
+
+1. **在 handler 里把 `msg` 存起来却没 retain**。上游 handler（尤其 `ByteToMessageDecoder`）在本轮 `channelRead` 返回后就会释放入参，你手里的引用下一轮就是野指针，表现为"偶发 `IllegalReferenceCountException`"或"读到别的报文的内容"。
+2. **一个对象 release 两次**。第二次会抛 `IllegalReferenceCountException`，而且抛的位置往往离真正的错误点很远。
+
+省事的做法是继承 `SimpleChannelInboundHandler`：它在 `channelRead0` 返回后按 `autoRelease` 自动 `ReferenceCountUtil.release(msg)`，你只要不把 `msg` 往外传就不用管计数。要往外传，就得显式 `retain()` 一次。
 
 ### RefCnt
 
-> [!NOTE]
->
-> **4.1 vs 4.2**：4.1 的引用计数由 `AbstractReferenceCountedByteBuf` 自己持有一个静态 `ReferenceCountUpdater<AbstractReferenceCountedByteBuf>`，内部在 `AtomicIntegerFieldUpdater` 与 `Unsafe` 两个后端之间选一个（下面那段 `AIF_UPDATER` / `REFCNT_FIELD_OFFSET` 代码就是 4.1 的样子）。4.2 把它整体换成 `io.netty.util.internal.RefCnt`——一个"单态（monomorphic）"实现，类注释写明了动机：
->
-> "Monomorphic reference counter implementation that always use the most efficient available atomic updater. This implementation is easier for the JIT compiler to optimize, compared to when `ReferenceCountUpdater` is used."（源码：`common/src/main/java/io/netty/util/internal/RefCnt.java:26-30`）
->
-> 三点需要澄清，避免望文生义：
->
-> 1. **没有 `@Contended`**。唯一的字段就是一个普通的 `volatile int value`（源码：`common/src/main/java/io/netty/util/internal/RefCnt.java:58`），整个类里 grep 不到 `Contended`；字段注释说明它之所以是 package-private，是为了让 `AtomicRefCnt` 后端在 native-image 下也能访问到。
-> 2. **没有"单线程快路径"分支**。`retain` / `release` 在三个后端上走的是完全相同的算法，不存在按 owner 线程分流的逻辑。真正省掉 volatile 读的只有 `isLiveNonVolatile()`（普通读 + 奇偶判断），它被 `AbstractReferenceCountedByteBuf.isAccessible()` 当作"尽力而为"的存活检查。
-> 3. **编码语义与 4.1 不变**：偶数 → 真实计数 `value >>> 1`；奇数 → 已释放（计数 0）。注释原文见 `RefCnt.java:52-57`。
->
-> 本文凡涉及"更早版本 / 4.1"的对比，均指本文件此前记录下来的 4.1 片段——本仓库只检出 **4.2.19.Final**，没有 4.1 源码可做逐行对照，因此 4.1 一侧只作定性参考，请以带 `源码：` 标注的 4.2 侧为准。
+4.2 把 ByteBuf 的引用计数实现整体换成了 `io.netty.util.internal.RefCnt`。类注释写明动机：
 
-#### Implementation Selection
+> Monomorphic reference counter implementation that always use the most efficient available atomic updater.
+> This implementation is easier for the JIT compiler to optimize, compared to when `ReferenceCountUpdater` is used.
 
-后端在 `RefCnt` 类加载时三选一，之后所有静态方法都按 `REF_CNT_IMPL` 这个 `static final int` 分支。因为分支条件在类加载期就固化，JIT 只会看到一条实现路径，这就是"单态"的收益来源：
+"单态"是关键字：`AbstractReferenceCountedByteBuf` 里只有一个 `private final RefCnt refCnt = new RefCnt();`，`retain()` / `release()` 的调用点对 JIT 而言只有一种类型、一条实现，可以被稳定内联。旧的 `ReferenceCountUpdater` 是泛型抽象类 + 匿名子类，内联目标不稳定。
 
-// 源码：common/src/main/java/io/netty/util/internal/RefCnt.java:39-47
+后端在类加载期三选一，之后固化进 `static final int`：
+
 ```java
-static {
-    if (PlatformDependent.hasUnsafe()) {
-        REF_CNT_IMPL = UNSAFE;
-    } else if (PlatformDependent.hasVarHandle()) {
-        REF_CNT_IMPL = VAR_HANDLE;
-    } else {
-        REF_CNT_IMPL = ATOMIC_UPDATER;
+    static {
+        if (PlatformDependent.hasUnsafe()) {
+            REF_CNT_IMPL = UNSAFE;
+        } else if (PlatformDependent.hasVarHandle()) {
+            REF_CNT_IMPL = VAR_HANDLE;
+        } else {
+            REF_CNT_IMPL = ATOMIC_UPDATER;
+        }
     }
-}
 ```
 
-三个后端提供同一组操作，只有底层指令不同：
+| 后端 | 触发条件 | 底层原语 |
+| :--- | :--- | :--- |
+| `UnsafeRefCnt` | `PlatformDependent.hasUnsafe()` | `getVolatileInt` / `getAndAddInt` / `compareAndSwapInt` / `putOrderedInt` |
+| `VarHandleRefCnt` | 否则 `hasVarHandle()` | `getAcquire` / `getAndAdd` / `compareAndSet` / `setRelease` |
+| `AtomicRefCnt` | 兜底 | `AtomicIntegerFieldUpdater` 的 `get` / `getAndAdd` / `compareAndSet` / `lazySet` |
 
-| 后端                  | 触发条件                            | volatile 读                             | getAndAdd                             | compareAndSet                             | release 语义写                        |
-| :------------------ | :----------------------------- | :------------------------------------- | :------------------------------------ | :---------------------------------------- | :-------------------------------- |
-| `UnsafeRefCnt`      | `PlatformDependent.hasUnsafe()`    | `PlatformDependent.getVolatileInt`     | `PlatformDependent.getAndAddInt`      | `PlatformDependent.compareAndSwapInt`     | `PlatformDependent.putOrderedInt` |
-| `VarHandleRefCnt`   | 否则 `hasVarHandle()`              | `VarHandle.getAcquire`                 | `VarHandle.getAndAdd`                 | `VarHandle.compareAndSet`                 | `VarHandle.setRelease`            |
-| `AtomicRefCnt`      | 兜底                              | `AtomicIntegerFieldUpdater.get`        | `AtomicIntegerFieldUpdater.getAndAdd` | `AtomicIntegerFieldUpdater.compareAndSet` | `AtomicIntegerFieldUpdater.lazySet` |
+编码规则与 4.1 一致，是理解后面所有代码的前提：
 
-#### Core Methods
+- **偶数** → 真实计数是 `value >>> 1`；
+- **奇数** → 计数为 0，即"已释放"。
 
-`RefCnt` 对外暴露的 API 全是**静态方法**，实例本身只是"被操作的那一块内存"的载体，不承载任何行为：
+所以"1"既表示归零，又被顺手当成墓碑；这样"是否已释放"和"还剩几次"压在一个 `int` 里，`isAccessible()` 才能用一次普通读答出来。
 
-| 方法                                | 语义                                                     | 源码                    |
-| :-------------------------------- | :----------------------------------------------------- | :-------------------- |
-| `refCnt(RefCnt)`                  | 返回真实计数 `raw >>> 1`，acquire 读                           | `RefCnt.java:81`      |
-| `retain(RefCnt)`                  | +1，等价于 `retain0(ref, 2)`                                | `RefCnt.java:98`      |
-| `retain(RefCnt, int increment)`   | +increment，内部 `increment << 1`                          | `RefCnt.java:120`     |
-| `release(RefCnt)`                 | -1，减到 0 返回 `true`（调用方需 `deallocate()`）                  | `RefCnt.java:141`     |
-| `release(RefCnt, int decrement)`  | -decrement，同上                                           | `RefCnt.java:161`     |
-| `isLiveNonVolatile(RefCnt)`       | **非 volatile** 的存活判断，用于热路径上的"尽力而为"检查                     | `RefCnt.java:180`     |
-| `setRefCnt(RefCnt, int)`          | 直接写入（unsafe，release 语义），`refCnt > 0 ? refCnt << 1 : 1` | `RefCnt.java:199`     |
-| `resetRefCnt(RefCnt)`             | 置回 1（raw = 2），给 Recycler 复用 buffer 时用                   | `RefCnt.java:223`     |
+`RefCnt` 对外全是静态方法，实例只是被操作的那块内存：
 
-`isLiveNonVolatile` 的实现很能说明"偶数存活性"这个编码的好处——先短路最常见的 raw == 2（即计数 1），再退回奇偶判断：
+| 方法 | 语义 |
+| :--- | :--- |
+| `refCnt(RefCnt)` | acquire 语义读，返回 `raw >>> 1` |
+| `retain(RefCnt)` / `retain(RefCnt, int)` | 计数 +1 / +n（内部左移一位成增量） |
+| `release(RefCnt)` / `release(RefCnt, int)` | 计数 -1 / -n；返回 `true` 表示减到 0、调用方该 `deallocate()` |
+| `isLiveNonVolatile(RefCnt)` | 非 volatile 的"尽力而为"存活判断 |
+| `setRefCnt(RefCnt, int)` | 直接写入，`refCnt > 0 ? refCnt << 1 : 1` |
+| `resetRefCnt(RefCnt)` | 置回 1（`raw = 2`），给对象复用用 |
 
-// 源码：common/src/main/java/io/netty/util/internal/RefCnt.java:468-474
 ```java
-static boolean isLiveNonVolatile(RefCnt instance) {
-    final int rawCnt = PlatformDependent.getInt(instance, VALUE_OFFSET);
-    if (rawCnt == 2) {
-        return true;
-    }
-    return (rawCnt & 1) == 0;
-}
+        static boolean isLiveNonVolatile(RefCnt instance) {
+            final int rawCnt = PlatformDependent.getInt(instance, VALUE_OFFSET);
+            if (rawCnt == 2) {
+                return true;
+            }
+            return (rawCnt & 1) == 0;
+        }
 ```
 
-> [!NOTE]
->
-> **4.1 与 4.2 都保留了**，但用途已经分开：`ReferenceCountUpdater`（`common/src/main/java/io/netty/util/internal/ReferenceCountUpdater.java`）在 4.2 中仍然存在，不过只服务于 `io.netty.util.AbstractReferenceCounted`——即 ByteBuf 之外的通用引用计数基类（`ResourceLeakTracker` 等）。`AbstractReferenceCountedByteBuf` 已经不再引用它。
+先短路最普遍的 `raw == 2`（计数为 1 的新建 buffer），再退回奇偶判断。它被 `AbstractReferenceCountedByteBuf.isAccessible()` 用来做"读之前粗查一下"，注释里自称 best-effort guard——因为它不是 volatile 读，跨线程的可见性不保证。真正的边界检查（`checkIndex` / `checkReadableBytes`）会调用 `ensureAccessible()` 走 volatile 路径。
 
-refCnt use AtomicIntegerFieldUpdater rather than AtomicInteger to reduce memory
+### Retain and Release
 
-下面这段是 **4.1** 的写法，留作对照（`AbstractReferenceCountedByteBuf` 自带 updater + `ReferenceCountUpdater` 匿名子类）：
+`retain` 的加一操作只发一条原子加法，异常处理在事后回滚：
 
 ```java
-// 4.1：AbstractReferenceCountedByteBuf
-public abstract class AbstractReferenceCountedByteBuf extends AbstractByteBuf {
-    private static final long REFCNT_FIELD_OFFSET =
-            ReferenceCountUpdater.getUnsafeOffset(AbstractReferenceCountedByteBuf.class, "refCnt");
-    private static final AtomicIntegerFieldUpdater<AbstractReferenceCountedByteBuf> AIF_UPDATER =
-            AtomicIntegerFieldUpdater.newUpdater(AbstractReferenceCountedByteBuf.class, "refCnt");
+        private static void retain0(RefCnt instance, int increment) {
+            // oldRef & 0x80000001 stands for oldRef < 0 || oldRef is odd
+            // NOTE: we're optimizing for inlined and constant folded increment here -> which will make
+            // Integer.MAX_VALUE - increment to be computed at compile time
+            int oldRef = PlatformDependent.getAndAddInt(instance, VALUE_OFFSET, increment);
+            if ((oldRef & 0x80000001) != 0 || oldRef > Integer.MAX_VALUE - increment) {
+                PlatformDependent.getAndAddInt(instance, VALUE_OFFSET, -increment);
+                throw new IllegalReferenceCountException(0, increment >>> 1);
+            }
+        }
+```
 
-    private static final ReferenceCountUpdater<AbstractReferenceCountedByteBuf> updater =
-            new ReferenceCountUpdater<AbstractReferenceCountedByteBuf>() {
-                @Override
-                protected AtomicIntegerFieldUpdater<AbstractReferenceCountedByteBuf> updater() {
-                    return AIF_UPDATER;
+三件事值得记：
+
+- 掩码 `0x80000001` 一次性覆盖"最高位为 1（已溢出成负数）"和"最低位为 1（已释放）"两种情况，省掉两次判断。
+- `Integer.MAX_VALUE - increment` 在 `increment` 是常量时（绝大多数调用点都是 `retain()` / `retain(1)`）会被 JIT 常量折叠，运行时这行几乎免费。
+- 失败路径先 `getAndAdd(-increment)` 回滚再抛，异常参数用的是"真实计数 0、增量 n"——所以看到的报错是 `IllegalReferenceCountException: refCnt: 0, increment: 1`，而不是难懂的 raw 值。
+
+`release` 不能只用一条加法，因为"减到 0"要改写成一个固定的奇数哨兵：
+
+```java
+        private static boolean release0(RefCnt instance, int decrement) {
+            int curr, next;
+            do {
+                curr = PlatformDependent.getInt(instance, VALUE_OFFSET);
+                if (curr == decrement) {
+                    next = 1;
+                } else {
+                    if (curr < decrement || (curr & 1) == 1) {
+                        throwIllegalRefCountOnRelease(decrement, curr);
+                    }
+                    next = curr - decrement;
                 }
-
-                @Override
-                protected long unsafeOffset() {
-                    return REFCNT_FIELD_OFFSET;
-                }
-            };
-
-    // Value might not equal "real" reference count, all access should be via the updater
-    private volatile int refCnt = updater.initialValue();
-
-    public final int initialValue() {
-        return 2;
-    }
-}
+            } while (!PlatformDependent.compareAndSwapInt(instance, VALUE_OFFSET, curr, next));
+            return (next & 1) == 1;
+        }
 ```
 
-4.2 的实际代码是（整个类只有 102 行，引用计数全部外派给 `RefCnt`）：
+读—判—CAS，失败重来。两种情况各对应一条规则：
 
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractReferenceCountedByteBuf.java:24-96
+- `curr == decrement` → 这是最后一次释放，`next = 1`（任意奇数都表示已释放，用固定值省去计数）；
+- `curr < decrement` → 释放过头；`(curr & 1) == 1` → 本来就已经释放。两者都说明"调用方多 release 了"，直接抛异常。
+
+异常参数也做了"解码"，让报错贴合真实语义：
+
 ```java
-public abstract class AbstractReferenceCountedByteBuf extends AbstractByteBuf {
-
-    // this is setting the ref cnt to the initial value
-    private final RefCnt refCnt = new RefCnt();
-
-    protected AbstractReferenceCountedByteBuf(int maxCapacity) {
-        super(maxCapacity);
+    static void throwIllegalRefCountOnRelease(int decrement, int curr) {
+        throw new IllegalReferenceCountException(curr >>> 1, -(decrement >>> 1));
     }
+```
 
-    @Override
-    boolean isAccessible() {
-        // Try to do non-volatile read for performance as the ensureAccessible() is racy anyway and only provide
-        // a best-effort guard.
-        return RefCnt.isLiveNonVolatile(refCnt);
-    }
+`refCnt()` 报的是真实剩余计数，`increment` 位置给负数——一眼能看出"这次 release 把计数减穿了"。
 
-    @Override
-    public int refCnt() {
-        return RefCnt.refCnt(refCnt);
-    }
+`AbstractReferenceCountedByteBuf` 这一层只做转发和"减到 0 之后干什么"：
 
-    /**
-     * An unsafe operation intended for use by a subclass that sets the reference count of the buffer directly
-     */
-    protected final void setRefCnt(int count) {
-        RefCnt.setRefCnt(refCnt, count);
-    }
-
-    /**
-     * An unsafe operation intended for use by a subclass that resets the reference count of the buffer to 1
-     */
-    protected final void resetRefCnt() {
-        RefCnt.resetRefCnt(refCnt);
-    }
-
-    @Override
-    public ByteBuf retain() {
-        RefCnt.retain(refCnt);
-        return this;
-    }
-
-    @Override
-    public ByteBuf retain(int increment) {
-        RefCnt.retain(refCnt, increment);
-        return this;
-    }
-
-    @Override
-    public ByteBuf touch() {
-        return this;
-    }
-
-    @Override
-    public ByteBuf touch(Object hint) {
-        return this;
-    }
-
-    @Override
+```java
     public boolean release() {
         return handleRelease(RefCnt.release(refCnt));
     }
@@ -566,300 +626,365 @@ public abstract class AbstractReferenceCountedByteBuf extends AbstractByteBuf {
         }
         return result;
     }
-
-    /**
-     * Called once {@link #refCnt()} is equals 0.
-     */
-    protected abstract void deallocate();
-}
 ```
 
-代价是每个带引用计数的 buffer 多出一个 `RefCnt` 对象（一个 `volatile int` + 对象头）；收益是 `retain()` / `release()` 的调用点在 JIT 眼里是单态的、可以被内联。
+`deallocate()` 是抽象方法，由子类决定"释放"到底意味着什么：非池化是 `freeArray` / 释放 direct `ByteBuffer`，池化是 `chunk.arena.free(...)` 再 `recyclerHandle.unguardedRecycle(this)`。**同一句 `release()`，池化与池化的成本差三个数量级**，这也是"默认走池化"的实际收益所在。
 
-### retain0
+### Touch and Leak
 
-**这是 retain 语义上最需要看清的一处**（以 4.2.19 为准）。条件判断把"已释放"与"溢出"合成了一个短路表达式，回滚后抛的异常也统一成 `IllegalReferenceCountException(0, increment >>> 1)`。更早版本的写法是先判 `(oldRef & 1) != 0`、再单独判溢出，两段分开（本仓库仅检出 4.2.19，未做逐行对照）。
+`touch()` 名字像计数操作，其实跟 `RefCnt` 完全无关。`AbstractReferenceCountedByteBuf` 里两个重载都是空实现：
 
-4.2 的步骤：
-
-1. `getAndAdd(rawIncrement)`，其中 `rawIncrement = increment << 1`
-2. `oldRef & 0x80000001 != 0`（oldRef < 0 或 oldRef 为奇数 → 已释放）**或** `oldRef > Integer.MAX_VALUE - increment`（溢出）→ 回滚 `getAndAdd(-increment)` 并抛异常
-3. 否则成功返回
-
-// 源码：common/src/main/java/io/netty/util/internal/RefCnt.java:424-433（UnsafeRefCnt 后端；VarHandleRefCnt:340-349 与 AtomicRefCnt:262-271 逻辑完全相同）
 ```java
-private static void retain0(RefCnt instance, int increment) {
-    // oldRef & 0x80000001 stands for oldRef < 0 || oldRef is odd
-    // NOTE: we're optimizing for inlined and constant folded increment here -> which will make
-    // Integer.MAX_VALUE - increment to be computed at compile time
-    int oldRef = PlatformDependent.getAndAddInt(instance, VALUE_OFFSET, increment);
-    if ((oldRef & 0x80000001) != 0 || oldRef > Integer.MAX_VALUE - increment) {
-        PlatformDependent.getAndAddInt(instance, VALUE_OFFSET, -increment);
-        throw new IllegalReferenceCountException(0, increment >>> 1);
+    public ByteBuf touch() {
+        return this;
     }
-}
+
+    @Override
+    public ByteBuf touch(Object hint) {
+        return this;
+    }
 ```
 
-注释里说的优化点是：`retain()` / `retain(int)` 的 `increment` 往往是常量，于是 `Integer.MAX_VALUE - increment` 会被 JIT 常量折叠掉，运行时只剩一次 `getAndAdd` 加一次条件跳转。
+真正记录访问点的是泄漏包装层。只有 buffer 被 `toLeakAwareBuffer` 包成 `AdvancedLeakAwareByteBuf` 之后，`touch` 才落到 tracker 上：
 
-### release
-
-4.2 的 `release` 收敛成了一个 CAS 循环——**没有 `Thread.yield()`，也不再区分"最终释放 / 非最终释放"两条路径**（更早版本是"三段式"：`tryFinalRelease0` / `nonFinalRelease0` / `retryRelease0`，本仓库仅检出 4.2.19，未做逐行对照）。
-
-4.2 的步骤：
-
-1. 普通读 `curr`；若 `curr == decrement`，说明这是最后一次释放，`next = 1`（任意奇数都表示已释放）
-2. 否则若 `curr < decrement`（释放过头）或 `curr` 已是奇数（已释放）→ 抛 `IllegalReferenceCountException`
-3. CAS 失败就重读重试
-4. 返回 `(next & 1) == 1`，为真代表调用方需要 `deallocate()`
-
-// 源码：common/src/main/java/io/netty/util/internal/RefCnt.java:443-457
 ```java
-private static boolean release0(RefCnt instance, int decrement) {
-    int curr, next;
-    do {
-        curr = PlatformDependent.getInt(instance, VALUE_OFFSET);
-        if (curr == decrement) {
-            next = 1;
-        } else {
-            if (curr < decrement || (curr & 1) == 1) {
-                throwIllegalRefCountOnRelease(decrement, curr);
-            }
-            next = curr - decrement;
-        }
-    } while (!PlatformDependent.compareAndSwapInt(instance, VALUE_OFFSET, curr, next));
-    return (next & 1) == 1;
-}
+    public ByteBuf touch() {
+        leak.record();
+        return this;
+    }
+
+    @Override
+    public ByteBuf touch(Object hint) {
+        leak.record(hint);
+        return this;
+    }
 ```
 
-注意 `retain0` 用 `getAndAdd`（单次原子加法）而 `release0` 用 `get + CAS`：因为减到 0 时要把值改写成一个固定的奇数哨兵 `1`，这个"条件改写"无法用一次原子加法表达。异常参数为什么要右移一位也能对上——
+这解释了两件事：
 
-// 源码：common/src/main/java/io/netty/util/internal/RefCnt.java:238-240
-```java
-static void throwIllegalRefCountOnRelease(int decrement, int curr) {
-    throw new IllegalReferenceCountException(curr >>> 1, -(decrement >>> 1));
-}
-```
+- 想在泄漏报告里看到"谁碰过这块 buffer"，必须开 `ADVANCED` 及以上等级，`SIMPLE` 下包装类根本不是 `AdvancedLeakAwareByteBuf`；
+- 业务代码里的 `buf.touch("decode-loop")` 在生产环境默认是**零成本**的（空方法，JIT 直接消掉），可以放心留。
 
-### touch
+### Ownership Checklist
 
-`RefCnt` **不参与** `touch`。4.2 的 `AbstractReferenceCountedByteBuf.touch()` / `touch(Object)` 是空实现，直接 `return this`（源码：`buffer/src/main/java/io/netty/buffer/AbstractReferenceCountedByteBuf.java:71-79`）。
+把上面的规则压成一张"谁 retain、谁 release"的表，出问题时按行对照：
 
-记录访问点的工作完全由泄漏检测包装类承担：只有被 `AbstractByteBufAllocator.toLeakAwareBuffer()` 包成 `SimpleLeakAwareByteBuf` / `AdvancedLeakAwareByteBuf` 之后，`touch` 才会真的落到 `ResourceLeakTracker.record()`：
-
-// 源码：buffer/src/main/java/io/netty/buffer/AdvancedLeakAwareByteBuf.java:958-967
-```java
-@Override
-public ByteBuf touch() {
-    leak.record();
-    return this;
-}
-
-@Override
-public ByteBuf touch(Object hint) {
-    leak.record(hint);
-    return this;
-}
-```
-
-所以"派生 buffer 的 `touch` 冒泡到父 buffer"这层语义是在泄漏包装层实现的，不在 `RefCnt` 里——把 `touch` 当成 `RefCnt` 的方法去找会找不到。
-
+| 场景 | 需要 retain 吗 | 谁 release |
+| :--- | :--- | :--- |
+| handler 里同步读完就丢 | 否 | `SimpleChannelInboundHandler` 或自己 release |
+| 存进字段 / 集合 / 队列，稍后再用 | **是** | 最终消费者 |
+| 把 `slice()` / `duplicate()` 传出去 | **是**（用 `retainedXxx()`） | 接收方 |
+| `readRetainedSlice()` 之后自己释放 | 不需要额外 retain | 自己 |
+| 跨 pipeline（`ctx.pipeline().fireChannelRead`） | 否 | 下游最后一个人 |
+| `Channel.write(msg)` | 否 | 交给 `ChannelOutboundBuffer`：写成功在 `remove()` 里释放，写失败或取消在失败路径里释放 |
+| `ByteBufHolder` 整体转移 | 否 | holder 的接收方（release holder = release 内部 buffer） |
 
 ## CompositeByteBuf
 
-> [!NOTE]
->
-> 4.2 的 `COMPOSITE_CUMULATOR` 与 4.1 差别很大，且**位置也变了**：它现在定义在 `ByteToMessageDecoder`（`codec-base/src/main/java/io/netty/handler/codec/ByteToMessageDecoder.java:123`），不再是 `ByteBufUtil` 的静态字段。
->
-> 逻辑上的三处改动：① 新增 `cumulation == in` 与 `!cumulation.isReadable()` 两个短路分支；② 不再像 4.1 那样用 `cumulation.refCnt() > 1` 判断是否要 `expandCumulation()`，改为判断 `cumulation instanceof CompositeByteBuf && cumulation.refCnt() == 1` 能否就地扩容；③ 合并组件统一走 `addFlattenedComponents(true, ...)`，并在 `finally` 里额外释放"新建出来但没用上"的 composite，堵住了 4.1 会漏掉的那个泄漏点。
->
-> `ByteToMessageDecoder` 的默认累积器仍然是 `MERGE_CUMULATOR`（源码：`ByteToMessageDecoder.java:158`）。
+`CompositeByteBuf` 是"零拷贝拼装"的载体：把若干 buffer 按顺序挂上去，对外表现为一个连续的 buffer，内部没有任何字节移动。它的 `capacity()` 就是所有组件长度之和；新组件只能挂在尾部，所以"追加组件"这条路径隐含要求 `writerIndex == capacity()`（不等就先裁掉尾巴）。
 
-// 源码：codec-base/src/main/java/io/netty/handler/codec/ByteToMessageDecoder.java:123-155
+<div style="text-align: center;">
+
+![CompositeByteBuf 的组件视图](./img/composite-components.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. CompositeByteBuf 的组件视图：逻辑上连续的一段区间被切成 N 个组件，每个组件只记 offset / endOffset / adjustment，字节留在各自被加进来的 buffer 里。</p>
+
+### Components
+
+组件结构在 4.2 有个容易漏看的改动：它**同时记两份起点**。
+
 ```java
-/**
- * Cumulate {@link ByteBuf}s by add them to a {@link CompositeByteBuf} and so do no memory copy whenever possible.
- * Be aware that {@link CompositeByteBuf} use a more complex indexing implementation so depending on your use-case
- * and the decoder implementation this may be slower than just use the {@link #MERGE_CUMULATOR}.
- */
-public static final Cumulator COMPOSITE_CUMULATOR = new Cumulator() {
-    @Override
-    public ByteBuf cumulate(ByteBufAllocator alloc, ByteBuf cumulation, ByteBuf in) {
-        if (cumulation == in) {
-            // when the in buffer is the same as the cumulation it is doubly retained, release it once
-            in.release();
-            return cumulation;
-        }
-        if (!cumulation.isReadable()) {
-            cumulation.release();
-            return in;
-        }
-        CompositeByteBuf composite = null;
+        final ByteBuf srcBuf; // the originally added buffer
+        final ByteBuf buf; // srcBuf unwrapped zero or more times
+
+        int srcAdjustment; // index of the start of this CompositeByteBuf relative to srcBuf
+        int adjustment; // index of the start of this CompositeByteBuf relative to buf
+
+        int offset; // offset of this component within this CompositeByteBuf
+        int endOffset; // end offset of this component within this CompositeByteBuf
+```
+
+`srcBuf` 是"当初加进来的那个 buffer"，`buf` 是"`unwrap()` 之后真正干活的那个"。加进来的是泄漏包装层或派生视图时，两者不同——`free()` 要对 `srcBuf` 做（那才是加进来、被 retain 的那一个），读写要走 `buf`。
+
+挂载一个新组件走这条路径：
+
+```java
+    private int addComponent0(boolean increaseWriterIndex, int cIndex, ByteBuf buffer) {
+        assert buffer != null;
+        boolean wasAdded = false;
         try {
-            if (cumulation instanceof CompositeByteBuf && cumulation.refCnt() == 1) {
-                composite = (CompositeByteBuf) cumulation;
-                // Writer index must equal capacity if we are going to "write"
-                // new components to the end
-                if (composite.writerIndex() != composite.capacity()) {
-                    composite.capacity(composite.writerIndex());
-                }
-            } else {
-                composite = alloc.compositeBuffer(Integer.MAX_VALUE).addFlattenedComponents(true, cumulation);
+            checkComponentIndex(cIndex);
+
+            // No need to consolidate - just add a component to the list.
+            Component c = newComponent(ensureAccessible(buffer), 0);
+            int readableBytes = c.length();
+
+            // Check if we would overflow.
+            // See https://github.com/netty/netty/issues/10194
+            checkForOverflow(capacity(), readableBytes);
+
+            addComp(cIndex, c);
+            wasAdded = true;
+            if (readableBytes > 0 && cIndex < componentCount - 1) {
+                updateComponentOffsets(cIndex);
+            } else if (cIndex > 0) {
+                c.reposition(components[cIndex - 1].endOffset);
             }
-            composite.addFlattenedComponents(true, in);
-            in = null;
-            return composite;
+            if (increaseWriterIndex) {
+                writerIndex += readableBytes;
+            }
+            return cIndex;
         } finally {
-            if (in != null) {
-                // We must release if the ownership was not transferred as otherwise it may produce a leak
-                in.release();
-                // Also release any new buffer allocated if we're not returning it
-                if (composite != null && composite != cumulation) {
-                    composite.release();
-                }
+            if (!wasAdded) {
+                buffer.release();
             }
         }
     }
-};
 ```
 
+四个细节：
 
-### Component
+- **所有权转移**：挂成功就由 composite 负责 release；挂失败（`checkComponentIndex` 抛）在 `finally` 里把 `buffer` 还回去。这就是"谁持有谁释放"在容器上的实现。
+- **溢出检查**：`capacity()` 是 `int`，组件越加越多会溢出成负数，`checkForOverflow` 直接拦住（这条是 issue 10194 补的）。
+- **插在中间要重排偏移**：`cIndex < componentCount - 1` 时走 `updateComponentOffsets(cIndex)` 把后面所有组件的 `offset` / `endOffset` 顺序推后；追加在尾部则只需 `c.reposition(前一个组件的 endOffset)`。
+- **`writerIndex` 只有 `increaseWriterIndex` 为真时才涨**。`capacity(int)` 内部补 padding 组件用的就是 `addComponent0(false, ...)`，容量涨了但可读长度不该变。
+
+`capacity` 的伸缩也依赖组件：扩容**优先补一个 padding 组件**（`addComponent0(false, size, padding)`，不拷贝）；但组件数已经到 `maxNumComponents`（默认 16）时，再加一个必然触发合并，索性直接新建一块、把内容 `transferTo` 过去。缩容则从尾部往前丢组件。所以"复合 buffer 扩容"有两种截然不同的成本，取决于组件数是否撞上限。
+
+### Flatten and Consolidate
+
+两个动作用词很像，语义相反：
+
+- `addFlattenedComponents(increaseWriterIndex, buf)`：把 `buf` 的组件**登记**进来，不拷字节。`buf` 是普通 buffer 就直接挂成新组件；`buf` 是 `CompositeByteBuf` 就逐组件搬（每段对 `component.srcBuf.retain()` 一次），最后释放 `buf` 这一个引用——这就是"拍平"。所以它不要求 `buf` 独占，只要没有别人同时在改它。
+- `consolidate()`：**真拷贝**，把所有组件合成一块连续内存，组件数归 1。之后读写不再有"折偏移"的那一跳，但代价是一次全量 copy。
 
 ```java
-Component(ByteBuf buf, int srcOffset, int offset, int len, ByteBuf slice) {
-    this.buf = buf;
-    this.offset = offset;
-    this.endOffset = offset + len;
-    this.adjustment = srcOffset - offset;
-    this.slice = slice;
-}
+    private void consolidate0(int cIndex, int numComponents) {
+        if (numComponents <= 1) {
+            return;
+        }
 
-/**
- * Precondition is that {@code buffer != null}.
- */
-private int addComponent0(boolean increaseWriterIndex, int cIndex, ByteBuf buffer) {
-    assert buffer != null;
-    boolean wasAdded = false;
-    try {
-        checkComponentIndex(cIndex);
+        final int endCIndex = cIndex + numComponents;
+        final int startOffset = cIndex != 0 ? components[cIndex].offset : 0;
+        final int capacity = components[endCIndex - 1].endOffset - startOffset;
+        final ByteBuf consolidated = allocBuffer(capacity);
 
-        // No need to consolidate - just add a component to the list.
-        Component c = newComponent(buffer, 0);
-        int readableBytes = c.length();
-
-        addComp(cIndex, c);
-        wasAdded = true;
-        if (readableBytes > 0 && cIndex < componentCount - 1) {
+        for (int i = cIndex; i < endCIndex; i ++) {
+            components[i].transferTo(consolidated);
+        }
+        lastAccessed = null;
+        removeCompRange(cIndex + 1, endCIndex);
+        components[cIndex] = newComponent(consolidated, 0);
+        if (cIndex != 0 || numComponents != componentCount) {
             updateComponentOffsets(cIndex);
-        } else if (cIndex > 0) {
-            c.reposition(components[cIndex - 1].endOffset);
-        }
-        if (increaseWriterIndex) {
-            writerIndex += readableBytes;
-        }
-        return cIndex;
-    } finally {
-        if (!wasAdded) {
-            buffer.release();
         }
     }
-}
 ```
 
+一个常被问的问题：**为什么组件多了会自动合并？** 因为 `maxNumComponents`（默认 16）是硬上限，`addComponent` 越过它时先 `consolidate()` 再挂——否则每次读写都要在几十个组件里折偏移，不如一次性拷平。
 
+### Cumulators
 
-### discardReadComponents
+"什么时候该用 composite"的答案在 `ByteToMessageDecoder` 的两个累积器里。默认是 `MERGE_CUMULATOR`：能原地追加就追加，不行才换一块大的。
 
-// 源码：buffer/src/main/java/io/netty/buffer/CompositeByteBuf.java:1798
 ```java
-/**
- * Discard all {@link ByteBuf}s which are read.
- */
-public CompositeByteBuf discardReadComponents() {
-    ensureAccessible();
-    final int readerIndex = readerIndex();
-    if (readerIndex == 0) {
+    public static final Cumulator MERGE_CUMULATOR = new Cumulator() {
+        @Override
+        public ByteBuf cumulate(ByteBufAllocator alloc, ByteBuf cumulation, ByteBuf in) {
+            if (cumulation == in) {
+                // when the in buffer is the same as the cumulation it is doubly retained, release it once
+                in.release();
+                return cumulation;
+            }
+            if (!cumulation.isReadable() && in.isContiguous()) {
+                // If cumulation is empty and input buffer is contiguous, use it directly
+                cumulation.release();
+                return in;
+            }
+            try {
+                final int required = in.readableBytes();
+                if (required > cumulation.maxWritableBytes() ||
+                    required > cumulation.maxFastWritableBytes() && cumulation.refCnt() > 1 ||
+                    cumulation.isReadOnly()) {
+                    // Expand cumulation (by replacing it) under the following conditions:
+                    // - cumulation cannot be resized to accommodate the additional data
+                    // - cumulation can be expanded with a reallocation operation to accommodate but the buffer is
+                    //   assumed to be shared (e.g. refCnt() > 1) and the reallocation may not be safe.
+                    return expandCumulation(alloc, cumulation, in);
+                }
+                cumulation.writeBytes(in, in.readerIndex(), required);
+                in.readerIndex(in.writerIndex());
+                return cumulation;
+            } finally {
+                // We must release in all cases as otherwise it may produce a leak if writeBytes(...) throw
+                // for whatever release (for example because of OutOfMemoryError)
+                in.release();
+            }
+        }
+    };
+```
+
+三条判据依次是"写不下"、"写得下但 buffer 被别人共享（扩容会让别人看到新内存，不安全）"、"只读"。第三条容易被忽略：只读 buffer 无论如何都得换一块可写的。
+
+`COMPOSITE_CUMULATOR` 则完全不拷贝，代价是读的时候多一跳：
+
+```java
+    public static final Cumulator COMPOSITE_CUMULATOR = new Cumulator() {
+        @Override
+        public ByteBuf cumulate(ByteBufAllocator alloc, ByteBuf cumulation, ByteBuf in) {
+            if (cumulation == in) {
+                // when the in buffer is the same as the cumulation it is doubly retained, release it once
+                in.release();
+                return cumulation;
+            }
+            if (!cumulation.isReadable()) {
+                cumulation.release();
+                return in;
+            }
+            CompositeByteBuf composite = null;
+            try {
+                if (cumulation instanceof CompositeByteBuf && cumulation.refCnt() == 1) {
+                    composite = (CompositeByteBuf) cumulation;
+                    // Writer index must equal capacity if we are going to "write"
+                    // new components to the end
+                    if (composite.writerIndex() != composite.capacity()) {
+                        composite.capacity(composite.writerIndex());
+                    }
+                } else {
+                    composite = alloc.compositeBuffer(Integer.MAX_VALUE).addFlattenedComponents(true, cumulation);
+                }
+                composite.addFlattenedComponents(true, in);
+                in = null;
+                return composite;
+            } finally {
+                if (in != null) {
+                    // We must release if the ownership was not transferred as otherwise it may produce a leak
+                    in.release();
+                    // Also release any new buffer allocated if we're not returning it
+                    if (composite != null && composite != cumulation) {
+                        composite.release();
+                    }
+                }
+            }
+        }
+    };
+```
+
+三个分支都值得看清：
+
+- `cumulation == in`：同一块被 retain 了两次，先 release 一次把重复的那份抵掉；
+- `!cumulation.isReadable()`：累积区是空的，直接把 `in` 当新的累积区，**零拷贝且零分配**；
+- 已有累积区是 `CompositeByteBuf` 且独占（`refCnt() == 1`）：就地追加组件；但要求 `writerIndex == capacity()`，不等就先 `capacity(writerIndex)` 把尾巴裁掉——`capacity(int)` 在缩容时会丢掉尾部组件，正好腾出"可以追加"的状态。
+
+默认仍是 `MERGE_CUMULATOR`，原因是可预测：一段解码器要顺序读多字节整数、翻多个字段时，`CompositeByteBuf` 的每次跨组件寻址都比连续内存慢，只有在"分段极大、拷贝成本远高于多一跳"时才值得换（比如 TLS 记录、大文件分块）。
+
+### DiscardReadComponents
+
+复合 buffer 的"压缩"不搬字节，而是把整段已读的组件摘掉：
+
+```java
+    public CompositeByteBuf discardReadComponents() {
+        ensureAccessible();
+        final int readerIndex = readerIndex();
+        if (readerIndex == 0) {
+            return this;
+        }
+
+        // Discard everything if (readerIndex = writerIndex = capacity).
+        int writerIndex = writerIndex();
+        if (readerIndex == writerIndex && writerIndex == capacity()) {
+            for (int i = 0, size = componentCount; i < size; i++) {
+                components[i].free();
+            }
+            lastAccessed = null;
+            clearComps();
+            setIndex(0, 0);
+            adjustMarkers(readerIndex);
+            return this;
+        }
+
+        // Remove read components.
+        int firstComponentId = 0;
+        Component c = null;
+        for (int size = componentCount; firstComponentId < size; firstComponentId++) {
+            c = components[firstComponentId];
+            if (c.endOffset > readerIndex) {
+                break;
+            }
+            c.free();
+        }
+        if (firstComponentId == 0) {
+            return this; // Nothing to discard
+        }
+        Component la = lastAccessed;
+        if (la != null && la.endOffset <= readerIndex) {
+            lastAccessed = null;
+        }
+        removeCompRange(0, firstComponentId);
+
+        // Update indexes and markers.
+        int offset = c.offset;
+        updateComponentOffsets(0);
+        setIndex(readerIndex - offset, writerIndex - offset);
+        adjustMarkers(offset);
         return this;
     }
-
-    // Discard everything if (readerIndex = writerIndex = capacity).
-    int writerIndex = writerIndex();
-    if (readerIndex == writerIndex && writerIndex == capacity()) {
-        for (int i = 0, size = componentCount; i < size; i++) {
-            components[i].free();
-        }
-        lastAccessed = null;
-        clearComps();
-        setIndex(0, 0);
-        adjustMarkers(readerIndex);
-        return this;
-    }
-
-    // Remove read components.
-    int firstComponentId = 0;
-    Component c = null;
-    for (int size = componentCount; firstComponentId < size; firstComponentId++) {
-        c = components[firstComponentId];
-        if (c.endOffset > readerIndex) {
-            break;
-        }
-        c.free();
-    }
-    if (firstComponentId == 0) {
-        return this; // Nothing to discard
-    }
-    Component la = lastAccessed;
-    if (la != null && la.endOffset <= readerIndex) {
-        lastAccessed = null;
-    }
-    removeCompRange(0, firstComponentId);
-
-    // Update indexes and markers.
-    int offset = c.offset;
-    updateComponentOffsets(0);
-    setIndex(readerIndex - offset, writerIndex - offset);
-    adjustMarkers(offset);
-    return this;
-}
 ```
 
+三种情形：
 
+1. 已读量为 0 → 什么都不做；
+2. **读完了**（`readerIndex == writerIndex == capacity()`）→ 所有组件 `free()`、清空组件数组、索引归零；
+3. 部分读完 → 从头开始 `free()`，直到遇到第一个"`endOffset > readerIndex`"的组件（也就是 `readerIndex` 落在它内部），然后把这个组件之前的全部摘掉，`updateComponentOffsets(0)` 重算偏移，索引整体左移 `offset`。
 
-## Pooling
+注意第 3 种情形里 `readerIndex` 所在的那个组件**不会被裁剪**——它内部的已读部分仍然占着位置，要等下次读穿整个组件才会被摘掉。所以 `discardReadComponents()` 的回收粒度是"整组件"，不是"字节"。
 
-上面 `retain` / `release` 只回答「谁来释放」，「内存从哪里来、怎么复用」属于内存池主题，统一记在 [Memory Pool](/docs/CS/Framework/Netty/memory.md)，本篇不重复分配代码：
+## PooledByteBuf
 
-- 分配层次（`PooledByteBufAllocator` → `PoolArena` → `PoolChunk` → `PoolSubpage`，外加 `PoolThreadCache` 线程本地缓存）见 [Allocator](/docs/CS/Framework/Netty/memory.md?id=allocator)、[PoolChunk](/docs/CS/Framework/Netty/memory.md?id=poolchunk) 与 [PoolSubpage](/docs/CS/Framework/Netty/memory.md?id=poolsubpage)。
-- `PooledByteBuf` 对象自身的复用（`newInstance` / `reuse` / `deallocate` 走 Recycler）见 [Recycler](/docs/CS/Framework/Netty/memory.md?id=recycler)。
-- 池的构造参数与运行期指标见 [Constructor](/docs/CS/Framework/Netty/memory.md?id=constructor) 与 [metrics](/docs/CS/Framework/Netty/memory.md?id=metrics)。
+池化 buffer 的"字节从哪来"属于内存池主题（`PoolArena` → `PoolChunk` → run / `PoolSubpage`），统一记在 [Memory Pool](/docs/CS/Framework/Netty/memory.md)；这里只讲"buffer 对象自身"这一层，因为它经常被误解成"字节也被复用了"。
 
-读源码时的常见困惑是同一个 `PoolArena.allocate` 存在两套写法：4.1.52 之前用 `synchronized (head)` / `synchronized (this)`，容量走 `normalizeCapacity()`；之后把 size class 收进 `SizeClasses`，锁换成 `head.lock()` / `head.unlock()`，缓存回收改用 `entry.unguardedRecycle()`。本库统一按重构后的版本记录，旧写法只保留这里这一句说明。
-
-## OutBuf
-
-> Assuming a 64-bit JVM:
->  - 16 bytes object header
->  - 6 reference fields
->  - 2 long fields
->  - 2 int fields
->  - 1 boolean field
->  - padding
+`PooledByteBuf` 的对象壳子由 `Recycler` 复用，复用时必须把状态归零：
 
 ```java
-public final class ChannelOutboundBuffer {
-    private volatile long totalPendingSize;
-}
+    final void reuse(int maxCapacity) {
+        maxCapacity(maxCapacity);
+        resetRefCnt();
+        setIndex0(0, 0);
+        discardMarks();
+    }
 ```
 
-addMessage
+`resetRefCnt()` 就是把 `raw` 写回 2——这是"复用对象"和"引用计数"唯一的耦合点，也是为什么 `RefCnt` 要单独提供这个 API。
 
-The addMessage method in ChannelOutboundBuffer should add the message to the "unflushed" buffer before calling incrementPendingOutboundBytes since 
-incrementPendingOutboundBytes may call fireChannelWritabilityChanged which could trigger a user handler to write a second message 
-and could thus save the messages in the "unflushed" buffer in the wrong order.
+释放路径则是"字节还池、对象还栈"：
 
 ```java
-public final class ChannelOutboundBuffer {
+    protected final void deallocate() {
+        if (handle >= 0) {
+            PooledByteBufAllocator.onDeallocateBuffer(this);
+            final long handle = this.handle;
+            this.handle = -1;
+            memory = null;
+            chunk.arena.free(chunk, tmpNioBuf, handle, maxLength, cache);
+            tmpNioBuf = null;
+            chunk = null;
+            cache = null;
+            this.recyclerHandle.unguardedRecycle(this);
+        }
+    }
+```
+
+`handle = -1` 是"已归还"的墓碑，防止重复 `free`；`unguardedRecycle` 表示这次回收不再做所有权校验（对象马上会被重初始化）。回收池的构造参数与运行期指标见 [Constructor](/docs/CS/Framework/Netty/memory.md?id=constructor) 与 [metrics](/docs/CS/Framework/Netty/memory.md?id=metrics)。
+
+## Outbound Buffer
+
+`ChannelOutboundBuffer` 严格说不属于 `ByteBuf` 家族，但它是"谁持有、谁释放"这条规则最集中的地方，也和写侧水位直接相关。
+
+`addMessage` 里有两个 4.2 细节：先 `touch` 再入链表、先入链表再累加待写字节。
+
+```java
     public void addMessage(Object msg, int size, ChannelPromise promise) {
         Entry entry = Entry.newInstance(msg, size, total(msg), promise);
         if (tailEntry == null) {
@@ -873,19 +998,29 @@ public final class ChannelOutboundBuffer {
             unflushedEntry = entry;
         }
 
+        // Touch the message to make it easier to debug buffer leaks.
+
+        // this save both checking against the ReferenceCounted interface
+        // and makes better use of virtual calls vs interface ones
+        if (msg instanceof AbstractReferenceCountedByteBuf) {
+            ((AbstractReferenceCountedByteBuf) msg).touch();
+        } else {
+            ReferenceCountUtil.touch(msg);
+        }
+
         // increment pending bytes after adding message to the unflushed arrays.
+        // See https://github.com/netty/netty/issues/1619
         incrementPendingOutboundBytes(entry.pendingSize, false);
     }
-}
 ```
 
-Check HighWaterMark
+- **`touch()` 在入队时就打一次**：泄漏报告里因此能看到"这条消息曾经被排队等待写出"，比只在分配点记录有用得多。`instanceof` 分支是为了绕开接口调用——热路径上一律走虚方法会明显更慢。
+- **顺序不能反**（issue 1619）：`incrementPendingOutboundBytes` 可能触发 `fireChannelWritabilityChanged`，用户 handler 在这个回调里再 `write` 一条消息。如果先加计数，第二条消息就可能插到第一条前面，乱序。
 
-每次添加数据时都会累加数据的字节数，然后判断缓存大小是否超过所设置的高水位线 64KB，如果超过了高水位，那么 Channel 会被设置为不可写状态
-直到缓存的数据大小低于低水位线 32KB 以后，Channel 才恢复成可写状态
+水位判断就两句：超过高水位（默认 64 KiB）标不可写，降回低水位（默认 32 KiB）以下才恢复。
 
 ```java
-private void incrementPendingOutboundBytes(long size, boolean invokeLater) {
+    private void incrementPendingOutboundBytes(long size, boolean invokeLater) {
         if (size == 0) {
             return;
         }
@@ -897,9 +1032,12 @@ private void incrementPendingOutboundBytes(long size, boolean invokeLater) {
     }
 ```
 
-remove
+用"高 64 / 低 32"这组双阈值而不是单阈值，是为了避免在临界值附近反复抖动 `channelWritabilityChanged`——一次抖动可能引发上层限流、暂停读、甚至掐连接。
+
+`remove()` 是"写出即释放"的落点：
+
 ```java
-public boolean remove() {
+    public boolean remove() {
         Entry e = flushedEntry;
         if (e == null) {
             clearNioBuffers();
@@ -912,240 +1050,190 @@ public boolean remove() {
 
         removeEntry(e);
 
+        // only release message, notify and decrement if it was not canceled before.
         if (!e.cancelled) {
-            // only release message, notify and decrement if it was not canceled before.
-            ReferenceCountUtil.safeRelease(msg);
+            // this save both checking against the ReferenceCounted interface
+            // and makes better use of virtual calls vs interface ones
+            if (msg instanceof AbstractReferenceCountedByteBuf) {
+                try {
+                    // release now as it is flushed.
+                    ((AbstractReferenceCountedByteBuf) msg).release();
+                } catch (Throwable t) {
+                    logger.warn("Failed to release a ByteBuf: {}", msg, t);
+                }
+            } else {
+                ReferenceCountUtil.safeRelease(msg);
+            }
             safeSuccess(promise);
             decrementPendingOutboundBytes(size, false, true);
         }
 
         // recycle the entry
-        e.recycle();
+        e.unguardedRecycle();
 
         return true;
     }
-// Check LowWaterMark
-private void decrementPendingOutboundBytes(long size, boolean invokeLater, boolean notifyWritability) {
-        if (size == 0) {
-            return;
-        }
-
-        long newWriteBufferSize = TOTAL_PENDING_SIZE_UPDATER.addAndGet(this, -size);
-        if (notifyWritability && newWriteBufferSize < channel.config().getWriteBufferLowWaterMark()) {
-            setWritable(invokeLater);
-        }
-    }
 ```
 
+要点：
+
+- **取消的消息不 release 在这里**——它在 `cancel` 时已经释放过了，再减一次就是"双重释放"；
+- `Entry` 由 `Recycler` 池化，`unguardedRecycle()` 把壳子还回去，`msg` 的释放与 `promise` 的成功通知都发生在同一个方法里，所以"写出后还持有 msg"必须先 `retain()`；
+- `pendingSize` 用的是"消息写入时估算的字节数"（`total(msg)`），不是最终的 socket 发送量——水位是"排队压力"的近似指标，不是精确的流量统计。
 
 ## Memory Leak
 
-> See [Java WeakReference](/docs/CS/Java/JDK/Basic/Ref.md?id=weak-reference).
+`ByteBuf` 是 Netty 泄漏报告里最常见的对象，因为它的生命周期跨越线程、跨越 handler，而 GC 看不见"引用计数没减到 0"这件事。
 
-`DefaultResourceLeak` 在构造时把自己加进 `allLeaks`，在 `close()` 时移除——"还在 `allLeaks` 里"就等价于"还没被正常释放"。
+### Levels
 
-> [!NOTE]
->
-> 4.2 里这个栈的类名是 **`TraceRecord`**，不是 `Record`（源码：`common/src/main/java/io/netty/util/ResourceLeakDetector.java:668`）。构造函数也多了一个 `initialHint` 参数，用来在构造时就记录一个初始访问点。
+四个等级，默认 `SIMPLE`：
 
-// 源码：common/src/main/java/io/netty/util/ResourceLeakDetector.java:421-440
+| 等级 | 行为 | 采样 |
+| :--- | :--- | :--- |
+| `DISABLED` | 完全关闭。不建议，只在极端压测下用 | — |
+| `SIMPLE` | 只报"有泄漏"，不带访问栈 | 默认每 128 次分配抽查 1 次 |
+| `ADVANCED` | 报泄漏 + 记录访问栈 | 同上 |
+| `PARANOID` | 同上，但每个 buffer 都跟踪 | 100% |
+
+属性名是 `io.netty.leakDetection.level`（旧的 `io.netty.leakDetectionLevel` 已废弃）。采样间隔与栈深度另有两个属性：`samplingInterval` 默认 128、`targetRecords` 默认 4。采样是**按分配次数**抽，不是按字节，所以大 buffer 与小 buffer 被抽中的概率一样。
+
+条数与间隔改大改小都有代价：`targetRecords` 越大，每条栈越深、报告越有用，但每次 `record` 的 CAS 链越长；`samplingInterval` 越小，抽中率越高、开销越大。生产环境用 `SIMPLE` + 默认采样，预发/压测用 `PARANOID`。
+
+### Tracking Pipeline
+
+包装发生在分配返回的最后一刻：
+
 ```java
-DefaultResourceLeak(
-        Object referent,
-        ReferenceQueue<Object> refQueue,
-        Set<DefaultResourceLeak<?>> allLeaks,
-        Object initialHint) {
-    super(referent, refQueue);
-
-    assert referent != null;
-
-    this.allLeaks = allLeaks;
-
-    // Store the hash of the tracked object to later assert it in the close(...) method.
-    // It's important that we not store a reference to the referent as this would disallow it from
-    // be collected via the WeakReference.
-    trackedHash = System.identityHashCode(referent);
-    allLeaks.add(this);
-    // Create a new Record so we always have the creation stacktrace included.
-    headUpdater.set(this, initialHint == null ?
-            new TraceRecord(TraceRecord.BOTTOM) : new TraceRecord(TraceRecord.BOTTOM, initialHint));
-}
-```
-
-
-
-
-AbstractByteBufAllocator
-
-#### Report Level
-Represents the level of resource leak detection.
-
-- DISABLED
-- SIMPLE    SimpleLeakAwareByteBuf
-- ADVANCED  AdvancedLeakAwareByteBuf
-- PARANOID  AdvancedLeakAwareByteBuf
-
-#### wrap Buf
-
-> [!NOTE]
->
-> **4.2 的 `toLeakAwareBuffer` 不再 `switch` 泄漏等级**。4.1 的实现先 `switch (ResourceLeakDetector.getLevel())`，只有 `SIMPLE` / `ADVANCED` / `PARANOID` 才 `track(buf)`，`DISABLED` 直接放行。4.2 反过来：**无条件 `track()`**（采样与等级判断在 `track0()` 内部完成），拿到非 null 的 tracker 后再用 `isRecordEnabled()` 决定包 `Advanced` 还是 `Simple`。
->
-> 也就是说 `DISABLED` 下 `track()` 自己返回 `null`，外面自然不包装——少了一次 `getLevel()` 的 volatile 读。
->
-> 另外 4.2 里 `AdvancedLeakAwareByteBuf extends SimpleLeakAwareByteBuf`（源码：`AdvancedLeakAwareByteBuf.java:36`），不再是两个平级的 `WrappedByteBuf` 子类，`Advanced` 只额外重写 `touch()` / `record` 相关方法。
-
-// 源码：buffer/src/main/java/io/netty/buffer/AbstractByteBufAllocator.java:40-50
-```java
-protected static ByteBuf toLeakAwareBuffer(ByteBuf buf) {
-    ResourceLeakTracker<ByteBuf> leak = AbstractByteBuf.leakDetector.track(buf);
-    if (leak != null) {
-        if (AbstractByteBuf.leakDetector.isRecordEnabled()) {
-            buf = new AdvancedLeakAwareByteBuf(buf, leak);
-        } else {
-            buf = new SimpleLeakAwareByteBuf(buf, leak);
+    protected static ByteBuf toLeakAwareBuffer(ByteBuf buf) {
+        ResourceLeakTracker<ByteBuf> leak = AbstractByteBuf.leakDetector.track(buf);
+        if (leak != null) {
+            if (AbstractByteBuf.leakDetector.isRecordEnabled()) {
+                buf = new AdvancedLeakAwareByteBuf(buf, leak);
+            } else {
+                buf = new SimpleLeakAwareByteBuf(buf, leak);
+            }
         }
+        return buf;
     }
-    return buf;
-}
 ```
 
-`isRecordEnabled()` 的判据是 `(level == ADVANCED || level == PARANOID) && TARGET_RECORDS > 0`（源码：`common/src/main/java/io/netty/util/ResourceLeakDetector.java:275-278`）——所以 `SIMPLE` 拿到的是 `SimpleLeakAwareByteBuf`，它只在 `release()` 减到 0 时 `closeLeak()`，不记录访问栈。
+两个容易记混的点：
 
+- **不 `switch` 等级**。这里先无条件 `track()`，采样与"是否跟踪"的判断都在 `track0()` 内部；`DISABLED` 时 `track()` 返回 `null`，自然不包装。少一次 `getLevel()` 的 volatile 读。
+- **`isRecordEnabled()` 决定包哪种**：`(level == ADVANCED || level == PARANOID) && TARGET_RECORDS > 0`。所以 `SIMPLE` 与 `ADVANCED` 的差别只在包装类，泄漏的"发现机制"完全一样。
 
+`AdvancedLeakAwareByteBuf extends SimpleLeakAwareByteBuf`——不是两个平级的包装类，`Advanced` 只在 `Simple` 之上重写 `touch` / 记录相关方法。派生视图还会被重新包装一次，保证 `slice()` 出去的视图也带着 tracker：
 
-### Leak detection levels
-
-There are currently 4 levels of leak detection:
-
-- `DISABLED` - disables leak detection completely. Not recommended.
-- `SIMPLE` - tells if there is a leak or not for 1% of buffers. Default.
-- `ADVANCED` - tells where the leaked buffer was accessed for 1% of buffers.
-- `PARANOID` - Same with `ADVANCED` except that it's for every single buffer. Useful for automated testing phase. You could fail the build if the build output contains '`LEAK: `'.
-
-You can specify the leak detection level as a JVM option `-Dio.netty.leakDetection.level`
-
-```shell
-java -Dio.netty.leakDetection.level=advanced ...
+```java
+    private SimpleLeakAwareByteBuf newSharedLeakAwareByteBuf(
+            ByteBuf wrapped) {
+        return newLeakAwareByteBuf(wrapped, trackedByteBuf, leak);
+    }
 ```
 
-> [!NOTE]
-> 
-> This property used to be called `io.netty.leakDetectionLevel`.
-
-
+注意第二个参数 `trackedByteBuf`：新包装的"被跟踪对象"仍是**原始 buffer**，而 `wrapped` 是派生的视图。所以 `slice.release()` 减到 0 时，关掉的是原始 buffer 的 leak tracker——这也是"派生视图共享父计数"在泄漏侧的体现。
 
 ### DefaultResourceLeak
 
-`dispose()` / `close()` 的对照见上一节：二者都在抢 `allLeaks.remove(this)`，谁先成功谁决定这个对象算不算泄漏。
+`DefaultResourceLeak` 是一个 `WeakReference` 子类，本身不持有被跟踪对象（否则永远回收不掉）。它靠"还在 `allLeaks` 里"表示"还没被正常释放"。
 
-Creates a new ResourceLeakTracker which is expected to be closed via ResourceLeakTracker.close(Object) when the related resource is deallocated（源码：`common/src/main/java/io/netty/util/ResourceLeakDetector.java:280`）。
-
-`close()` 是"正常释放"的信号：先从 `allLeaks` 移除，再 `clear()`，最后按 `TRACK_CLOSE` 把 head 换成一个标记（或 `null`）。`dispose()` 是 GC 侧的信号——它同样 `allLeaks.remove(this)`，返回 `false` 说明这个对象已经被 `close()` 过了，即**不是**泄漏。
-
-// 源码：common/src/main/java/io/netty/util/ResourceLeakDetector.java:509-523
 ```java
-boolean dispose() {
-    clear();
-    return allLeaks.remove(this);
-}
+        DefaultResourceLeak(
+                Object referent,
+                ReferenceQueue<Object> refQueue,
+                Set<DefaultResourceLeak<?>> allLeaks,
+                Object initialHint) {
+            super(referent, refQueue);
 
-@Override
-public boolean close() {
-    if (allLeaks.remove(this)) {
-        // Call clear so the reference is not even enqueued.
-        clear();
-        headUpdater.set(this, TRACK_CLOSE ? new TraceRecord(true) : null);
-        return true;
-    }
-    return false;
-}
+            assert referent != null;
+
+            this.allLeaks = allLeaks;
+
+            // Store the hash of the tracked object to later assert it in the close(...) method.
+            // It's important that we not store a reference to the referent as this would disallow it from
+            // be collected via the WeakReference.
+            trackedHash = System.identityHashCode(referent);
+            allLeaks.add(this);
+            // Create a new Record so we always have the creation stacktrace included.
+            headUpdater.set(this, initialHint == null ?
+                    new TraceRecord(TraceRecord.BOTTOM) : new TraceRecord(TraceRecord.BOTTOM, initialHint));
+        }
 ```
 
-`SimpleLeakAwareByteBuf` 侧的接入点就是 `release()` 减到 0 的那一刻：
+两个字段值得记：`trackedHash` 只存 `identityHashCode`，为了在 `close` 时校验"关的是不是同一个对象"而不持有引用；`initialHint` 让 tracker 在**创建时**就记一条（例如"由哪个 allocator 分配"），配合后续 `touch` 形成完整链路。
 
-// 源码：buffer/src/main/java/io/netty/buffer/SimpleLeakAwareByteBuf.java:27
+正常释放与 GC 走的两个信号：
+
 ```java
-class SimpleLeakAwareByteBuf extends WrappedByteBuf {
-    @Override
-    public boolean release(int decrement) {
-        if (super.release(decrement)) {
-            closeLeak();
-            return true;
+        boolean dispose() {
+            clear();
+            return allLeaks.remove(this);
         }
-        return false;
-    }
 
-    private void closeLeak() {
-        // Close the ResourceLeakTracker with the tracked ByteBuf as argument. This must be the same that was used when
-        // calling DefaultResourceLeak.track(...).
-        boolean closed = leak.close(trackedByteBuf);
-        assert closed;
-    }
-}
+        @Override
+        public boolean close() {
+            if (allLeaks.remove(this)) {
+                // Call clear so the reference is not even enqueued.
+                clear();
+                headUpdater.set(this, TRACK_CLOSE ? new TraceRecord(true) : null);
+                return true;
+            }
+            return false;
+        }
 ```
 
+两者都在抢 `allLeaks.remove(this)`，谁先成功谁定性：`close()` 成功 → 正常释放，`clear()` 后连引用队列都不会进；`dispose()` 成功 → 说明对象被 GC 掉时还在集合里，**这就是泄漏**。`TRACK_CLOSE` 默认 true，于是 close 之后 head 会被换成一个"关闭标记"，`record0` 因此能识别"已关闭"而不再往里写。
 
+触发 `close()` 的是包装类的 `release`，减到 0 那一刻：
 
-### track
-
-track when newBuffer()
-
-random 1/128 report if level < PARANOID, report and new DefaultResourceLeak
-
-采样间隔默认 128，可用 `-Dio.netty.leakDetection.samplingInterval` 调整（源码：`common/src/main/java/io/netty/util/ResourceLeakDetector.java:51-53`）。
-
-> [!NOTE]
->
-> 4.2 的 `track0` 多了个 `force` 形参，并且**用 `ThreadLocalRandom.current()` 取代了 `PlatformDependent.threadLocalRandom()`**（源码：`ResourceLeakDetector.java:280-289`）。判断条件也从"先排除 DISABLED、再按 ordinal 比较 PARANOID"压成了一个短路表达式：`force || level == PARANOID || (level != DISABLED && 命中采样)`。
-
-// 源码：common/src/main/java/io/netty/util/ResourceLeakDetector.java:280-289
 ```java
-private DefaultResourceLeak<T> track0(T obj, boolean force) {
-    Level level = ResourceLeakDetector.level;
-    if (force ||
-            level == Level.PARANOID ||
-            (level != Level.DISABLED && ThreadLocalRandom.current().nextInt(samplingInterval) == 0)) {
-        reportLeak();
-        return new DefaultResourceLeak<>(obj, refQueue, allLeaks, getInitialHint(resourceType));
+    public boolean release() {
+        try {
+            if (super.release()) {
+                closeLeak();
+                return true;
+            }
+            return false;
+        } catch (IllegalReferenceCountException irce) {
+            ThrowableUtil.addSuppressed(irce, leak.getCloseStackTraceIfAny());
+            throw irce;
+        }
     }
-    return null;
-}
 ```
 
-#### reportLeak
+`catch` 分支是 4.2 的加分项：如果计数异常恰好发生在"已经 close 过"的对象上，就把 close 时的栈作为 suppressed 挂上去——否则你只看到"release 过头"，看不到第一次释放发生在哪。
 
-从 `refQueue` 里捞出所有已被 GC 的 `DefaultResourceLeak`：`dispose()` 返回 `true` 表示它还在 `allLeaks` 里（即从未被 `close()`）→ 判定为泄漏，取报告去重后输出。
+### Report
 
-// 源码：common/src/main/java/io/netty/util/ResourceLeakDetector.java:307-345
+报告时机是"下次分配"——`track0` 命中采样时先 `reportLeak()` 再建新 tracker，这就是"泄漏不是实时发现，而是下一次分配时翻旧账"的原因。
+
 ```java
-protected boolean needReport() {
-    return logger.isErrorEnabled();
-}
-
-private void reportLeak() {
-    if (!needReport()) {
-        clearRefQueue();
-        return;
-    }
-
-    // Detect and report previous leaks.
-    for (;;) {
-        DefaultResourceLeak<?> ref = (DefaultResourceLeak<?>) refQueue.poll();
-        if (ref == null) {
-            break;
+    private void reportLeak() {
+        boolean report = needReport();
+        if (!report && leakListener == null) {
+            clearRefQueue();
+            return;
         }
 
-        if (!ref.dispose()) {
-            continue;
-        }
+        // Detect and report previous leaks.
+        for (;;) {
+            DefaultResourceLeak<?> ref = (DefaultResourceLeak<?>) refQueue.poll();
+            if (ref == null) {
+                break;
+            }
 
-        String records = ref.getReportAndClearRecords();
-        if (reportedLeaks.add(records)) {
-            if (records.isEmpty()) {
-                reportUntracedLeak(resourceType);
-            } else {
-                reportTracedLeak(resourceType, records);
+            if (!ref.dispose()) {
+                continue;
+            }
+
+            String records = ref.getReportAndClearRecords();
+            if (report && reportedLeaks.add(records)) {
+                if (records.isEmpty()) {
+                    reportUntracedLeak(resourceType);
+                } else {
+                    reportTracedLeak(resourceType, records);
+                }
             }
 
             LeakListener listener = leakListener;
@@ -1154,99 +1242,92 @@ private void reportLeak() {
             }
         }
     }
-}
 ```
 
-三处与 4.1 的差异值得记一下：① 报告文本不再由 `ref.toString()` 生成，而是 `getReportAndClearRecords()`（取值即清空）；② 去重容器是 `Set<String> reportedLeaks` 的 `add()`，不再是 `ConcurrentMap.putIfAbsent`；③ 新增了 `LeakListener` 回调，可以在不读日志的情况下接住泄漏。
+三点：
 
-dispose if reference still in allLeaks after clear ByteBuf
+- **从 `refQueue` 捞**：被回收的 tracker 会进 `ReferenceQueue`，能捞到就说明"对象被 GC 了但 tracker 还在 `allLeaks`"；
+- **`dispose()` 返回 `false` 就跳过**：说明这个对象其实被 `close()` 过，只是 tracker 还没来得及清；
+- **去重靠 `Set<String> reportedLeaks`**（`ConcurrentHashMap.newKeySet()`）：同一个栈重复泄漏只报一次，否则一条循环里的泄漏能刷满日志。
+- **`LeakListener` 是 4.2 的新口子**：注册一个监听器，就能在不解析日志的情况下把泄漏接进监控——这解释了为什么 `!report && leakListener == null` 才走 `clearRefQueue()`：只要有人听，就必须解析，不能清空丢弃。
+
+报告文本由 `getReportAndClearRecords()` 生成（取值即清空，避免同一条栈被重复收集），这也是它与"直接 `toString()`"的区别。
+
+### Record
+
+访问栈不是链表无限增长，而是一个固定深度的概率栈：
+
 ```java
-boolean dispose() {
-    // Clears this reference object. 
-    clear();
-    return allLeaks.remove(this);
-}
-```
-
-
-#### record
-
-This method works by exponentially backing off as more records are present in the stack. 
-Each record has a 1 / 2^n chance of dropping the top most record and replacing it with itself. This has a number of convenient properties:
-
-- The current record is always recorded. This is due to the compare and swap dropping the top most record, rather than the to-be-pushed record.
-- The very last access will always be recorded. This comes as a property of 1.
-- It is possible to retain more records than the target, based upon the probability distribution.
-- It is easy to keep a precise record of the number of elements in the stack, since each element has to know how tall the stack is.
-
-In this particular implementation, there are also some advantages. A thread local random is used to decide if something should be recorded. 
-This means that if there is a deterministic access pattern, it is now possible to see what other accesses occur, rather than always dropping them. 
-Second, after TARGET_RECORDS accesses, backoff occurs. This matches typical access patterns, where there are either a high number of accesses (i.e. a cached buffer), or low (an ephemeral buffer), but not many in between. 
-The use of atomics avoids serializing a high number of accesses, when most of the records will be thrown away. 
-High contention only happens when there are very few existing records, which is only likely when the object isn't shared! If this is a problem, the loop can be aborted and the record dropped, because another thread won the race.
-
-// 源码：common/src/main/java/io/netty/util/ResourceLeakDetector.java:478-507
-```java
-private void record0(Object hint) {
-    // Check TARGET_RECORDS > 0 here to avoid similar check before remove from and add to lastRecords
-    if (TARGET_RECORDS > 0) {
-        TraceRecord oldHead;
-        TraceRecord prevHead;
-        TraceRecord newHead;
-        boolean dropped;
-        do {
-            if ((prevHead = oldHead = headUpdater.get(this)) == null ||
-                    oldHead.pos == TraceRecord.CLOSE_MARK_POS) {
-                // already closed.
-                return;
-            }
-            final int numElements = oldHead.pos + 1;
-            if (numElements >= TARGET_RECORDS) {
-                final int backOffFactor = Math.min(numElements - TARGET_RECORDS, 30);
-                dropped = ThreadLocalRandom.current().nextInt(1 << backOffFactor) != 0;
+        private void record0(Object hint) {
+            // Check TARGET_RECORDS > 0 here to avoid similar check before remove from and add to lastRecords
+            if (TARGET_RECORDS > 0) {
+                TraceRecord oldHead;
+                TraceRecord prevHead;
+                TraceRecord newHead;
+                boolean dropped;
+                do {
+                    if ((prevHead = oldHead = headUpdater.get(this)) == null ||
+                            oldHead.pos == TraceRecord.CLOSE_MARK_POS) {
+                        // already closed.
+                        return;
+                    }
+                    final int numElements = oldHead.pos + 1;
+                    if (numElements >= TARGET_RECORDS) {
+                        final int backOffFactor = Math.min(numElements - TARGET_RECORDS, 30);
+                        dropped = ThreadLocalRandom.current().nextInt(1 << backOffFactor) != 0;
+                        if (dropped) {
+                            prevHead = oldHead.next;
+                        }
+                    } else {
+                        dropped = false;
+                    }
+                    newHead = hint != null ? new TraceRecord(prevHead, hint) : new TraceRecord(prevHead);
+                } while (!headUpdater.compareAndSet(this, oldHead, newHead));
                 if (dropped) {
-                    prevHead = oldHead.next;
+                    droppedRecordsUpdater.incrementAndGet(this);
                 }
-            } else {
-                dropped = false;
             }
-            newHead = hint != null ? new TraceRecord(prevHead, hint) : new TraceRecord(prevHead);
-        } while (!headUpdater.compareAndSet(this, oldHead, newHead));
-        if (dropped) {
-            droppedRecordsUpdater.incrementAndGet(this);
         }
-    }
-}
 ```
 
-`TARGET_RECORDS` 默认 4（`-Dio.netty.leakDetection.targetRecords`，源码：`ResourceLeakDetector.java:48-49`）。两处与 4.1 的差异：类名 `Record` → `TraceRecord`；"已关闭"的判断从只看 `head == null` 扩成 `head == null || head.pos == TraceRecord.CLOSE_MARK_POS`——这样即使开了 `TRACK_CLOSE`（close 后 head 被置为标记而非 null），`record0` 也不会往一个已关闭的 tracker 上继续 push。
+规则：
 
+- 栈没满（`numElements < TARGET_RECORDS`）时，每条访问都记；
+- 满了之后，第 n 条记录有 `1 / 2^(n - TARGET_RECORDS)` 的概率被丢弃，越新的记录越容易被保留——所以**最后一次访问几乎一定在报告里**；
+- 用 `ThreadLocalRandom` 而不是"确定性地丢弃最旧的"，是为了让固定访问模式也能抽样出"别的访问点"，而不是永远只看到循环里的那一条；
+- `droppedRecords` 单独累计，报告里会写"丢了多少条"，方便判断栈是否被稀释。
 
+`TraceRecord` 是 4.2 的类名（不是 `Record`），它靠两个哨兵位置区分链表状态：
+
+```java
+    private static class TraceRecord extends Throwable {
+        private static final long serialVersionUID = 6065153674892850720L;
+        public static final int BOTTOM_POS = -1;
+        public static final int CLOSE_MARK_POS = -2;
+```
+
+`BOTTOM_POS` 是链尾（创建栈），`CLOSE_MARK_POS` 是"已 close"的标记。有了后者，`record0` 才能用一次 `pos` 比较就拒绝"往已关闭的 tracker 上继续写"——这是 `TRACK_CLOSE` 打开后必须有的配套判断。
 
 ### Best Practices
 
-- Run your unit tests and integration tests at `PARANOID` leak detection level, as well as at `SIMPLE` level.
-- Canary your application before rolling out to the entire cluster at `SIMPLE` level for a reasonably long time to see if there's a leak.
-- If there is a leak, canary again at `ADVANCED` level to get some hints about where the leak is coming from.
-- Do not deploy an application with a leak to the entire cluster.
-
-
-> [!TIP]
-> 
-> Instead of wrapping your unit tests with `try-finally` blocks to release all buffers, you can use `ReferenceCountUtil.releaseLater()` utility method.
-
-
-
+- **单测 / 集成测试跑 `PARANOID`**，同时保留一轮 `SIMPLE`：前者抓全部，后者抓"在生产配置下也能抓到"的那部分。
+- **灰度期用 `SIMPLE` 跑够长时间**，别指望压测几分钟就暴露——泄漏往往是低频分支。
+- **确认有泄漏后升 `ADVANCED`** 复现，拿访问栈定位；再不行就 `PARANOID` 圈定具体 buffer。
+- **不要带着已知泄漏上全量**；`-Dio.netty.leakDetection.level` 是排障工具，不是长期配置。
+- 测试代码里可以用 `ReferenceCountUtil.releaseLater(msg)` 代替手写 `try-finally`：它把释放登记到 `ThreadDeathWatcher`，**调用线程结束时**才 release。这个方法是 `@Deprecated` 的——它会推迟释放、放大内存占用，只适合单测里的一次性对象。
 
 ## Links
 
 - [Netty](/docs/CS/Framework/Netty/Netty.md)
 - [Memory Pool](/docs/CS/Framework/Netty/memory.md)
-- [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)
 - [Channel](/docs/CS/Framework/Netty/Channel.md)
+- [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)
+- [Codec](/docs/CS/Framework/Netty/Codec.md)
+- [Transport](/docs/CS/Framework/Netty/Transport.md)
 
 ## References
 
 1. [Reference counted objects](https://netty.io/wiki/reference-counted-objects.html)
 2. [ByteBuf (Netty API Reference)](https://netty.io/4.2/api/io/netty/buffer/ByteBuf.html)
 3. [RefCnt (Netty API Reference)](https://netty.io/4.2/api/io/netty/util/internal/RefCnt.html)
+4. [ResourceLeakDetector (Netty API Reference)](https://netty.io/4.2/api/io/netty/util/ResourceLeakDetector.html)

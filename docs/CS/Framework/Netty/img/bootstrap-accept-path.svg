@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="492" viewBox="0 0 700 492" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="492" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="492" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>一条接入连接的诞生 · accept 之后的三段</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="492" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">一条接入连接的诞生 · accept 之后的三段</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">bind 只是把监听挂上去；真正的 child Channel 要在 accept 之后才被创建、装配、注册</text>
+
+  <text x="40" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">① Boss 线程：accept 出一个还没注册的 child</text>
+  <g filter="url(#rough)"><rect x="40" y="88" width="300" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="40.8" y="88" width="3.6" height="62" rx="1.8" fill="#7A7264" opacity="0.85"/></g>
+  <text x="58" y="110" font-size="12" fill="#33302B" font-weight="600">doReadMessages</text>
+  <text x="58" y="128" font-size="11" fill="#4A4640">accept(2) 得到 SocketChannel</text>
+  <text x="58" y="143" font-size="11" fill="#4A4640">包成 NioSocketChannel(this, ch)</text>
+  <text x="352" y="119" font-size="13" fill="#7A7264" text-anchor="middle">→</text>
+  <g filter="url(#rough)"><rect x="360" y="88" width="300" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="360.8" y="88" width="3.6" height="62" rx="1.8" fill="#7A7264" opacity="0.85"/></g>
+  <text x="378" y="110" font-size="12" fill="#33302B" font-weight="600">fireChannelRead(child)</text>
+  <text x="378" y="128" font-size="11" fill="#4A4640">沿服务端 pipeline 往后传</text>
+  <text x="378" y="143" font-size="11" fill="#4A4640">终点是 ServerBootstrapAcceptor</text>
+
+  <text x="40" y="168" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">② 仍在 Boss 线程：三条 set 动作把 child 装配好</text>
+  <g filter="url(#rough)"><rect x="40" y="178" width="193.3" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="41" y="178" width="191.3" height="2.6" rx="1.3" fill="url(#bar0)"/></g>
+  <text x="58" y="202" font-size="12" fill="#33302B" font-weight="600">addLast(childHandler)</text>
+  <text x="58" y="220" font-size="11" fill="#4A4640">所有 child 共用这一实例</text>
+  <text x="58" y="235" font-size="11" fill="#4A4640">通常就是 ChannelInitializer</text>
+  <g filter="url(#rough)"><rect x="253.3" y="178" width="193.3" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="254.3" y="178" width="191.3" height="2.6" rx="1.3" fill="url(#bar0)"/></g>
+  <text x="271" y="202" font-size="12" fill="#33302B" font-weight="600">setChannelOptions</text>
+  <text x="271" y="220" font-size="11" fill="#4A4640">childOption 此刻才落地</text>
+  <text x="271" y="235" font-size="11" fill="#4A4640">抛异常立即 forceClose</text>
+  <g filter="url(#rough)"><rect x="466.6" y="178" width="193.3" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="467.6" y="178" width="191.3" height="2.6" rx="1.3" fill="url(#bar0)"/></g>
+  <text x="484" y="202" font-size="12" fill="#33302B" font-weight="600">childGroup.register</text>
+  <text x="484" y="220" font-size="11" fill="#4A4640">从 Worker 里挑一个 loop</text>
+  <text x="484" y="235" font-size="11" fill="#4A4640">注册失败也 forceClose</text>
+
+  <text x="40" y="262" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">③ Worker 线程：handlerAdded 才是用户代码第一次执行</text>
+  <g filter="url(#rough)"><rect x="40" y="272" width="193.3" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="41" y="272" width="191.3" height="2.6" rx="1.3" fill="url(#bar1)"/></g>
+  <text x="58" y="296" font-size="12" fill="#33302B" font-weight="600">handlerAdded</text>
+  <text x="58" y="314" font-size="11" fill="#4A4640">child.isRegistered() 为真</text>
+  <text x="58" y="329" font-size="11" fill="#4A4640">当场调用 initChannel(ch)</text>
+  <g filter="url(#rough)"><rect x="253.3" y="272" width="193.3" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="254.3" y="272" width="191.3" height="2.6" rx="1.3" fill="url(#bar1)"/></g>
+  <text x="271" y="296" font-size="12" fill="#33302B" font-weight="600">initChannel(ch)</text>
+  <text x="271" y="314" font-size="11" fill="#4A4640">用户 handler 在此 addLast</text>
+  <text x="271" y="329" font-size="11" fill="#4A4640">finally 里把 Initializer 移出</text>
+  <g filter="url(#rough)"><rect x="466.6" y="272" width="193.3" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="467.6" y="272" width="191.3" height="2.6" rx="1.3" fill="url(#bar1)"/></g>
+  <text x="484" y="296" font-size="12" fill="#33302B" font-weight="600">fireChannelActive</text>
+  <text x="484" y="314" font-size="11" fill="#4A4640">autoRead 默认 true，顺势</text>
+  <text x="484" y="329" font-size="11" fill="#4A4640">登记 OP_READ 开始收数据</text>
+
+  <g filter="url(#rough)"><rect x="32" y="344" width="636" height="62" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="345" width="3" height="60" rx="1.5" fill="#B5432E" opacity="0.75"/></g>
+  <text x="56" y="364" font-size="10.5" fill="#4A4640">失败分支：childOption 设置抛异常、childGroup.register 失败，都走 forceClose(child)，不留半开状态。</text>
+  <text x="56" y="381" font-size="10.5" fill="#4A4640">exceptionCaught：先把服务端 autoRead 关掉，1 秒后恢复，再继续把异常往下抛（issue 1328）。</text>
+
+  <g filter="url(#rough)"><rect x="32" y="414" width="636" height="60" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="415" width="3" height="58" rx="1.5" fill="#2F6690"/></g>
+  <text x="56" y="434" font-size="10.5" fill="#4A4640">读法：①② 都在 Boss 线程，③ 已在 Worker 线程；线程边界正好落在 childGroup.register 这一步。</text>
+  <text x="56" y="451" font-size="10.5" fill="#4A4640">打假：childHandler 不在 bind 时挂；它先由 Acceptor 持有，accept 之后才 addLast 到子 Channel。</text>
+</svg>

@@ -1,102 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="595" viewBox="0 0 680 595" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="595" viewBox="0 0 680 595" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="680" height="595" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="680" height="595" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
   <title>读靠先不读，写靠排队 · 两条路都不丢一条消息</title>
-  <rect x="0" y="0" width="680" height="595" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="595" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">读靠先不读，写靠排队 · 两条路都不丢一条消息</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">限速的手段是延迟：入站让内核先攒着，出站把消息存进 ToSend 等到达时刻</text>
-  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">channelRead · 入站</text>
-  <text x="347" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">write · 出站</text>
-  <rect x="40" y="88" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="0" y="0" width="680" height="595" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">读靠先不读，写靠排队 · 两条路都不丢一条消息</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">限速的手段是延迟：入站让内核先攒着，出站把消息存进 ToSend 等到达时刻</text>
+  <text x="40" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">channelRead · 入站</text>
+  <text x="347" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">write · 出站</text>
+  <g filter="url(#rough)"><rect x="40" y="88" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp1"><rect x="40" y="88" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="40.8" y="88" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
-  <rect x="313" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(315.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="186" y="108" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">先量这一次多大</text>
-  <text x="186" y="122" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">只认 ByteBuf / Holder / FileRegion</text>
-  <text x="186" y="136" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">其它类型返回 -1，等于完全不限速</text>
-  <rect x="347" y="88" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="40.8" y="88" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp1)"/></g>
+  <g filter="url(#rough)"><rect x="313" y="94" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(315.3,96.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/></g><g filter="url(#rough)"><circle cx="12" cy="12" r="2.3"/></g></g>
+  <text x="186" y="108" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">先量这一次多大</text>
+  <text x="186" y="122" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">只认 ByteBuf / Holder / FileRegion</text>
+  <text x="186" y="136" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">其它类型返回 -1，等于完全不限速</text>
+  <g filter="url(#rough)"><rect x="347" y="88" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp2"><rect x="347" y="88" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="347.8" y="88" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
-  <rect x="620" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="494" y="115" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">writeTimeToWait(size, ...)</text>
-  <text x="494" y="129" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">与读方向完全对称，只是换计数器</text>
-  <path d="M186.5 150 L186.5 168" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M493.5 150 L493.5 168" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="40" y="166" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="347.8" y="88" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp2)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="94" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,96.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/></g><g filter="url(#rough)"><circle cx="12" cy="12" r="2.3"/></g></g>
+  <text x="494" y="115" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">writeTimeToWait(size, ...)</text>
+  <text x="494" y="129" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">与读方向完全对称，只是换计数器</text>
+  <g filter="url(#rough)"><path d="M186.5 150 L186.5 168" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><path d="M493.5 150 L493.5 168" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><rect x="40" y="166" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp3"><rect x="40" y="166" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="40.8" y="166" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp3)"/>
-  <rect x="313" y="172" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(315.3,174.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="186" y="193" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">readTimeToWait(size, ...)</text>
-  <text x="186" y="207" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">算出这一批还要等几毫秒</text>
-  <rect x="347" y="166" width="293" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <g filter="url(#rough)"><rect x="40.8" y="166" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp3)"/></g>
+  <g filter="url(#rough)"><rect x="313" y="172" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(315.3,174.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/></g><g filter="url(#rough)"><circle cx="12" cy="12" r="2.3"/></g></g>
+  <text x="186" y="193" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">readTimeToWait(size, ...)</text>
+  <text x="186" y="207" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">算出这一批还要等几毫秒</text>
+  <g filter="url(#rough)"><rect x="347" y="166" width="293" height="62" rx="9.5" fill="url(#cardG)" stroke="#EDE4D0" stroke-width="1.5" filter="url(#sh)"/></g>
   <clipPath id="cp4"><rect x="347" y="166" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="347.8" y="166" width="3.6" height="62" fill="#3E82F7" opacity="0.85" clip-path="url(#cp4)"/>
-  <rect x="620" y="172" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,174.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="494" y="193" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">wait ≥ 10ms → submitWrite</text>
-  <text x="494" y="207" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">进 ToSend 队列，排一个定时任务</text>
-  <path d="M186.5 228 L186.5 246" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M493.5 228 L493.5 246" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="40" y="244" width="293" height="62" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <g filter="url(#rough)"><rect x="347.8" y="166" width="3.6" height="62" fill="#2F6690" opacity="0.85" clip-path="url(#cp4)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="172" width="14" height="14" rx="4.2" fill="#2F6690" fill-opacity="0.10" stroke="#2F6690" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,174.3) scale(0.392)" fill="none" stroke="#2F6690" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="494" y="193" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">wait ≥ 10ms → submitWrite</text>
+  <text x="494" y="207" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">进 ToSend 队列，排一个定时任务</text>
+  <g filter="url(#rough)"><path d="M186.5 228 L186.5 246" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><path d="M493.5 228 L493.5 246" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><rect x="40" y="244" width="293" height="62" rx="9.5" fill="url(#cardG)" stroke="#EDE4D0" stroke-width="1.5" filter="url(#sh)"/></g>
   <clipPath id="cp5"><rect x="40" y="244" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="40.8" y="244" width="3.6" height="62" fill="#3E82F7" opacity="0.85" clip-path="url(#cp5)"/>
-  <rect x="313" y="250" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(315.3,252.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M9.2 6.5h11M9.2 12h11M9.2 17.5h11"/><path d="M4.4 6.5h.1M4.4 12h.1M4.4 17.5h.1"/></g>
-  <text x="186" y="264" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">wait ≥ 10ms 才动手</text>
-  <text x="186" y="278" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">config.setAutoRead(false)</text>
-  <text x="186" y="292" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">内核已就绪的数据不再读上来</text>
-  <rect x="347" y="244" width="293" height="62" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="40.8" y="244" width="3.6" height="62" fill="#2F6690" opacity="0.85" clip-path="url(#cp5)"/></g>
+  <g filter="url(#rough)"><rect x="313" y="250" width="14" height="14" rx="4.2" fill="#2F6690" fill-opacity="0.10" stroke="#2F6690" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(315.3,252.3) scale(0.392)" fill="none" stroke="#2F6690" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M9.2 6.5h11M9.2 12h11M9.2 17.5h11"/></g><g filter="url(#rough)"><path d="M4.4 6.5h.1M4.4 12h.1M4.4 17.5h.1"/></g></g>
+  <text x="186" y="264" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">wait ≥ 10ms 才动手</text>
+  <text x="186" y="278" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">config.setAutoRead(false)</text>
+  <text x="186" y="292" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">内核已就绪的数据不再读上来</text>
+  <g filter="url(#rough)"><rect x="347" y="244" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#EAD8B4" stroke-width="1.5" /></g>
   <clipPath id="cp6"><rect x="347" y="244" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="347.8" y="244" width="3.6" height="62" fill="#B8770F" opacity="0.85" clip-path="url(#cp6)"/>
-  <rect x="620" y="250" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,252.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
-  <text x="494" y="271" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">wait = 0 也要进队列</text>
-  <text x="494" y="285" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">前面还有消息在排，插队就乱序</text>
-  <path d="M186.5 306 L186.5 324" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M493.5 306 L493.5 324" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="40" y="322" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="347.8" y="244" width="3.6" height="62" fill="#A8741C" opacity="0.85" clip-path="url(#cp6)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="250" width="14" height="14" rx="4.2" fill="#A8741C" fill-opacity="0.10" stroke="#A8741C" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,252.3) scale(0.392)" fill="none" stroke="#A8741C" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M12 4.2l8.6 15.2H3.4z"/></g><g filter="url(#rough)"><path d="M12 10v4.4M12 17.2v.1"/></g></g>
+  <text x="494" y="271" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">wait = 0 也要进队列</text>
+  <text x="494" y="285" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">前面还有消息在排，插队就乱序</text>
+  <g filter="url(#rough)"><path d="M186.5 306 L186.5 324" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><path d="M493.5 306 L493.5 324" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><rect x="40" y="322" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp7"><rect x="40" y="322" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="40.8" y="322" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp7)"/>
-  <rect x="313" y="328" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(315.3,330.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="186" y="342" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">到点再把读打开</text>
-  <text x="186" y="356" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">ReopenReadTimerTask 缓存在 channel 上复用</text>
-  <text x="186" y="370" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">setAutoRead(true) + channel.read()</text>
-  <rect x="347" y="322" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="40.8" y="322" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp7)"/></g>
+  <g filter="url(#rough)"><rect x="313" y="328" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(315.3,330.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/></g><g filter="url(#rough)"><circle cx="12" cy="12" r="2.3"/></g></g>
+  <text x="186" y="342" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">到点再把读打开</text>
+  <text x="186" y="356" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">ReopenReadTimerTask 缓存在 channel 上复用</text>
+  <text x="186" y="370" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">setAutoRead(true) + channel.read()</text>
+  <g filter="url(#rough)"><rect x="347" y="322" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp8"><rect x="347" y="322" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="347.8" y="322" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp8)"/>
-  <rect x="620" y="328" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,330.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="494" y="349" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">sendAllValid 批量放行</text>
-  <text x="494" y="363" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">到期的逐个 ctx.write，最后统一 flush</text>
-  <text x="40" y="406" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">读限速的底气不在 Netty 里</text>
-  <rect x="40" y="416" width="600" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="347.8" y="322" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp8)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="328" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,330.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="494" y="349" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">sendAllValid 批量放行</text>
+  <text x="494" y="363" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">到期的逐个 ctx.write，最后统一 flush</text>
+  <text x="40" y="406" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">读限速的底气不在 Netty 里</text>
+  <g filter="url(#rough)"><rect x="40" y="416" width="600" height="66" rx="9.5" fill="#FFFDF6" stroke="#EAD8B4" stroke-width="1.5" /></g>
   <clipPath id="cp9"><rect x="40" y="416" width="600" height="66" rx="9.5"/></clipPath>
-  <rect x="40.8" y="416" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp9)"/>
-  <rect x="620" y="422" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,424.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
-  <text x="340" y="438" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">关掉自动读，压力交给 TCP 接收窗口</text>
-  <text x="340" y="452" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">读慢了窗口就小，对端自然发慢；中间有大缓冲代理时这条反压链会被拉长，甚至失效</text>
-  <text x="340" y="466" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">所以读限速只对「对端肯配合窗口」的直连有意义，写限速才是真正在本进程内截流</text>
+  <g filter="url(#rough)"><rect x="40.8" y="416" width="3.6" height="66" fill="#A8741C" opacity="0.85" clip-path="url(#cp9)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="422" width="14" height="14" rx="4.2" fill="#A8741C" fill-opacity="0.10" stroke="#A8741C" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,424.3) scale(0.392)" fill="none" stroke="#A8741C" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M12 4.2l8.6 15.2H3.4z"/></g><g filter="url(#rough)"><path d="M12 10v4.4M12 17.2v.1"/></g></g>
+  <text x="340" y="438" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">关掉自动读，压力交给 TCP 接收窗口</text>
+  <text x="340" y="452" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">读慢了窗口就小，对端自然发慢；中间有大缓冲代理时这条反压链会被拉长，甚至失效</text>
+  <text x="340" y="466" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">所以读限速只对「对端肯配合窗口」的直连有意义，写限速才是真正在本进程内截流</text>
   <defs>
     <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </radialGradient>
     <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
     </pattern>
     <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0" stop-color="#FFFDF6"/>
       <stop offset="1" stop-color="#FAFCFF"/>
     </linearGradient>
     <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
@@ -104,45 +105,58 @@
       <stop offset="1" stop-color="#EDF2FA"/>
     </linearGradient>
     <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
     </linearGradient>
     <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2F6690" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+      <stop offset="0" stop-color="#A8741C" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A8741C" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A8741C" stop-opacity="0"/>
     </linearGradient>
     <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
     </filter>
     <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
   </defs>
-  <rect x="32" y="504" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="505" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,516.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="528" font-size="10.5" fill="#5A6575">读法：左列入站的落点是「关自动读 + 定时重开」，右列出站的落点是「进队列 + 定时放行」。</text>
-  <text x="82" y="545" font-size="10.5" fill="#5A6575">打假：wait == 0 也走 submitWrite——不是为了限速，而是为了保住写顺序，快路径只在队列为空时成立。</text>
-  <text x="82" y="562" font-size="10.5" fill="#5A6575">补：两个方向都先算 wait 再决定动不动手，10ms 以下的等待被直接忽略，不起定时任务。</text>
+  <g filter="url(#rough)"><rect x="32" y="504" width="616" height="75" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="505" width="3" height="73" rx="1.5" fill="#2F6690"/></g>
+  <g transform="translate(57.5,516.5) scale(0.625)" fill="none" stroke="#2F6690" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><g filter="url(#rough)"><circle cx="12" cy="12" r="8.2"/></g><g filter="url(#rough)"><path d="M12 11v5.2M12 8.1v.1"/></g></g>
+  <text x="82" y="528" font-size="10.5" fill="#4A4640">读法：左列入站的落点是「关自动读 + 定时重开」，右列出站的落点是「进队列 + 定时放行」。</text>
+  <text x="82" y="545" font-size="10.5" fill="#4A4640">打假：wait == 0 也走 submitWrite——不是为了限速，而是为了保住写顺序，快路径只在队列为空时成立。</text>
+  <text x="82" y="562" font-size="10.5" fill="#4A4640">补：两个方向都先算 wait 再决定动不动手，10ms 以下的等待被直接忽略，不起定时任务。</text>
 </svg>

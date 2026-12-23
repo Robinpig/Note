@@ -1,595 +1,351 @@
 ## Introduction
 
-Netty 的 I/O 操作全是异步的：`bind` / `connect` / `write` 立刻返回一个「结果占位符」，真正的完成状态稍后由 EventLoop 线程写入。这个占位符就是 Future，Netty 在它之上做了两件事——补齐 JDK Future 的短板，以及把「读结果」和「写结果」拆成两个接口。
+Netty 的 I/O 全是异步的：`bind` / `connect` / `write` 立刻返回一个「结果占位符」，真正的完成状态稍后由 EventLoop 线程写入。这个占位符就是 Future，Netty 在它之上做了两件事——补齐 JDK `Future` 的短板，以及把「读结果」和「写结果」拆成两个接口。
 
-`java.util.concurrent.Future` 只能阻塞在 `get()` 上，既无法区分「完成但失败」与「被取消」，也无法在完成时自动触发回调。Netty 的 `Future` 因此增加 `isSuccess()` / `cause()` 表达三态结果，并用 `addListener` 把等待变成非阻塞注册，避免业务线程 park 在 EventLoop 上（`checkDeadLock()` 甚至会主动拒绝在 loop 内 await）。
+`java.util.concurrent.Future` 只能阻塞在 `get()` 上，既无法区分「完成但失败」与「被取消」，也无法在完成时自动触发回调。Netty 的 `Future` 因此加了 `isSuccess()` / `cause()` 表达三态结果，并用 `addListener` 把「等」变成「注册」，避免业务线程 park 在 EventLoop 上。
 
-可写的另一半交给 `Promise`：只有它提供 `setSuccess` / `setFailure`，因此 transport 内部用它写结果，而暴露给用户的 API 一律声明成只读的 `Future`，用户无法伪造完成状态。`ChannelFuture` / `ChannelPromise` 则是这对接口在 channel 维度的特化，额外携带 `channel()` 上下文。
+可写的另一半交给 `Promise`：只有它提供 `setSuccess` / `setFailure`。所以 transport 内部用 `Promise` 写结果，对外 API 一律声明成只读的 `Future`——用户拿不到写入口，也就伪造不了完成状态。
 
-按下面顺序读：先看 Future Hierarchy 的类型谱系，再看接口层（`Future` → `ChannelFuture`、`Promise` → `ChannelPromise`），最后看实现层（`AbstractFuture` → `DefaultPromise` → `DefaultChannelPromise`）。
+阅读顺序：先看清接口分工，再看实现类怎么用**一个字段**表达全部状态，然后是监听器通知的两条路径（同步回调与投递），最后是阻塞等待与 `ChannelPromise` 的差异。
 
-## Future Hierarchy
+## Future and Promise
 
-![Future](img/Future.png)
+### Read Side and Write Side
 
+三个接口一层套一层：
 
+| 接口 | 能力 | 谁用 |
+| :--- | :--- | :--- |
+| `Future<V>` | 只读：状态、原因、监听器、阻塞等待 | 所有调用方 |
+| `Promise<V>` | 只读 + `setSuccess` / `setFailure` / `setUncancellable` | transport 内部 |
+| `ChannelFuture` / `ChannelPromise` | 上面两者 + `channel()` | channel 相关操作 |
 
-## Future
+`Promise` 有一个容易被忽略的方法 `setUncancellable()`：它把状态从 `null` 改成 `UNCANCELLABLE`，**从此 `cancel()` 再也换不动它**，但 `isDone()` 仍然是 `false`。用途是「这条操作已经开始执行，取消已经没有意义，但我还没结果」——典型是 `write` 已经交给内核。
 
-```java
-/**
- * The result of an asynchronous operation.
- */
-@SuppressWarnings("ClassNameSameAsAncestorName")
-public interface Future<V> extends java.util.concurrent.Future<V> {
+### Listeners
 
-    //Returns {@code true} if and only if the I/O operation was completed successfully.
-    boolean isSuccess();
+`Future` 的监听器全部是 `GenericFutureListener`，`operationComplete(Future)` 是唯一回调。两种常见写法：`future.addListener(ChannelFutureListener.CLOSE)` 直接把常量挂上去，或者 `future.addListener(f -> { if (!f.isSuccess()) log.warn("failed", f.cause()); })` 写成 lambda。
 
-    //returns {@code true} if and only if the operation can be cancelled via {@link #cancel(boolean)}.
-    boolean isCancellable();
-
-    //Returns the cause of the failed I/O operation if the I/O operation has failed.
-    Throwable cause();
-
-    /**
-     * Adds the specified listener to this future.  The
-     * specified listener is notified when this future is
-     * {@linkplain #isDone() done}.  If this future is already
-     * completed, the specified listener is notified immediately.
-     */
-    Future<V> addListener(GenericFutureListener<? extends Future<? super V>> listener);
-
-    /**
-     * Adds the specified listeners to this future.  The
-     * specified listeners are notified when this future is
-     * {@linkplain #isDone() done}.  If this future is already
-     * completed, the specified listeners are notified immediately.
-     */
-    Future<V> addListeners(GenericFutureListener<? extends Future<? super V>>... listeners);
-
-    /**
-     * Removes the first occurrence of the specified listener from this future.
-     * The specified listener is no longer notified when this
-     * future is {@linkplain #isDone() done}.  If the specified
-     * listener is not associated with this future, this method
-     * does nothing and returns silently.
-     */
-    Future<V> removeListener(GenericFutureListener<? extends Future<? super V>> listener);
-
-    /**
-     * Removes the first occurrence for each of the listeners from this future.
-     * The specified listeners are no longer notified when this
-     * future is {@linkplain #isDone() done}.  If the specified
-     * listeners are not associated with this future, this method
-     * does nothing and returns silently.
-     */
-    Future<V> removeListeners(GenericFutureListener<? extends Future<? super V>>... listeners);
-
-    /**
-     * Waits for this future until it is done, and rethrows the cause of the failure if this future
-     * failed.
-     */
-    Future<V> sync() throws InterruptedException;
-
-    //Waits for this future until it is done, and rethrows the cause of the failure if this future failed.
-    Future<V> syncUninterruptibly();
-
-    //Waits for this future to be completed.
-    Future<V> await() throws InterruptedException;
-
-    /**
-     * Waits for this future to be completed without
-     * interruption.  This method catches an {@link InterruptedException} and
-     * discards it silently.
-     */
-    Future<V> awaitUninterruptibly();
-
-    //Waits for this future to be completed within the specified time limit.
-    boolean await(long timeout, TimeUnit unit) throws InterruptedException;
-
-    //Waits for this future to be completed within the specified time limit.
-    boolean await(long timeoutMillis) throws InterruptedException;
-
-    /**
-     * Waits for this future to be completed within the
-     * specified time limit without interruption.  This method catches an
-     * {@link InterruptedException} and discards it silently.
-     *
-     * @return {@code true} if and only if the future was completed within
-     *         the specified time limit
-     */
-    boolean awaitUninterruptibly(long timeout, TimeUnit unit);
-
-    /**
-     * Waits for this future to be completed within the
-     * specified time limit without interruption.  This method catches an
-     * {@link InterruptedException} and discards it silently.
-     *
-     * @return {@code true} if and only if the future was completed within
-     *         the specified time limit
-     */
-    boolean awaitUninterruptibly(long timeoutMillis);
-
-    /**
-     * Return the result without blocking. If the future is not done yet this will return {@code null}.
-     *
-     * As it is possible that a {@code null} value is used to mark the future as successful you also need to check
-     * if the future is really done with {@link #isDone()} and not rely on the returned {@code null} value.
-     */
-    V getNow();
-
-    /**
-     * {@inheritDoc}
-     *
-     * If the cancellation was successful it will fail the future with a {@link CancellationException}.
-     */
-    @Override
-    boolean cancel(boolean mayInterruptIfRunning);
-}
-```
-
-
-
-## ChannelFuture
-
-
-
-```java
-/**
-*                                      +---------------------------+
-*                                      | Completed successfully    |
-*                                      +---------------------------+
-*                                 +---->      isDone() = true      |
-* +--------------------------+    |    |   isSuccess() = true      |
-* |        Uncompleted       |    |    +===========================+
-* +--------------------------+    |    | Completed with failure    |
-* |      isDone() = false    |    |    +---------------------------+
-* |   isSuccess() = false    |----+---->      isDone() = true      |
-* | isCancelled() = false    |    |    |       cause() = non-null  |
-* |       cause() = null     |    |    +===========================+
-* +--------------------------+    |    | Completed by cancellation |
-*                                 |    +---------------------------+
-*                                 +---->      isDone() = true      |
-*                                      | isCancelled() = true      |
-*                                      +---------------------------+
-*/
-```
-
-
-
-## Promise
-
-**Special Future which is writable.**
-
-```java
-public interface Promise<V> extends Future<V> {
-
-    //Marks this future as a success and notifies all listeners.
-    Promise<V> setSuccess(V result);
-
-    //Marks this future as a success and notifies all listeners.
-    boolean trySuccess(V result);
-
-    //Marks this future as a failure and notifies all listeners.
-    Promise<V> setFailure(Throwable cause);
-
-    //Marks this future as a failure and notifies all listeners.
-    boolean tryFailure(Throwable cause);
-
-    //Make this future impossible to cancel.
-    boolean setUncancellable();
-
-    @Override
-    Promise<V> addListener(GenericFutureListener<? extends Future<? super V>> listener);
-
-    @Override
-    Promise<V> addListeners(GenericFutureListener<? extends Future<? super V>>... listeners);
-
-    @Override
-    Promise<V> removeListener(GenericFutureListener<? extends Future<? super V>> listener);
-
-    @Override
-    Promise<V> removeListeners(GenericFutureListener<? extends Future<? super V>>... listeners);
-
-    @Override
-    Promise<V> await() throws InterruptedException;
-
-    @Override
-    Promise<V> awaitUninterruptibly();
-
-    @Override
-    Promise<V> sync() throws InterruptedException;
-
-    @Override
-    Promise<V> syncUninterruptibly();
-}
-```
-
-
-
-## ChannelPromise
-
-**Special ChannelFuture which is writable.**
-
-Use in [Bootstrap.initAndRegister](/docs/CS/Framework/Netty/Bootstrap.md?id=initandregister)
-
-```java
-public interface ChannelPromise extends ChannelFuture, Promise<Void> {
-    ChannelPromise setSuccess();
-
-    boolean trySuccess();
-
-    //Returns a new ChannelPromise if isVoid() returns true otherwise itself.
-    ChannelPromise unvoid();
-  
-  	...
-}
-```
-
-
-
-## AbstractFuture
-
-AbstractFuture provide two  get methods
-
-```java
-public abstract class AbstractFuture<V> implements Future<V> {
-
-    @Override
-    public V get() throws InterruptedException, ExecutionException {
-        await();
-
-        Throwable cause = cause();
-        if (cause == null) {
-            return getNow();
-        }
-        if (cause instanceof CancellationException) {
-            throw (CancellationException) cause;
-        }
-        throw new ExecutionException(cause);
-    }
-
-    @Override
-    public V get(long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TimeoutException {
-        if (await(timeout, unit)) {
-            Throwable cause = cause();
-            if (cause == null) {
-                return getNow();
-            }
-            if (cause instanceof CancellationException) {
-                throw (CancellationException) cause;
-            }
-            throw new ExecutionException(cause);
-        }
-        throw new TimeoutException();
-    }
-}
-```
+`Future` 接口本身提供 `addListener` / `addListeners` / `removeListener` / `removeListeners`，**注册在完成之后仍然有效**——`addListener` 内部会检查 `isDone()`，已完成就直接触发通知，不会漏。
 
 ## DefaultPromise
 
+<div style="text-align: center;">
 
+![promise 的状态编码与两条 CAS 路径](./img/promise-state.svg)
 
-DefaultPromise#await()
+</div>
+
+<p style="text-align: center;">图 1. 状态编码与迁移：上面一行是三种起点，中间一行是两条 CAS 路径，最后一行是完成之后监听器在哪个线程跑。</p>
+
+### One Field
+
+`DefaultPromise` 的全部状态压在一个 `volatile Object result` 上，用**哨兵对象**区分语义：
 
 ```java
-@Override
-public Promise<V> await() throws InterruptedException {
-    if (isDone()) {
-        return this;
+    private static final int MAX_LISTENER_STACK_DEPTH = Math.min(8,
+            SystemPropertyUtil.getInt(PROPERTY_MAX_LISTENER_STACK_DEPTH, 8));
+    @SuppressWarnings("rawtypes")
+    private static final AtomicReferenceFieldUpdater<DefaultPromise, Object> RESULT_UPDATER =
+            AtomicReferenceFieldUpdater.newUpdater(DefaultPromise.class, Object.class, "result");
+    private static final Object SUCCESS = new Object();
+    private static final Object UNCANCELLABLE = new Object();
+    private static final CauseHolder CANCELLATION_CAUSE_HOLDER = new CauseHolder(
+            StacklessCancellationException.newInstance(DefaultPromise.class, "cancel(...)"));
+    private static final StackTraceElement[] CANCELLATION_STACK = CANCELLATION_CAUSE_HOLDER.cause.getStackTrace();
+```
+
+| `result` 的实际值 | 含义 | `isDone()` |
+| :--- | :--- | :--- |
+| `null` | 未完成、可取消 | `false` |
+| `UNCANCELLABLE` | 未完成、不可取消 | `false` |
+| `SUCCESS` | 成功，且结果为 `null` | `true` |
+| 业务值 `V` | 成功，带着结果 | `true` |
+| `CauseHolder` | 失败或被取消 | `true` |
+
+**为什么要 `SUCCESS` 这个哨兵**：`setSuccess(null)` 和「还没完成」在字段上都是 `null`，没有哨兵就没法区分。这是「用一个字段表达多状态」的经典取舍——省一个字段，代价是每次读都要做一次分支判断。
+
+### Completing
+
+三条完成路径收敛到同一个 CAS：
+
+```java
+    private boolean setSuccess0(V result) {
+        return setValue0(result == null ? SUCCESS : result);
     }
 
-    if (Thread.interrupted()) {
-        throw new InterruptedException(toString());
+    private boolean setFailure0(Throwable cause) {
+        return setValue0(new CauseHolder(checkNotNull(cause, "cause")));
     }
 
-    checkDeadLock();
+    private boolean setValue0(Object objResult) {
+        if (RESULT_UPDATER.compareAndSet(this, null, objResult) ||
+            RESULT_UPDATER.compareAndSet(this, UNCANCELLABLE, objResult)) {
+            if (checkNotifyWaiters()) {
+                notifyListeners();
+            }
+            return true;
+        }
+        return false;
+    }
+```
 
-    synchronized (this) {
-        while (!isDone()) {
-            incWaiters();
-            try {
-                wait();
-            } finally {
-                decWaiters();
+- **两条 CAS 覆盖了所有合法起点**：从 `null`（尚未定状态）或从 `UNCANCELLABLE`（已承诺不可取消）。终态之间没有任何迁移路径，所以第二次 `setSuccess` 必然失败
+- **`setSuccess` 与 `trySuccess` 的唯一差别**：前者在 CAS 失败时抛 `IllegalStateException`，后者返回 `false`。底层完全相同
+- **CAS 成功之后才通知**：`checkNotifyWaiters()` 同时做两件事——唤醒阻塞的 waiter、返回「有没有监听器」。返回 `false` 就跳过通知，省掉一次无谓的投递
+
+### Cancellation
+
+`cancel()` 是特例，它不构造异常，而是塞一个**共享的** `CANCELLATION_CAUSE_HOLDER`：
+
+```java
+    @Override
+    public boolean cancel(boolean mayInterruptIfRunning) {
+        if (RESULT_UPDATER.compareAndSet(this, null, CANCELLATION_CAUSE_HOLDER)) {
+            if (checkNotifyWaiters()) {
+                notifyListeners();
+            }
+            return true;
+        }
+        return false;
+    }
+```
+
+`mayInterruptIfRunning` 参数被完全忽略（javadoc 里明写 `this value has no effect in this implementation`）——Netty 的异步操作没有「中断正在跑的任务」这个概念，取消只是把状态置成已取消。
+
+真正的异常对象是**惰性生成**的，只在有人问 `cause()` 时创建：
+
+```java
+    private Throwable cause0(Object result) {
+        if (!(result instanceof CauseHolder)) {
+            return null;
+        }
+        if (result == CANCELLATION_CAUSE_HOLDER) {
+            CancellationException ce = new LeanCancellationException();
+            if (RESULT_UPDATER.compareAndSet(this, CANCELLATION_CAUSE_HOLDER, new CauseHolder(ce))) {
+                return ce;
+            }
+            result = this.result;
+        }
+        return ((CauseHolder) result).cause;
+    }
+```
+
+也就是说：
+
+- **取消本身不抓栈**：`StacklessCancellationException` 的 `fillInStackTrace()` 被覆写成空实现，类初始化时只抓一次栈
+- **取消本身不建异常对象**：先放共享 holder，被问到才换成每条 promise 自己的 `LeanCancellationException`，而这个异常又把栈替换成共享的 `CANCELLATION_STACK`
+- 代价是「取消路径零分配」，收益在大量超时取消的连接上非常明显
+
+### get and getNow
+
+```java
+    @SuppressWarnings("unchecked")
+    @Override
+    public V getNow() {
+        Object result = this.result;
+        if (result instanceof CauseHolder || result == SUCCESS || result == UNCANCELLABLE) {
+            return null;
+        }
+        return (V) result;
+    }
+```
+
+`getNow()` **不阻塞、不抛异常**，失败或被取消都返回 `null`——这是「拿快照」的语义。要区分「成功但结果就是 null」与「失败」，必须另查 `isSuccess()` / `cause()`。
+
+`get()` 则按 JDK 契约抛：取消 → `CancellationException`，失败 → `ExecutionException`，`SUCCESS` / `UNCANCELLABLE` → 返回 `null`。
+
+## Listener Notification
+
+### Where
+
+监听器在哪个线程跑，由 `executor()` 决定，规则只有两条：
+
+```java
+    private void notifyListeners() {
+        EventExecutor executor = executor();
+        if (executor.inEventLoop()) {
+            final InternalThreadLocalMap threadLocals = InternalThreadLocalMap.get();
+            final int stackDepth = threadLocals.futureListenerStackDepth();
+            if (stackDepth < MAX_LISTENER_STACK_DEPTH) {
+                threadLocals.setFutureListenerStackDepth(stackDepth + 1);
+                try {
+                    notifyListenersNow();
+                } finally {
+                    threadLocals.setFutureListenerStackDepth(stackDepth);
+                }
+                return;
             }
         }
-    }
-    return this;
-}
-```
 
-
-
-```java
-protected void checkDeadLock() {
-    EventExecutor e = executor();
-    if (e != null && e.inEventLoop()) {
-        throw new BlockingOperationException(toString());
-    }
-}
-```
-
-
-
-### await / sync 与中断、超时
-
-实现要点（源码：DefaultPromise.java:253、:308、:418、:691）：
-
-- `await()`：进入等待前先 `checkDeadLock()`（在 EventLoop 线程内 await 会抛 `BlockingOperationException`，防死锁）；若调用前 `Thread.interrupted()` 已置位，或等待期间被中断，直接抛 `InterruptedException`。
-- `awaitUninterruptibly()`：捕获 `InterruptedException` 后**吞掉并恢复中断标志**（`Thread.currentThread().interrupt()`），不向外抛。
-- 带超时重载走 `await0(timeoutNanos, interruptable)`：用 `wait(timeoutMs, nanos)` 自旋，超时返回 `isDone()`；不可中断版把 `InterruptedException` 转成 `InternalError`（按设计不会真正抛出）。
-- `sync()` / `syncUninterruptibly()` = `await()` + `rethrowIfFailed()`；失败时通过 `PlatformDependent.throwException(cause)` 重新抛出（`CancellationException` 等取消态同样触发），同步写流程应 `try { f.sync(); } catch (...)` 兜底。
-
-DefaultPromise#addListener
-
-```java
-@Override
-public Promise<V> addListener(GenericFutureListener<? extends Future<? super V>> listener) {
-    checkNotNull(listener, "listener");
-
-    synchronized (this) {
-        addListener0(listener);
-    }
-
-    if (isDone()) {
-        notifyListeners();
-    }
-
-    return this;
-}
-
-private void addListener0(GenericFutureListener<? extends Future<? super V>> listener) {
-    if (listeners == null) {
-        listeners = listener;
-    } else if (listeners instanceof DefaultFutureListeners) {
-        ((DefaultFutureListeners) listeners).add(listener);
-    } else {
-        listeners = new DefaultFutureListeners((GenericFutureListener<?>) listeners, listener);
-    }
-}
-```
-
-
-
-## State Machine
-
-![Promise 的状态与监听器线程](img/promise-state.svg)
-
-图读法：第一行是三种起点，第二行是 `setValue0` 的两条 CAS 路径，第三行是完成之后监听器在哪个线程跑。
-
-> [!TIP]
-> `UNCANCELLABLE` 不是终态：`isDone()` 仍为 false，只是 `cancel()` 换不动它——Bootstrap 注册之后、绑端口之前正是这个状态。
-
-`DefaultPromise` 的结果落在一个 `Object result` 字段上，用三个哨兵对象区分终态：
-
-```java
-// 源码：common/src/main/java/io/netty/util/concurrent/DefaultPromise.java:57
-private static final Object SUCCESS = new Object();
-private static final Object UNCANCELLABLE = new Object();
-private static final CauseHolder CANCELLATION_CAUSE_HOLDER = new CauseHolder(
-        StacklessCancellationException.newInstance(DefaultPromise.class, "cancel(...)"));
-
-private volatile Object result;
-```
-
-状态迁移只有一条真正需要 CAS 的路——`setValue`：
-
-```java
-private boolean setValue0(Object objResult) {
-    if (RESULT_UPDATER.compareAndSet(this, null, objResult) ||
-        RESULT_UPDATER.compareAndSet(this, UNCANCELLABLE, objResult)) {
-        if (checkNotifyWaiters()) {
-            notifyListeners();
-        }
-        return true;
-    }
-    return false;
-}
-```
-
-两个 CAS 分支对应两种"未完成"状态：`null` 是未完成的初始值，`UNCANCELLABLE` 是调用过 `setUncancellable()` 之后的状态——`cancel()` 只能把 `null` 换成 `CauseHolder`，换不掉 `UNCANCELLABLE`，这就是"承诺不可取消"的实现方式。一旦 `result` 变成 `SUCCESS` 或 `CauseHolder`，所有后续 CAS 都失败，`isDone()` 返回 `true`。
-
-```java
-@Override
-public Promise<V> setSuccess(V result) {
-    if (setSuccess0(result)) {
-        return this;
-    }
-    throw new IllegalStateException("complete already: " + this);
-}
-
-@Override
-public boolean trySuccess(V result) {
-    return setSuccess0(result);
-}
-```
-
-`setXxx` 失败抛异常、`tryXxx` 失败返回 false，这是 `Promise` 接口成对方法的全部区别。
-
-唤醒分两步：`checkNotifyWaiters()` 在有人 `await()` 时 `notifyAll()`（用 `waiters` 计数避免无谓唤醒），`notifyListeners()` 再回调监听器。监听器通知有重入保护：
-
-```java
-private void notifyListeners() {
-    EventExecutor executor = executor();
-    if (executor.inEventLoop()) {
-        final InternalThreadLocalMap threadLocals = InternalThreadLocalMap.get();
-        final int stackDepth = threadLocals.futureListenerStackDepth();
-        if (stackDepth < MAX_LISTENER_STACK_DEPTH) {
-            threadLocals.setFutureListenerStackDepth(stackDepth + 1);
-            try {
+        safeExecute(executor, new Runnable() {
+            @Override
+            public void run() {
                 notifyListenersNow();
-            } finally {
-                threadLocals.setFutureListenerStackDepth(stackDepth);
             }
-            return;
-        }
+        });
     }
-    safeExecute(executor, new Runnable() {
-        @Override
-        public void run() {
-            notifyListenersNow();
-        }
-    });
-}
 ```
 
-`MAX_LISTENER_STACK_DEPTH = 8`：监听器里再触发下一个 promise 完成时，递归深度超过 8 就改为投递到 executor 异步执行，防止栈溢出（系统属性 `io.netty.defaultPromise.maxListenerStackDepth` 可配）。
+- **已在 EventLoop 且递归深度 < 8**：当场同步回调，省一次任务投递
+- **否则**：`safeExecute` 投递到该 executor，异步跑
 
-### result 状态机
-
-`volatile Object result` + `RESULT_UPDATER` 驱动，六种值对应六种语义：
-
-| result 值 | 来源 | isDone() | isSuccess() | isCancelled() | isCancellable() |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `null` | 初始态 | false | — | — | **true** |
-| `SUCCESS`（静态 Object） | `setSuccess(null)` | true | true | false | false |
-| `<V>` 非 CauseHolder | `setSuccess(value)` | true | true | false | false |
-| `UNCANCELLABLE`（静态 Object） | `setUncancellable()` | true | **false** | false | **false** |
-| `CANCELLATION_CAUSE_HOLDER` | `cancel()` 直接 CAS | true | false | true | false |
-| `new CauseHolder(Throwable)` | `setFailure(t)` | true | false | false | false |
-
-`setUncancellable()` 的语义：Promise 置为不可取消但**还没完成**——`isCancellable() = false`，但 `isDone() = false`（result 仍是 `UNCANCELLABLE`，不是 SUCCESS）。这是 Bootstrap 初始化阶段的典型用法：channel 已经 register 但还没 bind/connect，此时 Promise 不能被用户 cancel，但也不能算完成。
-
-### setValue0 两次 CAS
+递归深度记在 `InternalThreadLocalMap.futureListenerStackDepth()` 上，**不是 ThreadLocal**。原因是监听器里常常再 `addListener`，形成「完成 → 回调 → 又完成」的链；没有上限就是栈溢出。上限默认 8，可读系统属性：
 
 ```java
-private boolean setValue0(Object objResult) {
-    if (RESULT_UPDATER.compareAndSet(this, null, objResult) ||
-        RESULT_UPDATER.compareAndSet(this, UNCANCELLABLE, objResult)) {
-        if (checkNotifyWaiters()) notifyListeners();
-        return true;
-    }
-    return false;  // 已经 success / failure / cancel 了
-}
+    public static final String PROPERTY_MAX_LISTENER_STACK_DEPTH = "io.netty.defaultPromise.maxListenerStackDepth";
 ```
 
-两次 CAS 覆盖"正常未完成"（null → 结果）和"已 uncancellable 但仍需完成"（UNCANCELLABLE → 结果）两种场景。
+注意 `Math.min(8, 属性值)`——**属性只能往下调，不能往上放开**。想彻底避开递归就设成 1，所有回调都变成投递。
 
-### LeanCancellationException —— 无栈取消异常
-
-`CANCELLATION_CAUSE_HOLDER` 里存的是 `StacklessCancellationException`（`fillInStackTrace()` 返回预存的一次栈帧，不再重新抓）。`cause()` 里有 lazy 替换：第一次访问时把占位 holder 换成带真实栈帧的 `CauseHolder(new LeanCancellationException())`，后续 `cause()` 就不再每次 create 异常对象。
-
-### await / checkDeadLock —— EventLoop 内不能阻塞
+### Failure of Delivery
 
 ```java
-public Promise<V> await() throws InterruptedException {
-    if (isDone()) return this;
-    if (Thread.interrupted()) throw new InterruptedException(toString());
-    checkDeadLock();  // ← EventLoop 线程内调用则抛 BlockingOperationException
-    synchronized (this) {
-        while (!isDone()) {
-            incWaiters();
-            try { wait(); } finally { decWaiters(); }
+    private static void safeExecute(EventExecutor executor, Runnable task) {
+        try {
+            executor.execute(task);
+        } catch (Throwable t) {
+            rejectedExecutionLogger.error("Failed to submit a listener notification task. Event loop shut down?", t);
         }
     }
-    return this;
-}
-
-protected void checkDeadLock() {
-    EventExecutor e = executor();
-    if (e != null && e.inEventLoop()) {
-        throw new BlockingOperationException(toString());
-    }
-}
 ```
 
-`waiters` 字段（`short waiters`）供 `notify` 时判断是否真的有人在等，避免无谓 notifyAll。
+投递失败只记日志、**不抛**。这条兜底的必要性在于：promise 往往在 EventLoop 关闭过程中完成，此时 executor 已经拒收任务，抛出去会让完成方（常常是 `close()` 路径）连带失败。日志用的是独立的 `DefaultPromise.rejectedExecution` logger，便于单独过滤。
 
-### sync / rethrowIfFailed
+### Why `InternalThreadLocalMap`
+
+深度计数在每个回调里都要读写一次，用 JDK `ThreadLocal` 会带哈希探测和 `ThreadLocalMap` 的开销。Netty 把它塞进 `InternalThreadLocalMap`——一个按**下标**寻址的线程本地数组（见 [FastThreadLocal](/docs/CS/Framework/Netty/FastThreadLocal.md)）。这也是为什么 `Future` 的性能讨论经常要扯到线程本地存储。
+
+## Waiting
+
+`sync()` / `await()` 是阻塞等待，两者只差「失败时抛不抛」：
+
+- `await()` 只等，返回 `this`，失败不抛
+- `sync()` 等完调 `rethrowIfFailed()`，把 `cause()` 重新抛出来
+
+`rethrowIfFailed` 有一处细节：抛之前会给原因**挂一个 suppressed** ——
 
 ```java
-public Promise<V> sync() throws InterruptedException {
-    await();
-    rethrowIfFailed();  // cause != null → throw new CompletionException(cause)
-    return this;
-}
+        if (!(cause instanceof CancellationException) && cause.getSuppressed().length == 0) {
+            cause.addSuppressed(new CompletionException("Rethrowing promise failure cause", null));
+        }
 ```
 
-`sync()` = `await()` + 若失败抛异常。`syncUninterruptibly()` = `awaitUninterruptibly()` + 同样 rethrow。
+目的是让日志里能看出「这个异常是从 `sync()` 重新抛出来的」，而不是原始失败点。
 
-### Listener 通知线程模型
+### Deadlock Guard
 
-监听器**始终在 EventLoop 线程上执行**回调（`GenericFutureListener.operationComplete(Future)` 签名见 `common/src/main/java/io/netty/util/concurrent/GenericFutureListener.java:30`），触发位置由 `notifyListeners()` 决定（源码：DefaultPromise.java:498）：
-
-- 若完成 promise 的线程本身就是该 EventLoop 线程（`executor.inEventLoop()` 为真）且递归深度未超 `MAX_LISTENER_STACK_DEPTH`，`notifyListenersNow()` **直接在内联（EventLoop）线程执行**；
-- 否则通过 `safeExecute(executor, ...)` 把回调包成 task 提交到 `executor`（即 EventLoop）执行。
-
-`notifyListener0`（源码：DefaultPromise.java:602）调用 `listener.operationComplete(future)` 时**吞掉异常**——仅以 WARN 日志打印，不向后续监听器传播、也不中断其余监听器的通知：
+在 EventLoop 线程上阻塞等待自己，是必死的死锁，所以 `DefaultPromise` 直接拒绝：
 
 ```java
-private static void notifyListener0(Future future, GenericFutureListener l) {
-    try {
-        l.operationComplete(future);
-    } catch (Throwable t) {
-        if (logger.isWarnEnabled()) {
-            logger.warn("An exception was thrown by " + l.getClass().getName() + ".operationComplete()", t);
+    protected void checkDeadLock() {
+        EventExecutor e = executor();
+        if (e != null && e.inEventLoop()) {
+            throw new BlockingOperationException(toString());
         }
     }
-}
 ```
 
-> [!TIP]
-> 呼应 [Netty](/docs/CS/Framework/Netty/Netty.md?id=pitfalls) 的「忽略 ChannelFuture 失败」：写操作返回的 `ChannelFuture` 若只调用 `write()` 而不 `addListener`，失败只留在 `cause()` 里——对端已关闭时错误静默消失。务必 `addListener` 或在 `sync()` 后用 `cause()` 判断。
+`await` / `sync` 入口都会调到它。**这条检查只判「当前线程是不是这个 promise 的 executor 线程」**，跨 EventLoop 的互相等待它管不了——例如 A 的 loop 线程等 B 的 promise，而 B 的 loop 线程又在等 A，两个 `checkDeadLock` 都不会报。
+
+### Waiters
+
+阻塞等待用的是最朴素的 `synchronized` + `wait/notify`，不是 `Condition`：
+
+```java
+    private synchronized boolean checkNotifyWaiters() {
+        if (waiters > 0) {
+            notifyAll();
+        }
+        return listener != null || listeners != null;
+    }
+```
+
+- `waiters` 是个 `int` 计数，`incWaiters` 在超过 `Short.MAX_VALUE` 时直接抛 `IllegalStateException("too many waiters")`——上限来自「一个 promise 不该有几千个线程等」这个假设
+- `notifyAll` 而不是 `notify`：wait 的线程各自重新检查 `isDone()`，不存在「唤醒错人」的公平性问题
+- 返回值的双重用途是省一次加锁：**同一个 `synchronized` 块里既唤醒 waiter，又告诉调用方要不要发通知**
 
 ## DefaultChannelPromise
 
-Channel 特化的 Promise，携带 `Channel channel` 上下文。两个关键差异：
+`DefaultChannelPromise` 是 `DefaultPromise` 在 channel 维度的子类，差异只有两点。
+
+### Executor Fallback
 
 ```java
-protected EventExecutor executor() {
-    EventExecutor e = super.executor();
-    return e != null ? e : channel().eventLoop();  // 延迟绑定
-}
-protected void checkDeadLock() {
-    if (channel().isRegistered()) {  // channel 已注册时才检查
-        super.checkDeadLock();
-    }
-}
-```
-
-- **executor 延迟绑定**：`new DefaultChannelPromise(channel)` 不传 executor 时，`executor()` 只有在真正需要通知监听器时才 fallback 到 `channel().eventLoop()`
-- **未注册豁免**：channel 还没 register 到 EventLoop 时 `channel.isRegistered() = false`，此时 await 是安全的（Promise 会绑定 GlobalEventExecutor 兜底）
-
-### VoidChannelPromise —— 忽略型 Promise
-
-`channel.voidPromise()` 返回一个单例 `VoidChannelPromise.INSTANCE`（`isVoid() = true`）。它**所有可写方法都是空实现或返回 false**：
-
-```java
-public final class VoidChannelPromise extends AbstractVoidContext implements ChannelPromise {
-    @Override public boolean trySuccess() { return false; }
-    @Override public VoidChannelPromise addListener(...) { return this; }
-    @Override public Throwable cause() { return null; }
-    @Override public boolean isDone() { return false; }  // 永远不"完成"
-}
-```
-
-用途：内部 API 不需要真实 Promise 时用它省对象分配（例如 `channel.read(voidPromise())` —— "read 一下，我不关心结果"）。
-
-### PendingRegistrationPromise —— Bootstrap 注册占位
-
-Bootstrap 内部 `doBind` / `doConnect` 的非 EventLoop 线程路径上用的特殊 Promise：
-
-```java
-static final class PendingRegistrationPromise extends DefaultChannelPromise {
-    private volatile boolean registered;
+    @Override
     protected EventExecutor executor() {
-        if (registered) return super.executor(); // channel.eventLoop()
-        return GlobalEventExecutor.INSTANCE;     // 兜底（防 channel.eventLoop() 抛 IllegalStateException）
+        EventExecutor e = super.executor();
+        if (e == null) {
+            return channel().eventLoop();
+        } else {
+            return e;
+        }
     }
-}
 ```
 
-`registered` 在注册成功回调里才置 true——在此之前 executor() 返回 GlobalEventExecutor 兜底，因为 channel.eventLoop() 会抛 IllegalStateException（还没注册）。issue #2586 实锤。
+单参构造器不传 executor，于是**监听器默认跑在 channel 自己的 EventLoop 上**。这个回退把「promise 属于哪个 channel」和「回调在哪个线程」绑在一起，也是 `checkDeadLock` 能生效的前提——在 channel 的 loop 里 `sync()` 会直接抛 `BlockingOperationException`。
 
+### Fluent Return Types
+
+所有方法都覆写一遍，只为把返回类型从 `Promise<Void>` 收窄成 `ChannelPromise`，从而支持链式调用：
+
+```java
+    @Override
+    public ChannelPromise addListener(GenericFutureListener<? extends Future<? super Void>> listener) {
+        super.addListener(listener);
+        return this;
+    }
+```
+
+`ChannelFuture` / `ChannelPromise` 都是 `Void` 结果类型——channel 操作的「结果」是「有没有成功」，不是返回值。
+
+## PromiseCombiner
+
+多个 promise 合成一个，用于「等 N 个操作都完成」：
+
+- `add(Future)` / `addAll(...)`：登记被观察的 future，任一失败就立刻让聚合 promise 失败
+- `finish(Promise)`：在**所有**登记项完成后把结果写进聚合 promise
+- 必须构造时传 `EventExecutor`（无参构造器已 `@Deprecated`，退化为 `ImmediateEventExecutor.INSTANCE`）
+- `finish()` 必须在那个 executor 线程里调用，否则抛 `IllegalStateException("Must be called from EventExecutor thread")`
+
+`ImmediateEventExecutor` 适合「已经在目标线程上」的场景；跨线程聚合时必须显式给出与会话一致的 executor。
+
+## ProgressivePromise
+
+`ProgressivePromise` 多一个 `setProgress(long progress, long total)`，用于大文件传输 / HTTP 分块这类可报告进度的操作。它在 `Promise` 之上叠加 `ProgressiveFuture` 的 `addListener(GenericFutureListener<? extends Future<? super V>>)` 重载，语义与普通监听器相同，只是可能被多次触发（每次进度变化）。
+
+## Pitfalls
+
+- **以为 `getNow()` 能拿失败原因**：失败、取消、`SUCCESS` 三种情况它都返回 `null`，必须配 `isSuccess()` / `cause()`
+- **在 EventLoop 里 `sync()`**：`BlockingOperationException` 会立刻抛出；写 handler 时应该用 `addListener` 而不是 `sync`
+- **跨 EventLoop 互等**：`checkDeadLock` 只检查自己那个 executor，两个 loop 互相 `sync` 就是真死锁
+- **监听器里做重活**：同步回调路径意味着业务代码跑在 EventLoop 线程上，一次慢查询能拖住整条连接
+- **监听器里再 `addListener` 形成长链**：深度 8 以内全是同步递归，超过才投递；递归里持有大对象容易把栈压爆
+- **`setUncancellable()` 之后还指望 `cancel()` 生效**：`UNCANCELLABLE` 不是终态但 `cancel` 换不动它，返回值是 `false`
+- **对已完成 promise 反复 `addListener`**：每次都会立即通知，注册监听器本身成了开销
+- **`PromiseCombiner.finish()` 在错误线程调用**：`Must be called from EventExecutor thread` 是硬抛，不是日志
+
+## Version Changes
+
+| 变化 | 说明 |
+| :--- | :--- |
+| 监听器深度记在 `InternalThreadLocalMap` | 不再为每个回调付 `ThreadLocal` 探测成本 |
+| `PROPERTY_MAX_LISTENER_STACK_DEPTH` 成为 public 常量 | 深度上限可配且只能调小 |
+| 取消改为共享 holder + 惰性异常 | 取消路径零栈捕获、零对象分配 |
+| `PromiseCombiner` 强制构造传 executor | 无参构造器标记 `@Deprecated` |
 
 ## Links
 
 - [Netty](/docs/CS/Framework/Netty/Netty.md)
 - [Channel](/docs/CS/Framework/Netty/Channel.md)
-- [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md)
+- [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)
 - [EventLoop](/docs/CS/Framework/Netty/EventLoop.md)
+- [FastThreadLocal](/docs/CS/Framework/Netty/FastThreadLocal.md)
+- [Framework 总索引](/docs/CS/Framework/README.md)
 
 ## References
-1. [method io.netty.util.concurrent.DefaultPromise#cancel/isDone violates contract?](https://github.com/netty/netty/issues/7712)
+
+1. [Netty 4.2 Javadoc - DefaultPromise](https://netty.io/4.2/api/io/netty/util/concurrent/DefaultPromise.html)
+2. [Netty 4.2 Javadoc - Promise](https://netty.io/4.2/api/io/netty/util/concurrent/Promise.html)
+3. [Netty 4.2 Javadoc - PromiseCombiner](https://netty.io/4.2/api/io/netty/util/concurrent/PromiseCombiner.html)
+4. [Netty Source (GitHub)](https://github.com/netty/netty)

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="438" viewBox="0 0 700 438" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="438" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="438" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>Channel 的生命周期 · 五个状态，四个事件</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="438" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">Channel 的生命周期 · 五个状态，四个事件</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">状态是 isOpen / isRegistered / isActive 三个布尔，事件是 pipeline 上按顺序 fire 的四次回调</text>
+
+  <text x="40" y="80" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">正常路径：一条 TCP 连接从出生到注销</text>
+
+  <g filter="url(#rough)"><rect x="40" y="96" width="100" height="70" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="90" y="116" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">新建</text>
+  <text x="90" y="134" font-size="10" fill="#4A4640" text-anchor="middle">open 但未注册</text>
+  <text x="90" y="149" font-size="10" fill="#7A7264" text-anchor="middle">无 eventLoop</text>
+
+  <text x="160" y="130" font-size="11" fill="#7A7264" text-anchor="middle">register</text>
+  <g filter="url(#rough)"><rect x="180" y="96" width="100" height="70" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="230" y="116" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">registered</text>
+  <text x="230" y="134" font-size="10" fill="#4A4640" text-anchor="middle">已绑 EventLoop</text>
+  <text x="230" y="149" font-size="10" fill="#7A7264" text-anchor="middle">channelRegistered</text>
+
+  <text x="300" y="130" font-size="11" fill="#7A7264" text-anchor="middle">bind/connect</text>
+  <g filter="url(#rough)"><rect x="320" y="96" width="100" height="70" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="370" y="116" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">active</text>
+  <text x="370" y="134" font-size="10" fill="#4A4640" text-anchor="middle">已 bound / 已连上</text>
+  <text x="370" y="149" font-size="10" fill="#7A7264" text-anchor="middle">channelActive</text>
+
+  <text x="440" y="130" font-size="11" fill="#7A7264" text-anchor="middle">close</text>
+  <g filter="url(#rough)"><rect x="460" y="96" width="100" height="70" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="510" y="116" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">inactive</text>
+  <text x="510" y="134" font-size="10" fill="#4A4640" text-anchor="middle">对端断开 / 本地关</text>
+  <text x="510" y="149" font-size="10" fill="#7A7264" text-anchor="middle">channelInactive</text>
+
+  <text x="580" y="130" font-size="11" fill="#7A7264" text-anchor="middle">deregister</text>
+  <g filter="url(#rough)"><rect x="600" y="96" width="60" height="70" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="630" y="116" font-size="11" fill="#33302B" font-weight="600" text-anchor="middle">注销</text>
+  <text x="630" y="134" font-size="9.5" fill="#4A4640" text-anchor="middle">flag=false</text>
+  <text x="630" y="149" font-size="9.5" fill="#7A7264" text-anchor="middle">Unreg.</text>
+
+  <text x="40" y="196" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">一次正常关闭的事件顺序（不要记反）</text>
+  <g filter="url(#rough)"><rect x="40" y="206" width="620" height="58" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <text x="58" y="228" font-size="11.5" fill="#33302B" font-weight="600">doClose0 → closeFuture.setClosed() → fireChannelInactive → fireChannelUnregistered → promise 成功</text>
+  <text x="58" y="247" font-size="10.5" fill="#4A4640">closeInitiated 先置位，重复 close 只挂监听器、不重跑一遍；outboundBuffer 在 doClose 前就被摘掉</text>
+
+  <g filter="url(#rough)"><rect x="32" y="278" width="636" height="54" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="279" width="3" height="52" rx="1.5" fill="#B5432E" opacity="0.75"/></g>
+  <text x="56" y="298" font-size="10.5" fill="#4A4640">closed 是横切状态：closeFuture 一完成就 closed，可以从任意状态进入，不占一个独立格子。</text>
+  <text x="56" y="315" font-size="10.5" fill="#4A4640">打假：close 不等于断开对端的连接——它只关本地 Channel，对端看到的是 FIN。</text>
+
+  <g filter="url(#rough)"><rect x="32" y="340" width="636" height="54" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="341" width="3" height="52" rx="1.5" fill="#2F6690"/></g>
+  <text x="56" y="360" font-size="10.5" fill="#4A4640">读法：横向看状态怎么迁移，纵向看每一步 fire 了哪个事件；两者是同一条时间线上的两面。</text>
+  <text x="56" y="377" font-size="10.5" fill="#4A4640">顺序：channelInactive 一定在 channelUnregistered 之前，handler 里别反过来等。</text>
+
+  <g filter="url(#rough)"><rect x="32" y="402" width="636" height="26" rx="10" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <text x="56" y="419" font-size="10" fill="#7A7264">补充：deregister 之后重新 register 到新 loop 时，只有首次注册会补 fire channelActive（issue 4805）。</text>
+</svg>

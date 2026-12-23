@@ -1,12 +1,47 @@
 ## Introduction
 
-Protocol Support 层是在 [Pipeline](/docs/CS/Framework/Netty/ChannelHandler.md) 上叠加的一组开箱即用的 handler：TLS、HTTP/1.1、WebSocket、HTTP/2、HTTP/3。它们不参与 Reactor 线程模型，只是在入站方向把字节解成协议对象、出站方向反过来。
+协议支持层是在 [Pipeline](/docs/CS/Framework/Netty/ChannelHandler.md) 上叠加的一组开箱即用 handler：TLS、HTTP/1.1、WebSocket、HTTP/2、HTTP/3。它们不参与 Reactor 线程模型，只做两件事——入站把字节解成协议对象，出站把协议对象编回字节。
 
-本文以 **Netty 4.2.19.Final**（git tag `netty-4.2.19.Final`，commit `64cc10f`）源码为准。模块划分：`handler`（`SslHandler` 在 `handler/src/main/java/io/netty/handler/ssl/`）、`codec-http`（`codec-http/src/main/java/io/netty/handler/codec/http/`）、`codec-http2`、`codec-http3`。
+本文以本地 `netty-4.2.22.Final` 源码为唯一基线。四个模块各管一段：
+
+| 模块 | 源码路径 | 承载 |
+| :--- | :--- | :--- |
+| `handler` | `handler/src/main/java/io/netty/handler/ssl/` | `SslHandler`、`SslContext`、`SslEngineType`、ALPN |
+| `codec-http` | `codec-http/src/main/java/io/netty/handler/codec/http/` | HTTP/1.1、WebSocket、压缩、Upgrade |
+| `codec-http2` | `codec-http2/src/main/java/io/netty/handler/codec/http2/` | HTTP/2 帧、HPACK、多路复用 |
+| `codec-http3` | `codec-http3/src/main/java/io/netty/handler/codec/http3/` | HTTP/3 连接与请求流 |
 
 > [!NOTE]
 >
-> 4.2 把老 `netty-codec` jar 拆成了 `codec-base` + 若干子协议模块，但 HTTP 相关类的**包路径没有变**，仍是 `io.netty.handler.codec.http` / `io.netty.handler.codec.http.websocketx`。写代码时 import 不受影响，找源码时要去 `codec-http/` 而不是 `codec/`。
+> 4.2 把老 `netty-codec` 拆成了 `codec-base` + 若干子协议模块，但 HTTP 相关类的**包路径没变**，仍是 `io.netty.handler.codec.http` / `...http.websocketx`。写代码 import 不受影响；找源码要去 `codec-http/` 而不是 `codec/`。
+
+阅读顺序建议按「分界 → 最底层 → 上层」推进：先看一条典型 pipeline 里密文与明文的分界在哪，再看 TLS 这一层怎么把 record 变成明文，然后看 HTTP/1.1 的编解码与聚合，最后看 WebSocket 与 HTTP/2/3。
+
+## Pipeline Order
+
+协议 handler 的能力全部来自**位置**：位置错了，功能不是变弱而是完全失效。
+
+<div style="text-align: center;">
+
+![一条典型 pipeline：密文与明文的分界在 SslHandler 出口](./img/protocol-pipeline-boundary.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 密文/明文分界与 handler 顺序：`SslHandler` 之下必须是密文 `ByteBuf`，其上才是明文与协议对象，右侧三条是放错位置的代价。</p>
+
+三条硬规则：
+
+1. **`SslHandler` 必须靠近 Head、在一切协议 codec 之前**。它向下收密文 record、向上吐明文 `ByteBuf`；一旦放到 `HttpServerCodec` 之后，pipeline 里流动的已经是 `HttpObject` 而非 `ByteBuf`，`SslHandler` 拿到手就直接抛类型异常。
+2. **`HttpObjectAggregator` 必须在 `HttpServerCodec` 之后**。聚合器处理的是 `HttpObject`，它需要解码器先把字节切成 HTTP 块。
+3. **`HttpContentCompressor` 必须在聚合器之后**。压缩要判断「整条响应有多大」，只有 `FullHttpResponse` 才能给出这个答案；放在聚合前只能看到分块内容，无法按 `contentSizeThreshold` 决策。
+
+典型顺序：
+
+```
+SslHandler → HttpServerCodec → HttpObjectAggregator → HttpContentCompressor → 业务 handler
+```
+
+WebSocket 升级会在这个顺序上做手术（见 [Handshake](/docs/CS/Framework/Netty/Protocol.md?id=handshake)）：移除聚合器与压缩器、在原 codec 位置插入 `wsdecoder` / `wsencoder`，等 101 响应写完才删掉原 HTTP codec。
 
 ## TLS
 
@@ -16,726 +51,774 @@ Protocol Support 层是在 [Pipeline](/docs/CS/Framework/Netty/ChannelHandler.md
 public class SslHandler extends ByteToMessageDecoder implements ChannelOutboundHandler {
 ```
 
-一个 handler 同时承担两个方向：入站继承 `ByteToMessageDecoder`（密文 → 明文），出站实现 `ChannelOutboundHandler`（明文 → 密文）。这意味着它天然享有 `ByteToMessageDecoder` 的累积与拆包能力——TLS 是 record 协议，密文侧必须先攒够一个完整 record 才能 `unwrap`。
-
-把这件事画成一条链，分界的位置就一目了然：
-
-![一条典型 pipeline 与密文/明文分界](img/protocol-pipeline-boundary.svg)
-
-图读法：左列自上而下是入站方向，横线以下是 TLS record 密文、以上是明文 `ByteBuf`，右侧三条是放错位置的代价。
-
-> [!TIP]
-> `HttpObjectAggregator` 在 4.2 里没有无参构造，必须显式传 `maxContentLength`；`DEFAULT_MAX_COMPOSITEBUFFER_COMPONENTS` 定义在父类 `MessageAggregator`，不在本类。
+一个类同时承担两个方向：入站继承 `ByteToMessageDecoder`（密文 → 明文），出站实现 `ChannelOutboundHandler`（明文 → 密文）。继承解码器基类不是随手选的——TLS 是 record 协议，密文侧必须先攒够一个完整 record 才能 `unwrap`，这正好是 `ByteToMessageDecoder` 的累积能力。
 
 ### Inbound
 
+JDK 兼容模式下的入站逻辑：先解析 record 头拿到这一条 record 的长度，不够就等。
+
 ```java
-private void decodeJdkCompatible(ChannelHandlerContext ctx, ByteBuf in) throws NotSslRecordException {
-    int packetLength = this.packetLength;
-    if (packetLength > 0) {
-        if (in.readableBytes() < packetLength) {
-            return;
+    private void decodeJdkCompatible(ChannelHandlerContext ctx, ByteBuf in) throws NotSslRecordException {
+        int packetLength = this.packetLength;
+        // If we calculated the length of the current SSL record before, use that information.
+        if (packetLength > 0) {
+            if (in.readableBytes() < packetLength) {
+                return;
+            }
+        } else {
+            // Get the packet length and wait until we get a packets worth of data to unwrap.
+            final int readableBytes = in.readableBytes();
+            if (readableBytes < SslUtils.SSL_RECORD_HEADER_LENGTH) {
+                return;
+            }
+            packetLength = getEncryptedPacketLength(in, in.readerIndex(), true);
+            if (packetLength == SslUtils.NOT_ENCRYPTED) {
+                // Not an SSL/TLS packet
+                NotSslRecordException e = new NotSslRecordException(
+                        "not an SSL/TLS record: " + ByteBufUtil.hexDump(in));
+                in.skipBytes(in.readableBytes());
+
+                // First fail the handshake promise as we may need to have access to the SSLEngine which may
+                // be released because the user will remove the SslHandler in an exceptionCaught(...) implementation.
+                setHandshakeFailure(ctx, e);
+
+                throw e;
+            }
+            if (packetLength == NOT_ENOUGH_DATA) {
+                return;
+            }
+            assert packetLength > 0;
+            if (packetLength > readableBytes) {
+                // wait until the whole packet can be read
+                this.packetLength = packetLength;
+                return;
+            }
         }
-    } else {
-        final int readableBytes = in.readableBytes();
-        if (readableBytes < SslUtils.SSL_RECORD_HEADER_LENGTH) {
-            return;
-        }
-        packetLength = getEncryptedPacketLength(in, in.readerIndex(), true);
-        if (packetLength == SslUtils.NOT_ENCRYPTED) {
-            // Not an SSL/TLS packet
-            throw new NotSslRecordException("not an SSL/TLS record: " + ByteBufUtil.hexDump(in));
-        }
-        if (packetLength == NOT_ENOUGH_DATA) {
-            return;
-        }
-        if (packetLength > readableBytes) {
-            this.packetLength = packetLength;
-            return;
+
+        // Reset the state of this class so we can get the length of the next packet. We assume the entire packet will
+        // be consumed by the SSLEngine.
+        this.packetLength = 0;
+        try {
+            final int bytesConsumed = unwrap(ctx, in, packetLength);
+            if (bytesConsumed != packetLength && !engine.isInboundDone()) {
+                // The JDK equivalent of getEncryptedPacketLength has some optimizations and can behave slightly
+                // differently to ours, but this should always be a sign of bad input data.
+                throw new NotSslRecordException();
+            }
+        } catch (Throwable cause) {
+            handleUnwrapThrowable(ctx, cause);
         }
     }
-    this.packetLength = 0;
-    try {
-        final int bytesConsumed = unwrap(ctx, in, packetLength);
-        if (bytesConsumed != packetLength && !engine.isInboundDone()) {
-            throw new NotSslRecordException();
-        }
-    } catch (Throwable cause) {
-        handleUnwrapThrowable(ctx, cause);
-    }
-}
 ```
+
+四个要点：
+
+- **`packetLength` 是跨调用的状态**：record 头解析过一次就记住长度，后续 `channelRead` 只做比较，不重复解析
+- **不是 TLS 就立刻失败**：`getEncryptedPacketLength` 返回 `SslUtils.NOT_ENCRYPTED` 时先把输入 `skipBytes` 干净、**先 `setHandshakeFailure(ctx, e)` 再抛异常**——因为用户常在 `exceptionCaught` 里把 `SslHandler` 移除，引擎随之释放，拖到抛异常之后就没有引擎可用了
+- **消费不等于整条 record**：`bytesConsumed != packetLength` 且对端还没发完（`!engine.isInboundDone()`）就是坏数据，直接 `NotSslRecordException`
+- **另一条分支**：tcnative / conscrypt 走 `decodeNonJdkCompatible`，把全部可读字节一次喂给 `unwrap(ctx, in, in.readableBytes())`，不做 record 头部预解析
 
 ### Cumulator Choice
 
-`SslHandler` 是少见的**主动换掉默认 `Cumulator`** 的解码器（源码：`handler/src/main/java/io/netty/handler/ssl/SslHandler.java:499`）：
+`SslHandler` 是少见的**主动换掉默认 `Cumulator`** 的解码器，在构造链里就做了：
 
 ```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:497
-engineType = SslEngineType.forEngine(engine);
-this.startTls = startTls;
-this.jdkCompatibilityMode = engineType.jdkCompatibilityMode(engine);
-setCumulator(engineType.cumulator);
+        engineType = SslEngineType.forEngine(engine);
+        this.startTls = startTls;
+        this.jdkCompatibilityMode = engineType.jdkCompatibilityMode(engine);
+        setCumulator(engineType.cumulator);
 ```
 
-`SslEngineType` 枚举按引擎类型绑定不同的 `cumulator`（源码：`handler/src/main/java/io/netty/handler/ssl/SslHandler.java:200` 起）：
-
-| 引擎                              | `wantsDirectBuffer` | `cumulator`            | `jdkCompatibilityMode` |
-| :------------------------------ | :------------------ | :--------------------- | :--------------------- |
-| `TCNATIVE`（`ReferenceCountedOpenSslEngine`） | `true`              | `COMPOSITE_CUMULATOR`  | `false`                |
-| `CONSCRYPT`（`ConscryptAlpnSslEngine`）     | `true`              | `COMPOSITE_CUMULATOR`  | `false`                |
-| `JDK`                           | `false`             | `MERGE_CUMULATOR`      | `true`                 |
-
-源码注释解释了原因（`handler/src/main/java/io/netty/handler/ssl/SslHandler.java:406`）：JDK `SSLEngine` 的 `unwrap(ByteBuffer, ByteBuffer[])` 只吃**单个** `ByteBuffer`，所以必须用 `MERGE_CUMULATOR` 把密文合并成一块连续内存；而 `OpenSslEngine` 有 `unwrap(ByteBuffer[], ByteBuffer[])`，可以直接喂多块，于是用 `COMPOSITE_CUMULATOR` 省掉拷贝。详见 [编解码器体系 - Cumulator](/docs/CS/Framework/Netty/Codec.md?id=cumulator)。
-
-三种引擎在这件事上分成两类：
-
-![三种 SslEngineType 与 cumulator 的对应](img/protocol-ssl-engine-cumulator.svg)
-
-图读法：一行三格是「引擎 → 它能接受的 `unwrap` 形状 → 因此必须选哪个 cumulator」，箭头是原因不是调用。
-
-> [!TIP]
-> `SslEngineType.CONSCRYPT` 的 `jdkCompatibilityMode` 返回 `true`，别按「非 JDK 引擎一律 false」记；`SslProvider.OPENSSL` 造出来的引擎在运行期仍映射为 `TCNATIVE`。
-
-这个选择也决定了入站代码走哪条分支（源码：`.../SslHandler.java:1435`）：JDK 兼容模式走 `decodeJdkCompatible`（先解析 record 头、凑够一个 record 再 unwrap），tcnative/conscrypt 走 `decodeNonJdkCompatible`（直接把全部可读字节喂给引擎）。
-
-### Handshake State Machine
-
-握手由 `SSLEngineResult.HandshakeStatus` 驱动。4.2.19 里有**两套**状态机，容易混淆：
-
-| 方法                              | 位置                                     | 用途                                     |
-| :------------------------------ | :------------------------------------- | :------------------------------------- |
-| `wrap(ctx, inUnwrap)`           | `handler/.../SslHandler.java:847`      | 应用数据 + 握手数据的通用 wrap 循环，握手状态机在 `:1016` |
-| `wrapNonAppData(ctx, inUnwrap)` | `handler/.../SslHandler.java:976`      | 只 wrap 握手数据（外部显式触发握手时用），状态机在 `:940`   |
-
-本文讨论的是 **`wrap(...)` 里的那套**（源码：`handler/.../SslHandler.java:1016`）：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:1016
-HandshakeStatus status = result.getHandshakeStatus();
-switch (status) {
-    case FINISHED:
-        if (setHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.isEmpty()) {
-            wrap(ctx, true);
-        }
-        return false;
-    case NEED_TASK:
-        if (!runDelegatedTasks(inUnwrap)) {
-            break outer;
-        }
-        break;
-    case NEED_UNWRAP:
-        if (inUnwrap || unwrapNonAppData(ctx) <= 0) {
-            return false;
-        }
-        break;
-    case NEED_WRAP:
-        break;
-    case NOT_HANDSHAKING:
-        if (setHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.isEmpty()) {
-            wrap(ctx, true);
-        }
-        // Workaround for TLS False Start problem (issue #1108)
-        if (!inUnwrap) {
-            unwrapNonAppData(ctx);
-        }
-        return true;
-    default:
-        throw new IllegalStateException("Unknown handshake status: " + result.getHandshakeStatus());
-}
-if (result.bytesProduced() == 0 && status != HandshakeStatus.NEED_TASK) {
-    break;
-}
-```
-
-`NEED_TASK` 是关键分支：TLS 握手里有 RSA/ECDH 这类耗时计算，`SSLEngine` 把它作为 `Runnable` 交给调用方执行。字段名叫 **`delegatedTaskExecutor`**（源码：`handler/.../SslHandler.java:419`，注意不是 `delegatingTaskExecutor`），默认为 `ImmediateExecutor.INSTANCE`（源码：`...:465`）——**握手计算默认跑在 EventLoop 线程上**，大并发握手会拖慢同线程的其他连接，生产上应考虑专用 executor：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:461
-public SslHandler(SSLEngine engine, boolean startTls) {
-    this(engine, startTls, ImmediateExecutor.INSTANCE);
-}
-```
-
-`runDelegatedTasks` 的实现（源码：`...:1662`）先判断 executor 是不是 `ImmediateExecutor`、或当前线程已在该 executor 上：是就**循环取完所有 task 同步执行**；否则提交给 executor 并 `return false`，由外层 `break outer` 退出循环，待任务完成后再继续，避免阻塞 EventLoop。
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:1662
-private boolean runDelegatedTasks(boolean inUnwrap) {
-    if (delegatedTaskExecutor == ImmediateExecutor.INSTANCE || inEventLoop(delegatedTaskExecutor)) {
-        // We should run the task directly in the EventExecutor thread and not offload at all. As we are on the
-        // EventLoop we can just run all tasks at once.
-        for (;;) {
-            Runnable task = engine.getDelegatedTask();
-            if (task == null) {
-                return true;
-            }
-            setState(STATE_PROCESS_TASK);
-            if (task instanceof AsyncRunnable) {
-                ...
-            }
-            ...
-        }
-    }
-    ...
-}
-```
-
-4.2 在这里多了 `AsyncRunnable` 分支：支持异步执行的引擎（主要是 tcnative）可以把 task 提交到自己的线程池，通过 `AsyncTaskCompletionHandler` 回调决定是否 `resumeLater()`，从而不占住 EventLoop。
-
-把上面那个 `switch` 的分支与两条退出路径放在一张图里：
-
-![握手状态循环与两条退出路径](img/protocol-handshake-loop.svg)
-
-图读法：上排三个分支都回到循环开头，下排三个直接结束本轮；虚线箭头是唯一的回边。
-
-> [!TIP]
-> 握手超时是 `SslHandler` 上的字段（默认 10000ms，`0` 表示不设），不是 `SslContext` 的配置；超时调度用的是 `ctx.executor()`。
-
-### Handshake Timeout
-
-握手超时是 `SslHandler` 上的字段而非 `SslContext` 的配置（源码：`...:443`）：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:443
-private volatile long handshakeTimeoutMillis = 10000;
-```
-
-注意这里是**字面量 10000**，没有对应的 `public static final` 常量（4.1 也没有）。改它走 `setHandshakeTimeout(long, TimeUnit)` / `setHandshakeTimeoutMillis(long)`（源码：`...:507` / `...:512`），`0` 表示不设超时。调度点在 `handshake(boolean flushAtEnd)`（源码：`...:2215`）：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:2248
-final long handshakeTimeoutMillis = this.handshakeTimeoutMillis;
-if (handshakeTimeoutMillis <= 0 || localHandshakePromise.isDone()) {
-    return;
-}
-final ScheduledFuture<?> timeoutFuture = ctx.executor().schedule(new Runnable() { ... },
-        handshakeTimeoutMillis, TimeUnit.MILLISECONDS);
-```
-
-用的是 `ctx.executor()`（该 Channel 绑定的 EventLoop）的定时任务，超时后回调里抛 `SslHandshakeTimeoutException`（源码：`...:2258`）。
-
-### Outbound
-
-明文不直接进 `ChannelOutboundBuffer`，而是先缓存在 `SslHandlerCoalescingBufferQueue pendingUnencryptedWrites`（初始容量 16）：
-
-```java
-private void wrapAndFlush(ChannelHandlerContext ctx) throws SSLException {
-    if (pendingUnencryptedWrites.isEmpty()) {
-        pendingUnencryptedWrites.add(Unpooled.EMPTY_BUFFER, ctx.newPromise());
-    }
-    if (!handshakePromise.isDone()) {
-        setState(STATE_FLUSHED_BEFORE_HANDSHAKE);
-    }
-    try {
-        wrap(ctx, false);
-    } finally {
-        forceFlush(ctx);
-    }
-}
-```
-
-**为什么每次 flush 都要 wrap 成独立的包**：TLS 是 record 协议，`SSLEngine.wrap()` 一次产出一个完整 TLS record；写入 `ChannelOutboundBuffer` 的必须是 record 边界对齐的数据，否则对端解析会错位。所以 outbound 循环是"每次 wrap 一个 record、逐个 `ctx.write`"，而不是把所有明文拼成一个大包。
-
-`pendingUnencryptedWrites` 为空时仍补一个 `Unpooled.EMPTY_BUFFER`，目的是强制产出握手期间需要回写的握手数据（Finished / alert）。`forceFlush` 放在 `finally` 里，保证异常时已 wrap 的部分也能发出去。
-
-### Config
-
-| 项                          | 位置                                                    | 默认值                                       |
-| :------------------------- | :---------------------------------------------------- | :---------------------------------------- |
-| `handshakeTimeoutMillis`   | **`SslHandler`** 字段（不是 `SslContext`/`SslContextBuilder`），源码：`.../SslHandler.java:443` | **10000**（10 秒）；`0` 表示不设超时     |
-| `startTls`                 | `SslHandler(SSLEngine engine, boolean startTls)`       | false；为 true 时首个写请求明文透传，之后才握手 |
-| `delegatedTaskExecutor`    | `SslHandler(SSLEngine, boolean, Executor)`             | `ImmediateExecutor.INSTANCE`（当前 EventLoop 线程） |
-| `MAX_PLAINTEXT_LENGTH`     | `.../SslHandler.java:197`                             | `16 * 1024`，单次 wrap 的明文上限              |
-| SNI                        | `SslContext.newHandler(alloc, peerHost, peerPort)`      | 引擎构造期传入，`SslHandler` 里没有 SNI 相关代码    |
-
-异步结果：`handshakeFuture()` 返回 `handshakePromise`，`sslCloseFuture()` 返回 `sslClosePromise`，两者都是 `LazyChannelPromise`。
-
-### Engine
-
-- JDK `SSLEngine`：JSSE 实现，走堆/直接 `ByteBuffer` 与 `SSLEngineResult` 状态机，零额外依赖
-- `OpenSslEngine`：`io.netty.handler.ssl` 包内存在，JNI 直连 BoringSSL（netty-tcnative），支持 ALPN、OCSP、多证书凭据；可用性用 `OpenSsl.isAvailable()`，失败原因看 `OpenSsl.unavailabilityCause()`
-
-`SslHandler` 通过 `engineType.wantsDirectBuffer` 与 `SslHandlerCoalescingBufferQueue` 适配两者的缓冲区偏好差异——后者在构造时按引擎偏好初始化（源码：`.../SslHandler.java:2123`）：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:2123
-pendingUnencryptedWrites = new SslHandlerCoalescingBufferQueue(channel, 16, engineType.wantsDirectBuffer) {
-    @Override
-    protected int wrapDataSize() {
-        return SslHandler.this.wrapDataSize;
-    }
-};
-```
-
-第三个参数 `preferDirect = engineType.wantsDirectBuffer`：JDK 引擎要堆 buffer（其内部按 `byte[]` 运算，给 direct 反而多一次堆→直接内存的拷贝，见 `.../SslHandler.java:358` 的注释），tcnative/conscrypt 要 direct。
-
-### Pipeline Position and Cost
-
-- **位置**：`SslHandler` 必须放在业务 handler 之前、尽量靠近 Head——它之下（更靠 Head 一侧）的数据必须是密文，之上（更靠 Tail 一侧）是明文。典型顺序是 `SslHandler` → `HttpServerCodec` → `HttpObjectAggregator` → 业务 handler。放在 codec 之后就完全失效了，因为此时 pipeline 里流动的已经是 `HttpObject` 而不是 `ByteBuf`。
-- **握手开销**：一次完整 TLS 1.2 握手是 2-RTT，TLS 1.3 是 1-RTT（0-RTT 需会话复用）。握手里的非对称运算以 `Runnable` 形式从 `engine.getDelegatedTask()` 返回，默认在 EventLoop 线程上同步跑（见 [Handshake State Machine](/docs/CS/Framework/Netty/Protocol.md?id=handshake-state-machine)）。因此**握手风暴会直接转化为 EventLoop 停顿**——每个握手几毫秒的 RSA/ECDH，落在单线程 EventLoop 上会拖慢该线程上成百上千条已建连的 Channel。缓解手段是给 `SslHandler` 传专用 executor，或在接入层做握手卸载。
-- **加解密开销**：稳态下每个 record 一次 `unwrap`/`wrap`，对称加密本身是 CPU 密集但在现代 CPU 上有 AES-NI 硬件加速，主要成本来自**缓冲区拷贝**：JDK 引擎路径下堆↔直接内存会各多一次拷贝，这也是 `SslHandlerCoalescingBufferQueue` 要按引擎偏好分配 buffer 的原因。要彻底消除这部分开销得上 tcnative（`COMPOSITE_CUMULATOR` + 直接内存）或 kTLS 之类的内核卸载。
-
-### Handshake Trigger Flow
-
-上面 [Handshake State Machine](#handshake-state-machine) 讲的是 `wrap` 内部的 `NEED_*` 状态循环，这里补上**握手由谁、何时发起**。入口有两个：
-
-- `handlerAdded`：构造 `pendingUnencryptedWrites` 后立即判断 `channel.isActive()`（或 TCP Fast Open）。若已 active 则调用 `startHandshakeProcessing(active)`（源码：`handler/src/main/java/io/netty/handler/ssl/SslHandler.java:2120`、`:2137`）。
-- `channelActive`：对**非 StartTLS** 的连接同样调用 `startHandshakeProcessing(true)`（源码：`.../SslHandler.java:2287`、`:2289`）。
-
-`startHandshakeProcessing` 只在 client 模式（或已设 `STATE_NEEDS_FLUSH`）下真正触发，且同一连接只触发一次（源码：`.../SslHandler.java:2148`）。最终落点是 `handshake(boolean flushAtEnd)`：先 `engine.beginHandshake()`，再 `wrapNonAppData` 把 ClientHello / ServerHello 等握手记录写出去（源码：`.../SslHandler.java:2215`、`:2233`）：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:2233
-engine.beginHandshake();
-wrapNonAppData(ctx, false);
-```
-
-握手完成（wrap 循环里见到 `FINISHED` 或 `NOT_HANDSHAKING`）后，`setHandshakeSuccess()` 会 `fireUserEventTriggered(SslHandshakeCompletionEvent.SUCCESS)`（源码：`.../SslHandler.java:1983`）。**业务侧应在 `userEventTriggered` 里捕获 `SslHandshakeCompletionEvent`**：成功是 `SslHandshakeCompletionEvent.SUCCESS`，失败则是携带 `Throwable` 的 `SslHandshakeCompletionEvent(cause)`（源码：`.../SslHandler.java:731`、`:1410`、`:2045`）。握手超时则经 `applyHandshakeTimeout()` 抛 `SslHandshakeTimeoutException`（默认 10s，见上文 `### Handshake Timeout`）。
-
-> [!NOTE]
->
-> `SslHandshakeCompletionEvent` 是**唯一**可靠的握手结果通知机制。不要依赖「`channelActive` 之后就一定握手成功」——`channelActive` 只表示 TCP 连接通了，TLS 握手可能在其后才失败。另：`SslHandler.applicationProtocol()`（源码：`.../SslHandler.java:629`）返回协商出的应用协议名（见下节 ALPN），它本身**不是**握手完成的信号。
-
-### ALPN
-
-应用层协议协商（ALPN，RFC 7301）让客户端/服务端在 TLS 握手内就选定上层协议，避免额外的应用层探测往返。Netty 的配置入口是 `ApplicationProtocolConfig`，构造参数是「协议枚举 + 失败行为 + 候选协议列表」（源码：`handler/src/main/java/io/netty/handler/ssl/ApplicationProtocolConfig.java:49`）：
-
-```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/ApplicationProtocolConfig.java:100
-public enum Protocol { NONE, NPN, ALPN, NPN_AND_ALPN }
-```
-
-- `Protocol` 选 `ALPN`（NPN 是已废弃的旧方案）；`supportedProtocols` 的**顺序即偏好顺序**（先列优先）。
-- 通过 `SslContextBuilder.applicationProtocolConfig(...)` 挂到 `SslContext`（源码：`.../SslContextBuilder.java:633`）。
-- 协商结果用 `SslHandler.applicationProtocol()` 暴露，本质是取引擎的 `getNegotiatedApplicationProtocol()`（源码：`.../SslHandler.java:629`、`:635`）。
-- 常用 ALPN 名：`h2`（HTTP/2 over TLS）、`http/1.1`（HTTP/1.1）。注意 **`h2c` 不是 ALPN 名**——它是明文升级 / prior-knowledge 的称谓，只出现在 h2c 升级流程（见 [HTTP/2 专题 - h2c Upgrade](/docs/CS/Framework/Netty/HTTP2.md?id=h2c-upgrade)），与 TLS ALPN 无关。
-
-> [!NOTE]
->
-> 各 `SslProvider` 对 ALPN 的支持不同：`SslProvider.isAlpnSupported(provider)` 中，JDK 走 `JdkAlpnApplicationProtocolNegotiator`，OpenSSL 系走 `OpenSsl.isAlpnSupported()`（源码：`handler/src/main/java/io/netty/handler/ssl/SslProvider.java:47`）。老版本 JDK（≤8）无原生 ALPN，需换 OpenSSL/Conscrypt 引擎。
-
-### SslEngineType 与引擎取舍
-
-引擎类型由 `SslHandler` 内部的 `SslEngineType` 枚举决定（源码：`handler/src/main/java/io/netty/handler/ssl/SslHandler.java:199`）。实际枚举值只有三个：
+`SslEngineType` 是 `SslHandler` 内部的私有枚举，只有三个常量，构造参数就是 `(wantsDirectBuffer, cumulator)`：
 
 | 枚举值 | 对应引擎 | `wantsDirectBuffer` | `cumulator` | `jdkCompatibilityMode` |
 | :--- | :--- | :--- | :--- | :--- |
 | `TCNATIVE` | `ReferenceCountedOpenSslEngine`（netty-tcnative / BoringSSL） | `true` | `COMPOSITE_CUMULATOR` | `false` |
-| `CONSCRYPT` | `ConscryptAlpnSslEngine`（Google Conscrypt / BoringSSL） | `true` | `COMPOSITE_CUMULATOR` | `true` |
+| `CONSCRYPT` | `ConscryptAlpnSslEngine`（Google Conscrypt） | `true` | `COMPOSITE_CUMULATOR` | `true` |
 | `JDK` | JSSE `SSLEngine` | `false` | `MERGE_CUMULATOR` | `true` |
 
-`forEngine` 按实例类型分派（源码：`.../SslHandler.java:374`）：
+分派只按实例类型判断，不看 provider：
 
 ```java
-// 源码：handler/src/main/java/io/netty/handler/ssl/SslHandler.java:374
-static SslEngineType forEngine(SSLEngine engine) {
-    return engine instanceof ReferenceCountedOpenSslEngine ? TCNATIVE :
-           engine instanceof ConscryptAlpnSslEngine ? CONSCRYPT : JDK;
-}
+        static SslEngineType forEngine(SSLEngine engine) {
+            return engine instanceof ReferenceCountedOpenSslEngine ? TCNATIVE :
+                   engine instanceof ConscryptAlpnSslEngine ? CONSCRYPT : JDK;
+        }
 ```
+
+<div style="text-align: center;">
+
+![三种 SslEngineType 与 cumulator 的对应](./img/protocol-ssl-engine-cumulator.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 引擎 → `unwrap` 能接受的形状 → 因此必须选哪个 cumulator；箭头表示因果关系，不是调用关系。</p>
+
+为什么 cumulator 必须跟着引擎走：JDK `SSLEngine.unwrap(ByteBuffer, ByteBuffer)` 只吃**单个** `ByteBuffer`，所以密文必须先合并成一块连续内存（`MERGE_CUMULATOR`）；`ReferenceCountedOpenSslEngine` 支持 `unwrap(ByteBuffer[], ByteBuffer[])` 的 gather 形式，可以直接喂多块，于是用 `COMPOSITE_CUMULATOR` 省掉拷贝。上一层怎么攒半包，见 [编解码器体系 - Cumulator](/docs/CS/Framework/Netty/Codec.md?id=cumulator)。
 
 > [!WARNING]
 >
-> 不要把 `SslEngineType`（运行期、随 `SSLEngine` 实例而定的内部枚举）与 `SslProvider`（构建期、在 `SslContextBuilder.sslProvider(...)` 指定的枚举）混为一谈。后者取值为 `JDK` / `OPENSSL` / `OPENSSL_REFCNT`（源码：`handler/src/main/java/io/netty/handler/ssl/SslProvider.java:27`），其中 `OPENSSL_REFCNT` 用 `ReferenceCounted` 取代 finalizer，标注了 `@UnstableApi`。换句话说：`SslProvider.OPENSSL` 构建出的 `SSLEngine` 在运行期仍然映射为 `SslEngineType.TCNATIVE`。
+> 不要混淆两个名字相近的枚举：`SslEngineType` 是**运行期**、随 `SSLEngine` 实例而定的内部枚举（`SslHandler` 私有）；`SslProvider` 是**构建期**、在 `SslContextBuilder.sslProvider(...)` 指定的公开枚举，取值为 `JDK` / `OPENSSL` / `OPENSSL_REFCNT`。`SslProvider.OPENSSL` 造出的引擎在运行期仍然映射为 `SslEngineType.TCNATIVE`。
 
-取舍要点：
+### Handshake State Machine
 
-- **JDK（JSSE）**：零额外依赖；现代 JDK（9+）支持 ALPN，但 `SSLEngine.unwrap` 只吃单个 `ByteBuffer` → 必须 `MERGE_CUMULATOR` 合并成连续内存；wrap 缓冲用堆内存且至少 `getPacketBufferSize()`（约 16KB）起步（源码：`.../SslHandler.java:345`、`:353`），缓冲更重、拷贝更多。
-- **TCNATIVE（BoringSSL via JNI）**：`unwrap(ByteBuffer[], ByteBuffer[])` 支持 gather，可直接喂多块 → `COMPOSITE_CUMULATOR` 省拷贝；要 direct buffer；功能最全（ALPN、OCSP、会话票据、多证书凭据），性能最佳，但引入 native 依赖。
-- **CONSCRYPT（BoringSSL，Google 维护）**：同样 `COMPOSITE_CUMULATOR` + direct，适合 Android / 不便用 JNI 的场景；注意其 `jdkCompatibilityMode` 返回 `true`（源码：`.../SslHandler.java:296`）。
+握手由 `SSLEngineResult.HandshakeStatus` 驱动，状态机在 `wrap(...)` 的循环里：
 
-### 加解密缓冲与内存开销
+```java
+                HandshakeStatus status = result.getHandshakeStatus();
+                switch (status) {
+                    case FINISHED:
+                        // We may be here because we read data and discovered the remote peer initiated a renegotiation
+                        // and this write is to complete the new handshake. The user may have previously done a
+                        // writeAndFlush which wasn't able to wrap data due to needing the pending handshake, so we
+                        // attempt to wrap application data here if any is pending.
+                        if (setHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.isEmpty()) {
+                            wrap(ctx, true);
+                        }
+                        return false;
+                    case NEED_TASK:
+                        if (!runDelegatedTasks(inUnwrap)) {
+                            // We scheduled a task on the delegatingTaskExecutor, so stop processing as we will
+                            // resume once the task completes.
+                            break outer;
+                        }
+                        break;
+                    case NEED_UNWRAP:
+                        if (inUnwrap || unwrapNonAppData(ctx) <= 0) {
+                            // If we asked for a wrap, the engine requested an unwrap, and we are in unwrap there is
+                            // no use in trying to call wrap again because we have already attempted (or will after we
+                            // return) to feed more data to the engine.
+                            return false;
+                        }
+                        break;
+                    case NEED_WRAP:
+                        break;
+                    case NOT_HANDSHAKING:
+                        if (setHandshakeSuccess() && inUnwrap && !pendingUnencryptedWrites.isEmpty()) {
+                            wrap(ctx, true);
+                        }
+                        // Workaround for TLS False Start problem reported at:
+                        // https://github.com/netty/netty/issues/1108#issuecomment-14266970
+                        if (!inUnwrap) {
+                            unwrapNonAppData(ctx);
+                        }
+                        return true;
+                    default:
+                        throw new IllegalStateException("Unknown handshake status: " + result.getHandshakeStatus());
+                }
+```
 
-TLS 是 record 协议：一次 `wrap`/`unwrap` 都围绕一个完整 record。Netty 按引擎偏好分配临时 `ByteBuf`，与上文 [Cumulator Choice](#cumulator-choice) 的累积区选择相呼应：
+`NEED_TASK` 是唯一能把工作从 EventLoop 上挪走的分支。TLS 握手里的 RSA / ECDH 这类计算由 `SSLEngine` 以 `Runnable` 形式交出，执行策略取决于 `delegatedTaskExecutor`（注意字段名不是 `delegatingTaskExecutor`），默认值是 `ImmediateExecutor.INSTANCE`：
 
-- **出站 wrap**：`SslEngineType.allocateWrapBuffer` 按引擎估算输出大小分配。TCNATIVE 用 `allocator.directBuffer(engine.calculateOutNetBufSize(pendingBytes, numComponents))`（源码：`.../SslHandler.java:228`），JDK 用 `allocator.heapBuffer(Math.max(pendingBytes, getSession().getPacketBufferSize()))`（源码：`.../SslHandler.java:345`）——即便明文很小，最少也要一个 packet buffer（约 16KB）的堆空间。record 的 **padding / 加密膨胀** 由引擎内部计入 `calculateOutNetBufSize`，调用方无需手算。
-- **入站 unwrap**：从累积区取可读字节，`engine.unwrap(...)` 解出明文写入一个输出 `ByteBuf`。TCNATIVE/CONSCRYPT 支持多 buffer 直接喂入（省一次合并拷贝），JDK 只能先 `MERGE_CUMULATOR` 合成单块再 `unwrap`（源码：`.../SslHandler.java:303` 的 `getUnwrapInputBuffer`）。JDK 22–24 还有一个针对 `bugs.openjdk.org/browse/JDK-8357268` 的 heap 拷贝 workaround（源码：`.../SslHandler.java:327`）。
-- **溢出缓冲（overflow buffer）**：当一次 `unwrap` 产出的明文多于当前输出 buffer 容量，或 TLS 层需要缓存尚未凑齐一个 record 的密文时，`SslHandler` 会保留未消费输入 / 暂存部分输出，等待下个 `decode` 循环继续消化；这与 `ByteToMessageDecoder` 累积区的语义一致，是「密文必须攒够一个 record 才能 unwrap」的延续。
-- **与 Codec 累积区的交互**：`SslHandler` 位于 codec 之下（更靠 Head），它向下发的是 record 边界对齐的密文，向上发的是解密后的明文 `ByteBuf`；其上的 `Http2FrameCodec` / `HttpServerCodec` 等再做自己的帧/消息累积。两层 cumulator 各管一段：TLS record 累积在 `SslHandler`（引擎类型决定 `MERGE`/`COMPOSITE`），应用层分帧累积在 codec。
+```java
+    private boolean runDelegatedTasks(boolean inUnwrap) {
+        if (delegatedTaskExecutor == ImmediateExecutor.INSTANCE || inEventLoop(delegatedTaskExecutor)) {
+            // We should run the task directly in the EventExecutor thread and not offload at all. As we are on the
+            // EventLoop we can just run all tasks at once.
+            for (;;) {
+                Runnable task = engine.getDelegatedTask();
+                if (task == null) {
+                    return true;
+                }
+                setState(STATE_PROCESS_TASK);
+                if (task instanceof AsyncRunnable) {
+                    // Let's set the task to processing task before we try to execute it.
+                    boolean pending = false;
+                    try {
+                        AsyncRunnable asyncTask = (AsyncRunnable) task;
+                        AsyncTaskCompletionHandler completionHandler = new AsyncTaskCompletionHandler(inUnwrap);
+                        asyncTask.run(completionHandler);
+                        pending = completionHandler.resumeLater();
+                        if (pending) {
+                            return false;
+                        }
+                    } finally {
+                        if (!pending) {
+                            // The task has completed, lets clear the state. If it is not completed we will clear the
+                            // state once it is.
+                            clearState(STATE_PROCESS_TASK);
+                            directDelegatedTaskCompleted();
+                        }
+                    }
+                } else {
+                    try {
+                        task.run();
+                    } finally {
+                        clearState(STATE_PROCESS_TASK);
+                        directDelegatedTaskCompleted();
+                    }
+                }
+            }
+        } else {
+            executeDelegatedTask(inUnwrap);
+            return false;
+        }
+    }
+```
 
-### close_notify 与半关闭
+三种执行形态：
 
-TCP 的 `close()` 与 TLS 的 `close_notify` 是两件独立的事。`SslHandler` 拦截 `close`：
+1. **executor 是 `ImmediateExecutor`、或当前线程已经在该 executor 上**：就地循环取完所有 task 同步执行，返回 `true` 让状态机继续
+2. **task 是 `AsyncRunnable`**（主要是 tcnative）：交给引擎自己的线程池跑，`resumeLater()` 返回 `true` 说明任务还没完，于是 `return false`，外层 `break outer` 退出——任务完成后由回调在 EventLoop 上续跑
+3. **配了专用 executor 且不在其上**：提交任务后 `return false`，同样跳出循环，避免阻塞 EventLoop
 
-- `ChannelHandlerContext.close(promise)` → `closeOutboundAndChannel(ctx, promise, false)`（源码：`.../SslHandler.java:768`）。
-- `closeOutbound0`：置 `STATE_OUTBOUND_CLOSED`、调 `engine.closeOutbound()`、`flush()`，即把 **TLS `close_notify` 告警**写出去并销毁引擎（源码：`.../SslHandler.java:690`）。**`closeOutbound()` 本身只发 `close_notify`，不会关闭底层 Channel**（源码：`.../SslHandler.java:664` 的 javadoc）。
-- `safeClose` 处理两个超时（源码：`.../SslHandler.java:2295`）：`closeNotifyFlushTimeoutMillis`（默认 **3000** ms，源码：`:444`）——`close_notify` 未在时限内发完则强制 TCP 关闭；`closeNotifyReadTimeoutMillis`（默认 **0**，即禁用，源码：`:445`）——>0 时才等待对端的 `close_notify` 到齐再关，否则发完即关。
-- `sslCloseFuture()` 返回 `sslClosePromise`（源码：`.../SslHandler.java:709`），在 inbound 侧 `close_notify` 收到、连接真正 SSL 关闭后完成，可用于精确感知「TLS 层已关」。
+关键含义是：**默认配置下，握手计算全在 EventLoop 线程上同步执行**。大并发握手会把这个线程上所有已建连的 Channel 一起拖住，生产环境应显式传专用 executor。
 
-> `close()` 关闭的是 TCP 连接；`closeOutbound()` 关闭的是 TLS 会话（发 `close_notify`）。若只想优雅结束 TLS 但保留连接（如连接复用/重新协商），用 `closeOutbound()`；想彻底断开用 `Channel.close()`。
+<div style="text-align: center;">
 
-### 会话与票据复用
+![握手状态循环与两条退出路径](./img/protocol-handshake-loop.svg)
 
-TLS 握手的最大代价是 1-RTT（TLS 1.2）甚至 2-RTT，且非对称运算重。会话复用能把后续握手降到 0-RTT / 1-RTT：
+</div>
 
-- **Session Cache**：`SslContextBuilder.sessionCacheSize(long)` / `sessionTimeout(long)`（源码：`handler/src/main/java/io/netty/handler/ssl/SslContextBuilder.java:642`、`:651`）把容量与超时传入底层 `SSLContext` / `SSL_CTX` 的会话缓存，命中缓存即跳过完整握手。
-- **TLS Session Tickets**（无状态复用）：由 OpenSSL 系引擎支持，服务端用票据加密状态、客户端回带，省去服务端缓存；`OPENSSL_REFCNT` 还支持 `OpenSslCredential` 多证书 + 票据轮换（源码：`.../SslContextBuilder.java:524`）。
-- **OCSP Stapling**：`SslContextBuilder.enableOcsp(boolean)`（源码：`.../SslContextBuilder.java:698`）在握手时由服务端附带 OCSP 响应，客户端免去做证书吊销查询。
-- 配合上节 ALPN：`applicationProtocolConfig(...)` 也是 `SslContextBuilder` 的一环（源码：`.../SslContextBuilder.java:633`），三者常一起在构建 `SslContext` 时设好，再经 `SslContext.newHandler(...)` 产出带 SNI/引擎配置的 `SslHandler`。
+<p style="text-align: center;">图 3. 握手状态循环：`NEED_WRAP` / `NEED_TASK`（同步执行完）/ `NEED_UNWRAP`（成功取到数据）回到循环开头，另外三条直接结束本轮；虚线是唯一的回边。</p>
+
+### Handshake Timeout
+
+握手超时是 `SslHandler` 自己的字段，不是 `SslContext` 的配置：
+
+```java
+    private volatile long handshakeTimeoutMillis = 10000;
+```
+
+`10000` 是**字面量**，没有对应的 `public static final` 常量；改它走 `setHandshakeTimeoutMillis(long)`，`0` 表示不设超时（`checkPositiveOrZero` 校验，负数直接抛）。调度点在 `handshake(...)` 里：
+
+```java
+        // Set timeout if necessary.
+        final long handshakeTimeoutMillis = this.handshakeTimeoutMillis;
+        if (handshakeTimeoutMillis <= 0 || localHandshakePromise.isDone()) {
+            return;
+        }
+
+        final Future<?> timeoutFuture = ctx.executor().schedule(() -> {
+            if (localHandshakePromise.isDone()) {
+                return;
+            }
+            SSLException exception =
+                    new SslHandshakeTimeoutException("handshake timed out after " + handshakeTimeoutMillis + "ms");
+            try {
+                if (localHandshakePromise.tryFailure(exception)) {
+                    SslUtils.handleHandshakeFailure(ctx, exception, true);
+                }
+            } finally {
+                releaseAndFailAll(ctx, exception);
+            }
+        }, handshakeTimeoutMillis, TimeUnit.MILLISECONDS);
+```
+
+用 `ctx.executor()`（该 Channel 绑定的 EventLoop）定时，超时后先 `tryFailure` 让 `handshakeFuture` 以失败完成、再 `releaseAndFailAll` 把待写数据全部失败掉；定时任务在握手完成时用 `localHandshakePromise.addListener` 取消。
+
+### Outbound
+
+明文不直接进 `ChannelOutboundBuffer`，而是先缓存在一个按 record 切分的队列里；队列在 `handlerAdded` 时按引擎偏好构造：
+
+```java
+        pendingUnencryptedWrites = new SslHandlerCoalescingBufferQueue(channel, 16, engineType.wantsDirectBuffer) {
+            @Override
+            protected int wrapDataSize() {
+                return SslHandler.this.wrapDataSize;
+            }
+        };
+```
+
+三个参数各有含义：初始容量 16、`preferDirect = engineType.wantsDirectBuffer`（JDK 引擎要堆内存，tcnative/conscrypt 要 direct），以及把 `wrapDataSize` 反查回 `SslHandler`——单次 wrap 的明文上限就是 `MAX_PLAINTEXT_LENGTH`（`16 * 1024`）。
+
+flush 时会走这条路径：
+
+```java
+    private void wrapAndFlush(ChannelHandlerContext ctx) throws SSLException {
+        if (pendingUnencryptedWrites.isEmpty()) {
+            // It's important to NOT use a voidPromise here as the user
+            // may want to add a ChannelFutureListener to the ChannelPromise later.
+            //
+            // See https://github.com/netty/netty/issues/3364
+            pendingUnencryptedWrites.add(Unpooled.EMPTY_BUFFER, ctx.newPromise());
+        }
+        if (!handshakePromise.isDone()) {
+            setState(STATE_FLUSHED_BEFORE_HANDSHAKE);
+        }
+        try {
+            wrap(ctx, false);
+        } finally {
+            // We may have written some parts of data before an exception was thrown so ensure we always flush.
+            // See https://github.com/netty/netty/issues/3900#issuecomment-172481830
+            forceFlush(ctx);
+        }
+```
+
+三个设计点：
+
+- **队列为空也要塞一个 `EMPTY_BUFFER`**：flush 本身就可能是握手推进的触发点（需要回写 Finished / alert），没有待写数据就什么都不做会让握手停在这里
+- **必须用 `ctx.newPromise()` 而不是 voidPromise**：调用方之后可能给这个 promise 挂监听器，用 voidPromise 会静默丢掉通知
+- **`forceFlush` 放在 `finally`**：wrap 中途抛异常时，已经产出的部分 record 也要发出去，否则对端会读到半条记录
+
+为什么每次 flush 都要 wrap 成**独立 record**：`SSLEngine.wrap()` 一次产出一个完整 TLS record，写进 `ChannelOutboundBuffer` 的必须是 record 边界对齐的数据，否则对端解析错位。所以出站是「wrap 一条 record、立刻 `ctx.write`」，而不是把明文拼成一个大包。
+
+### Config
+
+| 项 | 位置 | 默认值 |
+| :--- | :--- | :--- |
+| `handshakeTimeoutMillis` | `SslHandler` 字段（不是 `SslContext`） | `10000`；`0` 表示不设 |
+| `startTls` | `SslHandler(SSLEngine, boolean startTls)` | `false`；为 `true` 时首个写请求明文透传，之后才握手 |
+| `delegatedTaskExecutor` | `SslHandler(SSLEngine, boolean, Executor)` | `ImmediateExecutor.INSTANCE`（当前 EventLoop） |
+| `MAX_PLAINTEXT_LENGTH` | `SslHandler` 私有常量 | `16 * 1024`，单次 wrap 的明文上限 |
+| `wrapDataSize` | `SslHandler.setWrapDataSize(int)` | 与 `MAX_PLAINTEXT_LENGTH` 同量级 |
+| `closeNotifyFlushTimeoutMillis` | `SslHandler` 字段 | `3000` |
+| `closeNotifyReadTimeoutMillis` | `SslHandler` 字段 | `0`（不等待对端 `close_notify`） |
+| SNI | `SslContext.newHandler(alloc, peerHost, peerPort)` | 引擎构造期传入，`SslHandler` 里没有 SNI 代码 |
+
+两个异步结果：`handshakeFuture()` 返回 `handshakePromise`，`sslCloseFuture()` 返回 `sslClosePromise`。
+
+### ALPN
+
+应用层协议协商（RFC 7301）让双方在 TLS 握手内就选定上层协议，省掉额外往返。入口是 `ApplicationProtocolConfig`：
+
+```java
+    public enum Protocol {
+        NONE, NPN, ALPN, NPN_AND_ALPN
+    }
+```
+
+- 选 `ALPN`（`NPN` 是已废弃的旧方案）；`supportedProtocols` 的**顺序即偏好顺序**
+- 通过 `SslContextBuilder.applicationProtocolConfig(...)` 挂到 `SslContext`
+- 协商结果从 `SslHandler.applicationProtocol()` 取，本质是引擎的 `getNegotiatedApplicationProtocol()`
+- 常用协议名：`h2`、`http/1.1`。**`h2c` 不是 ALPN 名**——它是明文升级 / prior-knowledge 的称谓，见 [HTTP/2 专题 - h2c Upgrade](/docs/CS/Framework/Netty/HTTP2.md?id=h2c-upgrade)
+
+> [!NOTE]
+>
+> ALPN 能否使用取决于引擎：JDK 9+ 的 JSSE 原生支持，老 JDK（≤8）没有；OpenSSL 系看 `OpenSsl.isAlpnSupported()`。因此「服务端配了 ALPN 但客户端拿不到 `h2`」时，先确认引擎而不是先怀疑配置。
+
+### Close and Half-Close
+
+TCP 的 `close()` 与 TLS 的 `close_notify` 是两件独立的事：
+
+- `Channel.close()` 走 `SslHandler.close(ctx, promise)` → 先 `closeOutbound()`（发 `close_notify` 并 flush），再按两个超时决定何时真正关 TCP
+- `closeOutbound()` **只发 `close_notify`、不关 Channel**，用于「优雅结束 TLS 但保留连接」
+- `closeNotifyFlushTimeoutMillis`（默认 3000ms）：`close_notify` 没在时限内发完就强制关 TCP
+- `closeNotifyReadTimeoutMillis`（默认 0 = 不等待）：大于 0 时才等对端的 `close_notify` 到齐再关
+- `sslCloseFuture()` 在不做 TLS 关闭时可能永远不完成——它只在 SSL 层真正关闭后完成
+
+> 只想结束 TLS 会话（发 `close_notify`）用 `closeOutbound()`；想彻底断开连接用 `Channel.close()`。混用会造成「以为发了告警、其实连接还开着」或「对端还没读完就被 TCP 掐断」。
+
+### Session Resumption
+
+握手是 TLS 最大的成本项（TLS 1.2 完整握手 2-RTT，TLS 1.3 1-RTT），复用能把后续连接降到 0-RTT / 1-RTT：
+
+- **会话缓存**：`SslContextBuilder.sessionCacheSize(long)` / `sessionTimeout(long)` 把容量与超时交给底层 `SSLContext` / `SSL_CTX`
+- **会话票据**：OpenSSL 系引擎支持无状态复用，服务端不存会话、把状态加密进票据
+- **OCSP Stapling**：`SslContextBuilder.enableOcsp(boolean)`，服务端在握手时附带 OCSP 响应，客户端免做吊销查询
+
+4.2 在 `SslHandler` 构造链里引入了一个 `ResumptionController` 参数，把「是否允许恢复、恢复到什么程度」从引擎细节里抽出来统一控制——多引擎混用时，恢复策略不必每种引擎各写一套。
+
+### Cost
+
+- **握手**：非对称运算以 `Runnable` 形式从 `engine.getDelegatedTask()` 返回，默认在 EventLoop 上同步执行。一次握手的几毫秒会拖慢同线程上所有 Channel，**握手风暴是 EventLoop 停顿的常见来源**
+- **稳态**：每个 record 一次 `wrap` / `unwrap`，对称加密有 AES-NI 加速，主要成本是**缓冲区拷贝**——JDK 引擎走堆内存且至少一个 packet buffer（约 16KB），堆↔直接内存各多一次拷贝；tcnative 用直接内存 + 多 buffer gather 可以直接消掉这部分
+- **内存**：`SslHandler` 的累积区（record 级）+ 上层 codec 的累积区（消息级）是两层各自独立的缓冲，容量都要按记录/帧的最大尺寸估
 
 ## HTTP/1.1
 
 ### HttpServerCodec
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpServerCodec.java:52
 public final class HttpServerCodec extends CombinedChannelDuplexHandler<HttpRequestDecoder, HttpResponseEncoder>
-        implements HttpServerUpgradeHandler.SourceCodec {
 ```
 
-`CombinedChannelDuplexHandler` 把一对编解码器合并成一个 handler，只占 pipeline 一个位置。实际 init 的是它的两个私有内部类 `HttpServerRequestDecoder extends HttpRequestDecoder`（源码：`.../HttpServerCodec.java:261`）与 `HttpServerResponseEncoder extends HttpResponseEncoder`（源码：`.../HttpServerCodec.java:303`）。
+`CombinedChannelDuplexHandler` 把一对编解码器合并成一个 handler，只占 pipeline 一个位置；内部 init 的是它的两个私有子类 `HttpServerRequestDecoder`（`extends HttpRequestDecoder`）与 `HttpServerResponseEncoder`（`extends HttpResponseEncoder`）。
 
-默认常量定义在 `HttpObjectDecoder`，`HttpServerCodec` 用静态导入引用（源码：`codec-http/src/main/java/io/netty/handler/codec/http/HttpObjectDecoder.java:148`）：
+4.2 推荐用 `HttpDecoderConfig` 构造：
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpObjectDecoder.java:148
-public static final int DEFAULT_MAX_INITIAL_LINE_LENGTH = 4096;
-public static final int DEFAULT_MAX_HEADER_SIZE = 8192;
-public static final boolean DEFAULT_CHUNKED_SUPPORTED = true;
-public static final boolean DEFAULT_ALLOW_PARTIAL_CHUNKS = true;
-public static final int DEFAULT_MAX_CHUNK_SIZE = 8192;
-public static final boolean DEFAULT_VALIDATE_HEADERS = true;
-public static final int DEFAULT_INITIAL_BUFFER_SIZE = 128;
-public static final boolean DEFAULT_ALLOW_DUPLICATE_CONTENT_LENGTHS = false;
+    public HttpServerCodec(HttpDecoderConfig config, int maxPipelineDepth) {
+        this.maxPipelineDepth = ObjectUtil.checkPositive(maxPipelineDepth, "maxPipelineDepth");
+        init(new HttpServerRequestDecoder(config), new HttpServerResponseEncoder());
+    }
 ```
 
-另有 `HttpServerCodec.DEFAULT_MAX_PIPELINE_DEPTH = 128`（源码：`codec-http/src/main/java/io/netty/handler/codec/http/HttpServerCodec.java:60`），限制 HTTP pipelining 的深度。
+老的 `(int maxInitialLineLength, int maxHeaderSize, int maxChunkSize, ...)` 系列构造器在 4.2.22 里共 **8 处** `@Deprecated` 标注——因为它们允许把 `validateHeaders` 传成 `false`，而这正是响应拆分（CWE-113）的入口。新增配置项一律往 `HttpDecoderConfig` 里加，构造器不再膨胀。
 
-> [!NOTE]
->
-> 该常量是**包私有** `static final int`（不是 `public`），外部代码引用不到，只能从 `HttpServerCodec(HttpDecoderConfig config, int maxPipelineDepth)` 传入。
+### Defaults
 
-`HttpObjectDecoder` 上还有几个容易漏的默认值（源码：`codec-http/src/main/java/io/netty/handler/codec/http/HttpObjectDecoder.java:148` 起）：
+默认值都定义在 `HttpObjectDecoder`，`HttpServerCodec` 用静态导入引用：
 
-| 常量                                       | 值                                                                                 |
-| :--------------------------------------- | :-------------------------------------------------------------------------------- |
-| `DEFAULT_MAX_INITIAL_LINE_LENGTH`         | `4096`                                                                            |
-| `DEFAULT_MAX_HEADER_SIZE`                 | `8192`                                                                            |
-| `DEFAULT_MAX_CHUNK_SIZE`                  | `8192`                                                                            |
-| `DEFAULT_CHUNKED_SUPPORTED`               | `true`                                                                            |
-| `DEFAULT_ALLOW_PARTIAL_CHUNKS`            | `true`                                                                            |
-| `DEFAULT_VALIDATE_HEADERS`                | `true`（**头部校验默认开启**，防 CWE-113 响应拆分）                                                |
-| `DEFAULT_INITIAL_BUFFER_SIZE`             | `128`                                                                             |
-| `DEFAULT_ALLOW_DUPLICATE_CONTENT_LENGTHS` | `false`                                                                           |
-| `DEFAULT_STRICT_LINE_PARSING`             | `SystemPropertyUtil.getBoolean("io.netty.handler.codec.http.defaultStrictLineParsing", true)` |
-| `RFC9112_TRANSFER_ENCODING`               | `SystemPropertyUtil.getBoolean("io.netty.handler.codec.http.rfc9112TransferEncoding", true)` |
+| 常量 | 值 | 含义 |
+| :--- | :--- | :--- |
+| `DEFAULT_MAX_INITIAL_LINE_LENGTH` | `4096` | 起始行上限 |
+| `DEFAULT_MAX_HEADER_SIZE` | `8192` | 头部总大小上限 |
+| `DEFAULT_MAX_CHUNK_SIZE` | `8192` | 单个 chunk 上限 |
+| `DEFAULT_CHUNKED_SUPPORTED` | `true` | 支持 `Transfer-Encoding: chunked` |
+| `DEFAULT_ALLOW_PARTIAL_CHUNKS` | `true` | 允许 chunk 跨读边界 |
+| `DEFAULT_VALIDATE_HEADERS` | `true` | 头部校验（默认开启） |
+| `DEFAULT_INITIAL_BUFFER_SIZE` | `128` | 起始行解析的初始缓冲 |
+| `DEFAULT_ALLOW_DUPLICATE_CONTENT_LENGTHS` | `false` | 拒绝重复 `Content-Length` |
+| `DEFAULT_STRICT_LINE_PARSING` | 系统属性 `io.netty.handler.codec.http.defaultStrictLineParsing`，默认 `true` | 严格按 RFC 7230 解析行结束符 |
+| `RFC9112_TRANSFER_ENCODING` | 系统属性 `io.netty.handler.codec.http.rfc9112TransferEncoding`，默认 `true` | 按 RFC 9112 处理 `Transfer-Encoding` |
 
-后两个可用系统属性关掉，属于兼容老对端的逃生口，正常不应动。
-
-### Decoder Config
-
-4.2 推荐用 `HttpDecoderConfig` 构造（源码：`codec-http/src/main/java/io/netty/handler/codec/http/HttpServerCodec.java:181`），老的 `(int maxInitialLineLength, int maxHeaderSize, int maxChunkSize, boolean validateHeaders, ...)` 系列构造器**已全部标 `@Deprecated`**（`...:115` / `:130` / `:148` / `:165`），原因是它们允许把 `validateHeaders` 设成 `false`：
-
-```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpServerCodec.java:193
-public HttpServerCodec(HttpDecoderConfig config, int maxPipelineDepth) {
-    this.maxPipelineDepth = ObjectUtil.checkPositive(maxPipelineDepth, "maxPipelineDepth");
-    init(new HttpServerRequestDecoder(config), new HttpServerResponseEncoder());
-}
-```
-
-`init(...)` 来自 `CombinedChannelDuplexHandler`——所以 `HttpServerCodec` 在 pipeline 里只占**一个位置**，但内部是 `HttpServerRequestDecoder`（`extends HttpRequestDecoder`，`...:261`）与 `HttpServerResponseEncoder`（`extends HttpResponseEncoder`，`...:303`）两个私有内部类。
+后两条是兼容老对端的逃生口：只有在明确知道对面是不合规客户端时才考虑关掉，正常部署不应改动。
 
 ### Pipelining Depth
 
-4.2 的 `HttpServerCodec` 多了一层 **pipelining 深度保护**（源码：`...:207` / `:269`）。请求方法被编码成 2 bit 塞进一个 `long methodQueue`（`...:80`），因为 `Long.SIZE / 2 = 32`，所以 ≤ 32 个在途请求**零分配**；超过 32 才退化成 `ArrayDeque<Byte> methodOverflowQueue`：
+4.2 的 `HttpServerCodec` 多了一层 in-flight 请求深度保护。解码结果里每出现一个 `HttpRequest` 就记一次方法，超出上限就整体丢弃：
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpServerCodec.java:278
-for (int i = oldSize; i < size; i++) {
-    Object obj = out.get(i);
-    if (obj instanceof HttpRequest) {
-        if (!enqueueMethod(((HttpRequest) obj).method())) {
-            // We hit the limit, let's discard everything and release everything and also ensure
-            // we close the connection once the first response is written back.
-            mustCloseAfterResponse = true;
-            discard = true;
-            ReferenceCountUtil.release(obj);
-            while (++i < size) {
-                ReferenceCountUtil.release(out.get(i));
+            for (int i = oldSize; i < size; i++) {
+                Object obj = out.get(i);
+                if (obj instanceof HttpRequest) {
+                    if (!enqueueMethod(((HttpRequest) obj).method())) {
+                        // We hit the limit, let's discard everything and release everything and also ensure
+                        // we close the connection once the first response is written back.
+                        mustCloseAfterResponse = true;
+                        discard = true;
+                        ReferenceCountUtil.release(obj);
+                        while (++i < size) {
+                            ReferenceCountUtil.release(out.get(i));
+                        }
+                        out.clear();
+                        throw new IllegalStateException("maxPipelineDepth exceeded: " + maxPipelineDepth);
+                    }
+                }
             }
-            out.clear();
-            throw new IllegalStateException("maxPipelineDepth exceeded: " + maxPipelineDepth);
-        }
-    }
-}
 ```
 
-触发后：置 `discard = true`（后续字节 `skipBytes` 丢弃）、释放本轮已解出的全部对象、抛 `IllegalStateException`，并置 `mustCloseAfterResponse` 让 encoder 在写完下一个 `LastHttpContent` 后 `ChannelFutureListener.CLOSE`（`...:309`）。
+`maxPipelineDepth` 默认 `128`（`DEFAULT_MAX_PIPELINE_DEPTH`，包私有常量，外部只能走构造器传）。
 
-这里记录方法（HEAD / CONNECT / 其他）是为了正确判断响应是否「内容恒空」（`...:330` 的 `isContentAlwaysEmpty`）——HEAD 请求的响应没有 body，CONNECT 成功后要剥掉 `Transfer-Encoding` 头（`...:317`）。
+方法记录本身是零分配的：每个请求的方法压成 2 bit 标志塞进 `long methodQueue`（`Long.SIZE / 2 = 32` 个槽位），超过 32 个才退化成 `ArrayDeque<Byte>`：
+
+```java
+        final byte flag;
+        if (HttpMethod.HEAD.equals(method)) {
+            flag = METHOD_FLAG_HEAD;
+        } else if (HttpMethod.CONNECT.equals(method)) {
+            flag = METHOD_FLAG_CONNECT;
+        } else {
+            flag = METHOD_FLAG_OTHER;
+        }
+```
+
+```java
+            if (methodQueueSize < INLINE_QUEUE_CAPACITY) {
+                methodQueue |= (long) flag << (methodQueueSize << 1);
+```
+
+记 HEAD / CONNECT 不是为了统计，而是为了正确判断响应是否「内容恒空」：HEAD 的响应没有 body，CONNECT 成功后的响应要剥掉 `Transfer-Encoding` 头。
+
+超限之后的收尾是成套的：`discard = true`（后续字节直接 `skipBytes`）、释放本轮全部产物、抛 `IllegalStateException`，并置 `mustCloseAfterResponse` 让 encoder 在写完下一个 `LastHttpContent` 后关连接——**不立刻 close**，因为还有一条响应要发出去。
+
+同一层还挡了请求走私：`handleTransferEncodingChunkedWithContentLength` 被重写为「遇到同时带 `Transfer-Encoding: chunked` 与 `Content-Length` 的消息就置 `mustCloseAfterResponse`」，两种长度语义并存的请求处理完后必须断开连接。
 
 ### HttpObjectEncoder
 
-出站方向的基类（源码：`codec-http/src/main/java/io/netty/handler/codec/http/HttpObjectEncoder.java:55`），`HttpRequestEncoder` / `HttpResponseEncoder` 都是它的子类。它是 `MessageToMessageEncoder<Object>`，所以编码结果是**一组 `ByteBuf`**（初始行 + 头 + 内容体可能分成多个），由基类的 `PromiseCombiner` 聚合成一个 promise。
+出站基类，`HttpRequestEncoder` / `HttpResponseEncoder` 都是它的子类。它是 `MessageToMessageEncoder<Object>`，所以编码结果是**一组 `ByteBuf`**（起始行、头、内容体可能分开），由基类的 `PromiseCombiner` 逻辑合成一个 promise。
 
-编码状态机只有 4 态（源码：`...:71`）：
+状态机只有四态：
 
-| 状态                       | 含义                              |
-| :----------------------- | :------------------------------ |
-| `ST_INIT`                | 还没开始写消息，期待一个 `HttpMessage`      |
-| `ST_CONTENT_NON_CHUNK`   | 已写头，`Content-Length` 已知，直写内容体    |
-| `ST_CONTENT_CHUNK`       | 已写头，`Transfer-Encoding: chunked` |
-| `ST_CONTENT_ALWAYS_EMPTY` | 内容恒空（204/304/HEAD 响应等），不再写内容体   |
+```java
+    private static final int ST_INIT = 0;
+    private static final int ST_CONTENT_NON_CHUNK = 1;
+    private static final int ST_CONTENT_CHUNK = 2;
+    private static final int ST_CONTENT_ALWAYS_EMPTY = 3;
+```
 
-`encode` 按消息类型分派（源码：`...:158`），注意 `msg == Unpooled.EMPTY_BUFFER` 有快速路径——这是 `MessageToByteEncoder`「空结果改写 `EMPTY_BUFFER`」那套逻辑在 HTTP 侧的对口处理。
+状态机兼作协议正确性检查：`state != ST_INIT` 时再收到 `HttpMessage` 会走 `throwUnexpectedMessageTypeEx`，即「上一条响应还没写完又来一条」会在编码侧被立刻发现，而不是写出一串让对端解析错位的字节。
 
-两个有意思的优化：
+两个性能优化：
 
-1. **头部大小预测器**。`headersEncodedSizeAccumulator` 用指数加权平均（源码：`...:66` 的 `HEADERS_WEIGHT_NEW = 1/5f`）预测下一次要分配多大的 buffer，避免每次从默认容量开始扩容：
+1. **头部大小预测器**。用指数加权平均（`HEADERS_WEIGHT_NEW = 1/5f`）预测下一次要分配的 buffer 大小，避免每次从默认容量开始扩容：
 
    ```java
-   // 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpObjectEncoder.java:340
    headersEncodedSizeAccumulator = HEADERS_WEIGHT_NEW * padSizeForAccumulation(buf.readableBytes()) +
            HEADERS_WEIGHT_HISTORICAL * headersEncodedSizeAccumulator;
    ```
 
-2. **小内容内联**。`FullHttpMessage` 且非 chunked 时，若内容体小于 `max(COPY_CONTENT_THRESHOLD(128), headersEncodedSizeAccumulator / 8)`，就把内容体**拷进同一个 buffer**（`accountForContentSize`，源码：`...:325`），一次分配搞定「头 + 内容」，省掉一次 `writev`/buffer 切换。阈值取「头部预估大小的 1/8」是为了限制预测错误时的内存浪费。
+2. **小内容内联**。`FullHttpMessage` 且非 chunked 时，内容体小于「头部预估的 1/8 与 `COPY_CONTENT_THRESHOLD`（128）取大」就拷进同一个 buffer，一次分配搞定「头 + 内容」：
 
-状态机还兼作**协议正确性检查**：`state != ST_INIT` 时再收到 `HttpMessage` 会 `throwUnexpectedMessageTypeEx`（源码：`...:310`），即「上一条响应还没写完就又来一条」会被立刻发现，而不是写出一串让对端解析错位的字节。
+   ```java
+                                           state == ST_CONTENT_NON_CHUNK &&
+                                           // try embed the content if less or equals than
+                                           // the biggest of ~12.5% of the header estimated size and COPY_DATA_THRESHOLD:
+                                           // it limits a wrong estimation to waste too much memory
+                                           content.readableBytes() <=
+                                           Math.max(COPY_CONTENT_THRESHOLD, ((int) headersEncodedSizeAccumulator) / 8);
+   ```
+
+   阈值取「头部预估的 1/8」是为了让预测偏差带来的浪费有上界。
 
 ### HttpObjectAggregator
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpObjectAggregator.java:114
-public HttpObjectAggregator(int maxContentLength) {
-    this(maxContentLength, false);
-}
+    public HttpObjectAggregator(int maxContentLength) {
+        this(maxContentLength, true);
+    }
 ```
+
+单参构造的第二个参数是 `true`，这一点值得记牢：**`closeOnExpectationFailed` 默认为 `true`**，即带 `Expect` 的请求一旦被拒（417，或 100-continue 且长度超限的 413）就关闭连接。
+
+源码 javadoc 直接写了为什么不能设 `false`：连接保持打开意味着后续到达的内容会被当成**下一个请求**解析——这正是请求走私的形状；只有在「链路上每个客户端都可信且被拒后绝不再发内容」时才可以关掉。
+
+4.2 还有两处细化：
+
+```java
+    protected Object newContinueResponse(HttpMessage start, int maxContentLength, ChannelPipeline pipeline) {
+        Object response = continueResponse(start, maxContentLength, pipeline);
+        // we're going to respond based on the request expectation so there's no
+        // need to propagate the expectation further.
+        if (response != null) {
+            start.headers().remove(EXPECT);
+        }
+        return response;
+    }
+```
+
+- **回复了就摘掉 `Expect` 头**：已经由聚合器自己应答，不必再让下游 handler 看到这个头
+- **`closeAfterContinueResponse` / `ignoreContentAfterContinueResponse` 两个钩子**：前者决定要不要关连接（`closeOnExpectationFailed && 后者`），后者按响应码是否 4xx 判断「后续内容是否该丢弃」
 
 > [!WARNING]
 >
-> 4.2 中 **`HttpObjectAggregator` 没有无参构造、也没有默认 `maxContentLength`**，必须显式传。`DEFAULT_MAX_COMPOSITEBUFFER_COMPONENTS = 1024` 定义在父类 `MessageAggregator`（`codec-base/src/main/java/io/netty/handler/codec/MessageAggregator.java:55`），不在本类。
-
-第二个构造器参数是 `closeOnExpectationFailed`（源码：`.../HttpObjectAggregator.java:127`）：`Expect: 100-continue` 且内容超限时，`true` 表示回 413 后直接关连接，`false`（默认）表示连接保持打开、把后续数据读完丢弃直到下一个请求。
-
-聚合用 `CompositeByteBuf` 拼 `HttpContent`，见 [MessageAggregator](/docs/CS/Framework/Netty/Codec.md?id=messageaggregator)。`Expect: 100-continue` 由重写后的 `newContinueResponse` 处理（源码：`.../HttpObjectAggregator.java:179`）：长度合法回 `CONTINUE`(100)，超限回 `TOO_LARGE`(413)；请求超限时发 `TOO_LARGE_CLOSE`（413 + `Connection: close`，源码：`...:93` 与 `...:251`）。
+> `HttpObjectAggregator` **没有无参构造、也没有默认 `maxContentLength`**，必须显式传。`maxContentLength` 是内存上界而非业务上界：聚合用 `CompositeByteBuf`，超限之前不会拒绝，所以按**峰值**而不是平均值设。
 
 ### Compression and Upgrade
 
-```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/HttpContentCompressor.java:51
-public class HttpContentCompressor extends HttpContentEncoder {
-    private final int contentSizeThreshold;
-```
-
-4.2 支持 `CompressionOptions...` 与 `contentSizeThreshold`（小于阈值的响应不压缩，省 CPU）。默认压缩算法集合在 `DEFAULT_COMPRESSION_OPTIONS`（源码：`...:62`）里按可用性装配：`StandardCompressionOptions.gzip()` + `deflate()` + `snappy()`，若类路径支持则再加 `brotli()` 与 `zstd()`。
-
-`HttpServerUpgradeHandler extends HttpObjectAggregator`（源码：`codec-http/src/main/java/io/netty/handler/codec/http/HttpServerUpgradeHandler.java:41`）——它**本身就是一个聚合器**，内部接口为 `SourceCodec` / `UpgradeCodec` / `UpgradeCodecFactory`，握手成功时 fire `UpgradeEvent`。`HttpServerCodec` 实现 `SourceCodec` 的 `upgradeFrom(ctx)` 就是简单地把自己从 pipeline 移除（源码：`.../HttpServerCodec.java:203`）。
-
-### Typical Pipeline
+`HttpContentCompressor` 在 4.2 支持 `CompressionOptions` 组合与 `contentSizeThreshold`（小于阈值的响应不压缩，省 CPU）。默认算法集合在类初始化时按可用性装配：
 
 ```java
-ChannelPipeline p = ch.pipeline();
-p.addLast(new HttpServerCodec());
-p.addLast(new HttpObjectAggregator(65536));
-p.addLast(new HttpContentCompressor());
-p.addLast(new MyBusinessHandler());
+    static {
+        List<CompressionOptions> options = new ArrayList<>(5);
+        options.add(StandardCompressionOptions.gzip());
+        options.add(StandardCompressionOptions.deflate());
+        options.add(StandardCompressionOptions.snappy());
+        if (Brotli.isAvailable()) {
+            options.add(StandardCompressionOptions.brotli());
+        }
+        if (Zstd.isAvailable()) {
+            options.add(StandardCompressionOptions.zstd());
+        }
+        DEFAULT_COMPRESSION_OPTIONS = options.toArray(new CompressionOptions[0]);
+    }
 ```
 
-顺序不能颠倒：聚合器必须在 codec 之后（输入已是 `HttpObject`），压缩器必须在聚合之后（需要完整的 `FullHttpResponse` 才能决定压缩）。
+gzip / deflate / snappy 恒在；brotli、zstd 取决于类路径上是否有对应 native 库——所以「同一份代码在不同环境支持不同编码」是正常现象。
+
+升级路径：
+
+```java
+public class HttpServerUpgradeHandler extends HttpObjectAggregator {
+```
+
+它**本身就是一个聚合器**（升级请求必须完整才能判断），内部有三个接口 `SourceCodec` / `UpgradeCodec` / `UpgradeCodecFactory`，握手成功时 fire `UpgradeEvent`。`HttpServerCodec` 实现 `SourceCodec`，其 `upgradeFrom(ctx)` 就是从 pipeline 移除自己，把位置让给新协议的 codec。
 
 ## WebSocket
 
 ### Handlers
 
-```java
-public class WebSocketServerProtocolHandler extends WebSocketProtocolHandler {
-```
-
-`handlerAdded` 时在自己**之前**插入握手 handler 与 UTF-8 校验器：
+服务端入口只有一个 handler：`WebSocketServerProtocolHandler`。它在 `handlerAdded` 时**在自己前面**插入握手处理器与 UTF-8 校验器：
 
 ```java
-@Override
-public void handlerAdded(ChannelHandlerContext ctx) {
-    ChannelPipeline cp = ctx.pipeline();
-    if (cp.get(WebSocketServerProtocolHandshakeHandler.class) == null) {
-        // Add the WebSocketHandshakeHandler before this one.
-        cp.addBefore(ctx.name(), WebSocketServerProtocolHandshakeHandler.class.getName(),
-                new WebSocketServerProtocolHandshakeHandler(serverConfig));
+    public void handlerAdded(ChannelHandlerContext ctx) {
+        ChannelPipeline cp = ctx.pipeline();
+        if (cp.get(WebSocketServerProtocolHandshakeHandler.class) == null) {
+            // Add the WebSocketHandshakeHandler before this one.
+            cp.addBefore(ctx.name(), WebSocketServerProtocolHandshakeHandler.class.getName(),
+                    new WebSocketServerProtocolHandshakeHandler(serverConfig));
+        }
+        if (serverConfig.decoderConfig().withUTF8Validator() && cp.get(Utf8FrameValidator.class) == null) {
+            // Add the UFT8 checking before this one.
+            cp.addBefore(ctx.name(), Utf8FrameValidator.class.getName(),
+                    new Utf8FrameValidator(serverConfig.decoderConfig().closeOnProtocolViolation()));
+        }
     }
-    if (serverConfig.decoderConfig().withUTF8Validator() && cp.get(Utf8FrameValidator.class) == null) {
-        // Add the UFT8 checking before this one.
-        cp.addBefore(ctx.name(), Utf8FrameValidator.class.getName(),
-                new Utf8FrameValidator(serverConfig.decoderConfig().closeOnProtocolViolation()));
-    }
-}
 ```
+
+两处 `cp.get(...) == null` 判断保证重复添加不会插出两个；UTF-8 校验器受 `withUTF8Validator()` 控制，是否「违规即关」由 `closeOnProtocolViolation()` 决定（默认 `false`，即只丢帧不断连）。
 
 ### Config
 
-`WebSocketServerProtocolConfig` 顶层 9 个字段，默认值来自 `newBuilder()`（源码：`codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerProtocolConfig.java:118`）：
+`WebSocketServerProtocolConfig` 走 builder，默认值来自 `newBuilder()`：
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerProtocolConfig.java:118
-public static Builder newBuilder() {
-    return new Builder("/", null, false, DEFAULT_HANDSHAKE_TIMEOUT_MILLIS,
-        DEFAULT_FORCE_CLOSE_TIMEOUT_MILLIS, true, WebSocketCloseStatus.NORMAL_CLOSURE, true,
-        WebSocketDecoderConfig.DEFAULT);
-}
+    public static Builder newBuilder() {
+        return new Builder("/", null, false, DEFAULT_HANDSHAKE_TIMEOUT_MILLIS,
+            DEFAULT_FORCE_CLOSE_TIMEOUT_MILLIS, true, WebSocketCloseStatus.NORMAL_CLOSURE, true,
+            WebSocketDecoderConfig.DEFAULT, Collections.<String>emptySet());
+    }
 ```
 
-| 配置项                       | 默认值                                    | 源码位置                                        |
-| :------------------------ | :------------------------------------- | :------------------------------------------ |
-| `websocketPath`           | `"/"`                                  | `WebSocketServerProtocolConfig.java:119`    |
-| `subprotocols`            | `null`                                 | 同上                                          |
-| `checkStartsWith`         | `false`                                | 同上                                          |
-| `handshakeTimeoutMillis`  | `10000`（`DEFAULT_HANDSHAKE_TIMEOUT_MILLIS`）    | `...:28`                                    |
-| `forceCloseTimeoutMillis` | `10000`（`DEFAULT_FORCE_CLOSE_TIMEOUT_MILLIS`） | `...:29`                                    |
-| `handleCloseFrames`       | `true`                                 | `...:120`                                   |
-| `sendCloseFrame`          | `WebSocketCloseStatus.NORMAL_CLOSURE`   | 同上                                          |
-| `dropPongFrames`          | `true`                                 | 同上                                          |
-| `decoderConfig`           | `WebSocketDecoderConfig.DEFAULT`       | `WebSocketDecoderConfig.java:25`            |
+| 配置项 | 默认值 |
+| :--- | :--- |
+| `websocketPath` | `"/"` |
+| `subprotocols` | `null`（不协商子协议） |
+| `checkStartsWith` | `false`（路径必须完全匹配） |
+| `handshakeTimeoutMillis` | `10000` |
+| `forceCloseTimeoutMillis` | `10000` |
+| `handleCloseFrames` | `true`（框架自己处理 close 帧） |
+| `sendCloseFrame` | `WebSocketCloseStatus.NORMAL_CLOSURE` |
+| `dropPongFrames` | `true` |
+| `decoderConfig` | `WebSocketDecoderConfig.DEFAULT` |
+| `allowedOrigins` | 空集合（不校验 Origin） |
 
-`maxFramePayloadLength`、`allowExtensions`、`closeOnProtocolViolation` **不在顶层**，只是 builder 的转发方法，实际存在 `WebSocketDecoderConfig.DEFAULT = new WebSocketDecoderConfig(65536, true, false, false, true, true)`（源码：`codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketDecoderConfig.java:25`），即 `maxFramePayloadLength=65536`、`expectMaskedFrames=true`、`allowMaskMismatch=false`、**`allowExtensions=false`**、**`closeOnProtocolViolation=false`**、`withUTF8Validator=true`。
+`newBuilder()` 的最后一个参数 `Collections.<String>emptySet()` 对应 4.2 新增的 `allowedOrigins`——**空集合表示不校验**，填了就要求每个 `Origin` / `Sec-WebSocket-Origin` 值都在白名单里。
+
+帧级参数不在顶层，而是 handler 的转发方法，实际落在解码器配置上：
+
+```java
+    static final WebSocketDecoderConfig DEFAULT =
+        new WebSocketDecoderConfig(65536, true, false, false, true, true);
+```
+
+即 `maxFramePayloadLength = 65536`、`expectMaskedFrames = true`、`allowMaskMismatch = false`、`allowExtensions = false`、`closeOnProtocolViolation = false`、`withUTF8Validator = true`。
 
 > [!NOTE]
 >
-> `WebSocketDecoderConfig.DEFAULT`、`DEFAULT_HANDSHAKE_TIMEOUT_MILLIS`、`DEFAULT_FORCE_CLOSE_TIMEOUT_MILLIS` 三个都是**包私有** `static final`（`static final` 而无 `public`），外部代码引用不到，只能通过 builder 或直接构造 `WebSocketServerProtocolConfig` 设置。
+> `WebSocketDecoderConfig.DEFAULT`、`DEFAULT_HANDSHAKE_TIMEOUT_MILLIS`、`DEFAULT_FORCE_CLOSE_TIMEOUT_MILLIS` 都是**包私有**的 `static final`，外部代码引用不到，只能通过 builder 或直接构造配置对象来设置。
 
 ### Handshake
 
-`WebSocketServerProtocolHandshakeHandler.channelRead` 只做三件事——记录 handshaker、移除自己、在握手完成后 fire 事件（源码：`codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerProtocolHandshakeHandler.java:83`）：
+握手处理器收到请求后做四件事：判路径、判 Origin、解析 handshaker、先改 pipeline 再发握手响应。
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerProtocolHandshakeHandler.java:83
-WebSocketServerProtocolHandler.setHandshaker(ctx.channel(), handshaker);
-ctx.pipeline().remove(this);
-// The write via the removed handler's ctx still starts at this handler's former position.
-final ChannelFuture handshakeFuture = handshaker.handshake(ctx, req);
-handshakeFuture.addListener(future -> {
-    if (!future.isSuccess()) {
-        localHandshakePromise.tryFailure(future.cause());
-        ctx.fireExceptionCaught(future.cause());
-    } else {
-        localHandshakePromise.trySuccess();
-        // Kept for compatibility
-        ctx.fireUserEventTriggered(ServerHandshakeStateEvent.HANDSHAKE_COMPLETE);
-        ctx.fireUserEventTriggered(
-                new WebSocketServerProtocolHandler.HandshakeComplete(
-                        req.uri(), req.headers(), handshaker.selectedSubprotocol()));
-    }
-});
-applyHandshakeTimeout();
+                    WebSocketServerProtocolHandler.setHandshaker(ctx.channel(), handshaker);
+                    ctx.pipeline().remove(this);
+
+                    // The write via the removed handler's ctx still starts at this handler's former position.
+                    final ChannelFuture handshakeFuture = handshaker.handshake(ctx, req);
 ```
 
-**真正的 pipeline 替换在 `WebSocketServerHandshaker.handshake0(...)`**（源码：`codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerHandshaker.java:254`）：
+**顺序不能反**：先 `setHandshaker` 再 `remove(this)` 再发握手，是为了避免「握手响应还没写、后续 WebSocket 字节已经到达这个 handler」的竞态（源码注释引 issue 9471）。而 `ctx` 虽然已从 pipeline 移除，写操作仍然从它**原来的位置**向后传播——这正是注释那句话的含义。
+
+Origin 校验发生在任何升级响应写出之前：
 
 ```java
-// 源码：codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerHandshaker.java:254
-private ChannelFuture handshake0(final ChannelOutboundInvoker invoker, final Channel channel, FullHttpRequest req,
-                                 HttpHeaders responseHeaders, final ChannelPromise promise) {
-    FullHttpResponse response = newHandshakeResponse(req, responseHeaders);
-    ChannelPipeline p = channel.pipeline();
-    if (p.get(HttpObjectAggregator.class) != null) {
-        p.remove(HttpObjectAggregator.class);
-    }
-    if (p.get(HttpContentCompressor.class) != null) {
-        p.remove(HttpContentCompressor.class);
-    }
-    ChannelHandlerContext ctx = p.context(HttpRequestDecoder.class);
-    final String encoderName;
-    if (ctx == null) {
-        // this means the user use an HttpServerCodec
-        ctx = p.context(HttpServerCodec.class);
+        return areOriginsAllowed(req, HttpHeaderNames.ORIGIN, allowedOrigins) &&
+                areOriginsAllowed(req, HttpHeaderNames.SEC_WEBSOCKET_ORIGIN, allowedOrigins);
+```
+
+两条都要满足：`Sec-WebSocket-Origin` 是老版 hybi-07/08 协议里 `Origin` 的替代名，浏览器的不同版本发其中一个。没有任何 Origin 头说明不是浏览器发起的，视为允许。
+
+真正的 pipeline 替换在 `WebSocketServerHandshaker.handshake0(...)`：
+
+```java
+        FullHttpResponse response = newHandshakeResponse(req, responseHeaders);
+        ChannelPipeline p = channel.pipeline();
+        if (p.get(HttpObjectAggregator.class) != null) {
+            p.remove(HttpObjectAggregator.class);
+        }
+        if (p.get(HttpContentCompressor.class) != null) {
+            p.remove(HttpContentCompressor.class);
+        }
+        ChannelHandlerContext ctx = p.context(HttpRequestDecoder.class);
+        final String encoderName;
         if (ctx == null) {
-            promise.setFailure(
-                    new IllegalStateException("No HttpDecoder and no HttpServerCodec in the pipeline"));
-            response.release();
-            return promise;
-        }
-        p.addBefore(ctx.name(), "wsencoder", newWebSocketEncoder());
-        p.addBefore(ctx.name(), "wsdecoder", newWebsocketDecoder());
-        encoderName = ctx.name();
-    } else {
-        p.replace(ctx.name(), "wsdecoder", newWebsocketDecoder());
-        encoderName = p.context(HttpResponseEncoder.class).name();
-        p.addBefore(encoderName, "wsencoder", newWebSocketEncoder());
-    }
-    invoker.writeAndFlush(response).addListener(future -> {
-        if (future.isSuccess()) {
-            ChannelPipeline p1 = channel.pipeline();
-            p1.remove(encoderName);
-            promise.setSuccess();
+            // this means the user use an HttpServerCodec
+            ctx = p.context(HttpServerCodec.class);
+            if (ctx == null) {
+                promise.setFailure(
+                        new IllegalStateException("No HttpDecoder and no HttpServerCodec in the pipeline"));
+                response.release();
+                return promise;
+            }
+            p.addBefore(ctx.name(), "wsencoder", newWebSocketEncoder());
+            p.addBefore(ctx.name(), "wsdecoder", newWebsocketDecoder());
+            encoderName = ctx.name();
         } else {
-            promise.setFailure(future.cause());
+            p.replace(ctx.name(), "wsdecoder", newWebsocketDecoder());
+
+            encoderName = p.context(HttpResponseEncoder.class).name();
+            p.addBefore(encoderName, "wsencoder", newWebSocketEncoder());
         }
-    });
-    return promise;
-}
 ```
 
-替换序列：移除 `HttpObjectAggregator` → 移除 `HttpContentCompressor` → 插入 `wsencoder` → 插入 `wsdecoder`（或 replace `HttpRequestDecoder`）→ **写完 101 响应成功后才移除原 HTTP codec**。这个顺序保证 HTTP codec 不会提前消失导致 101 响应发不出去。
+<div style="text-align: center;">
 
-![WebSocket 升级时的 pipeline 替换序列](img/protocol-ws-upgrade.svg)
+![WebSocket 升级时的 pipeline 替换序列](./img/protocol-ws-upgrade.svg)
 
-图读法：左列是 `handshake0` 里的六步，右列是四处容易读漏的边界。
+</div>
 
-> [!TIP]
-> 握手超时走的是 `ctx.flush().fireUserEventTriggered(...).close()`——直接关连接，而不是按 `sendCloseFrame` 发关闭帧，因为此时对端还在 HTTP 语义下。
+<p style="text-align: center;">图 4. 升级序列：移除聚合器与压缩器 → 插入 wsencoder / wsdecoder → 写完 101 后删除原 HTTP codec；右列是四处容易读漏的边界。</p>
 
-三个容易忽略的点：
+四处边界：
 
-- `p.context(HttpRequestDecoder.class)` 先找独立的解码器；找不到再找 `HttpServerCodec`。因为 `HttpServerCodec` 是 `CombinedChannelDuplexHandler`，`p.context(HttpRequestDecoder.class)` 对它**不匹配**——`CombinedChannelDuplexHandler` 内部持有解码器实例，但 pipeline 里的 `ChannelHandlerContext` 是 `HttpServerCodec` 自己的。
-- 两个都找不到时不是静默失败：`promise.setFailure(new IllegalStateException("No HttpDecoder and no HttpServerCodec in the pipeline"))` + `response.release()`，避免刚构造的 `FullHttpResponse` 泄漏。
-- `invoker.writeAndFlush(response)` 里的 `invoker` 是**被移除的握手 handler 的 ctx**（`ctx` 版本传入的），所以 101 响应仍从握手 handler 原来的位置开始向后传播——这正是注释 "The write via the removed handler's ctx still starts at this handler's former position" 的含义。
+- **先移除聚合器与压缩器**：它们处理的是 HTTP 对象，留着会在 WebSocket 帧到达时抛类型异常
+- **`p.context(HttpRequestDecoder.class)` 先找独立解码器，找不到才找 `HttpServerCodec`**：`HttpServerCodec` 是 `CombinedChannelDuplexHandler`，pipeline 里的 ctx 属于它自己，按内部类查是查不到的
+- **两个都找不到不是静默失败**：`promise.setFailure(...)` + `response.release()`，避免刚构造的 101 响应泄漏
+- **写完 101 才删原 encoder**（`p1.remove(encoderName)`）：提前删掉会让 101 响应发不出去
 
-握手超时由 `applyHandshakeTimeout()` 设置（源码：`codec-http/src/main/java/io/netty/handler/codec/http/websocketx/WebSocketServerProtocolHandshakeHandler.java:141`）。超时回调里先把 promise 置为失败（`WebSocketServerHandshakeException("handshake timed out")`），再 `ctx.flush().fireUserEventTriggered(ServerHandshakeStateEvent.HANDSHAKE_TIMEOUT).close()`——注意是**直接 close 而不是按 `sendCloseFrame` 发关闭帧**，因为此时握手都没完成、对端还在 HTTP 语义下。握手成功时通过 `localHandshakePromise.addListener(f -> timeoutFuture.cancel(false))` 取消定时任务。
+握手超时：
 
-`forceCloseTimeoutMillis` 则用在另一处：正常关闭流程里发完 close 帧后，用 `applyCloseSentTimeout(ctx)` 起一个兜底强制关闭（源码：`.../WebSocketServerProtocolHandler.java:248`），防止对端不回 close 帧导致连接悬挂。
+```java
+        final Future<?> timeoutFuture = ctx.executor().schedule(new Runnable() {
+            @Override
+            public void run() {
+                if (!localHandshakePromise.isDone() &&
+                    localHandshakePromise.tryFailure(new WebSocketServerHandshakeException("handshake timed out"))) {
+                    ctx.flush()
+                       .fireUserEventTriggered(ServerHandshakeStateEvent.HANDSHAKE_TIMEOUT)
+                       .close();
+                }
+            }
+        }, handshakeTimeoutMillis, TimeUnit.MILLISECONDS);
+```
+
+注意是 `close()` 而不是发 close 帧：此时握手还没完成，对端仍在 HTTP 语义下，发 WebSocket 关闭帧没有意义。`forceCloseTimeoutMillis` 用在另一处——正常关闭流程里发完 close 帧后起一个兜底强制关闭，防对端不回帧导致连接悬挂。
 
 ### Frames
 
-六个帧类型都直接 `extends WebSocketFrame`（其本身 `extends DefaultByteBufHolder`）：`TextWebSocketFrame`、`BinaryWebSocketFrame`、`PingWebSocketFrame`、`PongWebSocketFrame`、`CloseWebSocketFrame`、`ContinuationWebSocketFrame`。
+六种帧类型都 `extends WebSocketFrame`（`WebSocketFrame` 本身 `extends DefaultByteBufHolder`）：`TextWebSocketFrame`、`BinaryWebSocketFrame`、`PingWebSocketFrame`、`PongWebSocketFrame`、`CloseWebSocketFrame`、`ContinuationWebSocketFrame`。
 
-分片规则由 `WebSocket08FrameDecoder` 的 `fragmentedFramesCount` 维护：
+分片合法性由 `WebSocket08FrameDecoder` 的 `fragmentedFramesCount` 维护，违规一律走 `protocolViolation(...)`：
 
-- 控制帧**禁止分片**（`!frameFinalFlag` 时协议违规）
-- 控制帧载荷必须 ≤ 125 字节
-- 孤立 CONT 帧（`fragmentedFramesCount == 0 && frameOpcode == OPCODE_CONT`）违规
-- 分片过程中收到非 CONT 数据帧违规
-- 收尾：`frameFinalFlag ? fragmentedFramesCount = 0 : fragmentedFramesCount++`
+- **控制帧禁止分片**：`if (!frameFinalFlag) { protocolViolation(ctx, in, "fragmented control frame"); }`
+- **控制帧载荷 ≤ 125 字节**：超过即 `"control frame with payload length > 125 octets"`
+- **孤立 CONT 帧违规**：`fragmentedFramesCount == 0` 时收到 `OPCODE_CONT` 报 `"received continuation data frame outside fragmented message"`
+- **分片未结束又收到新数据帧违规**：`fragmentedFramesCount != 0` 且 `frameOpcode != OPCODE_CONT`
+- **长度必须用最短编码**：`"invalid data frame length (not using minimal length encoding)"`
+- **RSV 位非 0 且没协商扩展**：`"RSV != 0 and no extension negotiated, RSV:" + frameRsv`
+- **掩码不符**：服务端要求掩码，`"received a frame that is not masked as expected"`
 
-需要合并分片可加 `WebSocketFrameAggregator`。
+需要把分片拼回完整消息，加 `WebSocketFrameAggregator`；不做聚合时，业务侧必须自己按 `frameFinalFlag` 判断消息结束。
 
 ## HTTP/2 and HTTP/3
 
-`codec-http2` 在 4.2.19 中存在（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/`），核心类：
+`codec-http2` 的核心类：
 
 - `Http2FrameCodec`：HTTP/2 帧与 `Http2StreamFrame` 对象互转
 - `Http2MultiplexHandler`：把一条连接的多路复用流映射成多个子 `Channel`
-- `CleartextHttp2ServerUpgradeHandler`：h2c 升级（基于 HTTP/1.1 Upgrade 机制）
+- `Http2ConnectionHandler`：连接级状态机（帧读写、流控、SETTINGS 协商）的基类
+- `CleartextHttp2ServerUpgradeHandler`：h2c 升级（基于 HTTP/1.1 Upgrade）
 
-帧层 / HPACK / 多路复用 / 流控 / Netty 接入 / h2c 升级的实现细节见 [HTTP/2 专题](/docs/CS/Framework/Netty/HTTP2.md)。
+帧层、HPACK、流控与 h2c 升级细节见 [HTTP/2 专题](/docs/CS/Framework/Netty/HTTP2.md)。
 
-`codec-http3` 在 4.2.19 中同样存在，服务端入口是 `Http3ServerConnectionHandler`（源码：`codec-http3/src/main/java/io/netty/handler/codec/http3/Http3ServerConnectionHandler.java:31`）：
+`codec-http3` 的服务端入口是 `Http3ServerConnectionHandler`，配套类按职责分组：
 
-```java
-// 源码：codec-http3/src/main/java/io/netty/handler/codec/http3/Http3ServerConnectionHandler.java:31
-public final class Http3ServerConnectionHandler extends Http3ConnectionHandler {
-```
-
-配套类按职责分成三组，注意命名：
-
-| 组         | 类                                                                                          |
-| :-------- | :----------------------------------------------------------------------------------------- |
-| 连接级       | `Http3ConnectionHandler` / `Http3ClientConnectionHandler` / `Http3ControlStreamInboundHandler` / `Http3ControlStreamOutboundHandler` |
-| 编码        | `Http3FrameCodec`、`Http3FrameToHttpObjectCodec`、`Http3HeadersSink`                          |
-| 请求流       | `Http3RequestStreamInitializer`、`Http3RequestStreamValidationHandler`、`Http3RequestStreamEncodeStateValidator` / `Http3RequestStreamDecodeStateValidator` |
+| 组 | 类 |
+| :--- | :--- |
+| 连接级 | `Http3ConnectionHandler` / `Http3ClientConnectionHandler` / `Http3ControlStreamInboundHandler` / `Http3ControlStreamOutboundHandler` |
+| 编码 | `Http3FrameCodec` / `Http3FrameToHttpObjectCodec` / `Http3HeadersSink` |
+| 请求流 | `Http3RequestStreamInitializer` / `Http3RequestStreamValidationHandler` / `Http3RequestStreamEncodeStateValidator` / `Http3RequestStreamDecodeStateValidator` |
+| 推流 | `Http3PushStreamServerInitializer` / `Http3ServerPushStreamManager` / `Http3PushStreamServerValidationHandler` |
 
 > [!NOTE]
 >
-> 常见误记：**没有 `Http3RequestStreamCodec` 这个类**。4.2.19 里只有 `Http3RequestStreamCodecState`——它是一个**接口**（源码：`codec-http3/src/main/java/io/netty/handler/codec/http3/Http3RequestStreamCodecState.java`，带内置 `NO_STATE` 实现），用于跟踪该流是否已 `started()` / `receivedFinalHeaders()` / `terminated()`。请求流的编解码由 `Http3FrameCodec` + `Http3FrameToHttpObjectCodec` + `Http3RequestStream*ValidationHandler` 组合完成。
+> 常见误记：**没有 `Http3RequestStreamCodec` 这个类**。只有 `Http3RequestStreamCodecState`——它是一个**接口**（带内置 `NO_STATE` 实现），用于跟踪该流是否已 `started()` / `receivedFinalHeaders()` / `terminated()`。请求流编解码由 `Http3FrameCodec` + `Http3FrameToHttpObjectCodec` + 若干 `*ValidationHandler` 组合完成。
 >
-> 另外，`codec-http3` 整个包（含 `Http3ServerConnectionHandler`、`Http3FrameCodec`）在 4.2.19 中**没有任何一个类标注 `@UnstableApi`**——与 io_uring 的情况一致。这并不等于 API 已冻结，只是 Netty 没有给这些类打该注解。
+> 另外 `codec-http3` 整包在 4.2.22 中**没有任何一个类标注 `@UnstableApi`**（全包 grep 为 0）——这不等于 API 已冻结，只是 Netty 没给这些类打该注解。
+
+## Pitfalls
+
+- **`SslHandler` 放到 codec 之后**：它只处理 `ByteBuf`，拿到 `HttpObject` 会直接抛类型异常；这条错误在压测前很难暴露，因为明文链路一切正常
+- **握手计算默认跑在 EventLoop 上**：`delegatedTaskExecutor` 默认 `ImmediateExecutor`，握手风暴会拖慢同线程上所有连接；要么传专用 executor，要么在接入层卸载
+- **`handshakeFuture()` 完成不代表连接可用**：还要看 `SslHandshakeCompletionEvent`；`channelActive` 只表示 TCP 通了
+- **`closeOutbound()` 不等于 `close()`**：前者只发 `close_notify` 保留连接，后者才是断 TCP；`sslCloseFuture()` 在没做 TLS 关闭时可能永不完成
+- **`HttpObjectAggregator` 必须显式传 `maxContentLength`**：没有默认值；且要按峰值设，聚合用 `CompositeByteBuf`，超限前不拒绝
+- **`closeOnExpectationFailed = false` 是危险配置**：被拒请求的后续内容会被当成新请求解析，正是请求走私的形状；源码 javadoc 明确要求「只有可信客户端才这么设」
+- **pipelining 超限不是断开而是丢弃**：`maxPipelineDepth` 触发后本轮产物全被释放、`discard = true`，并等第一条响应写完才关连接；监控上表现为 `IllegalStateException` 而不是连接错误
+- **WebSocket 升级必须「先改 pipeline 再发 101」**：顺序反了会丢早期帧；同时 101 响应要等原 encoder 移除得足够晚才发得出去
+- **`allowedOrigins` 默认不校验**：空集合等于任意 Origin 都放行，生产上跨域风险全靠这一项
+- **帧级参数在解码器配置里，不在顶层 builder**：`maxFramePayloadLength` 等要通过 `decoderConfig(...)` 设
 
 ## Links
 
 - [Netty](/docs/CS/Framework/Netty/Netty.md)
 - [编解码器体系](/docs/CS/Framework/Netty/Codec.md)
 - [ChannelHandler 与 Pipeline](/docs/CS/Framework/Netty/ChannelHandler.md)
-- [TCP Fast Open](/docs/CS/Framework/Netty/TPO.md)
+- [HTTP/2 专题](/docs/CS/Framework/Netty/HTTP2.md)
 - [HTTP 协议](/docs/CS/CN/HTTP/HTTP.md)
 - [TCP](/docs/CS/CN/TCP/TCP.md)
 

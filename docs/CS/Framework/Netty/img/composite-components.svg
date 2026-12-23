@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="448" viewBox="0 0 700 448" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="448" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="448" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>CompositeByteBuf · 一个逻辑视图，N 段真实内存</title>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="448" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">CompositeByteBuf · 一个逻辑视图，N 段真实内存</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">组件只记坐标（offset / endOffset / adjustment），字节仍留在各自被加进来的 buffer 里</text>
+
+  <text x="40" y="76" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">逻辑视图：对外看起来是一段连续的 10 字节</text>
+
+  <g filter="url(#rough)"><rect x="40" y="86" width="180" height="34" rx="0" fill="#C9BCA2" stroke="#D3D1C7" stroke-width="0.5"/></g>
+  <g filter="url(#rough)"><rect x="220" y="86" width="240" height="34" rx="0" fill="#E8EEF8" stroke="#D3D1C7" stroke-width="0.5"/></g>
+  <g filter="url(#rough)"><rect x="460" y="86" width="180" height="34" rx="0" fill="#C9BCA2" stroke="#D3D1C7" stroke-width="0.5"/></g>
+  <text x="130" y="104" font-size="10.5" fill="#41505F" text-anchor="middle" dominant-baseline="central">组件 0 · 3 字节</text>
+  <text x="340" y="104" font-size="10.5" fill="#41505F" text-anchor="middle" dominant-baseline="central">组件 1 · 4 字节</text>
+  <text x="550" y="104" font-size="10.5" fill="#41505F" text-anchor="middle" dominant-baseline="central">组件 2 · 3 字节</text>
+
+  <g filter="url(#rough)"><rect x="39.5" y="120" width="1" height="9" fill="#C9C6BC"/></g>
+  <g filter="url(#rough)"><rect x="219.5" y="120" width="1" height="9" fill="#C9C6BC"/></g>
+  <g filter="url(#rough)"><rect x="459.5" y="120" width="1" height="9" fill="#C9C6BC"/></g>
+  <g filter="url(#rough)"><rect x="639.5" y="120" width="1" height="9" fill="#C9C6BC"/></g>
+  <text x="40" y="144" font-size="10.0" fill="#4A4640" text-anchor="start">0</text>
+  <text x="220" y="144" font-size="10.0" fill="#4A4640" text-anchor="middle">3</text>
+  <text x="460" y="144" font-size="10.0" fill="#4A4640" text-anchor="middle">7</text>
+  <text x="640" y="144" font-size="10.0" fill="#4A4640" text-anchor="end">10</text>
+
+  <text x="40" y="178" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">三段真实内存：每个组件都压着一个 buffer，也就压着一份引用计数</text>
+
+  <g filter="url(#rough)"><rect x="40" y="188" width="180" height="76" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="48" y="188" width="164" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/></g>
+  <text x="130" y="206" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">组件 0</text>
+  <text x="130" y="225" font-size="10.5" fill="#4A4640" text-anchor="middle">offset 0 → endOffset 3</text>
+  <text x="130" y="243" font-size="10.5" fill="#4A4640" text-anchor="middle">buf#0 自带 refCnt = 1</text>
+  <text x="130" y="258" font-size="10.0" fill="#7A7264" text-anchor="middle">整段加进来，adjustment = 0</text>
+
+  <g filter="url(#rough)"><rect x="220" y="188" width="240" height="76" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="228" y="188" width="224" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/></g>
+  <text x="340" y="206" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">组件 1</text>
+  <text x="340" y="225" font-size="10.5" fill="#4A4640" text-anchor="middle">offset 3 → endOffset 7</text>
+  <text x="340" y="243" font-size="10.5" fill="#4A4640" text-anchor="middle">adjustment = srcOffset - offset = -3</text>
+  <text x="340" y="258" font-size="10.0" fill="#7A7264" text-anchor="middle">组件内第 i 字节 → buf#1 第 i-3 字节</text>
+
+  <g filter="url(#rough)"><rect x="460" y="188" width="180" height="76" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="468" y="188" width="164" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/></g>
+  <text x="550" y="206" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">组件 2</text>
+  <text x="550" y="225" font-size="10.5" fill="#4A4640" text-anchor="middle">offset 7 → endOffset 10</text>
+  <text x="550" y="243" font-size="10.5" fill="#4A4640" text-anchor="middle">buf#2 自带 refCnt = 1</text>
+  <text x="550" y="258" font-size="10.0" fill="#7A7264" text-anchor="middle">切片结果缓存，重复切不新建对象</text>
+
+  <text x="40" y="288" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">两种「拼」法：登记组件 vs 真拷贝</text>
+
+  <g filter="url(#rough)"><rect x="40" y="298" width="290" height="88" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="318" font-size="11.5" fill="#33302B" font-weight="600">addFlattenedComponents(true, buf)</text>
+  <text x="54" y="338" font-size="10.5" fill="#4A4640">只登记组件，不拷字节</text>
+  <text x="54" y="356" font-size="10.5" fill="#4A4640">buf 独占（refCnt 为 1）时搬进它的组件</text>
+  <text x="54" y="374" font-size="10.5" fill="#4A4640">increaseWriterIndex 为 true 时 writerIndex 一起涨</text>
+
+  <g filter="url(#rough)"><rect x="350" y="298" width="290" height="88" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="364" y="318" font-size="11.5" fill="#33302B" font-weight="600">consolidate()</text>
+  <text x="364" y="338" font-size="10.5" fill="#4A4640">真拷贝：所有组件合成一块连续内存</text>
+  <text x="364" y="356" font-size="10.5" fill="#4A4640">组件数归 1，之后每次读写不再多一跳</text>
+  <text x="364" y="374" font-size="10.5" fill="#4A4640">代价是一次大 copy，别在热路径上反复调用</text>
+
+  <g filter="url(#rough)"><rect x="32" y="396" width="636" height="44" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="397" width="3" height="42" rx="1.5" fill="#2F6690"/></g>
+  <g transform="translate(57.5,408.5) scale(0.6)" fill="none" stroke="#2F6690" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><g filter="url(#rough)"><circle cx="12" cy="12" r="8.2"/></g><g filter="url(#rough)"><path d="M12 11v5.2M12 8.1v.1"/></g></g>
+  <text x="82" y="418" font-size="10.5" fill="#4A4640">打假：discardReadComponents 不搬字节——整段落在 readerIndex 之前的组件被直接 free，不再参与后续寻址。</text>
+  <text x="82" y="434" font-size="10.5" fill="#4A4640">打假：4.2 的 Component 记两组起点——srcBuf 是加进来的那个 buffer，buf 是 unwrap 之后的实际载体。</text>
+
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
