@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。默认值与编码均以该 tag 为准；7.0 前的 dict 布局在下文中标注为历史。
+> 版本基线：Redis 8.12.2。默认值与编码均以该 tag 为准；7.0 前的 dict 布局在下文中标注为历史。
 
 对于 Redis 键值数据库来说，Hash 表既是键值对中的一种值类型，
 同时，Redis 也使用一个全局 Hash 表来保存所有的键值对，从而既满足应用存取 Hash 结构数据需求，又能提供快速查询功能
@@ -44,7 +44,7 @@ Redis 准备了两个哈希表，用于 rehash 时交替保存数据
 
 **历史（7.0 之前）**：dict 内部包含两个 dictht。
 
-7.0 起（含 8.10.2）变更为：
+7.0 起（8.12.2 同此形态）变更为：
 - dictht ht[2]用dictEntry **ht_table[2]代替
 - 原来两个 dictht 的 used 用 unsigned long ht_used[2]代替
 - 原来两个 dictht 的 size 用 signed char ht_size_exp[2]代替，且由8个字节变为1个字节
@@ -658,6 +658,61 @@ However because `SCAN` has very little state associated (just the cursor) it has
 
 
 
+## Compact Hash (Template Encoding)
+
+前面讲的 `dict` 管的是**普通 hash**（`OBJ_ENCODING_HT`）。8.10 起 Hash 多了一套「共享 schema」的表示：把**字段名序列单独抽成一份不可变模板**，多个 hash 只存自己的 values。8.12 在这套结构上补了「原地增删单个字段」的能力，也是当前版本 Hash 有 4 种编码的原因：
+
+| 编码 | 值 | 结构 | 触发 |
+| :-- | :-- | :-- | :-- |
+| `OBJ_ENCODING_LISTPACK` | 11 | 普通 listpack，field/value 交替 | `HSET` 建的小 hash（默认路径） |
+| `OBJ_ENCODING_TMPL_LP` | 14 | `[template_id (varint)][v0][v1]…` | 走 `HIMPORT SET` 或 RDB 加载命中模板 |
+| `OBJ_ENCODING_TMPL_ARRAY` | 15 | `hashTemplateArray { tmpl_id; sds values[] }` | 模板 hash 的字段数超过 `hash-max-listpack-entries` |
+| `OBJ_ENCODING_HT` | 2 | `dict` | 值过大 / 字段过多 / 需要按集合语义扩容 |
+
+`OBJECT ENCODING` 的返回名实测是 `template-listpack` 与 `template-array`（不是枚举名）。
+
+![compact hash 模板共享结构](img/hash-template.svg)
+
+图读法：左边是全局唯一的模板注册表，一个字段名集合只对应一份模板；中间三个键各自只留 `[id][v0..vN]`，字段名不在键里重复出现；右边是 8.12 的增量增删路径，改字段只是换到另一个模板，不重建整键；底部三行是实测的收益与触发条件。
+
+模板本体在 `server.h`，全局只有一份注册表：
+
+```c
+typedef struct hashTemplate {
+    uint64_t id;         /* Runtime registry ID. Stored as the first listpack
+                          * entry in TMPL_LP (varint, ~1-2 bytes) instead of an
+                          * 8-byte template pointer, and written by RDB save
+                          * to identify the template. */
+    uint64_t hash;       /* Pre-computed commutative hash of the field-name set
+                          * (order-independent; see computeFieldsHash). */
+    unsigned long long key_refcount;  /* Number of hash keys. */
+    unsigned long long hold_refcount; /* Non-key holders ... */
+    unsigned long long field_count;   /* Number of fields in the template. */
+    size_t mem_size;     /* Cached own allocation footprint ... */
+    sds *fields;         /* Ordered array of field names. */
+    unsigned char *fields_lp; /* Lazily-built listpack of the sorted field names */
+} hashTemplate;
+```
+
+三个关键设计：
+
+- **`TMPL_LP` 里存的是 1–2 字节的 varint id，不是 8 字节指针**，所以「一个键指向模板」这件事本身几乎不花钱；`by_id` 是分块数组（`TMPL_CHUNK_SIZE 128`），`by_fields` 用字段名集合的**交换律哈希**查重，`by_fields_lp` 让 `RESTORE` 用一段 listpack blob 直接命中模板。
+- **模板不可变**：注释原文 —— `A template is identified by its exact set of field names and is never changed once created`。加字段 / 删字段不是改模板，而是**换到「新字段集」对应的模板**（有就复用、没有就新建），代价比普通 hash 改字段大，所以这套编码只适合「大量 hash 长期共用同一批字段」的场景。
+- **字段名在模板里按 `sdscmplen` 排序**，查找是「二分字段名得到下标，再用同一下标取 value」（`TMPL_LP` 是 `lpSeek(lp, idx + 1)`，`+1` 跳过 id）。
+
+8.12 相对 8.10 的实质变化在 `t_hash.c` 新增的三个函数上——`hashTypeTmplAddFields()` / `hashTypeTmplDeleteFields()` / `hashTypeTmplSwitch()`，它们让 `HSET` / `HDEL` 单个字段**不再整键重建**：合并新旧字段名 → 增量算集合哈希 → `hashTemplateGetOrCreateWithHash()` 取模板 → 只搬 values；删除则先按 template 下标回包，再用 `delmark[]` 挡掉同一命令里重复出现的字段，最后统一删。实测 `HIMPORT SET` 建出的键在 `HSET extra x` / `HDEL extra` 之后**编码仍是 `template-listpack`**。
+
+收益要算清楚，它不是「更快」，而是「字段名只存一份」：
+
+| 场景 | 普通 listpack hash | 模板 hash | 判读 |
+| :-- | :-- | :-- | :-- |
+| 单键 3 字段 | 57 B | 194 B | 单键更贵（多一份模板引用/对齐开销） |
+| 单键 12 字段 | 128 B | 202 B | 仍然更贵 |
+| 1000 键 × 12 字段 | 2,299,296 B | 2,244,144 B | **省 55 B/键（−2.4%）** |
+| 600 字段 | — | `template-array`，22,592 B | 超 `hash-max-listpack-entries`（512）即转数组编码 |
+
+`HIMPORT` 的 fieldset 是**连接级**的：`HIMPORT PREPARE fs1 name age city` 之后换一条连接再 `HIMPORT SET` 会直接报 `ERR no such fieldset`。用 redis-cli 做实验时要走同一个连接（把命令按行喂给它），否则会误判成命令不可用。
+
 ## Implementation
 
 在线购物的购物车应具备的功能
@@ -678,6 +733,6 @@ However because `SCAN` has very little state associated (just the cursor) it has
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/dict.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/t_hash.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/dict.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/t_hash.c>
 - [Redis Internal Data Structure : Dictionary](https://blog.wjin.org/posts/redis-internal-data-structure-dictionary.html)

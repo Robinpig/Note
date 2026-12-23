@@ -1,6 +1,6 @@
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下片段均取自该 tag 的 `src/module.c`。
+> 版本基线：Redis 8.12.2。以下片段均取自该 tag 的 `src/module.c`。
 
 Redis 从 4.0 起提供扩展模块（Module）：模块编译成动态链接库（`.so`），在运行时加载进 Redis 进程，通过 `RedisModule_*` API 注册新命令、数据类型、配置与事件监听。8.0 起 Redis 把 Query Engine、JSON、Time Series、Bloom 等能力以内建模块形态随主仓库一起发布（见枢纽 [Version Baseline](/docs/CS/DB/Redis/Redis.md) 的 8.0 条目），但动态加载机制本身仍是 Redis 的核心扩展点——[RediSearch](/docs/CS/DB/Redis/RediSearch.md) 等也可以独立 `.so` 形态存在。
 

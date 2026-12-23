@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
+> 版本基线：Redis 8.12.2。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
 
 Redis Cluster is a distributed implementation of Redis with the following goals in order of importance in the design:
 
@@ -28,13 +28,13 @@ why redis-cluster use 16384 slots?
 So 16k was in the right range to ensure enough slots per master with a max of 1000 maters, but a small enough number to propagate the slot configuration as a raw bitmap easily. Note that in small clusters the bitmap would be hard to compress because when N is small the bitmap would have slots/N bits set that is a large percentage of bits set.
 
 > [!NOTE]
-> 8.10.2 `src/cluster.h` 原文 `CLUSTER_SLOT_MASK_BITS 14` / `CLUSTER_SLOTS (1<<CLUSTER_SLOT_MASK_BITS)` = **16384**，所以 `clusterNode.slots[CLUSTER_SLOTS/8]` 正好 2048 字节——上面「2k of space」的出处就在源码里。
+> 8.12.2 `src/cluster.h` 原文 `CLUSTER_SLOT_MASK_BITS 14` / `CLUSTER_SLOTS (1<<CLUSTER_SLOT_MASK_BITS)` = **16384**，所以 `clusterNode.slots[CLUSTER_SLOTS/8]` 正好 2048 字节——上面「2k of space」的出处就在源码里。
 >
 > **全覆盖是全有全无，不是「覆盖一半也能用」**：`cluster_legacy.c` 的 `clusterUpdateState()` 遍历 `j = 0..CLUSTER_SLOTS-1`，只要某 slot `slots[j] == NULL` 或其持有节点带 `CLUSTER_NODE_FAIL`，立即 `new_state = CLUSTER_FAIL; break;`——不存在中间态。该检查由 `cluster-require-full-coverage`（`config.c` 默认 `1`）控制，设为 `no` 才会跳过。
 
 clusterState
 
-8.10.2 的 `clusterState` 定义在 `cluster_legacy.h`（不再有 `slots_keys_count` / `slots_to_keys`，改为 `topology_change_flags` / `shards` / `internal_secret` 等）：
+8.12.2 的 `clusterState` 定义在 `cluster_legacy.h`（对外只有 `cluster.h` 里的前置声明）。老版本里的 `slots_keys_count` / `slots_to_keys` 早已换成 `shards` / `internal_secret` 等字段；**而 `topology_change_flags` 在 8.12 已经搬出 clusterState，改挂到 `struct server` 的 `cluster_topology_change_flags`**——所以下面这份 8.10.2 原文里还能看到它在结构体内：
 
 ```c
 struct clusterState {
@@ -42,7 +42,7 @@ struct clusterState {
     uint64_t currentEpoch;
     int state;            /* CLUSTER_OK, CLUSTER_FAIL, ... */
     int size;             /* Num of master nodes with at least one slot */
-    uint64_t topology_change_flags; /* Pending RedisModuleEvent_ClusterTopologyChange reasons (REDISMODULE_CLUSTER_TOPOLOGY_CHANGE_FLAG_* bits) */
+    uint64_t topology_change_flags; /* 8.12 已移除：见 server.cluster_topology_change_flags */
     dict *nodes;          /* Hash table of name -> clusterNode structures */
     dict *shards;         /* Hash table of shard_id -> list (of nodes) structures */
     dict *nodes_black_list; /* Nodes we don't re-add for a few seconds. */

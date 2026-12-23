@@ -1,6 +1,6 @@
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。
+> 版本基线：Redis 8.12.2。
 
 RediSearch 是 Redis 的**查询与索引引擎**（query and indexing engine），提供二级索引、全文搜索、向量相似度检索与聚合。**8.0.0 起这套能力以 Query Engine 形态内建进 Redis Open Source**，不再只是外挂 Module——`FT.CREATE` / `FT.SEARCH` 等命令开箱可用，见枢纽 [Version Baseline](/docs/CS/DB/Redis/Redis.md) 的 8.0 条目。8.x 默认应直接使用内建 Query Engine，无需 `--loadmodule`。
 

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下源码片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下源码片段均取自该 tag，路径为 `src/` 相对路径。
 
 GeoHash encode to a binary value and use Sorted-Set
 
@@ -520,6 +520,6 @@ void georadiusGeneric(client *c, int srcKeyIndex, int flags) {
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/geo.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/geohash.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/geo.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/geohash.c>
 - [Redis geospatial indexes](https://redis.io/docs/latest/develop/data-types/geospatial/)

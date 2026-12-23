@@ -4,7 +4,7 @@
 
 Listpack 是「字符串/整数的序列化列表格式」，是 ziplist 的接替者。7.0 起 Redis 用它替换 ziplist 作为 hash / zset / list / quicklist 节点的紧凑编码。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下片段均取自该 tag，路径为 `src/` 相对路径。
 
 两个关键点：
 
@@ -93,6 +93,13 @@ unsigned char *lpGetValue(unsigned char *p, unsigned int *slen, long long *lval)
 - `LP_AFTER` 被归一化成「跳到下一个元素再 LP_BEFORE」，所以内部只处理 `LP_BEFORE` 与 `LP_REPLACE` 两种。
 - 用 `poff = p - lp` 记录偏移，realloc 后重新定位，避免指针失效。
 - `lpEncodeBacklen` 把「本 entry 长度」编码到 entry 尾部，用于反向遍历——这正是**不记录前驱长度、因此无级联更新**的结构原因。
+- backlen 本身是**变长的**：长度 ≤127 存 1 字节，其后 4 档分别按 7 位一组的 2 / 3 / 4 / 5 字节编码。8.8–8.10 这条边界判成了 `<=`，导致长度恰好等于 16383 / 2097151 / 268435455 的 entry 少写 1 字节；8.12 把判据改成 `<`，并新增 `lpUpgradeCompactBacklen()` 在读取旧数据时把这些 entry 改写成历史宽度。判据原文（8.12.2 `src/listpack.c`）：
+
+```c
+} else if (l < 16383) {
+} else if (l < 2097151) {
+} else if (l < 268435455) {
+```
 
 ```c
 unsigned char *lpInsert(unsigned char *lp, unsigned char *elestr, unsigned char *eleint,
@@ -145,7 +152,7 @@ unsigned char *lpInsert(unsigned char *lp, unsigned char *elestr, unsigned char 
 
 - Listpack 是 ziplist 的接替者，每个 entry 自描述长度（尾部 backlen），插入删除不级联。
 - 核心 API：`lpNew` 建表、`lpFirst`/`lpSeek` 遍历、`lpGet` 解析、`lpInsert` 写入/替换/删除。
-- 8.10.2 中 hash、zset、list、quicklist 节点均基于 listpack。
+- 8.12.2 中 hash（含 compact hash 的 TMPL_LP）、小 zset、小 set、list、quicklist 节点均基于 listpack；大 zset 已换成 `OBJ_ENCODING_BTREE`，大 set 是 `LISTPACK_EX`（带成员 TTL）。
 
 ## Links
 
@@ -157,5 +164,5 @@ unsigned char *lpInsert(unsigned char *lp, unsigned char *elestr, unsigned char 
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/listpack.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/listpack.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/listpack.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/listpack.h>

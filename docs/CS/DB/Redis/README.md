@@ -4,7 +4,7 @@
 
 [Redis](https://redis.io)（Remote Dictionary Server）是**内存数据结构服务器**：通过 TCP 上的 RESP 协议对外暴露命令，让多个进程共享地读写同一批可变数据结构；内置复制、Lua 脚本、LRU 淘汰、事务与不同级别的落盘持久化，并用 Sentinel 提供高可用、Cluster 提供自动分片。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d，2026-09-17）。本目录所有默认值、命令可用性与源码片段均以此为准；遇到冲突的旧口径，一律以枢纽 [Redis](/docs/CS/DB/Redis/Redis.md) 的 `## Version Baseline` 章为准。
+> 版本基线：Redis 8.12.2（2026-12-08）。本目录所有默认值、命令可用性与源码片段均以此为准；遇到冲突的旧口径，一律以枢纽 [Redis](/docs/CS/DB/Redis/Redis.md) 的 `## Version Baseline` 章为准。
 
 建议按「问题层次」顺序阅读：**执行模型**（为什么快、事件循环与线程边界）→ **编码与持久化**（数据怎么放、怎么落盘）→ **检索与扩展**（怎么查内容、怎么改行为）→ **原子性与一致性**（成组命令与缓存对齐）→ **复制与分片**（扩得开、挂不掉）→ **客户端与替代**（怎么接、什么时候不用它）。想按源码推进顺序读，可直接走 [start](/docs/CS/DB/Redis/start.md) → [server](/docs/CS/DB/Redis/server.md) → [ae](/docs/CS/DB/Redis/ae.md) → [struct 总纲](/docs/CS/DB/Redis/struct/struct.md) → [persist](/docs/CS/DB/Redis/persist.md) → [cluster](/docs/CS/DB/Redis/cluster.md)。
 
@@ -16,7 +16,7 @@
 
 ## Hub
 
-- [Redis](/docs/CS/DB/Redis/Redis.md)：枢纽总览——8.10.2 版本基线（支持矩阵、许可时间线、8.x 能力节点、易错默认值）、架构分层源码图、`## Knowledge Map` 六组导航，以及调优、慢日志、客户端缓存等运维面。
+- [Redis](/docs/CS/DB/Redis/Redis.md)：枢纽总览——8.12.2 版本基线（支持矩阵、许可时间线、8.x 能力节点、8.12 差异面、编码枚举、易错默认值）、架构分层源码图、`## Knowledge Map` 六组导航，以及调优、慢日志、客户端缓存等运维面。
 
 ## Core Mechanisms
 
@@ -80,4 +80,4 @@
 ## References
 
 - <https://redis.io/>
-- <https://github.com/redis/redis/tree/8.10.2>
+- <https://github.com/redis/redis/tree/8.12.2>

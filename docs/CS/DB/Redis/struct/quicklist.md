@@ -4,7 +4,7 @@
 
 Quicklist 是 List 类型的底层实现，本质是一个**双向链表，每个节点是一个 listpack**（PACKED 容器），以此在「连续内存的高 locality」与「大块 realloc 的成本」之间折中。旧资料通篇说「节点是 ziplist、container ZIPLIST=2、调用 `ziplistPush`」，那是 7.x 口径：8.10.2 的容器枚举里已经没有 ZIPLIST，节点字段也从 `zl` 改名为 `entry`，插入走 `lpPrepend` / `lpAppend`。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下片段均取自该 tag，路径为 `src/` 相对路径。
 
 三个关键纠偏点：
 
@@ -194,6 +194,6 @@ createIntConfig("list-max-listpack-size", "list-max-ziplist-size", MODIFIABLE_CO
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/quicklist.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/quicklist.h>
-- <https://github.com/redis/redis/blob/8.10.2/src/config.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/quicklist.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/quicklist.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/config.c>

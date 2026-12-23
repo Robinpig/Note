@@ -3,7 +3,7 @@
 redis-benchmark 是官方自带的性能测试工具，随 Redis 源码一起编译（`src/redis-benchmark.c`）。
 
 > [!NOTE]
-> 版本基线 Redis 8.10.2。默认值取自 `src/redis-benchmark.c`，网上多数资料不写这些，直接列几个容易踩的：
+> 版本基线 Redis 8.12.2。默认值取自 `src/redis-benchmark.c`，网上多数资料不写这些，直接列几个容易踩的：
 
 | 选项 | 默认值 | 说明 |
 | :-- | :-- | :-- |

@@ -4,7 +4,7 @@
 
 List 是线性的有序结构，可用作队列、栈。它的底层实现经历过三个阶段：3.2 之前的 `linkedlist` / `ziplist` 二选一，3.2 引入 `quicklist`（linkedlist 套 ziplist），7.0 把 quicklist 的节点换成 listpack。**8.10.2 又往前走了一步**：小列表直接用单个 `listpack`，超过阈值才转成 `quicklist`，并且缩容后还能转回。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下片段均取自该 tag，路径为 `src/` 相对路径。
 
 三个容易理解错的点：
 
@@ -229,7 +229,7 @@ typedef struct list {
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/t_list.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/object.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/object.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/t_list.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/object.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/object.h>
 - <https://redis.io/docs/latest/develop/data-types/lists/>

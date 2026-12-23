@@ -3,9 +3,9 @@
 ## Introduction
 
 > [!WARNING]
-> 本篇是**历史/兼容篇**。Redis 7.0 起 ziplist 已被 **listpack** 全面接替；8.10.2 的 `object.h` 明确标注 `OBJ_ENCODING_ZIPLIST 5 /* No longer used: old list/hash/zset encoding. */`。`ziplist.c` 仍保留在源码树中，仅用于 RDB 旧格式加载与兼容，不再作为任何对象的当前编码。理解 8.x 的 hash/zset/list 请看 [Hash](/docs/CS/DB/Redis/struct/hash.md)、[Zset](/docs/CS/DB/Redis/struct/zset.md)、[List](/docs/CS/DB/Redis/struct/list.md) 与 [Listpack](/docs/CS/DB/Redis/struct/listpack.md)。
+> 本篇是**历史/兼容篇**。Redis 7.0 起 ziplist 已被 **listpack** 全面接替；`OBJ_ENCODING_ZIPLIST` 在 8.10 及以前还能在 `object.h` 里看到（`#define OBJ_ENCODING_ZIPLIST 5 /* No longer used */`），**到 8.12 连这条定义也被删掉了，5 号槽位改给 `OBJ_ENCODING_BTREE`**；`ziplist.c` / `ziplist.h` 仍留在源码树里，只服务于旧 RDB 的解码，源码中已没有任何文件再引用 `OBJ_ENCODING_ZIPLIST`。理解 8.x 的 hash/zset/list 请看 [Hash](/docs/CS/DB/Redis/struct/hash.md)、[Zset](/docs/CS/DB/Redis/struct/zset.md)、[List](/docs/CS/DB/Redis/struct/list.md) 与 [Listpack](/docs/CS/DB/Redis/struct/listpack.md)。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本篇源码片段为**历史实现**（ziplist 在 8.10.2 仅存兼容代码），仅作原理背景，不代表当前对象的编码方式。
+> 版本基线：Redis 8.12.2。本篇源码片段为**历史实现**（ziplist 在 8.12.2 仅存兼容代码，编码枚举已被删除），仅作原理背景，不代表当前对象的编码方式。
 
 The ziplist is a specially encoded dually linked list that is designed to be very memory efficient.
 It stores both strings and integer values, where **integers are encoded as actual integers instead of a series of characters**.
@@ -40,7 +40,7 @@ hash-max-ziplist-entries 512
 hash-max-ziplist-value 64
 ```
 
-历史工厂函数（**8.10.2 已删除 `createZiplistObject`**，此处仅作历史留档）：
+历史工厂函数（**`createZiplistObject` 在新版已删除**，此处仅作历史留档）：
 
 ```c
 // object.c（历史版本）
@@ -508,7 +508,7 @@ unsigned char *__ziplistCascadeUpdate(unsigned char *zl, unsigned char *p) {
 虽然 ziplist 通过紧凑的内存布局来保存数据，节省了内存空间，但是 ziplist 也面临着随之而来的两个不足：查找复杂度高和潜在的连锁更新风险
 
 要查找列表中间的元素时，ziplist 就得从列表头或列表尾遍历才行。而当 ziplist 保存的元素过多时，查找中间数据的复杂度就增加了。更糟糕的是，如果 ziplist 里面保存的是字符串，ziplist 在查找某个元素时，还需要逐一判断元素的每个字符，这样又进一步增加了复杂度。
-也正因为如此，历史上用 ziplist 保存 Hash 或 Sorted Set 数据时，会通过 `hash-max-ziplist-entries` 和 `zset-max-ziplist-entries` 控制元素个数；8.10.2 对应主名已改为 `hash-max-listpack-entries` / `zset-max-listpack-entries`（旧名仍是兼容别名），且底层编码已是 listpack。连锁更新正是 listpack 用「各 entry 自描述长度、不记录前驱长度」来解决的问题，详见 [Listpack](/docs/CS/DB/Redis/struct/listpack.md)。
+也正因为如此，历史上用 ziplist 保存 Hash 或 Sorted Set 数据时，会通过 `hash-max-ziplist-entries` 和 `zset-max-ziplist-entries` 控制元素个数；8.12.2 对应主名是 `hash-max-listpack-entries` / `zset-max-listpack-entries`（旧名仍是兼容别名），且底层编码已是 listpack。连锁更新正是 listpack 用「各 entry 自描述长度、不记录前驱长度」来解决的问题，详见 [Listpack](/docs/CS/DB/Redis/struct/listpack.md)。
 
 除了查找复杂度高以外，ziplist 在插入元素时，如果内存空间不够了，ziplist 还需要重新分配一块连续的内存空间，而这还会进一步引发连锁更新的问题
 因为 ziplist 必须使用一块连续的内存空间来保存数据，所以当新插入一个元素时，ziplist 就需要计算其所需的空间大小，并申请相应的内存空间
@@ -526,6 +526,6 @@ unsigned char *__ziplistCascadeUpdate(unsigned char *zl, unsigned char *p) {
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/ziplist.c>（8.10.2 仅存兼容代码）
-- <https://github.com/redis/redis/blob/8.10.2/src/object.h>（`OBJ_ENCODING_ZIPLIST` 标注 No longer used）
+- <https://github.com/redis/redis/blob/8.12.2/src/ziplist.c>（8.12.2 仅存兼容代码）
+- <https://github.com/redis/redis/blob/8.10.2/src/object.h>（8.10 线仍保留 `OBJ_ENCODING_ZIPLIST 5` 定义）
 - <https://github.com/redis/redis/blob/6.2/src/ziplist.c>（历史实现参考）

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下 `hllhdr` 结构与函数片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下 `hllhdr` 结构与函数片段均取自该 tag，路径为 `src/` 相对路径。
 
 A HyperLogLog is a probabilistic data structure used in order to count unique things (technically this is referred to estimating the cardinality of a set). 
 Usually counting unique items requires using an amount of memory proportional to the number of items you want to count, 
@@ -158,6 +158,6 @@ begin with HYLL
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/hyperloglog.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/hyperloglog.c>
 - [HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm](http://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf)
 - [New cardinality estimation algorithms for HyperLogLog sketches](https://arxiv.org/pdf/1702.01284.pdf)

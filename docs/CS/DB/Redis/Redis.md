@@ -1,28 +1,29 @@
 ## Version Baseline
 
 > [!IMPORTANT]
-> 本页及`Redis/` 子树的所有默认值、命令可用性均以 **Redis 8.10.2（2026-09-17）** 为基线。
-> 读到与下表冲突的旧口径表述时，一律以本基线为准。
+> 本页与 `Redis/` 子树的所有默认值、命令可用性、编码枚举与源码片段，以 **Redis 8.12.2（2026-12-08）** 为基线。子树各分册的基线已统一为 8.12.2；正文里以「8.10.2 里…」「8.10 起…」出现的句子是**版本归属**（讲那次改动什么时候落地），不是当前口径，两者冲突时以本章为准。
 
-**当前版本**：8.10.2，发布于 2026-09-17（`src/version.h` → `REDIS_VERSION "8.10.2"`）。
+**版本锚点**：8.12.2 于 2026-12-08 发布，源码 `src/version.h` 给出 `REDIS_VERSION "8.12.2"` 与 `REDIS_VERSION_NUM 0x00080c02`。本章的「实测」结论来自同一台机器自编译的 `redis-8.12.2`（`malloc=libc`，未编译 Query Engine 模块），`INFO server` 报 `redis_version:8.12.2`；上一基线 8.10.2 用同样方式编译，两版数字才可横向比较。
 
-**支持状态**（来源：官方仓库 `unstable` 分支 `SECURITY.md`，注意 tag 内的副本是旧矩阵，不要用）：
+**支持状态**（官方 `SECURITY.md`；tag 内副本与 `unstable` 分支目前都**没有 8.12.x 行**，矩阵滞后于发行，不要拿它反推 8.12 未发布）：
 
 | 版本线 | 状态 |
 | :-- | :-- |
+| **8.12.x** | 当前线（2026-11-22 GA）；官方矩阵尚未补录 |
 | 8.10.x / 8.8.x / 8.6.x / 8.4.x / 8.2.x | 支持 |
 | **8.0.x** | **已 EOL**（唯一被跳过的 8.x 线） |
 | 7.4.x / 7.2.x | 支持；7.2.x 延长至 7.4 停止支持为止 |
+| 6.2.x | 支持（官方标注 support extended） |
 
-Redis 官方**未公布**「3 年 / 5 年」这类年限承诺，唯一口径是上述支持矩阵加一句模糊的「通常回移到上一个 major 版本」。
+Redis 官方**未公布**「3 年 / 5 年」这类年限承诺，唯一口径是上述矩阵加一句模糊的「通常回移到上一个 major 版本」。
 
-**许可证时间线**（这是最容易记错的一项，来源：各 tag 内 `LICENSE.txt` / `COPYING` 原文）：
+**许可证时间线**（这是最容易记错的一项，来源：各 tag 内 `LICENSE.txt` / `COPYING` 原文；8.12.2 首段仍是 "Starting with Redis 8 … tri-licensing model"）：
 
 | 版本 | 许可 | 依据 |
 | :-- | :-- | :-- |
 | ≤ 7.2.x | **BSD-3-Clause** | 7.2.4 根目录文件是 `COPYING`，内容为 BSD 三条款；8.0 的 `LICENSE.txt` 反向印证「7.2 and prior releases remain subject to the BSDv3 clause license」 |
 | **7.4.0**（2024-07-29） | **RSALv2 + SSPLv1 双许可** —— 首个非 BSD 版本 | `7.4.0/LICENSE.txt`：`Starting on March 20th, 2024, Redis follows a dual-licensing model with all Redis project code contributions under version 7.4 and subsequent releases` |
-| **8.0.0**（2025-05-02） | **RSALv2 + SSPLv1 + AGPLv3 三选一** | `8.0.0/LICENSE.txt` 首段：`moving to a tri-licensing model ... your choice of: (a) RSALv2; or (b) SSPLv1; or (c) AGPLv3` |
+| **8.0.0** 起（含 8.12.2） | **RSALv2 + SSPLv1 + AGPLv3 三选一** | `8.0.0/LICENSE.txt` 首段：`moving to a tri-licensing model ... your choice of: (a) RSALv2; or (b) SSPLv1; or (c) AGPLv3` |
 
 三个易错点纠正：
 
@@ -41,10 +42,50 @@ Redis 官方**未公布**「3 年 / 5 年」这类年限承诺，唯一口径是
 | 8.4.0 | 2025-11-18 | `DIGEST`/`DELEX`/`MSETEX`；`CLUSTER MIGRATION`（原子 slot 迁移）；`CLUSTER SLOT-STATS` |
 | 8.6.0 | 2026-02-10 | **新增 LRM 淘汰策略**（见下）；hash/zset 内存下降；`XADD` 幂等；`HOTKEYS` |
 | 8.8.0 | 2026-05-25 | **新数据结构 Array**（18 个 `AR*` 命令）；hash 字段级子键通知；`INCREX`；`XNACK` |
-| 8.10.0 | 2026-07-29 | **Compact hash**（共享 schema 的field name 只存一份）+ `HIMPORT`；`LMOVEM`/`BLMOVEM`；`SUNIONCARD`/`SDIFFCARD`；`BACKUP`（基于 MP-AOF） |
-| **8.10.2** | 2026-09-17 | 当前最新 GA；安全修复（ACL 事务绕过、cluster bus 未认证） |
+| 8.10.0 | 2026-07-29 | **Compact hash**（共享 schema，field name 只存一份）+ `HIMPORT`；`LMOVEM`/`BLMOVEM`；`SUNIONCARD`/`SDIFFCARD`；`BACKUP`（基于 MP-AOF） |
+| 8.10.5 | 2026-12-08 | 8.10 线最新补丁：修复 ACL 事务绕过（**8.10.2 及更早都受影响**，所以别把 8.10.2 当安全版） |
+| **8.12.0** | 2026-11-22 | **压缩 bitmap**（内建 roaring，配 `BITRANGEINTARRAY`、`bitmap-default-roaring`）、**大 zset 改打包 B+ 树**（`OBJ_ENCODING_BTREE`）、**Set 成员级过期 9 命令**、`BLESS` 家族（键免淘汰）、`ZMOVE`/`BZMOVE`/`ZMOVEMEMBER`、`SADDEX` |
+| 8.12.1 | 2026-12-04 | TLS 开启时连接数超过 1024 会在握手阶段挂住（事件循环越界读） |
+| **8.12.2** | 2026-12-08 | 当前基线：Lua debugger I/O 绑全局连接导致跨 ACL 用户 UAF、Sentinel hello 字段未加引号写回配置导致 RCE、ACL 用户被删后 `MULTI` 队列仍以 `default` 执行、Vector Set 深嵌套 JSON 崩溃 |
 
-**易记错默认值汇总表**（全部取自 8.10.2 `src/config.c`，与 7.2.4 逐项对照过，**唯一差异是 `maxmemory-samples` 上限从 `1, INT_MAX` 收紧为 `1, 64`**）：
+**8.12 相对 8.10.2 的差异**（两版同机自编译、同一份测试脚本）：
+
+| 面 | 8.10.2 | 8.12.2 | 判读 |
+| :-- | :-- | :-- | :-- |
+| 公开命令 | `COMMAND LIST` 449 / 顶层 301 | 468 / 316 | 新增 19 条，**无删除** |
+| 可见配置 | `CONFIG GET *` 228 | 233 | +5 条；另有 1 条 `HIDDEN_CONFIG` 不出现 |
+| 大 zset 编码 | `skiplist` | `btree` | 10 万成员：8,507,260 B → 2,145,621 B（**−74.8%**） |
+| bitmap 编码 | `raw` | `raw` 或 `bitmap-roaring` | `bitmap-default-roaring yes` 后新建即 roaring |
+| Set 成员过期 | 无 | 9 条命令 | 语法必须带 `MEMBERS nummembers` 段 |
+| `redisObject.encoding` | 4 bit | 5 bit | 编码值用到 16，4 bit 装不下 |
+
+新增的 19 条公开命令：`BITRANGEINTARRAY`、`BLESS` 及其 `SET` / `GET` / `SCAN` / `CLEAR` 四个子命令、`ZMOVE` / `BZMOVE` / `ZMOVEMEMBER`、`SADDEX`、Set 成员过期 9 条（`SEXPIRE` / `SPEXPIRE` / `SEXPIREAT` / `SPEXPIREAT` / `STTL` / `SPTTL` / `SEXPIRETIME` / `SPEXPIRETIME` / `SPERSIST`）。
+
+`BITCONVERT` 与 `BITROAROP` **不在** `COMMAND LIST` 里 —— 源码注释写明 `BITCONVERT` 是 "an internal propagation primitive"，只在复制与 AOF 重放时把字符串 bitmap 转成原生表示，客户端调不到。
+
+Set 成员过期的落点在 `MEMBERS` 关键字上，直接跟成员名会报 `wrong number of arguments`：
+
+```bash
+SADDEX s1 EX 60 MEMBERS 2 alice bob
+SEXPIRE s1 100 MEMBERS 2 alice bob
+STTL s1 MEMBERS 2 alice bob
+SPERSIST s1 MEMBERS 2 alice bob
+```
+
+`STTL` 按成员逐个返回剩余秒数（`-1` 无过期、`-2` 成员不存在）；`SADDEX ... EX 1` 写入的成员约 1 秒后从 `SMEMBERS` 里消失。
+
+新增配置（8.12.2 `CONFIG GET` 实测）：
+
+| 配置 | 默认值 | 语义 |
+| :-- | :-- | :-- |
+| `bitmap-default-roaring` | `no` | 新建 bitmap 直接用 roaring 表示 |
+| `io-threads-client-types` | `all` | `IMMUTABLE_CONFIG \| MULTI_ARG_CONFIG`；限定哪类客户端走 I/O 线程，可选 `normal` / `master` / `replica` / `replication` 及各自的 `*-compressed` |
+| `off-cpu-tracking` | `yes` | 采样 CPU 时间，报告离核（off-CPU）耗时；8.12 起默认打开 |
+| `stream-stats` | `no` | 关闭时连 `INFO` 的 streams 段一起隐藏 |
+| `tls-groups` | 空 | TLS 组列表 |
+| `config-rewrite-source-aware` | `no` | `IMMUTABLE_CONFIG \| HIDDEN_CONFIG`；`CONFIG REWRITE` 只回写来自配置文件的值 |
+
+**易记错默认值汇总表**（全部取自 8.12.2 `src/config.c` 并用本机 `CONFIG GET` 复核；与 7.2.4 逐项对照过，**唯一差异是 `maxmemory-samples` 上限从 `1, INT_MAX` 收紧为 `1, 64`**）：
 
 | 配置项 | 默认值 | 出处 |
 | :-- | :-- | :-- |
@@ -52,7 +93,7 @@ Redis 官方**未公布**「3 年 / 5 年」这类年限承诺，唯一口径是
 | `maxmemory-samples` | `5`（范围 1–**64**） | `config.c` |
 | `appendonly` | `0` / no（**AOF 默认关闭**） | `config.c` |
 | `appendfsync` | `everysec` | `config.c` |
-| `save` | `3600 1` / `300 100` / `60 10000` | 编译进二进制，见 `server.c`，非配置默认值 |
+| `save` | `3600 1` / `300 100` / `60 10000` | 8.12 起在 `config.c` 的 `configDefaultSaveParams[]`（旧版在 `server.c`），仍是编译进二进制、不走普通默认值路径 |
 | `timeout` | `0`（永不超时） | `config.c` |
 | `maxclients` | `10000` | `config.c` |
 | `io-threads` | `1`（**单线程**，范围 1–128，`IMMUTABLE_CONFIG` 运行时不可改） | `config.c` |
@@ -60,18 +101,38 @@ Redis 官方**未公布**「3 年 / 5 年」这类年限承诺，唯一口径是
 | `lazyfree-lazy-expire` / `-eviction` / `-server-del` / `-user-del` / `-user-flush` | 全部 `0` / no | `config.c` |
 | `slowlog-log-slower-than` | `10000`（**单位微秒**） | `config.c` |
 | `slowlog-max-len` | `128` | `config.c` |
+| `bitmap-default-roaring` | `no`（8.12 新增） | `config.c` |
+| `io-threads-client-types` | `all`（8.12 新增） | `config.c` |
 
-**淘汰策略共 10 种，不是 8 种**（`config.c` 枚举表 + `redis.conf` + 官方 docs 三处一致）：
+**淘汰策略共 10 种，不是 8 种**（`config.c` 枚举表 + `redis.conf` + 官方 docs 三处一致，8.12.2 未变）：
 `noeviction`、`allkeys-lru`、`allkeys-lrm`、`allkeys-lfu`、`allkeys-random`、`volatile-lru`、`volatile-lrm`、`volatile-lfu`、`volatile-random`、`volatile-ttl`。
 
 - `lru` 与 `lrm` 的区别在于**时间戳更新时机**：LRU 在**读和写**时都更新，LRM **只在写**时更新（`src/db.c` 注释原文：`LRM policy should NOT update timestamp on reads`）。8.6.0 起才引入 LRM；≤ 8.4 与 Valkey 都只有 8 种。
 - `volatile-xxx` 在没有 key 带过期时间时**行为等同 `noeviction`**（官方 docs 明述）。
+- 8.12 的 `BLESS` 是**键级免淘汰**的独立通道（`BLESS SET key NO-EVICT`）。实测 `maxmemory 8mb` + `allkeys-lru`：2 MB 的 blessed 键在 3795 个普通键被淘汰后仍然在，`BLESS GET` 返回 `NO-EVICT`；源码里若一轮采样全是 blessed 键，淘汰会放弃（`blessed_blocked`），写入按 OOM 失败 —— 所以打满 `maxmemory` 时先 `BLESS SCAN 0 NO-EVICT`，别只盯策略。
 
-**Cluster 全覆盖是全有全无，不是「覆盖一半即挂」**：`src/cluster.h` 定义 `CLUSTER_SLOT_MASK_BITS 14` / `CLUSTER_SLOTS (1<<14)` = 16384；`src/cluster_legacy.c` 遍历全部 16384 个 slot，**任意一个**未被健康 master 覆盖即置 `CLUSTER_FAIL`——不存在中间态。该行为可由 `cluster-require-full-coverage no`（默认 `1`，`config.c`）关闭。
+**编码值是 0–16，5 号槽位在 8.12 被回收成 BTREE**（全部取自 8.12.2 `src/object.h`）：
 
-**后台线程数与 `BIO_NUM_OPS` 不是一回事**（本页与 `Concurrency.md` 曾长期混淆）：8.10.2 `src/bio.h` 有两组枚举——
-`bio_worker_t` 的 `BIO_WORKER_NUM = 3`（**线程数**），`bio_job_type_t` 的 `BIO_NUM_OPS = 7`（**任务类型数**，含 `BIO_CLOSE_AOF` 与三个 `BIO_COMP_RQ_*`）。
-「后台线程 3 个」是对的，但括号里写`BIO_NUM_OPS` 是错的。
+| 值 | 8.10.2 含义 | 8.12.2 含义 |
+| :-- | :-- | :-- |
+| 0 / 1 / 2 | RAW / INT / HT | 同 |
+| 3 / 4 | ZIPMAP、LINKEDLIST（*No longer used*） | 同（仍保留废弃占位） |
+| **5** | `OBJ_ENCODING_ZIPLIST`（*No longer used*） | **`OBJ_ENCODING_BTREE`**（大 zset 的打包 B+ 树） |
+| 6 / 7 / 8 | INTSET / SKIPLIST / EMBSTR | 同 |
+| 9 / 10 / 11 / 12 | QUICKLIST / STREAM / LISTPACK / LISTPACK_EX | 同 |
+| 13 | SLICED_ARRAY | 同 |
+| 14 / 15 | TMPL_LP / TMPL_ARRAY（compact hash） | 同 |
+| **16** | 无 | **`OBJ_ENCODING_BITMAP_ROARING`** |
+
+- `OBJ_ENCODING_ZIPLIST` 在 8.12 **整条定义被删除**，5 号值改成 BTREE —— 凡是写「5 = ZIPLIST」的资料都停在 8.10 及以前。
+- 同一份 `object.h` 里 `encoding` 位域从 `unsigned encoding:4` 扩到 `unsigned encoding:5`，否则装不下 16 号；`type` 仍是 4 bit。
+- `BITMAP_ROARING` 只影响**内存表示**，`SETBIT` / `BITCOUNT` / `BITOP` 的语义与返回值不变，`OBJECT ENCODING` 才看得出差别。
+
+**Cluster 全覆盖是全有全无，不是「覆盖一半即挂」**：`src/cluster.h` 定义 `CLUSTER_SLOT_MASK_BITS 14` / `CLUSTER_SLOTS (1<<14)` = 16384（8.12.2 复核同值）；`src/cluster_legacy.c` 遍历全部 16384 个 slot，**任意一个**未被健康 master 覆盖即置 `CLUSTER_FAIL` —— 不存在中间态。该行为可由 `cluster-require-full-coverage no`（默认 `1`，`config.c`）关闭。
+
+**后台线程数与 `BIO_NUM_OPS` 不是一回事**（本页与 `Concurrency.md` 曾长期混淆）：8.12.2 `src/bio.h` 有两组枚举——
+`bio_worker_t` 的 `BIO_WORKER_NUM = 3`（**线程数**，close-file / AOF fsync / lazy-free 各一），`bio_job_type_t` 的 `BIO_NUM_OPS = 7`（**任务类型数**，含 `BIO_CLOSE_AOF` 与三个 `BIO_COMP_RQ_*` 完成通知）。
+「后台线程 3 个」是对的，但括号里写 `BIO_NUM_OPS` 是错的。
 
 ## Introduction
 
@@ -83,7 +144,7 @@ Redis has **built-in replication, Lua scripting, LRU eviction, [transactions](/d
 
 > [!TIP]
 >
-> 2024年 Redis 转为双许可后，社区与 Linux 基金会fork 出 [Valkey](/docs/CS/DB/Valkey.md)（基于 7.2.4，全程 BSD-3-Clause）。截至 2026-09 Valkey 已到 9.1.2，与 Redis 8.10.2 已明显分叉——**不要假设「Valkey 就是 Redis」**，两者命令集与配置键都有实质差异，详见 [Valkey 的分叉差异](/docs/CS/DB/Valkey.md?id=divergence-from-redis)。
+> 2024年 Redis 转为双许可后，社区与 Linux 基金会fork 出 [Valkey](/docs/CS/DB/Valkey.md)（基于 7.2.4，全程 BSD-3-Clause）。截至 2026-12 Valkey 已到 9.2.2，与 Redis 8.12.2 已明显分叉——**不要假设「Valkey 就是 Redis」**，两者命令集与配置键都有实质差异，详见 [Valkey 的分叉差异](/docs/CS/DB/Valkey.md?id=divergence-from-redis)。
 
 ## Features
 
@@ -194,7 +255,7 @@ Redis-benchmark 是官方自带的 Redis 性能测试工具，可以有效的测
 
 Redis 把「网络接入 / 事件驱动 / 命令执行 / 数据对象 / 持久化 / 高可用 / 观测」压进**一个单进程**：主线程跑事件循环、串行执行命令，因此绝大多数数据结构操作无需加锁；耗时任务外移——RDB 快照与 AOF rewrite 交给 **fork 出的子进程**，close/fsync/lazyfree 交给 **3 个 bio 后台线程**，水平扩展交给 Cluster。这种「单线程执行 + 多进程/多线程做脏活」的形状，是理解 Redis 全部性能与延迟问题的框架。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d，2026-09-17）。以下片段均取自该 tag。
+> 版本基线：Redis 8.12.2（2026-12-08）。以下片段均取自该 tag。
 
 ![Redis 架构与请求路径](img/redis-arch.svg)
 
@@ -258,12 +319,12 @@ void aeMain(aeEventLoop *eventLoop) {
 
 ### Object Model: robj and kvobj
 
-所有值都装在 `redisObject` 里：`type` 是逻辑类型，`encoding` 是内存表示，二者解耦使得同一种类型可随数据量切换编码。8.10.2 已把它从 `server.h` 迁到独立的 `object.h`，并新增两个位域 `iskvobj` / `metabits`——`kvobj` 把**键、可选元数据、小值内联进同一块内存**，降低每键的指针追逐与分配开销：
+所有值都装在 `redisObject` 里：`type` 是逻辑类型，`encoding` 是内存表示，二者解耦使得同一种类型可随数据量切换编码。8.10.x 起已把它从 `server.h` 迁到独立的 `object.h`，并新增两个位域 `iskvobj` / `metabits`——`kvobj` 把**键、可选元数据、小值内联进同一块内存**，降低每键的指针追逐与分配开销；8.12 又把 `encoding` 从 4 bit 放宽到 5 bit，因为编码值用到了 16：
 
 ```c
 struct redisObject {
     unsigned type:4;
-    unsigned encoding:4;
+    unsigned encoding:5;
     unsigned refcount : OBJ_REFCOUNT_BITS;
     unsigned iskvobj : 1;   /* 1 if this struct serves as a kvobj base */
 
@@ -276,17 +337,26 @@ struct redisObject {
 };
 ```
 
-编码枚举在 8.x 已扩到 16 种，`ZIPLIST` / `LINKEDLIST` / `ZIPMAP` 标注为 *No longer used*；新增 `OBJ_ENCODING_LISTPACK_EX`（带元数据）、`OBJ_ENCODING_SLICED_ARRAY`、以及 8.10 为 compact hash 引入的 `OBJ_ENCODING_TMPL_LP` / `TMPL_ARRAY`：
+编码值是 0–16，其中 **5 号在 8.12 被回收成 `OBJ_ENCODING_BTREE`**（大 zset 的打包 B+ 树），`ZIPLIST` 的定义已整条删除；`ZIPMAP` / `LINKEDLIST` 仍作废弃占位保留。新增的还有 `OBJ_ENCODING_LISTPACK_EX`（带元数据）、`OBJ_ENCODING_SLICED_ARRAY`、8.10 为 compact hash 引入的 `OBJ_ENCODING_TMPL_LP` / `TMPL_ARRAY`，以及 8.12 的 `OBJ_ENCODING_BITMAP_ROARING`：
 
 ```c
-#define OBJ_ENCODING_ZIPLIST 5 /* No longer used: old list/hash/zset encoding. */
+#define OBJ_ENCODING_RAW 0     /* Raw representation */
+#define OBJ_ENCODING_INT 1     /* Encoded as integer */
+#define OBJ_ENCODING_HT 2      /* Encoded as hash table */
+#define OBJ_ENCODING_ZIPMAP 3  /* No longer used: old hash encoding. */
+#define OBJ_ENCODING_LINKEDLIST 4 /* No longer used: old list encoding. */
+#define OBJ_ENCODING_BTREE 5   /* Sorted set as a packed B+ tree */
 #define OBJ_ENCODING_INTSET 6  /* Encoded as intset */
 #define OBJ_ENCODING_SKIPLIST 7  /* Encoded as skiplist */
+#define OBJ_ENCODING_EMBSTR 8  /* Embedded sds string encoding */
 #define OBJ_ENCODING_QUICKLIST 9 /* Encoded as linked list of listpacks */
+#define OBJ_ENCODING_STREAM 10 /* Encoded as a radix tree of listpacks */
 #define OBJ_ENCODING_LISTPACK 11 /* Encoded as a listpack */
 #define OBJ_ENCODING_LISTPACK_EX 12 /* Encoded as listpack, extended with metadata */
+#define OBJ_ENCODING_SLICED_ARRAY 13 /* Encoded as sliced array */
 #define OBJ_ENCODING_TMPL_LP 14 /* Hash with shared template, values in listpack */
 #define OBJ_ENCODING_TMPL_ARRAY 15 /* Hash with shared template, values in sds array */
+#define OBJ_ENCODING_BITMAP_ROARING 16 /* Bitmap encoded as a Roaring bitmap. */
 ```
 
 各类型的编码选择与转换细节见 [struct 总纲](/docs/CS/DB/Redis/struct/struct.md) 与 [redisObject](/docs/CS/DB/Redis/redisDb.md?id=redisobject)。
@@ -295,7 +365,7 @@ struct redisObject {
 
 成因可归为四条，均可落到上面的架构图：
 
-- **纯内存 + 高效编码**：数据在内存里以 SDS / listpack / quicklist / dict / skiplist 等紧凑结构存放，按实际类型与规模切换编码（见 [struct](/docs/CS/DB/Redis/struct/struct.md)）。
+- **纯内存 + 高效编码**：数据在内存里以 SDS / listpack / quicklist / dict / skiplist / 8.12 的大 zset B+ 树等紧凑结构存放，按实际类型与规模切换编码（见 [struct](/docs/CS/DB/Redis/struct/struct.md)）。
 - **单线程执行**：命令在主线程串行执行，省掉锁竞争与上下文切换；全局哈希表的 rehash 用**渐进式**分摊到多次请求，避免一次性搬迁阻塞（见 [redisDb](/docs/CS/DB/Redis/redisDb.md)）。
 - **脏活外移**：RDB/AOF rewrite 走子进程，close/fsync/lazyfree 走 [bio 线程](/docs/CS/DB/Redis/io.md)，网络读写在 6.0+ 可交给 I/O 线程，主线程始终只做命令计算。
 - **横向扩展**：[Replication](/docs/CS/DB/Redis/Replication.md) + [Sentinel](/docs/CS/DB/Redis/sentinel.md) 提供读写分离与故障转移，[Cluster](/docs/CS/DB/Redis/cluster.md) 用 16384 槽做分片。
@@ -513,7 +583,7 @@ monitor get request cmds of current time
 
 maxmemory-policy
 
-8.10.2 共 **10 种**（含 8.6 新增的 `*-lrm`），以本页 `## Version Baseline` 的清单为准，此处不再罗列以免与基线漂移。要点：
+8.12.2 共 **10 种**（含 8.6 新增的 `*-lrm`），以本页 `## Version Baseline` 的清单为准，此处不再罗列以免与基线漂移。要点：
 
 - 默认 `noeviction`：写入被拒（`DEL` 等除外）。
 - `volatile-*` 只淘汰带过期时间的 key；当没有任何 key 设了 TTL 时，行为等同 `noeviction`。
@@ -817,7 +887,7 @@ CLIENT LIST
 
 ### Encoding and Persistence
 
-值在内存里长什么样由编码体系决定：总纲 [struct/struct.md](/docs/CS/DB/Redis/struct/struct.md)（key/object 编码与各类型概览），容器与 get/set/delete 三条路径在 [redisDb.md](/docs/CS/DB/Redis/redisDb.md)。单值 [SDS](/docs/CS/DB/Redis/struct/SDS.md)；聚合结构 [hash](/docs/CS/DB/Redis/struct/hash.md)、[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md)、[set](/docs/CS/DB/Redis/struct/set.md) 与 [intset](/docs/CS/DB/Redis/struct/intset.md)、[zset](/docs/CS/DB/Redis/struct/zset.md) 与其底层 [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)，以及被接替的 [ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与替代者 [listpack](/docs/CS/DB/Redis/struct/listpack.md)；消息型 [Stream](/docs/CS/DB/Redis/struct/Stream.md)；概率与位级结构 [bitmap](/docs/CS/DB/Redis/struct/bitmap.md)、[HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md)、[BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)（模块）；[geo](/docs/CS/DB/Redis/struct/geo.md) 直接用 zset 实现。落盘侧 [persist.md](/docs/CS/DB/Redis/persist.md) 覆盖 RDB、AOF 与混合持久化（multi-part AOF）及取舍，AOF 重写的触发条件在 `server.c` 的 `aofRewriteLimited`；内存上限、淘汰与 LRU/LFU 在 [memory.md](/docs/CS/DB/Redis/memory.md)。
+值在内存里长什么样由编码体系决定：总纲 [struct/struct.md](/docs/CS/DB/Redis/struct/struct.md)（key/object 编码与各类型概览），容器与 get/set/delete 三条路径在 [redisDb.md](/docs/CS/DB/Redis/redisDb.md)。单值 [SDS](/docs/CS/DB/Redis/struct/SDS.md)；聚合结构 [hash](/docs/CS/DB/Redis/struct/hash.md)、[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md)、[set](/docs/CS/DB/Redis/struct/set.md) 与 [intset](/docs/CS/DB/Redis/struct/intset.md)、[zset](/docs/CS/DB/Redis/struct/zset.md) 与其底层 [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)（8.12 起大集合改走 B+ 树），以及被接替的 [ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与替代者 [listpack](/docs/CS/DB/Redis/struct/listpack.md)；消息型 [Stream](/docs/CS/DB/Redis/struct/Stream.md)；概率与位级结构 [bitmap](/docs/CS/DB/Redis/struct/bitmap.md)、[HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md)、[BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)（8.0 起内建）；[geo](/docs/CS/DB/Redis/struct/geo.md) 直接用 zset 实现。落盘侧 [persist.md](/docs/CS/DB/Redis/persist.md) 覆盖 RDB、AOF 与混合持久化（multi-part AOF）及取舍，AOF 重写的触发条件在 `server.c` 的 `aofRewriteLimited`；内存上限、淘汰与 LRU/LFU 在 [memory.md](/docs/CS/DB/Redis/memory.md)。
 
 ### Retrieval and Extension
 
@@ -852,3 +922,5 @@ Java 侧三种连接模型各一篇：[Jedis.md](/docs/CS/DB/Redis/Jedis.md)（�
 4. [Distributed locks with Redis](https://redis.io/topics/distlock)
 5. [Garnet](https://github.com/microsoft/garnet)
 6. [java - Redis 6.0 新特性篇：深度剖析客户端缓存（Client side caching）原理与性能 - Redis - SegmentFault 思否](https://segmentfault.com/a/1190000040926742)
+7. [Redis 命令参考（官方，按版本标注可用性）](https://redis.io/docs/latest/commands/)
+8. [Redis 发行包索引（本页基线的源码来源）](https://download.redis.io/releases/)

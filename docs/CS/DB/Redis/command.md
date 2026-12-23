@@ -15,7 +15,7 @@ After the command operates in some way, it returns a reply to the client, usuall
 ## Command Definition
 
 > [!NOTE]
-> 版本基线 Redis 8.10.2：命令定义文件共 **459 个**（`src/commands/*.json`）。
+> 版本基线 Redis 8.12.2：命令定义文件共 **480 个**（8.10.2 是 459 个）（`src/commands/*.json`）。
 
 Redis 命令不是手写进C 代码的，而是**声明式定义 + 自动生成命令表**：
 
@@ -30,7 +30,7 @@ Redis 命令不是手写进C 代码的，而是**声明式定义 + 自动生成�
 命令分组（`utils/generate-command-code.py` 的 `GROUPS`）映射到 `COMMAND_GROUP_*`，脚本里列出 19 个：`generic`、`string`、`list`、`set`、`sorted_set`、`hash`、`pubsub`、`transactions`、`connection`、`server`、`scripting`、`hyperloglog`、`cluster`、`sentinel`、`geo`、`stream`、`bitmap`、`array`、`rate_limit`。`COMMAND INFO` / `COMMAND DOCS` 返回的分组信息即源于此。
 
 > [!TIP]
-> 分组枚举里有两个需要留意：`array` 在 8.10.2 下确有 **18 个命令**（`ARCOUNT`/`ARDEL`/`ARDELRANGE`/`ARGET`/`ARGETRANGE`/`ARGREP`/`ARINFO`/`ARINSERT`/`ARLASTITEMS`/`ARLEN`/`ARMGET`/`ARMSET`/`ARNEXT`/`AROP`/`ARRING`/`ARSCAN`/`ARSEEK`/`ARSET`，全部 `since 8.8.0`）；而 `rate_limit` 在 8.10.2 的 `src/commands/*.json` 里**没有任何命令使用它**，属预留的空分组 —— 不要据此以为当前版本有速率限制命令。
+> 分组枚举里有两个需要留意：`array` 在 8.12.2 下确有 **18 个命令**（`ARCOUNT`/`ARDEL`/`ARDELRANGE`/`ARGET`/`ARGETRANGE`/`ARGREP`/`ARINFO`/`ARINSERT`/`ARLASTITEMS`/`ARLEN`/`ARMGET`/`ARMSET`/`ARNEXT`/`AROP`/`ARRING`/`ARSCAN`/`ARSEEK`/`ARSET`，全部 `since 8.8.0`）；而 `rate_limit` 在 8.12.2 的 `src/commands/*.json` 里**没有任何命令使用它**，属预留的空分组 —— 不要据此以为当前版本有速率限制命令。
 
 查「某命令属于哪组 / 有哪些命令」用 `COMMAND INFO <cmd>`、`COMMAND DOCS <cmd>` 或 `COMMAND LIST`，比翻源码快；只有需要确认「某能力是否存在」以及「从哪个版本起」时，才去读 `src/commands/*.json` 的 `since` 字段。
 

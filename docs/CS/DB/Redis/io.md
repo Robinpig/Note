@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!IMPORTANT]
-> 版本基线 **Redis 8.10.2**。本页聚焦两件事：**IO 线程**（网络读写，主线程之外的 `io-threads`）与**惰性释放**（`bio.c` 的 lazy-free worker + `lazyfree.c`）。
+> 版本基线 **Redis 8.12.2**。本页聚焦两件事：**IO 线程**（网络读写，主线程之外的 `io-threads`）与**惰性释放**（`bio.c` 的 lazy-free worker + `lazyfree.c`）。
 > 子进程模型与后台线程 worker 的划分见 [Concurrency.md](/docs/CS/DB/Redis/Concurrency.md)，本页不重复。
 >
 > ⚠️ 下文 `struct bio_job` / `BIO_NUM_OPS 3` 的代码片段是 **Redis 6.x 形态**，仅作演进对照；8.10.2 已改为 `bio_worker_t`（3 个 worker）+ `bio_job_type_t`（7 种 job）的双枚举结构，`bio_job` 被 `bio_job_hdr_t` 取代。8.10.2 的真实定义见本页 [Background Jobs](#background-jobs) 开头的 `bio.h` 片段，完整辨析见 [Concurrency.md](/docs/CS/DB/Redis/Concurrency.md)。
@@ -447,7 +447,7 @@ size_t lazyfreeGetFreeEffort(robj *key, robj *obj, int dbid) {
 ```
 
 > [!NOTE]
-> `OBJ_ENCODING_SKIPLIST` 这一支在 8.10.2 **仍然存在**（大 zset 依旧用 skiplist），判断没有失效。小 zset 已改用 `OBJ_ENCODING_LISTPACK`，不匹配任何分支而落到 `return 1`——视为单次分配、不值得异步释放。8.10.2 还新增了 `OBJ_HASH` + `OBJ_ENCODING_TMPL_ARRAY` 与 `OBJ_ARRAY` 两个分支。
+> zset 在 8.12.2 有两条惰性释放分支：`OBJ_ENCODING_BTREE` 直接回 `zsetLength(obj)`，`OBJ_ENCODING_SKIPLIST` 回 `zs->zsl->length`（后者只可能出现在聚合中间态）。小 zset 是 `OBJ_ENCODING_LISTPACK`，不匹配任何分支而落到 `return 1`——视为单次分配、不值得异步释放。另外还有 `OBJ_HASH` + `OBJ_ENCODING_TMPL_ARRAY` 与 `OBJ_ARRAY` 两条分支。
 
 下面两个片段是 6.x 时代的演进对照：8.10.2 已没有 `dbAsyncDelete()`，`freeObjAsync()` 签名变为 `(robj *key, robj *obj, int dbid)`，module 键改用 `moduleGetFreeEffort(key, obj, dbid)`。
 

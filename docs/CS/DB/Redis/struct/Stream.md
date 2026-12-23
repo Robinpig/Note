@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本篇只讲 Stream 的**结构实现**（rax 索引 + listpack 打包、消费组与 PEL）；命令用法与语义（XADD/XREAD/XACK 的消费者视角、与 Kafka 的选型、延迟队列等）见 [MQ 专篇](/docs/CS/DB/Redis/MQ.md)，两篇划界避免重复。
+> 版本基线：Redis 8.12.2。本篇只讲 Stream 的**结构实现**（rax 索引 + listpack 打包、消费组与 PEL）；命令用法与语义（XADD/XREAD/XACK 的消费者视角、与 Kafka 的选型、延迟队列等）见 [MQ 专篇](/docs/CS/DB/Redis/MQ.md)，两篇划界避免重复。
 
 The Stream is a new data type introduced with Redis 5.0, which models a log data structure in a more abstract way.
 However the essence of a log is still intact: like a log file, often implemented as a file open in append-only mode, Redis Streams are primarily an append-only data structure.
@@ -319,12 +319,40 @@ ZSet 缺点：
 
 
 
+## INFO Streams (8.12 Histograms)
+
+8.12 给 Stream 加了一组按 db 聚合的分布直方图，由配置 `stream-stats`（**默认 `no`**）控制：关着时连 `INFO streams` 的 `# Streams` 段一起隐藏，开着时每个 db 输出三行，格式是 `db<N>_<指标>:<bin>=<个数>`：
+
+| INFO 字段 | 统计对象 |
+| :-- | :-- |
+| `stream_distrib_streams_cgroups` | 每条流上的**消费组个数** |
+| `stream_distrib_cgroups_pel` | 每个消费组的 **PEL 长度** |
+| `stream_distrib_cgroups_consumers` | 每个消费组的 **consumer 个数** |
+
+![INFO Streams 直方图与代号机制](img/stream-stats.svg)
+
+图读法：左上三个指标就是 `INFO streams` 里的三行，格式 `db<N>_<指标>:<bin>=<个数>`；右上两位元数据负责幂等，一位标记「这个指标已统计」、一个 epoch 标记「这批统计属于哪一代」；下面两块分别是换代规则和「运行时开启不重扫」的实测结论。
+
+分桶规则和 keysizes 直方图一致：值 `0` 进 bin 0，否则 `floor(log2(value)) + 1`；负值表示「无样本」直接跳过。指标名只在一处定义（`streamDistribMetricNames[]`），`INFO` 段与 `DEBUG STREAM-STATS-ASSERT` 共用同一份，避免两边漂移。
+
+计数是**幂等**的，靠 `stream.h` 里给每个流/组打的两个字段：
+
+```c
+uint8_t distrib_counted; /* INFO Streams: bit per metric with a sample. */
+uint32_t distrib_epoch;  /* INFO Streams: generation of the bits above. */
+```
+
+- `distrib_counted` 一位对应一个指标（`static_assert(STREAM_DISTRIB_MAX <= 8)`），已经统计过的指标不再重复累加——否则每次 `XADD` 都会把同一个组再算一遍。
+- `distrib_epoch` 是「代号」。`stream_stats` 关掉再打开时若期间有流变动，`stream_stats_needs_reset` 置位，重开时 `streamStatsResetMeta()` 把每个 db 的 epoch 换代、直方图清零，所有旧代号一律视为未统计。组的代号不放在 `streamCG` 里，而是塞在 PEL 那个 rax 的 metadata 里，让 `streamCG` 仍然只占一条 cache line。
+- 运行时 `CONFIG SET stream-stats yes` **故意不重扫**，配置钩子注释原话是 `Enabling at runtime deliberately does not rescan`，所以直方图要等每条流/组「下次被触碰」才补上。实测：开着之后执行 `XADD` + `XGROUP CREATE` 再 `XREADGROUP`，`INFO streams` 才出现三行 `...:1=1`。
+- 8.12 里 `streamTrimByLength()` / `streamTrimByID()` 的签名都多了第一个参数 `redisDb *db`，就是为了把裁剪产生的统计差值记到对应 db 上。
+
 ## Links
 
 - [Redis Struct](/docs/CS/DB/Redis/struct/struct.md)
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/t_stream.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/stream.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/t_stream.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/stream.h>
 - [Rax, an ANSI C radix tree implementation](https://github.com/antirez/rax)

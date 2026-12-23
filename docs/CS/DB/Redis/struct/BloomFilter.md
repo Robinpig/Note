@@ -4,7 +4,7 @@
 
 Bloom filter（布隆过滤器）用极小空间回答「一个元素是否在集合中」，代价是存在假阳性、且传统实现难以删除。Redis 从 **8.0 起**通过 `BF.*` 命令提供布隆过滤器能力。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。8.0.0 起 Bloom 随 Redis 发行版提供。
+> 版本基线：Redis 8.12.2。8.0.0 起 Bloom 随 Redis 发行版提供。
 
 最容易写错的一点（也是本页旧版的错误）：
 
@@ -58,6 +58,6 @@ The opposite of a Bloom filter is a data structure that may report a false negat
 
 ## References
 
-- <https://github.com/redis/redis/tree/8.10.2>
+- <https://github.com/redis/redis/tree/8.12.2>
 - <https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/release-notes/redisce/redisos-8.0-release-notes>
 - <https://github.com/RedisBloom/RedisBloom>（历史独立模块）

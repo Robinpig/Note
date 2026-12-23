@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!IMPORTANT]
-> 版本基线 **Redis 8.10.2**，完整版本表与易踩默认值见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline)。
+> 版本基线 **Redis 8.12.2**，完整版本表与易踩默认值见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline)。
 
 ### Safety and Liveness guarantees
 

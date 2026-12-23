@@ -1,6 +1,6 @@
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。
+> 版本基线：Redis 8.12.2。
 
 
 

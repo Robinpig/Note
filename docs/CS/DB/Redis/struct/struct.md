@@ -2,7 +2,12 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本页及 `struct/` 子树所有编码枚举、默认值与命令可用性均以该 tag 为准；与 7.x 旧口径冲突处一律以本基线为准。
+> 版本基线：Redis 8.12.2。本页及 `struct/` 子树所有编码枚举、默认值与命令可用性均以该 tag 为准；与 8.10 及更早口径冲突处一律以本基线为准。
+
+8.12 对「类型 → 编码」这张图做了两处结构性调整，先记住它们再看细节：
+
+- **5 号编码从 `ZIPLIST` 换成了 `BTREE`**。大 zset 不再落跳表，改用 `zbtreeSet`（哈希索引 + score B+ 树）；`OBJ_ENCODING_ZIPLIST` 的定义被整条删除，`encoding` 位宽也从 4 位扩到 5 位。
+- **bitmap 变成独立类型**。新增 `OBJ_BITMAP`（8）与 `OBJ_ENCODING_BITMAP_ROARING`（16），开 `bitmap-default-roaring` 时位图不再是字符串，`TYPE` 直接返回 `bitmap`。
 
 要理解一个程序如何工作，最直接的办法是先理解它使用的数据结构。
 
@@ -25,21 +30,40 @@ struct client {
 ```
 
 如上面的 client 结构所示，命令里的参数用 `robj` 结构描述。
-下面是完整的 `robj` 结构，它定义了 [Redis 对象](/docs/CS/DB/Redis/redisDb.md?id=redisobject)：
+下面是 8.12.2 的 `robj` 结构，它定义了 [Redis 对象](/docs/CS/DB/Redis/redisDb.md?id=redisobject)：
 
 ```c
-typedef struct redisObject {
+struct redisObject {
     unsigned type:4;
-    unsigned encoding:4;
-    unsigned lru:LRU_BITS; /* lru time (relative to server.lruclock) */
-    int refcount;
+    unsigned encoding:5;
+    unsigned refcount : OBJ_REFCOUNT_BITS;
+    unsigned iskvobj : 1;   /* 1 if this struct serves as a kvobj base */
+    
+    /* metabits and lru are Relevant only when iskvobj is set: */     
+    unsigned metabits :8;  /* Bitmap of metadata (+expiry) attached to this kvobj */
+    unsigned lru:LRU_BITS; /* LRU time (relative to global lru_clock) or
+                            * LFU data (least significant 8 bits frequency
+                            * and most significant 16 bits access time). */
     void *ptr;
-} robj;
+};
 ```
 
 - 这个结构基本可以表示 Redis 的全部基本数据类型：字符串、列表、集合、有序集合等。
 - 它带 `type` 字段，因此能知道某个对象是什么类型；带 `refcount`，同一个对象可以在多处被引用而不必重复分配。
 - 最后 `ptr` 指向对象的真实表示，即便 `type` 相同，表示也会随 `encoding` 不同而变化。
+- 与旧版（`type:4` + `encoding:4` + `lru:24` + `int refcount`）相比，8.12 把引用计数压成 22 位、把 `encoding` 扩到 5 位、并复用出 `metabits` 存过期等元数据——结构仍是 16 字节，但能装下 0–16 的编码与「成员级过期」这类新元信息。
+
+`iskvobj` 置位时，`redisObject` 后面紧跟**一字节**的 `kvBits`（8.10 及以前这格叫 `key-hdr-size`，只存 key 的 sds 类型；8.12 把它扩成位域）：
+
+```c
+typedef struct __attribute__ ((__packed__)) kvBits {
+    unsigned key_sds_type : 2;  /* SDS header type 5/8/16/32 */
+    unsigned no_evict : 1;      /* Protected from maxmemory eviction. */
+    unsigned unused : 5;
+} kvBits;
+```
+
+多出来的 `no_evict` 位是 8.12 才有的：它让单个 key 能被标成「不参与淘汰」，`maxmemory` 收缩时跳过这个 key——这是成员/键级淘汰粒度下沉到 robj 的直接证据。
 
 Redis 内部大量使用 redis object，但为了避开间接访问的开销，许多地方已经改用不被 Redis 对象包裹的裸动态字符串。
 
@@ -47,9 +71,9 @@ Redis 内部大量使用 redis object，但为了避开间接访问的开销，�
 
 本目录按「通用字符串 → 集合类型 → 编码实现 → 专用结构」组织。`Redis` 对象与 key 的字典体系在父级页 [redisDb.md](/docs/CS/DB/Redis/redisDb.md)，本页只讲被 `robj.ptr` 指向的具体结构。
 
-**字符串与通用编码**：[SDS](/docs/CS/DB/Redis/struct/SDS.md) 是 Redis 自己的动态字符串实现（长度前缀 + 分配策略 + 二进制安全），一切字符串值的底座；[bitmap](/docs/CS/DB/Redis/struct/bitmap.md) 是在普通 string 上做的位操作封装。
+**字符串与通用编码**：[SDS](/docs/CS/DB/Redis/struct/SDS.md) 是 Redis 自己的动态字符串实现（长度前缀 + 分配策略 + 二进制安全），一切字符串值的底座；[bitmap](/docs/CS/DB/Redis/struct/bitmap.md) 在 8.12 已从「字符串上的位操作」升级为独立类型 `OBJ_BITMAP`，既要讲清 roaring 形态，也要讲清它和字符串形态并存的阶段怎么判断。
 
-**集合类型**：[hash](/docs/CS/DB/Redis/struct/hash.md) 讲哈希表编码与其 listpack 小对象编码；[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md) 是链表与 quicklist 的关系；[set](/docs/CS/DB/Redis/struct/set.md) 与整数集合 [intset](/docs/CS/DB/Redis/struct/intset.md) 是两种集合编码；[zset](/docs/CS/DB/Redis/struct/zset.md) 是有序集合，其跳表底层单独成篇 [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)。
+**集合类型**：[hash](/docs/CS/DB/Redis/struct/hash.md) 讲哈希表编码与其 listpack 小对象编码；[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md) 是链表与 quicklist 的关系；[set](/docs/CS/DB/Redis/struct/set.md) 与整数集合 [intset](/docs/CS/DB/Redis/struct/intset.md) 是两种集合编码，8.12 起 set 多了成员级过期与第 4 种编码 `LISTPACK_EX`；[zset](/docs/CS/DB/Redis/struct/zset.md) 是有序集合，大集合的 B+ 树实现是本篇重点，跳表退为遗留编码后单独成篇 [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD) 作为对照。
 
 **压缩表示**：[ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与 [listpack](/docs/CS/DB/Redis/struct/listpack.md) 是 ziplist 及其后继listpack 的实现，小元素聚合编码依赖它们。
 
@@ -101,7 +125,11 @@ Redis 实现的数据结构有几个特别之处：
 #define OBJ_HASH 4      /* Hash object. */
 #define OBJ_MODULE 5    /* Module object. */
 #define OBJ_STREAM 6    /* Stream object. */
+#define OBJ_ARRAY 7     /* Array object. */
+#define OBJ_BITMAP 8    /* Bitmap object. */
 ```
+
+`OBJ_ARRAY` 是内部用途（回复缓冲一类），客户端看不到；`OBJ_BITMAP` 是对外的第 8 种类型，`TYPE` 返回 `bitmap`。
 
 ##### **Encoding**
 ```c
@@ -110,7 +138,7 @@ Redis 实现的数据结构有几个特别之处：
 #define OBJ_ENCODING_HT 2      /* Encoded as hash table */
 #define OBJ_ENCODING_ZIPMAP 3  /* No longer used: old hash encoding. */
 #define OBJ_ENCODING_LINKEDLIST 4 /* No longer used: old list encoding. */
-#define OBJ_ENCODING_ZIPLIST 5 /* No longer used: old list/hash/zset encoding. */
+#define OBJ_ENCODING_BTREE 5   /* Sorted set as a packed B+ tree */
 #define OBJ_ENCODING_INTSET 6  /* Encoded as intset */
 #define OBJ_ENCODING_SKIPLIST 7  /* Encoded as skiplist */
 #define OBJ_ENCODING_EMBSTR 8  /* Embedded sds string encoding */
@@ -118,6 +146,10 @@ Redis 实现的数据结构有几个特别之处：
 #define OBJ_ENCODING_STREAM 10 /* Encoded as a radix tree of listpacks */
 #define OBJ_ENCODING_LISTPACK 11 /* Encoded as a listpack */
 #define OBJ_ENCODING_LISTPACK_EX 12 /* Encoded as listpack, extended with metadata */
+#define OBJ_ENCODING_SLICED_ARRAY 13 /* Encoded as sliced array */
+#define OBJ_ENCODING_TMPL_LP 14 /* Hash with shared template, values in listpack */
+#define OBJ_ENCODING_TMPL_ARRAY 15 /* Hash with shared template, values in sds array */
+#define OBJ_ENCODING_BITMAP_ROARING 16 /* Bitmap encoded as a Roaring bitmap. */
 ```
 
 <!-- tabs:end -->
@@ -130,13 +162,20 @@ Redis 实现的数据结构有几个特别之处：
 
 | type | 常见 encoding | 底层结构 | 本库详页 |
 | :-- | :-- | :-- | :-- |
-| `OBJ_STRING` | `RAW`、`INT`、`EMBSTR` | SDS | [SDS](/docs/CS/DB/Redis/struct/SDS.md)、[bitmap](/docs/CS/DB/Redis/struct/bitmap.md) |
+| `OBJ_STRING` | `RAW`、`INT`、`EMBSTR` | SDS | [SDS](/docs/CS/DB/Redis/struct/SDS.md) |
 | `OBJ_LIST` | `LISTPACK`、`QUICKLIST` | 小 list 用单个 listpack，长大转由 listpack 串成的 quicklist | [list](/docs/CS/DB/Redis/struct/list.md)、[quicklist](/docs/CS/DB/Redis/struct/quicklist.md) |
-| `OBJ_SET` | `INTSET`、`HT` | 整数用紧凑数组，否则用字典 | [set](/docs/CS/DB/Redis/struct/set.md)、[intset](/docs/CS/DB/Redis/struct/intset.md) |
-| `OBJ_ZSET` | `LISTPACK`、`SKIPLIST` | 小集合用 listpack，否则跳表 + 字典 | [zset](/docs/CS/DB/Redis/struct/zset.md)、[skiplist](/docs/CS/DB/Redis/struct/skiplist.MD) |
-| `OBJ_HASH` | `LISTPACK`、`HT` | 小集合用 listpack，否则字典 | [hash](/docs/CS/DB/Redis/struct/hash.md) |
-| `OBJ_STREAM` | 由 listpack 组成的 radix tree | Stream 的条目打包 | [Stream](/docs/CS/DB/Redis/struct/Stream.md) |
+| `OBJ_SET` | `INTSET`、`LISTPACK`、`LISTPACK_EX`、`HT` | 整数用紧凑数组，小集合用 listpack，带成员过期用 listpackex 或 dict + `SetEntry` | [set](/docs/CS/DB/Redis/struct/set.md)、[intset](/docs/CS/DB/Redis/struct/intset.md) |
+| `OBJ_ZSET` | `LISTPACK`、`BTREE`（`SKIPLIST` 遗留） | 小集合用 listpack，否则哈希索引 + score B+ 树；跳表只剩聚合中间态 | [zset](/docs/CS/DB/Redis/struct/zset.md)、[skiplist](/docs/CS/DB/Redis/struct/skiplist.MD) |
+| `OBJ_HASH` | `LISTPACK`、`HT`、`TMPL_LP`、`TMPL_ARRAY` | 小集合用 listpack，否则字典；字段名共享模板时用 `TMPL_*` | [hash](/docs/CS/DB/Redis/struct/hash.md) |
+| `OBJ_STREAM` | `STREAM` | radix tree + listpack 条目 | [Stream](/docs/CS/DB/Redis/struct/Stream.md) |
+| `OBJ_BITMAP` | `BITMAP_ROARING`（字符串形态为 `OBJ_STRING` + `RAW`） | CRoaring 64 位 roaring bitmap，按 2^16 位切 chunk | [bitmap](/docs/CS/DB/Redis/struct/bitmap.md) |
 | `OBJ_MODULE` | 模块自定义 | 由模块自己决定 | [module](/docs/CS/DB/Redis/module.md) |
+
+![类型到编码的对应关系](img/type-encoding.svg)
+
+图读法：按行看一个对外类型在「小对象」与「大对象」两列里各落哪种编码，括号是编码编号；`OBJ_ZSET` 与 `OBJ_BITMAP` 两行是 8.12 改动最集中的地方。
+
+需要特别区分两张表的口径：`OBJ_BITMAP` 是**类型**，`BITMAP_ROARING` 是它的编码；老式位图没有新类型，仍是 `OBJ_STRING` + `RAW`。所以线上看到 `TYPE key` 返回 `string` 不代表这个 key 不是位图，只代表它还用着老形态。
 
 
 
@@ -244,6 +283,8 @@ Redis [集合](/docs/CS/DB/Redis/struct/set.md)是无序的字符串元素集合
 `SADD` 往集合里加新元素；此外还能做很多操作：判断某元素是否已存在、对多个集合求交并差等。
 集合擅长表达对象之间的关系，例如实现 tag 就很直接。
 
+8.12 起成员可以各自带过期：`SADDEX` / `SEXPIRE` / `STTL` / `SPERSIST` 这一族命令让小集合退化为「按 TTL 排序的紧凑列表」、大集合退化为「成员换成 `SetEntry` 的 dict + 私有 ebuckets」，整个集合只向 db 层登记最早到期时间。语义与坑点见 [set](/docs/CS/DB/Redis/struct/set.md?id=member-expiration)。
+
 ### Sorted Sets
 
 [有序集合](/docs/CS/DB/Redis/struct/zset.md)像集合与哈希的混合体：和集合一样由不重复的字符串元素组成，某种意义上它就是集合；
@@ -254,13 +295,12 @@ Redis [集合](/docs/CS/DB/Redis/struct/set.md)是无序的字符串元素集合
 * 若 A、B 两个元素 score 不同，则 `A.score > B.score` 时 A > B。
 * 若 A、B score 完全相同，则 A 的字符串按字典序大于 B 时 A > B；两者不可能相等，因为元素唯一。
 
-有序集合用一份「双端口」结构实现——同时含跳表与哈希表，因此每次添加元素都是 $O(log(N))$。
-它很适合更新量极大的场景，最常见的用法是排行榜（leader board）。
+有序集合仍是一份「双索引」结构——名字索引 + 顺序索引，因此每次添加元素都是 $O(log(N))$；但 8.12 把顺序索引从跳表换成了 score B+ 树，名字索引也从通用 dict 换成只服务 zset 的窄表。同规模下内存约为跳表版本的 25%，代价是实现复杂得多。它很适合更新量极大的场景，最常见的用法是排行榜（leader board）。
 
 ### Bitmaps
 
-[位图](/docs/CS/DB/Redis/struct/bitmap.md)不是一种独立数据类型，而是在 String 上定义的一组按位操作。
-字符串是二进制安全的 blob、最长 512 MB，因此最多可以放到 $2^{32}$ 个不同的位。
+[位图](/docs/CS/DB/Redis/struct/bitmap.md)原本不是独立数据类型，而是在 String 上定义的一组按位操作；8.12 起多了一个独立类型 `OBJ_BITMAP`，底层是 roaring bitmap。
+字符串形态是二进制安全的 blob、最长 512 MB，因此最多可以放到 $2^{32}$ 个不同的位；roaring 形态保留同样的逻辑长度与位序，但只存非空的 2^16 位 chunk。
 
 位操作分两类：常数时间的单比特操作（置 1、清 0、取某位的值），以及对一组比特的操作，例如统计给定范围内置 1 的位数（population count）。
 
@@ -274,7 +314,7 @@ Redis [集合](/docs/CS/DB/Redis/struct/set.md)是无序的字符串元素集合
 举例：想知道网站用户「连续每日访问」的最长纪录。把第 0 天定为网站上线日，用户每次访问就用 `SETBIT` 置一位；位下标取当前 unix 时间减去初始偏移再除以一天的秒数（通常 `3600*24`）。
 这样每个用户只有一个记录着每日到访情况的小字符串：`BITCOUNT` 直接算出到访天数，多调用几次 `BITPOS`（或把位图取回客户端分析）就能算出最长连续段。
 
-位图很容易切成多个 key，比如为了分片，也因为一般不该操作巨大的 key。做法很直接：每个 key 存 M 位，key 名用 `bit-number/M` 求得，key 内要操作的位用 `bit-number MOD M`。
+位图很容易切成多个 key，比如为了分片，也因为一般不该操作巨大的 key。做法很直接：每个 key 存 M 位，key 名用 `bit-number/M` 求得，key 内要操作的位用 `bit-number MOD M`。切成多 key 之后对 roaring 形态同样有效——每个 key 各是一条独立的稀疏结构。
 
 ### HyperLogLogs
 
@@ -356,6 +396,7 @@ Redis 事务提供隔离性与一致性；若开启 AOF 且 `appendfsync always`
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/object.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/object.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/server.h>
 - [OBJECT ENCODING](https://redis.io/docs/latest/commands/object-encoding/)
 - [A Crash Course in Redis](https://blog.bytebytego.com/p/a-crash-course-in-redis)

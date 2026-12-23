@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="536" viewBox="0 0 980 536" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="557" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M10 0 L0 5 L10 10 z" fill="#3C6E9F"/>
+    </marker>
+  </defs>
+  <rect width="980" height="536" fill="#FCFBF6"/>
+  <rect width="980" height="536" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">zbtreeSet：一套数据，两个索引</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">查分数走窄哈希索引，查排名与范围走 score B+ 树；成员本体只存一份，归树独占</text>
+
+  <rect x="40" y="88" width="340" height="212" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="58" y="114" font-size="13" font-weight="700" fill="#22303C">成员哈希索引（按名字查）</text>
+  <text x="58" y="132" font-size="10" fill="#6C7A88">8 entry / bucket，每格 1B tag + leaf 编号</text>
+
+  <text x="58" y="166" font-size="9.5" fill="#6C7A88">b0</text>
+  <rect x="86" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="101" y="165" font-size="8.5" fill="#495057" text-anchor="middle">3f</text>
+  <rect x="118" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="133" y="165" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="150" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="165" y="165" font-size="8.5" fill="#495057" text-anchor="middle">b1</text>
+  <rect x="182" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="197" y="165" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="214" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="229" y="165" font-size="8.5" fill="#495057" text-anchor="middle">7c</text>
+  <rect x="246" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="261" y="165" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="278" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="293" y="165" font-size="8.5" fill="#495057" text-anchor="middle">e5</text>
+  <rect x="310" y="148" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="325" y="165" font-size="8.5" fill="#495057" text-anchor="middle">12</text>
+
+  <text x="58" y="204" font-size="9.5" fill="#6C7A88">b1</text>
+  <rect x="86" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="101" y="203" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="118" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="133" y="203" font-size="8.5" fill="#495057" text-anchor="middle">48</text>
+  <rect x="150" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="165" y="203" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="182" y="186" width="34" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="199" y="203" font-size="8.5" fill="#7A4A14" text-anchor="middle">c3</text>
+  <rect x="218" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="233" y="203" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="250" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="265" y="203" font-size="8.5" fill="#495057" text-anchor="middle">9a</text>
+  <rect x="282" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="297" y="203" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="314" y="186" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="329" y="203" font-size="8.5" fill="#495057" text-anchor="middle">55</text>
+
+  <text x="58" y="242" font-size="9.5" fill="#6C7A88">b2</text>
+  <rect x="86" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="101" y="241" font-size="8.5" fill="#495057" text-anchor="middle">07</text>
+  <rect x="118" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="133" y="241" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="150" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="165" y="241" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="182" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="197" y="241" font-size="8.5" fill="#495057" text-anchor="middle">f0</text>
+  <rect x="214" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="229" y="241" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="246" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="261" y="241" font-size="8.5" fill="#495057" text-anchor="middle">2d</text>
+  <rect x="278" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="293" y="241" font-size="8.5" fill="#495057" text-anchor="middle">00</text>
+  <rect x="310" y="224" width="30" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="325" y="241" font-size="8.5" fill="#495057" text-anchor="middle">88</text>
+
+  <text x="58" y="268" font-size="10" fill="#495057">空槽 tag 记 00；删掉的槽留墓碑 tag，编号换成保留值</text>
+  <text x="58" y="286" font-size="10" fill="#495057">扩容按叶增量搬，entry 记轮次决定查旧表还是新表</text>
+
+  <rect x="420" y="88" width="520" height="212" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="438" y="114" font-size="13" font-weight="700" fill="#22303C">score B+ 树（按分数排序）</text>
+  <text x="438" y="132" font-size="10" fill="#6C7A88">中间页带「子树最大 score」与「子树计数」，计数让排名也能二分</text>
+
+  <rect x="560" y="144" width="250" height="52" rx="8" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="685" y="165" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">内页（inner page）</text>
+  <text x="685" y="183" font-size="9.5" fill="#495057" text-anchor="middle">子指针 · 子树最大 score · 子树计数</text>
+
+  <path d="M620 198 L505 234" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M685 198 L685 234" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M752 198 L862 234" fill="none" stroke="#4B5B6B" stroke-width="1.5" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="428" y="236" width="150" height="56" rx="8" fill="#FFFDF4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="503" y="256" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">leaf 7</text>
+  <text x="503" y="274" font-size="9.5" fill="#495057" text-anchor="middle">score 1 … 40 · 计数 40</text>
+
+  <rect x="612" y="236" width="150" height="56" rx="8" fill="#FFFDF4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="687" y="256" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">leaf 8</text>
+  <text x="687" y="274" font-size="9.5" fill="#495057" text-anchor="middle">score 41 … 96 · 计数 56</text>
+
+  <rect x="796" y="236" width="145" height="56" rx="8" fill="#FFFDF4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="868" y="256" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">leaf 9</text>
+  <text x="868" y="274" font-size="9.5" fill="#495057" text-anchor="middle">score 97 … · 计数 32</text>
+
+  <path d="M578 264 L610 264" fill="none" stroke="#3C6E9F" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2)" filter="url(#soft)"/>
+  <path d="M762 264 L794 264" fill="none" stroke="#3C6E9F" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2)" filter="url(#soft)"/>
+  <text x="687" y="310" font-size="9.5" fill="#3C6E9F" text-anchor="middle">叶间双向链：范围查询一次树搜索，之后顺着读</text>
+
+  <path d="M200 214 C280 200 340 210 424 246" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="300" y="196" font-size="9.5" fill="#B4651A" text-anchor="middle">编号 → score_leaf_by_id[7]</text>
+
+  <text x="40" y="326" font-size="10.5" font-weight="700" fill="#6C7A88" letter-spacing="0.4">一个 score leaf 的分配布局</text>
+  <rect x="40" y="336" width="120" height="72" fill="#EAF2F8" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="160" y="336" width="200" height="72" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="360" y="336" width="140" height="72" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="500" y="336" width="90" height="72" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="590" y="336" width="130" height="72" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <rect x="720" y="336" width="220" height="72" fill="#F8FAFC" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+
+  <text x="100" y="366" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">header</text>
+  <text x="100" y="386" font-size="9" fill="#6C7A88" text-anchor="middle">元素数、base</text>
+  <text x="260" y="366" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">packed scores</text>
+  <text x="260" y="386" font-size="9" fill="#6C7A88" text-anchor="middle">保序整数 + 位打包差值</text>
+  <text x="430" y="366" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">u16 offsets</text>
+  <text x="430" y="386" font-size="9" fill="#6C7A88" text-anchor="middle">相对叶首偏移</text>
+  <text x="545" y="366" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">tags</text>
+  <text x="545" y="386" font-size="9" fill="#6C7A88" text-anchor="middle">1B hash</text>
+  <text x="655" y="366" font-size="10.5" font-weight="700" fill="#B4651A" text-anchor="middle">free space</text>
+  <text x="655" y="386" font-size="9" fill="#B4651A" text-anchor="middle">够常插入不另分配</text>
+  <text x="830" y="366" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">records（反向增长）</text>
+  <text x="830" y="386" font-size="9" fill="#6C7A88" text-anchor="middle">短成员内联，≥320B 存指针</text>
+
+  <text x="40" y="432" font-size="10" fill="#6C7A88">单叶上限 96 个元素、4095 字节；低于 48 个考虑与邻叶合并；分裂时左叶保号、右叶拿新号</text>
+
+  <rect x="40" y="448" width="900" height="70" rx="8" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.3" stroke-dasharray="7 5" filter="url(#soft)"/>
+  <text x="58" y="470" font-size="10.5" fill="#33414F">查分数：bucket 内先比 1B tag，通常全不匹配；命中才进叶比真实成员——碰撞只花时间，不会给出错误结果</text>
+  <text x="58" y="490" font-size="10.5" fill="#33414F">查排名：内页累加计数前进，叶内再扫偏移；range 命中左边界后沿叶间双向链顺序读</text>
+  <text x="58" y="510" font-size="10.5" fill="#6C7A88">改分数：更新叶内记录并只在跨叶时挪成员；成员本体不重建，指针型的成员尤其省</text>
+</svg>
