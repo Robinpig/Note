@@ -90,6 +90,17 @@ if (mappingData.wrapper == null && !checkJspWelcomeFiles) {
 
 编号从 4 直接跳到 7，因为源码里 Rule 5/6 的注释早已删掉、只剩这两段注释还带着旧编号——读代码时别以为漏了两条。
 
+<div style="text-align: center;">
+
+![七条规则：命中即停的瀑布](./img/mapper-seven-rules.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 六道闸自上而下，每道未命中才继续往下；右侧是命中后写进 `MappingData` 的 `matchType`。最后一层兜底并不保证 200——默认 servlet 找不到文件就是 404。
+</p>
+
+
 第 2 条的匹配方式值得单独说：它不是「拿 `/*` 去正则」，而是**把路径按斜杠逐级截短，再二分查一次**：
 
 ```java

@@ -1,13 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="571" viewBox="0 0 680 571" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="571" viewBox="0 0 680 571" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
   <title>上下文装配 · 一个模型输入、五个写入点、三道护栏</title>
-  <rect x="0" y="0" width="680" height="571" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="571" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">上下文装配 · 一个模型输入、五个写入点、三道护栏</text>
-  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">systemMsg 是 call-scoped 临时合成，永不写进 AgentState.context；两者只在发请求前合并</text>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">上下文装配 · 一个模型输入、五个写入点、三道护栏</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">systemMsg 是 call-scoped 临时合成，永不写进 AgentState.context；两者只在发请求前合并</text>
 
-  <rect x="40" y="62" width="600" height="44" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="40" y="62" width="600" height="44" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp1"><rect x="40" y="62" width="600" height="44" rx="9.5"/></clipPath>
   <rect x="40.8" y="62" width="3.6" height="44" fill="#3E82F7" opacity="0.85" clip-path="url(#cp1)"/>
   <rect x="620" y="68" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
@@ -15,82 +12,82 @@
   <text x="340" y="80" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">modelInput = prependSystemMessage(systemMsg, event.getInputMessages())</text>
   <text x="340" y="97" font-size="10.0" fill="#566270" text-anchor="middle">每次 reasoning 重新拼一次；只影响本次请求</text>
 
-  <path d="M135 122 V110" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M340 122 V110" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M545 122 V110" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M135 122 V110" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M340 122 V110" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M545 122 V110" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
 
-  <rect x="40" y="126" width="190" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="48" y="126" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="40" y="126" width="190" height="58" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="126" width="174" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
   <text x="56" y="145" font-size="11.0" fill="#1F2A3A" font-weight="500">systemMsg（本次合成）</text>
   <text x="56" y="162" font-size="10.0" fill="#566270">AGENTS.md → project_rules</text>
   <text x="56" y="176" font-size="10.0" fill="#566270">MEMORY / knowledge → 参考消息</text>
 
-  <rect x="245" y="126" width="190" height="58" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="253" y="126" width="174" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="245" y="126" width="190" height="58" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="253" y="126" width="174" height="2.4" rx="1.2" fill="#93A5BE" opacity="0.9"/>
   <text x="261" y="145" font-size="11.0" fill="#1F2A3A" font-weight="500">AgentState.context（持久）</text>
   <text x="261" y="162" font-size="9.0" fill="#566270">对话历史 + pending tool + 权限态</text>
   <text x="261" y="176" font-size="10.0" fill="#566270">唯一现态真源</text>
 
-  <rect x="450" y="126" width="190" height="58" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="458" y="126" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="450" y="126" width="190" height="58" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="458" y="126" width="174" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
   <text x="466" y="145" font-size="11.0" fill="#1F2A3A" font-weight="500">本轮输入</text>
   <text x="466" y="162" font-size="10.0" fill="#566270">UserMessage / 恢复时的恢复消息</text>
   <text x="466" y="176" font-size="10.0" fill="#566270">由调用方或 session 提交</text>
 
-  <path d="M340 184 V200" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="40" y="204" width="600" height="36" rx="12" fill="#FBFAF6" stroke="#E8E3D7" stroke-width="1"/>
+  <path d="M340 184 V200" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="40" y="204" width="600" height="36" rx="12" fill="#FBFAF6" stroke="#1e1e1e" stroke-width="1.6"/>
   <text x="340" y="226" font-size="8.0" fill="#566270" text-anchor="middle">AgentState.context：getContext() 返回防御拷贝，只有 contextMutable() 能就地增删</text>
 
   <text x="40" y="266" font-size="8.0" fill="#566270">五个写入点（凡改动都要经 saveStateToSession 刷写）</text>
-  <rect x="40" y="276" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="46" y="276" width="378" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <circle cx="42" cy="290" r="10.6" fill="url(#accentG)" opacity="0.14"/>
-  <circle cx="42" cy="290" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <rect x="40" y="276" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="46" y="276" width="378" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <circle cx="42" cy="290" r="10.6" fill="#93A5BE" opacity="0.14"/>
+  <circle cx="42" cy="290" r="8.4" fill="#93A5BE" stroke="#FFFFFF" stroke-width="1.6"/>
   <text x="42" y="294" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
   <text x="56" y="294" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">reasoning 结束：add(finalMsg)　—　即使 RequestStop 暂停也写</text>
-  <rect x="40" y="310" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="46" y="310" width="378" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <circle cx="42" cy="324" r="10.6" fill="url(#accentG)" opacity="0.14"/>
-  <circle cx="42" cy="324" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <rect x="40" y="310" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="46" y="310" width="378" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <circle cx="42" cy="324" r="10.6" fill="#93A5BE" opacity="0.14"/>
+  <circle cx="42" cy="324" r="8.4" fill="#93A5BE" stroke="#FFFFFF" stroke-width="1.6"/>
   <text x="42" y="328" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
   <text x="56" y="328" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">PostReasoning 钩子的 eventMsg：add(eventMsg)</text>
-  <rect x="40" y="344" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="46" y="344" width="378" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <circle cx="42" cy="358" r="10.6" fill="url(#accentG)" opacity="0.14"/>
-  <circle cx="42" cy="358" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <rect x="40" y="344" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="46" y="344" width="378" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <circle cx="42" cy="358" r="10.6" fill="#93A5BE" opacity="0.14"/>
+  <circle cx="42" cy="358" r="8.4" fill="#93A5BE" stroke="#FFFFFF" stroke-width="1.6"/>
   <text x="42" y="362" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
   <text x="56" y="362" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">acting：ToolResultMessageBuilder → add(ToolResultMsg)</text>
-  <rect x="40" y="378" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="46" y="378" width="378" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <circle cx="42" cy="392" r="10.6" fill="url(#accentG)" opacity="0.14"/>
-  <circle cx="42" cy="392" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <rect x="40" y="378" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="46" y="378" width="378" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <circle cx="42" cy="392" r="10.6" fill="#93A5BE" opacity="0.14"/>
+  <circle cx="42" cy="392" r="8.4" fill="#93A5BE" stroke="#FFFFFF" stroke-width="1.6"/>
   <text x="42" y="396" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
   <text x="56" y="396" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">用户确认：replaceToolUseBlocks(ASKING→ALLOWED) 或 add(DENIED)</text>
-  <rect x="40" y="412" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="46" y="412" width="378" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <circle cx="42" cy="426" r="10.6" fill="url(#accentG)" opacity="0.14"/>
-  <circle cx="42" cy="426" r="8.4" fill="url(#accentG)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <rect x="40" y="412" width="390" height="28" rx="7.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="46" y="412" width="378" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <circle cx="42" cy="426" r="10.6" fill="#93A5BE" opacity="0.14"/>
+  <circle cx="42" cy="426" r="8.4" fill="#93A5BE" stroke="#FFFFFF" stroke-width="1.6"/>
   <text x="42" y="430" font-size="9.6" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
   <text x="56" y="430" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.6">恢复兜底：maybePatchPendingToolCalls 合成 error 结果补齐</text>
 
   <text x="444" y="266" font-size="11.0" fill="#566270">三道护栏</text>
-  <rect x="444" y="276" width="196" height="50" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="452" y="276" width="180" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="620" y="282" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="444" y="276" width="196" height="50" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="452" y="276" width="180" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <rect x="620" y="282" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,284.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></g>
   <text x="460" y="294" font-size="10.0" fill="#1F2A3A" font-weight="500">system 不落盘</text>
   <text x="460" y="310" font-size="10.0" fill="#566270">只在 modelInput 里前置，</text>
   <text x="460" y="322" font-size="10.0" fill="#566270">context 保持纯对话</text>
-  <rect x="444" y="334" width="196" height="50" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="452" y="334" width="180" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="620" y="340" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="444" y="334" width="196" height="50" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="452" y="334" width="180" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <rect x="620" y="340" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,342.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.4l8.6 4.6 8.6-4.6"/><path d="M3.4 16.4l8.6 4.6 8.6-4.6"/></g>
   <text x="460" y="352" font-size="10.0" fill="#1F2A3A" font-weight="500">失败回滚</text>
   <text x="460" y="368" font-size="10.0" fill="#566270">结构化输出出错时把 context</text>
   <text x="460" y="380" font-size="10.0" fill="#566270">回滚到 contextSizeBefore</text>
-  <rect x="444" y="392" width="196" height="48" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="452" y="392" width="180" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="620" y="398" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="444" y="392" width="196" height="48" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="452" y="392" width="180" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
+  <rect x="620" y="398" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,400.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4v6M12 20.6v-6"/><path d="M8.6 6.6L12 3.4l3.4 3.2M8.6 17.4L12 20.6l3.4-3.2"/></g>
   <text x="460" y="410" font-size="10.0" fill="#1F2A3A" font-weight="500">重建而非删除</text>
   <text x="460" y="426" font-size="10.0" fill="#566270">压缩用 clear() + addAll 重建</text>
@@ -141,14 +138,15 @@
       <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="10" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
-  <rect x="32" y="463" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="464" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
+  <rect x="32" y="463" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="32" y="464" width="3" height="90" rx="1.5" fill="#93A5BE"/>
   <g transform="translate(57.5,475.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
   <text x="82" y="487" font-size="10.5" fill="#5A6575">恢复路径不同：全新调用从 executeIteration(0) 开始；带 pending tool 的恢复走 acting(0)，跳过</text>
   <text x="82" y="504" font-size="10.5" fill="#5A6575">reasoning。</text>

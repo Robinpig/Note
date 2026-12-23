@@ -34,7 +34,11 @@ digraph cloud_index {
 
 ## Declarative Invocation and Load Balancing
 
-- [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)：声明式 HTTP 客户端。
+- [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)：声明式 HTTP 客户端（源码级深挖按四册展开）。
+  - [Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)：注解到 `MethodMetadata` 的契约解析。
+  - [Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)：`ReflectiveFeign` 动态代理生成。
+  - [Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)：一次调用的责任链、重试与解码。
+  - [SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)：扫描注册、子上下文、负载均衡与熔断。
 - [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)：客户端负载均衡（替代 Ribbon）。
 - [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md)：Netflix 遗留负载均衡，已被 LoadBalancer 取代。
 

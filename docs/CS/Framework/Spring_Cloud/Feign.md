@@ -1,698 +1,140 @@
+# Feign: Declarative HTTP Client
+
 ## Introduction
 
-[Feign](https://github.com/OpenFeign/feign) is a Java to HTTP client binder inspired by Retrofit, JAXRS-2.0, and WebSocket. 
-Feign's first goal was reducing the complexity of binding Denominator uniformly to HTTP APIs regardless of [RESTfulness](/docs/CS/Distributed/RPC/RESTful.md).
+Feign 是一个**声明式 HTTP 客户端绑定器**：把带注解的 Java 接口在运行时编织成一个能发起真实 HTTP 请求并返回解码结果的代理对象。Spring Cloud OpenFeign 在此之上补齐了 Spring MVC 注解语义、Bean 装配、服务发现与负载均衡。
 
-Feign uses tools like Jersey and CXF to write Java clients for ReST or SOAP services.
-Furthermore, Feign allows you to write your own code on top of http libraries such as Apache HC. 
-Feign connects your code to http APIs with minimal overhead and code via customizable decoders and error handling, which can be written to any text-based http API.
+> 版本基线：核心库 `OpenFeign/feign` **13.17**（commit `1292c246`）；整合层 `spring-cloud-openfeign` **5.1.1**（commit `1f9d350`，对应 Spring Cloud 2025.1 列车）。整合层的 `spring-cloud-openfeign-dependencies/pom.xml` 锁定 `feign.version=13.17`，两者版本严格对齐。
 
-Feign works by processing annotations into a templatized request. 
-Arguments are applied to these templates in a straightforward fashion before output. 
-Although Feign is limited to supporting text-based APIs, it dramatically simplifies system aspects such as replaying requests.
-Furthermore, Feign makes it easy to unit test your conversions knowing this.
+三个反直觉的点（也是本次深挖相对旧笔记的主要纠偏）：
 
-> [!NOTE]
-> Spring Cloud OpenFeign 5.0（2025.1 Oakwood）移除了全部已弃用项；同一列车中 **Spring Cloud Netflix 模块移除了 `RestTemplate` 支持**，服务间调用统一走 Feign、HTTP Interface 或 `RestClient`。
+- **代理不是一次 `newInstance` 能看清的**：13.x 的 `ReflectiveFeign<C>` 带了请求上下文泛型，且 `newInstance` 显式处理 `equals/hashCode/toString`、default 方法与**桥接方法**（旧版把这些散落在循环里）。
+- **调用链不再是「模板 → 重试 → 执行」三步直筒**：13.x 在重试之外套了一层 [`MethodInterceptor`](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md) 责任链，`Invocation` 对象同时承载方法参数、`RequestTemplate` 和响应，甚至允许**短路**（不调用 `chain.next` 直接返回值）。
+- **熔断 Targeter 换人了**：旧笔记里的 `HystrixTargeter` 在 5.1.1 已彻底不存在，取而代之的是 [`FeignCircuitBreakerTargeter`](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md) + `FeignCircuitBreaker.Builder`；`@Deprecated` 的 `Contract.Default` 也降级为继承 `DefaultContract` 的空壳。
 
-client
-- [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md)(In maintenance)
-- OK Http
-- java 11 Http2
+## Architecture
 
+Feign 的全链路可以拆成**两条时间线**：启动时「注册 + 建代理」（上半部），运行期「一次方法调用」（下半部）。前者把 `@FeignClient` 接口变成一个 JDK 动态代理，后者让代理方法真正跑完一次 HTTP 往返。
 
+```dot
+digraph feign_arch {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
+  edge [color="#555", fontsize=10];
 
+  subgraph cluster_startup {
+    label="启动期：注册与建代理";
+    enable [label="@EnableFeignClients", fillcolor="#fdeccb"];
+    registrar [label="FeignClientsRegistrar\n扫描 @FeignClient", fillcolor="#fdeccb"];
+    fb [label="FeignClientFactoryBean\n(FactoryBean)", fillcolor="#fdeccb"];
+    factory [label="FeignClientFactory\n(NamedContextFactory)\n每 client 一个子上下文", fillcolor="#fdeccb"];
+    targeter [label="Targeter.target()", fillcolor="#fdeccb"];
+    builder [label="Feign.Builder\ninternalBuild()", fillcolor="#fdeccb"];
+    proxy [label="ReflectiveFeign.newInstance()\nJDK 动态代理", fillcolor="#f9d6c8"];
+    enable -> registrar -> fb -> factory -> targeter -> builder -> proxy;
+  }
 
-Feign works by processing annotations into a templatized request. 
-Arguments are applied to these templates in a straightforward fashion before output. 
-Although Feign is limited to supporting text-based APIs, it dramatically simplifies system aspects such as replaying requests. 
-Furthermore, Feign makes it easy to unit test your conversions knowing this.
+  subgraph cluster_runtime {
+    label="运行期：一次方法调用";
+    handler [label="FeignInvocationHandler.invoke()", fillcolor="#e7f4e4"];
+    dispatch [label="MethodHandler\n(SynchronousMethodHandler)", fillcolor="#e7f4e4"];
+    chain [label="MethodInterceptor 责任链\n(可短路)", fillcolor="#e7f4e4"];
+    template [label="RequestTemplate\n参数展开 / 拦截", fillcolor="#e7f4e4"];
+    client [label="Client.execute()\n(HC5 / Http2 / Default)", fillcolor="#e7f4e4"];
+    lb [label="FeignBlocking\nLoadBalancerClient", fillcolor="#e7f4e4"];
+    response [label="ResponseHandler\nInvocationContext.proceed()", fillcolor="#e7f4e4"];
+    handler -> dispatch -> chain -> template -> lb -> client -> response;
+  }
 
+  contract [label="Contract.parseAndValidateMetadata()\nSpringMvcContract", fillcolor="#e4eef7"];
 
+  proxy -> handler;
+  contract -> proxy [label="MethodMetadata"];
+  proxy -> dispatch [label="Method→Handler 映射"];
+}
+```
 
-## Spring Cloud OpenFeign
+### 两个版本的总入口
 
-Spring Cloud adds support for Spring MVC annotations and for using the same HttpMessageConverters used by default in Spring Web. 
-Spring Cloud integrates Eureka, Spring Cloud CircuitBreaker, as well as Spring Cloud LoadBalancer to provide a load-balanced http client when using Feign.
-
-To include Feign in your project use the starter with group `org.springframework.cloud` and artifact id `spring-cloud-starter-openfeign`.
-
-> [!NOTE]
-> 
-> `spring-cloud-starter-openfeign` supports `spring-cloud-starter-loadbalancer`. 
-> However, as is an optional dependency.
-
-
-
-A central concept in Spring Cloud’s Feign support is that of the named client. 
-Each feign client is part of an ensemble of components that work together to contact a remote server on demand, and the ensemble has a name that you give it as an application developer using the `@FeignClient` annotation.
-Spring Cloud creates a new ensemble as an ApplicationContext on demand for each named client using FeignClientsConfiguration.
-This contains (amongst other things) an feign.Decoder, a feign.Encoder, and a feign.Contract. It is possible to override the name of that ensemble by using the contextId attribute of the @FeignClient annotation.
-
-If we want to create multiple feign clients with the same name or url so that they would point to the same server but each with a different custom configuration then we have to use contextId attribute of the @FeignClient in order to avoid name collision of these configuration beans.
-
-The load-balancer client above will want to discover the physical addresses for the "stores" service. 
-If your application is a Eureka client then it will resolve the service in the Eureka service registry.
-If you don’t want to use Eureka, you can configure a list of servers in your external configuration using SimpleDiscoveryClient.
-
-
-While creating Feign client beans, we resolve the values passed via the @FeignClient annotation. 
-As of 4.x, the values are being resolved eagerly. This is a good solution for most use-cases, and it also allows for AOT support.
-
-If you need the attributes to be resolved lazily, set the spring.cloud.openfeign.lazy-attributes-resolution property value to true.
-
-
-> A bean of `Retryer.NEVER_RETRY` with the type Retryer is created by default, which will disable retrying.
-
-
-If Spring Cloud CircuitBreaker is on the classpath and `spring.cloud.openfeign.circuitbreaker.enabled=true`, Feign will wrap all methods with a circuit breaker.
-To enable Spring Cloud CircuitBreaker group set the spring.cloud.openfeign.circuitbreaker.group.enabled property to true (by default false).
-
-
-Feign supports boilerplate apis via single-inheritance interfaces. This allows grouping common operations into convenient base interfaces.
-
-
-We discourage using Feign clients in the early stages of application lifecycle, while processing configurations and initialising beans.
-Using the clients during bean initialisation is not supported.
-Similarly, depending on how you are using your Feign clients, you may see initialization errors when starting your application. 
-To work around this problem you can use an ObjectProvider when autowiring your client.
-
-Enable with `@EnableFeignClients`
-
-Spring Cloud OpenFeign does not provide the following beans by default for feign, but still looks up beans of these types from the application context to create the feign client:
-
-- Logger.Level
-- Retryer
-- ErrorDecoder
-- Request.Options
-- Collection<RequestInterceptor>
-- SetterFactory
-- QueryMapEncoder
-- Capability (MicrometerObservationCapability and CachingCapability are provided by default)
-
-
-A bean of Retryer.NEVER_RETRY with the type Retryer is created by default, which will disable retrying. Notice this retrying behavior is different from the Feign default one, where it will automatically retry IOExceptions, treating them as transient network related exceptions, and any RetryableException thrown from an ErrorDecoder.
+核心库的门面是抽象类 `Feign`，`Feign.builder()` 返回 `Builder`，`target()` 是生成代理的终点：
 
 ```java
-@Configuration(proxyBeanMethods = false)
-public class FeignClientsConfiguration {
+public abstract class Feign {
 
-    @Bean
-    @ConditionalOnMissingBean
-    public Retryer feignRetryer() {
-        return Retryer.NEVER_RETRY;
+  public static Builder builder() {
+    return new Builder();
+  }
+
+  public static String configKey(Class targetType, Method method) {
+    StringBuilder builder = new StringBuilder();
+    builder.append(targetType.getSimpleName());
+    builder.append('#').append(method.getName()).append('(');
+    for (Type param : method.getGenericParameterTypes()) {
+      param = Types.resolve(targetType, targetType, param);
+      builder.append(Types.getRawType(param).getSimpleName()).append(',');
     }
-}
-```
-
-Creating a bean of one of those type and placing it in a @FeignClient configuration (such as FooConfiguration above) allows you to override each one of the beans described. 
-Example:
-```java
-@Configuration
-public class FooConfiguration {
-	 @Bean
-    public Retryer feignRetryer() {
-        return new Retryer.Default();
+    if (method.getParameterTypes().length > 0) {
+      builder.deleteCharAt(builder.length() - 1);
     }
+    return builder.append(')').toString();
+  }
+
+  public abstract <T> T newInstance(Target<T> target);
 }
 ```
 
+`configKey`（形如 `Route53#listByNameAndType(String,String)`）是贯穿全库的**方法身份**：日志、重试、熔断命名、Handler 分发都用它索引。
 
-
-@FeignClient also can be configured using configuration properties.
-
-```yaml
-spring:
-    cloud:
-        openfeign:
-            client:
-                config:
-                    feignName:
-                        url: http://remote-service.com
-                        connectTimeout: 5000 #default 10s
-                        readTimeout: 5000    #default 60s 
-                        loggerLevel: full
-                        errorDecoder: com.example.SimpleErrorDecoder
-                        retryer: com.example.SimpleRetryer
-```
-> [!TIP]
-> 
-> If we create both @Configuration bean and configuration properties, configuration properties will win. It will override @Configuration values. 
-> But if you want to change the priority to @Configuration, you can change spring.cloud.openfeign.client.default-to-properties to false.
-
-
-In case the server is not running or available a packet results in connection refused. 
-The communication ends either with an error message or in a fallback.
-This can happen before the connectTimeout if it is set very low. The time taken to perform a lookup and to receive such a packet causes a significant part of this delay.
-It is subject to change based on the remote host that involves a DNS lookup.
-
-
-### registerFeignClients
-
-BeanDefinitionReaderUtils.registerBeanDefinition into [Spring Context](/docs/CS/Framework/Spring/IoC.md).
-
-> [!TIP]
-> 
-> BeanDefinition is FeignClientFactoryBean.class.
-
-
-
-
-@FeignClient can only be specified on an interface.
-
+`Builder.target()` 与 `internalBuild()` 揭示了「构造 Builder → 生成代理」的两段式：
 
 ```java
-class FeignClientsRegistrar implements ImportBeanDefinitionRegistrar, ResourceLoaderAware, EnvironmentAware {
-    public void registerFeignClients(AnnotationMetadata metadata,
-                                     BeanDefinitionRegistry registry) {
-        ClassPathScanningCandidateComponentProvider scanner = getScanner();
-        scanner.setResourceLoader(this.resourceLoader);
+public <T> T target(Class<T> apiType, String url) {
+  return target(new HardCodedTarget<>(apiType, url));
+}
 
-        Set<String> basePackages;
-        // get basePackage from getAnnotationAttributes(EnableFeignClients.class)
-        for (String basePackage : basePackages) {
-            Set<BeanDefinition> candidateComponents = scanner.findCandidateComponents(basePackage);
-            for (BeanDefinition candidateComponent : candidateComponents) {
-                if (candidateComponent instanceof AnnotatedBeanDefinition) {
-                    // verify annotated class is an interface
-                    AnnotatedBeanDefinition beanDefinition = (AnnotatedBeanDefinition) candidateComponent;
-                    AnnotationMetadata annotationMetadata = beanDefinition.getMetadata();
+public <T> T target(Target<T> target) {
+  return build().newInstance(target);
+}
 
-                    Map<String, Object> attributes = annotationMetadata.getAnnotationAttributes(FeignClient.class.getCanonicalName());
-                    String name = getClientName(attributes);
-                    registerClientConfiguration(registry, name, attributes.get("configuration"));
-
-                    registerFeignClient(registry, annotationMetadata, attributes);
-                }
-            }
-        }
-    }
-
-    private void registerFeignClient(BeanDefinitionRegistry registry, AnnotationMetadata annotationMetadata,
-        Map<String, Object> attributes) {
-        String className = annotationMetadata.getClassName();
-        if (String.valueOf(false).equals(
-                environment.getProperty("spring.cloud.openfeign.lazy-attributes-resolution", String.valueOf(false)))) {
-            eagerlyRegisterFeignClientBeanDefinition(className, attributes, registry);
-        }
-        else {
-            lazilyRegisterFeignClientBeanDefinition(className, attributes, registry);
-        }
-	}
+@Override
+public Feign internalBuild() {
+  final ResponseHandler responseHandler =
+      new ResponseHandler(
+          logLevel, logger, decoder, errorDecoder, dismiss404,
+          closeAfterDecode, decodeVoid, decodeErrorResponses,
+          responseInterceptorChain());
+  MethodHandler.Factory<Object> methodHandlerFactory =
+      new SynchronousMethodHandler.Factory(
+          client, retryer, requestInterceptors, methodInterceptors,
+          responseHandler, logger, logLevel, propagationPolicy,
+          new RequestTemplateFactoryResolver(encoder, queryMapEncoder), options);
+  return new ReflectiveFeign<>(
+      contract, methodHandlerFactory, invocationHandlerFactory, () -> null);
 }
 ```
 
+注意 `Builder` 已经把 `methodInterceptors`、`decodeErrorResponses`、`exceptionPropagationPolicy` 等新成员纳入构造，这些都是旧版本没有的。
 
-```java
+### 深入四个分册
 
-	private void lazilyRegisterFeignClientBeanDefinition(String className, Map<String, Object> attributes,
-			BeanDefinitionRegistry registry) {
-		ConfigurableBeanFactory beanFactory = registry instanceof ConfigurableBeanFactory
-				? (ConfigurableBeanFactory) registry : null;
-		Class clazz = ClassUtils.resolveClassName(className, null);
-		String contextId = getContextId(beanFactory, attributes);
-		String name = getName(attributes);
-		FeignClientFactoryBean factoryBean = new FeignClientFactoryBean();
-		factoryBean.setBeanFactory(beanFactory);
-		factoryBean.setName(name);
-		factoryBean.setContextId(contextId);
-		factoryBean.setType(clazz);
-		factoryBean.setRefreshableClient(isClientRefreshEnabled());
-		BeanDefinitionBuilder definition = BeanDefinitionBuilder.genericBeanDefinition(clazz, () -> {
-			factoryBean.setUrl(getUrl(beanFactory, attributes));
-			factoryBean.setPath(getPath(beanFactory, attributes));
-			factoryBean.setDismiss404(Boolean.parseBoolean(String.valueOf(attributes.get("dismiss404"))));
-			Object fallback = attributes.get("fallback");
-			if (fallback != null) {
-				factoryBean.setFallback(fallback instanceof Class ? (Class<?>) fallback
-						: ClassUtils.resolveClassName(fallback.toString(), null));
-			}
-			Object fallbackFactory = attributes.get("fallbackFactory");
-			if (fallbackFactory != null) {
-				factoryBean.setFallbackFactory(fallbackFactory instanceof Class ? (Class<?>) fallbackFactory
-						: ClassUtils.resolveClassName(fallbackFactory.toString(), null));
-			}
-			return factoryBean.getObject();
-		});
-		definition.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_BY_TYPE);
-		definition.setLazyInit(true);
-		validate(attributes);
+机制细节按下表分册展开，本页只讲全貌与装配关系：
 
-		AbstractBeanDefinition beanDefinition = definition.getBeanDefinition();
-		beanDefinition.setAttribute("feignClientsRegistrarFactoryBean", factoryBean);
-
-		// has a default, won't be null
-		boolean primary = (Boolean) attributes.get("primary");
-
-		beanDefinition.setPrimary(primary);
-
-		String[] qualifiers = getQualifiers(attributes);
-		if (ObjectUtils.isEmpty(qualifiers)) {
-			qualifiers = new String[] { contextId + "FeignClient" };
-		}
-
-		BeanDefinitionHolder holder = new BeanDefinitionHolder(beanDefinition, className, qualifiers);
-		BeanDefinitionReaderUtils.registerBeanDefinition(holder, registry);
-
-		registerRefreshableBeanDefinition(registry, contextId, Request.Options.class, OptionsFactoryBean.class);
-		registerRefreshableBeanDefinition(registry, contextId, RefreshableUrl.class, RefreshableUrlFactoryBean.class);
-	}
-```
-
-
-### builder
-
-```java
-public static final class Builder<T> {
-
-    private FeignClientFactoryBean feignClientFactoryBean;
-
-    public T build() {
-        return this.feignClientFactoryBean.getTarget();
-    }
-}
-
-class FeignClientFactoryBean implements FactoryBean<Object>, InitializingBean, ApplicationContextAware {
-    <T> T getTarget() {
-        FeignClientFactory feignClientFactory = beanFactory != null ? beanFactory.getBean(FeignClientFactory.class)
-                : applicationContext.getBean(FeignClientFactory.class);
-        Feign.Builder builder = feign(feignClientFactory);
-        if (!StringUtils.hasText(url) && !isUrlAvailableInConfig(contextId)) {
-            if (!name.startsWith("http://") && !name.startsWith("https://")) {
-                url = "http://" + name;
-            }
-            else {
-                url = name;
-            }
-            url += cleanPath();
-            return (T) loadBalance(builder, feignClientFactory, new HardCodedTarget<>(type, name, url));
-        }
-        if (StringUtils.hasText(url) && !url.startsWith("http://") && !url.startsWith("https://")) {
-            url = "http://" + url;
-        }
-        Client client = getOptional(feignClientFactory, Client.class);
-        if (client != null) {
-            if (client instanceof FeignBlockingLoadBalancerClient) {
-                // not load balancing because we have a url,
-                // but Spring Cloud LoadBalancer is on the classpath, so unwrap
-                client = ((FeignBlockingLoadBalancerClient) client).getDelegate();
-            }
-            if (client instanceof RetryableFeignBlockingLoadBalancerClient) {
-                // not load balancing because we have a url,
-                // but Spring Cloud LoadBalancer is on the classpath, so unwrap
-                client = ((RetryableFeignBlockingLoadBalancerClient) client).getDelegate();
-            }
-            builder.client(client);
-        }
-
-        applyBuildCustomizers(feignClientFactory, builder);
-
-        Targeter targeter = get(feignClientFactory, Targeter.class);
-        return targeter.target(this, builder, feignClientFactory, resolveTarget(feignClientFactory, contextId, url));
-    }
-}
-```
-
-
-```java
-public class FeignAutoConfiguration {
-
-	@Autowired(required = false)
-	private List<FeignClientSpecification> configurations = new ArrayList<>();
-
-    @Bean
-	public FeignClientFactory feignContext() {
-		FeignClientFactory context = new FeignClientFactory();
-		context.setConfigurations(this.configurations);
-		return context;
-	}
-}
-```
-A factory that creates instances of feign classes. 
-It creates a Spring ApplicationContext per client name, and extracts the beans that it needs from there.
-
-```java
-public class FeignClientFactory extends NamedContextFactory<FeignClientSpecification> {
-
-	public FeignClientFactory() {
-		this(new HashMap<>());
-	}
-
-	public FeignClientFactory(
-			Map<String, ApplicationContextInitializer<GenericApplicationContext>> applicationContextInitializers) {
-		super(FeignClientsConfiguration.class, "spring.cloud.openfeign", "spring.cloud.openfeign.client.name",
-				applicationContextInitializers);
-	}
-}
-```
-
-
-
-### Targeter
-
-
-```java
-class DefaultTargeter implements Targeter {
-    public <T> T target(Target<T> target) {
-        return build().newInstance(target);
-    }
-}
-```
-#### HystrixTargeter
-
-Also you can wrapper it using [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md).
-
-```java
-class HystrixTargeter implements Targeter {
-
-    @Override
-    public <T> T target(FeignClientFactoryBean factory, Feign.Builder feign,
-                        FeignContext context, Target.HardCodedTarget<T> target) {
-        if (!(feign instanceof feign.hystrix.HystrixFeign.Builder)) {
-            return feign.target(target);
-        }
-        feign.hystrix.HystrixFeign.Builder builder = (feign.hystrix.HystrixFeign.Builder) feign;
-        String name = StringUtils.isEmpty(factory.getContextId()) ? factory.getName()
-                : factory.getContextId();
-        SetterFactory setterFactory = getOptional(name, context, SetterFactory.class);
-        if (setterFactory != null) {
-            builder.setterFactory(setterFactory);
-        }
-        Class<?> fallback = factory.getFallback();
-        if (fallback != void.class) {
-            return targetWithFallback(name, context, target, builder, fallback);
-        }
-        Class<?> fallbackFactory = factory.getFallbackFactory();
-        if (fallbackFactory != void.class) {
-            return targetWithFallbackFactory(name, context, target, builder,
-                    fallbackFactory);
-        }
-
-        return feign.target(target);
-    }
-}
-```
-
-### newInstance
-
-基于 `ReflectiveFeign`，解析 `@FeignClient` + `@RequestMapping`，通过 `Contract` 生成方法到 HTTP 请求的映射模板
-
-```java
-public class ReflectiveFeign extends Feign {
-    @Override
-    public <T> T newInstance(Target<T> target) {
-        Map<String, MethodHandler> nameToHandler = targetToHandlersByName.apply(target);
-        Map<Method, MethodHandler> methodToHandler = new LinkedHashMap<Method, MethodHandler>();
-        List<DefaultMethodHandler> defaultMethodHandlers = new LinkedList<DefaultMethodHandler>();
-
-        for (Method method : target.type().getMethods()) {
-            if (method.getDeclaringClass() == Object.class) {
-                continue;
-            } else if (Util.isDefault(method)) {
-                DefaultMethodHandler handler = new DefaultMethodHandler(method);
-                defaultMethodHandlers.add(handler);
-                methodToHandler.put(method, handler);
-            } else {
-                methodToHandler.put(method, nameToHandler.get(Feign.configKey(target.type(), method)));
-            }
-        }
-        InvocationHandler handler = factory.create(target, methodToHandler);
-        T proxy = (T) Proxy.newProxyInstance(target.type().getClassLoader(),
-                new Class<?>[]{target.type()}, handler);
-
-        for (DefaultMethodHandler defaultMethodHandler : defaultMethodHandlers) {
-            defaultMethodHandler.bindTo(proxy);
-        }
-        return proxy;
-    }
-
-    public Map<String, MethodHandler> apply(Target target) {
-        List<MethodMetadata> metadata = contract.parseAndValidateMetadata(target.type());
-        Map<String, MethodHandler> result = new LinkedHashMap<String, MethodHandler>();
-        for (MethodMetadata md : metadata) {
-            BuildTemplateByResolvingArgs buildTemplate;
-            if (!md.formParams().isEmpty() && md.template().bodyTemplate() == null) {
-                buildTemplate =
-                        new BuildFormEncodedTemplateFromArgs(md, encoder, queryMapEncoder, target);
-            } else if (md.bodyIndex() != null) {
-                buildTemplate = new BuildEncodedTemplateFromArgs(md, encoder, queryMapEncoder, target);
-            } else {
-                buildTemplate = new BuildTemplateByResolvingArgs(md, queryMapEncoder, target);
-            }
-            if (md.isIgnored()) {
-                result.put(md.configKey(), args -> {
-                    throw new IllegalStateException(md.configKey() + " is not a method handled by feign");
-                });
-            } else {
-                result.put(md.configKey(),
-                        factory.create(target, md, buildTemplate, options, decoder, errorDecoder));
-            }
-        }
-        return result;
-    }
-}
-```
-
-
-
-#### parse
-
-parseAndValidateMetadata like @RequestMapping in [Spring MVC](/docs/CS/Framework/Spring/MVC.md)
-
-```java
-abstract class BaseContract implements Contract {
-    protected MethodMetadata parseAndValidateMetadata(Class<?> targetType, Method method) {
-        final MethodMetadata data = new MethodMetadata();
-        data.targetType(targetType);
-        data.method(method);
-        data.returnType(Types.resolve(targetType, targetType, method.getGenericReturnType()));
-        data.configKey(Feign.configKey(targetType, method));
-
-        if (targetType.getInterfaces().length == 1) {
-            processAnnotationOnClass(data, targetType.getInterfaces()[0]);
-        }
-        processAnnotationOnClass(data, targetType);
-
-
-        for (final Annotation methodAnnotation : method.getAnnotations()) {
-            processAnnotationOnMethod(data, methodAnnotation, method);
-        }
-        if (data.isIgnored()) {
-            return data;
-        }
-        checkState(data.template().method() != null,
-                "Method %s not annotated with HTTP method type (ex. GET, POST)%s",
-                data.configKey(), data.warnings());
-        final Class<?>[] parameterTypes = method.getParameterTypes();
-        final Type[] genericParameterTypes = method.getGenericParameterTypes();
-
-        final Annotation[][] parameterAnnotations = method.getParameterAnnotations();
-        final int count = parameterAnnotations.length;
-        for (int i = 0; i < count; i++) {
-            boolean isHttpAnnotation = false;
-            if (parameterAnnotations[i] != null) {
-                isHttpAnnotation = processAnnotationsOnParameter(data, parameterAnnotations[i], i);
-            }
-
-            if (isHttpAnnotation) {
-                data.ignoreParamater(i);
-            }
-
-            if (parameterTypes[i] == URI.class) {
-                data.urlIndex(i);
-            } else if (!isHttpAnnotation && parameterTypes[i] != Request.Options.class) {
-                if (data.isAlreadyProcessed(i)) {
-                    checkState(data.formParams().isEmpty() || data.bodyIndex() == null,
-                            "Body parameters cannot be used with form parameters.%s", data.warnings());
-                } else {
-                    checkState(data.formParams().isEmpty(),
-                            "Body parameters cannot be used with form parameters.%s", data.warnings());
-                    checkState(data.bodyIndex() == null,
-                            "Method has too many Body parameters: %s%s", method, data.warnings());
-                    data.bodyIndex(i);
-                    data.bodyType(Types.resolve(targetType, targetType, genericParameterTypes[i]));
-                }
-            }
-        }
-
-        if (data.headerMapIndex() != null) {
-            checkMapString("HeaderMap", parameterTypes[data.headerMapIndex()],
-                    genericParameterTypes[data.headerMapIndex()]);
-        }
-
-        if (data.queryMapIndex() != null) {
-            if (Map.class.isAssignableFrom(parameterTypes[data.queryMapIndex()])) {
-                checkMapKeys("QueryMap", genericParameterTypes[data.queryMapIndex()]);
-            }
-        }
-
-        return data;
-    }
-}
-```
-
-### InvocationHandler
-
-create a restTemplate
-dispatch method in cacheMap
-
-retryer
-
-```java
-static class FeignInvocationHandler implements InvocationHandler {
-
-    private final Target target;
-    private final Map<Method, MethodHandler> dispatch;
-
-    @Override
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        // equals/hashCode/toString no need remote call
-        if (!dispatch.containsKey(method)) {
-            throw new UnsupportedOperationException(String.format("Method \"%s\" should not be called", method.getName()));
-        }
-
-        return dispatch.get(method).invoke(args);
-    }
-}
-```
-InvocationHandlerFactory
-
-#### SynchronousMethodHandler
-```java
-final class SynchronousMethodHandler implements MethodHandler {
-    @Override
-    public Object invoke(Object[] argv) throws Throwable {
-        // Create a Request Template from an existing Request Template.
-        RequestTemplate template = buildTemplateFromArgs.create(argv);
-        Options options = findOptions(argv);
-        Retryer retryer = this.retryer.clone();
-        while (true) {
-            try {
-                return executeAndDecode(template, options);
-            } catch (RetryableException e) {
-                try {
-                    retryer.continueOrPropagate(e);
-                } catch (RetryableException th) {
-                   // ...
-                }
-                continue;
-            }
-        }
-    }
-
-    Object executeAndDecode(RequestTemplate template, Options options) throws Throwable {
-        Request request = targetRequest(template);
-        Response response;
-        long start = System.nanoTime();
-        try {
-            response = client.execute(request, options);
-            // ensure the request is set. TODO: remove in Feign 12
-            response = response.toBuilder()
-                    .request(request)
-                    .requestTemplate(template)
-                    .build();
-        } catch (IOException e) {
-            throw errorExecuting(request, e);
-        }
-
-        long elapsedTime = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
-        return responseHandler.handleResponse(
-                metadata.configKey(), response, metadata.returnType(), elapsedTime);
-    }
-
-    Request targetRequest(RequestTemplate template) {
-        for (RequestInterceptor interceptor : requestInterceptors) {
-            interceptor.apply(template);
-        }
-        return target.apply(template);
-    }
-}
-```
-execute by client
-
-```java
-package feign;
-/**
- * Submits HTTP requests. Implementations are expected to be thread-safe.
- */
-public interface Client {
-    Response execute(Request request, Options options) throws IOException;
-}
-```
-
-## Interceptor
-Zero or more RequestInterceptors may be configured for purposes such as adding headers to all requests. 
-**No guarantees are given with regards to the order that interceptors are applied.** 
-Once interceptors are applied, `Target.apply(RequestTemplate)` is called to create the immutable http request sent via `Client.execute(Request, Request.Options)`.
-```java
-public interface RequestInterceptor {
-  void apply(RequestTemplate template);
-}
-```
-RequestInterceptors are configured via `Feign.Builder.requestInterceptors`.
-
-## Retry
-
-Feign, by default, will automatically retry IOExceptions, regardless of HTTP method, treating them as transient network related exceptions, and any RetryableException thrown from an ErrorDecoder. 
-To customize this behavior, register a custom Retryer instance via the builder.
-
-If the retry is determined to be unsuccessful, the last RetryException will be thrown. 
-To throw the original cause that led to the unsuccessful retry, build your Feign client with the exceptionPropagationPolicy() option.
-
-## Fallback
-
-Feign 的 fallback 机制要生效，需要三部分配合
--  Fallback/FallbackFactory 实现
--  FeignClientsConfiguration 配置
--  限流熔断框架的引入（Hystrix(已经不支持 不推荐) / Spring Cloud Circuit Breaker / Sentinel）
-
-Feign + SpringCloudCircuitBreaker 的用法从 2020.0.0 版本开始支持，目前经历一次大变化
--  2022.0.0 开始开关从 feign.circuitbreaker.enabled 调整为 spring.cloud.openfeign.circuitbreaker.enabled
-
-
-
-## Log
-
-OpenFeign 组件默认将日志信息以 debug 模式输出，而默认情况下 Spring Boot 的日志
-级别是 Info，因此我们必须将应用日志的打印级别改为 debug 后才能看到 OpenFeign 的日志
-
-```
-logging:
-  level:
-    com.xx.TemplateService: debug
-    com.xx.CalculationService: debug
-```
-
-## Metrics
-
-By default, feign won't collect any metrics.
-But, it's possible to add metric collection capabilities to any feign client.
-
-
-
-## Summary
-
-### Ecosystem Integration and Use Cases
-
-
-
-| 场景     | Dubbo 更合适                                                | OpenFeign 更合适                                           |
-| -------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| 技术栈   | Java 为主，Spring Boot/Cloud Alibaba                        | Spring Cloud 全家桶，多语言混合                            |
-| 调用类型 | 内部微服务高频 RPC、大数据/实时计算节点通信                 | 面向外部的 REST API、跨语言服务对接、BFF 层聚合            |
-| 治理需求 | 需要完整的服务路由、权重、灰度、全链路追踪、精细化降级      | 依赖 Spring Cloud Gateway + Sentinel/Resilience4j 拼装治理 |
-| 部署环境 | 传统 VM / K8s 均可，Dubbo3 原生支持云原生（Mesh/Proxyless） | 云原生友好，天然契合 HTTP Ingress / API Gateway            |
-
-两者在协议层开始交汇（Dubbo 支持 HTTP/REST，Feign 可接二进制序列化），但**底层设计哲学未变**：Dubbo 是“协议栈驱动的全链路框架”，OpenFeign 是“声明式模板+生态拼装”
-
-
-
+- **[Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)**：注解如何变成 `MethodMetadata`（`SpringMvcContract` / `BaseContract` / 参数展开器）。
+- **[Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)**：`ReflectiveFeign.newInstance` 如何把接口变成 JDK 动态代理，Method 如何映射到 Handler。
+- **[Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)**：一次方法调用如何经过责任链、模板构建、重试、`Client.execute` 与响应解码。
+- **[SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)**：Spring Cloud 如何扫描注册、按 client 建子上下文、选 Client、接负载均衡与熔断。
 
 ## Links
 
+- [Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)
+- [Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)
+- [Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)
+- [SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)
 - [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md?id=rpc)
 - [Spring RestClient](/docs/CS/Framework/Spring/RestClient.md)
 
 ## References
 
-1. [OpenFeign](https://github.com/OpenFeign/feign)
+- [OpenFeign/feign 13.17 source](https://github.com/OpenFeign/feign/tree/13.17)
+- [spring-cloud-openfeign 5.1.1 source](https://github.com/spring-cloud/spring-cloud-openfeign/tree/v5.1.1)
+- [Spring Cloud OpenFeign Reference](https://docs.spring.io/spring-cloud-openfeign/reference/)

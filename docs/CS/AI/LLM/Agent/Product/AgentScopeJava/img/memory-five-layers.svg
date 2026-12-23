@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="520" viewBox="0 0 880 520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>记忆五层：差别的本质是生命周期、隔离维度与失效方式</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFEFF"/><stop offset="0.55" stop-color="#F4F8FE"/><stop offset="1" stop-color="#EAF1FA"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/><stop offset="1" stop-color="#3E82F7" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/></pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FAFCFF"/></linearGradient>
+    <linearGradient id="spanG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#DCE9FC"/><stop offset="1" stop-color="#EAF2FE"/></linearGradient>
+    <linearGradient id="spanG2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E3F2E7"/><stop offset="1" stop-color="#EEF8F1"/></linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E82F7"/><stop offset="1" stop-color="#7FB1FA"/></linearGradient>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/></filter>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="15" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">记忆五层 · 差别在生命周期、隔离维度与失效方式</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">不是「五套存储」，而是同一条派生链上五段不同寿命的状态；混用其中任意两层，隔离就会破</text>
+
+  <!-- 轴带标题 -->
+  <text x="218" y="70" font-size="8.4" fill="#495057">生命周期 →</text>
+  <text x="298" y="70" font-size="8.4" fill="#495057" text-anchor="middle">一次 call</text>
+  <text x="418" y="70" font-size="8.4" fill="#495057" text-anchor="middle">一个会话</text>
+  <text x="578" y="70" font-size="8.4" fill="#495057" text-anchor="middle">跨会话累积</text>
+  <text x="748" y="70" font-size="8.4" fill="#495057" text-anchor="middle">跨 agent / 租户</text>
+  <text x="826" y="70" font-size="8.4" fill="#495057">失效方式</text>
+
+  <line x1="256" y1="76" x2="256" y2="392" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <line x1="338" y1="76" x2="338" y2="392" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <line x1="498" y1="76" x2="498" y2="392" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <line x1="658" y1="76" x2="658" y2="392" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <line x1="818" y1="76" x2="818" y2="392" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+
+  <!-- Row 1 短期 -->
+  <rect x="40" y="84" width="212" height="54" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="104" font-size="9.2" fill="#1F2A3A" font-weight="600">短期 · AgentState.context</text>
+  <text x="54" y="122" font-size="8" fill="#495057">唯一真源；写者只有 agent loop 本身</text>
+  <rect x="262" y="92" width="228" height="38" rx="7" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="376" y="109" font-size="8.4" fill="#31527F" text-anchor="middle">随每次 call 重建，会话内延续</text>
+  <text x="376" y="123" font-size="7.8" fill="#5D7CA8" text-anchor="middle">SYSTEM 不在其中，由上层每轮拼回</text>
+  <text x="666" y="106" font-size="7.9" fill="#566270">会话重置 / 过期即失效</text>
+  <text x="666" y="121" font-size="7.9" fill="#495057">由 AgentStateStore 落盘，非记忆文件</text>
+
+  <!-- Row 2 压缩 -->
+  <rect x="40" y="146" width="212" height="54" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="166" font-size="9.2" fill="#1F2A3A" font-weight="600">压缩 · Compaction</text>
+  <text x="54" y="184" font-size="8" fill="#495057">不新增存储，只改 context 的形态</text>
+  <rect x="262" y="154" width="70" height="38" rx="7" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="297" y="171" font-size="8.2" fill="#245437" text-anchor="middle">触发即算</text>
+  <text x="297" y="185" font-size="7.8" fill="#5E8471" text-anchor="middle">前后无残留</text>
+  <text x="666" y="168" font-size="7.9" fill="#566270">不生失效问题</text>
+  <text x="666" y="183" font-size="7.9" fill="#8A5A1F">唯一的「删现态」动作 → 必须有保险丝</text>
+
+  <!-- Row 3 长期 -->
+  <rect x="40" y="208" width="212" height="54" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="228" font-size="9.2" fill="#1F2A3A" font-weight="600">长期 · memory/ + MEMORY.md</text>
+  <text x="54" y="246" font-size="8" fill="#495057">写者分离：flush 追加、consolidator 覆写</text>
+  <rect x="502" y="216" width="152" height="38" rx="7" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="578" y="233" font-size="8.4" fill="#31527F" text-anchor="middle">跨会话累积，不被压缩裁剪</text>
+  <text x="578" y="247" font-size="7.8" fill="#5D7CA8" text-anchor="middle">按 watermark 增量合并</text>
+  <text x="666" y="230" font-size="7.9" fill="#566270">日账 90 天归档，策划版有界覆写</text>
+  <text x="666" y="245" font-size="7.9" fill="#495057">归档即冻结，不再参与合并</text>
+
+  <!-- Row 4 转录 -->
+  <rect x="40" y="270" width="212" height="54" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="290" font-size="9.2" fill="#1F2A3A" font-weight="600">转录 · sessions/*.jsonl</text>
+  <text x="54" y="308" font-size="8" fill="#495057">写者只有 transcript，回合结束差量追加</text>
+  <rect x="342" y="278" width="312" height="38" rx="7" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="498" y="295" font-size="8.4" fill="#31527F" text-anchor="middle">单会话完整历史，可跨机恢复与检索</text>
+  <text x="498" y="309" font-size="7.8" fill="#5D7CA8" text-anchor="middle">.log.jsonl 永不压缩，.jsonl 跟随压缩结果</text>
+  <text x="666" y="292" font-size="7.9" fill="#566270">按 sessionRetentionDays 真删</text>
+  <text x="666" y="307" font-size="7.9" fill="#495057">三类维护里唯一「删除」而非归档</text>
+
+  <!-- Row 5 托管 -->
+  <rect x="40" y="332" width="212" height="58" rx="9" fill="#FFFBF4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="352" font-size="9.2" fill="#8A5A1F" font-weight="600">托管 · Managed Memory Store</text>
+  <text x="54" y="370" font-size="8" fill="#9A8563">service 层 JPA 库，非文件、带版本</text>
+  <text x="54" y="384" font-size="7.8" fill="#A8855C">失效靠库内版本 + 软删，不是文件清理</text>
+  <rect x="662" y="344" width="152" height="34" rx="7" fill="#FFF4E3" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="738" y="359" font-size="8.4" fill="#8A5A1F" text-anchor="middle">多 agent / 多租户共享知识</text>
+  <text x="738" y="372" font-size="7.8" fill="#A8855C" text-anchor="middle">挂载进工作区，按路径寻址</text>
+
+  <!-- 底部 -->
+  <rect x="40" y="404" width="800" height="98" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="424" font-size="9.6" fill="#1F2A3A" font-weight="600">为什么必须分层：三条互斥的约束，一套存储无法同时满足</text>
+  <text x="54" y="446" font-size="8.5" fill="#566270">· 沉淀不能跟着 context 一起被裁 → 长期记忆必须是独立文件，且只由后台合并改写</text>
+  <text x="54" y="464" font-size="8.5" fill="#566270">· 共享知识必须强制多租户隔离 → 托管库独立成体系，带版本与访问控制</text>
+  <text x="54" y="482" font-size="8.5" fill="#566270">· 现态必须随推理即时重建、不能慢一拍 → 短期只能留在 context 与 state store 里</text>
+  <text x="54" y="497" font-size="7.9" fill="#495057">代价是多套写入路径与命名空间规则；换来的是各层生命周期、隔离维度、写者身份互不污染</text>
+</svg>

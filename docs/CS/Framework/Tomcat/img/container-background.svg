@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="659" viewBox="0 0 680 659" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="568" viewBox="0 0 680 568" font-family="Microsoft YaHei, PingFang SC, sans-serif">
   <title>后台任务 · 默认全树只有一条线程</title>
-  <rect x="0" y="0" width="680" height="659" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="659" fill="url(#dots)"/>
+  <rect x="0" y="0" width="680" height="568" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="680" height="568" fill="url(#dots)"/>
   <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
   <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
   <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">后台任务 · 默认全树只有一条线程</text>
@@ -145,10 +145,4 @@
       <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="32" y="568" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="569" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,580.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="592" font-size="10.5" fill="#5A6575">读法：左边是「谁排程谁」，右边是「每层被调用时干什么」；两边不是调用关系。</text>
-  <text x="82" y="609" font-size="10.5" fill="#5A6575">打假：给某个 Context 配 backgroundProcessorDelay 不会让它更快，只会让它脱离 Engine 的递归自己跑。</text>
-  <text x="82" y="626" font-size="10.5" fill="#5A6575">打假：Server 自己还有一条 PERIODIC_EVENT，与容器树这条互不相干。</text>
 </svg>

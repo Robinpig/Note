@@ -6,7 +6,7 @@
 
 ## Agent Interface
 
-`Agent` 不是一个大接口，而是三个能力接口的组合（`agent/Agent.java:47`）：
+`Agent` 不是一个大接口，而是三个能力接口的组合：
 
 ```java
 public interface Agent extends CallableAgent, StreamableAgent, ObservableAgent {
@@ -28,8 +28,8 @@ public interface Agent extends CallableAgent, StreamableAgent, ObservableAgent {
 
 两个必须记住的接口级事实：
 
-1. **`Mono<Msg>` 的「单终态」是契约**：`Agent.java:42-45` 的 javadoc 明确「一次 `call(...)` 调用产生恰好一条终态 `Msg`，流式变体可以发很多事件但收敛到单条终态 `Msg`，这是由 `call` 方法的 `Mono<Msg>` 返回类型强制的」。
-2. **接口级的 `stream(...)` 已废弃**。它返回的 `Flux<Event>` 里的 `Event` 是 `agent/Event.java:57` 的类，自 2.0.0 起 `@Deprecated`；`EventType`（6 值：`REASONING` / `TOOL_RESULT` / `HINT` / `AGENT_RESULT` / `SUMMARY` / `ALL`）与 `EventSource`（final class，非枚举）同属 v1 遗留体系。**新代码一律用 `ReActAgent.streamEvents(...)` 返回 `Flux<AgentEvent>`**，见 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)。`AgentEvent` 与 `Event` 两套体系**没有任何继承关系**（`event/AgentEvent.java:73` 是独立的抽象类，类型鉴别器是 `AgentEventType`）。
+1. **`Mono<Msg>` 的「单终态」是契约**：`Agent` 接口的 javadoc 明确「一次 `call(...)` 调用产生恰好一条终态 `Msg`，流式变体可以发很多事件但收敛到单条终态 `Msg`，这是由 `call` 方法的 `Mono<Msg>` 返回类型强制的」。
+2. **接口级的 `stream(...)` 已废弃**。它返回的 `Flux<Event>` 里的 `Event` 是 `agent/Event.java` 的类，自 2.0.0 起 `@Deprecated`；`EventType`（6 值：`REASONING` / `TOOL_RESULT` / `HINT` / `AGENT_RESULT` / `SUMMARY` / `ALL`）与 `EventSource`（final class，非枚举）同属 v1 遗留体系。**新代码一律用 `ReActAgent.streamEvents(...)` 返回 `Flux<AgentEvent>`**，见 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)。`AgentEvent` 与 `Event` 两套体系**没有任何继承关系**（`event/AgentEvent.java` 是独立的抽象类，类型鉴别器是 `AgentEventType`）。
 
 `ReActAgent`（`extends AgentBase implements AutoCloseable`）在接口之外补上的公开方法：
 
@@ -67,12 +67,12 @@ public boolean isPendingToolRecoveryEnabled();
 | `stateStore` | AgentStateStore | null（不持久化） | 配置后每次 call 自动加载 / 保存 `AgentState` |
 | `defaultSessionId` | String | agent name | 调用未带 sessionId 时的兜底 |
 | `permissionContext` | PermissionContextState | 默认 DEFAULT 模式 | 工具执行细粒度规则 |
-| `maxIters` | int | **10**（`ReActAgent.java:4806`） | ReAct 主循环最大迭代次数，必须为正 |
+| `maxIters` | int | **10**（`Builder` 字段默认值，不是 `ReactConfig.DEFAULT_MAX_ITERS` 的 20） | ReAct 主循环最大迭代次数，必须为正 |
 | `enableMetaTool` | boolean | **false** | 注册 `reset_equipped_tools` 元工具 |
 | `taskListEnabled` | boolean | **false** | `enableTaskList()` 注册 `todo_write` |
 | `enablePendingToolRecovery` | boolean | false | 悬空工具调用补错误结果 |
 
-⚠️ **一批 Builder 字段是 1.x 兼容残留**：`longTermMemory`、`longTermMemoryMode`（默认 `BOTH`）、`longTermMemoryAsyncRecord`、`knowledgeBases`、`ragMode`、`retrieveConfig`、`skillBox` 全部标注 `@Deprecated(forRemoval = true, since = "2.0.0")`（`ReActAgent.java:4829-4855`），仅供 legacy 代码产生等价运行时行为，**新代码不要用**——v2 的对应能力在 harness 层，见 [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)。
+⚠️ **一批 Builder 字段是 1.x 兼容残留**：`longTermMemory`、`longTermMemoryMode`（默认 `BOTH`）、`longTermMemoryAsyncRecord`、`knowledgeBases`、`ragMode`、`retrieveConfig`、`skillBox` 全部标注 `@Deprecated(forRemoval = true, since = "2.0.0")`，仅供 legacy 代码产生等价运行时行为，**新代码不要用**——v2 的对应能力在 harness 层，见 [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)。
 
 `.model(...)` 两种写法：字符串 id（最常用，自动读环境变量，如 `DASHSCOPE_API_KEY`）与显式 builder（精细控制超时、端点、formatter 时用）。字符串形式要求对应模型扩展模块在 classpath，支持 dashscope / openai / openai-official / deepseek / anthropic / gemini / ollama。HarnessAgent 的 builder 接口与之一大体一致，额外多出工作区、记忆、压缩、沙箱等装配方法。
 
@@ -82,9 +82,9 @@ public boolean isPendingToolRecoveryEnabled();
 
 - 同步调用用 try-with-resources 包住执行和等待；响应式调用用 `Mono.using` / `Flux.using`，让实例在订阅结束、报错或取消时释放。不要在 try 块里返回尚未订阅的 `Mono`——Agent 会提前关闭。
 - 模型客户端、连接池、存储、技能仓库等应用级依赖由应用统一管理，退出时再关；共享工具与中间件必须线程安全，**不能把当前用户或上下文存进成员字段**。
-- **新实例与新会话是两个概念**：Harness 用稳定的 `agentId` + `userId` + `sessionId` + 同一日志后端恢复已提交状态；未配置日志或 stateStore 的普通 ReActAgent，旧实例内存里的上下文不会带到新实例。
+- **新实例与新会话是两个概念**：Harness 用稳定的 `agentId` + `userId` + `sessionId` + 同一个 `AgentStateStore`（默认 `JsonFileAgentStateStore`，根含 `agentId`）恢复已提交状态；未配置 stateStore 的普通 ReActAgent，旧实例内存里的上下文不会带到新实例。
 - 也可以共享同一个 Agent 实例（无状态执行引擎设计，实例内相同 `(userId, sessionId)` 的直接调用由执行门串行化，不同会话可并行），但实例仍有缓存、执行门和后台资源，退出时要关。
-- 后台 `AgentSession`、Channel 或托管运行时的生命周期由其管理器持有，**不能套用「提交请求返回就关闭」**；中断一次直接调用也必须定位到正在执行的实例，临时构建另一个实例中断不了旧实例里的请求。
+- 托管会话（service 层 `SessionTurnRunner` / `ManagedSessionDto`）、Channel 或托管运行时的生命周期由其管理器持有，**不能套用「提交请求返回就关闭」**；中断一次直接调用也必须定位到正在执行的实例，临时构建另一个实例中断不了旧实例里的请求。
 
 ## Structured Output
 
@@ -104,13 +104,11 @@ WeatherResponse weather = result.getStructuredData(WeatherResponse.class);
 | 原生 | 模型支持 `response_format` + tools 并行（OpenAI、DashScope 等） | JSON Schema 经 `response_format` 直传，模型保证输出合法 JSON，循环自然结束 |
 | 降级 | 模型不支持（Anthropic、Ollama 等） | 注入 `generate_response` 合成工具 + 指令提示，模型以 tool call 方式输出结构化结果 |
 
-结构化输出与工具可同时使用——先调工具完成任务，最后以指定 schema 输出。也可从 `result.getMetadata().get("_structured_output")` 以 `Map` 形式读取（`MessageMetadataKeys.STRUCTURED_OUTPUT = "_structured_output"`，`MessageMetadataKeys.java:120`）。
+结构化输出与工具可同时使用——先调工具完成任务，最后以指定 schema 输出。也可从 `result.getMetadata().get("_structured_output")` 以 `Map` 形式读取（`MessageMetadataKeys.STRUCTURED_OUTPUT = "_structured_output"`）。
 
 ## Execution Control: AgentRun
 
-高级用法：自行管理单次执行。`prepareRun(messages, context)`（事件流，返回 `AgentRun<AgentEvent>`）与 `prepareCall(messages, context)`（最终回复，返回 `AgentRun<Msg>`）产出带唯一 `runId()` 的 `AgentRun<T>`。**创建句柄不执行 Agent，订阅一次 `stream()` 才开始**（`AgentRun.java:107-110`，`runId` 是 `UUID.randomUUID().toString()`）：
-
-这些事件流既是 `call` 的消费源，也是可观测性的接入点；事件如何被追踪为 OpenTelemetry span、被导出为 JSONL，见 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
+高级用法：自行管理单次执行。`prepareRun(messages, context)`（事件流，返回 `AgentRun<AgentEvent>`）与 `prepareCall(messages, context)`（最终回复，返回 `AgentRun<Msg>`）产出带唯一 `runId()` 的 `AgentRun<T>`。**创建句柄不执行 Agent，订阅一次 `stream()` 才开始**（`AgentRun` 构造时生成 `runId = UUID.randomUUID().toString()`）：
 
 ```java
 AgentRun<AgentEvent> run = agent.prepareRun(List.of(new UserMessage("你好")), context);
@@ -119,6 +117,8 @@ run.stream().subscribe(this::onEvent, this::onError);
 // 另一条请求链路可按 runId 找到这个句柄
 run.cancel();
 ```
+
+这些事件流既是 `call` 的消费源，也是可观测性的接入点；事件如何被追踪为 OpenTelemetry span、被导出为 JSONL，见 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
 
 句柄语义（`AgentRun.java` / `RunControl.java`）：
 
@@ -140,7 +140,7 @@ agent.interrupt(target);                                    // 中断该 session
 agent.interrupt(target, new UserMessage("用户已取消操作"));   // 附中断消息
 ```
 
-便捷 API 选择指定 `(userId, sessionId)` 中**当前正在执行**的调用，不能选排队中的某次；精确操作用该次执行的句柄。中断空闲 session 无效果；中断信号属于执行，不保存在 `AgentState`。中断后行为：当前推理 / 工具执行在下一个检查点（reasoning 开始、acting 开始、streaming 每个 chunk）被拦截；agent 返回带 `GenerateReason.INTERRUPTED` 标记的 `Msg`（`GenerateReason` 共 11 个值，`INTERRUPTED` 在 `GenerateReason.java:82`）；按已配置后端保存状态。挂起的工具请求仍需提供答案，不会恢复工具内部执行进度。
+便捷 API 选择指定 `(userId, sessionId)` 中**当前正在执行**的调用，不能选排队中的某次；精确操作用该次执行的句柄。中断空闲 session 无效果；中断信号属于执行，不保存在 `AgentState`。中断后行为：当前推理 / 工具执行在下一个检查点（reasoning 开始、acting 开始、streaming 每个 chunk）被拦截；agent 返回带 `GenerateReason.INTERRUPTED` 标记的 `Msg`（`GenerateReason` 共 12 个取值，`INTERRUPTED` 是其中之一）；按已配置后端保存状态。挂起的工具请求仍需提供答案，不会恢复工具内部执行进度。
 
 ## Human-in-the-loop
 
@@ -162,11 +162,13 @@ UserMessage resumeMsg = UserMessage.builder()
 Msg result = agent.call(List.of(resumeMsg), ctx).block();
 ```
 
-metadata 常量定义在 `Msg.java` 而**不是** `MessageMetadataKeys.java`：`METADATA_CONFIRM_RESULTS = "agentscope_confirm_results"`（`Msg.java:77`）、`METADATA_CONFIRM_REQUEST_REPLY_ID = "agentscope_confirm_request_reply_id"`（`:83`）、`METADATA_EXTERNAL_EXECUTION_REQUEST_REPLY_ID = "agentscope_external_execution_request_reply_id"`（`:91`）。
+metadata 常量定义在 `Msg.java` 而**不是** `MessageMetadataKeys.java`：`METADATA_CONFIRM_RESULTS = "agentscope_confirm_results"`、`METADATA_CONFIRM_REQUEST_REPLY_ID = "agentscope_confirm_request_reply_id"`、`METADATA_EXTERNAL_EXECUTION_REQUEST_REPLY_ID = "agentscope_external_execution_request_reply_id"`。
 
 已确认的立即执行并继续推理；已拒绝的产生 LLM 可见的错误结果，模型可能换方式重试；已接受的规则持久化进权限引擎，未来匹配的调用自动放行。外部执行则把每个结果封装为 `ToolResultBlock`（`state` 设 `SUCCESS`）回传，agent 先发 `ExternalExecutionResultEvent`（`replyId` 与原暂停事件相同）再从中断处继续。完整可运行示例见 `agentscope-examples/documentation/.../hitl/PermissionHITLExample.java`。
 
 ## Model Failover
+
+两个模型 id 的字符串装配、能力位与窗口大小这些"模型对象"层面的机制在 [模型分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Model.md)，本节只讲 Agent builder 上的容错开关怎么配。
 
 ```java
 ReActAgent.builder()
@@ -178,12 +180,14 @@ ReActAgent.builder()
         .build();
 ```
 
-实现要点（`ReActAgent.modelForCall()`，`:4273-4320`）：
+实现要点（`ReActAgent.modelForCall()`）：
 
-- `maxRetries` 不是自己的重试循环，而是折算进 `GenerateOptions.executionConfig.maxAttempts` 覆盖在用户配置之下（`:4252-4261`）——**显式的 per-call 设置优先级更高**。
-- 切换发生在 `Flux.switchOnFirst` 的**第一个错误信号**上（`:4288`），不是「连续失败 N 次后」——主模型流一出错就整体切到 fallback，同步的建连失败也走同一条路径（`:4285-4286` 注释）。
-- failover 监听器在切换现场**同步回调**并携带原始错误——这是切换唯一的进程内信号，主模型的错误不会到达事件流或中间件。监听器抛出的异常被就地吞掉只记日志（`notifyFailover`，`:4327-4336`），不影响切换与后续 fallback 调用。
-- 包装后的 `Model` 代理把 `getModelName()` / `supportsNativeStructuredOutput()` / `getContextWindowSize()` 全部转发给**当前活跃模型**（`:4305-4318`）——切换后这些能力查询的结果会跟着变。
+- `maxRetries` 不是自己的重试循环，而是折算进 `GenerateOptions.executionConfig.maxAttempts`，覆盖在用户配置之下——**显式的 per-call 设置优先级更高**。
+- 切换发生在 `Flux.switchOnFirst` 的**第一个错误信号**上，不是「连续失败 N 次后」：主模型流一出错就整体切到 fallback，同步的建连失败也走同一条路径（`Flux.defer` 把建连异常抬到流上）。
+- failover 监听器在切换现场**同步回调**并携带原始错误——这是切换唯一的进程内信号，主模型的错误不会到达事件流或中间件；监听器抛出的异常被就地吞掉只记日志，不影响切换与后续 fallback 调用。
+- 包装后的 `Model` 代理把 `getModelName()` / `supportsNativeStructuredOutput()` / `getContextWindowSize()` 全部转发给**当前活跃模型**——切换后这些能力查询的结果会跟着变。
+
+匿名 `Model` 包装与 `switchOnFirst` 分支的完整源码见 [执行分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md)。
 
 ## Built-in Capabilities
 

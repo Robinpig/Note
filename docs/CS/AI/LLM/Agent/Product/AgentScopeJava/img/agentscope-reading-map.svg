@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>十四条线归成四堆 · 该去哪一册</title>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">十四条线归成四堆 · 该去哪一册</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0.3">四列不是模块划分，而是「带着什么问题该翻哪几册」；每格只在自己那册展开写</text>
+
+  <rect x="40" y="76" width="180" height="40" rx="8.5" fill="#EAF2FA" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="130" y="101" font-size="11.2" fill="#1F2A3A" font-weight="600" text-anchor="middle">一次调用内部</text>
+  <rect x="40" y="116" width="180" height="164" rx="9" fill="none" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="130" y="136" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Agent</text>
+  <text x="130" y="164" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Message</text>
+  <text x="130" y="192" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Model</text>
+  <text x="130" y="220" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Tool</text>
+  <text x="130" y="248" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Execution</text>
+
+  <rect x="240" y="76" width="180" height="40" rx="8.5" fill="#EDF7F1" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="330" y="101" font-size="11.2" fill="#1F2A3A" font-weight="600" text-anchor="middle">数据与状态</text>
+  <rect x="240" y="116" width="180" height="164" rx="9" fill="none" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="330" y="136" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Context</text>
+  <text x="330" y="162" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Memory（四册）</text>
+  <text x="330" y="177" font-size="8.4" fill="#8C97A6" text-anchor="middle">总览 / 压缩 / 长期 / 日志</text>
+  <text x="330" y="202" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Session</text>
+  <text x="330" y="228" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Workspace</text>
+  <text x="330" y="254" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Sandbox</text>
+
+  <rect x="440" y="76" width="180" height="40" rx="8.5" fill="#FBF3FA" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="530" y="101" font-size="11.2" fill="#1F2A3A" font-weight="600" text-anchor="middle">复用与协作</text>
+  <rect x="440" y="116" width="180" height="164" rx="9" fill="none" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="530" y="136" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Skill</text>
+  <text x="530" y="162" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Team</text>
+  <text x="530" y="188" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Training</text>
+  <text x="530" y="222" font-size="8.4" fill="#8C97A6" text-anchor="middle">这三册回答同一件事：</text>
+  <text x="530" y="236" font-size="8.4" fill="#8C97A6" text-anchor="middle">怎么把一次执行的本事</text>
+  <text x="530" y="250" font-size="8.4" fill="#8C97A6" text-anchor="middle">留下来、传出去</text>
+
+  <rect x="640" y="76" width="180" height="40" rx="8.5" fill="#FDF6EC" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="730" y="101" font-size="11.2" fill="#1F2A3A" font-weight="600" text-anchor="middle">对外与运维</text>
+  <rect x="640" y="116" width="180" height="164" rx="9" fill="none" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="730" y="136" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Observability</text>
+  <text x="730" y="164" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Service</text>
+  <text x="730" y="192" font-size="9.8" fill="#1F2A3A" text-anchor="middle">RAG</text>
+  <text x="730" y="220" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Channel</text>
+  <text x="730" y="248" font-size="9.8" fill="#1F2A3A" text-anchor="middle">Protocol</text>
+
+  <rect x="40" y="300" width="780" height="52" rx="9" fill="#FFFDF7" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="56" y="320" font-size="10.6" fill="#1F2A3A" font-weight="600">横切的那一册不在这四列里</text>
+  <text x="56" y="338" font-size="9.6" fill="#566270">Middleware 的 5 个钩子分别包住第 2 步与第 3–5 步：压缩、追踪、记忆、技能、沙箱借还都挂在它上面</text>
+
+  <rect x="40" y="364" width="780" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="56" y="384" font-size="10.6" fill="#1F2A3A" font-weight="600">同一条结论只在归属分册展开</text>
+  <text x="56" y="402" font-size="9.6" fill="#566270">所以四列之间互相链接但不互相复述：看到两处写同一件事，说明有一处该改成长链接</text>
+</svg>

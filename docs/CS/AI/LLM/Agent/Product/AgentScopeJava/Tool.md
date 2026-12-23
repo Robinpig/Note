@@ -35,7 +35,7 @@ public Toolkit copy();
 
 执行侧：`callTool(ToolCallParam)` → `Mono<ToolResultBlock>`、`callTools(...)` 三个重载、`setChunkCallback(BiConsumer<ToolUseBlock, ToolResultBlock>)`、`isExternalTool(name)`、`getToolSchemas(Collection<String> activeGroups)`。
 
-⚠️ `copy()` 的语义要读注释（`Toolkit.java:928-946`）：**构建期隔离用，不要 per-call 用**。用户工具实例按引用共享（必须线程安全），工具组与激活标志深拷贝；框架元工具重新绑到新 registry。per-call 的工具面差异应该用 `ToolRequestConfig` 组合表达（`getTool(name, requestConfig)` / `getToolSchemas(groups, requestConfig)`），而不是拷贝 toolkit。
+⚠️ `copy()` 的语义要读注释（`Toolkit.java`）：**构建期隔离用，不要 per-call 用**。用户工具实例按引用共享（必须线程安全），工具组与激活标志深拷贝；框架元工具重新绑到新 registry。per-call 的工具面差异应该用 `ToolRequestConfig` 组合表达（`getTool(name, requestConfig)` / `getToolSchemas(groups, requestConfig)`），而不是拷贝 toolkit。
 
 ### Three Ways To Write A Tool
 
@@ -65,15 +65,15 @@ Class<? extends ToolResultConverter> converter() default DefaultToolResultConver
 
 ### Meta Tool
 
-**只有一个元工具，名字是 `reset_equipped_tools`**（`tool/MetaToolFactory.java:51`，`Toolkit.registerMetaTool()` 注册，日志原文 "Registered meta tool: reset_equipped_tools"）。它的语义是**替换而非增量**——javadoc 原文强调「The input list is the FINAL set of active tool groups, not incremental changes. Any group not included in the list will be deactivated」，并建议「只激活当前任务需要的、用完立刻停用以节省上下文空间」。参数 `to_activate`（数组，enum 只含 **META scope** 的组名）。
+**只有一个元工具，名字是 `reset_equipped_tools`**（`tool/MetaToolFactory.java`，`Toolkit.registerMetaTool()` 注册，日志原文 "Registered meta tool: reset_equipped_tools"）。它的语义是**替换而非增量**——javadoc 原文强调「The input list is the FINAL set of active tool groups, not incremental changes. Any group not included in the list will be deactivated」，并建议「只激活当前任务需要的、用完立刻停用以节省上下文空间」。参数 `to_activate`（数组，enum 只含 **META scope** 的组名）。
 
-`ToolGroupScope` 两值决定谁能动一个组（`tool/ToolGroupScope.java:29-42`）：**META**（元工具可管，进 enum、跟替换语义）与 **EXTERNAL**（只归开发者代码管，元工具看不见也改不了）。
+`ToolGroupScope` 两值决定谁能动一个组（`tool/ToolGroupScope.java`）：**META**（元工具可管，进 enum、跟替换语义）与 **EXTERNAL**（只归开发者代码管，元工具看不见也改不了）。
 
 ## Internal Architecture
 
 本分册前几节把 API 面铺开了，但「工具」不是一个类，而是一组**协作组件**。理解它们的职责边界，才知道哪里能扩展、哪里不能碰、一次调用到底经过了谁。所有类名与行为核对自 `v2.0.4` 源码（`agentscope-core/.../tool/`、`.../permission/`、`ReActAgent.java`）。
 
-`Toolkit` 是**组合根（composition root）**：它内部持有一个 `ToolRegistry`、一个 `ToolGroupManager`、一个 `ToolSchemaProvider` 和一个 `ToolExecutor`。`callTool` / `callTools` 只是把请求转发给 `executor.execute` / `executeAll`，注册方法（`registration()` builder、`registerTool`、`registerMcpClient`、`registerMetaTool`）向 registry + schema provider 灌数据。**关键设计：per-call 的工具面差异用 `ToolRequestConfig` 表达，绝不靠拷贝 toolkit**——`copy()` 的语义是构建期隔离（共享工具实例引用、深拷贝工具组与激活标志、重新绑定框架元工具），详见 `Toolkit.java:928-946` 注释。
+`Toolkit` 是**组合根（composition root）**：它内部持有一个 `ToolRegistry`、一个 `ToolGroupManager`、一个 `ToolSchemaProvider` 和一个 `ToolExecutor`。`callTool` / `callTools` 只是把请求转发给 `executor.execute` / `executeAll`，注册方法（`registration()` builder、`registerTool`、`registerMcpClient`、`registerMetaTool`）向 registry + schema provider 灌数据。**关键设计：per-call 的工具面差异用 `ToolRequestConfig` 表达，绝不靠拷贝 toolkit**——`copy()` 的语义是构建期隔离（共享工具实例引用、深拷贝工具组与激活标志、重新绑定框架元工具），详见 `Toolkit.java` 注释。
 
 组件职责一览：
 
@@ -99,6 +99,12 @@ Class<? extends ToolResultConverter> converter() default DefaultToolResultConver
 ## Execution Chain
 
 一次「模型决定调用工具」到「工具结果回到上下文」的完整链路，**源码层面**是这样走的（`ReActAgent.acting` → `actingStream` → `evaluatePermissions` → `runToolBatch` → `Toolkit.callTools` → `ToolExecutor.executeAll` → `executeCore` → `tool.callAsync` → `ToolMethodInvoker` → `ToolResultConverter` → `ToolResultBlock`）：
+
+![一次工具调用 · 六步链路、权限分流与四层基础设施](img/tool-call-path.svg)
+
+「图读法」：上排三格是**决策**——`Toolkit` 只转发、`onActing` 中间件改列表、`evaluatePermissions` 分三路；绿色 ALLOW 绕过下面两张便签落到下排。下排三格是**执行**——分区、单工具核心、反射调用；四层基础设施横铺在下排之外，包的是**每个工具**而不是整批。两张便签是最容易读反的地方：DENY 根本没有调用工具（结果是合成的），ASK 是「发事件后暂停、把控制权交还调用方」，不是同步阻塞等用户点确认。
+
+节点级展开（节点名即源码里的方法名，可直接对照 `grep`）：
 
 ```dot
 digraph ExecutionChain {
@@ -153,7 +159,7 @@ digraph ExecutionChain {
 
 ### Four Infrastructure Layers (executeWithInfrastructure)
 
-`executeWithInfrastructure`（`ToolExecutor.java:454-489`）对 `executeCore` 返回的 `Mono<ToolResultBlock>` 依次叠加四层（`ToolExecutor.java:472-476`）：
+`executeWithInfrastructure` 对 `executeCore` 返回的 `Mono<ToolResultBlock>` 依次叠加四层，包在单次工具调用外面：
 
 | 层 | 实现（`ToolExecutor.java`） | 默认行为 |
 | :--- | :--- | :--- |
@@ -186,14 +192,14 @@ digraph ExecutionChain {
 
 ### Concurrency Partitioning (executeAll parallel mode)
 
-[Execution Chain](#execution-chain) 第 ③ 步的「按 `isConcurrencySafe` 分区」在 `executeAll`（`ToolExecutor.java:405-433`）里是这样切的：
+[Execution Chain](#execution-chain) 第 ③ 步的「按 `isConcurrencySafe` 分区」在 `executeAll`（`ToolExecutor.java`）里是这样切的：
 
 - 连续若干个 `safe` 工具收集进 `safeBatch`，用 **`Flux.mergeSequential(safeBatch)`** 并发推进、**输出顺序与输入一致**（保序）；
 - 一旦遇到 `unsafe` 工具（或无法判定的 legacy `AgentTool`），先 flush 当前 safe 批，再让该工具**独占一个串行槽**（`mono.flux()` 单独成 chunk）；
 - 外层 `Flux.concat(chunks)` 按 chunk 顺序**串行**串起所有批 / 槽。
-- `isConcurrencySafe`（`:443-449`）：只对 `ToolBase` 看 `isConcurrencySafe()`（默认 `true`）；legacy `AgentTool`（非 `ToolBase`、无此标志）统一返回 `true`——**保持 2.0 前的并发行为**，即框架默认假设老工具线程安全、由作者自己保证。
+- `isConcurrencySafe`：只对 `ToolBase` 看 `isConcurrencySafe()`（默认 `true`）；legacy `AgentTool`（非 `ToolBase`、无此标志）统一返回 `true`——**保持 2.0 前的并发行为**，即框架默认假设老工具线程安全、由作者自己保证。
 
-串行模式（`parallel=false`）则退化为 `Flux.concat(monos)`：**严格按声明顺序**逐个执行。
+串行模式（`parallel=false`）则退化为 `Flux.concat(monos)`：**严格按声明顺序**逐个执行。切分算法的真实源码（分区注释原文 + `safeBatch` 累积 + `Flux.concat` 收口）贴在 [执行分册 Tool Execution Chain](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md)，本节只讲行为。
 
 ```dot
 digraph ConcurrencyPartition {
@@ -329,11 +335,11 @@ digraph ConcurrencyPartition {
 
 ### Single-Tool Core (executeCore)
 
-`executeCore`（`ToolExecutor.java:201-316`）是单工具真正干活的地方，[Execution Chain](#execution-chain) 第 ④ 步已概述，这里补几个容易被略过的点：
+`executeCore`（`ToolExecutor.java`）是单工具真正干活的地方，[Execution Chain](#execution-chain) 第 ④ 步已概述，这里补几个容易被略过的点：
 
 1. **工具解析走 `ToolRequestConfig.resolveTool`**（external → hide-backend → registry，见 [Tool Resolution Gates](#tool-resolution-gates)），与 `Toolkit.getTool` 共用同一策略，保证「模型看到的名字」和「实际执行的实现」永远一致。
-2. **组激活闸门只对 backend 工具生效**：`fromRequestConfig`（同名外部工具注入）为 true 时跳过——否则一个被模型看到的同名外部覆盖会被「未激活」的 backend 工具误拒（`ToolExecutor.java:219-229`）。
-3. **preset 参数合并在 input 之后、callAsync 之前**（`ToolExecutor.java:271-289`）：`mergedInput` 先放 input，再 `putAll(registered.getPresetParameters())`——**preset 覆盖 input**，使框架控制参数（如注入的 agent/session 标识）从调用方 / LLM 视角不可变。
+2. **组激活闸门只对 backend 工具生效**：`fromRequestConfig`（同名外部工具注入）为 true 时跳过——否则一个被模型看到的同名外部覆盖会被「未激活」的 backend 工具误拒（`ToolExecutor.java`）。
+3. **preset 参数合并在 input 之后、callAsync 之前**（`ToolExecutor.java`）：`mergedInput` 先放 input，再 `putAll(registered.getPresetParameters())`——**preset 覆盖 input**，使框架控制参数（如注入的 agent/session 标识）从调用方 / LLM 视角不可变。
 4. **错误收口**：`callAsync` 的异常经 `onErrorResume` 转成 `ToolResultBlock.error`（含 `ToolSuspendException`→`suspended`）；`switchIfEmpty` 兜底「工具正常结束却没返回结果」→error。所有失败路径都归一为 `ToolResultBlock`，绝不让异常穿透到 reactor 流水线外。
 
 ## Under the Hood
@@ -342,13 +348,13 @@ digraph ConcurrencyPartition {
 
 ### Reflection & Parameter Injection (ToolMethodInvoker)
 
-`ToolMethodInvoker.invokeAsync`（`tool/ToolMethodInvoker.java:55-125`）按方法返回类型分三路，全部经 `Mono` 收口：
+`ToolMethodInvoker.invokeAsync`（`tool/ToolMethodInvoker.java`）按方法返回类型分三路，全部经 `Mono` 收口：
 
 - `CompletableFuture<?>` → `Mono.fromFuture(future)`；
 - `Mono<?>` → 直接 `flatMap`；
 - 其余（同步）→ `Mono.fromCallable(...)` 包裹。
 
-反射调用前统一 `method.setAccessible(true)`（绕过 private/package 限制，使工具方法无需公开）。参数绑定走 `convertParameters`（`:149-198`），按**参数类型**而非名称自动注入以下框架对象：
+反射调用前统一 `method.setAccessible(true)`（绕过 private/package 限制，使工具方法无需公开）。参数绑定走 `convertParameters`，按**参数类型**而非名称自动注入以下框架对象：
 
 | 参数类型 | 注入内容 | 备注 |
 | :--- | :--- | :--- |
@@ -359,18 +365,18 @@ digraph ConcurrencyPartition {
 | `ToolExecutionContext` | 由 RuntimeContext 桥接（**已废弃**） | 新代码勿用 |
 | 用户自定义 POJO | 从 `RuntimeContext.get(type)` 解析 | 见下 |
 
-**用户 POJO 判定（`isUserContextPojo`，`:218-250`）**：一个无 `@ToolParam` 的参数，若**不是** primitive、**不是** `ContentBlock`/`Msg` 类层级、**不在** `java.`/`javax.` 包，就被当作「应从 RuntimeContext 按类型解析的上下文 POJO」——这正是 `@Tool(stateInjected=true)` 之外的另一条依赖注入通道，让工具无需 `@ToolParam` 也能拿到业务上下文（如数据库连接、用户身份）。
+**用户 POJO 判定（`isUserContextPojo`）**：一个无 `@ToolParam` 的参数，若**不是** primitive、**不是** `ContentBlock`/`Msg` 类层级、**不在** `java.`/`javax.` 包，就被当作「应从 RuntimeContext 按类型解析的上下文 POJO」——这正是 `@Tool(stateInjected=true)` 之外的另一条依赖注入通道，让工具无需 `@ToolParam` 也能拿到业务上下文（如数据库连接、用户身份）。
 
-**单参数转换（`convertSingleParameter`，`:283-315`）**：LLM 给的是 `Map<String,Object>`（通常都是字符串 / 嵌套 map），要转成方法声明的强类型实参：
+**单参数转换（`convertSingleParameter`）**：LLM 给的是 `Map<String,Object>`（通常都是字符串 / 嵌套 map），要转成方法声明的强类型实参：
 - 若 rawType 可赋值且非 `ParameterizedType` → 直接赋值（零拷贝）；
 - 否则 `JsonUtils.getJsonCodec().convertValue(value, paramType)`——**保留泛型信息**（`ParameterizedType`），这是 `List<Order>`/`Map<String, X>` 这类参数能正确反序列化的关键；
 - 失败回退 `convertFromString`（仅支持常见 primitive/boxed 的字符串解析）。
 
-**错误透传**：`handleInvocationError`（`:363-379`）会在异常链里查找 `ToolSuspendException` 并**重新抛出**——因为 `ToolExecutor` 靠它把执行权交给外部（HITL 挂起）。这一跳很隐蔽：工具方法里抛出的 `ToolSuspendException` 经 `Mono` 链被 `onErrorResume` 捕获后，必须「重新抛出」而非包成 error 块，否则挂起语义就丢了。
+**错误透传**：`handleInvocationError`会在异常链里查找 `ToolSuspendException` 并**重新抛出**——因为 `ToolExecutor` 靠它把执行权交给外部（HITL 挂起）。这一跳很隐蔽：工具方法里抛出的 `ToolSuspendException` 经 `Mono` 链被 `onErrorResume` 捕获后，必须「重新抛出」而非包成 error 块，否则挂起语义就丢了。
 
 ### Schema Generation (ToolSchemaGenerator)
 
-模型要「看懂」一个工具，靠的是 JSON Schema。`ToolSchemaGenerator.generateParameterSchema`（`tool/ToolSchemaGenerator.java:50-93`）只收带 `@ToolParam` 的参数（`toolParam == null` 直接跳过——所以**没有 `@ToolParam` 的参数对模型不可见**，正是上面「框架对象自动注入」得以不污染 schema 的原因），对每个参数用 `JsonSchemaUtils.generateSchemaFromType(param.getParameterizedType())` 生成（支持泛型），并做两件事：
+模型要「看懂」一个工具，靠的是 JSON Schema。`ToolSchemaGenerator.generateParameterSchema`（`tool/ToolSchemaGenerator.java`）只收带 `@ToolParam` 的参数（`toolParam == null` 直接跳过——所以**没有 `@ToolParam` 的参数对模型不可见**，正是上面「框架对象自动注入」得以不污染 schema 的原因），对每个参数用 `JsonSchemaUtils.generateSchemaFromType(param.getParameterizedType())` 生成（支持泛型），并做两件事：
 
 - **`$defs`/`definitions` 提升到根**：嵌套类型的 schema 定义（如 `List<Order>` 里的 `Order`）被 hoist 到文档根的 `$defs`，使 `#/$defs/Order` 这种 `$ref` 能解析；
 - **冲突检测**：同名但内容不同的定义 → 抛 `IllegalStateException`（避免两个不同 `Order` 一静默覆盖另一）。
@@ -389,13 +395,13 @@ digraph ConcurrencyPartition {
    - `void`（`Void.TYPE`）→ `"Done"`；
    - 已是 `ToolResultBlock` → 透传；
    - 其余 → `JsonUtils.toJson(...)` 序列化（失败回退 `String.valueOf`/`toString()`）。
-3. **`ToolResultMessageBuilder.buildToolResultMsg`**（`tool/ToolResultMessageBuilder.java:40-51`）把 `ToolResultBlock` 包成 `Msg`（role=`TOOL`、content 带 id/name，由 `withIdAndName(originalCall.getId(), originalCall.getName())` 绑定回原始 `ToolUseBlock`）——这一步才让结果能作为「工具消息」回填进 `AgentState.context`。
+3. **`ToolResultMessageBuilder.buildToolResultMsg`**（`tool/ToolResultMessageBuilder.java`）把 `ToolResultBlock` 包成 `Msg`（role=`TOOL`、content 带 id/name，由 `withIdAndName(originalCall.getId(), originalCall.getName())` 绑定回原始 `ToolUseBlock`）——这一步才让结果能作为「工具消息」回填进 `AgentState.context`。
 
 ### Tool Resolution Gates
 
 执行链第 ④ 步的「工具查找」和「组激活闸门」背后是三个协作组件，它们的规则决定了**一个名字最终映射到哪个实现、以及它此刻能不能被调用**。
 
-**`ToolRequestConfig.resolveTool`（单一真相源，`tool/ToolRequestConfig.java:89-98`）**：
+**`ToolRequestConfig.resolveTool`（单一真相源，`tool/ToolRequestConfig.java`）**：
 
 ```java
 AgentTool external = externalTools.get(name);   // 1. 外部工具（SchemaOnlyTool）永远优先
@@ -410,7 +416,7 @@ return registry.getTool(name);                   // 3. 否则查共享 registry
 - `removeToolIfSame(name, expected)` 用 `ConcurrentHashMap.remove(k, expected)`——**原子地「值相等才删」**，防 TOCTOU 竞态（避免误删一个已经被替换成新实例的同名工具）；
 - `copyTo(target)` **按引用共享工具实例、只拷贝元数据**——工具被假定无状态且线程安全，构建期隔离（见 [Toolkit And Tool Registration](#toolkit-and-tool-registration) 的 `copy()`）只需隔离「注册表 entries」，不复制工具本身。
 
-**`ToolGroupManager` 可用性闸门**（`tool/ToolGroupManager.java:355-369`）的 `isActiveTool(name[, activeGroups])` 规则：
+**`ToolGroupManager` 可用性闸门**（`tool/ToolGroupManager.java`）的 `isActiveTool(name[, activeGroups])` 规则：
 - **未分组的工具默认 `active=true`**（不在任何组 → 可见可调用）；
 - 分组工具只要落在**任一激活组**里就 `active`。
 
@@ -420,7 +426,7 @@ return registry.getTool(name);                   // 3. 否则查共享 registry
 
 一个容易被误解的点：AgentScope 的「防重放」**不是 `ToolExecutor` 里按「工具名 + 参数」做内容缓存**，而是在 **agent 循环层（`ReActAgent`）用 `tool_use_id` 做「pending 门禁」**——同一个工具调用实例（同一 id）只会被执行一次，而内容相同的不同实例（不同 id）仍会重跑。这套门禁横跨「正常循环 / 会话恢复 / 优雅关闭重试 / 中断自愈」四种场景。
 
-**核心判定：`MessageUtils.pendingToolUseIds`（`core/util/MessageUtils.java:154-171`）**
+**核心判定：`MessageUtils.pendingToolUseIds`（`core/util/MessageUtils.java`）**
 
 ```java
 Set<String> existingResultIds = messages.stream()                 // 全量对话历史
@@ -432,9 +438,9 @@ return lastAssistant.getContentBlocks(ToolUseBlock.class).stream() // 仅最近�
     .collect(toSet());
 ```
 
-即：**一个 `ToolUseBlock` 是「待执行」(pending) 当且仅当它在对话历史里找不到同 id 的 `ToolResultBlock`**。`ToolResultBlock.getId()` 与 `ToolUseBlock.getId()` 同源——都是模型下发的 `tool_use_id`（`ToolResultBlock.withIdAndName` 强绑定它就是为这个）。`extractPendingToolCalls`（`:82-92`）再用这个 id 集合过滤「最近一条 assistant 的工具调用」。
+即：**一个 `ToolUseBlock` 是「待执行」(pending) 当且仅当它在对话历史里找不到同 id 的 `ToolResultBlock`**。`ToolResultBlock.getId()` 与 `ToolUseBlock.getId()` 同源——都是模型下发的 `tool_use_id`（`ToolResultBlock.withIdAndName` 强绑定它就是为这个）。`extractPendingToolCalls`再用这个 id 集合过滤「最近一条 assistant 的工具调用」。
 
-**执行门禁：`ReActAgent.acting`（`ReActAgent.java:2858-2861`）**
+**执行门禁：`ReActAgent.acting`（`ReActAgent.java`）**
 
 ```java
 List<ToolUseBlock> pendingToolCalls =
@@ -445,19 +451,19 @@ if (pendingToolCalls.isEmpty()) { ... }   // 没有 pending → 不进 executeAl
 `acting` 只把 pending 的工具交给 `ToolExecutor.executeAll`。于是：
 
 - **同一轮内**：每个 `tool_use` 执行一次、结果写入上下文，后续迭代再算它时已非 pending，**绝不二次执行**；
-- **会话恢复（resume）/ transcript 重放**：历史 `tool_result` 已在上下文里，同名 `tool_use` 直接非 pending → 不重跑，agent 从已保存状态续跑（`doCallInner` 在 `pendingIds` 非空且无新输入时走 `resumeAgent()`，`:1862-1864`）。
+- **会话恢复（resume）/ transcript 重放**：历史 `tool_result` 已在上下文里，同名 `tool_use` 直接非 pending → 不重跑，agent 从已保存状态续跑（`doCallInner` 在 `pendingIds` 非空且无新输入时走 `resumeAgent()`）。
 
 **外部结果按 id 关联（HITL / 外部执行）**
 
-当工具结果由外部提供（人工确认、外部执行器回填），`pairProvidedToolResults`（`:2323-2332`）把提供的 `ToolResultBlock` 按 `result.getId()` 建 map，再用 `resultsById.get(toolUse.getId())` 与 pending `ToolUseBlock` 配对——**已配对的不再执行，只有未配对的 remainder 进 `executeAll`**。这正是「防重放」在人机协同场景下的体现：模型/HITL 已给出的结果不会被框架重复触发。
+当工具结果由外部提供（人工确认、外部执行器回填），`pairProvidedToolResults`把提供的 `ToolResultBlock` 按 `result.getId()` 建 map，再用 `resultsById.get(toolUse.getId())` 与 pending `ToolUseBlock` 配对——**已配对的不再执行，只有未配对的 remainder 进 `executeAll`**。这正是「防重放」在人机协同场景下的体现：模型/HITL 已给出的结果不会被框架重复触发。
 
-**优雅关闭重试去重（`doCallInner`，`:1822-1831`）**
+**优雅关闭重试去重（`doCallInner`）**
 
 > Graceful-shutdown deduplication: if the agent's session was previously interrupted by shutdown, the client is likely retrying with the same user prompt that already exists in memory. Discard the duplicate input so the agent resumes purely from its saved memory context.
 
 即客户端因超时被关闭而**用同一 user prompt 重试**时，框架丢弃这条重复输入、直接基于已保存上下文续跑，避免「同一意图被当成新请求再驱动一轮」造成的重放。
 
-**中断自愈（`synthesizeErrorResultsForPendingToolCalls` / `maybePatchPendingToolCalls`，`:2203-2211`、`:2144-2187`）**
+**中断自愈（`synthesizeErrorResultsForPendingToolCalls` / `maybePatchPendingToolCalls`）**
 
 若在「reasoning 写出 `tool_use`」与「acting 写出 `tool_result`」之间被中断，上下文会残一条**没有结果的 `tool_use`**。这两个方法在中断恢复前为这些 dangling 调用自动补 error 结果（文案：`Previous tool execution failed or was interrupted`）。作用有二：① 不让 resume 后的运行继承「`tool_use` 无 `tool_result`」的不一致上下文（否则 provider 可能返回空响应）；② 显式把未完成项标记为 error 而非「假装成功」，避免误以为它已执行而漏掉重试。
 
@@ -465,10 +471,10 @@ if (pendingToolCalls.isEmpty()) { ... }   // 没有 pending → 不进 executeAl
 
 | 场景 | 机制 | 源码 |
 | :--- | :--- | :--- |
-| 正常循环 / 会话恢复 | 只执行 pending（`tool_use_id` 无对应 `tool_result`）的工具 | `MessageUtils.pendingToolUseIds` `:154`；`ReActAgent.acting` `:2858` |
-| HITL / 外部结果回填 | 按 `tool_use_id` 配对，已配对的不重跑 | `ReActAgent.pairProvidedToolResults` `:2323` |
-| 优雅关闭重试 | 丢弃重复 user prompt，基于已存上下文续跑 | `ReActAgent.doCallInner` `:1822` |
-| 中断恢复 | 为无结果的 dangling `tool_use` 补 error 结果 | `synthesizeErrorResultsForPendingToolCalls` `:2203`、`maybePatchPendingToolCalls` `:2144` |
+| 正常循环 / 会话恢复 | 只执行 pending（`tool_use_id` 无对应 `tool_result`）的工具 | `MessageUtils.pendingToolUseIds`；`ReActAgent.acting` |
+| HITL / 外部结果回填 | 按 `tool_use_id` 配对，已配对的不重跑 | `ReActAgent.pairProvidedToolResults` |
+| 优雅关闭重试 | 丢弃重复 user prompt，基于已存上下文续跑 | `ReActAgent.doCallInner` |
+| 中断恢复 | 为无结果的 dangling `tool_use` 补 error 结果 | `synthesizeErrorResultsForPendingToolCalls`、`maybePatchPendingToolCalls` |
 
 > [!WARNING]
 >
@@ -485,7 +491,7 @@ if (pendingToolCalls.isEmpty()) { ... }   // 没有 pending → 不进 executeAl
 
 ### Engine As A Pre-Execution Gate
 
-`PermissionEngine` 在 `ReActAgent` 构造/恢复时按 `slot` 缓存（`permissionEngineCache`，`ReActAgent.java:302/697-704`），种子来自 `AgentState` 里的 `PermissionContextState`（规则与模式快照进引擎自己的可变表，原始 context 永不被改）。循环里 `evaluatePermissions` 先判断是否启用引擎：
+`PermissionEngine` 在 `ReActAgent` 构造/恢复时按 `slot` 缓存（`permissionEngineCache`，`ReActAgent.java`），种子来自 `AgentState` 里的 `PermissionContextState`（规则与模式快照进引擎自己的可变表，原始 context 永不被改）。循环里 `evaluatePermissions` 先判断是否启用引擎：
 
 - **完整引擎路径**（当 `state.getPermissionContext().isTrivial()` 为 `false`：即用户配置了模式、规则或额外工作目录，opt-in 进了权限系统）：逐个工具跑 `PermissionEngine.checkPermission` 六步判定。
 - **轻量路径**（`isTrivial()` 为 `true`，即默认出厂状态：DEFAULT 模式、无规则、无额外工作目录）：引擎**根本不启用**——只跑工具的 `checkPermissions`，且只有显式 `ASK` 会触发确认，`PASSTHROUGH`/`ALLOW` 直接放行、`DENY` 照常拒绝。
@@ -511,7 +517,7 @@ if (pendingToolCalls.isEmpty()) { ... }   // 没有 pending → 不进 executeAl
 
 ### Five Modes
 
-`PermissionMode`（`permission/PermissionMode.java:33-38`）5 值，JSON 值小写：
+`PermissionMode`（`permission/PermissionMode.java`）5 值，JSON 值小写：
 
 | 枚举 | JSON | 行为（javadoc 原文） |
 | :--- | :--- | :--- |
@@ -521,11 +527,11 @@ if (pendingToolCalls.isEmpty()) { ... }   // 没有 pending → 不进 executeAl
 | `BYPASS` | `bypass` | 不求值规则，全部放行 |
 | `DONT_ASK` | `dont_ask` | ASK 决策降级为 DENY（无人值守跑） |
 
-`PermissionBehavior`（`PermissionBehavior.java:32-36`）4 值：`ALLOW` / `DENY` / `ASK` / **`PASSTHROUGH`**（工具把决策踢回引擎做规则匹配）。
+`PermissionBehavior`（`PermissionBehavior.java`）4 值：`ALLOW` / `DENY` / `ASK` / **`PASSTHROUGH`**（工具把决策踢回引擎做规则匹配）。
 
 ### Evaluation Order
 
-`PermissionEngine.checkPermission(ToolBase tool, Map<String,Object> toolInput)` → `Mono<PermissionDecision>`（`PermissionEngine.java:139-178`），六步次序，**引擎构造时把规则快照进自己的可变表，原始 context 永不被修改**；`addRule()` 可在运行时扩充：
+`PermissionEngine.checkPermission(ToolBase tool, Map<String,Object> toolInput)` → `Mono<PermissionDecision>`（`PermissionEngine.java`），六步次序，**引擎构造时把规则快照进自己的可变表，原始 context 永不被修改**；`addRule()` 可在运行时扩充：
 
 ```text
 1. deny 规则            （最高优先级）
@@ -536,7 +542,9 @@ if (pendingToolCalls.isEmpty()) { ... }   // 没有 pending → 不进 executeAl
 6. 默认 ASK（DONT_ASK 模式下变 DENY）
 ```
 
-下面是可交互的六闸门判定树（对齐 `PermissionEngine.checkPermission:139-201`）：切换模式、工具只读性、各规则命中与工具自判结果，实时高亮**哪一道闸门裁决**、后续闸门如何被短路，以及最终 `ALLOW` / `DENY` / `ASK`。
+上面这六步的真实源码形状（`checkPermission` 的前三步短路 + `continueAfterToolCheck` 的后三步）贴在 [执行分册 Permission Decision Chain](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Execution.md)。
+
+下面是可交互的六闸门判定树（对齐 `PermissionEngine.checkPermission`）：切换模式、工具只读性、各规则命中与工具自判结果，实时高亮**哪一道闸门裁决**、后续闸门如何被短路，以及最终 `ALLOW` / `DENY` / `ASK`。
 
 <div class="pe-root">
 <style>
@@ -605,15 +613,15 @@ function decide(s){
   if(modeDecision){hit(2,modeDecision);return dec(steps,modeDecision.toLowerCase(),'第 ③ 道：'+s.mode+' 模式下按 isReadOnly 判定 → '+modeDecision+'（模式裁决先于工具自身 checkPermissions，checkExploreMode:229-263）。');}
   if(toolDecision==='DENY'){hit(2,'DENY');return dec(steps,'deny','第 ③ 道工具自判返回 DENY → 直接拒绝（bypass-immune，连 BYPASS 都拦不住）。');}
   if(toolDecision==='ALLOW'){hit(2,'ALLOW');return dec(steps,'allow','第 ③ 道工具自判返回 ALLOW → 直接放行（bypass-immune，先于 allow 规则与 BYPASS）。');}
-  if(toolDecision==='ASK+safety'){hit(2,'ASK');return dec(steps,'ask','第 ③ 道工具自判 ASK 且 decisionReason 含 “safety” → 带建议规则直接 ASK（:165-174）。');}
+  if(toolDecision==='ASK+safety'){hit(2,'ASK');return dec(steps,'ask','第 ③ 道工具自判 ASK 且 decisionReason 含 “safety” → 带建议规则直接 ASK。');}
   add('④ allow 规则','命中即 ALLOW');
   if(s.allow){hit(3,'ALLOW');return dec(steps,'allow','工具自判 PASSTHROUGH（ASK+非 safety 继续）→ 第 ④ 道 allow 规则命中 → ALLOW。');}
   add('⑤ BYPASS 兜底','仅 BYPASS 模式兜底放行');
-  if(s.mode==='BYPASS'){hit(4,'ALLOW');return dec(steps,'allow','无规则命中、工具 passthrough，但处于 BYPASS 模式 → 第 ⑤ 道兜底 ALLOW（:188-196）。');}
+  if(s.mode==='BYPASS'){hit(4,'ALLOW');return dec(steps,'allow','无规则命中、工具 passthrough，但处于 BYPASS 模式 → 第 ⑤ 道兜底 ALLOW。');}
   add('⑥ 默认裁决','DONT_ASK 模式变 DENY，否则 ASK');
   var final=s.mode==='DONT_ASK'?'DENY':'ASK';
   hit(5,final);
-  return dec(steps,final.toLowerCase(),'前五道均未裁决 → 第 ⑥ 道默认：'+(s.mode==='DONT_ASK'?'DONT_ASK 模式下用户不可用 → DENY':'默认 ASK 并附建议规则')+'（defaultDecisionAsk:318-331）。');
+  return dec(steps,final.toLowerCase(),'前五道均未裁决 → 第 ⑥ 道默认：'+(s.mode==='DONT_ASK'?'DONT_ASK 模式下用户不可用 → DENY':'默认 ASK 并附建议规则')+'。');
 }
 function render(){
   var s={mode:$('pe-mode').value,ro:+$('pe-ro').value,deny:+$('pe-deny').value,ask:+$('pe-ask').value,tool:$('pe-tool').value,allow:+$('pe-allow').value};
@@ -628,13 +636,13 @@ render();
 </script>
 </div>
 
-第三步的 bypass-immune 体现在：即使 `BYPASS` 模式，工具自带检查仍先于 allow 规则求值——`continueAfterToolCheck()` 里的 BYPASS 兜底排在工具检查之后（`:188-196`）。工具返回 `PASSTHROUGH` 时引擎走空（`Mono.empty()`）继续往后匹配（`:222-224`）。
+第三步的 bypass-immune 体现在：即使 `BYPASS` 模式，工具自带检查仍先于 allow 规则求值——`continueAfterToolCheck()` 里的 BYPASS 兜底排在工具检查之后。工具返回 `PASSTHROUGH` 时引擎走空（`Mono.empty()`）继续往后匹配。
 
-模式与只读判定：`EXPLORE` 下 `tool.isReadOnly()` 为真才 ALLOW，否则 DENY；`ACCEPT_EDITS` 下只读工具直接 ALLOW，非只读继续走后续步骤（`checkExploreMode`，`:229-263`）。
+模式与只读判定：`EXPLORE` 下 `tool.isReadOnly()` 为真才 ALLOW，否则 DENY；`ACCEPT_EDITS` 下只读工具直接 ALLOW，非只读继续走后续步骤（`checkExploreMode`）。
 
 ### Rule DSL
 
-`PermissionRule` 是个四字段 record（`PermissionRule.java:33-37`）：
+`PermissionRule` 是个四字段 record（`PermissionRule.java`）：
 
 ```java
 public record PermissionRule(
@@ -644,7 +652,7 @@ public record PermissionRule(
         @JsonProperty("source")        String source) {}       // 如 "userSettings" / "suggested"
 ```
 
-**匹配语义（`ruleMatches`，`PermissionEngine.java:310-316`）**：
+**匹配语义（`ruleMatches`，`PermissionEngine.java`）**：
 
 ```java
 String content = rule.ruleContent();
@@ -656,9 +664,9 @@ return tool.matchRule(content, input);    // 否则交给工具自己的匹配�
 
 也就是说**规则内容的语法由工具定义**，引擎不解释——`ToolBase.matchRule` 是扩展点。规则按 `toolName` 分三个表（allow / deny / ask）存，命中即返回对应 `PermissionDecision`（带 `message` 与 `decisionReason`，如 `"Rule: " + rule.ruleContent()`）。
 
-**规则匹配扩展点（`matchRule`）**：`ruleContent` 的具体语法由工具自己定义。`PermissionEngine.ruleMatches`（`PermissionEngine.java:310-316`）只做两步——`toolName` 路由 + `ruleContent` 空判（为空即对该工具所有调用生效），真正的匹配交给 `ToolBase.matchRule(ruleContent, input)`（`ToolBase.java:244`）这个扩展点。因此一条规则能精确匹配工具特定输入（某文件路径、某条命令），引擎对语法保持不可知。
+**规则匹配扩展点（`matchRule`）**：`ruleContent` 的具体语法由工具自己定义。`PermissionEngine.ruleMatches`（`PermissionEngine.java`）只做两步——`toolName` 路由 + `ruleContent` 空判（为空即对该工具所有调用生效），真正的匹配交给 `ToolBase.matchRule(ruleContent, input)`（`ToolBase.java`）这个扩展点。因此一条规则能精确匹配工具特定输入（某文件路径、某条命令），引擎对语法保持不可知。
 
-**工具侧覆写样例（`McpTool`）**：MCP 外部工具 `McpTool` 覆写 `checkPermissions`（`McpTool.java:194`）——`isReadOnly()` 为真直接 `PermissionDecision.allow`（无提示），否则 `PermissionDecision.ask`（每次调用需显式授权）。这属于 [Two Safety Layers](#two-safety-layers) 层 A 的「工具自带检查」分支，与 `ToolBase` 默认走 `PermissionEngine` 的差异在于：MCP 工具绕开规则表，只做「只读放行 / 写即问」的二分。
+**工具侧覆写样例（`McpTool`）**：MCP 外部工具 `McpTool` 覆写 `checkPermissions`（`McpTool.java`）——`isReadOnly()` 为真直接 `PermissionDecision.allow`（无提示），否则 `PermissionDecision.ask`（每次调用需显式授权）。这属于 [Two Safety Layers](#two-safety-layers) 层 A 的「工具自带检查」分支，与 `ToolBase` 默认走 `PermissionEngine` 的差异在于：MCP 工具绕开规则表，只做「只读放行 / 写即问」的二分。
 
 ### Dangerous Paths
 
@@ -678,36 +686,36 @@ return tool.matchRule(content, input);    // 否则交给工具自己的匹配�
 
 **1. 配置注入与不可变快照**
 
-全部权限状态装在 `PermissionContextState`（`PermissionContextState.java:36`）里：`mode` + `workingDirectories` + 三张规则表（allow/deny/ask）。它用 **Builder** 构建，构造函数对三张规则表调 `freeze()`（`List.copyOf` + `Collections.unmodifiableMap`）——**一旦构建即不可变**。两个关键性质：
+全部权限状态装在 `PermissionContextState`（`PermissionContextState.java`）里：`mode` + `workingDirectories` + 三张规则表（allow/deny/ask）。它用 **Builder** 构建，构造函数对三张规则表调 `freeze()`（`List.copyOf` + `Collections.unmodifiableMap`）——**一旦构建即不可变**。两个关键性质：
 
-- 并发安全：`PermissionEngine` 构造时把规则 `copyMutable` 进自己的可变表，原始 context 永不被改（`PermissionEngine.java:59-64`，`unmodifiableSnapshot` 同走冻结路径）；评估期间规则表不会被并发修改。
+- 并发安全：`PermissionEngine` 构造时把规则 `copyMutable` 进自己的可变表，原始 context 永不被改（`PermissionEngine.java`，`unmodifiableSnapshot` 同走冻结路径）；评估期间规则表不会被并发修改。
 - 可序列化：四个核心类型 `PermissionContextState` / `PermissionRule`（record）/ `PermissionMode` / `PermissionBehavior` 全部带 Jackson 注解（`@JsonProperty` / `@JsonValue` / `@JsonCreator`）。权限配置因此可**持久化进 `AgentState`、经 API 传递、跨进程/重启恢复**，与 [Plan Mode](#plan-mode) 的「distributed and resumable」设计一脉相承。
 
-配置入口两条：构建期 `HarnessAgent.Builder.permissionContext(PermissionContextState)`（`HarnessAgent.java:1724`）；运行期 `ReActAgent.installPermissionContext`（`ReActAgent.java:4634`）把 `AgentState` 里的 context 种子进引擎。
+配置入口两条：构建期 `HarnessAgent.Builder.permissionContext(PermissionContextState)`（`HarnessAgent.java`）；运行期 `ReActAgent.installPermissionContext`（`ReActAgent.java`）把 `AgentState` 里的 context 种子进引擎。
 
 **2. 运行时模式切换**
 
-`HarnessAgent` 提供会话/用户级切换：`setPermissionMode(RuntimeContext, mode)` 与 `setPermissionMode(userId, sessionId, mode)`（`HarnessAgent.java:432/442`）。底层走 `PermissionContextState.withMode(newMode)`（`:148`）——**返回新实例、保留所有规则与工作目录**，只换模式。可临时把会话翻到 `BYPASS` 而不丢配置规则，翻回时规则还在。
+`HarnessAgent` 提供会话/用户级切换：`setPermissionMode(RuntimeContext, mode)` 与 `setPermissionMode(userId, sessionId, mode)`（`HarnessAgent.java`）。底层走 `PermissionContextState.withMode(newMode)`——**返回新实例、保留所有规则与工作目录**，只换模式。可临时把会话翻到 `BYPASS` 而不丢配置规则，翻回时规则还在。
 
 **3. 层级权限继承（子 Agent 不能比父更宽松）**
 
-`AgentSpawnTool.mergeParentDenyRules(child, parent)`（`AgentSpawnTool.java:1759`）在 spawn 子 Agent 时合并权限：
+`AgentSpawnTool.mergeParentDenyRules(child, parent)`（`AgentSpawnTool.java`）在 spawn 子 Agent 时合并权限：
 
 - 子模式：`child.isTrivial() ? PermissionMode.BYPASS : child.getMode()`——子 Agent 自己没配权限时退化为 BYPASS（完全继承父裁决），有配置则用自己模式。
 - **DENY 规则向更严格方向合并**：父的 deny 规则全量并入子（去重），allow/ask 只取子的。注释明确「explicit DENY rules still take precedence」——子 Agent 永远无法绕过父级拒绝策略。这是把权限做成「只能收紧、不能放宽」的层级闸。
 
 **4. HITL 决策闭环固化**
 
-用户在权限 HITL 流确认/拒绝某次调用后，`ReActAgent.applyConfirmResults`（`ReActAgent.java:2088`）把决策固化：
+用户在权限 HITL 流确认/拒绝某次调用后，`ReActAgent.applyConfirmResults`（`ReActAgent.java`）把决策固化：
 
-- `confirmed == true`：ASKING `ToolUseBlock` 提升为 `ALLOWED`，并把 `ConfirmResult.getRules()` 里的 `PermissionRule` 经 `permissionEngine.addRule(rule)`（`PermissionEngine.java:94`）**注册进引擎**——同会话后续同款调用直接命中规则，不再反复问。
+- `confirmed == true`：ASKING `ToolUseBlock` 提升为 `ALLOWED`，并把 `ConfirmResult.getRules()` 里的 `PermissionRule` 经 `permissionEngine.addRule(rule)`（`PermissionEngine.java`）**注册进引擎**——同会话后续同款调用直接命中规则，不再反复问。
 - `confirmed == false`：写 `DENIED` `ToolResultBlock`（带用户理由），resume 后该调用不再挂起。
 
 `addRule` 全仓 7 个调用方，生产侧正是 `applyConfirmResults`——这是权限系统的「会话记忆 / 学习」闭环。
 
 **5. 可观测与审计面（只读）**
 
-`AgentscopePermissionsEndpoint`（`agentscope-admin-spring-boot-starter/.../endpoint/AgentscopePermissionsEndpoint.java:39`）是 Spring Boot Admin 端点：
+`AgentscopePermissionsEndpoint`（`agentscope-admin-spring-boot-starter/.../endpoint/AgentscopePermissionsEndpoint.java`）是 Spring Boot Admin 端点：
 
 - `GET /actuator/agentscope-permissions` → `listAll()`：遍历 `AgentRegistry` 对每个 `ReActAgent` 调 `describe`。
 - `GET /actuator/agentscope-permissions/{agentId}` → `getOne()`。
@@ -755,29 +763,11 @@ digraph PermMgmt {
 
 这 5 个钩子也是可观测性的接入点：`OtelTracingMiddleware` 挂在 `onAgent` / `onModelCall` / `onActing` 上，把 agent / 模型 / 工具三段包成符合 GenAI semantic conventions 的 OpenTelemetry span；其机制与事件流、JSONL 导出一并收在 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
 
-### Built-in Middleware
-
-**core 两个**：`FinalAnswerFilterMiddleware`（最终答复过滤）、`TaskReminderMiddleware`（任务提醒）。
-
-**harness 二十个**（`agentscope-harness/.../middleware/`，按职责分组）：
-
-| 分组 | 类 |
-| :--- | :--- |
-| 上下文与压缩 | `CompactionMiddleware`（onReasoning，阈值超限时 5 步压缩）、`ToolResultEvictionMiddleware`（超大工具结果卸载到文件系统）、`WorkspaceContextMiddleware`（onSystemPrompt 注入 AGENTS.md / MEMORY.md / knowledge） |
-| 记忆 | `MemoryFlushMiddleware`（onAgent 的 doOnComplete，fire-and-forget 抽取事实）、`MemoryMaintenanceMiddleware`（周期维护：过期日文件归档 + LLM 合并，节流执行） |
-| 技能 | `HarnessSkillMiddleware`（harness 原生技能合成，onSystemPrompt 渲染 `<available_skills>`）、`SkillUsageMiddleware`（ SkillBox 技能调用计数，只记 `created_by="agent"`/`"agent-draft"`）、`SkillCuratorMiddleware`（call 结束后调度 curator，单线程守护Executor，不阻塞 agent loop）、`DynamicSkillMiddleware`（core 侧 legacy，已被 HarnessSkillMiddleware 取代） |
-| 子 Agent 与团队 | `SubagentsMiddleware`（默认模式造 `AgentSpawnTool` + `DefaultAgentManager`；session 模式注入外部 `SessionsTool` 替换之）、`DynamicSubagentsMiddleware`（每轮推理重新解析子 agent 集合，两层加载）、`SubagentEntry`、`TeamsMiddleware`（注入 AgentTeams 上下文 + 角色裁剪的 `TeamTool`） |
-| 输入与信箱 | `AtPathExpansionMiddleware`（展开用户消息里的 `@path`，追加 `<attached_file>`）、`InboxMiddleware`（每轮推理前 drain 信箱，以 `HintBlock` 注入并发 `HintBlockEvent`）、`AsyncToolMiddleware`（acting 超时的工具转后台，占位结果 + 完成推送 inbox） |
-| 运行时与沙箱 | `HarnessRuntimeMiddleware`（框架装配标记，`fromAgent(...)` 不复制）、`SandboxLifecycleMiddleware`（每次 call 前后借还沙箱会话、4 分支工作区初始化）、`TranscriptMiddleware`（每次 call 结束持久化 transcript，独立于 memory flush） |
-| 可观测 | `AgentTraceMiddleware`（INFO 摘要 / DEBUG 详单） |
-
-`DynamicSubagentsMiddleware` 的两层加载值得单记（javadoc）：**Layer 1（override）** `filesystem.glob("*.md", "subagents")` + 逐文件 read，后端的 `NamespaceFactory` 透明生效，每个用户看到自己的覆盖；**Layer 2** 继承静态声明。
-
-中间件要动态注册工具时，必须用 `Agent.getToolkit()` 拿**运行时 toolkit**（`Agent.java:101-113` javadoc 原文提醒：agents may deep-copy the toolkit during construction，build 时捕获的引用可能不是 agent 实际用的那个）。
+> 内置中间件不在这里列：core 两个、harness 18 个实现的完整分组清单，以及「20 个类无一覆写 `order()`、层序只由 `build()` 的 append 先后决定」这条证伪，统一由 [Middleware 分册 Built-in Middleware 段](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 维护；真实层序见 [HarnessAgent 分册的装配表](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)。
 
 ## Plan Mode
 
-`PlanModeContextState`（`state/PlanModeContextState.java:37-40`）只有两个字段，但存放位置是关键：
+`PlanModeContextState`（`state/PlanModeContextState.java`）只有两个字段，但存放位置是关键：
 
 ```java
 private boolean planActive;
@@ -811,7 +801,7 @@ MCP（Model Context Protocol）让 AgentScope 把**远程 / 外部**工具当成
 
 默认请求超时 120s、初始化超时 30s；`protocolVersions("2024-11-05","2025-03-26")` 可覆盖协议版本；`propagateMeta` 默认 true（见下）。`buildAsync()` / `buildSync()` 分别产出 `McpAsyncClientWrapper` / `McpSyncClientWrapper`。
 
-**注册是异步握手**（`McpClientManager.registerMcpClient`，`tool/McpClientManager.java:222-382`）：`initialize()`（握手 + 列出工具）→ `listTools()` → 按 `enableTools`/`disableTools` 过滤（`enable` 优先于 `disable`）→ 对每个远程工具 `new McpTool(...)` 并经 `registrationCallback.registerAgentToolWithMcpClient` 注册进 registry + 组。注意这与 `Toolkit.registration().tool(pojo)` 的**同步**注册形成对比：MCP 注册返回 `Mono<Void>`，必须在 `registerMcpClient` 上 `.block()` 或订阅后才能用——这是「本地 vs 远程」在注册时序上的第一处差异。
+**注册是异步握手**（`McpClientManager.registerMcpClient`，`tool/McpClientManager.java`）：`initialize()`（握手 + 列出工具）→ `listTools()` → 按 `enableTools`/`disableTools` 过滤（`enable` 优先于 `disable`）→ 对每个远程工具 `new McpTool(...)` 并经 `registrationCallback.registerAgentToolWithMcpClient` 注册进 registry + 组。注意这与 `Toolkit.registration().tool(pojo)` 的**同步**注册形成对比：MCP 注册返回 `Mono<Void>`，必须在 `registerMcpClient` 上 `.block()` 或订阅后才能用——这是「本地 vs 远程」在注册时序上的第一处差异。
 
 **失败处理**：注册中途失败（如远程不可用、per-tool `propagateMeta` override 不匹配任何真实工具）时，best-effort `close()` 已 initialize 的 client（对 StdIO 尤其重要——它拥有 spawn 的子进程，不清理会泄漏），但**不掩盖原始 error**。per-tool override 若指向一个未实际注册的工具 → 抛 `IllegalArgumentException`（fail-loud，避免「想静默关闭某工具 meta 却因名字拼错而悄悄失效」）。
 
@@ -831,7 +821,7 @@ MCP（Model Context Protocol）让 AgentScope 把**远程 / 外部**工具当成
 
 ### Content Mapping (McpContentConverter)
 
-`McpContentConverter.convertCallToolResult`（`tool/mcp/McpContentConverter.java:57-72`）把 MCP `CallToolResult` 翻成 AgentScope `ToolResultBlock`，并处理 `isError`：
+`McpContentConverter.convertCallToolResult`（`tool/mcp/McpContentConverter.java`）把 MCP `CallToolResult` 翻成 AgentScope `ToolResultBlock`，并处理 `isError`：
 
 | MCP Content | → AgentScope | 说明 |
 | :--- | :--- | :--- |
@@ -852,6 +842,7 @@ MCP（Model Context Protocol）让 AgentScope 把**远程 / 外部**工具当成
 - [主笔记](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)
 - [智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)
 - [上下文分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md)
+- [检索分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/RAG.md)：`retrieve_knowledge` 是 RAG 的 AGENTIC 模式落点
 - [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
 - [AgentScope（Python 版）](/docs/CS/AI/LLM/Agent/Product/AgentScope/AgentScope.md)
 

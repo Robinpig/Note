@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="400" viewBox="0 0 680 400" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>突发怎么把池撑起来，又怎么收回去</title>
+  <text x="34" y="32" font-size="15" fill="#1e1e1e" font-weight="600">突发怎么把池撑起来，又怎么收回去</text>
+  <text x="34" y="52" font-size="10.5" fill="#495057">扩容跟着任务一条条发生，收缩跟着空闲时间发生</text>
+
+  <line x1="84" y1="80" x2="84" y2="304" stroke="#1e1e1e" stroke-width="1.6"/>
+  <line x1="84" y1="304" x2="636" y2="304" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="34" y="84" font-size="9.4" fill="#566270">线程数</text>
+  <text x="608" y="324" font-size="9.4" fill="#566270">时间 →</text>
+
+  <line x1="84" y1="248" x2="636" y2="248" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="90" y="242" font-size="9.4" fill="#2B4674">minSpareThreads = 10（核心线程，永不回收）</text>
+
+  <polyline points="88,248 148,248 156,206 170,206 180,176 194,176 204,142 240,142 300,142 344,156 392,186 448,216 500,236 548,248 632,248"
+            fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="204" cy="142" r="4.5" fill="#f59e0b" stroke="#1e1e1e" stroke-width="1.4"/>
+
+  <text x="212" y="130" font-size="9.6" fill="#1e1e1e">30 个并发 → 池长到 30 条</text>
+
+  <line x1="470" y1="210" x2="470" y2="196" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="478" y="204" font-size="9.2" fill="#566270">每条空闲满 60s 退出</text>
+
+  <text x="560" y="268" font-size="9.2" fill="#2B4674">回落不改核心数</text>
+
+  <text x="34" y="342" font-size="9.6" fill="#1e1e1e">扩容判据：submittedCount &gt; poolSize 且 poolSize &lt; maxThreads → offer() 返回 false → addWorker()</text>
+  <text x="34" y="360" font-size="9.6" fill="#1e1e1e">扩容粒度：一条任务一条线程，随突发铺开，不会一次性建满 maxThreads</text>
+  <text x="34" y="378" font-size="9.6" fill="#1e1e1e">收缩判据：workerCount &gt; corePoolSize → 用 poll(keepAlive) 等活，超时即退出</text>
+</svg>

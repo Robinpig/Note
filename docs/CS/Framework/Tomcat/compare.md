@@ -88,7 +88,7 @@ Java 三大 Web 容器（Tomcat / Jetty / Undertow）的对比资料绝大多数
 | 连接模型 | master + N 个 worker，事件循环里一个线程管上千连接 | 1 个 Acceptor + 1 个 Poller + worker 池（`maxThreads` 200）+ `LimitLatch`（8192） |
 | 一次阻塞调用的代价 | 卡住该 worker 的整个事件循环 | 只卡住一个 worker 线程，池满才排队 |
 | 静态文件 | `sendfile on` 零拷贝，不经过任何应用代码 | `DefaultServlet` 的 `sendfileSize`（48KB）门限，被 filter 包装过就静默退化成 `copy()` |
-| 动态内容 | 只能反代：`proxy_pass` / `fastcgi_pass` | 自己执行 Servlet，对外用 HTTP 或 AJP connector |
+| 动态内容 | 只能反代：`proxy_pass` / `fastcgi_pass` | 自己执行 Servlet，对外用 HTTP 或 [AJP](/docs/CS/Framework/Tomcat/AJP.md) connector |
 | 会话粘滞 | `upstream` 的 `ip_hash` / `hash $cookie_JSESSIONID` | `jvmRoute` 后缀 + `JvmRouteBinderValve`，或干脆做 Cluster 复制 |
 | 限流 | `limit_req`（速率）/ `limit_conn`（并发） | `SemaphoreValve`、`maxConnections`、`maxThreads` |
 | 请求体上限 | `client_max_body_size`（默认 1m，超了直接 413） | `maxPostSize`、`maxSwallowSize`（默认 2MB，超了断连接） |

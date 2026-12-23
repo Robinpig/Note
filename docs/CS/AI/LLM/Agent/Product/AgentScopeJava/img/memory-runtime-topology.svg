@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>记忆运行拓扑 · 一次 call 之后的三条后台支线</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">记忆运行拓扑 · 一次 call 收尾后的三条后台支线</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">flush / maintenance / transcript 各写各的文件，靠队列、节流闸门与 in-flight 计数互不踩踏</text>
+
+  <rect x="40" y="58" width="800" height="44" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cpRoot"><rect x="40" y="58" width="800" height="44" rx="11"/></clipPath>
+  <rect x="40.8" y="58" width="3.6" height="44" fill="#3E82F7" opacity="0.85" clip-path="url(#cpRoot)"/>
+  <text x="56" y="76" font-size="10.6" fill="#1F2A3A" font-weight="600">agent 流结束 · onAgent 上收到 onComplete 信号</text>
+  <text x="56" y="92" font-size="9.2" fill="#566270">三条支线都在完成信号之后 fire-and-forget：主链路不等待；后台任务切到 boundedElastic 并回放 contextView，便于日志与 trace 关联</text>
+
+  <rect x="40" y="118" width="560" height="104" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cpA"><rect x="40" y="118" width="560" height="104" rx="11"/></clipPath>
+  <rect x="40.8" y="118" width="3.6" height="104" fill="#93A5BE" clip-path="url(#cpA)"/>
+  <text x="56" y="139" font-size="10.8" fill="#1F2A3A" font-weight="600">① Flush — 抽取事实，追加进日账</text>
+  <text x="584" y="139" font-size="8.8" fill="#495057" text-anchor="end">派发时排队，执行时才读 context</text>
+
+  <rect x="56" y="150" width="158" height="46" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="66" y="167" font-size="9.8" fill="#1F2A3A" font-weight="600">scheduleFlush()</text>
+  <text x="66" y="180" font-size="8.8" fill="#566270">同 key 至多 1 个在飞</text>
+  <text x="66" y="191" font-size="8.8" fill="#566270">同会话排队任务被覆盖</text>
+
+  <path d="M214 173 H220" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="222" y="150" width="158" height="46" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="232" y="167" font-size="9.8" fill="#1F2A3A" font-weight="600">flushMemories()</text>
+  <text x="232" y="180" font-size="8.8" fill="#566270">输入 = context 快照</text>
+  <text x="232" y="191" font-size="8.8" fill="#566270">+ MEMORY.md 做去重上下文</text>
+
+  <path d="M380 173 H386" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="388" y="150" width="196" height="46" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="398" y="167" font-size="9.8" fill="#1F2A3A" font-weight="600">append 今日日账（append-only）</text>
+  <text x="398" y="180" font-size="8.8" fill="#566270">## Memory Flush — &lt;ISO instant&gt;</text>
+  <text x="398" y="191" font-size="8.8" fill="#566270">空白或 NO_REPLY 不写盘</text>
+
+  <text x="56" y="214" font-size="8.8" fill="#566270">工具渲染截断：tool_call input 500 字符、tool_result 1000 字符 + “...(truncated)”——与 session transcript 共用同一套常量</text>
+
+  <rect x="40" y="230" width="560" height="152" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cpB"><rect x="40" y="230" width="560" height="152" rx="11"/></clipPath>
+  <rect x="40.8" y="230" width="3.6" height="152" fill="#F5C99B" clip-path="url(#cpB)"/>
+  <text x="56" y="251" font-size="10.8" fill="#1F2A3A" font-weight="600">② Maintenance — 归档 → 合并 → 剪枝</text>
+  <text x="584" y="251" font-size="8.8" fill="#495057" text-anchor="end">PeriodicGate 抢不到槽就整条短路</text>
+
+  <rect x="56" y="262" width="168" height="68" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="66" y="280" font-size="9.8" fill="#1F2A3A" font-weight="600">expireDailyFiles()</text>
+  <text x="66" y="293" font-size="8.8" fill="#566270">文件名可解析为日期</text>
+  <text x="66" y="304" font-size="8.8" fill="#566270">且早于 now − 90 天</text>
+  <text x="66" y="315" font-size="8.8" fill="#566270">→ memory/archive/（移动）</text>
+
+  <path d="M224 296 H230" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="232" y="262" width="168" height="68" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="242" y="280" font-size="9.8" fill="#1F2A3A" font-weight="600">consolidate()</text>
+  <text x="242" y="293" font-size="8.8" fill="#566270">水位 = runStart，CAS ×5</text>
+  <text x="242" y="304" font-size="8.8" fill="#566270">LLM 重写 MEMORY.md</text>
+  <text x="242" y="315" font-size="8.8" fill="#566270">≤ maxTokens × 4 字符</text>
+
+  <path d="M400 296 H406" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="408" y="262" width="168" height="68" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="418" y="280" font-size="9.8" fill="#1F2A3A" font-weight="600">pruneOldSessions()</text>
+  <text x="418" y="293" font-size="8.8" fill="#566270">*.log.jsonl</text>
+  <text x="418" y="304" font-size="8.8" fill="#566270">mtime 早于 now − 180 天</text>
+  <text x="418" y="315" font-size="8.8" fill="#566270">→ fs.delete</text>
+
+  <text x="56" y="346" font-size="8.8" fill="#566270">三步是 then 链（Mono.fromRunnable → consolidateMemory → prune），全程不 block()；任一步异常只 warn，不打断后续</text>
+  <text x="56" y="362" font-size="8.8" fill="#566270">consolidator == null 时合并自动跳过；抢槽失败时返回 Mono.empty()，派发时占的 in-flight 槽随即释放</text>
+
+  <rect x="40" y="390" width="560" height="104" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cpC"><rect x="40" y="390" width="560" height="104" rx="11"/></clipPath>
+  <rect x="40.8" y="390" width="3.6" height="104" fill="#C7B8E8" clip-path="url(#cpC)"/>
+  <text x="56" y="411" font-size="10.8" fill="#1F2A3A" font-weight="600">③ Transcript — 每个 turn 边界原样留档</text>
+  <text x="584" y="411" font-size="8.8" fill="#495057" text-anchor="end">不抽事实、不做语义处理</text>
+
+  <rect x="56" y="422" width="255" height="46" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="66" y="439" font-size="9.8" fill="#1F2A3A" font-weight="600">SessionTranscriptWriter.appendMessages</text>
+  <text x="66" y="452" font-size="8.8" fill="#566270">tool input 500 / result 1000 截断</text>
+  <text x="66" y="463" font-size="8.8" fill="#566270">块按 text / thinking / image / tool_use 归并</text>
+
+  <path d="M311 445 H317" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="319" y="422" width="256" height="46" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="329" y="439" font-size="9.8" fill="#1F2A3A" font-weight="600">同一批条目写两个文件</text>
+  <text x="329" y="452" font-size="8.8" fill="#566270">&lt;sid&gt;.jsonl = context 视图（会被压缩）</text>
+  <text x="329" y="463" font-size="8.8" fill="#566270">&lt;sid&gt;.log.jsonl = 全量（永不压缩）</text>
+
+  <text x="56" y="486" font-size="8.8" fill="#566270">写入发生在 turn 边界，不阻塞模型调用；压缩只重写 &lt;sid&gt;.jsonl，.log.jsonl 因此始终是唯一完整历史</text>
+
+  <rect x="40" y="506" width="182" height="82" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="528" font-size="9.8" fill="#1F2A3A" font-weight="600">FLUSH_QUEUES</text>
+  <text x="56" y="544" font-size="8.8" fill="#566270">每 key 至多 1 个在飞</text>
+  <text x="56" y="556" font-size="8.8" fill="#566270">同会话任务合并，不丢消息</text>
+  <text x="56" y="572" font-size="8.8" fill="#495057">键 = isolationScope + 身份</text>
+
+  <rect x="229" y="506" width="182" height="82" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="528" font-size="9.8" fill="#1F2A3A" font-weight="600">PeriodicGate</text>
+  <text x="245" y="544" font-size="8.8" fill="#566270">flush / maintenance 前缀独立</text>
+  <text x="245" y="556" font-size="8.8" fill="#566270">各自 30 min 窗口</text>
+  <text x="245" y="572" font-size="8.8" fill="#495057">CAS 抢槽，谁抢到谁跑</text>
+
+  <rect x="418" y="506" width="182" height="82" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="434" y="528" font-size="9.8" fill="#1F2A3A" font-weight="600">MemoryBackgroundTasks</text>
+  <text x="434" y="544" font-size="8.8" fill="#566270">派发即占 in-flight 槽</text>
+  <text x="434" y="556" font-size="8.8" fill="#566270">close() 最多等 5 秒</text>
+  <text x="434" y="572" font-size="8.8" fill="#495057">与镜像 5 秒串行，共约 10 秒</text>
+
+  <path d="M602 250 H612" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="616" y="118" width="224" height="266" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="632" y="139" font-size="10.2" fill="#1F2A3A" font-weight="600">落点：五类文件各有主人</text>
+
+  <text x="632" y="164" font-size="9.2" fill="#1F2A3A" font-weight="600">MEMORY.md</text>
+  <text x="824" y="164" font-size="8.4" fill="#495057" text-anchor="end">覆盖写</text>
+  <text x="632" y="177" font-size="8.4" fill="#495057">← 只有 consolidator 写</text>
+
+  <text x="632" y="200" font-size="9.2" fill="#1F2A3A" font-weight="600">memory/YYYY-MM-DD.md</text>
+  <text x="824" y="200" font-size="8.4" fill="#495057" text-anchor="end">追加</text>
+  <text x="632" y="213" font-size="8.4" fill="#495057">← flush 与 memory_save 追加</text>
+
+  <text x="632" y="236" font-size="9.2" fill="#1F2A3A" font-weight="600">memory/.consolidation_state</text>
+  <text x="824" y="236" font-size="8.4" fill="#495057" text-anchor="end">水位</text>
+  <text x="632" y="249" font-size="8.4" fill="#495057">← store 优先，文件兜底</text>
+
+  <text x="632" y="272" font-size="9.2" fill="#1F2A3A" font-weight="600">memory/archive/*.md</text>
+  <text x="824" y="272" font-size="8.4" fill="#495057" text-anchor="end">冻结</text>
+  <text x="632" y="285" font-size="8.4" fill="#495057">← 归档即不再参与合并</text>
+
+  <text x="632" y="308" font-size="9.2" fill="#1F2A3A" font-weight="600">sessions/&lt;sid&gt;.jsonl</text>
+  <text x="824" y="308" font-size="8.4" fill="#495057" text-anchor="end">上下文视图</text>
+  <text x="632" y="321" font-size="8.4" fill="#495057">← agents/&lt;id&gt;/ 下，压缩后</text>
+
+  <text x="632" y="344" font-size="9.2" fill="#1F2A3A" font-weight="600">sessions/&lt;sid&gt;.log.jsonl</text>
+  <text x="824" y="344" font-size="8.4" fill="#495057" text-anchor="end">全量</text>
+  <text x="632" y="357" font-size="8.4" fill="#495057">← 同目录，append-only</text>
+
+  <rect x="616" y="396" width="224" height="192" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="632" y="417" font-size="10.2" fill="#1F2A3A" font-weight="600">读者：谁在什么时机读</text>
+
+  <text x="632" y="442" font-size="9.2" fill="#1F2A3A" font-weight="600">① 系统提示词注入</text>
+  <text x="632" y="455" font-size="8.4" fill="#495057">MEMORY.md 随每次 call 进 context</text>
+
+  <text x="632" y="478" font-size="9.2" fill="#1F2A3A" font-weight="600">② memory_search / memory_get</text>
+  <text x="632" y="491" font-size="8.4" fill="#495057">MEMORY.md + memory/*.md，纯正则</text>
+
+  <text x="632" y="514" font-size="9.2" fill="#1F2A3A" font-weight="600">③ session_search</text>
+  <text x="632" y="527" font-size="8.4" fill="#495057">sessions/*.jsonl，按 sessionId 过滤</text>
+
+  <text x="632" y="550" font-size="9.2" fill="#1F2A3A" font-weight="600">④ 下一轮 flush 的去重输入</text>
+  <text x="632" y="563" font-size="8.4" fill="#495057">读 MEMORY.md + 今日日账</text>
+
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFEFF"/><stop offset="0.55" stop-color="#F4F8FE"/><stop offset="1" stop-color="#EAF1FA"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/><stop offset="1" stop-color="#3E82F7" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/></pattern>
+    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FAFCFF"/></linearGradient>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E82F7"/><stop offset="1" stop-color="#7FB1FA"/></linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/><stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/><stop offset="1" stop-color="#3E82F7" stop-opacity="0"/></linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/><stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/><stop offset="1" stop-color="#2FA35A" stop-opacity="0"/></linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8893F" stop-opacity="0.95"/><stop offset="0.55" stop-color="#C8893F" stop-opacity="0.5"/><stop offset="1" stop-color="#C8893F" stop-opacity="0"/></linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/></filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+</svg>

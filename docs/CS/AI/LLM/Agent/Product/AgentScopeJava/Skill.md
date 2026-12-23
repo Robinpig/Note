@@ -123,15 +123,15 @@ description: 当用户需要代码评审、风格反馈或 PR 审核时使用。
 
 ### Model And Parsing
 
-`AgentSkill`（`core/.../skill/AgentSkill.java:68`）是技能的内存模型，五个字段：`metadata`（必含 `name` + `description`）、`skillContent`（指令正文）、`resources`（`Map<path,content>` 附属文件）、`source`（来源标识）、`originDir`（可选磁盘源目录，用于 `<files-root>` 与磁盘回退）。`getSkillId()` 返回 `name + "_" + source`（如 `code-reviewer_workspace-namespaced`，正是 `load_skill_through_path` 与 `<skill-id>` 使用的 id）。
+`AgentSkill`（`core/.../skill/AgentSkill.java`）是技能的内存模型，五个字段：`metadata`（必含 `name` + `description`）、`skillContent`（指令正文）、`resources`（`Map<path,content>` 附属文件）、`source`（来源标识）、`originDir`（可选磁盘源目录，用于 `<files-root>` 与磁盘回退）。`getSkillId()` 返回 `name + "_" + source`（如 `code-reviewer_workspace-namespaced`，正是 `load_skill_through_path` 与 `<skill-id>` 使用的 id）。
 
-`SKILL.md` 由 `MarkdownSkillParser`（`core/.../skill/util/MarkdownSkillParser.java:68`）解析：正则抽 `---` frontmatter，YAML 用 SnakeYAML `SafeConstructor`（带 `FRONTMATTER_CODE_POINT_LIMIT = 16_384` 上限 + 嵌套深度上限）解析，解析失败回退到逐行简单 `key: value` 提取（只取标量，跳过列表 / 块标量）；`normalizeMetadataValue` 把容器规整成稳定的 `Map<String,Object>` / `List<Object>` 树，便于后续 XML 渲染。`generate(metadata, content)` 则把模型**还原成完整 `SKILL.md`（frontmatter + 正文）**——`SkillLoadTool` 加载 `SKILL.md` 时调它，保证 LLM 读到的字节与 `skill_manage(action=patch)` 改的是同一份（旧版只回 body，导致 patch 在 frontmatter 边界附近 `old_string` 匹配失败）。
+`SKILL.md` 由 `MarkdownSkillParser`（`core/.../skill/util/MarkdownSkillParser.java`）解析：正则抽 `---` frontmatter，YAML 用 SnakeYAML `SafeConstructor`（带 `FRONTMATTER_CODE_POINT_LIMIT = 16_384` 上限 + 嵌套深度上限）解析，解析失败回退到逐行简单 `key: value` 提取（只取标量，跳过列表 / 块标量）；`normalizeMetadataValue` 把容器规整成稳定的 `Map<String,Object>` / `List<Object>` 树，便于后续 XML 渲染。`generate(metadata, content)` 则把模型**还原成完整 `SKILL.md`（frontmatter + 正文）**——`SkillLoadTool` 加载 `SKILL.md` 时调它，保证 LLM 读到的字节与 `skill_manage(action=patch)` 改的是同一份（旧版只回 body，导致 patch 在 frontmatter 边界附近 `old_string` 匹配失败）。
 
 ### Loading: Repository → Registry → Catalog
 
-加载落点是 `SkillRegistry`（`core/.../skill/SkillRegistry.java:32`）——一个 `Map<String, AgentSkill>`，6 个方法（register / get / getSkillIds / exists / remove）。它不关心来源：`ClasspathSkillRepository` / `FileSystemSkillRepository` / `RuntimeContextSkillRepository`（core），`GitSkillRepository` / `Mysql` / `Postgres` / `Nacos`（extensions）都实现 `AgentSkillRepository` 接口（`getAllSkills` / `getSkill` / `save` / `delete` / `skillExists` / `getRepositoryInfo` / `getSource` + `isWriteable`），构成「多后端可插拔」的加载来源。
+加载落点是 `SkillRegistry`（`core/.../skill/SkillRegistry.java`）——一个 `Map<String, AgentSkill>`，6 个方法（register / get / getSkillIds / exists / remove）。它不关心来源：`ClasspathSkillRepository` / `FileSystemSkillRepository` / `RuntimeContextSkillRepository`（core），`GitSkillRepository` / `Mysql` / `Postgres` / `Nacos`（extensions）都实现 `AgentSkillRepository` 接口（`getAllSkills` / `getSkill` / `save` / `delete` / `skillExists` / `getRepositoryInfo` / `getSource` + `isWriteable`），构成「多后端可插拔」的加载来源。
 
-合并发生在 `HarnessSkillMiddleware`（`harness/.../middleware/HarnessSkillMiddleware.java:72`）的 `onSystemPrompt` 内 `mergeRepositories`（:349）：按 `repositories` 注册顺序遍历，同名 skill **后者赢**（与「四层组合」概念一致），并记住每个 winning skill 的来源 repo（`RepoBound`），供后续 lazy 资源与物化使用。`frozenSkills` 非空时直接用冻结快照、跳过实时合并（这正是 `disableDynamicSkills()` 的落点）。
+合并发生在 `HarnessSkillMiddleware`（`harness/.../middleware/HarnessSkillMiddleware.java`）的 `onSystemPrompt` 内 `mergeRepositories`：按 `repositories` 注册顺序遍历，同名 skill **后者赢**（与「四层组合」概念一致），并记住每个 winning skill 的来源 repo（`RepoBound`），供后续 lazy 资源与物化使用。`frozenSkills` 非空时直接用冻结快照、跳过实时合并（这正是 `disableDynamicSkills()` 的落点）。
 
 ### Rendering: Catalog → `<available_skills>`
 
@@ -142,17 +142,17 @@ description: 当用户需要代码评审、风格反馈或 PR 审核时使用。
 3. `stager.stage(enabled, sourceNamespaces, scopeKeyFor(ctx))` —— 即 [MarketplaceStager 物化](#marketplacestager-and-files-root)（`<files-root>` 那一步）；
 4. 每个 skill 包成 `HarnessSkillEntry`（skill + `lazyResources` + `filesRoot`），`SkillCatalog.of(entries)` 成**不可变**目录；
 5. `runtime.install(catalog, ctx, toolkit)` —— **把 catalog 存进 `RuntimeContext`**（不是共享 runtime），并幂等注册 `load_skill_through_path` 工具为 **ungrouped**（不受 active-group 列表影响，老 session 也能用）；
-6. `runtime.renderPrompt(...)` → `SkillPromptBuilder.render`（`SkillPromptBuilder.java:120`）拼 `<available_skills>` 块，且**仅当至少一个 visible skill 有 `filesRoot` 时才追加 code-execution 指令**（否则会误导 LLM 以为有 shell 可用）。
+6. `runtime.renderPrompt(...)` → `SkillPromptBuilder.render`（`SkillPromptBuilder.java`）拼 `<available_skills>` 块，且**仅当至少一个 visible skill 有 `filesRoot` 时才追加 code-execution 指令**（否则会误导 LLM 以为有 shell 可用）。
 
-`SkillCatalog`（`harness/.../runtime/SkillCatalog.java:30`）就是 `Map<String, HarnessSkillEntry>` 的不可变包装——**每次 call 一个快照**。
+`SkillCatalog`（`harness/.../runtime/SkillCatalog.java`）就是 `Map<String, HarnessSkillEntry>` 的不可变包装——**每次 call 一个快照**。
 
 ### Usage: Runtime Load (`load_skill_through_path`)
 
-agent 决定用某 skill 后调内置工具 `load_skill_through_path(skillId, path)`，真实实现是 `SkillLoadTool`（`harness/.../runtime/SkillLoadTool.java:54`）的 `callAsync`（:156）：
+agent 决定用某 skill 后调内置工具 `load_skill_through_path(skillId, path)`，真实实现是 `SkillLoadTool`（`harness/.../runtime/SkillLoadTool.java`）的 `callAsync`：
 
 - 从 `param.getRuntimeContext()` 取 catalog（`catalogFor`，:187）——**授权边界**：只能加载本 call 可见的 skill，被过滤掉的即便别的 session 暴露也加载不到，并发 session 互不污染；
 - `catalog.get(skillId)` 找 entry；
-- `loadOne`（:195）四级查找，越靠后越「重」：
+- `loadOne` 四级查找，越靠后越「重」：
   1. `path == "SKILL.md"` → 返回完整 markdown（用 `MarkdownSkillParser.generate` 重建，含 frontmatter）；
   2. 内存 `resources` 命中 → 直接返回；
   3. `lazyResources.read(path)` 回退磁盘（`WorkspaceSkillRepository` 等 `LazyResourceCapable` 源，按 per-user namespace + 沙箱路由）；
@@ -187,8 +187,8 @@ digraph SkillLoad {
 
 AgentScope-Java 的 skill 加载**不是单一实现**，而是**按「是否使用 harness 层」分层并存的两套机制**——这点最容易被误读成「框架有两套互相打架的加载器」。事实是它们服务不同场景，互不竞争：
 
-- **Harness 轨**（上一节 `Skill Loading And Usage` 描述的）：`HarnessAgent`（`implements Agent`，**不继承** `ReActAgent`）在 build（`HarnessAgent.java:2900`）装配 `HarnessSkillMiddleware`，走 `SkillRuntime` + 不可变 `SkillCatalog` + scope-key 隔离 + 物化 + 沙箱投影，加载工具是 `SkillLoadTool`（`load_skill_through_path`）。
-- **Core 轨**：裸 `ReActAgent`（core 层，不依赖 harness）走 `DynamicSkillMiddleware`（`ReActAgent.build():5585` 引用）+ `SkillBox`，把 `SkillBox` 直接存进 `RuntimeContext`，加载工具是 `SkillBox.registerSkillLoadTool` 形态。
+- **Harness 轨**（上一节 `Skill Loading And Usage` 描述的）：`HarnessAgent`（`implements Agent`，**不继承** `ReActAgent`）在 build（`HarnessAgent.java`）装配 `HarnessSkillMiddleware`，走 `SkillRuntime` + 不可变 `SkillCatalog` + scope-key 隔离 + 物化 + 沙箱投影，加载工具是 `SkillLoadTool`（`load_skill_through_path`）。
+- **Core 轨**：裸 `ReActAgent`（core 层，不依赖 harness）走 `DynamicSkillMiddleware`（`ReActAgent.build()` 引用）+ `SkillBox`，把 `SkillBox` 直接存进 `RuntimeContext`，加载工具是 `SkillBox.registerSkillLoadTool` 形态。
 
 两套**都把「per-call 授权视图」存进 `RuntimeContext`**，且都用**内容寻址**（signature / scope key）做隔离与去重；`disableDynamicSkills()` 是跨两轨通用的「build 时合并一次」开关（harness → frozen middleware；core → 跳过每 call 重合并）。
 
@@ -204,7 +204,7 @@ AgentScope-Java 的 skill 加载**不是单一实现**，而是**按「是否使
 
 ### `SkillRegistration`: The Programmatic Four-Layer Composition
 
-概念层的「四层组合（skills / tools / agents / teams）」在**编程式注册**上的真身，是 `SkillBox.SkillRegistration`（`SkillBox.java:286`）——一个 skill 不只是 `SKILL.md` 指令，还能把整包能力注册进 toolkit：
+概念层的「四层组合（skills / tools / agents / teams）」在**编程式注册**上的真身，是 `SkillBox.SkillRegistration`（`SkillBox.java`）——一个 skill 不只是 `SKILL.md` 指令，还能把整包能力注册进 toolkit：
 
 | 注册项 | 方法 | 含义 |
 | :--- | :--- | :--- |
@@ -284,7 +284,7 @@ agent.promoteSkill("notes-taker", "alice")                   // 手动晋升一�
 
 ### Authoring: `SkillManageTool` & `ProposeSkillTool`
 
-`SkillManageTool`（`skill_manage`，`AgentTool`）把六类操作 dispatch 到 `dispatchSync`（`SkillManageTool.java:240`）：
+`SkillManageTool`（`skill_manage`，`AgentTool`）把六类操作 dispatch 到 `dispatchSync`（`SkillManageTool.java`）：
 
 | action | 语义 |
 | :--- | :--- |
@@ -297,19 +297,19 @@ agent.promoteSkill("notes-taker", "alice")                   // 手动晋升一�
 
 **写入落点**：默认写到 `skills/_drafts/<name>/`；`autoPromote=true` 直写 `skills/`；**drafts win on collision**（草稿覆盖同名正式）。
 
-**写后静态安全扫描**（:341 / :422）：每次落盘后跑 `SkillSecurityScanner.scan` → `shouldAllow(TrustLevel.AGENT_CREATED, scan.verdict())`，`DANGEROUS` 时**回滚**到写前内容（`target.writeSkillFile(name, "SKILL.md", previous, ctx)`）——agent 可改后重试，而非被静默吞掉。
+**写后静态安全扫描**：每次落盘后跑 `SkillSecurityScanner.scan` → `shouldAllow(TrustLevel.AGENT_CREATED, scan.verdict())`，`DANGEROUS` 时**回滚**到写前内容（`target.writeSkillFile(name, "SKILL.md", previous, ctx)`）——agent 可改后重试，而非被静默吞掉。
 
-`ProposeSkillTool`（`propose_skill`）是 `SkillManageTool` 的**委托包装**（:48）：接受 `body`（**无 frontmatter，框架自动补**）+ 脚本列表，转成 `create` + `write_file`，免 agent 手撸 YAML frontmatter。
+`ProposeSkillTool`（`propose_skill`）是 `SkillManageTool` 的**委托包装**：接受 `body`（**无 frontmatter，框架自动补**）+ 脚本列表，转成 `create` + `write_file`，免 agent 手撸 YAML frontmatter。
 
 ### Promotion: `SkillPromoter` Five Steps
 
-`SkillPromoter.promote(name, reviewerId, ctx)`（:87）把草稿推成正式 skill，依次五步：
+`SkillPromoter.promote(name, reviewerId, ctx)` 把草稿推成正式 skill，依次五步：
 
-1. `SkillSecurityScanner.scan` 安全扫描（:106）；
-2. `buildCandidate(draft, scan)`（:116）—— 含 `buildScriptPreview` 给 reviewer 看脚本预览；
-3. 过 `SkillPromotionGate.review(candidate, ctx)`（:124）→ sealed `PromotionDecision` 三态；
-4. `workspaceManager.moveSkill(ctx, src, dst)`（:145）移出草稿目录到正式；
-5. sidecar 盖 `promoted_by` + 目标环境（:150），`SkillAuditLog.promoteEntry`（:172）写审计。
+1. `SkillSecurityScanner.scan` 安全扫描；
+2. `buildCandidate(draft, scan)`—— 含 `buildScriptPreview` 给 reviewer 看脚本预览；
+3. 过 `SkillPromotionGate.review(candidate, ctx)` → sealed `PromotionDecision` 三态；
+4. `workspaceManager.moveSkill(ctx, src, dst)` 移出草稿目录到正式；
+5. sidecar 盖 `promoted_by` + 目标环境，`SkillAuditLog.promoteEntry` 写审计。
 
 `SkillPromotionGate`（sealed interface，`review` 返回 `PromotionDecision` permits `Approve` / `Reject` / `Defer`，:49）：
 
@@ -323,9 +323,9 @@ agent.promoteSkill("notes-taker", "alice")                   // 手动晋升一�
 
 ### Lifecycle State Machine
 
-`SkillUsageRecord.State` 枚举（:60）：`DRAFT` → `ACTIVE` → `STALE` → `ARCHIVED`，外加 `pinned=true` 钉住免自动迁移。
+`SkillUsageRecord.State` 枚举：`DRAFT` → `ACTIVE` → `STALE` → `ARCHIVED`，外加 `pinned=true` 钉住免自动迁移。
 
-`SkillCurator.applyAutomaticTransitions`（:193）**只对 `createdBy=="agent"` 且未 `pinned` 的已晋升 skill** 做自动迁移（草稿归 promotion gate 管）：
+`SkillCurator.applyAutomaticTransitions` **只对 `createdBy=="agent"` 且未 `pinned` 的已晋升 skill** 做自动迁移（草稿归 promotion gate 管）：
 
 - `anchor`（latestActivityAt，无则 createdAt）早于 `archiveCutoff`（> `archiveAfterDays`）→ **ARCHIVED**（由 `mainRepo.delete` 非破坏性归档到 `.archive/`，不是真删）；
 - 早于 `staleCutoff`（> `staleAfterDays`）且当前 ACTIVE → **STALE**；
@@ -367,7 +367,7 @@ digraph Lifecycle {
 
 `SkillCuratorState`（`skills/.curator_state.json`，Jackson 注解，:28）：`lastRunAt` / `runCount` / `paused` / `lastRunSummary` / `lastRunDurationSeconds` / `lastReportPath`；`isPaused()` / `setPaused()` 支持**运行时暂停**（程序化 `runCuratorOnce` 绕过 `PeriodicGate` 节流）。
 
-**伞合并（umbrella consolidation）** `runUmbrellaDryRunReport`（:258）：按名字第一段（dash / underscore / dot 分隔）聚类成 *PREFIX CLUSTERS*，生成 Markdown 报告写到 `skills/.curator_reports/<ts>/REPORT.md`，含结构化 YAML（`consolidations: []` / `prunings: []`）。**注意：真正的 LLM 合并尚未实现——当前只是 dry-run 出报告，不实际改技能**（源码注释明确标注为 stub，默认 `DRY_RUN_ONLY`）。
+**伞合并（umbrella consolidation）** `runUmbrellaDryRunReport`：按名字第一段（dash / underscore / dot 分隔）聚类成 *PREFIX CLUSTERS*，生成 Markdown 报告写到 `skills/.curator_reports/<ts>/REPORT.md`，含结构化 YAML（`consolidations: []` / `prunings: []`）。**注意：真正的 LLM 合并尚未实现——当前只是 dry-run 出报告，不实际改技能**（源码注释明确标注为 stub，默认 `DRY_RUN_ONLY`）。
 
 ## SubAgent
 
@@ -548,6 +548,12 @@ chat.sendToSubagent(subagentId, "重点关注 LLM agent").block();
 ## Links
 
 - [AgentScope-Java](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/AgentScopeJava.md)
+- [HarnessAgent 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)
+- [Tool 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)
+- [Workspace 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md)
+- [Sandbox 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Sandbox.md)
+- [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)
+- [团队分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Team.md)：委派的另一种形状——子 Agent 是单向下派，团队是共享看板加邮箱
 
 
 ## References
