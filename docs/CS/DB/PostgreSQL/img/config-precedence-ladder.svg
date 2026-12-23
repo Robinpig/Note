@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="477" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="477" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="540" fill="#FCFBF6"/>
+  <rect width="900" height="540" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">配置值的来源阶梯：后读的覆盖先读的</text>
+  <text x="48" y="60" font-size="11.5" fill="#6C7A88">同一个参数可以有九层来源同时给值，pg_settings.source 会告诉你最终听谁的</text>
+
+  <path d="M196 464 L196 86" fill="none" stroke="#6C7A88" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ar)"/>
+  <text x="188" y="476" font-size="9" fill="#6C7A88" text-anchor="end">低</text>
+  <text x="188" y="92" font-size="9" fill="#6C7A88" text-anchor="end">高</text>
+
+  <text x="60" y="110" font-size="9.5" fill="#6C7A88">内置默认</text>
+  <rect x="210" y="88" width="450" height="32" rx="7" fill="#EDEDE6" stroke="#6C7A88" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="224" y="109" font-size="9.5" fill="#33414F">编译进二进制的值，改不了</text>
+  <text x="676" y="109" font-size="9" fill="#6C7A88">default</text>
+
+  <text x="60" y="152" font-size="9.5" fill="#6C7A88">主配置文件</text>
+  <rect x="210" y="130" width="450" height="32" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224" y="142" font-size="8.8" fill="#33414F">postgresql.conf</text>
+  <text x="224" y="155" font-size="8.8" fill="#6C7A88">include / include_dir 引入的文件按字典序读</text>
+  <text x="676" y="151" font-size="9" fill="#6C7A88">configuration file</text>
+
+  <text x="60" y="194" font-size="9.5" fill="#A2512B">ALTER SYSTEM</text>
+  <rect x="210" y="172" width="450" height="32" rx="7" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="224" y="193" font-size="9.5" fill="#33414F">postgresql.auto.conf，在主配置之后读，所以盖住它</text>
+  <text x="676" y="193" font-size="9" fill="#A2512B">configuration file</text>
+
+  <text x="60" y="236" font-size="9.5" fill="#6C7A88">启动命令行</text>
+  <rect x="210" y="214" width="450" height="32" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224" y="235" font-size="9.5" fill="#33414F">postgres -c name=value</text>
+  <text x="676" y="235" font-size="9" fill="#6C7A88">command line</text>
+
+  <text x="60" y="278" font-size="9.5" fill="#6C7A88">数据库级</text>
+  <rect x="210" y="256" width="450" height="32" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224" y="277" font-size="9.5" fill="#33414F">ALTER DATABASE ... SET，存 pg_db_role_setting</text>
+  <text x="676" y="277" font-size="9" fill="#6C7A88">database</text>
+
+  <text x="60" y="320" font-size="9.5" fill="#3C6E9F">角色级</text>
+  <rect x="210" y="298" width="450" height="32" rx="7" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="224" y="319" font-size="9.5" fill="#33414F">ALTER ROLE ... SET，盖住数据库级，不是反过来</text>
+  <text x="676" y="319" font-size="9" fill="#3C6E9F">user</text>
+
+  <text x="60" y="362" font-size="9.5" fill="#6C7A88">启动包</text>
+  <rect x="210" y="340" width="450" height="32" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224" y="361" font-size="9.5" fill="#33414F">连接串 options=-c name=value，盖住角色级</text>
+  <text x="676" y="361" font-size="9" fill="#6C7A88">client</text>
+
+  <text x="60" y="404" font-size="9.5" fill="#B03A2E">会话 SET</text>
+  <rect x="210" y="382" width="450" height="32" rx="7" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="224" y="403" font-size="9.5" fill="#33414F">SET / set_config()，连接池复用时最容易泄漏的一层</text>
+  <text x="676" y="403" font-size="9" fill="#B03A2E">session</text>
+
+  <text x="60" y="446" font-size="9.5" fill="#6C7A88">事务内</text>
+  <rect x="210" y="424" width="450" height="32" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="224" y="445" font-size="9.5" fill="#33414F">SET LOCAL，只在事务块内有效，出事务即回落</text>
+  <text x="676" y="445" font-size="9" fill="#6C7A88">session</text>
+
+  <path d="M672 92 L672 452" fill="none" stroke="#C7CED6" stroke-width="1" stroke-dasharray="4 5"/>
+  <text x="676" y="76" font-size="9" font-weight="700" fill="#6C7A88">pg_settings.source</text>
+
+  <text x="62" y="500" font-size="9.5" fill="#33414F">两个探针：sourcefile 指出生效的配置文件，sourceline 指出具体哪一行。被 include_dir 拆成十几个文件时，这一列是唯一不用猜的定位手段。</text>
+  <text x="62" y="520" font-size="9.5" fill="#6C7A88">三条方向都不直觉但都能验证：auto.conf 盖 conf、角色级盖数据库级、启动包盖角色级。改完先看 source，再问要不要重启。</text>
+</svg>

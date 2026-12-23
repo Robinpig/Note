@@ -2,13 +2,14 @@
 
 备份不是"复制一份数据"，而是"留下一条能走回去的路"：**基础备份**给出某个时刻的整库镜像，**WAL 归档**给出这个时刻之后的每一步变更，两者合起来才支撑 PITR（Point-in-Time Recovery）。只做前者，只能回到备份结束那一刻；只做后者，没有起点可回放。
 
-所以本篇以恢复为主线：先说清一致性从哪来，再讲全量、增量与归档各自的责任，最后用一次真实恢复把"恢复到指定点"跑通。判断备份是否有效只有一条标准——**能不能恢复出来**，其余都是准备工作。
+本篇以恢复为主线：先说清一致性从哪来、`backup_label` 与 `backup_manifest` 里到底记了什么，再讲全量、增量与归档各自的责任，然后把"恢复到指定点"的每个可观察量（停在哪条 LSN、`inclusive` 差哪一条、时间线怎么分叉）逐条量出来。判断备份是否有效只有一条标准——**能不能恢复出来**，其余都是准备工作。
 
 | 项 | 值 |
 | :--- | :--- |
 | 版本基线 | PostgreSQL 18（实测镜像 `postgres:18`，18.6） |
-| 实测环境 | Docker 容器，`$PGDATA` 默认 `/var/lib/postgresql/18/docker`，归档与备份目录用 bind mount |
-| 核实日期 | 2026-12-21 |
+| 实测环境 | Docker 容器，`$PGDATA` 默认 `/var/lib/postgresql/18/docker`，归档与备份目录用 bind mount；恢复实例用 `pg_ctl` 起在独立目录与端口 |
+| 测试数据 | 4001 行表 + 一次基础备份 + 7 个归档段（含 2 个 `.backup` 标签）+ 5 次不同目标的恢复尝试 |
+| 核实日期 | 2026-12-23 |
 
 ## Backup Matrix
 
@@ -31,6 +32,76 @@
 低层 API 是 `pg_backup_start()` / `pg_backup_stop()`（PG 15 起改名，老资料里的 `pg_start_backup` / `pg_stop_backup` 是旧名）。停止备份后，数据目录里会留下 `backup_label`（起止 WAL 位置与检查点信息）和 `backup_manifest`（逐文件清单，供校验）。
 
 由此得到一条硬约束：**恢复目标必须晚于基础备份的结束点**，不能回到备份进行中的某个时刻——那时文件还在被复制，副本本身不是一致状态。要回到更早，只能退回上一个基础备份再往前滚。
+
+这条约束违反时的报错不会提"备份"，只会说目标没到（实测：先打了恢复点、再去做基础备份，恢复日志里是这几行）：
+
+```text
+LOG:  starting backup recovery with redo LSN 0/3000028, checkpoint LSN 0/3000080, on timeline ID 1
+LOG:  starting point-in-time recovery to "pitr_target"
+LOG:  consistent recovery state reached at 0/3000120
+LOG:  redo done at 0/401C8A8
+FATAL:  recovery ended before configured recovery target was reached
+```
+
+恢复点建在 `0/203E150`、而备份的重放起点是 `0/3000028`——目标落在起点之前，WAL 里根本没有那一段，只能一路回放到归档尽头再报 `FATAL`。**看到这个 FATAL，先核对"目标点 vs `backup_label` 里的 START WAL LOCATION"，而不是怀疑归档缺段。**
+
+### Inside backup_label and backup_manifest
+
+基础备份目录里有两个元数据文件，恢复的全部依据都在里面。`backup_label` 实测内容：
+
+```text
+START WAL LOCATION: 0/3000028 (file 000000010000000000000003)
+CHECKPOINT LOCATION: 0/3000080
+BACKUP METHOD: streamed
+BACKUP FROM: primary
+START TIME: 2026-12-23 07:53:18 UTC
+LABEL: pg_basebackup base backup
+START TIMELINE: 1
+```
+
+它只记**起点**（START WAL LOCATION 是 `pg_backup_start` 的 LSN，CHECKPOINT LOCATION 是这次备份所依赖的 checkpoint 位置）。终点在归档里的 `.backup` 文件里，同名段文件带 `.00000028.backup` 后缀：
+
+```text
+START WAL LOCATION: 0/6000028 (file 000000010000000000000006)
+STOP WAL LOCATION: 0/6000120 (file 000000010000000000000006)
+CHECKPOINT LOCATION: 0/6000080
+BACKUP METHOD: streamed
+BACKUP FROM: primary
+START TIME: 2026-12-23 07:57:38 UTC
+START TIMELINE: 1
+STOP TIME: 2026-12-23 07:57:38 UTC
+STOP TIMELINE: 1
+```
+
+恢复日志里那句 `completed backup recovery with redo LSN 0/6000028 and end LSN 0/6000120` 就是拿这两个文件对出来的：起点来自 `backup_label`，终点来自 `.backup`。所以**这两个文件缺一个，恢复就不知道"备份到哪算完整"**——这也是"`.backup` 必须一起归档"的真正原因。
+
+`backup_manifest` 是 JSON，头尾各截一段：
+
+```json
+{ "PostgreSQL-Backup-Manifest-Version": 2,
+"System-Identifier": 7722404396670308394,
+"Files": [
+{ "Path": "backup_label", "Size": 225, "Last-Modified": "2026-12-23 07:53:18 GMT", "Checksum-Algorithm": "CRC32C", "Checksum": "6f416121" },
+...
+],
+"WAL-Ranges": [
+{ "Timeline": 1, "Start-LSN": "0/3000028", "End-LSN": "0/3000120" }
+],
+"Manifest-Checksum": "4dec85e50e3f08822fe85c4eabcc9636ebe82c3a1403600f9a5b0de31e87d006"}
+```
+
+两个细节值得记住：
+
+- **`WAL-Ranges` 才是"这份备份需要哪些 WAL"的权威答案**。上例只有 `0/3000028 → 0/3000120`（3 个块、24 字节），因为 `-c fast` 在备份开始时就把脏页刷完了、备份期间没有写入。备份期间有写入时，这个区间会长得多——`-Xs` 就是在补这段，`-Xf` 则要求源库把这段 WAL 留住。
+- **每个文件都有独立的 CRC32C**，`Manifest-Checksum` 覆盖整份清单。`pg_verifybackup` 正是按它逐个比对：完好的副本输出 `backup successfully verified`；把 `global/1262` 里改 4 个字节，得到的是 `pg_verifybackup: error: checksum mismatch for file "global/1262"`——**能定位到具体文件**，而不是笼统说"备份坏了"。
+
+<div style="text-align: center;">
+
+![备份区间与时间线分叉](./img/backup-pitr-timeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 备份区间与时间线分叉：基础备份只保证“终点那一秒”是一致的，能回到哪一秒取决于之后归档 WAL 有没有缺口，恢复成功则从目标点岔出一条新时间线，旧线不被覆盖。</p>
 
 ## Logical Backup
 
@@ -106,6 +177,14 @@ pg_combinebackup -o /backup/combined /backup/full1 /backup/inc1
 
 这条链的记账责任在运维侧：PG 本身不记录"哪些备份是谁的基础"，删掉中间某个增量，后面的链就全废。生产上这一步交给 pgBackRest 之类的工具，而不是自己管目录。
 
+<div style="text-align: center;">
+
+![增量备份链](./img/backup-incremental-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 增量备份链：全量交出 manifest，增量只带相对上一环的改动块，最后由 pg_combinebackup 叠成可启动目录；链上少一环，后面的全部作废。</p>
+
 ## WAL Archiving
 
 归档的本质是"把 `pg_wal/` 里写满的段搬走"，段什么时候切、`fsync` 与 `synchronous_commit` 怎么配合，见 [WAL](/docs/CS/DB/PostgreSQL/WAL.md)。这里只关心搬得对不对。
@@ -169,6 +248,29 @@ pg_ctl -D /restore start
 
 `restore_command` 是唯一必填项：它负责把归档里的 WAL 段"取"到 `pg_wal/`。回放走到归档尽头时，日志里出现"找不到文件"是**正常终止**，不是错误——说明能回放的都回放完了。
 
+一次成功恢复的日志是有固定次序的，按它逐行核对比看最终结果可靠：
+
+```text
+cp: cannot stat '/archive/00000002.history': No such file or directory
+LOG:  starting backup recovery with redo LSN 0/6000028, checkpoint LSN 0/6000080, on timeline ID 1
+LOG:  starting point-in-time recovery to "pitr_target2"
+LOG:  restored log file "000000010000000000000006" from archive
+LOG:  completed backup recovery with redo LSN 0/6000028 and end LSN 0/6000120
+LOG:  consistent recovery state reached at 0/6000120
+LOG:  recovery stopping at restore point "pitr_target2", time 2026-12-23 07:57:38.721402+00
+```
+
+四行各管一件事：
+
+| 日志行 | 说明什么 |
+| :--- | :--- |
+| `cannot stat ... 00000002.history` | 首次恢复时找不到更高时间线的历史文件，**无害**；它只是尝试继承上游分支 |
+| `starting backup recovery with redo LSN ... checkpoint LSN ...` | `backup_label` 被读到，起点定了 |
+| `consistent recovery state reached at ...` | 到达第一个一致性点，此后可以对外提供只读查询 |
+| `recovery stopping at restore point ...` | 目标命中；`at` 包含目标记录，`before` 不包含（见下节边界实测） |
+
+`recovery_target_action = 'pause'` 时，此时实例状态是"仍在恢复中但已停在目标点"：`pg_is_in_recovery() = t`、`pg_last_wal_replay_lsn()` 等于目标 LSN、可以连上去查数据但不能写。确认无误再 `SELECT pg_wal_replay_resume()` 让它 promote；实测 resume 之后 `pg_is_in_recovery()` 才变 `f`、`pg_control_checkpoint().timeline_id` 变 `2`。**别把"能查询"当成"已经恢复完"**——pause 状态下它一直在恢复模式里等着。
+
 ### Recovery Targets
 
 | 目标 | 写法 | 典型用途 |
@@ -181,11 +283,37 @@ pg_ctl -D /restore start
 
 配套两个参数：`recovery_target_inclusive`（默认 on，包含目标那条记录）与 `recovery_target_action`（`pause` 停在目标点等人确认 / `promote` 直接转主 / `shutdown` 关库）。演练时用 `pause` 最安全：先查数据，确认无误再 `pg_wal_replay_resume()`；线上抢修要快，用 `promote`。
 
+`inclusive` 到底差哪一条记录，可以精确量出来。先用 `pg_waldump` 找到某次提交的记录位置：
+
+```text
+rmgr: Transaction len (rec/tot):     34/    34, tx:        770, lsn: 0/0702EFF8, prev 0/0702EFB0, desc: COMMIT 2026-12-23 07:57:38.725095 UTC
+```
+
+然后把目标 LSN 设成这条 COMMIT 的起点 `0/0702EFF8`，只改 `inclusive`：
+
+| 配置 | 日志 | 恢复出的行数 |
+| :--- | :--- | :--- |
+| `recovery_target_inclusive = 'off'` | `recovery stopping before WAL location (LSN) "0/702EFF8"` | 4000 |
+| `recovery_target_inclusive = 'on'` | `recovery stopping after WAL location (LSN) "0/702EFF8"` | **4001** |
+
+差的正是那条 COMMIT 对应的一行（`id = 5000`）。反过来，如果目标 LSN 给的是**提交之后**的位置（`0/0702F020`），`off` 也会把这条提交回放进来——**`inclusive` 判的是"记录是否跨过目标 LSN"，不是"事务时间是否早于目标"**，这是最容易设错的一处。
+
 ### Timelines
 
 每次归档恢复完成，PG 都会开一条**新时间线**：`00000001` 是原始历史，恢复到某点后 promote 得到 `00000002`，此后写的 WAL 都带 timeline 2。这样做的好处是"回到过去"不会覆盖原来的 WAL——同一次事故可以反复恢复到不同时间点，每条分支各占一条时间线，靠 `.history` 文件记录分叉点。
 
 默认 `recovery_target_timeline = 'latest'`，即沿着归档里最新的时间线走。只有想回到某条旧分支时才需要显式指定编号。
+
+promote 之后 `pg_wal/` 里实测多出两样东西：
+
+```text
+00000002.history        内容：1	0/701D570	at restore point "pitr_target2"
+000000020000000000000008
+```
+
+`.history` 的格式是"源时间线 → 分叉 LSN → 原因"，原因字符串直接取自恢复目标（`at restore point "..."`、`at recovery target time ...`）。一条记录就能告诉后来的恢复：想走时间线 1 的历史，必须从 `0/701D570` 之前分叉。
+
+**这里有个容易被忽略的坑**：恢复实例通常会把 `archive_mode` 关掉（避免恢复过程往归档里写东西），于是新建的 `00000002.history` 只落在**本地 `pg_wal`**，不会进归档目录——实测恢复完成后 `ls /archive | grep history` 为空。如果之后要拿这条时间线继续做备份/恢复，必须手动把它拷进归档，或者在恢复实例上重新开归档。归档里缺 `.history`，下次跨时间线恢复就会报"找不到该走哪条分支"。
 
 ## Walkthrough: Restore to a Named Point
 
@@ -203,44 +331,58 @@ docker exec -u postgres pgpitr \
   pg_basebackup -h /var/run/postgresql -D /backup/base -Fp -Xs -c fast
 ```
 
-在 `psql` 里造数据、打命名恢复点，再写一段"应丢失"的数据：
+**顺序很关键：先做备份，再造数据、打点**。反过来做就会撞上上一节的 FATAL。
 
-```sql
-CREATE TABLE t(id int, note text);
-INSERT INTO t SELECT g,'before' FROM generate_series(1,1000) g;
-SELECT pg_create_restore_point('pitr_target');   -- 返回 0/403E0B0
-INSERT INTO t SELECT g,'after'  FROM generate_series(1001,2000) g;
-SELECT pg_switch_wal();                          -- 切段，把 WAL 推进归档
+```bash
+# 1) 基础备份（此刻表里已有前 1000 行）
+docker exec -u postgres pgpitr \
+  pg_basebackup -h /var/run/postgresql -D /backup/base2 -Fp -Xs -c fast
 ```
 
-停库、还原备份、放 `recovery.signal`、写好 `restore_command` 与 `recovery_target_name` 后启动，逐条查到的结果：
+```sql
+-- 2) 备份之后：造数据 → 打命名点 → 再写一批"应丢失"的数据
+INSERT INTO t SELECT g,'second_before' FROM generate_series(2001,3000) g;
+SELECT pg_create_restore_point('pitr_target2');   -- 返回 0/701D570
+INSERT INTO t SELECT g,'after'  FROM generate_series(3001,4000) g;
+INSERT INTO t VALUES (5000,'boundary');
+SELECT pg_current_wal_lsn();                      -- 0/702F020
+SELECT pg_switch_wal();                           -- 切段，把 WAL 推进归档
+```
+
+还原备份、放 `recovery.signal`、写好 `restore_command` 与 `recovery_target_name`（`recovery_target_action = 'pause'`）后启动，逐条查到的结果：
 
 ```text
-0/403E0B0                       -- pg_create_restore_point() 返回值：命名点在 WAL 里的位置
-2000                            -- 停库前 count(*)，其中 1000 行是 after
+0/701D570                       -- pg_create_restore_point() 返回值：命名点在 WAL 里的位置
+4001                            -- 停库前 count(*)：2000 行 second_before + 1000 行 after + 1 行 boundary
 
-# 恢复实例启动后：
-f                               -- pg_is_in_recovery()，已按 recovery_target_action 完成 promote
-1000                            -- count(*)，after 那 1000 行没有回来
-before                          -- SELECT DISTINCT note
-t|0/403E0B0                     -- pg_last_wal_replay_lsn() = 目标 LSN
+# 恢复实例启动后（pause 状态）：
+t                               -- pg_is_in_recovery()：还在恢复模式，能查不能写
+0/701D570                       -- pg_last_wal_replay_lsn()，与命名点完全相等
+3000                            -- count(*)：after 与 boundary 都没回来
+second_before                   -- SELECT DISTINCT note
+
+# SELECT pg_wal_replay_resume() 之后：
+f                               -- pg_is_in_recovery()
 2                               -- pg_control_checkpoint().timeline_id
 ```
 
 三个可以直接观察到的结论：
 
-- 回放**恰好停在**命名点：`pg_last_wal_replay_lsn()` 与 `pg_create_restore_point()` 返回的 LSN 完全相等，多一条记录都没回放。
-- promote 之后时间线从 1 变成 2，`pg_wal/` 里出现 `00000002.history` 与新的 `00000002...` 段文件——旧时间线的 WAL 一段没被覆盖。
-- 归档目录里除了段文件，还有 `.00000028.backup` 标签文件；恢复时 PG 靠它确认"这个基础备份的 WAL 是完整的一套"。
+- 回放**恰好停在**命名点：`pg_last_wal_replay_lsn()` 与 `pg_create_restore_point()` 返回的 LSN 完全相等，多一条记录都没回放；日志对应 `recovery stopping at restore point "pitr_target2"`。
+- `pause` 与 `promote` 的差别不在"能不能查"，而在"要不要人确认"：pause 下实例仍是 `in_recovery = t`、可查询不可写，`pg_wal_replay_resume()` 之后才变主、时间线才从 1 变成 2。
+- 归档目录里除了段文件，还有 `.00000028.backup` 标签文件；恢复时 PG 靠它确认"这个基础备份的 WAL 是完整的一套"（日志里的 `end LSN` 就取自它）。
 
 ## Verification and Drills
 
 | 手段 | 命令 | 能发现什么 |
 | :--- | :--- | :--- |
-| 备份完整性 | `pg_verifybackup /backup/base` | 文件缺失、大小不符、校验和不匹配 |
+| 备份完整性 | `pg_verifybackup /backup/base` | 文件缺失、大小不符、CRC32C 不匹配（报具体路径） |
+| 只验文件不验 WAL | `pg_verifybackup -n /backup/base` | 跳过 WAL 解析；默认它会去解析 `WAL-Ranges` 对应的段 |
 | 归档连续性 | 比对 `pg_stat_archiver` 与 `pg_wal` 段号 | 归档断链（缺口会在恢复时才暴露） |
 | 恢复演练 | 还原到临时实例 + `recovery_target_action=pause` | 恢复步骤、权限、目录、信号文件是否都对 |
 | 数据核对 | 恢复后跑业务校验 SQL / 行数比对 | "恢复成功"但数据不对（恢复到错误的点） |
+
+`pg_verifybackup` 的三个开关值得记清，它并不是"只看文件"：默认会按 manifest 的 `WAL-Ranges` 去解析对应 WAL 段（`-n` / `--no-parse-wal` 才跳过），`-s` / `--skip-checksums` 跳过逐文件校验和，`-w` / `--wal-directory` 指定 WAL 所在目录（WAL 不在备份目录时要给）。给错目录、缺段，它会在"文件都对"之后单独报 WAL 的问题——这两类失败要分开看。
 
 RPO / RTO 的粗口径：
 
@@ -258,12 +400,14 @@ RPO / RTO 的粗口径：
 | 现象 | 原因 | 处理 |
 | :--- | :--- | :--- |
 | 恢复卡在 `restore_command` 反复失败 | 归档缺段或路径不对 | 核对段号连续性；先用 `pg_waldump` 看能否读到目标记录 |
-| 报"目标时间早于备份结束" | 目标点落在基础备份进行中 | 换更早的基础备份，或改目标点 |
-| 启动后直接进只读、永远不 promote | 放的是 `standby.signal` | 换成 `recovery.signal` |
+| 报 `FATAL: recovery ended before configured recovery target was reached` | 目标点早于 `backup_label` 的 START WAL LOCATION（恢复点建在备份之前） | 换更早的基础备份，或把恢复点建在备份之后 |
+| 报"目标时间早于备份结束" | 目标点落在基础备份进行中 | 同上 |
+| 启动后直接进只读、永远不 promote | 放的是 `standby.signal`，或 `recovery_target_action = 'pause'` 没人 resume | 换成 `recovery.signal`；或 `SELECT pg_wal_replay_resume()` |
 | 备库上做基础备份卡住不返回 | 备库 `archive_mode` 不是 `always` | 改 `always` 后重做 |
-| 跨时间线恢复失败 | 归档里缺 `.history` | 把历史文件一并归档，且不要手工清理 |
+| 跨时间线恢复失败 | 归档里缺 `.history`（恢复实例常关着 `archive_mode`，历史文件只落在本地 `pg_wal`） | 把历史文件拷进归档，且不要手工清理 |
 | 恢复后计划全错、慢查询暴增 | 没有统计信息 | 恢复后 `ANALYZE`，必要时先 `VACUUM ANALYZE` |
 | 备份能跑但恢复出来是旧数据 | 只备份了数据目录，没归档 WAL | 补归档链路，或接受"只能回到备份时刻" |
+| `inclusive=off` 却没排除掉那笔事务 | 目标 LSN 给到了提交记录**之后**；`inclusive` 判的是记录是否跨过 LSN | 用 `pg_waldump` 取 COMMIT 记录的起始 LSN 再设目标 |
 
 ## Links
 
@@ -278,4 +422,6 @@ RPO / RTO 的粗口径：
 2. [PostgreSQL 官方文档: pg_basebackup](https://www.postgresql.org/docs/18/app-pgbasebackup.html)
 3. [PostgreSQL 官方文档: pg_combinebackup](https://www.postgresql.org/docs/18/app-pgcombinebackup.html)
 4. [PostgreSQL 官方文档: pg_verifybackup](https://www.postgresql.org/docs/18/app-pgverifybackup.html)
-5. [pgBackRest](https://pgbackrest.org/)
+5. [PostgreSQL 官方文档: Recovery Target 参数族](https://www.postgresql.org/docs/18/runtime-config-wal.html#RUNTIME-CONFIG-WAL-RECOVERY-TARGET)
+6. [PostgreSQL 官方文档: pg_waldump（按 LSN 定位提交记录）](https://www.postgresql.org/docs/18/pgwaldump.html)
+7. [pgBackRest](https://pgbackrest.org/)

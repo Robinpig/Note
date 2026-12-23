@@ -211,6 +211,14 @@ SELECT pg_current_snapshot()::text;   -- 776:776:
 - **为什么线性扫**：`xip` 是有序的但规模通常很小（几十个），SIMD 一次比 4~8 个，比走分支预测不友好的二分更快。
 - **子事务溢出**：每个进行中的顶层事务还要把它的子事务 xid 塞进 `subxip`。塞不下时（`suboverflowed = true`）就退化成"把 xid 上溯到顶层事务"（`SubTransGetTopmostTransaction`，读 `pg_subtrans`），再只查 `xip`。代价是每次判定多一次 SLRU 读——这正是"子事务极多"会拖慢整个库可见性判定的原因。
 
+<div style="text-align: center;">
+
+![版本链与快照](./img/mvcc-version-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 版本链与快照：UPDATE 只给旧行填上 t_xmax 再追写新行，两个版本靠 t_xmin、t_xmax 的提交状态与快照区间判可见，旧行要等再没有快照能看见它才允许 VACUUM 回收。</p>
+
 ## Visibility: The Full Decision Path
 
 判定入口全部在 `src/backend/access/heap/heapam_visibility.c`（历史上在 `tqual.c`），按调用场景分九支：

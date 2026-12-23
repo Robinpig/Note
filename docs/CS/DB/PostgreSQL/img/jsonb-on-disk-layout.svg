@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="369" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="173" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="540" fill="#FCFBF6"/>
+  <rect width="1000" height="540" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">jsonb 的布局：JEntry 成块放前面，内容放在后面</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一段定长的"目录"加一段变长的"内容"，目录与内容不相邻，这是它能二分又能压缩的前提</text>
+
+  <rect x="60" y="92" width="80" height="78" fill="#EDEDE6" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="100" y="126" font-size="9" fill="#22303C" text-anchor="middle">varlena</text>
+  <text x="100" y="142" font-size="9" fill="#6C7A88" text-anchor="middle">4 B</text>
+
+  <rect x="140" y="92" width="150" height="78" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="215" y="118" font-size="9.2" fill="#22303C" text-anchor="middle">container header</text>
+  <text x="215" y="136" font-size="8.6" fill="#6C7A88" text-anchor="middle">28 位孩子数</text>
+  <text x="215" y="152" font-size="8.6" fill="#A2512B" text-anchor="middle">高 4 位：OBJECT / ARRAY / SCALAR</text>
+
+  <rect x="290" y="92" width="330" height="78" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="302" y="104" width="34" height="24" fill="#FFFFFF" stroke="#8A97A4"/><text x="319" y="120" font-size="8" fill="#22303C" text-anchor="middle">JE 0</text>
+  <rect x="342" y="104" width="34" height="24" fill="#FFFFFF" stroke="#8A97A4"/><text x="359" y="120" font-size="8" fill="#22303C" text-anchor="middle">JE 1</text>
+  <rect x="382" y="104" width="34" height="24" fill="#FFFFFF" stroke="#8A97A4"/><text x="399" y="120" font-size="8" fill="#22303C" text-anchor="middle">JE 2</text>
+  <rect x="422" y="104" width="34" height="24" fill="#FFFFFF" stroke="#8A97A4"/><text x="439" y="120" font-size="8" fill="#22303C" text-anchor="middle">JE 3</text>
+  <text x="472" y="120" font-size="9" fill="#6C7A88">… 每个孩子 4 B</text>
+  <text x="302" y="150" font-size="8.6" fill="#3C6E9F">低 28 位：长度，或"结束位置+1"的绝对偏移</text>
+  <text x="302" y="164" font-size="8.6" fill="#3C6E9F">高 4 位：类型标记 + 是否存了偏移</text>
+
+  <rect x="620" y="92" width="320" height="78" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="780" y="120" font-size="9.2" fill="#22303C" text-anchor="middle">各孩子的内容区（不定长）</text>
+  <text x="780" y="140" font-size="8.6" fill="#6C7A88" text-anchor="middle">字符串原样、numeric 8 B 起、</text>
+  <text x="780" y="156" font-size="8.6" fill="#6C7A88" text-anchor="middle">bool 与 null 干脆没有内容</text>
+
+  <text x="60" y="192" font-size="9.5" fill="#B03A2E">注意：JEntry 全部连成一块在左边，内容区在右边——目录与内容不相邻，所以取第 N 个孩子要先算目录再跳过去</text>
+
+  <text x="60" y="222" font-size="10" font-weight="700" fill="#6C7A88">对象的孩子数是键值对数的两倍：键全在前、值全在后</text>
+
+  <rect x="60" y="234" width="70" height="26" fill="#FDF1E4" stroke="#33414F" stroke-width="1.4"/>
+  <text x="95" y="252" font-size="8.5" fill="#22303C" text-anchor="middle">"a"</text>
+  <rect x="134" y="234" width="70" height="26" fill="#FDF1E4" stroke="#33414F" stroke-width="1.4"/>
+  <text x="169" y="252" font-size="8.5" fill="#22303C" text-anchor="middle">"b"</text>
+  <rect x="208" y="234" width="70" height="26" fill="#FDF1E4" stroke="#33414F" stroke-width="1.4"/>
+  <text x="243" y="252" font-size="8.5" fill="#22303C" text-anchor="middle">"c"</text>
+  <rect x="282" y="234" width="70" height="26" fill="#EAF2F8" stroke="#33414F" stroke-width="1.4"/>
+  <text x="317" y="252" font-size="8.5" fill="#22303C" text-anchor="middle">1</text>
+  <rect x="356" y="234" width="70" height="26" fill="#EAF2F8" stroke="#33414F" stroke-width="1.4"/>
+  <text x="391" y="252" font-size="8.5" fill="#22303C" text-anchor="middle">2</text>
+  <rect x="430" y="234" width="70" height="26" fill="#EAF2F8" stroke="#33414F" stroke-width="1.4"/>
+  <text x="465" y="252" font-size="8.5" fill="#22303C" text-anchor="middle">3</text>
+
+  <text x="95" y="278" font-size="8.5" fill="#A2512B" text-anchor="middle">键 0</text>
+  <text x="169" y="278" font-size="8.5" fill="#A2512B" text-anchor="middle">键 1</text>
+  <text x="243" y="278" font-size="8.5" fill="#A2512B" text-anchor="middle">键 2</text>
+  <text x="317" y="278" font-size="8.5" fill="#3C6E9F" text-anchor="middle">值 0</text>
+  <text x="391" y="278" font-size="8.5" fill="#3C6E9F" text-anchor="middle">值 1</text>
+  <text x="465" y="278" font-size="8.5" fill="#3C6E9F" text-anchor="middle">值 2</text>
+
+  <text x="524" y="244" font-size="9" fill="#495057">键按键序排好后，取某个键是二分：</text>
+  <text x="524" y="262" font-size="9" fill="#495057">命中下标 i，值就在 i + count 处</text>
+  <text x="524" y="282" font-size="9" fill="#B03A2E">排序规则是先比长度、再比字节</text>
+  <text x="524" y="300" font-size="9" fill="#B03A2E">所以 "b" 会排在 "aa" 前面</text>
+
+  <line x1="60" y1="320" x2="950" y2="320" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+
+  <text x="60" y="346" font-size="10" font-weight="700" fill="#6C7A88">为什么每 32 个才存一次绝对偏移</text>
+
+  <g stroke="#8A97A4" stroke-width="1">
+    <rect x="60" y="358" width="40" height="24" fill="#EAF2F8"/><rect x="104" y="358" width="40" height="24" fill="#FFFFFF"/>
+    <rect x="148" y="358" width="40" height="24" fill="#FFFFFF"/><rect x="192" y="358" width="40" height="24" fill="#FFFFFF"/>
+    <rect x="236" y="358" width="40" height="24" fill="#FFFFFF"/><rect x="280" y="358" width="40" height="24" fill="#FFFFFF"/>
+    <rect x="324" y="358" width="40" height="24" fill="#FFFFFF"/>
+  </g>
+  <text x="80" y="374" font-size="7.5" fill="#3C6E9F" text-anchor="middle">off</text>
+  <text x="124" y="374" font-size="7.5" fill="#6C7A88" text-anchor="middle">len</text>
+  <text x="168" y="374" font-size="7.5" fill="#6C7A88" text-anchor="middle">len</text>
+  <text x="212" y="374" font-size="7.5" fill="#6C7A88" text-anchor="middle">len</text>
+  <text x="256" y="374" font-size="7.5" fill="#6C7A88" text-anchor="middle">len</text>
+  <text x="300" y="374" font-size="7.5" fill="#6C7A88" text-anchor="middle">len</text>
+  <text x="344" y="374" font-size="7.5" fill="#6C7A88" text-anchor="middle">len</text>
+  <text x="378" y="370" font-size="9" fill="#6C7A88">… …</text>
+  <rect x="410" y="358" width="44" height="24" fill="#FDF1E4" stroke="#8A97A4" stroke-width="1"/>
+  <text x="432" y="374" font-size="7.5" fill="#A2512B" text-anchor="middle">off</text>
+  <text x="470" y="374" font-size="9" fill="#A2512B">← 第 33 个</text>
+
+  <text x="60" y="406" font-size="9" fill="#495057">全存偏移：随机访问 O(1)，但目录变成等差数列，TOAST 压缩几乎无效</text>
+  <text x="60" y="424" font-size="9" fill="#495057">全存长度：压缩率极好，但取第 N 个要从头累加，O(N)</text>
+  <text x="60" y="446" font-size="9.5" fill="#A2512B">折中：每 32 个存一次偏移，取下标往回最多走 31 步就遇到 HAS_OFF——代价封顶 O(1)，目录仍可压</text>
+  <text x="60" y="466" font-size="9" fill="#6C7A88">实测 4000 元素字符串数组：13246 B → 解压 59543 B，4.50 倍；jsonb 省的不是空间，是访问路径</text>
+
+  <rect x="620" y="340" width="320" height="140" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="636" y="362" font-size="9.8" font-weight="700" fill="#A2512B">算一遍字节账：{"a": 1}</text>
+  <text x="636" y="384" font-size="9" fill="#495057">4 B varlena + 4 B 容器头</text>
+  <text x="636" y="402" font-size="9" fill="#495057">+ 2×4 B JEntry（键一个、值一个）</text>
+  <text x="636" y="420" font-size="9" fill="#495057">+ 1 B 键 "a" + 3 B 对齐填充</text>
+  <text x="636" y="438" font-size="9" fill="#495057">+ 8 B numeric</text>
+  <text x="636" y="460" font-size="9.5" font-weight="700" fill="#3C6E9F">= 28 B；填充长度算在值的 JEntry 里</text>
+
+  <text x="60" y="508" font-size="9.5" fill="#6C7A88">这条布局也解释了"为什么标量最小 8 字节"：数字是 numeric 不是 float8，1e100 只存有效位，但仍然 8 B 起</text>
+</svg>

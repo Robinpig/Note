@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="117" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="520" fill="#FCFBF6"/>
+  <rect width="1000" height="520" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">七步里只有第 2 步能防脑裂，而它必须排在 promote 之前</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">前三步是工具的差异，后四步任何方案都得自己做；顺序错一次，代价是二选一丢数据</text>
+
+  <line x1="112" y1="100" x2="112" y2="470" stroke="#B0BAC8" stroke-width="1.4" stroke-dasharray="5 5"/>
+
+  <g>
+    <circle cx="112" cy="112" r="14" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8"/>
+    <text x="112" y="117" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">1</text>
+    <text x="142" y="109" font-size="12" font-weight="700" fill="#22303C">检测</text>
+    <text x="142" y="127" font-size="10" fill="#6C7A88">连续多次失败：连接、pg_is_in_recovery()、WAL 是否还在推进</text>
+  </g>
+
+  <g>
+    <circle cx="112" cy="166" r="14" fill="#FDF1E4" stroke="#B03A2E" stroke-width="2"/>
+    <text x="112" y="171" font-size="12" font-weight="700" fill="#B03A2E" text-anchor="middle">2</text>
+    <text x="142" y="163" font-size="12" font-weight="700" fill="#B03A2E">隔离（唯一不能省的一步）</text>
+    <text x="142" y="181" font-size="10" fill="#6C7A88">关机 / 防火墙 drop / DCS 租约撤销 / watchdog 硬复位</text>
+  </g>
+
+  <rect x="70" y="206" width="880" height="34" rx="8" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="7 5" filter="url(#rough)"/>
+  <text x="510" y="229" font-size="11" font-weight="700" fill="#B03A2E" text-anchor="middle">铁律：promote 之前，旧主必须已经不可能再接受写入（先关旧主，再切备库 → 反过来在分区故障里 100% 脑裂）</text>
+
+  <g>
+    <circle cx="112" cy="276" r="14" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8"/>
+    <text x="112" y="281" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">3</text>
+    <text x="142" y="273" font-size="12" font-weight="700" fill="#22303C">提升</text>
+    <text x="142" y="291" font-size="10" fill="#6C7A88">pg_promote() / pg_ctl promote → 返回值只代表命令已下达，看 pg_is_in_recovery() 变 f、日志出现 selected new timeline ID</text>
+  </g>
+
+  <g>
+    <circle cx="112" cy="330" r="14" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8"/>
+    <text x="112" y="335" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">4</text>
+    <text x="142" y="327" font-size="12" font-weight="700" fill="#22303C">重配</text>
+    <text x="142" y="345" font-size="10" fill="#6C7A88">其余备库改 primary_conninfo 指向新主，保留原复制槽名（否则槽白建、WAL 白留）</text>
+  </g>
+
+  <g>
+    <circle cx="112" cy="384" r="14" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8"/>
+    <text x="112" y="389" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">5</text>
+    <text x="142" y="381" font-size="12" font-weight="700" fill="#22303C">旧主回归</text>
+    <text x="142" y="399" font-size="10" fill="#6C7A88">pg_rewind 只传改动块；磁盘坏了 / 版本不同 / 从未同源 → 只能 pg_basebackup 重建</text>
+  </g>
+
+  <g>
+    <circle cx="112" cy="438" r="14" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8"/>
+    <text x="112" y="443" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">6</text>
+    <text x="142" y="435" font-size="12" font-weight="700" fill="#22303C">切流</text>
+    <text x="142" y="453" font-size="10" fill="#6C7A88">target_session_attrs=read-write、VIP 漂移；路由与 promote 必须由同一套仲裁驱动</text>
+  </g>
+
+  <g>
+    <circle cx="112" cy="492" r="14" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8"/>
+    <text x="112" y="497" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">7</text>
+    <text x="142" y="489" font-size="12" font-weight="700" fill="#22303C">校验</text>
+    <text x="142" y="507" font-size="10" fill="#6C7A88">行数、pg_stat_replication、序列、逻辑槽——切完不校验，等于没切</text>
+  </g>
+</svg>

@@ -37,6 +37,14 @@ pg_basebackup -h primary -D /var/lib/pgsql/data -U repl -P -Xs -R
 
 `synchronous_standby_names` 决定等几个备：`FIRST n` 是"名单里前 n 个"，`ANY n` 才是 quorum。`FIRST 1 (s1)` 在 s1 挂掉时会**让主库写入挂死**，这个差异与实测（`remote_apply` 挂 188 秒、`remote_write` 0.13 秒）都在 [HA](/docs/CS/DB/PostgreSQL/HA.md)。
 
+<div style="text-align: center;">
+
+![四个进度与四档等待](./img/replication-lsn-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 四个进度与四档等待：同一份 WAL 在备库上依次经过 write、flush、replay、apply，同步提交按 synchronous_commit 决定停在哪一格等；等得越深，主库写入越容易被远端抖动放大。</p>
+
 ## Logical Decoding Pipeline
 
 ```text
@@ -115,6 +123,14 @@ max_wal_senders = 10
 | `total_txns` / `total_bytes` | 解码出的总事务数与总字节数 |
 
 `spill_bytes` 持续增长说明"某个消费者不支持流式，且落后很多"；`stream_bytes` 增长而 `spill` 不动是正常态。
+
+<div style="text-align: center;">
+
+![ReorderBuffer 的两条出路](./img/replication-reorderbuffer.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. ReorderBuffer 的两条出路：攒不下时先问能否流式，能就切片发走、不能才落盘；同一份 WAL 只因消费者不同就走成两条路径。</p>
 
 ## Two-Phase Decoding
 

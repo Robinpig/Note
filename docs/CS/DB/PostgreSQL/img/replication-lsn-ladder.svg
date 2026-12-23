@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="129" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="470" fill="#FCFBF6"/>
+  <rect width="1000" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">同一份 WAL 的四个进度，四档提交等待</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">LSN 在备库上不是一次到位，而是一格一格往下走；synchronous_commit 决定提交要等到哪一格</text>
+
+  <rect x="50" y="150" width="250" height="140" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="175" y="176" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">primary</text>
+  <text x="175" y="200" font-size="10" fill="#6C7A88" text-anchor="middle">walsender 读 WAL 往外推</text>
+  <text x="175" y="220" font-size="10" fill="#495057" text-anchor="middle">COMMIT 在这里被卡住</text>
+  <text x="175" y="240" font-size="10" fill="#3C6E9F" text-anchor="middle">等哪一格 = synchronous_commit</text>
+  <text x="175" y="266" font-size="9.5" fill="#6C7A88" text-anchor="middle">异步：一格都不等</text>
+
+  <path d="M300 218 L340 218" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="320" y="208" font-size="9" fill="#6C7A88" text-anchor="middle">WAL</text>
+
+  <text x="352" y="104" font-size="10.5" font-weight="700" fill="#6C7A88">备库：同一份 WAL 的四个进度</text>
+  <line x1="352" y1="156" x2="352" y2="306" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="352" y1="156" x2="360" y2="156" stroke="#8A97A4" stroke-width="1.4"/>
+  <line x1="352" y1="206" x2="360" y2="206" stroke="#8A97A4" stroke-width="1.4"/>
+  <line x1="352" y1="256" x2="360" y2="256" stroke="#8A97A4" stroke-width="1.4"/>
+  <line x1="352" y1="306" x2="360" y2="306" stroke="#8A97A4" stroke-width="1.4"/>
+
+  <rect x="366" y="132" width="330" height="44" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="382" y="150" font-size="10.5" font-weight="700" fill="#3C6E9F">write_lsn</text>
+  <text x="382" y="167" font-size="9.5" fill="#495057">备库已写入内核缓冲（掉电仍可能丢）</text>
+
+  <rect x="366" y="182" width="330" height="44" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="382" y="200" font-size="10.5" font-weight="700" fill="#3C6E9F">flush_lsn</text>
+  <text x="382" y="217" font-size="9.5" fill="#495057">备库已 fsync 落盘</text>
+
+  <rect x="366" y="232" width="330" height="44" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="382" y="250" font-size="10.5" font-weight="700" fill="#3C6E9F">replay_lsn</text>
+  <text x="382" y="267" font-size="9.5" fill="#495057">已 apply 到数据页，但没等任何人</text>
+
+  <rect x="366" y="282" width="330" height="44" rx="8" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="382" y="300" font-size="10.5" font-weight="700" fill="#3C6E9F">apply_lsn</text>
+  <text x="382" y="317" font-size="9.5" fill="#495057">已 apply 且反馈“可读一致”</text>
+
+  <rect x="716" y="132" width="230" height="44" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="730" y="160" font-size="10.5" fill="#22303C">remote_write</text>
+
+  <rect x="716" y="182" width="230" height="44" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="730" y="210" font-size="10.5" fill="#22303C">on（默认）</text>
+
+  <rect x="716" y="232" width="230" height="44" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="730" y="260" font-size="10.5" fill="#6C7A88">无（同步复制不等这一格）</text>
+
+  <rect x="716" y="282" width="230" height="44" rx="8" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730" y="310" font-size="10.5" font-weight="700" fill="#B03A2E">remote_apply</text>
+
+  <text x="50" y="360" font-size="10.5" font-weight="700" fill="#22303C">读法</text>
+  <text x="92" y="360" font-size="10.5" fill="#495057">四格单调前进：write ≥ flush ≥ replay，apply 只在 remote_apply 时才被等；差额就是“已经过去但还没落地”的距离</text>
+  <text x="50" y="386" font-size="10.5" fill="#495057">越往下等越贵：实测 remote_write 0.13 s，remote_apply 挂到 188 s —— 多等一格，主库抖动就被放大一个量级</text>
+  <text x="50" y="412" font-size="10.5" fill="#495057">备库可读 ≠ 数据最新：hot_standby 下查询看的是 replay 到的位置，落后多少就看 replay_lsn 与主库 flush_lsn 的差</text>
+  <text x="50" y="440" font-size="10" fill="#6C7A88">FIRST n 是“名单里前 n 个在线”，ANY n 才是 quorum：单备库用 FIRST 1，备库一抖主库写入就停</text>
+</svg>

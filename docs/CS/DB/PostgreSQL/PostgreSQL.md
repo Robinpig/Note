@@ -107,7 +107,6 @@ $PGDATA/
 
 - 全链路原理、真实源码片段、一条查询的端到端实测（含游标/COPY/MERGE 分支），以及并行度公式、`Gather` 无 work stealing、`PARALLEL UNSAFE` 陷阱与 JIT 的代价阈值和编译开销：[Query](/docs/CS/DB/PostgreSQL/Query.md)
 - 规划器的输入从哪来：ANALYZE 采样、选择率公式、估算跑偏的排查顺序：[Statistics](/docs/CS/DB/PostgreSQL/Statistics.md)
-- psql 与 `EXPLAIN` 速查，以及六组语义差异：NULL/`NOT IN`、隐式转换与时区、collation 与索引可用性、`GROUP BY`/`DISTINCT ON`/`WITH TIES`、`ON CONFLICT` vs `MERGE` 并发、CTE 物化：[SQL](/docs/CS/DB/PostgreSQL/SQL.md)
 
 ## Source Map
 
@@ -239,42 +238,46 @@ break XLogInsert             # WAL
 
 ## Core Mechanisms
 
-有了实例，接下来是"它凭什么可靠、凭什么快"。下面每一册只回答一个问题，但彼此咬合：**存储**决定页怎么读写，**MVCC** 决定同一行怎么被多个事务看见，**WAL** 决定这些改动怎么在崩溃后重放，**锁**决定并发事务怎么互相等待，**VACUUM** 决定旧版本何时被回收，**索引**决定能否少读页，**统计**决定规划器信不信自己。
+有了实例，接下来是"它凭什么可靠、凭什么快"。下面每一册只回答一个问题，但彼此咬合：**存储**决定页怎么读写，**MVCC** 决定同一行怎么被多个事务看见，**WAL** 决定这些改动怎么在崩溃后重放，**锁**决定并发事务怎么互相等待，**VACUUM** 决定旧版本何时被回收，**索引**决定能否少读页，**统计**决定规划器信不信自己，**DDL** 决定改一次定义要付多少锁与多少 WAL，**触发器**决定执行路径上还能挂哪些钩子。
 
 ![几个机制怎么咬在一起](./img/mechanism-web.svg)
 
 - 页与 tuple 布局、`fillfactor` 留白、TOAST 分块链、FSM/VM 两个 fork、checksum 何时才有值：[Storage](/docs/CS/DB/PostgreSQL/Storage.md)
 - 行头五个字段（`t_xmin`/`t_xmax`/`t_cid`/`t_ctid`/`t_infomask`）与 `t_xmax` 的四种含义、`SnapshotData` 的 `xmin:xmax:xip:curcid` 四个边界、`HeapTupleSatisfiesMVCC` 的 xmin/xmax 两条分支与九种判定函数、`xip` 的"黑名单"语义（`xmin` 可以等于 `xmax`）、hint bit 的 LSN 闸门、index-only scan 的 `Heap Fetches` 与可见性映射、combo CID 何时出现、快照从哪来与只读事务为何仍钉住回收边界：[MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
-- 预写日志与崩溃恢复：LSN 的三个位置（insert/write/flush，只有两个能从 SQL 看到）、`XLogRecord` 物理布局与 `rec`/`tot` 两级长度、提交路径上的组提交与 fsync 归属、Full Page Writes 的判定条件（`page_lsn <= RedoRecPtr`）与它占掉的 WAL 体积、checkpoint 与 WAL 膨胀排查：[WAL](/docs/CS/DB/PostgreSQL/WAL.md)
+- 预写日志与崩溃恢复：LSN 的三个位置（insert/write/flush，只有两个能从 SQL 看到）、`XLogRecord` 物理布局与 `rec`/`tot` 两级长度、WAL buffer 是 8 KB 页环（`wal_buffers` 决定一次 `write()` 的批量，`wal_buffers_full` 数的是插入者亲手写出去的页）、每页 24 字节页头与跨页续写（LSN 因此不连续）、组提交为何在快盘上不生效（fsync/提交 恒为 1.00，吞吐钉在 `1/1.17 ms`）、fsync 归属、Full Page Writes 的判定条件（`page_lsn <= RedoRecPtr`）与它占掉的 WAL 体积、四种 `wal_compression` 的实测压缩比、PG 18 批量页装载（每 32 页一条 `XLOG_FPI`，索引构建里没有 Btree 记录）、`wal_level=minimal` 的省法与"必须 `max_wal_senders=0`"的硬约束、checkpoint 与 WAL 膨胀排查：[WAL](/docs/CS/DB/PostgreSQL/WAL.md)
 - 四种隔离级别各自的快照口径、`cmin/cmax` 与 combo CID、子事务 xid、SSI 危险结构与 `40001` 重试：[Transaction](/docs/CS/DB/PostgreSQL/Transaction.md)
 - 索引页填充与去重（posting list）、CIC 三阶段与 `indisvalid` 三种状态、`REINDEX CONCURRENTLY` 的边界与 `_ccnew` 残留、四类 AM 的写入路径：[Index](/docs/CS/DB/PostgreSQL/Index.md)
 - 统计信息、ANALYZE 采样与选择率估算（规划器的唯一输入）：[Statistics](/docs/CS/DB/PostgreSQL/Statistics.md)
-- 五层锁、8×8 冲突矩阵、行锁落在 tuple 的 `xmax`、等待队列公平性与死锁检测：[Lock](/docs/CS/DB/PostgreSQL/Lock.md)
-- VACUUM：`OldestXmin` 与"看见了但没资格动"的四类钉子、三趟扫描（prune → index cleanup → vacuum heap）、空间只回 FSM 不回文件系统、尾部截断的条件锁、HOT 的留白代价、freeze 是置位而非改写 `xmin`、autovacuum 阈值随表线性上升：[Vacuum](/docs/CS/DB/PostgreSQL/Vacuum.md)
+- 五层锁（relation / tuple / 页级 / 谓词 / advisory）、8×8 冲突矩阵（`ACCESS SHARE` 只与 `ACCESS EXCLUSIVE` 冲突，而 `ROW EXCLUSIVE` 互不冲突）、行锁落在 tuple 的 `xmax` 与 `infomask` 上、快路径每组 16 槽位及"一次强锁请求把持锁者全部搬进主锁表"的 O(backend) 代价、`FOR SHARE` 并发时 `xmax` 存的是 MultiXactId（需 `pg_get_multixact_members` 展开）、等锁结束后 EPQ 重跑谓词导致 `UPDATE 0`、等待队列的软阻塞与 `pg_locks.waitstart`、`pg_blocking_pids` 只返一层要递归展开、死锁检测是超时触发而非实时、`SKIP LOCKED`/`NOWAIT` 的边界、`max_locks_per_transaction` 限的是平均值而非单事务上限、`lock_timeout` 报错后事务进 aborted：[Lock](/docs/CS/DB/PostgreSQL/Lock.md)
+- VACUUM：`OldestXmin` 与"看见了但没资格动"的四类钉子、三趟扫描（prune → index cleanup → vacuum heap）、空间只回 FSM 不回文件系统、尾部截断的条件锁、HOT 的留白代价、freeze 是置位而非改写 `xmin`、autovacuum 阈值随表线性上升、四个 XID 阈值（`xidVacLimit` / 警告点 `wrap-4000 万` / **停机点 `wrap-300 万`** / 回绕点）与 anti-wraparound 的 age 锯齿、MultiXact 是第二条独立倒计时且 `relminmxid` 不会归零、普通 VACUUM 的 WAL **97% 是页镜像**（`--stats=rmgr` 实测 78 MB FPI vs 1.9 MB Heap2）、`VACUUM FULL` 的 WAL 反而更少、并行 VACUUM 只并行索引清理（实测仅快 16.5%）：[Vacuum](/docs/CS/DB/PostgreSQL/Vacuum.md)
+- 改定义的两类代价：catalog 操作与整表重写的判据是 `relfilenode` 是否变化、默认值表达式的 `provolatile` 决定加列是否重写（常量默认 WAL 0 vs `clock_timestamp()` 25 MB / 306 ms）、重写连 TOAST 与全部索引一起换且在 commit 前占两份空间、同一把 `ACCESS EXCLUSIVE` 的"锁模式相同、持有时长差三个数量级"、`lock_timeout` 只限等锁、`NOT VALID` + `VALIDATE` 两段式（`convalidated` 由 f 到 t，`SET NOT NULL` 从 46.4 ms 降到 1.8 ms）、`UNLOGGED` 的 WAL 差三个数量级且崩溃即清空、序列不随事务回滚与 `OVERRIDING SYSTEM VALUE`、enum 新值同事务不可用、非确定性 collation 改写等值语义：[DDL](/docs/CS/DB/PostgreSQL/DDL.md)
+- 执行路径上的钩子：`BEFORE`/`AFTER`/`INSTEAD OF` 与行级/语句级的五种组合、同层按触发器名字字典序（`a_row → z_row → m_row`）、`WHEN` 在函数调用前求值（为假则零次调用）、`BEFORE` 可改 `NEW` 或返回 `NULL` 丢行、`AFTER ROW` 入队到语句末才出队、迁移表只能配 `AFTER`、出队时并发改行走 EPQ 重取最新版本并重算 `WHEN`、延迟约束触发器把出队推到 `COMMIT`、事件触发器只管 DDL（`ddl_command_end` 与 `table_rewrite`）、plpgsql 异常块是子事务（两万次捕获 62.2 ms vs 1.7 ms）、易变性决定能否进索引（`now()` 与 `random()` 都被拒）：[Triggers](/docs/CS/DB/PostgreSQL/Triggers.md)
 
 ## Replication and Backup
 
 机制保证单机正确，接下来是"数据不能只在一台机器上、不能只有一份"。这两件事是因果的：**复制**把 WAL 持续送到别处，**备份**把某个时间点的全量加增量留成可回溯的副本；两者合起来才支撑 PITR 与故障切换，升级与迁移也建立在这条链上。
 
 - 物理流复制与逻辑解码链路、大事务流式 vs 落盘、两阶段解码、槽的三态与 failover slot、订阅端冲突计数：[Replication](/docs/CS/DB/PostgreSQL/Replication.md)
-- 逻辑/物理备份与 PITR：[Backup](/docs/CS/DB/PostgreSQL/Backup.md)
+- 逻辑/物理/增量三条备份线、`backup_label` 只记起点而归档里的 `.backup` 才记终点（`end LSN` 的来源）、`backup_manifest` 的 `WAL-Ranges` 与逐文件 CRC32C（`pg_verifybackup` 能定位到具体文件）、"恢复目标必须晚于备份起点"违反时的 `FATAL: recovery ended before configured recovery target was reached`、`standby.signal`/`recovery.signal` 的分工、`recovery_target_inclusive` 在提交记录边界上的实测差（4000 vs 4001 行）、promote 后时间线分叉与 `.history` 的原因字段、恢复实例关归档导致 `.history` 不入归档：[Backup](/docs/CS/DB/PostgreSQL/Backup.md)
 
 ## Operations and High Availability
 
-再往上是一天的运维视角：**怎么连进来**（连接与认证）、**怎么调快**（参数与监控）、**怎么不宕机**（高可用与池化）、**怎么换代**（大版本升级）。这四件事经常同时出问题，所以要按"连接 → 性能 → 可用性 → 升级"的顺序排查。
+再往上是一天的运维视角：**怎么连进来**（连接与认证）、**参数从哪来**（配置体系）、**怎么调快**（性能与监控）、**怎么不宕机**（高可用与池化）、**怎么换代**（大版本升级）。这几件事经常同时出问题，所以要按"连接 → 配置 → 性能 → 可用性 → 升级"的顺序排查。
 
-- 参数基线 + 五层观测口径（等待事件 → 语句 → 块 → `pg_stat_io` → 进程）、PG 17 的 `pg_stat_bgwriter` 拆分：[Performance](/docs/CS/DB/PostgreSQL/Performance.md)
-- 连接建立、pg_hba 匹配、认证、协议与池化边界：[Connections](/docs/CS/DB/PostgreSQL/Connections.md)
+- 九层来源与逐层覆盖（同一条 `work_mem` 从 conf 的 2MB 抬到会话的 64MB）、`auto.conf` 盖主配置、角色级盖数据库级、启动包 `options` 盖角色级、`include_dir` 下靠 `sourcefile` 与 `sourceline` 指到具体文件与行、七档 `context` 与 399 个参数的分布（postmaster 69 要重启、sighup 104 只 reload）、`pending_restart` 是唯一可信的"待重启"判据、reloptions 不是 GUC：[Configuration](/docs/CS/DB/PostgreSQL/Configuration.md)
+- 参数基线 + 五层观测口径（会话 → 语句 → 块 → I/O → 进程）、`pg_wait_events` 目录 join 与采样纪律、`pg_stat_io` 的"无 pid"限制与上报限流、页与操作两套账的精确对账（`read_bytes / 8192` = `Buffers: shared read`）、`BAS_BULKREAD` 环形缓冲导致顺序扫描永不预热、PG 18 异步 I/O（`io_method` / `io_workers` / `pg_aios` / `AioIoCompletion`）、PG 17 的 `pg_stat_bgwriter` 拆分、每连接内存预算：[Performance](/docs/CS/DB/PostgreSQL/Performance.md)
+- 计数器的口径：三层时钟（实时 `PgBackendStatus`、pending + flush 的累计账、`pg_stat_wal` 这类全局固定条目）、`pgstat_report_stat` 的 1,000 ms 节流与 60 s 强制上交、未提交事务的改动在统计里不存在、`stats_fetch_consistency` 三档实测（`none` 24→425，`cache`/`snapshot` 恒为首值）、`queryid` 是解析树哈希且可为负、`IN` 列表折叠成 `$1 /*, ... */`、淘汰每轮至少 10 条且 `dealloc` 数的是轮数（150 个形状 → 存活 93 条、逐出 60 条，`calls` 一并消失）、进度视图就是执行者写自己那一格 `PgBackendStatus`、PG 18 把 WAL 写盘与 fsync 搬进 `pg_stat_io`（`pg_stat_wal` 只剩 4 个计数列）：[Monitoring](/docs/CS/DB/PostgreSQL/Monitoring.md)
+- fork 在前、认证在后的启动链（失败连接不留 `pg_stat_activity` 记录）、启动包三种特殊请求码、`SSLRequest` 与直连 TLS（首字节 `0x16` + 强制 ALPN）、HBA 首条匹配与"坏行整份不重载"、MD5/SCRAM 同一条路径的哈希分叉、两层限流（postmaster 的 `CAC_*` 与已占槽之后的保留槽位判定）、会话状态不可跨连接迁移、`idle in transaction` 钉住 `OldestXmin`：[Connections](/docs/CS/DB/PostgreSQL/Connections.md)
 - 三层权限门、默认权限、行级安全、`SECURITY DEFINER` 提权、审计口径：[Security](/docs/CS/DB/PostgreSQL/Security.md)
 - 切主的物理层（timeline 递增、`pg_rewind` 回归、同步复制 quorum、备库读冲突、客户端重连）、Patroni/repmgr、连接风暴：[HA](/docs/CS/DB/PostgreSQL/HA.md)
-- 大版本升级（`pg_upgrade` 五种传输模式、逻辑复制蓝绿、collation 版本漂移与 `REINDEX`、升级后清单）：[Upgrade](/docs/CS/DB/PostgreSQL/Upgrade.md)
+- `pg_upgrade` 的真实阶段（catalog 重建、关系文件复制或硬链接、xid/frozenxid 抄写、WAL 清空）、五种传输模式与实测的 copy vs link（同一 inode 证据）、checksum 硬门槛、统计搬运但扩展统计数据为空、collation 只透传 WARNING 不判定、逻辑复制蓝绿：[Upgrade](/docs/CS/DB/PostgreSQL/Upgrade.md)
 
 ## Partitioning and Semi-Structured Data
 
 数据模型层面的三个扩展点，解决的是"单表太大"、"字段太自由"和"文本要按词搜"：
 
 - 声明式分区：`ExecFindPartition` 的逐层 `PartitionDispatch` 与三种策略的路由（hash 取模、range/list 二分 + `PARTITION_CACHED_FIND_THRESHOLD` 的 16 次命中缓存）、边界存在 `pg_class.relpartbound` 而非 `CHECK`、规划期 `pruning_steps` 与执行期 `Subplans Removed` 两次剪枝、`ATTACH` 的三件事（NOT NULL 校验、校验扫描、`AttachPartitionEnsureIndexes` 克隆索引与外键）、`DETACH CONCURRENTLY` 的 `inhdetachpending` 两阶段、每分区约 20 µs 的规划开销与 `enable_partitionwise_aggregate` 的 2.2 倍收益、PG 18 没有 SPLIT/MERGE：[Partition](/docs/CS/DB/PostgreSQL/Partition.md)
-- 全文检索三段拼装（`tsvector` 存有序 lexeme + 位置与权重、`tsquery` 四种构造器、GIN 存 lexeme→TID 倒排）、位置换来的短语与 `<N>` 及其体积代价、`strip()` 的单向取舍、`ts_rank`/`ts_rank_cd` 与 `{0.1,0.2,0.4,1.0}` 权重、选择性决定是否走 GIN（全命中退化为顺序扫描）、`pg_trgm` 兜底子串与模糊、中文无分词词典时整句一个 lexeme：[FullText](/docs/CS/DB/PostgreSQL/FullText.md)
+- 全文检索三段拼装（`tsvector` 存有序 lexeme + 位置与权重、`tsquery` 四种构造器、GIN 存 lexeme→TID 倒排）、`ts_debug` 与 `english_stem` 单条词典链（stopwords 与 Snowball 同装一个词典）、三个硬上限（`MAXNUMPOS 256` / `LIMITPOS` 16383 / `MAXSTRLEN` 2047）、`fastupdate` 待处理列表如何让规划器弃用索引（`gincostestimate` 计入 `nPendingPages`）、`!` 取反用不了 GIN、位置换来的短语与 `<N>` 及其体积代价（`strip()` 的单向取舍）、`ts_rank` 的权重乘法与 `{D,C,B,A}` 数组顺序、`ts_rank_cd` 覆盖密度、选择性决定是否走索引（全命中退化为顺序扫描）、`pg_trgm` 兜底子串与模糊、中文无分词词典时整句一个 lexeme：[FullText](/docs/CS/DB/PostgreSQL/FullText.md)
 - JSON/JSONB 两份契约（`json` 保原文、`jsonb` 解析成树，`->>` 过滤实测 8.4 倍差）、二进制布局（容器头 28 位计数 + `JB_FOBJECT`/`JB_FARRAY`/`JB_FSCALAR`、根节点无 JEntry、对象是 2N 个孩子且键在前）、`JEntry` 的 28 位长度或偏移 + 3 位类型 + `HAS_OFF`、每 32 个孩子一个绝对偏移换压缩率的取舍、按字节算的体积公式（`'{"a":1}'` = 28 字节）、`numeric` 最小 8 字节、键的"长度优先 + 字节序"与二分查找（对象二分、数组线性）、`@>` 三档语义、GIN 两种 opclass（`jsonb_ops` 的 flag 字节与 125 字节哈希阈值、`jsonb_path_ops` 的循环左移 XOR 哈希链）与支持矩阵（`@?`/`@@` 两者都支持）、数组下标被忽略导致的 recheck 假阳性、通配符与 `like_regex` 退化顺序扫描、`jsonb_set` 的整文档写放大：[JSONB](/docs/CS/DB/PostgreSQL/JSONB.md)
 
 ## Extensions and Ecosystem
@@ -305,7 +308,7 @@ break XLogInsert             # WAL
 | :--- | :--- | :--- |
 | 权限、角色与行级安全 | [Security](/docs/CS/DB/PostgreSQL/Security.md) 讲三层权限门、`ALTER DEFAULT PRIVILEGES` 的三个限定、RLS 的 `USING`/`WITH CHECK` 与 owner 绕过、`SECURITY DEFINER` 的 `search_path` 劫持、审计口径（`log_statement` / `pgaudit`） | 企业级权限治理（LDAP/AD 组映射、审批流）、第三方审计平台 |
 | 审计与合规落地 | 只给"能记什么、记不到什么"的边界与自建审计表要求 | `pgaudit` 生产配置、SIEM 对接、留存与脱敏策略 |
-| 监控与可观测性栈 | [Performance](/docs/CS/DB/PostgreSQL/Performance.md) 与 [HA](/docs/CS/DB/PostgreSQL/HA.md) 给指标清单，不给采集链路 | `pg_stat_statements`、pg_exporter / Prometheus 生态 |
+| 监控与可观测性栈 | [Monitoring](/docs/CS/DB/PostgreSQL/Monitoring.md) 讲计数器口径（pending／flush 限流／`stats_fetch_consistency` 三档／`queryid` 归一化与淘汰／进度视图存哪），[Performance](/docs/CS/DB/PostgreSQL/Performance.md) 与 [HA](/docs/CS/DB/PostgreSQL/HA.md) 给指标清单 | 采集链路与时间序列：pg_exporter / Prometheus 生态 |
 | 客户端驱动与 ORM 行为 | 不涉及；只在 [Connections](/docs/CS/DB/PostgreSQL/Connections.md) 讲协议与通用计划的成因 | 各驱动文档 |
 | 备份/高可用产品的完整配置 | [Backup](/docs/CS/DB/PostgreSQL/Backup.md)、[HA](/docs/CS/DB/PostgreSQL/HA.md) 讲机制与主流方案骨架 | pgBackRest、Patroni、repmgr 官方文档 |
 

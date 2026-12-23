@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="566" viewBox="0 0 900 566" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="429" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="429" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="566" fill="#FCFBF6"/>
+  <rect width="900" height="566" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">一条 tsquery 进 GIN 的三步：哪步最贵，决定查询怎么改写</text>
+  <text x="48" y="60" font-size="11.5" fill="#6C7A88">索引只能回答“哪些行含这个词”，位置类条件、否定项都退化成回堆或全表</text>
+
+  <rect x="330" y="74" width="240" height="38" rx="8" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="450" y="98" font-size="12" fill="#33414F" text-anchor="middle">tsv @@ 'doc &amp; 39999'</text>
+
+  <path d="M450 112 L450 126" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M258 132 L258 126 L642 126 L642 132" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+
+  <rect x="62" y="134" width="250" height="122" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="76" y="156" font-size="10.5" font-weight="700" fill="#D9822B">第一步 · 提取键</text>
+  <text x="76" y="180" font-size="9.5" fill="#33414F">从查询树里取出可索引的词元：</text>
+  <text x="76" y="198" font-size="9.5" fill="#33414F">doc &amp; 39999 就是两个键。</text>
+  <text x="76" y="220" font-size="9.5" fill="#B03A2E">!doc 取不出键；OR 不做并集，</text>
+  <text x="76" y="238" font-size="9.5" fill="#B03A2E">两个键各自查再合并 TID。</text>
+
+  <rect x="325" y="134" width="250" height="122" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="339" y="156" font-size="10.5" font-weight="700" fill="#D9822B">第二步 · 扫条目与待处理列表</text>
+  <text x="339" y="180" font-size="9.5" fill="#33414F">按词元在主树里取 TID 列表，</text>
+  <text x="339" y="198" font-size="9.5" fill="#33414F">再并上 pending list。</text>
+  <text x="339" y="220" font-size="9.5" fill="#B03A2E">pending 只能线性扫，它的页数</text>
+  <text x="339" y="238" font-size="9.5" fill="#B03A2E">直接加进起始代价。</text>
+
+  <rect x="588" y="134" width="250" height="122" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="602" y="156" font-size="10.5" font-weight="700" fill="#D9822B">第三步 · 回堆 recheck</text>
+  <text x="602" y="180" font-size="9.5" fill="#33414F">对每个候选行重新求值整条</text>
+  <text x="602" y="198" font-size="9.5" fill="#33414F">tsquery，判定才最终成立。</text>
+  <text x="602" y="220" font-size="9.5" fill="#33414F">&lt;-&gt; 与 &lt;N&gt; 全靠这一步：</text>
+  <text x="602" y="238" font-size="9.5" fill="#33414F">索引只知道两个词都在。</text>
+
+  <text x="62" y="284" font-size="10" font-weight="700" fill="#6C7A88">第二、三步的分界线就是待处理列表：积压时规划器直接弃用索引</text>
+
+  <rect x="62" y="294" width="370" height="128" rx="9" fill="#FDF1E4" stroke="#A2512B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="76" y="316" font-size="10.5" font-weight="700" fill="#A2512B">积压：索引建好后灌 2 万行</text>
+  <text x="76" y="338" font-size="9.5" fill="#33414F">新条目只追加到 pending list，没有合并。</text>
+  <text x="76" y="356" font-size="9.5" fill="#33414F">索引显示 4056 kB，看着挺正常。</text>
+  <text x="76" y="384" font-size="10.5" font-weight="700" fill="#B03A2E">实际走到 Seq Scan</text>
+  <text x="76" y="404" font-size="10" fill="#B03A2E">4.910 ms · 976 buffers</text>
+
+  <rect x="468" y="294" width="370" height="128" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="482" y="316" font-size="10.5" font-weight="700" fill="#3C6E9F">刷新：手动合并一次</text>
+  <text x="482" y="338" font-size="9.5" fill="#33414F">gin_clean_pending_list 返回 345 页，</text>
+  <text x="482" y="356" font-size="9.5" fill="#33414F">条目归位后索引涨到 5216 kB 属正常。</text>
+  <text x="482" y="384" font-size="10.5" font-weight="700" fill="#3C6E9F">换回 Bitmap Index Scan</text>
+  <text x="482" y="404" font-size="10" fill="#3C6E9F">0.381 ms · 10 buffers</text>
+
+  <path d="M432 358 L462 358" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <rect x="62" y="440" width="776" height="62" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="6 4"/>
+  <text x="76" y="462" font-size="10.5" font-weight="700" fill="#B03A2E">否定项没有索引可用</text>
+  <text x="76" y="482" font-size="9.5" fill="#33414F">tsv @@ '!doc' 只能 Seq Scan：22.415 ms、Rows Removed by Filter 40000，同一张表上是索引查询的近 60 倍。</text>
+  <text x="76" y="498" font-size="9.5" fill="#6C7A88">混在 &amp; 里还能靠其余键缩小候选，只剩否定项时索引等于废掉。</text>
+</svg>

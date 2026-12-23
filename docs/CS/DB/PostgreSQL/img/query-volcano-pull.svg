@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="237" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="79" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="470" fill="#FCFBF6"/>
+  <rect width="1000" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">执行是自顶向下拉一行，每行一次函数指针调用</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ExecutePlan 的循环只有三件事：重置表达式上下文、ExecProcNode、判断是不是 NULL</text>
+
+  <rect x="120" y="92" width="300" height="48" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="121" font-size="10.5" font-weight="700" fill="#22303C" text-anchor="middle">Limit</text>
+
+  <rect x="120" y="152" width="300" height="48" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="181" font-size="10.5" font-weight="700" fill="#22303C" text-anchor="middle">Aggregate</text>
+
+  <rect x="120" y="212" width="300" height="48" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="270" y="241" font-size="10.5" font-weight="700" fill="#22303C" text-anchor="middle">Nested Loop</text>
+
+  <rect x="120" y="272" width="150" height="48" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="195" y="301" font-size="10" fill="#22303C" text-anchor="middle">Index Scan（outer）</text>
+
+  <rect x="290" y="272" width="150" height="48" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="365" y="301" font-size="10" fill="#22303C" text-anchor="middle">Seq Scan（inner）</text>
+
+  <path d="M270 240 L270 216" fill="none" stroke="#3C6E9F" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M270 180 L270 156" fill="none" stroke="#3C6E9F" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M270 120 L270 96" fill="none" stroke="#3C6E9F" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <path d="M100 96 L100 320" fill="none" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <line x1="100" y1="116" x2="118" y2="116" stroke="#B03A2E" stroke-width="1.4"/>
+  <line x1="100" y1="176" x2="118" y2="176" stroke="#B03A2E" stroke-width="1.4"/>
+  <line x1="100" y1="236" x2="118" y2="236" stroke="#B03A2E" stroke-width="1.4"/>
+  <line x1="100" y1="296" x2="118" y2="296" stroke="#B03A2E" stroke-width="1.4"/>
+  <text x="150" y="344" font-size="9.5" fill="#B03A2E">红色虚线 = ExecProcNode 的调用方向</text>
+  <text x="150" y="362" font-size="9.5" fill="#3C6E9F">蓝色箭头 = slot 回来的方向（一次一个）</text>
+
+  <rect x="470" y="92" width="480" height="120" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="488" y="116" font-size="10.5" font-weight="700" fill="#22303C">每一行都要付的固定成本</text>
+  <text x="488" y="138" font-size="9.5" fill="#495057">ResetPerTupleExprContext()：清掉上一行的表达式上下文</text>
+  <text x="488" y="158" font-size="9.5" fill="#495057">一次间接跳转：node-&gt;ExecProcNode(node)</text>
+  <text x="488" y="178" font-size="9.5" fill="#A2512B">百万行的查询 = 百万次间接调用；这就是表达式求值开销的来源</text>
+  <text x="488" y="198" font-size="9.5" fill="#6C7A88">chgParam 非空时先 ExecReScan(node)</text>
+
+  <rect x="470" y="228" width="480" height="92" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="488" y="252" font-size="10.5" font-weight="700" fill="#22303C">参数化路径靠 ReScan 实现“每行一次内层查找”</text>
+  <text x="488" y="274" font-size="9.5" fill="#495057">外层换一个参数值 → 内层 Index Scan 的 chgParam 变化 → 重扫</text>
+  <text x="488" y="294" font-size="9.5" fill="#A2512B">Nested Loop 的“内层每行查一次”就是这条机制，不是新算子</text>
+  <text x="488" y="312" font-size="9.5" fill="#6C7A88">PG 18 还把无 qual 的 SeqScan 特化，省掉分支与表达式求值</text>
+
+  <rect x="470" y="336" width="480" height="76" rx="10" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="488" y="358" font-size="10.5" font-weight="700" fill="#6C7A88">DML 多一层：ModifyTable 在最顶上</text>
+  <text x="488" y="378" font-size="9.5" fill="#6C7A88">它不自己扫表，只拉子节点的 slot，再逐行 ExecInsert（写堆 + 写索引）</text>
+  <text x="488" y="398" font-size="9.5" fill="#6C7A88">所以 INSERT … SELECT 的读侧仍走同一条拉取链</text>
+
+  <text x="120" y="400" font-size="9.5" fill="#6C7A88">再往下就出执行器边界：</text>
+  <text x="120" y="418" font-size="9.5" fill="#6C7A88">SeqNext → table_scan_getnextslot</text>
+  <text x="120" y="436" font-size="9.5" fill="#6C7A88">→ heapam → Buffer Pool 取页</text>
+</svg>

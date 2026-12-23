@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="213" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="440" fill="#FCFBF6"/>
+  <rect width="1000" height="440" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">顺序扫描不进共享缓冲池：它借一圈小环，用完就扔</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">所以“扫一遍就热了”不成立；第二遍照样读盘，而且这是设计如此，不是缓存没配好</text>
+
+  <rect x="56" y="96" width="250" height="120" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="181" y="120" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">shared_buffers</text>
+  <text x="181" y="140" font-size="9.5" fill="#6C7A88" text-anchor="middle">正常访问（context = normal）</text>
+  <text x="181" y="160" font-size="9.5" fill="#6C7A88" text-anchor="middle">命中率在这里才有意义</text>
+  <text x="181" y="184" font-size="9.5" fill="#6C7A88" text-anchor="middle">实测 128 MB，装不下 270 MB 的表</text>
+  <text x="181" y="204" font-size="9.5" fill="#A2512B" text-anchor="middle">连 54 MB 的小表也不解决下一问</text>
+
+  <path d="M306 156 L344 156" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="325" y="146" font-size="9" fill="#6C7A88" text-anchor="middle">Seq Scan</text>
+
+  <rect x="352" y="96" width="300" height="120" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="372" y="120" font-size="11" font-weight="700" fill="#22303C">BAS_BULKREAD 环形缓冲</text>
+  <text x="372" y="140" font-size="9.5" fill="#495057">ring_size_kb = 256 起，再按</text>
+  <text x="372" y="158" font-size="9.5" fill="#495057">GetPinLimit() 与 io_combine_limit</text>
+  <text x="372" y="176" font-size="9.5" fill="#495057">× effective_io_concurrency 放大</text>
+  <text x="372" y="198" font-size="9.5" fill="#A2512B">页进来、读完即弃，不污染主缓冲池</text>
+
+  <rect x="372" y="228" width="120" height="42" rx="8" fill="#FFFFFF" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="500" y="228" width="120" height="42" rx="8" fill="#FFFFFF" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <line x1="372" y1="249" x2="620" y2="249" stroke="#8A97A4" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="372" y="290" font-size="9" fill="#6C7A88">每次读调用合并约 16 页 → 单次约 125 kB</text>
+
+  <text x="636" y="246" font-size="9.5" fill="#3C6E9F">环内 buffer 被反复复用</text>
+
+  <rect x="672" y="96" width="278" height="72" rx="10" fill="#F8E5E2" stroke="#B03A2E" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="690" y="118" font-size="10.5" font-weight="700" fill="#B03A2E">第二遍仍然是读盘</text>
+  <text x="690" y="138" font-size="9.5" fill="#495057">54 MB 小表两次 count(*)：</text>
+  <text x="690" y="156" font-size="9.5" fill="#495057">第 2 次 hit=2868 read=4030</text>
+
+  <text x="56" y="340" font-size="10.5" font-weight="700" fill="#6C7A88">这个设计带来的两个读数陷阱</text>
+  <text x="56" y="364" font-size="10" fill="#495057">evictions 在 bulkread 里数的是“页从共享缓冲挪进环形缓冲”，暴涨不代表 shared_buffers 不够；只有 normal 上持续增高才是真的不够</text>
+  <text x="56" y="388" font-size="10" fill="#495057">reuses 在 bulkread 下必然很高（270 MB 的扫描就靠那点环形空间循环），它不是抖动指标</text>
+  <text x="56" y="414" font-size="10" fill="#6C7A88">顺序扫描图的是“别把一次性的大扫描灌进缓存”，代价是同一份数据反复扫就反复打盘——要热就靠分区、索引或预聚合物化</text>
+</svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="225" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="73" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="500" fill="#FCFBF6"/>
+  <rect width="1000" height="500" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">Path 是候选，Plan 是选中后的落地形态</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一张表同时挂好几条路径，add_path 只留互不支配的；EXPLAIN 打的永远是那个赢家变成的 Plan</text>
+
+  <rect x="40" y="120" width="150" height="76" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="115" y="146" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">base rel</text>
+  <text x="115" y="166" font-size="9.5" fill="#6C7A88" text-anchor="middle">一张表 · 一份统计</text>
+  <text x="115" y="184" font-size="9.5" fill="#6C7A88" text-anchor="middle">（pg_class / pg_statistic）</text>
+
+  <text x="222" y="92" font-size="10" font-weight="700" fill="#6C7A88">候选路径池（同一张表可以有很多条）</text>
+
+  <rect x="220" y="100" width="280" height="34" rx="7" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="234" y="122" font-size="10" fill="#22303C">SeqScan path · 顺序扫，代价锚点 1.0</text>
+
+  <rect x="220" y="140" width="280" height="34" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="234" y="162" font-size="10" fill="#22303C">IndexScan path · 每个可用索引一条</text>
+
+  <rect x="220" y="180" width="280" height="34" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="234" y="202" font-size="10" fill="#22303C">IndexOnlyScan path · 依赖 VM 的 allvisfrac</text>
+
+  <rect x="220" y="220" width="280" height="34" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="234" y="242" font-size="10" fill="#22303C">BitmapHeap path · 先位图后回表</text>
+
+  <rect x="220" y="260" width="280" height="34" rx="7" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="234" y="282" font-size="10" fill="#6C7A88">（分区表再各挂 Append 路径 …）</text>
+
+  <path d="M190 158 L216 158" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M500 158 L528 158" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="532" y="100" width="130" height="194" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="597" y="124" font-size="11" font-weight="700" fill="#22303C" text-anchor="middle">add_path</text>
+  <text x="597" y="148" font-size="9" fill="#495057" text-anchor="middle">逐条比较</text>
+  <text x="597" y="168" font-size="9" fill="#495057" text-anchor="middle">代价更低者胜</text>
+  <text x="597" y="188" font-size="9" fill="#495057" text-anchor="middle">被支配的丢掉</text>
+  <text x="597" y="212" font-size="9" fill="#A2512B" text-anchor="middle">代价接近但排序</text>
+  <text x="597" y="228" font-size="9" fill="#A2512B" text-anchor="middle">不同则共存</text>
+  <text x="597" y="252" font-size="9" fill="#6C7A88" text-anchor="middle">唯一登记口</text>
+  <text x="597" y="276" font-size="9" fill="#6C7A88" text-anchor="middle">别处不直接加</text>
+
+  <path d="M662 158 L690 158" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="692" y="120" width="258" height="60" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="710" y="144" font-size="10.5" font-weight="700" fill="#3C6E9F">best_path（get_cheapest_fractional_path）</text>
+  <text x="710" y="164" font-size="9.5" fill="#6C7A88">只描述“怎么访问、代价多少、输出怎么排序”</text>
+
+  <path d="M821 180 L821 200" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="834" y="196" font-size="9" fill="#6C7A88">create_plan</text>
+
+  <rect x="692" y="206" width="258" height="200" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="710" y="230" font-size="10.5" font-weight="700" fill="#22303C">Plan 树（PlannedStmt）</text>
+
+  <rect x="706" y="240" width="230" height="30" rx="6" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.4"/>
+  <text x="714" y="260" font-size="9.5" fill="#22303C">Seq Scan on big · targetlist + qual</text>
+  <rect x="706" y="278" width="230" height="30" rx="6" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.4"/>
+  <text x="714" y="298" font-size="9.5" fill="#22303C">Filter / Projection 表达式</text>
+  <rect x="706" y="316" width="230" height="30" rx="6" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.4"/>
+  <text x="714" y="336" font-size="9.5" fill="#22303C">子节点（可继续嵌套）</text>
+  <text x="710" y="368" font-size="9.5" fill="#6C7A88">Path 里没有表达式与目标列，</text>
+  <text x="710" y="386" font-size="9.5" fill="#6C7A88">这些是 create_plan 时才挂上去的</text>
+
+  <line x1="40" y1="426" x2="950" y2="426" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <text x="40" y="450" font-size="10.5" fill="#22303C">读 EXPLAIN 的顺序：先看它选了哪条路径（Seq / Index / Bitmap / Append），再看每层估算行数与实际行数差多少</text>
+  <text x="40" y="472" font-size="10" fill="#6C7A88">估算错了先查统计（Statistics 篇），路径选错了才轮到调 cost 参数——两者的修法完全不同</text>
+</svg>

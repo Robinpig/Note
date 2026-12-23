@@ -7,6 +7,8 @@ PG 的 MVCC 把 DELETE 和 UPDATE 都变成"给旧行打个标记、新行另写
 | 项 | 值 |
 | :--- | :--- |
 | 版本基线 | PostgreSQL 18（实测镜像 18.6） |
+| 测试数据 | 150 万行 / 451 MB 堆 + 4 个索引（`big`）、30 万行小表（`mid`，用于 WAL 归因）、`x` 表（用于烧 XID） |
+| 临时改动 | `autovacuum_freeze_max_age = 100000`（为在几十秒内看到 anti-wraparound）、`autovacuum_naptime = 1s`、`log_autovacuum_min_duration = 0` |
 | `autovacuum_vacuum_threshold` / `_scale_factor` | 50 / 0.2 |
 | `autovacuum_freeze_max_age` | 2 亿 |
 | `vacuum_freeze_min_age` / `vacuum_failsafe_age` | 5000 万 / 16 亿 |
@@ -221,6 +223,121 @@ FROM pg_class WHERE relkind = 'r' ORDER BY xid_age DESC LIMIT 10;
 
 回绕的临界值：XID 上限 `2^31-1 ≈ 21.5 亿`。工程上把 `xid_age` 超过 **10 亿**当告警、**15 亿**当故障处理，因为此时只剩一次全表 freeze 的余量。VACUUM 自己会打 WARNING：`cutoff for removing and freezing tuples is far in the past`，hint 里点名了"长事务、prepared transaction、陈旧的复制槽"。
 
+## Four Limits, One of Them Fatal
+
+"XID 上限 21.5 亿"只是空间大小，真正决定行为的是**四个相对 `oldest datfrozenxid` 算出来的阈值**，`SetTransactionIdLimit()` 一次算好放进共享内存：
+
+```c
+	xidWrapLimit = oldest_datfrozenxid + (MaxTransactionId >> 1);
+	if (xidWrapLimit < FirstNormalTransactionId)
+		xidWrapLimit += FirstNormalTransactionId;
+	...
+	xidStopLimit = xidWrapLimit - 3000000;
+	...
+	xidWarnLimit = xidWrapLimit - 40000000;
+	...
+	xidVacLimit = oldest_datfrozenxid + autovacuum_freeze_max_age;
+```
+
+| 阈值 | 相对 `oldest datfrozenxid` | 达到后发生什么 |
+| :--- | :--- | :--- |
+| `xidVacLimit` | + `autovacuum_freeze_max_age`（默认 2 亿） | 拉起 anti-wraparound autovacuum（每 64K 事务补发一次启动信号） |
+| `xidWarnLimit` | + 2,107,483,647（`2^31-1` − 4,000 万） | WARNING：`database "..." must be vacuumed within N transactions` |
+| `xidStopLimit` | + 2,147,483,647 − **300 万** | **ERROR 拒绝分配新 XID**，实例只能读、不能写 |
+| `xidWrapLimit` | + 2,147,483,647 | 数据损坏（正常情况下永远到不了） |
+
+所以"只剩 100 万个 XID"是民间说法：**停机点在剩 300 万**，警告点在剩 4,000 万。这段余量是留给 DBA 用单用户模式抢救的：
+
+```c
+						 errmsg("database is not accepting commands that assign new transaction IDs to avoid wraparound data loss in database \"%s\"",
+								oldest_datname),
+						 errhint("Execute a database-wide VACUUM in that database.\n"
+								 "You might also need to commit or roll back old prepared transactions, or drop stale replication slots.")));
+```
+
+**实测这条链路真的会被走通**。把 `autovacuum_freeze_max_age` 调到 10 万、`autovacuum_naptime` 调到 1 秒，然后以 `synchronous_commit = off` 连发 12 万条独立 `INSERT`（3.4 秒烧掉 12 万个 XID），同时每 0.3 秒采一次库级 age：
+
+```text
+07.238 age=54957
+07.649 age=74180
+08.067 age=94293
+08.450 age=59025   ← 上一轮 aggressive vacuum 把 datfrozenxid 推进了
+08.862 age=79496
+09.283 age=100825  ← 越过 10 万阈值
+09.710 age=67554   ← 又被推回去
+10.556 age=68245
+...
+```
+
+锯齿形就是"涨到阈值 → 触发 → 被冻 → 回落"的循环，日志同时吐出原句：
+
+```text
+LOG:  automatic aggressive vacuum to prevent wraparound of table "postgres.public.x": index scans: 0
+```
+
+两个判读要点：
+
+- **`age` 是"最老的那个库"，不是当前库**。多租户实例上某个不写的老库会把全局 `datfrozenxid` 钉住，让所有库一起报警——排查时必须按 `pg_database` 排序找那个最老的库。
+- **`index scans: 0` 不代表没干活**，只代表这轮没有需要清理索引死条目的索引。
+
+## Multixact Runs a Second Countdown
+
+行锁也会消耗编号：`FOR SHARE` 并发时 `xmax` 里存的是 MultiXactId（见 [Lock](/docs/CS/DB/PostgreSQL/Lock.md)），它有自己的 32 位空间与自己的冻结阈值 `autovacuum_multixact_freeze_max_age`（默认 4 亿），`relminmxid` 与 `datminmxid` 分开推进。
+
+实测：两个会话对同一行各取 `FOR SHARE`，`relminmxid` 立刻变成 1；放掉锁再 `VACUUM`，它推进到 2 而不是 0——**VACUUM 只会把 `relminmxid` 抬到"仍被引用的最老 MultiXact"，不会重置**。
+
+这也解释了前面那条假阳性：`age(relminmxid)` 对从未用过多事务的表返回 `2147483647`，因为 0 号（`InvalidMultiXactId`）的 age 就是饱和值。判断要不要动手，看的是 `age(datminmxid)` 与 4 亿的距离，而不是这个数。
+
+<div style="text-align: center;">
+
+![XID 倒计时](./img/vacuum-xid-countdown.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. XID 倒计时：四个刻度都相对最老那个库的 datfrozenxid 计算，2 亿拉起 anti-wraparound、剩 4,000 万告警、剩 300 万才拒绝分配新 XID；MultiXact 是居中那条独立的第二条尺子。</p>
+
+## What VACUUM Costs in WAL
+
+普通 `VACUUM` 不重写表，但**照样写大量 WAL**。用 `pg_waldump --stats=rmgr` 把一次 `VACUUM`（30 万行小表，UPDATE 后约 80 MB 物理）期间的 WAL 按资源管理器拆开：
+
+```text
+Type      N          Record size    FPI size       Combined size
+XLOG      9563       468587         77800256       78268843 ( 95.4%)
+Heap2    15331      1931898              8192       1940090 (  2.4%)
+Btree      709        56096           1792796       1848892 (  2.3%)
+Total    25604      2456631 [2.99%]  79601244 [97.01%]  82057875
+```
+
+**97% 是页镜像**：`XLOG` 那一栏 9,563 条记录带出 77.8 MB 的 `FPI`，而真正描述"删了哪些元组"的 `Heap2` 记录只有 1.9 MB。原因是 prune 每改一页就附一张 8 KB 的整页镜像——所以 VACUUM 的 WAL 量约等于"它扫过的页数 × 8 KB"，与它删了多少行几乎无关。
+
+这条推论有两个反直觉结果，都在同一张表（451 MB 堆）上实测：
+
+| 操作 | 耗时 | 写出的 WAL | 表大小变化 |
+| :--- | ---: | ---: | :--- |
+| `VACUUM`（更新后立刻跑） | 5.1 s | **527 MB** | 不变 |
+| `VACUUM`（中间先 `CHECKPOINT`） | 5.1 s | **549 MB** | 不变 |
+| `VACUUM FULL` | 5.1 s | **275 MB** | 654 → 268 MB |
+
+- **`CHECKPOINT` 不能"省掉"这些页镜像**：先 checkpoint 再 vacuum，量没降（549 MB）。这些 FPI 不是"检查点后首次修改"那种，而是 prune 记录本身就带着整页。
+- **`VACUUM FULL` 的 WAL 反而更少**：它只写新表的页（约 1× 目标大小），而普通 `VACUUM` 要给所有被 prune 的旧页各写一张镜像。所以"FULL 更费 WAL"只在体积翻倍的场景成立——真正贵的是它的 `AccessExclusiveLock` 与索引重建。
+
+## Parallel Vacuum Only Parallelizes Index Cleanup
+
+`VACUUM (PARALLEL n)` 的并行只发生在**索引清理**那一段：主堆扫描（prune）和 heap 阶段的 vacuum 永远单进程。`max_parallel_maintenance_workers` 默认 2，所以 `PARALLEL 4` 在 8 核、4 个索引的表上只拉起 3 个 worker：
+
+```text
+INFO:  launched 3 parallel vacuum workers for index vacuuming (planned: 3)
+```
+
+同一张表、同等积压（各更新 150 万行后立刻清理）两轮对比：
+
+| 方式 | 耗时 | 说明 |
+| :--- | ---: | :--- |
+| `VACUUM (PARALLEL 0)` | 3,435 ms | 单进程串完 |
+| `VACUUM (PARALLEL 4)` | 2,868 ms | 3 worker，**只快 16.5%** |
+
+16.5% 就是"索引清理占总耗时"的上界。想再快只能减少索引数、降低更新量，而不是加大 `PARALLEL`——worker 再多，堆那一段也不会并行。
+
 ## Measuring and Fixing Bloat
 
 两条口径必须分清：
@@ -265,6 +382,11 @@ FROM pgstattuple('bv');
 - 冻结不是把 `xmin` 写成 2，而是置 infomask 位 + 页级 all-frozen 标记。
 - `age(relminmxid)=2147483647` 是正常值（从未用过多事务），不是告警。
 - `n_dead_tup` 归零可能只是统计被重置，判断真实膨胀要 `pgstattuple`。
+- **停机点在剩 300 万 XID，不是 100 万**；警告点在剩 4,000 万，两个数都是相对 `oldest datfrozenxid` 算的。
+- **普通 `VACUUM` 也会写出接近整表大小的 WAL**，且 97% 是页镜像；先 `CHECKPOINT` 并不能省掉它。
+- **`VACUUM FULL` 的 WAL 可以比普通 `VACUUM` 少**（275 MB vs 527 MB，同一张表），贵的是锁。
+- **并行 VACUUM 的收益上限就是索引清理那一段**，实测只有 16.5%，加大 `PARALLEL` 不会更快。
+- `relminmxid` 不会归零：`VACUUM` 只把它抬到仍被引用的最老 MultiXact。
 
 ## Links
 
@@ -285,3 +407,4 @@ FROM pgstattuple('bv');
 6. [源码: src/backend/access/heap/vacuumlazy.c (REL_18_STABLE)](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/access/heap/vacuumlazy.c)
 7. [源码: src/backend/commands/vacuum.c (REL_18_STABLE)](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/commands/vacuum.c)
 8. [源码: src/backend/access/heap/heapam.c (REL_18_STABLE)](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/access/heap/heapam.c)
+9. [源码: src/backend/access/transam/varsup.c (REL_18_STABLE)](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/access/transam/varsup.c)

@@ -2,7 +2,7 @@
 
 一条 SQL 从客户端字节流到第一行结果，在 PG 里固定经过五个阶段：**原始解析 → 语义分析 → 重写 → 规划 → 执行**。每一阶段只做一件事，产出一棵明确的数据结构；搞清这几种产物的差别，比背函数名有用得多——它们决定了错误在哪一层报、锁在哪一层拿、计划在哪一层定，以及 `EXPLAIN` 打印的到底是什么。
 
-本页以一条具体的多表查询为线索走完全程，源码基线 **PostgreSQL 18.7（`REL_18_STABLE`）**，计划与计时在官方 `postgres:18` 容器上实测。源码导航、内存上下文与 catalog 缓存见 [枢纽页的 Source Map 章节](/docs/CS/DB/PostgreSQL/PostgreSQL.md?id=source-map)；SQL 用法与 `EXPLAIN` 关注点见 [SQL](/docs/CS/DB/PostgreSQL/SQL.md)。
+本页以一条具体的多表查询为线索走完全程，源码基线 **PostgreSQL 18.7（`REL_18_STABLE`）**，计划与计时在官方 `postgres:18` 容器上实测。源码导航、内存上下文与 catalog 缓存见 [枢纽页的 Source Map 章节](/docs/CS/DB/PostgreSQL/PostgreSQL.md?id=source-map)。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -207,6 +207,14 @@ query_planner
 
 `add_path` 是这些候选路径的唯一登记口：它把新路径与已有路径逐条比较，**只保留互不支配的**（代价更低的留下，被支配的丢掉，代价接近但排序不同则共存）。
 
+<div style="text-align: center;">
+
+![query-path-pool](./img/query-path-pool.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. query-path-pool：Path 与 Plan 的分界。同一张表先挂在路径池里（左），add_path 逐条比较只留互不支配的（中），赢家才被 create_plan 变成带 targetlist 与 qual 的算子树（右）。读 EXPLAIN 先看选了哪条路径，再看估算与实际差多少。</p>
+
 ### Cost Model
 
 代价是相对单位，锚点是 `seq_page_cost = 1.0`（一次顺序页读）。顺序扫描的三段式最直白：
@@ -350,6 +358,14 @@ ExecSeqScan(PlanState *pstate)
 ```
 
 再往下就出了执行器的边界：`SeqNext` → `table_scan_getnextslot` → 表访问方法（默认 `heapam`）→ Buffer Pool 取页。每取一行都要过可见性判定（`HeapTupleSatisfiesMVCC`，见 [MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)）；每读一页要么命中 `shared_buffers`（`shared hit`），要么真读盘（`read`）。`EXPLAIN (ANALYZE, BUFFERS)` 的 `Buffers:` 行就是这条路径的计数器。
+
+<div style="text-align: center;">
+
+![query-volcano-pull](./img/query-volcano-pull.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. query-volcano-pull：火山模型的一行生命周期。蓝色箭头是 slot 自底向上返回一行，红色虚线是 ExecProcNode 自顶向下的调用；每一行都要重置表达式上下文并付一次间接调用，Nested Loop 的内层“每行查一次”靠 chgParam 触发 ExecReScan，DML 则在最顶上多挂一个 ModifyTable。</p>
 
 ### Where DML Differs
 

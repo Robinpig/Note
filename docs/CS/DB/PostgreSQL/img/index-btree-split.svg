@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="249" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="490" fill="#FCFBF6"/>
+  <rect width="1000" height="490" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">B-Tree 膨胀不是“变稀”，是“页变多”</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分裂永远一分为二，单页填充率几乎不变，多出来的空间体现在 leaf_pages 上</text>
+
+  <text x="60" y="96" font-size="10" font-weight="700" fill="#6C7A88">三层页</text>
+  <rect x="240" y="104" width="180" height="48" rx="7" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="330" y="124" font-size="10" font-weight="700" fill="#22303C" text-anchor="middle">meta page（第 0 页）</text>
+  <text x="330" y="142" font-size="9" fill="#6C7A88" text-anchor="middle">root · level · allequalimage</text>
+
+  <rect x="240" y="184" width="180" height="44" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="330" y="204" font-size="10" font-weight="700" fill="#22303C" text-anchor="middle">internal page</text>
+  <text x="330" y="220" font-size="9" fill="#6C7A88" text-anchor="middle">pivot 元组 + 下探指针</text>
+
+  <rect x="150" y="266" width="160" height="44" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="230" y="286" font-size="10" font-weight="700" fill="#22303C" text-anchor="middle">leaf page</text>
+  <text x="230" y="302" font-size="9" fill="#6C7A88" text-anchor="middle">键 + heap TID</text>
+
+  <rect x="350" y="266" width="160" height="44" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="430" y="286" font-size="10" font-weight="700" fill="#22303C" text-anchor="middle">leaf page</text>
+  <text x="430" y="302" font-size="9" fill="#6C7A88" text-anchor="middle">右兄弟指针 → 下一个叶页</text>
+
+  <path d="M330 152 L330 180" fill="none" stroke="#4B5B6B" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M300 228 L250 262" fill="none" stroke="#4B5B6B" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M360 228 L410 262" fill="none" stroke="#4B5B6B" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M312 288 L346 288" fill="none" stroke="#A2512B" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ar)"/>
+  <text x="330" y="330" font-size="9" fill="#A2512B" text-anchor="middle">右兄弟指针：并发扫描不必回溯父节点</text>
+
+  <rect x="556" y="96" width="184" height="140" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="648" y="118" font-size="10" font-weight="700" fill="#22303C" text-anchor="middle">分裂前：一页要满</text>
+  <line x1="572" y1="130" x2="724" y2="164" stroke="#B0BAC8" stroke-width="0.8"/>
+  <line x1="572" y1="152" x2="724" y2="186" stroke="#B0BAC8" stroke-width="0.8"/>
+  <line x1="572" y1="174" x2="724" y2="208" stroke="#B0BAC8" stroke-width="0.8"/>
+  <text x="648" y="228" font-size="9" fill="#6C7A88" text-anchor="middle">fillfactor 90 → 留 10% 给新键</text>
+
+  <path d="M748 166 L776 166" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="784" y="96" width="76" height="140" rx="8" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="822" y="118" font-size="9.5" font-weight="700" fill="#22303C" text-anchor="middle">左半页</text>
+  <line x1="796" y1="130" x2="848" y2="164" stroke="#B0BAC8" stroke-width="0.8"/>
+  <line x1="796" y1="152" x2="848" y2="186" stroke="#B0BAC8" stroke-width="0.8"/>
+
+  <rect x="872" y="96" width="76" height="140" rx="8" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="910" y="118" font-size="9.5" font-weight="700" fill="#22303C" text-anchor="middle">右半页</text>
+  <line x1="884" y1="130" x2="936" y2="164" stroke="#B0BAC8" stroke-width="0.8"/>
+  <line x1="884" y1="152" x2="936" y2="186" stroke="#B0BAC8" stroke-width="0.8"/>
+
+  <path d="M860 166 L868 166" fill="none" stroke="#A2512B" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ar)"/>
+  <text x="822" y="252" font-size="9" fill="#6C7A88" text-anchor="middle">两页各留约一半空位，父页多一个 pivot</text>
+
+  <line x1="60" y1="360" x2="950" y2="360" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <text x="60" y="384" font-size="10.5" font-weight="700" fill="#22303C">实测（5 万行反复 DELETE/INSERT 制造版本 churn）</text>
+  <text x="60" y="406" font-size="10" fill="#495057">before：1768 kB / leaf_pages 219 / avg_leaf_density 89.87%　　　after REINDEX CONCURRENTLY：1408 kB / 174 / 89.54%</text>
+  <text x="60" y="430" font-size="10" fill="#B03A2E">密度几乎没变，页少了 45 张——所以拿“平均密度”判断索引膨胀会误判，要看 leaf_pages 与行数的比例</text>
+  <text x="60" y="454" font-size="10" fill="#6C7A88">fillfactor 调 50 的代价：叶页 137 → 248、体积 1112 kB → 2000 kB；只有随机键才值得降，递增键纯属浪费一倍空间</text>
+</svg>

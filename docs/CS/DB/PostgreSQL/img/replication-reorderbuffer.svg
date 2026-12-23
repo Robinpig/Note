@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="460" viewBox="0 0 980 460" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="141" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="460" fill="#FCFBF6"/>
+  <rect width="980" height="460" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">攒不下的变更往哪走：流式还是落盘</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">未提交的事务不能直接发给订阅端，先攒在 ReorderBuffer；超过 logical_decoding_work_mem 才腾地方，走哪条路由消费者能力决定</text>
+
+  <rect x="50" y="100" width="190" height="72" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="145" y="126" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">读 WAL 并解码</text>
+  <text x="145" y="146" font-size="9.5" fill="#6C7A88" text-anchor="middle">XLogReadRecord + rmgr</text>
+  <text x="145" y="162" font-size="9.5" fill="#6C7A88" text-anchor="middle">decode 回调</text>
+
+  <path d="M240 136 L282 136" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="290" y="86" width="350" height="110" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="465" y="112" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">ReorderBuffer（内存）</text>
+  <text x="465" y="134" font-size="9.5" fill="#495057" text-anchor="middle">事务提交前必须按 xid/LSN 重排并攒着</text>
+  <text x="465" y="152" font-size="9.5" fill="#495057" text-anchor="middle">因为还不知道它会不会回滚</text>
+  <text x="465" y="176" font-size="9.5" fill="#A2512B" text-anchor="middle">超过 logical_decoding_work_mem 就要腾地方</text>
+
+  <path d="M465 196 L465 214" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="300" y="218" width="330" height="66" rx="10" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="465" y="242" font-size="10.5" font-weight="700" fill="#22303C" text-anchor="middle">ReorderBufferCanStartStreaming() ?</text>
+  <text x="465" y="262" font-size="9.5" fill="#6C7A88" text-anchor="middle">已到一致点、不是重启续解、消费者支持流式</text>
+  <text x="465" y="278" font-size="9.5" fill="#6C7A88" text-anchor="middle">三个条件缺一，就只能往下走落盘那条</text>
+
+  <path d="M360 284 Q300 292 250 300" fill="none" stroke="#A2512B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="258" y="290" font-size="9" fill="#A2512B" text-anchor="middle">不支持</text>
+  <path d="M570 284 Q630 292 690 300" fill="none" stroke="#3C6E9F" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="666" y="290" font-size="9" fill="#3C6E9F" text-anchor="middle">支持</text>
+
+  <rect x="50" y="306" width="290" height="98" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="66" y="330" font-size="11" font-weight="700" fill="#B03A2E">落盘 spill</text>
+  <text x="66" y="348" font-size="9.5" fill="#495057">写到 pg_replslot/&lt;slot&gt;/xid-*.spill</text>
+  <text x="66" y="366" font-size="9.5" fill="#495057">实测 test_decoding（不支持流式）：</text>
+  <text x="66" y="384" font-size="9.5" fill="#B03A2E">spill_txns 1 · spill_count 5 · 322 kB</text>
+
+  <rect x="640" y="306" width="290" height="98" rx="10" fill="#EAF2F8" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="656" y="330" font-size="11" font-weight="700" fill="#3C6E9F">流式 stream</text>
+  <text x="656" y="348" font-size="9.5" fill="#495057">切成片段提前发给订阅端，本地暂存</text>
+  <text x="656" y="366" font-size="9.5" fill="#495057">实测 pgoutput（订阅端，支持流式）：</text>
+  <text x="656" y="384" font-size="9.5" fill="#3C6E9F">stream_txns 1 · spill 0 · total 64 kB</text>
+
+  <text x="50" y="424" font-size="10.5" fill="#22303C">同一份 WAL、同一个 64 kB 上限，却走出两条完全不同的路径 —— 决定因素是消费者，不是事务大小</text>
+  <text x="50" y="446" font-size="10" fill="#6C7A88">所以“大事务会落盘拖慢解码”只对不支持流式的消费者成立；pgoutput 场景下要盯的是订阅端积压，而不是发布端磁盘</text>
+</svg>

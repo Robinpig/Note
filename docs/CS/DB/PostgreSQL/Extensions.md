@@ -60,6 +60,14 @@ SELECT count(*) FROM pg_stat_statements;
 
 扩展对象建出来了（catalog 里有），但 `pg_stat_statements` 视图背后的共享内存不存在，所以查不了。**"装了但没预加载"是扩展最常见的一类半失效状态**：`\dx` 显示已安装，功能实际不可用。
 
+<div style="text-align: center;">
+
+![ext-three-files-load](./img/ext-three-files-load.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. ext-three-files-load：扩展的三副面孔。左边磁盘上只有三个文件：control 定边界、sql 建对象、so 是真代码且魔数与 major 版本绑定；中间三个加载入口按能力从大到小排（只有 shared_preload_libraries 能申请共享内存与注册 worker）；右边是装上但没预加载的半失效状态，catalog 里有对象、查一次就报 must be loaded。</p>
+
 ### Version and Upgrade
 
 `.control` 里几个字段决定安装与升级的边界：
@@ -173,6 +181,14 @@ Indexes:
 3. **`probes = lists` 才等价精确**，那时它就是一次全扫（100/100 命中，成本也回到全扫量级）。IVFFlat 的 `lists` 决定"切几桶"，`probes` 决定"查几桶"，两者是独立的两个旋钮。
 4. **EXPLAIN 里的 `InitPlan` 经常是耗时大头**：取查询向量那条 `SELECT emb FROM items WHERE id = ?` 在没有 `id` 索引时是全表扫（实测 146 ms，占了一条 172 ms 查询的绝大部分），真正的 ANN 扫描只有 0.6 ms 量级。"向量检索慢"先看这个。
 5. **扩展 GUC 在库加载后才存在**：没碰过 `vector` 类型的会话里 `SHOW hnsw.ef_search` 直接报 `unrecognized configuration parameter`，用过一次向量运算后就变成 `40`。巡检脚本里读扩展 GUC 必须先触发一次库加载。
+
+<div style="text-align: center;">
+
+![ext-pgvector-recall](./img/ext-pgvector-recall.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. ext-pgvector-recall：pgvector 的注册与代价。左边 pg_am 从 7 行变 9 行，hnsw 与 ivfflat 各自返回一份 IndexAmRoutine，CREATE INDEX 就认它们了；中间是两组参数与 top-10 重合率的关系，条长就是命中条数；右边是尺寸与耗时，索引 40 MB 比堆表 28 MB 还大。底下三行提醒 InitPlan 陷阱与扩展 GUC 的加载时机。</p>
 
 ## Common Extensions
 

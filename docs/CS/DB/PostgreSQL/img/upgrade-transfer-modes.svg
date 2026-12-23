@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="405" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="197" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#FCFBF6"/>
+  <rect width="1000" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">五种传输方式，真正的区别是"旧库还能不能回来"</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">--copy 慢但可回滚，--link 快但共享 inode，--swap 最快但一开始就不可逆</text>
+
+  <rect x="60" y="92" width="168" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144" y="114" font-size="9.6" font-weight="700" fill="#22303C" text-anchor="middle">--copy（默认）</text>
+  <text x="144" y="134" font-size="8.6" fill="#6C7A88" text-anchor="middle">逐个复制关系文件</text>
+  <text x="144" y="156" font-size="8.6" fill="#495057" text-anchor="middle">停机：最慢</text>
+  <text x="144" y="174" font-size="8.6" fill="#495057" text-anchor="middle">受磁盘带宽限制</text>
+  <text x="144" y="198" font-size="8.6" fill="#3C6E9F" text-anchor="middle">旧库完整保留，可回滚</text>
+
+  <rect x="238" y="92" width="168" height="128" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="322" y="114" font-size="9.6" font-weight="700" fill="#22303C" text-anchor="middle">--link</text>
+  <text x="322" y="134" font-size="8.6" fill="#6C7A88" text-anchor="middle">硬链接，几乎不占空间</text>
+  <text x="322" y="156" font-size="8.6" fill="#495057" text-anchor="middle">停机：快</text>
+  <text x="322" y="174" font-size="8.6" fill="#A2512B" text-anchor="middle">pg_control 被改名</text>
+  <text x="322" y="198" font-size="8.6" fill="#B03A2E" text-anchor="middle">写新库即毁旧库</text>
+
+  <rect x="416" y="92" width="168" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="114" font-size="9.6" font-weight="700" fill="#22303C" text-anchor="middle">--clone</text>
+  <text x="500" y="134" font-size="8.6" fill="#6C7A88" text-anchor="middle">reflink（Btrfs/XFS/APFS）</text>
+  <text x="500" y="156" font-size="8.6" fill="#495057" text-anchor="middle">停机：快且省空间</text>
+  <text x="500" y="174" font-size="8.6" fill="#495057" text-anchor="middle">需文件系统支持</text>
+  <text x="500" y="198" font-size="8.6" fill="#3C6E9F" text-anchor="middle">旧库保留，可回滚</text>
+
+  <rect x="594" y="92" width="168" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="678" y="114" font-size="9.6" font-weight="700" fill="#22303C" text-anchor="middle">--copy-file-range</text>
+  <text x="678" y="134" font-size="8.6" fill="#6C7A88" text-anchor="middle">copy_file_range(2)</text>
+  <text x="678" y="156" font-size="8.6" fill="#495057" text-anchor="middle">介于 copy 与 clone 之间</text>
+  <text x="678" y="174" font-size="8.6" fill="#495057" text-anchor="middle">Linux / FreeBSD</text>
+  <text x="678" y="198" font-size="8.6" fill="#3C6E9F" text-anchor="middle">旧库保留，可回滚</text>
+
+  <rect x="772" y="92" width="168" height="128" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="856" y="114" font-size="9.6" font-weight="700" fill="#22303C" text-anchor="middle">--swap（18 新增）</text>
+  <text x="856" y="134" font-size="8.6" fill="#6C7A88" text-anchor="middle">移动数据目录再换 catalog</text>
+  <text x="856" y="156" font-size="8.6" fill="#495057" text-anchor="middle">关系多时最快</text>
+  <text x="856" y="174" font-size="8.6" fill="#A2512B" text-anchor="middle">要求同一文件系统</text>
+  <text x="856" y="198" font-size="8.6" fill="#B03A2E" text-anchor="middle">一开始就不可回滚</text>
+
+  <rect x="60" y="242" width="560" height="170" rx="10" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="78" y="266" font-size="10.2" font-weight="700" fill="#A2512B">--link 的"共享"不是比喻，stat 直接给证据</text>
+
+  <rect x="78" y="284" width="130" height="44" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.4"/>
+  <text x="143" y="303" font-size="8.8" fill="#22303C" text-anchor="middle">旧数据目录</text>
+  <text x="143" y="319" font-size="8.2" fill="#6C7A88" text-anchor="middle">base/… /16384</text>
+
+  <rect x="248" y="284" width="150" height="44" rx="7" fill="#EAF2F8" stroke="#33414F" stroke-width="1.4"/>
+  <text x="323" y="303" font-size="8.8" fill="#3C6E9F" text-anchor="middle">inode 3561180</text>
+  <text x="323" y="319" font-size="8.2" fill="#6C7A88" text-anchor="middle">links = 2 · 510 MB</text>
+
+  <rect x="438" y="284" width="130" height="44" rx="7" fill="#FFFFFF" stroke="#33414F" stroke-width="1.4"/>
+  <text x="503" y="303" font-size="8.8" fill="#22303C" text-anchor="middle">新数据目录</text>
+  <text x="503" y="319" font-size="8.2" fill="#6C7A88" text-anchor="middle">base/… /16384</text>
+
+  <path d="M212 306 L244 306" fill="none" stroke="#4B5B6B" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ar)"/>
+  <path d="M402 306 L434 306" fill="none" stroke="#4B5B6B" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <text x="78" y="352" font-size="8.8" fill="#495057">两个目录指向同一块磁盘：同一个 inode、链接数 2</text>
+  <text x="78" y="372" font-size="8.8" fill="#B03A2E">所以 pg_upgrade 把旧库的 pg_control 改名成 pg_control.old，防误启动</text>
+  <text x="78" y="392" font-size="8.2" fill="#6C7A88">强行启动只会报 could not open file .../global/pg_control；改回原名也只是共享文件的副本</text>
+
+  <rect x="640" y="242" width="300" height="170" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="658" y="266" font-size="10" font-weight="700" fill="#22303C">同一份数据的实测（1.7 GB / 200 万行）</text>
+  <text x="658" y="292" font-size="9" fill="#495057">全流程：9382 ms → 3674 ms</text>
+  <text x="658" y="314" font-size="9" fill="#3C6E9F">新目录占用：665 MB → 40 MB</text>
+  <text x="658" y="336" font-size="9" fill="#3C6E9F">（另共享一个 510 MB 关系文件）</text>
+  <text x="658" y="360" font-size="9" fill="#495057">--copy：独立 inode，511 MB 复制一遍</text>
+  <text x="658" y="382" font-size="9" fill="#A2512B">--link：同一 inode，links = 2</text>
+  <text x="658" y="402" font-size="8.6" fill="#6C7A88">省下的是时间与磁盘，失去的是旧库</text>
+
+  <rect x="60" y="432" width="880" height="92" rx="9" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="76" y="454" font-size="10" font-weight="700" fill="#6C7A88">为什么 --copy 仍然是默认值</text>
+  <text x="76" y="476" font-size="9.5" fill="#495057">它是唯一"完全不碰旧集群控制文件"的模式：升级失败可以原样拉起旧库，而 --link 与 --swap 都把退路提前拆掉</text>
+  <text x="76" y="498" font-size="9.5" fill="#495057">--link 只在"磁盘与窗口都紧、且已经接受不可回滚"时用；--swap 还要额外确认同一文件系统并清垃圾文件</text>
+  <text x="76" y="516" font-size="9" fill="#6C7A88">--swap 建议配 --sync-method=fsync 而不是 syncfs，否则残留文件可能没真正落盘</text>
+</svg>

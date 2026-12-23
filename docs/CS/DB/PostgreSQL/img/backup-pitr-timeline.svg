@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="81" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="480" fill="#FCFBF6"/>
+  <rect width="1000" height="480" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">备份是一段区间，归档是一条河，恢复是岔出去的新时间线</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">能回到哪一秒 = 基础备份的终点 + 之后连续无缺口的归档 WAL；两头对不上就只能是 FATAL</text>
+
+  <text x="70" y="110" font-size="10" fill="#6C7A88">基础备份（复制文件的那段时间）</text>
+  <rect x="90" y="122" width="210" height="52" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="195" y="146" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">backup mode + checkpoint</text>
+  <text x="195" y="165" font-size="9.5" fill="#6C7A88" text-anchor="middle">复制期间文件一直在变，副本并不一致</text>
+  <line x1="90" y1="178" x2="90" y2="272" stroke="#A2512B" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <line x1="300" y1="178" x2="300" y2="272" stroke="#A2512B" stroke-width="1.6" stroke-dasharray="5 4"/>
+
+  <line x1="70" y1="285" x2="700" y2="285" stroke="#33414F" stroke-width="2" stroke-linecap="round" filter="url(#soft)"/>
+  <line x1="700" y1="285" x2="700" y2="285" stroke="#33414F" stroke-width="2"/>
+  <line x1="300" y1="285" x2="640" y2="285" stroke="#3C6E9F" stroke-width="5" stroke-opacity="0.35" stroke-linecap="round"/>
+  <text x="470" y="328" font-size="9.5" fill="#3C6E9F" text-anchor="middle">归档 WAL：restore_command 逐段取，命令必须幂等</text>
+
+  <text x="90" y="304" font-size="9.5" fill="#A2512B" text-anchor="middle">START 0/6000028</text>
+  <text x="300" y="304" font-size="9.5" fill="#A2512B" text-anchor="middle">STOP 0/6000120</text>
+
+  <line x1="520" y1="248" x2="520" y2="300" stroke="#22303C" stroke-width="2"/>
+  <text x="520" y="240" font-size="10.5" font-weight="700" fill="#22303C" text-anchor="middle">命名点 pitr_target2</text>
+  <text x="520" y="224" font-size="9.5" fill="#6C7A88" text-anchor="middle">pg_create_restore_point → 0/701D570</text>
+
+  <line x1="520" y1="285" x2="930" y2="150" stroke="#D9822B" stroke-width="2.2" stroke-linecap="round" filter="url(#soft)"/>
+  <text x="700" y="176" font-size="11" font-weight="700" fill="#D9822B">timeline 2（promote 后新开的分支）</text>
+  <text x="700" y="196" font-size="9.5" fill="#6C7A88">不覆盖原 WAL，所以同一次事故可以反复回到不同点</text>
+
+  <line x1="520" y1="300" x2="700" y2="300" stroke="#8A97A4" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="712" y="304" font-size="9.5" fill="#6C7A88">timeline 1 未回放部分</text>
+
+  <rect x="70" y="336" width="440" height="76" rx="10" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="88" y="360" font-size="11" font-weight="700" fill="#B03A2E">目标早于备份终点 → 报错不会提“备份”</text>
+  <text x="88" y="380" font-size="9.5" fill="#495057">FATAL: recovery ended before configured recovery target was reached</text>
+  <text x="88" y="400" font-size="9.5" fill="#495057">先核对“目标点 vs backup_label 的 START WAL LOCATION”，别先怀疑归档缺段</text>
+
+  <rect x="530" y="336" width="400" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="548" y="360" font-size="11" font-weight="700" fill="#22303C">终点记在别处</text>
+  <text x="548" y="380" font-size="9.5" fill="#495057">起点：backup_label（数据目录里）；终点：归档里的 .backup</text>
+  <text x="548" y="400" font-size="9.5" fill="#495057">所以 .backup 必须跟段文件一起归档，缺一个就不知道“备份到哪算完整”</text>
+
+  <text x="70" y="442" font-size="10.5" fill="#22303C">备份进行中的某个时刻不能当恢复目标：那时文件还在被复制，副本本身不是一致状态</text>
+  <text x="70" y="464" font-size="10" fill="#6C7A88">要回到更早，只能退回上一个基础备份再往前滚——这就是“多留几份全量”的真正理由</text>
+</svg>

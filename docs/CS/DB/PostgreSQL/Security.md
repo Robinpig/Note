@@ -59,6 +59,14 @@ ACL 的字母表（`relacl` 里那一串 `arwdDxtm` 就是它）：
 
 `/` 后面是授权者，`=` 前面为空表示 PUBLIC。例如 `{postgres=arwdDxtm/postgres,app_user=r/postgres}`：owner 全权，`app_user` 只读。
 
+<div style="text-align: center;">
+
+![三道门与默认值](./img/security-three-gates.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三道门与默认值：库、schema、对象三层的默认授予各不相同，误判几乎都出在“以为它默认给了”；同一角色建临时表能过、建正式表不能过，差别就在 schema 那道门。</p>
+
 ## Roles Are Not Users
 
 PG 里没有"用户"这个独立概念，只有一个东西——角色，能登录的角色才叫账号：
@@ -202,7 +210,7 @@ EXPLAIN (COSTS OFF) SELECT * FROM app2.orders WHERE amt > 0;
 
 多个策略的组合规则就藏在那段注释里：**PERMISSIVE 之间用 `OR`，RESTRICTIVE 之间用 `AND`**，最终是"至少满足一个 PERMISSIVE"并且"满足全部 RESTRICTIVE"。默认建出来的策略都是 PERMISSIVE，需要"额外加一道闸"时用 `AS RESTRICTIVE`。
 
-### 谁会绕过策略
+### Who Bypasses the Policy
 
 | 主体 | 是否受策略约束 | 说明 |
 | :--- | :--- | :--- |
@@ -249,7 +257,7 @@ RLS 的代价在计划上也看得见：策略表达式是每行都要算的过�
 
 这段在 `src/backend/utils/fmgr/fmgr.c` 的 `fmgr_security_definer()`。
 
-### 提权是怎么发生的
+### How Privilege Escalation Happens
 
 `SECURITY DEFINER` 本身没错，错在**函数体里的名字解析依赖调用者的 `search_path`**。构造函数如下（owner 是 `postgres`，调用者是 `mallory`）：
 
@@ -287,7 +295,15 @@ END $$;
 
 还有一个值得记的差异：`LANGUAGE sql` 的函数体在**创建时**就解析，所以上面那个 `INSERT INTO audit_log` 在 `postgres` 的 `search_path` 下找不到表，`CREATE FUNCTION` 直接失败（`ERROR: relation "audit_log" does not exist`）；`plpgsql` 的函数体到**运行时**才解析，于是漏洞成立。**SQL 语言函数不等于安全**——它只是把劫持时机从"调用时"挪到了"定义时"，定义时的 `search_path` 同样可能是污染的。
 
-### 写 SECURITY DEFINER 的规矩
+<div style="text-align: center;">
+
+![SECURITY DEFINER 与 search_path 劫持](./img/security-definer-hijack.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. SECURITY DEFINER 与 search_path 劫持：身份换成了 owner，名字解析仍按调用者的 search_path，于是没带前缀的 audit_log 落进了攻击者的表；修法是把解析规则钉死，而 SQL 函数只是把劫持时机挪到定义时。</p>
+
+### Rules for Writing SECURITY DEFINER
 
 | 规矩 | 原因 |
 | :--- | :--- |

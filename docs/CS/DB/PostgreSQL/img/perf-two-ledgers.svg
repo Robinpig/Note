@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="67" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="500" fill="#FCFBF6"/>
+  <rect width="1000" height="500" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">同一次扫描，四本账记法不同：页、字节、次数</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">数字对不上不是视图坏了，是它们记的单位本来就不一样；对账靠乘除，不靠猜</text>
+
+  <rect x="250" y="84" width="500" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="500" y="108" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">一次并行 Seq Scan（200 万行 / 270 MB，缓存已清空）</text>
+  <text x="500" y="130" font-size="10" fill="#3C6E9F" text-anchor="middle">Buffers: shared read=34483 · I/O Timings: shared read=583.806 ms</text>
+  <text x="500" y="150" font-size="9.5" fill="#6C7A88" text-anchor="middle">Execution Time 313.563 ms（比 I/O 时间短——三个进程并行读，耗时相加）</text>
+
+  <line x1="265" y1="160" x2="265" y2="176" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="735" y1="160" x2="735" y2="176" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="265" y1="176" x2="735" y2="176" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="265" y1="176" x2="265" y2="196" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="735" y1="176" x2="735" y2="196" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="265" y1="176" x2="265" y2="330" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="735" y1="176" x2="735" y2="330" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="265" y1="330" x2="265" y2="344" stroke="#8A97A4" stroke-width="1.6"/>
+  <line x1="735" y1="330" x2="735" y2="344" stroke="#8A97A4" stroke-width="1.6"/>
+
+  <rect x="60" y="196" width="410" height="128" rx="10" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="78" y="220" font-size="11" font-weight="700" fill="#3C6E9F">pg_stat_statements（按语句）</text>
+  <text x="78" y="242" font-size="9.5" fill="#495057">shared_blks_read 累加到同一 queryid</text>
+  <text x="78" y="262" font-size="9.5" fill="#495057">单位是页，和 Buffers 那行同口径</text>
+  <text x="78" y="286" font-size="9.5" fill="#6C7A88">同一 queryid 的不同参数合并成一行，</text>
+  <text x="78" y="304" font-size="9.5" fill="#6C7A88">所以它回答“哪类 SQL”，不回答“哪张表”</text>
+
+  <rect x="530" y="196" width="410" height="128" rx="10" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="548" y="220" font-size="11" font-weight="700" fill="#3C6E9F">pg_stat_database（按库）</text>
+  <text x="548" y="242" font-size="9.5" fill="#495057">blks_read / blks_hit：页数（8 KB）</text>
+  <text x="548" y="262" font-size="9.5" fill="#495057">blk_read_time：毫秒，依赖 track_io_timing</text>
+  <text x="548" y="286" font-size="9.5" fill="#6C7A88">实测 blks_read=16928 · blks_hit=21230</text>
+  <text x="548" y="304" font-size="9.5" fill="#6C7A88">命中率 55.64%，全库口径不是这条 SQL 的</text>
+
+  <rect x="60" y="344" width="410" height="128" rx="10" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="78" y="368" font-size="11" font-weight="700" fill="#3C6E9F">pg_statio_user_tables（按表）</text>
+  <text x="78" y="390" font-size="9.5" fill="#495057">heap_blks_read / idx_blks_read</text>
+  <text x="78" y="410" font-size="9.5" fill="#495057">回答“哪张表在扫”，仍以页为单位</text>
+  <text x="78" y="434" font-size="9.5" fill="#6C7A88">表级命中率看着很好，也可能只是</text>
+  <text x="78" y="452" font-size="9.5" fill="#6C7A88">环形缓冲反复读同一批页造成的假象</text>
+
+  <rect x="530" y="344" width="410" height="128" rx="10" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="548" y="368" font-size="11" font-weight="700" fill="#B03A2E">pg_stat_io（按 backend × object × context）</text>
+  <text x="548" y="390" font-size="9.5" fill="#495057">background worker | bulkread | reads=1516 | 189.3 MB | 370.5 ms</text>
+  <text x="548" y="408" font-size="9.5" fill="#495057">client backend    | bulkread | reads=742  | 93.2 MB  | 213.3 ms</text>
+  <text x="548" y="430" font-size="9.5" fill="#B03A2E">并行 worker 的 I/O 记在 background worker 头上</text>
+  <text x="548" y="452" font-size="9.5" fill="#6C7A88">reads 是调用次数，不是页数</text>
+
+  <text x="60" y="492" font-size="10" fill="#6C7A88">三条对账：(189.3+93.2) MB ÷ 8192 = 34483 页；370.5+213.3 = 583.8 ms；282 MB ÷ 2258 次 ≈ 125 kB，贴着 io_combine_limit</text>
+</svg>

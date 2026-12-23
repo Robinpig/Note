@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="470" viewBox="0 0 900 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="21" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="900" height="470" fill="#FCFBF6"/>
+  <rect width="900" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">软阻塞：挡住 C 的不是持锁者，而是排队者</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">C 与 A 的模式完全兼容，却仍被挂在队列里——因为队首的 B 还没拿到锁</text>
+
+  <text x="50" y="100" font-size="10.5" font-weight="700" fill="#6C7A88">三个会话</text>
+
+  <rect x="50" y="112" width="300" height="88" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="70" y="138" font-size="14" font-weight="700" fill="#22303C">会话 A（先到，持锁）</text>
+  <text x="70" y="160" font-size="12" font-weight="700" fill="#3C6E9F">AccessShareLock</text>
+  <text x="70" y="182" font-size="10" fill="#6C7A88">granted = t，未提交并 sleep 中</text>
+
+  <rect x="50" y="218" width="300" height="88" rx="10" fill="#FFFDF4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="70" y="244" font-size="14" font-weight="700" fill="#22303C">会话 B（排队）</text>
+  <text x="70" y="266" font-size="12" font-weight="700" fill="#A2512B">AccessExclusiveLock</text>
+  <text x="70" y="288" font-size="10" fill="#6C7A88">granted = f，已等 2.7 s</text>
+
+  <rect x="50" y="324" width="300" height="88" rx="10" fill="#FFFDF4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="70" y="350" font-size="14" font-weight="700" fill="#22303C">会话 C（排队）</text>
+  <text x="70" y="372" font-size="12" font-weight="700" fill="#3C6E9F">AccessShareLock</text>
+  <text x="70" y="394" font-size="10" fill="#6C7A88">granted = f，已等 1.6 s，与 A 兼容</text>
+
+  <text x="420" y="100" font-size="10.5" font-weight="700" fill="#6C7A88">锁队列 waitProcs（按申请先后）</text>
+  <rect x="420" y="112" width="440" height="300" rx="12" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+
+  <rect x="440" y="132" width="400" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="458" y="158" font-size="13" font-weight="700" fill="#22303C">队首 · 会话 B</text>
+  <text x="458" y="180" font-size="11.5" fill="#A2512B">请求 AccessExclusiveLock</text>
+  <text x="458" y="202" font-size="10" fill="#6C7A88">只有它被满足，后面的 C 才会被唤醒</text>
+
+  <rect x="440" y="250" width="400" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="458" y="276" font-size="13" font-weight="700" fill="#22303C">队尾 · 会话 C</text>
+  <text x="458" y="298" font-size="11.5" fill="#3C6E9F">请求 AccessShareLock</text>
+  <text x="458" y="320" font-size="10" fill="#6C7A88">即使 A 立刻放锁，也要排在 B 之后</text>
+
+  <path d="M352 156 Q390 156 410 170" fill="none" stroke="#A2512B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="356" y="146" font-size="10" fill="#A2512B">冲突</text>
+
+  <path d="M640 232 L640 246" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+  <text x="654" y="244" font-size="10" fill="#6C7A88">队首不放行，队尾轮不到</text>
+
+  <text x="50" y="440" font-size="11" fill="#22303C">pg_blocking_pids(C) = {B} 只给一层；pg_blocking_pids(B) = {A} 才是真正的持锁者 → 诊断脚本必须递归展开</text>
+  <text x="50" y="460" font-size="10" fill="#6C7A88">waitstart 列（PG 14 起）直接给等待起点，不必靠两次采样相减</text>
+</svg>

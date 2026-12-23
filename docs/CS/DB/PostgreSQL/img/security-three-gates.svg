@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="177" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="59" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="480" fill="#FCFBF6"/>
+  <rect width="1000" height="480" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">三道门：库、schema、对象，缺一道都过不去</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">每一层的默认值都不一样，误判基本都出在“以为它默认给了”上</text>
+
+  <rect x="60" y="96" width="48" height="64" rx="7" fill="#FDF1E4" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <line x1="74" y1="108" x2="74" y2="148" stroke="#A2512B" stroke-width="1.4"/>
+  <line x1="94" y1="108" x2="94" y2="148" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="128" y="120" font-size="12.5" font-weight="700" fill="#22303C">① 数据库</text>
+  <text x="128" y="142" font-size="10" fill="#3C6E9F">CONNECT / TEMP / CREATE</text>
+  <text x="330" y="120" font-size="10" fill="#495057">CONNECT、TEMP 给 PUBLIC；CREATE 只给 owner</text>
+  <text x="330" y="142" font-size="9.5" fill="#6C7A88">实测 datacl 为 NULL → 走 acldefault('d')：=Tc/postgres</text>
+  <text x="760" y="120" font-size="9.5" fill="#6C7A88">时机：建连（CONNECT）</text>
+  <text x="760" y="142" font-size="9.5" fill="#6C7A88">建临时表（TEMP）</text>
+
+  <line x1="84" y1="160" x2="84" y2="176" stroke="#B0BAC8" stroke-width="1.6"/>
+
+  <rect x="60" y="180" width="48" height="64" rx="7" fill="#FDF1E4" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <line x1="74" y1="192" x2="74" y2="232" stroke="#A2512B" stroke-width="1.4"/>
+  <line x1="94" y1="192" x2="94" y2="232" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="128" y="204" font-size="12.5" font-weight="700" fill="#22303C">② schema</text>
+  <text x="128" y="226" font-size="10" fill="#3C6E9F">USAGE / CREATE</text>
+  <text x="330" y="204" font-size="10" fill="#495057">public 给 PUBLIC USAGE，PG 15 起不再给 CREATE</text>
+  <text x="330" y="226" font-size="9.5" fill="#A2512B">acldefault('n') 里没有 PUBLIC，那个 =U 是 initdb 写进去的</text>
+  <text x="760" y="204" font-size="9.5" fill="#6C7A88">时机：解析对象名（USAGE）</text>
+  <text x="760" y="226" font-size="9.5" fill="#6C7A88">建对象（CREATE）</text>
+
+  <line x1="84" y1="244" x2="84" y2="260" stroke="#B0BAC8" stroke-width="1.6"/>
+
+  <rect x="60" y="264" width="48" height="64" rx="7" fill="#FDF1E4" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <line x1="74" y1="276" x2="74" y2="316" stroke="#A2512B" stroke-width="1.4"/>
+  <line x1="94" y1="276" x2="94" y2="316" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="128" y="288" font-size="12.5" font-weight="700" fill="#22303C">③ 对象（表/序列/函数）</text>
+  <text x="128" y="310" font-size="10" fill="#3C6E9F">SELECT INSERT UPDATE DELETE …</text>
+  <text x="330" y="288" font-size="10" fill="#495057">只给 owner；ACL 里那一串 arwdDxtm 就是它</text>
+  <text x="330" y="310" font-size="9.5" fill="#6C7A88">字母表：r/w/a/d · D · x/t · m；/ 后是授权者，= 前为空表示 PUBLIC</text>
+  <text x="760" y="288" font-size="9.5" fill="#6C7A88">时机：计划时算出所需权限，</text>
+  <text x="760" y="310" font-size="9.5" fill="#6C7A88">执行前校验</text>
+
+  <text x="60" y="360" font-size="10.5" font-weight="700" fill="#6C7A88">同一个新建普通角色，三层的实际表现</text>
+  <rect x="60" y="372" width="880" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="78" y="394" font-size="9.5" fill="#B03A2E">CREATE TABLE public.t1 → ERROR: permission denied for schema public</text>
+  <text x="78" y="412" font-size="9.5" fill="#3C6E9F">CREATE TEMP TABLE t2 → CREATE TABLE（库级 TEMP 对 PUBLIC 开放，绕过了 schema 那道门）</text>
+  <text x="78" y="428" font-size="9.5" fill="#B03A2E">CREATE SCHEMA app → ERROR: permission denied for database postgres（库级 CREATE 只给 owner）</text>
+
+  <text x="60" y="458" font-size="10" fill="#6C7A88">临时表能建、正式表不能建——这正是“临时对象走 temp schema、不校验库内 schema 的 CREATE”的表现</text>
+</svg>

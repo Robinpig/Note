@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="381" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="179" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#FCFBF6"/>
+  <rect width="1000" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">两个 opclass 记的不是同一种东西</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一个记"键与值"，一个记"一条路径上的哈希链"；后者不记位置，所以假阳性是设计的一部分</text>
+
+  <rect x="60" y="92" width="420" height="200" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="78" y="116" font-size="10.5" font-weight="700" fill="#22303C">jsonb_ops（默认）：键和值都进索引</text>
+  <text x="78" y="138" font-size="9" fill="#495057">每条索引项 = 1 字节类型标记 + 文本</text>
+  <rect x="78" y="148" width="46" height="20" fill="#EAF2F8" stroke="#8A97A4"/><text x="101" y="162" font-size="8" fill="#22303C" text-anchor="middle">0x01 键</text>
+  <rect x="128" y="148" width="52" height="20" fill="#EAF2F8" stroke="#8A97A4"/><text x="154" y="162" font-size="8" fill="#22303C" text-anchor="middle">0x02 null</text>
+  <rect x="184" y="148" width="52" height="20" fill="#EAF2F8" stroke="#8A97A4"/><text x="210" y="162" font-size="8" fill="#22303C" text-anchor="middle">0x03 bool</text>
+  <rect x="240" y="148" width="52" height="20" fill="#EAF2F8" stroke="#8A97A4"/><text x="266" y="162" font-size="8" fill="#22303C" text-anchor="middle">0x04 数</text>
+  <rect x="296" y="148" width="52" height="20" fill="#EAF2F8" stroke="#8A97A4"/><text x="322" y="162" font-size="8" fill="#22303C" text-anchor="middle">0x05 串</text>
+  <rect x="352" y="148" width="60" height="20" fill="#FDF1E4" stroke="#8A97A4"/><text x="382" y="162" font-size="8" fill="#A2512B" text-anchor="middle">0x10 哈希</text>
+
+  <text x="78" y="190" font-size="9" fill="#6C7A88">文本超过 125 字节就转成 8 位十六进制哈希，省空间丢精度</text>
+  <text x="78" y="212" font-size="9" fill="#A2512B">数组里的字符串元素被标成"键"——因为 ? 要求</text>
+  <text x="78" y="228" font-size="9" fill="#A2512B">"数组元素也算存在"，这是刻意的近似</text>
+  <text x="78" y="252" font-size="9" fill="#3C6E9F">能服务 @> 与 ? / ?| / ?&amp;，也服务 jsonpath 的字面路径</text>
+  <text x="78" y="274" font-size="9" fill="#6C7A88">体积：100 万行 5 字段文档上 8736 kB</text>
+
+  <rect x="520" y="92" width="420" height="200" rx="10" fill="#EAF2F8" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="538" y="116" font-size="10.5" font-weight="700" fill="#22303C">jsonb_path_ops：每层滚一个 32 位哈希</text>
+  <text x="538" y="138" font-size="9" fill="#495057">· 上一层的哈希循环左移 1 位</text>
+  <text x="538" y="156" font-size="9" fill="#495057">· 再 XOR 上本层键 / 值 / 元素的哈希</text>
+
+  <rect x="538" y="170" width="90" height="30" fill="#FFFFFF" stroke="#8A97A4"/>
+  <text x="583" y="190" font-size="8.5" fill="#22303C" text-anchor="middle">"tags"</text>
+  <path d="M632 185 L654 185" fill="none" stroke="#4B5B6B" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="658" y="170" width="90" height="30" fill="#FFFFFF" stroke="#8A97A4"/>
+  <text x="703" y="190" font-size="8.5" fill="#22303C" text-anchor="middle">"x3"</text>
+  <path d="M752 185 L774 185" fill="none" stroke="#4B5B6B" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="778" y="170" width="140" height="30" fill="#FDF1E4" stroke="#D9822B"/>
+  <text x="848" y="190" font-size="8.5" fill="#A2512B" text-anchor="middle">一个 32 位哈希</text>
+
+  <text x="538" y="224" font-size="9" fill="#495057">数字走 hash_numeric，保证 1 与 1.0 同哈希</text>
+  <text x="538" y="242" font-size="9" fill="#B03A2E">数组下标被显式跳过：tags[0] 与 tags[1] 同条目</text>
+  <text x="538" y="264" font-size="9" fill="#3C6E9F">体积 7912 kB（约 90.5%），比 jsonb_ops 更小</text>
+  <text x="538" y="282" font-size="9" fill="#6C7A88">从 PG 12 起也服务 @? / @@，只要路径是字面路径</text>
+
+  <line x1="60" y1="316" x2="950" y2="316" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+
+  <text x="60" y="342" font-size="10" font-weight="700" fill="#6C7A88">支持面不一样，选哪个取决于写什么操作符</text>
+  <text x="60" y="366" font-size="9.5" fill="#495057">@> 包含　　两个都支持　　? / ?| / ?&amp; 存在　　jsonb_ops 支持，jsonb_path_ops 退化为 Seq Scan</text>
+  <text x="60" y="388" font-size="9.5" fill="#495057">@? / @@ jsonpath　两个都支持（PG 12+）　　通配符 .* 与 like_regex　两个都不支持，都是 Seq Scan</text>
+
+  <rect x="60" y="408" width="880" height="106" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="430" font-size="10" font-weight="700" fill="#A2512B">哈希链不记位置：同一批条目，recheck 结论相反</text>
+  <text x="76" y="452" font-size="9.5" fill="#495057">$.tags[0] ? (@ == "x3")　　索引返回 14286　　真匹配 0　　Rows Removed by Index Recheck 14286</text>
+  <text x="76" y="472" font-size="9.5" fill="#3C6E9F">$.tags[1] ? (@ == "x3")　　索引返回 14286　　真匹配 14286</text>
+  <text x="76" y="496" font-size="9" fill="#6C7A88">GIN 只负责"别漏"，正确性交给 recheck——把下标或通配符写在外层，索引照样能用，但别指望它缩小扫描量</text>
+
+  <text x="60" y="538" font-size="9.5" fill="#6C7A88">最坏情形是"每行都有"的键：GIN 返回全表 TID 再逐行 recheck，用索引反而比顺序扫描更贵——这类字段建 GIN 只有写入成本</text>
+</svg>

@@ -7,7 +7,7 @@ PostgreSQL 的锁之所以难，不是因为模式多，而是因为**同一个"
 | 项 | 值 |
 | :--- | :--- |
 | 版本基线 | PostgreSQL 18（实测镜像 `postgres:18`，18.6） |
-| 实测环境 | Docker 单容器，5 行表 + 主键索引，`deadlock_timeout = 1s`、`max_locks_per_transaction = 64`（均为默认） |
+| 实测环境 | Docker 单容器，5 行表 + 主键索引，`deadlock_timeout = 1s`（默认）；锁表容量实验里临时把 `max_locks_per_transaction` 调到 10 并建 1,300 张空表 |
 | 核实日期 | 2026-12-22 |
 
 ## Lock Layers
@@ -147,6 +147,49 @@ typedef struct PROCLOCK
 
 Fast Path 是另一层优化：单事务内对同一批对象反复加锁、且几乎不冲突时（典型是 `SELECT` 的 `ACCESS SHARE` 和弱行锁），锁记在 backend 私有的定长数组里，不进主锁表。超过槽位或发生冲突才"升级"到主锁表。这就是为什么高并发读在 `pg_locks` 里看不到大量条目——它们压根没进锁表。
 
+### Fast Path: 16 Slots, and the Cost of Promotion
+
+槽位数是编译期常量，按"锁组"分配（并行查询的同组 worker 共用一组）：
+
+```c
+#define		FP_LOCK_SLOTS_PER_GROUP		16	/* don't change */
+```
+
+快路径锁在 `pg_locks` 里也能看到，靠 `fastpath` 列区分。实测八个会话各开一个事务做 `SELECT count(*) FROM t`（都只持 `ACCESS SHARE`）：
+
+```text
+ pid |       mode       | fastpath
+-----+------------------+----------
+  95 | AccessShareLock  | t
+ ...
+ 143 | AccessShareLock  | t
+```
+
+八条全是 `fastpath = t`。随后让第九个会话请求 `LOCK TABLE t IN ACCESS EXCLUSIVE MODE`（必然排队），同样的八条立刻变成：
+
+```text
+ pid |       mode       | fastpath
+-----+------------------+----------
+  95 | AccessShareLock  | f
+ ...
+ 168 | AccessExclusiveLock | f
+```
+
+**一次强锁请求会把所有持锁者的快路径锁搬进主锁表**。搬运逻辑没有捷径，就是遍历全部 backend：
+
+```c
+	for (i = 0; i < ProcGlobal->allProcCount; i++)
+	{
+		PGPROC	   *proc = &ProcGlobal->allProcs[i];
+		uint32		j;
+
+		LWLockAcquire(&proc->fpInfoLock, LW_EXCLUSIVE);
+		...
+		for (j = 0; j < FP_LOCK_SLOTS_PER_GROUP; j++)
+```
+
+所以快路径的账要这样算：**平时省掉每次加锁的共享内存操作，代价是发生冲突时一次性按 backend 数扫描**（每个 backend 还要拿一把 `fpInfoLock`）。这解释了为什么"突然来个 DDL"会在几千连接的实例上抖一下——不只是等锁，还有这次全量搬运。
+
 ## Row Locks Live in the Tuple
 
 全书最容易被误解的一处：**行锁不是一个"锁对象"，而是数据页里那个 tuple header 的 `xmax` 字段**。事务改一行时把自己的 xid 写进旧版本的 `xmax`；后来者看到 `xmax` 被设置，就去等那个 xid 的事务结束。
@@ -196,6 +239,78 @@ B 的 `wait_event_type = Lock`、`wait_event = transactionid`，`pg_blocking_pid
 - **行锁的粒度是"一个事务"**。A 提交前 B 只能等；A 回滚，B 立刻放行，不需要刷新任何锁表条目。
 - **`pg_locks` 里的 `tuple` 条目远少于被锁行数**，因为绝大多数行锁根本不需要进锁表——它们只是 `xmax` 上的一个数字。
 
+## MultiXact: When xmax Is Not an XID
+
+`xmax` 里放的不一定是单个事务号。当**多个事务同时以共享强度锁同一行**（典型是并发 `SELECT ... FOR SHARE`、或外键检查的 `FOR KEY SHARE`），一个 32 位的 `xid` 装不下这些成员，PG 就把它们记成一条 **MultiXact**，`xmax` 存的是 MultiXactId，同时在 `t_infomask` 上置 `HEAP_XMAX_IS_MULTI`。
+
+实测：两个会话各自 `BEGIN; SELECT * FROM t WHERE id=2 FOR SHARE;` 并保持不提交，`pageinspect` 读页：
+
+```text
+ lp | t_xmax | is_multi | lock_only
+----+--------+----------+-----------
+  1 |      2 | t        | t
+  2 |      1 | t        | t
+```
+
+`t_xmax` 是 1 和 2 —— **这不是事务号，是 MultiXactId**；`lock_only = t`（`HEAP_XMAX_LOCK_ONLY`）说明这条 `xmax` 只表示"被锁"，不表示"被删/改"。把成员解出来：
+
+```sql
+SELECT xid, mode FROM pg_get_multixact_members('1'::xid);
+--  xid  | mode
+-- ------+------
+--  767  | sh
+--  768  | sh
+```
+
+两个成员都是 `sh`（`FOR SHARE`）。注意这个函数的参数类型是 `xid`，直接写 `pg_get_multixact_members(1)` 会报 `function ... does not exist`，必须 `'1'::xid`。
+
+三个直接后果：
+
+- **"读 `xmax` 判断谁锁了这行"不能只看数字**。数字可能是 MultiXactId，得先看 `t_infomask & HEAP_XMAX_IS_MULTI`，再 `pg_get_multixact_members()` 展开。线上手工排查时要按这个顺序，否则会把 MultiXactId 当成某个进程的 xid。
+- **MultiXact 有自己的编号空间与清理压力**。`pg_multixact/` 目录、`autovacuum_multixact_freeze_max_age`、`VACUUM` 的 mxid 截断都独立于普通 xid；`FOR SHARE` 密集的库会先在这里看到膨胀。
+- **`FOR SHARE` 也不是"免费读"**。它会真实地改页（写 `xmax` + `infomask`），产生 WAL 与脏页，并让后续的 `UPDATE` 走更贵的"等 MultiXact 结束"路径。
+
+## After the Wait: EvalPlanQual
+
+行锁等待结束后，PG 不会"接着改"，而是**把最新版本取出来重新跑一遍谓词**。这一步叫 EvalPlanQual（EPQ），也是"`UPDATE` 影响的行数比你以为的少"的唯一原因。
+
+实测：表里 `id=3` 的 `v` 初始为 0。
+
+1. 会话 A：`BEGIN; UPDATE t SET v = 1 WHERE id = 3;`（不提交，保持 6 秒）
+2. 会话 B：`UPDATE t SET v = 99 WHERE id = 3 AND v = 0;` —— 阻塞，等 A 提交后返回
+
+```text
+UPDATE 0
+```
+
+A 提交后 `v` 变成 1，B 等到了锁，但重新检查 `v = 0` 已经不成立，于是这行被当作"不存在"，一行都没改。最终 `id=3` 的 `v` 仍是 1。
+
+代码路径就在执行器的元组更新分支上：等锁回来不是直接写，而是先取最新版本、再 EPQ 重检，重检不通过就当这行消失：
+
+```c
+					EvalPlanQualBegin(context->epqstate);
+					...
+					result = table_tuple_lock(resultRelationDesc, tupleid,
+											  estate->es_snapshot,
+											  inputslot, estate->es_output_cid,
+											  LockTupleExclusive, LockWaitBlock,
+											  TUPLE_LOCK_FLAG_FIND_LAST_VERSION,
+											  &context->tmfd);
+					...
+						case TM_Ok:
+							Assert(context->tmfd.traversed);
+							epqslot = EvalPlanQual(context->epqstate, ...);
+							if (TupIsNull(epqslot))
+								/* Tuple not passing quals anymore, exiting... */
+								return NULL;
+```
+
+`tmfd.traversed` 的含义是"这行在你等待期间被改过、我沿更新链找到了新版本"，EPQ 就是为这个场景准备的。推论有三条：
+
+- **`UPDATE 0` 不是异常**。并发越高越常见，应用逻辑必须区分"改了 0 行"与"出错了"。
+- **先 `SELECT ... FOR UPDATE` 再 `UPDATE` 也不是原子保障**。中间仍可能被别人改掉；真正的原子性靠"把条件写进 `UPDATE` 的 `WHERE` 里"。
+- **EPQ 只重检这一行**，不会重新扫全表。所以它保证的是"这行现在是否还满足条件"，不是"整条语句的语义在快照之外仍成立"。
+
 ## FOR UPDATE Family
 
 | 子句 | 强度 | 冲突对象 | 典型用途 |
@@ -219,9 +334,33 @@ ERROR:  could not obtain lock on relation "t"
 
 C 被排在 B 后面了。因为 `ProcSleep` 把等待者插进 `waitProcs` 队列后，只有队首的请求被满足才会向后唤醒；否则 B 可能被源源不断的读请求饿死。
 
+### Three Sessions, One Queue
+
+把"持有者 / 排队者 / 后来者"摆在一起，`pg_locks` 的 `granted` 与 `waitstart` 两列把整条队列说清（A 持 AS 并 sleep，B 请求 AE，C 随后做普通 `SELECT`）：
+
+| 会话 | 请求模式 | `granted` | 已等待 | `pg_blocking_pids()` |
+| :--- | :--- | :---: | ---: | :--- |
+| A（先到，持锁） | `AccessShareLock` | t | — | `{}` |
+| B（`LOCK TABLE ... ACCESS EXCLUSIVE`） | `AccessExclusiveLock` | f | 2.7 s | `{A}` |
+| C（普通 `SELECT`） | `AccessShareLock` | f | 1.6 s | `{B}` |
+
+三处可直接用于线上排查：
+
+- **C 与 A 完全兼容，却在等**。它的 `granted` 是 `f`，这就是"软阻塞"：挡住它的是那个还没拿到锁的 B。
+- **`pg_blocking_pids(C)` 只返回 B**。要追到真正的持有者，得再对 B 调一次 `pg_blocking_pids()`——所以诊断脚本要递归展开，不能只取一层。
+- **`waitstart` 列（PG 14+）直接给等待起点**，`now() - waitstart` 就是已等待时长，不必再靠采样两次比较。
+
 > [!NOTE]
 >
 > 这个设计解释了线上一个经典现象：一个 `ALTER TABLE` 挂起后，**所有**新查询都开始堆积，即使那些 `SELECT` 彼此完全不冲突。所以 DDL 上线前必须设 `lock_timeout`（配 `statement_timeout`），宁可失败重试，也不要让队列无限延长。
+
+<div style="text-align: center;">
+
+![软阻塞：队首决定队尾](./img/lock-softblock.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 软阻塞：队首决定队尾：C 与持锁的 A 模式完全兼容，仍被队首的 B 挡住；所以 pg_blocking_pids(C) 只返回 B，追真正的持有者必须逐层递归展开。</p>
 
 ## Deadlock
 
@@ -323,12 +462,32 @@ SELECT id FROM t WHERE id = 1 FOR UPDATE NOWAIT;   -- ERROR: could not obtain lo
 
 | 限制 | 默认 | 触发后的现象 |
 | :--- | :--- | :--- |
-| `max_locks_per_transaction` | 64 | 单事务锁对象超限：`out of shared memory ... You might need to increase max_locks_per_transaction` |
+| `max_locks_per_transaction` | 64 | 锁表总量耗尽：`out of shared memory`，提示提高该值 |
 | `max_pred_locks_per_transaction` | 64 | 可串行化事务的谓词锁超限，同样报共享内存不足 |
 | 锁表分区数 | 16 | 不影响功能，只影响死锁检测要锁的分区数（编译期固定） |
-| Fast Path 槽位 | 每 backend 一组 | 超出后弱锁升级到主锁表，争用上升但功能不受影响 |
+| Fast Path 槽位 | 每组 16 | 超出后弱锁升级到主锁表，争用上升但功能不受影响 |
 
-`max_locks_per_transaction` 的坑常出现在"一个事务里批量改很多分区表"：分区表上每条 DML 都会对每个被触及的分区各拿一把锁，64 很容易不够。它需要重启才能改。
+关于 `max_locks_per_transaction`，一个流传很广的误读要纠正：**64 不是"单个事务最多锁 64 个对象"**。官方措辞是"锁表按每个服务进程/预备事务 `max_locks_per_transaction` 个对象分配空间"，它限制的是**平均值**——只要总量没满，单个事务可以超过很多。
+
+实测：把 `max_locks_per_transaction` 调到 10、`max_connections=100`（名义容量 1,000 个对象），然后在一个事务里对 1,300 张表各取一把 `ROW EXCLUSIVE`：
+
+```text
+ fast | slow
+------+------
+   17 | 1285
+```
+
+1,285 条主锁表条目 + 17 条快路径，**没有报错**。所以真实的耗尽条件是"几千个对象同时被锁"，落在分区表批量 DML 上（每个被触及的分区各一把锁，且分区数动辄上千）；仅仅"锁了 64 个对象"远远不够。
+
+`lock_timeout` 是这类问题的止损开关，实测报文很短：
+
+```text
+SET lock_timeout='500ms';
+LOCK TABLE t IN ACCESS EXCLUSIVE MODE;
+ERROR:  canceling statement due to lock timeout
+```
+
+注意它和 `statement_timeout` 一样是"语句级中断"：报错后当前事务进入 aborted，必须 `ROLLBACK`（或整事务重试）。所以 DDL 脚本的正确写法是"`SET lock_timeout` → 失败就整事务重试"，而不是指望在同一个事务里继续往下走。
 
 ## Advisory Locks
 
@@ -352,6 +511,10 @@ SELECT id FROM t WHERE id = 1 FOR UPDATE NOWAIT;   -- ERROR: could not obtain lo
 6. **把 `deadlock_timeout` 当性能参数调**：它只影响"多快发现死锁"，不影响锁本身开销。
 7. **`SKIP LOCKED` 用在顺序敏感的场景**：它会让任务乱序执行，需要严格顺序时只能用单消费者。
 8. **长事务 `idle in transaction`**：不持锁也会挡 vacuum，持锁则拖垮链路；`idle_in_transaction_session_timeout` 是保底。
+9. **把 `xmax` 的数字当 xid 读**：并发 `FOR SHARE` 时它是 MultiXactId，得先看 `HEAP_XMAX_IS_MULTI` 再用 `pg_get_multixact_members()` 展开。
+10. **以为拿到锁就一定改到了行**：EPQ 会重检谓词，`UPDATE 0` 是正常结果，不是失败。
+11. **把 `max_locks_per_transaction=64` 当单事务上限**：它是平均值，实测单事务锁 1,300 个对象在名义容量 1,000 时仍能成功。
+12. **只取一层 `pg_blocking_pids()`**：软阻塞下它返回的是"排队者"，真正的持有者要再展开一层。
 
 ## Links
 
@@ -368,3 +531,7 @@ SELECT id FROM t WHERE id = 1 FOR UPDATE NOWAIT;   -- ERROR: could not obtain lo
 4. [源码: `src/backend/storage/lmgr/lock.c`](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/storage/lmgr/lock.c)
 5. [源码: `src/backend/storage/lmgr/proc.c`](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/storage/lmgr/proc.c)
 6. [源码: `src/backend/access/heap/heapam.c`](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/access/heap/heapam.c)
+7. [源码: `src/include/storage/proc.h`（快路径槽位）](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/include/storage/proc.h)
+8. [源码: `src/backend/executor/nodeModifyTable.c`（EPQ 重检）](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/executor/nodeModifyTable.c)
+9. [源码: `src/backend/executor/nodeLockRows.c`](https://gitee.com/mirrors/PostgreSQL/blob/REL_18_STABLE/src/backend/executor/nodeLockRows.c)
+10. [PostgreSQL 官方文档: Lock Management 配置](https://www.postgresql.org/docs/18/runtime-config-locks.html)

@@ -38,7 +38,7 @@ repmgr 更轻：`repmgrd` 守护进程做自动 failover 与节点登记（`repm
 
 一次 promote 会留下三样不可逆的痕迹，它们决定了后续每一步操作。
 
-### Timeline 递增一格
+### The Timeline Bumps Once
 
 WAL 不是一条直线，而是一族分叉的线：每个 timeline 是一条连续分支，promote 时从当前分支的末尾**岔开**，新分支编号 +1。所以第 N 次切主之后，集群在 timeline N+1 上。
 
@@ -59,7 +59,7 @@ LOG:  database system is ready to accept connections
 
 备库（包括后来的旧主）收到 timeline 2 的 WAL 时，必须先读这个 `.history` 才知道"我从哪里接上"。文件丢失或缺失对应 timeline 的 history，表现是恢复直接失败而不是静默出错——这算是 PG 少见的"错得比较明显"的地方。
 
-### 分歧点之后的 WAL 作废
+### WAL After the Fork Is Discarded
 
 promote 那一刻，旧主上还没送出去的 WAL 与新主继续产生的 WAL 属于**不同分支**，即使 LSN 数值可以比较，语义也不再一致。旧主最后一次与新主共享的位置叫分歧点（divergence point）。`pg_rewind` 的输出会直接告诉你它：
 
@@ -71,7 +71,7 @@ pg_rewind: Done!
 
 分歧点之前的旧主数据是有效的，之后的是孤儿——这就是为什么旧主不能"接着跑"，只能回退。
 
-### 旧主身份翻转
+### The Old Primary Flips Identity
 
 旧主活着回来时，它仍然带着自己的 `pg_control`（自认为是主、timeline 1）。**它必须先变成一个备库**：`pg_rewind` 或整库重建，然后 `standby.signal` + 指向新主的 `primary_conninfo`。实测旧主回归后的状态：
 
@@ -86,11 +86,19 @@ LOG:  started streaming WAL from primary at 0/3000000 on timeline 2
 
 注意最后一行：**起点是 timeline 1 的备份恢复，接上的流是 timeline 2**。这个"跨 timeline 接续"就是 `.history` 的作用。
 
+<div style="text-align: center;">
+
+![时间线分叉与分歧点](./img/ha-timeline-fork.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 时间线分叉与分歧点：promote 从分歧点岔出 timeline 2，旧主没送出去的 WAL 从此作废，回归只能靠 pg_rewind 回到分歧点重接，跨时间线接续必须读 .history。</p>
+
 ## Synchronous Replication and RPO
 
 异步复制下，主库崩了会丢"还没送到备库的那段 WAL"；同步复制用提交阻塞换 RPO=0。代价是**写可用性变成集群可用性**。
 
-### 等待几个备库：quorum 与优先级
+### How Many Standbys to Wait For: Quorum and Priority
 
 | 配置 | 语义 | 语义要点 |
 | :--- | :--- | :--- |
@@ -111,7 +119,7 @@ SELECT application_name, sync_state, sync_priority FROM pg_stat_replication;
 
 **生产上优先 `ANY`**：`FIRST 1` 配单备库时，备库一抖动主库写入就停；`ANY 2 (s1,s2,s3)` 允许挂一台，才是"高可用"该有的形状。
 
-### 等到哪一步：`synchronous_commit` 五档
+### How Far to Wait: The Five synchronous_commit Levels
 
 | 取值 | 等到什么 | 崩溃后可能丢 | 典型用途 |
 | :--- | :--- | :--- | :--- |
@@ -121,7 +129,7 @@ SELECT application_name, sync_state, sync_priority FROM pg_stat_replication;
 | `on`（默认） | 备库 **flush** 到盘 | 不丢 | 多数业务的默认 |
 | `remote_apply` | 备库**已回放**，读得到 | 不丢，且备库可见 | 读写分离要求"写完立刻能读到" |
 
-### 同步复制的真实手感：写会被挂住
+### What Sync Replication Feels Like: Writers Stall
 
 把备库回放暂停（`pg_wal_replay_pause()`，只停回放、不停接收）后，在同一台新主上对比两种提交级别：
 
@@ -177,11 +185,19 @@ SELECT application_name, sync_state, sync_priority FROM pg_stat_replication;
 
 第 3 步实测输出见上一节日志：`selected new timeline ID: 2`。`pg_promote()` 返回布尔值只代表"命令已下达"，真实生效要看 `pg_is_in_recovery()` 变 `f`。
 
+<div style="text-align: center;">
+
+![七步切换顺序](./img/ha-failover-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 七步切换顺序：隔离必须排在 promote 之前，这一步是唯一真正防脑裂的动作；后面五步是把“决定”落成“数据与流量都对”。</p>
+
 ## pg_rewind
 
 `pg_rewind` 解决一个问题：旧主回来了，但它和分歧点之后的新主已经分叉，**怎么用最小的代价把它变成新主的合法备库**。它不复制整个数据目录，只复制分歧点之后被改动的块——所以对"只差几分钟"的场景，代价远小于重建。
 
-### 前提条件
+### Prerequisites
 
 | 前提 | 说明 | 不满足时的表现 |
 | :--- | :--- | :--- |
@@ -193,7 +209,7 @@ SELECT application_name, sync_state, sync_priority FROM pg_stat_replication;
 
 PG 18 的 `initdb` 默认开启 data checksums（`pg_controldata` 显示 `Data page checksum version: 1`），所以新集群上这条前提自动满足；老集群升上来的、或者 `initdb --no-data-checksums` 建的库，需要 `wal_log_hints = on`。
 
-### 命令与那个必然踩到的坑
+### The Commands and the Pitfall You Will Hit
 
 ```bash
 # 1) 先把旧主的 WAL 段另存一份
@@ -227,7 +243,7 @@ pg_rewind: Done!
 - `pg_rewind` 会**整份覆盖目标的数据文件与配置文件**——目标上的 `postgresql.conf` 定制会丢，要先备份或改用 `include` 分文件。
 - `--no-ensure-shutdown` 可以跳过自动崩溃恢复，前提是你确定目标已经干净关闭；跳过之后 `-c` 依然需要，因为块级同步完还要追 WAL。
 
-### 什么时候该 rewind、什么时候直接重建
+### When to Rewind and When to Rebuild
 
 | 场景 | 选择 | 理由 |
 | :--- | :--- | :--- |
@@ -270,7 +286,7 @@ pg_rewind: Done!
 | `max_standby_archive_delay` | `30s` | 从归档恢复 WAL 时的等待上限 |
 | `hot_standby_feedback` | `off` | 把备库最老快照的 xmin 回传给主库，让主库 vacuum 别清 |
 
-### 实测一：不开 feedback，长查询被 FATAL 断开
+### Measured: No Feedback, Long Query Killed
 
 备库（`max_standby_streaming_delay = 0`）在一个 `REPEATABLE READ` 事务里取快照后等待 10 秒；期间主库 `UPDATE` 全表并 `VACUUM`（输出 `tuples: 202 removed`）：
 
@@ -296,7 +312,7 @@ HINT:  In a moment you should be able to reconnect to the database and repeat yo
 
 这段在 `src/backend/storage/ipc/standby.c` 的 `ResolveRecoveryConflictWithSnapshot()`。
 
-### 实测二：开 feedback，主库替备库留着死行
+### Measured: With Feedback, Dead Rows Pinned
 
 同样的流程，备库先 `hot_standby_feedback = on` + `wal_receiver_status_interval = 1s`，再跑一次；这次主库的 vacuum 变成：
 
@@ -321,7 +337,7 @@ removable cutoff: 773, which was 1 XIDs old when operation ended
 
 这段在 `src/backend/replication/walreceiver.c` 的 `XLogWalRcvSendHSFeedback()`。
 
-### 怎么选
+### Choosing Between Them
 
 | 备库用途 | `hot_standby_feedback` | 备注 |
 | :--- | :--- | :--- |

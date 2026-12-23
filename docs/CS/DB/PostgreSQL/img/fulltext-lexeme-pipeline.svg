@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="522" viewBox="0 0 900 522" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="417" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="417" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="522" fill="#FCFBF6"/>
+  <rect width="900" height="522" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">tsvector 的生成：原文变成排好序的词元与位置</text>
+  <text x="48" y="60" font-size="11.5" fill="#6C7A88">位置记的是原始 token 序号，删词之后不会重排；同词合并、按字典序收尾</text>
+
+  <rect x="62" y="78" width="776" height="40" rx="8" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="450" y="103" font-size="13.5" fill="#33414F" text-anchor="middle">The  Cats  are  running  quickly,  cats  ran.</text>
+
+  <text x="62" y="140" font-size="10" font-weight="700" fill="#6C7A88">parser 切 token，并给每个 token 一个序号</text>
+
+  <rect x="62" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="114" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">The</text>
+  <text x="114" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#1</text>
+  <text x="114" y="220" font-size="10.5" fill="#B03A2E" text-anchor="middle">停用词，删</text>
+
+  <rect x="174" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="226" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">Cats</text>
+  <text x="226" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#2</text>
+  <text x="226" y="220" font-size="10.5" fill="#3C6E9F" text-anchor="middle">cat</text>
+
+  <rect x="286" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="338" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">are</text>
+  <text x="338" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#3</text>
+  <text x="338" y="220" font-size="10.5" fill="#B03A2E" text-anchor="middle">停用词，删</text>
+
+  <rect x="398" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="450" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">running</text>
+  <text x="450" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#4</text>
+  <text x="450" y="220" font-size="10.5" fill="#3C6E9F" text-anchor="middle">run</text>
+
+  <rect x="510" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="562" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">quickly</text>
+  <text x="562" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#5</text>
+  <text x="562" y="220" font-size="10.5" fill="#3C6E9F" text-anchor="middle">quick</text>
+
+  <rect x="622" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="674" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">cats</text>
+  <text x="674" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#6</text>
+  <text x="674" y="220" font-size="10.5" fill="#3C6E9F" text-anchor="middle">cat</text>
+
+  <rect x="734" y="150" width="104" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="786" y="176" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">ran</text>
+  <text x="786" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">#7</text>
+  <text x="786" y="220" font-size="10.5" fill="#A2512B" text-anchor="middle">ran（归不动）</text>
+
+  <path d="M450 236 L450 262" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="462" y="254" font-size="9.5" fill="#6C7A88">合并同词、按字典序排</text>
+
+  <text x="62" y="272" font-size="10" font-weight="700" fill="#6C7A88">结果：一个 lexeme 一条记录，位置列表挂在后面</text>
+
+  <rect x="62" y="282" width="180" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="152" y="307" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">'cat' : 2,6</text>
+  <text x="152" y="328" font-size="9.5" fill="#6C7A88" text-anchor="middle">两处出现，一个词元</text>
+
+  <rect x="254" y="282" width="180" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="344" y="307" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">'quick' : 5</text>
+  <text x="344" y="328" font-size="9.5" fill="#6C7A88" text-anchor="middle">原位置 2 的第 5 个 token</text>
+
+  <rect x="446" y="282" width="180" height="62" rx="9" fill="#FDF1E4" stroke="#A2512B" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="536" y="307" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">'ran' : 7</text>
+  <text x="536" y="328" font-size="9.5" fill="#6C7A88" text-anchor="middle">不规则变形，独立成词元</text>
+
+  <rect x="638" y="282" width="200" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="738" y="307" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">'run' : 4</text>
+  <text x="738" y="328" font-size="9.5" fill="#6C7A88" text-anchor="middle">running 归约成 run</text>
+
+  <rect x="62" y="366" width="252" height="96" rx="9" fill="#FFFFFF" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="74" y="387" font-size="10.5" font-weight="700" fill="#33414F">位置不重排</text>
+  <text x="74" y="407" font-size="9" fill="#6C7A88">The 占 1、are 占 3，删掉之后</text>
+  <text x="74" y="423" font-size="9" fill="#6C7A88">空洞留着，quick 才是 5 而不是 2。</text>
+  <text x="74" y="443" font-size="9" fill="#B03A2E">短语判断全靠这个原始序号。</text>
+
+  <rect x="324" y="366" width="252" height="96" rx="9" fill="#FFFFFF" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="336" y="387" font-size="10.5" font-weight="700" fill="#33414F">同词合并在收纳阶段</text>
+  <text x="336" y="407" font-size="9" fill="#6C7A88">Cats 与 cats 各自归约成 cat，</text>
+  <text x="336" y="423" font-size="9" fill="#6C7A88">落到同一条时把位置并起来，</text>
+  <text x="336" y="443" font-size="9" fill="#6C7A88">所以是 cat:2,6 而不是两条 cat。</text>
+
+  <rect x="586" y="366" width="252" height="96" rx="9" fill="#FFFFFF" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="598" y="387" font-size="10.5" font-weight="700" fill="#33414F">词干器是规则集</text>
+  <text x="598" y="407" font-size="9" fill="#6C7A88">running 走 -ing 规则能归到 run，</text>
+  <text x="598" y="423" font-size="9" fill="#6C7A88">ran 是不规则变形，规则集没有</text>
+  <text x="598" y="443" font-size="9" fill="#A2512B">词表可查，于是原样留下。</text>
+
+  <text x="62" y="492" font-size="9.5" fill="#6C7A88">length(tsvector) 返回的是词元个数 4，不是 token 数 7；拿它当分词效果的探针会看错。</text>
+</svg>

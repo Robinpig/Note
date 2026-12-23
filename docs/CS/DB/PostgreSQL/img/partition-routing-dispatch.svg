@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="345" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="157" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="520" fill="#FCFBF6"/>
+  <rect width="1000" height="520" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">路由不是查元数据，是执行器里对每行求一次下标</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ModifyTable 持有 PartitionTupleRouting，逐层 dispatch，每层求出 partidx 后落下或继续下探</text>
+
+  <rect x="60" y="96" width="190" height="86" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="155" y="120" font-size="9.8" font-weight="700" fill="#22303C" text-anchor="middle">ModifyTable</text>
+  <text x="155" y="142" font-size="9" fill="#6C7A88" text-anchor="middle">持有 PartitionTupleRouting</text>
+  <text x="155" y="160" font-size="9" fill="#6C7A88" text-anchor="middle">与一串 PartitionDispatch</text>
+
+  <path d="M254 139 L276 139" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="280" y="96" width="200" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="380" y="120" font-size="9.8" font-weight="700" fill="#22303C" text-anchor="middle">dispatch[0]（根表）</text>
+  <text x="380" y="142" font-size="9" fill="#495057" text-anchor="middle">FormPartitionKeyDatum</text>
+  <text x="380" y="160" font-size="9" fill="#495057" text-anchor="middle">get_partition_for_tuple</text>
+
+  <path d="M484 139 L506 139" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="495" y="130" font-size="8.5" fill="#6C7A88" text-anchor="middle">非叶子</text>
+
+  <rect x="510" y="96" width="200" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="610" y="120" font-size="9.8" font-weight="700" fill="#22303C" text-anchor="middle">dispatch[1]（子分区表）</text>
+  <text x="610" y="142" font-size="9" fill="#495057" text-anchor="middle">同样两件事，多级就多层</text>
+  <text x="610" y="160" font-size="9" fill="#6C7A88" text-anchor="middle">每层都要再算一次下标</text>
+
+  <path d="M714 139 L736 139" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="740" y="96" width="200" height="86" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="840" y="120" font-size="9.8" font-weight="700" fill="#22303C" text-anchor="middle">is_leaf[partidx] 为真</text>
+  <text x="840" y="142" font-size="9" fill="#3C6E9F" text-anchor="middle">落到叶子分区，插入就写这里</text>
+  <text x="840" y="160" font-size="9" fill="#B03A2E" text-anchor="middle">partidx &lt; 0 → 直接报错</text>
+
+  <text x="60" y="222" font-size="10" font-weight="700" fill="#6C7A88">三种策略的代价差在"怎么求那个下标"</text>
+
+  <rect x="60" y="234" width="280" height="120" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="256" font-size="10" font-weight="700" fill="#22303C">hash：一次取模</text>
+  <text x="76" y="278" font-size="9" fill="#495057">各键列用类型专属哈希函数算，</text>
+  <text x="76" y="294" font-size="9" fill="#495057">hash_combine64 合成 64 位</text>
+  <text x="76" y="316" font-size="9" fill="#3C6E9F">再 % nindexes 得到分区号</text>
+  <text x="76" y="336" font-size="9" fill="#6C7A88">便宜到源码注释都说"不值得缓存"</text>
+  <text x="76" y="352" font-size="9" fill="#6C7A88">NULL 不参与哈希，永远落同一模位</text>
+
+  <rect x="360" y="234" width="280" height="120" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="376" y="256" font-size="10" font-weight="700" fill="#22303C">range / list：二分查找</text>
+  <text x="376" y="278" font-size="9" fill="#495057">在排序好的边界数组里二分</text>
+  <text x="376" y="300" font-size="9" fill="#A2512B">带一个启发式：连续 16 次命中</text>
+  <text x="376" y="316" font-size="9" fill="#A2512B">同一分区后，改成"先验证上次那个"</text>
+  <text x="376" y="336" font-size="9" fill="#6C7A88">这是给"按 now() 写入"的时序表准备的</text>
+  <text x="376" y="352" font-size="9" fill="#6C7A88">顺序插入时二分被完全跳过</text>
+
+  <rect x="660" y="234" width="280" height="120" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="676" y="256" font-size="10" font-weight="700" fill="#A2512B">DEFAULT 与 NULL</text>
+  <text x="676" y="278" font-size="9" fill="#495057">range 的 NULL 不属于任何区间，</text>
+  <text x="676" y="294" font-size="9" fill="#495057">list 没列出的值也不属于任何分区</text>
+  <text x="676" y="316" font-size="9" fill="#495057">两者都归 DEFAULT 分区</text>
+  <text x="676" y="336" font-size="9" fill="#B03A2E">hash 不许有 DEFAULT：模数已完全划分</text>
+  <text x="676" y="352" font-size="9" fill="#6C7A88">所以 hash 分区永远不存在"插不进去"</text>
+
+  <line x1="60" y1="380" x2="950" y2="380" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <text x="60" y="404" font-size="10" font-weight="700" fill="#22303C">路由成本实测（单事务循环插入 20 万行，排除提交开销）</text>
+  <text x="60" y="428" font-size="10" fill="#495057">单表 2.22 µs/行　　8 分区 2.69 µs/行　　64 分区 2.86 µs/行　　路由本身每行不到 1 µs</text>
+  <text x="60" y="454" font-size="10" fill="#B03A2E">"分区表写得慢"通常不是路由的锅：64 个分区也只是二分多两三层，真实负载里被 fsync 与索引维护淹没</text>
+  <text x="60" y="478" font-size="9.5" fill="#6C7A88">4 并发、每次提交都刷盘的 pgbench 里，单表 1588–2146 tps、64 分区 1434–2024 tps，差异落在噪声内</text>
+</svg>

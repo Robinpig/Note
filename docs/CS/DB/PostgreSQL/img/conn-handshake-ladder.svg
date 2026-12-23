@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="153" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="47" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="490" fill="#FCFBF6"/>
+  <rect width="1000" height="490" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">认证在登记之前：失败的后端从未进 procArray</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">所以“按 pg_stat_activity 数连接”天然漏掉正在认证、以及所有认证失败的连接</text>
+
+  <line x1="110" y1="96" x2="110" y2="470" stroke="#B0BAC8" stroke-width="1.4" stroke-dasharray="5 5"/>
+
+  <rect x="60" y="100" width="440" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="122" font-size="11.5" font-weight="700" fill="#22303C">① accept()</text>
+  <text x="80" y="142" font-size="9.5" fill="#495057">状态不对先回结论；CAC_TOOMANY 派“死端”子进程回完整 ErrorResponse</text>
+
+  <path d="M280 158 L280 174" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="60" y="178" width="440" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="205" font-size="11.5" font-weight="700" fill="#22303C">② fork() → BackendMain()</text>
+
+  <path d="M280 222 L280 238" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="60" y="242" width="440" height="86" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="264" font-size="11.5" font-weight="700" fill="#22303C">③ BackendInitialize()</text>
+  <text x="80" y="284" font-size="9.5" fill="#495057">StartupMessage（首个包必是明文，上限 10000 字节）→ TLS 协商</text>
+  <text x="80" y="302" font-size="9.5" fill="#495057">→ pg_hba 逐行首匹配 → CheckUserAuth() 跑认证（SCRAM 四次往返）</text>
+  <text x="80" y="320" font-size="9.5" fill="#A2512B">认证结果与 GUC 暂存在 PostmasterContext 里</text>
+
+  <path d="M280 328 L280 344" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="60" y="348" width="440" height="58" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="370" font-size="11.5" font-weight="700" fill="#22303C">④ InitProcess()</text>
+  <text x="80" y="390" font-size="9.5" fill="#495057">在共享内存里登记一个 PGPROC —— 从这一刻起才出现在 procArray 里</text>
+
+  <path d="M280 406 L280 422" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="60" y="426" width="440" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="80" y="448" font-size="11.5" font-weight="700" fill="#22303C">⑤ PostgresMain → InitPostgres</text>
+  <text x="80" y="467" font-size="9.5" fill="#495057">库级配额、保留槽位、权限都在这里判，然后进命令循环</text>
+
+  <line x1="548" y1="100" x2="548" y2="328" stroke="#B03A2E" stroke-width="1.6"/>
+  <line x1="542" y1="100" x2="554" y2="100" stroke="#B03A2E" stroke-width="1.6"/>
+  <line x1="542" y1="328" x2="554" y2="328" stroke="#B03A2E" stroke-width="1.6"/>
+  <text x="570" y="150" font-size="10.5" font-weight="700" fill="#B03A2E">尚未登记</text>
+  <text x="570" y="170" font-size="9.5" fill="#495057">pg_stat_activity 里查不到</text>
+  <text x="570" y="188" font-size="9.5" fill="#495057">日志里却有 pid：</text>
+  <text x="570" y="206" font-size="9.5" fill="#495057">[304] FATAL: password</text>
+  <text x="570" y="222" font-size="9.5" fill="#495057">authentication failed</text>
+  <text x="570" y="244" font-size="9.5" fill="#6C7A88">（pid 有，视图里 0 行）</text>
+
+  <line x1="548" y1="350" x2="548" y2="476" stroke="#3C6E9F" stroke-width="1.6"/>
+  <line x1="542" y1="350" x2="554" y2="350" stroke="#3C6E9F" stroke-width="1.6"/>
+  <line x1="542" y1="476" x2="554" y2="476" stroke="#3C6E9F" stroke-width="1.6"/>
+  <text x="570" y="392" font-size="10.5" font-weight="700" fill="#3C6E9F">已登记</text>
+  <text x="570" y="412" font-size="9.5" fill="#495057">从这里开始的失败才在视图里留痕</text>
+  <text x="570" y="432" font-size="9.5" fill="#495057">库级超额：FATAL: too many</text>
+  <text x="570" y="448" font-size="9.5" fill="#495057">connections for database “appdb”</text>
+  <text x="570" y="468" font-size="9.5" fill="#6C7A88">两处上限、两条不同文案、两个位置</text>
+</svg>
