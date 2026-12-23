@@ -1,54 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="673" viewBox="0 0 680 673" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="673" viewBox="0 0 680 673" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
   <title>ReAct 循环 · 一轮迭代与七条出口</title>
-  <rect x="0" y="0" width="680" height="673" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="673" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">ReAct 循环 · 一轮迭代的五步与七条出口</text>
-  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">循环体在 CallExecution 内部类里，不在顶层方法；右列为提前返回的分支</text>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">ReAct 循环 · 一轮迭代的五步与七条出口</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">循环体在 CallExecution 内部类里，不在顶层方法；右列为提前返回的分支</text>
 
-  <rect x="200" y="56" width="240" height="40" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="208" y="56" width="224" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <rect x="420" y="62" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="200" y="56" width="240" height="40" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="208" y="56" width="224" height="2.4" rx="1.2" fill="#93A5BE" opacity="0.9"/>
+  <rect x="420" y="62" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(422.3,64.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
   <text x="320" y="72" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle">executeIteration(iter)</text>
   <text x="320" y="88" font-size="10.0" fill="#566270" text-anchor="middle">全新调用 iter=0；resume 直入 acting(0)</text>
-  <path d="M320 96 V100" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M320 96 V100" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
 
-  <polygon points="320,102 458,130 320,158 182,130" fill="#FFFFFF" stroke="#CFDAE8" stroke-width="1" filter="url(#shs)"/>
+  <polygon points="320,102 458,130 320,158 182,130" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
   <text x="320" y="134" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">iter ≥ maxIters ?</text>
-  <path d="M458 130 H486" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="490" y="104" width="150" height="52" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="498" y="104" width="134" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <rect x="620" y="110" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <path d="M458 130 H486" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="490" y="104" width="150" height="52" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="498" y="104" width="134" height="2.4" rx="1.2" fill="#93A5BE" opacity="0.9"/>
+  <rect x="620" y="110" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,112.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 3.4v6M12 20.6v-6"/><path d="M8.6 6.6L12 3.4l3.4 3.2M8.6 17.4L12 20.6l3.4-3.2"/></g>
   <text x="565" y="124" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">summarizing()</text>
   <text x="565" y="140" font-size="10.0" fill="#566270" text-anchor="middle">补 error tool 结果</text>
   <text x="565" y="152" font-size="10.0" fill="#566270" text-anchor="middle">ExceedMaxIters + 摘要</text>
   <text x="476" y="124" font-size="9" fill="#888780">yes</text>
 
-  <path d="M320 158 V186" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M320 158 V186" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
   <text x="330" y="178" font-size="9" fill="#888780">no</text>
-  <rect x="200" y="190" width="240" height="56" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="208" y="190" width="224" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="200" y="190" width="240" height="56" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="208" y="190" width="224" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
   <rect x="420" y="196" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(422.3,198.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M2.8 12c2-4.6 4-4.6 6 0s4 4.6 6 0 4-4.6 6.4 0"/></g>
   <text x="320" y="208" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle">reasoning(iter)</text>
   <text x="320" y="225" font-size="10.0" fill="#566270" text-anchor="middle">Mono.deferContextual → 模型流</text>
   <text x="320" y="239" font-size="10.0" fill="#566270" text-anchor="middle">三累加器聚合 → finalMsg（含 tool_use）</text>
 
-  <path d="M200 218 H128" fill="none" stroke="#9AA7BA" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <path d="M200 218 H128" fill="none" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="4 3"/>
   <text x="120" y="210" text-anchor="end" font-size="10" fill="#888780">finalMsg 立刻</text>
   <text x="120" y="224" text-anchor="end" font-size="10" fill="#888780">回灌 context</text>
   <text x="120" y="238" text-anchor="end" font-size="10" fill="#888780">暂停态也落盘</text>
 
-  <path d="M320 246 V262" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <polygon points="320,264 458,292 320,320 182,292" fill="#FFFFFF" stroke="#CFDAE8" stroke-width="1" filter="url(#shs)"/>
+  <path d="M320 246 V262" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <polygon points="320,264 458,292 320,320 182,292" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1" filter="url(#rough)"/>
   <text x="320" y="290" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">有 pending tool call ?</text>
   <text x="320" y="305" text-anchor="middle" font-size="9" fill="#888780">isFinished = 无 tool 且非空文本</text>
-  <path d="M458 292 H486" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="490" y="266" width="150" height="52" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
-  <rect x="498" y="266" width="134" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <path d="M458 292 H486" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="490" y="266" width="150" height="52" rx="9.5" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="498" y="266" width="134" height="2.4" rx="1.2" fill="#F5C99B" opacity="0.9"/>
   <rect x="620" y="272" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,274.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
   <text x="565" y="286" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">自然终止</text>
@@ -56,20 +53,20 @@
   <text x="565" y="314" font-size="10.0" fill="#566270" text-anchor="middle">→ AgentResultEvent</text>
   <text x="476" y="286" font-size="9" fill="#888780">no</text>
 
-  <path d="M320 320 V346" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M320 320 V346" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
   <text x="330" y="338" font-size="9" fill="#888780">有</text>
-  <rect x="200" y="350" width="240" height="64" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="208" y="350" width="224" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="200" y="350" width="240" height="64" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="208" y="350" width="224" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
   <rect x="420" y="356" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(422.3,358.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
   <text x="320" y="368" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle">acting(iter)</text>
   <text x="320" y="385" font-size="9.5" fill="#566270" text-anchor="middle">extractPendingToolCalls → 权限前瞻闸门</text>
   <text x="320" y="399" font-size="9.5" fill="#566270" text-anchor="middle">→ runToolBatch → ToolExecutor 并发分区</text>
 
-  <path d="M440 382 H486" fill="none" stroke="#9AA7BA" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
-  <rect x="490" y="344" width="150" height="88" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="498" y="344" width="134" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <rect x="620" y="350" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <path d="M440 382 H486" fill="none" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>
+  <rect x="490" y="344" width="150" height="88" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="498" y="344" width="134" height="2.4" rx="1.2" fill="#93A5BE" opacity="0.9"/>
+  <rect x="620" y="350" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,352.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M9.2 7.4v9.2M14.8 7.4v9.2"/></g>
   <text x="565" y="362" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">acting 期出口</text>
   <text x="565" y="380" font-size="9.0" fill="#566270" text-anchor="middle">ASK → PERMISSION_ASKING</text>
@@ -77,15 +74,15 @@
   <text x="565" y="410" font-size="10.0" fill="#566270" text-anchor="middle">全部被拒 → denied</text>
   <text x="565" y="425" font-size="9.5" fill="#566270" text-anchor="middle">returnDirect → 直接作答</text>
 
-  <path d="M320 414 V440" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="200" y="444" width="240" height="48" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="208" y="444" width="224" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <rect x="420" y="450" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <path d="M320 414 V440" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="200" y="444" width="240" height="48" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="208" y="444" width="224" height="2.4" rx="1.2" fill="#93A5BE" opacity="0.9"/>
+  <rect x="420" y="450" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(422.3,452.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M20 5.6a4.2 4.2 0 01-5.3 5.3L7.2 18.4 5.6 16.8l7.5-7.5A4.2 4.2 0 0118.4 4l-2.6 2.6 1.6 1.6z"/></g>
   <text x="320" y="462" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle">工具结果回灌</text>
   <text x="320" y="479" font-size="8.5" fill="#566270" text-anchor="middle">ToolResultMsg → contextMutable().add(...)</text>
 
-  <path d="M200 468 H150 V76 H196" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M200 468 H150 V76 H196" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#arrow)"/>
   <text x="140" y="470" text-anchor="end" font-size="10" fill="#888780">iter+1</text>
   <text x="140" y="484" text-anchor="end" font-size="10" fill="#888780">下一轮</text>
   <defs>
@@ -139,14 +136,15 @@
       <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="27" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
-  <rect x="32" y="514" width="616" height="143" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="515" width="3" height="141" rx="1.5" fill="url(#accentG)"/>
+  <rect x="32" y="514" width="616" height="143" rx="12" fill="#F8FAFE" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="32" y="515" width="3" height="141" rx="1.5" fill="#93A5BE"/>
   <g transform="translate(57.5,526.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
   <text x="82" y="538" font-size="10.5" fill="#5A6575">另外三条提前返回不进上面的图：HITL isStopRequested、中间件 RequestStopEvent、空回复提醒（注入</text>
   <text x="82" y="555" font-size="10.5" fill="#5A6575">reminder 后回灌再循环，绝不静默结束）。</text>

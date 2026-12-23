@@ -1,42 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="621" viewBox="0 0 680 621" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="621" viewBox="0 0 680 621" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
   <title>可观测性 · 四个层次与三段 span</title>
-  <rect x="0" y="0" width="680" height="621" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="621" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">可观测性 · 四层叠加，一次调用产出三段 span</text>
-  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">主路径是「事件流 + 中间件」；legacy hook 与 studio 遥测是并存的两条旁线，不要混着读</text>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">可观测性 · 四层叠加，一次调用产出三段 span</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">主路径是「事件流 + 中间件」；legacy hook 与 studio 遥测是并存的两条旁线，不要混着读</text>
 
-  <rect x="40" y="62" width="142" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="48" y="62" width="126" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
+  <rect x="40" y="62" width="142" height="66" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="62" width="126" height="2.4" rx="1.2" fill="#93A5BE" opacity="0.9"/>
   <text x="111" y="81" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">① 现代事件流</text>
   <text x="111" y="97" font-size="10.0" fill="#566270" text-anchor="middle">AgentEvent 31 值</text>
   <text x="111" y="112" font-size="10.0" fill="#566270" text-anchor="middle">FluxSink 源头发出</text>
   <text x="111" y="124" font-size="10.0" fill="#566270" text-anchor="middle">主路径</text>
 
-  <rect x="193" y="62" width="152" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
-  <rect x="201" y="62" width="136" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
+  <rect x="193" y="62" width="152" height="66" rx="9.5" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="201" y="62" width="136" height="2.4" rx="1.2" fill="#A8D5BA" opacity="0.9"/>
   <text x="269" y="81" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">② OtelTracingMiddleware</text>
   <text x="269" y="97" font-size="10.0" fill="#566270" text-anchor="middle">挂 3 个钩子产 span</text>
   <text x="269" y="112" font-size="8.0" fill="#566270" text-anchor="middle">ContextPropagationOperator</text>
   <text x="269" y="124" font-size="10.0" fill="#566270" text-anchor="middle">推荐 trace 路径</text>
 
-  <rect x="356" y="62" width="142" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="364" y="62" width="126" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="356" y="62" width="142" height="66" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="364" y="62" width="126" height="2.4" rx="1.2" fill="#F5C99B" opacity="0.9"/>
   <text x="427" y="81" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">③ legacy Hook</text>
   <text x="427" y="97" font-size="10.0" fill="#566270" text-anchor="middle">HookEventType 12 值</text>
   <text x="427" y="112" font-size="10.0" fill="#566270" text-anchor="middle">@Deprecated 2.0.0</text>
   <text x="427" y="124" font-size="10.0" fill="#566270" text-anchor="middle">JSONL 本地 trace</text>
 
-  <rect x="510" y="62" width="124" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="518" y="62" width="108" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
+  <rect x="510" y="62" width="124" height="66" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="518" y="62" width="108" height="2.4" rx="1.2" fill="#F5C99B" opacity="0.9"/>
   <text x="572" y="81" font-size="10.0" fill="#1F2A3A" font-weight="500" text-anchor="middle">④ studio 遥测桥</text>
   <text x="572" y="97" font-size="10.0" fill="#566270" text-anchor="middle">TelemetryTracer</text>
   <text x="572" y="112" font-size="10.0" fill="#566270" text-anchor="middle">走老 Tracer 接口</text>
   <text x="572" y="124" font-size="10.0" fill="#566270" text-anchor="middle">自带 OTLP 导出</text>
 
   <text x="40" y="158" font-size="8.5" fill="#566270">span 嵌套（一次 call 内）</text>
-  <rect x="40" y="166" width="600" height="150" rx="11.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <rect x="40" y="166" width="600" height="150" rx="11.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp5"><rect x="40" y="166" width="600" height="150" rx="11.5"/></clipPath>
   <rect x="40.8" y="166" width="3.6" height="150" fill="#3E82F7" opacity="0.85" clip-path="url(#cp5)"/>
   <rect x="620" y="172" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
@@ -44,19 +41,19 @@
   <text x="58" y="185" font-size="8.0" fill="#1F2A3A" font-weight="500">invoke_agent &lt;name&gt;　onAgent</text>
   <text x="58" y="201" font-size="8.0" fill="#566270">gen_ai.operation.name · gen_ai.agent.name / id · request.messages.count · agentscope.agent.reply_id</text>
 
-  <rect x="66" y="214" width="270" height="60" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="66" y="214" width="270" height="60" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp6"><rect x="66" y="214" width="270" height="60" rx="9.5"/></clipPath>
   <rect x="66.8" y="214" width="3.6" height="60" fill="#93A5BE" opacity="0.85" clip-path="url(#cp6)"/>
-  <rect x="316" y="254" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="316" y="254" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(318.3,256.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></g>
   <text x="82" y="233" font-size="8.0" fill="#1F2A3A" font-weight="500">chat &lt;model&gt;　onModelCall</text>
   <text x="82" y="249" font-size="8.0" fill="#566270">request.model / messages.count / tools.count</text>
   <text x="82" y="265" font-size="8.0" fill="#566270">结束时写 token 用量（GenAI 语义约定）</text>
 
-  <rect x="350" y="214" width="270" height="60" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="350" y="214" width="270" height="60" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp7"><rect x="350" y="214" width="270" height="60" rx="9.5"/></clipPath>
   <rect x="350.8" y="214" width="3.6" height="60" fill="#93A5BE" opacity="0.85" clip-path="url(#cp7)"/>
-  <rect x="600" y="254" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="600" y="254" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(602.3,256.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M20 5.6a4.2 4.2 0 01-5.3 5.3L7.2 18.4 5.6 16.8l7.5-7.5A4.2 4.2 0 0118.4 4l-2.6 2.6 1.6 1.6z"/></g>
   <text x="366" y="233" font-size="8.0" fill="#1F2A3A" font-weight="500">execute_tool &lt;name&gt;(+N more)　onActing</text>
   <text x="366" y="249" font-size="8.0" fill="#566270">gen_ai.tool.name / call.count / call.id</text>
@@ -65,27 +62,27 @@
   <text x="58" y="292" font-size="8.0" fill="#566270">两个 span 都是 agent span 的子节点，按轮次重复出现；工具批量执行时只产一个 execute_tool，其余名字进属性。</text>
   <text x="58" y="308" font-size="8.0" fill="#566270">React 流跨 publishOn / subscribeOn 线程跳变，parent context 靠 ContextPropagationOperator 传播，不靠 ThreadLocal。</text>
 
-  <rect x="40" y="332" width="290" height="70" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="332" width="290" height="70" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp8"><rect x="40" y="332" width="290" height="70" rx="9.5"/></clipPath>
   <rect x="40.8" y="332" width="3.6" height="70" fill="#93A5BE" opacity="0.85" clip-path="url(#cp8)"/>
-  <rect x="310" y="338" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="310" y="338" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(312.3,340.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M3 12h3.6l2.1-5.6 3.4 11 2.4-5.4H21"/></g>
   <text x="56" y="351" font-size="11.0" fill="#1F2A3A" font-weight="500">span 结束的三路竞态</text>
   <text x="56" y="369" font-size="8.0" fill="#566270">doOnComplete / doOnError / doOnCancel 各包一层</text>
   <text x="56" y="385" font-size="8.0" fill="#566270">AtomicReference&lt;Boolean&gt; CAS(false,true)：只 end 一次</text>
   <text x="56" y="399" font-size="8.0" fill="#566270">否则取消与完成竞发会让同一 span 被 end 两次</text>
 
-  <rect x="350" y="332" width="290" height="70" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="350" y="332" width="290" height="70" rx="9.5" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp9"><rect x="350" y="332" width="290" height="70" rx="9.5"/></clipPath>
   <rect x="350.8" y="332" width="3.6" height="70" fill="#93A5BE" opacity="0.85" clip-path="url(#cp9)"/>
-  <rect x="620" y="338" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
+  <rect x="620" y="338" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#1e1e1e" stroke-opacity="0.26" stroke-width="0.8"/>
   <g transform="translate(622.3,340.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g>
   <text x="366" y="351" font-size="11.0" fill="#1F2A3A" font-weight="500">零成本短路</text>
   <text x="366" y="369" font-size="8.0" fill="#566270">只激活 OTel no-op provider 时每个钩子直接返回原流，</text>
   <text x="366" y="385" font-size="8.0" fill="#566270">不建 span；不挂中间件就连注册开销都没有</text>
   <text x="366" y="399" font-size="8.0" fill="#566270">观测什么、怎么导出，交给用户侧 OTel 配置</text>
 
-  <rect x="40" y="414" width="600" height="60" rx="12" fill="#FBFAF6" stroke="#E8E3D7" stroke-width="1"/>
+  <rect x="40" y="414" width="600" height="60" rx="12" fill="#FBFAF6" stroke="#1e1e1e" stroke-width="1.6"/>
   <rect x="50" y="426" width="2.6" height="36" rx="1.3" fill="#C9C2AE"/>
   <text x="58" y="433" font-size="8.0" fill="#566270">JsonlTraceExporter 本体就是一个 Hook：每行一条 JSON，自带 run/turn/step 计数（WeakHashMap 按 agentId 存，随实例 GC 清理）；</text>
   <text x="58" y="449" font-size="8.0" fill="#566270">trace_id / span_id 用反射从 Span.current() 取——有 OTel SDK 则增强，无 SDK 则全 null 静默跳过，绝不因缺 SDK 崩掉。</text>
@@ -141,14 +138,15 @@
       <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
-  <rect x="32" y="496" width="616" height="109" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="497" width="3" height="107" rx="1.5" fill="url(#accentG)"/>
+  <rect x="32" y="496" width="616" height="109" rx="12" fill="#F8FAFE" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="32" y="497" width="3" height="107" rx="1.5" fill="#93A5BE"/>
   <g transform="translate(57.5,508.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
   <text x="82" y="520" font-size="10.5" fill="#5A6575">打假：core 没有 metrics registry——它只在 admin starter 与 examples 里。</text>
   <text x="82" y="537" font-size="10.5" fill="#5A6575">打假：legacy TracerRegistry 用 Hooks.onEachOperator 全局拦截所有 Reactor 流（连无关流也背开销），</text>

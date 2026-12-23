@@ -1,91 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
   <title>AgentScope Service 四平面与一次 turn 的跨平面往返</title>
-  <rect x="0" y="0" width="880" height="620" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="880" height="620" fill="url(#dots)"/>
-  <ellipse cx="200" cy="-40" rx="540" ry="250" fill="url(#glow)"/>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">AgentScope Service · 四平面与一次 turn 的往返</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">上半是部署边界：Java 只占三格，控制面是 Go；下半是一条消息走过的六步，每步都跨一次平面</text>
 
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">AgentScope Service · 四平面与一次 turn 的往返</text>
-  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">上半是部署边界：Java 只占三格，控制面是 Go；下半是一条消息走过的六步，每步都跨一次平面</text>
-
-  <rect x="40" y="62" width="196" height="86" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="62" width="196" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="82" font-size="10.4" fill="#1F2A3A" font-weight="600">Gateway · 18080</text>
   <text x="54" y="99" font-size="8.6" fill="#566270">纯路径路由，无业务逻辑</text>
   <text x="54" y="113" font-size="8.6" fill="#566270">无数据库、不自己鉴权</text>
-  <text x="54" y="127" font-size="8.6" fill="#8C97A6">剥离伪造的内部头</text>
-  <text x="54" y="141" font-size="8.6" fill="#8C97A6">SSE 响应超时放到 1h</text>
+  <text x="54" y="127" font-size="8.6" fill="#495057">剥离伪造的内部头</text>
+  <text x="54" y="141" font-size="8.6" fill="#495057">SSE 响应超时放到 1h</text>
   <rect x="54" y="66" width="168" height="0" fill="none"/>
 
-  <rect x="248" y="62" width="196" height="86" rx="10" fill="#FBF7EF" stroke="#EBD9B8" stroke-width="1" filter="url(#shs)"/>
+  <rect x="248" y="62" width="196" height="86" rx="10" fill="#FBF7EF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="262" y="82" font-size="10.4" fill="#7A5A20" font-weight="600">Control · aistiod（Go）</text>
   <text x="262" y="99" font-size="8.6" fill="#7A6448">Agent / Team / Workflow / Issue</text>
   <text x="262" y="113" font-size="8.6" fill="#7A6448">Session 生命周期与产品资源</text>
   <text x="262" y="127" font-size="8.6" fill="#9A8A6E">另有 Runtime Host、CRD</text>
   <text x="262" y="141" font-size="8.6" fill="#9A8A6E">505 个 .go，不在 Java 仓库</text>
 
-  <rect x="456" y="62" width="196" height="86" rx="10" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#shs)"/>
+  <rect x="456" y="62" width="196" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="470" y="82" font-size="10.4" fill="#1F2A3A" font-weight="600">Dataplane · 8082</text>
   <text x="470" y="99" font-size="8.6" fill="#566270">turn 执行、事件日志、SSE</text>
   <text x="470" y="113" font-size="8.6" fill="#566270">turn lease、HITL 票据</text>
-  <text x="470" y="127" font-size="8.6" fill="#8C97A6">hands 工作队列与沙箱挂载</text>
-  <text x="470" y="141" font-size="8.6" fill="#8C97A6">68 个类，harness 真正跑在这</text>
+  <text x="470" y="127" font-size="8.6" fill="#495057">hands 工作队列与沙箱挂载</text>
+  <text x="470" y="141" font-size="8.6" fill="#495057">68 个类，harness 真正跑在这</text>
 
-  <rect x="664" y="62" width="176" height="86" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="664" y="62" width="176" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="678" y="82" font-size="10.4" fill="#1F2A3A" font-weight="600">Scheduler · 8083</text>
   <text x="678" y="99" font-size="8.6" fill="#566270">cron 触发（fire lease）</text>
   <text x="678" y="113" font-size="8.6" fill="#566270">channel 入站与 outbound</text>
-  <text x="678" y="127" font-size="8.6" fill="#8C97A6">本地 hands worker</text>
-  <text x="678" y="141" font-size="8.6" fill="#8C97A6">21 个类</text>
+  <text x="678" y="127" font-size="8.6" fill="#495057">本地 hands worker</text>
+  <text x="678" y="141" font-size="8.6" fill="#495057">21 个类</text>
 
-  <path d="M236 105 H244" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
-  <path d="M444 105 H452" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
-  <path d="M652 105 H660" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M236 105 H244" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M444 105 H452" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M652 105 H660" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
 
-  <text x="40" y="176" font-size="9.4" fill="#8C97A6">实线＝对外/对内流量。控制面与数据面之间还有一条反向内部契约：数据面启动时自注册、心跳，并按 session 轮询 resolve。</text>
+  <text x="40" y="176" font-size="9.4" fill="#495057">实线＝对外/对内流量。控制面与数据面之间还有一条反向内部契约：数据面启动时自注册、心跳，并按 session 轮询 resolve。</text>
 
   <rect x="40" y="192" width="800" height="1" fill="#DDE5F0"/>
 
-  <rect x="40" y="208" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="208" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="228" font-size="9.6" fill="#1F2A3A" font-weight="600">① 入站：POST /api/sessions/{id}/events</text>
   <text x="54" y="245" font-size="8.6" fill="#566270">user.message 只有被 turn 接纳后才落库；turn 进行中被拒的 team 唤醒不写重复消息</text>
 
-  <rect x="40" y="270" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="270" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="290" font-size="9.6" fill="#1F2A3A" font-weight="600">② 取租约：TurnLeaseService（TTL 90s，心跳 10s）</text>
   <text x="54" y="307" font-size="8.6" fill="#566270">owner 用「实例 id + UUID」逐 turn 隔离；拿不到就 409，让调用方去别处重试</text>
 
-  <rect x="40" y="332" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="332" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="352" font-size="9.6" fill="#1F2A3A" font-weight="600">③ 开执行：beginManagedExecution 拿不可变 scope</text>
   <text x="54" y="369" font-size="8.6" fill="#566270">scope 进 RuntimeContext，之后所有写状态、写事件都带这个 fence</text>
 
-  <rect x="40" y="394" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="394" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="414" font-size="9.6" fill="#1F2A3A" font-weight="600">④ 跑：按 resolve 载荷现搭 HarnessAgent，订阅事件</text>
   <text x="54" y="431" font-size="8.6" fill="#566270">agentSnapshot / workspacePath / definitionFiles 是唯一来源，没有 JPA 目录兜底</text>
 
-  <rect x="40" y="456" width="500" height="52" rx="9" fill="#FFF9F0" stroke="#F0DFC4" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="456" width="500" height="52" rx="9" fill="#FFF9F0" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="476" font-size="9.6" fill="#8A5A1F" font-weight="600">⑤ 暂停：工具需要人确认 → requires_action</text>
   <text x="54" y="493" font-size="8.6" fill="#7A6448">落一张带完整 fence 的 HITL 票据；本地 future 只是续体，任何副本都能续</text>
 
-  <rect x="40" y="518" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="518" width="500" height="52" rx="9" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="538" font-size="9.6" fill="#1F2A3A" font-weight="600">⑥ 收尾：idle / 失败，endManagedExecution + 释放租约</text>
   <text x="54" y="555" font-size="8.6" fill="#566270">暂停时不释放 hands 工作项，worker 还要靠它把工具结果带回来</text>
 
-  <path d="M290 260 V268" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
-  <path d="M290 322 V330" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
-  <path d="M290 384 V392" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
-  <path d="M290 446 V454" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
-  <path d="M290 508 V516" stroke="#8FA0B6" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M290 260 V268" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M290 322 V330" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M290 384 V392" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M290 446 V454" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M290 508 V516" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
 
-  <rect x="556" y="208" width="284" height="150" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="556" y="208" width="284" height="150" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="570" y="228" font-size="9.8" fill="#1F2A3A" font-weight="600">状态谁写：按生命期硬切</text>
   <text x="570" y="247" font-size="8.6" fill="#566270">控制面只写 created / archived</text>
   <text x="570" y="261" font-size="8.6" fill="#566270">/ terminated</text>
   <text x="570" y="281" font-size="8.6" fill="#566270">数据面只写 running / idle /</text>
   <text x="570" y="295" font-size="8.6" fill="#566270">requires_action / rescheduled</text>
-  <text x="570" y="315" font-size="8.4" fill="#8C97A6">两个平面共用一张表，却各写一段</text>
-  <text x="570" y="329" font-size="8.4" fill="#8C97A6">状态，所以状态机必须按词汇表校验</text>
+  <text x="570" y="315" font-size="8.4" fill="#495057">两个平面共用一张表，却各写一段</text>
+  <text x="570" y="329" font-size="8.4" fill="#495057">状态，所以状态机必须按词汇表校验</text>
   <text x="570" y="347" font-size="8.4" fill="#8A5A1F">越界写不会报错，只会让会话卡住</text>
 
-  <rect x="556" y="370" width="284" height="200" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="556" y="370" width="284" height="200" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="570" y="390" font-size="9.8" fill="#1F2A3A" font-weight="600">协调面只放短命状态</text>
   <text x="570" y="409" font-size="8.6" fill="#566270">turn lease（每会话一把互斥）</text>
   <text x="570" y="423" font-size="8.6" fill="#566270">turn interrupt（可带 fence）</text>
@@ -93,11 +89,11 @@
   <text x="570" y="451" font-size="8.6" fill="#566270">work item（hands 认领）</text>
   <text x="570" y="465" font-size="8.6" fill="#566270">worker 心跳、sandbox-ready</text>
   <text x="570" y="479" font-size="8.6" fill="#566270">cron fire lease</text>
-  <text x="570" y="499" font-size="8.4" fill="#8C97A6">业务状态仍在 JPA 会话/事件表；</text>
-  <text x="570" y="513" font-size="8.4" fill="#8C97A6">这里只做「谁现在有权动」。</text>
+  <text x="570" y="499" font-size="8.4" fill="#495057">业务状态仍在 JPA 会话/事件表；</text>
+  <text x="570" y="513" font-size="8.4" fill="#495057">这里只做「谁现在有权动」。</text>
   <text x="570" y="531" font-size="8.4" fill="#8A5A1F">默认 JDBC 实现，可换 Redis，</text>
   <text x="570" y="545" font-size="8.4" fill="#8A5A1F">但 fence 语义要自己保住。</text>
-  <text x="570" y="563" font-size="8.4" fill="#8C97A6">两个平面各起一份也共享同一张协调表</text>
+  <text x="570" y="563" font-size="8.4" fill="#495057">两个平面各起一份也共享同一张协调表</text>
 
   <defs>
     <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFEFF"/><stop offset="0.55" stop-color="#F4F8FE"/><stop offset="1" stop-color="#EAF1FA"/></linearGradient>
@@ -106,6 +102,7 @@
     <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FAFCFF"/></linearGradient>
     <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E82F7"/><stop offset="1" stop-color="#7FB1FA"/></linearGradient>
     <filter id="shs" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/></filter>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="30" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
 </svg>

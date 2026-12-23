@@ -25,6 +25,16 @@ AgentScope Java 按「核心 / Harness / 扩展」分层发包，Maven groupId �
 | 框架集成 | `agentscope-*-spring-boot-starter`（12 个） | Spring Boot 自动装配：模型 5 家、协议 3 个（A2A / AGUI / chat-completions）、平台 3 个（nacos / admin / jev）加一个 core。**后缀式命名**，且 harness、存储、沙箱、RAG、Channel 全无 starter；另有 Micronaut / [Quarkus](/docs/CS/Java/Quarkus.md) 扩展 |
 | 训练回流 | `agentscope-extensions-training` | 影子流量训练：`TrainingRunner` + `TrainingRouter` + Trinity 后端适配器（20 个类）。**包名是 `io.agentscope.core.training`，物理位置却在 extensions**——命名像核心，发布是扩展，得显式引依赖 |
 
+<div style="text-align: center;">
+
+![一个坐标拉起什么](./img/agentscope-modules-deps.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 一个坐标拉起什么：三层从上到下是「依赖方向 → 契约与实现的分界 → 装配层」，service 依赖 harness、harness 依赖 core，箭头反向指回来说明依赖只朝一个方向；core 里只有 SPI 契约，具体实现全在 extensions（虚线是 SPI / Spec 发现，不是调用），而 12 个 starter 只写触发条件与 bean 注册，不提供能力。
+</p>
+
 两个值得记住的设计事实：
 
 1. **模型实现不在 core 里**。core 只保留 `Model` / `ChatModelBase` / `Formatter` / `ModelRegistry` 通用契约，OpenAI、DashScope、Gemini、Anthropic、Ollama 的具体实现全部在独立扩展模块，通过 Java SPI（`META-INF/services/io.agentscope.core.model.spi.ModelProvider`）被 `ModelRegistry` 自动发现。加一家厂商 = 加一个模块，core 不动。
@@ -176,9 +186,17 @@ return Mono.using(
 
 ## Architecture Overview
 
-![AgentScope Java 分层](img/agentscope-java-layers.svg)
+<div style="text-align: center;">
 
-图读法：左列自上而下是「入口 → 执行核 → 装配层 → 扩展构件 → 底座」，实线表示调用方向而不是依赖倒置——`HarnessAgent` 调 `ReActAgent`，两者都不认识具体 model / store / sandbox 实现。右列不是另一套模块，而是同一批对象在三种时间尺度上的存在形式：`RuntimeContext` 每次 call 新建、`AgentState` 按 `(userId, sessionId)` 持久、长期记忆跨会话累积，Session Log 则把发生过的都记成 append-only 事件。虚线标出「谁读写谁」：执行核读 per-call 上下文并把结果写回 `AgentState`；装配层在每次 call 前把 filesystem / sandbox / workspace 塞进 `RuntimeContext`。把这张图记住，后面每一节都是在放大其中一个方块。
+![分层与三种时间尺度](./img/agentscope-java-layers-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 2. 分层与三种时间尺度：左列自上而下是「入口 → 执行核 → 装配层 → 扩展构件 → 底座」，实线是调用方向而不是依赖倒置——HarnessAgent 调 ReActAgent，两者都不认识具体 model / store / sandbox 实现；右列不是另一套模块，而是同一批对象在三种时间尺度上的形态（RuntimeContext 每次 call 新建、AgentState 按 (userId, sessionId) 持久、长期记忆跨会话累积），最下面那本 Session Log 是 append-only 流水账、只写不改；虚线标的是「谁读写谁」——执行核读 per-call 上下文并把结果写回 AgentState，装配层在每次 call 前把 filesystem / sandbox / workspace 塞进 RuntimeContext。
+</p>
+
+后面每一节都是在放大其中一个方块。
 
 ### Two Agent Classes, One Loop
 
@@ -193,13 +211,23 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 
 ### One Execution, End To End
 
-一次执行读起来是四步：**读取当前会话状态 → 构建模型输入 → 按需调用工具 → 保存结果**。工作区、记忆、压缩都在这些步骤里生效。身份与状态的分界是这套架构的骨架：
+一次执行粗看是四步：**读取当前会话状态 → 构建模型输入 → 按需调用工具 → 保存结果**；细到执行内核是七段，而且第 6 段不往后走、直接回到第 3 段——所以这套流程是循环不是流水线。工作区、记忆、压缩都在这些步骤里生效。身份与状态的分界是这套架构的骨架：
 
 - **`RuntimeContext`**（per-call）：`userId` / `sessionId`、字符串属性、类型化属性、`runId`。瞬态，不持久化，决定这次调用读写哪个状态槽位。
 - **`AgentState`**（持久化）：对话上下文、压缩摘要、权限规则、Plan Mode 状态、任务与工具状态。由 `AgentStateStore` 保存，默认是 `JsonFileAgentStateStore`（根 `~/.agentscope/state/<agentId>/`）。
 - **长期记忆**（跨 session）：`memory/YYYY-MM-DD.md` 只追加，后台节流任务合并进 `MEMORY.md`，每次 call 加载为**参考上下文**而非 System 指令。
 
 状态分三层流转（调用内 / 跨调用 / 长期），框架自动在层之间搬数据；压缩、记忆提炼、后台维护都受节流闸门管着，不会每轮都跑。
+
+<div style="text-align: center;">
+
+![一次调用落在哪一段](./img/agentscope-call-timeline.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 3. 一次调用落在哪一段：左列是时间顺序（1 入参 → 2 洋葱 → 3 拼输入 → 4 调模型 → 5 跑工具 → 6 回第 3 段 → 7 收尾落库），右列是这一段归哪个分册；第 6 段那条虚线箭头说明循环是怎么闭合的（最多 10 轮，超限发 ExceedMaxIters 收尾），底排三条旁挂只消费或复制这条循环、不参与主链。
+</p>
 
 ### The Extension Surface
 
@@ -244,6 +272,16 @@ ReAct 循环本身两版一致；Harness 的内置能力在循环的相应阶段
 ## How to Read the Subsystem Notes
 
 各分册按「**装配 → 模型 → 边界 → 状态 → 持久 → 隔离 → 能力 → 协作 → 回流 → 可观测 → 服务 → 检索 → 接入 → 协议**」十四条线组织，大致对应上面 `The Extension Surface` 一节枚举的那些扩展维度。只想把框架用起来的读者读完 Quickstart 与 Architecture Overview 即可；要改框架行为、或判断某个能力该不该自己补，按下面几条线找对应分册。[Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md) 是唯一的横切扩展面归属页——四个洋葱钩子加一个转换钩子承载了压缩、追踪、记忆、技能、沙箱借还等几乎所有工程能力，要自己写中间件或判断某个横切能力该挂在哪一层，从它入手。
+
+<div style="text-align: center;">
+
+![十四条线归成四堆](./img/agentscope-reading-map.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 4. 十四条线归成四堆：四列从左到右是「一次调用内部 → 数据与状态 → 复用与协作 → 对外与运维」，它不是模块划分而是「带着什么问题该翻哪几册」；横切的 Middleware 不在四列里，底排第二条说明各册之间只互相链接、不互相复述。
+</p>
 
 **装配线：一次调用长什么样。**[智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md) 讲智能体接口与调用方式——`Agent` 三段式接口组合、`ReActAgent.Builder` 完整参数、实例生命周期、结构化输出、单次执行控制句柄 `AgentRun`、中断与 HITL、模型容错。串起「一次 call 内部发生了什么」的另一半在 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)：`Msg` + `AgentEvent` 双视图，`call` 消费全部事件还你一条 `Msg`、`streamEvents` 逐事件交给你，以及和 harness 远程线格式、Service 持久事件的边界。该册还补齐了类型层——`Msg` 的四个角色子类与**构造期角色-内容校验矩阵**（`USER` 不能带 thinking、`SYSTEM` 只能带 text、`TOOL` 为兼容不校验）、`ContentBlock` 九种块的关键字段与 `Source` 两种形态、`with*` 丢子类型等三个副本陷阱，以及 `Formatter` 如何把同一条 `Msg` 压成三家不同的 wire 报文（`format` / `parseResponse` 双程，`applyTools` 带 endpoint 探测重载）。HarnessAgent 作为该装配层的内部架构——委托装饰器模式、`build()` 的 18 个中间件固定装配链、按领域分组的内置工具、运行时转发与 `RuntimeContext` 注入、隔离并发——见 [HarnessAgent 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)。
 

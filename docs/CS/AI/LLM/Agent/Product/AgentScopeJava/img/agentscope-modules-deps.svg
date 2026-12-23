@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="500" viewBox="0 0 880 500" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>一个坐标拉起什么 · 依赖朝一个方向，实现全在扩展里</title>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一个坐标拉起什么 · 依赖朝一个方向，实现全在扩展里</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0.3">service 依赖 harness、harness 依赖 core；core 只留契约，谁都不认识具体厂商</text>
+
+  <!-- core -->
+  <rect x="40" y="76" width="236" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40.8" y="76" width="3.6" height="104" fill="#93A5BE" opacity="0.85"/>
+  <text x="56" y="98" font-size="12" fill="#1F2A3A" font-weight="600">core · agentscope-core</text>
+  <text x="56" y="118" font-size="10.2" fill="#566270">ReActAgent / Toolkit / 消息与事件</text>
+  <text x="56" y="134" font-size="10.2" fill="#566270">权限 · 状态 · ModelRegistry SPI</text>
+  <text x="56" y="156" font-size="10" fill="#8A5A1F">契约层：一个厂商名字都不认识</text>
+
+  <path d="M316 128 L282 128" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="299" y="120" font-size="9" fill="#495057" text-anchor="middle">依赖</text>
+
+  <!-- harness -->
+  <rect x="316" y="76" width="236" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="316.8" y="76" width="3.6" height="104" fill="#A8D5BA" opacity="0.85"/>
+  <text x="332" y="98" font-size="12" fill="#1F2A3A" font-weight="600">harness · agentscope-harness</text>
+  <text x="332" y="118" font-size="10.2" fill="#566270">HarnessAgent + 工作区 / 记忆 / 沙箱</text>
+  <text x="332" y="134" font-size="10.2" fill="#566270">团队协作（看板 + 邮箱）· 会话日志</text>
+  <text x="332" y="156" font-size="10" fill="#8A5A1F">一个坐标就把 core 一起拉起来</text>
+
+  <path d="M592 128 L558 128" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="575" y="120" font-size="9" fill="#495057" text-anchor="middle">依赖</text>
+
+  <!-- service -->
+  <rect x="592" y="76" width="248" height="104" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="592.8" y="76" width="3.6" height="104" fill="#F5C99B" opacity="0.85"/>
+  <text x="608" y="98" font-size="12" fill="#1F2A3A" font-weight="600">service · agentscope-service</text>
+  <text x="608" y="118" font-size="10.2" fill="#566270">gateway(1) · common(109)</text>
+  <text x="608" y="134" font-size="10.2" fill="#566270">dataplane(46) · scheduler(16)</text>
+  <text x="608" y="156" font-size="10" fill="#8A5A1F">控制面 aistio 是 Go，不算 Java 构件</text>
+
+  <!-- 扩展面 -->
+  <rect x="40" y="204" width="800" height="196" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="56" y="226" font-size="12" fill="#1F2A3A" font-weight="600">extensions · 实现都在这里，加能力不改 core</text>
+  <text x="56" y="244" font-size="9.6" fill="#566270">core 里只留 Model / AgentStateStore / Sandbox / Knowledge / Gateway SPI 这些契约，具体实现全部独立成构件</text>
+
+  <rect x="56" y="256" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="68" y="274" font-size="10.4" fill="#1F2A3A" font-weight="600">model · 5 家 + compat 4</text>
+  <text x="68" y="290" font-size="9.4" fill="#566270">openai / dashscope / gemini …</text>
+
+  <rect x="250" y="256" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="262" y="274" font-size="10.4" fill="#1F2A3A" font-weight="600">存储 · 7 条后端</text>
+  <text x="262" y="290" font-size="9.4" fill="#566270">redis / jdbc / mysql / pg / cos…</text>
+
+  <rect x="444" y="256" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="456" y="274" font-size="10.4" fill="#1F2A3A" font-weight="600">sandbox · 5 类后端</text>
+  <text x="456" y="290" font-size="9.4" fill="#566270">docker / k8s / daytona / e2b…</text>
+
+  <rect x="638" y="256" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="650" y="274" font-size="10.4" fill="#1F2A3A" font-weight="600">RAG · 133 个类</text>
+  <text x="650" y="290" font-size="9.4" fill="#566270">契约已废弃，实现仍在发货</text>
+
+  <rect x="56" y="318" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="68" y="336" font-size="10.4" fill="#1F2A3A" font-weight="600">channel · 6 个平台</text>
+  <text x="68" y="352" font-size="9.4" fill="#566270">SPI 在 harness 的 gateway 包</text>
+
+  <rect x="250" y="318" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="262" y="336" font-size="10.4" fill="#1F2A3A" font-weight="600">协议 · 4 个面</text>
+  <text x="262" y="352" font-size="9.4" fill="#566270">A2A / AG-UI / chat / agent-proto</text>
+
+  <rect x="444" y="318" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="456" y="336" font-size="10.4" fill="#1F2A3A" font-weight="600">技能 · 3 个市场后端</text>
+  <text x="456" y="352" font-size="9.4" fill="#566270">git / mysql / nacos</text>
+
+  <rect x="638" y="318" width="186" height="44" rx="8" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="650" y="336" font-size="10.4" fill="#1F2A3A" font-weight="600">训练 · 影子流量</text>
+  <text x="650" y="352" font-size="9.4" fill="#566270">包名像 core，发布是扩展</text>
+
+  <path d="M160 204 L160 184" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <text x="170" y="198" font-size="9.2" fill="#495057">SPI / Spec 发现</text>
+
+  <!-- starter -->
+  <rect x="40" y="416" width="800" height="52" rx="9.5" fill="#FFFDF7" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="40.8" y="416" width="3.6" height="52" fill="#F5E6A8" opacity="0.9"/>
+  <text x="56" y="436" font-size="11" fill="#1F2A3A" font-weight="600">starter 是装配层，不是能力层：12 个 starter 只写触发条件与 bean 注册</text>
+  <text x="56" y="456" font-size="9.8" fill="#566270">harness / 存储 / 沙箱 / RAG / Channel 全都没有 starter —— 引了实现构件，还得自己 new 或写配置</text>
+</svg>

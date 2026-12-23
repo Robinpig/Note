@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
   <title>Session Log：尾部接线、双文件与两个消费者</title>
   <defs>
     <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDFEFF"/><stop offset="0.55" stop-color="#F4F8FE"/><stop offset="1" stop-color="#EAF1FA"/></linearGradient>
@@ -7,30 +7,27 @@
     <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FAFCFF"/></linearGradient>
     <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E82F7"/><stop offset="1" stop-color="#7FB1FA"/></linearGradient>
     <filter id="shs" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/></filter>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="32" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
-  <rect x="0" y="0" width="880" height="560" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="880" height="560" fill="url(#dots)"/>
-  <ellipse cx="250" cy="-30" rx="560" ry="240" fill="url(#glow)"/>
-
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">Session Log · 尾部接线、双文件与两个消费者</text>
-  <text x="53" y="46" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">转录只在回合结束时追加，不是逐条实时写；因此它的截断点与压缩点天然对不上</text>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Session Log · 尾部接线、双文件与两个消费者</text>
+  <text x="53" y="46" font-size="10.5" fill="#495057" letter-spacing="0.3">转录只在回合结束时追加，不是逐条实时写；因此它的截断点与压缩点天然对不上</text>
 
   <!-- ① 接线 -->
-  <rect x="40" y="66" width="286" height="140" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="66" width="286" height="140" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="86" font-size="9.6" fill="#1F2A3A" font-weight="600">① 接线点：agent 事件流的尾部</text>
   <text x="54" y="106" font-size="8.5" fill="#566270">TranscriptMiddleware.onAgent(...)</text>
   <text x="54" y="124" font-size="8.5" fill="#566270">doOnEach 只对 onComplete 信号动作</text>
-  <text x="54" y="142" font-size="8.2" fill="#8C97A6">用 doOnEach 不用 doOnComplete</text>
-  <text x="54" y="158" font-size="8.2" fill="#8C97A6">是为了顺带拿到 ContextView 回放</text>
+  <text x="54" y="142" font-size="8.2" fill="#495057">用 doOnEach 不用 doOnComplete</text>
+  <text x="54" y="158" font-size="8.2" fill="#495057">是为了顺带拿到 ContextView 回放</text>
   <text x="54" y="178" font-size="8.5" fill="#566270">fire-and-forget 丢到 boundedElastic</text>
   <text x="54" y="196" font-size="8.2" fill="#8A5A1F">disableMemoryHooks 置位时仍照常接线</text>
 
-  <line x1="330" y1="136" x2="352" y2="136" stroke="#8FA0B6" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="330" y1="136" x2="352" y2="136" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
 
   <!-- ② 幂等写 -->
-  <rect x="358" y="66" width="250" height="140" rx="10" fill="#F7FBF8" stroke="#CFE6D6" stroke-width="1" filter="url(#shs)"/>
+  <rect x="358" y="66" width="250" height="140" rx="10" fill="#F7FBF8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="372" y="86" font-size="9.6" fill="#245437" font-weight="600">② 写入：entry-id 幂等追加</text>
   <text x="372" y="106" font-size="8.5" fill="#3F6B50">SessionTranscriptWriter.appendMessages</text>
   <text x="372" y="124" font-size="8.5" fill="#3F6B50">按 entry-id 去重，只写差量</text>
@@ -39,46 +36,46 @@
   <text x="372" y="178" font-size="8.5" fill="#3F6B50">压缩救回的 prefix 也走这条路径</text>
   <text x="372" y="196" font-size="8.2" fill="#8A5A1F">但写的内容不同：一个救 prefix，一个写结果</text>
 
-  <line x1="612" y1="136" x2="634" y2="136" stroke="#8FA0B6" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="612" y1="136" x2="634" y2="136" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
 
   <!-- ③ 消费者 -->
-  <rect x="640" y="66" width="200" height="140" rx="10" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#shs)"/>
+  <rect x="640" y="66" width="200" height="140" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="654" y="86" font-size="9.6" fill="#1F2A3A" font-weight="600">③ 两个消费者，两种精度</text>
   <text x="654" y="108" font-size="8.5" fill="#566270">模型 → .jsonl（已压缩）</text>
-  <text x="654" y="126" font-size="8.2" fill="#8C97A6">接着做，不需要全文</text>
+  <text x="654" y="126" font-size="8.2" fill="#495057">接着做，不需要全文</text>
   <text x="654" y="148" font-size="8.5" fill="#566270">检索/审计 → .log.jsonl</text>
-  <text x="654" y="166" font-size="8.2" fill="#8C97A6">永不压缩，可 grep</text>
+  <text x="654" y="166" font-size="8.2" fill="#495057">永不压缩，可 grep</text>
   <text x="654" y="188" font-size="8.5" fill="#566270">session_search / _history</text>
 
   <!-- 文件层 -->
-  <rect x="40" y="228" width="258" height="86" rx="10" fill="#FFFFFF" stroke="#DCE6F4" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="228" width="258" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="250" font-size="9" fill="#1F2A3A" font-weight="600">sessions/&lt;sid&gt;.jsonl</text>
   <text x="54" y="270" font-size="8.5" fill="#566270">压缩后的 context，模型看到的版本</text>
-  <text x="54" y="288" font-size="8.2" fill="#8C97A6">随会话推进被重写</text>
-  <text x="54" y="304" font-size="8.2" fill="#8C97A6">不是 append-only</text>
+  <text x="54" y="288" font-size="8.2" fill="#495057">随会话推进被重写</text>
+  <text x="54" y="304" font-size="8.2" fill="#495057">不是 append-only</text>
 
-  <rect x="311" y="228" width="258" height="86" rx="10" fill="#FFFFFF" stroke="#DCE6F4" stroke-width="1" filter="url(#shs)"/>
+  <rect x="311" y="228" width="258" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="325" y="250" font-size="9" fill="#1F2A3A" font-weight="600">sessions/&lt;sid&gt;.log.jsonl</text>
   <text x="325" y="270" font-size="8.5" fill="#566270">全量历史，append-only，永不压缩</text>
-  <text x="325" y="288" font-size="8.2" fill="#8C97A6">审计与检索的事实来源</text>
+  <text x="325" y="288" font-size="8.2" fill="#495057">审计与检索的事实来源</text>
   <text x="325" y="304" font-size="8.2" fill="#8A5A1F">过期由 pruneOldSessions 真删</text>
 
-  <rect x="582" y="228" width="258" height="86" rx="10" fill="#FFFFFF" stroke="#DCE6F4" stroke-width="1" filter="url(#shs)"/>
+  <rect x="582" y="228" width="258" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="596" y="250" font-size="9" fill="#1F2A3A" font-weight="600">sessions/sessions.json</text>
   <text x="596" y="270" font-size="8.5" fill="#566270">会话索引：sessionId → summary + 时间</text>
-  <text x="596" y="288" font-size="8.2" fill="#8C97A6">列表页只读它，不扫全量日志</text>
-  <text x="596" y="304" font-size="8.2" fill="#8C97A6">stale 判定也基于这里的时间</text>
+  <text x="596" y="288" font-size="8.2" fill="#495057">列表页只读它，不扫全量日志</text>
+  <text x="596" y="304" font-size="8.2" fill="#495057">stale 判定也基于这里的时间</text>
 
   <!-- 远程镜像 -->
-  <rect x="40" y="336" width="392" height="118" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="336" width="392" height="118" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="356" font-size="9.6" fill="#1F2A3A" font-weight="600">两套远程镜像并存（同一份内容，两种取法）</text>
   <text x="54" y="376" font-size="8.5" fill="#566270">整文件镜像：冷启动一次拉全，最省往返</text>
   <text x="54" y="394" font-size="8.5" fill="#566270">不可变分段：增量高效，避免并发覆盖</text>
-  <text x="54" y="416" font-size="8.2" fill="#8C97A6">代价是写放大——一次 flush 写两份本地 + 两份远程</text>
+  <text x="54" y="416" font-size="8.2" fill="#495057">代价是写放大——一次 flush 写两份本地 + 两份远程</text>
   <text x="54" y="434" font-size="8.2" fill="#8A5A1F">远程是 fire-and-forget：不阻塞主链路，也不保证立刻一致</text>
 
   <!-- 校准 -->
-  <rect x="446" y="336" width="394" height="118" rx="10" fill="#FFFBF4" stroke="#E8D5B8" stroke-width="1" filter="url(#shs)"/>
+  <rect x="446" y="336" width="394" height="118" rx="10" fill="#FFFBF4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="460" y="356" font-size="9.6" fill="#8A5A1F" font-weight="600">两处易误读（源码校准）</text>
   <text x="460" y="376" font-size="8.5" fill="#7A6448">CompactionEntry 类型预留、但当前没有任何写入点</text>
   <text x="460" y="394" font-size="8.5" fill="#7A6448">压缩真正落在 MessageEntry 与 context 整体替换上</text>
@@ -86,7 +83,7 @@
   <text x="460" y="434" font-size="8.2" fill="#9A8563">真正在用同款过期逻辑的，是 examples 里各自复制的副本</text>
 
   <!-- 底栏 -->
-  <rect x="40" y="472" width="800" height="58" rx="10" fill="url(#cardG)" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <rect x="40" y="472" width="800" height="58" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="54" y="492" font-size="9.4" fill="#1F2A3A" font-weight="600">一句话：转录是「回合结束」的差量追加，与记忆抽取解耦</text>
   <text x="54" y="512" font-size="8.5" fill="#566270">关掉记忆钩子，会话历史照样完整；反之压缩改写了 context，全量仍留在 .log.jsonl 里</text>
 </svg>

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>一次调用 · 十四条线各落在哪一段</title>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一次调用 · 十四条线各落在哪一段</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0.3">左边是时间顺序，右边是这一段归哪个分册管；第 6 步回到第 3 步，所以它是循环而不是流水线</text>
+
+  <!-- 1 -->
+  <circle cx="132" cy="102" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="107" font-size="11" fill="#1F2A3A" text-anchor="middle">1</text>
+  <rect x="156" y="76" width="330" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="96" font-size="11.4" fill="#1F2A3A" font-weight="600">入参：一条 Msg</text>
+  <text x="170" y="114" font-size="9.8" fill="#566270">构造期已按 role 校验块类型，非法组合到不了这一步</text>
+  <path d="M486 102 L504 102" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="76" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="96" font-size="11" fill="#1F2A3A" font-weight="600">装配线</text>
+  <text x="520" y="114" font-size="9.6" fill="#566270">Agent.md · Message.md</text>
+
+  <!-- 2 -->
+  <circle cx="132" cy="166" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="171" font-size="11" fill="#1F2A3A" text-anchor="middle">2</text>
+  <rect x="156" y="140" width="330" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="160" font-size="11.4" fill="#1F2A3A" font-weight="600">onAgent 洋葱</text>
+  <text x="170" y="178" font-size="9.8" fill="#566270">中间件按 order 由外向内包住整轮，同级按注册顺序</text>
+  <path d="M486 166 L504 166" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="140" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="160" font-size="11" fill="#1F2A3A" font-weight="600">横切归属页</text>
+  <text x="520" y="178" font-size="9.6" fill="#566270">Middleware.md（5 个钩子都在这）</text>
+
+  <!-- 3 -->
+  <circle cx="132" cy="230" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="235" font-size="11" fill="#1F2A3A" text-anchor="middle">3</text>
+  <rect x="156" y="204" width="330" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="224" font-size="11.4" fill="#1F2A3A" font-weight="600">onReasoning：拼模型输入</text>
+  <text x="170" y="242" font-size="9.8" fill="#566270">压缩 → 长期记忆 → RAG → 技能 → 团队提示</text>
+  <path d="M486 230 L504 230" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="204" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="224" font-size="11" fill="#1F2A3A" font-weight="600">状态 / 检索 / 能力 / 协作</text>
+  <text x="520" y="242" font-size="9.6" fill="#566270">Context · Memory · RAG · Skill · Team</text>
+
+  <!-- 4 -->
+  <circle cx="132" cy="294" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="299" font-size="11" fill="#1F2A3A" text-anchor="middle">4</text>
+  <rect x="156" y="268" width="330" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="288" font-size="11.4" fill="#1F2A3A" font-weight="600">onModelCall</text>
+  <text x="170" y="306" font-size="9.8" fill="#566270">Formatter 压成 wire；重试三次，失败切备用模型</text>
+  <path d="M486 294 L504 294" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="268" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="288" font-size="11" fill="#1F2A3A" font-weight="600">模型线</text>
+  <text x="520" y="306" font-size="9.6" fill="#566270">Model.md（ModelRegistry 四层解析）</text>
+
+  <!-- 5 -->
+  <circle cx="132" cy="358" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="363" font-size="11" fill="#1F2A3A" text-anchor="middle">5</text>
+  <rect x="156" y="332" width="330" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="352" font-size="11.4" fill="#1F2A3A" font-weight="600">onActing：工具调用</text>
+  <text x="170" y="370" font-size="9.8" fill="#566270">权限 6 步 → 并发分区 → 沙箱借还 → 结果回灌</text>
+  <path d="M486 358 L504 358" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="332" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="352" font-size="11" fill="#1F2A3A" font-weight="600">边界 / 隔离</text>
+  <text x="520" y="370" font-size="9.6" fill="#566270">Tool.md · Sandbox.md</text>
+
+  <!-- 6 -->
+  <circle cx="132" cy="422" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="427" font-size="11" fill="#1F2A3A" text-anchor="middle">6</text>
+  <rect x="156" y="396" width="330" height="52" rx="9" fill="#FFFDF7" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="416" font-size="11.4" fill="#1F2A3A" font-weight="600">回到第 3 步（不是往下走）</text>
+  <text x="170" y="434" font-size="9.8" fill="#566270">最多 10 轮，超限发 ExceedMaxIters 收尾</text>
+  <path d="M486 422 L504 422" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="396" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="416" font-size="11" fill="#1F2A3A" font-weight="600">执行内核</text>
+  <text x="520" y="434" font-size="9.6" fill="#566270">Execution.md（FluxSink 与累加器）</text>
+
+  <!-- 7 -->
+  <circle cx="132" cy="486" r="13" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132" y="491" font-size="11" fill="#1F2A3A" text-anchor="middle">7</text>
+  <rect x="156" y="460" width="330" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="170" y="480" font-size="11.4" fill="#1F2A3A" font-weight="600">收尾：一条 Msg + 一次落库</text>
+  <text x="170" y="498" font-size="9.8" fill="#566270">AgentResultEvent 带整条 Msg → CAS 保存 → 日志追加</text>
+  <path d="M486 486 L504 486" fill="none" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <rect x="506" y="460" width="334" height="52" rx="9" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="520" y="480" font-size="11" fill="#1F2A3A" font-weight="600">持久 / 可观测</text>
+  <text x="520" y="498" font-size="9.6" fill="#566270">Session.md · SessionLog.md</text>
+
+  <!-- 循环弧 -->
+  <path d="M108 422 L108 230" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <text x="100" y="330" font-size="9.4" fill="#495057" text-anchor="middle" transform="rotate(-90 100 330)">循环</text>
+
+  <!-- 旁路 -->
+  <rect x="40" y="536" width="256" height="64" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="40.8" y="536" width="3.4" height="64" fill="#C7B8E8" opacity="0.9"/>
+  <text x="56" y="556" font-size="10.4" fill="#1F2A3A" font-weight="600">旁挂：事件流</text>
+  <text x="56" y="573" font-size="9.2" fill="#566270">FluxSink 全程发事件，BUFFER 无界</text>
+  <text x="56" y="589" font-size="9.2" fill="#8A5A1F">慢消费者不给生产端背压</text>
+
+  <rect x="312" y="536" width="256" height="64" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="312.8" y="536" width="3.4" height="64" fill="#A8D5BA" opacity="0.9"/>
+  <text x="328" y="556" font-size="10.4" fill="#1F2A3A" font-weight="600">旁挂：训练影子</text>
+  <text x="328" y="573" font-size="9.2" fill="#566270">PostCall 之后复制一份换 Trinity 重跑</text>
+  <text x="328" y="589" font-size="9.2" fill="#8A5A1F">异步，不影响这 7 步的延迟</text>
+
+  <rect x="584" y="536" width="256" height="64" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="584.8" y="536" width="3.4" height="64" fill="#F5C99B" opacity="0.9"/>
+  <text x="600" y="556" font-size="10.4" fill="#1F2A3A" font-weight="600">旁挂：对外三个面</text>
+  <text x="600" y="573" font-size="9.2" fill="#566270">协议 / 接入 / 服务，各自独立分册</text>
+  <text x="600" y="589" font-size="9.2" fill="#8A5A1F">只消费事件流，不进主循环</text>
+</svg>
