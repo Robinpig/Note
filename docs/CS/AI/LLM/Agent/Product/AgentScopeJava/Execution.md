@@ -6,11 +6,44 @@
 
 范围边界：本文不重述分册里的功能表格与 API 示例，只在对应段末尾点出「功能语义见 ×× 分册」。
 
-## ReAct Loop State Machine
+## The Loop
 
-![ReAct 循环 · 一轮迭代](img/react-loop-iterations.svg)
+### Loop At A Glance
 
-图读法：主干五步全在 `CallExecution` 这个非静态内部类里跑，外层 `ReActAgent` 只提供 `toolkit` / `model` / `middlewares` 这些不可变配置。右侧七条出口不是异常处理的补丁，而是**一等的终止语义**：它们各自把 `GenerateReason` 写进 `AgentResultEvent`，调用方从结果里就能分辨「模型答完了」与「工具挂起了」。两个易忽略处：`resumeAgent()` 不走 reasoning，直接 `acting(0)` 补上次欠下的工具结果；循环回边不读布尔标志，只看 context 里是否还有 pending 的 `toolUseIds`。
+先把一次 `call` 的骨架立起来，后面几节都是往里填细节：循环体在 `CallExecution` 里，`reasoning` 与 `acting` 各出现一次就是一轮，退出只有四条互斥的路。
+
+<div style="text-align: center;">
+
+![ReAct 主循环总览](./img/react-loop-overview.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. ReAct 主循环总览：左边是一次性拿到的作用域，中间是"推理 → 判断 → 工具 → 回灌 → 下一轮"的闭环，右边四条互斥收尾各自带一个 GenerateReason。
+</p>
+
+一轮迭代里有四处"读写"，位置比顺序更重要——写错地方就会变成跨会话污染或者丢结果：
+
+| 步 | 读什么 | 写什么 | 谁包着它 |
+| :--- | :--- | :--- | :--- |
+| `reasoning(iter)` | `state.context` 里的历史 + 本轮输入 | `ReasoningContext`（流式累积），结束时 `buildFinalMessage()` | `onReasoning` 中间件链 |
+| 判断 | 本轮 assistant 是否带 toolCalls、正文是否空白 | 不写 | 无 |
+| `acting(iter)` | `extractPendingToolCalls` 从 context 里挑待执行的调用 | 每个结果一条 `ToolResultMsg` | `onActing` 中间件链 |
+| 回灌 | 上一步的结果 | `state.contextMutable().add(...)`，然后 `iter + 1` | 无 |
+
+两个容易搞混的点先说清：**上限检查在 `reasoning` 第一行**，不是在循环外（所以"超限"是推理入口的一条分支）；**循环判据是"还有没有未兑现的 toolUseId"**，不是某个布尔标志——这也是 `resumeAgent()` 能跳过 reasoning 直接 `acting(0)` 的原因。
+
+### ReAct Loop State Machine
+
+
+<div style="text-align: center;">
+
+![ReAct 循环 · 一轮迭代](./img/react-loop-iterations.svg)
+
+</div>
+
+
+图 2. ReAct 循环 · 一轮迭代：主干五步全在 `CallExecution` 这个非静态内部类里跑，外层 `ReActAgent` 只提供 `toolkit` / `model` / `middlewares` 这些不可变配置。右侧七条出口不是异常处理的补丁，而是**一等的终止语义**：它们各自把 `GenerateReason` 写进 `AgentResultEvent`，调用方从结果里就能分辨「模型答完了」与「工具挂起了」。两个易忽略处：`resumeAgent()` 不走 reasoning，直接 `acting(0)` 补上次欠下的工具结果；循环回边不读布尔标志，只看 context 里是否还有 pending 的 `toolUseIds`。
 
 `ReActAgent` 是 `AgentBase` 的子类，但真正的循环体不在顶层方法里，而在**非静态内部类 `CallExecution`**——类注释直接写明它「hosts the entire ReAct reasoning loop」，做成非静态内部类是为了让循环直接读外层 agent 的配置（`model` / `toolkit` / `middlewares`）与生命周期方法，实例由 `activateSlotForContext(RuntimeContext)` 按调用创建：
 
@@ -86,7 +119,7 @@ private boolean isFinished(Msg msg) {
 
 **迭代上限默认值**——一个易错点：`ReActAgent.Builder.maxIters` 的默认值是 **10**（`Builder` 里的字段声明 `int maxIters = 10;`）；框架另有一个 `ReactConfig.DEFAULT_MAX_ITERS = 20`，但它只被 `ReactConfig.defaults()` / `fromJson` 使用，而 `reactConfig` 字段建好之后只经 `getReactConfig()` 暴露给外部读取，循环读的是 `maxIters` 字段本身。**走 Builder 的默认上限是 10，不是 20**。功能语义见 [智能体分册 Builder 参数](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)。
 
-## Stateless Execution Engine
+### Stateless Execution Engine
 
 「完全无状态」靠两点：per-call 可变状态放进 `CallExecution` 实例，Reactor Context 只存该实例的引用，不存可变状态本身。
 
@@ -124,11 +157,19 @@ private <T> Mono<T> serializeOnKey(Object key, Mono<T> action) {
 }
 ```
 
-![无状态执行 · per-call 作用域与 slot 串行](img/call-scope-slots.svg)
 
-图读法：把「无状态」拆成两个可检验的性质——左列是**per-call 可变状态不外泄**，右列是**同槽不交叉**。左列的四层包装说明作用域是订阅出来的：没有订阅就没有 `CallExecution`，于是「惰性执行」「冷流多订阅」「实例复用」三者并不矛盾。右列提醒一个部署级边界：slot 串行只保证同 `(userId, sessionId)` 的调用不交错，不保证多副本之间的顺序——跨副本排序是 session log 的 CAS 与 `ConflictPolicy` 的职责。
+<div style="text-align: center;">
 
-## call And streamEvents Are One Core
+![无状态执行 · per-call 作用域与 slot 串行](./img/call-scope-slots.svg)
+
+</div>
+
+
+图 3. 无状态执行 · per-call 作用域与 slot 串行：把「无状态」拆成两个可检验的性质——左列是**per-call 可变状态不外泄**，右列是**同槽不交叉**。左列的四层包装说明作用域是订阅出来的：没有订阅就没有 `CallExecution`，于是「惰性执行」「冷流多订阅」「实例复用」三者并不矛盾。右列提醒一个部署级边界：slot 串行只保证同 `(userId, sessionId)` 的调用不交错，不保证多副本之间的顺序——跨副本排序是 session log 的 CAS 与 `ConflictPolicy` 的职责。
+
+## Entry And Control
+
+### call And streamEvents Are One Core
 
 - 共同私有方法 `buildAgentStream(List<Msg>, RuntimeContext, Function<List<Msg>, Mono<Msg>>)`，方法注释写明 "Single implementation shared by both `call()` (via `callInternal`) and `streamEvents()`"。
 - `call()` 收敛成 `Mono<Msg>`：`callInternal` 过滤 `AgentResultEvent` 后取最后一条；`streamEvents()` 直接订阅同一 `Flux<AgentEvent>`。过滤器本身就是全部差异：
@@ -149,7 +190,7 @@ protected Mono<Msg> callInternal(
 - **`observe()` 不是执行核**：`doObserve` 仅把消息追加进 `getAgentState().contextMutable()`，不触发 ReAct 循环、不产生事件、不走 `buildAgentStream`。
 - **订阅惰性**：`Flux.create` 的 sink lambda 只在订阅时运行；`runLifecycle = Mono.using(this::acquireExecution, ..., this::releaseExecution)`；`doCall` 用 `Mono.deferContextual`；`MiddlewareChain.build` 只组装 `Function`，`.apply(...)` 在装配期执行，但 `core` 仍是惰性 `Flux.create`。**订阅前什么都不执行。**
 
-## Execution Control: AgentRun
+### Execution Control: AgentRun
 
 - 单次执行句柄 `AgentRun<T>`，类注释是 "A single-use, lazy execution handle"；创建入口 `prepareRun` / `prepareCall` → `AgentRun.create(agentId, source)`。
 - 状态机是公开枚举，`isTerminal()` 把「结束」定义为三值而非五值：
@@ -187,7 +228,9 @@ private Flux<T> subscribeOnce() {
 - **取消传播**：`RunControl.cancel()` → `cancellation.tryEmitEmpty()`；`guard()` 用 `takeUntilOther(cancellation.asMono())` 截断上游并抛 `CancellationException`；`buildAgentStream` 的 `sink.onCancel(lifecycleDisposable)` 与工具流的 `sink.onCancel(toolCallsDisposable)` 把取消一路传到 model `Flux` / 工具 `Mono`。
 - **协作中断**：`interrupt(Msg)` → `control.interrupt(USER, msg)`，未启动时退化为 `cancel()`；`InterruptControl.trigger` 置 `AtomicBoolean flag`，该实例在 `beforeAgentExecution` 挂到 `scope.interruption`，由 `checkInterrupted()` 在 reasoning 开始、streaming 每个 chunk、进 acting 前检查，抛 `InterruptedException` → `handleInterrupt` 补 error tool_result 并存盘。功能语义见 [智能体分册执行控制](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)。
 
-## Event Stream Source
+## The Data Path
+
+### Event Stream Source
 
 - 真正 emit 事件的是 **`FluxSink`**，不是 `Sinks.Many`：`buildAgentStream` 用 `Flux.create` 拿 `FluxSink<AgentEvent>`，溢出策略是 `FluxSink.OverflowStrategy.BUFFER`：
 
@@ -220,7 +263,7 @@ private void publishEvent(AgentEvent event) {
 - `AgentEventEmitter` 是给工具侧的函数式接口，实现就是 `sink::next`；其注释写明 "the underlying FluxSink.next is thread-safe"，这是工具能并发发事件的前提。这些 `AgentEvent` 既是 `call` 的消费源，也是可观测性的接入点——它们如何被追踪为 OpenTelemetry span、被 legacy hook 导出为 JSONL，见 [可观测性分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md)。
 - **背压与多订阅者**：`BUFFER` = 无界缓冲，不丢事件、不向下游传导背压。`Flux.create` 是冷流、非多播，每次订阅独立 sink（源码注释 "each subscription gets its own event sink and lifecycle execution"）；`AgentStartEvent` / `AgentEndEvent` / `AgentResultEvent` 都写进订阅专属 sink。事件类型枚举 `AgentEventType` 共 **31** 值，功能语义见 [消息分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Message.md)。
 
-## Message Aggregation
+### Message Aggregation
 
 两层，别混：
 
@@ -268,11 +311,19 @@ public sealed class ContentBlock implements State
                 DataBlock {}
 ```
 
-## Tool Execution Chain
+## Tools And Permission
 
-![工具批量执行](img/tool-batch-concurrency.svg)
+### Tool Execution Chain
 
-图读法：分区的动机不是「更快」，而是「快且可预期」——连续安全工具进 `mergeSequential`（并发但保序），不安全工具独占串行槽，外层 `Flux.concat` 按 chunk 顺序串起，再配合按 index 配对，最终「结果顺序 = 请求顺序」。下排四层基础设施是 **per-tool** 的，批量层只叠加并发控制，所以超时 / 重试 / 优雅关闭对每个工具独立生效，一个工具超时不会连坐整批。
+
+<div style="text-align: center;">
+
+![工具批量执行](./img/tool-batch-concurrency.svg)
+
+</div>
+
+
+图 4. 工具批量执行：分区的动机不是「更快」，而是「快且可预期」——连续安全工具进 `mergeSequential`（并发但保序），不安全工具独占串行槽，外层 `Flux.concat` 按 chunk 顺序串起，再配合按 index 配对，最终「结果顺序 = 请求顺序」。下排四层基础设施是 **per-tool** 的，批量层只叠加并发控制，所以超时 / 重试 / 优雅关闭对每个工具独立生效，一个工具超时不会连坐整批。
 
 - **注册** `Toolkit.registerTool(Object)`：对象是 `AgentTool` 直接注册；否则 `getDeclaredMethods()` + `isAnnotationPresent(Tool.class)` 反射扫描 → `ReflectiveFunctionTool`（`ToolBase` 子类）→ `toolRegistry.registerTool`；MCP 工具走独立路径。
 - **schema 生成** `ToolSchemaGenerator.generateParameterSchema`：只收带 `@ToolParam` 的参数，类型 schema 交给 `JsonSchemaUtils.generateSchemaFromType`。
@@ -306,11 +357,17 @@ return Flux.concat(chunks).collectList();
 - **结果顺序保证**：`mergeSequential` 保序 + `collectList`；`ReActAgent.dispatchToolCalls` 把结果按 index 与 tool id 配对，再按**原 `toolCalls` 顺序** `concatMap` 重组。
 - **单工具异常**用 `onErrorResume` → `ToolResultBlock.error`，不中断整批。功能语义见 [工具分册 MCP 与工具组](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
 
-## Permission Decision Chain
+### Permission Decision Chain
 
-![权限六闸门](img/permission-six-gates.svg)
 
-图读法：这是条**短路链**，读懂三件事就够。① 第 3 步「工具自带检查」的位置决定了 BYPASS 不是后门——工具显式返回 `DENY` / `ASK` 时根本走不到第 5 步；② 第 6 步默认是 `ASK`，`DONT_ASK` 只是把它翻成 `DENY`，不是另一套独立策略；③ 出厂默认（`isTrivial()` 为 true）压根不启用引擎，等于只有第 3 步在跑，这也解释了「开箱即用时规则与五模式为何不生效」。右侧三个终态里只有 `ALLOW` 会真正进工具执行，另外两个都落成 context 里的一条结果。
+<div style="text-align: center;">
+
+![权限六闸门](./img/permission-six-gates.svg)
+
+</div>
+
+
+图 5. 权限六闸门：这是条**短路链**，读懂三件事就够。① 第 3 步「工具自带检查」的位置决定了 BYPASS 不是后门——工具显式返回 `DENY` / `ASK` 时根本走不到第 5 步；② 第 6 步默认是 `ASK`，`DONT_ASK` 只是把它翻成 `DENY`，不是另一套独立策略；③ 出厂默认（`isTrivial()` 为 true）压根不启用引擎，等于只有第 3 步在跑，这也解释了「开箱即用时规则与五模式为何不生效」。右侧三个终态里只有 `ALLOW` 会真正进工具执行，另外两个都落成 context 里的一条结果。
 
 - `PermissionBehavior` 4 值：`ALLOW` / `DENY` / `ASK` / **`PASSTHROUGH`**（工具把决策踢回引擎做规则匹配）；`PermissionMode` 5 值 `DEFAULT/ACCEPT_EDITS/EXPLORE/BYPASS/DONT_ASK`，默认 `DEFAULT`。
 - **六步决策**（`PermissionEngine.checkPermission`）的源码形状就是「两段方法 + 一个回调」：前两步是纯规则短路，第三步把控制权交给工具，只有工具返回 `PASSTHROUGH`（或什么都不返回）才继续走第 4-6 步：
@@ -376,11 +433,19 @@ private Mono<PermissionDecision> continueAfterToolCheck(
 - **危险路径** `ToolBase.isDangerousPath`（大小写不敏感匹配 + `toRealPath()` 解符号链接再查）；常量 `ToolDangerousPathConstants`：`DEFAULT_DANGEROUS_FILES` 22 项（`.gitconfig` / `.bashrc` / `.env*` / `.ssh/config` 等）、`DEFAULT_DANGEROUS_DIRECTORIES` 4 项（`.git/.vscode/.idea/.ssh`）、`DANGEROUS_COMMANDS` 11 项（`rm -rf` / `chmod 777` 等）。
 - **规则 DSL**：无统一 parser。`PermissionRule` 是 record（tool_name / rule_content / behavior / source）；`ruleContent` 的语义由 `tool.matchRule(content, input)` 解释，`ToolBase` 默认实现是 `return ruleContent == null`（即只有工具名级规则命中）。功能语义见 [工具分册权限](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
 
-## Middleware Composition
+## Middleware
 
-![中间件组合](img/middleware-onion.svg)
+### Middleware Composition
 
-中间件是 4 个洋葱钩子加 1 个转换钩子，`order()` 默认 1、大者在外、同级稳定；`call()` 与 `streamEvents()` 共用 `onAgent` 链且只包一次。这节的源码级完整展开——链构造、四个钩子的全部调用点、`RequestStopEvent` 控制通道、per-call 状态的订阅纪律、内置 18 个实现的真实层序——已独立成册，见 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)。
+
+<div style="text-align: center;">
+
+![中间件组合](./img/middleware-onion.svg)
+
+</div>
+
+
+图 6. 中间件组合：4 个洋葱钩子加 1 个转换钩子，`order()` 默认 1、大者在外、同级稳定；`call()` 与 `streamEvents()` 共用 `onAgent` 链且只包一次。这节的源码级完整展开——链构造、四个钩子的全部调用点、`RequestStopEvent` 控制通道、per-call 状态的订阅纪律、内置 18 个实现的真实层序——已独立成册，见 [Middleware 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Middleware.md)。
 
 本节只留执行内核视角的两条。**链是从后往前折出来的**，第一个中间件成最外层：
 
@@ -396,14 +461,16 @@ return chain;
 
 **after 的严格逆序来自 Reactor 终止信号由内向外传播**，不是框架维护了一个 after 栈——写中间件时别假设存在对称的收尾调用。功能语义见 [工具分册中间件](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Tool.md)。
 
-## Structured Output
+## Model Layer
+
+### Structured Output
 
 - 分发 `doStructuredCall(msgs, targetClass, schemaDesc)`：`JsonSchemaUtils.generateSchemaFromClass` / `generateSchemaFromJsonNode` 生成 schema，再判 `Model.supportsNativeStructuredOutput()`。
 - **native 路径**：`ResponseFormat.jsonSchema(...)` 直传，模型返回 JSON 后 `wrapNativeStructuredResult` 用 `fromJson(text, Object.class)` 写入 metadata `_structured_output`。**解析失败只 `log.warn` 原样返回，不抛错、不重试**。
 - **fallback 路径**：注入 `generate_response` 合成工具，`ToolValidator.validateInput` 校验 schema；校验失败作为错误 `ToolResultBlock` 回灌，下一轮 reasoning 自然看到错误 → 由 ReAct 循环再试（不是独立的重试组件）。
 - **最终类型转换** `Msg.getStructuredData(Class<T>)` 走 Jackson `convertValue`；没有「结构化输出专用重试次数」这类配置，`StructuredOutputReminder` 枚举在源码中无使用点（changelog 标 "No longer needed"）。功能语义见 [智能体分册结构化输出](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)。
 
-## Model Failover And SPI
+### Model Failover And SPI
 
 本节只讲执行循环侧的失败转移：重试怎么触发、什么时候必须放弃、fallback 在哪一刻切换。模型对象本身怎么被 `ModelRegistry` 造出来、四个能力位如何改变请求形状、`HttpTransport` 的五个超时默认值（含「`backoffMultiplier` 实际不生效」这条校准），见 [模型分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Model.md)，本篇不重复。
 
@@ -439,7 +506,9 @@ return new Model() {
 - **SPI**：`ModelRegistry` + `ModelProvider` 接口 + `META-INF/services/io.agentscope.core.model.spi.ModelProvider`（每个扩展模块一个文件：dashscope / anthropic / gemini / ollama / openai，其中 openai 模块含 DeepSeek / Kimi / GLM / MiniMax），`ServiceLoader.load(ModelProvider.class)` 自动发现。
 - **解析链**：`model("dashscope:qwen-plus")` 把**完整** modelId 交给 Provider 的 `supports(modelId)` 正则匹配，`create` 时再自己 `substring(PREFIX.length())` 剥前缀；`ModelRegistry` 本身**不按冒号 split**。功能语义见 [智能体分册模型容错](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)。
 
-## Harness Composition
+## Assembly And Persistence
+
+### Harness Composition
 
 - `HarnessAgent implements Agent, AutoCloseable`，**组合**非继承 `ReActAgent`：内部持 `private final ReActAgent delegate`；builder 内持 `ReActAgent.Builder inner`，`build()` 末尾 `inner.build()` → `new HarnessAgent(delegate, ...)`。
 - `build()` 各阶段注入（顺序即执行顺序，具体类名与开关见 [HarnessAgent 分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/HarnessAgent.md)）：
@@ -461,7 +530,7 @@ return new Model() {
 
 > Builder setter（`model` / `workspace` / `filesystem` / `memory` / `subagent` / `skillRepository`）只暂存配置，最终在 `build()` 注入内层——`toolkit(...)` 的注释直接写着 "Don't push to inner yet"。功能语义见 [工作区分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Workspace.md) 与 [技能分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Skill.md)。
 
-## State Persistence And Recovery
+### State Persistence And Recovery
 
 - **没有名为 `checkpoint` 的类或配置**。持久化触发点在每次调用成功后 `saveStateToSession`，失败走 `saveStateAfterCallFailure`；没有 `stateStore` 时它是空操作：
 
@@ -513,6 +582,22 @@ public final class AgentState implements State {
 - **冲突策略** `ConflictPolicy` 三值 `OVERWRITE / FAIL / APPEND_MERGE`，由 `persistAgentStateCas` 按策略处理。
 - **跨副本**：Redis / JDBC / Mongo / PG / COS / OSS 各实现 `BaseStore`，版本 CAS 用 Lua 或读 `.version` 比较（`RedisStateVersionSupport` / `OssBaseStore`）；service 侧 `SessionEventLog` 用 seq 唯一约束 + `MAX_SEQ_RETRIES = 16` 冲突重试。
 - ⚠️ **源码校准**：官方文档站描述的 `commits` / `blobs` / `exports` / `inbox` 四目录 Session Log，以及 `WorkspaceSessionLogStore` / `JournalSessionLog` / `AtomicSessionStorage` / `SessionMigration` / `SessionLogExporter` / `SessionRecorder` / `SessionEventCodecRegistry` 等类名，在 v2.0.4 主源码（`core` / `harness` / `extensions` / `service`）中**未落地**——core 里甚至没有 `session/` 包。v2.0.4 真实持久化是上面的 `AgentStateStore`（`JsonFile` / Redis / JDBC / Mongo / PG / COS / OSS）与 harness 的 `TranscriptStore` / `SessionTranscriptWriter`（append-only JSONL）。[会话分册 Compat Session Tree 段](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md) 写的 `.log.jsonl` + `TranscriptStore` 才是源码事实；其附录的 `commits/blobs/exports/inbox` 来自文档站逻辑对象模型，应以本文与 Compat Session Tree 段为准。**注意别过度推论**：会话**事件流**本身是落地的，只是落在 `agentscope-service`（`SessionEventLog` + `DataSessionApiController`），与这批未落地的类名不是一回事，见 [会话分册 Session API 段](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Session.md?id=session-api)。
+
+## Defaults At A Glance
+
+散在各节里的默认值收成一张表——排查"为什么转了三轮就停"「为什么工具没重试」时先查这里：
+
+| 项目 | 默认值 | 出处 |
+| :--- | :--- | :--- |
+| ReAct 最大迭代 | **10** | `ReActAgent.Builder.maxIters`（`ReactConfig.DEFAULT_MAX_ITERS = 20` 不被循环读取） |
+| 工具并行 | **true** | `ToolkitConfig.Builder.parallel` |
+| 中间件顺序 | `order()` = 1，大者在外，同级稳定 | `MiddlewareBase` |
+| 模型重试次数 | 3 | `ModelConfig.DEFAULT_MAX_RETRIES` |
+| 模型调用超时 / 退避 | 5min / 3 次 / 初始 2s / 上限 30s / 倍数 2.0 | `ExecutionConfig.MODEL_DEFAULTS` |
+| 工具重试 | **1 次，即不重试** | `ExecutionConfig.TOOL_DEFAULTS` |
+| 权限默认模式 | `DEFAULT`；第 6 步兜底行为 `ASK` | `PermissionMode` |
+| 默认 stateStore | `JsonFileAgentStateStore(defaultStateDir(agentId))` | `HarnessAgent.Builder.build()` |
+| 默认 MessageBus | `WorkspaceMessageBus(filesystem, ".agentscope/bus")` | 同上 |
 
 ## Links
 
