@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
+> 版本基线：Redis 8.12.2。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
 
 Redis Cluster is a distributed implementation of Redis with the following goals in order of importance in the design:
 
@@ -28,13 +28,13 @@ why redis-cluster use 16384 slots?
 So 16k was in the right range to ensure enough slots per master with a max of 1000 maters, but a small enough number to propagate the slot configuration as a raw bitmap easily. Note that in small clusters the bitmap would be hard to compress because when N is small the bitmap would have slots/N bits set that is a large percentage of bits set.
 
 > [!NOTE]
-> 8.10.2 `src/cluster.h` 原文 `CLUSTER_SLOT_MASK_BITS 14` / `CLUSTER_SLOTS (1<<CLUSTER_SLOT_MASK_BITS)` = **16384**，所以 `clusterNode.slots[CLUSTER_SLOTS/8]` 正好 2048 字节——上面「2k of space」的出处就在源码里。
+> 8.12.2 `src/cluster.h` 原文 `CLUSTER_SLOT_MASK_BITS 14` / `CLUSTER_SLOTS (1<<CLUSTER_SLOT_MASK_BITS)` = **16384**，所以 `clusterNode.slots[CLUSTER_SLOTS/8]` 正好 2048 字节——上面「2k of space」的出处就在源码里。
 >
 > **全覆盖是全有全无，不是「覆盖一半也能用」**：`cluster_legacy.c` 的 `clusterUpdateState()` 遍历 `j = 0..CLUSTER_SLOTS-1`，只要某 slot `slots[j] == NULL` 或其持有节点带 `CLUSTER_NODE_FAIL`，立即 `new_state = CLUSTER_FAIL; break;`——不存在中间态。该检查由 `cluster-require-full-coverage`（`config.c` 默认 `1`）控制，设为 `no` 才会跳过。
 
 clusterState
 
-8.10.2 的 `clusterState` 定义在 `cluster_legacy.h`（不再有 `slots_keys_count` / `slots_to_keys`，改为 `topology_change_flags` / `shards` / `internal_secret` 等）：
+8.12.2 的 `clusterState` 定义在 `cluster_legacy.h`（对外只有 `cluster.h` 里的前置声明）。老版本里的 `slots_keys_count` / `slots_to_keys` 早已换成 `shards` / `internal_secret` 等字段；**而 `topology_change_flags` 在 8.12 已经搬出 clusterState，改挂到 `struct server` 的 `cluster_topology_change_flags`**——所以下面这份 8.10.2 原文里还能看到它在结构体内：
 
 ```c
 struct clusterState {
@@ -42,7 +42,7 @@ struct clusterState {
     uint64_t currentEpoch;
     int state;            /* CLUSTER_OK, CLUSTER_FAIL, ... */
     int size;             /* Num of master nodes with at least one slot */
-    uint64_t topology_change_flags; /* Pending RedisModuleEvent_ClusterTopologyChange reasons (REDISMODULE_CLUSTER_TOPOLOGY_CHANGE_FLAG_* bits) */
+    uint64_t topology_change_flags; /* 8.12 已移除：见 server.cluster_topology_change_flags */
     dict *nodes;          /* Hash table of name -> clusterNode structures */
     dict *shards;         /* Hash table of shard_id -> list (of nodes) structures */
     dict *nodes_black_list; /* Nodes we don't re-add for a few seconds. */
@@ -614,6 +614,15 @@ cluster-node-timeout 15000
 #define CLUSTERMSG_TYPE_COUNT 11        /* Total number of message types. */
 ```
 
+`PUBLISH` 与 `SPUBLISH` 在集群里的投递范围完全不同：
+
+| 消息类型 | 发出的范围 | 接收端动作 |
+|---|---|---|
+| `CLUSTERMSG_TYPE_PUBLISH` | `clusterBroadcastMessage()`，全集群所有节点 | 每个节点在本地普通通道表里找订阅者 |
+| `CLUSTERMSG_TYPE_PUBLISHSHARD` | `clusterGetNodesInMyShard(myself)`，只发给发布者所在 shard 的其它节点 | 本地分片通道表里找订阅者 |
+
+两条路径都不做 slot 校验：分片频道的路由责任在客户端（频道参数在命令定义里是 `NOT_KEY`，因此拿不到 `MOVED`），服务端只按"我在哪个 shard"决定发往谁。这也是主从切换后分片订阅需要客户端重新拉拓扑的原因。命令语义见 [PubSub](/docs/CS/DB/Redis/PubSub.md?id=sharded-pubsub)。
+
 ### handshake
 
 
@@ -907,6 +916,72 @@ void clusterFailoverReplaceYourMaster(void) {
     resetManualFailover();
 }
 ```
+
+## Slot Stats
+
+集群排障最常问的一句话是「哪个 slot 出了问题」，而在此之前只有 `CLUSTER COUNTKEYSINSLOT`（key 数）与 `CLUSTER GETKEYSINSLOT`（抽样 key）两个粗糙口径。8.2.0 起补上了按 slot 的统计：`CLUSTER SLOT-STATS`。
+
+```text
+CLUSTER SLOT-STATS SLOTSRANGE <start-slot> <end-slot>
+CLUSTER SLOT-STATS ORDERBY <metric> [LIMIT <n>] [ASC|DESC]
+```
+
+两个形态的用途不同：`SLOTSRANGE` 是「我已知 slot，想看它怎么样」；`ORDERBY` 是「我不知道是哪个 slot，帮我排」。默认按 `DESC` 排序、`LIMIT` 上限就是 16384（slot 总数）。
+
+### Metrics
+
+| metric | 含义 | 需要额外开启 |
+|---|---|---|
+| `key-count` | 该 slot 的 key 数量 | 不需要，始终返回 |
+| `cpu-usec` | 该 slot 上命令累计 CPU 时间（微秒） | `cluster-slot-stats-enabled` 含 `cpu` |
+| `network-bytes-in` | 入向字节数 | 含 `net` |
+| `network-bytes-out` | 出向字节数 | 含 `net` |
+| `memory-bytes` | 该 slot 占用内存 | 含 `mem`，且 `key-memory-histograms` 也要开 |
+
+开关是 `cluster-slot-stats-enabled`，枚举值 `no`（默认）/ `yes`（等于三项全开）/ `cpu` / `net` / `mem`，且是 `MULTI_ARG_CONFIG`——可以写多次组合：
+
+```text
+CONFIG SET cluster-slot-stats-enabled "cpu net"
+```
+
+两个必须知道的后果：
+
+- **没开的 metric 不会出现在回复里**，不是返回 0。`addReplyMapLen` 按开关决定字段个数，所以 `key-count` 永远有，其余按开关出现。
+- 对未开启的 metric 做 `ORDERBY` 会直接报错，文案是 `Unrecognized sort metric for ORDERBY.`——它和「metric 名字拼错」是同一个错误，容易误判成拼写问题。
+
+`LIMIT` 越界（小于 1 或大于 16384）报 `Limit has to lie in between 1 and 16384 (maximum number of slots).`。
+
+### Scope
+
+`CLUSTER SLOT-STATS` 只返回**本节点负责的 slot**（`markSlotsAssignedToMyShard`）。它的命令提示是 `REQUEST_POLICY:ALL_SHARDS`——集群客户端会把请求发到每个分片，各自返回自己那部分。所以：
+
+- 在单节点上用 `redis-cli -c` 查，只拿到这个节点的 slot；
+- 想要全局 Top-K，必须逐节点收集后自己排序（不同节点的 `cpu-usec` 才能横向比较）；
+- 非集群模式直接报 `This instance has cluster support disabled`。
+
+### Reading the Numbers
+
+`cpu-usec` 的累加有几个刻意设计，决定了它能回答什么、不能回答什么（`src/cluster_slot_stats.c`）：
+
+- **跳过 `EXEC` / `EVAL` / `FCALL` 内的嵌套命令**。也就是说事务与脚本整体只在最外层记一次，不会把内部命令逐条累加。想定位「是不是某个 Lua 脚本吃掉了 CPU」，这条路径给不出答案，得配合 `SLOWLOG` 与 `INFO latencystats`。
+- 统计的是 CPU 时间而不是墙钟时间，所以 `cpu-usec` 高但 `INFO` 的 p99 正常，说明是「算得多」；反过来则是「在等」——这与 8.12 慢日志里 `duration` 与 `cpu_duration` 两个字段的关系是同一套判断逻辑（见 [monitoring](/docs/CS/DB/Redis/monitoring.md)）。
+- `network-bytes-*` 与 `cpu-usec` 结合起来才能区分两类热点：**大 value 热点**（网络字节高、CPU 不一定高）与**复杂命令热点**（CPU 高、字节一般）。
+
+开启本身有成本：`cpu-usec` 要在每条命令路径上加计时，`memory-bytes` 依赖内存追踪（这也是它需要 `key-memory-histograms` 的原因）。所以默认全关，按需临时打开、排完关掉。
+
+### Slot Hotspot vs Key Hotspot
+
+这一节和 [monitoring](/docs/CS/DB/Redis/monitoring.md) 的 `HOTKEYS` 是互补的两层：
+
+| 手段 | 粒度 | 回答的问题 | 依赖 |
+|---|---|---|---|
+| `HOTKEYS` | 单个 key | 哪个 key 最耗 CPU / 流量 | 8.6+，需手动 START |
+| `CLUSTER SLOT-STATS` | 单个 slot | 哪个 slot 最忙、是否分布不均 | 8.2+，需开配置 |
+| `CLUSTER COUNTKEYSINSLOT` | 单个 slot | 这个 slot 有多少 key | 无 |
+
+诊断顺序建议是：先用 `ORDERBY cpu-usec LIMIT 10` 看是不是集中在少数 slot；如果集中，再用 `CLUSTER GETKEYSINSLOT` 抽样 + `HOTKEYS` 定位到具体 key；如果**均匀地高**，那问题不在热点而在整体容量，回到 [benchmark](/docs/CS/DB/Redis/benchmark.md) 的拐点法。
+
+还有一种情况值得单列：slot 数量本身是 16384，若 key 分布倾斜（大量 key 带同一个 hash tag），`ORDERBY key-count` 会直接暴露——这是 `MOVED` 抖动与单节点内存不均的常见根因。
 
 ## Tuning
 

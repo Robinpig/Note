@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="333" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="149" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#FCFBF6"/>
+  <rect width="1000" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">四条估算路径，各用各的统计</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">等值看 MCV、范围看直方图、多列默认连乘、join 只看到 distinct 数</text>
+
+  <rect x="60" y="92" width="430" height="150" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="114" font-size="10" font-weight="700" fill="#22303C">等值：col = 常量</text>
+  <text x="76" y="136" font-size="9" fill="#495057">命中 MCV → 直接用那个值的频率，最准</text>
+  <text x="76" y="156" font-size="9" fill="#495057">未命中 → 剩余概率 ÷ 其余 distinct 数</text>
+  <text x="76" y="176" font-size="9" fill="#6C7A88">剩余概率 = 1 − sum(MCV) − nullfrac</text>
+  <text x="76" y="198" font-size="9" fill="#A2512B">估出来不能超过最小的 MCV 频率，</text>
+  <text x="76" y="214" font-size="9" fill="#A2512B">否则等于说稀有值比常见值还常见</text>
+  <text x="76" y="234" font-size="9" fill="#B03A2E">完全没有统计 → DEFAULT_EQ_SEL = 0.005（1/200）</text>
+
+  <rect x="510" y="92" width="430" height="150" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="526" y="114" font-size="10" font-weight="700" fill="#22303C">范围：col &lt; 常量</text>
+  <text x="526" y="136" font-size="9" fill="#495057">在直方图里定位落在哪个桶 → 桶内线性插值</text>
+  <text x="526" y="156" font-size="9" fill="#495057">再乘 (1 − sum(MCV) − nullfrac)</text>
+  <text x="526" y="176" font-size="9" fill="#A2512B">超出直方图范围（新数据比旧最大值还大）</text>
+  <text x="526" y="192" font-size="9" fill="#A2512B">→ 估算系统性偏低，这是范围查询常见病</text>
+  <text x="526" y="214" font-size="9" fill="#6C7A88">同列多个范围先合并成对，再统一算</text>
+  <text x="526" y="234" font-size="9" fill="#6C7A88">所以 a&gt;1 AND a&lt;10 不会退化成 0.333 × 0.333</text>
+
+  <rect x="60" y="262" width="430" height="150" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="284" font-size="10" font-weight="700" fill="#22303C">多列 AND：默认假设独立</text>
+  <text x="76" y="306" font-size="9" fill="#495057">不同列的条件默认直接相乘 s1 × s2</text>
+  <text x="76" y="326" font-size="9" fill="#A2512B">城市与邮编、品牌与价格、租户与业务线——</text>
+  <text x="76" y="342" font-size="9" fill="#A2512B">现实里相关，连乘会把结果低估几个数量级</text>
+  <text x="76" y="364" font-size="9" fill="#3C6E9F">有扩展统计时先让它认领能算的子句，</text>
+  <text x="76" y="380" font-size="9" fill="#3C6E9F">剩下的才走连乘</text>
+  <text x="76" y="400" font-size="9" fill="#6C7A88">dependencies 管函数依赖、ndistinct 管组合去重、mcv 管组合高频值</text>
+
+  <rect x="510" y="262" width="430" height="150" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="526" y="284" font-size="10" font-weight="700" fill="#22303C">join：只看到两侧 distinct 数</text>
+  <text x="526" y="306" font-size="9" fill="#495057">等值 join 约 1 / max(nd_左, nd_右)</text>
+  <text x="526" y="326" font-size="9" fill="#495057">再按 join 类型（半连接、反连接）打折</text>
+  <text x="526" y="348" font-size="9" fill="#A2512B">它不看直方图，也不看 MCV</text>
+  <text x="526" y="370" font-size="9" fill="#B03A2E">所以 n_distinct 错一点，join 顺序就敢整体翻面</text>
+  <text x="526" y="392" font-size="9" fill="#6C7A88">调 target 只能让 distinct 估得更准，管不了相关性</text>
+
+  <line x1="60" y1="436" x2="950" y2="436" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+
+  <rect x="60" y="452" width="880" height="86" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="474" font-size="10" font-weight="700" fill="#A2512B">一个可复现的差距：10 万行、city 与 zip 一一对应</text>
+  <text x="76" y="496" font-size="9.5" fill="#495057">只有单列统计：rows 估 1021，实际 10000 —— 差近 10 倍</text>
+  <text x="76" y="516" font-size="9.5" fill="#3C6E9F">加 CREATE STATISTICS (dependencies, ndistinct, mcv) 后：估 10073，实际 10000</text>
+  <text x="76" y="534" font-size="9" fill="#6C7A88">估算离谱时先按"统计是否新鲜 → pg_stats → 条件形态 → 列间相关"的顺序查，别一上来就调 cost 参数</text>
+</svg>

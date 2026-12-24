@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1051" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1068" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三种缓存失效的流量路径与各自的解法</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">雪崩是「面」、穿透是「无」、击穿是「点」——对策完全不同</text>
+  <rect x="40" y="88" width="290" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">雪崩：大面积同时失效</text>
+  <rect x="54" y="116" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="132.4" font-size="7.8" fill="#495057" text-anchor="middle">大批 key 同一时刻过期</text>
+  <rect x="54" y="150" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="166.4" font-size="7.8" fill="#495057" text-anchor="middle">或整个实例/分片挂掉</text>
+  <rect x="54" y="184" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="200.4" font-size="7.8" fill="#495057" text-anchor="middle">流量全落到数据库</text>
+  <text x="54" y="226" font-size="7.6" fill="#495057">对策：TTL 加随机抖动、多级缓存、</text>
+  <text x="54" y="246" font-size="7.6" fill="#495057">回源限流 + 熔断、集群热备</text>
+  <text x="54" y="270" font-size="7.6" fill="#3C6E9F">关键词：分散时间与分散实例</text>
+  <rect x="350" y="88" width="290" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="360" y="103" font-size="10.5" fill="#D9822B" font-weight="700">穿透：查的 key 根本不存在</text>
+  <rect x="364" y="116" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="495.0" y="132.4" font-size="7.8" fill="#495057" text-anchor="middle">缓存未命中 → 查库 → 也没有</text>
+  <rect x="364" y="150" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="495.0" y="166.4" font-size="7.8" fill="#495057" text-anchor="middle">于是每次请求都打到库</text>
+  <rect x="364" y="184" width="262" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="495.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">常见于恶意构造或不存在的 ID</text>
+  <text x="364" y="226" font-size="7.6" fill="#495057">对策：布隆过滤器前置、空值缓存（短 TTL）、</text>
+  <text x="364" y="246" font-size="7.6" fill="#495057">参数合法性校验、接口限流</text>
+  <text x="364" y="270" font-size="7.6" fill="#3C6E9F">关键词：把“不存在”也缓存住</text>
+  <rect x="660" y="88" width="280" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="670" y="103" font-size="10.5" fill="#D9822B" font-weight="700">击穿：单个热 key 过期的瞬间</text>
+  <rect x="674" y="116" width="252" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="800.0" y="132.4" font-size="7.8" fill="#495057" text-anchor="middle">一个热点 key 到期</text>
+  <rect x="674" y="150" width="252" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="800.0" y="166.4" font-size="7.8" fill="#495057" text-anchor="middle">成千并发同时回源</text>
+  <rect x="674" y="184" width="252" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="800.0" y="200.4" font-size="7.8" fill="#495057" text-anchor="middle">数据库被一个 key 打满</text>
+  <text x="674" y="226" font-size="7.6" fill="#495057">对策：互斥重建（只放一个线程回源）、</text>
+  <text x="674" y="246" font-size="7.6" fill="#495057">逻辑过期（后台异步续期）、热点永不过期</text>
+  <text x="674" y="270" font-size="7.6" fill="#3C6E9F">关键词：并发放大</text>
+  <rect x="40" y="308" width="900" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="323" font-size="10.5" fill="#D9822B" font-weight="700">更新缓存与数据库的一致性</text>
+  <rect x="56" y="336" width="268" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="353.4" font-size="7.8" fill="#495057" text-anchor="middle">先更新库，再删缓存</text>
+  <rect x="340" y="336" width="268" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="474.0" y="353.4" font-size="7.6" fill="#495057" text-anchor="middle">延迟双删（隔一段时间再删一次）</text>
+  <rect x="624" y="336" width="300" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="353.4" font-size="7.6" fill="#495057" text-anchor="middle">订阅 binlog / CDC 异步失效</text>
+  <text x="56" y="388" font-size="7.6" fill="#495057">为什么不“更新缓存”：并发写会留下旧值，而删缓存只是让下一次读去回源</text>
+  <text x="56" y="410" font-size="7.6" fill="#495057">先删缓存再更新库的风险窗口更大：删完到写完之间，读请求会把旧值重新灌回缓存</text>
+  <text x="56" y="436" font-size="7.6" fill="#D9822B">延迟双删的“延迟”要大于一次读+回源+写缓存的耗时，靠猜容易失效——binlog 订阅更可靠</text>
+  <text x="56" y="462" font-size="7.6" fill="#B03A2E">强一致场景不要用缓存旁路模式，那是把一致性问题藏进了 TTL</text>
+  <rect x="40" y="504" width="900" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="519" font-size="10.5" fill="#D9822B" font-weight="700">三条通用原则</text>
+  <rect x="56" y="532" width="272" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="192.0" y="549.4" font-size="7.8" fill="#495057" text-anchor="middle">缓存不是数据库</text>
+  <rect x="344" y="532" width="272" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="549.4" font-size="7.8" fill="#495057" text-anchor="middle">TTL 是兜底，不是策略</text>
+  <rect x="632" y="532" width="292" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="778.0" y="549.4" font-size="7.8" fill="#495057" text-anchor="middle">回源必须能限流</text>
+  <text x="56" y="582" font-size="7.6" fill="#495057">缓存允许丢、允许旧；任何“必须准确”的判断都不能只依赖缓存</text>
+  <text x="56" y="602" font-size="7.6" fill="#495057">TTL 该多长取决于业务能容忍多旧，而不是“设个 30 分钟就行”</text>
+  <text x="56" y="626" font-size="7.6" fill="#D9822B">雪崩与穿透真正的止损点是数据库前的限流，不是缓存层再加一层</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="690" viewBox="0 0 960 690" role="img" aria-labelledby="title desc">
+  <title id="title">一次请求的五层：每层归属不同</title>
+  <desc id="desc">左列是请求自外向内穿过的五站，右列是各站由哪个 jar 提供；最下面的回程卡说明默认不换线程。</desc>
+<defs>
+  <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <marker id="ah" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <marker id="ah-soft" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#868e96" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+  <rect x="0" y="0" width="960" height="690" fill="#FFFDF8"/>
+
+  <text x="48" y="42" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#1e1e1e" font-weight="700" text-anchor="start" dominant-baseline="central">一次请求的五层 · 每层归属不同</text>
+  <text x="48" y="70" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">左列自上而下是请求穿越顺序；右列回答「这一站由哪个 jar 提供」，按高度对齐，不是调用关系</text>
+  <rect x="48" y="100" width="500" height="62" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="109" width="5" height="44" rx="2.5" fill="#4a9eed" fill-opacity="0.9"/>
+  <text x="70" y="131.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#4a9eed" font-weight="700" text-anchor="start" dominant-baseline="central">01</text>
+  <text x="96" y="121" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">XNIO：网络与线程</text>
+  <text x="96" y="143" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.3" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Accept ×1 · IO 线程 max(cpus,2) · worker = IO×8</text>
+  <path d="M298.0 163 L298.0 178" fill="none" stroke="#495057" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="180" width="500" height="62" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="189" width="5" height="44" rx="2.5" fill="#0ca678" fill-opacity="0.9"/>
+  <text x="70" y="211.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#0ca678" font-weight="700" text-anchor="start" dominant-baseline="central">02</text>
+  <text x="96" y="201" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">HTTP 协议层</text>
+  <text x="96" y="223" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.3" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HttpServerConnection 装配 conduit · HttpReadListener + 手写 RequestParser</text>
+  <path d="M298.0 243 L298.0 258" fill="none" stroke="#495057" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="260" width="500" height="62" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="269" width="5" height="44" rx="2.5" fill="#f59e0b" fill-opacity="0.9"/>
+  <text x="70" y="291.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#f59e0b" font-weight="700" text-anchor="start" dominant-baseline="central">03</text>
+  <text x="96" y="281" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Exchange</text>
+  <text x="96" y="303" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.3" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">一个请求一个 final HttpServerExchange · volatile int 位域 + CAS</text>
+  <path d="M298.0 323 L298.0 338" fill="none" stroke="#495057" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="340" width="500" height="62" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="349" width="5" height="44" rx="2.5" fill="#8b5cf6" fill-opacity="0.9"/>
+  <text x="70" y="371.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#8b5cf6" font-weight="700" text-anchor="start" dominant-baseline="central">04</text>
+  <text x="96" y="361" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Handler 链</text>
+  <text x="96" y="383" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.3" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HttpHandler 单方法 · HandlerWrapper · PathHandler · Predicate DSL</text>
+  <path d="M298.0 403 L298.0 418" fill="none" stroke="#495057" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="48" y="420" width="500" height="62" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="429" width="5" height="44" rx="2.5" fill="#e03131" fill-opacity="0.9"/>
+  <text x="70" y="451.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#e03131" font-weight="700" text-anchor="start" dominant-baseline="central">05</text>
+  <text x="96" y="441" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Servlet 层</text>
+  <text x="96" y="463" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.3" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">ServletInitialHandler（implements HttpHandler）默认 dispatch 到 worker</text>
+  <rect x="580" y="100" width="332" height="62" rx="11" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="583" y="109" width="5" height="44" rx="2.5" fill="#4a9eed" fill-opacity="0.9"/>
+  <text x="602" y="123" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">XNIO 3.8.16.Final</text>
+  <text x="602" y="145" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">socket / selector / 线程池都在这里</text>
+  <rect x="580" y="180" width="332" height="222" rx="11" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="583" y="190" width="5" height="202" rx="2.5" fill="#0ca678" fill-opacity="0.9"/>
+  <text x="602" y="208" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">undertow-core 2.4.4.Final</text>
+  <text x="602" y="240" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HTTP / AJP / HTTP/2 语义、conduit 装配</text>
+  <text x="602" y="274" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">exchange、handler 链、路由与谓词引擎</text>
+  <text x="602" y="308" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">超时、限流、统计等连接级能力</text>
+  <text x="602" y="342" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">零 Servlet 类型，所以能当轻量 HTTP 库用</text>
+  <text x="602" y="378" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#0ca678" font-weight="600" text-anchor="start" dominant-baseline="central">Undertow 自己不写一行 NIO</text>
+  <rect x="580" y="420" width="332" height="62" rx="11" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="583" y="429" width="5" height="44" rx="2.5" fill="#e03131" fill-opacity="0.9"/>
+  <text x="602" y="443" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">undertow-servlet 2.3.27.Final</text>
+  <text x="602" y="465" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">部署器：start() 交出一个 HttpHandler</text>
+  <rect x="48" y="530" width="864" height="76" rx="12" fill="#FFF7E6" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="540" width="5" height="56" rx="2.5" fill="#f59e0b" fill-opacity="0.9"/>
+  <text x="72" y="554" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="15" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">回程 · 默认仍在同一线程</text>
+  <text x="72" y="580" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">同步 handler 跑完直接 endExchange() 写回；只有 dispatch() 或 resumeReads() 才换线程；Servlet 请求默认先 dispatch 到 worker。</text>
+  <text x="48" y="634" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">打假：Accept 不属于 Undertow，线程与 selector 都是 xnio-nio 的；Servlet 层不在核心里，它只产出一个 HttpHandler 交出去。</text>
+  <text x="48" y="658" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">读法：左列五站是请求穿越顺序，右列按高度标明提供方；版本线不同步——core 2.4.4 与 servlet 2.3.27 各走各的。</text>
+</svg>

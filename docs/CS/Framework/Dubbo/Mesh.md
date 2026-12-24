@@ -32,27 +32,13 @@ Proxyless 的价值在于去掉一跳代理、降低延迟与资源开销；代�
 
 两条路线的数据流差异可以用下面的图概括：
 
-```dot
-digraph mesh_mode {
-  rankdir=LR;
-  node [shape=box, fontname="Helvetica"];
-  subgraph cluster_proxy {
-    label="Proxy / Sidecar 模式（3.3.6 支持）";
-    color=blue;
-    APP1 [label="Dubbo App"];
-    ENV1 [label="Envoy sidecar"];
-    APP1 -> ENV1 [label="tri:// (HTTP/2)"];
-  }
-  subgraph cluster_proxyless {
-    label="Proxyless 模式（3.3.6 主仓库无实现）";
-    color=red;
-    APP2 [label="Dubbo App\n(需内置 xDS 客户端)"];
-  }
-  PILOT [label="Istio / Pilot\n(xDS 控制面)", shape=ellipse];
-  ENV1 -> PILOT [label="xDS"];
-  APP2 -> PILOT [label="xDS ?", style=dashed, color=red];
-}
-```
+<div style="text-align: center;">
+
+![Mesh 的两种模式](./img/dubbo-mesh-modes.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Mesh 的两种模式：Sidecar 模式已落地，Proxyless 模式在主仓库还没有实现。</p>
 
 Proxyless 之所以难，是因为它把 Envoy 承担的一整套职责搬进了应用进程：xDS 协议栈（gRPC stream + LDS/RDS/CDS/EDS 资源模型）、服务发现与端点管理、负载均衡算法、mTLS 证书申请与轮转、连接池与熔断。这些在主仓库的 `mesh` 相关源码里都找不到对应实现，只有「拼一个 K8s Service 地址」和「消费一份配置中心下发的规则」两件事。
 
@@ -65,8 +51,6 @@ Proxyless 之所以难，是因为它把 Envoy 承担的一整套职责搬进了
 这是最容易在源码里看到、也最常被误读为 Proxyless 的一块。核心逻辑在 `ReferenceConfig` 的 mesh URL 构造：
 
 ```java
-// dubbo-config/dubbo-config-api/.../config/ReferenceConfig.java（节选）
-// In mesh mode, providedBy equals K8S Service name.
 String providedBy = referenceParameters.get(PROVIDED_BY);
 // cluster_domain default is 'cluster.local',generally unchanged.
 String clusterDomain =
@@ -85,10 +69,9 @@ url = TRIPLE + "://" + providedBy + "." + podNamespace + SVC + clusterDomain + "
 前置校验在 `checkMeshConfig`：
 
 ```java
-// dubbo-config/dubbo-config-api/.../config/ReferenceConfig.java（节选）
 private boolean checkMeshConfig(Map<String, String> referenceParameters) {
     if (!"true".equals(referenceParameters.getOrDefault(MESH_ENABLE, "false"))) {
-  // In mesh mode, unloadClusterRelated can only be false.
+        // In mesh mode, unloadClusterRelated can only be false.
         referenceParameters.put(UNLOAD_CLUSTER_RELATED, "false");
         return false;
     }
@@ -97,8 +80,8 @@ private boolean checkMeshConfig(Map<String, String> referenceParameters) {
             .getConfigManager()
             .getProtocol(TRIPLE)
             .orElseThrow(() -> new IllegalStateException("In mesh mode, a triple protocol must be specified"));
-    ...
-}
+                // ...
+    }
 ```
 
 两条硬性约束由此明确：
@@ -133,11 +116,7 @@ dubbo:
     name: mesh-consumer
 ```
 
-```java
-// 消费端引用：providedBy 写 K8s Service 名，默认端口 80
-@DubboReference(providedBy = "dubbo-samples-xds-provider")
-private GreetingService greetingService;
-```
+引用端更简单：`@DubboReference(providedBy = "dubbo-samples-xds-provider")` 只写 K8s Service 名，**不写端口**——缺省时由 `DEFAULT_MESH_PORT=80` 补齐，写了 `providerPort` 才覆盖。
 
 运行时，Dubbo 不会去连注册中心找地址，而是直接构造：
 
@@ -159,7 +138,6 @@ standard-mesh-rule=org.apache.dubbo.rpc.cluster.router.mesh.route.StandardMeshRu
 ```
 
 ```java
-// dubbo-cluster/.../router/mesh/route/StandardMeshRuleRouterFactory.java（节选）
 @Activate(order = -50)
 public class StandardMeshRuleRouterFactory implements StateRouterFactory {
     @Override
@@ -174,36 +152,36 @@ public class StandardMeshRuleRouterFactory implements StateRouterFactory {
 但关键在于**规则从哪里来**：
 
 ```java
-// dubbo-cluster/.../router/mesh/route/MeshRuleManager.java（节选）
 private synchronized MeshAppRuleListener subscribeAppRule(String app) {
+
     MeshAppRuleListener meshAppRuleListener = new MeshAppRuleListener(app);
-  // demo-app.MESHAPPRULE
+    // demo-app.MESHAPPRULE
     String appRuleDataId = app + MESH_RULE_DATA_ID_SUFFIX;
 
-  // Add listener to rule repository ( dynamic configuration )
-    String rawConfig = ruleRepository.getRule(appRuleDataId, DynamicConfiguration.DEFAULT_GROUP, 5000L);
-    ...
+        // ...
+        String rawConfig = ruleRepository.getRule(appRuleDataId, DynamicConfiguration.DEFAULT_GROUP, 5000L);
+            // ...
     ruleRepository.addListener(appRuleDataId, DynamicConfiguration.DEFAULT_GROUP, meshAppRuleListener);
 
-  // Add listener to env ( kubernetes, xDS )
+        // ...
     for (MeshEnvListener envListener : envListeners) {
         if (envListener.isEnable()) {
             envListener.onSubscribe(app, meshAppRuleListener);
         }
     }
-    ...
+        // ...
 }
 ```
 
 规则来源是 `GovernanceRuleRepository`（动态配置中心），data id 形如 `<app>.MESHAPPRULE`，group 是 `DynamicConfiguration.DEFAULT_GROUP`。代码里确实留了注释 "Add listener to env ( kubernetes, xDS )"，但那个 `MeshEnvListener` 是一个**扩展点，主仓库没有提供任何实现**：
 
 ```java
-// dubbo-cluster/.../router/mesh/route/MeshEnvListener.java（节选）
 /**
  * Mesh Rule Listener
  * Such as Kubernetes, Service Mesh (xDS) environment support define rule in env
  */
 public interface MeshEnvListener {
+// ...
     default boolean isEnable() {
         return false;
     }
@@ -224,7 +202,6 @@ public interface MeshEnvListener {
 路由器本体是 `MeshRuleRouter`，它是一个 `AbstractStateRouter`，同时实现 `MeshRuleListener` 以接收规则变更：
 
 ```java
-// dubbo-cluster/.../router/mesh/route/MeshRuleRouter.java（节选）
 public abstract class MeshRuleRouter<T> extends AbstractStateRouter<T> implements MeshRuleListener {
 
     private static final ErrorTypeAwareLogger logger = LoggerFactory.getErrorTypeAwareLogger(MeshRuleRouter.class);
@@ -235,13 +212,13 @@ public abstract class MeshRuleRouter<T> extends AbstractStateRouter<T> implement
 
     protected MeshRuleManager meshRuleManager;
     protected Set<TracingContextProvider> tracingContextProviders;
-}
+    // ...
+    }
 ```
 
 `StandardMeshRuleRouter` 是它的标准实现，靠 `ruleSuffix()` 返回 `"standard"` 区分规则来源：
 
 ```java
-// dubbo-cluster/.../router/mesh/route/StandardMeshRuleRouter.java
 public class StandardMeshRuleRouter<T> extends MeshRuleRouter<T> {
 
     public StandardMeshRuleRouter(URL url) {
@@ -270,12 +247,11 @@ public class StandardMeshRuleRouter<T> extends MeshRuleRouter<T> {
 侧车模式下，地址已经由 K8s DNS + Envoy 决定，Dubbo 本地的 Directory / Cluster 选址链就成了多余的（甚至是有害的，因为它只看到一个地址却仍要做集群容错）。Dubbo 用一个开关让调用直接落到 mesh 地址：
 
 ```java
-// dubbo-config/dubbo-config-api/.../config/ReferenceConfig.java（节选）
 private void createInvoker() {
     if (urls.size() == 1) {
         URL curUrl = urls.get(0);
         invoker = protocolSPI.refer(interfaceClass, curUrl);
-  // registry url, mesh-enable and unloadClusterRelated is true, not need Cluster.
+        // registry url, mesh-enable and unloadClusterRelated is true, not need Cluster.
         if (!UrlUtils.isRegistry(curUrl) && !curUrl.getParameter(UNLOAD_CLUSTER_RELATED, false)) {
             List<Invoker<?>> invokers = new ArrayList<>();
             invokers.add(invoker);
@@ -283,9 +259,9 @@ private void createInvoker() {
                     .join(new StaticDirectory(curUrl, invokers), true);
         }
     } else {
-        ...
-    }
-}
+        // ...
+            }
+        }
 ```
 
 `unloadClusterRelated` 是 `@DubboReference` 上的属性（`DubboReference.java`，默认 `false`），配置项名 `UNLOAD_CLUSTER_RELATED = "unloadClusterRelated"`（`CommonConstants.java`）。当它为 `true` 时，只有单个 mesh 地址的情形**不再 join Cluster**，Invoker 直接指向 Envoy。这与上文 `checkMeshConfig` 里「非 mesh 模式强制把它设为 false」是配套逻辑。
@@ -302,13 +278,11 @@ private void createInvoker() {
 1. 集群侧在构造 `RouterChain` 时，通过 `StateRouterFactory` 扩展加载器把所有被激活的工厂收集成 `List<StateRouter<T>>`：
 
    ```java
-  // dubbo-cluster/.../cluster/RouterChain.java（节选）
-   List<StateRouter<T>> stateRouters =
-       moduleModel.getExtensionLoader(StateRouterFactory.class)
-           .getActivateExtension(url, ROUTER_KEY).stream()
-           .map(factory -> factory.getRouter(interfaceClass, url))
-           .collect(Collectors.toList());
-   ```
+List<StateRouter<T>> stateRouters =
+        moduleModel.getExtensionLoader(StateRouterFactory.class).getActivateExtension(url, ROUTER_KEY).stream()
+                .map(factory -> factory.getRouter(interfaceClass, url))
+                .collect(Collectors.toList());
+```
 
 2. `StandardMeshRuleRouterFactory` 因为类上标了 `@Activate(order = -50)`（`StandardMeshRuleRouterFactory.java`），只要 URL 上的 `router=` 激活条件命中，就会被 `getActivateExtension(url, ROUTER_KEY)` 一并取出，和普通条件路由、标签路由站在同一条链上。
 
@@ -348,7 +322,6 @@ ls dubbo-registry/
 ```
 
 预期结果：第 2、3 条**零命中**；第 1 条只命中注释、`LICENSE` 归属说明与 `LoggerCodeConstants` 的历史错误码；第 4 条列出 `api` / `multicast` / `multiple` / `nacos` / `zookeeper`，没有 xds。
-
 
 对整棵源码树按 `Xds`、`Proxyless`、`Istio`、`Envoy`、`Pilot` 做全量检索，结果可以归纳为「真实代码只有上文两块，其余全是残留」：
 

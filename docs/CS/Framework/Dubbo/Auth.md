@@ -12,6 +12,20 @@ RPC 框架之间的能力差距，最终都会落到一个问题上：**你怎�
 
 本文版本基线：Apache Dubbo **3.3.6**，所有结论均逐文件核对自源码 tag `dubbo-3.3.6`。Filter 链的组装机制见 [Filter](/docs/CS/Framework/Dubbo/Filter.md)，attachment 的透传路径见 [Invocation](/docs/CS/Framework/Dubbo/Invocation.md?id=three-transparent-paths-of-attachment)。
 
+鉴权在 Dubbo 里不是一套机制，而是三条互不替代的路径：token 令牌、AK/SK 签名、TLS/mTLS 通道。三者的粒度、失败语义与开关位置都不同。
+
+<div style="text-align: center;">
+
+![三条鉴权路径](./img/dubbo-auth-paths.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三条鉴权路径与两处开关：token、AK/SK、TLS/mTLS 互不替代，开关默认都关。</p>
+
+- `auth` 开关不配就是关，生产必须显式打开并配置密钥。
+- 提供端会挂两次过滤链，靠 `auth.success` 标记短路，避免重复校验。
+- 粒度只到 URL 参数级：同一服务的所有方法共用一套凭据。
+
 ## Authentication Switch and Configuration Items
 
 ### Configuration Fields Inlined in Two Config Classes
@@ -19,8 +33,8 @@ RPC 框架之间的能力差距，最终都会落到一个问题上：**你怎�
 Dubbo 没有 `AuthenticationConfig`、`AccessKeyConfig`、`CredentialConfig` 这类东西。认证字段**直接内联在已有的配置基类上**：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/config/AbstractInterfaceConfig.java
 /**
+// ...
  * Enable service authentication.
  */
 private Boolean auth;
@@ -50,7 +64,6 @@ private String password;
 `auth` 的默认值不是 `true` 也不是 `null` 语义上的「未配置」，而是被三个 Filter 各自显式读成 `false`：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/filter/ProviderAuthFilter.java
 boolean shouldAuth = url.getParameter(Constants.AUTH_KEY, false);
 ```
 
@@ -66,7 +79,6 @@ boolean shouldAuth = url.getParameter(Constants.AUTH_KEY, false);
 `TokenFilter` 在 `dubbo-rpc-api` 里，不在 `dubbo-auth`——这一点和 auth 系的 Filter 完全不同，替换时要注意它属于核心 API 模块：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/TokenFilter.java
 @Activate(group = CommonConstants.PROVIDER, value = TOKEN_KEY)
 public class TokenFilter implements Filter {
 
@@ -101,26 +113,25 @@ token 的键是 `Constants.TOKEN_KEY = "token"`（`dubbo-rpc-api/.../rpc/Constan
 
 **③ 源码里没有任何 remove 调用。** `TokenFilter` 与它的 HeaderFilter  counterpart 都没有 `removeAttachment` 之类的清理逻辑。token 会随 invocation 对象一路存活到请求结束，异常堆栈或链路追踪里如果 dump 了 attachments，token 会一起被 dump 出来。
 
-**④ 抛的是单参 `RpcException(String)`，不带 code。** 结果就是 code 落到 `UNKNOWN_EXCEPTION = 0`：
+**④ 抛 `RpcException` 的形态两条实现并不相同。** 下面这段是 `TokenHeaderFilter.invoke`（`HeaderFilter` 签名，返回 `RpcInvocation`），用的是带 code 的构造器，抛 `FORBIDDEN_EXCEPTION = 4`；老的 `TokenFilter.invoke`（`Filter` 签名，返回 `Result`）用的是单参 `RpcException(String)`，code 才落到 `UNKNOWN_EXCEPTION = 0`。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/TokenHeaderFilter.java
-@Activate
-public class TokenHeaderFilter implements HeaderFilter {
-    @Override
-    public RpcInvocation invoke(Invoker<?> invoker, RpcInvocation invocation) throws RpcException {
-        String token = invoker.getUrl().getParameter(TOKEN_KEY);
-        if (ConfigUtils.isNotEmpty(token)) {
-            String remoteToken = (String) invocation.getObjectAttachmentWithoutConvert(TOKEN_KEY);
-            if (!token.equals(remoteToken)) {
-                throw new RpcException(
-                        FORBIDDEN_EXCEPTION,
-                        "Forbid invoke remote service " + invoker.getInterface() + " method "
-                                + RpcUtils.getMethodName(invocation) + "() from consumer " + ...);
-            }
+public RpcInvocation invoke(Invoker<?> invoker, RpcInvocation invocation) throws RpcException {
+    String token = invoker.getUrl().getParameter(TOKEN_KEY);
+    if (ConfigUtils.isNotEmpty(token)) {
+        Class<?> serviceType = invoker.getInterface();
+        String remoteToken = (String) invocation.getObjectAttachmentWithoutConvert(TOKEN_KEY);
+        if (!token.equals(remoteToken)) {
+            throw new RpcException(
+                    FORBIDDEN_EXCEPTION,
+                    "Forbid invoke remote service " + serviceType + " method " + RpcUtils.getMethodName(invocation)
+                            + "() from consumer "
+                            + RpcContext.getServiceContext().getRemoteHost() + " to provider "
+                            + RpcContext.getServiceContext().getLocalHost()
+                            + ", consumer incorrect token is " + remoteToken);
         }
-        return invocation;
     }
+    return invocation;
 }
 ```
 
@@ -160,11 +171,10 @@ basic=org.apache.dubbo.auth.BasicAuthenticator
 Basic 的校验逻辑简单到可以完整贴出（`BasicAuthenticator.java`）：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/BasicAuthenticator.java
 String auth = username + ":" + password;
 String encodedAuth = Base64.getEncoder().encodeToString(auth.getBytes(StandardCharsets.UTF_8));
 String authHeaderValue = "Basic " + encodedAuth;
-
+        // ...
 if (!Objects.equals(authHeaderValue, invocation.getAttachment(Constants.AUTHORIZATION_HEADER))
         && !Objects.equals(authHeaderValue, invocation.getAttachment(Constants.AUTHORIZATION_HEADER_LOWER))) {
     throw new RpcAuthenticationException("Failed to authenticate, maybe consumer side did not enable the auth");
@@ -181,19 +191,18 @@ if (!Objects.equals(authHeaderValue, invocation.getAttachment(Constants.AUTHORIZ
 签名串由四段拼成，格式常量是 `"%s#%s#%s#%s"`（`Constants.java`）：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/AccessKeyAuthenticator.java
 String getSignature(URL url, Invocation invocation, String secretKey, String time) {
     String requestString = String.format(
             Constants.SIGNATURE_STRING_FORMAT,
-            url.getColonSeparatedKey(),  // 服务唯一标识：group/interface:version
+            url.getColonSeparatedKey(),
             RpcUtils.getMethodName(invocation),
-            secretKey,  // 注意：secretKey 本身参与拼接
+            secretKey,
             time);
     return SignatureUtils.sign(requestString, secretKey);
 }
 ```
 
-`SignatureUtils.sign` 用 `HmacSHA256` 计算原始摘要，再做 Base64（`auth/utils/SignatureUtils.java`、、）。四个拼接项里 `secretKey` 既是被签的明文内容又是 HMAC 的密钥——这是标准做法，意味着**只有持有 secretKey 的一方才能算出正确签名**。
+`SignatureUtils.sign` 用 `HmacSHA256` 计算原始摘要，再做 Base64（`auth/utils/SignatureUtils.java`）。四个拼接项里 `secretKey` 既是被签的明文内容又是 HMAC 的密钥——这是标准做法，意味着**只有持有 secretKey 的一方才能算出正确签名**。
 
 `SignatureUtils` 还有一个重载 `sign(Object[] parameters, String metadata, String key)`，它会校验参数可序列化、用 `ObjectOutputStream` 拼出字节流再签名，对应配置项 `param.sign`（`PARAMETER_SIGNATURE_ENABLE_KEY`，`Constants.java`），用于把**方法参数也纳入签名**防止调用方篡改。默认关闭。
 
@@ -204,7 +213,6 @@ String getSignature(URL url, Invocation invocation, String secretKey, String tim
 默认的密钥存储实现简单到近乎直白——直接读 URL 参数塞进 `AccessKeyPair`（`DefaultAccessKeyStorage.java`）。但两个参数的键是 `.accessKeyId` 和 `.secretAccessKey`，**前面各有一个点**。源码注释把原因写得很直白（`Constants.java`）：
 
 ```java
-// the key starting  with "." shouldn't be output
 String ACCESS_KEY_ID_KEY = ".accessKeyId";
 // the key starting  with "." shouldn't be output
 String SECRET_ACCESS_KEY_KEY = ".secretAccessKey";
@@ -231,7 +239,6 @@ Dubbo 在把 Config 转成 URL、以及把 URL 输出到注册中心/运维命�
 三者的 `@Activate` 全部带 `value = Constants.AUTH_KEY`，也就是说**`auth=true` 是它们共同的前置开关**。`ConsumerSignFilter` 最短，只做签名：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/filter/ConsumerSignFilter.java
 boolean shouldAuth = url.getParameter(Constants.AUTH_KEY, false);
 if (shouldAuth) {
     Authenticator authenticator = frameworkModel
@@ -249,7 +256,6 @@ return invoker.invoke(invocation);
 原因是协议差异。`ProviderAuthHeaderFilter` 实现的是 `rpc.HeaderFilter` 接口，而这个接口全树**只有一个调用点**——Triple 协议的 HTTP/2 传输监听器：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/src/main/java/org/apache/dubbo/rpc/protocol/tri/h12/AbstractServerTransportListener.java
 for (HeaderFilter headerFilter : headerFilters) {
     headerFilter.invoke(invoker, inv);
 }
@@ -262,7 +268,6 @@ Dubbo 协议、gRPC 协议走的是常规 `rpc.Filter` 链，`HeaderFilter` 根�
 `ProviderAuthHeaderFilter` 的 `@Activate` **没有 group 约束**，意味着它在 consumer 侧也会被激活（只是 Consumer 侧 URL 一般没有 `auth=true` 所以直接跳过）。一旦两侧都带了 `auth=true`，`ProviderAuthFilter` 就会在 HeaderFilter 之后**再校验一遍**。去重靠的是 Invocation attributes 上的一个标记：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/filter/ProviderAuthHeaderFilter.java
 try {
     authenticator.authenticate(invocation, url);
 } catch (Exception e) {
@@ -319,13 +324,14 @@ cert=org.apache.dubbo.security.cert.CertScopeModelInitializer
 连接的触发点在 `CertDeployerListener.onStarting`，条件是 `caAddress` 非空：
 
 ```java
-// dubbo-plugin/dubbo-security/src/main/java/org/apache/dubbo/security/cert/CertDeployerListener.java
 public void onStarting(ApplicationModel scopeModel) {
     scopeModel.getApplicationConfigManager().getSsl().ifPresent(sslConfig -> {
         if (Objects.nonNull(sslConfig.getCaAddress()) && dubboCertManager != null) {
             CertConfig certConfig = new CertConfig(
-                    sslConfig.getCaAddress(), sslConfig.getEnvType(),
-                    sslConfig.getCaCertPath(), sslConfig.getOidcTokenPath());
+                    sslConfig.getCaAddress(),
+                    sslConfig.getEnvType(),
+                    sslConfig.getCaCertPath(),
+                    sslConfig.getOidcTokenPath());
             dubboCertManager.connect(certConfig);
         }
     });
@@ -345,7 +351,6 @@ public void onStarting(ApplicationModel scopeModel) {
 TLS 的代码分在两个包里：SPI 与配置在 `org.apache.dubbo.common.ssl`，Netty 构建在 `org.apache.dubbo.remoting.transport.netty4.ssl`。核心类叫 **`SslContexts`**（复数），不存在 `SslContextFactory` 这个类。服务端 context 的构建：
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/ssl/SslContexts.java
 if (serverTrustCertStream != null) {
     sslClientContextBuilder.trustManager(serverTrustCertStream);
     if (providerConnectionConfig.getAuthPolicy() == AuthPolicy.CLIENT_AUTH) {
@@ -363,23 +368,34 @@ if (serverTrustCertStream != null) {
 **Dubbo 3.3.6 明确支持 mTLS**，没有任何「不支持」的限制。问题出在唯一一个基于本地文件配置证书的 `CertProvider` 上：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/ssl/impl/SSLConfigCertProvider.java
-@Activate(order = Integer.MAX_VALUE - 10000)
-public class SSLConfigCertProvider implements CertProvider {
-  // getProviderConnectionConfig(URL) 的实际逻辑
-    return localAddress.getOrDefaultApplicationModel()
-            .getApplicationConfigManager().getSsl()
+public ProviderCert getProviderConnectionConfig(URL localAddress) {
+    return localAddress
+            .getOrDefaultApplicationModel()
+            .getApplicationConfigManager()
+            .getSsl()
             .filter(sslConfig -> Objects.nonNull(sslConfig.getServerKeyCertChainPath()))
             .filter(sslConfig -> Objects.nonNull(sslConfig.getServerPrivateKeyPath()))
-            .map(sslConfig -> new ProviderCert(
-                    IOUtils.toByteArray(sslConfig.getServerKeyCertChainPathStream()),
-                    IOUtils.toByteArray(sslConfig.getServerPrivateKeyPathStream()),
-                    sslConfig.getServerTrustCertCollectionPath() != null
-                            ? IOUtils.toByteArray(sslConfig.getServerTrustCertCollectionPathStream())
-                            : null,
-                    sslConfig.getServerKeyPassword(),
-                    AuthPolicy.CLIENT_AUTH));
-  // IOException 时打 warn 日志并 return null，无异常上抛
+            .map(sslConfig -> {
+                try {
+                    return new ProviderCert(
+                            IOUtils.toByteArray(sslConfig.getServerKeyCertChainPathStream()),
+                            IOUtils.toByteArray(sslConfig.getServerPrivateKeyPathStream()),
+                            sslConfig.getServerTrustCertCollectionPath() != null
+                                    ? IOUtils.toByteArray(sslConfig.getServerTrustCertCollectionPathStream())
+                                    : null,
+                            sslConfig.getServerKeyPassword(),
+                            AuthPolicy.CLIENT_AUTH);
+                } catch (IOException e) {
+                    logger.warn(
+                            LoggerCodeConstants.CONFIG_SSL_PATH_LOAD_FAILED,
+                            "",
+                            "",
+                            "Failed to load ssl config.",
+                            e);
+                    return null;
+                }
+            })
+            .orElse(null);
 }
 ```
 
@@ -412,9 +428,11 @@ Consumer 侧（`ClusterFilter`，在负载均衡**之前**执行，所以只会�
 
 ```java
 Authentication authentication = mapper.deserialize(authenticationJSON, Authentication.class);
+
 if (authentication == null) {
     return;
 }
+
 SecurityContextHolder.getContext().setAuthentication(authentication);
 ```
 
@@ -557,15 +575,13 @@ urlstorage=org.apache.dubbo.auth.DefaultAccessKeyStorage
 `DefaultAccessKeyStorage`的实现简单到只有几行——直接从 URL 参数读 `.accessKeyId` / `.secretAccessKey` 拼成 `AccessKeyPair`：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/DefaultAccessKeyStorage.java
-public class DefaultAccessKeyStorage implements AccessKeyStorage {
-    @Override
-    public AccessKeyPair getAccessKey(URL url, Invocation invocation) {
-        AccessKeyPair accessKeyPair = new AccessKeyPair();
-        accessKeyPair.setAccessKey(url.getParameter(Constants.ACCESS_KEY_ID_KEY));
-        accessKeyPair.setSecretKey(url.getParameter(Constants.SECRET_ACCESS_KEY_KEY));
-        return accessKeyPair;
-    }
+public AccessKeyPair getAccessKey(URL url, Invocation invocation) {
+    AccessKeyPair accessKeyPair = new AccessKeyPair();
+    String accessKeyId = url.getParameter(Constants.ACCESS_KEY_ID_KEY);
+    String secretAccessKey = url.getParameter(Constants.SECRET_ACCESS_KEY_KEY);
+    accessKeyPair.setAccessKey(accessKeyId);
+    accessKeyPair.setSecretKey(secretAccessKey);
+    return accessKeyPair;
 }
 ```
 
@@ -574,8 +590,8 @@ public class DefaultAccessKeyStorage implements AccessKeyStorage {
 **这带来一个绕不开的代价**：密钥此刻就躺在进程的 URL 对象里（见 Credential System 里「前导点 `.` 防输出」那节），没有任何外部密钥管理参与。要接 Vault / KMS / 配置中心加密项，必须自实现 `AccessKeyStorage` 并把扩展名配成 `accessKey.storage=<你的扩展名>`。接口本身只有一个方法：
 
 ```java
-// dubbo-plugin/dubbo-auth/src/main/java/org/apache/dubbo/auth/spi/AccessKeyStorage.java
 public interface AccessKeyStorage {
+// ...
     AccessKeyPair getAccessKey(URL url, Invocation invocation);
 }
 ```

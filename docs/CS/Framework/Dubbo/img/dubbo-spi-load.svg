@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="774" viewBox="0 0 940 774" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="774" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="774" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="774" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">SPI 加载 · 从域模型到一次 getExtension</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">左列是加载顺序，右列是三个最容易记错的分工与顺序</text>
+  <g filter="url(#rough)"><rect x="30" y="96" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="96" width="5" height="72" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="50" y="137.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">域模型 · 决定扩展实例归属哪一层</text>
+  <text x="50" y="155.0" font-size="11" fill="#7A7264" text-anchor="start">FrameworkModel / ApplicationModel / ModuleModel 各持一个 ExtensionDirector</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="169" x2="310.0" y2="183" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,176 315.0,176 310.0,183" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="184" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="184" width="5" height="72" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="50" y="225.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">ExtensionDirector.getExtensionLoader(type, scope)</text>
+  <text x="50" y="243.0" font-size="11" fill="#7A7264" text-anchor="start">按 scope 与类型缓存加载器，本层找不到就向父层要</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="257" x2="310.0" y2="271" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,264 315.0,264 310.0,271" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="272" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="272" width="5" height="72" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="50" y="313.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">loadExtensionClasses</text>
+  <text x="50" y="331.0" font-size="11" fill="#7A7264" text-anchor="start">读 META-INF/dubbo/internal、META-INF/dubbo、META-INF/services 三类文件</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="345" x2="310.0" y2="359" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,352 315.0,352 310.0,359" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="360" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="360" width="5" height="72" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="50" y="401.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">cachedInstances · 懒实例化</text>
+  <text x="50" y="419.0" font-size="11" fill="#7A7264" text-anchor="start">只有 getExtension(name) 被调用时才 new，且按名字缓存</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="433" x2="310.0" y2="447" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,440 315.0,440 310.0,447" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="448" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="448" width="5" height="72" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="50" y="489.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">injectExtension · setter 注入</text>
+  <text x="50" y="507.0" font-size="11" fill="#7A7264" text-anchor="start">反射调用 set 方法，把依赖的扩展实例塞进去</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="521" x2="310.0" y2="535" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,528 315.0,528 310.0,535" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="536" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="536" width="5" height="72" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="50" y="577.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">Wrapper 包装 + Adaptive 路由</text>
+  <text x="50" y="595.0" font-size="11" fill="#7A7264" text-anchor="start">AOP 包装按 order 套在外层；@Adaptive 按 URL 参数选实现</text>
+  <g filter="url(#rough)"><rect x="620" y="96.0" width="290" height="108" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="96.0" width="5" height="108" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="638" y="120.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">三个注解分工</text>
+  <text x="638" y="140.0" font-size="10.5" fill="#4A4640" text-anchor="start">@SPI：类型层的默认值与 scope</text>
+  <text x="638" y="158.0" font-size="10.5" fill="#4A4640" text-anchor="start">@Activate：按 group/value 激活并排序</text>
+  <text x="638" y="176.0" font-size="10.5" fill="#4A4640" text-anchor="start">@Wrapper：AOP 包装，order 不在 @SPI</text>
+  <g filter="url(#rough)"><rect x="620" y="298.0" width="290" height="108" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="298.0" width="5" height="108" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="638" y="322.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">三类 SPI 文件顺序</text>
+  <text x="638" y="342.0" font-size="10.5" fill="#4A4640" text-anchor="start">internal（框架内置）优先</text>
+  <text x="638" y="360.0" font-size="10.5" fill="#4A4640" text-anchor="start">然后是 dubbo 目录，最后 services</text>
+  <text x="638" y="378.0" font-size="10.5" fill="#4A4640" text-anchor="start">同名 key 先到先得</text>
+  <g filter="url(#rough)"><rect x="620" y="500.0" width="290" height="108" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="500.0" width="5" height="108" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="638" y="524.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">作用域只有四个值</text>
+  <text x="638" y="544.0" font-size="10.5" fill="#4A4640" text-anchor="start">FRAMEWORK / APPLICATION</text>
+  <text x="638" y="562.0" font-size="10.5" fill="#4A4640" text-anchor="start">MODULE / CURRENT_MODULE</text>
+  <text x="638" y="580.0" font-size="10.5" fill="#4A4640" text-anchor="start">没有 GLOBAL 这个值</text>
+  <g filter="url(#rough)"><rect x="30" y="642" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="642" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="670" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="692" font-size="11.5" fill="#4A4640" text-anchor="start">读法：加载器跟着域模型走，实例再跟着加载器走——所以同一个扩展在框架级和应用级可以是两个不同实例。</text>
+  <text x="52" y="714" font-size="11.5" fill="#4A4640" text-anchor="start">边界：@SPI 上的 value 只是「默认实现名」，真正拿到实例前还要过一次 @Adaptive 的 URL 参数路由。</text>
+  <text x="52" y="736" font-size="11.5" fill="#4A4640" text-anchor="start">打假：3.3.6 主仓库没有 SpringExtensionFactory，扩展不再从 Spring 容器里取 Bean。</text>
+</svg>

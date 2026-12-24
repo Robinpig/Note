@@ -63,6 +63,14 @@ typedef struct PageHeaderData
 - **`ctid` 就是 `(block, lp_off)` 的序号**，不是 tuple 的实际字节偏移。tuple 在页内可以移动（`VACUUM FULL` 之外，页内整理也会搬动它们），但 line pointer 的序号不变——这是旧版 PG 里 `ctid` 不稳定的物理原因。
 - **tuple 从页尾向页头方向生长**，所以新插入的行拿到的是更小的 `lp_off`，与"序号递增"方向相反。
 
+<div style="text-align: center;">
+
+![storage-page-anatomy](./img/storage-page-anatomy.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. storage-page-anatomy：一页 8 KB 的内部布局与双向生长。页头固定 24 字节，行指针从页头往下排，行数据从页尾往上堆，中间 free space 随插入收窄；右侧给插入前后的 lower 与 upper 数值，并说明 ctid 是行指针序号而非字节偏移。</p>
+
 ## Tuple Header
 
 每行的 `HeapTupleHeaderData` 是 MVCC 的物理载体：
@@ -164,6 +172,14 @@ typedef struct varatt_external
 > [!WARNING]
 >
 > `pg_column_size()` 对行外值返回的是**解压/解链后的逻辑尺寸**（上表第二行仍是 9600），不是磁盘占用。想知道真实占用，看 `pageinspect` 的 `lp_len`，或比较 `pg_relation_size(reltoastrelid)`。
+
+<div style="text-align: center;">
+
+![storage-toast-ladder](./img/storage-toast-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. storage-toast-ladder：TOAST 的三层筛选。短值（不超过 126 字节）内联，超过则按列策略压缩，压缩后仍超 toast_tuple_target 才切块行外，行内只留 18 字节指针；下面给出 TOAST 表的分块条带、18 字节的字段拆解，以及两个极端实测值。</p>
 
 ## FSM
 

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>内存与缓冲区所有权：缓冲放在哪里，谁负责归还</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">内存与缓冲区所有权：缓冲放在哪里，谁负责归还</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">上两排是默认缓冲与归还契约，底排是空闲 keep-alive 连接的内存画像</text>
+  <rect x="30" y="68" width="270" height="34" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="165" y="90" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Tomcat  11.0.30</text>
+  <rect x="315" y="68" width="270" height="34" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="450" y="90" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Jetty  12.1.16</text>
+  <rect x="600" y="68" width="270" height="34" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="735" y="90" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Undertow  2.4.4</text>
+  <rect x="30" y="112" width="270" height="106" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="42" y="132" font-size="9.6" fill="#1f2a3a" font-weight="600">默认缓冲</text>
+  <text x="42" y="148" font-size="8.7" fill="#1f2a3a">appReadBufSize = 8192</text>
+  <text x="42" y="163" font-size="8.7" fill="#1f2a3a">appWriteBufSize = 8192</text>
+  <text x="42" y="178" font-size="8.7" fill="#1f2a3a">directBuffer = false → 堆内</text>
+  <text x="42" y="193" font-size="8.7" fill="#1f2a3a">directSslBuffer = false</text>
+  <rect x="315" y="112" width="270" height="106" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="327" y="132" font-size="9.6" fill="#1f2a3a" font-weight="600">默认缓冲</text>
+  <text x="327" y="148" font-size="8.7" fill="#1f2a3a">inputBufferSize = 8192</text>
+  <text x="327" y="163" font-size="8.7" fill="#1f2a3a">outputBufferSize = 32768</text>
+  <text x="327" y="178" font-size="8.7" fill="#1f2a3a">useInputDirectByteBuffers = true</text>
+  <text x="327" y="193" font-size="8.7" fill="#1f2a3a">useOutputDirectByteBuffers = true → 堆外</text>
+  <rect x="600" y="112" width="270" height="106" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="612" y="132" font-size="9.6" fill="#1f2a3a" font-weight="600">默认缓冲</text>
+  <text x="612" y="148" font-size="8.7" fill="#1f2a3a">maxMemory ≥ 128MB：16KB-20 字节</text>
+  <text x="612" y="163" font-size="8.7" fill="#1f2a3a">20 字节留给协议头</text>
+  <text x="612" y="178" font-size="8.7" fill="#1f2a3a">directBuffers = true → 堆外</text>
+  <text x="612" y="193" font-size="8.7" fill="#1f2a3a">更小堆逐级退到 1KB / 512B</text>
+  <rect x="30" y="232" width="270" height="126" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="42" y="252" font-size="9.6" fill="#1f2a3a" font-weight="600">池与归还</text>
+  <text x="42" y="268" font-size="8.7" fill="#1f2a3a">SynchronizedStack&lt;NioChannel&gt;</text>
+  <text x="42" y="283" font-size="8.7" fill="#1f2a3a">读写 ByteBuffer 由 SocketBufferHandler 持有</text>
+  <text x="42" y="298" font-size="8.7" fill="#1f2a3a">连接关闭才把 NioChannel 还池</text>
+  <text x="42" y="313" font-size="8.7" fill="#1f2a3a">bufferPool=-2：堆 &gt;2GiB 才池化</text>
+  <text x="42" y="328" font-size="8.7" fill="#1f2a3a">预算 maxMemory()/32 ÷ 16KB</text>
+  <rect x="315" y="232" width="270" height="126" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="327" y="252" font-size="9.6" fill="#1f2a3a" font-weight="600">池与归还</text>
+  <text x="327" y="268" font-size="8.7" fill="#1f2a3a">ArrayByteBufferPool：4KB 线性分档，最高 64KB</text>
+  <text x="327" y="283" font-size="8.7" fill="#1f2a3a">HttpConnection 按需取 / 释放 _requestBuffer</text>
+  <text x="327" y="298" font-size="8.7" fill="#1f2a3a">Content.Chunk retain() / release() 计数</text>
+  <text x="327" y="313" font-size="8.7" fill="#1f2a3a">池预算默认 maxMemory()/8（堆 / 直各一份）</text>
+  <text x="327" y="328" font-size="8.7" fill="#1f2a3a">未 release → reserved 水位上涨</text>
+  <rect x="600" y="232" width="270" height="126" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="612" y="252" font-size="9.6" fill="#1f2a3a" font-weight="600">池与归还</text>
+  <text x="612" y="268" font-size="8.7" fill="#1f2a3a">DefaultByteBufferPool(direct, 16KB, -1, 4)</text>
+  <text x="612" y="283" font-size="8.7" fill="#1f2a3a">每线程缓存 4 个；全局队列关闭</text>
+  <text x="612" y="298" font-size="8.7" fill="#1f2a3a">PooledByteBuffer.close() 归还</text>
+  <text x="612" y="313" font-size="8.7" fill="#1f2a3a">BUFFERED_REQUEST_DATA 由完成监听器统一 close</text>
+  <text x="612" y="328" font-size="8.7" fill="#1f2a3a">未 close → DirectMemory 持续上涨</text>
+  <rect x="30" y="372" width="270" height="112" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="42" y="392" font-size="9.6" fill="#1f2a3a" font-weight="600">空闲 keep-alive</text>
+  <text x="42" y="408" font-size="8.7" fill="#1f2a3a">约 16KB / 连接（8KB 读 + 8KB 写，堆）</text>
+  <text x="42" y="423" font-size="8.7" fill="#1f2a3a">8192 连接 ≈ 128MB 堆</text>
+  <text x="42" y="438" font-size="8.7" fill="#1f2a3a">内存随打开连接数线性增长</text>
+  <rect x="315" y="372" width="270" height="112" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="327" y="392" font-size="9.6" fill="#1f2a3a" font-weight="600">空闲 keep-alive</text>
+  <text x="327" y="408" font-size="8.7" fill="#1f2a3a">读完即 releaseRequestBuffer()</text>
+  <text x="327" y="423" font-size="8.7" fill="#1f2a3a">写响应时才取输出缓冲</text>
+  <text x="327" y="438" font-size="8.7" fill="#1f2a3a">空闲连接基本不占池</text>
+  <rect x="600" y="372" width="270" height="112" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="612" y="392" font-size="9.6" fill="#1f2a3a" font-weight="600">空闲 keep-alive</text>
+  <text x="612" y="408" font-size="8.7" fill="#1f2a3a">每次读事件借一个 pooled buffer</text>
+  <text x="612" y="423" font-size="8.7" fill="#1f2a3a">finally 里 close()</text>
+  <text x="612" y="438" font-size="8.7" fill="#1f2a3a">仅 pipelining 余量留在 extraBytes</text>
+  <rect x="30" y="506" width="840" height="164" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="44" y="530" font-size="10.2" fill="#1f2a3a" font-weight="600">谁省内存没有单一赢家：</text>
+  <text x="44" y="552" font-size="9.1" fill="#1f2a3a">· 空闲连接多 → Jetty / Undertow：缓冲不绑在连接上；Tomcat 固定 16KB / 连接，8192 连接约 128MB 堆。</text>
+  <text x="44" y="576" font-size="9.1" fill="#1f2a3a">· 活跃请求多 → Tomcat 的账最可预测；Jetty 要盯 direct 池预算与 Content.Chunk 的 release 是否配对。</text>
+  <text x="44" y="600" font-size="9.1" fill="#1f2a3a">· 线程多 → Undertow 每线程 4 个 buffer 的常驻成本会累积；线程数本身就是 direct 内存的下限。</text>
+  <text x="44" y="624" font-size="9.1" fill="#1f2a3a">· 一句话：Tomcat 用堆换「每连接可预测」，Jetty 用池预算换「空闲不占地」，Undertow 用线程缓存换「读时借还」。</text>
+</svg>

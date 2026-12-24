@@ -569,7 +569,7 @@ SQL Server 用 table lookup 指代一种「既用索引、又读表行」的访�
 
 
 
-往下读：MySQL 的索引与执行计划见 [Index](/docs/CS/DB/MySQL/Index.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)；Redis 的有序集合靠跳表，见 [zset](/docs/CS/DB/Redis/struct/zset.md) 与 [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)；索引的通用结构（B-Tree 与 LSM 的取舍）在 [Index](/docs/CS/DB/Concept/Index.md)。
+往下读：MySQL 的索引与执行计划见 [Index](/docs/CS/DB/MySQL/Index.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)；Redis 的有序集合靠跳表，见 [zset](/docs/CS/DB/Redis/struct/zset.md) 与 [skiplist](/docs/CS/DB/Redis/struct/skiplist.md)；索引的通用结构（B-Tree 与 LSM 的取舍）在 [Index](/docs/CS/DB/Concept/Index.md)。
 
 ## Changing Safely
 

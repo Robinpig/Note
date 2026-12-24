@@ -10,6 +10,20 @@ Dubbo 的一次调用，表面看就是「代理对象方法进、结果出」�
 
 本文基于 Apache Dubbo **3.3.6** 官方源码，所有默认值均逐文件核对自源码，正文贴真实片段。
 
+`Invocation` 是唯一贯穿消费端与提供端的对象，它的两个 `Map` 决定了「什么会过网」：`attachments` 过网，`attributes` 不过网。围绕这一点才有请求、回程、隐式参数三个方向。
+
+<div style="text-align: center;">
+
+![三个方向与四类上下文](./img/dubbo-invocation-attachments.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Invocation 的三个方向与四类上下文：只有 attachments 默认过网，attributes 留在本地。</p>
+
+- `sent` 只保证「写进了连接」，不保证对端处理完——它对应的是传输层的 flush，不是业务层的完成。
+- 隐式参数是 attachment 的一个特例：它会在下游调用里被继承，除非显式移除。
+- `RpcInvocation` 里 `attachments` 与 `attributes` 是两个独立字段，混用会出现在本地能读到、过网就丢的现象。
+
 ## Invocation Modes: async / return / sent / timeout
 
 四个参数常量分散在三个模块，这是第一个容易找错的地方：
@@ -25,15 +39,16 @@ Dubbo 的一次调用，表面看就是「代理对象方法进、结果出」�
 `AsyncRpcResult` 与 `RpcInvocation` 之外，判断逻辑集中在 `RpcUtils`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/support/RpcUtils.java
 public static boolean isAsync(URL url, Invocation inv) {
     boolean isAsync;
+
     if (inv instanceof RpcInvocation) {
         RpcInvocation rpcInvocation = (RpcInvocation) inv;
         if (rpcInvocation.getInvokeMode() != null) {
             return rpcInvocation.getInvokeMode() == InvokeMode.ASYNC;
         }
     }
+
     if (Boolean.TRUE.toString().equals(inv.getAttachment(ASYNC_KEY))) {
         isAsync = true;
     } else {
@@ -48,7 +63,6 @@ public static boolean isAsync(URL url, Invocation inv) {
 单向判定则完全由 `return` 推导：
 
 ```java
-// RpcUtils.java
 public static boolean isOneway(URL url, Invocation inv) {
     boolean isOneway;
     if (Boolean.FALSE.toString().equals(inv.getAttachment(RETURN_KEY))) {
@@ -65,9 +79,8 @@ public static boolean isOneway(URL url, Invocation inv) {
 在 Dubbo 协议的调用器里，oneway 的判定**先于** async：
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/.../protocol/dubbo/DubboInvoker.java（节选）
 boolean isOneway = RpcUtils.isOneway(getUrl(), invocation);
-...
+            // ...
 if (isOneway) {
     boolean isSent = getUrl().getMethodParameter(methodName, Constants.SENT_KEY, false);
     request.setTwoWay(false);
@@ -75,8 +88,8 @@ if (isOneway) {
     return AsyncRpcResult.newDefaultAsyncResult(invocation);
 } else {
     request.setTwoWay(true);
-    ...
-}
+                // ...
+    }
 ```
 
 也就是说，`return=false` 时请求干脆不带 twoway 标志、发出即返回一个默认结果，根本不会进入 async 分支。**oneway 优先于 async。**
@@ -86,9 +99,8 @@ if (isOneway) {
 `sent` 传给了 `currentClient.send(request, isSent)`，最终在 Netty 通道上体现为「是否阻塞等这次写入完成」：
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/.../transport/netty4/NettyChannel.java
 if (sent) {
-  // wait timeout ms
+    // wait timeout ms
     timeout = getUrl().getPositiveParameter(TIMEOUT_KEY, DEFAULT_TIMEOUT);
     success = future.await(timeout);
 }
@@ -104,11 +116,13 @@ if (sent) {
 Dubbo 3 推荐的异步写法是**方法签名直接返回 `CompletableFuture`**，框架据此识别：
 
 ```java
-// RpcUtils.java
 public static boolean isReturnTypeFuture(Invocation inv) {
     Class<?> clazz;
-    if (inv instanceof RpcInvocation) { clazz = ((RpcInvocation) inv).getReturnType(); }
-    else { clazz = getReturnType(inv); }
+    if (inv instanceof RpcInvocation) {
+        clazz = ((RpcInvocation) inv).getReturnType();
+    } else {
+        clazz = getReturnType(inv);
+    }
     return (clazz != null && CompletableFuture.class.isAssignableFrom(clazz)) || isGenericAsync(inv);
 }
 ```
@@ -116,17 +130,16 @@ public static boolean isReturnTypeFuture(Invocation inv) {
 拿结果的 API 有三个层次：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/AsyncRpcResult.java
 public CompletableFuture<AppResponse> getResponseFuture() {
     return responseFuture;
 }
 ```
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/RpcContext.java（节选）
 public <T> CompletableFuture<T> getCompletableFuture() {
     return SERVICE_CONTEXT.get().getCompletableFuture();
 }
+    // ...
 public <T> Future<T> getFuture() {
     return SERVICE_CONTEXT.get().getFuture();
 }
@@ -138,13 +151,12 @@ public <T> Future<T> getFuture() {
 | `RpcContext.getServiceContext().getCompletableFuture()` | `RpcContext` | 3.x 正式入口 |
 | `RpcContext.getContext().getFuture()` | `RpcContext` | `getContext()` 已 `@Deprecated`，整体不推荐 |
 
-`FutureContext` 的注释把历史交代得很清楚：
+`FutureContext` 的类注释把这段历史交代得很清楚（原文位于该类的 `getFuture()` 注释里，这里只摘关键三行）：
 
-```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/FutureContext.java（节选）
- * Start from 2.7.3, you don't have to get Future from RpcContext, we recommend using Result directly:
- *      Result result = invoker.invoke(invocation);
- *      result.getResponseFuture().whenComplete(new FinishSpanCallback(span));
+```text
+Start from 2.7.3, you don't have to get Future from RpcContext, we recommend using Result directly:
+     Result result = invoker.invoke(invocation);
+     result.getResponseFuture().whenComplete(new FinishSpanCallback(span));
 ```
 
 > [!NOTE]
@@ -155,11 +167,11 @@ public <T> Future<T> getFuture() {
 Dubbo 3 把原来的 `RpcContext` 单例拆成了四类语义化 Context，源码注释就是最好的说明：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/RpcContext.java
- * There are four kinds of RpcContext, which are ServerContext, ClientAttachment, ServerAttachment and ServiceContext.
- * ClientAttachment is using to pass attachments to next hop as a consumer. ( A --> B , in A side)
- * ServerAttachment is using to fetch attachments from previous hop as a provider. ( A --> B , in B side)
- * ServerContext is using to return some attachments back to client as a provider. ( A <-- B , in B side)
+* There are four kinds of RpcContext, which are ServerContext, ClientAttachment, ServerAttachment and ServiceContext.
+ // ...
+* ClientAttachment is using to pass attachments to next hop as a consumer. ( A --> B , in A side)
+* ServerAttachment is using to fetch attachments from previous hop as a provider. ( A --> B , in B side)
+* ServerContext is using to return some attachments back to client as a provider. ( A <-- B , in B side)
 ```
 
 | API | 返回类型 | 语义 | 读写 | 方向 |
@@ -173,15 +185,14 @@ Dubbo 3 把原来的 `RpcContext` 单例拆成了四类语义化 Context，源�
 底层存储全部是 Dubbo 自研的 `InternalThreadLocal`（仿 Netty `FastThreadLocal`）：
 
 ```java
-// dubbo-common/.../common/threadlocal/InternalThreadLocal.java
 public class InternalThreadLocal<V> extends ThreadLocal<V> {
 ```
 
 关键在于 **`getServerContext()` 的 `setAttachment` 被重写了**，它并不写进当前的 ThreadLocal，而是转发到 ServerResponseContext：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/RpcServerContextAttachment.java
 @Override
+    // ...
 public RpcContextAttachment setObjectAttachment(String key, Object value) {
     RpcContext.getServerResponseContext().setObjectAttachment(key, value);
     return this;
@@ -189,8 +200,8 @@ public RpcContextAttachment setObjectAttachment(String key, Object value) {
 ```
 
 ```java
-// RpcServerContextAttachment.java（节选）
 @Override
+    // ...
 public Object getObjectAttachment(String key) {
     Object fromServerResponse = RpcContext.getServerResponseContext().getObjectAttachment(key);
     if (fromServerResponse == null) {
@@ -203,10 +214,12 @@ public Object getObjectAttachment(String key) {
 而 `getServerAttachment()` 的写入就只是普通 ThreadLocal 赋值，出了 Provider 的线程就没了：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../rpc/RpcContextAttachment.java（节选）
-@Override
 public RpcContextAttachment setObjectAttachment(String key, Object value) {
-    if (value == null) { attachments.remove(key); } else { attachments.put(key, value); }
+    if (value == null) {
+        attachments.remove(key);
+    } else {
+        attachments.put(key, value);
+    }
     return this;
 }
 ```
@@ -220,15 +233,16 @@ public RpcContextAttachment setObjectAttachment(String key, Object value) {
 `ConsumerContextFilter` 负责把消费者写的 attachment 打包进 invocation：
 
 ```java
-// dubbo-cluster/.../filter/support/ConsumerContextFilter.java（节选）
 public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
     RpcContext.getServiceContext().setInvoker(invoker).setInvocation(invocation);
+
     RpcContext context = RpcContext.getClientAttachment();
     context.setAttachment(REMOTE_APPLICATION_KEY, invoker.getUrl().getApplication());
-    ...
+        // ...
     Map<String, Object> contextAttachments =
             RpcContext.getClientAttachment().getObjectAttachments();
     if (CollectionUtils.isNotEmptyMap(contextAttachments)) {
+        // ...
         ((RpcInvocation) invocation).addObjectAttachments(contextAttachments);
     }
 ```
@@ -236,11 +250,10 @@ public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcExcept
 Provider 侧由 `ContextFilter` 把它读进 `getServerAttachment()`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/.../filter/ContextFilter.java（节选）
 Map<String, Object> attachments = invocation.getObjectAttachments();
-...
+        // ...
 RpcContext context = RpcContext.getServerAttachment();
-...
+        // ...
 if (CollectionUtils.isNotEmptyMap(attachments)) {
     if (context.getObjectAttachments().size() > 0) {
         context.getObjectAttachments().putAll(attachments);
@@ -255,22 +268,32 @@ if (CollectionUtils.isNotEmptyMap(attachments)) {
 只有写进 Response 的那两类 attachment 会随响应回去：
 
 ```java
-// ContextFilter.java（节选）
 public void onResponse(Result appResponse, Invoker<?> invoker, Invocation invocation) {
-    ...
-    appResponse.addObjectAttachments(
-            RpcContext.getClientResponseContext().getObjectAttachments());
-    appResponse.addObjectAttachments(
-            RpcContext.getServerResponseContext().getObjectAttachments());
+    // pass attachments to result
+    if (CollectionUtils.isNotEmpty(supportedSelectors)) {
+        for (PenetrateAttachmentSelector supportedSelector : supportedSelectors) {
+            Map<String, Object> selected = supportedSelector.selectReverse(
+                    invocation, RpcContext.getClientResponseContext(), RpcContext.getServerResponseContext());
+            if (CollectionUtils.isNotEmptyMap(selected)) {
+                appResponse.addObjectAttachments(selected);
+            }
+        }
+    } else {
+        appResponse.addObjectAttachments(
+                RpcContext.getClientResponseContext().getObjectAttachments());
+    }
+    appResponse.addObjectAttachments(RpcContext.getServerResponseContext().getObjectAttachments());
     removeContext();
 }
 ```
 
+注意这段代码在 3.3.6 里多了一条分支：若存在 `PenetrateAttachmentSelector` 扩展，先让 selector 的 `selectReverse(...)` 挑出要回传的键；**只有没有配置 selector 时**才整包搬运 `getClientResponseContext()` 的 attachment。`getServerResponseContext()` 的则无条件整包追加。
+
 消费侧再把它读回来：
 
 ```java
-// ConsumerContextFilter.java
 public void onResponse(Result appResponse, Invoker<?> invoker, Invocation invocation) {
+    // ...
     Map<String, Object> map = appResponse.getObjectAttachments();
     RpcContext.getClientResponseContext().setObjectAttachments(map);
     removeContext(invocation);
@@ -282,7 +305,6 @@ public void onResponse(Result appResponse, Invoker<?> invoker, Invocation invoca
 当 Provider B 又要作为消费者调用下游 C 时，B 收到的上游 attachment 会自动带进新请求——这就是「隐式参数透传」的源码依据，**实现点在 `ConsumerContextFilter` 而不是 `AbstractClusterInvoker`**：
 
 ```java
-// ConsumerContextFilter.java（节选）
 } else {
     ((RpcInvocation) invocation)
             .addObjectAttachments(RpcContext.getServerAttachment().getObjectAttachments());
@@ -297,22 +319,31 @@ public void onResponse(Result appResponse, Invoker<?> invoker, Invocation invoca
 泛化调用让消费方在没有服务接口 API 包的情况下发起调用，入口是 `GenericService`：
 
 ```java
-// dubbo-common/.../rpc/service/GenericService.java（节选）
 public interface GenericService {
+
+// ...
     Object $invoke(String method, String[] parameterTypes, Object[] args) throws GenericException;
 
     default CompletableFuture<Object> $invokeAsync(String method, String[] parameterTypes, Object[] args)
-            throws GenericException { ... }
+            throws GenericException {
+        Object object = $invoke(method, parameterTypes, args);
+        if (object instanceof CompletableFuture) {
+            return (CompletableFuture<Object>) object;
+        }
+        return CompletableFuture.completedFuture(object);
+    }
 }
 ```
 
 相关常量：
 
 ```java
-// dubbo-common/.../constants/CommonConstants.java
 String GENERIC_KEY = "generic";
+    // ...
 String $INVOKE = "$invoke";
+
 String $INVOKE_ASYNC = "$invokeAsync";
+
 String GENERIC_PARAMETER_DESC = "Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/Object;";
 ```
 
@@ -327,14 +358,11 @@ token=org.apache.dubbo.rpc.filter.TokenFilter
 ```
 
 ```java
-// GenericFilter.java（提供方，无 condition 恒激活）
 @Activate(group = CommonConstants.PROVIDER, order = -20000)
 public class GenericFilter implements Filter, Filter.Listener, ScopeModelAware {
-
-// GenericImplFilter.java（消费方，仅 generic 参数存在时激活）
-@Activate(group = CommonConstants.CONSUMER, value = GENERIC_KEY, order = 20000)
-public class GenericImplFilter implements Filter, Filter.Listener {
 ```
+
+消费侧的 `GenericImplFilter` 条件不同——`@Activate(group = CommonConstants.CONSUMER, value = GENERIC_KEY, order = 20000)`，只有 URL 上声明了 `generic` 才激活。
 
 `generic` 的取值决定泛化序列化方式（`CommonConstants.java`）：
 
@@ -349,24 +377,37 @@ public class GenericImplFilter implements Filter, Filter.Listener {
 **Triple 协议下泛化同样支持**：`TripleInvoker` 对 `$invoke` 有专门分支，泛化请求会被强制走 wrapper 打包：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleInvoker.java（节选）
 if (methodDescriptor == null) {
     if (RpcUtils.isGenericCall(
             ((RpcInvocation) invocation).getParameterTypesDesc(), invocation.getMethodName())) {
-  // Only reach when server generic
+        // Only reach when server generic
         methodDescriptor = ServiceDescriptorInternalCache.genericService()
                 .getMethod(invocation.getMethodName(), invocation.getParameterTypes());
-    } else if (RpcUtils.isEcho(...)) { ... }
-}
+    } else if (RpcUtils.isEcho(
+            ((RpcInvocation) invocation).getParameterTypesDesc(), invocation.getMethodName())) {
+        methodDescriptor = ServiceDescriptorInternalCache.echoService()
+                .getMethod(invocation.getMethodName(), invocation.getParameterTypes());
+    }
 ```
 
+三件事最终都收敛到「要不要套 wrapper」这一个判定上：
+
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/ReflectionPackableMethod.java
-public static boolean needWrap(MethodDescriptor methodDescriptor, Class<?>[] parameterClasses, Class<?> returnClass) {
+public static boolean needWrap(
+        MethodDescriptor methodDescriptor, Class<?>[] parameterClasses, Class<?> returnClass) {
     String methodName = methodDescriptor.getMethodName();
-  // generic call must be wrapped
+    // generic call must be wrapped
     if (CommonConstants.$INVOKE.equals(methodName) || CommonConstants.$INVOKE_ASYNC.equals(methodName)) {
         return true;
+    }
+    // echo must be wrapped
+    if ($ECHO.equals(methodName)) {
+        return true;
+    }
+    boolean returnClassProtobuf = isProtobufClass(returnClass);
+    // Response foo()
+    if (parameterClasses.length == 0) {
+        return !returnClassProtobuf;
     }
 ```
 

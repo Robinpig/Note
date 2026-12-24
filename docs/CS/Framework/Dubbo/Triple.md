@@ -12,6 +12,20 @@ Dubbo 3 最根本的变化，是把默认通信协议从 Dubbo 协议（TCP 私�
 
 本文所有结论来自 Apache Dubbo **3.3.6** 官方源码（`apache/dubbo` 仓库 tag `dubbo-3.3.6`），默认值均逐文件核对自源码、贴真实片段，网上流传但与源码不符的说法会在文中显式标出。
 
+Triple 对外是 gRPC 兼容的线上格式，对内仍是 Dubbo 的 `Invoker` 与 Filter 链——兼容发生在协议层，不发生在调用模型层。
+
+<div style="text-align: center;">
+
+![Triple 协议栈](./img/dubbo-triple-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Triple 协议栈：从 TripleProtocol 到 h2/h3，再到四种调用形态，右侧是与 gRPC 的边界。</p>
+
+- 协议名是 `tri`，`tri://` 与 `triple://` 都指向同一个 `TripleProtocol`。
+- 四种调用形态与 gRPC 的四种 `RpcType` 一一对应：unary、server stream、client stream、bidi。
+- 序列化先判断是不是 protobuf 类型，不是才走通用序列化 SPI。
+
 ## Protocol Registration and Naming
 
 `dubbo-rpc/dubbo-rpc-triple` 的协议扩展文件注册了三个名字：
@@ -26,8 +40,8 @@ rest2=org.apache.dubbo.rpc.protocol.tri.RestProtocol
 其中 `GrpcProtocol` 与 `RestProtocol` 都是 `TripleProtocol` 的空子类，只是换了个协议名：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/GrpcProtocol.java
 public class GrpcProtocol extends TripleProtocol {
+
     public GrpcProtocol(FrameworkModel frameworkModel) {
         super(frameworkModel);
     }
@@ -72,7 +86,6 @@ Triple 走的是 `WireProtocol` 扩展体系（而不是老协议的 `Codec2`）
 Triple 支持 gRPC 定义的全部四种 RPC 模式，枚举定义在 `dubbo-common`：
 
 ```java
-// dubbo-common/.../rpc/model/MethodDescriptor.java
 enum RpcType {
     UNARY,
     CLIENT_STREAM,
@@ -91,13 +104,19 @@ enum RpcType {
 分发逻辑在 `TripleInvoker` 里按 `RpcType` 分流：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleInvoker.java
 switch (methodDescriptor.getRpcType()) {
-    case UNARY:          result = invokeUnary(...);            break;
-    case SERVER_STREAM:  result = invokeServerStream(...);     break;
+    case UNARY:
+        result = invokeUnary(methodDescriptor, invocation, call, callbackExecutor);
+        break;
+    case SERVER_STREAM:
+        result = invokeServerStream(methodDescriptor, invocation, call);
+        break;
     case CLIENT_STREAM:
-    case BI_STREAM:      result = invokeBiOrClientStream(...); break;
-    default: throw new IllegalStateException("Can not reach here");
+    case BI_STREAM:
+        result = invokeBiOrClientStream(methodDescriptor, invocation, call);
+        break;
+    default:
+        throw new IllegalStateException("Can not reach here");
 }
 ```
 
@@ -108,19 +127,25 @@ switch (methodDescriptor.getRpcType()) {
 Triple 的序列化选择分两条路径，判断发生在 `ReflectionPackableMethod`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/ReflectionPackableMethod.java
-public static boolean needWrap(MethodDescriptor methodDescriptor, Class<?>[] parameterClasses, Class<?> returnClass) {
+public static boolean needWrap(
+        MethodDescriptor methodDescriptor, Class<?>[] parameterClasses, Class<?> returnClass) {
     String methodName = methodDescriptor.getMethodName();
-  // generic call must be wrapped
+    // generic call must be wrapped
     if (CommonConstants.$INVOKE.equals(methodName) || CommonConstants.$INVOKE_ASYNC.equals(methodName)) {
         return true;
     }
-    ...
-}
+    // echo must be wrapped
+    if ($ECHO.equals(methodName)) {
+        return true;
+    }
+    boolean returnClassProtobuf = isProtobufClass(returnClass);
+    // Response foo()
+    if (parameterClasses.length == 0) {
+        return !returnClassProtobuf;
+    }
 ```
 
 ```java
-// ReflectionPackableMethod.java（节选）
 if (!needWrapper) {
     requestPack = new PbArrayPacker(singleArgument);
     responsePack = PB_PACK;
@@ -130,7 +155,7 @@ if (!needWrapper) {
     final MultipleSerialization serialization = url.getOrDefaultFrameworkModel()
             .getExtensionLoader(MultipleSerialization.class)
             .getExtension(url.getParameter(Constants.MULTI_SERIALIZATION_KEY, CommonConstants.DEFAULT_KEY));
-    ...
+                    // ...
 }
 ```
 
@@ -140,7 +165,6 @@ if (!needWrapper) {
 包装路径下的默认序列化名来自 `UrlUtils`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/ReflectionPackableMethod.java
 public static ReflectionPackableMethod init(MethodDescriptor methodDescriptor, URL url) {
     String serializeName = UrlUtils.serializationOrDefault(url);
     Collection<String> allSerialize = UrlUtils.allSerializations(url);
@@ -151,7 +175,6 @@ public static ReflectionPackableMethod init(MethodDescriptor methodDescriptor, U
 而 `UrlUtils.serializationOrDefault()` 的兜底值定义在 `DefaultSerializationSelector`：
 
 ```java
-// dubbo-serialization/dubbo-serialization-api/.../support/DefaultSerializationSelector.java
 private static final String DEFAULT_REMOTING_SERIALIZATION_PROPERTY = "hessian2";
 ```
 
@@ -162,14 +185,22 @@ private static final String DEFAULT_REMOTING_SERIALIZATION_PROPERTY = "hessian2"
 `prefer.serialization` 优先于 `serialization`，两者都配了才生效：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../utils/UrlUtils.java（节选）
 public static Byte serializationId(URL url) {
     Byte serializationId;
-    List<String> preferSerials = preferSerialization(url);  // prefer.serialization
+    // Obtain the value from prefer_serialization. Such as.fastjson2,hessian2
+    List<String> preferSerials = preferSerialization(url);
     for (String preferSerial : preferSerials) {
-        if ((serializationId = CodecSupport.getIDByName(preferSerial)) != null) return serializationId;
+        if ((serializationId = CodecSupport.getIDByName(preferSerial)) != null) {
+            return serializationId;
+        }
     }
-    if ((serializationId = CodecSupport.getIDByName(url.getParameter(SERIALIZATION_KEY))) != null) return serializationId;
+
+    // Secondly, obtain the value from serialization
+    if ((serializationId = CodecSupport.getIDByName(url.getParameter(SERIALIZATION_KEY))) != null) {
+        return serializationId;
+    }
+
+    // Finally, use the default serialization type
     return CodecSupport.getIDByName(DefaultSerializationSelector.getDefaultRemotingSerialization());
 }
 ```
@@ -181,7 +212,6 @@ public static Byte serializationId(URL url) {
 Triple 与 Dubbo 协议默认端口不同，且 `ProtocolConfig` 本身没有默认端口常量，端口由各 `Protocol.getDefaultPort()` 提供，`ServiceConfig` 在未配置时采用：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleProtocol.java
 @Override
 public int getDefaultPort() {
     return 50051;
@@ -189,7 +219,6 @@ public int getDefaultPort() {
 ```
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/.../DubboProtocol.java
 public static final int DEFAULT_PORT = 20880;
 ```
 
@@ -201,7 +230,6 @@ public static final int DEFAULT_PORT = 20880;
 Triple 自身导出时总是经过 `PortUnificationExchanger.bind()`：
 
 ```java
-// TripleProtocol.java
 if (bindPort) {
     PortUnificationExchanger.bind(url, new DefaultPuHandler());
 }
@@ -210,22 +238,27 @@ if (bindPort) {
 所谓「单端口多协议」就是让 Dubbo 协议也复用这个端口——**默认并不开启**，需要在服务 URL 上带 `ext.protocol`，此时 `ServiceConfig` 会补上 `ispuserver=true`：
 
 ```java
-// dubbo-config/dubbo-config-api/.../config/ServiceConfig.java（节选）
 String extProtocol = url.getParameter(EXT_PROTOCOL, "");
-...
+List<String> protocols = new ArrayList<>();
+
 if (StringUtils.isNotBlank(extProtocol)) {
-    url = URLBuilder.from(url).addParameter(IS_PU_SERVER_KEY, Boolean.TRUE.toString()).build();
+    // export original url
+    url = URLBuilder.from(url)
+            .addParameter(IS_PU_SERVER_KEY, Boolean.TRUE.toString())
+            .build();
 }
 ```
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/support/header/HeaderExchanger.java
 boolean isPuServerKey = url.getParameter(IS_PU_SERVER_KEY, false);
 if (isPuServerKey) {
-    server = new HeaderExchangeServer(PortUnificationExchanger.bind(url, ...));
+    server = new HeaderExchangeServer(
+            PortUnificationExchanger.bind(url, new DecodeHandler(new HeaderExchangeHandler(handler))));
 } else {
-    server = new HeaderExchangeServer(Transporters.bind(url, ...));
+    server = new HeaderExchangeServer(
+            Transporters.bind(url, new DecodeHandler(new HeaderExchangeHandler(handler))));
 }
+return server;
 ```
 
 常量位置：`EXT_PROTOCOL = "ext.protocol"`（`CommonConstants.java`）、`IS_PU_SERVER_KEY = "ispuserver"`（`remoting/Constants.java`），`ProtocolConfig.extProtocol` 的注释就是 "Extra protocol for this service, using Port Unification Server"。
@@ -236,34 +269,38 @@ if (isPuServerKey) {
 
 直接写 Java 接口 + Dubbo 注解，序列化回落 hessian2。这是从 Dubbo 2.x 迁移过来的团队最省事的路径：
 
-```java
-@DubboService  // 暴露服务
+```text
+// 服务端
+@DubboService
 public class DemoServiceImpl implements DemoService { ... }
 
-@DubboReference // 引用服务
+// 消费端
+@DubboReference
 private DemoService demoService;
 ```
+
+（上面是用法示例，不是源码片段；接口写 Java 时 Triple 不生成 IDL，序列化按 URL 上的 `serialization` 走。）
 
 ### IDL First (Protobuf)
 
 写 `.proto`，由 `dubbo-maven-plugin` 生成 Triple 桩：
 
 ```java
-// dubbo-maven-plugin/.../protoc/DubboProtocCompilerMojo.java（节选）
-@Mojo(name = "compile", defaultPhase = LifecyclePhase.GENERATE_SOURCES, ...)
+@Mojo(
+    name = "compile",
+    defaultPhase = LifecyclePhase.GENERATE_SOURCES,
+    requiresDependencyResolution = ResolutionScope.COMPILE,
+    threadSafe = true
+)
 public class DubboProtocCompilerMojo extends AbstractMojo {
-    @Parameter(property = "protoSourceDir", defaultValue = "${basedir}/src/main/proto")
-    private File protoSourceDir;
-    ...
-    @Parameter(required = true, property = "dubboGenerateType", defaultValue = "tri")
-    private String dubboGenerateType;
-}
+// ...
+@Parameter(required = true, property = "dubboGenerateType", defaultValue = "tri")
+private String dubboGenerateType;
 ```
 
 goal 名为 `compile`，`dubboGenerateType` 默认 `tri`，可选的 `tri_reactor` 走响应式生成器：
 
 ```java
-// dubbo-maven-plugin/.../protoc/enums/DubboGenerateTypeEnum.java
 Tri("tri", "org.apache.dubbo.gen.tri.Dubbo3TripleGenerator"),
 Tri_reactor("tri_reactor", "org.apache.dubbo.gen.tri.reactive.ReactorDubbo3TripleGenerator"),
 ```
@@ -278,36 +315,39 @@ Tri_reactor("tri_reactor", "org.apache.dubbo.gen.tri.reactive.ReactorDubbo3Tripl
 `tri` 协议自身内置 REST 支持，由一个静态开关控制：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleProtocol.java
 public static boolean REST_ENABLED = true;
-...
-if (REST_ENABLED) {
-    mappingRegistry.register(invoker);
-}
+    // ...
+            if (REST_ENABLED) {
+                // ...
+        mappingRegistry.register(invoker);
+    }
 ```
 
 REST 的 `produces` / `consumes` 由 `RequestMapping` 的两个条件类实现：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/rest/mapping/RequestMapping.java
 private final ConsumesCondition consumesCondition;
 private final ProducesCondition producesCondition;
-...
-private String[] consumes;
-private String[] produces;
+    // ...
+    private String[] consumes;
+    private String[] produces;
 ```
 
 因此 `tri` 与 `rest2` 的关系是「同一引擎的两种协议名」，REST 风格的服务既能按 `tri` 导出（HTTP/2 + RESTful 语义），也能按 `rest2` 导出。注意**不存在 `TripleRestProtocol` 这个类**，REST 能力不在独立类里。
+
+本节只到「开关与协议名」为止。路径注册表、三方言激活、参数绑定、`RestFilter` 链与 OpenAPI 生成在 [Rest](/docs/CS/Framework/Dubbo/Rest.md) 里逐层拆开。
 
 ## TripleProtocol Class Hierarchy
 
 `TripleProtocol` 是 Triple 引擎的**具体**实现类（不是抽象类），继承 RPC 层基类：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleProtocol.java
 public class TripleProtocol extends AbstractProtocol {
-    public static boolean REST_ENABLED = true;  // 由 H2_SETTINGS_REST_ENABLED 控制
-    @Override public int getDefaultPort() { return 50051; }
+// ...
+public static boolean REST_ENABLED = true;
+// ...
+public int getDefaultPort() {
+    return 50051;
 }
 ```
 
@@ -316,58 +356,128 @@ public class TripleProtocol extends AbstractProtocol {
 > [!TIP]
 > 「差异只体现在入口层」这句话在**协议名层面**成立，但要说清它到底差在哪：`tri` / `grpc` / `rest2` 三个名字**不改变 `TripleProtocol` 的任何一行逻辑**（三者继承链上没有任何字段或方法被覆写），真正的差异在 `RequestHandlerMapping` 这一层——服务端收到请求后由 `DefaultRequestRouter` 遍历所有 `RequestHandlerMapping` 扩展，先返回非 null handler 的那个接管请求，并把 `mapping.getType()`（`"grpc"` 或 `"rest"`）写进 `TripleConstants.HANDLER_TYPE_KEY`。详见 [tri vs grpc vs rest2 Handler Routing](#tri-vs-grpc-vs-rest2-handler-routing)。
 
-`export()` 与 `refer()` 都走 `PortUnificationExchanger`：
+`export()` 侧先 `bindServerPort` 绑端口，`refer()` 侧再按开关选传输：`bindServerPort` 里是**Servlet 容器（若启用）→ `PortUnificationExchanger` → `Http3Exchanger`** 三级；`refer()` 则是 `Http3Exchanger` 与 `PortUnificationExchanger` 二选一：
 
 ```java
-// TripleProtocol.java
 private void bindServerPort(URL url) {
-    ...
-    if (bindPort) PortUnificationExchanger.bind(url, new DefaultPuHandler());  // 服务端绑定
+    boolean bindPort = true;
+
+    if (ServletExchanger.isEnabled()) {
+        int port = url.getParameter(Constants.BIND_PORT_KEY, url.getPort());
+        Integer serverPort = ServletExchanger.getServerPort();
+        if (serverPort == null) {
+            if (NetUtils.isPortInUsed(port)) {
+                bindPort = false;
+            }
+        } else if (serverPort == port) {
+            bindPort = false;
+        }
+        ServletExchanger.bind(url);
+    }
+
+    if (bindPort) {
+        PortUnificationExchanger.bind(url, new DefaultPuHandler());
+    }
+
+    Http3Exchanger.bind(url);
 }
-public <T> Invoker<T> refer(Class<T> type, URL url) {
+// ...
+public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
     optimizeSerialization(url);
-    AbstractConnectionClient connectionClient =
-        Http3Exchanger.isEnabled(url) ? Http3Exchanger.connect(url)
-                                      : PortUnificationExchanger.connect(url, new DefaultPuHandler());
-    return new TripleInvoker<>(type, url, acceptEncodings, connectionClient, invokers, streamExecutor);
+    ExecutorService streamExecutor = getOrCreateStreamExecutor(url.getOrDefaultApplicationModel(), url);
+    AbstractConnectionClient connectionClient = Http3Exchanger.isEnabled(url)
+            ? Http3Exchanger.connect(url)
+            : PortUnificationExchanger.connect(url, new DefaultPuHandler());
+    TripleInvoker<T> invoker =
+            new TripleInvoker<>(type, url, acceptEncodings, connectionClient, invokers, streamExecutor);
+    invokers.add(invoker);
+    return invoker;
 }
 ```
 
 注意 `protocolBindingRefer` 在 `TripleProtocol` 里直接 `return null`（`TripleProtocol.java`）—— Triple 不走 `AbstractProtocol.protocolBindingRefer` 的默认模板，而是自己重写 `refer()` 完成建连。
+
+第一级 `ServletExchanger` 不是协议侧自己开的：Spring Boot 应用里它由 `DubboTripleAutoConfiguration` 注册一个 `TripleFilter`、再 `bindServerPort(server.port)` 把业务 HTTP 端口报给 Triple，条件与顺序见 [SpringBoot](/docs/CS/Framework/Dubbo/SpringBoot.md)。
 
 ## TripleInvoker Connection and Invocation
 
 消费端 `TripleInvoker` 不负责建连，它复用 `TripleProtocol.refer()` 已经建好的 `AbstractConnectionClient`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleInvoker.java
 public class TripleInvoker<T> extends AbstractInvoker<T> {
-    private final AbstractConnectionClient connectionClient;  // 来自 PortUnificationExchanger.connect
+// ...
+    private final AbstractConnectionClient connectionClient;
+    // ...
     private final TripleWriteQueue writeQueue = new TripleWriteQueue(256);
-    ...
-}
+    // ...
+    }
 ```
 
 `doInvoke` 的发送流程：
 
 ```java
-// TripleInvoker.java
 protected Result doInvoke(final Invocation invocation) {
-    if (!connectionClient.isConnected()) {  // 未连上直接返回 UNAVAILABLE
-        ... return new AsyncRpcResult(future, invocation);
+    if (!connectionClient.isConnected()) {
+        CompletableFuture<AppResponse> future = new CompletableFuture<>();
+        RpcException exception = TriRpcStatus.UNAVAILABLE
+                .withDescription(String.format("upstream %s is unavailable", getUrl().getAddress()))
+                .asException();
+        future.completeExceptionally(exception);
+        return new AsyncRpcResult(future, invocation);
     }
-    ConsumerModel consumerModel = ...;  // 取 ServiceDescriptor / MethodDescriptor
+
+    ConsumerModel consumerModel = (ConsumerModel)
+            (invocation.getServiceModel() != null ? invocation.getServiceModel() : getUrl().getServiceModel());
+    ServiceDescriptor serviceDescriptor = consumerModel.getServiceModel();
+    MethodDescriptor methodDescriptor =
+            serviceDescriptor.getMethod(invocation.getMethodName(), invocation.getParameterTypes());
+    if (methodDescriptor == null) {
+        if (RpcUtils.isGenericCall(
+                ((RpcInvocation) invocation).getParameterTypesDesc(), invocation.getMethodName())) {
+            // Only reach when server generic
+            methodDescriptor = ServiceDescriptorInternalCache.genericService()
+                    .getMethod(invocation.getMethodName(), invocation.getParameterTypes());
+        } else if (RpcUtils.isEcho(
+                ((RpcInvocation) invocation).getParameterTypesDesc(), invocation.getMethodName())) {
+            methodDescriptor = ServiceDescriptorInternalCache.echoService()
+                    .getMethod(invocation.getMethodName(), invocation.getParameterTypes());
+        }
+    }
     ExecutorService callbackExecutor =
-        isSync(methodDescriptor, invocation) ? new ThreadlessExecutor() : streamExecutor;  // sync unary 用 ThreadlessExecutor
+            isSync(methodDescriptor, invocation) ? new ThreadlessExecutor() : streamExecutor;
     ClientCall call = new TripleClientCall(
-        connectionClient, callbackExecutor, getUrl().getOrDefaultFrameworkModel(), writeQueue);
-    switch (methodDescriptor.getRpcType()) {  // 按 RpcType 分流
-        case UNARY:          result = invokeUnary(...);           break;
-        case SERVER_STREAM:  result = invokeServerStream(...);    break;
-        case CLIENT_STREAM:
-        case BI_STREAM:      result = invokeBiOrClientStream(...); break;
+            connectionClient, callbackExecutor, getUrl().getOrDefaultFrameworkModel(), writeQueue);
+    RpcContext.getServiceContext().setLocalAddress(connectionClient.getLocalAddress());
+    AsyncRpcResult result;
+    try {
+        switch (methodDescriptor.getRpcType()) {
+            case UNARY:
+                result = invokeUnary(methodDescriptor, invocation, call, callbackExecutor);
+                break;
+            case SERVER_STREAM:
+                result = invokeServerStream(methodDescriptor, invocation, call);
+                break;
+            case CLIENT_STREAM:
+            case BI_STREAM:
+                result = invokeBiOrClientStream(methodDescriptor, invocation, call);
+                break;
+            default:
+                throw new IllegalStateException("Can not reach here");
+        }
+        return result;
+    } catch (Throwable t) {
+        final TriRpcStatus status =
+                TriRpcStatus.INTERNAL.withCause(t).withDescription("Call aborted cause client exception");
+        RpcException e = status.asException();
+        try {
+            call.cancelByLocal(e);
+        } catch (Throwable t1) {
+            LOGGER.error(PROTOCOL_FAILED_REQUEST, "", "", "Cancel triple request failed", t1);
+        }
+        CompletableFuture<AppResponse> future = new CompletableFuture<>();
+        future.completeExceptionally(e);
+        return new AsyncRpcResult(future, invocation);
     }
-    return result;
 }
 ```
 
@@ -378,19 +488,18 @@ protected Result doInvoke(final Invocation invocation) {
 Triple 与标准 gRPC 互通靠一组成对的 HTTP/2 头，全部由 `TripleHeaderEnum` 定义（注意前缀是 `grpc-`，与 gRPC 规范一致）：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleHeaderEnum.java
 HTTP_STATUS_KEY("http-status"),
-STATUS_KEY("grpc-status"),  // gRPC 状态码
-MESSAGE_KEY("grpc-message"),  // 错误描述
-STATUS_DETAIL_KEY("grpc-status-details-bin"), // 结构化错误详情（protobuf 二进制）
-TIMEOUT("grpc-timeout"),  // 调用超时（gRPC 时间格式，如 "1S"）
-GRPC_ENCODING("grpc-encoding"),  // 消息压缩
+STATUS_KEY("grpc-status"),
+MESSAGE_KEY("grpc-message"),
+STATUS_DETAIL_KEY("grpc-status-details-bin"),
+TIMEOUT("grpc-timeout"),
+GRPC_ENCODING("grpc-encoding"),
 GRPC_ACCEPT_ENCODING("grpc-accept-encoding"),
 CONSUMER_APP_NAME_KEY("tri-consumer-appname"),
 SERVICE_VERSION("tri-service-version"),
 SERVICE_GROUP("tri-service-group"),
 SERVICE_TIMEOUT("tri-service-timeout"),
-TRI_HEADER_CONVERT("tri-header-convert"),  // 大小写头名转换开关
+TRI_HEADER_CONVERT("tri-header-convert"),
 TRI_EXCEPTION_CODE("tri-exception-code");
 ```
 
@@ -408,7 +517,6 @@ TRI_EXCEPTION_CODE("tri-exception-code");
 `PathResolver` 是 Triple 服务端把「HTTP/2 `:path`」映射回「哪个 Invoker」的核心，3.3.6 的实现是 `TriplePathResolver`（SPI 注册名 `tri`）：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TriplePathResolver.java
 public void register(Invoker<?> invoker) {
     URL url = invoker.getUrl();
     String serviceKey = url.getServiceKey();
@@ -416,7 +524,7 @@ public void register(Invoker<?> invoker) {
 
     register0(serviceKey, serviceInterface, invoker, url);
 
-  // Path pattern: '{interfaceName}' or '{contextPath}/{interfaceName}'
+        // ...
     String path = url.getPath();
     int index = path.lastIndexOf('/');
     if (index == -1) {
@@ -447,7 +555,6 @@ rest=org.apache.dubbo.rpc.protocol.tri.rest.mapping.RestRequestHandlerMapping
 服务端收到请求后由 `DefaultRequestRouter` 依次询问，谁先返回非 null handler 谁接管：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/route/DefaultRequestRouter.java
 for (int i = 0, size = requestHandlerMappings.size(); i < size; i++) {
     RequestHandlerMapping mapping = requestHandlerMappings.get(i);
     RequestHandler handler = mapping.getRequestHandler(url, request, response);
@@ -459,6 +566,7 @@ for (int i = 0, size = requestHandlerMappings.size(); i < size; i++) {
     handler.setAttribute(TripleConstants.HTTP_RESPONSE_KEY, response);
     return handler;
 }
+
 return null;
 ```
 
@@ -489,17 +597,28 @@ return null;
 `TripleProtocol` 有一组 `public static boolean` 开关，在**构造器里**从环境/全局配置一次性读入（`TripleProtocol.java` 定义， 赋值）：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/TripleProtocol.java
-Configuration conf = ConfigurationUtils.getEnvConfiguration(ApplicationModel.defaultModel());
-CONVERT_NO_LOWER_HEADER = conf.getBoolean(H2_SETTINGS_SUPPORT_NO_LOWER_HEADER_KEY, true);
-IGNORE_1_0_0_VERSION = conf.getBoolean(H2_SETTINGS_IGNORE_1_0_0_VERSION, false);
-RESOLVE_FALLBACK_TO_DEFAULT = conf.getBoolean(H2_SETTINGS_RESOLVE_FALLBACK_TO_DEFAULT_KEY, true);
+public TripleProtocol(FrameworkModel frameworkModel) {
+    this.frameworkModel = frameworkModel;
+    triBuiltinService = new TriBuiltinService(frameworkModel);
+    pathResolver = frameworkModel.getDefaultExtension(PathResolver.class);
+    mappingRegistry = frameworkModel.getOrRegisterBean(DefaultRequestMappingRegistry.class);
+    acceptEncodings = String.join(",", frameworkModel.getSupportedExtensions(DeCompressor.class));
 
-// init global settings
-Configuration globalConf = ConfigurationUtils.getGlobalConfiguration(frameworkModel.defaultApplication());
-VERBOSE_ENABLED = globalConf.getBoolean(H2_SETTINGS_VERBOSE_ENABLED, false);
-REST_ENABLED = globalConf.getBoolean(H2_SETTINGS_REST_ENABLED, true);
-OPENAPI_ENABLED = globalConf.getBoolean(H2_SETTINGS_OPENAPI_ENABLED, false);
+    // init env settings
+    Configuration conf = ConfigurationUtils.getEnvConfiguration(ApplicationModel.defaultModel());
+    CONVERT_NO_LOWER_HEADER = conf.getBoolean(H2_SETTINGS_SUPPORT_NO_LOWER_HEADER_KEY, true);
+    IGNORE_1_0_0_VERSION = conf.getBoolean(H2_SETTINGS_IGNORE_1_0_0_KEY, false);
+    RESOLVE_FALLBACK_TO_DEFAULT = conf.getBoolean(H2_SETTINGS_RESOLVE_FALLBACK_TO_DEFAULT_KEY, true);
+
+    // init global settings
+    Configuration globalConf = ConfigurationUtils.getGlobalConfiguration(frameworkModel.defaultApplication());
+    VERBOSE_ENABLED = globalConf.getBoolean(H2_SETTINGS_VERBOSE_ENABLED, false);
+    REST_ENABLED = globalConf.getBoolean(H2_SETTINGS_REST_ENABLED, true);
+    OPENAPI_ENABLED = globalConf.getBoolean(H2_SETTINGS_OPENAPI_ENABLED, false);
+
+    ServletExchanger.init(globalConf);
+    Http3Exchanger.init(globalConf);
+}
 ```
 
 对应的配置 key 定义在 `dubbo-rpc/dubbo-rpc-api/.../rpc/Constants.java`：
@@ -555,10 +674,10 @@ org.apache.dubbo.rpc.protocol.tri
 
 ```java
 enum RpcType {
-    UNARY,  // 一元：一请求一响应
-    CLIENT_STREAM,  // 客户端流式：多请求一响应
-    SERVER_STREAM,  // 服务端流式：一请求多响应
-    BI_STREAM  // 双向流式：多请求多响应
+    UNARY,
+    CLIENT_STREAM,
+    SERVER_STREAM,
+    BI_STREAM
 }
 ```
 
@@ -566,7 +685,6 @@ enum RpcType {
 
 > [!NOTE]
 > 序列化默认值在 [Serialization: First Check Whether It Is a Protobuf Type](#serialization-first-check-whether-it-is-a-protobuf-type) 已详述：URL 未显式带 `serialization` 时 Triple 走 **hessian2**，`optimizeSerialization(url)`（`TripleProtocol.java` /，分别在 `export`/`refer` 入口调用）只做「PB 生成类 → protobuf 直通，其余 → hessian2」的判定，不引入第三种默认。
-
 
 ## Pitfall List
 

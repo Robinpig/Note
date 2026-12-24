@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="600" fill="#ffffff"/>
+
+  <!-- ============ 左：一次 /foo 的旅程 ============ -->
+  <rect x="40" y="48" width="500" height="46" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="40" y="48" width="500" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="54" y="69" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">① 键入 /foo args</text>
+  <text x="54" y="84" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#566270">查表：name / aliases / userFacingName 三选一</text>
+
+  <path d="M 290 94 V 106" stroke="#1e1e1e" stroke-width="1.3" fill="none"/>
+  <path d="M 157 106 H 420" stroke="#1e1e1e" stroke-width="1.3" fill="none"/>
+  <path d="M 157 106 V 118" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 420 106 V 118" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="118" width="235" height="52" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="40" y="118" width="235" height="4" rx="2" fill="#F0B58B"/>
+  <text x="54" y="138" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.8" fill="#1F2A3A">常规：进统一队列</text>
+  <text x="54" y="154" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#566270">等当前这一轮跑完再执行</text>
+
+  <rect x="300" y="118" width="240" height="52" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="300" y="118" width="240" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="314" y="138" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.8" fill="#1F2A3A">immediate 快车道</text>
+  <text x="314" y="154" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#566270">模型忙也能跑，结果走 notification</text>
+
+  <path d="M 157 170 V 181" stroke="#1e1e1e" stroke-width="1.3" fill="none"/>
+  <path d="M 420 170 V 181" stroke="#1e1e1e" stroke-width="1.3" fill="none"/>
+  <path d="M 157 181 H 420" stroke="#1e1e1e" stroke-width="1.3" fill="none"/>
+  <path d="M 290 181 V 206" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="208" width="500" height="64" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="40" y="208" width="500" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="54" y="229" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">② 三道筛（getCommands 每次调用都重跑，不缓存）</text>
+  <text x="54" y="246" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#566270">availability 谁配用　·　isEnabled() 现在开没开　·　isHidden 露不露脸</text>
+  <text x="54" y="261" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#8A6D3B">缓存的是「加载」（按 cwd），不是「可见性」——/login 改完立刻生效</text>
+
+  <path d="M 290 272 V 296" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <text x="54" y="312" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">③ 按形态分派（local 与 local-jsx 都是懒加载，用到才 import）</text>
+
+  <rect x="40" y="322" width="152" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="52" y="340" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">prompt</text>
+  <text x="52" y="356" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">getPromptForCommand()</text>
+  <text x="52" y="370" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">→ ContentBlockParam 数组</text>
+  <text x="52" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#8A6D3B">展开进对话</text>
+
+  <rect x="204" y="322" width="152" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="216" y="340" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">local</text>
+  <text x="216" y="356" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">load().call(args, ctx)</text>
+  <text x="216" y="370" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">→ text / compact / skip</text>
+  <text x="216" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#8A6D3B">不产生对话内容</text>
+
+  <rect x="368" y="322" width="172" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="380" y="340" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">local-jsx</text>
+  <text x="380" y="356" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">渲染一块 Ink UI</text>
+  <text x="380" y="370" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">onDone(display, shouldQuery,</text>
+  <text x="380" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">metaMessages)</text>
+
+  <path d="M 290 388 V 408" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="410" width="500" height="54" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="40" y="410" width="500" height="4" rx="2" fill="#F0B58B"/>
+  <text x="54" y="430" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">④ 结果落地</text>
+  <text x="54" y="447" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#566270">text → 提示；compact → 直接替换会话状态；skip → 静默；shouldQuery → 再触发一轮</text>
+
+  <!-- ============ 右：注册表 ============ -->
+  <rect x="570" y="48" width="280" height="238" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="570" y="48" width="280" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="586" y="70" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">注册表：从窄到宽合并</text>
+
+  <text x="586" y="92" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">1　bundledSkills　随包自带</text>
+  <text x="586" y="110" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">2　builtinPluginSkills　内置插件</text>
+  <text x="586" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">3　skillDirCommands　技能目录扫盘</text>
+  <text x="586" y="146" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">4　workflowCommands　kind: workflow</text>
+  <text x="586" y="164" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">5　pluginCommands　插件命令</text>
+  <text x="586" y="182" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">6　pluginSkills　插件技能</text>
+  <text x="586" y="200" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">7　COMMANDS()　手写内置表</text>
+
+  <path d="M 586 210 H 840" stroke="#1e1e1e" stroke-width="1.0" stroke-dasharray="4 3" fill="none"/>
+  <text x="586" y="228" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#8A6D3B">动态技能（模型碰文件时才发现）</text>
+  <text x="586" y="242" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#8A6D3B">插在 6 与 7 之间，同名不覆盖</text>
+  <text x="586" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#566270">前到者胜：同名的窄来源优先于内置</text>
+  <text x="586" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#566270">COMMANDS() 在 src/commands.ts 静态 import</text>
+
+  <rect x="570" y="300" width="280" height="126" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="570" y="300" width="280" height="4" rx="2" fill="#F0B58B"/>
+  <text x="586" y="322" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">两个易错点</text>
+  <text x="586" y="342" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">① 清内层缓存对外层是 no-op</text>
+  <text x="594" y="356" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">外层 memoize 直接返回旧值，到不了内层</text>
+  <text x="586" y="374" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">② local / local-jsx 都是 load()</text>
+  <text x="594" y="388" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">Playwright、云 SDK 不进启动路径</text>
+  <text x="586" y="406" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#8A6D3B">immediate 只对 local-jsx 生效</text>
+  <text x="586" y="418" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#8A6D3B">且仅在模型忙时走快车道</text>
+
+  <rect x="570" y="438" width="280" height="54" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="570" y="438" width="280" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="586" y="458" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.8" fill="#1F2A3A">命令 = skill 的另一个入口</text>
+  <text x="586" y="474" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">同一个 Command，只是 loadedFrom 不同</text>
+
+  <!-- ============ 底部纪律 ============ -->
+  <path d="M 40 490 H 850" stroke="#1e1e1e" stroke-width="1.0" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="512" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：三种形态决定「命令能不能产生对话内容」，不是执行快慢之分。</text>
+  <text x="40" y="532" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：合并顺序就是优先级，同名的窄来源盖过内置表。</text>
+  <text x="40" y="552" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：缓存边界在「加载」，可见性永远现算——否则 /login 之后列表不刷新。</text>
+  <text x="40" y="576" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.9.6 源码绘制：src/types/command.ts · src/commands.ts · src/utils/handlePromptSubmit.ts</text>
+</svg>

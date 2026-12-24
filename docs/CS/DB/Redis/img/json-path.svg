@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1109" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1126" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="620" fill="#FCFBF6"/>
+  <rect width="1000" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">8.12 的 JSONPath 方言</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">pest 文法实现：段类型 × 过滤器表达式，顶层本身是一条算术表达式</text>
+  <rect x="45" y="88" width="290" height="78" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="131.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">字段 .a / ["a"]</text>
+  <text x="190.0" y="148.0" font-size="9.0" fill="#6C7A88" text-anchor="middle">名字可含符号集</text>
+  <rect x="355" y="88" width="290" height="78" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500.0" y="131.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">通配 .* / [*]</text>
+  <text x="500.0" y="148.0" font-size="9.0" fill="#6C7A88" text-anchor="middle">取全部成员与元素</text>
+  <rect x="665" y="88" width="290" height="78" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="131.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">递归下降 ..a</text>
+  <text x="810.0" y="148.0" font-size="9.0" fill="#6C7A88" text-anchor="middle">遍历全部后代</text>
+  <rect x="45" y="182" width="290" height="78" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="225.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">切片 [0:5:2]</text>
+  <text x="190.0" y="242.0" font-size="9.0" fill="#6C7A88" text-anchor="middle">start:end:step</text>
+  <rect x="355" y="182" width="290" height="78" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500.0" y="225.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">多下标 [1,3]</text>
+  <text x="500.0" y="242.0" font-size="9.0" fill="#6C7A88" text-anchor="middle">并集，可不连续</text>
+  <rect x="665" y="182" width="290" height="78" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="225.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">过滤 [?expr]</text>
+  <text x="810.0" y="242.0" font-size="9.0" fill="#6C7A88" text-anchor="middle">@ 当前 / $ 根</text>
+  <rect x="45" y="286" width="910" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="55" y="301" font-size="10.5" fill="#D9822B" font-weight="700">过滤器表达式 [? ... ]</text>
+  <rect x="62" y="312" width="208" height="128" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="166.0" y="333" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">比较 / 正则</text>
+  <text x="166.0" y="356" font-size="9.2" fill="#495057" text-anchor="middle">== != &lt; &lt;= &gt; &gt;=</text>
+  <text x="166.0" y="376" font-size="9.2" fill="#495057" text-anchor="middle">=~ 正则</text>
+  <rect x="280" y="312" width="208" height="128" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="384.0" y="333" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">集合关系</text>
+  <text x="384.0" y="356" font-size="9.2" fill="#495057" text-anchor="middle">in / nin</text>
+  <text x="384.0" y="376" font-size="9.2" fill="#495057" text-anchor="middle">subsetof / anyof / noneof</text>
+  <rect x="498" y="312" width="208" height="128" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="602.0" y="333" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">算术 / 函数</text>
+  <text x="602.0" y="356" font-size="9.2" fill="#495057" text-anchor="middle">+ - * / %（要带空格）</text>
+  <text x="602.0" y="376" font-size="9.2" fill="#495057" text-anchor="middle">length() match() .keys() ~</text>
+  <rect x="716" y="312" width="208" height="128" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="333" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">逻辑</text>
+  <text x="820.0" y="356" font-size="9.2" fill="#495057" text-anchor="middle">&amp;&amp; || !</text>
+  <text x="820.0" y="376" font-size="9.2" fill="#495057" text-anchor="middle">! 结合更紧</text>
+  <rect x="45" y="472" width="910" height="62" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="55" y="487" font-size="10.5" fill="#D9822B" font-weight="700">三处静默失效</text>
+  <text x="62" y="502" font-size="9.6" fill="#495057">@.a+1 是字段名 a+1，加法必须写成 @.a + 1；$in / @size 不再解析成字段，要用 $.in；WHITESPACE 只认空格</text>
+  <text x="62" y="520" font-size="9.6" fill="#6C7A88">另：嵌套深度上限 128（MAX_DEPTH），超了报错而非截断</text>
+</svg>

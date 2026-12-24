@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!IMPORTANT]
-> 版本基线 **Redis 8.10.2**。本页聚焦两件事：**IO 线程**（网络读写，主线程之外的 `io-threads`）与**惰性释放**（`bio.c` 的 lazy-free worker + `lazyfree.c`）。
+> 版本基线 **Redis 8.12.2**。本页聚焦两件事：**IO 线程**（网络读写，主线程之外的 `io-threads`）与**惰性释放**（`bio.c` 的 lazy-free worker + `lazyfree.c`）。
 > 子进程模型与后台线程 worker 的划分见 [Concurrency.md](/docs/CS/DB/Redis/Concurrency.md)，本页不重复。
 >
 > ⚠️ 下文 `struct bio_job` / `BIO_NUM_OPS 3` 的代码片段是 **Redis 6.x 形态**，仅作演进对照；8.10.2 已改为 `bio_worker_t`（3 个 worker）+ `bio_job_type_t`（7 种 job）的双枚举结构，`bio_job` 被 `bio_job_hdr_t` 取代。8.10.2 的真实定义见本页 [Background Jobs](#background-jobs) 开头的 `bio.h` 片段，完整辨析见 [Concurrency.md](/docs/CS/DB/Redis/Concurrency.md)。
@@ -41,7 +41,20 @@ Multi I/O
 5. 主线程阻塞等待 IO 线程将指令执行结果回写回 `socket`完毕；
 6. 主线程清空全局队列，等待客户端后续的请求
 
-![](https://mmbiz.qpic.cn/mmbiz_png/EoJib2tNvVtficyIzKOicibvLa33THndmjqmSibCy8KnXf0ZE3WRyWAfCUSgicDfaictMhgySliaQ7f4nvfqdecoNKJX6A/640?wx_fmt=png&tp=webp&wxfrom=5&wx_lazy=1&wx_co=1)
+![](img/io-threads.svg)
+
+> [!NOTE]
+> 上图是 **8.12 的实际模型**：IO 线程按 client 绑定到自己的 event loop，读 socket、解析命令都在 IO 线程完成，需要执行命令的 client 被交回主线程；主线程执行完再把回复交回去 flush。上面 1~6 步的"主线程阻塞等待 IO 线程读完"是 **6.x ~ 7.x 的形态**（`io-threads-do-reads` 时代），8.12 已不再走那条路径——该配置项本身也进了 `deprecated_configs`，写了不生效。
+>
+> 这一点直接影响容量判断：旧模型里 IO 线程数增加只影响读写阶段；新模型里连接是"归属"某个 IO 线程的，所以**连接分布是否均匀**也会影响吞吐（单个 IO 线程上的连接过多会成为瓶颈）。
+
+**线程与配置**：
+
+- `io-threads N` 中的 N **包含主线程**，实际 IO 线程是 `N-1`；默认 `1`（即不开），范围 1~128。
+- 它是 `IMMUTABLE_CONFIG`，**不能 `CONFIG SET` 热改**，只能改配置文件重启。
+- 线程总数 ≈ `1 + (N-1) + 3(bio) + jemalloc 自身线程`，再加一个按需 fork 的子进程。按这个数规划 CPU 核数，而不是按 `io-threads` 的数字。
+- 命令仍然是主线程串行执行——IO 线程只分担「收发字节与解析」和部分客户端处理，不会让单条命令变快。
+
 ## IO Threads
 
 
@@ -56,7 +69,11 @@ io-threads 线程配置，redis.conf 配置文件默认是不开放的，默认�
 默认 开启多线程 IO 后，经过统计线程共有 7 个，子进程有 1 个。理论上 CPU 的核心最少得 8 个, Redis 跑起来才能发挥最佳性能。
 Redis 默认使用自带的第三方内存库：jemalloc，它也会创建线程
 
-IO 线程默认不开放 读 操作，因为 Redis 作为数据缓存服务，一般它读入数据量是非常小的，写出数据量却非常大。
+### 读要不要放进 IO 线程
+
+8.12 之前这件事由 `io-threads-do-reads` 控制，默认 `no`：Redis 作为缓存，读请求的数据量小、写回复的数据量大，先把"写出去"分给 IO 线程收益更明显。
+
+8.12 起该开关不再生效（已列入 `deprecated_configs`），读写统一走按 client 绑定的新模型，没有"只开写不开读"这一档了。**注意**：网上大量资料仍按 6.x 讲这一节，看到"IO 线程默认不做读"要知道它对应的是旧版本。
 
 
 ```
@@ -447,7 +464,7 @@ size_t lazyfreeGetFreeEffort(robj *key, robj *obj, int dbid) {
 ```
 
 > [!NOTE]
-> `OBJ_ENCODING_SKIPLIST` 这一支在 8.10.2 **仍然存在**（大 zset 依旧用 skiplist），判断没有失效。小 zset 已改用 `OBJ_ENCODING_LISTPACK`，不匹配任何分支而落到 `return 1`——视为单次分配、不值得异步释放。8.10.2 还新增了 `OBJ_HASH` + `OBJ_ENCODING_TMPL_ARRAY` 与 `OBJ_ARRAY` 两个分支。
+> zset 在 8.12.2 有两条惰性释放分支：`OBJ_ENCODING_BTREE` 直接回 `zsetLength(obj)`，`OBJ_ENCODING_SKIPLIST` 回 `zs->zsl->length`（后者只可能出现在聚合中间态）。小 zset 是 `OBJ_ENCODING_LISTPACK`，不匹配任何分支而落到 `return 1`——视为单次分配、不值得异步释放。另外还有 `OBJ_HASH` + `OBJ_ENCODING_TMPL_ARRAY` 与 `OBJ_ARRAY` 两条分支。
 
 下面两个片段是 6.x 时代的演进对照：8.10.2 已没有 `dbAsyncDelete()`，`freeObjAsync()` 签名变为 `(robj *key, robj *obj, int dbid)`，module 键改用 `moduleGetFreeEffort(key, obj, dbid)`。
 

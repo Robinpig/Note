@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="566" viewBox="0 0 980 566" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="980" height="566" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="980" height="566" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="980" height="566" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">两条观测面 · Actuator HTTP 与 QoS 命令</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">同一套命令实现，两个入口；HTTP 侧受白名单约束，telnet 侧受 QosCheck 约束</text>
+  <g filter="url(#rough)"><rect x="30" y="92" width="420" height="356" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="92" width="5" height="356" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="50" y="122" font-size="14" fill="#33302B" text-anchor="start" font-weight="bold">HTTP · Spring Actuator</text>
+  <text x="50" y="144" font-size="9.5" fill="#7A7264" text-anchor="start">/actuator 前缀，需 management.endpoints.web.exposure.include</text>
+  <g filter="url(#rough)"><rect x="50" y="162" width="380" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="162" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="68" y="184" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">dubboservices / dubboreferences</text>
+  <text x="68" y="202" font-size="9.5" fill="#7A7264" text-anchor="start">已暴露 / 已引用服务的元数据</text>
+  <g filter="url(#rough)"><rect x="50" y="218" width="380" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="218" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="68" y="240" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">dubboconfigs / dubboproperties</text>
+  <text x="68" y="258" font-size="9.5" fill="#7A7264" text-anchor="start">生效配置与 ModelEnvironment 快照</text>
+  <g filter="url(#rough)"><rect x="50" y="274" width="380" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="274" width="4" height="52" rx="2" fill="#8C4A5B" stroke="none"/></g>
+  <text x="68" y="296" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">dubbo/{command}</text>
+  <text x="68" y="314" font-size="9.5" fill="#7A7264" text-anchor="start">转发到 QoS 命令执行器（只读）</text>
+  <g filter="url(#rough)"><rect x="50" y="330" width="380" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="330" width="4" height="52" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="68" y="352" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">dubboshutdown</text>
+  <text x="68" y="370" font-size="9.5" fill="#7A7264" text-anchor="start">唯一写操作：只清 Service/Reference</text>
+  <g filter="url(#rough)"><rect x="50" y="386" width="380" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="386" width="4" height="52" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="68" y="408" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">health</text>
+  <text x="68" y="426" font-size="9.5" fill="#7A7264" text-anchor="start">StatusChecker → UP / DOWN / UNKNOWN</text>
+  <g filter="url(#rough)"><rect x="560" y="92" width="390" height="356" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="560" y="92" width="5" height="356" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="580" y="122" font-size="14" fill="#33302B" text-anchor="start" font-weight="bold">telnet · QoS 22222</text>
+  <text x="580" y="144" font-size="9.5" fill="#7A7264" text-anchor="start">dubbo.application.qos-enable，默认端口 22222</text>
+  <g filter="url(#rough)"><rect x="580" y="162" width="350" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="580" y="162" width="4" height="52" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="598" y="184" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">ls / ps / count</text>
+  <text x="598" y="202" font-size="9.5" fill="#7A7264" text-anchor="start">服务与调用统计</text>
+  <g filter="url(#rough)"><rect x="580" y="218" width="350" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="580" y="218" width="4" height="52" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="598" y="240" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">metrics_default / metrics_prometheus</text>
+  <text x="598" y="258" font-size="9.5" fill="#7A7264" text-anchor="start">指标输出（见 Metrics 页）</text>
+  <g filter="url(#rough)"><rect x="580" y="274" width="350" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="580" y="274" width="4" height="52" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="598" y="296" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">ready / startup / live</text>
+  <text x="598" y="314" font-size="9.5" fill="#7A7264" text-anchor="start">探针命令：200 或 503</text>
+  <g filter="url(#rough)"><rect x="580" y="330" width="350" height="52" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="580" y="330" width="4" height="52" rx="2" fill="#8C4A5B" stroke="none"/></g>
+  <text x="598" y="352" font-size="11.5" fill="#33302B" text-anchor="start" font-weight="bold">offline / online / shutdown</text>
+  <text x="598" y="370" font-size="9.5" fill="#7A7264" text-anchor="start">治理与停机（需权限）</text>
+  <g filter="url(#rough)"><rect x="466" y="244" width="80" height="92" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <text x="506" y="282" font-size="11" fill="#3F7A57" text-anchor="middle" font-weight="bold">命令</text>
+  <text x="506" y="300" font-size="11" fill="#3F7A57" text-anchor="middle" font-weight="bold">实现</text>
+  <text x="506" y="320" font-size="9" fill="#3F7A57" text-anchor="middle">同一套</text>
+  <g filter="url(#rough)"><line x1="452" y1="290" x2="464" y2="290" stroke="#3F7A57" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="457,285 457,295 464,290" fill="#3F7A57" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="548" y1="290" x2="558" y2="290" stroke="#3F7A57" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="551,285 551,295 558,290" fill="#3F7A57" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="456" width="920" height="26" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="456" width="5" height="26" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="48" y="473.0" font-size="12" fill="#33302B" text-anchor="start">默认放行（dubbo-endpoints-default.properties）：management.endpoint.dubbo.enabled=true，ready / startup / live 三条探针打开。</text>
+  <g filter="url(#rough)"><rect x="30" y="488" width="920" height="26" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="488" width="5" height="26" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="48" y="505.0" font-size="12" fill="#33302B" text-anchor="start">其余命令必须逐条打开 management.endpoint.dubbo.&lt;cmd&gt;.enabled=true，否则返回 Invalid command or not enabled。</text>
+  <g filter="url(#rough)"><rect x="30" y="520" width="920" height="28" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="520" width="5" height="28" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="48" y="538.0" font-size="12" fill="#33302B" text-anchor="start">易混点：dubboshutdown 只销毁消费端引用并返回规模快照；ServiceBean.destroy() 是空实现，服务导出不会被撤销，也不等于 /actuator/shutdown。</text>
+</svg>

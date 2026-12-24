@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="560" fill="#ffffff"/>
+
+  <!-- 写者 -->
+  <rect x="30" y="56" width="250" height="250" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="56" width="250" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="80" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">CLI 进程：三个写者</text>
+
+  <rect x="46" y="94" width="218" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">sessionStorage.ts</text>
+  <text x="58" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">追加式写 transcript</text>
+  <text x="58" y="144" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">一条消息一行</text>
+
+  <rect x="46" y="164" width="218" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="184" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">history.ts</text>
+  <text x="58" y="200" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">只记用户输入过的 prompt</text>
+  <text x="58" y="214" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">给上下键补全用</text>
+
+  <rect x="46" y="234" width="218" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="254" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">memdir</text>
+  <text x="58" y="270" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">auto memory 写 MEMORY.md</text>
+  <text x="58" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#8A6D3B">与 transcript 完全是两套</text>
+
+  <!-- 磁盘 -->
+  <rect x="306" y="56" width="260" height="250" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="306" y="56" width="260" height="4" rx="2" fill="#F0B58B"/>
+  <text x="322" y="80" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">磁盘　~/.claude</text>
+
+  <rect x="322" y="94" width="228" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="334" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">projects/&lt;cwd&gt;/&lt;id&gt;.jsonl</text>
+  <text x="334" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">一个会话一个文件</text>
+  <text x="334" y="144" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">append-only，不改旧行</text>
+
+  <rect x="322" y="164" width="228" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="334" y="184" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">history.jsonl</text>
+  <text x="334" y="200" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">跨会话的 prompt 历史</text>
+  <text x="334" y="214" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">全局一份</text>
+
+  <rect x="322" y="234" width="228" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="334" y="254" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">memory/MEMORY.md</text>
+  <text x="334" y="270" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">记忆目录的索引</text>
+  <text x="334" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">按 git 分桶</text>
+
+  <path d="M 264 122 H 318" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 264 192 H 318" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 264 262 H 318" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 服务端 -->
+  <rect x="602" y="56" width="248" height="250" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="602" y="56" width="248" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="618" y="80" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">桌面 sidecar server</text>
+
+  <rect x="618" y="94" width="216" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="630" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">localIndex（SQLite）</text>
+  <text x="630" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">project + reduce 出索引</text>
+  <text x="630" y="144" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">给列表与搜索用</text>
+
+  <rect x="618" y="164" width="216" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="630" y="184" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">sessionService.ts</text>
+  <text x="630" y="200" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">list / search / 分页读</text>
+  <text x="630" y="214" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">readBoundedHistoryPage</text>
+
+  <rect x="618" y="234" width="216" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="630" y="254" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">AppState（内存）</text>
+  <text x="630" y="270" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">loadConversationForResume</text>
+  <text x="630" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#8A6D3B">重启即丢，靠 jsonl 重建</text>
+
+  <path d="M 566 122 H 598" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 566 262 H 598" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <path d="M 734 150 V 160" stroke="#1e1e1e" stroke-width="1.1" fill="none" marker-end="url(#arrow)"/>
+
+  <text x="306" y="332" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#8A6D3B">索引是派生数据：jsonl 才是真相，SQLite 删了可以重建</text>
+
+  <path d="M 40 364 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="388" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：三个写者写三种文件，互不覆盖 —— transcript 不是 prompt history，也不是记忆。</text>
+  <text x="40" y="412" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：只有 jsonl 是 append-only 的真相源；SQLite 索引与 AppState 都可丢、可重建。</text>
+  <text x="40" y="436" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：resume 走的是「读 jsonl → 重建内存状态」，不是「读 SQLite 恢复会话」。</text>
+  <text x="40" y="468" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.7.7 分册结论整理：sessionStorage.ts · history.ts · memdir · sessionService.ts · localIndex</text>
+</svg>

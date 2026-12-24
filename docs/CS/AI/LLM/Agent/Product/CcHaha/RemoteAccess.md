@@ -651,6 +651,105 @@ const QUICK_URL = /https:\/\/(?!api\.)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.tryc
 离开家或办公室后，使用 **Cloudflare** 连接这台电脑。桌面端自动运行连接程序，手机 App 和浏览器都不需要另外安装 VPN。手机请求经过 Cloudflare，再到达 cc-haha 的独立受限网关；配对、访问授权和任务执行仍由你的电脑处理。
 ```
 
+## Remote Session Bridge (v0.9.6)
+
+上一节的 Cloudflare 隧道解决「浏览器怎么够到本地 desktop server」。另有两块运输层代码 v0.7.7 的分册没写：`src/bridge/`（33 文件 / 12,797 行）与 `src/server/p2p/`（3 / 809）。两者方向相反——
+
+| | `src/bridge/` | `src/server/p2p/` |
+| :--- | :--- | :--- |
+| 解决什么 | 本地 REPL 会话挂到云端，远端可看可接管 | 手机 ↔ 桌面 WebRTC 直连，数据不过云端 |
+| 谁发起 | 本地 CLI 主动注册 | 手机发 offer，桌面应答 |
+| 依赖 | OAuth + 服务端 session-ingress | 既有 Cloudflare 网关 + 本机 Electron |
+| 是否自建服务器 | 否 | **否**（头注释：Brokers … without any server of our own） |
+
+### 两条实现路径
+
+`bridgeMain.ts`（2,999 行）跑的是 **env-based** 路径：走 Environments API 的完整生命周期——register、poll 领取工作、ack、为每个会话 spawn 一个独立 agent worktree（`createAgentWorktree` / `removeAgentWorktree`）、heartbeat、stop/deregister，外加 poll 间隔配置（`pollConfig.ts`）与容量唤醒（`capacityWake.ts`）。
+
+`remoteBridgeCore.ts`（1,008 行）是 **env-less** 路径，头注释把步骤列成五条：
+
+```
+ *   1. POST /v1/code/sessions              (OAuth, no env_id)  → session.id
+ *   2. POST /v1/code/sessions/{id}/bridge  (OAuth)             → {worker_jwt, expires_in, api_base_url, worker_epoch}
+ *      Each /bridge call bumps epoch — it IS the register. No separate /worker/register.
+ *   3. createV2ReplTransport(worker_jwt, worker_epoch)         → SSE + CCRClient
+ *   4. createTokenRefreshScheduler                             → proactive /bridge re-call (new JWT + new epoch)
+ *   5. 401 on SSE → rebuild transport with fresh /bridge credentials (same seq-num)
+```
+
+关键设计是**注册动作被折叠进一次换取凭证**：每次 `POST /bridge` 都抬 `worker_epoch`，于是「注册」不再是一次独立调用——没有 register/poll/ack/stop/heartbeat/deregister 那一串。
+
+头注释解释了为什么以前做不到：「The Environments API historically existed because CCR's `/worker/*` endpoints required a `session_id`+`role=worker` JWT that only the work-dispatch layer could mint.」服务端补了 `/bridge` 这个 OAuth→worker_jwt 的直接兑换端点之后，Env 层对 REPL 会话就成了可选项。
+
+两个约束：由 GrowthBook 开关 `tengu_bridge_repl_v2` 控制（`initReplBridge.ts`），且**只给 REPL**——daemon 与 print 模式仍走 env-based。
+
+### 断线恢复的三个细节
+
+- **主动刷新**：`createTokenRefreshScheduler` 在过期前重调 `/bridge`，拿到新 JWT 与新 epoch，不是等到 401 才动。
+- **重建保持序号**：401 后重建 transport 时沿用同一个 `seq-num`，否则对端会认为中间丢了消息。
+- **错误分类**：`isExpiredErrorType` 与 `isSuppressible403` 分开判——过期该刷新，可抑制的 403 不该刷屏报错。会话 ID 还要过 `toCompatSessionId` / `toInfraSessionId` 双轨转换，`validateBridgeId` 拦非法 ID。
+
+## P2P Direct (v0.9.6)
+
+`server/p2p/broker.ts` 的头注释是整个机制的提要：
+
+```
+ * The phone sends its offer through the existing Cloudflare gateway (device
+ * authenticated); the broker relays it to the WebRTC endpoint Electron runs in
+ * a hidden window (connected over a loopback WebSocket with its own endpoint token) and
+ * returns the answer. Once the data channels open, every frame between them
+ * crosses this broker, and each peer's multiplexer feeds the gateway.
+```
+
+三件事值得单独说：
+
+**一、没有中转服务器。** offer/answer 借用已有的 Cloudflare 网关换手，数据通道建起来之后走 WebRTC 直连。信令线只有两类：控制行 `#` + JSON（`offer` / `answer` / `candidates` / `state` / `flow` / `close`），数据行 `<peerId>|<ctl|bulk>|<frame>`。
+
+**二、鉴权只在一处。** `mux.ts` 头注释写得很清楚：「turns data-channel frames back into the same HTTP requests and WebSocket connections the Cloudflare tunnel delivers, and hands them to the same gateway entry point. Device auth, Origin, the route allowlist and rate limits therefore run in exactly one place; the only thing P2P changes is the socket underneath.」——P2P 换的是 socket，不是鉴权路径。这条对安全评审很重要：新增一条传输通道，没有新增一套鉴权。
+
+**三、ctl 与 bulk 分两条通道。** `protocol.ts`：「`ctl` carries socket streams, pings and resets; `bulk` carries HTTP. Keeping them on separate channels stops a large history page or image from delaying live session events.」一条大消息不会堵住实时事件，这是给 SCTP 单流队头阻塞打的补丁。
+
+限额与帧格式：
+
+```typescript
+export const P2P_CHUNK = 16 * 1024            // 单帧载荷
+export const P2P_FRAME_LIMIT = 64 * 1024      // 整帧（含 header）
+export const P2P_SOCKET_MESSAGE_LIMIT = 1024 * 1024   // 与网关同口径
+export const P2P_REQUEST_BODY_LIMIT = 16 * 1024 * 1024
+```
+
+```typescript
+export const P2P_LIMITS = {
+  peersPerDevice: 2,
+  peers: 16,
+  idleMs: 10 * 60_000,
+  answerMs: 4000,
+  candidatePollMs: 3000,
+  sdpBytes: 16 * 1024,
+  candidates: 32,
+  candidateBytes: 512,
+```
+
+### 帧头被当成不可信输入
+
+`protocol.test.ts` 的拒绝用例是一份安全清单，说明「对端设备已认证」不等于「帧可信」：
+
+| 拒绝的输入 | 防的是什么 |
+| :--- | :--- |
+| `//evil.example/ws` 这类 absolute-form path | 路径逃逸到外部主机 |
+| header 里带 `\r\n` | 请求头注入 |
+| header 值含 NUL、控制字符 | 解析歧义 |
+| header 值超出 Latin-1（如中文文件名） | 编码走私 |
+| 零 stream id、`CONNECT` 方法、超长帧 | 协议滥用 |
+
+<div style="text-align: center;">
+
+![P2P 握手与双通道](./img/cchaha-p2p-handshake.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 手机与桌面的 P2P 建链：信令只借 Cloudflare 网关换一次 offer/answer，数据通道建好后帧直连；右侧是两条通道的分工与限额，底部三条是这套设计最容易被误读的地方。</p>
+
 ## Security Boundary
 
 - **H5 不暴露**：内嵌终端、桌面工作区、原生「打开方式」、Computer Use 授权、桌面宠物；provider 网页登录 / 配置导入 / 桌面专用管理也只在桌面完成。终端未开放因其由 Electron 管理，需单独的连接恢复 / 设备授权 / 撤销。

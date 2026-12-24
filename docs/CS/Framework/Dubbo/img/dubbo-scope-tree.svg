@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="728" viewBox="0 0 940 728" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="728" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="728" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="728" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">ScopeModel · 一条类型链，一棵实例树</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">上半是类之间的关系（三个模型类都继承 ScopeModel，ScopeModel 实现 ExtensionAccessor），下半是运行期实例的持有关系</text>
+  <text x="30" y="100" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">① 类型链：三个模型类同源</text>
+  <g filter="url(#rough)"><rect x="90" y="116" width="220" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="90" y="116" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="200.0" y="144.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">FrameworkModel</text>
+  <g filter="url(#rough)"><rect x="360" y="116" width="220" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="360" y="116" width="4" height="46" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="470.0" y="144.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ApplicationModel</text>
+  <g filter="url(#rough)"><rect x="630" y="116" width="220" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="630" y="116" width="4" height="46" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="740.0" y="144.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ModuleModel</text>
+  <g filter="url(#rough)"><rect x="90" y="198" width="760" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="90" y="198" width="4" height="46" rx="2" fill="#33302B" stroke="none"/></g>
+  <text x="470.0" y="219.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ScopeModel</text>
+  <text x="470.0" y="235.5" font-size="10.5" fill="#7A7264" text-anchor="middle">父类型：持 parent、ExtensionScope 与 ExtensionDirector</text>
+  <g filter="url(#rough)"><line x1="200" y1="162" x2="200" y2="194" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="195,187 205,187 200,194" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="470" y1="162" x2="470" y2="194" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="465,187 475,187 470,194" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="740" y1="162" x2="740" y2="194" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="735,187 745,187 740,194" fill="#2F6690" stroke="none"/></g>
+  <text x="494" y="180" font-size="10.5" fill="#7A7264" text-anchor="start">继承</text>
+  <g filter="url(#rough)"><rect x="380" y="276" width="180" height="44" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="380" y="276" width="4" height="44" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="470.0" y="296.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ExtensionAccessor</text>
+  <text x="470.0" y="312.5" font-size="10.5" fill="#7A7264" text-anchor="middle">扩展访问器接口</text>
+  <g filter="url(#rough)"><line x1="470" y1="244" x2="470" y2="272" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="465,265 475,265 470,272" fill="#2F6690" stroke="none"/></g>
+  <text x="486" y="260" font-size="10.5" fill="#7A7264" text-anchor="start">实现</text>
+  <text x="30" y="340" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">② 实例树：一个进程 → 若干应用 → 若干模块</text>
+  <g filter="url(#rough)"><rect x="360" y="356" width="220" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="360" y="356" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="470.0" y="377.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">FrameworkModel</text>
+  <text x="470.0" y="393.5" font-size="10.5" fill="#7A7264" text-anchor="middle">全进程一份</text>
+  <g filter="url(#rough)"><rect x="360" y="428" width="220" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="360" y="428" width="4" height="46" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="470.0" y="449.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ApplicationModel</text>
+  <text x="470.0" y="465.5" font-size="10.5" fill="#7A7264" text-anchor="middle">每应用一份</text>
+  <g filter="url(#rough)"><rect x="360" y="500" width="220" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="360" y="500" width="4" height="46" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="470.0" y="521.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ModuleModel</text>
+  <text x="470.0" y="537.5" font-size="10.5" fill="#7A7264" text-anchor="middle">每模块一份</text>
+  <g filter="url(#rough)"><line x1="470" y1="428" x2="470" y2="406" stroke="#A8741C" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="464,412 476,412 470,404" fill="#A8741C" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="470" y1="500" x2="470" y2="478" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="464,484 476,484 470,476" fill="#4A7C3F" stroke="none"/></g>
+  <text x="600" y="408" font-size="10.5" fill="#7A7264" text-anchor="start">1 : N（application.name）</text>
+  <text x="600" y="480" font-size="10.5" fill="#7A7264" text-anchor="start">1 : N（module.name）</text>
+  <text x="600" y="532" font-size="10.5" fill="#7A7264" text-anchor="start">销毁方向相反：先模块，后应用</text>
+  <g filter="url(#rough)"><rect x="30" y="604" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="604" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="632" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="654" font-size="11.5" fill="#4A4640" text-anchor="start">读法：上半回答「类型从哪来」，下半回答「实例归谁管」；查扩展时先看下半在哪一层，再看上半的 scope 值。</text>
+  <text x="52" y="676" font-size="11.5" fill="#4A4640" text-anchor="start">边界：ExtensionScope 只有 FRAMEWORK / APPLICATION / MODULE / CURRENT_MODULE 四个值，没有 GLOBAL。</text>
+  <text x="52" y="698" font-size="11.5" fill="#4A4640" text-anchor="start">打假：ModuleModel 不是部署形态，它是「一个模块一份」的实例容器，构造时就挂到 ApplicationModel 上。</text>
+</svg>

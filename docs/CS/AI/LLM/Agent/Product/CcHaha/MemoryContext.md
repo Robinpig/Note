@@ -333,60 +333,117 @@ if (subtype === 'memory_saved') {
 
 CLI/TUI 的 `/memory` 命令与桌面设置页是两套独立 UI，不共用 server API：它弹 `MemoryFileSelector`，用 `wx` 标志创建空文件（`EEXIST` 保留原内容），再交 `editFileInEditor` 按 `$VISUAL` / `$EDITOR` 打开。
 
+## Team Memory Sync
+
+前面几节讲的都是**个人记忆**：文件在本地，模型读写，磁盘是唯一权威。团队记忆是另一条链——同一份记忆按仓库共享给组织成员，**服务端成为权威**，本地只是副本。实现在 `src/services/teamMemorySync/`（5 文件 / 2,167 行）。
+
+### 作用域
+
+头注释一句话讲清了边界：
+
+```
+ * Team memory is scoped per-repo (identified by git remote hash) and shared
+ * across all authenticated org members.
+```
+
+作用域键是**git remote 的哈希**，不是本地路径。同一个仓库换目录克隆一份，仍然命中同一份团队记忆；换个仓库就看不到。路径与开关来自 `memdir/teamMemPaths.js` 的 `getTeamMemPath()` / `isTeamMemoryEnabled()` / `isTeamMemPath()`，正文里存的是相对团队记忆目录的路径（如 `MEMORY.md`、`patterns.md`）。
+
+### 接口契约
+
+```
+ *   GET  /api/claude_code/team_memory?repo={owner/repo}            → TeamMemoryData (includes entryChecksums)
+ *   GET  /api/claude_code/team_memory?repo={owner/repo}&view=hashes → metadata + entryChecksums only (no entry bodies)
+ *   PUT  /api/claude_code/team_memory?repo={owner/repo}            → upload entries (upsert semantics)
+ *   404 = no data exists yet
+```
+
+`view=hashes` 这一支是关键：**先只取指纹再决定传什么**。没有它，每次推送都要先把全量正文拉下来比对。
+
+### 三条同步语义
+
+| 方向 | 规则 | 后果 |
+| :--- | :--- | :--- |
+| 拉（pull） | 服务端内容覆盖本地，按 key 逐条判胜负 | 本地改动若没推上去，会被服务端版本盖掉 |
+| 推（push） | 只推「内容哈希 ≠ 服务端 checksum」的 key | 增量上传；未出现在 PUT 里的 key 保留 |
+| 删除 | **不传播** | 本地删文件不会删服务端，下次 pull 又长回来 |
+
+第三条是设计选择而非遗漏，头注释写得很直白：「File deletions do NOT propagate: deleting a local file won't remove it from the server, and the next pull will restore it locally.」对共享记忆来说这是保守但正确的默认——一个人的误删不该抹掉整个团队的积累。
+
+### 状态与两个防止回环的机制
+
+`SyncState` 是一个会话级可变对象，由 watcher 创建后传给所有同步函数，装两样东西：
+
+```typescript
+export type SyncState = {
+  /** Last known server checksum (ETag) for conditional requests. */
+  lastKnownChecksum: string | null
+  ...
+```
+
+- **ETag 条件请求**：拉取带 `If-None-Match`，服务端回 `304` 就直接 `{ success: true, notModified: true }`，不下载正文。
+- **逐 key 认为的服务端哈希**：从 `entryChecksums` 填充，push 拿它算 delta。少了这一层，「推完再拉」会把自己的写入当成别人的变更。
+
+还有一个隐式机制：**watcher 抑制**。push 会改本地文件，watcher 又会触发 push——抑制窗口让「写盘」不被误判为「用户编辑」。
+
+### 分批与上限
+
+```typescript
+const MAX_FILE_SIZE_BYTES = 250_000
+const MAX_PUT_BODY_BYTES = 200_000
+const MAX_RETRIES = 3
+const MAX_CONFLICT_RETRIES = 2
+```
+
+- 单条 250KB 是服务端默认上限，**客户端先预筛**，因为这种情况的结构化 413 学不到任何东西（就是一个文件太大）。
+- 200KB 是**网关**限制倒推的：网关对超过 ~256–512KB 的 PUT 直接返 HTML 413，根本到不了应用层；两者只能靠延迟区分（~750ms 网关 vs ~2.3s 应用）。所以 `batchDeltaByBytes` 把 delta 排序后贪心装进 200KB 一批，分批串行 PUT——upsert 语义保证这么拆是安全的。
+- 排序不是为了好看：注释说「确定性分批对 ETag 稳定有影响」，冲突重试时同一份 delta 必须切出同样的批次。
+- **条目数上限刻意不在客户端硬编码**：服务端按组织可调（`claude_code_team_memory_limits`），任何编译期常量都会漂移，只能从结构化 413 的 `extra_details.max_entries` 里学到之后再截断。
+
+### 密钥防线
+
+团队记忆的危险在于**写进去就等于发给所有协作者**，所以有两道闸，都在上传之前：
+
+1. `secretScanner.ts`（324 行）——客户端扫描，规则取自 gitleaks（MIT）的**高置信子集**，只保留有独特前缀、误报率近乎为零的规则，通用关键词上下文规则一律不收。头注释还标了 Go 正则到 JS 的不可移植点：`(?i)` 与 `(?-i:...)` 必须改写成显式字符类。
+2. `teamMemSecretGuard.ts`（44 行）——挂在 `FileWriteTool` / `FileEditTool` 的 `validateInput`，在**模型写文件那一刻**就拦住：写团队记忆路径且内容命中密钥 → 直接返回错误，写不进去。这比「上传时过滤」更早，也更难绕过。
+
+```typescript
+ * Callers can import and call this unconditionally — the internal
+ * feature('TEAMMEM') guard keeps it inert when the build flag is off.
+```
+
+### 认证
+
+必须 first-party OAuth：`isUsingOAuth()` 检查 `getClaudeAIOAuthTokens()`，请求带 `Authorization: Bearer` + `anthropic-beta: OAUTH_BETA_HEADER`，每次调用前先 `checkAndRefreshOAuthTokenIfNeeded()`。Base URL 可被 `TEAM_MEMORY_SYNC_URL` 覆盖，默认取 `getOauthConfig().BASE_API_URL`——**用 API Key 或三方网关的用户拿不到团队记忆**，这与 [Models](/docs/CS/AI/LLM/Agent/Product/CcHaha/Models.md) 里 `availability: ['claude-ai', 'console']` 那套身份判定是同一个思路。
+
+<div style="text-align: center;">
+
+![团队记忆同步](./img/cchaha-team-memory-sync.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 团队记忆的一次双向同步：左侧本地目录与 watcher，右侧服务端按 repo 作用域存一份；中间是四道闸——OAuth 身份、写盘时的密钥拦截、上传前的密钥扫描、200KB 分批；下方三个边界决定「谁赢、什么不传播、什么不用重传」。</p>
+
+### 与个人记忆的分界
+
+| | 个人 auto memory | 团队记忆 |
+| :--- | :--- | :--- |
+| 权威 | 本地磁盘 | 服务端（pull 覆盖本地） |
+| 作用域 | 项目目录 | git remote 哈希 |
+| 认证 | 不需要 | 必须 first-party OAuth |
+| 删除 | 就是删除 | 不传播，下次 pull 复原 |
+| 写入保护 | 无 | 密钥扫描 + 写盘拦截 |
+
 ## Lifecycle
 
-```dot
-digraph cc_haha_memory {
-    rankdir=LR;
-    node [shape=box, style=rounded];
+把前面各节串成一条时间线：开关决定目录可不可用，四条写入路径都落在同一份索引契约上，读取先只看索引、再挑不超过 5 条正文，服务端与桌面是同一份数据的另一张脸。
 
-    subgraph cluster_store {
-        label="存储与开关";
-        paths [label="getAutoMemPath\n~/.claude/projects/<git>/memory/"];
-        gate [label="isAutoMemoryEnabled\n优先级链"];
-        idx [label="MEMORY.md 索引\n≤200 行 / ≤25KB"];
-        types [label="四类 frontmatter\nuser/feedback/project/reference"];
-        paths -> idx;
-        gate -> paths;
-        types -> idx;
-    }
+<div style="text-align: center;">
 
-    subgraph cluster_write {
-        label="写入";
-        main [label="主 agent 直接写\n(提示词带指令)"];
-        stop [label="stopHooks\nfeature + flag 双门控"];
-        fork [label="extractMemories\nforked agent, maxTurns=5"];
-        mutual [label="hasMemoryWritesSince\n已写则跳过并前移游标"];
-        log [label="KAIROS 按日日志\n(构建期关闭)"];
-        team [label="TEAMMEM team/\n(构建期关闭)"];
-        main -> idx;
-        stop -> fork -> idx;
-        main -> mutual -> fork [style=dashed];
-        log -> idx [style=dashed];
-        team -> idx [style=dashed];
-    }
+![记忆生命周期全景](./img/cchaha-memory-lifecycle.svg)
 
-    subgraph cluster_read {
-        label="读取与召回";
-        inject [label="loadMemoryPrompt +\ngetMemoryFiles AutoMem"];
-        scan [label="scanMemoryFiles\nfrontmatter manifest"];
-        sel [label="findRelevantMemories\nSonnet 选 ≤5"];
-        age [label="memoryAge >1 天\n注入陈旧警告"];
-        model [label="模型输入"];
-        idx -> inject -> model;
-        idx -> scan -> sel -> age -> model;
-    }
+</div>
 
-    subgraph cluster_surface {
-        label="服务端与桌面";
-        api [label="handleMemoryApi\n乐观锁 + 原子写"];
-        ws [label="memory_saved WS\n仅元数据"];
-        ui [label="MemorySettings /\nmemory 命令"];
-        idx -> api -> ui;
-        api -> ws -> ui [style=dashed];
-    }
-}
-```
+<p style="text-align: center;">图 2. 记忆生命周期全景：①②写入与存储、③读取召回、④服务端与桌面四块，箭头是实际的数据流向——写入落在索引，读取再从索引出发，桌面与服务端看的仍是同一份文件。</p>
 
 ## Links
 
@@ -407,3 +464,7 @@ digraph cc_haha_memory {
 - [extractMemories.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/services/extractMemories/extractMemories.ts)
 - [memoryAge.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/memdir/memoryAge.ts)
 - [memory.ts server API](https://github.com/NanmiCoder/cc-haha/blob/main/src/server/api/memory.ts)
+- [teamMemorySync/index.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/services/teamMemorySync/index.ts)
+- [teamMemorySync/watcher.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/services/teamMemorySync/watcher.ts)
+- [teamMemorySync/secretScanner.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/services/teamMemorySync/secretScanner.ts)
+- [teamMemSecretGuard.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/services/teamMemorySync/teamMemSecretGuard.ts)

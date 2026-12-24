@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="690" viewBox="0 0 940 690" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="690" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="690" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="690" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Spring Boot 启动 · 四个阶段</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">顺序由 Spring 事件决定，不由 Dubbo 决定；容器刷新（ContextRefreshedEvent）是唯一的分界点</text>
+  <g filter="url(#rough)"><rect x="40" y="102" width="96" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="102" width="4" height="76" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="88.0" y="130.5" font-size="15" fill="#33302B" font-weight="bold" text-anchor="middle">①</text>
+  <text x="88.0" y="147.5" font-size="11" fill="#7A7264" text-anchor="middle">配置</text>
+  <text x="88.0" y="164.5" font-size="11" fill="#7A7264" text-anchor="middle">绑定</text>
+  <g filter="url(#rough)"><rect x="160" y="102" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="160" y="102" width="4" height="76" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="271.0" y="129.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">DubboContextPostProcessor</text>
+  <text x="271.0" y="145.25" font-size="9.5" fill="#7A7264" text-anchor="middle">BFPP 阶段执行</text>
+  <text x="271.0" y="160.75" font-size="9.5" fill="#7A7264" text-anchor="middle">把 dubbo.* 搬进快照</text>
+  <g filter="url(#rough)"><line x1="382" y1="140" x2="410" y2="140" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="403,135 403,145 410,140" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="410" y="102" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="410" y="102" width="4" height="76" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="521.0" y="129.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ConfigManager.loadConfigs*</text>
+  <text x="521.0" y="145.25" font-size="9.5" fill="#7A7264" text-anchor="middle">复数前缀按 id 建配置</text>
+  <text x="521.0" y="160.75" font-size="9.5" fill="#7A7264" text-anchor="middle">如 dubbo.protocols.x.*</text>
+  <g filter="url(#rough)"><line x1="632" y1="140" x2="660" y2="140" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="653,135 653,145 660,140" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="660" y="102" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="660" y="102" width="4" height="76" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="771.0" y="129.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ConfigManager</text>
+  <text x="771.0" y="145.25" font-size="9.5" fill="#7A7264" text-anchor="middle">七档优先级合并</text>
+  <text x="771.0" y="160.75" font-size="9.5" fill="#7A7264" text-anchor="middle">见 config 页</text>
+  <g filter="url(#rough)"><line x1="88" y1="178" x2="88" y2="210" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="83,203 93,203 88,210" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="210" width="96" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="210" width="4" height="76" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="88.0" y="238.5" font-size="15" fill="#33302B" font-weight="bold" text-anchor="middle">②</text>
+  <text x="88.0" y="255.5" font-size="11" fill="#7A7264" text-anchor="middle">Bean</text>
+  <text x="88.0" y="272.5" font-size="11" fill="#7A7264" text-anchor="middle">注册</text>
+  <g filter="url(#rough)"><rect x="160" y="210" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="160" y="210" width="4" height="76" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="271.0" y="237.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ServiceAnnotationPostProcessor</text>
+  <text x="271.0" y="253.25" font-size="9.5" fill="#7A7264" text-anchor="middle">scanServiceBeans()</text>
+  <text x="271.0" y="268.75" font-size="9.5" fill="#7A7264" text-anchor="middle">每个 @DubboService 一个 ServiceBean</text>
+  <g filter="url(#rough)"><line x1="382" y1="248" x2="410" y2="248" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="403,243 403,253 410,248" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="410" y="210" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="410" y="210" width="4" height="76" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="521.0" y="237.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ServiceBean</text>
+  <text x="521.0" y="253.25" font-size="9.5" fill="#7A7264" text-anchor="middle">只是 ServiceConfig</text>
+  <text x="521.0" y="268.75" font-size="9.5" fill="#7A7264" text-anchor="middle">的 Bean 载体，不监听事件</text>
+  <g filter="url(#rough)"><line x1="632" y1="248" x2="660" y2="248" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="653,243 653,253 660,248" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="660" y="210" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="660" y="210" width="4" height="76" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="771.0" y="237.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ReferenceAnnotationBeanPostProcessor</text>
+  <text x="771.0" y="253.25" font-size="9.5" fill="#7A7264" text-anchor="middle">扫 @DubboReference 注入点</text>
+  <text x="771.0" y="268.75" font-size="9.5" fill="#7A7264" text-anchor="middle">注册 ReferenceBean</text>
+  <g filter="url(#rough)"><line x1="88" y1="286" x2="88" y2="318" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="83,311 93,311 88,318" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="318" width="96" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="318" width="4" height="76" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="88.0" y="346.5" font-size="15" fill="#33302B" font-weight="bold" text-anchor="middle">③</text>
+  <text x="88.0" y="363.5" font-size="11" fill="#7A7264" text-anchor="middle">容器</text>
+  <text x="88.0" y="380.5" font-size="11" fill="#7A7264" text-anchor="middle">刷新</text>
+  <g filter="url(#rough)"><rect x="160" y="318" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="160" y="318" width="4" height="76" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="271.0" y="345.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ContextRefreshedEvent</text>
+  <text x="271.0" y="361.25" font-size="9.5" fill="#7A7264" text-anchor="middle">此时单例都已建好</text>
+  <text x="271.0" y="376.75" font-size="9.5" fill="#7A7264" text-anchor="middle">配置也绑定完了</text>
+  <g filter="url(#rough)"><line x1="382" y1="356" x2="410" y2="356" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="403,351 403,361 410,356" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="410" y="318" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="410" y="318" width="4" height="76" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="521.0" y="345.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">DubboDeployApplicationListener</text>
+  <text x="521.0" y="361.25" font-size="9.5" fill="#7A7264" text-anchor="middle">取 ModuleDeployer</text>
+  <text x="521.0" y="376.75" font-size="9.5" fill="#7A7264" text-anchor="middle">synchronized 单例锁再 start</text>
+  <g filter="url(#rough)"><line x1="632" y1="356" x2="660" y2="356" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="653,351 653,361 660,356" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="660" y="318" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="660" y="318" width="4" height="76" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="771.0" y="345.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">deployer.start()</text>
+  <text x="771.0" y="361.25" font-size="9.5" fill="#7A7264" text-anchor="middle">exportServices() 遍历</text>
+  <text x="771.0" y="376.75" font-size="9.5" fill="#7A7264" text-anchor="middle">configManager，不碰 ServiceBean</text>
+  <g filter="url(#rough)"><line x1="88" y1="394" x2="88" y2="426" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="83,419 93,419 88,426" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="426" width="96" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="426" width="4" height="76" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="88.0" y="454.5" font-size="15" fill="#33302B" font-weight="bold" text-anchor="middle">④</text>
+  <text x="88.0" y="471.5" font-size="11" fill="#7A7264" text-anchor="middle">引用</text>
+  <text x="88.0" y="488.5" font-size="11" fill="#7A7264" text-anchor="middle">服务</text>
+  <g filter="url(#rough)"><rect x="160" y="426" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="160" y="426" width="4" height="76" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="271.0" y="453.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">ReferenceBean.getObject()</text>
+  <text x="271.0" y="469.25" font-size="9.5" fill="#7A7264" text-anchor="middle">返回懒代理，不建连接</text>
+  <text x="271.0" y="484.75" font-size="9.5" fill="#7A7264" text-anchor="middle">真初始化在 prepare 后</text>
+  <g filter="url(#rough)"><line x1="382" y1="464" x2="410" y2="464" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="403,459 403,469 410,464" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="410" y="426" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="410" y="426" width="4" height="76" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="521.0" y="453.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">首次调用触发 init</text>
+  <text x="521.0" y="469.25" font-size="9.5" fill="#7A7264" text-anchor="middle">getCallProxy 才建引用</text>
+  <text x="521.0" y="484.75" font-size="9.5" fill="#7A7264" text-anchor="middle">订阅与 Invoker 链</text>
+  <g filter="url(#rough)"><line x1="632" y1="464" x2="660" y2="464" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="653,459 653,469 660,464" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="660" y="426" width="222" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="660" y="426" width="4" height="76" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="771.0" y="453.75" font-size="10.5" fill="#33302B" font-weight="bold" text-anchor="middle">订阅地址列表</text>
+  <text x="771.0" y="469.25" font-size="9.5" fill="#7A7264" text-anchor="middle">注册中心推送变更</text>
+  <text x="771.0" y="484.75" font-size="9.5" fill="#7A7264" text-anchor="middle">Directory 维护 Invoker</text>
+  <g filter="url(#rough)"><rect x="30" y="552" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="552" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="580" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="602" font-size="11.5" fill="#4A4640" text-anchor="start">读法：四行按 Spring 的真实事件顺序自上而下走，Dubbo 只是在这些事件上挂了监听器，没有自己排的启动队列。</text>
+  <text x="52" y="624" font-size="11.5" fill="#4A4640" text-anchor="start">边界：第 3 行只调 deployer.start()；遍历 ServiceBean、逐个 export() 的活在 DefaultModuleDeployer.exportServices() 里。</text>
+  <text x="52" y="646" font-size="11.5" fill="#4A4640" text-anchor="start">打假：DubboBootstrapApplicationListener 已 @Deprecated，只剩 2.7.x 的 takeover 兼容，不是主路径。</text>
+</svg>

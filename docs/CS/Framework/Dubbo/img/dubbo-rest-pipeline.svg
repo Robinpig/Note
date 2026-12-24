@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="760" viewBox="0 0 940 760" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="760" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="760" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="760" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">REST 请求的七站 · 从 HTTP 报文到 Invoker</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">REST 只是 triple 端口上的一层映射；映射做完之后就回到 Dubbo 的 Invoker 世界</text>
+  <g filter="url(#rough)"><rect x="30" y="112" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="112" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="137.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">HTTP/2 请求进端口</text>
+  <text x="310.0" y="153.5" font-size="10.5" fill="#7A7264" text-anchor="middle">与 tri、grpc 共用同一个 server</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="168" x2="310.0" y2="184" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,177 315.0,177 310.0,184" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="186" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="186" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="310.0" y="211.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">RestRequestHandlerMapping</text>
+  <text x="310.0" y="227.5" font-size="10.5" fill="#7A7264" text-anchor="middle">@Activate(order = -2000)，type = rest</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="242" x2="310.0" y2="258" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,251 315.0,251 310.0,258" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="260" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="260" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="285.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">RadixTree 查表</text>
+  <text x="310.0" y="301.5" font-size="10.5" fill="#7A7264" text-anchor="middle">路径 + method/params/headers/consumes/produces 条件</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="316" x2="310.0" y2="332" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,325 315.0,325 310.0,332" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="334" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="334" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="310.0" y="359.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">HandlerMeta → RequestHandler</text>
+  <text x="310.0" y="375.5" font-size="10.5" fill="#7A7264" text-anchor="middle">带上 Invoker、MethodDescriptor、MethodMetadata</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="390" x2="310.0" y2="406" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,399 315.0,399 310.0,406" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="408" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="408" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="433.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ArgumentResolver 绑定参数</text>
+  <text x="310.0" y="449.5" font-size="10.5" fill="#7A7264" text-anchor="middle">按 dialect 选：basic / spring / jaxrs / servlet</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="464" x2="310.0" y2="480" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,473 315.0,473 310.0,480" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="482" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="482" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="310.0" y="507.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">RestFilter 链</text>
+  <text x="310.0" y="523.5" font-size="10.5" fill="#7A7264" text-anchor="middle">doFilter(request, response, chain)</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="538" x2="310.0" y2="554" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,547 315.0,547 310.0,554" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="556" width="560" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="556" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="581.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Invoker.invoke</text>
+  <text x="310.0" y="597.5" font-size="10.5" fill="#7A7264" text-anchor="middle">之后就是普通 Dubbo 调用链</text>
+  <g filter="url(#rough)"><rect x="620" y="112" width="290" height="168" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="112" width="5" height="168" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="638" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">三个 dialect</text>
+  <text x="638" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">BASIC：Dubbo 自己的 @Mapping</text>
+  <text x="638" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">SPRING_MVC：@RequestMapping 一族</text>
+  <text x="638" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">JAXRS：javax.ws.rs 一族</text>
+  <text x="638" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">按 onClass 条件激活，不是配置切换</text>
+  <g filter="url(#rough)"><rect x="620" y="300" width="290" height="186" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="300" width="5" height="186" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="638" y="324" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">内容协商</text>
+  <text x="638" y="345" font-size="11.5" fill="#4A4640" text-anchor="start">响应类型：ContentNegotiator 决定</text>
+  <text x="638" y="364" font-size="11.5" fill="#4A4640" text-anchor="start">请求类型：按 content-type 选 decoder</text>
+  <text x="638" y="383" font-size="11.5" fill="#4A4640" text-anchor="start">都没给就回落 application/json</text>
+  <text x="638" y="402" font-size="11.5" fill="#4A4640" text-anchor="start">OPTIONS 单独处理，回 allow 头</text>
+  <g filter="url(#rough)"><rect x="620" y="506" width="290" height="168" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="506" width="5" height="168" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="638" y="530" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">查不到映射</text>
+  <text x="638" y="551" font-size="11.5" fill="#4A4640" text-anchor="start">lookup 返回 null → 不接管</text>
+  <text x="638" y="570" font-size="11.5" fill="#4A4640" text-anchor="start">交给其它 handler mapping（如 grpc）</text>
+  <text x="638" y="589" font-size="11.5" fill="#4A4640" text-anchor="start">全都不接管才是 404</text>
+  <g filter="url(#rough)"><rect x="30" y="644" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="644" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="672" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="694" font-size="11.5" fill="#4A4640" text-anchor="start">读法：前四站是「找到哪个方法」，后三站是「怎么调、怎么回」——两段的分界线是 HandlerMeta。</text>
+  <text x="52" y="716" font-size="11.5" fill="#4A4640" text-anchor="start">边界：REST 不参与序列化协商之外的事，Invoker 之后仍是 Filter→Cluster 那条链。</text>
+  <text x="52" y="738" font-size="11.5" fill="#4A4640" text-anchor="start">打假：rest2 与 tri 都是 TripleProtocol 子类，REST 不是另一套运行时。</text>
+</svg>

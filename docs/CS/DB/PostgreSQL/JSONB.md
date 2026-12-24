@@ -141,6 +141,14 @@ typedef uint32 JEntry;
 
 4.50 倍压缩率。注意 `jsonb` 的二进制在这份数据上**并不比文本小**（59543 vs 59539）——4000 个元素光 JEntry 就 16 KB，而文本形态每个元素只多两个引号和一个逗号。`jsonb` 省的不是空间，是访问路径。
 
+<div style="text-align: center;">
+
+![jsonb-on-disk-layout](./img/jsonb-on-disk-layout.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. jsonb-on-disk-layout：jsonb 的落盘布局。外层 varlena、容器头（28 位孩子数加 4 位标志）、连成一块的 JEntry 目录、之后才是内容区；对象的孩子数是键值对两倍且键在前值在后，所以取键是二分、取值是加偏移。下半部分解释每 32 个 JEntry 存一次绝对偏移的折中，以及一对字节账。</p>
+
 ## Scalars Cost Eight Bytes Minimum
 
 `jsonb` 里的数字不是 `float8`，是 `numeric`。这带来两个后果：精度不丢，体积不为 0。
@@ -297,6 +305,14 @@ lengthCompareJsonbString(const char *val1, int len1, const char *val2, int len2)
 | `? 'tier'` | 100000 / 100000 | Bitmap Index Scan | 共享块 2408（几乎等于全表） |
 
 第二个查询是最坏情形：每个文档都有 `tier` 键，GIN 把 10 万个 TID 全返回一遍，再逐行 recheck，"用索引"反而比顺序扫描更贵。给"每行都有"的字段建 GIN 索引，除了拖慢写入没有别的收益——这是选择率与索引维护成本的双向浪费。
+
+<div style="text-align: center;">
+
+![jsonb-gin-two-opclasses](./img/jsonb-gin-two-opclasses.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. jsonb-gin-two-opclasses：两个 GIN opclass 记的不是同一种东西。左卡片是 jsonb_ops 的类型标记与数组元素被标成键的近似；右卡片是 jsonb_path_ops 的逐层位移异或与“不记位置”；中间两行是支持面差异，底部是 tags 下标那组 14286 返回、0 真匹配、14286 recheck 的实测。</p>
 
 ## jsonpath Is a Second Language
 

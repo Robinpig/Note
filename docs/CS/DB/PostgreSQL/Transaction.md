@@ -71,6 +71,14 @@ typedef struct SnapshotData
 - **快照越旧，可见性判断越慢**：`xip` 数组越长，比较越久；极端情况（几千个并发事务）下 `GetSnapshotData` 自身成为瓶颈。
 - **`REPEATABLE READ` 的快照只在第一条非事务控制语句时取**，不是 `BEGIN` 时取。所以 `BEGIN` 之后先 `pg_sleep` 再查，看到的仍是睡醒时的世界。
 
+<div style="text-align: center;">
+
+![txn-snapshot-window](./img/txn-snapshot-window.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. txn-snapshot-window：快照的三段区间。xmin 左边全部可见、xmax 右边全部不可见、中间逐个查 xip 名单；实心点已提交、空心点在途。下方三张卡对应三个运维事实：长事务挡 vacuum、名单越长判定越慢、RR 的快照在首条语句而非 BEGIN 时取。</p>
+
 ## Command IDs: cmin and cmax
 
 同一个事务里"插入一行、再改这一行"很常见，可见性必须能分清**哪个命令产生、哪个命令作废**。这就是 `cmin`/`cmax`。
@@ -154,6 +162,14 @@ HeapTupleHeaderSetCmax(HeapTupleHeaderData *tup, CommandId cid, bool iscombo)
 - **`cmin`/`cmax` 只在"源事务还活着"时有意义**。跨事务读到的 `cmin` 没有业务含义，别拿它排序。
 - **combo CID 表放在 `TopTransactionContext`，事务结束即销毁**，因此它不会漂移成持久状态；但也意味着一个事务里反复"插入又删除"会持续消耗 backend 内存。
 - **32 位 combo CID 的上限是 2^32 种 (cmin,cmax) 组合**，作者按最坏情况算过约 9 万个命令才会耗尽，实际会先撞 OOM。
+
+<div style="text-align: center;">
+
+![txn-combocid-slot](./img/txn-combocid-slot.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. txn-combocid-slot：一个槽位两种用法。只有插入者时 cmin 与 cmax 读同一个字（0/0、1/1）；同一事务既插入又删除时改存一个 combo CID 并置 HEAP_COMBOCID 位，真值放在 backend 私有数组里反查。右侧是实测的两个 tuple header 与 32 / 10240 的位含义。</p>
 
 ## Subtransactions
 

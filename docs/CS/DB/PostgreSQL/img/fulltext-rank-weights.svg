@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="472" viewBox="0 0 900 472" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="441" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="441" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="472" fill="#FCFBF6"/>
+  <rect width="900" height="472" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">ts_rank 只做两件事：权重相乘，归一化相除</text>
+  <text x="48" y="60" font-size="11.5" fill="#6C7A88">不是“相关度”而是一个分数；同一查询内可比，跨查询、跨表都不可比</text>
+
+  <rect x="62" y="78" width="268" height="264" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="76" y="100" font-size="10.5" font-weight="700" fill="#D9822B">权重是乘数</text>
+  <text x="76" y="122" font-size="9" fill="#6C7A88">一份 tsvector 由两段拼成：</text>
+  <text x="76" y="140" font-size="9" fill="#33414F">A 段 postgres replication</text>
+  <text x="76" y="156" font-size="9" fill="#33414F">B 段 body about latency</text>
+  <path d="M76 168 L316 168" fill="none" stroke="#C7CED6" stroke-width="1"/>
+  <text x="76" y="188" font-size="9" fill="#6C7A88">ts_rank(tsv, 'postgres')</text>
+  <text x="76" y="206" font-size="13" font-weight="700" fill="#22303C">0.6079271</text>
+  <text x="76" y="228" font-size="9" fill="#6C7A88">ts_rank(tsv, 'latency')</text>
+  <text x="76" y="246" font-size="13" font-weight="700" fill="#22303C">0.24317084</text>
+  <path d="M76 258 L316 258" fill="none" stroke="#C7CED6" stroke-width="1"/>
+  <text x="76" y="278" font-size="9.5" fill="#3C6E9F">0.24317084 除以 0.6079271 等于 0.4，</text>
+  <text x="76" y="296" font-size="9.5" fill="#3C6E9F">正好是 B 的默认系数。</text>
+  <text x="76" y="322" font-size="9" fill="#A2512B">分数只对“同一次排序”有意义。</text>
+
+  <rect x="336" y="78" width="258" height="264" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="350" y="100" font-size="10.5" font-weight="700" fill="#D9822B">数组顺序是 D C B A</text>
+  <text x="350" y="122" font-size="9" fill="#6C7A88">setweight 的第二个参数是槽位下标</text>
+
+  <rect x="352" y="132" width="52" height="52" rx="7" fill="#EDEDE6" stroke="#6C7A88" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="378" y="152" font-size="8.5" fill="#6C7A88" text-anchor="middle">0</text>
+  <text x="378" y="172" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">D</text>
+
+  <rect x="410" y="132" width="52" height="52" rx="7" fill="#EDEDE6" stroke="#6C7A88" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="436" y="152" font-size="8.5" fill="#6C7A88" text-anchor="middle">1</text>
+  <text x="436" y="172" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">C</text>
+
+  <rect x="468" y="132" width="52" height="52" rx="7" fill="#EDEDE6" stroke="#6C7A88" stroke-width="1.5" filter="url(#soft)"/>
+  <text x="494" y="152" font-size="8.5" fill="#6C7A88" text-anchor="middle">2</text>
+  <text x="494" y="172" font-size="14" font-weight="700" fill="#22303C" text-anchor="middle">B</text>
+
+  <rect x="526" y="132" width="52" height="52" rx="7" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.8" filter="url(#soft)"/>
+  <text x="552" y="152" font-size="8.5" fill="#A2512B" text-anchor="middle">3</text>
+  <text x="552" y="172" font-size="14" font-weight="700" fill="#A2512B" text-anchor="middle">A</text>
+
+  <text x="350" y="206" font-size="9" fill="#6C7A88">默认系数 0.1 / 0.2 / 0.4 / 1.0，</text>
+  <text x="350" y="222" font-size="9" fill="#6C7A88">所以 A 在最后一位。</text>
+  <text x="350" y="248" font-size="9" fill="#B03A2E">把 A 的槽填 0：直接返回 0，</text>
+  <text x="350" y="264" font-size="9" fill="#B03A2E">命中项的系数为 0，不是“接近 0”。</text>
+  <text x="350" y="290" font-size="9" fill="#B03A2E">填 2.0：weight out of range，</text>
+  <text x="350" y="306" font-size="9" fill="#B03A2E">权重必须落在 0 到 1 之间。</text>
+  <text x="350" y="330" font-size="8.5" fill="#6C7A88">数组写成 {D,C,B,A} 而不是 {A,B,C,D}。</text>
+
+  <rect x="610" y="78" width="252" height="264" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="624" y="100" font-size="10.5" font-weight="700" fill="#D9822B">归一化是除法</text>
+  <text x="624" y="120" font-size="9" fill="#6C7A88">第三个参数按位组合，可叠加</text>
+
+  <text x="624" y="144" font-size="9.5" font-weight="700" fill="#3C6E9F">1</text>
+  <text x="640" y="144" font-size="9" fill="#33414F">除以 1 + log(文档长度)</text>
+  <text x="624" y="164" font-size="9.5" font-weight="700" fill="#3C6E9F">2</text>
+  <text x="640" y="164" font-size="9" fill="#33414F">除以文档长度</text>
+  <text x="624" y="184" font-size="9.5" font-weight="700" fill="#3C6E9F">4</text>
+  <text x="640" y="184" font-size="9" fill="#33414F">除以命中词的平均调和距离</text>
+  <text x="624" y="204" font-size="9.5" font-weight="700" fill="#3C6E9F">8</text>
+  <text x="640" y="204" font-size="9" fill="#33414F">除以唯一词数</text>
+  <text x="624" y="224" font-size="9.5" font-weight="700" fill="#3C6E9F">16</text>
+  <text x="640" y="224" font-size="9" fill="#33414F">除以 1 + log(唯一词数)</text>
+  <text x="624" y="244" font-size="9.5" font-weight="700" fill="#3C6E9F">32</text>
+  <text x="640" y="244" font-size="9" fill="#33414F">除以自身分数加一</text>
+
+  <path d="M624 256 L848 256" fill="none" stroke="#C7CED6" stroke-width="1"/>
+  <text x="624" y="276" font-size="9" fill="#33414F">flag 1：文档只 1 个词，log(1)=0</text>
+  <text x="624" y="292" font-size="9" fill="#33414F">→ 仍是 0.6079271，等于没归一化</text>
+  <text x="624" y="314" font-size="9" fill="#33414F">flag 32：0.6079271 / 1.6079271</text>
+  <text x="624" y="330" font-size="9" fill="#33414F">→ 0.37808126</text>
+
+  <text x="62" y="370" font-size="9.5" fill="#33414F">ts_rank_cd 换了一套算法（cover density，看命中词在文中是否成片出现）：同一份文档 ts_rank 给 0.6079271，ts_rank_cd 给整数式 2。</text>
+  <text x="62" y="390" font-size="9.5" fill="#6C7A88">两者都依赖位置精度，16383 之后的位置全被钉在一起，长文后半段的邻近与密度判断都不可信。</text>
+  <text x="62" y="414" font-size="9.5" fill="#6C7A88">要拿分数做阈值或跨查询比较，先归一化到同一口径，否则 0.24 与 0.61 的差别只说明权重不同。</text>
+</svg>

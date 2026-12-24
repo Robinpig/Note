@@ -16,7 +16,7 @@ Jetty 12 把「一条 HTTP 报文的 body 到底怎么流动」这件事，从 s
 
 ## Content is a namespace class not an interface
 
-⚠️ **Jetty 12 里不存在顶层的 `ContentSource` / `ContentSink` 类**。`jetty-io-12.1.14/org/eclipse/jetty/io/Content.java:61` 是一个纯粹的命名空间类，注释（`:57-59`）说明它只是用来承载内嵌接口与静态工具方法的容器：
+⚠️ **Jetty 12 里不存在顶层的 `ContentSource` / `ContentSink` 类**。`jetty-io-12.1.16/org/eclipse/jetty/io/Content.java:61` 是一个纯粹的命名空间类，注释（`:57-59`）说明它只是用来承载内嵌接口与静态工具方法的容器：
 
 ```java
 // Content.java:61
@@ -145,7 +145,7 @@ static Chunk next(Chunk chunk)
 
 ## RetainableByteBuffer and ArrayByteBufferPool
 
-`Chunk` 的引用计数来自 `RetainableByteBuffer`（`jetty-io-12.1.14/org/eclipse/jetty/io/RetainableByteBuffer.java`）与更底层的 `Retainable`。池的默认实现是 `ArrayByteBufferPool`，构造 Server 时即用（见 [Jetty/Connector.md](/docs/CS/Framework/Jetty/Connector.md)）。
+`Chunk` 的引用计数来自 `RetainableByteBuffer`（`jetty-io-12.1.16/org/eclipse/jetty/io/RetainableByteBuffer.java`）与更底层的 `Retainable`。池的默认实现是 `ArrayByteBufferPool`，构造 Server 时即用（见 [Jetty/Connector.md](/docs/CS/Framework/Jetty/Connector.md)）。
 
 分档逻辑必须看代码而不是背「2 的幂」这个印象（`ArrayByteBufferPool.java:67-70, 150-170`）：
 
@@ -193,7 +193,7 @@ static void write(Sink sink, boolean last, ByteBuffer byteBuffer) throws IOExcep
 
 ## Blocker as the synchronous bridge
 
-`jetty-util-12.1.14/org/eclipse/jetty/util/Blocker.java:75` 是一个命名空间类，javadoc（`:33-63`）给出四种用法：非共享 `Runnable`、共享 `SharedRunnable`、非共享 `Callback`、共享 `Callback`，全部是 try-with-resources：
+`jetty-util-12.1.16/org/eclipse/jetty/util/Blocker.java:75` 是一个命名空间类，javadoc（`:33-63`）给出四种用法：非共享 `Runnable`、共享 `SharedRunnable`、非共享 `Callback`、共享 `Callback`，全部是 try-with-resources：
 
 ```java
 try(Blocker.Callback callback = Blocker.callback())
@@ -209,7 +209,7 @@ try(Blocker.Callback callback = Blocker.callback())
 
 ## Quick reference of io/content implementations
 
-`jetty-io-12.1.14/org/eclipse/jetty/io/content/` 恰好 13 个文件，全是适配器；真正的引擎侧实现藏在 `io/internal/`（见下表最后一行）。
+`jetty-io-12.1.16/org/eclipse/jetty/io/content/` 恰好 13 个文件，全是适配器；真正的引擎侧实现藏在 `io/internal/`（见下表最后一行）。
 
 | 实现 | 方向 | 用途 |
 | :--- | :--- | :--- |
@@ -227,13 +227,13 @@ try(Blocker.Callback callback = Blocker.callback())
 | `OutputStreamContentSource` | `OutputStream`→Source | 同上，供测试与桥接 |
 | `PathContentSource` | Source | 文件内容，委托 `ByteChannelContentSource.PathContentSource` |
 
-`PathContentSource` 值得单独纠正一个流传的说法：**它不做 sendfile 零拷贝**。它只是薄壳（`PathContentSource.java:24-90`），构造时 `Content.Source.from(sizedBufferPool, path)`，而后者是 `Content.java:265-268` → `new ByteChannelContentSource.PathContentSource(...)`；真正读文件的 `jetty-io-12.1.14/org/eclipse/jetty/io/internal/ByteChannelContentSource.java:40`（嵌套类 `:281`，`open()` `:307`）走 `_byteChannel.read(byteBuffer)`（`:189`、`:205`）把内容读进池化 buffer。全镜像里 `transferTo(` 在 `jetty-*` 与 `jetty-http*` 下**零命中**（只有 `xnio-api` 有），也没有 `FileChannel.map`。所以 Jetty 12 的静态资源路径是「一次内核到用户态的拷贝 + 池复用」，`offset`/`length` 与 `rewind()` 靠 seekable channel 实现，`getLength()` 直接透传给 `Content.Source`。想要真零拷贝得走连接器/OS 层，不是这一层。
+`PathContentSource` 值得单独纠正一个流传的说法：**它不做 sendfile 零拷贝**。它只是薄壳（`PathContentSource.java:24-90`），构造时 `Content.Source.from(sizedBufferPool, path)`，而后者是 `Content.java:265-268` → `new ByteChannelContentSource.PathContentSource(...)`；真正读文件的 `jetty-io-12.1.16/org/eclipse/jetty/io/internal/ByteChannelContentSource.java:40`（嵌套类 `:281`，`open()` `:307`）走 `_byteChannel.read(byteBuffer)`（`:189`、`:205`）把内容读进池化 buffer。全镜像里 `transferTo(` 在 `jetty-*` 与 `jetty-http*` 下**零命中**（只有 `xnio-api` 有），也没有 `FileChannel.map`。所以 Jetty 12 的静态资源路径是「一次内核到用户态的拷贝 + 池复用」，`offset`/`length` 与 `rewind()` 靠 seekable channel 实现，`getLength()` 直接透传给 `Content.Source`。想要真零拷贝得走连接器/OS 层，不是这一层。
 
 `ContentSourcePublisher` 与 Reactive Streams 的衔接是核实过的：`public class ContentSourcePublisher implements Flow.Publisher<Content.Chunk>`（`:38`），用 JDK 的 `java.util.concurrent.Flow` 而非 Reactor；`Flow.Subscription#request(long)` 驱动从 `Content.Source` 读取并 `onNext(chunk)`（`:118`、`:201`）。类内注释按 spec 条款号自我约束——`rule 1.3` 要求 `onSubscribe`/`onNext`/`onError`/`onComplete` 串行发（`:150-151`），`rule 3.13` 要求 `cancel()` 最终让 publisher 停止（`:161`），非正数 request 报 `rule 3.9`（`:242`），违反 `rule 2.13` 的 subscriber 只记 trace 日志。
 
 ## HttpParser and the deleted ParseResult
 
-⚠️ **`ParseResult` 与 `ParseState` 在 Jetty 12 已不存在**。在 `jetty-http-12.1.14/` 与 `jetty-io-12.1.14/` 全镜像 grep `ParseResult|ParseState` 零命中，但大量 Jetty 9/10 时代的教程仍在教 `ParseResult fill(_buffer)` 加 `switch (result)` 的写法——照抄必然编译不过。
+⚠️ **`ParseResult` 与 `ParseState` 在 Jetty 12 已不存在**。在 `jetty-http-12.1.16/` 与 `jetty-io-12.1.16/` 全镜像 grep `ParseResult|ParseState` 零命中，但大量 Jetty 9/10 时代的教程仍在教 `ParseResult fill(_buffer)` 加 `switch (result)` 的写法——照抄必然编译不过。
 
 替代物是 parser 内部的一个 `State` 枚举（`HttpParser.java:201`）加对外唯一的推进方法 `public boolean parseNext(ByteBuffer)`（`:1699`）：
 
@@ -300,7 +300,7 @@ public enum State
 
 ## HttpGenerator two enums drive one loop
 
-`jetty-http-12.1.14/org/eclipse/jetty/http/HttpGenerator.java:40` 与 parser 对称，但它是 pull 式：调用方给 buffer，它告诉你要不要再来一次。
+`jetty-http-12.1.16/org/eclipse/jetty/http/HttpGenerator.java:40` 与 parser 对称，但它是 pull 式：调用方给 buffer，它告诉你要不要再来一次。
 
 `State`（`:62-69`）是报文生命周期：`START` → `COMMITTED`（头已生成）→ `COMPLETING_1XX`/`COMPLETING` → `END`。`Result`（`:71-84`）是每次调用的输出指令，注释原样：
 
@@ -321,7 +321,7 @@ public enum Result
 
 入口是 `generateRequest(...)`（`:200`）与 `generateResponse(MetaData.Response info, boolean head, ByteBuffer header, ByteBuffer chunk, ByteBuffer content, boolean last)`（`:368`）。常量：`DEFAULT_CHUNK_MAX_LENGTH = 1024 * 1024 * 1024`（`:45`，单个 transfer-encoding chunk 的默认上限）、`CHUNK_SIZE = 12`（`:48`，chunk 长度行本身只需 12 字节的 buffer）、`CONTINUE_100_INFO`（`:52`，一个 `100` + HTTP/1.1 + 空头字段的 `MetaData.Response` 常量）、`__STRICT`（`:50`，系统属性 `org.eclipse.jetty.http.HttpGenerator.STRICT`）：严格模式原样输出方法名与头名的大小写，否则用大小写不敏感的快速查表、可能改写部分大小写与空白。
 
-驱动它的是 `HttpConnection.SendCallback extends IteratingCallback`——注意这个类在 **`jetty-server-12.1.14/org/eclipse/jetty/server/internal/HttpConnection.java:740`**（Jetty 12 把 `HttpConnection` 挪进了 server 的 `internal` 包，不在 `jetty-http`），在 `:857` 拿 `generateResponse` 的返回值做 switch：
+驱动它的是 `HttpConnection.SendCallback extends IteratingCallback`——注意这个类在 **`jetty-server-12.1.16/org/eclipse/jetty/server/internal/HttpConnection.java:740`**（Jetty 12 把 `HttpConnection` 挪进了 server 的 `internal` 包，不在 `jetty-http`），在 `:858` 拿 `generateResponse` 的返回值做 switch：
 
 - `NEED_INFO` → 直接 `throw new EofException("request lifecycle violation")`（`:869`），因为响应没有元数据可生成说明请求生命周期已被破坏。
 - `NEED_HEADER` → 先 `_generator.setMaxHeaderBytes(maxHeaderBytes)` 再按档 `acquire` 一个 header buffer（`:873-880`）；`maxHeaderBytes` 优先取 `maxResponseHeadersSize`，否则退回 `responseHeadersSize`。
@@ -335,11 +335,11 @@ public enum Result
 
 ## MetaData separated from content
 
-`jetty-http-12.1.14/org/eclipse/jetty/http/MetaData.java:28` 是 `implements Iterable<HttpField>` 的抽象类，`MetaData.Request`（`:132`）与 `MetaData.Response`（`:283`）分别承载方法/URI/版本与状态/原因。它**只描述报文，不含 body**。传递入口是 `HttpStream.send(request, response, last, content, callback)`：一个方法同时给出元数据、是否最后一帧、内容 buffer 与完成回调。这正是 `Content.Sink.write(boolean, ByteBuffer, Callback)` 拿不到 `MetaData` 的原因——头与体在不同抽象层，HTTP/2 可以把 `info` 编成 HEADERS 帧、把 content 编成 DATA 帧，而 HTTP/1 用 `HttpGenerator` 拼在一起。见 [Jetty/Connector.md](/docs/CS/Framework/Jetty/Connector.md)。
+`jetty-http-12.1.16/org/eclipse/jetty/http/MetaData.java:28` 是 `implements Iterable<HttpField>` 的抽象类，`MetaData.Request`（`:132`）与 `MetaData.Response`（`:283`）分别承载方法/URI/版本与状态/原因。它**只描述报文，不含 body**。传递入口是 `HttpStream.send(request, response, last, content, callback)`：一个方法同时给出元数据、是否最后一帧、内容 buffer 与完成回调。这正是 `Content.Sink.write(boolean, ByteBuffer, Callback)` 拿不到 `MetaData` 的原因——头与体在不同抽象层，HTTP/2 可以把 `info` 编成 HEADERS 帧、把 content 编成 DATA 帧，而 HTTP/1 用 `HttpGenerator` 拼在一起。见 [Jetty/Connector.md](/docs/CS/Framework/Jetty/Connector.md)。
 
 ## ee10 read strategies and write path
 
-servlet 的 `ServletInputStream` 有三种语义（`isReady()`/`setReadListener()`/阻塞 `read()`），Jetty 用 `ContentProducer` 接口的三个实现来映射（`jetty-ee10-servlet-12.1.14/org/eclipse/jetty/ee10/servlet/ContentProducer.java:21`，核心方法 `Chunk nextChunk()` `:97`）：
+servlet 的 `ServletInputStream` 有三种语义（`isReady()`/`setReadListener()`/阻塞 `read()`），Jetty 用 `ContentProducer` 接口的三个实现来映射（`jetty-ee10-servlet-12.1.16/org/eclipse/jetty/ee10/servlet/ContentProducer.java:21`，核心方法 `Chunk nextChunk()` `:97`）：
 
 `AsyncContentProducer`（`:35`）**永不阻塞**：`isReady()` 里若没有 chunk，就 `state.onReadUnready()` 然后 `_servletChannel.getRequest().demand(_demandTask)`（`:258`）并返回 `false`——把「等数据」变成「注册一次 demand」，线程立刻交还。
 

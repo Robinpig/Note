@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="640" viewBox="0 0 880 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>协议翻译反向代理：CLI 只会说 Anthropic，代理负责四站转换</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">协议翻译反向代理：CLI 只会说 Anthropic，代理负责四站转换</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">左：一条请求的往返五站（D 是上游，其余四站在 src/server/proxy 里）　右：格式分派、三条旁路、凭证与错误码</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <rect x="40" y="78" width="380" height="62" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="78" width="364" height="2.4" rx="1.2" fill="#A8C8E8"/>
+  <text x="56" y="98" font-size="9.4" fill="#1F2A3A" font-weight="600">A　CLI 子进程：只认 ANTHROPIC_BASE_URL</text>
+  <text x="56" y="115" font-size="8.3" fill="#566270">只会发 /v1/messages，只会解 message_start / content_block_delta</text>
+  <text x="56" y="130" font-size="8.3" fill="#566270">手里的 Key 是字面量 proxy-managed，真凭证不在这里</text>
+
+  <path d="M230 140 V154" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="156" width="380" height="78" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="48" y="156" width="364" height="2.4" rx="1.2" fill="#F0B58B"/>
+  <text x="56" y="176" font-size="9.4" fill="#1F2A3A" font-weight="600">B　路由 + 定格式（handler.ts 的前 120 行）</text>
+  <text x="56" y="193" font-size="8.3" fill="#566270">只认 POST /proxy/v1/messages 与 /proxy/providers/:id/v1/messages</text>
+  <text x="56" y="208" font-size="8.3" fill="#566270">取 provider 配置：供应商 apiFormat → 模型级覆写 → 模型级换基址</text>
+  <text x="56" y="223" font-size="8.2" fill="#8A6D3B">anthropic 且支持嵌套媒体时直接拒绝：proxy not needed</text>
+
+  <path d="M230 234 V250" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="252" width="380" height="78" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="252" width="364" height="2.4" rx="1.2" fill="#A8D5BA"/>
+  <text x="56" y="272" font-size="9.4" fill="#1F2A3A" font-weight="600">C　下行：请求翻译（transform/）</text>
+  <text x="56" y="289" font-size="8.3" fill="#566270">anthropicToOpenaiChat 656 / OpenaiResponses 362 / Gemini 482</text>
+  <text x="56" y="304" font-size="8.3" fill="#566270">Bedrock Converse 720；工具 schema 走 geminiJsonSchema 转方言</text>
+  <text x="56" y="319" font-size="8.2" fill="#8A6D3B">requestCompatibility 摘掉对方不认的字段，不兼容就回 400</text>
+
+  <path d="M230 330 V346" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="348" width="380" height="78" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="348" width="364" height="2.4" rx="1.2" fill="#ADB5BD"/>
+  <text x="56" y="368" font-size="9.4" fill="#1F2A3A" font-weight="600">D　上游：七种形态里的某一种</text>
+  <text x="56" y="385" font-size="8.3" fill="#566270">Messages 直通 / Chat Completions / Responses / Gemini</text>
+  <text x="56" y="400" font-size="8.3" fill="#566270">Vertex（Anthropic rawPredict 或 Gemini）/ Bedrock Converse / Azure</text>
+  <text x="56" y="415" font-size="8.2" fill="#8A6D3B">认证在这一跳之前完成：cloudAuth 管 Vertex / SigV4 / Entra</text>
+
+  <path d="M230 426 V442" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="444" width="380" height="78" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="444" width="364" height="2.4" rx="1.2" fill="#A8D5BA"/>
+  <text x="56" y="464" font-size="9.4" fill="#1F2A3A" font-weight="600">E　上行（回程）：响应与流翻译（streaming/）</text>
+  <text x="56" y="481" font-size="8.3" fill="#566270">四个 *StreamToAnthropic（489–612 行）把增量拼成 Anthropic 事件</text>
+  <text x="56" y="496" font-size="8.3" fill="#566270">非流式另有四个 *ToAnthropic 整包转换；stream 布尔值由请求方定</text>
+  <text x="56" y="511" font-size="8.2" fill="#8A6D3B">空闲超时兜底；客户端断开折成 499，不记成上游故障</text>
+
+  <rect x="450" y="78" width="390" height="160" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="464" y="98" font-size="9.2" fill="#1F2A3A" font-weight="600">格式分派：一个 apiFormat 一个处理函数</text>
+  <text x="464" y="117" font-size="8.3" fill="#566270">anthropic　　　　　→ handleAnthropicCompatible（可先提媒体）</text>
+  <text x="464" y="133" font-size="8.3" fill="#566270">openai_chat / azure_openai → handleOpenaiChat</text>
+  <text x="464" y="149" font-size="8.3" fill="#566270">openai_responses　→ handleOpenaiResponses</text>
+  <text x="464" y="165" font-size="8.3" fill="#566270">gemini　　　　　　→ handleGemini（isVertex: false）</text>
+  <text x="464" y="181" font-size="8.3" fill="#566270">google_vertex　　 → handleVertexAnthropic 或 handleGemini</text>
+  <text x="464" y="197" font-size="8.3" fill="#566270">bedrock_converse → handleBedrockConverse</text>
+  <text x="464" y="219" font-size="8.2" fill="#8A6D3B">v0.7.7 只有前三种；gemini 那时只能按模型覆写</text>
+
+  <rect x="450" y="252" width="390" height="120" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="458" y="252" width="374" height="2.4" rx="1.2" fill="#F0B58B"/>
+  <text x="464" y="272" font-size="9.2" fill="#1F2A3A" font-weight="600">三条旁路：不翻译，但决定能不能用</text>
+  <text x="464" y="290" font-size="8.3" fill="#566270">promptCacheKey：给 Responses 侧算前缀缓存键（44 行）</text>
+  <text x="464" y="306" font-size="8.3" fill="#566270">upstreamHeaders：预设声明的上游头，支持 sessionId 占位</text>
+  <text x="464" y="322" font-size="8.3" fill="#566270">protocolTrace：把一次调用连解码后的 body 记进 trace 索引</text>
+  <text x="464" y="340" font-size="8.2" fill="#8A6D3B">另有 hop-by-hop 头剥除与内部头过滤，防止代理细节透给上游</text>
+  <text x="464" y="358" font-size="8.2" fill="#8A6D3B">纯 CLI 模式下由 standaloneProviderProxy 起一个临时环回端口</text>
+
+  <rect x="450" y="386" width="390" height="140" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="464" y="406" font-size="9.2" fill="#1F2A3A" font-weight="600">凭证边界与错误语义</text>
+  <text x="464" y="424" font-size="8.3" fill="#566270">真实 Key 只在服务端；CLI 只拿到 proxy-managed 这个占位符</text>
+  <text x="464" y="440" font-size="8.3" fill="#566270">策略拒绝 403 permission_error　不兼容 400 invalid_request_error</text>
+  <text x="464" y="456" font-size="8.3" fill="#566270">其它上游失败 502 api_error　　客户端断开 499 空体</text>
+  <text x="464" y="472" font-size="8.3" fill="#566270">错误体用 Anthropic 形状（type: error + error.type）</text>
+  <text x="464" y="488" font-size="8.2" fill="#8A6D3B">凭证错误响应只读前 64KB，够解析又不灌爆日志</text>
+  <text x="464" y="506" font-size="8.2" fill="#8A6D3B">同一错误只记一次 trace：标记位 + WeakSet 双重防重</text>
+
+  <rect x="40" y="540" width="800" height="84" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="56" y="560" font-size="9.2" fill="#1F2A3A" font-weight="600">读这张图的三条纪律</text>
+  <text x="56" y="578" font-size="8.4" fill="#566270">① 代理是「格式适配器」，不是网关：它不做鉴权、不做限流，只负责把请求与响应翻成对方与 CLI 各自认的形状</text>
+  <text x="56" y="594" font-size="8.4" fill="#566270">② 走不走代理由 apiFormat 决定，不由用户开关决定；anthropic 供应商只在「不支持嵌套媒体」时被拉进来</text>
+  <text x="56" y="610" font-size="8.4" fill="#566270">③ 排查接不上时先看 B 站的三层覆盖：模型级覆写能改变落点，比供应商级更靠前，规则只列例外</text>
+</svg>

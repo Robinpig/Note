@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="486" viewBox="0 0 980 486" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="607" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="486" fill="#FCFBF6"/>
+  <rect width="980" height="486" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">INFO Streams：三个直方图与「代号」机制</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">stream-stats 默认关，关着时整段隐藏；开着时按 db 输出，幂等靠 epoch 换代</text>
+
+  <!-- 左：指标 -->
+  <rect x="40" y="86" width="420" height="150" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="58" y="112" font-size="13" font-weight="700" fill="#22303C">三个指标（每个一条 INFO 行）</text>
+  <text x="58" y="136" font-size="10.8" fill="#33414F">db0_stream_distrib_streams_cgroups　　每条流的消费组个数</text>
+  <text x="58" y="158" font-size="10.8" fill="#33414F">db0_stream_distrib_cgroups_pel　　　　每个组的 PEL 长度</text>
+  <text x="58" y="180" font-size="10.8" fill="#33414F">db0_stream_distrib_cgroups_consumers　每个组的 consumer 数</text>
+  <text x="58" y="206" font-size="10.5" fill="#6C7A88">分桶同 keysizes：0 → bin0，否则 floor(log2(v))+1</text>
+  <text x="58" y="224" font-size="10.5" fill="#6C7A88">实测输出形如 db0_stream_distrib_cgroups_pel:1=1</text>
+
+  <!-- 右：epoch -->
+  <rect x="486" y="86" width="456" height="150" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="504" y="112" font-size="13" font-weight="700" fill="#22303C">幂等：stream.h 里的两位元数据</text>
+  <text x="504" y="136" font-size="10.8" fill="#33414F">uint8_t  distrib_counted　一位一个指标，已统计就不再累加</text>
+  <text x="504" y="158" font-size="10.8" fill="#33414F">uint32_t distrib_epoch　　代号，换代即视为未统计</text>
+  <text x="504" y="182" font-size="10.5" fill="#6C7A88">组的代号不放 streamCG，而是塞进 PEL 那个 rax 的 metadata</text>
+  <text x="504" y="202" font-size="10.5" fill="#6C7A88">—— 让 streamCG 仍然只占一条 cache line</text>
+  <text x="504" y="224" font-size="10.5" fill="#B03A2E">static_assert(STREAM_DISTRIB_MAX &lt;= 8)</text>
+
+  <!-- 流程 -->
+  <rect x="40" y="256" width="902" height="90" rx="10" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.4"/>
+  <text x="58" y="280" font-size="12" font-weight="700" fill="#22303C">代号怎么换</text>
+  <text x="58" y="302" font-size="10.8" fill="#33414F">关 stream-stats 期间有流变动 → stream_stats_needs_reset 置位 → 重开时 streamStatsResetMeta() 给每个 db 换代并清零</text>
+  <text x="58" y="324" font-size="10.8" fill="#33414F">代号来自 server 级计数器，跳过 0 与 STREAM_DISTRIB_NEVER_COUNTED(UINT32_MAX)，MOVE 到别的 db 后旧代号也对不上</text>
+
+  <!-- 底：实测 -->
+  <rect x="40" y="364" width="902" height="90" rx="10" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2"/>
+  <text x="58" y="388" font-size="12" font-weight="700" fill="#22303C">运行时开启故意不重扫</text>
+  <text x="58" y="410" font-size="10.8" fill="#33414F">配置钩子注释原话：Enabling at runtime deliberately does not rescan —— 直方图等每条流/组「下次被触碰」才补</text>
+  <text x="58" y="432" font-size="10.8" fill="#33414F">实测：CONFIG SET stream-stats yes 之后，要先 XADD + XGROUP CREATE + XREADGROUP，INFO streams 才出现三行 :1=1</text>
+</svg>

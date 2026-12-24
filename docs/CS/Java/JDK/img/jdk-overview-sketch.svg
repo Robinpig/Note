@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>JDK 25 全景：工具链、模块化类库与 HotSpot 四段</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="21" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">JDK 25 全景：工具链、模块化类库与 HotSpot 四段</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">上排是组成；中排是 .java 到 JVM 的路径；下排是 JVM 依赖的横向设施与 native/OS</text>
+  <rect x="30" y="68" width="270" height="62" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="165.0" y="90.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">工具链（开发 / 运维期）</text>
+  <text x="165.0" y="106.0" font-size="8.8" fill="#1f2a3a" text-anchor="middle">javac · jar · jlink · jpackage · jshell · jcmd</text>
+  <rect x="325" y="68" width="270" height="62" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="90.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">模块化类库（约 70+ 模块）</text>
+  <text x="460.0" y="106.0" font-size="8.8" fill="#1f2a3a" text-anchor="middle">java.base 为根 · java.* 标准模块 · jdk.* 实现模块</text>
+  <rect x="620" y="68" width="270" height="62" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="90.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">HotSpot JVM（libjvm）</text>
+  <text x="755.0" y="106.0" font-size="8.8" fill="#1f2a3a" text-anchor="middle">类加载 · 运行时数据区 · 执行引擎 · GC · Serviceability</text>
+  <line x1="300" y1="99" x2="323" y2="99" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="595" y1="99" x2="618" y2="99" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="170" width="108" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="84.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">源码 .java</text>
+  <text x="84.0" y="208.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">语言层 / 各模块</text>
+  <line x1="138" y1="198" x2="168" y2="198" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="170" y="170" width="92" height="56" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="216.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">javac</text>
+  <text x="216.0" y="208.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">常量池 / 属性表</text>
+  <line x1="262" y1="198" x2="312" y2="198" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="287.0" y="166.0" font-size="9.4" fill="#495057" text-anchor="middle">.class（major 69）</text>
+  <rect x="314" y="170" width="150" height="56" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="389.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">类加载 ClassLoader</text>
+  <text x="389.0" y="208.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Bootstrap ← Platform ← System</text>
+  <line x1="464" y1="198" x2="494" y2="198" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="496" y="170" width="176" height="56" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="584.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">运行时数据区</text>
+  <text x="584.0" y="208.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Heap / Metaspace / Stack / Direct</text>
+  <line x1="672" y1="198" x2="702" y2="198" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="704" y="170" width="186" height="56" rx="8" fill="#e6d8f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="797.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">执行引擎</text>
+  <text x="797.0" y="208.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">解释器 → C1（200）→ C2（5000）</text>
+  <rect x="30" y="270" width="270" height="78" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="165.0" y="292.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">GC（可插拔，默认 G1）</text>
+  <text x="165.0" y="308.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">G1 · ZGC（分代默认）· Shenandoah</text>
+  <text x="165.0" y="323.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Parallel · Serial · Epsilon</text>
+  <text x="165.0" y="338.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">非 server-class 机器（≤25）回落 Serial</text>
+  <rect x="325" y="270" width="270" height="78" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="292.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Serviceability（可观测底座）</text>
+  <text x="460.0" y="308.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">JFR · jcmd · jstat · jmap · jstack</text>
+  <text x="460.0" y="323.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">NMT · jhsdb · unified logging（-Xlog）</text>
+  <text x="460.0" y="338.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">JMX / JVMTI（Agent / Instrumentation）</text>
+  <rect x="620" y="270" width="270" height="78" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="292.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Native 边界</text>
+  <text x="755.0" y="308.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">JNI（旧）· FFM API（Panama，22 终版）</text>
+  <text x="755.0" y="323.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Foreign memory: MemorySegment / Arena</text>
+  <text x="755.0" y="338.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">源：JEP 454 / JEP 472</text>
+  <line x1="57" y1="264" x2="57" y2="230" stroke="#8a94a3" stroke-width="1.6" stroke-dasharray="4 6" marker-end="url(#ah)"/>
+  <text x="150.0" y="260.0" font-size="9.4" fill="#495057" text-anchor="middle">GC 管堆与元空间</text>
+  <line x1="640" y1="264" x2="640" y2="230" stroke="#8a94a3" stroke-width="1.6" stroke-dasharray="4 6" marker-end="url(#ah)"/>
+  <text x="760.0" y="260.0" font-size="9.4" fill="#495057" text-anchor="middle">JNI/FFM 出口</text>
+  <rect x="30" y="396" width="860" height="48" rx="8" fill="#f8fafc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="418.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">操作系统</text>
+  <text x="460.0" y="434.0" font-size="9.0" fill="#1f2a3a" text-anchor="middle">线程（pthread / carrier thread）· 内存（mmap / mprotect）· 文件与 socket · epoll / io_uring · cgroup 限制（容器感知）</text>
+  <text x="32" y="486" font-size="9.6" fill="#495057">路径约定：图中计数（200 / 5000）来自 jdk-25.0.5-ga 的 compiler_globals.hpp 默认值；GC 默认来自 gcConfig.cpp + os.cpp。</text>
+  <text x="32" y="506" font-size="9.6" fill="#495057">本页 Source Baseline 的本地源码树为 ~/IdeaProjects/jdk25u；正文不写行号，机制贴原文片段。</text>
+</svg>

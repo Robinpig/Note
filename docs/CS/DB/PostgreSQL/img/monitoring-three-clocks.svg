@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="480" viewBox="0 0 980 480" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="57" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="480" fill="#FCFBF6"/>
+  <rect width="980" height="480" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">三层视图，三条时钟</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一个瞬间读三个视图数字对不上是正常的——它们的“现在”不是同一刻</text>
+
+  <text x="48" y="98" font-size="10.5" font-weight="700" fill="#6C7A88">① 实时数组</text>
+  <rect x="48" y="108" width="330" height="72" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="213" y="134" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">PgBackendStatus（每 backend 一格）</text>
+  <text x="213" y="156" font-size="10" fill="#6C7A88" text-anchor="middle">执行者自己写自己那格，无锁无 flush</text>
+  <text x="213" y="172" font-size="10" fill="#6C7A88" text-anchor="middle">采样那一刻的状态，没有“累计”</text>
+  <path d="M386 144 L418 144" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="426" y="118" width="200" height="52" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="526" y="140" font-size="11" font-weight="700" fill="#3C6E9F" text-anchor="middle">pg_stat_activity</text>
+  <text x="526" y="158" font-size="11" font-weight="700" fill="#3C6E9F" text-anchor="middle">pg_stat_progress_*</text>
+
+  <text x="48" y="212" font-size="10.5" font-weight="700" fill="#6C7A88">② pending → flush → 共享内存哈希表</text>
+  <rect x="48" y="222" width="200" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="148" y="248" font-size="12.5" font-weight="700" fill="#22303C" text-anchor="middle">每 backend 的 pending</text>
+  <text x="148" y="270" font-size="10" fill="#6C7A88" text-anchor="middle">先攒着，不实时上交</text>
+  <text x="148" y="288" font-size="10" fill="#A2512B" text-anchor="middle">未提交事务的改动在这里</text>
+
+  <path d="M256 260 L288 260" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="296" y="218" width="230" height="84" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="411" y="244" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">pgstat_report_stat()</text>
+  <text x="411" y="266" font-size="10" fill="#6C7A88" text-anchor="middle">每 backend 最多 1 次 / 秒（1000 ms 节流）</text>
+  <text x="411" y="286" font-size="10" fill="#6C7A88" text-anchor="middle">攒满 60 s 强制上交；只在事务外调用</text>
+
+  <path d="M534 260 L566 260" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="574" y="222" width="180" height="76" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="664" y="250" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">共享内存条目</text>
+  <text x="664" y="274" font-size="10" fill="#6C7A88" text-anchor="middle">累计值只存在这一份</text>
+
+  <path d="M762 260 L794 260" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="802" y="222" width="140" height="76" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="872" y="246" font-size="10.5" fill="#3C6E9F" text-anchor="middle">database</text>
+  <text x="872" y="264" font-size="10.5" fill="#3C6E9F" text-anchor="middle">user_tables</text>
+  <text x="872" y="282" font-size="10.5" fill="#3C6E9F" text-anchor="middle">statements</text>
+
+  <text x="48" y="330" font-size="10.5" font-weight="700" fill="#6C7A88">③ 全局固定条目（没有 pid 维度）</text>
+  <rect x="48" y="340" width="330" height="60" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="213" y="364" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">后台进程/全局各写一条</text>
+  <text x="213" y="384" font-size="10" fill="#6C7A88" text-anchor="middle">同样走 flush，看不到“是谁读的”</text>
+  <path d="M386 370 L418 370" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="426" y="344" width="240" height="52" rx="8" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="546" y="366" font-size="10.5" fill="#3C6E9F" text-anchor="middle">pg_stat_wal · pg_stat_checkpointer</text>
+  <text x="546" y="384" font-size="10.5" fill="#3C6E9F" text-anchor="middle">pg_stat_io</text>
+
+  <line x1="48" y1="418" x2="942" y2="418" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <text x="48" y="440" font-size="11" font-weight="700" fill="#22303C">读者侧还有一道口径</text>
+  <text x="200" y="440" font-size="11" fill="#495057">stats_fetch_consistency：none 每次重拷 / cache 事务内缓存（默认）/ snapshot 事务开始建全量快照</text>
+  <text x="48" y="462" font-size="10.5" fill="#6C7A88">默认 cache 下，一个事务里循环采样拿到的永远是第一份数字——实测 none 24→425，cache 与 snapshot 恒定不变</text>
+</svg>

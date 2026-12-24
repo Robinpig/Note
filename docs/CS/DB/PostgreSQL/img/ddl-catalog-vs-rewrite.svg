@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="501" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="501" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="520" fill="#FCFBF6"/>
+  <rect width="900" height="520" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">DDL 的两条路径：改 catalog 还是重写文件</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">同一条 ALTER 语法，代价差三个数量级；判据只有 relfilenode 变没变</text>
+
+  <rect x="310" y="80" width="280" height="46" rx="10" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="450" y="101" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">先问一句：relfilenode 变了吗</text>
+  <text x="450" y="118" font-size="9.5" fill="#6C7A88" text-anchor="middle">pg_class 里那一个数字</text>
+
+  <path d="M356 126 Q300 148 248 168" fill="none" stroke="#3C6E9F" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="292" y="154" font-size="10.5" font-weight="700" fill="#3C6E9F">没变</text>
+  <path d="M544 126 Q600 148 652 168" fill="none" stroke="#B03A2E" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="596" y="154" font-size="10.5" font-weight="700" fill="#B03A2E">变了</text>
+
+  <rect x="60" y="166" width="360" height="34" rx="10" fill="#EAF2F8" stroke="none"/>
+  <rect x="60" y="186" width="360" height="14" fill="#EAF2F8"/>
+  <rect x="60" y="166" width="360" height="232" rx="10" fill="none" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="78" y="188" font-size="12.5" font-weight="700" fill="#1F4E79">改 catalog：毫秒级，WAL 几百字节</text>
+
+  <rect x="78" y="214" width="5" height="5" fill="#3C6E9F"/>
+  <text x="92" y="220" font-size="10.2" fill="#33414F">只动 pg_class / pg_attribute 里的字段</text>
+  <rect x="78" y="242" width="5" height="5" fill="#3C6E9F"/>
+  <text x="92" y="248" font-size="10.2" fill="#33414F">常量默认值存进 atthasmissing + attmissingval</text>
+  <rect x="78" y="270" width="5" height="5" fill="#3C6E9F"/>
+  <text x="92" y="276" font-size="10.2" fill="#33414F">文件不换：13,656,064 字节前后一致</text>
+  <rect x="78" y="298" width="5" height="5" fill="#3C6E9F"/>
+  <text x="92" y="304" font-size="10.2" fill="#33414F">WAL：RENAME 440 B，SET DEFAULT 1.2 kB</text>
+  <rect x="78" y="326" width="5" height="5" fill="#3C6E9F"/>
+  <text x="92" y="332" font-size="10.2" fill="#33414F">例：ADD COLUMN 常量默认、varchar 放宽、</text>
+  <text x="92" y="348" font-size="10.2" fill="#33414F">SET DEFAULT、ADD CONSTRAINT NOT VALID</text>
+  <rect x="78" y="366" width="5" height="5" fill="#3C6E9F"/>
+  <text x="92" y="372" font-size="10.2" fill="#33414F">锁仍是 AE，但只存在几毫秒</text>
+
+  <rect x="480" y="166" width="360" height="34" rx="10" fill="#FDF1E4" stroke="none"/>
+  <rect x="480" y="186" width="360" height="14" fill="#FDF1E4"/>
+  <rect x="480" y="166" width="360" height="232" rx="10" fill="none" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="496" y="188" font-size="12.5" font-weight="700" fill="#A2512B">重写文件：O(n)，全程双倍占盘</text>
+
+  <circle cx="500" cy="214" r="8" fill="#FFFDF4" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="500" y="218" font-size="9.5" font-weight="700" fill="#A2512B" text-anchor="middle">1</text>
+  <text x="516" y="220" font-size="10.2" fill="#33414F">分配新 relfilenode，逐行读旧写新</text>
+
+  <circle cx="500" cy="244" r="8" fill="#FFFDF4" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="500" y="248" font-size="9.5" font-weight="700" fill="#A2512B" text-anchor="middle">2</text>
+  <text x="516" y="250" font-size="10.2" fill="#33414F">TOAST 一起换：16508 → 16513</text>
+
+  <circle cx="500" cy="274" r="8" fill="#FFFDF4" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="500" y="278" font-size="9.5" font-weight="700" fill="#A2512B" text-anchor="middle">3</text>
+  <text x="516" y="280" font-size="10.2" fill="#33414F">所有索引重建，索引项存的是实际值</text>
+
+  <circle cx="500" cy="304" r="8" fill="#FFFDF4" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="500" y="308" font-size="9.5" font-weight="700" fill="#A2512B" text-anchor="middle">4</text>
+  <text x="516" y="310" font-size="10.2" fill="#33414F">commit 后才 unlink 旧文件</text>
+
+  <circle cx="500" cy="334" r="8" fill="#FFFDF4" stroke="#A2512B" stroke-width="1.4"/>
+  <text x="500" y="338" font-size="9.5" font-weight="700" fill="#A2512B" text-anchor="middle">5</text>
+  <text x="516" y="340" font-size="10.2" fill="#33414F">实测 20 万行：306 ms，WAL 25 MB</text>
+
+  <text x="516" y="372" font-size="9.5" fill="#6C7A88">旧文件在事务提交前一直存在</text>
+
+  <rect x="60" y="424" width="780" height="58" rx="8" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="76" y="448" font-size="10.5" fill="#33414F">判据细化：默认值表达式的 provolatile = 'v' 必重写，'i' / 's' 只写元数据；</text>
+  <text x="76" y="468" font-size="10.5" fill="#33414F">改类型只有二进制兼容才免重写——varchar(10) 到 varchar(64) 可以，int 到 bigint 不行。</text>
+</svg>

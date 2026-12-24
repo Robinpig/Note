@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1031" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1048" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">内存的账本：used_memory 拆解、超限判定与两条回收路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">淘汰（evict.c）与过期（expire.c）是两条独立路径，不要混为一谈</text>
+  <rect x="40" y="88" width="300" height="244" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">used_memory 里有什么</text>
+  <rect x="54" y="116" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">dataset：真实 key/value</text>
+  <rect x="54" y="150" width="272" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="166.4" font-size="8.0" fill="#495057" text-anchor="middle">overhead：dict、robj、过期字典</text>
+  <rect x="54" y="184" width="272" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="200.4" font-size="8.0" fill="#495057" text-anchor="middle">碎片：allocator 分配但未用满</text>
+  <rect x="54" y="218" width="272" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="234.4" font-size="8.0" fill="#495057" text-anchor="middle">复制积压缓冲区</text>
+  <rect x="54" y="252" width="272" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="268.4" font-size="8.0" fill="#495057" text-anchor="middle">客户端输出缓冲、脚本缓存</text>
+  <text x="54" y="296" font-size="7.6" fill="#495057">maxmemory 管的是 used_memory 总量，</text>
+  <text x="54" y="314" font-size="7.6" fill="#495057">不只是 key 占的字节</text>
+  <rect x="356" y="88" width="272" height="244" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="366" y="103" font-size="10.5" fill="#D9822B" font-weight="700">超限之后发生什么</text>
+  <rect x="370" y="116" width="244" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="492.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">processCommand 先查内存</text>
+  <rect x="370" y="150" width="244" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="492.0" y="166.4" font-size="8.0" fill="#495057" text-anchor="middle">超限 → 进入淘汰循环</text>
+  <rect x="370" y="184" width="244" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="492.0" y="200.4" font-size="8.0" fill="#495057" text-anchor="middle">采样池挑最差候选</text>
+  <rect x="370" y="218" width="244" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="492.0" y="234.4" font-size="8.0" fill="#495057" text-anchor="middle">仍超限 → 拒写（DENYOOM）</text>
+  <text x="370" y="262" font-size="7.6" fill="#495057">noeviction 直接走到最后一步</text>
+  <text x="370" y="280" font-size="7.6" fill="#495057">写命令报 OOM，读命令不受影响</text>
+  <text x="370" y="306" font-size="7.6" fill="#6C7A88">淘汰与过期都会让 WATCH 失效</text>
+  <rect x="644" y="88" width="296" height="244" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="654" y="103" font-size="10.5" fill="#D9822B" font-weight="700">10 种策略 = 4 个 flag 组合</text>
+  <rect x="658" y="116" width="268" height="24" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="792.0" y="131.4" font-size="7.6" fill="#495057" text-anchor="middle">LRU 最近使用 / LRM 最近修改</text>
+  <rect x="658" y="146" width="268" height="24" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="792.0" y="161.4" font-size="7.6" fill="#495057" text-anchor="middle">LFU 访问频次</text>
+  <rect x="658" y="176" width="268" height="24" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="792.0" y="191.4" font-size="7.4" fill="#495057" text-anchor="middle">ALLKEYS 全体 / VOLATILE 仅带 TTL</text>
+  <rect x="658" y="206" width="268" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="792.0" y="221.4" font-size="7.6" fill="#495057" text-anchor="middle">random / ttl / noeviction</text>
+  <text x="658" y="250" font-size="7.6" fill="#495057">volatile-* 无 key 可淘汰时</text>
+  <text x="658" y="268" font-size="7.6" fill="#B03A2E">行为退化为 noeviction</text>
+  <text x="658" y="294" font-size="7.6" fill="#6C7A88">LRM 只在写时更新时间戳——</text>
+  <text x="658" y="312" font-size="7.6" fill="#6C7A88">“热读冷写”的 key 会被优先淘汰</text>
+  <rect x="40" y="352" width="900" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="367" font-size="10.5" fill="#D9822B" font-weight="700">另一条路：过期删除（与淘汰无关）</text>
+  <rect x="56" y="380" width="268" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="398.4" font-size="7.8" fill="#495057" text-anchor="middle">serverCron 主动过期循环</text>
+  <rect x="340" y="380" width="268" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="474.0" y="398.4" font-size="7.8" fill="#495057" text-anchor="middle">访问时惰性判定过期</text>
+  <rect x="624" y="380" width="300" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="398.4" font-size="7.8" fill="#495057" text-anchor="middle">Lazy free：UNLINK / 异步释放</text>
+  <text x="56" y="432" font-size="7.6" fill="#495057">主动过期按 db 轮转、限时执行，避免长时间占住主线程；大量 key 同时到期会造成周期性卡顿</text>
+  <text x="56" y="452" font-size="7.6" fill="#495057">从节点不主动过期：等主节点发来 DEL，自己只做逻辑判定（读时返回 nil 但不删）</text>
+  <text x="56" y="476" font-size="7.6" fill="#495057">释放代价超过阈值才交给 bio 线程：小对象同步释放反而更快</text>
+  <rect x="40" y="520" width="900" height="144" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="535" font-size="10.5" fill="#D9822B" font-weight="700">三个常被误读的指标</text>
+  <rect x="56" y="548" width="268" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="565.4" font-size="7.8" fill="#495057" text-anchor="middle">mem_fragmentation_ratio</text>
+  <rect x="340" y="548" width="268" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="474.0" y="565.4" font-size="7.8" fill="#495057" text-anchor="middle">used_memory_peak</text>
+  <rect x="624" y="548" width="300" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="565.4" font-size="7.8" fill="#495057" text-anchor="middle">allocator_frag_ratio</text>
+  <text x="56" y="596" font-size="7.6" fill="#495057">RSS / used_memory。大于 1.5 值得整理；小于 1 说明有内存被换出（swap），延迟会突然变差</text>
+  <text x="56" y="616" font-size="7.6" fill="#495057">峰值决定 maxmemory 该留多少余量：fork 时的 COW 会额外占用，按峰值而不是当前值规划</text>
+  <text x="56" y="640" font-size="7.6" fill="#D9822B">碎片率高不一定是浪费：jemalloc 的 size class 会预留；先看 MEMORY DOCTOR 再决定是否 activedefrag</text>
+</svg>

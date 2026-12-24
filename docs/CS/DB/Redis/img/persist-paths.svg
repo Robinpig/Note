@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1027" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1044" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三条持久化路径：RDB 快照 / AOF 追加 / 混合</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">重启恢复优先用 AOF；BGSAVE 与 AOF 重写互斥——同一时刻只有一个子进程在写盘</text>
+  <rect x="40" y="88" width="214" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">写入路径</text>
+  <rect x="54" y="116" width="186" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="147.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">写命令进来</text>
+  <rect x="54" y="150" width="186" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="147.0" y="166.4" font-size="8.0" fill="#495057" text-anchor="middle">改内存数据集</text>
+  <rect x="54" y="184" width="186" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="147.0" y="200.4" font-size="8.0" fill="#495057" text-anchor="middle">同时进 AOF 缓冲</text>
+  <text x="54" y="230" font-size="7.6" fill="#6C7A88">RDB 只读内存快照</text>
+  <text x="54" y="248" font-size="7.6" fill="#6C7A88">AOF 记录每条写命令</text>
+  <rect x="272" y="88" width="330" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="282" y="103" font-size="10.5" fill="#D9822B" font-weight="700">RDB：时间点快照</text>
+  <rect x="286" y="116" width="302" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">BGSAVE → fork 子进程</text>
+  <rect x="286" y="150" width="302" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="166.4" font-size="8.0" fill="#495057" text-anchor="middle">子进程写 temp-&lt;pid&gt;.rdb</text>
+  <rect x="286" y="184" width="302" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="200.4" font-size="8.0" fill="#495057" text-anchor="middle">父进程继续服务（COW）</text>
+  <text x="286" y="226" font-size="7.6" fill="#495057">写完 rename 原子替换 dump.rdb</text>
+  <text x="286" y="244" font-size="7.6" fill="#B03A2E">SAVE 在主线程跑：阻塞所有客户端</text>
+  <rect x="620" y="88" width="320" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="630" y="103" font-size="10.5" fill="#D9822B" font-weight="700">AOF：appendfsync 三档</text>
+  <rect x="634" y="116" width="292" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="780.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">always：每条命令都 fsync</text>
+  <rect x="634" y="150" width="292" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="780.0" y="166.4" font-size="8.0" fill="#495057" text-anchor="middle">everysec：bio 线程每秒 fsync</text>
+  <rect x="634" y="184" width="292" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="780.0" y="200.4" font-size="8.0" fill="#495057" text-anchor="middle">no：交给内核回写</text>
+  <text x="634" y="226" font-size="7.6" fill="#495057">always 最慢、丢最少；everysec 是折中</text>
+  <text x="634" y="244" font-size="7.6" fill="#6C7A88">卡顿来自 fsync 而不是 write(2)</text>
+  <rect x="272" y="288" width="330" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="282" y="303" font-size="10.5" fill="#D9822B" font-weight="700">AOF 重写（BGREWRITEAOF）</text>
+  <rect x="286" y="316" width="302" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="334.4" font-size="7.8" fill="#495057" text-anchor="middle">fork：按当前数据集生成 base</text>
+  <rect x="286" y="352" width="302" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="370.4" font-size="7.8" fill="#495057" text-anchor="middle">期间新写：AOF 缓冲 + 重写缓冲</text>
+  <rect x="286" y="388" width="302" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="406.4" font-size="7.8" fill="#495057" text-anchor="middle">完成后追加重写缓冲再 rename</text>
+  <text x="286" y="438" font-size="7.8" fill="#22303C" font-weight="700">8.x multi-part AOF：</text>
+  <text x="286" y="456" font-size="7.6" fill="#495057">base 文件 + incr 文件 + manifest</text>
+  <text x="286" y="476" font-size="7.6" fill="#6C7A88">重写不再是“一个大文件整体替换”</text>
+  <rect x="620" y="288" width="320" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="630" y="303" font-size="10.5" fill="#D9822B" font-weight="700">混合持久化</text>
+  <rect x="634" y="316" width="292" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="780.0" y="334.4" font-size="7.8" fill="#495057" text-anchor="middle">aof-use-rdb-preamble yes（默认）</text>
+  <rect x="634" y="352" width="292" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="780.0" y="370.4" font-size="7.8" fill="#495057" text-anchor="middle">重写产物 = RDB 头 + AOF 尾</text>
+  <text x="634" y="400" font-size="7.6" fill="#495057">恢复时先读 RDB 头（快），</text>
+  <text x="634" y="418" font-size="7.6" fill="#495057">再重放尾部 AOF（补最新写）</text>
+  <text x="634" y="444" font-size="7.6" fill="#6C7A88">文件更小、加载更快；</text>
+  <text x="634" y="462" font-size="7.6" fill="#6C7A88">代价是文件不再是纯文本 AOF</text>
+  <rect x="40" y="516" width="900" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="531" font-size="10.5" fill="#D9822B" font-weight="700">重启时到底读哪个</text>
+  <rect x="56" y="544" width="258" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="561.4" font-size="8.0" fill="#495057" text-anchor="middle">有 AOF → 用 AOF（更完整）</text>
+  <rect x="330" y="544" width="258" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="459.0" y="561.4" font-size="8.0" fill="#495057" text-anchor="middle">无 AOF → 用 RDB</text>
+  <rect x="604" y="544" width="320" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="764.0" y="561.4" font-size="8.0" fill="#495057" text-anchor="middle">都没有 → 空库启动</text>
+  <text x="56" y="592" font-size="7.8" fill="#495057">AOF 尾部写坏时：默认拒绝启动，需 redis-check-aof --fix 截断半个事务</text>
+  <text x="56" y="612" font-size="7.8" fill="#495057">BGSAVE 与 BGREWRITEAOF 互斥：一个在跑，另一个排队——避免两个子进程同时打盘</text>
+  <text x="56" y="638" font-size="7.8" fill="#D9822B">fork 成本与数据集大小成正比：大实例上 fork 停顿不可忽略，COW 期间写入还会额外复制页</text>
+</svg>

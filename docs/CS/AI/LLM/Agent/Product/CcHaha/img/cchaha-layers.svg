@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="640" viewBox="0 0 880 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>cc-haha 分层与进程边界：桌面只是一扇窗，服务才是主体</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">分层与进程边界：桌面只是一扇窗，服务才是主体</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">A 客户端 → B 宿主 → C 合并 sidecar → D 本地 server → E 会话运行时；右栏是同一批状态的三条去向</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="41" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+
+  <rect x="40" y="66" width="800" height="68" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="48" y="66" width="784" height="2.6" rx="1.3" fill="#A8C8E8"/>
+  <text x="56" y="87" font-size="9.6" fill="#1F2A3A" font-weight="600">A　客户端 / Clients：五类入口共用一份状态</text>
+  <text x="56" y="105" font-size="8.4" fill="#566270">Electron 渲染进程（React 工作台）· H5 · 手机 App · IM 适配器 ×8 · 终端 claude-haha</text>
+  <text x="56" y="123" font-size="8.2" fill="#8A6D3B">注：前三类与 IM 一律直连 D 的 HTTP / WebSocket；只有窗口、终端、预览、宠物这类能力才走 channels.ts 的 IPC</text>
+
+  <rect x="40" y="150" width="520" height="56" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="170" font-size="9.6" fill="#1F2A3A" font-weight="600">B　Electron 主进程</text>
+  <text x="56" y="188" font-size="8.4" fill="#566270">main.ts（窗口 / 预览 / 菜单）· serverRuntime（端口复用 · 健康探测 · 重启）· channels.ts</text>
+
+  <path d="M300 206 V218" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="222" width="520" height="64" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="222" width="504" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="242" font-size="9.6" fill="#1F2A3A" font-weight="600">C　合并 sidecar：claude-sidecar（一个二进制，三种模式）</text>
+  <text x="56" y="260" font-size="8.4" fill="#566270">server / cli / adapters 由第一个位置参数选；判据是每个 bun-compile 都带约 55MB Bun runtime</text>
+  <text x="56" y="276" font-size="8.4" fill="#566270">省的是体积而不是进程：三种模式运行时各自独立，崩溃与凭据互不牵连</text>
+
+  <path d="M300 286 V300" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="304" width="520" height="62" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="324" font-size="9.6" fill="#1F2A3A" font-weight="600">D　本地 server：Bun.serve 绑 127.0.0.1</text>
+  <text x="56" y="342" font-size="8.4" fill="#566270">HTTP REST + WebSocket /sdk/:sessionId；服务端刻意先 bind 再启本地索引（issue #1746）</text>
+  <text x="56" y="358" font-size="8.4" fill="#566270">否则同步打开 SQLite 会让宿主健康探测把 sidecar 判成死进程</text>
+
+  <path d="M300 366 V380" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="384" width="520" height="94" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="384" width="504" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="404" font-size="9.6" fill="#1F2A3A" font-weight="600">E　会话运行时：0.9 起有两条，每会话一条、不共享内存</text>
+  <text x="56" y="422" font-size="8.4" fill="#566270">① CLI 子进程：--input-format / --output-format stream-json + --include-partial-messages</text>
+  <text x="56" y="438" font-size="8.4" fill="#566270">　　增量 delta 经 SDK WebSocket 回 D；中断、恢复、审批都按会话切</text>
+  <text x="56" y="456" font-size="8.4" fill="#566270">② ACP 会话：agy acp（antigravity-acp，kind='acp'）</text>
+  <text x="56" y="472" font-size="8.4" fill="#566270">　　需先登录；权限档映射 default / acceptEdits / auto / plan</text>
+
+  <rect x="586" y="150" width="254" height="328" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="602" y="171" font-size="9.6" fill="#1F2A3A" font-weight="600">右栏：状态的三条去向</text>
+  <path d="M602 181 H824" stroke="#BCB5AE" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="602" y="199" font-size="8.4" fill="#1F2A3A" font-weight="600">① transcript：真源</text>
+  <text x="602" y="215" font-size="8.2" fill="#566270">~/.claude/projects/*.jsonl</text>
+  <text x="602" y="231" font-size="8.2" fill="#566270">会话恢复、diff、用量都从它推</text>
+  <path d="M602 241 H824" stroke="#BCB5AE" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="602" y="259" font-size="8.4" fill="#1F2A3A" font-weight="600">② 本地索引：SQLite 派生</text>
+  <text x="602" y="275" font-size="8.2" fill="#566270">侧栏 / 全局搜索 / 引用查询</text>
+  <text x="602" y="291" font-size="8.2" fill="#566270">0.9.6 起复用已验证摘要，坏数据按会话回退</text>
+  <path d="M602 301 H824" stroke="#BCB5AE" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="602" y="319" font-size="8.4" fill="#1F2A3A" font-weight="600">③ 旁路：remote code sessions</text>
+  <text x="602" y="335" font-size="8.2" fill="#566270">bridge/sessionRunner.ts 的 NDJSON spawn</text>
+  <text x="602" y="351" font-size="8.2" fill="#B5563F">目标是远端 ingress，别与 D→E 混为一谈</text>
+  <path d="M602 361 H824" stroke="#BCB5AE" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="602" y="379" font-size="8.4" fill="#1F2A3A" font-weight="600">为什么合并二进制</text>
+  <text x="602" y="395" font-size="8.2" fill="#566270">三个 bun-compile 各带一份 runtime</text>
+  <text x="602" y="411" font-size="8.2" fill="#566270">会重复占 100MB+，故合并；隔离靠进程</text>
+  <path d="M602 421 H824" stroke="#BCB5AE" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="602" y="439" font-size="8.4" fill="#1F2A3A" font-weight="600">一句话读法</text>
+  <text x="602" y="455" font-size="8.2" fill="#566270">B spawn C、C 起 D、D 管 E，A 只连 D</text>
+
+  <path d="M560 334 H584" fill="none" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="496" width="800" height="104" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="48" y="496" width="784" height="2.6" rx="1.3" fill="#A8D5BA"/>
+  <text x="56" y="517" font-size="9.6" fill="#1F2A3A" font-weight="600">三条读图纪律</text>
+  <text x="56" y="537" font-size="8.4" fill="#566270">1　渲染进程与 server 之间不是 NDJSON 管道；stream-json 只出现在 D 与 E 之间</text>
+  <text x="56" y="556" font-size="8.4" fill="#566270">2　src/server/server.ts 是 @generated stub，真正的服务端在 src/server/index.ts 的 startServer()</text>
+  <text x="56" y="575" font-size="8.4" fill="#566270">3　进程归属决定认证：bridge 带 CLAUDE_CODE_SESSION_ACCESS_TOKEN，桌面链路带本地 access token</text>
+</svg>

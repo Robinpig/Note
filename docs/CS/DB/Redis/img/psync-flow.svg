@@ -1,139 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="550" viewBox="0 0 680 550" font-family="Microsoft YaHei, PingFang SC, sans-serif">
-  <title>PSYNC 判决 · 部分重同步 vs 全量重同步</title>
-  <rect x="0" y="0" width="680" height="550" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="550" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">PSYNC 判决 · 部分重同步 vs 全量重同步</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">replica 发出 PSYNC 后，master 按 replid 是否匹配、offset 是否在 backlog 内二选一</text>
-  <rect x="40" y="84" width="260" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp1"><rect x="40" y="84" width="260" height="56" rx="9.5"/></clipPath>
-  <rect x="40.8" y="84" width="3.6" height="56" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
-  <rect x="280" y="90" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(282.3,92.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="170" y="102" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">REPLICAOF</text>
-  <text x="170" y="116" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">replicationSetMaster</text>
-  <text x="170" y="128" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">→ connectWithMaster</text>
-  <rect x="340" y="84" width="300" height="56" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp2"><rect x="340" y="84" width="300" height="56" rx="9.5"/></clipPath>
-  <rect x="340.8" y="84" width="3.6" height="56" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
-  <rect x="620" y="90" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,92.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="490" y="108" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">PSYNC replid offset</text>
-  <text x="490" y="122" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">slaveTryPartialResynchronization</text>
-  <path d="M300 112 L340 112" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="40" y="176" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">部分重同步 / Partial</text>
-  <rect x="40" y="184" width="280" height="64" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp3"><rect x="40" y="184" width="280" height="64" rx="9.5"/></clipPath>
-  <rect x="40.8" y="184" width="3.6" height="64" fill="#2FA35A" opacity="0.85" clip-path="url(#cp3)"/>
-  <rect x="300" y="190" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(302.3,192.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
-  <text x="180" y="212" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">masterTryPartialResynchronization</text>
-  <text x="180" y="226" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">replid 匹配 + offset 在 backlog 内</text>
-  <rect x="40" y="274" width="280" height="50" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp4"><rect x="40" y="274" width="280" height="50" rx="9.5"/></clipPath>
-  <rect x="40.8" y="274" width="3.6" height="50" fill="#2FA35A" opacity="0.85" clip-path="url(#cp4)"/>
-  <rect x="300" y="280" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(302.3,282.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
-  <text x="180" y="295" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">+CONTINUE</text>
-  <text x="180" y="309" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">backlog 补发缺失增量</text>
-  <path d="M300 130 L180 184" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="230" y="152" font-size="10.0" fill="#8C97A6" text-anchor="middle">命中</text>
-  <path d="M180 248 L180 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="360" y="176" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">全量重同步 / Full</text>
-  <rect x="360" y="184" width="280" height="64" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp5"><rect x="360" y="184" width="280" height="64" rx="9.5"/></clipPath>
-  <rect x="360.8" y="184" width="3.6" height="64" fill="#B8770F" opacity="0.85" clip-path="url(#cp5)"/>
-  <rect x="620" y="190" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,192.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
-  <text x="500" y="212" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">+FULLRESYNC replid offset</text>
-  <text x="500" y="226" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">startBgsaveForReplication</text>
-  <rect x="360" y="274" width="280" height="50" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
-  <clipPath id="cp6"><rect x="360" y="274" width="280" height="50" rx="9.5"/></clipPath>
-  <rect x="360.8" y="274" width="3.6" height="50" fill="#B8770F" opacity="0.85" clip-path="url(#cp6)"/>
-  <rect x="620" y="280" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,282.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
-  <text x="500" y="295" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RDB 传输</text>
-  <text x="500" y="309" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">replication buffer 追平增量</text>
-  <path d="M400 130 L500 184" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="430" y="152" font-size="10.0" fill="#8C97A6" text-anchor="middle">不命中</text>
-  <path d="M500 248 L500 274" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="150" y="370" width="380" height="50" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <clipPath id="cp7"><rect x="150" y="370" width="380" height="50" rx="9.5"/></clipPath>
-  <rect x="150.8" y="370" width="3.6" height="50" fill="#3E82F7" opacity="0.85" clip-path="url(#cp7)"/>
-  <rect x="510" y="376" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(512.3,378.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="340" y="391" font-size="12.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">命令传播 · command propagation</text>
-  <text x="340" y="405" font-size="11.0" fill="#566270" text-anchor="middle" dominant-baseline="central">master 持续把写命令流推给 replica</text>
-  <path d="M180 324 L260 370" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-  <path d="M500 324 L420 370" fill="none" stroke="#9AA7BA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="550" viewBox="0 0 680 550" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
   <defs>
-    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="865" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#3C6E9F" stroke-opacity="0.13" stroke-width="1.3" />
     </pattern>
-    <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#FAFCFF"/>
-    </linearGradient>
-    <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#F7FAFE"/>
-      <stop offset="1" stop-color="#EDF2FA"/>
-    </linearGradient>
-    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
-    </linearGradient>
-    <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
-    </filter>
-    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
-    </filter>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F" />
     </marker>
-    <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    </marker>
-  </defs>
-  <rect x="32" y="442" width="616" height="92" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="443" width="3" height="90" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,454.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="466" font-size="10.5" fill="#5A6575">读法：判决只看两件事——replid 对不对得上、offset 有没有落在 replication backlog 覆盖范围内；两条路最</text>
-  <text x="82" y="483" font-size="10.5" fill="#5A6575">终都进入同一传播态。</text>
-  <text x="82" y="500" font-size="10.5" fill="#5A6575">打假：PSYNC 不带参数并不触发全量，master 会发 +FULLRESYNC 之外的回退引导；replid 不匹配时永远全量，</text>
-  <text x="82" y="517" font-size="10.5" fill="#5A6575">backlog 只救「断线不久」的场景。</text>
+  </defs><rect width="680" height="550" fill="#FDF1E4" /><rect width="680" height="550" fill="url(#grid)" /><title>PSYNC 判决 · 部分重同步 vs 全量重同步</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#D9822B" />
+  <text x="53" y="28" font-size="15" fill="#3C6E9F" font-weight="600">PSYNC 判决 · 部分重同步 vs 全量重同步</text>
+  <text x="53" y="48" font-size="10.5" fill="#3C6E9F">replica 发出 PSYNC 后，master 按 replid 是否匹配、offset 是否在 backlog 内二选一</text>
+  <rect x="40" y="84" width="260" height="56" rx="9.5" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp1"><rect x="40" y="84" width="260" height="56" rx="9.5" /></clipPath>
+  <rect x="40.8" y="84" width="3.6" height="56" fill="#3C6E9F" opacity="0.85" clip-path="url(#cp1)" />
+  <rect x="280" y="90" width="14" height="14" rx="4.2" fill="#3C6E9F" fill-opacity="0.10" stroke="#3C6E9F" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(282.3,92.3) scale(0.392)" fill="none" stroke="#3C6E9F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4" /><circle cx="12" cy="12" r="2.3" /></g>
+  <text x="170" y="102" font-size="12.0" fill="#3C6E9F" font-weight="600" text-anchor="middle" dominant-baseline="central">REPLICAOF</text>
+  <text x="170" y="116" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">replicationSetMaster</text>
+  <text x="170" y="128" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">→ connectWithMaster</text>
+  <rect x="340" y="84" width="300" height="56" rx="9.5" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp2"><rect x="340" y="84" width="300" height="56" rx="9.5" /></clipPath>
+  <rect x="340.8" y="84" width="3.6" height="56" fill="#3C6E9F" opacity="0.85" clip-path="url(#cp2)" />
+  <rect x="620" y="90" width="14" height="14" rx="4.2" fill="#3C6E9F" fill-opacity="0.10" stroke="#3C6E9F" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(622.3,92.3) scale(0.392)" fill="none" stroke="#3C6E9F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4" /><circle cx="12" cy="12" r="2.3" /></g>
+  <text x="490" y="108" font-size="12.0" fill="#3C6E9F" font-weight="600" text-anchor="middle" dominant-baseline="central">PSYNC replid offset</text>
+  <text x="490" y="122" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">slaveTryPartialResynchronization</text>
+  <path d="M300 112 L340 112" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="40" y="176" font-size="10.5" fill="#3C6E9F" font-weight="600">部分重同步 / Partial</text>
+  <rect x="40" y="184" width="280" height="64" rx="9.5" fill="#FFFDF4" stroke="#2E7D5B" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp3"><rect x="40" y="184" width="280" height="64" rx="9.5" /></clipPath>
+  <rect x="40.8" y="184" width="3.6" height="64" fill="#2E7D5B" opacity="0.85" clip-path="url(#cp3)" />
+  <rect x="300" y="190" width="14" height="14" rx="4.2" fill="#2E7D5B" fill-opacity="0.10" stroke="#2E7D5B" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(302.3,192.3) scale(0.392)" fill="none" stroke="#2E7D5B" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4" /></g>
+  <text x="180" y="212" font-size="11.0" fill="#3C6E9F" font-weight="500" text-anchor="middle" dominant-baseline="central">masterTryPartialResynchronization</text>
+  <text x="180" y="226" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">replid 匹配 + offset 在 backlog 内</text>
+  <rect x="40" y="274" width="280" height="50" rx="9.5" fill="#FFFDF4" stroke="#2E7D5B" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp4"><rect x="40" y="274" width="280" height="50" rx="9.5" /></clipPath>
+  <rect x="40.8" y="274" width="3.6" height="50" fill="#2E7D5B" opacity="0.85" clip-path="url(#cp4)" />
+  <rect x="300" y="280" width="14" height="14" rx="4.2" fill="#2E7D5B" fill-opacity="0.10" stroke="#2E7D5B" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(302.3,282.3) scale(0.392)" fill="none" stroke="#2E7D5B" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4" /></g>
+  <text x="180" y="295" font-size="12.0" fill="#3C6E9F" font-weight="600" text-anchor="middle" dominant-baseline="central">+CONTINUE</text>
+  <text x="180" y="309" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">backlog 补发缺失增量</text>
+  <path d="M300 130 L180 184" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="230" y="152" font-size="10.0" fill="#3C6E9F" text-anchor="middle">命中</text>
+  <path d="M180 248 L180 274" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="360" y="176" font-size="10.5" fill="#3C6E9F" font-weight="600">全量重同步 / Full</text>
+  <rect x="360" y="184" width="280" height="64" rx="9.5" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp5"><rect x="360" y="184" width="280" height="64" rx="9.5" /></clipPath>
+  <rect x="360.8" y="184" width="3.6" height="64" fill="#D9822B" opacity="0.85" clip-path="url(#cp5)" />
+  <rect x="620" y="190" width="14" height="14" rx="4.2" fill="#D9822B" fill-opacity="0.10" stroke="#D9822B" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(622.3,192.3) scale(0.392)" fill="none" stroke="#D9822B" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z" /><path d="M12 10v4.4M12 17.2v.1" /></g>
+  <text x="500" y="212" font-size="11.0" fill="#3C6E9F" font-weight="500" text-anchor="middle" dominant-baseline="central">+FULLRESYNC replid offset</text>
+  <text x="500" y="226" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">startBgsaveForReplication</text>
+  <rect x="360" y="274" width="280" height="50" rx="9.5" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp6"><rect x="360" y="274" width="280" height="50" rx="9.5" /></clipPath>
+  <rect x="360.8" y="274" width="3.6" height="50" fill="#D9822B" opacity="0.85" clip-path="url(#cp6)" />
+  <rect x="620" y="280" width="14" height="14" rx="4.2" fill="#D9822B" fill-opacity="0.10" stroke="#D9822B" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(622.3,282.3) scale(0.392)" fill="none" stroke="#D9822B" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z" /><path d="M12 10v4.4M12 17.2v.1" /></g>
+  <text x="500" y="295" font-size="12.0" fill="#3C6E9F" font-weight="600" text-anchor="middle" dominant-baseline="central">RDB 传输</text>
+  <text x="500" y="309" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">replication buffer 追平增量</text>
+  <path d="M400 130 L500 184" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#arrow)" />
+  <text x="430" y="152" font-size="10.0" fill="#3C6E9F" text-anchor="middle">不命中</text>
+  <path d="M500 248 L500 274" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#arrow)" />
+  <rect x="150" y="370" width="380" height="50" rx="9.5" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.3" filter="url(#rough)" />
+  <clipPath id="cp7"><rect x="150" y="370" width="380" height="50" rx="9.5" /></clipPath>
+  <rect x="150.8" y="370" width="3.6" height="50" fill="#3C6E9F" opacity="0.85" clip-path="url(#cp7)" />
+  <rect x="510" y="376" width="14" height="14" rx="4.2" fill="#3C6E9F" fill-opacity="0.10" stroke="#3C6E9F" stroke-opacity="0.26" stroke-width="1.3" />
+  <g transform="translate(512.3,378.3) scale(0.392)" fill="none" stroke="#3C6E9F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4" /><circle cx="12" cy="12" r="2.3" /></g>
+  <text x="340" y="391" font-size="12.0" fill="#3C6E9F" font-weight="600" text-anchor="middle" dominant-baseline="central">命令传播 · command propagation</text>
+  <text x="340" y="405" font-size="11.0" fill="#3C6E9F" text-anchor="middle" dominant-baseline="central">master 持续把写命令流推给 replica</text>
+  <path d="M180 324 L260 370" fill="none" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+  <path d="M500 324 L420 370" fill="none" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+  <rect x="32" y="442" width="616" height="92" rx="12" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.3" />
+  <rect x="32" y="443" width="3" height="90" rx="1.5" fill="#D9822B" />
+  <g transform="translate(57.5,454.5) scale(0.625)" fill="none" stroke="#3C6E9F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2" /><path d="M12 11v5.2M12 8.1v.1" /></g>
+  <text x="82" y="466" font-size="10.5" fill="#3C6E9F">读法：判决只看两件事——replid 对不对得上、offset 有没有落在 replication backlog 覆盖范围内；两条路最</text>
+  <text x="82" y="483" font-size="10.5" fill="#3C6E9F">终都进入同一传播态。</text>
+  <text x="82" y="500" font-size="10.5" fill="#3C6E9F">打假：PSYNC 不带参数并不触发全量，master 会发 +FULLRESYNC 之外的回退引导；replid 不匹配时永远全量，</text>
+  <text x="82" y="517" font-size="10.5" fill="#3C6E9F">backlog 只救「断线不久」的场景。</text>
 </svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="960" height="660" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="960" height="660" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="960" height="660" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">注入链路 · 名字先落地，代理后建连</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">prepare 只登记 Bean 名，inject 填的是 FactoryBean 产物，真正建连发生在第一次调用</text>
+  <g filter="url(#rough)"><rect x="30" y="92" width="205" height="168" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="92" width="5" height="168" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="46" y="118" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">① 收集注入点</text>
+  <text x="46" y="142" font-size="10" fill="#7A7264" text-anchor="start">只认字段与 setter 方法</text>
+  <text x="46" y="162" font-size="10" fill="#7A7264" text-anchor="start">方法：非 static + 恰好 1 参</text>
+  <text x="46" y="182" font-size="10" fill="#8C4A5B" text-anchor="start">没有构造器注入的代码路径</text>
+  <text x="46" y="210" font-size="10" fill="#7A7264" text-anchor="start">field → Field.getName()</text>
+  <text x="46" y="228" font-size="10" fill="#7A7264" text-anchor="start">method → pd.getName()</text>
+  <g filter="url(#rough)"><rect x="255" y="92" width="215" height="168" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="255" y="92" width="5" height="168" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="271" y="118" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">② 起名字</text>
+  <text x="271" y="142" font-size="10" fill="#7A7264" text-anchor="start">有 id → renameable=false</text>
+  <text x="271" y="162" font-size="10" fill="#7A7264" text-anchor="start">无 id → 用 propertyName</text>
+  <text x="271" y="190" font-size="10" fill="#7A7264" text-anchor="start">referenceKey：</text>
+  <text x="271" y="210" font-size="9.5" fill="#7A7264" text-anchor="start">ReferenceBean:group/接口:版本</text>
+  <text x="271" y="228" font-size="9.5" fill="#7A7264" text-anchor="start">+(排序后的其余属性)</text>
+  <text x="271" y="250" font-size="10" fill="#8C4A5B" text-anchor="start">同名不同 key → 名字#2</text>
+  <g filter="url(#rough)"><rect x="490" y="92" width="215" height="168" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="490" y="92" width="5" height="168" rx="2" fill="#8C4A5B" stroke="none"/></g>
+  <text x="506" y="118" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">③ 只存名字</text>
+  <text x="506" y="142" font-size="10" fill="#7A7264" text-anchor="start">injectedObject 是 Object 类型</text>
+  <text x="506" y="162" font-size="10" fill="#8C4A5B" text-anchor="start">里面装的是 String Bean 名</text>
+  <text x="506" y="190" font-size="10" fill="#7A7264" text-anchor="start">同 key 已注册 → 只加 alias</text>
+  <text x="506" y="210" font-size="10" fill="#7A7264" text-anchor="start">不可改名又撞名 →</text>
+  <text x="506" y="228" font-size="10" fill="#7A7264" text-anchor="start">BeanCreationException</text>
+  <g filter="url(#rough)"><rect x="725" y="92" width="205" height="168" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="725" y="92" width="5" height="168" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="741" y="118" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">④ 建 Bean 定义</text>
+  <text x="741" y="142" font-size="9.5" fill="#7A7264" text-anchor="start">ClassName = ReferenceBean</text>
+  <text x="741" y="162" font-size="9.5" fill="#7A7264" text-anchor="start">REFERENCE_PROPS 属性快照</text>
+  <text x="741" y="182" font-size="9.5" fill="#7A7264" text-anchor="start">AOT 下再存一份 props JSON</text>
+  <text x="741" y="210" font-size="9.5" fill="#7A7264" text-anchor="start">decoratedDefinition 挂靠</text>
+  <text x="741" y="228" font-size="9.5" fill="#7A7264" text-anchor="start">指向原字段/方法的定义</text>
+  <g filter="url(#rough)"><line x1="233" y1="176" x2="253" y2="176" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="246,171 246,181 253,176" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="468" y1="176" x2="488" y2="176" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="481,171 481,181 488,176" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="703" y1="176" x2="723" y2="176" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="716,171 716,181 723,176" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="300" width="460" height="128" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="300" width="5" height="128" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="48" y="326" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">⑤ inject() 只做一次 getBean + 反射写</text>
+  <text x="48" y="352" font-size="10.5" fill="#7A7264" text-anchor="start">字段：field.set(bean, getBean(名字))</text>
+  <text x="48" y="372" font-size="10.5" fill="#7A7264" text-anchor="start">方法：method.invoke(bean, getBean(名字))</text>
+  <text x="48" y="396" font-size="10.5" fill="#8C4A5B" text-anchor="start">getBean 返回的是 FactoryBean.getObject()</text>
+  <text x="48" y="416" font-size="10.5" fill="#8C4A5B" text-anchor="start">也就是 JDK / Javassist 生成的懒代理，不是连接</text>
+  <g filter="url(#rough)"><rect x="525" y="300" width="405" height="128" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="525" y="300" width="5" height="128" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="543" y="326" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">代理壳：LazyTargetInvocationHandler</text>
+  <text x="543" y="352" font-size="10.5" fill="#7A7264" text-anchor="start">toString / hashCode / equals 直接放行</text>
+  <text x="543" y="372" font-size="10.5" fill="#7A7264" text-anchor="start">target == null → lazyTargetSource.getTarget()</text>
+  <text x="543" y="396" font-size="10.5" fill="#7A7264" text-anchor="start">方法不属于被代理接口 → 抛异常</text>
+  <text x="543" y="416" font-size="10.5" fill="#8C4A5B" text-anchor="start">真身来自 getCallProxy()</text>
+  <g filter="url(#rough)"><line x1="492" y1="364" x2="523" y2="364" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="516,359 516,369 523,364" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="468" width="900" height="112" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="468" width="5" height="112" rx="2" fill="#8C4A5B" stroke="none"/></g>
+  <text x="48" y="494" font-size="12.5" fill="#33302B" text-anchor="start" font-weight="bold">⑥ 第一次调用：现场补齐</text>
+  <text x="48" y="520" font-size="10.5" fill="#7A7264" text-anchor="start">referenceConfig == null → 单例锁内 initReferenceBean(this) + DubboConfigApplicationListener.init()</text>
+  <text x="48" y="540" font-size="10.5" fill="#7A7264" text-anchor="start">接着 referenceConfig.get() 建 invoker；configInitialized() 为真的路径则直接 get()</text>
+  <text x="48" y="562" font-size="10.5" fill="#8C4A5B" text-anchor="start">也就是说注入本身不建连，但提前调用不会失败——会自愈一次并打 WARNING</text>
+  <g filter="url(#rough)"><rect x="30" y="596" width="440" height="26" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="596" width="5" height="26" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="48" y="613.0" font-size="12" fill="#33302B" text-anchor="start">做不到的：构造器注入没有对应注解元素，只能走字段 / setter。</text>
+  <g filter="url(#rough)"><rect x="490" y="596" width="440" height="26" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="490" y="596" width="5" height="26" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="508" y="613.0" font-size="12" fill="#33302B" text-anchor="start">可观测的信号：ReferenceBean is not ready yet 这条 WARNING。</text>
+</svg>

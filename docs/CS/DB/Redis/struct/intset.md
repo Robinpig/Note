@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下结构定义与函数均取自该 tag。
+> 版本基线：Redis 8.12.2。以下结构定义与函数均取自该 tag。
 
 intset 是 [set](/docs/CS/DB/Redis/struct/set.md) 的一种实现
 
@@ -32,6 +32,10 @@ INTSET_ENC_INT16 < INTSET_ENC_INT32 < INTSET_ENC_INT64
 优点是统一简单，提高数组查找效率——源码实现是通过二分法查找
 
 另一方面也会导致内存浪费，如果所有数据中，只有一个数据是 int64_t，其它数据都是 int16_t，整个数组 item 都以 int64_t 存储，显然会造成内存浪费
+
+![intset 的布局、升级路径与离开 intset 的条件](img/intset-layout.svg)
+
+图读法：上面是「4 字节编码 + 4 字节长度 + 有序内容」的布局，内容严格升序所以能二分；中间是一次写入触发整体重分配的过程，也是这条结构最大的隐性成本；下面三个条件会让它变成 listpack 或 hashtable，而且转换单向、不会回落。
 
 ## add
 
@@ -177,5 +181,5 @@ static uint8_t intsetSearch(intset *is, int64_t value, uint32_t *pos) {
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/intset.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/intset.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/intset.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/intset.h>

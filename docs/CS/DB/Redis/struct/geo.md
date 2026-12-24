@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下源码片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下源码片段均取自该 tag，路径为 `src/` 相对路径。
 
 GeoHash encode to a binary value and use Sorted-Set
 
@@ -106,6 +106,10 @@ void geoaddCommand(client *c) {
     zaddCommand(c);
 }
 ```
+
+![GEO 的编码路径与查询路径](img/geo-score.svg)
+
+图读法：上面是 `GEOADD` 的编码——经度与纬度各做 26 次二分，再交错成 52 位整数，直接当 zset 的 score 用（所以 GEO 不是独立类型）；中间左边是查询为什么先取候选再算距离，右边是 `GEOHASH`/`GEOPOS`/`GEOSEARCH` 的分工；底部三条边界都是「它就是 zset」带来的。
 
 ### geohashEncode：坐标 → 52 位 score
 
@@ -520,6 +524,6 @@ void georadiusGeneric(client *c, int srcKeyIndex, int flags) {
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/geo.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/geohash.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/geo.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/geohash.c>
 - [Redis geospatial indexes](https://redis.io/docs/latest/develop/data-types/geospatial/)

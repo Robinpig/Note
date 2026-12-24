@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="624" viewBox="0 0 940 624" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="624" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="624" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="624" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">ServiceConfig · 两个层次与两种 URL</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">左边是配置对象的继承链（绝大多数字段在 dubbo-common），右边是同一次导出的两种 URL 形态</text>
+  <text x="40" y="96" font-size="12" fill="#33302B" font-weight="bold" text-anchor="start">配置类继承链</text>
+  <g filter="url(#rough)"><rect x="40" y="108" width="380" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="108" width="4" height="46" rx="2" fill="#7A7264" stroke="none"/></g>
+  <text x="230.0" y="129.0" font-size="11" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractConfig</text>
+  <text x="230.0" y="144.0" font-size="9" fill="#7A7264" text-anchor="middle">setScopeModel / appendParameters 的基座</text>
+  <g filter="url(#rough)"><rect x="40" y="162" width="380" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="162" width="4" height="46" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="230.0" y="183.0" font-size="11" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractMethodConfig</text>
+  <text x="230.0" y="198.0" font-size="9" fill="#7A7264" text-anchor="middle">retries、actives 这类方法级字段在这里</text>
+  <g filter="url(#rough)"><rect x="40" y="216" width="380" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="216" width="4" height="46" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="230.0" y="237.0" font-size="11" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractInterfaceConfig</text>
+  <text x="230.0" y="252.0" font-size="9" fill="#7A7264" text-anchor="middle">local / stub / proxy / cluster / filter</text>
+  <g filter="url(#rough)"><rect x="40" y="270" width="380" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="270" width="4" height="46" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="230.0" y="291.0" font-size="11" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractServiceConfig</text>
+  <text x="230.0" y="306.0" font-size="9" fill="#7A7264" text-anchor="middle">version / group / delay / weight / executes</text>
+  <g filter="url(#rough)"><rect x="40" y="324" width="380" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="324" width="4" height="46" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="230.0" y="345.0" font-size="11" fill="#33302B" font-weight="bold" text-anchor="middle">ServiceConfigBase</text>
+  <text x="230.0" y="360.0" font-size="9" fill="#7A7264" text-anchor="middle">shouldExport / shouldDelay 的逻辑默认</text>
+  <g filter="url(#rough)"><rect x="40" y="378" width="380" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="378" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="230.0" y="399.0" font-size="11" fill="#33302B" font-weight="bold" text-anchor="middle">ServiceConfig</text>
+  <text x="230.0" y="414.0" font-size="9" fill="#7A7264" text-anchor="middle">在 dubbo-config-api，唯一带 export() 的类</text>
+  <text x="40" y="442" font-size="9.5" fill="#7A7264" text-anchor="start">注：前四层在 dubbo-common，后两层在 dubbo-config-api</text>
+  <text x="500" y="96" font-size="12" fill="#33302B" font-weight="bold" text-anchor="start">同一次导出的两种 URL</text>
+  <g filter="url(#rough)"><rect x="500" y="108" width="380" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="108" width="4" height="74" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="690.0" y="143.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">业务 URL</text>
+  <text x="690.0" y="158.5" font-size="9.5" fill="#7A7264" text-anchor="middle">dubbo://host:port/interface?version=…&amp;group=…</text>
+  <g filter="url(#rough)"><rect x="500" y="236" width="380" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="236" width="4" height="96" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="690.0" y="274.25" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">注册 URL</text>
+  <text x="690.0" y="289.75" font-size="9.5" fill="#7A7264" text-anchor="middle">registry://host:port/RegistryService</text>
+  <text x="690.0" y="305.25" font-size="9.5" fill="#7A7264" text-anchor="middle">?export=&lt;业务 URL 的编码&gt;</text>
+  <g filter="url(#rough)"><rect x="500" y="372" width="380" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="372" width="4" height="74" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="690.0" y="407.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">本地 URL</text>
+  <text x="690.0" y="422.5" font-size="9.5" fill="#7A7264" text-anchor="middle">injvm://127.0.0.1/interface（port=0）</text>
+  <g filter="url(#rough)"><line x1="690" y1="182" x2="690" y2="236" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="685,229 695,229 690,236" fill="#2F6690" stroke="none"/></g>
+  <text x="690" y="216" font-size="9.5" fill="#7A7264" text-anchor="middle">putAttribute(EXPORT_KEY, url)</text>
+  <text x="690" y="356" font-size="9.5" fill="#7A7264" text-anchor="middle">scope=remote 之外的那一支</text>
+  <g filter="url(#rough)"><rect x="30" y="462" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="462" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="490" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="512" font-size="11.5" fill="#4A4640" text-anchor="start">读法：左边决定「配置从哪来、字段落在谁身上」，右边决定「同一个服务对外长什么样」——两者由 export() 串起来。</text>
+  <text x="52" y="534" font-size="11.5" fill="#4A4640" text-anchor="start">边界：业务 URL 是真正暴露服务的地址，注册 URL 只是把业务 URL 塞进 export 属性再交给注册中心。</text>
+  <text x="52" y="556" font-size="11.5" fill="#4A4640" text-anchor="start">打假：ServiceConfigBase / AbstractServiceConfig 不在 dubbo-config-api；setScopeModel 是 final，子类改不了。</text>
+</svg>

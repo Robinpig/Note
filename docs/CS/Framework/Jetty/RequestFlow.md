@@ -67,7 +67,7 @@ public class HttpConnection extends AbstractMetaDataConnection
 
 - `onOpen()` `:668-674`：连接建立时若已有数据（TLS 握手残留、pipeline 粘包），`getExecutor().execute(this)` 丢到线程池；否则 `fillInterested(_fillableCallback)` 注册可读兴趣。
 - `run()` `:679-682`：**方法体只有 `onFillable()` 一行**。
-- `FillableCallback` `:1782-1790`：IO 线程回调时**同样只调 `onFillable()`**。
+- `FillableCallback` `:1783-1791`：IO 线程回调时**同样只调 `onFillable()`**。
 
 也就是说「被线程池调度」与「被 IO 事件唤醒」两条路径最终汇入同一个函数，Jetty 不为这两种触发写两套逻辑。`onFillable()` 内部是一个 `while` 循环：`fill` 字节 → `parseRequestBuffer()` → 若 parser 完成一个请求则准备处理 → 处理完再看是否继续。核心那段 CAS 如下（`HttpConnection.java:416-452`，原样摘录）：
 
@@ -111,13 +111,13 @@ if (_requestBuffer == null)
 
 ## From parser events to stream and request
 
-`RequestHandler` 是 `HttpConnection` 的内部类，`HttpConnection.java:1088` 声明 `implements HttpParser.RequestHandler`。它把 parser 的语法事件翻译成本地对象：
+`RequestHandler` 是 `HttpConnection` 的内部类，`HttpConnection.java:1089` 声明 `implements HttpParser.RequestHandler`。它把 parser 的语法事件翻译成本地对象：
 
-- `messageBegin()` `:1095` 调 `_httpChannel.initialize()`，把上一请求的 channel 状态清空复用。
-- `startRequest()` `:1099-1108`：`newHttpStream(...)` 造 stream，然后 `_stream.compareAndSet(null, stream)`；失败抛 `IllegalStateException("Stream pending")`，随后 `_httpChannel.setHttpStream(...)`。**这个 CAS 是「一条 HTTP/1 连接上同时只有一个 stream」的强制点**。
-- `headerComplete()` `:1117-1121`：`_onRequest = _stream.get().headerComplete(); return true;`——注意它只是**赋值**，不执行。执行权交给上面那段驱动循环。
-- `content()` `:1124-1136`：`_requestBuffer.retain(); stream._chunk = Content.Chunk.asChunk(buffer, false, _requestBuffer);`。请求体不会拷贝，直接把 `ByteBuffer` 包成 `Content.Chunk` 并 `retain` 引用计数，交给 stream 排队；释放由读取方或 `consumeAvailable()` 负责。
-- 坏报文路径 `:1193-1217`：解析失败时生成 400 响应并关闭连接。
+- `messageBegin()` `:1096` 调 `_httpChannel.initialize()`，把上一请求的 channel 状态清空复用。
+- `startRequest()` `:1100-1109`：`newHttpStream(...)` 造 stream，然后 `_stream.compareAndSet(null, stream)`；失败抛 `IllegalStateException("Stream pending")`，随后 `_httpChannel.setHttpStream(...)`。**这个 CAS 是「一条 HTTP/1 连接上同时只有一个 stream」的强制点**。
+- `headerComplete()` `:1118-1122`：`_onRequest = _stream.get().headerComplete(); return true;`——注意它只是**赋值**，不执行。执行权交给上面那段驱动循环。
+- `content()` `:1125-1137`：`_requestBuffer.retain(); stream._chunk = Content.Chunk.asChunk(buffer, false, _requestBuffer);`。请求体不会拷贝，直接把 `ByteBuffer` 包成 `Content.Chunk` 并 `retain` 引用计数，交给 stream 排队；释放由读取方或 `consumeAvailable()` 负责。
+- 坏报文路径 `:1194-1218`：解析失败时生成 400 响应并关闭连接。
 
 ## Why HttpStream exists
 
@@ -139,7 +139,7 @@ public interface HttpStream extends Callback
 
 `consumeAvailable()` 的静态实现里有个容易被忽略的自我保护：它受 `HttpConfiguration.getMaxUnconsumedRequestContentReads()` 限制（默认 16），超限即以 `CONTENT_NOT_CONSUMED` 失败结束 stream。这是「应用不读请求体但连接要保持」场景的兜底，不是可选优化。
 
-三个实现：HTTP/1 是内部类 `HttpConnection.HttpStreamOverHTTP1`（`HttpConnection.java:1246`），HTTP/2 是 `internal/HttpStreamOverHTTP2.java:58`，另有 `internal/CompletionStreamWrapper.java:29` 做回调包装。`headerComplete()` 的 HTTP/1 实现（`:1346+`）演示了这一层做了什么协议补齐：`:1352-1353` 用 `getEndPoint().getSslSessionData() != null` 补 scheme，`:1356-1363` 补 authority（优先 `Host` 头，回退 `Request.getHttpURI()`），`:1366-1367` 补 path，`:1369` 才 `new MetaData.Request(...)`，然后 `:1378` **`Runnable handle = _httpChannel.onRequest(_request);`**，最后 `:1382-1411` 依据 HTTP 版本与 `Connection` 头算出 persistent。协议细节（`:authority` 与伪头）见 [HTTP/2](/docs/CS/Framework/Jetty/Http2.md)。
+三个实现：HTTP/1 是内部类 `HttpConnection.HttpStreamOverHTTP1`（`HttpConnection.java:1247`），HTTP/2 是 `internal/HttpStreamOverHTTP2.java:58`，另有 `internal/CompletionStreamWrapper.java:29` 做回调包装。`headerComplete()` 的 HTTP/1 实现（`:1347+`）演示了这一层做了什么协议补齐：`:1353-1354` 用 `getEndPoint().getSslSessionData() != null` 补 scheme，`:1357-1364` 补 authority（优先 `Host` 头，回退 `Request.getHttpURI()`），`:1367-1368` 补 path，`:1370` 才 `new MetaData.Request(...)`，然后 `:1379` **`Runnable handle = _httpChannel.onRequest(_request);`**，最后 `:1383-1412` 依据 HTTP 版本与 `Connection` 头算出 persistent。协议细节（`:authority` 与伪头）见 [HTTP/2](/docs/CS/Framework/Jetty/Http2.md)。
 
 ## HttpChannel contract returns Runnable
 
@@ -167,24 +167,24 @@ public interface HttpStream extends Callback
 
 `onRequest` `:321-354` 在 `AutoLock` 内做：无 stream 抛 `IllegalStateException("No HttpStream")`；`_request != null` 抛 `IllegalStateException("duplicate request")`；然后 `initialize()`、`new ChannelRequest(this, request)`、`new ChannelResponse(_request)`、判定 `is100ContinueExpected()`。接着预置响应头（`:339-344`）：`Server` 版本、`X-Powered-By`、`Date`（`Date` 头取自 `Server.getDateField()`，是缓存好的固定字节，避免每请求格式化）。`:346-349` 把 `HttpConfiguration` 的 `idleTimeout` 下发到 stream 并记住旧值。最后一行 `:352` 是 `return _handlerInvoker;`，上面 `:351` 的注释值得原样记住：*This is deliberately not serialized to allow a handler to block.*
 
-`HandlerInvoker` `:744-844` 实现了 `Task`，`run()` 的完整步骤：
+`HandlerInvoker` `:747-847` 实现了 `Task`，`run()` 的完整步骤：
 
-1. `:758` 锁内 `_handling = Thread.currentThread()`，取出 `request`/`response`。
-2. `:774-778` 依次跑 `HttpConfiguration.Customizer` 链，每个 `customize(customized, responseHeaders)` 可以返回新 `Request` 替换（返回 null 则保持）；若被替换过且开了 `RequestLog`，`request.setLoggedRequest(customized)`。
-3. `:783-789` 校验 `pathInContext` 必须以 `/` 开头，`PRI`/`CONNECT`/`OPTIONS` 三种方法豁免，否则 `HttpException.RuntimeException(400, "Bad URI path")`。
-4. `:791-802` `UriCompliance` 与 `HttpCompliance` 逐项 `ComplianceUtils.verify(...)`，违规走 400。
-5. **`:804-805`** 才真正进业务：
+1. `:761` 锁内 `_handling = Thread.currentThread()`，取出 `request`/`response`。
+2. `:777-781` 依次跑 `HttpConfiguration.Customizer` 链，每个 `customize(customized, responseHeaders)` 可以返回新 `Request` 替换（返回 null 则保持）；若被替换过且开了 `RequestLog`，`request.setLoggedRequest(customized)`。
+3. `:786-792` 校验 `pathInContext` 必须以 `/` 开头，`PRI`/`CONNECT`/`OPTIONS` 三种方法豁免，否则 `HttpException.RuntimeException(400, "Bad URI path")`。
+4. `:794-805` `UriCompliance` 与 `HttpCompliance` 逐项 `ComplianceUtils.verify(...)`，违规走 400。
+5. **`:807-808`** 才真正进业务：
 
 ```java
 if (!server.handle(customized, response, request._callback))
     Response.writeError(customized, response, request._callback, HttpStatus.NOT_FOUND_404);
 ```
 
-`handle` 返回 `false` 意味着没有任何 handler 认领这个请求，**404 的兜底就在这一行**，而不是某个专门的 `DefaultHandler`（虽然 `DefaultHandler` 也存在）。任何抛出的 `Throwable` 被 `:808-811` 捕获后转成 `request._callback.failed(t)`。
+`handle` 返回 `false` 意味着没有任何 handler 认领这个请求，**404 的兜底就在这一行**，而不是某个专门的 `DefaultHandler`（虽然 `DefaultHandler` 也存在）。任何抛出的 `Throwable` 被 `:811-814` 捕获后转成 `request._callback.failed(t)`。
 
-6. `:818-830` 重新加锁：清 `_handling`、`_handled = true`，并算出 `completeStream = callbackCompleted && lastStreamSendComplete`——**回调完成与实际字节写完是两个条件**，必须都成立才能收尾。
-7. `:836` 满足则 `completeStream(stream, completeStreamFailure)`。真正的响应最后写出与 stream 完成在 `LastWriteCallback` `:846-883`。
-8. `getInvocationType()` `:841-843` 委托给 `Server.getInvocationType()`——invoker 自己不声明阻塞性，跟随链头。
+6. `:821-833` 重新加锁：清 `_handling`、`_handled = true`，并算出 `completeStream = callbackCompleted && lastStreamSendComplete`——**回调完成与实际字节写完是两个条件**，必须都成立才能收尾。
+7. `:839` 满足则 `completeStream(stream, completeStreamFailure)`。真正的响应最后写出与 stream 完成在 `LastWriteCallback` `:849-886`。
+8. `getInvocationType()` `:844-846` 委托给 `Server.getInvocationType()`——invoker 自己不声明阻塞性，跟随链头。
 
 ## Handler tree and InvocationType propagation
 
@@ -219,7 +219,7 @@ Server
 
 ## HTTP pipeline and keep-alive
 
-同连接多请求的能力完全靠前述驱动循环：`onRequest.run()` 同步返回且 CAS 成功（即链已彻底结束）时**不 break**，继续 `while` 判断 `_requestBuffer` 里是否还粘着下一个请求的字节。keep-alive 的判定位置在 `HttpStreamOverHTTP1.headerComplete()` 的 `:1382-1411`，依据 HTTP 版本（1.0 默认关、1.1 默认开）与 `Connection`/`Keep-Alive` 头计算 persistent；`onClose()` 与 `Content.Chunk.isFailure()` 则可能中途把它改成关闭。`HttpConfiguration` 上的 `maxRequests` 与 `idleTimeout` 是两个最终闸门。连接器与这些超时的继承关系见 [Connector](/docs/CS/Framework/Jetty/Connector.md)。
+同连接多请求的能力完全靠前述驱动循环：`onRequest.run()` 同步返回且 CAS 成功（即链已彻底结束）时**不 break**，继续 `while` 判断 `_requestBuffer` 里是否还粘着下一个请求的字节。keep-alive 的判定位置在 `HttpStreamOverHTTP1.headerComplete()` 的 `:1383-1412`，依据 HTTP 版本（1.0 默认关、1.1 默认开）与 `Connection`/`Keep-Alive` 头计算 persistent；`onClose()` 与 `Content.Chunk.isFailure()` 则可能中途把它改成关闭。`HttpConfiguration` 上的 `maxRequests` 与 `idleTimeout` 是两个最终闸门。连接器与这些超时的继承关系见 [Connector](/docs/CS/Framework/Jetty/Connector.md)。
 
 ## End-to-end sequence
 

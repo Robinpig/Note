@@ -1,6 +1,6 @@
 ## Introduction
 
-Jetty 12 把 Jakarta EE 支持整层拆成独立模块，动机不是打包整洁，而是一条硬需求：**同一个 JVM、同一个 `Server` 要能同时承载 Servlet 6.0（EE 10）与 Servlet 6.1（EE 11）的应用**，而这两套 API 的 Java 包名完全相同、类却互不兼容。要办到这件事，核心就不能依赖任何 `jakarta.servlet` 类型；一旦 `org.eclipse.jetty.server` import 了 `HttpServletRequest`，核心就永久被钉死在某一个 EE 版本上。于是 Jetty 12 的核心只剩三件事：`Request`/`Response`/`Callback` 契约、`Handler` 链、`Content.Source`/`Content.Sink` 读写模型；EE 语义全部外推到 `jetty-ee10-*` / `jetty-ee11-*`，靠**覆写一个挂载点** `wrapRequest` + **一个可复用状态机** `ServletChannel` + **双向适配器**嫁接回核心。这篇按源码顺序拆开这一层，所有结论标注相对 `/tmp/src/tree/` 的路径与行号（Jetty 12.1.14）。
+Jetty 12 把 Jakarta EE 支持整层拆成独立模块，动机不是打包整洁，而是一条硬需求：**同一个 JVM、同一个 `Server` 要能同时承载 Servlet 6.0（EE 10）与 Servlet 6.1（EE 11）的应用**，而这两套 API 的 Java 包名完全相同、类却互不兼容。要办到这件事，核心就不能依赖任何 `jakarta.servlet` 类型；一旦 `org.eclipse.jetty.server` import 了 `HttpServletRequest`，核心就永久被钉死在某一个 EE 版本上。于是 Jetty 12 的核心只剩三件事：`Request`/`Response`/`Callback` 契约、`Handler` 链、`Content.Source`/`Content.Sink` 读写模型；EE 语义全部外推到 `jetty-ee10-*` / `jetty-ee11-*`，靠**覆写一个挂载点** `wrapRequest` + **一个可复用状态机** `ServletChannel` + **双向适配器**嫁接回核心。这篇按源码顺序拆开这一层，所有结论标注相对 `/tmp/src/tree/` 的路径与行号（Jetty 12.1.16）。
 
 > [!NOTE]
 > 本镜像含 `jetty-server`、`jetty-security`、`jetty-ee10-servlet`、`jetty-ee10-webapp`、`jetty-ee10-annotations`、`jetty-ee11-servlet`，**不含 ee8 层与 ee11-webapp**，涉及它们的结论一律不外推。
@@ -11,12 +11,12 @@ Jetty 12 把 Jakarta EE 支持整层拆成独立模块，动机不是打包整�
 
 | 模块 | requires transitive | 有 jakarta.servlet 吗 |
 | :--- | :--- | :--- |
-| `jetty-server-12.1.14/module-info.java:16-18` | `org.eclipse.jetty.http`、`org.slf4j` | **无** |
-| `jetty-security-12.1.14/module-info.java:15-17` | `org.eclipse.jetty.server`、`org.eclipse.jetty.util` | **无** |
-| `jetty-ee10-servlet-12.1.14/module-info.java:19-24` | `jakarta.servlet`、`org.eclipse.jetty.server`、`org.eclipse.jetty.security`、`org.eclipse.jetty.session` | 有 |
-| `jetty-ee11-servlet-12.1.14/module-info.java` | 与 ee10 **逐条相同**（模块名 `org.eclipse.jetty.ee11.servlet`） | 有 |
+| `jetty-server-12.1.16/module-info.java:16-18` | `org.eclipse.jetty.http`、`org.slf4j` | **无** |
+| `jetty-security-12.1.16/module-info.java:15-17` | `org.eclipse.jetty.server`、`org.eclipse.jetty.util` | **无** |
+| `jetty-ee10-servlet-12.1.16/module-info.java:19-24` | `jakarta.servlet`、`org.eclipse.jetty.server`、`org.eclipse.jetty.security`、`org.eclipse.jetty.session` | 有 |
+| `jetty-ee11-servlet-12.1.16/module-info.java` | 与 ee10 **逐条相同**（模块名 `org.eclipse.jetty.ee11.servlet`） | 有 |
 
-核心侧（`jetty-server-12.1.14/module-info.java`）：
+核心侧（`jetty-server-12.1.16/module-info.java`）：
 
 ```java
 module org.eclipse.jetty.server
@@ -25,7 +25,7 @@ module org.eclipse.jetty.server
     requires transitive org.slf4j;
 ```
 
-EE 侧（`jetty-ee10-servlet-12.1.14/module-info.java`）依赖方向是反的——**EE 层单向依赖核心**，核心不知道 EE 存在：
+EE 侧（`jetty-ee10-servlet-12.1.16/module-info.java`）依赖方向是反的——**EE 层单向依赖核心**，核心不知道 EE 存在：
 
 ```java
 module org.eclipse.jetty.ee10.servlet
@@ -45,10 +45,10 @@ module org.eclipse.jetty.ee10.servlet
 EE 层嫁接的目标物是这三个类型，它们不带任何 Servlet 词汇：
 
 ```java
-public interface Request extends Attributes, Content.Source       // jetty-server-12.1.14/.../Request.java:144
-public interface Response extends Content.Sink                    // jetty-server-12.1.14/.../Response.java:57
+public interface Request extends Attributes, Content.Source       // jetty-server-12.1.16/.../Request.java:144
+public interface Response extends Content.Sink                    // jetty-server-12.1.16/.../Response.java:57
 
-@FunctionalInterface                                              // jetty-server-12.1.14/.../Request.java:791
+@FunctionalInterface                                              // jetty-server-12.1.16/.../Request.java:791
 interface Handler { boolean handle(Request request, Response response, Callback callback) throws Exception; }
 ```
 
@@ -237,7 +237,7 @@ EE 层要同时把核心翻译成 Servlet，又把 Servlet 翻译回核心，两
 
 如果只有 servlet 层被拆出去，而 security/session 仍依赖 `jakarta.servlet`，核心依然装不了纯核心应用。Jetty 把这两件事也搬到核心侧：
 
-- **安全**：`jetty-security-12.1.14/module-info.java:15-17` 无 `jakarta.servlet`。`Constraint` 在核心是 **interface**（`security/Constraint.java:33`），内部枚举 `Authorization`（`:43` 起，`FORBIDDEN`/`ALLOWED`/`ANY_USER`/`KNOWN_ROLE`…）与 `Transport`（`:102`），方法 `getRoles()`（`:113`）、静态 `combine(...)`（`:283-285`）。`SecurityHandler` 是 `abstract extends Handler.Wrapper implements Configuration`（`security/SecurityHandler.java:68`），无约束时以 `Constraint.ALLOWED` 兜底（`:489`），子类 `PathMapped`（`:798`）/`PathMethodMapped`（`:963`）。`SecurityHandler.java:769-776` 的 javadoc 示例是「核心侧配置约束」的直接写法：
+- **安全**：`jetty-security-12.1.16/module-info.java:15-17` 无 `jakarta.servlet`。`Constraint` 在核心是 **interface**（`security/Constraint.java:33`），内部枚举 `Authorization`（`:43` 起，`FORBIDDEN`/`ALLOWED`/`ANY_USER`/`KNOWN_ROLE`…）与 `Transport`（`:102`），方法 `getRoles()`（`:113`）、静态 `combine(...)`（`:283-285`）。`SecurityHandler` 是 `abstract extends Handler.Wrapper implements Configuration`（`security/SecurityHandler.java:68`），无约束时以 `Constraint.ALLOWED` 兜底（`:489`），子类 `PathMapped`（`:798`）/`PathMethodMapped`（`:963`）。`SecurityHandler.java:769-776` 的 javadoc 示例是「核心侧配置约束」的直接写法：
 
   ```java
   handler.put("/*", Constraint.combine(Constraint.Authorization.FORBIDDEN, Constraint.Transport.SECURE_TRANSPORT));
@@ -248,14 +248,14 @@ EE 层要同时把核心翻译成 Servlet，又把 Servlet 翻译回核心，两
 
 ## How ee10 and ee11 coexist
 
-镜像里 `jetty-ee11-servlet-12.1.14/org/eclipse/jetty/ee11/servlet/` 是 ee10 的**完整平行镜像**：50 个 `.java` 与 ee10 同名一一对应（`ServletContextHandler.java` 的 `wrapRequest` 与构造器签名相同，见 ee11 `:248,253`）。隔离是三重的：
+镜像里 `jetty-ee11-servlet-12.1.16/org/eclipse/jetty/ee11/servlet/` 是 ee10 的**完整平行镜像**：50 个 `.java` 与 ee10 同名一一对应（`ServletContextHandler.java` 的 `wrapRequest` 与构造器签名相同，见 ee11 `:248,253`）。隔离是三重的：
 
 | 维度 | ee10 | ee11 |
 | :--- | :--- | :--- |
 | Maven groupId | `org.eclipse.jetty.ee10` | `org.eclipse.jetty.ee11` |
 | Java 包名 | `org.eclipse.jetty.ee10.servlet` | `org.eclipse.jetty.ee11.servlet` |
 | JPMS 模块名 | `org.eclipse.jetty.ee10.servlet` | `org.eclipse.jetty.ee11.servlet` |
-| `Bundle-Version` | `12.1.14` | `12.1.14` |
+| `Bundle-Version` | `12.1.16` | `12.1.16` |
 | EE API | `jakarta.servlet`（Servlet 6.0） | `jakarta.servlet`（Servlet 6.1，**包名相同**） |
 
 因为 Jetty 自己的类不共用包名，两套 EE 层可以在同一 classpath 上同时存在、共用同一份核心；`ee10.ServletContextHandler` 与 `ee11.ServletContextHandler` 是两个毫无继承关系的类，各自持有各自的 `ServletChannel`/`ServletChannelState`。同一 `Server` 挂两套 EE 应用的正确写法思路（**核心与 EE 之间没有任何 SPI 自动装配**，全靠显式装配）：
@@ -322,7 +322,7 @@ Servlet API 表面同时允许阻塞 IO 与非阻塞 IO，而核心只有异步 
 
 写端同理：`HttpOutput.java:238-255` 用 `Blocker.Callback` 把一次同步写「盖」在核心的异步写之上——同步 `write` 的线程 park，回调线程完成实际 flush。
 
-配置项 `delayDispatchUntilContent` 已在 12.1.0 废弃，替代方案是核心 handler 而非布尔开关（`jetty-server-12.1.14/.../HttpConfiguration.java`）：
+配置项 `delayDispatchUntilContent` 已在 12.1.0 废弃，替代方案是核心 handler 而非布尔开关（`jetty-server-12.1.16/.../HttpConfiguration.java`）：
 
 ```java
      * @deprecated Use {@link org.eclipse.jetty.server.handler.EagerContentHandler} instead.
@@ -333,11 +333,11 @@ Servlet API 表面同时允许阻塞 IO 与非阻塞 IO，而核心只有异步 
 
 ## Pitfalls
 
-1. **`HttpInput.isReady()` 不等于规范意义上的「可以安全注册 demand」**。异步形态下它关联的是 `ServletChannelState.InputState`（`IDLE`/`UNREADY`/`READY`，见 `ServletChannelState.java:103-150` 的迁移图与注释），而阻塞形态（`BlockingContentProducer.java:135-137`）退化成 `available() > 0`。手写非阻塞读取时若绕过 `setReadListener` 直接 `read()`，`InputState` 会从 `READY` 被 `read()` 抢走内容（源码注释明说这条边），`ReadListener` 就再也不会被通知——表现为「有数据但回调不触发」。
+1. **`HttpInput.isReady()` 不等于规范意义上的「可以安全注册 demand」**。异步形态下它关联的是 `ServletChannelState.InputState`（`IDLE`/`UNREADY`/`READY`，见 `ServletChannelState.java:102-149` 的迁移图与注释），而阻塞形态（`BlockingContentProducer.java:135-137`）退化成 `available() > 0`。手写非阻塞读取时若绕过 `setReadListener` 直接 `read()`，`InputState` 会从 `READY` 被 `read()` 抢走内容（源码注释明说这条边），`ReadListener` 就再也不会被通知——表现为「有数据但回调不触发」。
 2. **用 `setHandler` 插 handler**。`ServletContextHandler.setHandler`（`:974-990`）对未知类型只打 WARN 然后重链，结果是链头被替换、session/security 段错位。用 `insertHandler` 或 `setSessionHandler`/`setSecurityHandler`。
 3. **忘了 `SESSIONS|SECURITY` option**。`new ServletContextHandler("/x")` 与 `new ServletContextHandler("/x", SESSIONS|SECURITY)`（`:250-260`）差的是整段 handler 是否存在；漏掉后 `@WebServlet`/`web.xml` 里的会话与约束配置**静默失效**，而不是报错。`WebAppContext` 的默认值在 `:160-163`。
 4. **`ee10` 与 `ee11` 的类不可互换**。包名不同意味着 `org.eclipse.jetty.ee10.servlet.ServletContextHandler` 与 ee11 版没有共同父类，反射装配、XML 配置、DI 容器按类名注入的地方都要跟着版本走。
-5. **以为存在自动装配**。核心与 EE 之间没有 SPI/service loader，`server.setHandler(...)` 必须自己调；同理**不要找 `JettyEmbedded` 之类的门面**——这个类名在 12.1.14 全树零命中。
+5. **以为存在自动装配**。核心与 EE 之间没有 SPI/service loader，`server.setHandler(...)` 必须自己调；同理**不要找 `JettyEmbedded` 之类的门面**——这个类名在 12.1.16 全树零命中。
 6. **`ServletCoreRequest.wrap` 之后又去拿 `HttpServletRequest`**。反向适配器是为了让核心 handler 复用，剥皮后的对象再想转回 Servlet 语义必须走完整套正向包装，别缓存 `HttpServletRequest` 跨请求使用——`ServletChannel` 是按连接复用的，`recycle`（`ServletContextHandler.java:1194` 注册）会重置它的状态。
 
 ## Links

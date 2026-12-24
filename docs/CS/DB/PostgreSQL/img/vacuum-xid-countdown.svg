@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="45" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="980" height="470" fill="#FCFBF6"/>
+  <rect width="980" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">XID 倒计时：四个刻度，只有一个会停机</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">四个阈值都相对“最老那个库的 datfrozenxid”计算，位置由 SetTransactionIdLimit 一次算好</text>
+
+  <text x="48" y="96" font-size="10.5" font-weight="700" fill="#6C7A88">实测 age 锯齿：涨到触发点即被推回</text>
+  <path d="M70 168 L96 150 L110 132 L124 168 L150 142 L176 118 L190 158 L216 134 L242 160 L268 136 L294 162 L320 138 L346 164 L372 140 L398 166 L424 142 L450 166 L476 144 L502 166 L528 146 L554 168 L580 148 L606 168" fill="none" stroke="#3C6E9F" stroke-width="1.9" stroke-linecap="round" filter="url(#soft)"/>
+  <line x1="70" y1="118" x2="606" y2="118" stroke="#A2512B" stroke-width="1.2" stroke-dasharray="4 5"/>
+  <text x="614" y="122" font-size="10" fill="#A2512B">autovacuum_freeze_max_age</text>
+  <text x="70" y="188" font-size="9.5" fill="#6C7A88">阈值调到 10 万后：54,957 → 94,293 → 59,025 → 100,825 → 67,554 → 68,245 平稳</text>
+
+  <text x="48" y="228" font-size="10.5" font-weight="700" fill="#6C7A88">XID 空间（横轴不按比例）</text>
+  <line x1="70" y1="286" x2="914" y2="286" stroke="#33414F" stroke-width="2" stroke-linecap="round" filter="url(#soft)"/>
+  <line x1="70" y1="272" x2="70" y2="300" stroke="#33414F" stroke-width="2"/>
+  <line x1="270" y1="278" x2="270" y2="294" stroke="#3C6E9F" stroke-width="2"/>
+  <line x1="600" y1="272" x2="600" y2="300" stroke="#A2512B" stroke-width="2"/>
+  <line x1="790" y1="266" x2="790" y2="306" stroke="#B03A2E" stroke-width="2.6"/>
+  <line x1="914" y1="266" x2="914" y2="306" stroke="#B03A2E" stroke-width="2.6"/>
+
+  <text x="70" y="262" font-size="10" fill="#22303C">oldest</text>
+  <text x="70" y="320" font-size="9.5" fill="#6C7A88">datfrozenxid</text>
+
+  <text x="270" y="262" font-size="10" fill="#3C6E9F" text-anchor="middle">+ 2 亿</text>
+  <text x="270" y="320" font-size="9.5" fill="#6C7A88" text-anchor="middle">拉起 anti-wraparound</text>
+  <text x="270" y="336" font-size="9.5" fill="#6C7A88" text-anchor="middle">autovacuum（每 64K 事务补发信号）</text>
+
+  <text x="600" y="262" font-size="10" fill="#A2512B" text-anchor="middle">wrap − 4,000 万</text>
+  <text x="600" y="320" font-size="9.5" fill="#6C7A88" text-anchor="middle">WARNING：must be</text>
+  <text x="600" y="336" font-size="9.5" fill="#6C7A88" text-anchor="middle">vacuumed within N transactions</text>
+
+  <text x="786" y="266" font-size="10" font-weight="700" fill="#B03A2E" text-anchor="middle">wrap − 300 万</text>
+  <text x="790" y="322" font-size="9.5" fill="#B03A2E" text-anchor="middle">拒绝分配新 XID</text>
+  <text x="790" y="338" font-size="9.5" fill="#6C7A88" text-anchor="middle">实例只能读，不能写</text>
+
+  <text x="914" y="244" font-size="10" font-weight="700" fill="#B03A2E" text-anchor="end">wrap = +2³¹−1</text>
+  <text x="914" y="322" font-size="9.5" fill="#B03A2E" text-anchor="end">数据</text>
+  <text x="914" y="338" font-size="9.5" fill="#B03A2E" text-anchor="end">损坏</text>
+
+  <text x="48" y="368" font-size="10.5" font-weight="700" fill="#6C7A88">MultiXact 是第二条独立倒计时</text>
+  <line x1="70" y1="400" x2="914" y2="400" stroke="#33414F" stroke-width="1.6" stroke-linecap="round" filter="url(#soft)"/>
+  <line x1="70" y1="390" x2="70" y2="410" stroke="#33414F" stroke-width="1.6"/>
+  <line x1="430" y1="392" x2="430" y2="408" stroke="#3C6E9F" stroke-width="1.6"/>
+  <line x1="914" y1="386" x2="914" y2="414" stroke="#B03A2E" stroke-width="2"/>
+  <text x="430" y="384" font-size="9.5" fill="#3C6E9F" text-anchor="middle">+ 4 亿（autovacuum_multixact_freeze_max_age）</text>
+  <text x="914" y="432" font-size="9.5" fill="#B03A2E" text-anchor="end">MultiXact 回绕</text>
+  <text x="70" y="432" font-size="9.5" fill="#6C7A88">relminmxid 不会归零，VACUUM 只把它抬到仍被引用的最老 MultiXact</text>
+
+  <text x="70" y="458" font-size="10" fill="#22303C">判断紧迫程度看 age(datfrozenxid) 最大的那个库，而不是当前连的库</text>
+</svg>

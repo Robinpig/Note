@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="967" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="984" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">JSON 与 TimeSeries：路径决定形状，写入只能往右</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">两个模块都只是给 key 新增自定义类型，过期/淘汰/ACL/持久化照常生效</text>
+  <rect x="40" y="84" width="440" height="250" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="106" font-size="10.2" fill="#22303C" font-weight="700">RedisJSON：同一条命令，两种返回形状</text>
+  <rect x="56" y="120" width="120" height="24" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="116.0" y="135.4" font-size="8.6" fill="#495057" text-anchor="middle">key: doc</text>
+  <text x="188" y="136" font-size="8.4" fill="#6C7A88">一个 key 装整棵 JSON 树</text>
+  <path d="M116 148 L96 176" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <path d="M116 148 L250 176" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="56" y="180" width="176" height="74" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="68" y="200" font-size="9.0" fill="#D9822B" font-weight="700">JSONPath  $.a.b</text>
+  <text x="68" y="220" font-size="8.2" fill="#6C7A88">返回数组（哪怕 1 个）</text>
+  <text x="68" y="238" font-size="8.2" fill="#6C7A88">[{"a":…}]</text>
+  <rect x="248" y="180" width="216" height="74" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260" y="200" font-size="9.0" fill="#3C6E9F" font-weight="700">legacy  .a.b / 空</text>
+  <text x="260" y="220" font-size="8.2" fill="#6C7A88">返回单值</text>
+  <text x="260" y="238" font-size="8.2" fill="#6C7A88">多值时报错</text>
+  <text x="56" y="274" font-size="8.6" fill="#22303C">JSON.MERGE：RFC 7396 式合并——显式写 null 是「删这个键」</text>
+  <text x="56" y="292" font-size="8.4" fill="#6C7A88">JSON.CLEAR：清空容器/置空字符串，不删键</text>
+  <text x="56" y="310" font-size="8.4" fill="#6C7A88">JSON.GET … FORMAT STRING / EXPAND1 / EXPAND</text>
+  <rect x="500" y="84" width="440" height="250" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="516" y="106" font-size="10.2" fill="#22303C" font-weight="700">TimeSeries：样本只能向未来追加</text>
+  <rect x="516" y="120" width="96" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="564" y="144" font-size="8.8" fill="#22303C" text-anchor="middle">chunk 1</text>
+  <text x="564" y="162" font-size="7.8" fill="#6C7A88" text-anchor="middle">ts ↑ 递增</text>
+  <rect x="624" y="120" width="96" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="672" y="144" font-size="8.8" fill="#22303C" text-anchor="middle">chunk 2</text>
+  <text x="672" y="162" font-size="7.8" fill="#6C7A88" text-anchor="middle">ts ↑ 递增</text>
+  <rect x="732" y="120" width="96" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="780" y="144" font-size="8.8" fill="#22303C" text-anchor="middle">chunk 3</text>
+  <text x="780" y="162" font-size="7.8" fill="#6C7A88" text-anchor="middle">ts ↑ 递增</text>
+  <path d="M516 190 L812 190" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="516" y="208" font-size="8.4" fill="#B03A2E">新样本 → 只能追加到最右；时间戳 &lt; 最大已存值直接报错</text>
+  <text x="516" y="226" font-size="7.4" fill="#6C7A88">TSDB: timestamp must be equal to or higher than the maximum existing timestamp</text>
+  <rect x="516" y="240" width="196" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="614.0" y="254.4" font-size="8.2" fill="#495057" text-anchor="middle">相等 → DUPLICATE_POLICY</text>
+  <text x="722" y="256" font-size="8.2" fill="#D9822B">默认 BLOCK</text>
+  <text x="516" y="282" font-size="8.2" fill="#6C7A88">BLOCK 报错 / FIRST 保旧 / LAST 覆盖 / MIN / MAX / SUM 累加</text>
+  <text x="516" y="300" font-size="8.2" fill="#6C7A88">RETENTION 到期的老 chunk 被裁掉，最左先消失</text>
+  <text x="516" y="318" font-size="8.2" fill="#6C7A88">COMPRESSED 默认：省内存，随机读要解压</text>
+  <rect x="40" y="350" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="365" font-size="10.5" fill="#D9822B" font-weight="700">TS.CREATERULE：连续聚合发生在写入路径上，不回溯历史</text>
+  <rect x="58" y="384" width="176" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="146.0" y="400.4" font-size="8.4" fill="#495057" text-anchor="middle">源 key 收到样本</text>
+  <path d="M238 397 L274 397" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="278" y="384" width="176" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="366.0" y="400.4" font-size="8.4" fill="#495057" text-anchor="middle">同一桶内聚合</text>
+  <path d="M458 397 L494 397" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="498" y="384" width="200" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="598.0" y="400.4" font-size="8.4" fill="#495057" text-anchor="middle">目标 key 的桶被更新</text>
+  <text x="710" y="392" font-size="8.2" fill="#D9822B">规则只接受一个聚合器</text>
+  <text x="710" y="408" font-size="8.2" fill="#6C7A88">avg / sum / twa / std.p / var.s / countall…</text>
+  <text x="58" y="430" font-size="8.4" fill="#B03A2E">三个约束：目标 key 先建；只对规则建立后的样本生效；源端覆盖已聚合桶时目标不回滚重算</text>
+  <rect x="40" y="462" width="900" height="86" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="484" font-size="10.0" fill="#22303C" font-weight="700">两个模块都必须遵守的通用机制</text>
+  <rect x="56" y="496" width="70" height="20" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="91.0" y="509.4" font-size="8.0" fill="#495057" text-anchor="middle">EXPIRE</text>
+  <text x="134" y="511" font-size="8.0" fill="#495057">模块键同样能设 TTL</text>
+  <rect x="278" y="496" width="70" height="20" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="313.0" y="509.4" font-size="8.0" fill="#495057" text-anchor="middle">淘汰</text>
+  <text x="356" y="511" font-size="8.0" fill="#495057">按内存策略整体删 key</text>
+  <rect x="500" y="496" width="70" height="20" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="535.0" y="509.4" font-size="8.0" fill="#495057" text-anchor="middle">ACL</text>
+  <text x="578" y="511" font-size="8.0" fill="#495057">+@json / +@timeseries</text>
+  <rect x="722" y="496" width="70" height="20" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="757.0" y="509.4" font-size="8.0" fill="#495057" text-anchor="middle">持久化</text>
+  <text x="800" y="511" font-size="8.0" fill="#495057">RDB/AOF 走模块回调</text>
+  <text x="40" y="574" font-size="8.8" fill="#22303C">· 客户端要「对象」却拿到「数组」→ 用了 $ 路径；要「覆盖写」却报 timestamp 错 → DUPLICATE_POLICY 还是默认 BLOCK</text>
+  <text x="40" y="596" font-size="8.8" fill="#3C6E9F">· 看不到刚写的聚合桶 → 查询加 LATEST；ACL 里硬编码 +@json → 模块没加载时启动即失败</text>
+</svg>

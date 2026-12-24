@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>基线漂移：分册写于 v0.7.7，上游已到 v0.9.6</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">基线漂移：分册写于 v0.7.7，上游已到 v0.9.6</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">2026 年内三次大版本：漂移集中在外壳与接入层；进程骨架（三角色 sidecar / 一服务多客户端 / 两条 NDJSON 不混）在 v0.9.6 全部成立</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+
+  <path d="M90 106 H800" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <circle cx="140" cy="106" r="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="140" y="88" font-size="10" fill="#1F2A3A" font-weight="600" text-anchor="middle">v0.7.7</text>
+  <text x="140" y="124" font-size="8.2" fill="#566270" text-anchor="middle">11月05日 · 分册基线</text>
+  <circle cx="350" cy="106" r="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="350" y="88" font-size="9.6" fill="#1F2A3A" text-anchor="middle">v0.8.0</text>
+  <text x="350" y="124" font-size="8.2" fill="#566270" text-anchor="middle">11月24日 · UI 重构</text>
+  <circle cx="560" cy="106" r="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="560" y="88" font-size="9.6" fill="#1F2A3A" text-anchor="middle">v0.9.0</text>
+  <text x="560" y="124" font-size="8.2" fill="#566270" text-anchor="middle">11月27日 · 接入 ACP</text>
+  <circle cx="762" cy="106" r="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="762" y="88" font-size="10" fill="#1F2A3A" font-weight="600" text-anchor="middle">v0.9.6</text>
+  <text x="762" y="124" font-size="8.2" fill="#566270" text-anchor="middle">12月14日 · 复核基线</text>
+
+  <rect x="40" y="146" width="112" height="44" rx="7" fill="#EEF4FA" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="96" y="166" font-size="9" fill="#1F2A3A" font-weight="600" text-anchor="middle">UI 主题</text>
+  <text x="96" y="181" font-size="8" fill="#566270" text-anchor="middle">6 套 → 2 套</text>
+  <text x="166" y="164" font-size="8.4" fill="#1F2A3A">white / paper / warm-classic / celadon / dark / ink-blue 收敛为 white + dark，旧配置自动迁移</text>
+  <text x="166" y="180" font-size="8.2" fill="#566270">影响：枢纽功能表里「6 主题」这一行在 0.9.6 已不成立；主题数不是架构量，不影响分层结论</text>
+
+  <rect x="40" y="198" width="112" height="44" rx="7" fill="#FFF3EC" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="96" y="218" font-size="9" fill="#1F2A3A" font-weight="600" text-anchor="middle">会话运行时</text>
+  <text x="96" y="233" font-size="8" fill="#566270" text-anchor="middle">1 条 → 2 条</text>
+  <text x="166" y="216" font-size="8.4" fill="#1F2A3A">除 CLI 子进程外，新增 ACP 会话：src/server/services/antigravityAcp.ts，provider id = antigravity-acp</text>
+  <text x="166" y="232" font-size="8.2" fill="#566270">影响：这是唯一动到「每会话一个 CLI 子进程」表述的变化，枢纽必须改成「两条运行时」</text>
+
+  <rect x="40" y="250" width="112" height="44" rx="7" fill="#EEF4FA" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="96" y="270" font-size="9" fill="#1F2A3A" font-weight="600" text-anchor="middle">工具面</text>
+  <text x="96" y="285" font-size="8" fill="#566270" text-anchor="middle">新增内置浏览器</text>
+  <text x="166" y="268" font-size="8.4" fill="#1F2A3A">内置 Browser Use：server 侧 browserUseService + antigravityBrowserUseBridge，启动时把桥地址注入 sidecar env</text>
+  <text x="166" y="284" font-size="8.2" fill="#566270">影响：Computer Use 章节需要区分「桌面操作」与「浏览器自动化」两套能力</text>
+
+  <rect x="40" y="302" width="112" height="44" rx="7" fill="#EEF4FA" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="96" y="322" font-size="9" fill="#1F2A3A" font-weight="600" text-anchor="middle">协议代理</text>
+  <text x="96" y="337" font-size="8" fill="#566270" text-anchor="middle">+4 个上游</text>
+  <text x="166" y="320" font-size="8.4" fill="#1F2A3A">新增 Gemini / Gemini 流式 / Vertex / Bedrock Converse / Azure OpenAI 的 Anthropic 双向翻译层</text>
+  <text x="166" y="336" font-size="8.2" fill="#566270">影响：Models 分册的「Connection Modes」需要补这一层，provider 数不再等于协议数</text>
+
+  <rect x="40" y="354" width="112" height="44" rx="7" fill="#FDF2F2" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="96" y="374" font-size="9" fill="#1F2A3A" font-weight="600" text-anchor="middle">权限档位</text>
+  <text x="96" y="389" font-size="8" fill="#B5563F" text-anchor="middle">文档写少了</text>
+  <text x="166" y="372" font-size="8.4" fill="#1F2A3A">源码 EXTERNAL_PERMISSION_MODES 是 5 个常量 + feature('TRANSCRIPT_CLASSIFIER') 门控的 auto</text>
+  <text x="166" y="388" font-size="8.2" fill="#B5563F">影响：旧稿「5 档」漏了 dontAsk；0.7.7 与 0.9.6 都已经是 6 档，属既有错，不是版本漂移</text>
+
+  <rect x="40" y="406" width="112" height="44" rx="7" fill="#EEF4FA" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="96" y="426" font-size="9" fill="#1F2A3A" font-weight="600" text-anchor="middle">索引与用量</text>
+  <text x="96" y="441" font-size="8" fill="#566270" text-anchor="middle">0.9.6 打磨</text>
+  <text x="166" y="424" font-size="8.4" fill="#1F2A3A">侧栏 / 标签恢复 / 引用搜索复用已验证只读摘要；fork 子代理的重复计费按 transcript 去重</text>
+  <text x="166" y="440" font-size="8.2" fill="#566270">影响：Persistence 里的索引口径要补「派生可回退」，用量统计不再等于逐条累加</text>
+
+  <rect x="40" y="470" width="800" height="106" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="470" width="784" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="491" font-size="9.6" fill="#1F2A3A" font-weight="600">所以这份笔记的口径是「双基线」，而不是把 23 册一次性重写</text>
+  <text x="56" y="511" font-size="8.4" fill="#566270">分册正文仍以 v0.7.7 快照取证，逐条引用的文件路径、默认值、行为都在那一版可复现；</text>
+  <text x="56" y="529" font-size="8.4" fill="#566270">枢纽页（本页）按 v0.9.6 复核过一次，凡是上面六行点到的地方，正文按 v0.9.6 写并标出差异；</text>
+  <text x="56" y="547" font-size="8.4" fill="#566270">未复核到的分册继续留在 v0.7.7 口径，等真正重写那一册时再整册换基线，避免半页新半页旧。</text>
+</svg>

@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线 **Redis 8.10.2**；本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
+> 版本基线 **Redis 8.12.2**；本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
 
 三个容易理解错的点：
 
@@ -535,6 +535,127 @@ struct redisObject {
 ```
 
 也就是说"一个 key 对应一个独立 robj + 一个 sds key"的老模型只在 `iskvobj` 未置位时成立；走 kvobj 路径时 key 与 value 共用一次分配，这正是 8.x 单键内存下降的来源之一。编码枚举本身见 [redisDb](/docs/CS/DB/Redis/redisDb.md?id=redisobject) 的 redisObject 节。
+
+## TLS
+
+TLS 在 Redis 里不是"另一种协议"，而是**第四种 `ConnectionType`**：与 tcp / unix / tls 平级，由 `connTypeRegister()` 注册进全局表，所有 `read` / `write` / `accept` 都走 `connection` 抽象。启用 TLS 时，一个实例可以同时监听明文 `port` 和 TLS `tls-port`，两者是不同的 listener，共用同一套事件循环与客户端管理。
+
+![TLS 的监听、上下文与握手路径](img/tls-path.svg)
+
+### Listener and Connection Type
+
+```c
+    int tls_port;               /* TLS listening port */
+    ...
+    int tlsfd[CONFIG_BINDADDR_MAX]; /* TLS socket file descriptors */
+    int tlsfd_count;            /* Used slots in tlsfd[] */
+```
+
+`tls-port` 的 apply 回调是 `applyTLSPort()`，它做的不是"改个数字等重启"，而是真的重建监听：
+
+```c
+static int applyTLSPort(const char **err) {
+    ConnectionType *ct_tls = connectionTypeTls();
+    /* Refuse if no TLS support compiled in */
+    if (!ct_tls) {
+        *err = "TLS support is not compiled in, cannot set a TLS port.";
+        return 0;
+    }
+
+    /* Configure TLS in case it wasn't enabled */
+    if (connTypeConfigure(ct_tls, &server.tls_ctx_config, 0) == C_ERR) {
+        *err = "Unable to update TLS configuration. Check server logs.";
+        return 0;
+    }
+```
+
+所以 `CONFIG SET tls-port 6380` 能在运行中直接多开一个 TLS 监听口（`changeListener()` 换 listener 的 fd），不需要重启。
+
+编译期没带 TLS 时，启动阶段就报 `Missing implement of connection type tls` 与 `Failed finding TLS support.` 并退出——不是运行到第一次握手才失败。
+
+### Certificates and Verification
+
+TLS 相关配置大多是 `MODIFIABLE_CONFIG | VOLATILE_CONFIG`。`VOLATILE_CONFIG` 的语义是"值即使没变也要重跑 apply"（setter 对未变更返回 1 而不是 2），目的是让 `CONFIG SET tls-cert-file <同一路径>` 也能触发 SSL_CTX 重建——磁盘上的证书换了、路径没换，这是轮换证书的标准做法。
+
+| 组 | 配置 | 说明 |
+|---|---|---|
+| 服务端证书 | `tls-cert-file` / `tls-key-file` / `tls-key-file-pass` | 缺任一项则 `No tls-cert-file configured!` / `No tls-key-file configured!` |
+| 信任链 | `tls-ca-cert-file` / `tls-ca-cert-dir` | `tls-auth-clients` 非 `no`、或开了 `tls-cluster` / `tls-replication` 时必填，否则报 `Either tls-ca-cert-file or tls-ca-cert-dir must be specified ...` |
+| 客户端校验 | `tls-auth-clients` | `no` / `optional` / `yes`（默认 `yes`），只管客户端口 |
+| 协议与套件 | `tls-protocols` / `tls-ciphers` / `tls-ciphersuites` / `tls-groups` / `tls-prefer-server-ciphers` | 直接映射到 OpenSSL 的 `SSL_CTX_set_*` |
+| 会话缓存 | `tls-session-caching` / `tls-session-cache-size` / `tls-session-cache-timeout` | 默认开，20480 条 / 300 秒 |
+| 双向认证身份 | `tls-auth-clients-user` | `off` / `CN`：用客户端证书的 CN 作为 ACL 用户名 |
+| 复制与集群 | `tls-replication` / `tls-cluster` | 见下节 |
+
+`tlsConfigure()` 一次会建**三个** `SSL_CTX`——服务端、客户端（复制时连主库用）、集群总线，三者的 TLS 参数相同但**会话命名空间独立**，避免不同用途之间串用会话票据。
+
+一次 `applyTlsCfg()` 只在真正需要时才重建上下文：
+
+```c
+static int applyTlsCfg(const char **err) {
+    /* If TLS is enabled, try to configure OpenSSL. */
+    if (server.tls_port || server.tls_replication || server.tls_cluster) {
+```
+
+这就是一个容易误判的现象：**没开 TLS 时往 `tls-cert-file` 里写任何路径都返回 `OK`**，因为压根没去读文件（实测 `CONFIG SET tls-cert-file /tmp/nonexist.crt` → `OK`）。等第一次把 `tls-port` 或 `tls-replication` 打开时，才会在 apply 阶段报 `Unable to update TLS configuration. Check server logs.`，真正的错误原因只写在服务端日志里。
+
+### Handshake Path
+
+TLS 握手是**事件循环里的异步状态机**，不是 accept 之后阻塞读完。`tlsAcceptHandler()` 只负责把 fd 变成连接对象：
+
+```c
+static void tlsAcceptHandler(aeEventLoop *el, int fd, void *privdata, int mask) {
+    int cport, cfd;
+    int max = server.max_new_tls_conns_per_cycle;
+```
+
+`max-new-tls-connections-per-cycle` 默认 **1**，范围 1..1000：默认每轮事件循环只 accept 一个 TLS 连接。这个默认值很保守——建连风暴时 TLS 的 accept 速率会被它卡住，需要按实际并发调大。
+
+握手推进靠 `connTLSAccept()` 注册读事件，在 `tlsHandleEvent()` 里按 `SSL_ERROR_WANT_READ` / `WANT_WRITE` 反复重入，直到 `CONN_STATE_CONNECTED` 才回调 `clientAcceptHandler`。这里有个只有 TLS 才有的坑：
+
+```c
+            /* If SSL has pending that, already read from the socket, we're at
+             * risk of not calling the read handler again, make sure to add it
+             * to a list of pending connection that should be handled anyway. */
+            if ((mask & AE_READABLE)) {
+                if (SSL_pending(conn->ssl) > 0) {
+                    tlsPendingAdd(conn);
+                } else if (conn->pending_list_node) {
+                    tlsPendingRemove(conn);
+                }
+            }
+```
+
+SSL 可能已经把密文从内核缓冲读进自己的缓冲（`SSL_pending() > 0`），而 socket 对 epoll/kqueue 已不再可读——如果只依赖事件通知，这批已解密的数据就会卡住不被处理。Redis 因此维护一个 `pending_list`（挂在 `el->privdata[1]`），`beforeSleep` 阶段扫一遍，把这些连接补一次读。
+
+拒绝连接的时机也值得注意：`maxclients` 的准入检查发生在**握手之前**，而拒绝时要写 `-ERR max number of clients reached`。源码注释对此说得很直白——TLS 连接此时还没握手，这条错误写不出去，连接直接断，客户端只会看到"连接被重置"而没有原因。
+
+### Replication and Cluster
+
+`tls-replication` 与 `tls-cluster` 分别把复制链路与集群总线切到 TLS，配置本身简单，麻烦在**集群总线的认证**。
+
+集群总线协议自身没有任何认证：能连上端口的主机就能发 `MEET`，被接纳为一个节点并参与 gossip。所以 8.12 引入了 `cluster-bus-port-protected-mode`（默认 `yes`）——集群模式下如果没开 `tls-cluster`，启动直接失败：
+
+```
+cluster-bus-port-protected-mode is enabled but tls-cluster is disabled, which leaves
+the cluster bus port of this node unauthenticated: any host able to reach the port can
+join the cluster and speak the cluster protocol, and threaten the whole cluster. ...
+```
+
+运行期改配置同样受约束，`applyTlsCluster()` 在动手前先查一遍，避免出现"TLS 关掉了、总线裸奔了"的中间态：
+
+```c
+    if (clusterBusPortProtectionUnmet()) {
+        *err = "can't disable tls-cluster while cluster-bus-port-protected-mode is enabled, "
+               "as that would leave the cluster bus port unauthenticated; disable "
+               "cluster-bus-port-protected-mode first, or in the same CONFIG SET command";
+        return 0;
+    }
+```
+
+注意报错里的"或同一条命令"：`CONFIG SET` 的所有 setter 先全部执行、再统一 apply，所以 `CONFIG SET tls-cluster no cluster-bus-port-protected-mode no` 能通过，而单独 `CONFIG SET tls-cluster no` 被拒。想主动接受"总线不加密"，必须用一条命令同时表达两个意愿；漏掉那个豁免开关，就只能二选一。
+
+另外 `tls-cluster` 决定集群对外通告哪个端口（明文 port 还是 tls-port），改它会触发 `clusterNotifyTopologyChanged()` 通知模块，`prev_tls_cluster` 则用来保证"值没真变就不跑这套重建"——否则每次 `CONFIG SET` 的回滚路径都会白白重建 SSL_CTX 并清空会话缓存。
 
 ## Client
 
@@ -1091,6 +1212,7 @@ client list
 
 - [Redis](/docs/CS/DB/Redis/Redis.md)
 - [start.md](/docs/CS/DB/Redis/start.md)
+- [security](/docs/CS/DB/Redis/security.md)
 
 
 ## References

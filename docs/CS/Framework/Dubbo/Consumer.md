@@ -30,23 +30,15 @@ Dubbo 在服务调用链路中提供了丰富的扩展点，覆盖了负载均�
 - 经过上面的处理，得到了带有目标地址信息的 `Invoker`，会再调用 `Filter`（**扩展点**）进行选址后的请求处理（由于在消费端侧创建的 `Filter` 数量级和服务端地址量级一致，如无特殊需要建议使用 `ClusterFilter`进行扩展拦截，以提高性能）
 - 最后 `Invocation` 会被通过网络发送给服务端
 
-
-
 服务端的工作流程如下：
 
 - 服务端通信层收到请求以后，会将请求传递给协议层构建出 `Invocation`
 - 将 `Invocation` 对象传递给 `Filter` （**扩展点**）做服务端请求的预处理，如服务端鉴权、日志记录、限流等操作都是在此阶段进行的
 - 将 `Invocation` 对象传递给动态代理做真实的服务端调用
 
-
-
-
-
 消费者创建的第一步就是先进行消费者信息的配置对应类型为ReferenceConfig
 
-
 DefaultModuleDeployer的referServices
-
 
 ```java
 private void referServices() {
@@ -99,8 +91,6 @@ SimpleReferenceCache 是一个用于缓存引用 ReferenceConfigBase 的 util �
 ReferenceConfigBase 是一个重对象，对于频繁创建 ReferenceConfigBase 的框架来说，有必要缓存这些对象。 如果需要使用复杂的策略，可以实现并使用自己的 ReferenceConfigBase 缓存 这个 Cache 是引用服务的开始如果我们想在代码中自定义一些服务引用的逻辑，可以直接创建 SimpleReferenceCache 类型对象然后调用其 get 方法进行引用服务
 在获取服务对象之外包装了一层缓存。如果出现了异常则执行 referenceCache 的 destroy 方法进行销毁引用配置
 
-
-
 ```java
 public <T> T get(String key) {
     List<ReferenceConfigBase<?>> referenceConfigBases = referenceKeyMap.get(key);
@@ -118,7 +108,7 @@ public <T> T get(ReferenceConfigBase<T> rc, boolean check) {
 
     boolean singleton = rc.getSingleton() == null || rc.getSingleton();
     T proxy = null;
-  // Check existing proxy of the same 'key' and 'type' first.
+    // Check existing proxy of the same 'key' and 'type' first.
     if (singleton) {
         proxy = get(key, (Class<T>) type);
     } else {
@@ -144,14 +134,11 @@ public <T> T get(ReferenceConfigBase<T> rc, boolean check) {
 }
 ```
 
-
-
 使用了享元模式（其实就是先查缓存，缓存不存在则创建对象存入缓存）来进行引用对象的管理这样一个过程，这里一共有两个缓存对象referencesOfType和referenceConfigList key分别为引用类型和引用的服务的key，值是引用服务的基础配置对象列表List<ReferenceConfigBase>
-
-
 
 ```java
 @Override
+    // ...
 @Transient
 public T get(boolean check) {
     if (destroyed) {
@@ -160,10 +147,10 @@ public T get(boolean check) {
 
     if (ref == null) {
         if (getScopeModel().isLifeCycleManagedExternally()) {
-  // prepare model for reference
+            // prepare model for reference
             getScopeModel().getDeployer().prepare();
         } else {
-  // ensure start module, compatible with old api usage
+            // ensure start module, compatible with old api usage
             getScopeModel().getDeployer().start();
         }
 
@@ -174,79 +161,85 @@ public T get(boolean check) {
 }
 ```
 
-
+`get()` 末尾调 `init(check)`，而 `init` 是整条引用初始化的主体：它持 `lock`（`ReentrantLock`，不是 `synchronized`）串行化，先 refresh 配置、再建 `ConsumerModel` 注册进 `ModuleServiceRepository`、最后 `createProxy` 出门面对象。
 
 ```java
-protected synchronized void init(boolean check) {
-    if (initialized && ref != null) {
-        return;
-    }
+protected void init(boolean check) {
+    lock.lock();
     try {
-        if (!this.isRefreshed()) {
-            this.refresh();
+        if (initialized && ref != null) {
+            return;
         }
-  // auto detect proxy type
-        String proxyType = getProxy();
-        if (StringUtils.isBlank(proxyType) && DubboStub.class.isAssignableFrom(interfaceClass)) {
-            setProxy(CommonConstants.NATIVE_STUB);
+        try {
+            if (!this.isRefreshed()) {
+                this.refresh();
+            }
+            // auto detect proxy type
+            String proxyType = getProxy();
+            if (StringUtils.isBlank(proxyType) && DubboStub.class.isAssignableFrom(interfaceClass)) {
+                setProxy(CommonConstants.NATIVE_STUB);
+            }
+
+            // init serviceMetadata
+            initServiceMetadata(consumer);
+
+            serviceMetadata.setServiceType(getServiceInterfaceClass());
+            // TODO, uncomment this line once service key is unified
+            serviceMetadata.generateServiceKey();
+
+            Map<String, String> referenceParameters = appendConfig();
+
+            ModuleServiceRepository repository = getScopeModel().getServiceRepository();
+            ServiceDescriptor serviceDescriptor;
+            if (CommonConstants.NATIVE_STUB.equals(getProxy())) {
+                serviceDescriptor = StubSuppliers.getServiceDescriptor(interfaceName);
+                repository.registerService(serviceDescriptor);
+                setInterface(serviceDescriptor.getInterfaceName());
+            } else {
+                serviceDescriptor = repository.registerService(interfaceClass);
+            }
+            consumerModel = new ConsumerModel(
+                    serviceMetadata.getServiceKey(),
+                    proxy,
+                    serviceDescriptor,
+                    getScopeModel(),
+                    serviceMetadata,
+                    createAsyncMethodInfo(),
+                    interfaceClassLoader);
+
+            // Compatible with dependencies on ServiceModel#getReferenceConfig() , and will be removed in a future
+            // version.
+            consumerModel.setConfig(this);
+
+            repository.registerConsumer(consumerModel);
+
+            serviceMetadata.getAttachments().putAll(referenceParameters);
+
+            ref = createProxy(referenceParameters);
+
+            serviceMetadata.setTarget(ref);
+            serviceMetadata.addAttribute(PROXY_CLASS_REF, ref);
+
+            consumerModel.setDestroyRunner(getDestroyRunner());
+            consumerModel.setProxyObject(ref);
+            consumerModel.initMethodModels();
+
+            if (check) {
+                checkInvokerAvailable(0);
+            }
+        } catch (Throwable t) {
+            logAndCleanup(t);
+
+            throw t;
         }
-
-  // init serviceMetadata
-        initServiceMetadata(consumer);
-
-        serviceMetadata.setServiceType(getServiceInterfaceClass());
-  // TODO, uncomment this line once service key is unified
-        serviceMetadata.generateServiceKey();
-
-        Map<String, String> referenceParameters = appendConfig();
-
-        ModuleServiceRepository repository = getScopeModel().getServiceRepository();
-        ServiceDescriptor serviceDescriptor;
-        if (CommonConstants.NATIVE_STUB.equals(getProxy())) {
-            serviceDescriptor = StubSuppliers.getServiceDescriptor(interfaceName);
-            repository.registerService(serviceDescriptor);
-            setInterface(serviceDescriptor.getInterfaceName());
-        } else {
-            serviceDescriptor = repository.registerService(interfaceClass);
-        }
-        consumerModel = new ConsumerModel(
-                serviceMetadata.getServiceKey(),
-                proxy,
-                serviceDescriptor,
-                getScopeModel(),
-                serviceMetadata,
-                createAsyncMethodInfo(),
-                interfaceClassLoader);
-
-  // Compatible with dependencies on ServiceModel#getReferenceConfig() , and will be removed in a future
-  // version.
-        consumerModel.setConfig(this);
-
-        repository.registerConsumer(consumerModel);
-
-        serviceMetadata.getAttachments().putAll(referenceParameters);
-
-        ref = createProxy(referenceParameters);
-
-        serviceMetadata.setTarget(ref);
-        serviceMetadata.addAttribute(PROXY_CLASS_REF, ref);
-
-        consumerModel.setDestroyRunner(getDestroyRunner());
-        consumerModel.setProxyObject(ref);
-        consumerModel.initMethodModels();
-
-        if (check) {
-            checkInvokerAvailable(0);
-        }
-    } catch (Throwable t) {
-        logAndCleanup(t);
-
-        throw t;
+        initialized = true;
+    } finally {
+        lock.unlock();
     }
-    initialized = true;
 }
 ```
-createProxy
+
+`init` 末尾的 `ref = createProxy(referenceParameters)` 才是真正建 Invoker 的地方；它按 URL 数量分流成直连、注册中心、mesh 三条路：
 
 ```java
 private T createProxy(Map<String, String> referenceParameters) {
@@ -255,32 +248,32 @@ private T createProxy(Map<String, String> referenceParameters) {
     meshModeHandleUrl(referenceParameters);
 
     if (StringUtils.isNotEmpty(url)) {
-  // user specified URL, could be peer-to-peer address, or register center's address.
+        // user specified URL, could be peer-to-peer address, or register center's address.
         parseUrl(referenceParameters);
     } else {
-  // if protocols not in jvm checkRegistry
+        // if protocols not in jvm checkRegistry
         aggregateUrlFromRegistry(referenceParameters);
     }
     createInvoker();
 
     if (logger.isInfoEnabled()) {
         logger.info("Referred dubbo service: [" + referenceParameters.get(INTERFACE_KEY) + "]."
-                    + (ProtocolUtils.isGeneric(referenceParameters.get(GENERIC_KEY))
-                       ? " it's GenericService reference"
-                       : " it's not GenericService reference"));
+                + (ProtocolUtils.isGeneric(referenceParameters.get(GENERIC_KEY))
+                        ? " it's GenericService reference"
+                        : " it's not GenericService reference"));
     }
 
     URL consumerUrl = new ServiceConfigURL(
-        CONSUMER_PROTOCOL,
-        referenceParameters.get(REGISTER_IP_KEY),
-        0,
-        referenceParameters.get(INTERFACE_KEY),
-        referenceParameters);
+            CONSUMER_PROTOCOL,
+            referenceParameters.get(REGISTER_IP_KEY),
+            0,
+            referenceParameters.get(INTERFACE_KEY),
+            referenceParameters);
     consumerUrl = consumerUrl.setScopeModel(getScopeModel());
     consumerUrl = consumerUrl.setServiceModel(consumerModel);
     MetadataUtils.publishServiceDefinition(consumerUrl, consumerModel.getServiceModel(), getApplicationModel());
 
-  // create service proxy
+        // ...
     return (T) proxyFactory.getProxy(invoker, ProtocolUtils.isGeneric(generic));
 }
 ```
@@ -290,7 +283,7 @@ private void createInvoker() {
     if (urls.size() == 1) {
         URL curUrl = urls.get(0);
         invoker = protocolSPI.refer(interfaceClass, curUrl);
-  // registry url, mesh-enable and unloadClusterRelated is true, not need Cluster.
+        // registry url, mesh-enable and unloadClusterRelated is true, not need Cluster.
         if (!UrlUtils.isRegistry(curUrl) && !curUrl.getParameter(UNLOAD_CLUSTER_RELATED, false)) {
             List<Invoker<?>> invokers = new ArrayList<>();
             invokers.add(invoker);
@@ -301,27 +294,27 @@ private void createInvoker() {
         List<Invoker<?>> invokers = new ArrayList<>();
         URL registryUrl = null;
         for (URL url : urls) {
-  // For multi-registry scenarios, it is not checked whether each referInvoker is available.
-  // Because this invoker may become available later.
+            // For multi-registry scenarios, it is not checked whether each referInvoker is available.
+            // Because this invoker may become available later.
             invokers.add(protocolSPI.refer(interfaceClass, url));
 
             if (UrlUtils.isRegistry(url)) {
-  // use last registry url
+                // use last registry url
                 registryUrl = url;
             }
         }
 
         if (registryUrl != null) {
-  // registry url is available
-  // for multi-subscription scenario, use 'zone-aware' policy by default
+            // registry url is available
+            // for multi-subscription scenario, use 'zone-aware' policy by default
             String cluster = registryUrl.getParameter(CLUSTER_KEY, ZoneAwareCluster.NAME);
-  // The invoker wrap sequence would be: ZoneAwareClusterInvoker(StaticDirectory) ->
-  // FailoverClusterInvoker
-  // (RegistryDirectory, routing happens here) -> Invoker
+            // The invoker wrap sequence would be: ZoneAwareClusterInvoker(StaticDirectory) ->
+            // FailoverClusterInvoker
+            // (RegistryDirectory, routing happens here) -> Invoker
             invoker = Cluster.getCluster(registryUrl.getScopeModel(), cluster, false)
                     .join(new StaticDirectory(registryUrl, invokers), false);
         } else {
-  // not a registry url, must be direct invoke.
+            // not a registry url, must be direct invoke.
             if (CollectionUtils.isEmpty(invokers)) {
                 throw new IllegalArgumentException("invokers == null");
             }
@@ -333,7 +326,6 @@ private void createInvoker() {
     }
 }
 ```
-
 
 ```java
 protected <T> Invoker<T> interceptInvoker(ClusterInvoker<T> invoker, URL url, URL consumerUrl) {
@@ -349,7 +341,6 @@ protected <T> Invoker<T> interceptInvoker(ClusterInvoker<T> invoker, URL url, UR
 }
 ```
 
-
 MigrationRuleHandler
 
 > [!NOTE]
@@ -359,18 +350,21 @@ MigrationRuleHandler
 ```java
 @Activate
 public class MigrationRuleListener implements RegistryProtocolListener, ConfigurationListener {
+// ...
     @Override
+    // ...
     public void onRefer(
-        RegistryProtocol registryProtocol, ClusterInvoker<?> invoker, URL consumerUrl, URL registryURL) {
+            RegistryProtocol registryProtocol, ClusterInvoker<?> invoker, URL consumerUrl, URL registryURL) {
         MigrationRuleHandler<?> migrationRuleHandler =
-        ConcurrentHashMapUtils.computeIfAbsent(handlers, (MigrationInvoker<?>) invoker, _key -> {
-            ((MigrationInvoker<?>) invoker).setMigrationRuleListener(this);
-            return new MigrationRuleHandler<>((MigrationInvoker<?>) invoker, consumerUrl);
-        });
+                ConcurrentHashMapUtils.computeIfAbsent(handlers, (MigrationInvoker<?>) invoker, _key -> {
+                    ((MigrationInvoker<?>) invoker).setMigrationRuleListener(this);
+                    return new MigrationRuleHandler<>((MigrationInvoker<?>) invoker, consumerUrl);
+                });
 
         migrationRuleHandler.doMigrate(rule);
     }
-}
+    // ...
+        }
 ```
 这个代码做了判断的逻辑分别对应了Dubbo3消费者迁移的一个状态逻辑： 三种状态分别如下枚举类型： 当前共存在三种状态，
 - FORCE_INTERFACE（强制接口级）
@@ -380,31 +374,39 @@ public class MigrationRuleListener implements RegistryProtocolListener, Configur
 我们可以看到默认情况下都会走APPLICATION_FIRST（应用级优先）的策略
 
 ```java
-public synchronized void doMigrate(MigrationRule rule) {
-    if (migrationInvoker instanceof ServiceDiscoveryMigrationInvoker) {
-        refreshInvoker(MigrationStep.FORCE_APPLICATION, 1.0f, rule);
-        return;
-    }
-
-  // initial step : APPLICATION_FIRST
-    MigrationStep step = MigrationStep.APPLICATION_FIRST;
-    float threshold = -1f;
-
+public void doMigrate(MigrationRule rule) {
+    lock.lock();
     try {
-        step = rule.getStep(consumerURL);
-        threshold = rule.getThreshold(consumerURL);
-    } catch (Exception e) {
-        logger.error(
-                REGISTRY_NO_PARAMETERS_URL, "", "", "Failed to get step and threshold info from rule: " + rule, e);
-    }
+        if (migrationInvoker instanceof ServiceDiscoveryMigrationInvoker) {
+            refreshInvoker(MigrationStep.FORCE_APPLICATION, 1.0f, rule);
+            return;
+        }
 
-    if (refreshInvoker(step, threshold, rule)) {
-  // refresh success, update rule
-        setMigrationRule(rule);
+        // initial step : APPLICATION_FIRST
+        MigrationStep step = MigrationStep.APPLICATION_FIRST;
+        float threshold = -1f;
+
+        try {
+            step = rule.getStep(consumerURL);
+            threshold = rule.getThreshold(consumerURL);
+        } catch (Exception e) {
+            logger.error(
+                    REGISTRY_NO_PARAMETERS_URL,
+                    "",
+                    "",
+                    "Failed to get step and threshold info from rule: " + rule,
+                    e);
+        }
+
+        if (refreshInvoker(step, threshold, rule)) {
+            // refresh success, update rule
+            setMigrationRule(rule);
+        }
+    } finally {
+        lock.unlock();
     }
 }
 ```
-
 
 ```java
 private boolean refreshInvoker(MigrationStep step, Float threshold, MigrationRule newRule) {
@@ -433,7 +435,7 @@ private boolean refreshInvoker(MigrationStep step, Float threshold, MigrationRul
                     "Succeed Migrated to " + step + " mode. Service Name: " + consumerURL.getDisplayServiceKey());
             report(step, originStep, "true");
         } else {
-  // migrate failed, do not save new step and rule
+            // migrate failed, do not save new step and rule
             logger.warn(
                     INTERNAL_ERROR,
                     "unknown error in registry module",
@@ -445,30 +447,24 @@ private boolean refreshInvoker(MigrationStep step, Float threshold, MigrationRul
 
         return success;
     }
-  // ignore if step is same with previous, will continue override rule for MigrationInvoker
+    // ignore if step is same with previous, will continue override rule for MigrationInvoker
     return true;
 }
 ```
 
-
-
 ```java
 @Override
+    // ...
 public void migrateToApplicationFirstInvoker(MigrationRule newRule) {
     CountDownLatch latch = new CountDownLatch(0);
     refreshInterfaceInvoker(latch);
     refreshServiceDiscoveryInvoker(latch);
 
-  // directly calculate preferred invoker, will not wait until address notify
-  // calculation will re-occurred when address notify later
+    // directly calculate preferred invoker, will not wait until address notify
+        // ...
     calcPreferredInvoker(newRule);
 }
 ```
-
-
-
-
-
 
 ```java
 protected void refreshInterfaceInvoker(CountDownLatch latch) {
@@ -482,8 +478,6 @@ protected void refreshInterfaceInvoker(CountDownLatch latch) {
             invoker.destroy();
         }
         invoker = registryProtocol.getInvoker(cluster, registry, type, url);
-  // 3.3.6 源码 RegistryProtocol.java 在此处标注：
-  // FIXME, this method is currently not used, create the right registry before enable.
     }
     setListener(invoker, () -> {
         latch.countDown();
@@ -527,10 +521,7 @@ protected void refreshServiceDiscoveryInvoker(CountDownLatch latch) {
 }
 ```
 
-
-
 currentAvailableInvoker 是后期服务调用使用的 Invoker 对象
-
 
 ```java
 private synchronized void calcPreferredInvoker(MigrationRule migrationRule) {
@@ -542,8 +533,8 @@ private synchronized void calcPreferredInvoker(MigrationRule migrationRule) {
             .getExtensionLoader(MigrationAddressComparator.class)
             .getSupportedExtensionInstances();
     if (CollectionUtils.isNotEmpty(detectors)) {
-  // pick preferred invoker
-  // the real invoker choice in invocation will be affected by promotion
+        // pick preferred invoker
+        // the real invoker choice in invocation will be affected by promotion
         if (detectors.stream()
                 .allMatch(
                         comparator -> comparator.shouldMigrate(serviceDiscoveryInvoker, invoker, migrationRule))) {
@@ -555,7 +546,19 @@ private synchronized void calcPreferredInvoker(MigrationRule migrationRule) {
 }
 ```
 
+消费端其实只有两件事：把 `ReferenceConfig` 装配成一个 `Invoker`，以及每次调用时在 Cluster 内部完成「过滤 + 选一」。把这两件事混在一起讲，是读消费端源码最常见的混乱来源。
 
+<div style="text-align: center;">
+
+![消费端装配链与调用链](./img/dubbo-consumer-ref.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 消费端装配链与调用链：左列是装配（只跑一次），右列说明三条引用路径与超时、check 三件事。</p>
+
+- 装配之后 `ref` 是代理对象，`invoker` 才是调用入口；代理只负责把方法调用翻译成 `RpcInvocation`。
+- `Router` 在 `Directory` 内部，`LoadBalance` 在 `Cluster` 内部——过滤在前、选一在后，反过来不成立。
+- `check=false` 不会让装配变简单，它只是把「提供者是否存在」的校验推迟到首次调用。
 
 ## Consumer-Side Extension Point Overview
 
@@ -635,19 +638,17 @@ callback-consumer-context=org.apache.dubbo.rpc.cluster.filter.support.CallbackCo
 >
 > 调用方是 `ProtocolFilterWrapper` 与 `AbstractCluster`。链的组装细节见 [Filter](/docs/CS/Framework/Dubbo/Filter.md?id=buildinvokerchain)。
 
-
-
 ```java
 package org.apache.dubbo.rpc;
 
 public interface BaseFilter {
-    
+// ...
     Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException;
-
+    // ...
     interface Listener {
-
+    // ...
         void onResponse(Result appResponse, Invoker<?> invoker, Invocation invocation);
-
+        // ...
         void onError(Throwable t, Invoker<?> invoker, Invocation invocation);
     }
 }
@@ -655,18 +656,16 @@ public interface BaseFilter {
 
 ```java
 package org.apache.dubbo.rpc;
-
+// ...
 @SPI(scope = ExtensionScope.MODULE)
-public interface Filter extends BaseFilter {
-}
+public interface Filter extends BaseFilter {}
 ```
 
 ```java
 package org.apache.dubbo.rpc.cluster.filter;
-
+// ...
 @SPI(scope = ExtensionScope.MODULE)
-public interface ClusterFilter extends BaseFilter {
-}
+public interface ClusterFilter extends BaseFilter {}
 ```
 
 特别的，如果需要在 Consumer 侧生效 `Filter` 或 `ClusterFilter`，需要增加 `@Activate` 注解，并且需要指定 `group` 的值为 `consumer`。
@@ -677,46 +676,33 @@ public interface ClusterFilter extends BaseFilter {
 
 @Activate(group = CommonConstants.PROVIDER)
 
-
-
 路由选址提供从多个服务提供方中选择**一批**满足条件的目标提供方进行调用的能力。 Dubbo 的路由主要需要实现 3 个接口，分别是负责每次调用筛选的 `route` 方法，负责地址推送后缓存的 `notify` 方法，以及销毁路由的 `stop` 方法。 在 Dubbo 3 中推荐实现 `StateRouter` 接口，能够提供高性能的路由选址方式
 
 > [!WARNING]
 >
 > 上句「推荐实现 `StateRouter`」在 3.3.6 语境下需要谨慎：`StateRouter` **不是 SPI 扩展点**（无对应 `META-INF/dubbo` 注册文件），由框架内部的 `Router` 适配器调用。**自定义路由应该实现 `Router`**。`StateRouter` 的价值在于高性能的 `BitList` 运算，由框架内置路由（条件 / 标签）使用。
 
-
-
 ```java
 package org.apache.dubbo.rpc.cluster.router.state;
-
+// ...
 public interface StateRouter<T> {
-
-    BitList<Invoker<T>> route(BitList<Invoker<T>> invokers, URL url, Invocation invocation,
-                     boolean needToPrintMessage, Holder<RouterSnapshotNode<T>> nodeHolder) throws RpcException;
-
-    void notify(BitList<Invoker<T>> invokers);
-
-    void stop();
-}
+// ...
+BitList<Invoker<T>> route(
+        BitList<Invoker<T>> invokers,
+        URL url,
+        Invocation invocation,
+        boolean needToPrintMessage,
+        Holder<RouterSnapshotNode<T>> nodeHolder)
+        throws RpcException;
 ```
-
-
 
 ```java
 package org.apache.dubbo.rpc.cluster;
-
+// ...
 public interface Router extends Comparable<Router> {
-
-    @Deprecated
-    List<Invoker<T>> route(List<Invoker<T>> invokers, URL url, Invocation invocation) throws RpcException;
-    
-    <T> RouterResult<Invoker<T>> route(List<Invoker<T>> invokers, URL url, Invocation invocation,
-                                                     boolean needToPrintMessage) throws RpcException;
-
-    <T> void notify(List<Invoker<T>> invokers);
-
-    void stop();
+// ...
+default <T> List<Invoker<T>> route(List<Invoker<T>> invokers, URL url, Invocation invocation) throws RpcException {
+    return null;
 }
 ```
 
@@ -724,34 +710,23 @@ public interface Router extends Comparable<Router> {
 
 ```java
 package org.apache.dubbo.rpc.cluster.support;
-
+// ...
 public abstract class AbstractClusterInvoker<T> implements ClusterInvoker<T> {
-    
-    protected abstract Result doInvoke(Invocation invocation, List<Invoker<T>> invokers,
-                                       LoadBalance loadbalance) throws RpcException;
-}
+// ...
+protected abstract Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException;
 ```
 
 负载均衡提供从多个服务提供方中选择**一个**目标提供方进行调用的能力。
 
 ```java
 package org.apache.dubbo.rpc.cluster;
-
+// ...
 public interface LoadBalance {
-    
+// ...
     <T> Invoker<T> select(List<Invoker<T>> invokers, URL url, Invocation invocation) throws RpcException;
 }
 ```
-
-
-
-
-
-
-
-
-
-
 
 ## Timeout
 
@@ -762,19 +737,12 @@ public interface LoadBalance {
 > `TimeoutFilter` 挂在 **Provider 端**（`@Activate(group = PROVIDER)`），所以这个 warn 日志是服务端打的，跟消费端感知到的超时不是一回事。
 
 ```java
-public class DefaultFuture extends CompletableFuture<Object> {
-    public static DefaultFuture newFuture(Channel channel, Request request, int timeout, ExecutorService executor) {
-        final DefaultFuture future = new DefaultFuture(channel, request, timeout);
-        future.setExecutor(executor);
-  // timeout check
-        timeoutCheck(future);
-        return future;
-    }
-
-    private static void timeoutCheck(DefaultFuture future) {
-        TimeoutCheckTask task = new TimeoutCheckTask(future.getId());
-        future.timeoutCheckTask = TIME_OUT_TIMER.get().newTimeout(task, future.getTimeout(), TimeUnit.MILLISECONDS);
-    }
+public static DefaultFuture newFuture(Channel channel, Request request, int timeout, ExecutorService executor) {
+    final DefaultFuture future = new DefaultFuture(channel, request, timeout);
+    future.setExecutor(executor);
+    // timeout check
+    timeoutCheck(future);
+    return future;
 }
 ```
 
@@ -800,19 +768,21 @@ private static class TimeoutCheckTask implements TimerTask {
 
         ExecutorService executor = future.getExecutor();
         if (executor != null && !executor.isShutdown()) {
-            executor.execute(() -> notifyTimeout(future));
+            // ...
+                executor.execute(() -> notifyTimeout(future));
+                    // ...
         } else {
             notifyTimeout(future);
         }
     }
 
     private void notifyTimeout(DefaultFuture future) {
-  // create exception response.
+        // create exception response.
         Response timeoutResponse = new Response(future.getId());
-  // set timeout status.
+        // set timeout status.
         timeoutResponse.setStatus(future.isSent() ? Response.SERVER_TIMEOUT : Response.CLIENT_TIMEOUT);
         timeoutResponse.setErrorMessage(future.getTimeoutMessage(true));
-  // handle response.
+        // handle response.
         DefaultFuture.received(future.getChannel(), timeoutResponse, true);
     }
 }
@@ -822,20 +792,22 @@ header
 
 ```java
 final class HeaderExchangeChannel implements ExchangeChannel {
+// ...
     @Override
+    // ...
     public CompletableFuture<Object> request(Object request, int timeout, ExecutorService executor)
-    throws RemotingException {
+            throws RemotingException {
         if (closed) {
             throw new RemotingException(
-                this.getLocalAddress(),
-                null,
-                "Failed to send request " + request + ", cause: The channel " + this + " is closed!");
+                    this.getLocalAddress(),
+                    null,
+                    "Failed to send request " + request + ", cause: The channel " + this + " is closed!");
         }
         Request req;
         if (request instanceof Request) {
             req = (Request) request;
         } else {
-  // create request.
+            // create request.
             req = new Request();
             req.setVersion(Version.getProtocolVersion());
             req.setTwoWay(true);
@@ -850,10 +822,9 @@ final class HeaderExchangeChannel implements ExchangeChannel {
         }
         return future;
     }
-}
+    // ...
+    }
 ```
-
-
 
 heart
 
@@ -864,12 +835,12 @@ public class HeaderExchangeClient implements ExchangeClient {
     private final ExchangeChannel channel;
 
     public static GlobalResourceInitializer<HashedWheelTimer> IDLE_CHECK_TIMER = new GlobalResourceInitializer<>(
-        () -> new HashedWheelTimer(
-            new NamedThreadFactory("dubbo-client-heartbeat-reconnect", true),
-            1,
-            TimeUnit.SECONDS,
-            TICKS_PER_WHEEL),
-        HashedWheelTimer::stop);
+            () -> new HashedWheelTimer(
+                    new NamedThreadFactory("dubbo-client-heartbeat-reconnect", true),
+                    1,
+                    TimeUnit.SECONDS,
+                    TICKS_PER_WHEEL),
+            HashedWheelTimer::stop);
 
     private ReconnectTimerTask reconnectTimerTask;
     private HeartbeatTimerTask heartBeatTimerTask;
@@ -889,14 +860,11 @@ public class HeaderExchangeClient implements ExchangeClient {
             idleTimeout = 0;
         }
     }
-}
+    // ...
+    }
 ```
 
-
-
 `HeaderExchangeServer` 服务端同样开起了定时器，服务端的逻辑和客户端几乎一致
-
-
 
 ```java
 public class HeaderExchangeServer implements ExchangeServer {
@@ -908,9 +876,9 @@ public class HeaderExchangeServer implements ExchangeServer {
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
     public static GlobalResourceInitializer<HashedWheelTimer> IDLE_CHECK_TIMER = new GlobalResourceInitializer<>(
-        () -> new HashedWheelTimer(
-            new NamedThreadFactory("dubbo-server-idleCheck", true), 1, TimeUnit.SECONDS, TICKS_PER_WHEEL),
-        HashedWheelTimer::stop);
+            () -> new HashedWheelTimer(
+                    new NamedThreadFactory("dubbo-server-idleCheck", true), 1, TimeUnit.SECONDS, TICKS_PER_WHEEL),
+            HashedWheelTimer::stop);
 
     private CloseTimerTask closeTimer;
 
@@ -919,7 +887,8 @@ public class HeaderExchangeServer implements ExchangeServer {
         this.server = server;
         startIdleCheckTask(getUrl());
     }
-}
+    // ...
+    }
 ```
 
 > Dubbo 在早期版本版本中使用的是 schedule 方案，在 2.7.x 中替换成了 HashedWheelTimer。
@@ -940,16 +909,16 @@ private void startHeartBeatTask(URL url) {
     }
 }
 
- private void startReconnectTask(URL url) {
-        if (shouldReconnect(url)) {
-            long heartbeatTimeoutTick = calculateLeastDuration(idleTimeout);
-            reconnectTimerTask = new ReconnectTimerTask(
-                    () -> Collections.singleton(this),
-                    IDLE_CHECK_TIMER.get(),
-                    calculateReconnectDuration(url, heartbeatTimeoutTick),
-                    idleTimeout);
-        }
+private void startReconnectTask(URL url) {
+    if (shouldReconnect(url)) {
+        long heartbeatTimeoutTick = calculateLeastDuration(idleTimeout);
+        reconnectTimerTask = new ReconnectTimerTask(
+                () -> Collections.singleton(this),
+                IDLE_CHECK_TIMER.get(),
+                calculateReconnectDuration(url, heartbeatTimeoutTick),
+                idleTimeout);
     }
+}
 ```
 
 ### HeartbeatTimerTask
@@ -969,9 +938,10 @@ public class HeartbeatTimerTask extends AbstractTimerTask {
     private final int heartbeat;
 
     HeartbeatTimerTask(
-        ChannelProvider channelProvider, HashedWheelTimer hashedWheelTimer, Long heartbeatTick, int heartbeat) {
+            ChannelProvider channelProvider, HashedWheelTimer hashedWheelTimer, Long heartbeatTick, int heartbeat) {
         super(channelProvider, hashedWheelTimer, heartbeatTick);
         this.heartbeat = heartbeat;
+        // ...
     }
 
     @Override
@@ -981,7 +951,7 @@ public class HeartbeatTimerTask extends AbstractTimerTask {
             Long lastWrite = lastWrite(channel);
             Long now = now();
             if ((lastRead != null && now - lastRead > heartbeat)
-                || (lastWrite != null && now - lastWrite > heartbeat)) {
+                    || (lastWrite != null && now - lastWrite > heartbeat)) {
                 Request req = new Request();
                 req.setVersion(Version.getProtocolVersion());
                 req.setTwoWay(true);
@@ -989,17 +959,17 @@ public class HeartbeatTimerTask extends AbstractTimerTask {
                 channel.send(req);
                 if (logger.isDebugEnabled()) {
                     logger.debug("Send heartbeat to remote channel " + channel.getRemoteAddress()
-                                 + ", cause: The channel has no data-transmission exceeds a heartbeat period: "
-                                 + heartbeat + "ms");
+                            + ", cause: The channel has no data-transmission exceeds a heartbeat period: "
+                            + heartbeat + "ms");
                 }
             }
         } catch (Throwable t) {
             logger.warn(
-                TRANSPORT_FAILED_RESPONSE,
-                "",
-                "",
-                "Exception when heartbeat to remote channel " + channel.getRemoteAddress(),
-                t);
+                    TRANSPORT_FAILED_RESPONSE,
+                    "",
+                    "",
+                    "Exception when heartbeat to remote channel " + channel.getRemoteAddress(),
+                    t);
         }
     }
 }
@@ -1009,26 +979,20 @@ public class HeartbeatTimerTask extends AbstractTimerTask {
 
 Dubbo 对于建立的每一个连接，同时在客户端和服务端开启了 2 个定时器，一个用于定时发送心跳，一个用于定时重连、断连，执行的频率均为各自检测周期的 1/3。定时发送心跳的任务负责在连接空闲时，向对端发送心跳包。定时重连、断连的任务负责检测 lastRead 是否在超时周期内仍未被更新，如果判定为超时，客户端处理的逻辑是重连，服务端则采取断连的措施
 
-
-
-
 多注册中心的消费 是将每个注册中心封装成单独的 Invoker 再通过 StaticDirectory 保存所有的 Invoker 最终通过 Cluster 合并成一个 Invoker
-
-
 
 ## Three Reference Paths in createProxy
 
 `createProxy(Map)`（`ReferenceConfig.java`）在确定 `urls` 列表时走三条互斥路径。入口先调用 `meshModeHandleUrl`，再二选一：
 
 ```java
-// ReferenceConfig.java
 meshModeHandleUrl(referenceParameters);
 
 if (StringUtils.isNotEmpty(url)) {
-  // user specified URL, could be peer-to-peer address, or register center's address.
+    // user specified URL, could be peer-to-peer address, or register center's address.
     parseUrl(referenceParameters);
 } else {
-  // if protocols not in jvm checkRegistry
+    // if protocols not in jvm checkRegistry
     aggregateUrlFromRegistry(referenceParameters);
 }
 createInvoker();
@@ -1041,12 +1005,15 @@ createInvoker();
 仅当 `MESH_ENABLE=true` 时生效，由 `checkMeshConfig` 把关（`ReferenceConfig.java`）；若用户已显式指定 `url`，直接跳过。否则以 `providedBy`（K8S Service 名）+ pod 命名空间 + 集群域拼出一条 `tri://` 直连 URL：
 
 ```java
-// ReferenceConfig.java
 // In mesh mode, providedBy equals K8S Service name.
 String providedBy = referenceParameters.get(PROVIDED_BY);
 // cluster_domain default is 'cluster.local',generally unchanged.
-String clusterDomain = Optional.ofNullable(System.getenv(CLUSTER_DOMAIN)).orElse(DEFAULT_CLUSTER_DOMAIN);
+String clusterDomain =
+        Optional.ofNullable(System.getenv(CLUSTER_DOMAIN)).orElse(DEFAULT_CLUSTER_DOMAIN);
+// By VirtualService and DestinationRule, envoy will generate a new route rule,such as
+// 'demo.default.svc.cluster.local:80',the default port is 80.
 Integer meshPort = Optional.ofNullable(getProviderPort()).orElse(DEFAULT_MESH_PORT);
+// DubboReference default is -1, process it.
 meshPort = meshPort > -1 ? meshPort : DEFAULT_MESH_PORT;
 // get mesh url.
 url = TRIPLE + "://" + providedBy + "." + podNamespace + SVC + clusterDomain + ":" + meshPort;
@@ -1059,9 +1026,8 @@ url = TRIPLE + "://" + providedBy + "." + podNamespace + SVC + clusterDomain + "
 `url` 非空时进入。注意分隔符是**分号 `;`**，不是逗号——由 `SEMICOLON_SPLIT_PATTERN = Pattern.compile("\\s*[;]+\\s*")` 定义（`CommonConstants.java`）：
 
 ```java
-// ReferenceConfig.java
 private void parseUrl(Map<String, String> referenceParameters) {
-    String[] us = SEMICOLON_SPLIT_PATTERN.split(url);  // 分号分隔多个直连地址
+    String[] us = SEMICOLON_SPLIT_PATTERN.split(url);
     if (ArrayUtils.isNotEmpty(us)) {
         for (String u : us) {
             URL url = URL.valueOf(u);
@@ -1071,11 +1037,14 @@ private void parseUrl(Map<String, String> referenceParameters) {
             url = url.setScopeModel(getScopeModel());
             url = url.setServiceModel(consumerModel);
             if (UrlUtils.isRegistry(url)) {
-                urls.add(url.putAttribute(REFER_KEY, referenceParameters));  // registry:// 地址
+                urls.add(url.putAttribute(REFER_KEY, referenceParameters));
             } else {
-                URL peerUrl = getScopeModel().getApplicationModel().getBeanFactory()
-                        .getBean(ClusterUtils.class).mergeUrl(url, referenceParameters);
-                peerUrl = peerUrl.putAttribute(PEER_KEY, true);  // 直连 peer
+                URL peerUrl = getScopeModel()
+                        .getApplicationModel()
+                        .getBeanFactory()
+                        .getBean(ClusterUtils.class)
+                        .mergeUrl(url, referenceParameters);
+                peerUrl = peerUrl.putAttribute(PEER_KEY, true);
                 urls.add(peerUrl);
             }
         }
@@ -1090,10 +1059,9 @@ private void parseUrl(Map<String, String> referenceParameters) {
 `url` 为空时进入，从 `config` 拼出注册中心 URL（注意：这里拿的是 `registry://` 注册中心地址，真正的 provider 地址是在 `protocolSPI.refer(registryUrl)` → `RegistryProtocol.doRefer` 订阅时才拉到的，不在本方法内）：
 
 ```java
-// ReferenceConfig.java
 private void aggregateUrlFromRegistry(Map<String, String> referenceParameters) {
     checkRegistry();
-    List<URL> us = ConfigValidationUtils.loadRegistries(this, false);  // 各 <dubbo:registry> 的 registry:// 地址
+    List<URL> us = ConfigValidationUtils.loadRegistries(this, false);
     if (CollectionUtils.isNotEmpty(us)) {
         for (URL u : us) {
             URL monitorUrl = ConfigValidationUtils.loadMonitor(this, u);
@@ -1103,18 +1071,23 @@ private void aggregateUrlFromRegistry(Map<String, String> referenceParameters) {
             u = u.setScopeModel(getScopeModel());
             u = u.setServiceModel(consumerModel);
             if (isInjvm() != null && isInjvm()) {
-                u = u.addParameter(LOCAL_PROTOCOL, true);  // injvm 标记
+                u = u.addParameter(LOCAL_PROTOCOL, true);
             }
             urls.add(u.putAttribute(REFER_KEY, referenceParameters));
         }
     }
-    if (urls.isEmpty() && shouldJvmRefer(referenceParameters)) {  // 无注册中心但允许 jvm 引用
+    if (urls.isEmpty() && shouldJvmRefer(referenceParameters)) {
         URL injvmUrl = new URL(LOCAL_PROTOCOL, LOCALHOST_VALUE, 0, interfaceClass.getName())
                 .addParameters(referenceParameters);
-        urls.add(injvmUrl.putAttribute(REFER_KEY, referenceParameters));  // 本地 injvm://
+        injvmUrl = injvmUrl.setScopeModel(getScopeModel());
+        injvmUrl = injvmUrl.setServiceModel(consumerModel);
+        urls.add(injvmUrl.putAttribute(REFER_KEY, referenceParameters));
     }
     if (urls.isEmpty()) {
-        throw new IllegalStateException("No such any registry to reference " + interfaceName + ...);
+        throw new IllegalStateException("No such any registry to reference " + interfaceName + " on the consumer "
+                + NetUtils.getLocalHost() + " use dubbo version "
+                + Version.getVersion()
+                + ", please config <dubbo:registry address=\"...\" /> to your spring config.");
     }
 }
 ```
@@ -1139,16 +1112,15 @@ private void aggregateUrlFromRegistry(Map<String, String> referenceParameters) {
 消费端 `check` 参数控制**启动时是否要求 provider 必须在线**。默认行为由 `shouldCheck()` 决定：
 
 ```java
-// dubbo-common/.../config/ReferenceConfigBase.java
 public boolean shouldCheck() {
     checkDefault();
-    Boolean shouldCheck = isCheck();  // 本 ReferenceConfig 的 check
+    Boolean shouldCheck = isCheck();
     if (shouldCheck == null && getConsumer() != null) {
-        shouldCheck = getConsumer().isCheck();  // 回退到 <dubbo:consumer check>
+        shouldCheck = getConsumer().isCheck();
     }
     if (shouldCheck == null) {
-  // default true
-        shouldCheck = true;  // 默认 true，无 DEFAULT_CHECK 常量
+        // default true
+        shouldCheck = true;
     }
     return shouldCheck;
 }
@@ -1161,25 +1133,56 @@ public boolean shouldCheck() {
 `init(check)` 在 `check=true` 时调用 `checkInvokerAvailable(0)`（`ReferenceConfig.java`）；`check=false` 时整段跳过（`init()` 也默认传 `true`，`ReferenceConfig.java`）。`checkInvokerAvailable` 的真实逻辑：
 
 ```java
-// ReferenceConfig.java（节选）
 private void checkInvokerAvailable(long timeout) throws IllegalStateException {
     if (!shouldCheck()) {
-        return;  // check=false → 直接返回，不校验
+        return;
     }
     boolean available = invoker.isAvailable();
     if (available) {
         return;
     }
+
     long startTime = System.currentTimeMillis();
     long checkDeadline = startTime + timeout;
     do {
-        try { Thread.sleep(100); } catch (InterruptedException e) { ... }
-        available = invoker.isAvailable();  // 轮询等待 provider 上线
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            break;
+        }
+        available = invoker.isAvailable();
     } while (!available && checkDeadline > System.currentTimeMillis());
+    logger.warn(
+            LoggerCodeConstants.REGISTRY_EMPTY_ADDRESS,
+            "",
+            "",
+            "Check reference of [" + getUniqueServiceName() + "] failed very beginning. " + "After "
+                    + (System.currentTimeMillis() - startTime) + "ms reties, finally "
+                    + (available ? "succeed" : "failed")
+                    + ".");
     if (!available) {
-        logger.error(CLUSTER_NO_VALID_PROVIDER, "provider not started", "", "No provider available.", ...);
-        throw new IllegalStateException("Failed to check the status of the service " + interfaceName
-                + ". No provider available for the service ...");  // 启动失败
+        // 2-2 - No provider available.
+
+        IllegalStateException illegalStateException =
+                new IllegalStateException("Failed to check the status of the service "
+                        + interfaceName
+                        + ". No provider available for the service "
+                        + (group == null ? "" : group + "/")
+                        + interfaceName + (version == null ? "" : ":" + version)
+                        + " from the url "
+                        + invoker.getUrl()
+                        + " to the consumer "
+                        + NetUtils.getLocalHost() + " use dubbo version " + Version.getVersion());
+
+        logger.error(
+                CLUSTER_NO_VALID_PROVIDER,
+                "provider not started",
+                "",
+                "No provider available.",
+                illegalStateException);
+
+        throw illegalStateException;
     }
 }
 ```
@@ -1221,24 +1224,22 @@ DubboInvoker / TripleInvoker → ExchangeClient.request → 网络（DefaultFutu
 两条链由**不同阶段**的两个构建者生成，易混淆：
 
 ```java
-// dubbo-cluster/.../cluster/support/wrapper/AbstractCluster.java
-@Override
-public <T> Invoker<T> join(Directory<T> directory, boolean buildFilterChain) throws RpcException {
-    if (buildFilterChain) {
-        return buildClusterInterceptors(doJoin(directory));  // ClusterFilter 链在此构建
-    } else {
-        return doJoin(directory);
+private <T> Invoker<T> buildClusterInterceptors(AbstractClusterInvoker<T> clusterInvoker) {
+    AbstractClusterInvoker<T> last = buildInterceptorInvoker(new ClusterFilterInvoker<>(clusterInvoker));
+
+    if (Boolean.parseBoolean(ConfigurationUtils.getProperty(
+            clusterInvoker.getDirectory().getConsumerUrl().getScopeModel(),
+            CLUSTER_INTERCEPTOR_COMPATIBLE_KEY,
+            "false"))) {
+        return build27xCompatibleClusterInterceptors(clusterInvoker, last);
     }
-}
-// ClusterFilterInvoker 构造器内：
-for (FilterChainBuilder builder : builders) {
-    tmpInvoker = builder.buildClusterInvokerChain(tmpInvoker, REFERENCE_FILTER_KEY, CommonConstants.CONSUMER);
+    return last;
 }
 ```
 
 ```java
-// dubbo-cluster/.../cluster/filter/ProtocolFilterWrapper.java
 @Override
+    // ...
 public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
     if (UrlUtils.isRegistry(url)) {
         return protocol.refer(type, url);
@@ -1249,9 +1250,11 @@ public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
 ```
 
 ```java
-// dubbo-cluster/.../cluster/filter/DefaultFilterChainBuilder.java / 
-public <T> Invoker<T> buildInvokerChain(... key, group)  // Filter 链（选址后）
-public <T> ClusterInvoker<T> buildClusterInvokerChain(... key, group) // ClusterFilter 链（选址前）
+public interface FilterChainBuilder {
+// ...
+<T> Invoker<T> buildInvokerChain(final Invoker<T> invoker, String key, String group);
+// ...
+<T> ClusterInvoker<T> buildClusterInvokerChain(final ClusterInvoker<T> invoker, String key, String group);
 ```
 
 | 链路环节 | 由谁构建 | 构建阶段（在 createProxy 内的时机） | group / key |
@@ -1272,19 +1275,16 @@ public <T> ClusterInvoker<T> buildClusterInvokerChain(... key, group) // Cluster
 `init()` 阶段若 `generic` 为真，把 `interfaceClass` 强制改为 `GenericService`：
 
 ```java
-// ReferenceConfig.java
 if (ProtocolUtils.isGeneric(generic)) {
     if (interfaceClass != null && !interfaceClass.equals(GenericService.class)) {
-        logger.warn(... "change 'interfaceClass' to 'GenericService' ...");
-    }
+// ...
     interfaceClass = GenericService.class;
-}
+} else {
 ```
 
 随后 `createProxy` 把这个事实传给 proxy 工厂（注意：传的是 `ProtocolUtils.isGeneric(generic)` 布尔）：
 
 ```java
-// ReferenceConfig.java
 return (T) proxyFactory.getProxy(invoker, ProtocolUtils.isGeneric(generic));
 ```
 
@@ -1299,11 +1299,11 @@ return (T) proxyFactory.getProxy(invoker, ProtocolUtils.isGeneric(generic));
 `init()` 通过 `getProxy()` 自动探测：若 `interfaceClass` 是 `DubboStub`，则设 `proxy=NATIVE_STUB`（`ReferenceConfig.java`）。该模式下不从 `interfaceClass` 注册，而是走 `StubSuppliers`：
 
 ```java
-// ReferenceConfig.java
 if (CommonConstants.NATIVE_STUB.equals(getProxy())) {
     serviceDescriptor = StubSuppliers.getServiceDescriptor(interfaceName);
     repository.registerService(serviceDescriptor);
     setInterface(serviceDescriptor.getInterfaceName());
+                    // ...
 }
 ```
 
@@ -1333,7 +1333,7 @@ Mock 是消费侧集群容错的最外层包装，由 `Cluster` SPI 的 `mock` �
 | 以 `force:` 开头（如 `force:return null`） | 强制 mock，完全不发请求 |  走 `doMockInvoke(invocation, null)` |
 | 其它（如 `fail:return null`） | 先真实调用，仅当抛**非业务** `RpcException` 或响应带非业务异常时才 mock |  |
 
-关键的「fail-mock」判定：业务异常（`rpcException.isBiz()`）会**原样抛出**而非走 mock（、），只有网络 / 超时类 `RpcException` 才触发 `doMockInvoke`。
+关键的「fail-mock」判定：业务异常（`rpcException.isBiz()`）会**原样抛出**而非走 mock，只有网络 / 超时类 `RpcException` 才触发 `doMockInvoke`。
 
 `doMockInvoke`（`MockClusterInvoker.java`）通过 `selectMockInvoker` 选 mock 实现，默认回退到 `org.apache.dubbo.rpc.support.MockInvoker`（`dubbo-rpc-api`）。注意 3.3.6 中 `MockClusterInvoker` 与 `AsyncRpcResult` 一样带 `setFutureWhenSync` 逻辑：同步模式下也会把 `FutureAdapter` 塞进 `RpcContext.getServiceContext().setFuture(...)`，保证 mock 结果与真实调用在 `getCompletableFuture()` 上语义一致。
 

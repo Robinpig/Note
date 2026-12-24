@@ -4,7 +4,7 @@
 
 List 是线性的有序结构，可用作队列、栈。它的底层实现经历过三个阶段：3.2 之前的 `linkedlist` / `ziplist` 二选一，3.2 引入 `quicklist`（linkedlist 套 ziplist），7.0 把 quicklist 的节点换成 listpack。**8.10.2 又往前走了一步**：小列表直接用单个 `listpack`，超过阈值才转成 `quicklist`，并且缩容后还能转回。
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下片段均取自该 tag，路径为 `src/` 相对路径。
+> 版本基线：Redis 8.12.2。以下片段均取自该 tag，路径为 `src/` 相对路径。
 
 三个容易理解错的点：
 
@@ -214,9 +214,33 @@ typedef struct list {
 
 这段仅为历史背景：8.10.2 里 `linkedlist` 编码已不存在，ziplist 也已 `No longer used`，不要据此描述当前实现。压缩深度 `list-compress-depth`（默认 0）至今仍有效，只压缩 quicklist 两端之外的中间节点。
 
+## Blocking Timeout: Monotonic Clock (8.12)
+
+8.12 之前阻塞命令的超时是拿**墙上时钟**算的：命令入口用 `commandTimeSnapshot()` 把相对超时折成绝对 `mstime_t` 存进 `c->bstate.timeout`，cron 再拿 `mstime()` 去比。`BLPOP` / `BLMOVE` / `BRPOPLPUSH` / `BZPOPMIN` / `XREAD BLOCK` / `WAIT` 这些命令都走这条路，系统时间被 NTP 或运维回调一次，就可能提前醒来或睡过头。
+
+8.12 把这条路改成**单调时钟**，`timeout.c` 新增了一个只对阻塞命令生效的入口：
+
+```c
+int getMonotonicTimeoutFromObjectOrReply(client *c, robj *object, uint64_t *timeout, int unit) {
+    long long monotonic_timeout;
+    int result = getTimeoutFromObjectOrReplyInternal(c, object, &monotonic_timeout,
+                                                     unit, getMonotonicUs() / 1000);
+    if (result == C_OK) *timeout = monotonic_timeout;
+    return result;
+}
+```
+
+配套改动有三处，一起看才完整：
+
+- `c->bstate.timeout` 的类型从 `mstime_t` 变成 `uint64_t`（`blockForKeys()` / `blockForReplication()` / `blockForAofFsync()` 的形参都跟着改）。
+- cron 侧 `checkBlockedClientTimeout()` 的 `now` 参数也换成 `uint64_t`，取值是 `getMonotonicUs() / 1000`。
+- 老入口 `getTimeoutFromObjectOrReply()` 保留，仍然用 `commandTimeSnapshot()`——非阻塞语义的命令（`CLIENT PAUSE` 这类按墙钟计的）没有一起改。
+
+实际影响：客户端给 `BLPOP key 5`，5 秒就是 5 秒，与机器时间是否被改无关；这也顺带解释了为什么 8.12 里 `BLPOP` 的类型签名、`blockForKeys()` 的形参在交叉编译老 module 时会报类型不匹配。
+
 ## Summary
 
-- List 在 8.10.2 有两种编码：小列表 `LISTPACK`、大列表 `QUICKLIST`（节点也是 listpack）。
+- List 在 8.12.2 有两种编码：小列表 `LISTPACK`、大列表 `QUICKLIST`（节点也是 listpack）。
 - 新建默认 `createListListpackObject()`，追加前 `listTypeTryConversionAppend()` 决定是否升级；缩容到半阈值以下且仅一个 PACKED 节点时可转回。
 - `linkedlist` / ziplist 是历史实现；`LPUSH` = `pushGenericCommand(c, LIST_HEAD, 0)`。
 
@@ -229,7 +253,7 @@ typedef struct list {
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/t_list.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/object.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/object.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/t_list.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/object.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/object.h>
 - <https://redis.io/docs/latest/develop/data-types/lists/>

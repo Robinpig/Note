@@ -303,38 +303,15 @@ const timing = {
 
 ## Process And Task Topology
 
-```dot
-digraph agent_engine {
-  rankdir=LR;
-  node [shape=box];
+引擎能派出的 Agent 任务有四类。下图标出每一类落在哪个运行时、结果又怎么回收。
 
-  subgraph cluster_engine {
-    label="One Node.js process - AsyncLocalStorage isolation";
-    QueryEngine;
-    LocalAgentTask;
-    InProcessTeammateTask;
-    LocalWorkflowTask;
-    VMRuntime;
-  }
+<div style="text-align: center;">
 
-  subgraph cluster_server {
-    label="Local server services";
-    teamPlanRuntime;
-  }
+![](./img/cchaha-agent-task-kinds.svg)
 
-  subgraph cluster_remote {
-    label="Remote sessions - teleport polling";
-    RemoteAgentTask;
-  }
+</div>
 
-  QueryEngine -> LocalAgentTask;
-  QueryEngine -> InProcessTeammateTask;
-  QueryEngine -> LocalWorkflowTask;
-  LocalWorkflowTask -> VMRuntime;
-  teamPlanRuntime -> InProcessTeammateTask;
-  QueryEngine -> RemoteAgentTask;
-}
-```
+<p style="text-align: center;">图 1. 四类 Agent 任务的分派：QueryEngine 派出本地任务、进程内 teammate、工作流与远端会话；工作流落到 VM 运行时，远端任务靠 teleport 轮询回收结果。</p>
 
 ## Links
 

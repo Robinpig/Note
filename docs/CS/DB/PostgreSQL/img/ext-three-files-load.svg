@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="470" viewBox="0 0 900 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="453" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="453" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="470" fill="#FCFBF6"/>
+  <rect width="900" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">扩展的三副面孔：磁盘三个文件、三个加载入口、一种半失效</text>
+  <text x="48" y="60" font-size="11.5" fill="#6C7A88">装上不等于能用；能用到什么程度，由它在哪个入口被加载决定</text>
+
+  <text x="62" y="86" font-size="10" font-weight="700" fill="#6C7A88">磁盘上</text>
+
+  <rect x="62" y="96" width="252" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="118" font-size="11" font-weight="700" fill="#3C6E9F">&lt;name&gt;.control</text>
+  <text x="76" y="138" font-size="9" fill="#33414F">版本、依赖、trusted、so 路径</text>
+  <text x="76" y="154" font-size="9" fill="#6C7A88">纯文本，决定安装边界</text>
+
+  <rect x="62" y="170" width="252" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="192" font-size="11" font-weight="700" fill="#3C6E9F">&lt;name&gt;--&lt;ver&gt;.sql</text>
+  <text x="76" y="212" font-size="9" fill="#33414F">建类型、函数、操作符、AM</text>
+  <text x="76" y="228" font-size="9" fill="#6C7A88">升级脚本是 --旧--新.sql 链</text>
+
+  <rect x="62" y="244" width="252" height="112" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="76" y="266" font-size="11" font-weight="700" fill="#3C6E9F">&lt;name&gt;.so</text>
+  <text x="76" y="288" font-size="9" fill="#33414F">PG_MODULE_MAGIC：写死 major 版本，</text>
+  <text x="76" y="304" font-size="9" fill="#33414F">不匹配直接拒绝加载。</text>
+  <text x="76" y="324" font-size="9" fill="#33414F">PG_FUNCTION_INFO_V1：给每个导出</text>
+  <text x="76" y="340" font-size="9" fill="#33414F">函数留 pg_finfo_ 记录。</text>
+
+  <path d="M326 200 L344 200" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <text x="356" y="86" font-size="10" font-weight="700" fill="#6C7A88">三个加载入口，能力从大到小</text>
+
+  <rect x="356" y="96" width="266" height="80" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="370" y="117" font-size="10.5" font-weight="700" fill="#A2512B">shared_preload_libraries</text>
+  <text x="370" y="137" font-size="9" fill="#33414F">postmaster 启动时、fork 之前加载</text>
+  <text x="370" y="155" font-size="9" fill="#33414F">能申请共享内存、注册后台 worker</text>
+  <text x="370" y="171" font-size="9" fill="#6C7A88">pg_stat_statements、auto_explain</text>
+
+  <rect x="356" y="184" width="266" height="72" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="370" y="205" font-size="10.5" font-weight="700" fill="#3C6E9F">session_preload_libraries</text>
+  <text x="370" y="225" font-size="9" fill="#33414F">每个新连接建立时加载</text>
+  <text x="370" y="243" font-size="9" fill="#6C7A88">只有本会话的 hook 与 GUC</text>
+
+  <rect x="356" y="264" width="266" height="72" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="370" y="285" font-size="10.5" font-weight="700" fill="#3C6E9F">local_preload_libraries</text>
+  <text x="370" y="305" font-size="9" fill="#33414F">同上，但只从 $libdir/plugins 找</text>
+  <text x="370" y="323" font-size="9" fill="#6C7A88">受限入口，非超管也能设</text>
+
+  <path d="M632 200 L650 200" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <text x="662" y="86" font-size="10" font-weight="700" fill="#6C7A88">装上了，但没生效</text>
+
+  <rect x="662" y="96" width="200" height="240" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.7" filter="url(#rough)" stroke-dasharray="6 4"/>
+  <text x="676" y="118" font-size="9.5" fill="#33414F">CREATE EXTENSION</text>
+  <text x="676" y="134" font-size="9.5" fill="#33414F">pg_stat_statements;</text>
+  <text x="676" y="152" font-size="9.5" font-weight="700" fill="#3C6E9F">-- CREATE EXTENSION</text>
+  <text x="676" y="176" font-size="9.5" fill="#33414F">SELECT ... FROM</text>
+  <text x="676" y="192" font-size="9.5" fill="#33414F">pg_stat_statements;</text>
+  <text x="676" y="210" font-size="9" font-weight="700" fill="#B03A2E">-- ERROR: must be loaded</text>
+  <text x="676" y="226" font-size="9" font-weight="700" fill="#B03A2E">via shared_preload_libraries</text>
+  <path d="M676 240 L848 240" fill="none" stroke="#C7CED6" stroke-width="1"/>
+  <text x="676" y="260" font-size="9" fill="#33414F">catalog 里的对象建出来了，</text>
+  <text x="676" y="276" font-size="9" fill="#33414F">视图背后的共享内存没申请，</text>
+  <text x="676" y="292" font-size="9" fill="#33414F">查一次就报错。</text>
+  <text x="676" y="316" font-size="9" fill="#A2512B">\dx 显示已安装，功能不可用——</text>
+  <text x="676" y="330" font-size="9" fill="#A2512B">这是最常见的一类半失效。</text>
+
+  <text x="62" y="384" font-size="9.5" fill="#33414F">_PG_init 在库被加载进当前 backend 时执行一次，是保存旧 hook、覆盖新 hook 的唯一入口；hook 在每个 backend 里各有一份，攒的计数只属于当前会话。</text>
+  <text x="62" y="404" font-size="9.5" fill="#6C7A88">后加载的覆盖先加载的：A 存了内核原函数、B 存了 A 的函数，B 忘了调 prev_ 就把 A 静默关掉，功能时有时无多为此。</text>
+  <text x="62" y="424" font-size="9.5" fill="#6C7A88">shared_preload_libraries 配错会让 postmaster 起不来：库不存在、ABI 不符、_PG_init 崩溃都是启动失败。</text>
+</svg>

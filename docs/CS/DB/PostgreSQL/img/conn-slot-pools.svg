@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="165" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="440" fill="#FCFBF6"/>
+  <rect width="1000" height="440" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">max_connections 是一排槽位，先被切走两段</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">普通角色真正能用的是“剩下的”；判定发生在自己已经占住一个槽之后，所以边界用的是严格小于</text>
+
+  <text x="90" y="106" font-size="10" fill="#6C7A88">max_connections = 12（示例实测配置）</text>
+
+  <rect x="90" y="118" width="478" height="62" rx="8" fill="#EAF2F8" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="329" y="144" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">普通角色可用 7 个</text>
+  <text x="329" y="164" font-size="9.5" fill="#6C7A88" text-anchor="middle">12 − 3（superuser）− 2（pg_use_reserved_connections）</text>
+
+  <rect x="568" y="118" width="137" height="62" rx="8" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="636" y="144" font-size="11" font-weight="700" fill="#A2512B" text-anchor="middle">保留 2 个</text>
+  <text x="636" y="163" font-size="9" fill="#6C7A88" text-anchor="middle">pg_use_reserved</text>
+
+  <rect x="705" y="118" width="205" height="62" rx="8" fill="#F8E5E2" stroke="#B03A2E" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="807" y="144" font-size="11" font-weight="700" fill="#B03A2E" text-anchor="middle">超级用户 3 个</text>
+  <text x="807" y="163" font-size="9" fill="#6C7A88" text-anchor="middle">superuser_reserved</text>
+
+  <line x1="568" y1="186" x2="568" y2="206" stroke="#A2512B" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <line x1="705" y1="186" x2="705" y2="206" stroke="#B03A2E" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+  <text x="90" y="224" font-size="9.5" fill="#3C6E9F">第 8 个普通角色连接落在这里 →</text>
+  <text x="90" y="242" font-size="9" fill="#495057">FATAL: remaining connection slots are reserved for roles</text>
+  <text x="90" y="256" font-size="9" fill="#495057">with privileges of the "pg_use_reserved_connections" role</text>
+
+  <text x="440" y="224" font-size="9.5" fill="#A2512B">保留槽位用尽后的下一条 →</text>
+  <text x="440" y="242" font-size="9" fill="#495057">FATAL: remaining connection slots are reserved</text>
+  <text x="440" y="256" font-size="9" fill="#495057">for roles with the SUPERUSER attribute</text>
+
+  <rect x="90" y="278" width="820" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="108" y="300" font-size="10.5" font-weight="700" fill="#22303C">为什么是“严格小于”</text>
+  <text x="108" y="320" font-size="9.5" fill="#495057">InitPostgres 里判断时，新后端已经 claim 了自己的 PGPROC，自己的槽位已经算进“已占用”——所以要在自己的槽之外再留够保留数</text>
+
+  <rect x="90" y="348" width="820" height="40" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="108" y="373" font-size="10" fill="#B03A2E">运维推论：救火角色必须有保留槽位，否则池子打满后连 pg_terminate_backend 都发不出去</text>
+
+  <text x="90" y="414" font-size="10" fill="#6C7A88">postmaster 侧的 CAC_TOOMANY（sorry, too many clients already）是另一处、更早一层的判定，文案完全不同</text>
+</svg>

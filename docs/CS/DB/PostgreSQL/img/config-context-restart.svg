@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="486" viewBox="0 0 900 486" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="489" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="489" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="486" fill="#FCFBF6"/>
+  <rect width="900" height="486" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">七档 context：改一个参数到底要付什么代价</text>
+  <text x="48" y="60" font-size="11.5" fill="#6C7A88">399 个参数按改动方式分成三列；pending_restart 是唯一可信的"还没生效"信号</text>
+
+  <rect x="62" y="78" width="250" height="252" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="76" y="100" font-size="10.5" font-weight="700" fill="#6C7A88">改不动 · internal 20</text>
+  <text x="76" y="124" font-size="9" fill="#33414F">由编译选项或 initdb 决定，</text>
+  <text x="76" y="140" font-size="9" fill="#33414F">配置文件里写什么都不看。</text>
+  <text x="76" y="166" font-size="9" fill="#3C6E9F">block_size = 8192</text>
+  <text x="76" y="182" font-size="9" fill="#3C6E9F">data_checksums = on</text>
+  <text x="76" y="198" font-size="9" fill="#3C6E9F">data_directory_mode = 0700</text>
+  <text x="76" y="226" font-size="9" fill="#A2512B">18 的 initdb 默认开 checksum，</text>
+  <text x="76" y="242" font-size="9" fill="#A2512B">想改只能重建实例。</text>
+  <text x="76" y="272" font-size="9" fill="#6C7A88">要动这一档，成本是"再来一次"，</text>
+  <text x="76" y="288" font-size="9" fill="#6C7A88">不是"改个配置"。</text>
+  <text x="76" y="316" font-size="9" fill="#6C7A88">page size、WAL 段大小同属此列。</text>
+
+  <rect x="325" y="78" width="250" height="252" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="339" y="100" font-size="10.5" font-weight="700" fill="#A2512B">必须重启 · postmaster 69</text>
+  <text x="339" y="124" font-size="9" fill="#33414F">值写进去了，但只在启动时读，</text>
+  <text x="339" y="140" font-size="9" fill="#33414F">reload 只能把它标成待重启。</text>
+  <text x="339" y="166" font-size="9" fill="#33414F">shared_buffers / max_connections</text>
+  <text x="339" y="182" font-size="9" fill="#33414F">wal_level / max_worker_processes</text>
+
+  <rect x="337" y="200" width="226" height="54" rx="7" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.7" filter="url(#soft)"/>
+  <text x="450" y="220" font-size="10.5" font-weight="700" fill="#B03A2E" text-anchor="middle">pending_restart = t</text>
+  <text x="450" y="240" font-size="8.5" fill="#6C7A88" text-anchor="middle">t 才是判据；pg_reload_conf() 返回 t 不算</text>
+
+  <text x="339" y="278" font-size="9" fill="#33414F">reload 之后 setting 仍是旧值：</text>
+  <text x="339" y="294" font-size="9" fill="#33414F">shared_buffers 从 16384 块起，</text>
+  <text x="339" y="310" font-size="9" fill="#33414F">重启后才变 32768 块（256MB）。</text>
+
+  <rect x="588" y="78" width="250" height="252" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="602" y="100" font-size="10.5" font-weight="700" fill="#3C6E9F">reload 或会话内即可</text>
+
+  <text x="602" y="124" font-size="9.5" font-weight="700" fill="#33414F">sighup 104</text>
+  <text x="602" y="140" font-size="9" fill="#6C7A88">pg_reload_conf() 立即生效</text>
+  <text x="602" y="156" font-size="9" fill="#33414F">max_wal_size、多数 log_*</text>
+
+  <text x="602" y="182" font-size="9.5" font-weight="700" fill="#33414F">superuser 49</text>
+  <text x="602" y="198" font-size="9" fill="#6C7A88">会话内 SET 需超级用户</text>
+  <text x="602" y="214" font-size="9" fill="#33414F">log_min_duration_statement</text>
+
+  <text x="602" y="240" font-size="9.5" font-weight="700" fill="#33414F">user 151</text>
+  <text x="602" y="256" font-size="9" fill="#6C7A88">任何用户会话内可 SET</text>
+  <text x="602" y="272" font-size="9" fill="#33414F">work_mem、statement_timeout</text>
+  <text x="602" y="288" font-size="9" fill="#33414F">search_path、TimeZone</text>
+
+  <text x="602" y="310" font-size="9" fill="#6C7A88">superuser-backend 4 / backend 2：</text>
+  <text x="602" y="326" font-size="9" fill="#6C7A88">只在连接建立时求值，会话内改不了。</text>
+
+  <path d="M588 396 L562 396 L562 380" fill="none" stroke="#4B5B6B" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4"/>
+
+  <rect x="62" y="356" width="500" height="86" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="6 4"/>
+  <text x="76" y="378" font-size="10.5" font-weight="700" fill="#33414F">旁路：reloptions 不是 GUC</text>
+  <text x="76" y="398" font-size="9" fill="#33414F">fillfactor、autovacuum_*、toast.* 存 pg_class.reloptions，列级存 pg_attribute.attoptions。</text>
+  <text x="76" y="416" font-size="9" fill="#33414F">ALTER TABLE ... SET (...) 立即生效，不等 reload；SHOW fillfactor 直接报 unrecognized。</text>
+  <text x="76" y="434" font-size="9" fill="#A2512B">对象级覆盖全局：一张表 autovacuum_enabled=false 不影响别的表。</text>
+
+  <text x="62" y="470" font-size="9.5" fill="#6C7A88">改完先查 context，再查 pending_restart；两者都答不上来时，去 sourcefile 看看到底哪个文件在起作用。</text>
+</svg>

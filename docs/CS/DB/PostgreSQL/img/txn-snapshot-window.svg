@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="297" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="109" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="490" fill="#FCFBF6"/>
+  <rect width="1000" height="490" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">快照是一段区间加一张在途名单</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">xmin 之前全可见，xmax 之后全不可见，夹在中间的要逐个查 xip 数组</text>
+
+  <rect x="60" y="86" width="430" height="92" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="78" y="108" font-size="10" font-weight="700" fill="#22303C">判定一个 tuple 只需三步</text>
+  <text x="78" y="130" font-size="9.5" fill="#495057">① 它的 xmin 落在 xmin 左边 → 可见</text>
+  <text x="78" y="150" font-size="9.5" fill="#495057">② 落在 xmax 右边 → 不可见</text>
+  <text x="78" y="170" font-size="9.5" fill="#3C6E9F">③ 夹在中间 → 查 xip，在名单里就不可见</text>
+
+  <rect x="510" y="86" width="430" height="92" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="528" y="108" font-size="10" font-weight="700" fill="#A2512B">快照不是一份数据副本</text>
+  <text x="528" y="130" font-size="9.5" fill="#495057">它只是一组可见性规则：两个边界 + 一张在途事务名单</text>
+  <text x="528" y="150" font-size="9.5" fill="#495057">所以取快照不复制任何行，也不阻塞任何人写入</text>
+  <text x="528" y="170" font-size="9" fill="#6C7A88">代价转移到了"每次可见性判定都要比一遍名单"</text>
+
+  <rect x="60" y="230" width="222" height="40" fill="#EDEDE6" stroke="none"/>
+  <line x1="60" y1="250" x2="950" y2="250" stroke="#33414F" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="70" y="222" font-size="9.5" fill="#6C7A88">更老的 xid 一早已结束</text>
+
+  <line x1="300" y1="206" x2="300" y2="294" stroke="#B03A2E" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="300" y="204" font-size="10" font-weight="700" fill="#B03A2E" text-anchor="middle">xmin</text>
+  <text x="300" y="312" font-size="9" fill="#B03A2E" text-anchor="middle">比我老的都算已结束</text>
+
+  <line x1="800" y1="206" x2="800" y2="294" stroke="#B03A2E" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="800" y="204" font-size="10" font-weight="700" fill="#B03A2E" text-anchor="middle">xmax</text>
+  <text x="800" y="312" font-size="9" fill="#B03A2E" text-anchor="middle">比我新的都还没开始</text>
+
+  <circle cx="350" cy="250" r="7" fill="#3C6E9F"/>
+  <circle cx="410" cy="250" r="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.8"/>
+  <circle cx="470" cy="250" r="7" fill="#3C6E9F"/>
+  <circle cx="530" cy="250" r="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.8"/>
+  <circle cx="590" cy="250" r="7" fill="#3C6E9F"/>
+  <circle cx="650" cy="250" r="7" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.8"/>
+  <circle cx="710" cy="250" r="7" fill="#3C6E9F"/>
+
+  <text x="420" y="196" font-size="9" fill="#6C7A88" text-anchor="middle">xip[]：快照那一刻还在跑的事务</text>
+  <path d="M410 202 L410 240" fill="none" stroke="#8A97A4" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M530 202 L530 240" fill="none" stroke="#8A97A4" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M650 202 L650 240" fill="none" stroke="#8A97A4" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <text x="60" y="344" font-size="9.5" fill="#3C6E9F">实心 = 已提交，可见</text>
+  <text x="200" y="344" font-size="9.5" fill="#3C6E9F">空心 = 在 xip 里，本次快照看不见</text>
+
+  <rect x="60" y="360" width="280" height="90" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="76" y="382" font-size="9.8" font-weight="700" fill="#22303C">长事务不持锁也挡 vacuum</text>
+  <text x="76" y="402" font-size="9" fill="#495057">xmin 卡住不动，比它新的死元组</text>
+  <text x="76" y="418" font-size="9" fill="#495057">就都不能回收</text>
+  <text x="76" y="438" font-size="9" fill="#A2512B">看 backend_xmin 就是这条边界</text>
+
+  <rect x="356" y="360" width="280" height="90" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="372" y="382" font-size="9.8" font-weight="700" fill="#22303C">名单越长，判定越慢</text>
+  <text x="372" y="402" font-size="9" fill="#495057">xip 数组逐条比较；几千并发时</text>
+  <text x="372" y="418" font-size="9" fill="#495057">取快照本身成了瓶颈</text>
+  <text x="372" y="438" font-size="9" fill="#3C6E9F">不是锁的问题，是判定的问题</text>
+
+  <rect x="652" y="360" width="288" height="90" rx="8" fill="#FFFFFF" stroke="#33414F" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="668" y="382" font-size="9.8" font-weight="700" fill="#22303C">RR 的快照不在 BEGIN 时取</text>
+  <text x="668" y="402" font-size="9" fill="#495057">第一条非事务控制语句才取快照</text>
+  <text x="668" y="418" font-size="9" fill="#495057">所以 BEGIN 后先睡一觉再查，</text>
+  <text x="668" y="436" font-size="9" fill="#A2512B">看到的仍是睡醒时的世界</text>
+
+  <text x="60" y="474" font-size="9.5" fill="#6C7A88">RLS 与 SSI 也复用同一套快照语义：SSI 只是在这条规则之上再加谓词锁与危险结构判定</text>
+</svg>

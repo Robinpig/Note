@@ -131,6 +131,14 @@ DEFAULT 分区的代价在下一节展开：`ATTACH` 新分区时它也要被检
 
 路由本身每行不到 1 µs，即使 64 个分区也只是二分多两三层。**"分区表写得慢"通常不是路由的锅**——多出来的那点开销在真实负载里会被 fsync 与索引维护淹没（在 4 并发、每次提交都刷盘的 pgbench 里，单表 1588–2146 tps、8 分区 1536–1935 tps、64 分区 1434–2024 tps，差异完全落在噪声内）。
 
+<div style="text-align: center;">
+
+![partition-routing-dispatch](./img/partition-routing-dispatch.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. partition-routing-dispatch：一行怎么找到分区。ModifyTable 持有 PartitionTupleRouting，逐层 dispatch 求 partidx，非叶子继续下探、叶子就落；下面三张卡分别是 hash 的一次取模、range 与 list 的二分加十六次命中启发式、以及 DEFAULT 与 NULL 的归属；底栏是 2.22 到 2.86 微秒每行的实测。</p>
+
 ## Partition Bounds Are Metadata, Not CHECKs
 
 老式表继承靠 `CHECK` 约束 + `constraint_exclusion` 做"排除"，声明式分区把边界搬进了 catalog：
@@ -215,6 +223,14 @@ SELECT * FROM pg_partition_tree('o');
 | `WHERE d::text LIKE '2026-02%'` | **不能** | 同上，且多了类型转换 |
 
 `enable_partition_pruning = off` 可以关掉剪枝做对照实验，线上不要关。
+
+<div style="text-align: center;">
+
+![partition-pruning-two-times](./img/partition-pruning-two-times.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. partition-pruning-two-times：剪枝的两个时机。左边常量条件在规划期就被裁到 1 个子计划，计划里看不到被排除的分区；右边通用计划把 64 个子计划全建出来，等 Append 首趟再裁 63 个，代价是十二毫秒级规划时间。下面四行对照能剪与不能剪的写法，关键只看分区键有没有被函数或类型转换包住。</p>
 
 ## Indexes on Partitioned Tables
 

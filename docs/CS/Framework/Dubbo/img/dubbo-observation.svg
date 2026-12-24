@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="566" viewBox="0 0 940 566" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="566" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="566" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="566" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Observation · 一次调用派生指标与链路</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">3.3 起 metrics 与 tracing 由同一次 Observation 派生：先有 ObservationRegistry，才有 Meter 与 Span</text>
+  <g filter="url(#rough)"><rect x="40" y="130" width="190" height="86" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="130" width="4" height="86" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="135.0" y="162.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Dubbo 调用</text>
+  <text x="135.0" y="179.25" font-size="10.5" fill="#7A7264" text-anchor="middle">Provider / Consumer</text>
+  <text x="135.0" y="195.75" font-size="10.5" fill="#7A7264" text-anchor="middle">任意一次 RPC</text>
+  <g filter="url(#rough)"><rect x="270" y="130" width="200" height="86" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="270" y="130" width="4" height="86" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="370.0" y="162.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Observation*Filter</text>
+  <text x="370.0" y="179.25" font-size="10.5" fill="#7A7264" text-anchor="middle">起一次 Observation</text>
+  <text x="370.0" y="195.75" font-size="10.5" fill="#7A7264" text-anchor="middle">并把它传到下游</text>
+  <g filter="url(#rough)"><rect x="510" y="130" width="210" height="86" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="510" y="130" width="4" height="86" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="615.0" y="171.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ObservationRegistry</text>
+  <text x="615.0" y="187.5" font-size="10.5" fill="#7A7264" text-anchor="middle">外部优先，否则自建</text>
+  <g filter="url(#rough)"><rect x="760" y="96" width="150" height="70" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="760" y="96" width="4" height="70" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="835.0" y="120.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">MeterRegistry</text>
+  <text x="835.0" y="137.25" font-size="10.5" fill="#7A7264" text-anchor="middle">Micrometer →</text>
+  <text x="835.0" y="153.75" font-size="10.5" fill="#7A7264" text-anchor="middle">prometheus / default</text>
+  <g filter="url(#rough)"><rect x="760" y="196" width="150" height="70" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="760" y="196" width="4" height="70" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="835.0" y="229.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Tracer</text>
+  <text x="835.0" y="245.5" font-size="10.5" fill="#7A7264" text-anchor="middle">OTel 或 Brave，二选一</text>
+  <g filter="url(#rough)"><line x1="232" y1="173" x2="268" y2="173" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="261,168 261,178 268,173" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="472" y1="173" x2="508" y2="173" stroke="#A8741C" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="501,168 501,178 508,173" fill="#A8741C" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="720" y1="158" x2="751.4" y2="136.5" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="754.2,140.6 748.6,132.4 758,132" fill="#4A7C3F" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="720" y1="190" x2="752.3" y2="222.3" stroke="#B5432E" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="748.8,225.9 755.9,218.8 758,228" fill="#B5432E" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="300" width="860" height="100" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="300" width="5" height="100" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="58" y="324" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">三个前提，缺一个就什么都看不到</text>
+  <text x="58" y="346" font-size="10.5" fill="#4A4640" text-anchor="start">classpath 要有 micrometer-observation（源码注释要求 &gt; 1.10.0）</text>
+  <text x="58" y="366" font-size="10.5" fill="#4A4640" text-anchor="start">要 tracing 还要 micrometer-tracing；要指标要有 MeterRegistry</text>
+  <text x="58" y="386" font-size="10.5" fill="#4A4640" text-anchor="start">指标导出走 QoS 的 metrics 命令（22222），20888 是没人用的死常量</text>
+  <g filter="url(#rough)"><rect x="30" y="442" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="442" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="470" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="492" font-size="11.5" fill="#4A4640" text-anchor="start">读法：一次 Observation 派生出两条支路——指标进 MeterRegistry，链路进 Tracer，语义因此一致。</text>
+  <text x="52" y="514" font-size="11.5" fill="#4A4640" text-anchor="start">边界：没有「指标总开关」，判断依据是 classpath 里有没有 MeterRegistry（MetricsSupportUtil.isSupportMetrics）。</text>
+  <text x="52" y="536" font-size="11.5" fill="#4A4640" text-anchor="start">打假：dubbo.metrics.protocol 不是配置项而是运行时推导：有 Prometheus 就是 prometheus，否则 default。</text>
+</svg>

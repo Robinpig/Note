@@ -15,37 +15,13 @@ Dubbo 消费者侧调用链上有一层「框架接口基座」：`Directory` �
 
 `dubbo-cluster` 的五个接口基座围绕「把多个 Invoker 收敛成一个可调用对象」协作。`RegistryDirectory` 订阅注册中心拿到全量 Invoker，`RouterChain`（内部 main/backup 双 `SingleRouterChain` 热切换）按规则筛子集，`LoadBalance` 从子集里选一个，`Cluster` 用容错策略（默认 `failover`）把整个目录伪装成一个 `ClusterInvoker` 交给消费端代理：
 
-```dot
-digraph ClusterSkeleton {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+<div style="text-align: center;">
 
-  subgraph cluster_directory {
-    label="Directory / 节点管理";
-    reg [label="Registry\n地址订阅与推送"];
-    dir [label="RegistryDirectory\nList<Invoker>\n按方法过滤"];
-  }
+![集群骨架](./img/dubbo-cluster-flow.svg)
 
-  subgraph cluster_route_select {
-    label="选址 / Router → LoadBalance";
-    rc [label="RouterChain\nmain/backup 双链热切换"];
-    sr [label="StateRouter\n返回 BitList\n筛子集"];
-    lb [label="LoadBalance\nselect(List,URL,Invocation)\n选一个"];
-  }
+</div>
 
-  subgraph cluster_fault {
-    label="容错 / Cluster";
-    cl [label="Cluster (failover)\njoin(Directory) → ClusterInvoker\n失败换 Invoker 重试"];
-    cfg [label="Configurator\noverride:// 合并进 URL"];
-  }
-
-  reg -> dir [label="notify"];
-  dir -> rc [label="BitList<Invoker>"];
-  rc -> sr -> lb [label="子集"];
-  lb -> cl [label="选中 Invoker"];
-  cfg -> dir [label="动态配置覆盖"];
-}
-```
+<p style="text-align: center;">图 1. 集群骨架：从地址到一次调用：Directory 管「有哪些」，Router 管「留哪些」，LoadBalance 管「用哪个」。</p>
 
 三者的执行顺序是硬约束：**Router 返回子集 → LoadBalance 返回一个 → 失败由 Cluster 决定重试**。把「Router 返回子集」说成「Router 选一个」是最常见的口头错误。
 
@@ -54,7 +30,6 @@ digraph ClusterSkeleton {
 `ClusterInvoker` 是 RPC 代理在消费者侧最终引用到的 Invoker 类型——代理对象里持有的就是它。它内部持有一个 `Directory`，`Cluster.join()` 返回的就是它。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/ClusterInvoker.java
 public interface ClusterInvoker<T> extends Invoker<T> {
 
     URL getRegistryUrl();
@@ -91,12 +66,11 @@ public interface ClusterInvoker<T> extends Invoker<T> {
 `Cluster` 是容错策略的 SPI 入口，默认 `failover`。它的 `join` 把一个 Directory「捏」成虚拟 Invoker。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/Cluster.java
 @SPI(Cluster.DEFAULT)
 public interface Cluster {
 
     String DEFAULT = "failover";
-
+    // ...
     @Adaptive
     <T> Invoker<T> join(Directory<T> directory, boolean buildFilterChain) throws RpcException;
 
@@ -156,18 +130,17 @@ zone-aware=org.apache.dubbo.rpc.cluster.support.registry.ZoneAwareCluster
 `Router` 是 2.7 引入的路由接口，3.3.6 里仍然保留（**接口本身没有标 `@Deprecated`**），但它的三参 `route` 已经标了 `@Deprecated`，主入口是四参重载。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/Router.java（节选）
 public interface Router extends Comparable<Router> {
 
     int DEFAULT_PRIORITY = Integer.MAX_VALUE;
-
+    // ...
     URL getUrl();
-
+    // ...
     @Deprecated
     default <T> List<Invoker<T>> route(List<Invoker<T>> invokers, URL url, Invocation invocation) throws RpcException {
         return null;
     }
-
+    // ...
     default <T> RouterResult<Invoker<T>> route(
             List<Invoker<T>> invokers, URL url, Invocation invocation, boolean needToPrintMessage) throws RpcException {
         return new RouterResult<>(route(invokers, url, invocation));
@@ -181,17 +154,15 @@ public interface Router extends Comparable<Router> {
 ### RouterFactory and CacheableRouterFactory
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/RouterFactory.java
 @SPI
 public interface RouterFactory {
-
+// ...
     @Adaptive(CommonConstants.PROTOCOL_KEY)
     Router getRouter(URL url);
 }
 ```
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/CacheableRouterFactory.java
 public abstract class CacheableRouterFactory implements RouterFactory {
     private ConcurrentMap<String, Router> routerMap = new ConcurrentHashMap<>();
 
@@ -214,11 +185,10 @@ public abstract class CacheableRouterFactory implements RouterFactory {
 `StateRouter` 是 `@since 3.0` 新增的路由接口，也是 3.x 的主入口。它与 legacy `Router` 的差异不只是改名，而是**换了返回类型**：`route` 返回 `BitList<Invoker<T>>`，过滤靠位运算而非重建 List。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/state/StateRouter.java（节选）
 public interface StateRouter<T> {
-
+// ...
     URL getUrl();
-
+    // ...
     BitList<Invoker<T>> route(
             BitList<Invoker<T>> invokers,
             URL url,
@@ -226,19 +196,19 @@ public interface StateRouter<T> {
             boolean needToPrintMessage,
             Holder<RouterSnapshotNode<T>> nodeHolder)
             throws RpcException;
-
+            // ...
     boolean isRuntime();
-
+    // ...
     boolean isForce();
-
+    // ...
     void notify(BitList<Invoker<T>> invokers);
-
+    // ...
     String buildSnapshot();
 
     default void stop() {
-  // do nothing by default
+        // do nothing by default
     }
-
+    // ...
     void setNextRouter(StateRouter<T> nextRouter);
 }
 ```
@@ -260,10 +230,10 @@ public interface StateRouter<T> {
 ### StateRouterFactory
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/state/StateRouterFactory.java
 @SPI
 public interface StateRouterFactory {
     /**
+    // ...
      * @since 3.0
      */
     @Adaptive(CommonConstants.PROTOCOL_KEY)
@@ -304,7 +274,7 @@ tag=org.apache.dubbo.rpc.cluster.router.tag.TagStateRouterFactory
 三个部分的分工：
 
 - `originList`（`volatile List<E>`）：全量原始列表，引用不变，路由过程中只读。
-- `rootSet`（`BitSet`）：哪些下标存活。`clone()` 是位拷贝（`BitSet#clone`），`and` / `or` 是位运算（、）。
+- `rootSet`（`BitSet`）：哪些下标存活。`clone()` 是位拷贝（`BitSet#clone`），`and` / `or` 是位运算。
 - `tailList`：地址列表**增长**时新追加的元素。位图无法表达「超出原长度的下标」，所以新元素直接进 `tailList`，`add(E)` 会在 `tailList == null` 时惰性创建它。
 
 常用方法：`emptyList()`（全局共享单例）、`and` / `or`、`clone()`、`cloneToArrayList()`（转回普通 List 给 legacy Router 用）、`getOriginList()`（用于判断「是不是同一份原始列表」）。
@@ -317,61 +287,58 @@ tag=org.apache.dubbo.rpc.cluster.router.tag.TagStateRouterFactory
 3.3.6 里 `RouterChain` 与 `SingleRouterChain` **共存且分层**：`RouterChain` 是外层容器，只管「用哪条链」；`SingleRouterChain` 是内层实现，管「路由怎么跑」。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/RouterChain.java
-    private volatile SingleRouterChain<T> mainChain;
-    private volatile SingleRouterChain<T> backupChain;
-    private volatile SingleRouterChain<T> currentChain;
+private volatile SingleRouterChain<T> mainChain;
+private volatile SingleRouterChain<T> backupChain;
+private volatile SingleRouterChain<T> currentChain;
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public static <T> RouterChain<T> buildChain(Class<T> interfaceClass, URL url) {
-        SingleRouterChain<T> chain1 = buildSingleChain(interfaceClass, url);
-        SingleRouterChain<T> chain2 = buildSingleChain(interfaceClass, url);
-        return new RouterChain<>(new SingleRouterChain[] {chain1, chain2});
-    }
+@SuppressWarnings({"rawtypes", "unchecked"})
+public static <T> RouterChain<T> buildChain(Class<T> interfaceClass, URL url) {
+    SingleRouterChain<T> chain1 = buildSingleChain(interfaceClass, url);
+    SingleRouterChain<T> chain2 = buildSingleChain(interfaceClass, url);
+    return new RouterChain<>(new SingleRouterChain[] {chain1, chain2});
+}
 ```
 
 注意 `buildChain` 建的是**两条**独立的链（各自独立加载扩展），不是同一条链的引用。构造器强制校验长度：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/RouterChain.java
-    public RouterChain(SingleRouterChain<T>[] chains) {
-        if (chains.length != 2) {
-            throw new IllegalArgumentException("chains' size should be 2.");
-        }
-        this.mainChain = chains[0];
-        this.backupChain = chains[1];
-        this.currentChain = this.mainChain;
+public RouterChain(SingleRouterChain<T>[] chains) {
+    if (chains.length != 2) {
+        throw new IllegalArgumentException("chains' size should be 2.");
     }
+    this.mainChain = chains[0];
+    this.backupChain = chains[1];
+    this.currentChain = this.mainChain;
+}
 ```
 
 两条链的内容在 `buildSingleChain` 里装配：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/RouterChain.java
-    public static <T> SingleRouterChain<T> buildSingleChain(Class<T> interfaceClass, URL url) {
-        ModuleModel moduleModel = url.getOrDefaultModuleModel();
+public static <T> SingleRouterChain<T> buildSingleChain(Class<T> interfaceClass, URL url) {
+    ModuleModel moduleModel = url.getOrDefaultModuleModel();
 
-        List<RouterFactory> extensionFactories =
-                moduleModel.getExtensionLoader(RouterFactory.class).getActivateExtension(url, ROUTER_KEY);
+    List<RouterFactory> extensionFactories =
+            moduleModel.getExtensionLoader(RouterFactory.class).getActivateExtension(url, ROUTER_KEY);
 
-        List<Router> routers = extensionFactories.stream()
-                .map(factory -> factory.getRouter(url))
-                .sorted(Router::compareTo)
-                .collect(Collectors.toList());
+    List<Router> routers = extensionFactories.stream()
+            .map(factory -> factory.getRouter(url))
+            .sorted(Router::compareTo)
+            .collect(Collectors.toList());
 
-        List<StateRouter<T>> stateRouters =
-                moduleModel.getExtensionLoader(StateRouterFactory.class).getActivateExtension(url, ROUTER_KEY).stream()
-                        .map(factory -> factory.getRouter(interfaceClass, url))
-                        .collect(Collectors.toList());
+    List<StateRouter<T>> stateRouters =
+            moduleModel.getExtensionLoader(StateRouterFactory.class).getActivateExtension(url, ROUTER_KEY).stream()
+                    .map(factory -> factory.getRouter(interfaceClass, url))
+                    .collect(Collectors.toList());
 
-        boolean shouldFailFast = Boolean.parseBoolean(
-                ConfigurationUtils.getProperty(moduleModel, Constants.SHOULD_FAIL_FAST_KEY, "true"));
+    boolean shouldFailFast = Boolean.parseBoolean(
+            ConfigurationUtils.getProperty(moduleModel, Constants.SHOULD_FAIL_FAST_KEY, "true"));
 
-        RouterSnapshotSwitcher routerSnapshotSwitcher =
-                ScopeModelUtil.getFrameworkModel(moduleModel).getBeanFactory().getBean(RouterSnapshotSwitcher.class);
+    RouterSnapshotSwitcher routerSnapshotSwitcher =
+            ScopeModelUtil.getFrameworkModel(moduleModel).getBeanFactory().getBean(RouterSnapshotSwitcher.class);
 
-        return new SingleRouterChain<>(routers, stateRouters, shouldFailFast, routerSnapshotSwitcher);
-    }
+    return new SingleRouterChain<>(routers, stateRouters, shouldFailFast, routerSnapshotSwitcher);
+}
 ```
 
 与旧版笔记相比的差异：`buildChain` 多了接口 Class 参数、内部建两条链、构造器从 `private RouterChain(URL)` 变为 `public RouterChain(SingleRouterChain[])` 且强制 2 条；`invokers` 从 `List` 换成 `BitList`；新增 `headStateRouter` 串链、`shouldFailFast` 开关（配置项 `dubbo.router.should-fail-fast`，默认 `true`，见 `Constants.java`）、`RouterSnapshotSwitcher`；`route` 已 `@Deprecated`。
@@ -381,34 +348,35 @@ tag=org.apache.dubbo.rpc.cluster.router.tag.TagStateRouterFactory
 `setInvokers(BitList, Runnable switchAction)` 是双链机制的核心（`RouterChain.java`）。地址列表更新时不能直接改正在被使用的链，否则正在执行的调用会读到半更新状态。做法是「切到备用链 → 慢慢更新主链 → 切换引用 → 慢慢更新备用链」：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/RouterChain.java（节选）
-    public synchronized void setInvokers(BitList<Invoker<T>> invokers, Runnable switchAction) {
-        try {
-  // Lock to prevent directory continue list
-            lock.writeLock().lock();
+public synchronized void setInvokers(BitList<Invoker<T>> invokers, Runnable switchAction) {
+    try {
+        // Lock to prevent directory continue list
+        lock.writeLock().lock();
 
-  // Switch to back up chain. Will update main chain first.
-            currentChain = backupChain;
-        } finally {
-            lock.writeLock().unlock();
-        }
+            // ...
+        currentChain = backupChain;
+    } finally {
+        // ...
+        lock.writeLock().unlock();
+    }
+        // ...
+    try {
+        // Lock main chain to wait all invocation end
+        // To wait until no one is using main chain.
+        mainChain.getLock().writeLock().lock();
 
-        try {
-  // Lock main chain to wait all invocation end
-  // To wait until no one is using main chain.
-            mainChain.getLock().writeLock().lock();
+            // ...
+        mainChain.setInvokers(invokers);
+    } catch (Throwable t) {
+        logger.error(LoggerCodeConstants.INTERNAL_ERROR, "", "", "Error occurred when refreshing router chain.", t);
+        throw t;
+    } finally {
+        // ...
+        mainChain.getLock().writeLock().unlock();
+    }
 
-  // refresh
-            mainChain.setInvokers(invokers);
-        } catch (Throwable t) {
-            logger.error(LoggerCodeConstants.INTERNAL_ERROR, "", "", "Error occurred when refreshing router chain.", t);
-            throw t;
-        } finally {
-            mainChain.getLock().writeLock().unlock();
-        }
-
-  // Set the reference of newly invokers to temp variable.
-        notifyingInvokers.set(invokers);
+        // ...
+    notifyingInvokers.set(invokers);
 ```
 
 四步的关键点：
@@ -427,21 +395,24 @@ tag=org.apache.dubbo.rpc.cluster.router.tag.TagStateRouterFactory
 内层实现。字段与旧笔记那段代码几乎一一对应，但 invokers 换成了 `BitList`，并多了 `headStateRouter` 与 StateRouter 链：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/SingleRouterChain.java（节选）
-    private volatile BitList<Invoker<T>> invokers = BitList.emptyList();
-    private volatile List<Router> routers = Collections.emptyList();
-    private volatile List<Router> builtinRouters = Collections.emptyList();
-    private volatile StateRouter<T> headStateRouter;
-    private volatile List<StateRouter<T>> stateRouters;
+private volatile BitList<Invoker<T>> invokers = BitList.emptyList();
+    // ...
+private volatile List<Router> routers = Collections.emptyList();
+    // ...
+private volatile List<Router> builtinRouters = Collections.emptyList();
 
-    /**
-     * Should continue route if current router's result is empty
-     */
-    private final boolean shouldFailFast;
+private volatile StateRouter<T> headStateRouter;
 
-    private final RouterSnapshotSwitcher routerSnapshotSwitcher;
+private volatile List<StateRouter<T>> stateRouters;
 
-    private final ReadWriteLock lock = new ReentrantReadWriteLock();
+/**
+ * Should continue route if current router's result is empty
+ */
+private final boolean shouldFailFast;
+
+private final RouterSnapshotSwitcher routerSnapshotSwitcher;
+
+private final ReadWriteLock lock = new ReentrantReadWriteLock();
 ```
 
 三个 List 字段的分工与旧版笔记一致（`invokers` 全量地址、`routers` 每次 `route://` 变化重建、`builtinRouters` 常驻不删），另外多了 StateRouter 链与 `shouldFailFast` / 快照开关。
@@ -455,12 +426,11 @@ StateRouter 链的组装：从尾部往前串，每个 StateRouter 的 `nextRout
 `setInvokers` 同时通知两类路由：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/SingleRouterChain.java
-    public void setInvokers(BitList<Invoker<T>> invokers) {
-        this.invokers = (invokers == null ? BitList.emptyList() : invokers);
-        routers.forEach(router -> router.notify(this.invokers));
-        stateRouters.forEach(router -> router.notify(this.invokers));
-    }
+public void setInvokers(BitList<Invoker<T>> invokers) {
+    this.invokers = (invokers == null ? BitList.emptyList() : invokers);
+    routers.forEach(router -> router.notify(this.invokers));
+    stateRouters.forEach(router -> router.notify(this.invokers));
+}
 ```
 
 ## Directory
@@ -468,13 +438,12 @@ StateRouter 链的组装：从尾部往前串，每个 StateRouter 的 `nextRout
 `Directory` 是注册中心地址列表的容器。它继承 `Node`，3.3.6 有 13 个方法（旧笔记只覆盖了 7 个）。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/Directory.java（节选）
 public interface Directory<T> extends Node {
-
+// ...
     Class<T> getInterface();
-
+    // ...
     List<Invoker<T>> list(Invocation invocation) throws RpcException;
-
+    // ...
     List<Invoker<T>> getAllInvokers();
 
     URL getConsumerUrl();
@@ -503,23 +472,22 @@ public interface Directory<T> extends Node {
 `Configurator` 把 `override://` 规则合并进 URL，实现类在 `cluster/configurator/override/` 与 `cluster/configurator/absent/` 两个子包下，但**接口本身在 `cluster` 包根目录**（`Configurator.java`），不是 `configurator` 包。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/Configurator.java
-    static Optional<List<Configurator>> toConfigurators(List<URL> urls) {
-        if (CollectionUtils.isEmpty(urls)) {
-            return Optional.empty();
+static Optional<List<Configurator>> toConfigurators(List<URL> urls) {
+    if (CollectionUtils.isEmpty(urls)) {
+        return Optional.empty();
+    }
+
+    ConfiguratorFactory configuratorFactory = urls.get(0)
+            .getOrDefaultApplicationModel()
+            .getExtensionLoader(ConfiguratorFactory.class)
+            .getAdaptiveExtension();
+
+    List<Configurator> configurators = new ArrayList<>(urls.size());
+    for (URL url : urls) {
+        if (EMPTY_PROTOCOL.equals(url.getProtocol())) {
+            configurators.clear();
+            break;
         }
-
-        ConfiguratorFactory configuratorFactory = urls.get(0)
-                .getOrDefaultApplicationModel()
-                .getExtensionLoader(ConfiguratorFactory.class)
-                .getAdaptiveExtension();
-
-        List<Configurator> configurators = new ArrayList<>(urls.size());
-        for (URL url : urls) {
-            if (EMPTY_PROTOCOL.equals(url.getProtocol())) {
-                configurators.clear();
-                break;
-            }
 ```
 
 工厂获取方式与旧版不同：不是 `ExtensionLoader.getExtensionLoader(ConfiguratorFactory.class)`，而是**从第一个 URL 拿 ApplicationModel 再取 ExtensionLoader**。这是 3.x ScopeModel 化的统一套路——扩展加载必须绑定到正确的模型实例上。
@@ -529,10 +497,9 @@ public interface Directory<T> extends Node {
 排序规则（`Configurator.java`，与旧版逐字一致）：先按 host 字典序，host 相同再按 `priority` 参数。注释说明意图是「指定了具体 IP 的规则优先于 `0.0.0.0` 的全局规则」。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/ConfiguratorFactory.java
 @SPI
 public interface ConfiguratorFactory {
-
+// ...
     @Adaptive(CommonConstants.PROTOCOL_KEY)
     Configurator getConfigurator(URL url);
 }
@@ -545,12 +512,12 @@ SPI 文件 `org.apache.dubbo.rpc.cluster.ConfiguratorFactory` 只有两项：`ov
 `LoadBalance` 接口在 `org.apache.dubbo.rpc.cluster`（cluster 包根），实现类在 `cluster.loadbalance` 子包。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/LoadBalance.java
 @SPI(RandomLoadBalance.NAME)
 public interface LoadBalance {
 
     /**
      * select one invoker in list.
+     // ...
      */
     @Adaptive("loadbalance")
     <T> Invoker<T> select(List<Invoker<T>> invokers, URL url, Invocation invocation) throws RpcException;
@@ -595,7 +562,6 @@ adaptive=org.apache.dubbo.rpc.cluster.loadbalance.AdaptiveLoadBalance
 `failover` 的调用次数是**本地方法参数 + 1**，且支持通过 attachment 里的 `retries` 临时覆盖（`FailoverClusterInvoker.java` 的 `calculateInvokeTimes`）：
 
 ```java
-// dubbo-cluster/.../support/FailoverClusterInvoker.java
 private int calculateInvokeTimes(String methodName) {
     int len = getUrl().getMethodParameter(methodName, RETRIES_KEY, DEFAULT_RETRIES) + 1;
     RpcContext rpcContext = RpcContext.getClientAttachment();
@@ -604,7 +570,10 @@ private int calculateInvokeTimes(String methodName) {
         len = ((Number) retry).intValue() + 1;
         rpcContext.removeAttachment(RETRIES_KEY);
     }
-    if (len <= 0) { len = 1; }
+    if (len <= 0) {
+        len = 1;
+    }
+
     return len;
 }
 ```
@@ -667,21 +636,25 @@ checkWhetherDestroyed()  // 已 destroy 抛异常
 `toInvokers(Map, List<URL>)`的刷新规则是「**按未合并的 provider URL 做缓存 key，参数变了才重新 refer**」：
 
 ```java
-// dubbo-registry/.../integration/RegistryDirectory.java（节选）
 private Map<URL, Invoker<T>> toInvokers(Map<URL, Invoker<T>> oldUrlInvokerMap, List<URL> urls) {
-  // ...
+    // ...
     for (URL providerUrl : urls) {
-        URL url = mergeUrl(providerUrl);  // 合并消费端参数
-  // 缓存 key 用未合并的 providerUrl，与消费侧参数无关
+        // ...
+        URL url = mergeUrl(providerUrl);
+        // get the effective protocol that this consumer should consume based on consumer side protocol
+            // ...
         Invoker<T> invoker = oldUrlInvokerMap == null ? null : oldUrlInvokerMap.remove(url);
-        if (invoker == null) {  // 不在缓存里才重新 refer
-  // ... enabled / disabled 判断 ...
-            if (enabled) {
-                invoker = protocol.refer(serviceType, url);
+        if (invoker == null) { // Not in the cache, refer again
+            // ...
+                if (enabled) {
+                    invoker = protocol.refer(serviceType, url);
+                }
+                    // ...
+                }
+                    // ...
+                newUrlInvokerMap.put(url, invoker);
             }
-        }
-        newUrlInvokerMap.put(url, invoker);
-    }
+                // ...
     return newUrlInvokerMap;
 }
 ```
@@ -700,14 +673,18 @@ private Map<URL, Invoker<T>> toInvokers(Map<URL, Invoker<T>> oldUrlInvokerMap, L
 `invoke`（`AbstractClusterInvoker.java`）依次做四件事：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/support/AbstractClusterInvoker.java
 public Result invoke(final Invocation invocation) throws RpcException {
-    checkWhetherDestroyed();  // 1. 已 destroy 抛 "is now destroyed"
-    List<Invoker<T>> invokers = list(invocation);  // 2. 委托 Directory.list → RouterChain 路由
-    checkInvokers(invokers, invocation);  // 3. 空则抛 NO_INVOKER_AVAILABLE_AFTER_FILTER
-    LoadBalance loadbalance = initLoadBalance(invokers, invocation); // 4. 按方法级 loadbalance 取扩展
-    return doInvoke(invocation, invokers, loadbalance);  // 抽象方法，具体容错策略实现
-}
+    checkWhetherDestroyed();
+        // ...
+    List<Invoker<T>> invokers = list(invocation);
+        // ...
+    checkInvokers(invokers, invocation);
+
+    LoadBalance loadbalance = initLoadBalance(invokers, invocation);
+        // ...
+        return doInvoke(invocation, invokers, loadbalance);
+            // ...
+    }
 ```
 
 `initLoadBalance`（`AbstractClusterInvoker.java`）取 LoadBalance 的方式：候选非空时取「第一个 invoker 的 URL」的方法级 `loadbalance` 参数（默认 `DEFAULT_LOADBALANCE`=random），空时直接取默认扩展——即 LoadBalance 实例挂在候选列表首 invoker 的配置上。
@@ -715,17 +692,35 @@ public Result invoke(final Invocation invocation) throws RpcException {
 `select`（`AbstractClusterInvoker.java`）负责「避免重复选到同一 invoker」，而非做负载均衡：
 
 ```java
-// AbstractClusterInvoker.java（节选）
-protected Invoker<T> select(LoadBalance loadbalance, Invocation invocation,
-        List<Invoker<T>> invokers, List<Invoker<T>> selected) throws RpcException {
-  // sticky：读方法参数 CLUSTER_STICKY_KEY，默认 DEFAULT_CLUSTER_STICKY=false
-    boolean sticky = invokers.get(0).getUrl().getMethodParameter(methodName, CLUSTER_STICKY_KEY, DEFAULT_CLUSTER_STICKY);
-    if (stickyInvoker != null && !invokers.contains(stickyInvoker)) stickyInvoker = null; // 已不在候选则清空
-    if (sticky && stickyInvoker != null && (selected == null || !selected.contains(stickyInvoker))) {
-        if (availableCheck && stickyInvoker.isAvailable()) return stickyInvoker;  // 粘性命中直接返回
+protected Invoker<T> select(
+        LoadBalance loadbalance, Invocation invocation, List<Invoker<T>> invokers, List<Invoker<T>> selected)
+        throws RpcException {
+
+    if (CollectionUtils.isEmpty(invokers)) {
+        return null;
     }
-    Invoker<T> invoker = doSelect(loadbalance, invocation, invokers, selected);  // 否则走 doSelect
-    if (sticky) stickyInvoker = invoker;  // 记下本次选中
+    String methodName = invocation == null ? StringUtils.EMPTY_STRING : RpcUtils.getMethodName(invocation);
+
+    boolean sticky =
+            invokers.get(0).getUrl().getMethodParameter(methodName, CLUSTER_STICKY_KEY, DEFAULT_CLUSTER_STICKY);
+
+    // ignore overloaded method
+    if (stickyInvoker != null && !invokers.contains(stickyInvoker)) {
+        stickyInvoker = null;
+    }
+    // ignore concurrency problem
+    if (sticky && stickyInvoker != null && (selected == null || !selected.contains(stickyInvoker))) {
+        if (availableCheck && stickyInvoker.isAvailable()) {
+            return stickyInvoker;
+        }
+    }
+
+    Invoker<T> invoker = doSelect(loadbalance, invocation, invokers, selected);
+
+    if (sticky) {
+        stickyInvoker = invoker;
+    }
+
     return invoker;
 }
 ```
@@ -733,60 +728,139 @@ protected Invoker<T> select(LoadBalance loadbalance, Invocation invocation,
 `doSelect`（`AbstractClusterInvoker.java`）先让 LoadBalance 挑一个，再判定「是否在 `selected` 里 / 不可用」：
 
 ```java
-// AbstractClusterInvoker.java（节选）
-Invoker<T> invoker = loadbalance.select(invokers, getUrl(), invocation);  // ① 全量候选交给 LoadBalance
-boolean isSelected = selected != null && selected.contains(invoker);  // 已被本次调用选过
-boolean isUnavailable = availableCheck && !invoker.isAvailable() && getUrl() != null;
-if (isUnavailable) invalidateInvoker(invoker);  // 不可用则丢进 Directory 无效列表
-if (isSelected || isUnavailable) {
-    Invoker<T> rInvoker = reselect(loadbalance, invocation, invokers, selected, availableCheck); // ② 重选
-    if (rInvoker != null) invoker = rInvoker;
-    else { // ③ 兜底：取 invokers 中 index+1 的那个，避免碰撞
-        int index = invokers.indexOf(invoker);
-        invoker = invokers.get((index + 1) % invokers.size());
+private Invoker<T> doSelect(
+        LoadBalance loadbalance, Invocation invocation, List<Invoker<T>> invokers, List<Invoker<T>> selected)
+        throws RpcException {
+
+    if (CollectionUtils.isEmpty(invokers)) {
+        return null;
     }
+    if (invokers.size() == 1) {
+        Invoker<T> tInvoker = invokers.get(0);
+        checkShouldInvalidateInvoker(tInvoker);
+        return tInvoker;
+    }
+    Invoker<T> invoker = loadbalance.select(invokers, getUrl(), invocation);
+
+    // If the `invoker` is in the  `selected` or invoker is unavailable && availablecheck is true, reselect.
+    boolean isSelected = selected != null && selected.contains(invoker);
+    boolean isUnavailable = availableCheck && !invoker.isAvailable() && getUrl() != null;
+
+    if (isUnavailable) {
+        invalidateInvoker(invoker);
+    }
+    if (isSelected || isUnavailable) {
+        try {
+            Invoker<T> rInvoker = reselect(loadbalance, invocation, invokers, selected, availableCheck);
+            if (rInvoker != null) {
+                invoker = rInvoker;
+            } else {
+                // Check the index of current selected invoker, if it's not the last one, choose the one at index+1.
+                int index = invokers.indexOf(invoker);
+                try {
+                    // Avoid collision
+                    invoker = invokers.get((index + 1) % invokers.size());
+                } catch (Exception e) {
+                    logger.warn(
+                            CLUSTER_FAILED_RESELECT_INVOKERS,
+                            "select invokers exception",
+                            "",
+                            e.getMessage() + " may because invokers list dynamic change, ignore.",
+                            e);
+                }
+            }
+        } catch (Throwable t) {
+            logger.error(
+                    CLUSTER_FAILED_RESELECT_INVOKERS,
+                    "failed to reselect invokers",
+                    "",
+                    "cluster reselect fail reason is :" + t.getMessage()
+                            + " if can not solve, you can set cluster.availablecheck=false in url",
+                    t);
+        }
+    }
+
+    return invoker;
 }
 ```
 
-关键点（修正「LoadBalance 看到 selected/available 集合」的常见误解）：**LoadBalance 拿到的永远是原始全量 `invokers` 列表**，`selected` 去重与可用性过滤发生在它外层的 `reselect`（`AbstractClusterInvoker.java`）。`reselect` 会新建一个 `reselectInvokers`（排除 `selected` 与不可用者），再把这个**收窄后的候选列表**交给 `loadbalance.select(...)`（、）——这才是「selected/available 集合」真正作用于选址的地方，而不是通过 `BitList.clone/subList` 传进 LoadBalance。
+关键点（修正「LoadBalance 看到 selected/available 集合」的常见误解）：**第一次 `loadbalance.select(...)` 拿到的永远是原始全量 `invokers`**，去重与可用性过滤发生在它外层的 `reselect`（`AbstractClusterInvoker.java`）。`reselect` 先按 `reselectCount` 从 `invokers` 里挑候选（全量够小就全加，否则随机取 `reselectCount` 个），逐个剔除不可用者并 `invalidateInvoker`，再把这批**收窄后的 `reselectInvokers`** 交给 `loadbalance.select(...)`——第二次调用才是「不含 selected」的选址。这也意味着 `BitList` 那套位图复制并不参与 cluster 层的选址，它只在路由链里用。
 
-`reselect` 里 `reselectCount` 限量逻辑：配置项 `RESELECT_COUNT`，默认 `DEFAULT_RESELECT_COUNT=10`（`CommonConstants.java`）。候选数 ≥ `reselectCount` 时只随机挑 `reselectCount` 个，防止候选极多时长时间 hang。`availableCheck` 为 true 时选到不可用 invoker 会走 `invalidateInvoker`（`AbstractClusterInvoker.java`）→ `getDirectory().addInvalidateInvoker(invoker)`，交由后台 `connectivityExecutor` 重连任务处理。
+`reselect` 里 `reselectCount` 限量逻辑：配置项 `RESELECT_COUNT`，默认 `DEFAULT_RESELECT_COUNT=10`（`CommonConstants.java`）。候选数 ≥ `reselectCount` 时只随机挑 `reselectCount` 个，防止候选极多时长时间 hang。`availableCheck` 为 true 时选到不可用 invoker 会走 `invalidateInvoker`（`AbstractClusterInvoker.java`）→ `getDirectory().addInvalidateInvoker(invoker)`，交由后台 `connectivityExecutor` 重连任务处理。另有一条兜底：`reselectInvokers` 为空时会回看 `selected` 里还有没有可用的，仍有则再选一次，否则返回 `null` 交给 `doSelect` 的 `index+1` 兜底。
 
 ## Failover Cluster Retry Loop
 
 `FailoverClusterInvoker.doInvoke`（`FailoverClusterInvoker.java`）是「失败换 Provider 重试」的完整实现，与上文已写的 `calculateInvokeTimes` 一一呼应：
 
 ```java
-// dubbo-cluster/.../support/FailoverClusterInvoker.java（节选）
-public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance) {
+public Result doInvoke(Invocation invocation, final List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
     List<Invoker<T>> copyInvokers = invokers;
-    int len = calculateInvokeTimes(methodName);  // = retries+1（含首次），attachment 可临时覆盖
-    RpcException le = null;  // last exception
-    List<Invoker<T>> invoked = new ArrayList<>(copyInvokers.size()); // 已选 invoker，传给 select 去重
+    String methodName = RpcUtils.getMethodName(invocation);
+    int len = calculateInvokeTimes(methodName);
+    // retry loop.
+    RpcException le = null; // last exception.
+    List<Invoker<T>> invoked = new ArrayList<>(copyInvokers.size()); // invoked invokers.
     Set<String> providers = new HashSet<>(len);
     for (int i = 0; i < len; i++) {
-        if (i > 0) {  // 重试前重新 list，避免候选漂移
+        // Reselect before retry to avoid a change of candidate `invokers`.
+        // NOTE: if `invokers` changed, then `invoked` also lose accuracy.
+        if (i > 0) {
             checkWhetherDestroyed();
             copyInvokers = list(invocation);
+            // check again
             checkInvokers(copyInvokers, invocation);
         }
-        Invoker<T> invoker = select(loadbalance, invocation, copyInvokers, invoked); // 去重选新 Provider
+        Invoker<T> invoker = select(loadbalance, invocation, copyInvokers, invoked);
         invoked.add(invoker);
+        RpcContext.getServiceContext().setInvokers((List) invoked);
         boolean success = false;
         try {
             Result result = invokeWithContext(invoker, invocation);
+            if (le != null && logger.isWarnEnabled()) {
+                logger.warn(
+                        CLUSTER_FAILED_MULTIPLE_RETRIES,
+                        "failed to retry do invoke",
+                        "",
+                        "Although retry the method " + methodName
+                                + " in the service " + getInterface().getName()
+                                + " was successful by the provider "
+                                + invoker.getUrl().getAddress()
+                                + ", but there have been failed providers " + providers
+                                + " (" + providers.size() + "/" + copyInvokers.size()
+                                + ") from the registry "
+                                + directory.getUrl().getAddress()
+                                + " on the consumer " + NetUtils.getLocalHost()
+                                + " using the dubbo version " + Version.getVersion() + ". Last error is: "
+                                + le.getMessage(),
+                        le);
+            }
             success = true;
-            return result;  // 成功即返回
+            return result;
         } catch (RpcException e) {
-            if (e.isBiz()) throw e;  // 业务异常不重试，直接抛出
-            le = e;  // 非业务异常：记 last exception，进入下一轮
+            if (e.isBiz()) { // biz exception.
+                throw e;
+            }
+            le = e;
         } catch (Throwable e) {
             le = new RpcException(e.getMessage(), e);
         } finally {
-            if (!success) providers.add(invoker.getUrl().getAddress()); // 累计失败 Provider 地址
+            if (!success) {
+                providers.add(invoker.getUrl().getAddress());
+            }
         }
     }
-    throw new RpcException(le.getCode(), "...Tried " + len + " times...", le.getCause() != null ? le.getCause() : le);
+    throw new RpcException(
+            le.getCode(),
+            "Failed to invoke the method "
+                    + methodName + " in the service " + getInterface().getName()
+                    + ". Tried " + len + " times of the providers " + providers
+                    + " (" + providers.size() + "/" + copyInvokers.size()
+                    + ") from the registry " + directory.getUrl().getAddress()
+                    + " on the consumer " + NetUtils.getLocalHost() + " using the dubbo version "
+                    + Version.getVersion() + ". Last error is: "
+                    + le.getMessage(),
+            le.getCause() != null ? le.getCause() : le);
 }
 ```
 
@@ -799,14 +873,25 @@ public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBal
 `FailfastClusterInvoker.doInvoke`（`FailfastClusterInvoker.java`）只选一个直接调，任何异常（非业务异常包装成 `RpcException`）立即抛出：
 
 ```java
-// dubbo-cluster/.../support/FailfastClusterInvoker.java（节选）
-public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance) {
-    Invoker<T> invoker = select(loadbalance, invocation, invokers, null); // selected 传 null，不去重
+public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
+    Invoker<T> invoker = select(loadbalance, invocation, invokers, null);
     try {
         return invokeWithContext(invoker, invocation);
     } catch (Throwable e) {
-        if (e instanceof RpcException && ((RpcException) e).isBiz()) throw (RpcException) e; // 业务异常原样抛
-        throw new RpcException(... "Failfast invoke providers ..." ..., e.getCause() != null ? e.getCause() : e);
+        if (e instanceof RpcException && ((RpcException) e).isBiz()) { // biz exception.
+            throw (RpcException) e;
+        }
+        throw new RpcException(
+                e instanceof RpcException ? ((RpcException) e).getCode() : 0,
+                "Failfast invoke providers " + invoker.getUrl() + " "
+                        + loadbalance.getClass().getSimpleName()
+                        + " for service " + getInterface().getName()
+                        + " method " + RpcUtils.getMethodName(invocation) + " on consumer "
+                        + NetUtils.getLocalHost()
+                        + " use dubbo version " + Version.getVersion()
+                        + ", but no luck to perform the invocation. Last error is: " + e.getMessage(),
+                e.getCause() != null ? e.getCause() : e);
     }
 }
 ```
@@ -814,14 +899,19 @@ public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBal
 `FailsafeClusterInvoker.doInvoke`（`FailsafeClusterInvoker.java`）同样只调一次，但失败只记日志、返回空 `Result`：
 
 ```java
-// dubbo-cluster/.../support/FailsafeClusterInvoker.java
-public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance) {
+public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
     try {
         Invoker<T> invoker = select(loadbalance, invocation, invokers, null);
         return invokeWithContext(invoker, invocation);
     } catch (Throwable e) {
-        logger.error(CLUSTER_ERROR_RESPONSE, "Failsafe for provider exception", "", "Failsafe ignore exception: " + e.getMessage(), e);
-        return AsyncRpcResult.newDefaultAsyncResult(null, null, invocation); // 吞掉异常，返回空结果
+        logger.error(
+                CLUSTER_ERROR_RESPONSE,
+                "Failsafe for provider exception",
+                "",
+                "Failsafe ignore exception: " + e.getMessage(),
+                e);
+        return AsyncRpcResult.newDefaultAsyncResult(null, null, invocation); // ignore
     }
 }
 ```
@@ -833,30 +923,19 @@ public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBal
 核心常量与定时器创建（`FailbackClusterInvoker.java`）：
 
 ```java
-// dubbo-cluster/.../support/FailbackClusterInvoker.java（节选）
-private static final long RETRY_FAILED_PERIOD = 5;  // 重试周期（秒）
 public FailbackClusterInvoker(Directory<T> directory) {
     super(directory);
-    int retriesConfig = getUrl().getParameter(RETRIES_KEY, DEFAULT_FAILBACK_TIMES); // 默认 DEFAULT_FAILBACK_TIMES=3
-    if (retriesConfig < 0) retriesConfig = DEFAULT_FAILBACK_TIMES;
-    int failbackTasksConfig = getUrl().getParameter(FAIL_BACK_TASKS_KEY, DEFAULT_FAILBACK_TASKS);
-    ...
-    retries = retriesConfig; failbackTasks = failbackTasksConfig;
-}
-private void addFailed(...) {
-    if (failTimer == null) {
-        synchronized (this) {
-            if (failTimer == null) {
-                failTimer = new HashedWheelTimer(
-                    new NamedThreadFactory("failback-cluster-timer", true), // 守护线程
-                    1, TimeUnit.SECONDS,  // tickDuration=1s
-                    32,  // ticksPerWheel=32
-                    failbackTasks);  // maxPendingTimeouts
-            }
-        }
+
+    int retriesConfig = getUrl().getParameter(RETRIES_KEY, DEFAULT_FAILBACK_TIMES);
+    if (retriesConfig < 0) {
+        retriesConfig = DEFAULT_FAILBACK_TIMES;
     }
-    RetryTimerTask retryTimerTask = new RetryTimerTask(loadbalance, invocation, invokers, lastInvoker, retries, RETRY_FAILED_PERIOD, consumerUrl);
-    failTimer.newTimeout(retryTimerTask, RETRY_FAILED_PERIOD, TimeUnit.SECONDS); // 5s 后触发
+    int failbackTasksConfig = getUrl().getParameter(FAIL_BACK_TASKS_KEY, DEFAULT_FAILBACK_TASKS);
+    if (failbackTasksConfig <= 0) {
+        failbackTasksConfig = DEFAULT_FAILBACK_TASKS;
+    }
+    retries = retriesConfig;
+    failbackTasks = failbackTasksConfig;
 }
 ```
 
@@ -869,29 +948,83 @@ private void addFailed(...) {
 线程池来源与并发收集（`ForkingClusterInvoker.java`）：
 
 ```java
-// dubbo-cluster/.../support/ForkingClusterInvoker.java（节选）
-executor = directory.getUrl().getOrDefaultFrameworkModel()
-        .getBeanFactory().getBean(FrameworkExecutorRepository.class)
-        .getSharedExecutor();  // 共享线程池，非 Forking 自建
+private final ExecutorService executor;
 
-public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance) {
-    final int forks = getUrl().getParameter(FORKS_KEY, DEFAULT_FORKS); // DEFAULT_FORKS=2（Constants.java）
-    final int timeout = getUrl().getParameter(TIMEOUT_KEY, DEFAULT_TIMEOUT);
-    if (forks <= 0 || forks >= invokers.size()) selected = invokers;  // forks 越界则全发
-    else { while (selected.size() < forks) {  // 用 select 避免重复选同一 invoker
-        Invoker<T> invoker = select(loadbalance, invocation, invokers, selected);
-        if (!selected.contains(invoker)) selected.add(invoker);
-    }}
-    final BlockingQueue<Object> ref = new LinkedBlockingQueue<>(1);  // 容量 1，仅收第一个结果/异常
-    selected.forEach(invoker -> CompletableFuture.supplyAsync(() -> {
-        if (ref.size() > 0) return null;  // 已有结果则后续线程直接放弃
-        return invokeWithContextAsync(invoker, invocation, consumerUrl);
-    }, executor).whenComplete((v, t) -> {
-        if (t == null) ref.offer(v);  // 成功：offer 结果
-        else if (count.incrementAndGet() >= selected.size()) ref.offer(t); // 全部失败：offer 异常
-    }));
-    Object ret = ref.poll(timeout, TimeUnit.MILLISECONDS);  // 阻塞等第一个到达，超时抛 RpcException
-    ...
+public ForkingClusterInvoker(Directory<T> directory) {
+    super(directory);
+    executor = directory
+            .getUrl()
+            .getOrDefaultFrameworkModel()
+            .getBeanFactory()
+            .getBean(FrameworkExecutorRepository.class)
+            .getSharedExecutor();
+}
+// ...
+public Result doInvoke(final Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
+    try {
+        final List<Invoker<T>> selected;
+        final int forks = getUrl().getParameter(FORKS_KEY, DEFAULT_FORKS);
+        final int timeout = getUrl().getParameter(TIMEOUT_KEY, DEFAULT_TIMEOUT);
+        if (forks <= 0 || forks >= invokers.size()) {
+            selected = invokers;
+        } else {
+            selected = new ArrayList<>(forks);
+            while (selected.size() < forks) {
+                Invoker<T> invoker = select(loadbalance, invocation, invokers, selected);
+                if (!selected.contains(invoker)) {
+                    // Avoid add the same invoker several times.
+                    selected.add(invoker);
+                }
+            }
+        }
+        RpcContext.getServiceContext().setInvokers((List) selected);
+        final AtomicInteger count = new AtomicInteger();
+        final BlockingQueue<Object> ref = new LinkedBlockingQueue<>(1);
+        selected.forEach(invoker -> {
+            URL consumerUrl = RpcContext.getServiceContext().getConsumerUrl();
+            CompletableFuture.<Object>supplyAsync(
+                            () -> {
+                                if (ref.size() > 0) {
+                                    return null;
+                                }
+                                return invokeWithContextAsync(invoker, invocation, consumerUrl);
+                            },
+                            executor)
+                    .whenComplete((v, t) -> {
+                        if (t == null) {
+                            ref.offer(v);
+                        } else {
+                            int value = count.incrementAndGet();
+                            if (value >= selected.size()) {
+                                ref.offer(t);
+                            }
+                        }
+                    });
+        });
+        try {
+            Object ret = ref.poll(timeout, TimeUnit.MILLISECONDS);
+            if (ret instanceof Throwable) {
+                Throwable e = ret instanceof CompletionException
+                        ? ((CompletionException) ret).getCause()
+                        : (Throwable) ret;
+                throw new RpcException(
+                        e instanceof RpcException ? ((RpcException) e).getCode() : RpcException.UNKNOWN_EXCEPTION,
+                        "Failed to forking invoke provider " + selected
+                                + ", but no luck to perform the invocation. " + "Last error is: " + e.getMessage(),
+                        e.getCause() != null ? e.getCause() : e);
+            }
+            return (Result) ret;
+        } catch (InterruptedException e) {
+            throw new RpcException(
+                    "Failed to forking invoke provider " + selected + ", "
+                            + "but no luck to perform the invocation. Last error is: " + e.getMessage(),
+                    e);
+        }
+    } finally {
+        // clear attachments which is binding to current thread.
+        RpcContext.getClientAttachment().clearAttachments();
+    }
 }
 ```
 
@@ -904,29 +1037,103 @@ public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBal
 阈值计算与循环（`BroadcastClusterInvoker.java`）：
 
 ```java
-// dubbo-cluster/.../support/BroadcastClusterInvoker.java（节选）
 private static final String BROADCAST_FAIL_PERCENT_KEY = "broadcast.fail.percent";
 private static final int MAX_BROADCAST_FAIL_PERCENT = 100;
 private static final int MIN_BROADCAST_FAIL_PERCENT = 0;
+// ...
+public Result doInvoke(final Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
+    RpcContext.getServiceContext().setInvokers((List) invokers);
+    RpcException exception = null;
+    Result result = null;
+    URL url = getUrl();
+    // The value range of broadcast.fail.threshold must be 0～100.
+    // 100 means that an exception will be thrown last, and 0 means that as long as an exception occurs, it will be
+    // thrown.
+    // see https://github.com/apache/dubbo/pull/7174
+    int broadcastFailPercent = url.getParameter(BROADCAST_FAIL_PERCENT_KEY, MAX_BROADCAST_FAIL_PERCENT);
 
-int broadcastFailPercent = url.getParameter(BROADCAST_FAIL_PERCENT_KEY, MAX_BROADCAST_FAIL_PERCENT); // 默认 100
-if (broadcastFailPercent < 0 || broadcastFailPercent > 100) broadcastFailPercent = 100; // 越界重置为 100
-// 可容忍失败数：ceil 语义用整数除法，total*percent/100
-int failThresholdIndex = invokers.size() * broadcastFailPercent / MAX_BROADCAST_FAIL_PERCENT;
-int failIndex = 0;
-for (int i = 0, invokersSize = invokers.size(); i < invokersSize; i++) {
-    Invoker<T> invoker = invokers.get(i);
-    try {
-        result = invokeWithContext(invoker, subInvocation);
-        if (null != result && result.hasException()) { exception = getRpcException(result.getException()); failIndex++;
-            if (failIndex == failThresholdIndex) break; }  // 达到阈值才 break
-    } catch (Throwable e) {
-        exception = getRpcException(e); failIndex++;
-        if (failIndex == failThresholdIndex) break;  // 达到阈值才 break
+    if (broadcastFailPercent < MIN_BROADCAST_FAIL_PERCENT || broadcastFailPercent > MAX_BROADCAST_FAIL_PERCENT) {
+        logger.info(String.format(
+                "The value corresponding to the broadcast.fail.percent parameter must be between 0 and 100. "
+                        + "The current setting is %s, which is reset to 100.",
+                broadcastFailPercent));
+        broadcastFailPercent = MAX_BROADCAST_FAIL_PERCENT;
     }
+
+    int failThresholdIndex = invokers.size() * broadcastFailPercent / MAX_BROADCAST_FAIL_PERCENT;
+    int failIndex = 0;
+    for (int i = 0, invokersSize = invokers.size(); i < invokersSize; i++) {
+        Invoker<T> invoker = invokers.get(i);
+        RpcContext.RestoreContext restoreContext = new RpcContext.RestoreContext();
+        try {
+            RpcInvocation subInvocation = new RpcInvocation(
+                    invocation.getTargetServiceUniqueName(),
+                    invocation.getServiceModel(),
+                    invocation.getMethodName(),
+                    invocation.getServiceName(),
+                    invocation.getProtocolServiceKey(),
+                    invocation.getParameterTypes(),
+                    invocation.getArguments(),
+                    invocation.copyObjectAttachments(),
+                    invocation.getInvoker(),
+                    Collections.synchronizedMap(new HashMap<>(invocation.getAttributes())),
+                    invocation instanceof RpcInvocation ? ((RpcInvocation) invocation).getInvokeMode() : null);
+            result = invokeWithContext(invoker, subInvocation);
+            if (null != result && result.hasException()) {
+                Throwable resultException = result.getException();
+                if (null != resultException) {
+                    exception = getRpcException(result.getException());
+                    logger.warn(
+                            CLUSTER_ERROR_RESPONSE,
+                            "provider return error response",
+                            "",
+                            exception.getMessage(),
+                            exception);
+                    failIndex++;
+                    if (failIndex == failThresholdIndex) {
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            exception = getRpcException(e);
+            logger.warn(
+                    CLUSTER_ERROR_RESPONSE,
+                    "provider return error response",
+                    "",
+                    exception.getMessage(),
+                    exception);
+            failIndex++;
+            if (failIndex == failThresholdIndex) {
+                break;
+            }
+        } finally {
+            if (i != invokersSize - 1) {
+                restoreContext.restore();
+            }
+        }
+    }
+
+    if (exception != null) {
+        if (failIndex == failThresholdIndex) {
+            if (logger.isDebugEnabled()) {
+                logger.debug(String.format(
+                        "The number of BroadcastCluster call failures has reached the threshold %s",
+                        failThresholdIndex));
+            }
+        } else {
+            if (logger.isDebugEnabled()) {
+                logger.debug(String.format(
+                        "The number of BroadcastCluster call failures has not reached the threshold %s, fail size is %s",
+                        failThresholdIndex, failIndex));
+            }
+        }
+        throw exception;
+    }
+
+    return result;
 }
-if (exception != null) throw exception;  // 有异常（且循环结束）才抛
-return result;
 ```
 
 计算语义：`failThresholdIndex = total * failPercent / 100`。`failPercent=100`（默认）时 `failThresholdIndex = total`，即**所有** Provider 都失败才会抛（任一失败只是记录，不中断）；`failPercent=0` 时 `failThresholdIndex=0`，第一个失败即 `failIndex==0==failThresholdIndex` 而 break 并抛出。注意临界判断是 `failIndex == failThresholdIndex`（等于而非大于等于），且每个 invoker 都先建 `RpcInvocation` 子调用（`subInvocation`）并 `copyObjectAttachments`，在 `finally` 里对非末次调用 `restoreContext.restore()` 还原 `RpcContext`。
@@ -936,35 +1143,143 @@ return result;
 `MergeableClusterInvoker.doInvoke`（`MergeableClusterInvoker.java`）按 `MERGER_KEY` 决定行为：无 merger 退化成单 group 调用；有 merger 则并发调各 group 再合并。
 
 ```java
-// dubbo-cluster/.../support/MergeableClusterInvoker.java（节选）
-String merger = getUrl().getMethodParameter(invocation.getMethodName(), MERGER_KEY);
-if (ConfigUtils.isEmpty(merger)) {  // 无 merger：退化，遍历 invokers 找第一个 available 调
-    for (final Invoker<T> invoker : invokers) {
-        if (invoker.isAvailable()) { try { return invokeWithContext(invoker, invocation); }
-            catch (RpcException e) { if (e.isNoInvokerAvailableAfterFilter()) continue; else throw e; } }
+protected Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
+    String merger = getUrl().getMethodParameter(invocation.getMethodName(), MERGER_KEY);
+    if (ConfigUtils.isEmpty(merger)) { // If a method doesn't have a merger, only invoke one Group
+        for (final Invoker<T> invoker : invokers) {
+            if (invoker.isAvailable()) {
+                try {
+                    return invokeWithContext(invoker, invocation);
+                } catch (RpcException e) {
+                    if (e.isNoInvokerAvailableAfterFilter()) {
+                        log.debug(
+                                "No available provider for service" + getUrl().getServiceKey() + " on group "
+                                        + invoker.getUrl().getGroup() + ", will continue to try another group.",
+                                e);
+                    } else {
+                        throw e;
+                    }
+                }
+            }
+        }
+        return invokeWithContext(invokers.iterator().next(), invocation);
     }
-    return invokeWithContext(invokers.iterator().next(), invocation);
-}
-// 有 merger：按 serviceKey 分组并发调，结果异步收集
-Map<String, Result> results = new HashMap<>();
-for (final Invoker<T> invoker : invokers) {
-    RpcInvocation subInvocation = new RpcInvocation(invocation, invoker);
-    subInvocation.setAttachment(Constants.ASYNC_KEY, "true");  // 强制异步，并发执行
-    results.put(invoker.getUrl().getServiceKey(), invokeWithContext(invoker, subInvocation));
-}
-... // 阻塞取各 Result（Integer.MAX_VALUE ms），异常记日志但不中断，正常结果入 resultList
-if (merger.startsWith(".")) {  // ".methodName" 形式：反射调返回类型上的合并方法
-    merger = merger.substring(1);
-    Method method = returnType.getMethod(merger, returnType);
-    ...
-    result = method.invoke(resultList.remove(0).getValue(), r.getValue()); // 逐个归约
-} else {  // SPI 名形式：走 Merger 扩展
-    Merger resultMerger;
-    if (ConfigUtils.isDefault(merger))  // "*" 默认：按返回类型自动匹配 MergerFactory.getMerger(returnType)
-        resultMerger = applicationModel.getBeanFactory().getBean(MergerFactory.class).getMerger(returnType);
-    else  // 否则按名字取 Merger SPI 扩展
-        resultMerger = applicationModel.getExtensionLoader(Merger.class).getExtension(merger);
-    result = resultMerger.merge(rets.toArray((Object[]) Array.newInstance(returnType, 0)));
+
+    Class<?> returnType;
+    try {
+        returnType = getInterface()
+                .getMethod(invocation.getMethodName(), invocation.getParameterTypes())
+                .getReturnType();
+    } catch (NoSuchMethodException e) {
+        returnType = null;
+    }
+
+    Map<String, Result> results = new HashMap<>();
+    for (final Invoker<T> invoker : invokers) {
+        RpcInvocation subInvocation = new RpcInvocation(invocation, invoker);
+        subInvocation.setAttachment(Constants.ASYNC_KEY, "true");
+        try {
+            results.put(invoker.getUrl().getServiceKey(), invokeWithContext(invoker, subInvocation));
+        } catch (RpcException e) {
+            if (e.isNoInvokerAvailableAfterFilter()) {
+                log.warn(
+                        LoggerCodeConstants.CLUSTER_NO_VALID_PROVIDER,
+                        e.getCause().getMessage(),
+                        "",
+                        "No available provider for service" + getUrl().getServiceKey() + " on group "
+                                + invoker.getUrl().getGroup() + ", will continue to try another group.",
+                        e);
+            } else {
+                throw e;
+            }
+        }
+    }
+
+    Object result;
+
+    List<Result> resultList = new ArrayList<>(results.size());
+
+    for (Map.Entry<String, Result> entry : results.entrySet()) {
+        Result asyncResult = entry.getValue();
+        try {
+            Result r = asyncResult.get(Integer.MAX_VALUE, TimeUnit.MILLISECONDS);
+            if (r.hasException()) {
+                log.error(
+                        LoggerCodeConstants.CLUSTER_FAILED_GROUP_MERGE,
+                        "Invoke " + getGroupDescFromServiceKey(entry.getKey()) + " failed: "
+                                + r.getException().getMessage(),
+                        "",
+                        r.getException().getMessage());
+            } else {
+                resultList.add(r);
+            }
+        } catch (Exception e) {
+            throw new RpcException("Failed to invoke service " + entry.getKey() + ": " + e.getMessage(), e);
+        }
+    }
+
+    if (resultList.isEmpty()) {
+        return AsyncRpcResult.newDefaultAsyncResult(invocation);
+    } else if (resultList.size() == 1) {
+        return AsyncRpcResult.newDefaultAsyncResult(resultList.get(0).getValue(), invocation);
+    }
+
+    if (returnType == void.class) {
+        return AsyncRpcResult.newDefaultAsyncResult(invocation);
+    }
+
+    if (merger.startsWith(".")) {
+        merger = merger.substring(1);
+        Method method;
+        try {
+            method = returnType.getMethod(merger, returnType);
+        } catch (NoSuchMethodException | NullPointerException e) {
+            throw new RpcException("Can not merge result because missing method [ " + merger + " ] in class [ "
+                    + returnType.getName() + " ]");
+        }
+        if (!Modifier.isPublic(method.getModifiers())) {
+            method.setAccessible(true);
+        }
+        result = resultList.remove(0).getValue();
+        try {
+            if (method.getReturnType() != void.class
+                    && method.getReturnType().isAssignableFrom(result.getClass())) {
+                for (Result r : resultList) {
+                    result = method.invoke(result, r.getValue());
+                }
+            } else {
+                for (Result r : resultList) {
+                    method.invoke(result, r.getValue());
+                }
+            }
+        } catch (Exception e) {
+            throw new RpcException("Can not merge result: " + e.getMessage(), e);
+        }
+    } else {
+        Merger resultMerger;
+        ApplicationModel applicationModel = ScopeModelUtil.getApplicationModel(
+                invocation.getModuleModel().getApplicationModel());
+
+        if (ConfigUtils.isDefault(merger)) {
+            resultMerger = applicationModel
+                    .getBeanFactory()
+                    .getBean(MergerFactory.class)
+                    .getMerger(returnType);
+        } else {
+            resultMerger = applicationModel.getExtensionLoader(Merger.class).getExtension(merger);
+        }
+        if (resultMerger != null) {
+            List<Object> rets = new ArrayList<>(resultList.size());
+            for (Result r : resultList) {
+                rets.add(r.getValue());
+            }
+            result = resultMerger.merge(rets.toArray((Object[]) Array.newInstance(returnType, 0)));
+        } else {
+            throw new RpcException("There is no merger to merge result.");
+        }
+    }
+    return AsyncRpcResult.newDefaultAsyncResult(result, invocation);
 }
 ```
 
@@ -993,38 +1308,62 @@ if (merger.startsWith(".")) {  // ".methodName" 形式：反射调返回类型�
 `ZoneAwareClusterInvoker`（`ZoneAwareClusterInvoker.java`）在多注册中心场景下选「哪个注册中心的 ClusterInvoker」来发请求，四级优先级：
 
 ```java
-// dubbo-cluster/.../support/registry/ZoneAwareClusterInvoker.java（节选）
-public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBalance loadbalance) {
-  // ① preferred=true 的注册中心优先级最高
+public Result doInvoke(Invocation invocation, final List<Invoker<T>> invokers, LoadBalance loadbalance)
+        throws RpcException {
+    // First, pick the invoker (XXXClusterInvoker) that comes from the local registry, distinguish by a 'preferred'
+    // key.
     for (Invoker<T> invoker : invokers) {
-        ClusterInvoker<T> ci = (ClusterInvoker<T>) invoker;
-        if (ci.isAvailable() && ci.getRegistryUrl().getParameter(PREFERRED_KEY, false))
-            return ci.invoke(invocation);
+        ClusterInvoker<T> clusterInvoker = (ClusterInvoker<T>) invoker;
+        if (clusterInvoker.isAvailable() && clusterInvoker.getRegistryUrl().getParameter(PREFERRED_KEY, false)) {
+            return clusterInvoker.invoke(invocation);
+        }
     }
-  // ② 同 zone：取 REGISTRY_ZONE attachment（或 ZoneDetector 探测），挑同 zone 注册中心
+
+    RpcContext rpcContext = RpcContext.getClientAttachment();
     String zone = rpcContext.getAttachment(REGISTRY_ZONE);
     String force = rpcContext.getAttachment(REGISTRY_ZONE_FORCE);
     if (StringUtils.isEmpty(zone) && zoneDetector != null) {
         zone = zoneDetector.getZoneOfCurrentRequest(invocation);
         force = zoneDetector.isZoneForcingEnabled(invocation, zone);
     }
+
+    // providers in the registry with the same zone
     if (StringUtils.isNotEmpty(zone)) {
         for (Invoker<T> invoker : invokers) {
-            ClusterInvoker<T> ci = (ClusterInvoker<T>) invoker;
-            if (ci.isAvailable() && zone.equals(ci.getRegistryUrl().getParameter(ZONE_KEY)))
-                return ci.invoke(invocation);
+            ClusterInvoker<T> clusterInvoker = (ClusterInvoker<T>) invoker;
+            if (clusterInvoker.isAvailable()
+                    && zone.equals(clusterInvoker.getRegistryUrl().getParameter(ZONE_KEY))) {
+                return clusterInvoker.invoke(invocation);
+            }
         }
-        if (StringUtils.isNotEmpty(force) && "true".equalsIgnoreCase(force))
-            throw new IllegalStateException("No registry instance in zone ..."); // force 且无同 zone 可用则抛
+        if (StringUtils.isNotEmpty(force) && "true".equalsIgnoreCase(force)) {
+            throw new IllegalStateException(
+                    "No registry instance in zone or no available providers in the registry, zone: "
+                            + zone
+                            + ", registries: "
+                            + invokers.stream()
+                                    .map(invoker -> ((ClusterInvoker<T>) invoker)
+                                            .getRegistryUrl()
+                                            .toString())
+                                    .collect(Collectors.joining(",")));
+        }
     }
-  // ③ 跨注册中心 LoadBalance（注册中心权重计入）
+
+    // load balance among all registries, with registry weight count in.
     Invoker<T> balancedInvoker = select(loadbalance, invocation, invokers, null);
-    if (balancedInvoker != null && balancedInvoker.isAvailable()) return balancedInvoker.invoke(invocation);
-  // ④ 兜底：首个 available 的注册中心
-    for (Invoker<T> invoker : invokers) {
-        ClusterInvoker<T> ci = (ClusterInvoker<T>) invoker;
-        if (ci.isAvailable()) return ci.invoke(invocation);
+    if (balancedInvoker != null && balancedInvoker.isAvailable()) {
+        return balancedInvoker.invoke(invocation);
     }
+
+    // If none of the invokers has a preferred signal or is picked by the loadbalancer, pick the first one
+    // available.
+    for (Invoker<T> invoker : invokers) {
+        ClusterInvoker<T> clusterInvoker = (ClusterInvoker<T>) invoker;
+        if (clusterInvoker.isAvailable()) {
+            return clusterInvoker.invoke(invocation);
+        }
+    }
+
     throw new RpcException("No provider available in " + invokers);
 }
 ```
@@ -1036,44 +1375,71 @@ public Result doInvoke(Invocation invocation, List<Invoker<T>> invokers, LoadBal
 `AbstractDirectory.list`（`AbstractDirectory.java`）是「候选列表如何过路由」的总入口。它先把 `validInvokers`（已初始化）或 `invokers` 做 `clone()` 防篡改，取 `RouterChain` 的 `singleChain`，再委托 `doList`：
 
 ```java
-// dubbo-cluster/.../directory/AbstractDirectory.java（节选）
 public List<Invoker<T>> list(Invocation invocation) throws RpcException {
-    if (destroyed) throw new RpcException("Directory ... already destroyed ...");
+    if (destroyed) {
+        throw new RpcException(
+                "Directory of type " + this.getClass().getSimpleName() + " already destroyed for service "
+                        + getConsumerUrl().getServiceKey() + " from registry " + getUrl());
+    }
+
     BitList<Invoker<T>> availableInvokers;
     SingleRouterChain<T> singleChain = null;
     try {
-        if (routerChain != null) routerChain.getLock().readLock().lock();
-        availableInvokers = invokersInitialized ? validInvokers.clone() : invokers.clone(); // clone 防 doList 修改
-        if (routerChain != null) {
-            singleChain = routerChain.getSingleChain(getConsumerUrl(), availableInvokers, invocation); // 双链择一
-            singleChain.getLock().readLock().lock();
-        }
-    } finally { if (routerChain != null) routerChain.getLock().readLock().unlock(); }
-    List<Invoker<T>> routedResult = doList(singleChain, availableInvokers, invocation); // 抽象，子类实现
-    if (routedResult.isEmpty()) logger.warn(... "No provider available after connectivity filter ...");
-    return Collections.unmodifiableList(routedResult);  // 返回不可变 List
-}
+        try {
+            if (routerChain != null) {
+                routerChain.getLock().readLock().lock();
+            }
+            // use clone to avoid being modified at doList().
+            if (invokersInitialized) {
+                availableInvokers = validInvokers.clone();
+            } else {
+                availableInvokers = invokers.clone();
+            }
 
-// doList 是抽象方法（AbstractDirectory.java）
-protected abstract List<Invoker<T>> doList(
-        SingleRouterChain<T> singleRouterChain, BitList<Invoker<T>> invokers, Invocation invocation) throws RpcException;
+            if (routerChain != null) {
+                singleChain = routerChain.getSingleChain(getConsumerUrl(), availableInvokers, invocation);
+                singleChain.getLock().readLock().lock();
+            }
+        } finally {
+            if (routerChain != null) {
+                routerChain.getLock().readLock().unlock();
+            }
+        }
+
+        List<Invoker<T>> routedResult = doList(singleChain, availableInvokers, invocation);
+        if (routedResult.isEmpty()) {
+            // 2-2 - No provider available.
+
+            logger.warn(
+                    CLUSTER_NO_VALID_PROVIDER,
+                    "provider server or registry center crashed",
+                    "",
+                    "No provider available after connectivity filter for the service "
+                            + getConsumerUrl().getServiceKey()
+                            + " All routed invokers' size: " + routedResult.size()
+                            + " from registry " + this
+                            + " on the consumer " + NetUtils.getLocalHost()
+                            + " using the dubbo version " + Version.getVersion() + ".");
+        }
+        return Collections.unmodifiableList(routedResult);
+    } finally {
+        if (singleChain != null) {
+            singleChain.getLock().readLock().unlock();
+        }
+    }
+}
 ```
 
 也就是说：**`list` 不自己调 `RouterChain.route`，而是把 `singleChain` 与 `BitList` 候选交给子类 `doList`，路由在 `doList` 内发生**。`StaticDirectory.doList`（`StaticDirectory.java`）展示了最简单形态——直连/多 URL 场景，`doList` 直接让 `singleRouterChain.route(...)` 过滤（无注册中心则原样返回 `invokers`）：
 
 ```java
-// dubbo-cluster/.../directory/StaticDirectory.java（节选）
-protected List<Invoker<T>> doList(SingleRouterChain<T> singleRouterChain, BitList<Invoker<T>> invokers, Invocation invocation) {
-    if (singleRouterChain != null) {
-        try {
-            List<Invoker<T>> finalInvokers = singleRouterChain.route(getConsumerUrl(), invokers, invocation); // 返回 List
-            return finalInvokers == null ? BitList.emptyList() : finalInvokers;
-        } catch (Throwable t) {
-            logger.error(CLUSTER_FAILED_SITE_SELECTION, "Failed to execute router", "", "...", t);
-            return BitList.emptyList();
-        }
+public void notify(List<Invoker<T>> invokers) {
+    BitList<Invoker<T>> bitList = new BitList<>(invokers);
+    if (routerChain != null) {
+        refreshRouter(bitList.clone(), () -> this.setInvokers(bitList));
+    } else {
+        this.setInvokers(bitList);
     }
-    return invokers; // 无路由链：直连场景原样返回
 }
 ```
 
@@ -1086,23 +1452,32 @@ protected List<Invoker<T>> doList(SingleRouterChain<T> singleRouterChain, BitLis
 `MigrationInvoker.invoke`（`MigrationInvoker.java`）把调用在「老（接口级 `invoker`）」与「新（应用级 `serviceDiscoveryInvoker`）」两套 invoker 之间按 migration step 路由，step 常量来自 `MigrationStep` 枚举（`MigrationStep.java`），仅三个：`FORCE_INTERFACE`、`APPLICATION_FIRST`、`FORCE_APPLICATION`（**没有** `APPLICATION_ONLY` / `INSTANCE_FIRST`）：
 
 ```java
-// dubbo-registry-api/.../migration/MigrationInvoker.java（节选）
 public Result invoke(Invocation invocation) throws RpcException {
     if (currentAvailableInvoker != null) {
         if (step == APPLICATION_FIRST) {
-  // 按 promotion 比例随机：未达阈值则回退到接口级 invoker
-            if (promotion < 100 && ThreadLocalRandom.current().nextDouble(100) > promotion)
-                return invoker.invoke(invocation);  // 老（接口级）
-            return decideInvoker().invoke(invocation);  // 新（应用级），按可用性决策
+            // call ratio calculation based on random value
+            if (promotion < 100 && ThreadLocalRandom.current().nextDouble(100) > promotion) {
+                // fall back to interface mode
+                return invoker.invoke(invocation);
+            }
+            // check if invoker available for each time
+            return decideInvoker().invoke(invocation);
         }
         return currentAvailableInvoker.invoke(invocation);
     }
+
     switch (step) {
-        case APPLICATION_FIRST:   currentAvailableInvoker = decideInvoker(); break;  // 双模式，按比例/可用
-        case FORCE_APPLICATION:   currentAvailableInvoker = serviceDiscoveryInvoker; break;  // 强制新（应用级）
-        case FORCE_INTERFACE:  // default
-        default:                  currentAvailableInvoker = invoker; break;  // 强制老（接口级）
+        case APPLICATION_FIRST:
+            currentAvailableInvoker = decideInvoker();
+            break;
+        case FORCE_APPLICATION:
+            currentAvailableInvoker = serviceDiscoveryInvoker;
+            break;
+        case FORCE_INTERFACE:
+        default:
+            currentAvailableInvoker = invoker;
     }
+
     return currentAvailableInvoker.invoke(invocation);
 }
 ```

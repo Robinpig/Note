@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="480" fill="#FCFBF6"/>
+  <rect width="1000" height="480" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">promote 不接上原来的线，而是岔出一条新线</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分歧点之前两边一致，之后各写各的；旧主回来只能回到分歧点重接，不能接着跑</text>
+
+  <text x="70" y="104" font-size="10" fill="#6C7A88">timeline 1（原始历史）</text>
+  <line x1="70" y1="176" x2="560" y2="176" stroke="#33414F" stroke-width="2.2" stroke-linecap="round" filter="url(#soft)"/>
+  <line x1="560" y1="176" x2="760" y2="176" stroke="#8A97A4" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="660" y="164" font-size="9.5" fill="#6C7A88" text-anchor="middle">旧主没送出去的 WAL（作废）</text>
+
+  <line x1="560" y1="176" x2="944" y2="108" stroke="#D9822B" stroke-width="2.2" stroke-linecap="round" filter="url(#soft)"/>
+  <text x="790" y="96" font-size="11" font-weight="700" fill="#D9822B" text-anchor="middle">timeline 2（新主继续写）</text>
+
+  <circle cx="560" cy="176" r="5" fill="#B03A2E"/>
+  <line x1="560" y1="176" x2="560" y2="216" stroke="#B03A2E" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <text x="560" y="234" font-size="10.5" font-weight="700" fill="#B03A2E" text-anchor="middle">分歧点 0/3058E60</text>
+  <text x="560" y="252" font-size="9.5" fill="#6C7A88" text-anchor="middle">旧主最后一次与新主共享的位置</text>
+
+  <rect x="70" y="276" width="330" height="96" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="88" y="300" font-size="11.5" font-weight="700" fill="#22303C">pg_rewind：只传分歧点之后被改的块</text>
+  <text x="88" y="322" font-size="10" fill="#495057">前提：同源、wal_log_hints 或 data checksums、</text>
+  <text x="88" y="340" font-size="9.5" fill="#495057">目标 pg_wal 要覆盖到分歧点，否则加 -c 走 restore_command</text>
+  <text x="88" y="360" font-size="10" fill="#A2512B">会把目标的 postgresql.conf 一起覆盖，先备份</text>
+
+  <path d="M404 324 L470 324" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="480" y="276" width="220" height="96" rx="10" fill="#EAF2F8" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="590" y="300" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">旧主变成备库</text>
+  <text x="590" y="322" font-size="10" fill="#495057" text-anchor="middle">standby.signal + 指向新主</text>
+  <text x="590" y="342" font-size="10" fill="#495057" text-anchor="middle">起点 timeline 1，接上的流是 timeline 2</text>
+  <text x="590" y="362" font-size="10" fill="#3C6E9F" text-anchor="middle">in_recovery = t</text>
+
+  <rect x="722" y="276" width="228" height="96" rx="10" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="740" y="300" font-size="10.5" font-weight="700" fill="#B03A2E">跨时间线必须读 .history</text>
+  <text x="740" y="322" font-size="9.5" fill="#495057">00000002.history：</text>
+  <text x="740" y="340" font-size="9.5" fill="#495057">1 → 0/3058E60 → no recovery target</text>
+  <text x="740" y="360" font-size="9.5" fill="#6C7A88">缺它：恢复直接失败，不会静默出错</text>
+
+  <text x="70" y="404" font-size="10.5" fill="#22303C">旧主恢复供电后不要直接 pg_ctl start：它还带着旧 pg_control（自认为是主），一起来就可能接受写入</text>
+  <text x="70" y="428" font-size="10" fill="#6C7A88">正确顺序永远是：先 rewind（或整库重建），再以 standby.signal 启动；数据目录完好才谈得上“只差几分钟”</text>
+  <text x="70" y="452" font-size="10" fill="#6C7A88">工具（Patroni / repmgr）只解决“谁来决定”，决定之后的正确性由 timeline 与 pg_rewind 保证</text>
+</svg>

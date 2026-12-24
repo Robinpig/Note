@@ -43,6 +43,14 @@ B-Tree 的膨胀与别的索引不同——**页数变多，而不是密度变�
 
 密度几乎没变（89.87% → 89.54%），但叶页从 219 降到 174，文件从 1768 kB 降到 1408 kB。所以**用"平均密度"判断索引是否膨胀会误判**，要看 `leaf_pages` 与表行数的比例是否合理。
 
+<div style="text-align: center;">
+
+![index-btree-split](./img/index-btree-split.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. index-btree-split：B-Tree 的三种页与一次分裂。meta 页记 root 与 level，internal 页存 pivot 与下探指针，leaf 页存键加 heap TID 并用右兄弟指针串起来；分裂把一页劈成两页（各留约一半空位，父页多一个 pivot），所以膨胀体现为叶页变多而密度几乎不变。</p>
+
 ## Fillfactor on Index Pages
 
 索引页默认 `fillfactor = 90`（heap 是 100），留 10% 给新键插入，避免插入即分裂。把它调到 50 的实测对比（5 万行、唯一递增键）：
@@ -99,6 +107,14 @@ of defense).
 - **去重不增加读开销**：posting list 在扫描时展开成 TID，查询计划不变。
 - **去重只在"要分裂"时才发生**：所以刚建好的索引和跑了很久的索引，物理布局可能完全不同；`REINDEX` 会重新走一遍分裂，密度可能反而下降。
 - **唯一索引的去重目的不同**：不是省空间（唯一索引本来就不该有重复），而是"把 UPDATE 产生的临时重复版本压住，避免为了一瞬间的重复而分裂页"。所以唯一索引只在"插入时恰好看到页内已有重复"才尝试去重。
+
+<div style="text-align: center;">
+
+![index-dedup-posting](./img/index-dedup-posting.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. index-dedup-posting：去重前后同一页的布局。关闭时 367 个 16 字节元组、实测 1112 kB；开启后 9 个 posting list、每条约 808 字节、实测 360 kB。去重是惰性的——只在“页要分裂且已清 LP_DEAD”时才发生，它只改页内布局，不改对外语义。</p>
 
 ## Index-Only Scan
 

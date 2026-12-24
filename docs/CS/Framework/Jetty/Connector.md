@@ -16,7 +16,7 @@ ServerSocketChannel.accept()            AbstractConnector.Acceptor.run() 循环
 
 与 Tomcat 的最大差异是一句话: Tomcat 的 `NioEndpoint` 把 acceptor、poller、processor 三级线程固化在自己的 `ThreadPoolExecutor` 里, 数量随 CPU 推导; Jetty 的 acceptor 默认**恒为 1** 且只是线程池里的一个任务, 唯一还按 CPU 推导的是 selector 数量。详见 [Tomcat Connector](/docs/CS/Framework/Tomcat/Connector.md)。
 
-所有行号相对 `/tmp/src/tree/`, 基于官方 `-sources.jar` 解压的 Jetty 12.1.14。
+所有行号相对 `/tmp/src/tree/`, 基于官方 `-sources.jar` 解压的 Jetty 12.1.16。
 
 ## AbstractConnector fields and defaults
 
@@ -35,10 +35,10 @@ ServerSocketChannel.accept()            AbstractConnector.Acceptor.run() 循环
 
 ## History of the acceptor count
 
-12.1.14 的实际推导只有三行:
+12.1.16 的实际推导只有三行:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnector.java:199-204
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnector.java:199-204
 int cores = ProcessorUtils.availableProcessors();
 if (acceptors < 0)
     acceptors = 1;
@@ -52,14 +52,14 @@ _acceptors = new Thread[acceptors];
 `AbstractConnector` 的类注释给出了理由:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnector.java:136-138
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnector.java:136-138
  * The default number of acceptor tasks is 1. Having more acceptors may reduce the latency for servers that see
  * a high rate of new connections (for example HTTP/1.0 without {@code Connection: keep-alive}).
  * Typically, the default is sufficient for modern protocols (HTTP/1.1, HTTP/2 etc.), that all use persistent connections.
 ```
 
 > [!IMPORTANT]
-> 这是本篇最重要的纠偏点。社区资料里「Jetty acceptor = CPU 推导」的说法来自 9/10/11 时代的实现与文档, 那些版本的具体公式**本篇未逐个核实, 不要照抄**; 在 12.1.14 里能确定的事实是: **acceptor 恒为 1, CPU 数量只剩警告作用**。把 `acceptors` 调到几十不仅无益, 还会挤占同一个 `QueuedThreadPool` 里处理请求的线程。
+> 这是本篇最重要的纠偏点。社区资料里「Jetty acceptor = CPU 推导」的说法来自 9/10/11 时代的实现与文档, 那些版本的具体公式**本篇未逐个核实, 不要照抄**; 在 12.1.16 里能确定的事实是: **acceptor 恒为 1, CPU 数量只剩警告作用**。把 `acceptors` 调到几十不仅无益, 还会挤占同一个 `QueuedThreadPool` 里处理请求的线程。
 
 只有两种场景值得手工调: 高新建连接率且无 keep-alive(短连接压测、老 HTTP/1.0 客户端), 或者接受线程本身成为瓶颈(此时 `accept()` 的阻塞时间被客户端 TLS 握手、`accept` 队列满等因素拉长)。
 
@@ -68,7 +68,7 @@ _acceptors = new Thread[acceptors];
 启动时 acceptor 并非 `new Thread().start()`, 而是**提交给 Executor**:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnector.java:321-330
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnector.java:321-330
 _lease = ThreadPoolBudget.leaseFrom(getExecutor(), this, _acceptors.length);
 
 super.doStart();
@@ -84,7 +84,7 @@ for (int i = 0; i < _acceptors.length; i++)
 `Acceptor.run()` 在**被池分配到的线程上**改写线程名, 并把这个 `Thread` 存回数组, 以便停机时能 `interrupt`:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnector.java:678-691
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnector.java:678-691
 public void run()
 {
     final Thread thread = Thread.currentThread();
@@ -107,7 +107,7 @@ public void run()
 `ThreadPoolBudget.leaseFrom` 的作用是向 `SizedThreadPool` 声明「我要长期占用 N 个线程名额」:
 
 ```java
-// jetty-util-12.1.14/org/eclipse/jetty/util/thread/ThreadPoolBudget.java:170-179
+// jetty-util-12.1.16/org/eclipse/jetty/util/thread/ThreadPoolBudget.java:170-179
 public static Lease leaseFrom(Executor executor, Object leasee, int threads)
 {
     if (executor instanceof ThreadPool.SizedThreadPool)
@@ -127,7 +127,7 @@ public static Lease leaseFrom(Executor executor, Object leasee, int threads)
 `Acceptor.run()` 的循环体就是 Jetty 收连的全部逻辑:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnector.java:696-720
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnector.java:696-720
 while (isRunning() && !_shutdown.isShutdown())
 {
     try (AutoLock l = _lock.lock())
@@ -166,7 +166,7 @@ while (isRunning() && !_shutdown.isShutdown())
 `acceptors = 0` 是合法配置, 含义是「不要用阻塞线程收连」。`ServerConnector.doStart()` 于是把监听 channel 自己交给 selector:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/ServerConnector.java:233-236
+// jetty-server-12.1.16/org/eclipse/jetty/server/ServerConnector.java:233-236
 if (getAcceptors() == 0)
 {
     _acceptChannel.configureBlocking(false);
@@ -177,7 +177,7 @@ if (getAcceptors() == 0)
 `SelectorManager.acceptor(SelectableChannel)` 把活儿派给某个 `ManagedSelector` 的内部 `Acceptor`(`io/SelectorManager.java:243-256`), 它不再是线程, 而是一个 `SelectorUpdate + Selectable`:
 
 ```java
-// jetty-io-12.1.14/org/eclipse/jetty/io/ManagedSelector.java:831-849
+// jetty-io-12.1.16/org/eclipse/jetty/io/ManagedSelector.java:831-849
 public Runnable onSelected()
 {
     SelectableChannel channel = null;
@@ -218,7 +218,7 @@ public Runnable onSelected()
 ## selectors is the only CPU-derived formula
 
 ```java
-// jetty-io-12.1.14/org/eclipse/jetty/io/SelectorManager.java:70-79
+// jetty-io-12.1.16/org/eclipse/jetty/io/SelectorManager.java:70-79
 private static int defaultSelectors(Executor executor)
 {
     if (executor instanceof ThreadPool.SizedThreadPool)
@@ -236,7 +236,7 @@ private static int defaultSelectors(Executor executor)
 派活是纯轮询, 没有任何负载均衡判断:
 
 ```java
-// jetty-io-12.1.14/org/eclipse/jetty/io/SelectorManager.java:99
+// jetty-io-12.1.16/org/eclipse/jetty/io/SelectorManager.java:99
 _selectorIndexUpdate = index -> (index + 1) % _selectors.length;
 ```
 
@@ -245,7 +245,7 @@ _selectorIndexUpdate = index -> (index + 1) % _selectors.length;
 ## ServerConnector connection setup and socket options
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/ServerConnector.java:383-400
+// jetty-server-12.1.16/org/eclipse/jetty/server/ServerConnector.java:383-400
 @Override
 public void accept(int acceptorID) throws IOException
 {
@@ -267,7 +267,7 @@ private void accepted(SocketChannel channel) throws IOException
 ```
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/ServerConnector.java:402-417
+// jetty-server-12.1.16/org/eclipse/jetty/server/ServerConnector.java:402-417
 protected void configure(Socket socket)
 {
     try
@@ -292,7 +292,7 @@ protected void configure(Socket socket)
 `AbstractConnector` 用 `LinkedHashMap` 保存工厂, 注释明确 `// Order is important on server side, so we use a LinkedHashMap`(`:147`)。协商不是「按 ALPN 结果查表」这么简单, 而是**沿着有序的协议列表找下一个**:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnectionFactory.java:35-48
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnectionFactory.java:35-48
 private final String _protocol;
 private final List<String> _protocols;
 private int _inputBufferSize = IO.DEFAULT_BUFFER_SIZE;
@@ -311,7 +311,7 @@ protected AbstractConnectionFactory(String... protocols)
 ```
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AbstractConnectionFactory.java:77-83
+// jetty-server-12.1.16/org/eclipse/jetty/server/AbstractConnectionFactory.java:77-83
 protected String findNextProtocol(Connector connector)
 {
     return findNextProtocol(connector, getProtocol());
@@ -340,7 +340,7 @@ protected static String findNextProtocol(Connector connector, String currentProt
 | LowResourceMonitor | `_lowResourcesIdleTimeout` | `1000` ms | `LowResourceMonitor.java:57` |
 
 > [!WARNING]
-> **Jetty 12 里已经没有 `selectKeepAlive` 方法**。它在 9/10/11 时代是 `HttpConnection` 上一个可读写的判断钩子, 12.1.14 全模块 grep 零命中。等价判断被内联进响应生成器 `jetty-http/HttpGenerator.java:630-793`(综合 `Connection` 头、协议版本、`persistent` 标志、请求体是否完整消费)与 `HttpConnection.java:1392-1411`。想自定义 keep-alive 策略, 现在只能改 `HttpConfiguration`(`setPersistentConnectionsEnabled`、`setRelativeRedirectAllowed` 之类)或换响应生成器, 不要再去找那个旧扩展点。
+> **Jetty 12 里已经没有 `selectKeepAlive` 方法**。它在 9/10/11 时代是 `HttpConnection` 上一个可读写的判断钩子, 12.1.16 全模块 grep 零命中。等价判断被内联进响应生成器 `jetty-http/HttpGenerator.java:630-793`(综合 `Connection` 头、协议版本、`persistent` 标志、请求体是否完整消费)与 `HttpConnection.java:1393-1412`。想自定义 keep-alive 策略, 现在只能改 `HttpConfiguration`(`setPersistentConnectionsEnabled`、`setRelativeRedirectAllowed` 之类)或换响应生成器, 不要再去找那个旧扩展点。
 
 ## Rate limiting and low resources
 
@@ -358,7 +358,7 @@ Jetty 的连接级保护全部**挂在 SelectorManager 的 AcceptListener 上**,
 `LowResourceMonitor` 的默认值组合容易踩:
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/LowResourceMonitor.java:55-65
+// jetty-server-12.1.16/org/eclipse/jetty/server/LowResourceMonitor.java:55-65
 private int _period = 1000;
 private int _lowResourcesIdleTimeout = 1000;
 private int _maxLowResourcesTime = 0;
@@ -370,7 +370,7 @@ private boolean _acceptingInLowResources = true;
 ## Where statistics went in 12
 
 > [!IMPORTANT]
-> **`Server` 在 Jetty 12 里没有任何统计字段**——`grep -c Statistic Server.java` 在 12.1.14 得到 **0**, 旧的 `AbstractConnector._statistics` 同样不存在。凡是照旧版写 `server.getStatistics()`、`connector.getStatistic()` 的代码在 12 上都编译不过。
+> **`Server` 在 Jetty 12 里没有任何统计字段**——`grep -c Statistic Server.java` 在 12.1.16 得到 **0**, 旧的 `AbstractConnector._statistics` 同样不存在。凡是照旧版写 `server.getStatistics()`、`connector.getStatistic()` 的代码在 12 上都编译不过。
 
 统计被拆成两层:
 

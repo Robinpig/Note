@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="820" viewBox="0 0 940 820" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="820" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="820" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="820" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">两个可选过滤器：缓存在外，校验在内</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">两个都是 Filter SPI 的扩展，靠配置键 cache / validation 激活；顺序由 @Activate(order) 决定</text>
+  <g filter="url(#rough)"><rect x="30" y="112" width="240" height="60" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="112" width="4" height="60" rx="2" fill="#7A7264" stroke="none"/></g>
+  <text x="150.0" y="140.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">调用进入</text>
+  <text x="150.0" y="156.5" font-size="10.5" fill="#7A7264" text-anchor="middle">Consumer 或 Provider 侧</text>
+  <g filter="url(#rough)"><rect x="302" y="112" width="250" height="60" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="302" y="112" width="4" height="60" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="427.0" y="140.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">① CacheFilter（外层）</text>
+  <text x="427.0" y="156.5" font-size="10.5" fill="#7A7264" text-anchor="middle">order = 0（默认），cache 有值才生效</text>
+  <g filter="url(#rough)"><rect x="584" y="112" width="250" height="60" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="584" y="112" width="4" height="60" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="709.0" y="140.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">② ValidationFilter（内层）</text>
+  <text x="709.0" y="156.5" font-size="10.5" fill="#7A7264" text-anchor="middle">order = 10000，validation 有值才生效</text>
+  <g filter="url(#rough)"><line x1="709" y1="174" x2="709" y2="198" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="704,191 714,191 709,198" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="584" y="200" width="250" height="60" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="584" y="200" width="4" height="60" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="709.0" y="228.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">invoker.invoke</text>
+  <text x="709.0" y="244.5" font-size="10.5" fill="#7A7264" text-anchor="middle">校验通过才真正调用</text>
+  <text x="30" y="300" font-size="13" fill="#4A4640" text-anchor="start">校验的两层 SPI</text>
+  <g filter="url(#rough)"><rect x="30" y="316" width="880" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="316" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="470.0" y="341.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">validation=jvalidation / jvalidationNew</text>
+  <text x="470.0" y="357.5" font-size="10.5" fill="#7A7264" text-anchor="middle">两个名字都指向 AdapterValidation；另有 jvalidation-javax 与 jvalidation-jakarta 直连</text>
+  <g filter="url(#rough)"><line x1="470" y1="372" x2="470" y2="394" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="465,387 475,387 470,394" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="396" width="400" height="58" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="396" width="4" height="58" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="230.0" y="423.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">JValidatorNew（jakarta）</text>
+  <text x="230.0" y="439.5" font-size="10.5" fill="#7A7264" text-anchor="middle">接口被代理吞掉注解 → Javassist 复制一份带注解的接口</text>
+  <g filter="url(#rough)"><rect x="510" y="396" width="400" height="58" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="510" y="396" width="4" height="58" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="710.0" y="423.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">JValidator（javax）</text>
+  <text x="710.0" y="439.5" font-size="10.5" fill="#7A7264" text-anchor="middle">同一套分组语义，注解包换成 javax.validation</text>
+  <g filter="url(#rough)"><line x1="230" y1="456" x2="230" y2="478" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="225,471 235,471 230,478" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="710" y1="456" x2="710" y2="478" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="705,471 715,471 710,478" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="480" width="880" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="480" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="470.0" y="504.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">参数 Bean + 分组校验 → ConstraintViolationException</text>
+  <text x="470.0" y="520.5" font-size="10.5" fill="#7A7264" text-anchor="middle">Default.class、接口本身、MethodValidated 声明的分组依次进 groups</text>
+  <text x="30" y="570" font-size="13" fill="#4A4640" text-anchor="start">缓存的五个实现与键</text>
+  <g filter="url(#rough)"><rect x="30" y="586" width="160" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="586" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="110.0" y="614.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">threadlocal</text>
+  <g filter="url(#rough)"><rect x="204" y="586" width="160" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="204" y="586" width="4" height="46" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="284.0" y="614.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">lru</text>
+  <g filter="url(#rough)"><rect x="378" y="586" width="160" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="378" y="586" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="458.0" y="614.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">lfu</text>
+  <g filter="url(#rough)"><rect x="552" y="586" width="160" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="552" y="586" width="4" height="46" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="632.0" y="614.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">expiring</text>
+  <g filter="url(#rough)"><rect x="726" y="586" width="160" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="726" y="586" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="806.0" y="614.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">jcache</text>
+  <g filter="url(#rough)"><rect x="30" y="648" width="880" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="648" width="4" height="56" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="470.0" y="674.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">key = serviceKey + methodName，value 包一层 ValueWrapper</text>
+  <text x="470.0" y="690.5" font-size="10.5" fill="#7A7264" text-anchor="middle">结果有异常就不写入；命中的值直接包成 AsyncRpcResult 返回，不再发远程调用</text>
+  <g filter="url(#rough)"><rect x="30" y="720" width="880" height="82" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="720" width="5" height="82" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="748" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="770" font-size="11.5" fill="#4A4640" text-anchor="start">读法：cache 在 validation 外层，命中缓存时校验根本不会执行——这是排障时最容易误判的一点。</text>
+  <text x="52" y="792" font-size="11.5" fill="#4A4640" text-anchor="start">打假：两个过滤器都只认「方法级或服务级配置了对应键」，没配就是空转。</text>
+</svg>

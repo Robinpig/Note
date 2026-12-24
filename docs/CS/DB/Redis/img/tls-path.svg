@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="676" viewBox="0 0 980 676" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1009" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1026" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="676" fill="#FCFBF6"/>
+  <rect width="980" height="676" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TLS：第四种 ConnectionType，握手是事件循环里的状态机</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">证书类配置带 VOLATILE（重设同一路径也重建 SSL_CTX）；握手未完成的连接同样占 maxclients 名额</text>
+  <rect x="40" y="90" width="236" height="226" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="105" font-size="10.5" fill="#D9822B" font-weight="700">配置四组</text>
+  <rect x="56" y="120" width="204" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="158.0" y="137.4" font-size="8.4" fill="#495057" text-anchor="middle">证书 cert / key / pass</text>
+  <rect x="56" y="156" width="204" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="158.0" y="173.4" font-size="8.4" fill="#495057" text-anchor="middle">信任链 ca-cert / ca-dir</text>
+  <rect x="56" y="192" width="204" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="158.0" y="209.4" font-size="8.4" fill="#495057" text-anchor="middle">协议 套件 groups</text>
+  <rect x="56" y="228" width="204" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="158.0" y="245.4" font-size="8.4" fill="#495057" text-anchor="middle">会话缓存 size / timeout</text>
+  <text x="56" y="274" font-size="8.0" fill="#6C7A88">VOLATILE_CONFIG：值没变也重跑</text>
+  <text x="56" y="292" font-size="8.0" fill="#3C6E9F">apply → 轮换证书不用重启</text>
+  <rect x="310" y="90" width="306" height="104" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="324" y="112" font-size="10.0" fill="#22303C" font-weight="700">applyTlsCfg() 只在真开了才建</text>
+  <text x="324" y="130" font-size="8.4" fill="#495057">if (tls_port || tls_replication</text>
+  <text x="324" y="145" font-size="8.4" fill="#495057">    || tls_cluster) { ... }</text>
+  <text x="324" y="176" font-size="7.8" fill="#B03A2E">没开 TLS 时设证书路径返回 OK（不去读文件）</text>
+  <path d="M278 134 L306 136" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <path d="M278 210 L306 176" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="310" y="212" width="306" height="104" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="324" y="234" font-size="9.8" fill="#22303C" font-weight="700">connTypeConfigure → 三份 SSL_CTX</text>
+  <text x="324" y="254" font-size="8.2" fill="#495057">server / client(复制出站) / cluster</text>
+  <text x="324" y="274" font-size="8.2" fill="#495057">参数相同，会话命名空间各自独立</text>
+  <text x="324" y="296" font-size="7.8" fill="#6C7A88">缺 cert/key 或 ca → 日志报错并保留旧上下文</text>
+  <rect x="310" y="330" width="306" height="28" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="463.0" y="347.4" font-size="7.8" fill="#495057" text-anchor="middle">失败文案：Unable to update TLS configuration</text>
+  <rect x="636" y="90" width="306" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="650" y="112" font-size="9.6" fill="#22303C" font-weight="700">listener（明文 port 与 tls-port 并存）</text>
+  <text x="650" y="132" font-size="8.2" fill="#495057">applyTLSPort() 运行期换 fd，</text>
+  <text x="650" y="150" font-size="8.2" fill="#3C6E9F">CONFIG SET tls-port 6380 直接多开一个口</text>
+  <text x="650" y="172" font-size="7.8" fill="#B03A2E">未编译 TLS：启动即 Missing implement</text>
+  <rect x="636" y="200" width="306" height="140" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="650" y="222" font-size="9.8" fill="#22303C" font-weight="700">tlsAcceptHandler → 握手状态机</text>
+  <text x="650" y="240" font-size="8.0" fill="#495057">max = max-new-tls-connections-per-cycle</text>
+  <text x="650" y="254" font-size="8.0" fill="#495057">connTLSAccept() 注册读事件</text>
+  <text x="650" y="268" font-size="8.0" fill="#495057">WANT_READ / WANT_WRITE 反复重入</text>
+  <text x="650" y="282" font-size="8.0" fill="#495057">CONNECTED → clientAcceptHandler</text>
+  <text x="650" y="306" font-size="7.8" fill="#D9822B">默认每轮只 accept 1 个 TLS 连接（上限 1000）</text>
+  <text x="650" y="324" font-size="7.8" fill="#6C7A88">建连风暴时它就是瓶颈</text>
+  <rect x="636" y="352" width="306" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="650" y="374" font-size="9.6" fill="#22303C" font-weight="700">SSL_pending() &gt; 0 → pending_list</text>
+  <text x="650" y="394" font-size="8.2" fill="#495057">密文已进 OpenSSL 缓冲、内核不再可读</text>
+  <text x="650" y="412" font-size="8.2" fill="#495057">beforeSleep 扫一遍补一次读</text>
+  <text x="650" y="432" font-size="8.0" fill="#B03A2E">否则这批数据会卡到下一次事件</text>
+  <path d="M616 138 L632 138" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M616 254 L632 240" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M616 276 L632 396" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar3)"/>
+  <rect x="40" y="472" width="902" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="487" font-size="10.5" fill="#D9822B" font-weight="700">集群总线：协议本身无认证，靠 tls-cluster 兜</text>
+  <text x="56" y="502" font-size="8.4" fill="#495057">cluster-bus-port-protected-mode 默认 yes：集群模式下没开 tls-cluster，启动直接失败</text>
+  <text x="56" y="522" font-size="7.8" fill="#B03A2E">报错原文：cluster-bus-port-protected-mode is enabled but tls-cluster is disabled, which leaves the cluster bus port ... unauthenticated</text>
+  <text x="56" y="544" font-size="8.4" fill="#495057">运行期：CONFIG SET tls-cluster no 被拒，除非同一条命令里带上 cluster-bus-port-protected-mode no</text>
+  <text x="56" y="564" font-size="8.4" fill="#495057">原因：CONFIG SET 先跑完所有 setter 再统一 apply，两个开关一起关才算一个完整意愿</text>
+  <text x="56" y="586" font-size="8.4" fill="#3C6E9F">prev_tls_cluster：值没真变就不重建 SSL_CTX、不通知模块，避免回滚路径白跑</text>
+  <text x="56" y="606" font-size="8.2" fill="#495057">拒绝连接的时机在握手之前：maxclients 已满时写不出 -ERR，客户端只看到连接被重置</text>
+</svg>

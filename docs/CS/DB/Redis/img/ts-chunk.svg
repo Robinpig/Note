@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1115" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1132" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="660" fill="#FCFBF6"/>
+  <rect width="1000" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TimeSeries 的 chunk 布局与保留期</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">单块默认 4096 字节（填满一页），未压缩每样本 16 字节；保留期只在读取时过滤</text>
+  <rect x="45" y="90" width="150" height="80" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="120.0" y="134.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">series</text>
+  <text x="120.0" y="151.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">labels + rules</text>
+  <rect x="235" y="90" width="160" height="80" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="315.0" y="134.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">chunks dict</text>
+  <text x="315.0" y="151.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">按起始 ts 索引</text>
+  <rect x="435" y="90" width="110" height="80" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="134.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">chunk 1</text>
+  <rect x="555" y="90" width="110" height="80" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="610.0" y="134.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">chunk 2</text>
+  <rect x="675" y="90" width="110" height="80" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="134.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">chunk 3</text>
+  <path d="M197 130 L231 130" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M397 130 L431 130" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M547 130 L551 130" fill="none" stroke="#6C7A88" stroke-width="1.2" marker-end="url(#ar)"/>
+  <path d="M667 130 L671 130" fill="none" stroke="#6C7A88" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="810" y="118" font-size="10.5" fill="#495057">4096 B ÷ 16 B</text>
+  <text x="810" y="138" font-size="10.5" fill="#495057">≈ 255 样本/块</text>
+  <rect x="45" y="200" width="910" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="55" y="215" font-size="10.5" fill="#D9822B" font-weight="700">chunk 内部</text>
+  <rect x="62" y="232" width="108" height="52" rx="9" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="116.0" y="262.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Chunk 头</text>
+  <rect x="186" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="207" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="207" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="232" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="253" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="253" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="278" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="299" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="299" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="324" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="345" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="345" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="370" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="391" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="391" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="416" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="437" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="437" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="462" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="483" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="483" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <rect x="508" y="232" width="42" height="52" rx="9" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="529" y="254" font-size="8.4" fill="#6C7A88" text-anchor="middle">ts</text>
+  <text x="529" y="272" font-size="8.4" fill="#6C7A88" text-anchor="middle">val</text>
+  <text x="570" y="262" font-size="16" fill="#6C7A88">…</text>
+  <text x="600" y="246" font-size="9.6" fill="#495057">每个 Sample = timestamp + double = 16 B</text>
+  <text x="600" y="266" font-size="9.6" fill="#495057">chunkSizeBytes 默认 4096，写满再开新块</text>
+  <text x="600" y="286" font-size="9.6" fill="#6C7A88">新块按起始时间戳登记进 dict</text>
+  <rect x="45" y="372" width="450" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="55" y="387" font-size="10.5" fill="#D9822B" font-weight="700">压缩块（Gorilla，ENCODING COMPRESSED）</text>
+  <rect x="62" y="400" width="416" height="26" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="72" y="417" font-size="9.4" fill="#495057">timestamp 位流：delta-of-delta，变长编码</text>
+  <rect x="62" y="434" width="416" height="26" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="72" y="451" font-size="9.4" fill="#495057">value 位流：与前值 XOR，前导零/尾零长度 + 有效位</text>
+  <text x="62" y="486" font-size="9.6" fill="#495057">解压粒度是整块，不是单样本 → 随机读要先展开整块</text>
+  <text x="62" y="505" font-size="9.6" fill="#6C7A88">省下的内存换的是随机读的 CPU</text>
+  <rect x="515" y="372" width="440" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="525" y="387" font-size="10.5" fill="#D9822B" font-weight="700">规则支路与保留窗口</text>
+  <rect x="533" y="396" width="84" height="34" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="575.0" y="417.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">src</text>
+  <path d="M621 413 L671 413" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="675" y="396" width="84" height="34" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="717.0" y="417.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">dst</text>
+  <text x="770" y="408" font-size="9.4" fill="#495057">写入即更新桶</text>
+  <text x="770" y="424" font-size="9.2" fill="#6C7A88">alignTimestamp 定边界</text>
+  <rect x="533" y="456" width="150" height="22" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6"/>
+  <text x="541" y="471" font-size="9.2" fill="#B03A2E">窗口外：读时跳过</text>
+  <rect x="689" y="456" width="246" height="22" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6"/>
+  <text x="697" y="471" font-size="9.2" fill="#3C6E9F">保留窗口 = lastTimestamp − retention</text>
+  <text x="533" y="500" font-size="9.4" fill="#495057">跳过条数从 totalSamples 里扣掉，样本本身可能还在</text>
+  <text x="45" y="566" font-size="10.4" fill="#22303C">结论：RETENTION 不是内存回收承诺；容量规划要看 chunk 是否被整块丢弃或重建 key。</text>
+  <text x="45" y="590" font-size="10.4" fill="#6C7A88">TS.INFO 的 memoryUsage 还含标签索引摊销，多个 key 相加会大于 INFO memory 的增量。</text>
+</svg>

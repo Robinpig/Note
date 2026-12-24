@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="792" viewBox="0 0 940 792" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="792" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="792" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="792" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting · 3.3.6 只有这七个子模块</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">上一版截图里的 etcd3 / grizzly / http / mina / p2p / redis 六项，在这一版目录里已经不存在</text>
+  <g filter="url(#rough)"><rect x="300" y="104" width="360" height="50" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="300" y="104" width="4" height="50" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="480.0" y="127.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">dubbo-remoting（父模块）</text>
+  <text x="480.0" y="143.5" font-size="10.5" fill="#7A7264" text-anchor="middle">只做聚合，没有自己的源码</text>
+  <g filter="url(#rough)"><rect x="190" y="178" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="178" width="5" height="58" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="212" y="202" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-api</text>
+  <text x="212" y="221" font-size="10.5" fill="#7A7264" text-anchor="start">Endpoint / Channel / Client / RemotingServer + Exchange、Codec、Transport 抽象</text>
+  <g filter="url(#rough)"><line x1="480" y1="178" x2="480" y2="160" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="474,166 486,166 480,158" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="190" y="248" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="248" width="5" height="58" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="212" y="272" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-netty4</text>
+  <text x="212" y="291" font-size="10.5" fill="#7A7264" text-anchor="start">netty4 与 netty 两个扩展名都指向这里的 NettyTransporter，是默认传输</text>
+  <g filter="url(#rough)"><rect x="190" y="318" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="318" width="5" height="58" rx="2" fill="#7A7264" stroke="none"/></g>
+  <text x="212" y="342" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-netty</text>
+  <text x="212" y="361" font-size="10.5" fill="#7A7264" text-anchor="start">netty3 扩展名，独立的老 Netty 传输实现（NettyServer / NettyClient）</text>
+  <g filter="url(#rough)"><rect x="190" y="388" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="388" width="5" height="58" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="212" y="412" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-http12</text>
+  <text x="212" y="431" font-size="10.5" fill="#7A7264" text-anchor="start">HTTP/1.1 与 HTTP/2 的编解码与连接管理，Triple 的底座</text>
+  <g filter="url(#rough)"><rect x="190" y="458" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="458" width="5" height="58" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="212" y="482" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-http3</text>
+  <text x="212" y="501" font-size="10.5" fill="#7A7264" text-anchor="start">HTTP/3 传输（NettyHttp3Server / NettyHttp3FrameCodec）</text>
+  <g filter="url(#rough)"><rect x="190" y="528" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="528" width="5" height="58" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="212" y="552" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-websocket</text>
+  <text x="212" y="571" font-size="10.5" fill="#7A7264" text-anchor="start">WebSocket 传输（WebSocketFrameCodec / WebSocketTransportListener）</text>
+  <g filter="url(#rough)"><rect x="190" y="598" width="580" height="58" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="190" y="598" width="5" height="58" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="212" y="622" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">dubbo-remoting-zookeeper-curator5</text>
+  <text x="212" y="641" font-size="10.5" fill="#7A7264" text-anchor="start">Curator 5 的 ZK 客户端封装，供注册中心与配置中心复用</text>
+  <g filter="url(#rough)"><rect x="30" y="668" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="668" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="696" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="718" font-size="11.5" fill="#4A4640" text-anchor="start">读法：api 是抽象，netty4 是默认落地，http12 / http3 / websocket 是另外三种连接形态，curator5 只是 ZK 客户端封装。</text>
+  <text x="52" y="740" font-size="11.5" fill="#4A4640" text-anchor="start">边界：Transporter 的扩展名是 netty 与 netty4（都指向 NettyTransporter），另有 netty3 走老 Netty；没有 mina。</text>
+  <text x="52" y="762" font-size="11.5" fill="#4A4640" text-anchor="start">打假：remoting 层不负责「调哪个方法」，它只负责把字节变回 Invocation；Dispatch 与 Filter 都在更上层。</text>
+</svg>

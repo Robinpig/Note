@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="321" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="139" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="520" fill="#FCFBF6"/>
+  <rect width="1000" height="520" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">统计是三张表，采样是一个固定预算</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ANALYZE 不看表的百分比，只按 300 × target 抽一个固定行数，再一次扫描喂给所有列</text>
+
+  <rect x="60" y="92" width="280" height="82" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="114" font-size="10" font-weight="700" fill="#22303C">① 物理规模 · pg_class</text>
+  <text x="76" y="136" font-size="9" fill="#495057">relpages / reltuples / allvisfrac</text>
+  <text x="76" y="154" font-size="9" fill="#A2512B">失效：大批导入后没 ANALYZE，</text>
+  <text x="76" y="168" font-size="9" fill="#A2512B">行数还停在旧值</text>
+
+  <rect x="360" y="92" width="280" height="82" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="376" y="114" font-size="10" font-weight="700" fill="#22303C">② 列级分布 · pg_statistic</text>
+  <text x="376" y="136" font-size="9" fill="#495057">MCV / 直方图 / n_distinct / correlation</text>
+  <text x="376" y="154" font-size="9" fill="#A2512B">失效：分布漂移，或列间相关</text>
+  <text x="376" y="168" font-size="9" fill="#6C7A88">每列最多五组，用 stakind1..5 标类型</text>
+
+  <rect x="660" y="92" width="280" height="82" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="676" y="114" font-size="10" font-weight="700" fill="#22303C">③ 扩展统计 · pg_statistic_ext</text>
+  <text x="676" y="136" font-size="9" fill="#495057">多列 ndistinct / 函数依赖 / 多列 MCV</text>
+  <text x="676" y="154" font-size="9" fill="#A2512B">失效：建了但没 ANALYZE，</text>
+  <text x="676" y="168" font-size="9" fill="#A2512B">pg_statistic_ext_data 是空的</text>
+
+  <text x="60" y="204" font-size="10" font-weight="700" fill="#6C7A88">ANALYZE 的采样流水线</text>
+
+  <rect x="60" y="216" width="240" height="86" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="238" font-size="9.8" font-weight="700" fill="#A2512B">预算：minrows = 300 × target</text>
+  <text x="76" y="260" font-size="9" fill="#495057">target 默认 100 → 抽 30000 行</text>
+  <text x="76" y="278" font-size="9" fill="#495057">调到 1000 → 抽 30 万行</text>
+  <text x="76" y="296" font-size="9" fill="#6C7A88">多列与扩展对象取最大值</text>
+
+  <path d="M304 259 L330 259" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="334" y="216" width="266" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="350" y="238" font-size="9.8" font-weight="700" fill="#22303C">按块随机 + 蓄水池抽样</text>
+  <text x="350" y="260" font-size="9" fill="#495057">先随机挑数据块，再对块内元组做</text>
+  <text x="350" y="278" font-size="9" fill="#495057">Vitter 蓄水池，一次扫描只攒一遍</text>
+  <text x="350" y="296" font-size="9" fill="#3C6E9F">列越多越划算：元组只进一次池</text>
+
+  <path d="M604 259 L630 259" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="634" y="216" width="306" height="86" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="650" y="238" font-size="9.8" font-weight="700" fill="#22303C">按列类型分派统计函数</text>
+  <text x="650" y="260" font-size="9" fill="#495057">有 btree 比较 → compute_scalar_stats</text>
+  <text x="650" y="278" font-size="9" fill="#495057">可 hash → compute_distinct_stats</text>
+  <text x="650" y="296" font-size="9" fill="#A2512B">都没有 → 只算 null 比例，没有直方图</text>
+
+  <line x1="60" y1="330" x2="950" y2="330" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+
+  <text x="60" y="356" font-size="10" font-weight="700" fill="#6C7A88">同一批样本，三种产出</text>
+  <rect x="60" y="368" width="280" height="66" rx="8" fill="#EAF2F8" stroke="#8A97A4" stroke-width="1.4"/>
+  <text x="76" y="390" font-size="9.5" fill="#22303C">MCV（stakind 1）</text>
+  <text x="76" y="410" font-size="9" fill="#6C7A88">最常见值 + 频率；等值查询命中即用</text>
+  <text x="76" y="426" font-size="9" fill="#6C7A88">产自 compute_scalar_stats</text>
+
+  <rect x="360" y="368" width="280" height="66" rx="8" fill="#EAF2F8" stroke="#8A97A4" stroke-width="1.4"/>
+  <text x="376" y="390" font-size="9.5" fill="#22303C">直方图（stakind 2）</text>
+  <text x="376" y="410" font-size="9" fill="#6C7A88">等频分桶的桶边界；范围查询插值用</text>
+  <text x="376" y="426" font-size="9" fill="#A2512B">只有 scalar 分支才产出</text>
+
+  <rect x="660" y="368" width="280" height="66" rx="8" fill="#EAF2F8" stroke="#8A97A4" stroke-width="1.4"/>
+  <text x="676" y="390" font-size="9.5" fill="#22303C">correlation（stakind 3）</text>
+  <text x="676" y="410" font-size="9" fill="#6C7A88">物理顺序与逻辑顺序的相关系数</text>
+  <text x="676" y="426" font-size="9" fill="#6C7A88">代价模型用它插值随机 IO 与顺序 IO</text>
+
+  <rect x="60" y="452" width="880" height="52" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="76" y="474" font-size="9.8" fill="#A2512B">表比预算小就全表扫，所以小表的估算总比大表准；表越大，越依赖 autovacuum 及时触发 ANALYZE（默认 50 行 + 10%）</text>
+  <text x="76" y="494" font-size="9.5" fill="#495057">自定义类型忘了定义 btree opclass，范围查询就只能吃默认选择率——这是"统计看着有、估算还是错"的常见来源</text>
+</svg>

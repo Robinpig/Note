@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="420" viewBox="0 0 980 420" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="33" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="420" fill="#FCFBF6"/>
+  <rect width="980" height="420" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">一条 WAL 记录的四个位置，三个 LSN</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">LSN 随记录沿管道前进而变大；提交只等最后一步，所以中间位置能“看见未来”</text>
+
+  <rect x="48" y="106" width="188" height="92" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="142" y="134" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">XLogInsert</text>
+  <text x="142" y="156" font-size="10" fill="#6C7A88" text-anchor="middle">组装记录：头 + 数据 + 页镜像</text>
+  <text x="142" y="180" font-size="10" fill="#6C7A88" text-anchor="middle">分配的位置序列永久递增</text>
+
+  <rect x="278" y="106" width="188" height="92" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="372" y="134" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">WAL buffer</text>
+  <text x="372" y="156" font-size="10" fill="#6C7A88" text-anchor="middle">8 KB 页组成的环</text>
+  <text x="372" y="180" font-size="10" fill="#6C7A88" text-anchor="middle">环满时由插入者自己写出</text>
+
+  <rect x="508" y="106" width="188" height="92" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="602" y="134" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">write()</text>
+  <text x="602" y="156" font-size="10" fill="#6C7A88" text-anchor="middle">进内核页缓存</text>
+  <text x="602" y="180" font-size="10" fill="#6C7A88" text-anchor="middle">掉电仍可能丢</text>
+
+  <rect x="738" y="106" width="188" height="92" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="832" y="134" font-size="13.5" font-weight="700" fill="#22303C" text-anchor="middle">fsync()</text>
+  <text x="832" y="156" font-size="10" fill="#6C7A88" text-anchor="middle">落到盘上才算提交完成</text>
+  <text x="832" y="180" font-size="10" fill="#6C7A88" text-anchor="middle">组提交在这里合并多事务</text>
+
+  <path d="M238 152 L270 152" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M468 152 L500 152" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M698 152 L730 152" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="88" y="228" width="110" height="54" rx="8" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143" y="248" font-size="9.5" fill="#6C7A88" text-anchor="middle">insert LSN</text>
+  <text x="143" y="268" font-size="10.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">wal_insert_lsn()</text>
+  <path d="M142 200 L142 224" fill="none" stroke="#8A97A4" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <path d="M143 200 L372 200 L372 224" fill="none" stroke="#8A97A4" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+  <rect x="548" y="228" width="110" height="54" rx="8" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="603" y="248" font-size="9.5" fill="#6C7A88" text-anchor="middle">write LSN</text>
+  <text x="603" y="268" font-size="10.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">wal_lsn()</text>
+  <path d="M602 200 L602 224" fill="none" stroke="#8A97A4" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+  <rect x="778" y="228" width="110" height="54" rx="8" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="833" y="248" font-size="9.5" fill="#6C7A88" text-anchor="middle">flush LSN</text>
+  <text x="833" y="268" font-size="10.5" font-weight="700" fill="#3C6E9F" text-anchor="middle">wal_flush_lsn()</text>
+  <path d="M832 200 L832 224" fill="none" stroke="#8A97A4" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+  <line x1="48" y1="312" x2="926" y2="312" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <text x="48" y="336" font-size="11" font-weight="700" fill="#22303C">读法</text>
+  <text x="88" y="336" font-size="11" fill="#495057">insert ≥ write ≥ flush 恒成立；三者不等说明还有记录在缓冲里没落地</text>
+  <text x="88" y="358" font-size="11" fill="#495057">提交只等 flush；实测单客户端 fsync / 提交 = 1.00，吞吐钉在 1 / 单次 fsync 耗时上</text>
+  <text x="88" y="380" font-size="11" fill="#495057">WAL 段切换、跨页续写都会让 LSN 出现空洞，所以“差值”不等于记录长度</text>
+</svg>

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Undertow 的 Servlet 支持不是"内核里长出来的 Servlet 容器"，而是**架在 core 之上的一个 handler 部署器**：`undertow-servlet` 模块把一个 Servlet 应用编译成一棵普通 `HttpHandler` 树，交给 core 的 NIO 服务去跑。整个模块对 core 唯一的"逆向依赖"只有一个接口 —— `io.undertow.server.HttpHandler`，而它对外的出口也只有一个类：**`ServletInitialHandler` 同时实现 `HttpHandler` 与 `ServletDispatcher`**（`undertow-servlet-2.3.26.Final/io/undertow/servlet/handlers/ServletInitialHandler.java:80`）。看懂这个类，就看懂了 Undertow 的 Servlet 层。
+Undertow 的 Servlet 支持不是"内核里长出来的 Servlet 容器"，而是**架在 core 之上的一个 handler 部署器**：`undertow-servlet` 模块把一个 Servlet 应用编译成一棵普通 `HttpHandler` 树，交给 core 的 NIO 服务去跑。整个模块对 core 唯一的"逆向依赖"只有一个接口 —— `io.undertow.server.HttpHandler`，而它对外的出口也只有一个类：**`ServletInitialHandler` 同时实现 `HttpHandler` 与 `ServletDispatcher`**（`undertow-servlet-2.3.27.Final/io/undertow/servlet/handlers/ServletInitialHandler.java:80`）。看懂这个类，就看懂了 Undertow 的 Servlet 层。
 
 三方对照，一句话各表：Tomcat 的 Catalina 把 Servlet 规范做成了一套容器/生命周期对象树（`Engine → Host → Context → Wrapper`，见 [Tomcat 容器模型](/docs/CS/Framework/Tomcat/Container.md)），Servlet 语义与容器实现是同义词；Jetty 把 Jakarta EE 层做成按版本号切换的独立模块（`ee10 / ee9 / ee8`），规范实现与内核之间有明确的多版本边界（见 [Jetty EE 层](/docs/CS/Framework/Jetty/EeLayer.md)）；Undertow 则是**单层薄封装**，规范语义全部收敛到 `spec/` 包里的 `HttpServletRequestImpl` / `HttpServletResponseImpl` 等 facade，容器语义仍是 core 的 `HttpServerExchange`。Servlet 规范本身的能力面见 [Servlet](/docs/CS/Java/JDK/Servlet.md)。
 
@@ -10,11 +10,11 @@ Undertow 的 Servlet 支持不是"内核里长出来的 Servlet 容器"，而是
 
 > [!WARNING]
 >
-> 本库以 **`undertow-servlet` 2.3.26.Final + `undertow-core` 2.4.4.Final** 为准。两条版本线**不同步**：Maven Central 上 `io.undertow:undertow-servlet` 从未发布过 2.4.x；更早的 `undertow-servlet-jakarta` 线停在 2.2.20.Final。
+> 本库以 **`undertow-servlet` 2.3.27.Final + `undertow-core` 2.4.4.Final** 为准。两条版本线**不同步**：Maven Central 上 `io.undertow:undertow-servlet` 从未发布过 2.4.x；更早的 `undertow-servlet-jakarta` 线停在 2.2.20.Final。
 
 实际影响有三个：
 
-1. core 2.4.x 新增/改动的 handler、session、security 类可能被 servlet 2.3.26 引用，但**反过来不成立** —— 在 core 里看到的能力（例如 `server/handlers/` 下的新 handler）不能假定 servlet 部署链会自动带上。
+1. core 2.4.x 新增/改动的 handler、session、security 类可能被 servlet 2.3.27 引用，但**反过来不成立** —— 在 core 里看到的能力（例如 `server/handlers/` 下的新 handler）不能假定 servlet 部署链会自动带上。
 2. 会话与安全**接口在 core、实现在两侧都有**（见下文两节），跨模块找符号时要先确认你在读哪个 jar。
 3. 网上大量教程基于 1.x 的 `undertow-servlet-jakarta` 之前版本，API 与类名差异极大；本篇所有行号只对上述两个版本有效。
 
@@ -235,7 +235,7 @@ Spring Boot 侧不做任何 Undertow 内部改造：它的 factory 只是构造�
 - **filter 顺序莫名变化**：Undertow 的顺序在 `deploy()` 就固化成 `Map<DispatcherType, List<ManagedFilter>>`，运行时 `ServletContext.addFilter` 之后**已生成的 chain 不会自动重排**；需要改 mapping 就重建部署，或确认你的 `ServletPathMatches` 是否触发了重建守卫（`:124`）。
 - **安全对 forward 不生效被当成漏洞**：这是规范行为，`:228`/`:232` 的 `DispatcherTypePredicate.REQUEST` 明确限定；靠 forward 暴露受保护资源不是绕过，资源本身映射到 forward 目标时才是风险。
 - **指望 `SessionPersistenceManager` 做会话共享**：它是开发模式重启续命的（`SessionRestoringHandler.java:44` 注释），生产要换 core 的 `SessionManager` 实现。
-- **按 core 的类名去 servlet jar 里找符号**：版本线不同步（core 2.4.4 / servlet 2.3.26），找不到先确认是哪个 artifact，而不是断定"API 已删"。
+- **按 core 的类名去 servlet jar 里找符号**：版本线不同步（core 2.4.4 / servlet 2.3.27），找不到先确认是哪个 artifact，而不是断定"API 已删"。
 - **以为 `setHandler(root)` 之外还需要 core 侧的 `PathHandler`**：`ServletInitialHandler` 用的是 `exchange.getRelativePath()`（`handlers/ServletInitialHandler.java:139`），也就是**已经吃掉 `deployment.getContextPath()` 之后**的路径；再套一层 `PathHandler` 会把前缀剥两次，表现为"所有映射都 404"。多应用共用一个 listener 时要用 core 的 `Handlers.path()` 在 `addDeployment` 之前分流，或者干脆每个应用一个 context path 交给 `ServletPathMatches`。
 - **忽略非法路径段的短路**：`handleRequest` 第一行就 `Paths.isForbidden(path)`（`:141-144`，`handlers/Paths.java`）直接 404，不写任何响应体。含编码后的 `..`、NUL 等的路径在这里就死了，因此在 filter 里看不到这类请求，日志排查时容易误判成"没进应用"。
 - **静态资源也想要非阻塞读**：`DefaultServlet` 走的是 core 的资源 handler + 阻塞 exchange，同样会被 `:176` 派发到 worker。要真正把静态资源留在 IO 线程，应该在 Servlet 层**外面**用 core 的 `ResourceHandler` 拼 `PredicateHandler`，而不是调 servlet 的参数。

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1057" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1074" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">布隆过滤器：k 个哈希落到一排位上，靠“有没有 0”给出两种答案</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">假阳性可以接受，假阴性不可接受——这条不对称决定了它能用在哪</text>
+  <rect x="40" y="88" width="900" height="236" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">插入与查询走同一套哈希</text>
+  <rect x="56" y="120" width="150" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="138.4" font-size="7.8" fill="#495057" text-anchor="middle">hash1(item)</text>
+  <rect x="56" y="166" width="150" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="184.4" font-size="7.8" fill="#495057" text-anchor="middle">hash2(item)</text>
+  <rect x="56" y="212" width="150" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="230.4" font-size="7.8" fill="#495057" text-anchor="middle">hash3(item)</text>
+  <rect x="300" y="120" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="329.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="366" y="120" width="58" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="395.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">1</text>
+  <rect x="432" y="120" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="461.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="498" y="120" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="527.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="564" y="120" width="58" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="593.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">1</text>
+  <rect x="630" y="120" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="659.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="696" y="120" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="725.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="762" y="120" width="58" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="791.0" y="138.4" font-size="8.0" fill="#495057" text-anchor="middle">1</text>
+  <rect x="300" y="166" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="329.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="366" y="166" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="395.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="432" y="166" width="58" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="461.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">1</text>
+  <rect x="498" y="166" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="527.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="564" y="166" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="593.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="630" y="166" width="58" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="659.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">1</text>
+  <rect x="696" y="166" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="725.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <rect x="762" y="166" width="58" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="791.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">0</text>
+  <text x="300" y="214" font-size="7.8" fill="#495057">位数组 m bit：插入时把 k 个位置全置 1</text>
+  <text x="300" y="236" font-size="7.8" fill="#D9822B">红格是被别的元素“顺带”点亮的——这就是误判的来源</text>
+  <text x="300" y="262" font-size="7.8" fill="#22303C" font-weight="700">k 个位置全为 1 → 可能存在；只要有一个 0 → 一定不存在</text>
+  <text x="300" y="288" font-size="7.8" fill="#B03A2E">删除不可能：清掉一个 1，会连带抹掉别人共享的位，制造假阴性</text>
+  <rect x="40" y="344" width="440" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="359" font-size="10.5" fill="#D9822B" font-weight="700">三个量定一个过滤器</text>
+  <rect x="56" y="372" width="408" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="388.4" font-size="7.6" fill="#495057" text-anchor="middle">m/n：每个元素摊多少位（10 bit ≈ 1% 误判）</text>
+  <rect x="56" y="406" width="408" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="422.4" font-size="7.6" fill="#495057" text-anchor="middle">k = (m/n) · ln2：最优哈希个数</text>
+  <rect x="56" y="440" width="408" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="456.4" font-size="7.6" fill="#495057" text-anchor="middle">n：预期元素数，决定 capacity 参数</text>
+  <text x="56" y="484" font-size="7.6" fill="#D9822B">capacity 估小了不是“挤一挤”，要么扩容叠层、要么写入报错</text>
+  <rect x="500" y="344" width="440" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="359" font-size="10.5" fill="#D9822B" font-weight="700">扩容会悄悄抬高误判率</text>
+  <rect x="516" y="372" width="408" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="388.4" font-size="7.6" fill="#495057" text-anchor="middle">第 1 层满了 → 新建 2 倍容量的第 2 层</text>
+  <rect x="516" y="406" width="408" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="422.4" font-size="7.6" fill="#495057" text-anchor="middle">查询要逐层都查一遍</text>
+  <rect x="516" y="440" width="408" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="456.4" font-size="7.6" fill="#495057" text-anchor="middle">每层都有误判，叠起来高于设定值</text>
+  <text x="516" y="484" font-size="7.6" fill="#495057">BF.INFO 的层数大于 1，就是初始容量估小的信号</text>
+  <rect x="40" y="522" width="900" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="537" font-size="10.5" fill="#D9822B" font-weight="700">它和相邻结构的区别</text>
+  <text x="56" y="550" font-size="7.8" fill="#495057">HyperLogLog 回答“有多少个”，布隆回答“在不在”；位图要求偏移可控且已知上界；SET 精确但最占空间。</text>
+  <text x="56" y="576" font-size="7.8" fill="#495057">需要删除就换 Cuckoo filter（CF.DEL）；需要计数就换 CMS；需要 Top-K 就换 TOPK。</text>
+  <text x="56" y="606" font-size="7.8" fill="#D9822B">最工程化的用法是缓存穿透防护：先判不存在，直接返回，不再打数据库。</text>
+  <text x="56" y="632" font-size="7.8" fill="#B03A2E">但要记住：主从切换丢掉的写入会让“一定不存在”变成错的——不可重建的数据不能只靠它。</text>
+</svg>

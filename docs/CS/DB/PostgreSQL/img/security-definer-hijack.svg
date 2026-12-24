@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="189" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="470" fill="#FCFBF6"/>
+  <rect width="1000" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">SECURITY DEFINER 换的是身份，不是解析规则</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">函数体里没写 schema 前缀的名字，仍按调用者的 search_path 解析——这才是提权入口</text>
+
+  <rect x="50" y="150" width="160" height="80" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="130" y="176" font-size="11.5" font-weight="700" fill="#22303C" text-anchor="middle">mallory</text>
+  <text x="130" y="196" font-size="9.5" fill="#6C7A88" text-anchor="middle">调用者（session_user）</text>
+  <text x="130" y="214" font-size="9.5" fill="#6C7A88" text-anchor="middle">对 sec2.audit_log 无权限</text>
+
+  <path d="M210 190 L246 190" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="228" y="180" font-size="9" fill="#6C7A88" text-anchor="middle">调用</text>
+
+  <rect x="256" y="126" width="290" height="128" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="276" y="150" font-size="11.5" font-weight="700" fill="#22303C">sec2.rotate_unsafe()</text>
+  <text x="276" y="170" font-size="9.5" fill="#495057">SECURITY DEFINER，owner = postgres</text>
+  <text x="276" y="192" font-size="9.5" fill="#3C6E9F">执行期 SetUserIdAndSecContext(owner)</text>
+  <text x="276" y="212" font-size="9.5" fill="#495057">函数体：INSERT INTO audit_log(…)</text>
+  <text x="276" y="234" font-size="9.5" fill="#A2512B">没有 schema 前缀 ← 漏洞在这一行</text>
+
+  <path d="M546 168 Q600 140 640 128" fill="none" stroke="#B03A2E" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M546 212 Q600 234 640 246" fill="none" stroke="#8A97A4" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <rect x="648" y="98" width="300" height="62" rx="9" fill="#F8E5E2" stroke="#B03A2E" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="666" y="120" font-size="10.5" font-weight="700" fill="#B03A2E">mallory.audit_log（落点）</text>
+  <text x="666" y="140" font-size="9.5" fill="#495057">调用者把它排在 search_path 最前</text>
+  <text x="666" y="155" font-size="9.5" fill="#B03A2E">结果：rotated by mallory 写进了这里</text>
+
+  <rect x="648" y="216" width="300" height="62" rx="9" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="666" y="238" font-size="10.5" font-weight="700" fill="#6C7A88">sec2.audit_log（本该写这里）</text>
+  <text x="666" y="258" font-size="9.5" fill="#6C7A88">一次都没被碰到</text>
+  <text x="666" y="273" font-size="9.5" fill="#6C7A88">特权身份把数据写到了攻击者的表</text>
+
+  <rect x="256" y="276" width="692" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="274" y="298" font-size="10.5" font-weight="700" fill="#22303C">修法：把解析规则钉死，而不是靠“名字写对”</text>
+  <text x="274" y="318" font-size="9.5" fill="#3C6E9F">SECURITY DEFINER SET search_path = sec2, pg_temp（pg_temp 放最后，避免临时表遮蔽）</text>
+  <text x="560" y="318" font-size="9.5" fill="#6C7A88">+ 函数体内全带 schema 前缀，双保险</text>
+
+  <text x="50" y="366" font-size="10.5" font-weight="700" fill="#6C7A88">两种语言的解析时机不同，所以“SQL 函数更安全”是错觉</text>
+  <text x="50" y="390" font-size="10" fill="#495057">plpgsql：函数体到运行时才解析 → 劫持发生在调用那一刻，漏洞成立</text>
+  <text x="50" y="412" font-size="10" fill="#495057">LANGUAGE sql：函数体在创建时就解析 → 上面的 INSERT 在 owner 的 search_path 下找不到表，CREATE FUNCTION 直接失败</text>
+  <text x="50" y="440" font-size="10" fill="#6C7A88">它只是把劫持时机从“调用时”挪到“定义时”；定义时的 search_path 同样可能被污染，所以 SET search_path 仍然必写</text>
+</svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="610" viewBox="0 0 980 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="919" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="936" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="610" fill="#FCFBF6"/>
+  <rect width="980" height="610" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">过期有三条路径，一次删除、一次传播</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">被动过期在访问时判，主动过期按 hz 采样，成员级过期按元素配额扫</text>
+  <rect x="40" y="86" width="292" height="210" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="110" font-size="11.5" fill="#22303C" font-weight="700">① 被动：访问时 expireIfNeeded</text>
+  <rect x="56" y="124" width="108" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="110.0" y="138.4" font-size="8.8" fill="#495057" text-anchor="middle">KEY_VALID</text>
+  <text x="174" y="139" font-size="9.2" fill="#495057">没过期 / 无 TTL</text>
+  <rect x="56" y="164" width="108" height="22" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="110.0" y="178.4" font-size="8.8" fill="#495057" text-anchor="middle">KEY_EXPIRED</text>
+  <text x="174" y="179" font-size="9.2" fill="#495057">逻辑过期但不删</text>
+  <rect x="56" y="204" width="108" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="110.0" y="218.4" font-size="8.8" fill="#495057" text-anchor="middle">KEY_DELETED</text>
+  <text x="174" y="219" font-size="9.2" fill="#495057">这次删掉了</text>
+  <rect x="56" y="244" width="108" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="110.0" y="258.4" font-size="8.8" fill="#495057" text-anchor="middle">KEY_TRIMMED</text>
+  <text x="174" y="259" font-size="9.2" fill="#495057">槽迁移中被裁</text>
+  <text x="56" y="288" font-size="8.8" fill="#B03A2E">副本 / CLIENT_MASTER 一律回 KEY_VALID</text>
+  <rect x="352" y="86" width="292" height="210" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="368" y="110" font-size="11.5" fill="#22303C" font-weight="700">② 主动：activeExpireCycle</text>
+  <text x="368" y="132" font-size="9" fill="#495057">慢周期：serverCron，hz=10，≤25% CPU</text>
+  <text x="368" y="150" font-size="9" fill="#495057">快周期：beforeSleep，≤1000μs</text>
+  <text x="368" y="168" font-size="9" fill="#495057">每轮抽 20 个带 TTL 的 key</text>
+  <text x="368" y="186" font-size="9" fill="#495057">过期率 &gt;10% 继续抽，否则收手</text>
+  <text x="368" y="210" font-size="9" fill="#6C7A88">两道前置过滤：</text>
+  <text x="368" y="228" font-size="8.8" fill="#495057">· 桶填充 &lt;1% 的字典跳过（等缩容）</text>
+  <text x="368" y="246" font-size="8.8" fill="#495057">· 槽不可访问（迁移中）跳过</text>
+  <text x="368" y="278" font-size="8.8" fill="#D9822B">effort 1–10 放大基线参数</text>
+  <rect x="664" y="86" width="276" height="210" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="680" y="110" font-size="11.5" fill="#22303C" font-weight="700">③ 成员级：subexpires</text>
+  <text x="680" y="132" font-size="9" fill="#495057">hash field / set member 各自带 TTL</text>
+  <text x="680" y="150" font-size="8.8" fill="#495057">只装“有成员带 TTL 的键”（ebuckets）</text>
+  <text x="680" y="172" font-size="8.8" fill="#495057">LISTPACK_EX：按 TTL 升序，过期即前缀</text>
+  <text x="680" y="190" font-size="8.8" fill="#495057">hashtable 侧：私有 ebuckets</text>
+  <text x="680" y="214" font-size="8.8" fill="#D9822B">配额：10000 元素/秒 × effort</text>
+  <text x="680" y="238" font-size="8.8" fill="#495057">100 万成员全带 TTL → 默认约 100 秒一圈</text>
+  <text x="680" y="266" font-size="8.8" fill="#6C7A88">读到过期成员靠被动路径兜底</text>
+  <path d="M186 300 L186 340" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M498 300 L498 340" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M802 300 L802 340" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="150" y="344" width="680" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="168" y="366" font-size="11" fill="#22303C" font-weight="700">deleteExpiredKeyAndPropagate(db, key)</text>
+  <text x="168" y="384" font-size="8.8" fill="#6C7A88">NOTIFY_EXPIRED（x）→ stat_expiredkeys++ → propagateDeletion 发 DEL / UNLINK</text>
+  <path d="M370 398 L370 430" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M610 398 L610 430" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="254" y="434" width="232" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="370" y="456" font-size="9.6" fill="#33414F" text-anchor="middle" font-weight="700">AOF（appendonly）</text>
+  <text x="370" y="472" font-size="8.6" fill="#6C7A88" text-anchor="middle">删除命令写入日志</text>
+  <rect x="494" y="434" width="232" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="610" y="456" font-size="9.6" fill="#33414F" text-anchor="middle" font-weight="700">副本</text>
+  <text x="610" y="472" font-size="8.6" fill="#6C7A88" text-anchor="middle">副本自己不删，等这条 DEL</text>
+  <rect x="40" y="500" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="515" font-size="10.5" fill="#D9822B" font-weight="700">三个容易误判的现象</text>
+  <text x="58" y="536" font-size="9.2" fill="#495057">· 副本 DBSIZE 偏大：主库删了但 DEL 还没到（或副本读到了逻辑过期 key）</text>
+  <text x="58" y="556" font-size="9.2" fill="#495057">· 内存不降：流量稀疏，全靠被动过期；看 expired_keys 与 expired_keys_active 的差距</text>
+  <text x="58" y="576" font-size="9.2" fill="#B03A2E">· EXPIRE … GT 静默返回 0：原键无 TTL 被当作无穷大；LT 则相反，永远成功</text>
+</svg>

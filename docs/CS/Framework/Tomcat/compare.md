@@ -12,6 +12,8 @@ Java 三大 Web 容器 Tomcat、Jetty、Undertow 的对比资料，绝大多数�
 
 > 本页版本基准在 2026-12-23 从 Maven Central metadata 与主构件字节码实测，源码片段取自同版本 sources jar。各子树专题页的基线标注可能早于本页，读具体机制时以各自页首为准；横向结论只对下列版本负责。
 
+这四种选择决定结构。另有两层代价只在迁移、压测和线上故障时才暴露，本页各用一章拆开：**内存与缓冲区归谁所有、什么时候归还**（图 4），以及**默认限额与 HTTP 合规边界**（图 5）——413、431、连接重置和请求走私的判定差异都在这一层。
+
 ## Version baseline
 
 先把版本说清楚。三家当前基线、并行维护线与模块发布节奏并不一样，只看「最新版本号」会直接踩坑。
@@ -241,6 +243,105 @@ if (exchange.isInIoThread() || executor != null) {
 
 背压的表达方式也随架构不同：Tomcat 在 Servlet 层用 `ReadListener` / `WriteListener`，Jetty 用 `Content.Source` / `Content.Sink` 的 pull 语义，Undertow 用 conduit 链与 exchange 的读写状态位。它们都在解决同一件事：**消费者没准备好时不要继续读、缓冲区满时不要继续写**；只是接口放在哪一层不同。
 
+## Memory and buffer ownership
+
+线程模型回答「谁在什么时候跑」，内存模型回答「这份请求状态放在哪、归谁所有、什么时候归还」。三家默认值刚好是三种哲学：Tomcat 把连接缓冲放在堆上，随连接生命周期持有，连接关闭才回池；Jetty 与 Undertow 默认优先直接内存，但 Jetty 用引用计数把 buffer 包成 `Content.Chunk`，Undertow 用 `PooledByteBuffer` 加完成监听器在 exchange 结束时统一归还。
+
+<div style="text-align: center;">
+
+![内存与缓冲区所有权](./img/compare-buffer-ownership-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">图 4. 内存与缓冲区所有权：上两排是默认缓冲与归还契约，底排是空闲 keep-alive 连接的内存画像。</p>
+
+| 维度 | Tomcat 11.0.30 | Jetty 12.1.16 | Undertow 2.4.4 |
+| :-- | :-- | :-- | :-- |
+| 默认读写缓冲 | `appReadBufSize=8192`、`appWriteBufSize=8192`（`SocketProperties`） | 输入 `inputBufferSize=8192`，输出 `outputBufferSize=32768`；请求 / 响应头各 8192，最大响应头 16384（`HttpConfiguration`） | Builder 按堆分档：小于 64MB 用 512B 非直接；小于 128MB 用 1KB 直接；否则 16KB 减 20 字节的直接缓冲（`Undertow.Builder`） |
+| 堆内还是堆外 | **堆内**：`directBuffer=false`、`directSslBuffer=false` | **堆外**：`useInputDirectByteBuffers=true`、`useOutputDirectByteBuffers=true` | 默认堆外；只有极小堆才退回堆内 |
+| 所有权单位 | `SocketBufferHandler` 持读写两个 `ByteBuffer`，由 `NioChannel` 持有 | `HttpConnection._requestBuffer` 是 `RetainableByteBuffer`；交给应用的是 `Content.Chunk`，靠 `retain()` / `release()` 计数 | 每次读事件借一个 `PooledByteBuffer`；作为 attachment 挂在 `HttpServerExchange` 上，例如 `BUFFERED_REQUEST_DATA` |
+| 池与回收 | `SynchronizedStack<NioChannel>`；连接关闭时 `NioChannel` 回池，下次建连接直接复用 | `ArrayByteBufferPool`：4KB 线性分档，最高 64KB 档；堆 / 直各一组桶，默认预算各为 `maxMemory()/8` | `DefaultByteBufferPool(direct, bufferSize, -1, 4)`：每线程缓存 4 个，全局队列关闭 |
+| 空闲连接是否占缓冲 | **占**：channel 建立时读写缓冲一起分配，空闲 keep-alive 也持有约 16KB 堆 | 读完即 `releaseRequestBuffer()`；空闲连接不长期占请求缓冲，写响应时才取输出缓冲 | 读事件结束立即 `close()`；只有 pipelining 剩下 `extraBytes` 时才把 pooled buffer 留在连接上 |
+| 忘了归还的表现 | 交给 GC；池不收缩，`SynchronizedStack` 最多保留池上限个 `NioChannel` | 池的 `reserved` 不降、`ArrayByteBufferPool` 统计里 in-use 上升，可用泄漏检测定位 | `DirectMemory` 持续上涨；缺缓冲时直接再向 JVM 申请，不会报「池满」 |
+
+### Buffer source and default sizes
+
+Tomcat 的 `SocketProperties` 默认值决定了一条连接从建立起就占住 8KB 读缓冲 + 8KB 写缓冲，并且两个都是**堆内** `ByteBuffer`。TLS 场景也不改，`directSslBuffer` 默认 false。`NioEndpoint` 在 `setSocketOptions` 时从 `nioChannels`（一个 `SynchronizedStack<NioChannel>`）里取 `NioChannel`，取不到才新建一个 `NioChannel` + `SocketBufferHandler`。也就是说，Tomcat 的「缓冲」是连接通道的一部分，而不是按请求借还。
+
+Jetty 的 `HttpConfiguration` 默认就把输入 / 输出缓冲都指向直接内存，请求头 8KB、响应头 8KB、响应头最大 16KB、输出缓冲 32KB。输出缓冲的 32KB 是配置上限，不是每条空闲连接都预分配；真正的请求读取缓冲 `_requestBuffer` 是由 `HttpConnection` 按需获取的。
+
+Undertow 的缓冲大小不是常量，而是由 `Runtime.maxMemory()` 分档决定：堆小于 64MB 时选 512 字节非直接缓冲，小于 128MB 时选 1KB 直接缓冲，否则选 16KB 减 20 字节（这 20 字节是给协议头预留的空间）。默认 `directBuffers=true`，所以常规服务就是 16KB 直接缓冲。
+
+### Pool budget and release contract
+
+Tomcat 的池大小由 `bufferPool` 与 `bufferPoolSize` 决定。默认两者都是 -2：`SocketProperties.getActualBufferPool()` 只有在 `Runtime.maxMemory() > Integer.MAX_VALUE`（即堆大于 2GiB）时才按 `(maxMemory / 32) / (readBuf + writeBuf + overhead)` 计算池容量；堆不超过 2GiB 时直接返回 0，也就是**不池化**，连接关闭后 `NioChannel` 交给 GC。4GiB 堆对应约 8192 个 `NioChannel`（128MiB 预算除以 16KiB），8GiB 堆约 16384 个。池满后多出来的连接关闭即被回收，不会无限涨。
+
+Jetty 默认 `new ArrayByteBufferPool()`：按 4KB 步长线性分档，最高 64KB 一档，堆与直接内存各一份预算；`maxHeapMemory` / `maxDirectMemory` 传 0 时采用 `Runtime.maxMemory()/8` 的启发值。默认每桶数量不设上限（`maxBucketSize=Integer.MAX_VALUE`），靠总字节预算兜底。请求缓冲由 `HttpConnection.ensureRequestBuffer()` 按需取，解析完成或 buffer 耗尽后 `releaseRequestBuffer()` 归还；交给应用时用 `Content.Chunk.asChunk(buffer, false, _requestBuffer)` 包装并 `retain()`，应用消费完必须 `release()`。任何一个 `Chunk` 漏释放，都会让对应 buffer 回不了池、`reserved` 水位不降。
+
+Undertow 默认 `DefaultByteBufferPool(directBuffers, bufferSize, -1, 4)`。第三个参数 `maximumPoolSize=-1` 表示全局队列不可用，第四个 `threadLocalCacheSize=4` 表示每个线程缓存最多 4 个 buffer。`PooledByteBuffer.close()` 归还时先尝试放回线程本地缓存，缓存满或超过 `allocationDepth` 才走 `queueIfUnderMax()`；因为全局队列关闭，多余的 buffer 直接交给 `DirectByteBufferDeallocator.free` 释放。读循环在 `HttpReadListener.handleEventWithNoRunningRequest` 里每次读事件 `allocate()` 一个 `PooledByteBuffer`，解析完请求头且无剩余就 `finally` 中 `close()`；有 pipelining 剩余字节则作为 `extraBytes` 挂在连接上，等下一个请求消费。Servlet 层回推已读字节时，`Connectors.ungetRequestBytes` 把 buffer 挂到 exchange 的 `BUFFERED_REQUEST_DATA`，并注册 `ExchangeCompletionListener` 在 exchange 完成时统一关闭。
+
+### Who actually saves memory
+
+- **空闲 keep-alive 连接多，Jetty / Undertow 更省**。Tomcat 每个打开连接固定持有约 16KB 堆（8KB 读 + 8KB 写），默认 `maxConnections=8192` 时就是约 128MB 堆，且这部分不随请求是否活跃变化。Jetty 在请求读完后释放 `_requestBuffer`，Undertow 在每次读事件后归还 pooled buffer，空闲连接不压着大块缓冲。
+- **活跃请求并发高，Tomcat 的账最可预测**。固定 16KB/连接，乘以连接数就是上界；堆大小一到 `maxMemory()/32` 预算以上，池子稳定在固定容量，没有引用计数、没有跨 handler 的归还责任。
+- **Jetty 的内存成本在池预算与引用计数**。默认输入 / 输出都走直接内存，`maxMemory()/8` 是每类缓冲的默认池预算；真正要盯的是 `Content.Chunk` 的 `retain()` / `release()` 是否配对，以及异步处理里 Chunk 是否被长生命周期对象持有。
+- **Undertow 的内存成本更像线程缓存**。每线程最多 4 个 16KB 直接缓冲，约 64KB/线程；默认 16 个 IO 线程约 1MB，200 个 worker 线程约 12.8MB 常驻 direct 缓冲。线程数越多，这部分固定成本越高；同时 IO 线程上借还的 buffer 也来自同一套池。
+- **总结**：Tomcat 用堆换「每连接可预测」，Jetty 用池预算换「空闲不占地」，Undertow 用线程本地缓存换「读时借还」。没有全局赢家，只有你的连接画像更像哪一种。
+
+## Default limits and HTTP compliance
+
+迁移时最常见的三个症状——413、431、连接重置——通常不是业务代码问题，而是入口容器默认限额不同。更隐蔽的是 `Content-Length` / `Transfer-Encoding` 组合的判定差异，它决定前后端解析不一致时是否存在请求走私边界。
+
+<div style="text-align: center;">
+
+![默认限额与 HTTP 合规](./img/compare-limits-compliance-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">图 5. 默认限额与 HTTP 合规：同一种大请求，三家分别在哪一层拒绝；底部是排查顺序。</p>
+
+### Default limits at a glance
+
+| 限额 | Tomcat 11.0.30 | Jetty 12.1.16 | Undertow 2.4.4 |
+| :-- | :-- | :-- | :-- |
+| 请求头总字节 | `maxHttpHeaderSize=8192`；`maxHttpRequestHeaderSize` / `maxHttpResponseHeaderSize` 默认 -1，回落 8192 | `requestHeaderSize=8192`；`responseHeaderSize=8192`，`maxResponseHeaderSize=16384` | `MAX_HEADER_SIZE=1048576`（1 MiB） |
+| 请求头数量 | `maxHeaderCount=100`（`AbstractProtocol` 通过 `MimeHeaders.setLimit` 生效） | 无独立计数默认值，只受 8KB 总字节约束 | `MAX_HEADERS=200` |
+| 表单 / 查询参数 | `maxParameterCount=1000`；`maxPartCount=50`，`maxPartHeaderSize=512` | `FormFields` 默认 1000 个字段 | `MAX_PARAMETERS=1000`；`MAX_COOKIES=200` |
+| 表单体大小 | `maxPostSize=2 MiB`（只作用于容器自动解析的表单 POST） | `FormFields` 默认 200,000 字节（约 195KB） | 无单独表单上限，受 `MAX_ENTITY_SIZE` 约束 |
+| 通用请求体上限 | **无全局上限**；`maxSwallowSize=2 MiB` 只决定错误时吞掉多少未读 body | **无全局上限**；`SizeLimitHandler` 需显式挂载，超限返回 413 | `MAX_ENTITY_SIZE=2 MiB`；`MULTIPART_MAX_ENTITY_SIZE` 默认同为 2 MiB |
+| 空闲 / keep-alive 超时 | `connectionTimeout` 默认 60000ms（`server.xml` 模板常写 20000）；`keepAliveTimeout` 未设时回落 | `AbstractConnector._idleTimeout=30000ms` | `Undertow.Builder` 给 HTTP listener 设 `NO_REQUEST_TIMEOUT=60000ms`；`REQUEST_PARSE_TIMEOUT` 默认 -1（关闭） |
+| 队列与连接数 | `maxConnections=8192`、`acceptCount=100`、`maxKeepAliveRequests=100` | `acceptQueueSize=0`（取决于 JDK 默认）、`idleTimeout=30000ms` | `DEFAULT_MAX_QUEUED_READ_BUFFERS=16`；连接数无硬编码上限，由 XNIO / 系统 fd 决定 |
+
+### 413, 431, and connection resets
+
+同样一个「上传 10MB」的请求，三家给出的失败方式完全不同：
+
+- **Undertow 默认就会 413**。`MAX_ENTITY_SIZE` 默认 2MiB 是全局请求体硬上限，`Connectors` 捕获 `RequestTooBigException` 后在响应未开始时置 413；multipart 超限由 `MultiPartParserDefinition` 直接置 413。从 Tomcat / Jetty 迁到 Undertow，首先撞到的就是这堵 2MiB 墙，需要显式调大 `MAX_ENTITY_SIZE` 与 `MULTIPART_MAX_ENTITY_SIZE`（或对流式上传用 `receive` 逐块消费）。
+- **Jetty 默认不拦大 body，但表单有单独上限**。原始请求体没有全局上限；`FormFields` 默认 200,000 字节，表单字段超过 1000 个或总长度超过 200,000 字节会抛 413 `form too large`。如果想统一做请求体限制，需要显式挂 `SizeLimitHandler`，超限才返回 413。
+- **Tomcat 默认也没有全局 body 上限**。`maxPostSize=2MiB` 只是容器自动解析表单（`application/x-www-form-urlencoded` / multipart 表单）时的参数上限，超限抛 `InvalidParameterException` / `IllegalStateException`，并不是 HTTP 413。如果 Tomcat 前面有 nginx 返回 413，先查 nginx 的 `client_max_body_size`；Tomcat 侧要限制大 body，通常靠 `maxSwallowSize` 控制容器愿意吞多少未读 body。
+
+**431 基本只指向 Jetty**。Jetty 的 `HttpParser.addAndCheckHeadersSize` 在请求头总字节超过 `requestHeaderSize` 时抛 431（若超限发生在请求行 URI 状态则是 414）。Tomcat 请求头过大时，`Http11InputBuffer` 抛 `IllegalArgumentException("iib.requestheadertoolarge.error")`，由 `Http11Processor` 转成 400；头数量超过 `maxHeaderCount` 也走 400。Undertow 请求头块超过 `MAX_HEADER_SIZE`（1MiB）时，`HttpReadListener` 直接往 channel 写硬编码的 `HTTP/1.1 400 Bad Request` + `Connection: close` 并关连接，这发生在创建 exchange 之前，所以访问日志里可能根本没有这条记录；头数量超过 `MAX_HEADERS` 由 `RequestParser.addHeader` 抛 `BadRequestException`，同样 400。
+
+**客户端看到连接重置 / 空响应**，常见三条路径：
+
+1. Undertow 的 1MiB 头硬编码拒绝：容器直接写 400 并关闭，如果客户端还在发送请求体，TCP 层可能表现为 reset，且没有 access log。
+2. Tomcat 的 `maxSwallowSize=2MiB`：应用没读完 body 就返回错误响应，Tomcat 最多替你把 2MiB 未读 body 吞掉；超过这个量就直接关连接，客户端可能在上传过程中看到 reset。
+3. 空闲超时不一致：Tomcat 默认 60s、Jetty 默认 30s；如果前置代理的 idle timeout 比后端长，代理复用的连接可能已经被后端关掉，表现为 502 / reset。把代理与容器的 keep-alive 超时对齐，通常比调大线程数更有效。
+
+### Request smuggling boundaries
+
+| 情况 | Tomcat 11.0.30 | Jetty 12.1.16（默认 `RFC9110`） | Undertow 2.4.4 |
+| :-- | :-- | :-- | :-- |
+| 多个 `Content-Length` | 400（`Request.getContentLengthLong()` 抛 `IllegalArgumentException`，`badRequest("http11processor.request.multipleContentLength")`） | 400（`MULTIPLE_CONTENT_LENGTHS` 是违规项；即使值相同也拒绝） | 400 + close（`Connectors.areRequestHeadersValid` 返回 false） |
+| `Transfer-Encoding` + `Content-Length` | **不返回 400**：TE 生效、移除 `Content-Length`，并强制 `keepAlive=false` 关闭连接 | 400（`TRANSFER_ENCODING_WITH_CONTENT_LENGTH` 违规） | 400 + close（同一校验函数返回 false） |
+| 多个 `Transfer-Encoding` | 按解析结果处理，非法编码 400 | 400 | 400 + close |
+| Host 头问题 | 绝对 URI 的 host 与 `Host` 头不一致时 400；重复 Host 400 | 默认拒绝重复 Host / authority 不一致 | `HostHeaderHandler` 包在根 handler 外，缺失或重复 Host 返回 400 |
+| 非法字符与转义 | 请求行与头按 RFC 9112 token 校验，非法即 400 | `UriCompliance.DEFAULT` 拒绝非法 URI；`HttpCompliance.RFC9110` 只放行 `LF_HEADER_TERMINATION` | `ALLOW_UNESCAPED_CHARACTERS_IN_URL=false`、`ALLOW_ENCODED_SLASH=false`、`ALLOW_UNKNOWN_PROTOCOLS=false` |
+
+这张表里最值得单独拎出来的是 **Tomcat 对 `TE + CL` 的处理**：它不是 400，而是按 TE 解析、删掉 CL，并且**强制关闭连接**，不让这个连接被复用。只要前置代理同样按 TE 解析，这样是安全的；真正危险的是前面某个代理按 CL 解析、Tomcat 按 TE 解析且连接又被复用——所以有人会在入口层直接拒绝 `TE + CL`，而不是依赖容器兜底。
+
+Jetty 的 `HttpCompliance` 是一个总开关，默认 `RFC9110` 已经把多个 CL、TE+CL 都列为违规；`LEGACY` / `RFC2616_LEGACY` 才会放行它们，这两个档只应用于完全可信的内部回环链路，不能挂到面向公网的 listener 上。Undertow 的默认值最严格：`areRequestHeadersValid` 对 TE+CL、多个 TE 值、多个 CL 值一律返回 false，在 handler 执行前就 400 + close。代价是它的头大小上限默认 1MiB，比 Tomcat / Jetty 的 8KB 宽得多；如果 Undertow 直接暴露公网，建议把 `MAX_HEADER_SIZE` 调到与前置代理一致，否则 1MiB 的请求头会吃掉更多连接内存。
+
 ## Extension and configuration model
 
 | 维度 | Tomcat 11 | Jetty 12 | Undertow 2.4 |
@@ -313,7 +414,7 @@ if (exchange.isInIoThread() || executor != null) {
 
 </div>
 
-<p style="text-align: center;">图 4. 选型先问四个问题：左侧是约束，右侧是倾向；四个问题不是互斥选项，按顺序问完后再看底部两个前提。</p>
+<p style="text-align: center;">图 6. 选型先问四个问题：左侧是约束，右侧是倾向；四个问题不是互斥选项，按顺序问完后再看底部两个前提。</p>
 
 | 场景 | 倾向 | 依据 |
 | :-- | :-- | :-- |

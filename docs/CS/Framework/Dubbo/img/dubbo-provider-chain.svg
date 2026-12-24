@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="780" viewBox="0 0 940 780" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="780" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="780" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="780" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Provider · 导出一条链，入站一条链</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">左边是「服务怎么起来」，右边是「请求怎么落地」；两条链在 exporterMap 上碰头，中间没有第三段逻辑</text>
+  <text x="40" y="96" font-size="12" fill="#33302B" font-weight="bold" text-anchor="start">导出（启动期，自上而下）</text>
+  <text x="540" y="96" font-size="12" fill="#33302B" font-weight="bold" text-anchor="start">入站（运行期，自下而上）</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="54" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="230.0" y="137.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">ServiceConfig.export()</text>
+  <text x="230.0" y="152.5" font-size="9.5" fill="#7A7264" text-anchor="middle">把 Config 变成 Invoker，再交给协议</text>
+  <g filter="url(#rough)"><line x1="230" y1="166" x2="230" y2="180" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="225,173 235,173 230,180" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="180" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="180" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="230.0" y="205.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">RegistryProtocol.export()</text>
+  <text x="230.0" y="220.5" font-size="9.5" fill="#7A7264" text-anchor="middle">先本地导出，再注册：两个不同动作</text>
+  <g filter="url(#rough)"><line x1="230" y1="234" x2="230" y2="248" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="225,241 235,241 230,248" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="248" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="248" width="4" height="54" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="230.0" y="273.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">overrideUrlWithConfig()</text>
+  <text x="230.0" y="288.5" font-size="9.5" fill="#7A7264" text-anchor="middle">合并 provider/service 级 override 覆盖</text>
+  <g filter="url(#rough)"><line x1="230" y1="302" x2="230" y2="316" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="225,309 235,309 230,316" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="316" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="316" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="230.0" y="341.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">doLocalExport()</text>
+  <text x="230.0" y="356.5" font-size="9.5" fill="#7A7264" text-anchor="middle">起 Server、把 Exporter 写进 exporterMap</text>
+  <g filter="url(#rough)"><line x1="230" y1="370" x2="230" y2="384" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="225,377 235,377 230,384" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="384" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="384" width="4" height="54" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="230.0" y="409.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">registry.register()</text>
+  <text x="230.0" y="424.5" font-size="9.5" fill="#7A7264" text-anchor="middle">customizeURL 只加两个 attribute</text>
+  <g filter="url(#rough)"><line x1="230" y1="438" x2="230" y2="452" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="225,445 235,445 230,452" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="452" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="452" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="230.0" y="477.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">notifyExport()</text>
+  <text x="230.0" y="492.5" font-size="9.5" fill="#7A7264" text-anchor="middle">RegistryProtocolListener 逐个回调</text>
+  <g filter="url(#rough)"><rect x="540" y="112" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="112" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="730.0" y="137.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">NettyServer 收包</text>
+  <text x="730.0" y="152.5" font-size="9.5" fill="#7A7264" text-anchor="middle">boss 接连接、worker 读字节</text>
+  <g filter="url(#rough)"><line x1="730" y1="166" x2="730" y2="180" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="725,173 735,173 730,180" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="540" y="180" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="180" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="730.0" y="205.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">Codec 解码</text>
+  <text x="730.0" y="220.5" font-size="9.5" fill="#7A7264" text-anchor="middle">ExchangeCodec / DubboCodec 拆 16 字节头</text>
+  <g filter="url(#rough)"><line x1="730" y1="234" x2="730" y2="248" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="725,241 735,241 730,248" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="540" y="248" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="248" width="4" height="54" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="730.0" y="273.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">HeaderExchangeHandler</text>
+  <text x="730.0" y="288.5" font-size="9.5" fill="#7A7264" text-anchor="middle">handleRequest → reply 返回 CompletionStage</text>
+  <g filter="url(#rough)"><line x1="730" y1="302" x2="730" y2="316" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="725,309 735,309 730,316" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="540" y="316" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="316" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="730.0" y="341.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">DubboProtocol.reply()</text>
+  <text x="730.0" y="356.5" font-size="9.5" fill="#7A7264" text-anchor="middle">按 serviceKey 查 exporterMap，查不到直接抛</text>
+  <g filter="url(#rough)"><line x1="730" y1="370" x2="730" y2="384" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="725,377 735,377 730,384" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="540" y="384" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="384" width="4" height="54" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="730.0" y="409.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">Filter 链</text>
+  <text x="730.0" y="424.5" font-size="9.5" fill="#7A7264" text-anchor="middle">export 时已建好，这里只执行</text>
+  <g filter="url(#rough)"><line x1="730" y1="438" x2="730" y2="452" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="725,445 735,445 730,452" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="540" y="452" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="452" width="4" height="54" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="730.0" y="477.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractProxyInvoker</text>
+  <text x="730.0" y="492.5" font-size="9.5" fill="#7A7264" text-anchor="middle">doInvoke → 反射/Javassist 分派</text>
+  <g filter="url(#rough)"><line x1="730" y1="506" x2="730" y2="520" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="725,513 735,513 730,520" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="540" y="520" width="380" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="540" y="520" width="4" height="54" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="730.0" y="545.0" font-size="11.5" fill="#33302B" font-weight="bold" text-anchor="middle">Wrapper.invokeMethod</text>
+  <text x="730.0" y="560.5" font-size="9.5" fill="#7A7264" text-anchor="middle">最底层，再往下就是你的实现类</text>
+  <g filter="url(#rough)"><rect x="30" y="604" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="604" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="632" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="654" font-size="11.5" fill="#4A4640" text-anchor="start">读法：两条链方向相反——导出是「从上往下建」，入站是「从下往上到」，中间的连接点只有一个：exporterMap。</text>
+  <text x="52" y="676" font-size="11.5" fill="#4A4640" text-anchor="start">边界：doLocalExport 先于 register，所以注册中心挂了服务也能先起来；version/group 不匹配在查表阶段就失败。</text>
+  <text x="52" y="698" font-size="11.5" fill="#4A4640" text-anchor="start">打假：服务端 Filter 链不是每次请求重建；AsyncRpcResult 不在 reply 里创建；actives 是消费侧参数。</text>
+</svg>

@@ -18,7 +18,7 @@ public final class HttpServerExchange extends AbstractAttachable {      // HSE:9
 本篇讲三件事：**这个对象里到底装了什么**、**state 位域如何充当状态机**、**dispatch 为什么是「两段式提交」**。第三条是 Undertow 与 Tomcat / Jetty 分歧最大的地方，也是所有「在 IO 线程上阻塞」事故的根因。
 
 > [!NOTE]
-> 源码路径缩写（根目录 `/tmp/src/tree/`，core 为 `undertow-core-2.4.4.Final`，servlet 为 `undertow-servlet-2.3.26.Final`）：
+> 源码路径缩写（根目录 `/tmp/src/tree/`，core 为 `undertow-core-2.4.4.Final`，servlet 为 `undertow-servlet-2.3.27.Final`）：
 > - `HSE` = `undertow-core-2.4.4.Final/io/undertow/server/HttpServerExchange.java`
 > - `CONN` = `undertow-core-2.4.4.Final/io/undertow/server/Connectors.java`
 > - `OPT` = `undertow-core-2.4.4.Final/io/undertow/UndertowOptions.java`
@@ -303,7 +303,7 @@ public final class AttachmentList<T> implements List<T>, RandomAccess {
 5. 请求体还没终止就**排空**（`HSE:1801-1855`）：`Channels.drain(requestChannel, Long.MAX_VALUE)`；一次读不到数据就挂 `ChannelListeners.drainListener(...)` 并 `resumeReads()` 然后 `return this`——**排空可能反手把控制权交给 IO 线程**，所以 javadoc 明说「This can result in handoff to an XNIO worker, so after this method is called the exchange should not be modified by the caller」。417（Expectation Failed）且一个字节都没排到，才允许直接不读。
 6. 最后 `closeAndFlushResponse()`（`HSE:1861`、实现 `HSE:1867+`）：连接已不开就补两个 terminate；响应通道可用时给没 body 的响应补 `Content-Length: 0`（CONNECT、带 `Content-Length` 的 HEAD 除外）；`shutdownWrites()` + `flush()`，刷不完就挂 flushing listener。
 
-阻塞适配层与状态机正交：`startBlocking()`（`HSE:1652-1656`）装上 core 自带的 `DefaultBlockingHttpExchange`，`startBlocking(BlockingHttpExchange)`（`HSE:1672-1676`）允许上层**替换流的实现**并返回旧值（所以它可以被多层包装反复调用）。`getInputStream()` 在 `blockingHttpExchange == null` 时抛 `startBlockingHasNotBeenCalled()`（`HSE:1687-1692`）。Servlet 侧的替换实现是 `undertow-servlet-2.3.26.Final/io/undertow/servlet/core/ServletBlockingHttpExchange.java`，它把 `HttpServletRequest` 的生命周期与 `InputStream`/`Reader` 语义缝到 exchange 上（见 [Servlet 集成](/docs/CS/Framework/Undertow/Servlet.md)）。
+阻塞适配层与状态机正交：`startBlocking()`（`HSE:1652-1656`）装上 core 自带的 `DefaultBlockingHttpExchange`，`startBlocking(BlockingHttpExchange)`（`HSE:1672-1676`）允许上层**替换流的实现**并返回旧值（所以它可以被多层包装反复调用）。`getInputStream()` 在 `blockingHttpExchange == null` 时抛 `startBlockingHasNotBeenCalled()`（`HSE:1687-1692`）。Servlet 侧的替换实现是 `undertow-servlet-2.3.27.Final/io/undertow/servlet/core/ServletBlockingHttpExchange.java`，它把 `HttpServletRequest` 的生命周期与 `InputStream`/`Reader` 语义缝到 exchange 上（见 [Servlet 集成](/docs/CS/Framework/Undertow/Servlet.md)）。
 
 ## Request body reading and limits
 

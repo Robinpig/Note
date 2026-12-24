@@ -80,6 +80,14 @@ stats->minrows = 300 * stats->attstattarget;
 | 建索引后 | `CREATE INDEX` 内部建表达式统计 | 表达式索引也能被估算命中 |
 | 升级迁移 | `pg_upgrade` 默认搬运统计，`--no-statistics` 关闭 | 走 binary-upgrade 模式导出/恢复 `pg_statistic`，不是直接拷文件 |
 
+<div style="text-align: center;">
+
+![stats-three-layers-sampling](./img/stats-three-layers-sampling.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. stats-three-layers-sampling：三层统计与一次采样。上面三张卡是 pg_class、pg_statistic、pg_statistic_ext 各自装什么、怎么失效；下面把 ANALYZE 的预算（300 × target，默认 30000 行）、按块随机加蓄水池抽样、按列类型分派函数串成一条链，并标出只有 scalar 分支才产出直方图。</p>
+
 ## How Selectivity Is Estimated
 
 ### Equality: MCV first, then a uniform guess
@@ -225,6 +233,14 @@ SELECT * FROM ev WHERE city = 'city3' AND zip = 'zip3';
 
 10073 对 10000。本例表小，走 Seq Scan 都一样；放大到千万行、条件再叠两个，1021 与 10073 就会把 Hash Join 换成 Nested Loop，差距从毫秒变成分钟。
 
+<div style="text-align: center;">
+
+![stats-selectivity-ladder](./img/stats-selectivity-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. stats-selectivity-ladder：四条估算路径各用各的统计。等值看 MCV 命中与剩余概率均摊、范围看直方图桶内插值、多列默认独立连乘（相关列会低估几个数量级）、join 只看到两侧 distinct 数；底部是那个 1021 变 10073 的实测，说明补扩展统计比调 cost 参数更对症。</p>
+
 ### Triage order
 
 估算离谱时按这个顺序查，别一上来就调 `random_page_cost`：
@@ -271,7 +287,6 @@ WHERE stxrelid = 'orders'::regclass;
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
 - [Index](/docs/CS/DB/PostgreSQL/Index.md)
 - [Vacuum](/docs/CS/DB/PostgreSQL/Vacuum.md)
-- [SQL](/docs/CS/DB/PostgreSQL/SQL.md)
 
 ## References
 

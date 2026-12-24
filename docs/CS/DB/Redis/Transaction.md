@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
+> 版本基线：Redis 8.12.2。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
 
 Redis Transactions allow the execution of a group of commands in a single step, they are centered around the commands `MULTI`, `EXEC`, `DISCARD` and `WATCH`.
 Redis Transactions make two important guarantees:
@@ -16,6 +16,10 @@ Redis Transactions make two important guarantees:
   Redis will detect this condition at restart, and will exit with an error. Using the `redis-check-aof` tool it is possible to fix the append only file that will remove the partial transaction so that the server can start again.
 
 Starting with version 2.2, Redis allows for an extra guarantee to the above two, in the form of optimistic locking in a way very similar to a check-and-set (CAS) operation.
+
+![MULTI/EXEC 的四个阶段与两条失败路径](img/transaction-flow.svg)
+
+图读法：顶部是正常路径（`MULTI` → 入队 → `EXEC` → 逐条执行）；中间两条分叉是两种失败——**入队期出错**（命令名或参数不对、OOM）会让整个事务在 `EXEC` 时报错、一条都不执行，**执行期出错**（类型不对）只影响那一条，其余照常。下面是 `WATCH` 的机制：`db->watched_keys` 与 `client->watched_keys` 双向索引让"改 key 时能立刻标脏相关客户端"，被标脏则 `EXEC` 返回 Null reply。底部标出事务落到 AOF 与复制流时的形态。
 
 ## Errors and rollbacks
 

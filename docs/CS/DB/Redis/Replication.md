@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
+> 版本基线：Redis 8.12.2。本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
 
 At the base of Redis replication (excluding the high availability features provided as an additional layer by Redis Cluster or Redis Sentinel) there is a *leader follower* (master-replica) replication that is simple to use and configure.
 It allows replica Redis instances to be exact copies of master instances.
@@ -996,6 +996,98 @@ replica-ignore-maxmemory no
 第一次全量复制时，复制线程首先将 rdb 发给 slave，然后再将 rdb 记录的 aof 文件位置之后的所有数据，也发送给 slave，即可完成。整个过程不用重新构建 rdb
 后续同步时，slave 首先传递之前复制的 aof 文件的 id 及位置。master 的复制线程根据这个信息，读取对应 aof 文件位置之后的所有内容，发送给 slave，即可完成数据同步。
 由于整个复制过程，master 在独立复制线程中进行，所以复制过程不影响用户的正常请求。为了减轻 master 的复制压力，全增量复制方案仍然支持 slave 嵌套，即可以在 slave 后继续挂载多个 slave，从而把复制压力分散到多个不同的 Redis 实例
+
+## Compressed Replication
+
+8.12 给复制链路加了一层传输压缩（zstd），目标是跨机房 / 跨 AZ 复制时用 CPU 换带宽。压缩不在主线程做，而在 IO 线程里完成，主线程只负责把命令写进各自的缓冲。
+
+![压缩复制的协商与攒批](img/repl-compression.svg)
+
+### Build and Config
+
+压缩是编译期特性，`BUILD_COMPRESSION=yes` 才会打开 `USE_COMPRESSION`。没编进去时配置会被强制降级，而不是报错退出：
+
+```c
+void setReplCompression(int level) {
+#ifdef USE_COMPRESSION
+    server.repl_compression = level;
+#else
+    if (level > 0) {
+        serverLog(LL_WARNING,
+                  "repl-compression is set to %d but is ignored because Redis "
+                  "was not compiled with compression support (build with "
+                  "BUILD_COMPRESSION=yes to enable it).", level);
+    }
+    server.repl_compression = 0;
+#endif
+}
+```
+
+| 配置 | 类型 | 取值 | 默认 | 说明 |
+|---|---|---|---|---|
+| `repl-compression` | `IMMUTABLE_CONFIG` | 0..22 | 0 | zstd 压缩级别，0 表示关闭；不可 `CONFIG SET` |
+| `repl-compression-max-latency` | 可动态改 | 0..INT_MAX | 100（ms） | 攒批上限，超时强制把压缩缓冲刷出去 |
+
+`repl-compression` 之所以是 immutable：它参与握手协商，链路建立后再改会让两端级别不一致。
+
+### Prerequisites
+
+压缩只在 IO 线程里跑，所以有两个硬前置条件，启动时校验，不满足直接 `loaderr`：
+
+```c
+        if (server.repl_compression > 0 &&
+            !(client_types & (IO_THREADS_CLIENT_TYPE_REPLICATION | IO_THREADS_CLIENT_TYPE_REPLICATION_COMPRESSED)))
+        {
+            err = "repl-compression requires io-threads-client-types to include replication clients";
+            goto loaderr;
+        }
+```
+
+另一条方向相反的校验：`io-threads-client-types` 里若只选了 `*-compressed` 却没选对应明文类型，而 `repl-compression` 又是 0，报 `io-threads-client-types compression-only selectors require compression support and repl-compression > 0`。
+
+再加上 `canUseReplCompression()` 的隐含条件——`io-threads-num > 1`，且该类客户端能被分配到 IO worker。三项凑齐才算"这条链路能压"。
+
+### Negotiation
+
+压缩是副本主动请求的，走 `REPLCONF`（`src/replication.c`）：
+
+```c
+        /* Request compression only if the upstream connection can use an IO worker. */
+        if (server.repl_compression > 0 &&
+            canUseReplCompression(IO_THREADS_CLIENT_TYPE_MASTER | IO_THREADS_CLIENT_TYPE_MASTER_COMPRESSED))
+        {
+            sds level = sdsfromlonglong(server.repl_compression);
+            err = sendCommand(conn, "REPLCONF", "compression", level, NULL);
+```
+
+主节点侧的应答有三种结果，都很关键：
+
+| 主节点情况 | 应答 | 副本后续 |
+|---|---|---|
+| 能分到 IO worker，且级别与自己的 `repl-compression` **完全相同** | 记录 `c->compression_level = level` | `Master agreed to compression level N`，开始压缩传输 |
+| 级别不同 | `-ERR Requested level X differs from master's level: Y` | 打 notice 并置 `repl_compression = 0`，**降级为不压缩继续复制** |
+| 主节点没启用或分不到 IO worker | `-ERR Master has not enabled replication compression` | 同上，降级继续 |
+
+也就是说：**压缩协商失败不会导致复制断开**，只是悄悄退回明文。这一点很容易掩盖配置错误——主从级别不一致时，复制一切正常，只是带宽没省下来，需要看日志里的 `(Non critical) Replication compression not enabled: ...`。
+
+### Frame and Flush
+
+压缩用的是 zstd 的流式 API（`ZSTD_CStream` / `ZSTD_DStream`，封装在 `compressionType` 抽象里，`src/client_comp.c`），不是每条命令压一次。写路径先把命令攒进压缩缓冲，满足以下任一条件才真正 flush：缓冲区达到阈值，或者距上一次写已超过 `repl-compression-max-latency` 毫秒。
+
+这个攒批设计直接决定了两件事：
+
+- 它天然引入**最多一个 `-max-latency` 的额外延迟**。默认 100ms 对吞吐友好，但对"复制延迟敏感 + 写稀疏"的场景不友好——写少的时候每条命令都要等满 100ms 才出得去，`INFO replication` 的 `master_repl_offset` 差异会稳定停在几十毫秒级。要低延迟就调小它（它是 MODIFIABLE 的）。
+- 它是**逐连接状态**：IO 线程为每个压缩客户端维护独立的 zstd 上下文，连接数多时内存与 CPU 都会上升，这也解释了为什么要求 `io-threads-num > 1` 而不是让主线程扛。
+
+### Operational Notes
+
+| 现象 | 原因 | 处置 |
+|---|---|---|
+| 配了 `repl-compression` 但带宽没降 | 未编译 `BUILD_COMPRESSION=yes`，级别被强制置 0 | 看启动日志的 `is ignored because Redis was not compiled with compression support` |
+| 复制正常但日志有 `(Non critical) Replication compression not enabled` | 主从级别不一致，或对端没启用 | 两端配成同一级别后重启（immutable，只能重启生效） |
+| 启动直接失败 `requires io-threads-client-types to include replication clients` | 只开了压缩没放行复制客户端类型 | 在 `io-threads-client-types` 里加上 replication 相关类型 |
+| 复制延迟稳定多出约 100ms | 攒批触发了 `repl-compression-max-latency` | 调小该值，或提高写入密度 |
+| 想让部分链路压缩、部分不压 | — | `repl-compression` 是实例级开关，做不到按链路区分；只能靠 IO 线程类型选择谁来压 |
 
 
 

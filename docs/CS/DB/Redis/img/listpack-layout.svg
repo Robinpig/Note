@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1087" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1104" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">listpack 的布局：头部 + 变长 entry + 结束符，靠 backlen 反向走</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">没有 ziplist 的连锁更新问题——每个 entry 只记录自己的长度，不记录前一个的长度</text>
+  <rect x="40" y="88" width="900" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">整体布局</text>
+  <rect x="56" y="116" width="200" height="46" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="142.4" font-size="7.8" fill="#495057" text-anchor="middle">总字节数 4B</text>
+  <rect x="272" y="116" width="176" height="46" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="360.0" y="142.4" font-size="7.8" fill="#495057" text-anchor="middle">元素个数 2B</text>
+  <rect x="464" y="116" width="210" height="46" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="569.0" y="142.4" font-size="8.0" fill="#495057" text-anchor="middle">entry 1</text>
+  <rect x="690" y="116" width="180" height="46" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="780.0" y="142.4" font-size="8.0" fill="#495057" text-anchor="middle">entry N</text>
+  <rect x="886" y="116" width="38" height="46" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="905.0" y="142.4" font-size="8.0" fill="#495057" text-anchor="middle">FF</text>
+  <text x="56" y="190" font-size="7.6" fill="#495057">头部固定 6 字节（LP_HDR_SIZE）：32 位总长 + 16 位元素数；元素数超 65535 时该字段退化为 65535，需要遍历才知道真实数量</text>
+  <text x="56" y="214" font-size="7.6" fill="#495057">结尾 0xFF 是哨兵：遍历到它就结束，不需要额外记录偏移</text>
+  <text x="56" y="240" font-size="7.6" fill="#6C7A88">空 listpack 也能表示：6 字节头 + 1 字节 FF = 7 字节</text>
+  <rect x="40" y="284" width="900" height="164" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="299" font-size="10.5" fill="#D9822B" font-weight="700">单个 entry 的三段</text>
+  <rect x="56" y="312" width="240" height="40" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="176.0" y="335.4" font-size="7.8" fill="#495057" text-anchor="middle">encoding（变长）</text>
+  <rect x="312" y="312" width="200" height="40" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="412.0" y="335.4" font-size="8.0" fill="#495057" text-anchor="middle">data</text>
+  <rect x="528" y="312" width="240" height="40" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="648.0" y="335.4" font-size="7.8" fill="#495057" text-anchor="middle">backlen（1~5 字节）</text>
+  <text x="56" y="374" font-size="7.6" fill="#495057">encoding 的最高位决定这是整数、短字符串还是长字符串，长度信息与类型合在一个字节里</text>
+  <text x="56" y="396" font-size="7.6" fill="#495057">backlen 只记录「这个 entry 一共多少字节」，用于从后往前跳；它不属于 entry 内容</text>
+  <text x="56" y="422" font-size="7.6" fill="#D9822B">插入时只需修正插入点之后的 backlen，不会像 ziplist 那样因 prevlen 变化引发连锁搬移</text>
+  <rect x="40" y="468" width="900" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="483" font-size="10.5" fill="#D9822B" font-weight="700">三种遍历方向与各自的成本</text>
+  <rect x="56" y="496" width="268" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="514.4" font-size="7.6" fill="#495057" text-anchor="middle">正向：读 encoding 算长度再跳</text>
+  <rect x="340" y="496" width="268" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="474.0" y="514.4" font-size="7.6" fill="#495057" text-anchor="middle">反向：读尾部 backlen 再跳</text>
+  <rect x="624" y="496" width="300" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="514.4" font-size="7.6" fill="#495057" text-anchor="middle">随机访问：从头走到第 i 个（O(n)）</text>
+  <text x="56" y="548" font-size="7.6" fill="#495057">这就是为什么 listpack 只做「两端的增删」和「整体遍历」很快，中间插入要搬移后面的字节</text>
+  <text x="56" y="570" font-size="7.6" fill="#495057">listpack 用在：小 hash / 小 zset / 小 set（阈值由 *-max-listpack-entries 控制）</text>
+  <text x="56" y="596" font-size="7.6" fill="#D9822B">超过阈值就转成 hashtable / skiplist / B+ 树编码——转换是单向的，规模回落也不会转回去</text>
+  <text x="56" y="620" font-size="7.6" fill="#495057">读出后再修改会整块反序列化，所以大 key 一次 HGETALL 的成本远高于 HSCAN 增量读</text>
+</svg>

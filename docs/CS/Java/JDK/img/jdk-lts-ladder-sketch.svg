@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="550" viewBox="0 0 940 550" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>LTS 阶梯：8 → 11 → 17 → 21 → 25（基线）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="33" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">LTS 阶梯：8 → 11 → 17 → 21 → 25（基线）</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">每列一个 LTS：GA、class major、默认 GC 与标志性变化；默认值差异在分册展开</text>
+  <rect x="28" y="74" width="168" height="34" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="112.0" y="95.0" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">8 · 2014-03</text>
+  <rect x="28" y="116" width="168" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="112.0" y="138.0" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">class 52</text>
+  <text x="112.0" y="154.0" font-size="10.0" fill="#1f2a3a" text-anchor="middle">GC: Parallel</text>
+  <rect x="28" y="176" width="168" height="108" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="112.0" y="214.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Lambda / Stream</text>
+  <text x="112.0" y="229.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">java.time</text>
+  <text x="112.0" y="244.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">CompletableFuture</text>
+  <text x="112.0" y="259.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">PermGen → Metaspace</text>
+  <line x1="197" y1="91" x2="209" y2="91" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="211" y="74" width="168" height="34" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="295.0" y="95.0" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">11 · 2018-09</text>
+  <rect x="211" y="116" width="168" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="295.0" y="138.0" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">class 55</text>
+  <text x="295.0" y="154.0" font-size="10.0" fill="#1f2a3a" text-anchor="middle">GC: G1*</text>
+  <rect x="211" y="176" width="168" height="108" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="295.0" y="214.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">JPMS（9）· var（10）</text>
+  <text x="295.0" y="229.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">标准 HTTP Client</text>
+  <text x="295.0" y="244.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">ZGC / Epsilon 实验性</text>
+  <text x="295.0" y="259.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">移除 Java EE / CORBA</text>
+  <line x1="380" y1="91" x2="392" y2="91" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="394" y="74" width="168" height="34" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="478.0" y="95.0" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">17 · 2021-09</text>
+  <rect x="394" y="116" width="168" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="478.0" y="138.0" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">class 61</text>
+  <text x="478.0" y="154.0" font-size="10.0" fill="#1f2a3a" text-anchor="middle">GC: G1*</text>
+  <rect x="394" y="176" width="168" height="108" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="478.0" y="214.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">强封装默认（403）</text>
+  <text x="478.0" y="229.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Records / Sealed 终版</text>
+  <text x="478.0" y="244.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">CMS（14）/ Nashorn（15）移除</text>
+  <text x="478.0" y="259.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">SecurityManager 弃用（411）</text>
+  <line x1="563" y1="91" x2="575" y2="91" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="577" y="74" width="168" height="34" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="661.0" y="95.0" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">21 · 2023-09</text>
+  <rect x="577" y="116" width="168" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="661.0" y="138.0" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">class 65</text>
+  <text x="661.0" y="154.0" font-size="10.0" fill="#1f2a3a" text-anchor="middle">GC: G1*</text>
+  <rect x="577" y="176" width="168" height="108" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="661.0" y="214.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">虚拟线程终版（444）</text>
+  <text x="661.0" y="229.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Sequenced Collections（431）</text>
+  <text x="661.0" y="244.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">分代 ZGC（439）</text>
+  <text x="661.0" y="259.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">模式匹配 switch（441）</text>
+  <line x1="746" y1="91" x2="758" y2="91" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="760" y="74" width="168" height="34" rx="8" fill="#e6d8f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="844.0" y="95.0" font-size="11.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">25 · 2025-09</text>
+  <rect x="760" y="116" width="168" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="844.0" y="138.0" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">class 69</text>
+  <text x="844.0" y="154.0" font-size="10.0" fill="#1f2a3a" text-anchor="middle">GC: G1*</text>
+  <rect x="760" y="176" width="168" height="108" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="844.0" y="214.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Scoped Values 终版（506）</text>
+  <text x="844.0" y="229.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">紧凑对象头产品化（519）</text>
+  <text x="844.0" y="244.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">分代 Shenandoah（521）</text>
+  <text x="844.0" y="259.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">移除 32 位 x86（503）</text>
+  <rect x="28" y="352" width="884" height="60" rx="8" fill="#fff9e6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="374.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">27 GA（2026-09，非 LTS，仅前瞻）：JEP 523 G1 对全部环境默认 · JEP 534 紧凑对象头默认开启</text>
+  <text x="470.0" y="390.0" font-size="8.8" fill="#1f2a3a" text-anchor="middle">下个 LTS 是 29（2027-09）；26（2026-03）也是非 LTS。27/26 只用于前瞻，不覆盖本页正文默认值。</text>
+  <text x="32" y="440" font-size="9.2" fill="#495057">* 默认 GC 指未显式指定收集器、且机器是 server-class（active CPU ≥ 2 且物理内存 ≥ 1792 MB）时的人机工程学选择（gcConfig.cpp / os.cpp）。</text>
+  <text x="32" y="459" font-size="9.2" fill="#495057">  JDK 8：非 server-class 走 Serial，设了足够短的 -XX:MaxGCPauseMillis 时自动选 CMS；JDK 11–25：非 server-class 一律回落 Serial，JDK 27 起不再回落。</text>
+  <text x="32" y="478" font-size="9.2" fill="#495057">支持期（Oracle）：8 → 2030-12 扩展；11 → 2032-01；17 → Premier 至 2026-09、扩展至 2029-09；21 → 2028-09 / 2031-09；25 → 2030-09 / 2033-09。</text>
+  <text x="32" y="497" font-size="9.2" fill="#495057">class major 取自各版本 make/conf/version-numbers.conf：feature + 44。</text>
+</svg>

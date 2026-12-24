@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="947" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="964" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">监控三层：快照、时序、现场</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">INFO 看现状，SLOWLOG / LATENCY 看时间线，MEMORY / CLIENT 看现场</text>
+  <rect x="40" y="84" width="300" height="196" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="106" font-size="10.4" fill="#22303C" font-weight="700">两层时间线</text>
+  <rect x="56" y="118" width="268" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="136.4" font-size="8.8" fill="#495057" text-anchor="middle">SLOWLOG：单命令执行耗时</text>
+  <text x="72" y="164" font-size="8.4" fill="#6C7A88">阈值 slowlog-log-slower-than 10000μs</text>
+  <text x="72" y="180" font-size="8.4" fill="#6C7A88">容量 slowlog-max-len 128</text>
+  <text x="72" y="196" font-size="8.4" fill="#6C7A88">参数超 32 项 → ... (N more args)</text>
+  <rect x="56" y="208" width="268" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="226.4" font-size="8.8" fill="#495057" text-anchor="middle">LATENCY：事件级尖峰</text>
+  <text x="72" y="254" font-size="8.4" fill="#6C7A88">每事件留 160 条历史</text>
+  <text x="72" y="270" font-size="8.4" fill="#6C7A88">LATEST → HISTORY → DOCTOR</text>
+  <rect x="360" y="84" width="330" height="196" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="376" y="106" font-size="10.4" fill="#22303C" font-weight="700">INFO：默认 14 段 vs 按需段</text>
+  <text x="376" y="126" font-size="8.8" fill="#D9822B" font-weight="700">默认（不带参数）</text>
+  <text x="376" y="144" font-size="8.4" fill="#495057">server clients   memory persistence</text>
+  <text x="376" y="159" font-size="8.4" fill="#495057">stats replication   threads cpu</text>
+  <text x="376" y="174" font-size="8.4" fill="#495057">hotkeys module_list   errorstats cluster</text>
+  <text x="376" y="189" font-size="8.4" fill="#495057">keyspace keysizes</text>
+  <text x="376" y="214" font-size="8.8" fill="#3C6E9F" font-weight="700">按需：commandstats / latencystats</text>
+  <text x="376" y="230" font-size="8.4" fill="#495057">modules / streams / debug / everything</text>
+  <text x="376" y="250" font-size="8.0" fill="#6C7A88">keysizes 行：db0_distrib_strings_sizes:0=1,64=2</text>
+  <text x="376" y="266" font-size="8.0" fill="#6C7A88">threads 行：io_thread_N:clients,reads,writes</text>
+  <rect x="710" y="84" width="230" height="196" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="726" y="106" font-size="10.4" fill="#22303C" font-weight="700">现场诊断</text>
+  <text x="726" y="128" font-size="8.4" fill="#495057">MEMORY USAGE key SAMPLES n</text>
+  <text x="726" y="148" font-size="8.4" fill="#6C7A88">MEMORY STATS / DOCTOR / PURGE</text>
+  <text x="726" y="168" font-size="8.4" fill="#495057">CLIENT LIST TYPE / ID</text>
+  <text x="726" y="188" font-size="8.4" fill="#6C7A88">CLIENT KILL</text>
+  <text x="726" y="208" font-size="8.4" fill="#495057">CLIENT NO-EVICT / NO-TOUCH</text>
+  <text x="726" y="228" font-size="8.4" fill="#6C7A88">命令特定段：INFO debug</text>
+  <path d="M342 160 L358 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M692 160 L708 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M342 236 L358 236" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <rect x="40" y="300" width="900" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="315" font-size="10.5" fill="#D9822B" font-weight="700">8.12 新增的三个可观测开关</text>
+  <rect x="58" y="330" width="276" height="50" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="350" font-size="9.2" fill="#22303C" font-weight="700">off-cpu-tracking</text>
+  <rect x="70" y="356" width="54" height="16" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="97.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">默认 yes</text>
+  <text x="132" y="368" font-size="8.2" fill="#6C7A88">慢日志补 CPU 时间 + 饥饿告警</text>
+  <rect x="354" y="330" width="276" height="50" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="366" y="350" font-size="9.2" fill="#22303C" font-weight="700">stream-stats</text>
+  <rect x="366" y="356" width="54" height="16" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="393.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">默认 no</text>
+  <text x="428" y="368" font-size="8.2" fill="#6C7A88">INFO streams 三行直方图</text>
+  <rect x="650" y="330" width="276" height="50" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="662" y="350" font-size="9.2" fill="#22303C" font-weight="700">io-threads-client-types</text>
+  <rect x="662" y="356" width="54" height="16" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="689.0" y="367.4" font-size="8.0" fill="#495057" text-anchor="middle">默认 all</text>
+  <text x="724" y="368" font-size="8.2" fill="#6C7A88">哪些类型走 IO 线程</text>
+  <rect x="40" y="408" width="900" height="168" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="430" font-size="10.4" fill="#22303C" font-weight="700">从症状到下一步</text>
+  <text x="56" y="456" font-size="8.8" fill="#22303C">整体变慢</text>
+  <text x="196" y="456" font-size="8.4" fill="#6C7A88">INFO stats 的 ops/sec + INFO cpu</text>
+  <path d="M452 452 L470 452" fill="none" stroke="#6C7A88" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="478" y="456" font-size="8.4" fill="#3C6E9F">latencystats 找 p99 高的命令</text>
+  <text x="56" y="477" font-size="8.8" fill="#22303C">偶发卡顿</text>
+  <text x="196" y="477" font-size="8.4" fill="#6C7A88">LATENCY LATEST</text>
+  <path d="M452 473 L470 473" fill="none" stroke="#6C7A88" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="478" y="477" font-size="8.4" fill="#3C6E9F">LATENCY HISTORY &lt;event&gt; 对齐时间点</text>
+  <text x="56" y="498" font-size="8.8" fill="#22303C">单命令慢</text>
+  <text x="196" y="498" font-size="8.4" fill="#6C7A88">SLOWLOG GET 20</text>
+  <path d="M452 494 L470 494" fill="none" stroke="#6C7A88" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="478" y="498" font-size="8.4" fill="#3C6E9F">cmdstat_* 的 usec_per_call 趋势</text>
+  <text x="56" y="519" font-size="8.8" fill="#22303C">内存涨 keys 不涨</text>
+  <text x="196" y="519" font-size="8.4" fill="#6C7A88">INFO memory 碎片率</text>
+  <path d="M452 515 L470 515" fill="none" stroke="#6C7A88" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="478" y="519" font-size="8.4" fill="#3C6E9F">MEMORY DOCTOR + MEMORY STATS</text>
+  <text x="56" y="540" font-size="8.8" fill="#22303C">客户端超时</text>
+  <text x="196" y="540" font-size="8.4" fill="#6C7A88">CLIENT LIST 的 obl / qbuf</text>
+  <path d="M452 536 L470 536" fill="none" stroke="#6C7A88" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="478" y="540" font-size="8.4" fill="#3C6E9F">client-output-buffer-limit</text>
+  <text x="56" y="561" font-size="8.8" fill="#22303C">写被拒</text>
+  <text x="196" y="561" font-size="8.4" fill="#6C7A88">INFO persistence 的 *_last_*_status</text>
+  <path d="M452 557 L470 557" fill="none" stroke="#6C7A88" stroke-width="1.1" marker-end="url(#ar)"/>
+  <text x="478" y="561" font-size="8.4" fill="#3C6E9F">磁盘 / stop-writes-on-bgsave-error</text>
+  <text x="40" y="596" font-size="9.0" fill="#B03A2E">· 别把 INFO 的瞬时值当趋势：used_memory / connected_clients 必须按固定间隔采样后才看得出拐点</text>
+</svg>

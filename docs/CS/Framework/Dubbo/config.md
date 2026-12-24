@@ -11,14 +11,25 @@ Dubbo 的配置体系是「多来源叠加 + 逐层覆盖」的模型：同一�
 
 本文基于 Apache Dubbo **3.3.6** 官方源码，优先级顺序直接引用 `Environment` 的装配代码，不做凭印象的排序。
 
+配置优先级不能靠「哪份文件更常见」判断，它由 `Environment` 里的装配顺序决定，而这个顺序写死在代码里。
+
+<div style="text-align: center;">
+
+![七档配置源优先级](./img/dubbo-config-sources.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 七档配置源的优先级：`Environment` 里 `addConfiguration` 的顺序即优先级，先加入者优先。</p>
+
+- `dubbo.properties` 是全链路最低的一档，注解与 API 设置的字段会覆盖它。
+- 环境变量排在第二位，仅次于 `-D` 系统属性——这是 K8s 注入配置能生效的原因。
+- 配置中心分「应用级」与「全局级」两档，对应 `AppExternalConfiguration` 与 `ExternalConfiguration`。
+
 ## Configuration Source and Priority
 
 配置源的装配顺序写在 `Environment` 里，源码注释本身就是权威答案：
 
 ```java
-// dubbo-common/.../common/config/Environment.java
-// The sequence would be: SystemConfiguration -> EnvironmentConfiguration -> AppExternalConfiguration ->
-// ExternalConfiguration  -> AppConfiguration -> AbstractConfig -> PropertiesConfiguration
 Configuration instanceConfiguration = new ConfigConfigurationAdapter(config, prefix);
 CompositeConfiguration compositeConfiguration = new CompositeConfiguration();
 compositeConfiguration.addConfiguration(systemConfiguration);
@@ -45,10 +56,9 @@ compositeConfiguration.addConfiguration(propertiesConfiguration);
 三个 `InmemoryConfiguration` 的命名也印证了配置中心两级结构的划分：
 
 ```java
-// Environment.java
-this.externalConfiguration    = new InmemoryConfiguration("ExternalConfig");
+this.externalConfiguration = new InmemoryConfiguration("ExternalConfig");
 this.appExternalConfiguration = new InmemoryConfiguration("AppExternalConfig");
-this.appConfiguration         = new InmemoryConfiguration("AppConfig");
+this.appConfiguration = new InmemoryConfiguration("AppConfig");
 ```
 
 两个配置源的取数逻辑各有特点：`SystemConfiguration` 只读系统属性（`SystemConfiguration.java` 直接 `System.getProperty(key)`）；`EnvironmentConfiguration` 除了读环境变量，还会做多种 key 形式的归一化（`EnvironmentConfiguration.java`），这也是为什么 `dubbo.protocol.port` 与 `DUBBO_PROTOCOL_PORT` 都能被识别。
@@ -73,7 +83,6 @@ this.appConfiguration         = new InmemoryConfiguration("AppConfig");
 配置的管理者是 `ConfigManager`（应用级）与 `ModuleConfigManager`（模块级）：
 
 ```java
-// dubbo-common/.../config/context/ConfigManager.java
 public class ConfigManager extends AbstractConfigManager implements ApplicationExt {
 ```
 
@@ -83,40 +92,39 @@ public class ConfigManager extends AbstractConfigManager implements ApplicationE
 `ConfigManager` 的加载入口按配置类型逐个处理，顺序本身也构成一种依赖关系（应用信息最先，协议与注册中心其次）：
 
 ```java
-// ConfigManager.java（loadConfigs，节选）
 @Override
+    // ...
 public void loadConfigs() {
-  // application config has load before starting config center
-  // load dubbo.applications.xxx
+    // application config has load before starting config center
+    // load dubbo.applications.xxx
     loadConfigsOfTypeFromProps(ApplicationConfig.class);
 
-  // load dubbo.monitors.xxx
+        // ...
     loadConfigsOfTypeFromProps(MonitorConfig.class);
 
-  // load dubbo.metrics.xxx
+        // ...
     loadConfigsOfTypeFromProps(MetricsConfig.class);
 
-  // load dubbo.tracing.xxx
+        // ...
     loadConfigsOfTypeFromProps(TracingConfig.class);
 
-  // load multiple config types:
-  // load dubbo.protocols.xxx
+    // load multiple config types:
+        // ...
     loadConfigsOfTypeFromProps(ProtocolConfig.class);
 
-  // load dubbo.registries.xxx
+        // ...
     loadConfigsOfTypeFromProps(RegistryConfig.class);
 
-  // load dubbo.metadata-report.xxx
+        // ...
     loadConfigsOfTypeFromProps(MetadataReportConfig.class);
 
-  // config centers has bean loaded before starting config center
-  // loadConfigsOfTypeFromProps(ConfigCenterConfig.class);
-
+    // config centers has been loaded before starting config center
+        // ...
     refreshAll();
 
     checkConfigs();
 
-  // set model name
+        // ...
     if (StringUtils.isBlank(applicationModel.getModelName())) {
         applicationModel.setModelName(applicationModel.getApplicationName());
     }
@@ -126,10 +134,10 @@ public void loadConfigs() {
 注意 `ConfigCenterConfig` 那一行被注释掉了——配置中心必须在「加载其它配置之前」就先启动，所以它的加载不在这里，而在部署器启动流程的最前面（见下一节）。`refreshAll()` 负责把动态来源刷新回各个 `AbstractConfig`：
 
 ```java
-// ConfigManager.java（refreshAll，节选）
 @Override
+    // ...
 public void refreshAll() {
-  // refresh all configs here
+    // refresh all configs here
     getApplication().ifPresent(ApplicationConfig::refresh);
     getMonitor().ifPresent(MonitorConfig::refresh);
     getMetrics().ifPresent(MetricsConfig::refresh);
@@ -148,32 +156,32 @@ public void refreshAll() {
 配置中心的加载是整个启动流程的第一步，入口是 `DefaultApplicationDeployer.initialize()` 调用的 `startConfigCenter()`：
 
 ```java
-// dubbo-config/dubbo-config-api/.../deploy/DefaultApplicationDeployer.java（startConfigCenter，节选）
 private void startConfigCenter() {
-  // load application config
+
+    // ...
     configManager.loadConfigsOfTypeFromProps(ApplicationConfig.class);
 
-  // try set model name
+        // ...
     if (StringUtils.isBlank(applicationModel.getModelName())) {
         applicationModel.setModelName(applicationModel.tryGetApplicationName());
     }
 
-  // load config centers
+        // ...
     configManager.loadConfigsOfTypeFromProps(ConfigCenterConfig.class);
 
     useRegistryAsConfigCenterIfNecessary();
 
-  // check Config Center
+        // ...
     Collection<ConfigCenterConfig> configCenters = configManager.getConfigCenters();
-    ...
+        // ...
     if (CollectionUtils.isNotEmpty(configCenters)) {
         CompositeDynamicConfiguration compositeDynamicConfiguration = new CompositeDynamicConfiguration();
         for (ConfigCenterConfig configCenter : configCenters) {
-  // Pass config from ConfigCenterBean to environment
+            // Pass config from ConfigCenterBean to environment
             environment.updateExternalConfigMap(configCenter.getExternalConfiguration());
             environment.updateAppExternalConfigMap(configCenter.getAppExternalConfiguration());
 
-  // Fetch config from remote config center
+                // ...
             compositeDynamicConfiguration.addConfiguration(prepareEnvironment(configCenter));
         }
         environment.setDynamicConfiguration(compositeDynamicConfiguration);
@@ -190,9 +198,8 @@ private void startConfigCenter() {
 出于兼容性考虑，如果没有显式配置配置中心、且注册中心未禁止，Dubbo 会把注册中心直接当配置中心用：
 
 ```java
-// DefaultApplicationDeployer.java（useRegistryAsConfigCenterIfNecessary，节选）
 private void useRegistryAsConfigCenterIfNecessary() {
-  // we use the loading status of DynamicConfiguration to decide whether ConfigCenter has been initiated.
+    // we use the loading status of DynamicConfiguration to decide whether ConfigCenter has been initiated.
     if (environment.getDynamicConfiguration().isPresent()) {
         return;
     }
@@ -201,11 +208,11 @@ private void useRegistryAsConfigCenterIfNecessary() {
         return;
     }
 
-  // load registry
+    // load registry
     configManager.loadConfigsOfTypeFromProps(RegistryConfig.class);
 
     List<RegistryConfig> defaultRegistries = configManager.getDefaultRegistries();
-    if (defaultRegistries.size() > 0) {
+    if (!defaultRegistries.isEmpty()) {
         defaultRegistries.stream()
                 .filter(this::isUsedRegistryAsConfigCenter)
                 .map(this::registryAsConfigCenter)
@@ -223,7 +230,6 @@ private void useRegistryAsConfigCenterIfNecessary() {
 「这个注册中心能不能当配置中心」不是靠协议名硬编码判断的，而是**扫描扩展实现是否存在**：
 
 ```java
-// DefaultApplicationDeployer.java（isUsedRegistryAsCenter，节选）
 private boolean isUsedRegistryAsCenter(
         RegistryConfig registryConfig,
         Supplier<Boolean> usedRegistryAsCenter,
@@ -237,9 +243,9 @@ private boolean isUsedRegistryAsCenter(
     } else { // Or check the extension existence
         String protocol = registryConfig.getProtocol();
         supported = supportsExtension(extensionClass, protocol);
-        ...
-    }
-    ...
+            // ...
+        }
+            // ...
     return supported;
 }
 ```
@@ -254,7 +260,6 @@ zookeeper=org.apache.dubbo.configcenter.support.zookeeper.ZookeeperDynamicConfig
 由注册中心生成的 `ConfigCenterConfig` 会继承注册中心的地址、组、用户名密码等，并被标记为**非最高优先级**：
 
 ```java
-// DefaultApplicationDeployer.java（registryAsConfigCenter，节选）
 private ConfigCenterConfig registryAsConfigCenter(RegistryConfig registryConfig) {
     String protocol = registryConfig.getProtocol();
     Integer port = registryConfig.getPort();
@@ -262,7 +267,7 @@ private ConfigCenterConfig registryAsConfigCenter(RegistryConfig registryConfig)
     String id = "config-center-" + protocol + "-" + url.getHost() + "-" + port;
     ConfigCenterConfig cc = new ConfigCenterConfig();
     cc.setId(id);
-    ...
+        // ...
     cc.setHighestPriority(false);
     return cc;
 }
@@ -273,23 +278,23 @@ private ConfigCenterConfig registryAsConfigCenter(RegistryConfig registryConfig)
 `dubbo.properties` 的默认文件名只有一个，**就是 classpath 根目录下的 `dubbo.properties`**：
 
 ```java
-// dubbo-common/.../constants/CommonConstants.java
 String DEFAULT_DUBBO_PROPERTIES = "dubbo.properties";
 ```
 
 ```java
-// dubbo-common/.../utils/ConfigUtils.java
-String path = SystemPropertyConfigUtils.getSystemProperty(DUBBO_PROPERTIES_KEY);
-if (StringUtils.isEmpty(path)) {
-    path = System.getenv(DUBBO_PROPERTIES_KEY);
+public static Properties getProperties(Set<ClassLoader> classLoaders) {
+    String path = SystemPropertyConfigUtils.getSystemProperty(CommonConstants.DubboProperty.DUBBO_PROPERTIES_KEY);
     if (StringUtils.isEmpty(path)) {
-        path = CommonConstants.DEFAULT_DUBBO_PROPERTIES;
+        path = System.getenv(CommonConstants.DubboProperty.DUBBO_PROPERTIES_KEY);
+        if (StringUtils.isEmpty(path)) {
+            path = CommonConstants.DEFAULT_DUBBO_PROPERTIES;
+        }
     }
+    return ConfigUtils.loadProperties(classLoaders, path, false, true);
 }
-return ConfigUtils.loadProperties(classLoaders, path, false, true);
 ```
 
-`ConfigUtils.loadProperties` 通过 `ClassLoaderResourceLoader.loadResources(fileName, ...)` 从 classpath 加载（、）。路径可以用 `dubbo.config.properties.file` 覆盖（系统属性或环境变量均可）。
+`loadProperties` 有两条取文件路径：文件名**能在当前工作目录找到真实文件**时直接 `new FileInputStream(fileName)` 读盘（源码注释写明是为修 Windows 场景的旧问题）；否则走 `ClassLoaderResourceLoader.loadResources(fileName, classLoadersToLoad)` 从 classpath 收集所有同名文件，`allowMultiFile=false` 时多份命中直接抛 `IllegalStateException`。路径本身可以用 `dubbo.config.properties.file` 覆盖（`DUBBO_PROPERTIES_KEY` 走系统属性、再走环境变量）。
 
 > [!WARNING]
 > **`classpath:/META-INF/dubbo/dubbo.properties` 并不是 Dubbo 的默认查找路径。** 这个路径字符串只出现在 `dubbo-spring-boot-*` 的测试用例 `@PropertySource` 里（如 `CompatibleDubboAutoConfigurationTest.java`），不构成框架行为。把配置文件放到 `META-INF/dubbo/` 下**不会被自动加载**，这是很常见的误配。
@@ -323,24 +328,45 @@ return ConfigUtils.loadProperties(classLoaders, path, false, true);
 `AbstractConfig.refresh()`（`AbstractConfig.java`）是「七档优先级真正落到字段上」的入口。`needRefresh` 为真时它走 `refreshWithPrefixes(getPrefixes(), getConfigMode())`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/config/AbstractConfig.java
 protected void refreshWithPrefixes(List<String> prefixes, ConfigMode configMode) {
     Environment environment = getScopeModel().modelEnvironment();
     List<Map<String, String>> configurationMaps = environment.getConfigurationMaps();
-  // 按优先级顺序找第一个命中子属性的 prefix
+
+    // Search props starts with PREFIX in order
     String preferredPrefix = null;
     for (String prefix : prefixes) {
         if (ConfigurationUtils.hasSubProperties(configurationMaps, prefix)) {
-            preferredPrefix = prefix; break;
+            preferredPrefix = prefix;
+            break;
         }
     }
-    if (preferredPrefix == null) preferredPrefix = prefixes.get(0);
-    Collection<Map<String, String>> instanceConfigMaps =
-            environment.getConfigurationMaps(this, preferredPrefix);
-    Map<String, String> subProperties =
-            ConfigurationUtils.getSubProperties(instanceConfigMaps, preferredPrefix);
-    ...
+    if (preferredPrefix == null) {
+        preferredPrefix = prefixes.get(0);
+    }
+    // Extract sub props (which key was starts with preferredPrefix)
+    Collection<Map<String, String>> instanceConfigMaps = environment.getConfigurationMaps(this, preferredPrefix);
+    Map<String, String> subProperties = ConfigurationUtils.getSubProperties(instanceConfigMaps, preferredPrefix);
+    InmemoryConfiguration subPropsConfiguration = new InmemoryConfiguration(subProperties);
+
+    if (logger.isDebugEnabled()) {
+        String idOrName = "";
+        if (StringUtils.hasText(this.getId())) {
+            idOrName = "[id=" + this.getId() + "]";
+        } else {
+            String name = ReflectUtils.getProperty(this, "getName");
+            if (StringUtils.hasText(name)) {
+                idOrName = "[name=" + name + "]";
+            }
+        }
+        logger.debug("Refreshing " + this.getClass().getSimpleName() + idOrName + " with prefix ["
+                + preferredPrefix + "], extracted props: "
+                + subProperties);
+    }
+
     assignProperties(this, environment, subProperties, subPropsConfiguration, configMode);
+
+    // process extra refresh of subclass, e.g. refresh method configs
+    processExtraRefresh(preferredPrefix, subPropsConfiguration);
 }
 ```
 
@@ -357,19 +383,23 @@ protected void refreshWithPrefixes(List<String> prefixes, ConfigMode configMode)
 七档优先级的真正落地在 `CompositeConfiguration.getInternalProperty()`，它是一个**短路遍历**，不是 map 合并：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/config/CompositeConfiguration.java
 public Object getInternalProperty(String key) {
-    for (Configuration config : configList) {  // 按加入顺序
+    for (Configuration config : configList) {
         try {
             Object value = config.getProperty(key);
             if (!ConfigurationUtils.isEmptyValue(value)) {
-                return value;  // 命中即返回，后续源不再读
+                return value;
             }
         } catch (Exception e) {
-            logger.error(...);  // 单源异常被吞，继续下一档
+            logger.error(
+                    CONFIG_FAILED_LOAD_ENV_VARIABLE,
+                    "",
+                    "",
+                    "Error when trying to get value for key " + key + " from " + config + ", "
+                            + "will continue to try the next one.");
         }
     }
-    return null;  // 全落空返回 null
+    return null;
 }
 ```
 
@@ -417,11 +447,25 @@ public Object getInternalProperty(String key) {
 `EnvironmentConfiguration` 的归一化方向是「把 dubbo 的点分 key **反向大写化**去匹配 OS 环境变量」，共 5 次尝试（`EnvironmentConfiguration.java`）：
 
 ```java
-String value = getenv().get(key);  // 原样直查
-if (value != null) return value;
-for (String candidateKey : generateCandidateEnvironmentKeys(key)) // 4 个候选
-    ...
-String osStyleKey = StringUtils.toOSStyleKey(key);  // 兜底
+public Object getInternalProperty(String key) {
+    if (StringUtils.isEmpty(key)) {
+        return null;
+    }
+    String value = getenv().get(key);
+    if (value != null) {
+        return value;
+    }
+    for (String candidateKey : generateCandidateEnvironmentKeys(key)) {
+        value = getenv().get(candidateKey);
+        if (value != null) {
+            return value;
+        }
+    }
+
+    String osStyleKey = StringUtils.toOSStyleKey(key);
+    value = getenv().get(osStyleKey);
+    return value;
+}
 ```
 
 候选生成（`LinkedHashSet` 去重保序）。以 `dubbo.protocol.port` 为例：

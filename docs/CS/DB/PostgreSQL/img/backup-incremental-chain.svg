@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="420" viewBox="0 0 980 420" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="93" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="29" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="420" fill="#FCFBF6"/>
+  <rect width="980" height="420" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">增量是一条链：交给它上一环的 manifest，最后必须合并</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">增量目录不能直接启动，删掉中间任何一环，后面的链全部作废</text>
+
+  <rect x="56" y="100" width="210" height="112" rx="10" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="161" y="126" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">full1（全量）</text>
+  <text x="161" y="150" font-size="10.5" fill="#495057" text-anchor="middle">目录 39 MB · base/ 22 MB</text>
+  <text x="161" y="170" font-size="10.5" fill="#495057" text-anchor="middle">含全部库目录</text>
+  <text x="161" y="196" font-size="10" fill="#3C6E9F" text-anchor="middle">产出 backup_manifest</text>
+
+  <rect x="330" y="100" width="210" height="112" rx="10" fill="#FDF1E4" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="435" y="126" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">inc1（增量）</text>
+  <text x="435" y="150" font-size="10.5" fill="#495057" text-anchor="middle">目录 22 MB · base/ 5.2 MB</text>
+  <text x="435" y="170" font-size="10.5" fill="#495057" text-anchor="middle">只含改动过的库目录</text>
+  <text x="435" y="196" font-size="9" fill="#A2512B" text-anchor="middle">改动块名 INCREMENTAL.&lt;relfilenode&gt;</text>
+
+  <rect x="604" y="100" width="200" height="112" rx="10" fill="#EAF2F8" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="704" y="126" font-size="13" font-weight="700" fill="#22303C" text-anchor="middle">combined</text>
+  <text x="704" y="150" font-size="10.5" fill="#495057" text-anchor="middle">目录 39 MB · base/ 22 MB</text>
+  <text x="704" y="170" font-size="10.5" fill="#495057" text-anchor="middle">与全量等价的完整目录</text>
+  <text x="704" y="196" font-size="10" fill="#3C6E9F" text-anchor="middle">只有它能被启动</text>
+
+  <path d="M270 156 L320 156" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="295" y="142" font-size="9" fill="#3C6E9F" text-anchor="middle">-i manifest</text>
+  <path d="M544 156 L594 156" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="569" y="142" font-size="9" fill="#3C6E9F" text-anchor="middle">pg_combine</text>
+  <text x="569" y="176" font-size="9" fill="#6C7A88" text-anchor="middle">backup</text>
+
+  <rect x="830" y="100" width="120" height="112" rx="10" fill="#FFFDF4" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="890" y="126" font-size="10.5" font-weight="700" fill="#6C7A88" text-anchor="middle">前提</text>
+  <text x="890" y="150" font-size="9.5" fill="#6C7A88" text-anchor="middle">源库</text>
+  <text x="890" y="166" font-size="9.5" fill="#6C7A88" text-anchor="middle">summarize_wal</text>
+  <text x="890" y="182" font-size="9.5" fill="#6C7A88" text-anchor="middle">= on（需重启）</text>
+  <text x="890" y="200" font-size="9.5" fill="#6C7A88" text-anchor="middle">PG 17+</text>
+
+  <line x1="56" y1="248" x2="924" y2="248" stroke="#B0BAC8" stroke-width="1.2" stroke-dasharray="4 7"/>
+  <text x="56" y="272" font-size="10.5" font-weight="700" fill="#22303C">三句判读</text>
+  <text x="56" y="296" font-size="10.5" fill="#495057">总目录差距不大（39 vs 22 MB）：-Xs 把备份期间的 WAL 一起带走了，真正的“增量”在 base/ 里</text>
+  <text x="56" y="320" font-size="10.5" fill="#495057">增量不能单独恢复：定位时要逐环叠完 full1 → inc1 → … 才有可启动目录</text>
+  <text x="56" y="344" font-size="10.5" fill="#495057">记账责任在运维侧：PG 不记录“谁是谁的基础”，生产上交给 pgBackRest / wal-g 管这条链</text>
+
+  <rect x="56" y="360" width="868" height="44" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="74" y="387" font-size="10.5" fill="#B03A2E">链断了的典型表现：合并时找不到某个库目录的基线 —— 增量本身没有“完整数据”，它只有“相对上一步的差异块”</text>
+</svg>

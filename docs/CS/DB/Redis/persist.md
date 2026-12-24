@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!NOTE]
-> 版本基线 **Redis 8.10.2**；本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
+> 版本基线 **Redis 8.12.2**；本页机制若与其他版本口径冲突，以 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline) 为准。
 
 Redis 提供三种持久化方式：RDB 快照、AOF 日志以及混合持久化
 
@@ -13,6 +13,10 @@ Redis 提供三种持久化方式：RDB 快照、AOF 日志以及混合持久化
   注意，在这种情况下，当 Redis 重启时，将使用 AOF 文件重建原始数据集，因为它被保证是最完整的。
 
 最重要的是理解 RDB 和 AOF 持久化之间的不同权衡。
+
+![三条持久化路径与重启时的读取优先级](img/persist-paths.svg)
+
+图读法：左边是写入路径（改内存 + 记命令），中间上分支是 RDB 快照（fork 子进程写临时文件再 rename），右边是 AOF 的三种 `appendfsync` 档位；第二行左边是 AOF 重写（期间新写命令要双写），右边是混合持久化（RDB 头 + AOF 尾）；底部是重启时的选择顺序——**有 AOF 就用 AOF**，以及 BGSAVE 与 AOF 重写的互斥关系。
 
 ## RDB
 

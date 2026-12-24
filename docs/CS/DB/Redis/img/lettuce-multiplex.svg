@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1069" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1086" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两种并发模型：池化独占 vs 单连接多路复用</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Lettuce 把并发压进一条 TCP 流；代价从「连接数」转移到了「队列与队头阻塞」</text>
+  <rect x="40" y="88" width="430" height="240" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">Jedis：N 个线程 → N 条连接</text>
+  <rect x="56" y="116" width="92" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="102.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">线程 1</text>
+  <rect x="56" y="150" width="92" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="102.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">线程 2</text>
+  <rect x="56" y="184" width="92" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="102.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">线程 3</text>
+  <rect x="200" y="116" width="112" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="256.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">连接 A</text>
+  <rect x="200" y="150" width="112" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="256.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">连接 B</text>
+  <rect x="200" y="184" width="112" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="256.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">连接 C</text>
+  <rect x="356" y="116" width="100" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="406.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">Redis</text>
+  <rect x="356" y="150" width="100" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="406.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">Redis</text>
+  <rect x="356" y="184" width="100" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="406.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">Redis</text>
+  <text x="56" y="232" font-size="7.8" fill="#495057">并发度 = 池大小；连接数随并发线性增长</text>
+  <text x="56" y="254" font-size="7.8" fill="#3C6E9F">一条命令独占一条连接，互不干扰</text>
+  <text x="56" y="280" font-size="7.8" fill="#495057">出问题时定位简单：卡在哪条连接一目了然</text>
+  <text x="56" y="306" font-size="7.8" fill="#D9822B">代价：Redis 侧连接数多，maxclients 容易被打满</text>
+  <rect x="500" y="88" width="440" height="240" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="103" font-size="10.5" fill="#D9822B" font-weight="700">Lettuce：N 个线程 → 一条连接</text>
+  <rect x="516" y="116" width="92" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="562.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">线程 1</text>
+  <rect x="516" y="150" width="92" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="562.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">线程 2</text>
+  <rect x="516" y="184" width="92" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="562.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">线程 3</text>
+  <rect x="640" y="140" width="130" height="60" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="705.0" y="173.4" font-size="7.4" fill="#495057" text-anchor="middle">命令队列
+（同一 buffer）</text>
+  <rect x="796" y="152" width="128" height="36" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="860.0" y="173.4" font-size="7.8" fill="#495057" text-anchor="middle">一条 TCP</text>
+  <path d="M612 130 L636 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M612 163 L636 166" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M612 197 L636 182" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M774 170 L792 170" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="516" y="232" font-size="7.8" fill="#495057">并发度高、连接极少；同步只是把异步阻塞等待</text>
+  <text x="516" y="254" font-size="7.8" fill="#B03A2E">代价一：队头阻塞——一个慢命令堵住后面所有命令</text>
+  <text x="516" y="280" font-size="7.8" fill="#B03A2E">代价二：队列默认无界，上游过快会积压到 OOM</text>
+  <text x="516" y="306" font-size="7.8" fill="#D9822B">代价三：超时后命令仍会执行，重试可能重复写</text>
+  <rect x="40" y="356" width="900" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="371" font-size="10.5" fill="#D9822B" font-weight="700">所以正确用法是「按用途分连接」</text>
+  <rect x="56" y="384" width="260" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="186.0" y="401.4" font-size="7.8" fill="#495057" text-anchor="middle">普通命令：一条共享连接</text>
+  <rect x="332" y="384" width="260" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="462.0" y="401.4" font-size="7.8" fill="#495057" text-anchor="middle">阻塞命令：单独一条</text>
+  <rect x="608" y="384" width="316" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="766.0" y="401.4" font-size="7.8" fill="#495057" text-anchor="middle">Pub/Sub：每个订阅独占一条</text>
+  <text x="56" y="434" font-size="7.6" fill="#495057">BLPOP 这类命令在服务端挂起，同连接上的其它命令全部排队——混用就会莫名超时</text>
+  <text x="56" y="456" font-size="7.6" fill="#495057">cluster 模式是每个节点一条连接，条数由节点数决定，而不是由业务线程数决定</text>
+  <text x="56" y="482" font-size="7.6" fill="#D9822B">槽位迁移期间要开拓扑刷新（周期 + 自适应），否则会持续报 MOVED，重启应用才恢复</text>
+  <text x="56" y="504" font-size="7.6" fill="#495057">断线重连默认开启且命令默认排队：把 DisconnectedBehavior 改成拒绝，让失败快速暴露</text>
+  <rect x="40" y="544" width="900" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="559" font-size="10.5" fill="#D9822B" font-weight="700">最后一点：超时不等于取消</text>
+  <text x="56" y="572" font-size="7.8" fill="#495057">Lettuce 的 Future 超时后，命令可能已经在服务端执行完——写命令超时后重试，会有重复写的风险。</text>
+  <text x="56" y="598" font-size="7.8" fill="#D9822B">要幂等，就得让写操作本身可重入（带版本号/去重键），而不是靠客户端保证“只发一次”。</text>
+  <text x="56" y="626" font-size="7.8" fill="#495057">虚拟线程能扛住 sync() 的阻塞，但扛不住队列上限：并发数不等于吞吐。</text>
+</svg>

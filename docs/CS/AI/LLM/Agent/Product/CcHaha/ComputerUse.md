@@ -1,6 +1,6 @@
 ## Introduction
 
-> 版本基线：v0.7.7（本地源码 E:/Projects/cc-haha-0.7.7）
+> 版本基线：v0.7.7（本地源码 `E:/Projects/cc-haha-0.7.7`）；**Browser Use 一节按 v0.9.6 复核**（`E:/Projects/cc-haha-0.9.6`），v0.7.7 无此能力。
 
 **Computer Use** 让 agent 在授权后**截屏、点击、输入并控制桌面应用**——把操作对象从「文件与 shell」扩展到「屏幕上的任意 GUI 应用」。这是 cc-haha 与纯编程 Agent 的分水岭能力之一。
 
@@ -403,6 +403,93 @@ const KNOWN_TOOLS: ReadonlySet<string> = new Set([
 ]);
 ```
 
+## Browser Use: The Web Automation Path
+
+> 本节基线：v0.9.6（本地源码 `E:/Projects/cc-haha-0.9.6`）。v0.7.7 **没有**这套东西，属 v0.9.0 起的新增能力。
+
+前面几节讲的是一条路：**用桌面自动化控制任意 GUI 应用**（截屏 + AX 树 + 原生事件）。Browser Use 是**第二条路**，只针对浏览器，但放弃了「通用」换来了三点确定性——DOM 语义坐标、结构化快照、可回放的标签页状态。
+
+两条路的差别不是「同一套工具换了个壳」，而是**中间层完全不同**：桌面这条路落在 OS 无障碍 API 与原生 helper 上，浏览器这条路落在 **CDP（Chrome DevTools Protocol）** 上。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-browser-use-path.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 两条自动化通道：桌面走 AX / 原生事件，浏览器走 CDP；ACP 会话经 MCP 桥共用同一套动作。</p>
+
+### Tool Surface
+
+回给模型的工具定义在 `src/tools/BrowserUseTool/schemas.ts`，五个主力 + 一个人接管：
+
+| 工具 | 读 / 写 | 作用 |
+| :--- | :--- | :--- |
+| `BrowserTabs` | 读 | 列标签页，含每个标签归属的 session、可见性与缩放 |
+| `BrowserNavigate` | 写 | 导航到 URL / 前进后退 / 刷新 |
+| `BrowserSnapshot` | 读 | 取结构化页面快照（可交互元素与其引用），是模型「看页面」的唯一方式 |
+| `BrowserAct` | 写 | 在快照给出的引用上执行点击 / 输入 / 选择 / 滚动等动作 |
+| `BrowserInspect` | 读 | 取调试向信息（元素、事件、网络等），用于排查而不是日常操作 |
+| `BrowserTakeover` | — | 把控制权交还给人（登录、验证码、支付这类必须人介入的动作） |
+
+这套分工与 Playwright MCP 的「ref 快照 + 引用动作」同构——模型不猜像素坐标，只认快照里的引用，动作失败时重新快照即可。
+
+### The Server-Side Service
+
+工具只是外壳，真正干活的是 `src/server/services/browserUseService.ts`（3861 行）。它做三件事：
+
+1. **连到浏览器**：通过 `CdpTransport` 抽象发 CDP 命令。两个实现——`ElectronDebuggerTransport` 直连 Electron 的 debugger 通道（桌面内嵌浏览器），`wsTransport` 走标准 DevTools WebSocket（外部 Chrome）。
+2. **管标签页**：每个标签记 `tabId` / `sessionId` / `url` / `title` / `visible`，所以「哪个会话开了哪些页」是可查询的，而不是全局一锅粥。
+3. **管接管**：`BrowserControlState` / `BrowserTakeoverState` 记录「当前是 agent 在控还是人在控」，接管期间 agent 的动作被挡下。
+
+引擎本体在 `src/services/browserUse/`：`engine.ts`（动作编排）、`chromeDiscovery.ts`（发现可用浏览器）、`snapshot.ts`（页面快照）、`inPageCursor.ts`（页内光标提示）、`security.ts`（安全策略）、`config.ts`（开关与配置）、`wsTransport.ts`（CDP 传输）。
+
+### The HTTP API
+
+桌面 UI 与工具调用都落到同一组 REST 动作（`src/server/api/browser-use.ts`，547 行）：
+
+```typescript
+    switch (sub) {
+      case 'tabs': {
+      case 'navigate': {
+      case 'snapshot': {
+      case 'act': {
+      case 'inspect': {
+      case 'takeover': {
+      case 'cleanup': {
+```
+
+`cleanup` 是 UI 侧专有的收尾动作（关掉会话留下的页），不对模型暴露。这套 API 与工具面**不是一一映射**：工具是给模型的最小面，API 是给 UI 的完整面，中间夹着 session 归属与接管状态的校验。
+
+### The Electron Bridge
+
+浏览器由 Electron 宿主提供，而服务端在另一个进程里——两者之间隔着一道 RPC 桥。配置来自两个环境变量，缺一不可：
+
+```typescript
+export function resolveElectronBridgeConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): ElectronBridgeConfig | null {
+  const rawUrl = env.CC_HAHA_BROWSER_BRIDGE_URL?.trim()
+  const token = env.CC_HAHA_BROWSER_BRIDGE_TOKEN?.trim()
+  if (!rawUrl || !token) return null
+  // ...
+  if (
+    parsed.protocol !== 'http:' ||
+    !isLoopbackHost(parsed.hostname) ||
+```
+
+两道硬约束：**协议必须是 `http:`、主机必须是环回地址**，并强制带 token；RPC 超时 30 秒（`BRIDGE_RPC_TIMEOUT_MS`）。这不是可选加固，而是「浏览器控制面不暴露到网络」的设计前提。
+
+### The ACP Bridge
+
+0.9 起会话有两条运行时（CLI 子进程与 ACP 会话）。ACP 会话的工具来自 antigravity 自己，看不到 cc-haha 的 Browser Use——于是有了一层 MCP 桥：`src/server/services/antigravityBrowserUseBridge.ts`（502 行）在 ACP 会话里**注入一个名为 `cc-haha-browser-use` 的 MCP server**，把同一批动作以 MCP 工具的形式暴露出去：
+
+```typescript
+export const ANTIGRAVITY_BROWSER_USE_SERVER_NAME = 'cc-haha-browser-use'
+```
+
+桥本身只依赖 `BrowserUseService` 的两个方法（`executeTabs` / `executeNavigate` 等），所以「谁在调」不影响「怎么执行」——两条运行时共享同一个浏览器控制面。
+
 ## Implementation Details
 
 **坐标系（窗口锁定）**：截图**锁定目标窗口**，所有坐标都是「最新 `get_app_state` 截图的像素空间」，**不是全局屏幕空间**。Chromium / Electron 类 app 只暴露窗口框架与菜单栏，`get_app_state` 会明说——此时 `element_index` 够不到内容，必须用截图里的 `(x,y)`。
@@ -506,6 +593,8 @@ export function createComputerUseReplSandboxCommand(options: { args: string[], r
 
 适合「改完网页还要在浏览器里点一遍」「操作没有 CLI 的桌面软件」这类纯代码 Agent 覆盖不到的场景。生产环境慎用：未签名 + 版权风险（见 [CcHaha 主枢纽](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md) 的 WARNING）。
 
+两条自动化通道各管一段：界面在 Electron 里就交给 **Browser Use**（DOM 语义、可回放），界面是任意原生应用才用桌面自动化（AX 树 + 原生事件）。反过来用——拿桌面自动化去点内嵌网页——能跑但拿不到 DOM，只能靠像素；拿 Browser Use 去操作非浏览器应用则根本不可行。
+
 ## Corrections
 
 | 旧描述 | 源码事实（v0.7.7） |
@@ -514,6 +603,13 @@ export function createComputerUseReplSandboxCommand(options: { args: string[], r
 | Linux 不支持（只允许 macOS + Windows） | Linux 受支持：`mcpServer.ts` 的 `buildPlatformComputerUseTools` 对 `platform === 'linux'` 直接 `buildAgentDesktopTools()`；`gates.ts` 注释「Windows/Linux native CLI」且 `shouldExposeComputerUseMcp` 把 win32 与 linux 并列；`executor.ts` 报错文本也改为「only supported on macOS, Windows and Linux」 |
 | macOS 上读取 / 操作目标应用会把它拉到前台，回到 cc-haha 全屏后目标被反复激活 | `TargetVisibilityPolicy.swift` 明言遮挡「never a reason to raise, activate, or reject a mutation」，输入「without activating or raising the target」；`release-notes/v0.7.7.md` 亦记载该行为已去除 |
 | Windows 的 `engine` 一律为 `undefined`、十类 Codex 工具返回 `feature_unavailable`、CLI 像素层经 pyautogui 可用 | 该结论只对应 legacy CLI executor 的非 darwin 分支；新版 Windows 走原生 `agent-desktop` 工具集（`buildAgentDesktopTools` / `bindAgentDesktopSession`），不再以 pyautogui 为主路径 |
+
+## Not Verified
+
+- `security.ts` 的具体拦截规则（敏感站点、输入框脱敏、下载拦截）未逐条读，本文只确认了「存在安全策略层」与桥接的环回 + token 约束。
+- `BrowserInspect` 的返回字段与 `BrowserSnapshot` 的重叠度未细核，两者的分工是按名称与调用点归纳的。
+- 「接管期间 agent 动作被挡下」依据 `BrowserTakeoverState` 与 `BrowserControlState` 的状态字段，未做端到端实测。
+- ACP 桥是否对所有 ACP 会话默认注入，还是仅特定模式下注入（`isBrowserUseEnabled()` 门控），未追到调用方。
 
 ## Links
 
@@ -525,22 +621,26 @@ export function createComputerUseReplSandboxCommand(options: { args: string[], r
 ## References
 
 - [cc-haha GitHub](https://github.com/NanmiCoder/cc-haha)
-- [computer-use.md 设计文档](https://github.com/NanmiCoder/cc-haha/blob/main/docs/internals/computer-use.md)
-- [Permissions.swift](https://github.com/NanmiCoder/cc-haha/blob/main/native/cu-helper/Sources/cu-helper/Permissions.swift)
-- [cuHelperDaemon.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/cuHelperDaemon.ts)
-- [helperBridge.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/helperBridge.ts)
-- [toolCalls.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/toolCalls.ts)
-- [pythonBridge.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/pythonBridge.ts)
-- [DaemonProtocol.swift](https://github.com/NanmiCoder/cc-haha/blob/main/native/cu-helper/Sources/cu-helper/DaemonProtocol.swift)
-- [ClientAttestation.swift](https://github.com/NanmiCoder/cc-haha/blob/main/native/cu-helper/Sources/cu-helper/ClientAttestation.swift)
-- [tools.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/tools.ts)
-- [executor.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/executor.ts)
-- [deniedApps.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/deniedApps.ts)
-- [sentinelApps.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/sentinelApps.ts)
-- [replCompiler.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/replCompiler.ts)
-- [replRuntime.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/replRuntime.ts)
-- [replWorker.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/computerUse/replWorker.ts)
-- [replProtocol.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/replProtocol.ts)
-- [subGates.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/subGates.ts)
-- [keyBlocklist.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/keyBlocklist.ts)
-- [pixelCompare.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/vendor/computer-use-mcp/pixelCompare.ts)
+- [computer-use.md 设计文档](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/docs/internals/computer-use.md)
+- [Permissions.swift](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/native/cu-helper/Sources/cu-helper/Permissions.swift)
+- [cuHelperDaemon.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/cuHelperDaemon.ts)
+- [helperBridge.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/helperBridge.ts)
+- [toolCalls.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/toolCalls.ts)
+- [pythonBridge.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/pythonBridge.ts)
+- [DaemonProtocol.swift](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/native/cu-helper/Sources/cu-helper/DaemonProtocol.swift)
+- [ClientAttestation.swift](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/native/cu-helper/Sources/cu-helper/ClientAttestation.swift)
+- [tools.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/tools.ts)
+- [executor.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/executor.ts)
+- [deniedApps.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/deniedApps.ts)
+- [sentinelApps.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/sentinelApps.ts)
+- [replCompiler.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/replCompiler.ts)
+- [replRuntime.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/replRuntime.ts)
+- [replWorker.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/utils/computerUse/replWorker.ts)
+- [replProtocol.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/replProtocol.ts)
+- [subGates.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/subGates.ts)
+- [keyBlocklist.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/keyBlocklist.ts)
+- [pixelCompare.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/vendor/computer-use-mcp/pixelCompare.ts)
+- [browserUseService.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/server/services/browserUseService.ts)
+- [browser-use.ts API（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/server/api/browser-use.ts)
+- [BrowserUseTool/schemas.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/tools/BrowserUseTool/schemas.ts)
+- [antigravityBrowserUseBridge.ts（v0.9.6）](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/server/services/antigravityBrowserUseBridge.ts)

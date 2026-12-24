@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="69" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#FCFBF6"/>
+  <rect width="980" height="470" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">UPDATE 不覆盖，只追加；可见性靠两个 XID 算出来</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一行在页里留下的是一条版本链，读者拿自己的快照去筛，而不是去加锁</text>
+
+  <text x="60" y="98" font-size="10.5" font-weight="700" fill="#6C7A88">一个堆页（heap page）</text>
+  <rect x="60" y="108" width="440" height="200" rx="12" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <line x1="60" y1="152" x2="500" y2="152" stroke="#B0BAC8" stroke-width="1" stroke-dasharray="3 6"/>
+  <line x1="60" y1="252" x2="500" y2="252" stroke="#B0BAC8" stroke-width="1" stroke-dasharray="3 6"/>
+
+  <text x="74" y="136" font-size="10" fill="#6C7A88">lp 1</text>
+  <rect x="106" y="116" width="392" height="30" rx="6" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="118" y="136" font-size="11.5" fill="#22303C">t_xmin=1001 · t_xmax=1002 · v=0</text>
+  <text x="404" y="136" font-size="10" fill="#A2512B">旧版本，已死</text>
+
+  <text x="74" y="236" font-size="10" fill="#6C7A88">lp 2</text>
+  <rect x="106" y="216" width="392" height="30" rx="6" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="118" y="236" font-size="11.5" fill="#22303C">t_xmin=1002 · t_xmax=0 · v=1</text>
+  <text x="404" y="236" font-size="10" fill="#3C6E9F">新版本，活着</text>
+
+  <path d="M302 150 L302 212" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="112" y="188" font-size="9.5" fill="#6C7A88">UPDATE：给旧行填 xmax，追写新行</text>
+
+  <text x="60" y="334" font-size="10" fill="#6C7A88">两个版本同处一页、指向同一索引条目 → HOT 更新，索引无需新增条目</text>
+  <text x="60" y="356" font-size="10" fill="#6C7A88">页空间不够、或新行落在别的页 → 索引要插新条目，旧的只能等 VACUUM 清</text>
+
+  <rect x="548" y="108" width="384" height="200" rx="12" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="570" y="136" font-size="12.5" font-weight="700" fill="#22303C">读者的快照</text>
+  <text x="570" y="160" font-size="11" fill="#3C6E9F">xmin = 1003（早于它的都已结束）</text>
+  <text x="570" y="182" font-size="11" fill="#3C6E9F">xmax = 1010（此后的都还没开始）</text>
+  <text x="570" y="204" font-size="11" fill="#A2512B">xip = [1002]（进行中的才列进来）</text>
+  <line x1="570" y1="220" x2="910" y2="220" stroke="#B0BAC8" stroke-width="1" stroke-dasharray="4 6"/>
+  <text x="570" y="242" font-size="10.5" fill="#495057">判定只看三件事：写它的 xmin 是否已提交、</text>
+  <text x="570" y="262" font-size="10.5" fill="#495057">删它的 xmax 是否已提交、自己是否在快照之后</text>
+  <text x="570" y="288" font-size="10" fill="#6C7A88">CLOG（pg_xact）存提交状态，页里只存 XID</text>
+
+  <text x="548" y="340" font-size="10.5" font-weight="700" fill="#6C7A88">两个快照读出两个世界</text>
+  <rect x="548" y="350" width="182" height="66" rx="8" fill="#FDF1E4" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="639" y="374" font-size="11" font-weight="700" fill="#A2512B" text-anchor="middle">1002 未提交时</text>
+  <text x="639" y="396" font-size="10.5" fill="#495057" text-anchor="middle">读到 v=0（旧版本）</text>
+
+  <rect x="748" y="350" width="184" height="66" rx="8" fill="#EAF2F8" stroke="#8A97A4" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="840" y="374" font-size="11" font-weight="700" fill="#3C6E9F" text-anchor="middle">提交后的新快照</text>
+  <text x="840" y="396" font-size="10.5" fill="#495057" text-anchor="middle">读到 v=1（新版本）</text>
+
+  <text x="60" y="410" font-size="10.5" fill="#22303C">旧行什么时候消失？等没有任何快照还能看见它（xmax 已提交且早于所有活跃快照的 xmin）→ VACUUM 才敢回收</text>
+  <text x="60" y="434" font-size="10" fill="#6C7A88">这就是长事务的代价：它把 xmin 钉住，全库的死行都回收不掉，表和索引一起膨胀</text>
+  <text x="60" y="454" font-size="10" fill="#6C7A88">写冲突不靠读锁解决：并发改同一行时后到者等第一把行锁，等到了再重判谓词（EvalPlanQual，见 Lock 篇）</text>
+</svg>

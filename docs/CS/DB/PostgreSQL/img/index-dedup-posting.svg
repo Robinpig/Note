@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="261" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="91" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="460" fill="#FCFBF6"/>
+  <rect width="1000" height="460" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">去重把重复键压成 posting list，而且只在分裂时才做</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一键重复出现时，叶页可以存“一个键 + 一串 TID”，不是每行一份索引元组</text>
+
+  <rect x="56" y="92" width="380" height="196" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="74" y="116" font-size="11" font-weight="700" fill="#22303C">deduplicate_items = off</text>
+  <text x="74" y="136" font-size="9" fill="#6C7A88">367 个索引元组（itemlen ≈ 16 字节）</text>
+  <g stroke="#8A97A4" stroke-width="1">
+    <rect x="74" y="148" width="46" height="20" fill="#F8FAFC"/><rect x="126" y="148" width="46" height="20" fill="#F8FAFC"/><rect x="178" y="148" width="46" height="20" fill="#F8FAFC"/>
+    <rect x="230" y="148" width="46" height="20" fill="#F8FAFC"/><rect x="282" y="148" width="46" height="20" fill="#F8FAFC"/><rect x="334" y="148" width="46" height="20" fill="#F8FAFC"/>
+    <rect x="74" y="172" width="46" height="20" fill="#F8FAFC"/><rect x="126" y="172" width="46" height="20" fill="#F8FAFC"/><rect x="178" y="172" width="46" height="20" fill="#F8FAFC"/>
+    <rect x="230" y="172" width="46" height="20" fill="#F8FAFC"/><rect x="282" y="172" width="46" height="20" fill="#F8FAFC"/><rect x="334" y="172" width="46" height="20" fill="#F8FAFC"/>
+    <rect x="74" y="196" width="46" height="20" fill="#F8FAFC"/><rect x="126" y="196" width="46" height="20" fill="#F8FAFC"/><rect x="178" y="196" width="46" height="20" fill="#F8FAFC"/>
+    <rect x="230" y="196" width="46" height="20" fill="#F8FAFC"/><rect x="282" y="196" width="46" height="20" fill="#F8FAFC"/><rect x="334" y="196" width="46" height="20" fill="#F8FAFC"/>
+  </g>
+  <text x="74" y="238" font-size="9" fill="#6C7A88">high key 之后一行一个 TID，重排时整页搬家</text>
+  <text x="74" y="264" font-size="10" font-weight="700" fill="#B03A2E">实测体积 1112 kB；用没有键的重复行建索引</text>
+
+  <path d="M444 190 L500 190" fill="none" stroke="#4B5B6B" stroke-width="1.9" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <text x="472" y="180" font-size="9" fill="#A2512B" text-anchor="middle">更紧凑</text>
+
+  <rect x="516" y="92" width="400" height="196" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="534" y="116" font-size="11" font-weight="700" fill="#22303C">deduplicate_items = on（PG 13+ 默认）</text>
+  <text x="534" y="136" font-size="9" fill="#6C7A88">9 个 posting list 元组（itemlen ≈ 808 字节）</text>
+  <rect x="534" y="148" width="364" height="24" fill="#FDF1E4" stroke="#8A97A4" stroke-width="1"/>
+  <text x="544" y="164" font-size="9.5" fill="#22303C">键 "k" ＋ TID 数组 1…</text>
+  <rect x="534" y="178" width="364" height="24" fill="#FDF1E4" stroke="#8A97A4" stroke-width="1"/>
+  <text x="544" y="194" font-size="9.5" fill="#22303C">键 "k" ＋ TID 数组 2…</text>
+  <rect x="534" y="208" width="364" height="24" fill="#FDF1E4" stroke="#8A97A4" stroke-width="1"/>
+  <text x="544" y="224" font-size="9.5" fill="#22303C">…（共 9 个，pageinspect 能看到）</text>
+  <text x="534" y="250" font-size="9" fill="#6C7A88">键只存一份，TID 是定长数组；页面里没有被重复的键</text>
+  <text x="534" y="272" font-size="10" font-weight="700" fill="#3C6E9F">实测体积 360 kB，约为关闭时的三分之一</text>
+
+  <rect x="56" y="308" width="860" height="72" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="74" y="330" font-size="10.5" font-weight="700" fill="#A2512B">惰性机制：去重发生在“这一页要分裂、且已经把 LP_DEAD 清干净”的时刻</text>
+  <text x="74" y="352" font-size="9.5" fill="#495057">新插入只是照常往下追加；只有当页装不下、真需要分裂之前，才回头尝试把重复键合成 posting list</text>
+  <text x="74" y="372" font-size="9.5" fill="#6C7A88">所以建索引那一刻看着没去重是正常的；反复 DELETE/INSERT 之后体积才慢慢收下来</text>
+
+  <text x="56" y="406" font-size="10" fill="#495057">实践含义：① 低基数字段（状态、类型）建 B-Tree 会很省空间，但别期待“去重能替代 partial index”；</text>
+  <text x="56" y="426" font-size="10" fill="#495057">② itemlen 变大意味着 posting list 很长，索引扫描取一条要走更长的数组；③ 去重不影响唯一性检查，也</text>
+  <text x="56" y="446" font-size="10" fill="#495057">不影响 Index-Only Scan 的可见性判断——它只改变页内布局，不改变对外语义。</text>
+</svg>

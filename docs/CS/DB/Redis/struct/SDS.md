@@ -2,7 +2,7 @@
 
 ## Introduction
 
-> 版本基线：Redis 8.10.2（commit 498ecd0d）。以下片段均取自该 tag，路径为 `src/` 相对路径。下文的 sdshdr5/8/16/32/64 结构仍与 8.10.2 的 `sds.h` 一致（sdshdr5 从不使用）。
+> 版本基线：Redis 8.12.2。以下片段均取自该 tag，路径为 `src/` 相对路径。下文的 sdshdr5/8/16/32/64 结构仍与 8.10.2 的 `sds.h` 一致（sdshdr5 从不使用）。
 
 字符串的使用场景最为广泛， 例如计数器、缓存、分布式锁、用户登录 token 和登录信息存储等
 
@@ -20,6 +20,10 @@ C语言字符串的不足
 
 when create string, len=capacity, usually we don't append string.
 
+
+![五种 SDS 头部的字段宽度与 robj 三种编码](img/sds-header.svg)
+
+图读法：上面四行是头部字段的宽度——长度越长的串付越宽的头部，短串用 `sdshdr5` 把长度压进 `flags` 的 5 个 bit；左边中间是 robj 的三种编码，44 字节的 `embstr` 阈值是为了让「对象 + 头部 + 字符串」落进一个 size class；右边是扩容策略（小于 1MB 翻倍、超过则加 1MB）；底部回答「为什么不用 C 字符串」。
 
 ## Type
 
@@ -675,6 +679,12 @@ void sdsclear(sds s) {
 
 incr
 
+## sdscatrepr 与单引号
+
+`sdscatrepr()` 负责把任意字节串转成「能被 `sdssplitargs()` 原样读回」的带引号形式。8.12 修掉了一个往返不一致：它以前只转义 `\\`、`"`、换行、回车，**单引号原样输出**；而 `sdssplitargs()` 在双引号之外遇到 `'` 会开启一段单引号字符串。于是 `sdscatrepr("it's")` 的输出再被 `sdssplitargs()` 解析，就会在单引号处断成两段。
+
+8.12.2 把判据补成 `*p == '\\' || *p == '"' || *p == '\'' || ...`，并顺手加了往返自测（`sdscatrepr` 输出必须能被 `sdssplitargs()` 还原成一个参数）。这条修复影响所有把字符串 `repr` 进配置/脚本文本的地方。
+
 ## Impl
 
 分布式 id 生成器
@@ -702,6 +712,6 @@ SDS的特征
 
 ## References
 
-- <https://github.com/redis/redis/blob/8.10.2/src/sds.c>
-- <https://github.com/redis/redis/blob/8.10.2/src/sds.h>
+- <https://github.com/redis/redis/blob/8.12.2/src/sds.c>
+- <https://github.com/redis/redis/blob/8.12.2/src/sds.h>
 - [Simple Dynamic Strings](https://github.com/antirez/sds)

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="525" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="525" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1.5 L8.6 5 L0 8.5" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="420" fill="#FCFBF6"/>
+  <rect width="900" height="420" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" font-weight="700" fill="#22303C">一条 UPDATE 里触发器的固定顺序</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">同层按触发器名字字典序；WHEN 是函数调用之前的闸门</text>
+
+  <text x="70" y="108" font-size="9.5" fill="#6C7A88">① 每行、写入前</text>
+  <text x="250" y="108" font-size="9.5" fill="#6C7A88">② 逐行落堆</text>
+  <text x="430" y="108" font-size="9.5" fill="#6C7A88">③ 每行入队</text>
+  <text x="610" y="108" font-size="9.5" fill="#6C7A88">④ 语句末一次</text>
+
+  <rect x="70" y="120" width="150" height="70" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="145" y="144" font-size="12" font-weight="700" fill="#A2512B" text-anchor="middle">BEFORE ROW</text>
+  <text x="145" y="162" font-size="9.3" fill="#33414F" text-anchor="middle">a_row → z_row</text>
+  <text x="145" y="178" font-size="9" fill="#6C7A88" text-anchor="middle">可改 NEW 或跳过该行</text>
+
+  <path d="M222 155 L246 155" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <rect x="250" y="120" width="150" height="70" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="325" y="146" font-size="12" font-weight="700" fill="#22303C" text-anchor="middle">行写入</text>
+  <text x="325" y="164" font-size="9.3" fill="#6C7A88" text-anchor="middle">新元组进堆页</text>
+  <text x="325" y="180" font-size="9" fill="#6C7A88" text-anchor="middle">索引项同步更新</text>
+
+  <path d="M402 155 L426 155" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <rect x="430" y="120" width="150" height="70" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="505" y="146" font-size="12" font-weight="700" fill="#1F4E79" text-anchor="middle">AFTER ROW</text>
+  <text x="505" y="164" font-size="9.3" fill="#33414F" text-anchor="middle">m_row 入队 × 行数</text>
+  <text x="505" y="180" font-size="9" fill="#6C7A88" text-anchor="middle">此刻不执行</text>
+
+  <path d="M582 155 L606 155" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+
+  <rect x="610" y="120" width="150" height="70" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.9" filter="url(#rough)"/>
+  <text x="685" y="144" font-size="11.5" font-weight="700" fill="#1F4E79" text-anchor="middle">AFTER STATEMENT</text>
+  <text x="685" y="162" font-size="9.3" fill="#33414F" text-anchor="middle">s_stmt / s_tt</text>
+  <text x="685" y="178" font-size="9" fill="#6C7A88" text-anchor="middle">迁移表在这里可用</text>
+
+  <path d="M762 155 L784 155" fill="none" stroke="#4B5B6B" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ar)"/>
+  <text x="790" y="159" font-size="10" fill="#6C7A88">提交</text>
+
+  <rect x="70" y="225" width="300" height="66" rx="8" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="86" y="247" font-size="10.5" font-weight="700" fill="#22303C">WHEN (NEW.v &gt; 100)</text>
+  <text x="86" y="266" font-size="9.5" fill="#33414F">为假时函数零次调用，实测 0 次</text>
+  <text x="86" y="282" font-size="9.5" fill="#6C7A88">比函数里写 IF 判断省一次调用</text>
+  <path d="M145 225 L145 194" fill="none" stroke="#6C7A88" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+
+  <rect x="400" y="225" width="360" height="66" rx="8" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="416" y="247" font-size="10.5" font-weight="700" fill="#22303C">语句末才逐条出队</text>
+  <text x="416" y="266" font-size="9.5" fill="#33414F">并发改过该行 → EPQ 取最新版本、重算 WHEN</text>
+  <text x="416" y="282" font-size="9.5" fill="#6C7A88">条件不再成立则跳过这次触发</text>
+
+  <rect x="70" y="320" width="760" height="50" rx="8" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="86" y="342" font-size="10.5" fill="#33414F">实测一条影响 3 行的 UPDATE：</text>
+  <text x="86" y="361" font-size="10.5" fill="#33414F">s_row ×3 → s_stmt ×1 → s_tt ×1（迁移表 rows=3）</text>
+</svg>

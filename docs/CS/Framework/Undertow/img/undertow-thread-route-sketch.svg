@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" role="img" aria-labelledby="title desc">
+  <title id="title">一次请求的线程路线：收口点在栈返回时</title>
+  <desc id="desc">默认路径在 IO 线程直接跑 handler；dispatch 只在栈返回时由 executeRootHandler 统一提交，Servlet 层默认切到 worker。</desc>
+<defs>
+  <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <marker id="ah" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <marker id="ah-soft" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#868e96" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+  <rect x="0" y="0" width="960" height="660" fill="#FFFDF8"/>
+
+  <text x="48" y="42" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#1e1e1e" font-weight="700" text-anchor="start" dominant-baseline="central">一次请求的线程路线 · 收口点在栈返回时</text>
+  <text x="48" y="70" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">默认路径不换线程；要换线程，handler 只表达意图，Connectors.executeRootHandler 在栈返回时统一裁决</text>
+  <rect x="48" y="96" width="264" height="68" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="105" width="5" height="50" rx="2.5" fill="#4a9eed" fill-opacity="0.9"/>
+  <text x="70" y="116" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Accept 线程</text>
+  <text x="70" y="137" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">XNIO-1 Accept · 恒 1 条</text>
+  <text x="70" y="153" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6c757d" font-weight="400" text-anchor="start" dominant-baseline="central">只做 accept，把连接交给 IO 线程</text>
+  <rect x="348" y="96" width="264" height="68" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="351" y="105" width="5" height="50" rx="2.5" fill="#0ca678" fill-opacity="0.9"/>
+  <text x="370" y="116" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">IO 线程</text>
+  <text x="370" y="137" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">max(cpus, 2) · 每线程一个 Selector</text>
+  <text x="370" y="153" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6c757d" font-weight="400" text-anchor="start" dominant-baseline="central">读写事件 + 默认直接跑 handler 链</text>
+  <rect x="648" y="96" width="264" height="68" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="651" y="105" width="5" height="50" rx="2.5" fill="#f59e0b" fill-opacity="0.9"/>
+  <text x="670" y="116" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Worker 任务池</text>
+  <text x="670" y="137" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">ioThreads × 8 · EnhancedQueueExecutor</text>
+  <text x="670" y="153" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.5" fill="#6c757d" font-weight="400" text-anchor="start" dominant-baseline="central">dispatch 续体与异步 Servlet 的落点</text>
+  <rect x="48" y="196" width="330" height="68" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="68" y="217" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">IO 线程：读与解析</text>
+  <text x="68" y="240" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.0" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HttpReadListener 解析请求头 · RequestParser 是手写的</text>
+  <path d="M380 230 L470 230" fill="none" stroke="#1e1e1e" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="472" y="196" width="440" height="68" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="492" y="217" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">handler 链：Connectors.executeRootHandler</text>
+  <text x="492" y="240" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.0" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">handler.handleRequest(exchange) 先同步执行；此刻还没有决定换不换线程</text>
+  <path d="M692 266 L692 288 L480 288 L480 306" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <rect x="250" y="308" width="460" height="62" rx="12" fill="#FFF7E6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="480" y="329" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="15" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">栈返回时统一裁决 · executeRootHandler</text>
+  <text x="480" y="351" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">看 FLAG_DISPATCHED / resumed 标志，再决定下一步去哪</text>
+  <rect x="48" y="414" width="252" height="100" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="423" width="5" height="82" rx="2.5" fill="#0ca678" fill-opacity="0.9"/>
+  <text x="70" y="435" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">留在当前线程</text>
+  <text x="70" y="459" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">同步跑完，没有 dispatch</text>
+  <text x="70" y="479" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">直接 endExchange() 写回</text>
+  <text x="70" y="499" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">resumeReads/Writes 也在这里续</text>
+  <rect x="336" y="414" width="270" height="100" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="339" y="423" width="5" height="82" rx="2.5" fill="#8b5cf6" fill-opacity="0.9"/>
+  <text x="358" y="435" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">dispatch → worker</text>
+  <text x="358" y="459" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">栈内只置标志、存下任务</text>
+  <text x="358" y="479" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">提交到 worker 任务池</text>
+  <text x="358" y="499" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">池满抛拒绝异常 → 直接 503</text>
+  <rect x="642" y="414" width="270" height="100" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="645" y="423" width="5" height="82" rx="2.5" fill="#e03131" fill-opacity="0.9"/>
+  <text x="664" y="435" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Servlet 默认切走</text>
+  <text x="664" y="459" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">ServletInitialHandler 在 IO 线程</text>
+  <text x="664" y="479" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">exchange.dispatch(executor, ...)</text>
+  <text x="664" y="499" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">所以 Servlet 请求默认跑在 worker</text>
+  <path d="M480 370 L480 384 L174 384 L174 411" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M480 370 L480 384 L471 384 L471 411" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <path d="M480 370 L480 384 L777 384 L777 411" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>
+  <text x="48" y="553" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">两条硬规矩：一，handler 里不要阻塞 IO 线程——8 核机器上 8 条 IO 线程全被慢请求占住，吞吐就塌了。</text>
+  <text x="48" y="578" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">二，栈内调用 dispatch() 不会立刻换线程；dispatch 之后必须马上 return，不要在同一个栈里继续改 exchange。</text>
+  <text x="48" y="606" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#6c757d" font-weight="400" text-anchor="start" dominant-baseline="central">原地阻塞：startBlocking() + getInputStream() 占住当前线程，必须先 dispatch 到 worker；别再指望 ReadTimeoutHandler，它在 Undertow 里不存在。</text>
+  <text x="48" y="636" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#6c757d" font-weight="400" text-anchor="start" dominant-baseline="central">Servlet 侧的例外只在 initial wrapper：它包在 ServletInitialHandler 外面，仍在 IO 线程上，所以只能做极短的非阻塞工作。</text>
+</svg>

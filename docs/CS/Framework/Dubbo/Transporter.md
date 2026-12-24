@@ -14,6 +14,20 @@ Dubbo 的 RPC 抽象（`Protocol` / `Invoker`）之下还有一层「传输」�
 
 `Channel` / `ChannelHandler` / `Codec` / `Dispatcher` 的接口结构已在 [remoting.md](/docs/CS/Framework/Dubbo/remoting.md) 展开，线程模型（`Dispatcher` 与 `ThreadPool`）见 [ThreadPool.md](/docs/CS/Framework/Dubbo/ThreadPool.md)，协议族与端口复用见 [Triple.md](/docs/CS/Framework/Dubbo/Triple.md)，本文不重复，只聚焦「传输层由谁实现、怎么装配、生命周期怎么走」。
 
+传输层只回答一个问题：一条连接怎么建、怎么读写、怎么关。它不关心 RPC 语义，语义在协议层。
+
+<div style="text-align: center;">
+
+![传输层对象链](./img/dubbo-transport-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 传输层对象链：Transporter 只造 Server / Client，Channel 承载读写，协议细节在 ChannelHandler 与 Codec。</p>
+
+- SPI 注册的是 `netty3` 与 `netty4`，`netty` 是 `netty4` 的别名，指向同一个 `NettyTransporter`。
+- `Server` 的构造与 `doOpen` 分离，所以「对象已创建」不等于「端口已监听」。
+- 3.x 新增了 `ChannelHandlers.wrap`、`ConnectionManager` 与单端口多协议的 `NettyPortUnificationTransporter`。
+
 ## Overall Positioning: The Position of the Transport Layer in the Call Chain
 
 一次 Dubbo RPC 从上到下依次穿过：
@@ -28,8 +42,8 @@ Dubbo 的 RPC 抽象（`Protocol` / `Invoker`）之下还有一层「传输」�
 `HeaderExchanger` 是两层之间唯一的桥：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/exchange/support/header/HeaderExchanger.java
 @Override
+    // ...
 public ExchangeServer bind(URL url, ExchangeHandler handler) throws RemotingException {
     ExchangeServer server;
     boolean isPuServerKey = url.getParameter(IS_PU_SERVER_KEY, false);
@@ -71,13 +85,12 @@ public ExchangeServer bind(URL url, ExchangeHandler handler) throws RemotingExce
 ### Interface Definition
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/Transporter.java
 @SPI(value = "netty", scope = ExtensionScope.FRAMEWORK)
 public interface Transporter {
-
+// ...
     @Adaptive({Constants.SERVER_KEY, Constants.TRANSPORTER_KEY})
     RemotingServer bind(URL url, ChannelHandler handler) throws RemotingException;
-
+    // ...
     @Adaptive({Constants.CLIENT_KEY, Constants.TRANSPORTER_KEY})
     Client connect(URL url, ChannelHandler handler) throws RemotingException;
 }
@@ -120,7 +133,6 @@ netty3=org.apache.dubbo.remoting.transport.netty.NettyTransporter
 ### NettyTransporter
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyTransporter.java
 /**
  * Default extension of {@link Transporter} using netty4.x.
  */
@@ -147,7 +159,6 @@ public class NettyTransporter implements Transporter {
 `Transporters` 是纯静态门面，构造器私有，**3.3.6 只有 5 个方法**。核心是 `getTransporter` 与两个 handler 分发方法：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/Transporters.java
 public static RemotingServer bind(URL url, ChannelHandler... handlers) throws RemotingException {
     if (url == null) {
         throw new IllegalArgumentException("url == null");
@@ -163,7 +174,7 @@ public static RemotingServer bind(URL url, ChannelHandler... handlers) throws Re
     }
     return getTransporter(url).bind(url, handler);
 }
-
+// ...
 public static Transporter getTransporter(URL url) {
     return url.getOrDefaultFrameworkModel()
             .getExtensionLoader(Transporter.class)
@@ -195,43 +206,49 @@ public static Transporter getTransporter(URL url) {
 ### Separation of Construction and doOpen
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyServer.java
 public class NettyServer extends AbstractServer {
-
+// ...
     private Map<String, Channel> channels;
+    // ...
     private ServerBootstrap bootstrap;
+    // ...
     private io.netty.channel.Channel channel;
+
     private EventLoopGroup bossGroup;
     private EventLoopGroup workerGroup;
     private int serverShutdownTimeoutMills;
 
     public NettyServer(URL url, ChannelHandler handler) throws RemotingException {
-  // the handler will be wrapped: MultiMessageHandler->HeartbeatHandler->handler
+        // you can customize name and type of client thread pool by THREAD_NAME_KEY and THREAD_POOL_KEY in
+        // ...
         super(url, ChannelHandlers.wrap(handler, url));
     }
-
+    // ...
     @Override
     protected void doOpen() throws Throwable {
         bootstrap = new ServerBootstrap();
-  // read config before destroy
+
+        // ...
         serverShutdownTimeoutMills = ConfigurationUtils.getServerShutdownTimeout(getUrl().getOrDefaultModuleModel());
 
         bossGroup = createBossGroup();
         workerGroup = createWorkerGroup();
+
         final NettyServerHandler nettyServerHandler = createNettyServerHandler();
         channels = nettyServerHandler.getChannels();
-        initServerBootstrap(nettyServerHandler);
 
+        initServerBootstrap(nettyServerHandler);
+        // ...
         try {
             ChannelFuture channelFuture = bootstrap.bind(getBindAddress());
             channelFuture.syncUninterruptibly();
             channel = channelFuture.channel();
         } catch (Throwable t) {
-            closeBootstrap();  // 失败也要回收 EventLoop
+            closeBootstrap();
             throw t;
         }
-  // ... metrics 上报，见下文
-    }
+        // ...
+        }
 ```
 
 `doOpen` 被拆成 5 个 `protected` 方法（`createBossGroup` / `createWorkerGroup` / `createNettyServerHandler` / `initServerBootstrap` / `closeBootstrap`），**全部可覆写**——这是 3.3.6 相对 2.7.x 最大的结构变化，2.7.x 是一个 40 行的 `doOpen` 一把梭。
@@ -241,7 +258,6 @@ public class NettyServer extends AbstractServer {
 ### IO Thread Count, SO_KEEPALIVE and pipeline Order
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyServer.java
 protected EventLoopGroup createWorkerGroup() {
     return NettyEventLoopFactory.eventLoopGroup(
             getUrl().getPositiveParameter(IO_THREADS_KEY, Constants.DEFAULT_IO_THREADS),
@@ -250,14 +266,12 @@ protected EventLoopGroup createWorkerGroup() {
 ```
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/Constants.java
 int DEFAULT_IO_THREADS = Math.min(Runtime.getRuntime().availableProcessors() + 1, 32);
 ```
 
 boss 组固定 1 个线程（`createBossGroup`），worker 组默认 `min(CPU+1, 32)`。`iothreads` 走 `getPositiveParameter`，配成 0 或负值会**回落到默认值**而不是建 0 个线程。3.3.6 还新增了一个 server 端 keepalive 选项，见下面的 `SO_KEEPALIVE`。
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyServer.java
 protected void initServerBootstrap(NettyServerHandler nettyServerHandler) {
     boolean keepalive = getUrl().getParameter(KEEP_ALIVE_KEY, Boolean.FALSE);
     bootstrap
@@ -294,7 +308,6 @@ pipeline 顺序是 `negotiation` → `decoder` → `encoder` → `server-idle-ha
 2.7.x 只有 `getIdleTimeout` / `getHeartbeat` 两个方法。3.3.6 增加了 `getCloseTimeout`，且两者**不是替换关系**——`getCloseTimeout` 内部会回落到 `getIdleTimeout`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/utils/UrlUtils.java
 public static int getCloseTimeout(URL url) {
     String configuredCloseTimeout = SystemPropertyConfigUtils.getSystemProperty(
             CommonConstants.DubboProperty.DUBBO_CLOSE_TIMEOUT_CONFIG_KEY);
@@ -303,11 +316,11 @@ public static int getCloseTimeout(URL url) {
         try {
             defaultCloseTimeout = Integer.parseInt(configuredCloseTimeout);
         } catch (NumberFormatException e) {
-  // use default heartbeat
+            // use default heartbeat
         }
     }
     if (defaultCloseTimeout < 0) {
-        defaultCloseTimeout = getIdleTimeout(url);  // 回落
+        defaultCloseTimeout = getIdleTimeout(url);
     }
     int closeTimeout = url.getParameter(Constants.CLOSE_TIMEOUT_KEY, defaultCloseTimeout);
     int heartbeat = getHeartbeat(url);
@@ -319,6 +332,7 @@ public static int getCloseTimeout(URL url) {
 
 public static int getIdleTimeout(URL url) {
     int heartBeat = getHeartbeat(url);
+        // ...
     int idleTimeout = url.getParameter(Constants.HEARTBEAT_TIMEOUT_KEY, heartBeat * 3);
     if (idleTimeout < heartBeat * 2) {
         throw new IllegalStateException("idleTimeout < heartbeatInterval * 2");
@@ -343,7 +357,6 @@ public static int getIdleTimeout(URL url) {
 ### Graceful Shutdown and the New Semantics of getChannels
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyServer.java
 private void closeBootstrap() {
     try {
         if (bootstrap != null) {
@@ -361,6 +374,7 @@ private void closeBootstrap() {
 }
 
 @Override
+    // ...
 public Collection<Channel> getChannels() {
     return new ArrayList<>(channels.values());
 }
@@ -382,18 +396,57 @@ public Collection<Channel> getChannels() {
 3.3.6 在 `doOpen` 末尾新增了 Netty 分配器指标上报，共 **8 项**，全部读同一个 `PooledByteBufAllocator.DEFAULT`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyServer.java
-if (isSupportMetrics()) {
-    ApplicationModel applicationModel = ApplicationModel.defaultModel();
-    MetricsEventBus.post(NettyEvent.toNettyEvent(applicationModel), () -> {
-        Map<String, Long> dataMap = new HashMap<>();
-        dataMap.put(MetricsKey.NETTY_ALLOCATOR_HEAP_MEMORY_USED.getName(),
-                PooledByteBufAllocator.DEFAULT.metric().usedHeapMemory());
-  // ... 另有 6 项 arena / cache 指标
-        dataMap.put(MetricsKey.NETTY_ALLOCATOR_CHUNK_SIZE.getName(),
-                (long) PooledByteBufAllocator.DEFAULT.chunkSize());
-        return dataMap;
-    });
+protected void doOpen() throws Throwable {
+    bootstrap = new ServerBootstrap();
+
+    // initialize serverShutdownTimeoutMills before potential usage to avoid NPE.
+    // read config before destroy
+    serverShutdownTimeoutMills = ConfigurationUtils.getServerShutdownTimeout(getUrl().getOrDefaultModuleModel());
+
+    bossGroup = createBossGroup();
+    workerGroup = createWorkerGroup();
+
+    final NettyServerHandler nettyServerHandler = createNettyServerHandler();
+    channels = nettyServerHandler.getChannels();
+
+    initServerBootstrap(nettyServerHandler);
+
+    // bind
+    try {
+        ChannelFuture channelFuture = bootstrap.bind(getBindAddress());
+        channelFuture.syncUninterruptibly();
+        channel = channelFuture.channel();
+    } catch (Throwable t) {
+        closeBootstrap();
+        throw t;
+    }
+
+    // metrics
+    if (isSupportMetrics()) {
+        ApplicationModel applicationModel = ApplicationModel.defaultModel();
+        MetricsEventBus.post(NettyEvent.toNettyEvent(applicationModel), () -> {
+            Map<String, Long> dataMap = new HashMap<>();
+            dataMap.put(
+                    MetricsKey.NETTY_ALLOCATOR_HEAP_MEMORY_USED.getName(),
+                    PooledByteBufAllocator.DEFAULT.metric().usedHeapMemory());
+            dataMap.put(
+                    MetricsKey.NETTY_ALLOCATOR_DIRECT_MEMORY_USED.getName(),
+                    PooledByteBufAllocator.DEFAULT.metric().usedDirectMemory());
+            dataMap.put(MetricsKey.NETTY_ALLOCATOR_HEAP_ARENAS_NUM.getName(), (long)
+                    PooledByteBufAllocator.DEFAULT.numHeapArenas());
+            dataMap.put(MetricsKey.NETTY_ALLOCATOR_DIRECT_ARENAS_NUM.getName(), (long)
+                    PooledByteBufAllocator.DEFAULT.numDirectArenas());
+            dataMap.put(MetricsKey.NETTY_ALLOCATOR_NORMAL_CACHE_SIZE.getName(), (long)
+                    PooledByteBufAllocator.DEFAULT.normalCacheSize());
+            dataMap.put(MetricsKey.NETTY_ALLOCATOR_SMALL_CACHE_SIZE.getName(), (long)
+                    PooledByteBufAllocator.DEFAULT.smallCacheSize());
+            dataMap.put(MetricsKey.NETTY_ALLOCATOR_THREAD_LOCAL_CACHES_NUM.getName(), (long)
+                    PooledByteBufAllocator.DEFAULT.numThreadLocalCaches());
+            dataMap.put(MetricsKey.NETTY_ALLOCATOR_CHUNK_SIZE.getName(), (long)
+                    PooledByteBufAllocator.DEFAULT.chunkSize());
+            return dataMap;
+        });
+    }
 }
 ```
 
@@ -414,22 +467,22 @@ if (isSupportMetrics()) {
 `NettyClient extends AbstractClient`，`doOpen` 只做两件事——建 handler、建 `Bootstrap`，真正的连接在 `doConnect`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyClient.java
 public class NettyClient extends AbstractClient {
-
+// ...
     private static final GlobalResourceInitializer<EventLoopGroup> EVENT_LOOP_GROUP = new GlobalResourceInitializer<>(
             () -> eventLoopGroup(Constants.DEFAULT_IO_THREADS, "NettyClientWorker"),
             EventExecutorGroup::shutdownGracefully);
 
     private Bootstrap bootstrap;
-
+    // ...
     private volatile Channel channel;
-
+    // ...
     public NettyClient(final URL url, final ChannelHandler handler) throws RemotingException {
-  // the handler will be wrapped: MultiMessageHandler->HeartbeatHandler->handler
+        // you can customize name and type of client thread pool by THREAD_NAME_KEY and THREADPOOL_KEY in
+        // ...
         super(url, wrapChannelHandler(url, handler));
     }
-
+    // ...
     @Override
     protected void doOpen() throws Throwable {
         final NettyClientHandler nettyClientHandler = createNettyClientHandler();
@@ -449,16 +502,16 @@ public class NettyClient extends AbstractClient {
 ### NettyChannel.send and the Semantics of sent
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyChannel.java
-@Override
 public void send(Object message, boolean sent) throws RemotingException {
-    super.send(message, sent);  // 父类先做关闭检查
+    // whether the channel is closed
+    super.send(message, sent);
+
     boolean success = true;
     int timeout = 0;
     ByteBuf buf = null;
     try {
         Object outputMessage = message;
-        if (!encodeInIOThread) {  // 非 IO 线程则先编码
+        if (!encodeInIOThread) {
             buf = channel.alloc().buffer();
             ChannelBuffer buffer = new NettyBackedChannelBuffer(buf);
             codec.encode(this, buffer, message);
@@ -466,7 +519,7 @@ public void send(Object message, boolean sent) throws RemotingException {
         }
         ChannelFuture future = writeQueue.enqueue(outputMessage).addListener((ChannelFutureListener) f -> {
             if (!(message instanceof Request)) {
-                return;  // 仅 Request 回调
+                return;
             }
             ChannelHandler handler = getChannelHandler();
             if (f.isSuccess()) {
@@ -476,12 +529,13 @@ public void send(Object message, boolean sent) throws RemotingException {
                 if (t == null) {
                     return;
                 }
-  // 写失败转成 error response，走正常的 received 分发
                 Response response = buildErrorResponse((Request) message, t);
                 handler.received(NettyChannel.this, response);
             }
         });
-        if (sent) {  // sent=true 才阻塞等待
+
+        if (sent) {
+            // wait timeout ms
             timeout = getUrl().getPositiveParameter(TIMEOUT_KEY, DEFAULT_TIMEOUT);
             success = future.await(timeout);
         }
@@ -492,10 +546,22 @@ public void send(Object message, boolean sent) throws RemotingException {
     } catch (Throwable e) {
         removeChannelIfDisconnected(channel);
         if (buf != null) {
-            ReferenceCountUtil.safeRelease(buf);  // 防止 ByteBuf 泄漏
+            // Release the ByteBuf if an exception occurs
+            ReferenceCountUtil.safeRelease(buf);
         }
-        throw new RemotingException(...);
+        throw new RemotingException(
+                this,
+                "Failed to send message " + PayloadDropper.getRequestWithoutData(message) + " to "
+                        + getRemoteAddress() + ", cause: " + e.getMessage(),
+                e);
     }
+    if (!success) {
+        throw new RemotingException(
+                this,
+                "Failed to send message " + PayloadDropper.getRequestWithoutData(message) + " to "
+                        + getRemoteAddress() + "in timeout(" + timeout + "ms) limit");
+    }
+}
 ```
 
 | `sent` | 行为 | 超时来源 |
@@ -527,15 +593,23 @@ listener 里只有 `Request` 才回调。写失败时不是抛异常，而是**�
 ```java
 @io.netty.channel.ChannelHandler.Sharable
 public class NettyServerHandler extends ChannelDuplexHandler {
+// ...
     private final Map<String, Channel> channels = new ConcurrentHashMap<>();
-  // channelActive   -> channels.put(...) + handler.connected(channel)
-  // channelInactive -> channels.remove(...) + handler.disconnected(channel) + NettyChannel.removeChannel(ch)
-  // channelRead     -> handler.received(channel, msg); ctx.fireChannelRead(msg);  // 继续向 QoS handler 传播
-  // write           -> super.write(...); handler.sent(channel, msg);  // 写成功后回调 sent
-  // userEventTriggered -> IdleStateEvent: channel.close()（读空闲超时关链）
-  //                       SslHandshakeCompletionEvent: 把 SSLSession 存入 channel 属性
-  // exceptionCaught -> handler.caught(channel, cause)
-}
+
+    // ...
+
+    // ...
+
+    // ...
+
+    // ...
+
+    // ...
+
+    // ...
+
+    // ...
+        }
 ```
 
 客户端翻译（`NettyClientHandler.java`）与服务端有两点关键差异：
@@ -552,7 +626,6 @@ public class NettyServerHandler extends ChannelDuplexHandler {
 `NettyServer` / `NettyClient` 构造时都会把业务 handler 包一层，顺序是**从外到内** `MultiMessageHandler` → `HeartbeatHandler` → `Dispatcher 包装后的 handler`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/transport/dispatcher/ChannelHandlers.java
 protected ChannelHandler wrapInternal(ChannelHandler handler, URL url) {
     return new MultiMessageHandler(new HeartbeatHandler(url.getOrDefaultFrameworkModel()
             .getExtensionLoader(Dispatcher.class)
@@ -568,7 +641,6 @@ protected ChannelHandler wrapInternal(ChannelHandler handler, URL url) {
 3.x 新增的 `ConnectionManager` SPI，用于 Triple / 端口复用这类需要「在一条连接上跑多路协议」的场景：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/api/connection/ConnectionManager.java
 @SPI(scope = ExtensionScope.FRAMEWORK)
 public interface ConnectionManager {
 
@@ -592,7 +664,6 @@ public interface ConnectionManager {
 `PortUnificationTransporter` 是 `Transporter` 之外的**独立 SPI**，专门做端口统一，注册在 `org.apache.dubbo.remoting.api.pu.PortUnificationTransporter`（netty4 模块注册 `netty4`，netty3 模块注册 `netty3`）：
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/src/main/java/org/apache/dubbo/remoting/transport/netty4/NettyPortUnificationTransporter.java
 public class NettyPortUnificationTransporter implements PortUnificationTransporter {
 
     public static final String NAME = "netty4";
@@ -627,19 +698,37 @@ public class NettyPortUnificationTransporter implements PortUnificationTransport
 连接断开后的自动重连**不是** `AbstractClient` 自带定时器，而是由交换层的 `HeaderExchangeClient` 借助共享 `HashedWheelTimer`（`IDLE_CHECK_TIMER`）驱动的 `ReconnectTimerTask` 完成。`AbstractClient` 只负责「算间隔」与「执行一次重连」：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../transport/AbstractClient.java
-needReconnect = url.getParameter(Constants.SEND_RECONNECT_KEY, true);  // send.reconnect，默认 true
+needReconnect = url.getParameter(Constants.SEND_RECONNECT_KEY, true);
+// ...
 reconnectDuration = getReconnectDuration(url);
-
+// ...
 private long getReconnectDuration(URL url) {
     int idleTimeout = getIdleTimeout(url);
-    long heartbeatTimeoutTick = calculateLeastDuration(idleTimeout);  // idleTimeout / HEARTBEAT_CHECK_TICK(=3)，下限 LEAST_HEARTBEAT_DURATION(=1000)
-    return calculateReconnectDuration(url, heartbeatTimeoutTick);  // max(LEAST_RECONNECT_DURATION(=60000), tick)
+    long heartbeatTimeoutTick = calculateLeastDuration(idleTimeout);
+    return calculateReconnectDuration(url, heartbeatTimeoutTick);
 }
 
-public void reconnect() throws RemotingException {  // 加锁后「断 + 连」
+private long calculateLeastDuration(int time) {
+    if (time / HEARTBEAT_CHECK_TICK <= 0) {
+        return LEAST_HEARTBEAT_DURATION;
+    } else {
+        return time / HEARTBEAT_CHECK_TICK;
+    }
+}
+
+private long calculateReconnectDuration(URL url, long tick) {
+    long leastReconnectDuration = url.getParameter(LEAST_RECONNECT_DURATION_KEY, LEAST_RECONNECT_DURATION);
+    return Math.max(leastReconnectDuration, tick);
+}
+// ...
+public void reconnect() throws RemotingException {
     connectLock.lock();
-    try { disconnect(); connect(); } finally { connectLock.unlock(); }
+    try {
+        disconnect();
+        connect();
+    } finally {
+        connectLock.unlock();
+    }
 }
 ```
 
@@ -647,7 +736,8 @@ public void reconnect() throws RemotingException {  // 加锁后「断 + 连」
 
 ```java
 private void startReconnectTask(URL url) {
-    if (shouldReconnect(url)) {  // RECONNECT_KEY 默认 true；配 "false" 关闭
+    if (shouldReconnect(url)) {
+        // ...
         reconnectTimerTask = new ReconnectTimerTask(
                 () -> Collections.singleton(this),
                 IDLE_CHECK_TIMER.get(),
@@ -655,6 +745,7 @@ private void startReconnectTask(URL url) {
                 idleTimeout);
     }
 }
+    // ...
 protected boolean shouldReconnect(URL url) {
     return !Boolean.FALSE.toString().equalsIgnoreCase(url.getParameter(Constants.RECONNECT_KEY));
 }

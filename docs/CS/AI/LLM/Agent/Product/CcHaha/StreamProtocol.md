@@ -560,21 +560,15 @@ const DEFAULT_MAX_BUFFER_SIZE = 1000
 
 ## Topology
 
-```dot
-digraph stream_protocol {
-  rankdir=LR;
-  subgraph cluster_desktop { label="Electron main + sidecar server"; "startServer"; "ConversationService"; }
-  subgraph cluster_cli { label="CLI subprocess --print"; "print.ts"; "getStructuredIO"; "StructuredIO"; "RemoteIO"; "stdout guard"; }
-  "startServer" -> "ConversationService" [label="spawn"];
-  "ConversationService" -> "print.ts" [label="--print stream-json --sdk-url"];
-  "print.ts" -> "getStructuredIO" [label="select transport"];
-  "getStructuredIO" -> "StructuredIO" [label="no sdkUrl, piped stdio"];
-  "getStructuredIO" -> "RemoteIO" [label="with --sdk-url"];
-  "StructuredIO" -> "stdout guard" [label="ndjsonSafeStringify + newline"];
-  "RemoteIO" -> "ConversationService" [label="SDK WebSocket NDJSON frames"];
-  "ConversationService" -> "startServer" [label="client WebSocket broadcast"];
-}
-```
+流式输出在 sidecar 与 CLI 之间分两段走。下图是一条消息从服务端到客户端的完整路径。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-stream-transport.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一条流式消息的两段传输：sidecar 启动服务并 spawn CLI，CLI 按有无 sdk-url 分叉到结构化管道或远端 WebSocket，回来的消息再经 sidecar 广播给客户端。</p>
 
 ## Links
 

@@ -14,31 +14,13 @@
 
 ## Three-Layer Model
 
-```dot
-digraph "ScopeModel" {
+<div style="text-align: center;">
 
-rankdir="BT"
+![ScopeModel 类型与实例](./img/dubbo-scope-tree.svg)
 
-splines  = ortho;
-fontname = "Inconsolata";
+</div>
 
-node [colorscheme = ylgnbu4];
-edge [colorscheme = dark28, dir = both];
-
-ApplicationModel  [shape = record, label = "{ ApplicationModel |  }"];
-ExtensionAccessor [shape = record, label = "{ \<\<interface\>\>\nExtensionAccessor |  }"];
-FrameworkModel    [shape = record, label = "{ FrameworkModel |  }"];
-ModuleModel       [shape = record, label = "{ ModuleModel |  }"];
-ScopeModel        [shape = record, label = "{ ScopeModel |  }"];
-
-ApplicationModel  -> ScopeModel        [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-FrameworkModel    -> ScopeModel        [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-ModuleModel       -> ScopeModel        [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-ScopeModel        -> ExtensionAccessor [color = "#008200", style = dashed, arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-
-}
-
-```
+<p style="text-align: center;">图 1. ScopeModel：一条类型链，一棵实例树：上半回答类型从哪来，下半回答实例归谁管。</p>
 
 | 类型 | 说明 |
 | :--- | :--- |
@@ -64,7 +46,6 @@ ScopeModel        -> ExtensionAccessor [color = "#008200", style = dashed, arrow
 注意 `extensionDirector` 与 `beanFactory` 都是 **volatile 且延迟到 `initialize()` 才创建**，不在构造器里：
 
 ```java
-// ScopeModel.java
 protected void initialize() {
     synchronized (instLock) {
         this.extensionDirector =
@@ -72,7 +53,7 @@ protected void initialize() {
         this.extensionDirector.addExtensionPostProcessor(new ScopeModelAwareExtensionProcessor(this));
         this.beanFactory = new ScopeBeanFactory(parent != null ? parent.getBeanFactory() : null, extensionDirector);
 
-  // Add Framework's ClassLoader by default
+            // ...
         ClassLoader dubboClassLoader = ScopeModel.class.getClassLoader();
         if (dubboClassLoader != null) {
             this.addClassLoader(dubboClassLoader);
@@ -100,7 +81,7 @@ public FrameworkModel() {
     synchronized (globalLock) {
         synchronized (instLock) {
             this.setInternalId(String.valueOf(index.getAndIncrement()));
-  // register FrameworkModel instance early
+            // register FrameworkModel instance early
             allInstances.add(this);
             if (LOGGER.isInfoEnabled()) {
                 LOGGER.info(getDesc() + " is created");
@@ -136,7 +117,6 @@ public FrameworkModel() {
 ### Default Model and Its Reset
 
 ```java
-// FrameworkModel.java
 public static FrameworkModel defaultModel() {
     FrameworkModel instance = defaultInstance;
     if (instance == null) {
@@ -148,12 +128,12 @@ public static FrameworkModel defaultModel() {
             instance = defaultInstance;
         }
     }
+        // ...
     return instance;
 }
 ```
 
 ```java
-// FrameworkModel.java
 private static void resetDefaultFrameworkModel() {
     synchronized (globalLock) {
         if (defaultInstance != null && !defaultInstance.isDestroyed()) {
@@ -165,9 +145,9 @@ private static void resetDefaultFrameworkModel() {
         } else {
             defaultInstance = null;
         }
-        ...
-    }
-}
+            // ...
+            }
+        }
 ```
 
 官方注释给出了一条重要警告：
@@ -182,7 +162,6 @@ private static void resetDefaultFrameworkModel() {
 ## ApplicationModel
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/rpc/model/ApplicationModel.java
 protected ApplicationModel(FrameworkModel frameworkModel, boolean isInternal) {
     super(frameworkModel, ExtensionScope.APPLICATION, isInternal);
     synchronized (instLock) {
@@ -224,7 +203,6 @@ protected ApplicationModel(FrameworkModel frameworkModel, boolean isInternal) {
 注意遍历 `ApplicationInitListener` 时用的是**先取名字再 `getExtension(name)`**，而 `ScopeModelInitializer` 用的是 `getSupportedExtensionInstances()`——两种写法在同一种构造逻辑里并存。
 
 ```java
-// ApplicationModel.java
 private void initApplicationExts() {
     Set<ApplicationExt> exts = this.getExtensionLoader(ApplicationExt.class).getSupportedExtensionInstances();
     for (ApplicationExt ext : exts) {
@@ -240,21 +218,21 @@ private void initApplicationExts() {
 `AbstractConfigManager` 是无锁配置管理器（`ConcurrentHashMap`）用于快速读取；写入操作按配置类型加锁以保证安全检查和新增的原子性。其 `initialize()` 只处理两个键：
 
 ```java
-// dubbo-config/dubbo-config-api/.../AbstractConfigManager.java
 public void initialize() throws IllegalStateException {
     if (!initialized.compareAndSet(false, true)) {
         return;
     }
     CompositeConfiguration configuration = scopeModel.modelEnvironment().getConfiguration();
 
-  // dubbo.config.mode
+        // ...
     String configModeStr = (String) configuration.getProperty(ConfigKeys.DUBBO_CONFIG_MODE);
-    ...
-  // dubbo.config.ignore-duplicated-interface
+        // ...
+
+        // ...
     String ignoreDuplicatedInterfaceStr =
             (String) configuration.getProperty(ConfigKeys.DUBBO_CONFIG_IGNORE_DUPLICATED_INTERFACE);
-    ...
-}
+                // ...
+    }
 ```
 
 `Environment.initialize()` 则一次性建好六个 `Configuration` 实例，构成配置来源的全部骨架：
@@ -286,19 +264,24 @@ protected ModuleModel(ApplicationModel applicationModel, boolean isInternal) {
     synchronized (instLock) {
         Assert.notNull(applicationModel, "ApplicationModel can not be null");
         this.applicationModel = applicationModel;
-        applicationModel.addModule(this, isInternal);  // 反向注册
-        ...
+        applicationModel.addModule(this, isInternal);
+            // ...
         initialize();
+
         this.serviceRepository = new ModuleServiceRepository(this);
-        initModuleExt();  // ApplicationModel 里叫 initApplicationExts
+
+        initModuleExt();
+
         ExtensionLoader<ScopeModelInitializer> initializerExtensionLoader =
                 this.getExtensionLoader(ScopeModelInitializer.class);
+                    // ...
         for (ScopeModelInitializer initializer : initializers) {
             initializer.initializeModuleModel(this);
         }
         Assert.notNull(getServiceRepository(), "ModuleServiceRepository can not be null");
         Assert.notNull(getConfigManager(), "ModuleConfigManager can not be null");
         Assert.assertTrue(getConfigManager().isInitialized(), "ModuleConfigManager can not be initialized");
+            // ...
         ApplicationDeployer applicationDeployer = applicationModel.getDeployer();
         if (applicationDeployer != null) {
             applicationDeployer.notifyModuleChanged(this, DeployState.PENDING);
@@ -347,15 +330,12 @@ protected ModuleModel(ApplicationModel applicationModel, boolean isInternal) {
 `ApplicationModel` 的销毁入口 `onDestroy()`（`ApplicationModel.java`）按 8 步收尾，最后一步是：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/rpc/model/ApplicationModel.java
-// 8. destroy framework if none application
 frameworkModel.tryDestroy();
 ```
 
 `FrameworkModel.tryDestroy()`（`FrameworkModel.java`）只在**已发布应用数为 0**时才真正销毁整个框架：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/rpc/model/FrameworkModel.java
 void tryDestroy() {
     synchronized (instLock) {
         if (pubApplicationModels.size() == 0) {

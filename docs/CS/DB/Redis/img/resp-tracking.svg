@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="913" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="930" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">RESP2 / RESP3 与客户端缓存的失效推送</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">RESP3 补齐 map/set/push；RESP2 只能靠扁平化与 Pub/Sub 旁路</text>
+  <rect x="40" y="86" width="430" height="232" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="110" font-size="12.5" fill="#B03A2E" font-weight="700">RESP2：只有 5 种类型</text>
+  <rect x="56" y="128" width="122" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="117.0" y="142.4" font-size="9" fill="#495057" text-anchor="middle">+OK / -ERR</text>
+  <text x="190" y="143" font-size="9.2" fill="#495057">状态与错误</text>
+  <rect x="56" y="162" width="122" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="117.0" y="176.4" font-size="9" fill="#495057" text-anchor="middle">:1000</text>
+  <text x="190" y="177" font-size="9.2" fill="#495057">整数</text>
+  <rect x="56" y="196" width="122" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="117.0" y="210.4" font-size="9" fill="#495057" text-anchor="middle">$5 hello</text>
+  <text x="190" y="211" font-size="9.2" fill="#495057">bulk，$-1 为 null</text>
+  <rect x="56" y="230" width="122" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="117.0" y="244.4" font-size="9" fill="#495057" text-anchor="middle">*2 …</text>
+  <text x="190" y="245" font-size="9.2" fill="#495057">数组，*-1 为 null</text>
+  <rect x="56" y="264" width="122" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="117.0" y="278.4" font-size="9" fill="#495057" text-anchor="middle">(无)</text>
+  <text x="190" y="279" font-size="9.2" fill="#495057">map / set / push 都没有</text>
+  <text x="56" y="306" font-size="9" fill="#6C7A88">降级规则写在代码里，不是文档约定</text>
+  <rect x="510" y="86" width="430" height="232" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="526" y="110" font-size="12.5" fill="#3C6E9F" font-weight="700">RESP3：多出 9 种</text>
+  <rect x="526" y="128" width="150" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="601.0" y="142.4" font-size="9" fill="#495057" text-anchor="middle">%2 …</text>
+  <text x="686" y="143" font-size="9.2" fill="#495057">map，长度是键值对数</text>
+  <rect x="526" y="162" width="150" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="601.0" y="176.4" font-size="9" fill="#495057" text-anchor="middle">~4 …</text>
+  <text x="686" y="177" font-size="9.2" fill="#495057">set，无序语义显式</text>
+  <rect x="526" y="196" width="150" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="601.0" y="210.4" font-size="9" fill="#495057" text-anchor="middle">&gt;3 …</text>
+  <text x="686" y="211" font-size="9.2" fill="#495057">push，与回复共用连接</text>
+  <rect x="526" y="230" width="150" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="601.0" y="244.4" font-size="9" fill="#495057" text-anchor="middle">|1 …</text>
+  <text x="686" y="245" font-size="9.2" fill="#495057">attribute，回复前置元信息</text>
+  <rect x="526" y="264" width="150" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="601.0" y="278.4" font-size="9" fill="#495057" text-anchor="middle">, / # / ( / _ / =</text>
+  <text x="686" y="279" font-size="9.2" fill="#495057">double/bool/bignum/null/verbatim</text>
+  <path d="M470 214 L508 214" fill="none" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar3)"/>
+  <text x="489" y="204" font-size="8.6" fill="#B03A2E" text-anchor="middle">降级</text>
+  <path d="M470 248 L508 248" fill="none" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar3)"/>
+  <text x="489" y="238" font-size="8.6" fill="#B03A2E" text-anchor="middle">降级</text>
+  <rect x="40" y="336" width="900" height="44" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="356" font-size="9.2" fill="#33414F">setDeferredMapLen：resp==2 时 prefix='*' 且 length*=2　│　setDeferredSetLen：resp==2 时换成数组头</text>
+  <text x="56" y="372" font-size="9.2" fill="#B03A2E">setDeferredAttributeLen / setDeferredPushLen：serverAssert(c-&gt;resp &gt;= 3)——RESP2 上不存在这两种头</text>
+  <rect x="40" y="400" width="900" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="415" font-size="10.5" fill="#D9822B" font-weight="700">客户端缓存：读时记账，写时推送</text>
+  <rect x="56" y="424" width="236" height="78" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="68" y="444" font-size="10.5" fill="#22303C" font-weight="700">TrackingTable（rax）</text>
+  <text x="68" y="462" font-size="9" fill="#495057">key → [client id …]</text>
+  <text x="68" y="478" font-size="8.6" fill="#6C7A88">默认模式：读过的 key 才进来</text>
+  <text x="68" y="494" font-size="8.6" fill="#D9822B">上限 tracking-table-max-keys 100 万</text>
+  <rect x="56" y="512" width="236" height="72" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="68" y="532" font-size="10.5" fill="#22303C" font-weight="700">PrefixTable（rax）</text>
+  <text x="68" y="550" font-size="9" fill="#495057">prefix → bcastState{keys, clients}</text>
+  <text x="68" y="566" font-size="8.6" fill="#6C7A88">BCAST 模式，beforeSleep 批量发</text>
+  <path d="M300 500 L336 500" fill="none" stroke="#3C6E9F" stroke-width="1.7" marker-end="url(#ar2)"/>
+  <text x="318" y="490" font-size="8.4" fill="#3C6E9F" text-anchor="middle">失效</text>
+  <rect x="344" y="424" width="584" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="358" y="444" font-size="10" fill="#22303C" font-weight="700">resp &gt; 2 直连 → push：&gt;2 "invalidate" *1 &lt;key&gt;</text>
+  <text x="358" y="462" font-size="8.8" fill="#6C7A88">客户端按类型分流，不需额外连接</text>
+  <rect x="344" y="486" width="584" height="48" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="358" y="505" font-size="10" fill="#22303C" font-weight="700">resp == 2 且 REDIRECT 且已订阅 → 频道 __redis__:invalidate</text>
+  <text x="358" y="522" font-size="8.8" fill="#6C7A88">被重定向的连接必须处于 Pub/Sub 状态，否则无处可发</text>
+  <rect x="344" y="544" width="584" height="44" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="358" y="563" font-size="10" fill="#33414F" font-weight="700">resp == 2 且无重定向 → 丢弃（goto done）</text>
+  <text x="358" y="580" font-size="8.8" fill="#6C7A88">这就是「客户端缓存要 RESP3 或重定向」的代码依据</text>
+  <text x="56" y="596" font-size="8.8" fill="#B03A2E">重定向目标消失：源连接收到 push「tracking-redir-broken」+ client-id，应立即弃用本地缓存</text>
+</svg>

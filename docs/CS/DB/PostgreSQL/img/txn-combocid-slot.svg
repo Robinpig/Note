@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="309" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="113" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="510" fill="#FCFBF6"/>
+  <rect width="1000" height="510" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" font-weight="700" fill="#22303C">cmin 和 cmax 抢同一个槽位，于是有了 combo CID</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">tuple header 只有一个 32 位命令号字段：没有删除者时它当 cmin 和 cmax 两个用</text>
+
+  <rect x="60" y="92" width="420" height="66" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="114" font-size="10" font-weight="700" fill="#22303C">t_field3 · 32 bit（union）</text>
+  <rect x="76" y="122" width="388" height="24" fill="#EAF2F8" stroke="#8A97A4" stroke-width="1"/>
+  <text x="270" y="139" font-size="9.5" fill="#22303C" text-anchor="middle">t_cid：插入或删除的命令号，或一个 combo CID</text>
+
+  <text x="60" y="192" font-size="10" font-weight="700" fill="#6C7A88">情形一：只插入，没有删除者</text>
+  <rect x="60" y="202" width="420" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="224" font-size="9.5" fill="#495057">槽位里只有一个数，SELECT cmin, cmax 就把它读两次：</text>
+  <rect x="76" y="236" width="120" height="32" rx="5" fill="#EAF2F8" stroke="#8A97A4"/>
+  <text x="136" y="257" font-size="9.5" fill="#22303C" text-anchor="middle">INSERT 后 cmin=0</text>
+  <rect x="204" y="236" width="120" height="32" rx="5" fill="#EAF2F8" stroke="#8A97A4"/>
+  <text x="264" y="257" font-size="9.5" fill="#22303C" text-anchor="middle">cmax=0</text>
+  <rect x="332" y="236" width="132" height="32" rx="5" fill="#FDF1E4" stroke="#8A97A4"/>
+  <text x="398" y="257" font-size="9.5" fill="#A2512B" text-anchor="middle">UPDATE 后 1 / 1</text>
+
+  <text x="60" y="318" font-size="10" font-weight="700" fill="#6C7A88">情形二：同一事务里既插入又删除</text>
+  <rect x="60" y="328" width="420" height="120" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="76" y="350" font-size="9.5" fill="#495057">这时必须同时记住"哪条命令插入"和"哪条命令删除"，</text>
+  <text x="76" y="368" font-size="9.5" fill="#495057">一个 32 位槽位装不下两个值。</text>
+  <text x="76" y="392" font-size="9.5" fill="#A2512B">做法：分配一个 combo CID 塞进 t_field3，</text>
+  <text x="76" y="410" font-size="9.5" fill="#A2512B">同时把 infomask 的 HEAP_COMBOCID 位立起来。</text>
+  <text x="76" y="432" font-size="9" fill="#6C7A88">真值存在 backend 私有的组合数组里，靠 combo CID 反查</text>
+
+  <path d="M480 265 L508 265" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M480 388 L508 388" fill="none" stroke="#4B5B6B" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <rect x="520" y="92" width="420" height="130" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="536" y="114" font-size="10" font-weight="700" fill="#22303C">实测：同事务 INSERT 后又 UPDATE</text>
+  <text x="536" y="140" font-size="9" fill="#B03A2E">lp 1 · xmin 762 · xmax 762 · ctid (0,2) · infomask 32 → 旧版本</text>
+  <text x="536" y="160" font-size="9" fill="#3C6E9F">lp 2 · xmin 762 · xmax 0 · ctid (0,2) · infomask 10240 → 新版本</text>
+  <text x="536" y="194" font-size="9" fill="#495057">32 = 0x0020 正是 HEAP_COMBOCID；</text>
+  <text x="536" y="212" font-size="9" fill="#495057">10240 = 0x0800 | 0x2000 即 XMAX_INVALID | UPDATED</text>
+
+  <rect x="520" y="236" width="420" height="106" rx="9" fill="#F8FAFC" stroke="#8A97A4" stroke-width="1.5" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="536" y="258" font-size="10" font-weight="700" fill="#6C7A88">三条实务结论</text>
+  <text x="536" y="280" font-size="9" fill="#495057">只在源事务活着时才有意义，跨事务读到的值别拿去排序</text>
+  <text x="536" y="300" font-size="9" fill="#495057">combo 数组挂在 TopTransactionContext，事务结束即销毁</text>
+  <text x="536" y="320" font-size="9" fill="#A2512B">反复"插入又删除"会持续吃 backend 内存，而不是磁盘</text>
+
+  <rect x="520" y="356" width="420" height="92" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="536" y="378" font-size="10" font-weight="700" fill="#A2512B">为什么值得这么省</text>
+  <text x="536" y="400" font-size="9" fill="#495057">tuple header 每行都带，省 4 字节 × 亿级行就是几百 MB；</text>
+  <text x="536" y="418" font-size="9" fill="#495057">代价是把"同事务增删"这个少数情形挪到组合数组里处理。</text>
+  <text x="536" y="438" font-size="9" fill="#6C7A88">32 位 combo 上限约 9 万个命令，实际会先撞内存上限</text>
+
+  <text x="60" y="486" font-size="9.5" fill="#6C7A88">这条历史在源码注释里写得明白：8.3 之前 cmin 与 cmax 是两个独立字段，为缩头才叠成一个</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="540" viewBox="0 0 880 540">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+    <marker id="arrowdash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="540" fill="#ffffff"/>
+
+  <!-- loop 侧 -->
+  <rect x="30" y="70" width="200" height="200" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="70" width="200" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="94" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">queryLoop 侧</text>
+
+  <rect x="46" y="106" width="168" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="56" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">queryLoop()</text>
+  <text x="56" y="142" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">每轮开头判一次阈值</text>
+  <text x="56" y="156" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">超了才调 auto</text>
+
+  <rect x="46" y="180" width="168" height="72" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="56" y="200" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">AutoCompact</text>
+  <text x="56" y="213" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">TrackingState</text>
+  <text x="56" y="230" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">连败计数 + 熔断状态</text>
+  <text x="56" y="244" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#8A6D3B">跨轮保留，不随消息清空</text>
+
+  <!-- 服务层 -->
+  <rect x="272" y="60" width="300" height="250" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="272" y="60" width="300" height="4" rx="2" fill="#F0B58B"/>
+  <text x="288" y="84" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">services/compact</text>
+
+  <rect x="288" y="94" width="268" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="300" y="112" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">autoCompactIfNeeded()</text>
+  <text x="300" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">阈值触发，读 TrackingState 的计数</text>
+
+  <rect x="288" y="152" width="268" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="300" y="170" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">compactAfterPromptTooLong()</text>
+  <text x="300" y="186" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">被动补救：服务端报太长之后</text>
+
+  <rect x="288" y="210" width="268" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="300" y="228" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">compactConversation()</text>
+  <text x="300" y="244" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">真正换消息集，两条入口共用</text>
+
+  <rect x="288" y="266" width="128" height="32" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="298" y="286" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">buildPost…</text>
+  <rect x="428" y="266" width="128" height="32" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="438" y="286" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">runPostCompact…</text>
+
+  <path d="M 422 140 V 148" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 422 198 V 206" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 422 256 V 262" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 两个入口 -->
+  <path d="M 214 132 H 268" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 214 118 H 240 V 168 H 268" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowdash)"/>
+
+
+
+  <!-- 产物 -->
+  <rect x="620" y="86" width="220" height="58" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="632" y="106" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">postCompactMessages</text>
+  <text x="632" y="122" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">替换后的消息集，交给 loop</text>
+  <text x="632" y="136" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#8A6D3B">不是「改历史再重发」</text>
+  <path d="M 572 114 H 616" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="620" y="168" width="220" height="58" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="632" y="188" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">runPostCompactCleanup</text>
+  <text x="632" y="204" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">清缓存、重置状态</text>
+  <text x="632" y="218" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">失败不回滚已完成的压缩</text>
+  <path d="M 572 232 H 596 V 197 H 616" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <rect x="620" y="252" width="220" height="76" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="632" y="272" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">连败就到顶</text>
+  <text x="632" y="290" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">连续失败不再重试，只保留</text>
+  <text x="632" y="304" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">原始错误往上抛</text>
+  <text x="632" y="320" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#8A6D3B">计数器就在 TrackingState 里</text>
+
+  <!-- 回填 loop -->
+  <path d="M 840 114 H 852 V 336 H 130 V 274" stroke="#8A6D3B" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowdash)"/>
+
+  <path d="M 40 360 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="384" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：两条入口一个出口 —— 阈值触发（auto）与被动补救（too long）最后都落到 compactConversation()。</text>
+  <text x="40" y="408" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：压缩的产物是「一组替换消息」，由 loop 接手继续跑，不是就地改写历史。</text>
+  <text x="40" y="432" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：清理与换消息集是两件事 —— 清理失败不该让已经换好的消息集回滚。</text>
+  <text x="40" y="464" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.7.7 分册结论整理：services/compact · AutoCompactTrackingState · queryLoop 的判定点</text>
+</svg>

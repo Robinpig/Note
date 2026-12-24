@@ -350,20 +350,15 @@ function getMaxToolUseConcurrency(): number {
 
 ## Call Chain At A Glance
 
-```dot
-digraph cc_haha_tools {
-  rankdir=TB;
-  node [shape=box];
+工具调用可以拆成组装、查询期调度、执行三段。下图把每段的函数职责与并发分支画在一起。
 
-  subgraph cluster_assembly { label="src/tools.ts"; getAllBaseTools -> getTools; getTools -> filterToolsByDenyRules; getTools -> assembleToolPool; assembleToolPool -> useMergedTools; }
-  subgraph cluster_query { label="src/query.ts"; queryLoop -> StreamingToolExecutor; StreamingToolExecutor -> addTool; StreamingToolExecutor -> getCompletedResults; StreamingToolExecutor -> getRemainingResults; }
-  subgraph cluster_execution { label="src/services/tools"; runToolUse -> checkPermissionsAndCallTool; checkPermissionsAndCallTool -> toolCall; toolCall -> mapToolResultToToolResultBlockParam; mapToolResultToToolResultBlockParam -> createUserMessage; partitionToolCalls -> runToolsConcurrently; partitionToolCalls -> runToolsSerially; }
+<div style="text-align: center;">
 
-  assembleToolPool -> queryLoop;
-  addTool -> runToolUse;
-  addTool -> partitionToolCalls;
-}
-```
+![](./img/cchaha-tool-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 工具调用的三段：组装（基础工具集按 deny 规则过滤后合并成池）、查询期调度（流式执行器边跑边收）、执行（并发与串行两路最终汇到同一个结果映射）。</p>
 
 ## Links
 

@@ -1,7 +1,7 @@
 ## Introduction
 
 > [!IMPORTANT]
-> 版本基线 **Redis 8.10.2**，完整版本表与易踩默认值见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline)。
+> 版本基线 **Redis 8.12.2**，完整版本表与易踩默认值见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline)。
 
 [redisServer](/docs/CS/DB/Redis/server.md?id=server) 中存储着 redisDb 数组的指针
 
@@ -131,7 +131,7 @@ The following is the full `robj` structure, which defines a *Redis object*(16byt
 - `ptr` : 8bytes
 
 > [!WARNING]
-> 8.10.2 已把 `redisObject` 从 `server.h` 迁到独立的 `object.h`，并把 `refcount` 改为 23 位位域、新增 `iskvobj` / `metabits`。旧的 "16 字节、int refcount" 描述只对 7.x 成立。
+> 8.10.2 已把 `redisObject` 从 `server.h` 迁到独立的 `object.h`，并把 `refcount` 压成 22 位位域、把 `encoding` 扩到 5 位、新增 `iskvobj` / `metabits`。旧的 "16 字节、int refcount" 描述只对 7.x 成立。
 
 ```c
 // object.h
@@ -173,7 +173,7 @@ Inside `object.c` there are all the functions that operate with Redis objects at
 
 ### Object Encoding
 
-`encoding` 字段占 4 位，8.10.2 已扩到 **16 种**（0–15）。`ZIPLIST` / `ZIPMAP` / `LINKEDLIST` 标注为 *No longer used*；新增 `LISTPACK_EX`（带元数据）、`SLICED_ARRAY`，以及 8.10 为 compact hash 引入的 `TMPL_LP` / `TMPL_ARRAY`：
+`encoding` 字段在 8.12.2 占 **5 位**，共 **17 种编码**（0–16）。`ZIPMAP` / `LINKEDLIST` 标注为 *No longer used*；**5 号槽位在 8.12 已从 `ZIPLIST` 换成 `OBJ_ENCODING_BTREE`**（大 zset 的打包 B+ 树），`ZIPLIST` 的定义整条删除；新增 `BITMAP_ROARING`（16，bitmap 独立类型）、新增 `LISTPACK_EX`（带元数据）、`SLICED_ARRAY`，以及 8.10 为 compact hash 引入的 `TMPL_LP` / `TMPL_ARRAY`：
 
 ```c
 // object.h
