@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="929" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="946" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">keyspace notification：一次事件，最多六条消息</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">模块回调不看配置；位图 K/E 决定投影；S/T/I/V 决定子键通道</text>
+  <rect x="40" y="90" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="114" font-size="10.5" fill="#22303C" font-weight="700">写命令 / 过期 / 淘汰</text>
+  <text x="56" y="132" font-size="8.6" fill="#6C7A88">notifyKeyspaceEvent(type,…)</text>
+  <path d="M244 119 L292 119" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="296" y="90" width="214" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="312" y="112" font-size="10.2" fill="#22303C" font-weight="700">① 模块回调</text>
+  <text x="312" y="130" font-size="8.4" fill="#6C7A88">moduleNotifyKeyspaceEvent()</text>
+  <text x="312" y="143" font-size="8" fill="#D9822B">不看 notify-keyspace-events</text>
+  <path d="M514 119 L560 119" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="564" y="90" width="200" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="580" y="112" font-size="10.2" fill="#22303C" font-weight="700">② 位图闸门</text>
+  <text x="580" y="130" font-size="8.4" fill="#6C7A88">if (!(flags &amp; type)) return;</text>
+  <path d="M768 119 L812 119" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="816" y="90" width="124" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="878" y="112" font-size="9.6" fill="#22303C" font-weight="700">③ 无订阅者</text>
+  <text x="878" y="130" font-size="8.2" fill="#6C7A88">直接 return</text>
+  <rect x="40" y="172" width="900" height="104" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="194" font-size="10.5" fill="#22303C" font-weight="700">notify-keyspace-events：按字母勾位（默认 ""，即关闭）</text>
+  <rect x="56" y="204" width="24" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="68.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">K</text>
+  <text x="68" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">键视角</text>
+  <rect x="119" y="204" width="24" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">E</text>
+  <text x="131" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">事件视角</text>
+  <rect x="182" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="194.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">g</text>
+  <text x="194" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">generic</text>
+  <rect x="245" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="257.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">$</text>
+  <text x="257" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">string</text>
+  <rect x="308" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="320.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">l</text>
+  <text x="320" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">list</text>
+  <rect x="371" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="383.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">s</text>
+  <text x="383" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">set</text>
+  <rect x="434" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="446.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">h</text>
+  <text x="446" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">hash</text>
+  <rect x="497" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="509.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">z</text>
+  <text x="509" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">zset</text>
+  <rect x="560" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="572.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">x</text>
+  <text x="572" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">expire</text>
+  <rect x="623" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="635.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">e</text>
+  <text x="635" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">evict</text>
+  <rect x="686" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="698.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">t</text>
+  <text x="698" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">stream</text>
+  <rect x="749" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="761.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">d</text>
+  <text x="761" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">module</text>
+  <rect x="812" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="824.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">b</text>
+  <text x="824" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">bitmap</text>
+  <rect x="875" y="204" width="24" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="887.0" y="218.4" font-size="10" fill="#495057" text-anchor="middle">a</text>
+  <text x="887" y="241" font-size="7.6" fill="#6C7A88" text-anchor="middle">array</text>
+  <text x="56" y="264" font-size="8.6" fill="#B03A2E">A = g $ l s h z x e t d b a　│　不在 A 里：m（未命中）n（新键）o（覆盖）c（类型变）r（限流）</text>
+  <text x="40" y="302" font-size="10.2" fill="#22303C" font-weight="700">通道投影：K/E 是同一事件的两个视角，S/T/I/V 是成员级的四个视角</text>
+  <rect x="40" y="312" width="440" height="36" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6"/>
+  <text x="52" y="328" font-size="8.8" fill="#33414F">__keyspace@0__:&lt;key&gt;</text>
+  <text x="52" y="342" font-size="8.2" fill="#6C7A88">消息体 = 事件名（expired / hset）</text>
+  <rect x="40" y="358" width="440" height="36" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6"/>
+  <text x="52" y="374" font-size="8.8" fill="#33414F">__keyevent@0__:&lt;event&gt;</text>
+  <text x="52" y="388" font-size="8.2" fill="#6C7A88">消息体 = key 名</text>
+  <rect x="40" y="404" width="440" height="36" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="52" y="420" font-size="8.8" fill="#33414F">__subkeyspace@0__:&lt;key&gt;</text>
+  <text x="52" y="434" font-size="8.2" fill="#6C7A88">消息体 = 事件|&lt;len&gt;:&lt;成员&gt;,…</text>
+  <rect x="500" y="312" width="440" height="36" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="512" y="328" font-size="8.8" fill="#33414F">__subkeyevent@0__:&lt;event&gt;</text>
+  <text x="512" y="342" font-size="8.2" fill="#6C7A88">消息体 = &lt;key_len&gt;:&lt;key&gt;|&lt;成员&gt;</text>
+  <rect x="500" y="358" width="440" height="36" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="512" y="374" font-size="8.8" fill="#33414F">__subkeyspaceitem@0__:&lt;key&gt;\n&lt;成员&gt;</text>
+  <text x="512" y="388" font-size="8.2" fill="#6C7A88">单个成员一条，消息体 = 事件</text>
+  <rect x="500" y="404" width="440" height="36" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6"/>
+  <text x="512" y="420" font-size="8.8" fill="#33414F">__subkeyspaceevent@0__:&lt;event&gt;|&lt;key&gt;</text>
+  <text x="512" y="434" font-size="8.2" fill="#6C7A88">单个成员一条，消息体 = 成员</text>
+  <rect x="40" y="456" width="900" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="56" y="476" font-size="9.6" fill="#22303C" font-weight="700">成员负载用长度前缀：3:foo,5:hello</text>
+  <text x="56" y="492" font-size="8.6" fill="#6C7A88">成员名含逗号 / 冒号 / 换行也不歧义；事件名含 | 时 S 通道直接跳过（否则 event|subkeys 无法切分）</text>
+  <rect x="40" y="514" width="900" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="529" font-size="10.5" fill="#D9822B" font-weight="700">代价从哪来</text>
+  <text x="58" y="546" font-size="9.2" fill="#495057">· 每条写命令一次 pubsubPublishMessage：拼频道名 + 频道查找 + pattern 匹配</text>
+  <text x="58" y="566" font-size="9.2" fill="#495057">· 慢消费者会撑爆 client-output-buffer-limit pubsub（通知走输出缓冲）</text>
+  <text x="58" y="586" font-size="9.2" fill="#B03A2E">· 不做可靠投递：要可靠就落 Stream；KE 同开会收到两条，别当成两条事件</text>
+</svg>

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="570" viewBox="0 0 980 570" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="907" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="924" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="570" fill="#FCFBF6"/>
+  <rect width="980" height="570" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">ACL：user 挂多条 selector，命中任意一条就放行</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">规则是并集不是交集；selectors 至少有一条 root，reset 会把它重建</text>
+  <rect x="40" y="86" width="246" height="172" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="110" font-size="13" fill="#22303C" font-weight="700">user（账号）</text>
+  <text x="56" y="130" font-size="9.8" fill="#495057">name = app</text>
+  <rect x="56" y="140" width="94" height="20" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="103.0" y="153.4" font-size="9.5" fill="#495057" text-anchor="middle">flags: on</text>
+  <rect x="156" y="140" width="114" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="213.0" y="153.4" font-size="9.5" fill="#495057" text-anchor="middle">NOPASS? 否</text>
+  <text x="56" y="180" font-size="9.2" fill="#6C7A88">passwords（SHA-256 十六进制，可多条）</text>
+  <rect x="56" y="188" width="214" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="163.0" y="201.4" font-size="9.5" fill="#495057" text-anchor="middle">&gt;pwd → hash 入库</text>
+  <text x="56" y="228" font-size="9.2" fill="#6C7A88">selectors: list（≥1 条）</text>
+  <rect x="56" y="236" width="214" height="18" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="163.0" y="248.4" font-size="9.5" fill="#495057" text-anchor="middle">root · s1 · s2 …</text>
+  <path d="M288 164 L326 164" fill="none" stroke="#3C6E9F" stroke-width="1.8" marker-end="url(#ar2)"/>
+  <rect x="330" y="86" width="600" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="106" font-size="11.2" fill="#22303C" font-weight="700">selector #0（root，没写 (…) 的规则都落这里）</text>
+  <text x="344" y="124" font-size="8.6" fill="#6C7A88">allowed_commands[16]（1024 位，按 commandId 打点）</text>
+  <rect x="344" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="360" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="376" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="392" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="408" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="424" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="440" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="456" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="472" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="488" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="504" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="520" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="536" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="552" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="568" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="584" y="129" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <text x="608" y="139" font-size="8.4" fill="#6C7A88">命令：+@read +@write</text>
+  <text x="344" y="158" font-size="8.6" fill="#6C7A88">patterns</text>
+  <rect x="396" y="147" width="66" height="16" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="429.0" y="158.4" font-size="8.4" fill="#495057" text-anchor="middle">~app:*</text>
+  <rect x="468" y="147" width="66" height="16" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="501.0" y="158.4" font-size="8.4" fill="#495057" text-anchor="middle">%W~log:*</text>
+  <text x="566" y="158" font-size="8.6" fill="#6C7A88">channels</text>
+  <rect x="616" y="147" width="58" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="645.0" y="158.4" font-size="8.4" fill="#495057" text-anchor="middle">&amp;app</text>
+  <rect x="330" y="178" width="600" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="198" font-size="11.2" fill="#22303C" font-weight="700">selector #1（ACL SETUSER 里的一条 (…)）</text>
+  <text x="344" y="216" font-size="8.6" fill="#6C7A88">allowed_commands[16]（1024 位，按 commandId 打点）</text>
+  <rect x="344" y="221" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="360" y="221" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="376" y="221" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="392" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="408" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="424" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="440" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="456" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="472" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="488" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="504" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="520" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="536" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="552" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="568" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="584" y="221" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <text x="608" y="231" font-size="8.4" fill="#6C7A88">命令：+get +mget</text>
+  <text x="344" y="250" font-size="8.6" fill="#6C7A88">patterns</text>
+  <rect x="396" y="239" width="66" height="16" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="429.0" y="250.4" font-size="8.4" fill="#495057" text-anchor="middle">%R~cache:*</text>
+  <text x="566" y="250" font-size="8.6" fill="#6C7A88">channels</text>
+  <rect x="616" y="239" width="58" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="645.0" y="250.4" font-size="8.4" fill="#495057" text-anchor="middle">&amp;news:*</text>
+  <rect x="330" y="270" width="600" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="290" font-size="11.2" fill="#22303C" font-weight="700">selector #2</text>
+  <text x="344" y="308" font-size="8.6" fill="#6C7A88">allowed_commands[16]（1024 位，按 commandId 打点）</text>
+  <rect x="344" y="313" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="360" y="313" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="376" y="313" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="392" y="313" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="408" y="313" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="424" y="313" width="12" height="11" rx="2" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1"/>
+  <rect x="440" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="456" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="472" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="488" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="504" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="520" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="536" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="552" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="568" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <rect x="584" y="313" width="12" height="11" rx="2" fill="#F8FAFC" stroke="#B9C4CE" stroke-width="1"/>
+  <text x="608" y="323" font-size="8.4" fill="#6C7A88">命令：+@generic -@admin</text>
+  <text x="344" y="342" font-size="8.6" fill="#6C7A88">patterns</text>
+  <rect x="396" y="331" width="66" height="16" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="429.0" y="342.4" font-size="8.4" fill="#495057" text-anchor="middle">~tmp:*</text>
+  <text x="566" y="342" font-size="8.6" fill="#6C7A88">channels</text>
+  <rect x="616" y="331" width="58" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="645.0" y="342.4" font-size="8.4" fill="#495057" text-anchor="middle">—</text>
+  <rect x="40" y="372" width="900" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="387" font-size="10.5" fill="#D9822B" font-weight="700">判定：ACLCheckAllPerm 依次问每条 selector，任一条三维全过就执行</text>
+  <rect x="58" y="394" width="150" height="38" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="133" y="417" font-size="9.2" fill="#33414F" text-anchor="middle" font-weight="700">argv + 命令 ID</text>
+  <path d="M210 413 L224 413" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="226" y="394" width="150" height="38" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="301" y="417" font-size="9.2" fill="#33414F" text-anchor="middle" font-weight="700">命令位图</text>
+  <path d="M378 413 L392 413" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="394" y="394" width="150" height="38" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="469" y="417" font-size="9.2" fill="#33414F" text-anchor="middle" font-weight="700">key 模式 %R / %W / ~</text>
+  <path d="M546 413 L560 413" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="562" y="394" width="150" height="38" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="637" y="417" font-size="9.2" fill="#33414F" text-anchor="middle" font-weight="700">channel 模式</text>
+  <path d="M714 413 L728 413" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="730" y="394" width="150" height="38" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805" y="417" font-size="9.2" fill="#33414F" text-anchor="middle" font-weight="700">首参白名单</text>
+  <path d="M133 452 L133 470" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="146" y="466" font-size="9.6" fill="#3C6E9F" font-weight="700">任一 selector 通过 → 执行命令</text>
+  <text x="58" y="490" font-size="9.6" fill="#B03A2E" font-weight="700">全部 selector 失败 → 拒绝，并写 ACLLogEntry</text>
+  <text x="58" y="508" font-size="9" fill="#6C7A88">日志按 (user, 对象, 原因, 上下文) 聚合：count 累加，不会刷成一行一条</text>
+  <text x="58" y="526" font-size="9" fill="#6C7A88">context 区分顶层命令 / Lua / MULTI-EXEC，排查脚本越权靠它</text>
+  <text x="600" y="490" font-size="9" fill="#6C7A88">key 位置复用 pendingCommand 缓存</text>
+  <text x="600" y="506" font-size="9" fill="#6C7A88">ACL DRYRUN 走同一判定路径，只预演</text>
+  <text x="600" y="522" font-size="9" fill="#6C7A88">改规则收窄 channel 会主动断开越权订阅</text>
+</svg>

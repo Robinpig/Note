@@ -169,6 +169,7 @@ Redis 实现的数据结构有几个特别之处：
 | `OBJ_HASH` | `LISTPACK`、`HT`、`TMPL_LP`、`TMPL_ARRAY` | 小集合用 listpack，否则字典；字段名共享模板时用 `TMPL_*` | [hash](/docs/CS/DB/Redis/struct/hash.md) |
 | `OBJ_STREAM` | `STREAM` | radix tree + listpack 条目 | [Stream](/docs/CS/DB/Redis/struct/Stream.md) |
 | `OBJ_BITMAP` | `BITMAP_ROARING`（字符串形态为 `OBJ_STRING` + `RAW`） | CRoaring 64 位 roaring bitmap，按 2^16 位切 chunk | [bitmap](/docs/CS/DB/Redis/struct/bitmap.md) |
+| `OBJ_ARRAY` | `SLICED_ARRAY` | 两级目录 + 分片（sparse / dense），64 位索引空间 | [array](/docs/CS/DB/Redis/struct/array.md) |
 | `OBJ_MODULE` | 模块自定义 | 由模块自己决定 | [module](/docs/CS/DB/Redis/module.md) |
 
 ![类型到编码的对应关系](img/type-encoding.svg)

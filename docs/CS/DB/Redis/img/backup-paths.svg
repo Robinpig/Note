@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="953" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="970" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">备份的四条路径：谁在写、谁被钉住、谁能单向兼容</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">RDB / AOF 是服务器自己写；BACKUP 只是把已写好的 inode 加一条硬链接；DUMP 是单键 payload</text>
+  <rect x="40" y="84" width="440" height="116" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="106" font-size="10.2" fill="#22303C" font-weight="700">① 服务器自己写（物理）</text>
+  <rect x="56" y="118" width="200" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="132.4" font-size="8.6" fill="#495057" text-anchor="middle">BGSAVE → dump.rdb</text>
+  <text x="268" y="134" font-size="8.4" fill="#6C7A88">fork 那一刻的快照</text>
+  <rect x="56" y="148" width="200" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="162.4" font-size="8.6" fill="#495057" text-anchor="middle">MP-AOF：.base + .incr</text>
+  <text x="268" y="164" font-size="8.4" fill="#6C7A88">重写产生 HISTORY，GC 会删</text>
+  <text x="56" y="190" font-size="8.4" fill="#B03A2E">问题：文件在活目录里，随时可能被重写/GC 换掉</text>
+  <rect x="500" y="84" width="440" height="116" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="516" y="106" font-size="10.2" fill="#22303C" font-weight="700">② BACKUP 窗口（8.10 起，实现在 aof.c）</text>
+  <text x="516" y="128" font-size="8.4" fill="#6C7A88">START → PENDING → SNAPSHOTTING → INCREMENTING → SEALED</text>
+  <text x="516" y="146" font-size="8.4" fill="#3C6E9F">appendonly no 时也会临时 spawn AOFRW</text>
+  <text x="516" y="164" font-size="8.4" fill="#495057">START 要求 backupdirname 为空；SEAL 前先 fsync INCR</text>
+  <text x="516" y="186" font-size="8.4" fill="#B03A2E">失败 / ABORT → FAILED；CLEANUP 接受 SEALED / FAILED / IDLE</text>
+  <path d="M482 142 L498 142" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="40" y="216" width="900" height="46" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="231" font-size="10.5" fill="#D9822B" font-weight="700">SEAL 后的备份目录（硬链接钉住 inode，不复制数据）</text>
+  <rect x="58" y="270" width="276" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="72" y="292" font-size="9.2" fill="#22303C" font-weight="700">BASE  .base.rdb</text>
+  <text x="72" y="312" font-size="8.2" fill="#6C7A88">type b，最多一个</text>
+  <path d="M196 272 L196 264" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <rect x="354" y="270" width="276" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="368" y="292" font-size="9.2" fill="#22303C" font-weight="700">INCR  .incr.aof</text>
+  <text x="368" y="312" font-size="8.2" fill="#6C7A88">type i，SEAL 时点</text>
+  <path d="M492 272 L492 264" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <rect x="650" y="270" width="276" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="664" y="292" font-size="9.2" fill="#22303C" font-weight="700">manifest</text>
+  <text x="664" y="312" font-size="8.2" fill="#6C7A88">seq / type / startoffset</text>
+  <path d="M788 272 L788 264" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <text x="58" y="344" font-size="8.6" fill="#6C7A88">活目录 appendonlydir ──（同一 inode）── 备份目录：重写把旧文件降级成 HISTORY 再删，硬链接让引用计数不减，文件仍在</text>
+  <text x="58" y="366" font-size="8.6" fill="#B03A2E">代价不是磁盘，而是「这些文件在这段时间内不能被回收」：窗口开得越久，HISTORY 堆积越多</text>
+  <rect x="40" y="392" width="440" height="150" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="414" font-size="10.2" fill="#22303C" font-weight="700">③ 单键搬运（逻辑）</text>
+  <rect x="56" y="428" width="104" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="108.0" y="442.4" font-size="8.4" fill="#495057" text-anchor="middle">DUMP key</text>
+  <path d="M164 439 L190 439" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="194" y="428" width="162" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="275.0" y="442.4" font-size="8.2" fill="#495057" text-anchor="middle">payload（含版本+CRC）</text>
+  <path d="M360 439 L386 439" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="390" y="428" width="74" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="427.0" y="442.4" font-size="8.2" fill="#495057" text-anchor="middle">RESTORE</text>
+  <text x="56" y="470" font-size="8.6" fill="#495057">MIGRATE = 源端 DUMP + DEL，目标端 RESTORE</text>
+  <text x="56" y="490" font-size="8.4" fill="#6C7A88">· 同步阻塞：等目标端回 OK，大 key 会顶住两端主线程</text>
+  <text x="56" y="508" font-size="8.4" fill="#6C7A88">· COPY 保源端、REPLACE 允许覆盖，二者独立</text>
+  <text x="56" y="526" font-size="8.4" fill="#B03A2E">· KEYS 批量时可能部分成功，返回 IOERR / NOKEY 要逐 key 核</text>
+  <rect x="500" y="392" width="440" height="150" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="516" y="414" font-size="10.2" fill="#22303C" font-weight="700">④ payload 尾部决定兼容方向</text>
+  <rect x="516" y="428" width="150" height="30" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="591" y="448" font-size="8.6" fill="#22303C" text-anchor="middle">序列化数据</text>
+  <rect x="670" y="428" width="96" height="30" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="718" y="448" font-size="8.6" fill="#3C6E9F" text-anchor="middle">ver 2B</text>
+  <rect x="770" y="428" width="150" height="30" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="845" y="448" font-size="7.6" fill="#3C6E9F" text-anchor="middle">CRC64 8B（0=不校验）</text>
+  <text x="516" y="480" font-size="8.6" fill="#B03A2E">rdbver &gt; RDB_VERSION → 直接失败</text>
+  <text x="516" y="498" font-size="8.6" fill="#6C7A88">8.12.2 是 17；8.10.2 是 15</text>
+  <path d="M600 510 L660 510" fill="none" stroke="#B03A2E" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <text x="666" y="514" font-size="8.6" fill="#B03A2E">新 → 老：拒绝</text>
+  <path d="M760 510 L700 510" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <text x="766" y="514" font-size="8.6" fill="#3C6E9F">老 → 新：可读</text>
+  <text x="40" y="570" font-size="9.2" fill="#22303C">· 要「稳定可见的文件」用 BACKUP；要「少丢数据」用 AOF；要「单文件搬走」用 RDB；要「单键搬」用 DUMP/RESTORE</text>
+  <text x="40" y="592" font-size="9.2" fill="#B03A2E">· 跨大版本升级走「新版本读旧文件」，不要用 DUMP 从新往老反向搬</text>
+  <text x="40" y="614" font-size="9.2" fill="#3C6E9F">· backupdirname 必须是空目录且只能给目录名（IMMUTABLE），任何遗留文件都会让下次 START 失败</text>
+</svg>

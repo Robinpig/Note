@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="941" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="958" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="580" fill="#FCFBF6"/>
+  <rect width="980" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">函数库：装一次、按名调用、随数据落盘</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">FUNCTION 管分发与版本，FCALL 管每次调用的 key 切分与执行约束</text>
+  <rect x="40" y="84" width="300" height="118" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="106" font-size="10.4" fill="#22303C" font-weight="700">FUNCTION LOAD [REPLACE]</text>
+  <text x="56" y="124" font-size="8.8" fill="#3C6E9F">#!lua name=mylib</text>
+  <text x="56" y="140" font-size="8.8" fill="#3C6E9F">redis.register_function{…}</text>
+  <text x="56" y="158" font-size="8.4" fill="#6C7A88">解析：只认 name=，拒 CR/LF</text>
+  <text x="56" y="174" font-size="8.4" fill="#6C7A88">库名：字母 / 数字 / 下划线</text>
+  <text x="56" y="190" font-size="8.4" fill="#D9822B">加载上限 500 ms（LOAD_TIMEOUT_MS）</text>
+  <path d="M344 143 L382 143" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="386" y="84" width="268" height="118" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="402" y="106" font-size="10.4" fill="#22303C" font-weight="700">functionsLibCtx</text>
+  <rect x="402" y="116" width="236" height="20" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="520.0" y="129.4" font-size="8.6" fill="#495057" text-anchor="middle">libraries：库名 → Library</text>
+  <rect x="402" y="140" width="236" height="20" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="520.0" y="153.4" font-size="8.6" fill="#495057" text-anchor="middle">functions：函数名 → Function</text>
+  <text x="402" y="176" font-size="8.4" fill="#6C7A88">函数名跨库全局唯一</text>
+  <text x="402" y="192" font-size="8.4" fill="#6C7A88">engines_stats / cache_memory</text>
+  <path d="M658 143 L696 143" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="700" y="84" width="240" height="118" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="716" y="106" font-size="10.4" fill="#22303C" font-weight="700">随数据落盘</text>
+  <text x="716" y="126" font-size="8.6" fill="#495057">RDB：RDB_OPCODE_FUNCTION2</text>
+  <text x="716" y="144" font-size="8.6" fill="#495057">AOF 重写：写入库内容</text>
+  <text x="716" y="162" font-size="8.6" fill="#495057">FUNCTION DUMP / RESTORE 同格式</text>
+  <text x="716" y="184" font-size="8.4" fill="#B03A2E">FLUSH 是写操作：会复制、进 AOF</text>
+  <rect x="40" y="222" width="900" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="237" font-size="10.5" fill="#D9822B" font-weight="700">FCALL &lt;func&gt; &lt;numkeys&gt; [key …] [arg …]</text>
+  <rect x="58" y="252" width="196" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="156" y="276" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">按名取 Function</text>
+  <text x="156" y="298" font-size="8.4" fill="#6C7A88" text-anchor="middle">functions 字典</text>
+  <path d="M256 283 L274 283" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="280" y="252" width="196" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="378" y="276" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">numkeys 切 key/arg</text>
+  <text x="378" y="298" font-size="8.4" fill="#6C7A88" text-anchor="middle">cluster 同槽、ACL 靠它</text>
+  <path d="M478 283 L496 283" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="502" y="252" width="196" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="600" y="276" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">flag 检查</text>
+  <text x="600" y="298" font-size="8.4" fill="#6C7A88" text-anchor="middle">no-writes / allow-oom</text>
+  <path d="M700 283 L718 283" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="724" y="252" width="196" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="822" y="276" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">执行</text>
+  <text x="822" y="298" font-size="8.4" fill="#6C7A88" text-anchor="middle">scriptRunCtx</text>
+  <rect x="40" y="358" width="440" height="132" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="380" font-size="10.2" fill="#22303C" font-weight="700">flag（与 EVAL 共用一张表）</text>
+  <rect x="56" y="392" width="158" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="135.0" y="403.4" font-size="8.2" fill="#495057" text-anchor="middle">no-writes</text>
+  <text x="224" y="404" font-size="8.2" fill="#495057">只读；隐含 allow-oom</text>
+  <rect x="56" y="411" width="158" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="135.0" y="422.4" font-size="8.2" fill="#495057" text-anchor="middle">allow-oom</text>
+  <text x="224" y="423" font-size="8.2" fill="#495057">OOM 时也允许执行</text>
+  <rect x="56" y="430" width="158" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="135.0" y="441.4" font-size="8.2" fill="#495057" text-anchor="middle">allow-stale</text>
+  <text x="224" y="442" font-size="8.2" fill="#495057">副本数据可能过期也跑</text>
+  <rect x="56" y="449" width="158" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="135.0" y="460.4" font-size="8.2" fill="#495057" text-anchor="middle">no-cluster</text>
+  <text x="224" y="461" font-size="8.2" fill="#495057">禁止在 cluster 执行</text>
+  <rect x="56" y="468" width="158" height="16" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="135.0" y="479.4" font-size="8.2" fill="#495057" text-anchor="middle">allow-cross-slot-keys</text>
+  <text x="224" y="480" font-size="8.2" fill="#495057">允许跨槽 key</text>
+  <rect x="500" y="358" width="440" height="132" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="516" y="380" font-size="10.2" fill="#22303C" font-weight="700">FUNCTION RESTORE 的三种合并策略</text>
+  <rect x="516" y="396" width="128" height="18" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="580.0" y="408.4" font-size="8.2" fill="#495057" text-anchor="middle">APPEND（默认）</text>
+  <text x="654" y="409" font-size="8.4" fill="#495057">只加新库，同名冲突报错</text>
+  <rect x="516" y="422" width="128" height="18" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="580.0" y="434.4" font-size="8.2" fill="#495057" text-anchor="middle">REPLACE</text>
+  <text x="654" y="435" font-size="8.4" fill="#495057">同名库覆盖，用于升级</text>
+  <rect x="516" y="448" width="128" height="18" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="580.0" y="460.4" font-size="8.2" fill="#495057" text-anchor="middle">FLUSH</text>
+  <text x="654" y="461" font-size="8.4" fill="#495057">先清空再导入，灾难恢复</text>
+  <text x="40" y="516" font-size="9.2" fill="#B03A2E">· numkeys 写错（例如 0）不会报错，但 key 会被当成参数：集群拿不到 key，跨槽检查失效</text>
+  <text x="40" y="538" font-size="9.2" fill="#495057">· 库顶层代码只该注册函数：计算放函数体，否则容易撞 500 ms 加载上限</text>
+  <text x="40" y="560" font-size="9.2" fill="#3C6E9F">· Lua 是单线程阻塞执行：FUNCTION 解决分发，不解决算力</text>
+</svg>

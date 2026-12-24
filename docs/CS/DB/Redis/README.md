@@ -6,7 +6,7 @@
 
 > 版本基线：Redis 8.12.2（2026-12-08）。本目录所有默认值、命令可用性与源码片段均以此为准；遇到冲突的旧口径，一律以枢纽 [Redis](/docs/CS/DB/Redis/Redis.md) 的 `## Version Baseline` 章为准。
 
-建议按「问题层次」顺序阅读：**执行模型**（为什么快、事件循环与线程边界）→ **编码与持久化**（数据怎么放、怎么落盘）→ **检索与扩展**（怎么查内容、怎么改行为）→ **原子性与一致性**（成组命令与缓存对齐）→ **复制与分片**（扩得开、挂不掉）→ **客户端与替代**（怎么接、什么时候不用它）。想按源码推进顺序读，可直接走 [start](/docs/CS/DB/Redis/start.md) → [server](/docs/CS/DB/Redis/server.md) → [ae](/docs/CS/DB/Redis/ae.md) → [struct 总纲](/docs/CS/DB/Redis/struct/struct.md) → [persist](/docs/CS/DB/Redis/persist.md) → [cluster](/docs/CS/DB/Redis/cluster.md)。
+建议按「问题层次」顺序阅读：**执行模型**（为什么快、事件循环与线程边界）→ **编码与持久化**（数据怎么放、怎么落盘）→ **检索与扩展**（怎么查内容、怎么改行为）→ **原子性与一致性**（成组命令与缓存对齐）→ **复制与分片**（扩得开、挂不掉）→ **安全与运维**（谁能做什么、怎么备份、怎么排障）→ **客户端与替代**（怎么接、什么时候不用它）。想按源码推进顺序读，可直接走 [start](/docs/CS/DB/Redis/start.md) → [server](/docs/CS/DB/Redis/server.md) → [ae](/docs/CS/DB/Redis/ae.md) → [struct 总纲](/docs/CS/DB/Redis/struct/struct.md) → [persist](/docs/CS/DB/Redis/persist.md) → [cluster](/docs/CS/DB/Redis/cluster.md)。
 
 ![Redis 知识地图](img/readme-map.svg)
 
@@ -25,12 +25,17 @@
 - [ae](/docs/CS/DB/Redis/ae.md)：事件循环本体——文件事件、时间事件、`epoll` 边缘触发与 beforeSleep / afterSleep 钩子。
 - [io](/docs/CS/DB/Redis/io.md)：`bio.c` 后台线程与 `lazyfree.c` 异步释放（UNLINK / FLUSH ASYNC），脏活外移的落点。
 - [memory](/docs/CS/DB/Redis/memory.md)：内存上限与 10 种淘汰策略；LRU 读写都更新时间戳、LFU 拆频次与时间、LRM 只在写时更新。
+- [Expire](/docs/CS/DB/Redis/Expire.md)：过期时间存两处（对象头 + `db->expires`）、被动/主动/成员级三条删除路径，以及删除如何传播到 AOF 与副本。
+- [KeyspaceNotify](/docs/CS/DB/Redis/KeyspaceNotify.md)：24 位事件位图、主通道与四类子键通道的投影规则，以及「模块回调先于位图闸门」的顺序。
 - [persist](/docs/CS/DB/Redis/persist.md)：RDB 快照、AOF 日志与混合持久化（multi-part AOF）的取舍及触发条件。
 - [redisDb](/docs/CS/DB/Redis/redisDb.md)：key/value 容器抽象与 get/set/delete 三条路径，含 `redisObject` / `kvobj` 与 `slotToKey*`。
 - [command](/docs/CS/DB/Redis/command.md)：命令定义方式、`addReply` 回复约定，以及作为 cluster 路由前提的 key 声明。
+- [protocol](/docs/CS/DB/Redis/protocol.md)：RESP2 / RESP3 类型对照与「降级」写法、`HELLO` 与 `RESET`，以及客户端缓存（tracking）的三条失效出口。
+- [acl](/docs/CS/DB/Redis/acl.md)：user 与 selector 两层模型、`ACLSetUser` 的每个分支，以及权限收窄时为什么会被踢下线。
 - [Concurrency](/docs/CS/DB/Redis/Concurrency.md)：子进程 + 主线程 + bio 线程 + IO 线程的全景辨析，纠正 `BIO_WORKER_NUM` 与 `BIO_NUM_OPS` 的混淆。
 - [Transaction](/docs/CS/DB/Redis/Transaction.md)：`MULTI` / `EXEC` / `DISCARD` / `WATCH`，以及「伪事务、没有回滚」的坑。
 - [Lua](/docs/CS/DB/Redis/Lua.md)：服务端内编程、`EVAL` 的 CPU 与内存代价，以及自带 debugger。
+- [function](/docs/CS/DB/Redis/function.md)：`FUNCTION LOAD` 的库/函数两级注册、flag 表与 `FCALL_RO` 的边界，以及与 `EVAL` 的分工。
 
 ## Replication and Clustering
 
@@ -45,23 +50,27 @@
 
 - [struct 总纲](/docs/CS/DB/Redis/struct/struct.md)：key/object 编码体系与各类型编码选择和转换规则的总入口。
 - [SDS](/docs/CS/DB/Redis/struct/SDS.md)：动态字符串，二进制安全的字符串与整数对象底层表示。
-- [list](/docs/CS/DB/Redis/struct/list.md)：列表类型的对外语义与底层 quicklist 编码。
+- [list](/docs/CS/DB/Redis/struct/list.md)：列表类型的对外语义；小对象是单个 listpack，超阈值才转 quicklist。
 - [quicklist](/docs/CS/DB/Redis/struct/quicklist.md)：双向链表加 listpack 分段的混合结构，list 的实际编码。
 - [hash](/docs/CS/DB/Redis/struct/hash.md)：哈希类型，8.10 compact hash（共享 schema）后的编码选择。
 - [intset](/docs/CS/DB/Redis/struct/intset.md)：整数集合，set 在小整数场景的紧凑编码。
-- [set](/docs/CS/DB/Redis/struct/set.md)：集合类型与 intset / dict 两种编码的切换条件。
-- [zset](/docs/CS/DB/Redis/struct/zset.md)：有序集合，dict 加 skiplist 双索引实现。
-- [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)：跳表——zset 按 score 排序与范围查询的底层结构。
+- [set](/docs/CS/DB/Redis/struct/set.md)：集合类型的四种编码（listpack / listpackex / intset / hashtable）与成员级 TTL。
+- [zset](/docs/CS/DB/Redis/struct/zset.md)：有序集合，listpack / btree / skiplist 三种编码；大集合是 btree 双索引。
+- [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)：跳表——大 zset 已改用 B+ 树，跳表只剩聚合中间态等少数落点。
 - [ziplist](/docs/CS/DB/Redis/struct/ziplist.md)：已退役的紧凑连续内存结构，枚举项标注 *No longer used*。
-- [listpack](/docs/CS/DB/Redis/struct/listpack.md)：ziplist 的替代者，hash / list / zset 小对象的新紧凑编码。
+- [listpack](/docs/CS/DB/Redis/struct/listpack.md)：ziplist 的替代者；hash（含模板编码）、小 zset、小 set、list 与 quicklist 节点都靠它。
 - [Stream](/docs/CS/DB/Redis/struct/Stream.md)：消息型结构，消费组、消息 ID 与 XREAD 家族命令。
-- [bitmap](/docs/CS/DB/Redis/struct/bitmap.md)：位级结构，基于 String 的位操作与基数统计场景。
+- [bitmap](/docs/CS/DB/Redis/struct/bitmap.md)：位级结构；8.12 起是独立类型 `OBJ_BITMAP`，可选 roaring 编码。
+- [array](/docs/CS/DB/Redis/struct/array.md)：稀疏数组类型——两级目录 + 可稀疏/稠密的分片，按 `slice_size` / `kmax` / `kmin` 取舍。
 - [HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md)：概率基数估计，固定内存换近似去重计数。
 - [BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)：概率集合，8.0 起随 Query Engine 内建，用于存在性判断与缓存穿透防护。
 - [geo](/docs/CS/DB/Redis/struct/geo.md)：地理位置，直接用 zset（score 编码经纬度）实现。
+- [stack](/docs/CS/DB/Redis/stack.md)：RedisJSON 与 RedisTimeSeries 的数据模型——路径决定返回形状、写入只能单调递增、规则聚合不回溯。
 
 ## Ecosystem and Operations
 
+- [monitoring](/docs/CS/DB/Redis/monitoring.md)：`INFO` 各段怎么读、`SLOWLOG` 与 `LATENCY` 的分工、`MEMORY` / `CLIENT` 现场诊断，以及 8.12 的三个新开关。
+- [Backup](/docs/CS/DB/Redis/Backup.md)：`BACKUP` 的硬链接窗口与状态机、`DUMP`/`RESTORE` payload 的单向兼容，以及 `MIGRATE` 的阻塞代价。
 - [Cache](/docs/CS/DB/Redis/Cache.md)：雪崩、穿透、击穿的成因与对策，以及 Cache Aside / Read-Through / Write-Through / Write-Behind 四种更新模式。
 - [Jedis](/docs/CS/DB/Redis/Jedis.md)：基于 commons-pool2 的阻塞直连客户端，连接池配置、预热与「池耗尽」排查。
 - [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：基于 Netty 的线程安全客户端，sync / async / reactive 三套 API 与集群拓扑刷新。
