@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="560" fill="#ffffff"/>
+
+  <!-- 左：本地 -->
+  <rect x="30" y="60" width="330" height="300" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="60" width="330" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="84" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">本地：团队记忆目录</text>
+
+  <rect x="46" y="96" width="298" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="112" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">MEMORY.md / patterns.md …</text>
+  <text x="58" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">key = 相对路径，value = Markdown 正文</text>
+
+  <rect x="46" y="146" width="298" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="162" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">watcher：启动先 pull，改动静默 500ms 再 push</text>
+  <text x="58" y="176" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">fs.watch 目录级 —— 新仓库首次写入也能捕到</text>
+
+  <rect x="46" y="196" width="298" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="212" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">SyncState（会话级）</text>
+  <text x="58" y="226" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">lastKnownChecksum + 逐 key sha256 + 抑制窗</text>
+
+  <rect x="46" y="246" width="298" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">delta = 本地 hash ≠ 服务端 checksum</text>
+  <text x="58" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">只推变化的 key，没变化的直接跳过</text>
+
+  <rect x="46" y="296" width="298" height="48" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="312" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">batchDeltaByBytes：排序后贪心装箱</text>
+  <text x="58" y="326" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">每批 ≤200KB，串行 PUT；单条 ≤250KB</text>
+  <text x="58" y="338" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#8A6D3B">确定性分批 = 冲突重试时 ETag 才稳</text>
+
+  <!-- 中：四道闸 -->
+  <rect x="386" y="60" width="150" height="300" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="386" y="60" width="150" height="4" rx="2" fill="#F0B58B"/>
+  <text x="400" y="84" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">四道闸</text>
+  <text x="400" y="112" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">① OAuth</text>
+  <text x="400" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">必须 first-party，</text>
+  <text x="400" y="138" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">API Key 不行</text>
+  <text x="400" y="166" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">② 写盘拦截</text>
+  <text x="400" y="180" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">FileWrite/Edit 的</text>
+  <text x="400" y="192" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">validateInput 里拒</text>
+  <text x="400" y="220" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">③ 上传前扫描</text>
+  <text x="400" y="234" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">gitleaks 高置信</text>
+  <text x="400" y="246" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">前缀规则子集</text>
+  <text x="400" y="274" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">④ 分批上限</text>
+  <text x="400" y="288" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">200KB 网关线</text>
+  <text x="400" y="300" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">250KB 单条线</text>
+  <text x="400" y="330" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#8A6D3B">三处失败都</text>
+  <text x="400" y="342" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#8A6D3B">在上传之前</text>
+
+  <!-- 右：服务端 -->
+  <rect x="562" y="60" width="290" height="300" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="562" y="60" width="290" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="578" y="84" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">服务端：按 repo 一份</text>
+
+  <rect x="578" y="96" width="258" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="590" y="112" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">GET …/team_memory?repo=owner/repo</text>
+  <text x="590" y="126" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">全量正文 + entryChecksums</text>
+
+  <rect x="578" y="146" width="258" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="590" y="162" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">GET …&amp;view=hashes</text>
+  <text x="590" y="176" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">只回指纹，不下载正文</text>
+
+  <rect x="578" y="196" width="258" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="590" y="212" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">PUT …/team_memory?repo=…</text>
+  <text x="590" y="226" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">upsert：没出现的 key 保留</text>
+
+  <rect x="578" y="246" width="258" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="590" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">404 = 这个 repo 还没有数据</text>
+  <text x="590" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">首次 push 走全量，不是错误</text>
+
+  <rect x="578" y="296" width="258" height="48" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="590" y="312" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">条目数上限：按组织可调</text>
+  <text x="590" y="326" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">客户端不硬编码，从 413 的</text>
+  <text x="590" y="338" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">extra_details.max_entries 学</text>
+
+  <!-- 双向箭头 -->
+  <path d="M 360 150 H 384" stroke="#1e1e1e" stroke-width="1.4" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 536 150 H 560" stroke="#1e1e1e" stroke-width="1.4" fill="none" marker-end="url(#arrow)"/>
+
+
+  <!-- 底部三条边界 -->
+  <path d="M 30 380 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="30" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">边界一：删除不传播 —— 本地删掉的 key 不会删服务端，下一次 pull 又会长回来（保守默认，防止一人误删抹掉团队积累）。</text>
+  <text x="30" y="428" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">边界二：304 不算失败 —— 带 If-None-Match 拉取，未变更时服务端回 304，本地直接认为「已是最新」，不下载正文。</text>
+  <text x="30" y="452" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">边界三：冲突重试有上限 —— 请求重试 3 次、冲突重试 2 次；超出即放弃本轮，下一轮 watcher 再触发。</text>
+  <text x="30" y="476" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">边界四：写进去就等于发给全组 —— 所以密钥防线必须在写盘那一刻，而不是上传那一刻才生效。</text>
+  <text x="30" y="516" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#566270">按 v0.9.6 源码绘制：src/services/teamMemorySync/index.ts · watcher.ts · secretScanner.ts · teamMemSecretGuard.ts · types.ts</text>
+  <text x="30" y="536" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#8A6D3B">作用域键是 git remote 哈希，不是本地路径：同一个仓库换个目录克隆，仍命中同一份团队记忆。</text>
+</svg>

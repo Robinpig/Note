@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+    <marker id="arrowdash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="620" fill="#ffffff"/>
+
+  <!-- ① 规则层 -->
+  <rect x="30" y="50" width="820" height="140" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="50" width="820" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="72" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">① 规则层　utils/permissions/permissions.ts</text>
+
+  <rect x="46" y="82" width="150" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="56" y="100" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">tool_call</text>
+  <text x="56" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">一次工具调用</text>
+
+  <rect x="212" y="82" width="230" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="222" y="100" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">hasPermissionsToUseTool</text>
+  <text x="222" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">对外唯一入口</text>
+
+  <rect x="458" y="82" width="240" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="468" y="100" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">…Inner</text>
+  <text x="468" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">内部先看旁路再判规则</text>
+
+  <rect x="714" y="82" width="120" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="724" y="100" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">shouldBypass</text>
+  <text x="724" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">只读 / 免问</text>
+
+  <rect x="458" y="138" width="240" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="468" y="163" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">checkPermissions：命中 allow / deny</text>
+
+  <path d="M 196 105 H 208" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 442 105 H 454" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 698 105 H 710" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 578 128 V 134" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- ② 分派层 -->
+  <rect x="30" y="210" width="540" height="230" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="210" width="540" height="4" rx="2" fill="#F0B58B"/>
+  <text x="46" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">② 分派层　hooks/useCanUseTool.tsx</text>
+
+  <rect x="46" y="242" width="150" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="56" y="260" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">canUseTool</text>
+  <text x="56" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">规则说「问」之后</text>
+
+  <rect x="212" y="242" width="130" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="222" y="260" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">ask</text>
+  <text x="222" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">按场景路由</text>
+
+  <rect x="358" y="238" width="192" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="368" y="259" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">coordinatorHandler</text>
+  <rect x="358" y="280" width="192" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="368" y="301" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">swarmWorkerHandler</text>
+  <rect x="358" y="322" width="192" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="368" y="343" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">interactiveHandler</text>
+
+  <rect x="46" y="382" width="504" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="402" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">createResolveOnce：同一个提问只解析一次</text>
+  <text x="58" y="416" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#566270">重复点击、超时与回包竞争都收敛到这里</text>
+
+  <path d="M 196 265 H 208" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 342 258 H 354" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 342 268 H 350 V 304 H 354" stroke="#1e1e1e" stroke-width="1.1" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 342 276 H 346 V 346 H 354" stroke="#1e1e1e" stroke-width="1.1" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 454 356 V 378" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- ③ 协议层 -->
+  <rect x="600" y="210" width="250" height="230" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="600" y="210" width="250" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="616" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">③ 协议层　SDK control</text>
+
+  <rect x="616" y="242" width="218" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="628" y="268" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">permissionPromptTool</text>
+  <rect x="616" y="296" width="218" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="628" y="322" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">sendRequest</text>
+  <rect x="616" y="350" width="218" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="628" y="376" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">control_response</text>
+  <rect x="616" y="398" width="218" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="628" y="420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">→ permissionDecision</text>
+
+  <path d="M 725 284 V 292" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 725 338 V 346" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 725 392 V 394" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 反馈 -->
+  <path d="M 550 339 H 596" stroke="#8A6D3B" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowdash)"/>
+  <text x="558" y="332" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#8A6D3B">只有它走协议</text>
+  <path d="M 616 415 H 572 V 403 H 556" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="5 4" fill="none" marker-end="url(#arrowdash)"/>
+
+
+  <!-- 旁路 -->
+  <text x="46" y="158" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#8A6D3B">allow → 直接放行；deny → 直接拒</text>
+  <text x="46" y="174" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#8A6D3B">只有 ask 才进下一层</text>
+
+
+  <path d="M 40 470 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="494" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：三层各管一件事 —— 规则判 allow/deny（确定性），分派选谁来问（场景），协议负责把问题送出去（传输）。</text>
+  <text x="40" y="518" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：只有 interactiveHandler 会走到 SDK 协议；协调者与 swarm worker 都在进程内解决。</text>
+  <text x="40" y="542" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：createResolveOnce 是并发安全的关键 —— 同一次提问只能被解析一次，超时与重复点击都收敛到它。</text>
+  <text x="40" y="574" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.7.7 分册结论整理：utils/permissions/permissions.ts · hooks/useCanUseTool.tsx · SDK control protocol</text>
+</svg>

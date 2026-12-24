@@ -1,8 +1,18 @@
 ## Introduction
 
+> 版本基线：v0.7.7（本地源码 `E:/Projects/cc-haha-0.7.7`）。v0.9.6 复核结论见文末 Not Verified 上方的对照。
+
 cc-haha 提供 **5 档可在 GUI 切换的权限模式**，覆盖从「每次都问」到「跳过权限」的连续光谱。危险命令、工具调用与 AI 追问统一在桌面端审批——把原本分散在终端的权限确认收口到图形界面。
 
 权限判定逻辑（deny → ask → allow）与沙箱（OS 强制边界）的区分见 [Permission 理论](/docs/CS/AI/LLM/Agent/Theory/Permission.md)；底层的权限 machinery 与 [ClaudeCode/Permission](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/Permission.md) 同源。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-permission-modes.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 六档存在、五档可选，以及三条委派链：GUI 对话框只是最后一环。</p>
 
 ## The Five Modes
 
@@ -254,6 +264,23 @@ GUI 对话框只是**最后一级**。工具真正执行前，判定按运行上
 
 三者共同点是**失败即降级到人工**（swarm 转发失败→本地处理，coordinator 检查抛错→对话框），没有静默放行；且自动化检查只消费一次——注释明示「hooks 已跑、classifier 已消耗」，不重复执行。
 
+## Version Check (v0.9.6)
+
+按枢纽页 [Version Drift](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md) 的口径复核过一遍，本页结论**不需要改**，只需把复核证据钉住：
+
+- `PermissionModeSelector.tsx` 里 `value: '` 仍是 10 处，即 `PERMISSION_ITEMS` 与 `MODE_DOT_TONE` 两个数组各 5 项，菜单可见档位没有增减。
+- `permissionModeState.ts` 中 `dontAsk` 仍只出现 1 次（标签映射），没有升级成可选档。
+- `src/hooks/toolPermission/handlers/` 三个 handler 在两版都在，swarm worker 仍走 leader mailbox 转发。
+
+也就是说：**「6 档类型、5 档可选」这个结论跨 v0.7.7 与 v0.9.6 成立**。注意这只是类型与菜单的对照，不等于「cc-haha 有 6 档权限」——比较各家产品时按 5 档算，见 [Comparison](/docs/CS/AI/LLM/Agent/Product/CcHaha/Comparison.md)。
+
+## Not Verified
+
+- `dontAsk` 为什么不暴露在菜单里（无 badge、无描述文案），源码只给了映射没给理由，本页不推测。
+- classifier 自动审批（`feature('BASH_CLASSIFIER')`）的判定内容与阈值未读实现，只确认了调用位置与「慢、仅 bash」的注释。
+- 「SubAgent 可单独设权限模式」来自可视化 SubAgent 管理器的 UI 行为，未追到服务端如何落库。
+- `lean` 模式下隐藏 `plan` 的动机（省 token 还是防误用）未在源码中确认。
+
 ## Links
 
 - [CcHaha 主枢纽](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)
@@ -262,9 +289,9 @@ GUI 对话框只是**最后一级**。工具真正执行前，判定按运行上
 ## References
 
 - [cc-haha 文档：What cc-haha is](https://cchaha.ai/en/start)
-- [PermissionModeSelector.tsx](https://github.com/NanmiCoder/cc-haha/blob/main/desktop/src/components/controls/PermissionModeSelector.tsx)
-- [PermissionContext.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/hooks/toolPermission/PermissionContext.ts)
-- [swarmWorkerHandler.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/hooks/toolPermission/handlers/swarmWorkerHandler.ts)
-- [coordinatorHandler.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/hooks/toolPermission/handlers/coordinatorHandler.ts)
-- [interactiveHandler.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/hooks/toolPermission/handlers/interactiveHandler.ts)
-- [permissionLogging.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/hooks/toolPermission/permissionLogging.ts)
+- [PermissionModeSelector.tsx](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/desktop/src/components/controls/PermissionModeSelector.tsx)
+- [PermissionContext.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/hooks/toolPermission/PermissionContext.ts)
+- [swarmWorkerHandler.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/hooks/toolPermission/handlers/swarmWorkerHandler.ts)
+- [coordinatorHandler.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/hooks/toolPermission/handlers/coordinatorHandler.ts)
+- [interactiveHandler.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/hooks/toolPermission/handlers/interactiveHandler.ts)
+- [permissionLogging.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/hooks/toolPermission/permissionLogging.ts)

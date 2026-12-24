@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+    <marker id="arrowgray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#566270"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="600" fill="#ffffff"/>
+
+  <!-- 参与者 -->
+  <rect x="30" y="52" width="150" height="52" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="30" y="52" width="150" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="74" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">手机 App</text>
+  <text x="46" y="90" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#566270">设备已认证 · 发 offer</text>
+
+  <rect x="222" y="52" width="170" height="52" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="222" y="52" width="170" height="4" rx="2" fill="#F0B58B"/>
+  <text x="238" y="74" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">Cloudflare 网关</text>
+  <text x="238" y="90" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#566270">既有的，不新开端口</text>
+
+  <rect x="434" y="52" width="160" height="52" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="434" y="52" width="160" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="450" y="74" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">P2P Broker</text>
+  <text x="450" y="90" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#566270">只转发，无自建服务器</text>
+
+  <rect x="636" y="52" width="214" height="52" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="636" y="52" width="214" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="652" y="74" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">Electron 隐藏窗口</text>
+  <text x="652" y="90" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#566270">WebRTC endpoint · loopback WS</text>
+
+  <!-- 握手步骤 -->
+  <path d="M 105 104 V 128" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="30" y="128" width="820" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="46" y="149" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">① 手机把 offer 发到既有网关（走的是已经存在的设备认证，不新建信任）</text>
+
+  <rect x="30" y="170" width="820" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="46" y="191" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">② Broker 把它转给 Electron 隐藏窗口里的 WebRTC endpoint —— 那条 loopback WebSocket 带自己的 endpoint token</text>
+
+  <rect x="30" y="212" width="820" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="46" y="233" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">③ answer 沿原路回传；候选要轮询，answer 只等 4 秒，超时就换一轮</text>
+
+  <rect x="30" y="254" width="820" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="46" y="275" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">④ 数据通道打开之后，每一帧都过 broker；此时不再有云端会话，只有直连</text>
+
+  <!-- 双通道 -->
+  <rect x="30" y="306" width="440" height="150" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="306" width="440" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="46" y="330" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">两条通道分工</text>
+
+  <rect x="46" y="340" width="200" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="357" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">ctl</text>
+  <text x="58" y="371" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">socket 流 / ping / reset</text>
+  <text x="58" y="381" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">小、实时</text>
+
+  <rect x="258" y="340" width="196" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="270" y="357" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">bulk</text>
+  <text x="270" y="371" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">HTTP 请求与响应</text>
+  <text x="270" y="381" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">大、可以慢</text>
+
+  <text x="46" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">分开的理由：一条大历史页 / 一张图不该挡住实时会话事件——</text>
+  <text x="46" y="418" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#566270">SCTP 单流会队头阻塞，所以按用途拆两条。</text>
+  <text x="46" y="440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#8A6D3B">帧 = JSON header + 换行 + payload，单帧上限 64KB，载荷每片 16KB</text>
+
+  <!-- 限额 -->
+  <rect x="486" y="306" width="364" height="150" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="486" y="306" width="364" height="4" rx="2" fill="#F0B58B"/>
+  <text x="502" y="330" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.4" fill="#1F2A3A">限额（P2P_LIMITS）</text>
+  <text x="502" y="352" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">每设备 2 个 peer　·　全局 16 个</text>
+  <text x="502" y="372" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">空闲 10 分钟回收　·　answer 等 4 秒</text>
+  <text x="502" y="392" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#1F2A3A">SDP ≤16KB　·　候选 32 条 × 512B</text>
+  <text x="502" y="412" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.0" fill="#566270">候选 3 秒轮询一次，直到通道建立</text>
+  <text x="502" y="436" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#8A6D3B">消息上限与网关同口径：WS 1MB / body 16MB</text>
+
+  <path d="M 40 480 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="504" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：P2P 只换底层 socket —— 帧到了 broker 会被还原成同样的 HTTP/WS，交同一处网关入口做鉴权。</text>
+  <text x="40" y="528" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：「设备已认证」不等于「帧可信」：absolute-form path、CRLF、NUL、非 Latin-1 一律拒。</text>
+  <text x="40" y="552" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：桥（bridge）与直连（p2p）方向相反 —— 桥把会话送上云，直连把数据留在两端之间。</text>
+  <text x="40" y="578" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.9.6 源码绘制：src/server/p2p/broker.ts · mux.ts · protocol.ts</text>
+</svg>

@@ -328,33 +328,15 @@ export function shouldLetGoalPromptHookContinue(
 
 ## Turn Flow
 
-```dot
-digraph turn_flow {
-  subgraph cluster_drivers { label="Drivers"
-    cli [label="entrypoints/cli.tsx"]
-    print [label="cli/print.ts ask()"]
-    qe [label="QueryEngine.submitMessage()"]
-  }
-  subgraph cluster_core { label="Core loop"
-    query [label="query()"]
-    loop [label="queryLoop()"]
-    exec [label="StreamingToolExecutor"]
-    stop [label="handleStopHooks()"]
-    budget [label="checkTokenBudget()"]
-  }
-  cli -> print
-  cli -> qe
-  print -> query
-  qe -> query
-  query -> loop
-  loop -> exec
-  exec -> loop [label="tool_result backfill"]
-  loop -> stop
-  stop -> loop [label="blockingErrors"]
-  loop -> budget
-  budget -> loop [label="nudgeMessage"]
-}
-```
+一次提问从入口进到循环，再靠三类回环把工具结果、阻塞错误与预算提示送回模型。下图是这条路径的全貌。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-query-loop.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一次提问在循环里怎么走：三个入口（交互式 CLI、打印模式、引擎直接提交）都先落到 query()，再进 queryLoop()；右侧三条回环分别是工具结果回填、stop hooks 的阻塞错误、以及 token 预算的提醒消息。</p>
 
 ## Driver And Entrypoints
 

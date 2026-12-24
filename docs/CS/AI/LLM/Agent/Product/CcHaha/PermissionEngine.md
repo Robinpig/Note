@@ -560,20 +560,15 @@ export function createCanUseToolWithPermissionPrompt(
 
 ## Decision Chain At A Glance
 
-```dot
-digraph cc_haha_permission {
-  rankdir=TB;
-  node [shape=box];
+一次工具调用的权限判定会依次穿过规则、分派、协议三层。下图是这条决策链的完整走向。
 
-  subgraph cluster_rules { label="src/utils/permissions/permissions.ts"; hasPermissionsToUseTool -> hasPermissionsToUseToolInner; hasPermissionsToUseToolInner -> checkPermissions; hasPermissionsToUseToolInner -> shouldBypassToolPermissions; }
-  subgraph cluster_dispatch { label="src/hooks/useCanUseTool.tsx"; canUseTool -> createPermissionContext; ask -> coordinatorHandler; ask -> swarmWorkerHandler; ask -> interactiveHandler; interactiveHandler -> createResolveOnce; }
-  subgraph cluster_protocol { label="SDK control protocol"; permissionPromptTool -> sendRequest; sendRequest -> control_response; control_response -> permissionPromptToolResultToPermissionDecision; }
+<div style="text-align: center;">
 
-  tool_call -> hasPermissionsToUseTool;
-  canUseTool -> ask;
-  interactiveHandler -> permissionPromptTool;
-}
-```
+![](./img/cchaha-permission-three-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 权限判定的三层：规则层给出 allow 与 deny 的确定答案，分派层按场景决定问谁，协议层只服务交互式那一支，最终决定回填到同一个 resolver。</p>
 
 ## Links
 

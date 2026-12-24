@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="740" viewBox="0 0 880 740">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+    <marker id="arrowdash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="740" fill="#ffffff"/>
+
+  <!-- 1 -->
+  <rect x="40" y="46" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="66" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">① 渲染进程：按下发送</text>
+  <text x="56" y="84" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">组装 prompt、当前 sessionId 与模型选择，写进 AppState</text>
+  <path d="M 320 96 V 106" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 2 -->
+  <rect x="40" y="108" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">② 主进程：IPC 转发</text>
+  <text x="56" y="146" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">preload 白名单里的通道，只有列出来的方法能过桥</text>
+  <path d="M 320 158 V 168" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 3 -->
+  <rect x="40" y="170" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="190" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">③ 打到 sidecar：POST /api/sessions/:id/chat</text>
+  <text x="56" y="208" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">本地 HTTP，带本地访问令牌；事件流另走 /ws/:sessionId 订阅</text>
+  <path d="M 320 220 V 230" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 4 -->
+  <rect x="40" y="232" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="252" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">④ sidecar：router → conversations → conversationService</text>
+  <text x="56" y="270" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">按 sessionId 找已有子进程：在跑就排队，没有就 spawn</text>
+  <path d="M 320 282 V 292" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 5 -->
+  <rect x="40" y="294" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="314" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">⑤ spawn CLI：--print / stream-json / --sdk-url</text>
+  <text x="56" y="332" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">子进程带着 --session-id 或 --resume，SDK 通道指回 ws://127.0.0.1:3456/sdk/&lt;id&gt;</text>
+  <path d="M 320 344 V 354" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 6 -->
+  <rect x="40" y="356" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="376" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">⑥ CLI：进 queryLoop，发 /v1/messages</text>
+  <text x="56" y="394" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">只读 ANTHROPIC_BASE_URL：指向本地代理，或直连上游</text>
+  <path d="M 320 406 V 416" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 7 -->
+  <rect x="40" y="418" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="438" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">⑦ 模型：SSE 增量 → CLI 折成 stream-json 事件</text>
+  <text x="56" y="456" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">text_delta、tool_use、usage 都在这一层变成结构化事件</text>
+  <path d="M 320 468 V 478" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 8 -->
+  <rect x="40" y="480" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="500" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">⑧ sidecar：ws/handler 收事件，广播给订阅者</text>
+  <text x="56" y="518" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">桌面、手机、远端桌面订阅的是同一条会话流，服务端只做转发</text>
+  <path d="M 320 530 V 540" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 9 -->
+  <rect x="40" y="542" width="560" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="562" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">⑨ 渲染进程：增量上屏</text>
+  <text x="56" y="580" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">消息体不重排：一段段 append，工具调用单独成块</text>
+
+  <!-- 右栏注解 -->
+  <rect x="630" y="170" width="220" height="120" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="630" y="170" width="220" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="644" y="190" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">谁在等谁</text>
+  <text x="644" y="210" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">HTTP 只回「已受理」</text>
+  <text x="644" y="228" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">答案全在 ⑧ 的事件流里</text>
+  <text x="644" y="252" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#8A6D3B">渲染不等 CLI 退出，只等事件</text>
+  <text x="644" y="272" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">所以「生成中」是一个状态，不是一次阻塞调用</text>
+  <path d="M 630 195 H 604" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowdash)"/>
+
+  <rect x="630" y="306" width="220" height="140" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="630" y="306" width="220" height="4" rx="2" fill="#F0B58B"/>
+  <text x="644" y="326" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">失败怎么走</text>
+  <text x="644" y="346" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">spawn 失败：请求直接 5xx</text>
+  <text x="644" y="364" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">CLI 中途死：会话标错，事件流发错误帧</text>
+  <text x="644" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">上游 429 / 超时：走代理的错误映射</text>
+  <text x="644" y="400" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">客户端断开：499，不写半截响应</text>
+  <text x="644" y="424" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#8A6D3B">每一种都留一条诊断事件，不静默</text>
+  <path d="M 630 319 H 604" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowdash)"/>
+
+  <rect x="630" y="462" width="220" height="140" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="630" y="462" width="220" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="644" y="482" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">超时与宽限</text>
+  <text x="644" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">HTTP 空闲超时设 0：长连接交给客户端管</text>
+  <text x="644" y="520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">WS 断开有 30 秒宽限，不清会话</text>
+  <text x="644" y="538" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">重连可回放 180 秒内的帧</text>
+  <text x="644" y="562" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#8A6D3B">三档时间常数决定了「刷新页面不丢答案」</text>
+  <text x="644" y="580" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">刷新后按 streamId + ack 续上，不重放旧块</text>
+  <path d="M 630 505 H 604" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowdash)"/>
+
+  <path d="M 40 616 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：一次提问穿过七个进程边界，但只有两次「等」——等模型吐字节，等事件到达渲染。中间没有同步往返。</text>
+  <text x="40" y="664" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：HTTP 与 WebSocket 分工固定 —— 下行指令走 REST，上行答案走事件流；混用会让重连语义变复杂。</text>
+  <text x="40" y="688" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：三个时间常数（0 / 30s / 180s）不是随手写的，它们一起定义了「断线多久还算同一次对话」。</text>
+  <text x="40" y="716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.9.6 源码整理：desktop/electron · src/server/index.ts · conversationService · cli/print.ts · ws/handler · resumableStreams</text>
+</svg>

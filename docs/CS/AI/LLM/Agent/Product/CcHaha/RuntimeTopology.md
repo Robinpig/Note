@@ -13,61 +13,15 @@ cc-haha 桌面工作台的运行时不是「Electron 直接 spawn 一个 CLI 子
 
 ## Process Topology
 
-```dot
-digraph CcHahaRuntime {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+一次对话要跨过五个进程边界。下图按进程分层，把桌面 UI、渲染进程、sidecar、引擎与 bridge 逐层拆开，标出每一层真正的职责与它们之间的连线。
 
-  subgraph cluster_electron {
-    label="Electron 主进程 / desktop/electron";
-    main [label="main.ts\nBrowserWindow + IPC"];
-    runtime [label="ElectronServerRuntime\n端口预留 / 健康检查 / 重启"];
-    ipc [label="ELECTRON_IPC_CHANNELS\nipcMain.handle 请求响应"];
-  }
+<div style="text-align: center;">
 
-  subgraph cluster_ui {
-    label="渲染进程 / desktop/src + H5 + 手机";
-    react [label="React 工作台"];
-    h5 [label="H5 远控 / 手机 App"];
-  }
+![](./img/cchaha-runtime-layers.svg)
 
-  subgraph cluster_sidecar {
-    label="合并 sidecar / claude-sidecar";
-    launcher [label="resolveSidecarInvocation\nserver | cli | adapters"];
-    server [label="server 模式\nsrc/server/index.ts startServer"];
-    adapters [label="adapters 模式\n八个 IM 适配器"];
-  }
+</div>
 
-  subgraph cluster_engine {
-    label="引擎 / CLI 子进程";
-    conv [label="conversationService\nBun.spawn CLI"];
-    cli [label="src/entrypoints/cli.tsx\nQueryEngine + query loop"];
-    tools [label="工具 / 权限 / MCP"];
-  }
-
-  subgraph cluster_bridge {
-    label="独立链路 / remote code sessions";
-    bmain [label="bridgeMain.ts"];
-    bspawn [label="sessionRunner.ts\nNDJSON spawn"];
-    ingress [label="远端 session ingress"];
-  }
-
-  main -> runtime [label="getServerUrl()"];
-  main -> ipc;
-  react -> ipc [label="preload invoke"];
-  runtime -> launcher [label="spawnSidecar(plan)"];
-  launcher -> server [label="server --app-root --port"];
-  launcher -> adapters [label="adapters --feishu 等"];
-  server -> react [label="HTTP REST"];
-  server -> h5 [label="staticH5 + public-access"];
-  server -> conv [label="每个会话一个 CLI"];
-  conv -> cli [label="--sdk-url / stream-json"];
-  cli -> tools;
-  server -> react [label="WebSocket /sdk/:sessionId"];
-  bmain -> bspawn;
-  bspawn -> ingress [label="CCR / HybridTransport"];
-}
-```
+<p style="text-align: center;">图 1. 五层进程拓扑：从桌面 UI 到渲染进程，再到合并后的 sidecar（server 与 adapters 两种模式）、引擎进程，最下面是独立的 bridge 链路。实线即主链路，箭头方向就是请求方向；UI 与引擎之间没有 NDJSON 管道，那是 sidecar 与 CLI 子进程之间的线协议。</p>
 
 ## The CLI Launcher
 
@@ -516,6 +470,32 @@ export const ELECTRON_EVENT_CHANNELS = {
 - **启动健壮性**：Electron 侧只做进程管理与健康探测，端口复用、启动超时不误杀、迁移期优雅停机都集中在 `serverRuntime.ts`；服务侧则必须先把端口 bind 出来再做重的索引初始化。
 - **安全边界**：本地访问令牌、H5 访问策略、IPC payload 校验器各管一段，桌面 UI 不直接持有引擎进程的 stdin。
 
+## One Request, End To End
+
+前面几节是俯视图，这一节是一条线：从按下回车到第一个字上屏，问题穿过哪几个进程、在哪一层变成事件、断线之后靠什么续上。（本节按 v0.9.6 复核。）
+
+<div style="text-align: center;">
+
+![](./img/cchaha-request-trace.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 一次提问的完整路径：九步穿过渲染进程、sidecar、CLI 与模型；右栏三张卡分别是「谁在等谁」「失败怎么走」「超时与宽限」。</p>
+
+**九步里有两次真的「等」**：等模型吐字节（第 ⑦ 步的 SSE），等事件到达渲染（第 ⑧ 步的广播）。除此之外没有同步往返——`POST /api/sessions/:id/chat` 只回「已受理」，答案全部走 `/ws/:sessionId` 的事件流。这决定了「生成中」在 UI 里是一个状态位，而不是一次阻塞调用。
+
+**HTTP 与 WebSocket 的分工是固定的**：下行指令（发消息、中断、审批、改模型）走 REST，上行答案（增量文本、工具调用、用量）走事件流。混着用会让重连语义崩掉，因为 REST 没法表达「我从第 37 块开始漏了」。
+
+**三个时间常数一起定义「断线多久还算同一次对话」**：
+
+| 常数 | 值 | 位置 | 作用 |
+| :--- | :--- | :--- | :--- |
+| HTTP 空闲超时 | `0`（不超时） | `index.ts` 的 `httpServer` | 长连接交给客户端管，服务端不主动掐 |
+| 断开宽限 | 30 秒 | `ws/disconnectGraceConfig.ts` | 桌面 WS 掉线后 30 秒内不清会话、不杀子进程 |
+| 重放窗口 | 180 秒 | `ws/resumableStreams` | 重连可按 `streamId` + `ack` 续上，不重放已确认的块 |
+
+宽限那一项是热路径上的缓存：`close` 处理器是同步执行的，而宽限值存在 managed settings 里要异步读盘，所以 `disconnectGraceConfig.ts` 把解析结果缓起来，只在服务启动和 H5 访问设置变更时刷新（#764）。刷新失败就保留旧值——这个「best-effort」是刻意的，读不到配置不该让 WS 关闭处理变慢或抛错。
+
 ## Corrections
 
 以下结论以 v0.7.7 本地源码为准，与旧的 `main` 分支文档级描述冲突：
@@ -545,3 +525,5 @@ export const ELECTRON_EVENT_CHANNELS = {
 - [src/server/index.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/server/index.ts)
 - [src/server/services/conversationService.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/server/services/conversationService.ts)
 - [src/bridge/sessionRunner.ts](https://github.com/NanmiCoder/cc-haha/blob/v0.7.7/src/bridge/sessionRunner.ts)
+- [src/server/ws/disconnectGraceConfig.ts (v0.9.6)](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/server/ws/disconnectGraceConfig.ts)
+- [src/server/services/h5AccessService.ts (v0.9.6)](https://github.com/NanmiCoder/cc-haha/blob/v0.9.6/src/server/services/h5AccessService.ts)
