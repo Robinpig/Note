@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="592" viewBox="0 0 940 592" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Agent 记忆全景 · 四层生命周期，两条路径</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Agent 记忆全景 · 四层生命周期，两条路径</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">中间四层按生命周期排列；下方写路径：经历怎么沉淀；上方读路径：记忆怎么回到上下文（先过滤，再排序）</text>
+  <rect x="32" y="72" width="876" height="112" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="94" font-size="10.6" fill="#1e1e1e" font-weight="600">读路径 Read ←  记忆怎么回到上下文（从右往左）</text>
+  <rect x="46" y="108" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="58" y="130" font-size="9.6" fill="#1e1e1e" font-weight="600">① 放回上下文</text>
+  <text x="58" y="148" font-size="8.2" fill="#495057">标注来源与时效</text>
+  <text x="58" y="163" font-size="8.2" fill="#495057">是 context，不是命令</text>
+  <rect x="260" y="108" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272" y="130" font-size="9.6" fill="#1e1e1e" font-weight="600">② 相关性排序</text>
+  <text x="272" y="148" font-size="8.2" fill="#495057">注入索引 / 工具召回</text>
+  <text x="272" y="163" font-size="8.2" fill="#495057">/ LLM 选文件</text>
+  <rect x="474" y="108" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486" y="130" font-size="9.6" fill="#1e1e1e" font-weight="600">③ 授权过滤</text>
+  <text x="486" y="148" font-size="8.2" fill="#495057">Scope × Metadata</text>
+  <text x="486" y="163" font-size="8.2" fill="#495057">先过滤，再排序</text>
+  <rect x="688" y="108" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700" y="130" font-size="9.6" fill="#1e1e1e" font-weight="600">④ 长期 / 共享记忆</text>
+  <text x="700" y="148" font-size="8.2" fill="#495057">候选来自跨会话层</text>
+  <text x="700" y="163" font-size="8.2" fill="#495057">与共享层</text>
+  <line x1="258" y1="139" x2="246" y2="139" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="472" y1="139" x2="460" y2="139" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="686" y1="139" x2="674" y2="139" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="146" y1="184" x2="146" y2="218" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="154" y="205" font-size="8.0" fill="#495057">注入当前会话</text>
+  <rect x="32" y="222" width="200" height="122" rx="9" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="246" font-size="11.4" fill="#1e1e1e" font-weight="600">短期记忆</text>
+  <text x="46" y="263" font-size="8.2" fill="#1f2a3a">AgentState.context</text>
+  <text x="46" y="288" font-size="8.3" fill="#1f2a3a">写者：Agent 主循环</text>
+  <text x="46" y="304" font-size="8.3" fill="#1f2a3a">生命周期：单会话</text>
+  <text x="46" y="320" font-size="8.3" fill="#1f2a3a">失效：重置 / 过期</text>
+  <rect x="258" y="222" width="200" height="122" rx="9" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272" y="246" font-size="11.4" fill="#1e1e1e" font-weight="600">压缩</text>
+  <text x="272" y="263" font-size="8.2" fill="#1f2a3a">Compaction 摘要</text>
+  <text x="272" y="288" font-size="8.3" fill="#1f2a3a">溢出时替换旧消息</text>
+  <text x="272" y="304" font-size="8.3" fill="#1f2a3a">原文在盘上，模型取不回</text>
+  <text x="272" y="320" font-size="8.3" fill="#1f2a3a">只服务本会话</text>
+  <rect x="484" y="222" width="200" height="122" rx="9" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="498" y="246" font-size="11.4" fill="#1e1e1e" font-weight="600">长期记忆</text>
+  <text x="498" y="263" font-size="8.2" fill="#1f2a3a">文件 / 向量库 / 托管库</text>
+  <text x="498" y="288" font-size="8.3" fill="#1f2a3a">写：主动 + 提炼 + 合并</text>
+  <text x="498" y="304" font-size="8.3" fill="#1f2a3a">读：注入 + 召回</text>
+  <text x="498" y="320" font-size="8.3" fill="#1f2a3a">带 Scope × Metadata</text>
+  <rect x="710" y="222" width="200" height="122" rx="9" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="724" y="246" font-size="11.4" fill="#1e1e1e" font-weight="600">共享记忆</text>
+  <text x="724" y="263" font-size="8.2" fill="#1f2a3a">跨 Agent / 跨租户</text>
+  <text x="724" y="288" font-size="8.3" fill="#1f2a3a">托管库 / 团队目录</text>
+  <text x="724" y="304" font-size="8.3" fill="#1f2a3a">独立资源、权限、规则</text>
+  <text x="724" y="320" font-size="8.3" fill="#1f2a3a">按库授权，按库删除</text>
+  <line x1="236" y1="283" x2="253" y2="283" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="462" y1="283" x2="479" y2="283" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="688" y1="283" x2="705" y2="283" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="32" y="388" width="876" height="132" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="410" font-size="10.6" fill="#1e1e1e" font-weight="600">写路径 Write →  经历怎么沉淀成记忆（从左往右）</text>
+  <rect x="46" y="424" width="152" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="57" y="446" font-size="9.5" fill="#1e1e1e" font-weight="600">① 会话经历</text>
+  <text x="57" y="464" font-size="8.0" fill="#495057">原文 / 转录 / rollout</text>
+  <text x="57" y="480" font-size="8.0" fill="#495057">ground truth，单独保留</text>
+  <rect x="214" y="424" width="152" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="225" y="446" font-size="9.5" fill="#1e1e1e" font-weight="600">② 提炼</text>
+  <text x="225" y="464" font-size="8.0" fill="#495057">主动写 · 轮末兜底</text>
+  <text x="225" y="480" font-size="8.0" fill="#495057">压缩前 flush · dreaming</text>
+  <rect x="382" y="424" width="152" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="393" y="446" font-size="9.5" fill="#1e1e1e" font-weight="600">③ 合并去重</text>
+  <text x="393" y="464" font-size="8.0" fill="#495057">单一写者 · 水位 / CAS</text>
+  <text x="393" y="480" font-size="8.0" fill="#495057">来源 hash 校验</text>
+  <rect x="550" y="424" width="152" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="561" y="446" font-size="9.5" fill="#1e1e1e" font-weight="600">④ 落归属</text>
+  <text x="561" y="464" font-size="8.0" fill="#495057">Scope + Metadata</text>
+  <text x="561" y="480" font-size="8.0" fill="#495057">标签写全，再入库</text>
+  <rect x="718" y="424" width="152" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="729" y="446" font-size="9.5" fill="#1e1e1e" font-weight="600">⑤ 长期 / 共享</text>
+  <text x="729" y="464" font-size="8.0" fill="#495057">sessionId 置空</text>
+  <text x="729" y="480" font-size="8.0" fill="#495057">跨会话才可检索</text>
+  <line x1="200" y1="464" x2="210" y2="464" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="368" y1="464" x2="378" y2="464" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="536" y1="464" x2="546" y2="464" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="704" y1="464" x2="714" y2="464" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="584" y1="388" x2="584" y2="349" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="592" y="374" font-size="8.0" fill="#495057">沉淀</text>
+  <text x="32" y="548" font-size="8.8" fill="#495057">四层不能合并：写者、隔离维度与失效方式各不相同；写路径在长期记忆处与读路径汇合</text>
+</svg>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>记忆架构谱系 · 六种形态，各回答不同问题</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="93" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">记忆架构谱系 · 六种形态，各回答不同问题</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">从 OS 式分页到文件索引：先看记忆会不会变、要不要解释来源、由谁维护，而不是先选数据库</text>
+  <rect x="32" y="82" width="272" height="172" rx="9" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="107" font-size="11.2" fill="#1e1e1e" font-weight="600">OS 式分页</text>
+  <text x="46" y="125" font-size="8.2" fill="#1f2a3a">MemGPT / Letta</text>
+  <text x="46" y="152" font-size="8.2" fill="#1f2a3a">主上下文 + 召回库 + 归档库</text>
+  <text x="46" y="168" font-size="8.2" fill="#1f2a3a">模型用函数调用自己换页</text>
+  <text x="46" y="184" font-size="8.2" fill="#1f2a3a">像虚拟内存一样管理上下文</text>
+  <text x="46" y="224" font-size="8.6" fill="#1e1e1e" font-weight="600">→ 强在：长会话自己管状态</text>
+  <rect x="320" y="82" width="272" height="172" rx="9" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="334" y="107" font-size="11.2" fill="#1e1e1e" font-weight="600">分层记忆</text>
+  <text x="334" y="125" font-size="8.2" fill="#1f2a3a">MemoryOS · MemTree · MemOS</text>
+  <text x="334" y="152" font-size="8.2" fill="#1f2a3a">短期 / 中期 / 长期按热度迁移</text>
+  <text x="334" y="168" font-size="8.2" fill="#1f2a3a">树上聚合摘要，叶节点留细节</text>
+  <text x="334" y="184" font-size="8.2" fill="#1f2a3a">LightMem 把合并放到离线</text>
+  <text x="334" y="224" font-size="8.6" fill="#1e1e1e" font-weight="600">→ 强在：多粒度，省 token</text>
+  <rect x="608" y="82" width="272" height="172" rx="9" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="622" y="107" font-size="11.2" fill="#1e1e1e" font-weight="600">抽取式事实记忆</text>
+  <text x="622" y="125" font-size="8.2" fill="#1f2a3a">Mem0 / Mem0g</text>
+  <text x="622" y="152" font-size="8.2" fill="#1f2a3a">每轮抽事实，按增 / 改 / 删维护</text>
+  <text x="622" y="168" font-size="8.2" fill="#1f2a3a">偏好、画像这类会被改写的事实</text>
+  <text x="622" y="184" font-size="8.2" fill="#1f2a3a">图变体并非总赢过非图版</text>
+  <text x="622" y="224" font-size="8.6" fill="#1e1e1e" font-weight="600">→ 强在：增改删直给</text>
+  <rect x="32" y="270" width="272" height="172" rx="9" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="295" font-size="11.2" fill="#1e1e1e" font-weight="600">时序知识图谱</text>
+  <text x="46" y="313" font-size="8.2" fill="#1f2a3a">Zep / Graphiti · HippoRAG</text>
+  <text x="46" y="340" font-size="8.2" fill="#1f2a3a">实体关系带双时间 T 与 T'</text>
+  <text x="46" y="356" font-size="8.2" fill="#1f2a3a">矛盾时关旧边不删，保留历史</text>
+  <text x="46" y="372" font-size="8.2" fill="#1f2a3a">语义 + 关键词 + 图距离 / PageRank</text>
+  <text x="46" y="412" font-size="8.6" fill="#1e1e1e" font-weight="600">→ 强在：分清当时与现在</text>
+  <rect x="320" y="270" width="272" height="172" rx="9" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="334" y="295" font-size="11.2" fill="#1e1e1e" font-weight="600">链接笔记</text>
+  <text x="334" y="313" font-size="8.2" fill="#1f2a3a">A-MEM</text>
+  <text x="334" y="340" font-size="8.2" fill="#1f2a3a">新笔记自动与旧笔记建链接</text>
+  <text x="334" y="356" font-size="8.2" fill="#1f2a3a">新记忆还能反向修订旧记忆</text>
+  <text x="334" y="372" font-size="8.2" fill="#1f2a3a">Zettelkasten 式动态组织</text>
+  <text x="334" y="412" font-size="8.6" fill="#1e1e1e" font-weight="600">→ 强在：联想与演化</text>
+  <rect x="608" y="270" width="272" height="172" rx="9" fill="#e8f4f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="622" y="295" font-size="11.2" fill="#1e1e1e" font-weight="600">文件式</text>
+  <text x="622" y="313" font-size="8.2" fill="#1f2a3a">Claude Code · OpenClaw 等</text>
+  <text x="622" y="340" font-size="8.2" fill="#1f2a3a">Markdown + 索引，目录即结构</text>
+  <text x="622" y="356" font-size="8.2" fill="#1f2a3a">注入索引 + 关键词 / LLM 选文件</text>
+  <text x="622" y="372" font-size="8.2" fill="#1f2a3a">可读、可审、人机共同维护</text>
+  <text x="622" y="412" font-size="8.6" fill="#1e1e1e" font-weight="600">→ 强在：透明可审</text>
+  <rect x="32" y="462" width="876" height="104" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="484" font-size="10.4" fill="#1e1e1e" font-weight="600">三条选型结论</text>
+  <rect x="46" y="494" width="262" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="513" font-size="8.8" fill="#1e1e1e" font-weight="600">① 结构两级，介质两类</text>
+  <text x="56" y="530" font-size="7.9" fill="#495057">扁平 / 分层；向量 / 图</text>
+  <text x="56" y="545" font-size="7.9" fill="#495057">树形与分层更利于多粒度召回</text>
+  <rect x="340" y="494" width="262" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="350" y="513" font-size="8.8" fill="#1e1e1e" font-weight="600">② 原文比多抽一层更重要</text>
+  <text x="350" y="530" font-size="7.9" fill="#495057">只抽三元组会丢信息</text>
+  <text x="350" y="545" font-size="7.9" fill="#495057">保留原始消息，回答能回看原话</text>
+  <rect x="634" y="494" width="262" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="644" y="513" font-size="8.8" fill="#1e1e1e" font-weight="600">③ 没有单一架构通吃</text>
+  <text x="644" y="530" font-size="7.9" fill="#495057">事实常改 → 时序图；单机可审 → 文件</text>
+  <text x="644" y="545" font-size="7.9" fill="#495057">评测要按存 / 找 / 用 / 忘分开量</text>
+  <text x="32" y="594" font-size="8.8" fill="#495057">架构决定了记忆之后能怎么查、怎么改、怎么忘：写法与组织方式是一起定的</text>
+</svg>

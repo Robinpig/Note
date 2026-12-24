@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="548" viewBox="0 0 940 548" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Agent 评测闭环 · 轨迹、环境与可靠性</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="231" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Agent 评测闭环 · 轨迹、环境与可靠性</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">Agent 的评测单元不是一条回复，而是一条轨迹加上它留下的环境状态；同一个模型换 harness 就不是同一道题</text>
+  <rect x="32" y="76" width="164" height="132" rx="9" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="43" y="98" font-size="8.8" fill="#1e1e1e" font-weight="600">① 采集与固化</text>
+  <text x="43" y="120" font-size="7.6" fill="#1f2a3a">生产轨迹 / 线上失败</text>
+  <text x="43" y="137" font-size="7.6" fill="#1f2a3a">写成任务：种子状态 +</text>
+  <text x="43" y="154" font-size="7.6" fill="#1f2a3a">验收标准 + 预算上限</text>
+  <line x1="197" y1="142" x2="207" y2="142" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="210" y="76" width="164" height="132" rx="9" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="221" y="98" font-size="8.8" fill="#1e1e1e" font-weight="600">② 隔离重放</text>
+  <text x="221" y="120" font-size="7.6" fill="#1f2a3a">干净 sandbox / 快照</text>
+  <text x="221" y="137" font-size="7.6" fill="#1f2a3a">固定模型、工具与配置</text>
+  <text x="221" y="154" font-size="7.6" fill="#1f2a3a">同一任务跑 k 次</text>
+  <line x1="375" y1="142" x2="385" y2="142" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="388" y="76" width="164" height="132" rx="9" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="399" y="98" font-size="8.8" fill="#1e1e1e" font-weight="600">③ 三类判分</text>
+  <text x="399" y="120" font-size="7.6" fill="#1f2a3a">规则与执行结果（优先）</text>
+  <text x="399" y="137" font-size="7.6" fill="#1f2a3a">LLM / Agent-as-Judge</text>
+  <text x="399" y="154" font-size="7.6" fill="#1f2a3a">人工抽样校准 Judge</text>
+  <line x1="553" y1="142" x2="563" y2="142" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="566" y="76" width="164" height="132" rx="9" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="577" y="98" font-size="8.8" fill="#1e1e1e" font-weight="600">④ 多维读数</text>
+  <text x="577" y="120" font-size="7.6" fill="#1f2a3a">任务成功率 · 可靠性 pass^k</text>
+  <text x="577" y="137" font-size="7.6" fill="#1f2a3a">轨迹质量：步骤/工具错误</text>
+  <text x="577" y="154" font-size="7.6" fill="#1f2a3a">成本、时延、安全违规</text>
+  <line x1="731" y1="142" x2="741" y2="142" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="744" y="76" width="164" height="132" rx="9" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755" y="98" font-size="8.8" fill="#1e1e1e" font-weight="600">⑤ 门控与回流</text>
+  <text x="755" y="120" font-size="7.6" fill="#1f2a3a">核心回归集进 CI</text>
+  <text x="755" y="137" font-size="7.6" fill="#1f2a3a">候选版本灰度 / 回滚</text>
+  <text x="755" y="154" font-size="7.6" fill="#1f2a3a">失败归因 → 新评测样本</text>
+  <line x1="860" y1="210" x2="114" y2="210" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="430" y="226" font-size="8.0" fill="#495057" text-anchor="middle">失败样本回到第 ① 步：评测集随线上分布演化，但最终测试集保持稳定</text>
+  <rect x="32" y="254" width="420" height="122" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="278" font-size="9.4" fill="#1e1e1e" font-weight="600">两个数字：能力 ≠ 可靠性</text>
+  <text x="46" y="301" font-size="8.0" fill="#1f2a3a">pass@k：k 次里至少成功一次 → 看能力上限，适合探索型任务。</text>
+  <text x="46" y="322" font-size="8.0" fill="#1f2a3a">pass^k：同一任务 k 次全部成功 → 看一致性，适合客服/运维/生产。</text>
+  <text x="46" y="344" font-size="8.0" fill="#1f2a3a">同一个 Agent 在 τ-bench 上 pass@1 尚可，pass^k 往往大幅下降。</text>
+  <text x="46" y="364" font-size="8.0" fill="#1f2a3a">所以：上线前至少重复跑 k 次，报告均值、方差与最差一次。</text>
+  <rect x="472" y="254" width="436" height="122" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="486" y="278" font-size="9.4" fill="#1e1e1e" font-weight="600">三个分离：别让同一批题既诊断又验收</text>
+  <text x="486" y="301" font-size="8.0" fill="#1f2a3a">诊断集 50–60%：暴露失败模式与根因；</text>
+  <text x="486" y="322" font-size="8.0" fill="#1f2a3a">验证集 20–30%：比较候选与基线，不暴露答案；</text>
+  <text x="486" y="344" font-size="8.0" fill="#1f2a3a">最终测试集 15–20%：上线前独立检查，严控使用频率。</text>
+  <text x="486" y="364" font-size="8.0" fill="#1f2a3a">另加：同预算比较（token、重试、步数），否则分高可能只是喂得多。</text>
+  <rect x="32" y="398" width="876" height="108" rx="10" fill="#fff7e6" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="420" font-size="9.2" fill="#1e1e1e" font-weight="600">常用公开基准：只当参照系，不等于你的任务</text>
+  <text x="46" y="443" font-size="7.8" fill="#1f2a3a">编码：SWE-bench（真实 issue + 测试）/ Terminal-Bench（命令行长任务）   通用助理：GAIA（多模态、浏览、工具）/ AgentBench（多环境）</text>
+  <text x="46" y="463" font-size="7.8" fill="#1f2a3a">Web / 桌面：WebArena（四类站点）/ OSWorld（真实系统与桌面应用，执行脚本判分）   工具与对话：τ-bench（模拟用户、数据库终态、pass^k）</text>
+  <text x="46" y="483" font-size="7.8" fill="#1f2a3a">安全：AgentDojo（在工具返回里注入攻击，同时看 utility 与 attack success rate）   记忆：LongMemEval / LoCoMo / MemoryAgentBench（详见 Memory 页）</text>
+  <text x="32" y="534" font-size="8.4" fill="#495057">公开榜分数 = 模型 × harness × 环境 × 预算，且受数据污染与厂商自测影响；上线依据永远是自己的评测集。</text>
+</svg>

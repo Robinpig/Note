@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="548" viewBox="0 0 940 548" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>多 Agent 的三种形状 · 树、看板、交接</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="221" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">多 Agent 的三种形状 · 树、看板、交接</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">多 Agent 不是「更多模型」，而是把上下文、状态与权限分开组织；先判断值不值得，再选形状</text>
+  <rect x="32" y="72" width="282" height="330" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="96" font-size="9.4" fill="#1e1e1e" font-weight="600">① 树：主从委派（Subagent）</text>
+  <rect x="114" y="112" width="118" height="38" rx="8" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="173" y="136" font-size="8.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">父 / Lead</text>
+  <rect x="46" y="208" width="80" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="86" y="226" font-size="8.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">子 A</text>
+  <text x="86" y="241" font-size="7.2" fill="#495057" text-anchor="middle">探索</text>
+  <line x1="173" y1="150" x2="86" y2="202" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="136" y="208" width="80" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="176" y="226" font-size="8.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">子 B</text>
+  <text x="176" y="241" font-size="7.2" fill="#495057" text-anchor="middle">编码</text>
+  <line x1="173" y1="150" x2="176" y2="202" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="226" y="208" width="80" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="266" y="226" font-size="8.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">子 C</text>
+  <text x="266" y="241" font-size="7.2" fill="#495057" text-anchor="middle">评审</text>
+  <line x1="173" y1="150" x2="266" y2="202" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="46" y="278" font-size="8.0" fill="#1f2a3a">独立上下文 · 单向下派 · 摘要回传</text>
+  <text x="46" y="300" font-size="7.8" fill="#495057">适合：上下文隔离、并行探索、专项分工</text>
+  <text x="46" y="320" font-size="7.8" fill="#495057">代价：层级爆炸、汇总失真、子 Agent</text>
+  <text x="46" y="338" font-size="7.8" fill="#495057">权限不天然继承、结果需要复核</text>
+  <text x="46" y="366" font-size="7.8" fill="#1f2a3a">门控：最大深度 / 并发 / 目标白名单</text>
+  <rect x="328" y="72" width="284" height="330" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="342" y="96" font-size="9.4" fill="#1e1e1e" font-weight="600">② 看板 + 邮箱：团队（Team）</text>
+  <rect x="428" y="112" width="84" height="34" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470" y="133" font-size="8.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">Lead</text>
+  <rect x="356" y="170" width="228" height="58" rx="9" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470" y="192" font-size="8.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">共享任务板 + 邮箱</text>
+  <text x="470" y="211" font-size="7.5" fill="#1f2a3a" text-anchor="middle">claim / complete / fail · blockedBy · CAS</text>
+  <line x1="470" y1="146" x2="470" y2="164" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="346" y="250" width="72" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="382" y="271" font-size="7.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">Worker A</text>
+  <line x1="382" y1="244" x2="382" y2="234" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="430" y="250" width="72" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="466" y="271" font-size="7.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">Worker B</text>
+  <line x1="466" y1="244" x2="466" y2="234" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="514" y="250" width="72" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="550" y="271" font-size="7.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">Worker C</text>
+  <line x1="550" y1="244" x2="550" y2="234" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="342" y="306" font-size="7.8" fill="#1f2a3a">写板：乐观锁 / 版本 CAS · 终态不可变</text>
+  <text x="342" y="326" font-size="7.6" fill="#495057">适合：任务量超一次上下文、互相看进展、跨副本长跑</text>
+  <text x="342" y="346" font-size="7.6" fill="#495057">代价：进度必须显式落板，没人能靠「我记得」推进</text>
+  <text x="342" y="368" font-size="7.6" fill="#1f2a3a">恢复：重启后靠 previousSessionId / 已完成任务接续</text>
+  <rect x="626" y="72" width="282" height="330" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="640" y="96" font-size="9.4" fill="#1e1e1e" font-weight="600">③ 交接 / 协议：对等协作</text>
+  <rect x="648" y="132" width="96" height="42" rx="8" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="696" y="157" font-size="8.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">Agent A</text>
+  <rect x="786" y="132" width="96" height="42" rx="8" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="834" y="157" font-size="8.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">Agent B</text>
+  <line x1="746" y1="153" x2="782" y2="153" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="764" y="144" font-size="7.0" fill="#495057" text-anchor="middle">委派</text>
+  <text x="640" y="202" font-size="7.8" fill="#1f2a3a">消息信封：发送方 / 接收方身份，</text>
+  <text x="640" y="220" font-size="7.8" fill="#1f2a3a">任务、上下文引用与信任边界（A2A）</text>
+  <text x="640" y="246" font-size="7.8" fill="#495057">适合：跨进程 / 跨厂商 / 跨组织</text>
+  <text x="640" y="266" font-size="7.8" fill="#495057">代价：身份与权限最难统一；对方返回</text>
+  <text x="640" y="284" font-size="7.8" fill="#495057">也是不可信输入；协议与版本兼容成本</text>
+  <text x="640" y="314" font-size="8.2" fill="#1e1e1e" font-weight="600">判断是否值得上多 Agent：</text>
+  <text x="640" y="334" font-size="7.8" fill="#1f2a3a">单 Agent 不够稳/不够快/上下文装不下时</text>
+  <text x="640" y="352" font-size="7.8" fill="#1f2a3a">才拆；先写清谁写最终答案、谁负责</text>
+  <text x="640" y="370" font-size="7.8" fill="#1f2a3a">验收与回滚，否则只是把混乱并行化</text>
+  <rect x="32" y="418" width="876" height="98" rx="10" fill="#fff7e6" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="440" font-size="9.2" fill="#1e1e1e" font-weight="600">四种共同约束（产品里反复出现）</text>
+  <text x="46" y="462" font-size="8.0" fill="#1f2a3a">准入：最大深度、单会话并发、目标白名单（谁可以派生谁）。  权限：子 Agent 是独立会话，父会话审批不自动带过去。</text>
+  <text x="46" y="482" font-size="8.0" fill="#1f2a3a">输入：子 Agent 的消息与摘要按不可信内容处理，写回记忆或任务板前要过滤/校验。  可观测：按 Agent 树记录，能回答哪个节点失败、花了多少。</text>
+  <text x="46" y="502" font-size="8.0" fill="#1f2a3a">成本：把 token、时延、重试与扇出算进同一预算；没有收益证据就退回单 Agent。</text>
+  <text x="32" y="536" font-size="8.4" fill="#495057">形状不是能力等级：Tree 解决隔离，Board 解决协作状态，A2A 解决跨边界互通。</text>
+</svg>

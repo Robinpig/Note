@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="548" viewBox="0 0 940 548" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>多模态 Agent · 感知、接地、动作</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="241" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">多模态 Agent · 感知、接地、动作</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">多模态没有换掉 Agent 循环，只换掉了「观测」与「动作」的形态：屏幕、图像、语音流进入同一套 Reason → Act → Observe</text>
+  <text x="36" y="84" font-size="9.2" fill="#1e1e1e" font-weight="600">观测（多模态输入）</text>
+  <rect x="32" y="100" width="196" height="46" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="43" y="119" font-size="8.4" fill="#1e1e1e" font-weight="600">文本 / 文件 / 代码</text>
+  <text x="43" y="136" font-size="7.3" fill="#495057">tokens 直接入上下文</text>
+  <rect x="32" y="156" width="196" height="46" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="43" y="175" font-size="8.4" fill="#1e1e1e" font-weight="600">截图 / 图像</text>
+  <text x="43" y="192" font-size="7.3" fill="#495057">分块、OCR、VLM token</text>
+  <rect x="32" y="212" width="196" height="46" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="43" y="231" font-size="8.4" fill="#1e1e1e" font-weight="600">屏幕 / GUI</text>
+  <text x="43" y="248" font-size="7.3" fill="#495057">截屏 + 可访问性树（可选）</text>
+  <rect x="32" y="268" width="196" height="46" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="43" y="287" font-size="8.4" fill="#1e1e1e" font-weight="600">语音流</text>
+  <text x="43" y="304" font-size="7.3" fill="#495057">ASR → 文本 / 原生音频 token</text>
+  <rect x="32" y="324" width="196" height="46" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="43" y="343" font-size="8.4" fill="#1e1e1e" font-weight="600">视频 / 媒体</text>
+  <text x="43" y="360" font-size="7.3" fill="#495057">抽帧、字幕、媒体模型</text>
+  <rect x="268" y="128" width="196" height="190" rx="10" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="282" y="152" font-size="8.8" fill="#1e1e1e" font-weight="600">模型（两种实现路线）</text>
+  <text x="282" y="176" font-size="7.8" fill="#1f2a3a">管线式：ASR → LLM → TTS</text>
+  <text x="282" y="195" font-size="7.8" fill="#1f2a3a">端到端：VLM / Omni / 语音模型</text>
+  <text x="282" y="220" font-size="7.8" fill="#1f2a3a">关键：把「看到什么」变成</text>
+  <text x="282" y="238" font-size="7.8" fill="#1f2a3a">可落地到控件/坐标的动作意图；</text>
+  <text x="282" y="256" font-size="7.8" fill="#1f2a3a">并在每步动作后验证是否生效</text>
+  <text x="282" y="282" font-size="7.6" fill="#495057">同一循环：Reason → Act → Observe</text>
+  <line x1="232" y1="123" x2="264" y2="223" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="232" y1="179" x2="264" y2="223" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="232" y1="235" x2="264" y2="223" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="232" y1="290" x2="264" y2="223" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="232" y1="290" x2="264" y2="223" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="516" y="84" font-size="9.2" fill="#1e1e1e" font-weight="600">动作（输出不止文本）</text>
+  <rect x="512" y="100" width="204" height="46" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="523" y="119" font-size="8.4" fill="#1e1e1e" font-weight="600">GUI 操作</text>
+  <text x="523" y="136" font-size="7.3" fill="#495057">点击 / 输入 / 滚动 / 快捷键</text>
+  <line x1="468" y1="223" x2="508" y2="123" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="512" y="156" width="204" height="46" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="523" y="175" font-size="8.4" fill="#1e1e1e" font-weight="600">工具与代码</text>
+  <text x="523" y="192" font-size="7.3" fill="#495057">调用工具、读写文件、执行命令</text>
+  <line x1="468" y1="223" x2="508" y2="179" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="512" y="212" width="204" height="46" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="523" y="231" font-size="8.4" fill="#1e1e1e" font-weight="600">语音回复</text>
+  <text x="523" y="248" font-size="7.3" fill="#495057">流式输出、打断 / 让话</text>
+  <line x1="468" y1="223" x2="508" y2="235" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="512" y="268" width="204" height="46" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="523" y="287" font-size="8.4" fill="#1e1e1e" font-weight="600">媒体生成 / 发送</text>
+  <text x="523" y="304" font-size="7.3" fill="#495057">生成或回复图像 / 音频 / 文件</text>
+  <line x1="468" y1="223" x2="508" y2="290" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="512" y="324" width="204" height="46" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="523" y="343" font-size="8.4" fill="#1e1e1e" font-weight="600">跨会话动作</text>
+  <text x="523" y="360" font-size="7.3" fill="#495057">写记忆、发消息、通知子系统</text>
+  <line x1="468" y1="223" x2="508" y2="290" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="756" y="128" width="152" height="190" rx="10" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="768" y="152" font-size="8.8" fill="#1e1e1e" font-weight="600">真实环境</text>
+  <text x="768" y="176" font-size="7.8" fill="#1f2a3a">应用 / 浏览器 / 桌面</text>
+  <text x="768" y="195" font-size="7.8" fill="#1f2a3a">设备 / 通话另一端</text>
+  <text x="768" y="220" font-size="7.8" fill="#1f2a3a">动作改变状态；</text>
+  <text x="768" y="238" font-size="7.8" fill="#1f2a3a">状态再变成下一次观测</text>
+  <text x="768" y="268" font-size="7.8" fill="#495057">验证 &gt; 重试 &gt; 放弃</text>
+  <line x1="720" y1="223" x2="752" y2="223" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="832" y1="324" x2="832" y2="350" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="832" y1="350" x2="130" y2="350" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="130" y1="350" x2="130" y2="386" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="440" y="366" font-size="7.8" fill="#495057" text-anchor="middle">反馈：新截图 / 界面状态 / 语音回复 / 错误信息成为下一步观测</text>
+  <rect x="32" y="394" width="422" height="72" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="416" font-size="8.8" fill="#1e1e1e" font-weight="600">Computer Use 的难点</text>
+  <text x="46" y="436" font-size="7.7" fill="#1f2a3a">坐标接地读错一点就点错（高分辨率专业软件更难）；</text>
+  <text x="46" y="453" font-size="7.7" fill="#1f2a3a">要防破坏性点击、区分可信界面与不可信屏幕内容。</text>
+  <rect x="476" y="394" width="432" height="72" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="490" y="416" font-size="8.8" fill="#1e1e1e" font-weight="600">Realtime Voice 的难点</text>
+  <text x="490" y="436" font-size="7.7" fill="#1f2a3a">全双工、打断、轮次判断与端到端时延预算；ASR 错字会污染工具参数，</text>
+  <text x="490" y="453" font-size="7.7" fill="#1f2a3a">需要把「听到什么」与「真正执行什么」都纳入回放与审计。</text>
+  <text x="32" y="502" font-size="8.4" fill="#495057">隐私提醒：屏幕截图、录音与摄像头帧是比文本更敏感的数据——留存、外发、训练与记忆写入都要单独设门。</text>
+  <text x="32" y="530" font-size="8.4" fill="#495057">评测：OSWorld 看真实桌面任务（369 项，脚本判分）；WebArena 看四类网站长程任务；ScreenSpot-Pro 看高分辨率 GUI grounding。</text>
+</svg>

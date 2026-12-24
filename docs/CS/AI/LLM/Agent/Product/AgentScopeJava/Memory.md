@@ -2,7 +2,7 @@
 
 AgentScope Java 的记忆子系统回答一个问题：agent 如何"记住"东西。答案不是一套存储，而是**五层各管一段生命周期**的体系：短期上下文（`AgentState.context`）、压缩主线（涨满时收敛）、长期记忆（两层 markdown 文件）、会话转录（JSONL 历史）、以及 service 层的托管记忆库。
 
-> "为什么 agent 需要记忆、记忆方案如何从向量库演进到文件知识库"属于通用理论，见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Agent.md?id=memory)
+> "为什么 agent 需要记忆、记忆如何分层与隔离"属于通用理论，见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)
 
 本册是这一组的**总览与边界册**：给出全景心智模型、短期上下文这个"唯一真源"的定义、命名空间与多租户规则，以及 deprecated 的 v1 `Memory` 缓冲接口。压榨细节不在本册——压缩、长期记忆、会话转录各自成册，因为三者的读法完全不同：一个是"删现态前如何保险"，一个是"跨会话如何沉淀"，一个是"历史如何按序追加"。
 

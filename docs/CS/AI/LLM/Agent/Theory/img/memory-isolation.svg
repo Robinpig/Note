@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>记忆的三层隔离 · 资源边界 + 归属 + 业务标签</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="77" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">记忆的三层隔离 · 资源边界 + 归属 + 业务标签</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">「哪个 Agent 能用哪个记忆库」与「这次请求能读写谁的数据」是两层权限；过滤必须发生在检索阶段</text>
+  <rect x="32" y="72" width="876" height="432" rx="10" fill="#f8fafc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="96" font-size="10.4" fill="#1e1e1e" font-weight="600">① Workspace 工作空间 · 平台资源权限：应用属于哪条线、哪个环境，调用方有哪些资源权限</text>
+  <text x="48" y="112" font-size="8.4" fill="#495057">按事业部或环境划分：生产、测试、演示各一个空间，测试交互不污染生产上下文</text>
+  <rect x="64" y="124" width="812" height="366" rx="9" fill="#eef4fd" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="80" y="147" font-size="10.2" fill="#1e1e1e" font-weight="600">② MemoryStore 记忆空间 · 独立资源、独立权限、独立提取规则（如 crm-sales-store / crm-partner-store）</text>
+  <text x="80" y="163" font-size="8.4" fill="#495057">租户 / 业务域级隔离：平台校验谁能绑定哪个库；应用后端维护租户身份到空间的映射</text>
+  <rect x="96" y="176" width="748" height="206" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="112" y="199" font-size="10.2" fill="#1e1e1e" font-weight="600">③ 一条记忆 = Scope（交互主体）× Metadata（业务对象）</text>
+  <rect x="112" y="212" width="336" height="154" rx="8" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="126" y="235" font-size="9.8" fill="#1e1e1e" font-weight="600">Scope · 交互主体（谁在说话）</text>
+  <text x="126" y="258" font-size="8.5" fill="#1f2a3a">user_id  应用用户        team_id  所属团队</text>
+  <text x="126" y="278" font-size="8.5" fill="#1f2a3a">agent_id  业务 Agent     session_id  具体会话</text>
+  <text x="126" y="298" font-size="8.5" fill="#1f2a3a">按实际归属记录适用字段</text>
+  <text x="126" y="318" font-size="8.5" fill="#1f2a3a">提炼出的长期记忆：sessionId 置空</text>
+  <text x="463" y="296" font-size="16" fill="#1e1e1e" font-weight="600" text-anchor="middle">×</text>
+  <rect x="478" y="212" width="352" height="154" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="492" y="235" font-size="9.8" fill="#1e1e1e" font-weight="600">Metadata · 业务对象（在谈什么）</text>
+  <text x="492" y="258" font-size="8.5" fill="#1f2a3a">customer_id  客户     project_id  项目</text>
+  <text x="492" y="278" font-size="8.5" fill="#1f2a3a">ticket_id  工单        category  分类</text>
+  <text x="492" y="298" font-size="8.5" fill="#1f2a3a">自定义字符串键值对，写入时必须带全</text>
+  <text x="492" y="318" font-size="8.5" fill="#1f2a3a">自动合并时按归属 + 完整标签分别维护</text>
+  <rect x="96" y="396" width="748" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <text x="112" y="419" font-size="9.4" fill="#1e1e1e" font-weight="600">读取时：应用按当前请求的业务授权拼过滤条件 —— 指定维度精确匹配，未指定维度不作限制</text>
+  <text x="112" y="440" font-size="8.6" fill="#1f2a3a">例：user_id = 销售 A  ∧  agent_id = sales-assistant  ∧  project_id = Orion  →  命中「实施费与年度服务费分项列示」</text>
+  <text x="112" y="461" font-size="8.6" fill="#495057">同一批记忆不搬迁、不拷贝：跨会话、跨 Agent、团队复盘都查同一批记录，原记录保留最初归属</text>
+  <rect x="32" y="520" width="428" height="62" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="543" font-size="9.4" fill="#1e1e1e" font-weight="600">✗ 只靠向量相似度，或在 prompt 里约定</text>
+  <text x="46" y="563" font-size="8.8" fill="#1f2a3a">「只参考当前项目」：语义相近的记录分不开</text>
+  <rect x="476" y="520" width="432" height="62" rx="8" fill="#dff0e2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490" y="543" font-size="9.4" fill="#1e1e1e" font-weight="600">✓ 检索阶段按 Scope × Metadata 过滤，再做排序</text>
+  <text x="490" y="563" font-size="8.8" fill="#1f2a3a">先缩小候选集，模型只看到授权范围内的记忆</text>
+</svg>

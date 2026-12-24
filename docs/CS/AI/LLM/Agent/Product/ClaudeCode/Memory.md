@@ -9,6 +9,8 @@ Claude Code 的记忆分两套互补机制，都在每次会话开始时加载�
 
 事实基线：`@anthropic-ai/claude-code` **2.1.326**，按 2.1.326 的 CHANGELOG（2.1.302→2.1.326 区间）逐条核实，官方 memory 页作补充。下半篇的框架与实验数字来自上述研究文章，属官方报告口径，非本地源码核实。
 
+> 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
+
 ## CLAUDE.md vs Auto Memory
 
 | | CLAUDE.md | Auto memory |

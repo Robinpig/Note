@@ -23,7 +23,7 @@ AI
 │   ├── [CV]：分类、检测、分割、跟踪、OCR、视频理解、图像生成（枢纽 + 任务/方法/工程分册）
 │   ├── 推荐系统、语音识别、搜索排序
 │   └── [RAG]：检索增强生成，连接私域知识与 LLM
-└── Agent 化：LLM + 工具 + 记忆 + 规划（见 [LLM/Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)、[MCP](/docs/CS/AI/LLM/Protocol/MCP.md)、[A2A](/docs/CS/AI/LLM/Protocol/A2A.md)）
+└── Agent 化：LLM + 工具 + 记忆 + 规划（见 [LLM/Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)、[Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)、[MCP](/docs/CS/AI/LLM/Protocol/MCP.md)、[A2A](/docs/CS/AI/LLM/Protocol/A2A.md)）
     └── 落地形态：[LLM 应用开发平台](/docs/CS/AI/LLM/Platform/Platform.md)（Dify、Coze 等，见 LLM/ 目录）
 ```
 

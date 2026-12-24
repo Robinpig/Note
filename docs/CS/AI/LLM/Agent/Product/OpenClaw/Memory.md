@@ -2,6 +2,8 @@
 
 这一页是 OpenClaw 的**记忆与上下文引擎**：agent 靠什么记住事、记忆怎么在会话之间固化、以及「压缩上下文」这件事实时住谁。它与 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 的分工是——那页讲每轮 prompt 怎么拼、token 预算怎么决策，这一页讲记忆文件与 context engine 两个可插拔面；与 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的分工是——记忆事件落共享 state DB 的插件状态表，不走 per-agent transcript。
 
+> 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
+
 先纠正一个高频误解：**memory 不是 `src/memory/` 一个单例 slot**。该目录只有两个非测试文件；真正的 slot 选择逻辑在 `src/plugins/`，host 能力在 `src/memory-host-sdk/`，engine 注册表在 `src/context-engine/`——三层各有主人。
 
 ## Memory Slots and Host SDK

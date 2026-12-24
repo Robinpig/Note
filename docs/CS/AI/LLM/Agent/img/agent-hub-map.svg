@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Agent 子树地图 · 机制 → 产品 → 演进</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="131" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="8" markerHeight="7" refX="6.4" refY="3.5" orient="auto">
+      <path d="M1,1 L6.4,3.5 L1,6" fill="none" stroke="#1e1e1e" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Agent 子树地图 · 机制 → 产品 → 演进</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">读法：先用四构成建立骨架，再看产品如何用 Harness 取舍，最后看自进化与开发方式如何反过来改变这一层</text>
+  <rect x="32" y="72" width="272" height="400" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="94" font-size="10.2" fill="#1e1e1e" font-weight="600">Theory · 机制</text>
+  <text x="46" y="110" font-size="7.8" fill="#495057">沿着循环展开：怎么转 → 怎么协作 → 怎么约束 → 怎么评测</text>
+  <rect x="44" y="124" width="248" height="80" rx="8" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="144" font-size="9.2" fill="#1e1e1e" font-weight="600">Loop 与组织</text>
+  <text x="56" y="163" font-size="8.0" fill="#1f2a3a">Agent 总纲 · Paradigm 三种范式</text>
+  <text x="56" y="178" font-size="8.0" fill="#1f2a3a">MultiAgent：树 / 看板 / 交接三种形状</text>
+  <text x="56" y="193" font-size="8.0" fill="#1f2a3a">Multimodal：屏幕、语音、图像进同一循环</text>
+  <rect x="44" y="209" width="248" height="80" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="229" font-size="9.2" fill="#1e1e1e" font-weight="600">Harness 与安全边界</text>
+  <text x="56" y="248" font-size="8.0" fill="#1f2a3a">Harness：补偿面与三层分工</text>
+  <text x="56" y="263" font-size="8.0" fill="#1f2a3a">Permission：沙箱 vs 权限，fail-closed</text>
+  <text x="56" y="278" font-size="8.0" fill="#1f2a3a">Security：威胁模型与 lethal trifecta</text>
+  <rect x="44" y="294" width="248" height="80" rx="8" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="314" font-size="9.2" fill="#1e1e1e" font-weight="600">上下文与记忆</text>
+  <text x="56" y="333" font-size="8.0" fill="#1f2a3a">Skill：渐进披露与字段陷阱</text>
+  <text x="56" y="348" font-size="8.0" fill="#1f2a3a">Compaction：token 预算，压缩有代价</text>
+  <text x="56" y="363" font-size="8.0" fill="#1f2a3a">Memory：写读路径 / 隔离 / 遗忘 / 评测</text>
+  <rect x="44" y="379" width="248" height="80" rx="8" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="399" font-size="9.2" fill="#1e1e1e" font-weight="600">评测与系统运行</text>
+  <text x="56" y="418" font-size="8.0" fill="#1f2a3a">Evaluation：轨迹、可靠性与基准</text>
+  <text x="56" y="433" font-size="8.0" fill="#1f2a3a">Observability：回放记录先于 trace</text>
+  <text x="56" y="448" font-size="8.0" fill="#1f2a3a">Cloud：控制 / 推理 / 执行三平面</text>
+  <rect x="320" y="72" width="300" height="400" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="334" y="94" font-size="10.2" fill="#1e1e1e" font-weight="600">Product · 实现</text>
+  <text x="334" y="110" font-size="7.8" fill="#495057">同一套循环在不同约束下的形状：枢纽（架构 + 取舍）+ 机制分册</text>
+  <rect x="332" y="124" width="276" height="64" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="144" font-size="8.9" fill="#1e1e1e" font-weight="600">厂商绑定的编码 Agent</text>
+  <text x="344" y="163" font-size="8.0" fill="#1f2a3a">Claude Code（闭源核心 + 开源边缘）</text>
+  <text x="344" y="179" font-size="8.0" fill="#1f2a3a">Codex（Rust 全源码 harness）</text>
+  <rect x="332" y="193" width="276" height="64" rx="8" fill="#d8e6fb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="213" font-size="8.9" fill="#1e1e1e" font-weight="600">编码 Agent harness</text>
+  <text x="344" y="232" font-size="8.0" fill="#1f2a3a">OpenCode · Pi · MiniMax Code</text>
+  <text x="344" y="248" font-size="8.0" fill="#1f2a3a">DSH（一切皆插件，日志即上下文）</text>
+  <rect x="332" y="262" width="276" height="64" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="282" font-size="8.9" fill="#1e1e1e" font-weight="600">桌面工作台</text>
+  <text x="344" y="301" font-size="8.0" fill="#1f2a3a">cc-haha（一服务多客户端）</text>
+  <text x="344" y="317" font-size="8.0" fill="#1f2a3a">Electron + 本地 HTTP / WS + CLI 子进程</text>
+  <rect x="332" y="331" width="276" height="64" rx="8" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="351" font-size="8.9" fill="#1e1e1e" font-weight="600">通用框架</text>
+  <text x="344" y="370" font-size="8.0" fill="#1f2a3a">AgentScope（Python）· AgentScopeJava（独立 Java）</text>
+  <text x="344" y="386" font-size="8.0" fill="#1f2a3a">单一循环 + 权限 / 压缩 / 沙箱 / 服务层</text>
+  <rect x="332" y="400" width="276" height="64" rx="8" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="420" font-size="8.9" fill="#1e1e1e" font-weight="600">个人助手网关</text>
+  <text x="344" y="439" font-size="8.0" fill="#1f2a3a">OpenClaw（多渠道路由 + 隔离工作区）</text>
+  <text x="344" y="455" font-size="8.0" fill="#1f2a3a">Hermes（自进化，沉淀记忆与 Skill）</text>
+  <rect x="636" y="72" width="272" height="400" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="650" y="94" font-size="10.2" fill="#1e1e1e" font-weight="600">Practice · 演进</text>
+  <text x="650" y="110" font-size="7.8" fill="#495057">一次会话的经历，如何变成下一次可复用的能力</text>
+  <rect x="648" y="124" width="248" height="108" rx="8" fill="#cfe8d5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="660" y="144" font-size="9.2" fill="#1e1e1e" font-weight="600">Self-Evolving</text>
+  <text x="660" y="163" font-size="8.0" fill="#1f2a3a">三条路径：记忆 / 结构 / 参数进化</text>
+  <text x="660" y="178" font-size="8.0" fill="#1f2a3a">评测 + Agent CI/CD + 人的校准</text>
+  <text x="660" y="193" font-size="8.0" fill="#1f2a3a">闭环存在 ≠ 每次循环都会变好</text>
+  <text x="660" y="208" font-size="8.0" fill="#1f2a3a">五类不能永久交给 Agent 的决策</text>
+  <rect x="648" y="238" width="248" height="108" rx="8" fill="#ffe3dc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="660" y="258" font-size="9.2" fill="#1e1e1e" font-weight="600">Hermes 标本</text>
+  <text x="660" y="277" font-size="8.0" fill="#1f2a3a">三层记忆 + 后台复盘 Periodic Nudges</text>
+  <text x="660" y="292" font-size="8.0" fill="#1f2a3a">自主创建 Skill，沉淀程序性知识</text>
+  <text x="660" y="307" font-size="8.0" fill="#1f2a3a">机制视角 ↔ Product/Hermes 源码视角</text>
+  <text x="660" y="322" font-size="8.0" fill="#1f2a3a">先例：先看机制，再落到源码</text>
+  <rect x="648" y="352" width="248" height="108" rx="8" fill="#e6dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="660" y="372" font-size="9.2" fill="#1e1e1e" font-weight="600">Vibe &amp; SDD</text>
+  <text x="660" y="391" font-size="8.0" fill="#1f2a3a">氛围编程的原意与漂移</text>
+  <text x="660" y="406" font-size="8.0" fill="#1f2a3a">人的注意力：意图 / 约束 / 验收</text>
+  <text x="660" y="421" font-size="8.0" fill="#1f2a3a">规范驱动开发把约束写成 spec</text>
+  <text x="660" y="436" font-size="8.0" fill="#1f2a3a">Agentic engineering 接棒 vibe coding</text>
+  <line x1="306" y1="270" x2="318" y2="270" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="622" y1="270" x2="634" y2="270" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="32" y="486" width="876" height="100" rx="10" fill="#fbfbf7" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="46" y="508" font-size="10.2" fill="#1e1e1e" font-weight="600">一条稳妥的阅读顺序</text>
+  <text x="46" y="530" font-size="8.3" fill="#1f2a3a">① 骨架：Agent → Paradigm（最小 TS Loop）  ② 工程：Harness → Permission / Security → Compaction / Memory → Evaluation</text>
+  <text x="46" y="550" font-size="8.3" fill="#1f2a3a">③ 协作：MultiAgent → 挑 2–3 个产品家族读 Architecture 与 Comparison（Codex · Claude Code · OpenCode · DSH）</text>
+  <text x="46" y="570" font-size="8.3" fill="#1f2a3a">④ 演进：Observability / Cloud → Self-Evolving → Practice/Hermes → Vibe；先建立判断，再谈选型</text>
+  <text x="32" y="606" font-size="8.6" fill="#495057">每个产品家族 = 枢纽（架构 + 取舍）+ 机制分册（按子系统源码级深挖）；版本基线与核实口径见各自枢纽顶部</text>
+</svg>

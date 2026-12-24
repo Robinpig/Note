@@ -4,6 +4,8 @@ Hermes 的「记忆」是多层、跨会话、可检索的：少量关键事实�
 
 > 版本基线：main @ `7bdd2f4`（2026-11-29）源码级剖析。纠偏：FTS5 的检索实现当前在 `persistence/conversation/search`（`SessionDB.search_messages` 委托给 `self._store.search.search_messages`），旧笔记的 `hermes_state_*.py`  sibling 家族描述已不是当前结构。
 
+> 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
+
 ## Memory Provider ABC
 
 `agent/memory_provider.py` 定义 `MemoryProvider`（ABC）+ orchestrator `MemoryManager`。插件通过一组生命周期钩子介入 turn，而不是直接改 core。ABC 的实际接口（源码）：

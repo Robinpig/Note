@@ -53,17 +53,7 @@ ReAct 循环四步：
 
 为什么需要 Memory？Loop 要求上一次循环的执行结果和历史资料作为 Context 输入下一次循环——必须有地方把每次的 Context 存下来供读取。
 
-技术方案演进：
-
-- **早期**：向量数据库——Context 做 embedding 转向量，运行时找相似度最高的数据块
-- **现在**：知识库（markdown 文件夹集合）——Agent 通过关键词搜索，读取文件标题/描述/目录树结构判断相关性，比向量相似度更准；像新员工读公司 Wiki / 交接文档
-
-知识库的两个关键优势：
-
-1. **文件与文件夹结构化**，比相似度检索更容易判断相关性
-2. **文件可改写**——Context 内容可随时更新迭代（上个任务的日志、报错记录、新增数据文档）
-
-当前 Memory 的工作方式实质是**每次执行过程中对 Context 文件的读取和增删改写**——这也是 Agent"越用越懂你"的原因。
+当前 Memory 的工作方式实质是**每次执行过程中对 Context 文件的读取和增删改写**——这也是 Agent「越用越懂你」的原因：文件与文件夹结构比相似度更容易判断相关性，文件可改写，内容能随时更新。载体（向量库 → Markdown 知识库）只是表象，真正的设计问题在于**写什么、何时写、记在谁名下、读之前按什么过滤**——记忆的分类与读写路径、多用户多租户下的归属与隔离、生命周期与清理，见 [Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
 
 ### Harness
 
@@ -113,8 +103,8 @@ Agent 作为系统不是魔法，需要处理一堆执行细节：
 - [Paradigm](/docs/CS/AI/LLM/Agent/Theory/Paradigm.md)
 - [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
 - [Permission](/docs/CS/AI/LLM/Agent/Theory/Permission.md)
-- [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md)
-- [Skill](/docs/CS/AI/LLM/Agent/Theory/Skill.md)
+- [Compaction](/docs/CS/AI/LLM/Agent/Theory/Compaction.md) / [Skill](/docs/CS/AI/LLM/Agent/Theory/Skill.md)
+- [Security](/docs/CS/AI/LLM/Agent/Theory/Security.md) / [MultiAgent](/docs/CS/AI/LLM/Agent/Theory/MultiAgent.md) / [Evaluation](/docs/CS/AI/LLM/Agent/Theory/Evaluation.md) / [Multimodal](/docs/CS/AI/LLM/Agent/Theory/Multimodal.md)
 - [Agent 目录](/docs/CS/AI/LLM/Agent/README.md)
 
 ## References

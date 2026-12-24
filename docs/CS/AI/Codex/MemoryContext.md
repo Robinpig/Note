@@ -2,6 +2,8 @@
 
 Codex 的「记忆」与「上下文」是两条既独立又咬合的链路：记忆是**跨会话持久化的经验库**（磁盘上的 `memories/` 目录 + 状态库里的抽取/合并任务），上下文是**每个 turn 临时组装的模型输入**（由几十个 `ContextualUserFragment` 片段拼成）。两者通过一个 `MemoryContextFragment` 桥接——写入阶段产出的记忆，在读取阶段被切成带上限的 developer 片段注入模型上下文。
 
+> 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
+
 ## 一、记忆系统（`memories` crate + `ext/memories`）
 
 ### 1.1 存储布局

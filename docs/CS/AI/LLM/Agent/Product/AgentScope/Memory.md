@@ -8,6 +8,8 @@
 >
 > 本文讲机制时**直接贴 v2.0.11 的真实源码片段**，不用 `file:line` 行号定位——读者不必打开仓库就能核对。所有路径均相对 `src/agentscope/`；凡属节选，会在代码块外说明省略了什么。
 
+> 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
+
 AgentScope **没有一个叫 `Memory` 的类**。所谓「记忆」是三层互不连通的机制：`AgentState.context` / `summary` 管一次会话内的短期上下文，三套长期记忆中间件管跨会话的外部知识，`SessionRecord.state` 管跨进程的会话恢复。
 
 三个先说清的反直觉点：

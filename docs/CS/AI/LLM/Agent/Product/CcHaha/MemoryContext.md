@@ -2,6 +2,8 @@
 
 cc-haha 的「记忆」是一套**纯文件、按项目隔离的 auto memory**：CLI 把用户偏好、反馈、项目事实写成带 frontmatter 的 Markdown，用一份 `MEMORY.md` 当索引，在每次 turn 注入系统提示；模型没主动写时，一个 forked agent 在 turn 结束时补抽取。它和 Codex 那种「启动时两阶段流水线 + git 基线合并智能体 + 状态库」完全不同——没有数据库、没有 rollout 摘要、没有合并 agent（见 [Codex 记忆与上下文](/docs/CS/AI/Codex/MemoryContext.md) 对照）。
 
+> 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
+
 > 版本基线：v0.7.7（本地源码 E:/Projects/cc-haha-0.7.7）
 
 三处反直觉点先摆在前面：
