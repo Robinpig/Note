@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="720" viewBox="0 0 940 720" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="720" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="720" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="720" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">优雅停机 · 顺序错了就是丢请求</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">先切断入口，再等在途，最后拆资源；每一步的等待都有独立配置</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="430" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="255.0" y="138.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">1 停止接收新请求</text>
+  <text x="255.0" y="154.5" font-size="10.5" fill="#7A7264" text-anchor="middle">从注册中心注销 / 关闭端口监听</text>
+  <g filter="url(#rough)"><line x1="255.0" y1="170" x2="255.0" y2="186" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="250.0,179 260.0,179 255.0,186" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="188" width="430" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="188" width="4" height="56" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="255.0" y="214.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">2 等在途请求完成</text>
+  <text x="255.0" y="230.5" font-size="10.5" fill="#7A7264" text-anchor="middle">dubbo.service.shutdown.wait = 10000ms</text>
+  <g filter="url(#rough)"><line x1="255.0" y1="246" x2="255.0" y2="262" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="250.0,255 260.0,255 255.0,262" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="264" width="430" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="264" width="4" height="56" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="255.0" y="290.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">3 protocol.destroy</text>
+  <text x="255.0" y="306.5" font-size="10.5" fill="#7A7264" text-anchor="middle">关闭 Server、断开连接</text>
+  <g filter="url(#rough)"><line x1="255.0" y1="322" x2="255.0" y2="338" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="250.0,331 260.0,331 255.0,338" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="340" width="430" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="340" width="4" height="56" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="255.0" y="366.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">4 registry.destroy</text>
+  <text x="255.0" y="382.5" font-size="10.5" fill="#7A7264" text-anchor="middle">注销订阅、关连接</text>
+  <g filter="url(#rough)"><line x1="255.0" y1="398" x2="255.0" y2="414" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="250.0,407 260.0,407 255.0,414" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="416" width="430" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="416" width="4" height="56" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="255.0" y="442.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">5 停线程池与定时任务</text>
+  <text x="255.0" y="458.5" font-size="10.5" fill="#7A7264" text-anchor="middle">server shutdown timeout = 10000ms</text>
+  <g filter="url(#rough)"><line x1="255.0" y1="474" x2="255.0" y2="490" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="250.0,483 260.0,483 255.0,490" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="492" width="430" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="492" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="255.0" y="518.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">6 释放 ScopeModel</text>
+  <text x="255.0" y="534.5" font-size="10.5" fill="#7A7264" text-anchor="middle">ApplicationDeployer 依次 destroy</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="180" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="180" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">两个 10000 不是同一个</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">shutdown.wait：等业务线程跑完</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">server.shutdown.timeout：等连接关闭</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">Spring 容器关闭顺序会影响它们是否生效</text>
+  <g filter="url(#rough)"><rect x="500" y="312" width="420" height="200" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="312" width="5" height="200" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="518" y="336" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">常见误操作</text>
+  <text x="518" y="357" font-size="11.5" fill="#4A4640" text-anchor="start">先 destroy 注册中心 → 新请求还在打进来</text>
+  <text x="518" y="376" font-size="11.5" fill="#4A4640" text-anchor="start">kill -9 → 第 2 步根本没执行</text>
+  <text x="518" y="395" font-size="11.5" fill="#4A4640" text-anchor="start">自定义 shutdown hook 抢先跑</text>
+  <text x="518" y="414" font-size="11.5" fill="#4A4640" text-anchor="start">delay 与 warmup 是启动侧，不参与停机</text>
+  <g filter="url(#rough)"><rect x="40" y="578" width="880" height="82" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="578" width="5" height="82" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="62" y="606" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="62" y="628" font-size="11.5" fill="#4A4640" text-anchor="start">读法：1→2 是「排空」，3→6 是「拆」，顺序不可交换。</text>
+  <text x="62" y="650" font-size="11.5" fill="#4A4640" text-anchor="start">边界：QoS 的 offline 命令等价于手动触发第 1 步，便于灰度摘流。</text>
+</svg>

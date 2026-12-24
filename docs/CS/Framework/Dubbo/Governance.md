@@ -8,6 +8,20 @@
 
 本文版本基线：Apache Dubbo **3.3.6**，所有结论均逐文件核对自源码 tag `dubbo-3.3.6`。路由规则的细节见 [Router](/docs/CS/Framework/Dubbo/Router.md)，Filter 体系见 [Filter](/docs/CS/Framework/Dubbo/Filter.md)。
 
+停机顺序是治理里最容易出错的一环：顺序反了，请求会在「已经没人接」和「还在打进来」之间丢一批。
+
+<div style="text-align: center;">
+
+![优雅停机顺序](./img/dubbo-shutdown-order.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 优雅停机顺序：先排空在途请求，再拆协议、注册中心与线程池，两个 10000ms 各管一段。</p>
+
+- `dubbo.service.shutdown.wait` 等的是业务线程跑完，`server.shutdown.timeout` 等的是连接关闭，两者不是同一个超时。
+- `kill -9` 会让第二步完全跳过，任何优雅停机配置都失效。
+- `delay` 与 `warmup` 属于启动侧，不参与停机流程。
+
 ## Graceful Shutdown
 
 ### Actual Configuration key and Default Values
@@ -27,17 +41,62 @@
 `DubboShutdownHook`（`DubboShutdownHook.java`）注册为 JVM shutdown hook，核心逻辑在 `doDestroy()`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/config/bootstrap/DubboShutdownHook.java
-private void doDestroy() {
-  // 1. 先把所有模块置为只读，通知 GracefulShutdown 停止接新请求 
-    applicationModel.getModuleModels().forEach(module -> module.getDeployer().preDestroy());
-    applicationModel.getDeployer().preDestroy();
+    private void doDestroy() {
+        int timeout = ConfigurationUtils.getServerShutdownTimeout(applicationModel);
+        ConfigurationUtils.setExpectedShutdownTime(System.currentTimeMillis() + timeout);
 
-  // 2. 若模块由 Spring 托管，轮询等待 Spring 容器先关闭模块，直到 timeout 
-  //    通过 module.isLifeCycleManagedExternally() 判断是否等 Spring 接管
-  // 3. 最后销毁应用模型，执行回调 
-    applicationModel.destroy();
-}
+        // send readonly for shutdown hook
+        List<GracefulShutdown> gracefulShutdowns =
+                GracefulShutdown.getGracefulShutdowns(applicationModel.getFrameworkModel());
+        for (GracefulShutdown gracefulShutdown : gracefulShutdowns) {
+            gracefulShutdown.readonly();
+        }
+
+        boolean hasModuleBindSpring = false;
+        // check if any modules are bound to Spring
+        for (ModuleModel module : applicationModel.getModuleModels()) {
+            if (module.isLifeCycleManagedExternally()) {
+                hasModuleBindSpring = true;
+                break;
+            }
+        }
+        if (hasModuleBindSpring) {
+            if (timeout > 0) {
+                long start = System.currentTimeMillis();
+// ...
+                logger.info(
+                        "Waiting for modules(" + applicationModel.getDesc() + ") managed by Spring to be shutdown.");
+                while (!applicationModel.isDestroyed()
+                        && hasModuleBindSpring
+                        && (System.currentTimeMillis() - start) < timeout) {
+                    try {
+                        TimeUnit.MILLISECONDS.sleep(10);
+                        hasModuleBindSpring = false;
+                        if (!applicationModel.isDestroyed()) {
+                            for (ModuleModel module : applicationModel.getModuleModels()) {
+                                if (module.isLifeCycleManagedExternally()) {
+                                    hasModuleBindSpring = true;
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (InterruptedException e) {
+                        logger.warn(LoggerCodeConstants.INTERNAL_INTERRUPTED, "", "", e.getMessage(), e);
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                if (!applicationModel.isDestroyed()) {
+                    long usage = System.currentTimeMillis() - start;
+                    logger.info("Dubbo wait for application(" + applicationModel.getDesc()
+                            + ") managed by Spring to be shutdown failed, " + "time usage: " + usage + "ms");
+                }
+            }
+        }
+        if (!applicationModel.isDestroyed()) {
+            logger.info("Dubbo shutdown hooks execute now. " + applicationModel.getDesc());
+            applicationModel.destroy();
+        }
+    }
 ```
 
 三个阶段的关键点：
@@ -55,7 +114,7 @@ private void doDestroy() {
 
 ### Business Custom Shutdown Actions
 
-从 `@since 2.7.5` 起（`dubbo-common/.../common/lang/ShutdownHookCallback.java`），可以通过 `ShutdownHookCallback`（配合 `ShutdownHookCallbacks`）注册业务自己的停机回调，执行点在 `DefaultApplicationDeployer.postDestroy → executeShutdownCallbacks`（、）。需要「停机时刷缓存、发通知」之类的动作，这是官方扩展点。
+从 `@since 2.7.5` 起（`dubbo-common/.../common/lang/ShutdownHookCallback.java`），可以通过 `ShutdownHookCallback`（配合 `ShutdownHookCallbacks`）注册业务自己的停机回调，执行点在 `DefaultApplicationDeployer.postDestroy → executeShutdownCallbacks`。需要「停机时刷缓存、发通知」之类的动作，这是官方扩展点。
 
 ### GracefulShutdown: Cleanup of In-Flight Requests
 
@@ -81,34 +140,41 @@ private void doDestroy() {
 `preDestroy()`按「先摘流、后清理」的顺序做：
 
 ```java
-// dubbo-config-api/.../deploy/DefaultApplicationDeployer.java
 public void preDestroy() {
-    ...
-    onStopping();
-    offline();  // 1. 遍历所有 ModuleModel 的 exportedServices，对 isRegistered() 的 RegisterStatedURL 调 registry.unregister(providerUrl)
-    unregisterServiceInstance();  // 2. ServiceInstanceMetadataUtils.unregisterMetadataAndInstance
-    unexportMetricsService();  // 3. metricsServiceExporter.unexport()
-    unRegisterShutdownHook();  // 4. 卸载 DubboShutdownHook
-}
+    // ...
+        onStopping();
+
+        offline();
+
+        unregisterServiceInstance();
+
+        unexportMetricsService();
+
+        unRegisterShutdownHook();
+            // ...
+        }
 ```
 
 `postDestroy()`在模块都停了之后执行，顺序是关键：
 
 ```java
-// DefaultApplicationDeployer.java
 public void postDestroy() {
-    destroyRegistries();  // RegistryManager.destroyAll()
-    destroyMetadataReports();  // 各 MetadataReportFactory.destroy()
-    executeShutdownCallbacks(); // ShutdownHookCallbacks.callback()（业务停机回调点）
-    destroyExecutorRepository();// 最后才关线程池
-}
+    // ...
+            destroyRegistries();
+            destroyMetadataReports();
+
+            executeShutdownCallbacks();
+                // ...
+            destroyExecutorRepository();
+                // ...
+        }
 ```
 
 `destroyExecutorRepository()`是**整条销毁链的最后一步**：
 
 ```java
-// DefaultApplicationDeployer.java
 private void destroyExecutorRepository() {
+    // shutdown export/refer executor
     executorRepository.shutdownServiceExportExecutor();
     executorRepository.shutdownServiceReferExecutor();
     ExecutorRepository.getInstance(applicationModel).destroyAll();
@@ -124,12 +190,12 @@ private void destroyExecutorRepository() {
 
 ### The Default Value of delay Is null
 
-打假：很多资料写「`delay` 默认 `-1`，表示不延迟」，但源码里 `AbstractServiceConfig` 的声明是：
+打假：很多资料写「`delay` 默认 `-1`，表示不延迟」，还说字段上有 `@Parameter` 注解。两处都不对——`AbstractServiceConfig` 里的声明只有一段 Javadoc 加一个裸字段（`AbstractServiceConfig.java`）：
 
 ```java
-// dubbo-config-api/src/main/java/org/apache/dubbo/config/AbstractServiceConfig.java
-@Parameter(required = false)
-protected Integer delay;  // 没有初始化，默认 null
+ * The time delay to register the service (in milliseconds).
+ */
+protected Integer delay;
 ```
 
 判定逻辑在 `ServiceConfigBase.shouldDelay()`（`ServiceConfigBase.java`）：只在 `delay != null && delay > 0` 时返回 true——所以**默认行为是完全不延迟，`-1` 并非默认值**。`-1` 只在手动注册场景有一个特殊分支（`ServiceConfig.java`）。
@@ -158,9 +224,8 @@ protected Integer delay;  // 没有初始化，默认 null
 服务启动预热通过负载均衡权重插值实现：`DEFAULT_WARMUP = 10 * 60 * 1000`，即 **600000ms / 10 分钟**（`dubbo-cluster/.../cluster/Constants.java`）。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/AbstractLoadBalance.java
 static int calculateWarmupWeight(int uptime, int warmup, int weight) {
-    int ww = (int) ( uptime / ((float) warmup / weight));
+    int ww = (int) (uptime / ((float) warmup / weight));
     return ww < 1 ? 1 : (Math.min(ww, weight));
 }
 ```
@@ -179,22 +244,59 @@ Mock 的配置 key 就是 `"mock"`（`dubbo-rpc-api/.../rpc/Constants.java`）�
 语义判定发生在 `MockClusterInvoker.invoke`——**先于真实调用**：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/support/wrapper/MockClusterInvoker.java
 public Result invoke(Invocation invocation) throws RpcException {
-  // value = directory.getUrl().getMethodParameter(methodName, MOCK_KEY, ...)
-    if (value.startsWith(FORCE_KEY)) {
-  // force:return null 等：直接走 mock，【不发真实请求】
-        ...
+    Result result;
+
+    String value = getUrl().getMethodParameter(
+                    RpcUtils.getMethodName(invocation), MOCK_KEY, Boolean.FALSE.toString())
+            .trim();
+    if (ConfigUtils.isEmpty(value)) {
+        // no mock
+        result = this.invoker.invoke(invocation);
+    } else if (value.startsWith(FORCE_KEY)) {
+        if (logger.isWarnEnabled()) {
+            logger.warn(
+                    CLUSTER_FAILED_MOCK_REQUEST,
+                    "force mock",
+                    "",
+                    "force-mock: " + RpcUtils.getMethodName(invocation) + " force-mock enabled , url : "
+                            + getUrl());
+        }
+        // force:direct mock
+        result = doMockInvoke(invocation, null);
     } else {
-  // fail-mock：先发真实请求 
+        // fail-mock
         try {
             result = this.invoker.invoke(invocation);
-            ...
+
+            // fix:#4585
+            if (result.getException() != null && result.getException() instanceof RpcException) {
+                RpcException rpcException = (RpcException) result.getException();
+                if (rpcException.isBiz()) {
+                    throw rpcException;
+                } else {
+                    result = doMockInvoke(invocation, rpcException);
+                }
+            }
+
         } catch (RpcException e) {
-  // 只有【非业务】RpcException（如超时、网络）才降级 mock
-  // 业务侧主动抛的 RpcException 不会被 mock 吞掉
+            if (e.isBiz()) {
+                throw e;
+            }
+
+            if (logger.isWarnEnabled()) {
+                logger.warn(
+                        CLUSTER_FAILED_MOCK_REQUEST,
+                        "failed to mock invoke",
+                        "",
+                        "fail-mock: " + RpcUtils.getMethodName(invocation) + " fail-mock enabled , url : "
+                                + getUrl(),
+                        e);
+            }
+            result = doMockInvoke(invocation, e);
         }
     }
+    return result;
 }
 ```
 
@@ -261,6 +363,8 @@ dubbo:
 
 3.3.6 仍内置 QoS（Quality of Service）运维端口，代码位于 `dubbo-plugin/dubbo-qos` 与 `dubbo-plugin/dubbo-qos-api`，通过 `QosProtocolWrapper` 以 Protocol wrapper `qos` 挂入。
 
+本节只覆盖治理相关的几条命令。控制台本身怎么起、单端口怎么同时接 HTTP 与 Telnet、41 个命令怎么分组、匿名访问的等级模型怎么算，见 [Qos](/docs/CS/Framework/Dubbo/Qos.md)。
+
 | 配置 | 默认值 | 源码 |
 |---|---|---|
 | `qos.enable` | **true（默认开启）** | `QosProtocolWrapper.java` |
@@ -272,7 +376,7 @@ dubbo:
 
 - `ls`：列出可用命令与已注册服务。
 - `online` / `offline`：临时上下线指定服务（配合发布窗口摘流量，不用重启进程）。
-- `metrics`：导出指标，是 **Prometheus 接入 Dubbo 指标的实际通道**，详见 [Metrics](/docs/CS/Framework/Dubbo/Metrics.md)。
+- `metrics_default`：导出当前指标快照。注意命令名是 `metrics_default`（扩展名即 `@Cmd.name`），不是 `metrics`；Prometheus 接入走的是 Metrics 自己的端点，见 [Metrics](/docs/CS/Framework/Dubbo/Metrics.md)。
 - `version` / `help`：版本与帮助。
 
 一个典型会话：
@@ -395,14 +499,14 @@ active-limit=org.apache.dubbo.rpc.filter.ActiveLimitFilter
 `TpsLimitFilter`（`dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/TpsLimitFilter.java`）的真实实现是 `DefaultTPSLimiter` + `StatItem` 两个类（包 `org.apache.dubbo.rpc.filter.tps`），**不存在 `TpsLimitUtil`，也不存在 `RateLimiter`**（全仓库 `find` 均无命中）。算法是**固定窗口计数**：
 
 ```java
-// StatItem.java
 public boolean isAllowable() {
     long now = System.currentTimeMillis();
-    if (now > lastResetTime.get() + interval) {  // 窗口到期判定
-        token.set(rate);  // 一次性重置为满额
+    if (now > lastResetTime.get() + interval) {
+        token.set(rate);
         lastResetTime.set(now);
     }
-    return token.decrementAndGet() >= 0;  // 递减到 0 后全部拒绝
+
+    return token.decrementAndGet() >= 0;
 }
 ```
 
@@ -416,14 +520,38 @@ public boolean isAllowable() {
 ### 限流维度与配置读取
 
 ```java
-// DefaultTPSLimiter.java
-boolean isMethodLevelTpsConfigured =
-        url.hasMethodParameter(RpcUtils.getMethodName(invocation), TPS_LIMIT_RATE_KEY);
-String key = isMethodLevelTpsConfigured
-        ? url.getServiceKey() + "#" + RpcUtils.getMethodName(invocation)  // 方法级
-        : url.getServiceKey();  // 服务级
-int rate      = url.getMethodParameter(methodName, TPS_LIMIT_RATE_KEY, -1);
-long interval = url.getMethodParameter(methodName, TPS_LIMIT_INTERVAL_KEY, DEFAULT_TPS_LIMIT_INTERVAL);
+public boolean isAllowable(URL url, Invocation invocation) {
+    boolean isMethodLevelTpsConfigured =
+            url.hasMethodParameter(RpcUtils.getMethodName(invocation), TPS_LIMIT_RATE_KEY);
+    String key = isMethodLevelTpsConfigured
+            ? url.getServiceKey() + "#" + RpcUtils.getMethodName(invocation)
+            : url.getServiceKey();
+    int rate = url.getMethodParameter(RpcUtils.getMethodName(invocation), TPS_LIMIT_RATE_KEY, -1);
+    long interval = url.getMethodParameter(
+            RpcUtils.getMethodName(invocation), TPS_LIMIT_INTERVAL_KEY, DEFAULT_TPS_LIMIT_INTERVAL);
+
+    if (rate > 0) {
+        StatItem statItem = stats.get(key);
+        if (statItem == null) {
+            stats.putIfAbsent(key, new StatItem(key, rate, interval));
+            statItem = stats.get(key);
+        } else {
+            // rate or interval has changed, rebuild
+            if (statItem.getRate() != rate || statItem.getInterval() != interval) {
+                stats.put(key, new StatItem(key, rate, interval));
+                statItem = stats.get(key);
+            }
+        }
+        return statItem.isAllowable();
+    } else {
+        StatItem statItem = stats.get(key);
+        if (statItem != null) {
+            stats.remove(key);
+        }
+    }
+
+    return true;
+}
 ```
 
 - **维度 key 是 `url.getServiceKey()`，不是 full URL**：`getServiceKey()`（`URL.java`）→ `BaseServiceMetadata.buildServiceKey`（`BaseServiceMetadata.java`），格式 `group/interface:version`，**不含 host/port/参数**。同进程内指向同一服务的多个 URL 会**共用同一个计数器**。
@@ -437,12 +565,17 @@ long interval = url.getMethodParameter(methodName, TPS_LIMIT_INTERVAL_KEY, DEFAU
 `TpsLimitFilter` **不 `throw`**，而是返回一个携带异常的 `AsyncRpcResult`（`TpsLimitFilter.java`），且用的是**无错误码的单参构造器** `RpcException(String)`（`RpcException.java`，`code` 默认 `0`）：
 
 ```java
-// TpsLimitFilter.java
-if (!tpsLimiter.isAllowable(invoker.getUrl(), invocation)) {
-    return AsyncRpcResult.newDefaultAsyncResult(
-            new RpcException("Failed to invoke service " + invoker.getInterface().getName() + "."
-                    + RpcUtils.getMethodName(invocation) + " because exceed max service tps."),
-            invocation);
+public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
+
+    if (!tpsLimiter.isAllowable(invoker.getUrl(), invocation)) {
+        return AsyncRpcResult.newDefaultAsyncResult(
+                new RpcException(
+                        "Failed to invoke service " + invoker.getInterface().getName() + "."
+                                + RpcUtils.getMethodName(invocation) + " because exceed max service tps."),
+                invocation);
+    }
+
+    return invoker.invoke(invocation);
 }
 ```
 

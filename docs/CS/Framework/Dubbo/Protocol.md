@@ -11,6 +11,20 @@ Dubbo 协议（`dubbo://`）的报文格式是理解整个 RPC 框架的解剖�
 
 本文所有结论来自 Apache Dubbo **3.3.6** 官方源码（`apache/dubbo` 仓库 tag `dubbo-3.3.6`），默认值均逐文件核对自源码、贴真实片段，网上流传但与源码不符的说法会在文中显式标出。
 
+Dubbo 协议的线上格式只有两层：定长头负责「一帧有多长」，变长体负责「这一帧是什么」。头里的长度字段是剩余全部字节，不是本次分片长度。
+
+<div style="text-align: center;">
+
+![协议报文结构](./img/dubbo-wire-format.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Dubbo 协议报文结构：16 字节定长头决定帧边界，请求体与响应体按序写。</p>
+
+- `magic` 用来在字节流里认出 Dubbo 帧，`flag` 同时编码「请求/响应、单向、事件、序列化 id」。
+- 粘包与半包的处理是返回 `NEED_MORE_INPUT`，它不是错误，而是告诉解码器「再等等」。
+- `Codec` 与 `Codec2` 是两个独立接口，3.x 主流走 `Codec2` + `WireProtocol`。
+
 ## Dubbo Protocol Message Format
 
 ### 16-Byte Header Layout
@@ -18,15 +32,16 @@ Dubbo 协议（`dubbo://`）的报文格式是理解整个 RPC 框架的解剖�
 头部长度是常量 16，magic number 是 `0xdabb`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/codec/ExchangeCodec.java
-protected static final int HEADER_LENGTH = 16;  // 头固定 16 字节
-protected static final short MAGIC = (short) 0xdabb;  // 魔数
-protected static final byte MAGIC_HIGH = Bytes.short2bytes(MAGIC)[0];  // 0xda
-protected static final byte MAGIC_LOW = Bytes.short2bytes(MAGIC)[1];  // 0xbb
-protected static final byte FLAG_REQUEST = (byte) 0x80;  // 请求/响应标志位
-protected static final byte FLAG_TWOWAY = (byte) 0x40;  // twoway 标志位
-protected static final byte FLAG_EVENT = (byte) 0x20;  // 事件标志位
-protected static final int SERIALIZATION_MASK = 0x1f;  // 序列化 id 掩码，占低 5 位
+protected static final int HEADER_LENGTH = 16;
+    // ...
+protected static final short MAGIC = (short) 0xdabb;
+protected static final byte MAGIC_HIGH = Bytes.short2bytes(MAGIC)[0];
+protected static final byte MAGIC_LOW = Bytes.short2bytes(MAGIC)[1];
+    // ...
+protected static final byte FLAG_REQUEST = (byte) 0x80;
+protected static final byte FLAG_TWOWAY = (byte) 0x40;
+protected static final byte FLAG_EVENT = (byte) 0x20;
+protected static final int SERIALIZATION_MASK = 0x1f;
 ```
 
 > [!NOTE]
@@ -45,27 +60,65 @@ protected static final int SERIALIZATION_MASK = 0x1f;  // 序列化 id 掩码，
 请求编码的核心三行：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/codec/ExchangeCodec.java（encodeRequest 摘录）
-byte[] header = new byte[HEADER_LENGTH];
-Bytes.short2bytes(MAGIC, header);  // 魔数写入 [0..1]
-header[2] = (byte) (FLAG_REQUEST | serialization.getContentTypeId());  // 请求标志 + 序列化 id（低 5 位）
-if (req.isTwoWay()) header[2] |= FLAG_TWOWAY;  // twoway 按位或
-if (req.isEvent()) header[2] |= FLAG_EVENT;  // event 按位或
-Bytes.long2bytes(req.getId(), header, 4);  // request id
-Bytes.int2bytes(body.length, header, 12);  // body 长度
+protected void encodeRequest(Channel channel, ChannelBuffer buffer, Request req) throws IOException {
+    Serialization serialization = getSerialization(channel, req);
+    // header.
+    byte[] header = new byte[HEADER_LENGTH];
+    // set magic number.
+    Bytes.short2bytes(MAGIC, header);
+
+    // set request and serialization flag.
+    header[2] = (byte) (FLAG_REQUEST | serialization.getContentTypeId());
+
+    if (req.isTwoWay()) {
+        header[2] |= FLAG_TWOWAY;
+    }
+    if (req.isEvent()) {
+        header[2] |= FLAG_EVENT;
+    }
+
+    // set request id.
+    Bytes.long2bytes(req.getId(), header, 4);
+// ...
+    int len = bos.writtenBytes();
+    checkPayload(channel, req.getPayload(), len);
+    Bytes.int2bytes(len, header, 12);
+
+    // write
+    buffer.writerIndex(savedWriteIndex);
+    buffer.writeBytes(header); // write header.
+    buffer.writerIndex(savedWriteIndex + HEADER_LENGTH + len);
+}
 ```
 
 响应编码：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/codec/ExchangeCodec.java（encodeResponse 摘录）
-byte[] header = new byte[HEADER_LENGTH];
-Bytes.short2bytes(MAGIC, header);  // 魔数写入 [0..1]
-header[2] = serialization.getContentTypeId();  // 注意：响应没有 FLAG_REQUEST，序列化 id 同样在低 5 位
-if (res.isHeartbeat()) header[2] |= FLAG_EVENT;  // 心跳响应置 event 位
-header[3] = status;  // status，如 OK=20 / SERVICE_ERROR=70 / SERVER_ERROR=80
-Bytes.long2bytes(res.getId(), header, 4);  // 与请求相同的 request id
-Bytes.int2bytes(body.length, header, 12);  // [12..15] body 长度
+protected void encodeResponse(Channel channel, ChannelBuffer buffer, Response res) throws IOException {
+    int savedWriteIndex = buffer.writerIndex();
+    try {
+        Serialization serialization = getSerialization(channel, res);
+        // header.
+        byte[] header = new byte[HEADER_LENGTH];
+        // set magic number.
+        Bytes.short2bytes(MAGIC, header);
+        // set request and serialization flag.
+        header[2] = serialization.getContentTypeId();
+        if (res.isHeartbeat()) {
+            header[2] |= FLAG_EVENT;
+        }
+        // set response status.
+        byte status = res.getStatus();
+        header[3] = status;
+        // set request id.
+        Bytes.long2bytes(res.getId(), header, 4);
+// ...
+checkPayload(channel, len);
+Bytes.int2bytes(len, header, 12);
+// write
+buffer.writerIndex(savedWriteIndex);
+buffer.writeBytes(header); // write header.
+buffer.writerIndex(savedWriteIndex + HEADER_LENGTH + len);
 ```
 
 > [!WARNING]
@@ -76,7 +129,6 @@ Bytes.int2bytes(body.length, header, 12);  // [12..15] body 长度
 ### Protocol Version
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/Version.java
 public static final String DEFAULT_DUBBO_PROTOCOL_VERSION = "2.0.2";
 ```
 
@@ -85,10 +137,11 @@ public static final String DEFAULT_DUBBO_PROTOCOL_VERSION = "2.0.2";
 ### DubboCodec: Bridge from Exchange Layer to RPC Layer
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/.../codec/DubboCodec.java
-public class DubboCodec extends ExchangeCodec {  // ExchangeCodec 的子类
-    public static final String NAME = "dubbo";  // 协议名
-}
+public class DubboCodec extends ExchangeCodec {
+
+    public static final String NAME = "dubbo";
+    // ...
+    }
 ```
 
 `DubboCodec` 继承 `ExchangeCodec`（`DubboCodec.java`），复用 16 字节头的编解码，只覆写 body 的序列化/反序列化。网络层挂载的编解码器是 `DubboCountCodec`（负责拆包粘包并把解码计数带出来），它内部委托给 `DubboCodec`。
@@ -137,20 +190,20 @@ Dubbo 协议的 TCP 流没有分隔符，拆包完全依赖解码器的状态判
 一个常见的想当然是「`Codec2` 继承自老的 `Codec`」——不成立。二者是**平行的两个 `@SPI` 接口**：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../remoting/codec/Codec2.java
-@SPI
-public interface Codec2 {  // 独立 @SPI，不继承任何接口
+@SPI(scope = ExtensionScope.FRAMEWORK)
+public interface Codec2 {
+
+    @Adaptive({Constants.CODEC_KEY})
     void encode(Channel channel, ChannelBuffer buffer, Object message) throws IOException;
+
+    @Adaptive({Constants.CODEC_KEY})
     Object decode(Channel channel, ChannelBuffer buffer) throws IOException;
+
     enum DecodeResult {
-        NEED_MORE_INPUT,  // 数据不足，暂停读等待下次
-        SKIP_SOME_INPUT  // 跳过部分脏数据
+        NEED_MORE_INPUT,
+        SKIP_SOME_INPUT
     }
 }
-
-// dubbo-remoting/dubbo-remoting-api/.../remoting/codec/Codec.java
-@Deprecated  // 老 Codec 已废弃
-public interface Codec { ... }
 ```
 
 `Codec` 是遗留接口，已标 `@Deprecated`；现行体系全部基于 `Codec2`。
@@ -199,9 +252,9 @@ dubbo=org.apache.dubbo.rpc.protocol.dubbo.DubboCountCodec
 传输层只认识字节，把字节变成「可回复的消息」的是 `ExchangeHandler`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/ExchangeHandler.java
 public interface ExchangeHandler extends ChannelHandler, TelnetHandler {
-  // 核心方法：收到 twoway 请求后由实现方产出响应对象，框架负责编码回写
+
+// ...
     CompletableFuture<Object> reply(ExchangeChannel channel, Object request) throws RemotingException;
 }
 ```
@@ -211,19 +264,36 @@ public interface ExchangeHandler extends ChannelHandler, TelnetHandler {
 ### HeaderExchangeHandler Dispatch
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/support/HeaderExchangeHandler.java
-public class HeaderExchangeHandler implements ChannelHandlerDelegate {
-  // 收到 Response（客户端侧）：交给 DefaultFuture 完成对应的 future
-
-    DefaultFuture.received(channel, response);
-
-  // 收到 twoway Request（服务端侧）：调 handler.reply() 并回写
-
-    CompletableFuture<Object> future = handler.reply(channel, request);
-    future.whenComplete((result, t) -> {
-        Response res = new Response(request.getId());
-  // ... 组装响应并 channel.send(res)
-    });
+public void received(Channel channel, Object message) throws RemotingException {
+    final ExchangeChannel exchangeChannel = HeaderExchangeChannel.getOrAddChannel(channel);
+    if (message instanceof Request) {
+        // handle request.
+        Request request = (Request) message;
+        if (request.isEvent()) {
+            handlerEvent(channel, request);
+        } else {
+            if (request.isTwoWay()) {
+                handleRequest(exchangeChannel, request);
+            } else {
+                handler.received(exchangeChannel, request.getData());
+            }
+        }
+    } else if (message instanceof Response) {
+        handleResponse(channel, (Response) message);
+    } else if (message instanceof String) {
+        if (isClientSide(channel)) {
+            Exception e = new Exception("Dubbo client can not supported string message: " + message
+                    + " in channel: " + channel + ", url: " + channel.getUrl());
+            logger.error(TRANSPORT_UNSUPPORTED_MESSAGE, "", "", e.getMessage(), e);
+        } else {
+            String echo = handler.telnet(channel, (String) message);
+            if (StringUtils.isNotEmpty(echo)) {
+                channel.send(echo);
+            }
+        }
+    } else {
+        handler.received(exchangeChannel, message);
+    }
 }
 ```
 
@@ -232,9 +302,9 @@ public class HeaderExchangeHandler implements ChannelHandlerDelegate {
 ### DefaultFuture: Mapping Table from id to future
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/support/DefaultFuture.java
-private static final Map<Long, Channel> CHANNELS = new ConcurrentHashMap<>();  // request id -> channel
-private static final Map<Long, DefaultFuture> FUTURES = new ConcurrentHashMap<>(); // request id -> future
+private static final Map<Long, Channel> CHANNELS = new ConcurrentHashMap<>();
+    // ...
+private static final Map<Long, DefaultFuture> FUTURES = new ConcurrentHashMap<>();
 ```
 
 两张静态表构成了 Dubbo 的请求-响应映射：发请求时以全局自增 id 建 `DefaultFuture` 入表，收到响应按 id 出表并 `complete`。这也是单连接多路复用不会串包的保证——id 全局唯一，表按 id 索引。
@@ -248,23 +318,22 @@ private static final Map<Long, DefaultFuture> FUTURES = new ConcurrentHashMap<>(
 ### 3.3.6 Actual Implementation: HashedWheelTimer + Single Future Single Timeout
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../exchange/support/DefaultFuture.java
-private static final HashedWheelTimer TIMEOUT_TIMER = new HashedWheelTimer(
-    new NamedThreadFactory("dubbo-future-timeout", true),  // 守护线程
-    30, TimeUnit.MILLISECONDS);  // tick 间隔 30ms
-
-// 每个 future 创建时挂一个独立 timeout
-timeoutCheckTask = new TimeoutCheckTask(id);
-timeout = TIMEOUT_TIMER.newTimeout(timeoutCheckTask, future.getTimeout(), TimeUnit.MILLISECONDS);
+private static final GlobalResourceInitializer<Timer> TIME_OUT_TIMER = new GlobalResourceInitializer<>(
+        () -> new HashedWheelTimer(new NamedThreadFactory("dubbo-future-timeout", true), 30, TimeUnit.MILLISECONDS),
+        DefaultFuture::destroy);
+// ...
+private static void timeoutCheck(DefaultFuture future) {
+    TimeoutCheckTask task = new TimeoutCheckTask(future.getId());
+    future.timeoutCheckTask = TIME_OUT_TIMER.get().newTimeout(task, future.getTimeout(), TimeUnit.MILLISECONDS);
+}
 ```
 
-每个 `DefaultFuture` 创建时独立注册一个 `newTimeout(task, future.getTimeout(), MILLISECONDS)`，超时检查任务 `TimeoutCheckTask` 在 ：触发后把 future 从 `FUTURES`/`CHANNELS` 移除，标记 `TIMEOUT` 并唤醒等待线程。30ms 是时间轮的 **tick 精度**（到期检查的分辨率），不是「扫描周期」——时间轮按到期时间哈希到槽位，不存在全表遍历。这是 O(1) 的定时器模型，与「扫描全部 future」的 O(n) 模型是两回事。
+每个 `DefaultFuture` 创建时独立注册一个 `newTimeout(task, future.getTimeout(), MILLISECONDS)`（`newFuture` → `timeoutCheck`），超时任务 `TimeoutCheckTask` 到期后把 future 从 `FUTURES`/`CHANNELS` 移除、标记 `TIMEOUT` 并唤醒等待线程。`TIME_OUT_TIMER` 用 `GlobalResourceInitializer` 惰性持有，`destroy()` 里 `TIME_OUT_TIMER.remove(Timer::stop)` 才真正停轮。30ms 是时间轮的 **tick 精度**（到期槽位的分辨率），不是「扫描周期」——时间轮按到期时间哈希到槽位，不存在全表遍历。这是 O(1) 的定时器模型，与「扫描全部 future」的 O(n) 模型是两回事。
 
 ### Default Timeout Value
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/constants/CommonConstants.java
-int DEFAULT_TIMEOUT = 1000;  // 默认方法调用超时 1000ms
+int DEFAULT_TIMEOUT = 1000;
 ```
 
 即未配置 `timeout` 时，一次调用 1 秒即超时。超时后客户端 future 标记失败，但服务端可能仍在执行——这就是 Dubbo 经典的「超时后 provider 仍在跑」问题，与协议无关，是异步映射模型的固有语义。
@@ -321,14 +390,27 @@ injvm=org.apache.dubbo.rpc.protocol.injvm.InjvmProtocol
 `org.apache.dubbo.rpc.Protocol` 是框架与具体协议实现之间的 SPI 边界，两个核心方法都是 `@Adaptive`，由 adaptive 扩展按 URL 的 `protocol` 参数分发：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/Protocol.java
 @SPI(value = "dubbo", scope = ExtensionScope.FRAMEWORK)
 public interface Protocol {
-    int getDefaultPort();  // 未配端口时由实现提供（dubbo=20880, tri=50051）
-    @Adaptive <T> Exporter<T> export(Invoker<T> invoker);  // 服务端暴露
-    @Adaptive <T> Invoker<T> refer(Class<T> type, URL url);  // 消费端引用
-    void destroy();  // 销毁全部 export/refer
-    default List<ProtocolServer> getServers() { return Collections.emptyList(); } // 3.3 新增
+
+// ...
+    int getDefaultPort();
+
+// ...
+    @Adaptive
+    <T> Exporter<T> export(Invoker<T> invoker) throws RpcException;
+
+// ...
+    @Adaptive
+    <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException;
+
+// ...
+    void destroy();
+
+// ...
+    default List<ProtocolServer> getServers() {
+        return Collections.emptyList();
+    }
 }
 ```
 
@@ -358,17 +440,17 @@ qos=org.apache.dubbo.qos.protocol.QosProtocolWrapper      # ← 仅当 dubbo-qos
 包裹顺序由 `org.apache.dubbo.common.extension.support.WrapperComparator` 决定，机制在 `ExtensionLoader.createExtension` 里：
 
 ```java
-// dubbo-common/.../common/extension/ExtensionLoader.java
 List<Class<?>> wrapperClassesList = new ArrayList<>();
 if (cachedWrapperClasses != null) {
     wrapperClassesList.addAll(cachedWrapperClasses);
-    wrapperClassesList.sort(WrapperComparator.COMPARATOR);  // 按 order 升序
-    Collections.reverse(wrapperClassesList);  // 翻转为降序
+    wrapperClassesList.sort(WrapperComparator.COMPARATOR);
+    Collections.reverse(wrapperClassesList);
 }
+
 if (CollectionUtils.isNotEmpty(wrapperClassesList)) {
     for (Class<?> wrapperClass : wrapperClassesList) {
-        ...
-        instance = (T) wrapperClass.getConstructor(type).newInstance(instance);  // 依次包裹
+                    // ...
+            instance = (T) wrapperClass.getConstructor(type).newInstance(instance);
 ```
 
 `WrapperComparator.parseOrder`（`dubbo-common/.../extension/support/WrapperComparator.java`）先读 `@Activate(order=...)`，其次读 `@Wrapper(order=...)`，都没有则 order 为 0。
@@ -387,17 +469,8 @@ if (CollectionUtils.isNotEmpty(wrapperClassesList)) {
 | `QosProtocolWrapper` | 200 | 内层 | QoS 协议入口（`dubbo-plugin/dubbo-qos`，仅当该模块在 classpath） |
 
 ```java
-// dubbo-cluster/.../cluster/filter/ProtocolFilterWrapper.java
-@Activate(order = 100)  // 中层：负责构建 Filter 链
-public class ProtocolFilterWrapper implements Protocol { ... }
-
-// dubbo-rpc/.../rpc/protocol/ProtocolListenerWrapper.java
-@Activate(order = 200)  // 内层：包裹 Exporter/Invoker 监听器
-public class ProtocolListenerWrapper implements Protocol { ... }
-
-// dubbo-rpc/.../rpc/protocol/InvokerCountWrapper.java
-@Activate(order = Integer.MIN_VALUE + 1000)  // 最外层
-public class InvokerCountWrapper implements Protocol { ... }
+@Activate(order = 100)
+public class ProtocolFilterWrapper implements Protocol {
 ```
 
 > [!NOTE]
@@ -415,25 +488,60 @@ public class InvokerCountWrapper implements Protocol { ... }
 `ProtocolFilterWrapper` 不再自己排序 Filter，而是委托给 3.3 新增的 `FilterChainBuilder` SPI：
 
 ```java
-// dubbo-cluster/.../cluster/filter/ProtocolFilterWrapper.java
-public <T> Exporter<T> export(Invoker<T> invoker) {
-    if (UrlUtils.isRegistry(invoker.getUrl())) return protocol.export(invoker);
+public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
+    if (UrlUtils.isRegistry(invoker.getUrl())) {
+        return protocol.export(invoker);
+    }
     FilterChainBuilder builder = getFilterChainBuilder(invoker.getUrl());
     return protocol.export(builder.buildInvokerChain(invoker, SERVICE_FILTER_KEY, CommonConstants.PROVIDER));
 }
-public <T> Invoker<T> refer(Class<T> type, URL url) {
-    if (UrlUtils.isRegistry(url)) return protocol.refer(type, url);
+// ...
+public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
+    if (UrlUtils.isRegistry(url)) {
+        return protocol.refer(type, url);
+    }
     FilterChainBuilder builder = getFilterChainBuilder(url);
     return builder.buildInvokerChain(protocol.refer(type, url), REFERENCE_FILTER_KEY, CommonConstants.CONSUMER);
 }
 ```
 
-`DefaultFilterChainBuilder.buildInvokerChain` 决定 Filter 集合的核心只有一行：
+`DefaultFilterChainBuilder.buildInvokerChain` 全貌如下：三个分支只差「从哪个 `ExtensionDirector` 取 Filter、要不要 `sortingAndDeduplication`」，之后统一逆序包链。
 
 ```java
-// dubbo-cluster/.../cluster/filter/DefaultFilterChainBuilder.java
-List<Filter> filters = ScopeModelUtil.getExtensionLoader(Filter.class, moduleModels.get(0))
-        .getActivateExtension(url, key, group);  // key=service.filter / reference.filter, group=provider / consumer
+public <T> Invoker<T> buildInvokerChain(final Invoker<T> originalInvoker, String key, String group) {
+    Invoker<T> last = originalInvoker;
+    URL url = originalInvoker.getUrl();
+    List<ModuleModel> moduleModels = getModuleModelsFromUrl(url);
+    List<Filter> filters;
+    if (moduleModels != null && moduleModels.size() == 1) {
+        filters = ScopeModelUtil.getExtensionLoader(Filter.class, moduleModels.get(0))
+                .getActivateExtension(url, key, group);
+    } else if (moduleModels != null && moduleModels.size() > 1) {
+        filters = new ArrayList<>();
+        List<ExtensionDirector> directors = new ArrayList<>();
+        for (ModuleModel moduleModel : moduleModels) {
+            List<Filter> tempFilters = ScopeModelUtil.getExtensionLoader(Filter.class, moduleModel)
+                    .getActivateExtension(url, key, group);
+            filters.addAll(tempFilters);
+            directors.add(moduleModel.getExtensionDirector());
+        }
+        filters = sortingAndDeduplication(filters, directors);
+
+    } else {
+        filters = ScopeModelUtil.getExtensionLoader(Filter.class, null).getActivateExtension(url, key, group);
+    }
+
+    if (!CollectionUtils.isEmpty(filters)) {
+        for (int i = filters.size() - 1; i >= 0; i--) {
+            final Filter filter = filters.get(i);
+            final Invoker<T> next = last;
+            last = new CopyOfFilterChainNode<>(originalInvoker, next, filter);
+        }
+        return new CallbackRegistrationInvoker<>(last, filters);
+    }
+
+    return last;
+}
 ```
 
 `getActivateExtension(url, key, group)` 的过滤与排序规则：
@@ -451,9 +559,8 @@ List<Filter> filters = ScopeModelUtil.getExtensionLoader(Filter.class, moduleMod
 消费端超时由 `DefaultFuture` 的 `TimeoutCheckTask` 触发（见上文 Time-Wheel Timer 一节），与服务端是否完成无关。服务端侧另有 `TimeoutFilter`（`@Activate(group = PROVIDER)`），职责与消费端不同：
 
 ```java
-// dubbo-rpc/.../filter/TimeoutFilter.java
 @Activate(group = CommonConstants.PROVIDER)
-public class TimeoutFilter implements Filter { ... }
+public class TimeoutFilter implements Filter, Filter.Listener {
 ```
 
 `TimeoutFilter` 在 `reply` 完成后比对「服务端实际处理耗时」与 URL 的 `timeout`，若超时仅打 `warn` 日志（业务仍正常返回），**不会中断或回滚调用**——它只是可观测/告警探针，不是超时的执行者。真正的「调用超时」语义完全落在 `DefaultFuture` 的异步映射模型上：消费端 future 标记失败后服务端可能仍在跑。排查「超时但 provider 还在执行」应看消费端 `timeout` 与 `DefaultFuture`，而非 `TimeoutFilter`。
@@ -465,26 +572,29 @@ public class TimeoutFilter implements Filter { ... }
 服务端暴露时 `openServer` 做了地址级复用：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboProtocol.java
 private void openServer(URL url) {
-    String key = url.getAddress();  // host:port
-    if (url.getParameter(IS_SERVER_KEY, true)) {
+    checkDestroyed();
+    // find server.
+    String key = url.getAddress();
+    // client can export a service which only for server to invoke
+    boolean isServer = url.getParameter(IS_SERVER_KEY, true);
+
+    if (isServer) {
         ProtocolServer server = serverMap.get(key);
         if (server == null) {
             synchronized (this) {
-                if (serverMap.get(key) == null) {
-                    serverMap.put(key, createServer(url));  // 同一 address 只建一个 ExchangeServer
+                server = serverMap.get(key);
+                if (server == null) {
+                    serverMap.put(key, createServer(url));
                     return;
                 }
             }
         }
-        server.reset(url);  // 已存在则 reset（配合 override 动态配置）
+
+        // server supports reset, use together with override
+        server.reset(url);
     }
 }
-
-// createServer 关键两行
-url = url.addParameter(CODEC_KEY, DubboCodec.NAME); // 绑定 DubboCodec
-ExchangeServer server = Exchangers.bind(url, requestHandler);
 ```
 
 即：不论多少个 `dubbo://` 服务暴露在同一 `host:port`，`serverMap` 只保留**一个** `ExchangeServer`，每个服务仅新增一条 `exporterMap` 记录——这是「单端口跑多个 Dubbo 服务」的实现基础。
@@ -492,21 +602,18 @@ ExchangeServer server = Exchangers.bind(url, requestHandler);
 请求到达后的分发由构造时创建的 `ExchangeHandlerAdapter requestHandler` 完成，它实现了 `ExchangeHandler.reply`：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboProtocol.java
-private final ExchangeHandler requestHandler = new ExchangeHandlerAdapter(frameworkModel) {
-    public CompletableFuture<Object> reply(ExchangeChannel channel, Object message) {
-        Invocation inv = (Invocation) message;
-        Invoker<?> invoker = inv.getInvoker() == null ? getInvoker(channel, inv) : inv.getInvoker();
-        ...
-        Result result = invoker.invoke(inv);  // 进入 Filter 链 → 业务实现
-        return result.thenApply(Function.identity());
-    }
-};
+requestHandler = new ExchangeHandlerAdapter(frameworkModel) {
 
-// getInvoker
-String serviceKey = serviceKey(port, path, version, group);  // port 取自 channel 本地地址；path/version/group 取自 attachment
-DubboExporter<?> exporter = (DubboExporter<?>) exporterMap.get(serviceKey);
-return exporter.getInvoker();
+    @Override
+    public CompletableFuture<Object> reply(ExchangeChannel channel, Object message) throws RemotingException {
+// ...
+Invocation inv = (Invocation) message;
+Invoker<?> invoker = inv.getInvoker() == null ? getInvoker(channel, inv) : inv.getInvoker();
+// ...
+    RpcContext.getServiceContext().setRemoteAddress(channel.getRemoteAddress());
+    Result result = invoker.invoke(inv);
+    return result.thenApply(Function.identity());
+}
 ```
 
 `port` 取自 `channel.getLocalAddress().getPort()`，`path/version/group` 取自 `Invocation` attachment，拼出 `serviceKey` 后在 `exporterMap` 取到 `Invoker`——这正是 16 字节头里 request id 之外的、定位「这次请求属于哪个服务」的服务端依据。`requestHandler` 被传给 `Exchangers.bind`，最终由 `HeaderExchangeHandler`（`dubbo-remoting-api`）按消息类型分派：twoway `Request` 进 `reply()` 回写响应，非 `Invocation` 消息（如事件）走父类逻辑。客户端建连在 `initClient` 里 `Exchangers.connect(url, requestHandler)`，且 `lazy-connect` 时换成 `LazyConnectExchangeClient`。
@@ -518,36 +625,58 @@ return exporter.getInvoker();
 Dubbo 协议的一个关键设计决策是**反序列化不在 I/O 线程里做**。服务端收到请求包时，`DubboCodec.decodeBody` 只把 body 的字节流包成 `DecodeableRpcInvocation` 对象，**不立即反序列化**：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboCodec.java
-DecodeableRpcInvocation inv;
-if (isDecodeDataInIoThread(channel)) {
-    if (customByteAccessor != null) {
-        inv = customByteAccessor.getRpcInvocation(channel, req, new UnsafeByteArrayInputStream(readMessageData(is)), proto);
-    } else {
-        inv = new DecodeableRpcInvocation(frameworkModel, channel, req,
-                new UnsafeByteArrayInputStream(readMessageData(is)), proto);
+        DecodeableRpcInvocation inv;
+        if (isDecodeDataInIoThread(channel)) {
+            if (customByteAccessor != null) {
+                inv = customByteAccessor.getRpcInvocation(
+                        channel, req, new UnsafeByteArrayInputStream(readMessageData(is)), proto);
+            } else {
+                inv = new DecodeableRpcInvocation(
+                        frameworkModel,
+                        channel,
+                        req,
+                        new UnsafeByteArrayInputStream(readMessageData(is)),
+                        proto);
+            }
+            inv.decode();
+        } else {
+            if (customByteAccessor != null) {
+                inv = customByteAccessor.getRpcInvocation(
+                        channel, req, new UnsafeByteArrayInputStream(readMessageData(is)), proto);
+            } else {
+                inv = new DecodeableRpcInvocation(
+                        frameworkModel,
+                        channel,
+                        req,
+                        new UnsafeByteArrayInputStream(readMessageData(is)),
+                        proto);
+            }
+        }
+        data = inv;
     }
-    inv.decode();  // 仅在 I/O 线程解码模式下才立即解码
-} else {
-  // ... 只构造，不解码
-}
-data = inv;
+    req.setData(data);
+} catch (Throwable t) {
+    if (log.isWarnEnabled()) {
+        log.warn(PROTOCOL_FAILED_DECODE, "", "", "Decode request failed: " + t.getMessage(), t);
+    }
 ```
 
 真正的解码时机由 `DecodeHandler` 决定——它在消息进入业务线程池**之后**才触发：
 
 ```java
-// dubbo-remoting/.../remoting/transport/DecodeHandler.java
 public void received(Channel channel, Object message) throws RemotingException {
     if (message instanceof Decodeable) {
-        decode(message);  // 触发 Decodeable.decode()
+        decode(message);
     }
+
     if (message instanceof Request) {
         decode(((Request) message).getData());
     }
+
     if (message instanceof Response) {
         decode(((Response) message).getResult());
     }
+
     handler.received(channel, message);
 }
 ```
@@ -555,13 +684,14 @@ public void received(Channel channel, Object message) throws RemotingException {
 `DecodeableRpcInvocation.decode()`带幂等保护（`hasDecoded` 标志），且解码失败**不抛异常**，而是把错误塞进 Request：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DecodeableRpcInvocation.java
 public void decode() throws Exception {
     if (!hasDecoded && channel != null && inputStream != null) {
         try {
             decode(channel, inputStream);
         } catch (Throwable e) {
-            log.warn(PROTOCOL_FAILED_DECODE, "", "", "Decode rpc invocation failed: " + e.getMessage(), e);
+            // ...
+                log.warn(PROTOCOL_FAILED_DECODE, "", "", "Decode rpc invocation failed: " + e.getMessage(), e);
+                    // ...
             request.setBroken(true);
             request.setData(e);
         } finally {
@@ -581,19 +711,18 @@ public void decode() throws Exception {
 服务端导出时 `DubboProtocol.export` 造的是 `DubboExporter`，它继承 `AbstractExporter`：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboProtocol.java（export 摘录）
 String key = serviceKey(url);
 DubboExporter<T> exporter = new DubboExporter<>(invoker, key, exporterMap);
-...
+        // ...
 openServer(url);
 optimizeSerialization(url);
+
 return exporter;
 ```
 
 注意 `exporterMap.put(key, this)` 是在 **`DubboExporter` 的构造器里**做的（`DubboExporter.java`），不是 `export` 方法里——所以 `DubboExporter` 一被构造就已经在 `exporterMap` 中注册了。`DubboExporter` 的另一职责是 `afterUnExport()` 时把自己摘掉：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboExporter.java
 @Override
 public void afterUnExport() {
     exporterMap.remove(key, this);
@@ -605,34 +734,62 @@ public void afterUnExport() {
 消费端引用时 `DubboProtocol.refer` 造的是 `DubboInvoker`，真正的发请求在 `doInvoke`：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboInvoker.java（doInvoke 摘录）
-List<? extends ExchangeClient> exchangeClients = clientsProvider.getClients();
-if (exchangeClients.size() == 1) {
-    currentClient = exchangeClients.get(0);
-} else {
-    currentClient = exchangeClients.get(index.getAndIncrement() % exchangeClients.size());  // 轮询
-}
-int timeout = RpcUtils.calculateTimeout(getUrl(), invocation, methodName, DEFAULT_TIMEOUT);
-if (timeout <= 0) {  // 超时时间已耗尽，直接终止
-    return AsyncRpcResult.newDefaultAsyncResult(
-            new RpcException(RpcException.TIMEOUT_TERMINATE, "No time left for making the following call: ..."), invocation);
-}
-invocation.setAttachment(TIMEOUT_KEY, String.valueOf(timeout));
-Request request = new Request();
-request.setData(inv);
-request.setVersion(Version.getProtocolVersion());
-if (isOneway) {
-    boolean isSent = getUrl().getMethodParameter(methodName, Constants.SENT_KEY, false);
-    request.setTwoWay(false);
-    currentClient.send(request, isSent);
-    return AsyncRpcResult.newDefaultAsyncResult(invocation);
-} else {
-    request.setTwoWay(true);
-    ExecutorService executor = getCallbackExecutor(getUrl(), inv);
-    CompletableFuture<AppResponse> appResponseFuture =
-            currentClient.request(request, timeout, executor).thenApply(AppResponse.class::cast);
-    ...
-}
+protected Result doInvoke(final Invocation invocation) throws Throwable {
+    RpcInvocation inv = (RpcInvocation) invocation;
+    final String methodName = RpcUtils.getMethodName(invocation);
+    inv.setAttachment(PATH_KEY, getUrl().getPath());
+    inv.setAttachment(VERSION_KEY, version);
+
+    ExchangeClient currentClient;
+    List<? extends ExchangeClient> exchangeClients = clientsProvider.getClients();
+    if (exchangeClients.size() == 1) {
+        currentClient = exchangeClients.get(0);
+    } else {
+        currentClient = exchangeClients.get(index.getAndIncrement() % exchangeClients.size());
+    }
+    RpcContext.getServiceContext().setLocalAddress(currentClient.getLocalAddress());
+    try {
+        boolean isOneway = RpcUtils.isOneway(getUrl(), invocation);
+
+        int timeout = RpcUtils.calculateTimeout(getUrl(), invocation, methodName, DEFAULT_TIMEOUT);
+        if (timeout <= 0) {
+            return AsyncRpcResult.newDefaultAsyncResult(
+                    new RpcException(
+                            RpcException.TIMEOUT_TERMINATE,
+                            "No time left for making the following call: " + invocation.getServiceName() + "."
+                                    + RpcUtils.getMethodName(invocation) + ", terminate directly."),
+                    invocation);
+        }
+
+        invocation.setAttachment(TIMEOUT_KEY, String.valueOf(timeout));
+
+        Integer payload = getUrl().getParameter(PAYLOAD, Integer.class);
+
+        Request request = new Request();
+        if (payload != null) {
+            request.setPayload(payload);
+        }
+        request.setData(inv);
+        request.setVersion(Version.getProtocolVersion());
+
+        if (isOneway) {
+            boolean isSent = getUrl().getMethodParameter(methodName, Constants.SENT_KEY, false);
+            request.setTwoWay(false);
+            currentClient.send(request, isSent);
+            return AsyncRpcResult.newDefaultAsyncResult(invocation);
+        } else {
+            request.setTwoWay(true);
+            ExecutorService executor = getCallbackExecutor(getUrl(), inv);
+            CompletableFuture<AppResponse> appResponseFuture =
+                    currentClient.request(request, timeout, executor).thenApply(AppResponse.class::cast);
+            // save for 2.6.x compatibility, for example, TraceFilter in Zipkin uses com.alibaba.xxx.FutureAdapter
+            if (setFutureWhenSync || ((RpcInvocation) invocation).getInvokeMode() != InvokeMode.SYNC) {
+                FutureContext.getContext().setCompatibleFuture(appResponseFuture);
+            }
+            AsyncRpcResult result = new AsyncRpcResult(appResponseFuture, inv);
+            result.setExecutor(executor);
+            return result;
+        }
 ```
 
 三点值得注意：
@@ -646,17 +803,23 @@ if (isOneway) {
 消费端连接的复用由 `DubboProtocol.getClients` 决定，核心是 `connections` 与 `shareconnections` 两个参数：
 
 ```java
-// dubbo-rpc/.../protocol/dubbo/DubboProtocol.java
 private ClientsProvider getClients(URL url) {
     int connections = url.getParameter(CONNECTIONS_KEY, 0);
+    // whether to share connection
+    // if not configured, connection is shared, otherwise, one connection for one service
     if (connections == 0) {
-  // 未配置 connections 时走共享连接；shareconnections 默认 "1"
+        /*
+         * The xml configuration should have a higher priority than properties.
+         */
         String shareConnectionsStr = StringUtils.isBlank(url.getParameter(SHARE_CONNECTIONS_KEY, (String) null))
-                ? ConfigurationUtils.getProperty(url.getOrDefaultApplicationModel(), SHARE_CONNECTIONS_KEY, DEFAULT_SHARE_CONNECTIONS)
+                ? ConfigurationUtils.getProperty(
+                        url.getOrDefaultApplicationModel(), SHARE_CONNECTIONS_KEY, DEFAULT_SHARE_CONNECTIONS)
                 : url.getParameter(SHARE_CONNECTIONS_KEY, (String) null);
         connections = Integer.parseInt(shareConnectionsStr);
+
         return getSharedClient(url, connections);
     }
+
     List<ExchangeClient> clients =
             IntStream.range(0, connections).mapToObj((i) -> initClient(url)).collect(Collectors.toList());
     return new ExclusiveClientsProvider(clients);

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="680" viewBox="0 0 940 680" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="680" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="680" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="680" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">序列化 · 一层 SPI，两条防线</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">hessian2 仍是默认；安全状态机默认 STRICT，白名单按类名逐条比对</text>
+  <g filter="url(#rough)"><rect x="60" y="112" width="400" height="92" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="112" width="4" height="92" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="260.0" y="147.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Serialization SPI</text>
+  <text x="260.0" y="164.25" font-size="10.5" fill="#7A7264" text-anchor="middle">主仓只有 wrapper 一行</text>
+  <text x="260.0" y="180.75" font-size="10.5" fill="#7A7264" text-anchor="middle">hessian2 / fastjson2 在各自模块</text>
+  <g filter="url(#rough)"><line x1="260" y1="206" x2="260" y2="240" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="255,233 265,233 260,240" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="242" width="400" height="92" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="242" width="4" height="92" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="260.0" y="286.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">MultipleSerialization</text>
+  <text x="260.0" y="302.5" font-size="10.5" fill="#7A7264" text-anchor="middle">多序列化协商：按 contentType 分流</text>
+  <g filter="url(#rough)"><line x1="260" y1="336" x2="260" y2="370" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="255,363 265,363 260,370" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="372" width="400" height="92" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="372" width="4" height="92" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="260.0" y="416.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">SerializeSecurityManager</text>
+  <text x="260.0" y="432.5" font-size="10.5" fill="#7A7264" text-anchor="middle">STRICT / WARN / DISABLE 三态，默认 STRICT</text>
+  <g filter="url(#rough)"><line x1="260" y1="466" x2="260" y2="500" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="255,493 265,493 260,500" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="502" width="400" height="92" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="502" width="4" height="92" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="260.0" y="537.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">类名校验</text>
+  <text x="260.0" y="554.25" font-size="10.5" fill="#7A7264" text-anchor="middle">allowlist / blockedlist 逐条类名</text>
+  <text x="260.0" y="570.75" font-size="10.5" fill="#7A7264" text-anchor="middle">不是包前缀</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="170" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="170" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">默认与优先级</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">远程默认 hessian2</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">URL 上 serialization 优先于全局配置</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">preferSerialization 为空时回落 serialization</text>
+  <text x="518" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">ID 常量表只剩数字，名字在 SPI 文件里</text>
+  <g filter="url(#rough)"><rect x="500" y="302" width="420" height="170" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="302" width="5" height="170" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="518" y="326" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">hessian2 的坑</text>
+  <text x="518" y="347" font-size="11.5" fill="#4A4640" text-anchor="start">hessian4 是依赖库版本，不是序列化名</text>
+  <text x="518" y="366" font-size="11.5" fill="#4A4640" text-anchor="start">allowNonSerializable 读 JVM 系统属性</text>
+  <text x="518" y="385" font-size="11.5" fill="#4A4640" text-anchor="start">URL 参数写它不生效</text>
+  <text x="518" y="404" font-size="11.5" fill="#4A4640" text-anchor="start">两侧开关都放行才允许非 Serializable</text>
+  <g filter="url(#rough)"><rect x="500" y="492" width="420" height="150" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="492" width="5" height="150" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="518" y="516" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">为什么要这层防线</text>
+  <text x="518" y="537" font-size="11.5" fill="#4A4640" text-anchor="start">CVE-2020-1948 之后默认收紧</text>
+  <text x="518" y="556" font-size="11.5" fill="#4A4640" text-anchor="start">导出接口的类型自动进白名单</text>
+  <text x="518" y="575" font-size="11.5" fill="#4A4640" text-anchor="start">还原类名时由框架接管 Class 解析</text>
+</svg>

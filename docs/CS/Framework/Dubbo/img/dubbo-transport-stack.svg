@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="660" viewBox="0 0 940 660" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="660" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="660" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="660" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">传输层 · 从 SPI 到一条连接</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">Transporter 只做「造 Server / Client」；真正的协议细节在 Codec 与 ChannelHandler</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="420" height="80" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="80" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="150.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Transporter SPI</text>
+  <text x="250.0" y="166.5" font-size="10.5" fill="#7A7264" text-anchor="middle">netty3 / netty4（netty 是别名）</text>
+  <g filter="url(#rough)"><line x1="250" y1="194" x2="250" y2="226" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,219 255,219 250,226" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="228" width="420" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="228" width="4" height="96" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="250.0" y="265.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Server / Client</text>
+  <text x="250.0" y="282.25" font-size="10.5" fill="#7A7264" text-anchor="middle">bind / connect 拿到 Channel</text>
+  <text x="250.0" y="298.75" font-size="10.5" fill="#7A7264" text-anchor="middle">构造与 doOpen 分离</text>
+  <g filter="url(#rough)"><line x1="250" y1="326" x2="250" y2="358" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,351 255,351 250,358" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="360" width="420" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="360" width="4" height="96" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="250.0" y="397.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Channel</text>
+  <text x="250.0" y="414.25" font-size="10.5" fill="#7A7264" text-anchor="middle">send / receive / close</text>
+  <text x="250.0" y="430.75" font-size="10.5" fill="#7A7264" text-anchor="middle">每个连接一个包装对象</text>
+  <g filter="url(#rough)"><line x1="250" y1="458" x2="250" y2="490" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,483 255,483 250,490" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="492" width="420" height="80" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="492" width="4" height="80" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="250.0" y="530.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ChannelHandler</text>
+  <text x="250.0" y="546.5" font-size="10.5" fill="#7A7264" text-anchor="middle">NettyServerHandler / NettyClientHandler</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="170" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="170" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">Pipeline 顺序</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">解码 → 业务 Handler → 编码</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">心跳与重连由定时任务兜底</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">getCloseTimeout：3.3.6 新增的优雅关闭窗口</text>
+  <g filter="url(#rough)"><rect x="500" y="302" width="420" height="180" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="302" width="5" height="180" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="518" y="326" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">3.x 新增扩展点</text>
+  <text x="518" y="347" font-size="11.5" fill="#4A4640" text-anchor="start">ChannelHandlers.wrap：统一装饰链</text>
+  <text x="518" y="366" font-size="11.5" fill="#4A4640" text-anchor="start">ConnectionManager：连接级管理</text>
+  <text x="518" y="385" font-size="11.5" fill="#4A4640" text-anchor="start">NettyPortUnificationTransporter：单端口多协议</text>
+  <text x="518" y="404" font-size="11.5" fill="#4A4640" text-anchor="start">Codec 自适应：按 URL 的 codec 参数选</text>
+  <g filter="url(#rough)"><rect x="500" y="502" width="420" height="128" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="502" width="5" height="128" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="518" y="526" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">重连</text>
+  <text x="518" y="547" font-size="11.5" fill="#4A4640" text-anchor="start">ReconnectTimerTask 周期性检查</text>
+  <text x="518" y="566" font-size="11.5" fill="#4A4640" text-anchor="start">懒连接：首次调用才建连</text>
+</svg>

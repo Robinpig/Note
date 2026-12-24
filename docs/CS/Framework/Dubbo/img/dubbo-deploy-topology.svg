@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="672" viewBox="0 0 940 672" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="672" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="672" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="672" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">部署拓扑 · 两个进程，一条共用旁路</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">调用只发生在 Consumer 与 Provider 之间；注册中心、元数据中心、配置中心是双方共用的旁路，谁也不转发调用</text>
+  <g filter="url(#rough)"><rect x="40" y="92" width="260" height="108" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="92" width="4" height="108" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="170.0" y="136.7" font-size="13" fill="#33302B" font-weight="bold" text-anchor="middle">注册中心</text>
+  <text x="170.0" y="152.5" font-size="9.8" fill="#7A7264" text-anchor="middle">实例列表 /services/&lt;app&gt;</text>
+  <text x="170.0" y="168.29999999999998" font-size="9.8" fill="#7A7264" text-anchor="middle">接口→应用 /dubbo/mapping/&lt;iface&gt;</text>
+  <g filter="url(#rough)"><rect x="340" y="92" width="260" height="108" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="340" y="92" width="4" height="108" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="470.0" y="136.7" font-size="13" fill="#33302B" font-weight="bold" text-anchor="middle">元数据中心</text>
+  <text x="470.0" y="152.5" font-size="9.8" fill="#7A7264" text-anchor="middle">接口定义、方法签名、revision</text>
+  <text x="470.0" y="168.29999999999998" font-size="9.8" fill="#7A7264" text-anchor="middle">按应用聚合后上报</text>
+  <g filter="url(#rough)"><rect x="640" y="92" width="260" height="108" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="640" y="92" width="4" height="108" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="770.0" y="136.7" font-size="13" fill="#33302B" font-weight="bold" text-anchor="middle">配置中心</text>
+  <text x="770.0" y="152.5" font-size="9.8" fill="#7A7264" text-anchor="middle">全局与应用配置</text>
+  <text x="770.0" y="168.29999999999998" font-size="9.8" fill="#7A7264" text-anchor="middle">条件 / 标签 / Mesh 规则，监听热更新</text>
+  <text x="470" y="232" font-size="10.5" fill="#7A7264" text-anchor="middle">共用旁路：一个进程往哪写、读什么，按平面分工</text>
+  <g filter="url(#rough)"><line x1="80" y1="250" x2="860" y2="250" stroke="#7A7264" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <g filter="url(#rough)"><line x1="175" y1="296" x2="175" y2="254" stroke="#6A5ACD" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="169,260 181,260 175,252" fill="#6A5ACD" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="765" y1="296" x2="765" y2="254" stroke="#6A5ACD" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="759,260 771,260 765,252" fill="#6A5ACD" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="300" width="260" height="168" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="300" width="4" height="168" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="170.0" y="374.7" font-size="13" fill="#33302B" font-weight="bold" text-anchor="middle">Consumer 进程</text>
+  <text x="170.0" y="390.5" font-size="9.8" fill="#7A7264" text-anchor="middle">Proxy → Cluster（选址三件套）</text>
+  <text x="170.0" y="406.3" font-size="9.8" fill="#7A7264" text-anchor="middle">→ Protocol → Exchange → Transport</text>
+  <g filter="url(#rough)"><rect x="640" y="300" width="260" height="168" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="640" y="300" width="4" height="168" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="770.0" y="374.7" font-size="13" fill="#33302B" font-weight="bold" text-anchor="middle">Provider 进程</text>
+  <text x="770.0" y="390.5" font-size="9.8" fill="#7A7264" text-anchor="middle">Transport → Codec → Exchange</text>
+  <text x="770.0" y="406.3" font-size="9.8" fill="#7A7264" text-anchor="middle">→ Protocol → Filter 链 → 代理 → 实现类</text>
+  <g filter="url(#rough)"><line x1="302" y1="385" x2="638" y2="385" stroke="#B5432E" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="631,380 631,390 638,385" fill="#B5432E" stroke="none"/></g>
+  <text x="470" y="372" font-size="11" fill="#7A7264" text-anchor="middle">tri / dubbo：长连接 + 请求-响应</text>
+  <g filter="url(#rough)"><rect x="30" y="500" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="500" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="528" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="550" font-size="11.5" fill="#4A4640" text-anchor="start">读法：上排三个平面由两个进程共用（虚线旁路），左右两个进程之间只有一条实线——调用不绕任何中心。</text>
+  <text x="52" y="572" font-size="11.5" fill="#4A4640" text-anchor="start">边界：注册中心存应用实例与接口→应用映射，接口定义在元数据中心，规则与开关在配置中心，三者不要混写。</text>
+  <text x="52" y="594" font-size="11.5" fill="#4A4640" text-anchor="start">打假：Monitor 已不是部署必备节点，指标走 Micrometer / OTel 导出；「十层 = 十个模块」也不成立。</text>
+</svg>

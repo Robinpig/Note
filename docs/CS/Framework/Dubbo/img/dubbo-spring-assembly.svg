@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="1000" height="560" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="1000" height="560" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="1000" height="560" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Spring 装配面 · 四条入口，一个 ModuleModel</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">Spring 只负责“翻译成 Bean 定义 / 搬属性”，导出与引用都在 deployer 里；颜色区分入口类型</text>
+  <g filter="url(#rough)"><rect x="30" y="108" width="300" height="74" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="108" width="5" height="74" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="50" y="136" font-size="13.5" fill="#33302B" text-anchor="start" font-weight="bold">注解入口</text>
+  <text x="50" y="158" font-size="10.5" fill="#7A7264" text-anchor="start">@EnableDubbo → DubboComponentScanRegistrar</text>
+  <g filter="url(#rough)"><rect x="30" y="196" width="300" height="74" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="196" width="5" height="74" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="50" y="224" font-size="13.5" fill="#33302B" text-anchor="start" font-weight="bold">XML 入口</text>
+  <text x="50" y="246" font-size="10.5" fill="#7A7264" text-anchor="start">&lt;dubbo:service&gt; / &lt;dubbo:reference&gt;</text>
+  <g filter="url(#rough)"><rect x="30" y="284" width="300" height="74" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="284" width="5" height="74" rx="2" fill="#8C4A5B" stroke="none"/></g>
+  <text x="50" y="312" font-size="13.5" fill="#33302B" text-anchor="start" font-weight="bold">属性入口</text>
+  <text x="50" y="334" font-size="10.5" fill="#7A7264" text-anchor="start">dubbo.application.name / dubbo.registries.zk1.*</text>
+  <g filter="url(#rough)"><rect x="30" y="372" width="300" height="74" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="372" width="5" height="74" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="50" y="400" font-size="13.5" fill="#33302B" text-anchor="start" font-weight="bold">纯 API 入口</text>
+  <text x="50" y="422" font-size="10.5" fill="#7A7264" text-anchor="start">new ServiceConfig&lt;&gt;() + DubboBootstrap</text>
+  <g filter="url(#rough)"><rect x="370" y="118" width="290" height="96" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="370" y="118" width="5" height="96" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="390" y="148" font-size="13" fill="#33302B" text-anchor="start" font-weight="bold">BeanDefinition 层</text>
+  <text x="390" y="170" font-size="10.5" fill="#7A7264" text-anchor="start">ServiceBean / ReferenceBean</text>
+  <text x="390" y="190" font-size="10.5" fill="#7A7264" text-anchor="start">bean 名：ServiceBean:接口:version:group</text>
+  <g filter="url(#rough)"><rect x="370" y="300" width="290" height="96" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="370" y="300" width="5" height="96" rx="2" fill="#8C4A5B" stroke="none"/></g>
+  <text x="390" y="330" font-size="13" fill="#33302B" text-anchor="start" font-weight="bold">ModelEnvironment</text>
+  <text x="390" y="352" font-size="10.5" fill="#7A7264" text-anchor="start">filterDubboProperties 搬入 dubbo.* 快照</text>
+  <text x="390" y="372" font-size="10.5" fill="#7A7264" text-anchor="start">再由 ConfigManager 转成配置对象</text>
+  <g filter="url(#rough)"><line x1="330" y1="145" x2="368" y2="145" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="361,140 361,150 368,145" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="330" y1="233" x2="368" y2="233" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="361,228 361,238 368,233" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="330" y1="233" x2="368" y2="233" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="361,228 361,238 368,233" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="330" y1="321" x2="368" y2="321" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="361,316 361,326 368,321" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="700" y="110" width="270" height="300" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="700" y="110" width="5" height="300" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="720" y="140" font-size="14" fill="#33302B" text-anchor="start" font-weight="bold">ModuleModel</text>
+  <text x="720" y="164" font-size="10" fill="#7A7264" text-anchor="start">（一个 Spring 容器绑一个）</text>
+  <g filter="url(#rough)"><rect x="722" y="182" width="226" height="84" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <text x="738" y="206" font-size="12" fill="#33302B" text-anchor="start" font-weight="bold">ConfigManager</text>
+  <text x="738" y="226" font-size="9.5" fill="#7A7264" text-anchor="start">application 级 / module 级各一个</text>
+  <text x="738" y="244" font-size="9.5" fill="#7A7264" text-anchor="start">先 9 类应用配置，再 3 类模块配置</text>
+  <g filter="url(#rough)"><rect x="722" y="280" width="226" height="96" rx="8" fill="#FBF7EE" stroke="#D8C9AE" stroke-width="1.5"/></g>
+  <text x="738" y="304" font-size="12" fill="#33302B" text-anchor="start" font-weight="bold">DefaultModuleDeployer</text>
+  <text x="738" y="324" font-size="9.5" fill="#7A7264" text-anchor="start">prepare ← DubboConfigInitEvent</text>
+  <text x="738" y="342" font-size="9.5" fill="#7A7264" text-anchor="start">start ← ContextRefreshedEvent</text>
+  <text x="738" y="360" font-size="9.5" fill="#7A7264" text-anchor="start">destroy ← ContextClosedEvent</text>
+  <g filter="url(#rough)"><line x1="660" y1="166" x2="698" y2="166" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="691,161 691,171 698,166" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="660" y1="348" x2="698" y2="348" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="691,343 691,353 698,348" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="835" y1="266" x2="835" y2="278" stroke="#A8741C" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="830,271 840,271 835,278" fill="#A8741C" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="452" width="940" height="52" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="452" width="5" height="52" rx="2" fill="#3F7A57" stroke="none"/></g>
+  <text x="48" y="482.0" font-size="12" fill="#33302B" text-anchor="start">边界：Spring 侧最远只到 deployer.prepare() / start() / destroy()；遍历 ConfigManager 导出服务的是 DefaultModuleDeployer，不是 ServiceBean。</text>
+  <g filter="url(#rough)"><rect x="30" y="512" width="940" height="26" rx="8" fill="#F6FBF3" stroke="#BFD6C4" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="512" width="5" height="26" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="48" y="529.0" font-size="12" fill="#33302B" text-anchor="start">注：纯 API 入口不经过 BeanDefinition 层，直接写 ConfigManager——这也是“同一个 JVM 里混用两种入口”时配置互相影响的来源。</text>
+</svg>

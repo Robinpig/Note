@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="640" viewBox="0 0 940 640" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="640" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="640" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="640" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">六种负载均衡 · 判据不同，风险不同</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">SPI 文件只有 6 行：random / roundrobin / leastactive / shortestresponse / consistenthash / adaptive</text>
+  <g filter="url(#rough)"><rect x="60" y="116" width="400" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="116" width="4" height="96" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="260.0" y="153.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">random</text>
+  <text x="260.0" y="170.25" font-size="10.5" fill="#7A7264" text-anchor="middle">加权随机，默认</text>
+  <text x="260.0" y="186.75" font-size="10.5" fill="#7A7264" text-anchor="middle">风险：权重差大时长期偏斜</text>
+  <g filter="url(#rough)"><rect x="480" y="116" width="400" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="480" y="116" width="4" height="96" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="680.0" y="153.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">roundrobin</text>
+  <text x="680.0" y="170.25" font-size="10.5" fill="#7A7264" text-anchor="middle">平滑加权轮询</text>
+  <text x="680.0" y="186.75" font-size="10.5" fill="#7A7264" text-anchor="middle">风险：慢实例仍被轮上</text>
+  <g filter="url(#rough)"><rect x="60" y="244" width="400" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="244" width="4" height="96" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="260.0" y="281.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">leastactive</text>
+  <text x="260.0" y="298.25" font-size="10.5" fill="#7A7264" text-anchor="middle">最少活跃数</text>
+  <text x="260.0" y="314.75" font-size="10.5" fill="#7A7264" text-anchor="middle">风险：需要 RpcStatus 统计</text>
+  <g filter="url(#rough)"><rect x="480" y="244" width="400" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="480" y="244" width="4" height="96" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="680.0" y="281.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">shortestresponse</text>
+  <text x="680.0" y="298.25" font-size="10.5" fill="#7A7264" text-anchor="middle">最短响应时间</text>
+  <text x="680.0" y="314.75" font-size="10.5" fill="#7A7264" text-anchor="middle">风险：长尾会把实例打成 0 权重</text>
+  <g filter="url(#rough)"><rect x="60" y="372" width="400" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="372" width="4" height="96" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="260.0" y="409.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">consistenthash</text>
+  <text x="260.0" y="426.25" font-size="10.5" fill="#7A7264" text-anchor="middle">一致性哈希</text>
+  <text x="260.0" y="442.75" font-size="10.5" fill="#7A7264" text-anchor="middle">风险：只对特定 key 有意义</text>
+  <g filter="url(#rough)"><rect x="480" y="372" width="400" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="480" y="372" width="4" height="96" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="680.0" y="409.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">adaptive</text>
+  <text x="680.0" y="426.25" font-size="10.5" fill="#7A7264" text-anchor="middle">按指标反馈调权</text>
+  <text x="680.0" y="442.75" font-size="10.5" fill="#7A7264" text-anchor="middle">风险：依赖 metrics 上报质量</text>
+  <g filter="url(#rough)"><rect x="60" y="508" width="400" height="100" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="508" width="5" height="100" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="78" y="532" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">共同的入口</text>
+  <text x="78" y="553" font-size="11.5" fill="#4A4640" text-anchor="start">AbstractLoadBalance.select 先处理 0/1 个实例</text>
+  <text x="78" y="572" font-size="11.5" fill="#4A4640" text-anchor="start">再算 weight（含 warmup 爬升）</text>
+  <text x="78" y="591" font-size="11.5" fill="#4A4640" text-anchor="start">最后交给具体策略</text>
+  <g filter="url(#rough)"><rect x="480" y="508" width="400" height="100" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="480" y="508" width="5" height="100" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="498" y="532" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">共同的输入</text>
+  <text x="498" y="553" font-size="11.5" fill="#4A4640" text-anchor="start">List&lt;Invoker&gt; 已经过 Router 过滤</text>
+  <text x="498" y="572" font-size="11.5" fill="#4A4640" text-anchor="start">invocation 可带一致性哈希的 key</text>
+  <text x="498" y="591" font-size="11.5" fill="#4A4640" text-anchor="start">RpcStatus 提供活跃数与耗时</text>
+</svg>

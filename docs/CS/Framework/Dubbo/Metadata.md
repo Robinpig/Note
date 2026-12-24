@@ -32,7 +32,6 @@
 `KeyTypeEnum` 定义了两套拼装格式，是理解元数据中心存储结构的**唯一入口**：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/identifier/KeyTypeEnum.java
 public enum KeyTypeEnum {
     PATH(PATH_SEPARATOR) {
         public String build(String one, String... others) {
@@ -77,14 +76,13 @@ public enum KeyTypeEnum {
 `buildGroup()` 里确实有一行被注释掉的代码，但它**只影响本地缓存 key，不影响 ZK 节点路径**——把这两件事混为一谈是本库此前的一处错误，2026-10 复核源码后更正：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/ServiceNameMapping.java
 static String buildMappingKey(URL url) {
     return buildGroup(url.getServiceInterface());
 }
 
 static String buildGroup(String serviceInterface) {
-  // the issue : https://github.com/apache/dubbo/issues/4671
-  //        return DEFAULT_MAPPING_GROUP + SLASH + serviceInterface;
+    // the issue : https://github.com/apache/dubbo/issues/4671
+    //        return DEFAULT_MAPPING_GROUP + SLASH + serviceInterface;
     return serviceInterface;
 }
 ```
@@ -94,16 +92,16 @@ static String buildGroup(String serviceInterface) {
 远端路径由元数据存储自己决定：`MetadataServiceNameMapping` 把**裸接口名**作为 `serviceKey` 传给 `MetadataReport`（ 读、 读+监听），ZK 实现再把 `DEFAULT_MAPPING_GROUP`（字面量 `"mapping"`）作为 `group` 拼进去：
 
 ```java
-// dubbo-metadata/dubbo-metadata-report-zookeeper/.../ZookeeperMetadataReport.java, 182-184, 215-217
 public Set<String> getServiceAppMapping(String serviceKey, MappingListener listener, URL url) {
     String path = buildPathKey(DEFAULT_MAPPING_GROUP, serviceKey);
-    ...
+        // ...
 }
+    // ...
 public Set<String> getServiceAppMapping(String serviceKey, URL url) {
     String path = buildPathKey(DEFAULT_MAPPING_GROUP, serviceKey);
     return getAppNames(zkClient.getContent(path));
 }
-
+    // ...
 private String buildPathKey(String group, String serviceKey) {
     return toRootDir() + group + PATH_SEPARATOR + serviceKey;
 }
@@ -138,12 +136,13 @@ $ demo-provider,two-demo-provider,dubbo-demo-annotation-provider
 revision 的计算是 `synchronized` 的：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/MetadataInfo.java
 public synchronized String calAndGetRevision() {
     if (revision != null && !updated) {
         return revision;
     }
+
     updated = false;
+
     if (CollectionUtils.isEmptyMap(services)) {
         this.revision = EMPTY_REVISION;
     } else {
@@ -181,8 +180,8 @@ public synchronized String calRevision() {
 **「多实例共享同一份元数据」就靠这个实现**。两个实例若导出完全相同的接口集合，算出的 revision 相同，写的节点路径也相同：
 
 ```java
-// dubbo-metadata/dubbo-metadata-report-zookeeper/src/main/java/org/apache/dubbo/metadata/store/zookeeper/ZookeeperMetadataReport.java
 @Override
+    // ...
 public void publishAppMetadata(SubscriberMetadataIdentifier identifier, MetadataInfo metadataInfo) {
     String path = getNodePath(identifier);
     if (StringUtils.isBlank(zkClient.getContent(path)) && StringUtils.isNotEmpty(metadataInfo.getContent())) {
@@ -232,7 +231,6 @@ public void publishAppMetadata(SubscriberMetadataIdentifier identifier, Metadata
 它在 `MetadataUtils` 里，是个 `static` 辅助方法，**不是 `MetadataReport` 接口方法**：
 
 ```java
-// dubbo-registry/dubbo-registry-api/src/main/java/org/apache/dubbo/registry/client/metadata/MetadataUtils.java
 public static void publishServiceDefinition(
         URL url, ServiceDescriptor serviceDescriptor, ApplicationModel applicationModel) {
     if (getMetadataReports(applicationModel).isEmpty()) {
@@ -240,11 +238,13 @@ public static void publishServiceDefinition(
                 + "will stop registering service definition to remote center!");
         return;
     }
+
     try {
         String side = url.getSide();
         if (PROVIDER_SIDE.equalsIgnoreCase(side)) {
             String serviceKey = url.getServiceKey();
             FullServiceDefinition serviceDefinition = serviceDescriptor.getFullServiceDefinition(serviceKey);
+
             if (StringUtils.isNotEmpty(serviceKey) && serviceDefinition != null) {
                 serviceDefinition.setParameters(url.getParameters());
                 for (Map.Entry<String, MetadataReport> entry :
@@ -265,7 +265,8 @@ public static void publishServiceDefinition(
                 }
             }
         } else {
-  // 消费端分支走 storeConsumerMetadata，见 
+            // ...
+        // ignore error
 ```
 调用点是 `ServiceConfig.java` 与 `ReferenceConfig.java`。注意这个类在 **`dubbo-registry/dubbo-registry-api/`**，包名 `org.apache.dubbo.registry.client.metadata`，**不在 `dubbo-metadata/`**。
 
@@ -288,7 +289,6 @@ public static void publishServiceDefinition(
 映射能力是一个**独立的 SPI**，与 `MetadataReport` 并列：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/ServiceNameMapping.java
 @SPI(value = "metadata", scope = APPLICATION)
 public interface ServiceNameMapping extends Destroyable {
 
@@ -300,7 +300,7 @@ public interface ServiceNameMapping extends Destroyable {
     boolean map(URL url);
 
     boolean hasValidMetadataCenter();
-
+    // ...
     static ServiceNameMapping getDefaultExtension(ScopeModel scopeModel) {
         return ScopeModelUtil.getApplicationModel(scopeModel).getDefaultExtension(ServiceNameMapping.class);
     }
@@ -334,7 +334,6 @@ metadata=org.apache.dubbo.registry.client.metadata.MetadataServiceNameMapping
 工厂接口极简：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/MetadataReportFactory.java
 @SPI(DEFAULT)
 public interface MetadataReportFactory {
 
@@ -362,30 +361,13 @@ zookeeper=org.apache.dubbo.metadata.store.zookeeper.ZookeeperMetadataReportFacto
 
 派生关系是：
 
-```dot
-digraph "MetadataReportFactory" {
+<div style="text-align: center;">
 
-rankdir = BT
+![MetadataReport 家族](./img/dubbo-metadata-report.svg)
 
-splines  = ortho;
-fontname = "Inconsolata";
+</div>
 
-node [colorscheme = ylgnbu4];
-edge [colorscheme = dark28, dir = both];
-
-AbstractMetadataReportFactory  [shape = record, label = "{ AbstractMetadataReportFactory |  }"];
-MetadataReportFactory          [shape = record, label = "{ \<\<interface\>\>\nMetadataReportFactory |  }"];
-NacosMetadataReportFactory     [shape = record, label = "{ NacosMetadataReportFactory |  }"];
-SPI                            [shape = record, label = "{ \<\<annotation\>\>\nSPI |  }"];
-ZookeeperMetadataReportFactory [shape = record, label = "{ ZookeeperMetadataReportFactory |  }"];
-
-AbstractMetadataReportFactory  -> MetadataReportFactory          [color = "#008200", style = dashed, arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-MetadataReportFactory          -> SPI                            [color = "#999900", style = dotted, arrowtail = none    , arrowhead = none    , taillabel = "", label = "", headlabel = ""];
-NacosMetadataReportFactory     -> AbstractMetadataReportFactory  [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-ZookeeperMetadataReportFactory -> AbstractMetadataReportFactory  [color = "#000082", style = solid , arrowtail = none    , arrowhead = normal  , taillabel = "", label = "", headlabel = ""];
-
-}
-```
+<p style="text-align: center;">图 1. MetadataReport：一层接口，两个实现：工厂缓存按 namespace 参与 key。</p>
 
 图中**只有 2 个实现**。2.7.x 时代常见的 `RedisMetadataReportFactory` / `RedisMetadataReport`（含 `JedisPool` 构建、cluster 节点解析）在 3.3.6 主仓库**完全不存在**，属于外部仓库或更早版本的历史实现。
 
@@ -394,7 +376,6 @@ ZookeeperMetadataReportFactory -> AbstractMetadataReportFactory  [color = "#0000
 `AbstractMetadataReportFactory`用双检锁缓存实例，key 是 `url.toServiceString(NAMESPACE_KEY)`（**namespace 参与 key**）：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/support/AbstractMetadataReportFactory.java
 @Override
 public MetadataReport getMetadataReport(URL url) {
     url = url.setPath(MetadataReport.class.getName()).removeParameters(EXPORT_KEY, REFER_KEY);
@@ -405,7 +386,7 @@ public MetadataReport getMetadataReport(URL url) {
         return metadataReport;
     }
 
-  // Lock the metadata access process to ensure a single instance of the metadata instance
+        // ...
     lock.lock();
     try {
         metadataReport = serviceStoreMap.get(key);
@@ -422,6 +403,7 @@ public MetadataReport getMetadataReport(URL url) {
                 throw e;
             }
         }
+
         if (check && metadataReport == null) {
             throw new IllegalStateException("Can not create metadata Report " + url);
         }
@@ -430,6 +412,7 @@ public MetadataReport getMetadataReport(URL url) {
         }
         return metadataReport;
     } finally {
+        // ...
         lock.unlock();
     }
 ```
@@ -441,13 +424,10 @@ public MetadataReport getMetadataReport(URL url) {
 3.3.6 **没有 `CompositeMetadataReport`** 这个类。多报告的「组合」语义由 `MetadataReportInstance` 内部的 `Map` 承担：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/MetadataReportInstance.java
-// mapping of registry id to metadata report instance, registry instances will use this mapping to find related
-// metadata reports
 private final Map<String, MetadataReport> metadataReports = new HashMap<>();
 private final ApplicationModel applicationModel;
 private final NopMetadataReport nopMetadataReport;
-
+    // ...
 private String getRelatedRegistryId(MetadataReportConfig config, URL url) {
     String relatedRegistryId = config.getRegistry();
     if (isEmpty(relatedRegistryId)) {
@@ -462,7 +442,7 @@ private String getRelatedRegistryId(MetadataReportConfig config, URL url) {
     }
     return relatedRegistryId;
 }
-
+    // ...
 public MetadataReport getMetadataReport(String registryKey) {
     MetadataReport metadataReport = metadataReports.get(registryKey);
     if (metadataReport == null && metadataReports.size() > 0) {
@@ -496,7 +476,6 @@ public MetadataReport getMetadataReport(String registryKey) {
 元数据中心**并非强依赖**注册中心，但 Dubbo 提供了一条「复用注册中心」的便利路径。触发点在 `DefaultApplicationDeployer.useRegistryAsMetadataCenterIfNecessary()`：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
 private void useRegistryAsMetadataCenterIfNecessary() {
 
     Collection<MetadataReportConfig> originMetadataConfigs = configManager.getMetadataConfigs();
@@ -529,7 +508,6 @@ private void useRegistryAsMetadataCenterIfNecessary() {
 筛选条件是 `isUsedRegistryAsMetadataCenter`：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
 private boolean isUsedRegistryAsMetadataCenter(RegistryConfig registryConfig) {
     return isUsedRegistryAsCenter(
             registryConfig, registryConfig::getUseAsMetadataCenter, "metadata", MetadataReportFactory.class);
@@ -576,7 +554,6 @@ private boolean isUsedRegistryAsMetadataCenter(RegistryConfig registryConfig) {
 元数据中心在 `DefaultApplicationDeployer.start()` 流程里启动，**在 `startMetadataCenter()` 这一步**（源码  处的调用，方法注释标注 `@since 2.7.8`）：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
 private void startMetadataCenter() {
 
     useRegistryAsMetadataCenterIfNecessary();
@@ -584,7 +561,7 @@ private void startMetadataCenter() {
     ApplicationConfig applicationConfig = getApplicationOrElseThrow();
 
     String metadataType = applicationConfig.getMetadataType();
-  // FIXME, multiple metadata config support.
+    // FIXME, multiple metadata config support.
     Collection<MetadataReportConfig> metadataReportConfigs = configManager.getMetadataConfigs();
     if (CollectionUtils.isEmpty(metadataReportConfigs)) {
         if (REMOTE_METADATA_STORAGE_TYPE.equals(metadataType)) {
@@ -626,7 +603,6 @@ private void startMetadataCenter() {
 三个配置项的默认值在 `support/Constants.java`：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/support/Constants.java
 String METADATA_REPORT_KEY = "metadata";
 
 Integer DEFAULT_METADATA_REPORT_RETRY_TIMES = 100;
@@ -654,15 +630,17 @@ String DUBBO_METADATA = "/.dubbo/dubbo-metadata-";
 **重试没有 `RetryMetadataReport` 这个类**。3.3.6 主源码 0 命中，只在测试代码里有个同名私有静态类（`AbstractMetadataReportTest.java`）。真实机制是 `AbstractMetadataReport` 的**内部类** `MetadataReportRetry`（`AbstractMetadataReport.java`，**不是独立文件**）+ `failedReports` map：
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/support/AbstractMetadataReport.java
 class MetadataReportRetry {
+    // ...
     final ScheduledExecutorService retryExecutor =
             Executors.newScheduledThreadPool(0, new NamedThreadFactory("DubboMetadataReportRetryTimer", true));
     volatile ScheduledFuture retryScheduledFuture;
     final AtomicInteger retryCounter = new AtomicInteger(0);
+        // ...
     long retryPeriod;
-  // if no failed report, wait how many times to run retry task.
+    // if no failed report, wait how many times to run retry task.
     int retryTimesIfNonFail = 600;
+
     int retryLimit;
 
     public MetadataReportRetry(int retryTimes, int retryPeriod) {
@@ -676,13 +654,12 @@ class MetadataReportRetry {
 ### Constructor and Local Cache File
 
 ```java
-// dubbo-metadata/dubbo-metadata-api/src/main/java/org/apache/dubbo/metadata/report/support/AbstractMetadataReport.java
 public AbstractMetadataReport(URL reportServerURL) {
     setUrl(reportServerURL);
     applicationModel = reportServerURL.getOrDefaultApplicationModel();
 
     boolean localCacheEnabled = reportServerURL.getParameter(REGISTRY_LOCAL_FILE_CACHE_ENABLED, true);
-  // Start file save timer
+    // Start file save timer
     String defaultFilename = SystemPropertyConfigUtils.getSystemProperty(USER_HOME) + DUBBO_METADATA
             + reportServerURL.getApplication()
             + "-" + replace(reportServerURL.getAddress(), ":", "-")
@@ -691,13 +668,15 @@ public AbstractMetadataReport(URL reportServerURL) {
     File file = null;
     if (localCacheEnabled && ConfigUtils.isNotEmpty(filename)) {
         file = new File(filename);
-        if (!file.exists() && file.getParentFile() != null && !file.getParentFile().exists()) {
+        if (!file.exists()
+                && file.getParentFile() != null
+                && !file.getParentFile().exists()) {
             if (!file.getParentFile().mkdirs()) {
                 throw new IllegalArgumentException("Invalid service store file " + file
                         + ", cause: Failed to create directory " + file.getParentFile() + "!");
             }
         }
-  // if this file exists, firstly delete it.
+        // if this file exists, firstly delete it.
         if (!initialized.getAndSet(true) && file.exists()) {
             file.delete();
         }
@@ -708,13 +687,14 @@ public AbstractMetadataReport(URL reportServerURL) {
     metadataReportRetry = new MetadataReportRetry(
             reportServerURL.getParameter(RETRY_TIMES_KEY, DEFAULT_METADATA_REPORT_RETRY_TIMES),
             reportServerURL.getParameter(RETRY_PERIOD_KEY, DEFAULT_METADATA_REPORT_RETRY_PERIOD));
-  // cycle report the data switch
+    // cycle report the data switch
     if (reportServerURL.getParameter(CYCLE_REPORT_KEY, DEFAULT_METADATA_REPORT_CYCLE_REPORT)) {
         reportTimerScheduler = Executors.newSingleThreadScheduledExecutor(
                 new NamedThreadFactory("DubboMetadataReportTimer", true));
         reportTimerScheduler.scheduleAtFixedRate(
                 this::publishAll, calculateStartTime(), ONE_DAY_IN_MILLISECONDS, TimeUnit.MILLISECONDS);
     }
+
     this.reportMetadata = reportServerURL.getParameter(REPORT_METADATA_KEY, false);
     this.reportDefinition = reportServerURL.getParameter(REPORT_DEFINITION_KEY, true);
 }

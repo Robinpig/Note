@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="722" viewBox="0 0 940 722" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="722" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="722" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="722" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">十层代码结构 · 一条中轴，两侧调用</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">每层只依赖下一层；左边是消费方用法，右边是提供方用法，中间虚线只用来分侧，两侧共用同一套 URL 与 Invoker</text>
+  <text x="150" y="106" font-size="12" fill="#2F6690" font-weight="bold" text-anchor="start">服务消费方（Consumer 侧）</text>
+  <text x="500" y="106" font-size="12" fill="#4A7C3F" font-weight="bold" text-anchor="start">服务提供方（Provider 侧）</text>
+  <g filter="url(#rough)"><rect x="30" y="118" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="118" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="144.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Service</text>
+  <g filter="url(#rough)"><line x1="490" y1="122" x2="490" y2="156" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="143.0" font-size="11.5" fill="#4A4640" text-anchor="start">接口 Interface</text>
+  <text x="500" y="143.0" font-size="11.5" fill="#4A4640" text-anchor="start">实现类 Implement</text>
+  <g filter="url(#rough)"><rect x="30" y="166" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="166" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="192.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Config</text>
+  <g filter="url(#rough)"><line x1="490" y1="170" x2="490" y2="204" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="191.0" font-size="11.5" fill="#4A4640" text-anchor="start">ReferenceConfig</text>
+  <text x="500" y="191.0" font-size="11.5" fill="#4A4640" text-anchor="start">ServiceConfig</text>
+  <g filter="url(#rough)"><rect x="30" y="214" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="214" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="240.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Proxy</text>
+  <g filter="url(#rough)"><line x1="490" y1="218" x2="490" y2="252" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="239.0" font-size="11.5" fill="#4A4640" text-anchor="start">ProxyFactory → Proxy（Stub）</text>
+  <text x="500" y="239.0" font-size="11.5" fill="#4A4640" text-anchor="start">ProxyFactory → Invoker（Skeleton）</text>
+  <g filter="url(#rough)"><rect x="30" y="262" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="262" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="288.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Registry</text>
+  <g filter="url(#rough)"><line x1="490" y1="266" x2="490" y2="300" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="287.0" font-size="11.5" fill="#4A4640" text-anchor="start">RegistryDirectory ← RegistryProtocol</text>
+  <text x="500" y="287.0" font-size="11.5" fill="#4A4640" text-anchor="start">Registry（注册 / 订阅）</text>
+  <g filter="url(#rough)"><rect x="30" y="310" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="310" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="336.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Cluster</text>
+  <g filter="url(#rough)"><line x1="490" y1="314" x2="490" y2="348" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="335.0" font-size="11.5" fill="#4A4640" text-anchor="start">Directory → Router → LoadBalance</text>
+  <text x="500" y="335.0" font-size="11.5" fill="#4A4640" text-anchor="start">Cluster 合并成 1 个 Invoker</text>
+  <g filter="url(#rough)"><rect x="30" y="358" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="358" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="384.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Monitor</text>
+  <g filter="url(#rough)"><line x1="490" y1="362" x2="490" y2="396" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="383.0" font-size="11.5" fill="#4A4640" text-anchor="start">MonitorFilter</text>
+  <text x="500" y="383.0" font-size="11.5" fill="#4A4640" text-anchor="start">Metrics（3.x 取代 MonitorFactory）</text>
+  <g filter="url(#rough)"><rect x="30" y="406" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="406" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="432.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Protocol</text>
+  <g filter="url(#rough)"><line x1="490" y1="410" x2="490" y2="444" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="431.0" font-size="11.5" fill="#4A4640" text-anchor="start">Invoker → Protocol（dubbo / tri）</text>
+  <text x="500" y="431.0" font-size="11.5" fill="#4A4640" text-anchor="start">Exporter ← Protocol</text>
+  <g filter="url(#rough)"><rect x="30" y="454" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="454" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="480.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Exchange</text>
+  <g filter="url(#rough)"><line x1="490" y1="458" x2="490" y2="492" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="479.0" font-size="11.5" fill="#4A4640" text-anchor="start">ExchangeClient（同步转异步）</text>
+  <text x="500" y="479.0" font-size="11.5" fill="#4A4640" text-anchor="start">ExchangeServer</text>
+  <g filter="url(#rough)"><rect x="30" y="502" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="502" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="528.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Transport</text>
+  <g filter="url(#rough)"><line x1="490" y1="506" x2="490" y2="540" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="527.0" font-size="11.5" fill="#4A4640" text-anchor="start">Client ← Transporter（Netty）</text>
+  <text x="500" y="527.0" font-size="11.5" fill="#4A4640" text-anchor="start">Server ← Transporter（Netty）</text>
+  <g filter="url(#rough)"><rect x="30" y="550" width="880" height="42" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="550" width="112" height="42" rx="7" fill="#F4EBD8" stroke="none"/></g>
+  <text x="44" y="576.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">Serialize</text>
+  <g filter="url(#rough)"><line x1="490" y1="554" x2="490" y2="588" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="150" y="575.0" font-size="11.5" fill="#4A4640" text-anchor="start">ObjectOutput ← Serialization</text>
+  <text x="500" y="575.0" font-size="11.5" fill="#4A4640" text-anchor="start">ObjectInput</text>
+  <g filter="url(#rough)"><rect x="30" y="598" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="598" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="626" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="648" font-size="11.5" fill="#4A4640" text-anchor="start">读法：Service 与 Config 两层是 API，其余八层都是 SPI——这条界线决定谁能被替换。</text>
+  <text x="52" y="670" font-size="11.5" fill="#4A4640" text-anchor="start">边界：各层单向依赖，抽掉上层仍可单独复用下层；这张表是「谁依赖谁」，不是「调用顺序」。</text>
+  <text x="52" y="692" font-size="11.5" fill="#4A4640" text-anchor="start">打假：3.x 的 Monitor 层已被 dubbo-metrics 取代，MonitorFactory 还在但基本不再使用。</text>
+</svg>

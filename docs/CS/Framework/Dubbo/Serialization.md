@@ -12,6 +12,20 @@
 
 本文所有结论来自 Apache Dubbo **3.3.6** 官方源码（`apache/dubbo` 仓库 tag `dubbo-3.3.6`），默认值均逐文件核对自源码、贴真实片段，网上流传但与源码不符的说法会在文中显式标出。
 
+序列化在 3.x 是两件事：可替换的 `Serialization` SPI，以及一条与它解耦的安全防线。把两者混为一谈，就会得出「换个序列化就能绕过检查」的错误结论。
+
+<div style="text-align: center;">
+
+![序列化分层与安全防线](./img/dubbo-serialization-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 序列化分层：SPI 只有 wrapper 一行，具体实现在各自模块；安全是一条独立的状态机与类名校验。</p>
+
+- 主仓 `dubbo-serialization-api` 的 SPI 文件只有 `wrapper` 一行，`hessian2` / `fastjson2` 注册在各自模块。
+- `SerializeCheckStatus` 默认 `STRICT`；白名单是按类名逐条比对，不是包前缀。
+- `allowNonSerializable` 读的是 JVM 系统属性，写在 URL 参数上不生效。
+
 ## Serialization SPI and Extension List
 
 ### Actual Module Structure of the Main Repo
@@ -41,7 +55,6 @@ fastjson2=org.apache.dubbo.common.serialize.fastjson2.FastJson2Serialization
 `dubbo-serialization-api/.../serialize/Constants.java` 定义了全部序列化 ID，这是主仓库对「缺失实现」留下的唯一痕迹：
 
 ```java
-// dubbo-serialization/dubbo-serialization-api/.../common/serialize/Constants.java
 byte HESSIAN2_SERIALIZATION_ID = 2;
 byte JAVA_SERIALIZATION_ID = 3;
 byte COMPACTED_JAVA_SERIALIZATION_ID = 4;
@@ -50,17 +63,18 @@ byte NATIVE_JAVA_SERIALIZATION_ID = 7;
 byte KRYO_SERIALIZATION_ID = 8;
 byte FST_SERIALIZATION_ID = 9;
 byte NATIVE_HESSIAN_SERIALIZATION_ID = 10;
-byte AVRO_SERIALIZATION_ID = 11;
 byte PROTOSTUFF_SERIALIZATION_ID = 12;
+byte AVRO_SERIALIZATION_ID = 11;
 byte GSON_SERIALIZATION_ID = 16;
 byte JACKSON_SERIALIZATION_ID = 18;
 byte PROTOBUF_JSON_SERIALIZATION_ID = 21;
+
 byte PROTOBUF_SERIALIZATION_ID = 22;
 byte FASTJSON2_SERIALIZATION_ID = 23;
-byte KRYO2_SERIALIZATION_ID = 25;
+byte KRYO_SERIALIZATION2_ID = 25;
 byte MSGPACK_SERIALIZATION_ID = 27;
 byte FURY_SERIALIZATION_ID = 28;
-byte CUSTOM_MESSAGEPACK_SERIALIZATION_ID = 31;
+byte CUSTOM_MESSAGE_PACK_ID = 31;
 ```
 
 这张表的实践含义：协议头 flag 字段的低 5 位（见 [Protocol](/docs/CS/Framework/Dubbo/Protocol.md)）就是从这里取值。哪怕你通过 `dubbo-spi-extensions` 引入了 `kryo`，协议头里写的也是数字 `8`——ID 空间由主仓库统一管理，实现可以外置。
@@ -77,21 +91,19 @@ default=org.apache.dubbo.common.serialize.DefaultMultipleSerialization
 所有实现共同遵守的 SPI 接口定义在 `dubbo-serialization-api`：
 
 ```java
-// dubbo-serialization/dubbo-serialization-api/.../common/serialize/Serialization.java
-@SPI
+@SPI(scope = ExtensionScope.FRAMEWORK)
 public interface Serialization {
-  // 协议头低 5 位写入的 id，即 Constants.java 中那 19 个常量
-    byte getContentTypeId();
-
-  // 协商/日志用的名字，如 "hessian2"、"fastjson2"
-    String getContentType();
-
-  // 请求头 side：objectOutput 用 buffer 做缓冲（可关），ObjectInput 立即读
-    @Adaptive
-    ObjectOutput serialize(URL url, OutputStream out) throws IOException;
-
-    @Adaptive
-    ObjectInput deserialize(URL url, InputStream is) throws IOException;
+// ...
+byte getContentTypeId();
+// ...
+String getContentType();
+// ...
+@Adaptive
+ObjectOutput serialize(URL url, OutputStream output) throws IOException;
+// ...
+@Adaptive
+ObjectInput deserialize(URL url, InputStream input) throws IOException;
+// ...
 }
 ```
 
@@ -106,11 +118,27 @@ public interface Serialization {
 ### Default Remote Serialization Is hessian2
 
 ```java
-// dubbo-serialization/dubbo-serialization-api/.../common/serialize/support/DefaultSerializationSelector.java
-public static final String DEFAULT_REMOTING_SERIALIZATION_PROPERTY = "hessian2";
+private static final String DEFAULT_REMOTING_SERIALIZATION_PROPERTY = "hessian2";
+
+private static final String DEFAULT_REMOTING_SERIALIZATION;
+
+static {
+    String fromProperty =
+            SystemPropertyConfigUtils.getSystemProperty(DUBBO_DEFAULT_REMOTING_SERIALIZATION_PROPERTY);
+    if (fromProperty != null) {
+        DEFAULT_REMOTING_SERIALIZATION = fromProperty;
+    } else {
+        String fromEnv = System.getenv(DUBBO_DEFAULT_REMOTING_SERIALIZATION_PROPERTY);
+        if (fromEnv != null) {
+            DEFAULT_REMOTING_SERIALIZATION = fromEnv;
+        } else {
+            DEFAULT_REMOTING_SERIALIZATION = DEFAULT_REMOTING_SERIALIZATION_PROPERTY;
+        }
+    }
+}
 ```
 
-注意这和 Triple 的行为一致：即使协议换成 Triple，默认序列化依然是 `hessian2`，而不是很多人直觉里的 Protobuf。
+注意两件事：第一，`hessian2` 只是**兜底值**，真正生效的默认值由静态块三级回落决定——系统属性 `DUBBO_DEFAULT_SERIALIZATION` → 同名环境变量 → 字面量 `hessian2`（常量名 `DUBBO_DEFAULT_REMOTING_SERIALIZATION_PROPERTY` 定义在 `CommonConstants.DubboProperty`）；第二，Triple 也沿用同一套默认值，不会因为换成 Triple 就自动变 Protobuf。
 
 ### Configuration key and Priority
 
@@ -125,54 +153,67 @@ public static final String DEFAULT_REMOTING_SERIALIZATION_PROPERTY = "hessian2";
 三者的优先级核心逻辑在 `UrlUtils.serializationId(URL)`，共 18 行，完整引用如下：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../remoting/utils/UrlUtils.java
-public static byte serializationId(URL url) {
-  // prefer.serialization 列表优先：从左到右找到第一个可用的序列化
-    String preferred = url.getParameter(Constants.PREFER_SERIALIZATION_KEY);
-    if (preferred != null) {
-        String[] preferredList = preferred.split(",");
-        for (String preferredSerialization : preferredList) {
-            Serialization serialization = FrameworkModel.defaultModel()
-                .getExtensionLoader(Serialization.class)
-                .getExtension(preferredSerialization.trim());
-            if (serialization != null) {
-                return serialization.getContentTypeId();
-            }
+public static Byte serializationId(URL url) {
+    Byte serializationId;
+    // Obtain the value from prefer_serialization. Such as.fastjson2,hessian2
+    List<String> preferSerials = preferSerialization(url);
+    for (String preferSerial : preferSerials) {
+        if ((serializationId = CodecSupport.getIDByName(preferSerial)) != null) {
+            return serializationId;
         }
     }
 
-  // 其次是 serialization 单值配置
-    String serializationName = url.getParameter(Constants.SERIALIZATION_KEY,
-        DefaultSerializationSelector.DEFAULT_REMOTING_SERIALIZATION_PROPERTY);
-    Serialization serialization = FrameworkModel.defaultModel()
-        .getExtensionLoader(Serialization.class)
-        .getExtension(serializationName);
-    return serialization.getContentTypeId();
+    // Secondly, obtain the value from serialization
+    if ((serializationId = CodecSupport.getIDByName(url.getParameter(SERIALIZATION_KEY))) != null) {
+        return serializationId;
+    }
+
+    // Finally, use the default serialization type
+    return CodecSupport.getIDByName(DefaultSerializationSelector.getDefaultRemotingSerialization());
 }
 ```
 
-结论：**`prefer.serialization` 列表 > `serialization` 单值 > 默认 `hessian2`**。`prefer.serialization` 的设计意图是客户端与服务端各持有一份偏好列表，协商时取双方都支持的第一个。
+结论：**`prefer.serialization` 列表（逐个 `CodecSupport.getIDByName` 命中即返回）> `serialization` 单值 > `DefaultSerializationSelector` 的默认值**。注意这一层用的是 `CodecSupport` 的静态 name→id 映射表，而不是通过 SPI 拿 `Serialization` 实例——实现外置但没在主仓库登记 id 时，这里会返回 `null` 并继续往下一级走。
 
 ## Multi-Serialization Negotiation (MultipleSerialization)
 
 `serialize.multiple` 打开后，Dubbo 不再把「一次部署一种序列化」当成前提，而是允许同一连接上按请求选择序列化。默认实现：
 
 ```java
-// dubbo-serialization/dubbo-serialization-api/.../common/serialize/DefaultMultipleSerialization.java
-// SPI 注册：default=org.apache.dubbo.common.serialize.DefaultMultipleSerialization
 public class DefaultMultipleSerialization implements MultipleSerialization {
-  // 按 URL 上协商好的序列化名，取对应 Serialization 实现写对象
+
     @Override
-    public void serialize(URL url, String serializeType, OutputStream os, Object[] data) {
-        Serialization serialization = FrameworkModel.defaultModel()
-            .getExtensionLoader(Serialization.class)
-            .getExtension(serializeType);
-  // ... 逐对象写出，并在流头记录序列化类型
+    public void serialize(URL url, String serializeType, Class<?> clz, Object obj, OutputStream os) throws IOException {
+        serializeType = convertHessian(serializeType);
+        final Serialization serialization = url.getOrDefaultFrameworkModel()
+                .getExtensionLoader(Serialization.class)
+                .getExtension(serializeType);
+        final ObjectOutput serialize = serialization.serialize(null, os);
+        serialize.writeObject(obj);
+        serialize.flushBuffer();
+    }
+
+    @Override
+    public Object deserialize(URL url, String serializeType, Class<?> clz, InputStream os)
+            throws IOException, ClassNotFoundException {
+        serializeType = convertHessian(serializeType);
+        final Serialization serialization = url.getOrDefaultFrameworkModel()
+                .getExtensionLoader(Serialization.class)
+                .getExtension(serializeType);
+        final ObjectInput in = serialization.deserialize(null, os);
+        return in.readObject(clz);
+    }
+
+    private String convertHessian(String ser) {
+        if (ser.equals("hessian4")) {
+            return "hessian2";
+        }
+        return ser;
     }
 }
 ```
 
-Triple 是这个机制的主要消费者：`serialize.multiple=default` 语义为「使用框架默认协商策略」，客户端取自己的 `prefer.serialization` 首选、与对端注册的序列化能力求交集。注意协商使用的名字（`getContentType()`）与 SPI 名可能不同——Hessian2 在协商字符串里就表现为 `hessian4`（见上一节）。
+Triple 是这套机制的主要消费者：wrapper 头里带的是**序列化字符串**，`DefaultMultipleSerialization` 拿它去取 SPI 扩展读写对象。两个细节值得注意：一是 `serialization.serialize(null, os)` 传的 URL 是 `null`，说明它只把 URL 当作「找 `FrameworkModel` 和 `ExtensionLoader` 的入口」，不依赖协议参数；二是 `convertHessian` 会把 `hessian4` 折回 `hessian2`——协商字符串与 SPI 名并不是同一套命名（见下一节）。
 
 ## Hessian2 Implementation Details
 
@@ -183,10 +224,9 @@ Triple 是这个机制的主要消费者：`serialize.multiple=default` 语义�
 `hessian4` 这个名字出现在**另一个地方**——Triple 的 wrapper 路径。`ReflectionPackableMethod` 在把序列化类型写进 wrapper 头之前会做一次换算：
 
 ```java
-// dubbo-rpc/dubbo-rpc-triple/.../tri/ReflectionPackableMethod.java
 private String convertHessianToWrapper(String serializeType) {
     if (TripleConstants.HESSIAN2.equals(serializeType)) {
-        return TripleConstants.HESSIAN4;  // "hessian4"
+        return TripleConstants.HESSIAN4;
     }
     return serializeType;
 }
@@ -201,7 +241,6 @@ private String convertHessianToWrapper(String serializeType) {
 Hessian2 的对象输出工厂由 `Hessian2FactoryManager` 管理，按 **ClassLoader 维度**缓存 `SerializerFactory`（`dubbo-serialization/.../hessian2/Hessian2FactoryManager.java`）：
 
 ```java
-// dubbo-serialization/dubbo-serialization-hessian2/.../hessian2/Hessian2FactoryManager.java
 private SerializerFactory createDefaultSerializerFactory(ClassLoader classLoader) {
     Hessian2SerializerFactory hessian2SerializerFactory =
             new Hessian2SerializerFactory(classLoader, defaultSerializeClassChecker);
@@ -223,13 +262,12 @@ private SerializerFactory createDefaultSerializerFactory(ClassLoader classLoader
 `allowNonSerializable` 的最终语义由 `Hessian2SerializerFactory.checkSerializable` 决定——**它同时看 Hessian 自己的开关和 Dubbo 的 `checkSerializable` 开关，两者都放行才允许**：
 
 ```java
-// dubbo-serialization/dubbo-serialization-hessian2/.../hessian2/Hessian2SerializerFactory.java
 private void checkSerializable(Class<?> cl) {
-  // If class is Serializable => ok
-  // If class has not implement Serializable
-  //      If hessian check serializable => fail
-  //      If dubbo class checker check serializable => fail
-  //      If both hessian and dubbo class checker allow non-serializable => ok
+    // If class is Serializable => ok
+    // If class has not implement Serializable
+    //      If hessian check serializable => fail
+    //      If dubbo class checker check serializable => fail
+    //      If both hessian and dubbo class checker allow non-serializable => ok
     if (!Serializable.class.isAssignableFrom(cl)
             && (!isAllowNonSerializable() || defaultSerializeClassChecker.isCheckSerializable())) {
         throw new IllegalStateException(
@@ -245,14 +283,13 @@ private void checkSerializable(Class<?> cl) {
 安全检查真正的落点在 `Hessian2SerializerFactory` 覆写的 `loadSerializedClass` 上——Hessian 每次还原类名时都会调它：
 
 ```java
-// dubbo-serialization/dubbo-serialization-hessian2/.../hessian2/Hessian2SerializerFactory.java
 @Override
 public Class<?> loadSerializedClass(String className) throws ClassNotFoundException {
     return defaultSerializeClassChecker.loadClass(getClassLoader(), className);
 }
 ```
 
-也就是说，**Dubbo 把「类名 → Class」的解析权接管了**：还原请求体里出现的类名时，先过 `DefaultSerializeClassChecker.loadClass`（`dubbo-common/.../utils/DefaultSerializeClassChecker.java`），命中 blockedlist 或不在 allowlist 就抛异常。`getDefaultSerializer` / `getDefaultDeserializer`（、）在取默认序列化器前还会额外做一次 `defaultSerializeClassChecker.loadClass(...)` 预检。
+也就是说，**Dubbo 把「类名 → Class」的解析权接管了**：还原请求体里出现的类名时，先过 `DefaultSerializeClassChecker.loadClass`（`dubbo-common/.../utils/DefaultSerializeClassChecker.java`），命中 blockedlist 或不在 allowlist 就抛异常。`getDefaultSerializer` / `getDefaultDeserializer` 在取默认序列化器前还会额外做一次 `defaultSerializeClassChecker.loadClass(...)` 预检。
 
 这就是 CVE-2020-1948 之后的关键防线位置：**不是靠「序列化完之后再看类名」，而是在类被加载的那一刻就拦下**。与之配套的 `Hessian2ScopeModelInitializer`（`dubbo-serialization/.../hessian2/Hessian2ScopeModelInitializer.java`）在 `FrameworkModel` 初始化时注册 `Hessian2FactoryManager` Bean 并挂上 `Hessian2ClassLoaderListener`，保证 ClassLoader 回收时对应的 `SerializerFactory` 一并从 `CL_2_SERIALIZER_FACTORY` 移除（`Hessian2FactoryManager.onRemoveClassLoader`）——否则会因 ClassLoader 泄漏导致工厂里的类引用无法回收。
 
@@ -272,8 +309,7 @@ public Class<?> loadSerializedClass(String className) throws ClassNotFoundExcept
 ### State Machine: The Default Is STRICT
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/utils/AllowClassNotifyListener.java
-public static final SerializeCheckStatus DEFAULT_STATUS = SerializeCheckStatus.STRICT;
+SerializeCheckStatus DEFAULT_STATUS = SerializeCheckStatus.STRICT;
 ```
 
 `SerializeSecurityManager` 初始化时若未显式配置，就回落到这个默认值（`SerializeSecurityManager.java`）。`SerializeCheckStatus` 共三档：
@@ -289,19 +325,35 @@ public static final SerializeCheckStatus DEFAULT_STATUS = SerializeCheckStatus.S
 `SerializeSecurityConfigurator.refreshStatus()`（`SerializeSecurityConfigurator.java`）按以下顺序决定最终状态：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/utils/SerializeSecurityConfigurator.java（逻辑摘录）
-// 1. dubbo.security.serialize.openCheckClass，默认 "true"
-//    设为 false → 整体 DISABLE，检查彻底关闭
-boolean openCheck = Boolean.parseBoolean(
-    cfg.getOrDefault(CommonConstants.SERIALIZE_OPEN_CHECK_CLASS_KEY, "true"));
+public void refreshStatus() {
+    Optional<ApplicationConfig> application =
+            moduleModel.getApplicationModel().getApplicationConfigManager().getApplication();
+    String statusString =
+            application.map(ApplicationConfig::getSerializeCheckStatus).orElse(null);
+    SerializeCheckStatus checkStatus = null;
 
-// 2. dubbo.security.serialize.blockAllClassExceptAllow，默认 "false"
-//    设为 true → 强制 STRICT（黑名单之外全拦截，即使配置了 serialize-check-status=WARN）
-boolean blockAll = Boolean.parseBoolean(
-    cfg.getOrDefault(CommonConstants.SERIALIZE_BLOCK_ALL_CLASS_EXCEPT_ALLOW_KEY, "false"));
+    if (StringUtils.isEmpty(statusString)) {
+        String openCheckClass = SystemPropertyConfigUtils.getSystemProperty(
+                CommonConstants.DubboProperty.DUBBO_CLASS_DESERIALIZE_OPEN_CHECK, "true");
+        if (!Boolean.parseBoolean(openCheckClass)) {
+            checkStatus = SerializeCheckStatus.DISABLE;
+        }
+        String blockAllClassExceptAllow = SystemPropertyConfigUtils.getSystemProperty(
+                CommonConstants.DubboProperty.DUBBO_CLASS_DESERIALIZE_BLOCK_ALL, "false");
+        if (Boolean.parseBoolean(blockAllClassExceptAllow)) {
+            checkStatus = SerializeCheckStatus.STRICT;
+        }
+    } else {
+        checkStatus = SerializeCheckStatus.valueOf(statusString);
+    }
+
+    if (checkStatus != null) {
+        serializeSecurityManager.setCheckStatus(checkStatus);
+    }
+}
 ```
 
-即：`openCheckClass=false` 一票否决（DISABLE），`blockAllClassExceptAllow=true` 一票抬升（STRICT），`serialize-check-status` 只在这两个开关允许的范围内生效。
+顺序容易记反：**先看 `dubbo.application.serialize-check-status`（`ApplicationConfig.serializeCheckStatus`）**，只要非空就直接 `valueOf` 取它，`openCheckClass` / `blockAllClassExceptAllow` 两个系统属性根本不会被读；只有它为空时才走「`openCheckClass=false` → DISABLE、`blockAllClassExceptAllow=true` → STRICT」这条回落。所以「`openCheckClass=false` 一定 DISABLE」不成立——显式配了 status 就以 status 为准。
 
 ### allowlist and blockedlist: Per-Class Names, Not Package Prefixes
 
@@ -314,16 +366,21 @@ boolean blockAll = Boolean.parseBoolean(
 
 ### Automatic Trust: Exported Interface Types Are Automatically Allowed
 
-严格模式之所以可用，是因为框架会**自动信任业务自己声明的类型**。`SerializeSecurityConfigurator.registerInterface()`在服务导出/引用时，把该接口的方法签名里出现的参数、返回值、异常类型全部注册进 allowlist。两个配套开关：
+严格模式之所以可用，是因为框架会**自动信任业务自己声明的类型**。`SerializeSecurityConfigurator.registerInterface()`在服务导出/引用时，把该接口的方法签名里出现的参数、返回值、异常类型全部注册进 allowlist。三个配套开关在 `refreshCheck()` 里从 `ApplicationConfig` 读出，缺省依次是 `true`（自动信任）、`Integer.MAX_VALUE`（信任扫描层级不设限）、`true`（要求实现 `Serializable`）：
 
 ```java
-// dubbo-common/.../utils/SerializeSecurityConfigurator.java
-// dubbo.application.auto-trust-serialize-class，默认 true：自动信任接口签名中的类型
-private boolean autoTrustSerializeClass = true;
-// trust-serialize-class-level：自动信任时向下扫描的类/包层级，默认 Integer.MAX_VALUE（不设限）
-private int trustSerializeClassLevel = Integer.MAX_VALUE;
-// check-serializable：是否要求类实现 Serializable，默认 true
-private boolean checkSerializable = true;
+public void refreshCheck() {
+    Optional<ApplicationConfig> applicationConfig =
+            moduleModel.getApplicationModel().getApplicationConfigManager().getApplication();
+    autoTrustSerializeClass = applicationConfig
+            .map(ApplicationConfig::getAutoTrustSerializeClass)
+            .orElse(true);
+    trustSerializeClassLevel = applicationConfig
+            .map(ApplicationConfig::getTrustSerializeClassLevel)
+            .orElse(Integer.MAX_VALUE);
+    serializeSecurityManager.setCheckSerializable(
+            applicationConfig.map(ApplicationConfig::getCheckSerializable).orElse(true));
+}
 ```
 
 ### Actual Configuration Item Name List
@@ -385,13 +442,19 @@ private boolean checkSerializable = true;
 `Serialization` 接口（`dubbo-serialization-api/.../common/serialize/Serialization.java`）只约定四类能力，`@SPI(scope = ExtensionScope.FRAMEWORK)`：
 
 ```java
-// dubbo-serialization-api/.../common/serialize/Serialization.java
 @SPI(scope = ExtensionScope.FRAMEWORK)
 public interface Serialization {
-    byte getContentTypeId();  // 写入协议头 flag 低 5 位
-    String getContentType();  // 协商/日志用的名字，如 "x-application/hessian2"
-    @Adaptive ObjectOutput serialize(URL url, OutputStream output);
-    @Adaptive ObjectInput deserialize(URL url, InputStream input);
+// ...
+byte getContentTypeId();
+// ...
+String getContentType();
+// ...
+@Adaptive
+ObjectOutput serialize(URL url, OutputStream output) throws IOException;
+// ...
+@Adaptive
+ObjectInput deserialize(URL url, InputStream input) throws IOException;
+// ...
 }
 ```
 
@@ -405,28 +468,58 @@ public interface Serialization {
 `FastJson2Serialization` 是主仓库唯二注册实现之一，它的反序列化安全不是自己实现的，而是复用全局的 `SerializeSecurityManager`，并借 fastjson2 的 `ContextAutoTypeBeforeHandler` 在「autotype」那一刻做拦截：
 
 ```java
-// dubbo-serialization/.../fastjson2/FastJson2Serialization.java
-public byte getContentTypeId() { return FASTJSON2_SERIALIZATION_ID; }  // 23
-public String getContentType() { return "text/jsonb"; }
-// serialize/deserialize 都会取出 fastjson2SecurityManager Bean 传给 ObjectOutput/Input
-Fastjson2SecurityManager fastjson2SecurityManager = ...getBean(Fastjson2SecurityManager.class);
+@Override
+public byte getContentTypeId() {
+    return FASTJSON2_SERIALIZATION_ID;
+}
+
+@Override
+public String getContentType() {
+    return "text/jsonb";
+}
 ```
 
 ```java
-// dubbo-serialization/.../fastjson2/Fastjson2SecurityManager.java
-public static class Handler extends ContextAutoTypeBeforeHandler {  // 继承 fastjson2 的 autotype 前置处理器
-    public Class<?> apply(String typeName, Class<?> expectClass, long features) {
-        Class<?> tryLoad = super.apply(typeName, expectClass, features); // 1. fastjson2 自带 acceptNames 白名单
-        if (tryLoad != null) return tryLoad;
-        if (status == STRICT) {  // 2. STRICT 下不在白名单直接抛 IllegalArgumentException
-            throw new IllegalArgumentException("[Serialization Security] ... not in allow list ...");
+public Class<?> apply(String typeName, Class<?> expectClass, long features) {
+    Class<?> tryLoad = super.apply(typeName, expectClass, features);
+
+    // 1. in allow list, return
+    if (tryLoad != null) {
+        return tryLoad;
+    }
+
+    // 2. check if in strict mode
+    if (status == STRICT) {
+        String msg = "[Serialization Security] Serialized class " + typeName + " is not in allow list. "
+                + "Current mode is `STRICT`, will disallow to deserialize it by default. "
+                + "Please add it into security/serialize.allowlist or follow FAQ to configure it.";
+        if (serializeSecurityManager.getWarnedClasses().add(typeName)) {
+            logger.error(PROTOCOL_UNTRUSTED_SERIALIZE_CLASS, "", "", msg);
         }
-        Class<?> localClass = loadClassDirectly(typeName);  // 3. WARN 下尝试加载
-        ...
+
+        throw new IllegalArgumentException(msg);
     }
-    public boolean checkIfDisAllow(String typeName) {  // 4. 黑名单按前缀匹配
-        return disAllowedList.stream().anyMatch(typeName::startsWith);
+
+    // 3. try load
+    Class<?> localClass = loadClassDirectly(typeName);
+    if (localClass != null) {
+        if (status == SerializeCheckStatus.WARN
+                && serializeSecurityManager.getWarnedClasses().add(typeName)) {
+            logger.warn(
+                    PROTOCOL_UNTRUSTED_SERIALIZE_CLASS,
+                    "",
+                    "",
+                    "[Serialization Security] Serialized class " + localClass.getName()
+                            + " is not in allow list. "
+                            + "Current mode is `WARN`, will allow to deserialize it by default. "
+                            + "Dubbo will set to `STRICT` mode by default in the future. "
+                            + "Please add it into security/serialize.allowlist or follow FAQ to configure it.");
+        }
+        return localClass;
     }
+
+    // 4. class not found
+    return null;
 }
 ```
 
@@ -453,7 +546,6 @@ public static class Handler extends ContextAutoTypeBeforeHandler {  // 继承 fa
 `Hessian2FactoryManager` 有两条建工厂的路径，由系统属性 `dubbo.application.hessian2.whitelist` 是否非空决定（`dubbo-serialization/.../hessian2/Hessian2FactoryManager.java`）：
 
 ```java
-// dubbo-serialization/dubbo-serialization-hessian2/.../hessian2/Hessian2FactoryManager.java
 private SerializerFactory createDefaultSerializerFactory(ClassLoader classLoader) {
     Hessian2SerializerFactory hessian2SerializerFactory =
             new Hessian2SerializerFactory(classLoader, defaultSerializeClassChecker);
@@ -476,7 +568,7 @@ private SerializerFactory createDefaultSerializerFactory(ClassLoader classLoader
 > [!NOTE]
 > 白名单模式有个容易被忽略的副作用：走 `"true"` 分支时会**强制把全局检查状态抬到 `STRICT`**。也就是说，只要设了 `dubbo.application.hessian2.whitelist=true`，即便别处把 `serialize-check-status` 配成 `WARN`，这一层也会把它拉回 `STRICT`。
 
-工厂的**ClassLoader 维度隔离**是另一处关键设计：`Hessian2FactoryManager` 用 `ConcurrentHashMap<ClassLoader, SerializerFactory> CL_2_SERIALIZER_FACTORY`为每个 ClassLoader 建一份工厂，并额外维护一个 `stickySerializerFactory` 缓存「最近用过的那份」（、），避免每次序列化都做 map 查找。系统 ClassLoader（`classLoader == null`）走单独的 `SYSTEM_SERIALIZER_FACTORY` 单例。
+工厂的**ClassLoader 维度隔离**是另一处关键设计：`Hessian2FactoryManager` 用 `ConcurrentHashMap<ClassLoader, SerializerFactory> CL_2_SERIALIZER_FACTORY`为每个 ClassLoader 建一份工厂，并额外维护一个 `stickySerializerFactory` 缓存「最近用过的那份」，避免每次序列化都做 map 查找。系统 ClassLoader（`classLoader == null`）走单独的 `SYSTEM_SERIALIZER_FACTORY` 单例。
 
 ## P2 Blind Spots: ID Map, protobuf, fastjson2 Security Bridge
 

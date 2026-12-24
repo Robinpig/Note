@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="774" viewBox="0 0 940 774" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="774" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="774" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="774" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">集群骨架 · 从地址到一次调用</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">左列是固定顺序，右列是三个常被讲错的分工</text>
+  <g filter="url(#rough)"><rect x="30" y="96" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="96" width="5" height="72" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="50" y="137.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">Registry · 地址订阅与推送</text>
+  <text x="50" y="155.0" font-size="11" fill="#7A7264" text-anchor="start">注册中心把应用实例列表推给 Directory</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="169" x2="310.0" y2="183" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,176 315.0,176 310.0,183" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="184" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="184" width="5" height="72" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="50" y="225.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">RegistryDirectory · List&lt;Invoker&gt;</text>
+  <text x="50" y="243.0" font-size="11" fill="#7A7264" text-anchor="start">按方法名过滤出本次可用的全量 Invoker</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="257" x2="310.0" y2="271" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,264 315.0,264 310.0,271" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="272" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="272" width="5" height="72" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="50" y="313.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">RouterChain · main / backup 双链</text>
+  <text x="50" y="331.0" font-size="11" fill="#7A7264" text-anchor="start">规则变化时整链热切换，不打断在途调用</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="345" x2="310.0" y2="359" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,352 315.0,352 310.0,359" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="360" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="360" width="5" height="72" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="50" y="401.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">StateRouter · 返回 BitList</text>
+  <text x="50" y="419.0" font-size="11" fill="#7A7264" text-anchor="start">条件 / 标签 / 脚本 / 亲和 / Mesh 规则依次筛</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="433" x2="310.0" y2="447" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,440 315.0,440 310.0,447" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="448" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="448" width="5" height="72" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="50" y="489.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">LoadBalance · select(List, URL, Invocation)</text>
+  <text x="50" y="507.0" font-size="11" fill="#7A7264" text-anchor="start">从子集里挑一个，默认 random</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="521" x2="310.0" y2="535" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,528 315.0,528 310.0,535" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="536" width="560" height="72" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="536" width="5" height="72" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="50" y="577.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">ClusterInvoker · 容错在这里</text>
+  <text x="50" y="595.0" font-size="11" fill="#7A7264" text-anchor="start">默认 failover：失败换 Invoker 重试，retries 默认 2</text>
+  <g filter="url(#rough)"><rect x="620" y="96.0" width="290" height="108" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="96.0" width="5" height="108" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="638" y="120.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">Router 只筛子集</text>
+  <text x="638" y="140.0" font-size="10.5" fill="#4A4640" text-anchor="start">输出 BitList，不挑具体节点</text>
+  <text x="638" y="158.0" font-size="10.5" fill="#4A4640" text-anchor="start">子集为空就报无可用 provider</text>
+  <g filter="url(#rough)"><rect x="620" y="298.0" width="290" height="108" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="298.0" width="5" height="108" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="638" y="322.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">LoadBalance 只选一个</text>
+  <text x="638" y="342.0" font-size="10.5" fill="#4A4640" text-anchor="start">输入子集，输出 1 个 Invoker</text>
+  <text x="638" y="360.0" font-size="10.5" fill="#4A4640" text-anchor="start">不重试、不改 URL</text>
+  <g filter="url(#rough)"><rect x="620" y="500.0" width="290" height="108" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="500.0" width="5" height="108" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="638" y="524.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">Configurator 改的是 URL</text>
+  <text x="638" y="544.0" font-size="10.5" fill="#4A4640" text-anchor="start">override:// 合并进 Invoker 的 URL</text>
+  <text x="638" y="562.0" font-size="10.5" fill="#4A4640" text-anchor="start">在 Directory 之后、路由之前生效</text>
+  <g filter="url(#rough)"><rect x="30" y="642" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="642" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="670" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="692" font-size="11.5" fill="#4A4640" text-anchor="start">读法：Directory 管「有哪些」，Router 管「留哪些」，LoadBalance 管「用哪个」，Cluster 管「坏了怎么办」。</text>
+  <text x="52" y="714" font-size="11.5" fill="#4A4640" text-anchor="start">边界：这条链只在消费侧存在；服务侧看不到 Router 与 LoadBalance，它只面对一个已经选定的 Invoker。</text>
+  <text x="52" y="736" font-size="11.5" fill="#4A4640" text-anchor="start">打假：failover 的重试次数是 retries+1，业务异常不重试；这点与「失败就重发」的直觉不同。</text>
+</svg>

@@ -38,7 +38,6 @@ Dubbo 3.3 的可观测性（metrics + tracing）统一建立在 Micrometer Obser
 是否启用指标体系的判定写死在工具类里，判据是**类路径上是否存在 Micrometer 类**：
 
 ```java
-// dubbo-metrics/dubbo-metrics-api/.../metrics/utils/MetricsSupportUtil.java
 public static boolean isSupportMetrics() {
     return isClassPresent("io.micrometer.core.instrument.MeterRegistry");
 }
@@ -58,34 +57,34 @@ public static boolean isSupportPrometheus() {
 
 ### Itemized Switches and Default Values
 
-`MetricsConfig` 的分项开关是「在已启用指标的前提下」控制各采集器是否工作：
+`MetricsConfig`（`org.apache.dubbo.config.MetricsConfig`）把开关、三个 `@Nested` 子配置、导出参数全塞在一个 POJO 里，且字段**一律用包装类型**（`Boolean` / `Integer`），所以「没配」和「配成 false」在运行时是可以区分的——这正是后面 `Optional.ofNullable(...).orElse(true)` 兜底能成立的前提。字段清单：
+
+- 采集开关：`enableJvm`、`enableThreadpool`、`enableRegistry`、`enableMetadata`、`enableNetty`、`enableRpc`、`enableMetricsInit`、`enableCollectorSync`；
+- 周期与导出：`collectorSyncPeriod`、`protocol`、`exportMetricsService`、`exportServiceProtocol`、`exportServicePort`、`useGlobalRegistry`；
+- 嵌套对象：`prometheus`、`aggregation`、`histogram`（均由 `@Nested` 标注，各自带一套子开关）。
+
+尾部这三行最能说明「粒度」是怎么配的：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/config/MetricsConfig.java（节选）
-private String protocol;
-private Boolean enableJvm;
-private Boolean enableThreadpool;
-private Boolean enableRegistry;
-private Boolean enableMetadata;
-private Boolean exportMetricsService;
-private Boolean enableNetty;
-private Boolean enableMetricsInit;
-private Boolean enableCollectorSync;
-private Integer collectorSyncPeriod;
-@Nested private PrometheusConfig prometheus;
-@Nested private AggregationConfig aggregation;
-@Nested private HistogramConfig histogram;
-private String exportServiceProtocol;
-private Integer exportServicePort;
-private Boolean useGlobalRegistry;
-private Boolean enableRpc;
-private String rpcLevel;  // "SERVICE" or "METHOD"，默认 METHOD
+    /**
+     * Decide whether to use the global registry of Micrometer.
+     */
+    private Boolean useGlobalRegistry;
+
+    /**
+     * Whether to enable RPC (Remote Procedure Call) metrics collection.
+     */
+    private Boolean enableRpc;
+
+    /**
+     * The level of metrics collection, which can be "SERVICE" or "METHOD". The default is "METHOD".
+     */
+    private String rpcLevel;
 ```
 
 其中两个开关在初始化时被显式赋予 `true` 兜底：
 
 ```java
-// dubbo-config/dubbo-config-api/.../deploy/DefaultApplicationDeployer.java（节选）
 collector.setThreadpoolCollectEnabled(
         Optional.ofNullable(metricsConfig.getEnableThreadpool()).orElse(true));
 collector.setMetricsInitEnabled(
@@ -101,7 +100,6 @@ collector.setMetricsInitEnabled(
 协议不是写死的常量，而是**运行时推导**：未显式配置时，有 Prometheus 依赖就选 `prometheus`，否则选 `default`。
 
 ```java
-// dubbo-config/dubbo-config-api/.../deploy/DefaultApplicationDeployer.java（节选）
 if (PROTOCOL_PROMETHEUS.equals(metricsConfig.getProtocol()) && !MetricsSupportUtil.isSupportPrometheus()) {
     return;
 }
@@ -127,11 +125,14 @@ prometheus=org.apache.dubbo.metrics.prometheus.PrometheusMetricsReporterFactory
 这是本文最重要的打假点。
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/constants/MetricsConstants.java
 String PROMETHEUS_EXPORTER_METRICS_PORT_KEY = "prometheus.exporter.metrics.port";
+    // ...
 int PROMETHEUS_DEFAULT_METRICS_PORT = 20888;
+
 String PROMETHEUS_DEFAULT_METRICS_PATH = "/metrics";
+
 int PROMETHEUS_DEFAULT_PUSH_INTERVAL = 30;
+
 String PROMETHEUS_DEFAULT_JOB_NAME = "default_dubbo_job";
 ```
 
@@ -150,7 +151,6 @@ String PROMETHEUS_DEFAULT_JOB_NAME = "default_dubbo_job";
 **没有任何 `HttpServer` / `HttpExporter` / Netty HTTP 服务**。导出的真实通道是一个 QoS 命令：
 
 ```java
-// dubbo-metrics/dubbo-metrics-prometheus/.../prometheus/PrometheusMetricsReporterCmd.java
 @Cmd(name = "metrics", summary = "reuse qos report")
 public class PrometheusMetricsReporterCmd implements BaseCommand {
 ```
@@ -158,7 +158,6 @@ public class PrometheusMetricsReporterCmd implements BaseCommand {
 它从 registry 里 `scrape()` 出文本格式，通过 QoS telnet 通道返回：
 
 ```java
-// dubbo-metrics/dubbo-metrics-prometheus/.../prometheus/PrometheusMetricsReporter.java
 public String getResponse() {
     return prometheusRegistry.scrape();
 }
@@ -172,7 +171,6 @@ public String getResponse() {
 推送模式默认关闭，由配置显式打开：
 
 ```java
-// dubbo-metrics/dubbo-metrics-prometheus/.../prometheus/PrometheusMetricsReporter.java（节选）
 private void schedulePushJob() {
     boolean pushEnabled = url.getParameter(PROMETHEUS_PUSHGATEWAY_ENABLED_KEY, false);
     if (pushEnabled) {
@@ -180,9 +178,10 @@ private void schedulePushJob() {
         String job = url.getParameter(PROMETHEUS_PUSHGATEWAY_JOB_KEY, PROMETHEUS_DEFAULT_JOB_NAME);
         int pushInterval =
                 url.getParameter(PROMETHEUS_PUSHGATEWAY_PUSH_INTERVAL_KEY, PROMETHEUS_DEFAULT_PUSH_INTERVAL);
-        ...
+                    // ...
+        }
+            // ...
     }
-}
 ```
 
 - `prometheus.pushgateway.enabled` 默认 `false`（`MetricsConstants.java`）。
@@ -225,9 +224,8 @@ filter/ObservationSenderFilter.java
 > 打假：**不存在 `dubbo-tracing-brave` / `dubbo-tracing-otel` 独立模块。** Brave 与 OTel 是同一模块内的两个包 `org.apache.dubbo.tracing.tracer.brave` 与 `...tracer.otel`，由工厂按 classpath 二选一（OTel 优先）：
 
 ```java
-// dubbo-metrics/dubbo-tracing/.../tracing/tracer/TracerProviderFactory.java（节选）
 public static TracerProvider getProvider(ApplicationModel applicationModel, TracingConfig tracingConfig) {
-  // If support OTel firstly, return OTel, then Brave.
+    // If support OTel firstly, return OTel, then Brave.
     if (ObservationSupportUtil.isSupportOTelTracer()) {
         return new OpenTelemetryProvider(applicationModel, tracingConfig);
     }
@@ -245,8 +243,8 @@ public static TracerProvider getProvider(ApplicationModel applicationModel, Trac
 ### `dubbo.tracing.enabled` Defaults to false
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/config/TracingConfig.java
 /**
+// ...
  * Indicates whether the feature is enabled (default is false).
  */
 private Boolean enabled = false;
@@ -255,14 +253,12 @@ private Boolean enabled = false;
 配置前缀常量在 Spring Boot 侧定义：
 
 ```java
-// dubbo-spring-boot-project/.../observability/ObservabilityUtils.java
 public static final String DUBBO_TRACING_PREFIX = DUBBO_PREFIX + PROPERTY_NAME_SEPARATOR + "tracing";
 ```
 
 Spring Boot 自动配置由一个条件注解控制：
 
 ```java
-// dubbo-spring-boot-project/.../observability/annotation/ConditionalOnDubboTracingEnable.java
 @ConditionalOnProperty(prefix = ObservabilityUtils.DUBBO_TRACING_PREFIX, name = "enabled")
 ```
 
@@ -296,16 +292,18 @@ observationsender=org.apache.dubbo.tracing.filter.ObservationSenderFilter
 `DefaultApplicationDeployer` 在启动时尝试初始化 ObservationRegistry：
 
 ```java
-// dubbo-config/dubbo-config-api/.../deploy/DefaultApplicationDeployer.java（节选）
 private void initObservationRegistry() {
     if (!ObservationSupportUtil.isSupportObservation()) {
         if (logger.isDebugEnabled()) {
-            logger.debug("Not found micrometer-observation or plz check the version of micrometer-observation version if already introduced, need > 1.10.0");
+            logger.debug(
+                    "Not found micrometer-observation or plz check the version of micrometer-observation version if already introduced, need > 1.10.0");
         }
         return;
     }
     if (!ObservationSupportUtil.isSupportTracing()) {
-        ...
+        if (logger.isDebugEnabled()) {
+            logger.debug("Not found micrometer-tracing dependency, skip init ObservationRegistry.");
+        }
         return;
     }
     Optional<TracingConfig> configOptional = configManager.getTracing();
@@ -322,9 +320,8 @@ private void initObservationRegistry() {
 真正的注册逻辑有一个「**优先复用外部 registry**」的语义：
 
 ```java
-// dubbo-metrics/dubbo-tracing/.../tracing/DubboObservationRegistry.java（节选）
 public void initObservationRegistry() {
-  // If get ObservationRegistry.class from external(eg Spring.), use external.
+    // If get ObservationRegistry.class from external(eg Spring.), use external.
     ObservationRegistry externalObservationRegistry =
             applicationModel.getBeanFactory().getBean(ObservationRegistry.class);
     if (externalObservationRegistry != null) {
@@ -333,12 +330,12 @@ public void initObservationRegistry() {
         }
         return;
     }
-    ...
+        // ...
     TracerProvider tracerProvider = TracerProviderFactory.getProvider(applicationModel, tracingConfig);
-    ...
+        // ...
     ObservationRegistry registry = ObservationRegistry.create();
-    ...
-}
+        // ...
+    }
 ```
 
 结论：**如果容器（如 Spring Boot Actuator / Micrometer Tracing 自动配置）已经注册了一个 `ObservationRegistry` Bean，Dubbo 直接复用它，不再自建**。这保证 Dubbo 的 span 与应用其他埋点共享同一套 registry 与 exporter。
@@ -347,20 +344,13 @@ public void initObservationRegistry() {
 
 Dubbo 3.3 的可观测性收敛到 Micrometer Observation 这一层，metrics 与 tracing **共用同一个 `ObservationRegistry`**：
 
-```dot
-digraph observation {
-  rankdir=LR;
-  node [shape=box, fontname="Helvetica"];
-  REQ [label="Dubbo 调用 (Provider/Consumer)"];
-  FILTER [label="Observation*Filter\n(起 Observation)"];
-  REG [label="ObservationRegistry\n(外部优先，否则自建)"];
-  METRICS [label="MeterRegistry\n(Micrometer -> Prometheus/default)"];
-  TRACE [label="Tracer\n(OTel / Brave, 二选一)"];
-  REQ -> FILTER -> REG;
-  REG -> METRICS [label="metrics"];
-  REG -> TRACE [label="tracing"];
-}
-```
+<div style="text-align: center;">
+
+![Observation 派生](./img/dubbo-observation.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Observation：一次调用派生指标与链路：先有 ObservationRegistry，才有 Meter 与 Span。</p>
 
 这套模型是 **3.2 之后的重要变化**：在此之前 metrics 与 tracing 各自为政；3.3 起二者由同一次 Observation 派生出指标与 span，语义一致性更好。前提是 classpath 上有 `micrometer-observation`（`ObservationSupportUtil.isSupportObservation()`，源码注释要求版本 > 1.10.0），且 tracing 需要额外的 `micrometer-tracing`（`isSupportTracing()`）。
 
@@ -432,9 +422,12 @@ digraph observation {
 `rpcLevel`（`SERVICE` / `METHOD`，默认 `METHOD`）只是采集粒度开关，真正决定指标「挂在哪一级」的是 `MetricsLevel` 枚举（`dubbo-metrics-event/.../metrics/model/key/MetricsLevel.java`）。它定义了五级维度，远不止 Application/Service/Method 三档：
 
 ```java
-// dubbo-metrics-event/.../model/key/MetricsLevel.java
 public enum MetricsLevel {
-    APP, SERVICE, METHOD, CONFIG, REGISTRY
+    APP,
+    SERVICE,
+    METHOD,
+    CONFIG,
+    REGISTRY
 }
 ```
 

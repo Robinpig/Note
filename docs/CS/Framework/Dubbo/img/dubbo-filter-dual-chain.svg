@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="700" viewBox="0 0 940 700" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="700" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="700" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="700" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Filter 与 ClusterFilter · 两条链，两个时机</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">一条在协议层包住 invoker，一条在集群层包住 Cluster——名字像，位置完全不同</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="136.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ContextFilter (MIN_VALUE)</text>
+  <text x="250.0" y="152.5" font-size="10.5" fill="#7A7264" text-anchor="middle">先建 RpcContext</text>
+  <g filter="url(#rough)"><line x1="250.0" y1="166" x2="250.0" y2="180" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245.0,173 255.0,173 250.0,180" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="182" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="182" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="206.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ClassLoaderFilter (-30000)</text>
+  <text x="250.0" y="222.5" font-size="10.5" fill="#7A7264" text-anchor="middle">切 TCCL 到服务自己的类加载器</text>
+  <g filter="url(#rough)"><line x1="250.0" y1="236" x2="250.0" y2="250" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245.0,243 255.0,243 250.0,250" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="252" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="252" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="276.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">GenericFilter (-20000)</text>
+  <text x="250.0" y="292.5" font-size="10.5" fill="#7A7264" text-anchor="middle">泛化调用参数转换</text>
+  <g filter="url(#rough)"><line x1="250.0" y1="306" x2="250.0" y2="320" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245.0,313 255.0,313 250.0,320" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="322" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="322" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="346.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">业务 Filter（order 正数）</text>
+  <text x="250.0" y="362.5" font-size="10.5" fill="#7A7264" text-anchor="middle">自定义逻辑</text>
+  <g filter="url(#rough)"><line x1="250.0" y1="376" x2="250.0" y2="390" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245.0,383 255.0,383 250.0,390" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="392" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="392" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="416.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ExceptionFilter</text>
+  <text x="250.0" y="432.5" font-size="10.5" fill="#7A7264" text-anchor="middle">把异常翻译成 Result</text>
+  <g filter="url(#rough)"><line x1="250.0" y1="446" x2="250.0" y2="460" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245.0,453 255.0,453 250.0,460" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="462" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="462" width="4" height="52" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="486.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">TimeoutFilter</text>
+  <text x="250.0" y="502.5" font-size="10.5" fill="#7A7264" text-anchor="middle">只记超时日志，不改结果</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="710.0" y="136.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ClusterFilter（集群层）</text>
+  <text x="710.0" y="152.5" font-size="10.5" fill="#7A7264" text-anchor="middle">@Activate(group=CONSUMER/PROVIDER)</text>
+  <g filter="url(#rough)"><line x1="710.0" y1="166" x2="710.0" y2="180" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="705.0,173 715.0,173 710.0,180" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="500" y="182" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="182" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="710.0" y="206.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">在 Cluster.join 之后生效</text>
+  <text x="710.0" y="222.5" font-size="10.5" fill="#7A7264" text-anchor="middle">看得到「合并后」的 Invoker</text>
+  <g filter="url(#rough)"><line x1="710.0" y1="236" x2="710.0" y2="250" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="705.0,243 715.0,243 710.0,250" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="500" y="252" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="252" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="710.0" y="276.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">典型：ConsumerContextFilter</text>
+  <text x="710.0" y="292.5" font-size="10.5" fill="#7A7264" text-anchor="middle">把上下文带进集群调用</text>
+  <g filter="url(#rough)"><line x1="710.0" y1="306" x2="710.0" y2="320" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="705.0,313 715.0,313 710.0,320" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="500" y="322" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="322" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="710.0" y="346.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">典型：FutureFilter</text>
+  <text x="710.0" y="362.5" font-size="10.5" fill="#7A7264" text-anchor="middle">异步回调与事件通知</text>
+  <g filter="url(#rough)"><line x1="710.0" y1="376" x2="710.0" y2="390" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="705.0,383 715.0,383 710.0,390" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="500" y="392" width="420" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="392" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="710.0" y="416.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">不参与 DubboProtocol 链</text>
+  <text x="710.0" y="432.5" font-size="10.5" fill="#7A7264" text-anchor="middle">两条链各自 build，互不嵌套</text>
+  <text x="40" y="98" font-size="12" fill="#2F6690" font-weight="bold" text-anchor="start">Provider / Protocol 链（order 升序执行）</text>
+  <text x="500" y="98" font-size="12" fill="#4A7C3F" font-weight="bold" text-anchor="start">Cluster 链（在集群层再包一层）</text>
+  <g filter="url(#rough)"><rect x="40" y="560" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="560" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="62" y="588" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="62" y="610" font-size="11.5" fill="#4A4640" text-anchor="start">读法：左链按 order 从小到大进入、从大到小返回；右链的位置在 Cluster 之外，所以能改「选实例之前」的行为。</text>
+  <text x="62" y="632" font-size="11.5" fill="#4A4640" text-anchor="start">边界：CompatibleFilter 没有 @Activate，不会被自动激活——写了也不生效。</text>
+  <text x="62" y="654" font-size="11.5" fill="#4A4640" text-anchor="start">打假：ProtocolFilterWrapper 在 dubbo-cluster 里，不在 dubbo-rpc-api；链的构建在 DefaultFilterChainBuilder。</text>
+</svg>

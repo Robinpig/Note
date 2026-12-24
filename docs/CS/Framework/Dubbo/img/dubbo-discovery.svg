@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="600" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="600" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="600" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">应用级发现 · 三个参与者，两条通道</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">注册中心只存「应用实例列表 + 接口到应用的映射」，接口定义本身在元数据中心，按 revision 拉取</text>
+  <g filter="url(#rough)"><rect x="40" y="140" width="230" height="122" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="140" width="4" height="122" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="155.0" y="190.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Provider</text>
+  <text x="155.0" y="207.25" font-size="10.5" fill="#7A7264" text-anchor="middle">注册应用名与实例</text>
+  <text x="155.0" y="223.75" font-size="10.5" fill="#7A7264" text-anchor="middle">ServiceDiscovery.register</text>
+  <g filter="url(#rough)"><rect x="330" y="130" width="250" height="150" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="330" y="130" width="4" height="150" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="455.0" y="186.5" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">注册中心</text>
+  <text x="455.0" y="203.0" font-size="10.5" fill="#7A7264" text-anchor="middle">/services/&lt;app&gt;：实例列表</text>
+  <text x="455.0" y="219.5" font-size="10.5" fill="#7A7264" text-anchor="middle">/dubbo/mapping/&lt;iface&gt;：接口→应用</text>
+  <text x="455.0" y="236.0" font-size="10.5" fill="#7A7264" text-anchor="middle">/dubbo/metadata/&lt;app&gt;/&lt;rev&gt;：指路</text>
+  <g filter="url(#rough)"><rect x="650" y="140" width="250" height="122" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="650" y="140" width="4" height="122" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="775.0" y="190.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Consumer</text>
+  <text x="775.0" y="207.25" font-size="10.5" fill="#7A7264" text-anchor="middle">订阅 /services/&lt;app&gt;</text>
+  <text x="775.0" y="223.75" font-size="10.5" fill="#7A7264" text-anchor="middle">RegistryDirectory.notify</text>
+  <g filter="url(#rough)"><rect x="330" y="340" width="250" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="330" y="340" width="4" height="96" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="455.0" y="377.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">元数据中心</text>
+  <text x="455.0" y="394.25" font-size="10.5" fill="#7A7264" text-anchor="middle">MetadataReport</text>
+  <text x="455.0" y="410.75" font-size="10.5" fill="#7A7264" text-anchor="middle">存接口定义，按 revision 取</text>
+  <g filter="url(#rough)"><line x1="272" y1="180" x2="328" y2="180" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="321,175 321,185 328,180" fill="#4A7C3F" stroke="none"/></g>
+  <text x="278" y="172" font-size="10.5" fill="#4A7C3F" text-anchor="start">注册</text>
+  <g filter="url(#rough)"><line x1="582" y1="186" x2="648" y2="186" stroke="#A8741C" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="641,181 641,191 648,186" fill="#A8741C" stroke="none"/></g>
+  <text x="586" y="178" font-size="10.5" fill="#A8741C" text-anchor="start">推送</text>
+  <g filter="url(#rough)"><line x1="648" y1="226" x2="580" y2="226" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="589,221 589,231 582,226" fill="#2F6690" stroke="none"/></g>
+  <text x="586" y="244" font-size="10.5" fill="#2F6690" text-anchor="start">订阅</text>
+  <g filter="url(#rough)"><line x1="180" y1="262" x2="352.7" y2="336.8" stroke="#6A5ACD" stroke-width="2" stroke-dasharray="7 6"/></g>
+  <g filter="url(#rough)"><polygon points="350.7,341.4 354.6,332.2 360,340" fill="#6A5ACD" stroke="none"/></g>
+  <text x="140" y="300" font-size="10.5" fill="#6A5ACD" text-anchor="start">上报接口定义</text>
+  <g filter="url(#rough)"><line x1="750" y1="262" x2="587.3" y2="336.7" stroke="#6A5ACD" stroke-width="2" stroke-dasharray="7 6"/></g>
+  <g filter="url(#rough)"><polygon points="585.2,332.1 589.4,341.2 580,340" fill="#6A5ACD" stroke="none"/></g>
+  <text x="600" y="300" font-size="10.5" fill="#6A5ACD" text-anchor="start">按 revision 拉定义</text>
+  <g filter="url(#rough)"><rect x="30" y="476" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="476" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="504" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="526" font-size="11.5" fill="#4A4640" text-anchor="start">读法：地址发现与元数据是两条通道——注册中心管「谁在哪」，元数据中心管「接口长什么样」。</text>
+  <text x="52" y="548" font-size="11.5" fill="#4A4640" text-anchor="start">边界：3.x 应用级发现下注册的是应用名，接口与应用的对应关系写在 /dubbo/mapping/&lt;interface&gt; 上。</text>
+  <text x="52" y="570" font-size="11.5" fill="#4A4640" text-anchor="start">打假：本地缓存里那个 mapping/ 前缀被去掉了，但 ZK 上的 /dubbo/mapping 节点真实存在，别把两件事混成一件。</text>
+</svg>

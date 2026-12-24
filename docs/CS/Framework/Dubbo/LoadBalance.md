@@ -17,12 +17,25 @@
 ```java
 @SPI(RandomLoadBalance.NAME)
 public interface LoadBalance {
-
+// ...
     @Adaptive("loadbalance")
     <T> Invoker<T> select(List<Invoker<T>> invokers, URL url, Invocation invocation) throws RpcException;
-
 }
 ```
+
+六种策略的差别不在「怎么选」，而在「拿什么当判据」：随机、轮询、活跃数、响应时间、哈希、指标反馈。判据不同，失效时的表现也完全不同。
+
+<div style="text-align: center;">
+
+![六种负载均衡策略](./img/dubbo-lb-family.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 六种负载均衡策略：判据不同，风险不同，共同入口是 `AbstractLoadBalance.select`。</p>
+
+- `random` 是默认，权重差很大时短期分布会偏斜，但长期收敛且实现最便宜。
+- `leastactive` 与 `shortestresponse` 都依赖 `RpcStatus` 的统计，统计不准时它们比随机更糟。
+- 所有策略都在 Router 过滤后的列表上工作——实例已经被路由掉时，负载均衡无从补救。
 
 ## Extension Point List
 
@@ -40,68 +53,42 @@ adaptive=org.apache.dubbo.rpc.cluster.loadbalance.AdaptiveLoadBalance
 
 注意文件路径里是 `cluster.LoadBalance`（接口所在包），不是 `cluster.loadbalance.LoadBalance`。
 
-
-
 ## Balance Type
-
-
-
 
 所有负载均衡策略都继承自 AbstractLoadBalance，它实现了模板方法 select，并提供了通用的权重计算逻辑
 
 ### AbstractLoadBalance
 
-
 getWeight 方法则实现了 Dubbo 的预热机制：新启动的服务提供者权重会随时间线性增长，直到达到配置的权重值，这样可以防止服务刚启动时被分配过多流量
 
 ```java
-public abstract class AbstractLoadBalance implements LoadBalance {
-    static int calculateWarmupWeight(int uptime, int warmup, int weight) {
-        int ww = (int) ( uptime / ((float) warmup / weight));
-        return ww < 1 ? 1 : (Math.min(ww, weight));
+protected int getWeight(Invoker<?> invoker, Invocation invocation) {
+    int weight;
+    URL url = invoker.getUrl();
+    if (invoker instanceof ClusterInvoker) {
+        url = ((ClusterInvoker<?>) invoker).getRegistryUrl();
     }
 
-    @Override
-    public <T> Invoker<T> select(List<Invoker<T>> invokers, URL url, Invocation invocation) {
-        if (CollectionUtils.isEmpty(invokers)) {
-            return null;
-        }
-        if (invokers.size() == 1) {
-            return invokers.get(0);
-        }
-        return doSelect(invokers, url, invocation);
-    }
-
-    protected abstract <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation);
-
-    protected int getWeight(Invoker<?> invoker, Invocation invocation) {
-        int weight;
-        URL url = invoker.getUrl();
-        if (invoker instanceof ClusterInvoker) {
-            url = ((ClusterInvoker<?>) invoker).getRegistryUrl();
-        }
-
-  // Multiple registry scenario, load balance among multiple registries.
-        if (REGISTRY_SERVICE_REFERENCE_PATH.equals(url.getServiceInterface())) {
-            weight = url.getParameter(WEIGHT_KEY, DEFAULT_WEIGHT);
-        } else {
-            weight = url.getMethodParameter(RpcUtils.getMethodName(invocation), WEIGHT_KEY, DEFAULT_WEIGHT);
-            if (weight > 0) {
-                long timestamp = invoker.getUrl().getParameter(TIMESTAMP_KEY, 0L);
-                if (timestamp > 0L) {
-                    long uptime = System.currentTimeMillis() - timestamp;
-                    if (uptime < 0) {
-                        return 1;
-                    }
-                    int warmup = invoker.getUrl().getParameter(WARMUP_KEY, DEFAULT_WARMUP);
-                    if (uptime > 0 && uptime < warmup) {
-                        weight = calculateWarmupWeight((int)uptime, warmup, weight);
-                    }
+    // Multiple registry scenario, load balance among multiple registries.
+    if (REGISTRY_SERVICE_REFERENCE_PATH.equals(url.getServiceInterface())) {
+        weight = url.getParameter(WEIGHT_KEY, DEFAULT_WEIGHT);
+    } else {
+        weight = url.getMethodParameter(RpcUtils.getMethodName(invocation), WEIGHT_KEY, DEFAULT_WEIGHT);
+        if (weight > 0) {
+            long timestamp = invoker.getUrl().getParameter(TIMESTAMP_KEY, 0L);
+            if (timestamp > 0L) {
+                long uptime = System.currentTimeMillis() - timestamp;
+                if (uptime < 0) {
+                    return 1;
+                }
+                int warmup = invoker.getUrl().getParameter(WARMUP_KEY, DEFAULT_WARMUP);
+                if (uptime > 0 && uptime < warmup) {
+                    weight = calculateWarmupWeight((int) uptime, warmup, weight);
                 }
             }
         }
-        return Math.max(weight, 0);
     }
+    return Math.max(weight, 0);
 }
 ```
 
@@ -116,10 +103,7 @@ public abstract class AbstractLoadBalance implements LoadBalance {
 
 第2 条尤其关键：多注册中心场景下 `ClusterInvoker` 的 `getUrl()` 返回的是**面向消费者的 URL**（带路由/负载均衡等本地决策参数），而权重必须按**注册中心维度的 URL** 读，否则拿不到真实配置。这也是为什么 `RandomLoadBalance.needWeightLoadBalance` 里也做了同样的 `ClusterInvoker` 判断（`RandomLoadBalance.java`）。
 
-
-
 ### RandomLoadBalance
-
 
 计算总权重，生成一个 [0, totalWeight) 的随机数，然后依次减去每个 Invoker 的权重，当结果小于 0 时，该 Invoker 即被选中
 权重越大，被选中的概率越高
@@ -129,34 +113,36 @@ public abstract class AbstractLoadBalance implements LoadBalance {
 public class RandomLoadBalance extends AbstractLoadBalance {
 
     public static final String NAME = "random";
-
+    // ...
     @Override
     protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
-  // Number of invokers
+        // Number of invokers
         int length = invokers.size();
 
         if (!needWeightLoadBalance(invokers, invocation)) {
             return invokers.get(ThreadLocalRandom.current().nextInt(length));
         }
 
-  // Every invoker has the same weight?
+        // ...
         boolean sameWeight = true;
-  // the maxWeight of every invoker, the minWeight = 0 or the maxWeight of the last invoker
+        // the maxWeight of every invoker, the minWeight = 0 or the maxWeight of the last invoker
         int[] weights = new int[length];
-  // The sum of weights
+        // The sum of weights
         int totalWeight = 0;
         for (int i = 0; i < length; i++) {
             int weight = getWeight(invokers.get(i), invocation);
-  // Sum
+            // Sum
             totalWeight += weight;
-  // save for later use
+            // save for later use
             weights[i] = totalWeight;
             if (sameWeight && totalWeight != weight * (i + 1)) {
                 sameWeight = false;
             }
         }
         if (totalWeight > 0 && !sameWeight) {
+        // ...
             int offset = ThreadLocalRandom.current().nextInt(totalWeight);
+            // ...
             if (length <= 4) {
                 for (int i = 0; i < length; i++) {
                     if (offset < weights[i]) {
@@ -176,47 +162,44 @@ public class RandomLoadBalance extends AbstractLoadBalance {
                 return invokers.get(i);
             }
         }
-  // If all invokers have the same weight value or totalWeight=0, return evenly.
+        // If all invokers have the same weight value or totalWeight=0, return evenly.
         return invokers.get(ThreadLocalRandom.current().nextInt(length));
     }
-
-}
+    // ...
+        }
 ```
 
 3.3.6 加了两处性能优化，旧版代码里都看不到：
 
-**（1）`needWeightLoadBalance()` 快速路径**（`RandomLoadBalance.java`、）。URL 上压根没配 `weight` 也没有 `timestamp` 时，说明所有节点权重相同，直接均匀随机返回，**跳过整套权重累加与比较**。这是默认配置下最常见的分支——旧版即使什么都没配也要走完整个数组。
+**（1）`needWeightLoadBalance()` 快速路径**（`RandomLoadBalance.java`）。URL 上压根没配 `weight` 也没有 `timestamp` 时，说明所有节点权重相同，直接均匀随机返回，**跳过整套权重累加与比较**。这是默认配置下最常见的分支——旧版即使什么都没配也要走完整个数组。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/RandomLoadBalance.java
-    private <T> boolean needWeightLoadBalance(List<Invoker<T>> invokers, Invocation invocation) {
-        Invoker<T> invoker = invokers.get(0);
-        URL invokerUrl = invoker.getUrl();
-        if (invoker instanceof ClusterInvoker) {
-            invokerUrl = ((ClusterInvoker<?>) invoker).getRegistryUrl();
-        }
+private <T> boolean needWeightLoadBalance(List<Invoker<T>> invokers, Invocation invocation) {
+    Invoker<T> invoker = invokers.get(0);
+    URL invokerUrl = invoker.getUrl();
+    if (invoker instanceof ClusterInvoker) {
+        invokerUrl = ((ClusterInvoker<?>) invoker).getRegistryUrl();
+    }
 
-  // Multiple registry scenario, load balance among multiple registries.
-        if (REGISTRY_SERVICE_REFERENCE_PATH.equals(invokerUrl.getServiceInterface())) {
-            String weight = invokerUrl.getParameter(WEIGHT_KEY);
-            return StringUtils.isNotEmpty(weight);
+        // ...
+    if (REGISTRY_SERVICE_REFERENCE_PATH.equals(invokerUrl.getServiceInterface())) {
+        String weight = invokerUrl.getParameter(WEIGHT_KEY);
+        return StringUtils.isNotEmpty(weight);
+    } else {
+        String weight = invokerUrl.getMethodParameter(RpcUtils.getMethodName(invocation), WEIGHT_KEY);
+        if (StringUtils.isNotEmpty(weight)) {
+            return true;
         } else {
-            String weight = invokerUrl.getMethodParameter(RpcUtils.getMethodName(invocation), WEIGHT_KEY);
-            if (StringUtils.isNotEmpty(weight)) {
-                return true;
-            } else {
-                String timeStamp = invoker.getUrl().getParameter(TIMESTAMP_KEY);
-                return StringUtils.isNotEmpty(timeStamp);
-            }
+            String timeStamp = invoker.getUrl().getParameter(TIMESTAMP_KEY);
+            return StringUtils.isNotEmpty(timeStamp);
         }
     }
+}
 ```
 
 只看第一个Invoker 的 URL 即可判定——它要么全配了要么全没配。
 
 **（2）`length > 4` 时改用 `Arrays.binarySearch`**。`weights[i]` 是累积权重数组，本身严格递增，所以可以二分查找落点，把 O(n) 的线性扫描降到 O(log n)。节点数少（≤4）时二分反而不如直接扫，源码里保留了两条分支。
-
-
 
 ### RoundRobinLoadBalance
 
@@ -229,110 +212,48 @@ public class RandomLoadBalance extends AbstractLoadBalance {
 > Dubbo 2.6.5 版本后优化了实现，解决了原版本中“慢的提供者累积请求”的问题
 
 ```java
-public class RoundRobinLoadBalance extends AbstractLoadBalance {
-    public static final String NAME = "roundrobin";
+protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
+    String key = invokers.get(0).getUrl().getServiceKey() + "." + RpcUtils.getMethodName(invocation);
+    ConcurrentMap<String, WeightedRoundRobin> map =
+            ConcurrentHashMapUtils.computeIfAbsent(methodWeightMap, key, k -> new ConcurrentHashMap<>());
+    int totalWeight = 0;
+    long maxCurrent = Long.MIN_VALUE;
+    long now = System.currentTimeMillis();
+    Invoker<T> selectedInvoker = null;
+    WeightedRoundRobin selectedWRR = null;
+    for (Invoker<T> invoker : invokers) {
+        String identifyString = invoker.getUrl().toIdentityString();
+        int weight = getWeight(invoker, invocation);
+        WeightedRoundRobin weightedRoundRobin = ConcurrentHashMapUtils.computeIfAbsent(map, identifyString, k -> {
+            WeightedRoundRobin wrr = new WeightedRoundRobin();
+            wrr.setWeight(weight);
+            return wrr;
+        });
 
-    private static final int RECYCLE_PERIOD = 60000;
-
-    protected static class WeightedRoundRobin {
-        private int weight;
-        private AtomicLong current = new AtomicLong(0);
-        private long lastUpdate;
-
-        public int getWeight() {
-            return weight;
+        if (weight != weightedRoundRobin.getWeight()) {
+            // weight changed
+            weightedRoundRobin.setWeight(weight);
         }
-
-        public void setWeight(int weight) {
-            this.weight = weight;
-            current.set(0);
+        long cur = weightedRoundRobin.increaseCurrent();
+        weightedRoundRobin.setLastUpdate(now);
+        if (cur > maxCurrent) {
+            maxCurrent = cur;
+            selectedInvoker = invoker;
+            selectedWRR = weightedRoundRobin;
         }
-
-        public long increaseCurrent() {
-            return current.addAndGet(weight);
-        }
-
-        public void sel(int total) {
-            current.addAndGet(-1 * total);
-        }
-
-        public long getLastUpdate() {
-            return lastUpdate;
-        }
-
-        public void setLastUpdate(long lastUpdate) {
-            this.lastUpdate = lastUpdate;
-        }
+        totalWeight += weight;
     }
-
-    private ConcurrentMap<String, ConcurrentMap<String, WeightedRoundRobin>> methodWeightMap = new ConcurrentHashMap<String, ConcurrentMap<String, WeightedRoundRobin>>();
-
-    /**
-     * get invoker addr list cached for specified invocation
-     * <p>
-     * <b>for unit test only</b>
-     *
-     * @param invokers
-     * @param invocation
-     * @return
-     */
-    protected <T> Collection<String> getInvokerAddrList(List<Invoker<T>> invokers, Invocation invocation) {
-        String key = invokers.get(0).getUrl().getServiceKey() + "." + RpcUtils.getMethodName(invocation);
-        Map<String, WeightedRoundRobin> map = methodWeightMap.get(key);
-        if (map != null) {
-            return map.keySet();
-        }
-        return null;
+    if (invokers.size() != map.size()) {
+        map.entrySet().removeIf(item -> now - item.getValue().getLastUpdate() > RECYCLE_PERIOD);
     }
-
-    @Override
-    protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
-        String key = invokers.get(0).getUrl().getServiceKey() + "." + RpcUtils.getMethodName(invocation);
-        ConcurrentMap<String, WeightedRoundRobin> map = methodWeightMap.computeIfAbsent(key, k -> new ConcurrentHashMap<>());
-        int totalWeight = 0;
-        long maxCurrent = Long.MIN_VALUE;
-        long now = System.currentTimeMillis();
-        Invoker<T> selectedInvoker = null;
-        WeightedRoundRobin selectedWRR = null;
-        for (Invoker<T> invoker : invokers) {
-            String identifyString = invoker.getUrl().toIdentityString();
-            int weight = getWeight(invoker, invocation);
-            WeightedRoundRobin weightedRoundRobin = map.computeIfAbsent(identifyString, k -> {
-                WeightedRoundRobin wrr = new WeightedRoundRobin();
-                wrr.setWeight(weight);
-                return wrr;
-            });
-
-            if (weight != weightedRoundRobin.getWeight()) {
-  //weight changed
-                weightedRoundRobin.setWeight(weight);
-            }
-            long cur = weightedRoundRobin.increaseCurrent();
-            weightedRoundRobin.setLastUpdate(now);
-            if (cur > maxCurrent) {
-                maxCurrent = cur;
-                selectedInvoker = invoker;
-                selectedWRR = weightedRoundRobin;
-            }
-            totalWeight += weight;
-        }
-        if (invokers.size() != map.size()) {
-            map.entrySet().removeIf(item -> now - item.getValue().getLastUpdate() > RECYCLE_PERIOD);
-        }
-        if (selectedInvoker != null) {
-            selectedWRR.sel(totalWeight);
-            return selectedInvoker;
-        }
-  // should not happen here
-        return invokers.get(0);
+    if (selectedInvoker != null) {
+        selectedWRR.sel(totalWeight);
+        return selectedInvoker;
     }
-
+    // should not happen here
+    return invokers.get(0);
 }
 ```
-
-
-
-
 
 ### LeastActiveLoadBalance
 
@@ -340,97 +261,89 @@ public class RoundRobinLoadBalance extends AbstractLoadBalance {
 
 能自动“避让”处理慢或负载高的节点，使慢的提供者收到更少请求，非常适合处理请求耗时差异较大的场景
 
-
 Filter the number of invokers with the least number of active calls and count the weights and quantities of these invokers.
  * If there is only one invoker, use the invoker directly;
  * if there are multiple invokers and the weights are not the same, then random according to the total weight;
  * if there are multiple invokers and the same weight, then randomly called.
 
 ```java
-public class LeastActiveLoadBalance extends AbstractLoadBalance {
+protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
+    // Number of invokers
+    int length = invokers.size();
+    // The least active value of all invokers
+    int leastActive = -1;
+    // The number of invokers having the same least active value (leastActive)
+    int leastCount = 0;
+    // The index of invokers having the same least active value (leastActive)
+    int[] leastIndexes = new int[length];
+    // the weight of every invokers
+    int[] weights = new int[length];
+    // The sum of the warmup weights of all the least active invokers
+    int totalWeight = 0;
+    // The weight of the first least active invoker
+    int firstWeight = 0;
+    // Every least active invoker has the same weight value?
+    boolean sameWeight = true;
 
-    public static final String NAME = "leastactive";
-
-    @Override
-    protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
-  // Number of invokers
-        int length = invokers.size();
-  // The least active value of all invokers
-        int leastActive = -1;
-  // The number of invokers having the same least active value (leastActive)
-        int leastCount = 0;
-  // The index of invokers having the same least active value (leastActive)
-        int[] leastIndexes = new int[length];
-  // the weight of every invokers
-        int[] weights = new int[length];
-  // The sum of the warmup weights of all the least active invokers
-        int totalWeight = 0;
-  // The weight of the first least active invoker
-        int firstWeight = 0;
-  // Every least active invoker has the same weight value?
-        boolean sameWeight = true;
-
-
-  // Filter out all the least active invokers
-        for (int i = 0; i < length; i++) {
-            Invoker<T> invoker = invokers.get(i);
-  // Get the active number of the invoker
-            int active = RpcStatus.getStatus(invoker.getUrl(), RpcUtils.getMethodName(invocation)).getActive();
-  // Get the weight of the invoker's configuration. The default value is 100.
-            int afterWarmup = getWeight(invoker, invocation);
-  // save for later use
-            weights[i] = afterWarmup;
-  // If it is the first invoker or the active number of the invoker is less than the current least active number
-            if (leastActive == -1 || active < leastActive) {
-  // Reset the active number of the current invoker to the least active number
-                leastActive = active;
-  // Reset the number of least active invokers
-                leastCount = 1;
-  // Put the first least active invoker first in leastIndexes
-                leastIndexes[0] = i;
-  // Reset totalWeight
-                totalWeight = afterWarmup;
-  // Record the weight the first least active invoker
-                firstWeight = afterWarmup;
-  // Each invoke has the same weight (only one invoker here)
-                sameWeight = true;
-  // If current invoker's active value equals with leaseActive, then accumulating.
-            } else if (active == leastActive) {
-  // Record the index of the least active invoker in leastIndexes order
-                leastIndexes[leastCount++] = i;
-  // Accumulate the total weight of the least active invoker
-                totalWeight += afterWarmup;
-  // If every invoker has the same weight?
-                if (sameWeight && afterWarmup != firstWeight) {
-                    sameWeight = false;
-                }
+    // Filter out all the least active invokers
+    for (int i = 0; i < length; i++) {
+        Invoker<T> invoker = invokers.get(i);
+        // Get the active number of the invoker
+        int active = RpcStatus.getStatus(invoker.getUrl(), RpcUtils.getMethodName(invocation))
+                .getActive();
+        // Get the weight of the invoker's configuration. The default value is 100.
+        int afterWarmup = getWeight(invoker, invocation);
+        // save for later use
+        weights[i] = afterWarmup;
+        // If it is the first invoker or the active number of the invoker is less than the current least active
+        // number
+        if (leastActive == -1 || active < leastActive) {
+            // Reset the active number of the current invoker to the least active number
+            leastActive = active;
+            // Reset the number of least active invokers
+            leastCount = 1;
+            // Put the first least active invoker first in leastIndexes
+            leastIndexes[0] = i;
+            // Reset totalWeight
+            totalWeight = afterWarmup;
+            // Record the weight the first least active invoker
+            firstWeight = afterWarmup;
+            // Each invoke has the same weight (only one invoker here)
+            sameWeight = true;
+            // If current invoker's active value equals with leaseActive, then accumulating.
+        } else if (active == leastActive) {
+            // Record the index of the least active invoker in leastIndexes order
+            leastIndexes[leastCount++] = i;
+            // Accumulate the total weight of the least active invoker
+            totalWeight += afterWarmup;
+            // If every invoker has the same weight?
+            if (sameWeight && afterWarmup != firstWeight) {
+                sameWeight = false;
             }
         }
-  // Choose an invoker from all the least active invokers
-        if (leastCount == 1) {
-  // If we got exactly one invoker having the least active value, return this invoker directly.
-            return invokers.get(leastIndexes[0]);
-        }
-        if (!sameWeight && totalWeight > 0) {
-  // If (not every invoker has the same weight & at least one invoker's weight>0), select randomly based on 
-  // totalWeight.
-            int offsetWeight = ThreadLocalRandom.current().nextInt(totalWeight);
-  // Return a invoker based on the random value.
-            for (int i = 0; i < leastCount; i++) {
-                int leastIndex = leastIndexes[i];
-                offsetWeight -= weights[leastIndex];
-                if (offsetWeight < 0) {
-                    return invokers.get(leastIndex);
-                }
-            }
-        }
-  // If all invokers have the same weight value or totalWeight=0, return evenly.
-        return invokers.get(leastIndexes[ThreadLocalRandom.current().nextInt(leastCount)]);
     }
+    // Choose an invoker from all the least active invokers
+    if (leastCount == 1) {
+        // If we got exactly one invoker having the least active value, return this invoker directly.
+        return invokers.get(leastIndexes[0]);
+    }
+    if (!sameWeight && totalWeight > 0) {
+        // If (not every invoker has the same weight & at least one invoker's weight>0), select randomly based on
+        // totalWeight.
+        int offsetWeight = ThreadLocalRandom.current().nextInt(totalWeight);
+        // Return a invoker based on the random value.
+        for (int i = 0; i < leastCount; i++) {
+            int leastIndex = leastIndexes[i];
+            offsetWeight -= weights[leastIndex];
+            if (offsetWeight < 0) {
+                return invokers.get(leastIndex);
+            }
+        }
+    }
+    // If all invokers have the same weight value or totalWeight=0, return evenly.
+    return invokers.get(leastIndexes[ThreadLocalRandom.current().nextInt(leastCount)]);
 }
 ```
-
-
 
 ### ShortestResponseLoadBalance
 
@@ -439,7 +352,6 @@ public class LeastActiveLoadBalance extends AbstractLoadBalance {
 选择流程与 `LeastActiveLoadBalance` 完全同构，唯一区别在估算值怎么算：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/ShortestResponseLoadBalance.java
 public class ShortestResponseLoadBalance extends AbstractLoadBalance implements ScopeModelAware {
 
     public static final String NAME = "shortestresponse";
@@ -478,37 +390,36 @@ public class ShortestResponseLoadBalance extends AbstractLoadBalance implements 
 窗口内部的两个 offset 与平均值算法：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/ShortestResponseLoadBalance.java
-    protected static class SlideWindowData {
+protected static class SlideWindowData {
 
-        private long succeededOffset;
-        private long succeededElapsedOffset;
-        private final RpcStatus rpcStatus;
+    private long succeededOffset;
+    private long succeededElapsedOffset;
+    private final RpcStatus rpcStatus;
 
-        public SlideWindowData(RpcStatus rpcStatus) {
-            this.rpcStatus = rpcStatus;
-            this.succeededOffset = 0;
-            this.succeededElapsedOffset = 0;
-        }
-
-        public void reset() {
-            this.succeededOffset = rpcStatus.getSucceeded();
-            this.succeededElapsedOffset = rpcStatus.getSucceededElapsed();
-        }
-
-        private long getSucceededAverageElapsed() {
-            long succeed = this.rpcStatus.getSucceeded() - this.succeededOffset;
-            if (succeed == 0) {
-                return 0;
-            }
-            return (this.rpcStatus.getSucceededElapsed() - this.succeededElapsedOffset) / succeed;
-        }
-
-        public long getEstimateResponse() {
-            int active = this.rpcStatus.getActive() + 1;
-            return getSucceededAverageElapsed() * active;
-        }
+    public SlideWindowData(RpcStatus rpcStatus) {
+        this.rpcStatus = rpcStatus;
+        this.succeededOffset = 0;
+        this.succeededElapsedOffset = 0;
     }
+
+    public void reset() {
+        this.succeededOffset = rpcStatus.getSucceeded();
+        this.succeededElapsedOffset = rpcStatus.getSucceededElapsed();
+    }
+
+    private long getSucceededAverageElapsed() {
+        long succeed = this.rpcStatus.getSucceeded() - this.succeededOffset;
+        if (succeed == 0) {
+            return 0;
+        }
+        return (this.rpcStatus.getSucceededElapsed() - this.succeededElapsedOffset) / succeed;
+    }
+
+    public long getEstimateResponse() {
+        int active = this.rpcStatus.getActive() + 1;
+        return getSucceededAverageElapsed() * active;
+    }
+}
 ```
 
 所以「滑动窗口」的实现方式不是定时清零计数器，而是**记住上次 reset 时刻的累计值，用当前累计值相减得到窗口内的增量**。`reset()` 只是把 offset 推到当前位置。这是一个零额外内存开销的滑动窗口。
@@ -516,25 +427,23 @@ public class ShortestResponseLoadBalance extends AbstractLoadBalance implements 
 取估算值与触发异步 reset 的那段：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/ShortestResponseLoadBalance.java, 152-160
-            RpcStatus rpcStatus = RpcStatus.getStatus(invoker.getUrl(), RpcUtils.getMethodName(invocation));
-            SlideWindowData slideWindowData =
-                    ConcurrentHashMapUtils.computeIfAbsent(methodMap, rpcStatus, SlideWindowData::new);
+    RpcStatus rpcStatus = RpcStatus.getStatus(invoker.getUrl(), RpcUtils.getMethodName(invocation));
+    SlideWindowData slideWindowData =
+            ConcurrentHashMapUtils.computeIfAbsent(methodMap, rpcStatus, SlideWindowData::new);
 
-  // Calculate the estimated response time from the product of active connections and succeeded average
-  // elapsed time.
-            long estimateResponse = slideWindowData.getEstimateResponse();
-  // ...
-
-        if (System.currentTimeMillis() - lastUpdateTime > slidePeriod
-                && onResetSlideWindow.compareAndSet(false, true)) {
-  // reset slideWindowData in async way
-            executorService.execute(() -> {
-                methodMap.values().forEach(SlideWindowData::reset);
-                lastUpdateTime = System.currentTimeMillis();
-                onResetSlideWindow.set(false);
-            });
-        }
+    // Calculate the estimated response time from the product of active connections and succeeded average
+            // ...
+    long estimateResponse = slideWindowData.getEstimateResponse();
+            // ...
+if (System.currentTimeMillis() - lastUpdateTime > slidePeriod
+        && onResetSlideWindow.compareAndSet(false, true)) {
+    // reset slideWindowData in async way
+    executorService.execute(() -> {
+        methodMap.values().forEach(SlideWindowData::reset);
+        lastUpdateTime = System.currentTimeMillis();
+        onResetSlideWindow.set(false);
+    });
+}
 ```
 
 reset 是在**筛选完成之后**触发的，且提交任务后立刻继续走返回逻辑，不等它执行完。
@@ -543,7 +452,6 @@ reset 是在**筛选完成之后**触发的，且提交任务后立刻继续走�
 >
 > 3.3.6 的 `methodMap` **只增不减**——里面按 `RpcStatus` 缓存的 `SlideWindowData` 不会被移除。方法下线后对应的桶会一直留在 map 里。
 
-
 ### ConsistentHashLoadBalance
 
 将服务提供者节点（及其虚拟节点）映射到一个圆环上（哈希环），根据请求参数的哈希值在圆环上顺时针寻找最近的节点。Dubbo 默认使用 160 份虚拟节点来解决哈希偏斜问题
@@ -551,114 +459,28 @@ reset 是在**筛选完成之后**触发的，且提交任务后立刻继续走�
 特别适合有状态的服务，如缓存。当某台提供者宕机时，其上的请求会平摊到其他节点，避免了剧烈变动
 
 ```java
-/**
- * ConsistentHashLoadBalance
- */
-public class ConsistentHashLoadBalance extends AbstractLoadBalance {
-    public static final String NAME = "consistenthash";
-
-    /**
-     * Hash nodes name
-     */
-    public static final String HASH_NODES = "hash.nodes";
-
-    /**
-     * Hash arguments name
-     */
-    public static final String HASH_ARGUMENTS = "hash.arguments";
-
-    private final ConcurrentMap<String, ConsistentHashSelector<?>> selectors = new ConcurrentHashMap<String, ConsistentHashSelector<?>>();
-
-    @SuppressWarnings("unchecked")
-    @Override
-    protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
-        String methodName = RpcUtils.getMethodName(invocation);
-        String key = invokers.get(0).getUrl().getServiceKey() + "." + methodName;
-        int invokersHashCode = invokers.hashCode();
-  // If the detection is successful, return in advance. it may be different from selector, but it doesn't matter
-        ConsistentHashSelector<T> oldSelector0;
-        if ((oldSelector0 = (ConsistentHashSelector<T>) selectors.get(key)) != null
-                && oldSelector0.identityHashCode == invokersHashCode) {
-            return oldSelector0.select(invocation);
-        }
-
-  // using the hashcode of invoker list to create consistent selector by atomic computation.
-        ConsistentHashSelector<T> selector = (ConsistentHashSelector<T>) selectors.compute(
-                key,
-                (k, oldSelector) -> (oldSelector == null || oldSelector.identityHashCode != invokersHashCode)
-                        ? new ConsistentHashSelector<>(invokers, methodName, invokersHashCode)
-                        : oldSelector);
-        return selector.select(invocation);
+@SuppressWarnings("unchecked")
+@Override
+protected <T> Invoker<T> doSelect(List<Invoker<T>> invokers, URL url, Invocation invocation) {
+    String methodName = RpcUtils.getMethodName(invocation);
+    String key = invokers.get(0).getUrl().getServiceKey() + "." + methodName;
+    int invokersHashCode = invokers.hashCode();
+    // If the detection is successful, return in advance. it may be different from selector, but it doesn't matter
+    ConsistentHashSelector<T> oldSelector0;
+    if ((oldSelector0 = (ConsistentHashSelector<T>) selectors.get(key)) != null
+            && oldSelector0.identityHashCode == invokersHashCode) {
+        return oldSelector0.select(invocation);
     }
 
-    private static final class ConsistentHashSelector<T> {
-
-        private final TreeMap<Long, Invoker<T>> virtualInvokers;
-
-        private final int replicaNumber;
-
-        private final int identityHashCode;
-
-        private final int[] argumentIndex;
-
-        ConsistentHashSelector(List<Invoker<T>> invokers, String methodName, int identityHashCode) {
-            this.virtualInvokers = new TreeMap<Long, Invoker<T>>();
-            this.identityHashCode = identityHashCode;
-            URL url = invokers.get(0).getUrl();
-            this.replicaNumber = url.getMethodParameter(methodName, HASH_NODES, 160);
-            String[] index = COMMA_SPLIT_PATTERN.split(url.getMethodParameter(methodName, HASH_ARGUMENTS, "0"));
-            argumentIndex = new int[index.length];
-            for (int i = 0; i < index.length; i++) {
-                argumentIndex[i] = Integer.parseInt(index[i]);
-            }
-            for (Invoker<T> invoker : invokers) {
-                String address = invoker.getUrl().getAddress();
-                for (int i = 0; i < replicaNumber / 4; i++) {
-                    byte[] digest = Bytes.getMD5(address + i);
-                    for (int h = 0; h < 4; h++) {
-                        long m = hash(digest, h);
-                        virtualInvokers.put(m, invoker);
-                    }
-                }
-            }
-        }
-
-        public Invoker<T> select(Invocation invocation) {
-            String key = toKey(invocation.getArguments());
-            byte[] digest = Bytes.getMD5(key);
-            return selectForKey(hash(digest, 0));
-        }
-
-        private String toKey(Object[] args) {
-            StringBuilder buf = new StringBuilder();
-            for (int i : argumentIndex) {
-                if (i >= 0 && i < args.length) {
-                    buf.append(args[i]);
-                }
-            }
-            return buf.toString();
-        }
-
-        private Invoker<T> selectForKey(long hash) {
-            Map.Entry<Long, Invoker<T>> entry = virtualInvokers.ceilingEntry(hash);
-            if (entry == null) {
-                entry = virtualInvokers.firstEntry();
-            }
-            return entry.getValue();
-        }
-
-        private long hash(byte[] digest, int number) {
-            return (((long) (digest[3 + number * 4] & 0xFF) << 24)
-                    | ((long) (digest[2 + number * 4] & 0xFF) << 16)
-                    | ((long) (digest[1 + number * 4] & 0xFF) << 8)
-                    | (digest[number * 4] & 0xFF))
-                    & 0xFFFFFFFFL;
-        }
-    }
-
+    // using the hashcode of invoker list to create consistent selector by atomic computation.
+    ConsistentHashSelector<T> selector = (ConsistentHashSelector<T>) selectors.compute(
+            key,
+            (k, oldSelector) -> (oldSelector == null || oldSelector.identityHashCode != invokersHashCode)
+                    ? new ConsistentHashSelector<>(invokers, methodName, invokersHashCode)
+                    : oldSelector);
+    return selector.select(invocation);
 }
 ```
-
 
 哈希环构建逻辑（160 虚拟节点、`replicaNumber / 4 * 4`、`hash.arguments` 默认 `"0"`）在 3.3.6 未变，仍与旧版一致。
 
@@ -669,12 +491,11 @@ public class ConsistentHashLoadBalance extends AbstractLoadBalance {
 第7 个实现，也是唯一**不做权重随机**的一个：它用 **P2C（Power of Two Choices）** —— 随机取两个节点，挑其中负载较低的那个。P2C 的好处是比纯随机分布更均匀，又比轮询更廉价。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/AdaptiveLoadBalance.java
 public class AdaptiveLoadBalance extends AbstractLoadBalance {
 
     public static final String NAME = "adaptive";
 
-  // default key
+    // ...
     private String attachmentKey = "mem,load";
 
     private final AdaptiveMetrics adaptiveMetrics;
@@ -707,25 +528,44 @@ public class AdaptiveLoadBalance extends AbstractLoadBalance {
 
 ## AdaptiveMetrics & Feedback Loop
 
-`AdaptiveMetrics` 在 3.3.6 里**不是接口而是具体类** `org.apache.dubbo.rpc.AdaptiveMetrics`（它无 `@SPI` / `@Activate` 注解，见 `AdaptiveMetrics.java`）。客户端 `AdaptiveLoadBalance` 构造器通过 `scopeModel.getBeanFactory().getBean(AdaptiveMetrics.class)` 取到的就是它的单例。
-
-真实方法签名（注意：**没有** `setLoad` / `removeConsumerReq`，仓库内不存在这两个方法名）：
+`AdaptiveMetrics` 在 3.3.6 里**不是接口而是具体类** `org.apache.dubbo.rpc.AdaptiveMetrics`（它无 `@SPI` / `@Activate` 注解，见 `AdaptiveMetrics.java`）。客户端 `AdaptiveLoadBalance` 构造器通过 `scopeModel.getBeanFactory().getBean(AdaptiveMetrics.class)` 取到的就是它的单例。整套逻辑压在一个 `getLoad` 里：先按 `pickTime` 判「太久没被选中就强制选它」，再用 `currentTime` / `currentProviderTime` 的先后判「服务端指标是否新鲜」，不新鲜就把 `lastLatency` 直接罚成 `timeout * 2`，否则按倍数右移衰减，最后用 EWMA（`beta = 0.5`）平滑延迟，乘上 CPU 负载、在途数，再除以成功率权重：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/AdaptiveMetrics.java
-public double getLoad(String idKey, int weight, int timeout);
-public AdaptiveMetrics getStatus(String idKey);
-public void addConsumerReq(String idKey);
-public void addConsumerSuccess(String idKey);
-public void addErrorReq(String idKey);
-public void setPickTime(String idKey, long time);
-public void setProviderMetrics(String idKey, Map<String, String> metricsMap);
+public double getLoad(String idKey, int weight, int timeout) {
+    AdaptiveMetrics metrics = getStatus(idKey);
+
+    // If the time more than 2 times, mandatory selected
+    if (System.currentTimeMillis() - metrics.pickTime > timeout * 2) {
+        return 0;
+    }
+
+    if (metrics.currentTime > 0) {
+        long multiple = (System.currentTimeMillis() - metrics.currentTime) / timeout + 1;
+        if (multiple > 0) {
+            if (metrics.currentProviderTime == metrics.currentTime) {
+                // penalty value
+                metrics.lastLatency = timeout * 2L;
+            } else {
+                metrics.lastLatency = metrics.lastLatency >> multiple;
+            }
+            metrics.ewma = metrics.beta * metrics.ewma + (1 - metrics.beta) * metrics.lastLatency;
+            metrics.currentTime = System.currentTimeMillis();
+        }
+    }
+
+    long inflight = metrics.consumerReq.get() - metrics.consumerSuccess.get() - metrics.errorReq.get();
+    return metrics.providerCPULoad
+            * (Math.sqrt(metrics.ewma) + 1)
+            * (inflight + 1)
+            / ((((double) metrics.consumerSuccess.get() / (double) (metrics.consumerReq.get() + 1)) * weight) + 1);
+}
 ```
+
+其余的入口都是围绕这套状态的小方法，都定义在同一个类里：`getStatus(String idKey)`（`computeIfAbsent` 取分桶）、`addConsumerReq` / `addConsumerSuccess` / `addErrorReq`（三个 `AtomicLong` 自增）、`setPickTime(String idKey, long time)`、`setProviderMetrics(String idKey, Map<String, String> metricsMap)`。注意仓库内**没有** `setLoad` / `removeConsumerReq` 这两个方法名，查资料时看到它们可以直接判为别的版本或臆造。
 
 **默认实现是否开箱即用？是。** 该 bean 由 `AdaptiveScopeModelInitializer` 在 `initializeApplicationModel` 时注册：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/AdaptiveScopeModelInitializer.java
 public void initializeApplicationModel(ApplicationModel applicationModel) {
     ScopeBeanFactory beanFactory = applicationModel.getBeanFactory();
     beanFactory.registerBean(AdaptiveMetrics.class);
@@ -742,31 +582,32 @@ public void initializeApplicationModel(ApplicationModel applicationModel) {
 | 服务端写回 | `ProfilerServerFilter` | `@Activate(group=PROVIDER, order=Integer.MIN_VALUE)` | `onResponse`→`addAdaptiveResponse` 读入站 `lb_adaptive`，非空则把 `curTime:<now>,load:<系统负载>` 写进响应 attachment |
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/ProfilerServerFilter.java
 private void addAdaptiveResponse(Result appResponse, Invocation invocation) {
     String adaptiveLoadAttachment = invocation.getAttachment(Constants.ADAPTIVE_LOADBALANCE_ATTACHMENT_KEY);
     if (StringUtils.isNotEmpty(adaptiveLoadAttachment)) {
-        OperatingSystemMXBean mx = ManagementFactory.getOperatingSystemMXBean();
+        OperatingSystemMXBean operatingSystemMXBean = ManagementFactory.getOperatingSystemMXBean();
+
         StringBuilder sb = new StringBuilder(64);
         sb.append("curTime:").append(System.currentTimeMillis());
-        sb.append(COMMA_SEPARATOR).append("load:")
-          .append(mx.getSystemLoadAverage() * 100 / mx.getAvailableProcessors());
+        sb.append(COMMA_SEPARATOR)
+                .append("load:")
+                .append(operatingSystemMXBean.getSystemLoadAverage()
+                        * 100
+                        / operatingSystemMXBean.getAvailableProcessors());
+
         appResponse.setAttachment(Constants.ADAPTIVE_LOADBALANCE_ATTACHMENT_KEY, sb.toString());
     }
 }
 ```
 
-闭环常量（与 `AdaptiveLoadBalance.doSelect` 写入一致）：
+闭环用到三个常量，分散在两个 `Constants` 里（`org.apache.dubbo.rpc.Constants` 负责 attachment 键，`CommonConstants` 负责 `loadbalance` 参数名，策略名字符串在 `LoadbalanceRules.ADAPTIVE`）：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/Constants.java
 String ADAPTIVE_LOADBALANCE_ATTACHMENT_KEY = "lb_adaptive";
-String ADAPTIVE_LOADBALANCE_START_TIME      = "adaptive_startTime";
-// dubbo-common/.../constants/CommonConstants.java
-String LOADBALANCE_KEY = "loadbalance";
-// dubbo-common/.../constants/LoadbalanceRules.java
-String ADAPTIVE = "adaptive";
+String ADAPTIVE_LOADBALANCE_START_TIME = "adaptive_startTime";
 ```
+
+另一处是 `CommonConstants.java` 的 `String LOADBALANCE_KEY = "loadbalance"` 与 `LoadbalanceRules.java` 的 `String ADAPTIVE = "adaptive"`——`@Activate(value = "loadbalance:adaptive")` 里的冒号左边取自前者、右边取自后者。
 
 > [!NOTE]
 > 默认 `attachmentKey = "mem,load"`（`AdaptiveLoadBalance.java`）**仅是一个触发标记**：服务端 `ProfilerServerFilter` 只判断它非空，真正回传的是 `curTime` 与 `load`，**并不产出 `mem`**。所以 `"mem,load"` 里的前半段 `mem` 实际是无效占位——`setProviderMetrics` 也只读 `curTime` / `load` / `rt` 三个 key（见 `AdaptiveMetrics.java`）。
@@ -776,15 +617,9 @@ String ADAPTIVE = "adaptive";
 `LeastActiveLoadBalance` 读的 `getActive()` 与 `ShortestResponseLoadBalance` 读的 `getSucceeded()` / `getSucceededElapsed()`，数据都来自 `org.apache.dubbo.rpc.RpcStatus`，按 `url.toIdentityString()` + `methodName` 分桶（`RpcStatus.java`）。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/RpcStatus.java（维护逻辑）
-public static boolean beginCount(URL url, String methodName, int max) {
-    ... methodStatus.active.compareAndSet(i, i + 1); appStatus.active.incrementAndGet(); ...
-}
-private static void endCount(RpcStatus status, long elapsed, boolean succeeded) {
-    status.active.decrementAndGet();  // 结束调用，active -1
-    status.total.incrementAndGet();
-    status.totalElapsed.addAndGet(elapsed);
-    if (succeeded) { ... succeededMaxElapsed ... } else { failed++; failedElapsed += elapsed; }
+public static void endCount(URL url, String methodName, long elapsed, boolean succeeded) {
+    endCount(getStatus(url), elapsed, succeeded);
+    endCount(getStatus(url, methodName), elapsed, succeeded);
 }
 ```
 
@@ -805,40 +640,11 @@ private static void endCount(RpcStatus status, long elapsed, boolean succeeded) 
 `AdaptiveLoadBalance.doSelect` 只暴露了前段，完整 P2C 逻辑在 `selectByP2C` / `chooseLowLoadInvoker` 里：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/AdaptiveLoadBalance.java
-private <T> Invoker<T> selectByP2C(List<Invoker<T>> invokers, Invocation invocation) {
-    int length = invokers.size();
-    if (length == 1) return invokers.get(0);
-    if (length == 2) return chooseLowLoadInvoker(invokers.get(0), invokers.get(1), invocation);
-    int pos1 = ThreadLocalRandom.current().nextInt(length);
-    int pos2 = ThreadLocalRandom.current().nextInt(length - 1);
-    if (pos2 >= pos1) pos2 = pos2 + 1;  // 保证 pos1 != pos2
-    return chooseLowLoadInvoker(invokers.get(pos1), invokers.get(pos2), invocation);
-}
-
-private String buildServiceKey(Invoker<?> invoker, Invocation invocation) {
+private int getTimeout(Invoker<?> invoker, Invocation invocation) {
     URL url = invoker.getUrl();
-    return url.getAddress() + ":" + invocation.getProtocolServiceKey();
-}
-
-private <T> Invoker<T> chooseLowLoadInvoker(Invoker<T> invoker1, Invoker<T> invoker2, Invocation invocation) {
-    int weight1 = getWeight(invoker1, invocation);
-    int weight2 = getWeight(invoker2, invocation);
-    int timeout1 = getTimeout(invoker1, invocation);
-    int timeout2 = getTimeout(invoker2, invocation);
-    long load1 = Double.doubleToLongBits(
-        adaptiveMetrics.getLoad(getServiceKey(invoker1, invocation), weight1, timeout1));
-    long load2 = Double.doubleToLongBits(
-        adaptiveMetrics.getLoad(getServiceKey(invoker2, invocation), weight2, timeout2));
-    if (load1 == load2) {  // 负载相等→按权重随机
-        int totalWeight = weight1 + weight2;
-        if (totalWeight > 0) {
-            int offset = ThreadLocalRandom.current().nextInt(totalWeight);
-            return offset < weight1 ? invoker1 : invoker2;
-        }
-        return ThreadLocalRandom.current().nextInt(2) == 0 ? invoker1 : invoker2;
-    }
-    return load1 > load2 ? invoker2 : invoker1;  // 挑负载低者
+    String methodName = RpcUtils.getMethodName(invocation);
+    return (int)
+            RpcUtils.getTimeout(url, methodName, RpcContext.getClientAttachment(), invocation, DEFAULT_TIMEOUT);
 }
 ```
 
@@ -852,15 +658,14 @@ private <T> Invoker<T> chooseLowLoadInvoker(Invoker<T> invoker1, Invoker<T> invo
 预热默认参数（与 `AbstractLoadBalance.getWeight` 引用一致）：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/Constants.java, 99
 int DEFAULT_WEIGHT = 100;
-int DEFAULT_WARMUP = 10 * 60 * 1000;  // 600000 ms = 10 分钟
+    // ...
+int DEFAULT_WARMUP = 10 * 60 * 1000;
 ```
 
 公式本身：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance/AbstractLoadBalance.java
 static int calculateWarmupWeight(int uptime, int warmup, int weight) {
     int ww = (int) (uptime / ((float) warmup / weight));
     return ww < 1 ? 1 : (Math.min(ww, weight));
@@ -886,27 +691,42 @@ static int calculateWarmupWeight(int uptime, int warmup, int weight) {
 
 现有 `RoundRobinLoadBalance` 用的是 **Nginx smooth weighted round-robin**（平滑加权轮询），不是朴素轮询。原理与代码对应如下：
 
-```text
-每轮：对每个节点 current += weight
-选择：current 最大的节点
-选中后：该节点 current -= totalWeight
-```
+三个动作各对应源码一处：
+
+| 步骤 | 源码 |
+|---|---|
+| 每轮每节点 `current += weight` | `WeightedRoundRobin#increaseCurrent()` |
+| 选 `current` 最大者 | `doSelect` 里的 `if (cur > maxCurrent)` |
+| 选中后 `current -= totalWeight` | `WeightedRoundRobin#sel(totalWeight)` |
 
 伪码：
 
+真实代码里这段对应 `RoundRobinLoadBalance.doSelect` 的循环尾与收口：
+
 ```java
-// 对应 WeightedRoundRobin.increaseCurrent / sel 与 doSelect 的 maxCurrent 选择
-for each invoker:
-    wrr.current += wrr.weight;  // increaseCurrent()  
-    if (wrr.current > maxCurrent) { selected = invoker; maxCurrent = wrr.current; }
-selectedWRR.current -= totalWeight;  // sel(totalWeight)   , 调用于 
+        long cur = weightedRoundRobin.increaseCurrent();
+        weightedRoundRobin.setLastUpdate(now);
+        if (cur > maxCurrent) {
+            maxCurrent = cur;
+            selectedInvoker = invoker;
+            selectedWRR = weightedRoundRobin;
+        }
+        totalWeight += weight;
+    }
+    if (invokers.size() != map.size()) {
+        map.entrySet().removeIf(item -> now - item.getValue().getLastUpdate() > RECYCLE_PERIOD);
+    }
+    if (selectedInvoker != null) {
+        selectedWRR.sel(totalWeight);
+        return selectedInvoker;
+    }
 ```
 
 `doSelect` 里 `maxCurrent` 取最大、选中后 `selectedWRR.sel(totalWeight)` 扣掉总权重，与上面的算法一一对应。
 
 **为什么能避免"慢节点累积"**：朴素轮询给每个节点按权重均分序号，若某节点变慢，它的请求会在同一窗口集中堆积；平滑加权每轮只把 `weight` 累加进 `current`，选中时扣 `totalWeight`，于是高权重节点虽然被选中更频繁，但每次选中都会大幅回退 `current`，请求在时间轴上被**打散**到多轮、不会连续扎堆。
 
-**`RECYCLE_PERIOD=60000` 的意义**（`RoundRobinLoadBalance.java, 317-319`）：当 `invokers.size() != map.size()`（有节点下线或新上线）时，移除 `now - lastUpdate > 60000` 的 `WeightedRoundRobin`。否则一个已下线的节点其 `current` 累积值会一直留在 `methodWeightMap` 里，既浪费内存，也可能让慢节点残留的高 `current` 干扰选择。这就是 Dubbo 2.6.5 那次修复的核心——旧实现的"慢的提供者累积请求"问题正是靠这套平滑 + 回收机制解决的（对应 [Pitfall List](/docs/CS/Framework/Dubbo/LoadBalance.md?id=pitfall-list) 第 8 条）。
+**`RECYCLE_PERIOD=60000` 的意义**（`RoundRobinLoadBalance`）：当 `invokers.size() != map.size()`（有节点下线或新上线）时，移除 `now - lastUpdate > 60000` 的 `WeightedRoundRobin`。否则一个已下线的节点其 `current` 累积值会一直留在 `methodWeightMap` 里，既浪费内存，也可能让慢节点残留的高 `current` 干扰选择。这就是 Dubbo 2.6.5 那次修复的核心——旧实现的"慢的提供者累积请求"问题正是靠这套平滑 + 回收机制解决的（对应 [Pitfall List](/docs/CS/Framework/Dubbo/LoadBalance.md?id=pitfall-list) 第 8 条）。
 
 ## Sticky Selection
 
@@ -954,3 +774,4 @@ selectedWRR.current -= totalWeight;  // sel(totalWeight)   , 调用于
 2. [dubbo-cluster loadbalance 包源码](https://github.com/apache/dubbo/tree/dubbo-3.3.6/dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/loadbalance)
 3. [Dubbo 负载均衡官方文档](https://cn.dubbo.apache.org/zh-cn/overview/core-features/loadbalance/)
 4. [Dubbo SPI 扩展点开发指南](https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/reference-manual/architecture/dubbo-spi/)
+

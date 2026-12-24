@@ -12,6 +12,20 @@ Dubbo 的线程模型分两层：**Dispatcher** 决定「哪些通道事件交�
 
 版本基线：Apache Dubbo **3.3.6**，源码 tag `dubbo-3.3.6`。本文所有 SPI 名、默认值均取自该 tag 的官方源码文件。`Dispatcher` / `ChannelHandler` / `Transporter` 的接口结构已在 [remoting.md](/docs/CS/Framework/Dubbo/remoting.md) 展开，本文不重复，只聚焦线程模型选型、线程池参数默认值与消费端线程模型。
 
+「业务代码在哪个线程上跑」不是由线程池单独决定的，而是 Dispatcher（要不要进池）与 ThreadPool（进哪个池）共同决定。
+
+<div style="text-align: center;">
+
+![IO 线程与业务线程的分界](./img/dubbo-thread-model.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 线程模型：IO 线程只做读写与解码，业务线程由 Dispatcher 与 ThreadPool 两个扩展点决定。</p>
+
+- `direct` 直接在 IO 线程执行业务，吞吐高但一个慢方法会拖住整条连接上的其他请求。
+- `@SPI` 默认是 `fixed`，而 `CommonConstants.DEFAULT_THREADPOOL` 的 `limited` 是死常量，只被测试引用。
+- 消费端同步调用不占线程池（`ThreadlessExecutor`），只有异步回调才需要线程池。
+
 ## Dispatcher: Five Dispatch Models
 
 ### Default Values and Compatible key
@@ -19,15 +33,15 @@ Dubbo 的线程模型分两层：**Dispatcher** 决定「哪些通道事件交�
 `Dispatcher` 的 SPI 默认扩展名是 `all`：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/Dispatcher.java
 @SPI(value = AllDispatcher.NAME, scope = ExtensionScope.FRAMEWORK)
 public interface Dispatcher {
 
     /**
      * dispatch the message to threadpool.
+     // ...
      */
     @Adaptive({Constants.DISPATCHER_KEY, "dispather", "channel.handler"})
-  // The last two parameters are reserved for compatibility with the old configuration
+    // The last two parameters are reserved for compatibility with the old configuration
     ChannelHandler dispatch(ChannelHandler handler, URL url);
 }
 ```
@@ -65,7 +79,6 @@ connection=org.apache.dubbo.remoting.transport.dispatcher.connection.ConnectionO
 `direct` 与 `execution` 都会在特定条件下**不使用业务线程池**，直接在 IO 线程上调用下游 handler：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../transport/dispatcher/direct/DirectChannelHandler.java
 @Override
 public void received(Channel channel, Object message) throws RemotingException {
     ExecutorService executor = getPreferredExecutorService(message);
@@ -82,7 +95,6 @@ public void received(Channel channel, Object message) throws RemotingException {
 ```
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../transport/dispatcher/execution/ExecutionChannelHandler.java（节选）
 @Override
 public void received(Channel channel, Object message) throws RemotingException {
     ExecutorService executor = getPreferredExecutorService(message);
@@ -91,6 +103,7 @@ public void received(Channel channel, Object message) throws RemotingException {
         try {
             executor.execute(new ChannelEventRunnable(channel, handler, ChannelState.RECEIVED, message));
         } catch (Throwable t) {
+            // ...
             if (t instanceof RejectedExecutionException) {
                 sendFeedback(channel, (Request) message, t);
             }
@@ -116,7 +129,6 @@ public void received(Channel channel, Object message) throws RemotingException {
 ### `@SPI` Defaults to fixed, `limited` Is a Dead Constant
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/threadpool/ThreadPool.java
 @SPI(value = "fixed", scope = ExtensionScope.FRAMEWORK)
 public interface ThreadPool {
 
@@ -134,15 +146,36 @@ public interface ThreadPool {
 > [!WARNING]
 > 打假：**「默认线程池是 `limited`」不成立。** `CommonConstants.java` 确实定义了 `String DEFAULT_THREADPOOL = "limited";`，但对整棵源码树检索 `DEFAULT_THREADPOOL`，命中只有三处：常量自身定义、`dubbo-compatible` 里的同名历史常量、以及测试 `PerformanceServerTest` 的 import 与使用。**没有任何 main 代码消费它。** 判断真实默认值要看 `@SPI`：Provider 走 `fixed`，Consumer 走 `cached`（下一节）。
 
-SPI 注册文件共 4 个扩展名：
+核心模块的 SPI 注册文件共 4 个扩展名：
 
 ```properties
-# dubbo-common/src/main/resources/META-INF/dubbo/internal/org.apache.dubbo.common.threadpool.ThreadPool
 fixed=org.apache.dubbo.common.threadpool.support.fixed.FixedThreadPool
 cached=org.apache.dubbo.common.threadpool.support.cached.CachedThreadPool
 limited=org.apache.dubbo.common.threadpool.support.limited.LimitedThreadPool
 eager=org.apache.dubbo.common.threadpool.support.eager.EagerThreadPool
 ```
+
+第五个扩展名不在核心模块里，而在独立插件 `dubbo-plugin-loom` 的同名 SPI 文件里：
+
+```properties
+virtual=org.apache.dubbo.common.threadpool.support.loom.VirtualThreadPool
+```
+
+`VirtualThreadPool` 完全不复用 `ThreadPoolExecutor`，而是每个任务起一条虚拟线程：
+
+```java
+public class VirtualThreadPool implements ThreadPool {
+    @Override
+    public Executor getExecutor(URL url) {
+        String name =
+                url.getParameter(THREAD_NAME_KEY, (String) url.getAttribute(THREAD_NAME_KEY, DEFAULT_THREAD_NAME));
+        return Executors.newThreadPerTaskExecutor(
+                Thread.ofVirtual().name(name, 1).factory());
+    }
+}
+```
+
+所以「四种实现」只在核心模块内成立：`threads` / `queues` / `alive` 这些旋钮对它全部无效，`AbortPolicyWithReport` 也不会被它用上——虚拟线程按任务创建，没有队列可满。
 
 ### Behavior Comparison of Four Implementations
 
@@ -156,6 +189,11 @@ eager=org.apache.dubbo.common.threadpool.support.eager.EagerThreadPool
 > [!NOTE]
 > **`threads` 的默认值 200 只属于 `fixed` 与 `limited`。** `cached` 与 `eager` 在源码里用的是 `url.getParameter(THREADS_KEY, Integer.MAX_VALUE)`（`CachedThreadPool.java`、`EagerThreadPool.java` 同），即「不配就无上限」。把「Dubbo 默认 200 线程」当成所有线程池的默认值会算错消费端容量。
 
+> [!NOTE]
+> 表里只有四个核心实现。`virtual`（`dubbo-plugin-loom`）不参与这张对比表：它没有 core / max、没有队列、也没有拒绝策略，作用是把「一请求一线程」的模型搬到虚拟线程上，适合阻塞型业务里线程数被 I/O 卡死的场景；JDK 版本低于 21 时该插件不可用。
+
+Spring Boot 应用不需要手写 `dubbo.protocol.threadpool=virtual`：只要开了 `spring.threads.virtual.enabled=true`，`DubboDefaultPropertiesEnvironmentPostProcessor` 就会把它当最低优先级默认值补上。覆盖方式与优先级见 [SpringBoot](/docs/CS/Framework/Dubbo/SpringBoot.md)。
+
 `eager` 的特殊之处在队列：它把 `queues <= 0` 归一成 `1` 再构造 `TaskQueue`，由 `EagerThreadPoolExecutor` 在 core 线程忙时**优先创建新线程**而不是入队，用来对抗「core 已满、任务却在无界队列里排队导致 max 形同虚设」的问题。
 
 ### Three-State Semantics of queues
@@ -163,7 +201,6 @@ eager=org.apache.dubbo.common.threadpool.support.eager.EagerThreadPool
 只有 `queues` 是三态。以 `FixedThreadPool` 为例：
 
 ```java
-// dubbo-common/.../threadpool/support/fixed/FixedThreadPool.java（节选）
 int threads = url.getParameter(THREADS_KEY, DEFAULT_THREADS);
 int queues = url.getParameter(QUEUES_KEY, DEFAULT_QUEUES);
 
@@ -197,41 +234,51 @@ if (queues == 0) {
 `eager` 之所以要自造 `EagerThreadPoolExecutor` 而非复用 JDK `ThreadPoolExecutor` + `SynchronousQueue`，核心就在 `TaskQueue` 的 `offer` 钩子与 `execute` 的「放回队列」逻辑。构造时 `queues <= 0` 被规整成 `1`：
 
 ```java
-// dubbo-common/.../threadpool/support/eager/EagerThreadPool.java
 TaskQueue<Runnable> taskQueue = new TaskQueue<>(queues <= 0 ? 1 : queues);
 EagerThreadPoolExecutor executor = new EagerThreadPoolExecutor(
-        cores, threads, alive, TimeUnit.MILLISECONDS, taskQueue,
+        cores,
+        threads,
+        alive,
+        TimeUnit.MILLISECONDS,
+        taskQueue,
         new NamedInternalThreadFactory(name, true),
         new AbortPolicyWithReport(name, url));
 taskQueue.setExecutor(executor);
+return executor;
 ```
 
 ```java
-// dubbo-common/.../threadpool/support/eager/TaskQueue.java
 public boolean offer(Runnable runnable) {
+    // ...
     int currentPoolThreadSize = executor.getPoolSize();
+        // ...
     if (executor.getActiveCount() < currentPoolThreadSize) {
-        return super.offer(runnable);  // 有空闲 worker，直接入队让其消费
+        return super.offer(runnable);
     }
+        // ...
     if (currentPoolThreadSize < executor.getMaximumPoolSize()) {
-        return false;  // 关键：返回 false 让 executor 新建 worker，而不是排队
+        return false;
     }
-    return super.offer(runnable);  // 已达 max，才真正入队
+        // ...
+    return super.offer(runnable);
 }
 ```
 
 ```java
-// dubbo-common/.../threadpool/support/eager/EagerThreadPoolExecutor.java
 public void execute(Runnable command) {
+    // ...
     try {
         super.execute(command);
     } catch (RejectedExecutionException rx) {
+        // ...
         final TaskQueue queue = (TaskQueue) super.getQueue();
-        if (!queue.retryOffer(command, 0, TimeUnit.MILLISECONDS)) {  // 被拒后强行塞回队列
-            throw new RejectedExecutionException("Queue capacity is full.", rx);
+            // ...
+            if (!queue.retryOffer(command, 0, TimeUnit.MILLISECONDS)) {
+                throw new RejectedExecutionException("Queue capacity is full.", rx);
+            }
+                // ...
         }
     }
-}
 ```
 
 机制要点（对比标准 JDK 行为）：
@@ -245,12 +292,34 @@ public void execute(Runnable command) {
 
 ## Rejection Policy AbortPolicyWithReport across All Four Pools
 
-四种线程池实现**全部**把同一个 `AbortPolicyWithReport(name, url)` 作为 `RejectedExecutionHandler` 传入，主源码里**不存在** `CallerRunsPolicy`（网上「Dubbo 用 CallerRuns 兜底」的说法在 3.3.6 不成立）：
+四个核心实现（`fixed` / `cached` / `limited` / `eager`）**全部**把同一个 `AbortPolicyWithReport(name, url)` 作为 `RejectedExecutionHandler` 传入，主源码里**不存在** `CallerRunsPolicy`（网上「Dubbo 用 CallerRuns 兜底」的说法在 3.3.6 不成立）：
 
 ```java
-// FixedThreadPool.java / CachedThreadPool.java / LimitedThreadPool.java / EagerThreadPool.java
-new AbortPolicyWithReport(name, url)  // 均为 AbortPolicyWithReport
+BlockingQueue<Runnable> blockingQueue;
+
+if (queues == 0) {
+    blockingQueue = new SynchronousQueue<>();
+} else if (queues < 0) {
+    blockingQueue = new MemorySafeLinkedBlockingQueue<>();
+} else {
+    blockingQueue = new LinkedBlockingQueue<>(queues);
+}
+
+return new ThreadPoolExecutor(
+        threads,
+        threads,
+        0,
+        TimeUnit.MILLISECONDS,
+        blockingQueue,
+        new NamedInternalThreadFactory(name, true),
+        new AbortPolicyWithReport(name, url));
 ```
+
+以 `fixed` 为例（`FixedThreadPool.java`），`queues` 这个参数在 3.3.6 有**三档语义**，不是简单的「队列长度」：
+
+- `queues == 0` → `SynchronousQueue`：不排队，任务直接交接给空闲线程，交接不到就交给拒绝策略；
+- `queues < 0` → `MemorySafeLinkedBlockingQueue`：**不是无界队列，而是按堆内存水位自限的队列**，内存吃紧时 `offer` 直接返回失败，配合上面的 `AbortPolicyWithReport` 变成「宁可拒绝也不 OOM」；
+- `queues > 0` → `LinkedBlockingQueue<>(queues)`：普通有界队列，满了之后因为 `core == max == threads`，必然走拒绝策略。
 
 `AbortPolicyWithReport`（`AbortPolicyWithReport.java`）继承 `ThreadPoolExecutor.AbortPolicy`，`rejectedExecution` 内依次：
 
@@ -270,25 +339,25 @@ new AbortPolicyWithReport(name, url)  // 均为 AbortPolicyWithReport
 Provider 与 Consumer 走的是两套默认。`CommonConstants.java` 分别定义：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/constants/CommonConstants.java
 String DEFAULT_THREADPOOL = "limited";
+
 String DEFAULT_CLIENT_THREADPOOL = "cached";
 ```
 
 前者是上文说的死常量，后者被 `AbstractClient.initExecutor` 真实消费：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/.../transport/AbstractClient.java（节选）
 private void initExecutor(URL url) {
     ExecutorRepository executorRepository = ExecutorRepository.getInstance(url.getOrDefaultApplicationModel());
 
     /*
      * Consumer's executor is shared globally, provider ip doesn't need to be part of the thread name.
+         // ...
      */
     url = url.addParameter(THREAD_NAME_KEY, CLIENT_THREAD_POOL_NAME)
             .addParameterIfAbsent(THREADPOOL_KEY, DEFAULT_CLIENT_THREADPOOL);
     executor = executorRepository.createExecutorIfAbsent(url);
-    ...
+        // ...
 }
 ```
 
@@ -299,9 +368,8 @@ private void initExecutor(URL url) {
 `DefaultExecutorRepository` 对消费者返回一个固定 key，所有消费者共用一个池：
 
 ```java
-// dubbo-common/.../threadpool/manager/DefaultExecutorRepository.java
 private String getConsumerKey(ServiceModel serviceModel) {
-  // Consumer's executor is sharing globally, key=Integer.MAX_VALUE
+    // Consumer's executor is sharing globally, key=Integer.MAX_VALUE
     return MAX_KEY;
 }
 ```
@@ -315,7 +383,6 @@ private String getConsumerKey(ServiceModel serviceModel) {
 这是最容易被忽略的一点。`AbstractInvoker.getCallbackExecutor` 在同步模式下返回 `ThreadlessExecutor`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/protocol/AbstractInvoker.java
 protected ExecutorService getCallbackExecutor(URL url, Invocation inv) {
     if (InvokeMode.SYNC == RpcUtils.getInvokeMode(getUrl(), inv)) {
         return new ThreadlessExecutor();
@@ -335,17 +402,23 @@ protected ExecutorService getCallbackExecutor(URL url, Invocation inv) {
 Dubbo 协议下，`connections` 默认 `0` 表示**共享连接**：
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/.../protocol/dubbo/DubboProtocol.java（节选）
 private ClientsProvider getClients(URL url) {
     int connections = url.getParameter(CONNECTIONS_KEY, 0);
-  // whether to share connection
-  // if not configured, connection is shared, otherwise, one connection for one service
+    // whether to share connection
+    // if not configured, connection is shared, otherwise, one connection for one service
     if (connections == 0) {
-        String shareConnectionsStr = ... url.getParameter(SHARE_CONNECTIONS_KEY, ...)
-                ... : ConfigurationUtils.getProperty(..., SHARE_CONNECTIONS_KEY, DEFAULT_SHARE_CONNECTIONS);
+        /*
+         * The xml configuration should have a higher priority than properties.
+         */
+        String shareConnectionsStr = StringUtils.isBlank(url.getParameter(SHARE_CONNECTIONS_KEY, (String) null))
+                ? ConfigurationUtils.getProperty(
+                        url.getOrDefaultApplicationModel(), SHARE_CONNECTIONS_KEY, DEFAULT_SHARE_CONNECTIONS)
+                : url.getParameter(SHARE_CONNECTIONS_KEY, (String) null);
         connections = Integer.parseInt(shareConnectionsStr);
+
         return getSharedClient(url, connections);
     }
+
     List<ExchangeClient> clients =
             IntStream.range(0, connections).mapToObj((i) -> initClient(url)).collect(Collectors.toList());
     return new ExclusiveClientsProvider(clients);
@@ -355,7 +428,6 @@ private ClientsProvider getClients(URL url) {
 `connections != 0` 时 `DataStore` 独占连接；`connections == 0` 时读 `shareconnections`，默认值 `"1"`：
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/src/main/java/org/apache/dubbo/rpc/protocol/dubbo/Constants.java
 String SHARE_CONNECTIONS_KEY = "shareconnections";
 
 /**
@@ -368,9 +440,9 @@ String DEFAULT_SHARE_CONNECTIONS = "1";
 `getSharedClient` 按 `url.getAddress()` 缓存 `SharedClientsProvider`，命中时调用 `increaseCount()` 复用同一个实例，未命中才新建：
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/.../protocol/dubbo/DubboProtocol.java（节选）
 private SharedClientsProvider getSharedClient(URL url, int connectNum) {
     String key = url.getAddress();
+        // ...
     int expectedConnectNum = Math.max(connectNum, 1);
     return referenceClientMap.compute(key, (originKey, originValue) -> {
         if (originValue != null && originValue.increaseCount()) {
@@ -405,14 +477,12 @@ private SharedClientsProvider getSharedClient(URL url, int connectNum) {
 `iothreads` 与业务线程池无关，它控制 Netty EventLoop 线程数，默认：
 
 ```java
-// dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/Constants.java
 int DEFAULT_IO_THREADS = Math.min(Runtime.getRuntime().availableProcessors() + 1, 32);
 ```
 
 取值走 `getPositiveParameter`，即 **0 或负值会回落到默认**：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/URL.java
 public int getPositiveParameter(String key, int defaultValue) {
     if (defaultValue <= 0) {
         throw new IllegalArgumentException("defaultValue <= 0");
@@ -425,15 +495,29 @@ public int getPositiveParameter(String key, int defaultValue) {
 Netty 服务端在 `NettyServer` 里用它初始化 worker group：
 
 ```java
-// dubbo-remoting/dubbo-remoting-netty4/.../transport/netty4/NettyServer.java（节选）
-bossGroup = new NioEventLoopGroup(1, new DefaultThreadFactory("NettyServerBoss", true));
-workerGroup = new NioEventLoopGroup(
-        getUrl().getPositiveParameter(IO_THREADS_KEY, Constants.DEFAULT_IO_THREADS),
-        new DefaultThreadFactory("NettyServerWorker", true));
+protected EventLoopGroup createBossGroup() {
+    return NettyEventLoopFactory.eventLoopGroup(1, EVENT_LOOP_BOSS_POOL_NAME);
+}
+
+protected EventLoopGroup createWorkerGroup() {
+    return NettyEventLoopFactory.eventLoopGroup(
+            getUrl().getPositiveParameter(IO_THREADS_KEY, Constants.DEFAULT_IO_THREADS),
+            EVENT_LOOP_WORKER_POOL_NAME);
+}
 ```
 
-> [!TIP]
-> `iothreads` 一般**不需要调**。`min(CPU+1, 32)` 对绝大多数机器已经够用，盲目调大会增加上下文切换。真正该调的是业务线程池；而如果业务真的跑到了 IO 线程上（用了 `direct`），那才需要关注 `iothreads`。
+两个组的差别只有线程数和线程名：boss 组**写死 1 个** event loop（只负责 `accept`，再多的连接也用不到第二个），worker 组由 `iothreads` 决定。真正选 NIO 还是 Epoll 的判定不在 `NettyServer` 里，而在 `NettyEventLoopFactory.eventLoopGroup(int, String)`（`NettyEventLoopFactory.java`）：
+
+```java
+public static EventLoopGroup eventLoopGroup(int threads, String threadFactoryName) {
+    ThreadFactory threadFactory = new DefaultThreadFactory(threadFactoryName, true);
+    return shouldEpoll()
+            ? new EpollEventLoopGroup(threads, threadFactory)
+            : new NioEventLoopGroup(threads, threadFactory);
+}
+```
+
+`shouldEpoll()` 要求**系统属性 `netty.epoll` 打开**、系统名为 linux、且 `Epoll.isAvailable()` 三者同时成立，否则一律回落到 `NioEventLoopGroup`。也就是说 Epoll 在 Dubbo 里是**显式开关**行为，不会「检测到 Linux 就自动启用」，这一点常被误读。
 
 ## Default Value Summary Table
 
@@ -459,20 +543,31 @@ workerGroup = new NioEventLoopGroup(
 消费端异步调用里有一个反直觉的设计：**`ThreadlessExecutor` 自己不起任何线程**（`dubbo-common/.../threadpool/ThreadlessExecutor.java`，`extends AbstractExecutorService`）。它内部只有一个 `ConcurrentLinkedQueue<Runnable>`和一个 `AtomicReference<Object> waiter`。
 
 ```java
-// ThreadlessExecutor.java  (waitAndDrain)
 public void waitAndDrain(long deadline) throws InterruptedException {
+    throwIfInterrupted();
     Runnable runnable = queue.poll();
     if (runnable == null) {
-        if (waiter.compareAndSet(null, Thread.currentThread())) {  // 标记「当前线程在等」
-            while ((runnable = queue.poll()) == null && waiter.get() == Thread.currentThread()) {
-                LockSupport.parkNanos(this, restTime);  // 把自己(LockSupport)停住，不占线程池
+        if (waiter.compareAndSet(null, Thread.currentThread())) {
+            try {
+                while ((runnable = queue.poll()) == null && waiter.get() == Thread.currentThread()) {
+                    long restTime = deadline - System.nanoTime();
+                    if (restTime <= 0) {
+                        return;
+                    }
+                    LockSupport.parkNanos(this, restTime);
+                    throwIfInterrupted();
+                }
+            } finally {
+                waiter.compareAndSet(Thread.currentThread(), null);
             }
         }
     }
-    do { if (runnable != null) runnable.run(); }  // 在【调用方线程】上直接跑回调
-    while ((runnable = queue.poll()) != null);
+    do {
+        if (runnable != null) {
+            runnable.run();
+        }
+    } while ((runnable = queue.poll()) != null);
 }
-// execute(Runnable): queue.add(run); LockSupport.unpark(waiter);  ← 响应回来时唤醒调用线程
 ```
 
 它的工作模型：消费端发起异步调用后，**调用线程**调 `waitAndDrain` 把自己 `LockSupport.park` 住（不占任何线程池线程）；等响应从 IO 线程回来，IO 线程把回调 `execute` 进队列并 `unpark` 唤醒调用线程，**回调在「原本发起调用的用户线程」上执行**。这样异步结果的后续处理不会额外消耗线程池线程、也省一次线程切换——这正是 Dubbo 异步能扛高并发的关键之一。
@@ -485,17 +580,27 @@ public void waitAndDrain(long deadline) throws InterruptedException {
 服务端并发上限 `executes` 不是在线程池层做的，而是由一个 **Filter** 用信号量式计数拦截——`ExecuteLimitFilter`：
 
 ```java
-// dubbo-rpc-api/.../rpc/filter/ExecuteLimitFilter.java
-@Activate(group = CommonConstants.PROVIDER, value = EXECUTES_KEY)  // ← 服务端、按 executes 激活
-public class ExecuteLimitFilter implements Filter, Filter.Listener {
-    public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
-        int max = url.getMethodParameter(methodName, EXECUTES_KEY, 0);
-        if (!RpcStatus.beginCount(url, methodName, max)) {  // 超过 executes → 直接拒绝
-            throw new RpcException(
-                RpcException.LIMIT_EXCEEDED_EXCEPTION,  // ← 是 RpcException 子类，不是专用异常
-                "Failed to invoke method ... greater than <dubbo:service executes=\"" + max + "\" />");
+public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
+    URL url = invoker.getUrl();
+    String methodName = RpcUtils.getMethodName(invocation);
+    int max = url.getMethodParameter(methodName, EXECUTES_KEY, 0);
+    if (!RpcStatus.beginCount(url, methodName, max)) {
+        throw new RpcException(
+                RpcException.LIMIT_EXCEEDED_EXCEPTION,
+                "Failed to invoke method " + RpcUtils.getMethodName(invocation) + " in provider " + url
+                        + ", cause: The service using threads greater than <dubbo:service executes=\"" + max
+                        + "\" /> limited.");
+    }
+
+    invocation.put(EXECUTE_LIMIT_FILTER_START_TIME, System.currentTimeMillis());
+    try {
+        return invoker.invoke(invocation);
+    } catch (Throwable t) {
+        if (t instanceof RuntimeException) {
+            throw (RuntimeException) t;
+        } else {
+            throw new RpcException("unexpected exception when ExecuteLimitFilter", t);
         }
-        ...
     }
 }
 ```
@@ -511,15 +616,14 @@ public class ExecuteLimitFilter implements Filter, Filter.Listener {
 
 ```java
 public enum InvokeMode {
-    SYNC,  // 同步：发出去后阻塞等结果
-    ASYNC,  // 异步：立即返回 Future / CompletableFuture
-    FUTURE;  // Future 模式（先拿 Future，后续 get）
+    SYNC,
+    ASYNC,
+    FUTURE;
 }
 ```
 
 > [!WARNING]
 > **`InvokeMode` 没有 `ONEWAY` 这个值。** 单向（fire-and-forget）在 3.x 不是枚举项，而是由 URL 上的 `return=false`（即 `INVOCATION_MODE_KEY` 推导）表达的语义——`sent` 关键字管的是「发送时是否阻塞等写入完成」，与「单向」是两件独立的事（见 [remoting](/docs/CS/Framework/Dubbo/remoting.md) 与 [Provider](/docs/CS/Framework/Dubbo/Provider.md)）。把 `ONEWAY` 当成 `InvokeMode` 枚举值，是 2.x 记忆带来的典型误读。
-
 
 ## Pitfall List
 

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="700" viewBox="0 0 940 700" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="700" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="700" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="700" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Invocation · 三种方向，四类上下文</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">attachment 是唯一默认过网的东西；attribute 只在本地传递，隐式参数靠它一路带下去</text>
+  <g filter="url(#rough)"><rect x="60" y="110" width="300" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="110" width="4" height="62" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="210.0" y="130.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Consumer 端</text>
+  <text x="210.0" y="147.25" font-size="10.5" fill="#7A7264" text-anchor="middle">RpcContext.getClientAttachment()</text>
+  <text x="210.0" y="163.75" font-size="10.5" fill="#7A7264" text-anchor="middle">setAttachment(k, v)</text>
+  <g filter="url(#rough)"><line x1="372" y1="141" x2="600" y2="141" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="593,136 593,146 600,141" fill="#2F6690" stroke="none"/></g>
+  <text x="372" y="128" font-size="11" fill="#7A7264" text-anchor="start">请求体 attachments</text>
+  <g filter="url(#rough)"><rect x="604" y="110" width="300" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="604" y="110" width="4" height="62" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="754.0" y="130.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Provider 端</text>
+  <text x="754.0" y="147.25" font-size="10.5" fill="#7A7264" text-anchor="middle">RpcContext.getServerAttachment()</text>
+  <text x="754.0" y="163.75" font-size="10.5" fill="#7A7264" text-anchor="middle">getAttachment(k)</text>
+  <g filter="url(#rough)"><rect x="604" y="208" width="300" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="604" y="208" width="4" height="62" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="754.0" y="237.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Provider 回调</text>
+  <text x="754.0" y="253.5" font-size="10.5" fill="#7A7264" text-anchor="middle">ServerAttachment → 反向透传</text>
+  <g filter="url(#rough)"><line x1="600" y1="239" x2="372" y2="239" stroke="#A8741C" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="365,234 365,244 372,239" fill="#A8741C" stroke="none"/></g>
+  <text x="372" y="226" font-size="11" fill="#7A7264" text-anchor="start">回程结果 attachments</text>
+  <g filter="url(#rough)"><rect x="60" y="208" width="300" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="208" width="4" height="62" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="210.0" y="237.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Consumer 收结果</text>
+  <text x="210.0" y="253.5" font-size="10.5" fill="#7A7264" text-anchor="middle">getServerContext() 上读回传值</text>
+  <g filter="url(#rough)"><rect x="60" y="306" width="300" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="306" width="4" height="62" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="210.0" y="335.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">服务 A（入口）</text>
+  <text x="210.0" y="351.5" font-size="10.5" fill="#7A7264" text-anchor="middle">setObjectAttachment 隐式参数</text>
+  <g filter="url(#rough)"><line x1="372" y1="337" x2="600" y2="337" stroke="#6A5ACD" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="593,332 593,342 600,337" fill="#6A5ACD" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="604" y="306" width="300" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="604" y="306" width="4" height="62" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="754.0" y="335.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">服务 B（下游）</text>
+  <text x="754.0" y="351.5" font-size="10.5" fill="#7A7264" text-anchor="middle">同一 Invocation 继续带下去</text>
+  <text x="60" y="396" font-size="11.5" fill="#7A7264" text-anchor="start">隐式参数：A 收到的 attachment 会被 B 的调用继承，除非显式清除</text>
+  <g filter="url(#rough)"><rect x="60" y="428" width="400" height="132" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="428" width="5" height="132" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="78" y="452" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">四个 invocation 模式</text>
+  <text x="78" y="473" font-size="11.5" fill="#4A4640" text-anchor="start">sync：默认，占住调用线程等结果</text>
+  <text x="78" y="492" font-size="11.5" fill="#4A4640" text-anchor="start">async：返回 CompletableFuture</text>
+  <text x="78" y="511" font-size="11.5" fill="#4A4640" text-anchor="start">sent：只保证「发出去」，不等对端处理</text>
+  <text x="78" y="530" font-size="11.5" fill="#4A4640" text-anchor="start">timeout：单次调用的超时预算（会被重试放大）</text>
+  <g filter="url(#rough)"><rect x="480" y="428" width="400" height="132" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="480" y="428" width="5" height="132" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="498" y="452" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">两个 Map 的区别</text>
+  <text x="498" y="473" font-size="11.5" fill="#4A4640" text-anchor="start">attachments：会过网（String/Object 两种入口）</text>
+  <text x="498" y="492" font-size="11.5" fill="#4A4640" text-anchor="start">attributes：只在本地 Invoker 链里传递</text>
+  <text x="498" y="511" font-size="11.5" fill="#4A4640" text-anchor="start">RpcInvocation 里两者是独立字段</text>
+  <text x="498" y="530" font-size="11.5" fill="#4A4640" text-anchor="start">3.x 的 attachments 仍是 Map&lt;String, Object&gt;</text>
+  <g filter="url(#rough)"><rect x="60" y="586" width="820" height="82" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="586" width="5" height="82" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="82" y="614" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="82" y="636" font-size="11.5" fill="#4A4640" text-anchor="start">读法：横向三条线是三个方向，不是三个步骤——同一次调用里它们可能都发生。</text>
+  <text x="82" y="658" font-size="11.5" fill="#4A4640" text-anchor="start">边界：attachments 过网、attributes 不过网；隐式参数默认继承，显式清除才会断。</text>
+</svg>

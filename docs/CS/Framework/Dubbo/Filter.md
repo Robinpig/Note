@@ -18,14 +18,13 @@ Filter 是 Dubbo 里最「平」的一个扩展点：协议层 `ProtocolFilterWr
 public interface Filter extends BaseFilter {}
 ```
 
-
-
 Starting from 3.0, Filter on consumer side has been refactored. There are two different kinds of Filters working at different stages of an RPC request. 
 1. Filter. Works at the instance level, each Filter is bond to one specific Provider instance(invoker). 
 2. ClusterFilter. Newly introduced in 3.0, intercepts request before Loadbalancer picks one specific Filter(Invoker).
 
-Filter Chain in 3.x
-```
+#### Filter Chain in 3.x
+
+```text
  *                                          -> Filter -> Invoker
  *
  * Proxy -> ClusterFilter -> ClusterInvoker -> Filter -> Invoker
@@ -33,9 +32,9 @@ Filter Chain in 3.x
  *                                          -> Filter -> Invoker
 ```
 
-Filter Chain in 2.x 
+#### Filter Chain in 2.x
 
-```
+```text
 *                            Filter -> Invoker
 *
 * Proxy -> ClusterInvoker -> Filter -> Invoker
@@ -45,14 +44,9 @@ Filter Chain in 2.x
 
 Filter的总体结构
 
-
-
-
-
-
 ### Built-in Filter List
 
-3.3.6 的 `dubbo-rpc-api` 注册了 **18 个** Filter 扩展名。这是 SPI 文件的全文：
+3.3.6 的 `dubbo-rpc-api` 注册了 **18 个** Filter 扩展名。这是 SPI 文件的全文（另有两个可选过滤器的注册在 `dubbo-plugin` 下，见 [Extensions](/docs/CS/Framework/Dubbo/Extensions.md)）：
 
 ```properties
 # dubbo-rpc/dubbo-rpc-api/src/main/resources/META-INF/dubbo/internal/org.apache.dubbo.rpc.Filter
@@ -92,20 +86,19 @@ callback-consumer-context=org.apache.dubbo.rpc.cluster.filter.support.CallbackCo
 排序分两段，**`before` / `after` 优先于 `order`**：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/support/ActivateComparator.java
-            return a1.order > a2.order ? 1 : -1;
-        }
+    return a1.order > a2.order ? 1 : -1;
+}
 
-  // In order to avoid the problem of inconsistency between the loading order of two filters
-  // in different loading scenarios without specifying the order attribute of the filter,
-  // when the order is the same, compare its filterName
-        if (a1.order > a2.order) {
-            return 1;
-        } else if (a1.order == a2.order) {
-            return o1.getSimpleName().compareTo(o2.getSimpleName()) > 0 ? 1 : -1;
-        } else {
-            return -1;
-        }
+// In order to avoid the problem of inconsistency between the loading order of two filters
+// in different loading scenarios without specifying the order attribute of the filter,
+        // ...
+if (a1.order > a2.order) {
+    return 1;
+} else if (a1.order == a2.order) {
+    return o1.getSimpleName().compareTo(o2.getSimpleName()) > 0 ? 1 : -1;
+} else {
+    return -1;
+}
 ```
 
 完整规则：
@@ -148,48 +141,17 @@ callback-consumer-context=org.apache.dubbo.rpc.cluster.filter.support.CallbackCo
 >
 > **`ExecuteLimitFilter` 与 `TpsLimitFilter` 的 `@Activate` 里根本没有 `order` 属性**——只有 `group` + `value`。它们不是 `order = -1`，也不是任何其他数值，就是没写。要控制这两个 Filter 的位置只能靠 `before` / `after`。
 
-
-
-
-
 服务暴露与引用会使用 Protocol 层 ProtocolFilterWrapper 实现了 FilterChain 的组装
 
-
 ```java
-@Activate(order = 100)
-public class ProtocolFilterWrapper implements Protocol {
-
-    private final Protocol protocol;
-
-    @Override
-    public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
-        if (UrlUtils.isRegistry(invoker.getUrl())) {
-            return protocol.export(invoker);
-        }
-        FilterChainBuilder builder = getFilterChainBuilder(invoker.getUrl());
-        return protocol.export(builder.buildInvokerChain(invoker, SERVICE_FILTER_KEY, CommonConstants.PROVIDER));
-    }
-
-    @Override
-    public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
-        if (UrlUtils.isRegistry(url)) {
-            return protocol.refer(type, url);
-        }
-        FilterChainBuilder builder = getFilterChainBuilder(url);
-        return builder.buildInvokerChain(protocol.refer(type, url), REFERENCE_FILTER_KEY, CommonConstants.CONSUMER);
-    }
-
-    private <T> FilterChainBuilder getFilterChainBuilder(URL url) {
-        return ScopeModelUtil.getExtensionLoader(FilterChainBuilder.class, url.getScopeModel())
-                .getDefaultExtension();
-    }
-
+private <T> FilterChainBuilder getFilterChainBuilder(URL url) {
+    return ScopeModelUtil.getExtensionLoader(FilterChainBuilder.class, url.getScopeModel())
+            .getDefaultExtension();
 }
 ```
 
 #### buildInvokerChain
 ```java
-
 @Activate
 public class DefaultFilterChainBuilder implements FilterChainBuilder {
 
@@ -231,12 +193,23 @@ public class DefaultFilterChainBuilder implements FilterChainBuilder {
 
         return last;
     }
-
-}
+    // ...
+            }
 ```
 
+`Filter` 与 `ClusterFilter` 名字相近，位置差一层：前者在协议层包住 `Invoker`，后者在集群层包住 `Cluster`。位置不同，能改的东西就不同。
 
+<div style="text-align: center;">
 
+![双链结构与执行时机](./img/dubbo-filter-dual-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Filter 与 ClusterFilter 双链：协议链按 order 包住 invoker，集群链包在 Cluster 之外。</p>
+
+- 协议链的 order 越小越先进入、越后返回，`ContextFilter` 的 `MIN_VALUE` 保证上下文最先建立。
+- 没有 `@Activate` 的 `CompatibleFilter` 不会被激活，写了也不生效。
+- `ProtocolFilterWrapper` 在 `dubbo-cluster` 里，链的构建在 `DefaultFilterChainBuilder`。
 
 ## Filters
 
@@ -244,46 +217,74 @@ public class DefaultFilterChainBuilder implements FilterChainBuilder {
 
 ### AccessLogFilter
 
+### AccessLogFilter
 
-AccessLogFilter 是一个日志过滤器 记录服务请求日志 虽然默认 @Activate 但需要手动开启日志打印
-
-
-AccessLogFilter
+`AccessLogFilter` 是**默认激活、但默认不打印**的过滤器：`@Activate(group = PROVIDER)` 只保证它进链，是否真正落盘由 URL 上的 `accesslog` 参数决定。三个动作都收在 `invoke` 里（`AccessLogFilter.java`）：
 
 ```java
-@Activate(group = PROVIDER)
-public class AccessLogFilter implements Filter {
+public Result invoke(Invoker<?> invoker, Invocation inv) throws RpcException {
+    String accessLogKey = invoker.getUrl().getParameter(Constants.ACCESS_LOG_KEY);
+    boolean isFixedPath = invoker.getUrl().getParameter(ACCESS_LOG_FIXED_PATH_KEY, true);
+    if (StringUtils.isEmpty(accessLogKey) || "false".equalsIgnoreCase(accessLogKey)) {
+        // Notice that disable accesslog of one service may cause the whole application to stop collecting
+        // accesslog.
+        // It's recommended to use application level configuration to enable or disable accesslog if dynamically
+        // configuration is needed .
+        if (future != null && !future.isCancelled()) {
+            future.cancel(true);
+            logger.info("Access log task cancelled ...");
+        }
+        return invoker.invoke(inv);
+    }
 
-    private final ConcurrentMap<String, Queue<AccessLogData>> logEntries = new ConcurrentHashMap<>();
-
-    private final AtomicBoolean scheduled = new AtomicBoolean();
-    private ScheduledFuture<?> future;
+    if (scheduled.compareAndSet(false, true)) {
+        future = inv.getModuleModel()
+                .getApplicationModel()
+                .getFrameworkModel()
+                .getBeanFactory()
+                .getBean(FrameworkExecutorRepository.class)
+                .getSharedScheduledExecutor()
+                .scheduleWithFixedDelay(
+                        new AccesslogRefreshTask(isFixedPath),
+                        LOG_OUTPUT_INTERVAL,
+                        LOG_OUTPUT_INTERVAL,
+                        TimeUnit.MILLISECONDS);
+        logger.info("Access log task started ...");
+    }
+    Optional<AccessLogData> optionalAccessLogData = Optional.empty();
+    try {
+        optionalAccessLogData = Optional.of(buildAccessLogData(invoker, inv));
+    } catch (Throwable t) {
+        logger.warn(
+                CONFIG_FILTER_VALIDATION_EXCEPTION,
+                "",
+                "",
+                "Exception in AccessLogFilter of service(" + invoker + " -> " + inv + ")",
+                t);
+    }
+    try {
+        return invoker.invoke(inv);
+    } finally {
+        String finalAccessLogKey = accessLogKey;
+        optionalAccessLogData.ifPresent(logData -> {
+            logData.setOutTime(new Date());
+            log(finalAccessLogKey, logData, isFixedPath);
+        });
+    }
 }
 ```
-在第一次调用请求时 通过对 scheduled 的 CAS判断 初始化定时任务到共享线程池中
 
-> 早期版本是直接创建线程池 3.0版本进行global executor service management
+三件事按顺序发生：
 
-> [!WARNING]
->
-> 下面这段 `logScheduled` 字段属于**早期版本（3.0 之前）**，**3.3.6 的 `AccessLogFilter` 里没有这个字段**。3.3.6 用 `FrameworkExecutorRepository` 拿共享线程池，不自己建池。紧邻其上的 `logEntries` / `scheduled` / `future` 三个字段则与 3.3.6 逐字一致。
+1. **开关判定**：`accesslog` 为空或等于 `false` 时，顺手把已在跑的定时任务 `cancel(true)`（避免某个服务关掉日志后整个应用还在空转），再直接 `invoker.invoke(inv)` 放行。
+2. **只注册一次定时任务**：`scheduled.compareAndSet(false, true)` 是幂等闸门。第一个打开日志的请求把 `AccesslogRefreshTask` 挂到 `FrameworkExecutorRepository#getSharedScheduledExecutor()` 上，`scheduleWithFixedDelay(..., LOG_OUTPUT_INTERVAL, LOG_OUTPUT_INTERVAL, MILLISECONDS)`，两个 `5000ms` 分别是最初延迟与执行间隔。3.x **不再自己建 `ScheduledExecutorService`**，统一走框架共享调度池——这正是老版本 `logScheduled` 字段消失的原因。
+3. **入队与刷盘分离**：`buildAccessLogData` 只负责拼一条记录塞进 `logEntries` 队列（按 `accesslog` 取值分 key），真正写文件由定时任务批量 `writeLogSetToFile` 完成；`finally` 保证异常场景也留下一条。
 
-```java
-// 早期版本 AccessLogFilter，3.3.6 已不存在此字段
-    private final ScheduledExecutorService logScheduled = Executors.newScheduledThreadPool(2, new NamedThreadFactory("Dubbo-Access-Log", true));
-
-```
-
-另外注意 `ACCESS_LOG_KEY` 常量**不在 `AccessLogFilter` 类内**，而在 `org.apache.dubbo.rpc.Constants`：`String ACCESS_LOG_KEY = "accesslog"`（`Constants.java`），使用处是 `AccessLogFilter.java` 的 `invoker.getUrl().getParameter(Constants.ACCESS_LOG_KEY)`。相关还有 `ACCESS_LOG_FIXED_PATH_KEY = "accesslog.fixed.path"`（`Constants.java`）。
-
-
-
-
+两个常量都不在过滤器类里：`ACCESS_LOG_KEY = "accesslog"`、`ACCESS_LOG_FIXED_PATH_KEY = "accesslog.fixed.path"` 都在 `org.apache.dubbo.rpc.Constants`（`Constants.java`），后者决定文件是固定名还是按 `yyyyMMdd` 滚动。
 
 ### ExecuteLimitFilter
 
 限制服务方法最大并发数
-
 
 ```java
 @Activate(group = CommonConstants.PROVIDER, value = EXECUTES_KEY)
@@ -315,7 +316,8 @@ public class ExecuteLimitFilter implements Filter, Filter.Listener {
             }
         }
     }
-}
+    // ...
+    }
 ```
 
 URL statistics.
@@ -337,13 +339,11 @@ public class RpcStatus {
     private final AtomicLong maxElapsed = new AtomicLong();
     private final AtomicLong failedMaxElapsed = new AtomicLong();
     private final AtomicLong succeededMaxElapsed = new AtomicLong();
-
-}
+    // ...
+    }
 ```
 
-
 ### ClassLoaderFilter
-
 
 切换当前工作线程的类加载器到接口的类加载器 以便和接口的类加载器上下文一起工作
 > 这里区分了 ServiceModel
@@ -374,7 +374,8 @@ public class ClassLoaderFilter implements Filter, BaseFilter.Listener {
             Thread.currentThread().setContextClassLoader(stagedClassLoader);
         }
     }
-}
+    // ...
+    }
 ```
 
 ### ContextFilter
@@ -382,7 +383,6 @@ public class ClassLoaderFilter implements Filter, BaseFilter.Listener {
 把当前执行线程的 `RpcContext` 填上正在服务的 invoker、invocation、本地端口与远端主机名，是 Provider 端「读上下文」的基础。它同时实现 `Filter.Listener`，在响应返回时清理。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/ContextFilter.java
 @Activate(group = PROVIDER, order = Integer.MIN_VALUE)
 public class ContextFilter implements Filter, Filter.Listener {
     private final Set<PenetrateAttachmentSelector> supportedSelectors;
@@ -401,7 +401,6 @@ public class ContextFilter implements Filter, Filter.Listener {
 只挂在 Provider 端（`group = PROVIDER`，无 `order`），干两件事：把「接口签名里没声明的受检异常」以 ERROR 级别记到服务端日志；以及**把不属于 API 包的异常包成 `RuntimeException` 再抛给客户端**——框架只序列化外层异常并把 cause 转成字符串，避免客户端因反序列化失败而拿到一个完全无法解析的异常对象。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/ExceptionFilter.java
 @Activate(group = CommonConstants.PROVIDER)
 public class ExceptionFilter implements Filter, Filter.Listener {
 ```
@@ -413,9 +412,10 @@ public class ExceptionFilter implements Filter, Filter.Listener {
 **名字骗人：它在 3.3.6 只告警，不中断。** 类注释写得很直白：`Log any invocation timeout, but don't stop server from running`。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/TimeoutFilter.java
 @Activate(group = CommonConstants.PROVIDER)
 public class TimeoutFilter implements Filter, Filter.Listener {
+
+    private static final ErrorTypeAwareLogger logger = LoggerFactory.getErrorTypeAwareLogger(TimeoutFilter.class);
 
     @Override
     public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
@@ -429,13 +429,18 @@ public class TimeoutFilter implements Filter, Filter.Listener {
             TimeoutCountDown countDown = (TimeoutCountDown) obj;
             if (countDown.isExpired()) {
                 if (logger.isWarnEnabled()) {
-                    logger.warn(PROXY_TIMEOUT_REQUEST, "", "",
-                        "invoke timed out. method: " + RpcUtils.getMethodName(invocation) + " url is "
-                                + invoker.getUrl() + ", invoke elapsed " + countDown.elapsedMillis() + " ms.");
+                    logger.warn(
+                            PROXY_TIMEOUT_REQUEST,
+                            "",
+                            "",
+                            "invoke timed out. method: " + RpcUtils.getMethodName(invocation) + " url is "
+                                    + invoker.getUrl() + ", invoke elapsed " + countDown.elapsedMillis() + " ms.");
                 }
             }
         }
     }
+
+    @Override
 ```
 
 `invoke` 直接透传，超时判定全在 `onResponse` 里靠 `TIME_COUNTDOWN_KEY` 附件完成，且**只打日志**。`onError` 是空实现。真正的超时判定与失败构造在客户端侧的 `DefaultFuture.TimeoutCheckTask`，见 [Consumer](/docs/CS/Framework/Dubbo/Consumer.md?id=timeout)。
@@ -445,7 +450,6 @@ public class TimeoutFilter implements Filter, Filter.Listener {
 Provider 端的服务令牌校验。比对的是 Provider URL 上配置的 `token` 与消费端 attachment 里带上来的 `remoteToken`，不一致直接抛 `RpcException`。注意它**只实现 `Filter`、不实现 `Listener`**——校验失败当场抛，没有「事后补救」这一步。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/TokenFilter.java
 @Activate(group = CommonConstants.PROVIDER, value = TOKEN_KEY)
 public class TokenFilter implements Filter {
 
@@ -468,7 +472,6 @@ public class TokenFilter implements Filter {
 Provider 端的**QPS 限流**。与 `ExecuteLimitFilter` 的「并发数」不同，它限的是**调用频次**：URL 上配 `tps`（默认 -1，即不限流）、可选配 `tps.interval` 作为统计窗口。限流器是 `DefaultTPSLimiter`。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/filter/TpsLimitFilter.java
 @Activate(group = CommonConstants.PROVIDER, value = TPS_LIMIT_RATE_KEY)
 public class TpsLimitFilter implements Filter {
 
@@ -476,6 +479,7 @@ public class TpsLimitFilter implements Filter {
 
     @Override
     public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
+
         if (!tpsLimiter.isAllowable(invoker.getUrl(), invocation)) {
             return AsyncRpcResult.newDefaultAsyncResult(
                     new RpcException(
@@ -488,7 +492,6 @@ public class TpsLimitFilter implements Filter {
 > `TpsLimitFilter` 与 `ExecuteLimitFilter` 的 `@Activate` **都没有 `order` 属性**——只有 `group` 与 `value`。想调它们在链上的位置只能靠 `before` / `after`。
 
 ### ActiveLimitFilter
-
 
 ```java
 @Activate(group = CONSUMER, value = ACTIVES_KEY)
@@ -511,7 +514,7 @@ public class ActiveLimitFilter implements Filter, Filter.Listener {
                     try {
                         rpcStatus.wait(remain);
                     } catch (InterruptedException e) {
-  // ignore
+                        // ignore
                     }
                     long elapsed = System.currentTimeMillis() - start;
                     remain = timeout - elapsed;
@@ -533,23 +536,19 @@ public class ActiveLimitFilter implements Filter, Filter.Listener {
 
         return invoker.invoke(invocation);
     }
-}
+    // ...
+    }
 ```
-
-
 
 ### ConsumerContextFilter
 
 **它不在 `dubbo-rpc-api`，而在 `dubbo-cluster`**，包路径 `org.apache.dubbo.rpc.cluster.filter.support`。更重要的是：**它实现的是 `ClusterFilter` 而不是 `Filter`**，所以压根不出现在上面那 18 个 `rpc.Filter` 扩展名里。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/filter/support/ConsumerContextFilter.java
 @Activate(group = CONSUMER, order = Integer.MIN_VALUE)
 ```
 
 扩展名 `consumercontext`，注册在 `META-INF/dubbo/internal/org.apache.dubbo.rpc.cluster.filter.ClusterFilter`。它与 Provider 端的 `ContextFilter` 是一对：消费端选址**前**（`ClusterFilter` 阶段）把消费侧上下文写进 `RpcContext`，供日志与埋点使用。`order = Integer.MIN_VALUE` 同样是让它站在链的最外层。
-
-
 
 ### FutureFilter
 
@@ -558,13 +557,6 @@ public class ActiveLimitFilter implements Filter, Filter.Listener {
 > **`FutureFilter` 在 3.3.6 中不存在，已被移除。** `dubbo-rpc-api/.../rpc/filter/` 下的 19 个类里没有它，18 个 `rpc.Filter` 扩展名里也没有 `future`。如果你在老文档或老代码里见到它，那是 2.x 的东西。
 
 需要「异步转同步」语义时，3.3.6 的正规做法是直接用 `AsyncRpcResult` + `CompletableFuture`，而不是依赖这个已被移除的 Filter。
-
-
-
-
-
-
-
 
 ## Two Chain Systems: Filter vs ClusterFilter
 
@@ -584,12 +576,12 @@ Dubbo 3.x 里「Filter」不是一个扁平列表，而是**两套独立的扩�
 **`Filter` 链（业务拦截，最常用）**：在 `ProtocolFilterWrapper`（`org.apache.dubbo.rpc.cluster.filter.ProtocolFilterWrapper`，注意 3.3.6 已从 `dubbo-rpc-api` 迁到 `dubbo-cluster`）里构建，且**只在暴露/引用时构建一次，之后缓存复用，不每次请求重建**：
 
 ```java
-// ProtocolFilterWrapper.java
-public <T> Exporter<T> export(Invoker<T> invoker) {
+public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
+    if (UrlUtils.isRegistry(invoker.getUrl())) {
+        return protocol.export(invoker);
+    }
+    FilterChainBuilder builder = getFilterChainBuilder(invoker.getUrl());
     return protocol.export(builder.buildInvokerChain(invoker, SERVICE_FILTER_KEY, CommonConstants.PROVIDER));
-}
-public <T> Invoker<T> refer(Class<T> type, URL url) {
-    return builder.buildInvokerChain(protocol.refer(type, url), REFERENCE_FILTER_KEY, CommonConstants.CONSUMER);
 }
 ```
 
@@ -607,7 +599,6 @@ public <T> Invoker<T> refer(Class<T> type, URL url) {
 
 > [!WARNING]
 > `actives` 与 `executes` 的 group 不对称是高频踩坑点：**`actives` 在消费端（`ActiveLimitFilter` group=CONSUMER），`executes` 在服务端（`ExecuteLimitFilter` group=PROVIDER）**。网上「Provider 侧配 `actives` 限流」是错的——Provider 没有 `actives`，服务端并发上限是 `executes`（见 [ThreadPool](#threadpool-four-implementations-and-default-parameters) 的 `ExecuteLimitFilter` 落地）。
-
 
 ## Custom Filter
 
@@ -650,9 +641,6 @@ public <T> Invoker<T> refer(Class<T> type, URL url) {
 7. **`Filter` 的 SPI 默认作用域是 `MODULE`**（`@SPI(scope = ExtensionScope.MODULE)`，`Filter.java`），不是 `APPLICATION`。一个 `ModuleModel` 只能看到本模块内的 `Filter` 实现。
 8. **`AccessLogFilter` 虽标了 `@Activate`，但日志默认不打印**，需要显式配 `accesslog` 才输出。
 9. **`ExceptionFilter` 会改变异常类型**：跨 jar 的自定义异常会被包成 `RuntimeException` 抛回客户端，客户端 catch 原始异常类型会失败。JDK 异常、`RpcException`、与接口同 jar 的异常则原样抛。
-
-
-
 
 ## Links
 

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="566" viewBox="0 0 940 566" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="566" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="566" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="566" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Compiler 扩展点 · 三种注册名，两条实现链</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">SPI 文件里只有 adaptive / jdk / javassist 三行；adaptive 是包装，真正生成字节码的只有两个 Compiler</text>
+  <g filter="url(#rough)"><rect x="340" y="108" width="260" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="340" y="108" width="4" height="54" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="470.0" y="133.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Compiler</text>
+  <text x="470.0" y="149.5" font-size="10.5" fill="#7A7264" text-anchor="middle">@SPI("javassist", scope = FRAMEWORK)</text>
+  <g filter="url(#rough)"><rect x="340" y="226" width="260" height="54" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="340" y="226" width="4" height="54" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="470.0" y="251.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractCompiler</text>
+  <text x="470.0" y="267.5" font-size="10.5" fill="#7A7264" text-anchor="middle">模板方法：先拼 Java 源码再编译</text>
+  <g filter="url(#rough)"><rect x="660" y="226" width="244" height="54" rx="7" fill="#FFFDF6" stroke="#6A5ACD" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="660" y="226" width="4" height="54" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="782.0" y="251.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">AdaptiveCompiler</text>
+  <text x="782.0" y="267.5" font-size="10.5" fill="#7A7264" text-anchor="middle">@Adaptive：按 url 的 compiler= 选实现</text>
+  <g filter="url(#rough)"><rect x="300" y="344" width="190" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="300" y="344" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="395.0" y="368.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">JdkCompiler</text>
+  <text x="395.0" y="384.5" font-size="10.5" fill="#7A7264" text-anchor="middle">javac 走 JDK 编译</text>
+  <g filter="url(#rough)"><rect x="520" y="344" width="200" height="52" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="520" y="344" width="4" height="52" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="620.0" y="368.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">JavassistCompiler</text>
+  <text x="620.0" y="384.5" font-size="10.5" fill="#7A7264" text-anchor="middle">默认实现，动态拼字节码</text>
+  <g filter="url(#rough)"><line x1="470" y1="226" x2="470" y2="170" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="464,176 476,176 470,168" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="395" y1="344" x2="395" y2="288" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="389,294 401,294 395,286" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="600" y1="344" x2="600" y2="288" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="594,294 606,294 600,286" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="600" y1="194" x2="780" y2="194" stroke="#6A5ACD" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <g filter="url(#rough)"><line x1="780" y1="194" x2="780" y2="226" stroke="#6A5ACD" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <g filter="url(#rough)"><line x1="600" y1="194" x2="600" y2="170" stroke="#6A5ACD" stroke-width="2" stroke-dasharray="6 5"/></g>
+  <g filter="url(#rough)"><polygon points="594,176 606,176 600,168" fill="#6A5ACD" stroke="none"/></g>
+  <text x="624" y="188" font-size="10.5" fill="#6A5ACD" text-anchor="start">实现 Compiler（虚线）</text>
+  <g filter="url(#rough)"><rect x="30" y="442" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="442" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="470" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="492" font-size="11.5" fill="#4A4640" text-anchor="start">读法：拿到 Compiler 的入口是 AdaptiveCompiler——它不编译，只按 URL 上的 compiler 参数把活转给 jdk 或 javassist。</text>
+  <text x="52" y="514" font-size="11.5" fill="#4A4640" text-anchor="start">边界：3.3.6 的 Compiler 有两个 default 方法互相委托，旧两参签名已标 @Deprecated，但仍可用。</text>
+  <text x="52" y="536" font-size="11.5" fill="#4A4640" text-anchor="start">打假：SPI 文件里写的是 adaptive=AdaptiveCompiler，所以「默认 javassist」指的是 @SPI 值，不是 adaptive 这一行。</text>
+</svg>
