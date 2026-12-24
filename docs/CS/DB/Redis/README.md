@@ -78,6 +78,9 @@
 - [Jedis](/docs/CS/DB/Redis/Jedis.md)：基于 commons-pool2 的阻塞直连客户端，连接池配置、预热与「池耗尽」排查。
 - [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：基于 Netty 的线程安全客户端，sync / async / reactive 三套 API 与集群拓扑刷新。
 - [Redisson](/docs/CS/DB/Redis/Redisson.md)：源码级拆解 4.6.1——锁的 key 布局、加锁/解锁 Lua 原文、先试后订阅的等待路径、解锁幂等闩锁、看门狗的批量续期重构，以及 MultiLock / RedLock / FasterMultiLock 三种多锁模型。
+- [redisson/Connection](/docs/CS/DB/Redis/redisson/Connection.md)：命令怎么出去又怎么回来——四类连接池的分工、集群 5 秒拓扑扫描、`timeout 3000` × `retryAttempts 4` 与默认抖动退避、Codec 家族，以及批量四档里只有后三档才插 `MULTI`/`EXEC`。
+- [redisson/Objects](/docs/CS/DB/Redis/redisson/Objects.md)：对象与 key 的对应关系、`HSETNX` 与"读-比-删"脚本的原子边界、`RMapCache` 两张 zset 的后台搬运、`RSetCache` 的临时 key 方案，以及本地缓存三种同步策略的一致性窗口。
+- [redisson/Coordination](/docs/CS/DB/Redis/redisson/Coordination.md)：信号量的"先试再等"、延迟队列三张 key 与搬运任务、限流器的作用域、执行器把类字节码一起传到 Redis 的代价，以及可靠主题与 `RTopic` 的投递语义差别。
 - [RediSearch](/docs/CS/DB/Redis/RediSearch.md)：查询与索引引擎——8.0 起作为 Query Engine 内建，提供全文搜索、二级索引与向量检索；独立 module 的编译加载步骤仅适用于 7.x 等场景。
 - [benchmark](/docs/CS/DB/Redis/benchmark.md)：`redis-benchmark` 默认值与易踩选项辨析，pipeline 深度对吞吐的定性影响（数字不可当性能指标）。
 - [module](/docs/CS/DB/Redis/module.md)：动态加载机制——`moduleInitModulesSystem` 初始化、fail-fast 的加载队列，以及 `RedisModule_OnLoad` 符号契约与注册流程。

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="570" viewBox="0 0 1010 570" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1251" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1268" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="570" fill="#FCFBF6"/>
+  <rect width="1010" height="570" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">信号量与延迟队列：两种「等」的结构</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">都在 Redis 上存状态，但一个靠计数立刻判定，一个靠后台任务搬运</text>
+  <rect x="40" y="92" width="930" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">RSemaphore：先试一次，不行再订阅等待</text>
+  <rect x="62" y="146" width="190" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="157.0" y="181.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">acquire()</text>
+  <text x="157.0" y="198.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">调用方阻塞</text>
+  <rect x="300" y="146" width="240" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="420.0" y="181.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">tryAcquire</text>
+  <text x="420.0" y="198.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">DECRBY 后计数 ≥ 0 即成功</text>
+  <rect x="590" y="146" width="190" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="685.0" y="181.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">subscribe + timeout</text>
+  <text x="685.0" y="198.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">挂在该名字的频道上</text>
+  <rect x="820" y="146" width="140" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="890.0" y="181.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">release()</text>
+  <text x="890.0" y="198.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">INCRBY 后 PUBLISH</text>
+  <path d="M252 177 L298 177" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M540 177 L588 177" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="546" y="168" font-size="9.2" fill="#B03A2E">失败</text>
+  <path d="M818 190 L782 190" fill="none" stroke="#3C6E9F" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M650 210 Q560 246 470 210" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="672" y="240" font-size="9.6" fill="#D9822B">醒来重试 tryAcquire（不是轮询）</text>
+  <text x="62" y="268" font-size="9.4" fill="#6C7A88">许可数就是一个 string 计数器：DECRBY 是原子判定，抢不到才订阅。这条路径与锁完全同构，只是没有持有者标识、没有看门狗。</text>
+  <rect x="40" y="288" width="930" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="303" font-size="10.5" fill="#D9822B" font-weight="700">RDelayedQueue：三张 key 加一个搬运任务（共同前缀 redisson_delay_queue）</text>
+  <rect x="62" y="342" width="250" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="187.0" y="378.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">queue:&lt;name&gt;</text>
+  <text x="187.0" y="395.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">list｜消费方真正读的队列</text>
+  <rect x="352" y="342" width="270" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="487.0" y="378.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">timeout:&lt;name&gt;</text>
+  <text x="487.0" y="395.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">zset｜score = 到期时间戳</text>
+  <rect x="662" y="342" width="298" height="64" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="811.0" y="378.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">channel:&lt;name&gt;</text>
+  <text x="811.0" y="395.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">Pub/Sub｜到点后通知消费方</text>
+  <rect x="62" y="428" width="250" height="32" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="187.0" y="447.4" font-size="9.6" fill="#495057" text-anchor="middle">offer(v, 30s)：只写 zset</text>
+  <rect x="352" y="428" width="270" height="32" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="487.0" y="447.4" font-size="9.6" fill="#495057" text-anchor="middle">后台任务每 tick 取 zscore ≤ now</text>
+  <rect x="662" y="428" width="298" height="32" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="811.0" y="447.4" font-size="9.6" fill="#495057" text-anchor="middle">Lua 原子搬进 list，再 PUBLISH 唤醒</text>
+  <path d="M187 428 L187 408" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M487 428 L487 408" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M811 428 L811 408" fill="none" stroke="#495057" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M320 460 L350 460" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M630 460 L660 460" fill="none" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="40" y="492" font-size="9.6" fill="#495057">延迟队列不是「睡在线程里」，而是把到期时间写进 zset，用后台任务到点搬进真正的队列。好处是重启不丢、多实例共享；代价是精度等于搬运周期，</text>
+  <text x="40" y="512" font-size="9.6" fill="#495057">且这张 zset 会一直带着「还没到点」的消息——积压量要看它，而不是看 list 的长度。</text>
+  <text x="40" y="540" font-size="9.8" fill="#495057">两者的共同点：Redis 只存状态与通道，等待本身发生在客户端；都靠订阅而不是轮询，所以订阅连接数是这类组件的隐性上限。</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="560" viewBox="0 0 1010 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1241" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1258" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="560" fill="#FCFBF6"/>
+  <rect width="1010" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">本地缓存（localCache）的三种同步策略</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一个 Map，选不同的 SyncStrategy，得到的是三种不同的一致性窗口</text>
+  <rect x="40" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">INVALIDATE（默认）</text>
+  <rect x="48" y="142" width="284" height="34" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="162.4" font-size="9.6" fill="#495057" text-anchor="middle">写路径：先改 Redis</text>
+  <rect x="48" y="188" width="284" height="34" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="208.4" font-size="9.6" fill="#495057" text-anchor="middle">广播条目 hash（16 字节）</text>
+  <path d="M190 184 L190 187" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="48" y="234" width="284" height="34" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="254.4" font-size="9.6" fill="#495057" text-anchor="middle">本地删除，下次读回源</text>
+  <path d="M190 230 L190 233" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="48" y="292" font-size="9.4" fill="#B03A2E">窗口：广播到达前读到旧值</text>
+  <text x="48" y="310" font-size="9.4" fill="#6C7A88">代价：一次回源，命令量 = 失效次数</text>
+  <rect x="355" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="365" y="107" font-size="10.5" fill="#D9822B" font-weight="700">UPDATE</text>
+  <rect x="363" y="142" width="284" height="34" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="162.4" font-size="9.6" fill="#495057" text-anchor="middle">写路径：先改 Redis</text>
+  <rect x="363" y="188" width="284" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="208.4" font-size="9.6" fill="#495057" text-anchor="middle">广播完整 entry（含 key 与 value）</text>
+  <path d="M505 184 L505 187" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="363" y="234" width="284" height="34" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="254.4" font-size="9.6" fill="#495057" text-anchor="middle">本地直接覆盖</text>
+  <path d="M505 230 L505 233" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="363" y="292" font-size="9.4" fill="#B03A2E">窗口：几乎为零</text>
+  <text x="363" y="310" font-size="9.4" fill="#6C7A88">代价：带宽随 value 大小一起涨</text>
+  <rect x="670" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="680" y="107" font-size="10.5" fill="#D9822B" font-weight="700">NONE（自己过期）</text>
+  <rect x="678" y="142" width="284" height="34" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="162.4" font-size="9.6" fill="#495057" text-anchor="middle">写路径：先改 Redis</text>
+  <rect x="678" y="188" width="284" height="34" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="208.4" font-size="9.6" fill="#495057" text-anchor="middle">不广播任何消息</text>
+  <path d="M820 184 L820 187" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="678" y="234" width="284" height="34" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="254.4" font-size="9.6" fill="#495057" text-anchor="middle">靠本地 LRU / TTL 自己过期</text>
+  <path d="M820 230 L820 233" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="678" y="292" font-size="9.4" fill="#B03A2E">窗口：等于 TTL 长度</text>
+  <text x="678" y="310" font-size="9.4" fill="#6C7A88">代价：最省，但一致性最弱</text>
+  <rect x="40" y="336" width="930" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="351" font-size="10.5" fill="#D9822B" font-weight="700">另外三组容易被忽略的开关</text>
+  <text x="56" y="368" font-size="9.4" fill="#495057">StoreMode：LOCALCACHE 表示数据只落本地、Redis 仅当失效通道（读完全不发命令）；LOCALCACHE_REDIS 则两边都写，本机重启后还能从 Redis 恢复</text>
+  <text x="56" y="388" font-size="9.4" fill="#495057">ReconnectionStrategy：CLEAR 一断连就清空本地；LOAD 把失效的条目 hash 记进日志，断连 10 分钟内按日志补齐，超过就整体清空——这是「网络抖动别把缓存全打掉」的折中</text>
+  <text x="56" y="408" font-size="9.4" fill="#6C7A88">EvictionPolicy：NONE / LRU / LFU / SOFT / WEAK；CacheProvider 可选 CAFFEINE。前三个管容量，后两个交给 GC，混用会让「缓存大小」变得不可估</text>
+  <text x="40" y="462" font-size="9.8" fill="#495057">选型只有一句话：能接受「读到多旧的数据」，就选对应策略。INVALIDATE 的代价是回源，UPDATE 的代价是带宽，</text>
+  <text x="40" y="482" font-size="9.8" fill="#495057">NONE 的代价是 TTL 长度的陈旧窗口。三者都不改变一个事实：本地缓存永远只是加速层，正确性必须由 Redis 侧的数据保证。</text>
+</svg>
