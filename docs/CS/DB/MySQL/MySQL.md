@@ -109,6 +109,40 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 1. 定期断开长连接，或在跑过一个内存占用大的查询后主动断开重连。
 2. 5.7 及以后用 `mysql_reset_connection` 把连接恢复到刚创建时的状态——不必重连，也不必重新鉴权。
 
+### Runtime: Threads and Memory
+
+前两节横着切：一条 SQL 依次穿过哪几层。这里竖着切一刀——进程里到底谁在动，内存被谁占着。因为它决定了三件在监控上最常见的事：**谁在消费 CPU、内存为什么涨、盘为什么一直在写**。
+
+<div style="text-align: center;">
+
+![MySQL 的运行时：连接线程、引擎内存、磁盘文件与四条后台线程](img/mysql-runtime.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. 左边是需求的来源，中间是内存，右边是落点，底下四条是搬运工；每条线程下面写的不是职责，而是"它落后时你会看到什么"。</p>
+
+读这张图的顺序：**先看左中右三列的搬运关系，再看底下四条线程各自守哪一段**。连接线程只负责执行 SQL，真正把页从磁盘搬进内存、把脏页写回去的，是引擎的后台线程；所以"SQL 变慢"与"磁盘变忙"往往不是同一件事。
+
+| 后台线程 | 守哪一段 | 落后时的症状 | 用什么确认 |
+| :-- | :-- | :-- | :-- |
+| master | 调度后台任务、控制刷脏节奏与 checkpoint | 提交开始排队、checkpoint 追不上 | `SHOW ENGINE INNODB STATUS` 的日志序列号与 checkpoint 段 |
+| io | 异步读写数据页、预读 | 物理读延迟抖动，命中率再高也救不回尾延迟 | `Innodb_data_reads` 的增速与 `Innodb_buffer_pool_reads` 的增量 |
+| page cleaner | 按脏页水位刷脏 | 脏页贴上限，出现周期性写抖动 | `Innodb_buffer_pool_pages_dirty`、`innodb_max_dirty_pages_pct`（8.0.13 起 90） |
+| purge | 回收 undo 旧版本 | undo 表空间只涨不降、history list 变长 | `History list length`、`SHOW ENGINE INNODB STATUS` 的 purge 段 |
+
+线程个数分别由 `innodb_read_io_threads`、`innodb_write_io_threads`、`innodb_purge_threads` 控制，属于"启动时定、运行期别乱调"的那一类参数。
+
+内存侧要分清两种分配口径，这是"内存涨了"最常被误判的地方：
+
+| 内存块 | 分配方式 | 谁在占 | 涨上去的典型原因 |
+| :-- | :-- | :-- | :-- |
+| Buffer Pool | 启动时按 `innodb_buffer_pool_size` 预留（默认 128MB） | 全实例共享 | 调大了参数，或开了多个实例 |
+| Log Buffer | 启动时分配（9.7 默认 64MB） | 全实例共享 | 大事务长时间不提交 |
+| 双写缓冲 | 跟 Buffer Pool 同量级的一段内存 + 磁盘上的双写文件 | 全实例共享 | 刷脏量大 |
+| 会话缓冲 | **按需分配，挂在连接上，断开才还** | 每条连接各一份 | 连接池开得大，且有排序/大连接查询 |
+
+所以「内存被打满、mysqld 被 OOM 杀掉」几乎都出在最后一行：连接数乘以每连接的临时缓冲，而不是 Buffer Pool。Buffer Pool 是预分配的，涨也是你亲手调上去的。
+
 ### Storage Engines
 
 9.7 源码 `storage/` 下有 13 个引擎目录：`archive`、`blackhole`、`csv`、`example`、`federated`、`heap`、`innobase`、`myisam`、`myisammrg`、`ndb`、`perfschema`、`secondary_engine_mock`、`temptable`。
@@ -134,11 +168,33 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 字段类型的选择见 [Data Types](/docs/CS/DB/MySQL/Type.md)，团队层面的命名与建表约束见 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)。
 
+## What the Engine Promises
+
+散落在各页里的机制，最终是为了兑现四条承诺。把它们收在一处，是为了回答一个很实际的问题：**出了问题，该去质疑哪一层**。
+
+| 承诺 | 由谁兑现 | 兑现不了的证据 |
+| :-- | :-- | :-- |
+| A 原子性 | undo：按旧版本反向抵消未提交的修改 | 回滚后仍能看到半截修改；长事务把 undo 拖到被回收 |
+| C 一致性 | 约束（主键、唯一、外键）+ 应用逻辑 | 缺约束导致的脏数据——数据库只兜"语句级"和"约束级"，不兜业务一致性 |
+| I 隔离性 | 写走行锁与 CATS 调度，读走 MVCC 快照；默认 REPEATABLE READ | 锁等待与死锁；同一行两次读到不同值（读已提交下才会） |
+| D 持久性 | redo 保崩溃一致，binlog 保归档与复制 | 掉电后丢掉最近若干事务 |
+
+默认隔离级别是 **REPEATABLE READ**，且 InnoDB 在这一级别上用 next-key locking（记录锁 + 间隙锁）压住幻读——这是 MySQL 与多数数据库的默认值不同的一处，代价是间隙锁带来的额外阻塞。机制的展开在 [Transaction](/docs/CS/DB/MySQL/Transaction.md)、[Locks](/docs/CS/DB/MySQL/lock.md) 与 [Mvcc](/docs/CS/DB/MySQL/Mvcc.md)。
+
+"持久"不是一个布尔值，而是一组开关的取值：
+
+| 参数 | 默认 | 管什么 | 调低的代价 |
+| :-- | :-- | :-- | :-- |
+| `innodb_flush_log_at_trx_commit` | 1（每次提交 fsync） | 引擎侧 redo 何时落盘 | 设 0/2 换取吞吐，掉电可能丢最近约 1 秒的已提交事务 |
+| `sync_binlog` | 1（每次提交 fsync） | Server 侧 binlog 何时落盘 | 调大后掉电丢 binlog，主从与按时间点恢复一起出现缺口 |
+
+两者不是冗余：一个保"引擎侧知道这次提交"，一个保"复制与归档拿得到这次提交"，正是 2PC 的两半。都设成 1 时，一次提交至少两次 fsync——这是"提交慢"最常见也最不该随手改的原因。
+
 ## Version Lines
 
 ![MySQL 的五条版本线与三处换口径的地方](img/mysql-version-lines.svg)
 
-<p style="text-align: center;">图 3. 上排是版本线与轨道状态；下面三条是"照旧写法会出错"的三处：认证插件、锁调度、复制术语。</p>
+<p style="text-align: center;">图 4. 上排是版本线与轨道状态；下面三条是"照旧写法会出错"的三处：认证插件、锁调度、复制术语。</p>
 
 | 版本线 | 状态 | 默认认证插件 | 该记的一句话 |
 | :-- | :-- | :-- | :-- |
@@ -195,6 +251,32 @@ sudo make && make install
 mysqld --print-defaults              # 实际生效的缺省参数
 mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取顺序
 ```
+
+## Operations and Troubleshooting
+
+一条原则：**先取证，再改参数**。现场一条能看清事实的命令，胜过三轮猜测；改参数是不可逆的取证（改完现象消失，原因也一起消失）。
+
+| 命令 | 一次能看清什么 |
+| :-- | :-- |
+| `SHOW PROCESSLIST`（或 `information_schema.processlist`） | 谁在连、多少连接在 `Sleep`、哪条语句卡在等锁 |
+| `SHOW ENGINE INNODB STATUS` | 最近一次死锁两侧的语句与锁、当前事务与锁等待、history list length、purge 进度 |
+| `SHOW REPLICA STATUS` | `Seconds_Behind_Source`、relay log 回放位置、applier 是否报错 |
+| `EXPLAIN` / `EXPLAIN ANALYZE` | 访问路径与估算行数；后者给出真实行数与实际耗时（8.0.18 起） |
+| `SHOW STATUS LIKE 'Innodb_buffer_pool_read%'` | 逻辑读与物理读之比：缓存够不够，是不是一直在读盘 |
+| `sys` schema / Performance Schema | 按等待事件、语句、用户聚合的画像，用来找"谁在拖整体" |
+
+把症状对到第一条命令，能省掉大部分来回：
+
+| 症状 | 第一条命令 |
+| :-- | :-- |
+| 应用侧大面积连接超时、`Too many connections` | `SHOW PROCESSLIST`，数 `Sleep` 与来源，先排除连接泄漏 |
+| 偶发死锁，业务只看到一次报错 | `SHOW ENGINE INNODB STATUS` 的 `LATEST DETECTED DEADLOCK` 段 |
+| 某条 SQL 突然变慢，索引都在 | `EXPLAIN ANALYZE`，比对估算行数与真实行数 |
+| 从库数据偏旧 | `SHOW REPLICA STATUS`，先看 applier 是否报错，再看延迟 |
+| 写入抖动、磁盘 IO 打满 | `SHOW ENGINE INNODB STATUS` 的 buffer pool 段与脏页比例 |
+| 内存持续上涨直至被 OOM | 连接数 × 会话缓冲，再确认 Buffer Pool 是否被调过 |
+
+这套顺序与前面 Mental Model 的自查表是同一件事的两种写法：**先看连接，再看语句，最后看引擎与磁盘**。等待事件与更细的画像见 [Experiences](/docs/CS/DB/MySQL/Experiences.md)，日志本身怎么读见 [Server Logs](/docs/CS/DB/MySQL/serverlog.md)。
 
 ## Partitioning and Replication
 
