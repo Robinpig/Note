@@ -595,6 +595,8 @@ LRU
 
 ## TLS
 
+TLS 是第四种 `ConnectionType`（与 tcp / unix 平级），启用后网络路径上多一层 OpenSSL 的读写封装，命令执行、事件循环、客户端管理的骨架不变。配置项分四组（服务端证书、信任链、协议与套件、会话缓存），证书类参数带 `VOLATILE_CONFIG`，重设同一路径也会重建 `SSL_CTX`，这是线上轮换证书不用重启的原理；`tls-replication` / `tls-cluster` 把复制链路与集群总线切到 TLS，后者还与 `cluster-bus-port-protected-mode` 联动，防止总线裸奔。监听、握手状态机、`pending_list` 与这套联动约束的细节见 [server.md](/docs/CS/DB/Redis/server.md?id=tls)。
+
 ## THP
 
 Transparent Huge Pages（THP）
@@ -887,11 +889,11 @@ CLIENT LIST
 
 ### Encoding and Persistence
 
-值在内存里长什么样由编码体系决定：总纲 [struct/struct.md](/docs/CS/DB/Redis/struct/struct.md)（key/object 编码与各类型概览），容器与 get/set/delete 三条路径在 [redisDb.md](/docs/CS/DB/Redis/redisDb.md)。单值 [SDS](/docs/CS/DB/Redis/struct/SDS.md)；聚合结构 [hash](/docs/CS/DB/Redis/struct/hash.md)、[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md)、[set](/docs/CS/DB/Redis/struct/set.md) 与 [intset](/docs/CS/DB/Redis/struct/intset.md)、[zset](/docs/CS/DB/Redis/struct/zset.md) 与其底层 [skiplist](/docs/CS/DB/Redis/struct/skiplist.md)（8.12 起大集合改走 B+ 树），以及被接替的 [ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与替代者 [listpack](/docs/CS/DB/Redis/struct/listpack.md)；消息型 [Stream](/docs/CS/DB/Redis/struct/Stream.md)；概率与位级结构 [bitmap](/docs/CS/DB/Redis/struct/bitmap.md)、[HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md)、[BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)（8.0 起内建）；[geo](/docs/CS/DB/Redis/struct/geo.md) 直接用 zset 实现，8.8 起的稀疏数组在 [array](/docs/CS/DB/Redis/struct/array.md)，随 Stack 分发的两种模块类型（JSON 树、时序样本）在 [stack](/docs/CS/DB/Redis/stack.md)。落盘侧 [persist.md](/docs/CS/DB/Redis/persist.md) 覆盖 RDB、AOF 与混合持久化（multi-part AOF）及取舍，AOF 重写的触发条件在 `server.c` 的 `aofRewriteLimited`；内存上限、淘汰与 LRU/LFU 在 [memory.md](/docs/CS/DB/Redis/memory.md)；键的寿命与删除传播在 [Expire.md](/docs/CS/DB/Redis/Expire.md)，事件怎么投递到通道在 [KeyspaceNotify.md](/docs/CS/DB/Redis/KeyspaceNotify.md)；备份面（`BACKUP` 的硬链接窗口、`DUMP`/`RESTORE` 的单向兼容、`MIGRATE` 的阻塞代价）在 [Backup.md](/docs/CS/DB/Redis/Backup.md)。
+值在内存里长什么样由编码体系决定：总纲 [struct/struct.md](/docs/CS/DB/Redis/struct/struct.md)（key/object 编码与各类型概览），容器与 get/set/delete 三条路径在 [redisDb.md](/docs/CS/DB/Redis/redisDb.md)。单值 [SDS](/docs/CS/DB/Redis/struct/SDS.md)；聚合结构 [hash](/docs/CS/DB/Redis/struct/hash.md)、[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md)、[set](/docs/CS/DB/Redis/struct/set.md) 与 [intset](/docs/CS/DB/Redis/struct/intset.md)、[zset](/docs/CS/DB/Redis/struct/zset.md) 与其底层 [skiplist](/docs/CS/DB/Redis/struct/skiplist.md)（8.12 起大集合改走 B+ 树），以及被接替的 [ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与替代者 [listpack](/docs/CS/DB/Redis/struct/listpack.md)；消息型 [Stream](/docs/CS/DB/Redis/struct/Stream.md)；概率与位级结构 [bitmap](/docs/CS/DB/Redis/struct/bitmap.md)、[HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md)、[BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)（8.0 起内建）；向量集合 [VectorSet](/docs/CS/DB/Redis/struct/VectorSet.md)（一个 key 一张 HNSW 图，量化/投影/`FILTER` 都在这一页）；[geo](/docs/CS/DB/Redis/struct/geo.md) 直接用 zset 实现，8.8 起的稀疏数组在 [array](/docs/CS/DB/Redis/struct/array.md)，随 Stack 分发的两种模块类型（JSON 树、时序样本）在 [stack](/docs/CS/DB/Redis/stack.md)。落盘侧 [persist.md](/docs/CS/DB/Redis/persist.md) 覆盖 RDB、AOF 与混合持久化（multi-part AOF）及取舍，AOF 重写的触发条件在 `server.c` 的 `aofRewriteLimited`；内存上限、淘汰与 LRU/LFU 在 [memory.md](/docs/CS/DB/Redis/memory.md)；键的寿命与删除传播在 [Expire.md](/docs/CS/DB/Redis/Expire.md)，事件怎么投递到通道在 [KeyspaceNotify.md](/docs/CS/DB/Redis/KeyspaceNotify.md)；备份面（`BACKUP` 的硬链接窗口、`DUMP`/`RESTORE` 的单向兼容、`MIGRATE` 的阻塞代价）在 [Backup.md](/docs/CS/DB/Redis/Backup.md)。
 
 ### Retrieval and Extension
 
-按 key 取值本身就是查找路径，「查内容」才需要额外结构：存在性与去重交给上面的概率结构，全文与二级索引见 [RediSearch.md](/docs/CS/DB/Redis/RediSearch.md)，按 channel 的订阅匹配见 [PubSub.md](/docs/CS/DB/Redis/PubSub.md)。要改行为，先看命令层：[command.md](/docs/CS/DB/Redis/command.md)（命令定义、`addReply` 约定，以及 key 声明——它是 cluster 路由的前提）；服务端内编程用 [Lua.md](/docs/CS/DB/Redis/Lua.md)（含自带 debugger），更底层的扩展机制在 [module.md](/docs/CS/DB/Redis/module.md)，按名分发、能随数据落盘的函数库在 [function.md](/docs/CS/DB/Redis/function.md)。对外接口面：[protocol.md](/docs/CS/DB/Redis/protocol.md)（RESP2/RESP3 的类型对照、降级写法与 tracking 失效出口）；权限面：[acl.md](/docs/CS/DB/Redis/acl.md)（user 与 selector 两层模型、`ACLSetUser` 各分支、收窄权限时踢连接）。
+按 key 取值本身就是查找路径，「查内容」才需要额外结构：存在性与去重交给上面的概率结构，全文与二级索引见 [RediSearch.md](/docs/CS/DB/Redis/RediSearch.md)，按 channel 的订阅匹配见 [PubSub.md](/docs/CS/DB/Redis/PubSub.md)。要改行为，先看命令层：[command.md](/docs/CS/DB/Redis/command.md)（命令定义、`addReply` 约定，以及 key 声明——它是 cluster 路由的前提）；配置层的本体在 [config.md](/docs/CS/DB/Redis/config.md)（`standardConfig` 表、flags 闸门、`CONFIG SET` 两阶段回滚与 `REWRITE` 写回），本页 `## Version Baseline` 只列 8.12 的配置增量；服务端内编程用 [Lua.md](/docs/CS/DB/Redis/Lua.md)（含自带 debugger），更底层的扩展机制在 [module.md](/docs/CS/DB/Redis/module.md)，按名分发、能随数据落盘的函数库在 [function.md](/docs/CS/DB/Redis/function.md)。对外接口面：[protocol.md](/docs/CS/DB/Redis/protocol.md)（RESP2/RESP3 的类型对照、降级写法与 tracking 失效出口）；权限面：[acl.md](/docs/CS/DB/Redis/acl.md)（user 与 selector 两层模型、`ACLSetUser` 各分支、收窄权限时踢连接）。
 
 ### Atomicity and Consistency
 
@@ -899,7 +901,7 @@ CLIENT LIST
 
 ### Replication and Sharding
 
-复制在 [Replication.md](/docs/CS/DB/Redis/Replication.md)（PSYNC、部分重同步、过期键如何传递），自动故障转移在 [sentinel.md](/docs/CS/DB/Redis/sentinel.md)（定时器、选主、failover 流程），水平分片在 [cluster.md](/docs/CS/DB/Redis/cluster.md)（Gossip、slot 表语义、failover 与 cron 任务）；slot 到 key 的映射细节在 [redisDb.md](/docs/CS/DB/Redis/redisDb.md) 的 `slotToKey*` 一节。把 Redis 当队列用的语义边界（消费组、ack、重投）在 [MQ.md](/docs/CS/DB/Redis/MQ.md) 与 [PubSub.md](/docs/CS/DB/Redis/PubSub.md)——本库口径是 **Redis 归 DB，不归 MQ 专题**，MQ 侧只做对照。
+复制在 [Replication.md](/docs/CS/DB/Redis/Replication.md)（PSYNC、部分重同步、过期键如何传递），自动故障转移在 [sentinel.md](/docs/CS/DB/Redis/sentinel.md)（定时器、选主、failover 流程），水平分片在 [cluster.md](/docs/CS/DB/Redis/cluster.md)（Gossip、slot 表语义、failover 与 cron 任务）；slot 到 key 的映射细节在 [redisDb.md](/docs/CS/DB/Redis/redisDb.md) 的 `slotToKey*` 一节。把 Redis 当队列用的语义边界（消费组、ack、重投）在 [MQ.md](/docs/CS/DB/Redis/MQ.md) 与 [PubSub.md](/docs/CS/DB/Redis/PubSub.md)——PubSub 侧的重点是普通频道与分片频道两张互不相通的通道表（集群下前者广播到所有节点、后者只发给发布者所在 shard，且频道参数是 `NOT_KEY`、服务端不回 `MOVED`，路由全靠客户端）、`PUBLISH` 返回值按投递次数而非客户端数计，以及 RESP2 数组帧与 RESP3 push 帧的差别；本库口径是 **Redis 归 DB，不归 MQ 专题**，MQ 侧只做对照。
 
 ### Clients and Alternatives
 

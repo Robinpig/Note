@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="664" viewBox="0 0 980 664" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="977" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="994" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="664" fill="#FCFBF6"/>
+  <rect width="980" height="664" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">配置系统：一张 standardConfig 表，三条入口，两个阶段</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">配置文件的一行与 CONFIG SET 的一对走同一个 setter；apply 阶段任一失败，已改的值整批回滚</text>
+  <rect x="40" y="84" width="240" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">三个入口</text>
+  <rect x="56" y="112" width="208" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="160.0" y="130.4" font-size="8.6" fill="#495057" text-anchor="middle">redis.conf / --param 一行</text>
+  <rect x="56" y="158" width="208" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="160.0" y="176.4" font-size="8.6" fill="#495057" text-anchor="middle">CONFIG SET k v [k v …]</text>
+  <rect x="56" y="204" width="208" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="160.0" y="222.4" font-size="8.6" fill="#495057" text-anchor="middle">模块注册（module.c）</text>
+  <text x="56" y="258" font-size="8.2" fill="#6C7A88">三者最终都是 lookupConfig(name)</text>
+  <text x="56" y="276" font-size="8.2" fill="#6C7A88">→ interface.set() 同一个函数</text>
+  <rect x="316" y="84" width="320" height="210" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="332" y="106" font-size="10.6" fill="#22303C" font-weight="700">standardConfig</text>
+  <text x="332" y="124" font-size="8.2" fill="#495057">name / alias</text>
+  <text x="332" y="138" font-size="8.2" fill="#495057">flags   (位图，见下)</text>
+  <text x="332" y="152" font-size="8.2" fill="#495057">source  (CLI/文件/include)</text>
+  <text x="332" y="166" font-size="8.2" fill="#495057">typeInterface {</text>
+  <text x="332" y="180" font-size="8.2" fill="#495057">  init, set, apply,</text>
+  <text x="332" y="194" font-size="8.2" fill="#495057">  get, rewrite</text>
+  <text x="332" y="208" font-size="8.2" fill="#495057">}</text>
+  <text x="332" y="222" font-size="8.2" fill="#495057">typeData { bool, string,</text>
+  <text x="332" y="236" font-size="8.2" fill="#495057">  sds, enum, numeric }</text>
+  <text x="332" y="262" font-size="8.0" fill="#6C7A88">构造宏按类型分族：createBool / createInt /</text>
+  <text x="332" y="278" font-size="8.0" fill="#6C7A88">createEnum / createString / createSpecial …</text>
+  <path d="M264 127 L312 127" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <path d="M264 173 L312 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M264 219 L312 200" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="672" y="84" width="268" height="210" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="688" y="106" font-size="10.2" fill="#22303C" font-weight="700">CONFIG SET 的两阶段</text>
+  <rect x="688" y="120" width="236" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="806.0" y="136.4" font-size="8.4" fill="#495057" text-anchor="middle">① set：只改内存值，不生效</text>
+  <path d="M806 148 L806 172" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="688" y="176" width="236" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="806.0" y="192.4" font-size="8.4" fill="#495057" text-anchor="middle">② apply：真正切换监听/淘汰…</text>
+  <text x="688" y="222" font-size="8.2" fill="#B03A2E">① 中任一失败 → 回滚已改的</text>
+  <text x="688" y="240" font-size="8.2" fill="#B03A2E">② 中任一失败 → 全部回滚</text>
+  <text x="688" y="262" font-size="8.2" fill="#22303C">所以多参数 SET 是「全成功或全不变」</text>
+  <text x="688" y="280" font-size="7.8" fill="#6C7A88">（实测：200mb + 非法策略后仍是 100mb）</text>
+  <path d="M640 160 L668 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="40" y="312" width="500" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="327" font-size="10.5" fill="#D9822B" font-weight="700">flags 闸门：set 之前就拒</text>
+  <text x="56" y="347" font-size="8.2" fill="#D9822B" font-weight="700">IMMUTABLE_CONFIG</text>
+  <text x="196" y="347" font-size="7.8" fill="#6C7A88">只能启动时给，SET 报 can't set immutable config</text>
+  <text x="56" y="367" font-size="8.2" fill="#D9822B" font-weight="700">PROTECTED_CONFIG</text>
+  <text x="196" y="367" font-size="7.8" fill="#6C7A88">dir / dbfilename；默认拒，开关开后放行</text>
+  <text x="56" y="387" font-size="8.2" fill="#22303C" font-weight="700">DENY_LOADING_CONFIG</text>
+  <text x="196" y="387" font-size="7.8" fill="#6C7A88">加载 RDB 期间禁止改</text>
+  <text x="56" y="407" font-size="8.2" fill="#22303C" font-weight="700">SENSITIVE_CONFIG</text>
+  <text x="196" y="407" font-size="7.8" fill="#6C7A88">参数在日志/slowlog 里 redact</text>
+  <text x="56" y="427" font-size="8.2" fill="#22303C" font-weight="700">MULTI_ARG_CONFIG</text>
+  <text x="196" y="427" font-size="7.8" fill="#6C7A88">单参数字符串按空格拆成多参数（save）</text>
+  <text x="56" y="447" font-size="8.2" fill="#22303C" font-weight="700">HIDDEN_CONFIG</text>
+  <text x="196" y="447" font-size="7.8" fill="#6C7A88">CONFIG GET 通配不列出，只能精确查</text>
+  <text x="56" y="467" font-size="8.2" fill="#22303C" font-weight="700">ALIAS_CONFIG / VOLATILE</text>
+  <text x="196" y="467" font-size="7.8" fill="#6C7A88">别名项不参与 REWRITE；同名值也要 reapply</text>
+  <rect x="564" y="312" width="376" height="172" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="580" y="334" font-size="10.0" fill="#22303C" font-weight="700">未知指令不报错，先入队</text>
+  <rect x="580" y="346" width="156" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="658.0" y="361.4" font-size="8.0" fill="#495057" text-anchor="middle">module_configs_queue</text>
+  <path d="M738 358 L768 358" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="772" y="346" width="152" height="24" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="848.0" y="361.4" font-size="8.0" fill="#495057" text-anchor="middle">loadModuleConfigs()</text>
+  <text x="580" y="392" font-size="8.2" fill="#6C7A88">loadmodule 之后按模块声明的名字消费</text>
+  <text x="580" y="410" font-size="8.2" fill="#22303C">剩下没被消费的 → 启动直接失败：</text>
+  <text x="580" y="428" font-size="7.8" fill="#B03A2E">Module Configuration detected without</text>
+  <text x="580" y="444" font-size="7.8" fill="#B03A2E">loadmodule directive … aborting</text>
+  <text x="580" y="466" font-size="7.8" fill="#6C7A88">写成 bf.initial_size 还是 bf-initial-size，取决于</text>
+  <rect x="40" y="500" width="900" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="515" font-size="10.5" fill="#D9822B" font-weight="700">CONFIG REWRITE：只动需要动的行</text>
+  <rect x="56" y="530" width="190" height="54" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="151" y="552" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">读旧文件</text>
+  <text x="151" y="570" font-size="8.0" fill="#6C7A88" text-anchor="middle">保留注释与顺序</text>
+  <path d="M248 557 L270 557" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="272" y="530" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367" y="552" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">逐项 rewrite</text>
+  <text x="367" y="570" font-size="8.0" fill="#6C7A88" text-anchor="middle">有变化才替换</text>
+  <path d="M464 557 L486 557" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="488" y="530" width="190" height="54" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="583" y="552" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">删孤儿行</text>
+  <text x="583" y="570" font-size="8.0" fill="#6C7A88" text-anchor="middle">重复/废弃的旧行</text>
+  <path d="M680 557 L702 557" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="704" y="530" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="799" y="552" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">tmp + fsync</text>
+  <text x="799" y="570" font-size="8.0" fill="#6C7A88" text-anchor="middle">再 rename 覆盖</text>
+  <text x="56" y="612" font-size="8.2" fill="#22303C">没有 configfile 直接报错；include 引入的项写回被 include 的文件（source-aware 才生效，默认关）</text>
+</svg>

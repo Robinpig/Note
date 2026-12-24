@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="672" viewBox="0 0 980 672" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="971" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="988" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="672" fill="#FCFBF6"/>
+  <rect width="980" height="672" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Vector Set：一个 key 一张 HNSW 图，写入在主线程、检索在模块线程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">vectorset 模块随发行版内建（MODULE LIST 显示 ver 1、path 为空），TYPE 返回 vectorset、OBJECT ENCODING 返回 raw</text>
+  <rect x="40" y="84" width="448" height="286" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="106" font-size="10.2" fill="#22303C" font-weight="700">HNSW 分层图：上层做跳表式加速，第 0 层才是全集</text>
+  <text x="56" y="136" font-size="8.6" fill="#6C7A88">level 2</text>
+  <rect x="150" y="122" width="62" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="181.0" y="136.4" font-size="8.4" fill="#495057" text-anchor="middle">n1</text>
+  <rect x="262" y="122" width="62" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="293.0" y="136.4" font-size="8.4" fill="#495057" text-anchor="middle">n2</text>
+  <rect x="374" y="122" width="62" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="405.0" y="136.4" font-size="8.4" fill="#495057" text-anchor="middle">n3</text>
+  <text x="150" y="118" font-size="7.6" fill="#D9822B">入口点</text>
+  <text x="56" y="190" font-size="8.6" fill="#6C7A88">level 1</text>
+  <rect x="96" y="176" width="56" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="124.0" y="190.4" font-size="8.4" fill="#495057" text-anchor="middle">n4</text>
+  <rect x="176" y="176" width="56" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="204.0" y="190.4" font-size="8.4" fill="#495057" text-anchor="middle">n5</text>
+  <rect x="256" y="176" width="56" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="284.0" y="190.4" font-size="8.4" fill="#495057" text-anchor="middle">n6</text>
+  <rect x="336" y="176" width="56" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="364.0" y="190.4" font-size="8.4" fill="#495057" text-anchor="middle">n7</text>
+  <rect x="416" y="176" width="56" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="444.0" y="190.4" font-size="8.4" fill="#495057" text-anchor="middle">n8</text>
+  <text x="56" y="248" font-size="8.6" fill="#6C7A88">level 0</text>
+  <rect x="78" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="100.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e1</text>
+  <rect x="140" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="162.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e2</text>
+  <rect x="202" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="224.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e3</text>
+  <rect x="264" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="286.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e4</text>
+  <rect x="326" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="348.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e5</text>
+  <rect x="388" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="410.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e6</text>
+  <rect x="450" y="234" width="44" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="472.0" y="248.4" font-size="8.0" fill="#495057" text-anchor="middle">e7</text>
+  <path d="M122 245 L140 245" fill="none" stroke="#6C7A88" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M184 245 L202 245" fill="none" stroke="#6C7A88" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M246 245 L264 245" fill="none" stroke="#6C7A88" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M308 245 L326 245" fill="none" stroke="#6C7A88" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M370 245 L388 245" fill="none" stroke="#6C7A88" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M432 245 L450 245" fill="none" stroke="#6C7A88" stroke-width="1.0" marker-end="url(#ar)"/>
+  <path d="M180 144 L126 174" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <path d="M292 144 L262 174" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <path d="M372 144 L350 174" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar3)"/>
+  <path d="M124 198 L100 232" fill="none" stroke="#3C6E9F" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#ar2)"/>
+  <path d="M268 198 L282 232" fill="none" stroke="#3C6E9F" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#ar2)"/>
+  <text x="56" y="276" font-size="8.4" fill="#22303C">第 0 层邻居上限 M×2，其余层为 M；M 默认 16（VADD … M n 可改）</text>
+  <text x="56" y="294" font-size="8.4" fill="#6C7A88">max-level 硬上限 16；每节点还带 32 个 uint64 的 visited_epoch</text>
+  <text x="56" y="312" font-size="8.4" fill="#B03A2E">→ 单节点固定开销 256B，M 调大要先算内存</text>
+  <text x="56" y="336" font-size="8.4" fill="#6C7A88">元素名 → 节点的映射另存一份 dict，所以 VEMB / VISMEMBER</text>
+  <text x="56" y="354" font-size="8.4" fill="#6C7A88">是 O(1) 查找，不走图</text>
+  <rect x="500" y="84" width="440" height="286" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="516" y="106" font-size="10.2" fill="#22303C" font-weight="700">节点装什么：元素名 + 量化向量 + 可选 JSON 属性</text>
+  <rect x="516" y="118" width="128" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="580.0" y="132.4" font-size="8.2" fill="#495057" text-anchor="middle">item（元素名）</text>
+  <rect x="652" y="118" width="128" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="716.0" y="132.4" font-size="8.2" fill="#495057" text-anchor="middle">vector（量化后）</text>
+  <rect x="788" y="118" width="136" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="856.0" y="132.4" font-size="8.2" fill="#495057" text-anchor="middle">attrib（JSON 原文）</text>
+  <text x="516" y="158" font-size="8.4" fill="#6C7A88">属性不解析、不建索引，只在 FILTER 求值时交给表达式引擎</text>
+  <text x="516" y="184" font-size="9.2" fill="#22303C" font-weight="700">三档量化（默认 Q8）</text>
+  <rect x="516" y="196" width="136" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="584.0" y="210.4" font-size="8.2" fill="#495057" text-anchor="middle">FP32 / NOQUANT</text>
+  <text x="660" y="211" font-size="8.4" fill="#6C7A88" font-weight="700">4 字节每维</text>
+  <text x="754" y="211" font-size="7.8" fill="#6C7A88">精度基准，内存最贵</text>
+  <rect x="516" y="224" width="136" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="584.0" y="238.4" font-size="8.2" fill="#495057" text-anchor="middle">int8 / Q8（默认）</text>
+  <text x="660" y="239" font-size="8.4" fill="#3C6E9F" font-weight="700">1 字节每维</text>
+  <text x="754" y="239" font-size="7.8" fill="#6C7A88">内存 ÷4，召回几乎无损，读写快约 2 倍</text>
+  <rect x="516" y="252" width="136" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="584.0" y="266.4" font-size="8.2" fill="#495057" text-anchor="middle">BIN / 二值</text>
+  <text x="660" y="267" font-size="8.4" fill="#D9822B" font-weight="700">1 比特每维</text>
+  <text x="754" y="267" font-size="7.8" fill="#6C7A88">内存 ÷32，召回可从 95% 掉到 80%</text>
+  <text x="516" y="288" font-size="9.0" fill="#22303C" font-weight="700">score = 1 − d/2，d = 1 − cos → score ∈ [0,1]</text>
+  <text x="516" y="306" font-size="8.2" fill="#6C7A88">同一向量得 1.0，正交向量得 0.5（实测 3 维 demo 即此值）</text>
+  <text x="516" y="324" font-size="8.2" fill="#D9822B">EPSILON 比较的是 d/2 而非 score：d/2 &gt; ε 就截断</text>
+  <text x="516" y="342" font-size="8.2" fill="#6C7A88">维度上限 65536（VSET_MAX_VECTOR_DIM = 1&lt;&lt;16）</text>
+  <text x="516" y="360" font-size="8.2" fill="#6C7A88">REDUCE 先投影降维，projection-input-dim 记原始维度</text>
+  <rect x="40" y="388" width="448" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="403" font-size="10.5" fill="#D9822B" font-weight="700">写：VADD 在主线程插入</text>
+  <rect x="56" y="418" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="131.0" y="434.4" font-size="8.2" fill="#495057" text-anchor="middle">解析 REDUCE/量化/M</text>
+  <path d="M210 431 L240 431" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="244" y="418" width="128" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="308.0" y="434.4" font-size="8.2" fill="#495057" text-anchor="middle">主线程插入图</text>
+  <path d="M376 431 L406 431" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="410" y="418" width="62" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="441.0" y="434.4" font-size="8.2" fill="#495057" text-anchor="middle">回复</text>
+  <text x="56" y="466" font-size="8.2" fill="#22303C">CAS：候选搜索放线程，插入仍在主线程 → VADD 本身亚毫秒</text>
+  <text x="56" y="484" font-size="8.2" fill="#6C7A88">写入压力靠「按元素哈希拆多个 key/实例」线性扩展</text>
+  <text x="56" y="502" font-size="8.2" fill="#6C7A88">VSETATTR 会先等后台 VSIM 收尾，再改属性</text>
+  <rect x="500" y="388" width="440" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="403" font-size="10.5" fill="#D9822B" font-weight="700">读：VSIM 每请求一个 pthread</text>
+  <rect x="516" y="418" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="591.0" y="434.4" font-size="8.2" fill="#495057" text-anchor="middle">BlockClient 挂起</text>
+  <path d="M670 431 L700 431" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="704" y="418" width="150" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="779.0" y="434.4" font-size="8.2" fill="#495057" text-anchor="middle">取 32 个读槽位之一</text>
+  <text x="516" y="466" font-size="8.2" fill="#22303C">HNSW_MAX_THREADS = 32，槽满则排队（不阻塞主线程）</text>
+  <text x="516" y="484" font-size="8.2" fill="#6C7A88">Lua / MULTI / 复制路径 / 配置开关 → 退回主线程</text>
+  <text x="516" y="502" font-size="8.2" fill="#B03A2E">NOTHREAD 全程占主线程：模块文档原话「never use it」</text>
+  <rect x="40" y="536" width="900" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="551" font-size="10.5" fill="#D9822B" font-weight="700">VSIM 一次检索的五个闸门</text>
+  <rect x="56" y="566" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131" y="588" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">① 线程/主线程</text>
+  <text x="131" y="606" font-size="8.0" fill="#6C7A88" text-anchor="middle">默认线程</text>
+  <path d="M208 592 L234 592" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="236" y="566" width="150" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="311" y="588" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">② 图遍历</text>
+  <text x="311" y="606" font-size="8.0" fill="#6C7A88" text-anchor="middle">ef 默认 100</text>
+  <path d="M388 592 L414 592" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="416" y="566" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="491" y="588" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">③ FILTER</text>
+  <text x="491" y="606" font-size="8.0" fill="#6C7A88" text-anchor="middle">表达式求值</text>
+  <path d="M568 592 L594 592" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="596" y="566" width="150" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="671" y="588" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">④ EPSILON</text>
+  <text x="671" y="606" font-size="8.0" fill="#6C7A88" text-anchor="middle">按 d/2 截断</text>
+  <path d="M748 592 L774 592" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="776" y="566" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="851" y="588" font-size="9.0" fill="#22303C" text-anchor="middle" font-weight="700">⑤ COUNT</text>
+  <text x="851" y="606" font-size="8.0" fill="#6C7A88" text-anchor="middle">取前 N 条</text>
+  <text x="56" y="640" font-size="8.4" fill="#22303C">ef 取 max(EF, COUNT) 且不超过节点数；FILTER-EF 默认 COUNT×100——过滤越挑，扫得越深</text>
+</svg>

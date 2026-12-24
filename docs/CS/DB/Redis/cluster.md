@@ -614,6 +614,15 @@ cluster-node-timeout 15000
 #define CLUSTERMSG_TYPE_COUNT 11        /* Total number of message types. */
 ```
 
+`PUBLISH` 与 `SPUBLISH` 在集群里的投递范围完全不同：
+
+| 消息类型 | 发出的范围 | 接收端动作 |
+|---|---|---|
+| `CLUSTERMSG_TYPE_PUBLISH` | `clusterBroadcastMessage()`，全集群所有节点 | 每个节点在本地普通通道表里找订阅者 |
+| `CLUSTERMSG_TYPE_PUBLISHSHARD` | `clusterGetNodesInMyShard(myself)`，只发给发布者所在 shard 的其它节点 | 本地分片通道表里找订阅者 |
+
+两条路径都不做 slot 校验：分片频道的路由责任在客户端（频道参数在命令定义里是 `NOT_KEY`，因此拿不到 `MOVED`），服务端只按"我在哪个 shard"决定发往谁。这也是主从切换后分片订阅需要客户端重新拉拓扑的原因。命令语义见 [PubSub](/docs/CS/DB/Redis/PubSub.md?id=sharded-pubsub)。
+
 ### handshake
 
 

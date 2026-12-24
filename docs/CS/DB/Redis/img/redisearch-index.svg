@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="668" viewBox="0 0 980 668" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="983" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1000" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="668" fill="#FCFBF6"/>
+  <rect width="980" height="668" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">RediSearch：schema 定形状，写入走通知，查询走迭代器树</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">索引不是 key 的值——它是挂在 HASH/JSON key 之上的旁路结构，重建靠 alias 热切</text>
+  <rect x="40" y="84" width="250" height="232" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">写：应用只写数据</text>
+  <rect x="56" y="112" width="218" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="165.0" y="129.4" font-size="8.6" fill="#495057" text-anchor="middle">HSET doc:1 …</text>
+  <rect x="56" y="152" width="218" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="165.0" y="169.4" font-size="8.6" fill="#495057" text-anchor="middle">JSON.SET doc:2 $ …</text>
+  <text x="56" y="200" font-size="8.2" fill="#6C7A88">→ keyspace 通知触发索引管线</text>
+  <text x="56" y="218" font-size="8.2" fill="#6C7A88">→ 匹配 PREFIX / FILTER 规则的 key</text>
+  <text x="56" y="236" font-size="8.2" fill="#6C7A88">→ 后台索引（可配 workers）</text>
+  <text x="56" y="264" font-size="8.2" fill="#22303C">索引滞后由此产生：</text>
+  <text x="56" y="282" font-size="7.8" fill="#6C7A88">FT.INFO 的 indexing=1 表示初始扫描未完</text>
+  <text x="56" y="300" font-size="7.8" fill="#B03A2E">hash_indexing_failures 涨了就要查 schema</text>
+  <rect x="310" y="84" width="340" height="232" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="326" y="106" font-size="10.4" fill="#22303C" font-weight="700">一个 index 的内部</text>
+  <rect x="326" y="118" width="140" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="396.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">schema（字段与类型）</text>
+  <rect x="478" y="118" width="156" height="22" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="556.0" y="132.4" font-size="8.0" fill="#495057" text-anchor="middle">PREFIX / FILTER 规则</text>
+  <text x="326" y="158" font-size="8.4" fill="#22303C">四类结构各管一段：</text>
+  <rect x="326" y="170" width="108" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="380.0" y="184.4" font-size="8.0" fill="#495057" text-anchor="middle">倒排索引</text>
+  <text x="444" y="185" font-size="7.8" fill="#6C7A88">TEXT 分词后的 term → docId</text>
+  <rect x="326" y="198" width="108" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="380.0" y="212.4" font-size="8.0" fill="#495057" text-anchor="middle">数值 / TAG 树</text>
+  <text x="444" y="213" font-size="7.8" fill="#6C7A88">NUMERIC 区间、TAG 精确匹配</text>
+  <rect x="326" y="226" width="108" height="22" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="380.0" y="240.4" font-size="8.0" fill="#495057" text-anchor="middle">doc table</text>
+  <text x="444" y="241" font-size="7.8" fill="#6C7A88">docId ↔ key 名、排序值缓存</text>
+  <rect x="326" y="254" width="108" height="22" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="380.0" y="268.4" font-size="8.0" fill="#495057" text-anchor="middle">向量索引</text>
+  <text x="444" y="269" font-size="7.8" fill="#6C7A88">FLAT / HNSW / TIERED / SVS-VAMANA</text>
+  <text x="326" y="292" font-size="7.8" fill="#6C7A88">schema 建好后基本不可改：加字段靠 FT.ALTER，</text>
+  <text x="326" y="308" font-size="7.8" fill="#6C7A88">改类型只能重建索引（alias 热切）</text>
+  <path d="M294 160 L306 150" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="674" y="84" width="266" height="232" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="684" y="99" font-size="10.5" fill="#D9822B" font-weight="700">读：一条查询穿过四层</text>
+  <rect x="690" y="112" width="234" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700" y="130" font-size="8.8" fill="#22303C" font-weight="700">① 解析</text>
+  <text x="700" y="144" font-size="7.6" fill="#6C7A88">query 串 → AST，DIALECT 定语法</text>
+  <path d="M806 154 L806 164" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <rect x="690" y="164" width="234" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700" y="182" font-size="8.8" fill="#22303C" font-weight="700">② 改写</text>
+  <text x="700" y="196" font-size="7.6" fill="#6C7A88">参数替换 $blob、KNN 子句</text>
+  <path d="M806 206 L806 216" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <rect x="690" y="216" width="234" height="40" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700" y="234" font-size="8.8" fill="#22303C" font-weight="700">③ 迭代器树</text>
+  <text x="700" y="248" font-size="7.6" fill="#6C7A88">倒排 / 数值 / TAG / 向量混合求交</text>
+  <path d="M806 258 L806 268" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <rect x="690" y="268" width="234" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700" y="286" font-size="8.8" fill="#22303C" font-weight="700">④ 装配</text>
+  <text x="700" y="300" font-size="7.6" fill="#6C7A88">排序、LIMIT、RETURN、聚合/游标</text>
+  <path d="M654 180 L670 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="40" y="336" width="470" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="351" font-size="10.5" fill="#D9822B" font-weight="700">零停机重建：alias 是唯一的切换点</text>
+  <rect x="56" y="366" width="120" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="116.0" y="382.4" font-size="8.2" fill="#495057" text-anchor="middle">老索引 idx1</text>
+  <path d="M180 379 L210 379" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="214" y="366" width="140" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="284.0" y="382.4" font-size="8.2" fill="#495057" text-anchor="middle">新建 idx2 + 重扫</text>
+  <path d="M358 379 L388 379" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="392" y="366" width="104" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="444.0" y="382.4" font-size="8.0" fill="#495057" text-anchor="middle">ALIAS 指到它</text>
+  <text x="56" y="414" font-size="8.2" fill="#22303C">应用只认 alias：FT.ALIASUPDATE / FT.ALIASADD</text>
+  <text x="56" y="432" font-size="8.2" fill="#6C7A88">切换后 DROPINDEX idx1（不带 DD 就不删文档）</text>
+  <text x="56" y="450" font-size="8.2" fill="#6C7A88">FT.ALTER 只能补新字段，已存在文档不会回溯重扫</text>
+  <text x="56" y="468" font-size="8.2" fill="#B03A2E">→ 加字段后要查老数据，还是得重建</text>
+  <rect x="530" y="336" width="410" height="150" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="546" y="358" font-size="10.0" fill="#22303C" font-weight="700">8.4 起：FT.HYBRID 一条命令做融合检索</text>
+  <rect x="546" y="370" width="150" height="24" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="621.0" y="385.4" font-size="8.0" fill="#495057" text-anchor="middle">SEARCH 全文条件</text>
+  <text x="706" y="386" font-size="12" fill="#6C7A88">+</text>
+  <rect x="722" y="370" width="200" height="24" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="822.0" y="385.4" font-size="8.0" fill="#495057" text-anchor="middle">VSIM @vec KNN k / RANGE</text>
+  <path d="M616 398 L616 414" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="546" y="418" width="176" height="24" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="634.0" y="433.4" font-size="8.0" fill="#495057" text-anchor="middle">COMBINE RRF / LINEAR</text>
+  <text x="546" y="462" font-size="7.8" fill="#6C7A88">RRF 用排名融合（抗分数尺度差异），LINEAR 要自己给权重</text>
+  <text x="546" y="478" font-size="7.8" fill="#6C7A88">两条路都支持 FILTER 与 LIMIT —— 等价于「向量 + 标量」一次查完</text>
+  <text x="56" y="516" font-size="9.6" fill="#22303C" font-weight="700">三个高频坑</text>
+  <text x="56" y="538" font-size="8.2" fill="#6C7A88">① TAG 字段必须显式 SEPARATOR（默认逗号），JSON 数组路径要写 $.tags[*]</text>
+  <text x="56" y="556" font-size="8.2" fill="#6C7A88">② 没写 SORTABLE 的字段不能直接 SORTBY，排序走 doc table 里的副本</text>
+  <text x="56" y="574" font-size="8.2" fill="#6C7A88">③ KNN 的 K 与 LIMIT 是两件事：先取 K 个近邻，再按 LIMIT 截断输出</text>
+  <text x="56" y="610" font-size="8.4" fill="#D9822B" font-weight="700">FT.CONFIG 已弃用：改用 CONFIG SET search-workers / search-timeout …</text>
+  <text x="56" y="630" font-size="8.0" fill="#6C7A88">（模块注册的是带 search- 前缀的原生配置项，与内建配置同一张表）</text>
+</svg>

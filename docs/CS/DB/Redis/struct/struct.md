@@ -77,7 +77,7 @@ Redis 内部大量使用 redis object，但为了避开间接访问的开销，�
 
 **压缩表示**：[ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与 [listpack](/docs/CS/DB/Redis/struct/listpack.md) 是 ziplist 及其后继listpack 的实现，小元素聚合编码依赖它们。
 
-**专用结构**：[Stream](/docs/CS/DB/Redis/struct/Stream.md) 是持久化消息流（rax 索引 + listpack 打包，消费组与 PEL）；[geo](/docs/CS/DB/Redis/struct/geo.md) 是经纬度编码（Zset 的 52 位地理哈希）；[HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md) 与 [BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md) 是两个近似基数/概率结构。Bloom / Cuckoo / Top-K / Count-min sketch 等概率结构自 **8.0 起作为 Redis 发行版内建组件**提供（`BF.*` 等命令随发行版捆绑、由 `redis-full.conf` 加载，**不是编译进 `redis-server` 核心**，在 redis/redis 主仓库 `src/commands.def` 搜不到）；全文搜索则由 Query Engine（原 RediSearch，8.0 起成为 Redis 一部分，`FT.*`）提供，详见 [RediSearch](/docs/CS/DB/Redis/RediSearch.md)。
+**专用结构**：[Stream](/docs/CS/DB/Redis/struct/Stream.md) 是持久化消息流（rax 索引 + listpack 打包，消费组与 PEL）；[geo](/docs/CS/DB/Redis/struct/geo.md) 是经纬度编码（Zset 的 52 位地理哈希）；[HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md) 与 [BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md) 是两个近似基数/概率结构；[VectorSet](/docs/CS/DB/Redis/struct/VectorSet.md) 是 8.0 起内建的向量集合（一个 key 一张 HNSW 图，`Q8`/`BIN` 量化 + `REDUCE` 投影 + `FILTER` 标量过滤）。Bloom / Cuckoo / Top-K / Count-min sketch 等概率结构自 **8.0 起作为 Redis 发行版内建组件**提供（`BF.*` 等命令随发行版捆绑、由 `redis-full.conf` 加载，**不是编译进 `redis-server` 核心**，在 redis/redis 主仓库 `src/commands.def` 搜不到）；全文搜索则由 Query Engine（原 RediSearch，8.0 起成为 Redis 一部分，`FT.*`）提供，详见 [RediSearch](/docs/CS/DB/Redis/RediSearch.md)。
 
 ## Data Types
 
@@ -171,6 +171,7 @@ Redis 实现的数据结构有几个特别之处：
 | `OBJ_BITMAP` | `BITMAP_ROARING`（字符串形态为 `OBJ_STRING` + `RAW`） | CRoaring 64 位 roaring bitmap，按 2^16 位切 chunk | [bitmap](/docs/CS/DB/Redis/struct/bitmap.md) |
 | `OBJ_ARRAY` | `SLICED_ARRAY` | 两级目录 + 分片（sparse / dense），64 位索引空间 | [array](/docs/CS/DB/Redis/struct/array.md) |
 | `OBJ_MODULE` | 模块自定义 | 由模块自己决定 | [module](/docs/CS/DB/Redis/module.md) |
+| `vectorset`（模块类型名，非 `OBJ_*`） | `raw` | HNSW 图 + 量化向量 + 元素名 + 可选 JSON 属性 | [VectorSet](/docs/CS/DB/Redis/struct/VectorSet.md) |
 
 ![类型到编码的对应关系](img/type-encoding.svg)
 

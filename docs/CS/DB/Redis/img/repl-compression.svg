@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="997" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1014" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">压缩复制：副本请求、主节点比级别、IO 线程攒批</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">压缩协商失败只是退回明文，不会断开复制；攒批最多引入一个 repl-compression-max-latency 的延迟</text>
+  <rect x="40" y="88" width="228" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">副本（slave）</text>
+  <rect x="56" y="118" width="196" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="154.0" y="135.4" font-size="8.6" fill="#495057" text-anchor="middle">repl-compression N</text>
+  <rect x="56" y="154" width="196" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="154.0" y="171.4" font-size="8.6" fill="#495057" text-anchor="middle">io-threads-num &gt; 1</text>
+  <rect x="56" y="190" width="196" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="154.0" y="207.4" font-size="8.6" fill="#495057" text-anchor="middle">client-types 含 master</text>
+  <text x="56" y="236" font-size="8.2" fill="#6C7A88">canUseReplCompression() 为假时</text>
+  <text x="56" y="254" font-size="8.2" fill="#6C7A88">连请求都不发，只打一条 notice</text>
+  <text x="56" y="274" font-size="8.4" fill="#22303C" font-weight="600">REPLCONF compression &lt;level&gt;</text>
+  <rect x="300" y="88" width="330" height="200" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="316" y="110" font-size="10.4" fill="#22303C" font-weight="700">主节点三种应答</text>
+  <rect x="316" y="122" width="298" height="30" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="465.0" y="140.4" font-size="8.4" fill="#495057" text-anchor="middle">级别相同 → 接受，开始压缩</text>
+  <rect x="316" y="160" width="298" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="465.0" y="178.4" font-size="8.2" fill="#495057" text-anchor="middle">级别不同 → ERR differs from master</text>
+  <rect x="316" y="198" width="298" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="465.0" y="216.4" font-size="8.4" fill="#495057" text-anchor="middle">没启用/无 worker → 拒绝</text>
+  <text x="316" y="246" font-size="8.2" fill="#6C7A88">后两种：副本置 repl_compression = 0，</text>
+  <text x="316" y="264" font-size="8.2" fill="#B03A2E">复制继续，只是不压缩（非致命）</text>
+  <path d="M270 132 L296 132" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M270 168 L296 175" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M270 204 L296 212" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="662" y="88" width="280" height="200" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="678" y="110" font-size="10.4" fill="#22303C" font-weight="700">写路径（IO 线程内）</text>
+  <text x="678" y="134" font-size="8.6" fill="#495057">命令 → 压缩缓冲</text>
+  <path d="M752 146 L752 166" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="678" y="168" width="246" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="801.0" y="184.4" font-size="8.4" fill="#495057" text-anchor="middle">zstd CStream 流式压缩</text>
+  <path d="M752 196 L752 214" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="678" y="216" width="246" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="801.0" y="232.4" font-size="8.2" fill="#495057" text-anchor="middle">flush：阈值满 或 100ms 到</text>
+  <text x="678" y="262" font-size="8.2" fill="#6C7A88">逐连接一份 compression_state，</text>
+  <text x="678" y="280" font-size="8.2" fill="#6C7A88">连接多则 CPU 与内存同步上升</text>
+  <rect x="40" y="316" width="902" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="331" font-size="10.5" fill="#D9822B" font-weight="700">三个硬前置（缺一不可）</text>
+  <text x="56" y="346" font-size="8.4" fill="#495057">① 编译期 BUILD_COMPRESSION=yes，否则 repl-compression 被强制置 0（只打 WARNING，不报错退出）</text>
+  <text x="56" y="368" font-size="8.4" fill="#495057">② io-threads-num &gt; 1：压缩只在 IO 线程做，主线程不参与</text>
+  <text x="56" y="390" font-size="8.2" fill="#B03A2E">③ io-threads-client-types 必须含 replication 类，否则启动直接 loaderr：repl-compression requires io-threads-client-types to include replication clients</text>
+  <text x="56" y="414" font-size="8.2" fill="#495057">反向校验：只选 *-compressed 却把 repl-compression 配成 0，同样 loaderr</text>
+  <rect x="40" y="456" width="440" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="471" font-size="10.5" fill="#D9822B" font-weight="700">换来的代价</text>
+  <text x="56" y="486" font-size="8.4" fill="#495057">跨机房复制带宽下降，主线程不受影响</text>
+  <text x="56" y="508" font-size="8.4" fill="#D9822B">写稀疏时每条命令要等满 max-latency</text>
+  <text x="56" y="530" font-size="8.4" fill="#D9822B">→ 复制延迟稳定多出数十毫秒</text>
+  <text x="56" y="552" font-size="8.4" fill="#495057">实例级开关，做不到按链路区分</text>
+  <rect x="500" y="456" width="442" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="471" font-size="10.5" fill="#D9822B" font-weight="700">为什么 IMMUTABLE</text>
+  <text x="516" y="486" font-size="8.4" fill="#495057">级别参与握手协商，两端必须完全相同</text>
+  <text x="516" y="508" font-size="8.4" fill="#495057">链路建好后再改会让两端不一致</text>
+  <text x="516" y="530" font-size="8.4" fill="#495057">所以只能改 redis.conf 后重启</text>
+  <text x="516" y="552" font-size="8.4" fill="#3C6E9F">唯一可动态调的是 max-latency</text>
+</svg>

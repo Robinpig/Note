@@ -30,6 +30,7 @@
 - [persist](/docs/CS/DB/Redis/persist.md)：RDB 快照、AOF 日志与混合持久化（multi-part AOF）的取舍及触发条件。
 - [redisDb](/docs/CS/DB/Redis/redisDb.md)：key/value 容器抽象与 get/set/delete 三条路径，含 `redisObject` / `kvobj` 与 `slotToKey*`。
 - [command](/docs/CS/DB/Redis/command.md)：命令定义方式、`addReply` 回复约定，以及作为 cluster 路由前提的 key 声明。
+- [config](/docs/CS/DB/Redis/config.md)：配置系统的本体——`standardConfig` 表、`IMMUTABLE`/`PROTECTED` 等 flag 闸门、`CONFIG SET` 的两阶段与整批回滚、`REWRITE` 的临时文件写回，以及模块配置的前缀与入队规则。
 - [protocol](/docs/CS/DB/Redis/protocol.md)：RESP2 / RESP3 类型对照与「降级」写法、`HELLO` 与 `RESET`，以及客户端缓存（tracking）的三条失效出口。
 - [acl](/docs/CS/DB/Redis/acl.md)：user 与 selector 两层模型、`ACLSetUser` 的每个分支，以及权限收窄时为什么会被踢下线。
 - [Concurrency](/docs/CS/DB/Redis/Concurrency.md)：子进程 + 主线程 + bio 线程 + IO 线程的全景辨析，纠正 `BIO_WORKER_NUM` 与 `BIO_NUM_OPS` 的混淆。
@@ -39,11 +40,11 @@
 
 ## Replication and Clustering
 
-- [Replication](/docs/CS/DB/Redis/Replication.md)：PSYNC、部分重同步（backlog / runid / offset）与过期键在主从间的传递。
+- [Replication](/docs/CS/DB/Redis/Replication.md)：PSYNC、部分重同步（backlog / runid / offset）与过期键在主从间的传递，以及 8.12 的压缩复制（`repl-compression` 的协商、级别必须一致、攒批延迟）。
 - [sentinel](/docs/CS/DB/Redis/sentinel.md)：监控、主观与客观下线、选主与 failover 流程。
 - [cluster](/docs/CS/DB/Redis/cluster.md)：Gossip、16384 slot 表语义、全有全无覆盖约束、failover 与 cron 任务。
 - [MQ](/docs/CS/DB/Redis/MQ.md)：把 Redis 当队列用的语义边界（消费组、ack、重投）；本库口径是 Redis 归 DB，MQ 侧只做对照。
-- [PubSub](/docs/CS/DB/Redis/PubSub.md)：按 channel 的订阅匹配、模式订阅，以及「可能丢消息」的适用边界。
+- [PubSub](/docs/CS/DB/Redis/PubSub.md)：两张通道表（普通 / 分片）与一张模式表、`PUBLISH` 投递次数的真实含义、RESP2 数组与 RESP3 push 的帧差异、output buffer 超限断连，以及 `acl-pubsub-default` 默认全禁的频道权限。
 - [Lock](/docs/CS/DB/Redis/Lock.md)：跨进程分布式锁的实现方案、看门狗续期与失效、误删场景。
 
 ## Data Structures
@@ -64,6 +65,7 @@
 - [array](/docs/CS/DB/Redis/struct/array.md)：稀疏数组类型——两级目录 + 可稀疏/稠密的分片，按 `slice_size` / `kmax` / `kmin` 取舍。
 - [HyperLogLog](/docs/CS/DB/Redis/struct/HyperLogLog.md)：概率基数估计，固定内存换近似去重计数。
 - [BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)：概率集合，8.0 起随 Query Engine 内建，用于存在性判断与缓存穿透防护。
+- [VectorSet](/docs/CS/DB/Redis/struct/VectorSet.md)：向量集合，一个 key 一张 HNSW 图；`Q8`/`BIN` 量化、`REDUCE` 投影、`FILTER` 标量过滤，读写线程边界与 RediSearch 的分工都在这里。
 - [geo](/docs/CS/DB/Redis/struct/geo.md)：地理位置，直接用 zset（score 编码经纬度）实现。
 - [stack](/docs/CS/DB/Redis/stack.md)：RedisJSON 与 RedisTimeSeries 的数据模型——路径决定返回形状、写入只能单调递增、规则聚合不回溯。
 
