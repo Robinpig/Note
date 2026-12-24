@@ -56,7 +56,7 @@
 - [intset](/docs/CS/DB/Redis/struct/intset.md)：整数集合，set 在小整数场景的紧凑编码。
 - [set](/docs/CS/DB/Redis/struct/set.md)：集合类型的四种编码（listpack / listpackex / intset / hashtable）与成员级 TTL。
 - [zset](/docs/CS/DB/Redis/struct/zset.md)：有序集合，listpack / btree / skiplist 三种编码；大集合是 btree 双索引。
-- [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD)：跳表——大 zset 已改用 B+ 树，跳表只剩聚合中间态等少数落点。
+- [skiplist](/docs/CS/DB/Redis/struct/skiplist.md)：跳表——大 zset 已改用 B+ 树，跳表只剩聚合中间态等少数落点。
 - [ziplist](/docs/CS/DB/Redis/struct/ziplist.md)：已退役的紧凑连续内存结构，枚举项标注 *No longer used*。
 - [listpack](/docs/CS/DB/Redis/struct/listpack.md)：ziplist 的替代者；hash（含模板编码）、小 zset、小 set、list 与 quicklist 节点都靠它。
 - [Stream](/docs/CS/DB/Redis/struct/Stream.md)：消息型结构，消费组、消息 ID 与 XREAD 家族命令。

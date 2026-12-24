@@ -73,7 +73,7 @@ Redis 内部大量使用 redis object，但为了避开间接访问的开销，�
 
 **字符串与通用编码**：[SDS](/docs/CS/DB/Redis/struct/SDS.md) 是 Redis 自己的动态字符串实现（长度前缀 + 分配策略 + 二进制安全），一切字符串值的底座；[bitmap](/docs/CS/DB/Redis/struct/bitmap.md) 在 8.12 已从「字符串上的位操作」升级为独立类型 `OBJ_BITMAP`，既要讲清 roaring 形态，也要讲清它和字符串形态并存的阶段怎么判断。
 
-**集合类型**：[hash](/docs/CS/DB/Redis/struct/hash.md) 讲哈希表编码与其 listpack 小对象编码；[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md) 是链表与 quicklist 的关系；[set](/docs/CS/DB/Redis/struct/set.md) 与整数集合 [intset](/docs/CS/DB/Redis/struct/intset.md) 是两种集合编码，8.12 起 set 多了成员级过期与第 4 种编码 `LISTPACK_EX`；[zset](/docs/CS/DB/Redis/struct/zset.md) 是有序集合，大集合的 B+ 树实现是本篇重点，跳表退为遗留编码后单独成篇 [skiplist](/docs/CS/DB/Redis/struct/skiplist.MD) 作为对照。
+**集合类型**：[hash](/docs/CS/DB/Redis/struct/hash.md) 讲哈希表编码与其 listpack 小对象编码；[list](/docs/CS/DB/Redis/struct/list.md) 与合并后的 [quicklist](/docs/CS/DB/Redis/struct/quicklist.md) 是链表与 quicklist 的关系；[set](/docs/CS/DB/Redis/struct/set.md) 与整数集合 [intset](/docs/CS/DB/Redis/struct/intset.md) 是两种集合编码，8.12 起 set 多了成员级过期与第 4 种编码 `LISTPACK_EX`；[zset](/docs/CS/DB/Redis/struct/zset.md) 是有序集合，大集合的 B+ 树实现是本篇重点，跳表退为遗留编码后单独成篇 [skiplist](/docs/CS/DB/Redis/struct/skiplist.md) 作为对照。
 
 **压缩表示**：[ziplist](/docs/CS/DB/Redis/struct/ziplist.md) 与 [listpack](/docs/CS/DB/Redis/struct/listpack.md) 是 ziplist 及其后继listpack 的实现，小元素聚合编码依赖它们。
 
@@ -165,7 +165,7 @@ Redis 实现的数据结构有几个特别之处：
 | `OBJ_STRING` | `RAW`、`INT`、`EMBSTR` | SDS | [SDS](/docs/CS/DB/Redis/struct/SDS.md) |
 | `OBJ_LIST` | `LISTPACK`、`QUICKLIST` | 小 list 用单个 listpack，长大转由 listpack 串成的 quicklist | [list](/docs/CS/DB/Redis/struct/list.md)、[quicklist](/docs/CS/DB/Redis/struct/quicklist.md) |
 | `OBJ_SET` | `INTSET`、`LISTPACK`、`LISTPACK_EX`、`HT` | 整数用紧凑数组，小集合用 listpack，带成员过期用 listpackex 或 dict + `SetEntry` | [set](/docs/CS/DB/Redis/struct/set.md)、[intset](/docs/CS/DB/Redis/struct/intset.md) |
-| `OBJ_ZSET` | `LISTPACK`、`BTREE`（`SKIPLIST` 遗留） | 小集合用 listpack，否则哈希索引 + score B+ 树；跳表只剩聚合中间态 | [zset](/docs/CS/DB/Redis/struct/zset.md)、[skiplist](/docs/CS/DB/Redis/struct/skiplist.MD) |
+| `OBJ_ZSET` | `LISTPACK`、`BTREE`（`SKIPLIST` 遗留） | 小集合用 listpack，否则哈希索引 + score B+ 树；跳表只剩聚合中间态 | [zset](/docs/CS/DB/Redis/struct/zset.md)、[skiplist](/docs/CS/DB/Redis/struct/skiplist.md) |
 | `OBJ_HASH` | `LISTPACK`、`HT`、`TMPL_LP`、`TMPL_ARRAY` | 小集合用 listpack，否则字典；字段名共享模板时用 `TMPL_*` | [hash](/docs/CS/DB/Redis/struct/hash.md) |
 | `OBJ_STREAM` | `STREAM` | radix tree + listpack 条目 | [Stream](/docs/CS/DB/Redis/struct/Stream.md) |
 | `OBJ_BITMAP` | `BITMAP_ROARING`（字符串形态为 `OBJ_STRING` + `RAW`） | CRoaring 64 位 roaring bitmap，按 2^16 位切 chunk | [bitmap](/docs/CS/DB/Redis/struct/bitmap.md) |

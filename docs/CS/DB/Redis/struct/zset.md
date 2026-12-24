@@ -274,7 +274,7 @@ RDB 这条路也不再经过 skiplist。加载旧 `RDB_TYPE_ZSET` / `RDB_TYPE_ZS
 ## Links
 
 - [Redis Struct 总纲](/docs/CS/DB/Redis/struct/struct.md?id=sorted-sets)
-- [Skiplist（遗留编码）](/docs/CS/DB/Redis/struct/skiplist.MD)
+- [Skiplist（遗留编码）](/docs/CS/DB/Redis/struct/skiplist.md)
 - [Listpack](/docs/CS/DB/Redis/struct/listpack.md)
 - [Hash](/docs/CS/DB/Redis/struct/hash.md)
 - [Geo（基于 zset 实现）](/docs/CS/DB/Redis/struct/geo.md)
