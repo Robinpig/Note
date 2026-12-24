@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="510" viewBox="0 0 940 510" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Java 正则：Pattern 编译为 Node 树，Matcher 递归回溯</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Java 正则：Pattern 编译为 Node 树，Matcher 递归回溯</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">Pattern 不可变线程安全；Matcher 有状态不可共享；回溯引擎支持完整特性但存在 ReDoS 风险</text>
+  <rect x="30" y="76" width="200" height="72" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Pattern.compile(regex, flags)</text>
+  <text x="130.0" y="113.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">不可变 · 线程安全</text>
+  <text x="130.0" y="128.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">可被多个 Matcher 共享</text>
+  <rect x="260" y="76" width="300" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="410.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Node 树（Pattern 内部类）</text>
+  <text x="410.0" y="113.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Slice / CharProperty / Loop / Branch</text>
+  <text x="410.0" y="128.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">GroupHead / BackRef / Lookaround</text>
+  <rect x="600" y="76" width="310" height="72" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Matcher</text>
+  <text x="755.0" y="113.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">有状态 · 非线程安全</text>
+  <text x="755.0" y="128.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">groups[] / localsPos[] / last / first</text>
+  <line x1="230" y1="112" x2="258" y2="112" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="560" y1="112" x2="598" y2="112" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="182" width="200" height="150" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="202.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Flags（编译期固定）</text>
+  <text x="130.0" y="219.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">CASE_INSENSITIVE</text>
+  <text x="130.0" y="234.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">MULTILINE / DOTALL</text>
+  <text x="130.0" y="249.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">UNICODE_CHARACTER_CLASS</text>
+  <text x="130.0" y="264.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">COMMENTS / LITERAL</text>
+  <text x="130.0" y="279.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">CANON_EQ（代价高）</text>
+  <rect x="260" y="182" width="300" height="62" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="410.0" y="202.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Matcher.match(from, anchor)</text>
+  <text x="410.0" y="219.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">parentPattern.matchRoot.match(this, from, text)</text>
+  <rect x="600" y="182" width="310" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="202.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">失败 → 回溯</text>
+  <text x="755.0" y="219.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">换分支 / 换起始位置 / 释放捕获组</text>
+  <line x1="410" y1="148" x2="410" y2="180" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="560" y1="213" x2="598" y2="213" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <path d="M 600 228 C 590 290, 470 290, 440 246" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)" stroke-dasharray="4 6"/>
+  <text x="520" y="276" font-size="8.2" fill="#495057" text-anchor="middle" font-weight="normal">递归尝试下一条路径</text>
+  <rect x="600" y="262" width="310" height="88" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="282.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">回溯放大（ReDoS）</text>
+  <text x="755.0" y="299.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">(a+)+$ 匹配 a…a! → 指数级路径</text>
+  <text x="755.0" y="314.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">StackOverflowError / 线程 CPU 100%</text>
+  <rect x="30" y="352" width="540" height="90" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="300.0" y="372.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Matcher 常用操作</text>
+  <text x="300.0" y="389.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">matches() 全串 · lookingAt() 前缀 · find() 扫描</text>
+  <text x="300.0" y="404.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">group(name) / start / end · results()（9+）</text>
+  <text x="300.0" y="419.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">replaceAll(Function) · appendReplacement / quoteReplacement</text>
+  <rect x="600" y="362" width="310" height="80" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="382.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">JDK 20 / 21 新接口</text>
+  <text x="755.0" y="399.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">MatchResult.namedGroups() / hasMatch()</text>
+  <text x="755.0" y="414.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Pattern.splitWithDelimiters()</text>
+  <rect x="30" y="452" width="880" height="42" rx="8" fill="#e6d8f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470" y="478" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="normal">防护：限制输入长度 · 避免嵌套量词 · 占有量词 *+ / 原子组 (?&gt;…) · RE2/J 或独立线程池隔离</text>
+</svg>

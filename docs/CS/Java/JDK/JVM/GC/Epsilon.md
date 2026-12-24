@@ -9,9 +9,9 @@ Epsilon 的价值恰恰来自"它什么都不做"：它是**当前 JVM 里唯一
 > [!NOTE]
 > **JEP 编号是 `318`，不是 306**。实测 `https://openjdk.org/jeps/318` 的标题是 **`JEP 318: Epsilon: A No-Op Garbage Collector (Experimental)`**（JDK 11 引入实验版）；JEP 306 是 `Restore Always-Strict Floating-Point Semantics`，与 GC 无关。
 >
-> **开关是 `-XX:+UseEpsilonGC`，级别 `EXPERIMENTAL`**（`gc/shared/gc_globals.hpp:115`：`product(bool, UseEpsilonGC, false, EXPERIMENTAL, "Use the Epsilon (no-op) garbage collector")`）。因此每次都要 **`-XX:+UnlockExperimentalVMOptions`**，否则 JVM 直接拒绝启动。Epsilon 的**全部 8 个专属 flag 也都是 `EXPERIMENTAL`**（`gc/epsilon/epsilon_globals.hpp`）。另外它是**构建期可裁剪的**：`gc/shared/gcConfig.cpp:59,69` 用 `EPSILONGC_ONLY(...)` 注册 `IncludedGC(UseEpsilonGC, CollectedHeap::Epsilon, epsilonArguments, "epsilon gc")`，未编入该 GC 的构建里连 flag 都不存在。
+> **开关是 `-XX:+UseEpsilonGC`，级别 `EXPERIMENTAL`**（`gc/shared/gc_globals.hpp`：`product(bool, UseEpsilonGC, false, EXPERIMENTAL, "Use the Epsilon (no-op) garbage collector")`）。因此每次都要 **`-XX:+UnlockExperimentalVMOptions`**，否则 JVM 直接拒绝启动。Epsilon 的**全部 8 个专属 flag 也都是 `EXPERIMENTAL`**（`gc/epsilon/epsilon_globals.hpp`）。另外它是**构建期可裁剪的**：`gc/shared/gcConfig.cpp` 用 `EPSILONGC_ONLY(...)` 注册 `IncludedGC(UseEpsilonGC, CollectedHeap::Epsilon, epsilonArguments, "epsilon gc")`，未编入该 GC 的构建里连 flag 都不存在。
 >
-> ⚠️ **早期文章里的 `EpsilonMaxHeapSize` / `EpsilonExpandHeap` / `EpsilonInitialWait` 在 `jdk-27-ga` 全树 grep 零命中，已不存在**。堆上限直接用 `-Xmx`，扩展策略由 `EpsilonMinHeapExpand` 单参数控制，没有"初始等待"这类选项。
+> ⚠️ **早期文章里的 `EpsilonMaxHeapSize` / `EpsilonExpandHeap` / `EpsilonInitialWait` 在 JDK 25 全树 grep 零命中，已不存在**。堆上限直接用 `-Xmx`，扩展策略由 `EpsilonMinHeapExpand` 单参数控制，没有"初始等待"这类选项。
 >
 > **Epsilon 不使用卡表，也不安装任何写屏障**（详见 [Card Table](/docs/CS/Java/JDK/JVM/GC/CardTable.md)）：`gc/epsilon` 目录 grep `CardTable` 零命中，`EpsilonBarrierSet` 是空实现。
 >
@@ -275,8 +275,8 @@ void EpsilonArguments::initialize() {
 
 配套可用的通用 flag（定义在 `runtime/globals.hpp`）：
 
-- `product(ccstrlist, OnOutOfMemoryError, "", "Run user-defined commands on first java.lang.OutOfMemoryError thrown from JVM")`（`:549`）——挂 dump / 告警脚本；
-- `product(bool, HeapDumpOnOutOfMemoryError, false, MANAGEABLE, ...)`（`:566`）。
+- `product(ccstrlist, OnOutOfMemoryError, "", "Run user-defined commands on first java.lang.OutOfMemoryError thrown from JVM")`——挂 dump / 告警脚本；
+- `product(bool, HeapDumpOnOutOfMemoryError, false, MANAGEABLE, ...)`。
 
 其余由 Epsilon 主动让路的调整：
 
@@ -383,7 +383,7 @@ class EpsilonThreadLocalData {
 | `EpsilonTLABDecayTime` | `size_t` | `1000` | `1 ~ max_intx` | 衰减判定的空闲时长，**单位毫秒** |
 | `EpsilonMinHeapExpand` | `size_t` | `128 * M` | `1 ~ max_intx` | 每次堆扩展的最小步长（字节） |
 
-外加 `gc/shared/gc_globals.hpp:115` 的 `UseEpsilonGC`（`bool` / `false` / `EXPERIMENTAL`），以及直接复用的通用堆参数 `-Xms` / `-Xmx` / `UseLargePages` / `MinTLABSize` / `UseTLAB`。
+外加 `gc/shared/gc_globals.hpp` 的 `UseEpsilonGC`（`bool` / `false` / `EXPERIMENTAL`），以及直接复用的通用堆参数 `-Xms` / `-Xmx` / `UseLargePages` / `MinTLABSize` / `UseTLAB`。
 
 ## What Epsilon Is Good For
 

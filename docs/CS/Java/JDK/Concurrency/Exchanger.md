@@ -74,7 +74,7 @@ for (;;) {
 }
 ```
 
-但单槽 CAS 的扩展性很差——所有线程竞争同一个内存位置，参与者一多吞吐就崩。所以 Exchanger 实际是一个 **elimination arena**：让冲突的线程在不同槽位上配对抵消，从而把竞争摊开。JDK 25 源码（`Exchanger.java:110-240` 类注释）的关键设计：
+但单槽 CAS 的扩展性很差——所有线程竞争同一个内存位置，参与者一多吞吐就崩。所以 Exchanger 实际是一个 **elimination arena**：让冲突的线程在不同槽位上配对抵消，从而把竞争摊开。JDK 25 源码（`Exchanger.java` 类注释）的关键设计：
 
 - **Node 是 ThreadLocal**（`Participant`）：持有 `seed`（XorShift 随机源）、`index`（arena 下标）、`item`、`volatile match`、`volatile parked`。槽位只在「指向 Node」与「置空」间交替，天然没有 ABA 问题，所以 per-thread Node 可以安全复用。
 - **Slot 用 `@Contended` 填充**：arena 槽位之间不共享 cache line，否则消除arena几乎无收益；Node 不填充（分布较散，偶发 false sharing 可接受）。

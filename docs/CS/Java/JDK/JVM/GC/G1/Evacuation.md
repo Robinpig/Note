@@ -1,289 +1,286 @@
-## Young Collect
+## Introduction
 
-Eden 区满 G1 会根据停顿预测模型计算当前 Eden 区 GC 大概耗时。如果回收时间远小于 `-XX:MaxGCPauseMillis` 则分配空闲分区加入 Eden 区；如果时间接近则触发一次 Young GC。年轻代初始占堆 5% 最多不超过 60%。
+G1 的 Young GC 与 Mixed GC 在实现上是同一套 **Evacuation（转移）** 流程，区别只在 CSet 的组成：
 
-GC 并行任务包括根扫描、更新 RSet、对象复制，主要逻辑在 `g1CollectedHeap.cpp` 的 `G1ParTask::work` 中调用。以下完整展开 evacuation 内部机制的调用链。
+- **Young GC**：CSet = 全部 Eden Region + 本次要晋升/复制的 Survivor Region；
+- **Mixed GC**：CSet = 年轻代 Region + 从 Old 候选里选出的部分 Region（可能含 optional Region）；
+- **Full GC**：不使用 Evacuation，而是整堆 Mark-Compact（见 [Full GC](/docs/CS/Java/JDK/JVM/GC/G1/FullGC.md)）。
 
-### Evacuation Call Chain: Object Copy 四步闭环
+Evacuation 全程 STW：暂停内把 CSet 中存活对象复制到空闲 Region（Survivor 或 Old），把 CSet 中已死对象丢弃，从而一次性回收整批 Region。它是 G1 停顿时间的主要来源，也是“复制式收集器”区别于“标记-清除/标记-整理”的地方。
 
-G1 的 evacuation 本质是 **Cheney 复制算法**——从 CSet 根出发，把存活对象复制到 survivor 或 old gen，并调整所有引用。与 Parallel GC 不同的是，G1 的 evacuation 同时维护 RSet 和更新 SATB 标记状态。
+<div style="text-align: center;">
 
-#### 完整调用链
+![G1 Evacuation 流程](./img/g1-evacuation-flow-sketch.svg)
 
-```
-并行工作线程启动
-  → G1ParTask::work()
-  → G1ParEvacuateFollowersClosure::do_void()
-  → G1ParScanThreadState::trim_queue_to_threshold()     // 核心循环
-      ├── dequeue() 取出待处理的 oop
-      ├── G1ParCopyClosure::do_oop_work()              // 步骤 1：判定 + 复制
-      │     ├── state.is_in_cset()?  ← 不在 CSet → 跳过
-      │     ├── m.is_marked()?       ← 已转发 → decode_pointer()
-      │     └── copy_to_survivor_space()               // 步骤 2：真正复制
-      │           ├── should_promote? (age ≥ tenuring)
-      │           │     └── 分配 old gen region
-      │           └── PLAB / Region 分配策略
-      ├── oop_store(p, forwardee)                      // 步骤 3：更新引用
-      ├── update_rem_set(p, forwardee)                 // 步骤 4：更新 RSet
-      └── follow_obj()                                 // 递归处理子引用
-            └── 把子引用入队 trim_queue，循环直到队列空
-```
+</div>
 
-#### 步骤 1：判定 + 转发状态检查（`G1ParCopyClosure::do_oop_work`）
+<p style="text-align: center;">图 1. G1 Evacuation 流程：左侧是暂停前准备（确定 CSet、根集合、GC 分配 Region）；中间是并行 worker 的 `do_oop_work` 分支与 `copy_to_survivor_space` 的 PLAB 快速路径；右侧是转发指针写回与失败处理（forward-to-self、pinned、retained）。</p>
 
-这是每次处理一个引用字段 `p` 时的入口。关键逻辑：
+## Pre-Evacuation Pipeline
+
+JDK 25 中一次 Young/Mixed 暂停由 `G1YoungCollector::collect()` 驱动，主干顺序如下：
 
 ```cpp
-// src/hotspot/share/gc/g1/g1ParCopyClosure.hpp
-void G1ParCopyClosure::do_oop_work(T* p) {
-  oop obj = CompressedOops::decode_not_null(RawAccess<>::oop_load(p));
+// src/hotspot/share/gc/g1/g1YoungCollector.cpp（JDK 25 摘录，主干）
+wait_for_root_region_scanning();
 
-  // 1.1 判定对象是否在 CSet 中
+policy()->record_young_collection_start();
+pre_evacuate_collection_set(jtm.evacuation_info());
+
+G1ParScanThreadStateSet per_thread_states(_g1h, workers()->active_workers(),
+                                          collection_set(), &_evac_failure_regions);
+bool may_do_optional_evacuation = collection_set()->num_optional_regions() != 0;
+evacuate_initial_collection_set(&per_thread_states, may_do_optional_evacuation);
+if (may_do_optional_evacuation) {
+  evacuate_optional_collection_set(&per_thread_states);
+}
+post_evacuate_collection_set(jtm.evacuation_info(), &per_thread_states);
+policy()->record_young_collection_end(_concurrent_operation_is_full_mark, evacuation_alloc_failed());
+```
+
+### 1. 等待 root region scan
+
+`wait_for_root_region_scanning()` 等待并发标记的 root regions 扫描结束。原因：root regions 中包含将要被转移的对象，必须保证所有 root region 的引用都已被并发标记处理过，否则可能在转移后出现标记遗漏。
+
+### 2. Pre-Evacuate 批处理
+
+`pre_evacuate_collection_set()` 顺序做这些事：
+
+1. `G1PreEvacuateCollectionSetBatchTask`：flush 线程本地队列与统计数据（包括 JNI pin count cache）、更新 RSet tracking 等；
+2. `calculate_collection_set(evacuation_info, policy()->max_pause_time_ms())`：释放 mutator 分配 Region（它们也可能被选入 CSet），调用 `collection_set()->finalize_initial_collection_set()` 计算本次 CSet —— 先 `finalize_young_part()`，再用剩余时间预算 `finalize_old_part()`；
+3. 如果是 Concurrent Start 暂停，调用 `concurrent_mark()->pre_concurrent_start()`：重置标记状态、记录 TAMS、激活 SATB 队列；
+4. `ref_processor_stw()->start_discovery(false)`：开启 STW 引用处理发现；
+5. `_evac_failure_regions.pre_collection(max_num_regions)` 与 `gc_prologue(false)`；
+6. `allocator()->init_gc_alloc_regions()`：为本次 GC 准备目标 Region（Survivor / Old）；
+7. `rem_set()->prepare_for_scan_heap_roots()`、`prepare_group_cardsets_for_scan()`：初始化要扫描的 RSet / CardSet；
+8. `G1PrepareEvacuationTask`：遍历 Region，准备 evacuation failure 记录、Humongous 候选（eager reclaim）与 region attribute table；
+9. 清理 derived pointers 并 arm allocation failure injector（测试用）。
+
+### 3. CSet 预算与 Young/Old 组成
+
+`G1CollectionSet::finalize_initial_collection_set()` 的两段式预算：
+
+- `finalize_young_part()` 用 **整个 CSet 的目标暂停时间** 估算 `pending cards + card_rs_length` 的固定开销与 Eden Region 的复制成本，剩余时间才留给 Old；
+- `finalize_old_part()` 只在 `in_mixed_phase()` 时把 marking candidates 加入；按 efficiency 从高到低，至少选 `calc_min_old_cset_length()` 个 Old Region 保进度，至多 `calc_max_old_cset_length()`（由 `G1OldCSetRegionThresholdPercent` 限制）；超过预算但仍在剩余时间内的候选放入 optional CSet；
+- retained Region 也可能被选入 Old CSet（见 [Mixed GC](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)）。
+
+## Root Scanning and Closure
+
+暂停开始后的转移由 `G1EvacuateRegionsTask`（并行 worker + 任务队列）完成。初始任务来自各类根：
+
+- 线程栈与寄存器中的 oop（`Threads::oops_do`）；
+- JNI handles、全局引用、对象监视器；
+- 系统类加载器、ClassLoaderData 中的类与静态字段；
+- CodeCache / nmethod 中的 oop、`G1CodeRootSet`；
+- SATB 队列中尚未处理的旧引用；
+- 本次 CSet 之前选出的候选 Region / optional Region 的根（`enqueue_candidates_as_root_regions()`）。
+
+每个 worker 的 `G1ParScanThreadState` 持有一个 `G1ScannerTasksQueue` 与 PLAB 分配器。引用处理的核心闭包是 `G1ParCopyClosure<barrier, should_mark>::do_oop_work`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1OopClosures.inline.hpp（JDK 25 摘录）
+template <G1Barrier barrier, bool should_mark>
+template <class T>
+void G1ParCopyClosure<barrier, should_mark>::do_oop_work(T* p) {
+  T heap_oop = RawAccess<>::oop_load(p);
+  if (CompressedOops::is_null(heap_oop)) {
+    return;
+  }
+  oop obj = CompressedOops::decode_not_null(heap_oop);
+
+  const G1HeapRegionAttr state = _g1h->region_attr(obj);
   if (state.is_in_cset()) {
+    oop forwardee;
     markWord m = obj->mark();
-    if (m.is_marked()) {
-      // 1.2a 已转发（mark-word 存了转发指针）
-      forwardee = cast_to_oop(m.decode_pointer());
+    if (m.is_forwarded()) {
+      forwardee = obj->forwardee(m);
     } else {
-      // 1.2b 尚未转发 → 执行真正的复制
       forwardee = _par_scan_state->copy_to_survivor_space(state, obj, m);
     }
-    RawAccess<IS_NOT_NULL>::oop_store(p, forwardee);  // 步骤 3：更新引用
-  }
-}
-```
+    assert(forwardee != nullptr, "forwardee should not be null");
+    RawAccess<IS_NOT_NULL>::oop_store(p, forwardee);
 
-**机制**：G1 用 mark-word 的最低两位编码转发状态——正常对象的 lock 是 `01`（unlocked），转发后改成 `11`（marked），剩余位存转发指针。所以 `m.is_marked()` 实际上是检查 lock bits 是否为 `11`，**常量时间**判断是否已复制。
-
-#### 步骤 2：PLAB 分配与 age promotion（`copy_to_survivor_space`）
-
-这是 evacuation 中最复杂的函数，决定对象搬到哪里、如何避免竞争、以及 age 如何处理：
-
-```
-G1ParScanThreadState::copy_to_survivor_space(state, obj, mark)
-  │
-  ├── should_promote = (obj->age() >= _max_tenuring_threshold)
-  │                     || survivor 区空间不足
-  │
-  ├── 选择分配目标：
-  │   should_promote 是 → _old_gen_alloc_region
-  │   should_promote 否 → _young_gen_alloc_region（survivor）
-  │
-  ├── 尝试 PLAB 分配：
-  │   plab = _survivor_plab / _old_plab[thread_id]
-  │   new_addr = plab.allocate(obj_size)
-  │   if (new_addr != NULL) goto copy_done
-  │
-  ├── PLAB 满了 → 申请新 PLAB：
-  │   plab.retire()                 // 旧 PLAB 尾部填 dummy int[]
-  │   new_plab = _allocator.new_plab(target_size)
-  │   if (new_plab.allocate → goto copy_done
-  │
-  ├── PLAB 也申请不到 → 直接在 region 中分配：
-  │   region = alloc_region()        // 从 free list 取 region
-  │   new_addr = region.par_allocate(obj_size)
-  │   // par_allocate 用 CAS 竞争 top 指针
-  │
-  └── copy_done:
-      ├── Copy::aligned_disjoint_words(new_addr, obj, obj_size)
-      ├── new_obj->set_age(obj->age() + 1)   // age 递增
-      │   // 注意：mark-word 的 age 位在轻量级锁/重量级锁状态下
-      │   // 被锁指针覆盖，需要特殊恢复：
-      │   if (mark.has_monitor()) {
-      │     // 从 locker 记录里找 age
-      │   }
-      ├── new_obj->set_mark(markWord::prototype())
-      └── obj->forward_to(new_obj)            // 旧对象 mark-word 存转发指针
-```
-
-**PLAB（Parallel Labor Allocation Buffer）机制**：每个 GC worker 线程拥有自己的 PLAB——一个从 survivor region 划出的连续小块。复制对象优先在自己的 PLAB 里做 bump-pointer 分配（**零同步**），只有 PLAB 满了才竞争 region。这避免了多线程 evacuate 时频繁 CAS 同一个 region 的 top 指针。
-
-**Age Promotion（晋升）**：对象每经历一次 Young GC age +1，当 age ≥ `-XX:MaxTenuringThreshold`（默认 15）时晋升到 old gen。另一种晋升触发条件是 survivor region 总空间不足——G1 有一个动态 tenuring 阈值，通过 `_desired_survivor_size` 控制 survivor region 总容量占 young gen 的比例。
-
-**大数组特殊处理**：当数组长度超过 `ParGCArrayScanChunk`（默认 50 个对象引用）时，`trim_queue_to_threshold` 不会把它递归展开，而是整个入队 `_partial_array_queue`。下次循环时用 `do_oop_partial_array` 分块处理——防止递归栈溢出。
-
-#### 步骤 3 & 4：引用更新 + RSet 维护
-
-`G1ParCopyClosure::do_oop_work` 中 `RawAccess<IS_NOT_NULL>::oop_store(p, forwardee)` 把调用者的引用字段从旧地址改到新地址。
-
-然后 `update_rem_set(p, forwardee)` 判断：
-- 如果 `p`（引用者）所在 region 不在 young gen → 这是一个 old → old 或 old → young 跨 region 引用
-- 调用 `heap_region_rem_set()->add_reference(p)` 把脏 card 加入 RSet 的写入队列
-
-这个 add_reference 不会触发实时扫描——pre-JEP 522 通过 DCQS（DirtyCardQueueSet）队列异步处理，JDK 26+（JEP 522）则直接标脏 primary card table（见 [G1 Barrier: Region Pinning + Dual Card Table](/docs/CS/Java/JDK/JVM/GC/G1/Barrier.md) 与 [G1 RSet Refinement](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)）。
-
-#### Evacuation Failure 处理
-
-当 G1 找不到足够的空 region 来容纳所有存活对象时（通常发生在分配压力特别大的应用），evacuation failure 发生：
-
-```cpp
-G1ParScanThreadState::copy_to_survivor_space(...) {
-  new_addr = plab.allocate(obj_size);
-  if (new_addr == NULL) {
-    new_addr = alloc_region()->par_allocate(...);
-    if (new_addr == NULL) {
-      // 标记当前 region 为 evacuation_failed
-      _region->set_evacuation_failed(true);
-      // 让 _par_scan_state 就地处理：不复制，就地调整引用
-      return obj;  // 假装复制成功，返回原地址
+    if (barrier == G1BarrierCLD) {
+      do_cld_barrier(forwardee);
+    }
+  } else {
+    if (state.is_humongous_candidate()) {
+      _g1h->set_humongous_is_live(obj);
+    } else if ((barrier != G1BarrierNoOptRoots) && state.is_optional()) {
+      _par_scan_state->remember_root_into_optional_region(p);
+    }
+    if (should_mark) {
+      mark_object(obj);
     }
   }
+  trim_queue_partially();
 }
 ```
 
-evacuation failure region 会被 **就地晋升到 old gen**（年轻代的 evacuation failure 等价于 promotion），下次 Mixed GC 时如果存活度下降了还能再试。如果大部分 young regions 都 evacuation failure，G1 会升级到 Full GC。
+三种分支对应三种语义：
 
+1. **对象在 CSet 中**：读对象头的 mark word：
+   - 已经转发（`m.is_forwarded()`）：说明别的 worker 已复制它，直接读 `obj->forwardee(m)` 得到新地址；
+   - 尚未转发：调用 `copy_to_survivor_space()` 复制并安装 forwarding pointer；
+   - 把新地址写回引用槽 `p`，并视情况执行 CLD barrier；
+2. **对象不在 CSet 中**：
+   - 是 Humongous 候选：标记 `humongous_is_live`，供并发/清理阶段判断是否可回收；
+   - 是 optional Region 对象：记录到 optional region 的根集合；
+   - `should_mark`（根扫描）时在 bitmap 中标记对象（供后续可选转移/并发引用处理）；
+3. **收尾**：`trim_queue_partially()` 在扫描引用时顺便处理本地队列，避免待处理任务无限堆积。
+
+## Copy and PLAB Allocation
+
+`G1ParScanThreadState::do_copy_to_survivor_space(region_attr, old, old_mark)` 负责分配目标空间、复制对象与安装转发指针。核心流程：
 
 ```cpp
+// src/hotspot/share/gc/g1/g1ParScanThreadState.cpp（JDK 25 摘录，节选）
+oop G1ParScanThreadState::do_copy_to_survivor_space(G1HeapRegionAttr const region_attr,
+                                                    oop const old,
+                                                    markWord const old_mark) {
+  // pinned region 中的 typeArray 不能移动，走 evacuation failure 路径
+  if (region_attr.is_pinned() && klass->is_typeArray_klass()) {
+    return handle_evacuation_failure_par(old, old_mark, klass, region_attr, word_sz, true);
+  }
 
-void G1YoungCollector::collect() {
-  // Do timing/tracing/statistics/pre- and post-logging/verification work not
-  // directly related to the collection. They should not be accounted for in
-  // collection work timing.
+  uint age = 0;
+  G1HeapRegionAttr dest_attr = next_region_attr(region_attr, old_mark, age);
+  G1HeapRegion* const from_region = _g1h->heap_region_containing(old);
+  uint node_index = from_region->node_index();
 
-  // The G1YoungGCTraceTime message depends on collector state, so must come after
-  // determining collector state.
-  G1YoungGCTraceTime tm(this, _gc_cause);
-
-  // JFR
-  G1YoungGCJFRTracerMark jtm(gc_timer_stw(), gc_tracer_stw(), _gc_cause);
-  // JStat/MXBeans
-  G1MonitoringScope ms(monitoring_support(),
-                       false /* full_gc */,
-                       collector_state()->in_mixed_phase() /* all_memory_pools_affected */);
-  // Create the heap printer before internal pause timing to have
-  // heap information printed as last part of detailed GC log.
-  G1HeapPrinterMark hpm(_g1h);
-  // Young GC internal pause timing
-  G1YoungGCNotifyPauseMark npm(this);
-
-  // Verification may use the workers, so they must be set up before.
-  // Individual parallel phases may override this.
-  set_young_collection_default_active_worker_threads();
-
-  // Wait for root region scan here to make sure that it is done before any
-  // use of the STW workers to maximize cpu use (i.e. all cores are available
-  // just to do that).
-  wait_for_root_region_scanning();
-
-  G1YoungGCVerifierMark vm(this);
-  {
-    // Actual collection work starts and is executed (only) in this scope.
-
-    // Young GC internal collection timing. The elapsed time recorded in the
-    // policy for the collection deliberately elides verification (and some
-    // other trivial setup above).
-    policy()->record_young_collection_start();
-
-    calculate_collection_set(jtm.evacuation_info(), _target_pause_time_ms);
-
-    G1RedirtyCardsQueueSet rdcqs(G1BarrierSet::dirty_card_queue_set().allocator());
-    G1PreservedMarksSet preserved_marks_set(workers()->active_workers());
-    G1ParScanThreadStateSet per_thread_states(_g1h,
-                                              &rdcqs,
-                                              &preserved_marks_set,
-                                              workers()->active_workers(),
-                                              collection_set()->young_region_length(),
-                                              collection_set()->optional_region_length(),
-                                              &_evac_failure_regions);
-
-    pre_evacuate_collection_set(jtm.evacuation_info(), &per_thread_states);
-
-    bool may_do_optional_evacuation = collection_set()->optional_region_length() != 0;
-    // Actually do the work...
-    evacuate_initial_collection_set(&per_thread_states, may_do_optional_evacuation);
-
-    if (may_do_optional_evacuation) {
-      evacuate_optional_collection_set(&per_thread_states);
+  HeapWord* obj_ptr = _plab_allocator->plab_allocate(dest_attr, word_sz, node_index);
+  if (obj_ptr == nullptr) {
+    obj_ptr = allocate_copy_slow(&dest_attr, klass, word_sz, age, node_index);
+    if (obj_ptr == nullptr) {
+      return handle_evacuation_failure_par(old, old_mark, klass, region_attr, word_sz, false);
     }
-    post_evacuate_collection_set(jtm.evacuation_info(), &per_thread_states);
-
-    // Refine the type of a concurrent mark operation now that we did the
-    // evacuation, eventually aborting it.
-    _concurrent_operation_is_full_mark = policy()->concurrent_operation_is_full_mark("Revise IHOP");
-
-    // Need to report the collection pause now since record_collection_pause_end()
-    // modifies it to the next state.
-    jtm.report_pause_type(collector_state()->young_gc_pause_type(_concurrent_operation_is_full_mark));
-
-    policy()->record_young_collection_end(_concurrent_operation_is_full_mark, evacuation_failed());
   }
-  TASKQUEUE_STATS_ONLY(print_taskqueue_stats());
-  TASKQUEUE_STATS_ONLY(reset_taskqueue_stats());
+
+  Prefetch::write(obj_ptr, PrefetchCopyIntervalInBytes);
+  Copy::aligned_disjoint_words(cast_from_oop<HeapWord*>(old), obj_ptr, word_sz);
+
+  const oop obj = cast_to_oop(obj_ptr);
+  const oop forward_ptr = old->forward_to_atomic(obj, old_mark, memory_order_relaxed);
+  if (forward_ptr == nullptr) {
+    // 本 worker 成功拥有复制结果：更新年龄、PLAB/region 统计、扫描新对象引用
+    // ...
+    return obj;
+  } else {
+    _plab_allocator->undo_allocation(dest_attr, obj_ptr, word_sz, node_index);
+    return forward_ptr;
+  }
 }
 ```
 
-### wait_for_root_region_scanning
+关键点：
+
+- **PLAB（Promotion Local Allocation Buffer）**：每个 worker 在目标 Region（Survivor 或 Old）中申请一块线程私有 PLAB，复制对象时使用 `plab_allocate()` 做 bump-pointer 分配；PLAB 用尽时 `allocate_copy_slow()` 申请新 PLAB 或直接从目标 Region 分配。PLAB 属于线程本地，不需要原子操作，显著减少多 worker 竞争。
+- **目标代数由年龄决定**：`next_region_attr(region_attr, old_mark, age)` 读取对象年龄（mark word 的 age 位；若有 displaced mark helper 也从 helper 读）；年轻对象年龄 `< _tenuring_threshold` 时目标仍为 young（Survivor），否则目标为 Old（晋升）。年龄上限为 `markWord::max_age`（15），对应 `MaxTenuringThreshold=15`。
+- **复制与转发**：`Copy::aligned_disjoint_words()` 复制对象体；`forward_to_atomic()` 用 CAS 把旧对象的 mark word 改为“已转发 + 新地址”，保证并发 worker 中只有一个成功者（`forward_ptr == nullptr`），其他 worker 的 `undo_allocation()` 归还 PLAB 空间并返回已存在的 forwardee。
+- **age 与 Survivor 压力**：成功复制到 young 时 `age++` 并写入 `_age_table`；如果 PLAB 分配失败，`allocate_in_next_plab()` 会尝试直接在 Old 分配（失败时甚至把 `_tenuring_threshold` 降为 0，强制后续对象晋升），这就是 Survivor 压力下的提前晋升机制。
+- **新对象引用扫描**：复制完成后 `do_iterate_object(obj, old, klass, region_attr, dest_attr, age)` 立刻扫描新对象的引用，把新发现的引用继续入队（宽度优先遍历对象图；`G1SkipCardEnqueueSetter` 对 young 目标跳过 card enqueue）。
+
+### 为什么不是“标记-清除”
+
+G1 的 Evacuation 会把 CSet 中所有存活对象搬到新的 Region。好处是：
+
+- 回收后整个旧 Region 可以一次性变为 Free，没有“先标记再逐个释放”的碎片整理；
+- 存活对象在新 Region 中重新紧凑排列（在一个 Region 内部），自然避免 CSet 内部的碎片；
+- 年轻代复制成本低（存活率低），因此可以把 Eden 做大而不用扫描全部对象。
+
+代价是：需要额外的空闲 Region 作为复制目标（`G1ReservePercent` 预留）、需要复制大对象/大图，并且复制失败必须有恢复路径。
+
+## Evacuation Failure and Pinning
+
+当目标空间不足或对象被 pin 时，`G1ParScanThreadState::handle_evacuation_failure_par()` 处理：
 
 ```cpp
-
-
-void G1YoungCollector::wait_for_root_region_scanning() {
-  Ticks start = Ticks::now();
-  // We have to wait until the CM threads finish scanning the
-  // root regions as it's the only way to ensure that all the
-  // objects on them have been correctly scanned before we start
-  // moving them during the GC.
-  bool waited = concurrent_mark()->root_regions()->wait_until_scan_finished();
-  Tickspan wait_time;
-  if (waited) {
-    wait_time = (Ticks::now() - start);
+// src/hotspot/share/gc/g1/g1ParScanThreadState.cpp（JDK 25 摘录，节选）
+oop G1ParScanThreadState::handle_evacuation_failure_par(oop old, markWord m, Klass* klass,
+                                                        G1HeapRegionAttr attr, size_t word_sz,
+                                                        bool cause_pinned) {
+  assert(_g1h->is_in_cset(old), "Object should be in the CSet");
+  oop forward_ptr = old->forward_to_self_atomic(m, memory_order_relaxed);
+  if (forward_ptr == nullptr) {
+    // forward-to-self 成功：本 worker 拥有该对象
+    G1HeapRegion* r = _g1h->heap_region_containing(old);
+    record_evacuation_failed_region(r, _worker_id, cause_pinned);
+    _g1h->mark_evac_failure_object(_worker_id, old, word_sz);
+    _evacuation_failed_info.register_copy_failure(word_sz);
+    // ... 扫描该对象引用 ...
+    return old;
+  } else {
+    // 其他 worker 已经复制成功或标记了 self-forward
+    return forward_ptr;
   }
-  phase_times()->record_root_region_scan_wait_time(wait_time.seconds() * MILLIUNITS);
 }
-
 ```
 
-### evacuate_initial_collection_set
+关键语义：
 
-```cpp
+- **forward-to-self**：把旧对象 mark word 标记为“转发到自身”，表示它留在原址；其他 worker 再遇到该对象时会直接得到 `old`，不会重复失败。
+- **Region 记录**：`_evac_failure_regions` 记录哪些 Region 发生过 evacuation failure 以及是否由 pin 引起；暂停后通过 post-evacuate cleanup 任务（`G1PostEvacuateCollectionSetCleanupTask1/2`）修复引用、更新 RSet，将 Region 转为 Old 或保留集合。
+- **Pinned Region**：JEP 423 下的 pinned Region 中，pin 住的 `typeArray` 必然走 failure 路径（`cause_pinned=true`）；同 Region 其他对象可以部分搬出。全部对象留在原址的 Region 会进入 retained 集合，后续 Mixed GC 继续尝试；连续多次仍被 pin 的 Region 会放弃保留并降级为普通 Old（`G1NumCollectionsKeepPinned` 控制，默认 8，DIAGNOSTIC）。
+- **to-space exhausted**：当空闲 Region 无法提供足够的 PLAB / 直接分配空间，且失败积累到无法通过后续步骤容纳时，G1 会在本轮暂停后（或本轮中）升级为 Full GC；日志出现 `to-space exhausted` / `Evacuation Failure`。
 
-void G1YoungCollector::evacuate_initial_collection_set(G1ParScanThreadStateSet* per_thread_states,
-                                                      bool has_optional_evacuation_work) {
-  G1GCPhaseTimes* p = phase_times();
+## Post-Evacuation Pipeline
 
-  {
-    Ticks start = Ticks::now();
-    rem_set()->merge_heap_roots(true /* initial_evacuation */);
-    p->record_merge_heap_roots_time((Ticks::now() - start).seconds() * 1000.0);
-  }
+`post_evacuate_collection_set()` 按顺序完成收尾：
 
-  Tickspan task_time;
-  const uint num_workers = workers()->active_workers();
+1. `process_discovered_references(per_thread_states)`：处理 STW 引用发现结果；软/弱/虚/终引用按强度清理，需要保留的 referent 用 `G1STWIsAliveClosure` / `G1KeepAliveClosure` 继续复制；
+2. `WeakProcessor::weak_oops_do(...)`：处理 VM 弱引用（如 `OopStorage` 中的弱引用）；
+3. `allocator()->release_gc_alloc_regions(evacuation_info)`：回收本次 GC 使用的目标分配 Region，更新统计；
+4. `post_evacuate_cleanup_1()`：更新 Card Table / RSet、处理 region attribute table、修正统计；
+5. `post_evacuate_cleanup_2()`：处理 evacuation failure 修复、释放已清空 Region、重建 free list 等；
+6. 如果本轮是 Concurrent Start，`enqueue_candidates_as_root_regions()` 把候选 Old Region 加入 root regions，供并发标记把它们当作根扫描（不通过普通标记遍历它们）；
+7. `_evac_failure_regions.post_collection()`、`rebuild_free_region_list()`、`prepare_for_mutator_after_young_collection()`、`gc_epilogue(false)`；
+8. `expand_heap_after_young_collection()`：必要时扩容，降低下一次分配失败概率。
 
-  Ticks start_processing = Ticks::now();
-  {
-    G1RootProcessor root_processor(_g1h, num_workers);
-    G1EvacuateRegionsTask g1_par_task(_g1h,
-                                      per_thread_states,
-                                      task_queues(),
-                                      &root_processor,
-                                      num_workers,
-                                      has_optional_evacuation_work);
-    task_time = run_task_timed(&g1_par_task);
-    // Closing the inner scope will execute the destructor for the
-    // G1RootProcessor object. By subtracting the WorkerThreads task from the total
-    // time of this scope, we get the "NMethod List Cleanup" time. This list is
-    // constructed during "STW two-phase nmethod root processing", see more in
-    // nmethod.hpp
-  }
-  Tickspan total_processing = Ticks::now() - start_processing;
+## Optional Regions and Time Budget
 
-  p->record_initial_evac_time(task_time.seconds() * 1000.0);
-  p->record_or_add_nmethod_list_cleanup_time((total_processing - task_time).seconds() * 1000.0);
+Mixed GC 的 CSet 可能包含 **initial** 与 **optional** 两部分：
 
-  rem_set()->complete_evac_phase(has_optional_evacuation_work);
-}
+- `evacuate_initial_collection_set()` 先转移 initial CSet；如果存在 optional Region，worker 在转移过程中记录 optional roots（`remember_root_into_optional_region`），为后续尝试做准备；
+- `evacuate_optional_collection_set()` 在 initial 完成后检查剩余暂停时间，如果还来得及，再尝试转移一部分 optional Region；
+- 未能在时间内完成的 optional Region 会调用 `abandon_optional_collection` 归还，不产生错误；这保证 Mixed GC 可以在不超时的前提下逐步回收更多 Old Region（如 `G1CollectionSet::finalize_optional_for_evacuation()` 与 `select_optional_collection_set_regions()`）。
 
+## Logging and Tuning
+
+```bash
+# 查看每次暂停的类型、耗时、CSet 大小与失败原因
+-Xlog:gc+phases=debug,gc+ergo+heap=debug
+
+# 查看 CSet 选择与 optional 区域尝试
+-Xlog:gc+cset=debug,gc+ergo+cset=debug
+
+# 查看 evacuation failure / pinned / humongous 统计
+-Xlog:gc+phases=debug,gc+remset=trace
+
+# 关键阶段耗时（ObjCopy、ScanHR、MergeRS、ExtRootScan、Evac）
+-Xlog:gc+phases=trace
 ```
+
+调优要点：
+
+1. **先看 CSet 组成**：Mixed GC 中 Old Region 占比过高会把暂停时间推高；检查 `gc+cset` 中 `initial` / `optional` 数量与 `G1MixedGCCountTarget`、`G1OldCSetRegionThresholdPercent`。
+2. **Young GC 太频繁**：增大堆或提高 `G1NewSizePercent`/`G1MaxNewSizePercent` 的允许区间（需要解锁实验选项），前提是暂停目标允许；不要用 `-Xmn` 固定死年轻代。
+3. **Evacuation Failure / to-space exhausted**：检查 `G1ReservePercent`、堆剩余空间、Humongous 数量和并发周期是否及时启动；这种问题不能靠调 `MaxGCPauseMillis` 解决。
+4. **pinned Region 长期存在**：排查 JNI critical 区域是否持有时间过长；`gc+phases` 中的 pinned 统计可以定位问题是否由 pin 引起。
+5. **PLAB 浪费**：`gc+phases` 中的 `PLAB` 与复制统计能反映 PLAB 使用效率；过小的堆或过于激进的暂停目标会让 PLAB refill 频繁，导致复制成本上升。
+
 ## Links
 
-- [G1 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/G1.md)
-- [G1 RSet（evacuation pause 内的 RSet 扫描）](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
-- [G1 Mixed GC（相同 evacuate 流程 + should_mark 参数）](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
-- [G1 Concurrent Marking（evacuation 与 marking 并发交互）](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md)
-- [G1 Full GC（Full GC 四阶段压缩，非 evacuation）](/docs/CS/Java/JDK/JVM/GC/G1/FullGC.md)
+- [G1 枢纽页](/docs/CS/Java/JDK/JVM/GC/G1.md)
+- [G1 Barrier](/docs/CS/Java/JDK/JVM/GC/G1/Barrier.md)
+- [G1 String Deduplication](/docs/CS/Java/JDK/JVM/GC/G1/StringDedup.md)
+- [G1 NUMA](/docs/CS/Java/JDK/JVM/GC/G1/NUMA.md)
+- [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
+- [G1 Mixed GC](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
+- [G1 Full GC](/docs/CS/Java/JDK/JVM/GC/G1/FullGC.md)
 
 ## References
 
-- [G1ParCopyClosure Source (openjdk.org)](https://github.com/openjdk/jdk/blob/master/src/hotspot/share/gc/g1/g1ParCopyClosure.hpp)
+1. [JEP 423: Region Pinning for G1](https://openjdk.org/jeps/423)
+2. [JEP 475: Late Barrier Expansion for G1](https://openjdk.org/jeps/475)
+3. [OpenJDK G1 源码（JDK 25）](https://github.com/openjdk/jdk/tree/jdk-25-ga/src/hotspot/share/gc/g1)
+4. [G1: One Garbage Collector To Rule Them All](https://www.infoq.com/articles/G1-One-Garbage-Collector-To-Rule-Them-All/)

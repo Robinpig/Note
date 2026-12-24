@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="535" viewBox="0 0 940 535" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Class-File API 管线：parse 得到惰性 ClassModel，transform 逐层 flatMap 元素，build 回写字节并生成栈帧</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="114" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Class-File API 管线：parse 得到惰性 ClassModel，transform 逐层 flatMap 元素，build 回写字节并生成栈帧</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">java.lang.classfile（JDK 24 JEP 484）— Model / Element / Builder / Transform 四层，无第三方依赖</text>
+  <rect x="30" y="72" width="200" height="120" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="92.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">ClassModel</text>
+  <text x="130.0" y="109.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">ClassFile.of().parse(bytes)</text>
+  <text x="130.0" y="124.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">不可变、惰性解析</text>
+  <text x="130.0" y="139.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">字段/方法/属性/常量池</text>
+  <text x="130.0" y="154.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">不可跨线程并发访问</text>
+  <rect x="270" y="72" width="200" height="120" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="370.0" y="92.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Element 视图</text>
+  <text x="370.0" y="109.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">ClassElement / MethodElement</text>
+  <text x="370.0" y="124.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">CodeElement / FieldElement</text>
+  <text x="370.0" y="139.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">模式匹配 switch 分类</text>
+  <text x="370.0" y="154.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">elementStream() 管道</text>
+  <rect x="510" y="72" width="200" height="120" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="610.0" y="92.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Transform</text>
+  <text x="610.0" y="109.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">ClassTransform / MethodTransform</text>
+  <text x="610.0" y="124.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">CodeTransform</text>
+  <text x="610.0" y="139.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">dropping / transformingMethodBodies</text>
+  <text x="610.0" y="154.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">andThen 组合</text>
+  <rect x="750" y="72" width="160" height="120" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="92.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">byte[]</text>
+  <text x="830.0" y="109.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">build / transformClass</text>
+  <text x="830.0" y="124.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">verify() → List&lt;VerifyError&gt;</text>
+  <text x="830.0" y="139.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">栈帧 / 短跳转自动修复</text>
+  <line x1="230" y1="132" x2="268" y2="132" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="470" y1="132" x2="508" y2="132" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="710" y1="132" x2="748" y2="132" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="228" width="420" height="145" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240.0" y="248.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">构建器（Builder）</text>
+  <text x="240.0" y="265.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">ClassFile.of().build(ClassDesc.of(&quot;Hello&quot;), clb -&gt; ...)</text>
+  <text x="240.0" y="280.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">withFlags / withMethod / withMethodBody</text>
+  <text x="240.0" y="295.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">MethodBuilder → CodeBuilder → aload/invokespecial/return</text>
+  <text x="240.0" y="310.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">ClassDesc / MethodTypeDesc 名义描述符</text>
+  <rect x="490" y="228" width="420" height="145" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700.0" y="248.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">关键选项（ClassFile.Option）</text>
+  <text x="700.0" y="265.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">ClassHierarchyResolver：栈帧生成时的父类解析</text>
+  <text x="700.0" y="280.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">StackMapsOption / ShortJumpsOption / DeadCodeOption</text>
+  <text x="700.0" y="295.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">AttributesProcessingOption：保留或丢弃未知属性</text>
+  <text x="700.0" y="310.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">DebugElementsOption / LineNumbersOption 可省开销</text>
+  <rect x="30" y="400" width="880" height="115" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="420.0" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">与 ASM / Agent 的关系</text>
+  <text x="470.0" y="437.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">ASM：第三方事件流（Core）+ Tree + Analysis；新 class 版本需等 ASM 发版</text>
+  <text x="470.0" y="452.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">Class-File API：JDK 内置、随版本同步；模型/构建器/变换更不容易漏元素（透传由默认 transform 处理）</text>
+  <text x="470.0" y="467.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">Agent：ClassFileTransformer 内 parse → transform → verify → return bytes；必须自定义 ClassHierarchyResolver</text>
+  <text x="470.0" y="482.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">JDK 25 latestMajorVersion() = 69；JDK 22/23 预览（JEP 457/466），JDK 24 终版（JEP 484）</text>
+</svg>

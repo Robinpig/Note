@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="548" viewBox="0 0 940 548" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Process API：ProcessBuilder 启动子进程，ProcessHandle 负责观测与退出通知</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="75" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Process API：ProcessBuilder 启动子进程，ProcessHandle 负责观测与退出通知</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">Unix 默认 POSIX_SPAWN + lib/jspawnhelper；默认三条管道，必须消费或重定向避免死锁</text>
+  <rect x="30" y="76" width="190" height="70" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="125.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">ProcessBuilder</text>
+  <text x="125.0" y="113.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">command / argv</text>
+  <text x="125.0" y="128.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">environment · directory</text>
+  <text x="125.0" y="143.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">redirect…</text>
+  <rect x="260" y="76" width="190" height="70" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">ProcessImpl.start</text>
+  <text x="355.0" y="113.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">Unix 平台类</text>
+  <text x="355.0" y="128.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">launchMechanism 默认</text>
+  <text x="355.0" y="143.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">POSIX_SPAWN</text>
+  <rect x="490" y="76" width="210" height="70" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="595.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">posix_spawn + jspawnhelper</text>
+  <text x="595.0" y="113.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">lib/jspawnhelper 做</text>
+  <text x="595.0" y="128.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">重定向 / 环境 / execve</text>
+  <rect x="740" y="76" width="170" height="70" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="825.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">子进程</text>
+  <text x="825.0" y="113.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">stdin / stdout / stderr</text>
+  <text x="825.0" y="128.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">exit code / signal</text>
+  <line x1="220" y1="111" x2="258" y2="111" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="450" y1="111" x2="488" y2="111" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="700" y1="111" x2="738" y2="111" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="186" width="340" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="206.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">默认三条管道（PIPE）</text>
+  <text x="200.0" y="223.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">父进程不读 stdout/stderr → 子进程写满阻塞</text>
+  <text x="200.0" y="238.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">waitFor() 等待退出 → 死锁</text>
+  <text x="200.0" y="253.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">对策：redirectErrorStream(true) / 文件 / DISCARD</text>
+  <rect x="470" y="186" width="440" height="96" rx="8" fill="#e6d8f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="690.0" y="206.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Process 控制句柄</text>
+  <text x="690.0" y="223.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">getInputStream / getErrorStream / getOutputStream</text>
+  <text x="690.0" y="238.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">inputReader() / errorReader() / outputWriter()（17+）</text>
+  <text x="690.0" y="253.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">waitFor() / waitFor(timeout) / destroy / destroyForcibly</text>
+  <line x1="820" y1="146" x2="820" y2="184" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="828" y="170" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">启动后返回 Process</text>
+  <rect x="30" y="304" width="880" height="96" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="324.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">ProcessHandle（JDK 9，JEP 102）</text>
+  <text x="470.0" y="341.0" font-size="8.45" fill="#1f2a3a" text-anchor="middle">pid() · info()（Optional）· parent() / children() / descendants() · destroy() / destroyForcibly() · onExit()</text>
+  <text x="470.0" y="356.0" font-size="8.45" fill="#1f2a3a" text-anchor="middle">ProcessHandle.of(pid) 可查询非本 JVM 启动的进程；current().onExit() 抛 IllegalStateException</text>
+  <rect x="30" y="420" width="880" height="98" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="440.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">退出通知：processReaperExecutor（守护线程缓存池）</text>
+  <text x="470.0" y="457.0" font-size="8.45" fill="#1f2a3a" text-anchor="middle">子进程：waitForProcessExit0 阻塞等待 → ExitCompletion.complete(exitValue)</text>
+  <text x="470.0" y="472.0" font-size="8.45" fill="#1f2a3a" text-anchor="middle">非子进程：isAlive0 退避轮询（≤ 5 秒），按 PID + 启动时间识别 PID 复用</text>
+</svg>

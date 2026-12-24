@@ -2,9 +2,9 @@
 
 > [!NOTE]
 >
-> 本篇及整个 `JVM/` 子树的**版本口径**：最新 **JDK 27**（2026-09-15 GA，非 LTS），**LTS 基线为 JDK 25**（Premier 至 2030-09），下个 LTS 是 JDK 29。子树的整体版本基线见 [JDK 枢纽页](/docs/CS/Java/JDK/JDK.md?id=version-baseline)。
+> 本篇及整个 `JVM/` 子树的**版本口径**：默认以 **JDK 25 LTS**（源码基线 `jdk-25.0.5-ga`，Premier 至 2030-09）为准；最新非 LTS 是 **JDK 27**（2026-09-15 GA），27 的变化只作前瞻；下个 LTS 是 JDK 29。子树的整体版本基线见 [JDK 枢纽页](/docs/CS/Java/JDK/JDK.md?id=version-baseline)，尚未回核的页面清单见 [Known Drift](/docs/CS/Java/JDK/JDK.md?id=known-drift-and-follow-up)。
 
-读到旧口径表述时以本基线为准。JVM 域最容易被写错的默认行为变化：
+读到旧口径表述时以本基线为准（标 27 的行是前瞻，不在 25 上生效）。JVM 域最容易被写错的默认行为变化：
 
 | JEP | Release | 变化 |
 | :-- | :-- | :-- |
@@ -17,11 +17,11 @@
 
 其他跨版本易错点：**JEP 214**（9）移除了 CMS 的年轻代组合，`ParNew` 与 CMS 的搭配从此不再可选；`-XX:+PrintGCDetails` 自 **JEP 271**（9）起被统一的 `-Xlog:gc*` 取代；**永久代（PermGen）自 JDK 8 起移除**，代之以 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)（`-XX:MaxPermSize` / `-XX:PermSize` 会报 Unrecognized VM option）。
 
-⚠️ **随 JEP 534 一起失效的旧建议**：`UseCompressedClassPointers` 在 JDK 25 弃用、**JDK 27 已进 obsolete 表**（`runtime/arguments.cpp:544`），网上"关掉 `-XX:-UseCompressedClassPointers` 可以怎样怎样"的说法在 27 上是个无效开关。同理已 obsolete 的还有 `MetaspaceReclaimPolicy`（21）与 `NeverActAsServerClassMachine`（27）。紧凑对象头的三个真实代价（堆超上限被自动关闭、与 `-UseObjectMonitorTable` 不兼容、identity hash 与 klass 抢位）见 [Object Header](/docs/CS/Java/JDK/JVM/Object_Header.md)。
+⚠️ **已弃用的旧建议**：`UseCompressedClassPointers` 在 JDK 25 仍默认 `true`，但已弃用（deprecated=25、obsolete 计划=26；`runtime/arguments.cpp`），网上"关掉 `-XX:-UseCompressedClassPointers` 可以怎样怎样"的说法在 JDK 25 上会触发弃用告警、在 JDK 26 起成为无效开关；JDK 27 已进 obsolete 表。同理已 obsolete 的还有 `MetaspaceReclaimPolicy`（21）。紧凑对象头的三个真实代价（堆超上限被自动关闭、与 `-UseObjectMonitorTable` 不兼容、identity hash 与 klass 抢位）见 [Object Header](/docs/CS/Java/JDK/JVM/Object_Header.md)。
 
 > [!WARNING]
 >
-> **诊断命令名不存在 `VM.` → `GC.` 迁移**。JDK 27 的 metaspace / NMT 命令仍是 `VM.metaspace`、`VM.classloaders`、`VM.classloader_stats`、`VM.native_memory`；`GC.` 前缀只属于本来就管堆的 `GC.heap_info` / `GC.run` 等。踩坑根因：dcmd 的**名字**定义在 `.hpp` 的 `static const char* name()` 里，而 `.cpp` 构造函数开头那串字符串是**参数名**（`metaspaceDCmd.cpp:39-49` 的 `basic` / `show-loaders` / `by-spacetype` / `by-chunktype` / `vslist`），把后者当命令名会造出 `GC.metaspace_dump` 这类根本不存在的条目。详见 [Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)。
+> **诊断命令名不存在 `VM.` → `GC.` 迁移**。JDK 25 的 metaspace / NMT 命令仍是 `VM.metaspace`、`VM.classloaders`、`VM.classloader_stats`、`VM.native_memory`；`GC.` 前缀只属于本来就管堆的 `GC.heap_info` / `GC.run` 等。踩坑根因：dcmd 的**名字**定义在 `.hpp` 的 `static const char* name()` 里，而 `.cpp` 构造函数开头那串字符串是**参数名**（`metaspaceDCmd.cpp` 的 `basic` / `show-loaders` / `by-spacetype` / `by-chunktype` / `vslist`），把后者当命令名会造出 `GC.metaspace_dump` 这类根本不存在的条目。详见 [Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)。
 
 ## Introduction
 
@@ -2213,7 +2213,7 @@ with jvisualvm
 ## This Directory Navigation
 
 JVM 笔记沿「类加载 → 运行时数据区 → 执行引擎 → 运行时支撑」展开，垃圾回收单独成页（见末条）。
-本子树已整体按 **jdk-27-ga** 源码重核过一轮，新增各篇都源于原来「概念被反复引用却没有承载页」的空白：
+本子树部分页面已按 **jdk-27-ga** 重核过一轮（待回核 JDK 25 基线，清单见 [Known Drift](/docs/CS/Java/JDK/JDK.md?id=known-drift-and-follow-up)），新增各篇都源于原来「概念被反复引用却没有承载页」的空白：
 
 - 类加载与元数据：[ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)（class 文件格式、常量池与属性表全集）、[ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)、[Method](/docs/CS/Java/JDK/JVM/Method.md)、[Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)（oop / klass 二分）、[Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)（弹性 Metaspace 的 chunk 树）、[SymbolTable](/docs/CS/Java/JDK/JVM/SymbolTable.md)（interned 符号与 StringTable 的分界）
 - 对象与栈的内存布局：[Runtime Data Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md)、[Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)（`markWord` 位布局、压缩指针与 JEP 534 紧凑对象头）、[Stack](/docs/CS/Java/JDK/JVM/Stack.md)（线程栈这块内存本身）、[frame](/docs/CS/Java/JDK/JVM/frame.md)（如何解读其中一段）、[TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)（分配 fast path，写下去的第一个字就是对象头）

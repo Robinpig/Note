@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="575" viewBox="0 0 940 575" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Region 的类型与生命周期</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="303" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Region 的类型与生命周期</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">JDK 25：6 种 G1HeapRegionType；Region 大小固定，回收/分配/提交均以 Region 为单位</text>
+  <text x="46" y="76" font-size="10.2" fill="#1f2a3a" text-anchor="start" font-weight="600">Region 类型（G1HeapRegionType::Tag）</text>
+  <rect x="44" y="86" width="134" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="111.0" y="106.0" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Free</text>
+  <rect x="188" y="86" width="134" height="42" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="106.0" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Eden</text>
+  <rect x="332" y="86" width="134" height="42" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="399.0" y="106.0" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Survivor</text>
+  <rect x="476" y="86" width="134" height="42" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="543.0" y="106.0" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Old</text>
+  <rect x="620" y="86" width="134" height="42" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="687.0" y="106.0" font-size="8.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">StartsHumongous</text>
+  <rect x="764" y="86" width="134" height="42" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="831.0" y="106.0" font-size="8.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">ContinuesHumongous</text>
+  <text x="46" y="148" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">注意：JDK 25 没有 Archive Region 类型，也没有 retired Region；Humongous 阈值是对象大小 &gt; GrainBytes / 2，按连续 Region 分配。</text>
+  <rect x="50" y="205" width="160" height="78" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="225.0" font-size="10.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Free</text>
+  <text x="130.0" y="242.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">空闲 Region</text>
+  <text x="130.0" y="257.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">_free_list 中一条单向链</text>
+  <rect x="285" y="205" width="160" height="78" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="365.0" y="225.0" font-size="10.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Eden</text>
+  <text x="365.0" y="242.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">新对象分配（TLAB）</text>
+  <text x="365.0" y="257.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">_top 随分配推进</text>
+  <rect x="520" y="205" width="165" height="78" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="602.5" y="225.0" font-size="10.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Survivor</text>
+  <text x="602.5" y="242.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Young GC 目标</text>
+  <text x="602.5" y="257.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">按 age 决定下一站</text>
+  <rect x="755" y="205" width="160" height="78" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="835.0" y="225.0" font-size="10.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Old</text>
+  <text x="835.0" y="242.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">晋升目标 / 大对象</text>
+  <text x="835.0" y="257.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">RSet 已跟踪</text>
+  <line x1="212" y1="244" x2="283" y2="244" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="248" y="236" font-size="7.8" fill="#495057" text-anchor="middle" font-weight="normal">allocate</text>
+  <line x1="447" y1="244" x2="518" y2="244" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="482" y="236" font-size="7.8" fill="#495057" text-anchor="middle" font-weight="normal">复制</text>
+  <line x1="687" y1="244" x2="753" y2="244" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="720" y="223" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">age ≥ 阈值</text>
+  <rect x="50" y="330" width="865" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="482" y="350" font-size="8.1" fill="#495057" text-anchor="middle" font-weight="normal">回收：Eden/Survivor 在 CSet 中转移后清空 → Free；Old 被 Young/Mixed CSet 选中并完整转移后 → Free；空 Region 回到同一条 G1FreeRegionList</text>
+  <line x1="365" y1="285" x2="365" y2="327" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="602" y1="285" x2="602" y2="327" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="835" y1="285" x2="835" y2="327" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="500" y="390" width="415" height="105" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="707.5" y="410.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Humongous：StartsHumongous + ContinuesHumongous</text>
+  <text x="514" y="430" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● 对象大小 &gt; GrainBytes / 2：分配一组连续 Region，首 Region 为 StartsHumongous。</text>
+  <text x="514" y="448" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● 只有首 Region 记录对象起始；Continues 仅作为连续存储的尾段。</text>
+  <text x="514" y="466" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● 回收判定：整组不可达后整组变 Free；普通 Full GC 不移动 Humongous，</text>
+  <text x="514" y="484" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">  maximal compaction 才可能压缩未 pinned 的 Humongous（phase2d）。</text>
+  <rect x="44" y="390" width="425" height="105" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="256.5" y="410.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1HeapRegionManager：提交与空闲管理</text>
+  <text x="58" y="430" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● _committed_map：G1CommittedRegionMap，按 Region 维护 active / inactive；</text>
+  <text x="58" y="448" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">  Free Region 不一定 committed，未提交的地址空间不计入当前堆容量。</text>
+  <text x="58" y="466" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● _free_list：单条 G1FreeRegionList，分配、回收、扩容、去提交都在这里协调。</text>
+  <text x="58" y="484" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● 扩容 expand / 收缩 shrink_by / uncommit_regions / commit_regions。</text>
+  <text x="46" y="532" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">扩展路径：G1FreeRegionList → find_contiguous_in_free_list()；不足则 find_contiguous_allow_expand() 触发扩容；释放后 rebuild_free_list() 重建。</text>
+  <text x="46" y="550" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">日志：-Xlog:gc+region=debug,gc+ergo+heap=debug 可看 Region 分配/回收、扩容与去提交。</text>
+</svg>

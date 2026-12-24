@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="580" viewBox="0 0 940 580" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Full GC：全堆并行标记 + 选择性压缩</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="309" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Full GC：全堆并行标记 + 选择性压缩</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">与 Young/Mixed 不同：不走 Evacuation，没有 CSet；普通 Full GC 只压缩存活率 ≤ 95% 的 Region，maximal 才全压缩</text>
+  <rect x="30" y="66" width="880" height="65" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="44" y="80" width="250" height="44" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="169.0" y="100.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">分配失败（satisfy_failed_allocation）</text>
+  <rect x="318" y="80" width="180" height="44" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="408.0" y="100.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">普通 Full GC</text>
+  <text x="408.0" y="117.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">非 maximal</text>
+  <rect x="522" y="80" width="180" height="44" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="612.0" y="100.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">仍失败 → maximal</text>
+  <text x="612.0" y="117.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">清软引用 + 全压缩</text>
+  <rect x="726" y="80" width="168" height="44" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="100.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Evac failure / System.gc</text>
+  <text x="810.0" y="117.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">Metadata / 其他触发</text>
+  <line x1="295" y1="100" x2="316" y2="100" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="499" y1="100" x2="520" y2="100" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="44" y="152" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">普通模式：MarkSweepDeadRatio=5 → 阈值 = (1-5%)×GrainWords；maximal 模式：阈值 = GrainWords，所有可移动 Region 进入压缩队列。</text>
+  <text x="46" y="186" font-size="10.2" fill="#1f2a3a" text-anchor="start" font-weight="600">阶段（G1FullCollector::collect + complete_collection）</text>
+  <rect x="44" y="200" width="200" height="70" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144.0" y="220.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Prepare</text>
+  <text x="144.0" y="237.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">abort cycle / flush pin / refs</text>
+  <line x1="245" y1="235" x2="257" y2="235" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="259" y="200" width="200" height="70" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="359.0" y="220.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 1 Mark live</text>
+  <text x="359.0" y="237.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">G1FullGCMarkTask 并行标记 + 引用处理</text>
+  <line x1="460" y1="235" x2="472" y2="235" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="474" y="200" width="200" height="70" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="574.0" y="220.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 2 Prepare compaction</text>
+  <text x="574.0" y="237.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">2a worklist → 2b forward → 2c/2d serial</text>
+  <line x1="675" y1="235" x2="687" y2="235" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="689" y="200" width="200" height="70" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="789.0" y="220.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 3 Adjust pointers</text>
+  <text x="789.0" y="237.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">G1FullGCAdjustTask：引用改到新地址</text>
+  <rect x="44" y="286" width="275" height="70" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.5" y="306.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 4 Compact heap</text>
+  <text x="181.5" y="323.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">G1FullGCCompactTask：并行 + serial + humongous</text>
+  <line x1="320" y1="321" x2="331" y2="321" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="334" y="286" width="275" height="70" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.5" y="306.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 5 Reset metadata</text>
+  <text x="471.5" y="323.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">G1FullGCResetMetadataTask</text>
+  <line x1="610" y1="321" x2="621" y2="321" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="624" y="286" width="275" height="70" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="761.5" y="306.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Complete</text>
+  <text x="761.5" y="323.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">restore marks / derived / clear bitmap / resize TLAB</text>
+  <path d="M789,271 L789,279 L44,279 L44,284" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="372" width="450" height="150" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="392.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 2：谁会被压缩？</text>
+  <rect x="44" y="400" width="200" height="104" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144.0" y="420.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">should_compact 判定</text>
+  <text x="144.0" y="437.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">humongous ? 否</text>
+  <text x="144.0" y="452.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">has_pinned_objects ? 否</text>
+  <text x="144.0" y="467.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">live_words ≤ threshold ? 是 : 否</text>
+  <rect x="260" y="400" width="206" height="104" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="363.0" y="420.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">并行压缩后没空 Region？</text>
+  <text x="363.0" y="437.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">phase2c：队列尾追加 serial compaction</text>
+  <text x="363.0" y="452.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">maximal + 有 humongous + serial 有 Region：</text>
+  <text x="363.0" y="467.0" font-size="6.9" fill="#1f2a3a" text-anchor="middle">phase2d：forward 未 pin 的 humongous</text>
+  <text x="44" y="514" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">普通 Full GC 不移动 Humongous；maximal compaction 才可能通过 phase2d 搬移未 pinned 的 Humongous。</text>
+  <rect x="496" y="372" width="414" height="150" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="703.0" y="392.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Phase 1/3/4 的关键事实</text>
+  <text x="510" y="406" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● 并行标记：G1FullGCMarkTask 多 worker 并行；不需要 SATB 与 TAMS</text>
+  <text x="510" y="424" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● STW 内堆不变，Phase 1 完成后直接按 mark bitmap 决策</text>
+  <text x="510" y="442" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● Phase 2b forward_to 新地址；Phase 3 修正对象内引用、根、</text>
+  <text x="510" y="460" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  CodeCache、derived pointers；Phase 4 搬运并更新 Region top</text>
+  <text x="510" y="478" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● Complete 恢复 mark word（restore_marks）、更新 derived pointers</text>
+  <text x="510" y="496" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  clear_claimed_marks、清 bitmap、resize TLAB、记录结束</text>
+  <text x="510" y="512" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● G1FullCollector 是多线程，不是“单线程整堆压缩”</text>
+  <text x="46" y="544" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">日志入口：Pause Full（GCTraceTime(Info, gc)）；-Xlog:gc+phases=debug 看 Prepare / Phase 1~5 / Compact 细节与 Region 跳过原因。</text>
+  <text x="46" y="563" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">两阶段兜底：第一次普通 Full GC 失败后，第二次 maximal 会清全部软引用并压缩所有可移动 Region；再失败才返回分配失败（可能 OOME）。</text>
+</svg>

@@ -1,47 +1,176 @@
-## Region Pinning ([JEP 423](https://openjdk.org/jeps/423))
+## Introduction
 
-**Release**: 22 | **Status**: Delivered
+G1 是分代收集器，也是区域化收集器：它既要知道“老年代 Region 里哪些位置指向年轻代/其他 Region”，也要在并发标记期间知道“哪些引用在快照之后被改过”。这两件事都由**写屏障（Write Barrier）** 完成。G1 不使用读屏障：对象转移（Evacuation）发生在 STW 暂停内，Mutator 不会在对象搬迁过程中读取引用。
+
+因此 G1 的写屏障有两条互补路径：
+
+- **写前（Pre Barrier）——SATB**：在引用字段被覆盖前，把旧引用压入 SATB 队列，维护并发标记开始时的堆快照。
+- **写后（Post Barrier）——Card Marking**：在引用写入后，把包含该字段的 card 标为 dirty，并交给并发精炼线程转换为 RSet。
+
+<div style="text-align: center;">
+
+![G1 写屏障的两条路径](./img/g1-barrier-paths-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. G1 写屏障的两条路径：上方一次引用写入分别触发左侧写前 SATB 入队（保存旧值）与右侧写后 Card Mark（标脏卡 / 入 DCQS，再由 Refine 转成 RSet）；下方依次是 512B 卡表、Region Pinning（线程本地 PinCache → `_pinned_object_count`）与 JDK 26 JEP 522 双卡表的版本边界。</p>
+
+## Write Barrier in G1
+
+### Pre Barrier: SATB Enqueue
+
+JDK 25 的 G1 写前屏障由 `G1BarrierSet::write_ref_field_pre` 实现。实际代码已把“判断队列是否 active、读取旧值、入队”拆开，便于 JIT 展开：
+
+```cpp
+// src/hotspot/share/gc/g1/g1BarrierSet.inline.hpp（JDK 25 摘录）
+template <class T>
+inline void G1BarrierSet::enqueue(T* dst) {
+  G1SATBMarkQueueSet& queue_set = G1BarrierSet::satb_mark_queue_set();
+  if (!queue_set.is_active()) return;
+
+  T heap_oop = RawAccess<MO_RELAXED>::oop_load(dst);
+  if (!CompressedOops::is_null(heap_oop)) {
+    SATBMarkQueue& queue = G1ThreadLocalData::satb_mark_queue(Thread::current());
+    queue_set.enqueue_known_active(queue, CompressedOops::decode_not_null(heap_oop));
+  }
+}
+
+template <DecoratorSet decorators, typename T>
+inline void G1BarrierSet::write_ref_field_pre(T* field) {
+  if (HasDecorator<decorators, IS_DEST_UNINITIALIZED>::value ||
+      HasDecorator<decorators, AS_NO_KEEPALIVE>::value) {
+    return;
+  }
+  enqueue(field);
+}
+```
+
+要点：
+
+- **队列不活跃时零成本返回**：只有并发标记进行中（`satb_mark_queue_set().is_active()` 为 true）才会读取旧值并入队。
+- **只记录旧值**：写前屏障读的是字段被覆盖前的值；对象在快照中若可达，即使 mutator 随后删掉引用，标记线程仍会从 SATB 队列把它补标回来。
+- **线程本地队列**：每个 Java 线程拥有 `SATBMarkQueue`；队列满或线程退出时提交为 completed buffer，由并发标记线程消费。
+- **入队阈值**：`G1SATBBufferEnqueueingThresholdPercent` 默认 60；线程提交前先对本地 buffer 做过滤，若保留比例超过阈值就尽快入队，避免 buffer 堆满。
+
+### Post Barrier: Card Marking
+
+写后屏障负责记录“哪个位置产生了新引用”。JDK 25 的 `G1BarrierSet::write_ref_field_post` 如下：
+
+```cpp
+// src/hotspot/share/gc/g1/g1BarrierSet.inline.hpp（JDK 25 摘录）
+template <DecoratorSet decorators, typename T>
+inline void G1BarrierSet::write_ref_field_post(T* field) {
+  volatile CardValue* byte = _card_table->byte_for(field);
+  if (*byte != G1CardTable::g1_young_card_val()) {
+    // Take a slow path for cards in old
+    write_ref_field_post_slow(byte);
+  }
+}
+```
+
+```cpp
+// src/hotspot/share/gc/g1/g1BarrierSet.cpp（JDK 25 摘录）
+void G1BarrierSet::write_ref_field_post_slow(volatile CardValue* byte) {
+  // In the slow path, we know a card is not young
+  assert(*byte != G1CardTable::g1_young_card_val(), "slow path invoked without filtering");
+  OrderAccess::storeload();
+  if (*byte != G1CardTable::dirty_card_val()) {
+    *byte = G1CardTable::dirty_card_val();
+    Thread* thr = Thread::current();
+    G1DirtyCardQueue& queue = G1ThreadLocalData::dirty_card_queue(thr);
+    G1BarrierSet::dirty_card_queue_set().enqueue(queue, byte);
+  }
+}
+```
+
+要点：
+
+- **Young card 快速过滤**：年轻代 Region 的 card 初始带有特殊值 `g1_young_card_val`；指向年轻代的引用写入通常发生在新生代对象内部，写后屏障只读一次 card byte 即可跳过慢路径。
+- **非 young 卡**：先 `storeload`，若 card 尚未 dirty，则置为 dirty，并把 card 地址入队到线程本地 `G1DirtyCardQueue`。线程本地队列满时批量交给 `G1DirtyCardQueueSet`（DCQS）。
+- **只找“位置”不马上扫描**：写后屏障不做对象遍历；真正的跨 Region 引用提取由并发精炼线程完成，见 [RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)。
+- **写后屏障必须跟随 store**：`G1BarrierSet::card_mark_must_follow_store()` 返回 true，编译器在生成代码时必须保证 card 更新不会早于引用写入（否则并发标记/精炼可能看到不一致）。
+- **Refinement 时间预算**：`G1RSetUpdatingPauseTimePercent` 默认 10，表示停顿内用于 RSet 更新的时间预算占 `MaxGCPauseMillis` 的比例；它反过来影响 DCQS 的 `_pending_cards_target` 与精炼线程数量。
+
+### Card Table Basics
+
+HotSpot 的卡表是一个按堆地址索引的字节数组：
+
+- **Card 大小**：512 字节（`CardTable::card_shift` 为 9），每张卡对应 1 个 `CardValue` 字节；卡表自身占堆大约 1/512 ≈ 0.2% 的内存。
+- **Young card 值**：G1 在分配年轻代 Region 时把对应卡初始化为 young card 值；写后屏障据此过滤年轻代内部引用，避免为“新对象写新对象”这种不需要记录的情况入队。
+- **Dirty card**：非 young 卡的引用写入才需要记录到 DCQS；如果一个已经 dirty 的卡再次被写，写后屏障直接返回，不重复入队。
+- **`UseCondCardMark`**：默认 false。它让共享的 C1/C2 card-table 屏障先读卡值再决定是否写 dirty，减少多线程同时写同一缓存行的伪共享；代价是每次写后屏障多一次读取和分支。JDK 25 的 G1 C2 屏障路径并不读取该选项，G1 的写后慢路径本身已经先检查 `dirty`，所以在 G1 上不要指望它带来明显收益；其他使用共享卡表屏障的收集器/代码路径才会受它影响。
+
+> [!NOTE]
+> 旧资料里常把 G1 的 card 写成 128 字节或 32 words（早期论文/原型参数）。HotSpot 当前实现按 512 字节卡工作；读老文章时不要把 128B 当作现代 JVM 默认值。
+
+## BarrierSet Composition in JDK 25
+
+G1 的屏障集合类是 `G1BarrierSet`，它继承 `CardTableBarrierSet`，在 JDK 25 中直接持有两个队列集合：
+
+```cpp
+// src/hotspot/share/gc/g1/g1BarrierSet.hpp（JDK 25 摘录）
+class G1BarrierSet: public CardTableBarrierSet {
+  BufferNode::Allocator _satb_mark_queue_buffer_allocator;
+  BufferNode::Allocator _dirty_card_queue_buffer_allocator;
+  G1SATBMarkQueueSet _satb_mark_queue_set;
+  G1DirtyCardQueueSet _dirty_card_queue_set;
+};
+```
+
+| 组件 | 作用 | 关键参数 / 入口 |
+| :--- | :--- | :--- |
+| `G1SATBMarkQueueSet` | 管理线程本地 `SATBMarkQueue` 与已完成 buffer | `G1SATBBufferEnqueueingThresholdPercent=60` |
+| `G1DirtyCardQueueSet` | 管理线程本地 `G1DirtyCardQueue` 与已完成 buffer | `G1UpdateBufferSize=256`、`G1RSetUpdatingPauseTimePercent=10` |
+| `G1CardTable` | 堆地址到 card byte 的映射，保存 young / dirty 状态 | 512 字节卡；`byte_for(field)` |
+| `G1ConcurrentRefine` | 消费 DCQS，并发精炼为 RSet | `G1ConcRefinementThreads`（默认 ergonomics = `ParallelGCThreads`） |
+
+旧类名 `G1SATBCardTableModRefBS` 在 JDK 25 中已经不存在；读 8/11 时代的资料时，把它对应到 `G1BarrierSet` + `G1SATBMarkQueueSet` 即可。
+
+## Region Pinning (JEP 423)
+
+**Release**: JDK 22 | **Status**: Delivered
 
 ### 问题背景
 
-JNI 规范定义了 `GetPrimitiveArrayCritical` / `ReleasePrimitiveArrayCritical` 等函数对——`Get...Critical` 返回 Java 对象数组的直接指针，调用方在 `Release...Critical` 之前"持有"这个指针。这期间如果 GC 把这个数组对象搬走，C 代码持有的指针就会悬空。
+JNI 规范定义了 `GetPrimitiveArrayCritical` / `ReleasePrimitiveArrayCritical` 等函数对：`Get...Critical` 返回 Java 数组元素的直接指针，调用方在 `Release...Critical` 之前持有该指针。这期间如果 GC 把数组对象搬走，C 代码持有的指针就会悬空。
 
-pre-JDK-22 的 G1 对此的解决方案是 **在所有 JNI critical 区域期间禁止 GC**：任何触发 GC 的 mutator 线程必须等所有 critical 区域结束才能开始暂停。实际生产中这个方案的问题在于：
+JDK 22 之前，G1 的解决方案是**在所有 JNI critical 区域期间禁止 GC**：任何触发 GC 的线程必须等所有 critical 区域结束才能开始暂停。生产中这会导致：
 
-- critical 区域阻塞的时间可能很短（微秒级），但 **mutator 线程触发 GC 的时机不可预测**——如果恰好在那几十微秒内，就必须等
-- 高并发场景下多个 JNI critical 区域重叠，可能导致 GC 暂停被延迟数分钟，甚至触发 OOM
-
-社区反馈包括 JIRA 因这个问题导致的 [线程饥饿 OOM](https://bugs.openjdk.org/browse/JDK-8192647) 和 [Jira 官方博客](https://confluence.atlassian.com/jirakb/jira-running-out-of-memory-due-to-gc-allocation-race-condition-957122851.html)。
+- 触发 GC 的时机不可预测，恰好撞上 critical 区域就要等待；
+- 高并发下多个 critical 区域重叠，可能把 GC 暂停拖延很久，极端情况触发 OOM。
 
 ### 实现方案
 
-G1 自诞生以来就有一种隐含的"pinning"机制——humongous regions 和某些 liveness 过高的 region 不会被 evacuation。JEP 423 把这个机制扩展到任意 region：
+JEP 423 为 G1 引入 Region Pinning，使 JNI critical 持有数组时不再禁用整个 GC，而是只保留对应 Region：
 
-1. **per-region critical object counter**：每个 HeapRegion 维护一个 `_critical_objects_count`。`GetPrimitiveArrayCritical` 成功后给所在 region **+1**，`ReleasePrimitiveArrayCritical` **-1**。
+1. **计数放在线程本地**：JNI 调用 `Universe::heap()->pin_object(thread, a())`，G1 的实现只是增加当前线程的 `G1RegionPinCache` 中对应 Region 的计数，不立即写全局原子变量。
+2. **写回 Region**：GC 前（`G1PreEvacuateCollectionSetBatchTask`）或线程退出时，缓存被 flush 到 `G1HeapRegion::_pinned_object_count`；`has_pinned_objects()` 即 `pinned_count() > 0`。
+3. **年轻代 / Mixed GC**：pinned Region 不做整体转移，但允许部分可搬对象迁出；被 pin 的 `typeArray` 或无法搬出的对象走 Evacuation Failure 路径，`forward-to-self` 留在原址，Region 被标记为 evacuation failed / pinned，暂停后把存活对象留给后续 GC 处理（必要时晋升到 Old 或进入 retained 集合）。
+4. **Full GC**：pinned Region 不参与压缩（`has_pinned_objects()` 的 Region 被跳过）。
 
-2. **pin 语义**：`count > 0` 的 region 被视为 **pinned**——GC pause 中会跳过它们。
-
-3. **YGC 中的 pinned region 处理**：YGC 中的 pinned young region **不会被 evacuation**，而是当作 evacuation failure 处理——就地晋升到 old gen（promoted），下次 Mixed GC 时再尝试回收。
-
-4. **Full GC 中的 pinned region 处理**：Full GC 中的 pinned region **不会被 compact**。
+真实字段与 `pin_object` 实现：
 
 ```cpp
-// src/hotspot/share/gc/g1/heapRegion.hpp
-class HeapRegion : public G1ContiguousSpace {
-  // JEP 423 新增：critical object 计数
-  uint  _critical_objects_count;
-  
-  void inc_critical_objects_count() { _critical_objects_count++; }
-  void dec_critical_objects_count() { _critical_objects_count--; }
-  bool is_pinned() const { return _critical_objects_count > 0 || humongous(); }
+// src/hotspot/share/gc/g1/g1HeapRegion.hpp（JDK 25 摘录）
+class G1HeapRegion : public CHeapObj<mtGC> {
+  // Number of objects in this region that are currently pinned.
+  volatile size_t _pinned_object_count;
+  // ...
+  inline void add_pinned_object_count(size_t value);
+  size_t pinned_count() const { return Atomic::load(&_pinned_object_count); }
+  bool has_pinned_objects() const { return pinned_count() > 0; }
 };
+```
 
-// JNI 入口处调用
-oop JNIFastGetPrimitiveArrayCritical(JNIEnv* env, jarray array, jboolean* isCopy) {
-  oop o = ...;
-  HeapRegion* hr = heap_region_containing(o);
-  hr->inc_critical_objects_count();  // pin
-  return array_oop_to_array(o);
+```cpp
+// src/hotspot/share/gc/g1/g1CollectedHeap.inline.hpp（JDK 25 摘录）
+inline void G1CollectedHeap::pin_object(JavaThread* thread, oop obj) {
+  assert(obj != nullptr, "obj must not be null");
+  assert(!is_stw_gc_active(), "must not pin objects during a GC pause");
+  assert(obj->is_typeArray(), "must be typeArray");
+
+  uint obj_region_idx = heap_region_containing(obj)->hrm_index();
+  G1ThreadLocalData::pin_count_cache(thread).inc_count(obj_region_idx);
 }
 ```
 
@@ -49,146 +178,85 @@ oop JNIFastGetPrimitiveArrayCritical(JNIEnv* env, jarray array, jboolean* isCopy
 
 | 维度 | 说明 |
 | :--- | :--- |
-| GC 不再被禁用 | mutator 线程永远不会因 JNI critical 区域而等 GC |
-| 可 pin region 粒度 | 只能 pin region，不能 pin 单个对象——一个 region 中只要有一个 critical object，整个 region 都不会被 evacuation |
-| young region pinned 后果 | 立即晋升 old gen，可能增加 old gen 占用（但这是临时的，下次 Mixed GC 会处理） |
-| 理论风险 | 极端情况下大量 region 同时被 pin，GC 可用空间急剧减少 |
+| GC 不再被禁用 | Mutator 不会因为存在 JNI critical 区域而一直等 GC |
+| 粒度是 Region | pinned `typeArray` 不能被复制，失败后留在原 Region；同 Region 其他可搬对象仍可复制。若该 Region 无法清空，则整 Region 进入 retained 候选并推迟回收 |
+| 占用成本 | 被 pin 的年轻 Region 无法在 Young GC 释放，可能把对象提前推入 Old 层，增加老年代压力 |
+| 极端风险 | 大量 Region 同时被长期 pin 时，可用转移空间急剧减少，可能触发晋升/转移失败甚至 Full GC |
+| 语义边界 | JDK 25 只允许 pin `typeArray`（JNI critical 的数组）；普通 Java 对象不能通过该机制固定 |
 
-OpenJDK 假设 JNI critical 区域会继续被"短时间、少量使用"——这是 JNI 对它们的设计初衷。Shenandoah GC 也有类似 pinning 机制且运行良好，G1 直接复用了这一假设。
+## Late Barrier Expansion (JEP 475)
 
-### 与其他收集器的对比
+**Release**: JDK 24 | **Status**: Delivered | **Component**: hotspot / compiler
 
-| 收集器 | JNI critical 处理 |
-| :--- | :--- |
-| Serial / Parallel | 单线程 STW，无 pinning 概念 |
-| CMS | 也禁用 GC |
-| **G1 (pre-JEP 423)** | **禁用 GC**（与 CMS 同） |
-| **G1 (JEP 423+)** | **region pinning** |
-| ZGC | 有类似 pinning 机制 |
-| Shenandoah | region pinning（G1 JEP 423 前就已实现） |
+### 问题：C2 过早展开屏障
 
-## Late Barrier Expansion ([JEP 475](https://openjdk.org/jeps/475))
+C2 的旧流程在 IR / 指令选择阶段就把 G1 写屏障展开成具体指令：
 
-**Release**: 24 | **Status**: Delivered | **Component**: hotspot / compiler
-
-### 问题：C2 的早屏障扩展带来的编译开销
-
-JIT 编译管道（以 C2 为例）通常按以下阶段展开：
-
-```
+```text
 bytecode → IR → 指令选择 → 寄存器分配 → 代码生成
-               ↑  ← 旧模型：G1 写屏障在这里就展开成具体指令
+               ↑ 旧模型：G1 写屏障在这里就展开成具体指令
 ```
 
-pre-JEP 475 的 G1 写屏障扩展发生在 **IR 阶段**——编译器还没有决定使用哪些寄存器、哪些指令序列。这导致：
+此时编译器还不知道寄存器分配结果，屏障需要预留额外寄存器，阻碍寄存器分配与指令选择；同时屏障的逻辑被硬编码在 C2 的多个平台代码中，编译时间和维护成本都偏高。
 
-1. 屏障展开时需要预估额外的寄存器需求，可能导致编译器做出次优的寄存器分配决策
-2. 屏障的指令序列在不了解平台细节的情况下生成，某些优化（如延迟分支、指令融合）无法应用
-3. HotSpot 开发者如果不深入理解 C2 的 IR 形式，很难改动屏障逻辑
+### 解决方案：推迟到寄存器分配之后
 
-性能影响：初步测试显示 C2 编译时间因此增加了 **~10–20%**，特别是对屏障密集的代码（如大型缓存、序列化）。
+JEP 475 把 G1 写屏障展开拆成“解析期打标记 → 输出阶段做 late barrier analysis → 代码生成期发 stub”：
 
-### 解决方案：在代码生成阶段插入屏障指令
+1. **解析期只打标记**：`G1BarrierSetC2::get_store_barrier()` 给访问节点设置 `G1C2BarrierPre | G1C2BarrierPost` 位，不展开具体指令。
+2. **late barrier analysis**：`PhaseOutput` 在调度/分束之后调用 `BarrierSetC2::late_barrier_analysis()`；G1 的 `G1BarrierSetC2::late_barrier_analysis()` 调用 `compute_liveness_at_stubs()` 与 `analyze_dominating_barriers()`，基于此时已经完成的寄存器分配与指令信息决定哪些屏障可以省略。
+3. **生成 stub 机器码**：平台的 `.ad` 规则创建 `G1PreBarrierStubC2` / `G1PostBarrierStubC2`，记录触发节点、入口/续点 Label 与保留寄存器；`PhaseOutput` 收尾时调用 `G1BarrierSetC2::emit_stubs(CodeBuffer&)`，由 `G1BarrierSetAssembler::generate_c2_pre_barrier_stub()` / `generate_c2_post_barrier_stub()` 生成机器码。
 
-JEP 475 把 G1 写屏障的展开推迟到 **指令选择 + 寄存器分配之后、代码生成之前**——此时编译器已经决定了具体使用哪些寄存器和指令序列：
+核心数据结构 `BarrierStubC2`（`gc/shared/c2/barrierSetC2.hpp`）保存触发它的 `MachNode`、`entry` / `continuation` Label 与 `RegMask preserve`。收益包括：
 
+- C2 编译时间下降（官方基准中的改善随引用写密度变化）；
+- 屏障可按寄存器分配结果生成更紧凑的指令序列，并基于支配关系省略冗余屏障；
+- 把“屏障语义”和“平台代码生成”解耦，便于后续屏障优化。
+
+## JEP 522 and the Path After JDK 25
+
+**JEP 522** 的正式标题是 **“G1 GC: Improve Throughput by Reducing Synchronization”**，已在 **JDK 26** 交付（不是 JDK 27）。它的核心不是改变 SATB，而是给**卡表**引入第二张表：
+
+- **现状（JDK 25 及之前）**：只有一张卡表。写屏障把 card 标脏并 enqueue 到 DCQS，并发精炼线程再从 DCQS 取脏 card；为了避免与 mutator 的并发更新冲突，精炼线程和写屏障之间需要同步，写屏障注入代码也更复杂。
+- **JEP 522 后（JDK 26）**：应用线程的写屏障无同步地更新当前卡表；优化线程（refinement）在另一张空卡表上工作。当 G1 判断继续扫描当前卡表会超过停顿目标时，原子交换两张表：应用线程继续写空的表，精炼线程处理已经满的表，无需同步。
+- **与 JEP 475 的关系**：JEP 475 改变“屏障在哪里展开”（编译器管道阶段）；JEP 522 改变“屏障更新什么结构”（双卡表 + 去同步）。
+
+在 **JDK 25 基线**上，G1 仍是**单卡表 + DCQS 生产者-消费者模式**，写前 SATB + 写后 card mark；JEP 522 属于基线之后的演进方向，不应把它的行为写进 JDK 25 的源码分析或启动参数。
+
+## Tuning and Observability
+
+```bash
+# 观察 RSet 精炼、DCQS 与卡表相关统计（诊断级别）
+-Xlog:gc+remset=trace,gc+refine=trace
+
+# 周期性打印 RSet 汇总（需要 UnlockDiagnosticVMOptions）
+-XX:+UnlockDiagnosticVMOptions -XX:G1SummarizeRSetStatsPeriod=5
+
+# 查看并发精炼线程数、SATB buffer 与卡表相关 flag 最终值
+java -XX:+PrintFlagsFinal -version | grep -E 'G1ConcRefinement|G1RSetUpdating|G1SATBBuffer|UseCondCardMark|G1UpdateBufferSize'
+
+# 排查 JNI critical 导致的 Region pin（日志会打印 pinned 统计）
+-Xlog:gc+phases=debug
 ```
-bytecode → IR → 指令选择 → 寄存器分配 → 代码生成
-                                        ↑  ← 新模型：屏障在这里插入具体机器指令
-```
 
-具体实现上，JEP 475 在 C2 的代码生成器（`CodeGenerator`）中为 G1 加了平台特定的 barrier 插入点：
+调优建议：
 
-```cpp
-// src/hotspot/share/opto/codeGenerator.cpp（简化）
-void CodeGenerator::generate_memory_access(MachNode* node) {
-  // 1. 正常生成 store 指令
-  emit_store(node);
-  
-  // 2. 检查这个 store 是否需要屏障
-  if (node->needs_g1_barrier()) {
-    // 3. 在 store 指令之后，直接插入平台特定的屏障代码
-    //    此时已知哪些寄存器被占用，可以做最优的指令选择
-    emit_g1_barrier(node);
-  }
-}
-```
+1. **不要为了省 RSet 开销而盲目调低 `G1ConcRefinementThreads`**：精炼跟不上时，脏 card 会积压到 GC 暂停内同步处理，直接拉长停顿。先看 `gc+phases` 中 `MergeRS`、`ScanHR` 与 `gc+refine` 的线程活跃度。
+2. **`G1RSetUpdatingPauseTimePercent` 默认 10**：如果日志显示每次暂停在 RSet 更新上花费明显超过预算，且并发精炼线程被 CPU 饿死，可以适度调高该比例或增加精炼线程；但根本解法通常是增加 CPU 配额或降低跨 Region 引用写入速率。
+3. **`UseCondCardMark` 不是 G1 调优项**：JDK 25 中它由共享的 `CardTableBarrierSetC1/C2` 读取，而 G1 使用自己的 `G1BarrierSetC2` 路径；G1 的写后慢路径本身已先检查 dirty，因此不要指望该 flag 改变 G1 性能。
+4. **JNI critical 区域应尽量短**：JEP 423 让 GC 不必等待 critical 区域，但 pin 住的 Region 仍会推迟回收；长期持有 critical 指针的 native 代码会以另一种形式放大 GC 成本。
 
-### 收益
-
-| 收益 | 细节 |
-| :--- | :--- |
-| C2 编译时间降低 | **~10–20%**（取决于应用中引用写操作的密度） |
-| 屏障指令更高效 | 可利用寄存器分配信息做最优指令选择，在 x64 上平均减少 30% 指令数 |
-| 屏障实现简化 | 把 G1 屏障的"是什么"（逻辑）和"怎么生成"（机器码）解耦 |
-
-### 与 JEP 522 的关系
-
-JEP 475 和 JEP 522 是**互补关系**：
-
-- JEP 475（JDK 24）改变的是**屏障在哪里展开**（编译器管道的阶段）
-- JEP 522（JDK 26）改变的是**屏障本身做什么**（双卡表取代单卡表 + DCQS）
-
-两者叠加后，G1 写屏障在 JDK 27 中的最终形态是：**极简逻辑（~12 指令的标脏 + 过滤）** + **最优机器码生成（寄存器分配后插入）**，达到了"小而快"的极致。
-
-## Barrier
-
-分代式垃圾回收器需要跟踪从老年代到年轻代的引用，这样才能在不检查老年代中每个对象的情况下回收年轻代。
-潜在包含指向较新对象指针的位置集合通常称为*记忆集*（remembered set）。
-在每次存储操作时，系统必须确保如果该存储创建了从较老对象到较新对象的引用，则将更新的位置添加到记忆集中。
-此机制通常称为*写屏障*（write barrier）或*存储检查*（store check）。
-
-对于某些存储操作，编译器可以静态确定不需要存储检查，例如存储整数时（假设整数以立即数实现，而不是实际的堆分配对象）。
-但在一般情况下，每次存储操作都必须执行存储检查。
-由于在非函数式语言中存储操作相当频繁，高效的写屏障实现至关重要。
-这里描述的写屏障实现将 mutator 中的写屏障开销降低到每次被检查的存储操作仅额外两条指令。
-
-### Card Marking
-
-我们的新写屏障实现基于 Wilson 的 card marking 方案。
-在此方案中，堆被划分为大小为 $2^k$ words 的 card（通常 k = 5..7），每个 card 在独立的位向量中有一个关联的位。
-存储检查只需标记与正在更新的位置对应的位。
-垃圾回收时，收集器扫描位向量，每当发现标记的位时，就检查堆中对应 card 内的所有指针。
-
-不幸的是，刚才描述的 card marking 可能相当慢。
-由于必须将位插入位向量，因此需要从内存中读取对应的字，更新后写回。
-此外，位操作通常需要 RISC 处理器上的多条指令。
-Chambers 和 Ungar 通过使用字节代替位来标记 card，改进了 Wilson 的方案。
-也就是说，堆中每个 card 关联一个字节；标记 card 只需向对应字节存储一个特殊值（例如零）。
-虽然此方案使用了八倍的内存，但空间开销通常仍然很小；例如，card 大小为 32 words = 128 bytes 时，字节映射的空间不到堆大小的 1%。
-
-字节标记方案的最大优点是其速度。
-存储检查在实际存储之外仅需 3 条 SPARC 指令。
-
-### Write Barrier
-
-我们的新写屏障通过放宽 card marking 方案维护的不变量，改进了标准的 card marking。
-标准 card marking 维护的不变量是
-
-> 位或字节 i 被标记 <--> card i 可能包含从老年代到年轻代的指针
-
-我们方案的放宽不变量是
-
-> 位或字节 i 被标记 <--> card i..i+l 可能包含从老年代到年轻代的指针，其中 l 是一个小常量（当前实现中为 1）
-
-本质上，l 给存储检查在选择标记哪个字节时提供了一些灵活性——被标记的字节可能距离"正确"字节最多 l 个字节（向较低地址方向）。
-放宽的不变量使我们可以省略计算更新字的确切地址：只要更新字的偏移量（即它与对象开头的距离）小于 $l*2^k$，
-我们就可以标记对象地址对应的字节，而不是更新字段对应的字节。
-因此，常见情况下的存储检查仅需两条指令。
-
-扫描 card 时，垃圾回收器只需确保 card 中的最后一个对象被完整扫描，即使它只有一部分属于该 card。
-换句话说，收集器继续扫描 card 最后一个字之后的内容，直到遇到下一个对象头。
-但对于非常大的对象，此方案可能导致较高的扫描成本，因为扫描量不再受固定最大灵活性限制，而仅受最后一个对象的大小限制。
-幸运的是，通过对数组的存储标记确切的 card，可以缓解此问题；这样，如果 card 中开始的最后一个对象是数组，收集器就不需要继续扫描到下一个 card。
 ## Links
 
-- [G1 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/G1.md)
-- [G1 Concurrent Marking（写屏障驱动的 SATB）](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md)
-- [G1 RSet（双卡表 Refinement）](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
+- [G1 枢纽页](/docs/CS/Java/JDK/JVM/GC/G1.md)
+- [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
+- [G1 Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md)
+- [G1 Evacuation](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)
 - [CardTable](/docs/CS/Java/JDK/JVM/GC/CardTable.md)
 
 ## References
 
-- [JEP 423: Region Pinning for G1](https://openjdk.org/jeps/423)
-- [JEP 475: Late Barrier Expansion for G1](https://openjdk.org/jeps/475)
-- [JEP 522: Dual Card Table for G1](https://openjdk.org/jeps/522)
+1. [JEP 423: Region Pinning for G1](https://openjdk.org/jeps/423)
+2. [JEP 475: Late Barrier Expansion for G1](https://openjdk.org/jeps/475)
+3. [JEP 522: G1 GC: Improve Throughput by Reducing Synchronization](https://openjdk.org/jeps/522)
+4. [OpenJDK G1 源码（JDK 25）](https://github.com/openjdk/jdk/tree/jdk-25-ga/src/hotspot/share/gc/g1)

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="565" viewBox="0 0 940 565" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>JAXP API 地图：SAX / DOM / StAX / XSLT / XPath / Schema 六个入口共用工厂发现与安全配置</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="125" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">JAXP API 地图：SAX / DOM / StAX / XSLT / XPath / Schema 六个入口共用工厂发现与安全配置</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">java.xml 模块 — 默认实体限制生效，但 FEATURE_SECURE_PROCESSING 默认 false、ACCESS_EXTERNAL_* 默认 all</text>
+  <rect x="30" y="72" width="280" height="150" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="92.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">解析：SAX / DOM</text>
+  <text x="170.0" y="109.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">SAXParserFactory → SAXParser（推事件）</text>
+  <text x="170.0" y="124.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">DocumentBuilderFactory → Document（树）</text>
+  <text x="170.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">大文件用 SAX；随机访问用 DOM</text>
+  <rect x="330" y="72" width="280" height="150" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="92.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">解析：StAX</text>
+  <text x="470.0" y="109.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">XMLInputFactory → XMLStreamReader</text>
+  <text x="470.0" y="124.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">拉事件：调用方 next() 控节奏</text>
+  <text x="470.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">XMLEventReader / StreamFilter</text>
+  <rect x="630" y="72" width="280" height="150" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="770.0" y="92.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">转换与查询</text>
+  <text x="770.0" y="109.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">TransformerFactory → Templates/Transformer</text>
+  <text x="770.0" y="124.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">XPathFactory → XPath / XPathExpression</text>
+  <text x="770.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">SchemaFactory → Schema → Validator</text>
+  <line x1="310" y1="147" x2="328" y2="147" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="610" y1="147" x2="628" y2="147" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="245" width="430" height="150" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="265.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Factory 与线程模型</text>
+  <text x="245.0" y="282.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">newInstance()：系统属性 → ServiceLoader → JDK Xerces/Xalan</text>
+  <text x="245.0" y="297.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Factory / Parser / Transformer / Validator / XPath 非线程安全</text>
+  <text x="245.0" y="312.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Templates、Schema 可共享；newTransformer/newValidator 按线程创建</text>
+  <text x="245.0" y="327.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">工厂放局部变量或 ThreadLocal，不要 static 共享</text>
+  <rect x="480" y="245" width="430" height="150" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="265.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">XXE 加固（不可信 XML）</text>
+  <text x="695.0" y="282.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">FEATURE_SECURE_PROCESSING=true</text>
+  <text x="695.0" y="297.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">disallow-doctype-decl=true（最彻底）</text>
+  <text x="695.0" y="312.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">external-general/parameter-entities=false</text>
+  <text x="695.0" y="327.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">load-external-dtd=false · XIncludeAware=false</text>
+  <text x="695.0" y="342.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">ACCESS_EXTERNAL_DTD / SCHEMA / STYLESHEET = &quot;&quot;</text>
+  <rect x="30" y="418" width="880" height="120" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="438.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">JDK 25 默认限制（conf/jaxp.properties，设为 0 才关闭）</text>
+  <text x="470.0" y="455.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">entityExpansionLimit=2500 · totalEntitySizeLimit=100000 · maxGeneralEntitySizeLimit=100000</text>
+  <text x="470.0" y="470.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">maxParameterEntitySizeLimit=15000 · entityReplacementLimit=100000 · elementAttributeLimit=200</text>
+  <text x="470.0" y="485.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">maxElementDepth=100 · maxXMLNameLimit=1000 · maxOccurLimit=5000</text>
+  <text x="470.0" y="500.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">XPath：exprGrpLimit=10 · exprOpLimit=100 · totalOpLimit=10000；jdk.xml.enableExtensionFunctions=false</text>
+</svg>

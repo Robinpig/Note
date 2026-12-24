@@ -21,7 +21,7 @@
 
 ## Java 11 (2018, LTS)
 
-- **标准 HTTP Client**（JEP 321，`java.net.http`）：支持 HTTP/1.1、HTTP/2、WebSocket，替代 `HttpURLConnection`。
+- **标准 HTTP Client**（JEP 321，`java.net.http`）：支持 HTTP/1.1、HTTP/2、WebSocket，替代 `HttpURLConnection`，机制与默认值见 [HttpClient](/docs/CS/Java/JDK/Basic/HttpClient.md)。
 - **Java Flight Recorder 开源**（JEP 328）：低开销事件型性能剖析。
 - **ZGC 实验性引入**（JEP 333）、**TLS 1.3**（JEP 332）、**Epsilon 无操作 GC**（JEP 318）。
 - 移除 Java EE 与 CORBA 模块（JEP 320）；`var` 可用于 lambda 参数（JEP 323）；单文件源码直接启动（JEP 330）。
@@ -68,7 +68,7 @@ public record Demo(String username, String password) {}
 
 ## Java 18 (2022)
 
-UTF-8 成为默认字符集（JEP 400）；简易 Web 服务器（JEP 408）；Javadoc 代码片段（JEP 413）；**用 Method Handles 重实现 Core Reflection**（JEP 416，呼应 [Reflection](/docs/CS/Java/JDK/Basic/Reflection.md)）；弃用 Finalization（JEP 421）。
+UTF-8 成为默认字符集（JEP 400，编码属性与 `native.encoding` 边界见 [CharsetI18n](/docs/CS/Java/JDK/Basic/CharsetI18n.md)）；简易 Web 服务器（JEP 408）；Javadoc 代码片段（JEP 413）；**用 Method Handles 重实现 Core Reflection**（JEP 416，呼应 [Reflection](/docs/CS/Java/JDK/Basic/Reflection.md)）；弃用 Finalization（JEP 421）。
 
 ## Java 19 (2022)
 
@@ -86,9 +86,9 @@ UTF-8 成为默认字符集（JEP 400）；简易 Web 服务器（JEP 408）；J
 
 ## Java 22 (2024)
 
-- **FFM API 终版**（JEP 454）：安全调用 native 函数与访问堆外内存，是 [JNI](/docs/CS/Java/JDK/Basic/JNI.md) 的现代替代，经 `Linker`/`MemorySegment`/`Arena` 暴露。
+- **FFM API 终版**（JEP 454）：安全调用 native 函数与访问堆外内存，是 [JNI](/docs/CS/Java/JDK/Basic/JNI.md) 的现代替代，经 `Linker`/`MemorySegment`/`Arena` 暴露，完整机制见 [FFM](/docs/CS/Java/JDK/Basic/FFM.md)。
 - **未命名变量与模式终版**（JEP 456，`_` 占位）、**G1 Region Pinning**（JEP 423，缓解 JNI 临界区 GC 停顿）、多文件源码启动（JEP 458）。
-- **Class-File API 预览**（JEP 457，与 [ASM](/docs/CS/Java/JDK/ASM.md) 同领域）、**Stream Gatherers 预览**（JEP 461）、Scoped Values / Structured Concurrency 第二轮预览。
+- **Class-File API 预览**（JEP 457，与 [ASM](/docs/CS/Java/JDK/ASM.md) 同领域，后续在 [ClassFileAPI](/docs/CS/Java/JDK/ClassFileAPI.md) 展开）、**Stream Gatherers 预览**（JEP 461）、Scoped Values / Structured Concurrency 第二轮预览。
 
 ## Java 23 (2024)
 
@@ -100,7 +100,7 @@ UTF-8 成为默认字符集（JEP 400）；简易 Web 服务器（JEP 408）；J
 
 - **永久禁用 Security Manager**（JEP 486，自 JDK 17 弃用后彻底移除）。
 - **使用 `Unsafe` 内存访问方法时发出警告**（JEP 498）：配合 `--sun-misc-unsafe-memory-access`，推动迁移到 VarHandle / MemorySegment。
-- **`jnativescan` 工具**（JEP 472，限制 JNI 使用）；**Class-File API 终版**（JEP 484）、**Stream Gatherers 终版**（JEP 485）。
+- **`jnativescan` 工具**（JEP 472，限制 JNI 使用）；**Class-File API 终版**（JEP 484，见 [ClassFileAPI](/docs/CS/Java/JDK/ClassFileAPI.md)）、**Stream Gatherers 终版**（JEP 485）。
 - **紧凑对象头实验性**（JEP 450，对象头缩至 64 位，呼应 [Object](/docs/CS/Java/JDK/Basic/Object.md) 头布局）；**分代 Shenandoah 实验性**（JEP 404）；**虚拟线程同步不再 pinning**（JEP 491，见 [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)）；AOT 类加载与链接（JEP 483）。
 
 ## Java 25 (2025, LTS)
@@ -108,11 +108,12 @@ UTF-8 成为默认字符集（JEP 400）；简易 Web 服务器（JEP 408）；J
 - **Scoped Values 终版**（JEP 506）：线程内与子线程间共享不可变数据，替代 ThreadLocal，详见 [ScopedValues](/docs/CS/Java/JDK/Concurrency/ScopedValues.md)。
 - **Structured Concurrency 第五轮预览**（JEP 505）：将相关任务组视为单一工作单元，详见 [StructuredTaskScope](/docs/CS/Java/JDK/Concurrency/StructuredTaskScope.md)。
 - **模块导入声明终版**（JEP 511）、**紧凑源文件与实例主方法终版**（JEP 512）、**灵活构造器体终版**（JEP 513）。
-- **稳定值预览**（JEP 502）、**紧凑对象头终版**（JEP 519）、**分代 Shenandoah 终版**（JEP 521）、**移除 32 位 x86 端口**（JEP 503）；PEM 编码与 KDF API 交付（JEP 470 / 510）；Vector API 第十轮孵化（JEP 508）。
+- **稳定值预览**（JEP 502）、**紧凑对象头终版**（JEP 519）、**分代 Shenandoah 终版**（JEP 521）、**移除 32 位 x86 端口**（JEP 503）；PEM 编码（JEP 470，预览）与 KDF API（JEP 510）；Vector API 第十轮孵化（JEP 508）。
 
 ## Links
 
 - [JDK](/docs/CS/Java/JDK/JDK.md)
+- [ModernLanguage](/docs/CS/Java/JDK/Basic/ModernLanguage.md) — record / sealed / 模式匹配的机制页
 - [OpenJDK JEP Index](https://openjdk.org/jeps/0)
 
 ## References

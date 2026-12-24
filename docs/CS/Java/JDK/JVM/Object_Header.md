@@ -2,9 +2,9 @@
 
 HotSpot 里每一个 Java 对象在堆上都以一段固定的**对象头**开头，后面跟着实例字段，末尾再按对齐要求补
 padding。对象头不是一个 C++ 结构体字段意义上的东西，而是被 `oopDesc` 覆写的堆内存前几个字：64 位虚
-拟机上，它过去由 8 字节的 `markWord` 加上 4 字节的 `narrowKlass` 组成，共 12 字节，再补齐到对象对齐粒
-度；从 JDK 24 引入、JDK 27 默认开启的**紧凑对象头**开始，klass 引用被塞进 `markWord` 的高位，整个头
-压缩成一个 8 字节的机器字。
+拟机上，默认布局是 8 字节的 `markWord` 加上 4 字节的 `narrowKlass`，共 12 字节，再补齐到对象对齐粒
+度；JDK 24 引入、JDK 25 转为产品的**紧凑对象头**（`-XX:+UseCompactObjectHeaders`，JDK 25 默认关闭）
+把 klass 引用塞进 `markWord` 的高位，整个头压缩成一个 8 字节的机器字。
 
 对象头要同时承担四件事：告诉 GC 对象的年龄与转发状态、告诉虚拟机锁的持有情况、缓存 `hashCode()` 的
 identity hash、以及指向描述该对象类型的 `Klass`。这几件事挤在一个字里，所以每一位都被反复复用与重新
@@ -25,15 +25,17 @@ identity hash、以及指向描述该对象类型的 `Klass`。这几件事挤�
 
 > [!NOTE]
 >
-> 本篇基线为 **JDK 27**，以本机 `jdk-27-ga` 全量 HotSpot 源码为准。三个最容易写错的版本变化：
+> 本篇基线为 **JDK 25 LTS**（`jdk-25.0.5-ga`）。三个最容易写错的版本口径：
 >
-> - **紧凑对象头**：`UseCompactObjectHeaders` 在 JDK 27 已**默认为 true**（仅 64 位平台），履历为
->   JEP 450（24 引入，实验）→ JEP 519（25 转正）→ JEP 534（27 默认）。旧资料里"64 位对象头 = markWord +
->   narrowKlass 共 12 字节 / 补齐 16 字节"的说法在默认配置下已过时。
-> - **偏向锁**：`UseBiasedLocking` 在 JDK 27 源码里**已彻底删除**，`runtime/arguments.cpp` 的 obsolete
+> - **紧凑对象头**：`UseCompactObjectHeaders` 在 JDK 25 是**产品特性但默认为 false**，需显式
+>   `-XX:+UseCompactObjectHeaders` 开启（仅 64 位平台），履历为 JEP 450（24 实验）→ JEP 519（25 产品）。
+>   默认配置下对象头仍是 markWord + narrowKlass 共 12 字节 / 补齐到 16 字节；JDK 27 的 JEP 534 才把它
+>   改为默认开启。
+> - **偏向锁**：JDK 25 源码里 `UseBiasedLocking` **已彻底删除**，`runtime/arguments.cpp` 的 obsolete
 >   表中已查不到该条目；不要再按 JDK 15 之前的"默认开启偏向锁"来理解对象头的 `lock` 位。
-> - **`UseCompressedClassPointers`**：JDK 25 deprecated、**JDK 27 obsolete**（`arguments.cpp:544`），它不再
->   是可用开关，"关掉它省内存"的老建议在 JDK 27 上是无效 flag。
+> - **`UseCompressedClassPointers`**：JDK 25 中仍是默认 `true` 的可用开关，但已标为 deprecated
+>   （deprecated=25、obsolete=26），并可能随 `UseCompactObjectHeaders` 联动；JDK 27 已 obsolete。
+>   "关掉它省内存"的建议在 25 上会收到弃用告警，不应作为新设计的前提。
 >
 > 详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
@@ -45,8 +47,8 @@ identity hash、以及指向描述该对象类型的 `Klass`。这几件事挤�
 
 | 布局 | 触发条件 | 对象头字节 | 构成 |
 | :-- | :-- | :-- | :-- |
-| 宽头 wide header | 32 位平台，或 64 位上 `UseCompactObjectHeaders=false` | `sizeof(markWord) + sizeof(narrowKlass)` = 8 + 4 = 12 字节，随字段一起按对齐补到 16 字节 | `markWord` 一个字 + `narrowKlass` 半个字（可能再带 4 字节 klass gap） |
-| 紧凑头 compact header | 64 位平台且 `UseCompactObjectHeaders=true`（JDK 27 默认） | `sizeof(markWord)` = 8 字节 | 单个 `markWord`，klass 引用藏进高位 |
+| 宽头 wide header | 32 位平台，或 64 位上 `UseCompactObjectHeaders=false`（JDK 25 默认） | `sizeof(markWord) + sizeof(narrowKlass)` = 8 + 4 = 12 字节，随字段一起按对齐补到 16 字节 | `markWord` 一个字 + `narrowKlass` 半个字（可能再带 4 字节 klass gap） |
+| 紧凑头 compact header | 64 位平台且 `UseCompactObjectHeaders=true`（需显式开启；JDK 27 才默认） | `sizeof(markWord)` = 8 字节 | 单个 `markWord`，klass 引用藏进高位 |
 
 `oopDesc` 的两个成员恰好对应这两种布局：
 
@@ -91,21 +93,17 @@ class oopDesc {
 位在前，`lock:2` 永远在 bit 0-1）：
 
 ```c++
-// The markWord describes the header of an object.
-//
-// Bit-format of an object header (most significant first, big endian layout below):
-//
 //  32 bits:
 //  --------
-//             hash:25              age:4  self-fwd:1  lock:2
+//             hash:25 ------------>| age:4  self-fwd:1  lock:2 (normal object)
 //
-//  64 bits (without compact headers):
-//  ----------------------------------
-//  unused:22  hash:31  valhalla:4  age:4  self-fwd:1  lock:2
+//  64 bits:
+//  --------
+//  unused:22 hash:31 -->| unused_gap:4  age:4  self-fwd:1  lock:2 (normal object)
 //
 //  64 bits (with compact headers):
 //  -------------------------------
-//  klass:22   hash:31  valhalla:4  age:4  self-fwd:1  lock:2
+//  klass:22  hash:31 -->| unused_gap:4  age:4  self-fwd:1  lock:2 (normal object)
 ```
 
 ### Field Widths and Shifts
@@ -113,12 +111,12 @@ class oopDesc {
 各字段的位宽常量（`oops/markWord.hpp`）：
 
 ```c++
+  static const int age_bits                       = 4;
   static const int lock_bits                      = 2;
   static const int self_fwd_bits                  = 1;
-  static const int age_bits                       = 4;
-  static const int valhalla_reserved_bits         = LP64_ONLY(4) NOT_LP64(0);
-  static const int max_hash_bits                  = BitsPerWord - age_bits - lock_bits - self_fwd_bits - valhalla_reserved_bits;
+  static const int max_hash_bits                  = BitsPerWord - age_bits - lock_bits - self_fwd_bits;
   static const int hash_bits                      = max_hash_bits > 31 ? 31 : max_hash_bits;
+  static const int unused_gap_bits                = LP64_ONLY(4) NOT_LP64(0); // Reserved for Valhalla.
 ```
 
 | 字段 | 位宽 | shift | 32 位 | 64 位宽头 | 64 位紧凑头 | 含义 |
@@ -126,12 +124,12 @@ class oopDesc {
 | `lock` | 2 | 0 | bit 0-1 | bit 0-1 | bit 0-1 | 锁状态 / GC 转发标记，见状态机 |
 | `self-fwd` | 1 | 2 | bit 2 | bit 2 | bit 2 | 某些 GC 的原地转发标志 |
 | `age` | 4 | 3 | bit 3-6 | bit 3-6 | bit 3-6 | 分代年龄，`max_age = 15` |
-| `valhalla` | 4（LP64）/ 0（32 位） | 7 | 无 | bit 7-10 | bit 7-10 | 为 Valhalla 值类型预留 |
+| `unused_gap` | 4（LP64）/ 0（32 位） | 7 | 无 | bit 7-10 | bit 7-10 | 注释标明为 Valhalla 预留 |
 | `hash` | 25 / 31 | 11（LP64）| bit 7-31 | bit 11-41 | bit 11-41 | identity hash |
 | `unused` / `klass` | 22 | 42 | — | `unused:22` 高位空闲 | `klass:22` 复用高位 | 紧凑头时装 narrowKlass |
 
-`hash_bits` 由 `BitsPerWord − age − lock − self-fwd − valhalla` 推出：64 位下 = 64 − 4 − 2 − 1 − 4 = 53，被
-`max_hash_bits > 31 ? 31 : max_hash_bits` 截到 **31**；32 位下 `valhalla_reserved_bits=0`，= 32 − 4 − 2 − 1
+`hash_bits` 由 `BitsPerWord − age − lock − self-fwd − unused_gap` 推出：64 位下 = 64 − 4 − 2 − 1 − 4 = 53，被
+`max_hash_bits > 31 ? 31 : max_hash_bits` 截到 **31**；32 位下 `unused_gap_bits=0`，= 32 − 4 − 2 − 1
 = 25。这解释了注释里 "largest value is 31 bits" 与 32 位布局的 `hash:25`。
 
 `klass_shift` 仅在紧凑头下有意义，等于 `hash_shift + hash_bits` = 11 + 31 = **42**，所以 klass 占 bit 42-63
@@ -160,7 +158,7 @@ bit 2 就能保证转发指针被正确判为"未自转发"，否则 `encode_poi
   markWord incr_age()      const { return age() == max_age ? markWord(_value) : set_age(age() + 1); }
 ```
 
-晋升阈值 `MaxTenuringThreshold` 的合法区间被这个 4 位字段直接钉死（`gc/shared/gc_globals.hpp:488`），
+晋升阈值 `MaxTenuringThreshold` 的合法区间被这个 4 位字段直接钉死（`gc/shared/gc_globals.hpp`），
 `range` 上界正是 `markWord::max_age + 1`（默认 15）：
 
 ```c++
@@ -170,7 +168,7 @@ bit 2 就能保证转发指针被正确判为"未自转发"，否则 `encode_poi
           constraint(MaxTenuringThresholdConstraintFunc,AfterErgo)          \
 ```
 
-`gc/shared/ageTable.cpp:92` 还断言 `MaxTenuringThreshold should be 0 or markWord::max_age + 1`。**结论**：
+`gc/shared/ageTable.cpp` 还断言 `MaxTenuringThreshold should be 0 or markWord::max_age + 1`。**结论**：
 4 位 `age` 字段是 `MaxTenuringThreshold` 不能超过 15（16 作为"直接晋升、不再计数"的哨兵值）的根因，这不是
 可调参数而是位宽约束。
 
@@ -179,11 +177,12 @@ bit 2 就能保证转发指针被正确判为"未自转发"，否则 `encode_poi
 `lock:2` 这两位既描述锁状态，也被 GC 借用来标记对象是否已被 mark / 转发。文件头注释给出全部编码：
 
 ```c++
+//    [ptr             | 00]  locked             ptr points to real header on stack (stack-locking in use)
 //    [header          | 00]  locked             locked regular object header (fast-locking in use)
 //    [header          | 01]  unlocked           regular object header
+//    [ptr             | 10]  monitor            inflated lock (header is swapped out, UseObjectMonitorTable == false)
 //    [header          | 10]  monitor            inflated lock (UseObjectMonitorTable == true)
-//    [ptr             | 10]  monitor            inflated lock (UseObjectMonitorTable == false, header is swapped out)
-//    [ptr             | 11]  marked             used to mark an object (header is swapped out)
+//    [ptr             | 11]  marked             used to mark an object
 ```
 
 对应常量：`locked_value = 0`、`unlocked_value = 1`、`monitor_value = 2`、`marked_value = 3`。
@@ -210,18 +209,24 @@ bit 2 就能保证转发指针被正确判为"未自转发"，否则 `encode_poi
   }
 ```
 
-栈上的轻量级锁记录 `BasicLock` 在 JDK 27 里已不持有 "displaced header" 字段，而是缓存膨胀后使用的
-`ObjectMonitor*`（`runtime/basicLock.hpp`）：
+栈上的轻量级锁记录 `BasicLock` 在 JDK 25 用一个 `volatile uintptr_t _metadata` 按 `LockingMode` 复用
+三种语义（默认 `LockingMode=LM_LIGHTWEIGHT`；`LM_LEGACY` 下它是 squeezed displaced header，`LM_LIGHTWEIGHT`
+下它是 `ObjectMonitor*` 缓存，`runtime/basicLock.hpp`）：
 
 ```c++
 class BasicLock {
- private:
+  // * For LM_MONITOR
+  // Unused.
+  // * For LM_LEGACY
+  // This is either the actual displaced header from a locked object, or
+  // a sentinel zero value indicating a recursive stack-lock.
+  // * For LM_LIGHTWEIGHT
   // Used as a cache of the ObjectMonitor* used when locking. Must either
   // be nullptr or the ObjectMonitor* used when locking.
-  ObjectMonitor* volatile _monitor;
+  volatile uintptr_t _metadata;
 ```
 
-`runtime/basicLock.cpp` 的 `move_to()` 注释保留了"this 轻量锁膨胀"的语义：displaced header 原本
+`runtime/basicLock.cpp` 的 `move_to()` 保留"this 轻量锁膨胀"的语义：displaced header 原本
 unlocked/neutral，OSR 时把 `BasicLock` 从解释器帧搬到编译帧，靠 inflated fast-path 避免每次都真膨胀。
 完整 fast_lock / inflated fast-path 汇编属 `synchronized` 范畴，见
 [synchronized](/docs/CS/Java/JDK/Concurrency/synchronized.md)。`ObjectMonitor::_metadata`（`runtime/objectMonitor.hpp`）
@@ -246,9 +251,8 @@ GC 标记-复制阶段借用同一批低位：`set_marked()` 把 lock 位置为 
 
 > [!WARNING]
 >
-> JDK 27 源码里 `UseBiasedLocking` **已不存在**：在 `runtime/arguments.cpp` 的 deprecated / obsolete 表中
-> `grep -rn UseBiasedLocking` **零命中**（`grep -rn BiasedLocking share/runtime/` 只匹配到无关的
-> register coloring / JFR 里的 "biased" 字样）。因此 `lock:2` 状态机里**没有 biased 这一档**——旧资料的
+> JDK 25 源码里 `UseBiasedLocking` **已不存在**：在 `runtime/arguments.cpp` 的 deprecated / obsolete 表中
+> `grep -rn UseBiasedLocking` **零命中**。因此 `lock:2` 状态机里**没有 biased 这一档**——旧资料的
 > `[threadId | epoch | 1 | 01]` 偏向布局、"偏向 → 轻量 → 重量"三段式在本版都不成立。今天只剩
 > `01 unlocked → 00 fast-locked → 10 monitor`，膨胀直接进重量级监视器。历史：偏向锁在 JDK 15
 > deprecated 并默认禁用（JEP 374），JDK 18 obsolete（JDK-8256425），此后从源码彻底删除。
@@ -294,13 +298,13 @@ not enforced"**——非 AOT 情况下让 base 保持 null、把堆尽量塞进�
   }
 ```
 
-`AOTCompatibleOopCompression` 是 `runtime/globals.hpp:127` 的 **DIAGNOSTIC** flag（默认 false）：一旦为真就
+`AOTCompatibleOopCompression` 是 `runtime/globals.hpp` 的 **DIAGNOSTIC** flag（默认 false）：一旦为真就
 强制走 HeapBasedNarrowOop（`initialize()` 两处判断都带 `|| AOTCompatibleOopCompression`），让 AOT 代码不受
 运行时堆落点影响。这也反证常规路径下堆 base 不必再对齐到 32GB。
 
 ### ObjectAlignmentInBytes and Compressible Heap Limit
 
-可压缩堆上界 `OopEncodingHeapMax` 直接由对象对齐粒度算出（`runtime/arguments.cpp:1432-1436`）：
+可压缩堆上界 `OopEncodingHeapMax` 直接由对象对齐粒度算出（`runtime/arguments.cpp`）：
 
 ```c++
   LogMinObjAlignmentInBytes  = exact_log2(ObjectAlignmentInBytes);
@@ -316,28 +320,29 @@ not enforced"**——非 AOT 情况下让 base 保持 null、把堆尽量塞进�
 | 8（默认） | 3 | 2^32 × 8 = 2^35 = **32 GiB** | 32 位偏移 × 每 8 字节一格 |
 | 16 | 4 | 2^32 × 16 = 2^36 = **64 GiB** | 同上，格子翻倍 |
 
-`runtime/globals.hpp:134` 声明 `ObjectAlignmentInBytes` 默认 8、`range(8, 256)`。对齐从 8 提到 16，可压缩堆
+`runtime/globals.hpp` 声明 `ObjectAlignmentInBytes` 默认 8、`range(8, 256)`。对齐从 8 提到 16，可压缩堆
 上限从 32 GiB 翻到 64 GiB，代价是所有对象占用更多 padding。**这就是压缩指针 32GB 天花板的来源**：
 不是拍脑袋的数字，而是 `2^32` 个对齐格子的自然结果。
 
-## Compact Object Headers JEP 534
+## Compact Object Headers (JEP 450 / JEP 519)
 
 紧凑对象头把 `narrowKlass`（22 位）塞进 `markWord` 高位（bit 42-63），使 64 位对象头从"markWord +
 narrowKlass = 12/16 字节"缩到单字 8 字节。三个真实代价都不体现在 flag 名里。
 
-### Enabled by Default
+### Opt-in in JDK 25
 
-`runtime/globals.hpp:131` 把它定为默认 true（仅 64 位），32 位下 `const bool … = false`：
+`runtime/globals.hpp` 把它定为默认 **false**（仅 64 位可开，32 位下 `const bool … = false`）；JDK 25 需要用
+`-XX:+UseCompactObjectHeaders` 显式开启，JDK 27 才由 JEP 534 改为默认 true：
 
 ```c++
-  product(bool, UseCompactObjectHeaders, true,                              \
+  product(bool, UseCompactObjectHeaders, false,                             \
           "Use compact 64-bit object headers in 64-bit VM")                 \
 ```
 
 ### Cost One Heap Size Ceiling and Auto-Disable
 
 Full GC 的转发指针复用对象头低位，紧凑头下 klass 占了高位，可转发的位数只剩 `NumLowBitsNarrow − Shift`
-（`gc/shared/fullGCForwarding.hpp:45`）：
+（`gc/shared/fullGCForwarding.hpp`）：
 
 ```c++
   static const int NumLowBitsNarrow = LP64_ONLY(markWord::klass_shift) NOT_LP64(0 /*unused*/);
@@ -347,7 +352,7 @@ Full GC 的转发指针复用对象头低位，紧凑头下 klass 占了高位�
 推导：`NumLowBitsNarrow = markWord::klass_shift = 42`、`Shift = 2 + 0 = 2`，可用转发位 = `42 − 2 = 40`，堆
 上限 = `right_n_bits(40) × HeapWordSize` = `(2^40 − 1) × 8 字节` ≈ **2^43 字节 = 8 TiB（8192 GiB）**。头文件
 注释也点明 "we have 40 bits to encode forwarding pointers. This is enough to address 8TB of heap"。超过这个
-上限时不报错，而是 warning 加**运行时自动关闭紧凑头**（`gc/shared/fullGCForwarding.cpp:32-45`）：
+上限时不报错，而是 warning 加**运行时自动关闭紧凑头**（`gc/shared/fullGCForwarding.cpp`）：
 
 ```c++
 void FullGCForwarding::initialize_flags(size_t max_heap_size) {
@@ -367,17 +372,32 @@ void FullGCForwarding::initialize_flags(size_t max_heap_size) {
 
 ### Cost Two Incompatibility with UseObjectMonitorTable
 
-`Arguments::set_compact_headers_flags()`（`runtime/arguments.cpp:3462-3465`）强制打开 OM 表——紧凑头里没有
-多余空间放 `ObjectMonitor*`，重量级锁必须依赖独立 OM 表：
+`Arguments::set_compact_headers_flags()`（`runtime/arguments.cpp`）在显式开启紧凑头时强制打开 OM 表——紧凑头里没有
+多余空间放 `ObjectMonitor*`，重量级锁必须依赖独立 OM 表；同时要求 `UseCompressedClassPointers=true` 与
+`LockingMode=LM_LIGHTWEIGHT`：
 
 ```c++
 void Arguments::set_compact_headers_flags() {
 #ifdef _LP64
+  if (UseCompactObjectHeaders && FLAG_IS_CMDLINE(UseCompressedClassPointers) && !UseCompressedClassPointers) {
+    warning("Compact object headers require compressed class pointers. Disabling compact object headers.");
+    FLAG_SET_DEFAULT(UseCompactObjectHeaders, false);
+  }
   if (UseCompactObjectHeaders && !UseObjectMonitorTable) {
-    if (FLAG_IS_CMDLINE(UseObjectMonitorTable)) {
-      warning("-UseObjectMonitorTable is incompatible with +UseCompactObjectHeaders; ignoring -UseObjectMonitorTable");
+    // If UseCompactObjectHeaders is on the command line, turn on UseObjectMonitorTable.
+    if (FLAG_IS_CMDLINE(UseCompactObjectHeaders)) {
+      FLAG_SET_DEFAULT(UseObjectMonitorTable, true);
+    } else if (FLAG_IS_CMDLINE(UseObjectMonitorTable)) {
+      FLAG_SET_DEFAULT(UseCompactObjectHeaders, false);
+    } else {
+      FLAG_SET_DEFAULT(UseObjectMonitorTable, true);
     }
-    FLAG_SET_DEFAULT(UseObjectMonitorTable, true);
+  }
+  if (UseCompactObjectHeaders && LockingMode != LM_LIGHTWEIGHT) {
+    FLAG_SET_DEFAULT(LockingMode, LM_LIGHTWEIGHT);
+  }
+  if (UseCompactObjectHeaders && !UseCompressedClassPointers) {
+    FLAG_SET_DEFAULT(UseCompressedClassPointers, true);
   }
 #endif
 }
@@ -400,25 +420,25 @@ bit 42-63 后，整个字刚好 64 位用满，`hash` 与 `klass` 谁都不能�
   }
 ```
 
-klass 的初值由 `Klass::_prototype_header` 决定——每个 klass 有一个"原型头"（`oops/klass.hpp:159`，
+klass 的初值由 `Klass::_prototype_header` 决定——每个 klass 有一个"原型头"（`oops/klass.hpp`，
 `prototype_header()` / `set_prototype_header()`），新对象分配时从它拷入 markWord。紧凑头要求所有 klass 的
 prototype header 已把 narrowKlass 编进高位；一旦头被 identity hash 或转发指针占用，就得靠
 `must_be_preserved()` 保护原头，否则 GC 无法回收 klass 位。**identity hash 计算会破坏紧凑头下的转发编码，
-是它最大的隐性代价**，也是 JEP 534 强调"对 hash 敏感的应用需实测"的原因。
+是它最大的隐性代价**，也是 JEP 519 强调"对 hash 敏感的应用需实测"的原因。
 
 > [!WARNING]
 >
-> `UseCompressedClassPointers` 在 JDK 25 deprecated、**JDK 27 已 obsolete**（`runtime/arguments.cpp:544`，
-> obsolete 表条目 `deprecated=25, obsolete=27`）：
+> `UseCompressedClassPointers` 在 JDK 25 默认仍为 `true`，但已 deprecated，并已列入后续版本的 obsolete
+> 计划（`runtime/arguments.cpp` 的 deprecated/obsolete 表条目 `deprecated=25, obsolete=26`）：
 >
 > ```c++
 > #ifdef _LP64
->   { "UseCompressedClassPointers",   JDK_Version::jdk(25),  JDK_Version::jdk(27), JDK_Version::undefined() },
+>   { "UseCompressedClassPointers",   JDK_Version::jdk(25),  JDK_Version::jdk(26), JDK_Version::undefined() },
 > #endif
 > ```
 >
-> 旧资料里"关掉 `-UseCompressedClassPointers` 能省内存 / 换宽 klass 指针"的说法在 JDK 27 上是**无效
-> flag**（用了会直接被拒），不要再据此设计对象头内存模型。
+> 旧资料里"关掉 `-UseCompressedClassPointers` 能省内存 / 换宽 klass 指针"在 JDK 25 上会触发 deprecated
+> 告警，在 JDK 26 及以后会成为无效 flag（用了会直接被拒）；新设计不要依赖关闭它。
 
 ## narrowKlass Encoding
 
@@ -469,9 +489,9 @@ Encoding Range 包含），细节见 [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace
 
 ## References
 
-- [JEP 534: Compact Object Headers by Default](https://openjdk.org/jeps/534)
 - [JEP 519: Compact Object Headers](https://openjdk.org/jeps/519)
 - [JEP 450: Compact Object Headers (Experimental)](https://openjdk.org/jeps/450)
+- [JDK 25: Compact Object Headers](https://openjdk.org/projects/jdk/25/)
 - [JEP 374: Deprecate and Disable Biased Locking](https://openjdk.org/jeps/374)
 - [JEP 142: Reduce Cache Contention on Specified Fields](https://openjdk.org/jeps/142)
 - [JDK-8256425 Obsolete Biased Locking in JDK 18](https://bugs.openjdk.org/browse/JDK-8256425)

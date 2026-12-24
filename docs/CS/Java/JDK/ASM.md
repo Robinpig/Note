@@ -62,7 +62,7 @@ ASM 是 **Java Agent 字节码增强**的实现底座，与 [Agent](/docs/CS/Jav
 
 1. JVM 启动（`-javaagent`）或运行时（Attach API + `agentmain`）加载 Agent；
 2. Agent 注册 `ClassFileTransformer`，在类加载/重定义时拿到原始字节；
-3. 用 ASM（或 Byte Buddy 等封装）解析、改写、重新汇编字节；
+3. 用 ASM（或 Byte Buddy 等封装）解析、改写、重新汇编字节；JDK 24 起也可用内置的 [Class-File API](/docs/CS/Java/JDK/ClassFileAPI.md)，不依赖第三方库且随 JDK 版本同步；
 4. 把结果交回 JVM——`premain` 路径由类加载器直接采用，`agentmain` 路径通过 `Instrumentation.redefineClasses`/`retransformClasses` 落地。
 
 理解 **class 文件结构**与**栈式指令集**是用好 ASM 的前提；ASM 操作的就是 [JVM](/docs/CS/Java/JDK/JVM/JVM.md) 规定的 `.class` 格式（u4 魔数 `CAFEBABE`、常量池、字段/方法表、Code 属性中的字节码指令）。AsmTools 则提供 `jasm`/`jcoder` 把类文件当作文本来生产/反汇编，常用于构造「非法但故意为之」的类验证 JVM 健壮性。
@@ -73,6 +73,7 @@ ASM 是 **Java Agent 字节码增强**的实现底座，与 [Agent](/docs/CS/Jav
 - [JDK](/docs/CS/Java/JDK/JDK.md)
 - [Agent](/docs/CS/Java/JDK/Agent.md) — 字节码增强的加载入口（生命周期/打包）
 - [Instrumentation](/docs/CS/Java/JDK/Basic/Instrumentation.md) — 运行时改写 API（redefine/retransform）
+- [Class-File API](/docs/CS/Java/JDK/ClassFileAPI.md) — JDK 内置的 class 解析/生成/变换替代
 - [AspectJ](/docs/CS/Java/AspectJ.md)
 
 ## References

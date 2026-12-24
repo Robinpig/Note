@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="585" viewBox="0 0 940 585" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 全景：一组 Region、四类回收动作、一个并发周期</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 全景：一组 Region、四类回收动作、一个并发周期</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">JDK 25 基线：以 Region 为回收粒度，Young / Mixed 靠 Evacuation，Full GC 兜底</text>
+  <rect x="30" y="68" width="880" height="68" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="90" font-size="9.2" fill="#1f2a3a" text-anchor="start" font-weight="600">堆 = 一组等大 Region（GrainBytes 1~32MB，2 的幂；默认按堆大小启发式）</text>
+  <rect x="44" y="98" width="99" height="30" rx="5" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="93.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Eden</text>
+  <rect x="151" y="98" width="99" height="30" rx="5" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Eden</text>
+  <rect x="258" y="98" width="99" height="30" rx="5" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="307.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Survivor</text>
+  <rect x="365" y="98" width="99" height="30" rx="5" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="414.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Old</text>
+  <rect x="472" y="98" width="99" height="30" rx="5" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="521.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Old</text>
+  <rect x="579" y="98" width="99" height="30" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="628.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Free</text>
+  <rect x="686" y="98" width="99" height="30" rx="5" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="735.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">StartsHum</text>
+  <rect x="793" y="98" width="99" height="30" rx="5" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="842.5" y="118.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">ContinuesHum</text>
+  <text x="46" y="148" font-size="8.3" fill="#495057" text-anchor="start" font-weight="normal">G1HeapRegion 类型：Free / Eden / Survivor / Old / StartsHumongous / ContinuesHumongous；Free 是物理预留，committed map 记录 active / inactive。</text>
+  <rect x="30" y="168" width="430" height="162" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="188.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① Young GC：每次暂停的基础盘</text>
+  <rect x="46" y="196" width="188" height="88" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="216.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">CSet = Eden + Survivor</text>
+  <text x="140.0" y="233.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">Eden 全部加入 CSet</text>
+  <text x="140.0" y="248.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">存活对象复制到 Survivor 或 Old</text>
+  <text x="140.0" y="263.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">年龄达 MaxTenuringThreshold 晋升</text>
+  <rect x="246" y="196" width="198" height="88" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="345.0" y="216.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">目标空间与协调</text>
+  <text x="345.0" y="233.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">per-thread PLAB 快速分配</text>
+  <text x="345.0" y="248.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">PLAB 不足 → slow path</text>
+  <text x="345.0" y="263.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">失败 → forward-to-self 记录</text>
+  <text x="46" y="310" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">Young GC 内同时回收全部 Eden；Old 引用靠各 Region 的 RSet 找，不扫整个老年代。</text>
+  <rect x="480" y="168" width="430" height="162" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="188.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② Concurrent Start → 并发周期 → Mixed</text>
+  <rect x="496" y="196" width="184" height="88" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="588.0" y="216.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Concurrent Start 暂停</text>
+  <text x="588.0" y="233.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">记录 TAMS、激活 SATB</text>
+  <text x="588.0" y="248.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">唤醒 G1ConcurrentMarkThread</text>
+  <text x="588.0" y="263.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">开始 Root Region Scan</text>
+  <rect x="692" y="196" width="202" height="88" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="793.0" y="216.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Remark → Cleanup → Mixed</text>
+  <text x="793.0" y="233.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">更新 liveness、建 Old 候选</text>
+  <text x="793.0" y="248.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">按效率排序、waste 剪枝</text>
+  <text x="793.0" y="263.0" font-size="8.1" fill="#1f2a3a" text-anchor="middle">Prepare Mixed → 多轮 Mixed</text>
+  <text x="496" y="310" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">Mixed GC 仍走 Evacuation，只是 CSet 追加 Old 候选；候选耗尽回到 Young-only 并重新判断 IHOP。</text>
+  <line x1="460" y1="250" x2="478" y2="250" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="478" y1="285" x2="460" y2="285" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="350" width="285" height="125" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="172.5" y="370.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Barrier：写前 + 写后</text>
+  <text x="172.5" y="387.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">write_ref_field_pre：旧值入 SATB 队列</text>
+  <text x="172.5" y="402.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">write_ref_field_post：512B 卡标脏</text>
+  <text x="172.5" y="417.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">JEP 475：Late Barrier Expansion</text>
+  <text x="172.5" y="432.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">Region pin：JEP 423 线程本地 PinCache</text>
+  <rect x="327" y="350" width="286" height="125" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="370.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">RSet：谁指向我</text>
+  <text x="470.0" y="387.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">每个 Region 一份 G1HeapRegionRemSet</text>
+  <text x="470.0" y="402.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">CardSet：InlinePtr → Array → Howl → Full</text>
+  <text x="470.0" y="417.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">DCQS → 并发 Refine 线程</text>
+  <text x="470.0" y="432.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">候选组内 Region 共享 CardSet</text>
+  <rect x="625" y="350" width="285" height="125" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="767.5" y="370.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Evacuation：复制与兜底</text>
+  <text x="767.5" y="387.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">G1ParCopyClosure → PLAB 复制</text>
+  <text x="767.5" y="402.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">CAS forward_to_atomic 安装转发</text>
+  <text x="767.5" y="417.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">pinned typeArray → 失败路径保留</text>
+  <text x="767.5" y="432.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">to-space exhausted → Full GC</text>
+  <rect x="30" y="490" width="880" height="78" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="510.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ Full GC（Mark-Compact）：整堆 STW，并行标记 + 按存活率选择性压缩</text>
+  <rect x="46" y="518" width="400" height="44" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="538.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">分配失败：普通 Full → maximal Full</text>
+  <text x="246.0" y="555.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">先非 maximal；仍失败再清软引用 + 全压缩</text>
+  <rect x="462" y="518" width="430" height="44" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="677.0" y="538.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">其他触发：Evacuation failure / System.gc / Metadata</text>
+  <text x="677.0" y="555.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">普通模式仅压缩 live ≤ 95% 的 Region（MarkSweepDeadRatio=5）</text>
+</svg>

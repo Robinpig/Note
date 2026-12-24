@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="612" viewBox="0 0 940 612" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Java 语言地图：语法本体 → 标准库 → 运行时 → 生态</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Java 语言地图：语法本体 → 标准库 → 运行时 → 生态</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">每块标的是入口页；各入口页内部承担完整导航，本页不重抄</text>
+  <rect x="30" y="68" width="880" height="76" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="90.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">语言本体 · Basic</text>
+  <text x="470.0" y="107.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">类型与对象模型：primitive / reference · Object / String / enum / record / sealed</text>
+  <text x="470.0" y="123.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">泛型擦除 · Lambda 与 Stream · 异常体系 · 注解与反射 · 模块 JPMS · 序列化</text>
+  <text x="470.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">边界：VarHandle / MethodHandles · Unsafe · JNI · FFM · 字节码增强 ASM → Agent</text>
+  <line x1="170" y1="146" x2="170" y2="168" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="470" y1="146" x2="470" y2="168" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="770" y1="146" x2="770" y2="168" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="170" width="280" height="86" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">集合框架 · Collection</text>
+  <text x="170.0" y="209.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Iterable / Iterator / Spliterator</text>
+  <text x="170.0" y="225.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">List · Set · Queue · Map</text>
+  <text x="170.0" y="241.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">JDK 21 Sequenced* · fail-fast</text>
+  <rect x="330" y="170" width="280" height="86" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">并发 · Concurrency</text>
+  <text x="470.0" y="209.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Thread · JMM · volatile / synchronized</text>
+  <text x="470.0" y="225.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">AQS · 锁 · 线程池 · CompletableFuture</text>
+  <text x="470.0" y="241.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Loom：虚拟线程 · ScopedValue</text>
+  <rect x="630" y="170" width="280" height="86" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="770.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">I/O · IO</text>
+  <text x="770.0" y="209.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">BIO java.io · NIO java.nio</text>
+  <text x="770.0" y="225.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Selector → epoll · Direct Buffer</text>
+  <text x="770.0" y="241.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">AIO / NIO.2 · io_uring（第三方）</text>
+  <line x1="170" y1="256" x2="170" y2="284" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="470" y1="256" x2="470" y2="284" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="770" y1="256" x2="770" y2="284" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="286" width="430" height="88" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="308.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">运行时：JDK 枢纽 → JVM / GC</text>
+  <text x="245.0" y="325.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">class 文件 → 加载 → 运行时数据区 → 解释器 / C1 / C2</text>
+  <text x="245.0" y="341.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">GC：G1 默认 · ZGC · Shenandoah · Parallel · Serial · Epsilon</text>
+  <text x="245.0" y="357.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">基线 JDK 25 LTS（25.0.5 · class 69）</text>
+  <rect x="480" y="286" width="430" height="88" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="308.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">版本线 · 演进 · 横切</text>
+  <text x="695.0" y="325.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">New（逐版本 JEP）· Upgrade（迁移检查表）</text>
+  <text x="695.0" y="341.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Loom · Valhalla · Servlet 规范 · sche（定时任务）</text>
+  <text x="695.0" y="357.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Agent / Instrumentation / ASM</text>
+  <line x1="245" y1="374" x2="245" y2="400" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="695" y1="374" x2="695" y2="400" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="402" width="880" height="100" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="424.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">生态与框架：构建在标准库之上（同级 CS/Java 目录）</text>
+  <text x="470.0" y="441.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">连接池 ConnectionPool：HiKariCP · Druid · DBCP　｜　工具与诊断 Tools：JFR · Arthas · Lombok</text>
+  <text x="470.0" y="457.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">AOP AspectJ　｜　HTTP 客户端 Retrofit　｜　云原生 Quarkus　｜　测试 JUnit　｜　日志 Log4j</text>
+  <text x="470.0" y="473.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">JSON：Jackson · Gson　｜　编解码 Codec　｜　缓存：JCache · Ehcache · Guava_Cache　｜　并发 Disruptor</text>
+  <text x="470.0" y="489.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">面向对象基础 OOP</text>
+  <rect x="30" y="522" width="880" height="46" rx="8" fill="#f8fafc" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="561.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">语言规范：JLS（Java 语言规范）· JVMS（JVM 规范）· JEP / JSR　｜　实现：OpenJDK 25（HotSpot）</text>
+  <text x="32" y="592" font-size="9.4" fill="#495057">默认值、源码坐标与 LTS 支持期不在此页展开：统一看 JDK 枢纽页的 Version Baseline 与 Source Baseline。</text>
+</svg>

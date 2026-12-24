@@ -118,6 +118,7 @@ JNDI 本身是中性 API，但 `lookup` 的**参数若来自不可信输入**会
 - [Service Provider Interface](/docs/CS/Java/JDK/Basic/SPI.md)
 - [JDBC](/docs/CS/Java/JDK/Basic/JDBC.md)
 - [Module System](/docs/CS/Java/JDK/Basic/module.md)
+- [Security](/docs/CS/Java/JDK/Basic/Security.md) — SecurityManager 退场后的输入边界与 JNDI 防护
 
 ## References
 

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="585" viewBox="0 0 940 585" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 并发标记快照：单 bitmap + TAMS + 任务队列</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="306" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 并发标记快照：单 bitmap + TAMS + 任务队列</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">JDK 25 不再用 previous/next 双位图：一个 mark bitmap 记录标记，TAMS 以上新对象隐式存活</text>
+  <rect x="30" y="68" width="470" height="175" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="92" font-size="10.2" fill="#1f2a3a" text-anchor="start" font-weight="600">一个 Region 的地址空间（从 bottom 到 top）</text>
+  <rect x="50" y="104" width="430" height="48" rx="4" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <line x1="155" y1="104" x2="155" y2="152" stroke="#1e1e1e" stroke-width="1.6"/>
+  <line x1="320" y1="104" x2="320" y2="152" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="58" y="130" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">bottom</text>
+  <text x="162" y="128" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">已扫描区</text>
+  <text x="262" y="128" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">待扫描区</text>
+  <text x="342" y="128" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">top</text>
+  <rect x="50" y="160" width="32" height="26" rx="3" fill="#1f2a3a" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="83" y="160" width="32" height="26" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="116" y="160" width="32" height="26" rx="3" fill="#1f2a3a" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="149" y="160" width="32" height="26" rx="3" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="182" y="160" width="32" height="26" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="215" y="160" width="32" height="26" rx="3" fill="#1f2a3a" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="248" y="160" width="32" height="26" rx="3" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="281" y="160" width="32" height="26" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="314" y="160" width="32" height="26" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="347" y="160" width="32" height="26" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="50" y="204" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">↑ TAMS 以下：mark bitmap 位 = 1 表示存活（黑/灰）；0 为白</text>
+  <line x1="320" y1="104" x2="320" y2="188" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="4 6"/>
+  <text x="320" y="100" font-size="8.0" fill="#b33" text-anchor="middle" font-weight="normal">TAMS</text>
+  <rect x="330" y="160" width="150" height="26" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="405.0" y="180.0" font-size="8.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">TAMS 以上：新分配</text>
+  <text x="50" y="223" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">TAMS = _top_at_mark_starts[i]；TAMS 以上新对象隐式存活，无需逐个标 bitmap。</text>
+  <rect x="520" y="68" width="390" height="175" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1ConcurrentMark / G1CMTask 关键成员</text>
+  <text x="536" y="106" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● G1CMBitMap _mark_bitmap（单个位图）</text>
+  <text x="536" y="124" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● HeapWord* volatile* _top_at_mark_starts（每 Region 一项）</text>
+  <text x="536" y="142" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● _top_at_rebuild_starts：RSet rebuild / scrub 用</text>
+  <text x="536" y="160" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● G1CMMarkStack _global_mark_stack：全局灰色对象栈</text>
+  <text x="536" y="178" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● 每 worker 一个 G1CMTask：_task_queue、_finger、</text>
+  <text x="536" y="196" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">  _region_limit、_words_scanned、_refs_reached</text>
+  <text x="536" y="214" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● SATB 队列：并发阶段标记线程一起消费</text>
+  <text x="536" y="232" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">● root regions：Survivor + Concurrent Start 的候选 Region</text>
+  <rect x="30" y="262" width="430" height="140" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="282.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1CMTask::do_marking_step 主循环</text>
+  <rect x="46" y="292" width="126" height="36" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="109.0" y="312.0" font-size="7.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">drain_satb_buffers</text>
+  <line x1="173" y1="310" x2="181" y2="310" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="182" y="292" width="126" height="36" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="312.0" font-size="7.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">drain_local_queue</text>
+  <line x1="309" y1="310" x2="317" y2="310" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="318" y="292" width="126" height="36" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="312.0" font-size="7.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">drain_global_stack</text>
+  <rect x="46" y="340" width="126" height="36" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="109.0" y="360.0" font-size="7.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">process_current_region</text>
+  <line x1="173" y1="358" x2="181" y2="358" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="182" y="340" width="126" height="36" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="360.0" font-size="7.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">claim region (CAS)</text>
+  <line x1="309" y1="358" x2="317" y2="358" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="318" y="340" width="126" height="36" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381.0" y="360.0" font-size="7.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">steal / terminate</text>
+  <text x="46" y="388" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">每次 do_marking_step 由时间预算驱动：_time_target_ms 来自 G1ConcMarkStepDurationMillis=10ms（配合预测修正）。</text>
+  <rect x="480" y="262" width="430" height="140" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="282.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1ConcurrentMarkThread 阶段顺序</text>
+  <rect x="494" y="294" width="96" height="36" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="542.0" y="314.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">1 Root scan</text>
+  <rect x="596" y="294" width="96" height="36" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="644.0" y="314.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">2 Mark / preclean</text>
+  <rect x="698" y="294" width="96" height="36" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="746.0" y="314.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">3 Rebuild &amp; scrub</text>
+  <rect x="800" y="294" width="96" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="848.0" y="314.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">4 delay MMU</text>
+  <rect x="494" y="340" width="96" height="36" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="542.0" y="360.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">5 Cleanup (STW)</text>
+  <rect x="596" y="340" width="96" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="644.0" y="360.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">6 Clear CLD marks</text>
+  <rect x="698" y="340" width="96" height="36" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="746.0" y="360.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">7 Clear bitmap</text>
+  <rect x="30" y="420" width="880" height="140" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="440.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">正确性与异常路径</text>
+  <rect x="46" y="450" width="270" height="80" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="470.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">SATB 兜底</text>
+  <text x="181.0" y="487.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">写前屏障把旧引用入队</text>
+  <text x="181.0" y="502.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">并发阶段 drain_satb_buffers</text>
+  <text x="181.0" y="517.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">Remark 排空残留 partial buffer</text>
+  <rect x="330" y="450" width="270" height="80" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="465.0" y="470.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Overflow → Restart</text>
+  <text x="465.0" y="487.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">全局栈溢出 → 本轮 Remark 后重启</text>
+  <text x="465.0" y="502.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">reset_marking_for_restart</text>
+  <text x="465.0" y="517.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">或 Remark 内 _restart_for_overflow</text>
+  <rect x="614" y="450" width="280" height="80" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="754.0" y="470.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Abort / Undo cycle</text>
+  <text x="754.0" y="487.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">Full GC 或显式中止：abort_concurrent_cycle</text>
+  <text x="754.0" y="502.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">undo cycle 只清状态与 bitmap</text>
+  <text x="754.0" y="517.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">不清 Region 存活信息</text>
+  <text x="46" y="548" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">Remark（STW）：finalize_marking → 弱引用/类卸载 → G1UpdateRegionLivenessAndSelectForRebuildTask → 构建候选 → 容量调整；Cleanup（STW）排序候选并决定进入 Mixed。</text>
+</svg>

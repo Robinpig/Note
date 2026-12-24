@@ -1,6 +1,6 @@
 ## Introduction
 
-分代 Shenandoah 由 **[JEP 404](https://openjdk.org/jeps/404)**（JDK 24，实验性）引入，把 Java 堆分为 young / old 两代，利用"多数对象朝生夕死"的分代假设。截至 JDK 27，**默认仍是 `satb` 非分代模式**；分代成为默认是 JDK 28 的目标（[JEP 535](https://openjdk.org/jeps/535)，Targeted）。
+分代 Shenandoah 由 **[JEP 404](https://openjdk.org/jeps/404)**（JDK 24，实验性）引入，把 Java 堆分为 young / old 两代，利用"多数对象朝生夕死"的分代假设。在 **JDK 25 基线**上，**默认仍是 `satb` 非分代模式**（`ShenandoahGCMode` 默认 `"satb"`；分代需 `-XX:ShenandoahGCMode=generational` 显式启用，且仍为实验特性）；分代成为默认是 JDK 28 的目标（[JEP 535](https://openjdk.org/jeps/535)，Targeted）。
 
 与非分代 Shenandoah 相比，分代模式的改进目标：
 

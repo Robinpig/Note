@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 一个完整周期：STW 暂停与并发阶段如何拼起来</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="302" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 一个完整周期：STW 暂停与并发阶段如何拼起来</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">淡红 = STW 暂停；淡蓝/绿 = 并发阶段；一次并发周期从 Concurrent Start 暂停开始到 Clear Bitmap 结束</text>
+  <rect x="30" y="66" width="880" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="46" y="73" width="16" height="16" rx="2" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="68" y="86" font-size="8.8" fill="#495057" text-anchor="start" font-weight="normal">STW 暂停</text>
+  <rect x="150" y="73" width="16" height="16" rx="2" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="172" y="86" font-size="8.8" fill="#495057" text-anchor="start" font-weight="normal">并发标记/重建/清理</text>
+  <rect x="310" y="73" width="16" height="16" rx="2" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="332" y="86" font-size="8.8" fill="#495057" text-anchor="start" font-weight="normal">Mutator 运行</text>
+  <text x="46" y="60" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">默认 MaxGCPauseMillis=200，GCPauseIntervalMillis=201；Concurrent Start 暂停同时承担 Young GC</text>
+  <line x1="40" y1="190" x2="900" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="60" y="142" width="70" height="36" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="95.0" y="162.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Youngonly</text>
+  <line x1="95.0" y1="178" x2="95.0" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="160" y="142" width="112" height="36" rx="6" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="216.0" y="162.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Concurrent Start</text>
+  <line x1="216.0" y1="178" x2="216.0" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="490" y="142" width="70" height="36" rx="6" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="525.0" y="162.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Remark</text>
+  <line x1="525.0" y1="178" x2="525.0" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="610" y="142" width="70" height="36" rx="6" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="645.0" y="162.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Cleanup</text>
+  <line x1="645.0" y1="178" x2="645.0" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="730" y="142" width="104" height="36" rx="6" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="782.0" y="162.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Prepare Mixed</text>
+  <line x1="782.0" y1="178" x2="782.0" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="836" y="142" width="76" height="36" rx="6" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="874.0" y="162.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Mixed GCs</text>
+  <line x1="874.0" y1="178" x2="874.0" y2="190" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="160" y="206" width="320" height="72" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="320.0" y="226.0" font-size="9.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1ConcurrentMarkThread 并发阶段</text>
+  <text x="320.0" y="243.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">Phase 1 Root Region Scan</text>
+  <text x="320.0" y="258.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">Phase 2 Mark loop：from roots → preclean → delay → Remark</text>
+  <text x="320.0" y="273.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">Phase 3 Rebuild &amp; Scrub（RSet rebuild / scrub）</text>
+  <rect x="548" y="206" width="140" height="72" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="618.0" y="226.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Rebuild 与 Cleanup 之间</text>
+  <text x="618.0" y="243.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">parallel rebuild</text>
+  <text x="618.0" y="258.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">then delay MMU</text>
+  <text x="618.0" y="273.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">→ Cleanup STW</text>
+  <rect x="750" y="206" width="140" height="72" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="226.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">并发收尾</text>
+  <text x="820.0" y="243.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">Clear CLD marks</text>
+  <text x="820.0" y="258.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">Clear mark bitmap</text>
+  <text x="820.0" y="273.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">cycle end</text>
+  <text x="216" y="132" font-size="8.0" fill="#495057" text-anchor="middle" font-weight="normal">触发并发周期</text>
+  <text x="525" y="132" font-size="8.0" fill="#495057" text-anchor="middle" font-weight="normal">STW 兜底</text>
+  <text x="782" y="132" font-size="8.0" fill="#495057" text-anchor="middle" font-weight="normal">候选建立后</text>
+  <rect x="30" y="300" width="430" height="195" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="320.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">并发标记线程内部阶段顺序（JDK 25）</text>
+  <rect x="44" y="328" width="75" height="60" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="81.5" y="348.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">scan_root_regions</text>
+  <rect x="125" y="328" width="75" height="60" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="162.5" y="348.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">mark_loop</text>
+  <rect x="206" y="328" width="75" height="60" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="243.5" y="348.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">preclean（可选）</text>
+  <rect x="287" y="328" width="75" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="324.5" y="348.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">delay to keep MMU</text>
+  <rect x="368" y="328" width="75" height="60" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="405.5" y="348.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">remark（STW）</text>
+  <rect x="44" y="406" width="75" height="60" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="81.5" y="426.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">rebuild_and_scrub</text>
+  <rect x="125" y="406" width="75" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="162.5" y="426.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">delay to keep MMU</text>
+  <rect x="206" y="406" width="75" height="60" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="243.5" y="426.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">cleanup（STW）</text>
+  <rect x="287" y="406" width="75" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="324.5" y="426.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">clear CLD marks</text>
+  <rect x="368" y="406" width="75" height="60" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="405.5" y="426.0" font-size="6.7" fill="#1f2a3a" text-anchor="middle">clear bitmap</text>
+  <rect x="480" y="300" width="430" height="240" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="320.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">状态推进与回到 Young-only</text>
+  <rect x="496" y="328" width="190" height="68" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="591.0" y="348.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Concurrent Start</text>
+  <text x="591.0" y="365.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">本轮是 Young GC</text>
+  <text x="591.0" y="380.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">同时初始化并发标记</text>
+  <rect x="704" y="328" width="190" height="68" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="799.0" y="348.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Remark + Cleanup</text>
+  <text x="799.0" y="365.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">建候选：has_more_marking_candidates()</text>
+  <text x="799.0" y="380.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">有候选 → in_young_gc_before_mixed</text>
+  <rect x="496" y="410" width="190" height="68" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="591.0" y="430.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Prepare Mixed</text>
+  <text x="591.0" y="447.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">下一次 Young GC</text>
+  <text x="591.0" y="462.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">结束后 in_mixed_phase()</text>
+  <rect x="704" y="410" width="190" height="68" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="799.0" y="430.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Mixed GCs</text>
+  <text x="799.0" y="447.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">每轮消费候选</text>
+  <text x="799.0" y="462.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">候选耗尽 → Young-only + maybe_start_marking</text>
+  <line x1="686" y1="362" x2="702" y2="362" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="600" y1="398" x2="600" y2="408" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="686" y1="444" x2="702" y2="444" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="800" y1="480" x2="800" y2="498" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <path d="M800,498 L590,498 L590,474" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="690" y="514" font-size="7.8" fill="#495057" text-anchor="middle" font-weight="normal">候选耗尽或触发重新标记</text>
+</svg>

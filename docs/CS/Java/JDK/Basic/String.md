@@ -496,6 +496,7 @@ Enahncements:
 ## Links
 
 - [JDK basics](/docs/CS/Java/JDK/Basic/Basic.md)
+- [CharsetI18n](/docs/CS/Java/JDK/Basic/CharsetI18n.md) — 编码、Compact Strings 与 Unicode 归一化
 - [SymbolTable](/docs/CS/Java/JDK/JVM/SymbolTable.md)
 
 ## References

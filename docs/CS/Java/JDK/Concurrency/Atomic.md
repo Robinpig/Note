@@ -296,7 +296,7 @@ private static final VarHandle AA = MethodHandles.arrayElementVarHandle(int[].cl
 | 类 | JDK 25 实现 | 源码依据 |
 | --- | --- | --- |
 | `AtomicIntegerArray` / `AtomicLongArray` / `AtomicReferenceArray` | `MethodHandles.arrayElementVarHandle` | 上文 Array 一节的 `AA` VarHandle |
-| `AtomicInteger` / `AtomicReference` 等单值类 | **仍是 `jdk.internal.misc.Unsafe`** | `AtomicInteger.java:58-61` 注释：*本类原计划使用 VarHandle 实现，但存在尚未解决的循环启动依赖。* |
+| `AtomicInteger` / `AtomicReference` 等单值类 | **仍是 `jdk.internal.misc.Unsafe`** | `AtomicInteger.java` 注释：*本类原计划使用 VarHandle 实现，但存在尚未解决的循环启动依赖。* |
 | `ThreadLocalRandom` / `Striped64` | **仍是 Unsafe** | `U.putLong(...)` / `UNSAFE.compareAndSwapLong(...)` |
 
 即单值原子类**本意**要用 VarHandle，但 `java.lang.invoke` 与 `java.util.concurrent.atomic` 之间存在启动期循环依赖，尚未解开。判断「某类实际用什么实现」要读字段声明，不能看 API 表面——这正是「存在 ≠ 生效」在 API 层的变体。访问模式与内存序的权威表述见 [VarHandle](/docs/CS/Java/JDK/Concurrency/VarHandle.md)。

@@ -518,11 +518,11 @@ c2i是指编译模式到解释模式（Compiler-to-Interpreter），i2c是指解
 
 C2 的完整管线已独立成篇：[c2](/docs/CS/Java/JDK/JVM/c2.md)（入口降级阶梯、Ideal 图与 Parse、GVN、Optimize 各阶段、指令选择、Chaitin-Briggs 寄存器分配、输出与安装）。这里只留两段速查。
 
-`C2Compiler::compile_method`（`c2compiler.cpp:123`）的重试阶梯：失败时按 `retry_no_subsuming_loads` → `retry_no_escape_analysis` → `retry_no_iterative_escape_analysis` → `retry_no_reduce_allocation_merges` → `retry_no_locks_coarsening` → `retry_no_superword` → `has_boxed_value` 的顺序逐个关掉优化开关重编，每轮 `assert(..., "must make progress")`。**旧文（JDK 8/11 口径）里的 `retry_class_loading_during_parsing` 在 jdk-27 已被移除**，别按七级阶梯对日志。`StressRecompilation`（develop，默认 false）分支在失败处理块之外——编译成功也会强制重编，只重试 subsume_loads / escape_analysis / locks_coarsening 三项。
+`C2Compiler::compile_method`（`c2compiler.cpp`）的重试阶梯：失败时按 `retry_no_subsuming_loads` → `retry_no_escape_analysis` → `retry_no_iterative_escape_analysis` → `retry_no_reduce_allocation_merges` → `retry_no_locks_coarsening` → `retry_no_superword` → `has_boxed_value` 的顺序逐个关掉优化开关重编，每轮 `assert(..., "must make progress")`。**旧文（JDK 8/11 口径）里的 `retry_class_loading_during_parsing` 在 JDK 25 已不存在**，别按七级阶梯对日志。`StressRecompilation`（develop，默认 false）分支在失败处理块之外——编译成功也会强制重编，只重试 subsume_loads / escape_analysis / locks_coarsening 三项。
 
 Or see PhaseTraceId
 
-`PhaseTraceId` 定义在 **`phase.hpp`** 的 `ALL_PHASE_TRACE_IDS` 宏（`phase.hpp:69-130`，枚举在 `phase.hpp:131-136`）——**不是** `phasetype.hpp`：后者装的是另一套打印用的 `CompilerPhaseType` 枚举（117 项，`phasetype.hpp:32-149`），两个枚举常被混为一谈。
+`PhaseTraceId` 定义在 **`phase.hpp`** 的 `ALL_PHASE_TRACE_IDS` 宏（`phase.hpp`）——**不是** `phasetype.hpp`：后者装的是另一套打印用的 `CompilerPhaseType` 枚举（`phasetype.hpp`），两个枚举常被混为一谈。
 
 ```cpp
 

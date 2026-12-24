@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="590" viewBox="0 0 940 590" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>JCA / JSSE 架构与 JDK 25 安全边界</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="64" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">JCA / JSSE 架构与 JDK 25 安全边界</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">应用经 getInstance 选 Provider 的 SPI 引擎；TLS 由 SSLContext 串起 KeyStore 与 TrustManager</text>
+  <rect x="30" y="76" width="170" height="66" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="115.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">应用</text>
+  <text x="115.0" y="113.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Cipher.getInstance(...)</text>
+  <text x="115.0" y="128.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">Signature / KeyStore</text>
+  <rect x="240" y="76" width="240" height="66" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="360.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Security / Provider 列表</text>
+  <text x="360.0" y="113.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">conf/security/java.security</text>
+  <text x="360.0" y="128.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">优先级顺序决定默认实现</text>
+  <rect x="520" y="76" width="390" height="66" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="96.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">内置 Provider</text>
+  <text x="715.0" y="113.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">SUN · SunRsaSign · SunEC · SunJSSE · SunJCE</text>
+  <text x="715.0" y="128.0" font-size="8.3" fill="#1f2a3a" text-anchor="middle">SunJGSS · XMLDSig · SunPKCS11 · SunMSCAPI ...</text>
+  <line x1="200" y1="109" x2="238" y2="109" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="480" y1="109" x2="518" y2="109" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="165" y="160" font-size="9.4" fill="#495057" text-anchor="middle" font-weight="normal">SPI 引擎（Provider 的实现）</text>
+  <rect x="30" y="172" width="205" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132.5" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">摘要 / 签名 / MAC</text>
+  <text x="132.5" y="209.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">MessageDigest</text>
+  <text x="132.5" y="224.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Signature · Mac</text>
+  <text x="132.5" y="239.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">KeyPairGenerator</text>
+  <rect x="250" y="172" width="205" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="352.5" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">对称加密 / KDF</text>
+  <text x="352.5" y="209.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">Cipher（AES/GCM/NoPadding）</text>
+  <text x="352.5" y="224.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">KeyAgreement</text>
+  <text x="352.5" y="239.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">KDF（25+）· HKDF</text>
+  <rect x="470" y="172" width="205" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="572.5" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">密钥与信任库</text>
+  <text x="572.5" y="209.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">KeyStore（PKCS12 默认）</text>
+  <text x="572.5" y="224.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">keytool · cacerts</text>
+  <text x="572.5" y="239.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">CertificateFactory / PKIX</text>
+  <rect x="690" y="172" width="220" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="800.0" y="192.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">TLS / JSSE</text>
+  <text x="800.0" y="209.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">SSLContext · SSLSocket</text>
+  <text x="800.0" y="224.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">SSLEngine（NIO）</text>
+  <text x="800.0" y="239.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">HttpsURLConnection / HttpClient</text>
+  <line x1="132" y1="142" x2="132" y2="170" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="352" y1="142" x2="352" y2="170" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="572" y1="142" x2="572" y2="170" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="800" y1="142" x2="800" y2="170" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="274" width="880" height="100" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="294.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">JDK 25 默认安全属性（conf/security/java.security）</text>
+  <text x="470.0" y="311.0" font-size="8.35" fill="#1f2a3a" text-anchor="middle">TLS 启用 1.3 / 1.2；jdk.tls.disabledAlgorithms 禁用 SSLv3 · TLSv1 · TLSv1.1 · RC4 · 3DES · TLS_RSA_*</text>
+  <text x="470.0" y="326.0" font-size="8.35" fill="#1f2a3a" text-anchor="middle">keystore.type=pkcs12；默认信任库 lib/security/cacerts；HttpsURLConnection / HttpClient 默认校验主机名</text>
+  <text x="470.0" y="341.0" font-size="8.35" fill="#1f2a3a" text-anchor="middle">反序列化过滤：jdk.serialFilter / jdk.serialFilterFactory；JAR 验签 jdk.jar.disabledAlgorithms</text>
+  <rect x="30" y="390" width="880" height="170" rx="8" fill="#eef6ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="410.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">SecurityManager 退场：17 弃用（JEP 411）→ 24 永久禁用（JEP 486）</text>
+  <text x="470.0" y="427.0" font-size="8.6" fill="#1f2a3a" text-anchor="middle">现在：System.setSecurityManager 抛 UnsupportedOperationException；AccessController.doPrivileged 直接执行</text>
+  <text x="470.0" y="442.0" font-size="8.6" fill="#1f2a3a" text-anchor="middle">新边界不是运行时沙箱，而是模块封装 + 输入校验 + 依赖与进程权限控制</text>
+  <rect x="50" y="498" width="195" height="40" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="147.5" y="523" font-size="9.3" fill="#1f2a3a" text-anchor="middle" font-weight="normal">模块强封装</text>
+  <rect x="253" y="498" width="195" height="40" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="350.5" y="523" font-size="9.3" fill="#1f2a3a" text-anchor="middle" font-weight="normal">反序列化过滤</text>
+  <rect x="456" y="498" width="195" height="40" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="553.5" y="523" font-size="9.3" fill="#1f2a3a" text-anchor="middle" font-weight="normal">JNDI 白名单</text>
+  <rect x="659" y="498" width="236" height="40" rx="8" fill="#e6d8f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="777.0" y="523" font-size="9.3" fill="#1f2a3a" text-anchor="middle" font-weight="normal">JAR 验签 + native access</text>
+</svg>

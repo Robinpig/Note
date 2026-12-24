@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="590" viewBox="0 0 940 590" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>String Deduplication：让内容相同的 String 共享一份 byte[]</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="312" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">String Deduplication：让内容相同的 String 共享一份 byte[]</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">UseStringDeduplication 默认 false；G1 在 Evacuation / Full GC 标记时登记候选，由后台 StringDedupThread 并发去重</text>
+  <rect x="30" y="64" width="430" height="182" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="84.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1 侧：谁会成为候选</text>
+  <text x="44" y="105" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">Young 复制：G1StringDedup::is_candidate_from_evacuation</text>
+  <text x="44" y="123" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  • 对象来自 young，目标是 young 且 age == threshold</text>
+  <text x="44" y="141" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  • 目标是 old 且 age &lt; threshold（即将晋升）</text>
+  <text x="44" y="159" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  • 已晋升或 age 超过 threshold 后不再入选</text>
+  <text x="44" y="177" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">Full GC：is_candidate_from_mark</text>
+  <text x="44" y="195" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  • 来自 young Region 且 age &lt; threshold</text>
+  <text x="44" y="213" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">登记到 worker 的 StringDedup::Requests 缓冲</text>
+  <text x="44" y="231" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">（批量从弱 OopStorage 预分配条目，析构时 flush）</text>
+  <line x1="460" y1="154" x2="478" y2="154" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="480" y="64" width="430" height="182" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="84.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">共享框架：双缓冲请求 + 弱引用表</text>
+  <text x="494" y="105" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">两套弱 OopStorage：storage_for_requests ↔ processing</text>
+  <text x="494" y="123" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">StringDedupThread（隐藏 daemon JavaThread）交换两套存储</text>
+  <text x="494" y="141" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Table 用另一套弱 OopStorage 保存共享 byte[]</text>
+  <text x="494" y="159" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">查找：hash(byte[]) + 内容相等；命中即复用旧数组</text>
+  <text x="494" y="177" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">intern 过的 String 设置 deduplication_forbidden：</text>
+  <text x="494" y="195" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  可把 value 放进表，但不会替换该 String 的 value</text>
+  <text x="494" y="213" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">String 构造中 value 为空 / 已死 / shared → 跳过</text>
+  <text x="494" y="231" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">表按 good_sizes 质数序列扩缩容，分步执行并 yield</text>
+  <rect x="30" y="270" width="205" height="145" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="132.5" y="290.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① 候选进入队列</text>
+  <text x="44" y="310" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">GC 线程 add(old/obj)</text>
+  <text x="44" y="328" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">弱引用指向 String 本体</text>
+  <text x="44" y="346" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">不在 GC 暂停里做表操作</text>
+  <text x="44" y="364" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">避免延长 STW</text>
+  <text x="44" y="382" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">OopStorage 满时请求失败</text>
+  <rect x="255" y="270" width="215" height="145" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="362.5" y="290.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② 查表 / 插入</text>
+  <text x="269" y="310" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">Table::deduplicate(s)</text>
+  <text x="269" y="328" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">hash(value) → 查已有数组</text>
+  <text x="269" y="346" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">命中且 byte[] 不同：</text>
+  <text x="269" y="364" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  s.value = 已有 byte[]</text>
+  <text x="269" y="382" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">未命中：install(value)</text>
+  <rect x="490" y="270" width="205" height="145" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="592.5" y="290.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ 旧数组等待回收</text>
+  <text x="504" y="310" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">原 byte[] 不再被引用</text>
+  <text x="504" y="328" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">下一次 GC 回收空间</text>
+  <text x="504" y="346" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">String 内容 / 长度不变</text>
+  <text x="504" y="364" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">只共享后备数组</text>
+  <text x="504" y="382" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">不改变程序语义</text>
+  <rect x="715" y="270" width="195" height="145" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="812.5" y="290.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ 表维护</text>
+  <text x="729" y="310" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">扩容 / 缩容 / 清理死项</text>
+  <text x="729" y="328" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">在 cleanup_step 中分批</text>
+  <text x="729" y="346" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">每处理若干项 yield</text>
+  <text x="729" y="364" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">dead ≥ 100 且 &gt; 5%</text>
+  <text x="729" y="382" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">才触发清理</text>
+  <rect x="30" y="435" width="880" height="138" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="455.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">参数与观测（JDK 25 默认值）</text>
+  <text x="44" y="476" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">开关：-XX:+UseStringDeduplication（product，默认 false；需重启）；-XX:StringDeduplicationAgeThreshold=3</text>
+  <text x="44" y="496" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">表：InitialTableSize=500（EXPERIMENTAL）· GrowTableLoad=14.0 · ShrinkTableLoad=1.0 · TargetTableLoad=7.0</text>
+  <text x="44" y="516" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">清理：CleanupDeadMinimum=100 · CleanupDeadPercent=5（EXPERIMENTAL）；ResizeALot / HashSeed 为 DIAGNOSTIC</text>
+  <text x="44" y="536" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">日志：-Xlog:stringdedup=info,phases=debug；summary 输出 Inspected / Known / Shared / Replaced / Deduplicated / Skipped</text>
+  <text x="44" y="556" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">收益：只压缩重复长字符串（日志字段、JSON key、ID 拷贝）；代价是去重线程 CPU 与 Table 内存，需对比 GC 日志和 heap dump</text>
+</svg>

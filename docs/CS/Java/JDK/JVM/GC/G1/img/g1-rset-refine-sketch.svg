@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="565" viewBox="0 0 940 565" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 RSet 与并发 Refine：从一张脏卡到一个 Region 的“谁指向我”</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="305" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 RSet 与并发 Refine：从一张脏卡到一个 Region 的“谁指向我”</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">DCQS 承接写后屏障 → 并发精炼线程扫描脏卡 → 跨 Region 引用写入 G1CardSet → GC 按 RSet 找根</text>
+  <rect x="30" y="70" width="170" height="68" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="115.0" y="90.0" font-size="9.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Mutator 写后屏障</text>
+  <text x="115.0" y="107.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">标脏卡 / 入线程缓冲</text>
+  <text x="115.0" y="122.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">G1DirtyCardQueue</text>
+  <rect x="240" y="70" width="180" height="68" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="330.0" y="90.0" font-size="9.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1DirtyCardQueueSet</text>
+  <text x="330.0" y="107.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">DCQS：线程完成缓冲队列</text>
+  <text x="330.0" y="122.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">G1UpdateBufferSize=256</text>
+  <rect x="460" y="70" width="200" height="68" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="560.0" y="90.0" font-size="9.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Refine 线程</text>
+  <text x="560.0" y="107.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">G1ConcurrentRefineThread</text>
+  <text x="560.0" y="122.0" font-size="8.0" fill="#1f2a3a" text-anchor="middle">refine_card_concurrently(card)</text>
+  <rect x="700" y="70" width="210" height="68" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805.0" y="90.0" font-size="9.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">RSet / CardSet</text>
+  <text x="805.0" y="107.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">G1HeapRegionRemSet::add_reference</text>
+  <text x="805.0" y="122.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">G1CardSet::add_card(region_idx)</text>
+  <line x1="201" y1="104" x2="238" y2="104" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="421" y1="104" x2="458" y2="104" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="661" y1="104" x2="698" y2="104" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="162" width="430" height="170" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="182.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">refine_card_concurrently 做了什么</text>
+  <text x="46" y="204" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">1. 取脏卡地址 → 找到 card 覆盖的对象起点（对象可能跨过卡边界，需要从更早位置开始）</text>
+  <text x="46" y="224" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">2. 对 card 内每个对象 oop 扫描其引用字段；若目标对象在另一个 Region：</text>
+  <text x="46" y="242" font-size="8.3" fill="#495057" text-anchor="start" font-weight="normal">     rset-&gt;add_reference(from_region, target_region, field_addr)</text>
+  <text x="46" y="262" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">3. 若引用在同一 Region：跳过（同 Region 不需要 RSet 记录）</text>
+  <text x="46" y="282" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">4. 清空/去重该卡，更新 refinement 成本统计与 dirty card 数量</text>
+  <text x="46" y="304" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">5. 若目标 RSet 已满 → 对该目标触发 coarsening（调用 add_card 时自动处理）</text>
+  <rect x="480" y="162" width="430" height="170" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="182.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1CardSet 容器的逐级粗化</text>
+  <rect x="494" y="202" width="94" height="78" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="541.0" y="222.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">InlinePtr</text>
+  <text x="541.0" y="239.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">1 个 card</text>
+  <line x1="589" y1="241" x2="596" y2="241" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="597" y="202" width="94" height="78" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="644.0" y="222.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">ArrayOfCards</text>
+  <text x="644.0" y="239.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">小块数组</text>
+  <line x1="692" y1="241" x2="699" y2="241" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="700" y="202" width="94" height="78" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="747.0" y="222.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Howl</text>
+  <text x="747.0" y="239.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">数组 / BitMap</text>
+  <line x1="795" y1="241" x2="802" y2="241" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="803" y="202" width="94" height="78" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="850.0" y="222.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Full</text>
+  <text x="850.0" y="239.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">整 Region 标记</text>
+  <text x="494" y="304" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">粗化顺序：InlinePtr → ArrayOfCards → Howl → Full；越粗记录越省空间，扫描越粗。</text>
+  <text x="494" y="322" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">G1CardSet 的顶层按 Region 分桶（G1CardSetHashTable），桶内挂 Container。</text>
+  <rect x="30" y="350" width="280" height="170" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="370.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">线程模型与参数</text>
+  <text x="44" y="390" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● primary refine threads：常驻/按需唤醒，消费 DCQS</text>
+  <text x="44" y="408" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● secondary refine threads：在 GC 暂停中协助处理脏卡</text>
+  <text x="44" y="426" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● G1ConcRefinementThreads=0 → ergonomics 取 ParallelGCThreads</text>
+  <text x="44" y="444" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● G1RSetUpdatingPauseTimePercent=10：暂停中允许用于</text>
+  <text x="44" y="460" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  更新 RSet 的时间占暂停目标的比例</text>
+  <text x="44" y="478" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● G1SATBBufferEnqueueingThresholdPercent=60</text>
+  <text x="44" y="496" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● 已移除旧文档里的 G1ConcRefinementRedZone（不存在）</text>
+  <rect x="327" y="350" width="280" height="170" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="467.0" y="370.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">RSet 在 GC 中怎么被用</text>
+  <text x="341" y="390" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● G1ScanHR：GC 根扫描阶段按 RSet 找跨 Region 引用</text>
+  <text x="341" y="408" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● 每个 Region 的 RSet 里记录“谁指向我”；</text>
+  <text x="341" y="426" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  扫描 CSet 中 Region 的 RSet 就能找到外部写入的引用</text>
+  <text x="341" y="444" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● 候选组 G1CSetCandidateGroup 共享一个 G1CardSet：</text>
+  <text x="341" y="462" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  同组 Region 同轮回收，组内互指无需记录</text>
+  <text x="341" y="480" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● retained Region 每 group 仅 1 个 Region</text>
+  <text x="341" y="498" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● RSet tracking 状态：Untracked / Updating / Complete</text>
+  <rect x="624" y="350" width="286" height="170" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="767.0" y="370.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">监控与常见问题</text>
+  <text x="638" y="390" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● -Xlog:gc+remset=trace 看 add_reference / coarsen</text>
+  <text x="638" y="408" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● -Xlog:gc+refine=debug 看 refine 线程工作与耗时</text>
+  <text x="638" y="426" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● RSet 太大：Region 很大且跨区引用多 → 扫描成本高</text>
+  <text x="638" y="444" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  可考虑调小 G1HeapRegionSize 或降低对象跨区引用</text>
+  <text x="638" y="462" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● Refine 跟不上：DCQS 增长 → 暂停中被迫处理 dirty cards</text>
+  <text x="638" y="480" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  → 暂停变长；先看 gc+phases 中 MergeRS / ScanHR</text>
+  <text x="638" y="498" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● RSet rebuild：并发标记 Remark/Scrub 期间重建稀疏 RSet</text>
+  <text x="46" y="550" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">JDK 25 要点：RSet 是 per-region 的；G1HeapRegionRemSet 自身字段之外，card 数据在共享的 G1CardSet / G1CSetCandidateGroup 中管理；建议与 Barrier 页对照阅读。</text>
+</svg>

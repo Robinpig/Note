@@ -1,7 +1,7 @@
 ## Overview
 
 > [!NOTE]
-> 版本基线：Parallel GC 是 **JDK 8 及更早版本的默认收集器**；自 **JDK 9（[JEP 248](https://openjdk.org/jeps/248)）** 起默认收集器改为 G1，**JDK 27（[JEP 523](https://openjdk.org/jeps/523)）进一步在全环境（含受限单机/小内存）默认 G1，Serial 不再被自动选中**。Parallel GC 仍可通过 `-XX:+UseParallelGC` 显式启用，适合**吞吐优先、对停顿不敏感**的服务端批量场景（如订单批处理、科学计算）。
+> 版本基线：Parallel GC 是 **JDK 8 及更早版本的默认收集器**；自 **JDK 9（[JEP 248](https://openjdk.org/jeps/248)）** 起默认收集器改为 G1（JDK 25 上受限环境仍回落 Serial）；**JDK 27（[JEP 523](https://openjdk.org/jeps/523)）进一步在全环境（含受限单机/小内存）默认 G1，Serial 不再被自动选中**。Parallel GC 仍可通过 `-XX:+UseParallelGC` 显式启用，适合**吞吐优先、对停顿不敏感**的服务端批量场景（如订单批处理、科学计算）。
 
 并行收集器（也称**吞吐量收集器，throughput collector**）是一个与串行收集器类似的分代收集器，主要区别在于它使用**多线程**加速垃圾回收，通过 `-XX:+UseParallelGC` 启用。默认情况下，minor 与 major 收集都并行执行，以进一步降低 GC 开销。
 

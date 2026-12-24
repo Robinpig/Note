@@ -32,7 +32,8 @@ Shenandoah 与 ZGC 的核心差异：
 | JDK 12 | 实验特性（[JEP 189](https://openjdk.org/jeps/189)） |
 | JDK 15 | 生产特性（[JEP 379](https://openjdk.org/jeps/379)），非分代默认 |
 | JDK 24 | 分代模式可选（[JEP 404](https://openjdk.org/jeps/404)，实验性，需 `-XX:ShenandoahGCMode=generational`） |
-| **JDK 27** | **非分代（`satb`）仍是默认** |
+| **JDK 25（基线）** | **非分代（`satb`）仍是默认**（`ShenandoahGCMode` 默认 `"satb"`） |
+| JDK 27 | 非分代（`satb`）仍是默认 |
 | JDK 28 目标 | 分代成为默认（[JEP 535](https://openjdk.org/jeps/535)，Targeted） |
 
 ### GC Cycle Phases
@@ -126,7 +127,7 @@ Shenandoah 已拆分为 5 篇独立笔记，下表给出每篇的覆盖范围。
 | 主要优势 | 暂停与堆大小基本无关（并发重定位）；支持压缩指针（堆 < 32 GB 有优势）；主动把空闲内存归还 OS |
 | 主要缺点 | Brooks pointer 带来 per-object 8 bytes 开销（可选 mark word 编码消除）；并发屏障 CPU 开销略高；吞吐相比 G1/ZGC 略降 |
 | 最佳场景 | 堆较大、要求稳定低延迟（与堆大小解耦）、且 heap < 32 GB 希望用 CompressedOops 的服务端应用 |
-| 关键限制 | 不在默认收集器之列；非分代模式为 JDK 27 默认；分代 JEP 404（JDK 24 实验）/ JEP 535（JDK 28 默认目标）仍在演进 |
+| 关键限制 | 不在默认收集器之列；JDK 25 默认仍是非分代 `satb` 模式；分代 JEP 404（JDK 24 实验）/ JEP 535（JDK 28 默认目标）仍在演进 |
 | 启用方式 | `-XX:+UseShenandoahGC`（JDK 15+ 为 product）；分代需 `-XX:+UnlockExperimentalVMOptions -XX:ShenandoahGCMode=generational` |
 
 ## Links

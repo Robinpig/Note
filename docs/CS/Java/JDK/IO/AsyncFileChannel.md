@@ -9,7 +9,7 @@
 `AsynchronousFileChannel.open(Path)` 的调用链与直觉不同——它**不走** `AsynchronousChannelProvider`（NIO 异步通道的 provider 体系），而是走 NIO.2 的 `FileSystemProvider`：
 
 ```java
-// AsynchronousFileChannel.java:244-252 (JDK 25, jdk-25+36)
+// AsynchronousFileChannel.java (JDK 25)
 public static AsynchronousFileChannel open(Path file,
                                            Set<? extends OpenOption> options,
                                            ExecutorService executor,
@@ -21,7 +21,7 @@ public static AsynchronousFileChannel open(Path file,
 }
 ```
 
-公开 API 的 Javadoc 自己承认这是线程池（afc.java:270-273）：
+公开 API 的 Javadoc 自己承认这是线程池（AsynchronousFileChannel.java）：
 
 > The resulting channel is associated with **default thread pool** to which **tasks are submitted** to handle I/O events and dispatch to completion handlers...
 
@@ -32,7 +32,7 @@ public static AsynchronousFileChannel open(Path file,
 `SimpleAsynchronousFileChannelImpl`（位于 `share/classes/sun/nio/ch/`，跨平台通用，**非 Linux 专属**）就是模拟异步的核心。其类注释直白：
 
 ```java
-// SimpleAsynchronousFileChannelImpl.java:37-42 (JDK 25)
+// SimpleAsynchronousFileChannelImpl.java (JDK 25)
 /**
  * ...
  * systems that don't support asynchronous file I/O.
@@ -45,7 +45,7 @@ public class SimpleAsynchronousFileChannelImpl
 默认线程池（lazy init）：
 
 ```java
-// SimpleAsynchronousFileChannelImpl.java:44-48
+// SimpleAsynchronousFileChannelImpl.java
 // lazy initialization of default thread pool for file I/O
 private static class DefaultExecutorHolder {
     static final ExecutorService defaultExecutor =
@@ -56,7 +56,7 @@ private static class DefaultExecutorHolder {
 `open` 工厂：未指定 group / pool 时使用默认线程池：
 
 ```java
-// SimpleAsynchronousFileChannelImpl.java:70-80
+// SimpleAsynchronousFileChannelImpl.java
 public static AsynchronousFileChannel open(FileDescriptor fdo,
                                            String path,
                                            boolean reading,
@@ -73,7 +73,7 @@ public static AsynchronousFileChannel open(FileDescriptor fdo,
 异步读 / 写 / 锁的本质——构造 `Runnable` 把**阻塞的 native 调用**（`nd.read` / `nd.write` / `nd.lock`）放进任务，再 `executor.execute(task)`：
 
 ```java
-// SimpleAsynchronousFileChannelImpl.java:212-249 (lock 为例，read/write 同构)
+// SimpleAsynchronousFileChannelImpl.java (lock 为例，read/write 同构)
 Runnable task = new Runnable() {
     public void run() {
         // ...

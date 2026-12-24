@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="545" viewBox="0 0 940 545" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>HttpClient：不可变请求/响应 + 可复用客户端 + 连接池与 HTTP/2 多路复用</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="103" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">HttpClient：不可变请求/响应 + 可复用客户端 + 连接池与 HTTP/2 多路复用</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">java.net.http（JDK 11 JEP 321）— 默认 HTTP_2 偏好 / Redirect.NEVER / 无默认超时 / JDK 21 AutoCloseable</text>
+  <rect x="30" y="72" width="250" height="140" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="92.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">HttpRequest.Builder</text>
+  <text x="155.0" y="109.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">URI + 方法 + headers</text>
+  <text x="155.0" y="124.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">timeout(Duration)（默认无限）</text>
+  <text x="155.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">BodyPublisher</text>
+  <text x="155.0" y="154.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">build() → 不可变请求</text>
+  <rect x="345" y="72" width="250" height="140" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="92.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">HttpClient</text>
+  <text x="470.0" y="109.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">连接池（按客户端实例）</text>
+  <text x="470.0" y="124.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">connectTimeout / proxy / TLS</text>
+  <text x="470.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">executor / authenticator</text>
+  <text x="470.0" y="154.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">HTTP/2 多路复用 / keep-alive</text>
+  <rect x="660" y="72" width="250" height="140" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="785.0" y="92.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">HttpResponse&lt;T&gt;</text>
+  <text x="785.0" y="109.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">statusCode + headers</text>
+  <text x="785.0" y="124.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">version / uri</text>
+  <text x="785.0" y="139.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">BodyHandler&lt;T&gt; 聚合 body</text>
+  <text x="785.0" y="154.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">connectionLabel（25+）</text>
+  <line x1="280" y1="142" x2="343" y2="142" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="311" y="132" font-size="7.4" fill="#495057" text-anchor="middle" font-weight="normal">send / sendAsync</text>
+  <line x1="595" y1="142" x2="658" y2="142" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="626" y="132" font-size="7.4" fill="#495057" text-anchor="middle" font-weight="normal">响应</text>
+  <rect x="30" y="240" width="280" height="125" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="260.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">BodyPublishers</text>
+  <text x="170.0" y="277.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">ofString / ofByteArray / ofFile</text>
+  <text x="170.0" y="292.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">ofInputStream / fromPublisher</text>
+  <text x="170.0" y="307.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">noBody / concat</text>
+  <rect x="330" y="240" width="280" height="125" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="260.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">BodyHandlers</text>
+  <text x="470.0" y="277.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">ofString / ofByteArray / ofFile</text>
+  <text x="470.0" y="292.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">ofInputStream / ofLines</text>
+  <text x="470.0" y="307.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">discarding / limiting（25+）</text>
+  <rect x="630" y="240" width="280" height="125" rx="8" fill="#e6d8f8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="770.0" y="260.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">WebSocket</text>
+  <text x="770.0" y="277.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">newWebSocketBuilder().buildAsync</text>
+  <text x="770.0" y="292.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">Listener 背压：request(1)</text>
+  <text x="770.0" y="307.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">sendText / sendBinary / sendClose</text>
+  <rect x="30" y="392" width="880" height="125" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="412.0" font-size="10.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">关键默认值与陷阱</text>
+  <text x="470.0" y="429.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">默认：HTTP_2 偏好（回落 1.1）· Redirect.NEVER · connect/request 均无超时 · 每客户端独立连接池</text>
+  <text x="470.0" y="444.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">一个进程复用一个 HttpClient；JDK 21+ close()/shutdown()；每次新建会泄漏选择器线程与连接</text>
+  <text x="470.0" y="459.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">受限请求头：Host / Connection / Content-Length / Expect / Upgrade；301/302 POST→GET，307/308 保持方法</text>
+  <text x="470.0" y="474.0" font-size="8.4" fill="#1f2a3a" text-anchor="middle">jdk.httpclient.maxstreams=100 · keepalive.timeout=30s · redirects.retrylimit=5</text>
+</svg>

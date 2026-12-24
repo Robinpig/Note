@@ -62,14 +62,14 @@ JDK 的版本是一条「半年特性版 + 约三年一个 LTS」的阶梯。本
 
 ### Known Drift and Follow-up
 
-基线切到 25 之后，子树里还有一批口径没回核完；这是接下来按序要做的事，**在完成前，下列页面里的「JDK 27」表述一律视为未按 25 核对**：
+基线切到 25 之后，P0 与 P1 覆盖已补齐并接入 [Basic](/docs/CS/Java/JDK/Basic/Basic.md)：P0 补了现代语言特性、日期时间、正则、安全与进程；P1 补了 FFM、JMX、HttpClient、Class-File API、JAXP 与字符集/国际化。**下表只列剩余 P2 项**；在完成前，下列页面里的「JDK 27」表述一律视为未按 25 核对：
 
 | 范围 | 现状 | 后续需要 |
 | :-- | :-- | :-- |
-| 27 → 25 回核 | `JVM/` 下有多篇仍按 `jdk-27-ga` 核对（Deoptimization、Stack、ExecutionEngine、Startup_Acceleration、c2、Metaspace、Handles、Object_Header、SymbolTable、destroy、GC/CardTable、GC/Epsilon 等） | 逐篇回 `jdk-25.0.5-ga` 复核：默认值、flag 状态、类名与路径；27 的变化只留在「版本变化」段落 |
-| 源码行号清理 | 上述 JVM 页还有 `file:line` 引证 | 按 AGENTS 规则改成原文片段摘录（不写行号），边回核边清 |
+| 27 → 25 回核 | 已完成并回 `jdk-25.0.5-ga` 复核：`JVM/` 的 Object_Header、GC/CardTable、GC/Epsilon、Metaspace、Stack、Deoptimization、Startup_Acceleration、Handles、SymbolTable、ExecutionEngine、destroy、c2、JVM、JIT、TLAB、ClassFile、frame、Serviceability、Oop-Klass；`GC/` 的 GC、Serial、Parallel、G1（含堆布局/Architecture）、G1/Barrier、G1/RSet、G1/ConcurrentMarking、G1/Evacuation、G1/MixedGC、G1/FullGC、G1/Predictions、G1/ClassUnloading、G1/StringDedup、G1/NUMA、Shenandoah、Shenandoah/Generational | G1 子树已按 jdk-25 口径重写，并补齐 Code Root/类卸载、Region liveness/RSet tracking、String Deduplication、NUMA 主题。G1 Barrier 已按 25 修正：JEP 475 走 `PhaseOutput::late_barrier_analysis()` 加 `G1BarrierStubC2`/`emit_stubs`，不是虚构的 `CodeGenerator`；RSet 已按 25 重写 DCQS 精炼、primary/secondary 线程、G1CardSet container 粗化与真实 flag |
+| 源码行号清理 | 全子树 0 处 `file:line` 引证。本轮清掉 frame（151）、c2（128）、SymbolTable（91）、Startup_Acceleration（74）、Stack（67）、Handles（63）、ClassFile（61）、TLAB（53）、Serviceability（49）、Deoptimization（46）、ExecutionEngine（44）、Metaspace（31）、destroy（24）及小页，共约 1150 处 | 后续新增/改动直接贴原文片段，不再写行号 |
 | 8 / 11 / 17 / 21 源码基线 | 本机只有已装 JDK 8 / 11 / 17 / 21 的发行版（11 / 17 / 21 带 `src.zip`，仅标准库源码）；HotSpot 源码未落盘，这四条 LTS 的结论目前只引用 JEP 与 release notes | 按各自最新 GA tag 检出本地源码树（`jdk8u` / `jdk11u` / `jdk17u` / `jdk21u`），路径与取证口径同 Source Baseline |
-| LTS 差异表 | 目前只有本页这张总线表与 New / Upgrade 的零散条目 | 各分册（Basic / Collection / Concurrency / IO / JVM / GC）补「LTS 差异」小节：默认值变化、被移除 API、JEP 号；归属分册展开，枢纽页只链接 |
+| LTS 差异表 | 已为 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) 补 8 / 11 / 17 / 21 / 25 五条 LTS 的收集器差异小节（默认 GC、收集器增删、ZGC 分代、元空间、日志）；其余分册仍只有本页总线表与 New / Upgrade 的零散条目 | 继续为 Basic / Collection / Concurrency / IO / JVM 补「LTS 差异」小节：默认值变化、被移除 API、JEP 号；归属分册展开，枢纽页只链接 |
 
 顺序建议：先做 27 → 25 回核（决定现有内容是否可信），再按 8 → 11 → 17 → 21 补差异 —— 8 和 11 是存量系统升级的主要起点。
 
@@ -130,12 +130,12 @@ JDK 由三块组成：**工具链**、**模块化类库**、**JVM**。工具链�
 | 部分 | 典型内容 | 归属分册 |
 | :-- | :-- | :-- |
 | 工具链 | javac、jar、jlink、jpackage、jshell、javadoc、jdb、jcmd、jfr、jhsdb、jdeprscan、jdeps、keytool、jarsigner | [Basic](/docs/CS/Java/JDK/Basic/Basic.md)（Tools）、本页 Quick Start |
-| 类库 | `java.base`（根模块，含 `java.lang` / `java.util` / `java.io` / `java.nio` / `java.net` / `java.time` / `java.util.concurrent` …）、`java.net.http`、`java.sql`、`java.xml`、`java.desktop` 等标准模块 + `jdk.compiler` / `jdk.jfr` / `jdk.attach` / `jdk.jlink` / `jdk.incubator.vector` 等实现模块 | [Collection](/docs/CS/Java/JDK/Collection/Collection.md)、[Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)、[IO](/docs/CS/Java/JDK/IO/IO.md) |
+| 类库 | `java.base`（根模块，含 `java.lang` / `java.util` / `java.io` / `java.nio` / `java.net` / `java.time` / `java.util.concurrent` …）、`java.net.http`、`java.sql`、`java.xml`、`java.desktop` 等标准模块 + `jdk.compiler` / `jdk.jfr` / `jdk.attach` / `jdk.jlink` / `jdk.incubator.vector` 等实现模块 | [Basic](/docs/CS/Java/JDK/Basic/Basic.md)、[Collection](/docs/CS/Java/JDK/Collection/Collection.md)、[Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)、[IO](/docs/CS/Java/JDK/IO/IO.md) |
 | JVM（HotSpot） | 类加载、运行时数据区、解释器与 C1/C2 分层编译、GC、Serviceability（JFR / JVMTI / dcmd）、JNI / FFM 边界 | [JVM](/docs/CS/Java/JDK/JVM/JVM.md)、[GC](/docs/CS/Java/JDK/JVM/GC/GC.md) |
 
 ### Modules
 
-JDK 25 的 `src/` 下有 **70 个模块目录**（另有 `hotspot` 与 `demo` 不计入）。它们不是扁平的：
+JDK 25 的 `src/` 下有 **70 个模块目录**（`hotspot`、`demo`、`utils` 不是模块）。它们不是扁平的：
 
 - **`java.base` 是唯一的根**：其余所有模块都依赖它；没有 `java.base` 就没有 `Object`、`String`、`Class`，连模块系统本身也无法描述
 - **`java.se` 是标准库聚合模块**：它只把一组 SE 模块 `requires transitive` 起来，本身不含类
@@ -289,9 +289,9 @@ make CONF=jdk25 images                   # 指定 conf 名称构建
 
 这棵树回答两个问题：**Java 代码在语言层是什么形状**，以及**它在 HotSpot 里怎么被执行、分配和回收**。按因果顺序而不是重要性排列：
 
-先读 [Basic](/docs/CS/Java/JDK/Basic/Basic.md)（对象与类型模型、语言语义、反射 / `Unsafe` / JNI 的边界），它决定了一切上层行为的语义；接着是 [Collection](/docs/CS/Java/JDK/Collection/Collection.md)（集合的遍历与四类实现，接口契约如何约束实现）与 [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)（JMM、锁与同步器、线程池、Loom 虚拟线程），两者共同回答「日常代码怎么写」；再往下一层是 [IO](/docs/CS/Java/JDK/IO/IO.md)（BIO / NIO / AIO、Selector 与 epoll / io_uring、Direct Buffer），把 Java 与操作系统接起来；最后是 [JVM](/docs/CS/Java/JDK/JVM/JVM.md)（类加载、运行时数据区、解释器与 C1/C2、JIT、去优化、CodeCache、启动与销毁、Serviceability）与 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)（收集器全景、写屏障与三色标记、G1 / ZGC / Shenandoah 等分页）。
+先读 [Basic](/docs/CS/Java/JDK/Basic/Basic.md)（对象与类型模型、语言语义、现代语言特性与日期时间 / 正则 / 安全 / 进程 / HTTP / XML / 字符集等标准库基础，以及反射 / `Unsafe` / JNI / FFM 的边界），它决定了一切上层行为的语义；接着是 [Collection](/docs/CS/Java/JDK/Collection/Collection.md)（集合的遍历与四类实现，接口契约如何约束实现）与 [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)（JMM、锁与同步器、线程池、Loom 虚拟线程），两者共同回答「日常代码怎么写」；再往下一层是 [IO](/docs/CS/Java/JDK/IO/IO.md)（BIO / NIO / AIO、Selector 与 epoll / io_uring、Direct Buffer），把 Java 与操作系统接起来；最后是 [JVM](/docs/CS/Java/JDK/JVM/JVM.md)（类加载、运行时数据区、解释器与 C1/C2、JIT、去优化、CodeCache、启动与销毁、Serviceability）与 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)（收集器全景、写屏障与三色标记、G1 / ZGC / Shenandoah 等分页）。
 
-请求之外还有几条横切主题：版本演进读 [New](/docs/CS/Java/JDK/New.md)（逐版本 JEP），升级迁移读 [Upgrade](/docs/CS/Java/JDK/Upgrade.md)，孵化中的大方向读 [Loom](/docs/CS/Java/JDK/Loom.md) 与 [Valhalla](/docs/CS/Java/JDK/Valhalla.md)；运行时增强链路是 ASM → [Agent](/docs/CS/Java/JDK/Agent.md) → Instrumentation（示例见 `Extension/AgentDemoExample.md`）；Web 规范与 Servlet 容器接口在 [Servlet](/docs/CS/Java/JDK/Servlet.md)（实现见 `Framework/Tomcat`、`Jetty`、`Undertow` 子树）；Java 生态里的定时任务总览在 `sche.md`。生态库（连接池、JSON、日志、测试、Quarkus 等）留在同级 `CS/Java/` 目录，不归本子树。
+请求之外还有几条横切主题：版本演进读 [New](/docs/CS/Java/JDK/New.md)（逐版本 JEP），升级迁移读 [Upgrade](/docs/CS/Java/JDK/Upgrade.md)，孵化中的大方向读 [Loom](/docs/CS/Java/JDK/Loom.md) 与 [Valhalla](/docs/CS/Java/JDK/Valhalla.md)；运行时增强链路是 [ASM](/docs/CS/Java/JDK/ASM.md) / [Class-File API](/docs/CS/Java/JDK/ClassFileAPI.md) → [Agent](/docs/CS/Java/JDK/Agent.md) → Instrumentation（示例见 `Extension/AgentDemoExample.md`），运行时管理面见 [JMX](/docs/CS/Java/JDK/JMX.md)；Web 规范与 Servlet 容器接口在 [Servlet](/docs/CS/Java/JDK/Servlet.md)（实现见 `Framework/Tomcat`、`Jetty`、`Undertow` 子树）；Java 生态里的定时任务总览在 `sche.md`。生态库（连接池、JSON、日志、测试、Quarkus 等）留在同级 `CS/Java/` 目录，不归本子树。
 
 带着具体目的进来时，不必按因果顺序读，直接走这张表：
 
@@ -301,7 +301,8 @@ make CONF=jdk25 images                   # 指定 conf 名称构建
 | 线上 OOM / CPU 高 / 停顿长 | Troubleshooting → [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) → Tuning |
 | 面试或源码深挖 | [JVM](/docs/CS/Java/JDK/JVM/JVM.md) → [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) → [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md) |
 | 准备升级 LTS（8/11/17/21/25） | Version Baseline → [Upgrade](/docs/CS/Java/JDK/Upgrade.md) → [New](/docs/CS/Java/JDK/New.md) |
-| 写/用 Agent、字节码增强 | [Agent](/docs/CS/Java/JDK/Agent.md) → `ASM` → [Basic](/docs/CS/Java/JDK/Basic/Basic.md) |
+| 写/用 Agent、字节码增强 | [Agent](/docs/CS/Java/JDK/Agent.md) → [Class-File API](/docs/CS/Java/JDK/ClassFileAPI.md) / [ASM](/docs/CS/Java/JDK/ASM.md) → [Basic](/docs/CS/Java/JDK/Basic/Basic.md) |
+| 线上观测与运行时管理 | [JMX](/docs/CS/Java/JDK/JMX.md) → [Tools](/docs/CS/Java/JDK/Basic/Tools.md) → [JVM](/docs/CS/Java/JDK/JVM/JVM.md) |
 | 学 IO 模型与 Linux 机制对应 | [IO](/docs/CS/Java/JDK/IO/IO.md) → [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md) |
 | 读源码、断点调试 HotSpot | Source Reading and Debugging → [JVM](/docs/CS/Java/JDK/JVM/JVM.md) |
 

@@ -1,273 +1,267 @@
-## Concurrent Marking
+## Introduction
 
-G1 标记使用一种称为 Snapshot-At-The-Beginning（SATB）的算法。
-它在 Initial Mark 停顿之时对堆做一次虚拟快照——在标记开始时存活的所有对象在标记的剩余过程中都被视为存活。
-这意味着在标记期间变为垃圾（不可达）的对象，出于空间回收的目的仍被视为存活（有一些例外）。
-与其他收集器相比，这可能导致额外内存被错误保留。但 SATB 在 Remark 停顿期间可能提供更好的延迟。
-在这次标记中被过于保守地视为存活的对象，会在下次标记期间被回收。
+G1 的并发标记要同时回答两个问题：
 
-### Marking Data Structures
+1. **并发期间堆还在变**：Mutator 会新增引用、删除引用，标记线程如何保证不漏标存活对象？
+2. **标记结果怎么被后续 Mixed GC 使用**：每个 Region 的存活率、可回收字节与 RSet 重建需求如何得到？
 
-我们维护两个标记 bitmap，分别标记为 previous 和 next。
-previous marking bitmap 是上次标记已完成的 bitmap。
-next marking bitmap 可能正在构建中。
-随着标记完成，两个物理 bitmap 会交换逻辑角色。
-每个 bitmap 中，每个可能是对象起始地址的位置对应一位。
-默认 8 字节对象对齐的情况下，这意味着每 64 个 heap bits 对应 1 个 bitmap 位。
-我们使用 mark stack 来保存（部分）灰色对象（已标记但尚未递归扫描的对象）。
+G1 用 **SATB + 单 mark bitmap + TAMS + 任务式并发标记** 回答第一个问题，用 Remark / Cleanup 阶段的 Region liveness 统计与候选构建回答第二个问题。
 
-### Initial Marking Pause/Concurrent Marking
+<div style="text-align: center;">
 
-标记周期的第一阶段清空 next marking bitmap。此操作并发执行。
-接下来，initial marking pause 停止所有 mutator 线程，标记所有从 roots 直接可达的对象（在分代模式下，initial marking 实际上附带在一次 full young evacuation pause 上执行）。
-每个 heap region 包含两个 top at mark start（TAMS）变量，一个用于 previous marking，一个用于 next。
-我们将它们分别称为 previous 和 next TAMS 变量。
-这些变量用于识别标记阶段期间分配的对象。
-这些位于 TAMS 值之上的对象，相对于 TAMS 变量对应的标记被视为隐式标记，但分配不会因标记 bitmap 更新而减慢。
-initial marking pause 遍历堆中的所有 region，将每个 region 中 top 的当前值复制到该 region 的 next TAMS 中。
-图 2 中的步骤 A 和 D 说明了这一点。
-图中的步骤 B 和 E 表明，并发标记期间分配的对象位于 next TAMS 值之上，因此被视为存活。
-（bitmap 在物理上覆盖整个堆，但仅显示与它们相关的 region 部分。）
+![G1 并发标记的快照与任务模型](./img/g1-mark-snapshot-sketch.svg)
 
-现在 mutator 线程重新启动，标记的并发阶段开始。
-此阶段与并发标记阶段非常相似：一个 "finger" 指针遍历 marked bits。
-位于 finger 之上的对象是隐式灰色的；finger 之下的灰色对象用 mark stack 表示。
+</div>
 
-mutator 在收集器追踪指针图时可能正在更新它。
-这种变更可能会在 "快照" 对象图中移除指针，违反 SATB 标记所基于的保证。
-因此，SATB 标记要求 mutator 线程在覆盖指针字段之前记录其值。
-下面展示了将 rY 中的值写入 rX 地址对象中偏移量 FieldOffset 的字段时，标记写屏障的伪代码。
-其操作说明如下。
+<p style="text-align: center;">图 1. G1 并发标记的快照与任务模型：上方是一个 Region 的 TAMS 边界——TAMS 以下靠 mark bitmap 记录存活，TAMS 以上的新分配对象隐式存活；中间是任务队列、全局栈与 theft；下方是并发阶段与 Remark 兜底的关系。</p>
 
-```
-1| rTmp := load(rThread + MarkingInProgressOffset)
-2| if (!rTmp) goto filtered
-3| rTmp := load(rX + FieldOffset)
-4| if (rTmp == null) goto filtered
-5| call satb_enqueue(rTmp)
-6| filtered:
-```
+## Data Model in JDK 25
 
-实际的指针存储 [rX, FieldOffset] := rY 会紧随其后。
-屏障的前两行在标记未进行时跳过剩余部分；对于许多程序，这会过滤掉大部分动态执行的屏障。
-第 3、4 行加载对象字段中的值，并检查其是否为 null。只需记录非 null 值。
-在许多程序中，大部分指针写入是对之前为 null 的字段的初始化写入，因此这种进一步过滤非常有效。
-satb enqueue 操作将指针值添加到线程的当前 marking buffer 中。
-与 remembered set buffer 类似，如果入队填满了 buffer，则将其添加到全局已完成 marking buffer 集合中。
-并发标记线程定期检查此集合的大小，中断堆遍历以处理已填充的 buffer。
-
-> [Use single mark bitmap in G1](https://bugs.openjdk.org/browse/JDK-8210708)
-
-### Concurrent Marking Finger Algorithm: `do_marking_step` Deep Dive
-
-上文只提了"finger 指针遍历 marked bits"一句话，这里展开 G1 并发标记的**核心循环**。G1 的并发标记不是简单的 DFS——它同时用 **bitmap（finger 扫描）** 和 **mark stack（栈式 DFS）** 两种机制表示灰度对象，并与 SATB 队列、TAMS 隐式标记、YGC evacuation 并发交互。
-
-#### 为什么需要两种灰度表示
-
-在三色标记中，"灰对象" 是关键——自身已标记但子引用还没扫完。G1 选择了两种表示方式：
-
-| 灰度表示 | 存储形式 | 优点 | 缺点 |
-| :--- | :--- | :--- | :--- |
-| **below-finger gray** | mark stack（`G1CMTask` 内部的 oop 栈） | 精确、快速处理 | 栈容量有限，GC worker 线程间需要窃取 |
-| **above-finger gray** | marking bitmap（finger 指针之后的所有 marked bits） | bitmap 可无限扩展 | 遍历 bitmap 找对象需要解析标记位 |
-
-finger 把 bitmap 切成两半：**finger 之前的已标记对象要么全黑（子引用已扫完）要么在 mark stack 中等待继续处理；finger 之后的所有 marked 对象都是灰的（等待被扫）**。
-
-#### 核心循环：`G1CMTask::do_marking_step`
-
-这是 G1 并发标记线程（`G1CMConcurrentMarkingTask`）每个 worker 的核心方法，在一个设定的时间片（`G1ConcMarkStepDurationMillis`，默认 10ms）内尽可能多标记：
+过去不少资料按“previous bitmap + next bitmap”讲 G1 并发标记，但 JDK 25 的实现已经简化为**单 mark bitmap** 配合 TAMS 数组：
 
 ```cpp
-// src/hotspot/share/gc/g1/g1CMTask.cpp（简化核心循环）
-void G1CMTask::do_marking_step(double target_time_ms,
-                                bool do_termination, bool is_serial) {
-  Ticks start = Ticks::now();
-  double time_limit_ms = 10.0;  // G1ConcMarkStepDurationMillis
-  // 1. 先 drain SATB 队列（mutator 写屏障记录的旧引用）
-  //    这保证了 SATB 正确性：所有被覆盖的旧引用都被补扫
+// src/hotspot/share/gc/g1/g1ConcurrentMark.hpp（JDK 25 摘录，节选）
+class G1ConcurrentMark : public CHeapObj<mtGC> {
+  // ...
+  G1CMBitMap              _mark_bitmap;
+  HeapWord* volatile*     _top_at_mark_starts;
+  G1CMMarkStack           _global_mark_stack; // Grey objects behind global finger
+  // ...
+  G1CMRootMemRegions      _root_regions;
+  uint                    _num_active_tasks;
+};
+```
+
+| 数据结构 | 含义 |
+| :--- | :--- |
+| `_mark_bitmap` | 每个 Region 一份位图，记录对象起始地址是否已被标记；不再是 previous / next 双位图 |
+| `_top_at_mark_starts[i]` | Region i 的 **TAMS（Top At Mark Start）**：本轮标记开始时该 Region 的 `top()`；TAMS 以下的对象通过 bitmap 判断存活，TAMS 以上新分配的对象默认视为存活（`obj_allocated_since_mark_start()`） |
+| `_top_at_rebuild_starts[i]` | RSet rebuild / scrub 使用的边界，标记对象在重建期间是否需要重新扫描以此为准 |
+| `G1CMMarkStack` | 全局灰色对象栈，当任务本地队列溢出时接收对象 |
+| `G1CMTask` | 每个并发 worker 一个任务，保存本地队列、`_finger`、`_region_limit`、扫描量/引用数配额与统计 |
+| `G1CMRootMemRegions` | 需要在并发阶段优先扫描的 root regions（年轻代 Survivor、并发起点时的候选 Region 等） |
+
+TAMS 的核心不变量是：**并发标记开始后新分配的对象不会被本轮标记漏掉，也不需要在 Concurrency Mark 阶段逐个扫描**。但它们的引用若指向 TAMS 以下的白色对象，依然要靠 SATB 写前屏障把旧值入队，避免“看起来是新对象，实际把不可达旧对象变可达”的漏标。
+
+## Start: Concurrent Start Pause and Root Regions
+
+并发周期由一次 **Concurrent Start Young GC** 启动（日志中的 `Pause Young (Concurrent Start)`）。这次暂停里，`G1PreConcurrentStartTask` 做事前准备：
+
+1. 重置标记状态（`ResetMarkingStateTask`）；
+2. 对每个 Region 记录 `start_of_mark`，把当前 `top()` 写入 `_top_at_mark_starts[i]`（`NoteStartOfMarkTask`）；
+3. 把需要优先扫描的 Region（Survivor Regions、老年代候选 Region 等）加入 root regions；
+4. 激活所有线程的 SATB 队列（`satb_mark_queue_set().set_active_all_threads(true, ...)`）；
+5. 唤醒并发标记线程 `G1ConcurrentMarkThread`。
+
+并发标记线程启动后，第一阶段是 `phase_scan_root_regions()`：调用 `G1ConcurrentMark::scan_root_regions()` 扫描并清空 root regions，把发现的引用压入任务队列/全局栈。这一步必须在下一次 GC 开始前完成；Young GC 暂停会通过 `wait_for_root_region_scan_finished()` 等待 root region scan 结束，否则正在转移的对象可能尚未被正确标记。
+
+## Concurrent Mark Loop
+
+`phase_mark_loop()` 是并发的核心阶段，内部由 `G1CMTask` 驱动。JDK 25 的 `G1CMTask::do_marking_step(double time_target_ms, bool do_termination, bool is_serial)` 主循环如下：
+
+```cpp
+// src/hotspot/share/gc/g1/g1ConcurrentMark.cpp（JDK 25 摘录）
+void G1CMTask::do_marking_step(double time_target_ms,
+                               bool do_termination,
+                               bool is_serial) {
+  // ... 计算本次时间预算、设置 closures ...
   drain_satb_buffers();
-  
-  // 2. 主循环：交替处理 mark stack 和 bitmap
-  while (elapsed_time_ms < time_limit_ms) {
-    // 2a. 优先处理 mark stack 中的对象
-    if (!_mark_stack.is_empty()) {
-      oop obj = _mark_stack.pop();
-      // 递归扫描 obj 的子引用
-      obj->oop_iterate(_mark_closure);
-      // 如果 obj 有子引用不在 bitmap 的 above-finger 区，
-      // push 到 _mark_stack 等待下次迭代
-    }
-    
-    // 2b. mark stack 空了 → 用 finger 扫描 bitmap
-    if (!_marking_finger.move_to_next_marked_bit()) {
-      // bitmap 扫完了 → 标记 terminator 让所有 worker 同步
-      _has_aborted = false;
-      return;  // 结束这次 step
-    }
-    // 找到了一个 marked bit → 对应的对象是 above-finger gray
-    oop obj = _marking_finger.current_obj();
-    // 把它 push 到 mark stack，下次迭代时递归处理
-    _mark_stack.push(obj);
+  drain_local_queue(true);
+  drain_global_stack(true);
+
+  do {
+    process_current_region(bitmap_closure);
+    drain_local_queue(true);
+    drain_global_stack(true);
+    claim_new_region();
+  } while (_curr_region != nullptr && !has_aborted());
+
+  drain_satb_buffers();
+  drain_local_queue(false);
+  drain_global_stack(false);
+
+  if (do_stealing && !has_aborted()) {
+    attempt_stealing();
   }
-  
-  // 3. 时间片用完 → 检查 SATB 队列大小，决定要不要中断
-  if (_satb_overflow) {
-    // SATB 队列积压太多，先 drain SATB 再继续
-    drain_satb_buffers();
+  if (do_termination && !has_aborted()) {
+    attempt_termination(is_serial);
   }
+  // ...
 }
 ```
 
-#### SATB 队列 drain 的两种触发方式
+执行步骤如下：
 
-SATB 队列中的内容来自 mutator 线程的写屏障——每次引用字段被覆盖前，旧值被 enqueue 到线程本地的 SATB buffer。SATB buffer 满了就进全局 `G1SATBMarkQueueSet`。
+1. **领取 Region**：`claim_new_region()` 通过 CAS 推进全局 `_finger`（或等价的任务区域划分），拿到下一个待处理 Region；设置 `_finger = region->bottom()`、`_region_limit = top_at_mark_start(region)`。`claim_region()` 中的 `Atomic::cmpxchg(&_finger, finger, end)` 保证一个 Region 只会被一个任务领取。
+2. **扫描 Region**：`process_current_region()` 使用 `G1CMBitMapClosure` 从 `_finger` 到 `_region_limit` 遍历位图中已标记对象的起点；每个已标记对象交给 `G1CMOopClosure` 扫描其引用，把可达的白色对象标记为灰色并放入本地队列/全局栈。
+3. **处理本地队列与全局栈**：`drain_local_queue` 处理本任务队列；`drain_global_stack` 从全局栈切分一段到本地队列；`drain_satb_buffers` 排空 SATB completed buffers，把快照中存活但当前未被标记的对象重新变灰。
+4. **协同与偷任务**：当本地队列耗尽时，`attempt_stealing()` 从其他任务队列偷取任务；`attempt_termination()` 在全局任务都耗尽后执行终止协议（保证所有任务看到一致的队列/栈状态，避免过早结束）。
+5. **时间/工作量配额**：`_time_target_ms` 来自 `G1ConcMarkStepDurationMillis`（默认 10 ms）；`recalculate_limits()` 根据 `_words_scanned` / `_refs_reached` 控制何时重新调用时钟检查，避免单次 `do_marking_step` 超出预算；耗尽预算时 `has_aborted()` 置位并提前返回，下一轮再继续。
 
-drain 时机：
+### SATB 队列在并发阶段如何排空
 
-```
-方式 1：do_marking_step 开头立即 drain
-  → 保证 SATB 正确性优先
+- 每个 Java 线程维护一个 `SATBMarkQueue`；写前屏障把旧引用追加到队列中。
+- 当线程本地队列满，或 `G1SATBBufferEnqueueingThresholdPercent`（默认 60）判断过滤后保留比例过高时，线程把 buffer 提交到 `G1SATBMarkQueueSet` 的 completed buffers。
+- 并发标记任务在 `do_marking_step()` 开头、循环中以及末尾都会 `drain_satb_buffers()`；队列活跃期间进来的引用被尽快转为灰色对象标记。
+- 并发阶段结束后，`set_active_all_threads(false, true)` 关闭 SATB 队列的活跃状态；但仍可能残留 partial buffer，由 Remark 暂停排空。
 
-方式 2：SATB 队列 overflow 时中断 mark loop
-  → SATB 队列积压过多会让 Remark pause 变长
-  → G1 定期检查 _satb_overflow 标志
-```
+### Preclean
 
-drain 的逻辑很直接——把 SATB buffer 中的每个对象当作灰度对象处理（标记它的子引用），相当于把 SATB 写屏障记录的"旧值"补扫一遍。
+`phase_mark_loop()` 在 `mark_from_roots()` 之后，如果 `G1UseReferencePrecleaning`（默认 true）开启，会执行 `subphase_preclean()`：单线程、可暂停地预清洁引用对象，把软/弱/虚引用中“显然已死”的引用提前清理、并让存活 referent 入队，从而减少 Remark 的 STW 工作量。Preclean 不是正确性所必需，而是把引用处理成本从 Remark 挪到并发阶段；关闭后 Remark 会更重。
 
-#### TAMS 的隐式标记：新分配对象自动存活
+### MMU Delay and Remark
 
-在 Initial Mark 暂停中，G1 把每个 region 的 `top` 保存到 `next_tams`。**TAMS 以上的对象（marking 开始后新分配的）自动视为活对象，不需要在 marking bitmap 中置位**。
+`subphase_delay_to_keep_mmu_before_remark()` 使用 `G1MMUTracker` 判断：如果距离上一次暂停的时间太短、立即进入 Remark 会破坏 MMU（Mutator Utilisation）目标，就延迟进入 Remark，让应用线程多运行一会儿。
 
-机制：
+`Remark` 是 STW 暂停（`VM_G1PauseRemark` → `G1ConcurrentMark::remark()`），完成以下工作：
+
+1. `finalize_marking()`：唤醒所有 worker 执行最后的 `G1CMTask::do_marking_step(很大的时间预算, do_termination=true, is_serial=false)`，排空本地队列、全局栈和 SATB completed buffers；所有 Java 线程的 partial SATB buffer 也会在 `G1RemarkThreadsClosure` 中 flush；
+2. 如果全局栈在并发阶段发生 **overflow**（`has_overflown()`），Remark 不尝试在 STW 内补完，而是设置 `_restart_for_overflow = true`、`reset_marking_for_restart()`，标记线程重新进入并发标记循环；
+3. 处理弱引用 / 清理引用（`weak_refs_work()`）、类卸载（`ClassUnloadingWithConcurrentMark` 相关逻辑）、字符串去重等；
+4. 执行 `G1UpdateRegionLivenessAndSelectForRebuildTask`：根据每个 Region 的标记字节数与 `incoming_refs` 估算 liveness、把完全空的 Region 放进 cleanup list、选出需要重建 RSet 的 Region；
+5. 如果 `needs_remembered_set_rebuild`，调用 `G1CollectionSetChooser::build(...)` 构建旧候选并做 `G1HeapWastePercent` 早期剪枝；同时可能根据当前堆占用调整容量、去提交 Region、更新 Metaspace 大小；
+6. 标记状态复位（`reset_at_marking_complete()`），结束本次 Remark。
+
+## Region Liveness and RSet Tracking
+
+并发标记除了回答“对象是否存活”，还要回答两个决定 Mixed GC 的问题：**每个 Old Region 有多少活数据**，以及**哪些 Region 的 RSet 需要重建**。这两件事在 Remark 结束阶段由同一套 liveness 数据驱动。
+
+### 标记期间的 Region 统计
+
+每个 Region 有一份 `G1RegionMarkStats`，由所有标记任务共同累加：
 
 ```cpp
-// Initial Mark 暂停中
-for (HeapRegion* hr : all_regions) {
-  hr->save_prev_top_to_next_tams();  // next_tams = hr->top()
+// src/hotspot/share/gc/g1/g1RegionMarkStatsCache.hpp（JDK 25 摘录）
+struct G1RegionMarkStats {
+  size_t _live_words;
+  size_t _incoming_refs;
+
+  void clear() { _live_words = 0; _incoming_refs = 0; }
+  void clear_during_overflow() { _incoming_refs = 0; }
+};
+```
+
+- `_live_words`：TAMS 以下被标记对象的**精确**字节数；每个对象第一次成功标记时累加。
+- `_incoming_refs`：标记过程中从其他 Region 指向本 Region 的引用计数（`G1CMTask::deal_with_reference()` 中 `!is_in_same_region(p, obj)` 才 `inc_incoming_refs(obj)`）。它是**近似值**——部分对象不会遍历引用，所以不是精确 RSet 大小，但足以作为“扫描该 Region 需要多少张卡”的预测输入。
+- 乐观统计由每个标记任务私有的 `G1RegionMarkStatsCache`（**1024** 项、2 的幂、直接映射）缓存，哈希冲突时将缓存项原子累加到全局数组 `_region_mark_stats[region_idx]`；`flush_all_task_caches()` 在 Remark 结束前把所有 worker 缓存刷回全局数组，避免每个对象都做原子加。
+- **溢出时只清 incoming refs**：`clear_during_overflow()` 清空 `_incoming_refs`，保留 `_live_words`——因为重启标记会重新扫描所有引用，而 `live_words` 的累加与标记位图同步，不会重复计数。
+
+### Remark 末尾：更新 liveness、回收空 Region、选出 rebuild 候选
+
+`G1ConcurrentMark::remark()` 完成标记和类卸载后，调用 `G1UpdateRegionLivenessAndSelectForRebuildTask` 并行遍历 Region：
+
+1. **Humongous Region**（只看 `StartsHumongous`）：存活条件为 `top_at_mark_start(hr) == hr->bottom()`（标记开始时 Region 尚无对象，之后才分配 → 视为存活）或 `contains_live_object(hr->hrm_index())` 或 `has_pinned_objects()`。死亡则整组 Humongous 立即回收到 free list（`reclaim_empty_humongous_region`，且要求无 pinned 对象）；存活则调用 `tracker->update_humongous_before_rebuild(hr)`，只有“对象是 `typeArray` 且 RSet 尚未 tracked”时才 set `Updating` 并选中 rebuild（为了恢复 typeArray Humongous 的 eager reclaim 能力），并更新 `top_at_rebuild_start`。
+2. **Old Region**：调用 `hr->note_end_of_marking(TAMS, live_bytes, incoming_refs)`，其公式如下：
+
+```cpp
+// src/hotspot/share/gc/g1/g1HeapRegion.inline.hpp（JDK 25 摘录）
+inline void G1HeapRegion::note_end_of_marking(HeapWord* top_at_mark_start,
+                                              size_t marked_bytes,
+                                              size_t incoming_refs) {
+  if (top_at_mark_start != bottom()) {
+    _garbage_bytes = byte_size(bottom(), top_at_mark_start) - marked_bytes;
+    _incoming_refs = incoming_refs;
+  }
+  if (needs_scrubbing()) {
+    _parsable_bottom = top_at_mark_start;
+  }
 }
-// mutator 继续运行，新分配的对象都在 next_tams 之上
-// GC worker 标记时：
-if (obj_address >= hr->next_tams()) {
-  // 隐式标记，跳过 bitmap 置位
-  // 但仍然要扫描它的子引用（子引用可能在 TAMS 以下）
-}
 ```
 
-TAMS 的好处：**新分配对象的标记是零成本的**——写屏障不会因为新对象的出现而额外置位。代价是新对象的所有子引用都会被保守地扫描一遍（因为子引用可能指向 TAMS 以下的旧对象）。
+`live_bytes = used() - garbage_bytes`（`reclaimable_bytes = capacity() - live_bytes`）。若 `TAMS == bottom()`，说明整个 Region 都在标记开始后分配、全部算活，`garbage_bytes` 保持 0。判定存活的条件是 `live_bytes != 0 || has_pinned_objects()`：
+   - 死亡（`live_bytes == 0` 且无 pinned）→ 立即回收进 free list（`reclaim_empty_old_region`），RSet 清空；这就是“并发周期的 Remark 末尾就能直接回收空 Old Region，不需要等到 Mixed GC 搬运”的原因。
+   - 存活 → 调用 `G1Policy::remset_tracker()->update_old_before_rebuild(hr)`：当 `live_bytes < G1MixedGCLiveThresholdPercent% × GrainBytes`（默认 85%，`G1CollectionSetChooser::region_occupancy_low_enough_for_evac()` 严格小于）且 RSet 尚未 tracked 时，set 状态 `Updating` 并标记为 selected for rebuild。
+3. **统计与门控**：任务返回 `_total_selected_for_rebuild`；只有 `> 0` 时才设置 `_needs_remembered_set_rebuild = true`，并调用 `G1CollectionSetChooser::build()` 构建 Old 候选并行做 `G1HeapWastePercent` 早期剪枝（见下一节）。如果没有选中任何 rebuild Region，Cleanup 会跳过 RSet 更新。
 
-#### Evacuation 与 Marking 的并发交互
+### RSet 的三种 Tracking 状态
 
-标记进行期间可能触发 Young GC / Mixed GC（evacuation pause），这会改变堆的状态。关键点：
+`G1RemSetTrackingPolicy` 决定一个 Region 的 remembered set 是否被维护，以及是否需要重建：
 
-1. **Evacuation 不处理 "next marking" 的 bitmap**：evacuation 期间标记线程仍然在跑。evacuation 移动对象时，只调整当前 evacuation 所需的引用关系，不碰并发标记线程正在扫描的对象。
+| 状态 | 含义 | 进入条件 |
+| :--- | :--- | :--- |
+| `Untracked` | 不维护 Card Set，RSet 基本为空 | 新分配的 Old Region（`update_at_allocate` 对 Old 设为 Untracked）；RSet 被清空后 |
+| `Updating` | 已选中 rebuild，等待并发 rebuild 重建卡片 | `update_old_before_rebuild` 满足 liveness 阈值且 Untracked；或 typeArray Humongous 需要恢复 eager reclaim 且 Untracked |
+| `Complete` | Card Set 完整可用，写屏障持续维护 | 初始状态：Young Region 与 Humongous Region 默认 Complete；并发 rebuild 完成后 `G1UpdateRegionsAfterRebuild` 调用 `update_after_rebuild` 将 Updating → Complete |
 
-2. **TAMS 在 evacuation 后会增加**：如果 evacuation 把更多对象搬到某个 region 并分配到了新地址，region 的 `top` 会升高。evacuation pause 结束后，**新的 top 会被复制到 next_tams**，这样新搬来的对象也算"隐式标记"。
+补充细节：
 
-3. **Marking Stack 被当作额外的 GC Root**：evacuation pause 开始时，GC worker 线程先 join 标记的 terminator（让标记线程暂停），然后把所有 worker 的 mark stack 里的对象当作 CSet 的根——这些对象可能已经在 CSet 里，evacuation 时需要正确处理它们的转发指针。
+- **为什么新 Old Region 从 Untracked 开始**：G1 的默认策略是不为新建的 Old Region 创建卡集（注释原文：*By default, do not create remembered set for new old regions*），避免为大量长期存活、近期不会被回收的 Old Region 维护卡片。之后如果它存活率低、被选为 Mixed 候选，才在 Remark 中进入 Updating 并重建 RSet。
+- **rebuild 之后**：`update_after_rebuild()` 对 Old/Humongous 的 Updating → Complete；对于不是 “potential eager reclaim candidate” 的 Humongous，还会清掉整个对象的 Card Set（因为已放弃通过 RSet 精确追踪来回收它，继续维护卡片不划算）。
+- **`incoming_refs` 的下游用途**：Mixed GC 计算候选区域 gc efficiency 时，`G1Policy::predict_gc_efficiency()` 把 `hr->incoming_refs()` 当作 RSet 卡片数的近似值，计入 `predict_merge_scan_time()`；它不是判定是否 rebuild 的条件，只影响候选排序与选择。
 
-4. **Concurrent Mark 终止条件**：标记完成需要同时满足三个条件：
+## Rebuild, Cleanup and Candidate Build
 
+Remark 之后不是立刻开始 Mixed GC，还有两步：
+
+1. **Concurrent Rebuild Remembered Sets and Scrub Regions**：`phase_rebuild_and_scrub()` → `G1ConcurrentMark::rebuild_and_scrub()` → `G1ConcurrentRebuildAndScrub::rebuild_and_scrub()`。对 Remark 选出的稀疏 Region 重建 RSet（清理已经死亡的跨 Region 引用），同时 scrub 已死对象，使 Region 重新可解析；期间仍处于并发阶段。
+2. **Cleanup Pause**（`VM_G1PauseCleanup` → `G1ConcurrentMark::cleanup()`）：STW 内更新 RSet tracking 信息（`G1UpdateRegionsAfterRebuild`），然后调用 `G1Policy::record_concurrent_mark_cleanup_end()`：
+   - 对 from-marking 候选按 gc efficiency 排序（`sort_marking_by_efficiency()`）；
+   - 如果存在候选，`set_in_young_gc_before_mixed(true)`，下一次 Young GC（Prepare Mixed）后进入 Mixed 阶段；
+   - 如果没有候选，直接回到 Young-only。
+
+Cleanup 结束后，并发线程还会执行 `phase_clear_cld_claimed_marks()`（清理 `ClassLoaderDataGraph` 的 claim mark）和 `phase_clear_bitmap_for_next_mark()`（`cleanup_for_next_mark()` 清空位图），整个并发周期结束。
+
+## Abort, Overflow and Undo Cycle
+
+并发标记不是不可中断的，JDK 25 中主要异常路径有：
+
+- **Mark stack overflow**：并发阶段 `_global_mark_stack` 溢出时，`mark_loop_needs_restart()` 为 true，`phase_mark_loop()` 在 Remark 后检查溢出并重启并发标记循环，直到完成或再次溢出；Remark 内溢出则触发前述 `_restart_for_overflow`。
+- **Full GC / 显式回收打断**：Full GC 开始前会调用 `abort_concurrent_cycle()` 中止当前并发周期并清空位图（`prepare_collection()` 中 `in_concurrent_cycle` 分支）。
+- **Humongous 分配/并发启动失败**：如果并发启动失败或标记被中止，`G1ConcurrentMarkThread` 根据状态进入 `concurrent_undo_cycle_do()`：
+  1. `flush_all_task_caches()`；
+  2. `phase_clear_cld_claimed_marks()`；
+  3. `phase_clear_bitmap_for_next_mark()`。
+  
+  Undo 周期只清理状态和位图，不改变 Region 存活状态；它同样记录一次并发周期结束，供 `G1CollectedHeap::wait_full_mark_finished()` 等调用方等待。
+
+## Metaspace / CodeCache / Reference Hooks
+
+并发标记并非只处理堆对象：
+
+- **CodeCache**：并发标记启动/结束时调用 `G1CollectedHeap::start_codecache_marking_cycle_if_inactive()` 与 `finish_codecache_marking_cycle()`，维护 nmethod 的活跃标记，供后续 CodeCache 清理与 `G1CodeRootSet` 维护使用。
+- **ReferenceProcessor**：并发阶段使用 `ref_processor_cm()` 发现引用（discovery）；Remark 通过 `weak_refs_work()` 处理发现的弱引用并把需要保留的 referent 交由 `G1CMKeepAliveAndDrainClosure` 标记；STW Young GC 则使用 `ref_processor_stw()`，两条引用处理路径不能混用。
+- **RSet tracking**：`G1RemSetTrackingPolicy` 在标记前后更新 Region 的 `Untracked / Updating / Complete` 状态，决定哪些 Region 需要 RSet rebuild；完整机制见上节 Region Liveness and RSet Tracking。
+- **Code Root 与类卸载**：Remark 的 `weak_refs_work()` 之后会执行 `unload_classes_and_code()` 清理类与 nmethod，详见 [G1 Code Root 与类卸载](/docs/CS/Java/JDK/JVM/GC/G1/ClassUnloading.md)。
+
+## Logging and Diagnostics
+
+```bash
+# 观察并发标记启动、阶段切换与中止
+-Xlog:gc+marking=debug,gc+phases=debug
+
+# 观察每个 Region 的 liveness 信息（需要 trace 级，数据量较大）
+-Xlog:gc+liveness=trace
+
+# 观察并发标记任务的扫描量、溢出与终止
+-Xlog:gc+task=debug,gc+stats=debug
+
+# 观察 IHOP 决策（何时触发并发启动）
+-Xlog:gc+ihop=debug,gc+ergo*=debug
+
+# 查询当前并发周期与 GC 计数
+jcmd <pid> GC.heap_info
 ```
-do_marking_step 中检查：
-  !_marking_finger.has_more_marked_bits()  // bitmap 扫完了
-  && _marking_stack.is_empty()             // mark stack 空了
-  && !_satb_queue.has_unprocessed_entries()  // SATB 队列 drain 完了
-```
 
-三个条件同时满足后，标记线程设置 `has_aborted() = false`，触发 Remark pause。
+排查并发标记问题的思路：
 
-#### Concurrent Marking 的完整阶段
+1. **并发周期启动太频繁**：看 `gc+ihop` 中阈值与实际占用；可能是老年代分配速率预测偏高，或 `-Xmx` 过小、晋升速率过高。
+2. **Remark 停顿特别长**：用 `gc+phases` 看 Remark 内部是 `Finalize Marking`、`Weak Refs`、`Class Unloading` 还是 `Select For Rebuild` 占大头；再结合 `gc+ref` 看引用处理量。
+3. **并发标记总被中止 / 重启**：看日志中的 `Concurrent Mark Restart for Mark Stack Overflow`、`Concurrent Undo Cycle`、`G1 Humongous Allocation` 等关键字；大量 Humongous 分配会频繁打断并发周期。
+4. **Remark 后没有 Mixed GC**：检查 `gc+ergo+cset` 是否提示 `No regions selected from marking` / `No candidates to reclaim`，通常是 `G1MixedGCLiveThresholdPercent` 或 `G1HeapWastePercent` 把候选剪掉了。
 
-从 `phase_clear_cld_claimed_marks` 到 `phase_cleanup`，并发标记周期的 7 个阶段：
-
-```
-G1ConcurrentMarkThread::concurrent_mark_cycle_do()
-  │
-  ├── phase_clear_cld_claimed_marks()     // 1. 清理上次标记残留
-  │   └── SystemDictionary::unlink()
-  │
-  ├── phase_scan_root_regions()            // 2. 扫描 root regions（survivor + archive）
-  │   └── G1CMRootRegionScanTask (并行)
-  │   // ⚠️ 必须在所有 evacuation 之前完成，YGC 会 wait
-  │
-  ├── phase_mark_loop()                    // 3. 主循环：do_marking_step
-  │   └── G1CMConcurrentMarkingTask (并行)
-  │       └── do_marking_step(10ms, ...)  // 上面展开的核心逻辑
-  │
-  ├── phase_rebuild_remembered_sets()     // 4. 重建 RSet（Remark 与 Cleanup 之间）
-  │   └── G1UpdateRemSetTask (并行)
-  │
-  ├── phase_delay_to_keep_mmu_before_cleanup() // 5. MMU 节流
-  │   // 如果 GC 时间占比太高，等 mutator 先跑一会儿
-  │
-  ├── phase_cleanup()                      // 6. STW pause：选择 CSet 候选
-  │   └── VM_G1Concurrent → CMCleanup
-  │
-  └── phase_clear_bitmap_for_next_mark()   // 7. 为下次标记清空 next bitmap
-      // （实际上是交换 previous/next 的角色）
-```
-
-注意 **阶段 2（scan_root_regions）必须在阶段 3（mark_loop）之前**。YGC pause 开始时会调用 `wait_for_root_region_scanning()`——如果 root region 扫描还没结束，YGC 必须等标记线程扫完。这是 correctness 的硬约束：root region 是 survivor regions，YGC 的 evacuate 会处理这些对象，但如果标记线程还没扫完它们，YGC 可能会把标记中途的对象搬到新位置而没通知标记线程。
-
-### Final Marking Pause
-
-标记阶段在以下条件下完成：并发标记遍历了所有已标记对象，完全清空了 mark stack，并且所有记录的更新都已处理完毕。
-前一个条件容易检测；后一个较难，因为 mutator 线程 "拥有" log buffers 直到它们被填满。
-STW final marking pause 的目的是在所有 mutator 线程停止时可靠地达到此终止条件。
-它非常简单：任何未处理的已完成 log buffers 如上所述处理，部分完成的每线程 buffer 以相同方式处理。
-此过程并行执行，以防有许多 mutator 线程且它们的 marking log buffer 部分填充，导致长停顿时间或并行扩展问题。
-
-### Live Data Counting and Cleanup
-
-并发标记还会统计每个 heap region 中已标记数据的数量。
-最初，这作为标记过程的一部分来完成。
-但移动存活对象的 evacuation pause 也必须更新每个 region 的存活数据计数。
-当 evacuation pause 并行执行，且多个线程将对象疏散到同一 region 时，一致更新此计数可能成为并行争用的来源。
-虽然有多种技术可以缓解此扩展问题，但即使只有单线程，更新计数也占 evacuation pause 成本的很大比例。因此，我们决定并发执行所有存活数据统计。
-final marking 完成后，GC 线程重新检查每个 region，统计与标记关联的 TAMS 值之下的已标记数据字节数。
-这有点像 sweeping 阶段，但注意我们通过检查 marking bitmap 来查找存活对象，而不是遍历垃圾对象。
-
-标记期间发生的 evacuation pause 可能会增加某些 heap region 的 next TAMS 值。
-因此，需要最终的 STW cleanup pause 来可靠地完成此计数过程。
-此 cleanup 阶段还以其他几种方式完成标记。
-就在这时，next 和 previous bitmap 交换角色：新完成的 bitmap 变成 previous bitmap，旧的可供下次标记使用。
-此外，由于标记完成，每个 region 的 next TAMS 字段中的值被复制到 previous TAMS 字段，如图 2 中的步骤 C 和 F 所示。
-存活对象查询依赖于 previous marking bitmap 和 previous TAMS，因此新完成的标记信息现在将用于确定对象存活状态。
-在图 2 中，浅灰色表示已知为垃圾的对象。
-步骤 D 和 E 展示了已完成标记的结果如何在新标记进行中使用。
-
-最后，cleanup 阶段按预期 GC 效率对 heap region 排序。
-此指标将通过回收 region 可回收的垃圾量除以回收该 region 的成本。
-此成本基于多种因素估算，包括疏散存活数据的估计成本和遍历 region 记忆集的成本。
-排序结果是 region 纳入 collection set 的初始优先级排序。
-成本估算可能随时间变化，因此此估算只是初始的。
-
-完全没有存活数据的 region 在此阶段立即回收。
-对于某些程序，这种方法可以回收相当大比例的总垃圾。
-
-### Evacuation Pauses and Marking
-
-首先，evacuation pause 永远不会疏散在最后一次完成的标记中已被证明为垃圾的对象。
-由于对象是垃圾的，它显然不会被 roots 引用，但可能被其他垃圾对象引用。
-collection set 内的引用仅在引用对象被发现为存活时才被追踪。
-collection set 之外的引用由记忆集识别；如果记忆集识别出的对象已被证明为垃圾，则它们会被忽略。
-其次，当我们在 evacuation pause 中疏散对象时，我们需要确保它相对于 previous 和 next 标记都被正确标记（如需要）。
-事实证明这非常微妙且棘手。
-不幸的是，由于篇幅限制，我们无法在此给出这种交互的所有细节。
-
-我们允许在标记线程的 mark stack 非空时发生 evacuation pause：如果不这样做，标记可能会无限延迟所需的 evacuation pause。
-mark stack 条目可能引用 collection set 中的对象。
-由于这些对象在当前标记中被标记，它们相对于 previous 标记显然是存活的，并且可能被 evacuation pause 疏散。
-为了确保 mark stack 条目被正确更新，我们将 mark stack 视为根来源。
 ## Links
 
-- [G1 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/G1.md)
-- [G1 Mixed GC（依赖标记结果的 CSet 候选选择）](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
-- [G1 Evacuation（与 evacuation 并发交互）](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)
-- [G1 Predictions（IHOP 自适应决定何时启动标记）](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)
+- [G1 枢纽页](/docs/CS/Java/JDK/JVM/GC/G1.md)
+- [G1 Barrier](/docs/CS/Java/JDK/JVM/GC/G1/Barrier.md)
+- [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
+- [G1 Code Root 与类卸载](/docs/CS/Java/JDK/JVM/GC/G1/ClassUnloading.md)
+- [G1 String Deduplication](/docs/CS/Java/JDK/JVM/GC/G1/StringDedup.md)
+- [G1 Mixed GC](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
+- [G1 Predictions](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)
 
 ## References
 
-- [G1ConcurrentMark Source (openjdk.org)](https://github.com/openjdk/jdk/blob/master/src/hotspot/share/gc/g1/g1ConcurrentMark.cpp)
-- [SATB Paper — Yu-Ting Chen](https://www.researchgate.net/publication/2528287_Snapshot-at-the-Beginning_Mark-Sweep-Garbage_Collection)
+1. [JEP 475: Late Barrier Expansion for G1](https://openjdk.org/jeps/475)
+2. [JEP 522: G1 GC: Improve Throughput by Reducing Synchronization](https://openjdk.org/jeps/522)
+3. [OpenJDK G1 源码（JDK 25）](https://github.com/openjdk/jdk/tree/jdk-25-ga/src/hotspot/share/gc/g1)
+4. [G1: One Garbage Collector To Rule Them All](https://www.infoq.com/articles/G1-One-Garbage-Collector-To-Rule-Them-All/)

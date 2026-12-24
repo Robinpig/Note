@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>收集器谱系：从全程 STW 到并发重定位</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="204" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">收集器谱系：从全程 STW 到并发重定位</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">横轴看「GC 工作有多少与 mutator 并发」；每一项能力都用 CPU、内存或屏障成本交换停顿时间</text>
+  <text x="48" y="78" font-size="10.8" fill="#1f2a3a" text-anchor="start" font-weight="600">演进方向：STW 越来越少，并发程度越来越高</text>
+  <rect x="30" y="92" width="138" height="145" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="99.0" y="112.0" font-size="10.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Serial</text>
+  <text x="99.0" y="129.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">单线程全程 STW</text>
+  <text x="99.0" y="144.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">复制 / 标记-整理</text>
+  <text x="99.0" y="159.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">小堆、单核、最低内存</text>
+  <line x1="169" y1="164" x2="179" y2="164" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="180" y="92" width="138" height="145" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="249.0" y="112.0" font-size="10.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Parallel</text>
+  <text x="249.0" y="129.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">多线程 STW</text>
+  <text x="249.0" y="144.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">吞吐优先</text>
+  <text x="249.0" y="159.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">批处理、可接受长暂停</text>
+  <line x1="319" y1="164" x2="329" y2="164" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="330" y="92" width="138" height="145" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="399.0" y="112.0" font-size="10.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">CMS†</text>
+  <text x="399.0" y="129.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">并发标记 + STW 清除</text>
+  <text x="399.0" y="144.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">标记-清除、碎片与 CMF</text>
+  <text x="399.0" y="159.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">已移除：JDK 14（JEP 363）</text>
+  <line x1="469" y1="164" x2="479" y2="164" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="480" y="92" width="138" height="145" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="549.0" y="112.0" font-size="10.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1</text>
+  <text x="549.0" y="129.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">并发标记 + STW 转移</text>
+  <text x="549.0" y="144.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">Region 化、可预测停顿</text>
+  <text x="549.0" y="159.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">JDK 25 server-class 默认</text>
+  <line x1="619" y1="164" x2="629" y2="164" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="630" y="92" width="138" height="145" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="699.0" y="112.0" font-size="10.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">Shenandoah</text>
+  <text x="699.0" y="129.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">并发标记 + 并发重定位</text>
+  <text x="699.0" y="144.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">Brooks 指针读屏障</text>
+  <text x="699.0" y="159.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">分代模式可选，默认 satb</text>
+  <line x1="769" y1="164" x2="779" y2="164" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="780" y="92" width="138" height="145" rx="8" fill="#ffe8b8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="849.0" y="112.0" font-size="10.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">ZGC</text>
+  <text x="849.0" y="129.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">并发标记 + 并发重定位</text>
+  <text x="849.0" y="144.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">着色指针读屏障</text>
+  <text x="849.0" y="159.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">JDK 25 仅分代 ZGC</text>
+  <rect x="30" y="255" width="880" height="55" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="277" font-size="8.8" fill="#495057" text-anchor="start" font-weight="normal">旁支：Epsilon（JDK 11，JEP 318）只分配不回收，堆尽即 OOM；用于基准测试与已知短生命周期进程。</text>
+  <text x="48" y="296" font-size="8.4" fill="#495057" text-anchor="start" font-weight="normal">注意：CMS 在 JDK 14 已整体删除；G1 在 JDK 25 仍只对 server-class 默认，受限环境回落 Serial；ZGC 在 25 只有分代模式。</text>
+  <rect x="30" y="330" width="880" height="120" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="354" font-size="10.8" fill="#1f2a3a" text-anchor="start" font-weight="600">JDK 时间线与默认 GC</text>
+  <line x1="70" y1="400" x2="870" y2="400" stroke="#1e1e1e" stroke-width="1.6"/>
+  <circle cx="70" cy="400" r="5" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="70" y="386" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">JDK 8</text>
+  <text x="70" y="422" font-size="7.7" fill="#495057" text-anchor="middle" font-weight="normal">Parallel 默认</text>
+  <circle cx="210" cy="400" r="5" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="210" y="386" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">JDK 11</text>
+  <text x="210" y="422" font-size="7.7" fill="#495057" text-anchor="middle" font-weight="normal">G1 默认；Epsilon/ZGC 出现</text>
+  <circle cx="350" cy="400" r="5" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="350" y="386" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">JDK 17</text>
+  <text x="350" y="422" font-size="7.7" fill="#495057" text-anchor="middle" font-weight="normal">CMS 已删；ZGC/Shen 转正</text>
+  <circle cx="490" cy="400" r="5" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="490" y="386" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">JDK 21</text>
+  <text x="490" y="422" font-size="7.7" fill="#495057" text-anchor="middle" font-weight="normal">分代 ZGC 可选</text>
+  <circle cx="630" cy="400" r="5" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="630" y="386" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">JDK 25</text>
+  <text x="630" y="422" font-size="7.7" fill="#495057" text-anchor="middle" font-weight="normal">基线：G1（server 默认）</text>
+  <circle cx="770" cy="400" r="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="770" y="386" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">JDK 27</text>
+  <text x="770" y="422" font-size="7.7" fill="#495057" text-anchor="middle" font-weight="normal">前瞻：G1 全环境默认</text>
+  <rect x="30" y="468" width="880" height="132" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="492" font-size="10.8" fill="#1f2a3a" text-anchor="start" font-weight="600">怎么选：先看暂停目标，再看吞吐与堆规模</text>
+  <text x="55" y="518" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">Serial / Parallel</text>
+  <text x="195" y="518" font-size="8.5" fill="#495057" text-anchor="start" font-weight="normal">暂停可接受（秒级）或只追求吞吐 → Parallel；极小堆 / 单核 → Serial</text>
+  <text x="55" y="537" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">G1</text>
+  <text x="195" y="537" font-size="8.5" fill="#495057" text-anchor="start" font-weight="normal">通用服务端默认；堆 &gt; 4GB 仍想控制 1s 内停顿，先调 G1，不要先换收集器</text>
+  <text x="55" y="556" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">Shenandoah / ZGC</text>
+  <text x="195" y="556" font-size="8.5" fill="#495057" text-anchor="start" font-weight="normal">延迟优先、超大堆或对停顿抖动敏感；代价是更多 CPU / 读屏障开销</text>
+  <text x="55" y="575" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">Epsilon</text>
+  <text x="195" y="575" font-size="8.5" fill="#495057" text-anchor="start" font-weight="normal">明确知道进程短命或只做基准，不需要任何回收</text>
+  <text x="48" y="592" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">决策顺序：先定堆上限/分配速率 → 再看 GC 日志的停顿来源 → 最后才考虑换收集器；换收集器不能代替定位分配热点。</text>
+</svg>

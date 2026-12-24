@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="590" viewBox="0 0 940 590" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Evacuation：复制存活对象，失败则保留原址</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="307" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Evacuation：复制存活对象，失败则保留原址</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">Young 与 Mixed 共用同一套暂停流程；差别只在 CSet 是否包含 Old Region</text>
+  <rect x="30" y="68" width="880" height="60" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="44" y="80" width="122" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="105.0" y="100.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">wait root</text>
+  <text x="105.0" y="115.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">region scan</text>
+  <line x1="168" y1="98" x2="180" y2="98" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="182" y="80" width="188" height="40" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="276.0" y="100.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">pre_evacuate</text>
+  <text x="276.0" y="115.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">flush + calc CSet</text>
+  <line x1="372" y1="98" x2="384" y2="98" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="386" y="80" width="188" height="40" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="480.0" y="100.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">evacuate initial</text>
+  <text x="480.0" y="115.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">(+ optional)</text>
+  <line x1="576" y1="98" x2="588" y2="98" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="590" y="80" width="188" height="40" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="684.0" y="100.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">post_evacuate</text>
+  <text x="684.0" y="115.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">refs + cleanup</text>
+  <line x1="780" y1="98" x2="792" y2="98" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="150" width="300" height="218" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="170.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1ParCopyClosure::do_oop_work</text>
+  <text x="44" y="188" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">load oop p → null? return</text>
+  <rect x="44" y="198" width="130" height="44" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="109.0" y="218.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">obj 在 CSet ?</text>
+  <rect x="180" y="196" width="136" height="60" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="248.0" y="216.0" font-size="8.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">已转发？</text>
+  <text x="248.0" y="233.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">forwardee = obj-&gt;forwardee(m)</text>
+  <text x="248.0" y="248.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">否则 copy_to_survivor_space</text>
+  <line x1="175" y1="220" x2="178" y2="220" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="194" y="262" font-size="8.0" fill="#1f2a3a" text-anchor="start" font-weight="normal">CSet 外：</text>
+  <rect x="44" y="274" width="270" height="86" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="179.0" y="294.0" font-size="8.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">CSet 外分支</text>
+  <text x="179.0" y="311.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">humongous_candidate → set_humongous_is_live</text>
+  <text x="179.0" y="326.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">optional Region → remember_root_into_optional_region</text>
+  <text x="179.0" y="341.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">should_mark（根）→ mark_object</text>
+  <text x="179.0" y="356.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">store 新地址到 p；CLD barrier；trim_queue_partially</text>
+  <line x1="109" y1="244" x2="109" y2="272" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="346" y="150" width="300" height="218" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="496.0" y="170.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">do_copy_to_survivor_space</text>
+  <text x="360" y="188" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">pinned &amp;&amp; typeArray → failure(cause_pinned)</text>
+  <rect x="360" y="198" width="128" height="42" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="424.0" y="218.0" font-size="8.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">next_region_attr</text>
+  <text x="424.0" y="235.0" font-size="6.8" fill="#1f2a3a" text-anchor="middle">age &lt; tenuring ? young : old</text>
+  <rect x="504" y="198" width="128" height="42" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="568.0" y="218.0" font-size="8.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">PLAB 分配</text>
+  <text x="568.0" y="235.0" font-size="6.8" fill="#1f2a3a" text-anchor="middle">plab_allocate → slow path</text>
+  <line x1="489" y1="219" x2="502" y2="219" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="360" y="254" width="270" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="495.0" y="274.0" font-size="8.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">Copy::aligned_disjoint_words</text>
+  <text x="495.0" y="291.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">复制对象体；年龄/PLAB 统计更新</text>
+  <line x1="424" y1="241" x2="424" y2="252" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="360" y="302" width="270" height="58" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="495.0" y="322.0" font-size="8.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">forward_to_atomic CAS</text>
+  <text x="495.0" y="339.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">成功：转发指针写入旧对象头；扫描新对象引用</text>
+  <text x="495.0" y="354.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">失败：undo_allocation，返回已有 forwardee</text>
+  <line x1="495" y1="297" x2="495" y2="300" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="662" y="150" width="248" height="218" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="786.0" y="170.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Evacuation Failure</text>
+  <text x="676" y="190" font-size="8.2" fill="#1f2a3a" text-anchor="start" font-weight="normal">handle_evacuation_failure_par：</text>
+  <text x="676" y="208" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">forward_to_self_atomic 抢到则：</text>
+  <text x="676" y="226" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ record_evacuation_failed_region</text>
+  <text x="676" y="244" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ mark_evac_failure_object</text>
+  <text x="676" y="262" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ register_copy_failure</text>
+  <text x="676" y="280" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ 扫描旧对象引用后返回 old</text>
+  <text x="676" y="304" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">结果：Region 保留 → 转 Old / retained</text>
+  <text x="676" y="322" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">pinned 或 to-space exhausted 都可能触发</text>
+  <text x="676" y="342" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">空间耗尽且无法恢复 → 升级 Full GC</text>
+  <line x1="330" y1="290" x2="344" y2="290" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="646" y1="290" x2="660" y2="290" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="386" width="430" height="150" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="406.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">CSet 预算与可选 Region</text>
+  <text x="44" y="426" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● finalize_young_part：预算 base + Eden 复制时间，剩余时间留给 Old</text>
+  <text x="44" y="444" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● finalize_old_part：在 mixed phase 选 from_marking 候选（保底 min_old）</text>
+  <text x="44" y="462" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● optional Region：initial 转移完成后，若还有剩余时间再尝试</text>
+  <text x="44" y="480" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● 未转移完的 optional → abandon_optional_collection 归还候选</text>
+  <text x="44" y="498" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● retained 组每 group 1 Region；pinned 连续 G1NumCollectionsKeepPinned 次失败后放弃</text>
+  <text x="44" y="518" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● G1ReservePercent=10 预留空间，降低目标空间不足风险</text>
+  <rect x="480" y="386" width="430" height="150" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="406.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Post-Evacuation 收尾</text>
+  <text x="494" y="426" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● process_discovered_references：STW 引用处理，保留的 referent 继续复制</text>
+  <text x="494" y="444" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● WeakProcessor::weak_oops_do：VM 弱引用清理</text>
+  <text x="494" y="462" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● release_gc_alloc_regions：释放本次 GC 使用目标 Region</text>
+  <text x="494" y="480" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● post_evacuate_cleanup_1/2：修卡表、修 RSet、处理失败 Region</text>
+  <text x="494" y="498" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● rebuild_free_region_list；Concurrent Start 时入队候选根区域</text>
+  <text x="494" y="518" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">● expand_heap_after_young_collection：必要时扩容</text>
+  <text x="46" y="558" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">关键日志：gc+phases=debug 看 Evac / ObjCopy / ScanHR / MergeRS / ExtRootScan；gc+cset=debug 看 initial / optional；gc+ergo+heap=debug 看空间与扩容。</text>
+  <text x="46" y="576" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">PLAB 失败不是错误，只是走 allocate_copy_slow；真正失败是目标 Region 也分配不到，才进入 evacuation failure / to-space exhausted。</text>
+</svg>

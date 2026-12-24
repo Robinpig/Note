@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Code Root 与类卸载：代码里的堆引用如何被找到与卸载</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="311" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Code Root 与类卸载：代码里的堆引用如何被找到与卸载</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">JDK 25：code root 挂在目标 Region 的 RSet 上；类卸载发生在并发周期 Remark 或 Full GC 的清理阶段</text>
+  <rect x="30" y="64" width="430" height="138" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="84.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">CodeCache / nmethod：堆引用的来源</text>
+  <text x="44" y="104" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">nmethod 内嵌指向堆对象的 oop（literal、内联 cache、relocation 等）</text>
+  <text x="44" y="122" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">register_nmethod：nm-&gt;oops_do → 对每个目标 Region add_code_root(nm)</text>
+  <text x="44" y="140" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">unregister_nmethod：G1 不做单条反注册，只在类卸载时批量移除</text>
+  <text x="44" y="158" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">HotSpot 需要知道“哪些 nmethod 指向这个 Region”，才能只扫描</text>
+  <text x="44" y="176" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">该 Region 的 code root，而不是每次遍历整个 CodeCache</text>
+  <line x1="460" y1="130" x2="478" y2="130" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="480" y="64" width="430" height="138" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="84.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">目标 Region 的 RSet</text>
+  <text x="494" y="104" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">G1HeapRegionRemSet 里除 CardSet 外还有 _code_roots</text>
+  <text x="494" y="122" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">_code_roots 类型为 G1CodeRootSet → ConcurrentHashTable&lt;nmethod*&gt;</text>
+  <text x="494" y="140" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">add / remove / contains / bulk_remove / nmethods_do</text>
+  <text x="494" y="158" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">年轻 Region 与 Humongous Region 默认 complete tracking</text>
+  <text x="494" y="176" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">（Humongous 需要它支撑 typeArray 的 eager reclaim）</text>
+  <rect x="30" y="220" width="280" height="178" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="240.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">注册与扫描入口</text>
+  <text x="44" y="261" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">RegisterNMethodOopClosure：分配时登记</text>
+  <text x="44" y="279" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">G1ScanCodeRootsClosure：扫描 CSet 内 Region 的</text>
+  <text x="44" y="297" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  code_roots_do(weak_nmethods)</text>
+  <text x="44" y="315" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">G1RootProcessor：栈上的 strong nmethod</text>
+  <text x="44" y="333" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  + code root 表中的 weak nmethod</text>
+  <text x="44" y="351" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">G1NMethodClosure：真正遍历 nm 内嵌 oop</text>
+  <text x="44" y="369" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Full GC 后 rebuild_code_roots 全量重建</text>
+  <rect x="330" y="220" width="280" height="178" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="240.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1NMethodClosure 三种模式</text>
+  <text x="344" y="261" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="600">do_evacuation_and_fixup：</text>
+  <text x="344" y="279" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  strong：evacuate + fixup + mark</text>
+  <text x="344" y="297" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  weak：只 evacuate + fixup</text>
+  <text x="344" y="315" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  strong 会 mark_as_maybe_on_stack / disarm</text>
+  <text x="344" y="333" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">do_marking：只标记 bitmap，不改 oop</text>
+  <text x="344" y="351" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="600">HeapRegionGatheringOopClosure：</text>
+  <text x="344" y="369" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  按 oop 新地址把 nm 加到目标 Region</text>
+  <rect x="630" y="220" width="280" height="178" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="770.0" y="240.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Code Root 的清理时机</text>
+  <text x="644" y="261" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Region 释放：clean_code_roots(hr)</text>
+  <text x="644" y="279" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  → G1CodeRootSet::clean：遍历 nm，</text>
+  <text x="644" y="297" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">    不再指向本 Region 的移除</text>
+  <text x="644" y="315" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">类卸载后：bulk_unregister_nmethods</text>
+  <text x="644" y="333" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  → G1BulkUnregisterNMethodTask</text>
+  <text x="644" y="351" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">  → 每个 Region bulk_remove_code_roots</text>
+  <text x="644" y="369" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Full GC 后：rebuild_code_roots 重扫 CodeCache</text>
+  <rect x="30" y="418" width="880" height="162" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="438.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">并发周期 Remark 的清理流水线（ClassUnloadingWithConcurrentMark=true）</text>
+  <rect x="30" y="446" width="168" height="92" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="114.0" y="466.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① weak_refs_work</text>
+  <text x="114.0" y="483.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">CM 引用处理：保留存活</text>
+  <text x="114.0" y="498.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">referent 并 drain 标记栈</text>
+  <text x="114.0" y="513.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">ParallelRefProcEnabled</text>
+  <text x="114.0" y="528.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">默认 false → 单 worker</text>
+  <rect x="210" y="446" width="158" height="92" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="289.0" y="466.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② WeakProcessor</text>
+  <text x="289.0" y="483.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">VM 级弱引用 OopStorage</text>
+  <text x="289.0" y="498.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">weak_oops_do 清理</text>
+  <text x="289.0" y="513.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">与 Java 弱引用分开</text>
+  <line x1="197" y1="492" x2="209" y2="492" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="380" y="446" width="158" height="92" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="459.0" y="466.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ do_unloading</text>
+  <text x="459.0" y="483.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">CodeCache::UnlinkingScope</text>
+  <text x="459.0" y="498.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">SystemDictionary::</text>
+  <text x="459.0" y="513.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">do_unloading 卸载类</text>
+  <line x1="367" y1="492" x2="379" y2="492" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="550" y="446" width="168" height="92" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="634.0" y="466.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ ParallelCleaning</text>
+  <text x="634.0" y="483.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">G1ParallelCleaningTask</text>
+  <text x="634.0" y="498.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">CodeCacheUnloadingTask</text>
+  <text x="634.0" y="513.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">KlassCleaningTask 并行</text>
+  <line x1="537" y1="492" x2="549" y2="492" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="730" y="446" width="165" height="92" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="812.5" y="466.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ 收尾</text>
+  <text x="812.5" y="483.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">purge / free nmethods</text>
+  <text x="812.5" y="498.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">bulk 去 code root</text>
+  <text x="812.5" y="513.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">ClassLoaderDataGraph</text>
+  <text x="812.5" y="528.0" font-size="7.3" fill="#1f2a3a" text-anchor="middle">purge + Metaspace 校验</text>
+  <line x1="717" y1="492" x2="729" y2="492" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="44" y="560" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">若 Remark 期间标记栈溢出：weak_refs_work 会 fatal 退出，因此弱引用处理不能与“重试 Remark”共存；需要调大 -XX:MarkStackSize 或压缩存活集合。</text>
+  <text x="44" y="576" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Full GC 在 Phase 1 末尾走同样的 unload_classes_and_code()；只做标记与清理，随后进入 Phase 2 压缩。</text>
+</svg>

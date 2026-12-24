@@ -124,9 +124,9 @@ if ((long) READY.getAcquire(this) == 1L) {
 | 类 | JDK 25 实际实现 | 依据 |
 | --- | --- | --- |
 | `AtomicIntegerArray` / `AtomicLongArray` / `AtomicReferenceArray` | **VarHandle**（`MethodHandles.arrayElementVarHandle`） | 源码 `private static final VarHandle AA` |
-| `CompletableFuture` | **VarHandle**（`RESULT` / `STACK` / `NEXT` 三个，经 `MhUtil.findVarHandle` 获取） | `CompletableFuture.java:3029-3036` |
-| `Exchanger` | **VarHandle**（`BOUND` / `MATCH` / `ENTRY` 三个） | `Exchanger.java:530-532` |
-| `AtomicInteger` / `ThreadLocalRandom` / `Striped64` | **仍是 `jdk.internal.misc.Unsafe`** | `AtomicInteger.java:58-61` 注释原文 |
+| `CompletableFuture` | **VarHandle**（`RESULT` / `STACK` / `NEXT` 三个，经 `MhUtil.findVarHandle` 获取） | `CompletableFuture.java` |
+| `Exchanger` | **VarHandle**（`BOUND` / `MATCH` / `ENTRY` 三个） | `Exchanger.java` |
+| `AtomicInteger` / `ThreadLocalRandom` / `Striped64` | **仍是 `jdk.internal.misc.Unsafe`** | `AtomicInteger.java` 注释原文 |
 
 `AtomicInteger` 源码里的注释把原因说得很清楚：
 

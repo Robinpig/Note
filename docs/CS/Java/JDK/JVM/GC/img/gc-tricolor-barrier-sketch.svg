@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>并发标记为什么难：两类漏标与两种屏障解法</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="202" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">并发标记为什么难：两类漏标与两种屏障解法</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">三色不变式 × mutator 的两种动作 = SATB / 增量更新；核心不是背结论，而是看清每条边在何时被谁看见</text>
+  <rect x="30" y="72" width="880" height="95" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="95" font-size="10.5" fill="#1f2a3a" text-anchor="start" font-weight="600">正常推进</text>
+  <rect x="150" y="84" width="120" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="210.0" y="104.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">白：未访问</text>
+  <rect x="400" y="84" width="120" height="40" rx="8" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="104.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">灰：已发现未扫完</text>
+  <rect x="690" y="84" width="120" height="40" rx="8" fill="#1f2a3a" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="750.0" y="104.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">黑：已扫完</text>
+  <line x1="272" y1="104" x2="398" y2="104" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="522" y1="104" x2="688" y2="104" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="335" y="96" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">扫描入队</text>
+  <text x="605" y="96" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">引用扫完</text>
+  <text x="48" y="148" font-size="8.8" fill="#495057" text-anchor="start" font-weight="normal">灰色集合是待办队列；灰清空时仍为白 = 不可达。并发问题来自 mutator 在标记线程背后改边。</text>
+  <rect x="30" y="190" width="430" height="220" rx="8" fill="#fff5f5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="214" font-size="11.0" fill="#1f2a3a" text-anchor="start" font-weight="600">漏标 A：新增 黑 → 白</text>
+  <rect x="55" y="235" width="105" height="44" rx="8" fill="#1f2a3a" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="107.5" y="255.0" font-size="11" fill="#ffffff" font-weight="600" text-anchor="middle">黑</text>
+  <rect x="315" y="235" width="105" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367.5" y="255.0" font-size="11" fill="#1f2a3a" font-weight="600" text-anchor="middle">白</text>
+  <line x1="162" y1="257" x2="312" y2="257" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="238" y="248" font-size="8.2" fill="#495057" text-anchor="middle" font-weight="normal">并发新增引用</text>
+  <text x="60" y="310" font-size="8.7" fill="#495057" text-anchor="start" font-weight="normal">黑对象已扫完，不会再扫这条新边；</text>
+  <text x="60" y="328" font-size="8.7" fill="#495057" text-anchor="start" font-weight="normal">白对象虽可达，标记结束仍被当垃圾回收。</text>
+  <rect x="50" y="343" width="390" height="52" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="363.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">增量更新（Incremental Update）</text>
+  <text x="245.0" y="380.0" font-size="8.2" fill="#1f2a3a" text-anchor="middle">写屏障拦住「黑→白」：把黑对象重新置灰 / 记下来重扫</text>
+  <text x="245.0" y="395.0" font-size="8.2" fill="#1f2a3a" text-anchor="middle">代表：CMS（JDK 14 已移除）</text>
+  <rect x="480" y="190" width="430" height="220" rx="8" fill="#f5f8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="498" y="214" font-size="11.0" fill="#1f2a3a" text-anchor="start" font-weight="600">漏标 B：删除 灰/黑 → 白</text>
+  <rect x="505" y="235" width="105" height="44" rx="8" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="557.5" y="255.0" font-size="11" fill="#ffffff" font-weight="600" text-anchor="middle">灰</text>
+  <rect x="765" y="235" width="105" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="817.5" y="255.0" font-size="11" fill="#1f2a3a" font-weight="600" text-anchor="middle">白</text>
+  <line x1="612" y1="257" x2="762" y2="257" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="688" y="248" font-size="8.2" fill="#495057" text-anchor="middle" font-weight="normal">覆盖 / 删除引用</text>
+  <text x="510" y="310" font-size="8.7" fill="#495057" text-anchor="start" font-weight="normal">白对象原本靠这条边可达；边被删后，</text>
+  <text x="510" y="328" font-size="8.7" fill="#495057" text-anchor="start" font-weight="normal">标记线程可能再也扫不到它，造成漏标。</text>
+  <rect x="500" y="343" width="390" height="52" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="363.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">SATB（Snapshot At The Beginning）</text>
+  <text x="695.0" y="380.0" font-size="8.2" fill="#1f2a3a" text-anchor="middle">覆盖前把旧值压入 SATB 队列，按开始快照补扫</text>
+  <text x="695.0" y="395.0" font-size="8.2" fill="#1f2a3a" text-anchor="middle">代表：G1、Shenandoah（CMS 的 Remark 也借鉴）</text>
+  <rect x="30" y="435" width="880" height="155" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="48" y="458" font-size="10.8" fill="#1f2a3a" text-anchor="start" font-weight="600">两种解法的本质：一个保新边，一个保旧边</text>
+  <rect x="48" y="472" width="270" height="100" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="492.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">增量更新</text>
+  <text x="183.0" y="509.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">保「新连上的边」</text>
+  <text x="183.0" y="524.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">每次 黑→白 写都拦截</text>
+  <text x="183.0" y="539.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">标记更实时；漏掉就丢对象</text>
+  <rect x="335" y="472" width="270" height="100" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="492.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">SATB</text>
+  <text x="470.0" y="509.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">保「断开前的旧值」</text>
+  <text x="470.0" y="524.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">写前记录旧引用，批量补扫</text>
+  <text x="470.0" y="539.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">简单；多留浮动垃圾到下一轮</text>
+  <rect x="622" y="472" width="270" height="100" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="757.0" y="492.0" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">读写屏障的分工</text>
+  <text x="757.0" y="509.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">写屏障：拦截引用被写（SATB / 增量更新 / 卡表）</text>
+  <text x="757.0" y="524.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">读屏障：并发转移时纠正旧地址（ZGC / Shenandoah）</text>
+  <text x="757.0" y="539.0" font-size="8.5" fill="#1f2a3a" text-anchor="middle">屏障越重，吞吐成本越高</text>
+</svg>

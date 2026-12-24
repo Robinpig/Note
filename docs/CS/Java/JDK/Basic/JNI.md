@@ -2,11 +2,11 @@
 
 Java Native Interface（JNI）是 JVM 与本地（C/C++）代码互操作的官方标准机制：它允许 Java 调用 native 方法、native 代码回调 Java 方法、访问 Java 对象字段，并在 Java 与 C 类型间转换。JNI 自 Java 1.1 起存在，但因样板繁重（javah 头文件、JNIEnv 不透明句柄、手工内存管理、每平台单独编译 .so/.dll/.dylib）而长期被诟病——一个指针错误即可静默损坏内存甚至直接崩溃 JVM。
 
-> ⚠️ **现代替代**：JDK 22 起 [FFM API（JEP 454）](/docs/CS/Java/JDK/Basic/JNI.md?id=ffm-api-the-modern-alternative) 提供了纯 Java、内存安全、性能接近 JNI 的替代，是新的 native 互操作首选。
+> ⚠️ **现代替代**：JDK 22 起 [FFM API（JEP 454）](/docs/CS/Java/JDK/Basic/FFM.md) 提供了纯 Java、内存安全、性能接近 JNI 的替代，是新的 native 互操作首选。下方保留概览，Arena 生命周期、`Linker.Option` 与 restricted methods 的完整机制见 [FFM](/docs/CS/Java/JDK/Basic/FFM.md)。
 
 ## FFM API: The Modern Alternative
 
-Foreign Function & Memory API（项目 Panama，JEP 454）在 **JDK 22 GA**，位于 `java.lang.foreign`，无需 `--enable-preview`。核心类型：
+Foreign Function & Memory API（项目 Panama，JEP 454）在 **JDK 22 GA**，位于 `java.lang.foreign`，无需 `--enable-preview`；完整讲解见 [FFM](/docs/CS/Java/JDK/Basic/FFM.md)。核心类型：
 
 - `Linker`：绑定 native 函数（downcall）与 Java 回调（upcall）。
 - `MemorySegment` / `Arena`：作用域化的堆外内存，Arena 关闭即自动释放。
@@ -145,6 +145,7 @@ JNI 局部引用本身是 GC Root，会阻止其指向的 Java 对象被回收�
 ## Links
 
 - [JDK basics](/docs/CS/Java/JDK/Basic/Basic.md)
+- [FFM](/docs/CS/Java/JDK/Basic/FFM.md)
 - [unsafe](/docs/CS/Java/JDK/Basic/unsafe.md)
 - [Handles](/docs/CS/Java/JDK/JVM/Handles.md)
 - [Stack](/docs/CS/Java/JDK/JVM/Stack.md)

@@ -21,23 +21,23 @@
 `summary.diff` 定位到具体 tag 与调用点 → `System.map` 核对进程级映射。
 
 本文只覆盖 HotSpot 侧的实现与真实命令名，工具层的用法见 [Arthas](/docs/CS/Java/Tools/Arthas.md)，
-事件型剖析见 [JFR](/docs/CS/Java/Tools/JFR.md)。
+事件型剖析见 [JFR](/docs/CS/Java/Tools/JFR.md)，标准管理接口（MBean / MXBean / 远程连接器）见 [JMX](/docs/CS/Java/JDK/JMX.md)。
 
 ## Version Baseline
 
 > [!NOTE]
 >
-> JDK 27 上有三个最容易写错的点，全部与「以为已经改名」或「以为已经删掉」有关：
+> **版本口径：JDK 25 LTS**（`jdk-25.0.5-ga`）。JDK 25 上有三个最容易写错的点，全部与「以为已经改名」或「以为已经删掉」有关：
 >
-> 1. **NMT 与 metaspace 的 dcmd 名前缀仍然是 `VM.`，没有迁到 `GC.`**。`src/hotspot/share/nmt/nmtDCmd.hpp:49`
->    是 `"VM.native_memory"`，`src/hotspot/share/memory/metaspace/metaspaceDCmd.hpp:47` 是 `"VM.metaspace"`，
->    `src/hotspot/share/classfile/classLoaderHierarchyDCmd.hpp:40` 是 `"VM.classloaders"`。`GC.` 前缀只用于
+> 1. **NMT 与 metaspace 的 dcmd 名前缀仍然是 `VM.`，没有迁到 `GC.`**。`src/hotspot/share/nmt/nmtDCmd.hpp`
+>    是 `"VM.native_memory"`，`src/hotspot/share/memory/metaspace/metaspaceDCmd.hpp` 是 `"VM.metaspace"`，
+>    `src/hotspot/share/classfile/classLoaderHierarchyDCmd.hpp` 是 `"VM.classloaders"`。`GC.` 前缀只用于
 >    真正的 GC 动作命令（`GC.run`、`GC.heap_info`、`GC.heap_dump`、`GC.class_histogram` 等）。
 > 2. **`VM.flags` 只剩一个参数 `-all`**。历史上 `-final` / `-range` / `-experimental` / `-diagnostic`
 >    四变体在 `PrintVMFlagsDCmd` 的构造里已不存在（`src/hotspot/share/services/diagnosticCommand.cpp`），
 >    要看全部标志直接用 `jcmd <pid> VM.flags -all`。
 > 3. **`-XX:+PrintGC` / `-XX:+PrintGCDetails` 还没报错，只是被翻译**。两个标志仍在
->    `src/hotspot/share/gc/shared/gc_globals.hpp:414,418`，命中时打 warning 并转成等价的 `-Xlog` 配置。
+>    `src/hotspot/share/gc/shared/gc_globals.hpp`，命中时打 warning 并转成等价的 `-Xlog` 配置。
 >    「已废弃」和「已废止」是两回事，obsolete 表里的条目才会直接拒绝启动。
 
 详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
@@ -50,7 +50,7 @@ JEP 158 把此前散落在 `Trace*` 布尔标志、`gclogReader`、`jvmtiLog`、
 
 ### Tag Syntax and Levels
 
-标签集合由 `src/hotspot/share/logging/logTag.hpp:36` 的 `LOG_TAG_LIST` 单一宏定义生成，是**唯一权威清单**
+标签集合由 `src/hotspot/share/logging/logTag.hpp` 的 `LOG_TAG_LIST` 单一宏定义生成，是**唯一权威清单**
 （`jcmd <pid> VM.log` 或 `-Xlog` 不带参数时的帮助文本也会打印它）。条件标签由构建开关控制：
 `NOT_PRODUCT(LOG_TAG(codestrings))`、`COMPILER2_PRESENT(LOG_TAG(hotcode))`、`DEBUG_ONLY(LOG_TAG(deathtest))`
 ——这意味着同一份命令行在不同构建上可用的标签集合不同。
@@ -75,12 +75,12 @@ JEP 158 把此前散落在 `Trace*` 布尔标志、`gclogReader`、`jvmtiLog`、
 | `attach` | 45 | attach 触发与命令分发 |
 | `logging` | 121 | 日志子系统自身的告警 |
 
-级别只有五档加隐式关闭，定义在 `src/hotspot/share/logging/logLevel.hpp:46` 的 `LOG_LEVEL_LIST`：
+级别只有五档加隐式关闭，定义在 `src/hotspot/share/logging/logLevel.hpp` 的 `LOG_LEVEL_LIST`：
 `trace` / `debug` / `info` / `warning` / `error`。`-Xlog:gc` 不带级别时默认 `info`。
 
 ### The What Who Decorators Grammar
 
-帮助文本 `src/hotspot/share/logging/logConfiguration.cpp:602` 给出的完整形式是：
+帮助文本 `src/hotspot/share/logging/logConfiguration.cpp` 给出的完整形式是：
 
 ```text
 -Xlog[:[selections][:[output][:[decorators][:output-options]]]]
@@ -88,7 +88,7 @@ JEP 158 把此前散落在 `Trace*` 布尔标志、`gclogReader`、`jvmtiLog`、
 ```
 
 三段分别叫 what（选什么）、who（发到哪）、decorators（每行前缀什么），第四段是输出选项。几个容易踩的
-组合语义，同样来自帮助文本（`logConfiguration.cpp:668` 起的 examples 段）：
+组合语义，同样来自帮助文本（`logConfiguration.cpp` 起的 examples 段）：
 
 - `-Xlog:gc,safepoint` 是**或**关系：只带 `gc` 或只带 `safepoint` 的都记，**同时带两个 tag 的消息反而不记**。
 - `-Xlog:gc+ref=debug` 是**与**关系：必须同时带 `gc` 和 `ref`。
@@ -108,8 +108,8 @@ JEP 158 把此前散落在 `Trace*` 布尔标志、`gclogReader`、`jvmtiLog`、
 
 ### Decorators
 
-装饰器枚举在 `src/hotspot/share/logging/logDecorators.hpp:44` 的 `DECORATOR_LIST`，每项是「全名, 缩写」
-一对，两者都能写在命令行里（`src/hotspot/share/logging/logDecorators.cpp:44` 用 `{#n, #a}` 同时导出）。
+装饰器枚举在 `src/hotspot/share/logging/logDecorators.hpp` 的 `DECORATOR_LIST`，每项是「全名, 缩写」
+一对，两者都能写在命令行里（`src/hotspot/share/logging/logDecorators.cpp` 用 `{#n, #a}` 同时导出）。
 
 | 全名 | 缩写 | 含义 |
 | :-- | :-- | :-- |
@@ -126,14 +126,14 @@ JEP 158 把此前散落在 `Trace*` 布尔标志、`gclogReader`、`jvmtiLog`、
 | `level` | `l` | 日志级别 |
 | `tags` | `tg` | 标签组合 |
 
-`decorators` 段写 `none` 关闭全部装饰（`logConfiguration.cpp:620`）。另有一处**内置例外**值得知道：
-`logDecorators.cpp:48` 的 `UNDECORATED_DEFAULT(AnyLevel, LOG_TAGS(jit, inlining))` 让 `jit+inlining` 的
+`decorators` 段写 `none` 关闭全部装饰（`logConfiguration.cpp`）。另有一处**内置例外**值得知道：
+`logDecorators.cpp` 的 `UNDECORATED_DEFAULT(AnyLevel, LOG_TAGS(jit, inlining))` 让 `jit+inlining` 的
 输出在任何级别下都**默认不带装饰**——因为内联轨迹是给工具消费的，加前缀会破坏可读性。想加回装饰必须
 显式写出 decorators 段。
 
 ### File Output Rotation
 
-文件名占位符由 `src/hotspot/share/logging/logFileOutput.cpp:37-38` 定义：
+文件名占位符由 `src/hotspot/share/logging/logFileOutput.cpp` 定义：
 
 ```cpp
 const char* const LogFileOutput::PidFilenamePlaceholder = "%p";
@@ -141,12 +141,12 @@ const char* const LogFileOutput::TimestampFilenamePlaceholder = "%t";
 ```
 
 `%p` 展开为 JVM 的 PID，`%t` 展开为**启动时刻**的时间戳，另有 `%hn` 展开为主机名
-（见 `logConfiguration.cpp:634`）。`%t` 是启动时间而非每文件时间，所以多进程场景下靠 `%p` 区分实例、
+（见 `logConfiguration.cpp`）。`%t` 是启动时间而非每文件时间，所以多进程场景下靠 `%p` 区分实例、
 靠 `filecount` 区分批次，两者可以同写。
 
-轮换选项的键名在 `logFileOutput.cpp:41-42`：`filesize`（目标单文件大小，支持 K/M/G 后缀）与
+轮换选项的键名在 `logFileOutput.cpp`：`filesize`（目标单文件大小，支持 K/M/G 后缀）与
 `filecount`（保留的历史文件数，**不含活动文件**）。轮换后的文件名后缀是 `.0`、`.1` …，由
-`LogFileOutput` 内部按编号轮转。`LogConfiguration` 的自述输出在 `logFileOutput.cpp:458` 打印
+`LogFileOutput` 内部按编号轮转。`LogConfiguration` 的自述输出在 `logFileOutput.cpp` 打印
 `,filecount=%u,filesize=%zu%s,async=%s`，可用于核对当前生效配置。
 
 需要特别记住：**没有按天或按小时的时间维度轮换**，只有按大小。日志要按时间归档必须外挂
@@ -154,9 +154,9 @@ const char* const LogFileOutput::TimestampFilenamePlaceholder = "%t";
 
 ### Async Logging
 
-`logConfiguration.cpp:656-661` 描述了异步模式：`-Xlog:async[:[mode]]`，模式取 `drop` 或 `stall`。
+`logConfiguration.cpp` 描述了异步模式：`-Xlog:async[:[mode]]`，模式取 `drop` 或 `stall`。
 所有消息先进中间缓冲区再由专职线程刷出，避免慢文件系统把 GC 停顿拉长。缓冲区大小由
-`AsyncLogBufferSize` 控制，默认 `2*M`（`src/hotspot/share/runtime/globals.hpp:1867`）。
+`AsyncLogBufferSize` 控制，默认 `2*M`（`src/hotspot/share/runtime/globals.hpp`）。
 
 `drop` 在缓冲满时直接丢弃新消息，保证不阻塞被日志的线程；`stall` 会等待，此时异步的意义就退化成
 「至少不丢」。生产上想拿可预测的停顿用 `drop`，想拿完整轨迹用 `stall`，两者不能同时。异步模式与
@@ -167,7 +167,7 @@ const char* const LogFileOutput::TimestampFilenamePlaceholder = "%t";
 
 ⚠️ **标签存在于 `LOG_TAG_LIST` 里，不等于打开它就有任何输出。**
 
-`logTag.hpp:75` 定义了 `LOG_TAG(deoptimization)`，但在整棵 `src/hotspot/share/` 树里检索不到任何一次以该
+`logTag.hpp` 定义了 `LOG_TAG(deoptimization)`，但在整棵 `src/hotspot/share/` 树里检索不到任何一次以该
 标签发起的日志调用——`grep -rn "deoptimization" src/hotspot/share --include='*.cpp' --include='*.hpp'`
 的命中全是注释与普通文本，`LOG_TAGS(deoptimization)` 与 `log_debug(deoptimization` 形式**均为 0 处**。
 也就是说 `-Xlog:deoptimization=debug` 会是一个语法完全合法、运行起来一行输出都没有的选择器。
@@ -191,7 +191,7 @@ grep -n "LOG_TAG(hotcode)" src/hotspot/share/logging/logTag.hpp
 ### Legacy Flag Replacement
 
 JEP 271 起，旧的 GC 打印标志全部改成了 `-Xlog` 的**语法糖**。翻译点集中在
-`src/hotspot/share/runtime/arguments.cpp:3154-3169`：
+`src/hotspot/share/runtime/arguments.cpp`：
 
 ```cpp
 if (PrintGC) {
@@ -204,7 +204,7 @@ if (PrintGCDetails) {
 const char* gc_conf = PrintGCDetails ? "gc*" : "gc";
 ```
 
-| 旧写法 | 等价新写法 | JDK 27 现状 |
+| 旧写法 | 等价新写法 | JDK 25 现状 |
 | :-- | :-- | :-- |
 | `-XX:+PrintGC` | `-Xlog:gc` | 可用，打 deprecation warning |
 | `-XX:+PrintGCDetails` | `-Xlog:gc*` | 可用，打 deprecation warning |
@@ -219,7 +219,7 @@ const char* gc_conf = PrintGCDetails ? "gc*" : "gc";
 否则很容易出现「加了参数却没输出」的错觉。运行时想改配置不需要重启：`jcmd <pid> VM.log list` 查看
 当前选择器，`VM.log what=gc*=debug output=stdout` 现场提升级别——这条命令本身也是 dcmd，
 定义在 `src/hotspot/share/logging/logDiagnosticCommand.cpp`，注册名 `VM.log`
-（`logDiagnosticCommand.hpp:55`）。
+（`logDiagnosticCommand.hpp`）。
 
 ## Native Memory Tracking
 
@@ -228,13 +228,13 @@ NMT 的思路是给 VM 自己的每一笔 `malloc` / `mmap` 打上标签，累�
 
 ### Enabling NMT
 
-只有两档可开，解析点在 `src/hotspot/share/runtime/arguments.cpp:3423`：
+只有两档可开，解析点在 `src/hotspot/share/runtime/arguments.cpp`：
 
 ```text
 -XX:NativeMemoryTracking=[off|summary|detail]
 ```
 
-默认值是 `off`（`src/hotspot/share/runtime/globals.hpp:584`，debug 构建下默认 `summary`）。写错取值
+默认值是 `off`（`src/hotspot/share/runtime/globals.hpp`，debug 构建下默认 `summary`）。写错取值
 会在启动期直接报 `Syntax error, expecting -XX:NativeMemoryTracking=[off|summary|detail]`。
 
 `summary` 只按 tag 与虚拟内存区域记账；`detail` 额外为每个调用点建账，代价是每次分配都要抓 native
@@ -247,7 +247,7 @@ warning。所以「查了两次，第二次 detail 不可用」不是 bug，而�
 
 ### Memory Tags
 
-tag 枚举定义在 `src/hotspot/share/nmt/memTag.hpp:32-61`，用 `f(mtXxx, "显示名")` 的宏展开。这份清单
+tag 枚举定义在 `src/hotspot/share/nmt/memTag.hpp`，用 `f(mtXxx, "显示名")` 的宏展开。这份清单
 就是 `jcmd ... summary` 输出的行名：
 
 | 显示名 | 枚举 | 覆盖范围 |
@@ -285,16 +285,16 @@ Metaspace 内部的 chunk 与按类加载器拆分，走 `VM.metaspace show-load
 
 ### The VM native_memory Command
 
-命令名以源码为准，`src/hotspot/share/nmt/nmtDCmd.hpp:49`：
+命令名以源码为准，`src/hotspot/share/nmt/nmtDCmd.hpp`：
 
 ```cpp
 static const char* name() { return "VM.native_memory"; }
 static const char* impact() { return "Medium"; }
 ```
 
-**JDK 27 上它不叫 `GC.native_memory`**，前缀迁移在这条命令上没有发生。
+**JDK 25 上它不叫 `GC.native_memory`**，前缀迁移在这条命令上没有发生。
 
-它是一个带解析器的 dcmd，七个**命名选项**全部是可选的（`src/hotspot/share/nmt/nmtDCmd.cpp:34-58`），
+它是一个带解析器的 dcmd，七个**命名选项**全部是可选的（`src/hotspot/share/nmt/nmtDCmd.cpp`），
 彼此互斥，最多选一个：
 
 | 选项 | 作用 |
@@ -309,7 +309,7 @@ static const char* impact() { return "Medium"; }
 
 因此真实用法是 `jcmd <pid> VM.native_memory summary`、`jcmd <pid> VM.native_memory detail.diff scale=MB`，
 而不是把它当子命令树。**位置参数会被拒**：`NMTDCmd::execute` 统计被显式设置的互斥项数量，超过一个时
-打印 `At most one of the following option can be specified: ...`（`nmtDCmd.cpp:96-98`）并直接返回；
+打印 `At most one of the following option can be specified: ...`（`nmtDCmd.cpp`）并直接返回；
 一个都没设时落到 `summary`。所有查询都被 `MemTracker::query_lock()` 串行化，因此高频轮询 `detail`
 会形成排队，表现为命令响应时间持续变长。
 
@@ -334,7 +334,7 @@ comparison`——**baseline 的级别必须与 diff 的级别一致**，这一�
 
 `-XX:MallocLimit` 是一个常被漏掉的诊断能力：给指定 tag 的 malloc 总量设上限，触顶后**主动制造一次
 native OOM 或 fatal error**，从而在受控环境里把泄漏点逼出来。声明在
-`src/hotspot/share/runtime/globals.hpp:1312`，注意它是 **DIAGNOSTIC** 级标志，命令行上必须先给
+`src/hotspot/share/runtime/globals.hpp`，注意它是 **DIAGNOSTIC** 级标志，命令行上必须先给
 `-XX:+UnlockDiagnosticVMOptions`：
 
 ```bash
@@ -370,8 +370,8 @@ NMT 的开销与两个量成正比：分配次数、以及是否 detail。summar
 ### Registration
 
 诊断命令的骨架是「一个 `DCmd` 子类 + 一个 `DCmdFactory`」。`DCmdFactory` 声明在
-`src/hotspot/share/services/diagnosticFramework.hpp:341`，注释直接写明工厂必须注册才能被看到，注册点
-集中在 `src/hotspot/share/services/diagnosticCommand.cpp:96` 起的一串调用：
+`src/hotspot/share/services/diagnosticFramework.hpp`，注释直接写明工厂必须注册才能被看到，注册点
+集中在 `src/hotspot/share/services/diagnosticCommand.cpp` 起的一串调用：
 
 ```cpp
 uint32_t full_export = DCmd_Source_Internal | DCmd_Source_AttachAPI | DCmd_Source_MBean;
@@ -380,7 +380,7 @@ DCmdFactory::register_DCmdFactory(new DCmdFactoryImpl<VersionDCmd>(full_export))
 DCmdFactory::register_DCmdFactory(new DCmdFactoryImpl<HeapDumpDCmd>(DCmd_Source_Internal | DCmd_Source_AttachAPI));
 ```
 
-三个来源位定义在 `diagnosticFramework.hpp:36-39`：`Internal` 是 VM 内部调用，`AttachAPI` 是 `jcmd` /
+三个来源位定义在 `diagnosticFramework.hpp`：`Internal` 是 VM 内部调用，`AttachAPI` 是 `jcmd` /
 `jattach` 这类走 attach 的外部调用，`MBean` 是 `HotSpotDiagnosticMXBean`。注意 `GC.heap_dump` **没有**
 MBean 位——堆转储刻意不暴露成 JMX 可远程触发的操作。注册是一次性的，头文件里明写「一旦注册不得
 反注册」，工厂挂在 `DCmdFactory_lock` 保护的单向链表上。
@@ -392,7 +392,7 @@ MBean 位——堆转储刻意不暴露成 JMX 可远程触发的操作。注册
 
 ### Impact Levels
 
-`DCmd::impact()` 返回一句对人有用的分级说明，源码注释（`diagnosticFramework.hpp:236-240`）明确
+`DCmd::impact()` 返回一句对人有用的分级说明，源码注释（`diagnosticFramework.hpp`）明确
 「部分诊断命令会严重干扰 JVM 行为」。常见的几档：
 
 | 级别 | 典型命令 | 为什么 |
@@ -407,22 +407,22 @@ MBean 位——堆转储刻意不暴露成 JMX 可远程触发的操作。注册
 
 ### Command Naming
 
-命名前缀是**语义分组，不是历史包袱**，且 JDK 27 上分组很清楚。全量清单的权威来源是
+命名前缀是**语义分组，不是历史包袱**，且 JDK 25 上分组很清楚。全量清单的权威来源是
 `jcmd <pid> help`，下面是本树 grep 到的实际字符串与其位置：
 
-| 前缀 | 实例 | 位置 |
+| 前缀 | 实例 | 源码位置 |
 | :-- | :-- | :-- |
-| `VM.` | `VM.version`、`VM.flags`、`VM.info`、`VM.uptime`、`VM.log`、`VM.native_memory`、`VM.metaspace`、`VM.classloaders`、`VM.symboltable`、`VM.stringtable`、`VM.cds` | `diagnosticCommand.hpp:62,113,207,194`、`logDiagnosticCommand.hpp:55`、`nmtDCmd.hpp:49`、`metaspaceDCmd.hpp:47`、`classLoaderHierarchyDCmd.hpp:40` |
-| `GC.` | `GC.run`、`GC.run_finalization`、`GC.heap_info`、`GC.finalizer_info`、`GC.heap_dump`、`GC.class_histogram` | `diagnosticCommand.hpp:218,231,244,258,282,304` |
-| `Thread.` | `Thread.print`、`Thread.dump_to_file`、`Thread.vthread_scheduler`、`Thread.vthread_pollers` | `diagnosticCommand.hpp:381,794,810,824` |
-| `Compiler.` | `Compiler.codelist`、`Compiler.codecache`、`Compiler.queue`、`Compiler.perfmap`、`Compiler.CodeHeap_Analytics`、`Compiler.memory`、`Compiler.directives_add` | `diagnosticCommand.hpp:538,553,503,522,573,842,623` |
-| `System.` | `System.map`、`System.dump_map`、`System.trim_native_heap`、`System.native_heap_info` | `diagnosticCommand.hpp:858,871`、`os/linux/trimCHeapDCmd.hpp:37`、`os/linux/mallocInfoDcmd.hpp:36` |
-| `JFR.` | `JFR.start`、`JFR.dump`、`JFR.check`、`JFR.stop`、`JFR.view`、`JFR.query`、`JFR.configure` | `share/jfr/dcmd/jfrDcmds.hpp:54-196` |
+| `VM.` | `VM.version`、`VM.flags`、`VM.info`、`VM.uptime`、`VM.log`、`VM.native_memory`、`VM.metaspace`、`VM.classloaders`、`VM.symboltable`、`VM.stringtable`、`VM.cds` | `diagnosticCommand.hpp`、`logDiagnosticCommand.hpp`、`nmtDCmd.hpp`、`metaspaceDCmd.hpp`、`classLoaderHierarchyDCmd.hpp` |
+| `GC.` | `GC.run`、`GC.run_finalization`、`GC.heap_info`、`GC.finalizer_info`、`GC.heap_dump`、`GC.class_histogram` | `diagnosticCommand.hpp` |
+| `Thread.` | `Thread.print`、`Thread.dump_to_file`、`Thread.vthread_scheduler`、`Thread.vthread_pollers` | `diagnosticCommand.hpp` |
+| `Compiler.` | `Compiler.codelist`、`Compiler.codecache`、`Compiler.queue`、`Compiler.perfmap`、`Compiler.CodeHeap_Analytics`、`Compiler.memory`、`Compiler.directives_add` | `diagnosticCommand.hpp` |
+| `System.` | `System.map`、`System.dump_map`、`System.trim_native_heap`、`System.native_heap_info` | `diagnosticCommand.hpp`、`os/linux/trimCHeapDCmd.hpp`、`os/linux/mallocInfoDcmd.hpp` |
+| `JFR.` | `JFR.start`、`JFR.dump`、`JFR.check`、`JFR.stop`、`JFR.view`、`JFR.query`、`JFR.configure` | `share/jfr/dcmd/jfrDcmds.hpp` |
 
 三条结论：
 
 1. **`VM.` 前缀指的是「虚拟机自身状态」，不是「尚未迁移的旧名」**。Metaspace、NMT、符号表、类加载器
-   层级这些虽然和堆有关，但归属仍是 VM 级结构，JDK 27 依然在 `VM.` 下。
+   层级这些虽然和堆有关，但归属仍是 VM 级结构，JDK 25 依然在 `VM.` 下。
 2. `System.trim_native_heap` 与 `System.native_heap_info` 是 **Linux 专属**，实现分别在
    `os/linux/trimCHeapDCmd.hpp` 与 `os/linux/mallocInfoDcmd.hpp`。前者调 `malloc_trim` 归还 glibc
    碎片，是「NMT 显示已释放但 RSS 不降」的第一个应对手段；后者读 glibc `mallinfo`。
@@ -433,7 +433,7 @@ MBean 位——堆转储刻意不暴露成 JMX 可远程触发的操作。注册
 
 `VM.flags` 的参数只剩 `-all`，`VM.metaspace` 的参数则是一串命名选项
 （`basic`、`show-loaders`、`show-classes`、`by-spacetype`、`by-chunktype`、`vslist`、`chunkfreelist`、
-`scale`，见 `metaspaceDCmd.cpp:40-49`）。**dcmd 的参数风格是「名字=值」而不是位置参数**，与
+`scale`，见 `metaspaceDCmd.cpp`）。**dcmd 的参数风格是「名字=值」而不是位置参数**，与
 `java` 命令行标志的 `-`/`+` 语法完全不同，这是脚本里最常见的报错来源。
 
 ### Diagnostic and Experimental Gating
@@ -444,7 +444,7 @@ MBean 位——堆转储刻意不暴露成 JMX 可远程触发的操作。注册
   `MallocLimit`、`PrintAssembly`、`LogVMOutput` 都是 `DIAGNOSTIC` 级，不给 unlock 就直接拒绝。
   标志的可见性还影响 `VM.flags` 是否打印它。
 - **dcmd 本身没有 diagnostic / experimental 的解锁开关**。`diagnosticFramework` 里只有一个
-  `_hidden` 位（`diagnosticFramework.hpp:350-352`），语义是「hidden 的命令不出现在 `help` 列表里」，
+  `_hidden` 位（`diagnosticFramework.hpp`），语义是「hidden 的命令不出现在 `help` 列表里」，
   而不是「需要授权才能调用」。也就是说，**只要 attach 能连上，隐藏命令依然可被执行**——
   隐藏只是不在列表里提示，不是访问控制。
 
@@ -457,20 +457,20 @@ MBean 位——堆转储刻意不暴露成 JMX 可远程触发的操作。注册
 ### Socket and Trigger File
 
 POSIX 实现全在 `src/hotspot/os/posix/attachListener_posix.cpp`。监听是一个 **AF_UNIX 域套接字**，
-路径为 `<temp>/.java_pid<pid>`（`attachListener_posix.cpp:198`），默认 temp 目录即 `/tmp`。协议是
+路径为 `<temp>/.java_pid<pid>`（`attachListener_posix.cpp`），默认 temp 目录即 `/tmp`。协议是
 极简的行式命令：客户端发命令名与参数，服务端把 `DCmd` 的输出流写回去。
 
 启动时机有两种：
 
 ```cpp
-// globals.hpp:1753
+// globals.hpp
 product(bool, StartAttachListener, false, ...)
-// globals.hpp:1750
+// globals.hpp
 product(bool, DisableAttachMechanism, false, ...)
 ```
 
 `-XX:+StartAttachListener` 让 JVM 一启动就建好套接字；否则走**惰性触发**：`AttachListener::is_init_trigger()`
-（`attachListener_posix.cpp:408`）检查工作目录或 temp 目录下是否存在 `.attach_pid<pid>` 文件：
+（`attachListener_posix.cpp`）检查工作目录或 temp 目录下是否存在 `.attach_pid<pid>` 文件：
 
 ```cpp
 os::snprintf_checked(fn, sizeof(fn), ".attach_pid%d", os::current_process_id());
@@ -482,7 +482,7 @@ if (ret == -1) {
 ```
 
 这正是 `jcmd <pid> help` / `jstack` 首次连接慢一下的原因：客户端先创建 `.attach_pid<pid>` 触发文件并
-向目标进程发信号，目标进程在**信号处理线程**里检查到触发文件才把监听建起来（`share/runtime/os.cpp:399`
+向目标进程发信号，目标进程在**信号处理线程**里检查到触发文件才把监听建起来（`share/runtime/os.cpp`
 的 `case SIGBREAK` 分支，整段被 `!DisableAttachMechanism` 包着），客户端再重试连接。同一处还先用
 `AttachListener::transit_state(AL_INITIALIZING, AL_NOT_INITIALIZED)` 做状态跃迁，并发到达的第二个信号
 会直接 `continue`，避免两个信号同时初始化监听；若 socket 文件已丢失，则走
@@ -491,7 +491,7 @@ if (ret == -1) {
 
 两条安全检查值得知道：触发文件的 owner 必须是目标进程的有效 uid 或 root，否则直接忽略并打
 `log_debug(attach)("File %s has wrong user id ...")`——避免任意本地用户凭创建文件启动别人的 attach；
-另外 Linux/BSD 上会清理残留的 `.java_pid` 文件（`attachListener_posix.cpp:340-349`），防止崩溃遗留的
+另外 Linux/BSD 上会清理残留的 `.java_pid` 文件（`attachListener_posix.cpp`），防止崩溃遗留的
 套接字让后续连接挂死。`DisableAttachMechanism=true` 时上述路径全部关闭，这是容器镜像加固里
 少数真正有效的 JVM 侧开关。
 
@@ -500,7 +500,7 @@ if (ret == -1) {
 `jps` 与 attach 是**两条独立通道**，理解这点能省掉很多无效排查：
 
 - `jps` 读的是 temp 目录下的 **hsperfdata** 文件（`/tmp/hsperfdata_<user>/<pid>`），由
-  `PerfMemory` 维护，`src/hotspot/share/services/management.cpp:222` 的 `PerfMemory::set_accessible(true)`
+  `PerfMemory` 维护，`src/hotspot/share/services/management.cpp` 的 `PerfMemory::set_accessible(true)`
   是它对外开放的动作。
 - `jcmd <pid>` 才走 `.java_pid<pid>` 套接字。
 
@@ -521,8 +521,8 @@ java -XX:+UnlockDiagnosticVMOptions -XX:+UnlockExperimentalVMOptions -XX:+PrintF
 ```
 
 运行时更常用的其实是 `jcmd <pid> VM.flags -all`，它不需要重启，缺点是只给当前值、不给出处与取值范围。
-`PrintAssembly` 系列是 `DIAGNOSTIC`（`globals.hpp:621`），配套 `PrintAssemblyOptions`
-（`globals.hpp:624`）。而 **hsdis 不在这棵源码树里**：`src/hotspot` 下只有各平台的
+`PrintAssembly` 系列是 `DIAGNOSTIC`（`globals.hpp`），配套 `PrintAssemblyOptions`
+（`globals.hpp`）。而 **hsdis 不在这棵源码树里**：`src/hotspot` 下只有各平台的
 `disassembler_x86.cpp` 之类的内部汇编器，hsdis 是一个**外部动态库**，运行期按名字加载，需要单独构建或
 从发行版取得，装不上时 `-XX:+PrintAssembly` 退化成打印地址而不报错。这是本批新笔记里容易写错的点，
 所以本篇只标注「外部库、树内无定义」，不给构建步骤。
@@ -553,7 +553,7 @@ REPL。它的价值是能读 core dump，代价是**对内核改动极度敏感*
 - [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
 - [Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)
 - [Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)
-- [Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)
+- [JMX](/docs/CS/Java/JDK/JMX.md)
 - [JFR](/docs/CS/Java/Tools/JFR.md)
 - [Agent](/docs/CS/Java/JDK/Agent.md)
 

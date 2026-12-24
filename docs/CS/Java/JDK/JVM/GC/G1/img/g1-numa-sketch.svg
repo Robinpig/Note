@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 的 NUMA 感知：Region 归属、线程所在节点与复制亲和</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="313" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 的 NUMA 感知：Region 归属、线程所在节点与复制亲和</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">UseNUMA 默认 false，仅 Linux 生效；active node &gt; 1 才启用 G1NUMA，否则全部退化为 node 0</text>
+  <rect x="30" y="68" width="430" height="162" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">NUMA node 0</text>
+  <rect x="48" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="92.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R0</text>
+  <text x="92" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 0</text>
+  <rect x="148" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="192.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R2</text>
+  <text x="192" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 0</text>
+  <rect x="248" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="292.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R4</text>
+  <text x="292" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 0</text>
+  <rect x="348" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="392.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R6</text>
+  <text x="392" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 0</text>
+  <text x="44" y="188" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">index_for_region：AlwaysPreTouch 用实际地址；</text>
+  <text x="44" y="204" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">否则（或地址未知）用 region_index 推导首选节点</text>
+  <rect x="480" y="68" width="430" height="162" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">NUMA node 1</text>
+  <rect x="498" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="542.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R1</text>
+  <text x="542" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 1</text>
+  <rect x="598" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="642.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R3</text>
+  <text x="642" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 1</text>
+  <rect x="698" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="742.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R5</text>
+  <text x="742" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 1</text>
+  <rect x="798" y="106" width="88" height="28" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="842.0" y="126.0" font-size="8.7" fill="#1f2a3a" text-anchor="middle">R7</text>
+  <text x="842" y="160" font-size="7.6" fill="#495057" text-anchor="middle" font-weight="normal">preferred = 1</text>
+  <text x="494" y="188" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">preferred_node_index_for_index：</text>
+  <text x="494" y="204" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">region_size ≥ page_size 时按 region_index % nodes；否则按 page 分组</text>
+  <rect x="30" y="250" width="280" height="180" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="170.0" y="270.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">内存提交：就近绑定</text>
+  <text x="44" y="291" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">commit_regions → G1RegionToSpaceMapper</text>
+  <text x="44" y="309" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">→ request_memory_on_node(addr, size, region)</text>
+  <text x="44" y="327" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">→ os::numa_make_local(preferred node id)</text>
+  <text x="44" y="345" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">expand_on_preferred_node：在尚未 active 的</text>
+  <text x="44" y="363" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">Region 中优先挑目标节点提交</text>
+  <text x="44" y="381" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">max_search_depth 限制按节点找 Region 步数</text>
+  <text x="44" y="399" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">（page/Region 比 × 节点数 × 3）</text>
+  <rect x="330" y="250" width="280" height="180" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="270.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">分配：每个节点一套 AllocRegion</text>
+  <text x="344" y="291" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">G1Allocator：per-node Mutator / Survivor</text>
+  <text x="344" y="309" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">当前线程 node = index_of_current_thread()</text>
+  <text x="344" y="327" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">  → os::numa_get_group_id()</text>
+  <text x="344" y="345" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">allocate_free_region：先按 requested node 删</text>
+  <text x="344" y="363" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">free list，再退到任意节点</text>
+  <text x="344" y="381" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">G1PLABAllocator：按 (dest, node) 持有 PLAB</text>
+  <text x="344" y="399" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">Humongous 走 AnyNodeIndex / 连续搜索</text>
+  <rect x="630" y="250" width="280" height="180" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="770.0" y="270.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">复制：跟源 Region 的节点走</text>
+  <text x="644" y="291" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">复制对象时 node_index = 源 Region.node_index()</text>
+  <text x="644" y="309" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">复制目标按该 node 申请 PLAB / 直接分配</text>
+  <text x="644" y="327" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">SurvivorGCAllocRegion 也按节点独立</text>
+  <text x="644" y="345" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">统计区分“本地处理 / 远端分配”</text>
+  <text x="644" y="363" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">G1RegionsOnNodes：统计各节点 Region 数</text>
+  <text x="644" y="381" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">G1HeapRegionSet 记录 per-node 计数</text>
+  <text x="644" y="399" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">用于 free list 与分区统计</text>
+  <rect x="30" y="448" width="880" height="128" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="468.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">统计与诊断</text>
+  <text x="44" y="488" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">G1NUMAStats 两类阶段：NewRegionAlloc（Placement match ratio）与 LocalObjProcessAtCopyToSurv（Worker task locality match ratio）</text>
+  <text x="44" y="508" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">每次 GC 结束时 G1HeapPrinterMark 析构调用 numa()-&gt;print_statistics()；日志 tag 为 gc+heap+numa（info 打印命中率，debug 打印请求/分配矩阵）</text>
+  <text x="44" y="528" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">启用：-XX:+UseNUMA（Linux，且系统有多个 NUMA 节点）；-Xlog:gc+heap+numa=info,debug 观察 Region 绑定与复制局部性</text>
+  <text x="44" y="548" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">注意：UseNUMAInterleaving 是共享内存交错（OS 级），不是 G1NUMA；NUMAStats / UseAdaptiveNUMAChunkSizing 等是 Parallel GC 的调选项，G1 不读取</text>
+</svg>

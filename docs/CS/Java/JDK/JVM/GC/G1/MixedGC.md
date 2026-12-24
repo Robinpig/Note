@@ -1,394 +1,231 @@
-## Mixed GC: Old Gen Incremental Reclamation
+## Introduction
 
-G1 的标志性特性。**Young GC 只回收 young regions，Mixed GC 则在回收 young regions 的同时，选择性地回收部分 old gen regions**——把存活对象疏散到其他 free regions，然后把空出来的 old regions 放还 free list。这就是 G1 "Garbage-First" 名字的由来：**优先回收垃圾最多的 regions**。
+Mixed GC 不是“边标记边回收”，也不是一种独立的收集器，而是 G1 在**并发标记 + Cleanup 之后进入的回收阶段**：每次暂停仍是一次 Young GC，只是 CSet 额外加入了一批 Old Region。它的核心问题是：
 
-Mixed GC 本身不是一个新的 GC 类型，而是 **Young GC 的超集**：执行流程几乎一样（根扫描 → RSet 更新 → evacuation → 对象晋升），唯一的区别是 **CSet（Collection Set）里多了 old gen regions**。
+1. **哪些 Old Region 值得回收？** —— 存活率不能太高，否则搬完释放的空间还不够赔复制成本；
+2. **一次回收多少？** —— 不能超过暂停时间预算，也要保证能在一轮 Mixed 阶段内把候选处理完；
+3. **什么时候结束？** —— 候选耗尽就回到 Young-only，并重新判断是否启动下一轮并发标记。
 
-### Mixed GC 的触发时机
+<div style="text-align: center;">
 
-Mixed GC 触发需要**两个前置条件**，按顺序满足：
+![G1 Mixed GC 候选与 CSet 选择](./img/g1-cset-selection-sketch.svg)
 
+</div>
+
+<p style="text-align: center;">图 1. G1 Mixed GC 候选与 CSet 选择：上方从并发标记结束的 Region liveness 出发，经过存活率过滤、waste 剪枝和效率排序生成候选组；下方展示一次 Mixed 暂停如何把时间预算先给 Young、再按效率装 Old 初始组与 optional 组，并在候选耗尽后回到 Young-only。</p>
+
+## From Marking to Mixed Phase
+
+### 候选构建发生在 Remark
+
+在 `G1ConcurrentMark::remark()` 的后半段，`G1UpdateRegionLivenessAndSelectForRebuildTask` 遍历所有 Region（统计口径、`incoming_refs` 与 RSet tracking 状态机见 [Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md?id=region-liveness-and-rset-tracking)）：
+
+- 根据 mark bitmap 与 TAMS 计算每个 Region 的存活字节；
+- 完全空的 Old / Humongous Region 放入 cleanup list，由 Cleanup 阶段回收；
+- 存活率低、跨 Region 引用稀疏的 Region 被选中做 RSet rebuild；
+- 如果存在需要 rebuild 的 Region，调用 `G1CollectionSetChooser::build(...)` 构建 Old 候选：
+
+```cpp
+// src/hotspot/share/gc/g1/g1CollectionSetChooser.cpp（JDK 25 摘录，节选）
+bool should_add = !G1CollectedHeap::heap()->is_old_gc_alloc_region(r) &&
+                  G1CollectionSetChooser::region_occupancy_low_enough_for_evac(r->live_bytes());
+if (should_add) {
+  add_region(r);
+} else {
+  r->rem_set()->clear(true /* only_cardset */);
+}
 ```
-条件 1：并发标记周期完成
-  → Initial Mark → Concurrent Mark → Remark → Cleanup 全部跑完
-  → Cleanup 阶段选择了哪些 old regions 是候选（G1MixedGCLiveThresholdPercent）
-  → 设置 collector_state = MixedPhase
-  → 所有后续的 Young GC 都会自动变成 Mixed GC
 
-条件 2：Heap 可回收空间足够
-  → G1Policy::next_gc_should_be_mixed() 检查：
-    reclaimable_bytes = sum(candidate_old_regions)
-    if (reclaimable_bytes / heap_capacity >= G1HeapWastePercent)
-      → 执行 Mixed GC
-    else
-      → 继续纯 Young GC（说明 old gen 垃圾太少，回收收益不划算）
+候选 Region 必须满足：
+
+| 条件 | 说明 |
+| :--- | :--- |
+| 是 Old Region 且 RSet 已被跟踪 | `r->is_old()`、`r->rem_set()->is_tracked()`；Untracked Region 不参与 |
+| 不是当前 Old GC 分配 Region | 还在用于分配的 Old Region 尾部可能继续追加对象，回收收益低且会干扰分配 |
+| 存活字节 `< G1MixedGCLiveThresholdPercent × Region 大小` | 默认 85%，即存活率达到或超过 85% 的 Region 不选（`region_occupancy_low_enough_for_evac` 为严格小于） |
+
+### G1HeapWastePercent 的早期剪枝
+
+候选数组按 gc efficiency 从高到低排序后，`G1BuildCandidateRegionsTask::prune()` 从效率最低的尾部开始剪枝：
+
+- 允许“浪费”的总可回收字节上限为 `G1HeapWastePercent × 堆容量 / 100`（默认 5%）；
+- 只要剪掉当前 Region 后累计浪费不超过上限，且剩余候选数仍不少于 `calc_min_old_cset_length(candidates)`，就把它移出候选/清掉其 CardSet；
+- 这样避免为了回收“只多出一点点空间”的昂贵 Region 而消耗暂停时间。
+
+注意：**`G1HeapWastePercent` 是候选构建时的剪枝阈值，不是每次 Mixed 暂停的即时开关**。候选一旦构建出来，Mixed 阶段会把剩余候选按效率逐批消费完（除非中途再次进入并发标记/Full GC）。
+
+### Cleanup 排序与阶段切换
+
+Cleanup 暂停中的 `G1Policy::record_concurrent_mark_cleanup_end()`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1Policy.cpp（JDK 25 摘录）
+void G1Policy::record_concurrent_mark_cleanup_end(bool has_rebuilt_remembered_sets) {
+  bool mixed_gc_pending = false;
+  if (has_rebuilt_remembered_sets) {
+    candidates()->sort_marking_by_efficiency();
+    mixed_gc_pending = next_gc_should_be_mixed();
+  }
+  // ...
+  collector_state()->set_in_young_gc_before_mixed(mixed_gc_pending);
+  collector_state()->set_mark_or_rebuild_in_progress(false);
+  collector_state()->set_clearing_bitmap(true);
+}
 ```
 
-关键参数：
+- 如果候选非空（`has_more_marking_candidates()`），设置 `in_young_gc_before_mixed=true`；
+- 紧接着的下一次 Young GC 是 **`Pause Young (Prepare Mixed)`**：只回收年轻代，暂停结束后把状态推进到 `in_mixed_phase()`；
+- 如果候选为空，则直接回到 Young-only，不进入 Mixed 阶段。
 
-| 选项 | 默认值 | 作用 |
+## Candidate Groups and GC Efficiency
+
+JDK 25 中候选不是裸 Region 列表，而是 `G1CSetCandidateGroup` 的数组。分组的意义：
+
+- 每个组内的 Region 会在**同一次 Mixed GC** 一起转移；
+- 同组 Region 共享一个 `G1CardSet`，组内 Region 之间的引用无需记录（因为它们同生共死）；
+- 组大小：第一组按 `calc_min_old_cset_length(num_candidates)` 确定（让候选至少能在 `G1MixedGCCountTarget` 轮内完成），后续组默认为 `G1OldCSetGroupSize`（默认 5，EXPERIMENTAL）。
+
+组的效率公式在 `G1CSetCandidateGroup::calculate_efficiency()`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1CollectionSetCandidates.cpp（JDK 25 摘录）
+void G1CSetCandidateGroup::calculate_efficiency() {
+  _reclaimable_bytes = 0;
+  uint num_candidates = _candidates.length();
+  for (uint i = 0; i < num_candidates; i++) {
+    G1HeapRegion* hr = region_at(i);
+    _reclaimable_bytes += hr->reclaimable_bytes();
+  }
+  _gc_efficiency = _reclaimable_bytes / predict_group_total_time_ms();
+}
+```
+
+- `reclaimable_bytes`：该组存活对象之外可回收的字节数（Region 容量减 live bytes）；
+- `predict_group_total_time_ms()`：`G1Policy` 用历史复制成本、RSet/card 扫描与合并成本、常量开销预测的本组转移耗时；
+- 因此 `gc_efficiency` 的单位是“**每毫秒能回收多少字节**”，值越高越优先回收。
+
+Cleanup 之后 `sort_marking_by_efficiency()` 对所有 from-marking 组按该值降序排序；retained 组单独维护并排序。
+
+## Selecting Old Regions for a Mixed Pause
+
+一次 Mixed GC 的 CSet 选择发生在 `G1CollectionSet::finalize_initial_collection_set()`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1CollectionSet.cpp（JDK 25 摘录，节选）
+void G1CollectionSet::finalize_initial_collection_set(double target_pause_time_ms,
+                                                      G1SurvivorRegions* survivor) {
+  double time_remaining_ms = finalize_young_part(target_pause_time_ms, survivor);
+  finalize_old_part(time_remaining_ms);
+}
+```
+
+### Step 1: Young part 先占预算
+
+`finalize_young_part()`：
+
+- 计算全部 Eden + Survivor 的 `predicted_base_time_ms`（RSet/card 相关固定开销）与 `predicted_eden_time`（Eden 复制时间）；
+- `remaining_time_ms = max(target_pause_time_ms - base - eden, 0)`；
+- Survivor 全部转为 Eden（`survivors->convert_to_eden()`），年轻代 Region 无条件进入 CSet。因此 **Mixed GC 首先必须完成 Young GC**，Old 只能用剩下的预算。
+
+### Step 2: Old part 按组装入
+
+`finalize_old_part()` 在 `in_mixed_phase()` 时调用 `select_candidates_from_marking(time_remaining_ms)`，之后还会处理 retained 候选。核心循环：
+
+1. **范围约束**：
+   - `min_old_cset_length = ceil(last_marking_candidates_length / G1MixedGCCountTarget)`：至少选这么多 Old Region，保证候选能在目标轮数内被消化；
+   - `max_old_cset_length = max(min_old_cset_length, ceil(num_committed_regions × G1OldCSetRegionThresholdPercent / 100))`：单次不选太多 Old Region；
+2. **按组遍历效率降序的 `from_marking_groups`**：
+   - 预测本组耗时 `predicted_time_ms`，从 `time_remaining_ms` 扣除（不小于 0）；
+   - 若已选 Region 数不足 `min_old_cset_length`：无视时间预算，强制加入 initial CSet，确保前进；
+   - 否则如果 `time_remaining_ms` 仍高于 `optional_threshold_ms = time_remaining_ms × optional_prediction_fraction()`：加入 initial CSet；
+   - 否则如果 `time_remaining_ms > 0`：加入 **optional 组**，等 initial CSet 转移完成后再按剩余时间尝试；
+   - 否则停止（`Predicted time too high`）；
+3. **达到 max 上限**时停止；
+4. 选中的组从候选列表移除；加入 CSet 的 Old Region 会从 old set 移除并注册 region attr，等待 Evacuation。
+
+`finalize_old_part()` 之后还会 `select_candidates_from_retained(time_remaining_ms)`，以单 Region 组处理 retained 候选：
+
+- pinned Region 跳过，必要时将其从 retained 列表移除（降级）；
+- 未 pinned 且预测时间可容纳的 retained Region 优先加入；时间不够时只取 `min_retained_old_cset_length()`（至少 1 个）保证进展；
+- retained Region 连续 `G1NumCollectionsKeepPinned`（默认 8，DIAGNOSTIC）次无法回收则放弃保留，避免无限占用 RSet/候选跟踪成本。
+
+## Optional Regions and Evacuation
+
+Initial CSet 转移完成后，如果存在 optional Region 且暂停时间还有剩余，G1 进入 `evacuate_optional_collection_set()`：
+
+- 逐个 optional group 尝试转移，直到时间用完或 optional 列表为空；
+- 未处理的 optional 组由 `abandon_optional_collection()` 归还到候选集合，下一轮 Mixed 继续尝试；
+- optional 中的对象若被引用，会在 initial 转移阶段通过 `remember_root_into_optional_region(p)` 记录根，保证尝试转移时一致性；
+- optional 选择不是“全有或全无”，因此可以在不冒超时风险的前提下最大化单次回收量。
+
+Evacuation 细节见 [Evacuation](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)。
+
+## When Mixed Phase Ends
+
+每次 Mixed Young GC 结束后，`G1Policy::record_collection_pause_end()` 检查：
+
+```cpp
+// src/hotspot/share/gc/g1/g1Policy.cpp（JDK 25 摘录，节选）
+if (G1GCPauseTypeHelper::is_mixed_pause(this_pause)) {
+  if (!next_gc_should_be_mixed()) {
+    log_debug(gc, ergo)("do not continue mixed GCs (candidate old regions not available)");
+    collector_state()->set_in_young_only_phase(true);
+    maybe_start_marking();
+  }
+}
+```
+
+`next_gc_should_be_mixed()` 的判定非常直接：
+
+```cpp
+bool G1Policy::next_gc_should_be_mixed() const {
+  // Mixed GCs should continue until marking candidates are completely consumed.
+  return candidates()->has_more_marking_candidates();
+}
+```
+
+也就是说：
+
+- 只要 `from_marking_groups` 还有 Region，就继续 Mixed；
+- 一旦标记候选耗尽，不管 retained Region 是否还存在，都会切回 Young-only 阶段，并调用 `maybe_start_marking()` 判断是否需要启动下一轮并发标记（基于 IHOP/占用阈值）。
+
+## Logging and Tuning
+
+```bash
+# 看候选构建、waste 剪枝、组排序与 CSet 选择决策
+-Xlog:gc+ergo+cset=debug,gc+cset=debug
+
+# 看 Mixed 暂停类型与 Old/Young CSet 数量
+-Xlog:gc+phases=debug,gc+ergo=debug
+
+# 看 retained / pinned 处理
+-Xlog:gc+ergo+cset=debug,gc+phases=debug
+
+# 汇总参数最终值
+java -XX:+PrintFlagsFinal -version | grep -E 'G1HeapWaste|G1MixedGC|G1OldCSet|G1NumCollectionsKeepPinned'
+```
+
+调优要点：
+
+| 现象 | 可能原因 | 调整方向 |
 | :--- | :--- | :--- |
-| `-XX:G1MixedGCLiveThresholdPercent` | 85 | old region 存活对象占比 < 此值才纳入 CSet 候选（越低越积极回收） |
-| `-XX:G1OldCSetRegionThresholdPercent` | 10 | 单次 Mixed GC 最多纳入的 old regions 数占 heap 总 region 数的 % |
-| `-XX:G1HeapWastePercent` | 5 | old gen 可回收空间占比必须 ≥ 此值才启动 Mixed GC |
-| `-XX:G1MixedGCCountTarget` | 8 | 一次标记周期预计的 Mixed GC 次数（影响每次 CSet 大小） |
-| `-XX:G1MixedGCLiveThresholdPercent` | 85 | 单个 region 存活对象占比 < 此阈值才回收 |
+| Mixed 次数太多、单次 Old 太少 | `G1MixedGCCountTarget` 太大，或暂停目标太紧 | 降低 `G1MixedGCCountTarget`（默认 8），或放宽 `MaxGCPauseMillis` / 扩大堆 |
+| Mixed 次数少但每次停顿过长 | 单次选了太多 Old，`G1OldCSetRegionThresholdPercent` 过大，或效率预测偏低 | 降低 `G1OldCSetRegionThresholdPercent`（默认 10），检查 `gc+cset` 中 initial/optional 组成 |
+| 候选大多被剪掉、很快回到 Young-only | `G1HeapWastePercent` 过大、`G1MixedGCLiveThresholdPercent` 过低 | 根据日志中 `Pruned ...` 信息调整；存活率高时不要强行回收 Old |
+| Retained/pinned Region 堆积 | JNI critical 长期持有或大量 evacuation failure | 先修应用侧 pin/失败；不要只调大 `G1NumCollectionsKeepPinned` |
+| 候选耗尽后并发周期没及时启动 | `maybe_start_marking()` 的 IHOP 阈值尚未达到或自适应预测偏低 | 看 `gc+ihop` 日志，结合 [Predictions](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md) 分析 |
 
-### CSet 候选选择算法
-
-并发标记 Cleanup 阶段（`G1Policy::record_concurrent_mark_cleanup_end`）完成后，G1 为每个 old region 记录了**存活字节数**（`G1HeapRegion::live_bytes()`）。候选选择就是从所有 old regions 中挑出存活对象最少的：
-
-```cpp
-// src/hotspot/share/gc/g1/g1Policy.cpp（简化）
-void G1Policy::record_concurrent_mark_cleanup_end() {
-  // 1. 筛选候选
-  _candidate_old_cset_length = 0;
-  for (HeapRegion* hr : old_regions) {
-    size_t live_pct = hr->live_bytes() * 100 / hr->used();
-    if (live_pct < G1MixedGCLiveThresholdPercent) {
-      // 存活对象占比低于阈值 → 候选
-      _free_candidate_old_regions.push_back(hr);
-      _candidate_old_cset_length++;
-    }
-  }
-  
-  // 2. 按存活字节数升序排序（最垃圾的排最前）
-  sort_by_live_bytes_asc(_free_candidate_old_regions);
-}
-```
-
-然后**每次 Mixed GC 从候选池里取前 N 个**加入 CSet：
-
-```cpp
-// 每次 Mixed GC 开始时
-void G1Policy::choose_initial_cset_max_length() {
-  // next_collection_size() 在 Pause-Time Prediction 章节展开过
-  // 它返回当前停顿预算下能容纳的 CSet 总字节数
-  size_t max_cset_bytes = next_collection_size();
-  size_t cset_bytes = 0;
-  
-  // 先加 young regions（必须全加）
-  cset_bytes += _eden_used + _survivor_used;
-  
-  // 从候选池里按存活少→多 依次加 old regions
-  while (!_free_candidate_old_regions.empty() 
-         && cset_bytes < max_cset_bytes) {
-    HeapRegion* hr = _free_candidate_old_regions.front();
-    cset_bytes += hr->used();
-    _collection_set.add(hr);
-    _free_candidate_old_regions.pop_front();
-  }
-  
-  // 达到 G1OldCSetRegionThresholdPercent 的 region 数上限也停止
-}
-```
-
-**关键点**：候选池一次标记周期只建一个，后续每次 Mixed GC 从池里消费（取完了就只能等下个标记周期）。这就是为什么一个标记周期内会有多次 Mixed GC——**分段回收 old gen**，每次只取一部分候选。
-
-### Mixed GC 的 Evacuation 与 Young GC 的区别
-
-Evacuation 逻辑完全复用 Young GC 的 `G1ParTask::work` → `trim_queue_to_threshold` → `copy_to_survivor_space` 调用链，只有三个差异：
-
-**差异 1：CSet 里有 old regions**
-
-```
-Young GC CSet = { all eden regions, all survivor regions }
-Mixed GC CSet = { all eden regions, all survivor regions, + N candidate old regions }
-```
-
-Evacuation 把 CSet 里所有 region 的存活对象搬到 free regions，不管是 young 还是 old。
-
-**差异 2：晋升目标不同**
-
-Young GC 里，存活对象要么留在 survivor（age < MaxTenuringThreshold），要么晋升到 old gen。Mixed GC 里：
-
-```
-eden survivor → 存活 → survivor（age+1）→ 老 survivor 晋升 old
-candidate old → 存活 → 新 old region（疏散，age 不变）
-```
-
-**注意**：从 candidate old gen 疏散出来的对象是**重新分配到新的 old region**，不是直接原地搬。新 old region 的 top/prev_top/next_tams 都从零开始，旧 candidate region 清空后释放回 free list。
-
-**差异 3：Evacuation 期间维护 Marking Bitmap**
-
-如果 Mixed GC 触发时并发标记还没完全结束（yields 给 evacuation pause），evacuation 时需要正确处理正在被标记的对象。这就是 `G1ParCopyClosure::do_oop_work` 中 `should_mark` 参数的意义——下面的代码块展示了完整的带 marking 交互的 closure。
-
-### Evacuation 与 Marking 的并发交互（Mixed GC 特有）
-
-在 evacuation pause 开始前，标记线程会先 `yield`（`G1ConcurrentMark::do_yield_check`）。evacuation pause 中，GC worker 需要：
-
-1. **先 join 标记的 terminator**：让所有标记 worker 暂停在 yield point
-2. **标记栈（mark stack）作为额外的 GC Root**：如果 evacuation 时 mark stack 里还有对象（标记还没结束但被 pause 中断了），这些对象也要参与 evacuation
-3. **Evacuation 后更新 TAMS**：evacuation 搬迁对象到新 region，`top` 变化后需要同步到 `next_tams`
-
-Evacuation pause 结束后，标记线程恢复，基于新的堆位置继续标记。
-
-### Mixed GC 中的 G1ParCopyClosure（带 should_mark 参数）
-
-下面是 Mixed GC evacuation 时实际运行的 closure——与 Young GC 的 closure 唯一区别是 `should_mark` 分支：
-
-```cpp
-// src/hotspot/share/gc/g1/g1ParCopyClosure.hpp
-// should_mark = true 时表示当前 closure 同时是标记工作的一部分
-// （通常是 Initial Mark pause 或者 Mixed GC evacuation 中）
-void G1ParCopyClosure<barrier, should_mark>::do_oop_work(T* p) {
-  T heap_oop = RawAccess<>::oop_load(p);
-  if (CompressedOops::is_null(heap_oop)) return;
-
-  oop obj = CompressedOops::decode_not_null(heap_oop);
-  const G1HeapRegionAttr state = _g1h->region_attr(obj);
-
-  if (state.is_in_cset()) {
-    // 在 CSet 里 → 需要 evacuation（与 Young GC 逻辑相同）
-    oop forwardee;
-    markWord m = obj->mark();
-    if (m.is_marked()) {
-      forwardee = cast_to_oop(m.decode_pointer());
-    } else {
-      forwardee = _par_scan_state->copy_to_survivor_space(state, obj, m);
-    }
-    RawAccess<IS_NOT_NULL>::oop_store(p, forwardee);
-  } else {
-    // 不在 CSet 里 → 不复制，但可能需要标记
-    if (state.is_humongous()) {
-      _g1h->set_humongous_is_live(obj);
-    }
-    // should_mark = true 时（Initial Mark pause）：
-    // 这个 closure 同时是标记工作，把遇到的对象加到标记 bitmap
-    if (should_mark) {
-      mark_object(obj);
-    }
-  }
-}
-```
-
-### need_to_start_conc_mark：IHOP 判定入口
-
-何时启动下一次并发标记由 `G1Policy::need_to_start_conc_mark` 决定。它在**每次分配请求**（eden region 或 humongous 对象分配）时被调用：
-
-```cpp
-// src/hotspot/share/gc/g1/g1Policy.cpp
-bool G1Policy::need_to_start_conc_mark(const char* source,
-                                        size_t alloc_word_size) {
-  // 已经在 Mixed phase 中就不需要了（标记周期应该已经在跑）
-  if (about_to_start_mixed_phase()) {
-    return false;
-  }
-
-  // IHOP threshold（可能是静态 IHOP=45%，也可能是 adaptive 自适应值）
-  size_t threshold = _ihop_control->get_conc_mark_start_threshold();
-
-  size_t cur_used = _g1h->non_young_capacity_bytes();
-  size_t alloc_bytes = alloc_word_size * HeapWordSize;
-  size_t after_alloc = cur_used + alloc_bytes;
-
-  bool should_start = after_alloc > threshold
-                      && collector_state()->in_young_only_phase();
-
-  log_debug(gc, ergo, ihop)
-    ("%s occupancy: " SIZE_FORMAT "B threshold: " SIZE_FORMAT "B (%1.2f%%)",
-     should_start ? "Request concurrent cycle" : "Skip",
-     after_alloc, threshold,
-     (double) threshold / _g1h->capacity() * 100);
-
-  return should_start;
-}
-```
-
-**adaptive IHOP** 的更新发生在每次并发标记周期结束后。`G1AdaptiveIHOPControl` 根据上次标记的实际时间 + 同时期的分配率，计算下次启动阈值。公式见 [Pause-Time Prediction](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)。
-
-### G1ConcurrentMarkThread 的生命周期
-
-```cpp
-// src/hotspot/share/gc/g1/g1ConcurrentMarkThread.cpp
-void G1ConcurrentMarkThread::run_service() {
-  while (wait_for_next_cycle()) {
-    concurrent_cycle_start();
-    
-    if (_state == FullMark) {
-      concurrent_mark_cycle_do();   // 标准 Full Mark
-    } else {
-      concurrent_undo_cycle_do();   // 可选的 Undo Mark（用于类卸载优化）
-    }
-    
-    concurrent_cycle_end(_state == FullMark && !_cm->has_aborted());
-    _vtime_accum = (os::elapsedVTime() - _vtime_start);
-  }
-  _cm->root_regions()->cancel_scan();
-}
-```
-
-`wait_for_next_cycle()` 等待的信号就是 `need_to_start_conc_mark` 返回 true 后 GC policy 通知的。线程启动后，首先跑 Initial Mark pause（通过 JVMThread 协调 GC 线程），然后进入并发标记的 `phase_mark_loop`。
-
-### concurrent_mark_cycle_do 主循环
-
-```cpp
-// src/hotspot/share/gc/g1/g1ConcurrentMark.cpp
-void G1ConcurrentMark::concurrent_mark_cycle_do() {
-  // Initial Mark pause（由外部触发）
-  phase_clear_cld_claimed_marks();       // 1. 清理残留
-  phase_scan_root_regions();              // 2. 扫 survivor roots（并行）
-  phase_mark_loop();                      // 3. 主标记循环（并发，do_marking_step）
-  phase_rebuild_remembered_sets();        // 4. 重建 RSet
-  phase_delay_to_keep_mmu_before_cleanup(); // 5. MMU 节流
-  phase_cleanup();                        // 6. STW：选 CSet 候选
-  phase_clear_bitmap_for_next_mark();     // 7. 为下次标记交换 bitmap
-}
-```
-
-每个阶段的详细机制见 [G1 Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md) 与 [G1 RSet Refinement](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)。
-
-#### concurrent_mark_cycle_do 源码参考
-
-```cpp
-void G1ConcurrentMarkThread::concurrent_mark_cycle_do() {
-  HandleMark hm(Thread::current());
-  ResourceMark rm;
-
-  // Phase 1: Clear CLD claimed marks.
-  phase_clear_cld_claimed_marks();
-
-  // We have to ensure that we finish scanning the root regions
-  // before the next GC takes place. To ensure this we have to
-  // make sure that we do not join the STS until the root regions
-  // have been scanned. If we did then it's possible that a
-  // subsequent GC could block us from joining the STS and proceed
-  // without the root regions have been scanned which would be a
-  // correctness issue.
-  //
-  // So do not return before the scan root regions phase as a GC waits for a
-  // notification from it.
-  //
-  // For the same reason ConcurrentGCBreakpoints (in the phase methods) before
-  // here risk deadlock, because a young GC must wait for root region scanning.
-  //
-  // We can not easily abort before root region scan either because of the
-  // reasons mentioned in G1CollectedHeap::abort_concurrent_cycle().
-
-  // Phase 2: Scan root regions.
-  if (phase_scan_root_regions()) return;
-
-  // Phase 3: Actual mark loop.
-  if (phase_mark_loop()) return;
-
-  // Phase 4: Rebuild remembered sets.
-  if (phase_rebuild_remembered_sets()) return;
-
-  // Phase 5: Wait for Cleanup.
-  if (phase_delay_to_keep_mmu_before_cleanup()) return;
-
-  // Phase 6: Cleanup pause
-  if (phase_cleanup()) return;
-
-  // Phase 7: Clear bitmap for next mark.
-  phase_clear_bitmap_for_next_mark();
-}
-```
-
-#### scan_root_regions
-
-```cpp
-void G1ConcurrentMark::scan_root_regions() {
-  // scan_in_progress() will have been set to true only if there was
-  // at least one root region to scan. So, if it's false, we
-  // should not attempt to do any further work.
-  if (root_regions()->scan_in_progress()) {
-    assert(!has_aborted(), "Aborting before root region scanning is finished not supported.");
-
-    _num_concurrent_workers = MIN2(calc_active_marking_workers(),
-                                   // We distribute work on a per-region basis, so starting
-                                   // more threads than that is useless.
-                                   root_regions()->num_root_regions());
-
-    G1CMRootRegionScanTask task(this);
-    log_debug(gc, ergo)("Running %s using %u workers for %u work units.",
-                        task.name(), _num_concurrent_workers, root_regions()->num_root_regions());
-    _concurrent_workers->run_task(&task, _num_concurrent_workers);
-
-    // It's possible that has_aborted() is true here without actually
-    // aborting the survivor scan earlier. This is OK as it's
-    // mainly used for sanity checking.
-    root_regions()->scan_finished();
-  }
-}
-```
-
-scan_finished 通知可以进行下一次 Young GC
-
-```cpp
-void G1CMRootMemRegions::scan_finished() {
-
-  if (!_should_abort) {
-    assert(_claimed_root_regions >= num_root_regions(),
-           "we should have claimed all root regions, claimed " SIZE_FORMAT ", length = %u",
-           _claimed_root_regions, num_root_regions());
-  }
-
-  notify_scan_done();
-}
-```
-
-### cleanup
-
-```cpp
-bool G1ConcurrentMarkThread::phase_cleanup() {
-  CMCleanup cl(_cm);
-  VM_G1Concurrent op(&cl, "Pause Cleanup");
-  VMThread::execute(&op);
-  return _cm->has_aborted();
-}
-```
-
-```cpp
-
-void G1ConcurrentMark::cleanup() {
-  assert_at_safepoint_on_vm_thread();
-
-  // If a full collection has happened, we shouldn't do this.
-  if (has_aborted()) {
-    return;
-  }
-
-  G1Policy* policy = _g1h->policy();
-  policy->record_concurrent_mark_cleanup_start();
-
-  double start = os::elapsedTime();
-
-  verify_during_pause(G1HeapVerifier::G1VerifyCleanup, VerifyOption_G1UsePrevMarking, "Cleanup before");
-
-  if (needs_remembered_set_rebuild()) {
-    GCTraceTime(Debug, gc, phases) debug("Update Remembered Set Tracking After Rebuild", _gc_timer_cm);
-    G1UpdateRemSetTrackingAfterRebuild cl(_g1h);
-    _g1h->heap_region_iterate(&cl);
-  } else {
-    log_debug(gc, phases)("No Remembered Sets to update after rebuild");
-  }
-
-  verify_during_pause(G1HeapVerifier::G1VerifyCleanup, VerifyOption_G1UsePrevMarking, "Cleanup after");
-
-  // We need to make this be a "collection" so any collection pause that
-  // races with it goes around and waits for Cleanup to finish.
-  _g1h->increment_total_collections();
-
-  // Local statistics
-  double recent_cleanup_time = (os::elapsedTime() - start);
-  _total_cleanup_time += recent_cleanup_time;
-  _cleanup_times.add(recent_cleanup_time);
-
-  {
-    GCTraceTime(Debug, gc, phases) debug("Finalize Concurrent Mark Cleanup", _gc_timer_cm);
-    policy->record_concurrent_mark_cleanup_end(needs_remembered_set_rebuild());
-  }
-}
-```
 ## Links
 
-- [G1 枢纽页与知识地图](/docs/CS/Java/JDK/JVM/GC/G1.md)
-- [G1 Predictions（CSet 尺寸 + 停顿预算）](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)
-- [G1 Concurrent Marking（SATB + do_marking_step 核心）](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md)
-- [G1 Evacuation（Young GC 复用的 evacuate 流程）](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)
-- [G1 Full GC（Full GC 与 Mixed GC 的区别）](/docs/CS/Java/JDK/JVM/GC/G1/FullGC.md)
+- [G1 枢纽页](/docs/CS/Java/JDK/JVM/GC/G1.md)
+- [G1 Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md)
+- [G1 Evacuation](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)
+- [G1 Predictions](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)
+- [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
 
 ## References
 
-- [G1Policy Source (openjdk.org)](https://github.com/openjdk/jdk/blob/master/src/hotspot/share/gc/g1/g1Policy.cpp)
+1. [OpenJDK G1 源码（JDK 25）](https://github.com/openjdk/jdk/tree/jdk-25-ga/src/hotspot/share/gc/g1)
+2. [JDK-8343782: G1: Group regions in the Collection Set Candidates](https://bugs.openjdk.org/browse/JDK-8343782)
+3. [Oracle HotSpot Virtual Machine Garbage Collection Tuning Guide - Garbage-First Collector](https://docs.oracle.com/en/java/javase/11/gctuning/garbage-first-garbage-collector.html)
+4. [G1: One Garbage Collector To Rule Them All](https://www.infoq.com/articles/G1-One-Garbage-Collector-To-Rule-Them-All/)

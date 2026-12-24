@@ -8,12 +8,12 @@ JVM 的关闭分**有序（orderly）**与**突然（abrupt）**两类。有序�
 
 > [!NOTE]
 >
-> 本篇最容易写错的四处版本变化，全部按 jdk-27-ga 源码复核：
+> 本篇最容易写错的四处版本变化，全部按 jdk-25.0.5-ga 源码复核：
 >
-> 1. **`JVM_OnExit` 已经不是代码，只是注释化石**。`runtime/threads.cpp:908-909` 的 shutdown sequence 注释里仍写着「VM level shutdown hooks 通过 `JVM_OnExit()` 注册，目前唯一用户是 `File.deleteOnExit()`」，但全 `share/` 树 grep `JVM_OnExit` **只有这一处注释命中，没有任何实现或注册表**。旧版正文照抄这句话就是过时的。JDK 27 里 VM 级唯一保留的 exit 钩子是 `Arguments::exit_hook()`（`runtime/arguments.cpp:2385-2386`，来自 JNI Invocation API 的 `exit` 选项字符串），消费点在 `runtime/vmOperations.cpp:572-579`。
-> 2. **shutdown sequence 注释里已经没有 StatSampler 与 CMS**。现注释（`runtime/threads.cpp:901-926`）只列 `stop watcher thread` / `post thread end and vm death events to JVMTI` / `stop signal thread`，旧资料里的「stop StatSampler、CMS threads」在本树已无对应物。
-> 3. **`Threads::destroy_vm()` 现在返回 `void`**（`runtime/threads.hpp:76`），不再是 `bool`；并且等待条件从「non-daemon 线程数 > 1」改成 **daemon-aware** 的 `> expected`（`runtime/threads.cpp:937-943`）。
-> 4. **`before_exit()` 多了一个 `halt` 形参**（`runtime/java.hpp:35`，`extern void before_exit(JavaThread* thread, bool halt = false)`），它只影响 LSan 检查模式与 `Jfr::on_vm_shutdown(false, halt)`，不改变关闭流程本身。
+> 1. **`JVM_OnExit` 已经不是代码，只是注释化石**。`runtime/threads.cpp` 的 shutdown sequence 注释里仍写着「VM level shutdown hooks 通过 `JVM_OnExit()` 注册，目前唯一用户是 `File.deleteOnExit()`」，但全 `share/` 树 grep `JVM_OnExit` **只有这一处注释命中，没有任何实现或注册表**。旧版正文照抄这句话就是过时的。JDK 25 里 VM 级唯一保留的 exit 钩子是 `Arguments::exit_hook()`（`runtime/arguments.cpp`，来自 JNI Invocation API 的 `exit` 选项字符串），消费点在 `runtime/vmOperations.cpp`。
+> 2. **shutdown sequence 注释里已经没有 StatSampler 与 CMS**。现注释（`runtime/threads.cpp`）只列 `stop watcher thread` / `post thread end and vm death events to JVMTI` / `stop signal thread`，旧资料里的「stop StatSampler、CMS threads」在本树已无对应物。
+> 3. **`Threads::destroy_vm()` 现在返回 `void`**（`runtime/threads.hpp`），不再是 `bool`；并且等待条件从「non-daemon 线程数 > 1」改成 **daemon-aware** 的 `> expected`（`runtime/threads.cpp`）。
+> 4. **`before_exit()` 多了一个 `halt` 形参**（`runtime/java.hpp`，`extern void before_exit(JavaThread* thread, bool halt = false)`），它只影响 LSan 检查模式与 `Jfr::on_vm_shutdown(false, halt)`，不改变关闭流程本身。
 
 详见 [JVM 版本基线](/docs/CS/Java/JDK/JVM/JVM.md?id=version-baseline)。
 
@@ -32,11 +32,11 @@ JVM 的关闭分**有序（orderly）**与**突然（abrupt）**两类。有序�
 
 ## Two VM Side Entry Points
 
-两条路径的权威描述在 `runtime/threads.cpp:894-899` 的函数头注释里：`destroy_vm()` normally called from `jni_DestroyJavaVM()` when the program falls off the end of `main()`；另一条是 `vm_exit()`，用于 `System.exit()` 要返回值或 VM 内部严重错误。注释最后一句点出两条路径的公共部分：**they share `Shutdown.shutdown()` at Java level and `before_exit()` and `VM_Exit` op at VM level**。
+两条路径的权威描述在 `runtime/threads.cpp` 的函数头注释里：`destroy_vm()` normally called from `jni_DestroyJavaVM()` when the program falls off the end of `main()`；另一条是 `vm_exit()`，用于 `System.exit()` 要返回值或 VM 内部严重错误。注释最后一句点出两条路径的公共部分：**they share `Shutdown.shutdown()` at Java level and `before_exit()` and `VM_Exit` op at VM level**。
 
 ### jni_DestroyJavaVM
 
-`prims/jni.cpp:3740-3778`。有序关闭的正门，函数名是 `jni_DestroyJavaVM_inner`（外层 `jni_DestroyJavaVM` 只加了 Windows SEH 保护），它做三件事：
+`prims/jni.cpp`。有序关闭的正门，函数名是 `jni_DestroyJavaVM_inner`（外层 `jni_DestroyJavaVM` 只加了 Windows SEH 保护），它做三件事：
 
 ```c++
   res = vm->AttachCurrentThread((void **)&env, (void *)&destroyargs);
@@ -57,11 +57,11 @@ JVM 的关闭分**有序（orderly）**与**突然（abrupt）**两类。有序�
 
 `has_last_Java_frame()` 检查意味着：**还有 Java 栈帧的线程调 `DestroyJavaVM` 会直接返回 `JNI_ERR`**，VM 不会开始关闭。这是 VM 侧对「不许在 Java 代码里拆自己脚手架」的强制。
 
-`Threads::destroy_vm()` 在本树只有两个调用点：`prims/jni.cpp:3774` 与 `ci/ciReplay.cpp:1329`（`-XX:replay-compiler-replay=...` 的编译器重放跑完后收尾）。
+`Threads::destroy_vm()` 在本树只有两个调用点：`prims/jni.cpp` 与 `ci/ciReplay.cpp`（`-XX:replay-compiler-replay=...` 的编译器重放跑完后收尾）。
 
 ### vm_exit
 
-`runtime/java.cpp:522-563`。`System.exit` / `Runtime.halt` 的落点，也用于 VM 内部严重错误：
+`runtime/java.cpp`。`System.exit` / `Runtime.halt` 的落点，也用于 VM 内部严重错误：
 
 ```c++
 void vm_exit(int code) {
@@ -91,11 +91,11 @@ void vm_exit(int code) {
 
 三个 `vm_direct_exit(code)` 兜底对应三种"来不及优雅关闭"的情形：极早期初始化失败（连 TLS 都没建好）、VMThread 已经死了、以及 `VMThread::execute` 意外返回。**`vm_exit` 这条路径上没有任何地方等待 non-daemon 线程归零**——它是"立刻带走整个 VM"的语义。
 
-`runtime/java.cpp:570-574` 的 `vm_direct_exit(code)` 是真正的最短路径：`notify_vm_shutdown()`（dtrace probe）→ `os::wait_for_keypress_at_exit()` → `os::exit(code)`。而 `os::exit` 就是 libc `exit`（`os/posix/os_posix.cpp:985-987`，被包进 `permit_forbidden_function` 才能调用）——它会跑 C 层 `atexit` 处理器，但**不会**给 Java shutdown hook 任何机会。
+`runtime/java.cpp` 的 `vm_direct_exit(code)` 是真正的最短路径：`notify_vm_shutdown()`（dtrace probe）→ `os::wait_for_keypress_at_exit()` → `os::exit(code)`。而 `os::exit` 就是 libc `exit`（`os/posix/os_posix.cpp`，被包进 `permit_forbidden_function` 才能调用）——它会跑 C 层 `atexit` 处理器，但**不会**给 Java shutdown hook 任何机会。
 
 ### Java Side Chain
 
-`System.exit(n)` → `Runtime.exit(n)` → `java.lang.Shutdown.exit(n)`：**先在 Java 层跑完 shutdown hooks，再调 `Runtime.halt(n)`**，后者经 `JVM_Halt` 落到上面那条 VM 路径（`prims/jvm.cpp:439-442`）。Java 源码不在本树，此处只给方向；VM 侧唯一能看到的是 `prims/jvm.cpp:430-442` 的两个入口：
+`System.exit(n)` → `Runtime.exit(n)` → `java.lang.Shutdown.exit(n)`：**先在 Java 层跑完 shutdown hooks，再调 `Runtime.halt(n)`**，后者经 `JVM_Halt` 落到上面那条 VM 路径（`prims/jvm.cpp`）。Java 源码不在本树，此处只给方向；VM 侧唯一能看到的是 `prims/jvm.cpp` 的两个入口：
 
 ```c++
 JVM_ENTRY_NO_ENV(void, JVM_BeforeHalt())
@@ -115,7 +115,7 @@ JVM_END
 
 ## destroy_vm
 
-JDK 27 的 `runtime/threads.cpp:928-1023`。函数头注释给出的 shutdown sequence 是本篇的主干（`runtime/threads.cpp:901-926` 原文）：
+JDK 25 的 `runtime/threads.cpp`。函数头注释给出的 shutdown sequence 是本篇的主干（`runtime/threads.cpp` 原文）：
 
 ```text
 Shutdown sequence:
@@ -148,9 +148,9 @@ Shutdown sequence:
 
 > [!WARNING]
 >
-> 上面这段是**上游注释原文**，其中 `JVM_OnExit()` 那一行在 JDK 27 已经是化石（见 Version Baseline 第 1 条）。`runtime/threads.cpp` 里注释提到的机制与实际代码已经不一致，读源码时不要把它当现状。
+> 上面这段是**上游注释原文**，其中 `JVM_OnExit()` 那一行在 JDK 25 已经是化石（见 Version Baseline 第 1 条）。`runtime/threads.cpp` 里注释提到的机制与实际代码已经不一致，读源码时不要把它当现状。
 
-`runtime/threads.cpp:928-1023` 的骨架（`...` 为省略，其余为源码原文）：
+`runtime/threads.cpp` 的骨架（`...` 为省略，其余为源码原文）：
 
 ```c++
 void Threads::destroy_vm() {
@@ -196,15 +196,15 @@ void Threads::destroy_vm() {
 
 1. **等待循环可以响应安全点**（`nu.wait(0)` 不带 `_no_safepoint_check_flag`），所以这段等待期间 GC 与 VM operation 全部正常工作——这就是注释里那句 `every thing is still working at this moment`。`expected` 的 daemon-aware 逻辑是较新的改动：如果调 `DestroyJavaVM` 的线程自己是 daemon，它连"自己"都不该算进 non-daemon 数目。
 2. **`wait_until_not_protected()` 是新增的必经步骤**：本线程已从主线程表摘掉，但可能还挂在别的线程的 secondary list 上；不等这些交互结束就拉终止安全点，会有线程持有指向已死线程的句柄。上游 `4945125` 注释解释了这里为什么要抢 `Heap_lock`：VMThread 退出时会进安全点，若 GC 类 vm_operation 卡在这个安全点上，堆就处于不可解析状态；**过了这一点，在 VM 真正退出前再也走不出安全点**。
-3. **`LogConfiguration::finalize()` 在最末**（`runtime/threads.cpp:1022`）：统一日志的配置最后才拆，前面所有 shutdown 步骤都还能写日志，见 [Serviceability.md](/docs/CS/Java/JDK/JVM/Serviceability.md)。
+3. **`LogConfiguration::finalize()` 在最末**（`runtime/threads.cpp`）：统一日志的配置最后才拆，前面所有 shutdown 步骤都还能写日志，见 [Serviceability.md](/docs/CS/Java/JDK/JVM/Serviceability.md)。
 
 ## VM_Exit and Safepoint
 
-两条路径最终都要把整个 VM 冻在安全点上，做这件事的是 `VM_Exit`：声明在 `runtime/vmOperations.hpp:244-265`，实现在 `runtime/vmOperations.cpp`。**注意真实函数名是 `VM_Exit::doit()`，本树不存在 `do_vm_exit` 这种名字。**
+两条路径最终都要把整个 VM 冻在安全点上，做这件事的是 `VM_Exit`：声明在 `runtime/vmOperations.hpp`，实现在 `runtime/vmOperations.cpp`。**注意真实函数名是 `VM_Exit::doit()`，本树不存在 `do_vm_exit` 这种名字。**
 
 `VM_Exit` 没有 `doit_prologue` / `doit_epilogue`，因此按 VM operation 的常规规则**在安全点内执行**。`vm_exit()` 侧负责把 `Heap_lock` 抢先握住（见上文注释 4945125），使 GC 类 vm_operation 在 VMThread 死掉之前无法入队——否则堆会停在"安全点上但再也走不出去"的状态。
 
-`runtime/vmOperations.cpp:534-580`：
+`runtime/vmOperations.cpp`：
 
 ```c++
 void VM_Exit::doit() {
@@ -234,9 +234,9 @@ void VM_Exit::doit() {
 
 三个动作值得单独说：
 
-1. **停编译器线程**：`doit()` 开头还有 `VerifyBeforeExit`（默认关，开了会在最终安全点前跑一次 `Universe::verify()`）；随后 `CompileBroker::set_should_block()`（`compiler/compileBroker.cpp:1830-1838`）要求调用者**已持有 `Threads_lock` 且已在安全点**（两条 assert 写得很明白），它只置 `_should_block = true`；编译器线程随后在 `maybe_block` 处自锁，不再触碰正在被拆掉的 VM 数据结构。
-2. **等在 native 里的线程安静下来**：`VM_Exit::wait_for_threads_in_native_to_block()`（`runtime/vmOperations.cpp:471-532`）必须在最终安全点调用（有 assert）。它按 `_thread_in_native` 状态扫描线程，指数退避从 10 µs 涨到 10 ms：**普通线程的期限是 `UserThreadWaitAttemptsAtExit` 个 10 ms（上限 10 s），编译器线程至少等 10 s**。上游注释给的经验值是 16276 个 JCK 用例里 94% 到这里已无 native 线程在跑，其余 6% 在 250 ms 内安静。原因见源码注释——编译器线程在 native 状态也能直接访问 VM 数据，如果它们正在用的结构被 shutdown 删掉就会崩；普通线程必须先过 native→Java/VM 转换屏障，会在那儿被拦住。
-3. **`set_vm_exited()`**（`runtime/vmOperations.cpp:451-469`）：置全局 `_vm_exited = true`，并给所有仍在 native 的线程打上线程级 `JavaThread::_vm_exited` terminated 标记，返回"仍处于 active 的 native 线程数"。这些线程之后一旦想回到 Java/VM，就会在 `SafepointSynchronize::block()` 里被 `thread->block_if_vm_exited()`（`runtime/safepoint.cpp:566-572`）挂住，或走 `JavaThread::block_if_vm_exited()`（`runtime/javaThread.cpp:520-523`）；JNI/JVM 入口也统一调 `VM_Exit::block_if_vm_exited()`（`prims/jni.cpp:3955`、`prims/jvm.cpp:3242-3261`）。**这就是注释里 "Disable tracing at JNI/JVM barriers" 与 "do not use anything that could get blocked by Safepoint" 的具体落点。**
+1. **停编译器线程**：`doit()` 开头还有 `VerifyBeforeExit`（默认关，开了会在最终安全点前跑一次 `Universe::verify()`）；随后 `CompileBroker::set_should_block()`（`compiler/compileBroker.cpp`）要求调用者**已持有 `Threads_lock` 且已在安全点**（两条 assert 写得很明白），它只置 `_should_block = true`；编译器线程随后在 `maybe_block` 处自锁，不再触碰正在被拆掉的 VM 数据结构。
+2. **等在 native 里的线程安静下来**：`VM_Exit::wait_for_threads_in_native_to_block()`（`runtime/vmOperations.cpp`）必须在最终安全点调用（有 assert）。它按 `_thread_in_native` 状态扫描线程，指数退避从 10 µs 涨到 10 ms：**普通线程的期限是 `UserThreadWaitAttemptsAtExit` 个 10 ms（上限 10 s），编译器线程至少等 10 s**。上游注释给的经验值是 16276 个 JCK 用例里 94% 到这里已无 native 线程在跑，其余 6% 在 250 ms 内安静。原因见源码注释——编译器线程在 native 状态也能直接访问 VM 数据，如果它们正在用的结构被 shutdown 删掉就会崩；普通线程必须先过 native→Java/VM 转换屏障，会在那儿被拦住。
+3. **`set_vm_exited()`**（`runtime/vmOperations.cpp`）：置全局 `_vm_exited = true`，并给所有仍在 native 的线程打上线程级 `JavaThread::_vm_exited` terminated 标记，返回"仍处于 active 的 native 线程数"。这些线程之后一旦想回到 Java/VM，就会在 `SafepointSynchronize::block()` 里被 `thread->block_if_vm_exited()`（`runtime/safepoint.cpp`）挂住，或走 `JavaThread::block_if_vm_exited()`（`runtime/javaThread.cpp`）；JNI/JVM 入口也统一调 `VM_Exit::block_if_vm_exited()`（`prims/jni.cpp`、`prims/jvm.cpp`）。**这就是注释里 "Disable tracing at JNI/JVM barriers" 与 "do not use anything that could get blocked by Safepoint" 的具体落点。**
 
 与 [Safepoint.md](/docs/CS/Java/JDK/JVM/Safepoint.md) 的分工：安全点协议本身（`SafepointSynchronize::begin/end`、`_at_safepoint` 状态机、spin-block 策略）在那篇讲；本篇只讲**终止安全点是一次不回头的特殊用法**——`VM_Exit` 之后没有任何线程会再执行字节码。
 
@@ -244,7 +244,7 @@ void VM_Exit::doit() {
 
 ### Java Level Shutdown Hooks
 
-`Threads::destroy_vm()` 调 `JavaThread::invoke_shutdown_hooks()`（`runtime/javaThread.cpp:1941-1969`），实现就是反射式地调一个静态方法：
+`Threads::destroy_vm()` 调 `JavaThread::invoke_shutdown_hooks()`（`runtime/javaThread.cpp`），实现就是反射式地调一个静态方法：
 
 ```c++
 // Last thread running calls java.lang.Shutdown.shutdown()
@@ -274,7 +274,7 @@ Shutdown hooks can be used for service or application cleanup, such as deleting 
 
 ### VM Level before_exit
 
-`before_exit(JavaThread* thread, bool halt)`（`runtime/java.cpp:375-520`）跑的是**VM 内部自身的收尾**，不是给用户挂回调的地方。它的三段式状态机值得注意：
+`before_exit(JavaThread* thread, bool halt)`（`runtime/java.cpp`）跑的是**VM 内部自身的收尾**，不是给用户挂回调的地方。它的三段式状态机值得注意：
 
 ```c++
 void before_exit(JavaThread* thread, bool halt) {
@@ -290,21 +290,21 @@ void before_exit(JavaThread* thread, bool halt) {
 
 源码注释写明 `before_exit() can be executed only once`：后进来的线程（例如某个 hook 又调了 `System.exit`）会等到第一个线程做完再直接返回。用 `Monitor` 而不是 `Mutex` 全程保护，是因为 `JvmtiExport::post_thread_end_event` / `post_vm_death_event` 会跑 native 代码。
 
-JDK 27 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp:415-515`）：
+JDK 25 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp`）：
 
 | 顺序 | 动作 |
 | :--- | :--- |
-| 1 | LSan 泄漏检查：`halt` 或已报 VMError 时走 recoverable 检查（`:415-427`） |
-| 2 | CDS：`DynamicArchive::dump_at_exit(thread)`（必须还能跑 Java 代码）→ `ClassListWriter::write_resolved_constants()` 与静态归档 dump（`:429-444`） |
-| 3 | `ShowMessageBoxOnError` 且已报错 → `os::infinite_sleep()`；JFR `EventThreadEnd` + `Jfr::on_vm_shutdown(false, halt)`（`:446-457`） |
-| 4 | `WatcherThread::stop()`、`NativeHeapTrimmer::cleanup()`（`:459-463`） |
-| 5 | JVMTI `post_thread_end` → `post_vm_death` → `JvmtiAgentList::unload_agents()`（`:465-472`） |
-| 6 | `Universe::before_exit()` 停并发 GC 线程（`:477`，`memory/universe.cpp:1374`）；Linux 下 `DumpPerfMapAtExit` / `PrintMemoryMapAtExit`（`:483-490`） |
-| 7 | `os::terminate_signal_thread()`（不等它真死）→ `print_statistics()` → 置 `BEFORE_EXIT_DONE`（`:492-507`） |
+| 1 | LSan 泄漏检查：`halt` 或已报 VMError 时走 recoverable 检查 |
+| 2 | CDS：`DynamicArchive::dump_at_exit(thread)`（必须还能跑 Java 代码）→ `ClassListWriter::write_resolved_constants()` 与静态归档 dump |
+| 3 | `ShowMessageBoxOnError` 且已报错 → `os::infinite_sleep()`；JFR `EventThreadEnd` + `Jfr::on_vm_shutdown(false, halt)` |
+| 4 | `WatcherThread::stop()`、`NativeHeapTrimmer::cleanup()` |
+| 5 | JVMTI `post_thread_end` → `post_vm_death` → `JvmtiAgentList::unload_agents()` |
+| 6 | `Universe::before_exit()` 停并发 GC 线程（`memory/universe.cpp`）；Linux 下 `DumpPerfMapAtExit` / `PrintMemoryMapAtExit` |
+| 7 | `os::terminate_signal_thread()`（不等它真死）→ `print_statistics()` → 置 `BEFORE_EXIT_DONE` |
 
-第 5 步之后源码里有一句硬边界注释：**`No user code can be executed in the current thread after this point.`** 第 6 步的 `Universe::before_exit()` 是"注释里 VM level shutdown hooks"在 JDK 27 的**实际替身**——它做的是停 GC 线程，而不是跑用户注册表。
+第 5 步之后源码里有一句硬边界注释：**`No user code can be executed in the current thread after this point.`** 第 6 步的 `Universe::before_exit()` 是"注释里 VM level shutdown hooks"在 JDK 25 的**实际替身**——它做的是停 GC 线程，而不是跑用户注册表。
 
-也就是说：**"通过 `JVM_OnExit()` 注册、唯一用户是 `File.deleteOnExit()`" 这句话在 JDK 27 的 HotSpot 里已经不成立**——机制本身没了，`deleteOnExit` 的语义改由 Java 层 `java.lang.Shutdown` 的 hook 承担（Java 侧源码不在本树，未逐行核实）。VM 级还留着的"注册钩子"只有 `Arguments::exit_hook()`，来源是 JNI Invocation API 的选项字符串 `exit`（`runtime/arguments.cpp:2383-2388`，与 `vfprintf` / `abort` 两个 hook 并列）——这是嵌入 JVM 的宿主程序接管退出行为的手段，与 Java 用户无关。
+也就是说：**"通过 `JVM_OnExit()` 注册、唯一用户是 `File.deleteOnExit()`" 这句话在 JDK 25 的 HotSpot 里已经不成立**——机制本身没了，`deleteOnExit` 的语义改由 Java 层 `java.lang.Shutdown` 的 hook 承担（Java 侧源码不在本树，未逐行核实）。VM 级还留着的"注册钩子"只有 `Arguments::exit_hook()`，来源是 JNI Invocation API 的选项字符串 `exit`（`runtime/arguments.cpp`，与 `vfprintf` / `abort` 两个 hook 并列）——这是嵌入 JVM 的宿主程序接管退出行为的手段，与 Java 用户无关。
 
 ## halt abort and crash
 
@@ -318,7 +318,7 @@ JDK 27 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp
 
 `Runtime.halt(n)`：Java 层不调 `Shutdown.shutdown()`，因此 hook 一个不跑；VM 侧仍按 `JVM_Halt` 走 `before_exit(thread, true)` + `vm_exit(n)`，所以 JVMTI vm-death、JFR 落盘、GC 线程停止、`exit_globals` 全都正常做完。**halt 是"跳过用户 hook"，不是"跳过 VM 清理"。**
 
-`FatalError` / 崩溃：`utilities/vmError.cpp` 的 `report_and_die` 序列结束时（`:1974-1988`）：
+`FatalError` / 崩溃：`utilities/vmError.cpp` 的 `report_and_die` 序列结束时：
 
 ```c++
   // os::abort() will call abort hooks, try it first.
@@ -332,13 +332,13 @@ JDK 27 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp
   os::die();
 ```
 
-要点：**本树 `vmError.cpp` 里既没有 `before_exit` 也没有 `vm_exit` 的调用点**（grep 只命中 `:1184` 读 `VM_Exit::vm_exited()` 来打印 `(shutting down)`）。崩溃路径靠 `os::abort`（内部含 abort hooks、可选 core dump，受 `CreateCoredumpOnCrash` 控制）与兜底的 `os::die` 结束进程，`OnError` 只能靠 `os::fork_and_exec` 执行外部命令（`:1962-1967`）。这解释了崩溃现场的两个常见困惑：**hook 不跑，所以资源没释放；但 `hs_err` 的 "(not fully initialized)" / "(shutting down)" 尾注能告诉你崩在生命周期的哪一段**（判据就是 `Universe::is_fully_initialized()` 与 `VM_Exit::vm_exited()`）。
+要点：**本树 `vmError.cpp` 里既没有 `before_exit` 也没有 `vm_exit` 的调用点**（grep 只命中 同处 读 `VM_Exit::vm_exited()` 来打印 `(shutting down)`）。崩溃路径靠 `os::abort`（内部含 abort hooks、可选 core dump，受 `CreateCoredumpOnCrash` 控制）与兜底的 `os::die` 结束进程，`OnError` 只能靠 `os::fork_and_exec` 执行外部命令。这解释了崩溃现场的两个常见困惑：**hook 不跑，所以资源没释放；但 `hs_err` 的 "(not fully initialized)" / "(shutting down)" 尾注能告诉你崩在生命周期的哪一段**（判据就是 `Universe::is_fully_initialized()` 与 `VM_Exit::vm_exited()`）。
 
 `SIGKILL`：JVM **没有任何机会执行任何一行代码**——没有 hook、没有 finalizer、没有 `hs_err`、JFR 环形缓冲未落盘部分直接丢，连 `deleteOnExit` 的临时文件都不会被清；只有 OS 回收地址空间与 fd。所有"必须完成"的收尾都不能挂在退出路径上，这一点和 [Ref.md](/docs/CS/Java/JDK/Basic/Ref.md) 里 finalizer 不可靠的结论同源。
 
 > [!TIP]
 >
-> 还有一个"VM 自己决定退出"的产品外路径：`ExitOnFullCodeCache`（`compiler/compileBroker.cpp:2169-2175`，`#ifndef PRODUCT`）在 CodeCache 打满时直接 `before_exit` → `exit_globals` → `vm_direct_exit(1)`。生产构建里不存在这个开关，别在诊断"进程莫名退出"时找它。
+> 还有一个"VM 自己决定退出"的产品外路径：`ExitOnFullCodeCache`（`compiler/compileBroker.cpp`，`#ifndef PRODUCT`）在 CodeCache 打满时直接 `before_exit` → `exit_globals` → `vm_direct_exit(1)`。生产构建里不存在这个开关，别在诊断"进程莫名退出"时找它。
 
 ## Links
 
@@ -354,4 +354,4 @@ JDK 27 里 `before_exit()` 的实际内容（按代码顺序，`runtime/java.cpp
 - [Java Native Interface Specification](https://docs.oracle.com/en/java/javase/27/docs/specs/jni/functions.html)
 - [Runtime (Java SE 27 API)](https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/Runtime.html)
 - [Java Virtual Machine Tool Interface](https://docs.oracle.com/en/java/javase/27/docs/specs/jvmti.html)
-- [JDK 27 Release Notes](https://openjdk.org/projects/jdk/27/)
+- [JDK 25 Release Notes](https://openjdk.org/projects/jdk/27/)

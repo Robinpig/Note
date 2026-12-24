@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="580" viewBox="0 0 940 580" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Mixed CSet：候选怎么来、每次 Mixed 选多少</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="308" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Mixed CSet：候选怎么来、每次 Mixed 选多少</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">候选在 Remark 构建、Cleanup 排序；每次 Mixed 先满足 Young 预算，再按效率装 Old，剩余时间给 optional</text>
+  <rect x="30" y="68" width="880" height="118" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① 候选构建（G1CollectionSetChooser::build）</text>
+  <rect x="44" y="94" width="158" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="123.0" y="114.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">Region liveness</text>
+  <text x="123.0" y="129.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">mark bitmap + TAMS</text>
+  <line x1="203" y1="123" x2="213" y2="123" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="215" y="94" width="158" height="58" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="294.0" y="114.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">过滤</text>
+  <text x="294.0" y="129.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">old &amp; tracked &amp; 非 old解分配 &amp; live&lt;85%</text>
+  <line x1="374" y1="123" x2="384" y2="123" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="386" y="94" width="158" height="58" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="465.0" y="114.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">按 gc efficiency 降序</text>
+  <text x="465.0" y="129.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">reclaimable / 预测总耗时</text>
+  <line x1="545" y1="123" x2="555" y2="123" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="557" y="94" width="158" height="58" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="636.0" y="114.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">waste 剪枝</text>
+  <text x="636.0" y="129.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">剪尾，浪费 ≤ G1HeapWastePercent=5%</text>
+  <line x1="716" y1="123" x2="726" y2="123" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="728" y="94" width="158" height="58" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="807.0" y="114.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">分组</text>
+  <text x="807.0" y="129.0" font-size="6.6" fill="#1f2a3a" text-anchor="middle">首组 min_old，后续 G1OldCSetGroupSize=5</text>
+  <text x="46" y="174" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">同组 Region 共享一个 G1CardSet，并在同一次 Mixed 一起转移；剪枝后保留的 from_marking 组数量决定是否有混合阶段。</text>
+  <rect x="30" y="206" width="880" height="100" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="226.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② 一次 Mixed 暂停的时间预算（G1CollectionSet::finalize_initial_collection_set）</text>
+  <rect x="48" y="238" width="250" height="58" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="173.0" y="258.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Young 部分先占预算</text>
+  <text x="173.0" y="275.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">base_time（卡/扫描/常量）</text>
+  <text x="173.0" y="290.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">predict_eden_copy_time</text>
+  <rect x="300" y="238" width="170" height="58" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="385.0" y="258.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">剩余时间给 Old</text>
+  <text x="385.0" y="275.0" font-size="7.2" fill="#1f2a3a" text-anchor="middle">finalize_old_part(time_remaining)</text>
+  <rect x="472" y="238" width="150" height="58" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="547.0" y="258.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">initial groups</text>
+  <text x="547.0" y="275.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">≤ 剩余时间</text>
+  <text x="547.0" y="290.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">保底 min 强制加入</text>
+  <rect x="624" y="238" width="140" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="694.0" y="258.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">optional groups</text>
+  <text x="694.0" y="275.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">剩余 &gt;0 但不够 initial</text>
+  <text x="694.0" y="290.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">initial 完成后再试</text>
+  <rect x="766" y="238" width="128" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="258.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">停止</text>
+  <text x="830.0" y="275.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">时间耗尽 / 达 max</text>
+  <line x1="299" y1="261" x2="300" y2="261" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="471" y1="261" x2="472" y2="261" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="623" y1="261" x2="624" y2="261" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="765" y1="261" x2="766" y2="261" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="48" y="300" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">min_old = ceil(N / max(G1MixedGCCountTarget,1)) ｜ max_old = ceil(num_committed × G1OldCSetRegionThresholdPercent /100) ｜ 默认：MixedGCCountTarget=8，OldCSetRegionThresholdPercent=10</text>
+  <rect x="30" y="322" width="430" height="176" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="342.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ 选择规则伪代码（按源码归纳）</text>
+  <text x="44" y="360" font-size="8.2" fill="#495057" text-anchor="start" font-weight="normal">for group in from_marking (效率降序):</text>
+  <text x="58" y="378" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">time -= group.predicted_time</text>
+  <text x="58" y="396" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">if selected &lt; min_old: 加入 initial（无视时间）</text>
+  <text x="58" y="414" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">elif time &gt; time * optional_fraction: 加入 initial</text>
+  <text x="58" y="432" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">elif time &gt; 0: 加入 optional</text>
+  <text x="58" y="450" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">else: break</text>
+  <text x="44" y="472" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">selected 达到 max_old → 停止；选中的组从候选移除</text>
+  <rect x="478" y="322" width="432" height="176" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="694.0" y="342.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ 两种候选：from_marking 与 retained</text>
+  <text x="492" y="360" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● from_marking：Remark 构建的普通 Old 候选，Cleanup 排序</text>
+  <text x="492" y="378" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  → Mixed 阶段逐轮消费，耗尽即结束 Mixed</text>
+  <text x="492" y="396" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● retained：Evacuation failure / pinned 留下的 Region，</text>
+  <text x="492" y="414" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  每 group 只有 1 个 Region；pinned 跳过，未 pin 优先选</text>
+  <text x="492" y="432" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● 连续 G1NumCollectionsKeepPinned（默认 8）次仍 pinned → 放弃保留</text>
+  <text x="492" y="450" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● retained 选择不影响是否继续 Mixed 的判定</text>
+  <text x="492" y="468" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">● 时间不够 transfer 的 optional 会在本轮结束后归还</text>
+  <text x="492" y="486" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">  候选，下一轮 Mixed 继续尝试</text>
+  <rect x="30" y="510" width="880" height="52" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="530.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ 何时结束 Mixed 阶段：next_gc_should_be_mixed() == candidates()-&gt;has_more_marking_candidates()</text>
+  <text x="46" y="548" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">from_marking 耗尽 → 下一次 Mixed 结束后 set_in_young_only_phase(true)、maybe_start_marking()；G1HeapWastePercent 只用于候选构建剪枝，不是每轮 Mixed 的即时开关。</text>
+</svg>

@@ -72,6 +72,8 @@ JDK 14 引入、JDK 16 转正的 `java.io.Serial` 注解（`@Serial`）用于**�
 - [JDK basics](/docs/CS/Java/JDK/Basic/Basic.md)
 - [Ref](/docs/CS/Java/JDK/Basic/Ref.md) — 序列化沿对象引用图遍历
 - [Reflection](/docs/CS/Java/JDK/Basic/Reflection.md) — readObject/writeObject 由反射驱动
+- [ModernLanguage](/docs/CS/Java/JDK/Basic/ModernLanguage.md) — record 的组件级序列化与规范构造器
+- [Security](/docs/CS/Java/JDK/Basic/Security.md) — 序列化过滤与整体安全边界
 
 ## References
 

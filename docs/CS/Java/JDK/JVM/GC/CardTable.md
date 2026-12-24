@@ -9,9 +9,9 @@
 ## Version Baseline
 
 > [!NOTE]
-> **卡大小由 `GCCardSizeInBytes` 决定，不是编译期常量**。`gc/shared/gc_globals.hpp:525` 定义 `product(uint, GCCardSizeInBytes, 512, ...)`，`range(128, NOT_LP64(512) LP64_ONLY(1024))`，并挂 `constraint(GCCardSizeInBytesConstraintFunc, AtParse)`——**越界或不是 2 的幂在解析命令行阶段就报错**。运行时值被缓存进 `CardTable::_card_size` / `_card_shift` / `_card_size_in_words` 三个 `static uint`。
+> **卡大小由 `GCCardSizeInBytes` 决定，不是编译期常量**。`gc/shared/gc_globals.hpp` 定义 `product(uint, GCCardSizeInBytes, 512, ...)`，`range(128, NOT_LP64(512) LP64_ONLY(1024))`，并挂 `constraint(GCCardSizeInBytesConstraintFunc, AtParse)`——**越界或不是 2 的幂在解析命令行阶段就报错**。运行时值被缓存进 `CardTable::_card_size` / `_card_shift` / `_card_size_in_words` 三个 `static uint`。
 >
-> ⚠️ **JDK 8 时代的符号在本树已全部消失**（对 `jdk-27-ga` 全 `share/` 树 grep 零命中）：类名 `CardTableModRefBS`、常量 `CARD_SIZE` / `CARD_SIZE_LOG2`、字段 `_guard_index` / `_last_valid_index`、以及 RemSet API `younger_refs_in_space_iterate`。旧资料里按这些名字写的段落需要整体改写：现代入口是 `CardTable::card_size()` / `card_shift()` / `last_valid_index()`，扫描侧改由 `CardTableRS::scan_old_to_young_refs`（Serial）、`PSCardTable::scavenge_contents_parallel`（Parallel）、`G1RemSet::refine_card_concurrently`（G1）承担。
+> ⚠️ **JDK 8 时代的符号在本树已全部消失**（对 JDK 25 `share/` 树 grep 零命中）：类名 `CardTableModRefBS`、常量 `CARD_SIZE` / `CARD_SIZE_LOG2`、字段 `_guard_index` / `_last_valid_index`、以及 RemSet API `younger_refs_in_space_iterate`。旧资料里按这些名字写的段落需要整体改写：现代入口是 `CardTable::card_size()` / `card_shift()` / `last_valid_index()`，扫描侧改由 `CardTableRS::scan_old_to_young_refs`（Serial）、`PSCardTable::scavenge_contents_parallel`（Parallel）、`G1RemSet::refine_card_concurrently`（G1）承担。
 >
 > **使用卡表的收集器**：Serial（`gc/serial/cardTableRS.{hpp,cpp}`）、Parallel（`gc/parallel/psCardTable.{hpp,cpp}`）、G1（`gc/g1/g1CardTable.{hpp,cpp}`）、Shenandoah（`gc/shenandoah/shenandoahCardTable.{hpp,cpp}`）。**ZGC 与 Epsilon 完全不使用卡表**：对 `gc/z`、`gc/epsilon` 两目录 grep `CardTable` 零命中，Epsilon 安装的是空的 `EpsilonBarrierSet`（详见 [Epsilon](/docs/CS/Java/JDK/JVM/GC/Epsilon.md)）。
 >
@@ -90,7 +90,7 @@
 
 ### The Virtual Base byte_map_base
 
-堆不从地址 0 开始，但为了让「地址 >> card_shift」直接当数组下标，需要一个**虚拟基址**（`cardTable.cpp:92-97`）：
+堆不从地址 0 开始，但为了让「地址 >> card_shift」直接当数组下标，需要一个**虚拟基址**（`cardTable.cpp`）：
 
 ```cpp
   // The assembler store_check code will do an unsigned shift of the oop,
@@ -150,7 +150,7 @@
 > [!WARNING]
 > **卡表标的是"被写的那个字段所在的卡"，也就是持有引用的那个对象（源），而不是被写进去的目标对象。** 常见的直觉错误是"把 B 所属的卡标脏"——实际代码是 `byte_for(field)`，`field` 是**目的地址**（对象 A 的字段地址）。回收时扫脏卡的语义因此是"这张卡里的对象可能持有向下的引用，把 A 的字段逐个看一遍"。
 
-`cardTableBarrierSet.hpp:39-45` 的注释给出了精度规则：
+`cardTableBarrierSet.hpp` 的注释给出了精度规则：
 
 ```cpp
 // As it currently stands, this barrier is *imprecise*: when a ref field in
@@ -295,7 +295,7 @@ void CardTableBarrierSetAssembler::store_check(MacroAssembler* masm, Register ob
 
 ### UseCondCardMark
 
-`product(bool, UseCondCardMark, false, "Check for already marked card before updating card table")`（`gc/shared/gc_globals.hpp:408`）。C2 里的注释把用途说得很清楚：
+`product(bool, UseCondCardMark, false, "Check for already marked card before updating card table")`（`gc/shared/gc_globals.hpp`）。C2 里的注释把用途说得很清楚：
 
 ```cpp
   // The classic GC reference write barrier is typically implemented
@@ -359,57 +359,79 @@ G1 也继承 `CardTable`，但**卡表不是它的记忆集，只是"哪里可�
 
 ### Card Values During Evacuation
 
-`G1CardTable` 在共享的 `dirty/clean` 之上加了三种颜色（`gc/g1/g1CardTable.hpp:53-95` 的注释是本树对这套机制最完整的说明）：
+`G1CardTable` 在共享的 `dirty/clean` 之上加了两种颜色（`gc/g1/g1CardTable.hpp` 的注释是本树对这套机制最完整的说明）：
 
 ```cpp
-    g1_dirty_card = dirty_card,          // 0x0
-    g1_card_already_scanned = 0x1,
-    g1_to_cset_card = 0x2,
-    g1_from_remset_card = 0x4
+  enum G1CardValues {
+    g1_young_gen = CT_MR_BS_last_reserved << 1,
+
+    // During evacuation we use the card table to consolidate the cards we need to
+    // scan for roots onto the card table from the various sources. Further it is
+    // used to record already completely scanned cards to avoid re-scanning them
+    // when incrementally evacuating the old gen regions of a collection set.
+    // ...
+    g1_card_already_scanned = 0x1
+  };
 ```
 
 | 值 | 含义 | 谁产生 |
 | :-- | :-- | :-- |
-| `0xFF` | clean | 提交 / 清理 |
-| `0x00` | dirty，待扫 | mutator 后屏障 |
-| `0x01` | 本轮已扫，不再扫（仅 GC 期间） | 扫描 / 疏散 |
-| `0x02` | 引用指向 collection set | 精炼阶段，可免再精炼 |
-| `0x04` | 来自 remembered set 的脏卡 | 精炼阶段，用于估算脏卡产生率 |
+| `0xFF` | clean，不需扫描 | 提交 / 清理 |
+| `0x00` | dirty，待精炼 | mutator 后屏障 |
+| `0x01` | 本轮已扫，不再扫（仅 GC 疏散期间） | 扫描 / 疏散 |
+| `0x02` | `g1_young_gen`，标记该卡所在 region 是 young，后屏障快路径直接跳过 | region 成为 young 时批量标记 |
 
-判脏规则被压缩成**一位**：`LSB = 1 → clean`，`LSB = 0 → non-clean`。源码解释 `g1_to_cset_card` 是"粘性"的——精炼线程遇到它就直接搬到普通卡表而不再重新精炼，因为"已经找到的有趣引用多半仍然是有趣引用"；`g1_from_remset_card` 则用于把 mutator 产生的脏卡与 RSet 带来的脏卡分开，让**脏卡产生率预测更准**，从而更好地做精炼线程的水位控制。
+判脏规则被压缩成**一位**：疏散期间 `LSB = 1 → 不扫`，`LSB = 0 → 需要扫`；`g1_young_gen` 额外让 mutator 写年轻代引用时连慢路径都不进（JDK 25 的 G1 仍使用脏卡队列，见下）。
 
 ### From Dirty Card to RSet
 
-后屏障在 G1 里多做一步**同 region 过滤**（`cpu/x86/gc/g1/g1BarrierSetAssembler_x86.cpp:315-338`）：
+后屏障在 G1 里多做**两步快路径过滤**：先做同 region 检查（源与目标在同一 region 时不产生跨 region 引用），再检查卡是否属于 young region（`g1_young_gen`）；只有跨 region 且卡在 old 区时才走慢路径标脏并入队（`cpu/x86/gc/g1/g1BarrierSetAssembler_x86.cpp`）：
 
 ```cpp
-    __ movptr(tmp1, store_addr);                          // tmp1 := store address
-    __ xorptr(tmp1, new_val);                             // tmp1 := store address ^ new value
-    __ shrptr(tmp1, G1HeapRegion::LogOfHRGrainBytes);     // 同 region？
-    __ jccb(Assembler::equal, L_done);
-    ...
-    __ shrptr(tmp1, CardTable::card_shift());
-    Address card_table_addr(thread, in_bytes(G1ThreadLocalData::card_table_base_offset()));
-    __ addptr(tmp1, card_table_addr);
-    if (UseCondCardMark) { /* 只清卡时才写 */ }
-    __ movb(Address(tmp1, 0), G1CardTable::dirty_card_val());
+  // Crosses regions, storing null?
+  if (new_val_may_be_null) {
+    __ cmpptr(new_val, NULL_WORD);                               // new value == null?
+    __ jcc(Assembler::equal, done);
+  }
+  // Storing region crossing non-null, is card young?
+  __ movptr(tmp, store_addr);                                    // tmp := store address
+  __ shrptr(tmp, CardTable::card_shift());                       // tmp := card address relative to card table base
+  __ movptr(tmp2, (intptr_t)ct->card_table()->byte_map_base());  // tmp2 := card table base address
+  __ addptr(tmp, tmp2);                                          // tmp := card address
+  __ cmpb(Address(tmp, 0), G1CardTable::g1_young_card_val());    // *(card address) == young_card_val?
 ```
 
-源对象与目标对象落在**同一个 heap region** 时屏障整段跳过——这是 GC 总览里提到的"两指令屏障"思想的实现（先做便宜的本地性过滤，再决定要不要标脏）。C++ 侧的对应实现：
+慢路径在 `StoreLoad` 屏障后把卡置为 `dirty_card_val()`，再通过 `G1ThreadLocalData::dirty_card_queue` 把卡地址插入线程本地脏卡队列。C++ 侧入口（`gc/g1/g1BarrierSet.inline.hpp`）：
 
 ```cpp
 template <DecoratorSet decorators, typename T>
 inline void G1BarrierSet::write_ref_field_post(T* field) {
-  CardTable* local_card_table = card_table();      // 只读一次，防止编译器重装载到错误的表
-  CardValue* byte = local_card_table->byte_for(field);
-  if (*byte == G1CardTable::clean_card_val()) {
+  volatile CardValue* byte = _card_table->byte_for(field);
+  if (*byte != G1CardTable::g1_young_card_val()) {
+    // Take a slow path for cards in old
+    write_ref_field_post_slow(byte);
+  }
+}
+```
+
+慢路径实现（`gc/g1/g1BarrierSet.cpp`）：
+
+```cpp
+void G1BarrierSet::write_ref_field_post_slow(volatile CardValue* byte) {
+  // In the slow path, we know a card is not young
+  assert(*byte != G1CardTable::g1_young_card_val(), "slow path invoked without filtering");
+  OrderAccess::storeload();
+  if (*byte != G1CardTable::dirty_card_val()) {
     *byte = G1CardTable::dirty_card_val();
+    Thread* thr = Thread::current();
+    G1DirtyCardQueue& queue = G1ThreadLocalData::dirty_card_queue(thr);
+    G1BarrierSet::dirty_card_queue_set().enqueue(queue, byte);
   }
 }
 ```
 
 > [!IMPORTANT]
-> **JDK 27 的 G1 已经没有 mutator 侧的 dirty card queue**。`G1BarrierSet::write_ref_field_post` 只写卡表，不再入队；`DirtyCardQueue` / `DirtyCardQueueSet` 在本树 grep 零命中，`G1BarrierSetRuntime` 只剩 SATB 相关的 `write_ref_field_pre_entry` 与 arraycopy 入口。脏卡的消费方式改成了**并发清扫卡表**：`G1ConcurrentRefineSweepTask` 用 `G1CardTableClaimTable` 抢占 region 块，再调用 `G1RemSet::refine_card_concurrently(card_ptr, worker_id)` 把脏卡里的跨区域引用写进目标 region 的 RSet。
+> **JDK 25 的 G1 仍保留 mutator 侧脏卡队列 + 并发精炼线程**：`G1BarrierSet::write_ref_field_post` 先过滤 young/同 region，再标脏并把卡地址加入 `G1DirtyCardQueueSet`；并发精炼线程从队列取卡，调用 `G1RemSet::refine_card_concurrently(card_ptr, worker_id)` 把脏卡里的跨区域引用写进目标 region 的 RSet。JDK 27 才改为取消 mutator 脏卡队列、用并发清扫卡表（`G1ConcurrentRefineSweepTask`）直接消费脏卡——两代机制的共同点仍是"卡表做粗筛，RSet 做持久反向索引"。
 
 一句话概括分工：**卡表是"粗筛 + 变更日志"（每 512 B 一字节，全局一张，可随意丢失），RSet 是"持久化的反向索引"（每 region 一份，记住"谁引用了我"）**。回收某 region 时，G1 只需要读它的 RSet 就能拿到根，不必扫整个堆；而 RSet 的正确性由卡表 + 并发精炼保证。
 
@@ -435,7 +457,7 @@ cleanup 阶段的专属动作是把已回收 region 的卡表整段清空：
 | 大量老年代对象持续写年轻代引用 | 脏卡数量逼近"老年代卡总数"，扫描成本趋向"整代扫描" | 提高年轻代大小 / 减少长期对象持有短命引用；G1 侧表现为脏卡产生率升高 → 精炼线程与堆外内存占用上升 |
 | 大对象数组批量写 | `write_ref_array` 逐卡 `strb`/`movb` 循环，长度按卡数计 | arraycopy 后屏障本身就是 O(跨越卡数)；超大数组拷贝考虑分片 |
 | 多线程写同一卡（同一缓存行） | 无条件 store 造成伪共享与一致性流量 | `-XX:+UseCondCardMark`（先读后写） |
-| Serial 疏散失败后年轻代未清空 | `maintain_old_to_young_invariant` **保守地把整个老年代已用区间标脏**（`dirty_MemRegion(used_mr)`），因为无法确定哪张卡持有 old→young 指针 | 下一次 scavenge 退化为整代扫描；由 `SerialHeap` 的全 GC 路径调用（`serialFullGC.cpp:775`） |
+| Serial 疏散失败后年轻代未清空 | `maintain_old_to_young_invariant` **保守地把整个老年代已用区间标脏**（`dirty_MemRegion(used_mr)`），因为无法确定哪张卡持有 old→young 指针 | 下一次 scavenge 退化为整代扫描；由 `SerialHeap` 的全 GC 路径调用（`serialFullGC.cpp`） |
 | G1 region 内引用泛滥 | 同 region 写被 `LogOfHRGrainBytes` 过滤掉，**不产生脏卡** | 这是 G1 的优势；但若对象分布退化（如巨型数组跨 region），过滤失效 |
 | 卡表内存本身 | `heap / card_size` 字节常驻，Shenandoah 还要 ×2 | 大堆可考虑增大 `GCCardSizeInBytes`（64 位上限 1024），代价是扫描精度下降 |
 
@@ -462,14 +484,14 @@ java -Xlog:gc+init=info -version
 # 卡表地址区间与 _byte_map_base（gc,barrier trace）
 java -Xlog:gc+barrier=trace -XX:+UseSerialGC -version
 
-# 当前进程的堆与代信息（dcmd 名在 diagnosticCommand.hpp:244）
+# 当前进程的堆与代信息（dcmd 名定义在 `diagnosticCommand.hpp`）
 jcmd <pid> GC.heap_info
 
 # 确认 flag 是否被改动
 java -XX:+PrintFlagsFinal -version | grep -E 'GCCardSizeInBytes|UseCondCardMark'
 ```
 
-`CardTable::print_on()`（`cardTable.cpp:259`）的格式串是 `"<desc> table byte_map: [start, end) _byte_map_base: <base>"`，默认描述词就是 `"Card"`；`CardTableBarrierSet::print_on()` 只是把 `st` 转发给它。想看实际地址区间，最省事的仍是 `-Xlog:gc+barrier=trace`。
+`CardTable::print_on()`（`cardTable.cpp`）的格式串是 `"<desc> table byte_map: [start, end) _byte_map_base: <base>"`，默认描述词就是 `"Card"`；`CardTableBarrierSet::print_on()` 只是把 `st` 转发给它。想看实际地址区间，最省事的仍是 `-Xlog:gc+barrier=trace`。
 
 `CardTable::initialize()` 里的三条 `log_trace(gc, barrier)` 会打印 `&_byte_map[0]`、`_byte_map[last_valid_index()]`、`_byte_map_base`，是理解"虚拟基址在真实数组之前"的最直接证据。
 
