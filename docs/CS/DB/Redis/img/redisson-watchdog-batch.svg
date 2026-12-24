@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="585" viewBox="0 0 1000 585" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1221" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1238" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="585" fill="#FCFBF6"/>
+  <rect width="1000" height="585" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">看门狗在 4.x 的重构：从「一锁一定时器」到「单调度器批处理」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">lockWatchdogTimeout 默认 30s，续期周期仍是它的三分之一；变的是命令怎么发出去</text>
+  <rect x="40" y="84" width="920" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">3.x：每个锁对象各持一个 Timeout</text>
+  <rect x="60" y="124" width="170" height="66" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="161.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">N 个 RLock</text>
+  <text x="145.0" y="178.0" font-size="9" fill="#6C7A88" text-anchor="middle">各自注册续期</text>
+  <rect x="252" y="136" width="200" height="42" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="352.0" y="160.4" font-size="9.5" fill="#495057" text-anchor="middle">每个锁一个 Timeout(10s)</text>
+  <rect x="474" y="136" width="180" height="42" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="564.0" y="160.4" font-size="9.5" fill="#495057" text-anchor="middle">PEXPIRE 单 key</text>
+  <path d="M230 157 L250 157" fill="none" stroke="#495057" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M452 157 L472 157" fill="none" stroke="#495057" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="670" y="148" font-size="10" fill="#B03A2E" font-weight="700">命令数 = N</text>
+  <text x="670" y="166" font-size="9.2" fill="#6C7A88">锁越多，定时器与往返越多</text>
+  <rect x="40" y="254" width="920" height="156" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="269" font-size="10.5" fill="#D9822B" font-weight="700">4.6.1：全局单例 LockRenewalScheduler + RenewalTask</text>
+  <rect x="60" y="296" width="170" height="66" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="333.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">N 个 RLock</text>
+  <text x="145.0" y="350.0" font-size="9" fill="#6C7A88" text-anchor="middle">收敛进 name2entry</text>
+  <rect x="252" y="308" width="200" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="352.0" y="332.4" font-size="9.5" fill="#495057" text-anchor="middle">LockRenewalScheduler 单例</text>
+  <rect x="474" y="308" width="180" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="564.0" y="332.4" font-size="9.5" fill="#495057" text-anchor="middle">RenewalTask 单 Timeout</text>
+  <rect x="676" y="308" width="284" height="42" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="818.0" y="332.4" font-size="9.5" fill="#495057" text-anchor="middle">按槽分组，每批 100 key 一次 EVAL</text>
+  <path d="M230 329 L250 329" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M452 329 L472 329" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M654 329 L674 329" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="676" y="372" font-size="9.2" fill="#6C7A88">命令数 = ceil(N / 100)；集群下再按槽拆，保证每批 key 同槽</text>
+  <text x="40" y="434" font-size="10" fill="#495057">三段结构上的差别，决定了锁数量上去之后的表现：</text>
+  <rect x="40" y="452" width="920" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="467" font-size="10.5" fill="#D9822B" font-weight="700">为什么值得改</text>
+  <text x="56" y="484" font-size="9.4" fill="#495057">单次续期只做 HEXISTS + PEXPIRE，锁多时 100 个 key 挤在一次 EVAL 里，往返数从 N 降到 N/100；代价是一次脚本要遍历更多 key，所以脚本必须只做 O(1) 的按键操作</text>
+  <text x="56" y="503" font-size="9.4" fill="#495057">返回值是 0/1 数组：HEXISTS 为 0 的锁说明已不属于自己（被强删、过期后被抢），这些锁会被移出 name2entry 并停止续期——续期从不「复活」一把已经丢掉的锁</text>
+  <text x="56" y="522" font-size="9.4" fill="#6C7A88">集群下 slot2names 先按槽归类再逐槽执行：多 key 的 EVAL 必须同槽，这是把「批」做在客户端而不做在服务端的原因</text>
+</svg>

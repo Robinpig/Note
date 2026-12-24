@@ -77,7 +77,7 @@
 - [RateLimit](/docs/CS/DB/Redis/RateLimit.md)：固定窗口、滑动窗口、令牌桶、GCRA 四种算法的实现与边界，Lua 原子性、集群下配额的三种放法，以及限流器失效时 fail-open 与 fail-closed 的取舍。
 - [Jedis](/docs/CS/DB/Redis/Jedis.md)：基于 commons-pool2 的阻塞直连客户端，连接池配置、预热与「池耗尽」排查。
 - [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：基于 Netty 的线程安全客户端，sync / async / reactive 三套 API 与集群拓扑刷新。
-- [Redisson](/docs/CS/DB/Redis/Redisson.md)：高层分布式对象封装，尤其是多种锁类型与看门狗续期。
+- [Redisson](/docs/CS/DB/Redis/Redisson.md)：源码级拆解 4.6.1——锁的 key 布局、加锁/解锁 Lua 原文、先试后订阅的等待路径、解锁幂等闩锁、看门狗的批量续期重构，以及 MultiLock / RedLock / FasterMultiLock 三种多锁模型。
 - [RediSearch](/docs/CS/DB/Redis/RediSearch.md)：查询与索引引擎——8.0 起作为 Query Engine 内建，提供全文搜索、二级索引与向量检索；独立 module 的编译加载步骤仅适用于 7.x 等场景。
 - [benchmark](/docs/CS/DB/Redis/benchmark.md)：`redis-benchmark` 默认值与易踩选项辨析，pipeline 深度对吞吐的定性影响（数字不可当性能指标）。
 - [module](/docs/CS/DB/Redis/module.md)：动态加载机制——`moduleInitModulesSystem` 初始化、fail-fast 的加载队列，以及 `RedisModule_OnLoad` 符号契约与注册流程。

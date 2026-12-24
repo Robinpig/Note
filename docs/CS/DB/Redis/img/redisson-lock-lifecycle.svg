@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="625" viewBox="0 0 1000 625" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1211" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1228" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="625" fill="#FCFBF6"/>
+  <rect width="1000" height="625" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Redisson 4.6.1 一次 lock() 的四个阶段</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">所有判断都在 Lua 里完成；客户端只负责「失败之后怎么等」</text>
+  <rect x="40" y="88" width="920" height="28" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">① 尝试获取：先试一次，不先订阅</text>
+  <rect x="60" y="128" width="170" height="32" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="145.0" y="147.4" font-size="9.2" fill="#495057" text-anchor="middle">EVAL 加锁脚本</text>
+  <rect x="252" y="128" width="340" height="32" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="422.0" y="147.4" font-size="9.2" fill="#495057" text-anchor="middle">hash 不存在或同线程 → 计数 +1、PEXPIRE 30s</text>
+  <rect x="614" y="128" width="230" height="32" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="729.0" y="147.4" font-size="9.2" fill="#495057" text-anchor="middle">返回 nil = 拿到 / pttl = 被占</text>
+  <text x="60" y="178" font-size="9.4" fill="#6C7A88">重入不刷新持有者，只把计数加一；脚本一次往返完成「判断 + 写入 + 续期」</text>
+  <rect x="40" y="203" width="920" height="28" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="218" font-size="10.5" fill="#D9822B" font-weight="700">② 失败：订阅频道 + 信号量等待</text>
+  <rect x="60" y="243" width="300" height="32" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="210.0" y="262.4" font-size="9.2" fill="#495057" text-anchor="middle">SUBSCRIBE redisson_lock__channel:{lock}</text>
+  <rect x="382" y="243" width="220" height="32" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="492.0" y="262.4" font-size="9.2" fill="#495057" text-anchor="middle">Semaphore.tryAcquire(pttl)</text>
+  <rect x="624" y="243" width="140" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="694.0" y="262.4" font-size="9.2" fill="#495057" text-anchor="middle">超时后重试 ①</text>
+  <text x="60" y="293" font-size="9.4" fill="#6C7A88">等待上限取 min(pttl, 剩余等待时间)：解锁消息丢了这个上限保证还会醒，不会永久挂住</text>
+  <rect x="40" y="318" width="920" height="28" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="333" font-size="10.5" fill="#D9822B" font-weight="700">③ 持锁：注册续期，之后由全局调度器批量推</text>
+  <rect x="60" y="358" width="250" height="32" rx="4" fill="#FDF1E4" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="377.4" font-size="9.2" fill="#495057" text-anchor="middle">注册到 LockRenewalScheduler</text>
+  <rect x="332" y="358" width="300" height="32" rx="4" fill="#FDF1E4" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="482.0" y="377.4" font-size="9.2" fill="#495057" text-anchor="middle">每 10s 一次 EVAL，最多 100 个 key</text>
+  <rect x="654" y="358" width="230" height="32" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="769.0" y="377.4" font-size="9.2" fill="#495057" text-anchor="middle">HEXISTS 为 0 → 取消续期</text>
+  <text x="60" y="408" font-size="9.4" fill="#6C7A88">HEXISTS 为 0 意味着锁已不属于自己（被强删或过期后被抢），此时停止续期而不是复活它</text>
+  <rect x="40" y="433" width="920" height="28" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="448" font-size="10.5" fill="#D9822B" font-weight="700">④ 解锁：原子地减计数、删键、广播</text>
+  <rect x="60" y="473" width="330" height="32" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="225.0" y="492.4" font-size="9.2" fill="#495057" text-anchor="middle">HINCRBY -1；等于 0 才 DEL + PUBLISH</text>
+  <rect x="412" y="473" width="150" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="487.0" y="492.4" font-size="9.2" fill="#495057" text-anchor="middle">latch key 幂等</text>
+  <rect x="584" y="473" width="230" height="32" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="699.0" y="492.4" font-size="9.2" fill="#495057" text-anchor="middle">latch.release() 只唤醒一个</text>
+  <text x="60" y="523" font-size="9.4" fill="#6C7A88">解锁结果先写进 redisson_unlock_latch:&lt;锁&gt;:&lt;requestId&gt;，重试时脚本直接返回旧结果，不会把别人的计数减掉</text>
+  <text x="60" y="556" font-size="9.6" fill="#495057">四段里只有 ② 是客户端的重活：订阅、信号量、重试循环；①③④ 都是一次 Lua 往返，所以 Redisson 的锁在 Redis 侧看是「稀疏的 EVAL + 大量 PUBLISH」</text>
+  <text x="60" y="576" font-size="9.6" fill="#6C7A88">等锁线程不轮询——这是它比 SETNX 自旋省资源的原因；代价是每个锁名一条频道，锁数量大时订阅连接会成为瓶颈</text>
+  <text x="60" y="596" font-size="9.6" fill="#6C7A88">看门狗与等待都建立在「客户端还活着」之上；进程被 kill -9 后两者一起消失，锁靠 30s TTL 自然释放</text>
+</svg>
