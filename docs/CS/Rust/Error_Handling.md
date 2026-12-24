@@ -361,7 +361,7 @@ thread caused non-unwinding panic. aborting.        # exit=134
 | **谁承担控制流成本** | **写代码的人**：类型签名与 `From` impl；运行期零展开 | **每个调用点的读者**：一次分支，代码冗长 | **抛的一方**：抓栈 + 展开 | **抛的一方**：解释器展开；捕获方要靠层级约定沟通 |
 | 崩溃的进程语义 | 默认展开到线程边界，线程死进程活；`abort` 则全死 | `panic` 默认打死进程，`recover` 只在 defer 里有效 | 未捕获的 `Error` 打死线程 | 顶层未捕获即 traceback 退出 |
 
-分歧其实是同一件事：**把错误放进类型系统，还是放进控制流**。Rust 是唯一把"错误转换本身"做成类型系统成员的语言（`?` = `From`），所以样板最少而签名信息量最大；代价是 `Error` 侧的可组合性至今没在 std 闭环（`Try`、`sources()`、`provide` 全在 nightly），链条靠 `thiserror` / `anyhow` 补齐。顺带纠正一处常见说法：Rust 的 panic **载荷确实能跨线程**——stable 上 `join()` 的 `Err` 分支类型就是 `Box<dyn Any + Send>`（实测可 `downcast_ref::<&str>()` 拿回 `"worker died 7"`），但 `std::thread::JoinError` 这个包装类型在 1.98.1 上仍不存在，载荷的类型化没有任何保证。对照实现见 [Go 的 error 与包装链](/docs/CS/Go/Errors.md)、[Python 异常链与 ExceptionGroup](/docs/CS/Python/Exceptions.md)、[Java Throwable 层级](/docs/CS/Java/JDK/Basic/Throwable.md)、[Go panic/recover](/docs/CS/Go/Panic.md)。
+分歧其实是同一件事：**把错误放进类型系统，还是放进控制流**。Rust 是唯一把"错误转换本身"做成类型系统成员的语言（`?` = `From`），所以样板最少而签名信息量最大；代价是 `Error` 侧的可组合性至今没在 std 闭环（`Try`、`sources()`、`provide` 全在 nightly），链条靠 `thiserror` / `anyhow` 补齐。顺带纠正一处常见说法：Rust 的 panic **载荷确实能跨线程**——stable 上 `join()` 的 `Err` 分支类型就是 `Box<dyn Any + Send>`（实测可 `downcast_ref::<&str>()` 拿回 `"worker died 7"`），但 `std::thread::JoinError` 这个包装类型在 1.98.1 上仍不存在，载荷的类型化没有任何保证。对照实现见 [Go 的 error 与包装链](/docs/CS/Go/Language/Errors.md)、[Python 异常链与 ExceptionGroup](/docs/CS/Python/Exceptions.md)、[Java Throwable 层级](/docs/CS/Java/JDK/Basic/Throwable.md)、[Go panic/recover](/docs/CS/Go/Language/Panic.md)。
 
 ## Links
 
@@ -369,7 +369,7 @@ thread caused non-unwinding panic. aborting.        # exit=134
 - [Ownership](/docs/CS/Rust/Ownership.md)
 - [Drop](/docs/CS/Rust/Drop.md)
 - [Ecosystem](/docs/CS/Rust/Ecosystem.md)
-- [Errors](/docs/CS/Go/Errors.md)
+- [Errors](/docs/CS/Go/Language/Errors.md)
 - [Exceptions](/docs/CS/Python/Exceptions.md)
 
 ## References

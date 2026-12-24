@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="574" viewBox="0 0 920 574" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="49" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Boot 4.2.1 · Tracing 关键配置与默认值</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Boot 4.2.1 · Tracing 关键配置与默认值</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">采样、传播、日志关联与导出分别由 management.tracing / management.opentelemetry.tracing / management.zipkin.tracing 管理</text>
+  <rect x="36" y="74" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="36" y="74" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="74" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="49" y="93" font-size="7.0" fill="#1e1e1e" font-weight="600">management.tracing.sampling.probability</text>
+<text x="49" y="109" font-size="6.5" fill="#495057">默认：0.1 · 默认只采 10%；未采样仍有 traceId/spanId，只是不导出</text>
+  <rect x="36" y="126" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="36" y="126" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="126" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="49" y="145" font-size="7.0" fill="#1e1e1e" font-weight="600">management.tracing.propagation.produce</text>
+<text x="49" y="161" font-size="6.5" fill="#495057">默认：w3c · 只发 W3C traceparent；B3 需显式加 b3 或 b3-multi</text>
+  <rect x="36" y="178" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="36" y="178" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="178" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="49" y="197" font-size="7.0" fill="#1e1e1e" font-weight="600">management.tracing.propagation.consume</text>
+<text x="49" y="213" font-size="6.5" fill="#495057">默认：w3c, b3, b3-multi · 默认全收；type 一设就覆盖 produce / consume</text>
+  <rect x="36" y="230" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="36" y="230" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="230" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="49" y="249" font-size="7.0" fill="#1e1e1e" font-weight="600">management.tracing.baggage.enabled</text>
+<text x="49" y="265" font-size="6.5" fill="#495057">默认：true · false 会同时影响日志关联，依赖 MDC 时不要关</text>
+  <rect x="36" y="282" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="36" y="282" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="282" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="49" y="301" font-size="7.0" fill="#1e1e1e" font-weight="600">management.tracing.mdc.trace-id-key / span-id-key</text>
+<text x="49" y="317" font-size="6.5" fill="#495057">默认：traceId / spanId · 可换键名，日志 pattern 随之调整</text>
+  <rect x="36" y="334" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="36" y="334" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="334" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="49" y="353" font-size="7.0" fill="#1e1e1e" font-weight="600">management.opentelemetry.tracing.export.otlp.endpoint</text>
+<text x="49" y="369" font-size="6.5" fill="#495057">默认：未设置 · 设置后才启用 OTLP 导出；transport 默认 http</text>
+  <rect x="36" y="386" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="36" y="386" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="386" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="49" y="405" font-size="7.0" fill="#1e1e1e" font-weight="600">management.opentelemetry.tracing.export.otlp.timeout / connect-timeout</text>
+<text x="49" y="421" font-size="6.5" fill="#495057">默认：10s / 10s · 超时与批量由 OTel SDK 处理</text>
+  <rect x="36" y="438" width="848" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="36" y="438" width="848" height="48" rx="9.5"/></clipPath>
+  <rect x="36.8" y="438" width="3.6" height="48" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="49" y="457" font-size="7.0" fill="#1e1e1e" font-weight="600">management.tracing.export.zipkin.endpoint</text>
+<text x="49" y="473" font-size="6.5" fill="#495057">默认：http://localhost:9411/api/v2/spans · Brave + Zipkin 默认地址；encoding 默认 json</text>
+<text x="36" y="504" font-size="6.7" fill="#495057">采样器选择：OTel 侧 management.opentelemetry.tracing.sampler 默认 parent-based-trace-id-ratio，父 span 已决策时沿用父结果。</text>
+<text x="36" y="522" font-size="6.7" fill="#495057">日志关联格式：logging.pattern.correlation 默认包含 [traceId-spanId]；要回退 Sleuth 风格可显式改 pattern。</text>
+</svg>

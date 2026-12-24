@@ -4,6 +4,10 @@ The reactive-stack web framework, [Spring WebFlux](https://docs.spring.io/spring
 It is fully non-blocking, supports [reactive streams](http://www.reactive-streams.org/) back pressure, and runs on such servers as Netty, Undertow, and Servlet 3.1+ containers.
 
 > [!NOTE]
+> **版本基线：Spring Framework 7.1.1（`spring-webflux` 7.1.1）/ Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 响应式 Web 栈整理。
+
+
+> [!NOTE]
 > 部署环境在 7.x 一代有两处变化：Spring Boot 4 **不再支持 Undertow**（尚未兼容 Jakarta Servlet 6.1，容器现状见 [Undertow](/docs/CS/Framework/Undertow/Undertow.md)），响应式应用默认用 Reactor Netty 或 Jetty；`WebClient` 也从 WebFlux starter 中独立出来，改由 `spring-boot-starter-webclient` 引入。
 
 

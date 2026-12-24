@@ -16,6 +16,9 @@ Spring Integration 提供一套统一的消息模型，把上述一切抽象成�
 
 ### Version Baseline
 
+> [!NOTE]
+> 当前生态基线为 Boot 4.2.1 托管的 Spring Integration **7.2.1**（2026-12-24 按官方 What's New 7.1 / 7.2 核对）；正文主体保留 7.0 的迁移基线，7.1 与 7.2 增量见文末 Changes in 7.1 and 7.2。
+
 Spring Integration **7.0.0**（2025-11-19 GA）是 Boot 4 / Framework 7 一代的配套版本。它建立在 Java 17 基线、Jakarta EE 11、Jackson 3 之上，并随整个 Spring 产品组合做了几处统一升级——其中 `spring-retry` → Spring Core Retry 的替换是**编译期breaking change**，见文末迁移表。
 
 <div style="text-align: center;">
@@ -180,6 +183,49 @@ IntegrationFlow errorHandling() {
 | SMB 模块 | 升级到 JCIFS 3.0.0 |
 | JUnit 4 | 相关支持组件已弃用 |
 
+## Changes in 7.1 and 7.2
+
+### Added in 7.1
+
+| 变更 | 说明 |
+| ---- | ---- |
+| CloudEvents 模块 | 新增 `spring-integration-cloudevents`，按 CloudEvents 规范转换与路由事件 |
+| gRPC 模块 | 新增 `spring-integration-grpc`，把 gRPC 服务调用接入消息流 |
+| 注解处理开关 | 新增 `spring.integration.annotations.enable`，可关闭方法级注解处理 |
+| HTTP 出站网关 | `HttpRequestExecutingMessageHandler` 的 XML 与 Java DSL 支持 `RestClient`；`RestTemplate` 配置标记弃用（Framework 7.1 弃用 `RestTemplate`） |
+| Redis MessageStore | `doRemove` 在 Redis 6.2+ 默认用 `GETDEL` 替代 `GET` + `UNLINK` |
+| JMS | JMS 通道支持 header 与 JMS property 双向映射；DSL 允许设置 `JmsTemplate` |
+| MQTT v5 转换修正 | `Mqttv5PahoMessageHandler` 出站改用 `MessageConverter.toMessage()`、入站改用 `fromMessage()`，自定义转换器若依赖旧的反向调用需修改 |
+| Transformer | `MessageTransformingHandler.requiresReply` 不可修改，调用 `setRequiresReply()` 抛 `UnsupportedOperationException` |
+
+### Added in 7.2
+
+| 变更 | 说明 |
+| ---- | ---- |
+| Kafka Share Groups | 新增 `KafkaShareMessageDrivenChannelAdapter`，基于 `spring-kafka` 的 `ShareKafkaMessageListenerContainer` 消费 Kafka share group（队列语义） |
+| HiveMQ MQTT 客户端 | 新增 `spring-integration-mqtt-client`（HiveMQ 客户端）；基于 Paho 的 `spring-integration-mqtt` 标记弃用并计划移除；MQTT v5 的 `MqttHeaderMapper` 入站不再默认映射 user properties，需显式配 header 模式 |
+| Payload 校验过滤器 | `PayloadValidatingMessageSelector` 用 Spring `Validator`（含 Bean Validation）决定消息是否放行 |
+| 反序列化白名单默认收紧 | `AllowListDeserializingConverter` 及其派生组件不再默认放行所有类，只默认信任框架与 JDK 类型；自定义类型用 `addAllowedPatterns()` 显式放行 |
+| 错误消息保留原 header | `DefaultErrorMessageStrategy` 构建 `ErrorMessage` 时保留原始消息头 |
+| RabbitMQ 原生延迟消息 | AMQP 出站端点新增 `deliveryTimeExpression`，映射 RabbitMQ 4.4 quorum queue 的 `x-opt-delivery-time`；`DefaultAmqpHeaderMapper` 默认映射该头，旧的延迟插件 `delay` / `delayExpression` 弃用 |
+| JDBC 元数据库与锁 | `JdbcMetadataStore` 的 `METADATA_VALUE` 改为 `NOT NULL`（升级需先清理 null 行）；PostgreSQL 的 `DefaultLockRepository` 默认插入加 `ON CONFLICT DO NOTHING`；消息存储支持 `allowed-patterns`；Derby 相关查询提供者与 DDL 弃用 |
+| HTTP 安全与错误处理 | `SerializingHttpMessageConverter` 限制为默认框架 / JDK 类型反序列化，可用 `addAllowedPatterns()` 扩展；`RestClient` 配置新增错误处理选项，`RestTemplate` 配置进一步弃用 |
+| FTP 代理 | `AbstractFtpSessionFactory` 支持 `java.net.Proxy`（SOCKS / HTTP），新增 `FtpHttpProxySessionFactory` 支持带认证的 HTTP 代理 |
+| JMS 空 payload | JMS `MessageConverter.fromMessage()` 返回 `null` 视为转换失败并抛 `MessageConversionException`；`DefaultJmsHeaderMapper` 新增 `setOutboundHeaderNames()` 按模式映射出站 JMS property |
+
+### Upgrade Notes
+
+- **依赖 MQTT 的工程**应把 Paho 模块替换为 `spring-integration-mqtt-client`；只是升级到 7.2.1 不换依赖也能跑，但 Paho 模块已被弃用，不会再接收新特性。
+- **依赖 `AllowListDeserializingConverter` 的工程**升级后会立即拒绝未显式信任的自定义类型，这是安全收紧而非 bug；先在 `addAllowedPatterns()` 里补齐可信包路径。
+- **JDBC 元数据库**升级前执行：
+
+```sql
+DELETE FROM INT_METADATA_STORE WHERE METADATA_VALUE IS NULL;
+ALTER TABLE INT_METADATA_STORE ALTER COLUMN METADATA_VALUE SET NOT NULL;
+```
+
+- **RabbitMQ 延迟消息**按 [Spring AMQP 4.2](/docs/CS/Framework/Spring/AMQP.md) 的 `deliveryTime` 统一收口，旧的 `x-delayed-message` 插件属性要迁移。
+
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
@@ -194,4 +240,5 @@ IntegrationFlow errorHandling() {
 2. [Spring Integration Reference - What's New](https://docs.spring.io/spring-integration/reference/whats-new.html)
 3. [Spring Integration 项目主页](https://spring.io/projects/spring-integration)
 4. [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/)
+
 

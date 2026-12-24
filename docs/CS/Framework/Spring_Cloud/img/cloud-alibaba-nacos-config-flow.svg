@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="700" viewBox="0 0 940 700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="57" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Nacos Config 2025.1 · spring.config.import 加载与动态刷新</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Nacos Config 2025.1 · spring.config.import 加载与动态刷新</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">启动期由 ConfigData API 拉配置；就绪后为 refreshable 的 PropertySource 注册监听；变更经 RefreshEvent 触发重绑定</text>
+  <rect x="28" y="66" width="884" height="134" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 启动期：spring.config.import 驱动加载</text>
+  <rect x="42" y="96" width="232" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="96" width="232" height="66" rx="9.5"/></clipPath>
+  <rect x="42.8" y="96" width="3.6" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="55" y="115" font-size="7.8" fill="#1F2A3A" font-weight="600">application.yml</text>
+<text x="55" y="131" font-size="5.9" fill="#566270">spring.config.import:</text>
+<text x="55" y="145.5" font-size="5.4" fill="#566270">nacos:my-service.yml?refreshEnabled=true</text>
+  <rect x="314" y="96" width="272" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="314" y="96" width="272" height="66" rx="9.5"/></clipPath>
+  <rect x="314.8" y="96" width="3.6" height="66" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="327" y="115" font-size="6.9" fill="#1F2A3A" font-weight="600">NacosConfigDataLocationResolver</text>
+<text x="327" y="131" font-size="5.9" fill="#566270">解析 nacos: 前缀；dataId 必填</text>
+<text x="327" y="145.5" font-size="5.8" fill="#566270">group / file-extension 取配置默认值</text>
+  <rect x="626" y="96" width="268" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="626" y="96" width="268" height="66" rx="9.5"/></clipPath>
+  <rect x="626.8" y="96" width="3.6" height="66" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="639" y="115" font-size="7.6" fill="#1F2A3A" font-weight="600">NacosConfigDataLoader</text>
+<text x="639" y="131" font-size="5.9" fill="#566270">ConfigService.getConfig() 拉取</text>
+<text x="639" y="145.5" font-size="5.8" fill="#566270">解析为 PropertySource 并登记仓库</text>
+  <line x1="274" y1="129" x2="310" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="586" y1="129" x2="622" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="42" y="184" font-size="6.1" fill="#c92a2a">未写 nacos: 导入时：未启用 bootstrap 且 import-check 默认 true → 启动失败（ImportException）；可改写 optional:nacos:</text>
+  <rect x="28" y="216" width="884" height="210" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="232" font-size="10.5" fill="#8A5A00" font-weight="600">② 运行期：变更监听与属性重绑定</text>
+  <rect x="42" y="248" width="270" height="74" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="42" y="248" width="270" height="74" rx="9.5"/></clipPath>
+  <rect x="42.8" y="248" width="3.6" height="74" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="55" y="267" font-size="7.8" fill="#1F2A3A" font-weight="600">NacosContextRefresher</text>
+<text x="55" y="283" font-size="5.9" fill="#566270">ApplicationReadyEvent 后才注册监听</text>
+<text x="55" y="297.5" font-size="5.9" fill="#566270">只监听 isRefreshable() 的条目</text>
+  <rect x="340" y="248" width="240" height="74" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="340" y="248" width="240" height="74" rx="9.5"/></clipPath>
+  <rect x="340.8" y="248" width="3.6" height="74" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="353" y="267" font-size="7.6" fill="#1F2A3A" font-weight="600">ConfigService.addListener</text>
+<text x="353" y="283" font-size="5.9" fill="#566270">配置变更 → 计数 / 历史 / 快照</text>
+<text x="353" y="297.5" font-size="5.9" fill="#566270">发布 NacosConfigRefreshEvent</text>
+  <rect x="608" y="248" width="286" height="74" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="608" y="248" width="286" height="74" rx="9.5"/></clipPath>
+  <rect x="608.8" y="248" width="3.6" height="74" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="621" y="267" font-size="7.2" fill="#1F2A3A" font-weight="600">NacosConfigRefreshEventListener</text>
+<text x="621" y="283" font-size="5.9" fill="#566270">转为 Spring 的 RefreshEvent</text>
+<text x="621" y="297.5" font-size="5.9" fill="#566270">交给上下文刷新与重绑定</text>
+  <line x1="312" y1="285" x2="336" y2="285" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="580" y1="285" x2="604" y2="285" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="42" y="346" width="208" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="42" y="346" width="208" height="62" rx="9.5"/></clipPath>
+  <rect x="42.8" y="346" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="55" y="365" font-size="7.8" fill="#1F2A3A" font-weight="600">RefreshEvent</text>
+<text x="55" y="381" font-size="5.9" fill="#566270">Refresh Nacos config</text>
+  <rect x="296" y="346" width="300" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="296" y="346" width="300" height="62" rx="9.5"/></clipPath>
+  <rect x="296.8" y="346" width="3.6" height="62" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="309" y="365" font-size="6.1" fill="#1F2A3A" font-weight="600">spring.cloud.nacos.config.refresh-behavior</text>
+<text x="309" y="381" font-size="5.8" fill="#566270">默认 ALL_BEANS；可切 SPECIFIC_BEAN</text>
+  <rect x="642" y="346" width="252" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="642" y="346" width="252" height="62" rx="9.5"/></clipPath>
+  <rect x="642.8" y="346" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="655" y="365" font-size="6.6" fill="#1F2A3A" font-weight="600">ConfigurationPropertiesRebinder</text>
+<text x="655" y="381" font-size="5.8" fill="#566270">默认 rebinder / Smart...Rebinder</text>
+  <line x1="250" y1="377" x2="292" y2="377" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="596" y1="377" x2="638" y2="377" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="642" y="418" font-size="5.8" fill="#566270">SmartConfigurationPropertiesRebinder 仅在非默认行为时注册</text>
+  <rect x="28" y="444" width="884" height="158" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="460" font-size="10.5" fill="#C92A2A" font-weight="600">③ 两个容易记混的开关</text>
+  <rect x="42" y="476" width="420" height="106" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="42" y="476" width="420" height="106" rx="9.5"/></clipPath>
+  <rect x="42.8" y="476" width="3.6" height="106" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="55" y="495" font-size="6.8" fill="#1F2A3A" font-weight="600">spring.cloud.nacos.config.import-check.enabled</text>
+<text x="55" y="511" font-size="5.9" fill="#566270">默认 true：ConfigData 路径下没有 spring.config.import=nacos:</text>
+<text x="55" y="525.5" font-size="5.9" fill="#566270">会启动失败，并提示补 import 或设 false 关闭检查。</text>
+<text x="55" y="540.0" font-size="5.9" fill="#566270">它只负责“提醒你接入”，不负责加载配置。</text>
+  <rect x="492" y="476" width="398" height="106" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="492" y="476" width="398" height="106" rx="9.5"/></clipPath>
+  <rect x="492.8" y="476" width="3.6" height="106" fill="#93A5BE" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="505" y="495" font-size="7.0" fill="#1F2A3A" font-weight="600">bootstrap / legacy processing 仍被识别</text>
+<text x="505" y="511" font-size="5.8" fill="#566270">PropertyUtils.bootstrapEnabled(environment)</text>
+<text x="505" y="525.5" font-size="5.8" fill="#566270">|| PropertyUtils.useLegacyProcessing(environment)</text>
+<text x="505" y="540.0" font-size="5.7" fill="#566270">任一为 true 时跳过 import-check → bootstrap.yml 未被物理删除</text>
+<rect x="32" y="628" width="876" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="650" font-size="10.5" fill="#495057">读法：Nacos Config 在 2025.1 的默认路径是 Boot 的 ConfigData API；bootstrap.yml 走旧路径仍能工作，但不再是推荐写法。</text>
+<text x="48" y="667" font-size="10.5" fill="#495057">刷新：只有 refreshEnabled 的 PropertySource 会被监听；ALL_BEANS 重建全部 @ConfigurationProperties，SPECIFIC_BEAN 只重绑定受影响 Bean。</text>
+<text x="48" y="684" font-size="10.5" fill="#495057">版本：SCA 2025.1.0.0 内 Nacos 客户端为 3.1.1；配置前缀 spring.cloud.nacos.config。</text>
+</svg>

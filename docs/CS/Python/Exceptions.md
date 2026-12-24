@@ -146,7 +146,7 @@ PYTHONFAULTHANDLER=1 + segv   -> Fatal Python error: Segmentation fault
 | 跨边界传播 | `__cause__` / `__context__` 完整，跨进程只剩 args + 属性字典 | 只有 `%w` 建的链，`errors.Is` / `As` 判定，不带栈 | 序列化要求两端类可加载，常退化成 message | 需 `Box<dyn Error>` 擦除才能统一 |
 | 并发安全 | 异常只回当前线程 / 当前 task；TaskGroup 用 `ExceptionGroup` 上交 | goroutine 里 `panic` 打死进程，每个 goroutine 自己 `recover` | 线程靠 `UncaughtExceptionHandler`，线程池包成 `ExecutionException` | 无异常跨线程概念，`panic` 只留给 bug |
 
-分歧其实是同一件事：**把错误放进类型系统，还是放进控制流**。Go / Java / Rust 让调用方在编译期就看见失败，代价是样板；Python 让失败路径与正常路径共用语法，代价是"能捕获什么"必须靠层级约定来沟通——这就是本篇反复回到 `BaseException` 边界的原因。对照实现见 [Go 的 error 与包装链](/docs/CS/Go/Errors.md)、[panic / recover](/docs/CS/Go/Panic.md)、[C 的 errno 与 setjmp](/docs/CS/C/Stdlib.md)、[Java Throwable 层级](/docs/CS/Java/JDK/Basic/Throwable.md)。
+分歧其实是同一件事：**把错误放进类型系统，还是放进控制流**。Go / Java / Rust 让调用方在编译期就看见失败，代价是样板；Python 让失败路径与正常路径共用语法，代价是"能捕获什么"必须靠层级约定来沟通——这就是本篇反复回到 `BaseException` 边界的原因。对照实现见 [Go 的 error 与包装链](/docs/CS/Go/Language/Errors.md)、[panic / recover](/docs/CS/Go/Language/Panic.md)、[C 的 errno 与 setjmp](/docs/CS/C/Stdlib.md)、[Java Throwable 层级](/docs/CS/Java/JDK/Basic/Throwable.md)。
 
 ## Links
 

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="560" viewBox="0 0 780 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>并发原语选型 · 先问「你们之间要传递什么」</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">并发原语选型 · 先问「你们之间要传递什么」</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">channel 传值/所有权，锁保护共享状态，atomic 管单个变量，context 管取消与期限</text>
+  <rect x="30" y="78" width="170" height="252" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="30" y="78" width="170" height="252" rx="9.5"/></clipPath>
+  <rect x="30.8" y="78" width="3.6" height="252" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="43" y="97" font-size="10.0" fill="#1F2A3A" font-weight="600">传数据 / 所有权</text>
+<text x="43" y="113" font-size="9.0" fill="blue" font-weight="600">channel</text>
+<text x="43" y="127.5" font-size="7.3" fill="#4A5668">无缓冲：同步交接，收发必然对上</text>
+<text x="43" y="142.0" font-size="7.3" fill="#4A5668">有缓冲：解耦速度差，容量即队列</text>
+<text x="43" y="156.5" font-size="7.3" fill="#4A5668">nil channel：永久阻塞（可作开关）</text>
+<text x="43" y="171.0" font-size="7.3" fill="#4A5668">close：广播给所有接收者；再发会 panic</text>
+<text x="43" y="185.5" font-size="7.3" fill="#4A5668">select：多路复用，就绪随机选</text>
+  <rect x="212" y="78" width="170" height="252" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="212" y="78" width="170" height="252" rx="9.5"/></clipPath>
+  <rect x="212.8" y="78" width="3.6" height="252" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="225" y="97" font-size="10.0" fill="#1F2A3A" font-weight="600">保护共享状态</text>
+<text x="225" y="113" font-size="9.0" fill="amber" font-weight="600">sync.Mutex / RWMutex</text>
+<text x="225" y="127.5" font-size="7.3" fill="#4A5668">Mutex：正常模式自旋，饥饿模式排队</text>
+<text x="225" y="142.0" font-size="7.3" fill="#4A5668">RWMutex：读多写少，读锁可并发</text>
+<text x="225" y="156.5" font-size="7.3" fill="#4A5668">sync.Map：读多写少/键集合稳定</text>
+<text x="225" y="171.0" font-size="7.3" fill="#4A5668">sync.Once / WaitGroup / Cond</text>
+<text x="225" y="185.5" font-size="7.3" fill="#4A5668">不要复制已使用的锁</text>
+  <rect x="394" y="78" width="170" height="252" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="394" y="78" width="170" height="252" rx="9.5"/></clipPath>
+  <rect x="394.8" y="78" width="3.6" height="252" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="407" y="97" font-size="10.0" fill="#1F2A3A" font-weight="600">单个计数 / 标志</text>
+<text x="407" y="113" font-size="9.0" fill="green" font-weight="600">sync/atomic</text>
+<text x="407" y="127.5" font-size="7.3" fill="#4A5668">Typed atomics：atomic.Int64 等</text>
+<text x="407" y="142.0" font-size="7.3" fill="#4A5668">CAS 循环：CompareAndSwap</text>
+<text x="407" y="156.5" font-size="7.3" fill="#4A5668">Atomic 指针：atomic.Pointer[T]</text>
+<text x="407" y="171.0" font-size="7.3" fill="#4A5668">只保证单个变量的原子性</text>
+<text x="407" y="185.5" font-size="7.3" fill="#4A5668">多变量不变量仍需锁或合并结构</text>
+  <rect x="576" y="78" width="170" height="252" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="576" y="78" width="170" height="252" rx="9.5"/></clipPath>
+  <rect x="576.8" y="78" width="3.6" height="252" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="589" y="97" font-size="10.0" fill="#1F2A3A" font-weight="600">取消 / 期限 / 范围</text>
+<text x="589" y="113" font-size="9.0" fill="purple" font-weight="600">context.Context</text>
+<text x="589" y="127.5" font-size="7.3" fill="#4A5668">WithCancel / Timeout / Deadline</text>
+<text x="589" y="142.0" font-size="7.3" fill="#4A5668">向下传播：父取消 → 子全取消</text>
+<text x="589" y="156.5" font-size="7.3" fill="#4A5668">Value 只放请求域只读数据</text>
+<text x="589" y="171.0" font-size="7.3" fill="#4A5668">不要存进结构体字段，随函数传递</text>
+<text x="589" y="185.5" font-size="7.3" fill="#4A5668">先到先取消，取消是协作式的</text>
+<text x="390" y="350" font-size="8.8" fill="#6C757D" text-anchor="middle">组合件：真实服务里几乎不会只用一种，通常是「context 管生命周期 + channel/errgroup 管分工 + 锁/atomic 管共享状态」</text>
+  <rect x="30" y="378" width="138" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="30" y="378" width="138" height="72" rx="9.5"/></clipPath>
+  <rect x="30.8" y="378" width="3.6" height="72" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="43" y="397" font-size="9.0" fill="#1F2A3A" font-weight="600">errgroup</text>
+<text x="43" y="413" font-size="7.0" fill="#566270">一组任务 + 首个错误 + 自动 cancel</text>
+  <rect x="176" y="378" width="138" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="176" y="378" width="138" height="72" rx="9.5"/></clipPath>
+  <rect x="176.8" y="378" width="3.6" height="72" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="189" y="397" font-size="9.0" fill="#1F2A3A" font-weight="600">singleflight</text>
+<text x="189" y="413" font-size="7.0" fill="#566270">合并同一 key 的并发重复请求</text>
+  <rect x="322" y="378" width="138" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="322" y="378" width="138" height="72" rx="9.5"/></clipPath>
+  <rect x="322.8" y="378" width="3.6" height="72" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="335" y="397" font-size="9.0" fill="#1F2A3A" font-weight="600">semaphore</text>
+<text x="335" y="413" font-size="7.0" fill="#566270">限制并发上限，而不是限制 P</text>
+  <rect x="468" y="378" width="138" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="468" y="378" width="138" height="72" rx="9.5"/></clipPath>
+  <rect x="468.8" y="378" width="3.6" height="72" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="481" y="397" font-size="9.0" fill="#1F2A3A" font-weight="600">sync.Pool</text>
+<text x="481" y="413" font-size="7.0" fill="#566270">临时对象复用，降低 GC 压力</text>
+  <rect x="614" y="378" width="138" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="614" y="378" width="138" height="72" rx="9.5"/></clipPath>
+  <rect x="614.8" y="378" width="3.6" height="72" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="627" y="397" font-size="9.0" fill="#1F2A3A" font-weight="600">WaitGroup</text>
+<text x="627" y="413" font-size="7.0" fill="#566270">等待完成；1.25+ Go 方法</text>
+<rect x="32" y="478" width="716" height="62" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="500" font-size="10.5" fill="#495057">读法：不要从 API 出发选工具；先回答「要传值、护状态，还是传取消」，再看组合件补齐生命周期与并发上限。</text>
+<text x="48" y="517" font-size="10.5" fill="#495057">排障入口：死锁/竞态 → Concurrency/ 与 RaceDetector；泄漏 → Goroutine.md + 1.27 的 goroutineleak profile。</text>
+</svg>

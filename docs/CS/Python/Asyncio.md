@@ -63,8 +63,8 @@ asyncio 是 CPython 标准库里的**单线程事件循环 + 协程调度框架*
 **精度**是这里与"定时器库"最大的差别：tick 多长取决于上一个回调跑了多久。同一个 0.05 秒的 `call_at`，协程里执行 `time.sleep(0.3)`
 会让它迟到 0.261 秒，`await asyncio.sleep(0.3)` 则误差 0.002 秒（Python 3.12.5 实测）——即 `call_later` 承诺"**不早于**某时刻"，
 不是"准时"；`time.get_clock_info('monotonic').resolution` 是这件事的权威读数（本机 macOS 3.12.5 实测 `4.166…e-08` 秒，即 `mach_absolute_time()` 的约 41.7 ns），Windows 上该值要粗几个数量级，亚 10 ms 定时在那边本就不现实（Windows 数值未在本机验证）。这一节正是
-[Scheduled_Task](/docs/CS/SE/Scheduled_Task.md) 的 Open Gaps 点名的 Python 侧缺口。对照 Go：[timer](/docs/CS/Go/timer.md) 的
-`runtime.timer` 同样按 `when` 排序（四叉堆、每个 P 一份本地堆），但 fd 就绪走 [netpoller](/docs/CS/Go/netpoller.md) 的独立
+[Scheduled_Task](/docs/CS/SE/Scheduled_Task.md) 的 Open Gaps 点名的 Python 侧缺口。对照 Go：[timer](/docs/CS/Go/Runtime/timer.md) 的
+`runtime.timer` 同样按 `when` 排序（四叉堆、每个 P 一份本地堆），但 fd 就绪走 [netpoller](/docs/CS/Go/Runtime/netpoller.md) 的独立
 路径、只在 `findrunnable` 里合流；asyncio 把两者汇成同一个 `_ready` 队列。
 
 ## Future, Task and await
@@ -175,7 +175,7 @@ async with asyncio.TaskGroup() as tg:             # 对象全建，在飞的只�
 ## Links
 
 - [Python](/docs/CS/Python/Python.md)
-- [runtime](/docs/CS/Go/runtime.md)
+- [runtime](/docs/CS/Go/Runtime/runtime.md)
 - [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)
 
 ## References

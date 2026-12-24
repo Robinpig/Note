@@ -17,9 +17,7 @@ Tomcat 11 的 TLS 栈比多数旧文章描述的**窄得多**：连接器（Conn
 
 ## Two implementation routes and SPI
 
-`sslImplementationName` 是选择实现路线的连接器属性。它挂在 protocol handler 上，再由 handler 转交给 endpoint：
-
-```java
+`sslImplementationName` 是选择实现路线的连接器属性。它挂在 protocol handler 上，再由 handler 转交给 endpoint：```java
                 jsseProtocolHandler.isSSLEnabled() && jsseProtocolHandler.getSslImplementationName() == null) {
 ```
 
@@ -32,9 +30,7 @@ SPI 出口是 `net/SSLImplementation.java`，两个实现各自注册：
 | JSSE | `net/jsse/JSSEImplementation.java` | `jsse/JSSESSLContext.java` | `SSLContext` | `jsse/JSSEUtil.java`、`JSSESupport.java`、`JSSEKeyManager.java`；`jsse/PEMFile.java` 让 JSSE 也能直接吃 PEM |
 | OpenSSL | `net/openssl/OpenSSLImplementation.java` | `openssl/OpenSSLContext.java` | `OpenSSLEngine.java` | 附带 `openssl/ciphers/` 套件解析器、`OpenSSLConf` / `OpenSSLConfCmd` 配置语言、`OpenSSLCertificateVerifier.java`、`OpenSSLSessionContext.java`、`OpenSSLSessionStats.java` |
 
-`SSLUtilBase` 承担所有**与 provider 无关**的决策：协议求交集、套件求交集、TLS 1.3 后握手认证可用性探测。构造器（约 `net/SSLUtilBase.java` 起）里最关键的三段：
-
-```java
+`SSLUtilBase` 承担所有**与 provider 无关**的决策：协议求交集、套件求交集、TLS 1.3 后握手认证可用性探测。构造器（约 `net/SSLUtilBase.java` 起）里最关键的三段：```java
         if (!implementedProtocols.contains(Constants.SSL_PROTO_TLSv1_3) &&
                 !sslHostConfig.isExplicitlyRequestedProtocol(Constants.SSL_PROTO_TLSv1_3)) {
             configuredProtocols.remove(Constants.SSL_PROTO_TLSv1_3);
@@ -63,17 +59,13 @@ SPI 出口是 `net/SSLImplementation.java`，两个实现各自注册：
 
 ## SSLHostConfig object model
 
-层级是**三层**，不是两层：
-
-```
+层级是**三层**，不是两层：```
 Connector
 └── SSLHostConfig            (按 hostName 区分，一份 = 一个 TLS 虚拟主机)
     └── SSLHostConfigCertificate  (按 Type 区分，RSA / EC / ... 各一张)
 ```
 
-关键字段（`net/SSLHostConfig.java`）：
-
-```java
+关键字段（`net/SSLHostConfig.java`）：```java
     private SSLHostConfigCertificate defaultCertificate = null;
 ```
 
@@ -83,9 +75,7 @@ Connector
 
 `hostName` 为 null/未设时取 `DEFAULT_SSL_HOST_NAME = "_default_"`；`certificates` 是 `LinkedHashSet`，**顺序即优先级**，第一张同时是 `defaultCertificate`。
 
-证书类型枚举是 `SSLHostConfigCertificate.Type`（`net/SSLHostConfigCertificate.java`），构造参数是它接受的 `Authentication`（即 TLS 签名/密钥交换算法族）：
-
-```java
+证书类型枚举是 `SSLHostConfigCertificate.Type`（`net/SSLHostConfigCertificate.java`），构造参数是它接受的 `Authentication`（即 TLS 签名/密钥交换算法族）：```java
         RSA(Authentication.RSA),
         DSA(Authentication.DSS, Authentication.EdDSA),
         EC(Authentication.ECDH, Authentication.ECDSA),
@@ -100,9 +90,7 @@ Connector
 
 ## certificateVerification and depth
 
-`SSLHostConfig.certificateVerification`（默认 `NONE`）驱动「要不要向客户端索取并校验证书」。字符串常量由枚举的 `fromString()` 定义（约）：
-
-```java
+`SSLHostConfig.certificateVerification`（默认 `NONE`）驱动「要不要向客户端索取并校验证书」。字符串常量由枚举的 `fromString()` 定义（约）：```java
         public static CertificateVerification fromString(String value) {
             if ("true".equalsIgnoreCase(value) || "yes".equalsIgnoreCase(value) || "require".equalsIgnoreCase(value) ||
                     "required".equalsIgnoreCase(value)) {
@@ -131,9 +119,7 @@ Connector
 
 深度：`certificateVerificationDepth = 10`，并有 `certificateVerificationDepthConfigured` 标志区分「用户显式设过」与「用默认」，供 trust config 派生时判断是否要跟着调整。校验链材料来自 `certificateRevocationListFile` / `certificateRevocationListPath`（ / ）与 `caCertificateFile` / `caCertificatePath`（ / ），以及 JSSE 侧的 `truststoreFile` 系列（直接读 `javax.net.ssl.trustStore*` 系统属性作为默认）。
 
-TLS 1.3 在这件事上有一个硬约束，`SSLUtilBase` 构造器主动报警：
-
-```java
+TLS 1.3 在这件事上有一个硬约束，`SSLUtilBase` 构造器主动报警：```java
         if (enabledProtocols.contains(Constants.SSL_PROTO_TLSv1_3) &&
                 sslHostConfig.getCertificateVerification().isOptional() && !isTls13RenegAuthAvailable() && warnTls13) {
             log.warn(sm.getString("sslUtilBase.tls13.auth"));
@@ -143,15 +129,13 @@ TLS 1.3 在这件事上有一个硬约束，`SSLUtilBase` 构造器主动报警�
         sslHostConfig.setTls13RenegotiationAvailable(isTls13RenegAuthAvailable());
 ```
 
-TLS 1.3 取消了 renegotiation，客户端证书只能在握手内或 post-handshake authentication 里要。若 provider 不支持后握手认证，`want`（OPTIONAL）语义在 TLS 1.3 上**无法兑现**——这就是 `tls13RenegotiationAvailable`存在的意义，它把探测结果向上传给 `SSLAuthenticator` 层。
+TLS 1.3 取消了 renegotiation，客户端证书只能在握手内或 post-handshake authentication 里要。若 provider 不支持后握手认证，`want`（OPTIONAL）语义在 TLS 1.3 上**无法兑现**——这就是 `tls13RenegotiationAvailable` 存在的意义，它把探测结果向上传给 `SSLAuthenticator` 层。
 
 握手成功后证书链才交给 catalina 的认证层（`SSLAuthenticator` → Realm 的证书认证入口），本篇不展开，见 `docs/CS/Framework/Tomcat/Security.md`。
 
 ## Why ciphers and cipherSuites are separate fields
 
-`SSLHostConfig.java`（原样）：
-
-```java
+`SSLHostConfig.java`（原样）：```java
     /**
      * Whether the certificate verification depth was explicitly configured.
      */
@@ -185,16 +169,12 @@ TLS 1.3 取消了 renegotiation，客户端证书只能在握手内或 post-hand
 
 根因是 **TLS 1.3 的套件表不可扩展、也不接受 OpenSSL 的表达式语法**。TLS 1.2 及以下沿用 OpenSSL 的选择语言（`HIGH:!aNULL:...`、`PROFILE=...`），而 TLS 1.3 只有固定的少数几个 suite，只能按名字列。两套语义塞进一个字符串必然分裂，于是拆成两字段，解析结果分别落在 `cipherList` 与 `cipherSuiteList`，再由 `jsseCipherNames` 桥接成 JSSE 认识的 `TLS_*` 名字；`cipherSuitesFromCiphers` 用于「只写了 ciphers」时推导出的 1.3 部分。
 
-默认值直接暴露了安全基线（ / ）：
-
-```java
+默认值直接暴露了安全基线（ / ）：```java
     public static final String DEFAULT_TLS_CIPHERS_12 = "HIGH:!aNULL:!eNULL:!DES:!RC4:!MD5:!kRSA";
     public static final String DEFAULT_TLS_CIPHERS_13 = "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256";
 ```
 
-`!kRSA` 排除了无前向保密的 RSA 密钥交换。另有 `DEFAULT_TLS_CIPHERS`已标 `@deprecated Replaced by DEFAULT_TLS_CIPHERS_12`——旧文章照抄的常量名就是它。
-
-`honorCipherOrder`（默认 `false`）控制服务端顺序优先还是客户端顺序优先。`true` 时服务端把自己认为最强的套件排到前面（`cipherList` 是 `LinkedHashSet`，顺序即优先级），配合 `DEFAULT_TLS_CIPHERS_13` 把 AES-256-GCM 写在首位，可以让客户端优先选它。代理场景要注意：LB 与服务端各自协商一次，`honorCipherOrder` 只作用于**这一段**握手，不穿透。
+`!kRSA` 排除了无前向保密的 RSA 密钥交换。另有 `DEFAULT_TLS_CIPHERS` 已标 `@deprecated Replaced by DEFAULT_TLS_CIPHERS_12`——旧文章照抄的常量名就是它。`honorCipherOrder`（默认 `false`）控制服务端顺序优先还是客户端顺序优先。`true` 时服务端把自己认为最强的套件排到前面（`cipherList` 是 `LinkedHashSet`，顺序即优先级），配合 `DEFAULT_TLS_CIPHERS_13` 把 AES-256-GCM 写在首位，可以让客户端优先选它。代理场景要注意：LB 与服务端各自协商一次，`honorCipherOrder` 只作用于**这一段**握手，不穿透。
 
 provider 差异：OpenSSL 系能直接吃 `PROFILE=` 与全部 OpenSSL 语法；JSSE 系靠 `OpenSSLCipherConfigurationParser`（`SSLHostConfig.java` 的 import）把 OpenSSL 表达式翻译成 JSSE 套件名，覆盖面受限，且 `PROFILE=` 在 Java 22 以下**解析不了**（见上文的 `JreCompat.isJre22Available()` 分支）。named group 同理：`groups` 字段默认取 `jdk.tls.namedGroups` 系统属性，解析成 `Group` 列表。
 
@@ -206,9 +186,7 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 
 （`net/TLSClientHelloExtractor.java`）
 
-它的输出是一组客户端请求信息（原样）：
-
-```java
+它的输出是一组客户端请求信息（原样）：```java
     private final ExtractorResult result;
     private final List<Cipher> clientRequestedCiphers;
     private final List<String> clientRequestedCipherNames;
@@ -218,7 +196,7 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
     private final List<Group> clientSupportedGroups;
 ```
 
-`ExtractorResult`共五种状态，解析主循环按它们分支：`NOT_PRESENT`（初值）、`NON_SECURE`、`COMPLETE`、`UNDERFLOW` / `NEED_READ`（`handleIncompleteRead()`）。`getSNIValue()` 只在 `COMPLETE` 时给值，且**返回小写形式**——大小写归一发生在解析层，上层不必再处理。
+`ExtractorResult` 共五种状态，解析主循环按它们分支：`NOT_PRESENT`（初值）、`NON_SECURE`、`COMPLETE`、`UNDERFLOW` / `NEED_READ`（`handleIncompleteRead()`）。`getSNIValue()` 只在 `COMPLETE` 时给值，且**返回小写形式**——大小写归一发生在解析层，上层不必再处理。
 
 调用链（NIO 为例）：
 
@@ -226,11 +204,7 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 2. `processSNI()` 累积缓冲并驱动 `TLSClientHelloExtractor`；`UNDERFLOW` 时回去续读，超过上限即判非法。
 3. 解析完成后把 `extractor.getSNIValue()` 作为 hostName（`SecureNio2Channel.java`）传给 `createSSLEngine(hostName, clientRequestedCiphers, clientRequestedApplicationProtocols, ...)`（`SecureNioChannel.java`）。
 4. 真正造 engine 的是 endpoint：`AbstractEndpoint.createSSLEngine(String sniHostName, ...)`（`net/AbstractEndpoint.java`，内部 `sslContext.createSSLEngine()` 于 ）。它按 `sniHostName` 去本连接器的 `SSLHostConfig` 集合里查对应那份配置（每份 `SSLHostConfig` 有自己的 `SSLContext`，所以查中哪份就用哪份证书）。
-5. **未命中就回落到默认虚拟主机**：`AbstractEndpoint.defaultSSLHostConfigName`，初值即 `SSLHostConfig.DEFAULT_SSL_HOST_NAME = "_default_"`。也就是说客户端不发 SNI、或 SNI 与任何 `<SSLHostConfig hostName=...>` 都不匹配时，握手照常成功、只是拿到默认证书；至于这个连接最终落到哪个 `<Host>`，由 HTTP 层的 `Host` 头与 Mapper 决定，与 SNI 无强制绑定——这正是「SNI 证书与虚拟主机不一致」告警的来源。
-
-`AbstractEndpoint.getSNIValue()` 之外，还有一道防御性上限（`net/AbstractEndpoint.java`，原样）：
-
-```java
+5. **未命中就回落到默认虚拟主机**：`AbstractEndpoint.defaultSSLHostConfigName`，初值即 `SSLHostConfig.DEFAULT_SSL_HOST_NAME = "_default_"`。也就是说客户端不发 SNI、或 SNI 与任何 `<SSLHostConfig hostName=...>` 都不匹配时，握手照常成功、只是拿到默认证书；至于这个连接最终落到哪个 `<Host>`，由 HTTP 层的 `Host` 头与 Mapper 决定，与 SNI 无强制绑定——这正是「SNI 证书与虚拟主机不一致」告警的来源。`AbstractEndpoint.getSNIValue()` 之外，还有一道防御性上限（`net/AbstractEndpoint.java`，原样）：```java
     private int sniParseLimit = 64 * 1024;
 ```
 
@@ -251,9 +225,7 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 
 ## OCSP switches and soft fail
 
-`SSLHostConfig.java`（含注释，原样摘录字段行）：
-
-```java
+`SSLHostConfig.java`（含注释，原样摘录字段行）：```java
     private boolean ocspEnabled = false;
     private boolean ocspSoftFail = true;
     private int ocspTimeout = 15000;
@@ -262,9 +234,7 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 
 语义是**对端证书的吊销检查**（服务端检查客户端证书，或 OpenSSL 管理信任时检查链），不要与「OCSP stapling（服务端把签好的一侧响应附在自己证书上发出）」混为一谈；后者在 Tomcat 里属于 OpenSSL 配置语言范畴，用 `<OpenSSLConfCmd>` 表达。
 
-装配点有两处：`SSLUtilBase.java` 读取 `ocspEnabled` 并据 `ocspSoftFail` 决定失败处理；OpenSSL 侧把四个字段翻译成 `OpenSSLConfCmd`（`net/openssl/OpenSSLContext.java`，原样）：
-
-```java
+装配点有两处：`SSLUtilBase.java` 读取 `ocspEnabled` 并据 `ocspSoftFail` 决定失败处理；OpenSSL 侧把四个字段翻译成 `OpenSSLConfCmd`（`net/openssl/OpenSSLContext.java`，原样）：```java
                 if (!foundOcspConfig) {
                     sslHostConfig.getOpenSslConf().addCmd(new OpenSSLConfCmd(OpenSSLConfCmd.NO_OCSP_CHECK,
                             Boolean.toString(!sslHostConfig.getOcspEnabled())));
@@ -276,21 +246,17 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
                             Integer.toString(sslHostConfig.getOcspVerifyFlags())));
 ```
 
-注意 `NO_OCSP_CHECK` 写的是 `!ocspEnabled`——Tomcat 用「显式关闭」的 OpenSSL 指令来反向表达「启用」，且 `foundOcspConfig` 保证用户自己写的 `OpenSSLConfCmd` 优先，Tomcat 不覆盖。软硬失败按 OpenSSL 语义：soft fail（默认 `true`）= responder 不可达 / 超时（默认 15000 ms）时**放行**；hard fail = 拿不到有效响应就拒绝。选哪个取决于你更怕「CA 抖动导致业务不可用」还是「吊销检查形同虚设」。
-
-`OpenSSLContext.java` 的注释还提示：只有走 **OpenSSL managed trust** 时才需要 `OpenSSLConf` 实例来承载这些 OCSP 参数。JSSE 路线的 OCSP 语义不靠这几个 cmd，若要精确控制请改用 JDK 的 `ocsp.enable` 等安全属性。
+注意 `NO_OCSP_CHECK` 写的是 `!ocspEnabled`——Tomcat 用「显式关闭」的 OpenSSL 指令来反向表达「启用」，且 `foundOcspConfig` 保证用户自己写的 `OpenSSLConfCmd` 优先，Tomcat 不覆盖。软硬失败按 OpenSSL 语义：soft fail（默认 `true`）= responder 不可达 / 超时（默认 15000 ms）时**放行**；hard fail = 拿不到有效响应就拒绝。选哪个取决于你更怕「CA 抖动导致业务不可用」还是「吊销检查形同虚设」。`OpenSSLContext.java` 的注释还提示：只有走 **OpenSSL managed trust** 时才需要 `OpenSSLConf` 实例来承载这些 OCSP 参数。JSSE 路线的 OCSP 语义不靠这几个 cmd，若要精确控制请改用 JDK 的 `ocsp.enable` 等安全属性。
 
 另有一个易混字段：`SSLHostConfig.revocationEnabled`（默认 `false`）属于 JDK 证书吊销（CRL / PKIX）开关，与 `ocspEnabled` 不是一回事。
 
 ## Certificate lifecycle and session reuse
 
-**热更新**。11 里名字最接近的类是 `catalina/security/TLSCertificateReloadListener.java`，但它**不是** ServiceStateListener，而是 `LifecycleListener`；从可见行为看，它做的是**临期巡检与告警**：`checkCertificatesForRenewal(Server)`遍历各 connector 的 `findSslHostConfigs()`，筛出 `expiringCertificates`，逐条打印 subject 与 `getNotAfter()` 日期。也就是说它解决的是「证书快到期没人知道」，而不是「自动换证书」。
+**热更新**。11 里名字最接近的类是 `catalina/security/TLSCertificateReloadListener.java`，但它**不是** ServiceStateListener，而是 `LifecycleListener`；从可见行为看，它做的是**临期巡检与告警**：`checkCertificatesForRenewal(Server)` 遍历各 connector 的 `findSslHostConfigs()`，筛出 `expiringCertificates`，逐条打印 subject 与 `getNotAfter()` 日期。也就是说它解决的是「证书快到期没人知道」，而不是「自动换证书」。
 
 真正让新证书生效的路径是 endpoint 的 `reloadSslHostConfigs()`（`net/AbstractEndpoint.java`）——它销毁并按当前配置重建各 `SSLHostConfig` 的 `SSLContext`，可经 JMX 触发，因此**不必重启 JVM**。运维落地方式仍是「把新证书写到配置指向的位置 → 调 reload」，或直接对 connector 做 stop/start。
 
-**会话复用**。这里要纠正一个常见误解：`SSLSessionManager` **不是会话缓存**，它是一个只有一个方法的接口（`net/SSLSessionManager.java`）：
-
-```java
+**会话复用**。这里要纠正一个常见误解：`SSLSessionManager` **不是会话缓存**，它是一个只有一个方法的接口（`net/SSLSessionManager.java`）：```java
 public interface SSLSessionManager {
     /**
      * Invalidate the SSL session
@@ -299,9 +265,7 @@ public interface SSLSessionManager {
 }
 ```
 
-它的职责是「让当前这个 SSL session 失效」，供上层（例如需要强制重新握手的路径）调用。真正的会话复用参数在 `SSLHostConfig`：
-
-```java
+它的职责是「让当前这个 SSL session 失效」，供上层（例如需要强制重新握手的路径）调用。真正的会话复用参数在 `SSLHostConfig`：```java
     private int sessionCacheSize = -1;
     private int sessionTimeout = 86400;
 ```
@@ -328,7 +292,7 @@ public interface SSLSessionManager {
 
 ## ALPN handoff to HTTP/2
 
-`TLSClientHelloExtractor` 与 SNI 一次性把 ALPN 列表（`clientRequestedApplicationProtocols`）也抠了出来，随 `createSSLEngine(...)` 传入（`SecureNioChannel.java`），因此 HTTP/2 的协议协商在同一个 SSLEngine 上完成，不需要额外的第二次握手。`clientRequestedProtocols`则承载 TLS 版本候选。协商细节与升级路径见 `docs/CS/Framework/Tomcat/HTTP2.md`。
+`TLSClientHelloExtractor` 与 SNI 一次性把 ALPN 列表（`clientRequestedApplicationProtocols`）也抠了出来，随 `createSSLEngine(...)` 传入（`SecureNioChannel.java`），因此 HTTP/2 的协议协商在同一个 SSLEngine 上完成，不需要额外的第二次握手。`clientRequestedProtocols` 则承载 TLS 版本候选。协商细节与升级路径见 `docs/CS/Framework/Tomcat/HTTP2.md`。
 
 ## Connector attributes and TLS terminated at proxy
 
@@ -345,9 +309,7 @@ TLS 在 LB / Ingress 终结时，Tomcat 这一跳是**明文 HTTP**，于是 `is
 
 ## Common Pitfalls
 
-**多证书与 `type` 冲突**。`addCertificate()`（约 `SSLHostConfig.java`）有硬校验：
-
-```java
+**多证书与 `type` 冲突**。`addCertificate()`（约 `SSLHostConfig.java`）有硬校验：```java
         if (certificates.size() == 1 &&
                 certificates.iterator().next().getType() == SSLHostConfigCertificate.Type.UNDEFINED ||
                 certificate.getType() == SSLHostConfigCertificate.Type.UNDEFINED) {

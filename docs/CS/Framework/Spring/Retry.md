@@ -2,6 +2,10 @@
 
 Spring Framework **7.0** 把通用韧性能力收进了核心：`spring-core` 提供编程式重试 API（`org.springframework.core.retry`），`spring-context` 提供声明式注解（`org.springframework.resilience.annotation` 下的 `@Retryable`、`@ConcurrencyLimit` 与 `@EnableResilientMethods`）。在此之前，Spring 栈里的重试大多依赖独立的 **Spring Retry** 项目；7.x 一代的 AMQP 4、Kafka 4、Integration 7 已统一迁移到这套 Core Retry（映射见下文 [Migration from Spring Retry](#migration-from-spring-retry)），Spring Retry 不再是默认依赖。
 
+> [!NOTE]
+> **版本基线：Spring Framework 7.1.1（`org.springframework.core.retry`）/ Boot 4.2.1**（2026-12-24 核对）。本页按 7.x Core Retry API 整理。
+
+
 这套 API 只解决两件事：**在进程内对一次方法调用 / 代码块按策略重试**，以及**限制同一时刻进入某方法的并发数**。它不是分布式重试框架，也没有调度、持久化与跨节点去重能力；生产上的幂等、死信与补偿仍需业务自己兜底。
 
 <div style="text-align: center;">

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="640" viewBox="0 0 940 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="60" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Sentinel starter 2025.1 · 五条埋点路径与生效条件</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Sentinel starter 2025.1 · 五条埋点路径与生效条件</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">MVC / WebFlux 开箱生效；Feign 要属性开关；RestTemplate 要注解；Gateway 要独立适配模块</text>
+  <rect x="28" y="66" width="884" height="160" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 主 starter 内：按容器类型自动装配</text>
+  <rect x="42" y="98" width="420" height="112" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="98" width="420" height="112" rx="9.5"/></clipPath>
+  <rect x="42.8" y="98" width="3.6" height="112" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="55" y="117" font-size="8.0" fill="#1F2A3A" font-weight="600">Servlet MVC</text>
+<text x="55" y="133" font-size="6.2" fill="#566270">SentinelWebAutoConfiguration</text>
+<text x="55" y="147.5" font-size="5.7" fill="#566270">条件：SERVLET + spring.cloud.sentinel.enabled（缺省 true）+ 适配器类在 classpath</text>
+<text x="55" y="162.0" font-size="5.8" fill="#566270">注册 SentinelWebInterceptor（WebMvcConfigurer，默认拦截 /**）</text>
+<text x="55" y="176.5" font-size="5.8" fill="#566270">filter.order 默认 Ordered.HIGHEST_PRECEDENCE</text>
+  <rect x="492" y="98" width="398" height="112" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="492" y="98" width="398" height="112" rx="9.5"/></clipPath>
+  <rect x="492.8" y="98" width="3.6" height="112" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="505" y="117" font-size="8.0" fill="#1F2A3A" font-weight="600">Reactive WebFlux</text>
+<text x="505" y="133" font-size="6.2" fill="#566270">SentinelWebFluxAutoConfiguration</text>
+<text x="505" y="147.5" font-size="5.8" fill="#566270">条件：REACTIVE + SentinelReactorTransformer 在 classpath</text>
+<text x="505" y="162.0" font-size="5.8" fill="#566270">SentinelBlockExceptionHandler @Order(-2)</text>
+<text x="505" y="176.5" font-size="5.8" fill="#566270">SentinelWebFluxFilter @Order(-1)</text>
+  <rect x="28" y="242" width="884" height="166" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="258" font-size="10.5" fill="#8A5A00" font-weight="600">② 主 starter 内：但要显式打开</text>
+  <rect x="42" y="274" width="420" height="116" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="42" y="274" width="420" height="116" rx="9.5"/></clipPath>
+  <rect x="42.8" y="274" width="3.6" height="116" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="55" y="293" font-size="8.0" fill="#1F2A3A" font-weight="600">OpenFeign</text>
+<text x="55" y="309" font-size="6.2" fill="#566270">SentinelFeignAutoConfiguration</text>
+<text x="55" y="323.5" font-size="5.8" fill="#566270">@ConditionalOnProperty(name = &quot;feign.sentinel.enabled&quot;)</text>
+<text x="55" y="338.0" font-size="5.7" fill="#566270">缺这个属性时 SentinelFeign Builder 不会装配，Feign 调用不会被埋点。</text>
+<text x="55" y="352.5" font-size="6.0" fill="#c92a2a">配置：feign.sentinel.enabled=true</text>
+  <rect x="492" y="274" width="398" height="116" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="492" y="274" width="398" height="116" rx="9.5"/></clipPath>
+  <rect x="492.8" y="274" width="3.6" height="116" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="505" y="293" font-size="8.0" fill="#1F2A3A" font-weight="600">RestTemplate</text>
+<text x="505" y="309" font-size="6.0" fill="#566270">SentinelBeanPostProcessor 处理 @SentinelRestTemplate</text>
+<text x="505" y="323.5" font-size="5.8" fill="#566270">给标注了该注解的 RestTemplate Bean 注入</text>
+<text x="505" y="338.0" font-size="5.8" fill="#566270">SentinelProtectInterceptor，再包一层资源调用。</text>
+<text x="505" y="352.5" font-size="5.8" fill="#566270">没标注解的 RestTemplate 不会被自动代理。</text>
+  <rect x="28" y="424" width="884" height="128" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="440" font-size="10.5" fill="#C92A2A" font-weight="600">③ 主 starter 外：Spring Cloud Gateway 适配是独立模块</text>
+  <rect x="42" y="456" width="430" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="456" width="430" height="78" rx="9.5"/></clipPath>
+  <rect x="42.8" y="456" width="3.6" height="78" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="55" y="475" font-size="6.9" fill="#1F2A3A" font-weight="600">spring-cloud-alibaba-sentinel-gateway</text>
+<text x="55" y="491" font-size="5.4" fill="#566270">坐标 com.alibaba.cloud:spring-cloud-alibaba-sentinel-gateway（BOM 管理）</text>
+<text x="55" y="505.5" font-size="5.6" fill="#566270">SentinelSCGAutoConfiguration → SentinelGatewayFilter + 阻塞处理器</text>
+  <rect x="502" y="456" width="388" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="502" y="456" width="388" height="78" rx="9.5"/></clipPath>
+  <rect x="502.8" y="456" width="3.6" height="78" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="515" y="475" font-size="7.6" fill="#1F2A3A" font-weight="600">生效条件</text>
+<text x="515" y="491" font-size="5.4" fill="#566270">GlobalFilter 在 classpath；spring.cloud.sentinel.scg.enabled 缺省 true</text>
+<text x="515" y="505.5" font-size="5.8" fill="#566270">限流回退：response（默认 429）或 redirect</text>
+<rect x="32" y="572" width="876" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="594" font-size="10.5" fill="#495057">读法：先看应用是 MVC 还是 WebFlux，决定入口拦截器；再看调用出口是 Feign、RestTemplate 还是 Gateway，逐条核对开关。</text>
+<text x="48" y="611" font-size="10.5" fill="#495057">必配项：feign.sentinel.enabled=true 才会替换 Feign Builder；Gateway 必须额外引入独立适配模块。</text>
+<text x="48" y="628" font-size="10.5" fill="#495057">配置：前缀 spring.cloud.sentinel，默认 enabled=true、eager=false、httpMethodSpecify=false、webContextUnify=true、port=8719、coldFactor=3。</text>
+</svg>

@@ -64,9 +64,7 @@ Java 三大 Web 容器 Tomcat、Jetty、Undertow 的对比资料，绝大多数�
 | 换来的好处 | 一个包什么都有，部署与 JSP 路径最短 | 同一核心服务两套 EE 代次，核心可做纯 HTTP 服务器 | HTTP 库与 Servlet 容器可拆开，嵌入成本低 |
 | 付出的代价 | 规范升级要整组重编 | 必须选对 eeNN 模块与坐标 | 两条发布线，规范代次跟进更慢 |
 
-Jetty 12 的隔离不是靠目录约定，而是 JPMS 模块声明里的硬约束。`jetty-server` 的 `module-info.java` 只声明了 HTTP、日志与可选的 JMX 依赖：
-
-```java
+Jetty 12 的隔离不是靠目录约定，而是 JPMS 模块声明里的硬约束。`jetty-server` 的 `module-info.java` 只声明了 HTTP、日志与可选的 JMX 依赖：```java
 module org.eclipse.jetty.server
 {
     requires transitive org.eclipse.jetty.http;
@@ -140,9 +138,7 @@ Undertow 把 HTTP/2 放进 core 的协议处理链里，没有独立的 `Http2` 
 
 1. **Jetty 的 acceptor 不再按 CPU 推导**：12 里默认恒为 1 个，CPU 数量只用来在 acceptor 配置过大时打 WARN。真正按 CPU 与线程池大小推导的是 selector 数量，公式是 `max(1, min(cpus / 2, threads / 16))`。
 2. **Undertow 的 `max(cpus, 2)` 说的是 IO 线程，不是 accept 线程**：accept 由 XNIO 的独立线程负责；IO 线程跑连接读写与根 handler 链；worker 是 IO 线程数的 8 倍。
-3. **Tomcat 的线程数没到 `maxThreads` 却在排队是正常现象**：`TaskQueue.offer` 会先尝试扩线程，只有线程数到顶或已有空闲线程时才真正入队。下面这段就是它的判断顺序。
-
-```java
+3. **Tomcat 的线程数没到 `maxThreads` 却在排队是正常现象**：`TaskQueue.offer` 会先尝试扩线程，只有线程数到顶或已有空闲线程时才真正入队。下面这段就是它的判断顺序。```java
 // org/apache/tomcat/util/threads/TaskQueue.java
 @Override
 public boolean offer(Runnable o) {
@@ -173,9 +169,7 @@ public boolean offer(Runnable o) {
 
 **Tomcat：处理器状态机负责协议推进，业务默认留在 worker 线程。** Poller 检测到就绪后把 `SocketProcessor` 提交给 Executor，`Http11Processor` 在 worker 上解析并调用 `CoyoteAdapter`，再进入容器 Pipeline。Servlet 应用里的阻塞调用会一直占住这个 worker，直到请求返回；要提前让出线程，只能显式使用 Servlet 异步（`AsyncContext`）或非阻塞读写（`ReadListener` / `WriteListener`）。虚拟线程打开后，`VirtualThreadExecutor` 仍然挂在同一个 endpoint 上，只是把 worker 从平台线程换成虚拟线程，默认 `useVirtualThreads=false`。
 
-**Jetty：事件方法返回一个 `Runnable`，把「在哪儿跑」交给调用方。** 这是三家最独特的写法。`HttpParser` 的 `headerComplete()` 返回 `Runnable`，`HttpConnection.onFillable()` 在当前线程执行它，然后用 `_handling` 的 CAS 判断请求是否仍在处理中：
-
-```java
+**Jetty：事件方法返回一个 `Runnable`，把「在哪儿跑」交给调用方。** 这是三家最独特的写法。`HttpParser` 的 `headerComplete()` 返回 `Runnable`，`HttpConnection.onFillable()` 在当前线程执行它，然后用 `_handling` 的 CAS 判断请求是否仍在处理中：```java
 // org/eclipse/jetty/server/internal/HttpConnection.java
 _handling.set(true);
 Runnable onRequest = _onRequest;
@@ -192,9 +186,7 @@ if (_handling.compareAndSet(true, false)) {
 
 CAS 成功说明还有别的线程持有处理权，当前线程 `break` 让出；CAS 失败说明请求已经处理完，当前线程可以继续读下一个请求或做下一轮 IO。`ManagedSelector` 里的 `AdaptiveExecutionStrategy`（旧名 `EatWhatYouKill`）再根据 `Handler.InvocationType` 决定是就地执行还是提交线程池：`Handler.Abstract` 默认是 `BLOCKING`，只有显式继承 `Handler.NonBlocking` 才声明为 `NON_BLOCKING`。所以 Jetty 的阻塞安全不是靠「默认不阻塞」，而是靠策略知道哪些 handler 允许占住事件线程。逐段拆解见 [Jetty RequestFlow](/docs/CS/Framework/Jetty/RequestFlow.md) 与 [Jetty Threading](/docs/CS/Framework/Jetty/Threading.md)。
 
-**Undertow：把决策集中到 handler 栈返回的那一处。** `HttpServerExchange.dispatch(...)` 如果在处理调用中执行，只记录 `dispatchExecutor` 与 `dispatchTask`、置 `FLAG_DISPATCHED`，并不立刻换线程；真正提交推迟到 `Connectors.executeRootHandler` 在根 handler 返回之后统一完成：
-
-```java
+**Undertow：把决策集中到 handler 栈返回的那一处。** `HttpServerExchange.dispatch(...)` 如果在处理调用中执行，只记录 `dispatchExecutor` 与 `dispatchTask`、置 `FLAG_DISPATCHED`，并不立刻换线程；真正提交推迟到 `Connectors.executeRootHandler` 在根 handler 返回之后统一完成：```java
 // io/undertow/server/Connectors.java
 handler.handleRequest(exchange);
 exchange.setInCall(false);
@@ -219,9 +211,7 @@ if (exchange.isDispatched()) {
 
 这段的威力在于：如果 handler 链在同一线程上能同步跑完，就根本不切线程；一旦某个 handler 调了 `dispatch`，栈返回时会统一提交到指定 Executor（没有指定就落到 worker）。代价是调用 `dispatch` 之后必须立刻返回，不能再继续写响应，否则会与 worker 上的任务并发写同一份响应。
 
-Servlet 层正好利用了这个语义。`ServletInitialHandler.handleRequest` 里：
-
-```java
+Servlet 层正好利用了这个语义。`ServletInitialHandler.handleRequest` 里：```java
 // io/undertow/servlet/handlers/ServletInitialHandler.java
 if (exchange.isInIoThread() || executor != null) {
     // either the exchange has not been dispatched yet, or we need to use a special executor

@@ -49,14 +49,14 @@ Go 1.9 引入饥饿模式，解决极端竞争下新来的 goroutine（正在 CP
 - `Unlock` 未加锁的 Mutex 会 panic；务必 `defer mu.Unlock()` 紧挨 `Lock` 之后写。
 - Mutex 不可重入：Go 不维护持有者/加锁次数，对同一把锁二次 Lock 会自锁（与 Java [ReentrantLock](/docs/CS/Java/JDK/Concurrency/ReentrantLock.md) 不同）。
 - Mutex 复制即出错：拷贝会连状态位一起复制，两把「锁」互不影响，应通过指针共享，`go vet` 的 copylocks 检查会报警。
-- 不要用 channel 或 sleep 去「实现」互斥，保护共享状态用 Mutex/[atomic](/docs/CS/Go/atomic.md) 最直接。
+- 不要用 channel 或 sleep 去「实现」互斥，保护共享状态用 Mutex/[atomic](/docs/CS/Go/Concurrency/atomic.md) 最直接。
 
 ## Links
 
 - [Sync](/docs/CS/Go/Concurrency/Sync.md) — Mutex/RWMutex/WaitGroup/Once 的用法
 - [Goroutine](/docs/CS/Go/Concurrency/Goroutine.md)
 - [Go Concurrency 总览](/docs/CS/Go/Concurrency/Concurrency.md)
-- [runtime 与调度](/docs/CS/Go/runtime.md)
+- [runtime 与调度](/docs/CS/Go/Runtime/runtime.md)
 - [Java AQS](/docs/CS/Java/JDK/Concurrency/AQS.md) — 对照：CLH 队列 + 状态位的另一套锁实现
 - [futex](/docs/CS/OS/Linux/Lock/futex.md)
 

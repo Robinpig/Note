@@ -399,7 +399,7 @@ Rust 2021 起闭包捕获做了字段级细化（disjoint capture），粒度与
 | 违反的代价 | 编译失败 | 运行期 UB（double free / UAF） | 运行期 race 或内存滞留 | 运行期 race 或对象永生 |
 | 成本主要付在 | 表达力与编译期 | 正确性纪律（工具 + 人） | 运行期 GC 与 race 检测 | 运行期 GC 与堆占用 |
 
-对照 [C++ 的移动语义](/docs/CS/C++/Move.md) 时最容易记错的是强度差：C++11 的「移动后有效但未指定」与 Rust 的「移动后不可用」不是一个量级的承诺。实测 `clang++ -std=c++17`：moved-from 的 `std::string` 把堆缓冲直接交给目标（`data()` 指针相同、`size()` 变 0），随后 `a = "reassigned"` 合法且良定义；Rust 里同样的复用必须靠重新赋值把名字「复活」，或者改设计。另两处实测对照：Go 里 `for _, x := range s` 改 `x` 不影响切片元素（值拷贝），但 `a := s; a[0].n = 7` 会改到 `s`（头部拷贝、底层数组共享）——「共享还是复制」取决于类型；Java 里赋值只拷引用（实测 `List<Integer> y = x; y.set(0, 99);` 之后 `x` 就是 `[99, 2, 3]`）。GC 一侧见 [memory/GC](/docs/CS/memory/GC.md) 与 [Go GC](/docs/CS/Go/GC.md)，横向速览见 [Languages](/docs/CS/Languages.md)。
+对照 [C++ 的移动语义](/docs/CS/C++/Move.md) 时最容易记错的是强度差：C++11 的「移动后有效但未指定」与 Rust 的「移动后不可用」不是一个量级的承诺。实测 `clang++ -std=c++17`：moved-from 的 `std::string` 把堆缓冲直接交给目标（`data()` 指针相同、`size()` 变 0），随后 `a = "reassigned"` 合法且良定义；Rust 里同样的复用必须靠重新赋值把名字「复活」，或者改设计。另两处实测对照：Go 里 `for _, x := range s` 改 `x` 不影响切片元素（值拷贝），但 `a := s; a[0].n = 7` 会改到 `s`（头部拷贝、底层数组共享）——「共享还是复制」取决于类型；Java 里赋值只拷引用（实测 `List<Integer> y = x; y.set(0, 99);` 之后 `x` 就是 `[99, 2, 3]`）。GC 一侧见 [memory/GC](/docs/CS/memory/GC.md) 与 [Go GC](/docs/CS/Go/Runtime/GC.md)，横向速览见 [Languages](/docs/CS/Languages.md)。
 
 ## Error Codes You Will Actually Hit
 

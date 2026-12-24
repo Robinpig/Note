@@ -30,16 +30,12 @@ ID 的下发有两条路：默认走 `Set-Cookie: JSESSIONID=...`；另一条是
 
 ## Where the State Lives
 
-应用拿到的 `HttpSession` 不是 `StandardSession` 本身，而是一层 `StandardSessionFacade`：两者实现同一个接口，facade 只是把调用转发给内部的 `StandardSession`，同时挡住 `instanceof StandardSession` 这种往容器实现里的强转。所以「注入一个 mock session」在 Tomcat 上总能成，而「把 session 强转成 Tomcat 的类」在跨容器代码里必然炸。
-
-`StandardSession` 里放属性的是一张并发 Map（`ConcurrentHashMap`），这是「多线程同时 `setAttribute` 不会损坏结构」的来源——但**它保证的只是 Map 本身**，存进去的对象是不是线程安全，容器不管。
+应用拿到的 `HttpSession` 不是 `StandardSession` 本身，而是一层 `StandardSessionFacade`：两者实现同一个接口，facade 只是把调用转发给内部的 `StandardSession`，同时挡住 `instanceof StandardSession` 这种往容器实现里的强转。所以「注入一个 mock session」在 Tomcat 上总能成，而「把 session 强转成 Tomcat 的类」在跨容器代码里必然炸。`StandardSession` 里放属性的是一张并发 Map（`ConcurrentHashMap`），这是「多线程同时 `setAttribute` 不会损坏结构」的来源——但**它保证的只是 Map 本身**，存进去的对象是不是线程安全，容器不管。
 
 时间戳有两个，语义不同：
 
 - `thisAccessedTime`：当前这次请求的时间，每次 `access()` 刷新
-- `lastAccessedTime`：上一次请求的时间（`access()` 里先把 `thisAccessedTime` 挪过来，再写入当前时间）
-
-`access()` 由 `Request` 在请求回收时触发一次，不是每次 `getAttribute` 都刷新；`accessCount` 统计的是访问次数，MBean 上的 `sessionMaxAliveTime` 之类统计都建立在这两个时间戳上。并发请求打到同一个 session 时，这两个值会互相追赶，所以拿它们做「用户最后活跃时间」的精确判断并不可靠。
+- `lastAccessedTime`：上一次请求的时间（`access()` 里先把 `thisAccessedTime` 挪过来，再写入当前时间）`access()` 由 `Request` 在请求回收时触发一次，不是每次 `getAttribute` 都刷新；`accessCount` 统计的是访问次数，MBean 上的 `sessionMaxAliveTime` 之类统计都建立在这两个时间戳上。并发请求打到同一个 session 时，这两个值会互相追赶，所以拿它们做「用户最后活跃时间」的精确判断并不可靠。
 
 ## Manager Hierarchy
 
@@ -63,9 +59,7 @@ ID 的下发有两条路：默认走 `Set-Cookie: JSESSIONID=...`；另一条是
 
 ## Expiry
 
-`maxInactiveInterval` 默认 **1800 秒**（`web.xml` 的 `<session-config>` 可以覆盖；`ManagerBase` 建 session 时按 `context.getSessionTimeout() * 60` 换算，也就是 Context 的 `sessionTimeout` 属性以**分钟**计）。关键点是**过期不是每个请求检查一遍**，而是两级节流：
-
-```java
+`maxInactiveInterval` 默认 **1800 秒**（`web.xml` 的 `<session-config>` 可以覆盖；`ManagerBase` 建 session 时按 `context.getSessionTimeout() * 60` 换算，也就是 Context 的 `sessionTimeout` 属性以**分钟**计）。关键点是**过期不是每个请求检查一遍**，而是两级节流：```java
 // org/apache/catalina/session/ManagerBase.java
 @Override
 public void backgroundProcess() {
@@ -109,11 +103,7 @@ public void processExpires() {
 
 ### Shutdown Snapshot
 
-`StandardManager` 的 `pathname` 指向快照文件，路径相对该 Context 的 `work` 目录。这里有一个必须说清的双重事实：**类的默认值是 `null`（不做持久化）；而发行版 `conf/context.xml` 里那段 `<Manager pathname="SESSIONS.ser" />` 是注释掉的**，注释原文就是 `Uncomment this to enable session persistence across Tomcat restarts`。所以开箱即用的 Tomcat 重启后 session 全丢，要保留必须自己把这段取消注释——这是线上排查的第一嫌疑。
-
-`unload()` 的写法和它的后果同样重要：
-
-```java
+`StandardManager` 的 `pathname` 指向快照文件，路径相对该 Context 的 `work` 目录。这里有一个必须说清的双重事实：**类的默认值是 `null`（不做持久化）；而发行版 `conf/context.xml` 里那段 `<Manager pathname="SESSIONS.ser" />` 是注释掉的**，注释原文就是 `Uncomment this to enable session persistence across Tomcat restarts`。所以开箱即用的 Tomcat 重启后 session 全丢，要保留必须自己把这段取消注释——这是线上排查的第一嫌疑。`unload()` 的写法和它的后果同样重要：```java
 // java/org/apache/catalina/session/StandardManager.java
 try (FileOutputStream fos = new FileOutputStream(file.getAbsolutePath());
         BufferedOutputStream bos = new BufferedOutputStream(fos);
@@ -132,9 +122,7 @@ try (FileOutputStream fos = new FileOutputStream(file.getAbsolutePath());
 
 写完之后，**刚写进文件的那些 session 会被逐个 `expire(false)` 并 `recycle()`**——内存副本不保留，因为「已经落盘的 session 继续留在内存里」会在启动时产生两份状态。`passivate()` / `activate()` 这组回调也在这里触发：监听到 `HttpSessionActivationListener` 的对象可以据此释放/恢复非序列化资源。
 
-读回侧的三个细节：
-
-```java
+读回侧的三个细节：```java
 // java/org/apache/catalina/session/StandardManager.java
 try (ObjectInputStream ois = new CustomObjectInputStream(bis, classLoader, logger,
         getSessionAttributeValueClassNamePattern(), getWarnOnSessionAttributeFilterFailure())) {
@@ -156,9 +144,7 @@ attribute 必须可序列化这一点没有例外：写的时候遇到不可序�
 | 容量换出 | `maxActiveSessions` + `minIdleSwap` | `-1` | 活跃数超过 `maxActiveSessions * 0.9`，按最后访问时间从旧到新换出 |
 | 空闲备份 | `maxIdleBackup` | `-1` | 空闲 ≥ `maxIdleBackup`，写 Store 但**保留内存副本** |
 
-容量换出的实现值得看一眼，因为它决定了「被换出的是谁」：
-
-```java
+容量换出的实现值得看一眼，因为它决定了「被换出的是谁」：```java
 // java/org/apache/catalina/session/PersistentManagerBase.java
 int limit = (int) (getMaxActiveSessions() * 0.9);
 if (limit >= sessions.length) {
@@ -168,11 +154,7 @@ int toswap = sessions.length - limit;
 Arrays.sort(sessions, SessionComparators.comparingLongSnapshot(Session::getLastAccessedTimeInternal));
 ```
 
-三个可操作的结论：**换出目标水位是 90% 而不是 100%**（避免每次扫描都刚好踩线）；**按最后访问时间升序**，最久没动的先走；**正在被访问的 session 不会被换出**（`accessCount` 大于 0 直接跳过），所以不会出现「请求打到一半 session 被搬走」。
-
-`swapOut()` 的顺序是 `passivate()` → `store.save()` → 从内存移除 → `recycle()`，写库失败会抛 `IOException` 并记录 `persistentManager.serializeError`。换入侧则相反，并且**只在 `findSession` 真的需要时才读 Store**：
-
-```java
+三个可操作的结论：**换出目标水位是 90% 而不是 100%**（避免每次扫描都刚好踩线）；**按最后访问时间升序**，最久没动的先走；**正在被访问的 session 不会被换出**（`accessCount` 大于 0 直接跳过），所以不会出现「请求打到一半 session 被搬走」。`swapOut()` 的顺序是 `passivate()` → `store.save()` → 从内存移除 → `recycle()`，写库失败会抛 `IOException` 并记录 `persistentManager.serializeError`。换入侧则相反，并且**只在 `findSession` 真的需要时才读 Store**：```java
 // java/org/apache/catalina/session/PersistentManagerBase.java
 session = loadSessionFromStore(id);
 if (session != null) {

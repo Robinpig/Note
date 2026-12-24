@@ -3,8 +3,10 @@
 Ribbon is a client-side load balancer that gives you a lot of control over the behavior of HTTP and TCP clients.
 
 > [!WARNING]
-> Ribbon 已停止维护，能力由 **Spring Cloud LoadBalancer** 取代（见 [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)）；Spring Cloud Netflix 中的 Ribbon 集成自 2020.0 起移除。 
-It provides the following features
+> **归档页面**：Ribbon 已停止维护（最后发布 2021-11），能力由 **Spring Cloud LoadBalancer** 取代（见 [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)）；Spring Cloud Netflix 中的 Ribbon 集成自 2020.0 起移除。本页按 Ribbon 2.3.x / Spring Cloud Netflix 2.2.x 口径保留，仅作原理参考。
+
+> [!NOTE]
+> **参考基线：Netflix Ribbon 2.3.0（最后发布线）与 Spring Cloud Netflix 2.2.x**。正文片段（`RibbonLoadBalancerClient`、`ZoneAwareLoadBalancer`、`PollingServerListUpdater`）来自该代源码；不对应 Spring Cloud 2026.0.x 基线。It provides the following features
 
 - Load balancing
 - Fault tolerance
@@ -230,11 +232,15 @@ public ListenableFuture<ClientHttpResponse> intercept(final HttpRequest request,
 
 ## LoadBalancer
 
-![ILoadBalancer](img/ILoadBalancer.png)
+<div style="text-align: center;">
 
+![Netflix Ribbon 命名客户端与负载均衡链](img/cloud-ribbon-architecture.svg)
 
+</div>
 
-Default use [ZoneAwareLoadBalancer](/docs/CS/Framework/Spring_Cloud/Ribbon.md?id=chooseserver) which can avoid a zone as a whole when choosing server.
+<p style="text-align: center;">图 1. Netflix Ribbon 命名客户端与负载均衡链：@LoadBalanced 拦截、命名客户端子上下文、ZoneAwareLoadBalancer 选择 Server 与 ServerListUpdater 定时刷新。</p>
+
+默认使用 [ZoneAwareLoadBalancer](/docs/CS/Framework/Spring_Cloud/Ribbon.md?id=chooseserver) which can avoid a zone as a whole when choosing server.
 ```java
 // org.springframework.cloud.netflix.ribbon
 @Configuration(proxyBeanMethods = false)
@@ -293,7 +299,8 @@ feign.client.config.default.connectTimeout=3000
 default `RoundRobinRule`
 
 ## IRule
-![IRule](img/IRule.png)
+
+`IRule#choose(Object key)` 是选实例的最终决策点。内置实现按能力分为：`RoundRobinRule`（轮询）、`WeightedResponseTimeRule`（按平均响应时间加权）、`ZoneAvoidanceRule`（默认，先按 zone 可用性过滤再轮询）、`AvailabilityFilteringRule`（跳过熔断或高并发实例）、`RandomRule` 与 `BestAvailableRule`（选择并发请求最少的实例）。Spring Cloud Netflix 默认装配 `ZoneAvoidanceRule`；自定义时在 `@RibbonClient` 专属配置类里声明 `IRule` Bean，但该配置类不能放在主应用扫描路径下，否则会对所有客户端生效。
 
 
 ## ServerListUpdater
@@ -410,3 +417,9 @@ public class DynamicServerListLoadBalancer<T extends Server> extends BaseLoadBal
 - [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md?id=load-balancer)
 - [Spring IoC](/docs/CS/Framework/Spring/IoC.md)
 - [Spring RestClient](/docs/CS/Framework/Spring/RestClient.md)
+
+## References
+
+1. [Netflix Ribbon (GitHub)](https://github.com/Netflix/ribbon)
+2. [Spring Cloud Netflix 2.2.x — Client Side Load Balancer: Ribbon](https://docs.spring.io/spring-cloud-netflix/docs/2.2.x/reference/html/#spring-cloud-ribbon)
+3. [Spring Cloud LoadBalancer 参考](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/loadbalancer.html)

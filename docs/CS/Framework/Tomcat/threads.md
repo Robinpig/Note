@@ -32,9 +32,7 @@
 
 ### One acceptor, one poller
 
-11 的 endpoint 里这两个线程都是**恰好一个**，而且没有任何属性能把它们变成多个：
-
-```java
+11 的 endpoint 里这两个线程都是**恰好一个**，而且没有任何属性能把它们变成多个：```java
 // org/apache/tomcat/util/net/AbstractEndpoint.java
 protected void startAcceptorThread() {
     acceptor = new Acceptor<>(this);
@@ -49,9 +47,7 @@ protected void startAcceptorThread() {
 
 `acceptor` 是单个字段而不是数组，线程名也没有序号后缀（`NioEndpoint` 起 poller 的方式一样，只有一个 `Poller` 与 `-Poller` 线程）。所以 `jstack` 里 `http-nio-8080-Acceptor` / `http-nio-8080-Poller` 各只有一条。Tomcat 9 时代存在过的 `acceptorThreadCount` 在 11 源码里零命中——看到有人照老文章去调它，那是无效配置。
 
-启动顺序在具体 endpoint 里，而且顺序本身就是设计：
-
-```java
+启动顺序在具体 endpoint 里，而且顺序本身就是设计：```java
 // org/apache/tomcat/util/net/NioEndpoint.java
 // Create worker collection
 if (getExecutor() == null) {
@@ -93,11 +89,7 @@ startAcceptorThread();
 | 空闲回收默认 | `maxIdleTime=60000` | `threadsMaxIdleTime=60000` |
 | 队列容量默认 | `maxQueueSize=Integer.MAX_VALUE` | `maxQueueSize=Integer.MAX_VALUE` |
 
-注意最后两行是**同一个概念、两个属性名**：`<Executor>` 上叫 `maxIdleTime`，`<Connector>` 上叫 `threadsMaxIdleTime`。写混了不会炸，只会得到一条 `did not find a matching property` 的告警，配置静默不生效——这类「看起来配了其实没配」是容量排查里最常见的假象。
-
-`StandardThreadExecutor` 是一个薄封装，`startInternal()` 把参数交给线程池后就不管了：
-
-```java
+注意最后两行是**同一个概念、两个属性名**：`<Executor>` 上叫 `maxIdleTime`，`<Connector>` 上叫 `threadsMaxIdleTime`。写混了不会炸，只会得到一条 `did not find a matching property` 的告警，配置静默不生效——这类「看起来配了其实没配」是容量排查里最常见的假象。`StandardThreadExecutor` 是一个薄封装，`startInternal()` 把参数交给线程池后就不管了：```java
 @Override
 protected void startInternal() throws LifecycleException {
     taskqueue = new TaskQueue(maxQueueSize);
@@ -110,9 +102,7 @@ protected void startInternal() throws LifecycleException {
 }
 ```
 
-它对外暴露的能力比线程数多两个：**运行期改池**与**运行期发续线程信号**。前者走 `resizePool()`，后者是给 `ThreadLocalLeakPreventionListener` 用的 `contextStopping()`：
-
-```java
+它对外暴露的能力比线程数多两个：**运行期改池**与**运行期发续线程信号**。前者走 `resizePool()`，后者是给 `ThreadLocalLeakPreventionListener` 用的 `contextStopping()`：```java
 // org/apache/catalina/core/StandardThreadExecutor.java
 public boolean resizePool(int corePoolSize, int maximumPoolSize) {
     if (executor == null) {
@@ -131,9 +121,7 @@ public boolean resizeQueue(int capacity) {
 
 `resizeQueue()` **恒返回 false**——队列容量在 `new TaskQueue(maxQueueSize)` 那一刻就写进了 `LinkedBlockingQueue` 的容量字段，改不了。所以 `maxQueueSize` 是一个「只读启动参数」，想改只能重启；`maxThreads` / `minSpareThreads` / `maxIdleTime` 则可以热改。
 
-注意这里**没有** `prestartminSpareThreads` 开关——它在 11 里已被删除，但核心线程预启动并没有消失，而是下沉到线程池构造函数变成无条件执行：
-
-```java
+注意这里**没有** `prestartminSpareThreads` 开关——它在 11 里已被删除，但核心线程预启动并没有消失，而是下沉到线程池构造函数变成无条件执行：```java
 public ThreadPoolExecutor(int corePoolSize, int maximumPoolSize, long keepAliveTime, TimeUnit unit, BlockingQueue workQueue, ThreadFactory threadFactory, RejectedExecutionHandler handler) {
     if (corePoolSize < 0 || maximumPoolSize <= 0 || maximumPoolSize < corePoolSize || keepAliveTime < 0) {
         throw new IllegalArgumentException();
@@ -153,9 +141,7 @@ public ThreadPoolExecutor(int corePoolSize, int maximumPoolSize, long keepAliveT
 
 `prestartAllCoreThreads()` 在构造期就把 `minSpareThreads` 条线程全部拉起并阻塞在队列的 `take()` 上。所以**一个刚启动、一条请求都没有的 Tomcat，jstack 里也有 10 条（或 25 条）`exec` 线程**，它们全是 `WAITING` 在 `TaskQueue.take`。看到这个不要以为泄漏。
 
-这些线程长什么样由 `TaskThreadFactory` 决定，它做的事情比名字暗示的多：
-
-```java
+这些线程长什么样由 `TaskThreadFactory` 决定，它做的事情比名字暗示的多：```java
 public class TaskThreadFactory implements ThreadFactory {
 
     private final ThreadGroup group;
@@ -183,9 +169,7 @@ public class TaskThreadFactory implements ThreadFactory {
 
 三件事值得记：线程名里的序号来自 `AtomicInteger`，所以 `-exec-1` 到 `-exec-200` 不会重名，`jstack` 里可以按序号对齐日志；线程组取的是**创建者所在组**（也就是 Catalina 主线程的组），不是 webapp 的；**TCCL 被显式设成 Tomcat 自己的 classloader**——这一点和续线程是一套设计的两半：线程不会被 webapp 的类加载器绑住，但业务代码若自己 `setContextClassLoader`，就只能靠线程退出时连带丢掉。
 
-Endpoint 的 `createExecutor()` 是另一条路，默认值与声明式不同，并且在这里分出虚拟线程分支：
-
-```java
+Endpoint 的 `createExecutor()` 是另一条路，默认值与声明式不同，并且在这里分出虚拟线程分支：```java
 public void createExecutor() {
     internalExecutor = true;
     if (getUseVirtualThreads()) {
@@ -209,9 +193,7 @@ public void createExecutor() {
 
 ### Sharing a pool across connectors
 
-`<Executor>` 是 Service 级组件，`Connector` 用 `executor="名字"` 引用它：
-
-```xml
+`<Executor>` 是 Service 级组件，`Connector` 用 `executor="名字"` 引用它：```xml
 <Service name="Catalina">
   <Executor name="sharedPool" namePrefix="catalina-exec-"
             maxThreads="400" minSpareThreads="50" maxIdleTime="60000"/>
@@ -235,9 +217,7 @@ public void createExecutor() {
 
 ## From socket event to worker thread
 
-`Poller` 侦测到就绪事件后调用 `processSocket()`。关键在最后那个 `dispatch` 参数：**只有 `dispatch=true` 且配置了 executor 时才把任务交给线程池，否则就在当前线程直接 `run()`**。
-
-```java
+`Poller` 侦测到就绪事件后调用 `processSocket()`。关键在最后那个 `dispatch` 参数：**只有 `dispatch=true` 且配置了 executor 时才把任务交给线程池，否则就在当前线程直接 `run()`**。```java
 public boolean processSocket(SocketWrapperBase socketWrapper, SocketEvent event, boolean dispatch) {
     try {
         if (socketWrapper == null) {
@@ -280,25 +260,19 @@ public boolean processSocket(SocketWrapperBase socketWrapper, SocketEvent event,
 | `Nio2Endpoint` 的 read/write 回调 | `OPEN_READ` / `DISCONNECT` / `ERROR` | 已经在线程上（回调线程），再提交就多一次切换 |
 | `AbstractProcessor` 的 dispatch 队列 | 异步/升级后的事件 | 由容器线程已经持有 socket 锁，就地处理 |
 
-除此之外，正常读写事件一律 `dispatch=true`。**一旦 `processSocket` 返回 false，`NioEndpoint` 会立刻 `closeSocket = true` 关掉连接**：
-
-```java
+除此之外，正常读写事件一律 `dispatch=true`。**一旦 `processSocket` 返回 false，`NioEndpoint` 会立刻 `closeSocket = true` 关掉连接**：```java
 } else if (!processSocket(socketWrapper, SocketEvent.OPEN_READ, true)) {
     closeSocket = true;
 }
 ```
 
-这条两行代码是理解「Tomcat 过载时表现是什么」的钥匙，下一节会用到。
-
-`SocketProcessorBase` 从 `SynchronizedStack` 对象池里取，这是另一条复用链（`memory.md` 的 Processor Object Pool 一节），和线程池的 worker 复用是两件事。
+这条两行代码是理解「Tomcat 过载时表现是什么」的钥匙，下一节会用到。`SocketProcessorBase` 从 `SynchronizedStack` 对象池里取，这是另一条复用链（`memory.md` 的 Processor Object Pool 一节），和线程池的 worker 复用是两件事。
 
 ### When a task never reaches a worker
 
 `processSocket` 的 `catch` 已经写明了两种「到不了 worker」的情况：`RejectedExecutionException`（池和队列都满）与其它 `Throwable`（建线程失败、OOM）。两条都返回 `false`，调用方随即关连接。
 
-所以 Tomcat 过载的行为是**断连**，不是排队等、也不是回 503：
-
-```text
+所以 Tomcat 过载的行为是**断连**，不是排队等、也不是回 503：```text
 线程池满 + 队列满
   → RejectPolicy 抛 RejectedExecutionException
   → processSocket 捕获、打 warn（endpoint.executor.fail）
@@ -319,9 +293,7 @@ public boolean processSocket(SocketWrapperBase socketWrapper, SocketEvent event,
 
 这是整个线程池原理的核心。JDK `ThreadPoolExecutor` 的默认顺序是：**核心线程满了 → 入队 → 队列满了 → 才建非核心线程**。但 `TaskQueue` 是无界队列（`LinkedBlockingQueue`，容量默认 `Integer.MAX_VALUE`），按默认顺序永远不会建非核心线程——`maxThreads` 形同虚设。
 
-Tomcat 的解法是覆写 `offer()`：当提交任务数大于当前线程数、而线程数又没到 `maxThreads` 时，**返回 `false` 让线程池以为「入队失败」，从而触发 `addWorker()` 新建线程**。
-
-```java
+Tomcat 的解法是覆写 `offer()`：当提交任务数大于当前线程数、而线程数又没到 `maxThreads` 时，**返回 `false` 让线程池以为「入队失败」，从而触发 `addWorker()` 新建线程**。```java
 @Override
 public boolean offer(Runnable o) {
     // we can't do any checks
@@ -367,9 +339,7 @@ public boolean offer(Runnable o) {
 
 ### execute and the submittedCount loop
 
-`getSubmittedCount()` 统计的是「已提交但未完成」的任务数——包含队列里的、以及已交给 worker 但还没开始执行的。它恒 ≥ `getActiveCount()`，因为后者只算真正跑起来的。在 `offer()` 里用它作判据，才能真正反映「有多少活压在池子上」。
-
-```java
+`getSubmittedCount()` 统计的是「已提交但未完成」的任务数——包含队列里的、以及已交给 worker 但还没开始执行的。它恒 ≥ `getActiveCount()`，因为后者只算真正跑起来的。在 `offer()` 里用它作判据，才能真正反映「有多少活压在池子上」。```java
 public void execute(Runnable command) {
     submittedCount.incrementAndGet();
     try {
@@ -392,9 +362,7 @@ public void execute(Runnable command) {
 }
 ```
 
-`execute()` 先 `incrementAndGet()`，再调 `executeInternal()`。后者是 JDK `execute()` 的翻版——因为 `ThreadPoolExecutor` 在 11 里 `extends AbstractExecutorService`，整套逻辑是 Tomcat 自己写的：
-
-```java
+`execute()` 先 `incrementAndGet()`，再调 `executeInternal()`。后者是 JDK `execute()` 的翻版——因为 `ThreadPoolExecutor` 在 11 里 `extends AbstractExecutorService`，整套逻辑是 Tomcat 自己写的：```java
 private void executeInternal(Runnable command) {
     if (command == null) {
         throw new NullPointerException();
@@ -421,9 +389,7 @@ private void executeInternal(Runnable command) {
 
 注意 `executeInternal` 里 `workQueue.offer(command)` 返回 false 时，走的是 `addWorker(command, false)`——这正是 `TaskQueue.offer()` 那句 `return false` 能触发建线程的原因。三步逻辑（core 线程→入队→扩线程）和 JDK 一模一样，只是队列的 `offer()` 被掉包了。
 
-入队成功之后还有两处容易被忽略的分支：
-
-```java
+入队成功之后还有两处容易被忽略的分支：```java
 if (isRunning(c) && workQueue.offer(command)) {
     int recheck = ctl.get();
     if (!isRunning(recheck) && remove(command)) {
@@ -437,9 +403,7 @@ if (isRunning(c) && workQueue.offer(command)) {
 - **`!isRunning(recheck) && remove(command)`**：入队那一刻池还是 RUNNING，取出 `recheck` 时已经被关掉了——任务得从队列里撤回来再走拒绝，否则它会永远躺在没人消费的队列里；
 - **`workerCountOf(recheck) == 0`**：队列里有活但一条线程都没有（理论上不该出现，除非前一刻刚好全部因超时退出），补一条非核心 worker 去消费；`addWorker(null, false)` 的 `null` 表示「建线程但不在这个线程上跑任务」，它建好后会自己去 `getTask()` 取队首。
 
-计数器的另一半在 `afterExecute()` 里递减，而不是在任务结束时随手记：
-
-```java
+计数器的另一半在 `afterExecute()` 里递减，而不是在任务结束时随手记：```java
 @Override
 protected void afterExecute(Runnable r, Throwable t) {
     // Throwing StopPooledThreadException is likely to cause this method to
@@ -459,9 +423,7 @@ protected void afterExecute(Runnable r, Throwable t) {
 
 紧接着那句 `if (t == null) stopCurrentThreadIfNeeded();` 也有讲究：**只有任务正常结束才检查要不要换线程**。任务抛了异常就跳过这一轮，免得在异常路径上再抛 `StopPooledThreadException` 把原始异常盖掉——这次不换，下一条任务结束时会补上。
 
-还有一条兜底路径：并发提交时，多个线程可能同时看到「线程数满了」而都被 `offer()` 拒绝，这时 `execute()` 捕获 `RejectedExecutionException` 后调 `queue.force(command)`。**`force()` 是无条件入队**，绕开 `offer()` 的扩线程判定——这条路径解释了为什么 `TaskQueue` 要实现 `RetryableQueue` 接口，也解释了旧稿里那个不存在的三参数 `force(command, timeout, unit)` 究竟想干什么。
-
-```java
+还有一条兜底路径：并发提交时，多个线程可能同时看到「线程数满了」而都被 `offer()` 拒绝，这时 `execute()` 捕获 `RejectedExecutionException` 后调 `queue.force(command)`。**`force()` 是无条件入队**，绕开 `offer()` 的扩线程判定——这条路径解释了为什么 `TaskQueue` 要实现 `RetryableQueue` 接口，也解释了旧稿里那个不存在的三参数 `force(command, timeout, unit)` 究竟想干什么。```java
 @Override
 public boolean force(Runnable o) {
     if (parent == null || parent.isShutdown()) {
@@ -494,9 +456,7 @@ public boolean force(Runnable o) {
 
 <p style="text-align: center;">图 3. 一轮突发里的线程数曲线：上升段是「一条任务一条线程」，平台段就是当时的并发数，下降段是每条线程各自空闲 60s 后退出；虚线是 <code>minSpareThreads</code> 的位置，核心线程永不下线。</p>
 
-突发过去后开始收缩，判定在 `getTask()` 里：
-
-```java
+突发过去后开始收缩，判定在 `getTask()` 里：```java
 // Are workers subject to culling?
 boolean timed = allowCoreThreadTimeOut || wc > corePoolSize;
 if ((wc > maximumPoolSize || (timed && timedOut)) && (wc > 1 || workQueue.isEmpty())) {
@@ -556,9 +516,7 @@ public void contextStopping() {
 }
 ```
 
-`setCorePoolSize(0)` 再立刻还原，是为了唤醒所有在 `take()` 上阻塞的空闲线程——它们醒来后会发现自己该退休了。唤醒逻辑在 `TaskQueue.take()` / `poll()` 里：
-
-```java
+`setCorePoolSize(0)` 再立刻还原，是为了唤醒所有在 `take()` 上阻塞的空闲线程——它们醒来后会发现自己该退休了。唤醒逻辑在 `TaskQueue.take()` / `poll()` 里：```java
 @Override
 public Runnable poll(long timeout, TimeUnit unit) throws InterruptedException {
     Runnable runnable = super.poll(timeout, unit);
@@ -582,9 +540,7 @@ public Runnable take() throws InterruptedException {
 }
 ```
 
-判断「该退休」靠 `TaskThread` 记录的创建时间：
-
-```java
+判断「该退休」靠 `TaskThread` 记录的创建时间：```java
 public class TaskThread extends Thread {
     private final long creationTime;
 
@@ -598,9 +554,7 @@ public class TaskThread extends Thread {
     }
 ```
 
-`afterExecute()` 在任务正常结束时调 `stopCurrentThreadIfNeeded()`；满足退休条件就抛 `StopPooledThreadException`，worker 退出后 `processWorkerExit()` 补一个新 worker：
-
-```java
+`afterExecute()` 在任务正常结束时调 `stopCurrentThreadIfNeeded()`；满足退休条件就抛 `StopPooledThreadException`，worker 退出后 `processWorkerExit()` 补一个新 worker：```java
 protected void stopCurrentThreadIfNeeded() {
     if (currentThreadShouldBeStopped()) {
         long lastTime = lastTimeThreadKilledItself.longValue();
@@ -623,9 +577,7 @@ protected boolean currentThreadShouldBeStopped() {
 }
 ```
 
-`threadRenewalDelay`（`Constants.DEFAULT_THREAD_RENEWAL_DELAY = 1000`，即 1 秒）是两次退休之间的最小间隔——避免 Context 停止瞬间整池线程一起退休、造成瞬时线程抖动。`WrappingRunnable` 在 `TaskThread` 内部吞掉这个异常，所以你不会在日志里看到它，也不会触发调试器的异常断点：
-
-```java
+`threadRenewalDelay`（`Constants.DEFAULT_THREAD_RENEWAL_DELAY = 1000`，即 1 秒）是两次退休之间的最小间隔——避免 Context 停止瞬间整池线程一起退休、造成瞬时线程抖动。`WrappingRunnable` 在 `TaskThread` 内部吞掉这个异常，所以你不会在日志里看到它，也不会触发调试器的异常断点：```java
 private record WrappingRunnable(Runnable wrappedRunnable) implements Runnable {
     @Override
     public void run() {
@@ -653,9 +605,7 @@ private record WrappingRunnable(Runnable wrappedRunnable) implements Runnable {
 | 续线程 | `take()` 转 `poll()` 超时，或 `afterExecute` 抛 `StopPooledThreadException` | true |
 | 池关闭 | `shutdownNow()` 中断，`getTask()` 返回 null | false |
 
-补位逻辑集中在 `processWorkerExit()`：
-
-```java
+补位逻辑集中在 `processWorkerExit()`：```java
 int c = ctl.get();
 if (runStateLessThan(c, STOP)) {
     if (!completedAbruptly) {
@@ -687,9 +637,7 @@ if (runStateLessThan(c, STOP)) {
 
 ### Who asks for renewal
 
-打时间戳的不是线程池自己，而是 `ThreadLocalLeakPreventionListener`，挂在 `StandardContext` 的生命周期上：
-
-```java
+打时间戳的不是线程池自己，而是 `ThreadLocalLeakPreventionListener`，挂在 `StandardContext` 的生命周期上：```java
 private void stopIdleThreads(Context context) {
     if (serverStopping) {
         return;
@@ -735,9 +683,7 @@ private void stopIdleThreads(Context context) {
 
 ## Shutdown: how the pool drains
 
-前面几节讲的都是池「活着」时的行为。停机是它唯一一次不按常规下班：**不等队列排空，直接中断**。顺序本身就是语义，先看 `StandardService.stopInternal()` 的骨架：
-
-```java
+前面几节讲的都是池「活着」时的行为。停机是它唯一一次不按常规下班：**不等队列排空，直接中断**。顺序本身就是语义，先看 `StandardService.stopInternal()` 的骨架：```java
 Connector[] connectors = findConnectors();
 // Initiate a graceful stop for each connector
 // This will only work if the bindOnInit==false which is not the
@@ -790,9 +736,7 @@ for (Executor executor : findExecutors()) {
 
 ### The graceful stop is off by default
 
-图 5 的前两步在默认配置下是空转。`closeServerSocketGraceful()` 的全部逻辑包在一个条件里：
-
-```java
+图 5 的前两步在默认配置下是空转。`closeServerSocketGraceful()` 的全部逻辑包在一个条件里：```java
 public final void closeServerSocketGraceful() {
     if (bindState == BindState.BOUND_ON_START) {
         // Stop accepting new connections
@@ -815,9 +759,7 @@ public final void closeServerSocketGraceful() {
 }
 ```
 
-`bindOnInit` 默认 `true`，`bindState` 是 `BOUND_ON_INIT`，所以停机流程里的「关监听」这一步在默认配置下整段空转——监听要到后面 `connector.stop()` 时才会真正关掉，中间这段时间连接照样进得来。第二步同样：`gracefulStopAwaitMillis` 是 `StandardService` 的字段、默认 0，条件不成立直接跳过。要真排空，两处都得改：
-
-```xml
+`bindOnInit` 默认 `true`，`bindState` 是 `BOUND_ON_INIT`，所以停机流程里的「关监听」这一步在默认配置下整段空转——监听要到后面 `connector.stop()` 时才会真正关掉，中间这段时间连接照样进得来。第二步同样：`gracefulStopAwaitMillis` 是 `StandardService` 的字段、默认 0，条件不成立直接跳过。要真排空，两处都得改：```xml
 <Service name="Catalina" gracefulStopAwaitMillis="10000">
   <Connector port="8080" protocol="org.apache.coyote.http11.Http11NioProtocol"
              bindOnInit="false"/>
@@ -828,9 +770,7 @@ public final void closeServerSocketGraceful() {
 
 ### shutdownNow, not shutdown
 
-池是在连接器停的时候被关的：
-
-```java
+池是在连接器停的时候被关的：```java
 public void shutdownExecutor() {
     Executor executor = this.executor;
     if (executor != null && internalExecutor) {
@@ -856,9 +796,7 @@ public void shutdownExecutor() {
 }
 ```
 
-`shutdownNow()` 在 Tomcat 自己的实现里只有三步：
-
-```java
+`shutdownNow()` 在 Tomcat 自己的实现里只有三步：```java
 public List<Runnable> shutdownNow() {
     List<Runnable> tasks;
     final ReentrantLock mainLock = this.mainLock;
@@ -881,9 +819,7 @@ public List<Runnable> shutdownNow() {
 
 之后 `awaitTermination(executorTerminationTimeoutMillis)`，默认 5000ms。5 秒后仍停在终止过程中，只留一句 `endpoint.warn.executorShutdown`，然后 `TaskQueue.setParent(null)` 把队列脱钩——此后 `force()` 抛 `taskQueue.notRunning`，`offer()` 退化成普通入队（但池已是 STOP，照样被拒）。
 
-声明式池连这 5 秒都没有：
-
-```java
+声明式池连这 5 秒都没有：```java
 @Override
 protected void stopInternal() throws LifecycleException {
     setState(LifecycleState.STOPPING);
@@ -921,9 +857,7 @@ protected void stopInternal() throws LifecycleException {
 
 ### Async: the worker leaves, the request stays
 
-`startAsync()` 之后 worker 会把请求交出去、自己回池。超时不是靠某条线程阻塞等待，而是由 utility executor 定时扫：
-
-```java
+`startAsync()` 之后 worker 会把请求交出去、自己回池。超时不是靠某条线程阻塞等待，而是由 utility executor 定时扫：```java
 endpoint.start();
 monitorFuture = getUtilityExecutor().scheduleWithFixedDelay(this::startAsyncTimeout, 0, 60, TimeUnit.SECONDS);
 ...
@@ -935,9 +869,7 @@ timeoutFuture = getUtilityExecutor().scheduleAtFixedRate(() -> {
 }, 1, 1, TimeUnit.SECONDS);
 ```
 
-外层每 60 秒只做一次「守护」（把内层任务重新排上），内层每秒遍历一遍 `waitingProcessors`，超时就直接把事件派回池：
-
-```java
+外层每 60 秒只做一次「守护」（把内层任务重新排上），内层每秒遍历一遍 `waitingProcessors`，超时就直接把事件派回池：```java
 private void doTimeoutAsync() {
     // Avoid multiple timeouts
     setAsyncTimeout(-1);
@@ -954,9 +886,7 @@ private void doTimeoutAsync() {
 
 ### HTTP/2: streams instead of requests
 
-HTTP/2 用哪个 upgrade handler，是连接建立时按 socket 能力定的：
-
-```java
+HTTP/2 用哪个 upgrade handler，是连接建立时按 socket 能力定的：```java
 @Override
 public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?> socketWrapper, Adapter adapter,
         Request coyoteRequest) {
@@ -965,9 +895,7 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 }
 ```
 
-`useAsyncIO` 默认 `true`，所以默认走 `Http2AsyncUpgradeHandler`——**连接本身不常驻一条 worker**，帧解析挂在 socket 的异步回调上。每条 stream 单独派发：
-
-```java
+`useAsyncIO` 默认 `true`，所以默认走 `Http2AsyncUpgradeHandler`——**连接本身不常驻一条 worker**，帧解析挂在 socket 的异步回调上。每条 stream 单独派发：```java
 void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent event) {
     StreamRunnable streamRunnable = new StreamRunnable(streamProcessor, event);
     if (streamConcurrency == null) {
@@ -1004,9 +932,7 @@ void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent
 
 `useVirtualThreads` 默认 `false`。开启后 `createExecutor()` 走 `VirtualThreadExecutor`，上面整节讲的 `TaskQueue`、`maxThreads`、`minSpareThreads`、`maxQueueSize` **全部失效**——不再有池，也就没有「队列满了再扩线程」这套语义，线程名从 `Catalina-exec-N` 变成 `Catalina-virt-N`。
 
-实现刻意走反射，以便同一份二进制在低于虚拟线程要求的 JRE 上仍可加载：
-
-```java
+实现刻意走反射，以便同一份二进制在低于虚拟线程要求的 JRE 上仍可加载：```java
 public class VirtualThreadExecutor extends AbstractExecutorService {
 
     private final CountDownLatch shutdown = new CountDownLatch(1);
@@ -1029,9 +955,7 @@ public class VirtualThreadExecutor extends AbstractExecutorService {
     }
 ```
 
-字段类型是 `Object threadBuilder` 而不是 `Thread.Builder`，这是「Tomcat 11 的 Java 基线是 17，而虚拟线程要 21」这个矛盾的解法：基线以下不报错，只是这个开关不可用。
-
-`server.xml` 里还可以显式声明一个虚拟线程执行器（给 `<Connector executor="...">` 用），它走另一个类 `org.apache.catalina.core.StandardVirtualThreadExecutor`，受容器生命周期与 JMX 管理，可以被多个 connector 共享；而 `AbstractEndpoint` 内置的是 `util` 里那个，生命周期归 endpoint。
+字段类型是 `Object threadBuilder` 而不是 `Thread.Builder`，这是「Tomcat 11 的 Java 基线是 17，而虚拟线程要 21」这个矛盾的解法：基线以下不报错，只是这个开关不可用。`server.xml` 里还可以显式声明一个虚拟线程执行器（给 `<Connector executor="...">` 用），它走另一个类 `org.apache.catalina.core.StandardVirtualThreadExecutor`，受容器生命周期与 JMX 管理，可以被多个 connector 共享；而 `AbstractEndpoint` 内置的是 `util` 里那个，生命周期归 endpoint。
 
 虚拟线程模式下有四个「看起来还在、其实没变」的边界，值得逐条确认：
 
@@ -1072,9 +996,7 @@ public class VirtualThreadExecutor extends AbstractExecutorService {
 
 ### Measuring T before you size
 
-T 不用估，它在 `GlobalRequestProcessor` 这个 MBean 上，数值来自每个请求结束时的 `updateCounters()`：
-
-```java
+T 不用估，它在 `GlobalRequestProcessor` 这个 MBean 上，数值来自每个请求结束时的 `updateCounters()`：```java
 void updateCounters() {
     bytesReceived += req.getBytesRead();
     bytesSent += req.getResponse().getContentWritten();
@@ -1093,17 +1015,13 @@ void updateCounters() {
 }
 ```
 
-`processingTime / requestCount` 就是平均 T，`maxTime` 是最差一次。但 `processingTime` 是**自重启以来的累计值**，必须取两个采样点求差：
-
-```text
+`processingTime / requestCount` 就是平均 T，`maxTime` 是最差一次。但 `processingTime` 是**自重启以来的累计值**，必须取两个采样点求差：```text
 T ≈ (processingTime₂ − processingTime₁) / (requestCount₂ − requestCount₁)
 ```
 
 一次 60 秒采样的例子：`requestCount` 从 120 000 走到 132 000，`processingTime` 从 3 600 000 走到 3 960 000 → 12 000 个请求吃掉 360 000ms → `T = 30ms`。按 Little's law，200 线程的理论上限是 `200 / 0.03 ≈ 6 600 QPS`；如果实测只有 3 000 QPS 而 `currentThreadsBusy` 并没顶到 200，瓶颈就不在池上。
 
-计时起点决定了这个 T 到底包含什么——时间戳不在 accept 时打，而在**读到请求行第一个字节**时打：
-
-```java
+计时起点决定了这个 T 到底包含什么——时间戳不在 accept 时打，而在**读到请求行第一个字节**时打：```java
 // Set the start time once we start reading data (even if it is
 // just skipping blank lines)
 if (parsingRequestLinePhase == 0) {
@@ -1124,9 +1042,7 @@ if (parsingRequestLinePhase == 0) {
 
 读取位置：`Catalina:type=GlobalRequestProcessor,name="http-nio-8080"`，`name` 与 `ThreadPool` 那个完全一样；HTTP/2 上多路复用的请求也记在同一个组里。
 
-另一道闸的机制值得单独说清：连接数上限不是线程池的一部分，而是一个共享模式 AQS 信号量：
-
-```java
+另一道闸的机制值得单独说清：连接数上限不是线程池的一部分，而是一个共享模式 AQS 信号量：```java
 private class Sync extends AbstractQueuedSynchronizer {
     @Override
     protected int tryAcquireShared(int ignored) {
@@ -1143,9 +1059,7 @@ private class Sync extends AbstractQueuedSynchronizer {
     }
 ```
 
-`countUpOrAwait()` 是 **acceptor 线程自己**在等：latch 打满时 acceptor 阻塞在 `acquireSharedInterruptibly`，于是不再 `accept()`，内核 backlog 开始堆积，backlog 也满了才丢 SYN。所以过载的完整链条是三段，而不是一段：
-
-```text
+`countUpOrAwait()` 是 **acceptor 线程自己**在等：latch 打满时 acceptor 阻塞在 `acquireSharedInterruptibly`，于是不再 `accept()`，内核 backlog 开始堆积，backlog 也满了才丢 SYN。所以过载的完整链条是三段，而不是一段：```text
 连接数 ≥ maxConnections（8192）
   → acceptor 阻塞在 LimitLatch
   → 内核 backlog（acceptCount=100）堆积
@@ -1154,9 +1068,7 @@ private class Sync extends AbstractQueuedSynchronizer {
 
 `limit` 是 `volatile` 且可运行期 `setLimit()`，所以调 `maxConnections` 不需要重启；这一点与 `maxQueueSize` 恰好相反。
 
-热调的两种方向不对称，源码注释写得很清楚：
-
-```java
+热调的两种方向不对称，源码注释写得很清楚：```java
 /**
  * ... If the new limit is less than the number of acquired shares, no more
  * shares of the latch will be issued until sufficient shares have been
@@ -1187,9 +1099,7 @@ public void setLimit(long limit) {
 | `ThreadPool` | `Catalina:type=ThreadPool,name="http-nio-8080"` | `currentThreadCount`、`currentThreadsBusy`、`maxThreads`、`connectionCount`、`maxConnections` |
 | `Executor` | `Catalina:type=Executor,name="sharedPool"` | `poolSize`、`activeCount`、`largestPoolSize`、`completedTaskCount`、`maxThreads`、`maxQueueSize` |
 
-两个 MBean 的取值来源是同一个池，只是名字不同——`ThreadPool` 上的 `currentThreadCount` / `currentThreadsBusy` 就是把 `poolSize` / `activeCount` 转了一手：
-
-```java
+两个 MBean 的取值来源是同一个池，只是名字不同——`ThreadPool` 上的 `currentThreadCount` / `currentThreadsBusy` 就是把 `poolSize` / `activeCount` 转了一手：```java
 public int getCurrentThreadsBusy() {
     Executor executor = this.executor;
     if (executor != null) {
@@ -1212,9 +1122,7 @@ public int getCurrentThreadsBusy() {
 
 ### Turning the knobs at runtime
 
-前面几张表反复出现「可以热改」，入口其实就在 setter 里——`startInternal()` 之后调同样生效：
-
-```java
+前面几张表反复出现「可以热改」，入口其实就在 setter 里——`startInternal()` 之后调同样生效：```java
 public void setMaxThreads(int maxThreads) {
     this.maxThreads = maxThreads;
     if (executor != null) {
@@ -1278,9 +1186,7 @@ jstack 是最朴素也最可靠的补充手段：按线程名数一遍 `-exec-` 
 
 一句话判据：`largestPoolSize` 一直贴着 `minSpareThreads`，说明池从来没被撑起来过——那就不是容量问题，要么流量没到，要么你调的是另一个 connector。
 
-**第二步，抓三次栈，间隔 5 秒**：
-
-```text
+**第二步，抓三次栈，间隔 5 秒**：```text
 jcmd <pid> Thread.print > t1.txt   # 等 5 秒
 jcmd <pid> Thread.print > t2.txt   # 等 5 秒
 jcmd <pid> Thread.print > t3.txt

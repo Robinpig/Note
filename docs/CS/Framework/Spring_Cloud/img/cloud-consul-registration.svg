@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="576" viewBox="0 0 940 576" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud Consul 5.1.1 · 注册、健康检查与发现链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Consul 5.1.1 · 注册、健康检查与发现链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">每个业务节点跑本机 Consul agent：注册、健康检查与查询都由 agent 承接，server 集群用 Raft 维护目录</text>
+  <rect x="28" y="66" width="884" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 启动注册：WebServerInitializedEvent → ConsulAutoServiceRegistration</text>
+  <rect x="42" y="96" width="190" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="96" width="190" height="82" rx="9.5"/></clipPath>
+  <rect x="42.8" y="96" width="3.6" height="82" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="137.0" y="130.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Web 容器就绪</text>
+<text x="137.0" y="145.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">端口确定后触发
+WebServerInitializedEvent</text>
+  <rect x="256" y="96" width="190" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="256" y="96" width="190" height="82" rx="9.5"/></clipPath>
+  <rect x="256.8" y="96" width="3.6" height="82" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="351.0" y="130.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConsulRegistration</text>
+<text x="351.0" y="145.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">instanceId 必须唯一
+serviceName / port / tags</text>
+  <rect x="494" y="96" width="190" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="494" y="96" width="190" height="82" rx="9.5"/></clipPath>
+  <rect x="494.8" y="96" width="3.6" height="82" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="589.0" y="130.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConsulServiceRegistry</text>
+<text x="589.0" y="145.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">agentServiceRegister
+failFast 默认 true</text>
+  <rect x="710" y="96" width="190" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="710" y="96" width="190" height="82" rx="9.5"/></clipPath>
+  <rect x="710.8" y="96" width="3.6" height="82" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="805.0" y="130.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">本机 Consul Agent</text>
+<text x="805.0" y="145.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">转发到 Server Leader
+本地保留健康检查</text>
+  <line x1="232" y1="137" x2="256" y2="137" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="446" y1="137" x2="494" y2="137" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="684" y1="137" x2="710" y2="137" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="42" y="186" width="858" height="24" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="186" width="858" height="24" rx="9.5"/></clipPath>
+  <rect x="42.8" y="186" width="3.6" height="24" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="55" y="205" font-size="6.4" fill="#495057">注册默认值：register=true、deregister=true、prefer-ip-address=false、health-check-path=/actuator/health、health-check-interval=10s</text>
+  <rect x="28" y="232" width="884" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="248" font-size="10.5" fill="#8A5A00" font-weight="600">② 健康检查：HTTP 主动探测与 TTL 主动上报</text>
+  <rect x="42" y="264" width="404" height="86" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="42" y="264" width="404" height="86" rx="9.5"/></clipPath>
+  <rect x="42.8" y="264" width="3.6" height="86" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="244.0" y="300.5" font-size="7.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HTTP Check（默认）</text>
+<text x="244.0" y="315.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">agent 周期 GET /actuator/health
+register-health-check=true、query-passing 默认 false</text>
+  <rect x="476" y="264" width="424" height="86" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="476" y="264" width="424" height="86" rx="9.5"/></clipPath>
+  <rect x="476.8" y="264" width="3.6" height="86" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="688.0" y="300.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TTL Check（需显式开启）</text>
+<text x="688.0" y="315.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">heartbeat.enabled=true，ttl=30s，interval-ratio=2/3
+use-actuator-health=true；超时未续约会被标 critical</text>
+  <line x1="446" y1="306" x2="472" y2="306" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="42" y="370" font-size="6.7" fill="#495057">critical 不等于立刻注销：Consul 侧 DeregisterCriticalServiceAfter 决定保留窗口；Spring 侧 TTL 续约失败只警告，下次心跳再试。</text>
+  <rect x="28" y="404" width="884" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="420" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 消费发现：DiscoveryClient → ConsulAgent → 健康实例列表</text>
+  <rect x="42" y="434" width="220" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="42" y="434" width="220" height="62" rx="9.5"/></clipPath>
+  <rect x="42.8" y="434" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="152.0" y="458.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConsulDiscoveryClient</text>
+<text x="152.0" y="473.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">getInstances(serviceId)
+按 tags / datacenter 过滤</text>
+  <rect x="302" y="434" width="220" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="302" y="434" width="220" height="62" rx="9.5"/></clipPath>
+  <rect x="302.8" y="434" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="412.0" y="458.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Consul Agent Query</text>
+<text x="412.0" y="473.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">getHealthServices(passing)
+Catalog / Health API</text>
+  <rect x="562" y="434" width="338" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="562" y="434" width="338" height="62" rx="9.5"/></clipPath>
+  <rect x="562.8" y="434" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="731.0" y="458.5" font-size="7.1" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LoadBalancer</text>
+<text x="731.0" y="473.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">DiscoveryClientServiceInstanceListSupplier
+按策略选实例；缓存 supplier 可降一致性换性能</text>
+  <line x1="262" y1="465" x2="298" y2="465" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="522" y1="465" x2="558" y2="465" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="32" y="538" width="876" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="560" font-size="10.5" fill="#495057">读法：注册是“本机 agent 收下服务定义”，发现是“按名字查 agent”；两条链路都不直接访问 Consul Server。</text>
+<text x="48" y="577" font-size="10.5" fill="#495057">排障：服务列表时有时无先查 instance-id 唯一性；No instances available 先查健康检查与 query-passing。</text>
+</svg>

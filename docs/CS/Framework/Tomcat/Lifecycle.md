@@ -43,9 +43,7 @@
 
 ## Legal edges for subclasses
 
-模板自己改状态时不校验（`setStateInternal(..., false)`），子类通过 `setState(...)` 改状态时要过白名单。这段判断是整层最硬的规则：
-
-```java
+模板自己改状态时不校验（`setStateInternal(..., false)`），子类通过 `setState(...)` 改状态时要过白名单。这段判断是整层最硬的规则：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 if (!(state == LifecycleState.FAILED ||
         (this.state == LifecycleState.STARTING_PREP && state == LifecycleState.STARTING) ||
@@ -58,17 +56,13 @@ if (!(state == LifecycleState.FAILED ||
 
 也就是说子类只能做四件事：上报失败、把 `STARTING_PREP` 推进到 `STARTING`、把 `STOPPING_PREP` 推进到 `STOPPING`、从 `FAILED` 走到 `STOPPING`。任何别的迁移都抛 `LifecycleException`（`lifecycleBase.invalidTransition`），消息里带事件名、组件描述和当前状态。
 
-这条规则解释了初学 Tomcat 源码时最常见的困惑：**为什么 `startInternal()` 第一行总要 `setState(LifecycleState.STARTING)`**。不写，模板在 `startInternal()` 返回后会检查状态不是 `STARTING`，直接判 `invalidTransition`——组件的启动逻辑明明跑完了，却因为漏了这一行被当成 bug。
-
-`CONFIGURE_START_EVENT` / `CONFIGURE_STOP_EVENT` 不在这张表里，因为它们不是状态，只是**挂载点**：`StandardContext.startInternal()` 中途用 `fireLifecycleEvent(CONFIGURE_START_EVENT, null)` 广播一次，状态仍是 `STARTING`。
+这条规则解释了初学 Tomcat 源码时最常见的困惑：**为什么 `startInternal()` 第一行总要 `setState(LifecycleState.STARTING)`**。不写，模板在 `startInternal()` 返回后会检查状态不是 `STARTING`，直接判 `invalidTransition`——组件的启动逻辑明明跑完了，却因为漏了这一行被当成 bug。`CONFIGURE_START_EVENT` / `CONFIGURE_STOP_EVENT` 不在这张表里，因为它们不是状态，只是**挂载点**：`StandardContext.startInternal()` 中途用 `fireLifecycleEvent(CONFIGURE_START_EVENT, null)` 广播一次，状态仍是 `STARTING`。
 
 ## The four templates
 
 ### init
 
-`init()` 只允许从 `NEW` 进入，失败即 `FAILED`：
-
-```java
+`init()` 只允许从 `NEW` 进入，失败即 `FAILED`：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 @Override
 public final synchronized void init() throws LifecycleException {
@@ -98,9 +92,7 @@ public final synchronized void init() throws LifecycleException {
 | `INITIALIZED` / `STOPPED` | 正常进入 |
 | 其它 | `invalidTransition(BEFORE_START_EVENT)` |
 
-`startInternal()` 返回之后，模板检查状态：
-
-```java
+`startInternal()` 返回之后，模板检查状态：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 if (state.equals(LifecycleState.FAILED)) {
     // This is a 'controlled' failure. The component put itself into the
@@ -115,9 +107,7 @@ if (state.equals(LifecycleState.FAILED)) {
 
 ### stop
 
-`stop()` 的守卫里有两处特判，读代码时很容易漏：
-
-```java
+`stop()` 的守卫里有两处特判，读代码时很容易漏：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 if (state.equals(LifecycleState.INITIALIZED)) {
     return;
@@ -130,11 +120,7 @@ if (state.equals(LifecycleState.NEW)) {
 ```
 
 - `INITIALIZED` 直接返回：没启动过的东西没什么可停，也**不会**退回到 `NEW`；
-- `NEW` 直接把状态写成 `STOPPED`：**不发任何事件、不调 `stopInternal()`**，这是给「启动失败、子组件还没起全」的场景准备的——父容器挨个叫 `stop()` 时，没起过的子组件必须能安全应答。
-
-`FAILED` 的收场也单独处理过：
-
-```java
+- `NEW` 直接把状态写成 `STOPPED`：**不发任何事件、不调 `stopInternal()`**，这是给「启动失败、子组件还没起全」的场景准备的——父容器挨个叫 `stop()` 时，没起过的子组件必须能安全应答。`FAILED` 的收场也单独处理过：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 if (state.equals(LifecycleState.FAILED)) {
     // Don't transition to STOPPING_PREP as that would briefly mark the
@@ -158,9 +144,7 @@ if (state.equals(LifecycleState.FAILED)) {
 
 `FAILED` 有两条完全不同的来路，区分它们才能判断「为什么服务还活着」。
 
-**uncontrolled**：子类抛异常，模板兜住：
-
-```java
+**uncontrolled**：子类抛异常，模板兜住：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 private void handleSubClassException(Throwable t, String key, Object... args) throws LifecycleException {
     setStateInternal(LifecycleState.FAILED, null, false);
@@ -176,9 +160,7 @@ private void handleSubClassException(Throwable t, String key, Object... args) th
 }
 ```
 
-`throwOnFailure` 默认 `true`，但 `Connector` 在构造时按系统属性改写了它：
-
-```java
+`throwOnFailure` 默认 `true`，但 `Connector` 在构造时按系统属性改写了它：```java
 // java/org/apache/catalina/connector/Connector.java
 // Default for Connector depends on this system property
 setThrowOnFailure(Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_FAILURE"));
@@ -193,9 +175,7 @@ setThrowOnFailure(Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_F
 
 ## Events and listeners
 
-`fireLifecycleEvent()` 只是同步遍历自己身上的监听器列表：
-
-```java
+`fireLifecycleEvent()` 只是同步遍历自己身上的监听器列表：```java
 // java/org/apache/catalina/util/LifecycleBase.java
 protected void fireLifecycleEvent(String type, Object data) {
     LifecycleEvent event = new LifecycleEvent(this, type, data);
@@ -219,9 +199,7 @@ protected void fireLifecycleEvent(String type, Object data) {
 
 1. `StandardEngine.startInternal()` 里对 `host` 与 `context` 分别 `addLifecycleListener(this)`——Engine 关心的不是自己的状态，而是子容器什么时候起停；
 2. `HostConfig` 在部署每个应用时 `context.addLifecycleListener(contextConfig)`——这就是「解析 web.xml」发生在 `startInternal()` 中间的原因；
-3. `StandardServer` 把 `NamingContextListener` 挂在自己身上，JNDI 上下文的建与拆跟着 Server 的启停走。
-
-`ContextConfig` 只认四个事件，这是一个很实用的定位表：
+3. `StandardServer` 把 `NamingContextListener` 挂在自己身上，JNDI 上下文的建与拆跟着 Server 的启停走。`ContextConfig` 只认四个事件，这是一个很实用的定位表：
 
 | 事件 | `ContextConfig` 的动作 |
 | :-- | :-- |
@@ -232,9 +210,7 @@ protected void fireLifecycleEvent(String type, Object data) {
 
 ## Writing your own component
 
-给自定义组件写启停，只需四步，任何一步写错都会以 `LifecycleException` 的形式暴露：
-
-```java
+给自定义组件写启停，只需四步，任何一步写错都会以 `LifecycleException` 的形式暴露：```java
 public class DemoComponent extends LifecycleMBeanBase {
 
     @Override

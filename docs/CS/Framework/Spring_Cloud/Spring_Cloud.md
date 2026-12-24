@@ -263,7 +263,7 @@ Spring Cloud Contract 把「接口契约」做成可执行测试：提供方用 
 
 Spring Cloud Alibaba 是阿里中间件与 Spring Cloud 抽象之间的适配层：Nacos（注册发现 + 配置）、Sentinel（流量治理）、Seata（分布式事务）、RocketMQ、SchedulerX 被包装成 starter + 自动配置，业务照 Spring Cloud 的接口写，底层换成另一组实现。
 
-- 版本与 Cloud 列车严格绑定：**2025.1.0.0 对应 Spring Cloud 2025.1 与 Boot 4.0.x**（依赖管理后续 bump 到 Boot 4.1.0）；2025.0.0.0 对应 Boot 3.5 + Cloud 2025.0。上 2026.0（Paddington）之前先按官方对照表确认 Alibaba 的对应版本，不要直接混搭。
+- 版本与 Cloud 列车严格绑定：**2025.1.0.0 对应 Spring Cloud 2025.1 与 Boot 4.0.x**；2025.0.0.0 对应 Boot 3.5 + Cloud 2025.0。**截至 2026-12-25，SCA 尚未发布对应 Cloud 2026.0（Paddington）/ Boot 4.2 的版本，Maven Central 最新仍为 2025.1.0.0**，不要直接把 SCA 2025.1.0.0 混入 2026.0.1 工程。
 - Nacos 同时充当 `DiscoveryClient` / `ServiceRegistry` 与 Config Data 实现；Sentinel 通过 `CircuitBreakerFactory` 或自身的适配模块接入；Seata 负责跨服务的数据一致性。
 - 装配选型、版本矩阵与迁移见 [Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md)；各组件原理见 [Nacos](/docs/CS/Framework/nacos/Nacos.md)、[Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md)、[Seata](/docs/CS/Framework/Seata/Seata.md)。
 

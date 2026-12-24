@@ -10,9 +10,7 @@ Tomcat 容器层的错误处理是一条**三层兜底链**：应用在 `web.xml
 
 ## Error Page Model and Storage
 
-错误页模型是 `org.apache.tomcat.util.descriptor.web.ErrorPage`（该类属 tomcat-util 模块，源码镜像中不含此文件；以下字段从两处用法核实）：`errorCode`（状态码）、`exceptionType`（异常全限定名）、`location`（页面路径）。`ErrorPageSupport.add()` 按 `exceptionType` 是否为 null 决定放进哪张表（`org/apache/catalina/util/ErrorPageSupport.java`）：
-
-```java
+错误页模型是 `org.apache.tomcat.util.descriptor.web.ErrorPage`（该类属 tomcat-util 模块，源码镜像中不含此文件；以下字段从两处用法核实）：`errorCode`（状态码）、`exceptionType`（异常全限定名）、`location`（页面路径）。`ErrorPageSupport.add()` 按 `exceptionType` 是否为 null 决定放进哪张表（`org/apache/catalina/util/ErrorPageSupport.java`）：```java
 public void add(ErrorPage errorPage) {
     String exceptionType = errorPage.getExceptionType();
     if (exceptionType == null) {
@@ -34,9 +32,7 @@ ErrorReportValve 的 valve 级页面通过 `setProperty()` 配置，属性名前
 
 `StandardHostValve.invoke` 在 Context pipeline 返回后检查 `response.isErrorReportRequired()`：有 `ERROR_EXCEPTION` 属性走 `throwable()`，否则走 `status()`（`org/apache/catalina/core/StandardHostValve.java`）。
 
-状态码路径 `status()`：前提是 `response.isError()` 为 true（即确实调用过 `sendError()`），然后**按状态码精确匹配 → 状态码 0 的默认页**两级查找：
-
-```java
+状态码路径 `status()`：前提是 `response.isError()` 为 true（即确实调用过 `sendError()`），然后**按状态码精确匹配 → 状态码 0 的默认页**两级查找：```java
 ErrorPage errorPage = context.findErrorPage(statusCode);
 if (errorPage == null) {
     // Look for a default error page
@@ -51,9 +47,7 @@ if (errorPage == null) {
 3. `context.findErrorPage(throwable)` → 未命中且发生过解包时再 `findErrorPage(realError)`；
 4. 都未命中：状态码低于 400 则强制改成 500，`response.setError()` 后**回落到 `status()`**，让状态码级错误页仍有机会接管。
 
-异常类型的匹配**沿继承链向上爬，直到 `Object` 为止**（不含 Object 本身），这是 `ErrorPageSupport.find(Throwable)` 的实现（`org/apache/catalina/util/ErrorPageSupport.java`）：
-
-```java
+异常类型的匹配**沿继承链向上爬，直到 `Object` 为止**（不含 Object 本身），这是 `ErrorPageSupport.find(Throwable)` 的实现（`org/apache/catalina/util/ErrorPageSupport.java`）：```java
 Class<?> clazz = exception.getClass();
 String name = clazz.getName();
 while (!Object.class.equals(clazz)) {
@@ -95,9 +89,7 @@ ERROR dispatch 的目标页面靠 `jakarta.servlet.error.*` request attributes �
 
 ## ErrorReportValve Output Policy
 
-报告阀在 `getNext().invoke()` 返回后介入（`org/apache/catalina/valves/ErrorReportValve.java`）：响应已提交时不再写错误页，只 flush 并 `CLOSE_NOW`；存在 `ERROR_EXCEPTION` 但响应未标错时补 `reset()` + `sendError(500)`；随后调 `report()`。`report()` 的触发门槛：
-
-```java
+报告阀在 `getNext().invoke()` 返回后介入（`org/apache/catalina/valves/ErrorReportValve.java`）：响应已提交时不再写错误页，只 flush 并 `CLOSE_NOW`；存在 `ERROR_EXCEPTION` 但响应未标错时补 `reset()` + `sendError(500)`；随后调 `report()`。`report()` 的触发门槛：```java
 if (statusCode < 400 || response.getContentWritten() > 0 || !response.setErrorReported()) {
     return;
 }
@@ -114,9 +106,7 @@ if (statusCode < 400 || response.getContentWritten() > 0 || !response.setErrorRe
 
 ## How the Report Valve Gets Installed
 
-报告阀不是你配的，是 Host 启动时自己补的。`StandardHost.startInternal()` 先按**类名**扫一遍 pipeline，没有同类才 `addValve()`（`org/apache/catalina/core/StandardHost.java`）：
-
-```java
+报告阀不是你配的，是 Host 启动时自己补的。`StandardHost.startInternal()` 先按**类名**扫一遍 pipeline，没有同类才 `addValve()`（`org/apache/catalina/core/StandardHost.java`）：```java
 String errorValve = getErrorReportValveClass();
 ...
 for (Valve valve : valves) {
@@ -137,9 +127,7 @@ if (!found) {
 - **想关版本号，就在 `<Host>` 里显式声明一个同名类的 `<Valve>`**。类名已经存在，自动装配的那个就不会再加，因此不会出现两个报告阀互相覆盖；属性写在你声明的那个实例上，位置也按你写的位置生效。
 - **想换行为（JSON、代理到错误中心）就改 `errorReportValveClass`**。这个属性只在 `startInternal` 读一次，改完必须重启 Host；而 `showReport` / `showServerInfo` 是阀实例的属性，**`<Host>` 上没有同名的 Host 属性**，写在 `<Host showServerInfo="false">` 上完全无效。
 
-生产上两个开关都关的写法：
-
-```xml
+生产上两个开关都关的写法：```xml
 <Host name="localhost" appBase="webapps">
     <Valve className="org.apache.catalina.valves.ErrorReportValve"
            showReport="false" showServerInfo="false"/>
@@ -166,9 +154,7 @@ if (!found) {
 
 ## Keep-Alive and Error Status Codes
 
-错误响应不一定保持连接。HTTP/1.1 处理层有一个白名单（`org/apache/coyote/http11/Http11Processor.java`）：
-
-```java
+错误响应不一定保持连接。HTTP/1.1 处理层有一个白名单（`org/apache/coyote/http11/Http11Processor.java`）：```java
 private static boolean statusDropsConnection(int status) {
     return status == 400 /* SC_BAD_REQUEST */ || status == 408 /* SC_REQUEST_TIMEOUT */ ||
             status == 411 /* SC_LENGTH_REQUIRED */ || status == 413 /* SC_REQUEST_ENTITY_TOO_LARGE */ ||
@@ -184,9 +170,7 @@ private static boolean statusDropsConnection(int status) {
 未捕获异常进入 `throwable()` 时有两类特殊处理：
 
 - `ClientAbortException`（客户端提前断开连接导致写失败）：只打 debug 日志即返回，不上抛、不产错误页（`org/apache/catalina/core/StandardHostValve.java`）——客户端都没了，写错误页没有意义，生产日志也常被它刷屏，排查时需开 Host 的 debug 级别。
-- `custom()` 内 dispatch 失败：记录 error 日志并返回 false，让流程回落到默认报告。
-
-`status()` 中 `finishResponse()` 的 `ClientAbortException` 同样被吞掉。这些连接级异常与读超时、写入缓冲的关系在 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 有对应展开。
+- `custom()` 内 dispatch 失败：记录 error 日志并返回 false，让流程回落到默认报告。`status()` 中 `finishResponse()` 的 `ClientAbortException` 同样被吞掉。这些连接级异常与读超时、写入缓冲的关系在 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 有对应展开。
 
 ## Common Pitfalls
 

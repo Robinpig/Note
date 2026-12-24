@@ -2,7 +2,7 @@
 
 BuildKit 是 Moby 项目下的**构建引擎**，是 `docker buildx` 的底层执行器，也是现代 `docker build`（Engine 23.0+ 默认 BuildKit）真正干活的部分。它把一份构建定义（Dockerfile 或任意 LLB 源）编译成依赖图，并行求解、内容寻址缓存、按 OCI 规范产出镜像。本文是 BuildKit 引擎的归属分册；上层 CLI 与多平台实践见 [Docker Buildx](/docs/CS/Container/Docker/buildx.md)，Dockerfile 指令语义见 [Dockerfile](/docs/CS/Container/Docker/Dockerfile.md)。
 
-> 版本基线：随 Docker Engine 29 捆绑的 BuildKit 为 v0.33 / v0.34 区间（经 buildx v0.38.x 调用）；经典 `docker build` 自 18.06 起可用 `DOCKER_BUILDKIT=1` 切换引擎。
+> 版本基线：BuildKit 上游 **v0.35.2**（2026-12）。随 Docker Engine 29 捆绑的版本按 **Engine patch 递增**，没有"Engine 29 = 某个 BuildKit"的固定对应——29.7.2 打包 v0.32.2、29.9.0 起 v0.34.0、29.9.3 起 v0.34.2、29.10.2 起 v0.35.2（均见 Docker Engine 29 release notes）；经 buildx v0.38.x（实测 v0.38.1）调用。经典 `docker build` 自 18.06 起可用 `DOCKER_BUILDKIT=1` 切换引擎。
 
 ## 为什么是 BuildKit
 

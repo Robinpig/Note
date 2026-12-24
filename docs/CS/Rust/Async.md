@@ -6,7 +6,7 @@ std 到今天为止只提供 `Future` / `IntoFuture` / `Pin` / `Poll` / `Waker` 
 future 可以**不跑在任何线程上**（惰性），所以 `spawn` 的约束是库自己写的（`'static + Send`），所以没有"语言级取消语义"
 （取消就是 `drop`），所以 `Send` 泄漏进类型系统变成一类高频编译错误。
 
-对照本库另外两台异步运行时：[netpoller](/docs/CS/Go/netpoller.md) 是**运行时自带栈**（goroutine 有独立栈，被 park 时整段保存），
+对照本库另外两台异步运行时：[netpoller](/docs/CS/Go/Runtime/netpoller.md) 是**运行时自带栈**（goroutine 有独立栈，被 park 时整段保存），
 [Asyncio](/docs/CS/Python/Asyncio.md) 是**单线程事件循环 + 只在 `await` 让出**。Rust 走的是第三条路：**无栈、定长结构体、
 poll 驱动**，代价是 `Pin` 与 `Send` 这两门必修课。
 

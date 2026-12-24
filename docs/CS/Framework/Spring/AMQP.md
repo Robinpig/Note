@@ -9,6 +9,9 @@
 
 ### Version Baseline
 
+> [!NOTE]
+> 当前生态基线为 Boot 4.2.1 托管的 Spring AMQP **4.2.1**（2026-12-24 按 4.2.1 sources 复核 converter、NodeLocator 与默认 AcknowledgeMode）；4.0 的 Jackson 3 / Core Retry 迁移仍是本页主体，4.2 增量见文末 Changes in 4.2。
+
 Spring AMQP **4.0.0**（2025-11-19 GA）是 Boot 4 / Framework 7 一代的配套版本，改动集中在：支持 Jackson 3（并弃用所有 Jackson 2 组件）、JSpecify 空安全、迁移到 Spring Core Retry、新增面向 AMQP 1.0 协议的客户端模块。
 
 <div style="text-align: center;">
@@ -215,7 +218,7 @@ spring:
 ```
 
 - `prefetch` 是防止单个消费者囤积过多消息的关键参数；不设的话 broker 会一次性把所有消息推给第一个连上的消费者，造成严重的**消费倾斜**。
-- 批量监听（`@RabbitListener` 方法接收 `List<X>`）能显著提升吞吐，但要留意：**批量 ack 意味着整批共用成功/失败结果**，需要业务能容忍重放。
+- 批量监听（`@RabbitListener` 方法接收 `List<X>`）能显著提升吞吐，但要留意：**批量 ack 意味着整批共用成功/失败结果**，需要业务能容忍重放。4.2 起可在方法级用 `@RabbitListener(queues = "order.created", batchSize = 50, batchReceiveTimeout = 2000)` 覆盖容器工厂的批量参数，不必为某个队列单独建工厂。
 
 ## Transactions
 
@@ -224,6 +227,34 @@ spring:
 > [!WARNING]
 > Rabbit 事务与数据库事务**不构成真正的分布式事务**。二者组合时是 best-effort 1PC——先提交一个再提交另一个，中间的崩溃窗口会导致数据不一致（典型的"数据库回滚了但消息已发出"）。
 > 正确解法不是找 2PC，而是改用**本地消息表 / outbox 模式**：业务数据与待发消息在同一个数据库事务里落库，由独立的投递任务取出发送，消费端则靠幂等去重。这类"至少一次 + 幂等"的组合才是实践中唯一可行的形态。事务本身见 [Spring Transaction](/docs/CS/Framework/Spring/Transaction.md)。
+
+## Changes in 4.2
+
+按 4.2.1 源码与官方 What's New 核对，4.2 相对 4.1 的增量：
+
+| 变更 | 说明 |
+| ---- | ---- |
+| RabbitMQ 原生延迟消息 | RabbitMQ 4.4+ 的 quorum queue 支持用 `x-opt-delivery-time` 头由生产者指定绝对投递时间；`MessageProperties` 新增 `setDeliveryTime(Instant)` / `getDeliveryTime()`，旧的 delayed-message-exchange 插件 API 标记为移除 |
+| TLS 主机名校验 | `amqp-client` 5.33 起在 `useSslProtocol` 配置 TLS 时自动做主机名校验，`RabbitConnectionFactoryBean#setEnableHostnameVerification` 与 AmqpAppender 的 `verifyHostname` 已弃用 |
+| 批量声明拓扑 | `AmqpAdmin` 新增 `declareExchanges()` / `declareQueues()` / `declareBindings()`；`RabbitAdmin` 在同一 channel 上一次声明多个对象，减少启动时的往返 |
+| 单监听器批量覆盖 | `@RabbitListener` 新增 `batchSize` 与 `batchReceiveTimeout`，只覆盖当前监听器的容器工厂批量设置 |
+| AMQP 1.0 路由连接工厂 | `spring-rabbitmq-client` 新增 `AbstractRoutingAmqpConnectionFactory` 与 `SimpleRoutingAmqpConnectionFactory`，按运行时 `lookupKey` 在多个 `AmqpConnectionFactory` 间路由 |
+| `RestClientNodeLocator` | 成为 `LocalizedQueueConnectionFactory` 默认的非响应式 `NodeLocator`；`RestTemplateNodeLocator` 随 Framework 7.1 弃用 `RestTemplate` 而弃用 |
+| 重试监听器 | `StatelessRetryOperationsInterceptor` 支持注册 `RetryListener` |
+| 监听器回复观测 | 开启 Observation 时，监听器返回值自动继承并传播调用链的 trace context |
+
+### RabbitMQ Native Delayed Messages
+
+以前的延迟投递依赖 `rabbitmq_delayed_message_exchange` 插件定义 `x-delayed-message` exchange；4.2 改为使用 broker 原生的绝对时间头：
+
+```java
+rabbitTemplate.convertAndSend("order.exchange", "order.delay", event, m -> {
+    m.getMessageProperties().setDeliveryTime(Instant.now().plusSeconds(30));
+    return m;
+});
+```
+
+前提是 **RabbitMQ 4.4+ 的 quorum queue**；普通 classic queue 不会识别这个头。若 broker 版本较旧，仍只能用插件方案，但要注意插件 API 在 4.2 已标记 `for removal`，迁移时应把延迟语义收口到发送端封装。
 
 ## Changes in 4.x
 
@@ -252,4 +283,5 @@ spring:
 2. [Spring AMQP Reference - What's New](https://docs.spring.io/spring-amqp/reference/whats-new.html)
 3. [Spring AMQP 4.0 API — converter 包](https://docs.spring.io/spring-amqp/docs/4.0.2/api/org/springframework/amqp/support/converter/package-summary.html)
 4. [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
+
 

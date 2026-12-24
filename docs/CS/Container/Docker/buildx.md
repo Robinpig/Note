@@ -9,7 +9,7 @@
 - **Bake**：用一份 HCL/YAML/Compose 描述"一仓库多镜像"的构建矩阵。
 - **远程 / 云构建**：构建可以跑在容器、Kubernetes、甚至 Docker Build Cloud 上，而非仅限于本机 daemon。
 
-> 版本基线：buildx 当前稳定线 **v0.38.x**（2026-10），随 Docker Engine 29 捆绑的 BuildKit 为 v0.33 / v0.34 区间。
+> 版本基线：buildx 当前稳定线 **v0.38.x**（2026-10；实测 v0.38.1）。它调用的是 daemon 内置的 BuildKit，版本跟着 Engine patch 走——29.7.2 为 v0.32.2、29.9.x 为 v0.34.x、29.10.2 为 v0.35.2，上游最新 v0.35.2（2026-12）。
 
 ## 与经典 build 的区别
 

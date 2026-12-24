@@ -55,12 +55,12 @@ List<Repo> repos = svc.listRepos("octocat").execute().body();  // 同步；enque
 
 - **Retrofit**：端上（Android）出身，也广泛用于服务端，轻量、强依赖 OkHttp、注解描述偏 RESTful 资源；
 - **[Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)**：微服务间调用出身，与 Spring Cloud/服务发现/负载均衡/熔断深度集成，接口上直接贴 Spring MVC 注解，服务端 Java 生态更主流；
-- 二者架构同源（声明式接口 + 动态代理 + 可插拔编解码），可对照学习，理解一个就理解另一个。Go 侧的同类思路见 [go-resty](/docs/CS/Go/Framework/go-resty.md)（但 go-resty 是链式客户端而非动态代理）。
+- 二者架构同源（声明式接口 + 动态代理 + 可插拔编解码），可对照学习，理解一个就理解另一个。Go 侧的同类思路见 [go-resty](/docs/CS/Go/Engineering/Framework/go-resty.md)（但 go-resty 是链式客户端而非动态代理）。
 
 ## Links
 
 - [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)
-- [go-resty](/docs/CS/Go/Framework/go-resty.md)
+- [go-resty](/docs/CS/Go/Engineering/Framework/go-resty.md)
 - [Jackson](/docs/CS/Java/Jackson.md)
 - [RxJava](/docs/CS/Framework/RxJava/RxJava.md)
 - [gRPC](/docs/CS/Framework/gRPC/gRPC.md)

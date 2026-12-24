@@ -4,6 +4,10 @@
 It is the de-facto standard for securing Spring-based applications.
 Spring Security is a framework that focuses on providing both authentication and authorization to Java applications.
 
+> [!NOTE]
+> **版本基线：Spring Security 7.2.1 / Boot 4.2.1 / Framework 7.1.1**（2026-12-24 核对）。本页按 7.x 现行配置模型整理。
+
+
 ### Version Evolution
 
 Spring Security 5.7 / 6.0 是一条重要分界线，理解新旧 API 对应关系是读旧资料的前提：
@@ -78,48 +82,13 @@ FilterChainProxy provides a number of advantages to registering directly with th
 - Second, since FilterChainProxy is central to Spring Security usage it can perform tasks that are not viewed as optional.
 - In addition, it provides more flexibility in determining when a SecurityFilterChain should be invoked.
 
-```dot
-strict digraph{
-    req [shape="polygon" label="Request"]
-    asyncFilter [shape="polygon" label="WebAsyncManagerIntegrationFilter"]
-    contextFilter [shape="polygon" label="SecurityContextPersistenceFilter"]
-    headerFilter [shape="polygon" label="HeaderWriterFilter"]
-    csrfFilter [shape="polygon" label="CsrfFilter"]
-    logoutFilter [shape="polygon" label="LogoutFilter"]
-    req->asyncFilter->contextFilter->headerFilter->csrfFilter->logoutFilter
-    
-    logoutHandler [shape="polygon" label="LogoutHandler"]
-    logoutSuccessHandler [shape="polygon" label="LogoutSuccessHandler"]
-    
-    logoutFilter->logoutHandler[label="logout"]
-    logoutHandler->logoutSuccessHandler
-    
-    loginFilter [shape="polygon" label="LoginPageGeneratingWebFilter"]
-    loginUserFilter [shape="polygon" label="UsernamePasswordAuthenticationFilter"]
-    authenticationManager [shape="polygon" label="AuthenticationManager"]
-    daoAuthenticationProvider [shape="polygon" label="DaoAuthenticationProvider"]
-    logoutFilter->loginFilter[label="login"]
-    loginFilter->loginUserFilter[label="login"]
-    loginUserFilter->authenticationManager[label="attemptAuthentication"]
-    authenticationManager->daoAuthenticationProvider[label="loadUserByUsername"]
-    
-    DefaultLogoutPageGeneratingFilter [shape="polygon" label="DefaultLogoutPageGeneratingFilter"]
-    loginFilter->DefaultLogoutPageGeneratingFilter
-    
-    RequestCacheAwareFilter [shape="polygon" label="RequestCacheAwareFilter"]
-    SecurityContextHolderAwareRequestFilter [shape="polygon" label="SecurityContextHolderAwareRequestFilter"]
-    anonymousAuthenticationFilter [shape="polygon" label="AnonymousAuthenticationFilter"]
-    sessionManagementFilter [shape="polygon" label="SessionManagementFilter"]
-    exceptionTranslationFilter [shape="polygon" label="ExceptionTranslationFilter"]
-    filterSecurityInterceptor [shape="polygon" label="FilterSecurityInterceptor"]
-    DefaultLogoutPageGeneratingFilter->RequestCacheAwareFilter->SecurityContextHolderAwareRequestFilter->anonymousAuthenticationFilter->sessionManagementFilter->exceptionTranslationFilter->filterSecurityInterceptor
-    
-    accessDeniedHandler [shape="polygon" label="AccessDeniedHandler"]
-    controller [shape="polygon" label="Controller"]
-    filterSecurityInterceptor -> accessDeniedHandler[label="denied"]
-    filterSecurityInterceptor -> controller[label="allowed"]
-}
-```
+<div style="text-align: center;">
+
+![Spring Security Filter Chain 主干](img/security-filter-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. Spring Security 7 Servlet Filter Chain 主干：请求经 DelegatingFilterProxy 进入 FilterChainProxy，按匹配的 SecurityFilterChain 依次穿过关键过滤器，最终放行到 Controller 或拒绝。</p>
 
 ## Authentication
 

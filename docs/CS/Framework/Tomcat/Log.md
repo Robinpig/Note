@@ -16,9 +16,7 @@ JULI 被拆成三层，每层解决一个独立问题：
 | 管理器 | `org.apache.juli.ClassLoaderLogManager extends LogManager` | 让「日志配置」按类加载器分桶，一个 webapp 一套 |
 | 落盘 | `FileHandler` / `AsyncFileHandler` + 四种 formatter | 高并发下的写盘瓶颈与格式统一 |
 
-门面层的工厂默认直接落到 JDK 日志上：找不到自定义实现时返回 `DirectJDKLog`。它是**反射发现**的——`LogFactory` 在初始化时尝试按配置拿到某个 `Log` 实现类的构造器并缓存，注释里那句「only those 2 methods need to change to use a different direct logger」说明了设计意图：
-
-```java
+门面层的工厂默认直接落到 JDK 日志上：找不到自定义实现时返回 `DirectJDKLog`。它是**反射发现**的——`LogFactory` 在初始化时尝试按配置拿到某个 `Log` 实现类的构造器并缓存，注释里那句「only those 2 methods need to change to use a different direct logger」说明了设计意图：```java
 // juli/logging/LogFactory.java
 public Log getInstance(String name) throws LogConfigurationException {
     if (discoveredLogConstructor == null) {
@@ -31,9 +29,7 @@ public Log getInstance(String name) throws LogConfigurationException {
 
 这也是 Tomcat 能把日志桥到 logback / log4j2 而不改一行容器代码的原因：换的是门面背后的实现，不是调用方。
 
-管理器层的关键是**按类加载器分桶**，用弱引用哈希表存配置：
-
-```java
+管理器层的关键是**按类加载器分桶**，用弱引用哈希表存配置：```java
 // org/apache/juli/ClassLoaderLogManager.java
 /**
  * Map containing the classloader information, keyed per classloader. A weak hashmap is used to ensure no
@@ -61,9 +57,7 @@ protected final Map<ClassLoader,ClassLoaderLogInfo> classLoaderLoggers = new Wea
 - **全局**：`${catalina.base}/conf/logging.properties`，由启动脚本通过 `java.util.logging.config.file` 系统属性指定。
 - **单应用**：`WEB-INF/classes/logging.properties`。`ClassLoaderLogManager.readConfiguration(ClassLoader)` 会在这个 webapp 的类加载器下找它，于是同一个 JVM 里不同应用可以有不同的级别与 handler。
 
-默认文件（11.0.26 发行版）长这样，去掉注释后只有十几行：
-
-```properties
+默认文件（11.0.26 发行版）长这样，去掉注释后只有十几行：```properties
 handlers = 1catalina.org.apache.juli.AsyncFileHandler, 2localhost.org.apache.juli.AsyncFileHandler, 3manager.org.apache.juli.AsyncFileHandler, 4host-manager.org.apache.juli.AsyncFileHandler, java.util.logging.ConsoleHandler
 .handlers = 1catalina.org.apache.juli.AsyncFileHandler, java.util.logging.ConsoleHandler
 
@@ -94,9 +88,7 @@ handlers = 1catalina.org.apache.juli.AsyncFileHandler, 2localhost.org.apache.jul
 
 落盘层默认用 `AsyncFileHandler`（内部 `LoggerExecutorService extends ThreadPoolExecutor`），原因很实际：JDK 自带的 `FileHandler` 写盘时持锁，高并发下日志会成为吞吐瓶颈。
 
-异步化的代价是**有界队列 + 丢弃策略**，而不是反压。这个细节流传得相当混乱，值得按源码说清：
-
-```java
+异步化的代价是**有界队列 + 丢弃策略**，而不是反压。这个细节流传得相当混乱，值得按源码说清：```java
 // juli/AsyncFileHandler.java
 public static final int OVERFLOW_DROP_LAST = 1;      // 丢队列里最新的一条（默认）
 public static final int OVERFLOW_DROP_FIRST = 2;     // 丢最旧的一条
@@ -173,9 +165,7 @@ formatter 有四种，默认只显式给 `ConsoleHandler` 配了 `OneLineFormatt
 | `checkExists` | `false` | 不检查文件是否被外部移走 |
 | `maxDays` | `-1` | 不自动删除旧文件 |
 
-写入路径只有三步，`log(CharArrayWriter)` 把它们串起来：
-
-```java
+写入路径只有三步，`log(CharArrayWriter)` 把它们串起来：```java
         rotate();
         ...
         synchronized (this) {
@@ -188,17 +178,11 @@ formatter 有四种，默认只显式给 `ConsoleHandler` 配了 `OneLineFormatt
         }
 ```
 
-`writer` 是 `new BufferedWriter(..., 128000)`，所以 `buffered=true` 时**每行都只是进了 128 KB 的缓冲区**，只有写满、轮转或关闭时才真正落盘。这解释了两个常见困惑：`tail -f` 看不到实时访问日志，以及进程被 `kill -9` 时最后一段日志消失。要逐行可见就配 `buffered="false"`，代价是每行一次 `flush`。
-
-`rotate()` 每次写都调一次，判据是「当前日期格式化出来的 `dateStamp` 与上次不同」，没有独立定时任务——所以跨天后的第一行请求会触发切文件，而不是零点整。
-
-`checkExists` 那条默认关闭的分支是配合外部 logrotate 的：如果别的进程把文件 `mv` 走，Tomcat 的 `FileOutputStream` 仍指向旧 inode，磁盘空间不会释放，`df` 一直涨而 `ls` 看不到大文件。要么开 `checkExists="true"`，要么让 logrotate 用 `copytruncate`。
+`writer` 是 `new BufferedWriter(..., 128000)`，所以 `buffered=true` 时**每行都只是进了 128 KB 的缓冲区**，只有写满、轮转或关闭时才真正落盘。这解释了两个常见困惑：`tail -f` 看不到实时访问日志，以及进程被 `kill -9` 时最后一段日志消失。要逐行可见就配 `buffered="false"`，代价是每行一次 `flush`。`rotate()` 每次写都调一次，判据是「当前日期格式化出来的 `dateStamp` 与上次不同」，没有独立定时任务——所以跨天后的第一行请求会触发切文件，而不是零点整。`checkExists` 那条默认关闭的分支是配合外部 logrotate 的：如果别的进程把文件 `mv` 走，Tomcat 的 `FileOutputStream` 仍指向旧 inode，磁盘空间不会释放，`df` 一直涨而 `ls` 看不到大文件。要么开 `checkExists="true"`，要么让 logrotate 用 `copytruncate`。
 
 ### condition is an attribute name
 
-`condition` / `conditionUnless` / `conditionIf` 这三个属性容易被当成表达式（很多人记得它是 JSP EL），实际取的是**请求属性的名字**：
-
-```java
+`condition` / `conditionUnless` / `conditionIf` 这三个属性容易被当成表达式（很多人记得它是 JSP EL），实际取的是**请求属性的名字**：```java
  * Conditional logging is also supported. This can be done with the <code>conditionUnless</code> and
  * <code>conditionIf</code> properties. If the value returned from ServletRequest.getAttribute(conditionUnless) yields a
  * non-null value, the logging will be skipped. If the value returned from ServletRequest.getAttribute(conditionIf)

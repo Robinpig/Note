@@ -17,9 +17,7 @@ Tomcat 的「内存管理」不是单一主题，而是三层各自独立的机�
 
 Tomcat 自带一个极简对象池 `org.apache.tomcat.util.collections.SynchronizedStack`。它用**普通 `int` 索引 + `synchronized` 方法**维护一个 `Object[]` 栈，目标是「尽量不产生垃圾」而不是「无锁」。栈顶索引不是 `AtomicInteger`，`push`/`pop`/`clear`/`setLimit` 全部是同步方法；它靠「对象池只在回收路径上被零散访问」这一前提换取实现简单，而**不是**靠 CAS。
 
-类注释直接点明了设计边界：
-
-```java
+类注释直接点明了设计边界：```java
 /**
  * This is intended as a (mostly) GC-free alternative to {@link java.util.Stack} when the requirement is to create a
  * pool of re-usable objects with no requirement to shrink the pool. The aim is to provide the bare minimum of required
@@ -28,9 +26,7 @@ Tomcat 自带一个极简对象池 `org.apache.tomcat.util.collections.Synchroni
 public class SynchronizedStack<T> {
 ```
 
-字段语义：
-
-```java
+字段语义：```java
     public static final int DEFAULT_SIZE = 128;
     private static final int DEFAULT_LIMIT = -1;
 
@@ -40,9 +36,7 @@ public class SynchronizedStack<T> {
     private Object[] stack;
 ```
 
-`push`/`pop` 的全部逻辑——注意 `push` 会返回 `false`，且只有 `expand()` 会产生垃圾（丢弃旧数组）：
-
-```java
+`push`/`pop` 的全部逻辑——注意 `push` 会返回 `false`，且只有 `expand()` 会产生垃圾（丢弃旧数组）：```java
     public synchronized boolean push(T obj) {
         index++;
         if (index == size) {
@@ -90,9 +84,7 @@ public class SynchronizedStack<T> {
 
 ## Processor pool: RecycledProcessors
 
-Protocol 层用 `SynchronizedStack` 池化 Processor（`AbstractProtocol` 的默认 `processorCache = 200`）。但真正的池不是裸 `SynchronizedStack`，而是它的子类 `RecycledProcessors`——多了一个 `AtomicInteger size` 计数，用来在**子类层面**执行 `processorCache` 上限，而不是依赖父类的 `limit`：
-
-```java
+Protocol 层用 `SynchronizedStack` 池化 Processor（`AbstractProtocol` 的默认 `processorCache = 200`）。但真正的池不是裸 `SynchronizedStack`，而是它的子类 `RecycledProcessors`——多了一个 `AtomicInteger size` 计数，用来在**子类层面**执行 `processorCache` 上限，而不是依赖父类的 `limit`：```java
     protected static class RecycledProcessors extends SynchronizedStack<Processor> {
 
         private final transient ConnectionHandler<?> handler;
@@ -135,9 +127,7 @@ Protocol 层用 `SynchronizedStack` 池化 Processor（`AbstractProtocol` 的默
 - `SynchronizedStack.limit` 一旦设了就只能通过 `setLimit` 改，且**只影响 `push` 的边界判断**；`RecycledProcessors` 把「池满」与「从池里注销 Processor 注册信息」绑在一起（`handler.unregister`），这是父类不知道的协议语义。
 - 注释 `Size may exceed cache size a bit` 说明计数是宽松的——并发下 `size.get()` 与 `super.push` 之间有窗口，允许略微超过上限，换取不加锁。`size` 是「大致不超」而非「精确等于」。
 
-归还路径在 `ConnectionHandler.release()`。Processor 用完后先 `recycle()` 清空请求上下文，再决定去向：**升级过的 Processor 绝不回池**（WebSocket 走 `UpgradeProcessorInternal`，它的生命周期由 handler 管），只有 AJP / HTTP 的普通 Processor 才 push 回池：
-
-```java
+归还路径在 `ConnectionHandler.release()`。Processor 用完后先 `recycle()` 清空请求上下文，再决定去向：**升级过的 Processor 绝不回池**（WebSocket 走 `UpgradeProcessorInternal`，它的生命周期由 handler 管），只有 AJP / HTTP 的普通 Processor 才 push 回池：```java
         private void release(Processor processor) {
             if (processor != null) {
                 processor.recycle();
@@ -154,9 +144,7 @@ Protocol 层用 `SynchronizedStack` 池化 Processor（`AbstractProtocol` 的默
 
 ## Socket-level pools in NioEndpoint
 
-`NioEndpoint` 在 `startInternal()` 里一次性建三个栈，对应三种高频对象：
-
-```java
+`NioEndpoint` 在 `startInternal()` 里一次性建三个栈，对应三种高频对象：```java
             if (socketProperties.getProcessorCache() != 0) {
                 processorCache =
                         new SynchronizedStack<>(SynchronizedStack.DEFAULT_SIZE, socketProperties.getProcessorCache());
@@ -179,9 +167,7 @@ Protocol 层用 `SynchronizedStack` 池化 Processor（`AbstractProtocol` 的默
 | `nioChannels` | `NioChannel` | `socket.bufferPool` | 复用**连同读写缓冲区一起**的 channel |
 
 > [!WARNING]
-> 旧稿写「Tomcat 8.5+ 移除全局池，改为 per-socket 局部复用 + 严格 `recycle()`」。这个说法在 11 里已不准确：11 并没有彻底去掉池，而是把池的粒度从「全局 `NioBufferPool`」下移到**每个 Endpoint**——`nioChannels` 就是 Endpoint 级的 `SynchronizedStack`，池化的是 `NioChannel`。真正复用的不是裸 `ByteBuffer`，而是持有缓冲区的 `SocketBufferHandler`：
-
-```java
+> 旧稿写「Tomcat 8.5+ 移除全局池，改为 per-socket 局部复用 + 严格 `recycle()`」。这个说法在 11 里已不准确：11 并没有彻底去掉池，而是把池的粒度从「全局 `NioBufferPool`」下移到**每个 Endpoint**——`nioChannels` 就是 Endpoint 级的 `SynchronizedStack`，池化的是 `NioChannel`。真正复用的不是裸 `ByteBuffer`，而是持有缓冲区的 `SocketBufferHandler`：```java
 public class SocketBufferHandler {
     private volatile boolean readBufferConfiguredForWrite = true;
     private volatile ByteBuffer readBuffer;
@@ -228,11 +214,7 @@ public class SocketBufferHandler {
 
 ### JRE singletons: JreMemoryLeakPreventionListener
 
-第一类泄漏来自 JRE 自身：某些单例在**第一次被调用时**会把当时的「线程上下文类加载器（TCCL）」记下来。如果这一刻 TCCL 恰好是某个 webapp 的 `WebappClassLoader`，单例就会永久引用它。解法是**在 Tomcat 启动时、用系统类加载器作为 TCCL，抢先把这些单例初始化掉**——这样以后 webapp 再调用时，单例已经存在，不会再记录新的 classloader。
-
-`lifecycleEvent` 的核心就是这个「切换 TCCL → 预初始化 → 恢复」的三段式：
-
-```java
+第一类泄漏来自 JRE 自身：某些单例在**第一次被调用时**会把当时的「线程上下文类加载器（TCCL）」记下来。如果这一刻 TCCL 恰好是某个 webapp 的 `WebappClassLoader`，单例就会永久引用它。解法是**在 Tomcat 启动时、用系统类加载器作为 TCCL，抢先把这些单例初始化掉**——这样以后 webapp 再调用时，单例已经存在，不会再记录新的 classloader。`lifecycleEvent` 的核心就是这个「切换 TCCL → 预初始化 → 恢复」的三段式：```java
     @Override
     public void lifecycleEvent(LifecycleEvent event) {
         // Initialise these classes when Tomcat starts
@@ -295,9 +277,7 @@ public class SocketBufferHandler {
 
 第二类泄漏来自线程池：一个长期存活的 worker 线程，如果它的 `ThreadLocal` 里存了 webapp 的对象（典型如 JSP 的 tag、表达式缓存），那么即使应用停止，线程还在 → `ThreadLocal` 引用还在 → `WebappClassLoader` 被钉住。这类泄漏没法靠「提前初始化」解决，只能**在应用停止后把线程换掉**。
 
-这个监听器的工作是把「Context 正在停止」这个事件翻译成对线程池的通知：
-
-```java
+这个监听器的工作是把「Context 正在停止」这个事件翻译成对线程池的通知：```java
     @Override
     public void lifecycleEvent(LifecycleEvent event) {
         try {
@@ -319,9 +299,7 @@ public class SocketBufferHandler {
     }
 ```
 
-`stopIdleThreads()` 并不直接操作线程，而是遍历 Service 下所有 Connector，取出它们的 Executor，调用 `contextStopping()`——**具体怎么换线程是线程池自己的事**：
-
-```java
+`stopIdleThreads()` 并不直接操作线程，而是遍历 Service 下所有 Connector，取出它们的 Executor，调用 `contextStopping()`——**具体怎么换线程是线程池自己的事**：```java
     private void stopIdleThreads(Context context) {
         if (serverStopping) {
             return;
@@ -355,9 +333,7 @@ public class SocketBufferHandler {
     }
 ```
 
-两个提前返回的分支值得注意：`serverStopping` 时整个 Server 都在关闭、线程池马上销毁，没必要逐个换线程；`renewThreadsWhenStoppingContext` 默认是开的，关掉它等于主动放弃这层防护。
-
-`contextStopping()` 之后的完整链条——打时间戳、任务结束时 `TaskThread.creationTime` 比较、抛 `StopPooledThreadException`、`processWorkerExit` 补 worker、`threadRenewalDelay` 把退休铺开——见 [threads](/docs/CS/Framework/Tomcat/threads.md) 的 Thread renewal 一节。监听器只是这条链的**触发器**。
+两个提前返回的分支值得注意：`serverStopping` 时整个 Server 都在关闭、线程池马上销毁，没必要逐个换线程；`renewThreadsWhenStoppingContext` 默认是开的，关掉它等于主动放弃这层防护。`contextStopping()` 之后的完整链条——打时间戳、任务结束时 `TaskThread.creationTime` 比较、抛 `StopPooledThreadException`、`processWorkerExit` 补 worker、`threadRenewalDelay` 把退休铺开——见 [threads](/docs/CS/Framework/Tomcat/threads.md) 的 Thread renewal 一节。监听器只是这条链的**触发器**。
 
 ### Webapp classloader binding: why background work binds TCCL
 
@@ -365,11 +341,7 @@ public class SocketBufferHandler {
 
 ## Background cleanup: ContainerBackgroundProcessor
 
-`ContainerBase` 用一个周期性任务驱动整个容器树的惰性清理：session 过期、资源 reload、JAR 扫描、缓存清理都挂在 `backgroundProcess()` 上。
-
-`threadStart()` 通过 `UtilityExecutor` 调度 `ContainerBackgroundProcessor`，间隔由 `backgroundProcessorDelay` 控制（秒）：
-
-```java
+`ContainerBase` 用一个周期性任务驱动整个容器树的惰性清理：session 过期、资源 reload、JAR 扫描、缓存清理都挂在 `backgroundProcess()` 上。`threadStart()` 通过 `UtilityExecutor` 调度 `ContainerBackgroundProcessor`，间隔由 `backgroundProcessorDelay` 控制（秒）：```java
     protected void threadStart() {
         if (backgroundProcessorDelay > 0
                 && (getState().isAvailable() || LifecycleState.STARTING_PREP.equals(getState()))
@@ -389,9 +361,7 @@ public class SocketBufferHandler {
     }
 ```
 
-11 里新增了 `ContainerBackgroundProcessorMonitor`：容器可用时它会再触发一次 `threadStart()`，保证后台处理器不会因容器状态变化而漏启动。
-
-```java
+11 里新增了 `ContainerBackgroundProcessorMonitor`：容器可用时它会再触发一次 `threadStart()`，保证后台处理器不会因容器状态变化而漏启动。```java
     protected class ContainerBackgroundProcessorMonitor implements Runnable {
 
         @Override
@@ -403,9 +373,7 @@ public class SocketBufferHandler {
     }
 ```
 
-`processChildren()` 递归遍历子树，遇到 Context 就绑定 webapp classloader，保证 `backgroundProcess()` 里的类加载落在正确的 classloader 上，`finally` 里恢复：
-
-```java
+`processChildren()` 递归遍历子树，遇到 Context 就绑定 webapp classloader，保证 `backgroundProcess()` 里的类加载落在正确的 classloader 上，`finally` 里恢复：```java
         protected void processChildren(Container container) {
             ClassLoader originalClassLoader = null;
 
@@ -442,9 +410,7 @@ public class SocketBufferHandler {
 > [!WARNING]
 > 这里的 `bind(null)` / `unbind(originalClassLoader)` 是 **11 的单参签名**。旧稿写的是 `bind(false, null)` / `unbind(false, originalClassLoader)`（9.0/10.1 的双参版本），在 11 里已不存在。差别在于新版本把「是否同时绑定 JNDI 命名上下文」的决定收敛到了 `bind` 内部，调用方不再传这个布尔值。
 
-各层 `backgroundProcess()` 的职责——`StandardContext` 会先处理 Loader / Manager / Resources / InstanceManager，再调 `super.backgroundProcess()`（后者处理 Cluster、Realm、Valve 链并触发 `PERIODIC_EVENT`）：
-
-```java
+各层 `backgroundProcess()` 的职责——`StandardContext` 会先处理 Loader / Manager / Resources / InstanceManager，再调 `super.backgroundProcess()`（后者处理 Cluster、Realm、Valve 链并触发 `PERIODIC_EVENT`）：```java
     @Override
     public void backgroundProcess() {
 

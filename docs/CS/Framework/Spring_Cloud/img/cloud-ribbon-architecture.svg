@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="25" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Netflix Ribbon · 命名客户端与负载均衡链（归档参考）</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Netflix Ribbon · 命名客户端与负载均衡链（归档参考）</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">LoadBalancerInterceptor 拦截 @LoadBalanced 请求 → 取命名客户端子上下文 → IRule 选 Server → 重写 URI 发请求</text>
+  <rect x="28" y="66" width="884" height="110" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 调用入口：@LoadBalanced 拦截</text>
+  <rect x="42" y="98" width="240" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="98" width="240" height="62" rx="9.5"/></clipPath>
+  <rect x="42.8" y="98" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="162.0" y="122.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RestTemplate</text>
+<text x="162.0" y="137.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">URL 里写服务名 http://user/api</text>
+  <rect x="322" y="98" width="240" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="322" y="98" width="240" height="62" rx="9.5"/></clipPath>
+  <rect x="322.8" y="98" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="442.0" y="122.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LoadBalancerInterceptor</text>
+<text x="442.0" y="137.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">截获 Host 作为 serviceId</text>
+  <rect x="602" y="98" width="290" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="602" y="98" width="290" height="62" rx="9.5"/></clipPath>
+  <rect x="602.8" y="98" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="747.0" y="122.5" font-size="8.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RibbonLoadBalancerClient</text>
+<text x="747.0" y="137.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">execute(serviceId, request)</text>
+  <line x1="282" y1="129" x2="318" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="562" y1="129" x2="598" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="28" y="196" width="884" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="212" font-size="10.5" fill="#8A5A00" font-weight="600">② 命名客户端子上下文（首次请求懒加载）</text>
+  <rect x="42" y="228" width="200" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="42" y="228" width="200" height="80" rx="9.5"/></clipPath>
+  <rect x="42.8" y="228" width="3.6" height="80" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="142.0" y="261.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">IClientConfig</text>
+<text x="142.0" y="276.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">超时 / 重试 / GZip
+默认 connect=1000ms</text>
+  <rect x="270" y="228" width="200" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="270" y="228" width="200" height="80" rx="9.5"/></clipPath>
+  <rect x="270.8" y="228" width="3.6" height="80" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="370.0" y="261.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ILoadBalancer</text>
+<text x="370.0" y="276.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">ZoneAwareLoadBalancer
+chooseServer()</text>
+  <rect x="498" y="228" width="200" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="498" y="228" width="200" height="80" rx="9.5"/></clipPath>
+  <rect x="498.8" y="228" width="3.6" height="80" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="598.0" y="261.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">IRule</text>
+<text x="598.0" y="276.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 ZoneAvoidanceRule
+按 zone 过滤再轮询</text>
+  <rect x="726" y="228" width="166" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="726" y="228" width="166" height="80" rx="9.5"/></clipPath>
+  <rect x="726.8" y="228" width="3.6" height="80" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="809.0" y="261.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">IPing</text>
+<text x="809.0" y="276.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 DummyPing
+认为实例始终存活</text>
+  <line x1="242" y1="268" x2="266" y2="268" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="470" y1="268" x2="494" y2="268" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="698" y1="268" x2="722" y2="268" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="28" y="400" width="884" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="416" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 服务列表刷新与结果统计</text>
+  <rect x="42" y="432" width="260" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="42" y="432" width="260" height="62" rx="9.5"/></clipPath>
+  <rect x="42.8" y="432" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="172.0" y="456.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerListUpdater</text>
+<text x="172.0" y="471.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Polling 默认每 30s 拉一次</text>
+  <rect x="342" y="432" width="260" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="342" y="432" width="260" height="62" rx="9.5"/></clipPath>
+  <rect x="342.8" y="432" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="472.0" y="456.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerList / Filter</text>
+<text x="472.0" y="471.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">从注册中心拉取 → zone 过滤</text>
+  <rect x="642" y="432" width="250" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="642" y="432" width="250" height="62" rx="9.5"/></clipPath>
+  <rect x="642.8" y="432" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="767.0" y="456.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RibbonStatsRecorder</text>
+<text x="767.0" y="471.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">记录每次调用结果与延迟</text>
+  <line x1="302" y1="463" x2="338" y2="463" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="602" y1="463" x2="638" y2="463" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="767" y1="432" x2="671" y2="268" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="700" y="410" font-size="6.3" fill="#3451B2">刷新后的实例列表供 chooseServer 使用</text>
+<rect x="32" y="540" width="876" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="562" font-size="10.5" fill="#495057">读法：Ribbon 的负载均衡发生在客户端——拦截器把逻辑服务名换成某个具体 Server，再发真实 HTTP 请求；IRule 决定“选谁”，ServerListUpdater 决定“候选池多久更新”。</text>
+<text x="48" y="579" font-size="10.5" fill="#495057">归档：Ribbon 停更于 2021-11，集成自 2020.0 移除；替代是 Spring Cloud LoadBalancer。</text>
+<text x="48" y="596" font-size="10.5" fill="#495057">对照：ServiceInstanceListSupplier + ReactorLoadBalancer，见 LoadBalancer 页。</text>
+</svg>

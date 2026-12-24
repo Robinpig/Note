@@ -15,11 +15,9 @@ Tomcat 的容器级认证授权由三层拼成：部署期把 `web.xml` 与注�
 
 ## Parsing security constraints
 
-解析入口在 `ContextConfig`，它监听 Context 的生命周期事件（`CAT/startup/ContextConfig.java`），`CONFIGURE_START_EVENT` 触发 `configureStart()`，顺序是：先 `webConfig()`把 globalWebXml、conf/web.xml、`WEB-INF/web.xml`、碎片与注解解析成同一个 `WebXml` 对象，再由 `configureContext(WebXml)`写进 `Context`。
+解析入口在 `ContextConfig`，它监听 Context 的生命周期事件（`CAT/startup/ContextConfig.java`），`CONFIGURE_START_EVENT` 触发 `configureStart()`，顺序是：先 `webConfig()` 把 globalWebXml、conf/web.xml、`WEB-INF/web.xml`、碎片与注解解析成同一个 `WebXml` 对象，再由 `configureContext(WebXml)` 写进 `Context`。
 
-安全模型类在 11 里位于 `org.apache.tomcat.util.descriptor.web` 包（`CAT/startup/ContextConfig.java` 的 import 可证），`SecurityConstraint` / `SecurityCollection` / `SecurityRole` / `SecurityRoleRef` / `LoginConfig` 都是这一族，不再从 `org.apache.catalina.deploy` 取。
-
-```java
+安全模型类在 11 里位于 `org.apache.tomcat.util.descriptor.web` 包（`CAT/startup/ContextConfig.java` 的 import 可证），`SecurityConstraint` / `SecurityCollection` / `SecurityRole` / `SecurityRoleRef` / `LoginConfig` 都是这一族，不再从 `org.apache.catalina.deploy` 取。```java
 boolean allAuthenticatedUsersIsAppRole =
         webxml.getSecurityRoles().contains(SecurityConstraint.ROLE_ALL_AUTHENTICATED_USERS);
 for (SecurityConstraint constraint : webxml.getSecurityConstraints()) {
@@ -53,9 +51,7 @@ for (SecurityConstraint constraint : webxml.getSecurityConstraints()) {
 
 `CAT/Realm.java` 把职责切成两组：认证 `authenticate(...)` 六个重载（ 用户名、 用户名加口令、 Digest、 GSSContext、 GSSName、 X509 证书链）与授权 `findSecurityConstraints()`、`hasResourcePermission()`、`hasUserDataPermission()`，再加口令散列入口 `getCredentialHandler()`。
 
-Authenticator 只负责「按 auth-method 把客户端凭据取出来」，取出来之后调哪个 `authenticate` 重载由凭据形态决定；反过来 `RealmBase` 完全不懂 HTTP 握手。这条边界是排查「为什么 401 变 403」的前提。
-
-`RealmBase.findSecurityConstraints()`（`CAT/realm/RealmBase.java`）按四轮匹配挑出适用约束，先命中先返回：
+Authenticator 只负责「按 auth-method 把客户端凭据取出来」，取出来之后调哪个 `authenticate` 重载由凭据形态决定；反过来 `RealmBase` 完全不懂 HTTP 握手。这条边界是排查「为什么 401 变 403」的前提。`RealmBase.findSecurityConstraints()`（`CAT/realm/RealmBase.java`）按四轮匹配挑出适用约束，先命中先返回：
 
 | 轮次 | 模式形态 | 要点 |
 | :--- | :--- | :--- |
@@ -94,9 +90,7 @@ Realm 的选取是就近原则：`CAT/core/ContainerBase.java` 的 `getRealm()` 
 
 ### CombinedRealm asks in order
 
-`CombinedRealm` 的语义很朴素：`addRealm()` 只是往 `List` 里加，认证时按配置顺序逐个问，**第一个返回非 null 的 principal 胜出**：
-
-```java
+`CombinedRealm` 的语义很朴素：`addRealm()` 只是往 `List` 里加，认证时按配置顺序逐个问，**第一个返回非 null 的 principal 胜出**：```java
 // java/org/apache/catalina/realm/CombinedRealm.java
 for (Realm realm : realms) {
     principal = realm.authenticate(username, credentials);
@@ -118,9 +112,7 @@ for (Realm realm : realms) {
 
 `LockOutRealm` 继承 `CombinedRealm`，做的事只有一件：把六个 `authenticate(...)` 重载全部套上 `filterLockedAccounts()`——先查失败记录，锁住就直接返回 `null`，不往下问。
 
-判断条件在源码里是连在一起的两个 AND：
-
-```java
+判断条件在源码里是连在一起的两个 AND：```java
 // java/org/apache/catalina/realm/LockOutRealm.java
 return lockRecord.getFailures() >= failureCount &&
         (System.currentTimeMillis() - lockRecord.getLastFailureTime()) / 1000 < lockOutTime;
@@ -137,9 +129,7 @@ return lockRecord.getFailures() >= failureCount &&
 
 ## AuthenticatorBase.invoke chain
 
-一条请求进入 `AuthenticatorBase.invoke()` 之后按固定顺序过下面几步，任何一步 `return` 都不会再回到链上：
-
-```java
+一条请求进入 `AuthenticatorBase.invoke()` 之后按固定顺序过下面几步，任何一步 `return` 都不会再回到链上：```java
 // Have we got a cached authenticated Principal to record?
 if (cache) {
     Principal principal = request.getUserPrincipal();
@@ -153,16 +143,14 @@ if (cache) {
 `CAT/authenticator/AuthenticatorBase.java` 里，SSO Valve 或上游组件已经放过 Principal 时，这里直接复用会话里缓存的 Principal 与 authType。
 
 1. `isContinuationRequired(request)`：FORM 用它把「提交 `j_security_check`」和「登录后重定向回原请求」两类续传请求拉进认证流程（`CAT/authenticator/FormAuthenticator.java`）。
-2. `realm.findSecurityConstraints(request, context)`取约束。
+2. `realm.findSecurityConstraints(request, context)` 取约束。
 3. `getJaspicContextState()`：只要 Context 配了 JASPIC，`authRequired` 无条件为真，即使没有任何安全约束。
 4. 无约束且未开 `preemptiveAuthentication` 且不需要认证 → 直接 `getNext().invoke()` 放行。
 5. `disableCaching()` 给受约束资源加 `Cache-Control: private`（`securePagesWithPragma` 默认已是 false，不再发 `Pragma: No-cache`）。
 6. `checkUserDataConstraints()`→ `RealmBase.hasUserDataPermission()`（`CAT/realm/RealmBase.java`）执行 `transport-guarantee`：非 secure 请求先问 `redirectPort`，`<=0` 直接 403，否则按 `transportGuaranteeRedirectStatus` 重定向，默认 302。
 7. 扫一遍约束算出 `hasAuthConstraint`：只有 `auth-constraint` 存在且列了角色（或 `allRoles` / `authenticatedUsers`）才算需要身份。
 
-这段扫描的语义比描述更严：它**要求所有命中的约束都需要身份**，只要有任意一条不需要，就把 `hasAuthConstraint` 否掉：
-
-```java
+这段扫描的语义比描述更严：它**要求所有命中的约束都需要身份**，只要有任意一条不需要，就把 `hasAuthConstraint` 否掉：```java
 // authenticator/AuthenticatorBase.java
 boolean hasAuthConstraint = false;
 if (constraints != null) {
@@ -189,7 +177,7 @@ if (!authRequired && hasAuthConstraint) {
 所以「同一个 URL 既有需要角色的约束、又有一条不带 `auth-constraint` 的约束」时，认证**不会**触发，`hasAuthConstraint` 直接是 false——这和很多人「加了约束就会要求登录」的直觉相反。
 8. `allowCorsPreflightBypass(request)`：`allowCorsPreflight` 取 `NEVER`/`FILTER`/`ALWAYS`（默认 `NEVER`），OPTIONS 预检可在认证前放行。
 9. `authRequired` 为真时走 `doAuthenticateExtended()`，基类只是包一层 `doAuthenticate()`；返回值三态见 `AuthenticationResult`，`PASSED_CONSTRAINTS_NEED_REFRESH` 会重算约束、重做缓存禁用与用户数据约束检查。
-10. 有约束则 `realm.hasResourcePermission(...)`做角色判定。
+10. 有约束则 `realm.hasResourcePermission(...)` 做角色判定。
 11. 全部通过后放行，并在 JASPIC 生效时调用 `secureResponseJaspic()`。
 
 <div style="text-align: center;">
@@ -226,7 +214,7 @@ if (!authRequired && hasAuthConstraint) {
 
 `CAT/authenticator/AuthenticatorBase.java` 定义 `AUTH_HEADER_NAME = "WWW-Authenticate"`，四个产生挑战的实现各有取舍。
 
-BASIC 直接解析 `Authorization` 头（`CAT/authenticator/BasicAuthenticator.java`），解析器是内部类 `BasicCredentials`，失败即造 `Basic realm="...", charset=UTF-8`（字符集由 `setCharset` 控制 ）。凭据在链路上是 base64，因此 `sendAuthInfoResponseHeaders`向后转发时要格外小心。
+BASIC 直接解析 `Authorization` 头（`CAT/authenticator/BasicAuthenticator.java`），解析器是内部类 `BasicCredentials`，失败即造 `Basic realm="...", charset=UTF-8`（字符集由 `setCharset` 控制 ）。凭据在链路上是 base64，因此 `sendAuthInfoResponseHeaders` 向后转发时要格外小心。
 
 FORM 是唯一会改写请求语义的实现，`doAuthenticate()` 直接抛 `UnsupportedOperationException`（`CAT/authenticator/FormAuthenticator.java`），全部逻辑在 `doAuthenticateExtended()`：
 
@@ -235,7 +223,7 @@ FORM 是唯一会改写请求语义的实现，`doAuthenticate()` 直接抛 `Uns
 - 口令错 → `forwardToErrorPage()`，**不发 401**。
 - 成功 → `register()` 后 303（HTTP/1.1）或 302 重定向回原 URI。
 
-还原阶段 `restoreRequest()`把方法、头、cookie、请求体整体回填，若 HTTP method 被换掉则返回 `PASSED_CONSTRAINTS_NEED_REFRESH`——因为 GET 与 POST 可能落在不同约束上。`changeSessionIdOnAuthentication`（`AuthenticatorBase.java`，默认 true）与 `Constants.SESSION_ID_NOTE` 的组合用于阻断会话固定：登录时比对预期会话 ID，不符就作废（`FormAuthenticator.java`）。`cache=false` 时用户名口令被写进会话 note 以便逐请求再认证，这是一份真实的明文口令驻留。
+还原阶段 `restoreRequest()` 把方法、头、cookie、请求体整体回填，若 HTTP method 被换掉则返回 `PASSED_CONSTRAINTS_NEED_REFRESH`——因为 GET 与 POST 可能落在不同约束上。`changeSessionIdOnAuthentication`（`AuthenticatorBase.java`，默认 true）与 `Constants.SESSION_ID_NOTE` 的组合用于阻断会话固定：登录时比对预期会话 ID，不符就作废（`FormAuthenticator.java`）。`cache=false` 时用户名口令被写进会话 note 以便逐请求再认证，这是一份真实的明文口令驻留。
 
 DIGEST 的 11 版有几点与旧资料不同：挑战算法列表默认 `[SHA-256, MD5]`，会为每个算法各发一条 `WWW-Authenticate`（`CAT/authenticator/DigestAuthenticator.java`），`userhash` 明确不支持；nonce 用 `SHA-256(clientIP:timestamp:key)` 生成；`nonceValidity` 默认 5 分钟、nonce 缓存 1000 条 FIFO、`nc` 窗口 100、`validateUri` 默认开；构造器里 `setCache(false)`——服务端不缓存 DIGEST 认证结果，因为它拿不到明文口令。`checkForCachedAuthentication(request, response, false)` 也拒绝用 SSO 缓存的口令重放。安全性判断留给读者：Digest 的 H(A1) 等价于口令替代品，服务端一旦按 `{MD5}` 之类存 H(a1:realm:a2)，拿到库就等于拿到口令。
 
@@ -243,15 +231,13 @@ CLIENT-CERT 见下一节。SPNEGO 走 `GSSContext.acceptSecContext`（`CAT/authe
 
 ## SingleSignOn mechanism and placement
 
-`CAT/authenticator/SingleSignOn.java` 的 `cache` 是 `ConcurrentHashMap<String,SingleSignOnEntry>`，键就是 cookie 值；cookie 名 `JSESSIONIDSSO`（`CAT/authenticator/Constants.java`），path 固定 `/`，`secure`/`httpOnly`/`Partitioned` 跟随会话 cookie 规则（`AuthenticatorBase.java`）。
-
-`invoke()`（`SingleSignOn.java`）只做两件事：请求已有 Principal 就直接放行；否则拿 cookie 查 `SingleSignOnEntry`，命中则写 `REQ_SSOID_NOTE`，并且在 `requireReauthentication` 为 false 时直接把缓存的 Principal 与 authType 挂到请求上；查不到就下发一个 `Max-Age=0` 的删除 cookie。
+`CAT/authenticator/SingleSignOn.java` 的 `cache` 是 `ConcurrentHashMap<String,SingleSignOnEntry>`，键就是 cookie 值；cookie 名 `JSESSIONIDSSO`（`CAT/authenticator/Constants.java`），path 固定 `/`，`secure`/`httpOnly`/`Partitioned` 跟随会话 cookie 规则（`AuthenticatorBase.java`）。`invoke()`（`SingleSignOn.java`）只做两件事：请求已有 Principal 就直接放行；否则拿 cookie 查 `SingleSignOnEntry`，命中则写 `REQ_SSOID_NOTE`，并且在 `requireReauthentication` 为 false 时直接把缓存的 Principal 与 authType 挂到请求上；查不到就下发一个 `Max-Age=0` 的删除 cookie。
 
 条目本身记录 Principal、authType、用户名、口令，以及一组 `SingleSignOnSessionKey`（`CAT/authenticator/SingleSignOnEntry.java`、`SingleSignOnSessionKey.java` 的 `sessionId` + `contextName` + `hostName`）。`addSession()` 首次绑定时给会话挂 `SingleSignOnListener`（`SingleSignOnEntry.java`），会话销毁即回调 `sessionDestroyed()`（`SingleSignOn.java`）；`deregister()` 则遍历所有 key 调 `expire()`，`expire()` 沿 `engine.findChild(hostName)` → `host.findChild(contextName)` → `manager.findSession(sessionId)` → `session.expire()` 逐级找回来。这条链解释了为什么 key 里要存 host 与 context 名：**SSO 表是跨 Context 的，注销必须能定位到任意 Context 的会话**。
 
 放置位置决定作用域。`AuthenticatorBase.startInternal()` 从自己的父容器开始逐级向上找 `SingleSignOn` Valve（`CAT/authenticator/AuthenticatorBase.java`），Context 级 pipeline 只有本 Context 的 Authenticator 能看到，因此要跨 Context 共享必须把 `<Valve className="org.apache.catalina.valves.SingleSignOn" />` 挂在 `<Host>` 或 `<Engine>` 上；实践上 Engine 是唯一能覆盖同 Host 全部 Context 又只装一份的位置。
 
-再认证语义在 11 变复杂了。`requireReauthentication`（`SingleSignOn.java`）为 true 时 SSO 不代填 Principal，`AuthenticatorBase.checkForCachedAuthentication()`按 `ssoReauthenticationMode`（`DEFAULT`/`PRINCIPAL`/`PASSWORD`/`FULL`）决定用缓存 Principal 还是用缓存用户名口令去 `sso.reauthenticate()`。类注释列出了五种 auth-method 的回退方式，并点明 CLIENT-CERT 与 SPNEGO 场景下只缓存 Principal 不够用（`SingleSignOn.java`）。
+再认证语义在 11 变复杂了。`requireReauthentication`（`SingleSignOn.java`）为 true 时 SSO 不代填 Principal，`AuthenticatorBase.checkForCachedAuthentication()` 按 `ssoReauthenticationMode`（`DEFAULT`/`PRINCIPAL`/`PASSWORD`/`FULL`）决定用缓存 Principal 还是用缓存用户名口令去 `sso.reauthenticate()`。类注释列出了五种 auth-method 的回退方式，并点明 CLIENT-CERT 与 SPNEGO 场景下只缓存 Principal 不够用（`SingleSignOn.java`）。
 
 跨节点的 SSO 表共享由集群模块的 `ClusterSingleSignOn` 承担（把注册/注销动作变成 tribes 消息广播），机制与放置约束见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)。
 
@@ -272,9 +258,7 @@ Realm 未显式配置 handler 时，`startInternal()` 兜底 `new MessageDigestC
 
 ## User database: the built-in account store
 
-`conf/tomcat-users.xml` 是 Tomcat 自带的账号库，它的装配是两个 XML 元素配一次 JNDI 查找：
-
-```xml
+`conf/tomcat-users.xml` 是 Tomcat 自带的账号库，它的装配是两个 XML 元素配一次 JNDI 查找：```xml
 <Resource name="UserDatabase" auth="Container"
           type="org.apache.catalina.UserDatabase"
           description="User database that can be updated and saved"
@@ -293,35 +277,23 @@ Realm 未显式配置 handler 时，`startInternal()` 兜底 `new MessageDigestC
 
 ### Lookup timing
 
-`UserDatabaseRealm.getUserDatabase()`（`CAT/realm/UserDatabaseRealm.java`）不是简单地 `lookup(resourceName)`，而是先 `context.lookup("comp/env")` 拿到 Context 私有命名上下文再查。源码里那句注释解释了为什么不放在 `startInternal()` 早段：**本地 JNDI 上下文那时还没初始化**。所以首次真正取库发生在 `startInternal()` 的最后（只是为了校验存在性），之后每次认证都重新 `lookup`——JNDI 缓存让这个动作很便宜，但也意味着换库时要重建 Realm。
-
-`global` 属性决定查的是全局 JNDI 还是 `comp/env`；`resourceName` 默认就是 `"UserDatabase"`，改名字要同时改 `<Resource name>` 与 Realm 的 `resourceName`。
+`UserDatabaseRealm.getUserDatabase()`（`CAT/realm/UserDatabaseRealm.java`）不是简单地 `lookup(resourceName)`，而是先 `context.lookup("comp/env")` 拿到 Context 私有命名上下文再查。源码里那句注释解释了为什么不放在 `startInternal()` 早段：**本地 JNDI 上下文那时还没初始化**。所以首次真正取库发生在 `startInternal()` 的最后（只是为了校验存在性），之后每次认证都重新 `lookup`——JNDI 缓存让这个动作很便宜，但也意味着换库时要重建 Realm。`global` 属性决定查的是全局 JNDI 还是 `comp/env`；`resourceName` 默认就是 `"UserDatabase"`，改名字要同时改 `<Resource name>` 与 Realm 的 `resourceName`。
 
 ### MemoryUserDatabase in three maps
 
-`MemoryUserDatabase`（`CAT/users/MemoryUserDatabase.java`）内部只有三张并发表加一把读写锁：
-
-```java
+`MemoryUserDatabase`（`CAT/users/MemoryUserDatabase.java`）内部只有三张并发表加一把读写锁：```java
     protected final Map<String,Group> groups = new ConcurrentHashMap<>();
     protected final Map<String,Role> roles = new ConcurrentHashMap<>();
     protected final Map<String,User> users = new ConcurrentHashMap<>();
     private final ReentrantReadWriteLock dbLock = new ReentrantReadWriteLock();
 ```
 
-读路径（`findUser` / `findRole`）走读锁，`open()` / `save()` 走写锁。`open()` 的第一件事是把三张表清空再解析，解析失败会 `throws` 并把表清空（fail safe），文件不存在则只记一条 error 并把 `lastModified` 归零——后者是"文件缺失却在反复报错"的防护，避免每轮后台周期都刷一遍日志。
-
-`save()` 的第一句是：
-
-```java
+读路径（`findUser` / `findRole`）走读锁，`open()` / `save()` 走写锁。`open()` 的第一件事是把三张表清空再解析，解析失败会 `throws` 并把表清空（fail safe），文件不存在则只记一条 error 并把 `lastModified` 归零——后者是"文件缺失却在反复报错"的防护，避免每轮后台周期都刷一遍日志。`save()` 的第一句是：```java
         if (getReadonly()) {
             log.error(sm.getString("memoryUserDatabase.readOnly"));
 ```
 
-而 `readonly` 的**默认值是 `true`**。也就是说，即使你自己写了代码调 `createUser()` + `save()`，默认配置下也只会拿到一条 error 日志。11 里 `manager` webapp 已被移除，运行时根本没有写入口——这个文件现在是纯配置，要改就改文件再让它热加载。
-
-`MemoryUserDatabaseFactory`（`CAT/users/MemoryUserDatabaseFactory.java`）在 `readonly=false` 时会故意多走一步：
-
-```java
+而 `readonly` 的**默认值是 `true`**。也就是说，即使你自己写了代码调 `createUser()` + `save()`，默认配置下也只会拿到一条 error 日志。11 里 `manager` webapp 已被移除，运行时根本没有写入口——这个文件现在是纯配置，要改就改文件再让它热加载。`MemoryUserDatabaseFactory`（`CAT/users/MemoryUserDatabaseFactory.java`）在 `readonly=false` 时会故意多走一步：```java
         database.open();
         // Don't try something we know won't work
         if (!database.getReadonly()) {
@@ -337,9 +309,7 @@ Realm 未显式配置 handler 时，`startInternal()` 兜底 `new MessageDigestC
 
 1. `ContainerBase` 的后台线程调 `Realm.backgroundProcess()`（默认周期由容器层级决定，常见 10 秒）；
 2. `UserDatabaseRealm.backgroundProcess()` 直接转给 `database.backgroundProcess()`；
-3. `MemoryUserDatabase.backgroundProcess()` 比对一个刚取的 `lastModified`，并且要求"距最后修改至少 2 秒"才真正 `open()`：
-
-```java
+3. `MemoryUserDatabase.backgroundProcess()` 比对一个刚取的 `lastModified`，并且要求"距最后修改至少 2 秒"才真正 `open()`：```java
                         if (this.lastModified != detectedLastModified &&
                                 detectedLastModified + 2000 < System.currentTimeMillis()) {
 ```
@@ -348,9 +318,7 @@ Realm 未显式配置 handler 时，`startInternal()` 兜底 `new MessageDigestC
 
 ### Groups are a Tomcat extension
 
-Servlet 规范只有 user 与 role。Tomcat 的 `catalina/users` 多了一层 Group：角色可以直接挂在 user 上，也可以挂在 group 上再由 user 继承。`UserDatabaseRealm.getRoles(user)` 与 `UserDatabasePrincipal.hasRole(role)` 都是**两处都查**——先 `user.getRoles()`，再遍历 `user.getGroups()` 逐个取 group 的角色。所以"把用户加进组"和"给用户直接加角色"在授权上等价，区别只在管理粒度。
-
-`UserDatabasePrincipal` 是这里最反直觉的一处：它在构造时**只记住用户名**，每次 `getRoles()` / `hasRole()` 都回库现查（源码注释写明 roles are fetched from the database on each call rather than cached at construction time）。两个后果：
+Servlet 规范只有 user 与 role。Tomcat 的 `catalina/users` 多了一层 Group：角色可以直接挂在 user 上，也可以挂在 group 上再由 user 继承。`UserDatabaseRealm.getRoles(user)` 与 `UserDatabasePrincipal.hasRole(role)` 都是**两处都查**——先 `user.getRoles()`，再遍历 `user.getGroups()` 逐个取 group 的角色。所以"把用户加进组"和"给用户直接加角色"在授权上等价，区别只在管理粒度。`UserDatabasePrincipal` 是这里最反直觉的一处：它在构造时**只记住用户名**，每次 `getRoles()` / `hasRole()` 都回库现查（源码注释写明 roles are fetched from the database on each call rather than cached at construction time）。两个后果：
 
 - 改表后权限立即生效，这是热加载有意义的前提；
 - 每次 `request.isUserInRole(...)` 都是一次 map 查找，把角色判断写进内层循环会有可观测开销。
@@ -367,17 +335,13 @@ Servlet 规范只有 user 与 role。Tomcat 的 `catalina/users` 多了一层 Gr
 
 证书到手有两种姿势：`SSLAuthenticator.getRequestCertificates()`（`CAT/authenticator/SSLAuthenticator.java`）先看 `jakarta.servlet.request.X509Certificate` 属性（`COY/util/net/SSLSupport.java`），没有就触发 `ActionCode.REQ_SSL_CERTIFICATE` 惰性向连接要。后者要求请求体尚未被消费，且受 `maxSavePostSize`（默认 4 KiB，`COY/org/apache/coyote/http11/AbstractHttp11Protocol.java`）限制，超量会抛 `IllegalStateException` 并被吞成认证失败。
 
-Realm 侧 `RealmBase.authenticate(X509Certificate[])`（`CAT/realm/RealmBase.java`）在 `validate`（默认 true）打开时逐张 `checkValidity()`，然后 `getPrincipal(certs[0])`把 Subject DN 变成用户名，可换 `X509UsernameRetriever` / `X509SubjectDnRetriever` 定制取值。注意这一步只做有效期检查，**签名链的信任校验在握手期由 TLS 层完成**，把 `certificateVerification` 配成 `none` 时 Realm 拿到的是未经信任校验的自报证书。
-
-`SSLAuthenticator.startInternal()`会主动体检并在两种情况下告警：Connector 上存在 `h2` ALPN（HTTP/2 既不允许重协商也不支持 PHA），或某个 `SSLHostConfig` 启用了 TLSv1.3 而 `isTls13RenegotiationAvailable()` 为 false（JSSE 无 PHA）。结论是：CLIENT-CERT 只有在所有虚拟主机都 `certificateVerification="required"` 时才可靠。
+Realm 侧 `RealmBase.authenticate(X509Certificate[])`（`CAT/realm/RealmBase.java`）在 `validate`（默认 true）打开时逐张 `checkValidity()`，然后 `getPrincipal(certs[0])` 把 Subject DN 变成用户名，可换 `X509UsernameRetriever` / `X509SubjectDnRetriever` 定制取值。注意这一步只做有效期检查，**签名链的信任校验在握手期由 TLS 层完成**，把 `certificateVerification` 配成 `none` 时 Realm 拿到的是未经信任校验的自报证书。`SSLAuthenticator.startInternal()` 会主动体检并在两种情况下告警：Connector 上存在 `h2` ALPN（HTTP/2 既不允许重协商也不支持 PHA），或某个 `SSLHostConfig` 启用了 TLSv1.3 而 `isTls13RenegotiationAvailable()` 为 false（JSSE 无 PHA）。结论是：CLIENT-CERT 只有在所有虚拟主机都 `certificateVerification="required"` 时才可靠。
 
 ## JASPIC pre-processing
 
-`AuthenticatorBase` 用 `JaspicContextState`（`CAT/authenticator/AuthenticatorBase.java`，一个 `AuthConfigProvider` + `ServerAuthConfig` 的 record）缓存模块发现结果，`getJaspicContextState()`经 `AuthConfigFactory.getFactory()` 取工厂，再以 `layer="HttpServlet"`、`appContext = virtualServerName + " " + contextPath`注册监听并 `getConfigProvider(...)`。`RegistrationListener.notify()`把缓存置空，配合读写锁保证并发请求看到一致的 JASPIC 状态。
+`AuthenticatorBase` 用 `JaspicContextState`（`CAT/authenticator/AuthenticatorBase.java`，一个 `AuthConfigProvider` + `ServerAuthConfig` 的 record）缓存模块发现结果，`getJaspicContextState()` 经 `AuthConfigFactory.getFactory()` 取工厂，再以 `layer="HttpServlet"`、`appContext = virtualServerName + " " + contextPath` 注册监听并 `getConfigProvider(...)`。`RegistrationListener.notify()` 把缓存置空，配合读写锁保证并发请求看到一致的 JASPIC 状态。
 
-请求期 `getJaspicRequestState()`造 `MessageInfoImpl` 并 `getServerAuthContext`，`authenticateJaspic()`调 `validateRequest`，成功后从 `Subject` 造 `GenericPrincipal`，并读取 map 里的 `jakarta.servlet.http.registerSession` 与 `jakarta.servlet.http.authType` 决定 `register()` 的 `alwaysUseSession` / `cache` 实参，最后把 `Subject` 存进 `REQ_JASPIC_SUBJECT_NOTE`。响应侧由 `secureResponseJaspic()`调 `secureMessageResponse`。`jaspicCallbackHandlerClass` 默认 `org.apache.catalina.authenticator.jaspic.CallbackHandlerImpl`。
-
-`CAT/authenticator/jaspic/` 下 Tomcat 自带的实现是 `AuthConfigFactoryImpl`、`SimpleAuthConfigProvider`、`SimpleServerAuthConfig`、`SimpleServerAuthContext`、`MessageInfoImpl`、`CallbackHandlerImpl`、`PersistentProviderRegistrations`；持久注册写在 `conf/jaspic-providers.xml`（`CAT/authenticator/jaspic/AuthConfigFactoryImpl.java`）。`AuthConfigFactoryImpl` 本身由 JASPIC API 的工厂发现机制装载，与 Tomcat 的 `<Realm>` 体系完全平行：JASPIC 生效时模块自己负责挑战与响应，容器只做约束匹配与角色判定。
+请求期 `getJaspicRequestState()` 造 `MessageInfoImpl` 并 `getServerAuthContext`，`authenticateJaspic()` 调 `validateRequest`，成功后从 `Subject` 造 `GenericPrincipal`，并读取 map 里的 `jakarta.servlet.http.registerSession` 与 `jakarta.servlet.http.authType` 决定 `register()` 的 `alwaysUseSession` / `cache` 实参，最后把 `Subject` 存进 `REQ_JASPIC_SUBJECT_NOTE`。响应侧由 `secureResponseJaspic()` 调 `secureMessageResponse`。`jaspicCallbackHandlerClass` 默认 `org.apache.catalina.authenticator.jaspic.CallbackHandlerImpl`。`CAT/authenticator/jaspic/` 下 Tomcat 自带的实现是 `AuthConfigFactoryImpl`、`SimpleAuthConfigProvider`、`SimpleServerAuthConfig`、`SimpleServerAuthContext`、`MessageInfoImpl`、`CallbackHandlerImpl`、`PersistentProviderRegistrations`；持久注册写在 `conf/jaspic-providers.xml`（`CAT/authenticator/jaspic/AuthConfigFactoryImpl.java`）。`AuthConfigFactoryImpl` 本身由 JASPIC API 的工厂发现机制装载，与 Tomcat 的 `<Realm>` 体系完全平行：JASPIC 生效时模块自己负责挑战与响应，容器只做约束匹配与角色判定。
 
 ## Common Pitfalls
 

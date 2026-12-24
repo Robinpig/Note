@@ -8,9 +8,7 @@
 
 ## MessageBytes: one value, three views
 
-`MessageBytes` 是整层的枢纽：一个值可以以 `byte[]`、`char[]`、`String` 三种形态存在，**只在被要求时才转换**，转换结果缓存下来复用。
-
-```java
+`MessageBytes` 是整层的枢纽：一个值可以以 `byte[]`、`char[]`、`String` 三种形态存在，**只在被要求时才转换**，转换结果缓存下来复用。```java
 // java/org/apache/tomcat/util/buf/MessageBytes.java
 public static final int T_BYTES = 0;
 public static final int T_CHARS = 1;
@@ -27,9 +25,7 @@ public static final int T_STR = 2;
 
 ## HttpParser: tables, not regex
 
-`HttpParser` 是手写的状态机，不用正则、不用 `String.split`。它把每个字节的分类预先算好，存进 256 项 boolean 数组：
-
-```java
+`HttpParser` 是手写的状态机，不用正则、不用 `String.split`。它把每个字节的分类预先算好，存进 256 项 boolean 数组：```java
 // java/org/apache/tomcat/util/http/parser/HttpParser.java
 private static final int ARRAY_SIZE = 256;
 
@@ -60,9 +56,7 @@ private static final boolean[] IS_HEX = new boolean[ARRAY_SIZE];
 
 ## MimeHeaders: an array that grows to a limit
 
-头部集合不是 `Map`，而是一个可复用数组，每个槽位是一个 `MimeHeaderField`（内部又是两个 `MessageBytes`）：
-
-```java
+头部集合不是 `Map`，而是一个可复用数组，每个槽位是一个 `MimeHeaderField`（内部又是两个 `MessageBytes`）：```java
 // java/org/apache/tomcat/util/http/MimeHeaders.java
 private MimeHeaderField[] headers = new MimeHeaderField[DEFAULT_HEADER_SIZE];
 private int limit = -1;
@@ -77,9 +71,7 @@ private int limit = -1;
 
 ## Size boundaries and who answers 400
 
-请求头和请求行共用一块 `headerBufferSize` 大小的缓冲，这块缓冲的大小就是 `maxHttpHeaderSize`（默认 **8 KB**）：
-
-```java
+请求头和请求行共用一块 `headerBufferSize` 大小的缓冲，这块缓冲的大小就是 `maxHttpHeaderSize`（默认 **8 KB**）：```java
 // java/org/apache/coyote/http11/Http11InputBuffer.java
 do {
     status = httpHeaderParser.parseHeader();
@@ -90,9 +82,7 @@ do {
 } while (status == HeaderParseStatus.HAVE_MORE_HEADERS);
 ```
 
-注意判断的是 `position() > headerBufferSize`，也就是**请求行 + 所有头 + 空行**的总量，不是某一行单独的长度。超了抛 `IllegalArgumentException`，由 `Http11Processor` 统一兜成 400 并干净关闭连接：
-
-```java
+注意判断的是 `position() > headerBufferSize`，也就是**请求行 + 所有头 + 空行**的总量，不是某一行单独的长度。超了抛 `IllegalArgumentException`，由 `Http11Processor` 统一兜成 400 并干净关闭连接：```java
 // java/org/apache/coyote/http11/Http11Processor.java
 // 400 - Bad Request
 response.setStatus(400);
@@ -111,9 +101,7 @@ setErrorState(ErrorState.CLOSE_CLEAN, t);
 
 参数超限之所以是 500 而不是 400，是因为它发生在**应用第一次 `getParameter()`** 的时候，异常直接从业务调用栈里冒出来，容器按「应用抛异常」处理。这一条在排查时非常实用：日志里同时出现 `parameters.maxCountFail` 和 500，不必怀疑网络。
 
-Cookie 超限则是另一种走法，异常在 `postParseRequest` 里就被拦住并显式转成 400：
-
-```java
+Cookie 超限则是另一种走法，异常在 `postParseRequest` 里就被拦住并显式转成 400：```java
 // java/org/apache/catalina/connector/CoyoteAdapter.java
 try {
     parseSessionCookiesId(request);
@@ -137,9 +125,7 @@ try {
 
 ## Parameters: two charsets, one counter
 
-`Parameters` 负责把 `a=1&b=2` 拆成键值对，它有两个字符集、一个计数器：
-
-```java
+`Parameters` 负责把 `a=1&b=2` 拆成键值对，它有两个字符集、一个计数器：```java
 // java/org/apache/tomcat/util/http/Parameters.java
 private Charset charset = StandardCharsets.ISO_8859_1;
 private Charset queryStringCharset = StandardCharsets.UTF_8;
@@ -152,9 +138,7 @@ private int parameterCount = 0;
 - **query string 默认 UTF-8**（`queryStringCharset`），除非显式配 `URIEncoding`；
 - **请求体默认 ISO-8859-1**（`charset`），除非 `web.xml` 里配了 `<request-character-encoding>`，或者用了 `useBodyEncodingForURI` 让它跟随 `Content-Type` 的 charset。
 
-计数器只有一处判断，超了直接抛：
-
-```java
+计数器只有一处判断，超了直接抛：```java
 // java/org/apache/tomcat/util/http/Parameters.java
 if (limit > -1 && parameterCount >= limit) {
     // Processing this parameter will push us over the limit.
@@ -172,9 +156,7 @@ if (limit > -1 && parameterCount >= limit) {
 
 ## Cookies: RFC 6265 and the 200 limit
 
-Cookie 的解析在 `Rfc6265CookieProcessor`，它是 11 里**唯一**的 `CookieProcessor` 实现（旧的 `LegacyCookieProcessor` 已经删掉，网上那些「宽松模式」的配置项在 11 上不存在）。
-
-```java
+Cookie 的解析在 `Rfc6265CookieProcessor`，它是 11 里**唯一**的 `CookieProcessor` 实现（旧的 `LegacyCookieProcessor` 已经删掉，网上那些「宽松模式」的配置项在 11 上不存在）。```java
 // java/org/apache/tomcat/util/http/Rfc6265CookieProcessor.java
 public void parseCookieHeader(MimeHeaders headers, ServerCookies serverCookies) {
     ...
@@ -192,9 +174,7 @@ public void parseCookieHeader(MimeHeaders headers, ServerCookies serverCookies) 
 
 - **多个 `Cookie` 头会被逐个解析**（`findHeader` 带着起点循环），不是只取第一个；
 - 解析同样跑在 `MessageBytes` 的字节视图上，先 `toBytes()` 再交给 `parser.Cookie` 的静态方法，全程不建中间 `String`；
-- 上限在 `ServerCookies` 里，默认 **200**（`limit = 200`），`addCookie()` 超额抛 `IllegalArgumentException`：
-
-```java
+- 上限在 `ServerCookies` 里，默认 **200**（`limit = 200`），`addCookie()` 超额抛 `IllegalArgumentException`：```java
 // java/org/apache/tomcat/util/http/ServerCookies.java
 public ServerCookie addCookie() {
     if (limit > -1 && cookieCount >= limit) {

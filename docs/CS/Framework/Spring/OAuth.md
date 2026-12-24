@@ -3,6 +3,10 @@
 协议本身（四种授权模式、access token / refresh token、授权服务器与资源服务器的角色划分）见 [OAuth 协议](/docs/CS/CN/HTTP/OAuth.md)。
 本篇只讲 Spring 生态如何落地 OAuth 2.0 / OpenID Connect 1.0。
 
+> [!NOTE]
+> **版本基线：Spring Security 7.2.1（含已并入主线的 Authorization Server）/ Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 现行 API 与默认值整理。
+
+
 需要先厘清两个历史分界：
 
 1. 独立的 **Spring Security OAuth**（`spring-security-oauth`）项目已于 2022 年 5 月结束维护（EOL）；从 Spring Security 5 开始，OAuth 2.0 能力被收编进 Spring Security 主模块。

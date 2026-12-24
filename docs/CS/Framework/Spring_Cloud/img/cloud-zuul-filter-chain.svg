@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Netflix Zuul 1 · 请求过滤器生命周期（归档参考）</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Netflix Zuul 1 · 请求过滤器生命周期（归档参考）</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">一个请求沿 pre → routing → post 前进；任意阶段抛异常转 error，处理完再回 post 输出响应；RequestContext 绑定 ThreadLocal</text>
+  <rect x="28" y="66" width="884" height="130" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 主链路：按 filterType 分阶段、同阶段按 filterOrder 排序</text>
+  <rect x="42" y="98" width="250" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="98" width="250" height="82" rx="9.5"/></clipPath>
+  <rect x="42.8" y="98" width="3.6" height="82" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="167.0" y="132.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">PRE</text>
+<text x="167.0" y="147.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ServletDetection -3 / -2 / -1
+Debug 1 · PreDecoration 5</text>
+  <rect x="340" y="98" width="270" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="340" y="98" width="270" height="82" rx="9.5"/></clipPath>
+  <rect x="340.8" y="98" width="3.6" height="82" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="475.0" y="132.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ROUTING</text>
+<text x="475.0" y="147.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">RibbonRouting 10 · SimpleHost 100
+SendForward 500（转发到下游）</text>
+  <rect x="658" y="98" width="240" height="82" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="658" y="98" width="240" height="82" rx="9.5"/></clipPath>
+  <rect x="658.8" y="98" width="3.6" height="82" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="778.0" y="132.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">POST</text>
+<text x="778.0" y="147.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">SendResponse 1000
+把响应写回客户端</text>
+  <line x1="292" y1="139" x2="336" y2="139" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="610" y1="139" x2="654" y2="139" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="318" y="112" font-size="6.2" fill="#495057">转发前</text>
+<text x="614" y="112" font-size="6.2" fill="#495057">拿到响应后</text>
+  <rect x="28" y="214" width="884" height="108" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="230" font-size="10.5" fill="#C92A2A" font-weight="600">② 异常分支：任意阶段失败都进 ERROR</text>
+  <rect x="340" y="246" width="270" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="340" y="246" width="270" height="60" rx="9.5"/></clipPath>
+  <rect x="340.8" y="246" width="3.6" height="60" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="475.0" y="269.5" font-size="8.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ERROR</text>
+<text x="475.0" y="284.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">SendError 0：写入 /error 响应</text>
+  <path d="M408 180 L408 202 L470 202 L470 242" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <path d="M782 180 L782 202 L650 202 L650 242" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <line x1="610" y1="276" x2="720" y2="276" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="624" y="292" font-size="6.3" fill="#c92a2a">处理完回到 POST</text>
+  <rect x="28" y="340" width="884" height="118" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="356" font-size="10.5" fill="#8A5A00" font-weight="600">③ 模型约束：为什么迁移到 Gateway</text>
+  <rect x="42" y="372" width="270" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="372" width="270" height="72" rx="9.5"/></clipPath>
+  <rect x="42.8" y="372" width="3.6" height="72" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="177.0" y="401.5" font-size="8.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RequestContext</text>
+<text x="177.0" y="416.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">请求状态放在 ThreadLocal
+异步线程中会静默丢失</text>
+  <rect x="340" y="372" width="270" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="340" y="372" width="270" height="72" rx="9.5"/></clipPath>
+  <rect x="340.8" y="372" width="3.6" height="72" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="475.0" y="401.5" font-size="8.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">阻塞 IO</text>
+<text x="475.0" y="416.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Servlet 一请求一线程
+长连接下线程被占满</text>
+  <rect x="638" y="372" width="260" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="638" y="372" width="260" height="72" rx="9.5"/></clipPath>
+  <rect x="638.8" y="372" width="3.6" height="72" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="768.0" y="401.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Gateway 的模型</text>
+<text x="768.0" y="416.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Route + Predicate + Filter
+Netty + ServerWebExchange</text>
+<rect x="32" y="520" width="876" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="542" font-size="10.5" fill="#495057">读法：Zuul 1 每阶段一组过滤器、按 order 串行；鉴权 pre 放在 5 之后、10 之前。</text>
+<text x="48" y="559" font-size="10.5" fill="#495057">原因：PreDecoration(5) 才算路由目标，RibbonRouting(10) 已开始转发。</text>
+<text x="48" y="576" font-size="10.5" fill="#495057">归档说明：Spring Cloud Netflix 的 Zuul 集成自 2020.0 移除，官方推荐 Spring Cloud Gateway；Zuul 2 虽改为异步，但未被 Spring Cloud 深度集成。</text>
+</svg>

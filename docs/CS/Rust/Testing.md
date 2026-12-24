@@ -407,7 +407,7 @@ jobs:
 
 ## Cross-language Comparison
 
-| | Rust | [Go](/docs/CS/Go/Testing.md) | [JUnit](/docs/CS/Java/JUnit.md) | [Python](/docs/CS/Python/Python.md) |
+| | Rust | [Go](/docs/CS/Go/Engineering/Testing.md) | [JUnit](/docs/CS/Java/JUnit.md) | [Python](/docs/CS/Python/Python.md) |
 | :-- | :-- | :-- | :-- | :-- |
 | 谁提供 runner | 编译器自带 `libtest` + `cargo test` | 标准库 `testing` + `go test` | 外部库 JUnit 5（Maven/Gradle 拉） | 外部 pytest（内建只有 `unittest`） |
 | 测试放哪 | 同文件 `#[cfg(test)] mod tests` 或 `tests/` | 同包 `_test.go` 文件 | 独立 `src/test/java` 源码树 | 独立 `tests/` 目录或 `test_*.py` |

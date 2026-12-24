@@ -64,7 +64,7 @@ JVM 提供了跨平台的内存管理、JIT 与成熟的可观测性，生态是
 
 ## Go
 
-语言刻意做小，把复杂度留给运行时：goroutine + channel 让高并发写法变成默认姿势，编译快、部署是单个静态二进制。GC 是[并发三色标记](/docs/CS/Go/GC.md)，调度器是 [GMP 模型](/docs/CS/Go/GMM.md)。
+语言刻意做小，把复杂度留给运行时：goroutine + channel 让高并发写法变成默认姿势，编译快、部署是单个静态二进制。GC 是[并发三色标记](/docs/CS/Go/Runtime/GC.md)，调度器是 [GMP 模型](/docs/CS/Go/Runtime/GMM.md)。
 
 - **适合**：云原生基础设施与微服务、网关与代理、CLI 工具、需要高并发但不想碰线程细节的后端——[Docker](/docs/CS/Container/Docker/Docker.md)、[Kubernetes](/docs/CS/Container/k8s/K8s.md)、[etcd](/docs/CS/Framework/etcd/etcd.md) 都是它写的。
 - **不宜**：需要复杂泛型抽象或丰富表达力的领域（泛型到 1.18 才落地且能力有限）、对 GC 停顿零容忍的实时场景。

@@ -104,7 +104,7 @@ t0 = time.perf_counter(); f(1); print(time.perf_counter() - t0)   # 3.7e-07
 
 `py-spy` 是**外部采样剖析器**：Rust 实现，读目标进程的内存快照，不需要改代码、不需要重启进程，因此是唯一能在生产实例上直接跑的那类工具。子命令 `record`（火焰图 / speedscope）、`top`（实时按函数排名）、`dump`；选项里最有用的是只采样持 GIL 的线程（对照 GIL.md 的判读）、`--subprocesses`、以及 `--native`（需要扩展带符号，Cython 还要生成出的 C 文件）。它看到的是解释器停在安全点上的栈，聚在 native 帧或"等锁"上的样本要配合系统级工具——这条限制 Ecosystem.md 的观测性一节已经写过。
 
-横向对照：Go 的剖析能力**内建在运行时里**（`runtime/pprof` 定时采样、`net/http/pprof` 把剖析端点直接挂到服务上，见 [pprof](/docs/CS/Go/pprof.md)），Java 侧靠 JFR 与 async-profiler，调优清单是按"堆积 / 超时 / 重试 / 分配"逐项展开的（见 [sche](/docs/CS/Java/JDK/sche.md)）；CPython 两者都没有内建，所以采样剖析由 py-spy 这种**进程外**工具补齐——代价是只能看到安全点上的栈，好处是与被测进程完全解耦。
+横向对照：Go 的剖析能力**内建在运行时里**（`runtime/pprof` 定时采样、`net/http/pprof` 把剖析端点直接挂到服务上，见 [pprof](/docs/CS/Go/Engineering/pprof.md)），Java 侧靠 JFR 与 async-profiler，调优清单是按"堆积 / 超时 / 重试 / 分配"逐项展开的（见 [sche](/docs/CS/Java/JDK/sche.md)）；CPython 两者都没有内建，所以采样剖析由 py-spy 这种**进程外**工具补齐——代价是只能看到安全点上的栈，好处是与被测进程完全解耦。
 
 内存侧分工：**`tracemalloc` 在标准库内**、按 Python 层分配记录栈，适合 CI 里做断言与行号级增量对比；它看不见 C 扩展里的 `malloc`，而且栈深直接决定代价——实测同一段 5e4 dict 分配（基线 9.9 ms）在 `start(1)` / `start(10)` / `start(25)` 下分别是 53.4 ms / 135.1 ms / 133.0 ms，即 **5x – 14x**。用法与典型泄漏模式见 Memory.md。**`memray`** 则**逐次追踪分配**（含 native 扩展与解释器自身），需要 `memray run` 包住进程，配 `flamegraph` / `table` / `live` / `summary` 报表，还能当 pytest 插件用 `@pytest.mark.limit_memory("24 MB")` 卡内存上限；`--native` 按需开关。采样剖析器与逐调用追踪器的取舍就在这里：前者便宜、可 attach、只有统计意义上的位置；后者贵、必须重跑、但栈是完整的。
 

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="468" viewBox="0 0 780 468" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="49" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>一次 Go 程序的旅程 · 从 main.go 到进程退出</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一次 Go 程序的旅程 · 从 main.go 到进程退出</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">编译期把 runtime 静态链进二进制；启动后由 rt0_go 接管，直到 main 返回或 fatal</text>
+  <rect x="28" y="84" width="124" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="28" y="84" width="124" height="66" rx="9.5"/></clipPath>
+  <rect x="28.8" y="84" width="3.6" height="66" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="41" y="103" font-size="9.2" fill="#1F2A3A" font-weight="600">main.go</text>
+<text x="41" y="119" font-size="7.2" fill="#3D4A5C">package main</text>
+<text x="41" y="133.5" font-size="7.2" fill="#3D4A5C">源码：包与依赖</text>
+  <line x1="154" y1="117" x2="173" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="176" y="84" width="124" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="176" y="84" width="124" height="66" rx="9.5"/></clipPath>
+  <rect x="176.8" y="84" width="3.6" height="66" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="189" y="103" font-size="9.2" fill="#1F2A3A" font-weight="600">compile</text>
+<text x="189" y="119" font-size="7.2" fill="#3D4A5C">syntax → types2</text>
+<text x="189" y="133.5" font-size="7.2" fill="#3D4A5C">IR 中端 → SSA → obj</text>
+  <line x1="302" y1="117" x2="321" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="324" y="84" width="124" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="324" y="84" width="124" height="66" rx="9.5"/></clipPath>
+  <rect x="324.8" y="84" width="3.6" height="66" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="337" y="103" font-size="9.2" fill="#1F2A3A" font-weight="600">link</text>
+<text x="337" y="119" font-size="7.2" fill="#3D4A5C">runtime + 依赖包</text>
+<text x="337" y="133.5" font-size="7.2" fill="#3D4A5C">静态可执行文件</text>
+  <line x1="450" y1="117" x2="469" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="472" y="84" width="124" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="472" y="84" width="124" height="66" rx="9.5"/></clipPath>
+  <rect x="472.8" y="84" width="3.6" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="485" y="103" font-size="9.2" fill="#1F2A3A" font-weight="600">rt0_go · schedinit</text>
+<text x="485" y="119" font-size="7.2" fill="#3D4A5C">分配 g0/m0 · P 数量</text>
+<text x="485" y="133.5" font-size="7.2" fill="#3D4A5C">GC/netpoller/sysmon 就位</text>
+  <line x1="598" y1="117" x2="617" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="620" y="84" width="124" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="620" y="84" width="124" height="66" rx="9.5"/></clipPath>
+  <rect x="620.8" y="84" width="3.6" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="633" y="103" font-size="9.2" fill="#1F2A3A" font-weight="600">runtime.main → main</text>
+<text x="633" y="119" font-size="7.2" fill="#3D4A5C">main goroutine 执行</text>
+<text x="633" y="133.5" font-size="7.2" fill="#3D4A5C">exit(0) / 致命 panic 退出 2</text>
+  <rect x="26" y="180" width="176" height="136" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="26" y="180" width="176" height="136" rx="9.5"/></clipPath>
+  <rect x="26.8" y="180" width="3.6" height="136" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="39" y="199" font-size="8.8" fill="#1F2A3A" font-weight="600">编译（阶段详见 Toolchain）</text>
+<text x="39" y="215" font-size="7.4" fill="#566270">cmd/compile：解析 → 类型检查 → IR</text>
+<text x="39" y="229.5" font-size="7.4" fill="#566270">内联 / 逃逸 / 泛型 SSA → obj</text>
+<text x="39" y="244.0" font-size="7.4" fill="#566270">产物：目标文件 + export data</text>
+<text x="39" y="258.5" font-size="7.4" fill="#566270">PGO 用真实 profile 改写决策</text>
+  <rect x="200" y="180" width="176" height="136" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="200" y="180" width="176" height="136" rx="9.5"/></clipPath>
+  <rect x="200.8" y="180" width="3.6" height="136" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="213" y="199" font-size="8.8" fill="#1F2A3A" font-weight="600">链接器把 runtime 装进来</text>
+<text x="213" y="215" font-size="7.4" fill="#566270">runtime 是普通 Go 代码，不是外部 VM</text>
+<text x="213" y="229.5" font-size="7.4" fill="#566270">调度器、分配器、GC、netpoller</text>
+<text x="213" y="244.0" font-size="7.4" fill="#566270">全部编进同一个静态二进制</text>
+<text x="213" y="258.5" font-size="7.4" fill="#566270">「没有虚拟机」≠「没有运行时」</text>
+  <rect x="374" y="180" width="176" height="136" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="374" y="180" width="176" height="136" rx="9.5"/></clipPath>
+  <rect x="374.8" y="180" width="3.6" height="136" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="387" y="199" font-size="8.8" fill="#1F2A3A" font-weight="600">启动阶段（runtime/proc.go）</text>
+<text x="387" y="215" font-size="7.4" fill="#566270">runtime·rt0_go → mstart → schedinit</text>
+<text x="387" y="229.5" font-size="7.4" fill="#566270">schedinit：maxmcount、mallocinit、</text>
+<text x="387" y="244.0" font-size="7.4" fill="#566270">gcinit、GOMAXPROCS、procresize</text>
+<text x="387" y="258.5" font-size="7.4" fill="#566270">再启动 sysmon，创建 main goroutine</text>
+  <rect x="548" y="180" width="176" height="136" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="548" y="180" width="176" height="136" rx="9.5"/></clipPath>
+  <rect x="548.8" y="180" width="3.6" height="136" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="561" y="199" font-size="8.8" fill="#1F2A3A" font-weight="600">运行与退出（runtime.main）</text>
+<text x="561" y="215" font-size="7.4" fill="#566270">main goroutine 上跑 main.main()</text>
+<text x="561" y="229.5" font-size="7.4" fill="#566270">main 返回 → exit(0)</text>
+<text x="561" y="244.0" font-size="7.4" fill="#566270">未恢复 panic → 打印栈并 exit(2)</text>
+<text x="561" y="258.5" font-size="7.4" fill="#566270">os.Exit 不执行 defer</text>
+  <rect x="26" y="340" width="728" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="26" y="340" width="728" height="58" rx="9.5"/></clipPath>
+  <rect x="26.8" y="340" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="39" y="359" font-size="8.4" fill="#2B4674" font-weight="600">排障落点：编译/依赖 → compile.md · Module.md　｜　启动/调度 → runtime.md · GMM.md</text>
+<text x="39" y="375" font-size="8.4" fill="#2B4674" font-weight="600">运行期 → GC.md · memory.md · netpoller.md · sysmon.md · Tool.md</text>
+<rect x="32" y="416" width="716" height="34" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="438" font-size="10.5" fill="#495057">读法：左边两段（编译、链接）出错表现为「构建/依赖问题」；右边两段（启动、运行）出错表现为「进程行为问题」。</text>
+</svg>

@@ -13,17 +13,13 @@ Tomcat 内置集群（`catalina-ha` 模块）做的是一件事：**让 distribu
 
 ## Two layers: catalina-ha and tribes
 
-两层通过 `org.apache.catalina.tribes.Channel` 接口拼接。`SimpleTcpCluster`（`ha/tcp/SimpleTcpCluster.java`）实现 ha 侧的 `CatalinaCluster` 契约，默认持有一个 `GroupChannel`：
-
-```java
+两层通过 `org.apache.catalina.tribes.Channel` 接口拼接。`SimpleTcpCluster`（`ha/tcp/SimpleTcpCluster.java`）实现 ha 侧的 `CatalinaCluster` 契约，默认持有一个 `GroupChannel`：```java
 protected Channel channel = new GroupChannel();
 // ...
 private int channelSendOptions = Channel.SEND_OPTIONS_ASYNCHRONOUS;
 ```
 
-注意默认发送选项就是 **ASYNC**——这是集群吞吐的关键配置，同步 ACK 模式会把请求线程挂住等对端确认。启动链条在 `startInternal`：
-
-```java
+注意默认发送选项就是 **ASYNC**——这是集群吞吐的关键配置，同步 ACK 模式会把请求线程挂住等对端确认。启动链条在 `startInternal`：```java
 protected void startInternal() throws LifecycleException {
     // ...
     checkDefaults();
@@ -36,11 +32,9 @@ protected void startInternal() throws LifecycleException {
 }
 ```
 
-`org/apache/catalina/ha/tcp/SimpleTcpCluster.java` 的 `startInternal` 里，三个调用各有职责：`checkDefaults()` 若发现 channel 为 null 会兜底 `new GroupChannel()`；`registerClusterValve()`负责把配置在 `<Cluster>` 内的 ClusterValve（如 `ReplicationValve`）装进所在容器的 Valve 管线——Valve 的挂载层级与调用链见 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 与 [Container](/docs/CS/Framework/Tomcat/Container.md)。`<Cluster>` 到各组件的装配由 `ClusterRuleSet`（ha/ClusterRuleSet.java）完成，它就是 server.xml 里 `<Cluster>` 嵌套解析规则的定义。
+`org/apache/catalina/ha/tcp/SimpleTcpCluster.java` 的 `startInternal` 里，三个调用各有职责：`checkDefaults()` 若发现 channel 为 null 会兜底 `new GroupChannel()`；`registerClusterValve()` 负责把配置在 `<Cluster>` 内的 ClusterValve（如 `ReplicationValve`）装进所在容器的 Valve 管线——Valve 的挂载层级与调用链见 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 与 [Container](/docs/CS/Framework/Tomcat/Container.md)。`<Cluster>` 到各组件的装配由 `ClusterRuleSet`（ha/ClusterRuleSet.java）完成，它就是 server.xml 里 `<Cluster>` 嵌套解析规则的定义。
 
-发送路径：`cluster.send(msg)` → `channel.send(dest, msg, channelSendOptions)`（SimpleTcpCluster.java）。接收路径：tribes 收到完整消息后回调 `ChannelListener`，`SimpleTcpCluster` 自己实现了该接口（startInternal 里 `channel.addChannelListener(this)`），再把消息分发给注册的 `ClusterListener`（ha/ClusterListener.java）——比如 `ClusterSessionListener`（ha/session/ClusterSessionListener.java），后者按 context 找到 `ClusterManager` 并调用 `manager.messageDataReceived(msg)`。
-
-`Channel` 的发送选项是理解消息语义的钥匙（`org/apache/catalina/tribes/Channel.java`）：
+发送路径：`cluster.send(msg)` → `channel.send(dest, msg, channelSendOptions)`（SimpleTcpCluster.java）。接收路径：tribes 收到完整消息后回调 `ChannelListener`，`SimpleTcpCluster` 自己实现了该接口（startInternal 里 `channel.addChannelListener(this)`），再把消息分发给注册的 `ClusterListener`（ha/ClusterListener.java）——比如 `ClusterSessionListener`（ha/session/ClusterSessionListener.java），后者按 context 找到 `ClusterManager` 并调用 `manager.messageDataReceived(msg)`。`Channel` 的发送选项是理解消息语义的钥匙（`org/apache/catalina/tribes/Channel.java`）：
 
 | 常量 | 值 | 含义 |
 | :--- | :--- | :--- |
@@ -56,9 +50,7 @@ protected void startInternal() throws LifecycleException {
 
 ## Startup wiring: what checkDefaults fills in
 
-`<Cluster className="org.apache.catalina.ha.tcp.SimpleTcpCluster"/>` 这样一行裸配置能工作，是因为 `startInternal()` 第一句就把缺的件补齐了：
-
-```java
+`<Cluster className="org.apache.catalina.ha.tcp.SimpleTcpCluster"/>` 这样一行裸配置能工作，是因为 `startInternal()` 第一句就把缺的件补齐了：```java
     protected void checkDefaults() {
         if (clusterListeners.isEmpty() && managerTemplate instanceof DeltaManager) {
             addClusterListener(new ClusterSessionListener());
@@ -114,7 +106,7 @@ protected void startInternal() throws LifecycleException {
 tribes 的成员表决定「消息发给谁」。默认实现是组播心跳：
 
 - `McastService`（tribes/membership/McastService.java）是对外门面，实际逻辑在 `McastServiceImpl`（McastServiceImpl.java）；
-- `start(int level)`（McastServiceImpl.java）拉起两个线程：`ReceiverThread`阻塞监听组播端口、`SenderThread`按固定频率发送本节点心跳数据报；
+- `start(int level)`（McastServiceImpl.java）拉起两个线程：`ReceiverThread` 阻塞监听组播端口、`SenderThread` 按固定频率发送本节点心跳数据报；
 - 心跳报文解析出 `MemberImpl`（MemberImpl.java，携带 host/port/唯一 uid/domain）加入 `Membership`（Membership.java）；发送线程每轮顺带 `checkExpired()`，把心跳超时的成员从成员表里剔除；
 - 新成员加入/离开都会触发 `MembershipListener`，进而触发上层的 state transfer（见下文 DeltaManager）。
 
@@ -144,18 +136,14 @@ tribes 的成员表决定「消息发给谁」。默认实现是组播心跳：
 
 <p style="text-align: center;">图 2. 成员健康的两个独立视图：左边 membership 回答「谁在群里」，右边 SenderState 回答「上一次往它发消息成不成功」；下方是两张表各自的写入者。</p>
 
-`SenderState`（`tribes/transport/SenderState.java`）只有三个状态常量，并且存在一张**以 `Member` 为 key 的静态 `ConcurrentMap`** 里：
-
-```java
+`SenderState`（`tribes/transport/SenderState.java`）只有三个状态常量，并且存在一张**以 `Member` 为 key 的静态 `ConcurrentMap`** 里：```java
     public static final int READY = 0;
     public static final int SUSPECT = 1;
     public static final int FAILING = 2;
     protected static final ConcurrentMap<Member,SenderState> memberStates = new ConcurrentHashMap<>();
 ```
 
-写这张表的地方只有一处——`ParallelNioSender` 的发送回调：发送成功 `setReady()`；抛异常时若当前 READY 就 `setSuspect()`、若已经 SUSPECT 就 `setFailing()`；重连失败直接 `setFailing()`。`MemberImpl` 的三个方法只是把查询转过去：
-
-```java
+写这张表的地方只有一处——`ParallelNioSender` 的发送回调：发送成功 `setReady()`；抛异常时若当前 READY 就 `setSuspect()`、若已经 SUSPECT 就 `setFailing()`；重连失败直接 `setFailing()`。`MemberImpl` 的三个方法只是把查询转过去：```java
     public boolean isSuspect() {
         return SenderState.getSenderState(this).isSuspect();
     }
@@ -171,9 +159,9 @@ tribes 的成员表决定「消息发给谁」。默认实现是组播心跳：
 
 ## Interceptor chain
 
-`GroupChannel`（tribes/group/GroupChannel.java）是一条拦截器责任链，链尾固定是 `ChannelCoordinator`（ChannelCoordinator.java）——它持有 MembershipService、ChannelSender、ChannelReceiver 三件套（GroupChannel.java），是拦截器栈与 IO 层的接缝。发送时从链头开始：`getFirstInterceptor().sendMessage(...)`（GroupChannel.java）；`addInterceptor`按声明顺序串联；`start()` 时调的 `setupDefaultStack()` 有两个职责：给每个拦截器回注 channel 引用，以及一个很窄的兜底——只有当链首拦截器的 `getNext()` 正好是 `ChannelCoordinator`（也就是链上只有一个拦截器）时才补一个 `MessageDispatchInterceptor`。cluster 路径上真正补默认栈的是上一节 `SimpleTcpCluster.checkDefaults()`，两处不要混。`optionCheck` 开启时还会校验各拦截器 `optionFlag` 的位冲突。
+`GroupChannel`（tribes/group/GroupChannel.java）是一条拦截器责任链，链尾固定是 `ChannelCoordinator`（ChannelCoordinator.java）——它持有 MembershipService、ChannelSender、ChannelReceiver 三件套（GroupChannel.java），是拦截器栈与 IO 层的接缝。发送时从链头开始：`getFirstInterceptor().sendMessage(...)`（GroupChannel.java）；`addInterceptor` 按声明顺序串联；`start()` 时调的 `setupDefaultStack()` 有两个职责：给每个拦截器回注 channel 引用，以及一个很窄的兜底——只有当链首拦截器的 `getNext()` 正好是 `ChannelCoordinator`（也就是链上只有一个拦截器）时才补一个 `MessageDispatchInterceptor`。cluster 路径上真正补默认栈的是上一节 `SimpleTcpCluster.checkDefaults()`，两处不要混。`optionCheck` 开启时还会校验各拦截器 `optionFlag` 的位冲突。
 
-| Interceptor | 解决的问题 | 入口行号 |
+| Interceptor | 解决的问题 | 入口 |
 | :--- | :--- | :--- |
 | `MessageDispatchInterceptor` | 异步队列：ASYNC 选项下消息先入队、由独立线程池发出，把请求线程与网络解耦 | tribes/group/interceptors/MessageDispatchInterceptor.java |
 | `TcpFailureDetector` | 对"心跳过期"的成员先做 TCP 探测再宣判死亡，防误判；消息发给已失联成员时快速失败 | tribes/group/interceptors/TcpFailureDetector.java |
@@ -192,9 +180,7 @@ tribes 的成员表决定「消息发给谁」。默认实现是组播心跳：
 
 ### EncryptInterceptor Version Compatibility
 
-源码事实：默认算法是 **AES/GCM/NoPadding**，密钥经 `encryptionKey`（hex 编码）注入，另带防重放窗口（`replayWindowTime` 默认 10 秒）：
-
-```java
+源码事实：默认算法是 **AES/GCM/NoPadding**，密钥经 `encryptionKey`（hex 编码）注入，另带防重放窗口（`replayWindowTime` 默认 10 秒）：```java
 private static final String DEFAULT_ENCRYPTION_ALGORITHM = "AES/GCM/NoPadding";
 
 private String providerName;
@@ -209,9 +195,7 @@ private long replayWindowTime = 10_000;
 
 ## Transport and Failure Detection
 
-拦截器栈负责「消息怎么加工」，**传输实现**负责「消息怎么出去」，两者在 `<Channel>` 里分开配：
-
-```java
+拦截器栈负责「消息怎么加工」，**传输实现**负责「消息怎么出去」，两者在 `<Channel>` 里分开配：```java
 // org/apache/catalina/tribes/transport/ReplicationTransmitter.java
 private MultiPointSender transport = new PooledParallelSender();
 ```
@@ -259,9 +243,7 @@ Manager 决定 session 状态如何分布。三种模型对比：
 
 ### DeltaRequest: the net effect, not an operation log
 
-`DeltaRequest` 记的不是"这个请求做了什么"，而是"这个请求结束后该属性变成什么"。`addAction()` 里有一句关键逻辑：除非开了 `recordAllActions`，同名属性的旧动作会被**先移除再追加**：
-
-```java
+`DeltaRequest` 记的不是"这个请求做了什么"，而是"这个请求结束后该属性变成什么"。`addAction()` 里有一句关键逻辑：除非开了 `recordAllActions`，同名属性的旧动作会被**先移除再追加**：```java
         // if we have already done something to this attribute, make sure
         // we don't send multiple actions across the wire
         if (!recordAllActions) {
@@ -286,9 +268,7 @@ Manager 决定 session 状态如何分布。三种模型对比：
 
 ### BackupManager: primary/backup via LazyReplicatedMap
 
-BackupManager 把 session 存进 `LazyReplicatedMap`，发送选项默认是 `SYNCHRONIZED_ACK | USE_ACK`（ha/session/BackupManager.java）——map 操作要求确认，因为主备状态迁移依赖它：
-
-```java
+BackupManager 把 session 存进 `LazyReplicatedMap`，发送选项默认是 `SYNCHRONIZED_ACK | USE_ACK`（ha/session/BackupManager.java）——map 操作要求确认，因为主备状态迁移依赖它：```java
 LazyReplicatedMap<String,Session> map = new LazyReplicatedMap<>(this, cluster.getChannel(), rpcTimeout,
         getMapName(), getClassLoaders(), terminateOnStartFailure);
 map.setChannelSendOptions(mapSendOptions);
@@ -299,11 +279,7 @@ map.setChannelSendOptions(mapSendOptions);
 
 ## ReplicatedMap internals
 
-`BackupManager` 与 `ClusterSingleSignOn` 都用 tribes 的 tipis（`tribes/tipis/`）当存储，这一层的语义值得单独看：它不是一个"会广播的 HashMap"，而是**每个 key 在每台机器上都有角色**。
-
-`AbstractReplicatedMap.MapEntry` 的字段就是这套角色的全部：
-
-```java
+`BackupManager` 与 `ClusterSingleSignOn` 都用 tribes 的 tipis（`tribes/tipis/`）当存储，这一层的语义值得单独看：它不是一个"会广播的 HashMap"，而是**每个 key 在每台机器上都有角色**。`AbstractReplicatedMap.MapEntry` 的字段就是这套角色的全部：```java
     public static class MapEntry<K, V> implements Map.Entry<K,V> {
         private boolean backup;
         private boolean proxy;
@@ -336,9 +312,7 @@ map.setChannelSendOptions(mapSendOptions);
 
 对外只有 `replicate(key, complete)` 一个动作：`complete=false` 走增量（entry 实现 `ReplicatedMapEntry` 时只发 `getDiff()`），`complete=true` 推全量，成员加入时的 state transfer 用的就是后者。
 
-而 `DeltaSession` 本身就实现了 `ReplicatedMapEntry`：
-
-```java
+而 `DeltaSession` 本身就实现了 `ReplicatedMapEntry`：```java
 public class DeltaSession extends StandardSession implements Externalizable, ClusterSession, ReplicatedMapEntry {
 ```
 
@@ -346,9 +320,7 @@ public class DeltaSession extends StandardSession implements Externalizable, Clu
 
 ## Replication timeline
 
-以 DeltaManager 为例，一次请求引发的完整复制链路：
-
-```sequence
+以 DeltaManager 为例，一次请求引发的完整复制链路：```sequence
 Title: DeltaSession replication
 Client->ReplicationValve: request
 ReplicationValve->Next Valve: invoke(request)
@@ -371,9 +343,7 @@ Note over DeltaManager: switch on EVT_*
 DeltaManager->DeltaSession: deserialize DeltaRequest and apply
 ```
 
-触发点的源码锚点——请求收尾（finally 语义）时才决定是否复制：
-
-```java
+触发点的源码锚点——请求收尾（finally 语义）时才决定是否复制：```java
 getNext().invoke(request, response);
 if (context != null && cluster != null && context.getManager() instanceof ClusterManager clusterManager) {
     // ...
@@ -383,9 +353,7 @@ if (context != null && cluster != null && context.getManager() instanceof Cluste
         resetReplicationRequest(request, isCrossContext);
 ```
 
-`org/apache/catalina/ha/tcp/ReplicationValve.java` 的 `sendReplicationMessage` 遍历本请求触碰过的（含 cross-context 的）session，最终走到：
-
-```java
+`org/apache/catalina/ha/tcp/ReplicationValve.java` 的 `sendReplicationMessage` 遍历本请求触碰过的（含 cross-context 的）session，最终走到：```java
 protected void send(ClusterManager manager, String sessionId) {
     ClusterMessage msg = manager.requestCompleted(sessionId);
     if (msg != null && cluster != null) {

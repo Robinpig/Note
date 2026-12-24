@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="34" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud LoadBalancer 5.1.1 · 实例供应器与选择器</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud LoadBalancer 5.1.1 · 实例供应器与选择器</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Supplier 负责“有哪些实例”（装饰器叠加），ReactiveLoadBalancer 负责“选哪一个”；二者通过服务专属子上下文组装</text>
+  <rect x="28" y="66" width="884" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① ServiceInstanceListSupplier 装饰链：从下到上依次包装</text>
+  <rect x="42" y="96" width="190" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="96" width="190" height="66" rx="9.5"/></clipPath>
+  <rect x="42.8" y="96" width="3.6" height="66" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="137.0" y="122.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DiscoveryClient</text>
+<text x="137.0" y="137.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Reactive / Blocking
+注册中心拉取实例</text>
+  <rect x="260" y="96" width="190" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="260" y="96" width="190" height="66" rx="9.5"/></clipPath>
+  <rect x="260.8" y="96" width="3.6" height="66" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="355.0" y="122.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CachingSupplier</text>
+<text x="355.0" y="137.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认套在 discovery 之后
+TTL 35s、capacity 256</text>
+  <rect x="478" y="96" width="200" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="478" y="96" width="200" height="66" rx="9.5"/></clipPath>
+  <rect x="478.8" y="96" width="3.6" height="66" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="578.0" y="122.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">过滤 / 偏好 Supplier</text>
+<text x="578.0" y="137.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">Zone / HealthCheck / Weighted
+Subset / Sticky / ApiVersion</text>
+  <rect x="706" y="96" width="186" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="706" y="96" width="186" height="66" rx="9.5"/></clipPath>
+  <rect x="706.8" y="96" width="3.6" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="799.0" y="122.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">最终实例列表</text>
+<text x="799.0" y="137.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Flux&lt;List&lt;ServiceInstance&gt;&gt;
+每次请求向下游取</text>
+  <line x1="232" y1="129" x2="256" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="450" y1="129" x2="474" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="678" y1="129" x2="702" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="42" y="194" font-size="6.8" fill="#495057">默认组合：withDiscoveryClient().withCaching()；health-check 预设用 withHealthChecks()（自身 replay 缓存，不再套 withCaching）。</text>
+<text x="42" y="212" font-size="6.8" fill="#495057">zone-preference 预设：withDiscoveryClient().withCaching().withZonePreference()；weighted、subset、sticky 预设同理。</text>
+<text x="42" y="236" font-size="6.8" fill="#c92a2a">注意：withCaching 必须在 discovery 之后、过滤之前；缓存过滤后的结果会让健康/zone 变化延迟到 TTL 过期。</text>
+  <rect x="28" y="276" width="884" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="292" font-size="10.5" fill="#1B7A4B" font-weight="600">② 选择器：ReactorLoadBalancer / ReactorServiceInstanceLoadBalancer</text>
+  <rect x="42" y="306" width="240" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="306" width="240" height="78" rx="9.5"/></clipPath>
+  <rect x="42.8" y="306" width="3.6" height="78" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="162.0" y="338.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RoundRobinLoadBalancer</text>
+<text x="162.0" y="353.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 Bean；AtomicInteger 轮询
+单实例时不递增位置</text>
+  <rect x="342" y="306" width="210" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="342" y="306" width="210" height="78" rx="9.5"/></clipPath>
+  <rect x="342.8" y="306" width="3.6" height="78" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="447.0" y="338.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RandomLoadBalancer</text>
+<text x="447.0" y="353.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">随机挑选
+实例多时接近均匀</text>
+  <rect x="602" y="306" width="290" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="602" y="306" width="290" height="78" rx="9.5"/></clipPath>
+  <rect x="602.8" y="306" width="3.6" height="78" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="747.0" y="338.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">自定义 LoadBalancer</text>
+<text x="747.0" y="353.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">实现 choose(Request) → Response
+可做灰度、标签路由、权重</text>
+<text x="42" y="402" font-size="6.7" fill="#495057">返回 EmptyResponse 表示没有可用实例，调用方据此报 503；抛异常会被上层重试链路误判，空列表应返回 EmptyResponse。</text>
+  <rect x="28" y="438" width="884" height="108" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="454" font-size="10.5" fill="#8A5A00" font-weight="600">③ 组装点：LoadBalancerClientFactory 为每个 serviceId 建子上下文</text>
+  <rect x="42" y="468" width="250" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="42" y="468" width="250" height="60" rx="9.5"/></clipPath>
+  <rect x="42.8" y="468" width="3.6" height="60" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="167.0" y="491.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LoadBalancerClientFactory</text>
+<text x="167.0" y="506.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">name = serviceId
+懒加载 or eager-load.clients</text>
+  <rect x="322" y="468" width="270" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="322" y="468" width="270" height="60" rx="9.5"/></clipPath>
+  <rect x="322.8" y="468" width="3.6" height="60" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="457.0" y="491.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">子上下文默认配置</text>
+<text x="457.0" y="506.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">LoadBalancerClientConfiguration
+RoundRobin + 默认 Supplier</text>
+  <rect x="622" y="468" width="270" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="622" y="468" width="270" height="60" rx="9.5"/></clipPath>
+  <rect x="622.8" y="468" width="3.6" height="60" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="757.0" y="491.5" font-size="6.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">per-client 覆盖</text>
+<text x="757.0" y="506.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">@LoadBalancerClient 配置类
+clients.&lt;id&gt;.* 单客户端覆盖</text>
+  <line x1="292" y1="498" x2="318" y2="498" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="592" y1="498" x2="618" y2="498" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="32" y="564" width="876" height="43" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="586" font-size="10.5" fill="#495057">读法：Supplier 决定候选集，LoadBalancer 决定最终实例；改策略只替换后半段，改实例来源/过滤只调整 Supplier 链。</text>
+</svg>

@@ -93,7 +93,7 @@ while (!atomic_load_explicit(&ready, memory_order_acquire)) { /* 自旋 */ }
 /* 此处读 data 必得 42 */
 ```
 
-这与 Go 的 **happens-before**（[Go 内存模型](/docs/CS/Go/memory.md) / [Go 原子](/docs/CS/Go/atomic.md)）和 Java 的 `volatile` / `synchronized` 是同一套思想的三种表述；跨语言对照时抓住「同步 = 建立可见性顺序」这一条主线即可。
+这与 Go 的 **happens-before**（[Go 内存模型](/docs/CS/Go/Runtime/memory.md) / [Go 原子](/docs/CS/Go/Concurrency/atomic.md)）和 Java 的 `volatile` / `synchronized` 是同一套思想的三种表述；跨语言对照时抓住「同步 = 建立可见性顺序」这一条主线即可。
 
 ## Links
 
@@ -101,8 +101,8 @@ while (!atomic_load_explicit(&ready, memory_order_acquire)) { /* 自旋 */ }
 - [Thread](/docs/CS/C/Thread.md)
 - [glibc](/docs/CS/C/glibc.md)
 - [未定义行为](/docs/CS/C/UB.md)
-- [Go 内存模型](/docs/CS/Go/memory.md)
-- [Go 原子](/docs/CS/Go/atomic.md)
+- [Go 内存模型](/docs/CS/Go/Runtime/memory.md)
+- [Go 原子](/docs/CS/Go/Concurrency/atomic.md)
 
 ## References
 

@@ -610,7 +610,7 @@ func chanparkcommit(gp *g, chanLock unsafe.Pointer) bool {
 
 ## Blocking and Wakeup (sudog Mechanism)
 
-当 send/recv 不能立即完成（缓冲满 / 空、或无对端就绪）时，当前 G 不会忙等，而是构造一个 `sudog`（代表"一次阻塞的发送或接收"）挂到 `c.sendq` 或 `c.recvq`，随后 `gopark` 挂起，让出 P 给别的 G（调度细节见 [GMP 调度](/docs/CS/Go/GMM.md)）。
+当 send/recv 不能立即完成（缓冲满 / 空、或无对端就绪）时，当前 G 不会忙等，而是构造一个 `sudog`（代表"一次阻塞的发送或接收"）挂到 `c.sendq` 或 `c.recvq`，随后 `gopark` 挂起，让出 P 给别的 G（调度细节见 [GMP 调度](/docs/CS/Go/Runtime/GMM.md)）。
 
 - `sudog` 关键字段：`elem`（数据指针）、`g`（所属 G）、`isSelect`、`success`、`param`。阻塞期间 G 状态为 `_Gwaiting`。
 - **唤醒**：对端操作完成时（如发送方在 `chansend` 中发现 `recvq` 有等待者），调用 `send(c, sg, ...)` / `recv(c, sg, ...)` 直接把数据交给对方（绕过环形缓冲），再 `goready(gp, ...)` 将其状态置回 `_Grunnable` 并重新入调度循环；被唤醒的 G 从 `gopark` 之后继续，依据 `success` 标志返回。

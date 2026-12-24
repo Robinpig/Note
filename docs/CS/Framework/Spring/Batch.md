@@ -26,6 +26,9 @@ void runDailySettlement() {
 
 ### Version Baseline
 
+> [!NOTE]
+> 当前生态基线为 Boot 4.2.1 托管的 Spring Batch **6.1.1**（2026-12-24 按 6.1 What's New 与发布说明复核）；正文主体仍是 6.0 的破坏性变更，6.1 增量见文末 Changes in 6.1。
+
 Spring Batch **6.0**（2025-11 GA）是 Boot 4 / Framework 7 一代的配套版本，也是本文的写作基线。它建立在 Framework 7、Spring Data 4、Jakarta EE 11、Jackson 3 之上，Java 17 起步。6.x 对 5.x 有**一批破坏性变更**，网上大量教程（含不少 2025 年之前的）在 Batch 6 上要么编译不过，要么编译通过但行为不对，见本文最后一节。
 
 <div style="text-align: center;">
@@ -310,6 +313,42 @@ new JobBuilder("parallelJob", repo)
 
 （`o.s.b.*` 即 `org.springframework.batch.*`）
 
+### Injecting Parameters in 6.1
+
+6.1 新增 `@JobParameter`，替代难以在编译期校验的 `@Value("#{jobParameters['inputFile']}")`：省略名字时取字段或参数名，缺参注入 `null`，仅对 job / step scope 的 Bean 有效。
+
+```java
+@Bean
+@StepScope
+FlatFileItemReader<Foo> fooReader(@JobParameter String inputFile) {
+    return new FlatFileItemReaderBuilder<Foo>()
+        .resource(new FileSystemResource(inputFile))
+        .build();
+}
+```
+
+## Changes in 6.1
+
+| 变更 | 说明 |
+| ---- | ---- |
+| `@JobParameter` | 替代 `@Value("#{jobParameters[...]}")` 的注入注解，默认取字段 / 参数名，支持 `@JobParameter("file.name")` 显式命名 |
+| `PageableItemReader` | `RepositoryItemReader` 的类型安全替代：传入 `Pageable -> Slice` 的方法引用，排序可用 `Sort.by(..., Customer::getId)` 属性引用，编译期校验 |
+| 远程分块与本地 chunking | 新增 `RemoteChunkingManagerBuilder`（manager 侧）与 `DefaultChunkProcessor`（替代已弃用的 `SimpleChunkProcessor` 用于 worker / 本地 chunk）；`AsyncItemProcessor`、`AsyncItemWriter`、`ChunkTaskExecutorItemWriter` 从 `spring-batch-integration` 移到 `spring-batch-core` 的 `org.springframework.batch.core.step.item`，旧包保留弃用子类 |
+| 资源定位模式 | `MultiResourceItemReaderBuilder` 支持通配符 location；新增 `ResourcesItemReaderBuilder` |
+| JSON Lines | `JsonLineMapper` 与 JSON 库解耦（Jackson / Gson 实现），新增写出侧 `JsonLineAggregator` |
+| MongoDB 仓库 | MongoDB JobRepository 支持自定义 collection 前缀，默认仍是 `BATCH_` |
+| JDBC 实现 | JDBC DAO 迁移到 `JdbcClient`；6.1.1 的性能修复让重启只检查最后一次执行，`findJobExecutions` 由 1+3N 条 SQL 降为固定 2 条 |
+| 分区步骤性能 | `MessageChannelPartitionHandler` 改用 `JobRepository#countRunningStepExecutions` 统计运行中 worker，不再每次轮询加载全部 `StepExecution` |
+| 编译期互斥校验 | `FlatFileItemReaderBuilder#targetType` / `#fieldSetMapper`、`FlatFileItemWriterBuilder#delimited` / `#formatted`、`JdbcBatchItemWriterBuilder#columnMapped` / `#beanMapped` 改为分阶段 DSL，非法组合在编译期报错 |
+| 弃用 | Apache Derby 支持与一批旧日期 / 时间转换器标记弃用，计划 7.0 移除；`JsonLineMapper` 无参构造与只接收 `JsonMapper` 的构造弃用 |
+
+几个会导致 6.0 代码需要改动的点：
+
+- **分阶段 DSL 是源码与二进制破坏性变更**：若代码把 `targetType(...)` 等方法的返回值存进 `FlatFileItemReaderBuilder` 变量，或依赖运行时 `IllegalStateException` 判断互斥，需要改写；纯链式调用重编译即可。
+- **`JsonLineMapper` 返回类型泛型化**：裸类型直接调 `mapLine` 的代码要补类型参数或用 `LineMapper<Map<String, Object>>` 接收，解析失败抛 `ParseException` 包装。
+- **远程分块 manager 的事务管理器**：`RemoteChunkingManagerBuilder` 默认用无资源事务管理器，reader 需要事务资源时必须显式 `.transactionManager(...)`；`RemoteChunkingManagerStepBuilder(Factory)` 已弃用。
+- **异步处理 API 包迁移**：旧 `org.springframework.batch.integration.async.*` 是弃用子类，新代码直接 import `org.springframework.batch.core.step.item.*`。
+
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
@@ -324,4 +363,5 @@ new JobBuilder("parallelJob", repo)
 1. [Spring Batch 项目主页](https://spring.io/projects/spring-batch)
 2. [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
 3. [Spring Batch Reference](https://docs.spring.io/spring-batch/reference/index.html)
+
 

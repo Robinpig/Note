@@ -16,43 +16,13 @@ Feign 是一个**声明式 HTTP 客户端绑定器**：把带注解的 Java 接�
 
 Feign 的全链路可以拆成**两条时间线**：启动时「注册 + 建代理」（上半部），运行期「一次方法调用」（下半部）。前者把 `@FeignClient` 接口变成一个 JDK 动态代理，后者让代理方法真正跑完一次 HTTP 往返。
 
-```dot
-digraph feign_arch {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  edge [color="#555", fontsize=10];
+<div style="text-align: center;">
 
-  subgraph cluster_startup {
-    label="启动期：注册与建代理";
-    enable [label="@EnableFeignClients", fillcolor="#fdeccb"];
-    registrar [label="FeignClientsRegistrar\n扫描 @FeignClient", fillcolor="#fdeccb"];
-    fb [label="FeignClientFactoryBean\n(FactoryBean)", fillcolor="#fdeccb"];
-    factory [label="FeignClientFactory\n(NamedContextFactory)\n每 client 一个子上下文", fillcolor="#fdeccb"];
-    targeter [label="Targeter.target()", fillcolor="#fdeccb"];
-    builder [label="Feign.Builder\ninternalBuild()", fillcolor="#fdeccb"];
-    proxy [label="ReflectiveFeign.newInstance()\nJDK 动态代理", fillcolor="#f9d6c8"];
-    enable -> registrar -> fb -> factory -> targeter -> builder -> proxy;
-  }
+![Feign 启动期与运行期双链路](Feign/img/feign-architecture.svg)
 
-  subgraph cluster_runtime {
-    label="运行期：一次方法调用";
-    handler [label="FeignInvocationHandler.invoke()", fillcolor="#e7f4e4"];
-    dispatch [label="MethodHandler\n(SynchronousMethodHandler)", fillcolor="#e7f4e4"];
-    chain [label="MethodInterceptor 责任链\n(可短路)", fillcolor="#e7f4e4"];
-    template [label="RequestTemplate\n参数展开 / 拦截", fillcolor="#e7f4e4"];
-    client [label="Client.execute()\n(HC5 / Http2 / Default)", fillcolor="#e7f4e4"];
-    lb [label="FeignBlocking\nLoadBalancerClient", fillcolor="#e7f4e4"];
-    response [label="ResponseHandler\nInvocationContext.proceed()", fillcolor="#e7f4e4"];
-    handler -> dispatch -> chain -> template -> lb -> client -> response;
-  }
+</div>
 
-  contract [label="Contract.parseAndValidateMetadata()\nSpringMvcContract", fillcolor="#e4eef7"];
-
-  proxy -> handler;
-  contract -> proxy [label="MethodMetadata"];
-  proxy -> dispatch [label="Method→Handler 映射"];
-}
-```
+<p style="text-align: center;">图 1. Feign 启动期与运行期双链路：上半部完成扫描、NamedContext 子上下文与 JDK 动态代理创建，下半部完成一次方法调用的拦截链、负载均衡与 HTTP 往返。</p>
 
 ### 两个版本的总入口
 

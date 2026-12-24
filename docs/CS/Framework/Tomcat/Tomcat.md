@@ -28,9 +28,7 @@
 
 ## Source Baseline
 
-本子树所有源码引证都以这份官方源码树为准，路径口径与默认值的取证方式先在这里说清，后文不再重复：
-
-`E:\Projects\apache-tomcat-11.0.26`
+本子树所有源码引证都以这份官方源码树为准，路径口径与默认值的取证方式先在这里说清，后文不再重复：`E:\Projects\apache-tomcat-11.0.26`
 
 - 版本取自 `build.properties.default`：`version.major=11`、`version.minor=0`、`version.build=26`
 - 它是**源码树**而不是发行包：`java/org/apache/{catalina,coyote,jasper,juli,tomcat}`、`conf/`、`modules/jdbc-pool`、`test/` 都在，可以直接 grep 与断点
@@ -41,9 +39,7 @@
 
 ## Quick Start
 
-一个能跑的 Tomcat 只需要 `conf/server.xml` 里的四层结构加一份 war。下面是最小骨架，去掉了一切默认值以外的装饰：
-
-```xml
+一个能跑的 Tomcat 只需要 `conf/server.xml` 里的四层结构加一份 war。下面是最小骨架，去掉了一切默认值以外的装饰：```xml
 <Server port="8005" shutdown="SHUTDOWN">
   <Listener className="org.apache.catalina.startup.VersionLoggerListener" />
   <Listener className="org.apache.catalina.core.JreMemoryLeakPreventionListener" />
@@ -60,9 +56,7 @@
 
 `protocol="HTTP/1.1"` 在 11 里就映射到 `Http11NioProtocol`（11 的 connector 后端只剩 NIO 与 NIO2，APR native 已在 10.1 下线）；HTTP/2 不走这条 `protocol` 链，它是挂在 connector 上的 `UpgradeProtocol`，见 [Connector](/docs/CS/Framework/Tomcat/Connector.md)。
 
-起停都走 `bin/` 下的脚本，没有「进程内重载配置」这种概念，改 `server.xml` 一律要重启：
-
-```shell
+起停都走 `bin/` 下的脚本，没有「进程内重载配置」这种概念，改 `server.xml` 一律要重启：```shell
 $CATALINA_HOME/bin/version.sh        # 版本、JVM、已加载的服务端信息
 $CATALINA_HOME/bin/configtest.sh     # 只校验 server.xml，不起服务；CI 里必跑
 $CATALINA_HOME/bin/catalina.sh run   # 前台启动，Ctrl-C 即停
@@ -103,11 +97,7 @@ Catalina 由两半组成：**Connector** 负责把字节变成 `Request`，**Con
 
 ### Server and Service
 
-`Server` 是进程里的顶层对象：它持有若干 `Service`，并自己占一个端口（默认 8005）等 `SHUTDOWN` 字符串来触发关停——所以关停端口必须绑定在只有本机能访问的地址上。
-
-`Service` 把**一个 Engine** 和**一组 Connector** 绑在一起。这就是「同一棵容器树同时对外提供 HTTP 与 HTTPS」的实现方式，而不是两个 Engine：
-
-```java
+`Server` 是进程里的顶层对象：它持有若干 `Service`，并自己占一个端口（默认 8005）等 `SHUTDOWN` 字符串来触发关停——所以关停端口必须绑定在只有本机能访问的地址上。`Service` 把**一个 Engine** 和**一组 Connector** 绑在一起。这就是「同一棵容器树同时对外提供 HTTP 与 HTTPS」的实现方式，而不是两个 Engine：```java
 public class StandardService extends LifecycleMBeanBase implements Service {
 
     protected Connector connectors[] = new Connector[0];
@@ -132,9 +122,7 @@ public class StandardService extends LifecycleMBeanBase implements Service {
 | Context | `Context` / `StandardContext` | 一个 web 应用 | 子节点是 Wrapper；可以没有父节点单独存在 |
 | Wrapper | `Wrapper` / `StandardWrapper` | 一个 servlet 定义 | 最低层，`addChild()` 必须抛 `IllegalArgumentException` |
 
-父子关系只有四个方法，`addChild` 的契约是「跨级一律拒绝」：
-
-```java
+父子关系只有四个方法，`addChild` 的契约是「跨级一律拒绝」：```java
 public interface Container extends Lifecycle {
     void addChild(Container child);
 
@@ -165,9 +153,7 @@ public interface Container extends Lifecycle {
 
 ### Pipeline and Valve
 
-每个容器只有一条 `Pipeline`，里面有一条**恒在链尾**的 basic valve 和任意多条自定义 valve。容器自己不 hard code「收到请求该干什么」，`invoke()` 只是把请求转给 pipeline 的第一个 valve，剩下的由链条推进：
-
-```java
+每个容器只有一条 `Pipeline`，里面有一条**恒在链尾**的 basic valve 和任意多条自定义 valve。容器自己不 hard code「收到请求该干什么」，`invoke()` 只是把请求转给 pipeline 的第一个 valve，剩下的由链条推进：```java
 public interface Valve {
     void invoke(Request request, Response response) throws IOException, ServletException;
 }
@@ -186,9 +172,7 @@ valve 和 servlet 的 `Filter` 长得很像（都能改 request/response、都�
 | 热加载 reload | `WebappLoader.backgroundProcess()` 发现类文件或 `web.xml` 变化，且 `Context` 的 `reloadable=true` | 整个 Context stop/start，**新建一个 `WebappClassLoader`** | Session 保留（`Manager` 不重建），但类加载器泄漏会累积 |
 | 热部署 autoDeploy | `HostConfig.check()` 发现 war 或目录级变化 | 销毁旧 Context、部署新 Context | **Session 全丢**，适合发布而不是开发调试 |
 
-两个前提值得记住：`reload()` 只处理「类文件或 `web.xml` 变了」，`context.xml` 变了它不处理——那必须停掉 Context 重建；热部署的检查是**目录级**的，`HostConfig` 不会去看单个类文件。
-
-`deployApps()` 的固定顺序、`servicedSet` 互斥、war 重新展开的判据，以及 reload 与 redeploy 的精确边界见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；`backgroundProcess()` 的链与 11 里 `bind`/`unbind` 的单参签名见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
+两个前提值得记住：`reload()` 只处理「类文件或 `web.xml` 变了」，`context.xml` 变了它不处理——那必须停掉 Context 重建；热部署的检查是**目录级**的，`HostConfig` 不会去看单个类文件。`deployApps()` 的固定顺序、`servicedSet` 互斥、war 重新展开的判据，以及 reload 与 redeploy 的精确边界见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)；`backgroundProcess()` 的链与 11 里 `bind`/`unbind` 的单参签名见 [memory](/docs/CS/Framework/Tomcat/memory.md)。
 
 ## Request Lifecycle
 
@@ -328,9 +312,7 @@ jstack 里的线程名是最快的判据：`Catalina-exec-N` 是常规工作线�
 
 ### JMX
 
-排障之前先把 MBean 打开，`bin/setenv.sh` 里加：
-
-```shell
+排障之前先把 MBean 打开，`bin/setenv.sh` 里加：```shell
 export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote"
 export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.port=9001"
 export JAVA_OPTS="${JAVA_OPTS} -Djava.rmi.server.hostname=x.x.x.x"
@@ -340,9 +322,7 @@ export JAVA_OPTS="${JAVA_OPTS} -Dcom.sun.management.jmxremote.authenticate=false
 
 关掉 `authenticate` 只适合隔离网络里的临时排障——它等于把整个 JVM 交给任何能连上 9001 的人。
 
-**命名规则**：Tomcat 的 ObjectName 是「域 + type + key properties」，容器层级直接编码在 key 里：
-
-```text
+**命名规则**：Tomcat 的 ObjectName 是「域 + type + key properties」，容器层级直接编码在 key 里：```text
 Catalina:type=Server
 Catalina:type=Service
 Catalina:type=Connector,port=8080
@@ -454,9 +434,7 @@ export CATALINA_OPTS="${CATALINA_OPTS} -agentlib:jdwp=transport=dt_socket,server
 
 ## How to read this subtree
 
-本页讲的是「请求怎么在对象树里流动」，以及容器在请求之外替应用维护了什么。这棵树如何被装配、各子系统各自的机制，分散在下面这些篇里，按因果顺序排列而不是按重要性：
-
-`Connector` 与 `Container` 是同一棵树的两半，两侧都有源码级专篇。请求怎么进来、连接与线程怎么排，是 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 的范围；四件套的父子关系、子容器生命周期如何递归、名字到容器的两套解析、后台处理线程的调度拓扑，是 [Container](/docs/CS/Framework/Tomcat/Container.md) 的范围。紧接着的问题是「请求进了 Context 之后依次经过谁」，那是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 的范围：Pipeline 的装配语义（只能插到 basic 之前、无前插 API）与 30 多个内置 Valve 各自解决什么。中间还夹着一层容易被跳过的东西——`Mapper` 怎么把 URL 算成 Host / Context / Wrapper 三级映射，规则与优先级见 [Mapper](/docs/CS/Framework/Tomcat/Mapper.md)。
+本页讲的是「请求怎么在对象树里流动」，以及容器在请求之外替应用维护了什么。这棵树如何被装配、各子系统各自的机制，分散在下面这些篇里，按因果顺序排列而不是按重要性：`Connector` 与 `Container` 是同一棵树的两半，两侧都有源码级专篇。请求怎么进来、连接与线程怎么排，是 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 的范围；四件套的父子关系、子容器生命周期如何递归、名字到容器的两套解析、后台处理线程的调度拓扑，是 [Container](/docs/CS/Framework/Tomcat/Container.md) 的范围。紧接着的问题是「请求进了 Context 之后依次经过谁」，那是 [Valve](/docs/CS/Framework/Tomcat/Valve.md) 的范围：Pipeline 的装配语义（只能插到 basic 之前、无前插 API）与 30 多个内置 Valve 各自解决什么。中间还夹着一层容易被跳过的东西——`Mapper` 怎么把 URL 算成 Host / Context / Wrapper 三级映射，规则与优先级见 [Mapper](/docs/CS/Framework/Tomcat/Mapper.md)。
 
 字节进入 connector 之后先过语法层：`HttpParser` 的查表式切分、`MessageBytes` 的三视图、`MimeHeaders` 的定长数组，以及四个上限各自对应的状态码（8KB 头总量与头个数是 400，参数个数会变成 500），见 [Protocol_Parsing](/docs/CS/Framework/Tomcat/Protocol_Parsing.md)。
 

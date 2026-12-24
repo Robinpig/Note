@@ -28,7 +28,7 @@
 5. `StandardContext.startInternal()` 创建 `WebappLoader`（见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)）、实例化 filter 与 `load-on-startup` servlet，最后把 context 标为 available。
 6. 请求路径上，`Mapper` 早已在第 4 步结束时拿到 URI → Context → Wrapper 的映射，此后请求才不再 404。
 
-值得强调的是第 3、4 步的耦合方式：**部署的"配置"不是被调用出来的，而是靠生命周期事件倒过来的**。`ContextConfig` 没有任何 public 入口，它只实现 `LifecycleListener`（`startup/ContextConfig.java`），靠 `case Lifecycle.CONFIGURE_START_EVENT -> configureStart();`被 `StandardContext` 的 `start()` 流程驱动。理解了这点，就能理解为什么「程序化创建的 Context」必须显式补一个 listener 才能正常启动。
+值得强调的是第 3、4 步的耦合方式：**部署的"配置"不是被调用出来的，而是靠生命周期事件倒过来的**。`ContextConfig` 没有任何 public 入口，它只实现 `LifecycleListener`（`startup/ContextConfig.java`），靠 `case Lifecycle.CONFIGURE_START_EVENT -> configureStart();` 被 `StandardContext` 的 `start()` 流程驱动。理解了这点，就能理解为什么「程序化创建的 Context」必须显式补一个 listener 才能正常启动。
 
 <div style="text-align: center;">
 
@@ -54,20 +54,16 @@
 | `deployIgnore`      | 空       | 正则，命中的路径被 `filterAppPaths()` 直接剔除                               |
 | `unpackWARs`        | `true`  | war 是否展开成目录；只读介质或镜像化部署常置 `false`                                         |
 | `copyXML`           | `false` | 是否把 war 内 / configBase 的 `context.xml` 复制进 `META-INF/context.xml`        |
-| `xmlValidation` / `xmlNamespaceAware` | `false` | 传给 `WebXmlParser` 的解析开关（`startup/ContextConfig.java` 附近），旧资料常写反 |
+| `xmlValidation` / `xmlNamespaceAware` | `false` | 传给 `WebXmlParser` 的解析开关（在 `startup/ContextConfig.java` 里落成属性），旧资料常写反 |
 | `undeployOldVersions` | 视版本     | 并行部署下回收无会话的旧版本，见 `checkUndeploy()`                                        |
 
-目录约定里最容易踩的一点：**`WEB-INF/classes` 与 `WEB-INF/lib/*.jar` 是两条不同的扫描路径，但同一次合并里都会被扫**。`WebappServiceLoader` 明确把 `/WEB-INF/classes/` 与 `/WEB-INF/lib/` 写成两个常量，而注解扫描对二者的处理不同（前者永远扫，后者受 `metadata-complete` 与 absolute ordering 约束）。
-
-`Digester` 在这里的角色只有一件事：把 `context.xml` / `server.xml` 里的 `<Context>` 元素变成 `StandardContext` 的属性。`ContextConfig` 通过 `context.getConfigFile()` 拿到描述符 URL 再交给 digester（`startup/ContextConfig.java`）。它不负责合并 web.xml，也不负责启动顺序——细节回到 [Start](/docs/CS/Framework/Tomcat/Start.md)。
+目录约定里最容易踩的一点：**`WEB-INF/classes` 与 `WEB-INF/lib/*.jar` 是两条不同的扫描路径，但同一次合并里都会被扫**。`WebappServiceLoader` 明确把 `/WEB-INF/classes/` 与 `/WEB-INF/lib/` 写成两个常量，而注解扫描对二者的处理不同（前者永远扫，后者受 `metadata-complete` 与 absolute ordering 约束）。`Digester` 在这里的角色只有一件事：把 `context.xml` / `server.xml` 里的 `<Context>` 元素变成 `StandardContext` 的属性。`ContextConfig` 通过 `context.getConfigFile()` 拿到描述符 URL 再交给 digester（`startup/ContextConfig.java`）。它不负责合并 web.xml，也不负责启动顺序——细节回到 [Start](/docs/CS/Framework/Tomcat/Start.md)。
 
 ## HostConfig deployment loop
 
 ### Fixed order of deployApps
 
-`deployApps()` 是全链的入口，代码极短但顺序不可换（`startup/HostConfig.java`）：
-
-```java
+`deployApps()` 是全链的入口，代码极短但顺序不可换（`startup/HostConfig.java`）：```java
     protected void deployApps() {
         // Migrate legacy Java EE apps from legacyAppBase
         migrateLegacyApps();
@@ -86,16 +82,12 @@
 三个结论直接从这段代码来：
 
 - **描述符优先于 war，war 优先于目录**。`configBase` 下的 `foo.xml` 会先建立 `Context`，随后 `deployWARs` 发现同名 war 时不会重复部署，而是把它登记成前者的 redeploy 资源。
-- `migrateLegacyApps()`是 11 里为老 `${catalina.base}/legacyapps` 保留的搬迁钩子，正常运行时是空转；旧文档里把它描述成"部署兼容层"是不准确的。
-- 同一轮里目录形态永远最后处理，所以 `foo.war` 与 `foo/` 同时存在时，**war 是真相，目录只是它的展开产物**。`deployDirectory()` 反过来会把 `foo.war` 登记为 redeploy 触发器且时间戳写死为 `0`，语义是"这个文件一旦出现就必须重部署"。
-
-`Long.valueOf(0)` 这个哨兵值在文件里出现多次，配合 `checkUndeploy()` 里用 `-1` 强制清空全部 redeploy 资源的"trick"，构成 `DeployedApplication` 的两套时间戳语义：**登记值 = 上次已知的 mtime，`0` = 出现即触发，`-1` = 撤销登记**。读这个类时如果不记住这三个值，`checkResources()` 看起来就像乱码。
+- `migrateLegacyApps()` 是 11 里为老 `${catalina.base}/legacyapps` 保留的搬迁钩子，正常运行时是空转；旧文档里把它描述成"部署兼容层"是不准确的。
+- 同一轮里目录形态永远最后处理，所以 `foo.war` 与 `foo/` 同时存在时，**war 是真相，目录只是它的展开产物**。`deployDirectory()` 反过来会把 `foo.war` 登记为 redeploy 触发器且时间戳写死为 `0`，语义是"这个文件一旦出现就必须重部署"。`Long.valueOf(0)` 这个哨兵值在文件里出现多次，配合 `checkUndeploy()` 里用 `-1` 强制清空全部 redeploy 资源的"trick"，构成 `DeployedApplication` 的两套时间戳语义：**登记值 = 上次已知的 mtime，`0` = 出现即触发，`-1` = 撤销登记**。读这个类时如果不记住这三个值，`checkResources()` 看起来就像乱码。
 
 ### check and servicedSet mutual exclusion
 
-`check()` 自身不起线程、也不做周期计数，它只负责"被调用时把该做的事做一遍"（`startup/HostConfig.java`）：
-
-```java
+`check()` 自身不起线程、也不做周期计数，它只负责"被调用时把该做的事做一遍"（`startup/HostConfig.java`）：```java
     protected void check() {
 
         if (host.getAutoDeploy()) {
@@ -122,15 +114,11 @@
     }
 ```
 
-注意 `tryAddServiced()` 的返回值直接决定要不要处理这个应用——`servicedSet`是一个按 context name 的互斥集，配合 `addServiced()` 返回 `false` 表示"已经有人在处理"。这个设计的目的写在字段注释里：**部署/重部署/卸载三类动作不能对同一个应用并发发生**。所有 `deployXxx()` 的 javadoc 都额外强调一句 "It is expected that the caller has successfully added the app to servicedSet before calling this method"，也就是说这几个 protected 方法**不是线程安全的公开 API**，只能由 `check()` / `check(String)` 驱动。
-
-`check(String name)`是给 Manager APP（上传 war 后立即部署）用的同步版本：`synchronized (host)` + `host.getState().isAvailable()` 前置检查 + `checkResources(app, true)`。参数 `skipFileModificationResolutionCheck = true` 是它和后台轮询唯一的区别——上传完立刻检查时，文件系统 mtime 精度可能不足以区分"新 war"和"刚写的旧 war"，同步路径选择跳过那层保守判定。
+注意 `tryAddServiced()` 的返回值直接决定要不要处理这个应用——`servicedSet` 是一个按 context name 的互斥集，配合 `addServiced()` 返回 `false` 表示"已经有人在处理"。这个设计的目的写在字段注释里：**部署/重部署/卸载三类动作不能对同一个应用并发发生**。所有 `deployXxx()` 的 javadoc 都额外强调一句 "It is expected that the caller has successfully added the app to servicedSet before calling this method"，也就是说这几个 protected 方法**不是线程安全的公开 API**，只能由 `check()` / `check(String)` 驱动。`check(String name)` 是给 Manager APP（上传 war 后立即部署）用的同步版本：`synchronized (host)` + `host.getState().isAvailable()` 前置检查 + `checkResources(app, true)`。参数 `skipFileModificationResolutionCheck = true` 是它和后台轮询唯一的区别——上传完立刻检查时，文件系统 mtime 精度可能不足以区分"新 war"和"刚写的旧 war"，同步路径选择跳过那层保守判定。
 
 ### WAR expansion and re-expand checks
 
-展开决策不在 `HostConfig` 里，而在 `startup/ExpandWar.expand()`。它用 war 自身的 mtime 和一个同名 tracker 文件比对（-）：
-
-```java
+展开决策不在 `HostConfig` 里，而在 `startup/ExpandWar.expand()`。它用 war 自身的 mtime 和一个同名 tracker 文件比对：```java
         // Check to see of the WAR has been expanded previously
         if (docBase.exists()) {
             // A WAR was expanded. Tomcat will have set the last modified
@@ -150,11 +138,9 @@
 
 ## ContextConfig descriptor merge
 
-`configureStart()`（`startup/ContextConfig.java`）的骨架只有五步：`webConfig()`→ 条件性 `applicationAnnotationsConfig()` → `validateSecurityRoles()`→ `authenticatorConfig()`→ `context.setConfigured(ok)`。真正的复杂度全在 `webConfig()`里。
+`configureStart()`（`startup/ContextConfig.java`）的骨架只有五步：`webConfig()`→ 条件性 `applicationAnnotationsConfig()` → `validateSecurityRoles()`→ `authenticatorConfig()`→ `context.setConfigured(ok)`。真正的复杂度全在 `webConfig()` 里。
 
-它的数据流是「以应用 web.xml 为基底，按 fragment → tomcat-web.xml → 全局默认 的顺序 merge」：
-
-```java
+它的数据流是「以应用 web.xml 为基底，按 fragment → tomcat-web.xml → 全局默认 的顺序 merge」：```java
         Set<WebXml> defaults = new HashSet<>();
         defaults.add(getDefaultWebXmlFragment(webXmlParser));
 
@@ -172,9 +158,7 @@
 
 之后的九个编号步骤（同一方法内以 `// Step ...` 注释标号）：Step 1 `processJarsForWebFragments()` 收集容器与应用两侧 JAR 的 `web-fragment.xml`；Step 2 `WebXml.orderWebFragments()` 按 `<absolute-ordering>` / `metadata-complete` 排序；Step 3 `processServletContainerInitializers()`；Step 4 & 5 `processClasses()` 做注解扫描；Step 6 `webXml.merge(orderedFragments)`；Step 7a merge `tomcat-web.xml`；Step 7b merge `defaults`；Step 8 `convertJsps()`；Step 9 `configureContext()` 把结果落到 `Context` 上。
 
-**为什么全局 `conf/web.xml` 排在最后 merge，却仍然优先级最低？** 因为 `WebXml.merge()` 的语义是"只填坑不覆盖"：先加入者的定义胜出，后来者只有在名字未被占用时才生效。基底是应用自己的 web.xml，所以应用永远压过全局；全局默认（`DefaultServlet`、`JspServlet`、mime 映射）作为"兜底"最后补齐空白。方法开头的注释给出了这个两难的另一半解法：
-
-```java
+**为什么全局 `conf/web.xml` 排在最后 merge，却仍然优先级最低？** 因为 `WebXml.merge()` 的语义是"只填坑不覆盖"：先加入者的定义胜出，后来者只有在名字未被占用时才生效。基底是应用自己的 web.xml，所以应用永远压过全局；全局默认（`DefaultServlet`、`JspServlet`、mime 映射）作为"兜底"最后补齐空白。方法开头的注释给出了这个两难的另一半解法：```java
         /*
          * Anything and everything can override the global and host defaults. This is implemented in two parts:
          *
@@ -191,7 +175,7 @@
 - 无论 web.xml 声明哪个 Servlet 规范版本，都会扫注解（SRV.1.6.2）。
 - `metadata-complete="true"` 时 JAR 仍要扫，但**只为了找 SCI**。
 - `metadata-complete="true"` 且给了 absolute ordering 时，被排除的 JAR 连 SCI 也不扫。
-- 有 SCI 带 `@HandlesTypes` 时，除被排除的 JAR 外**全部**都要扫——`ignoreAnnotations`只能整体关掉这一段。
+- 有 SCI 带 `@HandlesTypes` 时，除被排除的 JAR 外**全部**都要扫——`ignoreAnnotations` 只能整体关掉这一段。
 
 > [!WARNING]
 >
@@ -199,9 +183,7 @@
 
 ## WebappServiceLoader
 
-SCI 的发现走 `startup/WebappServiceLoader`（全文 239 行），类注释自称是 `java.util.ServiceLoader` 的"变体"。必须澄清：**配置文件格式与 JDK SPI 完全一致**，不是 properties 的 `key=value`：
-
-```java
+SCI 的发现走 `startup/WebappServiceLoader`（全文 239 行），类注释自称是 `java.util.ServiceLoader` 的"变体"。必须澄清：**配置文件格式与 JDK SPI 完全一致**，不是 properties 的 `key=value`：```java
     void parseConfigFile(LinkedHashSet<String> servicesFound, URL url) throws IOException {
         ...
             String line;
@@ -238,9 +220,7 @@ SCI 的发现走 `startup/WebappServiceLoader`（全文 239 行），类注释�
 
 ### Three scan types, two callers
 
-`JarScanType` 只有三个值：`TLD`、`PLUGGABILITY`、`OTHER`。`ContextConfig` 用 `PLUGGABILITY` 找 fragment 与 SCI，Jasper 的 `TldScanner.scan()` 用 `TLD` 找 `.tld`。于是同一个 JAR 在一次启动里通常被打开两次，两次的过滤规则也各有一套。
-
-```java
+`JarScanType` 只有三个值：`TLD`、`PLUGGABILITY`、`OTHER`。`ContextConfig` 用 `PLUGGABILITY` 找 fragment 与 SCI，Jasper 的 `TldScanner.scan()` 用 `TLD` 找 `.tld`。于是同一个 JAR 在一次启动里通常被打开两次，两次的过滤规则也各有一套。```java
         JarScanner jarScanner = context.getJarScanner();
         ...
         jarScanner.scan(JarScanType.PLUGGABILITY, context.getServletContext(), callback);
@@ -273,9 +253,7 @@ manifest 那段有个容易误判的边界：`processManifest()` 开头就是 `i
 
 ### The filter decides, not the scanner
 
-`JarScanFilter.check(scanType, jarName)` 是唯一的收口，默认实现 `StandardJarScanFilter` 的判定写得很直白，值得逐行看，因为「为什么我配了 jarsToScan 还是没扫」几乎都出在这四行分支里：
-
-```java
+`JarScanFilter.check(scanType, jarName)` 是唯一的收口，默认实现 `StandardJarScanFilter` 的判定写得很直白，值得逐行看，因为「为什么我配了 jarsToScan 还是没扫」几乎都出在这四行分支里：```java
             if (defaultScan) {
                 if (Matcher.matchName(toSkip, jarName)) {
                     return Matcher.matchName(toScan, jarName);
@@ -295,9 +273,7 @@ manifest 那段有个容易误判的边界：`processManifest()` 开头就是 `i
 - **`toScan` 不是白名单，是豁免名单**：`defaultScan=true` 时它只用来"救回"被 skip 命中的 JAR，救不回来就 `false`；只有把 `defaultScan` 显式设成 `false`，才会变成只扫名单内的。
 - **skip 优先**：两个名单同时命中，结果是 `false`。想扫一个在 skip 里的 JAR，正确的做法是让它只出现在 `jarsToScan`（`Matcher.matchName(toScan, ...)` 那一支才返回 true）——这就是 `catalina.properties` 里那两段注释在讲的事。
 
-名单本身来自 `conf/catalina.properties` 的两个属性，默认值是一长串 Tomcat 自身的 JAR：
-
-```properties
+名单本身来自 `conf/catalina.properties` 的两个属性，默认值是一长串 Tomcat 自身的 JAR：```properties
 tomcat.util.scan.StandardJarScanFilter.jarsToSkip=\
 tomcat-util-scan.jar,\
 ...
@@ -323,23 +299,23 @@ tomcat.util.scan.StandardJarScanFilter.jarsToScan=\
 
 ## StandardContext start phases
 
-`startInternal()`（`core/StandardContext.java`）是"配置完毕"到"能接请求"之间最后一段路，顺序如下（行号为该文件绝对行号）：
+`startInternal()`（`core/StandardContext.java`）是"配置完毕"到"能接请求"之间最后一段路，顺序如下：
 
-| 行号     | 动作                                            | 失败语义                       |
-| :----- | :-------------------------------------------- | :------------------------- |
-|  | `getResources() == null` 则建 `StandardRoot`      | 必须先有，Loader 依赖它             |
-|  | `getLoader() == null` 则建 `WebappLoader`        | —                          |
-|  | `bindThread()` 把 CCL 切到 webapp ClassLoader      | `finally` 里 `unbindThread()` |
-|  | 启动 `Loader`（此后 webapp ClassLoader 可用）           | 抛异常即 FAILED                |
-|  | 把 `clearReferences*` 与 `notFoundClassResourceCacheSize` 等一组开关注入刚建好的 `WebappClassLoaderBase`；随后 `unbindThread(oldCCL); oldCCL = bindThread()`（-）成对调用才真正把当前线程 CCL 设为 webapp ClassLoader，源码注释直接点明了这个 trick | —    |
-|  | 重置 logger（`logger = null; getLogger();`），因为其他组件可能过早取过它                        | —                          |
-|  | 启动所有 `Wrapper` 之前的子容器检查 `child.getState().isAvailable()` | 任一 Wrapper 失败 → context 失败   |
-|  | 启动 `Pipeline`（含 `BasicValve`），见 [Valve](/docs/CS/Framework/Tomcat/Valve.md) | —    |
-|  | 取 / 建 `Manager`，集群下优先向 Cluster 要                | `StandardManager` 兜底        |
-|  | 调用 `ServletContainerInitializer#onStartup()`    | 抛异常直接终止启动                 |
-|  | `filterStart()` 实例化 filter 并生成 filter chain     | 返回 `false` → 启动失败           |
-|  | `loadOnStartup(findChildren())` 按 `load-on-startup` 升序初始化 servlet | 返回 `false` → 启动失败 |
-|  | 任何异常走 `setState(LifecycleState.FAILED)`           | context 永久不可用，见下           |
+| 动作 | 失败语义 |
+| :--- | :--- |
+| `getResources() == null` 则建 `StandardRoot`      | 必须先有，Loader 依赖它             |
+| `getLoader() == null` 则建 `WebappLoader`        | —                          |
+| `bindThread()` 把 CCL 切到 webapp ClassLoader      | `finally` 里 `unbindThread()` |
+| 启动 `Loader`（此后 webapp ClassLoader 可用）           | 抛异常即 FAILED                |
+| 把 `clearReferences*` 与 `notFoundClassResourceCacheSize` 等一组开关注入刚建好的 `WebappClassLoaderBase`；随后 `unbindThread(oldCCL); oldCCL = bindThread()` 成对调用才真正把当前线程 CCL 设为 webapp ClassLoader，源码注释直接点明了这个 trick | —    |
+| 重置 logger（`logger = null; getLogger();`），因为其他组件可能过早取过它                        | —                          |
+| 启动所有 `Wrapper` 之前的子容器检查 `child.getState().isAvailable()` | 任一 Wrapper 失败 → context 失败   |
+| 启动 `Pipeline`（含 `BasicValve`），见 [Valve](/docs/CS/Framework/Tomcat/Valve.md) | —    |
+| 取 / 建 `Manager`，集群下优先向 Cluster 要                | `StandardManager` 兜底        |
+| 调用 `ServletContainerInitializer#onStartup()`    | 抛异常直接终止启动                 |
+| `filterStart()` 实例化 filter 并生成 filter chain     | 返回 `false` → 启动失败           |
+| `loadOnStartup(findChildren())` 按 `load-on-startup` 升序初始化 servlet | 返回 `false` → 启动失败 |
+| 任何异常走 `setState(LifecycleState.FAILED)`           | context 永久不可用，见下           |
 
 `initializers` 是 `StandardContext` 里的 `LinkedHashMap<ServletContainerInitializer, Set<Class<?>>>`，由 `ContextConfig` 在解析阶段灌入，`stopInternal` 时清空。**LinkedHashMap 不是随手选的**：SCI 的调用顺序必须等于发现顺序（容器先、应用后），否则像 JSP / Weld 这类互相依赖的 SCI 就会随机失败。`JasperInitializer` 正是这些 SCI 之一（注册 JSP 编译上下文与 TLD 相关逻辑），从 URL 到 `_jspService` 的完整编译链见 [Jasper](/docs/CS/Framework/Tomcat/Jasper.md)。
 
@@ -347,9 +323,7 @@ tomcat.util.scan.StandardJarScanFilter.jarsToScan=\
 
 ## Embedded API startup.Tomcat
 
-`startup/Tomcat.java`（1326 行）是官方编程入口，public 面很小：
-
-```java
+`startup/Tomcat.java`（1326 行）是官方编程入口，public 面很小：```java
 public Tomcat()
 public void setBaseDir(String basedir)
 public void setPort(int port)                     // 默认 connector 只在 getConnector() 被调用时才创建
@@ -369,9 +343,7 @@ public void     enableNaming()
 public static void initWebappDefaults(Context ctx)
 ```
 
-最小可用示例（**这是用法示例，不是源码摘录**）：
-
-```java
+最小可用示例（**这是用法示例，不是源码摘录**）：```java
 Tomcat tomcat = new Tomcat();
 tomcat.setBaseDir("/tmp/tomcat-work");        // 不放这里会默认用 CWD 下的 .tomcat
 tomcat.setPort(8080);
@@ -381,9 +353,7 @@ tomcat.start();                              // 到这里才真正跑完上面�
 tomcat.getServer().await();                  // 阻塞，交给 Server 的 shutdown 语义
 ```
 
-`addWebapp` 的实现值得逐行读，因为它就是本篇前四节的浓缩版：
-
-```java
+`addWebapp` 的实现值得逐行读，因为它就是本篇前四节的浓缩版：```java
     public Context addWebapp(Host host, String contextPath, String docBase, LifecycleListener config) {
 
         silence(host, contextPath);
@@ -418,14 +388,14 @@ tomcat.getServer().await();                  // 阻塞，交给 Server 的 shutd
 三个要点：
 
 - `config` 是 `Class.forName(host.getConfigClass())` 出来的 `ContextConfig`——**内嵌 API 也走同一套合并逻辑，没有捷径**。
-- `addDefaultWebXmlToWebapp` 为 `true` 时，默认 servlet / mime 由 `DefaultWebXmlListener`在事件里注入，而不是读磁盘上的 `conf/web.xml`（内嵌场景通常根本没有 `$CATALINA_BASE`）。要关掉它调 `setAddDefaultWebXmlToWebapp(false)`。
+- `addDefaultWebXmlToWebapp` 为 `true` 时，默认 servlet / mime 由 `DefaultWebXmlListener` 在事件里注入，而不是读磁盘上的 `conf/web.xml`（内嵌场景通常根本没有 `$CATALINA_BASE`）。要关掉它调 `setAddDefaultWebXmlToWebapp(false)`。
 - `getWebappConfigFile()` 会主动去找应用里的 `META-INF/context.xml` 并塞给 `setConfigFile()`，这就是"内嵌也能读 context 描述符"的全部机制。
 
 与之相对，`addContext()` 只挂 `docBase`，配置的 `LifecycleListener` 是内部类 `FixContextListener`。它的作用写在类注释里："The `start()` method in context will set 'configured' to false - and expects a listener to set it back to true"——也就是**跳过整条 web.xml / SCI 链**，只给你手动 `addServlet` 的东西。`addContext` 与 `addWebapp` 的区别不是"轻量和重量"，而是"要不要标准 Servlet 部署语义"。
 
 ### Relation to Spring Boot
 
-`main()`本身就用这套 API：解析 `--war` / `--path` / `--await` / `--no-jmx` / `--catalina`，`new Tomcat()` → `tomcat.init(null, catalinaArguments)`（注释写着"Create a Catalina instance and let it parse the configuration files"）→ `addWebapp()`。注意 `init(ConfigurationSource, String[])` 与无参 `init()`（只做 `getServer().init()`）是两条不同路径：**前者读 `server.xml`，后者完全程序化装配**。
+`main()` 本身就用这套 API：解析 `--war` / `--path` / `--await` / `--no-jmx` / `--catalina`，`new Tomcat()` → `tomcat.init(null, catalinaArguments)`（注释写着"Create a Catalina instance and let it parse the configuration files"）→ `addWebapp()`。注意 `init(ConfigurationSource, String[])` 与无参 `init()`（只做 `getServer().init()`）是两条不同路径：**前者读 `server.xml`，后者完全程序化装配**。
 
 [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md) 的嵌入式 Tomcat 属于后者：`TomcatServletWebServerFactory` 一类的工厂 `new Tomcat()`、设 baseDir 与 connector、按 `ServletContextInitializer` 列表决定用 `addContext` 还是 `addWebapp`，最后 `start()` 并自己接管 await（详见 [Spring Boot 启动](/docs/CS/Framework/Spring_Boot/Start.md)）。Spring 的类名与内部流程不在本镜像中，因此这里只作为集成点叙述，不当作源码事实。可以直接确定的对比例子是 [Jetty](/docs/CS/Framework/Jetty/Jetty.md) 的 `deploy` 模块——它把 Deployment 变成一个显式对象，而 Tomcat 是唯一还保留 war 目录扫描这条历史包袱的。
 
@@ -436,9 +406,9 @@ tomcat.getServer().await();                  // 阻塞，交给 Server 的 shutd
 - `redeployResources`：**整个应用重部署**。war 文件本身、外部 `context.xml`、`${catalina.base}/conf/Catalina/context.xml` 与 host 级 `context.xml`（由 `addGlobalRedeployResources()` 登记，永不删除）。
 - `reloadResources`：**只重启 context**。来源是 `Context` 的 `<WatchedResource>`，默认覆盖 `WEB-INF/web.xml`、`WEB-INF/classes/**` 与 `WEB-INF/lib/**`（`addWatchedResources()`）。
 
-边界很清楚：动 war 或动描述符 → 换 `docBase`、可能重新展开；动 `WEB-INF/web.xml` → 复用现有目录，走 stop/start。后者还要满足 `Context.getReloadable()` 且 `WEB-INF/classes` 里出现变化时通过 `HostConfig` 的 `reload(DeployedApplication, File, String)`完成，真正的 session 迁移与旧 webapp ClassLoader 释放语义见 [Tomcat 的热加载与热部署](/docs/CS/Framework/Tomcat/Tomcat.md?id=hot-deploy-and-reload)，本篇不重复。
+边界很清楚：动 war 或动描述符 → 换 `docBase`、可能重新展开；动 `WEB-INF/web.xml` → 复用现有目录，走 stop/start。后者还要满足 `Context.getReloadable()` 且 `WEB-INF/classes` 里出现变化时通过 `HostConfig` 的 `reload(DeployedApplication, File, String)` 完成，真正的 session 迁移与旧 webapp ClassLoader 释放语义见 [Tomcat 的热加载与热部署](/docs/CS/Framework/Tomcat/Tomcat.md?id=hot-deploy-and-reload)，本篇不重复。
 
-并行部署的回收是另一条路：`ContextName` 会把 `app##v2.war` 解析成同一 `path` 下的新版本，`checkUndeploy()`（ 起）按名字排序比较相邻项，若旧版本 `Manager.getActiveSessions()`（集群下用 `getActiveSessionsFull()`）为 `0`，就 `undeploy()` 并用 `-1` 哨兵清掉它的全部 redeploy 资源。**"旧版本先活着直到没人用"是并行部署的全部难点**，而它的实现只是这一段字符串排序。
+并行部署的回收是另一条路：`ContextName` 会把 `app##v2.war` 解析成同一 `path` 下的新版本，`checkUndeploy()` 按名字排序比较相邻项，若旧版本 `Manager.getActiveSessions()`（集群下用 `getActiveSessionsFull()`）为 `0`，就 `undeploy()` 并用 `-1` 哨兵清掉它的全部 redeploy 资源。**"旧版本先活着直到没人用"是并行部署的全部难点**，而它的实现只是这一段字符串排序。
 
 把一个 war 批量同步到集群所有节点的对应物是 `FarmWarDeployer` + `WarWatcher`（watch 目录轮询 + 文件消息分片传输），它挂在 `ClusterDeployer` 契约下，见 [Cluster](/docs/CS/Framework/Tomcat/Cluster.md)。
 
@@ -453,7 +423,7 @@ tomcat.getServer().await();                  // 阻塞，交给 Server 的 shutd
 | `webapps/` 只读、镜像化部署启动失败     | `ExpandWar.expand()` 会 `docBase.mkdir()` 并在失败时抛 `expandWar.createFailed`；只读介质必须 `unpackWARs="false"` 或用外部 `docBase` + `configBase` 描述符 |
 | 应用挂到 `/` 不生效，出现两个 ROOT      | context path 为空串才是 ROOT；`addWebapp("", ...)` 与 appBase 里的 `ROOT/` 会互相覆盖。`addWebapp` 遇到同名 child / 同名 war+dir 会直接抛 `tomcat.addWebapp.conflictChild` / `conflictFile` |
 | war 名字带 `##` 或路径带正则特殊字符被忽略 | `##` 是并行部署的版本分隔（正常），`deployIgnore` 命中的路径会被 `filterAppPaths()` 静默跳过，日志里只有 debug 级的 `hostConfig.deployIgnoring`——排查时先把日志级别开到 debug |
-| 端口没起来                       | 只调了 `setPort()`。默认 `Connector` 在 `getConnector()`里懒创建，`start()` 前必须至少碰一次；`getHost()` / `getEngine()` 同理有各自的隐式建副作用 |
+| 端口没起来                       | 只调了 `setPort()`。默认 `Connector` 在 `getConnector()` 里懒创建，`start()` 前必须至少碰一次；`getHost()` / `getEngine()` 同理有各自的隐式建副作用 |
 | 启动多花好几秒，日志里又没有报错 | 每个 `Context` 都会扫 `WEB-INF/lib` 与容器 classpath 找 fragment / SCI / TLD，`defaultTldScan` 与 `defaultPluggabilityScan` 默认 `true`，不认识就打开。先开 `StandardJarScanner` 的 FINE 日志看扫了谁 |
 | 配了 `jarsToSkip` 之后 JSP 不编译、`@ServerEndpoint` 失效 | 写成了 `*.jar`，`defaultSkipAll` 成立，容器侧 SCI（`JasperInitializer`、`WsSci`）一起消失。只跳确定不含 `web-fragment.xml` / `META-INF/services` / `.tld` 的库 |
 | 内嵌场景 `META-INF/services` 里的 SCI 不生效 | 用了 `addContext()`（不跑部署链）或 `setAddDefaultWebXmlToWebapp(false)` 后又自己塞了 web.xml；或被 `containerSciFilter` 正则过滤掉                      |

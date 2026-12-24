@@ -26,9 +26,7 @@ AJP 存在的理由只有一条：**把 HTTP 的文本解析外包给前置的 h
 | Processor | `Http11Processor` | `AjpProcessor` |
 | 输入 / 输出缓冲 | `Http11InputBuffer` / `Http11OutputBuffer` | `SocketInputBuffer` / `SocketOutputBuffer`（`AjpProcessor` 的内部类） |
 
-`AbstractAjpProtocol` 的构造函数替使用方定了三件事，全部与 HTTP connector 不同：
-
-```java
+`AbstractAjpProtocol` 的构造函数替使用方定了三件事，全部与 HTTP connector 不同：```java
 public AbstractAjpProtocol(AbstractEndpoint<S,?> endpoint) {
     super(endpoint);
     setConnectionTimeout(Constants.DEFAULT_CONNECTION_TIMEOUT);
@@ -43,9 +41,7 @@ public AbstractAjpProtocol(AbstractEndpoint<S,?> endpoint) {
 - sendfile 在 AJP 下被硬关：`SocketState.SENDFILE` 那条旁路不存在，静态文件也得逐包发；
 - 监听地址默认 loopback，拆机器部署时必须显式 `address`。
 
-最后一条差异是能力面而非实现面：**AJP 不支持协议升级**。
-
-```java
+最后一条差异是能力面而非实现面：**AJP 不支持协议升级**。```java
 public void addUpgradeProtocol(UpgradeProtocol upgradeProtocol) {
     getLog().warn(sm.getString("ajpprotocol.noUpgrade", upgradeProtocol.getClass().getName()));
 }
@@ -55,9 +51,7 @@ public void addUpgradeProtocol(UpgradeProtocol upgradeProtocol) {
 
 ## The wire format
 
-每个包 4 字节头：`0x1234` 表示「httpd → Tomcat」，`0x4142`（即 ASCII 的 `AB`）表示「Tomcat → httpd」，后跟 2 字节长度。长度字段只计头之后的字节，所以它包含类型字节：
-
-```java
+每个包 4 字节头：`0x1234` 表示「httpd → Tomcat」，`0x4142`（即 ASCII 的 `AB`）表示「Tomcat → httpd」，后跟 2 字节长度。长度字段只计头之后的字节，所以它包含类型字节：```java
 public void end() {
     len = pos;
     int dLen = len - 4;
@@ -74,9 +68,7 @@ public void end() {
 尺寸上限由两个常量切出来：
 
 - `MAX_PACKET_SIZE = 8192`、`READ_HEAD_LEN = 6`、`SEND_HEAD_LEN = 8`，于是单包能带的请求体是 8186 字节、响应体是 8184 字节；
-- 响应方向的上限落在 `AjpProcessor` 构造时算出的 `outputMaxChunkSize`，它直接跟着 `packetSize` 走：
-
-```java
+- 响应方向的上限落在 `AjpProcessor` 构造时算出的 `outputMaxChunkSize`，它直接跟着 `packetSize` 走：```java
 int packetSize = protocol.getPacketSize();
 this.outputMaxChunkSize = packetSize - Constants.SEND_HEAD_LEN;
 ```
@@ -125,9 +117,7 @@ this.outputMaxChunkSize = packetSize - Constants.SEND_HEAD_LEN;
 
 HTTP 的请求体是「推」：客户端连着发，服务端从 socket 里读。AJP 反过来——httpd 只把请求头那一包发过来，body 要 Tomcat 主动开口要。
 
-这里有个容易被忽略的三种开局，全在 `refillReadBuffer()` 里：
-
-```java
+这里有个容易被忽略的三种开局，全在 `refillReadBuffer()` 里：```java
 if (first) {
     first = false;
     long contentLength = request.getContentLengthLong();
@@ -154,17 +144,13 @@ if (!waitingForBodyMessage) {
 
 - `Content-Length > 0`：httpd 会自动多发第一片，Tomcat 先等，不急着要；
 - `Content-Length == 0`：直接 `endOfStream = true`，连一次网络往返都省了；
-- **长度未知**（chunked 上传转成 AJP 就是这种）：httpd 不发第一片，Tomcat 必须立刻发 `GET_BODY_CHUNK`。
-
-`GET_BODY_CHUNK` 包里带的长度不是随便写的，它要跟着 `packetSize` 走：`MAX_READ_SIZE + packetSize - MAX_PACKET_SIZE`。这样即使对端把 `packetSize` 调大了，Tomcat 索要的片长也不会超过对端能发的大小。
+- **长度未知**（chunked 上传转成 AJP 就是这种）：httpd 不发第一片，Tomcat 必须立刻发 `GET_BODY_CHUNK`。`GET_BODY_CHUNK` 包里带的长度不是随便写的，它要跟着 `packetSize` 走：`MAX_READ_SIZE + packetSize - MAX_PACKET_SIZE`。这样即使对端把 `packetSize` 调大了，Tomcat 索要的片长也不会超过对端能发的大小。
 
 因为请求体可能横跨多个 `FORWARD_REQUEST` 之后的包，`AjpProcessor` 用 `first` 区分「这条连接上第一次读」与「同一个请求的后续体块」——`first` 只在 `recycle()` 时复位成 `true`，而不是每读一包就复位。
 
 ### The response is packet-bound
 
-响应方向的定界不靠 CL、不靠 chunked，靠 `END_RESPONSE` 这个包本身。写字节的入口是内部类 `SocketOutputBuffer`：
-
-```java
+响应方向的定界不靠 CL、不靠 chunked，靠 `END_RESPONSE` 这个包本身。写字节的入口是内部类 `SocketOutputBuffer`：```java
 @Override
 public int doWrite(ByteBuffer chunk) throws IOException {
 
@@ -186,9 +172,7 @@ public int doWrite(ByteBuffer chunk) throws IOException {
 
 - **不需要为响应算 `Content-Length`**：定界由 `END_RESPONSE` 完成，所以 AJP 下 `setContentLength` 只是给 httpd 一个提示，写错也不会把连接写坏；
 - **`flush` 是一个零长的 `SEND_BODY_CHUNK`**（静态的 `flushMessage`）：给 httpd 一个「赶紧把手上这些吐给浏览器」的信号，没有 HTTP 那种「flush 会把缓冲切块」的副作用；
-- **收尾前要把没读完的请求体吞掉**，否则下一包会错位：
-
-```java
+- **收尾前要把没读完的请求体吞掉**，否则下一包会错位：```java
 if (getErrorState().isError()) {
     // Write the end and close message
     socketWrapper.write(true, endAndCloseMessageArray, 0, endAndCloseMessageArray.length);
@@ -225,9 +209,7 @@ if (replay) {
 }
 ```
 
-还有两个 `NO-OP` 值得知道，它们决定了 AJP 下哪些 HTTP 特性天然缺失：
-
-```java
+还有两个 `NO-OP` 值得知道，它们决定了 AJP 下哪些 HTTP 特性天然缺失：```java
 @Override
 protected final void ack(ContinueResponseTiming continueResponseTiming) {
     // NO-OP for AJP
@@ -280,9 +262,7 @@ AJP 在 11 里默认是「安全优先」的，三个闸都值得记住：
 | `secret` / `secretRequired` | 必须配 | `start()` 里若 `secretRequired`（默认 true）而 secret 为空，直接抛异常，连接器起不来 |
 | `allowedRequestAttributesPattern` | 不配即拒绝自定义属性 | 不在白名单的 `SC_A_REQ_ATTRIBUTE` → 403 + `CLOSE_CLEAN` |
 
-第三条闸的启动检查长这样，异常类型是 `IllegalArgumentException`、消息键是 `ajpprotocol.noSecret`：
-
-```java
+第三条闸的启动检查长这样，异常类型是 `IllegalArgumentException`、消息键是 `ajpprotocol.noSecret`：```java
 public void start() throws Exception {
     if (getSecretRequired()) {
         String secret = getSecret();
@@ -294,9 +274,7 @@ public void start() throws Exception {
 }
 ```
 
-`secret` 的校验发生在解析完请求属性之后，且分两段判：带了但不等 → 403；一段都没带 → 也是 403。
-
-```java
+`secret` 的校验发生在解析完请求属性之后，且分两段判：带了但不等 → 403；一段都没带 → 也是 403。```java
 case Constants.SC_A_SECRET -> {
     requestHeaderMessage.getBytes(tmpMB);
     if (secret != null && !secret.isEmpty()) {
@@ -334,9 +312,7 @@ if (secret != null && !secret.isEmpty() && !secretPresentInRequest) {
 
 ## Operating it
 
-典型配置（Tomcat 侧）：
-
-```xml
+典型配置（Tomcat 侧）：```xml
 <Connector protocol="AJP/1.3"
            address="10.0.0.5" port="8009"
            secret="a-long-random-string"

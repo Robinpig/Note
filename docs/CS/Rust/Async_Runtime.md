@@ -213,7 +213,7 @@ let s = tokio::task::block_in_place(|| std::fs::read_to_string("big.txt"));
 Rust 的 runtime **不知道**你在 `std::thread::sleep` 或调同步 SDK，它只看到"这次 `poll` 还没返回"，
 于是按不可抢占的性质——**整个 worker 线程连同它队列上的所有任务一起停摆**。
 这与 Go 的 netpoller 是镜像问题：Go 遇到阻塞系统调用会把 P 交出去换别的 goroutine 跑（运行时兜底），
-见 [netpoller](/docs/CS/Go/netpoller.md)；Rust 没有这个兜底，**责任在调用方**。
+见 [netpoller](/docs/CS/Go/Runtime/netpoller.md)；Rust 没有这个兜底，**责任在调用方**。
 
 `spawn_blocking` 把闭包丢进一个**独立的阻塞线程池**（不是 worker 线程池），任务变成"等一个线程返回"，
 worker 立刻回去跑别的：

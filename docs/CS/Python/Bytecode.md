@@ -1,6 +1,6 @@
 ## Introduction
 
-CPython 把源码编译到**字节码（bytecode）为止**，产物是 `code object`，由 `Python/ceval.c` 里的求值循环逐条解释执行；它**不编译成机器码**。这与 [Go 编译](/docs/CS/Go/compile.md)（AOT 直出原生可执行文件）和 C（编译器直出机器码）是两条路线，对照见 [编译原理](/docs/CS/Compiler/Compiler.md)。
+CPython 把源码编译到**字节码（bytecode）为止**，产物是 `code object`，由 `Python/ceval.c` 里的求值循环逐条解释执行；它**不编译成机器码**。这与 [Go 编译](/docs/CS/Go/Toolchain/compile.md)（AOT 直出原生可执行文件）和 C（编译器直出机器码）是两条路线，对照见 [编译原理](/docs/CS/Compiler/Compiler.md)。
 
 但"Python 是纯解释执行"这句话在 3.11 之后已经不准确：3.11 引入**特化自适应解释器**（PEP 659），3.13 引入**实验性 JIT** 与 Tier 2 微指令，3.14 引入 **tail-call 解释器**并让官方 macOS/Windows 二进制带上实验性 JIT。准确说法是：**以字节码解释为主干、按运行热度自适应特化、可选地把热路径编译到机器码**。
 

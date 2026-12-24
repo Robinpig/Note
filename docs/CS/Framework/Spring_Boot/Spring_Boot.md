@@ -12,7 +12,7 @@ Spring Boot 站在 [Spring Framework](/docs/CS/Framework/Spring/Spring.md) 之�
 | Starter 依赖描述符 + `spring-boot-dependencies` BOM | 版本对齐一站式管理；starter 本身不含代码 |
 
 > [!NOTE]
-> **基线（2026-12-23 按 Maven Central 与 BOM 核对）：Spring Boot 4.2.1**，基于 Spring Framework 7.1.1；同为 4.2.1 托管的是 Security 7.2.1、Data 2026.1.1、Batch 6.1.1、Integration 7.2.1、AMQP 4.2.1、Kafka 4.2.1、Session 4.2.0、Hibernate ORM 7.4.18.Final、Jackson 3.1.9、JUnit 6.1.3、Kotlin 2.4.21、Jakarta EE 11（Servlet 6.1），JDK 17 最低、支持到 27。各专题页写于 4.0.x 一代的细节不逐条改写，差异集中记在 [Version Changes](#version-changes)。
+> **基线（2026-12-23 按 Maven Central 与 BOM 核对）：Spring Boot 4.2.1**，基于 Spring Framework 7.1.1；同为 4.2.1 托管的是 Security 7.2.1、Data 2026.1.1、Batch 6.1.1、Integration 7.2.1、AMQP 4.2.1、Kafka 4.2.1、Session 4.2.0、Hibernate ORM 7.4.18.Final、Jackson 3.1.9、JUnit 6.1.3、Kotlin 2.4.21、Jakarta EE 11（Servlet 6.1），JDK 17 最低、支持到 27。五篇专题页已于 2026-12-24 按 4.2.1 源码重新核对，4.0 → 4.2 的增量仍集中记在 [Version Changes](#version-changes)。
 
 | 版本线 | 状态 | 依赖代际 | 备注 |
 | :-- | :-- | :-- | :-- |
@@ -33,16 +33,16 @@ Spring Boot 站在 [Spring Framework](/docs/CS/Framework/Spring/Spring.md) 之�
 - **外部配置优先级（高 → 低）**：命令行参数 > `SPRING_APPLICATION_JSON` > ServletContext / ServletConfig 参数 > JNDI > Java 系统属性 > 操作系统环境变量 > `application-{profile}`（jar 外 > jar 内）> `application`（jar 外 > jar 内）> `@PropertySource` > `SpringApplication.setDefaultProperties`。
 - **`@SpringBootTest` 在 Boot 4 里不再自动配置** `MockMvc` / `WebClient` / `TestRestTemplate`，要显式加 `@AutoConfigureMockMvc` 等；`@MockBean` 已移除，改用 `@MockitoBean`。
 - **测试 starter 按技术拆分**：Web 层用 `spring-boot-starter-webmvc-test`，REST 客户端用 `spring-boot-starter-restclient-test`，迁移期可先用 `spring-boot-starter-test-classic` 兜底。
-- **`management.endpoint.<id>.enabled` 已移除**：改用 `management.endpoint.<id>.access=none|read-only|unrestricted`；`management.endpoints.access.max-permitted` 是全局上限，生产环境设成 `read-only` 性价比最高。
+- **`management.endpoint.<id>.enabled` 已弃用但仍兼容**：4.2.1 仍读取它（与 `access` 互斥），新配置统一用 `management.endpoint.<id>.access=none|read-only|unrestricted`；`management.endpoints.access.max-permitted` 是全局上限，生产环境设成 `read-only` 性价比最高。
 - **优雅停机不是默认开**：`server.shutdown=graceful` 才启用，等待上限由 `spring.lifecycle.timeout-per-shutdown-phase` 控制（默认 30s）。
 - **`spring.threads.virtual.enabled=true`** 让 Web 容器、`@Async` 与调度统一跑虚拟线程（需 Java 21+），不是「用了就是异步」。
 
 ## Source Baseline
 
-- 本机没有 Spring Boot 4.2.x 的源码树，**本页不做逐行源码引证**；版本号、对应关系与托管版本取自 Maven Central 的 `maven-metadata.xml`、`spring-boot-dependencies` 4.2.1 / 4.1.4 的 POM，以及 2026-12 的 Spring 官方发布公告。
+- **本页不做逐行源码引证**；版本号、对应关系与托管版本取自 Maven Central 的 `maven-metadata.xml`、`spring-boot-dependencies` 4.2.1 / 4.1.4 的 POM，以及 2026-12 的 Spring 官方发布公告。Start / Test / actuator / cache / tracing 五篇的源码片段取自 `spring-boot*` 4.2.1 官方 sources jar。
 - 本机 Maven 缓存里有 **Boot 4.0.6** 的发布 jar，用来核对模块拆分与包名迁移（下表数据都是 4.0.6 实测）：`spring-boot-autoconfigure` 的 `*AutoConfiguration` 类从 3.5.0 的 161 个（1470 个类）缩到 15 个（256 个类）；`spring-boot-webmvc` 107 个类、`spring-boot-tomcat` 63 个、`spring-boot-jackson` 43 个、`spring-boot-servlet` 39 个。
 - 4.0.6 的自动配置包名已随模块迁移：`org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration` → `org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration`，`DispatcherServletAutoConfiguration`、`JacksonAutoConfiguration` 同理。**`spring.autoconfigure.exclude` 里写旧类名会静默失效**，升级时以编译报错和 `/actuator/conditions` 为准。
-- 启动流程、测试切片、Actuator 端点等细节以 [Start](/docs/CS/Framework/Spring_Boot/Start.md)、[Test](/docs/CS/Framework/Spring_Boot/Test.md)、[actuator](/docs/CS/Framework/Spring_Boot/actuator.md) 各页为准，它们基于 4.0.x 一代源码，未在 4.2 上逐条复核。
+- 启动流程、测试切片、Actuator 端点、缓存与追踪等细节以 [Start](/docs/CS/Framework/Spring_Boot/Start.md)、[Test](/docs/CS/Framework/Spring_Boot/Test.md)、[actuator](/docs/CS/Framework/Spring_Boot/actuator.md)、[cache](/docs/CS/Framework/Spring_Boot/cache.md)、[tracing](/docs/CS/Framework/Spring_Boot/tracing.md) 各页为准；这五篇已于 2026-12-24 按 Boot 4.2.1 源码重新核对并补齐手绘 SVG。
 
 ## Quick Start
 
@@ -187,8 +187,8 @@ Boot 的 Web 形态由 `WebApplicationType` 与引入的模块共同决定，Ser
 生产特性由 `spring-boot-starter-actuator` 引入，核心是**端点（endpoints）+ 健康（health）+ 指标（metrics）+ 追踪（tracing）+ 观测（Observation）**。完整端点清单、访问模型与健康指示器见 [actuator](/docs/CS/Framework/Spring_Boot/actuator.md)。
 
 - **端点暴露**：默认基础路径 `/actuator`；HTTP 与 JMX 默认都只暴露 `health`，需要显式 `management.endpoints.web.exposure.include=health,info,metrics,prometheus`；`exclude` 优先于 `include`，YAML 里 `*` 必须加引号。
-- **访问级别（Boot 4 新模型）**：`management.endpoint.<id>.access=none|read-only|unrestricted` 取代了旧的 `enabled`，`none` 会把端点 Bean 整个从上下文移除；`management.endpoints.access.max-permitted=read-only` 做全局上限，防止新端点意外带出写操作。
-- **健康与探针**：`/actuator/health` 聚合内置指示器（`DataSource`、`Redis`、`Rabbit`、`Kafka`、`DiskSpace`、`Ping`）；K8s 探针用 `/actuator/health/liveness` 与 `/actuator/health/readiness`（`management.endpoint.health.probes.enabled=true`，在 Kubernetes 环境自动开启），状态分别由 `LivenessState` / `ReadinessState` 驱动。注意大多数内置指示器只验证**连通性**，不验证消费者堆积、线程池饱和这类**可用性**，业务健康检查要自己写。
+- **访问级别（Boot 4 新模型）**：`management.endpoint.<id>.access=none|read-only|unrestricted` 是首选配置，`none` 会让端点 Bean 不注册；旧 `enabled` 仍兼容但与 `access` 互斥。`management.endpoints.access.max-permitted=read-only` 做全局上限，防止新端点意外带出写操作。
+- **健康与探针**：`/actuator/health` 聚合内置指示器（`DataSource`、`Redis`、`Rabbit`、`Kafka`、`DiskSpace`、`Ping`）；K8s 探针用 `/actuator/health/liveness` 与 `/actuator/health/readiness`，4.2.1 中 `management.endpoint.health.probes.enabled` 缺省为 true（探针默认开启，按需显式关闭），状态分别由 `LivenessState` / `ReadinessState` 驱动。大多数内置指示器只验证**连通性**，不验证消费者堆积、线程池饱和这类**可用性**，业务健康检查要自己写。
 - **指标与追踪**：Micrometer 提供指标门面，`spring-boot-starter-actuator` + `micrometer-registry-prometheus` 即可暴露 `/actuator/prometheus`；分布式追踪走 **Micrometer Tracing** + Observation API，由 `management.tracing.sampling.probability` 控制采样（Sleuth 是 Boot 2.x 的遗留），桥接与导出见 [tracing](/docs/CS/Framework/Spring_Boot/tracing.md)。
 - **缓存观测**：`/actuator/caches`、`/actuator/scheduledtasks`、`/actuator/startup`（需 `BufferingApplicationStartup`）、`/actuator/httpexchanges`（需 `HttpExchangeRepository`）、`/actuator/sbom` 是排障时最常用的几个；缓存抽象与各 `CacheManager` 的自动配置见 [cache](/docs/CS/Framework/Spring_Boot/cache.md)。
 - **安全**：暴露端点前先想清楚网络边界——管理端口隔离（`management.server.port=8081` 只对内网放通）通常比给 Actuator 配鉴权更省事；需要鉴权时交给 Spring Security 的 `SecurityFilterChain`。
@@ -221,13 +221,13 @@ Boot 侧的测试能力 = Spring TestContext 框架 + 切片测试注解 + 测�
 | Starter 改名 | `spring-boot-starter-web` → `spring-boot-starter-webmvc`；`aop` → `spring-boot-starter-aspectj`；新增按技术拆分的 test starter（`-test-classic` 过渡） |
 | Jackson 3 | 包名 `tools.jackson`，`ObjectMapper` 首选入口换成 `JsonMapper`；Boot 4 默认 Jackson 3 |
 | JUnit 6 / 测试注解迁移 | 默认 JUnit 6，JUnit 4 弃用；`@MockBean` / `@SpyBean` 移除，改 `@MockitoBean` / `@MockitoSpyBean`；`@SpringBootTest` 不再自动配测试客户端；切片注解换包 |
-| Actuator 访问模型 | `management.endpoint.<id>.enabled` 移除，改 `access=none\|read-only\|unrestricted`；`max-permitted` 全局上限；健康相关类型换包（`org.springframework.boot.health.*`） |
+| Actuator 访问模型 | `access=none\|read-only\|unrestricted` 为首选，旧 `enabled` 弃用但仍兼容且与 `access` 互斥；`max-permitted` 全局上限；健康相关类型换包（`org.springframework.boot.health.*`） |
 | Jakarta EE 11 基线 | Servlet 6.1，`javax.*` 彻底退场；未迁移的第三方依赖会直接 `NoClassDefFoundError` |
 
 ### Boot 4.1 到 4.2
 
 - **4.2 弃用**：`RestTemplate`、`RestOperations`、`TestRestTemplate` 进入弃用轨道（随 Framework 7.1，8.0 移除），新代码用 `RestClient` / `RestTestClient` / `RestClientAdapter`。
-- **4.2 移除**：4.0 起弃用的那批 API 到期删除；AMQP 切到新模型（`spring-boot-amqp` → `spring-boot-rabbitmq`）；`spring-boot-starter-amqp` 按新模块重组。
+- **4.2 移除**：4.0 起弃用的那批 API 到期删除；AMQP 切到新模型（`spring-boot-amqp` → `spring-boot-rabbitmq`）；`spring-boot-starter-amqp` 按新模块重组；OpenTelemetry 的 Zipkin exporter 自动配置（4.0.4 起弃用）已移除，OTel 侧统一走 OTLP。
 - **4.2 工程化**：支持 Java 27；命令行工具 `spring`（init / shell / ai / mcp 子命令）；`jarmode` 的 `sbom` 子命令可生成 CycloneDX / SPDX SBOM；Pulsar 支持弃用。
 - **4.1 过渡**：仍锁 Framework 7.0.x；4.2 的升级风险主要落在 HTTP 客户端弃用与 AMQP 模块改名上，其余以编译报错为准。
 
@@ -251,7 +251,7 @@ Boot 侧的测试能力 = Spring TestContext 框架 + 切片测试注解 + 测�
 
 ## How to read this subtree
 
-这个子树只有五篇，按「先跑起来、再看装配、最后看生产」的顺序：
+这个子树有枢纽页加五篇专题，按「先跑起来、再看装配、最后看生产」的顺序：
 
 | 目的 | 阅读顺序 |
 | :-- | :-- |

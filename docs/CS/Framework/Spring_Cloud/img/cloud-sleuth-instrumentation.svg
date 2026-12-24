@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="88" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud Sleuth 3.x · 埋点与上下文传播（归档参考）</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Sleuth 3.x · 埋点与上下文传播（归档参考）</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Boot 2.x 时代基于 Brave：入口自动开 span、写入 MDC、B3/W3C 头跨进程传播，采样后异步上报 Zipkin</text>
+  <rect x="28" y="66" width="884" height="126" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 自动埋点：常见入 / 出口无需手写</text>
+  <rect x="42" y="98" width="200" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="98" width="200" height="76" rx="9.5"/></clipPath>
+  <rect x="42.8" y="98" width="3.6" height="76" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="142.0" y="129.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HTTP</text>
+<text x="142.0" y="144.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Servlet Filter
+WebFlux Filter</text>
+  <rect x="270" y="98" width="200" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="270" y="98" width="200" height="76" rx="9.5"/></clipPath>
+  <rect x="270.8" y="98" width="3.6" height="76" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="370.0" y="129.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">客户端</text>
+<text x="370.0" y="144.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">RestTemplate 需用
+自动配置的 Builder</text>
+  <rect x="498" y="98" width="200" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="498" y="98" width="200" height="76" rx="9.5"/></clipPath>
+  <rect x="498.8" y="98" width="3.6" height="76" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="598.0" y="129.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">异步 / 消息</text>
+<text x="598.0" y="144.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">@Async、Executor
+Kafka / Rabbit / JMS</text>
+  <rect x="726" y="98" width="166" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="726" y="98" width="166" height="76" rx="9.5"/></clipPath>
+  <rect x="726.8" y="98" width="3.6" height="76" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="809.0" y="129.5" font-size="8.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">采样</text>
+<text x="809.0" y="144.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 10%
+未采样仍带 traceId</text>
+  <rect x="28" y="212" width="884" height="160" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="228" font-size="10.5" fill="#8A5A00" font-weight="600">② 一次请求内的处理链</text>
+  <rect x="42" y="244" width="230" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="244" width="230" height="84" rx="9.5"/></clipPath>
+  <rect x="42.8" y="244" width="3.6" height="84" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="157.0" y="279.5" font-size="8.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">TracingFilter</text>
+<text x="157.0" y="294.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">从请求头提取或新建 trace
+创建入口 span</text>
+  <rect x="316" y="244" width="230" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="316" y="244" width="230" height="84" rx="9.5"/></clipPath>
+  <rect x="316.8" y="244" width="3.6" height="84" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="431.0" y="279.5" font-size="8.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Brave Tracer</text>
+<text x="431.0" y="294.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">nextSpan() / newTrace()
+决定 parentId 与 spanId</text>
+  <rect x="590" y="244" width="290" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="590" y="244" width="290" height="84" rx="9.5"/></clipPath>
+  <rect x="590.8" y="244" width="3.6" height="84" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="735.0" y="279.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MDC 与出站请求头</text>
+<text x="735.0" y="294.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">MDC 写 TraceId / SpanId / Exportable
+B3 或 W3C 头向下游传播</text>
+  <line x1="272" y1="286" x2="312" y2="286" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="546" y1="286" x2="586" y2="286" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="316" y="352" font-size="6.5" fill="#495057">B3 不会自动携带 baggage；W3C 会。自定义 baggage 需列 remote-fields。</text>
+  <rect x="28" y="402" width="884" height="104" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="418" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 异步上报</text>
+  <rect x="42" y="432" width="250" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="42" y="432" width="250" height="60" rx="9.5"/></clipPath>
+  <rect x="42.8" y="432" width="3.6" height="60" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="167.0" y="455.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CompositeReporter</text>
+<text x="167.0" y="470.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">串起多个 reporter</text>
+  <rect x="332" y="432" width="250" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="332" y="432" width="250" height="60" rx="9.5"/></clipPath>
+  <rect x="332.8" y="432" width="3.6" height="60" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="457.0" y="455.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SpanAdjuster</text>
+<text x="457.0" y="470.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">统一改 span 后再上报</text>
+  <rect x="622" y="432" width="270" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="622" y="432" width="270" height="60" rx="9.5"/></clipPath>
+  <rect x="622.8" y="432" width="3.6" height="60" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="757.0" y="455.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Zipkin Collector</text>
+<text x="757.0" y="470.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 localhost:9411</text>
+  <line x1="292" y1="462" x2="328" y2="462" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="582" y1="462" x2="618" y2="462" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="32" y="520" width="876" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="542" font-size="10.5" fill="#495057">读法：Sleuth 把“何时开 span、上下文放哪、怎么传出去”做成自动装配；MDC 保证日志能看到 traceId，采样决定是否上报 Zipkin，两者互不影响。</text>
+<text x="48" y="559" font-size="10.5" fill="#495057">归档：Sleuth 随 2022.0 / Boot 3.0 退出，改由 Micrometer Tracing + Observation 承接。</text>
+<text x="48" y="576" font-size="10.5" fill="#495057">Boot 4.2 使用 spring-boot-starter-zipkin 或 spring-boot-starter-opentelemetry。</text>
+</svg>

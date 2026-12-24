@@ -5,27 +5,13 @@
 > [!NOTE]
 > 版本基线以 [Spring Cloud 总览](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md) 顶部的版本表为准（2026-12-23 核对）：Cloud **2026.0.1（Paddington，子项目 5.1.x）** 对应 Boot 4.2.x；上一代 2025.1.6（Oakwood，子项目 5.0.x）对应 Boot 4.0.x。旧版 Zuul / Ribbon / Hystrix / Sleuth 属 Netflix 遗留栈，新栈推荐 Gateway 5.x / LoadBalancer / Resilience4j / Micrometer Tracing。
 
-`dot
-digraph cloud_index {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  edge [color="#555", fontsize=10];
+<div style="text-align: center;">
 
-  gw [label="网关\ngateway/Zuul", fillcolor="#fdeccb"];
-  call [label="声明式调用与负载均衡\nFeign/LoadBalancer/Ribbon", fillcolor="#e7f4e4"];
-  resil [label="容错与追踪\nResilience4j/Hystrix/Sleuth", fillcolor="#e4eef7"];
-  conf [label="配置\nConfig/Consul/Alibaba", fillcolor="#f3e4f7"];
-  msg [label="消息\nStream", fillcolor="#f7e9e4"];
-  reg [label="注册中心\n(Nacos/Consul/Eureka)", fillcolor="#efefef"];
+![Spring Cloud 的组件地图](img/cloud-component-map.svg)
 
-  reg -> call;
-  gw -> call;
-  call -> resil;
-  conf -> gw;
-  msg -> call;
-  resil -> msg;
-}
-```
+</div>
+
+<p style="text-align: center;">图 1. Spring Cloud 的组件地图：网关、声明式调用与负载均衡、容错追踪、配置、消息与注册中心的协作关系。</p>
 
 ## Gateway
 
@@ -71,3 +57,4 @@ digraph cloud_index {
 1. [Spring Cloud Reference](https://docs.spring.io/spring-cloud/reference/)
 2. [Spring Cloud Alibaba](https://sca.aliyun.com/docs/)
 3. [Spring Cloud Gateway](https://docs.spring.io/spring-cloud-gateway/reference/)
+

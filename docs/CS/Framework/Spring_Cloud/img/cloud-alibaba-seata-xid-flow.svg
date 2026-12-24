@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="53" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Seata starter 2025.1 · SCA 做 XID 透传，数据源代理在 Seata starter</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Seata starter 2025.1 · SCA 做 XID 透传，数据源代理在 Seata starter</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">入口拦截器/过滤器把 TX_XID 绑进 RootContext；出口拦截器把它写回请求头；AT 代理来自依赖的 seata-spring-boot-starter</text>
+  <rect x="28" y="66" width="884" height="146" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 入口：外部 XID 进入 RootContext（ThreadLocal）</text>
+  <rect x="42" y="96" width="260" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="96" width="260" height="100" rx="9.5"/></clipPath>
+  <rect x="42.8" y="96" width="3.6" height="100" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="55" y="115" font-size="7.8" fill="#1F2A3A" font-weight="600">Spring MVC</text>
+<text x="55" y="131" font-size="6.1" fill="#566270">SeataHandlerInterceptor</text>
+<text x="55" y="145.5" font-size="5.9" fill="#566270">读 TX_XID 请求头</text>
+<text x="55" y="160.0" font-size="5.5" fill="#566270">preHandle bind / afterCompletion unbind</text>
+  <rect x="332" y="96" width="260" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="332" y="96" width="260" height="100" rx="9.5"/></clipPath>
+  <rect x="332.8" y="96" width="3.6" height="100" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="345" y="115" font-size="7.8" fill="#1F2A3A" font-weight="600">WebFlux</text>
+<text x="345" y="131" font-size="6.1" fill="#566270">SeataWebFilter</text>
+<text x="345" y="145.5" font-size="5.7" fill="#566270">请求头非空时 RootContext.bind(XID)</text>
+<text x="345" y="160.0" font-size="5.9" fill="#566270">链结束后 finally unbind</text>
+  <rect x="622" y="96" width="268" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="622" y="96" width="268" height="100" rx="9.5"/></clipPath>
+  <rect x="622.8" y="96" width="3.6" height="100" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="635" y="115" font-size="7.8" fill="#1F2A3A" font-weight="600">事务发起方</text>
+<text x="635" y="131" font-size="6.1" fill="#566270">@GlobalTransactional</text>
+<text x="635" y="145.5" font-size="5.6" fill="#566270">由 seata-spring-boot-starter 开启全局事务，</text>
+<text x="635" y="160.0" font-size="5.8" fill="#566270">生成 XID 并写入 RootContext</text>
+  <rect x="28" y="228" width="884" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="244" font-size="10.5" fill="#8A5A00" font-weight="600">② 本地分支：SCA 只做适配，数据源代理不在这一层</text>
+  <rect x="42" y="260" width="420" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="42" y="260" width="420" height="100" rx="9.5"/></clipPath>
+  <rect x="42.8" y="260" width="3.6" height="100" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="55" y="279" font-size="7.8" fill="#1F2A3A" font-weight="600">SCA Seata starter（本层）</text>
+<text x="55" y="295" font-size="5.7" fill="#566270">AutoConfiguration.imports 共 6 项：Feign / RestTemplate /</text>
+<text x="55" y="309.5" font-size="5.7" fill="#566270">WebClient / WebFlux / MVC / SpringFence 适配配置</text>
+<text x="55" y="324.0" font-size="5.6" fill="#c92a2a">源码里没有 DataSourceProxy 类，也不替换 DataSource Bean。</text>
+  <rect x="502" y="260" width="388" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="502" y="260" width="388" height="100" rx="9.5"/></clipPath>
+  <rect x="502.8" y="260" width="3.6" height="100" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="515" y="279" font-size="7.5" fill="#1F2A3A" font-weight="600">seata-spring-boot-starter 2.5.0（被依赖）</text>
+<text x="515" y="295" font-size="5.9" fill="#566270">自动代理 DataSource → DataSourceProxy</text>
+<text x="515" y="309.5" font-size="5.9" fill="#566270">SQL 前后生成 undo_log 并做分支注册</text>
+<text x="515" y="324.0" font-size="5.8" fill="#566270">多数据源需按 Seata 规则逐个手工代理</text>
+  <line x1="462" y1="310" x2="498" y2="310" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="442" y="302" font-size="5.8" fill="#566270">依赖</text>
+  <rect x="28" y="394" width="884" height="118" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="410" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 出口：从 RootContext 取 XID 写入下游请求头</text>
+  <rect x="42" y="426" width="250" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="42" y="426" width="250" height="70" rx="9.5"/></clipPath>
+  <rect x="42.8" y="426" width="3.6" height="70" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="55" y="445" font-size="7.6" fill="#1F2A3A" font-weight="600">OpenFeign</text>
+<text x="55" y="461" font-size="6.1" fill="#566270">SeataFeignRequestInterceptor</text>
+<text x="55" y="475.5" font-size="5.8" fill="#566270">替换 RequestInterceptor</text>
+  <rect x="322" y="426" width="250" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="322" y="426" width="250" height="70" rx="9.5"/></clipPath>
+  <rect x="322.8" y="426" width="3.6" height="70" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="335" y="445" font-size="7.6" fill="#1F2A3A" font-weight="600">RestTemplate</text>
+<text x="335" y="461" font-size="6.1" fill="#566270">SeataRestTemplateInterceptor</text>
+<text x="335" y="475.5" font-size="5.7" fill="#566270">BeanPostProcessor 注入拦截器</text>
+  <rect x="602" y="426" width="288" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="602" y="426" width="288" height="70" rx="9.5"/></clipPath>
+  <rect x="602.8" y="426" width="3.6" height="70" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="615" y="445" font-size="7.6" fill="#1F2A3A" font-weight="600">WebClient</text>
+<text x="615" y="461" font-size="6.1" fill="#566270">SeataWebClientFilter</text>
+<text x="615" y="475.5" font-size="5.9" fill="#566270">ExchangeFilterFunction 写请求头</text>
+<rect x="32" y="532" width="876" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="554" font-size="10.5" fill="#495057">读法：SCA 这一层的职责是“把 XID 带出去”；真正让本地 SQL 参与全局事务的 DataSourceProxy / undo_log 在 seata-spring-boot-starter 里。</text>
+<text x="48" y="571" font-size="10.5" fill="#495057">排错：响应式链路里 SeataWebFilter 仍在 event loop 线程读 RootContext；线程切换后的 XID 传递不能只依赖这个过滤器。</text>
+<text x="48" y="588" font-size="10.5" fill="#495057">多数据源：自定义 DataSource 时要先确认 Seata 是否代理到，否则该数据源的操作不会进入全局事务。</text>
+</svg>

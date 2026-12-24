@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="73" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>OpenFeign 13.17 + Spring Cloud OpenFeign 5.1.1 · 启动与调用双链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">OpenFeign 13.17 + Spring Cloud OpenFeign 5.1.1 · 启动与调用双链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">上半部：启动期扫描、建子上下文与 JDK 动态代理；下半部：运行期一次方法调用的责任链</text>
+  <rect x="40" y="66" width="840" height="186" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="10.5" fill="#8A5A00" font-weight="600">① 启动期：注册 BeanDefinition、创建每个 client 的子上下文并生成代理</text>
+  <rect x="52" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="52" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="52.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="104.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@EnableFeignClients</text>
+<text x="104.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">导入 Registrar</text>
+  <rect x="170" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="170" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="170.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="222.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FeignClientsRegistrar</text>
+<text x="222.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">扫描 @FeignClient</text>
+  <rect x="288" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="288" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="288.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="340.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FactoryBean</text>
+<text x="340.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">FeignClientFactoryBean</text>
+  <rect x="406" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="406" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="406.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="458.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">NamedContextFactory</text>
+<text x="458.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">每 contextId 一个子上下文</text>
+  <rect x="524" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="524" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="524.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="576.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Targeter</text>
+<text x="576.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">FeignCircuitBreakerTargeter</text>
+  <rect x="642" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="642" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="642.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="694.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Feign.Builder</text>
+<text x="694.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">internalBuild() 装配组件</text>
+  <rect x="760" y="96" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="760" y="96" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="760.8" y="96" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="812.0" y="120.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JDK Proxy</text>
+<text x="812.0" y="135.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">ReflectiveFeign.newInstance</text>
+  <line x1="156" y1="127" x2="168" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="274" y1="127" x2="286" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="392" y1="127" x2="404" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="510" y1="127" x2="522" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="628" y1="127" x2="640" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="746" y1="127" x2="758" y2="127" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="52" y="184" font-size="6.8" fill="#495057">启动期只做一件事：把接口变成代理对象；HTTP 客户端、拦截器与编解码器都在子上下文里按需装配。</text>
+  <rect x="40" y="270" width="840" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="286" font-size="10.5" fill="#1B7A4B" font-weight="600">② 运行期：代理收到方法调用后，经 MethodHandler 与拦截链完成一次 HTTP 往返</text>
+  <rect x="52" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="52" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="52.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="104.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">InvocationHandler</text>
+<text x="104.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">FeignInvocationHandler</text>
+  <rect x="170" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="170" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="170.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="222.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MethodHandler</text>
+<text x="222.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">SynchronousMethodHandler</text>
+  <rect x="288" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="288" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="288.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="340.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Interceptor Chain</text>
+<text x="340.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">可短路 / 重试 / 鉴权</text>
+  <rect x="406" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="406" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="406.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="458.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RequestTemplate</text>
+<text x="458.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">参数展开 / 目标 URL</text>
+  <rect x="524" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="524" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="524.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="576.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LoadBalancer</text>
+<text x="576.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">FeignBlockingLBC</text>
+  <rect x="642" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="642" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="642.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="694.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Client</text>
+<text x="694.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">HC5 / Http2 / Default</text>
+  <rect x="760" y="300" width="104" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp14"><rect x="760" y="300" width="104" height="62" rx="9.5"/></clipPath>
+  <rect x="760.8" y="300" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp14)"/>
+<text x="812.0" y="324.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ResponseHandler</text>
+<text x="812.0" y="339.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">解码 / 异常转换</text>
+  <line x1="156" y1="331" x2="168" y2="331" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="274" y1="331" x2="286" y2="331" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="392" y1="331" x2="404" y2="331" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="510" y1="331" x2="522" y2="331" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="628" y1="331" x2="640" y2="331" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="746" y1="331" x2="758" y2="331" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="52" y="388" font-size="6.8" fill="#495057">targeter 选择了 FeignCircuitBreakerTargeter 时，方法调用会先进入 CircuitBreaker 的装饰链，再落到真正的 Client。</text>
+<rect x="32" y="482" width="856" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="504" font-size="10.5" fill="#495057">读法：启动期看 FeignClientsRegistrar → FeignClientFactoryBean → NamedContextFactory → ReflectiveFeign；</text>
+<text x="48" y="521" font-size="10.5" fill="#495057">运行期看 InvocationHandler → MethodHandler → 拦截链 → RequestTemplate → Client → ResponseHandler。</text>
+<text x="48" y="538" font-size="10.5" fill="#495057">排查：找不到 Bean / 配置不生效先看 contextId 对应的子上下文；调用超时或熔断先看 Targeter 与 Client 装饰顺序。</text>
+</svg>

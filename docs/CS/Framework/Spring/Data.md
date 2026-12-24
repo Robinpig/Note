@@ -10,7 +10,7 @@ Spring Data 的价值有两层：
 所有模块共享一个公共底座 **Spring Data Commons**，Repository 抽象、派生查询、分页、投影、审计等机制都定义在这里，再被各存储模块继承与特化。
 
 > [!NOTE]
-> 当前基线（2026-10 核实）为 **Spring Data 2025.1（代号，对应于 Boot 4 一代，patch 到 2025.1.7）**。Spring Data 采用**日历版本号**（2024.0、2024.1、2025.0、2025.1 …），没有 "7.x" 这种大版本号——不要与 Spring Framework 7 混淆。Boot 4 一代绑定的就是 2025.1。
+> 当前生态基线（2026-12-24 按 Boot 4.2.1 BOM 与 2026.1 发布说明核对）为 **Spring Data 2026.1.1**（2026.1 对应各子模块 4.2 一代：Commons 4.2、JPA 4.2、MongoDB 5.2、Redis 4.2 等）；正文主体保留 2025.1 起的稳定机制，2026.1 增量见文末 Changes in 2026.1。Spring Data 采用**日历版本号**（2024.0、2024.1、2025.0、2025.1、2026.1 …），没有 "7.x" 这种大版本号——不要与 Spring Framework 7 混淆。
 
 <div style="text-align: center;">
 
@@ -201,6 +201,26 @@ Spring 数据访问的另一条主线是**异常体系转换**。原生 JDBC / J
 
 JDBC 侧的转换由 `SQLExceptionTranslator` 完成，默认实现 `SQLErrorCodeSQLExceptionTranslator` 依据数据库厂商的错误码判定异常类型。错误码到异常的映射表存放在 classpath 的 `org/springframework/jdbc/support/sql-error-codes.xml`，里面按数据库产品（MySQL、PostgreSQL、Oracle、H2 等）分别列出 `badSqlGrammarCodes`、`duplicateKeyCodes`、`dataIntegrityViolationCodes` 等，因此同一条 SQL 在不同库上都能被翻译成语义一致的 Spring 异常。
 
+## Changes in 2026.1
+
+Spring Data 采用日历版本号，2026.1 这一版列车对应的各模块版本是 4.2 一代（Commons / JPA / Redis / JDBC / R2DBC / KeyValue / LDAP 4.2，MongoDB / Cassandra 5.2，Neo4j 8.2，REST 5.2）。相对 2025.1 的要点：
+
+| 变更 | 说明 |
+| ---- | ---- |
+| Redis JSON 支持 | 新增 `RedisJsonTemplate` 与 `JsonOperations`（多个子接口按命令拆分），`GenericJacksonJsonRedisSerializer` 实现 `RedisJsonSerializer`，支持对 JSON 文档做路径级读写而不是整对象覆盖；新的 Jackson 3 序列化器统一叫 `*Json*`，不再有 `Jackson2` 前缀 |
+| Redis 订阅通知 | 2026.1 起，带注解的 Redis 监听器方法若所在 Bean 实现 `SubscriptionListener`，订阅相关通知会转发给该接口 |
+| Hibernate 8 / JPA 4.0 兼容 | JPA 4.2 开始兼容 Hibernate ORM 8 与 Jakarta Persistence 4.0，同时保留 JPA 3.2 基线；Boot 4.2.1 托管的是 Hibernate ORM 7.4.18.Final，新项目不要直接跳 Hibernate 8 |
+| 类型安全属性路径 | 2026.0 引入的 `PropertyPath` 在 2026.1 继续扩展：排序与查询条件可用 `Sort.by(Customer::getId)`、`PropertyPath.from(Customer::getName)`，消除字符串属性名拼写错误，也与 AOT 友好 |
+| JDBC / R2DBC Upsert | 2026.0 起为聚合根提供单语句 upsert，减少"先查后插"的往返与竞态窗口 |
+| MongoDB Bulk API | 重写后的 Bulk API 支持跨 collection 批量写，按聚合根组织操作 |
+| Redis 客户端 | 迁移到 `UnifiedJedis`（Jedis 5 的统一入口），旧的 `JedisConnectionFactory` 配置方式需按新 API 调整 |
+
+需要注意的方向性变化：
+
+- **Jackson 3 的类名统一去掉了 `2`**：`GenericJackson2JsonRedisSerializer` 在 2026.1 已不是新代码首选，改用 `GenericJacksonJsonRedisSerializer`；反序列化白名单与多态类型校验仍必须显式配置。
+- **Hibernate 8 是兼容性预埋，不是本项目基线**：Boot 4.2.1 仍托管 Hibernate 7.4.x；升级 JPA 4.0 相关特性前先核对 [Hibernate](/docs/CS/Framework/Hibernate/Hibernate.md) 与 Boot BOM 的实际版本。
+- **Redis JSON 只适用于 RedisJSON 模块**：普通 Redis 实例没有 JSON 命令，`RedisJsonTemplate` 会直接报错；用之前确认目标实例加载了 RedisJSON。
+
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
@@ -218,3 +238,4 @@ JDBC 侧的转换由 `SQLExceptionTranslator` 完成，默认实现 `SQLErrorCod
 2. [Spring Data project list](https://spring.io/projects/spring-data)
 3. [Spring Framework - DAO Support](https://docs.spring.io/spring-framework/reference/data-access/dao.html)
 4. [Spring Data REST Reference](https://docs.spring.io/spring-data/rest/reference/)
+

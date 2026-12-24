@@ -36,7 +36,7 @@ Spring 的 `@Scheduled` 只是 STPE 之上的一层声明式包装，抽象是 `
 
 不同语言把"等待"下沉到同一个地方，但暴露的 API 形态差别很大：
 
-Go 的 `time.Timer` / `Ticker` 背后是 `runtime.timer`：`when` + `period` + 回调 `f`，以及"channel timer"这一特殊形态——`After`/`NewTimer` 的到期时间是**惰性投递**到 channel 的（没人读就一直不投，读的时候再倒推），并用 `seq` 序号丢弃过期投递（结构体逐字段注释见 [Go timer](/docs/CS/Go/timer.md)）。理解这一点才能解释为什么 `for { select { case <-time.After(...) } }` 的行为与直觉不符。
+Go 的 `time.Timer` / `Ticker` 背后是 `runtime.timer`：`when` + `period` + 回调 `f`，以及"channel timer"这一特殊形态——`After`/`NewTimer` 的到期时间是**惰性投递**到 channel 的（没人读就一直不投，读的时候再倒推），并用 `seq` 序号丢弃过期投递（结构体逐字段注释见 [Go timer](/docs/CS/Go/Runtime/timer.md)）。理解这一点才能解释为什么 `for { select { case <-time.After(...) } }` 的行为与直觉不符。
 
 Node.js 的定时器不是独立线程，而是事件循环的一个阶段：`setTimeout`/`setInterval` 回调在 **timers phase** 执行，排在 poll 之前，`setImmediate` 在 check 阶段，微任务（`process.nextTick`、Promise）在每次阶段切换之间清空。所以定时回调的实际触发时间受**上一阶段阻塞**影响，精度天然不可靠（见 [运行模型：事件循环](/docs/CS/front-end/Nodejs.md?id=execution-model-event-loop)）。
 
@@ -136,7 +136,7 @@ PowerJob（原 OhMyScheduler）在调度之外补了**计算模型**：MapReduce
 
 - **Python** 侧的事件循环定时器已补：`loop.call_later` / `call_at` 用 `heapq` 最小堆实现、与 fd 就绪合流进同一个 `_ready` 队列、以及"承诺不早于某时刻而非准时"的精度语义，见 [Asyncio](/docs/CS/Python/Asyncio.md?id=timer-heap-call_later-and-call_at)。**APScheduler 与 Celery beat 仍无笔记**（后者只在 [消息队列](/docs/CS/MQ/MQ.md) 的调度语义里被顺带提到）。
 - **Rust / C++** 侧没有任何定时任务笔记：tokio 的 `time` driver（内部也是层级轮/堆混合），POSIX `timer_create` 与 `timerfd` 的选择。
-- **Go** 侧只摘录了 `runtime.timer` 结构体，缺四叉堆的调度循环、`netpoll` 与 timer 的关系，以及 `time.After` 在 `for-select` 中堆积的实践结论（见 [Go timer](/docs/CS/Go/timer.md)）。
+- **Go** 侧只摘录了 `runtime.timer` 结构体，缺四叉堆的调度循环、`netpoll` 与 timer 的关系，以及 `time.After` 在 `for-select` 中堆积的实践结论（见 [Go timer](/docs/CS/Go/Runtime/timer.md)）。
 - **K8s CronJob / Job 控制器**无专文（`jobController.md` 只讲 Job 一侧），`Job` 与 `CronJob` 的并发策略（`concurrencyPolicy`、`startingDeadlineSeconds`、misfire 语义）未覆盖。
 - **服务器层定时**（`crontab`、`systemd` timer unit、anacron 对错过执行的补偿）全库零覆盖，而它恰是"最小可用分布式调度"的对照组。
 - [定时任务总览](/docs/CS/Java/JDK/sche.md) 末尾 Tuning 一节的五个子标题里只有"任务堆积"留了一句话，本篇 [Recurring Pitfalls](/docs/CS/SE/Scheduled_Task.md?id=recurring-pitfalls) 已就近补写要点，长期应回填到那篇对应位置。

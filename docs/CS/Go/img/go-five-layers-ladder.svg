@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="656" viewBox="0 0 800 656" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Go 的五层抽象阶梯 · 语言很小，运行时很大</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Go 的五层抽象阶梯 · 语言很小，运行时很大</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">自下而上：每层只回答一个问题；右侧是贯穿各层的横切关注点；下层失效会伪装成上层症状</text>
+  <rect x="30" y="74" width="556" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="30" y="74" width="556" height="80" rx="9.5"/></clipPath>
+  <rect x="30.8" y="74" width="3.6" height="80" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="43" y="93" font-size="10.8" fill="#1F2A3A" font-weight="600">L5   工程与生态  Engineering &amp; Ecosystem</text>
+<text x="43" y="109" font-size="8.2" fill="#3D4A5C">net/http · database/sql · Gin/Hertz/Kratos · go test · pprof / trace · 生产运行</text>
+<text x="43" y="123.5" font-size="8.0" fill="#566270">坏了：框架选型错位 · 测试失真 · 观测盲区 · OOMKilled</text>
+<rect x="549.0" y="80" width="29.0" height="15" rx="7.5" fill="#E7F1FF" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="563.5" y="88.2" font-size="8.5" fill="#495057" font-weight="600" text-anchor="middle" dominant-baseline="central">上层</text>
+  <rect x="30" y="170" width="556" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="30" y="170" width="556" height="80" rx="9.5"/></clipPath>
+  <rect x="30.8" y="170" width="3.6" height="80" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="43" y="189" font-size="10.8" fill="#1F2A3A" font-weight="600">L4   工具链  Toolchain</text>
+<text x="43" y="205" font-size="8.2" fill="#3D4A5C">cmd/compile（7 阶段） · cmd/link · cgo / ABI · Module/MVS · 构建约束 · vet / fix</text>
+<text x="43" y="219.5" font-size="8.0" fill="#566270">坏了：编译慢 · 二进制膨胀 · 依赖漂移 · 交叉编译失败</text>
+  <rect x="30" y="266" width="556" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="30" y="266" width="556" height="80" rx="9.5"/></clipPath>
+  <rect x="30.8" y="266" width="3.6" height="80" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="43" y="285" font-size="10.8" fill="#1F2A3A" font-weight="600">L3   运行时  Runtime</text>
+<text x="43" y="301" font-size="8.2" fill="#3D4A5C">GMP 调度 · sysmon · mcache/mspan/mheap · Green Tea GC · scavenger · netpoller · timer</text>
+<text x="43" y="315.5" font-size="8.0" fill="#566270">坏了：延迟毛刺 · CPU 打不满 · RSS 不降 · goroutine 堆积 · OOM</text>
+  <rect x="30" y="362" width="556" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="30" y="362" width="556" height="80" rx="9.5"/></clipPath>
+  <rect x="30.8" y="362" width="3.6" height="80" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="43" y="381" font-size="10.8" fill="#1F2A3A" font-weight="600">L2   并发与同步  Concurrency</text>
+<text x="43" y="397" font-size="8.2" fill="#3D4A5C">goroutine · channel · select · sync/atomic · context · happens-before · 失效谱系</text>
+<text x="43" y="411.5" font-size="8.0" fill="#8A5A00">坏了：死锁 · data race · 取消不传播 · goroutine 泄漏 · 饥饿</text>
+  <rect x="30" y="458" width="556" height="80" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="30" y="458" width="556" height="80" rx="9.5"/></clipPath>
+  <rect x="30.8" y="458" width="3.6" height="80" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="43" y="477" font-size="10.8" fill="#1F2A3A" font-weight="600">L1   语言与类型  Language &amp; Types</text>
+<text x="43" y="493" font-size="8.2" fill="#3D4A5C">值语义 · slice/string/interface 头 · 类型系统 · map（Swiss table） · 泛型/迭代器 · error/panic</text>
+<text x="43" y="507.5" font-size="8.0" fill="#566270">坏了：共享底层数组 · nil 接口非空 · map 并发写崩溃 · panic 跨 goroutine</text>
+<rect x="549.0" y="464" width="29.0" height="15" rx="7.5" fill="#F3F0FF" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="563.5" y="472.2" font-size="8.5" fill="#495057" font-weight="600" text-anchor="middle" dominant-baseline="central">下层</text>
+  <line x1="308.0" y1="168" x2="308.0" y2="156" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="308.0" y1="264" x2="308.0" y2="252" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="308.0" y1="360" x2="308.0" y2="348" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="308.0" y1="456" x2="308.0" y2="444" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="322.0" y="166" font-size="7.6" fill="#6C757D">上层依赖下层</text>
+  <rect x="604" y="74" width="170" height="464" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="618" y="90" font-size="10.5" fill="#C92A2A" font-weight="600">横切关注点</text>
+  <rect x="614" y="100" width="150" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="614" y="100" width="150" height="92" rx="9.5"/></clipPath>
+  <rect x="614.8" y="100" width="3.6" height="92" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="627" y="119" font-size="8.8" fill="#1F2A3A" font-weight="600">错误处理</text>
+<text x="627" y="135" font-size="6.9" fill="#566270">error 值沿调用链传递</text>
+<text x="627" y="149.5" font-size="6.9" fill="#566270">panic/recover 只守边界</text>
+  <rect x="614" y="204" width="150" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="614" y="204" width="150" height="92" rx="9.5"/></clipPath>
+  <rect x="614.8" y="204" width="3.6" height="92" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="627" y="223" font-size="8.8" fill="#1F2A3A" font-weight="600">安全</text>
+<text x="627" y="239" font-size="6.9" fill="#566270">unsafe · cgo · TLS</text>
+<text x="627" y="253.5" font-size="6.9" fill="#566270">FIPS · 供应链校验</text>
+  <rect x="614" y="308" width="150" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="614" y="308" width="150" height="92" rx="9.5"/></clipPath>
+  <rect x="614.8" y="308" width="3.6" height="92" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="627" y="327" font-size="8.8" fill="#1F2A3A" font-weight="600">可观测性</text>
+<text x="627" y="343" font-size="6.9" fill="#566270">pprof · trace · metrics</text>
+<text x="627" y="357.5" font-size="6.9" fill="#566270">goroutine labels</text>
+  <rect x="614" y="412" width="150" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="614" y="412" width="150" height="92" rx="9.5"/></clipPath>
+  <rect x="614.8" y="412" width="3.6" height="92" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="627" y="431" font-size="8.8" fill="#1F2A3A" font-weight="600">性能</text>
+<text x="627" y="447" font-size="6.9" fill="#566270">基准 · 逃逸分析</text>
+<text x="627" y="461.5" font-size="6.9" fill="#566270">PGO · 分配优化</text>
+<text x="684" y="528" font-size="7.2" fill="#6C757D" text-anchor="middle">五层是依赖，横切看边界</text>
+<rect x="32" y="554" width="736" height="78" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="576" font-size="10.5" fill="#495057">读法：自下而上读是依赖关系；排障反过来问——现象在顶层，根因常在下层；右侧四个横切关注点贯穿所有层。</text>
+<text x="48" y="593" font-size="10.5" fill="#495057">最容易错的判断：把 goroutine 泄漏、延迟毛刺当成「并发 API 用错了」，其实常常要下沉到类型表示、运行时或工具链。</text>
+<text x="48" y="610" font-size="10.5" fill="#495057">1.27 基线：泛型方法、size-specialized 小对象分配、goroutineleak 转正、encoding/json/v2 转正。</text>
+</svg>

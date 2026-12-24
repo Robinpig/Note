@@ -8,9 +8,7 @@
 
 ## Object Model
 
-映射表不是一棵按 URI 建的树，而是**三层容器树 + 每层三组有序数组**：
-
-```java
+映射表不是一棵按 URI 建的树，而是**三层容器树 + 每层三组有序数组**：```java
 // org/apache/catalina/mapper/Mapper.java
 public final class Mapper {
 
@@ -19,9 +17,7 @@ public final class Mapper {
 ```
 
 - `MappedHost`（含别名表）→ `MappedContext` → `ContextVersion`（一个 Context 的某个版本，热部署时新旧版本并存）→ `MappedWrapper`
-- 每个 `ContextVersion` 里放三组数组与两个单独成员：
-
-```java
+- 每个 `ContextVersion` 里放三组数组与两个单独成员：```java
 // org/apache/catalina/mapper/Mapper.java（ContextVersion 内部）
 public final MappedWrapper[] exactWrappers;
 public final MappedWrapper[] wildcardWrappers;
@@ -30,9 +26,7 @@ public MappedWrapper defaultWrapper = null;
 public final String[] welcomeResources;
 ```
 
-三组数组都**按名字排序**，查找靠二分：
-
-```java
+三组数组都**按名字排序**，查找靠二分：```java
 // org/apache/catalina/mapper/Mapper.java
 private static <T> int find(MapElement<T>[] map, CharChunk name) {
     int start = 0;
@@ -46,9 +40,7 @@ private static <T> int find(MapElement<T>[] map, CharChunk name) {
 
 ## The Seven Rules
 
-规则按顺序试，**命中即停**。源码里这七条是逐条注释标出来的：
-
-```java
+规则按顺序试，**命中即停**。源码里这七条是逐条注释标出来的：```java
 // Rule 1 -- Exact Match
 MappedWrapper[] exactWrappers = contextVersion.exactWrappers;
 internalMapExactWrapper(exactWrappers, path, mappingData);
@@ -99,9 +91,7 @@ if (mappingData.wrapper == null && !checkJspWelcomeFiles) {
 <p style="text-align: center;">图 1. 六道闸自上而下，每道未命中才继续往下，右侧是命中后写进 MappingData 的 matchType；最后一层兜底并不保证 200——默认 servlet 找不到文件就是 404。</p>
 
 
-第 2 条的匹配方式值得单独说：它不是「拿 `/*` 去正则」，而是**把路径按斜杠逐级截短，再二分查一次**：
-
-```java
+第 2 条的匹配方式值得单独说：它不是「拿 `/*` 去正则」，而是**把路径按斜杠逐级截短，再二分查一次**：```java
 int pos = find(wrappers, path);
 if (pos != -1) {
     while (pos >= 0) {
@@ -118,9 +108,7 @@ if (pos != -1) {
 
 于是 `/a/b/c` 会依次问 `/a/b/*`、`/a/*`、`/*`——**层级越深的通配越优先**，这就是 Servlet 规范里「最长路径前缀获胜」的实现方式。
 
-上面讲的是 wrapper 这一层。把镜头拉远，`map()` 进来之后是**三段串联**，每段都用同一套「精确查 → 截短再查」的手法：
-
-```java
+上面讲的是 wrapper 这一层。把镜头拉远，`map()` 进来之后是**三段串联**，每段都用同一套「精确查 → 截短再查」的手法：```java
 // org/apache/catalina/mapper/Mapper.java
 private void internalMap(CharChunk host, CharChunk uri, String version, MappingData mappingData) {
 
@@ -161,9 +149,7 @@ context 用 `find(contexts, uri)` 在前缀有序数组里定位，命中后要�
 
 ### Version and pause are decided before the seven rules
 
-Host 下可以有多版本 context（并行部署）。此时 `mappingData.contexts` 装全部版本对象，`version` 参数能精确命中就命中，**否则取数组最后一个——即最新版本**。接着是暂停判断：
-
-```java
+Host 下可以有多版本 context（并行部署）。此时 `mappingData.contexts` 装全部版本对象，`version` 参数能精确命中就命中，**否则取数组最后一个——即最新版本**。接着是暂停判断：```java
 // Wrapper mapping
 if (!contextVersion.isPaused()) {
     internalMapWrapper(contextVersion, uri, mappingData);
@@ -174,17 +160,11 @@ paused 的版本**连 wrapper 都不映射**，`mappingData.wrapper` 留空。`C
 
 ## When the table is rebuilt
 
-读表是只读快照，写表发生在容器启停与动态注册时。中间人只有一个：`MapperListener`（`CAT/mapper/MapperListener.java`），它由 `StandardService` 以 `final` 字段持有：
-
-```java
+读表是只读快照，写表发生在容器启停与动态注册时。中间人只有一个：`MapperListener`（`CAT/mapper/MapperListener.java`），它由 `StandardService` 以 `final` 字段持有：```java
     protected final MapperListener mapperListener = new MapperListener(this);
 ```
 
-所以它是 **Service 级**的组件，跟着 Service 启停，不能单独替换——想换映射实现，换的是 `Mapper` 而不是这个监听器。
-
-`startInternal()` 做三件事：找到 `defaultHost`、把自己递归挂到引擎树的每个容器上（`addListeners()` 里对每个容器 `addContainerListener(this)` + `addLifecycleListener(this)`，再递归 `findChildren()`）、把已启动的 Host 逐个注册进表：
-
-```java
+所以它是 **Service 级**的组件，跟着 Service 启停，不能单独替换——想换映射实现，换的是 `Mapper` 而不是这个监听器。`startInternal()` 做三件事：找到 `defaultHost`、把自己递归挂到引擎树的每个容器上（`addListeners()` 里对每个容器 `addContainerListener(this)` + `addLifecycleListener(this)`，再递归 `findChildren()`）、把已启动的 Host 逐个注册进表：```java
         Container[] conHosts = engine.findChildren();
         for (Container conHost : conHosts) {
             Host host = (Host) conHost;
@@ -223,17 +203,13 @@ paused 的版本**连 wrapper 都不映射**，`mappingData.wrapper` 留空。`C
 
 ## MappingData reuse and its traps
 
-`MappingData` 不是每次映射新建的对象，而是 `Request` 的 `final` 字段：
-
-```java
+`MappingData` 不是每次映射新建的对象，而是 `Request` 的 `final` 字段：```java
     protected final MappingData mappingData = new MappingData();
 ```
 
 一个请求一个，活到 `Request.recycle()`。这带来两条硬约束和一处真实风险。
 
-**约束一：一次映射只能填一次。** `internalMap()` 进来先查 `mappingData.host`，非空直接抛：
-
-```java
+**约束一：一次映射只能填一次。** `internalMap()` 进来先查 `mappingData.host`，非空直接抛：```java
     if (mappingData.host != null) {
         throw new IllegalStateException(sm.getString("mapper.alreadyDone", mappingData));
     }

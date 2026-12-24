@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="34" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud Config 5.1.1 · 配置刷新与推送链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Config 5.1.1 · 配置刷新与推送链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Config Server 只负责提供配置；刷新由客户端 /actuator/refresh 或 Bus 广播触发，@RefreshScope 让 Bean 延迟重建</text>
+  <rect x="28" y="66" width="884" height="118" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#8A5A00" font-weight="600">① 推送入口：Git webhook → Config Server Monitor（可选）</text>
+  <rect x="42" y="96" width="190" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="96" width="190" height="68" rx="9.5"/></clipPath>
+  <rect x="42.8" y="96" width="3.6" height="68" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="137.0" y="123.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Git 仓库变更</text>
+<text x="137.0" y="138.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">GitHub / GitLab / Gitee
+Gitea / Gogs / Bitbucket</text>
+  <rect x="268" y="96" width="210" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="268" y="96" width="210" height="68" rx="9.5"/></clipPath>
+  <rect x="268.8" y="96" width="3.6" height="68" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="373.0" y="123.5" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">/monitor</text>
+<text x="373.0" y="138.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">PropertyPathEndpoint
+解析改动路径 → 服务名</text>
+  <rect x="514" y="96" width="184" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="514" y="96" width="184" height="68" rx="9.5"/></clipPath>
+  <rect x="514.8" y="96" width="3.6" height="68" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="606.0" y="123.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">PropertyPathNotifier</text>
+<text x="606.0" y="138.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">Bus：RefreshRemote 事件
+HTTP：POST /actuator/refresh</text>
+  <rect x="734" y="96" width="162" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="734" y="96" width="162" height="68" rx="9.5"/></clipPath>
+  <rect x="734.8" y="96" width="3.6" height="68" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="815.0" y="123.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">目标实例</text>
+<text x="815.0" y="138.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 service name
+匹配 destination</text>
+  <line x1="232" y1="130" x2="264" y2="130" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="478" y1="130" x2="510" y2="130" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="698" y1="130" x2="730" y2="130" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="28" y="200" width="884" height="210" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="216" font-size="10.5" fill="#2B4674" font-weight="600">② 客户端刷新：ContextRefresher 重新拉取并重建 @RefreshScope</text>
+  <rect x="42" y="232" width="188" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="232" width="188" height="76" rx="9.5"/></clipPath>
+  <rect x="42.8" y="232" width="3.6" height="76" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="136.0" y="263.5" font-size="7.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RefreshEndpoint</text>
+<text x="136.0" y="278.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/actuator/refresh
+或 Bus 收到 RefreshRemote</text>
+  <rect x="264" y="232" width="188" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="264" y="232" width="188" height="76" rx="9.5"/></clipPath>
+  <rect x="264.8" y="232" width="3.6" height="76" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="358.0" y="263.5" font-size="7.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ContextRefresher</text>
+<text x="358.0" y="278.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">重新 locate 远程 PropertySource
+计算 changed keys</text>
+  <rect x="486" y="232" width="182" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="486" y="232" width="182" height="76" rx="9.5"/></clipPath>
+  <rect x="486.8" y="232" width="3.6" height="76" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="577.0" y="263.5" font-size="7.1" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">EnvironmentChangeEvent</text>
+<text x="577.0" y="278.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">更新 Environment
+发布变更键集合</text>
+  <rect x="702" y="232" width="194" height="76" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="702" y="232" width="194" height="76" rx="9.5"/></clipPath>
+  <rect x="702.8" y="232" width="3.6" height="76" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="799.0" y="263.5" font-size="7.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RefreshScope</text>
+<text x="799.0" y="278.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">清除目标缓存
+下次 getBean 重建代理</text>
+  <line x1="230" y1="270" x2="260" y2="270" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="452" y1="270" x2="482" y2="270" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="668" y1="270" x2="698" y2="270" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="42" y="340" font-size="6.9" fill="#495057">关键点：@RefreshScope Bean 是 ScopedProxy，调用时才从缓存取实例；refresh 后缓存被清空，下一次方法调用触发重建。</text>
+<text x="42" y="358" font-size="6.9" fill="#495057">不是所有 Bean 都会变：普通单例已注入旧值；@ConfigurationProperties 重新绑定，但依赖它的普通单例不会自动重建。</text>
+<text x="42" y="376" font-size="6.9" fill="#495057">本地文件类配置（native）依赖 Config Server 重新读盘；Git 仓库受 refreshRate 控制，Monitor 会 expireRefreshRate 使其立即生效。</text>
+<text x="42" y="394" font-size="6.9" fill="#495057">Spring Cloud Bus 5.x 通过消息代理广播；未引入 Bus 时每个实例各自调用 /actuator/refresh，或自行编排刷新。</text>
+  <rect x="28" y="426" width="884" height="96" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="442" font-size="10.5" fill="#C92A2A" font-weight="600">③ 安全与回滚：刷新可能把坏配置带到所有实例</text>
+  <rect x="42" y="454" width="250" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="42" y="454" width="250" height="54" rx="9.5"/></clipPath>
+  <rect x="42.8" y="454" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="167.0" y="474.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">校验配置</text>
+<text x="167.0" y="489.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">先灰度单实例 refresh
+观察日志与健康状态</text>
+  <rect x="322" y="454" width="268" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="322" y="454" width="268" height="54" rx="9.5"/></clipPath>
+  <rect x="322.8" y="454" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="456.0" y="474.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">不可变配置不要 @RefreshScope</text>
+<text x="456.0" y="489.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">数据库地址、序列化契约等保持单例</text>
+  <rect x="620" y="454" width="276" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="620" y="454" width="276" height="54" rx="9.5"/></clipPath>
+  <rect x="620.8" y="454" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="758.0" y="474.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">审计与权限</text>
+<text x="758.0" y="489.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/actuator/refresh 仅内网暴露；Bus 代理鉴权</text>
+<rect x="32" y="534" width="876" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="556" font-size="10.5" fill="#495057">读法：上半是“谁通知刷新”，下半是“刷新在客户端发生了什么”；Config Server 并不直接改客户端内存。</text>
+<text x="48" y="573" font-size="10.5" fill="#495057">排障：改了配置没生效，依次查 Config Server 返回内容、客户端是否 refresh、Bean 是否 @RefreshScope。</text>
+</svg>

@@ -6,17 +6,13 @@ Tomcat 11.0.26 的 HTTP/2 实现全部住在 `tomcat-coyote` 的 **`org.apache.c
 
 > 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
 
-本篇覆盖：这个插件为什么这样设计、怎么开、连接与流的对象模型、双层并发上限、HPACK、流控唤醒、流状态机、overhead 防护、服务端 push 移除的影响面，以及几个高频坑。源码引用只标相对源码根的路径，不写行号。
-
-`UpgradeToken` / `UpgradeProcessor` 这条 HTTP/1.1 → 升级处理器的衔接链路在 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 里已经讲过，本篇只写 HTTP/2 特有的部分。
+本篇覆盖：这个插件为什么这样设计、怎么开、连接与流的对象模型、双层并发上限、HPACK、流控唤醒、流状态机、overhead 防护、服务端 push 移除的影响面，以及几个高频坑。源码引用只标相对源码根的路径，不写行号。`UpgradeToken` / `UpgradeProcessor` 这条 HTTP/1.1 → 升级处理器的衔接链路在 [Connector](/docs/CS/Framework/Tomcat/Connector.md) 里已经讲过，本篇只写 HTTP/2 特有的部分。
 
 ## Why UpgradeProtocol instead of a separate connector
 
 这是 Tomcat HTTP/2 最反直觉的设计：**一个 connector 只跑一个 `ProtocolHandler`（HTTP/1.1），HTTP/2 是这个 handler 在运行时切换出来的**。原因是 HTTP/2 的落地方式有两种，而这两种都不需要新端口：
 
-1. **TLS + ALPN**：握手期在 `ConnectionHandler` 里按 ALPN 标识 `h2` 选中 HTTP/2。`Http2Protocol` 提供标识：
-
-   ```java
+1. **TLS + ALPN**：握手期在 `ConnectionHandler` 里按 ALPN 标识 `h2` 选中 HTTP/2。`Http2Protocol` 提供标识：```java
    private static final String HTTP_UPGRADE_NAME = "h2c";
    private static final String ALPN_NAME = "h2";
    private static final byte[] ALPN_IDENTIFIER = ALPN_NAME.getBytes(StandardCharsets.UTF_8);
@@ -24,11 +20,7 @@ Tomcat 11.0.26 的 HTTP/2 实现全部住在 `tomcat-coyote` 的 **`org.apache.c
 
    （`http2/Http2Protocol.java`，`getAlpnIdentifier()` / `getAlpnName()` 在 ）
 
-2. **明文 h2c + Upgrade 头**：先按 HTTP/1.1 收一个带 `Upgrade: h2c` 的请求，再切协议。
-
-`UpgradeProtocol` 的查找机制就是为这两条路准备的：`AbstractHttp11Protocol` 持有若干 `UpgradeProtocol` 实例，用 `getHttpUpgradeName(isSSLEnabled)` 建 Upgrade-token 表、用 `getAlpnIdentifier()` 建 ALPN 表，命中后调用 `getInternalUpgradeHandler(...)` 拿到 `InternalHttpUpgradeHandler`。**关键细节：h2c 的 Upgrade 路径只在非 TLS 连接器上注册**：
-
-```java
+2. **明文 h2c + Upgrade 头**：先按 HTTP/1.1 收一个带 `Upgrade: h2c` 的请求，再切协议。`UpgradeProtocol` 的查找机制就是为这两条路准备的：`AbstractHttp11Protocol` 持有若干 `UpgradeProtocol` 实例，用 `getHttpUpgradeName(isSSLEnabled)` 建 Upgrade-token 表、用 `getAlpnIdentifier()` 建 ALPN 表，命中后调用 `getInternalUpgradeHandler(...)` 拿到 `InternalHttpUpgradeHandler`。**关键细节：h2c 的 Upgrade 路径只在非 TLS 连接器上注册**：```java
 @Override
 public String getHttpUpgradeName(boolean isSSLEnabled) {
     if (isSSLEnabled) {
@@ -43,9 +35,7 @@ public String getHttpUpgradeName(boolean isSSLEnabled) {
 
 也就是说 TLS 连接器上不会出现 `h2c` 这个 upgrade token，只能靠 ALPN 协商 `h2`。ALPN 本身不是 Coyote 实现的，它依赖底层 TLS 实现是否暴露 ALPN（OpenSSL / Java 9+ `SSLEngine`），见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。
 
-这样设计换来的收益是：连接池、`maxConnections`、`LimitLatch`、SSL 卸载、Apr/JSSE 差异、读超时等一整套 connector 级设施不用重写第二遍；代价是 HTTP/2 的调优参数**散落在两个地方**——`Http2Protocol` 自己的字段和父级 `AbstractHttp11Protocol` 的字段，且后者通过引用反向拿：
-
-```java
+这样设计换来的收益是：连接池、`maxConnections`、`LimitLatch`、SSL 卸载、Apr/JSSE 差异、读超时等一整套 connector 级设施不用重写第二遍；代价是 HTTP/2 的调优参数**散落在两个地方**——`Http2Protocol` 自己的字段和父级 `AbstractHttp11Protocol` 的字段，且后者通过引用反向拿：```java
 public void setHttp11Protocol(AbstractHttp11Protocol<?> http11Protocol) {
     this.http11Protocol = http11Protocol;
     recycledRequestsAndResponses.setLimit(http11Protocol.getMaxConnections());
@@ -55,9 +45,7 @@ public void setHttp11Protocol(AbstractHttp11Protocol<?> http11Protocol) {
 
 ## Enabling in server.xml
 
-在已有的 HTTP/1.1 connector 里加一个子元素，`className` 必填（源码里的全限定名是 `org.apache.coyote.http2.Http2Protocol`，由 `package org.apache.coyote.http2;` + 类名确定）：
-
-```xml
+在已有的 HTTP/1.1 connector 里加一个子元素，`className` 必填（源码里的全限定名是 `org.apache.coyote.http2.Http2Protocol`，由 `package org.apache.coyote.http2;` + 类名确定）：```xml
 <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
            SSLEnabled="true" ...>
     <UpgradeProtocol className="org.apache.coyote.http2.Http2Protocol"
@@ -90,9 +78,7 @@ public void setHttp11Protocol(AbstractHttp11Protocol<?> http11Protocol) {
 
 ## Two handlers and two negotiation paths
 
-`Http2Protocol` 只有一个决策点决定用哪个 handler，判据是**底层 socket 是否有异步 IO**，而不是明文/密文：
-
-```java
+`Http2Protocol` 只有一个决策点决定用哪个 handler，判据是**底层 socket 是否有异步 IO**，而不是明文/密文：```java
 @Override
 public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?> socketWrapper, Adapter adapter,
         Request coyoteRequest) {
@@ -105,9 +91,7 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 
 两条协商路径的差异体现在**入口参数**上，而不是 handler 类上：
 
-- **ALPN / prior-knowledge**：根本没有 HTTP/1.1 请求对象，`getProcessor()` 直接造一个 `coyoteRequest == null` 的 `UpgradeProcessor`：
-
-  ```java
+- **ALPN / prior-knowledge**：根本没有 HTTP/1.1 请求对象，`getProcessor()` 直接造一个 `coyoteRequest == null` 的 `UpgradeProcessor`：```java
   @Override
   public Processor getProcessor(SocketWrapperBase<?> socketWrapper, Adapter adapter) {
       return new UpgradeProcessorInternal(socketWrapper, new UpgradeToken(
@@ -117,9 +101,7 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 
   （`http2/Http2Protocol.java`）随后由 parser 校验 24 字节连接前缀：`parser.readConnectionPreface(webConnection, stream)`（`http2/Http2UpgradeHandler.java`）。
 
-- **h2c Upgrade**：必须先让 HTTP/1.1 processor 判断这个请求是否真的能升级，判据是 `accept(Request)`——**有且仅有一个** `HTTP2-Settings` 头，且某个 `Connection` 头里含 `HTTP2-Settings` token（`http2/Http2Protocol.java`）。任一条不满足就留在 HTTP/1.1。
-
-`getUpgradeProtocolName()` 又按连接器是否 TLS 返回 `h2` 或 `h2c`，这个名字会进入 JMX ObjectName，所以**同一个 connector 的 HTTP/1.1 与 HTTP/2 统计是两个 MBean**。
+- **h2c Upgrade**：必须先让 HTTP/1.1 processor 判断这个请求是否真的能升级，判据是 `accept(Request)`——**有且仅有一个** `HTTP2-Settings` 头，且某个 `Connection` 头里含 `HTTP2-Settings` token（`http2/Http2Protocol.java`）。任一条不满足就留在 HTTP/1.1。`getUpgradeProtocolName()` 又按连接器是否 TLS 返回 `h2` 或 `h2c`，这个名字会进入 JMX ObjectName，所以**同一个 connector 的 HTTP/1.1 与 HTTP/2 统计是两个 MBean**。
 
 <div style="text-align: center;">
 
@@ -144,9 +126,7 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 
 替身对象靠**定期清理**回收：`newStreamsSinceLastPrune`（`http2/Http2UpgradeHandler.java`）每建 10 个流做一次 prune：计数在 `< 9` 时自增、到 10 就归零并触发一轮清理。这解释了长连接上为什么内存不会随流数线性增长，但也解释了为什么 prune 前那一刻 RSS 会台阶式上涨。
 
-还有一层容易忽略的回收：**Request/Response 对象池**。HTTP/1.1 每条连接一个 `Request`，而 HTTP/2 每个流需要一个，于是 `Http2Protocol` 自己维护一个跨连接的栈：
-
-```java
+还有一层容易忽略的回收：**Request/Response 对象池**。HTTP/1.1 每条连接一个 `Request`，而 HTTP/2 每个流需要一个，于是 `Http2Protocol` 自己维护一个跨连接的栈：```java
 Request popRequestAndResponse() {
     Request requestAndResponse = null;
     if (!discardRequestsAndResponses) {
@@ -161,9 +141,7 @@ Request popRequestAndResponse() {
 }
 ```
 
-（`http2/Http2Protocol.java`；入池在 ；栈上限设为 `maxConnections` 见 ）
-
-`discardRequestsAndResponses` 的注释直接给了实测数据：简单 Spring Boot JSON 响应场景下，true ≈ 108k req/s，false ≈ 124k req/s。响应体越大、处理越慢，这个开关的影响越小。
+（`http2/Http2Protocol.java`；入池在 ；栈上限设为 `maxConnections` 见 ）`discardRequestsAndResponses` 的注释直接给了实测数据：简单 Spring Boot JSON 响应场景下，true ≈ 108k req/s，false ≈ 124k req/s。响应体越大、处理越慢，这个开关的影响越小。
 
 ## Two-layer concurrency control
 
@@ -174,9 +152,7 @@ Tomcat 对「并发」开了两个互相独立的闸，这是调优时最容易�
 | 协议层 | `maxConcurrentStreams` | 100（`Http2Protocol.java`，注释写明「spec recommends a minimum default of 100」） | 通过 SETTINGS 广告给客户端，限制**对端能开多少流** |
 | 执行层 | `maxConcurrentStreamExecution` | 20 | 限制本端同时**在容器线程上执行**的流数 |
 
-必须分两层，是因为这两个数字衡量的东西不同：`maxConcurrentStreams` 保护的是**客户端能占用的连接资源**（流表、每流的窗口与 HPACK 上下文都在服务端内存里），它管不住 CPU；而一条连接上开着 100 个流完全可能是 99 个在等 I/O、只有 1 个在算——如果让 100 个流全部涌向容器线程，几条连接就能吃光 `maxThreads`。执行层的实现是排队而不是拒绝（`http2/Http2UpgradeHandler.java`）：
-
-```java
+必须分两层，是因为这两个数字衡量的东西不同：`maxConcurrentStreams` 保护的是**客户端能占用的连接资源**（流表、每流的窗口与 HPACK 上下文都在服务端内存里），它管不住 CPU；而一条连接上开着 100 个流完全可能是 99 个在等 I/O、只有 1 个在算——如果让 100 个流全部涌向容器线程，几条连接就能吃光 `maxThreads`。执行层的实现是排队而不是拒绝（`http2/Http2UpgradeHandler.java`）：```java
 void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent event) {
     StreamRunnable streamRunnable = new StreamRunnable(streamProcessor, event);
     if (streamConcurrency == null) {
@@ -206,11 +182,7 @@ void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent
 
 ## HPACK
 
-`Hpack.java` 定义 `final class Hpack`，`DEFAULT_TABLE_SIZE = 4096`——这就是 SETTINGS 里广告出去的表大小：`static final int DEFAULT_HEADER_TABLE_SIZE = Hpack.DEFAULT_TABLE_SIZE;`（`http2/ConnectionSettingsBase.java`）。
-
-`ConnectionSettingsBase` 是本端/对端设置的公共基类，六个默认值一次性列全：`HEADER_TABLE_SIZE`=4096、`MAX_CONCURRENT_STREAMS`=`UNLIMITED`（注意这是**基类**默认，`Http2Protocol` 层把它压到 100）、`INITIAL_WINDOW_SIZE`=`(1 << 16) - 1`（65535）、`MAX_FRAME_SIZE`=`MIN_MAX_FRAME_SIZE`、`MAX_HEADER_LIST_SIZE`=`1 << 15`、`NO_RFC7540_PRIORITIES`=1。最后这个值就是 RFC 9218 的开关：Tomcat 默认告诉对端「不要再用 RFC 7540 的那套优先级」。
-
-`ConnectionSettingsLocal extends ConnectionSettingsBase<IllegalArgumentException>`（`http2/ConnectionSettingsLocal.java`）维护「当前值 + 待发值」两份，靠 `sendInProgress`避免上一次还没发出去就改；类注释明确写了 **setter 不做合法性校验**，校验在别处，所以直接调 setter 配一个越界值不会被立刻拒绝。
+`Hpack.java` 定义 `final class Hpack`，`DEFAULT_TABLE_SIZE = 4096`——这就是 SETTINGS 里广告出去的表大小：`static final int DEFAULT_HEADER_TABLE_SIZE = Hpack.DEFAULT_TABLE_SIZE;`（`http2/ConnectionSettingsBase.java`）。`ConnectionSettingsBase` 是本端/对端设置的公共基类，六个默认值一次性列全：`HEADER_TABLE_SIZE`=4096、`MAX_CONCURRENT_STREAMS`=`UNLIMITED`（注意这是**基类**默认，`Http2Protocol` 层把它压到 100）、`INITIAL_WINDOW_SIZE`=`(1 << 16) - 1`（65535）、`MAX_FRAME_SIZE`=`MIN_MAX_FRAME_SIZE`、`MAX_HEADER_LIST_SIZE`=`1 << 15`、`NO_RFC7540_PRIORITIES`=1。最后这个值就是 RFC 9218 的开关：Tomcat 默认告诉对端「不要再用 RFC 7540 的那套优先级」。`ConnectionSettingsLocal extends ConnectionSettingsBase<IllegalArgumentException>`（`http2/ConnectionSettingsLocal.java`）维护「当前值 + 待发值」两份，靠 `sendInProgress` 避免上一次还没发出去就改；类注释明确写了 **setter 不做合法性校验**，校验在别处，所以直接调 setter 配一个越界值不会被立刻拒绝。
 
 编码端 `HpackEncoder`（`http2/HpackEncoder.java`）的动态表是两个普通集合：`Deque<TableEntry> evictionQueue = new ArrayDeque<>()` + `Map<String,List<TableEntry>> dynamicTable = new HashMap<>()`（后者还留着「use a custom data structure」的 TODO）。**这两个字段都不是并发容器，整个类里也搜不到 `synchronized`**——线程安全完全靠调用方：一条连接的 HEADERS 编码由该连接的 handler 串行驱动，所以 encoder 实例绝不能跨连接共享，这是它不需要并发容器的根本原因（与 `Http2UpgradeHandler` 用连接级 `AbstractStream` 承载所有帧写出是一致的）。
 
@@ -220,9 +192,7 @@ Huffman 编解码在 `HPackHuffman`（注意大小写是 `HPack`，不是 `Hpack
 
 ## Flow control and WindowAllocationManager
 
-连接级 + 流级两个窗口，所以等待也有两种。`WindowAllocationManager` 的全部状态就是一个 `int waitingFor ∈ {NONE, STREAM, CONNECTION}`（`http2/WindowAllocationManager.java`）。**为什么要把「在等什么」显式记下来**，类注释讲得很清楚：流可能在等连接窗口，而此时到来的是一个流窗口分配；如果照单通知，异步处理会被无谓 dispatch 一次。所以通知前做位与判断：
-
-```java
+连接级 + 流级两个窗口，所以等待也有两种。`WindowAllocationManager` 的全部状态就是一个 `int waitingFor ∈ {NONE, STREAM, CONNECTION}`（`http2/WindowAllocationManager.java`）。**为什么要把「在等什么」显式记下来**，类注释讲得很清楚：流可能在等连接窗口，而此时到来的是一个流窗口分配；如果照单通知，异步处理会被无谓 dispatch 一次。所以通知前做位与判断：```java
 if ((notifyTarget & waitingFor) > NONE) {
     waitingFor = NONE;
     Response response = stream.getCoyoteResponse();
@@ -252,17 +222,13 @@ if ((notifyTarget & waitingFor) > NONE) {
 
 超时用 `System.nanoTime()` 重算剩余时间并循环处理虚假唤醒（`WindowAllocationManager.java`），超时值就是 `streamWriteTimeout`（默认 20000 ms）。
 
-连接窗口的归还由 `Stream` 的 backpressure 判定驱动：只有当「流窗口 ≤ 0 或没人等流窗口」**且**「连接窗口 ≤ 0 或没人等连接窗口」**且**没有剩余数据时才认为不再需要分配（`http2/Stream.java`）。
-
-`initialWindowSize` 有个源码里点名的坑：想广告一个不同于默认的值，改 `Http2Protocol.initialWindowSize`，**不要去改 `ConnectionSettingsBase.DEFAULT_INITIAL_WINDOW_SIZE`**（`http2/Http2Protocol.java` 的注释）。改的地方在 `http2/Http2UpgradeHandler.java`：`localSettings.set(Setting.INITIAL_WINDOW_SIZE, protocol.getInitialWindowSize(), true);`，并且连接级窗口要按增量补一次：`int increment = protocol.getInitialWindowSize() - ConnectionSettingsBase.DEFAULT_INITIAL_WINDOW_SIZE;`。对端回来的 SETTINGS 在处按 `Setting.INITIAL_WINDOW_SIZE` 特判处理——这是唯一一个需要「改变已在途流状态」的设置。
+连接窗口的归还由 `Stream` 的 backpressure 判定驱动：只有当「流窗口 ≤ 0 或没人等流窗口」**且**「连接窗口 ≤ 0 或没人等连接窗口」**且**没有剩余数据时才认为不再需要分配（`http2/Stream.java`）。`initialWindowSize` 有个源码里点名的坑：想广告一个不同于默认的值，改 `Http2Protocol.initialWindowSize`，**不要去改 `ConnectionSettingsBase.DEFAULT_INITIAL_WINDOW_SIZE`**（`http2/Http2Protocol.java` 的注释）。改的地方在 `http2/Http2UpgradeHandler.java`：`localSettings.set(Setting.INITIAL_WINDOW_SIZE, protocol.getInitialWindowSize(), true);`，并且连接级窗口要按增量补一次：`int increment = protocol.getInitialWindowSize() - ConnectionSettingsBase.DEFAULT_INITIAL_WINDOW_SIZE;`。对端回来的 SETTINGS 在处按 `Setting.INITIAL_WINDOW_SIZE` 特判处理——这是唯一一个需要「改变已在途流状态」的设置。
 
 ## Stream state machine
 
 `StreamStateMachine` 的类注释直接指向 RFC 7540 §5.1 的状态图，并声明本实现的唯一扩展是**区分「正常关闭」与「被复位关闭」**（`http2/StreamStateMachine.java`）。这个扩展体现在三个终态上：`CLOSED_RX`（收完 END_STREAM）、`CLOSED_TX`（发完）、`CLOSED_RST_RX` / `CLOSED_RST_TX`（被 RST），外加 `CLOSED_FINAL`。
 
-推进方式是**乐观尝试 + 前态匹配**，而不是显式转移表：
-
-```java
+推进方式是**乐观尝试 + 前态匹配**，而不是显式转移表：```java
 private void stateChange(State oldState, State newState) {
     if (state == oldState) {
         state = newState;
@@ -286,9 +252,7 @@ private void stateChange(State oldState, State newState) {
 
 ## What overhead protection guards against
 
-HTTP/2 有一类固有弱点：**客户端可以用极小的真实代价逼服务端做大量帧处理**——HPACK 炸弹、连续 `SETTINGS`/`PING`/`PRIORITY`、疯狂 `RST_STREAM`、把 body 切成一堆 1 字节 `DATA`、刷 `WINDOW_UPDATE`。Tomcat 的对策是一个「开销信用计数器」：
-
-```java
+HTTP/2 有一类固有弱点：**客户端可以用极小的真实代价逼服务端做大量帧处理**——HPACK 炸弹、连续 `SETTINGS`/`PING`/`PRIORITY`、疯狂 `RST_STREAM`、把 body 切成一堆 1 字节 `DATA`、刷 `WINDOW_UPDATE`。Tomcat 的对策是一个「开销信用计数器」：```java
 static final int DEFAULT_OVERHEAD_COUNT_FACTOR = 10;
 static final int DEFAULT_OVERHEAD_RESET_FACTOR = 50;
 // Not currently configurable. This makes the practical limit for

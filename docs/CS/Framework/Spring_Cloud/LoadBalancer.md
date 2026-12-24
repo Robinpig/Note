@@ -1,192 +1,199 @@
 ## Introduction
 
-**客户端负载均衡**：每个调用方自己持有服务实例列表，并在本地完成选实例的动作——与集中式网关 / 服务端 LB 相对。它的好处是少一跳网络、无单点；代价是选型策略库要被每个客户端依赖引入。
+**客户端负载均衡**：每个调用方自己持有服务实例列表，并在本地完成选实例——与集中式网关 / 服务端 LB 相对。好处是少一跳网络、无单点；代价是策略库要被每个客户端依赖引入。
 
-Spring Cloud LoadBalancer（SCL）是 [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md) 的替代品，从 Spring Cloud 2020.0 起成为官方默认。它建立在 Reactor 之上，契约接口是 `ReactiveLoadBalancer`：
+Spring Cloud LoadBalancer（SCL）是 [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md) 的替代品，从 Spring Cloud 2020.0 起成为官方默认。它建立在 Reactor 之上，契约接口是 `ReactiveLoadBalancer`，面向 `ServiceInstance` 的实现接口是 `ReactorServiceInstanceLoadBalancer`：
 
 ```java
 public interface ReactiveLoadBalancer<T> {
 
-	Publisher<Response<T>> choose(Request request);
+    @SuppressWarnings("rawtypes")
+    Publisher<Response<T>> choose(Request request);
 
-	// 顺序保证交由实现决定，调用方不该假设轮询
+    default Publisher<Response<T>> choose() {
+        return choose(REQUEST);
+    }
 }
 ```
 
-面向服务实例的 Reactor 实现体接口为 `ReactorServiceInstanceLoadBalancer`，内置的算法类都实现它。
+> **源码基线：Spring Cloud 2026.0.1（Paddington）→ `spring-cloud-loadbalancer` 5.1.1 + `spring-cloud-commons` 5.1.1，对应 Spring Boot 4.2.1、Spring Framework 7.1.1。** 本页默认值、属性前缀与类名按该版本源码核对。5.x 继续保留 API 版本感知的 `ReactiveApiVersionServiceInstanceListSupplier` / `BlockingApiVersionServiceInstanceListSupplier`，并为 Spring HTTP Interface Client 的 `RestClient` / `WebClient` 服务组提供 `LoadBalancerRestClientHttpServiceGroupConfigurer`、`LoadBalancerWebClientHttpServiceGroupConfigurer` 自动配置。
 
-> [!NOTE]
-> Spring Cloud LoadBalancer 5.0（2025.1 Oakwood）新增两项能力：支持**按 API 版本**选择实例（与 Framework 7 的 API 版本化打通），以及为 **Spring HTTP Interface Client** 提供自动配置——声明式接口客户端同样自动享受负载均衡，不必再手工包装。
+<div style="text-align: center;">
+
+![Spring Cloud LoadBalancer 5.1.1 实例供应器与选择器](img/cloud-loadbalancer-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Cloud LoadBalancer 5.1.1 实例供应器与选择器：Discovery → Caching → 过滤/偏好 Supplier 链，以及默认 RoundRobin 与自定义 LoadBalancer。</p>
 
 ## Built-in Algorithms
 
 | 实现 | 行为 |
 | :-- | :-- |
-| `RoundRobinLoadBalancer` | **默认**。内部保存一个 `AtomicInteger` position，按次序循环取模挑选。无需额外状态，适合实例规格一致的场景 |
-| `RandomLoadBalancer` | 在实例列表里随机挑一台。实例数多时分布与轮询接近，但不保证均匀 |
-| `WeightedServiceInstanceListSupplier` | 严格说不是算法而是前置筛选：按元数据 `weight` 决定权重分布（`configurations=weighted`） |
+| `RoundRobinLoadBalancer` | **默认**。内部保存 `AtomicInteger position`，按次序取模；实例只有一个时不递增位置 |
+| `RandomLoadBalancer` | 在实例列表里随机挑一台；实例数多时分布与轮询接近 |
+| `WeightedServiceInstanceListSupplier` | 严格说是前置筛选而非算法：按元数据 `weight` 加权生成实例分布（预设 `weighted`） |
 
-切换算法即替换 Bean：
+默认 LoadBalancer Bean 由 `LoadBalancerClientConfiguration` 注册，`@ConditionalOnMissingBean`——在服务专属子上下文里放一个自己的 `ReactorLoadBalancer<ServiceInstance>` 就会覆盖它：
 
 ```java
-// 注意：这个类不要标 @Configuration，也不要落在组件扫描路径里
+// 这个类不要被主应用的组件扫描扫到，只在 @LoadBalancerClient(configuration=...) 中引用
 public class CustomLoadBalancerConfiguration {
 
-	@Bean
-	ReactorLoadBalancer<ServiceInstance> randomLoadBalancer(Environment env,
-			LoadBalancerClientFactory factory) {
-		String name = env.getProperty(LoadBalancerClientFactory.PROPERTY_NAME);
-		return new RandomLoadBalancer(
-				factory.getLazyProvider(name, ServiceInstanceListSupplier.class), name);
-	}
+    @Bean
+    ReactorLoadBalancer<ServiceInstance> randomLoadBalancer(Environment env,
+            LoadBalancerClientFactory factory) {
+        String name = env.getProperty(LoadBalancerClientFactory.PROPERTY_NAME);
+        return new RandomLoadBalancer(
+                factory.getLazyProvider(name, ServiceInstanceListSupplier.class), name);
+    }
 }
 ```
 
 > [!WARNING]
-> 上面这个"不要标 `@Configuration`、要放在组件扫描之外"的要求**不是风格而是机制**：`LoadBalancerClientFactory` 为每个 serviceId 建独立子上下文，配置类若被主上下文扫到就会变成全局配置，所有服务的负载均衡策略串在一起。这是 SCL 最常见的踩坑点，症状是"明明只配了 A 服务，B 服务的策略也变了"。
+> **“不要被组件扫描”不是风格而是机制**：`LoadBalancerClientFactory` 为每个 serviceId 建独立子上下文。配置类若被主上下文扫到，里面的 `@Bean` 就会变成全局 Bean，所有服务串用同一策略，典型症状是“只配了 A 服务，B 服务的策略也变了”。
 
 ## ServiceInstanceListSupplier
 
-**实例从哪里来**（supplier）与**怎么选**（load balancer）是两个正交的关注点。SCL 用一层套一层的 `ServiceInstanceListSupplier` 装饰器表达前者：
+**实例从哪里来**（supplier）与**怎么选**（load balancer）是两个正交关注点。SCL 用装饰器链表达前者，`ServiceInstanceListSupplierBuilder` 负责按顺序组装：
 
 ```java
 ServiceInstanceListSupplier.builder()
         .withDiscoveryClient()     // 从注册中心拉
         .withCaching()             // 加缓存
-        .withHealthChecks()        // 按健康状态过滤
+        .withZonePreference()      // 同 zone 优先
         .build(context);
 ```
 
-### Responsibilities of Each Layer
-
 | Supplier | 职责 | builder 方法 |
 | :-- | :-- | :-- |
-| `DiscoveryClientServiceInstanceListSupplier` | 从 classpath 上的 `DiscoveryClient` 拉取实例 | `.withDiscoveryClient()` |
+| `DiscoveryClientServiceInstanceListSupplier` | 从 `ReactiveDiscoveryClient` 拉实例 | `.withDiscoveryClient()` |
 | `StaticServiceInstanceListSupplier` | 不经注册中心，用静态列表（`spring.cloud.discovery.client.simple.instances`） | — |
-| `CachingServiceInstanceListSupplier` | 缓存上层结果，classpath 有 Caffeine 则用它，否则 `DefaultLoadBalancerCache` | `.withCaching()` |
-| `HealthCheckServiceInstanceListSupplier` | 定时探活，只返回健康实例；**全部不健康时返回全部** | `.withHealthChecks()` / `.withBlockingHealthChecks()` |
-| `ZonePreferenceServiceInstanceListSupplier` | 优先同 zone 实例；本 zone 无实例则退回全部 | `.withZonePreference()` |
+| `CachingServiceInstanceListSupplier` | 缓存上层结果；classpath 有 Caffeine 用 Caffeine，否则 `DefaultLoadBalancerCache` | `.withCaching()` |
+| `HealthCheckServiceInstanceListSupplier` | 定时探活，只返回健康实例；**全部不健康时返回全部**；自身用 `Flux.replay()` 缓存 | `.withHealthChecks()` / `.withBlockingHealthChecks()` |
+| `ZonePreferenceServiceInstanceListSupplier` | 优先同 zone；本 zone 无实例退回全部 | `.withZonePreference()` |
 | `WeightedServiceInstanceListSupplier` | 按元数据 `weight` 加权 | `.withWeighted()` |
-| `SubsetServiceInstanceListSupplier` | 每个客户端只看固定子集，避免大规模集群下所有客户端缓存全量实例 | `.withSubset()` |
-| `HintBasedServiceInstanceListSupplier` | 按请求方 hint（`X-SC-LB-Hint` 头 / 元数据）选实例 | `.withHints()` |
-| `SameInstancePreferenceServiceInstanceListSupplier` | 优先复用上次选中的实例（Zookeeper `StickyRule` 的替代品） | `.withSameInstancePreference()` |
-| `RequestBasedStickySessionServiceInstanceListSupplier` | 按 cookie（`sc-lb-instance-id`）粘到固定实例 | `.withRequestBasedStickySession()` |
+| `SubsetServiceInstanceListSupplier` | 每个客户端只看固定子集，降低大规模集群缓存压力；`subset.size` 默认 100 | `.withSubset()` |
+| `HintBasedServiceInstanceListSupplier` | 按 `X-SC-LB-Hint` 头或 `spring.cloud.loadbalancer.hint.*` 选实例 | `.withHints()` |
+| `SameInstancePreferenceServiceInstanceListSupplier` | 优先复用上次选中的实例 | `.withSameInstancePreference()` |
+| `RequestBasedStickySessionServiceInstanceListSupplier` | 按 cookie `sc-lb-instance-id` 粘到固定实例 | `.withRequestBasedStickySession()` |
+| `RetryAwareServiceInstanceListSupplier` | 重试时避开上一次失败的实例 | `.withRetryAwareness()` |
+| `ReactiveApiVersionServiceInstanceListSupplier` | 按 API 版本筛选实例（Framework 7 API 版本化） | `.withReactiveApiVersioning()` |
 
 ### Order Matters
 
 > [!WARNING]
-> `withCaching()` **必须紧跟在从网络取实例的那一层之后、任何过滤层之前**。写反的后果是"缓存的是已过滤后的结果"：zone 变化、健康状态变化都无法反映到缓存里，且 TTL 到期前一直错下去——同样是不报错只失效的一类问题。
+> **`withCaching()` 必须紧跟在从网络取实例的那一层之后、任何过滤层之前**。写反的后果是缓存了已过滤后的结果：zone 变化、健康状态变化都无法反映到缓存里，要等 TTL 过期才恢复。
 
-另外一个容易重复的点：`HealthCheckServiceInstanceListSupplier` 自身基于 Reactor `Flux#replay()` 做了缓存，套了它之后**不必再套 `withCaching()`**。
+另外：`HealthCheckServiceInstanceListSupplier` 自身已基于 `Flux.replay()` 做缓存，套了它之后**不必再套 `withCaching()`**；默认 `health-check` 预设就是 `withDiscoveryClient().withHealthChecks()`。
 
-不想写 Bean 时，用属性直接选预置组合：
+不想写 Bean 时，用单客户端或全局属性选择预置组合（`spring.cloud.loadbalancer.configurations` / `spring.cloud.loadbalancer.clients.<id>.configurations`）：
 
-```yaml
-spring:
-  cloud:
-    loadbalancer:
-      configurations: health-check   # weighted / zone-preference / same-instance-preference
-                                     # request-based-sticky-session / subset / api-version
-```
+| 值 | 组合 |
+| :-- | :-- |
+| `zone-preference` | discovery + caching + zone-preference |
+| `health-check` | discovery + health-checks（默认探活间隔 25s、初始延迟 0） |
+| `weighted` | discovery + caching + weighted |
+| `subset` | discovery + caching + subset |
+| `same-instance-preference` | discovery + caching + same-instance-preference |
+| `request-based-sticky-session` | discovery + caching + request-based-sticky-session |
+| `api-version` | discovery + caching + API 版本筛选 |
+
+> [!NOTE]
+> **一个客户端只匹配一个预设字符串**（源码里用 `equalsIgnoreCase` 比较），不是列表。需要同时叠加 zone + health-check 这类组合时，写自定义 `ServiceInstanceListSupplier` Bean 或配置类。
 
 ### Two Pitfalls of Zone Awareness
 
-1. **zone 来源**：客户端侧 zone 由各 `DiscoveryClient` 的特定配置决定（如 Eureka 是 `eureka.instance.metadata-map.zone`）。目前**只有 Eureka 会自动把 zone 传给 LoadBalancer**，[Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)、[Nacos](/docs/CS/Framework/nacos/Nacos.md) 等需要手工设置 `spring.cloud.loadbalancer.zone`。不设的话 zone 为 null，该 supplier 直接返回全部实例——**配了 `zone-preference` 却毫无效果是常见现象**。
-2. **实例侧 zone** 取自 `ServiceInstance` 元数据里 key 为 `zone` 的值，注册时要把 zone 写进 tags / metadata。
+1. **客户端侧 zone 来源**：由各 `DiscoveryClient` 决定，目前只有 Eureka 会自动把 zone 传给 LoadBalancer；[Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)、[Nacos](/docs/CS/Framework/nacos/Nacos.md) 等需要手工设置 `spring.cloud.loadbalancer.zone`。不设时 zone 为 null，`ZonePreferenceServiceInstanceListSupplier` 直接返回全部实例——**配了 `zone-preference` 却毫无效果是常见现象**。
+2. **实例侧 zone** 取 `ServiceInstance` 元数据 key 为 `zone` 的值（`default-zone-metadata-name=zone`），注册时要把 zone 写进 tags / metadata。
 
 ## Customize per Service
 
 ```java
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @LoadBalancerClient(value = "store-service", configuration = StoreLoadBalancerConfig.class)
-public class MyConfiguration {
+public class LoadBalancerWiring {
 
-	@Bean
-	@LoadBalanced
-	WebClient.Builder loadBalancedWebClientBuilder() {
-		return WebClient.builder();
-	}
+    @Bean
+    @LoadBalanced
+    RestClient.Builder loadBalancedRestClientBuilder() {
+        return RestClient.builder();
+    }
 }
 ```
 
-`LoadBalancerClientFactory` 为每个 serviceId 创建**独立的 Spring 子上下文**（默认懒加载，首次请求时初始化）。可用 `spring.cloud.loadbalancer.eager-load.clients` 预加载以避免首请求慢。
+`LoadBalancerClientFactory` 为每个 serviceId 创建**独立的 Spring 子上下文**（默认懒加载，首次请求时初始化）。可用 `spring.cloud.loadbalancer.eager-load.clients=store-service,order-service` 预加载，避免首请求慢。
 
-单客户端属性覆盖写在 `spring.cloud.loadbalancer.clients.<clientId>.*` 下，client 级优先于全局；但以下四项**只能全局设置**，不提供反向覆盖：
+属性层级从高到低：
 
-- `spring.cloud.loadbalancer.enabled`
-- `spring.cloud.loadbalancer.retry.enabled`
-- `spring.cloud.loadbalancer.cache.enabled`
-- `spring.cloud.loadbalancer.stats.micrometer.enabled`
+1. `@LoadBalancerClient(configuration=...)` 向子上下文注册的 Bean；
+2. `spring.cloud.loadbalancer.clients.<serviceId>.*` 单客户端属性；
+3. `spring.cloud.loadbalancer.*` 全局属性。
+
+以下四项**只能全局设置**，不提供客户端级反向覆盖：`enabled`、`retry.enabled`、`cache.enabled`、`stats.micrometer.enabled`。缓存本身默认 `ttl=35s`、`capacity=256`（`spring.cloud.loadbalancer.cache.*`）。
 
 > [!TIP]
-> AOT / GraalVM 原生镜像自 4.0.0 起支持，但**必须显式声明 serviceId**（通过 `@LoadBalancerClient` 的 `value`/`name`，或 `eager-load.clients`）。原生镜像跑不通动态创建子上下文，没有显式声明就会出现"运行时报找不到 LoadBalancer client"。
+> AOT / GraalVM 原生镜像依赖 `LoadBalancerChildContextInitializer` 预先建立子上下文，**必须显式声明 serviceId**（`@LoadBalancerClient` 的 `value`/`name`，或 `eager-load.clients`），否则运行时会找不到 LoadBalancer client。
 
 ## Custom Strategy: Canary Routing
 
-下面是一个完整的自定义实现——按请求 Header 里的流量标记把测试流量导向金丝雀节点（示例中其他部分省略，重点在 `choose` 与 `getInstanceResponse` 两段）：
+下面是一个按请求 Header 做金丝雀分流的自定义实现，重点在 `choose` 与 `getInstanceResponse`：
 
 ```java
-@Slf4j
-public class CanaryRule implements ReactorServiceInstanceLoadBalancer {
+public class CanaryLoadBalancer implements ReactorServiceInstanceLoadBalancer {
 
-	private final ObjectProvider<ServiceInstanceListSupplier> serviceInstanceListSupplierProvider;
-	private final String serviceId;
-	private final AtomicInteger position = new AtomicInteger(0);
+    private static final String TRAFFIC_VERSION = "X-Traffic-Version";
+    private final ObjectProvider<ServiceInstanceListSupplier> suppliers;
+    private final String serviceId;
+    private final AtomicInteger position = new AtomicInteger(0);
 
-	@Override
-	public Mono<Response<ServiceInstance>> choose(Request request) {
-		ServiceInstanceListSupplier supplier = serviceInstanceListSupplierProvider
-				.getIfAvailable(NoopServiceInstanceListSupplier::new);
-		return supplier.get(request).next()
-				.map(instances -> getInstanceResponse(request, instances));
-	}
+    @Override
+    public Mono<Response<ServiceInstance>> choose(Request request) {
+        ServiceInstanceListSupplier supplier = suppliers
+                .getIfAvailable(NoopServiceInstanceListSupplier::new);
+        return supplier.get(request).next()
+                .map(instances -> select(request, instances));
+    }
 
-	private Response<ServiceInstance> getInstanceResponse(Request request,
-			List<ServiceInstance> instances) {
-		if (CollectionUtils.isEmpty(instances)) {
-			log.warn("No instance available for {}", serviceId);
-			return new EmptyResponse();
-		}
-
-		// 从 WebClient 请求的 Header 中取流量标记
-		DefaultRequestContext context = (DefaultRequestContext) request.getContext();
-		RequestData requestData = (RequestData) context.getClientRequest();
-		HttpHeaders headers = requestData.getHeaders();
-		String trafficVersion = headers.getFirst(TRAFFIC_VERSION);
-
-		List<ServiceInstance> candidates;
-		if (StringUtils.isBlank(trafficVersion)) {
-			// 正式流量：剔除所有带流量标记的金丝雀节点
-			candidates = instances.stream()
-					.filter(e -> !e.getMetadata().containsKey(TRAFFIC_VERSION))
-					.collect(Collectors.toList());
-		} else {
-			// 测试流量：只保留元数据标记匹配的节点
-			candidates = instances.stream()
-					.filter(e -> StringUtils.equalsIgnoreCase(
-							e.getMetadata().get(TRAFFIC_VERSION), trafficVersion))
-					.collect(Collectors.toList());
-		}
-		return getRoundRobinInstance(candidates);
-	}
-
-	private Response<ServiceInstance> getRoundRobinInstance(List<ServiceInstance> instances) {
-		if (instances.isEmpty()) {
-			log.warn("No servers available for service: {}", serviceId);
-			return new EmptyResponse();
-		}
-		int pos = Math.abs(this.position.incrementAndGet());
-		return new DefaultResponse(instances.get(pos % instances.size()));
-	}
+    private Response<ServiceInstance> select(Request request, List<ServiceInstance> instances) {
+        if (instances.isEmpty()) {
+            return new EmptyResponse();
+        }
+        if (request.getContext() instanceof RequestDataContext context) {
+            HttpHeaders headers = context.getClientRequest().getHeaders();
+            String version = headers.getFirst(TRAFFIC_VERSION);
+            List<ServiceInstance> candidates = instances.stream()
+                    .filter(i -> version == null
+                            ? !i.getMetadata().containsKey("version")
+                            : version.equalsIgnoreCase(i.getMetadata().get("version")))
+                    .toList();
+            if (!candidates.isEmpty()) {
+                instances = candidates;
+            }
+        }
+        int pos = Math.abs(position.incrementAndGet());
+        return new DefaultResponse(instances.get(pos % instances.size()));
+    }
 }
 ```
 
 两点值得留意：
 
-- **这套 `RequestData` 取 Header 的写法只对 WebClient 有效**。`RestTemplate` 走的是 `HttpRequest` 上下文，Feign / `RestClient` 又是另一套，需要各自适配。这也是"WebClient 上调通了、别处不生效"的原因。
-- 空列表必须返回 `EmptyResponse` 而不是抛异常——异常会让上层重试逻辑误判为调用失败。
+- **请求上下文类型因客户端而异**：`WebClient` 提供 `RequestDataContext`，`RestClient` / `RestTemplate` 走阻塞路径，`Request.getContext()` 可能是 `DefaultRequestContext` 或其他类型；拿不到 Header 时要有降级策略，否则表现为“WebClient 上调通了、别处不生效”。
+- **空列表返回 `EmptyResponse` 而不是抛异常**：异常会被上层重试/熔断链路误判为调用失败；没有匹配的金丝雀节点时可以退回全量或返回空响应，按业务语义选。
 
-## Observability
+## Retry and Observability
+
+LoadBalancer 的重试默认值（`spring.cloud.loadbalancer.retry.*`，5.1.1）：
+
+| 属性 | 默认值 | 说明 |
+| :-- | :-- | :-- |
+| `enabled` | `true` | 但 `retryOnAllOperations=false` 时只重试幂等操作（GET 等） |
+| `max-retries-on-next-service-instance` | `1` | 换下一个实例重试次数 |
+| `max-retries-on-same-service-instance` | `0` | 同实例重试次数；开启时由 `RetryAwareServiceInstanceListSupplier` 避开上次实例 |
+| `retry-on-all-operations` | `false` | POST 等非幂等操作是否也重试；订单类接口不要开 |
+| `retryable-status-codes` | 空 | 额外需要重试的 HTTP 状态码 |
+| `backoff.enabled` | `false` | 退避开关；`min-backoff=5ms`、`jitter=0.5` |
 
 ```yaml
 spring:
@@ -194,22 +201,40 @@ spring:
     loadbalancer:
       stats:
         micrometer:
-          enabled: true    # 暴露 loadbalancer.requests 等指标
+          enabled: true    # 默认 false；暴露 loadbalancer.requests 等指标
 ```
 
-产生的指标可与 Micrometer Tracing 联动，在一次链路里看到"选了哪个实例、花了多久"。
+指标由 `MicrometerStatsLoadBalancerLifecycle` 产生，可与 Micrometer Tracing 联动，在一次链路里看到“选了哪个实例、花了多久、是否走了重试”。
 
-若调用链涉及重试，链路能否连贯取决于是否使用框架自动装配的客户端 Builder（参见 [链路追踪](/docs/CS/Framework/Spring_Boot/tracing.md)）。
+<div style="text-align: center;">
+
+![Spring Cloud LoadBalancer 5.1.1 配置方式与调用入口](img/cloud-loadbalancer-decision.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. Spring Cloud LoadBalancer 5.1.1 配置方式与调用入口：全局 → 单客户端 → 自定义配置类，预设组合与主要调用入口。</p>
+
+## Common Pitfalls
+
+1. **把配置类放在组件扫描路径下**：配置类里的 Bean 泄漏到根上下文，所有服务统一变策略；放到独立包或静态内部类，只用 `configuration=` 引用。
+2. **`configurations` 写多个值**：只匹配一个预设字符串，写 `health-check,zone-preference` 不会组合生效；需要组合时自定义 Supplier。
+3. **`withCaching` 顺序错误**：过滤层放在缓存之前，导致过滤结果被缓存；必须 discovery → caching → filter。
+4. **zone 没效果**：`spring.cloud.loadbalancer.zone` 没配，或实例 metadata 没有 `zone`；两侧都设才会生效。
+5. **`lb://` 与 serviceId 大小写不一致**：服务发现名大小写敏感时匹配不到，表现为 `No instances available`。
+6. **重试放大**：`retry-on-all-operations=true` 后 POST 重复提交；LoadBalancer 重试与 Feign / RestClient 自身重试叠加，次数要按乘积评估。
+7. **把 `LoadBalancer` 当全量健康治理**：默认只是选实例与简单重试；熔断、隔离、排队交给 [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md) 或服务网格。
 
 ## Links
 
 - [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)
 - [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md)
 - [Spring Cloud OpenFeign](/docs/CS/Framework/Spring_Cloud/Feign.md)
-- [Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)
+- [Spring Cloud Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)
+- [Spring Cloud Gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)
 - [Nacos](/docs/CS/Framework/nacos/Nacos.md)
 
 ## References
 
 1. [Spring Cloud Commons - LoadBalancer Reference](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/loadbalancer.html)
 2. [Spring Cloud LoadBalancer Reference](https://docs.spring.io/spring-cloud-loadbalancer/reference/)
+3. [Spring Cloud Commons（GitHub）](https://github.com/spring-cloud/spring-cloud-commons)

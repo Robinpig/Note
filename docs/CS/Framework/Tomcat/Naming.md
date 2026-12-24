@@ -16,12 +16,9 @@ JNDI 这一层在 Tomcat 里被叫做 Naming：应用用 `java:comp/env/...` 取
 
 ### What Is Under comp
 
-每个 webapp 启动时都会拿到一棵**自己的**命名树，根是 `java:comp`：
-`java:comp/env` 是应用环境入口，`<Resource>` / `<ResourceLink>` / `<Environment>` / `<ResourceEnvRef>` 都绑在这下面；`java:comp/UserTransaction` 是唯一绑在 `comp` 而不是 `env` 的标准名。
+每个 webapp 启动时都会拿到一棵**自己的**命名树，根是 `java:comp`：`java:comp/env` 是应用环境入口，`<Resource>` / `<ResourceLink>` / `<Environment>` / `<ResourceEnvRef>` 都绑在这下面；`java:comp/UserTransaction` 是唯一绑在 `comp` 而不是 `env` 的标准名。
 
-建树的过程写在 `createNamingContext()` 里，顺序也值得记住——**先 link、再 resource、再 env-ref**：
-
-```java
+建树的过程写在 `createNamingContext()` 里，顺序也值得记住——**先 link、再 resource、再 env-ref**：```java
 // java/org/apache/catalina/core/NamingContextListener.java
 compCtx = namingContext.createSubcontext("comp");
 envCtx = compCtx.createSubcontext("env");
@@ -40,9 +37,7 @@ namingContext.bind("module", compCtx);
 
 ### Configure Start, Not Start
 
-绑定发生在 `CONFIGURE_START_EVENT`，不是 `START_EVENT`：
-
-```java
+绑定发生在 `CONFIGURE_START_EVENT`，不是 `START_EVENT`：```java
 // java/org/apache/catalina/core/NamingContextListener.java
 if (Lifecycle.CONFIGURE_START_EVENT.equals(event.getType())) {
     if (initialized) {
@@ -71,9 +66,7 @@ if (Lifecycle.CONFIGURE_START_EVENT.equals(event.getType())) {
 
 ### Class Loader and Thread Binding
 
-名字空间能按应用隔离，靠的是把上下文绑到类加载器和线程上：
-
-```java
+名字空间能按应用隔离，靠的是把上下文绑到类加载器和线程上：```java
 // java/org/apache/catalina/core/NamingContextListener.java
 ContextBindings.bindClassLoader(container, token,
         ((Context) container).getLoader().getClassLoader());
@@ -102,9 +95,7 @@ ContextBindings.bindClassLoader(container, token,
 
 ### What Actually Gets Bound
 
-这是整页最容易误解的一点：**绑进去的不是资源对象本身，而是一个 `Reference`**。
-
-```java
+这是整页最容易误解的一点：**绑进去的不是资源对象本身，而是一个 `Reference`**。```java
 // java/org/apache/catalina/core/NamingContextListener.java
 Reference ref = lookForLookupRef(resource);
 if (ref == null) {
@@ -139,9 +130,7 @@ envCtx.bind(resource.getName(), ref);
 
 ## ResourceLink
 
-`<ResourceLink>` 是给全局资源开的一扇门，参数只有四个关键：`name`（应用侧名字）、`global`（全局名字）、`type`（类型，用于注入检查）、`factory`。
-
-```java
+`<ResourceLink>` 是给全局资源开的一扇门，参数只有四个关键：`name`（应用侧名字）、`global`（全局名字）、`type`（类型，用于注入检查）、`factory`。```java
 // java/org/apache/catalina/core/NamingContextListener.java
 Reference ref = new ResourceLinkRef(resourceLink.getType(), resourceLink.getGlobal(),
         resourceLink.getFactory(), null);
@@ -160,9 +149,7 @@ ResourceLinkFactory.registerGlobalResourceAccess(getGlobalNamingContext(), resou
 
 ## Environment Entries
 
-`<Environment>` 是「配置常量」通道，和 `<Resource>` 的机制完全不同：它**绑的是真实对象**，不是 `Reference`。
-
-```java
+`<Environment>` 是「配置常量」通道，和 `<Resource>` 的机制完全不同：它**绑的是真实对象**，不是 `Reference`。```java
 // java/org/apache/catalina/core/NamingContextListener.java
 switch (type) {
     case "java.lang.String":
@@ -172,17 +159,13 @@ switch (type) {
         ...
 ```
 
-支持的 `type` 覆盖 `String` / `Byte` / `Short` / `Integer` / `Long` / `Float` / `Double` / `Boolean` / `Character`；其他类型走 `constructEnvEntry()`，用 `Class.forName(type)` 再找 `(String)` 构造器（或单字符的 `(char)` 构造器）转换。转换失败只记 `naming.invalidEnvEntryValue`，**名字仍然绑着，但值是 `null`**——这类「配了却拿到 null」的现场，日志里一定有这一条。
-
-`override` 属性控制 `web.xml` 能不能覆盖 `context.xml` 里的同名项，默认 `true`（允许覆盖）。部署描述符里的 `<env-entry>` 最终也汇到同一张 `NamingResources.envs` 表里，所以两处同名时，谁生效取决于 `override` 与描述符合并顺序，见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)。
+支持的 `type` 覆盖 `String` / `Byte` / `Short` / `Integer` / `Long` / `Float` / `Double` / `Boolean` / `Character`；其他类型走 `constructEnvEntry()`，用 `Class.forName(type)` 再找 `(String)` 构造器（或单字符的 `(char)` 构造器）转换。转换失败只记 `naming.invalidEnvEntryValue`，**名字仍然绑着，但值是 `null`**——这类「配了却拿到 null」的现场，日志里一定有这一条。`override` 属性控制 `web.xml` 能不能覆盖 `context.xml` 里的同名项，默认 `true`（允许覆盖）。部署描述符里的 `<env-entry>` 最终也汇到同一张 `NamingResources.envs` 表里，所以两处同名时，谁生效取决于 `override` 与描述符合并顺序，见 [Deployment](/docs/CS/Framework/Tomcat/Deployment.md)。
 
 ## Injection
 
 ### How @Resource Resolves
 
-`@Resource` 的注入由 `DefaultInstanceManager` 完成，注入用的上下文就是命名监听器持有的 `envCtx`：
-
-```java
+`@Resource` 的注入由 `DefaultInstanceManager` 完成，注入用的上下文就是命名监听器持有的 `envCtx`：```java
 // java/org/apache/catalina/core/StandardContext.java
 public InstanceManager createInstanceManager() {
     javax.naming.Context context = null;
@@ -195,9 +178,7 @@ public InstanceManager createInstanceManager() {
 }
 ```
 
-注入的解析规则很简单，但两条分支必须记清：
-
-```java
+注入的解析规则很简单，但两条分支必须记清：```java
 // java/org/apache/catalina/core/DefaultInstanceManager.java
 String normalizedName = normalize(name);
 if ((normalizedName != null) && (!normalizedName.isEmpty())) {

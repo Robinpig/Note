@@ -2,6 +2,10 @@
 
 Spring Framework 提供了一致的事务管理抽象，带来这些收益：
 
+> [!NOTE]
+> **版本基线：Spring Framework 7.1.1 / Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 声明式与编程式事务 API 整理。
+
+
 - **跨事务 API 的一致编程模型**：JTA、JDBC、Hibernate、JPA、JDO 等都能用同一套方式编写事务代码。
 - **声明式事务支持**：用 `@Transactional` 等注解替代命令式样板。
 - **比 JTA 等复杂 API 更简单的编程式事务**：`TransactionTemplate` 封装了生命周期与异常。
