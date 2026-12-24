@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1181" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1198" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="680" fill="#FCFBF6"/>
+  <rect width="1000" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">缓存与库的三种写序，及各自的脏窗口</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">以 Cache-Aside 为例，更新一律走「删除缓存」；差别只在先删还是后删、删几次</text>
+  <rect x="40" y="100" width="132" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="106.0" y="136.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">序 A</text>
+  <text x="106.0" y="153.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">先删后写</text>
+  <text x="148" y="194" font-size="9" fill="#6C7A88" opacity="0.9">时间</text>
+  <path d="M190 190 L938 190" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="185" y="156" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="248.0" y="172.4" font-size="9.2" fill="#495057" text-anchor="middle">① 删缓存</text>
+  <path d="M248 183 L248 189" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="355" y="156" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="418.0" y="172.4" font-size="9.2" fill="#495057" text-anchor="middle">② 回源读旧值</text>
+  <path d="M418 183 L418 189" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="525" y="156" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="588.0" y="172.4" font-size="9.2" fill="#495057" text-anchor="middle">③ 写库提交</text>
+  <path d="M588 183 L588 189" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="685" y="156" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="748.0" y="172.4" font-size="9.2" fill="#495057" text-anchor="middle">④ 回填旧值</text>
+  <path d="M748 183 L748 189" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="811" y="194" width="129" height="11" rx="5" fill="#B03A2E" fill-opacity="0.55" filter="url(#soft)"/>
+  <text x="811" y="224" font-size="9.4" fill="#B03A2E" font-weight="700">必然脏，且宽</text>
+  <text x="811" y="240" font-size="9" fill="#6C7A88">读到的一定是旧值，脏到 TTL 到期</text>
+  <rect x="40" y="262" width="132" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="106.0" y="298.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">序 B</text>
+  <text x="106.0" y="315.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">先写后删</text>
+  <text x="148" y="356" font-size="9" fill="#6C7A88" opacity="0.9">时间</text>
+  <path d="M190 352 L938 352" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="185" y="318" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="248.0" y="334.4" font-size="9.2" fill="#495057" text-anchor="middle">① 写库提交</text>
+  <path d="M248 345 L248 351" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="355" y="318" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="418.0" y="334.4" font-size="9.2" fill="#495057" text-anchor="middle">② 删缓存</text>
+  <path d="M418 345 L418 351" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="525" y="318" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="588.0" y="334.4" font-size="9.2" fill="#495057" text-anchor="middle">③ 回填旧值</text>
+  <path d="M588 345 L588 351" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="651" y="356" width="120" height="11" rx="5" fill="#B03A2E" fill-opacity="0.55" filter="url(#soft)"/>
+  <text x="651" y="386" font-size="9.4" fill="#B03A2E" font-weight="700">窗口窄，非零</text>
+  <text x="651" y="402" font-size="9" fill="#6C7A88">只有回填晚于删除才脏</text>
+  <rect x="40" y="424" width="132" height="64" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="106.0" y="460.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">序 C</text>
+  <text x="106.0" y="477.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">删 + 延迟再删</text>
+  <text x="148" y="518" font-size="9" fill="#6C7A88" opacity="0.9">时间</text>
+  <path d="M190 514 L938 514" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="185" y="480" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="248.0" y="496.4" font-size="9.2" fill="#495057" text-anchor="middle">① 写库提交</text>
+  <path d="M248 507 L248 513" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="330" y="480" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="393.0" y="496.4" font-size="9.2" fill="#495057" text-anchor="middle">② 删缓存</text>
+  <path d="M393 507 L393 513" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="480" y="480" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="543.0" y="496.4" font-size="9.2" fill="#495057" text-anchor="middle">③ 回填旧值</text>
+  <path d="M543 507 L543 513" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="700" y="480" width="126" height="26" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="763.0" y="496.4" font-size="9.2" fill="#495057" text-anchor="middle">④ 延迟再删</text>
+  <path d="M763 507 L763 513" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="606" y="518" width="94" height="11" rx="5" fill="#B03A2E" fill-opacity="0.55" filter="url(#soft)"/>
+  <text x="606" y="548" font-size="9.4" fill="#B03A2E" font-weight="700">被截断</text>
+  <text x="606" y="564" font-size="9" fill="#6C7A88">第二次删除把残留窗口抹掉</text>
+  <rect x="40" y="596" width="910" height="62" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="611" font-size="10.5" fill="#D9822B" font-weight="700">三者的补救是同一个</text>
+  <text x="56" y="632" font-size="9.8" fill="#495057">删除失败要重试并留消息补偿，不要只靠代码里的 try-catch；彻底一点是订阅 binlog/CDC 异步删，或让客户端走 tracking 失效通知</text>
+  <text x="56" y="649" font-size="9.8" fill="#6C7A88">序 A 在任何读多写少的场景下都会稳定复现，它的「宽脏窗口」不是概率问题，所以先删后写只适合写后立刻不会再读的冷数据</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="545" viewBox="0 0 1000 545" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1191" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1208" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="545" fill="#FCFBF6"/>
+  <rect width="1000" height="545" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条流消息在消费组里的去向</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">PEL 只记「谁领了、领了几次」，不记消息体；消息体永远在日志里，所以回收动作分四种</text>
+  <rect x="52" y="100" width="196" height="86" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="147.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">流条目</text>
+  <text x="150.0" y="164.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">append-only 日志，XADD 追加</text>
+  <rect x="330" y="100" width="250" height="86" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="455.0" y="147.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">PEL：已投递未 ACK</text>
+  <text x="455.0" y="164.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">XREADGROUP GROUP g c ... &gt;</text>
+  <rect x="662" y="100" width="286" height="86" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805.0" y="147.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">已 ACK</text>
+  <text x="805.0" y="164.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">PEL 清账，条目仍在日志里</text>
+  <path d="M248 143 L328 143" fill="none" stroke="#D9822B" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="288" y="134" font-size="9.4" fill="#D9822B" text-anchor="middle">投递</text>
+  <path d="M580 143 L660 143" fill="none" stroke="#3C6E9F" stroke-width="1.8" marker-end="url(#ar2)"/>
+  <text x="620" y="134" font-size="9.4" fill="#3C6E9F" text-anchor="middle">XACK</text>
+  <rect x="52" y="270" width="250" height="86" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="177.0" y="317.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">XAUTOCLAIM</text>
+  <text x="177.0" y="334.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">按 min-idle-time 判定失联后转交</text>
+  <rect x="344" y="270" width="280" height="86" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="484.0" y="317.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">XNACK（8.8 起）</text>
+  <text x="484.0" y="334.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">主动释放到 PEL 头部，立即重投</text>
+  <rect x="662" y="270" width="286" height="86" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805.0" y="317.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">XACKDEL（8.2 起）</text>
+  <text x="805.0" y="334.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">所有组都 ack 才真删条目</text>
+  <path d="M420 186 Q300 232 200 268" fill="none" stroke="#B03A2E" stroke-width="1.6" marker-end="url(#ar3)"/>
+  <path d="M470 186 L480 268" fill="none" stroke="#D9822B" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M805 186 L805 268" fill="none" stroke="#D9822B" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="58" y="386" font-size="9.4" fill="#6C7A88">崩溃的消费者不会主动做任何事，只能等 idle 超时被 XAUTOCLAIM 认领；XNACK 把它变成主动动作</text>
+  <text x="58" y="404" font-size="9.4" fill="#6C7A88">XNACK 的 SILENT 递减投递次数、FAIL 保持不变、FATAL 设为最大值（交给死信），三档决定重试策略</text>
+  <rect x="52" y="428" width="896" height="74" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="62" y="443" font-size="10.5" fill="#D9822B" font-weight="700">裁剪与悬空引用</text>
+  <text x="68" y="462" font-size="9.6" fill="#495057">MAXLEN / MINID / XTRIM 只按 ID 裁剪，不看你有没有 ack：条目被裁掉后 PEL 里留下悬空引用，XACK 仍能执行</text>
+  <text x="68" y="480" font-size="9.6" fill="#6C7A88">XACKDEL 的 ACKED 模式、XDELEX 的 DELREF 模式才是「删之前先问所有组」的做法；KEEPREF 是默认值，会保留引用</text>
+  <text x="68" y="497" font-size="9.6" fill="#6C7A88">积压要看 XINFO GROUPS 的 lag（未投递）与 pending（已投递未 ack）两个数，只看其中一个都会误判</text>
+</svg>

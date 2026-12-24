@@ -108,6 +108,22 @@ JSON.GET <key>
 
 性能上的本质约束只有一条：**文档是整体读写的**。`JSON.SET` 一个新值要整棵替换，`JSON.GET` 要把命中的子树序列化成文本，没有"只更新某个字段的索引"，也没有二级结构。所以单个 JSON key 适合"整体取出、整体写回"的配置/档案类数据，不适合"高频改一个计数器字段"——后者用 Hash 或独立 key 更划算。
 
+### Memory and Concurrency
+
+JSON 键的内存远大于同一份数据的文本长度：文档在内存里是带类型标记的树，每个对象成员、数组元素都是独立节点，而不是一段字符串。测占比要用 `JSON.DEBUG MEMORY <key> [path]` 看子树，`STRLEN` 或序列化后的文本长度只能当"数据量"的粗略指标。
+
+`JSON.SET` 是整棵替换：旧文档释放、新文档分配，写入瞬间的峰值内存接近**两份之和**。大文档高频整值替换会同时制造 GC 压力和内存毛刺，容量规划要按 2 倍留余量。`JSON.MERGE` 与 `JSON.ARRAPPEND`、`JSON.NUMINCRBY` 这类原地修改只动命中的子树，不会复制整棵树，是改动局部字段的正确工具。
+
+并发上的硬约束是**没有版本号或 CAS**。典型的"读出来—改一个字段—写回去"在三步之间会丢更新，两个客户端各自读到旧值、各自写回，后写的覆盖前写的。要原子性只有三条路：用原地改命令（`NUMINCRBY`、`ARRAPPEND`、`STRAPPEND`）、放进 Lua 脚本、或 `WATCH` + 事务重试。分布式锁也能用，但代价比前三条都高。
+
+与 RediSearch 配合建索引时，索引是异步维护的：
+
+```text
+FT.CREATE idx ON JSON PREFIX 1 doc: SCHEMA $.title AS title TEXT $.price AS price NUMERIC
+```
+
+字段的路径写在 schema 里（JSONPath），文档变更后由后台线程重新索引，`FT.INFO` 的 `indexing` 反映是否追平。所以"写完立刻搜不到"是正常延迟，不是索引损坏；反过来，大文档高频整值替换会让重索引变成常态开销——这类数据要么改成 Hash 分字段存，要么把被索引的字段独立成 key。
+
 ### ACL Categories
 
 RedisJSON 的每条命令都带 `acl_categories: [Read, Single("json")]` 或 `[Write, Single("json")]`，所以 `ACL CAT json` 能列出全部、`+@json` 能整体授权。**`ACL CAT` 的输出取决于已加载模块**——没加载 RedisJSON 时 `json` 分类不存在，脚本里写死 `+@json` 会在加载 ACL 文件时报错。细节见 [acl](/docs/CS/DB/Redis/acl.md)。
