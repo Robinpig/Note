@@ -1,228 +1,231 @@
 ## Introduction
 
-[MySQL Server](https://www.mysql.com/), the world's most popular open source database, and MySQL Cluster, a real-time, open source **transactional** database.
+> [!IMPORTANT]
+> 基线：**MySQL 9.7.x LTS**（源码锚点 tag `mysql-9.7.2`，最新补丁 9.7.3）。
 
-读下面任何一节之前先校准版本坐标：本页与子树多数笔记写于 5.7 / 8.0 时代，而 **MySQL 8.0 已于 2026-04-30 停止支持**、5.7 更早已 EOL。当前在维的两条 LTS 是 `8.4.x` 与 `9.7.x`，且 9.7 之后 MySQL 改用**日历版本号 `YY.M.P`**（首个是 `26.7.0`）。哪些结论已过期、哪些符号已消失、旧写法在 9.7 是否仍可用，统一记在 [Version_Migration](/docs/CS/DB/MySQL/Version_Migration.md)，该篇同时充当整个子树的勘误表。
+MySQL 最容易被当成"一个会执行 SQL 的进程"：写 SQL、拿结果，中间是个黑盒。拆开看它是**四层严格分工**——连接与会话、SQL 服务、存储引擎、物理文件——外加一条贯穿全树的契约：**内存里的改动和磁盘上的日志，谁先落盘由 WAL 决定**。四层各管什么、坏了分别长什么样，下一节展开。
 
-本页承担两件事：Server 层的**总体架构**，以及子树 22 篇笔记的**阅读路径**。具体机制一律下沉到专题页，本页不重复展开。
+读之前先校准三处直觉：
 
-## Installation
+- **引擎可插拔，行为不可插拔**。默认值、锁粒度、崩溃恢复方式、甚至"删了数据会不会变小"都由引擎决定。SQL 语法兼容不代表行为兼容，换引擎等于换一套物理契约。
+- **"加了索引还是慢"通常不是索引的问题**。执行计划由优化器按统计信息估代价选出，统计失真、隐式类型转换、函数包列都会让索引形同虚设；再往下还有 buffer pool 命中率与锁等待两关。
+- **版本线决定语法与默认值**。9.0 起 `mysql_native_password` 已从服务端移除；9.7 是最后一条顺序版本号，此后是日历版本 `YY.M.P`，且日历号本身不说明它是 LTS 还是 Innovation。
 
-MySQL 启动配置文件读取顺序是 `/etc/my.cnf` → `/etc/mysql/my.cnf` → `/usr/local/mysql/etc/my.cnf` → `~/.my.cnf`，以最后读取的参数文件为准；Windows 下配置文件后缀名可能是 `ini`。Linux 下数据库路径默认 `/usr/local/mysql/data`。
+## Mental Model
 
-[Installing and Upgrading MySQL](https://dev.mysql.com/doc/refman/9.7/en/installing.html)
+四层不是并列的四个话题，而是**一条 SQL 真实经过的顺序**：连接层决定"你是谁、带着什么会话状态"，服务层决定"这句话怎么理解、用哪种方式执行"，引擎层决定"数据怎么找、并发怎么排队"，物理层决定"最后落在哪个文件的哪一页"。
 
-<!-- tabs:start -->
+关键在于它们的依赖方向：**下层失效会伪装成上层的症状**。漏改了索引却怀疑优化器、undo 撑爆却以为是磁盘坏了、连接数打满却去调 buffer pool——排障时走错方向，几乎都是因为没先定位层。
 
-##### **Docker**
+<div style="text-align: center;">
+
+![MySQL 的四层抽象与各层的失效症状](img/mysql-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. MySQL 的四层抽象：右侧红框不是"这一层可能出的错"，而是"这一层坏掉时你在监控上能看到的东西"。</p>
+
+一条 SQL 自上而下穿过四层；排障时反过来，自下而上先问三个问题：**这条 SQL 走到引擎了吗？引擎在等锁吗？最后才轮到磁盘**。图给的是形状，下表给的是坐标。
+
+| 层 | 回答的问题 | 代表机制 | 失效症状 | 排障入口 |
+| :-- | :-- | :-- | :-- | :-- |
+| 连接与会话 | 谁在连、什么身份、什么会话状态 | 连接线程、权限快照、`wait_timeout` | 连接数打满、权限变更不生效、会话变量串味 | [Experiences](/docs/CS/DB/MySQL/Experiences.md)、[Server Logs](/docs/CS/DB/MySQL/serverlog.md) |
+| SQL 服务层 | 语句怎么被理解、怎么选执行方式 | 解析器、优化器、执行器 | 执行计划选错、全表扫描、统计信息失真 | [SQL](/docs/CS/DB/MySQL/SQL.md)、[Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
+| 引擎层 | 并发、事务、检索在引擎里怎么做 | B+Tree、行锁与 CATS、MVCC | 锁等待与死锁、undo 膨胀、回表过多 | [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)、[Locks](/docs/CS/DB/MySQL/lock.md) |
+| 物理层 | 数据以什么形态落在内存与磁盘 | 表空间、页、redo/undo/binlog、双写缓冲 | 恢复慢、磁盘 IO 打满、页半写 | [Memory](/docs/CS/DB/MySQL/memory.md)、[Redo Log](/docs/CS/DB/MySQL/redolog.md) |
+
+反向自查更快：手上已有症状时，先判断它落在哪一层，再翻那一层的页，而不是从"优化 SQL"开始一路试。
+
+| 手上的症状 | 其实该去的层 |
+| :-- | :-- |
+| `Too many connections`、建连排队 | 连接层，先看连接是否泄漏与池上限 |
+| 改了 `GRANT` 却不生效（仍能访问或仍被拒） | 连接层：权限在建立连接时取快照，重连才刷新 |
+| 同一条 SQL 昨天快今天慢 | 服务层：统计信息与执行计划，不是"数据库变慢了" |
+| 明明有索引还是全表扫 | 服务层：隐式转换、函数包列、选择性太差 |
+| 两个事务更新同一行互相卡住 | 引擎层：锁与调度，见 CATS 一节 |
+| undo 表空间只涨不降 | 引擎层：长事务挡住了 purge |
+| 重启后恢复很久、磁盘打满 | 物理层：redo 重放与刷脏 |
+
+## Architecture
+
+MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的多进程模型不同。逻辑上分两层：
+
+| 层 | 组件 | 是否与引擎无关 |
+| :-- | :-- | :-- |
+| Server 层 | 连接器、解析器、优化器、执行器、内置函数 | 是；视图、触发器、存储过程也在这里 |
+| 引擎层 | 可插拔存储引擎（InnoDB 自 5.5.5 起为默认） | 否，行为差异几乎全在这一层 |
+
+可插拔架构让应用与存储细节隔离，但也带来一个长期误解：**以为换引擎只是换性能**。实际上锁粒度（行锁 vs 表锁）、事务支持、崩溃恢复都随引擎走，同一份建表语句在不同引擎下是两种数据库。
+
+8.0 还移除了查询缓存：一次查询不可能"命中查询缓存"，能省的只剩引擎的 buffer pool 与应用侧缓存。这条变化让"缓存命中率"这个词在 MySQL 语境下专指 buffer pool，不再有歧义。
+
+### One SQL, Four Layers
+
+![一条 SQL 的路径与提交时的两阶段](img/mysql-sql-path.svg)
+
+<p style="text-align: center;">图 2. 上排是 Server 层到引擎的六段；中间两条道区分读与写；下半是提交时 redo 与 binlog 的三段顺序，以及四块落盘结构的分工。</p>
+
+查询与更新走的是同一条前半程，从执行器调用 `handler` API 开始分叉：
+
+| 阶段 | 做什么 | 失败时的典型表现 |
+| :-- | :-- | :-- |
+| 连接器 | 认证、取权限快照、分配会话 | `Access denied`、`Too many connections` |
+| 解析器 | 词法与语法分析，产出语法树 | `You have an error in your SQL syntax` |
+| 预处理 | 检查表、列是否存在，权限是否足够 | `Unknown column`、`Table doesn't exist` |
+| 优化器 | 逻辑改写、按代价选择访问路径 | 计划选错，通常不报错，只变慢 |
+| 执行器 | 打开表、按计划调用 `handler` 逐行取 | `Lock wait timeout exceeded` |
+| 引擎 | 在 B+Tree 上定位页，读 buffer pool 或读盘 | 页损坏、IO 错误 |
+
+读路径到这里就结束了，只碰 buffer pool。写路径要多走三步：**写 undo 旧版本 → 修改 buffer pool 里的页（页变脏）→ redo 进 log buffer**，然后才返回。刷脏页、写 binlog、purge 回收都是后台或提交阶段的动作。
+
+提交那一刻的顺序，是整棵树里最重要的一条时序：
+
+| 步骤 | 落盘内容 | 为什么必须在这个位置 |
+| :-- | :-- | :-- |
+| ① redo prepare | 事务状态标成 prepare | 先保证"引擎侧知道有这个事务" |
+| ② binlog 落盘 | 完整事务，fsync | 从库与归档的唯一来源 |
+| ③ redo commit | 提交标记 | 到此才对用户可见地提交 |
+
+崩溃恢复的判据只有一条：**redo 里已 prepare 但 binlog 不完整 → 回滚；binlog 完整 → 按 binlog 补提交**。这就是"binlog 写完、redo 还没 commit"的窗口里断电不会造成主从不一致的原因。
+
+三条日志各管一段，混起来谈就会得出错误结论：
+
+| 日志 | 属于哪层 | 保证什么 | 丢了会怎样 |
+| :-- | :-- | :-- | :-- |
+| redo log | 引擎 | 崩溃一致性：先写日志再刷页 | 已提交事务丢失，或页撕裂无法恢复 |
+| undo log | 引擎 | 回滚，以及 MVCC 需要的旧版本 | 无法回滚，一致性读失效，purge 无源 |
+| binlog | Server | 复制与归档，2PC 的另一半 | 从库缺事务，无法按时间点恢复 |
+
+页级部分写这一风险由[双写缓冲](/docs/CS/DB/MySQL/Double-Buffer.md)兜住——它在 flush 链路上最容易被忽略。逐条细节见 [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md)、[Redo Log](/docs/CS/DB/MySQL/redolog.md)、[Binlog](/docs/CS/DB/MySQL/binlog.md)。
+
+### Connections and Session State
+
+连接建立后，MySQL 会为它分配一个线程，并把权限信息**复制一份到会话里**。所以连接存续期间的权限变更对这条连接无效，必须重连才生效——这与"查询缓存被整体移除"是同一类取舍：用快照换执行期不打锁。
+
+`wait_timeout` 默认 28800 秒（8 小时），空闲超时后连接被服务端断开，客户端再发请求会收到 `Lost connection to MySQL server during query`。这条报错在连接池里通常表现为"偶发一次失败后恢复"，因为池会重建连接。
+
+长连接还有另一个代价：执行期临时内存挂在连接对象上，只有断开才释放。全部用长连接时内存会缓慢爬升，极限情况被系统 OOM 杀掉，表现为 MySQL 异常重启。两种解法：
+
+1. 定期断开长连接，或在跑过一个内存占用大的查询后主动断开重连。
+2. 5.7 及以后用 `mysql_reset_connection` 把连接恢复到刚创建时的状态——不必重连，也不必重新鉴权。
+
+### Storage Engines
+
+9.7 源码 `storage/` 下有 13 个引擎目录：`archive`、`blackhole`、`csv`、`example`、`federated`、`heap`、`innobase`、`myisam`、`myisammrg`、`ndb`、`perfschema`、`secondary_engine_mock`、`temptable`。
+
+这里有一处必须分清的区分：**表引擎**与**内部临时表载体**是两件事。`internal_tmp_mem_storage_engine` 自 8.0.16 起默认是 `TempTable`，内部临时表早就不靠 MEMORY 引擎；但 MEMORY 作为表引擎依然存在。把两者混为一谈，就会得出"MEMORY 引擎已经废弃"的错误结论。
+
+各引擎的取舍与选型见 [Storage Engines](/docs/CS/DB/MySQL/plugin.md)；InnoDB 自身的线程模型与磁盘结构见 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)。`SHOW ENGINES` 的输出随版本变化，不要拿旧快照当现状。
+
+### Files and Logs
+
+配置文件按 `/etc/my.cnf` → `/etc/mysql/my.cnf` → `/usr/local/mysql/etc/my.cnf` → `~/.my.cnf` 的顺序读取，**后读的覆盖先读的**；Windows 下后缀可能是 `ini`。配置项、日志文件、数据目录与表文件的清单见 [File](/docs/CS/DB/MySQL/file.md)，表空间与段/区的物理组织见 [Tablespace](/docs/CS/DB/MySQL/tablespace.md)。
+
+### Character Sets
+
+8.0 起服务端默认已是 **`utf8mb4`**，排序规则走 `utf8mb4_0900_ai_ci`（源码里是 `my_charset_utf8mb4_0900_ai_ci`，默认字符集名由 CMake 的 `MYSQL_DEFAULT_CHARSET_NAME` 注入）。"默认 `latin1` / `latin1_swedish_ci`"是 5.5/5.6 的事实，照抄旧资料会直接写错。
+
+| 变量 | 8.0 起的典型值 |
+| :-- | :-- |
+| `character_set_server` | `utf8mb4` |
+| `character_set_database` | `utf8mb4` |
+| `character_set_client` / `connection` / `results` | `utf8mb4` |
+| `character_set_system` | `utf8`（元数据恒为 utf8，不随配置变） |
+
+字段类型的选择见 [Data Types](/docs/CS/DB/MySQL/Type.md)，团队层面的命名与建表约束见 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)。
+
+## Version Lines
+
+![MySQL 的五条版本线与三处换口径的地方](img/mysql-version-lines.svg)
+
+<p style="text-align: center;">图 3. 上排是版本线与轨道状态；下面三条是"照旧写法会出错"的三处：认证插件、锁调度、复制术语。</p>
+
+| 版本线 | 状态 | 默认认证插件 | 该记的一句话 |
+| :-- | :-- | :-- | :-- |
+| 5.7 | EOL 2023-10 | `mysql_native_password` | 多数旧笔记的主战场 |
+| 8.0 | EOL 2026-04-30 | `caching_sha2_password` | 查询缓存移除、默认 `utf8mb4` |
+| 8.4 | LTS，子树次要兼容目标 | `caching_sha2_password`（`mysql_native_password` 需显式加载） | LTS 系列内不移除特性 |
+| 9.7 | LTS，**最后一条顺序版本号** | `caching_sha2_password` | 锁调度改 CATS、术语全面换 source/replica |
+| 26.7 | 日历版本首版 | `caching_sha2_password` | `YY.M.P`，日历号本身不代表轨道 |
+
+`mysql_native_password` 的命运按版本线分叉，这是升级时最容易踩空的一处：
+
+| 版本线 | 状况 |
+| :-- | :-- |
+| 5.7 | 就是默认插件 |
+| 8.0 | 默认改为 `caching_sha2_password`，旧插件弃用但可用 |
+| 8.4 | 必须显式加载插件，否则报 `mysql_native_password is not loaded` |
+| 9.0+ | 已从服务端代码移除，上述报错与"改 my.cnf 打开它"的变通**都不再适用** |
+
+升级路径有两条硬规则：**相邻 LTS 才能直接升级**（8.4 → 9.7 可以，8.4 → 后面的 LTS 不行），**两个 Innovation 系列之间必须用一个 LTS 做桥**。Innovation 降级只能逻辑导出导入，不能只换二进制。版本坐标、逐页勘误与升级细节统一记在 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)。
+
+## Installation and Build
 
 ```shell
-# 以 9.7 LTS 为例；镜像标签跟随版本线
+# 以 9.7 LTS 为例，镜像标签跟随版本线
 docker pull mysql:9.7
 docker run --name test-mysql -e MYSQL_ROOT_PASSWORD=yourpassword -p 3306:3306 -d mysql:9.7
 ```
 
-##### **K8s**
-
-<!-- tabs:end -->
-
-### Authentication Plugin by Version Line
-
-这是子树里最容易踩空的一处，因为 `mysql_native_password` 的命运**按版本线完全不同**：
-
-| 版本线 | `mysql_native_password` | 默认认证插件 |
-| :--- | :--- | :--- |
-| 5.7 | 可用，且是默认 | `mysql_native_password` |
-| 8.0 | 可用但已弃用 | `caching_sha2_password` |
-| 8.4 | **需显式加载插件**，未加载会报 `mysql_native_password is not loaded` | `caching_sha2_password` |
-| **9.0+** | **已从服务端代码移除**，上述报错与变通方案均不适用 | `caching_sha2_password` 等 |
-
-所以旧笔记里那段「改 my.ini 打开插件 + `ALTER USER ... IDENTIFIED WITH mysql_native_password`」的变通，**只适用于 8.4 及更早**。在 9.x 上客户端若仍要求该插件，正确做法是换用 `caching_sha2_password` 或调整客户端认证方式，而不是去加载一个已不存在的插件。
-
-8.4 及更早的变通记录保留如下，按版本线取用：
-
-```ini
-[mysqld]
-mysql_native_password=ON
-```
-
-```sql
-ALTER USER 'your_username'@'your_hostname' IDENTIFIED WITH mysql_native_password BY 'your_password';
-FLUSH PRIVILEGES;
-```
-
-### Build from Source
+从源码编译（调试用，Release 参数另配）：
 
 ```shell
-# 取源码后解压，进入源码根目录
-```
-
-##### **Ubuntu**
-
-```shell
+# Ubuntu
 sudo apt install gcc build-essential cmake bison libncurses5-dev libssl-dev pkg-config
-
 cmake -DDOWNLOAD_BOOST=1 -DWITH_BOOST=./extra/boost -DCMAKE_BUILD_TYPE=Debug -DWITH_DEBUG=1
-
 sudo make && make install
-```
 
-##### **MacOS**
-
-```shell
+# macOS
 brew install cmake gcc bison
-
-cmake -DDOWNLOAD_BOOST=1 -DWITH_BOOST=./boost -DCMAKE_BUILD_TYPE=Debug -DWITH_DEBUG=1 -DBISON_EXECUTABLE=/opt/homebrew/opt/bison/bin/bison
-
+cmake -DDOWNLOAD_BOOST=1 -DWITH_BOOST=./boost -DCMAKE_BUILD_TYPE=Debug -DWITH_DEBUG=1 \
+      -DBISON_EXECUTABLE=/opt/homebrew/opt/bison/bin/bison
 sudo make && make install
 ```
 
-Init
+初始化与启动：
 
 ```shell
 ./bin/mysqld --initialize-insecure --datadir=./data
-
-# run
 ./bin/mysqld --datadir=./data
 ```
 
-### Debug
+排查"为什么这个参数没生效"时，先确认配置来源：
 
 ```shell
-# 查看 mysqld 启动时的缺省选项
-mysqld --print-defaults
-
-# 查看 mysqld 启动配置文件的优先级
-mysqld --verbose --help | grep -A 1 "Default options"
+mysqld --print-defaults              # 实际生效的缺省参数
+mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取顺序
 ```
 
-Use gdb/lldb to debug.
+## Partitioning and Replication
 
-## Architecture
+分区在 8.0 之后由存储引擎实现（InnoDB 与 NDB），不再是 Server 层的通用能力。
 
-MySQL 被设计成一个**单进程多线程**架构的数据库，与 SQL Server 比较类似，但与 Oracle 多进程架构不同。
-
-大体分为 Server 层和存储引擎层两部分。Server 层包括连接器、查询缓存、分析器、优化器、执行器等，涵盖大多数核心服务功能与全部内置函数，所有跨存储引擎的功能都在这一层实现（存储过程、触发器、视图等）；存储引擎层负责数据的存储和提取，架构模式是插件式的，InnoDB 从 5.5.5 起成为默认引擎。
-
-可插拔存储引擎架构让应用与存储层实现细节隔离：不同引擎功能有别，但应用程序可以免受这些差异影响。
-
-<div style="text-align: center;">
-
-![Fig.1. MySQL Architecture with Pluggable Storage Engines](img/Storage-Engine.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. MySQL Architecture with Pluggable Storage Engines.
-</p>
-
-### Server Process
-
-- Caches
-- Parser
-- Optimizer
-- SQL Interface
-
-连接器一旦建立连接就要做权限验证，之后该连接上的权限变更不会被感知，除非重新连接——这与后面查询缓存被整体移除是同一类设计取舍。客户端长时间无动作会被自动断开，由 `wait_timeout` 控制，默认 8 小时；断开后再发请求会收到 `Lost connection to MySQL server during query`。
-
-全部使用长连接时，MySQL 占用内存可能涨得特别快：执行过程临时使用的内存管理在连接对象里，只有连接断开才释放，累积下来可能被系统 OOM 杀掉，现象就是 MySQL 异常重启。两种解法：
-
-1. 定期断开长连接，或判断执行过一个大占用内存的查询后主动断开再重连。
-2. MySQL 5.7 及更新版本可在每次执行较大操作后调 `mysql_reset_connection` 重新初始化连接资源——不必重连和重新鉴权，但会把连接恢复到刚创建时的状态。
-
-一条 SQL 进来后如何穿过解析、优化、执行三个阶段，以及各阶段的代价模型，见 [SQL](/docs/CS/DB/MySQL/SQL.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)。
-
-### Storage Engine
-
-Storage engines are MySQL components that handle the SQL operations for different table types. [InnoDB](/docs/CS/DB/MySQL/InnoDB.md) is the default and most general-purpose storage engine.
-
-```sql
-SELECT VERSION();
-
-SHOW ENGINES;
-```
-
-下面这张 `SHOW ENGINES` 输出取自 **MySQL 5.7**，保留是为了说明「插件式引擎」这件事本身，不代表 9.7 的引擎集合；9.7.2 源码 `storage/` 下实际有 13 个引擎目录，差异记在 [Version_Migration](/docs/CS/DB/MySQL/Version_Migration.md)。
-
-| Engine | Support | Comment | Transactions | XA | Savepoints |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| InnoDB | DEFAULT | Supports transactions, row-level locking, and foreign keys | YES | YES | YES |
-| MRG_MYISAM | YES | Collection of identical MyISAM tables | NO | NO | NO |
-| MEMORY | YES | Hash based, stored in memory, useful for temporary tables | NO | NO | NO |
-| BLACKHOLE | YES | /dev/null storage engine (anything you write to it disappears) | NO | NO | NO |
-| MyISAM | YES | MyISAM storage engine | NO | NO | NO |
-| CSV | YES | CSV storage engine | NO | NO | NO |
-| ARCHIVE | YES | Archive storage engine | NO | NO | NO |
-| PERFORMANCE_SCHEMA | YES | Performance Schema | NO | NO | NO |
-| FEDERATED | NO | Federated MySQL storage engine | | | |
-
-各引擎的取舍与选型路径见 [Storage Engines](/docs/CS/DB/MySQL/plugin.md)，InnoDB 自身的结构与线程模型见 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)。
-
-### Schema
-
-Default schemas:
-
-- mysql
-- sys
-- information_schema
-- performance_schema
-
-Each database has its own directory except information_schema.
-
-### Files
-
-Server 侧的配置文件、日志文件、表文件与 InnoDB 文件族清单见 [File](/docs/CS/DB/MySQL/file.md)，表空间与段/区的物理组织见 [Tablespace](/docs/CS/DB/MySQL/tablespace.md)。
-
-这里只留一个贯穿全子树的关键结论：redo log 与 binlog 都可以表示事务的提交状态，**两阶段提交**（redo log prepare → binlog write → redo log commit）就是让这两个状态保持逻辑一致。展开在 [Redo Log](/docs/CS/DB/MySQL/redolog.md) 与 [Binlog](/docs/CS/DB/MySQL/binlog.md)。
-
-## Character Sets and Collations
-
-MySQL 的字符集支持让你用多种字符集存储数据、按多种排序规则比较。
-
-⚠️ **服务端默认值按版本线变化**：5.5/5.6 是 `latin1` / `latin1_swedish_ci`，**8.0 起默认已是 `utf8mb4`**，排序规则走 `utf8mb4_0900_ai_ci`（源码 `sql/mysqld.cc` 中 `my_charset_utf8mb4_0900_ai_ci`；`default_character_set_name` 由 CMake 的 `MYSQL_DEFAULT_CHARSET_NAME` 注入）。引用旧资料时注意这条。
-
-```sql
-mysql> SHOW VARIABLES LIKE '%CHARACTER%';
-```
-
-| Variable_name | Value |
-| :--- | :--- |
-| character_set_client | utf8mb4 |
-| character_set_connection | utf8mb4 |
-| character_set_database | utf8mb4 |
-| character_set_filesystem | binary |
-| character_set_results | utf8mb4 |
-| character_set_server | utf8mb4 |
-| character_set_system | utf8 |
-| character_sets_dir | /usr/local/mysql/share/charsets/ |
-
-字段类型的选择（`CHAR`/`VARCHAR`/整数宽度/日期时间）见 [Data Types](/docs/CS/DB/MySQL/Type.md)；落到团队层面的命名与建表约束见 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)。
-
-## Partitioning
-
-In MySQL 8.0, partitioning support is provided by the InnoDB and NDB storage engines.
-
-## Replication
-
-MySQL is designed for accepting writes on one node at any given time. This has advantages in managing consistency but leads to trade-offs when you need the data written in multiple servers or multiple locations.
-
-术语在 9.7 已从 master/slave 全面迁到 source/replica（`SHOW REPLICA STATUS`、`Seconds_Behind_Source`、`CHANGE REPLICATION SOURCE TO`），旧写法以弃用别名形式保留。复制流程、并行回放与主从延迟的成因见 [Replication](/docs/CS/DB/MySQL/replica.md)。
+复制是"单点写 + 多副本读"的模型：source 把变更写进 binlog，replica 的 I/O 线程拉取并落 relay log，applier 线程再分发回放，`replica_parallel_workers` 大于 1 时并行应用。术语在 9.7 已全面迁移到 source/replica（`SHOW REPLICA STATUS`、`Seconds_Behind_Source`、`CHANGE REPLICATION SOURCE TO`），旧写法只作为弃用别名存在。复制流程、并行回放与主从延迟的四个成因见 [Replication](/docs/CS/DB/MySQL/replica.md)。
 
 ## How to Read This Subtree
 
-架构看到这儿，剩下的按「一条数据的路径」展开，不必从本页跳读细节。
+架构看到这儿，剩下的按「一条数据的路径」读，不必从本页跳读细节。
 
-**数据放在哪。** 引擎决定一切行为差异，所以先读 [Storage Engines](/docs/CS/DB/MySQL/plugin.md) 建立插件式架构的全貌，再进 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md) 看默认引擎的线程模型与磁盘结构。落到磁盘的具体形态由 [Tablespace](/docs/CS/DB/MySQL/tablespace.md) 与 [File](/docs/CS/DB/MySQL/file.md) 承担。
+**数据放在哪。** 先读 [Storage Engines](/docs/CS/DB/MySQL/plugin.md) 建立插件式架构的全貌，再进 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md) 看默认引擎的线程模型与磁盘结构，落到磁盘的具体形态由 [Tablespace](/docs/CS/DB/MySQL/tablespace.md) 与 [File](/docs/CS/DB/MySQL/file.md) 承担。
 
-**怎么找得到。** InnoDB 的一切检索都走 B+Tree，[B-Tree](/docs/CS/DB/MySQL/B-Tree.md) 讲这棵树本身的形态与并发控制，[Index](/docs/CS/DB/MySQL/Index.md) 讲在它之上如何建索引、聚簇与二级索引的关系、回表与覆盖索引。这两篇是后续所有性能结论的地基。
+**怎么找得到。** InnoDB 的一切检索都走 B+Tree：[B-Tree](/docs/CS/DB/MySQL/B-Tree.md) 讲这棵树本身的形态、latch coupling 与 SMO，[Index](/docs/CS/DB/MySQL/Index.md) 讲在它之上怎么建索引、聚簇与二级索引的关系、回表与覆盖索引。这两篇是后续所有性能结论的地基。
 
-**改坏了怎么回去。** 事务的 ACID 承诺如何在实现上兑现，是 [Transaction](/docs/CS/DB/MySQL/Transaction.md) 的主题；它与并发之间的冲突由 [Locks](/docs/CS/DB/MySQL/lock.md) 处理——锁的类型、CATS 调度与死锁检测都在那篇，注意 9.7 的调度与检测已重写，旧叙述只在历史脉络里成立。并发读者不互相阻塞靠的是 [MVCC](/docs/CS/DB/MySQL/Mvcc.md)：ReadView 决定一个版本对谁可见；其旧版本数据存放在 [Undo Log](/docs/CS/DB/MySQL/undolog.md)，回收由 purge 驱动。提交本身怎么落盘，[Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) 走的是 prepare 与 commit 两阶段的源码路径。
+**改坏了怎么回去。** ACID 在实现上怎么兑现是 [Transaction](/docs/CS/DB/MySQL/Transaction.md) 的主题；并发冲突由 [Locks](/docs/CS/DB/MySQL/lock.md) 处理（9.7 的调度已换成 CATS，死锁检测迁到 `lock0wait`）；读者不互相阻塞靠 [MVCC](/docs/CS/DB/MySQL/Mvcc.md) 的 ReadView，旧版本存在 [Undo Log](/docs/CS/DB/MySQL/undolog.md)，由 purge 回收。提交本身怎么落盘，见 [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) 的 prepare 与 commit 两段。
 
-**崩了怎么恢复。** 三条日志各管一段：[Redo Log](/docs/CS/DB/MySQL/redolog.md) 保证崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口。页级部分写这一风险则由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住——它是 flush 链路上容易被忽略的一环。
+**崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住。
 
-**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换磁盘 I/O 的全部手段。SQL 侧的执行计划与代价见 [SQL](/docs/CS/DB/MySQL/SQL.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
+**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行计划与代价见 [SQL](/docs/CS/DB/MySQL/SQL.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
 
-**工程落地。** 参数与运维经验见 [Configurations](/docs/CS/DB/MySQL/Experiences.md)，命名与建表约定见 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)。任何一条结论怀疑它过时，回 [Version_Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
+**工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
+
+| 想知道什么 | 从哪读起 |
+| :-- | :-- |
+| 一次查询为什么选了这条路径 | [Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
+| 缓存到底命中在哪一层 | [Memory](/docs/CS/DB/MySQL/memory.md) |
+| 死锁日志该怎么读 | [Locks](/docs/CS/DB/MySQL/lock.md) |
+| 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
+| 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
+| 旧笔记里哪些结论已经不能用了 | [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) |
 
 ## Links
 
@@ -238,5 +241,5 @@ MySQL is designed for accepting writes on one node at any given time. This has a
 1. [MySQL Source Code Documentation](https://dev.mysql.com/doc/dev/mysql-server/latest/)
 2. [MySQL 9.7 Reference Manual](https://dev.mysql.com/doc/refman/9.7/en/)
 3. [MySQL Releases: Innovation and LTS](https://dev.mysql.com/doc/refman/26.7/en/mysql-releases.html)
-4. [MySQL 源码编译和调试指南(Ubuntu 22.04.4 LTS) by GrokDB](https://grokdb.io/post/first-post/)
-5. [Mac 上编译 MySQL 源码与安装](https://max2d.com/archives/983)
+4. [MySQL End of Life Versions Notice](https://www.mysql.com/support/eol-notice.html)
+5. [MySQL 源码编译和调试指南(Ubuntu 22.04.4 LTS) by GrokDB](https://grokdb.io/post/first-post/)

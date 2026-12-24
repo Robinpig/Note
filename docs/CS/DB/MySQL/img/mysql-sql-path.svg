@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="650" viewBox="0 0 980 650" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1411" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1428" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="650" fill="#FCFBF6"/>
+  <rect width="980" height="650" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条 SQL 的路：查询只读到底，更新要多走三条日志</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">上排是 Server 层到引擎的六段；中间两条道区分读与写；下半是提交那一刻的两阶段与四块落盘结构</text>
+  <rect x="30" y="92" width="144" height="56" rx="9" fill="#FFFDF4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="102.0" y="124.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">客户端</text>
+  <text x="102.0" y="141.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">MySQL 文本协议</text>
+  <path d="M174 120 L187 120" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="187" y="92" width="144" height="56" rx="9" fill="#FFFDF4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="259.0" y="124.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">连接器</text>
+  <text x="259.0" y="141.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">认证 · 权限快照</text>
+  <path d="M331 120 L344 120" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="344" y="92" width="144" height="56" rx="9" fill="#FFFDF4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="416.0" y="124.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">解析器</text>
+  <text x="416.0" y="141.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">词法/语法 → AST</text>
+  <path d="M488 120 L501 120" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="501" y="92" width="144" height="56" rx="9" fill="#FFFDF4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="573.0" y="124.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">优化器</text>
+  <text x="573.0" y="141.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">代价模型 · 访问路径</text>
+  <path d="M645 120 L658 120" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="658" y="92" width="144" height="56" rx="9" fill="#FFFDF4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="124.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">执行器</text>
+  <text x="730.0" y="141.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">handler API</text>
+  <path d="M802 120 L815 120" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="815" y="92" width="144" height="56" rx="9" fill="#FDF1E4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="887.0" y="124.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">InnoDB</text>
+  <text x="887.0" y="141.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">聚簇索引 + 缓冲池</text>
+  <rect x="30" y="172" width="920" height="48" rx="6" fill="#F2F9F4" stroke="#2F7D5A" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="40" y="187" font-size="10.5" fill="#2F7D5A" font-weight="700">查询：只读到底</text>
+  <text x="40" y="202" font-size="9.6" fill="#22303C">沿访问路径定位索引页 → 命中 Buffer Pool 直接返回；未命中读盘、把页装进池子再返回。全程不碰 redo / binlog。</text>
+  <rect x="30" y="230" width="920" height="48" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="40" y="245" font-size="10.5" fill="#D9822B" font-weight="700">更新：五步，三条日志各记一笔</text>
+  <text x="40" y="260" font-size="9.6" fill="#22303C">定位行 → 写 undo 旧版本 → 改 Buffer Pool 里的页（变脏）→ redo 进 log buffer → 返回；刷脏页与 purge 在后台继续。</text>
+  <text x="30" y="318" font-size="11" fill="#22303C" font-weight="700">提交那一刻：两条日志、三段顺序（redo 与 binlog 的一致性靠这个顺序兜住）</text>
+  <rect x="60" y="336" width="250" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="185.0" y="373.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">① redo prepare</text>
+  <text x="185.0" y="390.0" font-size="9" fill="#6C7A88" text-anchor="middle">事务状态标成 prepare</text>
+  <path d="M310 369 L365 369" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#ar2)"/>
+  <rect x="365" y="336" width="250" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="373.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">② binlog 落盘</text>
+  <text x="490.0" y="390.0" font-size="9" fill="#6C7A88" text-anchor="middle">完整事务写入并 fsync</text>
+  <path d="M615 369 L670 369" fill="none" stroke="#3C6E9F" stroke-width="1.6" marker-end="url(#ar2)"/>
+  <rect x="670" y="336" width="250" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="795.0" y="373.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">③ redo commit</text>
+  <text x="795.0" y="390.0" font-size="9" fill="#6C7A88" text-anchor="middle">提交标记写进 redo</text>
+  <text x="60" y="428" font-size="10" fill="#B03A2E">崩溃恢复的判据只有一条：redo 里已 prepare 但 binlog 不完整 → 回滚；binlog 完整 → 按 binlog 补提交。</text>
+  <text x="60" y="450" font-size="10" fill="#6C7A88">这就是为什么「binlog 写完、redo 还没 commit」的窗口里断电不会主从不一致。</text>
+  <text x="30" y="486" font-size="11" fill="#22303C" font-weight="700">三条日志 + 一块缓冲，各管一段</text>
+  <rect x="30" y="500" width="450" height="58" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="533.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">redo log · 崩溃一致性</text>
+  <text x="255.0" y="550.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">WAL：先写日志再刷页，重启按日志重放</text>
+  <rect x="510" y="500" width="450" height="58" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="735.0" y="533.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">undo log · 回滚与 MVCC</text>
+  <text x="735.0" y="550.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">旧版本链 + purge 回收，长事务会撑大它</text>
+  <rect x="30" y="568" width="450" height="58" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="255.0" y="601.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">binlog · 复制与归档</text>
+  <text x="255.0" y="618.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">Server 层日志，与引擎无关，2PC 的另一半</text>
+  <rect x="510" y="568" width="450" height="58" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="735.0" y="601.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">双写缓冲 · 防页半写</text>
+  <text x="735.0" y="618.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">刷脏页先写 dblwr，崩溃后据此修复残页</text>
+</svg>

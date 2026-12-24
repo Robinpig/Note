@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1418" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">MySQL 的四层抽象：一条 SQL 要穿过四层才落到磁盘</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">自下而上读：下层失效会伪装成上层的症状；右侧红框是这一层坏掉时的可观测表现</text>
+  <rect x="70" y="96" width="286" height="92" rx="9" fill="#EAF2F8" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="86" y="130" font-size="14.5" fill="#22303C" font-weight="700">4  连接与会话</text>
+  <text x="86" y="156" font-size="9.8" fill="#6C7A88">谁在连、以什么身份、带着什么会话变量</text>
+  <rect x="370" y="110" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="426.0" y="126.4" font-size="8.8" fill="#495057" text-anchor="middle">连接线程 + 会话变量</text>
+  <rect x="492" y="110" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="548.0" y="126.4" font-size="8.8" fill="#495057" text-anchor="middle">认证 + 权限快照</text>
+  <rect x="614" y="110" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="670.0" y="126.4" font-size="8.8" fill="#495057" text-anchor="middle">wait_timeout 8 小时</text>
+  <rect x="740" y="96" width="210" height="92" rx="9" fill="#FDF3F1" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="772" y="122" font-size="9.4" fill="#B03A2E">· 连接数打满 / 建连排队</text>
+  <text x="772" y="146" font-size="9.4" fill="#B03A2E">· 改了权限要重连才生效</text>
+  <text x="772" y="170" font-size="9.4" fill="#B03A2E">· 会话变量串味</text>
+  <rect x="70" y="214" width="286" height="92" rx="9" fill="#EAF2F8" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="86" y="248" font-size="14.5" fill="#22303C" font-weight="700">3  SQL 服务层</text>
+  <text x="86" y="274" font-size="9.8" fill="#6C7A88">一条语句怎么被读懂、又怎么被挑成执行方式</text>
+  <rect x="370" y="228" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="426.0" y="244.4" font-size="8.8" fill="#495057" text-anchor="middle">解析器 → AST</text>
+  <rect x="492" y="228" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="548.0" y="244.4" font-size="8.8" fill="#495057" text-anchor="middle">优化器 + 代价模型</text>
+  <rect x="614" y="228" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="670.0" y="244.4" font-size="8.8" fill="#495057" text-anchor="middle">执行器 + handler API</text>
+  <rect x="740" y="214" width="210" height="92" rx="9" fill="#FDF3F1" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="772" y="240" font-size="9.4" fill="#B03A2E">· 执行计划选错</text>
+  <text x="772" y="264" font-size="9.4" fill="#B03A2E">· 慢 SQL / 全表扫描</text>
+  <text x="772" y="288" font-size="9.4" fill="#B03A2E">· 统计信息失真</text>
+  <rect x="70" y="332" width="286" height="92" rx="9" fill="#FDF1E4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="86" y="366" font-size="14.5" fill="#22303C" font-weight="700">2  引擎层（InnoDB）</text>
+  <text x="86" y="392" font-size="9.8" fill="#6C7A88">并发、事务与检索在引擎里怎么做</text>
+  <rect x="370" y="346" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="426.0" y="362.4" font-size="8.8" fill="#495057" text-anchor="middle">聚簇索引 B+Tree</text>
+  <rect x="492" y="346" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="548.0" y="362.4" font-size="8.8" fill="#495057" text-anchor="middle">行锁 + CATS 调度</text>
+  <rect x="614" y="346" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="670.0" y="362.4" font-size="8.8" fill="#495057" text-anchor="middle">MVCC + ReadView</text>
+  <rect x="740" y="332" width="210" height="92" rx="9" fill="#FDF3F1" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="772" y="358" font-size="9.4" fill="#B03A2E">· 锁等待 / 死锁</text>
+  <text x="772" y="382" font-size="9.4" fill="#B03A2E">· undo 链膨胀</text>
+  <text x="772" y="406" font-size="9.4" fill="#B03A2E">· 回表过多 / 索引失效</text>
+  <rect x="70" y="450" width="286" height="92" rx="9" fill="#F8FAFC" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="86" y="484" font-size="14.5" fill="#22303C" font-weight="700">1  物理层</text>
+  <text x="86" y="510" font-size="9.8" fill="#6C7A88">数据以什么形态落在内存与磁盘上</text>
+  <rect x="370" y="464" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="426.0" y="480.4" font-size="8.8" fill="#495057" text-anchor="middle">表空间 + 16KB 页</text>
+  <rect x="492" y="464" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="548.0" y="480.4" font-size="8.8" fill="#495057" text-anchor="middle">redo / undo / binlog</text>
+  <rect x="614" y="464" width="112" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="670.0" y="480.4" font-size="8.8" fill="#495057" text-anchor="middle">双写缓冲</text>
+  <rect x="740" y="450" width="210" height="92" rx="9" fill="#FDF3F1" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="772" y="476" font-size="9.4" fill="#B03A2E">· 崩溃恢复慢</text>
+  <text x="772" y="500" font-size="9.4" fill="#B03A2E">· 磁盘 IO 打满</text>
+  <text x="772" y="524" font-size="9.4" fill="#B03A2E">· 页半写 / 损坏</text>
+  <path d="M44 96 L44 542" fill="none" stroke="#D9822B" stroke-width="1.8" marker-end="url(#ar3)"/>
+  <text x="44" y="88" font-size="10" fill="#D9822B" text-anchor="middle">高</text>
+  <text x="44" y="558" font-size="10" fill="#D9822B" text-anchor="middle">低</text>
+  <text x="70" y="572" font-size="10.5" fill="#22303C">判断故障落在哪一层，靠三个先后问题：这条 SQL 有没有走到引擎？引擎有没有在等锁？最后才轮到磁盘。</text>
+  <text x="70" y="596" font-size="10.5" fill="#6C7A88">反过来说，凡是「加了索引还是慢」「换了大机器还是慢」，八成不是第 1、2 层能解释的。</text>
+</svg>

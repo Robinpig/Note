@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="570" viewBox="0 0 980 570" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1421" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1438" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="570" fill="#FCFBF6"/>
+  <rect width="980" height="570" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">五条版本线，三处必须换口径的地方</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">9.7 是最后一条顺序版本号，此后改用日历版本 YY.M.P；且日历号本身不表明 LTS 还是 Innovation</text>
+  <path d="M60 200 L930 200" fill="none" stroke="#22303C" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="35" y="104" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="110.0" y="120.4" font-size="9.2" fill="#6C7A88" text-anchor="middle">EOL 2023-10</text>
+  <path d="M110 130 L110 146" fill="none" stroke="#6C7A88" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="110" y="164" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">5.7</text>
+  <text x="110" y="182" font-size="9" fill="#6C7A88" text-anchor="middle">2015 GA</text>
+  <rect x="225" y="104" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="300.0" y="120.4" font-size="9.2" fill="#6C7A88" text-anchor="middle">EOL 2026-04-30</text>
+  <path d="M300 130 L300 146" fill="none" stroke="#6C7A88" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="300" y="164" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">8.0</text>
+  <text x="300" y="182" font-size="9" fill="#6C7A88" text-anchor="middle">2018 GA</text>
+  <rect x="415" y="104" width="150" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="490.0" y="120.4" font-size="9.2" fill="#22303C" text-anchor="middle">LTS · 次要兼容目标</text>
+  <path d="M490 130 L490 146" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="490" y="164" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">8.4</text>
+  <text x="490" y="182" font-size="9" fill="#6C7A88" text-anchor="middle">2024-04</text>
+  <rect x="605" y="104" width="150" height="26" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="680.0" y="120.4" font-size="9.2" fill="#22303C" text-anchor="middle">最后一条顺序版本线</text>
+  <path d="M680 130 L680 146" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="680" y="164" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">9.7</text>
+  <text x="680" y="182" font-size="9" fill="#6C7A88" text-anchor="middle">2026 LTS</text>
+  <rect x="795" y="104" width="150" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="870.0" y="120.4" font-size="9.2" fill="#22303C" text-anchor="middle">首个日历版本</text>
+  <path d="M870 130 L870 146" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="870" y="164" font-size="13.5" fill="#22303C" text-anchor="middle" font-weight="700">26.7.0</text>
+  <text x="870" y="182" font-size="9" fill="#6C7A88" text-anchor="middle">2026-07-28</text>
+  <text x="70" y="226" font-size="9.5" fill="#6C7A88">顺序版本时代</text>
+  <text x="760" y="226" font-size="9.5" fill="#6C7A88">日历版本时代</text>
+  <rect x="30" y="236" width="920" height="86" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="40" y="251" font-size="10.5" fill="#3C6E9F" font-weight="700">认证插件：mysql_native_password 的命运按版本线分叉</text>
+  <rect x="45" y="274" width="214" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="152.0" y="293.4" font-size="8.8" fill="#495057" text-anchor="middle">5.7 默认就是它</text>
+  <rect x="271" y="274" width="214" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="378.0" y="293.4" font-size="8.8" fill="#495057" text-anchor="middle">8.0 默认改 caching_sha2</text>
+  <rect x="497" y="274" width="214" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="604.0" y="293.4" font-size="8.8" fill="#495057" text-anchor="middle">8.4 需显式加载才能用</text>
+  <rect x="723" y="274" width="214" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="830.0" y="293.4" font-size="8.8" fill="#495057" text-anchor="middle">9.0 起从服务端移除</text>
+  <rect x="30" y="336" width="920" height="86" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="40" y="351" font-size="10.5" fill="#D9822B" font-weight="700">锁调度：等待图 DFS 与 DeadlockChecker 已成历史</text>
+  <rect x="45" y="374" width="288" height="32" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="189.0" y="393.4" font-size="8.8" fill="#495057" text-anchor="middle">8.0 及以前：DFS 遍历等待图</text>
+  <rect x="345" y="374" width="288" height="32" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="489.0" y="393.4" font-size="8.8" fill="#495057" text-anchor="middle">9.7：CATS 按阻塞权重放行</text>
+  <rect x="645" y="374" width="288" height="32" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="789.0" y="393.4" font-size="8.8" fill="#495057" text-anchor="middle">死锁检测迁到 lock0wait</text>
+  <rect x="30" y="436" width="920" height="86" rx="6" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="40" y="451" font-size="10.5" fill="#6C7A88" font-weight="700">术语：master/slave 全面让位 source/replica</text>
+  <rect x="45" y="474" width="436" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="263.0" y="493.4" font-size="8.4" fill="#495057" text-anchor="middle">旧：SHOW SLAVE STATUS · Seconds_Behind_Master</text>
+  <rect x="495" y="474" width="436" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="713.0" y="493.4" font-size="8.4" fill="#495057" text-anchor="middle">新：SHOW REPLICA STATUS · Seconds_Behind_Source</text>
+  <text x="30" y="548" font-size="9.8" fill="#6C7A88">旧写法在 9.7 仍可执行（弃用别名），但新笔记一律以新式为主；逐页勘误见 Version_Migration。</text>
+</svg>
