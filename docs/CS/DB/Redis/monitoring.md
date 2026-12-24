@@ -199,6 +199,123 @@ static const char *offCpuLabel(long nvcsw, long nivcsw) {
 
 图读法：中间是 `INFO` 的段分类，左边是两层时间线（`SLOWLOG` 看单命令、`LATENCY` 看事件尖峰），右边是现场诊断命令；底部标出 8.12 新增的三个开关各自影响哪一段。
 
+## Big Keys and Hot Keys
+
+前面几节回答的是"整体怎么样"，这一节回答"哪个 key 有问题"。大 key 与热 key 是线上两类最高频的单点故障源，共同点是**`INFO` 的聚合指标看不出来**——它们藏在分布的尾部。
+
+### Big Keys
+
+大 key 指单个 key 的体积或元素数远超同类。它的危害不在读写本身，而在**所有需要"整体处理这个 key"的路径**：
+
+| 路径 | 后果 |
+|---|---|
+| `DEL` / 过期删除 | 同步释放整块内存，主线程停顿（`UNLINK` + `lazyfree` 可缓解） |
+| RDB 序列化 | 单个 key 写盘期间阻塞主线程，`BGSAVE` 的 fork 后写时复制放大 |
+| 复制 | 一次 `HGETALL` 大 hash 撑爆 `client-output-buffer-limit`，从节点被踢 |
+| 集群迁移 | slot 迁移按 key 搬，大 key 让迁移长时间卡住 |
+| 客户端 | 一次拉回几 MB，序列化/反序列化成本打到业务侧 |
+
+判定口径没有官方阈值，工程上按"是否能安全地一次处理完"来定：字符串看 value 字节数（超过几十 KB 就该警惕），集合类看元素数与单元素大小（几千到上万元素是常见警戒线）。真正的判断依据是**这条命令的最坏耗时**，而不是某个固定数字。
+
+发现手段：
+
+| 手段 | 原理 | 代价与限制 |
+|---|---|---|
+| `redis-cli --bigkeys` | `SCAN` 全库，按类型取"最大的那个" | 采样式，只报每类型 Top1；遍历全库，线上要配 `-i` 限速 |
+| `redis-cli --memkeys` | `SCAN` + `MEMORY USAGE` 按内存排序 | 比 `--bigkeys` 准，但慢得多 |
+| `MEMORY USAGE key [SAMPLES n]` | 抽样估算单 key 内存 | 集合类默认只抽 5 个元素，需调大 `SAMPLES` |
+| `OBJECT ENCODING key` | 看是否已退出紧凑编码 | 只能定性：从 listpack 变成 hashtable/skiplist 就是规模信号 |
+| `INFO keysizes` | 全库按 db、按类型的大小直方图 | 8.12 起；增量维护，不扫描全库 |
+| 自建脚本 | `SCAN` + `STRLEN`/`HLEN`/`LLEN`/`SCARD`/`ZCARD` 分页筛 | 可控、可告警，但仍是全库遍历 |
+
+`--bigkeys` 的输出按类型分组，8.12 已能识别新增类型：
+
+```text
+Biggest string found "str" has 1 bytes
+1 vectorsets with 0 ? (25.00% of keys, avg size 0.00)
+1 streams with 2 entries (25.00% of keys, avg size 2.00)
+2 strings with 2 bytes (50.00% of keys, avg size 1.00)
+```
+
+注意它统计的是"每个 key 类型各占多少、平均多大"，`Biggest ... found` 只给每类型一个冠军，**其他大 key 不会被列出**。要完整清单必须自己写 `SCAN` 脚本。
+
+`INFO keysizes` 更接近监控用途，它把每个 key 归到一个大小桶里：
+
+```text
+# Keysizes
+db0_distrib_strings_sizes:1=2
+db0_distrib_streams_items:2=1
+```
+
+格式是 `db<N>_distrib_<类型>_<维度>:<桶>=<key 数>`。它的价值是**趋势**：某个桶的计数持续上涨，说明大 key 在变多，不需要逐 key 检查。
+
+治理顺序：**先拆，再异步删，最后考虑 TTL 打散**。
+
+- 拆：大 hash 按字段前缀分桶（`h:{shard}`），大 set/zset 按 ID 哈希取模拆成 N 个 key；
+- 异步删：`UNLINK`，并开 `lazyfree-lazy-user-del`、`lazyfree-lazy-expire`，把释放挪到后台线程（见 [io](/docs/CS/DB/Redis/io.md)）；
+- TTL 打散：同一批 key 设同一秒过期，会让主动过期循环在一个时间点集中清理，加随机抖动；
+- 读：改用 `HSCAN`/`SSCAN`/`ZSCAN` 增量读，不要 `HGETALL`。
+
+### Hot Keys
+
+热 key 指单个 key 的访问量占整体比例过高。它的特殊性在于**集群模式下无法靠加节点解决**——一个 key 只落在一个 slot、一个主节点、一颗 CPU 核上。
+
+与 [cache](/docs/CS/DB/Redis/Cache.md) 里的击穿/穿透不同，热 key 不是"缓存失效"，而是"缓存太好"：所有请求都命中同一个 key，于是压力集中在一个核。
+
+早期做法是 `redis-cli --hotkeys`，它依赖 LFU 计数器，因此**要求 `maxmemory-policy` 是 LFU 系列**：
+
+```text
+Error: ERR An LFU maxmemory policy is not selected, access frequency not tracked.
+Please note that when switching between policies at runtime LRU and LFU data will take some time to adjust.
+```
+
+这条限制让它在"不用淘汰策略"的实例上直接失效。8.6 起 Redis 提供了独立的 `HOTKEYS` 命令族，不依赖淘汰策略：
+
+```shell
+HOTKEYS START METRICS 2 CPU NET COUNT 10 DURATION 20
+# ... 业务运行 ...
+HOTKEYS GET
+```
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `METRICS <1\|2> [CPU] [NET]` | 必填 | 跟踪几个指标；`CPU` 按命令 CPU 时间排序，`NET` 按网络字节排序 |
+| `COUNT k` | 10 | Top-K 的 K |
+| `DURATION sec` | 0 | 自动停止的时长；0 表示一直跟踪直到 `HOTKEYS STOP` |
+| `SAMPLE ratio` | 1 | 采样比例；大于 1 时按 `1/ratio` 抽样，降低开销 |
+| `SLOTS count slot...` | 全部 | 只跟踪指定 slot 上的命令，集群里缩小观测面 |
+
+`METRICS` 的数字是**指标个数**而不是 Top-K 数量，写成 `METRICS 5` 会报 `ERR METRICS count must be > 0 and <= 2`。
+
+`HOTKEYS GET` 返回三段内容：
+
+| 段 | 字段 | 用途 |
+|---|---|---|
+| 会话状态 | `tracking-active`、`sample-ratio`、`selected-slots` | 确认是否真的在跟踪、采样比例是多少 |
+| 全局汇总 | `collection-start-time-unix-ms`、`collection-duration-ms`、`total-cpu-time-user-ms`/`sys-ms`、`total-net-bytes` | 分母：同期所有命令的总成本 |
+| Top-K 列表 | `by-cpu-time-us`、`by-net-bytes` | 分子：每个热 key 的成本，与全局量对比得占比 |
+
+判定热 key 的关键是**算占比**：某 key 的 `by-cpu-time-us` 除以 `all-commands-all-slots-us`，超过 10% 就足以让单核饱和。只看绝对耗时没有意义——流量小的实例上"最热的 key"可能只值几微秒。
+
+`INFO hotkeys` 只给两个字段（`hotkeys-tracking-active`、`hotkeys-cmd-cpu-time`），适合做"追踪有没有在跑"的开关状态监控，不承载明细。
+
+三种手段的分工：
+
+| 手段 | 数据来源 | 依赖 | 适合 |
+|---|---|---|---|
+| `HOTKEYS`（8.6+） | 服务端按命令统计 CPU/网络 | 无需淘汰策略；有统计开销 | 主动排查、按 slot 定位 |
+| `redis-cli --hotkeys` | LFU 计数器 | 必须是 LFU 策略 | 已开 LFU 的实例顺手看 |
+| `OBJECT FREQ key` | 单 key 的 LFU 频次 | 必须是 LFU 策略 | 验证某个 key 是否真的热 |
+
+治理手段按代价排序：
+
+- **本地缓存**：进程内 LRU 挡住绝大部分读，热 key 变成"几乎不访问 Redis"；一致性靠短 TTL 或 Pub/Sub 失效（Redisson 的 `localCache` 就是这条路，见 [Redisson](/docs/CS/DB/Redis/Redisson.md)）；
+- **key 打散**：`hotkey:{0..N}` 写 N 份，读时随机取一个——把读流量摊到多个 slot 上，代价是写放大 N 倍且要容忍副本不一致；
+- **读写分离**：把热 key 的读打到多个只读副本，前提是能接受复制延迟；
+- **限流兜底**：在接入层对单 key 的 QPS 设上限，防止单点拖垮整个实例。
+
+最后一点常被忽略：**热 key 治理要先确认它是不是"业务本来就该热"**。如果是配置、首页榜单这类天然全局热点，正确做法是本地缓存或推送到客户端，而不是在 Redis 侧想办法分摊。
+
 ## Troubleshooting
 
 | 症状 | 先看 | 再看 |

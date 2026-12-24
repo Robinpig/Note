@@ -14,6 +14,10 @@ Redis 提供三种持久化方式：RDB 快照、AOF 日志以及混合持久化
 
 最重要的是理解 RDB 和 AOF 持久化之间的不同权衡。
 
+![三条持久化路径与重启时的读取优先级](img/persist-paths.svg)
+
+图读法：左边是写入路径（改内存 + 记命令），中间上分支是 RDB 快照（fork 子进程写临时文件再 rename），右边是 AOF 的三种 `appendfsync` 档位；第二行左边是 AOF 重写（期间新写命令要双写），右边是混合持久化（RDB 头 + AOF 尾）；底部是重启时的选择顺序——**有 AOF 就用 AOF**，以及 BGSAVE 与 AOF 重写的互斥关系。
+
 ## RDB
 
 RDB 优势：

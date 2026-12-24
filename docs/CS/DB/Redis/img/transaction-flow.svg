@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1043" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1060" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">MULTI / EXEC 的四个阶段与两条失败路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">入队期错误整体拒绝；执行期错误不回滚；WATCH 只在 EXEC 前做一次 CAS</text>
+  <rect x="56" y="96" width="190" height="34" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="151.0" y="116.4" font-size="9.0" fill="#495057" text-anchor="middle">MULTI</text>
+  <rect x="272" y="96" width="210" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="377.0" y="116.4" font-size="8.0" fill="#495057" text-anchor="middle">命令逐条入队 → QUEUED</text>
+  <rect x="508" y="96" width="170" height="34" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="593.0" y="116.4" font-size="9.0" fill="#495057" text-anchor="middle">EXEC</text>
+  <rect x="704" y="96" width="220" height="34" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="814.0" y="116.4" font-size="8.0" fill="#495057" text-anchor="middle">按入队顺序逐条执行</text>
+  <path d="M248 113 L268 113" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M484 113 L504 113" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M680 113 L700 113" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="40" y="156" width="440" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="171" font-size="10.5" fill="#D9822B" font-weight="700">失败路径一：入队期就错了</text>
+  <rect x="56" y="184" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="201.4" font-size="7.8" fill="#495057" text-anchor="middle">命令名错、参数个数错 → 入队失败</text>
+  <rect x="56" y="218" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="235.4" font-size="7.8" fill="#495057" text-anchor="middle">2.6.5 起：EXEC 直接报 EXECABORT</text>
+  <text x="56" y="264" font-size="7.8" fill="#495057">整个事务一条都不执行</text>
+  <text x="56" y="284" font-size="7.6" fill="#6C7A88">OOM 等前置检查失败也算入队期错误</text>
+  <text x="56" y="306" font-size="7.6" fill="#6C7A88">队列状态在 DISCARD 或 EXEC 后清空</text>
+  <rect x="500" y="156" width="440" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="171" font-size="10.5" fill="#D9822B" font-weight="700">失败路径二：执行期才错</text>
+  <rect x="516" y="184" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="201.4" font-size="7.8" fill="#495057" text-anchor="middle">对 string 调 list 命令 → 运行时报错</text>
+  <rect x="516" y="218" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="235.4" font-size="7.8" fill="#495057" text-anchor="middle">其余命令照常执行，不回滚</text>
+  <text x="516" y="264" font-size="7.6" fill="#495057">Redis 没有 undo log，也没有隔离级别的概念</text>
+  <text x="516" y="284" font-size="7.6" fill="#6C7A88">要“全成功或全失败”，得自己在业务侧补偿</text>
+  <text x="516" y="306" font-size="7.6" fill="#6C7A88">或改用 Lua / FUNCTION 一次原子完成</text>
+  <rect x="40" y="344" width="900" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="359" font-size="10.5" fill="#D9822B" font-weight="700">WATCH：唯一的一致性检查点</text>
+  <rect x="56" y="372" width="300" height="148" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="70" y="394" font-size="9.4" fill="#22303C" font-weight="700">两个方向的索引</text>
+  <text x="70" y="418" font-size="7.6" fill="#495057">db-&gt;watched_keys：key → client 链</text>
+  <text x="70" y="438" font-size="7.6" fill="#495057">client-&gt;watched_keys：本客户端watchedKey 链</text>
+  <text x="70" y="466" font-size="7.6" fill="#6C7A88">改 key 时按 key 反查，</text>
+  <text x="70" y="484" font-size="7.6" fill="#6C7A88">把所有相关 client 标脏</text>
+  <text x="70" y="508" font-size="7.4" fill="#6C7A88">watchedKey 内嵌 listNode，省一次查找</text>
+  <rect x="376" y="372" width="548" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="650.0" y="390.4" font-size="7.8" fill="#495057" text-anchor="middle">任何修改都算：本客户端的写、别的客户端的写、过期、淘汰</text>
+  <rect x="376" y="410" width="548" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="650.0" y="428.4" font-size="7.8" fill="#495057" text-anchor="middle">被标脏 → EXEC 返回 Null reply，整个事务不执行</text>
+  <rect x="376" y="448" width="548" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="650.0" y="466.4" font-size="7.8" fill="#495057" text-anchor="middle">EXEC / DISCARD / UNWATCH 都会清空 watch 列表</text>
+  <text x="376" y="502" font-size="7.6" fill="#495057">注意：WATCH 只看“有没有被改”，不看改成了什么——这是乐观锁，冲突就要业务重试</text>
+  <rect x="40" y="556" width="900" height="122" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="571" font-size="10.5" fill="#D9822B" font-weight="700">事务怎么落到磁盘与从节点</text>
+  <rect x="56" y="584" width="268" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="601.4" font-size="7.8" fill="#495057" text-anchor="middle">AOF：整个事务一次 write(2)</text>
+  <rect x="340" y="584" width="268" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="474.0" y="601.4" font-size="7.8" fill="#495057" text-anchor="middle">复制：MULTI ... EXEC 包裹下发</text>
+  <rect x="624" y="584" width="300" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="601.4" font-size="7.8" fill="#495057" text-anchor="middle">只写一半就崩：重启拒绝启动</text>
+  <text x="56" y="632" font-size="7.6" fill="#495057">AOF 里事务是一个整体，不会出现“读到半个事务”；写坏的尾部会被识别为不完整</text>
+  <text x="56" y="652" font-size="7.6" fill="#495057">复制流里从节点按 MULTI/EXEC 成组应用，保证从库不会看到中间状态；但事务不隔离于其它客户端之外的命令——执行期间主线程不切走</text>
+</svg>

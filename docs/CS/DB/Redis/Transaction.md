@@ -17,6 +17,10 @@ Redis Transactions make two important guarantees:
 
 Starting with version 2.2, Redis allows for an extra guarantee to the above two, in the form of optimistic locking in a way very similar to a check-and-set (CAS) operation.
 
+![MULTI/EXEC 的四个阶段与两条失败路径](img/transaction-flow.svg)
+
+图读法：顶部是正常路径（`MULTI` → 入队 → `EXEC` → 逐条执行）；中间两条分叉是两种失败——**入队期出错**（命令名或参数不对、OOM）会让整个事务在 `EXEC` 时报错、一条都不执行，**执行期出错**（类型不对）只影响那一条，其余照常。下面是 `WATCH` 的机制：`db->watched_keys` 与 `client->watched_keys` 双向索引让"改 key 时能立刻标脏相关客户端"，被标脏则 `EXEC` 返回 Null reply。底部标出事务落到 AOF 与复制流时的形态。
+
 ## Errors and rollbacks
 
 During a transaction it is possible to encounter two kind of command errors:

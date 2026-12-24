@@ -19,6 +19,10 @@ redis 内存管理实现，有三种方案：
 2. tcmalloc （facebook）
 3. libc （系统)
 
+![内存账本的拆解、超限判定与两条回收路径](img/memory-layers.svg)
+
+图读法：左边是 `used_memory` 的组成部分——`maxmemory` 管的是总量，不只是 key 占的字节；中间是超限后的淘汰循环（采样、挑最差、再来一轮，直到低于上限或拒写）；右边是 10 种策略如何由 LRU/LRM/LFU × ALLKEYS/VOLATILE 组合出来；下面一行单独标出**过期删除是另一条路径**，与淘汰互不相干。
+
 
 ```c
 #if defined(USE_TCMALLOC)

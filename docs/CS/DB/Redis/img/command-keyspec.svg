@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1013" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1030" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">命令元数据：一份 JSON 声明，两个维度描述 key 在哪</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">keySpec 把「从哪开始找」与「按什么规则收」拆成正交两步；cluster、ACL、hotkeys 三处消费同一份声明</text>
+  <rect x="40" y="88" width="254" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">src/commands/set.json</text>
+  <text x="56" y="118" font-size="7.6" fill="#495057">"SET": {</text>
+  <text x="56" y="130" font-size="7.6" fill="#495057">  "arity": -3,</text>
+  <text x="56" y="142" font-size="7.6" fill="#495057">  "group": "string",</text>
+  <text x="56" y="154" font-size="7.6" fill="#495057">  "command_flags": [</text>
+  <text x="56" y="166" font-size="7.6" fill="#495057">    "write", "denyoom"],</text>
+  <text x="56" y="178" font-size="7.6" fill="#495057">  "acl_categories": [</text>
+  <text x="56" y="190" font-size="7.6" fill="#495057">    "WRITE", "STRING"],</text>
+  <text x="56" y="202" font-size="7.6" fill="#495057">  "key_specs": [{</text>
+  <text x="56" y="214" font-size="7.6" fill="#495057">    "begin_search": {"index":</text>
+  <text x="56" y="226" font-size="7.6" fill="#495057">       {"pos": 1}},</text>
+  <text x="56" y="238" font-size="7.6" fill="#495057">    "find_keys": {"range":</text>
+  <text x="56" y="250" font-size="7.6" fill="#495057">       {"lastkey": 0, "step": 1}},</text>
+  <text x="56" y="262" font-size="7.6" fill="#495057">    "flags": ["RW","ACCESS",</text>
+  <text x="56" y="274" font-size="7.6" fill="#495057">       "UPDATE","VARIABLE_FLAGS"]</text>
+  <text x="56" y="286" font-size="7.6" fill="#495057">  }]</text>
+  <rect x="330" y="88" width="300" height="130" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="110" font-size="9.8" fill="#22303C" font-weight="700">commands.c → struct redisCommand</text>
+  <text x="344" y="128" font-size="8.2" fill="#495057">declared_name / fullname</text>
+  <text x="344" y="143" font-size="8.2" fill="#495057">arity   flags   acl_categories</text>
+  <text x="344" y="158" font-size="8.2" fill="#495057">key_specs[]   key_specs_num</text>
+  <text x="344" y="173" font-size="8.2" fill="#495057">getkeys_proc   subcommands_dict</text>
+  <text x="344" y="188" font-size="8.2" fill="#495057">parent   id   module_cmd</text>
+  <text x="344" y="206" font-size="7.8" fill="#6C7A88">构建期由 generate-command-code.py 生成</text>
+  <path d="M298 140 L326 140" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="330" y="240" width="300" height="200" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344" y="262" font-size="9.8" fill="#22303C" font-weight="700">keySpec：BS × FK 四种组合</text>
+  <rect x="344" y="276" width="132" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="410.0" y="294.4" font-size="8.0" fill="#495057" text-anchor="middle">index + range → SET</text>
+  <rect x="486" y="276" width="128" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="294.4" font-size="7.6" fill="#495057" text-anchor="middle">index + keynum → BLMPOP</text>
+  <rect x="344" y="316" width="132" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="410.0" y="334.4" font-size="7.6" fill="#495057" text-anchor="middle">keyword + range → MIGRATE</text>
+  <rect x="486" y="316" width="128" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="334.4" font-size="7.6" fill="#495057" text-anchor="middle">keyword + keynum → 少见</text>
+  <text x="344" y="368" font-size="7.8" fill="#495057">BS = begin_search：index 固定位 / keyword 先找词</text>
+  <text x="344" y="386" font-size="7.8" fill="#495057">FK = find_keys：range 到某位 / keynum 由参数给个数</text>
+  <text x="344" y="410" font-size="7.6" fill="#6C7A88">keyword 型支持 startfrom 负值 → 从尾部倒着找</text>
+  <text x="344" y="428" font-size="7.6" fill="#B03A2E">keynum 型做三重越界校验，伪造 numkeys 会被拒</text>
+  <path d="M480 218 L480 236" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="664" y="88" width="276" height="130" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="678" y="110" font-size="9.8" fill="#22303C" font-weight="700">getKeysUsingKeySpecs()</text>
+  <text x="678" y="132" font-size="8.0" fill="#495057">遍历 key_specs，逐个定位参数下标</text>
+  <text x="678" y="150" font-size="8.0" fill="#495057">返回 keyReference[]（下标 + flags）</text>
+  <text x="678" y="172" font-size="7.8" fill="#3C6E9F">缓存进 pendingCommand，路由阶段复用</text>
+  <text x="678" y="194" font-size="7.6" fill="#B03A2E">越界即 invalid_spec，不当「无 key」放行</text>
+  <path d="M634 153 L660 153" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="664" y="240" width="276" height="200" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="678" y="262" font-size="9.8" fill="#22303C" font-weight="700">三个消费者</text>
+  <rect x="678" y="276" width="248" height="34" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="802.0" y="296.4" font-size="7.6" fill="#495057" text-anchor="middle">cluster getNodeByQuery → slot / 跨槽 / MOVED</text>
+  <rect x="678" y="318" width="248" height="34" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="802.0" y="338.4" font-size="7.6" fill="#495057" text-anchor="middle">ACL → ~pattern 与 %R~ / %W~ 逐键比对</text>
+  <rect x="678" y="360" width="248" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="802.0" y="380.4" font-size="7.6" fill="#495057" text-anchor="middle">hotkeys / tracking → 统计与失效通知</text>
+  <text x="678" y="412" font-size="7.8" fill="#B03A2E">声明写错 → 静默路由错，不是报错</text>
+  <text x="678" y="430" font-size="7.6" fill="#6C7A88">COMMAND GETKEYS 就是这条函数的对外出口</text>
+  <path d="M634 340 L660 340" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="40" y="458" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="473" font-size="10.5" fill="#D9822B" font-weight="700">COMMAND 子命令：命令表的对外视图</text>
+  <rect x="56" y="486" width="128" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="120.0" y="503.4" font-size="7.8" fill="#495057" text-anchor="middle">COUNT = 316 顶层</text>
+  <rect x="196" y="486" width="148" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="270.0" y="503.4" font-size="7.6" fill="#495057" text-anchor="middle">LIST = 468（含子命令）</text>
+  <rect x="356" y="486" width="128" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="420.0" y="503.4" font-size="8.0" fill="#495057" text-anchor="middle">INFO &lt;cmd&gt;</text>
+  <rect x="496" y="486" width="128" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="560.0" y="503.4" font-size="8.0" fill="#495057" text-anchor="middle">DOCS [&lt;cmd&gt;]</text>
+  <rect x="636" y="486" width="148" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="710.0" y="503.4" font-size="7.6" fill="#495057" text-anchor="middle">GETKEYS / ANDFLAGS</text>
+  <rect x="796" y="486" width="128" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="860.0" y="503.4" font-size="7.6" fill="#495057" text-anchor="middle">FILTERBY 三选一</text>
+  <text x="56" y="532" font-size="7.8" fill="#495057">FILTERBY 支持 MODULE &lt;名&gt; / ACLCAT &lt;分类&gt; / PATTERN &lt;glob&gt;；子命令在协议里用竖线拼接，如 config|get</text>
+  <rect x="40" y="566" width="900" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="581" font-size="10.5" fill="#D9822B" font-weight="700">两个容易误读的 flag</text>
+  <text x="56" y="596" font-size="8.4" fill="#495057">NOT_KEY：参数要参与集群路由，但跳过权限与通知检查（PUBSUB 的频道参数就是这种「假 key」）</text>
+  <text x="56" y="618" font-size="8.4" fill="#495057">VARIABLE_FLAGS：同一 spec 在不同参数下访问模式不同 —— SET 静态报 RW，而 SET k v 的 GETKEYSANDFLAGS 报 OW</text>
+  <text x="56" y="640" font-size="8.4" fill="#D9822B">所以拿 flag 做权限或路由推断时，要看具体调用算出来的那份，不要只看 COMMAND INFO 的静态声明</text>
+</svg>
