@@ -42,7 +42,7 @@
 
 - [Replication](/docs/CS/DB/Redis/Replication.md)：PSYNC、部分重同步（backlog / runid / offset）与过期键在主从间的传递，以及 8.12 的压缩复制（`repl-compression` 的协商、级别必须一致、攒批延迟）。
 - [sentinel](/docs/CS/DB/Redis/sentinel.md)：监控、主观与客观下线、选主与 failover 流程。
-- [cluster](/docs/CS/DB/Redis/cluster.md)：Gossip、16384 slot 表语义、全有全无覆盖约束、failover 与 cron 任务。
+- [cluster](/docs/CS/DB/Redis/cluster.md)：Gossip、16384 slot 表语义、全有全无覆盖约束、failover 与 cron 任务，以及 `CLUSTER SLOT-STATS` 的按 slot 观测（指标开关、只报本分片、`cpu-usec` 跳过嵌套命令）。
 - [MQ](/docs/CS/DB/Redis/MQ.md)：把 Redis 当队列用的语义边界（消费组、ack、重投）；本库口径是 Redis 归 DB，MQ 侧只做对照。
 - [PubSub](/docs/CS/DB/Redis/PubSub.md)：两张通道表（普通 / 分片）与一张模式表、`PUBLISH` 投递次数的真实含义、RESP2 数组与 RESP3 push 的帧差异、output buffer 超限断连，以及 `acl-pubsub-default` 默认全禁的频道权限。
 - [Lock](/docs/CS/DB/Redis/Lock.md)：跨进程分布式锁的实现方案、看门狗续期与失效、误删场景。
@@ -67,7 +67,7 @@
 - [BloomFilter](/docs/CS/DB/Redis/struct/BloomFilter.md)：概率集合，8.0 起随 Query Engine 内建，用于存在性判断与缓存穿透防护。
 - [VectorSet](/docs/CS/DB/Redis/struct/VectorSet.md)：向量集合，一个 key 一张 HNSW 图；`Q8`/`BIN` 量化、`REDUCE` 投影、`FILTER` 标量过滤，读写线程边界与 RediSearch 的分工都在这里。
 - [geo](/docs/CS/DB/Redis/struct/geo.md)：地理位置，直接用 zset（score 编码经纬度）实现。
-- [stack](/docs/CS/DB/Redis/stack.md)：RedisJSON 与 RedisTimeSeries 的数据模型——路径决定返回形状、写入只能单调递增、规则聚合不回溯。
+- [stack](/docs/CS/DB/Redis/stack.md)：RedisJSON 与 RedisTimeSeries——模块类型的身份（9 字符类型名、`ENCODING` 却是 `raw`）、8.12 的 JSONPath 方言与三处静默失效、TS 的 chunk 布局（4096 字节/块）与「保留期只在读取时过滤」。
 
 ## Ecosystem and Operations
 
@@ -80,6 +80,7 @@
 - [RediSearch](/docs/CS/DB/Redis/RediSearch.md)：查询与索引引擎——8.0 起作为 Query Engine 内建，提供全文搜索、二级索引与向量检索；独立 module 的编译加载步骤仅适用于 7.x 等场景。
 - [benchmark](/docs/CS/DB/Redis/benchmark.md)：`redis-benchmark` 默认值与易踩选项辨析，pipeline 深度对吞吐的定性影响（数字不可当性能指标）。
 - [module](/docs/CS/DB/Redis/module.md)：动态加载机制——`moduleInitModulesSystem` 初始化、fail-fast 的加载队列，以及 `RedisModule_OnLoad` 符号契约与注册流程。
+- [security](/docs/CS/DB/Redis/security.md)：暴露面四层收口——`bind` 的两套默认值、`protected-mode` 的实际判定、`tls-auth-clients` 默认 mTLS、集群 bus 默认拒绝未认证、三个 `enable-*` 闸门与 `rename-command` 的取舍。
 
 ## Links
 

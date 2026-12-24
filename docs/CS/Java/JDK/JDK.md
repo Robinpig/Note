@@ -1,179 +1,328 @@
-## Version Baseline
-
-本页与 `JDK/` 下各子页的**默认值、命令行选项与 API 状态**以 **JDK 27** 为准；生产落地按 LTS 基线 **JDK 25** 对齐。
-
-- **最新版本**：JDK 27，2026-09-15 GA，**非 LTS**（常规版本每半年一发，3 月 / 9 月）。
-- **当前 LTS**：JDK 25，2025-09 GA（Oracle Premier Support 至 2030-09，Extended Support 至 2033-09）；**下一个 LTS 是 JDK 29（2027-09）**。
-- **JDK 27 有两处直接改变默认行为的变化，写死默认值前必看**：
-  - **JEP 523 Make G1 the Default Garbage Collector in All Environments**：G1 成为**所有环境**的默认 GC。JDK 9 起 G1 只对 server 环境默认，受限环境（单 CPU，或物理内存 < 1792 MB）会回落 Serial；27 起不再回落，命令行显式指定的收集器仍优先生效。
-  - **JEP 534 Compact Object Headers by Default**：**紧凑对象头**在 64 位架构下把对象头由 96 bit 压到 64 bit，27 起**默认启用**。该特性经 JEP 450（JDK 24 引入）、JEP 519（JDK 25 转为正式产品特性）逐步转正，JDK 25 时代需显式 `-XX:+UseCompactObjectHeaders`，27 起无需该选项，必要时可用 `-XX:-UseCompactObjectHeaders` 关闭。
-- 读到「G1 是默认（限 server 环境）」「compact object headers 需显式开启」等表述时，均为 JDK 25 及更早口径。
-
-> [!NOTE]
-> 版本基线随发版滚动更新；核对单个 API / 选项时以对应 release 的官方文档与 JEP 状态为准，不以本页叙述为准。
-
 ## Introduction
+
+**JDK（Java Development Kit）** 是 Java 语言的官方开发与运行环境：**javac + 模块化标准类库 + JVM（HotSpot）+ 一组工具** 被打成一个版本化的发行包，上游是 [OpenJDK](https://openjdk.org/)。它同时是编译器（源码 → class 文件）、运行时（装载并执行 class 文件）和工具箱（jshell / jlink / jpackage / jcmd / jfr …）。
 
 > [!NOTE]
 > Java is a blue collar language. It’s not PhD thesis material but a language for a job.
 >
 > -- by James Gosling
 
-Every programming language manipulates elements in memory.
-Sometimes the programmer must be constantly aware of that manipulation.
-Do you manipulate the element directly, or use an indirect representation that requires special syntax (for example, pointers in [C](/docs/CS/C/C.md) or [C++](/docs/CS/C++/C++.md))?
+Java 里「一切皆对象」（见 [Basic](/docs/CS/Java/JDK/Basic/Basic.md) 的 Object 模型），但 JDK 的形状是被下面这几条约束推出来的，每一条同时是承诺和包袱：
 
-Java simplifies the issue by [considering everything an object](/docs/CS/Java/JDK/Basic/Object.md), using a single consistent syntax.
-Although you treat everything as an object, the identifier you manipulate is actually a “reference” to an object.
+| 约束 | 带来的设计 | 直接后果 |
+| :-- | :-- | :-- |
+| 一次编译、到处运行 | 源码先编成 class 文件，由 JVM 解释 + JIT 执行 | 字节码是唯一契约，JVM 可独立换实现（HotSpot / GraalVM / OpenJ9） |
+| 向后兼容是硬承诺 | 旧 class 文件永远能跑在新 JVM 上，移除一个 API 要走多轮弃用 | 生态极厚；但高版本 class 不能跑低版本 JVM，迁移要靠 `--release` / `jdeprscan` |
+| 半年一个特性版、约每三年一个 LTS | 非 LTS（如 26、27）只支持半年，LTS 才有多年支持 | 升级是周期性工程（[Upgrade](/docs/CS/Java/JDK/Upgrade.md)），写文档必须说清版本口径 |
+| 模块化运行时（JPMS，JDK 9 起） | `java.base` 为根，其余模块按依赖组织，运行时镜像可裁剪 | 可用 jlink 裁最小运行时；JDK 17 起强封装默认打开，反射内部包要逐包 `--add-opens` |
+| HotSpot 用 C++ 实现、C1/C2 两套 JIT、多 GC 并存 | 热点代码先 C1 后 C2（分层编译），GC 可插拔 | 峰值性能高，代价是启动慢、常驻内存大（见 Tuning） |
 
-In one book I read that it was “completely wrong to say that Java supports pass by reference,” because Java object identifiers(according to that author) are actually “object references.”
-And everything is actually pass by value. <br>
-**So you’re not passing by reference, you’re “passing an object reference by value.”**
+读之前先校准几处直觉，每条都按基线 JDK 25.0.5 的源码核过（口径见下文 Source Baseline）：
 
-## Knowledge Map
+- **默认 GC 不是「一律 G1」**：只有 server-class 机器（active CPU ≥ 2 且物理内存 ≥ 1792 MB）才由人机工程学选 G1，否则回落 Serial（`gc/shared/gcConfig.cpp` 的 `select_gc_ergonomically` + `runtime/os.cpp` 的 `is_server_class_machine`）。JDK 27 的 [JEP 523](https://openjdk.org/jeps/523) 才取消回落
+- **默认最大堆是物理内存的 25%**（`MaxRAMPercentage=25.0`），初始堆 1.5625%（`InitialRAMPercentage`）；容器里按 cgroup 限额算（Linux 的 `UseContainerSupport` 默认 true）
+- **紧凑对象头在 JDK 25 只是产品特性，不是默认**：`UseCompactObjectHeaders` 默认 `false`，需显式 `-XX:+UseCompactObjectHeaders`；[JEP 534](https://openjdk.org/jeps/534) 在 27 才改成默认
+- **`SecurityManager` 已经退场**：17 弃用（[JEP 411](https://openjdk.org/jeps/411)），24 永久禁用（[JEP 486](https://openjdk.org/jeps/486)），`-Djava.security.manager` 不再提供保护
+- **不需要先 `javac`**：`java Foo.java` 直接编译运行单文件（JDK 11 起，JEP 330），22 起支持多文件（JEP 458）；交互式用 `jshell`
+- **Metaspace 没有默认上限**（`MaxMetaspaceSize=max_uintx`），但 `MetaspaceSize`（首次触发 GC 的高水位）在 64 位平台默认 21 MB（`LP64_ONLY(21 * M)`）
+- **CMS 已经不在**（JDK 14 移除，[JEP 363](https://openjdk.org/jeps/363)）；`-XX:+UseConcMarkSweepGC` 在新版本是启动失败而不是回退
 
-JDK 笔记按「语言基础 → 标准库 → 虚拟机 → I/O」四层展开，另有一组横切主题与生态库。**各分区的入口页同时承担该目录的完整导航**，本页只给分区入口与代表性页面。
+## Version Baseline
 
-**语言与类型基础** —— 入口 [Basics of Java](/docs/CS/Java/JDK/Basic/Basic.md)。覆盖值与引用语义、[Object](/docs/CS/Java/JDK/Basic/Object.md) 对象模型、[String](/docs/CS/Java/JDK/Basic/String.md)、[PrimitiveType](/docs/CS/Java/JDK/Basic/PrimitiveType.md)、[enum](/docs/CS/Java/JDK/Basic/enum.md)、[Generics](/docs/CS/Java/JDK/Basic/Generics.md)、[Lambda](/docs/CS/Java/JDK/Basic/Lambda.md)、[Annotation](/docs/CS/Java/JDK/Basic/Annotation.md)、[Reflection](/docs/CS/Java/JDK/Basic/Reflection.md) 与 [Ref](/docs/CS/Java/JDK/Basic/Ref.md)、[Throwable](/docs/CS/Java/JDK/Basic/Throwable.md)、[serialize](/docs/CS/Java/JDK/Basic/serialize.md)、[SPI](/docs/CS/Java/JDK/Basic/SPI.md)、[module](/docs/CS/Java/JDK/Basic/module.md)、[unsafe](/docs/CS/Java/JDK/Basic/unsafe.md)、[JNI](/docs/CS/Java/JDK/Basic/JNI.md)、[JDBC](/docs/CS/Java/JDK/Basic/JDBC.md)、[JNDI](/docs/CS/Java/JDK/Basic/JNDI.md)、[Instrumentation](/docs/CS/Java/JDK/Basic/Instrumentation.md)、[Intrinsics](/docs/CS/Java/JDK/Basic/Intrinsics.md)、[JDK 命令行工具](/docs/CS/Java/JDK/Basic/Tools.md)。
+本页与 `JDK/` 下各子页的**默认值、命令行选项与 API 状态，凡未注明版本的，一律以 JDK 25 LTS 为准**；源码事实基线是 `jdk25u` 的 tag **`jdk-25.0.5-ga`**（`make/conf/version-numbers.conf`：feature 25、update 5、版本日期 2026-10-20、`DEFAULT_VERSION_CLASSFILE_MAJOR=69`）。
 
-**集合框架** —— 入口 [Collection](/docs/CS/Java/JDK/Collection/Collection.md)，覆盖 `Iterable` / `Iterator` / `Spliterator` 遍历体系、JDK 21 的 `Sequenced` 顺序集合、Fail-Fast 与 Fail-Safe，以及 `Arrays` / `Collections` 工具类与不可变集合工厂。四类实现各成一页：[List](/docs/CS/Java/JDK/Collection/List.md)（ArrayList / LinkedList / CopyOnWriteArrayList）、[Set](/docs/CS/Java/JDK/Collection/Set.md)（HashSet / LinkedHashSet / TreeSet / EnumSet / 并发 Set）、[Queue](/docs/CS/Java/JDK/Collection/Queue.md)（BlockingQueue 家族 / DelayQueue / SynchronousQueue / LinkedTransferQueue）、[Map](/docs/CS/Java/JDK/Collection/Map.md)（HashMap / ConcurrentHashMap / LinkedHashMap / TreeMap / EnumMap / IdentityHashMap / ConcurrentSkipListMap），另有 [WeakHashMap](/docs/CS/Java/JDK/Collection/WeakHashMap.md) 单列。
+### LTS Ladder
 
-**并发** —— 入口 [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)，围绕线程与内存模型（[Thread](/docs/CS/Java/JDK/Concurrency/Thread.md)、[JMM](/docs/CS/Java/JDK/Concurrency/JMM.md)、[volatile](/docs/CS/Java/JDK/Concurrency/volatile.md)、[synchronized](/docs/CS/Java/JDK/Concurrency/synchronized.md)、[VarHandle](/docs/CS/Java/JDK/Concurrency/VarHandle.md)）、锁与同步器（[AQS](/docs/CS/Java/JDK/Concurrency/AQS.md)、[ReentrantLock](/docs/CS/Java/JDK/Concurrency/ReentrantLock.md)、[StampedLock](/docs/CS/Java/JDK/Concurrency/StampedLock.md)、[Semaphore](/docs/CS/Java/JDK/Concurrency/Semaphore.md)、[CountDownLatch](/docs/CS/Java/JDK/Concurrency/CountDownLatch.md)、[Phaser](/docs/CS/Java/JDK/Concurrency/Phaser.md)）、执行框架（[ThreadPoolExecutor](/docs/CS/Java/JDK/Concurrency/ThreadPoolExecutor.md)、[ForkJoinPool](/docs/CS/Java/JDK/Concurrency/ForkJoinPool.md)、[Future](/docs/CS/Java/JDK/Concurrency/Future.md)、[CompletableFuture](/docs/CS/Java/JDK/Concurrency/CompletableFuture.md)、[Flow](/docs/CS/Java/JDK/Concurrency/Flow.md)）与 Loom 时代原语（[VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)、[StructuredTaskScope](/docs/CS/Java/JDK/Concurrency/StructuredTaskScope.md)、[ScopedValue](/docs/CS/Java/JDK/Concurrency/ScopedValues.md)、[ThreadLocal](/docs/CS/Java/JDK/Concurrency/ThreadLocal.md)）展开。
+JDK 的版本是一条「半年特性版 + 约三年一个 LTS」的阶梯。本子树要覆盖所有仍有存量的 LTS —— **8 / 11 / 17 / 21 / 25**；每条 LTS 的定位与必须覆盖的差异如下（表是子树总线，机制在分册展开）：
 
-**虚拟机** —— 入口 [JVM](/docs/CS/Java/JDK/JVM/JVM.md)，覆盖类加载与元数据（[ClassLoader](/docs/CS/Java/JDK/JVM/ClassLoader.md)、[ClassFile](/docs/CS/Java/JDK/JVM/ClassFile.md)、[Method](/docs/CS/Java/JDK/JVM/Method.md)、[Oop-Klass](/docs/CS/Java/JDK/JVM/Oop-Klass.md)、[Metaspace](/docs/CS/Java/JDK/JVM/Metaspace.md)、[SymbolTable](/docs/CS/Java/JDK/JVM/SymbolTable.md)）、内存布局与分配（[Runtime_Data_Area](/docs/CS/Java/JDK/JVM/Runtime_Data_Area.md)、[Object_Header](/docs/CS/Java/JDK/JVM/Object_Header.md)、[Stack](/docs/CS/Java/JDK/JVM/Stack.md)、[frame](/docs/CS/Java/JDK/JVM/frame.md)、[TLAB](/docs/CS/Java/JDK/JVM/TLAB.md)）、执行引擎（[ExecutionEngine](/docs/CS/Java/JDK/JVM/ExecutionEngine.md)、[interpreter](/docs/CS/Java/JDK/JVM/interpreter.md)、[c1](/docs/CS/Java/JDK/JVM/c1.md)、[c2](/docs/CS/Java/JDK/JVM/c2.md)、[JIT](/docs/CS/Java/JDK/JVM/JIT.md)、[Deoptimization](/docs/CS/Java/JDK/JVM/Deoptimization.md)、[CodeCache](/docs/CS/Java/JDK/JVM/CodeCache.md)）、运行时支撑（[Thread](/docs/CS/Java/JDK/JVM/Thread.md)、[Handles](/docs/CS/Java/JDK/JVM/Handles.md)、[Safepoint](/docs/CS/Java/JDK/JVM/Safepoint.md)、[JavaCall](/docs/CS/Java/JDK/JVM/JavaCall.md)）、生命周期（[start](/docs/CS/Java/JDK/JVM/start.md)、[Startup_Acceleration](/docs/CS/Java/JDK/JVM/Startup_Acceleration.md)、[destroy](/docs/CS/Java/JDK/JVM/destroy.md)）与可观测性（[Serviceability](/docs/CS/Java/JDK/JVM/Serviceability.md)），另有 [Javac](/docs/CS/Java/JDK/JVM/Javac.md)、[Graal](/docs/CS/Java/JDK/JVM/Graal.md)、[JMH](/docs/CS/Java/JDK/JVM/JMH.md)。
+| LTS | GA | class major | 默认 GC（无显式指定） | 相对上一条 LTS 的标志性变化 | Oracle Premier / Extended |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| **8** | 2014-03 | 52 | Parallel（短 `MaxGCPauseMillis` 可自动选 CMS；非 server-class 回落 Serial） | Lambda / Stream、`java.time`、`CompletableFuture`；PermGen 被 Metaspace 取代 | 至 2022-03 / 至 2030-12 |
+| **11** | 2018-09 | 55 | G1（非 server-class 回落 Serial） | JPMS（9）、`var`（10）、标准 HTTP Client、ZGC / Epsilon 实验性、移除 Java EE 与 CORBA 模块 | 至 2023-09 / 至 2032-01 |
+| **17** | 2021-09 | 61 | 同上 | 强封装默认（JEP 403）、Records / Sealed 终版、`SecurityManager` 弃用（411）、移除 CMS（14）与 Nashorn（15） | 至 2026-09 / 至 2029-09 |
+| **21** | 2023-09 | 65 | 同上 | 虚拟线程终版（444）、Sequenced Collections（431）、分代 ZGC（439）、模式匹配 switch（441） | 至 2028-09 / 至 2031-09 |
+| **25** | 2025-09 | 69 | 同上 | Scoped Values 终版（506）、紧凑对象头产品化（519，默认关）、分代 Shenandoah（521）、移除 32 位 x86（503） | 至 2030-09 / 至 2033-09 |
 
-**垃圾回收** —— 入口 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)，逐收集器展开：[Serial](/docs/CS/Java/JDK/JVM/GC/Serial.md)、[Parallel](/docs/CS/Java/JDK/JVM/GC/Parallel.md)、[CMS](/docs/CS/Java/JDK/JVM/GC/CMS.md)、[G1](/docs/CS/Java/JDK/JVM/GC/G1.md)、[Shenandoah](/docs/CS/Java/JDK/JVM/GC/Shenandoah.md)、[ZGC](/docs/CS/Java/JDK/JVM/GC/ZGC.md)、[Epsilon](/docs/CS/Java/JDK/JVM/GC/Epsilon.md)，以及写屏障相关的 [CardTable](/docs/CS/Java/JDK/JVM/GC/CardTable.md)。
+<div style="text-align: center;">
 
-**I/O** —— 入口 [IO](/docs/CS/Java/JDK/IO/IO.md)，下辖 [NIO](/docs/CS/Java/JDK/IO/NIO.md)、[Direct Buffer](/docs/CS/Java/JDK/IO/Direct_Buffer.md)、[io_uring](/docs/CS/Java/JDK/IO/Uring.md)。
+![LTS 阶梯：8 → 11 → 17 → 21 → 25（基线）](./img/jdk-lts-ladder-sketch.svg)
 
-**横切主题与 OpenJDK 项目** —— [新版本特性](/docs/CS/Java/JDK/New.md)、[升级](/docs/CS/Java/JDK/Upgrade.md)、[定时任务总览](/docs/CS/Java/JDK/sche.md)、[Project Loom](/docs/CS/Java/JDK/Loom.md)、[Project Valhalla](/docs/CS/Java/JDK/Valhalla.md)、[Servlet](/docs/CS/Java/JDK/Servlet.md)、[ASM 字节码框架](/docs/CS/Java/JDK/ASM.md)、[Java Agent](/docs/CS/Java/JDK/Agent.md) 及其[示例](/docs/CS/Java/JDK/Extension/AgentDemoExample.md)。
+</div>
 
-**生态库**（同级 `CS/Java/` 目录）—— 连接池 [ConnectionPool](/docs/CS/Java/ConnectionPool/ConnectionPool.md)（[HiKariCP](/docs/CS/Java/ConnectionPool/HiKariCP.md)、[Druid](/docs/CS/Java/ConnectionPool/Druid.md)、[DBCP](/docs/CS/Java/ConnectionPool/DBCP.md)）；工具 [Tools](/docs/CS/Java/Tools/Tools.md)（[Arthas](/docs/CS/Java/Tools/Arthas.md)、[JFR](/docs/CS/Java/Tools/JFR.md)、[Lombok](/docs/CS/Java/Tools/Lombok.md)）；序列化与缓存 [Jackson](/docs/CS/Java/Jackson.md)、[Gson](/docs/CS/Java/Gson.md)、[Codec](/docs/CS/Java/Codec.md)、[JCache](/docs/CS/Java/JCache.md)、[Ehcache](/docs/CS/Java/Ehcache.md)、[Guava_Cache](/docs/CS/Java/Guava_Cache.md)；并发框架 [Disruptor](/docs/CS/Java/Disruptor.md)；HTTP 客户端 [Retrofit](/docs/CS/Java/Retrofit.md)；AOP [AspectJ](/docs/CS/Java/AspectJ.md)；测试 [JUnit](/docs/CS/Java/JUnit.md)；日志 [Log4j](/docs/CS/Java/Log4j.md)；运行时 [Quarkus](/docs/CS/Java/Quarkus.md)；[OOP](/docs/CS/Java/OOP.md)。
+<p style="text-align: center;">
+图 1. LTS 阶梯：8 → 11 → 17 → 21 → 25（基线）：每列一个 LTS，「GA / class major / 默认 GC」在上，「标志性变化」在下，27 只作前瞻。
+</p>
 
-## Distributions, OpenJDK Projects and JEP
+补充口径：
 
-除 Oracle / OpenJDK 官方构建外，国内外厂商与组织维护着各自的 JDK 分支：
+- **当前最新非 LTS 是 JDK 27**（2026-09-15 GA，Premier 至 2027-03）；它有两处改变默认行为的变化：JEP 523（G1 成为所有环境的默认 GC）与 JEP 534（紧凑对象头默认开启）。**只作前瞻，不作正文默认值**。下一条 LTS 是 **29**（2027-09）
+- 8 的默认 GC 除了 Parallel 之外，还有一条「`-XX:MaxGCPauseMillis` 足够短时自动选 CMS」的人机工程学分支（`should_auto_select_low_pause_collector`）；11–25 的默认 GC 逻辑完全一致（`select_gc_ergonomically`），27 起不再回落 Serial
+- 支持期是 Oracle 的口径（各厂商 OpenJDK 发行版另有自己的期限，见 Ecosystem）；版本事实以 Oracle roadmap 与各 tag 的 `version-numbers.conf` 为准
+- 逐版本特性清单见 [New](/docs/CS/Java/JDK/New.md)，升级检查表见 [Upgrade](/docs/CS/Java/JDK/Upgrade.md)
 
-- [毕昇 JDK](https://www.openeuler.org/zh/other/projects/bishengjdk/)
-- OpenJDK
-- 阿里巴巴 Dragonwell 支持 JWarmup，可让代码在灰度环境预热编译后供生产环境直接使用；腾讯 Kona 8 将高版本的 JFR 与 CDS 移植到 JDK 8；龙芯 JDK 支持包含 JIT 的 MIPS 架构，而非 Zero 的解释器版本；Amazon、Azul、Google、Microsoft、Red Hat、Twitter 等也都有自用或开源的 JDK 分支。
+### Known Drift and Follow-up
 
-OpenJDK 下辖多个子项目，多是为某一较大特性而立项，关注它们可以了解 Java 社区的最新动向和研究方向：
+基线切到 25 之后，子树里还有一批口径没回核完；这是接下来按序要做的事，**在完成前，下列页面里的「JDK 27」表述一律视为未按 25 核对**：
 
-1. **Amber**：探索与孵化面向生产力提升的语言特性，贡献包括模式匹配、Switch 表达式、文本块、局部变量类型推导。
-2. **Coin**：决定哪些小的语言改动进入 JDK 7，钻石泛型类型推导与 try-with-resources 都来自 Coin。
-3. **Graal**：最初是基于 JVMCI 的编译器，后发展为 Graal VM，目标是让 JavaScript、Python、Ruby、R、JVM 等语言无需改码即可运行在同一虚拟机上。
-4. **Jigsaw**：孵化了 Java 9 的模块系统。
-5. **Kulla**：实现交互式 REPL 工具，即 JEP 222 的 JShell。
-6. **Loom**：探索与孵化 JVM 特性及 API，构建轻量级并发与编程模型，研究方向包括虚拟线程、Continuation、尾递归消除。
-7. **Panama**：沟通 JVM 与机器代码，方向有 Vector API 与新一代 JNI。
-8. **Shenandoah**：极低暂停时间的垃圾回收器，相较并发标记的 CMS / G1 增加了并发压缩。
-9. **Sumatra**：让 Java 程序享受 GPU、APU 等异构芯片的好处。
-10. **Tsan**：为 Java 提供 Thread Sanitizer 检查，可发现 Java 与 JNI 代码中潜在的数据竞争。
-11. **Valhalla**：探索值类型（Value Type）、嵌套权限访问控制（Nest-based Access Control），以及对基本类型作为泛型参数的支持。
-12. **ZGC**：低延时、高伸缩的垃圾回收器，目标暂停时间不超过 10ms 且不随堆变大而变长，关键词包括并发、Region、压缩、NUMA、着色指针、读屏障。
-13. **Lilliput**：缩小对象头（已产出 JEP 450 / 519 / 534 系列）。
+| 范围 | 现状 | 后续需要 |
+| :-- | :-- | :-- |
+| 27 → 25 回核 | `JVM/` 下有多篇仍按 `jdk-27-ga` 核对（Deoptimization、Stack、ExecutionEngine、Startup_Acceleration、c2、Metaspace、Handles、Object_Header、SymbolTable、destroy、GC/CardTable、GC/Epsilon 等） | 逐篇回 `jdk-25.0.5-ga` 复核：默认值、flag 状态、类名与路径；27 的变化只留在「版本变化」段落 |
+| 源码行号清理 | 上述 JVM 页还有 `file:line` 引证 | 按 AGENTS 规则改成原文片段摘录（不写行号），边回核边清 |
+| 8 / 11 / 17 / 21 源码基线 | 本机只有已装 JDK 8 / 11 / 17 / 21 的发行版（11 / 17 / 21 带 `src.zip`，仅标准库源码）；HotSpot 源码未落盘，这四条 LTS 的结论目前只引用 JEP 与 release notes | 按各自最新 GA tag 检出本地源码树（`jdk8u` / `jdk11u` / `jdk17u` / `jdk21u`），路径与取证口径同 Source Baseline |
+| LTS 差异表 | 目前只有本页这张总线表与 New / Upgrade 的零散条目 | 各分册（Basic / Collection / Concurrency / IO / JVM / GC）补「LTS 差异」小节：默认值变化、被移除 API、JEP 号；归属分册展开，枢纽页只链接 |
 
-**JEP（Java Enhancement Proposal）** 即 Java 改进提案：社区在某方面需要较大代码变更，或某项工作的目标、进展、结果值得广泛讨论时，可起草正式 JEP 提交 OpenJDK 社区。每个 JEP 有唯一编号，方便讨论时代指某个提案。JEP 之于 Java 如同 PEP 之于 Python、RFC 之于 Rust。较大的 Java / JVM 特性实现前通常都有 JEP；处于「草案」和「候选」状态的 JEP **不能保证最终进入 JDK 发行版**。
+顺序建议：先做 27 → 25 回核（决定现有内容是否可信），再按 8 → 11 → 17 → 21 补差异 —— 8 和 11 是存量系统升级的主要起点。
 
-**JSR（Java Specification Request）** 常与 JEP 一起出现：想开发实验性特性（探索新奇点子、实现原型、增强当前特性）时可先提 JEP，其中少数随技术成熟会被 JSR 进一步规范化，形成新的语言规范或修改当前语言规范。
+## Source Baseline
 
-## Build
+本子树所有源码引证以 **OpenJDK `jdk25u` 仓库的 `jdk-25.0.5-ga` tag** 为准。它是完整源码树（`src/` + `make/` + `test/` 都在），本机检出在 `~/IdeaProjects/jdk25u/`，可直接 grep 与断点；路径口径与默认值的取证方式如下：
 
-参考 https://github.com/Robinpig/jdk
+| 路径（相对源码根） | 放什么 | 示例 |
+| :-- | :-- | :-- |
+| `make/conf/version-numbers.conf` | 版本与 class major 的唯一事实源 | `DEFAULT_VERSION_FEATURE=25`、`DEFAULT_VERSION_CLASSFILE_MAJOR=69`、`DEFAULT_VERSION_DATE=2026-10-20` |
+| `src/java.base/share/classes/` | 标准库主体（`java.lang` / `java.util` / `java.io` / `java.nio` / `java.net` / `java.time` / `java.util.concurrent` …） | `java/lang/String.java`、`java/util/HashMap.java` |
+| `src/hotspot/share/` | JVM 跨平台源码（runtime、gc、compiler、classfile、oops、services …） | `runtime/os.cpp`、`gc/shared/gcConfig.cpp`、`compiler/compiler_globals.hpp` |
+| `src/hotspot/os/`、`os_cpu/`、`cpu/` | 平台相关部分（Linux / BSD / Windows；x86 / aarch64 / riscv / s390 …） | `os/linux/globals_linux.hpp`、`os_cpu/linux_x86/globals_linux_x86.hpp` |
+| `src/<module>/share/classes/` | 其余 JDK 模块 | `java.net.http`、`jdk.jfr`、`jdk.attach`、`jdk.incubator.vector` |
 
-## Security
+- 正文里的 HotSpot 路径相对 `src/hotspot/` 写（如 `gc/shared/gcConfig.cpp`），类库路径相对 `src/<module>/share/classes/` 写（如 `java/util/HashMap.java`）；**不写行号**，讲机制就贴该处原文片段，非连续代码不拼成一段
+- 默认值优先取 `runtime/globals.hpp`、`gc/shared/gc_globals.hpp`、`os_cpu/*/globals_*.hpp` 里的字段定义与 ergonomics 代码，不沿用旧资料或二手文章的数字
+- 换基线时先换 tag 与版本号，再按上节「Known Drift and Follow-up」逐条回核，不要批量替换正文
+- 8 / 11 / 17 / 21 的源码树尚未落盘；补齐之前这些版本的口径只引用 JEP 与 release notes，并显式标注「未按本地源码核对」
 
-SecurityManager 自 JDK 17 起被弃用（[JEP 411](https://openjdk.org/jeps/411)），并在 JDK 24 被永久禁用（[JEP 486](https://openjdk.org/jeps/486)）——`-Djava.security.manager` 在新版本已不再提供保护，反而会在启动时报错。现代 Java 应用的安全边界应依赖：模块强封装（[module](/docs/CS/Java/JDK/Basic/module.md) 的 `opens` / `--add-opens`）、对外部来源（反序列化、JNI、native access）的显式校验，以及 `--enable-native-access` 等细粒度开关。
+## Quick Start
 
-相关命令行工具：`keytool`（密钥与证书库管理）、`jarsigner`（JAR 签名）。
+JDK 发行包解压即用，没有服务端配置；日常最短的一条链路是「编译 → 运行 → 诊断」：
 
-- [JEP 332: Transport Layer Security (TLS) 1.3](https://openjdk.org/jeps/332)
-- JDK 27 起 TLS 1.3 支持后量子混合密钥交换，见 [JEP 527: Post-Quantum Hybrid Key Exchange for TLS 1.3](https://openjdk.org/jeps/527)。
+```shell
+javac -d out src/Hello.java          # 编译：生成 out/Hello.class（major 69）
+java -cp out Hello                   # 运行：启动 HotSpot，Bootstrap ← Platform ← System 装载
+java src/Hello.java                  # 11+：单文件源码直接运行（JEP 330）；22+ 支持多文件（JEP 458）
+jshell                               # 9+：交互式 REPL（JEP 222）
 
-### Zip Bomb Attack
+java --list-modules                  # 列出运行时镜像内的模块
+jlink --add-modules java.base --output runtime-min   # 裁一个只含 java.base 的运行时
+jpackage --name app --input lib --main-jar app.jar   # 打原生安装包（16+ 产品特性）
 
-The central idea of zip bomb attacks is to exploit the characteristics of the zip compressor and its techniques to create small and easy-to-transport zip files. However, these files require many computational resources (time, processing, memory, or disk) to uncompress.
+jdeps --jdk-internals app.jar        # 列出对 JDK 内部 API 的依赖（17+ 迁移必查）
+jdeprscan --release 25 app.jar       # 扫 deprecated-for-removal 的 API
+jcmd <pid> VM.flags -all             # 看该进程实际生效的全部 VM 选项与来源
+```
 
-The most common objective of a zip bomb is rapidly consuming the available computer memory in a relatively CPU-intensive process. In such a way, the attacker expects that the computer victim of a zip bomb crashes at some point.
+几个容易混淆的入口：`java` 启动器自己会做「取参 → 预置环境 → 加载 `libjvm` → 解析参数与路径 → 创建 VM 并调 `main`」（细节见 [JVM](/docs/CS/Java/JDK/JVM/JVM.md) 的启动链路）；`javac` 是 Java 写的编译器（`jdk.compiler` 模块），不是 JVM 的一部分；`jar` 只是 zip 打包，运行时靠的是 classpath / module path，不是 jar 本身。
 
-However, attackers may design zip bombs to exploit other characteristics of software installed on the victim’s computer. For example, some zip bombs aim to crash file systems without consuming all the computer’s memory.
+## Architecture
 
-## Performance
+JDK 由三块组成：**工具链**、**模块化类库**、**JVM**。工具链与类库帮助「把 Java 源码变成 class 文件」，JVM 负责「把 class 文件跑起来」。图中所有默认值与阈值都来自 `jdk-25.0.5-ga`：
 
-The truth is that performance analysis is a weird blend of hard empiricism and squishy human psychology.
-What matters is, at one and the same time, the absolute numbers of observable metrics and how the end users and stakeholders feel about them.
+<div style="text-align: center;">
 
-- No magic “go faster” switches for the JVM
-- No “tips and tricks” to make Java run faster
-- No secret algorithms that have been hidden from you
+![JDK 25 全景：工具链、模块化类库与 HotSpot 四段](./img/jdk-overview-sketch.svg)
 
-### Performance Metrics
+</div>
 
-One common basic set of performance metrics is:
+<p style="text-align: center;">
+图 2. JDK 25 全景：工具链、模块化类库与 HotSpot 四段：上排是组成，中排是 .java 到 JVM 的路径，下排是横向设施与 native / OS。
+</p>
 
-- Throughput
-- Latency
-- Capacity
-- Utilization
-- Efficiency
-- Scalability
-- Degradation
+### Three Parts
 
-#### Capacity
+| 部分 | 典型内容 | 归属分册 |
+| :-- | :-- | :-- |
+| 工具链 | javac、jar、jlink、jpackage、jshell、javadoc、jdb、jcmd、jfr、jhsdb、jdeprscan、jdeps、keytool、jarsigner | [Basic](/docs/CS/Java/JDK/Basic/Basic.md)（Tools）、本页 Quick Start |
+| 类库 | `java.base`（根模块，含 `java.lang` / `java.util` / `java.io` / `java.nio` / `java.net` / `java.time` / `java.util.concurrent` …）、`java.net.http`、`java.sql`、`java.xml`、`java.desktop` 等标准模块 + `jdk.compiler` / `jdk.jfr` / `jdk.attach` / `jdk.jlink` / `jdk.incubator.vector` 等实现模块 | [Collection](/docs/CS/Java/JDK/Collection/Collection.md)、[Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)、[IO](/docs/CS/Java/JDK/IO/IO.md) |
+| JVM（HotSpot） | 类加载、运行时数据区、解释器与 C1/C2 分层编译、GC、Serviceability（JFR / JVMTI / dcmd）、JNI / FFM 边界 | [JVM](/docs/CS/Java/JDK/JVM/JVM.md)、[GC](/docs/CS/Java/JDK/JVM/GC/GC.md) |
 
-Capacity is usually quoted as the processing available at a given value of latency or throughput.
+### Modules
 
-#### Efficiency
+JDK 25 的 `src/` 下有 **70 个模块目录**（另有 `hotspot` 与 `demo` 不计入）。它们不是扁平的：
 
-Dividing the throughput of a system by the utilized resources gives a measure of the overall efficiency of the system.
-It is also possible, when one is dealing with larger systems, to use a form of cost accounting to measure efficiency.
+- **`java.base` 是唯一的根**：其余所有模块都依赖它；没有 `java.base` 就没有 `Object`、`String`、`Class`，连模块系统本身也无法描述
+- **`java.se` 是标准库聚合模块**：它只把一组 SE 模块 `requires transitive` 起来，本身不含类
+- **`jdk.*` 两类**：一类是工具与实现（`jdk.compiler`、`jdk.jartool`、`jdk.jlink`、`jdk.jfr`、`jdk.attach`…），一类是内部实现（`jdk.internal.*`，17 起强封装，外部不能直接访问），还有孵化模块（`jdk.incubator.vector`）
+- 运行时镜像由这些模块拼成：`jlink` 只保留下游 `requires` 的闭包，所以「最小运行时」的代价就是丢掉标准库的一部分模块
 
-#### Scalability
+### Layer Ladder
 
-The holy grail of system scalability is to have throughput change exactly in step with resources.
+从读者视角，整个子树是四层，自上而下逐层变慢但更接近硬件：
 
-#### Degradation
+1. **源码与语言**（`Basic`）：类型系统、对象模型、泛型擦除、Lambda、注解、反射、模块
+2. **class 文件**：字节码 + 常量池 + 属性表（`ClassFile`）；major 版本 = feature + 44
+3. **JVM 运行时**（`JVM` / `GC`）：类加载 → 运行时数据区 → 执行引擎 → GC
+4. **native / OS**：`java` 进程最终是 `pthread` + `mmap` + 系统调用；JNI（旧）与 FFM API（Panama，22 终版）是仅有的两道门
 
-If we increase the load on a system, either by increasing the number of requests (or clients) or by increasing the speed requests arrive at, then we may see a change in the observed latency and/or throughput.
-If the system is underutilized, then there should be some slack before observables change, but if resources are fully utilized then we would expect to see throughput stop increasing, or latency increase.
-These changes are usually called the degradation of the system under additional load.
+## Execution Pipeline
 
-In rare cases, additional load can cause counterintuitive results.
-For example, if the change in load causes some part of the system to switch to a more resource-intensive but higher-performance mode(such as JIT),
-then the overall effect can be to reduce latency, even though more requests are being received.
+一份源码到进程退出要走五段，每一段对应一个子树的落点：
 
-`performance elbow`
+1. **编译**：`javac` 解析、属性检查、符号解析、生成 class 文件；`--release 25` 决定目标 major，不是用哪个 JDK 编译就生成哪个版本
+2. **装载与链接**：Bootstrap（`lib/modules`，含 `java.base`）← Platform ← System 三层类加载器委派；链接含校验、准备、解析；JDK 17 起强封装默认打开，反射访问 `jdk.internal.*` 会抛 `InaccessibleObjectException`
+3. **初始化**：执行 `<clinit>`，与父类、接口有严格的初始化顺序（`Basic` 的对象模型）
+4. **执行**：解释器 → C1（Tier 3 编译阈值默认 `Tier3InvocationThreshold=200`）→ C2（Tier 4 默认 `Tier4InvocationThreshold=5000`）；分层编译默认开启，推测失败时去优化回退解释
+5. **内存回收与退出**：堆 / 元空间 / 线程栈 / 直接内存分别受不同参数约束，GC 按收集器策略触发；进程退出走 shutdown hooks，异常崩溃路径与 `halt` 见 `JVM` 的 destroy 篇
 
 ## Tuning
 
-Java 的编译和启动时长都较长，开发和部署效率低。
+调 JVM 先分清「堆内 / 堆外 / 栈 / 元空间」四笔账，再谈收集器；大多数「慢」是与负载不匹配，而不是缺少魔法开关（`Performance` 一节的常识仍然成立：没有普适的 go faster 开关，只有用测量换来的取舍）。
 
-Maven 改造：大多数编译慢的情况都发生在生成依赖树阶段，依赖多而复杂就更易去仓库下载依赖。
+- **堆**：`-Xms` / `-Xmx` 显式定上下界；默认上限是物理内存（容器内是 cgroup 限额）的 25%，初始堆只有 1.5625%。生产一般把 `-Xms` 与 `-Xmx` 设成相等，避免扩容抖动
+- **GC**：25 上 server-class 机器默认 G1；超大堆低暂停优先评估分代 ZGC（JDK 23 起为默认模式），低延迟但中等堆可看 Shenandoah（25 起分代模式转正），吞吐优先才考虑 Parallel，仅调试用 Epsilon；选型见 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)
+- **元空间**：`MaxMetaspaceSize` 默认无上限，`MetaspaceSize`（首次触发 GC 的高水位）默认 21 MB（64 位）；类加载器泄漏时 Heap 正常而 Metaspace 一路涨
+- **线程与栈**：64 位平台 `ThreadStackSize` 默认 1024 KB；高并发 I/O 场景优先虚拟线程（21+，见 [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)），而不是把线程池开大
+- **启动**：CDS 默认开启，配合 AppCDS（`-XX:SharedArchiveFile`）可省类加载时间；AOT 类加载与链接（24+）和后续 Leyden 见 `JVM` 的 Startup_Acceleration 篇
+- **编译**：分层编译默认开；短命批处理可用 `-XX:TieredStopAtLevel=1` 缩短启动，长服务不建议关 C2；CodeCache 打满会退化解译，用 `-Xlog:compilation` 与 `-XX:+PrintCompilation` 看
+- **容器**：Linux 上 `UseContainerSupport` 默认 true，CPU 与内存按 cgroup 限额计算；不要在容器里再写死宿主机大小的 `-Xmx`
+- **测量**：先用 JFR / async-profiler 定位再改参数；不要靠拍脑袋抄别人的启动脚本
 
-- 优化依赖分析算法，边生成依赖树边进行版本仲裁
-- 增量缓存依赖树，修改 pom 文件的情况远小于修改自己代码的情况
-- 将 Maven 程序编译成机器码运行
+## Troubleshooting
 
-升级的动因与顾虑见 [Upgrade](/docs/CS/Java/JDK/Upgrade.md)：动因多为性能提升（如 JVM / GC）与框架支持（如 Spring）；顾虑主要来自依赖（如 XML 相关）。另需注意 JDWP 的 host 从 `0.0.0.0` 收紧为 `localhost` 后不再支持远程调试。
+排查顺序是「先分层、再抓现场」，不是先调大参数：
 
-## Summary
+| 症状 | 更可能的一层 | 第一步 |
+| :-- | :-- | :-- |
+| `OutOfMemoryError: Java heap space` | 堆 | `-Xlog:gc*` 看增长形态；`jcmd <pid> GC.heap_info`；必要时 dump 堆分析持有链 |
+| `OutOfMemoryError: Metaspace` | 元空间 / 类加载器泄漏 | `jcmd <pid> VM.metaspace`、`VM.classloader_stats`；查动态生成类与 ClassLoader 引用 |
+| `OutOfMemoryError: Direct buffer memory` | 堆外内存 | 查 `-XX:MaxDirectMemorySize` 与 NIO 直接缓冲；`-XX:NativeMemoryTracking=summary` |
+| `unable to create native thread` | 线程 / 栈 / 进程上限 | `ulimit -u`、线程数、`-Xss`；容器 PID 限额 |
+| `UnsupportedClassVersionError` | class 文件版本 | `javap -v` 看 major，对照 Version Baseline 的 LTS 表 |
+| `InaccessibleObjectException` | 强封装（17+） | 确认要访问的包，启动参数逐包 `--add-opens` / `--add-exports`，或升级依赖 |
+| `NoSuchMethodError` / `NoClassDefFoundError` | 依赖冲突 / module path | `jdeps`、依赖树、`--describe-module`；排查同名类多版本 |
+| CPU 高但吞吐低 | 编译线程 / GC / 自旋 | `top -H` + `jstack`；`-XX:+PrintCompilation`；`-Xlog:gc*` |
+| 停顿时间长 | GC 或 safepoint | `-Xlog:gc*:file=gc.log:time,uptime,level,tags`；看 Young / Mixed / Full 与 safepoint 原因 |
+| 启动慢 | 类加载 / JIT | `-Xlog:class+load`、CDS、`-XX:TieredStopAtLevel=1` 对比 |
 
-Java 相对于其它现代语言主要的优势还是生态庞大。和其它语言相比的缺点：
+常用观测入口：`jcmd`（dcmd 与 JFR 的统一入口）、`jstack` / `jmap` / `jstat`（经典三件套）、JFR（事件式剖析）、NMT（native 内存账本）、`jhsdb`（挂起或 core 的 HotSpot 结构检视）。Serviceability 的机制见 [JVM](/docs/CS/Java/JDK/JVM/JVM.md) 的 Serviceability 篇。
 
-- 启动耗时较长，需加载大量类
-- 占用内存大，JVM 固定占用内存
-- 面向对象过于严格，编写简单程序较麻烦，不像 Go 可以返回多个响应
-- 语法繁琐，相较 Python
+## Common Pitfalls
+
+- **把「默认 GC 是 G1」当铁律**：25 及以前只在 server-class 机器上成立；1 CPU 或内存不足 1792 MB 的容器 / 小机回落 Serial，27 才堵上这条路
+- **把某条 LTS 的行为默认为所有版本**：`--illegal-access` 在 17 已被移除、CMS 在 14 已删除、32 位 x86 在 25 已移除 —— 正文未标版本的「默认」只属于 25
+- **把 27 的前瞻表述抄进默认值**：紧凑对象头默认开启、G1 全环境默认都是 27 的事；在 25 上照写会得到相反的结论
+- **用 `-Xmx` 解决一切 OOM**：先分清堆 / 元空间 / 直接内存 / 线程栈 / native；堆外与元空间涨时调 `-Xmx` 无济于事
+- **以为 `System.gc()` 一定能回收、`finalize` 还会被调用**：`System.gc()` 只是建议；`finalize` 已弃用，新代码用 `Cleaner` / `Arena`
+- **依赖 `sun.*` / `jdk.internal.*` 反射**：17 起默认强封装，旧库要么升级要么逐包 `--add-opens`，不能指望 `--illegal-access=permit`
+- **在容器里不设堆、或按宿主机内存设 `-Xmx`**：25 默认感知 cgroup，写死反而容易 OOMKill
+- **把失败当异常忽略**：`NoClassDefFoundError` 往往是初始化失败的二次异常，要向上看最初的 `ExceptionInInitializerError`
+
+## Version Changes
+
+跨 LTS 升级时，真正会「静默改变行为」或直接编译失败的变化集中在下面这几组（逐版本特性见 [New](/docs/CS/Java/JDK/New.md)，迁移步骤见 [Upgrade](/docs/CS/Java/JDK/Upgrade.md)）：
+
+| 跳变 | 升级前必查 | 关键 JEP / 版本 |
+| :-- | :-- | :-- |
+| **8 → 11** | 移除 Java EE / CORBA 模块（`java.xml.bind`、`javax.annotation` 等）；模块路径与 `--add-modules`；G1 成为默认 GC | [JEP 320](https://openjdk.org/jeps/320)、[JEP 248](https://openjdk.org/jeps/248)（9）、[JEP 261](https://openjdk.org/jeps/261) |
+| **11 → 17** | `--illegal-access` 被移除（强封装默认）；CMS / Nashorn 已删除；`SecurityManager` 弃用；Records / Sealed 可用于新代码 | [JEP 403](https://openjdk.org/jeps/403)、[JEP 363](https://openjdk.org/jeps/363)、[JEP 372](https://openjdk.org/jeps/372)、[JEP 411](https://openjdk.org/jeps/411) |
+| **17 → 21** | 虚拟线程可选启用；动态加载 Agent 会告警；分代 ZGC 成为默认模式（23 起） | [JEP 444](https://openjdk.org/jeps/444)、[JEP 451](https://openjdk.org/jeps/451)、[JEP 474](https://openjdk.org/jeps/474)（23） |
+| **21 → 25** | 32 位 x86 端口移除；`SecurityManager` 永久禁用（24）；`Unsafe` 内存访问方法告警 / 弃用；紧凑对象头可显式开启 | [JEP 503](https://openjdk.org/jeps/503)、[JEP 486](https://openjdk.org/jeps/486)、[JEP 471](https://openjdk.org/jeps/471)、[JEP 498](https://openjdk.org/jeps/498) |
+| **25 → 27（前瞻）** | G1 全环境默认；紧凑对象头默认开启 | [JEP 523](https://openjdk.org/jeps/523)、[JEP 534](https://openjdk.org/jeps/534) |
+
+## Security
+
+`SecurityManager` 自 JDK 17 弃用（[JEP 411](https://openjdk.org/jeps/411)），JDK 24 永久禁用（[JEP 486](https://openjdk.org/jeps/486)）——`-Djava.security.manager` 在新版本不再提供保护，反而会在启动时报错。现代 Java 应用的安全边界应依赖：
+
+- 模块强封装（[Basic](/docs/CS/Java/JDK/Basic/Basic.md) 的 module 篇）与 `--add-opens` / `--add-exports` 的最小授权
+- 对外部来源（反序列化、JNI、native access）的显式校验；24+ 对 JNI 使用有受限告警（[JEP 472](https://openjdk.org/jeps/472)），可用 `--enable-native-access` 逐模块放行
+- 加密与协议：TLS 1.3 自 JDK 11 提供（[JEP 332](https://openjdk.org/jeps/332)）；JDK 25 交付 PEM 编码与 KDF API（JEP 470 / 510），JDK 27 起 TLS 1.3 支持后量子混合密钥交换（[JEP 527](https://openjdk.org/jeps/527)）
+- 相关命令行工具：`keytool`（密钥与证书库管理）、`jarsigner`（JAR 签名）、`jdeps`（查内部 API 耦合）
+
+### Zip Bomb Attack
+
+The central idea of zip bomb attacks is to exploit the characteristics of the zip compressor and its techniques to create small and easy-to-transport zip files. However, these files require many computational resources (time, memory, or disk) to uncompress. The most common objective is to rapidly consume available memory or CPU; an application that accepts untrusted archives should cap decompressed size, entry count and ratio, or validate upstream.
+
+## Ecosystem
+
+### Distributions
+
+除 Oracle JDK / OpenJDK 官方构建外，国内外厂商与组织维护着各自的 JDK 分支：
+
+- [毕昇 JDK](https://www.openeuler.org/zh/other/projects/bishengjdk/)（openEuler，ARM 优化）、阿里巴巴 Dragonwell（支持 JWarmup，灰度预热后可把编译结果带到生产）、腾讯 Kona 8（把高版本 JFR / CDS 移植到 8）、龙芯 JDK（带 JIT 的 MIPS 支持）
+- 以及 Amazon Corretto、Azul Zulu、BellSoft Liberica、Eclipse Temurin、Microsoft Build of OpenJDK、Red Hat build of OpenJDK、GraalVM 等；各家的支持期与默认收集器可能和 Oracle 不同，选型时看发行方自己的支持矩阵
+
+自建 / 学习构建见 [Robinpig/jdk](https://github.com/Robinpig/jdk)（分支 jdk8 / jdk11 / jdk17 / jdk21 / main）；标准构建入口是 `bash configure` 后 `make images`（见 Source Reading and Debugging）。
+
+### OpenJDK Projects and JEP
+
+OpenJDK 下辖多个子项目，多是为某一较大特性立项，关注它们可以了解 Java 社区的最新动向：
+
+1. **Amber**：面向生产力提升的语言特性孵化，产出模式匹配、switch 表达式、文本块、局部变量类型推导
+2. **Coin**：决定进入 JDK 7 的小改动（钻石类型推导、try-with-resources）
+3. **Graal**：基于 JVMCI 的编译器与 GraalVM，目标是一套 VM 运行多语言
+4. **Jigsaw**：孵化了 Java 9 的模块系统
+5. **Kulla**：交互式 REPL 工具，即 JEP 222 的 JShell
+6. **Loom**：虚拟线程、Continuation 与轻量级并发，见 [Loom](/docs/CS/Java/JDK/Loom.md)
+7. **Panama**：JVM 与机器代码的桥（FFM API、Vector API、新 JNI）
+8. **Shenandoah**：低暂停收集器，在并发标记上增加了并发压缩
+9. **Sumatra**：让 Java 利用 GPU / APU 等异构算力
+10. **Tsan**：Thread Sanitizer 检查，发现 Java 与 JNI 代码的数据竞争
+11. **Valhalla**：值类型、嵌套访问控制与基本类型泛型，见 [Valhalla](/docs/CS/Java/JDK/Valhalla.md)
+12. **ZGC**：低延迟、暂停时间不随堆扩大而增长的分代收集器（着色指针、读屏障、Region、NUMA）
+13. **Lilliput**：缩小对象头（已产出 JEP 450 / 519 / 534 系列）
+
+**JEP（Java Enhancement Proposal）** 是 Java 改进提案：社区需要较大代码变更或值得广泛讨论的工作时起草正式 JEP。JEP 之于 Java 如同 PEP 之于 Python、RFC 之于 Rust；处于草案与候选状态的 JEP 不能保证最终进入发行版。**JSR（Java Specification Request）** 常与 JEP 一起出现：少数成熟的 JEP 会由 JSR 进一步规范化，形成或修改语言规范。
+
+### Sibling Java Notes
+
+同级 `CS/Java/` 目录还有：连接池 [ConnectionPool](/docs/CS/Java/ConnectionPool/ConnectionPool.md)（HiKariCP、Druid、DBCP）、工具 [Tools](/docs/CS/Java/Tools/Tools.md)（Arthas、JFR、Lombok）、序列化与缓存（Jackson、Gson、Codec、JCache、Ehcache、Guava_Cache）、并发框架 Disruptor、HTTP 客户端 Retrofit、AOP AspectJ、测试 JUnit、日志 Log4j、运行时 Quarkus、以及语言层 OOP。它们与 JDK 的关系是「构建在标准库之上」，JDK 本身的内部机制只看本子树。
+
+## Source Reading and Debugging
+
+### Build from Source
+
+```shell
+bash configure --with-conf-name=jdk25    # 依赖按 distro 安装文档补齐（autoconf / gcc 等）
+make images                              # 产出 build/jdk25/images/jdk
+make CONF=jdk25 images                   # 指定 conf 名称构建
+```
+
+构建产物在 `build/<conf>/images/jdk`；调试 `libjvm` 用 `--with-debug-level=slowdebug` 重新配置。源码树里 grep 是最有效的入口：先定位文件（`git grep` / `rg`），再断点。
+
+### Inspect and Debug
+
+- `-XX:+PrintFlagsFinal -version | grep -i <flag>`：看默认值与最终值；`jcmd <pid> VM.flags -all` 看运行中进程
+- `-Xlog:gc*:file=gc.log:time,uptime,level,tags`：统一日志（9+）；`-Xlog:class+load=info` 看类加载，`-Xlog:compilation` 看编译
+- `-XX:+PrintCompilation`：C1/C2 编译事件与去优化；`-XX:NativeMemoryTracking=summary` + `jcmd <pid> VM.native_memory summary` 看 native 账本
+- `jcmd <pid> help`：列出该版本可用的诊断命令；`jcmd <pid> VM.metaspace` / `VM.classloader_stats` / `GC.heap_info` 是排查元空间与堆的常用入口（命令名前缀以 `jcmd help` 的实际输出为准）
+- `jhsdb`：附加到进程或 core 文件检视 HotSpot 结构；JFR 录制用 `jcmd <pid> JFR.start duration=60s filename=rec.jfr`
+- 本地复现优先用 `jshell` 或单文件源码启动（`java Test.java`），不必起构建工具
+
+## How to Read This Subtree
+
+这棵树回答两个问题：**Java 代码在语言层是什么形状**，以及**它在 HotSpot 里怎么被执行、分配和回收**。按因果顺序而不是重要性排列：
+
+先读 [Basic](/docs/CS/Java/JDK/Basic/Basic.md)（对象与类型模型、语言语义、反射 / `Unsafe` / JNI 的边界），它决定了一切上层行为的语义；接着是 [Collection](/docs/CS/Java/JDK/Collection/Collection.md)（集合的遍历与四类实现，接口契约如何约束实现）与 [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)（JMM、锁与同步器、线程池、Loom 虚拟线程），两者共同回答「日常代码怎么写」；再往下一层是 [IO](/docs/CS/Java/JDK/IO/IO.md)（BIO / NIO / AIO、Selector 与 epoll / io_uring、Direct Buffer），把 Java 与操作系统接起来；最后是 [JVM](/docs/CS/Java/JDK/JVM/JVM.md)（类加载、运行时数据区、解释器与 C1/C2、JIT、去优化、CodeCache、启动与销毁、Serviceability）与 [GC](/docs/CS/Java/JDK/JVM/GC/GC.md)（收集器全景、写屏障与三色标记、G1 / ZGC / Shenandoah 等分页）。
+
+请求之外还有几条横切主题：版本演进读 [New](/docs/CS/Java/JDK/New.md)（逐版本 JEP），升级迁移读 [Upgrade](/docs/CS/Java/JDK/Upgrade.md)，孵化中的大方向读 [Loom](/docs/CS/Java/JDK/Loom.md) 与 [Valhalla](/docs/CS/Java/JDK/Valhalla.md)；运行时增强链路是 ASM → [Agent](/docs/CS/Java/JDK/Agent.md) → Instrumentation（示例见 `Extension/AgentDemoExample.md`）；Web 规范与 Servlet 容器接口在 [Servlet](/docs/CS/Java/JDK/Servlet.md)（实现见 `Framework/Tomcat`、`Jetty`、`Undertow` 子树）；Java 生态里的定时任务总览在 `sche.md`。生态库（连接池、JSON、日志、测试、Quarkus 等）留在同级 `CS/Java/` 目录，不归本子树。
+
+带着具体目的进来时，不必按因果顺序读，直接走这张表：
+
+| 目的 | 起点 |
+| :-- | :-- |
+| 第一次编译运行、搞清 JDK 有什么 | Quick Start → [JVM](/docs/CS/Java/JDK/JVM/JVM.md) → [Basic](/docs/CS/Java/JDK/Basic/Basic.md) |
+| 线上 OOM / CPU 高 / 停顿长 | Troubleshooting → [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) → Tuning |
+| 面试或源码深挖 | [JVM](/docs/CS/Java/JDK/JVM/JVM.md) → [GC](/docs/CS/Java/JDK/JVM/GC/GC.md) → [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md) |
+| 准备升级 LTS（8/11/17/21/25） | Version Baseline → [Upgrade](/docs/CS/Java/JDK/Upgrade.md) → [New](/docs/CS/Java/JDK/New.md) |
+| 写/用 Agent、字节码增强 | [Agent](/docs/CS/Java/JDK/Agent.md) → `ASM` → [Basic](/docs/CS/Java/JDK/Basic/Basic.md) |
+| 学 IO 模型与 Linux 机制对应 | [IO](/docs/CS/Java/JDK/IO/IO.md) → [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md) |
+| 读源码、断点调试 HotSpot | Source Reading and Debugging → [JVM](/docs/CS/Java/JDK/JVM/JVM.md) |
 
 ## Links
 
-- [OOP](/docs/CS/Java/OOP.md)
-- [编程语言横向对比](/docs/CS/Languages.md)
+- [JVM](/docs/CS/Java/JDK/JVM/JVM.md)
+- [Concurrency](/docs/CS/Java/JDK/Concurrency/Concurrency.md)
+- [IO](/docs/CS/Java/JDK/IO/IO.md)
+- [New](/docs/CS/Java/JDK/New.md)
+- [Upgrade](/docs/CS/Java/JDK/Upgrade.md)
+- [Java 语言入口](/docs/CS/Java/Java.md)
 
 ## References
 
-1. [The Java Language Environment: Contents A White Paper](https://www.oracle.com/java/technologies/language-environment.html)
-2. [Java Performance Tuning](http://www.javaperformancetuning.com/)
-3. [The Java Tutorial](https://docs.oracle.com/javase/tutorial/)
-4. [Oracle Java SE Support Roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)
+1. [OpenJDK JDK 25 Project](https://openjdk.org/projects/jdk/25/)
+2. [Java SE 25 API Specification](https://docs.oracle.com/en/java/javase/25/docs/api/)
+3. [The Java Language Specification, Java SE 25 Edition](https://docs.oracle.com/javase/specs/jls/se25/html/)
+4. [The Java Virtual Machine Specification, Java SE 25 Edition](https://docs.oracle.com/javase/specs/jvms/se25/html/)
+5. [OpenJDK jdk25u: jdk-25.0.5-ga](https://github.com/openjdk/jdk25u/tree/jdk-25.0.5-ga)
+6. [OpenJDK JEP Index](https://openjdk.org/jeps/0)
+7. [Oracle Java SE Support Roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)
+8. [Java Version Almanac](https://javaalmanac.io/jdk/)
+9. [The Java Language Environment: Contents A White Paper](https://www.oracle.com/java/technologies/language-environment.html)
+10. [The Java Tutorial](https://docs.oracle.com/javase/tutorial/)

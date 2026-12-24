@@ -10,7 +10,7 @@ Undertow 的定位是**HTTP 语义库**，不是 NIO 框架。它自己只负责
 - **Tomcat NioEndpoint / Jetty** 各自实现一套 acceptor + selector + 线程池的装配，网络层是容器私有财产。
 - **Undertow** 把网络层抽成一个可与业务分离的独立库（XNIO），扩展点是 `Conduit` 包装链而不是 pipeline；因此同一份 Undertow 可以跑在 `xnio-nio`（阻塞 selector）或 `xnio-aio`（`AioSocketChannel`）之上，只要换一个 provider。
 
-理解 Undertow 的性能特征、线程风险与配置面，必须先理解 XNIO 的三件事：**worker/IO 线程模型**、**`OptionMap` 配置面**、**conduit 链**。本文全部以 Undertow 2.4.4.Final + XNIO 3.8.16.Final + jboss-threads 3.7.0.Final 源码为准，结论后标注 `相对 /tmp/src/tree/ 路径:行号`。
+理解 Undertow 的性能特征、线程风险与配置面，必须先理解 XNIO 的三件事：**worker/IO 线程模型**、**`OptionMap` 配置面**、**conduit 链**。本文全部以 Undertow 2.4.4.Final + XNIO 3.8.16.Final + jboss-threads 3.9.2（core 2.4.4 的 parent POM 固定版本）源码为准，结论后标注 `相对 /tmp/src/tree/ 路径:行号`。
 
 ## What XNIO is
 
@@ -196,7 +196,7 @@ taskPool = new EnhancedQueueExecutorTaskPool(new EnhancedQueueExecutor.Builder()
 
 ⚠️ 两个易错事实：
 
-- **jboss-threads 3.7.0 里没有 `FixedSizeThreadPool`、也没有 `BoundedQueueThreadPoolFactory`**——那是 2.x 的旧类名，照旧文章引用会找不到类（`org/jboss/threads/` 目录下只有 `EnhancedQueueExecutor`、`EnhancedViewExecutor`、`ViewExecutor`、`ManagedThreadPoolExecutor` 等）。
+- **jboss-threads 3.9.2 里没有 `FixedSizeThreadPool`、也没有 `BoundedQueueThreadPoolFactory`**——那是 2.x 的旧类名，照旧文章引用会找不到类（`org/jboss/threads/` 目录下只有 `EnhancedQueueExecutor`、`EnhancedViewExecutor`、`ViewExecutor`、`ManagedThreadPoolExecutor` 等）。
 - **Undertow 自身对 `org.jboss.threads` 的 import 为零**（`grep -rn "import org.jboss.threads" io/undertow/` 无命中）：Undertow 不直接建任何线程池，线程池是 XNIO 的内部实现细节。想换池，只能换 `XnioWorker`，不能配置 Undertow。
 
 ## Conduit chain as the extension point

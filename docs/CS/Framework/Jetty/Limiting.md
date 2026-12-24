@@ -1,6 +1,6 @@
 ## Introduction
 
-Jetty 12.1 的资源保护不是单点开关，而是一张**分层清单**：请求从内核 accept 队列到业务 Handler 之间要穿过四个层次，每层有独立的开关，关掉某一层不等于其他层不存在。本文按层梳理 12.1.14 源码中的每一个保护类，全部结论带源码路径与行号。
+Jetty 12.1 的资源保护不是单点开关，而是一张**分层清单**：请求从内核 accept 队列到业务 Handler 之间要穿过四个层次，每层有独立的开关，关掉某一层不等于其他层不存在。本文按层梳理 12.1.16 源码中的每一个保护类，全部结论带源码路径与行号。
 
 | 阶段 | 工具 | 保护对象 | 所在模块 |
 | :--- | :--- | :--- | :--- |
@@ -22,11 +22,11 @@ accept 层的三个类共享同一个回调契约：`SelectorManager.AcceptListe
 限制**新建连接的速率**（每单位时间 accept 多少个），实现为一个周期任务加监听器：
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/AcceptRateLimit.java:59
+// jetty-server-12.1.16/org/eclipse/jetty/server/AcceptRateLimit.java:59
 public class AcceptRateLimit extends AbstractLifeCycle implements SelectorManager.AcceptListener, Runnable
 ```
 
-构造时传入速率、周期与作用范围（jetty-server-12.1.14/org/eclipse/jetty/server/AcceptRateLimit.java:71-78）：
+构造时传入速率、周期与作用范围（jetty-server-12.1.16/org/eclipse/jetty/server/AcceptRateLimit.java:71-78）：
 
 ```java
 public AcceptRateLimit(@Name("acceptRateLimit") int acceptRateLimit, @Name("period") long period,
@@ -51,11 +51,11 @@ c.setAccepting(true);    // :195-196  unlimit(): 恢复接受
 限制**并发连接总数**，同时实现 `Connection.Listener`（计数已建立的连接）与 `SelectorManager.AcceptListener`（计数 accept 中的连接）：
 
 ```java
-// jetty-server-12.1.14/org/eclipse/jetty/server/ConnectionLimit.java:63
+// jetty-server-12.1.16/org/eclipse/jetty/server/ConnectionLimit.java:63
 extends AbstractLifeCycle implements Listener, SelectorManager.AcceptListener
 ```
 
-核心判定把「正在 accept 的」与「已建立的」加在一起与上限比较（jetty-server-12.1.14/org/eclipse/jetty/server/ConnectionLimit.java:193-202）：
+核心判定把「正在 accept 的」与「已建立的」加在一起与上限比较（jetty-server-12.1.16/org/eclipse/jetty/server/ConnectionLimit.java:193-202）：
 
 ```java
 int total = _accepting + _connections;
@@ -73,7 +73,7 @@ return total > _maxConnections;
 
 ### NetworkConnectionLimit
 
-与 `ConnectionLimit` 的差别在**计数口径**：它只实现 `AcceptListener`，按物理网络连接（socket channel）计数，不随协议升级而抖动（jetty-server-12.1.14/org/eclipse/jetty/server/NetworkConnectionLimit.java:55，字段 `_maxNetworkConnections` :64）。javadoc 把行为讲得很完整（:32-42）：
+与 `ConnectionLimit` 的差别在**计数口径**：它只实现 `AcceptListener`，按物理网络连接（socket channel）计数，不随协议升级而抖动（jetty-server-12.1.16/org/eclipse/jetty/server/NetworkConnectionLimit.java:55，字段 `_maxNetworkConnections` :64）。javadoc 把行为讲得很完整（:32-42）：
 
 ```java
  * <p>This listener applies a limit to the number of network connections, which when
@@ -93,7 +93,7 @@ Tomcat 把并发连接数做成连接器的单一属性 `maxConnections`，由 `
 
 ## Idle Timeout Protection With LowResourceMonitor
 
-`LowResourceMonitor` 是唯一一个**周期性体检**式的工具：它不设硬上限，而是在检测到「线程池低水位」等低资源状态时，主动收缩空闲连接的存活时间，快速释放 fd 与内存（jetty-server-12.1.14/org/eclipse/jetty/server/LowResourceMonitor.java:47）。
+`LowResourceMonitor` 是唯一一个**周期性体检**式的工具：它不设硬上限，而是在检测到「线程池低水位」等低资源状态时，主动收缩空闲连接的存活时间，快速释放 fd 与内存（jetty-server-12.1.16/org/eclipse/jetty/server/LowResourceMonitor.java:47）。
 
 关键参数（均为默认值）：
 
@@ -102,7 +102,7 @@ Tomcat 把并发连接数做成连接器的单一属性 `maxConnections`，由 `
 - `_maxLowResourcesTime = 0`（:58）——0 表示允许无限期停留在低资源态；
 - `_acceptingInLowResources = true`（:65）——默认低资源期间仍接受新连接。
 
-生效路径是把收缩值写到每个 EndPoint 上（jetty-server-12.1.14/org/eclipse/jetty/server/LowResourceMonitor.java:366）：
+生效路径是把收缩值写到每个 EndPoint 上（jetty-server-12.1.16/org/eclipse/jetty/server/LowResourceMonitor.java:366）：
 
 ```java
 endPoint.setIdleTimeout(_lowResourcesIdleTimeout);
@@ -114,7 +114,7 @@ endPoint.setIdleTimeout(_lowResourcesIdleTimeout);
 
 ## Request Level Handlers
 
-连接进来了、请求解析了，接下来是对**请求本身**的保护。以下五个 Handler 全部位于 `jetty-server-12.1.14/org/eclipse/jetty/server/handler/`，已逐一核实存在。
+连接进来了、请求解析了，接下来是对**请求本身**的保护。以下五个 Handler 全部位于 `jetty-server-12.1.16/org/eclipse/jetty/server/handler/`，已逐一核实存在。
 
 ### SizeLimitHandler
 
@@ -156,7 +156,7 @@ getRequest()._errorContent = Content.Chunk.from(cause);
 callback.failed(cause);
 ```
 
-它的历史背景：旧的等价配置是 `HttpConfiguration.setMinRequestDataRate`，12.1.11 起废弃、指向本 Handler（jetty-server-12.1.14/org/eclipse/jetty/server/HttpConfiguration.java:641-655）：
+它的历史背景：旧的等价配置是 `HttpConfiguration.setMinRequestDataRate`，12.1.11 起废弃、指向本 Handler（jetty-server-12.1.16/org/eclipse/jetty/server/HttpConfiguration.java:641-655）：
 
 ```java
  * @deprecated use {@link org.eclipse.jetty.server.handler.MinimumDataRateHandler} instead
@@ -169,7 +169,7 @@ public void setMinRequestDataRate(long bytesPerSecond)
 
 ### DoSHandler
 
-按客户端维度的**请求速率**保护，12.1.14 中确实存在于 handler/DoSHandler.java:51-52：
+按客户端维度的**请求速率**保护，12.1.16 中确实存在于 handler/DoSHandler.java:51-52：
 
 ```java
 @ManagedObject("DoS Prevention Handler")
@@ -214,7 +214,7 @@ private int _threadLimit = 10;
 
 保护机制生效的前提是看得见过载，Jetty 把观测面也拆成两层：
 
-- **连接层**：`ConnectionStatistics` 挂在 `Connection.Listener` 上统计连接的开闭、时长与吞吐（jetty-io-12.1.14/org/eclipse/jetty/io/ConnectionStatistics.java:45-46）：
+- **连接层**：`ConnectionStatistics` 挂在 `Connection.Listener` 上统计连接的开闭、时长与吞吐（jetty-io-12.1.16/org/eclipse/jetty/io/ConnectionStatistics.java:45-46）：
 
   ```java
   @ManagedObject("Tracks statistics on connections")
@@ -258,5 +258,5 @@ private int _threadLimit = 10;
 ## References
 
 - [Jetty Documentation](https://jetty.org/docs.html)
-- [Jetty 12.1.14 javadoc: org.eclipse.jetty.server](https://javadoc.io/doc/org.eclipse.jetty/jetty-server/12.1.14)
-- [Jetty source tree (tag jetty-12.1.14)](https://github.com/jetty/jetty.project/tree/jetty-12.1.14/jetty-core/jetty-server/src/main/java/org/eclipse/jetty/server)
+- [Jetty 12.1.16 javadoc: org.eclipse.jetty.server](https://javadoc.io/doc/org.eclipse.jetty/jetty-server/12.1.16)
+- [Jetty source tree (tag jetty-12.1.16)](https://github.com/jetty/jetty.project/tree/jetty-12.1.16/jetty-core/jetty-server/src/main/java/org/eclipse/jetty/server)

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>请求在哪条线程上跑：三家都把切换决定放在不同地方</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="ahg" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#495057" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">请求在哪条线程上跑：三家都把切换决定放在不同地方</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">横向是请求阶段，纵向是三家；粗框处 = 决定「换不换线程」的代码位置</text>
+  <text x="150" y="78" font-size="9.6" fill="#495057" font-weight="600" text-anchor="middle">接连接</text>
+  <text x="310" y="78" font-size="9.6" fill="#495057" font-weight="600" text-anchor="middle">IO 就绪 / 解析</text>
+  <text x="486" y="78" font-size="9.6" fill="#495057" font-weight="600" text-anchor="middle">业务处理</text>
+  <text x="670" y="78" font-size="9.6" fill="#495057" font-weight="600" text-anchor="middle">回写 / 释放</text>
+  <rect x="26" y="98" width="102" height="126" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="77.0" y="158.5" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Tomcat</text>
+  <text x="77.0" y="172.5" font-size="8.6" fill="#495057" text-anchor="middle">11.0.30</text>
+  <rect x="144" y="110" width="132" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="210.0" y="135.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Acceptor</text>
+  <text x="210.0" y="149.5" font-size="8.5" fill="#495057" text-anchor="middle">LimitLatch 8192</text>
+  <rect x="300" y="110" width="132" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="366.0" y="135.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Poller</text>
+  <text x="366.0" y="149.5" font-size="8.5" fill="#495057" text-anchor="middle">检测 readiness</text>
+  <rect x="456" y="110" width="170" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="541.0" y="135.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">worker 线程</text>
+  <text x="541.0" y="149.5" font-size="8.5" fill="#495057" text-anchor="middle">Http11Processor + Container</text>
+  <rect x="652" y="110" width="112" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="708.0" y="135.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Poller</text>
+  <text x="708.0" y="149.5" font-size="8.5" fill="#495057" text-anchor="middle">回写 / keep-alive</text>
+  <line x1="276" y1="138" x2="296" y2="138" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="432" y1="138" x2="452" y2="138" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="626" y1="138" x2="648" y2="138" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="36" y="198" font-size="8.9" fill="#1f2a3a">切换点：Poller 把 SocketProcessor 提交给 Executor；阻塞业务占 worker，异步 / 虚拟线程再显式换轨。</text>
+  <rect x="26" y="260" width="102" height="126" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="77.0" y="320.5" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Jetty</text>
+  <text x="77.0" y="334.5" font-size="8.6" fill="#495057" text-anchor="middle">12.1.16</text>
+  <rect x="144" y="272" width="132" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="210.0" y="297.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Acceptor 任务</text>
+  <text x="210.0" y="311.5" font-size="8.5" fill="#495057" text-anchor="middle">默认 1 个</text>
+  <rect x="300" y="272" width="132" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="366.0" y="297.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">ManagedSelector</text>
+  <text x="366.0" y="311.5" font-size="8.5" fill="#495057" text-anchor="middle">AdaptiveExecutionStrategy</text>
+  <rect x="456" y="272" width="170" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="541.0" y="297.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">Handler 链</text>
+  <text x="541.0" y="311.5" font-size="8.5" fill="#495057" text-anchor="middle">事件方法返回 Runnable</text>
+  <rect x="652" y="272" width="112" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="708.0" y="297.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">CAS 判断</text>
+  <text x="708.0" y="311.5" font-size="8.5" fill="#495057" text-anchor="middle">_handling</text>
+  <line x1="276" y1="300" x2="296" y2="300" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="432" y1="300" x2="452" y2="300" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="626" y1="300" x2="648" y2="300" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="36" y="360" font-size="8.9" fill="#1f2a3a">切换点：返回的 Runnable 由调用方决定就地跑还是交给 QTP；_handling CAS 失败才让出线程。</text>
+  <rect x="26" y="422" width="102" height="126" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="77.0" y="482.5" font-size="10.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Undertow</text>
+  <text x="77.0" y="496.5" font-size="8.6" fill="#495057" text-anchor="middle">2.4.4</text>
+  <rect x="144" y="434" width="132" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="210.0" y="459.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">XNIO Accept</text>
+  <text x="210.0" y="473.5" font-size="8.5" fill="#495057" text-anchor="middle">独立 accept 线程</text>
+  <rect x="300" y="434" width="132" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="366.0" y="459.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">IO 线程</text>
+  <text x="366.0" y="473.5" font-size="8.5" fill="#495057" text-anchor="middle">max(cpus, 2)</text>
+  <rect x="456" y="434" width="170" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="541.0" y="459.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">根 HttpHandler</text>
+  <text x="541.0" y="473.5" font-size="8.5" fill="#495057" text-anchor="middle">dispatch() 只置标志</text>
+  <rect x="652" y="434" width="112" height="56" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="708.0" y="459.5" font-size="9.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">worker</text>
+  <text x="708.0" y="473.5" font-size="8.5" fill="#495057" text-anchor="middle">executeRootHandler</text>
+  <line x1="276" y1="462" x2="296" y2="462" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="432" y1="462" x2="452" y2="462" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="626" y1="462" x2="648" y2="462" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="36" y="522" font-size="8.9" fill="#1f2a3a">切换点：handler 栈返回时统一看 FLAG_DISPATCHED；Servlet 层默认先 dispatch，所以默认不进 IO 线程。</text>
+  <rect x="26" y="570" width="748" height="58" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="40" y="592" font-size="9.4" fill="#1f2a3a">“非阻塞”不是不用 worker 线程，而是只在真正要跑业务时才占用它；阻塞代码最终仍要落到某个线程池。</text>
+  <text x="40" y="609" font-size="9.4" fill="#1f2a3a">所以先数应用里的阻塞调用，再决定是加线程、上虚拟线程，还是把阻塞调用改成回调 / 异步 IO。</text>
+</svg>

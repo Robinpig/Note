@@ -917,6 +917,72 @@ void clusterFailoverReplaceYourMaster(void) {
 }
 ```
 
+## Slot Stats
+
+集群排障最常问的一句话是「哪个 slot 出了问题」，而在此之前只有 `CLUSTER COUNTKEYSINSLOT`（key 数）与 `CLUSTER GETKEYSINSLOT`（抽样 key）两个粗糙口径。8.2.0 起补上了按 slot 的统计：`CLUSTER SLOT-STATS`。
+
+```text
+CLUSTER SLOT-STATS SLOTSRANGE <start-slot> <end-slot>
+CLUSTER SLOT-STATS ORDERBY <metric> [LIMIT <n>] [ASC|DESC]
+```
+
+两个形态的用途不同：`SLOTSRANGE` 是「我已知 slot，想看它怎么样」；`ORDERBY` 是「我不知道是哪个 slot，帮我排」。默认按 `DESC` 排序、`LIMIT` 上限就是 16384（slot 总数）。
+
+### Metrics
+
+| metric | 含义 | 需要额外开启 |
+|---|---|---|
+| `key-count` | 该 slot 的 key 数量 | 不需要，始终返回 |
+| `cpu-usec` | 该 slot 上命令累计 CPU 时间（微秒） | `cluster-slot-stats-enabled` 含 `cpu` |
+| `network-bytes-in` | 入向字节数 | 含 `net` |
+| `network-bytes-out` | 出向字节数 | 含 `net` |
+| `memory-bytes` | 该 slot 占用内存 | 含 `mem`，且 `key-memory-histograms` 也要开 |
+
+开关是 `cluster-slot-stats-enabled`，枚举值 `no`（默认）/ `yes`（等于三项全开）/ `cpu` / `net` / `mem`，且是 `MULTI_ARG_CONFIG`——可以写多次组合：
+
+```text
+CONFIG SET cluster-slot-stats-enabled "cpu net"
+```
+
+两个必须知道的后果：
+
+- **没开的 metric 不会出现在回复里**，不是返回 0。`addReplyMapLen` 按开关决定字段个数，所以 `key-count` 永远有，其余按开关出现。
+- 对未开启的 metric 做 `ORDERBY` 会直接报错，文案是 `Unrecognized sort metric for ORDERBY.`——它和「metric 名字拼错」是同一个错误，容易误判成拼写问题。
+
+`LIMIT` 越界（小于 1 或大于 16384）报 `Limit has to lie in between 1 and 16384 (maximum number of slots).`。
+
+### Scope
+
+`CLUSTER SLOT-STATS` 只返回**本节点负责的 slot**（`markSlotsAssignedToMyShard`）。它的命令提示是 `REQUEST_POLICY:ALL_SHARDS`——集群客户端会把请求发到每个分片，各自返回自己那部分。所以：
+
+- 在单节点上用 `redis-cli -c` 查，只拿到这个节点的 slot；
+- 想要全局 Top-K，必须逐节点收集后自己排序（不同节点的 `cpu-usec` 才能横向比较）；
+- 非集群模式直接报 `This instance has cluster support disabled`。
+
+### Reading the Numbers
+
+`cpu-usec` 的累加有几个刻意设计，决定了它能回答什么、不能回答什么（`src/cluster_slot_stats.c`）：
+
+- **跳过 `EXEC` / `EVAL` / `FCALL` 内的嵌套命令**。也就是说事务与脚本整体只在最外层记一次，不会把内部命令逐条累加。想定位「是不是某个 Lua 脚本吃掉了 CPU」，这条路径给不出答案，得配合 `SLOWLOG` 与 `INFO latencystats`。
+- 统计的是 CPU 时间而不是墙钟时间，所以 `cpu-usec` 高但 `INFO` 的 p99 正常，说明是「算得多」；反过来则是「在等」——这与 8.12 慢日志里 `duration` 与 `cpu_duration` 两个字段的关系是同一套判断逻辑（见 [monitoring](/docs/CS/DB/Redis/monitoring.md)）。
+- `network-bytes-*` 与 `cpu-usec` 结合起来才能区分两类热点：**大 value 热点**（网络字节高、CPU 不一定高）与**复杂命令热点**（CPU 高、字节一般）。
+
+开启本身有成本：`cpu-usec` 要在每条命令路径上加计时，`memory-bytes` 依赖内存追踪（这也是它需要 `key-memory-histograms` 的原因）。所以默认全关，按需临时打开、排完关掉。
+
+### Slot Hotspot vs Key Hotspot
+
+这一节和 [monitoring](/docs/CS/DB/Redis/monitoring.md) 的 `HOTKEYS` 是互补的两层：
+
+| 手段 | 粒度 | 回答的问题 | 依赖 |
+|---|---|---|---|
+| `HOTKEYS` | 单个 key | 哪个 key 最耗 CPU / 流量 | 8.6+，需手动 START |
+| `CLUSTER SLOT-STATS` | 单个 slot | 哪个 slot 最忙、是否分布不均 | 8.2+，需开配置 |
+| `CLUSTER COUNTKEYSINSLOT` | 单个 slot | 这个 slot 有多少 key | 无 |
+
+诊断顺序建议是：先用 `ORDERBY cpu-usec LIMIT 10` 看是不是集中在少数 slot；如果集中，再用 `CLUSTER GETKEYSINSLOT` 抽样 + `HOTKEYS` 定位到具体 key；如果**均匀地高**，那问题不在热点而在整体容量，回到 [benchmark](/docs/CS/DB/Redis/benchmark.md) 的拐点法。
+
+还有一种情况值得单列：slot 数量本身是 16384，若 key 分布倾斜（大量 key 带同一个 hash tag），`ORDERBY key-count` 会直接暴露——这是 `MOVED` 抖动与单节点内存不均的常见根因。
+
 ## Tuning
 
 

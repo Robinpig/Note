@@ -233,6 +233,8 @@ static int ACLShouldKillPubsubClient(client *c, user *owner, list *upcoming) {
 | 只写 `reset` 不写 `on` | 用户被置为 `off`，认证直接失败 |
 | `ACL SETUSER` 后不 `ACL SAVE` | 重启丢规则；有 `aclfile` 时尤其容易漏 |
 
+`+config` 这一行还有个加强版理由：`requirepass` 带 `SENSITIVE_CONFIG`，但那个标记只负责把**命令参数**从 `SLOWLOG` / `MONITOR` 里脱敏，`CONFIG GET requirepass` 依旧返回明文口令。拿到 `+config` 的账号可以直接读出实例密码再换个身份连。这条链路的完整拆解见 [security](/docs/CS/DB/Redis/security.md)。
+
 ## Links
 
 - [Redis](/docs/CS/DB/Redis/Redis.md)

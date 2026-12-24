@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="590" viewBox="0 0 760 590" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>Servlet 层离核心有多远：三张架构图的同一个位置，三种答案</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="ahg" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#495057" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">Servlet 层离核心有多远：三张架构图的同一个位置，三种答案</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">每列自下而上读：网络层 → 协议/核心 → 处理链 → Servlet 装配点</text>
+  <rect x="30" y="70" width="220" height="34" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="91.0" font-size="12" fill="#1f2a3a" font-weight="600" text-anchor="middle">Tomcat</text>
+  <rect x="270" y="70" width="220" height="34" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="91.0" font-size="12" fill="#1f2a3a" font-weight="600" text-anchor="middle">Jetty</text>
+  <rect x="510" y="70" width="220" height="34" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="91.0" font-size="12" fill="#1f2a3a" font-weight="600" text-anchor="middle">Undertow</text>
+  <rect x="30" y="380" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="406.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">NIO / NIO2 Connector（Coyote）</text>
+  <text x="140.0" y="420.5" font-size="9.2" fill="#495057" text-anchor="middle">Acceptor · Poller · worker</text>
+  <line x1="140" y1="376" x2="140" y2="358" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="294" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="320.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Adapter（CoyoteAdapter）</text>
+  <text x="140.0" y="334.5" font-size="9.2" fill="#495057" text-anchor="middle">协议对象 → Servlet 请求</text>
+  <line x1="140" y1="290" x2="140" y2="272" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="208" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="234.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Container 树（Catalina）</text>
+  <text x="140.0" y="248.5" font-size="9.2" fill="#495057" text-anchor="middle">Engine → Host → Context → Wrapper</text>
+  <line x1="140" y1="204" x2="140" y2="186" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="30" y="124" width="220" height="58" rx="8" fill="#ffe8de" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="140.0" y="150.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Servlet 6.1 · JSP · WebSocket</text>
+  <text x="140.0" y="164.5" font-size="9.2" fill="#495057" text-anchor="middle">与容器同时进内核</text>
+  <rect x="30" y="458" width="220" height="42" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="483.0" font-size="9.4" fill="#1f2a3a" font-weight="600" text-anchor="middle">强耦合：一个 jar 里什么都有</text>
+  <rect x="270" y="380" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="406.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Connector + Server（jetty-server）</text>
+  <text x="380.0" y="420.5" font-size="9.2" fill="#495057" text-anchor="middle">Server 自己就是 Handler.Wrapper</text>
+  <line x1="380" y1="376" x2="380" y2="358" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="270" y="294" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="320.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">核心 Handler 链</text>
+  <text x="380.0" y="334.5" font-size="9.2" fill="#495057" text-anchor="middle">Request / Response / Callback</text>
+  <line x1="278" y1="282" x2="482" y2="282" stroke="#868e96" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <text x="380" y="278" font-size="8.6" fill="#495057" text-anchor="middle">module-info 不 requires jakarta.servlet</text>
+  <rect x="270" y="188" width="220" height="58" rx="8" fill="#e9f8ee" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="380.0" y="214.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">ServletContextHandler</text>
+  <text x="380.0" y="228.5" font-size="9.2" fill="#495057" text-anchor="middle">ee10 或 ee11 可选模块</text>
+  <line x1="380" y1="184" x2="380" y2="166" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="270" y="100" width="220" height="58" rx="8" fill="#e9f8ee" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="126.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">ee10 Servlet 6.0 / ee11 Servlet 6.1</text>
+  <text x="380.0" y="140.5" font-size="9.2" fill="#495057" text-anchor="middle">同一核心并行，按 webapp 选</text>
+  <rect x="270" y="458" width="220" height="42" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="483.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">编译期隔离：核心可以完全不装 Servlet</text>
+  <rect x="510" y="380" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="406.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">XNIO Worker</text>
+  <text x="620.0" y="420.5" font-size="9.2" fill="#495057" text-anchor="middle">Accept · IO · worker 三类线程</text>
+  <line x1="620" y1="376" x2="620" y2="358" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="510" y="294" width="220" height="58" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="320.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Undertow core</text>
+  <text x="620.0" y="334.5" font-size="9.2" fill="#495057" text-anchor="middle">HttpServerExchange + HttpHandler</text>
+  <line x1="518" y1="282" x2="722" y2="282" stroke="#868e96" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <text x="620" y="278" font-size="8.6" fill="#495057" text-anchor="middle">核心包没有 Servlet 类型；运行期叠部署器</text>
+  <rect x="510" y="188" width="220" height="58" rx="8" fill="#e7f2ff" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="620.0" y="214.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">DeploymentManager</text>
+  <text x="620.0" y="228.5" font-size="9.2" fill="#495057" text-anchor="middle">deploy() 返回根 HttpHandler</text>
+  <line x1="620" y1="184" x2="620" y2="166" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="510" y="100" width="220" height="58" rx="8" fill="#e7f2ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="126.5" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Servlet 6.0（undertow-servlet）</text>
+  <text x="620.0" y="140.5" font-size="9.2" fill="#495057" text-anchor="middle">独立部署器，可整块不装</text>
+  <rect x="510" y="458" width="220" height="42" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="620.0" y="483.0" font-size="8.9" fill="#1f2a3a" font-weight="600" text-anchor="middle">运行期叠层：HTTP 库与 Servlet 容器可拆开</text>
+  <rect x="30" y="514" width="700" height="60" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="44" y="536" font-size="9.4" fill="#1f2a3a">共同点：都有连接器、处理链、线程池；差异不在“有没有”，而在 Servlet 层与核心的依赖方向和装配时机。</text>
+  <text x="44" y="553" font-size="9.4" fill="#1f2a3a">读法：Tomcat 的 Servlet 是内核的一部分；Jetty 靠模块与 module-info 隔离；Undertow 把 Servlet 做成一个返回 handler 的部署器。</text>
+</svg>

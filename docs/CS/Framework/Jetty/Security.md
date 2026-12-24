@@ -3,7 +3,7 @@
 Jetty 12 把整个安全模型从 Servlet（EE）层下放到了核心模块 `jetty-security`。这不是一次随手的搬移，而是编译期事实——看模块声明：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/module-info.java:14-27
+// 相对 /tmp/src/tree/jetty-security-12.1.16/module-info.java:14-27
 module org.eclipse.jetty.security
 {
     requires transitive org.eclipse.jetty.server;
@@ -25,7 +25,7 @@ module org.eclipse.jetty.security
 但它又刻意保留了对 Servlet 语义的**表达能力**。`Constraint` 的 javadoc 说得很直白：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/Constraint.java:29-32
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/Constraint.java:29-32
  * The core constraint is not the same as the servlet specification {@code AuthConstraint}, but it is
  * sufficiently capable to represent servlet constraints.
 ```
@@ -42,7 +42,7 @@ module org.eclipse.jetty.security
 
 一句话概括：**Jetty 把「约束怎么表达、凭据怎么校验、身份怎么绑定线程」拆成三个独立接口，Tomcat 把授权判定留在 Realm 里**。这也决定了 Jetty 里 401/403 的分工与 Tomcat 不同：Tomcat 是「401 由 Authenticator 决定，403 由 Realm 决定」，而 Jetty 里 403 有两个来源——约束本身的 `FORBIDDEN`（`SecurityHandler.java:491-495`）与认证成功但授权不过（`SecurityHandler.java:529-533`）。
 
-本篇源码基线 12.1.14，行号均相对 `/tmp/src/tree/jetty-security-12.1.14/`（ee10 适配层相对 `/tmp/src/tree/jetty-ee10-servlet-12.1.14/`）下的对应文件，如记作 `SecurityHandler.java:489`。请求从 Connector 进来后走到 Handler 树的位置见 [RequestFlow](/docs/CS/Framework/Jetty/RequestFlow.md)，`SecurityHandler` 正是插在业务 Handler 外面的一层 Wrapper。
+本篇源码基线 12.1.16，行号均相对 `/tmp/src/tree/jetty-security-12.1.16/`（ee10 适配层相对 `/tmp/src/tree/jetty-ee10-servlet-12.1.16/`）下的对应文件，如记作 `SecurityHandler.java:489`。请求从 Connector 进来后走到 Handler 树的位置见 [RequestFlow](/docs/CS/Framework/Jetty/RequestFlow.md)，`SecurityHandler` 正是插在业务 Handler 外面的一层 Wrapper。
 
 ## The constraint model
 
@@ -51,7 +51,7 @@ module org.eclipse.jetty.security
 `Constraint` 是接口（`Constraint.java:34`），由三个维度组成：`Authorization`（认证与授权语义）、`Transport`（传输要求）、`roles`（仅 `SPECIFIC_ROLE` 时非空）。`Authorization` 六个枚举各有明确的 Servlet 对照物：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/Constraint.java:39-72
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/Constraint.java:39-72
     enum Authorization
     {
         /**
@@ -93,7 +93,7 @@ module org.eclipse.jetty.security
 `combine` 是这套模型的组合代数，语义是「最具体者胜，未指定者继承」：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/Constraint.java:274-286
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/Constraint.java:274-286
     static Constraint combine(String name, Constraint leastSpecific, Constraint mostSpecific)
     {
         if (leastSpecific == null)
@@ -112,7 +112,7 @@ module org.eclipse.jetty.security
 javadoc 里的例子讲清了它的用途——`/*` 提供兜底传输约束，更具体的路径只写授权、继承传输：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/Constraint.java:258-266
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/Constraint.java:258-266
      *     /*         -> Authorization.FORBIDDEN,roles=[],Transport.SECURE
      *     /admin/*   -> Authorization.SPECIFIC_ROLE,roles=["admin"],Transport.INHERIT
      *
@@ -128,14 +128,14 @@ javadoc 同时警告：`Note that this combination is not equivalent to the comb
 `SecurityHandler` 是抽象 Handler，同时实现 `Authenticator.Configuration`：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/SecurityHandler.java:68
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/SecurityHandler.java:68
 public abstract class SecurityHandler extends Handler.Wrapper implements Configuration
 ```
 
 它把「匹配约束 → 传输检查 → 认证 → 授权 → 绑定身份」整条链压进一个 `handle` 方法（`SecurityHandler.java:473-563`）。前半段：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/SecurityHandler.java:483-511
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/SecurityHandler.java:483-511
         String pathInContext = Request.getPathInContext(request);
         Constraint constraint = getConstraint(pathInContext, request);
         ...
@@ -165,7 +165,7 @@ public abstract class SecurityHandler extends Handler.Wrapper implements Configu
 后半段先让 Authenticator 有机会改写授权语义（`FormAuthenticator` 靠这个钩子放行 `/j_security_check`，`Authenticator.java:85-88` 是默认实现），再执行认证与授权：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/SecurityHandler.java:515-556
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/SecurityHandler.java:515-556
             AuthenticationState authenticationState = mustValidate ? _authenticator.validateRequest(request, response, callback) : null;
             ...
             else if (mustValidate && !isAuthorized(constraint, authenticationState))
@@ -199,7 +199,7 @@ public abstract class SecurityHandler extends Handler.Wrapper implements Configu
 两个具体子类都在 `SecurityHandler` 内部。`PathMapped`（`SecurityHandler.java:798`）的 javadoc 示例是嵌入式用法的标准范式，值得整段摘录：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/SecurityHandler.java:768-776
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/SecurityHandler.java:768-776
      * SecurityHandler.PathMapped handler = new SecurityHandler.PathMapped();
      * handler.put("/*", Constraint.combine(Constraint.FORBIDDEN, Constraint.SECURE_TRANSPORT));
      * handler.put("", Constraint.ALLOWED);
@@ -226,7 +226,7 @@ Jetty 核心的默认值是**放行**：`combine(null, null)` 返回 `ALLOWED`�
 `Authenticator`（`Authenticator.java:34`）定义认证机制本身。核心包预置的机制名一排常量：`BASIC`、`FORM`、`DIGEST`、`CLIENT_CERT`、`SPNEGO`、`NEGOTIATE`、`OPENID`、`SIWE`、`MULTI`（`Authenticator.java:36-45`）。核心方法只有两个有实质语义：`validateRequest`（`Authenticator.java:107`，返回 `AuthenticationState`）与 `prepareRequest`（`:69`，认证后恢复原始请求形态，如 Form 登录后重放 POST 参数）。发现机制是标准 `ServiceLoader`：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/Authenticator.java:226-229
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/Authenticator.java:226-229
     interface Factory
     {
         Authenticator getAuthenticator(Server server, Context context, Configuration configuration);
@@ -269,7 +269,7 @@ SecurityHandler->Browser: 200, identity associated with thread
 登录成功后跨请求恢复的载体是 `SessionAuthentication`——注意它同时是 `Serializable` 和 `Session.ValueListener`：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/authentication/SessionAuthentication.java:40-48
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/authentication/SessionAuthentication.java:40-48
 public class SessionAuthentication extends LoginAuthenticator.UserAuthenticationSucceeded
     implements Serializable, Session.ValueListener
 {
@@ -284,7 +284,7 @@ public class SessionAuthentication extends LoginAuthenticator.UserAuthentication
 `LoginService` 的职责窄到只剩一件事（`LoginService.java:23-29` 的 javadoc：「check credentials and to create a UserIdentity」）：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/LoginService.java:30-46
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/LoginService.java:30-46
 public interface LoginService
 {
     ...
@@ -296,7 +296,7 @@ public interface LoginService
 用户库本体是 `UserStore`（`UserStore.java:31-33`）：一个 `ConcurrentHashMap`，键是用户名，值是 `UserPrincipal`（含 `Credential`）加一组 `RolePrincipal`。属性文件形态由 `PropertyUserStore` 监视，文件格式：
 
 ```java
-// 相对 /tmp/src/tree/jetty-security-12.1.14/org/eclipse/jetty/security/PropertyUserStore.java:39-48
+// 相对 /tmp/src/tree/jetty-security-12.1.16/org/eclipse/jetty/security/PropertyUserStore.java:39-48
  *  username: password [,rolename ...]
  *
  * <p>Passwords may be clear text, obfuscated or checksummed.
@@ -311,14 +311,14 @@ public interface LoginService
 
 ## The Jakarta EE 10 adapter
 
-ee10 层的 `ConstraintSecurityHandler`（相对 `/tmp/src/tree/jetty-ee10-servlet-12.1.14/org/eclipse/jetty/ee10/servlet/security/ConstraintSecurityHandler.java:61`）直接继承核心 `SecurityHandler`（不是 `PathMapped`），自己维护 `PathMappings<Map<String, Constraint>>`，在部署期就**预计算**好所有约束组合（javadoc：`servlet spec 3.1 compliant and pre-computes the constraint combinations for runtime efficiency`，`:57-59`）。
+ee10 层的 `ConstraintSecurityHandler`（相对 `/tmp/src/tree/jetty-ee10-servlet-12.1.16/org/eclipse/jetty/ee10/servlet/security/ConstraintSecurityHandler.java:61`）直接继承核心 `SecurityHandler`（不是 `PathMapped`），自己维护 `PathMappings<Map<String, Constraint>>`，在部署期就**预计算**好所有约束组合（javadoc：`servlet spec 3.1 compliant and pre-computes the constraint combinations for runtime efficiency`，`:57-59`）。
 
 web.xml 的翻译链路是：`<security-constraint>`（`web-resource-collection` + `auth-constraint` + `user-data-constraint`）→ `ConstraintMapping`（pathSpec + method + methodOmissions）→ `addConstraintMapping`（`:362-383`，顺带把约束里出现的角色名登记为 known roles）→ `rebuildMappings`（`:385-394`）逐条 `processConstraintMapping` 灌进预计算表。`createConstraint` 展示了 Servlet 元素到核心 `Authorization` 的完整映射（`ConstraintSecurityHandler.java:140-174`）：无角色 + `EmptyRoleSemantic.DENY` → `FORBIDDEN`（等价于「`<auth-constraint>` 存在但为空」），无角色 + PERMIT → `ALLOWED`，有角色 → `SPECIFIC_ROLE`；`TransportGuarantee.CONFIDENTIAL` → `Transport.SECURE`。`@ServletSecurity` 注解走同一条路（`createConstraintsWithMappingsForPath`，`:211-260`）。
 
 真正的看点在合并规则。核心 `combine` 是「最具体者胜」的继承代数，而 Servlet 规范 13.8.1 是另一套——Jetty 的注释毫不掩饰：
 
 ```java
-// 相对 /tmp/src/tree/jetty-ee10-servlet-12.1.14/org/eclipse/jetty/ee10/servlet/security/ConstraintSecurityHandler.java:441-452
+// 相对 /tmp/src/tree/jetty-ee10-servlet-12.1.16/org/eclipse/jetty/ee10/servlet/security/ConstraintSecurityHandler.java:441-452
     protected Constraint combineServletConstraints(Constraint constraintA, Constraint constraintB)
     {
         // This method is not identical to Constraint.combine.

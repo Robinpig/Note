@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="600" viewBox="0 0 760 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>选型先问四个问题：从约束倒推容器，而不是从 benchmark 倒推</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+    <marker id="ahg" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#495057" stroke-width="1.4" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="30" font-size="15" fill="#1e1e1e" font-weight="600">选型先问四个问题：从约束倒推容器，而不是从 benchmark 倒推</text>
+  <text x="32" y="50" font-size="10.2" fill="#495057">同一组问题按顺序问下来，答案基本会自己浮出来</text>
+  <rect x="30" y="76" width="300" height="68" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="114.0" font-size="9.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">Q1 需要完整 Servlet / JSP + 管理型容器？</text>
+  <line x1="334" y1="110" x2="376" y2="110" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="382" y="76" width="348" height="68" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="556.0" y="107.5" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Tomcat 11</text>
+  <text x="556.0" y="121.5" font-size="8.8" fill="#495057" text-anchor="middle">内置 Jasper / Cluster / Realm，一个包跑 war</text>
+  <rect x="30" y="176" width="300" height="68" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="214.0" font-size="9.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">Q2 只想把 HTTP 当库嵌入，自己写 handler？</text>
+  <line x1="334" y1="210" x2="376" y2="210" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="382" y="176" width="348" height="68" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="556.0" y="207.5" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Undertow core</text>
+  <text x="556.0" y="221.5" font-size="8.8" fill="#495057" text-anchor="middle">单方法 HttpHandler；需要 Servlet 再叠部署器</text>
+  <rect x="30" y="276" width="300" height="68" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="314.0" font-size="9.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">Q3 需要 HTTP/3 或同进程 ee10 + ee11 并存？</text>
+  <line x1="334" y1="310" x2="376" y2="310" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="382" y="276" width="348" height="68" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="556.0" y="307.5" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Jetty 12</text>
+  <text x="556.0" y="321.5" font-size="8.8" fill="#495057" text-anchor="middle">同一核心挂 eeNN；官方有 jetty-http3-server</text>
+  <rect x="30" y="376" width="300" height="68" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="414.0" font-size="9.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">Q4 应用里阻塞调用多、JDK 21+？</text>
+  <line x1="334" y1="410" x2="376" y2="410" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="382" y="376" width="348" height="68" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="2.0" filter="url(#rough)"/>
+  <text x="556.0" y="407.5" font-size="10.6" fill="#1f2a3a" font-weight="600" text-anchor="middle">Tomcat 或 Jetty + 虚拟线程</text>
+  <text x="556.0" y="421.5" font-size="8.8" fill="#495057" text-anchor="middle">两家都有官方开关；Undertow 无，需自己配足 worker</text>
+  <rect x="30" y="486" width="700" height="82" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="44" y="508" font-size="9.4" fill="#1f2a3a">两个容易忽略的前提：</text>
+  <text x="44" y="525" font-size="9.4" fill="#1f2a3a">· 阻塞代码最终都要落到某个线程池；“非阻塞容器”只决定它何时占住线程，不会让阻塞调用免费。</text>
+  <text x="44" y="542" font-size="9.4" fill="#1f2a3a">· Spring Boot 4 先核对内嵌容器支持矩阵；按本库 Spring 笔记口径，Undertow 已不在受支持列表。</text>
+</svg>

@@ -2,25 +2,25 @@
 
 ## Introduction
 
-Jetty 12 的 HTTP/2 **不是一台另一套服务器**，而是**同一个 `Connector` 上多一个 `ConnectionFactory`、每个请求多一个 `HttpStream` 实现**。整棵 `jetty-http2-server-12.1.14` 只有 10 个 Java 文件，其中 4 个在 `internal/`，加起来 1539 行；它没有自己的 handler、没有自己的 session 池、没有自己的请求对象，全部复用 `jetty-server` 的 `HttpChannel`。这是 Jetty 与 Tomcat 在 HTTP/2 上最根本的架构分歧：Tomcat 把 HTTP/2 做成 `UpgradeProtocol` 插件，代价是要在 `AbstractHttp02Processor` 里重新搭一套请求适配层（见 [Tomcat 的 HTTP/2 实现](/docs/CS/Framework/Tomcat/HTTP2.md)）；Undertow 则只有 HTTP/1.1，需要前置 nghttpx（见 [Undertow XNIO](/docs/CS/Framework/Undertow/XNIO.md)）。
+Jetty 12 的 HTTP/2 **不是一台另一套服务器**，而是**同一个 `Connector` 上多一个 `ConnectionFactory`、每个请求多一个 `HttpStream` 实现**。整棵 `jetty-http2-server-12.1.16` 只有 10 个 Java 文件，其中 4 个在 `internal/`，加起来 1539 行；它没有自己的 handler、没有自己的 session 池、没有自己的请求对象，全部复用 `jetty-server` 的 `HttpChannel`。这是 Jetty 与 Tomcat 在 HTTP/2 上最根本的架构分歧：Tomcat 把 HTTP/2 做成 `UpgradeProtocol` 插件，代价是要在 `AbstractHttp02Processor` 里重新搭一套请求适配层（见 [Tomcat 的 HTTP/2 实现](/docs/CS/Framework/Tomcat/HTTP2.md)）；Undertow 则只有 HTTP/1.1，需要前置 nghttpx（见 [Undertow XNIO](/docs/CS/Framework/Undertow/XNIO.md)）。
 
-Jetty 的做法可以压缩成一句话：**协议差异只允许出现在两个扩展点上** —— `ConnectionFactory.newConnection()` 与 `HttpStream`。本篇以 `jetty-http2-server-12.1.14` 源码为主线，讲清这两个扩展点如何撑起完整的 HTTP/2 服务端。
+Jetty 的做法可以压缩成一句话：**协议差异只允许出现在两个扩展点上** —— `ConnectionFactory.newConnection()` 与 `HttpStream`。本篇以 `jetty-http2-server-12.1.16` 源码为主线，讲清这两个扩展点如何撑起完整的 HTTP/2 服务端。
 
 > [!WARNING]
 >
-> 本镜像里 `http2-common-12.1.14/` 与 `http2-server-12.1.14/` 两个目录是**空的**（sources jar 未发布）。`HTTP2Connection`、`HTTP2Session`、`HTTP2Stream`、`HTTP2Channel`、`Generator`、`ServerParser`、`BufferingFlowControlStrategy`、`HpackContext`、`Frame`、`SettingsFrame` 全部属于 `http2-common`，**本篇只写它们的名字与调用点（这些能从 import 与方法签名确认），不写它们内部的实现**；凡涉及其内部语义的推断，正文里显式标注「未在镜像中确认」。
+> 本镜像里 `http2-common-12.1.16/` 与 `http2-server-12.1.16/` 两个目录是**空的**（sources jar 未发布）。`HTTP2Connection`、`HTTP2Session`、`HTTP2Stream`、`HTTP2Channel`、`Generator`、`ServerParser`、`BufferingFlowControlStrategy`、`HpackContext`、`Frame`、`SettingsFrame` 全部属于 `http2-common`，**本篇只写它们的名字与调用点（这些能从 import 与方法签名确认），不写它们内部的实现**；凡涉及其内部语义的推断，正文里显式标注「未在镜像中确认」。
 
 源码位置全部相对 `/tmp/src/tree/`，格式 `路径:行号`。
 
 ## Artifact rename and dependency trap
 
-Jetty 12.1 把 HTTP/2 的 artifact 名从 `http2-server` 改成了 **`jetty-http2-server`**。Maven Central 实测：`org.eclipse.jetty.http2:http2-server` 的 latest 停在 **11.0.26**，而 `org.eclipse.jetty.http2:jetty-http2-server` 有 **12.1.14**。
+Jetty 12.1 把 HTTP/2 的 artifact 名从 `http2-server` 改成了 **`jetty-http2-server`**。Maven Central 实测：`org.eclipse.jetty.http2:http2-server` 的 latest 停在 **11.0.26**，而 `org.eclipse.jetty.http2:jetty-http2-server` 有 **12.1.16**。
 
 > [!IMPORTANT]
 >
 > 按旧坐标 `org.eclipse.jetty.http2:http2-server` 拉依赖，**Maven 会静默解析到 Jetty 11.0.26 的包**，而 Jetty 11 与 12 的 core 层（`Request`/`Response`/`HttpStream`/`Callback`）完全不兼容——报错形式是一堆 `NoSuchMethodError`，而不是版本冲突提示。同理 `http2-client` 也已改名为 `jetty-http2-client*`。
 
-包名没变，仍是 `org.eclipse.jetty.http2.server`，模块名从 JPMS 描述符可以确认（`jetty-http2-server-12.1.14/module-info.java`）：
+包名没变，仍是 `org.eclipse.jetty.http2.server`，模块名从 JPMS 描述符可以确认（`jetty-http2-server-12.1.16/module-info.java`）：
 
 ```java
 module org.eclipse.jetty.http2.server
@@ -166,7 +166,7 @@ push 请求走的是同一套代码（`:255-266`）：`connection.push()` 同样
 
 - `initialSessionRecvWindow` / `initialStreamRecvWindow` → `session.setInitialSessionRecvWindow(...)`（`:335`）与 SETTINGS `INITIAL_WINDOW_SIZE`（`:294-296`）。协议规定的初值是 65535（`FlowControlStrategy.DEFAULT_WINDOW_SIZE`），Jetty 默认把它抬到 512 KiB——**这是 Jetty 对高 BDP 场景的主动调优，不是协议默认值**，迁移对比时别把两者混为一谈。
 - `flowControlStrategyFactory = () -> new BufferingFlowControlStrategy(0.5F)`（`:67`）。`BufferingFlowControlStrategy` 不在镜像内，**0.5F 的确切语义未在源码中确认**；按类名与 Jetty 官方文档口径推断为「已消费窗口比例达到阈值才回补 WINDOW_UPDATE」，用于把微小的读进度合并成少量 WINDOW_UPDATE 帧，降低帧数。要改成每连接不同的策略，`setFlowControlStrategyFactory`（`:184-187`）是唯一入口。
-- `rateControlFactory = new WindowRateControl.Factory(128)`（`:66`）→ 传给 `ServerParser`（`:320`、`:352-355`）。`WindowRateControl` **在 `jetty-io` 里，源码可见**：`jetty-io-12.1.14/org/eclipse/jetty/io/WindowRateControl.java:32` `class WindowRateControl implements RateControl`，`:39` 构造 `(int maxEvents, Duration window)`，`:82` `Factory(int maxEventRate)`。它保护的是 WINDOW_UPDATE 这类小帧的处理速率，属于抗帧洪水（对应 RFC 9113 的 `FLOW_CONTROL_ERROR` / 实现层限速）的第一道闸。
+- `rateControlFactory = new WindowRateControl.Factory(128)`（`:66`）→ 传给 `ServerParser`（`:320`、`:352-355`）。`WindowRateControl` **在 `jetty-io` 里，源码可见**：`jetty-io-12.1.16/org/eclipse/jetty/io/WindowRateControl.java:32` `class WindowRateControl implements RateControl`，`:39` 构造 `(int maxEvents, Duration window)`，`:82` `Factory(int maxEventRate)`。它保护的是 WINDOW_UPDATE 这类小帧的处理速率，属于抗帧洪水（对应 RFC 9113 的 `FLOW_CONTROL_ERROR` / 实现层限速）的第一道闸。
 
 内存估算的实用式：**最坏缓冲 ≈ maxConcurrentStreams × initialStreamRecvWindow + initialSessionRecvWindow**（按默认 128 × 512 KiB + 1 MiB ≈ 65 MiB 每连接上界）。这条推导由镜像内的默认值组合而成，但真实占用还取决于 `setWriteThreshold(getHttpConfiguration().getOutputBufferSize())`（`:336`）与对端消费速度，只能当上界看。
 
@@ -210,9 +210,9 @@ ThreadPool.executeImmediately(getExecutor(), task);
 
 `h2` 只可能经 ALPN 协商而来，而 Jetty 把「密码套件够不够格跑 HTTP/2」这个判断**下放给了协议工厂**：`HTTP2ServerConnectionFactory implements CipherDiscriminator`（`:52`），判据写在 `isAcceptable()`（`:80-87`）里——`"h2-14".equals(protocol) || !(HTTP2Cipher.isBlackListProtocol(tlsProtocol) && HTTP2Cipher.isBlackListCipher(tlsCipher))`，源码注释「Implement 9.2.2 for draft 14」。
 
-`CipherDiscriminator` 定义在 `jetty-server-12.1.14/org/eclipse/jetty/server/NegotiatingServerConnection.java:32-35`，只有一个方法 `isAcceptable(String, String, String)`。这是 RFC 9113 TLS 实现要求的黑名单（`HTTP2Cipher` 属 `http2-common`，黑名单内容未确认）。`HTTP2CServerConnectionFactory` 把它重写成**恒 `false`**（`:62-67`，注释「Never use TLS with h2c」），所以 h2c 工厂永远不会被 ALPN 选中——想同时支持两种形态，正确做法是**两个 connector 或同 connector 上两个工厂，靠协议名区分**。
+`CipherDiscriminator` 定义在 `jetty-server-12.1.16/org/eclipse/jetty/server/NegotiatingServerConnection.java:32-35`，只有一个方法 `isAcceptable(String, String, String)`。这是 RFC 9113 TLS 实现要求的黑名单（`HTTP2Cipher` 属 `http2-common`，黑名单内容未确认）。`HTTP2CServerConnectionFactory` 把它重写成**恒 `false`**（`:62-67`，注释「Never use TLS with h2c」），所以 h2c 工厂永远不会被 ALPN 选中——想同时支持两种形态，正确做法是**两个 connector 或同 connector 上两个工厂，靠协议名区分**。
 
-ALPN 提供方要澄清两处：接口 `ALPNProcessor` 的实际路径是 **`jetty-io-12.1.14/org/eclipse/jetty/io/ssl/ALPNProcessor.java:20`**（不在 `jetty-util`），三个 default 方法是 `init()`（`:27`）、`appliesTo(SSLEngine)`（`:37`）、`configure(SSLEngine, Connection)`（`:49`）；`:53-65` 定义了两个空子接口 `Server`、`Client`，各自 javadoc 写明「used by ServiceLoader」。`SslContextFactory` 在 `jetty-util-12.1.14/org/eclipse/jetty/util/ssl/SslContextFactory.java:103`（`abstract class ... extends ContainerLifeCycle implements Dumpable`）。**真正的 ALPN 实现模块不在本镜像内，本篇不写其类名**；能确认的只有「通过 ServiceLoader 注入、`appliesTo` 决定谁生效」这一机制。TLS 参数见 [Tomcat TLS](/docs/CS/Framework/Tomcat/TLS.md)。
+ALPN 提供方要澄清两处：接口 `ALPNProcessor` 的实际路径是 **`jetty-io-12.1.16/org/eclipse/jetty/io/ssl/ALPNProcessor.java:20`**（不在 `jetty-util`），三个 default 方法是 `init()`（`:27`）、`appliesTo(SSLEngine)`（`:37`）、`configure(SSLEngine, Connection)`（`:49`）；`:53-65` 定义了两个空子接口 `Server`、`Client`，各自 javadoc 写明「used by ServiceLoader」。`SslContextFactory` 在 `jetty-util-12.1.16/org/eclipse/jetty/util/ssl/SslContextFactory.java:106`（`abstract class ... extends ContainerLifeCycle implements Dumpable`）。**真正的 ALPN 实现模块不在本镜像内，本篇不写其类名**；能确认的只有「通过 ServiceLoader 注入、`appliesTo` 决定谁生效」这一机制。TLS 参数见 [Tomcat TLS](/docs/CS/Framework/Tomcat/TLS.md)。
 
 ## Two h2c paths
 
@@ -249,7 +249,7 @@ public boolean upgrade(Request request, HttpFields.Mutable responseFields)
 }
 ```
 
-- **prior-knowledge（`PRI * HTTP/2.0`）** → `directUpgrade()`，不产出任何 `upgradeFrames`。这条路径的**识别方在 HTTP/1 侧**：`jetty-server-12.1.14/org/eclipse/jetty/server/internal/HttpConnection.java:388-398` 在解析后检查 `getEndPoint().getConnection() != this`，注释直接点名「for example PRI * HTTP/2」，一旦被换掉就 `break` 让位。前提是同端口必须还挂着 `HttpConnectionFactory` 作为默认协议（`HTTP2CServerConnectionFactory.java:36-42` 的 javadoc 明说这一点）。
+- **prior-knowledge（`PRI * HTTP/2.0`）** → `directUpgrade()`，不产出任何 `upgradeFrames`。这条路径的**识别方在 HTTP/1 侧**：`jetty-server-12.1.16/org/eclipse/jetty/server/internal/HttpConnection.java:388-398` 在解析后检查 `getEndPoint().getConnection() != this`，注释直接点名「for example PRI * HTTP/2」，一旦被换掉就 `break` 让位。前提是同端口必须还挂着 `HttpConnectionFactory` 作为默认协议（`HTTP2CServerConnectionFactory.java:36-42` 的 javadoc 明说这一点）。
 - **Upgrade 协商（`Upgrade: h2c`）** → `standardUpgrade()` + **伪造三帧**：一个假 `PrefaceFrame`（为了让服务端先出自己那半程 preface，真 preface 到达时 parser 不再通知）、`HTTP2-Settings` 头 base64url 解出的 SETTINGS、以及流 1 上的 `HeadersFrame(request, endStream=true)` 用于回响应。三帧暂存在 `upgradeFrames`（`:70`），`onOpen()` 时按序重放（`:113-116`）。
 
 `directUpgrade` / `standardUpgrade` 的实现在 `HTTP2Session`（`http2-common`，**未确认**）。注意 `settingsField == null` 或解析失败时抛的是 **400**（`:295`、`:306`），这是排查 h2c 兼容性时最有用的信号。
@@ -262,13 +262,13 @@ public boolean upgrade(Request request, HttpFields.Mutable responseFields)
 
 三处装配连成一条线：`connectProtocolEnabled = true`（`:65`）→ SETTINGS `ENABLE_CONNECT_PROTOCOL=1`（`:303`）→ `session.setConnectProtocolEnabled(...)`（`:337`）。配合 `onNewStream` **不 demand DATA**（见上文 `:112-117`），使得带 `:protocol` 伪头的 CONNECT 可以把 DATA 帧先缓冲起来，等升级完成再消费。
 
-对端支持在镜像内可确认：`jetty-websocket-core-server-12.1.14/org/eclipse/jetty/websocket/core/server/internal/RFC8441Handshaker.java` 与同目录 `RFC8441Negotiation.java`（两个文件均存在，实现细节本篇不展开）。反过来，若把 `connectProtocolEnabled` 设为 `false`，SETTINGS 里是 `0` 而不是缺省——客户端能明确看到禁用，这比不发该键更干净。Servlet 侧的 WebSocket 升级路径见 [Servlet](/docs/CS/Java/JDK/Servlet.md)。
+对端支持在镜像内可确认：`jetty-websocket-core-server-12.1.16/org/eclipse/jetty/websocket/core/server/internal/RFC8441Handshaker.java` 与同目录 `RFC8441Negotiation.java`（两个文件均存在，实现细节本篇不展开）。反过来，若把 `connectProtocolEnabled` 设为 `false`，SETTINGS 里是 `0` 而不是缺省——客户端能明确看到禁用，这比不发该键更干净。Servlet 侧的 WebSocket 升级路径见 [Servlet](/docs/CS/Java/JDK/Servlet.md)。
 
 ## Status of push
 
 Jetty 12.1 **协议层仍然完整实现了 server push**，这与 Tomcat 11 移除 push 的做法相反：
 
-- `jetty-server-12.1.14/org/eclipse/jetty/server/HttpStream.java:104-106` 的 `default void push(MetaData.Request resource)` 抛 `UnsupportedOperationException`（javadoc `:101-102` 明确指向 `ConnectionMetaData#isPushSupported()`）。
+- `jetty-server-12.1.16/org/eclipse/jetty/server/HttpStream.java:104-106` 的 `default void push(MetaData.Request resource)` 抛 `UnsupportedOperationException`（javadoc `:101-102` 明确指向 `ConnectionMetaData#isPushSupported()`）。
 - `internal/HttpStreamOverHTTP2.java:486-513` **真实覆写**了它：先查 `_stream.getSession().isPushEnabled()`，不通过则 debug 日志「HTTP/2 push disabled」（`:488-492`）；通过则 `_stream.push(new PushPromiseFrame(_stream.getId(), resource), Promise)`，成功回调里 `_connection.push((HTTP2Stream)pushStream, resource)`（`:498-503`）。
 - `internal/HTTP2ServerConnection.java:369-372` 的 `isPushSupported()` **委托给 `getSession().isPushEnabled()`**，不是恒 `true`；`isPushEnabled` 的判定逻辑（对端 SETTINGS_ENABLE_PUSH）在 `http2-common`，未确认。
 - 接收方向一律禁止：`HTTP2ServerSession.java:167` 与 `HTTP2ServerConnectionFactory.java:159-164` 收到 `PUSH_PROMISE` 都按 `PROTOCOL_ERROR` 关会话（注释「Servers do not receive pushes.」）。

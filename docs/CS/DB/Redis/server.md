@@ -1212,6 +1212,7 @@ client list
 
 - [Redis](/docs/CS/DB/Redis/Redis.md)
 - [start.md](/docs/CS/DB/Redis/start.md)
+- [security](/docs/CS/DB/Redis/security.md)
 
 
 ## References

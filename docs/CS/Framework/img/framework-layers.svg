@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="860" viewBox="0 0 960 860" role="img" aria-labelledby="title desc">
+  <title id="title">Framework 分层地图：自上而下是请求穿越与阅读顺序</title>
+  <desc id="desc">从应用框架到 AI 工具共九层，每一层对应 Framework 枢纽页的一节。</desc>
+<defs>
+  <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <marker id="ah" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <marker id="ah-soft" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#868e96" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+  <rect x="0" y="0" width="960" height="860" fill="#FFFDF8"/>
+
+  <text x="56" y="46" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#1e1e1e" font-weight="700" text-anchor="start" dominant-baseline="central">Framework 分层地图</text>
+  <text x="56" y="74" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">自上而下是一条请求的穿越路径，也是这个子树的阅读顺序</text>
+  <rect x="56" y="102" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="112" width="5" height="42" rx="2.5" fill="#f59e0b" fill-opacity="0.88"/>
+  <text x="86" y="133.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#f59e0b" font-weight="700" text-anchor="start" dominant-baseline="central">01</text>
+  <text x="118" y="133.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">应用框架</text>
+  <text x="356" y="133.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Spring · FastAPI · Django · gorm</text>
+  <path d="M480.0 165 L480.0 182" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="184" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="194" width="5" height="42" rx="2.5" fill="#ec4899" fill-opacity="0.88"/>
+  <text x="86" y="215.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#ec4899" font-weight="700" text-anchor="start" dominant-baseline="central">02</text>
+  <text x="118" y="215.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">响应式编程</text>
+  <text x="356" y="215.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Reactor · RxJava</text>
+  <path d="M480.0 247 L480.0 264" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="266" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="276" width="5" height="42" rx="2.5" fill="#0ca678" fill-opacity="0.88"/>
+  <text x="86" y="297.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#0ca678" font-weight="700" text-anchor="start" dominant-baseline="central">03</text>
+  <text x="118" y="297.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">容器与网络</text>
+  <text x="356" y="297.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Tomcat · Jetty · Undertow · Netty</text>
+  <path d="M480.0 329 L480.0 346" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="348" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="358" width="5" height="42" rx="2.5" fill="#8b5cf6" fill-opacity="0.88"/>
+  <text x="86" y="379.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#8b5cf6" font-weight="700" text-anchor="start" dominant-baseline="central">04</text>
+  <text x="118" y="379.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">RPC 与服务网格</text>
+  <text x="356" y="379.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Dubbo · HSF · gRPC · kitex · Istio · Higress</text>
+  <path d="M480.0 411 L480.0 428" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="430" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="440" width="5" height="42" rx="2.5" fill="#e03131" fill-opacity="0.88"/>
+  <text x="86" y="461.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#e03131" font-weight="700" text-anchor="start" dominant-baseline="central">05</text>
+  <text x="118" y="461.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">治理与可靠性</text>
+  <text x="356" y="461.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Sentinel · Seata · Hippo4j</text>
+  <path d="M480.0 493 L480.0 510" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="512" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="522" width="5" height="42" rx="2.5" fill="#4a9eed" fill-opacity="0.88"/>
+  <text x="86" y="543.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#4a9eed" font-weight="700" text-anchor="start" dominant-baseline="central">06</text>
+  <text x="118" y="543.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">协调与配置</text>
+  <text x="356" y="543.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">etcd · ZooKeeper · Nacos · Apollo · Consul</text>
+  <path d="M480.0 575 L480.0 592" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="594" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="604" width="5" height="42" rx="2.5" fill="#f08c00" fill-opacity="0.88"/>
+  <text x="86" y="625.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#f08c00" font-weight="700" text-anchor="start" dominant-baseline="central">07</text>
+  <text x="118" y="625.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">调度与工作流</text>
+  <text x="356" y="625.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Job · Workflow</text>
+  <path d="M480.0 657 L480.0 674" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="676" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="686" width="5" height="42" rx="2.5" fill="#2f9e44" fill-opacity="0.88"/>
+  <text x="86" y="707.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#2f9e44" font-weight="700" text-anchor="start" dominant-baseline="central">08</text>
+  <text x="118" y="707.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">计算、检索与存储</text>
+  <text x="356" y="707.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Hadoop · Flink · Spark · ES · BookKeeper</text>
+  <path d="M480.0 739 L480.0 756" fill="none" stroke="#495057" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="56" y="758" width="848" height="62" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="59" y="768" width="5" height="42" rx="2.5" fill="#495057" fill-opacity="0.88"/>
+  <text x="86" y="789.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12" fill="#495057" font-weight="700" text-anchor="start" dominant-baseline="central">09</text>
+  <text x="118" y="789.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">AI 与 Agent 工具</text>
+  <text x="356" y="789.0" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">LangTool · Claude Code Snapshot</text>
+</svg>

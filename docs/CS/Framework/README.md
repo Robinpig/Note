@@ -8,34 +8,77 @@
 
 阅读顺序：**应用框架 → 响应式编程 → 容器与网络 → RPC 与服务网格 → 治理与可靠性 → 协调与配置 → 调度与工作流 → 计算、检索与存储 → AI 与 Agent 工具**。后面各节按这个顺序展开。
 
-```dot
-digraph framework_index {
-  rankdir=TB;
-  bgcolor="transparent";
-  ranksep=0.35;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=11, margin="0.15,0.06"];
-  edge [color="#555", fontsize=10];
+<div class="kb-home">
 
-  app [label="应用框架\nSpring / FastAPI / Django / gorm", fillcolor="#fdeccb"];
-  reactive [label="响应式编程\nReactor / RxJava", fillcolor="#f7e9e4"];
-  net [label="容器与网络\nTomcat / Jetty / Undertow / Netty", fillcolor="#e7f4e4"];
-  rpc [label="RPC 与服务网格\nDubbo / HSF / gRPC / Istio / Higress", fillcolor="#f3e4f7"];
-  gov [label="治理与可靠性\nSentinel / Seata / Hippo4j", fillcolor="#eeeeF7"];
-  coord [label="协调与配置\netcd / ZooKeeper / Nacos / Apollo / Consul", fillcolor="#e4eef7"];
-  sched [label="调度与工作流\nJob / Workflow", fillcolor="#eef3fb"];
-  data [label="计算、检索与存储\nHadoop / Flink / Spark / ES / BookKeeper", fillcolor="#f7e9e4"];
-  ai [label="AI 与 Agent 工具\nLangTool / Claude Code Snapshot", fillcolor="#efefef"];
+<div style="text-align: center;">
 
-  app -> reactive [style=dashed, color="#999"];
-  reactive -> net [style=dashed, color="#999"];
-  net -> rpc [style=dashed, color="#999"];
-  rpc -> gov [style=dashed, color="#999"];
-  gov -> coord [style=dashed, color="#999"];
-  coord -> sched [style=dashed, color="#999"];
-  sched -> data [style=dashed, color="#999"];
-  data -> ai [style=dashed, color="#999"];
-}
-```
+![Framework 分层地图](./img/framework-layers.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. Framework 分层地图：自上而下依次是应用框架到 AI 工具九层，既是阅读顺序，也是产品归类。
+</p>
+
+## Reading Paths
+
+<div class="kb-grid">
+
+<div class="kb-card">
+
+<div class="kb-card-title">
+
+Java 后端主线
+
+</div>
+
+<div class="kb-route">
+
+[Spring](/docs/CS/Framework/Spring/Spring.md) → [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md) → [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md) → [Dubbo](/docs/CS/Framework/Dubbo/Dubbo.md) → [Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md)
+
+</div>
+
+从业务服务写法到容器承载、RPC 调用与流量治理，适合按这条线自上而下补齐后端栈。
+
+</div>
+
+<div class="kb-card">
+
+<div class="kb-card-title">
+
+基础设施与云原生线
+
+</div>
+
+<div class="kb-route">
+
+[Netty](/docs/CS/Framework/Netty/Netty.md) → [gRPC](/docs/CS/Framework/gRPC/gRPC.md) → [Istio](/docs/CS/Framework/Istio/Istio.md) → [Higress](/docs/CS/Framework/Higress/Higress.md) → [etcd](/docs/CS/Framework/etcd/README.md)
+
+</div>
+
+先看网络层再进 RPC 与网格，最后落到注册配置与网关入口，偏重底层机制与云原生部署。
+
+</div>
+
+<div class="kb-card">
+
+<div class="kb-card-title">
+
+数据与 AI 线
+
+</div>
+
+<div class="kb-route">
+
+[Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md) → [Flink](/docs/CS/Framework/Flink/Flink.md) → [ES](/docs/CS/Framework/ES/ES.md) → [LangTool](/docs/CS/AI/LLM/LangTool/LangChain.md) → [Claude Code Snapshot](/docs/CS/Framework/ClaudeCodeSnapshot/ClaudeCodeSnapshot.md)
+
+</div>
+
+从分布式计算与检索进入数据平台，再接到 LLM 应用框架与 Agent 工具。
+
+</div>
+
+</div>
 
 ## Application Frameworks
 
@@ -78,6 +121,16 @@ digraph framework_index {
 ## RPC and Service Mesh
 
 服务拆开之后，调用与流量入口都落在这层：RPC 框架解决「怎么调」，服务网格与网关解决「流量怎么进、怎么管」。
+
+<div style="text-align: center;">
+
+![一次请求的穿越路径](./img/framework-request-journey.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 2. 一次请求的穿越路径：实线是请求、虚线是响应；从网关、容器、应用框架到 RPC、治理、协调与数据层，每一步都能对应前面的章节。
+</p>
 
 - [Dubbo](/docs/CS/Framework/Dubbo/Dubbo.md)：RPC 框架，SPI 扩展、自定义协议、服务治理与注册发现。
 - [HSF](/docs/CS/Framework/HSF/HSF.md)：阿里 Sofas 体系的 RPC 框架。
@@ -133,6 +186,8 @@ LLM 应用框架与 Agent 工具是 Framework 子树里增长最快的一块：�
 - [LangTool](/docs/CS/AI/LLM/LangTool/LangChain.md)：LLM 应用与 Agent 框架已迁至 AI 子树，按 LangChain、LangGraph、Langflow、LangChain4j 等展开，本页只留入口指针。
 - [PydanticAI](/docs/CS/AI/LLM/LangTool/PydanticAI.md)：Python 侧类型驱动的 AI Agent 框架。
 - [Claude Code Snapshot](/docs/CS/Framework/ClaudeCodeSnapshot/ClaudeCodeSnapshot.md)：Claude Code CLI 源码快照深挖——查询引擎主循环、工具系统、权限模式、Agent Swarm、Bridge 协议与系统提示词组装；Engine、Tool System、Permission System 等分册在子树内。
+
+</div>
 
 ## Links
 

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="752" viewBox="0 0 960 752" role="img" aria-labelledby="title desc">
+  <title id="title">Jetty 12 的分层：核心与 Servlet 不相识</title>
+  <desc id="desc">EE10 与 EE11 两套模块并排叠在核心 Handler 树上，核心库不依赖 jakarta.servlet。</desc>
+<defs>
+  <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="31" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <marker id="ah" markerWidth="11" markerHeight="10" refX="8.5" refY="5" orient="auto">
+    <path d="M1.5,1.4 L8.5,5 L1.5,8.6" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+  <rect x="0" y="0" width="960" height="752" fill="#FFFDF8"/>
+
+  <text x="48" y="42" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#1e1e1e" font-weight="700" text-anchor="start" dominant-baseline="central">Jetty 12 的分层 · 核心与 Servlet 不相识</text>
+  <text x="48" y="70" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">EE10 / EE11 两套模块并排叠上去，只通过 Request · Response · Callback 接到同一棵 Handler 树</text>
+  <rect x="48" y="98" width="420" height="96" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="108" width="5" height="76" rx="2.5" fill="#e03131" fill-opacity="0.9"/>
+  <text x="70" y="120" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="15" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">EE 10 · Servlet 6.0</text>
+  <text x="70" y="143" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">org.eclipse.jetty.ee10.*</text>
+  <text x="70" y="163" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">jetty-ee10-servlet / webapp / annotations</text>
+  <text x="70" y="181" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">ServletContextHandler 只覆写 wrapRequest</text>
+  <rect x="492" y="98" width="420" height="96" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="495" y="108" width="5" height="76" rx="2.5" fill="#8b5cf6" fill-opacity="0.9"/>
+  <text x="514" y="120" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="15" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">EE 11 · Servlet 6.1</text>
+  <text x="514" y="143" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">org.eclipse.jetty.ee11.*</text>
+  <text x="514" y="163" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">jetty-ee11-servlet / webapp / annotations</text>
+  <text x="514" y="181" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">ServletContextHandler 只覆写 wrapRequest</text>
+  <path d="M258 196 L258 224" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M702 196 L702 224" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-linecap="round" marker-end="url(#ah)"/>
+  <text x="480" y="212" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">wrapRequest 挂载</text>
+  <rect x="48" y="228" width="864" height="100" rx="12" fill="#FFF7E6" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="238" width="5" height="80" rx="2.5" fill="#f59e0b" fill-opacity="0.9"/>
+  <text x="72" y="251" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="15" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">Handler 树（jetty-server）· Server 自己就是链头</text>
+  <text x="72" y="277" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Server extends Handler.Wrapper → HandlerCollection / ContextHandler / SecurityHandler / SessionHandler / 业务 Handler</text>
+  <text x="72" y="303" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">boolean handle(Request, Response, Callback)：true 认领；false 交给下一跳，最终兜底 404</text>
+  <text x="48" y="360" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#6c757d" font-weight="600" text-anchor="start" dominant-baseline="central">核心库（都不依赖 jakarta.servlet）</text>
+  <rect x="48" y="378" width="300" height="92" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="388" width="5" height="72" rx="2.5" fill="#0ca678" fill-opacity="0.9"/>
+  <text x="70" y="399" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">jetty-server</text>
+  <text x="70" y="423" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">ServerConnector / ManagedSelector / ThreadPoolBudget</text>
+  <text x="70" y="447" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HttpConnection / HttpChannelState / HandlerInvoker</text>
+  <rect x="364" y="378" width="264" height="92" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="367" y="388" width="5" height="72" rx="2.5" fill="#4a9eed" fill-opacity="0.9"/>
+  <text x="386" y="399" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">jetty-http</text>
+  <text x="386" y="423" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HttpParser / HttpGenerator</text>
+  <text x="386" y="447" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">MetaData / HttpFields / UriCompliance</text>
+  <rect x="644" y="378" width="268" height="92" rx="12" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="647" y="388" width="5" height="72" rx="2.5" fill="#8b5cf6" fill-opacity="0.9"/>
+  <text x="666" y="399" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">jetty-io</text>
+  <text x="666" y="423" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">EndPoint / Connection / Conduit</text>
+  <text x="666" y="447" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.8" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">Content.Source · Sink · Chunk / BufferPool</text>
+  <rect x="48" y="486" width="470" height="68" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="495" width="5" height="50" rx="2.5" fill="#6c757d" fill-opacity="0.85"/>
+  <text x="70" y="507" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">jetty-util</text>
+  <text x="70" y="532" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.7" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">ContainerLifeCycle / QueuedThreadPool / Scheduler / SslContextFactory</text>
+  <rect x="534" y="486" width="378" height="68" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="537" y="495" width="5" height="50" rx="2.5" fill="#e03131" fill-opacity="0.85"/>
+  <text x="556" y="507" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">jetty-security</text>
+  <text x="556" y="532" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="10.7" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">SecurityHandler / Constraint / Authenticator / LoginService</text>
+  <rect x="48" y="576" width="864" height="82" rx="12" fill="#F0F7F4" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <rect x="51" y="586" width="5" height="62" rx="2.5" fill="#0ca678" fill-opacity="0.9"/>
+  <text x="72" y="599" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="14.5" fill="#1F2A3A" font-weight="700" text-anchor="start" dominant-baseline="central">HTTP/2 与 WebSocket 都不是「第二台服务器」</text>
+  <text x="72" y="623" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">HTTP/2：同一个 Connector 上多一个 ConnectionFactory，每个请求多一个 HttpStream</text>
+  <text x="72" y="645" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.2" fill="#566270" font-weight="400" text-anchor="start" dominant-baseline="central">WebSocket：Handshaker + WebSocketUpgradeHandler，把 HTTP 请求升级成帧协议</text>
+  <text x="48" y="692" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">编译期边界：jetty-server/module-info 只 requires org.eclipse.jetty.http 与 org.slf4j；EE10/EE11 单向依赖 core。</text>
+  <text x="48" y="718" font-family="'Virgil','Segoe Print','Comic Sans MS','Bradley Hand','Hannotate SC','HanziPen SC','KaiTi','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#495057" font-weight="400" text-anchor="start" dominant-baseline="central">EE10 与 EE11 的类同名但包不同、没有共同父类，同 JVM 可并存；请求自上而下走，编译依赖向上指。</text>
+</svg>

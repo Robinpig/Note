@@ -9,7 +9,7 @@ Jetty 12 把 WebSocket 重构为清晰的三层：最底下是一套**协议引�
 
 对从 9/10/11 迁移过来的读者，本篇最重要的结论是：**`WebSocketServerFactory`、`WebSocketServer`、`WebSocketSession`、`WebSocketAdapter` 这些旧类在 12 里全部不存在**，职责被拆进了 `Handshaker` + `WebSocketUpgradeHandler` + `ServerWebSocketContainer` 三组新角色（[Jetty](/docs/CS/Framework/Jetty/Jetty.md) 的迁移表已有此条目）。
 
-下文所有源码结论均标注 `相对 /tmp/src/tree/` 下 12.1.14 源码镜像的路径与行号；`jetty-websocket-core-common`、`jetty-websocket-jetty-api/common`、`jetty-ee10/ee11-websocket-jakarta` 不在镜像中，相关类名凡只经 `import` 语句核实的都会注明。
+下文所有源码结论均标注 `相对 /tmp/src/tree/` 下 12.1.16 源码镜像的路径与行号；`jetty-websocket-core-common`、`jetty-websocket-jetty-api/common`、`jetty-ee10/ee11-websocket-jakarta` 不在镜像中，相关类名凡只经 `import` 语句核实的都会注明。
 
 ## Module Layout of the Three Layers
 
@@ -21,13 +21,13 @@ Jetty 12 把 WebSocket 重构为清晰的三层：最底下是一套**协议引�
 | `jetty-websocket-jetty-server` | 原生 API 服务端入口：`ServerWebSocketContainer`、`WebSocketUpgradeHandler` | 在镜像（11 文件） |
 | `jetty-ee10-websocket-jakarta` / `jetty-ee11-websocket-jakarta` | jakarta.websocket 适配层 | **未在镜像中确认**，本篇不列其类名 |
 
-`module-info.java` 可以佐证分层：`jetty-websocket-jetty-server` 同时 `requires` 了 `websocket.core.server`、`websocket.common`、`websocket.api`（相对 `/tmp/src/tree/jetty-websocket-jetty-server-12.1.14/module-info.java:16-21`），即原生 API 层站在 core 层之上。
+`module-info.java` 可以佐证分层：`jetty-websocket-jetty-server` 同时 `requires` 了 `websocket.core.server`、`websocket.common`、`websocket.api`（相对 `/tmp/src/tree/jetty-websocket-jetty-server-12.1.16/module-info.java:16-21`），即原生 API 层站在 core 层之上。
 
 ## The Upgrade Handshake Chain
 
 ### The Handshaker Contract
 
-core 层把"HTTP 请求升级为 WebSocket"抽象成一个两方法接口（`jetty-websocket-core-server-12.1.14/org/eclipse/jetty/websocket/core/server/Handshaker.java:24-59`）：
+core 层把"HTTP 请求升级为 WebSocket"抽象成一个两方法接口（`jetty-websocket-core-server-12.1.16/org/eclipse/jetty/websocket/core/server/Handshaker.java:24-59`）：
 
 ```java
 public interface Handshaker
@@ -50,7 +50,7 @@ public interface Handshaker
 
 ### The HTTP/1.1 Path (RFC 6455)
 
-`RFC6455Handshaker` 先做协议判定：GET 方法 + HTTP/1.1（`jetty-websocket-core-server-12.1.14/org/eclipse/jetty/websocket/core/server/internal/RFC6455Handshaker.java:41-58`）；基类 `AbstractHandshaker` 再统一校验 `Sec-WebSocket-Version: 13`（`internal/AbstractHandshaker.java:145-156`），缺 `Sec-WebSocket-Key` 直接 400（`RFC6455Handshaker.java:72-74`）。
+`RFC6455Handshaker` 先做协议判定：GET 方法 + HTTP/1.1（`jetty-websocket-core-server-12.1.16/org/eclipse/jetty/websocket/core/server/internal/RFC6455Handshaker.java:41-58`）；基类 `AbstractHandshaker` 再统一校验 `Sec-WebSocket-Version: 13`（`internal/AbstractHandshaker.java:145-156`），缺 `Sec-WebSocket-Key` 直接 400（`RFC6455Handshaker.java:72-74`）。
 
 主流程在 `AbstractHandshaker.upgradeRequest`（`AbstractHandshaker.java:54-140`）：解析头部（`negotiation.negotiate()`）→ 让 `WebSocketNegotiator` 产出 `FrameHandler` → 校验子协议与扩展 → 组装 `ExtensionStack` → 创建 `WebSocketCoreSession` 与 `WebSocketConnection` → 准备 101 响应：
 
@@ -112,7 +112,7 @@ Server->Server: EndPoint 取自 request.getTunnelSupport()
 Server-->Client: 200 OK (同一条 HTTP/2 连接上的新 stream)
 ```
 
-服务端是否宣告 Extended CONNECT 能力由 `AbstractHTTP2ServerConnectionFactory` 的开关决定，**12.1.14 默认打开**（`jetty-http2-server-12.1.14/org/eclipse/jetty/http2/server/AbstractHTTP2ServerConnectionFactory.java:65`，getter/setter 在 `:231-240`）：
+服务端是否宣告 Extended CONNECT 能力由 `AbstractHTTP2ServerConnectionFactory` 的开关决定，**12.1.16 默认打开**（`jetty-http2-server-12.1.16/org/eclipse/jetty/http2/server/AbstractHTTP2ServerConnectionFactory.java:65`，getter/setter 在 `:231-240`）：
 
 ```java
 private boolean connectProtocolEnabled = true;
@@ -132,11 +132,11 @@ public boolean upgradeRequest(WebSocketNegotiator negotiator, Request request, R
 
 ### WebSocketMappings: Path to Negotiator
 
-`WebSocketMappings` 是"路径 → 端点"的登记表（`jetty-websocket-core-server-12.1.14/org/eclipse/jetty/websocket/core/server/WebSocketMappings.java:51`），内部是 `PathMappings<WebSocketNegotiator>` 加一个 `HandshakerSelector` 字段（`:124-126`）。路径支持三种语法：Servlet 风格 `/path`、`*.ext`、`servlet|{spec}`，正则 `^{spec}`/`regex|{spec}`，URI 模板 `uri-template|{spec}`（`parsePathSpec`，`:102-122`）。它按 ContextHandler 属性共享（`WEBSOCKET_MAPPING_ATTRIBUTE`，`getMappings`/`ensureMappings`，`:54-83`）。`upgrade(request, ...)` 先 `getMatchedNegotiator`（按 `Request.getPathInContext` 匹配，`:231-244`），匹配不到返回 `false`，匹配到就交给 Handshaker（`:261-297`）。
+`WebSocketMappings` 是"路径 → 端点"的登记表（`jetty-websocket-core-server-12.1.16/org/eclipse/jetty/websocket/core/server/WebSocketMappings.java:51`），内部是 `PathMappings<WebSocketNegotiator>` 加一个 `HandshakerSelector` 字段（`:124-126`）。路径支持三种语法：Servlet 风格 `/path`、`*.ext`、`servlet|{spec}`，正则 `^{spec}`/`regex|{spec}`，URI 模板 `uri-template|{spec}`（`parsePathSpec`，`:102-122`）。它按 ContextHandler 属性共享（`WEBSOCKET_MAPPING_ATTRIBUTE`，`getMappings`/`ensureMappings`，`:54-83`）。`upgrade(request, ...)` 先 `getMatchedNegotiator`（按 `Request.getPathInContext` 匹配，`:231-244`），匹配不到返回 `false`，匹配到就交给 Handshaker（`:261-297`）。
 
 ## WebSocketUpgradeHandler and Where It Sits
 
-core 层的 `WebSocketUpgradeHandler` 是 `Handler.Wrapper`（`jetty-websocket-core-server-12.1.14/org/eclipse/jetty/websocket/core/server/WebSocketUpgradeHandler.java:27`）：
+core 层的 `WebSocketUpgradeHandler` 是 `Handler.Wrapper`（`jetty-websocket-core-server-12.1.16/org/eclipse/jetty/websocket/core/server/WebSocketUpgradeHandler.java:27`）：
 
 ```java
 @Override
@@ -162,11 +162,11 @@ public boolean handle(Request request, Response response, Callback callback) thr
 - **默认末端是 404**。构造函数给它挂了个写 `HttpStatus.NOT_FOUND_404` 的子 handler（`:53-61`），映射全部落空且后面没有别的 handler 时客户端得到 404 而非悬死。
 - **异常转写错误响应**。升级过程中抛出的 `WebSocketException` 由 `Response.writeError` 兜底。
 
-`jetty-websocket-jetty-server` 有同名包装类（`org.eclipse.jetty.websocket.server.WebSocketUpgradeHandler`），但它包装的是下一节的 `ServerWebSocketContainer`：`from(server, context, configurator)` 内部 `ServerWebSocketContainer.ensure(server, context)`（`jetty-websocket-jetty-server-12.1.14/org/eclipse/jetty/websocket/server/WebSocketUpgradeHandler.java:83-108`），`handle` 先试容器再放行、异常同样转 `Response.writeError`（`:206-228`）。javadoc 明确它可以挂在 `ContextHandler` 子树或 `Server` 直接子级（`:26-39`）。
+`jetty-websocket-jetty-server` 有同名包装类（`org.eclipse.jetty.websocket.server.WebSocketUpgradeHandler`），但它包装的是下一节的 `ServerWebSocketContainer`：`from(server, context, configurator)` 内部 `ServerWebSocketContainer.ensure(server, context)`（`jetty-websocket-jetty-server-12.1.16/org/eclipse/jetty/websocket/server/WebSocketUpgradeHandler.java:83-108`），`handle` 先试容器再放行、异常同样转 `Response.writeError`（`:206-228`）。javadoc 明确它可以挂在 `ContextHandler` 子树或 `Server` 直接子级（`:26-39`）。
 
 ## Extension Points: WebSocketNegotiator and WebSocketCreator
 
-扩展点有两个层级（`jetty-websocket-core-server-12.1.14/org/eclipse/jetty/websocket/core/server/`）：
+扩展点有两个层级（`jetty-websocket-core-server-12.1.16/org/eclipse/jetty/websocket/core/server/`）：
 
 - `WebSocketCreator` 只负责"从请求造一个端点 POJO"，返回 `Object`；**返回 null 时必须自行发送响应并完成 callback**（`WebSocketCreator.java:25-39`）。它适合按 origin、子协议做准入过滤。
 - `WebSocketNegotiator` 更底层，直接产出 core 的 `FrameHandler`，且本身 `extends Configuration.Customizer`（`WebSocketNegotiator.java:21-35`）；静态工厂 `from(creator, factory[, customizer])` 把 Creator 包成 `CreatorNegotiator`（`:37-45`）。
@@ -190,7 +190,7 @@ return frameHandler;
 
 ## ServerWebSocketContainer: the Native API Entry
 
-原生 API 的服务端入口只有一个类（`jetty-websocket-jetty-server-12.1.14/org/eclipse/jetty/websocket/server/ServerWebSocketContainer.java:57`）：
+原生 API 的服务端入口只有一个类（`jetty-websocket-jetty-server-12.1.16/org/eclipse/jetty/websocket/server/ServerWebSocketContainer.java:57`）：
 
 ```java
 public class ServerWebSocketContainer extends ContainerLifeCycle
@@ -255,7 +255,7 @@ Servlet 侧背景见 [Servlet](/docs/CS/Java/JDK/Servlet.md)。
 ## Common Pitfalls
 
 - **jakarta 层要单独引构件**。`jetty-ee10-websocket-jakarta` / `jetty-ee11-websocket-jakarta` 不随 core/native 构件带入，缺了会直接找不到 API（该模块未在镜像中确认）。
-- **permessage-deflate 的配置点在 core-common**。扩展协商由 `ExtensionStack.negotiate` 完成（`AbstractHandshaker.java:99-106`），`ExtensionStack`/`WebSocketExtensionRegistry` 本体在 core-common；而 deflater/inflater 池通过 context/server 属性注入，`WebSocketServerComponents` 定义了 `jetty.websocket.deflater`、`jetty.websocket.inflater`、`jetty.websocket.bufferPool` 三个属性名并默认复用 `Server` 上的池（`jetty-websocket-core-server-12.1.14/.../WebSocketServerComponents.java:39-42, 49-63`）。
+- **permessage-deflate 的配置点在 core-common**。扩展协商由 `ExtensionStack.negotiate` 完成（`AbstractHandshaker.java:99-106`），`ExtensionStack`/`WebSocketExtensionRegistry` 本体在 core-common；而 deflater/inflater 池通过 context/server 属性注入，`WebSocketServerComponents` 定义了 `jetty.websocket.deflater`、`jetty.websocket.inflater`、`jetty.websocket.bufferPool` 三个属性名并默认复用 `Server` 上的池（`jetty-websocket-core-server-12.1.16/.../WebSocketServerComponents.java:39-42, 49-63`）。
 - **h2 WebSocket 依赖 Extended CONNECT 开关**。`connectProtocolEnabled` 默认 `true`（`AbstractHTTP2ServerConnectionFactory.java:65`）；显式设为 `false` 后 h2 层不再支持带 `:protocol` 的 CONNECT，`RFC8441Handshaker` 这条路径自然失效。HTTP/2 细节见 [HTTP/2](/docs/CS/Framework/Jetty/Http2.md)。
 - **Handshaker 的返回值即放行协议**。自定义 Handler 桥接 WebSocket 时，`false` 意味着"没写响应、没完成 callback"，调用方必须接手；`negotiator.negotiate` 返回 null 也是同样约定（`WebSocketNegotiator.java:23-34`）。
 - **pathSpec 只有三种语法**（servlet / regex / uri-template，`WebSocketMappings.java:102-122`），写别的形式直接 `IllegalArgumentException`；同一路径重复 `addMapping` 会被 `ServerWebSocketContainer` 拒绝（`:303-310`）。
