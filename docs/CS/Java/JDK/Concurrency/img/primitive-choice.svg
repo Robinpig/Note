@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="630" viewBox="0 0 960 630" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1151" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1168" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="630" fill="#FCFBF6"/>
+  <rect width="960" height="630" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">按场景选并发原语</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">五个判断依次排除，落到最轻的那一件</text>
+  <rect x="60" y="100" width="330" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="138" font-size="11.5" fill="#22303C" font-weight="700">① 只是让一个写对别的线程可见？</text>
+  <rect x="520" y="100" width="400" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="138" font-size="10.5" fill="#33414F" text-anchor="middle">volatile（不保证复合操作原子）</text>
+  <path d="M390 132 L520 132" fill="none" stroke="#D9822B" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="455" y="126" font-size="9.5" fill="#6C7A88" text-anchor="middle">是</text>
+  <rect x="60" y="186" width="330" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="224" font-size="11.5" fill="#22303C" font-weight="700">② 单个变量要原子更新？</text>
+  <rect x="520" y="186" width="400" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="224" font-size="10.5" fill="#33414F" text-anchor="middle">原子类；高竞争计数用 LongAdder</text>
+  <path d="M390 218 L520 218" fill="none" stroke="#D9822B" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="455" y="212" font-size="9.5" fill="#6C7A88" text-anchor="middle">是</text>
+  <rect x="60" y="272" width="330" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="310" font-size="11.5" fill="#22303C" font-weight="700">③ 读远多于写，能容忍重试？</text>
+  <rect x="520" y="272" width="400" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="310" font-size="10.5" fill="#33414F" text-anchor="middle">StampedLock 乐观读（不可重入）</text>
+  <path d="M390 304 L520 304" fill="none" stroke="#D9822B" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="455" y="298" font-size="9.5" fill="#6C7A88" text-anchor="middle">是</text>
+  <rect x="60" y="358" width="330" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="396" font-size="11.5" fill="#22303C" font-weight="700">④ 要等某个条件成立？</text>
+  <rect x="520" y="358" width="400" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="396" font-size="10.5" fill="#33414F" text-anchor="middle">闩锁 / 信号量 / 栅栏 / Phaser</text>
+  <path d="M390 390 L520 390" fill="none" stroke="#D9822B" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="455" y="384" font-size="9.5" fill="#6C7A88" text-anchor="middle">是</text>
+  <rect x="60" y="444" width="330" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="482" font-size="11.5" fill="#22303C" font-weight="700">⑤ 要编排一组子任务？</text>
+  <rect x="520" y="444" width="400" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="482" font-size="10.5" fill="#33414F" text-anchor="middle">结构化并发 / CompletableFuture</text>
+  <path d="M390 476 L520 476" fill="none" stroke="#D9822B" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="455" y="470" font-size="9.5" fill="#6C7A88" text-anchor="middle">是</text>
+  <rect x="60" y="530" width="330" height="64" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="568" font-size="11.5" fill="#22303C" font-weight="700">其余：一段不变式要互斥</text>
+  <rect x="520" y="530" width="400" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720" y="568" font-size="10.5" fill="#33414F" text-anchor="middle">synchronized；需中断/超时用 ReentrantLock</text>
+  <path d="M390 562 L520 562" fill="none" stroke="#D9822B" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="455" y="556" font-size="9.5" fill="#6C7A88" text-anchor="middle">是</text>
+  <path d="M225 164 L225 186" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="243" y="181" font-size="9.5" fill="#6C7A88" text-anchor="middle">否</text>
+  <path d="M225 250 L225 272" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="243" y="267" font-size="9.5" fill="#6C7A88" text-anchor="middle">否</text>
+  <path d="M225 336 L225 358" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="243" y="353" font-size="9.5" fill="#6C7A88" text-anchor="middle">否</text>
+  <path d="M225 422 L225 444" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="243" y="439" font-size="9.5" fill="#6C7A88" text-anchor="middle">否</text>
+  <path d="M225 508 L225 530" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="243" y="525" font-size="9.5" fill="#6C7A88" text-anchor="middle">否</text>
+  <text x="60" y="616" font-size="10" fill="#6C7A88">先排除最轻的方案，再谈锁；凡是能不用共享状态的，都别用上面任何一件。</text>
+</svg>

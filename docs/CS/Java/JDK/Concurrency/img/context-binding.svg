@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="560" viewBox="0 0 1080 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1161" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1178" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1080" height="560" fill="#FCFBF6"/>
+  <rect width="1080" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">线程上下文绑在哪</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一份「当前请求是谁」，三种机制的绑定位置与寿命完全不同</text>
+  <path d="M280 92 L1020 92" fill="none" stroke="#6C7A88" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="1000" y="84" font-size="9.5" fill="#6C7A88" text-anchor="middle">时间 →</text>
+  <rect x="50" y="140" width="210" height="44" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155" y="168" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">平台线程 + ThreadLocal</text>
+  <rect x="50" y="278" width="210" height="44" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155" y="306" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">ScopedValue（25 正式）</text>
+  <rect x="50" y="420" width="210" height="44" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155" y="448" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">虚拟线程 + ThreadLocal</text>
+  <rect x="300" y="140" width="220" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="410" y="168" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">请求 A：绑定 tenant=A</text>
+  <rect x="660" y="140" width="220" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="770" y="168" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">请求 B：未绑定</text>
+  <path d="M280 196 L1020 196" fill="none" stroke="#33414F" stroke-width="2.4"/>
+  <text x="300" y="216" font-size="9.5" fill="#6C7A88">线程 T1 存活（被池复用，不会销毁）</text>
+  <path d="M520 162 L656 162" fill="none" stroke="#B03A2E" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar3)"/>
+  <text x="588" y="130" font-size="9.5" fill="#B03A2E" text-anchor="middle">残留：读到的还是 A</text>
+  <rect x="300" y="278" width="200" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="400" y="306" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">where(K,V).run 进入</text>
+  <rect x="516" y="286" width="190" height="28" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="526" y="301" font-size="10.5" fill="#D9822B" font-weight="700">绑定有效</text>
+  <rect x="740" y="278" width="200" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840" y="306" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">退出即失效</text>
+  <path d="M706 300 L736 300" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="300" y="348" font-size="9.5" fill="#6C7A88">绑定与作用域同生共死，没有 remove 这一步</text>
+  <rect x="300" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="332.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="382" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="414.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="464" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="496.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="546" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="578.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="628" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="660.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="710" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="742.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="792" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="824.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <rect x="874" y="420" width="64" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="906.0" y="441.4" font-size="10" fill="#33414F" text-anchor="middle">VT</text>
+  <text x="300" y="480" font-size="9.5" fill="#6C7A88">每个虚拟线程各自一份 ThreadLocalMap（真实堆内存）</text>
+  <text x="300" y="506" font-size="9.5" fill="#B03A2E">平台线程几百个 → 虚拟线程可能上百万个：副本数量跟着放大</text>
+  <text x="50" y="544" font-size="10" fill="#33414F">结论：要「随线程走」用 ThreadLocal 但必须 remove；要「随作用域走」用 ScopedValue；虚拟线程上尤其别用 ThreadLocal 存请求数据。</text>
+</svg>

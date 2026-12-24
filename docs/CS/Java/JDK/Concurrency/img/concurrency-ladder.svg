@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1138" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="580" fill="#FCFBF6"/>
+  <rect width="1000" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">并发的四层抽象</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">自下而上：内存语义 → 同步原语 → 任务与执行器 → 结构化并发；上层永远假设下层成立</text>
+  <rect x="80" y="96" width="600" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="96" y="123" font-size="13.5" fill="#22303C" font-weight="700">④ 结构化并发</text>
+  <text x="96" y="143" font-size="9.5" fill="#6C7A88">一组子任务与父作用域同生共死</text>
+  <rect x="96" y="154" width="126.39999999999999" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="159.2" y="167.4" font-size="9.5" fill="#495057" text-anchor="middle">StructuredTaskScope</text>
+  <rect x="232.39999999999998" y="154" width="81.6" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="273.2" y="167.4" font-size="9.5" fill="#495057" text-anchor="middle">ScopedValue</text>
+  <rect x="700" y="96" width="240" height="86" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820" y="130" font-size="9.5" fill="#B03A2E" text-anchor="middle">取消不传播</text>
+  <text x="820" y="150" font-size="9.5" fill="#B03A2E" text-anchor="middle">异常被吞、上下文泄漏</text>
+  <rect x="80" y="194" width="600" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="96" y="221" font-size="13.5" fill="#22303C" font-weight="700">③ 任务与执行器</text>
+  <text x="96" y="241" font-size="9.5" fill="#6C7A88">线程从哪来、任务怎么排队与取消</text>
+  <rect x="96" y="252" width="104.0" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="148.0" y="265.4" font-size="9.5" fill="#495057" text-anchor="middle">ExecutorService</text>
+  <rect x="210.0" y="252" width="87.19999999999999" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="253.6" y="265.4" font-size="9.5" fill="#495057" text-anchor="middle">ForkJoinPool</text>
+  <rect x="307.2" y="252" width="92.8" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="353.59999999999997" y="265.4" font-size="9.5" fill="#495057" text-anchor="middle">VirtualThread</text>
+  <rect x="700" y="194" width="240" height="86" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820" y="228" font-size="9.5" fill="#B03A2E" text-anchor="middle">队列积压</text>
+  <text x="820" y="248" font-size="9.5" fill="#B03A2E" text-anchor="middle">线程耗尽、任务丢失</text>
+  <rect x="80" y="292" width="600" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="96" y="319" font-size="13.5" fill="#22303C" font-weight="700">② 同步原语</text>
+  <text x="96" y="339" font-size="9.5" fill="#6C7A88">互斥与协调怎么做、代价多大</text>
+  <rect x="96" y="350" width="87.19999999999999" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="139.6" y="363.4" font-size="9.5" fill="#495057" text-anchor="middle">synchronized</text>
+  <rect x="193.2" y="350" width="77.0" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="231.7" y="363.4" font-size="9.5" fill="#495057" text-anchor="middle">AQS 家族</text>
+  <rect x="280.2" y="350" width="81.6" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="321.0" y="363.4" font-size="9.5" fill="#495057" text-anchor="middle">StampedLock</text>
+  <rect x="700" y="292" width="240" height="86" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820" y="326" font-size="9.5" fill="#B03A2E" text-anchor="middle">死锁 / 活锁</text>
+  <text x="820" y="346" font-size="9.5" fill="#B03A2E" text-anchor="middle">锁竞争、优先级反转</text>
+  <rect x="80" y="390" width="600" height="86" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="96" y="417" font-size="13.5" fill="#22303C" font-weight="700">① 内存语义</text>
+  <text x="96" y="437" font-size="9.5" fill="#6C7A88">一个写何时对另一个线程可见、以什么序可见</text>
+  <rect x="96" y="448" width="64.8" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="128.4" y="461.4" font-size="9.5" fill="#495057" text-anchor="middle">volatile</text>
+  <rect x="170.8" y="448" width="62" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="201.8" y="461.4" font-size="9.5" fill="#495057" text-anchor="middle">final</text>
+  <rect x="242.8" y="448" width="98.39999999999999" height="20" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="292.0" y="461.4" font-size="9.5" fill="#495057" text-anchor="middle">happens-before</text>
+  <rect x="700" y="390" width="240" height="86" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820" y="424" font-size="9.5" fill="#B03A2E" text-anchor="middle">读到旧值</text>
+  <text x="820" y="444" font-size="9.5" fill="#B03A2E" text-anchor="middle">对象构造一半就发布</text>
+  <path d="M52 476 L52 96" fill="none" stroke="#495057" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="52" y="496" font-size="9.5" fill="#6C7A88" text-anchor="middle">抽象上移</text>
+  <text x="700" y="78" font-size="9.5" fill="#B03A2E">这一层失效时的症状</text>
+</svg>
