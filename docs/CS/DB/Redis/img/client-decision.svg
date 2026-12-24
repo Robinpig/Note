@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="560" viewBox="0 0 1010 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1281" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1298" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="560" fill="#FCFBF6"/>
+  <rect width="1010" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三个客户端的结构性差异</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同样的 Redis，三种默认值；先看清这三行，再谈性能</text>
+  <rect x="40" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">Jedis 7.5.2</text>
+  <rect x="48" y="138" width="284" height="32" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="157.4" font-size="9.6" fill="#495057" text-anchor="middle">一条连接跑一条命令</text>
+  <rect x="48" y="178" width="284" height="32" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="197.4" font-size="9.6" fill="#495057" text-anchor="middle">超时 2s，失败即销毁连接</text>
+  <rect x="48" y="218" width="284" height="32" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="237.4" font-size="9.6" fill="#495057" text-anchor="middle">集群外无自动重试</text>
+  <rect x="355" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="365" y="107" font-size="10.5" fill="#D9822B" font-weight="700">Lettuce 6.8.2</text>
+  <rect x="363" y="138" width="284" height="32" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="157.4" font-size="9.6" fill="#495057" text-anchor="middle">单连接多路复用</text>
+  <rect x="363" y="178" width="284" height="32" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="197.4" font-size="9.6" fill="#495057" text-anchor="middle">超时 60s，客户端定时器</text>
+  <rect x="363" y="218" width="284" height="32" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="237.4" font-size="9.6" fill="#495057" text-anchor="middle">at-most-once，默认不重放</text>
+  <rect x="670" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="680" y="107" font-size="10.5" fill="#D9822B" font-weight="700">Redisson 4.6.1</text>
+  <rect x="678" y="138" width="284" height="32" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="157.4" font-size="9.6" fill="#495057" text-anchor="middle">Netty + 命令路由</text>
+  <rect x="678" y="178" width="284" height="32" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="197.4" font-size="9.6" fill="#495057" text-anchor="middle">超时 3s，重试 4 次带抖动</text>
+  <rect x="678" y="218" width="284" height="32" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="237.4" font-size="9.6" fill="#495057" text-anchor="middle">订阅唤醒 + 看门狗</text>
+  <rect x="40" y="276" width="930" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="291" font-size="10.5" fill="#D9822B" font-weight="700">连接数怎么估：这是三者最容易被算错的一项</text>
+  <text x="56" y="336" font-size="9.6" fill="#495057">Jedis：池大小 × 应用实例数（集群再乘主节点数）。并发 = 池大小，所以「并发高」直接等于「连接多」。</text>
+  <text x="56" y="358" font-size="9.6" fill="#495057">Lettuce / Redisson：实例数 × 节点数（集群）+ 少量专用连接（阻塞、订阅）。并发压在一条连接上，连接数几乎与 QPS 无关。</text>
+  <text x="56" y="380" font-size="9.6" fill="#6C7A88">两边都要另算的：Pub/Sub 订阅连接（Redisson 默认每条挂 5 个频道）、阻塞命令专用连接。</text>
+  <rect x="40" y="404" width="930" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="419" font-size="10.5" fill="#D9822B" font-weight="700">选型的三个问题，按顺序问</text>
+  <rect x="56" y="438" width="288" height="34" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="200.0" y="458.4" font-size="9.6" fill="#495057" text-anchor="middle">要锁 / 信号量 / 本地缓存？</text>
+  <rect x="362" y="438" width="288" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="506.0" y="458.4" font-size="9.6" fill="#495057" text-anchor="middle">并发高、想少开连接？</text>
+  <rect x="668" y="438" width="288" height="34" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="812.0" y="458.4" font-size="9.6" fill="#495057" text-anchor="middle">要连接与超时完全可控？</text>
+  <text x="56" y="496" font-size="9.6" fill="#495057">是 → Redisson；是 → Lettuce；是 → Jedis。三个都「是」也正常：同一应用混用两个客户端，各管一类流量，但连接数必须合并核算。</text>
+  <text x="56" y="514" font-size="9.6" fill="#B03A2E">唯一要避免的：用 Jedis 的「每条命令一次往返」去扛高并发，或用 Lettuce 的单连接去跑阻塞命令。</text>
+</svg>

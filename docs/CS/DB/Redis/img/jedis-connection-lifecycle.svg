@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="570" viewBox="0 0 1010 570" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1261" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1278" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="570" fill="#FCFBF6"/>
+  <rect width="1010" height="570" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Jedis：一条命令在连接池里的完整旅程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同步直连 + commons-pool2；任何一次 IO 失败都会让这条连接被销毁</text>
+  <rect x="44" y="100" width="168" height="76" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="128.0" y="142.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">getResource()</text>
+  <text x="128.0" y="159.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">池满则阻塞等待</text>
+  <rect x="232" y="100" width="190" height="76" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="327.0" y="142.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">sendCommand</text>
+  <text x="327.0" y="159.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">写进 BufferedOutputStream，不 flush</text>
+  <rect x="442" y="100" width="178" height="76" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="531.0" y="142.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">flush + read</text>
+  <text x="531.0" y="159.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">每条命令一次 flush、读一条回包</text>
+  <rect x="640" y="100" width="160" height="76" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720.0" y="142.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">判定</text>
+  <text x="720.0" y="159.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">IO 异常即 setBroken()</text>
+  <rect x="820" y="100" width="156" height="76" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="898.0" y="142.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">close()</text>
+  <text x="898.0" y="159.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">按 broken 归还或销毁</text>
+  <path d="M214 138 L230 138" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M424 138 L440 138" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M622 138 L638 138" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M802 138 L818 138" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="820" y="190" width="156" height="30" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="898.0" y="208.4" font-size="9.4" fill="#495057" text-anchor="middle">健康 → 复用</text>
+  <rect x="640" y="190" width="160" height="30" rx="4" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="208.4" font-size="9.4" fill="#495057" text-anchor="middle">损坏 → 销毁</text>
+  <path d="M720 178 L720 188" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M898 178 L898 188" fill="none" stroke="#495057" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="44" y="240" font-size="9.6" fill="#495057">每一步的失败都会把连接推向「销毁」，于是下次 borrow 要重新建连——TCP 三次握手、TLS 握手、AUTH、SELECT 全部重来。</text>
+  <text x="44" y="260" font-size="9.6" fill="#495057">这就是「偶尔超时之后，延迟整体抬高」的真实来源：不是服务端慢，而是连接被批量重建，而池有空闲下限却没人预热。</text>
+  <rect x="40" y="292" width="930" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="307" font-size="10.5" fill="#D9822B" font-weight="700">JedisCluster：maxAttempts = 5，另有 deadline = timeout × maxAttempts 兜总时长</text>
+  <rect x="52" y="342" width="210" height="70" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="157.0" y="381.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">MOVED</text>
+  <text x="157.0" y="398.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">按新槽位重建槽缓存后重试</text>
+  <rect x="280" y="342" width="200" height="70" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="381.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">ASK</text>
+  <text x="380.0" y="398.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">先对目标节点发 ASKING</text>
+  <rect x="498" y="342" width="216" height="70" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="606.0" y="381.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">连接异常</text>
+  <text x="606.0" y="398.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">退避后重试，失败次数会重置</text>
+  <rect x="732" y="342" width="226" height="70" rx="9" fill="#F8FAFC" stroke="#495057" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="845.0" y="381.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">次数用尽</text>
+  <text x="845.0" y="398.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">JedisClusterOperationException</text>
+  <path d="M264 377 L278 377" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M482 377 L496 377" fill="none" stroke="#B03A2E" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M716 377 L730 377" fill="none" stroke="#495057" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="52" y="436" font-size="9.6" fill="#495057">重定向不是错误：MOVED 会顺手刷新槽缓存，ASK 只影响本次迁移中的那一条。真正要看的是「次数用尽」——它意味着 5 次尝试里槽一直在变，</text>
+  <text x="52" y="456" font-size="9.6" fill="#495057">那是集群本身没收敛，加客户端重试次数只会延长失败时间。</text>
+  <rect x="40" y="484" width="930" height="58" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="499" font-size="10.5" fill="#D9822B" font-weight="700">两个必须记住的默认值</text>
+  <text x="56" y="516" font-size="9.4" fill="#495057">connectionTimeout = 2000ms，socketTimeout = 2000ms：两者都是 2 秒。BLPOP / BRPOP / SUBSCRIBE 这类阻塞命令必须单独给一个更大的值（或 0 表示不限），</text>
+  <text x="56" y="534" font-size="9.4" fill="#B03A2E">否则 2 秒后抛 JedisSocketTimeoutException 并把连接判为损坏——阻塞命令的超时错误，永远比你以为的更早出现。</text>
+</svg>

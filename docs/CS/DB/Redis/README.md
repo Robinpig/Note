@@ -75,8 +75,9 @@
 - [Backup](/docs/CS/DB/Redis/Backup.md)：`BACKUP` 的硬链接窗口与状态机、`DUMP`/`RESTORE` payload 的单向兼容，以及 `MIGRATE` 的阻塞代价。
 - [Cache](/docs/CS/DB/Redis/Cache.md)：雪崩、穿透、击穿的成因与对策，四种更新模式的读写路径，三种写序各自的脏窗口，以及 TTL 与淘汰策略的配合。
 - [RateLimit](/docs/CS/DB/Redis/RateLimit.md)：固定窗口、滑动窗口、令牌桶、GCRA 四种算法的实现与边界，Lua 原子性、集群下配额的三种放法，以及限流器失效时 fail-open 与 fail-closed 的取舍。
-- [Jedis](/docs/CS/DB/Redis/Jedis.md)：基于 commons-pool2 的阻塞直连客户端，连接池配置、预热与「池耗尽」排查。
-- [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：基于 Netty 的线程安全客户端，sync / async / reactive 三套 API 与集群拓扑刷新。
+- [Jedis](/docs/CS/DB/Redis/Jedis.md)：按 7.5.2 源码拆解——`Connection` 的 broken 归池逻辑、commons-pool2 的八个默认值、集群 5 次尝试与 `MOVED`/`ASK` 两种重定向、管道的按协议重建，以及 7.x 代码生成的命令元数据。
+- [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：按 6.8.2 源码拆解——Netty 写读两条路径与"回包按序配对"、定时器式命令超时为何不关连接、拓扑刷新默认关闭的坑、`requestQueueSize` 无界与 `replayFilter` 的 at-most-once 语义。
+- [Clients](/docs/CS/DB/Redis/Clients.md)：三客户端选型对照——连接模型、四组会咬人的默认值（协议/超时/队列/拓扑刷新）、失败语义与投递保证、连接数估算公式，以及同一应用混用两个客户端的纪律。
 - [Redisson](/docs/CS/DB/Redis/Redisson.md)：源码级拆解 4.6.1——锁的 key 布局、加锁/解锁 Lua 原文、先试后订阅的等待路径、解锁幂等闩锁、看门狗的批量续期重构，以及 MultiLock / RedLock / FasterMultiLock 三种多锁模型。
 - [redisson/Connection](/docs/CS/DB/Redis/redisson/Connection.md)：命令怎么出去又怎么回来——四类连接池的分工、集群 5 秒拓扑扫描、`timeout 3000` × `retryAttempts 4` 与默认抖动退避、Codec 家族，以及批量四档里只有后三档才插 `MULTI`/`EXEC`。
 - [redisson/Objects](/docs/CS/DB/Redis/redisson/Objects.md)：对象与 key 的对应关系、`HSETNX` 与"读-比-删"脚本的原子边界、`RMapCache` 两张 zset 的后台搬运、`RSetCache` 的临时 key 方案，以及本地缓存三种同步策略的一致性窗口。

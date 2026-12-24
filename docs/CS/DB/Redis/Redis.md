@@ -905,7 +905,7 @@ CLIENT LIST
 
 ### Clients and Alternatives
 
-Java 侧三种连接模型各一篇：[Jedis.md](/docs/CS/DB/Redis/Jedis.md)（阻塞直连与连接池、JMX）、[Lettuce.md](/docs/CS/DB/Redis/Lettuce.md)（Netty、同步/异步/响应式与拓扑刷新）、[Redisson.md](/docs/CS/DB/Redis/Redisson.md)（锁与分布式数据结构的封装）。服务端形态的同路替代：[Valkey](/docs/CS/DB/Valkey.md)（ fork 延续）、[Pika](/docs/CS/DB/Pika.md) 与 [SSDB](/docs/CS/DB/SSDB.md)（磁盘化）、[Dragonfly](/docs/CS/DB/Dragonfly.md)（share-nothing 内存版）。部署环境的两个隐形前提见本页 THP 与 TLS 段。
+Java 侧三种连接模型各一篇：[Jedis.md](/docs/CS/DB/Redis/Jedis.md)（阻塞直连与连接池、集群重定向重试）、[Lettuce.md](/docs/CS/DB/Redis/Lettuce.md)（Netty 多路复用、命令超时与拓扑刷新）、[Redisson.md](/docs/CS/DB/Redis/Redisson.md)（锁与分布式数据结构的封装），三者的默认值与失败语义逐项对照见 [Clients.md](/docs/CS/DB/Redis/Clients.md)。服务端形态的同路替代：[Valkey](/docs/CS/DB/Valkey.md)（ fork 延续）、[Pika](/docs/CS/DB/Pika.md) 与 [SSDB](/docs/CS/DB/SSDB.md)（磁盘化）、[Dragonfly](/docs/CS/DB/Dragonfly.md)（share-nothing 内存版）。部署环境的两个隐形前提见本页 THP 与 TLS 段。
 
 横切到数据库层面的机制——事件循环对应的 IO 多路复用、复制与分片的通用取舍、索引结构的 B-Tree/LSM 对比——在 [DB.md](/docs/CS/DB/DB.md) 的 Finding Data、Scaling Out 与 Storing Data 三章，本目录只讲 Redis 的实现。
 

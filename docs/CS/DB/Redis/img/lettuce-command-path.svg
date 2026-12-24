@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="600" viewBox="0 0 1010 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1271" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1288" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="600" fill="#FCFBF6"/>
+  <rect width="1010" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Lettuce：一条命令在 Netty 事件循环里的路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一条连接承载所有并发；写与读在同一个 Channel 上，靠命令队列保持顺序</text>
+  <rect x="50" y="100" width="200" height="68" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="138.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">dispatch()</text>
+  <text x="150.0" y="155.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">命令进 RedisChannelWriter 链</text>
+  <rect x="280" y="100" width="200" height="68" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="138.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">CommandArgs 编码</text>
+  <text x="380.0" y="155.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">RESP2/RESP3 字节</text>
+  <rect x="510" y="100" width="200" height="68" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="610.0" y="138.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">写入 Channel</text>
+  <text x="610.0" y="155.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">立即写，除非关了 autoFlush</text>
+  <rect x="740" y="100" width="200" height="68" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840.0" y="138.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">Redis 节点</text>
+  <text x="840.0" y="155.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">单连接多路复用</text>
+  <path d="M252 134 L278 134" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M482 134 L508 134" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M712 134 L738 134" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M840 170 L840 206" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="852" y="192" font-size="9.2" fill="#3C6E9F">回包</text>
+  <rect x="740" y="206" width="200" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840.0" y="244.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">按 stack 顺序取</text>
+  <text x="840.0" y="261.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">第 N 个回包属于第 N 条命令</text>
+  <rect x="510" y="206" width="200" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="610.0" y="244.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">RESP3 解码</text>
+  <text x="610.0" y="261.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">push 帧转交 PushListener</text>
+  <rect x="280" y="206" width="200" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="244.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">complete future</text>
+  <text x="380.0" y="261.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">结果交给调用方</text>
+  <path d="M738 240 L712 240" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M508 240 L482 240" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="50" y="296" font-size="9.6" fill="#495057">顺序是这套设计的命门：回包不带命令标识，只能按发出顺序配对。所以任何「跳过一条回包」的行为都会让后续全部错配——这也是超时为什么不能直接关连接。</text>
+  <rect x="40" y="318" width="930" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="333" font-size="10.5" fill="#D9822B" font-weight="700">三种 API 只是三种等待方式，通道只有一条</text>
+  <rect x="56" y="352" width="288" height="44" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="200.0" y="377.4" font-size="9.6" fill="#495057" text-anchor="middle">sync()：动态代理 + awaitOrCancel</text>
+  <rect x="362" y="352" width="288" height="44" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="506.0" y="377.4" font-size="9.6" fill="#495057" text-anchor="middle">async()：拿 RedisFuture 自己组合</text>
+  <rect x="668" y="352" width="288" height="44" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="812.0" y="377.4" font-size="9.6" fill="#495057" text-anchor="middle">reactive()：Mono / Flux 背压</text>
+  <text x="56" y="410" font-size="9.4" fill="#6C7A88">同步接口不是另开线程池，而是对 async 方法的动态代理：调用即阻塞在 future 上，超时则取消 future。三条路径共用同一条连接与同一个命令队列。</text>
+  <rect x="40" y="432" width="930" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="447" font-size="10.5" fill="#D9822B" font-weight="700">两类失败的处理完全不同</text>
+  <text x="56" y="466" font-size="9.4" fill="#495057">命令超时：只让 future 失败（RedisCommandTimeoutException），连接保留，命令仍留在队列里，等那条迟到的回包到达时按位置消费掉。</text>
+  <text x="56" y="486" font-size="9.4" fill="#B03A2E">代价是连接在超时期间「卡在旧命令后面」——同一连接上的后续命令只能排队，所以一次超时会连带拖慢同连接的其他请求。</text>
+  <text x="56" y="514" font-size="9.4" fill="#495057">连接断开：ConnectionWatchdog 负责重连；重放默认关闭（replayFilter 拒绝一切命令），语义是 at-most-once——断连瞬间在途的命令直接失败。</text>
+  <text x="56" y="534" font-size="9.4" fill="#B03A2E">要 at-least-once 得自己配 replayFilter，并接受非幂等命令被重复执行。</text>
+  <text x="40" y="576" font-size="9.6" fill="#495057">默认值：命令超时 60s（来自 RedisURI）、连接超时 10s、请求队列无界（Integer.MAX_VALUE）——链路卡住时内存会先于错误爆掉。</text>
+</svg>
