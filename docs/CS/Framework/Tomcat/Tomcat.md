@@ -495,6 +495,10 @@ filter 链上还站着一批容器自带的现成过滤器——安全响应头�
 | 400 到底是谁判的、头/参数超限为什么码不一样 | [Protocol_Parsing](/docs/CS/Framework/Tomcat/Protocol_Parsing.md) → [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=request-body) |
 | 旧路径要兼容、要按 host 或 URI 改道 | [Valve](/docs/CS/Framework/Tomcat/Valve.md?id=url-rewriting) → [Mapper](/docs/CS/Framework/Tomcat/Mapper.md) |
 | 自定义组件报 invalidTransition、组件停了没停干净 | [Lifecycle](/docs/CS/Framework/Tomcat/Lifecycle.md) → [Container](/docs/CS/Framework/Tomcat/Container.md) |
+| 启动慢，加几个 jar 就多扫好几秒 | [Deployment](/docs/CS/Framework/Tomcat/Deployment.md?id=jar-scanning-and-what-it-costs) → [Jasper](/docs/CS/Framework/Tomcat/Jasper.md) |
+| 集群成员都在、复制却一条不发 | [Cluster](/docs/CS/Framework/Tomcat/Cluster.md?id=member-health-two-views) → [Session](/docs/CS/Framework/Tomcat/Session.md) |
+| 改了 tomcat-users.xml 权限没变 | [Security](/docs/CS/Framework/Tomcat/Security.md?id=user-database-the-built-in-account-store) |
+| 访问日志延迟几行、logrotate 后磁盘不降 | [Log](/docs/CS/Framework/Tomcat/Log.md?id=file-lifecycle) → [Valve](/docs/CS/Framework/Tomcat/Valve.md) |
 | 准备升级版本 | [Version_Migration](/docs/CS/Framework/Tomcat/Version_Migration.md) → [compare](/docs/CS/Framework/Tomcat/compare.md) |
 
 ## Links

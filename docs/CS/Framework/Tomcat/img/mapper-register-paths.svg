@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="440" fill="#ffffff"/>
+
+  <text x="460" y="32" text-anchor="middle" font-size="20" fill="#1F2A3A">谁往映射表里写</text>
+  <text x="460" y="56" text-anchor="middle" font-size="13" fill="#566270">两个事件入口、三级注册、一个只读快照</text>
+
+  <rect x="26" y="84" width="228" height="128" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="40" y="108" font-size="11.5" fill="#1F1F1F">ContainerEvent</text>
+  <text x="40" y="130" font-size="9.5" fill="#1F2A3A">ADD_CHILD：挂监听，已启动就注册</text>
+  <text x="40" y="150" font-size="9.5" fill="#1F2A3A">REMOVE_CHILD：只摘监听</text>
+  <text x="40" y="170" font-size="9.5" fill="#1F2A3A">ADD_ALIAS / ADD_MAPPING</text>
+  <text x="40" y="190" font-size="9.5" fill="#566270">运行期改名、加映射走这里</text>
+
+  <rect x="26" y="228" width="228" height="120" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="40" y="252" font-size="11.5" fill="#1F1F1F">LifecycleEvent</text>
+  <text x="40" y="274" font-size="9.5" fill="#1F2A3A">AFTER_START：注册</text>
+  <text x="40" y="294" font-size="9.5" fill="#c92a2a">但要父容器先 available</text>
+  <text x="40" y="314" font-size="9.5" fill="#1F2A3A">BEFORE_STOP：注销</text>
+  <text x="40" y="334" font-size="9.5" fill="#566270">子容器自己起来时先问父级</text>
+
+  <line x1="254" y1="148" x2="300" y2="188" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="254" y1="288" x2="300" y2="248" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="300" y="186" width="176" height="64" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="314" y="210" font-size="11" fill="#1F1F1F">MapperListener</text>
+  <text x="314" y="232" font-size="9.5" fill="#566270">StandardService 持有</text>
+
+  <line x1="476" y1="218" x2="516" y2="218" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="516" y="120" width="378" height="44" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="530" y="147" font-size="10.5" fill="#1F1F1F">registerHost → 别名表 + MappedHost</text>
+
+  <rect x="516" y="176" width="378" height="44" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="530" y="203" font-size="10.5" fill="#1F1F1F">registerContext → ContextVersion</text>
+
+  <rect x="516" y="232" width="378" height="44" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="530" y="259" font-size="10.5" fill="#1F1F1F">registerWrapper → 三组数组 + welcome</text>
+
+  <line x1="705" y1="164" x2="705" y2="176" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="705" y1="220" x2="705" y2="232" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <text x="516" y="300" font-size="9.5" fill="#566270">三次注册是嵌套的一次性灌入：注册 Host 会把它的 Context 与 Wrapper 一起建好</text>
+
+  <rect x="26" y="366" width="868" height="56" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="42" y="390" font-size="10.5" fill="#1F2A3A">写：在 context / host 上 synchronized，新建数组后整体替换引用；读：完全无锁，只可能看到旧表或新表</text>
+  <text x="42" y="410" font-size="10.5" fill="#566270">热部署靠 ContextVersion 并存实现同样效果：新版本先建好，再换版本数组，请求线程不会看到半成品</text>
+</svg>

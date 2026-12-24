@@ -270,6 +270,97 @@ Realm 未显式配置 handler 时，`startInternal()` 兜底 `new MessageDigestC
 
 生成散列值可直接用 RealmBase 自带的命令行工具（`CAT/realm/RealmBase.java`），它会依次试 `credentialHandlerClasses` 里登记的 `MessageDigestCredentialHandler` 与 `SecretKeyCredentialHandler`。
 
+## User database: the built-in account store
+
+`conf/tomcat-users.xml` 是 Tomcat 自带的账号库，它的装配是两个 XML 元素配一次 JNDI 查找：
+
+```xml
+<Resource name="UserDatabase" auth="Container"
+          type="org.apache.catalina.UserDatabase"
+          description="User database that can be updated and saved"
+          factory="org.apache.catalina.users.MemoryUserDatabaseFactory"
+          pathname="conf/tomcat-users.xml" />
+<Realm className="org.apache.catalina.realm.UserDatabaseRealm" resourceName="UserDatabase" />
+```
+
+<div style="text-align: center;">
+
+![tomcat-users.xml 到一次 isUserInRole](./img/userdatabase-identity.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. 从 tomcat-users.xml 到一次 isUserInRole：文件由 Digester 解析一次进三张表，角色则在每次判定时回表里现查；下方两块是热加载的触发链与"为什么 11 里写不进去"。</p>
+
+### Lookup timing
+
+`UserDatabaseRealm.getUserDatabase()`（`CAT/realm/UserDatabaseRealm.java`）不是简单地 `lookup(resourceName)`，而是先 `context.lookup("comp/env")` 拿到 Context 私有命名上下文再查。源码里那句注释解释了为什么不放在 `startInternal()` 早段：**本地 JNDI 上下文那时还没初始化**。所以首次真正取库发生在 `startInternal()` 的最后（只是为了校验存在性），之后每次认证都重新 `lookup`——JNDI 缓存让这个动作很便宜，但也意味着换库时要重建 Realm。
+
+`global` 属性决定查的是全局 JNDI 还是 `comp/env`；`resourceName` 默认就是 `"UserDatabase"`，改名字要同时改 `<Resource name>` 与 Realm 的 `resourceName`。
+
+### MemoryUserDatabase in three maps
+
+`MemoryUserDatabase`（`CAT/users/MemoryUserDatabase.java`）内部只有三张并发表加一把读写锁：
+
+```java
+    protected final Map<String,Group> groups = new ConcurrentHashMap<>();
+    protected final Map<String,Role> roles = new ConcurrentHashMap<>();
+    protected final Map<String,User> users = new ConcurrentHashMap<>();
+    private final ReentrantReadWriteLock dbLock = new ReentrantReadWriteLock();
+```
+
+读路径（`findUser` / `findRole`）走读锁，`open()` / `save()` 走写锁。`open()` 的第一件事是把三张表清空再解析，解析失败会 `throws` 并把表清空（fail safe），文件不存在则只记一条 error 并把 `lastModified` 归零——后者是"文件缺失却在反复报错"的防护，避免每轮后台周期都刷一遍日志。
+
+`save()` 的第一句是：
+
+```java
+        if (getReadonly()) {
+            log.error(sm.getString("memoryUserDatabase.readOnly"));
+```
+
+而 `readonly` 的**默认值是 `true`**。也就是说，即使你自己写了代码调 `createUser()` + `save()`，默认配置下也只会拿到一条 error 日志。11 里 `manager` webapp 已被移除，运行时根本没有写入口——这个文件现在是纯配置，要改就改文件再让它热加载。
+
+`MemoryUserDatabaseFactory`（`CAT/users/MemoryUserDatabaseFactory.java`）在 `readonly=false` 时会故意多走一步：
+
+```java
+        database.open();
+        // Don't try something we know won't work
+        if (!database.getReadonly()) {
+            database.save();
+        }
+```
+
+目的是把"不可写"这件事暴露在启动期，而不是等某次运行期写用户时才失败。
+
+### Hot reload without a watcher
+
+热加载不是文件监听器，是容器后台周期任务：
+
+1. `ContainerBase` 的后台线程调 `Realm.backgroundProcess()`（默认周期由容器层级决定，常见 10 秒）；
+2. `UserDatabaseRealm.backgroundProcess()` 直接转给 `database.backgroundProcess()`；
+3. `MemoryUserDatabase.backgroundProcess()` 比对一个刚取的 `lastModified`，并且要求"距最后修改至少 2 秒"才真正 `open()`：
+
+```java
+                        if (this.lastModified != detectedLastModified &&
+                                detectedLastModified + 2000 < System.currentTimeMillis()) {
+```
+
+那 2 秒是为了避开文件系统 1 秒精度导致的"读到写了一半的文件"。`watchSource` 默认 `true`，设成 `false` 则整个方法第一句就 return。热加载只影响**解析结果**：`Principal` 不缓存角色（见下文），所以权限判定立刻按新表走；但密码校验只在登录那一刻做一次，不会因为改了口令就踢掉已登录会话。
+
+### Groups are a Tomcat extension
+
+Servlet 规范只有 user 与 role。Tomcat 的 `catalina/users` 多了一层 Group：角色可以直接挂在 user 上，也可以挂在 group 上再由 user 继承。`UserDatabaseRealm.getRoles(user)` 与 `UserDatabasePrincipal.hasRole(role)` 都是**两处都查**——先 `user.getRoles()`，再遍历 `user.getGroups()` 逐个取 group 的角色。所以"把用户加进组"和"给用户直接加角色"在授权上等价，区别只在管理粒度。
+
+`UserDatabasePrincipal` 是这里最反直觉的一处：它在构造时**只记住用户名**，每次 `getRoles()` / `hasRole()` 都回库现查（源码注释写明 roles are fetched from the database on each call rather than cached at construction time）。两个后果：
+
+- 改表后权限立即生效，这是热加载有意义的前提；
+- 每次 `request.isUserInRole(...)` 都是一次 map 查找，把角色判断写进内层循环会有可观测开销。
+
+还有一条纯粹的坑：`hasRole("*")` 直接 `return true`。所以用 `request.isUserInRole("*")` 判断"是否已登录"会恒真——未认证的请求也返回 true。要判登录态应该看 `request.getUserPrincipal() != null` 或 `request.getRemoteUser()`。
+
+### DataSourceUserDatabase
+
+账户放到数据库时用 `DataSourceUserDatabase`（`CAT/users/DataSourceUserDatabase.java`，只有它才是真正的 JDBC 实现，其余 `users` 包下的类都是内存模型的零件）。它与内存版的差别全在表名列名可配：`userTable` / `userRoleTable` / `userGroupTable` / `groupTable` / `roleTable` / `groupRoleTable` 六张表名，`userNameCol` / `userCredCol` / `userFullNameCol` / `groupNameCol` / `roleNameCol` / `roleAndGroupDescriptionCol` 六个列名，外加 `dataSourceName` 指向一个 JNDI `DataSource`。它**不支持热加载**（没有 `backgroundProcess` 那套），改库立即对下一次查询生效，因为每次判定都发 SQL。
+
 ## Client certificate authentication
 
 链路起点在握手期：`certificateVerification` 决定 JSSE 侧的 `setNeedClientAuth` / `setWantClientAuth`（`COY/util/net/AbstractEndpoint.java`），详见 [TLS](/docs/CS/Framework/Tomcat/TLS.md)。
@@ -289,6 +380,10 @@ Realm 侧 `RealmBase.authenticate(X509Certificate[])`（`CAT/realm/RealmBase.jav
 `CAT/authenticator/jaspic/` 下 Tomcat 自带的实现是 `AuthConfigFactoryImpl`、`SimpleAuthConfigProvider`、`SimpleServerAuthConfig`、`SimpleServerAuthContext`、`MessageInfoImpl`、`CallbackHandlerImpl`、`PersistentProviderRegistrations`；持久注册写在 `conf/jaspic-providers.xml`（`CAT/authenticator/jaspic/AuthConfigFactoryImpl.java`）。`AuthConfigFactoryImpl` 本身由 JASPIC API 的工厂发现机制装载，与 Tomcat 的 `<Realm>` 体系完全平行：JASPIC 生效时模块自己负责挑战与响应，容器只做约束匹配与角色判定。
 
 ## Common Pitfalls
+
+| 改了 `tomcat-users.xml` 权限没变 | 默认要走后台周期（`watchSource=true`，且要求文件改动 ≥2 秒前）才会重新解析；`watchSource=false` 则永远不重载 | `CAT/users/MemoryUserDatabase.java` 的 `backgroundProcess()` |
+| 代码里 `createUser()` + `save()` 无声失败 | `readonly` 默认 `true`，`save()` 只打一条 error；要可写必须显式 `readonly="false"` | `CAT/users/MemoryUserDatabase.java` |
+| `request.isUserInRole("*")` 恒为 true | `UserDatabasePrincipal.hasRole("*")` 直接返回 true；判登录态要用 `getUserPrincipal()` | `CAT/realm/UserDatabaseRealm.java` |
 
 | 现象 | 根因 | 定位 |
 | :--- | :--- | :--- |

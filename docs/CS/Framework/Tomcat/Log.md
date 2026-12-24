@@ -119,7 +119,7 @@ private static final LoggerExecutorService LOGGER_SERVICE =
 
 formatter 有四种，默认只显式给 `ConsoleHandler` 配了 `OneLineFormatter`：
 
-- `OneLineFormatter`：把多行堆栈压成一行，方便日志采集按行切
+- `OneLineFormatter`：把多行堆栈压成一行，方便日志采集按行切。时间格式由 `timeFormat` 决定，默认 `dd-MMM-yyyy HH:mm:ss.SSS`（**日-月缩写-年**，第一次看会以为顺序错了）；毫秒其实是 `DateFormatCache` 之外单独拼的（`MillisHandling.APPEND`），因为日期缓存只精确到秒
 - `JsonFormatter`：结构化输出，直接进 ES / Loki
 - `VerbatimFormatter`：不做格式化，消息原样
 - `JdkLoggerFormatter`：JUL 自带的两行格式
@@ -147,18 +147,79 @@ formatter 有四种，默认只显式给 `ConsoleHandler` 配了 `OneLineFormatt
 
 ## Access Logs Are Not JULI
 
-最容易混淆的一件事：**访问日志和 JULI 没有任何关系**。它由 `AccessLogValve`（`org/apache/catalina/valves/AccessLogValve.java`，`AbstractAccessLogValve` 的子类）在 Valve 链上按请求写一行，输出路径、轮转、格式全由它自己的属性决定（`directory` / `prefix` / `suffix` / `rotatable` / `fileDateFormat` / `maxDays`），**不经过 `Logger`，也不读 `logging.properties`**。
+最容易混淆的一件事：**访问日志和 JULI 没有任何关系**。它由 `AccessLogValve`（`CAT/valves/AccessLogValve.java`，`AbstractAccessLogValve` 的子类）在 Valve 链上按请求写一行，输出路径、轮转、格式全由它自己的属性决定（`directory` / `prefix` / `suffix` / `rotatable` / `fileDateFormat` / `maxDays`），**不经过 `Logger`，也不读 `logging.properties`**。
 
-三个直接后果：
+<div style="text-align: center;">
 
-- `catalina.out` 里没有访问日志，`localhost.<date>.log` 里也没有——它在 `logs/localhost_access_log.<date>.txt`（默认 `suffix` 是 `.txt`，不是 `.log`）
-- 改 `logging.properties` 的 level、handler、formatter，对访问日志没有任何影响；反过来改 `pattern` 也不会改变容器日志的格式
-- 想让访问日志变成结构化输出，换的是 valve 实现（`JsonAccessLogValve`）或 `pattern`，而不是换日志后端
+![一行访问日志的落盘路径](./img/access-log-lifecycle.svg)
 
-pattern 语法（`%h` / `%t` / `%r` / `%s` / `%b` / `%D` 这些令牌）与 `condition` / `conditionIf` 的条件语义见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)。排查「访问日志里全是代理 IP」时记住 `%a` 取的是连接对端地址，要在前置代理后面还原客户端 IP，得靠 `RemoteIpValve` 或 `%{X-Forwarded-For}i`。
+</div>
+
+<p style="text-align: center;">图 2. 一行访问日志的落盘路径：左上四步是每次请求都要走一遍的顺序，第二行是四个直接决定运维手感的默认值，底部三句是与流传说法不一致的地方。</p>
+
+### File lifecycle
+
+先看类里的字段初值——它和 `conf/server.xml` 里那段注释掉的示例**不是一回事**：
+
+| 属性 | 类默认值 | 含义 |
+| :--- | :--- | :--- |
+| `directory` | `"logs"` | 相对路径按 `catalina.base` 解析 |
+| `prefix` | `"access_log"` | 文件名第一部分 |
+| `suffix` | `""`（空串） | `.txt` 来自 server.xml 示例，不是类默认 |
+| `fileDateFormat` | `".yyyy-MM-dd"` | 拼在 prefix 之后、suffix 之前 |
+| `rotatable` | `true` | 按天切文件 |
+| `renameOnRotate` | `false` | 切的时候直接开新文件，不回头改名 |
+| `buffered` | `true` | 不逐行 flush |
+| `checkExists` | `false` | 不检查文件是否被外部移走 |
+| `maxDays` | `-1` | 不自动删除旧文件 |
+
+写入路径只有三步，`log(CharArrayWriter)` 把它们串起来：
+
+```java
+        rotate();
+        ...
+        synchronized (this) {
+            if (writer != null) {
+                message.writeTo(writer);
+                if (!buffered) {
+                    writer.flush();
+                }
+            }
+        }
+```
+
+`writer` 是 `new BufferedWriter(..., 128000)`，所以 `buffered=true` 时**每行都只是进了 128 KB 的缓冲区**，只有写满、轮转或关闭时才真正落盘。这解释了两个常见困惑：`tail -f` 看不到实时访问日志，以及进程被 `kill -9` 时最后一段日志消失。要逐行可见就配 `buffered="false"`，代价是每行一次 `flush`。
+
+`rotate()` 每次写都调一次，判据是「当前日期格式化出来的 `dateStamp` 与上次不同」，没有独立定时任务——所以跨天后的第一行请求会触发切文件，而不是零点整。
+
+`checkExists` 那条默认关闭的分支是配合外部 logrotate 的：如果别的进程把文件 `mv` 走，Tomcat 的 `FileOutputStream` 仍指向旧 inode，磁盘空间不会释放，`df` 一直涨而 `ls` 看不到大文件。要么开 `checkExists="true"`，要么让 logrotate 用 `copytruncate`。
+
+### condition is an attribute name
+
+`condition` / `conditionUnless` / `conditionIf` 这三个属性容易被当成表达式（很多人记得它是 JSP EL），实际取的是**请求属性的名字**：
+
+```java
+ * Conditional logging is also supported. This can be done with the <code>conditionUnless</code> and
+ * <code>conditionIf</code> properties. If the value returned from ServletRequest.getAttribute(conditionUnless) yields a
+ * non-null value, the logging will be skipped. If the value returned from ServletRequest.getAttribute(conditionIf)
+ * yields the null value, the logging will be skipped.
+```
+
+判定就一行：属性非空则跳过（unless 语义），`conditionIf` 在属性为空时跳过；`condition` 是 `conditionUnless` 的历史同义词。所以「只记错误请求」的写法是让 filter 在出错时 `request.setAttribute("log.it", TRUE)` 再配 `conditionIf="log.it"`，而不是往属性里写 `"${...}"` 这类字符串。
+
+### Format and boundaries
+
+pattern 语法（`%h` / `%t` / `%r` / `%s` / `%b` / `%D` 这些令牌）与 `condition` 之外的细节见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)。三个边界值得对着 JULI 那半篇读：
+
+- 它没有 formatter。结构化输出换的是 valve 实现（`JsonAccessLogValve`）或改 `pattern`，换日志后端无效；反过来，`logging.properties` 里给 `OneLineFormatter` 配什么，也影响不到访问日志。
+- 它逃过了 `AsyncFileHandler` 的丢弃策略：队列满丢日志那套只作用于容器日志，访问日志是同步写（进缓冲区）。
+- `%a` 取连接对端地址。前面有代理时要还原客户端 IP，得靠 `RemoteIpValve` 或 pattern 里的 `%{X-Forwarded-For}i`。
 
 ## Common Pitfalls
 
+- **`tail -f` 看不到访问日志的最新几行**：`buffered` 默认 `true`，写入先进 128 KB 缓冲；要实时就 `buffered="false"`
+- **外部 logrotate 之后磁盘不释放**：`checkExists` 默认 `false`，Tomcat 继续写已被移走的旧 inode；开 `checkExists="true"` 或用 `copytruncate`
+- **把 `condition` 当 EL 表达式写**：它取的是 request attribute 的名字，值非空即跳过；写表达式字符串不会报错，只是永远按"属性存在"判定
 - **只改 `handlers` 不改 `.handlers`**：各包 logger 的日志去向不变，看着像「配置没生效」
 - **用 `-Djava.util.logging.config.file` 指向自定义文件，却忘了 handler 类名要带实例名前缀**：`org.apache.juli.AsyncFileHandler.directory=...` 不报错但也不生效，因为没有实例引用这个 handler
 - **`AsyncFileHandler` 队列满时是丢日志，不是反压**：全局 10000 条，默认丢最新一条；「日志少了几行」在日志风暴期间是预期行为
