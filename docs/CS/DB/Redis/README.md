@@ -75,8 +75,16 @@
 - [Backup](/docs/CS/DB/Redis/Backup.md)：`BACKUP` 的硬链接窗口与状态机、`DUMP`/`RESTORE` payload 的单向兼容，以及 `MIGRATE` 的阻塞代价。
 - [Cache](/docs/CS/DB/Redis/Cache.md)：雪崩、穿透、击穿的成因与对策，四种更新模式的读写路径，三种写序各自的脏窗口，以及 TTL 与淘汰策略的配合。
 - [RateLimit](/docs/CS/DB/Redis/RateLimit.md)：固定窗口、滑动窗口、令牌桶、GCRA 四种算法的实现与边界，Lua 原子性、集群下配额的三种放法，以及限流器失效时 fail-open 与 fail-closed 的取舍。
-- [Jedis](/docs/CS/DB/Redis/Jedis.md)：按 7.5.2 源码拆解——`Connection` 的 broken 归池逻辑、commons-pool2 的八个默认值、集群 5 次尝试与 `MOVED`/`ASK` 两种重定向、管道的按协议重建，以及 7.x 代码生成的命令元数据。
-- [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：按 6.8.2 源码拆解——Netty 写读两条路径与"回包按序配对"、定时器式命令超时为何不关连接、拓扑刷新默认关闭的坑、`requestQueueSize` 无界与 `replayFilter` 的 at-most-once 语义。
+- [Jedis](/docs/CS/DB/Redis/Jedis.md)：枢纽页——7.5.2 的三处结构性变化（门面换代、命令元数据代码生成、协议可切）、一条命令一次往返的模型，以及四册索引。
+- [jedis/Connection](/docs/CS/DB/Redis/jedis/Connection.md)：建连时那串固定命令（`HELLO`/`AUTH`/`SETNAME`/`SETINFO`/`SELECT`，后三条只写不等回执）、`soTimeout` 2000 与 `blockingSocketTimeout` 0 的切换、`broken` 为何是一扇单向门，以及 AuthX 与 `SslOptions`。
+- [jedis/Pool](/docs/CS/DB/Redis/jedis/Pool.md)：池就是 commons-pool2——11 个默认值、借还时五个工厂回调各自做什么（`passivateObject` 是空实现）、"池耗尽"的五类原因与区分证据、JMX 与预热。
+- [jedis/Cluster](/docs/CS/DB/Redis/jedis/Cluster.md)：16384 个槽位就是数组下标、两 map 三数组与两把锁的分工、`MOVED`/`ASK`/连接异常/成功四类结局、`millisLeft / attemptsLeft²` 的古怪退避、副本只读的三个前提与跨槽边界。
+- [jedis/Commands](/docs/CS/DB/Redis/jedis/Commands.md)：代码生成的命令元数据——`BLOCKING` flag 如何取代人工超时名单、`READONLY` 如何决定副本路由、key 位置如何算槽，以及模块命令（search/timeseries/json）的覆盖与协议重建。
+- [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：枢纽页——6.8.2 与 Jedis 相反的三组默认值（RESP3 / 60s / 定时器超时）、回包按序配对这一命门，以及四册索引。
+- [lettuce/Channel](/docs/CS/DB/Redis/lettuce/Channel.md)：命令怎么写进 Channel、`HashIndexedQueue` 与命令队列、push 帧为何单独分流、`requestQueueSize` 是唯一闸门，以及 `DecodeBufferPolicies.ratio(3)`。
+- [lettuce/Timeout](/docs/CS/DB/Redis/lettuce/Timeout.md)：60s 命令超时的真实来源、超时为何只完成 Future 而不关连接、断连期积压与 `replayFilter` 的 at-most-once、`SO_KEEPALIVE` 默认关的后果。
+- [lettuce/Cluster](/docs/CS/DB/Redis/lettuce/Cluster.md)：三条拓扑刷新路径的默认状态（周期关、触发器空集、失败触发开）、五个自适应触发器与 30s 节流窗口、`MOVED` 之后五步、哨兵与集群的责任边界。
+- [lettuce/Observability](/docs/CS/DB/Redis/lettuce/Observability.md)：事件总线五类事件、命令级延迟指标（内置 vs Micrometer）、`RedisObservation` 追踪、`CLIENT SETINFO` 标识，以及池与客户端缓存的边界。
 - [Clients](/docs/CS/DB/Redis/Clients.md)：三客户端选型对照——连接模型、四组会咬人的默认值（协议/超时/队列/拓扑刷新）、失败语义与投递保证、连接数估算公式，以及同一应用混用两个客户端的纪律。
 - [Redisson](/docs/CS/DB/Redis/Redisson.md)：源码级拆解 4.6.1——锁的 key 布局、加锁/解锁 Lua 原文、先试后订阅的等待路径、解锁幂等闩锁、看门狗的批量续期重构，以及 MultiLock / RedLock / FasterMultiLock 三种多锁模型。
 - [redisson/Connection](/docs/CS/DB/Redis/redisson/Connection.md)：命令怎么出去又怎么回来——四类连接池的分工、集群 5 秒拓扑扫描、`timeout 3000` × `retryAttempts 4` 与默认抖动退避、Codec 家族，以及批量四档里只有后三档才插 `MULTI`/`EXEC`。

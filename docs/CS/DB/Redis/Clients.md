@@ -1,6 +1,6 @@
 ## Introduction
 
-> 版本基线：**Jedis 7.5.2**、**Lettuce 6.8.2**、**Redisson 4.6.1**；服务端 Redis 8.12.2。三个客户端各自的源码级细节见 [Jedis](/docs/CS/DB/Redis/Jedis.md)、[Lettuce](/docs/CS/DB/Redis/Lettuce.md)、[Redisson](/docs/CS/DB/Redis/Redisson.md)。
+> 版本基线：**Jedis 7.5.2**、**Lettuce 6.8.2**、**Redisson 4.6.1**；服务端 Redis 8.12.2。三个客户端各自的源码级细节见三个枢纽页 [Jedis](/docs/CS/DB/Redis/Jedis.md)、[Lettuce](/docs/CS/DB/Redis/Lettuce.md)、[Redisson](/docs/CS/DB/Redis/Redisson.md)；Jedis 与 Lettuce 各拆四册（Connection/Pool/Cluster/Commands 与 Channel/Timeout/Cluster/Observability），本页只做横向对照，不重复纵向拆解。
 
 一句话结论：**默认选 Lettuce；要把连接与超时握在手里选 Jedis；要分布式协调能力选 Redisson**。三者不是替代关系，同一应用里各管一类流量是常见且合理的。
 
@@ -64,7 +64,7 @@ Jedis 的销毁式超时则是另一种代价：一次超时换来一次建连�
 | 管道 | `Pipeline` | `Batch` / `flushCommands` | `RBatch`（四档执行模式） |
 | 事务 | `Transaction`（`MULTI`） | `MULTI` + `Batch` | `RTransaction` |
 | Pub/Sub | 需独占连接 | 需独占连接 | `RTopic` / 可靠主题（Stream） |
-| 阻塞命令 | 需独占连接 + 改超时 | 需专用连接 | 专用连接池 |
+| 阻塞命令 | 7.x 按 `BLOCKING` flag 自动放宽超时，连接仍被独占 | 需专用连接 | 专用连接池 |
 | 集群 / 哨兵 | 支持 | 支持（拓扑刷新需配） | 支持（定时扫描） |
 | 客户端缓存 | `@Experimental` | `ClientSideCaching` | `RMapCache` 本地缓存六枚举 |
 | 分布式锁 / 信号量 / 限流 | 无 | 无 | 有 |
@@ -72,6 +72,20 @@ Jedis 的销毁式超时则是另一种代价：一次超时换来一次建连�
 | 优先级队列 / 原子对象 | 无 | 无 | 有 |
 
 前六行三者都能做，差别在易用性；后四行是 Redisson 独有的领域——它本质上是"用 Redis 实现的一层分布式数据结构库"，客户端属性只是副产品。
+
+## Observability
+
+混合部署时这条差异最容易被低估：**故障复盘时能不能自证"慢在客户端还是慢在 Redis"**。
+
+| 维度 | Jedis | Lettuce | Redisson |
+| :-- | :-- | :-- | :-- |
+| 命令级延迟 | 无 | 内置收集器 + `MicrometerCommandLatencyRecorder` | 无 |
+| 连接池指标 | commons-pool2 JMX（`NumActive`/`NumWaiters`/evictor 计数） | 需自行接池的 JMX 或 Micrometer | 无内置，靠监听器 |
+| 分布式追踪 | 无 | `RedisObservation`（Micrometer / Brave） | 无 |
+| 事件总线 | 无 | `DefaultEventBus`（连接/集群/JFR） | 连接与拓扑监听器 |
+| 客户端标识 | `ClientSetInfoConfig` 可控，可关 | 默认发 `CLIENT SETINFO lib-name`/`lib-ver` | 可设 `clientName` |
+
+三者最终都要回到服务端取证（`CLIENT LIST`、`INFO commandstats`、`SLOWLOG`，见 [monitoring](/docs/CS/DB/Redis/monitoring.md)）；差别在客户端侧能否提供对照数据。用 Jedis 时要提前把池 JMX 接出来，用 Redisson 时别指望有命令级延迟——这两条决定了大促前要不要额外埋点。
 
 ## Connection Math
 

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="570" viewBox="0 0 1010 570" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1291" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1308" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="570" fill="#FCFBF6"/>
+  <rect width="1010" height="570" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Jedis 的连接建立与两个超时</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一次 TCP 建连之后还要发一串命令；阻塞命令会临时改写 SO_TIMEOUT</text>
+  <rect x="40" y="92" width="930" height="32" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">初始化命令链：都发生在 borrow 之后、业务命令之前</text>
+  <rect x="46" y="138" width="176" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="175.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">socket + TLS</text>
+  <text x="134.0" y="192.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">TCP 三次握手 / TLS 握手</text>
+  <rect x="242" y="138" width="226" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="175.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">helloAndAuth</text>
+  <text x="355.0" y="192.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">HELLO ver [AUTH user pass]</text>
+  <rect x="488" y="138" width="268" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="622.0" y="175.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">一批 fire-and-forget</text>
+  <text x="622.0" y="192.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">打包发送，不等逐条回执</text>
+  <rect x="776" y="138" width="194" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="873.0" y="175.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">就绪</text>
+  <text x="873.0" y="192.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">业务命令可发</text>
+  <path d="M224 171 L240 171" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M470 171 L486 171" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M758 171 L774 171" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="488" y="214" width="172" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="574.0" y="232.4" font-size="8.8" fill="#495057" text-anchor="middle">CLIENT SETNAME</text>
+  <rect x="668" y="214" width="172" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="754.0" y="232.4" font-size="8.8" fill="#495057" text-anchor="middle">SETINFO lib-name</text>
+  <rect x="848" y="214" width="172" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="934.0" y="232.4" font-size="8.8" fill="#495057" text-anchor="middle">SETINFO lib-ver</text>
+  <rect x="398" y="254" width="172" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="484.0" y="272.4" font-size="8.8" fill="#495057" text-anchor="middle">READONLY（读副本时）</text>
+  <rect x="578" y="254" width="172" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="664.0" y="272.4" font-size="8.8" fill="#495057" text-anchor="middle">SELECT db</text>
+  <text x="46" y="306" font-size="9.4" fill="#495057">这串命令是排查时最先看的东西：它们决定了 CLIENT LIST 里 name / lib-name / lib-ver 三列，也决定了读副本是否可用（READONLY 必须逐连接设置）。</text>
+  <rect x="40" y="326" width="930" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="341" font-size="10.5" fill="#D9822B" font-weight="700">两个超时：普通命令用 soTimeout，阻塞命令临时换成 blockingSocketTimeout</text>
+  <rect x="56" y="360" width="268" height="34" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="380.4" font-size="9.4" fill="#495057" text-anchor="middle">executeCommand(args)</text>
+  <rect x="344" y="360" width="300" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="494.0" y="380.4" font-size="9.4" fill="#495057" text-anchor="middle">args.isBlocking() → setTimeoutInfinite()</text>
+  <rect x="664" y="360" width="290" height="34" rx="4" fill="#FFFFFF" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="809.0" y="380.4" font-size="9.4" fill="#495057" text-anchor="middle">finally → rollbackTimeout()</text>
+  <text x="56" y="412" font-size="9.4" fill="#6C7A88">blockingSocketTimeoutMillis 默认 0（无限），soTimeoutMillis 默认 2000。阻塞标记来自代码生成的命令元数据，不是手写判断。</text>
+  <rect x="40" y="440" width="930" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="455" font-size="10.5" fill="#D9822B" font-weight="700">broken 是一票否决：置位之后这条连接只能被销毁</text>
+  <text x="56" y="474" font-size="9.4" fill="#495057">触发点只有几类：读超时、协议解析异常、写失败、disconnect / forceDisconnect。置位后 close() 走 returnBrokenResource，池直接销毁它而不是复用。</text>
+  <text x="56" y="496" font-size="9.4" fill="#B03A2E">forceDisconnect 的顺序是「先置 broken 再关 socket」——否则并发 close 会把一条已关闭的连接当成健康连接归还进池，下一次借出就是一次必然失败。</text>
+  <text x="56" y="524" font-size="9.4" fill="#495057">一次超时的真实代价 = 一次建连（TCP + TLS + HELLO + AUTH + SETNAME + SETINFO + SELECT），所以「偶发超时后延迟整体抬高」不是服务端变慢，是连接被批量重建。</text>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="560" viewBox="0 0 1010 560" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1301" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1318" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="560" fill="#FCFBF6"/>
+  <rect width="1010" height="560" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">JedisCluster：槽缓存的形状与重试机</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">16384 个槽位是定长数组，重建只有一条线程；失败分四类处置</text>
+  <rect x="40" y="92" width="930" height="32" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">槽缓存：三个定长数组 + 三个 map + 两把锁</text>
+  <rect x="46" y="136" width="268" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="180.0" y="172.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">slots[16384]</text>
+  <text x="180.0" y="189.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">槽 → ConnectionPool</text>
+  <rect x="334" y="136" width="268" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="468.0" y="172.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">slotNodes[16384]</text>
+  <text x="468.0" y="189.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">槽 → HostAndPort</text>
+  <rect x="622" y="136" width="312" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="778.0" y="172.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">replicaSlots[slot]</text>
+  <text x="778.0" y="189.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">该槽的副本池列表</text>
+  <text x="46" y="226" font-size="9.4" fill="#495057">替换是整体替换而不是逐条改：写锁保护 slots / slotNodes 的换血，读锁服务每次取连接；另有一把 rediscoverLock 保证同一时刻只有一条线程去拉 CLUSTER SLOTS，</text>
+  <text x="46" y="246" font-size="9.4" fill="#495057">其余线程阻塞等待结果——这就是「集群抖动时大量线程堆在 rediscover 上」的原因，也是它不会把 CLUSTER SLOTS 打成风暴的原因。</text>
+  <rect x="40" y="272" width="930" height="218" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="287" font-size="10.5" fill="#D9822B" font-weight="700">一条集群命令的四类结局</text>
+  <rect x="46" y="312" width="186" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="139.0" y="347.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">取连接 + 执行</text>
+  <text x="139.0" y="364.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">按槽选池后取连接</text>
+  <path d="M60 404 L60 376" fill="none" stroke="#495057" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="70" y="424" font-size="9.2" fill="#495057">重试</text>
+  <rect x="266" y="272" width="190" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="361.0" y="290.4" font-size="9.6" fill="#495057" text-anchor="middle">MOVED</text>
+  <text x="470" y="292" font-size="9.4" fill="#495057">renewSlotCache + 下一轮直连目标节点</text>
+  <rect x="266" y="316" width="190" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="361.0" y="334.4" font-size="9.6" fill="#495057" text-anchor="middle">ASK</text>
+  <text x="470" y="336" font-size="9.4" fill="#495057">先发 ASKING，只影响这一条，不动槽缓存</text>
+  <rect x="266" y="360" width="190" height="30" rx="4" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="361.0" y="378.4" font-size="9.6" fill="#495057" text-anchor="middle">连接异常</text>
+  <text x="470" y="380" font-size="9.4" fill="#495057">退避 = 剩余预算 / attemptsLeft²，连续失败计数</text>
+  <rect x="266" y="404" width="190" height="30" rx="4" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="361.0" y="422.4" font-size="9.6" fill="#495057" text-anchor="middle">成功</text>
+  <text x="470" y="424" font-size="9.4" fill="#495057">finally 里归还连接（broken 则销毁）</text>
+  <text x="46" y="452" font-size="9.4" fill="#495057">外层还有两道硬约束：maxAttempts = 5，以及 deadline = timeout × maxAttempts。任何一轮之后超过 deadline 就直接抛「Cluster retry deadline exceeded」，不再等下一轮。</text>
+  <text x="46" y="474" font-size="9.4" fill="#B03A2E">所以「No more cluster attempts left」有两种含义：次数用完，或时间用完。前者说明槽在持续变化，后者说明单次命令本身就慢——两者的处置完全不同。</text>
+</svg>
