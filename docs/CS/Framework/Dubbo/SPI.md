@@ -16,38 +16,13 @@ Dubbo 没有直接使用 Java 原生的 [SPI](/docs/CS/Java/JDK/Basic/SPI.md)，
 
 3.x 把加载职责拆成三层：`ExtensionDirector` 负责按 `ScopeModel` 找到/缓存对应层级的加载器，`ExtensionLoader`（**实例字段**而非静态 Map）负责单个类型的类发现、实例化、IoC 注入与 Wrapper 包装，`@SPI.scope()` 决定该类型实例挂到哪一层域模型：
 
-```dot
-digraph SPILoading {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+<div style="text-align: center;">
 
-  subgraph cluster_scope {
-    label="域模型 / ScopeModel";
-    fm [label="FrameworkModel\n全局一份"];
-    am [label="ApplicationModel\n每应用一份"];
-    mm [label="ModuleModel\n每模块一份"];
-  }
+![SPI 加载路径](./img/dubbo-spi-load.svg)
 
-  subgraph cluster_director {
-    label="加载器定位 / ExtensionDirector";
-    ed [label="ExtensionDirector\ngetExtensionLoader(type, scope)\n按 scope 缓存加载器"];
-  }
+</div>
 
-  subgraph cluster_loader {
-    label="加载执行 / ExtensionLoader (实例)";
-    lc [label="loadExtensionClasses\n读 META-INF/dubbo/internal\nkey=类名"];
-    ei [label="cachedInstances\n首次 getExtension 才实例化"];
-    ioc [label="injectExtension\nsetter 反射注入 IoC"];
-    wrap [label="Wrapper 包装\n自动 AOP"];
-    adapt [label="@Adaptive\n运行时按 URL 选实现"];
-  }
-
-  fm -> ed; am -> ed; mm -> ed;
-  ed -> lc [label="scope 决定归属层"];
-  lc -> ei -> ioc -> wrap;
-  adapt -> ei [label="URL 参数路由"];
-}
-```
+<p style="text-align: center;">图 1. SPI 加载：从域模型到一次 getExtension：加载器跟着域模型走，实例再跟着加载器走。</p>
 
 三个注解分工也固定：`@SPI` 管「类型层」的默认实现与作用域，`@Activate` 管「实现类层」的按 group/value 自动激活与排序，`@Wrapper` 管 AOP 包装——`order` 属于 `@Activate`，不在 `@SPI` 上。
 
@@ -80,11 +55,11 @@ tri=org.apache.dubbo.rpc.protocol.tri.TripleProtocol
 3.3.6 的定义只有这么几行：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/SPI.java
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE})
 public @interface SPI {
+
     /**
      * default extension name
      */
@@ -103,12 +78,11 @@ public @interface SPI {
 标注在接口上，形如：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/Protocol.java
 @SPI(value = "dubbo", scope = ExtensionScope.FRAMEWORK)
 public interface Protocol {
-    @Adaptive({Constants.PROTOCOL_KEY})
-    <T> Exporter<T> export(Invoker<T> invoker) throws RpcException;
-}
+// ...
+@Adaptive
+<T> Exporter<T> export(Invoker<T> invoker) throws RpcException;
 ```
 
 不同扩展点选不同的 scope，这直接决定了实例的复用范围：
@@ -128,12 +102,15 @@ public interface Protocol {
 ### Four Values of ExtensionScope
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionScope.java
 public enum ExtensionScope {
-    FRAMEWORK,  // 框架内共享，可拿到 FrameworkModel，拿不到 ApplicationModel / ModuleModel
-    APPLICATION,  // 一个应用一份，应用内所有模块共享
-    MODULE,  // 一个模块一份，可拿到三层模型
-    SELF  // 每个作用域各创建一份，给特殊 SPI 用，例如 ExtensionInjector
+// ...
+    FRAMEWORK,
+    // ...
+    APPLICATION,
+    // ...
+    MODULE,
+    // ...
+    SELF
 }
 ```
 
@@ -148,16 +125,21 @@ public enum ExtensionScope {
 自动激活注解，贴在扩展实现类上，让 `getActivateExtension(url, values, group)` 按 `group` / `value` / `onClass` 自动筛选并排序。完整定义（`Activate.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/Activate.java
 public @interface Activate {
-    String[] group() default {};  // URL 侧触发的分组, 如 CONSUMER / PROVIDER
-    String[] value() default {};  // URL 参数 key, 命中即激活 (支持 "k:v" 精确值)
+
+    String[] group() default {};
+
+    String[] value() default {};
+
     @Deprecated
-    String[] before() default {};  // 排序: 排在某些扩展之前 (2.7.0 起废弃)
+    String[] before() default {};
+
     @Deprecated
-    String[] after() default {};  // 排序: 排在某些扩展之后 (2.7.0 起废弃)
-    int order() default 0;  // 排序权重, 升序, 默认 0 (不是 -1)
-    String[] onClass() default {};  // 类路径条件: 列出的类全部存在才加载该扩展
+    String[] after() default {};
+
+    int order() default 0;
+    // ...
+    String[] onClass() default {};
 }
 ```
 
@@ -173,11 +155,13 @@ public @interface Activate {
 AOP 包装注解，贴在 wrapper 实现类上，控制它包裹哪些具体扩展。`@Wrapper` 本身没有 `@Target` 限定（默认可用于任意声明处），完整定义（`Wrapper.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/Wrapper.java
 public @interface Wrapper {
-    String[] matches() default {};  // 只包裹 name 在 matches 里的扩展
-    String[] mismatches() default {};  // 永不包裹 name 在 mismatches 里的扩展
-    int order() default 0;  // 包裹顺序, 默认 0
+// ...
+    String[] matches() default {};
+    // ...
+    String[] mismatches() default {};
+    // ...
+    int order() default 0;
 }
 ```
 
@@ -191,7 +175,6 @@ public @interface Wrapper {
 标记注解（无属性），贴在扩展类的某个 setter 方法上，告诉 `injectExtension` 不要对该属性做自动依赖注入（`DisableInject.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/DisableInject.java
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE, ElementType.METHOD})
@@ -213,7 +196,6 @@ Dubbo 3.x 把「静态单例」拆成了一棵模型树，三个节点都继承 
 `ScopeModel` 自身持有父引用、作用域类型、一组累积的 ClassLoader、一个 `ExtensionDirector` 和一个 `ScopeBeanFactory`（`ScopeModel.java`）。`initialize()` 里创建 `ExtensionDirector` 并把 Dubbo 自己的 ClassLoader 加进去：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/rpc/model/ScopeModel.java
 protected void initialize() {
     synchronized (instLock) {
         this.extensionDirector =
@@ -221,7 +203,7 @@ protected void initialize() {
         this.extensionDirector.addExtensionPostProcessor(new ScopeModelAwareExtensionProcessor(this));
         this.beanFactory = new ScopeBeanFactory(parent != null ? parent.getBeanFactory() : null, extensionDirector);
 
-  // Add Framework's ClassLoader by default
+            // ...
         ClassLoader dubboClassLoader = ScopeModel.class.getClassLoader();
         if (dubboClassLoader != null) {
             this.addClassLoader(dubboClassLoader);
@@ -238,8 +220,8 @@ protected void initialize() {
 `ExtensionDirector` 逐层对应一个 `ScopeModel`，它实现的查找逻辑类似 ClassLoader 的双亲委派，但**第一道门是 scope 匹配**：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionDirector.java
 @Override
+    // ...
 @SuppressWarnings("unchecked")
 public <T> ExtensionLoader<T> getExtensionLoader(Class<T> type) {
     checkDestroyed();
@@ -254,7 +236,7 @@ public <T> ExtensionLoader<T> getExtensionLoader(Class<T> type) {
                 + ") is not an extension, because it is NOT annotated with @" + SPI.class.getSimpleName() + "!");
     }
 
-  // 1. find in local cache
+        // ...
     ExtensionLoader<T> loader = (ExtensionLoader<T>) extensionLoadersMap.get(type);
 
     ExtensionScope scope = extensionScopeMap.get(type);
@@ -265,18 +247,18 @@ public <T> ExtensionLoader<T> getExtensionLoader(Class<T> type) {
     }
 
     if (loader == null && scope == ExtensionScope.SELF) {
-  // create an instance in self scope
+        // create an instance in self scope
         loader = createExtensionLoader0(type);
     }
 
-  // 2. find in parent
+        // ...
     if (loader == null) {
         if (this.parent != null) {
             loader = this.parent.getExtensionLoader(type);
         }
     }
 
-  // 3. create it
+        // ...
     if (loader == null) {
         loader = createExtensionLoader(type);
     }
@@ -288,16 +270,15 @@ public <T> ExtensionLoader<T> getExtensionLoader(Class<T> type) {
 关键在第 3 步的 `createExtensionLoader`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionDirector.java
 private <T> ExtensionLoader<T> createExtensionLoader(Class<T> type) {
     ExtensionLoader<T> loader = null;
     if (isScopeMatched(type)) {
-  // if scope is matched, just create it
+        // if scope is matched, just create it
         loader = createExtensionLoader0(type);
     }
     return loader;
 }
-
+    // ...
 private boolean isScopeMatched(Class<?> type) {
     final SPI defaultAnnotation = type.getAnnotation(SPI.class);
     return defaultAnnotation.scope().equals(scope);
@@ -321,8 +302,6 @@ private boolean isScopeMatched(Class<?> type) {
 三个层次，从旧到新：
 
 ```java
-// 1. 已废弃：拿到的是「默认 ApplicationModel 的默认 ModuleModel」的加载器
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 @Deprecated
 public static <T> ExtensionLoader<T> getExtensionLoader(Class<T> type) {
     return ApplicationModel.defaultModel().getDefaultModule().getExtensionLoader(type);
@@ -337,7 +316,6 @@ public static void resetExtensionLoader(Class type) {}
 正确做法是从 `ScopeModel` 上取，因为 `ScopeModel implements ExtensionAccessor`，而 `ExtensionAccessor` 把 `getExtensionLoader` / `getExtension` / `getAdaptiveExtension` 都定义成了 default 方法（`ExtensionAccessor.java`）。`ScopeModelUtil` 则解决了「手上只有一个 `ScopeModel`，或者连 `ScopeModel` 都没有」这两种情况：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/rpc/model/ScopeModelUtil.java
 public static <T> ExtensionLoader<T> getExtensionLoader(Class<T> type, ScopeModel scopeModel) {
     if (scopeModel != null) {
         return scopeModel.getExtensionLoader(type);
@@ -370,7 +348,6 @@ public static <T> ExtensionLoader<T> getExtensionLoader(Class<T> type, ScopeMode
 `ScopeModel.destroy()`（`ScopeModel.java`）按 `onDestroy → 逐个 removeClassLoader → beanFactory.destroy → extensionDirector.destroy()` 的顺序收尾；`ExtensionDirector.destroy()` 再逐个调 `ExtensionLoader.destroy()`，后者销毁自己缓存的 `Disposable` 扩展实例（`ExtensionLoader.java`）。销毁后 `ExtensionLoader` 的 `destroyed` 标志置位，所有取实例的入口都会先 `checkDestroyed()` 抛异常：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private void checkDestroyed() {
     if (destroyed.get()) {
         throw new IllegalStateException("ExtensionLoader is destroyed: " + type);
@@ -381,25 +358,33 @@ private void checkDestroyed() {
 `ExtensionLoader.destroy()`（`ExtensionLoader.java`）的具体销毁逻辑：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java (节选)
 public void destroy() {
     if (!destroyed.compareAndSet(false, true)) {
-        return;  // 幂等: 已销毁直接返回
+        return;
     }
-  // 1. 原始扩展实例
+    // destroy raw extension instance
     extensionInstances.forEach((type, instance) -> {
         if (instance instanceof Disposable) {
-            try { ((Disposable) instance).destroy(); }
-            catch (Exception e) { logger.error(...); }
+            Disposable disposable = (Disposable) instance;
+            try {
+                disposable.destroy();
+            } catch (Exception e) {
+                logger.error(COMMON_ERROR_LOAD_EXTENSION, "", "", "Error destroying extension " + disposable, e);
+            }
         }
     });
     extensionInstances.clear();
-  // 2. 包装后实例 (cachedInstances 里的 Holder)
+
+    // destroy wrapped extension instance
     for (Holder<Object> holder : cachedInstances.values()) {
-        Object wrapped = holder.get();
-        if (wrapped instanceof Disposable) {
-            try { ((Disposable) wrapped).destroy(); }
-            catch (Exception e) { logger.error(...); }
+        Object wrappedInstance = holder.get();
+        if (wrappedInstance instanceof Disposable) {
+            Disposable disposable = (Disposable) wrappedInstance;
+            try {
+                disposable.destroy();
+            } catch (Exception e) {
+                logger.error(COMMON_ERROR_LOAD_EXTENSION, "", "", "Error destroying extension " + disposable, e);
+            }
         }
     }
     cachedInstances.clear();
@@ -422,15 +407,10 @@ public void destroy() {
 | `getLoadedExtensions()` | `cachedInstances.keySet()` | 当前**已创建实例**的扩展名 |
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 public Set<String> getSupportedExtensions() {
     checkDestroyed();
     Map<String, Class<?>> classes = getExtensionClasses();
     return Collections.unmodifiableSet(new TreeSet<>(classes.keySet()));
-}
-
-public Set<String> getLoadedExtensions() {
-    return Collections.unmodifiableSet(new TreeSet<>(cachedInstances.keySet()));
 }
 ```
 
@@ -443,7 +423,6 @@ public Set<String> getLoadedExtensions() {
 3.3.6 的字段列表与旧版差异极大。三个静态 Map 里的 `EXTENSION_LOADERS` / `EXTENSION_INSTANCES` **已删除**，`objectFactory` **已改名**为 `injector` 且类型从 `ExtensionFactory` 变成 `ExtensionInjector`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private static final String SPECIAL_SPI_PROPERTIES = "special_spi.properties";
 
 private final ConcurrentMap<Class<?>, Object> extensionInstances = new ConcurrentHashMap<>(64);
@@ -461,10 +440,9 @@ private final Map<String, Object> cachedActivates = Collections.synchronizedMap(
 private final Map<String, Set<String>> cachedActivateGroups = Collections.synchronizedMap(new LinkedHashMap<>());
 private final Map<String, String[][]> cachedActivateValues = Collections.synchronizedMap(new LinkedHashMap<>());
 private final ConcurrentMap<String, Holder<Object>> cachedInstances = new ConcurrentHashMap<>();
-// ... cachedAdaptiveInstance / cachedAdaptiveClass / cachedDefaultName 略
-
+    // ...
 private static final Map<String, String> specialSPILoadingStrategyMap = getSpecialSPILoadingStrategyMap();
-
+    // ...
 private final ExtensionDirector extensionDirector;
 private final List<ExtensionPostProcessor> extensionPostProcessors;
 private InstantiationStrategy instantiationStrategy;
@@ -489,7 +467,6 @@ private final AtomicBoolean destroyed = new AtomicBoolean();
 构造器签名也变了，注入器自身是延迟取的：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 ExtensionLoader(Class<?> type, ExtensionDirector extensionDirector, ScopeModel scopeModel) {
     this.type = type;
     this.extensionDirector = extensionDirector;
@@ -510,7 +487,6 @@ ExtensionLoader(Class<?> type, ExtensionDirector extensionDirector, ScopeModel s
 `getExtension(name, wrap)` 的双检锁结构与旧版一致，但入口多了两道校验（`ExtensionLoader.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 public T getExtension(String name, boolean wrap) {
     checkDestroyed();
     if (StringUtils.isEmpty(name)) {
@@ -535,20 +511,21 @@ public T getExtension(String name, boolean wrap) {
 「默认扩展」由 `@SPI(value = "...")` 决定。`loadExtensionClasses()` 在扫描类之前先调 `cacheDefaultExtensionName()`（`ExtensionLoader.java` → ），它读接口上的 `@SPI.value()`，按 `NAME_SEPARATOR`（`=`,`,`,`;` 等）切分：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private void cacheDefaultExtensionName() {
     final SPI defaultAnnotation = type.getAnnotation(SPI.class);
     if (defaultAnnotation == null) {
         return;
     }
+
     String value = defaultAnnotation.value();
     if ((value = value.trim()).length() > 0) {
         String[] names = NAME_SEPARATOR.split(value);
         if (names.length > 1) {
-            throw new IllegalStateException("More than 1 default extension name on extension " + type.getName());
+            throw new IllegalStateException("More than 1 default extension name on extension " + type.getName()
+                    + ": " + Arrays.toString(names));
         }
         if (names.length == 1) {
-            cachedDefaultName = names[0];  // 存入缓存
+            cachedDefaultName = names[0];
         }
     }
 }
@@ -557,11 +534,10 @@ private void cacheDefaultExtensionName() {
 注意：**`@SPI` 的 `value` 只能写一个默认名**，写多个会直接抛 `IllegalStateException`（不是选第一个）。`getDefaultExtension()`（`ExtensionLoader.java`）就是先触发类加载、再用 `cachedDefaultName` 取实例：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 public T getDefaultExtension() {
-    getExtensionClasses();  // 触发 loadExtensionClasses -> cacheDefaultExtensionName
+    getExtensionClasses();
     if (StringUtils.isBlank(cachedDefaultName) || "true".equals(cachedDefaultName)) {
-        return null;  // 接口没标 @SPI.value 时返回 null
+        return null;
     }
     return getExtension(cachedDefaultName);
 }
@@ -597,25 +573,38 @@ getExtension(name, wrap=true)  // checkDestroyed + 空/true 判定 + cacheKey(�
 
 ### findException: Backtrace the Loading Failure
 
-当用户 `getExtension("xxx")` 但该类在加载阶段就失败（例如第三方库缺失、`NoClassDefFoundError`），`createExtension` 在  取不到 class 会调 `findException(name)`（`ExtensionLoader.java`）抛错。加载阶段每个失败的行都会被 `loadResource` 捕获并记入 `exceptions` Map（key 是配置文件那一行的内容，value 是**带原始 cause `t`** 的 `IllegalStateException`）。
+当用户 `getExtension("xxx")` 但该类在加载阶段就失败（例如第三方库缺失、`NoClassDefFoundError`），`createExtension` 在 `getExtensionClass(name)` 取不到 class 时调 `findException(name)`（`ExtensionLoader.java`）抛错。加载阶段每个失败的行都会被 `loadResource` 捕获并记入 `exceptions` Map（key 是配置文件那一行的内容，value 是**带原始 cause `t`** 的 `IllegalStateException`）。
 
 `findException` 把这些记录拼进最终异常的消息文本：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java (节选)
-StringBuilder buf = new StringBuilder("No such extension " + type.getName() + " by name " + name);
-for (Map.Entry<String, IllegalStateException> entry : exceptions.entrySet()) {
-    if (entry.getKey().toLowerCase().startsWith(name.toLowerCase())) {
-        buf.append(", possible causes: \r\n(").append(i++).append(") ")
-           .append(entry.getKey()).append(":\r\n")
-           .append(StringUtils.toString(entry.getValue()));  // 原始异常(含 cause) 拼进消息
+private IllegalStateException findException(String name) {
+    StringBuilder buf = new StringBuilder("No such extension " + type.getName() + " by name " + name);
+
+    int i = 1;
+    for (Map.Entry<String, IllegalStateException> entry : exceptions.entrySet()) {
+        if (entry.getKey().toLowerCase().startsWith(name.toLowerCase())) {
+            if (i == 1) {
+                buf.append(", possible causes: ");
+            }
+            buf.append("\r\n(");
+            buf.append(i++);
+            buf.append(") ");
+            buf.append(entry.getKey());
+            buf.append(":\r\n");
+            buf.append(StringUtils.toString(entry.getValue()));
+        }
     }
+
+    if (i == 1) {
+        buf.append(", no related exception was found, please check whether related SPI module is missing.");
+    }
+    return new IllegalStateException(buf.toString());
 }
-return new IllegalStateException(buf.toString());  // 注意: 外层未设 cause
 ```
 
 > [!WARNING]
-> 最终抛出的 `IllegalStateException` **本身没有 `cause`**（ 只传 message），但真实根因（`NoClassDefFoundError` / 第三方库缺失等）出现在消息的 "possible causes" 段落里，可见可追溯。不要只 catch 外层就放弃——要读异常消息文本才能看到根因。这与 2.x 把 cause 直接挂在外层的做法不同。
+> 最终抛出的 `IllegalStateException` **本身没有 `cause`**（`new IllegalStateException(buf.toString())` 只传 message），但真实根因（`NoClassDefFoundError` / 第三方库缺失等）出现在消息的 "possible causes" 段落里，可见可追溯。不要只 catch 外层就放弃——要读异常消息文本才能看到根因。这与 2.x 把 cause 直接挂在外层的做法不同。
 
 ## Loading Process
 
@@ -624,7 +613,6 @@ return new IllegalStateException(buf.toString());  // 注意: 外层未设 cause
 ### getExtensionClasses: Lock Changed
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private Map<String, Class<?>> getExtensionClasses() {
     Map<String, Class<?>> classes = cachedClasses.get();
     if (classes == null) {
@@ -635,6 +623,7 @@ private Map<String, Class<?>> getExtensionClasses() {
                 try {
                     classes = loadExtensionClasses();
                 } catch (InterruptedException e) {
+                    // ...
                     throw new IllegalStateException(
                             "Exception occurred when loading extension class (interface: " + type + ")", e);
                 }
@@ -653,7 +642,6 @@ private Map<String, Class<?>> getExtensionClasses() {
 ### loadExtensionClasses: Pass strategy Object
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private Map<String, Class<?>> loadExtensionClasses() throws InterruptedException {
     checkDestroyed();
     cacheDefaultExtensionName();
@@ -663,7 +651,7 @@ private Map<String, Class<?>> loadExtensionClasses() throws InterruptedException
     for (LoadingStrategy strategy : strategies) {
         loadDirectory(extensionClasses, strategy, type.getName());
 
-  // compatible with old ExtensionFactory
+            // ...
         if (this.type == ExtensionInjector.class) {
             loadDirectory(extensionClasses, strategy, ExtensionFactory.class.getName());
         }
@@ -683,7 +671,6 @@ private Map<String, Class<?>> loadExtensionClasses() throws InterruptedException
 ### loadDirectory: Signature Fully Changed + special_spi
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private void loadDirectory(Map<String, Class<?>> extensionClasses, LoadingStrategy strategy, String type)
         throws InterruptedException {
     loadDirectoryInternal(extensionClasses, strategy, type);
@@ -693,7 +680,7 @@ private void loadDirectory(Map<String, Class<?>> extensionClasses, LoadingStrate
             if (oldType.equals(type)) {
                 return;
             }
-  // if class not found,skip try to load resources
+            // if class not found,skip try to load resources
             ClassUtils.forName(oldType);
             loadDirectoryInternal(extensionClasses, strategy, oldType);
         } catch (ClassNotFoundException classNotFoundException) {
@@ -708,7 +695,6 @@ private void loadDirectory(Map<String, Class<?>> extensionClasses, LoadingStrate
 真正的逻辑在 `loadDirectoryInternal`，其中最值得注意的是 `special_spi.properties` 分支：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private void loadDirectoryInternal(
         Map<String, Class<?>> extensionClasses, LoadingStrategy loadingStrategy, String type)
         throws InterruptedException {
@@ -716,7 +702,7 @@ private void loadDirectoryInternal(
     try {
         List<ClassLoader> classLoadersToLoad = new LinkedList<>();
 
-  // try to load from ExtensionLoader's ClassLoader first
+            // ...
         if (loadingStrategy.preferExtensionClassLoader()) {
             ClassLoader extensionLoaderClassLoader = ExtensionLoader.class.getClassLoader();
             if (ClassLoader.getSystemClassLoader() != extensionLoaderClassLoader) {
@@ -726,7 +712,7 @@ private void loadDirectoryInternal(
 
         if (specialSPILoadingStrategyMap.containsKey(type)) {
             String internalDirectoryType = specialSPILoadingStrategyMap.get(type);
-  // skip to load spi when name don't match
+            // skip to load spi when name don't match
             if (!LoadingStrategy.ALL.equals(internalDirectoryType)
                     && !internalDirectoryType.equals(loadingStrategy.getName())) {
                 return;
@@ -734,10 +720,10 @@ private void loadDirectoryInternal(
             classLoadersToLoad.clear();
             classLoadersToLoad.add(ExtensionLoader.class.getClassLoader());
         } else {
-  // load from scope model
+            // load from scope model
             Set<ClassLoader> classLoaders = scopeModel.getClassLoaders();
-  // ... 把 scopeModel 的 ClassLoader 逐个加入 classLoadersToLoad
-        }
+                // ...
+                    }
 ```
 
 `special_spi.properties` 是一份「key = 扩展接口全限定名，value = 允许加载它的 LoadingStrategy 名或 `ALL`」的配置文件（常量在 `ExtensionLoader.java`，内容解析在 ）。命中它的 SPI **只从 Dubbo 自己的 ClassLoader 加载**，跳过其他所有 ClassLoader——目的是加速启动，因为这类扩展必然来自 Dubbo 自身 jar，没必要去用户 ClassLoader 里一遍遍找。
@@ -747,7 +733,6 @@ private void loadDirectoryInternal(
 ### loadResource: Three Filtering Dimensions
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private void loadResource(
         Map<String, Class<?>> extensionClasses,
         ClassLoader classLoader,
@@ -773,19 +758,31 @@ private void loadResource(
                         && !isExcluded(clazz, excludedPackages)
                         && isIncluded(clazz, includedPackages)
                         && !isExcludedByClassLoader(clazz, classLoader, onlyExtensionClassLoaderPackages)) {
-                    loadClass(classLoader, extensionClasses, resourceURL,
-                            Class.forName(clazz, true, classLoader), name, overridden);
+
+                    loadClass(
+                            classLoader,
+                            extensionClasses,
+                            resourceURL,
+                            Class.forName(clazz, true, classLoader),
+                            name,
+                            overridden);
                 }
             } catch (Throwable t) {
-                exceptions.put(line, new IllegalStateException(
+                IllegalStateException e = new IllegalStateException(
                         "Failed to load extension class (interface: " + type + ", class line: " + line + ") in "
-                                + resourceURL + ", cause: " + t.getMessage(), t));
+                                + resourceURL + ", cause: " + t.getMessage(),
+                        t);
+                exceptions.put(line, e);
             }
         }
     } catch (Throwable t) {
-        logger.error(COMMON_ERROR_LOAD_EXTENSION, "", "",
+        logger.error(
+                COMMON_ERROR_LOAD_EXTENSION,
+                "",
+                "",
                 "Exception occurred when loading extension class (interface: " + type + ", class file: "
-                        + resourceURL + ") in " + resourceURL, t);
+                        + resourceURL + ") in " + resourceURL,
+                t);
     }
 }
 ```
@@ -801,53 +798,21 @@ private void loadResource(
 ### loadClass: First Arg Is ClassLoader + onClass Conditional Loading
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
-private void loadClass(
-        ClassLoader classLoader,
-        Map<String, Class<?>> extensionClasses,
-        java.net.URL resourceURL,
-        Class<?> clazz,
-        String name,
-        boolean overridden) {
-    if (!type.isAssignableFrom(clazz)) {
-        throw new IllegalStateException(
-                "Error occurred when loading extension class (interface: " + type + ", class line: "
-                        + clazz.getName() + "), class " + clazz.getName() + " is not subtype of interface.");
-    }
-
-    if (!loadClassIfActive(classLoader, clazz)) {
-        return;
-    }
-
-    if (clazz.isAnnotationPresent(Adaptive.class)) {
-        cacheAdaptiveClass(clazz, overridden);
-    } else if (isWrapperClass(clazz)) {
-        cacheWrapperClass(clazz);
-    } else {
-        if (StringUtils.isEmpty(name)) {
-            name = findAnnotationName(clazz);
-            if (name.length() == 0) {
-                throw new IllegalStateException("No such extension name for the class " + clazz.getName()
-                        + " in the config " + resourceURL);
-            }
-        }
-
-        String[] names = NAME_SEPARATOR.split(name);
-        if (ArrayUtils.isNotEmpty(names)) {
-            cacheActivateClass(clazz, names[0]);
-            for (String n : names) {
-                cacheName(clazz, n);
-                saveInExtensionClass(extensionClasses, clazz, n, overridden);
+private boolean isExcluded(String className, String... excludedPackages) {
+    if (excludedPackages != null) {
+        for (String excludePackage : excludedPackages) {
+            if (className.startsWith(excludePackage + ".")) {
+                return true;
             }
         }
     }
+    return false;
 }
 ```
 
 首参从无到有——`classLoader` 现在显式传进来（多 ClassLoader 场景下必须知道这条记录来自哪个加载器）。`loadClassIfActive` 是新增的：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private boolean loadClassIfActive(ClassLoader classLoader, Class<?> clazz) {
     Activate activate = clazz.getAnnotation(Activate.class);
 
@@ -880,17 +845,17 @@ private boolean loadClassIfActive(ClassLoader classLoader, Class<?> clazz) {
 其余三个 cache 方法的语义与旧版一致：`cacheAdaptiveClass` 保证至多一个 `@Adaptive` 实现、`cacheWrapperClass` 按 `isWrapperClass`（唯一构造参数就是 `type`）收集、`cacheActivateClass` 记录 `@Activate` 注解对象。`saveInExtensionClass` 里遇到同名重复实现会记入 `unacceptableExceptions` 并抛异常：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
-private void saveInExtensionClass(Map<String, Class<?>> extensionClasses, Class<?> clazz, String name, boolean overridden) {
+private void saveInExtensionClass(
+        Map<String, Class<?>> extensionClasses, Class<?> clazz, String name, boolean overridden) {
     Class<?> c = extensionClasses.get(name);
     if (c == null || overridden) {
         extensionClasses.put(name, clazz);
     } else if (c != clazz) {
-  // duplicate implementation is unacceptable
+        // duplicate implementation is unacceptable
         unacceptableExceptions.add(name);
-        String duplicateMsg =
-                "Duplicate extension " + type.getName() + " name " + name + " on " + c.getName() + " and " + clazz.getName();
-        logger.error(duplicateMsg);
+        String duplicateMsg = "Duplicate extension " + type.getName() + " name " + name + " on " + c.getName()
+                + " and " + clazz.getName();
+        logger.error(COMMON_ERROR_LOAD_EXTENSION, "", "", duplicateMsg);
         throw new IllegalStateException(duplicateMsg);
     }
 }
@@ -901,7 +866,6 @@ private void saveInExtensionClass(Map<String, Class<?>> extensionClasses, Class<
 `createExtension` 的骨架（AOP 包装 + 注入 + 初始化）没变，但实例创建与前后置处理都改了：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private T createExtension(String name, boolean wrap) {
     Class<?> clazz = getExtensionClasses().get(name);
     if (clazz == null || unacceptableExceptions.contains(name)) {
@@ -929,32 +893,54 @@ private T createExtension(String name, boolean wrap) {
 `ExtensionLoader` 自身不直接 `new` 实例，而是委托 `InstantiationStrategy.instantiate(type)`（`InstantiationStrategy.java`）。它的构造匹配逻辑与「先无参再 ScopeModel」的直觉相反：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/beans/support/InstantiationStrategy.java (节选)
 public <T> T instantiate(Class<T> type) throws ReflectiveOperationException {
-  // 1. 取无参构造 (若无则 null)
-    Constructor<T> defaultConstructor = null;
-    try { defaultConstructor = type.getConstructor(); } catch (NoSuchMethodException e) { /* ignore */ }
 
-  // 2. 收集「全部参数为 ScopeModel 子类型」的构造
+    // should not use default constructor directly, maybe also has another constructor matched scope model arguments
+    // 1. try to get default constructor
+    Constructor<T> defaultConstructor = null;
+    try {
+        defaultConstructor = type.getConstructor();
+    } catch (NoSuchMethodException e) {
+        // ignore no default constructor
+    }
+
+    // 2. use matched constructor if found
     List<Constructor<?>> matchedConstructors = new ArrayList<>();
-    for (Constructor<?> constructor : type.getConstructors()) {
-        if (isMatched(constructor)) {  // isMatched: 每个参数类型都是 ScopeModel|FrameworkModel|ApplicationModel|ModuleModel
+    Constructor<?>[] declaredConstructors = type.getConstructors();
+    for (Constructor<?> constructor : declaredConstructors) {
+        if (isMatched(constructor)) {
             matchedConstructors.add(constructor);
         }
     }
-    matchedConstructors.remove(defaultConstructor);
+    // remove default constructor from matchedConstructors
+    if (defaultConstructor != null) {
+        matchedConstructors.remove(defaultConstructor);
+    }
 
-    Constructor<?> target;
-    if (matchedConstructors.size() == 1) {
-        target = matchedConstructors.get(0);  // 优先: 带 ScopeModel 型参数的构造
+    // match order:
+    // 1. the only matched constructor with parameters
+    // 2. default constructor if absent
+
+    Constructor<?> targetConstructor;
+    if (matchedConstructors.size() > 1) {
+        throw new IllegalArgumentException("Expect only one but found " + matchedConstructors.size()
+                + " matched constructors for type: " + type.getName() + ", matched constructors: "
+                + matchedConstructors);
+    } else if (matchedConstructors.size() == 1) {
+        targetConstructor = matchedConstructors.get(0);
     } else if (defaultConstructor != null) {
-        target = defaultConstructor;  // 退化: 无参构造
+        targetConstructor = defaultConstructor;
     } else {
         throw new IllegalArgumentException("None matched constructor was found for type: " + type.getName());
     }
-  // 对 ScopeModel 型参数, 按参数类型从 ScopeModelAccessor 取对应模型视图
-    Object[] args = ...;  // getArgumentValueForType(paramType) -> scopeModelAccessor.getScopeModel()
-    return (T) target.newInstance(args);
+
+    // create instance with arguments
+    Class<?>[] parameterTypes = targetConstructor.getParameterTypes();
+    Object[] args = new Object[parameterTypes.length];
+    for (int i = 0; i < parameterTypes.length; i++) {
+        args[i] = getArgumentValueForType(parameterTypes[i]);
+    }
+    return (T) targetConstructor.newInstance(args);
 }
 ```
 
@@ -965,17 +951,25 @@ public <T> T instantiate(Class<T> type) throws ReflectiveOperationException {
 模型注入发生在创建之后，由 `ExtensionPostProcessor` 在**后置**阶段完成，而非前置：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/rpc/model/ScopeModelAwareExtensionProcessor.java
-@Override
-public Object postProcessAfterInitialization(Object instance, String name) throws Exception {
-    if (instance instanceof ScopeModelAware) {
-        ScopeModelAware modelAware = (ScopeModelAware) instance;
-        modelAware.setScopeModel(scopeModel);
-        if (this.moduleModel != null)     { modelAware.setModuleModel(this.moduleModel); }
-        if (this.applicationModel != null){ modelAware.setApplicationModel(this.applicationModel); }
-        if (this.frameworkModel != null)  { modelAware.setFrameworkModel(this.frameworkModel); }
+private void initialize() {
+
+    // NOTE: Do not create a new model or use the default application/module model here!
+    // Only the visible and only matching scope model can be injected, that is, module -> application -> framework.
+    // The converse is a one-to-many relationship and cannot be injected.
+    // One framework may have multiple applications, and one application may have multiple modules.
+    // So, the spi extension/bean of application scope can be injected its application model and framework model,
+    // but the spi extension/bean of framework scope cannot be injected an application or module model.
+
+    if (scopeModel instanceof FrameworkModel) {
+        frameworkModel = (FrameworkModel) scopeModel;
+    } else if (scopeModel instanceof ApplicationModel) {
+        applicationModel = (ApplicationModel) scopeModel;
+        frameworkModel = applicationModel.getFrameworkModel();
+    } else if (scopeModel instanceof ModuleModel) {
+        moduleModel = (ModuleModel) scopeModel;
+        applicationModel = moduleModel.getApplicationModel();
+        frameworkModel = applicationModel.getFrameworkModel();
     }
-    return instance;
 }
 ```
 
@@ -984,8 +978,8 @@ public Object postProcessAfterInitialization(Object instance, String name) throw
 `ExtensionAccessorAware` 不走这个 processor，而是在 `ExtensionLoader.postProcessAfterInitialization` 里直接注入：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
-instance = postProcessAfterInitialization(instance, name);  // 先跑所有 post processors (含上面那个)
+        instance = postProcessAfterInitialization(instance, name);
+                // ...
 if (instance instanceof ExtensionAccessorAware) {
     ((ExtensionAccessorAware) instance).setExtensionAccessor(extensionDirector);
 }
@@ -997,35 +991,34 @@ if (instance instanceof ExtensionAccessorAware) {
 包装类逻辑不变：`cachedWrapperClasses` 按 `WrapperComparator` 排序后反转，`@Wrapper(matches/mismatches)` 决定是否包裹，包裹后**同样要走一遍前后置处理和注入**。
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
-            if (wrap) {
-                List<Class<?>> wrapperClassesList = new ArrayList<>();
-                if (cachedWrapperClasses != null) {
-                    wrapperClassesList.addAll(cachedWrapperClasses);
-                    wrapperClassesList.sort(WrapperComparator.COMPARATOR);
-                    Collections.reverse(wrapperClassesList);
-                }
+if (wrap) {
+    List<Class<?>> wrapperClassesList = new ArrayList<>();
+    if (cachedWrapperClasses != null) {
+        wrapperClassesList.addAll(cachedWrapperClasses);
+        wrapperClassesList.sort(WrapperComparator.COMPARATOR);
+        Collections.reverse(wrapperClassesList);
+    }
 
-                if (CollectionUtils.isNotEmpty(wrapperClassesList)) {
-                    for (Class<?> wrapperClass : wrapperClassesList) {
-                        Wrapper wrapper = wrapperClass.getAnnotation(Wrapper.class);
-                        boolean match = (wrapper == null)
-                                || ((ArrayUtils.isEmpty(wrapper.matches())
-                                                || ArrayUtils.contains(wrapper.matches(), name))
-                                        && !ArrayUtils.contains(wrapper.mismatches(), name));
-                        if (match) {
-                            instance = (T) wrapperClass.getConstructor(type).newInstance(instance);
-                            instance = postProcessBeforeInitialization(instance, name);
-                            injectExtension(instance);
-                            instance = postProcessAfterInitialization(instance, name);
-                        }
-                    }
-                }
+    if (CollectionUtils.isNotEmpty(wrapperClassesList)) {
+        for (Class<?> wrapperClass : wrapperClassesList) {
+            Wrapper wrapper = wrapperClass.getAnnotation(Wrapper.class);
+            boolean match = (wrapper == null)
+                    || ((ArrayUtils.isEmpty(wrapper.matches())
+                                    || ArrayUtils.contains(wrapper.matches(), name))
+                            && !ArrayUtils.contains(wrapper.mismatches(), name));
+            if (match) {
+                instance = (T) wrapperClass.getConstructor(type).newInstance(instance);
+                instance = postProcessBeforeInitialization(instance, name);
+                injectExtension(instance);
+                instance = postProcessAfterInitialization(instance, name);
             }
+        }
+    }
+}
 
-  // Warning: After an instance of Lifecycle is wrapped by cachedWrapperClasses, it may not still be Lifecycle
-  // instance, this application may not invoke the lifecycle.initialize hook.
-            initExtension(instance);
+// Warning: After an instance of Lifecycle is wrapped by cachedWrapperClasses, it may not still be Lifecycle
+            // ...
+initExtension(instance);
 ```
 
 注意匹配条件比旧版更完整：旧版是 `wrapper == null || (contains(matches, name) && !contains(mismatches, name))`，3.3.6 补了 `ArrayUtils.isEmpty(wrapper.matches())` 分支，即**`matches` 为空表示匹配全部**。这一点与 `@Wrapper` 的 javadoc 一致，但旧代码里会漏判。
@@ -1053,24 +1046,40 @@ Dubbo 把「去哪个目录扫 SPI 文件」抽象成 `LoadingStrategy`（`dubbo
 
 ### getAdaptiveExtension
 
-入口结构与旧版一致（DCL + 缓存），多了 `checkDestroyed()`，并且 `createAdaptiveInstanceError` 也会缓存住首次失败：
+入口结构与旧版一致（DCL + 缓存），多了 `checkDestroyed()`，并且 `createAdaptiveInstanceError` 也会缓存住首次失败。另外注意 native image 下这段生成被整体替换成「加载预生成的 `$Adaptive` 类」，见 [Native](/docs/CS/Framework/Dubbo/Native.md)：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 public T getAdaptiveExtension() {
     checkDestroyed();
     Object instance = cachedAdaptiveInstance.get();
     if (instance == null) {
         if (createAdaptiveInstanceError != null) {
-            throw new IllegalStateException("Failed to create adaptive instance: "
-                    + createAdaptiveInstanceError.toString(), createAdaptiveInstanceError);
+            throw new IllegalStateException(
+                    "Failed to create adaptive instance: " + createAdaptiveInstanceError.toString(),
+                    createAdaptiveInstanceError);
         }
+
+        synchronized (cachedAdaptiveInstance) {
+            instance = cachedAdaptiveInstance.get();
+            if (instance == null) {
+                try {
+                    instance = createAdaptiveExtension();
+                    cachedAdaptiveInstance.set(instance);
+                } catch (Throwable t) {
+                    createAdaptiveInstanceError = t;
+                    throw new IllegalStateException("Failed to create adaptive instance: " + t.toString(), t);
+                }
+            }
+        }
+    }
+
+    return (T) instance;
+}
 ```
 
 `createAdaptiveExtension` 多了前后置处理三步：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private T createAdaptiveExtension() {
     try {
         T instance = (T) getAdaptiveExtensionClass().newInstance();
@@ -1094,9 +1103,8 @@ private T createAdaptiveExtension() {
 改动最彻底的一处，三点变化：ClassLoader 来源改了、加了 GraalVM 原生镜像分支、`compile` 变三参。
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private Class<?> createAdaptiveExtensionClass() {
-  // Adaptive Classes' ClassLoader should be the same with Real SPI interface classes' ClassLoader
+    // Adaptive Classes' ClassLoader should be the same with Real SPI interface classes' ClassLoader
     ClassLoader classLoader = type.getClassLoader();
     try {
         if (NativeDetector.inNativeImage()) {
@@ -1123,13 +1131,12 @@ private Class<?> createAdaptiveExtensionClass() {
 `@Adaptive` 有两种落点，二者在 `getAdaptiveExtensionClass()` 里被显式分支（`ExtensionLoader.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private Class<?> getAdaptiveExtensionClass() {
     getExtensionClasses();
     if (cachedAdaptiveClass != null) {
-        return cachedAdaptiveClass;  // 形式一：注解在类上，直接返回，不生成代码
+        return cachedAdaptiveClass;
     }
-    return cachedAdaptiveClass = createAdaptiveExtensionClass();  // 形式二：注解在方法上，运行时生成
+    return cachedAdaptiveClass = createAdaptiveExtensionClass();
 }
 ```
 
@@ -1146,7 +1153,6 @@ private Class<?> getAdaptiveExtensionClass() {
 `generate()` 变成了委托给 `generate(boolean sort)` 的薄方法（`AdaptiveClassCodeGenerator.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/AdaptiveClassCodeGenerator.java
 public String generate() {
     return this.generate(false);
 }
@@ -1156,7 +1162,7 @@ public String generate() {
  * @param sort - whether sort methods
  */
 public String generate(boolean sort) {
-  // no need to generate adaptive class since there's no adaptive method found.
+    // no need to generate adaptive class since there's no adaptive method found.
     if (!hasAdaptiveMethod()) {
         throw new IllegalStateException("No adaptive method exist on extension " + type.getName()
                 + ", refuse to create the adaptive class!");
@@ -1188,7 +1194,6 @@ public String generate(boolean sort) {
 最能体现 ScopeModel 侵入程度的是 `generateImports()`：它**固定注入 `ScopeModel` 与 `ScopeModelUtil` 两个 import**，因为每个自适应方法都要用到它们：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/AdaptiveClassCodeGenerator.java
 private static final String CODE_SCOPE_MODEL_ASSIGNMENT =
         "ScopeModel scopeModel = ScopeModelUtil.getOrDefault(url.getScopeModel(), %s.class);\n";
 private static final String CODE_EXTENSION_ASSIGNMENT =
@@ -1198,8 +1203,10 @@ private static final String CODE_EXTENSION_ASSIGNMENT =
 生成的代码形如：
 
 ```java
-ScopeModel scopeModel = ScopeModelUtil.getOrDefault(url.getScopeModel(), Protocol.class);
-Protocol extension = (Protocol) scopeModel.getExtensionLoader(Protocol.class).getExtension(extName);
+private static final String CODE_SCOPE_MODEL_ASSIGNMENT =
+        "ScopeModel scopeModel = ScopeModelUtil.getOrDefault(url.getScopeModel(), %s.class);\n";
+private static final String CODE_EXTENSION_ASSIGNMENT =
+        "%s extension = (%<s)scopeModel.getExtensionLoader(%s.class).getExtension(extName);\n";
 ```
 
 也就是说 3.x 的自适应扩展**在运行时按 URL 携带的 `ScopeModel` 决定用哪个加载器**，这正是「同一个 `Protocol` 接口在多个应用里各自持有自己的 `Protocol` 实例」能成立的机制基础。旧版的生成代码是 `ExtensionLoader.getExtensionLoader(Protocol.class)`——写死了全局静态容器。
@@ -1211,10 +1218,9 @@ Protocol extension = (Protocol) scopeModel.getExtensionLoader(Protocol.class).ge
 3.3.6 的实现与旧版差异集中在三点：**两级缓存**、**`containsExtension` 取代 `loadedNames` 去重**、**`DEFAULT_KEY` 分支重写**。
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 public List<T> getActivateExtension(URL url, String[] values, String group) {
     checkDestroyed();
-  // solve the bug of using @SPI's wrapper method to report a null pointer exception.
+    // solve the bug of using @SPI's wrapper method to report a null pointer exception.
     Map<Class<?>, T> activateExtensionsMap = new TreeMap<>(activateComparator);
     List<String> names = values == null
             ? new ArrayList<>(0)
@@ -1223,39 +1229,7 @@ public List<T> getActivateExtension(URL url, String[] values, String group) {
     if (!namesSet.contains(REMOVE_VALUE_PREFIX + DEFAULT_KEY)) {
         if (cachedActivateGroups.size() == 0) {
             synchronized (cachedActivateGroups) {
-  // cache all extensions
-                if (cachedActivateGroups.size() == 0) {
-                    getExtensionClasses();
-                    for (Map.Entry<String, Object> entry : cachedActivates.entrySet()) {
-                        String name = entry.getKey();
-                        Object activate = entry.getValue();
-
-                        String[] activateGroup, activateValue;
-
-                        if (activate instanceof Activate) {
-                            activateGroup = ((Activate) activate).group();
-                            activateValue = ((Activate) activate).value();
-                        } else if (Dubbo2CompactUtils.isEnabled()
-                                && Dubbo2ActivateUtils.isActivateLoaded()
-                                && Dubbo2ActivateUtils.getActivateClass().isAssignableFrom(activate.getClass())) {
-                            activateGroup = Dubbo2ActivateUtils.getGroup((Annotation) activate);
-                            activateValue = Dubbo2ActivateUtils.getValue((Annotation) activate);
-                        } else {
-                            continue;
-                        }
-                        cachedActivateGroups.put(name, new HashSet<>(Arrays.asList(activateGroup)));
-  // 把 "k1:v1, k2" 一次性解析成 [[k1, v1], [k2, null]]
-                        String[][] keyPairs = new String[activateValue.length][];
-                        for (int i = 0; i < activateValue.length; i++) {
-                            keyPairs[i] = activateValue[i].contains(":")
-                                    ? activateValue[i].split(":")
-                                    : new String[] {activateValue[i]};
-                        }
-                        cachedActivateValues.put(name, keyPairs);
-                    }
-                }
-            }
-        }
+                // cache all extensions
 ```
 
 这一段做了三件事：
@@ -1267,17 +1241,15 @@ public List<T> getActivateExtension(URL url, String[] values, String group) {
 遍历缓存的阶段也简化了：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
-  // traverse all cached extensions
-            cachedActivateGroups.forEach((name, activateGroup) -> {
-                if (isMatchGroup(group, activateGroup)
-                        && !namesSet.contains(name)
-                        && !namesSet.contains(REMOVE_VALUE_PREFIX + name)
-                        && isActive(cachedActivateValues.get(name), url)) {
+cachedActivateGroups.forEach((name, activateGroup) -> {
+    if (isMatchGroup(group, activateGroup)
+            && !namesSet.contains(name)
+            && !namesSet.contains(REMOVE_VALUE_PREFIX + name)
+            && isActive(cachedActivateValues.get(name), url)) {
 
-                    activateExtensionsMap.put(getExtensionClass(name), getExtension(name));
-                }
-            });
+        activateExtensionsMap.put(getExtensionClass(name), getExtension(name));
+    }
+});
 ```
 
 去重不再靠 `loadedNames` 集合，而是靠 `TreeMap<Class<?>, T>` 以 `Class` 为 key 天然去重。`DEFAULT_KEY` 分支（`ext1,default,ext2` 这种写法）也重写成显式的 `extensionsResult` 累加——`default` 之前后显式列出的扩展会插到自动激活的那批之前/之后，而不带 `default` 时全部按 `order` 统一排序。
@@ -1287,13 +1259,12 @@ public List<T> getActivateExtension(URL url, String[] values, String group) {
 `isActive` 的签名也变了，从吃 `String[] activateValue` 变成吃预解析好的 `String[][] keyPairs`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private boolean isActive(String[][] keyPairs, URL url) {
     if (keyPairs.length == 0) {
         return true;
     }
     for (String[] keyPair : keyPairs) {
-  // @Active(value="key1:value1, key2:value2")
+        // @Active(value="key1:value1, key2:value2")
         String key;
         String keyValue = null;
         if (keyPair.length > 1) {
@@ -1323,7 +1294,6 @@ private boolean isActive(String[][] keyPairs, URL url) {
 旧笔记写的 `ActivateComparator.COMPARATOR` 静态常量**已不存在**。3.3.6 是实例字段，通过构造入参拿 `ExtensionDirector`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/support/ActivateComparator.java
 public class ActivateComparator implements Comparator<Class<?>> {
 
     private final List<ExtensionDirector> extensionDirectors;
@@ -1354,11 +1324,13 @@ public class ActivateComparator implements Comparator<Class<?>> {
 4. **双方都无 `before/after` 约束**：直接走末尾 `order` 比较；`order` 相同再按 `getSimpleName()` 字典序。
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/support/ActivateComparator.java
-if (a1.order > a2.order) return 1;
-else if (a1.order == a2.order)
+if (a1.order > a2.order) {
+    return 1;
+} else if (a1.order == a2.order) {
     return o1.getSimpleName().compareTo(o2.getSimpleName()) > 0 ? 1 : -1;
-else return -1;
+} else {
+    return -1;
+}
 ```
 
 > [!WARNING]
@@ -1371,7 +1343,6 @@ else return -1;
 3.3.6 里 `ExtensionFactory` 还在，但标了 `@Deprecated`，Javadoc 直接写「use `ExtensionInjector` instead」，并且 `@SPI` 是 `FRAMEWORK` 作用域：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionFactory.java
 /**
  * ExtensionFactory
  * @deprecated use {@link ExtensionInjector} instead
@@ -1387,6 +1358,7 @@ public interface ExtensionFactory extends ExtensionInjector {
 
     /**
      * Get extension.
+     // ...
      */
     <T> T getExtension(Class<T> type, String name);
 }
@@ -1395,7 +1367,6 @@ public interface ExtensionFactory extends ExtensionInjector {
 真正的主接口是 `ExtensionInjector`，注意它的 scope 是 **`SELF`**：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionInjector.java
 /**
  * An injector to provide resources for SPI extension.
  */
@@ -1404,6 +1375,7 @@ public interface ExtensionInjector extends ExtensionAccessorAware {
 
     /**
      * Get instance of specify type and name.
+     // ...
      */
     <T> T getInstance(final Class<T> type, final String name);
 
@@ -1437,21 +1409,21 @@ scopeBean=org.apache.dubbo.common.beans.ScopeBeanExtensionInjector
 `AdaptiveExtensionInjector` 的实现思路是「遍历所有注入器，取第一个返回非 null 的」（`AdaptiveExtensionInjector.java`）：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/inject/AdaptiveExtensionInjector.java
-    @Override
-    public void initialize() throws IllegalStateException {
-        ExtensionLoader<ExtensionInjector> loader = extensionAccessor.getExtensionLoader(ExtensionInjector.class);
-        injectors = loader.getSupportedExtensions().stream()
-                .map(loader::getExtension)
-                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
-    }
+@Override
+    // ...
+public void initialize() throws IllegalStateException {
+    ExtensionLoader<ExtensionInjector> loader = extensionAccessor.getExtensionLoader(ExtensionInjector.class);
+    injectors = loader.getSupportedExtensions().stream()
+            .map(loader::getExtension)
+            .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
+}
 
-    @Override
-    public <T> T getInstance(final Class<T> type, final String name) {
-        return injectors.stream()
-                .map(injector -> injector.getInstance(type, name))
-                .filter(Objects::nonNull)
-                .findFirst()
+@Override
+public <T> T getInstance(final Class<T> type, final String name) {
+    return injectors.stream()
+            .map(injector -> injector.getInstance(type, name))
+            .filter(Objects::nonNull)
+            .findFirst()
 ```
 
 它 `implements Lifecycle`——所有依赖注入都发生在 `initialize()` 之后，所以自依赖注入器的场景不会死循环。
@@ -1462,7 +1434,6 @@ scopeBean=org.apache.dubbo.common.beans.ScopeBeanExtensionInjector
 ### injectExtension
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/extension/ExtensionLoader.java
 private T injectExtension(T instance) {
     if (injector == null) {
         return instance;
@@ -1480,8 +1451,8 @@ private T injectExtension(T instance) {
                 continue;
             }
 
-  // When spiXXX implements ScopeModelAware, ExtensionAccessorAware,
-  // the setXXX of ScopeModelAware and ExtensionAccessorAware does not need to be injected
+            // When spiXXX implements ScopeModelAware, ExtensionAccessorAware,
+                // ...
             if (method.getDeclaringClass() == ScopeModelAware.class) {
                 continue;
             }
@@ -1510,14 +1481,19 @@ private T injectExtension(T instance) {
 
 ## Compiler
 
-![Compiler](img/Compiler.png)
+<div style="text-align: center;">
+
+![Compiler 扩展点](./img/dubbo-compiler-spi.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. Compiler 扩展点：三种注册名，两条实现链：adaptive 是包装，真正编译的只有 jdk 与 javassist。</p>
 
 ### Interface: Compatibility Period of Dual Signatures
 
 3.3.6 的 `Compiler` 是**两个 default 方法互相委托**的结构，旧的两参签名标了 `@Deprecated`：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/compiler/Compiler.java
 /**
  * Compiler. (SPI, Singleton, ThreadSafe)
  */
@@ -1526,6 +1502,7 @@ public interface Compiler {
 
     /**
      * Compile java source code.
+     // ...
      * @deprecated use {@link Compiler#compile(Class, String, ClassLoader)} to support JDK 16
      */
     @Deprecated
@@ -1535,8 +1512,10 @@ public interface Compiler {
 
     /**
      * Compile java source code.
+     // ...
      * @param neighbor    A class belonging to the same package that this
      *                    class belongs to.  It is used to load the class. (For JDK 16 and above)
+     // ...
      */
     default Class<?> compile(Class<?> neighbor, String code, ClassLoader classLoader) {
         return compile(code, classLoader);
@@ -1564,32 +1543,63 @@ javassist=org.apache.dubbo.common.compiler.support.JavassistCompiler
 这两个类**仍在 `dubbo-common` 的 `org.apache.dubbo.common.compiler.support` 包**，类名、`NAME` 常量、结构都没有变化。`JavassistCompiler` 依然是「正则解析源码 → `CtClassBuilder` → `toClass`」这条路：
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/common/compiler/support/JavassistCompiler.java
-public class JavassistCompiler extends AbstractCompiler {
-
-    public static final String NAME = "javassist";
-
-    private static final Pattern IMPORT_PATTERN = Pattern.compile("import\\s+([\\w\\.\\*]+);\n");
-
-    private static final Pattern EXTENDS_PATTERN = Pattern.compile("\\s+extends\\s+([\\w\\.]+)[^\\{]*\\{\n");
-
-    private static final Pattern IMPLEMENTS_PATTERN = Pattern.compile("\\s+implements\\s+([\\w\\.]+)\\s*\\{\n");
-
-    private static final Pattern METHODS_PATTERN = Pattern.compile("\n(private|public|protected)\\s+");
-
-    private static final Pattern FIELD_PATTERN = Pattern.compile("[^\n]+=[^\n]+;");
-
-    @Override
-    public Class<?> doCompile(String name, String source) throws Throwable {
+    public Class<?> doCompile(Class<?> neighbor, ClassLoader classLoader, String name, String source) throws Throwable {
         CtClassBuilder builder = new CtClassBuilder();
         builder.setClassName(name);
 
-  // process imported classes
+        // process imported classes
         Matcher matcher = IMPORT_PATTERN.matcher(source);
         while (matcher.find()) {
             builder.addImports(matcher.group(1).trim());
         }
-  // ... 处理 extends / implements / 成员
+
+        // process extended super class
+        matcher = EXTENDS_PATTERN.matcher(source);
+        if (matcher.find()) {
+            builder.setSuperClassName(matcher.group(1).trim());
+        }
+
+        // process implemented interfaces
+        matcher = IMPLEMENTS_PATTERN.matcher(source);
+        if (matcher.find()) {
+            String[] ifaces = matcher.group(1).trim().split("\\,");
+            Arrays.stream(ifaces).forEach(i -> builder.addInterface(i.trim()));
+        }
+
+        // process constructors, fields, methods
+        String body = source.substring(source.indexOf('{') + 1, source.length() - 1);
+        String[] methods = METHODS_PATTERN.split(body);
+        String className = ClassUtils.getSimpleClassName(name);
+        Arrays.stream(methods).map(String::trim).filter(m -> !m.isEmpty()).forEach(method -> {
+            if (method.startsWith(className)) {
+                builder.addConstructor("public " + method);
+            } else if (FIELD_PATTERN.matcher(method).matches()) {
+                builder.addField("private " + method);
+            } else {
+                builder.addMethod("public " + method);
+            }
+        });
+
+        // compile
+        CtClass cls = builder.build(classLoader);
+
+        ClassPool cp = cls.getClassPool();
+        if (classLoader == null) {
+            classLoader = cp.getClassLoader();
+        }
+        cp.insertClassPath(new LoaderClassPath(classLoader));
+        cp.insertClassPath(new DubboLoaderClassPath());
+
+        try {
+            return cp.toClass(cls, neighbor, classLoader, JavassistCompiler.class.getProtectionDomain());
+        } catch (Throwable t) {
+            if (!(t instanceof CannotCompileException)) {
+                return cp.toClass(cls, classLoader, JavassistCompiler.class.getProtectionDomain());
+            }
+            throw t;
+        }
+    }
+}
 ```
 
 `JdkCompiler` 同样保留 `ToolProvider.getSystemJavaCompiler()` + `ClassLoaderImpl` + `JavaFileManagerImpl` 那套 `DEFAULT_JAVA_VERSION = "1.8"` 的字段结构，靠 JDK 内置编译器 + 内存文件管理器工作。

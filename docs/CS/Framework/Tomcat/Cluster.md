@@ -61,11 +61,7 @@ protected void startInternal() throws LifecycleException {
 
 </div>
 
-<p style="text-align: center;">
-图 1. 一次请求结束到 session 复制的两段：`ReplicationValve` 触发、tribes 传输。
-</p>
-
-图读法：左上是本节点出手的四个动作，左下是对端接住的三个动作，右列是夹在中间的传输件。
+<p style="text-align: center;">图 1. 一次请求结束到 session 复制的两段：ReplicationValve 触发、tribes 传输。图读法：左上是本节点出手的四个动作，左下是对端接住的三个动作，右列是夹在中间的传输件。</p>
 
 > [!TIP]
 > 复制不是「每次请求都发」——没有改动就没有 DeltaRequest，`hasMembers()` 为假时连发都不发。

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="680" viewBox="0 0 940 680" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="680" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="680" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="680" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Triple · 一套协议，四种调用形态</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">对外兼容 gRPC 的线上格式，对内仍是 Dubbo 的 Invoker / Filter 链</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="420" height="80" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="80" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="150.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">TripleProtocol</text>
+  <text x="250.0" y="166.5" font-size="10.5" fill="#7A7264" text-anchor="middle">@Adaptive，协议名 tri（别名 tri://）</text>
+  <g filter="url(#rough)"><line x1="250" y1="194" x2="250" y2="226" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,219 255,219 250,226" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="228" width="420" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="228" width="4" height="96" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="250.0" y="265.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">TripleInvoker / Handler</text>
+  <text x="250.0" y="282.25" font-size="10.5" fill="#7A7264" text-anchor="middle">按路径与方法分派</text>
+  <text x="250.0" y="298.75" font-size="10.5" fill="#7A7264" text-anchor="middle">TriplePathResolver 做接口→路径映射</text>
+  <g filter="url(#rough)"><line x1="250" y1="326" x2="250" y2="358" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,351 255,351 250,358" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="360" width="420" height="96" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="360" width="4" height="96" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="250.0" y="397.75" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">HTTP/2 · HTTP/3</text>
+  <text x="250.0" y="414.25" font-size="10.5" fill="#7A7264" text-anchor="middle">h2 走 ALPN 协商</text>
+  <text x="250.0" y="430.75" font-size="10.5" fill="#7A7264" text-anchor="middle">h3 走 QUIC 传输</text>
+  <g filter="url(#rough)"><line x1="250" y1="458" x2="250" y2="490" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,483 255,483 250,490" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="492" width="420" height="80" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="492" width="4" height="80" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="250.0" y="530.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">RpcType</text>
+  <text x="250.0" y="546.5" font-size="10.5" fill="#7A7264" text-anchor="middle">unary / server stream / client stream / bidi</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="190" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="190" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">四种调用形态</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">unary：一问一答，最常见</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">server stream：服务端持续推</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">client stream：客户端连续发</text>
+  <text x="518" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">bidi：双向流，一条连接上多帧</text>
+  <g filter="url(#rough)"><rect x="500" y="322" width="420" height="170" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="322" width="5" height="170" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="518" y="346" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">与 gRPC 的边界</text>
+  <text x="518" y="367" font-size="11.5" fill="#4A4640" text-anchor="start">方法名映射到 /Service/Method</text>
+  <text x="518" y="386" font-size="11.5" fill="#4A4640" text-anchor="start">content-type 决定是否 protobuf</text>
+  <text x="518" y="405" font-size="11.5" fill="#4A4640" text-anchor="start">trailer 里带 gRPC 状态码</text>
+  <text x="518" y="424" font-size="11.5" fill="#4A4640" text-anchor="start">Java 接口模式可不用 IDL</text>
+  <g filter="url(#rough)"><rect x="500" y="512" width="420" height="118" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="512" width="5" height="118" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="518" y="536" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">序列化判定</text>
+  <text x="518" y="557" font-size="11.5" fill="#4A4640" text-anchor="start">先看是不是 protobuf 类型</text>
+  <text x="518" y="576" font-size="11.5" fill="#4A4640" text-anchor="start">不是才走通用序列化 SPI</text>
+</svg>

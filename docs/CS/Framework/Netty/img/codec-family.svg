@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="470" viewBox="0 0 700 470" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="470" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="470" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>编解码家族 · 六个基类与两个相位</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2F6690" opacity="0.85"/>
+    </marker>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="470" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="52" y="31" font-size="17" font-weight="700" fill="#33302B">编解码家族 · 六个基类与两个相位</text>
+  <text x="52" y="50" font-size="11" fill="#7A7264">入站看边界，出站看分配；靠 ByteBuf 那侧的基类有连接级状态，不能共享</text>
+
+  <text x="40" y="80" font-size="11.5" font-weight="600" fill="#4A4640">入站 · bytes → message</text>
+  <g filter="url(#rough)"><rect x="40" y="88" width="120" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="52" y="112" font-size="10.5" font-weight="600" fill="#33302B">byte 流</text>
+  <text x="52" y="128" font-size="9.5" fill="#4A4640">socket / ByteBuf</text>
+  <g filter="url(#rough)"><line x1="164" y1="115" x2="182" y2="115" stroke="#2F6690" stroke-width="1.6" marker-end="url(#ar)" opacity="0.85"/></g>
+  <g filter="url(#rough)"><rect x="186" y="88" width="168" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="198" y="110" font-size="10" font-weight="600" fill="#33302B">ByteToMessageDecoder</text>
+  <text x="198" y="126" font-size="9.5" fill="#4A4640">攒半包 · 判活</text>
+  <g filter="url(#rough)"><line x1="358" y1="115" x2="376" y2="115" stroke="#2F6690" stroke-width="1.6" marker-end="url(#ar)" opacity="0.85"/></g>
+  <g filter="url(#rough)"><rect x="380" y="88" width="148" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="392" y="110" font-size="9.5" font-weight="600" fill="#33302B">MessageToMessageDecoder</text>
+  <text x="392" y="126" font-size="9.5" fill="#4A4640">协议消息 → 业务对象</text>
+  <g filter="url(#rough)"><line x1="532" y1="115" x2="550" y2="115" stroke="#2F6690" stroke-width="1.6" marker-end="url(#ar)" opacity="0.85"/></g>
+  <g filter="url(#rough)"><rect x="554" y="88" width="106" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="566" y="110" font-size="10.5" font-weight="600" fill="#33302B">handler</text>
+  <text x="566" y="126" font-size="9.5" fill="#4A4640">业务逻辑</text>
+
+  <text x="40" y="190" font-size="11.5" font-weight="600" fill="#4A4640">出站 · message → bytes</text>
+  <g filter="url(#rough)"><rect x="554" y="198" width="106" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="566" y="220" font-size="10.5" font-weight="600" fill="#33302B">handler</text>
+  <text x="566" y="236" font-size="9.5" fill="#4A4640">ctx.write(msg)</text>
+  <g filter="url(#rough)"><line x1="546" y1="225" x2="530" y2="225" stroke="#2F6690" stroke-width="1.6" marker-end="url(#ar)" opacity="0.85"/></g>
+  <g filter="url(#rough)"><rect x="380" y="198" width="148" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="392" y="220" font-size="9.5" font-weight="600" fill="#33302B">MessageToMessageEncoder</text>
+  <text x="392" y="236" font-size="9.5" fill="#4A4640">对象 → 协议消息</text>
+  <g filter="url(#rough)"><line x1="372" y1="225" x2="356" y2="225" stroke="#2F6690" stroke-width="1.6" marker-end="url(#ar)" opacity="0.85"/></g>
+  <g filter="url(#rough)"><rect x="186" y="198" width="168" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="198" y="220" font-size="10" font-weight="600" fill="#33302B">MessageToByteEncoder</text>
+  <text x="198" y="236" font-size="9.5" fill="#4A4640">分配 buf · 写长度</text>
+  <g filter="url(#rough)"><line x1="178" y1="225" x2="162" y2="225" stroke="#2F6690" stroke-width="1.6" marker-end="url(#ar)" opacity="0.85"/></g>
+  <g filter="url(#rough)"><rect x="40" y="198" width="120" height="54" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="52" y="220" font-size="10.5" font-weight="600" fill="#33302B">byte 流</text>
+  <text x="52" y="236" font-size="9.5" fill="#4A4640">写出 socket</text>
+
+  <text x="40" y="288" font-size="11.5" font-weight="600" fill="#4A4640">六个基类 · 相位与可共享性</text>
+  <g filter="url(#rough)"><rect x="40" y="300" width="198" height="56" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="52" y="322" font-size="10" font-weight="600" fill="#33302B">ByteToMessageDecoder</text>
+  <text x="52" y="338" font-size="9.5" fill="#B5432E">入站 · 不可 @Sharable</text>
+  <g filter="url(#rough)"><rect x="252" y="300" width="198" height="56" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="264" y="322" font-size="9.5" font-weight="600" fill="#33302B">MessageToMessageDecoder</text>
+  <text x="264" y="338" font-size="9.5" fill="#2F6690">入站 · 无状态才可共享</text>
+  <g filter="url(#rough)"><rect x="464" y="300" width="196" height="56" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="476" y="322" font-size="10" font-weight="600" fill="#33302B">MessageToByteEncoder</text>
+  <text x="476" y="338" font-size="9.5" fill="#2F6690">出站 · 无状态才可共享</text>
+  <g filter="url(#rough)"><rect x="40" y="364" width="198" height="56" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="52" y="386" font-size="10" font-weight="600" fill="#33302B">MessageToMessageEncoder</text>
+  <text x="52" y="402" font-size="9.5" fill="#2F6690">出站 · 无状态才可共享</text>
+  <g filter="url(#rough)"><rect x="252" y="364" width="198" height="56" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="264" y="386" font-size="10" font-weight="600" fill="#33302B">ByteToMessageCodec</text>
+  <text x="264" y="402" font-size="9.5" fill="#B5432E">双工 · 不可 @Sharable</text>
+  <g filter="url(#rough)"><rect x="464" y="364" width="196" height="56" rx="8" fill="#FFFDF6" stroke="#C9BCA2" /></g>
+  <text x="476" y="386" font-size="10" font-weight="600" fill="#33302B">MessageToMessageCodec</text>
+  <text x="476" y="402" font-size="9.5" fill="#2F6690">双工 · 委托外层判断</text>
+
+  <g filter="url(#rough)"><rect x="40" y="432" width="620" height="26" rx="7" fill="#F6EFDD" stroke="#C9BCA2"/></g>
+  <text x="54" y="449" font-size="10" fill="#4A4640">双工基类只是把两个单向基类包在一起：ByteToMessageCodec 内侧仍是有状态的解码器，所以外层也不能共享</text>
+</svg>

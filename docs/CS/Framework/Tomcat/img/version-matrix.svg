@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="486" viewBox="0 0 780 486" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="9" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="780" height="486" fill="#ffffff"/>
+
+  <text x="390" y="36" text-anchor="middle" font-size="20" fill="#1F2A3A">四条版本线 × 五件同时改了的事</text>
+
+  <!-- 表头 -->
+  <rect x="20" y="56" width="150" height="40" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="95" y="82" text-anchor="middle" font-size="12.5" fill="#566270">维度 \ 版本线</text>
+
+  <rect x="174" y="56" width="146" height="40" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="247" y="82" text-anchor="middle" font-size="13" fill="#1F2A3A">8.5.x</text>
+
+  <rect x="324" y="56" width="146" height="40" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="397" y="82" text-anchor="middle" font-size="13" fill="#1F2A3A">9.0.x</text>
+
+  <rect x="474" y="56" width="146" height="40" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="547" y="82" text-anchor="middle" font-size="13" fill="#1F2A3A">10.1.x</text>
+
+  <rect x="624" y="56" width="136" height="40" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="692" y="82" text-anchor="middle" font-size="13" fill="#1F2A3A">11.0.x</text>
+
+  <!-- 行 1 命名空间 -->
+  <rect x="20" y="104" width="150" height="56" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="95" y="137" text-anchor="middle" font-size="12.5" fill="#1F2A3A">命名空间</text>
+  <rect x="174" y="104" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="247" y="137" text-anchor="middle" font-size="12.5" fill="#566270">javax.*</text>
+  <rect x="324" y="104" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="397" y="137" text-anchor="middle" font-size="12.5" fill="#566270">javax.*</text>
+  <rect x="474" y="104" width="146" height="56" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="547" y="137" text-anchor="middle" font-size="12.5" fill="#1F2A3A">jakarta.*</text>
+  <rect x="624" y="104" width="136" height="56" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="692" y="137" text-anchor="middle" font-size="12.5" fill="#1F2A3A">jakarta.*</text>
+
+  <!-- 行 2 Java 基线 -->
+  <rect x="20" y="166" width="150" height="56" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="95" y="199" text-anchor="middle" font-size="12.5" fill="#1F2A3A">Java 基线</text>
+  <rect x="174" y="166" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="247" y="199" text-anchor="middle" font-size="12.5" fill="#566270">7+</text>
+  <rect x="324" y="166" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="397" y="199" text-anchor="middle" font-size="12.5" fill="#566270">8+</text>
+  <rect x="474" y="166" width="146" height="56" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="547" y="199" text-anchor="middle" font-size="12.5" fill="#1F2A3A">11+</text>
+  <rect x="624" y="166" width="136" height="56" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="692" y="199" text-anchor="middle" font-size="12.5" fill="#1F2A3A">17+</text>
+
+  <!-- 行 3 connector -->
+  <rect x="20" y="228" width="150" height="56" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="95" y="261" text-anchor="middle" font-size="12.5" fill="#1F2A3A">connector 后端</text>
+  <rect x="174" y="228" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="247" y="252" text-anchor="middle" font-size="12" fill="#566270">NIO / NIO2</text>
+  <text x="247" y="270" text-anchor="middle" font-size="12" fill="#566270">APR-native</text>
+  <rect x="324" y="228" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="397" y="252" text-anchor="middle" font-size="12" fill="#566270">NIO / NIO2</text>
+  <text x="397" y="270" text-anchor="middle" font-size="12" fill="#566270">APR-native</text>
+  <rect x="474" y="228" width="146" height="56" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="547" y="252" text-anchor="middle" font-size="12" fill="#1F2A3A">NIO / NIO2</text>
+  <text x="547" y="270" text-anchor="middle" font-size="12" fill="#566270">APR 下线</text>
+  <rect x="624" y="228" width="136" height="56" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="692" y="252" text-anchor="middle" font-size="12" fill="#1F2A3A">NIO / NIO2</text>
+  <text x="692" y="270" text-anchor="middle" font-size="12" fill="#566270">纯 Java + JSSE</text>
+
+  <!-- 行 4 push -->
+  <rect x="20" y="290" width="150" height="56" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="95" y="323" text-anchor="middle" font-size="12.5" fill="#1F2A3A">HTTP/2 push</text>
+  <rect x="174" y="290" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="247" y="323" text-anchor="middle" font-size="12.5" fill="#566270">无</text>
+  <rect x="324" y="290" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="397" y="323" text-anchor="middle" font-size="12.5" fill="#566270">PushBuilder</text>
+  <rect x="474" y="290" width="146" height="56" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="547" y="323" text-anchor="middle" font-size="12.5" fill="#1F2A3A">PushBuilder</text>
+  <rect x="624" y="290" width="136" height="56" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="692" y="323" text-anchor="middle" font-size="12.5" fill="#1F2A3A">已移除</text>
+
+  <!-- 行 5 SecurityManager -->
+  <rect x="20" y="352" width="150" height="56" rx="8" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="95" y="385" text-anchor="middle" font-size="12.5" fill="#1F2A3A">SecurityManager</text>
+  <rect x="174" y="352" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="247" y="385" text-anchor="middle" font-size="12.5" fill="#566270">支持</text>
+  <rect x="324" y="352" width="146" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="397" y="385" text-anchor="middle" font-size="12.5" fill="#566270">支持</text>
+  <rect x="474" y="352" width="146" height="56" rx="8" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="547" y="385" text-anchor="middle" font-size="12.5" fill="#1F2A3A">保留</text>
+  <rect x="624" y="352" width="136" height="56" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="692" y="385" text-anchor="middle" font-size="12.5" fill="#1F2A3A">整体移除</text>
+
+  <text x="390" y="436" text-anchor="middle" font-size="12.5" fill="#566270">10.1 与 11.0 两列才是迁移目标；8.5 / 9.0 列是「网上大多数文章写的是哪一代」。</text>
+  <text x="390" y="460" text-anchor="middle" font-size="12.5" fill="#566270">五行里只有第一行不可绕过：命名空间没有兼容模式，其余四件都能用配置或代码绕。</text>
+</svg>

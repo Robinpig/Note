@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="486" viewBox="0 0 700 486" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="486" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="486" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>ByteToMessageDecoder 的一轮解码</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="486" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600">ByteToMessageDecoder · 一轮解码</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264">入站字节先攒进 cumulation，再在 callDecode 的 while 里被切成帧；攒和切是两件事，别混着调参</text>
+
+  <g filter="url(#rough)"><rect x="40" y="84" width="320" height="52" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="105" font-size="10" fill="#33302B" font-weight="600">① channelRead(ctx, ByteBuf)</text>
+  <text x="54" y="123" font-size="9.5" fill="#4A4640">读循环每轮进来一次；非 ByteBuf 消息直接 fire 走</text>
+
+  <g filter="url(#rough)"><line x1="200" y1="136" x2="200" y2="148" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><polygon points="200,152 196,144 204,144" fill="#C9BCA2"/></g>
+
+  <g filter="url(#rough)"><rect x="40" y="152" width="320" height="52" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="173" font-size="10" fill="#33302B" font-weight="600">② cumulate：MERGE 拷贝 / COMPOSITE 拼视图</text>
+  <text x="54" y="191" font-size="9.5" fill="#4A4640">cumulation 为空时直接接管输入，不做无谓复制</text>
+
+  <g filter="url(#rough)"><line x1="200" y1="204" x2="200" y2="216" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><polygon points="200,220 196,212 204,212" fill="#C9BCA2"/></g>
+
+  <g filter="url(#rough)"><rect x="40" y="220" width="320" height="52" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="241" font-size="10" fill="#33302B" font-weight="600">③ 循环入口：先看看 out 里有没有货</text>
+  <text x="54" y="259" font-size="9.5" fill="#4A4640">有就先 fire 出去再清空，然后才继续解下一帧</text>
+
+  <g filter="url(#rough)"><line x1="200" y1="272" x2="200" y2="284" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><polygon points="200,288 196,280 204,280" fill="#C9BCA2"/></g>
+
+  <g filter="url(#rough)"><rect x="40" y="288" width="320" height="52" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="309" font-size="10" fill="#33302B" font-weight="600">④ decode(ctx, in, out)</text>
+  <text x="54" y="327" font-size="9.5" fill="#4A4640">子类只读不写 readerIndex 以外的状态；解不出就返回 null</text>
+
+  <g filter="url(#rough)"><line x1="200" y1="340" x2="200" y2="352" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><polygon points="200,356 196,348 204,348" fill="#C9BCA2"/></g>
+
+  <g filter="url(#rough)"><rect x="40" y="356" width="320" height="52" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="54" y="377" font-size="10" fill="#33302B" font-weight="600">⑤ 收尾：一次读的记账</text>
+  <text x="54" y="395" font-size="8.8" fill="#4A4640">numReads ≥ 16 就 discardSomeReadBytes；攒空了 release 置 null</text>
+
+  <g filter="url(#rough)"><rect x="380" y="84" width="280" height="324" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="394" y="104" font-size="10" fill="#2F6690" font-weight="600">循环内的四个出口</text>
+  <text x="394" y="128" font-size="9.5" fill="#33302B">没读到字节、也没产出 → break</text>
+  <text x="394" y="145" font-size="9" fill="#7A7264">等更多数据，下次 channelRead 再来</text>
+  <text x="394" y="170" font-size="9.5" fill="#33302B">产出了帧、但没读字节 → 抛异常</text>
+  <text x="394" y="187" font-size="9" fill="#7A7264">DecoderException：decode 读了却没推进</text>
+  <text x="394" y="212" font-size="9.5" fill="#33302B">ctx.isRemoved() → break</text>
+  <text x="394" y="229" font-size="9" fill="#7A7264">handler 被移除，继续碰 buffer 不安全</text>
+  <text x="394" y="254" font-size="9.5" fill="#33302B">singleDecode == true → 解一帧就停</text>
+  <text x="394" y="271" font-size="9" fill="#7A7264">给需要严格一问一答的协议留的开关</text>
+  <text x="394" y="296" font-size="10" fill="#2F6690" font-weight="600">重入不是错误</text>
+  <text x="394" y="316" font-size="9.5" fill="#4A4640">decode 里又触发 channelRead 时，消息</text>
+  <text x="394" y="333" font-size="9.5" fill="#4A4640">进 inputMessages 队列，交给外层循环排空</text>
+  <text x="394" y="356" font-size="9.5" fill="#4A4640">而不是报错——4.2 的改动，旧版本会直接抛</text>
+  <text x="394" y="378" font-size="8.6" fill="#7A7264">decodeState 的 HANDLER_REMOVED_PENDING 也在这里兜住</text>
+
+  <g filter="url(#rough)"><rect x="32" y="424" width="636" height="48" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="425" width="3" height="46" rx="1.5" fill="#B5432E" opacity="0.75"/></g>
+  <text x="56" y="444" font-size="10.5" fill="#4A4640">打假：callDecode 的 while 条件不是「解到没有帧」——解不出帧但读了字节会 continue，</text>
+  <text x="56" y="462" font-size="10.5" fill="#4A4640">只有「一个字节都没读且没产出」才 break。把 break 当成「解完了」是排障时最常见的误判。</text>
+</svg>

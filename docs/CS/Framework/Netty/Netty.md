@@ -1,665 +1,646 @@
 ## Introduction
 
-[Netty](https://netty.io) 是*一个异步的、事件驱动的网络应用框架*，用于快速开发可维护的高性能协议服务端与客户端。
+[Netty](https://netty.io) 是*一个异步的、事件驱动的网络应用框架*，用来快速开发可维护的高性能协议服务端与客户端。
 
-Netty 是一个基于 [NIO](/docs/CS/Java/JDK/IO/NIO.md) 的客户端/服务端框架，可以快速、轻松地开发协议服务端、客户端这类网络应用，并把 TCP、UDP socket 服务端这种网络编程大幅化简。
+它没有「一个魔法优化撑起全部」的叙事。Netty 的形状是被一个约束推出来的：**一条线程要串行驱动成百上千条连接，而「协议怎么解」「内存怎么分」「用哪个系统调用」这三件事必须能各自独立替换**。下面每条设计，都是对这个约束的一次回答：
 
-- **易用性**：比原生 Java NIO 简单得多，且自带覆盖大多数使用场景的完整示例
-- **依赖极小**：整个框架只需引入一个依赖（下文示例即可看到）
-- **高性能**：相比 JDK 核心 API 有更高的吞吐与更低的延迟；内部的资源池化让它同样具备良好的伸缩性
-- **安全性**：完整支持 SSL/TLS 与 StartTLS
+| 设计 | 带来的直接后果 |
+| :-- | :-- |
+| `Channel` 是门面，`Unsafe` 才是动作 | 换传输实现只换 `Channel` / `Unsafe` 子类，pipeline 里的代码不动 |
+| 一个 `EventLoop` 独占一条线程、绑多个 `Channel` | 单连接内天然串行、几乎不用锁；代价是线程亲和——一次阻塞冻住整条 loop |
+| 事件只沿 `ChannelPipeline` 传播 | 编解码、超时、限流、日志全是可插拔 handler，框架本身不认识协议 |
+| `ByteBuf` 自带引用计数与池化 | 堆外内存可预期、GC 压力小；代价是每个出口都要 `release` |
+| 所有异步动作都返回 `Future` / `Promise` | 调用立即返回，结果与失败从同一处取 |
+| 4.2 把 IO 循环抽成 `IoHandler` | NIO / epoll / kqueue / io_uring 共用一套 loop 骨架，只换 handler |
 
-## Version Baseline
+> [!NOTE]
+> **基线：4.2.22.Final。** 本子树的源码基线是本地源码树 `E:\Projects\netty-4.2.22.Final`（取证口径见下文 Source Baseline）；本页的默认值与源码结论已按 4.2.22 复核，专题页按批次逐篇对齐。4.2 相对 4.1 没有推倒 API，但**默认行为变了四处**：IO 循环抽成 `IoHandler`、默认分配器改为 `adaptive`、引用计数换成 `RefCnt`、`ioRatio` 语义反转。照 4.1 的教程调参之前，先看 [Version Changes](#version-changes)。
 
-本文以 **Netty 4.2** 源码为准。版本事实（2026-11-02 以本地 `netty-4.2.19.Final` tag 逐项复核）：
+读之前先校准几处直觉，每条都在下文或专题页里有出处：
 
-| 系列   | 最新 GA                        | 说明                                                |
-| :--- | :--------------------------- | :------------------------------------------------ |
-| 4.1  | **4.1.139.Final**（2026-10-06） | 存量项目主流选择，`pooled` 分配器仍为默认                         |
-| 4.2  | **4.2.19.Final**（2026-10-06）  | 2025-04-03 首次 GA（4.2.0.Final）；4.1 升级无需改 API       |
-| 5.0  | 5.0.0.Alpha5（2022-09-28）     | 分支仍在活跃开发，未 GA；包名改为 `io.netty5.*`；不在本文范围          |
+- `SO_BACKLOG` 默认**不是 128**：Netty 启动时读内核 `/proc/sys/net/core/somaxconn`（读不到按平台回退 200 / 128 / 4096），源码 `NetUtil.SOMAXCONN`
+- read loop 的「最多 16 次」来自 `AbstractNioByteChannel.METADATA = new ChannelMetadata(false, 16)`，含义是**一次就绪事件最多触发 16 次 `channelRead`**，不是「读 16 个包」
+- `write()` 不碰 socket，`flush()` 才碰；判断「发不出去」要看 `isWritable`，阈值是 32 KB / 64 KB 两条水位线
+- `WRITE_SPIN_COUNT` 默认 16：一次 flush 最多自旋 16 次；`writeSpinCount < 0` 表示 socket 真满，`== 0` 表示次数用完，两者退出后的动作完全不同
+- 4.2 的 `ioRatio` 默认 **100**，语义与 4.1 相反：不再按比例给任务分时间，任务预算统一受 `io.netty.eventLoop.maxTaskProcessingQuantumMs`（默认 1000 ms）约束
+- 4.2 默认分配器是 `adaptive`（`ByteBufUtil` 里的默认值就是 `adaptive`），不是 `pooled`；`adaptive` 是另一套池化实现，不是 `pooled` 的别名
+- `NioEventLoopGroup` / `NioEventLoop` 都还能用但已 `@Deprecated`；kqueue 侧**没有** `KQueueEventLoop` 类
+- `shutdownGracefully()` 不替你把没写出去的数据 flush 掉——要保数据，先 `close()` 等 `closeFuture`，再关 group
 
-Netty **不存在 4.3 分支**。4.2 相对 4.1 的四个破坏性/结构性变化（详见各专题页，以下源码坐标均对照 4.2.19 实测）：
+## Source Baseline
 
-1. **IO 循环抽象成 `IoHandler`**：`NioEventLoop` / `EpollEventLoop` 已 `@Deprecated`，改用 `MultiThreadIoEventLoopGroup` + `*IoHandler.newFactory()`（`NioIoHandler` / `EpollIoHandler` / `KQueueIoHandler` / `IoUringIoHandler`），见 [原生传输层](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction)。注意 **4.2 中并不存在 `KQueueEventLoop` 类**——kqueue 包只保留了 `@Deprecated` 的 `KQueueEventLoopGroup`，`kevent` 循环整体迁入 `KQueueIoHandler`；epoll 侧则仍保留了废弃的 `EpollEventLoop` 兼容类
-2. **默认分配器改为 `AdaptiveByteBufAllocator`**：`io.netty.allocator.type` 默认值由 `pooled` 变为 `adaptive`（源码：`buffer/.../ByteBufUtil.java:81`），且 4.2 是**无条件**默认，不再区分 Android，见 [内存池](/docs/CS/Framework/Netty/memory.md?id=adaptivebytebufallocator)
-3. **引用计数实现换成 `RefCnt`**：`AbstractReferenceCountedByteBuf` 不再直接用 `AtomicIntegerFieldUpdater`，改用 `common/.../util/internal/RefCnt.java`（`volatile int` + CAS 循环；实测**没有** `@Contended`、也没有单线程快路径），见 [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md?id=referencecounting)
-4. **`ioRatio` 默认 100 并引入任务时间片**：源码 `transport/.../SingleThreadIoEventLoop.java:43-44`（系统属性 `io.netty.eventLoop.ioRatio`）；`ioRatio == 100` 时整个 loop 归 IO、不设任务时间片上限，否则按 `activeIoTimeNanos * (100 - ioRatio) / ioRatio` 给任务分时间，见 [EventLoop](/docs/CS/Framework/Netty/EventLoop.md)
+本子树所有源码引证都以这份官方源码树为准，路径口径与默认值的取证方式先在这里说清，后文不再重复：
+
+`E:\Projects\netty-4.2.22.Final`
+
+- 版本取自根 `pom.xml`：`<version>4.2.22.Final</version>`
+- 它是**源码树**而不是 jar 包：`buffer/`、`common/`、`transport/`、`codec-*/`、`handler/`、`resolver*/`、`transport-native-*/`、`example/` 都在，可以直接 grep 与断点
+- 文中路径相对于**所属模块**的 `src/main/java`（如 `io/netty/channel/ChannelOutboundBuffer.java`），不写行号；片段为原文摘录，省略处标 `// ...`
+- 默认值优先取源码里的 `SystemPropertyUtil.getInt(...)` 与字段初始值，取不到才退回官方文档；所以「默认值」一律指**未设任何 `-D` 时的值**
+- 全子树各专题页已统一按 4.2.22 复核，若个别页面仍出现「4.2.19」字样，那是历史表述，以 4.2.22 源码为准
+
+模块与职责的对应关系：
+
+| 模块 | 内容 | 谁依赖它 |
+| :-- | :-- | :-- |
+| `common` | `FastThreadLocal`、`Recycler`、`MpscLinkedQueue`、`Promise`、`HashedWheelTimer`、`NetUtil` | 所有模块 |
+| `buffer` | `ByteBuf` 家族、`PooledByteBufAllocator`、4.2 的 `AdaptiveByteBufAllocator` | `transport`、codec |
+| `transport` | `Channel` / `Unsafe` / `EventLoop` / `Pipeline` / `Bootstrap` / NIO 后端 | codec、handler |
+| `codec-*`、`handler` | 帧解码、HTTP/1.1/2/3、DNS、压缩、`SslHandler` | 应用 |
+| `transport-native-*` | epoll / kqueue / io_uring 的 JNI 与 native 库 | 只想换系统调用的应用 |
+
+## Quick Start
+
+一个能跑的服务端只需要两段 group、一个 bootstrap 和一条 pipeline。下面是 4.2 的写法（`MultiThreadIoEventLoopGroup` + `NioIoHandler.newFactory()`）；`example/` 模块里的 `EchoServer` 在此基础上多了 SSL 与 POJO 编解码：
+
+```java
+EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
+EventLoopGroup worker = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
+
+ServerBootstrap b = new ServerBootstrap();
+b.group(boss, worker)
+ .channel(NioServerSocketChannel.class)
+ .option(ChannelOption.SO_BACKLOG, 1024)
+ .childOption(ChannelOption.TCP_NODELAY, true)
+ .childHandler(new ChannelInitializer<SocketChannel>() {
+     @Override
+     protected void initChannel(SocketChannel ch) {
+         ch.pipeline().addLast(
+                 new LengthFieldBasedFrameDecoder(65536, 0, 4, 0, 4),
+                 new LengthFieldPrepender(4),
+                 new EchoHandler());
+     }
+ });
+
+ChannelFuture f = b.bind(8080).sync();
+f.channel().closeFuture().sync();
+```
+
+三段要点：
+
+1. `group(boss, worker)` 的第二个参数只服务端有：boss 只做 accept，worker 承担所有连接的读写。客户端用 `Bootstrap`，只有一个 group。
+2. `childHandler` **不会**在 `bind()` 时挂上去——它先被存进 `ServerBootstrapAcceptor`，accept 到新连接时才 `addLast` 到子 Channel（见 [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md?id=server-side-bind)）。
+3. `bind()` 返回 `ChannelFuture` 不等于端口已监听成功；`sync()` 抛异常就说明没绑上，此时 accept 还没开始。
+
+4.1 的 `new NioEventLoopGroup()` 还能编译、还能跑，但类上已经有 `@Deprecated`；迁移只改构造这一处，见 [Version Changes](#version-changes)。
+
+`EchoHandler` 的关键一行是 `ctx.write(msg)`：入站拿到的 `ByteBuf` 所有权随之交给出站，写出去之后由 pipeline 负责释放，业务里**不要**再 `release`。完整可运行版本在 `example/` 模块，起法见 [Source Reading and Debugging](#source-reading-and-debugging)。
 
 ## Architecture
 
-Netty 的架构有两张常见的图、两个不同的视角：**模块视角**回答"代码分成哪几块"，**逻辑视角**回答"一次请求穿过哪些层"。先分模块，再分层。
+Netty 的结构有两张常见的图、两个不同的视角：**模块视角**回答「代码分成哪几块」，**逻辑视角**回答「一次请求穿过哪些层」。先分模块，再分层。
 
 ### Modules
 
+三个模块是**纵向的能力切分**，不是运行期层次：
+
+- **Core**：底层网络通信的通用抽象与实现——可扩展的事件模型、通信 API、零拷贝的 [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md)、线程与并发工具件。
+- **Protocol Support**：覆盖主流协议的编解码实现——HTTP、HTTP/2、HTTP/3、WebSocket、TLS、DNS、压缩、Protobuf、文本与二进制，也支持自定义应用层协议。
+- **Transport Service**：传输能力的定义与实现——NIO 与 epoll / kqueue / io_uring 原生后端，另外还留着 OIO / UDT / SCTP / RXTX 这些边缘传输。
+
+### Logical Layers
+
+逻辑上是典型的三层，各司其职：
+
 <div style="text-align: center;">
 
-![Fig.1. Netty architecture](https://netty.io/images/components.png)
+![Netty 逻辑架构的三层与模块划分](./img/netty-logical-arch.svg)
 
 </div>
 
 <p style="text-align: center;">
-图 1. Netty 架构。
+图 1. Netty 逻辑架构的三层与模块划分：上面三行是「一次请求穿过什么」，最后一行是「代码分成哪几块」，两张经典图其实是两个维度。
 </p>
 
-
-Netty 结构一共分为三个模块：
-
-- Core
-  Core 核心层是 Netty 最精华的内容，它提供了底层网络通信的通用抽象和实现，包括可扩展的事件模型、通用的通信 API、支持零拷贝的 [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md) 等。
-- Protocol Support
-  协议支持层基本上覆盖了主流协议的编解码实现，如 HTTP、SSL、Protobuf、压缩、大文件传输、WebSocket、文本、二进制等主流协议，此外 Netty 还支持自定义应用层协议。Netty 丰富的协议支持降低了用户的开发成本，基于 Netty 我们可以快速开发 HTTP、WebSocket 等服务。
-- Transport Service
-  传输服务层提供了网络传输能力的定义和实现方法。它支持 Socket、HTTP 隧道、虚拟机管道等传输方式。Netty 对 TCP、UDP 等数据传输做了抽象和封装，用户可以更聚焦在业务逻辑实现上，而不必关系底层数据传输的细节
-
-
-
-### Logical Architecture
-
-Netty 的逻辑处理架构为典型网络分层架构设计，共分为网络通信层、事件调度层、服务编排层，每一层各司其职
-
-
-![Netty 逻辑架构的三层与模块划分](img/netty-logical-arch.svg)
-
-图读法：上面三行是「一次请求穿过什么」，最后一行是「代码分成哪几块」，两张经典图其实是两个维度。
+- **网络通信层**：`Bootstrap` / `ServerBootstrap` 负责装配，`Channel` 负责承载一条连接。
+- **事件调度层**：`EventLoopGroup` 与 `EventLoop` 用 Reactor 模型聚合事件，把 IO、定时任务、普通任务都收敛到同一条线程上。
+- **服务编排层**：`ChannelPipeline`、`ChannelHandler`、`ChannelHandlerContext` 组成处理链，实现事件的动态编排与有序传播。
 
 > [!TIP]
-> 模块划分里的 Core / Protocol Support / Transport Service 不对应那三层——`ByteBuf` 属于 Core，却被三层里每一层都用着。
+> 模块划分里的 Core / Protocol Support / Transport Service 不对应这三层——`ByteBuf` 属于 Core，却被三层里每一层都用着。把两张图叠在一起看，就会得出「ByteBuf 在网络通信层」这种错误结论。
 
+### Four Abstractions
 
+三层之上还有一条更好用的读法：把「装配 → 调度 → 载体 → 编排」当成四级抽象，每级只回答一个问题、只承担一个约束。
 
-网络通信层的**核心组件**包含 Bootstrap、ServerBootstrap、Channel 三个组件
+<div style="text-align: center;">
 
+![Netty 的四层抽象与各自的约束](./img/netty-four-layers.svg)
 
+</div>
 
-[Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md) 是“引导”的意思，它主要负责整个 Netty 程序的启动、初始化、服务器连接等过程，它相当于一条主线，串联了 Netty 的其他核心组件
+<p style="text-align: center;">
+图 2. Netty 的四层抽象与各自的约束：从上到下是「装配 → 调度 → 载体 → 编排」，最后一条是另一条轴（数据与结果），它不属于这四层但四层都在用。
+</p>
 
-Netty 自己实现的 [Channel](/docs/CS/Framework/Netty/Channel.md) 是以 JDK NIO Channel 为基础的，相比较于 JDK NIO，Netty 的 Channel 提供了更高层次的抽象，同时屏蔽了底层 Socket 的复杂性，赋予了 Channel 更加强大的功能
+| 层 | 组件 | 回答的问题 | 越界的代价 |
+| :-- | :-- | :-- | :-- |
+| 装配 | `Bootstrap` / `ServerBootstrap` | 这套程序用哪个 group、哪种 Channel、哪些 option 和 handler | 装配与运行混在一起，改一个参数要动运行期代码 |
+| 调度 | `EventLoopGroup` / `EventLoop` | 谁来 select、谁来跑任务、一条连接归哪条线程 | 用 group 跑业务，阻塞直接顶在 IO 线程上 |
+| 载体 | `Channel` / `ChannelConfig` / `Unsafe` | 这条连接的状态、配置、真正的读写动作放哪 | 绕过 `Unsafe` 直接操作 socket，状态机与 pipeline 脱节 |
+| 编排 | `Pipeline` / `Handler` / `Context` | 事件按什么顺序经过谁、在哪个线程上经过 | 把业务塞进编解码 handler，或者运行期想换整条链 |
 
+> [!TIP]
+> 这四层之间只有**引用**，没有继承：`Bootstrap` 持有 group 的引用，group 创建 loop，loop 注册 channel，channel 持有 pipeline。所以任何一层都能单独替换，也正是 4.2 能只改 `EventLoop`、不动 `Channel` 的原因。
 
+### Bootstrap
 
-事件调度层的职责是通过 Reactor 线程模型对各类事件进行聚合处理，通过 Selector 主循环线程集成多种事件（ I/O 事件、信号事件、定时事件等），实际的业务处理逻辑是交由服务编排层中相关的 Handler 完成。
+`Bootstrap` 与 `ServerBootstrap` 的唯一硬差别是 group 数量：客户端一个，服务端两个（boss / worker）。其余装配项一一对应：`channel()` 定 Channel 类型，`option()` 作用于服务端 Channel，`childOption()` 作用于 accept 出来的子 Channel，`attr()` / `childAttr()` 则是挂在 Channel 上的用户态属性。
 
-事件调度层的**核心组件**包括 EventLoopGroup、[EventLoop](/docs/CS/Framework/Netty/EventLoop.md)
+真正干活的是三步：`newChannel()` 造 Channel → `init()` 把 option、attr、handler 装进去 → `register()` 投给 EventLoop。`bind()` 只是在这三步之后追加一次 `doBind0`。4.2 把 `AbstractBootstrap#init` 的签名从 4.1 的 `ChannelFuture init(Channel)` 改成了 `void init(Channel) throws Throwable`，老代码里 `if (init(channel) == null)` 那种写法会编译失败。
 
+装配顺序、`initAndRegister` 的线程切换、accepted Channel 的注册路径，见 [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md)。
 
+### EventLoop
 
+`EventLoop` 就是那条线程本身，不是「线程池里的一条任务」。它做三件事：select 就绪事件、处理就绪的 `Channel`、顺带跑任务队列（普通任务 + 定时任务）。一个 loop 绑多个 `Channel`，同一条连接的所有事件因此天然串行，pipeline 里的 handler 字段可以不加锁。
 
+4.2 的 `run()` 里，每一轮的顺序是「先跑 IO、再算任务预算、最后跑任务」，循环条件是 `!confirmShutdown() && !canSuspend()`。预算这一段是 4.2 新写的：
 
-服务编排层的职责是负责组装各类服务，它是 Netty 的核心处理链，用以实现网络事件的动态编排和有序传播。
+```java
+// transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java
+// ...（initialize 只调一次；进入循环前重置 activeIoTimeNanos，随后 runIo()）
+runIo();
+if (ioRatio == 100 || activeIoTimeNanos == -1) {
+    taskQuantumNs = maxTaskProcessingQuantumNs;
+} else {
+    // Give tasks a budget proportional to the time just spent on IO, still bounded by the
+    // configured maximum so a burst of IO activity cannot starve the task queue indefinitely.
+    long quantum = Math.min(maxTaskProcessingQuantumNs, activeIoTimeNanos * (100 - ioRatio) / ioRatio);
+    if (quantum == 0) {
+        // Ensure we always use a "deadline"
+        taskQuantumNs = maxTaskProcessingQuantumNs;
+    } else {
+        taskQuantumNs = quantum;
+    }
+}
+// ...
+runAllTasks(taskQuantumNs);
+```
 
-服务编排层的核心组件包括 ChannelPipeline、[ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)、ChannelHandlerContext
+IO 与任务的配比由 `ioRatio` 决定：默认 100 表示「不按比例分」，任务预算固定取 `maxTaskProcessingQuantumMs`（默认 1000 ms）；设成 50 才恢复 4.1 那种「按刚花掉的 IO 时间等比例给任务」的行为。线程数默认 `2 × 核数`（`io.netty.eventLoopThreads`）。
 
-## Sequence
+selector 的优化、`rebuildSelector` 的触发条件、4.2 的 `IoHandler` 接口与迁移写法，见 [EventLoop](/docs/CS/Framework/Netty/EventLoop.md)；四种传输后端的差异见 [Transport](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction)。
 
-下面五条时序图串起服务端从启动到关闭的完整链路：Bind（绑定端口）→ Connect（接受连接）→ Read（读数据）→ Write（写数据）→ Shutdown（优雅关闭）。
+### Channel
 
+`Channel` 是门面：它把 JDK `SocketChannel` 的复杂度收敛成 `read()` / `write()` / `close()` / `pipeline()`，但自己不实现这些动作。真正的动作在 `Unsafe` 上——`register`、`close`、`beginRead`、`finishConnect` 全是 `Unsafe` 的方法，`AbstractChannel` 只把 public API 转发过去。
 
+`ChannelConfig` 是每条连接的参数面：`AUTO_READ`、`WRITE_BUFFER_WATER_MARK`、`ALLOCATOR`、`RCVBUF_ALLOCATOR` 都在这里，`ChannelOption` 是它的类型化键。**改配置只影响这一条连接**，进程级的 `io.netty.*` 系统属性才影响全局。
 
-在 Java 网络编程里，最基础的构造是 `Socket` 类；直接操作它来屏蔽连接、读写、关闭的细节相当繁琐。Netty 的 `Channel` 接口提供的 API 把这份复杂度大幅收敛。要处理 TCP/IP 连接，落到具体的类型是 `SocketChannel`，它代表客户端与服务端之间的一条 TCP 连接。
+继承结构、`Unsafe` 四个核心方法的语义、`ChannelConfig` 的默认值，见 [Channel](/docs/CS/Framework/Netty/Channel.md)。
 
-`SocketChannel` 由 `EventLoop` 管理：EventLoop 一直在等待新事件（比如有数据到达），事件发生后最终会被交给合适的 Handler（例如某个 `ChannelHandler`）处理。
+### Pipeline
 
-多个 EventLoop 为了共享线程等资源，会被 Netty 归入同一个 `EventLoopGroup`。
+每个 `Channel` 在创建时就固定一条 `ChannelPipeline`：一条 `Head ↔ ... ↔ Tail` 的双向链表，节点是 `ChannelHandlerContext`，每个 context 包一个 handler 并持有 `prev` / `next`。
 
-最后，Netty 自身及其资源的引导启动交给 `Bootstrap` 类完成。
+两个方向是硬规则：**入站从 Head 往 Tail 走，出站从 Tail 往 Head 走**。`ctx.write()` 从当前节点向前找，`channel.write()` 从 Tail 向前找，所以出站 handler 必须放在业务 handler **前面**（更靠 Head），否则 `ctx.write()` 永远轮不到编码器。
 
-下面用一个最简单的服务端 echo 例子把这些类串起来。
+每个 handler 被加进链时，Netty 会按它实现的回调方法算出一个 `executionMask` 位掩码；传播时用 `skipContext()` 跳过没有该事件资格的节点，避免每个事件都做一次 `instanceof`。这就是「入站 handler 收不到 write」的实现方式，细节见 [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)。
 
-> [写一个 Discard Server 的完整示例](https://netty.io/wiki/user-guide-for-4.x.html#writing-a-discard-server)
+## Request Lifecycle
 
-### Startup
-
-服务端从配置到监听就绪，按顺序走完八步；下面 Bind 时序图展示的是第 7 步 `bind()` 内部发生了什么。
-
-1. [创建 EventLoopGroup](/docs/CS/Framework/Netty/EventLoop.md?id=eventloopgroup)
-2. [创建 ServerBootstrap](/docs/CS/Framework/Netty/Bootstrap.md?id=bind)
-3. 设置 [Channel](/docs/CS/Framework/Netty/Channel.md)
-4. 设置 [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)
-5. Option
-6. ChildOption
-7. [ServerBootstrap#bind()](/docs/CS/Framework/Netty/Bootstrap.md?id=bind)
-8. [ChannelFuture](/docs/CS/Framework/Netty/Future.md)
+进程与装配回答了「谁在处理」，这一节回答「一个连接的一生怎么走」。五张图对应五个阶段：Bind（监听）→ Accept（收连接）→ Read（读）→ Write（写）→ Shutdown（关停）。
 
 ### Bind
 
-- [创建 EventLoopGroup](/docs/CS/Framework/Netty/EventLoop.md?id=eventloopgroup)
-- 注册 ServerSocketChannel 时，BossEventLoop 才启动线程
-- 首次注册为 `register(Selector, 0, ServerSocketChannel)`，此时 interestOps 为 0
-- bind 之后在 `fireChannelActive()` 里才把 `selectionKey.interestOps` 置为 OP_ACCEPT
+服务端从配置到监听就绪是八步；图 3 只画了其中 `bind()` 那一段的六步：
 
-![bind 的六步与线程切换](img/netty-bind.svg)
+1. 创建 [EventLoopGroup](/docs/CS/Framework/Netty/EventLoop.md?id=eventloopgroup)
+2. 创建 `ServerBootstrap`
+3. 设置 [Channel](/docs/CS/Framework/Netty/Channel.md) 类型
+4. 设置 `handler` / `childHandler`
+5. `option()`（服务端 Channel）
+6. `childOption()`（子 Channel）
+7. `bind()` → 依次走图 3 的 `initAndRegister` 与 `doBind0`
+8. 拿到 [ChannelFuture](/docs/CS/Framework/Netty/Future.md)
 
-图读法：左列自上而下是一次 bind 的六步，第三步之后执行者从主线程换成 boss 线程；右侧是四条容易读错的边界。
+<div style="text-align: center;">
+
+![bind 的六步与线程切换](./img/netty-bind.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 3. bind 的六步与线程切换：左列自上而下是一次 bind 的六步，第三步之后执行者从主线程换成 boss 线程；右侧是四条容易读错的边界。
+</p>
 
 > [!TIP]
-> 首次 register 的 `interestOps` 是 0，`OP_ACCEPT` 是在 `fireChannelActive` 里才补上的——「注册成功」与「能接连接」是两件事。
+> 首次 `register` 时 `IoRegistration` 里没有任何兴趣位，`ACCEPT` 是在 `doBeginRead()` 里由 `addAndSubmit(readOps)` 补上的——「注册成功」与「能接连接」是两件事。
 
-### Connect
+### Accept
 
-当Main Reactor监听到OP_ACCPET事件活跃后，会在NioServerSocketChannel中accept完成三次握手的客户端连接。并创建NioSocketChannel，伴随着NioSocketChannel的创建其对应的配置类NioSocketChannelConfig类也会随之创建
+boss 线程 select 到 `ACCEPT` 后，`NioServerSocketChannel.doReadMessages()` 调 `SocketUtils.accept()` 拿到 JDK `SocketChannel`，包成 `NioSocketChannel`（连带它的 `ChannelConfig`），再把这条 Channel 当**入站消息**往下传。
 
-NioServerSocketChannel 中包含了一种特殊的处理器 ServerBootstrapAcceptor，最终通过  ServerBootstrapAcceptor 的 channelRead() 方法将新建的客户端 Channel 分配到  WorkerEventLoopGroup 中。WorkerEventLoopGroup 中包含多个 NioEventLoop，它会选择其中一个  NioEventLoop 与新建的客户端 Channel 绑定
+接住它的是 `ServerBootstrapAcceptor`——一个只存在于服务端 Channel pipeline 里的特殊 handler。它在 `channelRead()` 里做三件事：挂 `childHandler`、应用 `childOption` / `childAttr`、把注册动作投给 `childGroup.register(child)`。
 
+<div style="text-align: center;">
 
+![accept 与新连接的分发](./img/netty-accept.svg)
 
-- BossEventLoop 通过 `select()` 等待 OP_ACCEPT 事件
-- WorkerEventLoop 在被注册时才启动线程
-- 首次注册为 `register(Selector, 0, SocketChannel)`，interestOps 为 0
-- 在 `fireChannelActive()` 里才把 `selectionKey.interestOps` 置为 OP_READ
+</div>
 
-![accept 与新连接的分发](img/netty-accept.svg)
-
-图读法：boss 线程只做「接住 + 转交」，第五步把注册动作投给 `childGroup` 挑出的 worker，此后的读写在 worker 上。
+<p style="text-align: center;">
+图 4. accept 与新连接的分发：boss 线程只做「接住 + 转交」，第五步把注册动作投给 `childGroup` 挑出的 worker，此后的读写在 worker 上。
+</p>
 
 > [!TIP]
 > 4.2 的 `ServerBootstrapAcceptor` 没有 `initChild` 方法，逻辑已内联进 `channelRead`；注册用的是 `childGroup.register(child)`，不是 `child.register()`。
 
 ### Read
 
-当客户端向服务端发送数据时，NioEventLoop 会监听到 OP_READ 事件，然后分配 ByteBuf 并读取数据，读取完成后将数据传递给 Pipeline 进行处理
+`OP_READ` 就绪后，`AbstractNioByteChannel.read()` 进入一个 `do { ... } while (continueReading())` 的读循环：
 
+```java
+// transport/src/main/java/io/netty/channel/nio/AbstractNioByteChannel.java
+do {
+    byteBuf = allocHandle.allocate(allocator);
+    allocHandle.lastBytesRead(doReadBytes(byteBuf));
+    if (allocHandle.lastBytesRead() <= 0) {
+        // nothing was read. release the buffer.
+        byteBuf.release();
+        byteBuf = null;
+        close = allocHandle.lastBytesRead() < 0;
+        if (close) {
+            // There is nothing left to read as we received an EOF.
+            readPending = false;
+        }
+        break;
+    }
 
+    allocHandle.incMessagesRead(1);
+    readPending = false;
+    pipeline.fireChannelRead(byteBuf);
+    byteBuf = null;
+} while (allocHandle.continueReading());
+```
 
-Netty 读取数据的核心流程，Netty 会在一个 read loop 中不断循环读取 Socket 中的数据直到数据读取完毕或者读取次数已满 16 次，当循环读取了 16 次还没有读取完毕时，Netty 就不能在继续读了，因为 Netty 要保证 Reactor 线程可以均匀的处理注册在它上边的所有 Channel 中的 IO 事件。剩下未读取的数据等到下一次 read loop 在开始读取。
+每一轮只做四件事：分一块 buffer、读一次 socket、记一次读取量、触发一次 `channelRead`；退出循环后再 `readComplete()` + `fireChannelReadComplete()`。
 
-除此之外，在每次 read loop 开始之前，Netty 都会分配一个初始化大小为 2048 的 DirectByteBuffer 来装载从 Socket 中读取到的数据，当整个 read loop 结束时，会根据本次读取数据的总量来判断是否为该 DirectByteBuffer 进行扩容或者缩容，目的是在下一次 read loop 的时候可以为其分配一个容量大小合适的 DirectByteBuffer
+`continueReading()` 要同时满足四个条件：`AUTO_READ` 为真、上一轮正好读满请求的字节数（`attemptedBytesRead == lastBytesRead`）、已读次数小于 `maxMessagesPerRead`、累计读到过字节。`maxMessagesPerRead` 的 16 来自 `AbstractNioByteChannel` 的 `ChannelMetadata(false, 16)`。
 
+<div style="text-align: center;">
 
-Netty服务端对于一次OP_READ事件的处理，会在一个do{}while()循环read loop中分多次从客户端NioSocketChannel中读取网络数据。每次读取我们分配的ByteBuffer容量大小，初始容量为2048。
-- ChanneRead事件：一次循环读取一次数据，就触发一次ChannelRead事件。本次最多读取在read loop循环开始分配的DirectByteBuffer容量大小。这个容量会动态调整
-- ChannelReadComplete事件：当读取不到数据或者不满足continueReading的任意一个条件就会退出read loop，这时就会触发ChannelReadComplete事件。表示本次OP_READ事件处理完毕
+![read loop 的十六轮与三条出口](./img/netty-read-loop.svg)
 
-> 触发ChannelReadComplete事件并不代表NioSocketChannel中的数据已经读取完了，只能说明本次OP_READ事件处理完毕
-> 因为有可能是客户端发送的数据太多，Netty读了16次还没读完，那就只能等到下次OP_READ事件到来的时候在进行读取了
+</div>
 
-
-
-
-- 一次 ReadComplete 包含多次 Read（最多 16 次）
-- `AdaptiveRecvByteBufAllocator` 缩容要连续满足两次条件才动手，扩容一次就放大
-- Handler 默认在 WorkerEventLoop 上执行，也可以在添加 Handler 时指定独立线程池
-
-![read loop 的十六轮与三条出口](img/netty-read-loop.svg)
-
-图读法：左列是一轮内循环，第五步是循环判断而不是顺序里的下一步；右侧是三条退出条件与两条异常出口。
+<p style="text-align: center;">
+图 5. read loop 的十六轮与三条出口：左列是一轮内循环，第五步是循环判断而不是顺序里的下一步；右侧是三条退出条件与两条异常出口。
+</p>
 
 > [!TIP]
->
-> 不要用 EventLoopGroup 执行业务逻辑——它的线程亲和性会让业务阻塞直接顶在 IO 线程上。
+> 退出循环触发的 `ChannelReadComplete` 只代表**本次 `OP_READ` 处理完毕**，不代表对端数据读完了：读满 16 次就停，剩下的等下一轮就绪。
 
+#### Adaptive Recv Allocator
 
-#### AdaptiveRecvByteBufAllocator
+循环里「这次该分多大」由 `RecvByteBufAllocator.Handle.guess()` 给出，默认实现是 `AdaptiveRecvByteBufAllocator`：下界 64、初始 2048、上界 65536。它只给建议，真正分配仍是 `ByteBufAllocator`（4.2 默认 `adaptive`）。
 
-上面 read loop 里「每轮从 2048 起步、按上轮读取量扩容缩容」的策略由 AdaptiveRecvByteBufAllocator 决定。它并不真正分配内存，只负责给出"这次该分多大"的建议，真正动手的是 `ByteBufAllocator`（池化场景即 `PooledByteBufAllocator`）。
-
-4.2 把扩容缩容逻辑从 `AdaptiveRecvByteBufAllocator` 内部抽出来，委托给 `common` 模块的 `AdaptiveCalculator`。SIZE_TABLE、INDEX_INCREMENT/DECREMENT、二分查找、两次缩容才缩这些状态机逻辑全部集中在 `AdaptiveCalculator` 里，Allocator 本体和 HandleImpl 只保留薄壳。
-
-`AdaptiveCalculator` 的核心结构：
+4.2 把扩容缩容的状态机从 allocator 里抽到了 `common` 的 `AdaptiveCalculator`：`SIZE_TABLE`（16~512 步长 16，之后翻倍）、二分查找、`INDEX_INCREMENT = 4` / `INDEX_DECREMENT = 1` 都集中在那里，`HandleImpl` 只剩三层薄壳。
 
 ```java
-// io.netty.util.internal.AdaptiveCalculator —— 4.2 新增，从 AdaptiveRecvByteBufAllocator 中抽出
-public final class AdaptiveCalculator {
-    private static final int INDEX_INCREMENT = 4;
-    private static final int INDEX_DECREMENT = 1;
-
-    // SIZE_TABLE 和 4.1 一样：16~512 步长 16，512~ 2^n 翻倍
-    private static final int[] SIZE_TABLE = ...;
-
-    private final int minIndex, maxIndex, minCapacity, maxCapacity;
-    private int index;           // 当前 SIZE_TABLE 索引
-    private int nextSize;        // 下次分配建议值
-    private boolean decreaseNow; // 缩容需要连续两次触发才执行（4.1 的语义保留）
-
-    public void record(int size) {
-        if (size <= SIZE_TABLE[max(0, index - INDEX_DECREMENT)]) {
-            if (decreaseNow) {
-                // 连续两次"实际读取量 <= 缩容参考值"才缩
-                index = max(index - INDEX_DECREMENT, minIndex);
-                nextSize = max(SIZE_TABLE[index], minCapacity);
-                decreaseNow = false;
-            } else {
-                decreaseNow = true; // 第一次触发，记下来等下一轮确认
-            }
-        } else if (size >= nextSize) {
-            // 只要"实际读取量 >= 本次建议值"就扩，一次就执行
-            index = min(index + INDEX_INCREMENT, maxIndex);
-            nextSize = min(SIZE_TABLE[index], maxCapacity);
+// common/src/main/java/io/netty/util/internal/AdaptiveCalculator.java
+public void record(int size) {
+    if (size <= SIZE_TABLE[max(0, index - INDEX_DECREMENT)]) {
+        if (decreaseNow) {
+            index = max(index - INDEX_DECREMENT, minIndex);
+            nextSize = min(max(SIZE_TABLE[index], minCapacity), maxCapacity);
             decreaseNow = false;
+        } else {
+            decreaseNow = true;
         }
-    }
-
-    public int nextSize() { return nextSize; }
-}
-```
-
-`AdaptiveRecvByteBufAllocator.HandleImpl` 变成三层薄壳调用：
-
-```java
-// AdaptiveRecvByteBufAllocator.HandleImpl —— 4.2 简化版
-private final class HandleImpl extends MaxMessageHandle {
-    private final AdaptiveCalculator calculator;
-
-    HandleImpl(int minimum, int initial, int maximum) {
-        calculator = new AdaptiveCalculator(minimum, initial, maximum);
-    }
-
-    // 每次循环中，如果本次实际读满了分配的 buffer，就增量触发增长
-    @Override
-    public void lastBytesRead(int bytes) {
-        if (bytes == attemptedBytesRead()) {
-            calculator.record(bytes); // 读满了才暗示要扩
-        }
-        super.lastBytesRead(bytes);   // 更新 lastBytesRead / bytesToRead 等父类字段
-    }
-
-    @Override
-    public int guess() {
-        return calculator.nextSize(); // 直接取建议值
-    }
-
-    // 整轮 read loop 结束后，用本轮总读取量做完整调整
-    @Override
-    public void readComplete() {
-        calculator.record(totalBytesRead());
+    } else if (size >= nextSize) {
+        index = min(index + INDEX_INCREMENT, maxIndex);
+        nextSize = max(min(SIZE_TABLE[index], maxCapacity), minCapacity);
+        decreaseNow = false;
     }
 }
 ```
 
-与 4.1 的区别：4.1 里 `SIZE_TABLE` 内嵌在 `AdaptiveRecvByteBufAllocator` 里，`lastBytesRead` 和 `readComplete` 都直接改 index；4.2 把状态机抽成 `AdaptiveCalculator`，`lastBytesRead` 只在"读满"时增量触发增长（避免未读满也盲目扩容），`readComplete` 用总读取量做最终调整。两种缩容策略（一次就扩、两次才缩）的语义保留不变，只是代码位置换了。
+两个调用点分工明确：`lastBytesRead()` 只在**读满**时调用 `record(bytes)`，用来快速放大；`readComplete()` 用本轮总量 `totalBytesRead()` 再校准一次。语义与 4.1 一致（一次就扩、两次才缩），变的是代码位置。
+
+内存规格、Chunk / Page 的切分与线程缓存，统一见 [Memory Pool](/docs/CS/Framework/Netty/memory.md?id=recv-allocator)。
 
 ### Write
 
-Netty 中有两个触发 write 事件传播的方法，它们的传播处理逻辑都是一样的，只不过它们在 pipeline 中的传播起点是不同的。
-- channelHandlerContext.write() 方法会从当前 ChannelHandler 开始在 pipeline 中向前传播 write 事件直到 HeadContext。
-- channelHandlerContext.channel().write() 方法则会从 pipeline 的尾结点 TailContext 开始在 pipeline 中向前传播 write 事件直到 HeadContext
+有两个入口，传播逻辑相同、起点不同：`ctx.write()` 从当前 handler 向前找，`channel.write()` 从 Tail 向前找。二者最终都落到 `HeadContext`，由它调 `unsafe.write()`。
 
-
-当异步事件在 pipeline 传播的过程中发生异常时，异步事件就会停止在 pipeline 中传播。所以我们在日常开发中，需要对写操作异常情况进行处理。
-- 其中 inbound 类异步事件发生异常时，会触发exceptionCaught事件传播。exceptionCaught 事件本身也是一种 inbound 事件，传播方向会从当前发生异常的 ChannelHandler 开始一直向后传播直到 TailContext。
-- 而 outbound 类异步事件发生异常时，则不会触发exceptionCaught事件传播。一般只是通知相关 ChannelFuture。但如果是 flush 事件在传播过程中发生异常，则会触发当前发生异常的 ChannelHandler 中 exceptionCaught 事件回调。
-
-
-findContextOutbound 方法接收的参数是一个掩码，这个掩码表示要向前查找具有什么样执行资格的 ChannelHandler。因为我们这里调用的是 ChannelHandlerContext 的 write 方法所以 flush = false，传递进来的掩码为 MASK_WRITE，表示我们要向前查找覆盖实现了 write 回调方法的 ChannelOutboundHandler
+`write` 只做两件事：把消息包成 `Entry` 挂到 `ChannelOutboundBuffer` 的未刷新区、累加待发字节数；**`flush` 才碰 socket**。缓冲区的结构是单向链表加三个指针：
 
 ```java
-private AbstractChannelHandlerContext findContextOutbound(int mask) {
-    AbstractChannelHandlerContext ctx = this;
-    EventExecutor currentExecutor = executor();
-    do {
-        ctx = ctx.prev;
-    } while (skipContext(ctx, currentExecutor, mask, MASK_ONLY_OUTBOUND));
-    return ctx;
-}
-
-private static boolean skipContext(
-        AbstractChannelHandlerContext ctx, EventExecutor currentExecutor, int mask, int onlyMask) {
-    // Ensure we correctly handle MASK_EXCEPTION_CAUGHT which is not included in the MASK_EXCEPTION_CAUGHT
-    return (ctx.executionMask & (onlyMask | mask)) == 0 ||
-            // We can only skip if the EventExecutor is the same as otherwise we need to ensure we offload
-            // everything to preserve ordering.
-            //
-            // See https://github.com/netty/netty/issues/10067
-            (ctx.executor() == currentExecutor && (ctx.executionMask & mask) == 0);
-}
+// transport/src/main/java/io/netty/channel/ChannelOutboundBuffer.java
+// Entry(flushedEntry) --> ... Entry(unflushedEntry) --> ... Entry(tailEntry)
+//
+// The Entry that is the first in the linked-list structure that was flushed
+private Entry flushedEntry;
+// The Entry which is the first unflushed in the linked-list structure
+private Entry unflushedEntry;
+// The Entry which represents the tail of the buffer
+private Entry tailEntry;
 ```
 
+`flush()` 把 `flushedEntry` 指向 `unflushedEntry`，于是 `[flushedEntry, tailEntry)` 这一段就是本次要写出去的；`doWrite` 把它们聚成 JDK `ByteBuffer[]` 一次写。
 
+背压靠两条水位线：`WriteBufferWaterMark` 默认低 32 KB、高 64 KB。待发字节超过 high 就把 `isWritable()` 置 false 并触发 `ChannelWritabilityChanged`，降到 low 以下再恢复。写入本身受 `WRITE_SPIN_COUNT`（默认 16）限制：
 
-```java
+<div style="text-align: center;">
 
+![write 入队与 flush 落地](./img/netty-write-flush.svg)
 
-final class ChannelHandlerMask {
-    // Using to mask which methods must be called for a ChannelHandler.
-    static final int MASK_EXCEPTION_CAUGHT = 1;
-    static final int MASK_CHANNEL_REGISTERED = 1 << 1;
-    static final int MASK_CHANNEL_UNREGISTERED = 1 << 2;
-    static final int MASK_CHANNEL_ACTIVE = 1 << 3;
-    static final int MASK_CHANNEL_INACTIVE = 1 << 4;
-    static final int MASK_CHANNEL_READ = 1 << 5;
-    static final int MASK_CHANNEL_READ_COMPLETE = 1 << 6;
-    static final int MASK_USER_EVENT_TRIGGERED = 1 << 7;
-    static final int MASK_CHANNEL_WRITABILITY_CHANGED = 1 << 8;
-    static final int MASK_BIND = 1 << 9;
-    static final int MASK_CONNECT = 1 << 10;
-    static final int MASK_DISCONNECT = 1 << 11;
-    static final int MASK_CLOSE = 1 << 12;
-    static final int MASK_DEREGISTER = 1 << 13;
-    static final int MASK_READ = 1 << 14;
-    static final int MASK_WRITE = 1 << 15;
-    static final int MASK_FLUSH = 1 << 16;
+</div>
 
-    static final int MASK_ONLY_INBOUND =  MASK_CHANNEL_REGISTERED |
-            MASK_CHANNEL_UNREGISTERED | MASK_CHANNEL_ACTIVE | MASK_CHANNEL_INACTIVE | MASK_CHANNEL_READ |
-            MASK_CHANNEL_READ_COMPLETE | MASK_USER_EVENT_TRIGGERED | MASK_CHANNEL_WRITABILITY_CHANGED;
-    private static final int MASK_ALL_INBOUND = MASK_EXCEPTION_CAUGHT | MASK_ONLY_INBOUND;
-    static final int MASK_ONLY_OUTBOUND =  MASK_BIND | MASK_CONNECT | MASK_DISCONNECT |
-            MASK_CLOSE | MASK_DEREGISTER | MASK_READ | MASK_WRITE | MASK_FLUSH;
-    private static final int MASK_ALL_OUTBOUND = MASK_EXCEPTION_CAUGHT | MASK_ONLY_OUTBOUND;
-}
-```
+<p style="text-align: center;">
+图 6. write 入队与 flush 落地：前三步是一次 write 调用（只入队），第三到五步是一次 flush 调用（才碰 socket）；写不完的部分挂 `OP_WRITE` 等下一轮。
+</p>
 
+退出循环时 `incompleteWrite(writeSpinCount < 0)` 的两个分支语义完全不同：
 
-在 ChannelHandler 被添加进 pipeline 的时候，Netty 会根据当前 ChannelHandler 的类型以及其覆盖实现的异步事件回调方法，通过 | 运算向 ChannelHandlerContext#executionMask 字段添加该 ChannelHandler 的执行资格
-
-
-需要在 pipeline 中传播 write 事件，它是一种 outbound 事件，所以需要向前传播，这里通过 ChannelHandlerContext 的前驱指针 prev 拿到当前 ChannelHandler 在 pipeline 中的前一个节点
-通过 skipContext 方法判断前驱节点是否具有执行的资格。如果没有执行资格则跳过继续向前查找。如果具有执行资格则返回并响应 write 事件。
-在 write 事件传播场景中，执行资格指的是前驱 ChannelHandler 是否是ChannelOutboundHandler 类型的，并且它是否覆盖实现了 write 事件回调方
-
-
-```java
-protected abstract class AbstractUnsafe implements Unsafe {
-
-    private volatile ChannelOutboundBuffer outboundBuffer = new ChannelOutboundBuffer(AbstractChannel.this);
-}
-```
-
-
-
-ChannelOutboundBuffer 其实是一个单链表结构的缓冲队列，链表中的节点类型为 Entry ，由于 ChannelOutboundBuffer 在 Netty 中的作用就是缓存应用程序待发送的网络数据，所以 Entry 中封装的就是待写入 Socket 中的网络发送数据相关的信息，以及 ChannelHandlerContext#write 方法中返回给用户的 ChannelPromise 。这样可以在数据写入Socket之后异步通知应用程序
-
-
-```java
-public final class ChannelOutboundBuffer {
-    static final int CHANNEL_OUTBOUND_BUFFER_ENTRY_OVERHEAD =
-    SystemPropertyUtil.getInt("io.netty.transport.outboundBufferEntrySizeOverhead", 96);
-
-    private static final InternalLogger logger = InternalLoggerFactory.getInstance(ChannelOutboundBuffer.class);
-
-    private static final FastThreadLocal<ByteBuffer[]> NIO_BUFFERS = new FastThreadLocal<ByteBuffer[]>() {
-        @Override
-        protected ByteBuffer[] initialValue() throws Exception {
-            return new ByteBuffer[1024];
-        }
-    };
-
-    private final Channel channel;
-
-    // Entry(flushedEntry) --> ... Entry(unflushedEntry) --> ... Entry(tailEntry)
-    //
-    // The Entry that is the first in the linked-list structure that was flushed
-    private Entry flushedEntry;
-    // The Entry which is the first unflushed in the linked-list structure
-    private Entry unflushedEntry;
-    // The Entry which represents the tail of the buffer
-    private Entry tailEntry;
-    // The number of flushed entries that are not written yet
-    private int flushed;
-
-    private int nioBufferCount;
-    private long nioBufferSize;
-}
-```
-
-
-此外 ChannelOutboundBuffer 中还封装了三个重要的指针：
-- unflushedEntry ：该指针指向 ChannelOutboundBuffer 中第一个待发送数据的 Entry。
-- tailEntry ：该指针指向 ChannelOutboundBuffer 中最后一个待发送数据的 Entry。通过 unflushedEntry 和 tailEntry 这两个指针，我们可以很方便的定位到待发送数据的 Entry 范围。
-- flushedEntry ：当我们通过 flush 操作需要将 ChannelOutboundBuffer 中缓存的待发送数据发送到 Socket 中时，flushedEntry 指针会指向 unflushedEntry 的位置，这样 flushedEntry 指针和 tailEntry 指针之间的 Entry 就是我们即将发送到 Socket 中的网络数据。
-
-
-
-Netty 为了防止 ChannelOutboundBuffer 中的待发送数据内存占用无限制的增长从而导致 OOM ，所以引入了高低水位线，作为待发送数据内存占用的上限和下限
-
-
-
-```java
-public final class WriteBufferWaterMark {
-
-    private static final int DEFAULT_LOW_WATER_MARK = 32 * 1024;
-    private static final int DEFAULT_HIGH_WATER_MARK = 64 * 1024;
-
-    public static final WriteBufferWaterMark DEFAULT =
-            new WriteBufferWaterMark(DEFAULT_LOW_WATER_MARK, DEFAULT_HIGH_WATER_MARK, false);
-
-    private final int low;
-    private final int high;
-}
-```
-
-
-每个 Channel 中的待发送数据如果超过 64 KB。Channel 的状态就会变为不可写状态。当内存占用量低于 32 KB时，Channel 的状态会再次变为可写状态
-
-
-
-在关闭压缩指针的情况下Entry对象在堆中占用内存大小为96字节
-开启则为64字节
-
-
-
-这里有一点和 write 事件处理不同的是，当调用 nextChannelHandler 的 flush 回调出现异常的时候，会触发 nextChannelHandler 的 exceptionCaught 回调。
-
-最终flush事件会在pipeline中一直向前传播至HeadContext中，并在 HeadContext 里调用 channel 的 unsafe 类完成 flush 事件的最终处理逻辑
-
-
-
-
-
-在 Netty 在发送数据的时候，如果发现当前 channel 处于非活跃状态，则将 ChannelOutboundBuffer 中 flushedEntry 与tailEntry 之间的 Entry 对象节点全部删除，并释放发送数据占用的内存空间，同时回收 Entry 对象实例
-
-
-```java
-void failFlushed(Throwable cause, boolean notify) {
-    // Make sure that this method does not reenter.  A listener added to the current promise can be notified by the
-    // current thread in the tryFailure() call of the loop below, and the listener can trigger another fail() call
-    // indirectly (usually by closing the channel.)
-    //
-    // See https://github.com/netty/netty/issues/1501
-    if (inFail) {
-        return;
-    }
-
-    try {
-        inFail = true;
-        for (;;) {
-            if (!remove0(cause, notify)) {
-                break;
-            }
-        }
-    } finally {
-        inFail = false;
-    }
-}
-```
-
-
-当一个 Entry 节点需要从 ChannelOutboundBuffer 中清除时，Netty 需要释放该 Entry 节点中包裹的发送数据 msg 所占用的内存空间。并标记对应的 promise 为失败同时通知对应的 listener ，由于 msg 得到释放，所以需要降低 channelOutboundBuffer 中的内存占用水位线，并根据 boolean notifyWritability 决定是否触发 ChannelWritabilityChanged 事件。最后需要将该 Entry 实例回收至 Recycler 对象池中
-
-```java
-private boolean remove0(Throwable cause, boolean notifyWritability) {
-    Entry e = flushedEntry;
-    if (e == null) {
-        clearNioBuffers();
-        return false;
-    }
-    Object msg = e.msg;
-
-    ChannelPromise promise = e.promise;
-    int size = e.pendingSize;
-
-    removeEntry(e);
-
-    if (!e.cancelled) {
-        // only release message, fail and decrement if it was not canceled before.
-        ReferenceCountUtil.safeRelease(msg);
-
-        safeFail(promise, cause);
-        decrementPendingOutboundBytes(size, false, notifyWritability);
-    }
-
-    // recycle the entry
-    e.unguardedRecycle();
-
-    return true;
-}
-```
-
-doWriteFileRegion 方法中通过 FileChannel#transferTo 方法底层用到的系统调用为 sendFile 实现零拷贝网络文件的传输
-
-
-OP_WRITE 事件发生后，Netty 直接调用 channel 的 forceFlush 方法
-clearOpWrite() 方法，由于 channel 上的 OP_WRITE 事件就绪，表明此时 Socket 缓冲区变为可写状态，从而 Reactor 线程再次来到了 flush 流程中。
-当 ChannelOutboundBuffer 中的数据全部写完后 in.isEmpty() ，就需要清理 OP_WRITE 事件，因为此时 Socket 缓冲区是可写的，这种情况下当数据全部写完后，就需要取消对 OP_WRITE 事件的监听，否则 epoll 会不断的通知 Reactor。
-同理在 incompleteWrite 方法的 else 分支也需要执行 clearOpWrite() 方法取消对 OP_WRITE 事件的监听
-
-
-
-- 写之前先校验 `isActive` 与 `isWritable`
-- Socket 缓冲区不可写时注册 OP_WRITE，等可写后再继续写
-- `write` / `flush` 最终都在 EventLoop 线程里执行
-
-![write 入队与 flush 落地](img/netty-write-flush.svg)
-
-图读法：前三步是一次 write 调用（只入队），第三到五步是一次 flush 调用（才碰 socket）；写不完的部分挂 `OP_WRITE` 等下一轮。
+- **`< 0`（socket 真满，`WRITE_STATUS_SNDBUF_FULL`）**：`setOpWrite()` 注册 `OP_WRITE`，等内核缓冲区可写再回来接着写。
+- **`== 0`（次数用完但 socket 还能写）**：`clearOpWrite()` + `eventLoop().execute(flushTask)` 排队稍后继续——先把这条线程让给别的 Channel。
 
 > [!TIP]
-> `flush()` 不是「清空缓冲」，是「尽量写出去」；只 write 不 flush，数据会一直躺在 `ChannelOutboundBuffer` 里。
-
-
-
-
-### Read vs Write
-
-Read 与 Write 都跑在 EventLoop 上、都受 16 次循环上限约束，但缓冲策略与背压手段完全不同：
-
-在每次 read loop 之前，会分配一个大小固定的 diretByteBuffer 用来装载读取数据。每轮 read loop 完全结束之后，才会决定是否对下一轮的读取过程分配的 directByteBuffer 进行扩容或者缩容。
-在每次 write loop 之前，都会获取本次 write loop 最大能够写入的字节数，根据这个最大写入字节数从 ChannelOutboundBuffer 中转换 JDK NIO ByteBuffer 。每次写入 Socket 之后都需要重新评估是否对这个最大写入字节数进行扩容或者缩容。
-read loop 和 write loop 都被默认限定最多执行 16 次。
-在一个完整的 read loop 中，如果还读取不完数据，直接退出。等到 reactor 线程执行完其他 channel 上的 IO 事件再来读取未读完的数据。
-
-write loop 退出时调用 `incompleteWrite(writeSpinCount < 0)`，参数的来源值得注意：每次 `doWriteInternal` 返回 `0`（空 msg）、`1`（写了一次）、或 `WRITE_STATUS_SNDBUF_FULL = -1`（socket 缓冲区满）。`writeSpinCount -= returnValue`，所以当 socket 一直满时 count 会累加变成负数。退出后的两分支语义：
-
-- **`writeSpinCount < 0`（socket 真满）**：`setOpWrite()` 注册 OP_WRITE。等 socket 缓冲区再次可写时，IO handler 会被唤醒再走一次 flush。
-- **`writeSpinCount == 0`（循环次数用完但 socket 还能写）**：`clearOpWrite()` + `eventLoop().execute(flushTask)` 排队稍后继续。此时 socket 还可写但 event loop 需要先处理完其他 channel 的 IO 事件。
-
-OP_READ 事件在 NioSocketChannel 注册到 Reactor 时就会注册（首次注册 interestOps 为 0，fireChannelActive 里加 OP_READ）。而 OP_WRITE 事件只会在 socket 缓冲区满的时候才被注册。当 socket 缓冲区再次变得可写时，要记得取消 OP_WRITE 事件的监听——否则的话就会一直被通知。4.2 中 `setOpWrite` / `clearOpWrite` 不再直接调 `selectionKey.interestOps(OP_WRITE)`，而是通过 `IoRegistration.submit(NioIoOps.WRITE)` / `removeAndSubmit` 交给 IoHandler 抽象层处理。
+> `flush()` 不是「清空缓冲」，是「尽量写出去」；只 `write` 不 `flush`，数据会一直躺在 `ChannelOutboundBuffer` 里。反过来，`write` 返回成功也只代表**入队**成功。
 
 ### Shutdown
 
-4.2 的 shutdown 流程与 4.1 不同——因为 IO 循环已经抽到 `IoHandler` 里，清理顺序变成：
+4.2 的关停顺序跟着 `IoHandler` 走：
 
-1. 用户调用 `shutdownGracefully()` → `SingleThreadIoEventLoop` CAS 状态为 `ST_SHUTTING_DOWN`
-2. EventLoop 主循环下一轮检测到 shutting down，调用 `ioHandler.prepareToDestroy()`
-3. 再下一轮 `runIo()` → `runAllTasks()` → `confirmShutdown()`
-4. `confirmShutdown()` 确认后 `canSuspend()` 需要 `numRegistrations == 0`（所有 IO handle 都已取消）才能挂起
-5. EventLoop cleanup 时调用 `ioHandler.destroy()` 释放底层 selector / epoll / kqueue
+1. `shutdownGracefully()` 把 loop 状态 CAS 成 `ST_SHUTTING_DOWN`
+2. 主循环下一轮检测到 shutting down，调 `ioHandler.prepareToDestroy()`
+3. 下一轮 `runIo()` → `runAllTasks()` → `confirmShutdown()`
+4. `canSuspend()` 要求 `numRegistrations == 0`（所有 IO handle 都已取消）才能挂起
+5. cleanup 时 `ioHandler.destroy()` 释放 selector / epoll / kqueue
 
-`IoHandler.prepareToDestroy()` 在 `NioIoHandler` 里的实现是同步关闭所有注册的 `IoHandle`（`NioIoHandle.close()` 会调 `SelectionKey.cancel()` + `SocketChannel.close()`），然后 `destroy()` 里 `selector.close()`。这和 4.1 里 NioEventLoop.cleanup() 直接 `closeAll` + `selector.close()` 的效果等价，只是入口换成了 IoHandler。
+<div style="text-align: center;">
 
-![shutdown 的五步](img/netty-shutdown.svg)
+![shutdown 的五步](./img/netty-shutdown.svg)
 
-图读法：五步都在同一条 EventLoop 线程上靠状态机推进；`prepareToDestroy` 可能被多次调用，`destroy` 只在最后调一次。
+</div>
+
+<p style="text-align: center;">
+图 7. shutdown 的五步：五步都在同一条 EventLoop 线程上靠状态机推进；`prepareToDestroy` 在这一版里只调一次，`destroy` 也只在最后调一次。
+</p>
+
+`prepareToDestroy()` 的接口注释允许被多次调用，但 4.2.22 的 `run()` 特意用 `preparedToDestroy` 标志保证只调一次，源码注释里写明了原因：`IoUringIoHandler` 会在 `prepareToDestroy()` 里写 eventfd，若第二次写之后没人收那次读完成，内核就会往 `destroy()` 已释放的读缓冲区里拷数据（issue 18483）。这是「接口允许」与「实现安全」不一致的典型例子。
 
 > [!TIP]
-> shutdown 不会替你 flush 未写完的数据——要保数据得先 close 并等 `closeFuture`，再 `shutdownGracefully`。
+> shutdown 不会替你 flush 未写完的数据。要保数据：先 `close()`、等 `closeFuture()`，再 `shutdownGracefully()`；直接 `System.exit` 会连同缓冲区一起丢。
 
+### Read vs Write
 
-## Under Hood
+读写都跑在同一条 `EventLoop` 上、都有 16 的循环上限，但缓冲策略与背压手段完全不同：
 
+| 维度 | Read | Write |
+| :-- | :-- | :-- |
+| 缓冲 | 每轮 `allocate` 一块，容量由 `AdaptiveCalculator` 预测 | 统一挂在 `ChannelOutboundBuffer`，flush 时聚成 `ByteBuffer[]` |
+| 16 的含义 | 一次就绪最多 16 次 `channelRead`（`maxMessagesPerRead`） | 一次 flush 最多自旋 16 次（`WRITE_SPIN_COUNT`） |
+| 背压 | `AUTO_READ` 关闭 + 手动 `read()`，或靠水位线间接抑制 | 水位线直接决定 `isWritable`，write 前先判 |
+| 收尾 | `readComplete` → `channelReadComplete` | 写完 `clearOpWrite`；写不完 `setOpWrite` 或排队 `flushTask` |
 
-### Memory
+## Beyond the Main Line
 
-网络框架最主要的延迟来自对象与内存分配，Netty 的应对分三层：少分配、可预期、分配完再池化。
+主干走完，剩下四件事的共同点是**都不在「一条连接的读写」这条线上**，却每条连接都在用：数据放哪（ByteBuf / 内存池）、结果从哪取（Future）、定时谁来管（时间轮）、协议怎么叠（Protocol）。
 
-- 少分配：用原始类型代替包装类型（`long` + `AtomicLongFieldUpdater` 而非 `AtomicLong`），用类字段代替实例字段，摊薄每对象头开销
-- 可预期：`AdaptiveRecvByteBufAllocator` 按历史读取大小预测下一次 `ByteBuf` 容量，避免缓冲区与 map 反复扩容
-- 池化：`PooledByteBufAllocator` → `PoolArena` → `PoolChunk` → `PoolSubpage` 四级分配，配合 `PoolThreadCache` 线程本地缓存，见 [Memory Pool](/docs/CS/Framework/Netty/memory.md)
+### ByteBuf and Memory
 
-### Zero Copy
+`ByteBuf` 是 Netty 的字节容器，比 JDK `ByteBuffer` 多三样东西：读写双指针（`readerIndex` / `writerIndex`）、按需扩容、引用计数。引用计数决定这块内存何时能回池：`retain()` / `release()` 配平到 0 才归还，漏一次就是泄漏。
 
-Netty 语境下的"零拷贝"不是某一个系统调用，而是三组各不相同的省拷贝手段：
+4.2 把引用计数实现换成了 `RefCnt`：一个 `volatile int` 打包编码（偶数是真实计数右移一位，奇数是已释放），类加载时在 `Unsafe` / `VarHandle` / `AtomicIntegerFieldUpdater` 三种后端里选一种并固化，JIT 只看到一条路径。层次结构、派生 buffer、`CompositeByteBuf` 与泄漏检测的用法见 [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md?id=reference-counting)。
 
-- **缓冲层不拷贝**：用 Direct Memory 分配 `ByteBuf`，写 socket 时省掉堆到堆外的一次拷贝；用 `CompositeByteBuf` 或 `Unpooled.wrappedBuffer` 组合多个 `ByteBuf`，合并消息时只拼指针不动内容
-- **文件传输不拷贝**：`DefaultFileRegion` 把 `FileChannel#transferTo` 包装成 pipeline 可传播的对象，底层即 `sendfile` 系统调用——数据从 page cache 直接进 socket 缓冲区，用户态全程不经过
-- **大文件边读边写**：`ChunkedWriteHandler` 把 `ChunkedFile` 切成固定小块逐块写入，避免把整个文件读进内存
+零拷贝在这个框架里有三种形态，容易被混成一种：`CompositeByteBuf` 把多块 buffer 组成一个逻辑视图（不搬字节）、`slice()` / `duplicate()` 共享同一块内存只分读写指针（不复制数据）、`FileRegion` 走 `FileChannel.transferTo` 让文件数据直接进内核通道（不经过用户态缓冲）。前两种靠引用计数保命，最后一种靠 `FileRegion` 自己的引用计数——三者都是「换指针不换字节」，但省掉的东西不同。
 
-## Practice
+内存池这边，4.2 的默认值是 `adaptive`（`AdaptiveByteBufAllocator` → `AdaptivePoolingAllocator`：按线程分 magazine，每个 magazine 自带一块 chunk 缓冲，再按分配尺寸的直方图调整 chunk 大小），与 `pooled` 的 Arena / Chunk / Subpage 是**两套实现**，默认值变了不等于行为不变。`PoolArena` 数量默认 `2 × 核数`、Chunk 默认 4 MB 这套参数是 `pooled` 的账，见 [Memory Pool](/docs/CS/Framework/Netty/memory.md?id=adaptivebytebufallocator)。
 
-机制讲完之后，落到代码里真正踩得到的三件事：调什么参数、怎么测、避开哪些坑。
+### Future and Promise
 
-### Tuning
+所有异步动作都返回 `Future`：`bind()`、`connect()`、`write()`、`close()`、`shutdownGracefully()`。`Promise` 是「可写的 Future」，由框架内部在事件真正完成时 `setSuccess` / `setFailure`。
 
-Netty 的调优面分两层：全局的 `io.netty.*` 系统属性（进程级、启动时定），以及每个 Channel 的 `ChannelOption`（连接级、[Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md) 装配时定）。常用项：
+三条实用语义：监听器若在 EventLoop 线程上添加会**立即执行**，否则投成任务稍后执行；在 EventLoop 里 `await()` 会直接抛 `BlockingOperationException`（死锁保护）；`write()` 的失败只有挂了 listener 才会被你看见，否则静默消失。
 
-| 系统属性 | 默认值 | 说明 |
-| :--- | :--- | :--- |
-| `io.netty.allocator.type` | 4.1 `pooled` / **4.2 `adaptive`** | 分配器类型：`pooled` / `unpooled` / `adaptive` |
-| `io.netty.leakDetection.level` | `simple` | 泄漏检测级别：`disabled` < `simple` < `advanced` < `paranoid`，`paranoid` 每个 Buffer 都记录采样，压测环境慎用 |
-| `io.netty.maxDirectMemory` | `0`（跟随 `-XX:MaxDirectMemorySize`） | 直接内存上限，`0` 表示不覆盖 JDK 行为 |
-| `io.netty.threadLocalDirectBufferSize` | `65536` | 线程本地直接内存缓存块大小，8KB~16MB |
-| `io.netty.recycler.maxCapacityPerThread` | `4096` | 每线程 `Recycler` 对象池上限 |
-| `io.netty.recycler.linkCapacity` | `16` | 池满时退化的 weak/soft 引用链长度 |
-| `io.netty.transport.native.workdir` | `java.io.tmpdir` | native transport 库的解压目录 |
+状态机、`LeanCancellationException`、`VoidChannelPromise` 与 `PendingRegistrationPromise` 各自的用途，见 [Future and Promise](/docs/CS/Framework/Netty/Future.md)。
+
+### Timers, Queues and Thread Locals
+
+三个支撑件各修一个 JDK 层缺陷：
+
+- [HashedWheelTimer](/docs/CS/Framework/Netty/HashedWheelTimer.md)：时间轮把海量超时的管理成本从 O(log n) 降到 O(1)，代价是精度受 tick 限制。
+- [MpscLinkedQueue](/docs/CS/Framework/Netty/MpscLinkedQueue.md)：EventLoop 的任务队列是**多生产者单消费者**无锁队列——提交来自任意线程，消费只发生在 loop 线程。
+- [FastThreadLocal](/docs/CS/Framework/Netty/FastThreadLocal.md)：用数组寻址替代 `ThreadLocal` 的哈希探测，并支持在池化对象上批量清理。
+
+### Protocol Stack
+
+协议支持层是叠在 pipeline 上的一组 handler：入站把字节解成协议对象，出站反过来。这一层不参与线程模型，换协议不动 `EventLoop`。
+
+| 能力 | 关键 handler | 落点 |
+| :-- | :-- | :-- |
+| 粘包拆包 | `ByteToMessageDecoder` / `LengthFieldBasedFrameDecoder` | [Codec](/docs/CS/Framework/Netty/Codec.md) |
+| TLS | `SslHandler`（入站解码 + 出站编码合一体） | [Protocol](/docs/CS/Framework/Netty/Protocol.md) |
+| HTTP/1.1 | `HttpServerCodec` / `HttpObjectAggregator` | [Protocol](/docs/CS/Framework/Netty/Protocol.md) |
+| WebSocket | `WebSocketServerProtocolHandler` / 帧编解码 | [Protocol](/docs/CS/Framework/Netty/Protocol.md) |
+| HTTP/2 | `Http2FrameCodec` / `Http2MultiplexHandler` | [HTTP2](/docs/CS/Framework/Netty/HTTP2.md) |
+| DNS | `DnsNameResolver` 替代阻塞的 `InetAddress` | [Resolver](/docs/CS/Framework/Netty/Resolver.md) |
+
+## Tuning
+
+调优面分三层：进程级的 `io.netty.*` 系统属性、每连接的 `ChannelOption`、以及业务侧的线程安排。先分清「慢在哪一层」，再动参数。
+
+### EventLoop and Tasks
+
+- 线程数默认 `2 × 核数`（`io.netty.eventLoopThreads`）。不是越大越好：每条 loop 都是一个线程上下文，连接在 loop 间不迁移，多开只是多分片。
+- `io.netty.eventLoop.ioRatio` 默认 100：任务预算固定为 `maxTaskProcessingQuantumMs`；设成 50 才恢复「按 IO 耗时等比例给任务」的旧语义。
+- `io.netty.eventLoop.maxTaskProcessingQuantumMs` 默认 1000（下限 100）：任务队列再忙，也不会一次霸占超过这个时长。
+
+### Connections and Buffers
 
 | `ChannelOption` | 默认值 | 说明 |
-| :--- | :--- | :--- |
-| `SO_BACKLOG` | `128` | 服务端全连接队列长度，同时受内核 `net.core.somaxconn` 截断 |
-| `TCP_NODELAY` | `true` | 禁 Nagle，小包即时发；批量场景可考虑关 |
-| `SO_KEEPALIVE` | `false` | 内核保活，默认探测间隔约 2 小时，应用层保活一般用 `IdleStateHandler` 替代 |
-| `SO_SNDBUF` / `SO_RCVBUF` | `-1`（取系统值） | 收发缓冲区，`-1` 表示用内核默认 |
+| :-- | :-- | :-- |
+| `SO_BACKLOG` | 平台 `somaxconn`（Linux 常见 4096） | 全连接队列长度；大于内核值会被截断，只调它没用 |
+| `TCP_NODELAY` | `true` | 禁 Nagle，小包即时发；批量小包场景可关 |
+| `SO_KEEPALIVE` | `false` | 内核保活，间隔以小时计；应用层心跳用 `IdleStateHandler` |
+| `SO_SNDBUF` / `SO_RCVBUF` | `-1`（取内核默认） | 显式设置会关掉内核自适应，通常别动 |
 | `SO_LINGER` | `-1` | close 时是否等数据发完 |
-| `WRITE_BUFFER_WATER_MARK` | `32KB` / `64KB` | 写水位线，超过 high 判不可写，见 [Limiter](/docs/CS/Framework/Netty/Limiter.md) |
-| `ALLOCATOR` / `RCVBUF_ALLOCATOR` | 跟随全局属性 | 该 Channel 的 Buffer 分配器与读缓冲分配策略 |
+| `WRITE_BUFFER_WATER_MARK` | 32 KB / 64 KB | 超过 high 判不可写，见 [Limiter](/docs/CS/Framework/Netty/Limiter.md) |
+| `WRITE_SPIN_COUNT` | 16 | 一次 flush 的自旋上限 |
+| `CONNECT_TIMEOUT_MILLIS` | 30000 | 连接建立超时 |
+| `AUTO_READ` | `true` | 关掉即手动 `read()`，用于精细背压 |
+| `MAX_MESSAGES_PER_READ` | 16（来自 `ChannelMetadata`） | 一次就绪最多读几次 |
 
-其余调优点（EventLoop 线程数、ioRatio 任务预算比例）见 [EventLoop](/docs/CS/Framework/Netty/EventLoop.md)。
+### Memory and Allocation
 
-### Testing
+| 系统属性 | 4.2.22 默认值 | 说明 |
+| :-- | :-- | :-- |
+| `io.netty.allocator.type` | `adaptive` | `pooled` / `unpooled` / `adaptive`；4.1 默认是 `pooled` |
+| `io.netty.leakDetection.level` | `simple` | `disabled` < `simple` < `advanced` < `paranoid`，`paranoid` 压测慎用 |
+| `io.netty.maxDirectMemory` | `-1` | 不额外设定，从 JVM 继承（`-XX:MaxDirectMemorySize`） |
+| `io.netty.threadLocalDirectBufferSize` | `0` | 线程本地直接缓冲缓存，默认**关闭**；开启后按该字节数缓存 |
+| `io.netty.recycler.maxCapacityPerThread` | 4096 | 每线程 `Recycler` 对象池上限 |
+| `io.netty.recycler.ratio` | 8 | 新对象每 8 次回收尝试只有 1 次真正入池，抑制争用与容量突增 |
+| `io.netty.allocator.numDirectArenas` | `2 × 核数` | 仅对 `pooled` 生效 |
+| `io.netty.native.workdir` | `java.io.tmpdir`（未设时再回退 `io.netty.tmpdir`） | native transport 库的解压目录 |
 
-handler 是可以脱离 socket 单测的：`EmbeddedChannel`（`io.netty.channel.embedded`）在内存里模拟整条 pipeline，`writeInbound` 模拟收到字节，`readInbound` 取出解码后的对象；`writeOutbound` / `readOutbound` 同理覆盖出站。
+### Traffic Shaping
+
+`AbstractTrafficShapingHandler` 通过「算等待时间 → 排延迟任务 → 到点再写」实现限速，读侧对应关 `AUTO_READ`。它与写水位线会叠加：限速把写压慢之后，缓冲区里的待发字节会先撞上 high 水位，于是 `isWritable` 变 false。两者的相互作用与公式见 [Traffic Shaping](/docs/CS/Framework/Netty/Limiter.md)。
+
+## Troubleshooting
+
+调优处理「还没坏」，这一节处理「已经坏了」。先判断症状属于哪一层：
+
+| 症状 | 先看 | 判据 |
+| :-- | :-- | :-- |
+| 新连接进不来 | boss loop 是否被阻塞、`SO_BACKLOG` 与内核 `somaxconn` | accept 线程卡住时，队列再长也没人取 |
+| 连接正常但延迟抖动、吞吐上不去 | worker loop 的线程名、任务队列、handler 里有没有同步调用 | 单条 loop 被一个慢 handler 拖住，整片 Channel 一起慢 |
+| 内存缓慢上涨 | 泄漏检测级别、`ByteBuf` 引用计数、写水位 | 未 `release` 的 buffer 或对端不收导致的堆积 |
+| 消息偶发丢失 | `ChannelFuture` 是否挂 listener、`isWritable` | 写失败无监听 = 静默丢 |
+| 关停时数据丢 | 关停顺序 | 先 `shutdownGracefully` 再 close，未 flush 的直接丢 |
+
+三个最快的观测点：
+
+1. **线程**：4.2 默认线程名是 `multiThreadIoEventLoopGroup-N-M`（老笔记里的 `nioEventLoopGroup-N-M` 是 4.1 写法）。`jstack` 里数一下有几条 loop、哪条在跑业务代码。
+2. **水位**：`channel.isWritable()` 与 `ChannelOutboundBuffer.totalPendingWriteBytes()`，能立刻区分「对端不收」和「本地没写」。
+3. **泄漏**：临时开 `-Dio.netty.leakDetection.level=paranoid`，泄漏的 `ByteBuf` 会在被 GC 时打印分配栈。
+
+## Common Pitfalls
+
+> [!WARNING]
+> 下面每一条都是「代码看起来没问题，但行为与直觉不符」的类型，排查时优先怀疑它们。
+
+1. **在 EventLoop 里阻塞**：同步 RPC、慢 SQL、大 JSON 序列化都会把这条线程上所有 Channel 拖死。要么给重 handler 配独立 `EventExecutorGroup`，要么丢业务线程池——不要用 `EventLoopGroup` 跑业务。
+2. **ByteBuf 泄漏**：解出 `msg` 后忘记 `release`；`SimpleChannelInboundHandler` 会自动释放收到的 msg，`ChannelInboundHandlerAdapter` 不会。用 `paranoid` 级别抓现场。
+3. **出站 handler 放反了**：出站事件从当前节点往 Head 走，编码器必须放在业务 handler **前面**（更靠 Head）；放在后面时 `ctx.write()` 永远经过不了它。
+4. **只 write 不 flush**：`write` 只入队，`flush` 才写 socket；忘了 flush 表现为「对端一直收不到」。
+5. **忽略 `ChannelFuture` 失败**：对端已关闭时写失败若无 listener，错误静默消失，表现为「偶发丢消息」。
+6. **跨线程改 handler 字段**：`channel.write()` 跨线程调用是安全的（内部转任务），但 handler 里的普通字段没有同步——只有 loop 线程访问的状态才不用管可见性。
+7. **不优雅停机**：直接退出 JVM 会丢 `ChannelOutboundBuffer` 里未写完的数据；正确顺序是 close → 等 `closeFuture` → `shutdownGracefully`。
+8. **4.2 的 `ioRatio` 当 4.1 用**：默认 100 表示「不按比例分」，照 4.1 的经验设 50 反而会把任务预算压到 IO 耗时的等比值。
+9. **把 `adaptive` 当 `pooled` 调**：两套池化实现，`numDirectArenas`、Chunk 相关参数对 `adaptive` 不生效，压测数字要重测。
+10. **找不到 `KQueueEventLoop`**：4.2 只有 `KQueueIoHandler`，`KQueueEventLoopGroup` 也只剩废弃壳；kqueue 的 `kevent` 循环整体迁进了 IoHandler。
+11. **`ServerBootstrapAcceptor` 没有 `initChild`**：4.2 已内联进 `channelRead`，照旧教程重写 `initChild` 会编译失败。
+12. **类名大小写**：`MultiThreadIoEventLoopGroup` 里 `Thread` 的 T 是大写，父类 `MultithreadEventLoopGroup` 是小写 t——写错就是编译不过。
+
+## Version Changes
+
+4.2 不是 5.0 那种重写，但内部结构、默认值与接口动了八处：
+
+| 变化 | 4.1 | 4.2.22 | 落点 |
+| :-- | :-- | :-- | :-- |
+| IO 循环 | 每个 transport 自己实现 `EventLoop.run()` | 统一走 `IoHandler` + `SingleThreadIoEventLoop` | [Transport](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction) |
+| 默认分配器 | `pooled` | `adaptive` | [Memory Pool](/docs/CS/Framework/Netty/memory.md?id=adaptivebytebufallocator) |
+| 引用计数 | `ReferenceCountUpdater` | `RefCnt`（三后端单选、奇偶打包） | [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md?id=reference-counting) |
+| `ioRatio` | 默认 50，按 IO 耗时等比例给任务预算 | 默认 100，预算统一受 `maxTaskProcessingQuantumMs` 约束 | [EventLoop](/docs/CS/Framework/Netty/EventLoop.md) |
+| 地址解析 | 只能用 `AddressResolverGroup` | 新增 `disableResolver()`，默认解析器经 holder 惰性取 | [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md?id=resolve) |
+| acceptor | `initChild(child)` | 内联进 `channelRead`，`childGroup.register(child)` | [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md) |
+| kqueue | `KQueueEventLoop` | 只有 `KQueueIoHandler` | [Transport](/docs/CS/Framework/Netty/Transport.md) |
+| 线程命名 | `nioEventLoopGroup-N-M` | `multiThreadIoEventLoopGroup-N-M` | 本文 Troubleshooting |
+
+迁移只改一处构造：
+
+```java
+// 4.1
+EventLoopGroup group = new NioEventLoopGroup();
+// 4.2
+EventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
+```
+
+`EpollEventLoop` 在 4.2 还留着（`@Deprecated` 兼容壳），所以老代码不会立刻炸；但 kqueue 侧没有对应类，跨平台项目升级时要改全。
+
+## Ecosystem
+
+同一个位置上还站着这些网络层与容器，选型与排障时值得对照：
+
+| 项目 | 与 Netty 的关系 |
+| :-- | :-- |
+| [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md) | Servlet 容器：有规范约束，请求模型是「一个请求一条线程」，不像 Netty 那样由业务自己定义协议与线程 |
+| [Jetty](/docs/CS/Framework/Jetty/Jetty.md) | 同为 NIO 容器，selector 与请求处理同线程的做法与 Netty 的 loop 亲和是同一思路的两种实现 |
+| [Undertow](/docs/CS/Framework/Undertow/Undertow.md) | 站在 XNIO 上的非阻塞容器，用 handler 链而不是 pipeline |
+| [gRPC](/docs/CS/Framework/gRPC/gRPC.md) | 跑在 Netty 上的 RPC：传输、编解码、流控都由 Netty 提供 |
+| [Dubbo](/docs/CS/Framework/Dubbo/Dubbo.md) | 默认 `netty4` 传输，协议编解码叠在 pipeline 上 |
+| [RocketMQ](/docs/CS/MQ/RocketMQ/RocketMQ.md) | 自己封了一套 Netty 传输层做 broker / client 通信 |
+| [Flink](/docs/CS/Framework/Flink/Flink.md) | RPC 与网络栈基于 Netty，背压靠 credit 机制 |
+| [Elasticsearch](/docs/CS/Framework/ES/ES.md) | transport 与 REST 层都用 Netty |
+
+## Source Reading and Debugging
+
+读源码之前先把工程跑起来，比对着断点看注释快得多。
+
+### Build
+
+```shell
+git clone git@github.com:netty/netty.git
+cd netty
+git switch netty-4.2.22.Final        # 本子树基线
+
+./mvnw -pl transport -am -DskipTests package   # 只编 transport 及其依赖
+./mvnw -pl example -am -DskipTests package     # 编译示例
+```
+
+Windows 上用 `mvnw.cmd`。只想跑一个示例时，`run-example.sh` 会替你拼 classpath：
+
+```shell
+./run-example.sh io.netty.example.echo.EchoServer 8007
+```
+
+### Debug
+
+- 想跟一次请求，断点打在 `AbstractNioByteChannel.read()` 与 `HeadContext.write()`：前者看读循环怎么退出，后者看 flush 怎么落地。
+- 想跟一次 accept，断点在 `ServerBootstrapAcceptor.channelRead()` 与 `SingleThreadIoEventLoop.run()`。
+- 系统属性调参一律走 JVM 参数（`-Dio.netty.leakDetection.level=paranoid`），不要改源码里的默认值再编译。
+
+### Testing with EmbeddedChannel
+
+handler 可以脱离 socket 单测：`EmbeddedChannel`（`io.netty.channel.embedded`）在内存里模拟整条 pipeline，`writeInbound` 送入字节，`readInbound` 取解码结果：
 
 ```java
 EmbeddedChannel channel = new EmbeddedChannel(
         new LengthFieldBasedFrameDecoder(65536, 0, 4, 0, 4),
         new StringDecoder(CharsetUtil.UTF_8));
 
-channel.writeInbound(Unpooled.wrappedBuffer(frameBytes)); // 送入一帧
-String decoded = channel.readInbound();                   // 取解码结果
+channel.writeInbound(Unpooled.wrappedBuffer(frameBytes));
+String decoded = channel.readInbound();
 assertEquals("hello", decoded);
-channel.finishAndReleaseAll();                            // 断言无残留并释放
+channel.finishAndReleaseAll();     // 断言无残留并释放
 ```
 
-`EmbeddedChannel` 是 transport 层的测试替身，不覆盖 selector、真实 socket 选项与 native transport 行为——那部分仍要上真机。
+它是 transport 层的测试替身，不覆盖 selector、真实 socket 选项与 native transport 行为——那部分仍要上真机。
 
-### Pitfalls
+## How to read this subtree
 
-1. **在 EventLoop 里阻塞**：同步 RPC、慢 SQL、大 JSON 序列化都会把该线程上所有 Channel 的 IO 全部拖死。解法：自定义 `EventExecutorGroup` 给重 handler 单独线程，或丢给业务线程池，**不要用 EventLoopGroup 执行业务**（见上文 `[!TIP]`）
-2. **ByteBuf 泄漏**：解出 `msg` 后忘记 `release`，或释放后继续读；`SimpleChannelInboundHandler` 会自动 release 收到的 msg，手工 decode 的场景要自己负责。用 `-Dio.netty.leakDetection.level=paranoid` 抓现场
-3. **出站 handler 放错位置**：outbound 事件从 Tail 向 Head 传播，编码器必须加在业务 handler **之后**（靠近 Tail），否则编出来的字节没人往下传
-4. **只 write 不 flush**：`write` 只入 `ChannelOutboundBuffer`，必须 `flush` 才真正写 socket
-5. **忽略 `ChannelFuture` 失败**：对端已关闭时写失败若无 listener，错误静默消失，表现为"偶发丢消息"
-6. **跨线程操作共享状态**：`channel.write()` 从业务线程调用是安全的（内部会转成 task 提交），但 handler 里的字段没有同步——先想清楚哪些状态只被 EventLoop 线程访问
-7. **不优雅停机**：直接退出 JVM 会丢掉 `ChannelOutboundBuffer` 里未写完的数据，正确做法是 `shutdownGracefully()` 并在其 `ChannelFuture` 完成后再退出
+本页讲的是「一次连接的一生」，以及框架在读写之外替应用兜住了什么。18 篇专题按因果顺序排列如下，不按重要性：
 
-## What to Read Next
+装配是起点。[Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md) 把 group、Channel 类型、option、handler 攒成配置，直到 `bind()` / `connect()` 才实例化并注册，所以它是穿过其余组件的那条主线。被它引导起来的是线程模型：[EventLoop](/docs/CS/Framework/Netty/EventLoop.md) 讲一个 loop 怎么独占线程、怎么 select、怎么顺带跑任务，以及 4.2 为什么把 IO 循环抽进 `IoHandler`；`select` / `epoll` 的能力本身记在 [Linux IO 多路复用](/docs/CS/OS/Linux/IO/multiplexing.md)。
 
-Netty 的组件是层层引用的，按依赖顺序读比按包结构读省力。
+同一层还有传输后端：[Transport](/docs/CS/Framework/Netty/Transport.md) 对比 NIO / epoll / kqueue / io_uring 的注册方式、唤醒方式与读写循环，[TPO](/docs/CS/Framework/Netty/TPO.md) 讲 TCP Fast Open 为什么只有 native epoll 拿得到，[ioUring](/docs/CS/Framework/Netty/ioUring.md) 讲 SQ / CQ 共享内存环形队列这套真异步模型。
 
-起点是 [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md)：它把 `EventLoopGroup`、`Channel` 类型、option 和 `childHandler` 攒成一份配置，直到 `bind()` 或 `connect()` 才真正实例化并注册，因此它是穿过其余组件的那条主线。
+连接本身被抽象成 [Channel](/docs/CS/Framework/Netty/Channel.md)：注册、读、写、关闭这些动作挂在 `Unsafe` 上，pipeline 只是它持有的一个字段。事件到达后交给 [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md) 组成的链传播——粘包拆包、空闲检测、异常兜底、流量整形都发生在这一层，帧解码的累积与判活机制单列在 [Codec](/docs/CS/Framework/Netty/Codec.md)。
 
-被引导起来的是线程模型。[EventLoop](/docs/CS/Framework/Netty/EventLoop.md) 说明一个 EventLoop 如何独占一个线程、如何 select 就绪事件并顺带跑任务队列，以及 4.2 之后 IO 语义怎样被抽进 `IoHandler`；它依赖的 `select` / `epoll` 能力本身记在 [Linux IO 多路复用](/docs/CS/OS/Linux/IO/multiplexing.md)。
+协议是叠在链上的：[Protocol](/docs/CS/Framework/Netty/Protocol.md) 讲 TLS、HTTP/1.1、WebSocket 的 handler 组装与握手，[HTTP2](/docs/CS/Framework/Netty/HTTP2.md) 单列二进制帧层、HPACK、多路复用与流控，[Resolver](/docs/CS/Framework/Netty/Resolver.md) 讲非阻塞 DNS 与缓存，[Limiter](/docs/CS/Framework/Netty/Limiter.md) 讲读写限速与写水位线的相互作用。
 
-每个连接被抽象成 [Channel](/docs/CS/Framework/Netty/Channel.md)，注册、读、写、关闭这些真正落地的动作挂在 `Unsafe` 上；事件到达后不在 Channel 里处理，而是交给 [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md) 组成的 pipeline 传播，粘包拆包、空闲检测、异常兜底都发生在这一层。
+数据与内存是另一条线：[ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md) 讲缓冲区的层次、引用计数与派生 buffer，[Memory Pool](/docs/CS/Framework/Netty/memory.md) 讲 `Arena` / `Chunk` / `Subpage`、`Recycler` 与 4.2 的 `AdaptiveByteBufAllocator`。[Future and Promise](/docs/CS/Framework/Netty/Future.md) 是所有异步动作的出口。
 
-数据载荷是 [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md)，它的引用计数决定何时归还；归还之后内存在哪一级缓存里被复用属于内存池主题，统一记在 [Memory Pool](/docs/CS/Framework/Netty/memory.md)。所有异步动作的结果由 [Future and Promise](/docs/CS/Framework/Netty/Future.md) 承载，写侧背压的水位变化也靠它回报。
+支撑件各有一篇：[FastThreadLocal](/docs/CS/Framework/Netty/FastThreadLocal.md)、[MpscLinkedQueue](/docs/CS/Framework/Netty/MpscLinkedQueue.md)、[HashedWheelTimer](/docs/CS/Framework/Netty/HashedWheelTimer.md)。目录级导航见 [Netty 目录索引](/docs/CS/Framework/Netty/README.md)。
 
-支撑上述组件的 common 工具件各自对应一个 JDK 层面的具体缺陷：[FastThreadLocal](/docs/CS/Framework/Netty/FastThreadLocal.md) 用数组寻址替代 ThreadLocal 的哈希探测，并允许在池化对象上批量清理；[MpscLinkedQueue](/docs/CS/Framework/Netty/MpscLinkedQueue.md) 讲 EventLoop 任务队列采用的**多生产者单消费者（MPSC）**无锁队列；[HashedWheelTimer](/docs/CS/Framework/Netty/HashedWheelTimer.md) 用时间轮把海量超时的管理成本从 O(log n) 降到 O(1)。
+带着具体目的进来时，不必按上面的顺序读，直接走这张表：
 
-协议相关的内容分三块：[编解码器体系](/docs/CS/Framework/Netty/Codec.md) 讲粘包拆包与 `ByteToMessageDecoder` 的累积机制；[HTTP / WebSocket / TLS 协议栈](/docs/CS/Framework/Netty/Protocol.md) 讲协议支持层的 handler 组装与握手流程（其中 [HTTP/2 专题](/docs/CS/Framework/Netty/HTTP2.md) 单列二进制帧层、HPACK、多路复用与流控）；[原生传输层](/docs/CS/Framework/Netty/Transport.md) 讲 NIO / epoll / kqueue / io_uring 四种实现的差异与 4.2 的 `IoHandler` 重构（[io_uring 传输](/docs/CS/Framework/Netty/ioUring.md) 单列 SQ/CQ 共享内存环形队列的真异步 IO 模型）。此外，[DNS 异步解析](/docs/CS/Framework/Netty/Resolver.md) 单独成页，讲 Netty 替代 JDK `InetAddress` 的非阻塞域名解析、缓存与负载均衡。
-
-另有两个横切专题：[流量整形 TrafficShaping](/docs/CS/Framework/Netty/Limiter.md) 讲读写速率控制及其与写水位线的相互作用；[TCP Fast Open 支持](/docs/CS/Framework/Netty/TPO.md) 说明省下一个 RTT 的能力为什么必须走 native epoll transport 才拿得到。
+| 目的 | 起点 |
+| :-- | :-- |
+| 第一次写一个服务端 | Quick Start → [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md) → [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md) |
+| 线上延迟抖动、吞吐上不去 | Tuning → [EventLoop](/docs/CS/Framework/Netty/EventLoop.md) → [Transport](/docs/CS/Framework/Netty/Transport.md) |
+| 内存涨、怀疑泄漏 | [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md) → [Memory Pool](/docs/CS/Framework/Netty/memory.md) |
+| 要接 HTTP/2、WebSocket | [Protocol](/docs/CS/Framework/Netty/Protocol.md) → [HTTP2](/docs/CS/Framework/Netty/HTTP2.md) |
+| 要限速、做背压 | [Limiter](/docs/CS/Framework/Netty/Limiter.md) → Tuning 的水位线一节 |
+| 从 4.1 升级 | [Version Changes](#version-changes) → [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md?id=version-changes) |
+| 读源码、挂断点 | [Source Reading and Debugging](#source-reading-and-debugging) → [Transport](/docs/CS/Framework/Netty/Transport.md) |
 
 ## Links
 
-- [Netty 目录索引（按层导航）](/docs/CS/Framework/Netty/README.md)
 - [Java NIO](/docs/CS/Java/JDK/IO/NIO.md)
-- [Dubbo](/docs/CS/Framework/Dubbo/Dubbo.md)
-- [Flink](/docs/CS/Framework/Flink/Flink.md)
-- [RocketMQ](/docs/CS/MQ/RocketMQ/RocketMQ.md)
-- [ElasticSearch](/docs/CS/Framework/ES/ES.md)
-- [Linux IO 多路复用](/docs/CS/OS/Linux/IO/multiplexing.md)
+- [Framework 总索引](/docs/CS/Framework/README.md)
 
 ## References
 
-1. [Netty](https://netty.io/)
-2. [Thread model](https://netty.io/wiki/thread-model.html)
+1. [Netty Project](https://netty.io/)
+2. [Netty User Guide (4.x)](https://netty.io/wiki/user-guide-for-4.x.html)
+3. [Netty 4.2.22.Final 源码](https://github.com/netty/netty/tree/netty-4.2.22.Final)
+4. [Netty API Reference (4.2)](https://netty.io/4.2/api/index.html)
+5. [Netty Thread Model](https://netty.io/wiki/thread-model.html)
+6. [Reference Counted Objects](https://netty.io/wiki/reference-counted-objects.html)

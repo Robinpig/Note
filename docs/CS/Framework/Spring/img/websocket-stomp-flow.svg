@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="716" viewBox="0 0 760 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="18" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>WebSocket · 握手、STOMP 消息路由与集群边界</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">WebSocket · 握手、STOMP 消息路由与集群边界</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">HTTP Upgrade → HandshakeInterceptor → STOMP CONNECT / SEND → inbound Channel → @MessageMapping → broker → client</text>
+  <rect x="32" y="64" width="696" height="116" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 实时推送手段对比：WebSocket 是唯一原生全双工的方案</text>
+  <rect x="46" y="94" width="150" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="150" height="68" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="68" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="121.0" y="121.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">轮询 / 长轮询</text>
+<text x="121.0" y="136.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">定时请求或挂起请求；兼容好，实时性弱</text>
+  <rect x="208" y="94" width="150" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="208" y="94" width="150" height="68" rx="9.5"/></clipPath>
+  <rect x="208.8" y="94" width="3.6" height="68" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="283.0" y="121.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SSE</text>
+<text x="283.0" y="136.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">HTTP 流式单向推送；自带重连，适合行情 / 进度</text>
+  <rect x="370" y="94" width="172" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="370" y="94" width="172" height="68" rx="9.5"/></clipPath>
+  <rect x="370.8" y="94" width="3.6" height="68" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="456.0" y="121.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebSocket</text>
+<text x="456.0" y="136.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">一次握手升级，全双工帧；适合聊天 / 协同</text>
+  <rect x="554" y="94" width="160" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="554" y="94" width="160" height="68" rx="9.5"/></clipPath>
+  <rect x="554.8" y="94" width="3.6" height="68" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="634.0" y="121.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">STOMP over WS</text>
+<text x="634.0" y="136.0" font-size="5.7" fill="#566270" text-anchor="middle" dominant-baseline="central">在 WebSocket 上加目的地、订阅、消息头</text>
+<text x="46" y="172" font-size="6.7" fill="#566270">7.0 基线：Jakarta WebSocket 2.2（Servlet 6.1，Tomcat 11+ / Jetty 12.1+）；移除旧式 WebSocket fallback，现代浏览器直接用原生协议。</text>
+  <rect x="32" y="198" width="696" height="196" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="214" font-size="10.5" fill="#1B7A4B" font-weight="600">② STOMP 消息链路：握手鉴权与帧级鉴权是两道独立门</text>
+  <rect x="46" y="230" width="138" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="46" y="230" width="138" height="58" rx="9.5"/></clipPath>
+  <rect x="46.8" y="230" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="115.0" y="252.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HTTP Upgrade</text>
+<text x="115.0" y="267.0" font-size="5.8" fill="#566270" text-anchor="middle" dominant-baseline="central">握手仍是 HTTP</text>
+  <rect x="204" y="230" width="158" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="204" y="230" width="158" height="64" rx="9.5"/></clipPath>
+  <rect x="204.8" y="230" width="3.6" height="64" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="283.0" y="255.5" font-size="5.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HandshakeInterceptor</text>
+<text x="283.0" y="270.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">cookie / header / session</text>
+  <rect x="378" y="230" width="134" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="378" y="230" width="134" height="58" rx="9.5"/></clipPath>
+  <rect x="378.8" y="230" width="3.6" height="58" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="445.0" y="252.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebSocketSession</text>
+<text x="445.0" y="267.0" font-size="5.4" fill="#566270" text-anchor="middle" dominant-baseline="central">双向帧通道</text>
+  <rect x="532" y="230" width="166" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="532" y="230" width="166" height="64" rx="9.5"/></clipPath>
+  <rect x="532.8" y="230" width="3.6" height="64" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="615.0" y="255.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">STOMP 帧</text>
+<text x="615.0" y="270.0" font-size="5.5" fill="#566270" text-anchor="middle" dominant-baseline="central">CONNECT / SUBSCRIBE / SEND</text>
+  <line x1="184" y1="259" x2="204" y2="259" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="362" y1="259" x2="378" y2="259" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="512" y1="259" x2="532" y2="259" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="46" y="306" font-size="6.7" fill="#495057">服务端入站：ChannelInterceptor → clientInboundChannel → @MessageMapping 控制器（/app 前缀之后）→ brokerChannel。</text>
+<text x="46" y="322" font-size="6.7" fill="#495057">Simple Broker 在 JVM 内维护订阅表；Relay Broker 把消息转发给 RabbitMQ / ActiveMQ 等外部 STOMP broker，才能跨实例广播。</text>
+  <rect x="46" y="336" width="668" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="46" y="336" width="668" height="46" rx="9.5"/></clipPath>
+  <rect x="46.8" y="336" width="3.6" height="46" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="59" y="355" font-size="6.5" fill="#495057">关键点：客户端 SEND 到 /app/chat.send，服务端 @MessageMapping(&quot;chat.send&quot;)；@SendTo 广播到 /topic/...，SimpMessagingTemplate.convertAndSend 可编程推送；</text>
+<text x="59" y="371" font-size="6.4" fill="#495057">convertAndSendToUser 依赖握手阶段建立的 Principal，底层转换为 /user/{username}/queue/... 的私有目的地；@SubscribeMapping 只返回一次，适合初始快照。</text>
+  <rect x="32" y="410" width="696" height="152" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="426" font-size="10.5" fill="#8A5A00" font-weight="600">③ 鉴权与集群：内存 broker 与单实例假设是生产事故高发区</text>
+  <rect x="46" y="440" width="322" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="440" width="322" height="108" rx="9.5"/></clipPath>
+  <rect x="46.8" y="440" width="3.6" height="108" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="59" y="459" font-size="7.2" fill="#1e1e1e" font-weight="600">鉴权两层</text>
+<text x="59" y="475" font-size="6.4" fill="#495057">握手层：HandshakeInterceptor 拿 cookie / header 校验，拒绝则不升级</text>
+<text x="59" y="489.5" font-size="6.4" fill="#495057">帧层：ChannelInterceptor 检查 SUBSCRIBE / SEND 目的地权限</text>
+<text x="59" y="504.0" font-size="6.4" fill="#C92A2A" font-weight="600">Origin 白名单：setAllowedOriginPatterns，勿用 *，防 CSWSH</text>
+<text x="59" y="518.5" font-size="6.3" fill="#495057">SockJS 降级：放行连接端点 CSRF，frameOptions sameOrigin</text>
+  <rect x="384" y="440" width="330" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="384" y="440" width="330" height="108" rx="9.5"/></clipPath>
+  <rect x="384.8" y="440" width="3.6" height="108" fill="#93A5BE" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="397" y="459" font-size="7.2" fill="#1e1e1e" font-weight="600">集群与稳定性</text>
+<text x="397" y="475" font-size="6.4" fill="#C92A2A" font-weight="600">多实例：订阅表分散，必须 relay broker 或消息桥接</text>
+<text x="397" y="489.5" font-size="5.9" fill="#495057">心跳：enableSimpleBroker(...).setHeartbeatValue([10s,10s]).setTaskScheduler(...)</text>
+<text x="397" y="504.0" font-size="6.3" fill="#495057">心跳间隔远小于 Nginx / Ingress 空闲超时</text>
+<text x="397" y="518.5" font-size="6.4" fill="#495057">优雅停机：先摘流量再等连接关闭，避免重连风暴</text>
+<text x="397" y="533.0" font-size="6.3" fill="#C92A2A" font-weight="600">STOMP 不保证消息持久化：重要通知落库 + 重连补推</text>
+  <rect x="32" y="578" width="696" height="82" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="594" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 版本与迁移提醒</text>
+<text x="46" y="608" font-size="6.8" fill="#495057">• Spring Security 7.0 删除 AbstractSecurityWebSocketMessageBrokerConfigurer 与 MessageSecurityMetadataSourceRegistry；改为自定义 ChannelInterceptor 或 @PreAuthorize。</text>
+<text x="46" y="626" font-size="6.8" fill="#495057">• 裸 WebSocket 只需实现 WebSocketHandler 五个方法：连接建立、收消息、传输错误、连接关闭、是否支持分片消息；无需 STOMP 时更轻量。</text>
+<text x="46" y="644" font-size="6.8" fill="#495057">• 集群还涉及负载均衡算法、Session 亲和、跨实例推送；优先无状态 JWT + relay，或直接评估 WebFlux + SSE / RSocket 方案。</text>
+<rect x="32" y="680" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="702" font-size="10.5" fill="#495057">读法：握手阶段做入口鉴权，STOMP 帧阶段做目的地权限；消息经 inbound channel 到 @MessageMapping，再由 broker 分发。</text>
+<text x="48" y="719" font-size="10.5" fill="#495057">排查：消息时有时无先查是否用了内存 broker 的多实例；连上但收不到查订阅目的地与 Principal；连接空闲断开查心跳与中间设备超时。</text>
+</svg>

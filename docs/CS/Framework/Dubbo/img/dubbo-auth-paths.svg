@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="640" viewBox="0 0 940 640" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="640" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="640" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="640" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">鉴权 · 三条路，两处开关</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">token、AK/SK、TLS/mTLS 是三种独立机制；开关默认都关，链上还会去重</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="400" height="84" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="84" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="240.0" y="152.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">TokenFilter</text>
+  <text x="240.0" y="168.5" font-size="10.5" fill="#7A7264" text-anchor="middle">token 校验，auth.success 标记去重</text>
+  <g filter="url(#rough)"><rect x="40" y="216" width="400" height="84" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="216" width="4" height="84" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="240.0" y="256.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">AK/SK 认证</text>
+  <text x="240.0" y="272.5" font-size="10.5" fill="#7A7264" text-anchor="middle">Authenticator：basic / accesskey</text>
+  <g filter="url(#rough)"><rect x="40" y="320" width="400" height="84" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="320" width="4" height="84" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="240.0" y="360.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">TLS / mTLS</text>
+  <text x="240.0" y="376.5" font-size="10.5" fill="#7A7264" text-anchor="middle">SslContexts 建上下文，AuthPolicy 固定</text>
+  <g filter="url(#rough)"><rect x="40" y="424" width="400" height="70" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="424" width="4" height="70" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="240.0" y="457.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">双层过滤链</text>
+  <text x="240.0" y="473.5" font-size="10.5" fill="#7A7264" text-anchor="middle">提供端会挂两次，靠标记短路</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="180" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="180" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">默认关闭</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">auth 开关不配就是关</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">token 只在配了 token 的服务上生效</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">accesskey 需要 .accessKeyId 前导点</text>
+  <text x="518" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">生产必须显式打开并配密钥</text>
+  <g filter="url(#rough)"><rect x="500" y="312" width="420" height="180" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="312" width="5" height="180" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="518" y="336" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">粒度</text>
+  <text x="518" y="357" font-size="11.5" fill="#4A4640" text-anchor="start">到 URL 参数级，不到方法级</text>
+  <text x="518" y="376" font-size="11.5" fill="#4A4640" text-anchor="start">同一服务所有方法共用一套凭据</text>
+  <text x="518" y="395" font-size="11.5" fill="#4A4640" text-anchor="start">失败语义：token 抛异常，AK/SK 走拒绝</text>
+  <g filter="url(#rough)"><rect x="500" y="512" width="420" height="112" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="512" width="5" height="112" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="518" y="536" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">归属</text>
+  <text x="518" y="557" font-size="11.5" fill="#4A4640" text-anchor="start">三个 security 模块职责不同</text>
+  <text x="518" y="576" font-size="11.5" fill="#4A4640" text-anchor="start">spring6 版与 spring 版并存</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="630" viewBox="0 0 940 630" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="630" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="630" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="630" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">配置优先级 · 先加入者赢</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">Environment 里 addConfiguration 的顺序就是优先级，越靠前越强</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="414.8" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="6" height="48" rx="3" fill="#2F6690" stroke="none"/></g>
+  <text x="58" y="141" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">1 SystemConfiguration</text>
+  <text x="440.8" y="141" font-size="11" fill="#7A7264" text-anchor="end">-D 系统属性</text>
+  <g filter="url(#rough)"><rect x="40" y="170" width="399.6" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="170" width="6" height="48" rx="3" fill="#4A7C3F" stroke="none"/></g>
+  <text x="58" y="199" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">2 EnvironmentConfiguration</text>
+  <text x="425.6" y="199" font-size="11" fill="#7A7264" text-anchor="end">环境变量 / K8s 注入</text>
+  <g filter="url(#rough)"><rect x="40" y="228" width="384.4" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="228" width="6" height="48" rx="3" fill="#A8741C" stroke="none"/></g>
+  <text x="58" y="257" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">3 AppExternalConfiguration</text>
+  <text x="410.4" y="257" font-size="11" fill="#7A7264" text-anchor="end">配置中心 · 应用级</text>
+  <g filter="url(#rough)"><rect x="40" y="286" width="369.20000000000005" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="286" width="6" height="48" rx="3" fill="#6A5ACD" stroke="none"/></g>
+  <text x="58" y="315" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">4 ExternalConfiguration</text>
+  <text x="395.20000000000005" y="315" font-size="11" fill="#7A7264" text-anchor="end">配置中心 · 全局级</text>
+  <g filter="url(#rough)"><rect x="40" y="344" width="354.0" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="344" width="6" height="48" rx="3" fill="#2F6690" stroke="none"/></g>
+  <text x="58" y="373" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">5 AppConfiguration</text>
+  <text x="380.0" y="373" font-size="11" fill="#7A7264" text-anchor="end">application.yml</text>
+  <g filter="url(#rough)"><rect x="40" y="402" width="338.8" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="402" width="6" height="48" rx="3" fill="#4A7C3F" stroke="none"/></g>
+  <text x="58" y="431" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">6 AbstractConfig 实例</text>
+  <text x="364.8" y="431" font-size="11" fill="#7A7264" text-anchor="end">API / 注解 / XML</text>
+  <g filter="url(#rough)"><rect x="40" y="460" width="323.6" height="48" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="460" width="6" height="48" rx="3" fill="#7A7264" stroke="none"/></g>
+  <text x="58" y="489" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">7 PropertiesConfiguration</text>
+  <text x="349.6" y="489" font-size="11" fill="#7A7264" text-anchor="end">dubbo.properties</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="200" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="200" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">两个易错点</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">dubbo.properties 是最低优先级，不是最高</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">环境变量排在第二位，常被漏讲</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">配置中心分应用级与全局级两档</text>
+  <text x="518" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">override 走 URL，不直接改字段</text>
+  <g filter="url(#rough)"><rect x="500" y="350" width="420" height="150" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="350" width="5" height="150" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="518" y="374" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">校验在哪</text>
+  <text x="518" y="395" font-size="11.5" fill="#4A4640" text-anchor="start">ConfigValidator 在 refresh 阶段执行</text>
+  <text x="518" y="414" font-size="11.5" fill="#4A4640" text-anchor="start">不是 export() 的第一步</text>
+  <text x="518" y="433" font-size="11.5" fill="#4A4640" text-anchor="start">ConfigManager 只负责装载与查找</text>
+</svg>

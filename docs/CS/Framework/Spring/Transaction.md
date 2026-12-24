@@ -118,7 +118,7 @@ The combination of AOP with transactional metadata yields an AOP proxy that uses
 
 Conceptually, calling a method on a transactional proxy looks like this:
 
-![](https://docs.spring.io/spring-framework/docs/4.2.x/spring-framework-reference/html/images/tx.png)
+![声明式事务的调用链](img/tx-declarative-proxy.svg)
 
  Declaring transaction semantics directly in the Java source code puts the declarations much closer to the affected code.
 

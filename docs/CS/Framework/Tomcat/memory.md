@@ -202,9 +202,29 @@ public class SocketBufferHandler {
 
 每次 channel 归还时调 `SocketBufferHandler.configure*()` 把 `position`/`limit` 复位，实现「跨连接复用同一块 buffer」。所以准确的描述是：**池的对象从裸 `ByteBuffer` 变成了自带缓冲区的 `NioChannel`，池的作用域从全局变成了 Endpoint 局部**——既保留了复用收益，又避免了多线程抢全局池的热点。
 
+三处池的默认值差别很大，先看全景再读细节：
+
+<div style="text-align: center;">
+
+![一个连接上的三处对象池](./img/memory-pools.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一个连接上的三处对象池：只有协议层的 Processor 池默认开着（200），缓冲池是按内存自动算（-2），SocketProcessor 的 eventCache 默认是 0（关）。</p>
+
+
 ## Classloader leak protection
 
-对象复用解决的是「少产生垃圾」，但 Tomcat 内存问题的大头其实是另一类：**webapp 的类加载器被意外钉住，导致整个应用（以及它加载的所有类、静态缓存）在 undeploy 后无法回收**。反复热部署时，堆里会堆积出一份份旧的 `WebappClassLoader`，最终 OOM。根源有三处，Tomcat 用两个监听器分别处理。
+对象复用解决的是「少产生垃圾」，但 Tomcat 内存问题的大头其实是另一类：**webapp 的类加载器被意外钉住，导致整个应用（以及它加载的所有类、静态缓存）在 undeploy 后无法回收**。反复热部署时，堆里会堆积出一份份旧的 `WebappClassLoader`，最终 OOM。根源有三处，Tomcat 用两个监听器分别处理：
+
+<div style="text-align: center;">
+
+![三类 classloader 泄漏与解法](./img/memory-leaks.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 三类 classloader 泄漏与解法：前两类靠监听器（启动前抢初始化、停止后换线程），第三类靠后台任务的 bind/unbind，触发时机完全不同。</p>
+
 
 ### JRE singletons: JreMemoryLeakPreventionListener
 
@@ -467,6 +487,16 @@ public class SocketBufferHandler {
         super.backgroundProcess();
     }
 ```
+
+## Common Pitfalls
+
+- **`socket.bufferPool` 默认 `-2` 是「按堆自动算」，不是「关」**：`getActualBufferPool()` 里 `-2` 会按 `maxMemory / 32` 折算块数；`0` 才是关（每连接自己 new 两块 8KB），`-1` 是不限量——连接一多又是另一种 OOM
+- **两个 `processorCache` 别混**：协议层的 200 装 `Http11Processor`，`socket.processorCache` 的 0 装 `SocketProcessor`，见 [Connector](/docs/CS/Framework/Tomcat/Connector.md?id=what-the-base-class-holds)
+- **`renewThreadsWhenStoppingContext="false"` 会把第二道防护关掉**：省下一次线程轮换，代价是应用停止后 ThreadLocal 里的类对象继续钉住 loader，只能重启
+- **`appContextProtection` 默认 `false`**：用 AWT / Batik / 图形库的应用要手动开，否则 `sun.awt.AppContext` 那条路径会钉住 webapp loader
+- **`urlCacheProtection` 治的是文件锁不是内存**：Windows 上 undeploy 删不掉 jar，多半是 JAR URL 缓存持着句柄
+- **应用自己 `new Thread()` 的泄漏救不了**：线程不属于任何 Executor，`contextStopping()` 换不到它，TCCL 引用只能靠重启清理
+- **`backgroundProcessorDelay` 默认 10 秒**：session 过期、资源 reload 的精度都受它约束，配 `maxInactiveInterval` 时别指望秒级
 
 ## Why this shape
 

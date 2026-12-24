@@ -7,7 +7,6 @@
 **`DubboBootstrap` 从未被删除，也未被 `ApplicationDeployer` 取代——被取代的只是它的内部实现。** 3.3.6 里这个类仍有 891 行，`initialize()`、`start()`、`start(boolean)`、`asyncStart()`、`stop()`、`takeoverMode`全部可用。它内部只持有一个 `ApplicationDeployer` 字段，`start()` 全文三行：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/bootstrap/DubboBootstrap.java
 public DubboBootstrap start() {
     this.start(true);
     return this;
@@ -23,56 +22,60 @@ public DubboBootstrap start() {
 > [!NOTE]
 > 版本基线：Apache Dubbo **3.3.6**，本文所有代码片段均逐文件核对自源码 tag `dubbo-3.3.6`。消费者侧的引用链、Filter、心跳、超时在 [Consumer](/docs/CS/Framework/Dubbo/Consumer.md)，集群接口基座在 [cluster](/docs/CS/Framework/Dubbo/cluster.md)。
 
-![Dubbo启动流程图](./img/Dubbo启动流程图.svg)
+<div style="text-align: center;">
+
+![Dubbo 启动链](./img/dubbo-startup-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 启动链：从入口到可调用：入口只是触发器，真正干活的是 Deployer；export 与 refer 是对称的两支，都要经过注册中心。</p>
 
 ## DubboBootstrap
 
 `DubboBootstrap` 是编程式入口，形态上类似 Netty 的 `Bootstrap`——本身不干活，只把请求转给 `ApplicationDeployer`。
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/bootstrap/DubboBootstrap.java（节选）
 public final class DubboBootstrap {
-  // ...
+// ...
     private final ApplicationDeployer applicationDeployer;
 ```
 
 生命周期方法全部是薄封装：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/bootstrap/DubboBootstrap.java（节选）
-    public void initialize() {
-        applicationDeployer.initialize();
-    }
-
-    public DubboBootstrap start() {
-        this.start(true);
-        return this;
-    }
-
-    public DubboBootstrap start(boolean wait) {
-        Future future = applicationDeployer.start();
-        if (wait) {
-            try {
-                future.get();
-            } catch (Exception e) {
-                throw new IllegalStateException("await dubbo application start finish failure", e);
-            }
+public void initialize() {
+    applicationDeployer.initialize();
+}
+    // ...
+public DubboBootstrap start() {
+    this.start(true);
+    return this;
+}
+    // ...
+public DubboBootstrap start(boolean wait) {
+    Future future = applicationDeployer.start();
+    if (wait) {
+        try {
+            future.get();
+        } catch (Exception e) {
+            throw new IllegalStateException("await dubbo application start finish failure", e);
         }
-        return this;
     }
+    return this;
+}
+    // ...
+public Future asyncStart() {
+    return applicationDeployer.start();
+}
+    // ...
+public DubboBootstrap stop() throws IllegalStateException {
+    destroy();
+    return this;
+}
 
-    public Future asyncStart() {
-        return applicationDeployer.start();
-    }
-
-    public DubboBootstrap stop() throws IllegalStateException {
-        destroy();
-        return this;
-    }
-
-    public void destroy() {
-        applicationModel.destroy();
-    }
+public void destroy() {
+    applicationModel.destroy();
+}
 ```
 
 `start(boolean wait)` 的 `wait` 语义是「是否阻塞等启动完成」，`asyncStart()` 直接返回 `Future` 供调用方自行等待。`stop()` 调 `destroy()`，后者只是 `applicationModel.destroy()`——**销毁的语义边界是 ApplicationModel，不是 Deployer**。
@@ -95,41 +98,45 @@ public final class DubboBootstrap {
 `initialize()` 搭的是 Dubbo 运行所需的骨架，`DefaultApplicationDeployer#initialize` 的顺序即依赖顺序：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
-    @Override
-    public void initialize() {
+@Override
+    // ...
+public void initialize() {
+    if (initialized) {
+        return;
+    }
+    // Ensure that the initialization is completed when concurrent calls
+    synchronized (startLock) {
         if (initialized) {
             return;
         }
-  // Ensure that the initialization is completed when concurrent calls
-        synchronized (startLock) {
-            if (initialized) {
-                return;
-            }
-            onInitialize();
+        onInitialize();
 
-  // register shutdown hook
-            registerShutdownHook();
+            // ...
+        registerShutdownHook();
 
-            startConfigCenter();
-            loadApplicationConfigs();
-            initModuleDeployers();
-            initMetricsReporter();
-            initMetricsService();
+        startConfigCenter();
 
-  // @since 3.2.3
-            initObservationRegistry();
+        loadApplicationConfigs();
 
-  // @since 2.7.8
-            startMetadataCenter();
+        initModuleDeployers();
 
-            initialized = true;
+        initMetricsReporter();
 
-            if (logger.isInfoEnabled()) {
-                logger.info(getIdentifier() + " has been initialized!");
-            }
+        initMetricsService();
+
+            // ...
+        initObservationRegistry();
+
+            // ...
+        startMetadataCenter();
+
+        initialized = true;
+
+        if (logger.isInfoEnabled()) {
+            logger.info(getIdentifier() + " has been initialized!");
         }
     }
+}
 ```
 
 逐项说明：
@@ -164,45 +171,47 @@ public final class DubboBootstrap {
 `start()` 处理状态机的所有分支，核心是 `isCompletion()` 这个条件：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
-    @Override
-    public Future start() {
-        synchronized (startLock) {
-            if (isStopping() || isStopped() || isFailed()) {
-                throw new IllegalStateException(getIdentifier() + " is stopping or stopped, can not start again");
-            }
-
-            try {
-  // maybe call start again after add new module, check if any new module
-                boolean hasPendingModule = hasPendingModule();
-
-                if (isStarting()) {
-                    if (hasPendingModule) {
-                        startModules();
-                    }
-  // if it is starting, reuse previous startFuture
-                    return startFuture;
-                }
-
-  // if is started and no new module, just return
-                if ((isStarted() || isCompletion()) && !hasPendingModule) {
-                    return CompletableFuture.completedFuture(false);
-                }
-
-  // pending -> starting : first start app
-  // started -> starting : re-start app
-                onStarting();
-
-                initialize();
-                doStart();
-            } catch (Throwable e) {
-                onFailed(getIdentifier() + " start failure", e);
-                throw e;
-            }
-
-            return startFuture;
+@Override
+    // ...
+public Future start() {
+    synchronized (startLock) {
+        if (isStopping() || isStopped() || isFailed()) {
+            throw new IllegalStateException(getIdentifier() + " is stopping or stopped, can not start again");
         }
+
+        try {
+            // maybe call start again after add new module, check if any new module
+            boolean hasPendingModule = hasPendingModule();
+
+            if (isStarting()) {
+                // ...
+                if (hasPendingModule) {
+                    startModules();
+                }
+                // if it is starting, reuse previous startFuture
+                return startFuture;
+            }
+
+                // ...
+            if ((isStarted() || isCompletion()) && !hasPendingModule) {
+                return CompletableFuture.completedFuture(false);
+            }
+
+            // pending -> starting : first start app
+                // ...
+            onStarting();
+
+            initialize();
+
+            doStart();
+        } catch (Throwable e) {
+            onFailed(getIdentifier() + " start failure", e);
+            throw e;
+        }
+
+        return startFuture;
     }
+}
 ```
 
 四个分支：
@@ -215,28 +224,26 @@ public final class DubboBootstrap {
 `doStart()` 与 `startModules()`：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
-    private void doStart() {
-        startModules();
+private void doStart() {
+    startModules();
 
-  // prepare application instance
-  //        prepareApplicationInstance();
+    // prepare application instance
+    //        prepareApplicationInstance();
 
-  // Ignore checking new module after start
-  //        executorRepository.getSharedExecutor().submit(() -> { ... while (isStarting()) { ... } ... });
-    }
+        // ...
+}
 
-    private void startModules() {
-  // ensure init and start internal module first
-        prepareInternalModule();
+private void startModules() {
+    // ensure init and start internal module first
+    prepareInternalModule();
 
-  // filter and start pending modules, ignore new module during starting, throw exception of module start
-        for (ModuleModel moduleModel : applicationModel.getModuleModels()) {
-            if (moduleModel.getDeployer().isPending()) {
-                moduleModel.getDeployer().start();
-            }
+        // ...
+    for (ModuleModel moduleModel : applicationModel.getModuleModels()) {
+        if (moduleModel.getDeployer().isPending()) {
+            moduleModel.getDeployer().start();
         }
     }
+}
 ```
 
 `doStart()` 里 `prepareApplicationInstance()` 与「启动后持续检查新模块」的守护任务**都被注释掉了**——只有 `startModules()` 生效。注释里保留了设计意图，说明这两块曾计划启用但当前未启用。读 3.x 源码时看到成片注释代码要留神：它们是历史遗留，不是待完成的 TODO。
@@ -248,14 +255,14 @@ public final class DubboBootstrap {
 `DefaultModuleDeployer` 是真正做导出/引用动作的地方。`start()` 第一件事是反向依赖应用级 deployer：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultModuleDeployer.java
-    @Override
-    public Future start() throws IllegalStateException {
-  // initialize，maybe deadlock applicationDeployer lock & moduleDeployer lock
-        applicationDeployer.initialize();
+@Override
+    // ...
+public Future start() throws IllegalStateException {
+    // initialize，maybe deadlock applicationDeployer lock & moduleDeployer lock
+    applicationDeployer.initialize();
 
-        return startSync();
-    }
+    return startSync();
+}
 ```
 
 这行注释点出了锁顺序问题：应用级 deployer 启动时会调 `moduleModel.getDeployer().start()`，若模块级反过来先调应用级 `initialize()`，就可能互相持锁。所以顺序必须是**应用级先 initialize，模块级再 start**。
@@ -263,42 +270,49 @@ public final class DubboBootstrap {
 `startSync()` 的主干：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultModuleDeployer.java（节选）
-    private synchronized Future startSync() throws IllegalStateException {
-        if (isStopping() || isStopped() || isFailed()) {
-            throw new IllegalStateException(getIdentifier() + " is stopping or stopped, can not start again");
+private synchronized Future startSync() throws IllegalStateException {
+    if (isStopping() || isStopped() || isFailed()) {
+        throw new IllegalStateException(getIdentifier() + " is stopping or stopped, can not start again");
+    }
+
+    try {
+        if (isStarting() || isStarted() || isCompletion()) {
+            return startFuture;
         }
 
-        try {
-            if (isStarting() || isStarted() || isCompletion()) {
-                return startFuture;
-            }
+        onModuleStarting();
 
-            onModuleStarting();
-            initialize();
+        initialize();
 
-  // export services
-            exportServices();
+            // ...
+        exportServices();
 
-  // prepare application instance
-  // exclude internal module to avoid wait itself
-            if (moduleModel != moduleModel.getApplicationModel().getInternalModule()) {
-                applicationDeployer.prepareInternalModule();
-            }
+        // prepare application instance
+            // ...
+        if (moduleModel != moduleModel.getApplicationModel().getInternalModule()) {
+            applicationDeployer.prepareInternalModule();
+        }
 
-  // refer services
-            referServices();
+            // ...
+        referServices();
 
-  // if no async export/refer services, just set started
-            if (asyncExportingFutures.isEmpty() && asyncReferringFutures.isEmpty()) {
-                onModuleStarted();
-                registerServices();
-                checkReferences();
-                onModuleCompletion();
-                completeStartFuture(true);
-            } else {
-  // 提交到共享线程池，等异步导出/引用完成后收尾
-            }
+            // ...
+        if (asyncExportingFutures.isEmpty() && asyncReferringFutures.isEmpty()) {
+            // ...
+            onModuleStarted();
+                // ...
+            registerServices();
+                // ...
+            checkReferences();
+                // ...
+            onModuleCompletion();
+                // ...
+            completeStartFuture(true);
+        } else {
+            // ...
+                    // wait for export finish
+                        // ...
+                }
 ```
 
 与旧笔记的三处差异：守卫条件多了 `isCompletion()`；注册服务前多一步 `onModuleCompletion()`；异步分支存在（`asyncExportingFutures` / `asyncReferringFutures` 非空时提交到 `frameworkExecutorRepository.getSharedExecutor()`）。
@@ -306,12 +320,11 @@ public final class DubboBootstrap {
 `exportServices()` 遍历的是 `configManager.getServices()`，不是 Spring Bean：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultModuleDeployer.java
-    private void exportServices() {
-        for (ServiceConfigBase sc : configManager.getServices()) {
-            exportServiceInternal(sc);
-        }
+private void exportServices() {
+    for (ServiceConfigBase sc : configManager.getServices()) {
+        exportServiceInternal(sc);
     }
+}
 ```
 
 `exportServiceInternal`里，若配置了异步导出则 `CompletableFuture.runAsync` 到 `executorRepository.getServiceExportExecutor()` 并把 future 收进 `asyncExportingFutures`；否则同步调用 `sc.export()` 或 `sc.export(RegisterTypeEnum.AUTO_REGISTER_BY_DEPLOYER)`。
@@ -342,7 +355,6 @@ So the "stage deployers" are an artifact of 2.x mental models. In 3.3.6 the **ap
 Configuration objects are collected and resolved by `ConfigManager` (`dubbo-common/.../config/context/ConfigManager.java`), which extends `AbstractConfigManager` (same package). Its storage is a two-level concurrent map:
 
 ```java
-// dubbo-common/src/main/java/org/apache/dubbo/config/context/AbstractConfigManager.java
 final ConcurrentHashMap<String, Map<String, AbstractConfig>> configsCache = new ConcurrentHashMap<>();
 ```
 
@@ -365,150 +377,22 @@ The binding itself is `@Parameter` + `refresh()`. Every setter that should be ex
 
 ## Spring Boot Integration
 
-Dubbo 与 Spring Boot 的集成靠 Spring 的事件机制触发，共三个关键类：
+Spring 侧的完整链路——注解扫描、`dubbo.*` 属性绑定、`@DubboReference` 懒代理、Actuator 端点、Boot 3 的 Servlet 端口复用、AOT——单独成册：[SpringBoot.md](/docs/CS/Framework/Dubbo/SpringBoot.md)。
+
+这里只留与启动链直接相关的四条结论：
 
 | 类 | 状态 | 职责 |
 |---|---|---|
-| `DubboConfigApplicationListener` | 存在 | 绑定 `dubbo.*` 配置 |
-| `DubboDeployApplicationListener` | 存在 | 驱动 `deployer.start()` / `moduleModel.destroy()` |
-| `DubboBootstrapApplicationListener` | 存在（已 `@Deprecated`） | 兼容 2.7.x 的 takeover 逻辑 |
-| `ServiceBean` | 存在，**但不监听事件** | 只是 `ServiceConfig` 的 Spring Bean 载体 |
+| `DubboDeployApplicationListener` | 主导路径 | `ContextRefreshedEvent` → `deployer.start()`；`ContextClosedEvent` → `moduleModel.destroy()` |
+| `DubboConfigApplicationListener` | 主导路径 | 收到 `DubboConfigInitEvent` 后加载配置 Bean，再 `deployer.prepare()` |
+| `DubboBootstrapApplicationListener` | `@Deprecated` | 只剩 2.7.x 的 takeover 兼容，按 `takeoverMode == SPRING` 决定是否 `start()` / `stop()` |
+| `ServiceBean` | 不监听事件 | 只是 `ServiceConfig` 的 Bean 载体，导出在 `DefaultModuleDeployer.exportServices()` |
 
-### Startup Sequence
-
-```mermaid
-sequenceDiagram
-    participant App as Spring Boot 应用
-    participant SC as Spring 容器
-    participant DCAL as DubboConfigApplicationListener
-    participant SABPP as ServiceAnnotationPostProcessor
-    participant RABPP as ReferenceAnnotationBeanPostProcessor
-    participant SB as ServiceBean
-    participant DDAL as DubboDeployApplicationListener
-    participant MD as ModuleDeployer
-    participant SCfg as ServiceConfig
-    participant Reg as 注册中心
-
-    Note over App,Reg: 1. 配置绑定（环境准备）
-    App->>SC: SpringApplication.run()
-    SC->>DCAL: ApplicationEnvironmentPreparedEvent
-    DCAL->>DCAL: 预加载并绑定 dubbo.* 配置
-
-    Note over App,Reg: 2. Bean 扫描与注册
-    SC->>SABPP: 实例化后置处理器
-    SABPP->>SABPP: scanServiceBeans() 扫描 @DubboService
-    SABPP->>SC: 为每个服务注册 ServiceBean
-    SC->>RABPP: 实例化后置处理器
-    RABPP->>SC: 扫描 @DubboReference 注入点并注册 ReferenceBean
-
-    Note over App,Reg: 3. 容器刷新触发启动（关键：不遍历 ServiceBean）
-    SC->>DDAL: ContextRefreshedEvent
-    DDAL->>MD: deployer.start()
-    MD->>MD: exportServices() 遍历 configManager.getServices()
-    MD->>SCfg: sc.export()
-    SCfg->>Reg: 注册 URL（接口级 + 应用级）
-
-    Note over App,Reg: 4. 引用服务（懒加载）
-    RABPP->>SCfg: getObject() 创建代理
-    SCfg->>Reg: 订阅地址列表
-```
-
-四步流程对应源码：
-
-1. **配置加载**：`DubboConfigApplicationListener` 监听 `ApplicationEnvironmentPreparedEvent`，把 `dubbo.*` 绑定到配置对象。
-2. **后置处理器注册**：`ServiceAnnotationPostProcessor` 与 `ReferenceAnnotationBeanPostProcessor` 注册进容器；前者扫描 `@DubboService` 生成 `ServiceBean`（`scanServiceBeans()` 在 `ServiceAnnotationPostProcessor.java`），后者处理 `@DubboReference` 注入点。
-3. **暴露服务**：`ContextRefreshedEvent` → `DubboDeployApplicationListener` → `deployer.start()` → `DefaultModuleDeployer.exportServices()` → `sc.export()`。
-4. **引用服务**：`ReferenceAnnotationBeanPostProcessor` 处理注入点，`ReferenceBean.getObject()` 创建代理。
-
-关键在于第 3 步。`DubboDeployApplicationListener` 的实现：
-
-```java
-// dubbo-config/dubbo-config-spring/src/main/java/org/apache/dubbo/config/spring/context/DubboDeployApplicationListener.java
-    private void onContextRefreshedEvent(ContextRefreshedEvent event) {
-        ModuleDeployer deployer = moduleModel.getDeployer();
-        Assert.notNull(deployer, "Module deployer is null");
-        Object singletonMutex = LockUtils.getSingletonMutex(applicationContext);
-  // start module
-        Future future = null;
-        synchronized (singletonMutex) {
-            future = deployer.start();
-        }
-
-  // if the module does not start in background, await finish
-        if (!deployer.isBackground()) {
-            try {
-                future.get();
-            } catch (InterruptedException e) {
-                logger.warn(...);
-            } catch (Exception e) {
-                logger.warn(...);
-            }
-        }
-    }
-```
-
-**它不遍历 `ServiceBean`、不调 `ServiceBean.export()`，只调 `deployer.start()`。** 遍历 `configManager.getServices()` 的逻辑在 `DefaultModuleDeployer.exportServices()`。旧笔记里「`DDAL` 获取所有 `ServiceBean` → 循环 `SB.export()`」的描述与 3.3.6 不符。
-
-`synchronized (singletonMutex)` 是为了与 Spring 的单例初始化锁互斥，避免 Dubbo 启动期间容器还在建单例。`isBackground()` 为 false 时才 `future.get()` 阻塞等待；后台启动模式下直接返回。
-
-`ServiceBean` 只是一层 Spring 适配：
-
-```java
-// dubbo-config/dubbo-config-spring/src/main/java/org/apache/dubbo/config/spring/ServiceBean.java
-public class ServiceBean<T> extends ServiceConfig<T>
-        implements InitializingBean,
-                DisposableBean,
-                ApplicationContextAware,
-                BeanNameAware,
-                ApplicationEventPublisherAware {
-```
-
-五个接口里**没有 `ApplicationListener`**，也没有任何事件订阅能力。旧笔记「`ServiceBean` 监听到事件，调用 `export()`」的链路在 3.3.6 已不存在。
-
-### Compatibility Path
-
-`DubboBootstrapApplicationListener` 是 2.7.x 时代的类，3.3.6 里标了 `@Deprecated`，但仍在：
-
-```java
-// dubbo-config/dubbo-config-spring/src/main/java/org/apache/dubbo/config/spring/context/DubboBootstrapApplicationListener.java
-public class DubboBootstrapApplicationListener implements ApplicationListener, ApplicationContextAware, Ordered {
-```
-
-与旧笔记的三处差异：
-
-| 旧笔记 | 3.3.6 |
-|---|---|
-| `extends OnceApplicationContextEventListener` | `implements ApplicationListener, ApplicationContextAware, Ordered`，**不再继承** `OnceApplicationContextEventListener` |
-| `onContextRefreshedEvent` 只调 `dubboBootstrap.start()` | 有 `takeoverMode == SPRING` 判断，且调 `moduleModel.getDeployer().start()` |
-| `ContextClosedEvent` 时调 `DubboShutdownHook.getDubboShutdownHook().run()` | 调 `moduleModel.getDeployer().stop()`，`getDubboShutdownHook()` 那行已被注释掉 |
-
-```java
-// dubbo-config/dubbo-config-spring/src/main/java/org/apache/dubbo/config/spring/context/DubboBootstrapApplicationListener.java
-    private void onContextRefreshedEvent(ContextRefreshedEvent event) {
-        if (bootstrap.getTakeoverMode() == BootstrapTakeoverMode.SPRING) {
-            moduleModel.getDeployer().start();
-        }
-    }
-
-    private void onContextClosedEvent(ContextClosedEvent event) {
-        if (bootstrap.getTakeoverMode() == BootstrapTakeoverMode.SPRING) {
-  // will call dubboBootstrap.stop() through shutdown callback.
-  // bootstrap.getApplicationModel().getBeanFactory().getBean(DubboShutdownHook.class).run();
-            moduleModel.getDeployer().stop();
-        }
-    }
-```
-
- 那行注释掉的 `getBean(DubboShutdownHook.class).run()` 是旧实现残留——3.3.6 的停机走 `deployer.stop()`。
+`ServiceBean` 的接口列表里没有 `ApplicationListener`，所以「容器刷新 → `ServiceBean` 收到事件 → 调 `export()`」这条 2.7 链路在 3.3.6 不存在。
 
 > [!WARNING]
-> `SpringExtensionFactory` 这个类在 3.3.6 **全仓库不存在**（grep 零匹配）。它承接的职责已改由 `ExtensionInjector` 体系提供，SPI 注册在 `dubbo-common/src/main/resources/META-INF/dubbo/internal/org.apache.dubbo.common.extension.ExtensionInjector`：`adaptive` / `spi` / `scopeBean` 三项。老笔记里「`SpringExtensionFactory.addApplicationContext()` 里调 `DubboShutdownHook.getDubboShutdownHook().unregister()`」的代码整段都不存在——而且 `DubboShutdownHook.getDubboShutdownHook()` 这个静态方法在 3.3.6 也**已不存在**，实例需 `new DubboShutdownHook(applicationModel)`再从 bean factory 取。
+> `SpringExtensionFactory` 在 3.3.6 全仓库不存在（grep 零匹配），它的职责由 `ExtensionInjector` 体系承接：`adaptive` / `spi` / `scopeBean` 三项。`DubboShutdownHook.getDubboShutdownHook()` 这个静态方法同样已不存在，实例需 `new DubboShutdownHook(applicationModel)` 后从 bean factory 取。
 
-### AutoConfiguration and Initializer
-
-Spring Boot's auto-configuration entry is `DubboAutoConfiguration` (`dubbo-spring-boot-project/dubbo-spring-boot-autoconfigure/.../autoconfigure/DubboAutoConfiguration.java`), annotated `@ConditionalOnProperty(prefix = "dubbo", name = "enabled", matchIfMissing = true)`, `@EnableDubboConfig`, and `@AutoConfigureAfter(DubboRelaxedBindingAutoConfiguration.class)`. It only registers `ServiceAnnotationPostProcessor` (the `@DubboService` scanner) — **it never calls `DubboBootstrap.start()`**. The actual start is still event-driven through `DubboDeployApplicationListener` (see [Startup Sequence](#startup-sequence)).
-
-For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (`dubbo-config/dubbo-config-spring/.../spring/context/DubboSpringInitializer.java`). Its `initialize(BeanDefinitionRegistry)` () creates a `DubboSpringInitContext` keyed by the registry and calls `initContext(...)`, binding the Spring `BeanFactory` to the Dubbo `ModuleModel`. This is the legacy entry point that predates the event-listener start path.
 
 ## Provider
 
@@ -519,20 +403,20 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 3.3.6 的 `export` **多了 `RegisterTypeEnum` 参数**（`ServiceConfig.java`）：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java（节选）
-    @Override
-    public void export(RegisterTypeEnum registerType) {
-        if (this.exported) {
-            return;
-        }
+@Override
+    // ...
+public void export(RegisterTypeEnum registerType) {
+    if (this.exported) {
+        return;
+    }
 
-        if (getScopeModel().isLifeCycleManagedExternally()) {
-  // prepare model for reference
-            getScopeModel().getDeployer().prepare();
-        } else {
-  // ensure start module, compatible with old api usage
-            getScopeModel().getDeployer().start();
-        }
+    if (getScopeModel().isLifeCycleManagedExternally()) {
+        // prepare model for reference
+        getScopeModel().getDeployer().prepare();
+    } else {
+        // ensure start module, compatible with old api usage
+        getScopeModel().getDeployer().start();
+    }
 ```
 
 这段是 3.x 生命周期语义的体现：如果模型的生命周期由外部（Spring）管理，只 `prepare()`；否则自己 `start()`，兼容老 API 用法。
@@ -549,47 +433,45 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `doExport` 是 `export` 的下一层：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java
-    protected synchronized void doExport(RegisterTypeEnum registerType) {
-        if (unexported) {
-            throw new IllegalStateException("The service " + interfaceClass.getName() + " has already unexported!");
-        }
-        if (exported) {
-            return;
-        }
-
-        if (StringUtils.isEmpty(path)) {
-            path = interfaceName;
-        }
-        doExportUrls(registerType);
-        exported();
+protected synchronized void doExport(RegisterTypeEnum registerType) {
+    if (unexported) {
+        throw new IllegalStateException("The service " + interfaceClass.getName() + " has already unexported!");
     }
+    if (exported) {
+        return;
+    }
+
+    if (StringUtils.isEmpty(path)) {
+        path = interfaceName;
+    }
+    doExportUrls(registerType);
+    exported();
+}
 ```
 
 **旧笔记里的 `bootstrap.setReady(true)` 在 3.3.6 已不存在**（`dubbo-config-api` 整模块 grep `setReady` 零匹配）。原来的「标记就绪」语义改由末尾的 `exported()` 承担：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java
-    protected void exported() {
-        exported = true;
-        List<URL> exportedURLs = this.getExportedUrls();
-        exportedURLs.forEach(url -> {
-            if (url.getParameter(SERVICE_NAME_MAPPING_KEY, false)) {
-                ServiceNameMapping serviceNameMapping = ServiceNameMapping.getDefaultExtension(getScopeModel());
-                ScheduledExecutorService scheduledExecutor = getScopeModel()
-                        .getBeanFactory()
-                        .getBean(FrameworkExecutorRepository.class)
-                        .getSharedScheduledExecutor();
-                mapServiceName(url, serviceNameMapping, scheduledExecutor);
-            }
-        });
-
-        onExported();
-
-        if (hasRegistrySpecified()) {
-            getScopeModel().getDeployer().getApplicationDeployer().exportMetadataService();
+protected void exported() {
+    exported = true;
+    List<URL> exportedURLs = this.getExportedUrls();
+    exportedURLs.forEach(url -> {
+        if (url.getParameter(SERVICE_NAME_MAPPING_KEY, false)) {
+            ServiceNameMapping serviceNameMapping = ServiceNameMapping.getDefaultExtension(getScopeModel());
+            ScheduledExecutorService scheduledExecutor = getScopeModel()
+                    .getBeanFactory()
+                    .getBean(FrameworkExecutorRepository.class)
+                    .getSharedScheduledExecutor();
+            mapServiceName(url, serviceNameMapping, scheduledExecutor);
         }
+    });
+
+    onExported();
+
+    if (hasRegistrySpecified()) {
+        getScopeModel().getDeployer().getApplicationDeployer().exportMetadataService();
     }
+}
 ```
 
 三件事：置 `exported = true`、触发服务名映射（应用级发现时用）、调 `onExported()` 发 `ServiceConfigExportedEvent`，最后在指定了注册中心时调应用级 deployer 导出元数据服务。
@@ -597,33 +479,34 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 ### doExportUrls
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java（节选）
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void doExportUrls(RegisterTypeEnum registerType) {
-        ModuleServiceRepository repository = getScopeModel().getServiceRepository();
-        ServiceDescriptor serviceDescriptor;
-        final boolean serverService = ref instanceof ServerService;
-        if (serverService) {
-            serviceDescriptor = ((ServerService) ref).getServiceDescriptor();
-  // for stub service, path always interface name or IDL package name
+@SuppressWarnings({"unchecked", "rawtypes"})
+private void doExportUrls(RegisterTypeEnum registerType) {
+    ModuleServiceRepository repository = getScopeModel().getServiceRepository();
+    ServiceDescriptor serviceDescriptor;
+    final boolean serverService = ref instanceof ServerService;
+    if (serverService) {
+        serviceDescriptor = ((ServerService) ref).getServiceDescriptor();
+            // ...
+            // for stub service, path always interface name or IDL package name
             this.path = serviceDescriptor.getInterfaceName();
-            repository.registerService(serviceDescriptor);
-        } else {
-            serviceDescriptor = repository.registerService(getInterfaceClass());
-        }
-        providerModel = new ProviderModel(
-                serviceMetadata.getServiceKey(),
-                ref,
-                serviceDescriptor,
-                getScopeModel(),
-                serviceMetadata,
-                interfaceClassLoader);
+                // ...
+        repository.registerService(serviceDescriptor);
+    } else {
+        serviceDescriptor = repository.registerService(getInterfaceClass());
+    }
+    providerModel = new ProviderModel(
+            serviceMetadata.getServiceKey(),
+            ref,
+            serviceDescriptor,
+            getScopeModel(),
+            serviceMetadata,
+            interfaceClassLoader);
 
-  // Compatible with dependencies on ServiceModel#getServiceConfig(), and will be removed in a future version
-        providerModel.setConfig(this);
+                // ...
+    providerModel.setConfig(this);
 
-        providerModel.setDestroyRunner(getDestroyRunner());
-        repository.registerProvider(providerModel);
+    providerModel.setDestroyRunner(getDestroyRunner());
+    repository.registerProvider(providerModel);
 ```
 
 与旧笔记的差异：
@@ -640,23 +523,22 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 循环部分与旧版基本一致：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java（节选）
-        List<URL> registryURLs = !Boolean.FALSE.equals(isRegister())
-                ? ConfigValidationUtils.loadRegistries(this, true)
-                : Collections.emptyList();
+List<URL> registryURLs = !Boolean.FALSE.equals(isRegister())
+        ? ConfigValidationUtils.loadRegistries(this, true)
+        : Collections.emptyList();
 
-        for (ProtocolConfig protocolConfig : protocols) {
-            String pathKey = URL.buildKey(
-                    getContextPath(protocolConfig).map(p -> p + "/" + path).orElse(path), group, version);
-  // stub service will use generated service name
-            if (!serverService) {
-  // In case user specified path, register service one more time to map it to path.
-                repository.registerService(pathKey, interfaceClass);
-            }
-            doExportUrlsFor1Protocol(protocolConfig, registryURLs, registerType);
-        }
+for (ProtocolConfig protocolConfig : protocols) {
+    String pathKey = URL.buildKey(
+            getContextPath(protocolConfig).map(p -> p + "/" + path).orElse(path), group, version);
+    // stub service will use generated service name
+    if (!serverService) {
+        // In case user specified path, register service one more time to map it to path.
+        repository.registerService(pathKey, interfaceClass);
+    }
+    doExportUrlsFor1Protocol(protocolConfig, registryURLs, registerType);
+}
 
-        providerModel.setServiceUrls(urls);
+providerModel.setServiceUrls(urls);
 ```
 
 两处小差异：`registryURLs` 增加了 `isRegister()` 前置判断；`registerService(pathKey, ...)` 被包在 `if (!serverService)` 里；末尾多了 `providerModel.setServiceUrls(urls)`——**旧笔记没有这一行**，意味着 3.x 会把导出的 URL 回写到 ProviderModel 上，供后续查询与元数据上报使用。
@@ -666,27 +548,26 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 3.3.6 把这个方法大幅瘦身了。原来 170 多行的「手工拼 map」逻辑被抽成三个方法：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java
-    private void doExportUrlsFor1Protocol(
-            ProtocolConfig protocolConfig, List<URL> registryURLs, RegisterTypeEnum registerType) {
-        Map<String, String> map = buildAttributes(protocolConfig);
+private void doExportUrlsFor1Protocol(
+        ProtocolConfig protocolConfig, List<URL> registryURLs, RegisterTypeEnum registerType) {
+    Map<String, String> map = buildAttributes(protocolConfig);
 
-  // remove null key and null value
-        map.keySet().removeIf(key -> StringUtils.isEmpty(key) || StringUtils.isEmpty(map.get(key)));
-  // init serviceMetadata attachments
-        serviceMetadata.getAttachments().putAll(map);
+        // ...
+    map.keySet().removeIf(key -> StringUtils.isEmpty(key) || StringUtils.isEmpty(map.get(key)));
+    // init serviceMetadata attachments
+    serviceMetadata.getAttachments().putAll(map);
 
-        URL url = buildUrl(protocolConfig, map);
+    URL url = buildUrl(protocolConfig, map);
 
-        processServiceExecutor(url);
+    processServiceExecutor(url);
 
-        if (CollectionUtils.isEmpty(registryURLs)) {
-            registerType = RegisterTypeEnum.NEVER_REGISTER;
-        }
-        exportUrl(url, registryURLs, registerType);
-
-        initServiceMethodMetrics(url);
+    if (CollectionUtils.isEmpty(registryURLs)) {
+        registerType = RegisterTypeEnum.NEVER_REGISTER;
     }
+    exportUrl(url, registryURLs, registerType);
+
+    initServiceMethodMetrics(url);
+}
 ```
 
 三个抽出的方法：`buildAttributes(ProtocolConfig)`（原来那堆 `appendParameters` 拼 map 的活）、`buildUrl(ProtocolConfig, Map)`（算 host/port 后 `new URL` 并 `setScopeModel` + `setServiceModel`）、`initServiceMethodMetrics(URL)`（按 methods 逐个发 `MetricsEventBus.publish`）。
@@ -696,34 +577,33 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `exportUrl` 承接 scope 判断与本地/远程分流：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java（节选）
-    private void exportUrl(URL url, List<URL> registryURLs, RegisterTypeEnum registerType) {
-        String scope = url.getParameter(SCOPE_KEY);
-  // don't export when none is configured
-        if (!SCOPE_NONE.equalsIgnoreCase(scope)) {
+private void exportUrl(URL url, List<URL> registryURLs, RegisterTypeEnum registerType) {
+    String scope = url.getParameter(SCOPE_KEY);
+    // don't export when none is configured
+    if (!SCOPE_NONE.equalsIgnoreCase(scope)) {
 
-  // export to local if the config is not remote
-            if (!SCOPE_REMOTE.equalsIgnoreCase(scope)) {
-                exportLocal(url);
+        // ...
+        if (!SCOPE_REMOTE.equalsIgnoreCase(scope)) {
+            exportLocal(url);
+        }
+
+            // ...
+        if (!SCOPE_LOCAL.equalsIgnoreCase(scope)) {
+            // export to extra protocol is used in remote export
+            String extProtocol = url.getParameter(EXT_PROTOCOL, "");
+            List<String> protocols = new ArrayList<>();
+
+            if (StringUtils.isNotBlank(extProtocol)) {
+                // export original url
+                url = URLBuilder.from(url)
+                        .addParameter(IS_PU_SERVER_KEY, Boolean.TRUE.toString())
+                        .build();
             }
 
-  // export to remote if the config is not local
-            if (!SCOPE_LOCAL.equalsIgnoreCase(scope)) {
-  // export to extra protocol is used in remote export
-                String extProtocol = url.getParameter(EXT_PROTOCOL, "");
-                List<String> protocols = new ArrayList<>();
-
-                if (StringUtils.isNotBlank(extProtocol)) {
-  // export original url
-                    url = URLBuilder.from(url)
-                            .addParameter(IS_PU_SERVER_KEY, Boolean.TRUE.toString())
-                            .build();
-                }
-
-                url = exportRemote(url, registryURLs, registerType);
-                if (!isGeneric(generic) && !getScopeModel().isInternal()) {
-                    MetadataUtils.publishServiceDefinition(url, providerModel.getServiceModel(), getApplicationModel());
-                }
+            url = exportRemote(url, registryURLs, registerType);
+            if (!isGeneric(generic) && !getScopeModel().isInternal()) {
+                MetadataUtils.publishServiceDefinition(url, providerModel.getServiceModel(), getApplicationModel());
+            }
 ```
 
 `scope=none` 两边都不导出；`scope=remote` 只导远程；`scope=local` 只导本地；不配则两边都导。新增的 `EXT_PROTOCOL` 支持「一个服务额外导出到其它协议」，主 URL 打 `IS_PU_SERVER_KEY` 标记，额外协议的 URL 打 `IS_EXTRA` 标记。
@@ -733,26 +613,26 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 真正调 `Protocol.export` 的地方：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void doExportUrl(URL url, boolean withMetaData, RegisterTypeEnum registerType) {
-        if (!url.getParameter(REGISTER_KEY, true)) {
-            registerType = RegisterTypeEnum.MANUAL_REGISTER;
-        }
-        if (registerType == RegisterTypeEnum.NEVER_REGISTER
-                || registerType == RegisterTypeEnum.MANUAL_REGISTER
-                || registerType == RegisterTypeEnum.AUTO_REGISTER_BY_DEPLOYER) {
-            url = url.addParameter(REGISTER_KEY, false);
-        }
-
-        Invoker<?> invoker = proxyFactory.getInvoker(ref, (Class) interfaceClass, url);
-        if (withMetaData) {
-            invoker = new DelegateProviderMetaDataInvoker(invoker, this);
-        }
-        Exporter<?> exporter = protocolSPI.export(invoker);
-        ConcurrentHashMapUtils.computeIfAbsent(exporters, registerType, k -> new CopyOnWriteArrayList<>())
-                .add(exporter);
+@SuppressWarnings({"unchecked", "rawtypes"})
+    // ...
+private void doExportUrl(URL url, boolean withMetaData, RegisterTypeEnum registerType) {
+    if (!url.getParameter(REGISTER_KEY, true)) {
+        registerType = RegisterTypeEnum.MANUAL_REGISTER;
     }
+    if (registerType == RegisterTypeEnum.NEVER_REGISTER
+            || registerType == RegisterTypeEnum.MANUAL_REGISTER
+            || registerType == RegisterTypeEnum.AUTO_REGISTER_BY_DEPLOYER) {
+        url = url.addParameter(REGISTER_KEY, false);
+    }
+
+    Invoker<?> invoker = proxyFactory.getInvoker(ref, (Class) interfaceClass, url);
+    if (withMetaData) {
+        invoker = new DelegateProviderMetaDataInvoker(invoker, this);
+    }
+    Exporter<?> exporter = protocolSPI.export(invoker);
+    ConcurrentHashMapUtils.computeIfAbsent(exporters, registerType, k -> new CopyOnWriteArrayList<>())
+            .add(exporter);
+}
 ```
 
 三个 `RegisterTypeEnum` 值（`NEVER_REGISTER` / `MANUAL_REGISTER` / `AUTO_REGISTER_BY_DEPLOYER`）都会把 URL 的 `REGISTER_KEY` 置 false，只有 `AUTO_REGISTER` 保留注册行为。另注意 `exporters` 是 `Map<RegisterTypeEnum, List<Exporter>>`，按注册类型分组，取消注册时要按类型取。
@@ -762,63 +642,62 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `RegistryProtocol` 是「协议 + 注册」的胶水层——它自己不开 Netty Server，只把导出委托给真正的协议（`DubboProtocol` 等），再补上注册中心的部分。
 
 ```java
-// dubbo-registry/dubbo-registry-api/src/main/java/org/apache/dubbo/registry/integration/RegistryProtocol.java
-    @Override
-    public <T> Exporter<T> export(final Invoker<T> originInvoker) throws RpcException {
-        URL registryUrl = getRegistryUrl(originInvoker);
-  // url to export locally
-        URL providerUrl = getProviderUrl(originInvoker);
+@Override
+    // ...
+public <T> Exporter<T> export(final Invoker<T> originInvoker) throws RpcException {
+    URL registryUrl = getRegistryUrl(originInvoker);
+    // url to export locally
+    URL providerUrl = getProviderUrl(originInvoker);
 
-  // Subscribe the override data
-        final URL overrideSubscribeUrl = getSubscribedOverrideUrl(providerUrl);
-        final OverrideListener overrideSubscribeListener = new OverrideListener(overrideSubscribeUrl, originInvoker);
-        ConcurrentHashMap<URL, Set<NotifyListener>> overrideListeners =
-                getProviderConfigurationListener(overrideSubscribeUrl).getOverrideListeners();
-        ConcurrentHashMapUtils.computeIfAbsent(overrideListeners, overrideSubscribeUrl, k -> new ConcurrentHashSet<>())
-                .add(overrideSubscribeListener);
+        // ...
+    final URL overrideSubscribeUrl = getSubscribedOverrideUrl(providerUrl);
+    final OverrideListener overrideSubscribeListener = new OverrideListener(overrideSubscribeUrl, originInvoker);
+    ConcurrentHashMap<URL, Set<NotifyListener>> overrideListeners =
+            getProviderConfigurationListener(overrideSubscribeUrl).getOverrideListeners();
+    ConcurrentHashMapUtils.computeIfAbsent(overrideListeners, overrideSubscribeUrl, k -> new ConcurrentHashSet<>())
+            .add(overrideSubscribeListener);
 
-        providerUrl = overrideUrlWithConfig(providerUrl, overrideSubscribeListener);
-  // export invoker
-        final ExporterChangeableWrapper<T> exporter = doLocalExport(originInvoker, providerUrl);
+    providerUrl = overrideUrlWithConfig(providerUrl, overrideSubscribeListener);
+    // export invoker
+    final ExporterChangeableWrapper<T> exporter = doLocalExport(originInvoker, providerUrl);
 
-  // url to registry
-        final Registry registry = getRegistry(registryUrl);
-        final URL registeredProviderUrl = customizeURL(providerUrl, registryUrl);
+        // ...
+    final Registry registry = getRegistry(registryUrl);
+    final URL registeredProviderUrl = customizeURL(providerUrl, registryUrl);
 
-  // decide if we need to delay publish (provider itself and registry should both need to register)
-        boolean register = providerUrl.getParameter(REGISTER_KEY, true) && registryUrl.getParameter(REGISTER_KEY, true);
-        if (register) {
-            register(registry, registeredProviderUrl);
-        }
+        // ...
+    boolean register = providerUrl.getParameter(REGISTER_KEY, true) && registryUrl.getParameter(REGISTER_KEY, true);
+    if (register) {
+        register(registry, registeredProviderUrl);
+    }
 
-  // register stated url on provider model
-        registerStatedUrl(registryUrl, registeredProviderUrl, register);
+        // ...
+    registerStatedUrl(registryUrl, registeredProviderUrl, register);
 
-        exporter.setRegisterUrl(registeredProviderUrl);
-        exporter.setSubscribeUrl(overrideSubscribeUrl);
-        exporter.setNotifyListener(overrideSubscribeListener);
-        exporter.setRegistered(register);
+    exporter.setRegisterUrl(registeredProviderUrl);
+    exporter.setSubscribeUrl(overrideSubscribeUrl);
+    exporter.setNotifyListener(overrideSubscribeListener);
+    exporter.setRegistered(register);
 ```
 
 后半段是 2.6.x 兼容代码的退场闸门：
 
 ```java
-// dubbo-registry/dubbo-registry-api/src/main/java/org/apache/dubbo/registry/integration/RegistryProtocol.java
-        ApplicationModel applicationModel = getApplicationModel(providerUrl.getScopeModel());
-        if (applicationModel
-                .modelEnvironment()
-                .getConfiguration()
-                .convert(Boolean.class, ENABLE_26X_CONFIGURATION_LISTEN, true)) {
-            if (!registry.isServiceDiscovery()) {
-  // Deprecated! Subscribe to override rules in 2.6.x or before.
-                registry.subscribe(overrideSubscribeUrl, overrideSubscribeListener);
-            }
+    ApplicationModel applicationModel = getApplicationModel(providerUrl.getScopeModel());
+    if (applicationModel
+            .modelEnvironment()
+            .getConfiguration()
+            .convert(Boolean.class, ENABLE_26X_CONFIGURATION_LISTEN, true)) {
+        if (!registry.isServiceDiscovery()) {
+            // Deprecated! Subscribe to override rules in 2.6.x or before.
+            registry.subscribe(overrideSubscribeUrl, overrideSubscribeListener);
         }
-
-        notifyExport(exporter);
-  // Ensure that a new exporter instance is returned every time export
-        return new DestroyableExporter<>(exporter);
     }
+
+    notifyExport(exporter);
+    // Ensure that a new exporter instance is returned every time export
+    return new DestroyableExporter<>(exporter);
+}
 ```
 
 与旧笔记的六处差异：
@@ -839,19 +718,18 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `doLocalExport` 与旧笔记差异不大，但 key 变成了二级：
 
 ```java
-// dubbo-registry/dubbo-registry-api/src/main/java/org/apache/dubbo/registry/integration/RegistryProtocol.java
-    private <T> ExporterChangeableWrapper<T> doLocalExport(final Invoker<T> originInvoker, URL providerUrl) {
-        String providerUrlKey = getProviderUrlKey(originInvoker);
-        String registryUrlKey = getRegistryUrlKey(originInvoker);
-        Invoker<?> invokerDelegate = new InvokerDelegate<>(originInvoker, providerUrl);
+private <T> ExporterChangeableWrapper<T> doLocalExport(final Invoker<T> originInvoker, URL providerUrl) {
+    String providerUrlKey = getProviderUrlKey(originInvoker);
+    String registryUrlKey = getRegistryUrlKey(originInvoker);
+    Invoker<?> invokerDelegate = new InvokerDelegate<>(originInvoker, providerUrl);
 
-        ReferenceCountExporter<?> exporter =
-                exporterFactory.createExporter(providerUrlKey, () -> protocol.export(invokerDelegate));
-        return (ExporterChangeableWrapper<T>) ConcurrentHashMapUtils.computeIfAbsent(
-                ConcurrentHashMapUtils.computeIfAbsent(bounds, providerUrlKey, k -> new ConcurrentHashMap<>()),
-                registryUrlKey,
-                s -> new ExporterChangeableWrapper<>((ReferenceCountExporter<T>) exporter, originInvoker));
-    }
+    ReferenceCountExporter<?> exporter =
+            exporterFactory.createExporter(providerUrlKey, () -> protocol.export(invokerDelegate));
+    return (ExporterChangeableWrapper<T>) ConcurrentHashMapUtils.computeIfAbsent(
+            ConcurrentHashMapUtils.computeIfAbsent(bounds, providerUrlKey, k -> new ConcurrentHashMap<>()),
+            registryUrlKey,
+            s -> new ExporterChangeableWrapper<>((ReferenceCountExporter<T>) exporter, originInvoker));
+}
 ```
 
 旧笔记用的是单 key `getCacheKey(originInvoker)` + `bounds.computeIfAbsent`。3.3.6 改成 `providerUrlKey` → `registryUrlKey` 两级缓存，并引入 `ReferenceCountExporter` 做引用计数（同一服务被多个注册中心导出时，底层 Exporter 只建一次，按计数决定何时真正 unexport）。`bounds` 的类型也从单层 Map 变成了嵌套 Map。
@@ -859,61 +737,61 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 ### DubboProtocol#export
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/src/main/java/org/apache/dubbo/rpc/protocol/dubbo/DubboProtocol.java
-    @Override
-    public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
-        checkDestroyed();
-        URL url = invoker.getUrl();
+public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
+    checkDestroyed();
+    URL url = invoker.getUrl();
 
-  // export service.
-        String key = serviceKey(url);
-        DubboExporter<T> exporter = new DubboExporter<>(invoker, key, exporterMap);
+    // export service.
+    String key = serviceKey(url);
+    DubboExporter<T> exporter = new DubboExporter<>(invoker, key, exporterMap);
 
-  // export a stub service for dispatching event
-        boolean isStubSupportEvent = url.getParameter(STUB_EVENT_KEY, DEFAULT_STUB_EVENT);
-        boolean isCallbackService = url.getParameter(IS_CALLBACK_SERVICE, false);
-        if (isStubSupportEvent && !isCallbackService) {
-            String stubServiceMethods = url.getParameter(STUB_EVENT_METHODS_KEY);
-            if (stubServiceMethods == null || stubServiceMethods.length() == 0) {
-                if (logger.isWarnEnabled()) {
-                    logger.warn(
-                            PROTOCOL_UNSUPPORTED, "", "",
-                            "consumer [" + url.getParameter(INTERFACE_KEY)
-                                    + "], has set stub proxy support event ,but no stub methods founded.");
-                }
+    // export a stub service for dispatching event
+    boolean isStubSupportEvent = url.getParameter(STUB_EVENT_KEY, DEFAULT_STUB_EVENT);
+    boolean isCallbackService = url.getParameter(IS_CALLBACK_SERVICE, false);
+    if (isStubSupportEvent && !isCallbackService) {
+        String stubServiceMethods = url.getParameter(STUB_EVENT_METHODS_KEY);
+        if (stubServiceMethods == null || stubServiceMethods.length() == 0) {
+            if (logger.isWarnEnabled()) {
+                logger.warn(
+                        PROTOCOL_UNSUPPORTED,
+                        "",
+                        "",
+                        "consumer [" + url.getParameter(INTERFACE_KEY)
+                                + "], has set stub proxy support event ,but no stub methods founded.");
             }
         }
-
-        openServer(url);
-        optimizeSerialization(url);
-
-        return exporter;
     }
+
+    openServer(url);
+    optimizeSerialization(url);
+
+    return exporter;
+}
 ```
 
 三处修正：开头新增 `checkDestroyed()`；两个 `Boolean` 包装类型改成原始 `boolean`；原来空着的 `if` 体补了 warn 日志。
 
-另外注意 `exporterMap.addExportMap(key, exporter)` 被**去掉了**——3.3.6 只构造 `DubboExporter`，注册表维护交给 `ExporterChangeableWrapper` 那一层。`openServer(url)` 才是真正开 Netty Server 的入口，后续链路是 `openServer` → `createServer` → `Exchangers.bind()` → `HeaderExchangeServer` → `Transporters.bind()` → `NettyTransporter` → `NettyServer#doOpen` → `ServerBootstrap#bind()`。
+`export` 自己不再显式维护注册表：登记动作被搬进 `DubboExporter` 构造器（`DubboExporter.java` 里 `exporterMap.put(key, this)`），`afterUnExport()` 再用 `exporterMap.remove(key, this)` 对称清理，所以 export 只需要 `new DubboExporter<>(invoker, key, exporterMap)` 一句。`openServer(url)` 才是真正开 Netty Server 的入口，后续链路是 `openServer` → `createServer` → `Exchangers.bind()` → `HeaderExchangeServer` → `Transporters.bind()` → `NettyTransporter` → `NettyServer#doOpen` → `ServerBootstrap#bind()`。
 
 ### exportLocal
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ServiceConfig.java
-    /**
-     * always export injvm
-     */
-    private void exportLocal(URL url) {
-        URL local = URLBuilder.from(url)
-                .setProtocol(LOCAL_PROTOCOL)
-                .setHost(LOCALHOST_VALUE)
-                .setPort(0)
-                .build();
-        local = local.setScopeModel(getScopeModel()).setServiceModel(providerModel);
-        local = local.addParameter(EXPORTER_LISTENER_KEY, LOCAL_PROTOCOL);
-        doExportUrl(local, false, RegisterTypeEnum.AUTO_REGISTER);
-        logger.info("[SERVICE_PUBLISH][METADATA_REGISTER] Export dubbo service " + interfaceClass.getName()
-                + " to local registry url : " + local);
-    }
+/**
+    // ...
+ * always export injvm
+ */
+private void exportLocal(URL url) {
+    URL local = URLBuilder.from(url)
+            .setProtocol(LOCAL_PROTOCOL)
+            .setHost(LOCALHOST_VALUE)
+            .setPort(0)
+            .build();
+    local = local.setScopeModel(getScopeModel()).setServiceModel(providerModel);
+    local = local.addParameter(EXPORTER_LISTENER_KEY, LOCAL_PROTOCOL);
+    doExportUrl(local, false, RegisterTypeEnum.AUTO_REGISTER);
+    logger.info("[SERVICE_PUBLISH][METADATA_REGISTER] Export dubbo service " + interfaceClass.getName()
+            + " to local registry url : " + local);
+}
 ```
 
 与旧笔记的差异：不再直接 `PROTOCOL.export(PROXY_FACTORY.getInvoker(...))`，而是**统一走 `doExportUrl(local, false, RegisterTypeEnum.AUTO_REGISTER)`**；新增 `setScopeModel(...).setServiceModel(providerModel)` 挂上模型上下文，以及 `addParameter(EXPORTER_LISTENER_KEY, LOCAL_PROTOCOL)` 标记来源。第二个参数 `withMetaData=false` 表示不包 `DelegateProviderMetaDataInvoker`。
@@ -921,11 +799,11 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 对应地，`InjvmProtocol#export` 也被简化成一行：
 
 ```java
-// dubbo-rpc/dubbo-rpc-injvm/src/main/java/org/apache/dubbo/rpc/protocol/injvm/InjvmProtocol.java
-    @Override
-    public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
-        return new InjvmExporter<>(invoker, invoker.getUrl().getServiceKey(), exporterMap);
-    }
+@Override
+    // ...
+public <T> Exporter<T> export(Invoker<T> invoker) throws RpcException {
+    return new InjvmExporter<>(invoker, invoker.getUrl().getServiceKey(), exporterMap);
+}
 ```
 
 **`exporterMap.addExportMap(serviceKey, tInjvmExporter)` 不再需要手动调用**——`InjvmExporter` 构造器内部已经处理了注册。旧笔记里那两行手动注册是多余的。
@@ -937,42 +815,41 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `ReferenceConfig#createProxy` 在 3.3.6 已重构为「四步分工」，旧笔记那段把四种场景塞在一个方法里的写法是 3.0.x 形态：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ReferenceConfig.java
-    @SuppressWarnings({"unchecked"})
-    private T createProxy(Map<String, String> referenceParameters) {
-        urls.clear();
+@SuppressWarnings({"unchecked"})
+private T createProxy(Map<String, String> referenceParameters) {
+    urls.clear();
 
-        meshModeHandleUrl(referenceParameters);
+    meshModeHandleUrl(referenceParameters);
 
-        if (StringUtils.isNotEmpty(url)) {
-  // user specified URL, could be peer-to-peer address, or register center's address.
-            parseUrl(referenceParameters);
-        } else {
-  // if protocols not in jvm checkRegistry
-            aggregateUrlFromRegistry(referenceParameters);
-        }
-        createInvoker();
-
-        if (logger.isInfoEnabled()) {
-            logger.info("Referred dubbo service: [" + referenceParameters.get(INTERFACE_KEY) + "]."
-                    + (ProtocolUtils.isGeneric(referenceParameters.get(GENERIC_KEY))
-                            ? " it's GenericService reference"
-                            : " it's not GenericService reference"));
-        }
-
-        URL consumerUrl = new ServiceConfigURL(
-                CONSUMER_PROTOCOL,
-                referenceParameters.get(REGISTER_IP_KEY),
-                0,
-                referenceParameters.get(INTERFACE_KEY),
-                referenceParameters);
-        consumerUrl = consumerUrl.setScopeModel(getScopeModel());
-        consumerUrl = consumerUrl.setServiceModel(consumerModel);
-        MetadataUtils.publishServiceDefinition(consumerUrl, consumerModel.getServiceModel(), getApplicationModel());
-
-  // create service proxy
-        return (T) proxyFactory.getProxy(invoker, ProtocolUtils.isGeneric(generic));
+    if (StringUtils.isNotEmpty(url)) {
+        // user specified URL, could be peer-to-peer address, or register center's address.
+        parseUrl(referenceParameters);
+    } else {
+        // if protocols not in jvm checkRegistry
+        aggregateUrlFromRegistry(referenceParameters);
     }
+    createInvoker();
+
+    if (logger.isInfoEnabled()) {
+        logger.info("Referred dubbo service: [" + referenceParameters.get(INTERFACE_KEY) + "]."
+                + (ProtocolUtils.isGeneric(referenceParameters.get(GENERIC_KEY))
+                        ? " it's GenericService reference"
+                        : " it's not GenericService reference"));
+    }
+
+    URL consumerUrl = new ServiceConfigURL(
+            CONSUMER_PROTOCOL,
+            referenceParameters.get(REGISTER_IP_KEY),
+            0,
+            referenceParameters.get(INTERFACE_KEY),
+            referenceParameters);
+    consumerUrl = consumerUrl.setScopeModel(getScopeModel());
+    consumerUrl = consumerUrl.setServiceModel(consumerModel);
+    MetadataUtils.publishServiceDefinition(consumerUrl, consumerModel.getServiceModel(), getApplicationModel());
+
+        // ...
+    return (T) proxyFactory.getProxy(invoker, ProtocolUtils.isGeneric(generic));
+}
 ```
 
 与旧笔记的差异：
@@ -990,46 +867,50 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `shouldJvmRefer`仍然存在，但被挪进了配置校验链与 `InjvmProtocol.isInjvmRefer` 的判断里，不再是 `createProxy` 的外层分支。
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/ReferenceConfig.java（节选）
-    private void createInvoker() {
-        if (urls.size() == 1) {
-            URL curUrl = urls.get(0);
-            invoker = protocolSPI.refer(interfaceClass, curUrl);
-  // registry url, mesh-enable and unloadClusterRelated is true, not need Cluster.
-            if (!UrlUtils.isRegistry(curUrl) && !curUrl.getParameter(UNLOAD_CLUSTER_RELATED, false)) {
-                List<Invoker<?>> invokers = new ArrayList<>();
-                invokers.add(invoker);
-                invoker = Cluster.getCluster(getScopeModel(), Cluster.DEFAULT)
-                        .join(new StaticDirectory(curUrl, invokers), true);
-            }
-        } else {
+private void createInvoker() {
+    if (urls.size() == 1) {
+        URL curUrl = urls.get(0);
+        invoker = protocolSPI.refer(interfaceClass, curUrl);
+        // registry url, mesh-enable and unloadClusterRelated is true, not need Cluster.
+        if (!UrlUtils.isRegistry(curUrl) && !curUrl.getParameter(UNLOAD_CLUSTER_RELATED, false)) {
             List<Invoker<?>> invokers = new ArrayList<>();
-            URL registryUrl = null;
-            for (URL url : urls) {
-  // For multi-registry scenarios, it is not checked whether each referInvoker is available.
-                invokers.add(protocolSPI.refer(interfaceClass, url));
+            invokers.add(invoker);
+            invoker = Cluster.getCluster(getScopeModel(), Cluster.DEFAULT)
+                    .join(new StaticDirectory(curUrl, invokers), true);
+        }
+    } else {
+        List<Invoker<?>> invokers = new ArrayList<>();
+        URL registryUrl = null;
+        for (URL url : urls) {
+            // For multi-registry scenarios, it is not checked whether each referInvoker is available.
+                // ...
+            invokers.add(protocolSPI.refer(interfaceClass, url));
 
-                if (UrlUtils.isRegistry(url)) {
-                    registryUrl = url; // use last registry url
-                }
-            }
-
-            if (registryUrl != null) {
-  // for multi-subscription scenario, use 'zone-aware' policy by default
-                String cluster = registryUrl.getParameter(CLUSTER_KEY, ZoneAwareCluster.NAME);
-                invoker = Cluster.getCluster(registryUrl.getScopeModel(), cluster, false)
-                        .join(new StaticDirectory(registryUrl, invokers), false);
-            } else {
-                if (CollectionUtils.isEmpty(invokers)) {
-                    throw new IllegalArgumentException("invokers == null");
-                }
-                URL curUrl = invokers.get(0).getUrl();
-                String cluster = curUrl.getParameter(CLUSTER_KEY, Cluster.DEFAULT);
-                invoker =
-                        Cluster.getCluster(getScopeModel(), cluster).join(new StaticDirectory(curUrl, invokers), true);
+            if (UrlUtils.isRegistry(url)) {
+                // ...
+                registryUrl = url;
             }
         }
+
+        if (registryUrl != null) {
+            // registry url is available
+                // ...
+            String cluster = registryUrl.getParameter(CLUSTER_KEY, ZoneAwareCluster.NAME);
+                // ...
+            invoker = Cluster.getCluster(registryUrl.getScopeModel(), cluster, false)
+                    .join(new StaticDirectory(registryUrl, invokers), false);
+        } else {
+            // ...
+            if (CollectionUtils.isEmpty(invokers)) {
+                throw new IllegalArgumentException("invokers == null");
+            }
+            URL curUrl = invokers.get(0).getUrl();
+            String cluster = curUrl.getParameter(CLUSTER_KEY, Cluster.DEFAULT);
+            invoker =
+                    Cluster.getCluster(getScopeModel(), cluster).join(new StaticDirectory(curUrl, invokers), true);
+        }
     }
+}
 ```
 
 三个分支的 `join` 第二个参数分别是 `true` / `false` / `true`，`getCluster` 的 ScopeModel 首参来源也不同（`getScopeModel()` vs `registryUrl.getScopeModel()`）。单 URL 场景加了 `UNLOAD_CLUSTER_RELATED` 判断——mesh 场景下不需要 Cluster 包装。多注册中心场景保留 `zone-aware` 默认策略。
@@ -1042,25 +923,24 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `RegistryProtocol#refer` 分派到 `doRefer`：
 
 ```java
-// dubbo-registry/dubbo-registry-api/src/main/java/org/apache/dubbo/registry/integration/RegistryProtocol.java
-    protected <T> Invoker<T> doRefer(
-            Cluster cluster, Registry registry, Class<T> type, URL url, Map<String, String> parameters) {
-        Map<String, Object> consumerAttribute = new HashMap<>(url.getAttributes());
-        consumerAttribute.remove(REFER_KEY);
-        String p = isEmpty(parameters.get(PROTOCOL_KEY)) ? CONSUMER : parameters.get(PROTOCOL_KEY);
-        URL consumerUrl = new ServiceConfigURL(
-                p,
-                null,
-                null,
-                parameters.get(REGISTER_IP_KEY),
-                0,
-                getPath(parameters, type),
-                parameters,
-                consumerAttribute);
-        url = url.putAttribute(CONSUMER_URL_KEY, consumerUrl);
-        ClusterInvoker<T> migrationInvoker = getMigrationInvoker(this, cluster, registry, type, url, consumerUrl);
-        return interceptInvoker(migrationInvoker, url, consumerUrl);
-    }
+protected <T> Invoker<T> doRefer(
+        Cluster cluster, Registry registry, Class<T> type, URL url, Map<String, String> parameters) {
+    Map<String, Object> consumerAttribute = new HashMap<>(url.getAttributes());
+    consumerAttribute.remove(REFER_KEY);
+    String p = isEmpty(parameters.get(PROTOCOL_KEY)) ? CONSUMER : parameters.get(PROTOCOL_KEY);
+    URL consumerUrl = new ServiceConfigURL(
+            p,
+            null,
+            null,
+            parameters.get(REGISTER_IP_KEY),
+            0,
+            getPath(parameters, type),
+            parameters,
+            consumerAttribute);
+    url = url.putAttribute(CONSUMER_URL_KEY, consumerUrl);
+    ClusterInvoker<T> migrationInvoker = getMigrationInvoker(this, cluster, registry, type, url, consumerUrl);
+    return interceptInvoker(migrationInvoker, url, consumerUrl);
+}
 ```
 
 与旧笔记相比：URL 类型从 `new URL(...)` 换成 `new ServiceConfigURL(...)`；新增 `consumerAttribute`（把 URL attributes 拷出来并移除 `REFER_KEY`）；`getPath` 对泛化调用走 `parameters.get(INTERFACE_KEY)` 而非 `type.getName()`。返回类型是 `ClusterInvoker<T>` 而非 `Invoker<T>`，因为要经 `interceptInvoker` 交给 `RegistryProtocolListener` 处理（迁移监听器就在这里挂上）。
@@ -1068,14 +948,14 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 协议侧的 refer 链路（3.3.6 与旧笔记差异明显）：
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/protocol/AbstractProtocol.java
-    @Override
-    public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
-        return protocolBindingRefer(type, url);
-    }
+@Override
+    // ...
+public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
+    return protocolBindingRefer(type, url);
+}
 
-    @Deprecated
-    protected abstract <T> Invoker<T> protocolBindingRefer(Class<T> type, URL url) throws RpcException;
+@Deprecated
+protected abstract <T> Invoker<T> protocolBindingRefer(Class<T> type, URL url) throws RpcException;
 ```
 
 **旧笔记的 `new AsyncToSyncInvoker<>(protocolBindingRefer(type, url))` 在 3.3.6 里不成立**——`AsyncToSyncInvoker` 这个类在整棵源码树中已不存在（`find` 零结果），同步阻塞的职责上移到 `AbstractInvoker#waitForResultIfSync`（`AbstractInvoker.java`），在 `InvokeMode.SYNC` 时调 `asyncResult.get(timeout, TimeUnit.MILLISECONDS)`。
@@ -1083,24 +963,24 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `DubboProtocol` 侧：
 
 ```java
-// dubbo-rpc/dubbo-rpc-dubbo/src/main/java/org/apache/dubbo/rpc/protocol/dubbo/DubboProtocol.java
-    @Override
-    public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
-        checkDestroyed();
-        return protocolBindingRefer(type, url);
-    }
+        @Override
+            // ...
+public <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException {
+    checkDestroyed();
+    return protocolBindingRefer(type, url);
+}
 
-    @Override
-    public <T> Invoker<T> protocolBindingRefer(Class<T> serviceType, URL url) throws RpcException {
-        checkDestroyed();
-        optimizeSerialization(url);
+@Override
+public <T> Invoker<T> protocolBindingRefer(Class<T> serviceType, URL url) throws RpcException {
+    checkDestroyed();
+    optimizeSerialization(url);
 
-  // create rpc invoker.
-        DubboInvoker<T> invoker = new DubboInvoker<>(serviceType, url, getClients(url), invokers);
-        invokers.add(invoker);
+        // ...
+    DubboInvoker<T> invoker = new DubboInvoker<>(serviceType, url, getClients(url), invokers);
+    invokers.add(invoker);
 
-        return invoker;
-    }
+    return invoker;
+}
 ```
 
 `getClients` 的返回类型从 `ExchangeClient[]` 变成了 `ClientsProvider`，共享连接时返回 `getSharedClient(url, connections)`，独占连接时返回 `new ExclusiveClientsProvider(clients)`。这是一个延迟建连的抽象——不必在 `refer` 阶段就把所有 `ExchangeClient` 建出来。`initClient`里也多了两步：把 `InstanceAddressURL` 替换成 `ServiceConfigURL`（因为前者会把参数写进 ServiceInstance 导致多服务共享参数），以及用 `UrlUtils.getHeartbeat(url)` 取心跳间隔。
@@ -1110,16 +990,15 @@ For non-Boot / XML Spring, the programmatic bridge is `DubboSpringInitializer` (
 `ProxyFactory` 负责两个方向的转换：服务引用 `getInvoker`（本地对象 → Invoker）与服务暴露 `getProxy`（Invoker → 本地代理对象）。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/ProxyFactory.java（节选）
 @SPI(value = "javassist", scope = FRAMEWORK)
 public interface ProxyFactory {
-
+// ...
     @Adaptive({PROXY_KEY})
     <T> T getProxy(Invoker<T> invoker) throws RpcException;
-
+    // ...
     @Adaptive({PROXY_KEY})
     <T> T getProxy(Invoker<T> invoker, boolean generic) throws RpcException;
-
+    // ...
     @Adaptive({PROXY_KEY})
     <T> Invoker<T> getInvoker(T proxy, Class<T> type, URL url) throws RpcException;
 }
@@ -1143,25 +1022,40 @@ nativestub=org.apache.dubbo.rpc.stub.StubProxyFactory
 类名未变但实现方式变了：`JavassistProxyFactory` 现在是「javassist 主路径 + JDK 兜底」的混合策略。
 
 ```java
-// dubbo-rpc/dubbo-rpc-api/src/main/java/org/apache/dubbo/rpc/proxy/javassist/JavassistProxyFactory.java（节选）
-    private final JdkProxyFactory jdkProxyFactory = new JdkProxyFactory();
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public <T> T getProxy(Invoker<T> invoker, Class<?>[] interfaces) {
+public <T> T getProxy(Invoker<T> invoker, Class<?>[] interfaces) {
+    try {
+        return (T) Proxy.getProxy(interfaces).newInstance(new InvokerInvocationHandler(invoker));
+    } catch (Throwable fromJavassist) {
+        // try fall back to JDK proxy factory
         try {
-            return (T) Proxy.getProxy(interfaces).newInstance(new InvokerInvocationHandler(invoker));
-        } catch (Throwable fromJavassist) {
-  // try fall back to JDK proxy factory
-            try {
-                T proxy = jdkProxyFactory.getProxy(invoker, interfaces);
-                logger.error(
-                        PROXY_FAILED, "", "",
-                        "Failed to generate proxy by Javassist failed. Fallback to use JDK proxy success. "
-                                + "Interfaces: " + Arrays.toString(interfaces),
-                        fromJavassist);
-                return proxy;
-            } catch (Throwable fromJdk) {
+            T proxy = jdkProxyFactory.getProxy(invoker, interfaces);
+            logger.error(
+                    PROXY_FAILED,
+                    "",
+                    "",
+                    "Failed to generate proxy by Javassist failed. Fallback to use JDK proxy success. "
+                            + "Interfaces: " + Arrays.toString(interfaces),
+                    fromJavassist);
+            return proxy;
+        } catch (Throwable fromJdk) {
+            logger.error(
+                    PROXY_FAILED,
+                    "",
+                    "",
+                    "Failed to generate proxy by Javassist failed. Fallback to use JDK proxy is also failed. "
+                            + "Interfaces: " + Arrays.toString(interfaces) + " Javassist Error.",
+                    fromJavassist);
+            logger.error(
+                    PROXY_FAILED,
+                    "",
+                    "",
+                    "Failed to generate proxy by Javassist failed. Fallback to use JDK proxy is also failed. "
+                            + "Interfaces: " + Arrays.toString(interfaces) + " JDK Error.",
+                    fromJdk);
+            throw fromJavassist;
+        }
+    }
+}
 ```
 
 主路径仍用 `org.apache.dubbo.common.bytecode.Proxy`（Javassist 字节码生成），但捕获所有异常后回落到 `JdkProxyFactory`。`getInvoker` 同理。这解决了 Javassist 在 JDK 新版本上生成字节码失败导致服务无法启动的问题。
@@ -1181,17 +1075,16 @@ nativestub=org.apache.dubbo.rpc.stub.StubProxyFactory
 第 4 步的报文发送与接收两侧都能在源码里定位。发送侧：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/DubboShutdownHook.java
-    private void doDestroy() {
-        int timeout = ConfigurationUtils.getServerShutdownTimeout(applicationModel);
-        ConfigurationUtils.setExpectedShutdownTime(System.currentTimeMillis() + timeout);
+private void doDestroy() {
+    int timeout = ConfigurationUtils.getServerShutdownTimeout(applicationModel);
+    ConfigurationUtils.setExpectedShutdownTime(System.currentTimeMillis() + timeout);
 
-  // send readonly for shutdown hook
-        List<GracefulShutdown> gracefulShutdowns =
-                GracefulShutdown.getGracefulShutdowns(applicationModel.getFrameworkModel());
-        for (GracefulShutdown gracefulShutdown : gracefulShutdowns) {
-            gracefulShutdown.readonly();
-        }
+        // ...
+    List<GracefulShutdown> gracefulShutdowns =
+            GracefulShutdown.getGracefulShutdowns(applicationModel.getFrameworkModel());
+    for (GracefulShutdown gracefulShutdown : gracefulShutdowns) {
+        gracefulShutdown.readonly();
+    }
 ```
 
 接收侧在 `HeaderExchangeHandler.handlerEvent`（`HeaderExchangeHandler.java`）：收到 `READONLY_EVENT` 就给 channel 打 `CHANNEL_ATTRIBUTE_READONLY_KEY = TRUE` 标记；`DubboInvoker.isAvailable()` 检查这个标记（`DubboInvoker.java`），有标记则视为不可用。
@@ -1204,9 +1097,8 @@ nativestub=org.apache.dubbo.rpc.stub.StubProxyFactory
 ### Shutdown Hook
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/DubboShutdownHook.java（节选）
 public class DubboShutdownHook extends Thread {
-  // ...
+// ...
     private final AtomicBoolean destroyed = new AtomicBoolean(false);
 
     /**
@@ -1220,15 +1112,17 @@ public class DubboShutdownHook extends Thread {
         Assert.notNull(this.applicationModel, "ApplicationModel is null");
         ignoreListenShutdownHook = Boolean.parseBoolean(
                 ConfigurationUtils.getProperty(applicationModel, CommonConstants.IGNORE_LISTEN_SHUTDOWN_HOOK));
-  // ...
-    }
-
+                // ...
+        }
+        // ...
     @Override
     public void run() {
+
         if (!ignoreListenShutdownHook && destroyed.compareAndSet(false, true)) {
             if (logger.isInfoEnabled()) {
                 logger.info("Run shutdown hook now.");
             }
+
             doDestroy();
         }
     }
@@ -1255,24 +1149,27 @@ public class DubboShutdownHook extends Thread {
 `DefaultApplicationDeployer#stop()` 只有一行：`applicationModel.destroy()`。真正做事的是 `preDestroy()`：
 
 ```java
-// dubbo-config/dubbo-config-api/src/main/java/org/apache/dubbo/config/deploy/DefaultApplicationDeployer.java
-    @Override
-    public void preDestroy() {
-        synchronized (destroyLock) {
-            if (isStopping() || isStopped()) {
-                return;
-            }
-            onStopping();
+@Override
+    // ...
+public void preDestroy() {
+    synchronized (destroyLock) {
+        if (isStopping() || isStopped()) {
+            return;
+        }
+        onStopping();
 
-            offline();
-            unregisterServiceInstance();
-            unexportMetricsService();
-            unRegisterShutdownHook();
-            if (asyncMetadataFuture != null) {
-                asyncMetadataFuture.cancel(true);
-            }
+        offline();
+
+        unregisterServiceInstance();
+
+        unexportMetricsService();
+
+        unRegisterShutdownHook();
+        if (asyncMetadataFuture != null) {
+            asyncMetadataFuture.cancel(true);
         }
     }
+}
 ```
 
 `offline()` 遍历各模块的 `ModuleServiceRepository`，把每个 `ProviderModel` 的 `RegisterStatedURL` 逐个反注册（对应停机链路第 2 步「取消服务注册元信息」），并把 `statedUrl.setRegistered(false)`。
@@ -1354,3 +1251,4 @@ The payoff is testability and embeddability: you can boot Dubbo inside a unit te
 - [DubboAutoConfiguration.java](https://github.com/apache/dubbo/blob/dubbo-3.3.6/dubbo-spring-boot-project/dubbo-spring-boot-autoconfigure/src/main/java/org/apache/dubbo/spring/boot/autoconfigure/DubboAutoConfiguration.java)
 - [DubboSpringInitializer.java](https://github.com/apache/dubbo/blob/dubbo-3.3.6/dubbo-config/dubbo-config-spring/src/main/java/org/apache/dubbo/config/spring/context/DubboSpringInitializer.java)
 - [ApplicationInitListener.java](https://github.com/apache/dubbo/blob/dubbo-3.3.6/dubbo-common/src/main/java/org/apache/dubbo/rpc/model/ApplicationInitListener.java)
+

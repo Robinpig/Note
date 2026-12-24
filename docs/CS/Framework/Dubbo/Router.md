@@ -8,6 +8,20 @@
 
 本文版本基线：Apache Dubbo **3.3.6**，所有结论均逐文件核对自源码 tag `dubbo-3.3.6`。路由在集群容错链条中的位置与 Router/RouterChain 接口基座见 [cluster](/docs/CS/Framework/Dubbo/cluster.md)，本文聚焦**路由规则本身**：规则怎么配、怎么解析、怎么生效。
 
+路由的产物是位图而不是新列表，这一点决定了实例规模大时的开销，也决定了它和负载均衡的分工。
+
+<div style="text-align: center;">
+
+![从目录快照到 BitList](./img/dubbo-router-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 路由管线：目录快照 → StateRouter 链 → BitList → 负载均衡，规则来源与降级行为在右侧。</p>
+
+- `StateRouterFactory` 的 SPI 有 8 个名字，`condition` 一族按 service / app / provider-app 分三个变体。
+- `force=true` 时无可用实例直接失败，`force=false` 退回全部实例——这是标签路由最容易踩的开关。
+- 链上每级只做按位与，避免为每次调用复制 Invoker 列表。
+
 ## Position of Routing in the Call Chain
 
 一次 Cluster 调用中，Invokers 的流转顺序是：
@@ -68,7 +82,12 @@ SingleRouterChain 持有 StateRouter 数组，下一次 simpleRoute 即按新规
 
 ### Routing Snapshot: The Governance Value of buildSnapshot
 
-StateRouter 的 `buildSnapshot()`（`StateRouter.java`）返回 `RouterSnapshotNode` 树，记录每个 StateRouter 过滤后各自保留了哪些实例。Dubbo Admin 的「路由分析」功能就是靠它在灰度排查时回答「为什么这个 Consumer 只调到了这几台机器」——`simpleRoute` 中 `needToPrintMessage` 与 `routeSnapshotNodeHolder` 参数（见上文 `SingleRouterChain.java` 代码）即为快照收集服务。
+这里有两个容易混淆的同名能力，要分开看：
+
+- `StateRouter#buildSnapshot()` 在 `AbstractStateRouter.java` 里是 **`public final String`**，实现只有一行 `return doBuildSnapshot() + "            v \n" + nextRouter.buildSnapshot();`——它沿责任链递归拼接**纯文本**，供 QoS 的 `routerSnapshot` 命令回给运维看；默认实现 `doBuildSnapshot()` 返回 `"Xxx not support\n"`，所以只有重写了的 Router 才有内容。
+- 真正记录「每个 StateRouter 各自保留了哪些实例」的节点树是 `SingleRouterChain#buildRouterSnapshot(...)` 用 `RouterSnapshotNode` 拼出来的，触发条件是 `RpcContext.getServiceContext().isNeedPrintRouterSnapshot()`；`simpleRoute` 里 `headStateRouter.route(..., false, null)` 传 `false` 表示**不收集**，只有走到 `routeAndPrint` 时才把 `needToPrintMessage=true` 和 `Holder` 一起传进去。
+
+Dubbo Admin 的「路由分析」就是靠后者回答灰度排查时的「为什么这个 Consumer 只调到了这几台机器」。
 
 ## StateRouter Interface and legacy Router
 
@@ -77,26 +96,38 @@ StateRouter 的 `buildSnapshot()`（`StateRouter.java`）返回 `RouterSnapshotN
 一个常见误传是「StateRouter 是 3.3 新引入的」。事实是：`StateRouter` 标注 **`@since 3.0`**，3.0 起就是路由体系的核心抽象。
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/state/StateRouter.java
-@SPI
 public interface StateRouter<T> {
 
-    default void notify(BitList<Invoker<T>> invokers) {
-  // default is nop
-    }
+// ...
+    URL getUrl();
 
-    BitList<Invoker<T>> route(BitList<Invoker<T>> invokers, URL url, Invocation invocation,
-                              boolean needToPrintMessage, Holder<RouterSnapshotNode<T>> nodeHolder);
+// ...
+    BitList<Invoker<T>> route(
+            BitList<Invoker<T>> invokers,
+            URL url,
+            Invocation invocation,
+            boolean needToPrintMessage,
+            Holder<RouterSnapshotNode<T>> nodeHolder)
+            throws RpcException;
 
-    default List<RouterSnapshotNode<T>> buildSnapshot() {
-        return null;
-    }
-
-    void setNextRouter(StateRouter<T> nextRouter);
-
+// ...
     boolean isRuntime();
 
+// ...
     boolean isForce();
+
+// ...
+    void notify(BitList<Invoker<T>> invokers);
+
+// ...
+    String buildSnapshot();
+
+    default void stop() {
+        // do nothing by default
+    }
+
+// ...
+    void setNextRouter(StateRouter<T> nextRouter);
 }
 ```
 
@@ -104,32 +135,30 @@ public interface StateRouter<T> {
 
 - 入参是 `BitList<Invoker<T>>`——3.x 为路由过滤专门设计的位图列表，过滤操作只翻转 bit，不做列表拷贝，这是 StateRouter 体系性能优化的基石。
 - **返回值是 `BitList<Invoker<T>>`，而不是 `RouterResult`**。`RouterResult` 是 legacy `Router` 接口四参 `route()` 的返回类型（`Router.java`），别把两者的返回语义搞混。
-- `notify(BitList)`接收规则/实例变更；`buildSnapshot()`导出路由快照用于治理控制台展示；`setNextRouter(...)`把多个 StateRouter 串成责任链。
+- `notify(BitList)`接收规则/实例变更；`buildSnapshot()` 返回**字符串**（供 QoS 展示的链路文本，不是节点树）；`setNextRouter(...)`把多个 StateRouter 串成责任链。
 - `isRuntime()`、`isForce()` 暴露规则的 runtime / force 语义。
 - **没有 `getPriority()` 方法**；同样**不存在 `StateRouterChain` 这个类**，链的载体仍是 `RouterChain` / `SingleRouterChain`；也不存在 `isPool` / `getPool` 之类的方法（全仓库无匹配）。
 
 ### StateRouter Chain and Coexistence with legacy Router
 
-运行时两条链串行执行，`SingleRouterChain.simpleRoute` 先跑 StateRouter 链，再跑 legacy Router：
+运行时两条链串行执行，入口是 `SingleRouterChain.route`：它先校验「传进来的地址集合是不是我缓存的那一份」（不一致直接抛 `IllegalStateException`，防止路由用过期地址），然后按 `isNeedPrintRouterSnapshot()` 分成 `routeAndPrint`（要出快照）与 `simpleRoute`（常规快路径）两支——所以快照是**旁路**，常态路径不做任何收集。`simpleRoute` 里再先跑 StateRouter 链、后跑 legacy Router：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/state/SingleRouterChain.java
-private BitList<Invoker<T>> simpleRoute(BitList<Invoker<T>> invokers, URL url, Invocation invocation) {
-  // (1) StateRouters first
-    if (stateRouters != null && stateRouters.length > 0) {
-        BitList<Invoker<T>> tmpInvokers = invokers;
-        for (StateRouter<T> stateRouter : stateRouters) {
-            tmpInvokers = stateRouter.route(tmpInvokers, url, invocation, needToPrintMessage, routeSnapshotNodeHolder);
-        }
-        invokers = tmpInvokers;
+public List<Invoker<T>> route(URL url, BitList<Invoker<T>> availableInvokers, Invocation invocation) {
+    if (invokers.getOriginList() != availableInvokers.getOriginList()) {
+        logger.error(
+                INTERNAL_ERROR,
+                "",
+                "Router's invoker size: " + invokers.getOriginList().size() + " Invocation's invoker size: "
+                        + availableInvokers.getOriginList().size(),
+                "Reject to route, because the invokers has changed.");
+        throw new IllegalStateException("reject to route, because the invokers has changed.");
     }
-  // (2) then legacy routers (Router.java 的四参 route，返回 RouterResult)
-    for (Router router : builtinRouters) {
-        RouterResult<Invoker<T>> routeResult = router.route(invokers, url, invocation);
-        invokers = routeResult == null ? invokers : routeResult.getInvokers().clone();
-        if (CollectionUtils.isEmpty(invokers)) {
-            if (logger.isWarnEnabled()) {
-                logger.warn("Some routers p...
+    if (RpcContext.getServiceContext().isNeedPrintRouterSnapshot()) {
+        return routeAndPrint(url, availableInvokers, invocation);
+    } else {
+        return simpleRoute(url, availableInvokers, invocation);
+    }
 ```
 
 > [!NOTE]
@@ -148,15 +177,25 @@ StateRouter 签名里反复出现的 `BitList<Invoker<T>>` 值得单独说一句
 条件路由是治理控制台上最常用的规则：一段 `conditions` YAML，每条形如 `when => then`。`ConditionStateRouter` 解析时的第一件事很直白——把前缀剪掉：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/condition/ConditionStateRouter.java
-public ConditionStateRouter(URL url, String rule) {
-  // ...
-    this.whenRule = ...
-    this.thenRule = ...
-  // 先剥掉 consumer./provider. 前缀 
-    whenRule = whenRule.replace("consumer.", "").replace("provider.", "");
-    thenRule = thenRule.replace("consumer.", "").replace("provider.", "");
-  // "true" => xxx 视为无条件匹配；xxx => "false" 视为过滤掉全部 
+public void init(String rule) {
+    try {
+        if (rule == null || rule.trim().length() == 0) {
+            throw new IllegalArgumentException("Illegal route rule!");
+        }
+        rule = rule.replace("consumer.", "").replace("provider.", "");
+        int i = rule.indexOf("=>");
+        String whenRule = i < 0 ? null : rule.substring(0, i).trim();
+        String thenRule = i < 0 ? rule.trim() : rule.substring(i + 2).trim();
+        Map<String, ConditionMatcher> when =
+                StringUtils.isBlank(whenRule) || "true".equals(whenRule) ? new HashMap<>() : parseRule(whenRule);
+        Map<String, ConditionMatcher> then =
+                StringUtils.isBlank(thenRule) || "false".equals(thenRule) ? null : parseRule(thenRule);
+        // NOTE: It should be determined on the business level whether the `When condition` can be empty or not.
+        this.whenCondition = when;
+        this.thenCondition = then;
+    } catch (ParseException e) {
+        throw new IllegalStateException(e.getMessage(), e);
+    }
 }
 ```
 
@@ -165,9 +204,10 @@ public ConditionStateRouter(URL url, String rule) {
 解析器用一个正则把表达式切成 token，**只识别 `&`、`=`、`!=`、`,` 四种分隔符**：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/condition/ConditionStateRouter.java
-private static final Pattern CONDITION_PATTERN = Pattern.compile("([&!=,]*)\\s*([^&!=,\\s]+)");
-// 解析主循环 ：交替读出「分隔符 + 值」，按 when/then 分别落到两个 matcher 集合
+protected static final Pattern ROUTE_PATTERN = Pattern.compile("([&!=,]*)\\s*([^&!=,\\s]+)");
+protected Map<String, ConditionMatcher> whenCondition;
+protected Map<String, ConditionMatcher> thenCondition;
+protected List<ConditionMatcherFactory> matcherFactories;
 ```
 
 > [!WARNING]
@@ -265,11 +305,9 @@ invocation + consumerUrl ──when 匹配──> 不命中：本条规则对该
 请求侧标签的取值顺序：先取 invocation attachment，再退回 URL 参数，key 统一为 `dubbo.tag`（`CommonConstants.java`）：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/tag/TagStateRouter.java
-String tag = invocation.getAttachment(TAG_KEY);  // 先看 invocation attachment
-if (StringUtils.isEmpty(tag)) {
-    tag = consumerUrl.getParameter(TAG_KEY);  // 再退 URL 参数（ 亦有同逻辑）
-}
+String tag = StringUtils.isEmpty(invocation.getAttachment(TAG_KEY))
+        ? url.getParameter(TAG_KEY)
+        : invocation.getAttachment(TAG_KEY);
 ```
 
 ### force Semantics and Degradation
@@ -279,14 +317,42 @@ if (StringUtils.isEmpty(tag)) {
 当没有匹配标签的实例时，`force=false` 的降级行为是 **FAILOVER——回退到全部无标签实例**，而不是直接报无可用 Provider：
 
 ```java
-// dubbo-cluster/src/main/java/org/apache/dubbo/rpc/cluster/router/tag/TagStateRouter.java
-if (filterUsingTag(invokers, tag) == null/empty ...) {
-    if (force) {
-        return BitList.emptyList();  // force=true：宁可报错也不放行
+public List<Invoker<T>> simpleRoute(URL url, BitList<Invoker<T>> availableInvokers, Invocation invocation) {
+    BitList<Invoker<T>> resultInvokers = availableInvokers.clone();
+
+    // 1. route state router
+    resultInvokers = headStateRouter.route(resultInvokers, url, invocation, false, null);
+    if (resultInvokers.isEmpty() && (shouldFailFast || routers.isEmpty())) {
+        printRouterSnapshot(url, availableInvokers, invocation);
+        return BitList.emptyList();
     }
-  // force=false：FAILOVER，回退到全部「无标签」实例 
-    result = invokers.clone();
-    result.removeAll(filteredInvokers);  // 静态标签兜底 ；filterUsingStaticTag 
+
+    if (routers.isEmpty()) {
+        return resultInvokers;
+    }
+    List<Invoker<T>> commonRouterResult = resultInvokers.cloneToArrayList();
+    // 2. route common router
+    for (Router router : routers) {
+        // Copy resultInvokers to a arrayList. BitList not support
+        RouterResult<Invoker<T>> routeResult = router.route(commonRouterResult, url, invocation, false);
+        commonRouterResult = routeResult.getResult();
+        if (CollectionUtils.isEmpty(commonRouterResult) && shouldFailFast) {
+            printRouterSnapshot(url, availableInvokers, invocation);
+            return BitList.emptyList();
+        }
+
+        // stop continue routing
+        if (!routeResult.isNeedContinueRoute()) {
+            return commonRouterResult;
+        }
+    }
+
+    if (commonRouterResult.isEmpty()) {
+        printRouterSnapshot(url, availableInvokers, invocation);
+        return BitList.emptyList();
+    }
+
+    return commonRouterResult;
 }
 ```
 
@@ -365,30 +431,74 @@ affinityAware:
 
 ## Source-level Route Execution (Overview)
 
-本节补充各路由的**真实 `route()` 执行流程**——即现有文档只讲了「语法/注册/解析」却没展开的「调用期代码」盲区。先澄清一个入口误区：StateRouter 的公开 `route(...)` 是 `AbstractStateRouter` 里的 `final` 方法（`AbstractStateRouter.java`），它负责构建快照节点、调 `doRoute`、并用 `invokers.and(routeResult)` 做「只能收窄、不能新增」的安全交集（`AbstractStateRouter.java`）；**真正的过滤逻辑写在各子类的 `doRoute(...)` 里**。下面所有「route 执行」都指 `doRoute`。
+本节补的是各路由的**调用期执行代码**（语法、注册、解析在前几节已经讲完）。先澄清一个入口误区：StateRouter 的公开 `route(...)` 是 `AbstractStateRouter` 里的 `final` 方法（`AbstractStateRouter.java`），它负责构建快照节点、调 `doRoute`、并用 `invokers.and(routeResult)` 做「只能收窄、不能新增」的安全交集；**真正的过滤逻辑写在各子类的 `doRoute(...)` 里**。下面所有「route 执行」都指 `doRoute`。
 
 ## ConditionStateRouter route Execution
 
 `ConditionStateRouter` 继承 `AbstractStateRouter`，所有匹配在 `doRoute` 完成（`ConditionStateRouter.java`）：
 
 ```java
-// dubbo-cluster/.../router/condition/ConditionStateRouter.java（节选）
-protected BitList<Invoker<T>> doRoute(BitList<Invoker<T>> invokers, URL url, Invocation invocation, ...) {
-    if (!enabled)                    return invokers;  // 规则停用，原样返回
-    if (CollectionUtils.isEmpty(invokers)) return invokers;  // 上游已清空，原样返回
-  // 1) 先 matchWhen：when 不命中 → 本条规则对该调用不生效，原样返回
-    if (!matchWhen(url, invocation))  return invokers;
-  // 2) thenCondition 为 null（即 then 侧是 "false"）→ 视为把当前 Consumer 拉黑，返回空列表
-    if (thenCondition == null)       return BitList.emptyList();
-  // 3) 克隆后逐条去掉「then 不命中」的 Provider
-    BitList<Invoker<T>> result = invokers.clone();
-    result.removeIf(invoker -> !matchThen(invoker.getUrl(), url));
-    if (!result.isEmpty())           return result;  // 命中就返回子集
-  // 4) 结果为空时的 force 兜底（见下）
-    else if (this.isForce())         return result;  // force=true → 返回空 BitList
-  // 5) force=false → 走到这里，返回原始 invokers 兜底（不报错）
-    return invokers;
-}
+    protected BitList<Invoker<T>> doRoute(
+            BitList<Invoker<T>> invokers,
+            URL url,
+            Invocation invocation,
+            boolean needToPrintMessage,
+            Holder<RouterSnapshotNode<T>> nodeHolder,
+            Holder<String> messageHolder)
+            throws RpcException {
+        if (!enabled) {
+// ...
+            return invokers;
+        }
+
+        if (CollectionUtils.isEmpty(invokers)) {
+// ...
+            return invokers;
+        }
+        try {
+            if (!matchWhen(url, invocation)) {
+// ...
+                return invokers;
+            }
+            if (thenCondition == null) {
+                logger.warn(
+                        CLUSTER_CONDITIONAL_ROUTE_LIST_EMPTY,
+                        "condition state router thenCondition is empty",
+                        "",
+                        "The current consumer in the service blocklist. consumer: " + NetUtils.getLocalHost()
+                                + ", service: " + url.getServiceKey());
+// ...
+                return BitList.emptyList();
+            }
+            BitList<Invoker<T>> result = invokers.clone();
+            result.removeIf(invoker -> !matchThen(invoker.getUrl(), url));
+
+            if (!result.isEmpty()) {
+// ...
+                return result;
+            } else if (this.isForce()) {
+                logger.warn(
+                        CLUSTER_CONDITIONAL_ROUTE_LIST_EMPTY,
+                        "execute condition state router result list is empty. and force=true",
+                        "",
+                        "The route result is empty and force execute. consumer: " + NetUtils.getLocalHost()
+                                + ", service: " + url.getServiceKey() + ", router: "
+                                + url.getParameterAndDecoded(RULE_KEY));
+// ...
+                return result;
+            }
+        } catch (Throwable t) {
+            logger.error(
+                    CLUSTER_FAILED_EXEC_CONDITION_ROUTER,
+                    "execute condition state router exception",
+                    "",
+                    "Failed to execute condition router rule: " + getUrl() + ", invokers: " + invokers + ", cause: "
+                            + t.getMessage(),
+                    t);
+        }
+// ...
+        return invokers;
+    }
 ```
 
 **`force` 兜底的真实代码**（最关键事实）：`doRoute` 在 `then` 过滤后若结果为空，先判断 `this.isForce()`——`true` 时直接 `return result`（此时 `result` 是空 `BitList`，即「宁可报错也不放行」）；`false` 时不进该分支，方法落到最后一行 `return invokers`，把**原始全量列表**交出去做兜底。
@@ -396,13 +506,19 @@ protected BitList<Invoker<T>> doRoute(BitList<Invoker<T>> invokers, URL url, Inv
 `matchWhen` / `matchThen` 的真实实现（`ConditionStateRouter.java`）只差一个参数：
 
 ```java
-// ConditionStateRouter.java
-boolean matchWhen(URL url, Invocation invocation) {  // when 侧：能拿到 invocation
-    if (CollectionUtils.isEmptyMap(whenCondition)) return true; // when 为空视为无条件命中
+boolean matchWhen(URL url, Invocation invocation) {
+    if (CollectionUtils.isEmptyMap(whenCondition)) {
+        return true;
+    }
+
     return doMatch(url, null, invocation, whenCondition, true);
 }
-private boolean matchThen(URL url, URL param) {  // then 侧：传 null 的 invocation
-    if (CollectionUtils.isEmptyMap(thenCondition)) return false;
+// ...
+private boolean matchThen(URL url, URL param) {
+    if (CollectionUtils.isEmptyMap(thenCondition)) {
+        return false;
+    }
+
     return doMatch(url, param, null, thenCondition, false);
 }
 ```
@@ -419,24 +535,31 @@ private boolean matchThen(URL url, URL param) {  // then 侧：传 null 的 invo
 `TagStateRouter.doRoute`（`tag/TagStateRouter.java`）的骨架是「取 tag → 动态标签匹配 → 失败回退静态/无标签」：
 
 ```java
-// tag/TagStateRouter.java（节选 + 关键分支）
-BitList<Invoker<T>> result = invokers;
-String tag = StringUtils.isEmpty(invocation.getAttachment(TAG_KEY))
-        ? url.getParameter(TAG_KEY) : invocation.getAttachment(TAG_KEY); // 先 attachment 再 URL
-if (tagRouterRuleCopy == null || !isValid() || !isEnabled()) {
-    return filterUsingStaticTag(invokers, url, invocation);  // 无动态规则 → 退化到静态标签
-}
-if (StringUtils.isNotEmpty(tag)) {
-  // 动态标签组命中：filterInvoker 按 addressMatches 过滤；
-  // 结果为空且 force=false → 回退无标签实例（FAILOVER）
-    ...
-    if (CollectionUtils.isNotEmpty(result) || isForceUseTag(invocation)) return result;
-  // FAILOVER：返回全部「无标签」Provider
-    return filterInvoker(tmp, inv -> StringUtils.isEmpty(inv.getUrl().getParameter(TAG_KEY)));
-} else {
-  // 请求没带 tag：把「已在动态标签组里的地址」排除，再剩下无标签实例
-    ...
-}
+        final TagRouterRule tagRouterRuleCopy = tagRouterRule;
+        if (tagRouterRuleCopy == null || !tagRouterRuleCopy.isValid() || !tagRouterRuleCopy.isEnabled()) {
+// ...
+            return filterUsingStaticTag(invokers, url, invocation);
+        }
+
+        BitList<Invoker<T>> result = invokers;
+        String tag = StringUtils.isEmpty(invocation.getAttachment(TAG_KEY))
+                ? url.getParameter(TAG_KEY)
+                : invocation.getAttachment(TAG_KEY);
+// ...
+            // If there's no tagged providers that can match the current tagged request. force.tag is set by default
+            // to false, which means it will invoke any providers without a tag unless it's explicitly disallowed.
+            if (CollectionUtils.isNotEmpty(result) || isForceUseTag(invocation)) {
+// ...
+                return result;
+            }
+            // FAILOVER: return all Providers without any tags.
+            else {
+                BitList<Invoker<T>> tmp = filterInvoker(
+                        invokers, invoker -> addressNotMatches(invoker.getUrl(), tagRouterRuleCopy.getAddresses()));
+// ...
+                return filterInvoker(
+                        tmp, invoker -> StringUtils.isEmpty(invoker.getUrl().getParameter(TAG_KEY)));
+            }
 ```
 
 静态标签降级 `filterUsingStaticTag`（`TagStateRouter.java`）是另一条腿：当无动态规则、或动态标签组内无匹配实例（`!isForceUseTag`）时，按 Provider URL 上的 `dubbo.tag` 静态参数匹配，仍为空才回退到全量无标签实例。完整优先级与「force 语义与降级」一节一致，这里补的是**代码落点**。
@@ -447,8 +570,8 @@ if (StringUtils.isNotEmpty(tag)) {
 
 **StateRouter 链**：`SingleRouterChain.initWithStateRouters`（`SingleRouterChain.java`）从尾部 `TailStateRouter` 向前用 `setNextRouter` 把每个 StateRouter 串成单向链，头节点存为 `headStateRouter`。因此运行时 StateRouter 链是**递归责任链**：`AbstractStateRouter.route` 调 `doRoute` 后通过 `continueRoute` → `nextRouter.route` 自动级联（`AbstractStateRouter.java`），而不是外层手动循环。
 
-> [!WARNING]
-> 纠正现有文档一处不准确：`SingleRouterChain.simpleRoute` 中跑 StateRouter 的真实代码是 `headStateRouter.route(resultInvokers, url, invocation, false, null)`（`SingleRouterChain.java`），由 `nextRouter` 递归串起整条链；现有「StateRouter Chain」一节贴出的「`for (StateRouter : stateRouters)` 循环调用」片段与 3.3.6 实际代码不符（legacy 路由 `routers` 才是 `for` 循环：`SingleRouterChain.java`）。
+> [!NOTE]
+> 两种循环别混：`headStateRouter.route(resultInvokers, url, invocation, false, null)` 只是**调一次**头节点，后面靠 `nextRouter` 递归级联；`simpleRoute` 里真正的 `for (Router router : routers)` 循环跑的是 legacy `routers`（`SingleRouterChain.java`）。另外异常路径也值得记一笔——镜像里 `StateRouter` 之间任何一环抛异常都会一路冒泡到 `AbstractDirectory.list`，这也是 StateRouter 实现里普遍用 `try { ... } catch (Throwable t)` 兜住并 `return invokers` 的原因（`ConditionStateRouter.java`、`TagStateRouter.java` 都这么写）。
 
 **调用点（最关键事实）**：`route` 在 `list` 阶段执行。`AbstractDirectory.list(Invocation)`（`AbstractDirectory.java`）先准备 `availableInvokers = invokers.clone()`，取出 `singleChain` 并加读锁，再于  调 `doList(singleChain, availableInvokers, invocation)`；真正执行过滤的是 `StaticDirectory.doList` 里的 `singleRouterChain.route(getConsumerUrl(), invokers, invocation)`（`StaticDirectory.java`）。`route` 返回的 `List<Invoker<T>>`（`SingleRouterChain.route` → `simpleRoute` 返回 `BitList`，经 `cloneToArrayList`/快照后转 `List`）在 `AbstractDirectory.list` 用 `Collections.unmodifiableList` 包好，交给 `LoadBalance` 选最终实例。
 
@@ -482,27 +605,54 @@ Factory 决策（`@Activate` 顺序控制链内先后，值越小越先）：
 `ConditionRuleParser.parse`（`condition/config/model/ConditionRuleParser.java`）用 SnakeYAML 的 `SafeConstructor` 把原始 YAML 读成 `Map`，再按 `configVersion` 分流：
 
 ```java
-// ConditionRuleParser.java（节选）
-Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
-Map<String, Object> map = yaml.load(rawRule);
-String confVersion = (String) map.get(CONFIG_VERSION_KEY);
-if (confVersion != null && confVersion.toLowerCase().startsWith(RULE_VERSION_V31))
-    rule = MultiDestConditionRouterRule.parseFromMap(map);  // v3.1 多目标
-else
-    rule = ConditionRouterRule.parseFromMap(map);  // 普通条件路由
+public static AbstractRouterRule parse(String rawRule) {
+    AbstractRouterRule rule;
+    Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+    Map<String, Object> map = yaml.load(rawRule);
+    String confVersion = (String) map.get(CONFIG_VERSION_KEY);
+
+    if (confVersion != null && confVersion.toLowerCase().startsWith(RULE_VERSION_V31)) {
+        rule = MultiDestConditionRouterRule.parseFromMap(map);
+        if (CollectionUtils.isEmpty(((MultiDestConditionRouterRule) rule).getConditions())) {
+            rule.setValid(false);
+        }
+    } else if (confVersion != null && confVersion.compareToIgnoreCase(RULE_VERSION_V31) > 0) {
+        logger.warn(
+                CLUSTER_FAILED_RULE_PARSING,
+                "Invalid condition config version number.",
+                "",
+                "Ignore this configuration. Only " + RULE_VERSION_V31 + " and below are supported in this release");
+        rule = null;
+    } else {
+        // for under v3.1
+        rule = ConditionRouterRule.parseFromMap(map);
+        if (CollectionUtils.isEmpty(((ConditionRouterRule) rule).getConditions())) {
+            rule.setValid(false);
+        }
+    }
+
+    if (rule != null) {
+        rule.setRawRule(rawRule);
+    }
+
+    return rule;
+}
 ```
 
 `ConditionRouterRule` 继承 `AbstractRouterRule`（`ConditionRouterRule.java`），`setConditions` 只负责把 YAML 的 `conditions:` 列表存成 `List<String>`（`ConditionRouterRule.java`），**不做 `when => then` 拆分**：
 
 ```java
-// ConditionRouterRule.java
 public static AbstractRouterRule parseFromMap(Map<String, Object> map) {
-    ConditionRouterRule r = new ConditionRouterRule();
-    r.parseFromMap0(map);  // 解析 scope/key/force/enabled/runtime/priority（见 AbstractRouterRule.java）
+    ConditionRouterRule conditionRouterRule = new ConditionRouterRule();
+    conditionRouterRule.parseFromMap0(map);
+
     Object conditions = map.get(CONDITIONS_KEY);
-    if (conditions != null && List.class.isAssignableFrom(conditions.getClass()))
-        r.setConditions(((List<Object>) conditions).stream().map(String::valueOf).collect(Collectors.toList()));
-    return r;
+    if (conditions != null && List.class.isAssignableFrom(conditions.getClass())) {
+        conditionRouterRule.setConditions(
+                ((List<Object>) conditions).stream().map(String::valueOf).collect(Collectors.toList()));
+    }
+
+    return conditionRouterRule;
 }
 ```
 
@@ -513,27 +663,53 @@ public static AbstractRouterRule parseFromMap(Map<String, Object> map) {
 **ScriptStateRouter**（`script/ScriptStateRouter.java`）：用 `ScriptEngineManager` 取引擎、`Compilable.compile` 预编译 Groovy 脚本（`ScriptStateRouter.java`），`doRoute`在受限 `AccessControlContext` 里 `function.eval(bindings)` 执行脚本，脚本通过 `bindings` 拿到 `invokers`/`invocation`/`context`（`createBindings`）：
 
 ```java
-// ScriptStateRouter.java（节选）
 Bindings bindings = createBindings(invokers, invocation);
-Object obj = function.eval(bindings);  // 脚本返回 Invoker[] / Object[] / List<Invoker>
-BitList<Invoker<T>> result = invokers.clone();
-if (obj instanceof Invoker[])            result.retainAll(Arrays.asList((Invoker<T>[]) obj));
-else if (obj instanceof Object[])        result.retainAll(stream...(Invoker<T>)...);
-else                                    result.retainAll((List<Invoker<T>>) obj);  // retainAll 退化为位运算
+return getRoutedInvokers(
+        invokers,
+        AccessController.doPrivileged(
+                (PrivilegedAction<Object>) () -> {
+                    try {
+                        return function.eval(bindings);
+                    } catch (ScriptException e) {
+                        logger.error(
+                                CLUSTER_SCRIPT_EXCEPTION,
+                                "Scriptrouter exec script error",
+                                "",
+                                "Script route error, rule has been ignored. rule: " + rule + ", method:"
+                                        + RpcUtils.getMethodName(invocation) + ", url: "
+                                        + RpcContext.getContext().getUrl(),
+                                e);
+                        return invokers;
+                    }
+                },
+                accessControlContext));
+// ...
+protected BitList<Invoker<T>> getRoutedInvokers(BitList<Invoker<T>> invokers, Object obj) {
+    BitList<Invoker<T>> result = invokers.clone();
+    if (obj instanceof Invoker[]) {
+        result.retainAll(Arrays.asList((Invoker<T>[]) obj));
+    } else if (obj instanceof Object[]) {
+        result.retainAll(
+                Arrays.stream((Object[]) obj).map(item -> (Invoker<T>) item).collect(Collectors.toList()));
+    } else {
+        result.retainAll((List<Invoker<T>>) obj);
+    }
+    return result;
+}
 ```
 
 注意：主 resources 的 `StateRouterFactory` SPI 只有 `script-app`（`AppScriptRouterFactory`），没有裸 `script`——脚本路由**仅应用级**可用（与「Current Status of Script and File Routing」一节一致）。
 
 **StandardMeshRuleRouter**（`mesh/route/StandardMeshRuleRouter.java`）只覆写 `ruleSuffix()` 返回 `STANDARD_ROUTER_KEY`，逻辑全在父类 `MeshRuleRouter.doRoute`（`MeshRuleRouter.java`）：按 `VirtualService`/`DubboRoute` 维度匹配——先用 `invocation.getServiceName()` 匹配服务（`getDubboRoute`），再用 `DubboMatchRequest.isMatch` 匹配请求参数（`getDubboRouteDestination`），命中后取 `subset` 对应的实例子集做 `result.or(destination)`。`doRoute` 第一行 `if (!ruleCache.containsRule()) return invokers;`即「无 Mesh 控制面不触发」的代码落点——没有从控制面下发的 `MeshRuleCache` 就原样放行。
 
-**MockInvokersSelector**（`mock/MockInvokersSelector.java`）：注意它**继承自 `AbstractStateRouter`**，是 StateRouter 而非 legacy Router——现有文档「StateRouter Chain」一节称其「走 legacy 四参 route」不准确。`notify`（`MockInvokersSelector.java`）按 `MOCK_PROTOCOL` 把实例拆成 `mockedInvokers` 与 `normalInvokers` 两份缓存；`doRoute`按 `invocation` 附件 `INVOCATION_NEED_MOCK` 决定返回哪一份（`invokers.and(mockedInvokers)` 或 `invokers.and(normalInvokers)`），从而配合 `MockClusterInvoker` 实现 mock 分流。
+**MockInvokersSelector**（`mock/MockInvokersSelector.java`）：它**继承自 `AbstractStateRouter`**，是 StateRouter 而不是 legacy Router，所以挂在前一条链上。`notify`（`MockInvokersSelector.java`）按 `MOCK_PROTOCOL` 把实例拆成 `mockedInvokers` 与 `normalInvokers` 两份缓存；`doRoute` 按 `invocation` 附件 `INVOCATION_NEED_MOCK` 决定返回哪一份（`invokers.and(mockedInvokers)` 或 `invokers.and(normalInvokers)`），从而配合 `MockClusterInvoker` 实现 mock 分流。
 
 ## Why the Router Was Renamed
 
 老资料里 `ConditionRouter` / `TagRouter` / `ScriptRouter` 被全量改名为 `*StateRouter`，**不是简单的重命名，而是接口语义的整体替换**：
 
 - 旧 `Router` 返回 `List<Invoker<T>>` / `RouterResult<Invoker<T>>`，按 `getPriority()` + `Comparable` 排序，没有链式协作与治理快照。
-- 新 `StateRouter`（`@since 3.0`）返回 `BitList<Invoker<T>>`，过滤靠位运算而非重建 List；新增 `setNextRouter` 把多个路由串成责任链、新增 `buildSnapshot()` 导出治理快照（`RouterSnapshotNode` 树，供 Dubbo Admin 的「路由分析」使用）。
+- 新 `StateRouter`（`@since 3.0`）返回 `BitList<Invoker<T>>`，过滤靠位运算而非重建 List；新增 `setNextRouter` 把多个路由串成责任链、新增 `buildSnapshot()` 输出链路文本供 QoS 排障（节点树另由 `SingleRouterChain#buildRouterSnapshot` 生成）。
 
 旧 `ConditionRouter` / `TagRouter` 类在 3.3.6 整棵源码树中**已删除**（不是保留兼容），因此任何依赖旧类名的代码或资料都会失效。3.x 真正干活的全在 `StateRouter` 链上；legacy `Router` 仅是「接口还在、默认实现已清空」的兼容壳。把 `RouterChain` 重写成「main/backup 双链 + `SingleRouterChain`」也是同一轮重构的一部分——目的是支持地址列表热更新时的无锁切换（见 [cluster](/docs/CS/Framework/Dubbo/cluster.md?id=routerchain)）。
 

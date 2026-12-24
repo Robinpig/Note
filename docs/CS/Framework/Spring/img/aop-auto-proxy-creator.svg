@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="552" viewBox="0 0 760 552" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="56" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>AnnotationAwareAspectJAutoProxyCreator · 一条继承链，叠出自动代理</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">AnnotationAwareAspectJAutoProxyCreator · 一条继承链，叠出自动代理</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">自下而上看继承（箭头指向父类型）；右侧是混入的能力与 wrapIfNecessary 的四个判断</text>
+  <rect x="36" y="82" width="356" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="36" y="82" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="82" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="49" y="101" font-size="9.6" fill="#1F2A3A" font-weight="600">BeanPostProcessor（接口）</text>
+<text x="49" y="117" font-size="7.6" fill="#566270">容器扩展总入口：postProcessBefore / AfterInitialization</text>
+  <rect x="36" y="134" width="356" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="36" y="134" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="134" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="49" y="153" font-size="9.6" fill="#1F2A3A" font-weight="600">InstantiationAwareBeanPostProcessor</text>
+<text x="49" y="169" font-size="7.6" fill="#566270">实例化前后、属性注入前的回调</text>
+  <line x1="130" y1="134" x2="130" y2="122" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="36" y="186" width="356" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="36" y="186" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="186" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="49" y="205" font-size="9.6" fill="#1F2A3A" font-weight="600">SmartInstantiationAwareBeanPostProcessor</text>
+<text x="49" y="221" font-size="7.6" fill="#566270">推断构造器；getEarlyBeanReference 提前暴露代理解决循环依赖</text>
+  <line x1="130" y1="186" x2="130" y2="174" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="36" y="238" width="356" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="36" y="238" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="238" width="3.6" height="42" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="49" y="257" font-size="9.6" fill="#1F2A3A" font-weight="600">AbstractAutoProxyCreator</text>
+<text x="49" y="273" font-size="7.6" fill="#566270">postProcessAfterInitialization → wrapIfNecessary：要不要代理、代理成什么</text>
+  <line x1="130" y1="238" x2="130" y2="226" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="36" y="290" width="356" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="36" y="290" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="290" width="3.6" height="42" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="49" y="309" font-size="9.6" fill="#1F2A3A" font-weight="600">AbstractAdvisorAutoProxyCreator</text>
+<text x="49" y="325" font-size="7.6" fill="#566270">findEligibleAdvisors：扫描容器里所有 Advisor 并按 Pointcut 匹配</text>
+  <line x1="130" y1="290" x2="130" y2="278" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="36" y="342" width="356" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="36" y="342" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="342" width="3.6" height="42" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="49" y="361" font-size="9.6" fill="#1F2A3A" font-weight="600">AspectJAwareAdvisorAutoProxyCreator</text>
+<text x="49" y="377" font-size="7.6" fill="#566270">处理 AspectJ 相关的 Advisor 排序与去重</text>
+  <line x1="130" y1="342" x2="130" y2="330" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="36" y="394" width="356" height="42" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="36" y="394" width="356" height="42" rx="9.5"/></clipPath>
+  <rect x="36.8" y="394" width="3.6" height="42" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="49" y="413" font-size="9.6" fill="#1F2A3A" font-weight="600">AnnotationAwareAspectJAutoProxyCreator</text>
+<text x="49" y="429" font-size="7.6" fill="#566270">@EnableAspectJAutoProxy 注册的最终实现：解析 @Aspect 变成 Advisor</text>
+  <line x1="130" y1="394" x2="130" y2="382" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="36" y="66" font-size="8.4" fill="#6C757D">（子类在下，父类型在上）</text>
+  <rect x="408" y="82" width="320" height="356" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="422" y="98" font-size="10.5" fill="#495057" font-weight="600">混入的能力与工作流</text>
+  <rect x="422" y="108" width="292" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="422" y="108" width="292" height="50" rx="9.5"/></clipPath>
+  <rect x="422.8" y="108" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="435" y="127" font-size="9.4" fill="#1F2A3A" font-weight="600">ProxyProcessorSupport</text>
+<text x="435" y="143" font-size="7.8" fill="#566270">继承 ProxyConfig：proxyTargetClass · order · 类加载器</text>
+  <rect x="422" y="168" width="292" height="110" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="422" y="168" width="292" height="110" rx="9.5"/></clipPath>
+  <rect x="422.8" y="168" width="3.6" height="110" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="435" y="187" font-size="9.0" fill="#1F2A3A" font-weight="600">混入的接口（各管一件事）</text>
+<text x="435" y="203" font-size="7.8" fill="#566270">BeanFactoryAware：拿到容器，才能找 Advisor</text>
+<text x="435" y="217.5" font-size="7.8" fill="#566270">BeanClassLoaderAware：用哪个类加载器生成代理</text>
+<text x="435" y="232.0" font-size="7.8" fill="#566270">Ordered：多个 AutoProxyCreator 之间的先后</text>
+<text x="435" y="246.5" font-size="7.8" fill="#566270">AopInfrastructureBean：标记为基础设施，自身免代理</text>
+<text x="435" y="261.0" font-size="7.8" fill="#566270">Serializable：ProxyConfig 可序列化</text>
+<text x="435" y="275.5" font-size="7.8" fill="#566270">Aware：统一生命周期的感知标记</text>
+  <rect x="422" y="288" width="292" height="138" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="422" y="288" width="292" height="138" rx="9.5"/></clipPath>
+  <rect x="422.8" y="288" width="3.6" height="138" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="435" y="307" font-size="9.0" fill="#1F2A3A" font-weight="600">wrapIfNecessary 的四个判断</text>
+<text x="435" y="323" font-size="7.8" fill="#566270">1 已处理过 / 属于基础设施类 → 直接返回</text>
+<text x="435" y="337.5" font-size="7.8" fill="#566270">2 findEligibleAdvisors：按 Pointcut 匹配所有 Advisor</text>
+<text x="435" y="352.0" font-size="7.8" fill="#566270">3 匹配为空 → 不代理，原样返回 Bean</text>
+<text x="435" y="366.5" font-size="7.8" fill="#566270">4 createProxy：按接口与 proxyTargetClass 选代理</text>
+<text x="435" y="381.0" font-size="7.8" fill="#566270">   JDK 动态代理 / CGLIB 子类</text>
+<text x="435" y="395.5" font-size="7.8" fill="#566270">生成后的代理替换掉单例池里的原始 Bean</text>
+<rect x="32" y="448" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="470" font-size="10.5" fill="#495057">读法：自下而上读继承链——越往下越具体；@EnableAspectJAutoProxy 注册的 Bean 定义最终就是最下面那个类。</text>
+<text x="48" y="487" font-size="10.5" fill="#495057">打假：AbstractAutoProxyCreator 还实现 SmartInstantiationAwareBeanPostProcessor，循环依赖时能提前返回代理。</text>
+</svg>

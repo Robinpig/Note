@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="636" viewBox="0 0 760 636" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="66" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Integration · Message / Channel / Endpoint 与 EIP 流水线</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Integration · Message / Channel / Endpoint 与 EIP 流水线</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Message → MessageChannel → Endpoint（转换 / 路由 / 拆分 / 聚合）→ Adapter；IntegrationFlow DSL</text>
+  <rect x="32" y="64" width="696" height="144" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 消息模型：Message = payload + headers，Channel 解耦生产与消费</text>
+  <rect x="46" y="94" width="190" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="190" height="84" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="84" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="59" y="113" font-size="7.3" fill="#1e1e1e" font-weight="600">Message&lt;T&gt;</text>
+<text x="59" y="129" font-size="6.3" fill="#495057">payload：任意业务对象</text>
+<text x="59" y="143.5" font-size="6.1" fill="#495057">headers：id / timestamp / replyChannel / 自定义</text>
+<text x="59" y="158.0" font-size="6.0" fill="#495057">MessageBuilder.withPayload(...).setHeader(...)</text>
+  <rect x="258" y="94" width="212" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="258" y="94" width="212" height="84" rx="9.5"/></clipPath>
+  <rect x="258.8" y="94" width="3.6" height="84" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="271" y="113" font-size="7.3" fill="#1e1e1e" font-weight="600">MessageChannel</text>
+<text x="271" y="129" font-size="6.2" fill="#495057">DirectChannel：点对点，默认同步调用订阅者</text>
+<text x="271" y="143.5" font-size="6.2" fill="#495057">ExecutorChannel：切换线程异步</text>
+<text x="271" y="158.0" font-size="6.2" fill="#495057">PublishSubscribeChannel：广播多个订阅者</text>
+  <rect x="492" y="94" width="222" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="492" y="94" width="222" height="84" rx="9.5"/></clipPath>
+  <rect x="492.8" y="94" width="3.6" height="84" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="505" y="113" font-size="7.3" fill="#1e1e1e" font-weight="600">Endpoint</text>
+<text x="505" y="129" font-size="6.2" fill="#495057">Service Activator / Transformer / Router</text>
+<text x="505" y="143.5" font-size="6.2" fill="#495057">Splitter / Aggregator / Filter / Gateway</text>
+<text x="505" y="158.0" font-size="6.1" fill="#495057">Adapter 接 MQ / HTTP / File / JDBC 等外部系统</text>
+<text x="46" y="196" font-size="6.7" fill="#495057">通道默认是同步点对点：消费者抛异常会沿调用栈回传；要并发或背压需显式换 ExecutorChannel / QueueChannel。</text>
+  <rect x="32" y="220" width="696" height="154" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="236" font-size="10.5" fill="#1B7A4B" font-weight="600">② EIP 流水线与 IntegrationFlow DSL</text>
+  <rect x="46" y="250" width="112" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="46" y="250" width="112" height="54" rx="9.5"/></clipPath>
+  <rect x="46.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="102.0" y="270.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Inbound Adapter</text>
+<text x="102.0" y="285.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">收外部消息</text>
+  <line x1="158" y1="277" x2="170" y2="277" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="170" y="250" width="108" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="170" y="250" width="108" height="54" rx="9.5"/></clipPath>
+  <rect x="170.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="224.0" y="270.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Transformer</text>
+<text x="224.0" y="285.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">格式 / 类型转换</text>
+  <line x1="278" y1="277" x2="290" y2="277" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="290" y="250" width="112" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="290" y="250" width="112" height="54" rx="9.5"/></clipPath>
+  <rect x="290.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="346.0" y="270.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Router</text>
+<text x="346.0" y="285.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">按 header / 内容分流</text>
+  <line x1="402" y1="277" x2="414" y2="277" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="414" y="250" width="108" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="414" y="250" width="108" height="54" rx="9.5"/></clipPath>
+  <rect x="414.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="468.0" y="270.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Splitter</text>
+<text x="468.0" y="285.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">拆成多条消息</text>
+  <line x1="522" y1="277" x2="534" y2="277" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="534" y="250" width="108" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="534" y="250" width="108" height="54" rx="9.5"/></clipPath>
+  <rect x="534.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="588.0" y="270.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Aggregator</text>
+<text x="588.0" y="285.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">等齐后合并</text>
+  <line x1="642" y1="277" x2="654" y2="277" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="654" y="250" width="78" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="654" y="250" width="78" height="54" rx="9.5"/></clipPath>
+  <rect x="654.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="693.0" y="270.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Outbound</text>
+<text x="693.0" y="285.0" font-size="5.2" fill="#566270" text-anchor="middle" dominant-baseline="central">写外部系统</text>
+  <rect x="46" y="316" width="668" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="316" width="668" height="46" rx="9.5"/></clipPath>
+  <rect x="46.8" y="316" width="3.6" height="46" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="59" y="335" font-size="6.3" fill="#495057">IntegrationFlowDefinition：IntegrationFlows.from(fileInboundAdapter).transform(...).route(...).handle(...).get()；Java DSL 把 EIP 串成可编译、可测试的管道。</text>
+<text x="59" y="351" font-size="6.4" fill="#495057">Gateway 双向：请求-应答通过 replyChannel 或 Future 返回，屏蔽底层通道与适配器细节。</text>
+  <rect x="32" y="394" width="696" height="110" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="410" font-size="10.5" fill="#8A5A00" font-weight="600">③ 错误处理、消息存储与分布式协调</text>
+  <rect x="46" y="424" width="212" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="46" y="424" width="212" height="66" rx="9.5"/></clipPath>
+  <rect x="46.8" y="424" width="3.6" height="66" fill="#F5C99B" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="59" y="443" font-size="7.0" fill="#1e1e1e" font-weight="600">错误处理</text>
+<text x="59" y="459" font-size="6.1" fill="#495057">同步 Channel：异常沿栈抛出</text>
+<text x="59" y="473.5" font-size="6.1" fill="#495057">异步 Channel：进 errorChannel</text>
+<text x="59" y="488.0" font-size="5.7" fill="#495057">ExpressionEvaluating...Handler 做重试 / DLQ</text>
+  <rect x="270" y="424" width="212" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="270" y="424" width="212" height="66" rx="9.5"/></clipPath>
+  <rect x="270.8" y="424" width="3.6" height="66" fill="#93A5BE" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="283" y="443" font-size="7.0" fill="#1e1e1e" font-weight="600">消息存储</text>
+<text x="283" y="459" font-size="6.0" fill="#495057">Claim Check：大 payload 存外部，通道只带 key</text>
+<text x="283" y="473.5" font-size="6.0" fill="#495057">QueueChannel：内存 / JDBC 持久化队列</text>
+<text x="283" y="488.0" font-size="6.0" fill="#495057">MessageStore 支持幂等 / 去重</text>
+  <rect x="494" y="424" width="220" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="494" y="424" width="220" height="66" rx="9.5"/></clipPath>
+  <rect x="494.8" y="424" width="3.6" height="66" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="507" y="443" font-size="7.0" fill="#1e1e1e" font-weight="600">分布式锁</text>
+<text x="507" y="459" font-size="6.0" fill="#495057">Redis / JDBC / Hazelcast 等 LockRegistry</text>
+<text x="507" y="473.5" font-size="6.0" fill="#495057">配合 Batch 或文件轮询防重复处理</text>
+<text x="507" y="488.0" font-size="6.0" fill="#C92A2A" font-weight="600">非 2PC；仍要业务幂等兜底</text>
+  <rect x="32" y="524" width="696" height="46" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="540" font-size="10.5" fill="#495057" font-weight="600">④ 7.x 迁移与定位</text>
+<text x="46" y="552" font-size="6.7" fill="#495057">Spring Integration 7 基于 Framework 7 / Jackson 3，移除废弃 API、强化 JSpecify 空安全；它适合复杂路由编排与遗留系统集成，简单点对点收发优先 AMQP / Kafka 模板。</text>
+<rect x="32" y="592" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="614" font-size="10.5" fill="#495057">读法：组件围绕 Message 与 Channel；Endpoint 是处理器，Adapter 接外部系统，IntegrationFlow DSL 把它们串起来。</text>
+<text x="48" y="631" font-size="10.5" fill="#495057">排查：消息没到先看 Channel 是否异步切了线程、错误是否进了 errorChannel；重复消费看 Ack / 幂等；大消息看 Claim Check。</text>
+</svg>

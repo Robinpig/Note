@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="648" viewBox="0 0 760 648" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="61" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Batch · Job / Step 身份模型与 Chunk 执行模型</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Batch · Job / Step 身份模型与 Chunk 执行模型</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Job → Step（Chunk：Reader → Processor → Writer）→ JobRepository；JobInstance / JobExecution / StepExecution</text>
+  <rect x="32" y="64" width="696" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 身份模型：参数相同才是同一个 JobInstance，重跑产生新的 JobExecution</text>
+  <rect x="46" y="94" width="150" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="150" height="96" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="96" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="59" y="113" font-size="7.4" fill="#1e1e1e" font-weight="600">Job</text>
+<text x="59" y="129" font-size="6.4" fill="#495057">作业配置</text>
+<text x="59" y="143.5" font-size="6.4" fill="#495057">由若干 Step 组成</text>
+  <rect x="214" y="94" width="180" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="214" y="94" width="180" height="96" rx="9.5"/></clipPath>
+  <rect x="214.8" y="94" width="3.6" height="96" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="227" y="113" font-size="7.2" fill="#1e1e1e" font-weight="600">JobInstance</text>
+<text x="227" y="129" font-size="6.2" fill="#495057">job 名 + identifying JobParameters</text>
+<text x="227" y="143.5" font-size="6.2" fill="#495057">已 COMPLETED 拒绝重复启动</text>
+  <rect x="414" y="94" width="152" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="414" y="94" width="152" height="100" rx="9.5"/></clipPath>
+  <rect x="414.8" y="94" width="3.6" height="100" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="427" y="113" font-size="7.2" fill="#1e1e1e" font-weight="600">JobExecution</text>
+<text x="427" y="129" font-size="6.3" fill="#495057">一次实际执行尝试</text>
+<text x="427" y="143.5" font-size="6.3" fill="#495057">失败重跑生成新 Execution</text>
+  <rect x="586" y="94" width="128" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="586" y="94" width="128" height="96" rx="9.5"/></clipPath>
+  <rect x="586.8" y="94" width="3.6" height="96" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="599" y="113" font-size="7.0" fill="#1e1e1e" font-weight="600">StepExecution</text>
+<text x="599" y="129" font-size="5.7" fill="#495057">读写 / 提交计数，挂在 JobExecution 下</text>
+<text x="599" y="143.5" font-size="6.2" fill="#495057">ExecutionContext 存断点</text>
+  <line x1="196" y1="142" x2="214" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="394" y1="142" x2="414" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="566" y1="142" x2="586" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="46" y="204" font-size="6.7" fill="#495057">同参数重跑：跳过已完成 Step，从失败 Step 的最后一个 chunk 边界继续；参数不同则是新 JobInstance（哪怕逻辑完全一样）。</text>
+  <rect x="32" y="230" width="696" height="152" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="246" font-size="10.5" fill="#1B7A4B" font-weight="600">② Chunk 模型：每读满 commit-interval 条，写一次并提交事务</text>
+  <rect x="46" y="260" width="144" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="46" y="260" width="144" height="58" rx="9.5"/></clipPath>
+  <rect x="46.8" y="260" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="118.0" y="282.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ItemReader</text>
+<text x="118.0" y="297.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">读取 item，满 chunk 或流结束</text>
+  <line x1="190" y1="289" x2="206" y2="289" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="206" y="260" width="134" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="206" y="260" width="134" height="58" rx="9.5"/></clipPath>
+  <rect x="206.8" y="260" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="273.0" y="282.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ItemProcessor</text>
+<text x="273.0" y="297.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">校验 / 转换，可过滤返回 null</text>
+  <line x1="340" y1="289" x2="356" y2="289" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="356" y="260" width="144" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="356" y="260" width="144" height="58" rx="9.5"/></clipPath>
+  <rect x="356.8" y="260" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="428.0" y="282.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ItemWriter</text>
+<text x="428.0" y="297.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">整批写出，事务边界</text>
+  <line x1="500" y1="289" x2="516" y2="289" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="516" y="260" width="198" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="516" y="260" width="198" height="58" rx="9.5"/></clipPath>
+  <rect x="516.8" y="260" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="615.0" y="282.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">JobRepository</text>
+<text x="615.0" y="297.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">更新 StepExecution / 提交计数 / 断点</text>
+<text x="46" y="342" font-size="6.7" fill="#495057">Tasklet 适合“删临时文件 / 调存储过程”这类自由任务；chunk 的事务粒度就是 commit-interval，写失败会回滚当前 chunk 后重试或跳过。</text>
+<text x="46" y="360" font-size="6.7" fill="#495057">ExecutionContext 序列化在 BATCH_STEP_EXECUTION_CONTEXT：Reader 通常是幂等的（如 JdbcCursorItemReader 用行号续读），自定义 Reader 需自行保存 / 恢复状态。</text>
+  <rect x="32" y="398" width="696" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="414" font-size="10.5" fill="#8A5A00" font-weight="600">③ Batch 6 最大陷阱与容错</text>
+  <rect x="46" y="428" width="326" height="90" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="46" y="428" width="326" height="90" rx="9.5"/></clipPath>
+  <rect x="46.8" y="428" width="3.6" height="90" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="59" y="447" font-size="7.1" fill="#1e1e1e" font-weight="600">JobRepository 默认改为内存实现</text>
+<text x="59" y="463" font-size="6.4" fill="#C92A2A" font-weight="600">Batch 6 默认不落元数据表：重启后无法断点续跑、无法防重</text>
+<text x="59" y="477.5" font-size="6.4" fill="#495057">需要续跑 / 审计：显式配置 JDBC JobRepository + 初始化 BATCH_* 表</text>
+<text x="59" y="492.0" font-size="6.3" fill="#495057">Boot 4 需引入对应 jdbc starter 并提供 DataSource</text>
+  <rect x="388" y="428" width="326" height="90" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="388" y="428" width="326" height="90" rx="9.5"/></clipPath>
+  <rect x="388.8" y="428" width="3.6" height="90" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="401" y="447" font-size="7.1" fill="#1e1e1e" font-weight="600">容错与扩展</text>
+<text x="401" y="463" font-size="6.2" fill="#495057">skip / retry 配阈值与异常分类；skipLimit / retryLimit 超限则 Step 失败</text>
+<text x="401" y="477.5" font-size="6.3" fill="#495057">多线程 Step：taskExecutor + 线程安全 Reader / Writer</text>
+<text x="401" y="492.0" font-size="6.3" fill="#495057">分区 Step：manager 拆分区，worker 并行；失败可重试单个分区</text>
+  <rect x="32" y="548" width="696" height="50" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="564" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 调度与执行分离</text>
+<text x="46" y="576" font-size="6.7" fill="#495057">Spring Batch 只负责“怎么跑”，不负责“何时跑”：由 @Scheduled / K8s CronJob / 调度平台触发 JobOperator.start；JobParameters 里放日期、批次号等 identifying 参数保证幂等。</text>
+<rect x="32" y="610" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="632" font-size="10.5" fill="#495057">读法：Job 是模板，JobInstance 是“参数身份”，每次失败重跑都是同实例的新 Execution；Step 以 chunk 为单位读写并写元数据。</text>
+<text x="48" y="649" font-size="10.5" fill="#495057">排查：重启不续跑先确认是否用了内存 JobRepository；重复跑同批数据看 identifying 参数；脏数据中断看 skip / retry 分类与阈值。</text>
+</svg>

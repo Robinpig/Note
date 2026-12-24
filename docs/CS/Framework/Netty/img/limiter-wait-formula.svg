@@ -1,71 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="575" viewBox="0 0 680 575" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="575" viewBox="0 0 680 575" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="680" height="575" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="680" height="575" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
   <title>还要等多久 · 一条时间轴上的三个量</title>
-  <rect x="0" y="0" width="680" height="575" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="575" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">还要等多久 · 一条时间轴上的三个量</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">这批字节本该花的时间，减掉窗口里已经过去的，再加上没还完的欠账</text>
-  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">一个结算窗口内的三段</text>
-  <text x="90" y="112" font-size="11.0" fill="#566270">sum × 1000 / limit：这批字节按限速发完，总共该花的时间</text>
-  <rect x="90" y="122" width="380" height="12" rx="2" fill="#BFD3F2" stroke-width="0.5" stroke="#9DB9DC"/>
-  <rect x="90" y="134" width="1" height="32" rx="0" fill="#C9D3E2" stroke-width="0"/>
-  <rect x="470" y="134" width="1" height="32" rx="0" fill="#C9D3E2" stroke-width="0"/>
-  <rect x="60" y="176" width="560" height="1.5" rx="0" fill="#B9C4D2" stroke-width="0"/>
-  <rect x="90" y="166" width="1.5" height="22" rx="0" fill="#8C97A6" stroke-width="0"/>
-  <rect x="330" y="166" width="1.5" height="22" rx="0" fill="#8C97A6" stroke-width="0"/>
-  <rect x="470" y="166" width="1.5" height="22" rx="0" fill="#8C97A6" stroke-width="0"/>
-  <rect x="90" y="184" width="240" height="16" rx="2" fill="#E4EAF3" stroke-width="0.5" stroke="#C9D3E2"/>
-  <rect x="330" y="184" width="42" height="16" rx="2" fill="#E0C48C" stroke-width="0.5" stroke="#B8770F"/>
-  <rect x="372" y="184" width="98" height="16" rx="2" fill="#F0DFBC" stroke-width="0.5" stroke="#DDC08A"/>
+  <g filter="url(#rough)"><rect x="0" y="0" width="680" height="575" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">还要等多久 · 一条时间轴上的三个量</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">这批字节本该花的时间，减掉窗口里已经过去的，再加上没还完的欠账</text>
+  <text x="40" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">一个结算窗口内的三段</text>
+  <text x="90" y="112" font-size="11.0" fill="#4A4640">sum × 1000 / limit：这批字节按限速发完，总共该花的时间</text>
+  <g filter="url(#rough)"><rect x="90" y="122" width="380" height="12" rx="2" fill="#EDE4D0" stroke-width="0.5" stroke="#9DB9DC"/></g>
+  <g filter="url(#rough)"><rect x="90" y="134" width="1" height="32" rx="0" fill="#C9D3E2" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="470" y="134" width="1" height="32" rx="0" fill="#C9D3E2" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="60" y="176" width="560" height="1.5" rx="0" fill="#B9C4D2" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="90" y="166" width="1.5" height="22" rx="0" fill="#7A7264" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="330" y="166" width="1.5" height="22" rx="0" fill="#7A7264" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="470" y="166" width="1.5" height="22" rx="0" fill="#7A7264" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="90" y="184" width="240" height="16" rx="2" fill="#C9BCA2" stroke-width="0.5" stroke="#C9D3E2"/></g>
+  <g filter="url(#rough)"><rect x="330" y="184" width="42" height="16" rx="2" fill="#E0C48C" stroke-width="0.5" stroke="#A8741C"/></g>
+  <g filter="url(#rough)"><rect x="372" y="184" width="98" height="16" rx="2" fill="#EAD8B4" stroke-width="0.5" stroke="#DDC08A"/></g>
   <text x="210" y="192" fill="#4E5A6B" font-size="10" text-anchor="middle" dominant-baseline="central">interval</text>
   <text x="421" y="192" fill="#6B4D16" font-size="10" text-anchor="middle" dominant-baseline="central">time</text>
-  <text x="90" y="216" fill="#8C97A6" font-size="10" text-anchor="middle">lastTimeCheck</text>
-  <text x="330" y="216" fill="#8C97A6" font-size="10" text-anchor="middle">now</text>
-  <text x="470" y="216" fill="#8C97A6" font-size="10" text-anchor="middle">now + time</text>
-  <text x="210" y="234" fill="#566270" font-size="10.5" text-anchor="middle">距上次结算已过去</text>
+  <text x="90" y="216" fill="#7A7264" font-size="10" text-anchor="middle">lastTimeCheck</text>
+  <text x="330" y="216" fill="#7A7264" font-size="10" text-anchor="middle">now</text>
+  <text x="470" y="216" fill="#7A7264" font-size="10" text-anchor="middle">now + time</text>
+  <text x="210" y="234" fill="#4A4640" font-size="10.5" text-anchor="middle">距上次结算已过去</text>
   <text x="351" y="250" fill="#8A5A0A" font-size="10" text-anchor="middle">pastDelay</text>
   <text x="351" y="264" fill="#8A5A0A" font-size="9.5" text-anchor="middle">上次欠着没走完的部分</text>
-  <text x="421" y="234" fill="#566270" font-size="10.5" text-anchor="middle">这次真的等</text>
-  <text x="40" y="292" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">两道闸</text>
-  <rect x="40" y="302" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <text x="421" y="234" fill="#4A4640" font-size="10.5" text-anchor="middle">这次真的等</text>
+  <text x="40" y="292" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">两道闸</text>
+  <g filter="url(#rough)"><rect x="40" y="302" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp1"><rect x="40" y="302" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="40.8" y="302" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp1)"/>
-  <rect x="313" y="308" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(315.3,310.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="186" y="329" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">不足 10ms 就不等</text>
-  <text x="186" y="343" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">为几 KB 数据起个定时任务，调度开销比省下的带宽贵</text>
-  <rect x="347" y="302" width="293" height="62" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="40.8" y="302" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp1)"/></g>
+  <g filter="url(#rough)"><rect x="313" y="308" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(315.3,310.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/></g><g filter="url(#rough)"><circle cx="12" cy="12" r="2.3"/></g></g>
+  <text x="186" y="329" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">不足 10ms 就不等</text>
+  <text x="186" y="343" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">为几 KB 数据起个定时任务，调度开销比省下的带宽贵</text>
+  <g filter="url(#rough)"><rect x="347" y="302" width="293" height="62" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp2"><rect x="347" y="302" width="293" height="62" rx="9.5"/></clipPath>
-  <rect x="347.8" y="302" width="3.6" height="62" fill="#93A5BE" opacity="0.85" clip-path="url(#cp2)"/>
-  <rect x="620" y="308" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,310.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/><circle cx="12" cy="12" r="2.3"/></g>
-  <text x="494" y="329" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">超过 maxTime 就截断</text>
-  <text x="494" y="343" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 15000ms；第二个条件防反复截断饿死</text>
-  <text x="40" y="386" font-size="9.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">窗口太短的兜底 · 刚 reset 过，interval 还没攒够 10ms</text>
-  <rect x="40" y="396" width="600" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="347.8" y="302" width="3.6" height="62" fill="#7A7264" opacity="0.85" clip-path="url(#cp2)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="308" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,310.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="4.8" y="4.8" width="14.4" height="14.4" rx="4.4"/></g><g filter="url(#rough)"><circle cx="12" cy="12" r="2.3"/></g></g>
+  <text x="494" y="329" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">超过 maxTime 就截断</text>
+  <text x="494" y="343" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">默认 15000ms；第二个条件防反复截断饿死</text>
+  <text x="40" y="386" font-size="9.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">窗口太短的兜底 · 刚 reset 过，interval 还没攒够 10ms</text>
+  <g filter="url(#rough)"><rect x="40" y="396" width="600" height="66" rx="9.5" fill="#FFFDF6" stroke="#EAD8B4" stroke-width="1.5" /></g>
   <clipPath id="cp3"><rect x="40" y="396" width="600" height="66" rx="9.5"/></clipPath>
-  <rect x="40.8" y="396" width="3.6" height="66" fill="#B8770F" opacity="0.85" clip-path="url(#cp3)"/>
-  <rect x="620" y="402" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,404.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
-  <text x="340" y="418" font-size="11.5" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">把上一个窗口的字节数和时长一起并进来</text>
-  <text x="340" y="432" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">lastsum = sum + lastRB；lastinterval = interval + checkInterval</text>
-  <text x="340" y="446" font-size="10.5" fill="#566270" text-anchor="middle" dominant-baseline="central">否则每次刚结算完都会「忘记」上一窗口的突发，限速形同虚设</text>
+  <g filter="url(#rough)"><rect x="40.8" y="396" width="3.6" height="66" fill="#A8741C" opacity="0.85" clip-path="url(#cp3)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="402" width="14" height="14" rx="4.2" fill="#A8741C" fill-opacity="0.10" stroke="#A8741C" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,404.3) scale(0.392)" fill="none" stroke="#A8741C" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M12 4.2l8.6 15.2H3.4z"/></g><g filter="url(#rough)"><path d="M12 10v4.4M12 17.2v.1"/></g></g>
+  <text x="340" y="418" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle" dominant-baseline="central">把上一个窗口的字节数和时长一起并进来</text>
+  <text x="340" y="432" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">lastsum = sum + lastRB；lastinterval = interval + checkInterval</text>
+  <text x="340" y="446" font-size="10.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">否则每次刚结算完都会「忘记」上一窗口的突发，限速形同虚设</text>
   <defs>
     <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </radialGradient>
     <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
     </pattern>
     <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0" stop-color="#FFFDF6"/>
       <stop offset="1" stop-color="#FAFCFF"/>
     </linearGradient>
     <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
@@ -73,40 +74,53 @@
       <stop offset="1" stop-color="#EDF2FA"/>
     </linearGradient>
     <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
     </linearGradient>
     <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+      <stop offset="0" stop-color="#A8741C" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A8741C" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A8741C" stop-opacity="0"/>
     </linearGradient>
     <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
     </filter>
     <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
   </defs>
-  <rect x="32" y="484" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="485" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,496.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="508" font-size="10.5" fill="#5A6575">读法：上排是「本该花的总时长」，下排被 now 切成「已过去」与「还要等」两段，深色那一小截是欠账。</text>
-  <text x="82" y="525" font-size="10.5" fill="#5A6575">打假：公式里先加本次 size 再算，所以 sum 已经包含这一批；不是「减去本批之前的历史」。</text>
-  <text x="82" y="542" font-size="10.5" fill="#5A6575">补：pastDelay 来自上一次算出的目标时刻，结算时会被向后推平，不会无限累积。</text>
+  <g filter="url(#rough)"><rect x="32" y="484" width="616" height="75" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="485" width="3" height="73" rx="1.5" fill="#2F6690"/></g>
+  <g transform="translate(57.5,496.5) scale(0.625)" fill="none" stroke="#2F6690" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><g filter="url(#rough)"><circle cx="12" cy="12" r="8.2"/></g><g filter="url(#rough)"><path d="M12 11v5.2M12 8.1v.1"/></g></g>
+  <text x="82" y="508" font-size="10.5" fill="#4A4640">读法：上排是「本该花的总时长」，下排被 now 切成「已过去」与「还要等」两段，深色那一小截是欠账。</text>
+  <text x="82" y="525" font-size="10.5" fill="#4A4640">打假：公式里先加本次 size 再算，所以 sum 已经包含这一批；不是「减去本批之前的历史」。</text>
+  <text x="82" y="542" font-size="10.5" fill="#4A4640">补：pastDelay 来自上一次算出的目标时刻，结算时会被向后推平，不会无限累积。</text>
 </svg>

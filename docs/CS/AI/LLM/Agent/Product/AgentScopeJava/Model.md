@@ -15,15 +15,25 @@
 > [!NOTE]
 > 版本基线：`agentscope-ai/agentscope-java` tag **`v2.0.5`**（commit `5df96ea7`，2026-11-14 发布，最新稳定 GA；`v2.1.0-beta2` 是 beta 不计）。`core/model` 包在 `v2.0.4` → `v2.0.5` 之间从 40 个类变成 41 个：**新增 `FinishReasons`**，另有 7 个既有文件有改动（`Model` / `ChatModelBase` / `ModelRegistry` / `ModelUtils` / `ExecutionConfig` / `ModelContextWindows` / `transport/JdkHttpTransport`），其余逐字节相同。本文所有片段取自 `v2.0.5`，遵循全库硬规则：贴真实片段、不带行号。
 
-![模型解析路径](img/model-resolution-path.svg)
+<div style="text-align: center;">
 
-图读法：左边五步是真实调用顺序——`modelId` 整串交给 provider 判前缀、注册表决定找谁、provider 装配实例、`ChatModelBase` 包追踪壳、Formatter 翻译后由 transport 出网。右边两栏是这条路线上最容易被忽略的默认值：四个能力位决定结构化输出走哪条分支，超时与重试的默认值决定长思考会不会被掐断。下文按这张图自上而下展开，最后单独用一节校准官方文档站的说法。
+![](./img/model-resolution-path.svg)
 
-## The Three Contracts
+</div>
+
+<p style="text-align: center;">图 1. 模型解析路径：左边五步是真实调用顺序——modelId 整串交给 provider 判前缀、注册表决定找谁、provider 装配实例、ChatModelBase 包追踪壳、Formatter 翻译后由 transport 出网；右边两栏是这条路上最容易被忽略的默认值。</p>
+
+下文按这张图自上而下展开：先看类型（图 1 的左半），再看注册表（第二步），再看装配（第三步），最后校准官方文档站的说法。
+
+## The Object Model
+
+模型层对外只有两样东西：调用契约与报文翻译。先把「有哪些类型」讲清楚，再看注册表怎么把它们造出来。
+
+### The Three Contracts
 
 模型层只有三个接口，但类型参数和默认方法决定了扩展的成本。
 
-### Model
+#### Model
 
 `Model` 接口只有两个必须实现的方法，加上四个"能力查询"的 default 方法。这个设计的意图写在了 javadoc 里：未知模型应当走保守路径，而不是发一个厂商可能不认的参数。
 
@@ -47,7 +57,7 @@ public interface Model {
 
 `supportsNativeStructuredOutputWithTools()` 的默认实现是"委托前者"，而它的 javadoc 记录了一个真实踩过的坑：部分 OpenAI 兼容厂商会优先满足 `response_format` 约束，直接吐结构化 JSON，**跳过工具调用整个 ReAct 循环**。所以这两个标志位必须能分开设置。
 
-### ChatModelBase
+#### ChatModelBase
 
 抽象基类只做两件事：给四个能力位提供 `protected` setter，以及把 `stream` 焊死成带追踪的壳。
 
@@ -65,7 +75,7 @@ protected abstract Flux<ChatResponse> doStream(
 
 能力位在基类里是装箱的 `Boolean` 字段而不是 `boolean`，语义是"三态"：未设置时回落到接口默认值（`false` / `0`），设置过就以设置为准。`supportsNativeStructuredOutputWithTools()` 的三态回落尤其要注意——只有在完全没设置时才委托给 `supportsNativeStructuredOutput()`，一旦显式设成 `false`，即使 `nativeStructuredOutput` 是 `true` 也不会被覆盖。
 
-### Formatter
+#### Formatter
 
 `Formatter<TReq, TResp, TParams>` 是报文翻译层，三个类型参数分别是"厂商请求消息""厂商响应对象""厂商请求参数 builder"。
 
@@ -90,7 +100,7 @@ public interface Formatter<TReq, TResp, TParams> {
 
 `AbstractBaseFormatter` 提供六个厂商共享的那部分：从 `Msg` 里抽 `TextBlock`（过滤 `ThinkingBlock`）、检测媒体块、拼 role label、共享一个 `ObjectMapper`。
 
-## Credential Layer
+### Credential Layer
 
 `core/credential` 只有 6 个类，其中 3 个是厂商凭证（`DeepSeekCredential`、`KimiCredential`、`XAICredential`），实际是"预置 apiKey + baseUrl + modelName 的便捷装配器"，不是鉴权框架。
 
@@ -112,11 +122,15 @@ public abstract class CredentialBase {
 
 这一点必须和文档站对齐着看，因为文档站画的是相反的图（见本文末尾的 Doc-Site Calibration 一节）：源码里 **`ChatModelBase implements Model`，与 `CredentialBase` 没有任何继承关系**，唯一的联系是 `getChatModelClass()` 这个从凭证到模型类的**单向映射**。
 
-## Model Registry
+## Resolution And Caching
+
+一个 `dashscope:qwen-plus` 字符串变成实例，逻辑全在这里：四层解析顺序、三态缓存策略、并发与失败语义。
+
+### Model Registry
 
 `ModelRegistry` 是纯静态状态的单例（511 行，全部 `static`），承担"字符串 → 模型实例"的全部职责。
 
-### Resolution Order
+#### Resolution Order
 
 解析顺序在 javadoc 里只有一行，但落地时每一层都有边界：
 
@@ -158,7 +172,7 @@ resolvedCache.keySet().removeIf(key -> pattern.matcher(key.modelId()).matches())
 
 注释解释了为什么必须先 add 再 evict：`resolve` 是"先发布缓存条目、再查 factory"，所以一个并发跑到 `add` 之前、已按旧 factory 创建并发布缓存的解析，会在 `evict` 这一步被清掉；反过来先 evict 再 add 就会漏掉这个竞态窗口。被驱逐的实例**不会被关闭**——注册表不拥有它们。
 
-### Cache Identity
+#### Cache Identity
 
 缓存键不是 `modelId` 一个维度，而是一套刻意的保守规则：
 
@@ -193,7 +207,7 @@ private static ModelCacheKey cacheKey(String modelId, ModelCreationContext conte
 
 标准指纹只拼五个 provider 中立字段：`apiKeySha256`、`baseUrl`、`endpointPath`、`stream`、`enableThinking`。注释明确说：**API key 永不明文进键**，但这个摘要不是安全边界，只是避免日志和 heap dump 里意外出现明文。
 
-### Concurrency And Failure
+#### Concurrency And Failure
 
 并发语义由 `ConcurrentHashMap<ModelCacheKey, CompletableFuture<Model>>` 承载，配一把只用于"发布 + 依赖登记"的 `creationLock`——**factory 创建和 `join` 都在锁外**，所以慢 provider 不会阻塞其他模型解析。
 
@@ -205,7 +219,11 @@ private static ModelCacheKey cacheKey(String modelId, ModelCreationContext conte
 
 另外两个辅助方法值得知道：`canResolve(modelId[, ctx])` 不创建实例只判断能否解析；`reset()` 清空 named / factories / cache 并 `reloadProviders()`（把 `serviceProviders` 置空，下次按当前 classloader 重新发现），主要给测试用。
 
-## Provider Matrix
+## Wiring To Vendors
+
+注册表负责找谁，这一节负责装成什么形状：十个内置 provider 的匹配规则，以及四个兼容厂商如何共用同一份 OpenAI wire。
+
+### Provider Matrix
 
 `extensions-model` 下每个模块都注册一个 `ModelProvider`，`providerId` 是对外可见的名字。十个内置 provider 的匹配规则与自动装配参数：
 
@@ -226,9 +244,26 @@ private static ModelCacheKey cacheKey(String modelId, ModelCreationContext conte
 
 所有 provider 的 `create` 都是同一套顺序：`context.getApiKey()` 优先，回落到环境变量，**两者都没有就抛 `IllegalStateException`**；`modelName` 从 id 里剥掉前缀；`stream` 默认 `true`。异常在 `ModelRegistry.create` 里被包成 `IllegalArgumentException("Failed to create model for id: ...")`，所以"少配一个环境变量"的表现是解析期报错，不是请求期 401。
 
-## One Wire, Many Formatters
+上面那张表只讲了"怎么匹配、从哪拿凭证"。真正决定**请求形状**的是另一组字段，按 provider 逐个核对如下（前两列是编译期就确定的默认，窗口一列是运行时会不会自己查表）：
 
-`deepseek` / `glm` / `kimi` / `minimax` 四个模块里没有自己的 HTTP 客户端和模型类，各自只有三个文件：`XxxFormatter`、`XxxMultiAgentFormatter`、`XxxModelProvider`。装配时统一走 `OpenAIChatModel`：
+| providerId | 模型类 / wire | native 结构化输出 | 命名 `tool_choice` | 窗口大小来源 |
+| :--- | :--- | :--- | :--- | :--- |
+| `openai` | `OpenAIChatModel`／Chat Completions | **true**（未显式设置时默认开） | 仅默认 baseUrl 上为 true | 查 `ModelContextWindows.OPENAI` |
+| `openai-official` | `OpenAIResponsesChatModel`／Responses API | **true + withTools 也 true**（`applyNativeStructuredOutputDefaults()`） | 恒 true | **不查表**，只认显式 `contextWindowSize` |
+| `dashscope` | `DashScopeChatModel` | builder 可覆盖；不覆盖则回落接口默认 **false** | `!enableThinking`——**开思考就没有命名 tool_choice** | 只认显式选项 |
+| `deepseek` / `glm` / `kimi` / `minimax` | 共用 `OpenAIChatModel` | **false**（显式关，走合成 `generate_response`） | 仅默认 baseUrl 上为 true | 查各自前缀表 |
+| `anthropic` | `AnthropicChatModel`／独立 wire | 默认 false | 恒 true | 只认显式选项 |
+| `gemini` | `GeminiChatModel`／独立 wire | 默认 false | 恒 true | 只认显式选项 |
+| `ollama` | `OllamaChatModel` | 默认 **true**，但 withTools 默认 **false** | 恒 true | 只认显式选项 |
+
+两处值得单独记：
+
+- **`dashscope` 的命名 `tool_choice` 与思考模式互斥**——`supportsToolChoiceSpecific()` 的实现就是 `!Boolean.TRUE.equals(enableThinking)`。同一个模型开不开 `enableThinking`，会让结构化输出第三步走硬约束还是走注入提示，这是"结构化输出突然退化成提示词重试"最常见的原因。
+- **只有 `openai` 与兼容四家会自己查窗口表**，其余六家不查：它们的 `getContextWindowSize()` 恒为 `0`，压缩阈值直接落到 160k 兜底（见 [Context Window Discovery](#context-window-discovery)）。
+
+### One Wire, Many Formatters
+
+`deepseek` / `glm` / `kimi` / `minimax` 四家没有自己的 HTTP 客户端和模型类，也不是独立模块——它们在 `agentscope-extensions-model-openai` 的 `compat/` 包下，每家只有三个文件：`XxxFormatter`、`XxxMultiAgentFormatter`、`XxxModelProvider`（4 × 3 = 12 个文件）。装配时统一走 `OpenAIChatModel`：
 
 ```java
 OpenAIChatModel.Builder builder =
@@ -259,7 +294,21 @@ OpenAIChatModel.Builder builder =
 
 `dashscope` 是唯一还要多一层判定的：同一家 API 下有多模态与纯文本两套端点，`EndpointType` 枚举（`AUTO` / `TEXT` / `MULTIMODAL`）可以显式覆盖按模型名自动探测的结果。`anthropic`、`gemini`、`ollama` 则各有独立客户端与报文结构，不复用 OpenAI wire。
 
-## Generation Options
+把这一节的十家厂商压成一张协议栈，也就看清了扩展边界——十条路只有两层是各家自己的，其余六层共享：
+
+<div style="text-align: center;">
+
+![](./img/model-stack-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 模型层协议栈：六层里只有第 3 层（Provider 选模型类、开能力位）与第 5 层（Formatter 定报文形状、按端点裁剪）随厂商变；解析缓存、追踪、出网与重试全部共享。所以「新增一家厂商 = 写一个 Formatter + 写一个 Provider」。</p>
+
+## Per-Request Shape
+
+一次请求长什么样取决于三件事：`GenerateOptions` 里放了什么、四个能力位怎么开、模型窗口知不知道。三者叠加才决定最终报文。
+
+### Generation Options
 
 `GenerateOptions`（903 行）是模型层最大的值对象，一次请求的所有可调项都在这里。按用途分四组：
 
@@ -287,7 +336,7 @@ public sealed interface ToolChoice
 
 `ResponseFormat` 三型 `text()` / `jsonObject()` / `jsonSchema(JsonSchema)`，序列化成 `type` + `json_schema`；`JsonSchema` 带 `strict`，这也是兼容厂商最容易不认的字段之一（所以才需要 Formatter 的 provider 探测重载去裁掉它）。
 
-## Capability Flags And Structured Output
+### Capability Flags And Structured Output
 
 四个能力位不是文档里的注脚，它们直接改变 `ReActAgent` 发出的请求形状。按消费顺序：
 
@@ -300,7 +349,7 @@ public sealed interface ToolChoice
 
 `StructuredOutputReminder` 两个值分别是 `TOOL_CHOICE`（默认，第二轮才硬约束）和 `PROMPT`（legacy，注入提醒消息重试）。前者更省 token，后者兼容性更好。
 
-## Context Window Discovery
+### Context Window Discovery
 
 `ModelContextWindows` 维护 8 张前缀表（`DASHSCOPE` / `OPENAI` / `DEEPSEEK` / `GLM` / `MINIMAX` / `KIMI` / `ANTHROPIC` / `GEMINI`），查表逻辑是"小写前缀匹配、最长前缀优先、无命中返回 0"：
 
@@ -331,7 +380,11 @@ public static int lookup(String modelName, Map<String, Integer> knownModels) {
 
 所以"给模型配上准确的 `contextWindowSize`"不是可选项：配错或漏配，压缩要么过早触发（浪费摘要调用），要么在 160k 之后才动（对 32k 窗口的模型已经来不及）。压缩本身的策略在 [Context.md](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Context.md) 展开。
 
-## Transport Layer
+## Wire, Faults, And Usage
+
+报文交给谁发、发不出去怎么判定、回来了带什么账——这是模型层的最后一公里。
+
+### Transport Layer
 
 出网被抽成 `HttpTransport` SPI，两个实现：`JdkHttpTransport`（默认，基于 `java.net.http`）和 `OkHttpTransport`。选择由 `HttpTransportFactory` 管：`getDefault()` 懒建 JDK 实现并登记 JVM shutdown hook 清理，`setDefault` / `register` 可以替换或托管自定义实现。DashScope 的 builder 有一条约定：**只设 `proxy()` 时自动切到 OkHttp**，因为 JDK 客户端配代理更啰嗦。
 
@@ -351,7 +404,7 @@ public static int lookup(String modelName, Map<String, Integer> knownModels) {
 
 异常分三层：`ModelException`（带 `modelName` / `provider`，用于包装超时等语义错误）、`ModelHttpException`（可空 `statusCode`，`isRetryableHttpStatus()` 判 429/5xx）、`HttpTransportException`（`isRetryable()` 同样看 429/5xx）。分三层的理由是重试判定要能区分"厂商返回了错误码"和"连接层失败"。
 
-## Timeout And Retry
+### Timeout And Retry
 
 超时与重试的配置对象是 `ExecutionConfig`，六个字段：`timeout` / `maxAttempts` / `initialBackoff` / `maxBackoff` / `backoffMultiplier` / `retryOn`。
 
@@ -376,7 +429,7 @@ public static final ExecutionConfig TOOL_DEFAULTS =
 
 优先级链是 `per-request > agent-level > component-defaults > system-defaults`，由 `ExecutionConfig.mergeConfigs(primary, fallback)` 逐参数回退实现。`Toolkit.callTools` 用的是 `agentExecutionConfig` 叠 `toolkit config` 叠 `TOOL_DEFAULTS`；模型侧则由 `ModelUtils.ensureDefaultExecutionConfig` 在 options 为 `null` 或 `executionConfig` 为 `null` 时补 `MODEL_DEFAULTS`。
 
-### Error Classification
+#### Error Classification
 
 `isRetryableError` 的顺序决定了什么算"可重试"：
 
@@ -407,7 +460,7 @@ private static boolean isRetryableError(Throwable error) {
 - **`ModelHttpException` 没有 `statusCode` 时必须继续往下走**，不能当成永久性客户端错误。代码注释点出了对应的 issue：流式传输失败被包成 `OpenAIException` 时没有状态码，若在这里判死，会把可重试的网络故障变成直接失败。
 - **未知错误默认不重试**。javadoc 的原话是 "to avoid hiding issues"，宁可把不认识的错误抛给上层，也不静默重试。
 
-### The Retry Gate
+#### The Retry Gate
 
 最值得单独讲的一段：重试只在"还没有吐出可见内容"之前发生。
 
@@ -448,7 +501,7 @@ responseFlux =
 
 **一个已知的配置空转**：`backoffMultiplier` 在 `core` 里只有 getter 和 merge 逻辑，没有任何消费者。实际退避倍率由 Reactor 的 `Retry.backoff` 固定为 2 倍，指数上限靠 `maxBackoff`。所以设 `backoffMultiplier(3.0)` 不会有任何效果，需要更慢的退避只能直接调 `initialBackoff` / `maxBackoff`。
 
-## Usage Accounting
+### Usage Accounting
 
 `ChatResponse` 是流的最小单元：`id` / `content(List<ContentBlock>)` / `usage(ChatUsage)` / `metadata(Map<String, Object>)` / `finishReason(String)`。流式响应里**只有最后一帧带 `usage`**，中间帧只有增量内容，这是各家 API 的共性。
 
@@ -475,7 +528,11 @@ public static boolean indicatesOutputLimit(
 
 `FinishReasons` 是 v2.0.5 新增的类（v2.0.4 没有），消费方是 `ConversationCompactor`（判断压缩摘要是否被截断）和 `MemoryConsolidator`（判断记忆合并输出是否被截断）。设计上有一处值得学的克制：**缺失或无法识别的 `finishReason` 一律不算截断**，宁可漏判也不误判——误判会触发无意义的重试，而漏判只是让摘要短一点。
 
-## Doc-Site Calibration
+## Calibration And Extension
+
+官方文档站有几处与源码不符，新增厂商也有固定套路；放最后一节，作为读完再动手的核对清单。
+
+### Doc-Site Calibration
 
 官方文档站 `building-blocks/model.md` 有几处和源码不一致，整理成对照表，避免照着文档写出跑不通的代码：
 
@@ -489,7 +546,7 @@ public static boolean indicatesOutputLimit(
 
 文档站与源码**一致**的部分也顺便确认过：6 个 artifact 的模块表、SPI 自动发现、`provider:model` 字符串用法、各 provider 的环境变量名、2.0.5 起的两个默认模型名（`claude-sonnet-5-5`、`gemini-3.8-flash`）、`agentscope.<provider>.*` 的配置形态。
 
-## Adding A Provider
+### Adding A Provider
 
 新增一家厂商的最小路径（以"兼容 OpenAI wire"为前提）：
 
@@ -498,6 +555,14 @@ public static boolean indicatesOutputLimit(
 3. **注册 SPI**：`META-INF/services/io.agentscope.core.model.spi.ModelProvider` 写全类名。多个 provider 同时命中只会 warn 并使用第一个，所以 pattern 要尽量窄。
 4. **补窗口表**：往 `ModelContextWindows` 加一张表，或用 `contextWindowSize` 选项显式传入。**不要留给默认值 0**，否则压缩阈值会落到 160k。
 5. **决定重试语义**：如果厂商对 429 的语义特殊（比如返回 200 + 错误体），在 `create` 里包一层让它抛 `ModelException` 并带上可重试标记，别让未知异常落到"默认不重试"分支。
+
+## Not Verified
+
+以下三处是本册写得最用力、但也最需要你自己复核的地方：
+
+1. **能力位矩阵是"默认值快照"**：表里的 true/false 来自 v2.0.5 各类的默认与 provider 显式设置，**没有逐家在真实端点上打过请求验证**。厂商侧随时可能改变 `json_schema` 支持范围，跑之前建议用最小请求实测一次。
+2. **`dashscope` 的 `enableThinking` 与命名 `tool_choice` 互斥**只从 `supportsToolChoiceSpecific()` 的实现读到，未验证"开思考 + 结构化输出"在同一请求里是否真的全部退化为提示词路径（中间还有 `ReActAgent` 对 primary/fallback 取合取这一步）。
+3. **`backoffMultiplier` 是空转配置**的结论基于全包 grep（只有 getter 与 merge），未排除框架外（如 Spring Boot 自动配置）有消费者；若你在 starter 里见过它生效，请以实测为准。
 
 ## Links
 

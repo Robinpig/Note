@@ -14,15 +14,13 @@ Dubbo 的「架构」这个词在网上同时指三件不同的东西：**部署
 
 <div style="text-align: center;">
 
-![Fig.1. Code Architecture](img/Dubbo-framework.png)
+![十层代码结构](./img/dubbo-ten-layers.svg)
 
 </div>
 
-<p style="text-align: center;">
-Fig.1. Ten-Layer Code Architecture
-</p>
+<p style="text-align: center;">图 1. 十层代码结构：一条中轴，两侧调用：左边是消费方用法，右边是提供方用法，中间虚线只用来分侧，两侧共用同一套 URL 与 Invoker。</p>
 
-图中左边淡蓝背景为服务消费方使用的接口，右边淡绿背景为服务提供方使用的接口，中轴线上为双方共用。自下而上十层，**各层单向依赖**，每层都可以剥离上层被复用：
+图中左半是服务消费方偏爱的那些类，右半只出现在服务提供方，两侧共用中轴上同一套 URL 与 `Invoker` 模型。自下而上十层，**各层单向依赖**，每层都可以剥离上层被复用：
 
 | 层级 | 职责 | 3.3.6 归属与现状 |
 | :--- | :--- | :--- |
@@ -31,16 +29,74 @@ Fig.1. Ten-Layer Code Architecture
 | Proxy | 代理层，生成客户端 Stub 与服务端 Skeleton | `dubbo-rpc-api`，默认 `javassist` |
 | Registry | 注册层，封装服务地址的注册与发现 | `dubbo-registry-api` + 各注册中心实现，见 [registry](/docs/CS/Framework/Dubbo/registry.md) |
 | Cluster | 集群层，路由 + 负载均衡 + 容错，把多个 Provider 聚合成一个 Invoker | `dubbo-cluster`，见 [cluster](/docs/CS/Framework/Dubbo/cluster.md) |
-| Monitor | 监控层，统计调用次数与耗时 | 3.x 已由 `dubbo-metrics` 体系取代，老 `MonitorFactory` 仍在但基本不再使用，见 [Metrics](/docs/CS/Framework/Dubbo/Metrics.md) |
+| Monitor | 监控层，统计调用次数与耗时 | 无独立模块：`MonitorFactory` / `MonitorService` 在 `dubbo-metrics-api`，落地实现在 `dubbo-metrics-default`，见 [Metrics](/docs/CS/Framework/Dubbo/Metrics.md) |
 | Protocol | RPC 调用层，`Invoker` 是核心模型 | `dubbo-rpc/*`，见 [Protocol](/docs/CS/Framework/Dubbo/Protocol.md) |
 | Exchange | 信息交换层，封装请求-响应语义，同步转异步 | `dubbo-remoting-api` 的 `exchange` 包 |
 | Transport | 网络传输层，抽象 Netty 为统一接口 | `dubbo-remoting-netty4`（3.x 默认），见 [Transporter](/docs/CS/Framework/Dubbo/Transporter.md) |
 | Serialize | 序列化层，可插拔 | 主仓库仅 hessian2 / fastjson2，见 [Serialization](/docs/CS/Framework/Dubbo/Serialization.md) |
 
-图中还有三类约定：**绿色小块是扩展接口，蓝色小块是实现类**（只画出用于关联各层的实现类）；**蓝色虚线是初始化过程**（启动时组装链），**红色实线是方法调用过程**（运行时调用链），**紫色三角箭头是继承**。
+原版官方图用的是五类图例（接口 / 实现 / 初始化 / 调用 / 继承），这里只保留「层名 + 两侧关键类」，因为那五类关系在源码里各有更直接的证据：`@SPI` 标注对应扩展接口，`new` 出来的实例对应初始化，`invoke()` 对应调用，`extends` 对应继承——读代码比读图例更准。
 
 > [!NOTE]
 > **Service 与 Config 两层是 API，其余八层都是 SPI。** 这条界线决定了谁能被替换：业务代码直接依赖 Service / Config 的 API，而 Registry / Cluster / Protocol / Serialize 等八层的每一个实现都可以被用户扩展替换——这正是「Microkernel + Plugin」的落点。
+
+## From Layers to Modules
+
+十层是逻辑分层，落到 Maven 模块上并不一一对应——同一个模块经常承担两三层，也有层找不到专属模块：
+
+| 层 | 模块 | 说明 |
+| :--- | :--- | :--- |
+| Service | 无 | 用户自己的业务工程 |
+| Config | `dubbo-config-api`、`dubbo-config-spring`、`dubbo-config-spring6` | 配置对象模型与 Spring 集成 |
+| Proxy | `dubbo-rpc-api` | `JavassistProxyFactory` / `JdkProxyFactory` 都写在这里 |
+| Registry | `dubbo-registry-api` + `dubbo-registry-zookeeper` / `-nacos` / `-multicast` / `-multiple` | 接口在 api，落地在各自模块 |
+| Cluster | `dubbo-cluster` | Directory / Router / LoadBalance / Cluster 四类抽象挤在一个模块里 |
+| Monitor | 无独立模块 | `MonitorFactory` / `MonitorService` 在 `dubbo-metrics-api`，实现在 `dubbo-metrics-default` |
+| Protocol | `dubbo-rpc-api` + `dubbo-rpc-dubbo` / `dubbo-rpc-triple` / `dubbo-rpc-injvm` | 三个协议实现 + 一套 api |
+| Exchange | `dubbo-remoting-api` 的 `exchange` 包 | 与 Transport 同模块不同包 |
+| Transport | `dubbo-remoting-api` + `dubbo-remoting-netty4`（另有 `-netty`、`-websocket`、`-http12`、`-http3`） | 默认 netty4 |
+| Serialize | `dubbo-serialization-api` + `dubbo-serialization-hessian2` / `-fastjson2` | 主仓库只有这两个实现 |
+
+「单向依赖、可剥离」这句话可以直接用 pom 验证，而不是只靠分层图：
+
+- `dubbo-remoting-api` 的依赖里只有 `dubbo-common` 与 `dubbo-serialization-api`，**没有 `dubbo-rpc-api`** —— 这解释了为什么 Transport / Exchange 可以脱离 RPC 协议层单独使用（`dubbo-remoting` 自带 server/client 就能跑）。
+- `dubbo-cluster` 依赖 `dubbo-rpc-api` 与 `dubbo-rpc-injvm`，**不依赖 `dubbo-rpc-dubbo` 或 `dubbo-rpc-triple`** —— 集群层只认识 `Invoker` 抽象，换协议不需要改集群代码。
+- `dubbo-common` 不依赖任何 `dubbo-rpc` / `dubbo-remoting` 模块，因此 `Compiler`、`Logger`、`SPI` 这些基础设施可以被上面所有层复用。
+
+## What Is Not a Layer
+
+有一批高频组件不属于十层中的任何一层，它们横切多层，讨论「它在第几层」本身就是伪问题：
+
+- **Filter 链**：接口 `org.apache.dubbo.rpc.Filter` 在 `dubbo-rpc-api`，但实现散落在 `dubbo-cluster`（集群侧过滤）、`dubbo-plugin/dubbo-auth`、`dubbo-plugin/dubbo-filter-cache`、`dubbo-plugin/dubbo-filter-validation`、`dubbo-metrics-default`（`MonitorFilter`）等处。它是在 Protocol 调用前后插入的一段链，不是一层。
+- **Codec**：编解码属于 Transport / Exchange 之间的实现细节。`DubboCodec`（16 字节头）在 `dubbo-rpc-dubbo`，`ExchangeCodec` 在 `dubbo-remoting-api`；Triple 则用 HTTP/2 + protobuf 的编解码路径。
+- **QoS**：`dubbo-plugin/dubbo-qos`，一个独立运维插件，监听 22222 端口，和调用链正交；命令契约在 `dubbo-qos-api`，细节见 [Qos](/docs/CS/Framework/Dubbo/Qos.md)。
+- **REST 映射**：`dubbo-rpc-triple` 的 `tri.rest` 包 + `dubbo-rest-spring` / `dubbo-rest-jaxrs` / `dubbo-rest-openapi` 三个方言插件，挂在 Triple 的 server 上，不单独占端口也不单独成层，细节见 [Rest](/docs/CS/Framework/Dubbo/Rest.md)。
+- **可选过滤器**：`dubbo-filter-validation` 与 `dubbo-filter-cache` 只是往 Filter SPI 里加了两个节点，不配键就不装配，细节见 [Extensions](/docs/CS/Framework/Dubbo/Extensions.md)。
+- **AOT 处理器**：`dubbo-plugin/dubbo-native` 是纯构建期代码，运行期只留 `NativeDetector` 一处判定，细节见 [Native](/docs/CS/Framework/Dubbo/Native.md)。
+- **SPI 机制本身**：`ExtensionLoader` / `ExtensionDirector` 属于 `dubbo-common` 的基础设施，是「层与层之间怎么装配」的机制，不是某一层的功能。
+- **Metrics / Tracing**：`dubbo-metrics-*` 与 `dubbo-tracing` 旁挂在调用链上产出指标与 span，不参与选址与传输。
+
+判断标准很简单：**能不能在调用链上被「跳过」而不影响功能**。Filter 可以全关，QoS 可以不起，Metrics 可以不接——它们都不是层；而 Transport、Protocol、Cluster 少一个就调不通。
+
+## Deployment Topology
+
+部署视角比代码视角简单得多：真正参与一次调用的只有两个进程，其余三个平面都是旁路。
+
+<div style="text-align: center;">
+
+![部署拓扑](./img/dubbo-deploy-topology.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 部署拓扑：两个进程一条共用旁路：调用只在 Consumer 与 Provider 之间走实线，三个中心只被读被写，不转发调用。</p>
+
+三条旁路的分工是硬边界，混写就会出问题：
+
+- **注册中心**只存「应用实例列表」（`/services/<app>`）与「接口 → 应用」映射（`/dubbo/mapping/<iface>`）。接口定义本身不在这里。
+- **元数据中心**存接口定义、方法签名与 revision，消费方按应用名 + revision 拉取后才可能反序列化出 `Invoker`。
+- **配置中心**存全局/应用配置与治理规则，各 `StateRouter` 监听后热更新路由链。
+
+注意图里没有 Monitor 节点：3.x 的指标由 `dubbo-metrics` 经 Micrometer 导出（Prometheus / OTel），不再需要额外起一个监控中心来收 RPC 埋点。
 
 ## Call Flow
 
@@ -142,6 +198,9 @@ Fig.1. Ten-Layer Code Architecture
 - **Transport 层只有 Netty。** 3.3.6 主仓库的 Transporter SPI 注册项是 netty4 / netty3（兼容），老笔记里的 Mina、Grizzly 已不在主仓库。
 - **把 mapping 路径的「本地缓存 key 简化」读成「ZK 上没有 mapping 层」**，详见上节 WARNING。
 - **以为 Protocol 层就是 Codec。** 协议层的 `DubboProtocol`（export/refer Invoker，属 `dubbo-rpc`）与 `DubboCodec`（16 字节头编解码，属 `dubbo-remoting`）是两套体系，见 [Protocol](/docs/CS/Framework/Dubbo/Protocol.md)。
+- **把 Filter 链、QoS、Metrics 塞进十层里。** 它们横切多层、可整体关闭，不占任何一层，见上节 `What Is Not a Layer`。
+- **以为 Monitor 还有独立模块。** 3.3.6 没有 `dubbo-monitor` 模块，`MonitorFactory` 与 `MonitorService` 都在 `dubbo-metrics-api` 里，只是兼容外壳。
+- **用分层图替代依赖检查。** 判断「某层能不能单独用」，看 pom 的模块依赖比看分层图可靠：`dubbo-remoting-api` 不依赖 `dubbo-rpc-api` 就是最直接的证据。
 
 ## Links
 

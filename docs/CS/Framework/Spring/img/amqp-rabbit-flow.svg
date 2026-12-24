@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="654" viewBox="0 0 760 654" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="19" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring AMQP · 模板、监听容器与 RabbitMQ 可靠性边界</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring AMQP · 模板、监听容器与 RabbitMQ 可靠性边界</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">ConnectionFactory / RabbitAdmin / RabbitTemplate / MessageListenerContainer → Exchange → Queue → Listener</text>
+  <rect x="32" y="64" width="696" height="154" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 四个角色：连接、拓扑管理、发送、接收</text>
+  <rect x="46" y="94" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="123.0" y="118.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConnectionFactory</text>
+<text x="123.0" y="133.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">管理连接与 channel 缓存</text>
+  <rect x="214" y="94" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="214" y="94" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="214.8" y="94" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="291.0" y="118.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RabbitAdmin</text>
+<text x="291.0" y="133.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">启动时声明 exchange / queue / binding</text>
+  <rect x="382" y="94" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="382" y="94" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="382.8" y="94" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="459.0" y="118.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RabbitTemplate</text>
+<text x="459.0" y="133.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">对象 ↔ Message 转换，send / receive</text>
+  <rect x="550" y="94" width="164" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="550" y="94" width="164" height="62" rx="9.5"/></clipPath>
+  <rect x="550.8" y="94" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="632.0" y="118.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ListenerContainer</text>
+<text x="632.0" y="133.0" font-size="5.6" fill="#566270" text-anchor="middle" dominant-baseline="central">@RabbitListener 拉取、转换、调用、ack</text>
+<text x="46" y="176" font-size="6.7" fill="#495057">拓扑以 Bean 声明：QueueBuilder / ExchangeBuilder / BindingBuilder；RabbitAdmin 幂等补建，但已存在队列参数不一致会抛 PRECONDITION_FAILED。</text>
+<text x="46" y="194" font-size="6.7" fill="#C92A2A">自动声明只处理“不存在”，不会改名重建；改 TTL / DLX 等参数需要新队列 + 灰度切换或手工迁移。</text>
+  <rect x="32" y="234" width="696" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="250" font-size="10.5" fill="#1B7A4B" font-weight="600">② 消息路径与死信：生产者只认 exchange + routing key，消费者只订阅 queue</text>
+  <rect x="46" y="264" width="118" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="46" y="264" width="118" height="58" rx="9.5"/></clipPath>
+  <rect x="46.8" y="264" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="105.0" y="286.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Producer</text>
+<text x="105.0" y="301.0" font-size="5.4" fill="#566270" text-anchor="middle" dominant-baseline="central">RabbitTemplate.convertAndSend</text>
+  <line x1="164" y1="293" x2="178" y2="293" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="178" y="264" width="116" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="178" y="264" width="116" height="58" rx="9.5"/></clipPath>
+  <rect x="178.8" y="264" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="236.0" y="286.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Exchange</text>
+<text x="236.0" y="301.0" font-size="5.4" fill="#566270" text-anchor="middle" dominant-baseline="central">direct / topic / fanout / headers</text>
+  <line x1="294" y1="293" x2="308" y2="293" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="308" y="264" width="128" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="308" y="264" width="128" height="58" rx="9.5"/></clipPath>
+  <rect x="308.8" y="264" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="372.0" y="286.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Binding</text>
+<text x="372.0" y="301.0" font-size="5.4" fill="#566270" text-anchor="middle" dominant-baseline="central">routing key / pattern 匹配</text>
+  <line x1="436" y1="293" x2="450" y2="293" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="450" y="264" width="110" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="450" y="264" width="110" height="58" rx="9.5"/></clipPath>
+  <rect x="450.8" y="264" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="505.0" y="286.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Queue</text>
+<text x="505.0" y="301.0" font-size="5.4" fill="#566270" text-anchor="middle" dominant-baseline="central">durable / TTL / 最大长度</text>
+  <line x1="560" y1="293" x2="574" y2="293" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="574" y="264" width="140" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="574" y="264" width="140" height="58" rx="9.5"/></clipPath>
+  <rect x="574.8" y="264" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="644.0" y="286.5" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Consumer</text>
+<text x="644.0" y="301.0" font-size="5.4" fill="#566270" text-anchor="middle" dominant-baseline="central">ListenerContainer + @RabbitListener</text>
+<text x="46" y="344" font-size="6.7" fill="#495057">投递失败：队列满 / TTL 过期 / 被拒绝且 requeue=false → 路由到 dead-letter-exchange；DLX 绑定的死信队列用于人工排查或延迟重试。</text>
+<text x="46" y="362" font-size="6.7" fill="#C92A2A">reject 后反复 requeue 会形成毒消息死循环；应配置重试次数后进入 DLQ，或使用 delayed message 交换机做指数退避。</text>
+  <rect x="32" y="402" width="696" height="140" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="418" font-size="10.5" fill="#8A5A00" font-weight="600">③ 可靠性：发送端确认、消费端 ack 与事务各有边界</text>
+  <rect x="46" y="432" width="320" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="432" width="320" height="98" rx="9.5"/></clipPath>
+  <rect x="46.8" y="432" width="3.6" height="98" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="59" y="451" font-size="7.2" fill="#1e1e1e" font-weight="600">发送端</text>
+<text x="59" y="467" font-size="6.3" fill="#495057">publisher confirms：消息到达 broker 返回 ack / nack</text>
+<text x="59" y="481.5" font-size="6.3" fill="#495057">publisher returns：路由不到队列时退回（mandatory）</text>
+<text x="59" y="496.0" font-size="6.2" fill="#C92A2A" font-weight="600">仅等 confirms 确认，不代表已进队列；仅等 returns 不代表 broker ack</text>
+  <rect x="382" y="432" width="332" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="382" y="432" width="332" height="98" rx="9.5"/></clipPath>
+  <rect x="382.8" y="432" width="3.6" height="98" fill="#93A5BE" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="395" y="451" font-size="7.2" fill="#1e1e1e" font-weight="600">消费端</text>
+<text x="395" y="467" font-size="6.2" fill="#495057">AUTO（默认）/ MANUAL / NONE 确认模式；prefetch 限制未 ack 数量</text>
+<text x="395" y="481.5" font-size="6.2" fill="#495057">手动 ack 要与业务事务边界对齐，避免先 ack 后处理失败造成丢消息</text>
+<text x="395" y="496.0" font-size="6.2" fill="#495057">重试 + DLQ：Spring Retry / RetryTemplate；channelTransacted 与 DB 事务非 2PC</text>
+  <rect x="32" y="560" width="696" height="46" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="576" font-size="10.5" fill="#5F3DC4" font-weight="600">④ 4.x 变化</text>
+<text x="46" y="588" font-size="6.8" fill="#495057">Spring AMQP 4.0：支持 Jackson 3 并弃用 Jackson 2 组件、JSpecify 空安全、迁移到 Spring Core Retry、新增面向 AMQP 1.0 的客户端模块；并发与批量消费可配 concurrency / batchListener。</text>
+<rect x="32" y="616" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="638" font-size="10.5" fill="#495057">读法：先声明拓扑，再由 Template 发送、ListenerContainer 拉取；发送端确认与消费端 ack 是两条独立链路。</text>
+<text x="48" y="655" font-size="10.5" fill="#495057">排查：消息丢失查 send 确认与消费 ack；毒消息循环看 requeue 与 DLQ；参数冲突看 PRECONDITION_FAILED。</text>
+</svg>

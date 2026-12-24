@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="744" viewBox="0 0 940 744" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="744" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="744" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="744" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">配置中心 · 从配置项到 Environment</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">配置中心在应用启动的最早 stage 建好：先有它，配置合并与治理规则才有来源；多个配置中心由 Composite 合并</text>
+  <g filter="url(#rough)"><rect x="60" y="96" width="520" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="96" width="4" height="56" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="320.0" y="122.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">startConfigCenter()</text>
+  <text x="320.0" y="138.5" font-size="10.5" fill="#7A7264" text-anchor="middle">应用启动早期：先于 export / refer，也先于治理规则拉取</text>
+  <g filter="url(#rough)"><line x1="320" y1="152" x2="320" y2="174" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="315,167 325,167 320,174" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="174" width="520" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="174" width="4" height="56" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="320.0" y="200.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ConfigCenterConfig × N</text>
+  <text x="320.0" y="216.5" font-size="10.5" fill="#7A7264" text-anchor="middle">dubbo.config-center.* 读入；一份都没有时 new 一份默认；registry 可兼职</text>
+  <g filter="url(#rough)"><line x1="320" y1="230" x2="320" y2="252" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="315,245 325,245 320,252" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="252" width="520" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="252" width="4" height="62" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="320.0" y="281.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">factory.getDynamicConfiguration(url)</text>
+  <text x="320.0" y="297.5" font-size="10.5" fill="#7A7264" text-anchor="middle">SPI：nop 兜底 / file / nacos / zookeeper / apollo</text>
+  <g filter="url(#rough)"><line x1="320" y1="314" x2="320" y2="336" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="315,329 325,329 320,336" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="336" width="520" height="70" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="336" width="4" height="70" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="320.0" y="369.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">prepareEnvironment()</text>
+  <text x="320.0" y="385.5" font-size="10.5" fill="#7A7264" text-anchor="middle">拉 configFile（group=dubbo）与 appConfigFile（group=应用名）</text>
+  <g filter="url(#rough)"><line x1="320" y1="406" x2="320" y2="428" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="315,421 325,421 320,428" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="428" width="520" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="428" width="4" height="62" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="320.0" y="457.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">CompositeDynamicConfiguration</text>
+  <text x="320.0" y="473.5" font-size="10.5" fill="#7A7264" text-anchor="middle">把每个后端都装进来，交给 Environment</text>
+  <g filter="url(#rough)"><line x1="320" y1="490" x2="320" y2="512" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="315,505 325,505 320,512" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="60" y="512" width="520" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="60" y="512" width="4" height="56" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="320.0" y="538.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Environment.setDynamicConfiguration()</text>
+  <text x="320.0" y="554.5" font-size="10.5" fill="#7A7264" text-anchor="middle">外部配置两个 map：external 与 appExternal</text>
+  <g filter="url(#rough)"><rect x="610" y="96" width="290" height="152" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="610" y="96" width="5" height="152" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="628" y="120" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">取数语义</text>
+  <text x="628" y="141" font-size="11.5" fill="#4A4640" text-anchor="start">getConfig：短路，取第一个非空</text>
+  <text x="628" y="160" font-size="11.5" fill="#4A4640" text-anchor="start">addListener：广播给每个后端</text>
+  <text x="628" y="179" font-size="11.5" fill="#4A4640" text-anchor="start">Set 无序：不保证谁先被问</text>
+  <g filter="url(#rough)"><rect x="610" y="258" width="290" height="152" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="610" y="258" width="5" height="152" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="628" y="282" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">监听线程</text>
+  <text x="628" y="303" font-size="11.5" fill="#4A4640" text-anchor="start">workersThreadPool 默认 1 线程</text>
+  <text x="628" y="322" font-size="11.5" fill="#4A4640" text-anchor="start">dubbo.config-center.thread-pool.size 可调</text>
+  <text x="628" y="341" font-size="11.5" fill="#4A4640" text-anchor="start">回调串行：慢回调会堵住后面</text>
+  <g filter="url(#rough)"><rect x="610" y="420" width="290" height="152" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="610" y="420" width="5" height="152" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="628" y="444" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">失败语义</text>
+  <text x="628" y="465" font-size="11.5" fill="#4A4640" text-anchor="start">isCheck=false：告警后跳过该中心</text>
+  <text x="628" y="484" font-size="11.5" fill="#4A4640" text-anchor="start">isCheck=true：直接启动失败</text>
+  <text x="628" y="503" font-size="11.5" fill="#4A4640" text-anchor="start">nop：静默返回 null，不报错</text>
+  <g filter="url(#rough)"><rect x="30" y="600" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="600" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="628" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="650" font-size="11.5" fill="#4A4640" text-anchor="start">读法：左列是装配顺序，右列是三组必须记住的语义；六个盒子走完，配置中心才算「可用」。</text>
+  <text x="52" y="672" font-size="11.5" fill="#4A4640" text-anchor="start">边界：配置中心只管配置与规则，不管地址；地址在 Registry，接口元数据在 MetadataReport。</text>
+  <text x="52" y="694" font-size="11.5" fill="#4A4640" text-anchor="start">打假：接口没有 getConfigsFromCache；回调事件叫 ConfigChangedEvent；nop 是兜底实现，不是「未配置」的报错点。</text>
+</svg>

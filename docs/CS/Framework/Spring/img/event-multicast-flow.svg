@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="780" viewBox="0 0 760 780" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="95" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Event · publishEvent 到监听器的投递路径与事务阶段</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Event · publishEvent 到监听器的投递路径与事务阶段</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">ApplicationEventPublisher → AbstractApplicationContext → SimpleApplicationEventMulticaster → ApplicationListener</text>
+  <rect x="32" y="64" width="696" height="154" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 发布：包装、类型解析、早事件缓存与父上下文传播</text>
+  <rect x="46" y="92" width="130" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="92" width="130" height="50" rx="9.5"/></clipPath>
+  <rect x="46.8" y="92" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="111.0" y="110.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">publishEvent</text>
+<text x="111.0" y="125.0" font-size="6.3" fill="#566270" text-anchor="middle" dominant-baseline="central">ApplicationEventPublisher</text>
+  <line x1="176" y1="117" x2="192" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="192" y="92" width="180" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="192" y="92" width="180" height="50" rx="9.5"/></clipPath>
+  <rect x="192.8" y="92" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="282.0" y="110.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AbstractApplicationContext</text>
+<text x="282.0" y="125.0" font-size="6.3" fill="#566270" text-anchor="middle" dominant-baseline="central">非 ApplicationEvent → PayloadApplicationEvent</text>
+  <line x1="372" y1="117" x2="388" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="388" y="92" width="170" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="388" y="92" width="170" height="50" rx="9.5"/></clipPath>
+  <rect x="388.8" y="92" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="473.0" y="110.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">multicastEvent / 暂存</text>
+<text x="473.0" y="125.0" font-size="6.3" fill="#566270" text-anchor="middle" dominant-baseline="central">earlyApplicationEvents != null ?</text>
+  <line x1="558" y1="117" x2="574" y2="117" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="574" y="92" width="150" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="574" y="92" width="150" height="50" rx="9.5"/></clipPath>
+  <rect x="574.8" y="92" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="649.0" y="110.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">parent != null</text>
+<text x="649.0" y="125.0" font-size="6.3" fill="#566270" text-anchor="middle" dominant-baseline="central">总是继续向父上下文传播</text>
+<text x="46" y="164" font-size="7.1" fill="#495057">事件类型只解析一次：传入 ApplicationEvent → typeHint；否则 ResolvableType.forInstance(...) 得到 eventType，并复用给父上下文。</text>
+<text x="46" y="182" font-size="7.1" fill="#C92A2A" font-weight="600">注意：只要 parent != null 就继续传播，不是“本地没有监听器才传给父上下文”。</text>
+<text x="46" y="200" font-size="6.9" fill="#566270">registerListeners：先注册静态 ApplicationListener，再按类型收集监听器 Bean 名（不提前初始化 FactoryBean），最后补发 earlyApplicationEvents。</text>
+  <rect x="32" y="228" width="696" height="220" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="244" font-size="10.5" fill="#1B7A4B" font-weight="600">② 分发：SimpleApplicationEventMulticaster.multicastEvent</text>
+  <rect x="46" y="256" width="668" height="32" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="46" y="256" width="668" height="32" rx="9.5"/></clipPath>
+  <rect x="46.8" y="256" width="3.6" height="32" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="60" y="272.5" font-size="7.8" fill="#1F2A3A" font-weight="600" dominant-baseline="central">for (ApplicationListener&lt;?&gt; listener : getApplicationListeners(event, type))</text>
+  <line x1="380" y1="288" x2="210" y2="304" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="380" y1="288" x2="548" y2="304" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="46" y="304" width="328" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="304" width="328" height="56" rx="9.5"/></clipPath>
+  <rect x="46.8" y="304" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="59" y="323" font-size="7.4" fill="#1e1e1e" font-weight="600">executor != null &amp;&amp; listener.supportsAsyncExecution()</text>
+<text x="59" y="339" font-size="6.8" fill="#495057">executor.execute(() -&gt; invokeListener(listener, event))</text>
+<text x="59" y="353.5" font-size="6.8" fill="#495057">RejectedExecutionException → invokeListener 本地同步执行</text>
+  <rect x="390" y="304" width="324" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="390" y="304" width="324" height="56" rx="9.5"/></clipPath>
+  <rect x="390.8" y="304" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="403" y="323" font-size="7.4" fill="#1e1e1e" font-weight="600">否则：当前线程直接 invokeListener</text>
+<text x="403" y="339" font-size="6.8" fill="#495057">ErrorHandler != null → 捕获 Throwable 交给它</text>
+<text x="403" y="353.5" font-size="6.8" fill="#495057">否则异常直接抛给发布者，可能中断后续监听器/回滚事务</text>
+  <rect x="46" y="374" width="328" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="46" y="374" width="328" height="60" rx="9.5"/></clipPath>
+  <rect x="46.8" y="374" width="3.6" height="60" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="59" y="393" font-size="7.4" fill="#1e1e1e" font-weight="600">监听器匹配（AbstractApplicationEventMulticaster）</text>
+<text x="59" y="409" font-size="6.8" fill="#495057">按 ResolvableType 匹配泛型事件；带 @Order 排序</text>
+<text x="59" y="423.5" font-size="6.8" fill="#495057">same type 的匹配结果缓存；新增监听器会清缓存</text>
+  <rect x="390" y="374" width="324" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="390" y="374" width="324" height="60" rx="9.5"/></clipPath>
+  <rect x="390.8" y="374" width="3.6" height="60" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="403" y="393" font-size="7.4" fill="#1e1e1e" font-weight="600">supportsAsyncExecution() 的例外</text>
+<text x="403" y="409" font-size="6.8" fill="#495057">普通监听器默认 true；TransactionalApplicationListener</text>
+<text x="403" y="423.5" font-size="6.8" fill="#495057">返回 false：始终在发布线程登记事务同步，不整体异步化</text>
+  <rect x="32" y="458" width="696" height="164" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="474" font-size="10.5" fill="#5F3DC4" font-weight="600">③ 事务监听：@TransactionalEventListener 把投递延迟到事务同步回调</text>
+<text x="46" y="484" font-size="7.0" fill="#495057">register(...)：PlatformTransactionManager 看 TransactionSynchronizationManager；响应式需事件 source 携带 TransactionContext（6.1+）。</text>
+  <rect x="46" y="496" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="496" width="154" height="48" rx="9.5"/></clipPath>
+  <rect x="46.8" y="496" width="3.6" height="48" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="123.0" y="513.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">BEFORE_COMMIT</text>
+<text x="123.0" y="528.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">beforeCommit 阶段；异常可阻断提交</text>
+  <rect x="208" y="496" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="208" y="496" width="154" height="48" rx="9.5"/></clipPath>
+  <rect x="208.8" y="496" width="3.6" height="48" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="285.0" y="513.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AFTER_COMMIT（默认）</text>
+<text x="285.0" y="528.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">afterCompletion(COMMITTED) 才执行</text>
+  <rect x="370" y="496" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="370" y="496" width="154" height="48" rx="9.5"/></clipPath>
+  <rect x="370.8" y="496" width="3.6" height="48" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="447.0" y="513.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AFTER_ROLLBACK</text>
+<text x="447.0" y="528.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">afterCompletion(ROLLED_BACK) 才执行</text>
+  <rect x="532" y="496" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="532" y="496" width="154" height="48" rx="9.5"/></clipPath>
+  <rect x="532.8" y="496" width="3.6" height="48" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="609.0" y="513.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AFTER_COMPLETION</text>
+<text x="609.0" y="528.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">提交/回滚都会执行</text>
+<text x="46" y="566" font-size="7.1" fill="#C92A2A" font-weight="600">无活动事务：fallbackExecution=false（默认）→ 静默跳过；true → 立即执行。</text>
+<text x="46" y="584" font-size="7.0" fill="#495057">AFTER_COMMIT 不是新事务：此时连接可能仍激活，直接写库不会提交；需要新事务用 REQUIRES_NEW，可靠投递用 outbox。</text>
+<text x="46" y="602" font-size="6.9" fill="#566270">AFTER_COMMIT/AFTER_ROLLBACK 是 AFTER_COMPLETION 的特化，不走 TransactionSynchronization.afterCommit()。</text>
+<rect x="32" y="634" width="696" height="128" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="656" font-size="10.5" fill="#495057">读法：publishEvent → 解析类型 → multicaster 匹配监听器 → 按异步能力分派。</text>
+<text x="48" y="673" font-size="10.5" fill="#495057">事务监听器在发布线程登记同步回调，到对应事务阶段再投递。</text>
+<text x="48" y="690" font-size="10.5" fill="#495057">纠偏：6.1+ 的 @TransactionalEventListener 也支持 ReactiveTransactionManager，</text>
+<text x="48" y="707" font-size="10.5" fill="#495057">但事件 source 必须携带事务上下文，并非只认 PlatformTransactionManager。</text>
+<text x="48" y="724" font-size="10.5" fill="#495057">Boot 事件：Starting → EnvironmentPrepared → Prepared → Started → Ready；</text>
+<text x="48" y="741" font-size="10.5" fill="#495057">启动失败发 ApplicationFailedEvent。</text>
+</svg>

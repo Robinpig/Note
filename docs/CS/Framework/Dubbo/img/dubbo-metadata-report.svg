@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="610" viewBox="0 0 940 610" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="610" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="610" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="610" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">MetadataReport · 一层接口，两个实现</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">3.3.6 主仓库只有 nacos 与 zookeeper 两个 MetadataReportFactory，工厂缓存按 namespace 参与 key</text>
+  <g filter="url(#rough)"><rect x="380" y="100" width="200" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="380" y="100" width="4" height="46" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="480.0" y="121.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">MetadataReportFactory</text>
+  <text x="480.0" y="137.5" font-size="10.5" fill="#7A7264" text-anchor="middle">«interface» @SPI</text>
+  <g filter="url(#rough)"><rect x="330" y="180" width="300" height="46" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="330" y="180" width="4" height="46" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="480.0" y="201.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">AbstractMetadataReportFactory</text>
+  <text x="480.0" y="217.5" font-size="10.5" fill="#7A7264" text-anchor="middle">双检锁 + 模板方法，按 url 建报告</text>
+  <g filter="url(#rough)"><line x1="470" y1="180" x2="470" y2="148" stroke="#A8741C" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="464,154 476,154 470,146" fill="#A8741C" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="180" y="280" width="260" height="50" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="180" y="280" width="4" height="50" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="310.0" y="303.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">NacosMetadataReportFactory</text>
+  <text x="310.0" y="319.5" font-size="10.5" fill="#7A7264" text-anchor="middle">nacos</text>
+  <g filter="url(#rough)"><rect x="500" y="280" width="280" height="50" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="280" width="4" height="50" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="640.0" y="303.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ZookeeperMetadataReportFactory</text>
+  <text x="640.0" y="319.5" font-size="10.5" fill="#7A7264" text-anchor="middle">zookeeper</text>
+  <g filter="url(#rough)"><line x1="310" y1="280" x2="310" y2="228" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="304,234 316,234 310,226" fill="#4A7C3F" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="640" y1="280" x2="640" y2="228" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="634,234 646,234 640,226" fill="#4A7C3F" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="372" width="420" height="96" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="372" width="5" height="96" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="48" y="396" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">缓存 key 的细节</text>
+  <text x="48" y="418" font-size="11" fill="#4A4640" text-anchor="start">key 是 url.toServiceString(NAMESPACE_KEY)</text>
+  <text x="48" y="438" font-size="11" fill="#4A4640" text-anchor="start">namespace 参与 key，换命名空间就是另一个实例</text>
+  <g filter="url(#rough)"><rect x="490" y="372" width="420" height="96" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="490" y="372" width="5" height="96" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="508" y="396" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">已经不存在的实现</text>
+  <text x="508" y="418" font-size="11" fill="#4A4640" text-anchor="start">RedisMetadataReport / RedisMetadataReportFactory</text>
+  <text x="508" y="438" font-size="11" fill="#4A4640" text-anchor="start">Composite / Retry 包装、Memcached 都没有</text>
+  <g filter="url(#rough)"><rect x="30" y="486" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="486" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="514" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="536" font-size="11.5" fill="#4A4640" text-anchor="start">读法：元数据上报走 MetadataReport（接口定义），地址发现走 Registry（谁在哪），两条链不要混。</text>
+  <text x="52" y="558" font-size="11.5" fill="#4A4640" text-anchor="start">边界：MetadataReportFactory.DEFAULT="redis" 是无消费方的死常量，按它去找实现一定扑空。</text>
+  <text x="52" y="580" font-size="11.5" fill="#4A4640" text-anchor="start">打假：3.3.6 的接口定义默认存在注册中心旁边的元数据中心，不默认落 Redis。</text>
+</svg>

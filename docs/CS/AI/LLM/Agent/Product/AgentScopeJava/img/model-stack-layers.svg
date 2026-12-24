@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="540" viewBox="0 0 880 540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>模型层协议栈：只有两层随厂商变，其余共享</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">模型层协议栈：只有两层随厂商变，其余共享</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">新增一家厂商，实际只需要动第 3 层（Provider）与第 5 层（Formatter）；追踪、重试、出网都在共享层里</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="29" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+
+  <rect x="40" y="70" width="600" height="42" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="88" font-size="9.2" fill="#1F2A3A" font-weight="600">1　modelId 字符串</text>
+  <text x="56" y="104" font-size="8.4" fill="#566270">openai:gpt-4o / dashscope:qwen-plus / 裸 qwen-plus（只此一家可省前缀）</text>
+
+  <path d="M340 112 V128" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="132" width="600" height="42" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="150" font-size="9.2" fill="#1F2A3A" font-weight="600">2　ModelRegistry.resolve　四层解析 + 三态缓存</text>
+  <text x="56" y="166" font-size="8.4" fill="#566270">named → 缓存 → userFactories（正则，新者优先）→ SPI providers（首个命中）</text>
+
+  <path d="M340 174 V190" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="194" width="600" height="48" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="194" width="584" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="213" font-size="9.2" fill="#1F2A3A" font-weight="600">3　ModelProvider.create　选模型类 + 取凭证 + 开能力位</text>
+  <text x="56" y="230" font-size="8.4" fill="#566270">context.getApiKey() 优先、环境变量兜底，都无则抛 IllegalStateException（解析期报错）</text>
+
+  <path d="M340 242 V258" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="262" width="600" height="48" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="281" font-size="9.2" fill="#1F2A3A" font-weight="600">4　ChatModelBase　stream() 是 final</text>
+  <text x="56" y="298" font-size="8.4" fill="#566270">所有厂商实现都被迫经过 TracerRegistry.callModel —— 追踪靠编译期保证，不靠约定</text>
+
+  <path d="M340 310 V326" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="330" width="600" height="48" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="330" width="584" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="349" font-size="9.2" fill="#1F2A3A" font-weight="600">5　Formatter　报文翻译 + 按端点裁剪</text>
+  <text x="56" y="366" font-size="8.4" fill="#566270">带 baseUrl / modelName 的重载用来裁掉网关不认的 strict、命名 tool_choice、parallel_tool_calls</text>
+
+  <path d="M340 378 V394" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="398" width="600" height="48" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="56" y="417" font-size="9.2" fill="#1F2A3A" font-weight="600">6　HttpTransport　出网 + 五档超时 + 可重试判定</text>
+  <text x="56" y="434" font-size="8.4" fill="#566270">JDK 默认 / OkHttp 可选；connect 30s、read 5min、response 5min、streamIdle 5min、write 30s</text>
+
+  <rect x="660" y="194" width="180" height="184" rx="10" fill="#FDF3F0" stroke="#B5563F" stroke-width="1.3"/>
+  <text x="674" y="214" font-size="9.4" fill="#B5563F" font-weight="600">随厂商变（两处）</text>
+  <text x="674" y="236" font-size="8.4" fill="#566270">第 3 层 Provider：</text>
+  <text x="674" y="250" font-size="8.4" fill="#566270">决定用哪个模型类、</text>
+  <text x="674" y="264" font-size="8.4" fill="#566270">四个能力位怎么开</text>
+  <text x="674" y="288" font-size="8.4" fill="#566270">第 5 层 Formatter：</text>
+  <text x="674" y="302" font-size="8.4" fill="#566270">决定报文长什么样、</text>
+  <text x="674" y="316" font-size="8.4" fill="#566270">哪些字段要裁掉</text>
+  <text x="674" y="342" font-size="8.2" fill="#8A6D3B">→ 兼容四家正是只换了</text>
+  <text x="674" y="356" font-size="8.2" fill="#8A6D3B">　 Formatter，模型类复</text>
+  <text x="674" y="370" font-size="8.2" fill="#8A6D3B">　 用 OpenAIChatModel</text>
+
+  <rect x="660" y="70" width="180" height="112" rx="10" fill="#F0F7F2" stroke="#3F7F5F" stroke-width="1.3"/>
+  <text x="674" y="90" font-size="9.4" fill="#3F7F5F" font-weight="600">共享（四处）</text>
+  <text x="674" y="110" font-size="8.4" fill="#566270">解析与缓存：改一处</text>
+  <text x="674" y="124" font-size="8.4" fill="#566270">对所有厂商生效</text>
+  <text x="674" y="146" font-size="8.4" fill="#566270">追踪：final 兜住</text>
+  <text x="674" y="168" font-size="8.4" fill="#566270">重试 / 超时 / 出网同源</text>
+
+  <rect x="660" y="398" width="180" height="48" rx="10" fill="#F4F6F8" stroke="#B9C2CC" stroke-width="1.2"/>
+  <text x="674" y="417" font-size="8.6" fill="#1F2A3A" font-weight="600">所以新增厂商 = 两步</text>
+  <text x="674" y="434" font-size="8.2" fill="#566270">写 Formatter + 写 Provider</text>
+
+  <rect x="40" y="464" width="800" height="60" rx="10" fill="#FAFBFC" stroke="#B9C2CC" stroke-width="1.2"/>
+  <text x="56" y="484" font-size="9.2" fill="#1F2A3A" font-weight="600">读这条栈只需记住一个不变量</text>
+  <text x="56" y="502" font-size="8.6" fill="#566270">报文形状由第 5 层决定，请求能不能安全重发由第 6 层判定；这两件事互不知道对方的存在 —— 也正是"半截响应不能重试"这类问题的根。</text>
+  <text x="56" y="518" font-size="8.6" fill="#566270">所以调报文用 Formatter，调韧性用 ExecutionConfig / 能力位，两者不要混在一起改。</text>
+</svg>

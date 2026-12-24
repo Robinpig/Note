@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="470" viewBox="0 0 700 470" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="470" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="470" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>帧边界 · 四种判据</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="470" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="52" y="31" font-size="17" font-weight="700" fill="#33302B">帧边界 · 四种判据</text>
+  <text x="52" y="50" font-size="11" fill="#7A7264">判据决定 decode 何时停手：判错就是粘包/拆包，停不下来就是内存事故</text>
+
+  <g filter="url(#rough)"><rect x="40" y="64" width="112" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="52" y="80" font-size="10.5" font-weight="600" fill="#33302B">定长</text>
+  <text x="52" y="94" font-size="9" fill="#7A7264">FixedLength</text>
+  <g filter="url(#rough)"><rect x="164" y="64" width="152" height="36" rx="6" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="176" y="87" font-size="10" fill="#33302B">8 字节</text>
+  <g filter="url(#rough)"><rect x="320" y="64" width="152" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="332" y="87" font-size="10" fill="#33302B">8 字节</text>
+  <g filter="url(#rough)"><rect x="476" y="64" width="152" height="36" rx="6" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="488" y="87" font-size="10" fill="#33302B">8 字节</text>
+  <text x="164" y="118" font-size="9.5" fill="#4A4640">不足一帧就返回 null；多出的字节留在缓冲区等下一轮</text>
+
+  <g filter="url(#rough)"><rect x="40" y="156" width="112" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="52" y="172" font-size="10.5" font-weight="600" fill="#33302B">行分隔</text>
+  <text x="52" y="186" font-size="9" fill="#7A7264">LineBased</text>
+  <g filter="url(#rough)"><rect x="164" y="156" width="300" height="36" rx="6" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="176" y="179" font-size="10" fill="#33302B">GET /a HTTP/1.1\r\n</text>
+  <g filter="url(#rough)"><rect x="468" y="156" width="160" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="480" y="179" font-size="10" fill="#33302B">Host: x\r\n</text>
+  <text x="164" y="210" font-size="9.5" fill="#4A4640">以换行符定界；必须给 maxLength，否则单行超长会吃满内存</text>
+
+  <g filter="url(#rough)"><rect x="40" y="248" width="112" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="52" y="264" font-size="10.5" font-weight="600" fill="#33302B">自定义分隔符</text>
+  <text x="52" y="278" font-size="9" fill="#7A7264">DelimiterBased</text>
+  <g filter="url(#rough)"><rect x="164" y="248" width="150" height="36" rx="6" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="176" y="271" font-size="10" fill="#33302B">a=1|</text>
+  <g filter="url(#rough)"><rect x="318" y="248" width="150" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="330" y="271" font-size="10" fill="#33302B">b=2|</text>
+  <g filter="url(#rough)"><rect x="472" y="248" width="156" height="36" rx="6" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="484" y="271" font-size="10" fill="#33302B">c=3|</text>
+  <text x="164" y="302" font-size="9.5" fill="#4A4640">多个分隔符同时命中时取最早出现的那个，避免切错边界</text>
+
+  <g filter="url(#rough)"><rect x="40" y="340" width="112" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="52" y="356" font-size="10.5" font-weight="600" fill="#33302B">长度字段</text>
+  <text x="52" y="370" font-size="9" fill="#7A7264">LengthFieldBased</text>
+  <g filter="url(#rough)"><rect x="164" y="340" width="110" height="36" rx="6" fill="#FDF1E7" stroke="#E9D3BE"/></g>
+  <text x="176" y="363" font-size="10" fill="#33302B">len = 5</text>
+  <g filter="url(#rough)"><rect x="278" y="340" width="250" height="36" rx="6" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="290" y="363" font-size="10" fill="#33302B">5 字节 payload</text>
+  <g filter="url(#rough)"><rect x="532" y="340" width="96" height="36" rx="6" fill="#FBF6EA" stroke="#C9BCA2"/></g>
+  <text x="544" y="363" font-size="10" fill="#33302B">下一帧…</text>
+  <text x="164" y="394" font-size="9.5" fill="#4A4640">先读长度算出帧长并缓存；超长帧进入丢弃模式，不立刻断开</text>
+
+  <g filter="url(#rough)"><rect x="40" y="412" width="620" height="30" rx="7" fill="#F6EFDD" stroke="#C9BCA2"/></g>
+  <text x="54" y="431" font-size="10" fill="#4A4640">半包不是异常：decode 返回 null 就等下一包，ReplayingDecoder 只是把这份等待包装成 Signal</text>
+</svg>

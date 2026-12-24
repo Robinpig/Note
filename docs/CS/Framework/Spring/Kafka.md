@@ -9,6 +9,14 @@ Spring for Apache Kafka（spring-kafka）把 Spring 的编程模型套在 Kafka 
 > 2. **新增 Share Consumer**（Kafka Queues，KIP-932），打破"一个分区只能被一个消费者独占"的约束，见 [Share Consumer](?id=share-consumer)。
 > 3. Jackson 3 迁移：`JsonSerializer` / `JsonDeserializer` 的默认输出格式与类型映射行为有变化。
 
+<div style="text-align: center;">
+
+![Spring Kafka 模板发送、监听容器轮询与位点语义](img/kafka-listener-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Kafka 模板发送、监听容器轮询与位点语义：上方是生产与消费两条主链路，中部是容器 poll 主循环与 AckMode 的位点提交语义，下方是 DefaultErrorHandler / @RetryableTopic 的重试与死信主题，以及 4.x Share Consumer 的差异。</p>
+
 ## Quick Start
 
 ```java
@@ -482,3 +490,4 @@ spring-kafka 通过 Micrometer Observation 埋点（`KafkaListenerObservation`�
 2. [Spring for Apache Kafka - Kafka Queues (Share Consumer)](https://docs.spring.io/spring-kafka/reference/kafka/kafka-queues.html)
 3. [Introducing Share Consumer Support in Spring for Apache Kafka](https://spring.io/blog/2025/10/14/introducing-spring-kafka-share-consumer)
 4. [Spring for Apache Kafka - Retry Topic Naming](https://docs.spring.io/spring-kafka/reference/retrytopic/topic-naming.html)
+

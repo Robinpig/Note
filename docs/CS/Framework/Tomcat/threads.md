@@ -28,11 +28,7 @@
 
 </div>
 
-<p style="text-align: center;">
-图 1. 一条连接上的四类线程：Acceptor 取连接、LimitLatch 卡连接总数、Poller 侦测就绪、池里跑 Servlet；左侧两个虚线框分别是虚拟线程分支与不在这条链上的 <code>Catalina-utility-N</code>。
-</p>
-
-图读法：从左到右是一条连接被接起、经由 poller 侦测就绪、最终落到一个工作线程的路径。`LimitLatch` 卡的是「已接受连接数」，线程池卡的是「同时执行的任务数」，两者互相独立——这就是为什么开虚拟线程能消除排队，却消除不了 `maxConnections`。
+<p style="text-align: center;">图 1. 一条连接上的四类线程：Acceptor 取连接、LimitLatch 卡连接总数、Poller 侦测就绪、池里跑 Servlet；左侧两个虚线框分别是虚拟线程分支与不在这条链上的 <code>Catalina-utility-N</code>。图读法：从左到右是一条连接被接起、经由 poller 侦测就绪、最终落到一个工作线程的路径。LimitLatch 卡的是「已接受连接数」，线程池卡的是「同时执行的任务数」，两者互相独立——这就是为什么开虚拟线程能消除排队，却消除不了 maxConnections。</p>
 
 ### One acceptor, one poller
 
@@ -367,9 +363,7 @@ public boolean offer(Runnable o) {
 
 </div>
 
-<p style="text-align: center;">
-图 2. 一次提交的三条去处：核心线程没满就建核心线程；否则让 <code>TaskQueue.offer</code> 决定「扩线程」还是「入队」；只有池到上限之后才真正排队。
-</p>
+<p style="text-align: center;">图 2. 一次提交的三条去处：核心线程没满就建核心线程；否则让 <code>TaskQueue.offer</code> 决定「扩线程」还是「入队」；只有池到上限之后才真正排队。</p>
 
 ### execute and the submittedCount loop
 
@@ -498,9 +492,7 @@ public boolean force(Runnable o) {
 
 </div>
 
-<p style="text-align: center;">
-图 3. 一轮突发里的线程数曲线：上升段是「一条任务一条线程」，平台段就是当时的并发数，下降段是每条线程各自空闲 60s 后退出；虚线是 <code>minSpareThreads</code> 的位置，核心线程永不下线。
-</p>
+<p style="text-align: center;">图 3. 一轮突发里的线程数曲线：上升段是「一条任务一条线程」，平台段就是当时的并发数，下降段是每条线程各自空闲 60s 后退出；虚线是 <code>minSpareThreads</code> 的位置，核心线程永不下线。</p>
 
 突发过去后开始收缩，判定在 `getTask()` 里：
 
@@ -548,9 +540,7 @@ Tomcat 的方案是： Context 停止时给线程池打时间戳，此后凡是�
 
 </div>
 
-<p style="text-align: center;">
-图 4. 续线程的闭环：打时间戳 → 唤醒 idle 线程 → 在 <code>take()</code> 里发现该退休 → 超时抛异常退出 → <code>processWorkerExit</code> 补一条新的；<code>threadRenewalDelay</code> 让整池一秒一秒地换血。
-</p>
+<p style="text-align: center;">图 4. 续线程的闭环：打时间戳 → 唤醒 idle 线程 → 在 <code>take()</code> 里发现该退休 → 超时抛异常退出 → <code>processWorkerExit</code> 补一条新的；<code>threadRenewalDelay</code> 让整池一秒一秒地换血。</p>
 
 ```java
 public void contextStopping() {
@@ -796,9 +786,7 @@ for (Executor executor : findExecutors()) {
 
 </div>
 
-<p style="text-align: center;">
-图 5. 停机时池怎么排空：前四步只动入口（关监听、等连接、暂停 accept），第五步停容器，第六步才轮到 `shutdownExecutor()` 关池，声明式池在最后单独停；底部那条是默认配置的实际效果——没有排空。
-</p>
+<p style="text-align: center;">图 5. 停机时池怎么排空：前四步只动入口（关监听、等连接、暂停 accept），第五步停容器，第六步才轮到 shutdownExecutor() 关池，声明式池在最后单独停；底部那条是默认配置的实际效果——没有排空。</p>
 
 ### The graceful stop is off by default
 
@@ -929,9 +917,7 @@ protected void stopInternal() throws LifecycleException {
 
 </div>
 
-<p style="text-align: center;">
-图 6. 一个请求占 worker 多久：横轴是时间，三条泳道分别是同步、async、HTTP/2 对线程池的实际占用；挂起段是虚线，一条 worker 都不占。
-</p>
+<p style="text-align: center;">图 6. 一个请求占 worker 多久：横轴是时间，三条泳道分别是同步、async、HTTP/2 对线程池的实际占用；挂起段是虚线，一条 worker 都不占。</p>
 
 ### Async: the worker leaves, the request stays
 

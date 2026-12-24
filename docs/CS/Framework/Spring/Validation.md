@@ -3,18 +3,28 @@
 Spring 的校验能力分两层，先分清这两层是读懂全部校验代码的前提：
 
 - **Spring 自有的 `Validator` 接口**（`org.springframework.validation.Validator`）：命令式校验 API，把失败项写进 `Errors` 对象，与数据绑定 `DataBinder` 深度耦合，不绑定具体校验技术。
-- **Jakarta Validation（Bean Validation）**：声明式校验规范，用注解在模型上声明约束，参考实现是 Hibernate Validator。
+- **Jakarta Validation（Bean Validation）**：声明式校验规范，用注解在模型上声明约束，参考实现是 Hibernate Validator。规范 3.1 起由 “Jakarta Bean Validation” 更名为 “Jakarta Validation”。
 
-日常开发绝大多数用第二种，而 Spring 把两者打通：`LocalValidatorFactoryBean` 同时实现 `jakarta.validation.Validator` 与 `org.springframework.validation.Validator`，用作后者时会把 `ConstraintViolation` 适配成 `FieldError` 再写入 `Errors`，因此上层无需感知用的是哪套 API。
+日常开发绝大多数用第二种，而 Spring 把两者打通：`LocalValidatorFactoryBean` 同时实现 `jakarta.validation.Validator` 与 `org.springframework.validation.Validator`，用作后者时会把 `ConstraintViolation` 适配成 `FieldError` / `ObjectError` 再写入 `Errors`，因此上层无需感知用的是哪套 API。
 
-### Version Baseline
+> 源码基线：`spring-context`、`spring-web`、`spring-webmvc` **7.1.1** 官方源码。正文片段均取自该版本，不引用源码行号；为便于阅读，代码块省略了 Javadoc 注释，方法体保持原样。
+
+<div style="text-align: center;">
+
+![Spring 校验模型与三条触发路径](img/validation-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring 校验模型与三条触发路径：上方是 Spring Validator 与 Jakarta Validation 的双向适配；中部是 MVC 对象校验、MVC 内建方法校验、AOP 方法校验的触发与异常差异；下方是错误码与消息解析顺序。</p>
+
+## Version Baseline
 
 | 组件 | 当前基线 | 要点 |
 | :-- | :-- | :-- |
-| Spring Framework | 7.0 | Java 17 基线（推荐 21/25），Jakarta EE 11 |
-| Jakarta Validation | 3.1 | 规范自 3.1 起由 "Jakarta Bean Validation" 更名为 "Jakarta Validation"，最低 Java 17 |
-| Hibernate Validator | 9.x | 9.0 实现 Jakarta Validation 3.1；Boot 4.0 配 9.0、Boot 4.1 配 9.1 |
-| Spring Boot | 4.0 | 依赖 `spring-boot-starter-validation` |
+| Spring Framework | 7.1.1 | Java 17 基线（推荐 21/25），Jakarta EE 11 |
+| Jakarta Validation | 3.1 | 规范自 3.1 起更名为 “Jakarta Validation”，最低 Java 17 |
+| Hibernate Validator | 9.x | 9.0 实现 Jakarta Validation 3.1；Boot 4 系列默认搭配 9.x |
+| Spring Boot | 4.2.1 | 依赖 `spring-boot-starter-validation` |
 
 ## Built-in Constraints
 
@@ -159,7 +169,38 @@ validator.validateObject(form).failOnError(IllegalArgumentException::new);
 
 ## Method Validation
 
-在 Service 方法上校验入参与返回值，靠 AOP 代理实现：
+在 Service 方法上校验入参与返回值，靠 AOP 代理实现。`MethodValidationPostProcessor` 的默认行为与 6.1 起的适配开关在 7.1.1 源码中写得非常明确：
+
+```java
+public class MethodValidationPostProcessor extends AbstractBeanFactoryAwareAdvisingPostProcessor
+		implements InitializingBean {
+
+	private Class<? extends Annotation> validatedAnnotationType = Validated.class;
+
+	private Supplier<Validator> validator = SingletonSupplier.of(() ->
+			Validation.buildDefaultValidatorFactory().getValidator());
+
+	private boolean adaptConstraintViolations;
+
+	public void setAdaptConstraintViolations(boolean adaptViolations) {
+		this.adaptConstraintViolations = adaptViolations;
+	}
+
+	@Override
+	public void afterPropertiesSet() {
+		Pointcut pointcut = new AnnotationMatchingPointcut(this.validatedAnnotationType, true);
+		this.advisor = new DefaultPointcutAdvisor(pointcut, createMethodValidationAdvice(this.validator));
+	}
+
+	protected Advice createMethodValidationAdvice(Supplier<Validator> validator) {
+		return new MethodValidationInterceptor(validator, this.adaptConstraintViolations);
+	}
+}
+```
+
+- 默认 `adaptConstraintViolations=false`：校验失败抛 `jakarta.validation.ConstraintViolationException`；
+- 开启 `setAdaptConstraintViolations(true)` 后改为抛 `MethodValidationException`（`MethodValidationResult` 的子类型），每个 `ParameterValidationResult` 按方法参数聚合错误，`@Valid` 级联参数对应 `ParameterErrors`（实现了 `Errors`），错误可被 `MessageSource` 国际化；
+- `MethodValidationInterceptor` 的切点是类/方法上的 `@Validated`（默认 `validatedAnnotationType = Validated.class`），与具体校验方式无关。
 
 ```java
 @Configuration
@@ -168,7 +209,7 @@ public class ValidatorConfig {
     @Bean
     public static MethodValidationPostProcessor validationPostProcessor() {
         MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
-        processor.setAdaptConstraintViolations(true);   // 见下
+        processor.setAdaptConstraintViolations(true);   // 推荐：统一为 MethodValidationException
         return processor;
     }
 }
@@ -183,8 +224,6 @@ public class UserService {
 }
 ```
 
-默认抛 `jakarta.validation.ConstraintViolationException`；开启 `setAdaptConstraintViolations(true)` 后改为抛 `MethodValidationException`，其中每个 `ParameterValidationResult` 按方法参数聚合错误，`@Valid` 级联参数对应 `ParameterErrors`（实现了 `Errors`），错误可被 `MessageSource` 国际化——这是与统一错误响应整合的推荐姿势。
-
 > [!WARNING]
 > 方法校验依赖 AOP 代理，因此：类内自调用（`this.xxx()`）不走代理、失效；`private` / `final` 方法无法拦截；同类中必须走代理对象调用。这与 [Spring AOP](/docs/CS/Framework/Spring/AOP.md) 的代理限制是同一条规则。
 
@@ -193,7 +232,7 @@ public class UserService {
 MVC 对 `@RequestMapping` 方法的内建校验分两个层级，两者的异常不同，应用应同时处理：
 
 | 层级 | 写法 | 触发异常 | 说明 |
-| :-- | :-- | :-- | :-- |
+| :--- | :--- | :--- | :--- |
 | 单参数对象校验 | `@Valid` / `@Validated` 标在 `@ModelAttribute`、`@RequestBody`、`@RequestPart` 上 | `MethodArgumentNotValidException` | 针对**一个命令对象** |
 | 方法校验 | `@Min`、`@NotBlank` 等**约束注解**直接标在方法参数或返回值上 | `HandlerMethodValidationException` | 针对**一组方法参数** |
 
@@ -222,12 +261,36 @@ public class UserController {
 }
 ```
 
+### HandlerMethodValidationException in 7.1.1
+
+7.1.1 中该异常继承 `ResponseStatusException` 并实现 `MethodValidationResult`，因此它天然带有 HTTP 状态与错误体语义：
+
+```java
+public class HandlerMethodValidationException extends ResponseStatusException implements MethodValidationResult {
+
+	public HandlerMethodValidationException(MethodValidationResult validationResult) {
+		this(validationResult,
+				param -> param.hasParameterAnnotation(ModelAttribute.class),
+				param -> param.hasParameterAnnotation(RequestParam.class));
+	}
+
+	private static HttpStatus initHttpStatus(MethodValidationResult validationResult) {
+		return (validationResult.isForReturnValue() ? HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.BAD_REQUEST);
+	}
+
+	public List<ParameterValidationResult> getParameterValidationResults() {
+		return this.validationResult.getParameterValidationResults();
+	}
+```
+
+- 入参校验失败默认 **400**；返回值约束失败默认 **500**；
+- `visitResults(Visitor)` 按控制器参数类型（`ModelAttribute` / `RequestParam` / `PathVariable` / `RequestHeader` 等）分别访问参数校验结果，适合生成字段级错误体；
+- `ResponseEntityExceptionHandler` 已内建处理该异常，`ProblemDetail` 的 `detail` 会汇总所有错误（见 [Exception](/docs/CS/Framework/Spring/Exception.md)）。
+
 > [!WARNING]
-> 控制器类上若标了 `@Validated`，方法校验会退化为 AOP 代理实现，此时 MVC 的**内建**方法校验（Spring 6.1 引入）不生效。要用内建能力就必须**去掉类级 `@Validated`**；仅当需要**分组校验**时才保留它并接受 AOP 方式。
+> 控制器类上若标了 `@Validated`，方法校验会退化为 AOP 代理实现，此时 MVC 的**内建**方法校验（Spring 6.1 引入）不生效：`HandlerMethod` 检测到类上有 `@Validated` 就不再执行内建方法校验。要用内建能力就必须**去掉类级 `@Validated`**；仅当需要**分组校验**时才保留它并接受 AOP 方式。
 
 校验器的配置入口有两处：全局（`WebMvcConfigurer#getValidator`）与局部（`@InitBinder` 方法，可标在 `@Controller` 或 `@ControllerAdvice` 上）。注意 `@Valid` 本身不是约束注解，它只表示「级联」；单独一个 `@Valid` 参数不会触发方法校验——必须同时存在真正的约束（如 `@NotNull`）才会。
-
-校验失败如何转成 HTTP 响应，见 [统一异常处理与 Problem Details](/docs/CS/Framework/Spring/Exception.md)。
 
 ## Validation Messages and Internationalization
 
@@ -253,17 +316,21 @@ person.name=用户名
 ## Common Pitfalls
 
 - `@Valid` 不加在任何字段上时，嵌套对象/集合元素完全不校验。
-- `@Valid` 与 `@Validated` 的区别：前者是 Jakarta 注解、不支持分组；后者是 Spring 注解、支持分组，可用于类级触发 AOP 方法校验。
+- `@Valid` 与 `@Validated` 的区别：前者是 Jakarta 注解、不支持分组；后者是 Spring 注解、支持分组，可用于类级触发 AOP 方法校验，但会让 MVC 内建方法校验失效。
 - 集合字段内的元素校验必须把 `@Valid` 标在**字段**上，标在 `List` 前面无效。
 - record 的约束要标在**组件**上，Hibernate Validator 早已支持但规范到 3.1 才明确。
+- `MethodValidationPostProcessor` 默认仍抛 `ConstraintViolationException`；只有显式 `setAdaptConstraintViolations(true)` 才转 `MethodValidationException`，需要与统一异常处理对齐。
 - Boot 下若消息文件缺失，`MessageSource` 可能根本没被自动配置，导致国际化静默失效。
 - 校验只发生在进入方法时，`@Valid` 无法校验方法内部产生的数据。
+- 跨字段校验用类级约束（约束注解标在类上，校验该对象时自动触发）或 Spring `Validator`；不要试图用字段注解访问兄弟字段。
 
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
 - [AOP](/docs/CS/Framework/Spring/AOP.md)
-- [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)
+- [Exception](/docs/CS/Framework/Spring/Exception.md)
+- [Spring MVC](/docs/CS/Framework/Spring/MVC.md)
+- [SpEL](/docs/CS/Framework/Spring/SpEL.md)
 
 ## References
 

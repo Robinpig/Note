@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="648" viewBox="0 0 760 648" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="94" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring WebFlux · 请求处理管线、两套编程模型与 Reactor Context</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring WebFlux · 请求处理管线、两套编程模型与 Reactor Context</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Netty → DispatcherHandler → HandlerMapping → HandlerAdapter → HandlerResultHandler；RouterFunction / WebClient</text>
+  <rect x="32" y="64" width="696" height="138" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① WebFlux 请求管线：没有 DispatcherServlet，但组件角色与 MVC 同构</text>
+  <rect x="46" y="94" width="116" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="116" height="58" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="104.0" y="116.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Netty / Server</text>
+<text x="104.0" y="131.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">Reactor Netty 事件循环</text>
+  <line x1="162" y1="123" x2="172" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="172" y="94" width="136" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="172" y="94" width="136" height="58" rx="9.5"/></clipPath>
+  <rect x="172.8" y="94" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="240.0" y="116.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HttpHandler</text>
+<text x="240.0" y="131.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">HttpWebHandlerAdapter</text>
+  <line x1="308" y1="123" x2="318" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="318" y="94" width="140" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="318" y="94" width="140" height="58" rx="9.5"/></clipPath>
+  <rect x="318.8" y="94" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="388.0" y="116.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DispatcherHandler</text>
+<text x="388.0" y="131.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">统一调度中心</text>
+  <line x1="458" y1="123" x2="468" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="468" y="94" width="140" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="468" y="94" width="140" height="58" rx="9.5"/></clipPath>
+  <rect x="468.8" y="94" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="538.0" y="116.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HandlerMapping</text>
+<text x="538.0" y="131.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">RequestMapping / RouterFunction</text>
+  <line x1="608" y1="123" x2="618" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="618" y="94" width="96" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="618" y="94" width="96" height="58" rx="9.5"/></clipPath>
+  <rect x="618.8" y="94" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="666.0" y="116.5" font-size="6.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HandlerAdapter</text>
+<text x="666.0" y="131.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">调用处理器</text>
+<text x="46" y="174" font-size="6.6" fill="#495057">后续：HandlerResultHandler 把返回值（Mono / Flux / ResponseEntity / void）写成响应；@Controller 与 RouterFunction 两种模型最终都落到同一个 DispatcherHandler。</text>
+<text x="46" y="192" font-size="6.6" fill="#495057">没有阻塞 Servlet API、没有 ThreadLocal 请求上下文；Handler 方法参数由 HandlerMethodArgumentResolver 在响应式链上解析。</text>
+  <rect x="32" y="214" width="696" height="154" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="230" font-size="10.5" fill="#1B7A4B" font-weight="600">② 两套编程模型：注解式 Controller 与函数式 RouterFunction</text>
+  <rect x="46" y="244" width="328" height="110" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="244" width="328" height="110" rx="9.5"/></clipPath>
+  <rect x="46.8" y="244" width="3.6" height="110" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="59" y="263" font-size="7.2" fill="#1e1e1e" font-weight="600">注解式：@RestController + @GetMapping</text>
+<text x="59" y="279" font-size="6.4" fill="#495057">返回 Mono&lt;T&gt; / Flux&lt;T&gt; / ResponseEntity</text>
+<text x="59" y="293.5" font-size="6.4" fill="#495057">@ExceptionHandler / @ControllerAdvice 仍可用</text>
+<text x="59" y="308.0" font-size="6.1" fill="#495057">底层由 RequestMappingHandlerMapping + RequestMappingHandlerAdapter 处理</text>
+<text x="59" y="322.5" font-size="6.3" fill="#495057">适合团队已有 MVC 经验、需要平滑迁移</text>
+  <rect x="388" y="244" width="326" height="110" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="388" y="244" width="326" height="110" rx="9.5"/></clipPath>
+  <rect x="388.8" y="244" width="3.6" height="110" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="401" y="263" font-size="7.0" fill="#1e1e1e" font-weight="600">函数式：RouterFunction&lt;ServerResponse&gt;</text>
+<text x="401" y="279" font-size="6.2" fill="#495057">route(GET(&quot;/users/{id}&quot;), request -&gt; ...)</text>
+<text x="401" y="293.5" font-size="6.1" fill="#495057">HandlerFunction = (ServerRequest) -&gt; Mono&lt;ServerResponse&gt;</text>
+<text x="401" y="308.0" font-size="6.2" fill="#495057">ServerResponse.ok().bodyValue(...) 显式声明状态与响应体</text>
+<text x="401" y="322.5" font-size="6.3" fill="#495057">路由即函数组合，便于按业务拆分与测试</text>
+  <rect x="32" y="386" width="696" height="118" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="402" font-size="10.5" fill="#8A5A00" font-weight="600">③ 客户端、异常与上下文</text>
+  <rect x="46" y="416" width="326" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="46" y="416" width="326" height="78" rx="9.5"/></clipPath>
+  <rect x="46.8" y="416" width="3.6" height="78" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="59" y="435" font-size="7.1" fill="#1e1e1e" font-weight="600">WebClient 与阻塞边界</text>
+<text x="59" y="451" font-size="6.2" fill="#495057">WebClient 基于 Reactor Netty，返回 Mono / Flux，可流式与背压</text>
+<text x="59" y="465.5" font-size="6.2" fill="#C92A2A" font-weight="600">阻塞 JDBC 必须 subscribeOn(boundedElastic())，否则卡事件循环</text>
+  <rect x="388" y="416" width="326" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="388" y="416" width="326" height="78" rx="9.5"/></clipPath>
+  <rect x="388.8" y="416" width="3.6" height="78" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="401" y="435" font-size="7.1" fill="#1e1e1e" font-weight="600">异常处理与 Context</text>
+<text x="401" y="451" font-size="6.1" fill="#495057">响应式异常沿链传播：onErrorResume / @ExceptionHandler / WebExceptionHandler</text>
+<text x="401" y="465.5" font-size="6.1" fill="#495057">认证 / trace 放 Reactor Context，随订阅链向下传，不靠 ThreadLocal</text>
+  <rect x="32" y="522" width="696" height="46" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="538" font-size="10.5" fill="#495057" font-weight="600">④ 选型提醒</text>
+<text x="46" y="550" font-size="6.7" fill="#495057">WebFlux 的收益要求整条链路非阻塞（WebClient + R2DBC / 响应式 NoSQL）；若仍调用阻塞 JDBC，优先考虑 MVC + 虚拟线程而不是强行响应式。</text>
+<rect x="32" y="598" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="620" font-size="10.5" fill="#495057">读法：请求由 Netty 进入 DispatcherHandler，经 HandlerMapping 找到处理器，再由 HandlerResultHandler 写响应。</text>
+<text x="48" y="637" font-size="10.5" fill="#495057">排查：吞吐反而低先找阻塞调用；Context 取不到值查 contextWrite 是否在订阅点上游；异常未处理查响应式链上是否被吞掉。</text>
+</svg>

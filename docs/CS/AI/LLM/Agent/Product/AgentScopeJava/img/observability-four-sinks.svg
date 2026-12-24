@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>一条 trace 的四个出口 · 同一个事件在四处各留什么</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一条 trace 的四个出口 · 同一个事件在四处各留什么</text>
+  <text x="40" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">左列是 core 的真身，右边三列都是它的投影：span 要父子关系，JSONL 要顺序，session events 要可回放</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+
+  <text x="40" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">① streamEvents 流出的事件</text>
+  <text x="352" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">② OtelTracingMiddleware</text>
+  <text x="560" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">③ JsonlTraceExporter</text>
+  <text x="716" y="84" font-size="9.6" fill="#1F2A3A" font-weight="600">④ SessionEventMapper</text>
+
+  <path d="M340 94 V574" fill="none" stroke="#C9D2DB" stroke-width="1" stroke-dasharray="4 4"/>
+  <path d="M552 94 V574" fill="none" stroke="#C9D2DB" stroke-width="1" stroke-dasharray="4 4"/>
+  <path d="M710 94 V574" fill="none" stroke="#C9D2DB" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <rect x="40" y="100" width="292" height="52" rx="8" fill="#EEF3FB" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="120" font-size="9.2" fill="#1F2A3A" font-weight="600">AgentStartEvent(replyId)</text>
+  <text x="52" y="138" font-size="8.4" fill="#566270">开流，整段自成一个 reply</text>
+  <text x="352" y="118" font-size="8.5" fill="#566270">span invoke_agent &lt;name&gt; 开始</text>
+  <text x="352" y="136" font-size="8.5" fill="#566270">属性：reply_id / agent.id / messages.count</text>
+  <text x="560" y="118" font-size="8.5" fill="#566270">PRE_CALL → 新 run / turn</text>
+  <text x="560" y="136" font-size="8.5" fill="#566270">step 归零，之后逐条 +1</text>
+  <text x="716" y="118" font-size="8.5" fill="#566270">丢弃：run 身份由服务端</text>
+  <text x="716" y="136" font-size="8.5" fill="#566270">另写 session.run_started</text>
+
+  <rect x="40" y="164" width="292" height="52" rx="8" fill="#EEF3FB" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="184" font-size="9.2" fill="#1F2A3A" font-weight="600">ModelCallStartEvent</text>
+  <text x="52" y="202" font-size="8.4" fill="#566270">一轮 = 一次模型调用</text>
+  <text x="352" y="182" font-size="8.5" fill="#566270">span chat &lt;model&gt; 开始</text>
+  <text x="352" y="200" font-size="8.5" fill="#566270">tools.count / messages.count</text>
+  <text x="560" y="182" font-size="8.5" fill="#566270">PRE_REASONING</text>
+  <text x="560" y="200" font-size="8.5" fill="#566270">带本步输入摘要</text>
+  <text x="716" y="182" font-size="8.5" fill="#566270">span.model_request_start</text>
+  <text x="716" y="200" font-size="8.5" fill="#566270">同时重置预览窗口 id</text>
+
+  <rect x="40" y="228" width="292" height="52" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="52" y="248" font-size="9.2" fill="#1F2A3A">TextBlockDeltaEvent × N</text>
+  <text x="52" y="266" font-size="8.4" fill="#566270">同一份内容的高频切片</text>
+  <text x="352" y="246" font-size="8.5" fill="#566270">不建 span（只在结束时写用量）</text>
+  <text x="352" y="264" font-size="8.5" fill="#566270">否则 span 数与 token 数同阶</text>
+  <text x="560" y="246" font-size="8.5" fill="#566270">默认关：chunk 开关才写</text>
+  <text x="560" y="264" font-size="8.5" fill="#566270">开了会让文件增长几十倍</text>
+  <text x="716" y="246" font-size="8.5" fill="#566270">event_delta（仅预览）</text>
+  <text x="716" y="264" font-size="8.5" fill="#566270">不落库，轮末聚合成一条</text>
+
+  <rect x="40" y="292" width="292" height="52" rx="8" fill="#EEF3FB" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="312" font-size="9.2" fill="#1F2A3A" font-weight="600">ToolCallEndEvent</text>
+  <text x="52" y="330" font-size="8.4" fill="#566270">参数在这里才拼完</text>
+  <text x="352" y="310" font-size="8.5" fill="#566270">span execute_tool 开始</text>
+  <text x="352" y="328" font-size="8.5" fill="#566270">名取首个工具名（基数控制）</text>
+  <text x="560" y="310" font-size="8.5" fill="#566270">PRE_ACTING</text>
+  <text x="560" y="328" font-size="8.5" fill="#566270">带 tool_use 字段</text>
+  <text x="716" y="310" font-size="8.5" fill="#566270">agent.tool_use（持久）</text>
+  <text x="716" y="328" font-size="8.5" fill="#566270">&gt;64KB 截断并标 truncated</text>
+
+  <rect x="40" y="356" width="292" height="52" rx="8" fill="#EEF3FB" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="376" font-size="9.2" fill="#1F2A3A" font-weight="600">ToolResultEndEvent</text>
+  <text x="52" y="394" font-size="8.4" fill="#566270">成功失败都在这一条里</text>
+  <text x="352" y="374" font-size="8.5" fill="#566270">span execute_tool 结束</text>
+  <text x="352" y="392" font-size="8.5" fill="#566270">写 tool.call.id 与状态</text>
+  <text x="560" y="374" font-size="8.5" fill="#566270">POST_ACTING</text>
+  <text x="560" y="392" font-size="8.5" fill="#566270">带 tool_result</text>
+  <text x="716" y="374" font-size="8.5" fill="#566270">agent.tool_result（持久）</text>
+  <text x="716" y="392" font-size="8.5" fill="#566270">output / content / state</text>
+
+  <rect x="40" y="420" width="292" height="52" rx="8" fill="#F0F7F2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="52" y="440" font-size="9.2" fill="#1F2A3A" font-weight="600">AgentResultEvent → AgentEndEvent</text>
+  <text x="52" y="458" font-size="8.4" fill="#566270">终态 Msg 先发，再收流</text>
+  <text x="352" y="438" font-size="8.5" fill="#566270">span invoke_agent 结束</text>
+  <text x="352" y="456" font-size="8.5" fill="#566270">三路信号靠 CAS 只 end 一次</text>
+  <text x="560" y="438" font-size="8.5" fill="#566270">POST_CALL</text>
+  <text x="560" y="456" font-size="8.5" fill="#566270">writer 提交后 flush</text>
+  <text x="716" y="438" font-size="8.5" fill="#566270">agent.message（持久）</text>
+  <text x="716" y="456" font-size="8.5" fill="#566270">复用流式已用的 eventId</text>
+
+  <rect x="40" y="492" width="292" height="80" rx="9" fill="#F4F6F8" stroke="#B9C2CC" stroke-width="1.2"/>
+  <text x="52" y="512" font-size="9" fill="#566270">三列默认都不开：</text>
+  <text x="52" y="530" font-size="8.6" fill="#495057">② 要挂中间件 + 注册 SDK</text>
+  <text x="52" y="546" font-size="8.6" fill="#495057">③ 要注册成 Hook 并给目录</text>
+  <text x="52" y="562" font-size="8.6" fill="#495057">④ 只有 service 托管会话才有</text>
+
+  <text x="352" y="510" font-size="8.2" fill="#495057">父子关系靠 ContextPropagation</text>
+  <text x="352" y="526" font-size="8.2" fill="#495057">跨线程传播：publishOn 之后建的</text>
+  <text x="352" y="542" font-size="8.2" fill="#495057">子 span 仍能找到父 span。</text>
+  <text x="352" y="558" font-size="8.2" fill="#495057">no-op provider 时全部短路。</text>
+
+  <text x="560" y="510" font-size="8.2" fill="#495057">一行 = 一次 hook 事件；</text>
+  <text x="560" y="526" font-size="8.2" fill="#495057">run / turn / step 三个计数</text>
+  <text x="560" y="542" font-size="8.2" fill="#495057">把它重排成调用-轮-步。</text>
+
+  <text x="716" y="510" font-size="8.2" fill="#495057">不合并，因为消费方不同：</text>
+  <text x="716" y="526" font-size="8.2" fill="#495057">APM / 本地排障 / 前端回放。</text>
+</svg>

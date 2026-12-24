@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="780" viewBox="0 0 760 780" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="40" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>IoC · 从 getBean 到可用的单例：缓存、实例化、填充与初始化</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">IoC · 从 getBean 到可用的单例：缓存、实例化、填充与初始化</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">doGetBean → createBean → doCreateBean → populateBean → initializeBean</text>
+  <rect x="32" y="78" width="104" height="58" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="32" y="78" width="104" height="58" rx="9.5"/></clipPath>
+  <rect x="32.8" y="78" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="84.0" y="100.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">getBean(name)</text>
+<text x="84.0" y="115.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">FactoryBean 前缀 &amp; 别名</text>
+  <rect x="144" y="78" width="136" height="58" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="144" y="78" width="136" height="58" rx="9.5"/></clipPath>
+  <rect x="144.8" y="78" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="212.0" y="100.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">doGetBean</text>
+<text x="212.0" y="115.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">三级缓存 / 父容器 / mergedBd</text>
+  <rect x="288" y="78" width="112" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="288" y="78" width="112" height="58" rx="9.5"/></clipPath>
+  <rect x="288.8" y="78" width="3.6" height="58" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="344.0" y="100.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">createBean</text>
+<text x="344.0" y="115.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">resolveBeforeInstantiation</text>
+  <rect x="408" y="78" width="114" height="58" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="408" y="78" width="114" height="58" rx="9.5"/></clipPath>
+  <rect x="408.8" y="78" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="465.0" y="100.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">doCreateBean</text>
+<text x="465.0" y="115.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">createBeanInstance</text>
+  <rect x="530" y="78" width="100" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="530" y="78" width="100" height="58" rx="9.5"/></clipPath>
+  <rect x="530.8" y="78" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="580.0" y="100.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">populateBean</text>
+<text x="580.0" y="115.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">属性与依赖注入</text>
+  <rect x="638" y="78" width="90" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="638" y="78" width="90" height="58" rx="9.5"/></clipPath>
+  <rect x="638.8" y="78" width="3.6" height="58" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="683.0" y="100.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">initializeBean</text>
+<text x="683.0" y="115.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">Aware / BPP / init</text>
+  <line x1="136" y1="107" x2="144" y2="107" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="280" y1="107" x2="288" y2="107" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="400" y1="107" x2="408" y2="107" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="522" y1="107" x2="530" y2="107" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="630" y1="107" x2="638" y2="107" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="32" y="156" width="336" height="206" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="172" font-size="10.5" fill="#8A5A00" font-weight="600">① 三级缓存：提前暴露 A 的引用</text>
+  <rect x="48" y="184" width="136" height="46" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="48" y="184" width="136" height="46" rx="9.5"/></clipPath>
+  <rect x="48.8" y="184" width="3.6" height="46" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="116.0" y="200.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">singletonObjects</text>
+<text x="116.0" y="215.0" font-size="7.0" fill="#566270" text-anchor="middle" dominant-baseline="central">成品单例</text>
+  <rect x="196" y="184" width="156" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="196" y="184" width="156" height="46" rx="9.5"/></clipPath>
+  <rect x="196.8" y="184" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="274.0" y="200.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">earlySingletonObjects</text>
+<text x="274.0" y="215.0" font-size="6.8" fill="#566270" text-anchor="middle" dominant-baseline="central">早期引用（已解析）</text>
+  <rect x="48" y="270" width="304" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="48" y="270" width="304" height="46" rx="9.5"/></clipPath>
+  <rect x="48.8" y="270" width="3.6" height="46" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="200.0" y="286.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">singletonFactories</text>
+<text x="200.0" y="301.0" font-size="6.9" fill="#566270" text-anchor="middle" dominant-baseline="central">ObjectFactory：完成 Ahead 时可包装（如 AOP）</text>
+  <line x1="116" y1="230" x2="116" y2="270" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="196" y1="294" x2="196" y2="252" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="196" y1="230" x2="138" y2="207" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <line x1="354" y1="250" x2="354" y2="294" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="66" y="338" font-size="7.6" fill="#495057" font-weight="600">getSingleton(name, allowEarlyReference=true)</text>
+<text x="66" y="352" font-size="7.0" fill="#566270">先查成品 → 再查早期引用 → 最后才执行 ObjectFactory；工厂只执行一次</text>
+  <rect x="384" y="156" width="344" height="206" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="398" y="172" font-size="10.5" fill="#5F3DC4" font-weight="600">② doCreateBean 的提前暴露条件</text>
+  <rect x="400" y="182" width="312" height="34" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="400" y="182" width="312" height="34" rx="9.5"/></clipPath>
+  <rect x="400.8" y="182" width="3.6" height="34" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="556.0" y="199.5" font-size="7.3" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">singleton &amp;&amp; allowCircularReferences &amp;&amp; isSingletonCurrentlyInCreation</text>
+  <rect x="400" y="228" width="312" height="70" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="400" y="228" width="312" height="70" rx="9.5"/></clipPath>
+  <rect x="400.8" y="228" width="3.6" height="70" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="413" y="247" font-size="7.3" fill="#1F2A3A" font-weight="600">addSingletonFactory(beanName, () -&gt; getEarlyBeanReference(...))</text>
+<text x="413" y="263" font-size="7.1" fill="#566270">此时实例已创建，但属性未填充、初始化未完成</text>
+<text x="413" y="277.5" font-size="6.8" fill="#566270">SmartInstantiationAwareBeanPostProcessor 可在此提前返回代理</text>
+<text x="413" y="292.0" font-size="6.8" fill="#C92A2A" font-weight="600">最终对象若与早期引用不同，已注入原始对象的依赖会触发异常</text>
+  <rect x="400" y="310" width="312" height="32" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="400" y="310" width="312" height="32" rx="9.5"/></clipPath>
+  <rect x="400.8" y="310" width="3.6" height="32" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="556.0" y="326.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Framework 默认 true；Spring Boot 默认 false</text>
+  <rect x="32" y="378" width="696" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="394" font-size="10.5" fill="#2B4674" font-weight="600">③ populateBean：属性注入阶段的三个拦截点</text>
+  <rect x="46" y="404" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="46" y="404" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="46.8" y="404" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="123.0" y="428.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">postProcessAfterInstantiation</text>
+<text x="123.0" y="443.0" font-size="6.6" fill="#566270" text-anchor="middle" dominant-baseline="central">任一 BPP 返回 false 则跳过属性填充</text>
+  <rect x="213" y="404" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp14"><rect x="213" y="404" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="213.8" y="404" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp14)"/>
+<text x="290.0" y="428.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">autowireByName / ByType</text>
+<text x="290.0" y="443.0" font-size="6.6" fill="#566270" text-anchor="middle" dominant-baseline="central">仅 XML autowire 模式；字段/方法注入不靠它</text>
+  <rect x="380" y="404" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp15"><rect x="380" y="404" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="380.8" y="404" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp15)"/>
+<text x="457.0" y="428.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">postProcessProperties</text>
+<text x="457.0" y="443.0" font-size="6.6" fill="#566270" text-anchor="middle" dominant-baseline="central">@Autowired / @Value / @Resource</text>
+  <rect x="547" y="404" width="154" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp16"><rect x="547" y="404" width="154" height="62" rx="9.5"/></clipPath>
+  <rect x="547.8" y="404" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp16)"/>
+<text x="624.0" y="428.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">applyPropertyValues</text>
+<text x="624.0" y="443.0" font-size="6.6" fill="#566270" text-anchor="middle" dominant-baseline="central">PropertyValues 真正写入 BeanWrapper</text>
+  <line x1="200" y1="435" x2="213" y2="435" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="367" y1="435" x2="380" y2="435" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="534" y1="435" x2="547" y2="435" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="46" y="492" font-size="7.2" fill="#566270">record 实例跳过属性填充；bw == null 且无 PropertyValues 时直接返回；注入失败会包成 BeanCreationException。</text>
+  <rect x="32" y="536" width="696" height="164" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="552" font-size="10.5" fill="#1B7A4B" font-weight="600">④ initializeBean：初始化回调的固定顺序</text>
+  <rect x="48" y="560" width="210" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp17"><rect x="48" y="560" width="210" height="54" rx="9.5"/></clipPath>
+  <rect x="48.8" y="560" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp17)"/>
+<text x="61" y="579" font-size="7.6" fill="#1F2A3A" font-weight="600">Aware（基础三项）</text>
+<text x="61" y="595" font-size="6.3" fill="#566270">BeanNameAware</text>
+<text x="61" y="609.5" font-size="6.3" fill="#566270">BeanClassLoaderAware / BeanFactoryAware</text>
+  <rect x="275" y="560" width="210" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp18"><rect x="275" y="560" width="210" height="54" rx="9.5"/></clipPath>
+  <rect x="275.8" y="560" width="3.6" height="54" fill="#F5C99B" opacity="0.9" clip-path="url(#cp18)"/>
+<text x="288" y="579" font-size="7.6" fill="#1F2A3A" font-weight="600">ApplicationContextAwareProcessor</text>
+<text x="288" y="595" font-size="6.3" fill="#566270">Environment / EmbeddedValueResolver</text>
+<text x="288" y="609.5" font-size="6.3" fill="#566270">ResourceLoader / EventPublisher / MessageSource</text>
+  <rect x="502" y="560" width="210" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp19"><rect x="502" y="560" width="210" height="54" rx="9.5"/></clipPath>
+  <rect x="502.8" y="560" width="3.6" height="54" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp19)"/>
+<text x="515" y="579" font-size="7.6" fill="#1F2A3A" font-weight="600">BPP beforeInitialization</text>
+<text x="515" y="595" font-size="6.3" fill="#566270">@PostConstruct 由 CommonAnnotationBPP 执行</text>
+<text x="515" y="609.5" font-size="6.3" fill="#566270">返回 null 时后续 BPP 不再调用</text>
+  <rect x="48" y="624" width="210" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp20"><rect x="48" y="624" width="210" height="54" rx="9.5"/></clipPath>
+  <rect x="48.8" y="624" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp20)"/>
+<text x="61" y="643" font-size="7.6" fill="#1F2A3A" font-weight="600">InitializingBean</text>
+<text x="61" y="659" font-size="6.3" fill="#566270">afterPropertiesSet()</text>
+<text x="61" y="673.5" font-size="6.3" fill="#566270">已被外部 init 方法管理时跳过</text>
+  <rect x="275" y="624" width="210" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp21"><rect x="275" y="624" width="210" height="54" rx="9.5"/></clipPath>
+  <rect x="275.8" y="624" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp21)"/>
+<text x="288" y="643" font-size="7.6" fill="#1F2A3A" font-weight="600">initMethod(s)</text>
+<text x="288" y="659" font-size="6.3" fill="#566270">RootBeanDefinition 可持有多个 initMethodNames</text>
+<text x="288" y="673.5" font-size="6.3" fill="#566270">与 afterPropertiesSet 同名时不重复</text>
+  <rect x="502" y="624" width="210" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp22"><rect x="502" y="624" width="210" height="54" rx="9.5"/></clipPath>
+  <rect x="502.8" y="624" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp22)"/>
+<text x="515" y="643" font-size="7.6" fill="#1F2A3A" font-weight="600">BPP afterInitialization</text>
+<text x="515" y="659" font-size="6.3" fill="#566270">AOP 代理在此时生成</text>
+<text x="515" y="673.5" font-size="6.3" fill="#566270">返回最终 exposedObject</text>
+  <line x1="258" y1="587" x2="275" y2="587" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="485" y1="587" x2="502" y2="587" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M607 614 L607 618 L153 618 L153 624" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="258" y1="651" x2="275" y2="651" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="485" y1="651" x2="502" y2="651" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="48" y="690" font-size="7.2" fill="#566270">registerDisposableBeanIfNecessary 在 initializeBean 之后登记销毁回调（单例才登记）。</text>
+<rect x="32" y="712" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="734" font-size="10.5" fill="#495057">读法：getBean → 查缓存 → 必要时 createBean → 实例化 → populateBean → initializeBean → 放入 singletonObjects。</text>
+<text x="48" y="751" font-size="10.5" fill="#495057">注意：FactoryBean 的返回对象在 getObjectForBeanInstance 取得；AOP 代理让 initializeBean 的结果可能与原始 bean 不同。</text>
+</svg>

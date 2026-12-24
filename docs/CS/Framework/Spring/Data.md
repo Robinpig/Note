@@ -12,6 +12,14 @@ Spring Data 的价值有两层：
 > [!NOTE]
 > 当前基线（2026-10 核实）为 **Spring Data 2025.1（代号，对应于 Boot 4 一代，patch 到 2025.1.7）**。Spring Data 采用**日历版本号**（2024.0、2024.1、2025.0、2025.1 …），没有 "7.x" 这种大版本号——不要与 Spring Framework 7 混淆。Boot 4 一代绑定的就是 2025.1。
 
+<div style="text-align: center;">
+
+![Spring Data Repository 代理、查询派生与结果投影](img/data-repository-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Data Repository 代理、查询派生与结果投影：上方是 Commons 与各存储模块的伞形关系，中部是启动期注册 FactoryBean 与运行期代理拦截，下方是查询查找、参数绑定、投影与分页的三段式管线。</p>
+
 ## Module Family
 
 | 模块 | 存储形态 | 关键抽象 | 备注 |
@@ -46,6 +54,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> findByCity(String city, Pageable pageable);
 }
 ```
+
+### Proxy and Query Pipeline
+
+Repository 接口本身没有实现类，运行时调用分三段完成：
+
+1. **启动期注册**：`@EnableJpaRepositories`、`@EnableMongoRepositories` 等注解通过 `ImportBeanDefinitionRegistrar` 扫描接口，把每个接口注册为一个 `RepositoryFactoryBeanSupport` 类型的 `BeanDefinition`；Boot 下由自动配置完成同样的注册。
+2. **代理创建**：`FactoryBean` 在 `getObject()` 时调用具体存储的 `RepositoryFactory`，为目标接口生成 JDK 动态代理。代理叠了若干拦截器：`QueryExecutorMethodInterceptor` 处理查询方法，默认实现拦截器处理 `CrudRepository` 方法，`DefaultMethodInvokingMethodInterceptor` 处理接口默认方法，事务拦截器处理 `@Transactional`。
+3. **查询查找**：启动时对每个抽象方法做查询查找：有 `@Query` / `@Procedure` 用声明的查询；否则用 `PartTree` 解析方法名生成查询；再由 `QueryLookupStrategy` 缓存查询对象，运行时只做参数绑定与结果映射。
+
+因此 Repository 方法的**错误方法名通常在启动期就暴露**（`PropertyReferenceException` 等），而不是等第一次调用；`@Query` 里的语法错误是否启动期暴露取决于存储模块与查询校验能力。
 
 > [!WARNING]
 > `CrudRepository` 的方法返回的是 `Iterable`，在流式处理时不够趁手。Spring Data Commons 3.0 起额外提供了 **`ListCrudRepository` / `ListPagingAndSortingRepository`**，把返回类型改为 `List` / `Page`，避免到处包一层 `Iterable`。新代码优先用这两个而非 `CrudRepository`。

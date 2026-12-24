@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="640" viewBox="0 0 760 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="16" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring JMS · 发送与监听两条链路，以及事务 / 确认落在哪</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring JMS · 发送与监听两条链路，以及事务 / 确认落在哪</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">JmsClient / JmsTemplate → MessageConverter → broker Destination → 监听容器 → @JmsListener</text>
+  <rect x="32" y="92" width="124" height="62" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="32" y="92" width="124" height="62" rx="9.5"/></clipPath>
+  <rect x="32.8" y="92" width="3.6" height="62" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="94.0" y="116.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">发送端</text>
+<text x="94.0" y="131.0" font-size="7.0" fill="#566270" text-anchor="middle" dominant-baseline="central">JmsClient / JmsTemplate</text>
+  <rect x="174" y="92" width="124" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="174" y="92" width="124" height="62" rx="9.5"/></clipPath>
+  <rect x="174.8" y="92" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="236.0" y="116.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">MessageConverter</text>
+<text x="236.0" y="131.0" font-size="7.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Simple / JacksonJson</text>
+  <rect x="316" y="92" width="124" height="62" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="316" y="92" width="124" height="62" rx="9.5"/></clipPath>
+  <rect x="316.8" y="92" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="378.0" y="116.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Broker Destination</text>
+<text x="378.0" y="131.0" font-size="7.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Queue / Topic</text>
+  <rect x="458" y="92" width="124" height="62" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="458" y="92" width="124" height="62" rx="9.5"/></clipPath>
+  <rect x="458.8" y="92" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="520.0" y="116.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">监听容器</text>
+<text x="520.0" y="131.0" font-size="7.0" fill="#566270" text-anchor="middle" dominant-baseline="central">DMLC / SMLC</text>
+  <rect x="600" y="92" width="124" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="600" y="92" width="124" height="62" rx="9.5"/></clipPath>
+  <rect x="600.8" y="92" width="3.6" height="62" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="662.0" y="116.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@JmsListener</text>
+<text x="662.0" y="131.0" font-size="7.0" fill="#566270" text-anchor="middle" dominant-baseline="central">payload / Message / Session</text>
+  <line x1="156" y1="123" x2="171" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="298" y1="123" x2="313" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="440" y1="123" x2="455" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="582" y1="123" x2="597" y2="123" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M662 154 L662 182 L378 182 L378 158" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="520" y="198" font-size="7.8" fill="#566270" text-anchor="middle">返回值：@SendTo / JMSReplyTo → 回复目标（JmsResponse 可运行时决定）</text>
+  <rect x="32" y="222" width="340" height="172" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="238" font-size="10.5" fill="#5F3DC4" font-weight="600">① 发送与同步接收：JmsTemplate</text>
+  <rect x="46" y="248" width="312" height="132" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="248" width="312" height="132" rx="9.5"/></clipPath>
+  <rect x="46.8" y="248" width="3.6" height="132" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="59" y="267" font-size="8.4" fill="#1F2A3A" font-weight="600">convertAndSend / receiveAndConvert</text>
+<text x="59" y="283" font-size="7.5" fill="#566270">sendAndReceive：临时队列做请求-应答</text>
+<text x="59" y="297.5" font-size="7.5" fill="#566270">defaultDestination / receiveTimeout</text>
+<text x="59" y="312.0" font-size="7.5" fill="#566270">pubSubDomain 默认 false（按 Queue 解析）</text>
+<text x="59" y="326.5" font-size="7.2" fill="#566270">explicitQosEnabled 后 deliveryMode / TTL 才生效</text>
+<text x="59" y="341.0" font-size="7.2" fill="#5F3DC4">JmsClient（7.0）：流式 + spring-messaging Message</text>
+  <rect x="384" y="222" width="344" height="172" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="398" y="238" font-size="10.5" fill="#1B7A4B" font-weight="600">② 异步接收：监听容器</text>
+  <rect x="398" y="248" width="316" height="132" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="398" y="248" width="316" height="132" rx="9.5"/></clipPath>
+  <rect x="398.8" y="248" width="3.6" height="132" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="411" y="267" font-size="8.2" fill="#1F2A3A" font-weight="600">DefaultMessageListenerContainer（默认）</text>
+<text x="411" y="283" font-size="7.4" fill="#566270">动态伸缩 concurrency=&quot;3-10&quot;、支持 XA / JTA</text>
+<text x="411" y="297.5" font-size="7.4" fill="#566270">broker 断线默认 BackOff 每 5 秒重试</text>
+<text x="411" y="312.0" font-size="7.4" fill="#566270">SimpleMessageListenerContainer：固定会话，</text>
+<text x="411" y="326.5" font-size="7.4" fill="#566270">无动态伸缩 / 外部事务，仅本地 JMS 事务</text>
+<text x="411" y="341.0" font-size="7.4" fill="#C92A2A" font-weight="600">AUTO_ACKNOWLEDGE 不可靠 → sessionTransacted</text>
+  <rect x="32" y="408" width="696" height="126" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="424" font-size="10.5" fill="#8A5A00" font-weight="600">③ 事务与确认：消息何时算「消费成功」</text>
+  <rect x="44" y="434" width="152" height="88" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="44" y="434" width="152" height="88" rx="9.5"/></clipPath>
+  <rect x="44.8" y="434" width="3.6" height="88" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="57" y="453" font-size="8.6" fill="#1F2A3A" font-weight="600">本地 JMS 事务</text>
+<text x="57" y="469" font-size="7.2" fill="#566270">sessionTransacted=true</text>
+<text x="57" y="483.5" font-size="7.2" fill="#566270">返回即提交，异常回滚重投</text>
+<text x="57" y="498.0" font-size="7.2" fill="#566270">不覆盖数据库操作</text>
+  <rect x="211" y="434" width="152" height="88" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="211" y="434" width="152" height="88" rx="9.5"/></clipPath>
+  <rect x="211.8" y="434" width="3.6" height="88" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="224" y="453" font-size="8.6" fill="#1F2A3A" font-weight="600">JmsTransactionManager</text>
+<text x="224" y="469" font-size="7.2" fill="#566270">绑定 Connection/Session 对</text>
+<text x="224" y="483.5" font-size="7.2" fill="#566270">@Transactional 内多次发送</text>
+<text x="224" y="498.0" font-size="7.2" fill="#566270">一起提交或回滚</text>
+  <rect x="378" y="434" width="152" height="88" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="378" y="434" width="152" height="88" rx="9.5"/></clipPath>
+  <rect x="378.8" y="434" width="3.6" height="88" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="391" y="453" font-size="8.6" fill="#1F2A3A" font-weight="600">XA / JTA</text>
+<text x="391" y="469" font-size="7.2" fill="#566270">JtaTransactionManager + XA 资源</text>
+<text x="391" y="483.5" font-size="7.2" fill="#566270">接收 + DB + 回复同一全局事务</text>
+<text x="391" y="498.0" font-size="7.2" fill="#566270">能接受重复时优先本地事务+幂等</text>
+  <rect x="545" y="434" width="152" height="88" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="545" y="434" width="152" height="88" rx="9.5"/></clipPath>
+  <rect x="545.8" y="434" width="3.6" height="88" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="558" y="453" font-size="8.6" fill="#1F2A3A" font-weight="600">确认模式</text>
+<text x="558" y="469" font-size="7.2" fill="#566270">AUTO：失败/关闭可能丢</text>
+<text x="558" y="483.5" font-size="7.2" fill="#566270">CLIENT：手工 acknowledge()</text>
+<text x="558" y="498.0" font-size="7.2" fill="#566270">DUPS_OK：性能优先，允许重复</text>
+<rect x="32" y="550" width="696" height="63" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="572" font-size="10.5" fill="#495057">读法：发送走 JmsTemplate / JmsClient；接收由监听容器驱动 @JmsListener，可靠队列用 sessionTransacted（或 XA）。</text>
+<text x="48" y="589" font-size="10.5" fill="#495057">JMS 是 at-least-once：重投、DLQ 与业务幂等（唯一约束 / 去重表 / 状态机）缺一不可。</text>
+</svg>

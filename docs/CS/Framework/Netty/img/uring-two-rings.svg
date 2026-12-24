@@ -1,107 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="529" viewBox="0 0 680 529" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="529" viewBox="0 0 680 529" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="680" height="529" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="680" height="529" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
   <title>SQ 与 CQ · 一对共享内存环，一次 enter 走完提交与收割</title>
-  <rect x="0" y="0" width="680" height="529" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="529" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">SQ 与 CQ · 一对共享内存环，一次 enter 走完提交与收割</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">用户态推进 SQ 的 tail，内核推进 head；CQE 回来时数据已经落进目标 buffer</text>
-  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Submission Queue · 用户写、内核读</text>
-  <rect x="40" y="88" width="57" height="34" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="68.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">0</text>
-  <rect x="99" y="88" width="57" height="34" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="127.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">1</text>
-  <rect x="158" y="88" width="57" height="34" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="186.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">2</text>
-  <rect x="217" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="245.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">3</text>
-  <rect x="276" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="304.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">4</text>
-  <rect x="335" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="363.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">5</text>
-  <rect x="394" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="422.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">6</text>
-  <rect x="453" y="88" width="57" height="34" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="481.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">7</text>
-  <rect x="512" y="88" width="57" height="34" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="540.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">8</text>
-  <rect x="571" y="88" width="57" height="34" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="599.5" y="105" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">9</text>
-  <rect x="215.5" y="79" width="3" height="12" rx="1" fill="#3E82F7" stroke-width="0"/>
-  <rect x="451.5" y="79" width="3" height="12" rx="1" fill="#B8770F" stroke-width="0"/>
-  <text x="218.5" y="136" fill="#3E82F7" font-size="9.5" text-anchor="middle">head：内核已消费到这里</text>
+  <g filter="url(#rough)"><rect x="0" y="0" width="680" height="529" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">SQ 与 CQ · 一对共享内存环，一次 enter 走完提交与收割</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">用户态推进 SQ 的 tail，内核推进 head；CQE 回来时数据已经落进目标 buffer</text>
+  <text x="40" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">Submission Queue · 用户写、内核读</text>
+  <g filter="url(#rough)"><rect x="40" y="88" width="57" height="34" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="68.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">0</text>
+  <g filter="url(#rough)"><rect x="99" y="88" width="57" height="34" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="127.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">1</text>
+  <g filter="url(#rough)"><rect x="158" y="88" width="57" height="34" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="186.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">2</text>
+  <g filter="url(#rough)"><rect x="217" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="245.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">3</text>
+  <g filter="url(#rough)"><rect x="276" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="304.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">4</text>
+  <g filter="url(#rough)"><rect x="335" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="363.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">5</text>
+  <g filter="url(#rough)"><rect x="394" y="88" width="57" height="34" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="422.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">6</text>
+  <g filter="url(#rough)"><rect x="453" y="88" width="57" height="34" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="481.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">7</text>
+  <g filter="url(#rough)"><rect x="512" y="88" width="57" height="34" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="540.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">8</text>
+  <g filter="url(#rough)"><rect x="571" y="88" width="57" height="34" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="599.5" y="105" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">9</text>
+  <g filter="url(#rough)"><rect x="215.5" y="79" width="3" height="12" rx="1" fill="#2F6690" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="451.5" y="79" width="3" height="12" rx="1" fill="#A8741C" stroke-width="0"/></g>
+  <text x="218.5" y="136" fill="#2F6690" font-size="9.5" text-anchor="middle">head：内核已消费到这里</text>
   <text x="454.5" y="136" fill="#8A5A0A" font-size="9.5" text-anchor="middle">tail：用户刚写到这里</text>
-  <text x="40" y="158" font-size="8.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">Completion Queue · 内核写、用户读</text>
-  <rect x="40" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="68.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">0</text>
-  <rect x="99" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="127.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">1</text>
-  <rect x="158" y="168" width="57" height="30" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="186.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">2</text>
-  <rect x="217" y="168" width="57" height="30" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="245.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">3</text>
-  <rect x="276" y="168" width="57" height="30" rx="3" fill="#C3D6F0" stroke-width="0.6" stroke="#DCE4F0"/>
-  <text x="304.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">4</text>
-  <rect x="335" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="363.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">5</text>
-  <rect x="394" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="422.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">6</text>
-  <rect x="453" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="481.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">7</text>
-  <rect x="512" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="540.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">8</text>
-  <rect x="571" y="168" width="57" height="30" rx="4.5" fill="#F8FAFC" stroke="#DDE4EE" stroke-width="1" filter="url(#shs)"/>
-  <text x="599.5" y="183" fill="#B4BECB" font-size="8.5" text-anchor="middle" dominant-baseline="central">9</text>
-  <rect x="156.5" y="159" width="3" height="12" rx="1" fill="#3E82F7" stroke-width="0"/>
-  <rect x="333.5" y="159" width="3" height="12" rx="1" fill="#B8770F" stroke-width="0"/>
-  <text x="159.5" y="212" fill="#3E82F7" font-size="9.5" text-anchor="middle">head：用户已经收割到这里</text>
+  <text x="40" y="158" font-size="8.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">Completion Queue · 内核写、用户读</text>
+  <g filter="url(#rough)"><rect x="40" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="68.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">0</text>
+  <g filter="url(#rough)"><rect x="99" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="127.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">1</text>
+  <g filter="url(#rough)"><rect x="158" y="168" width="57" height="30" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="186.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">2</text>
+  <g filter="url(#rough)"><rect x="217" y="168" width="57" height="30" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="245.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">3</text>
+  <g filter="url(#rough)"><rect x="276" y="168" width="57" height="30" rx="3" fill="#C3D6F0" stroke-width="1.1" stroke="#C9BCA2"/></g>
+  <text x="304.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">4</text>
+  <g filter="url(#rough)"><rect x="335" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="363.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">5</text>
+  <g filter="url(#rough)"><rect x="394" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="422.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">6</text>
+  <g filter="url(#rough)"><rect x="453" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="481.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">7</text>
+  <g filter="url(#rough)"><rect x="512" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="540.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">8</text>
+  <g filter="url(#rough)"><rect x="571" y="168" width="57" height="30" rx="4.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="599.5" y="183" fill="#7A7264" font-size="8.5" text-anchor="middle" dominant-baseline="central">9</text>
+  <g filter="url(#rough)"><rect x="156.5" y="159" width="3" height="12" rx="1" fill="#2F6690" stroke-width="0"/></g>
+  <g filter="url(#rough)"><rect x="333.5" y="159" width="3" height="12" rx="1" fill="#A8741C" stroke-width="0"/></g>
+  <text x="159.5" y="212" fill="#2F6690" font-size="9.5" text-anchor="middle">head：用户已经收割到这里</text>
   <text x="336.5" y="212" fill="#8A5A0A" font-size="9.5" text-anchor="middle">tail：内核刚写到这里</text>
-  <text x="40" y="236" font-size="8.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">两环里的槽位长什么样</text>
-  <rect x="40" y="246" width="190" height="74" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="48" y="246" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="210" y="252" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(212.3,254.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g>
-  <text x="135" y="272" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">SQE · 64 字节</text>
-  <text x="135" y="286" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">opcode 0 / fd 4</text>
-  <text x="135" y="300" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">user_data 32</text>
-  <rect x="245" y="246" width="190" height="74" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="253" y="246" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="415" y="252" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(417.3,254.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g>
-  <text x="340" y="272" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">CQE · 16 字节</text>
-  <text x="340" y="286" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">user_data 0（8B）</text>
-  <text x="340" y="300" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">res 8 / flags 12</text>
-  <rect x="450" y="246" width="190" height="74" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="458" y="246" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="620" y="252" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,254.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="545" y="272" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">RingBuffer 把两环打包</text>
-  <text x="545" y="286" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Native.createRingBuffer</text>
-  <text x="545" y="300" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">一次建好，共享 mmap</text>
-  <text x="40" y="340" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">一次 enter 做两件事</text>
-  <rect x="40" y="350" width="600" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
+  <text x="40" y="236" font-size="8.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">两环里的槽位长什么样</text>
+  <g filter="url(#rough)"><rect x="40" y="246" width="190" height="74" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="48" y="246" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="210" y="252" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(212.3,254.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><circle cx="12" cy="8.2" r="3.6"/></g><g filter="url(#rough)"><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g></g>
+  <text x="135" y="272" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">SQE · 64 字节</text>
+  <text x="135" y="286" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">opcode 0 / fd 4</text>
+  <text x="135" y="300" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">user_data 32</text>
+  <g filter="url(#rough)"><rect x="245" y="246" width="190" height="74" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="253" y="246" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="415" y="252" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(417.3,254.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><circle cx="12" cy="8.2" r="3.6"/></g><g filter="url(#rough)"><path d="M4.6 20c1.3-3.7 4-5.6 7.4-5.6s6.1 1.9 7.4 5.6"/></g></g>
+  <text x="340" y="272" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">CQE · 16 字节</text>
+  <text x="340" y="286" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">user_data 0（8B）</text>
+  <text x="340" y="300" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">res 8 / flags 12</text>
+  <g filter="url(#rough)"><rect x="450" y="246" width="190" height="74" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="458" y="246" width="174" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="620" y="252" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,254.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="545" y="272" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">RingBuffer 把两环打包</text>
+  <text x="545" y="286" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">Native.createRingBuffer</text>
+  <text x="545" y="300" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">一次建好，共享 mmap</text>
+  <text x="40" y="340" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">一次 enter 做两件事</text>
+  <g filter="url(#rough)"><rect x="40" y="350" width="600" height="66" rx="9.5" fill="url(#cardG)" stroke="#EDE4D0" stroke-width="1.5" filter="url(#sh)"/></g>
   <clipPath id="cp17"><rect x="40" y="350" width="600" height="66" rx="9.5"/></clipPath>
-  <rect x="40.8" y="350" width="3.6" height="66" fill="#3E82F7" opacity="0.85" clip-path="url(#cp17)"/>
-  <rect x="620" y="356" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,358.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="12" cy="12" r="8"/><path d="M12 7.4V12l3.2 2"/></g>
-  <text x="340" y="372" font-size="9.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">先推进 tail，再 ioUringEnter，最后读回 head</text>
-  <text x="340" y="386" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">setRelease(kTail) 让内核看见新 SQE；ioUringEnter(提交数, 最小完成数, GETEVENTS) 一次等回 CQE</text>
-  <text x="340" y="400" font-size="8.5" fill="#566270" text-anchor="middle" dominant-baseline="central">返回后只读回 kHead——被消费的槽位重新可用，整个过程没有第二趟系统调用</text>
+  <g filter="url(#rough)"><rect x="40.8" y="350" width="3.6" height="66" fill="#2F6690" opacity="0.85" clip-path="url(#cp17)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="356" width="14" height="14" rx="4.2" fill="#2F6690" fill-opacity="0.10" stroke="#2F6690" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,358.3) scale(0.392)" fill="none" stroke="#2F6690" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><circle cx="12" cy="12" r="8"/></g><g filter="url(#rough)"><path d="M12 7.4V12l3.2 2"/></g></g>
+  <text x="340" y="372" font-size="9.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">先推进 tail，再 ioUringEnter，最后读回 head</text>
+  <text x="340" y="386" font-size="8.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">setRelease(kTail) 让内核看见新 SQE；ioUringEnter(提交数, 最小完成数, GETEVENTS) 一次等回 CQE</text>
+  <text x="340" y="400" font-size="8.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">返回后只读回 kHead——被消费的槽位重新可用，整个过程没有第二趟系统调用</text>
   <defs>
     <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </radialGradient>
     <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
     </pattern>
     <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0" stop-color="#FFFDF6"/>
       <stop offset="1" stop-color="#FAFCFF"/>
     </linearGradient>
     <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
@@ -109,12 +110,12 @@
       <stop offset="1" stop-color="#EDF2FA"/>
     </linearGradient>
     <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
     </linearGradient>
     <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#A9B7CA" stop-opacity="0.95"/>
@@ -122,32 +123,45 @@
       <stop offset="1" stop-color="#A9B7CA" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2F6690" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
     </filter>
     <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
   </defs>
-  <rect x="32" y="438" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="439" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,450.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="462" font-size="10.5" fill="#5A6575">读法：上环由用户写、内核读，下环反过来；蓝色竖标是 head，琥珀色是 tail，中间填色的区间才是「在途」。</text>
-  <text x="82" y="479" font-size="10.5" fill="#5A6575">打假：不是每个 SQE 一次系统调用——攒够一批再 enter，这也是它相对 epoll 少调用的来源。</text>
-  <text x="82" y="496" font-size="10.5" fill="#5A6575">补：Netty 用 VarHandle 直接读写共享 ByteBuffer，只有 enter 这一步真正进内核。</text>
+  <g filter="url(#rough)"><rect x="32" y="438" width="616" height="75" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="439" width="3" height="73" rx="1.5" fill="#2F6690"/></g>
+  <g transform="translate(57.5,450.5) scale(0.625)" fill="none" stroke="#2F6690" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><g filter="url(#rough)"><circle cx="12" cy="12" r="8.2"/></g><g filter="url(#rough)"><path d="M12 11v5.2M12 8.1v.1"/></g></g>
+  <text x="82" y="462" font-size="10.5" fill="#4A4640">读法：上环由用户写、内核读，下环反过来；蓝色竖标是 head，琥珀色是 tail，中间填色的区间才是「在途」。</text>
+  <text x="82" y="479" font-size="10.5" fill="#4A4640">打假：不是每个 SQE 一次系统调用——攒够一批再 enter，这也是它相对 epoll 少调用的来源。</text>
+  <text x="82" y="496" font-size="10.5" fill="#4A4640">补：Netty 用 VarHandle 直接读写共享 ByteBuffer，只有 enter 这一步真正进内核。</text>
 </svg>

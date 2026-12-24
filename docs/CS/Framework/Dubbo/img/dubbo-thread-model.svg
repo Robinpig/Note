@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="700" viewBox="0 0 940 700" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="700" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="700" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="700" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">线程模型 · 谁在跑业务代码</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">IO 线程只负责读写与解码；业务跑在哪，取决于 Dispatcher 与 ThreadPool 两个扩展点</text>
+  <g filter="url(#rough)"><rect x="40" y="112" width="420" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="112" width="4" height="74" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="250.0" y="147.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Netty IO 线程（EventLoop）</text>
+  <text x="250.0" y="163.5" font-size="10.5" fill="#7A7264" text-anchor="middle">读 → 解码 → 交给 Dispatcher</text>
+  <g filter="url(#rough)"><line x1="250" y1="188" x2="250" y2="222" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,215 255,215 250,222" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="224" width="420" height="92" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="224" width="4" height="92" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="250.0" y="268.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Dispatcher（5 种）</text>
+  <text x="250.0" y="284.5" font-size="10.5" fill="#7A7264" text-anchor="middle">all / direct / message / execution / connection</text>
+  <g filter="url(#rough)"><line x1="250" y1="318" x2="250" y2="352" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,345 255,345 250,352" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="354" width="420" height="92" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="354" width="4" height="92" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="250.0" y="398.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ThreadPool（核心 4 + 虚拟 1）</text>
+  <text x="250.0" y="414.5" font-size="10.5" fill="#7A7264" text-anchor="middle">fixed（默认）/ cached / limited / eager / virtual</text>
+  <g filter="url(#rough)"><line x1="250" y1="448" x2="250" y2="482" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="245,475 255,475 250,482" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="40" y="484" width="420" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="40" y="484" width="4" height="74" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="250.0" y="519.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">业务方法</text>
+  <text x="250.0" y="535.5" font-size="10.5" fill="#7A7264" text-anchor="middle">Provider 实现类</text>
+  <g filter="url(#rough)"><rect x="500" y="112" width="420" height="180" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="112" width="5" height="180" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="518" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">什么时候不进线程池</text>
+  <text x="518" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">direct：直接在 IO 线程里执行</text>
+  <text x="518" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">message：只有消息类事件进池</text>
+  <text x="518" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">connection：连接事件按序、请求进池</text>
+  <text x="518" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">eager 只是队列策略，不是新线程模型</text>
+  <g filter="url(#rough)"><rect x="500" y="312" width="420" height="180" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="312" width="5" height="180" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="518" y="336" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">消费端</text>
+  <text x="518" y="357" font-size="11.5" fill="#4A4640" text-anchor="start">同步调用不占消费端线程池（ThreadlessExecutor）</text>
+  <text x="518" y="376" font-size="11.5" fill="#4A4640" text-anchor="start">异步回调才需要线程池执行回调</text>
+  <text x="518" y="395" font-size="11.5" fill="#4A4640" text-anchor="start">默认 cached，全局共享一份</text>
+  <text x="518" y="414" font-size="11.5" fill="#4A4640" text-anchor="start">多个 Reference 默认复用同一条连接</text>
+  <g filter="url(#rough)"><rect x="500" y="512" width="420" height="118" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="512" width="5" height="118" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="518" y="536" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">两个容易混的键</text>
+  <text x="518" y="557" font-size="11.5" fill="#4A4640" text-anchor="start">iothreads / accepts 在 dubbo-remoting 的 Constants</text>
+  <text x="518" y="576" font-size="11.5" fill="#4A4640" text-anchor="start">不在 CommonConstants 里</text>
+  <text x="518" y="595" font-size="11.5" fill="#4A4640" text-anchor="start">@SPI 默认是 fixed；limited 常量是死代码</text>
+</svg>

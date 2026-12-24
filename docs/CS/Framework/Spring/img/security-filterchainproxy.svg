@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="532" viewBox="0 0 760 532" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>FilterChainProxy · 多条 SecurityFilterChain，按请求挑一条</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">FilterChainProxy · 多条 SecurityFilterChain，按请求挑一条</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">每条 SecurityFilterChain = RequestMatcher 规则 + 一组过滤器；只执行第一个命中的链</text>
+  <rect x="32" y="72" width="176" height="352" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="88" font-size="10.5" fill="#495057" font-weight="600">Servlet 容器</text>
+  <rect x="46" y="112" width="148" height="56" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="112" width="148" height="56" rx="9.5"/></clipPath>
+  <rect x="46.8" y="112" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="59" y="131" font-size="9.4" fill="#1F2A3A" font-weight="600">Filter 0</text>
+<text x="59" y="147" font-size="7.8" fill="#566270">DelegatingFilterProxy</text>
+<text x="46" y="200" font-size="8.0" fill="#6C757D">容器里注册的入口</text>
+<text x="46" y="218" font-size="8.0" fill="#6C757D">只是一个 Filter</text>
+  <rect x="224" y="72" width="304" height="352" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="238" y="88" font-size="10.5" fill="#2B4674" font-weight="600">FilterChainProxy（一个 Filter Bean）</text>
+  <rect x="240" y="102" width="272" height="46" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="240" y="102" width="272" height="46" rx="9.5"/></clipPath>
+  <rect x="240.8" y="102" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="376.0" y="118.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FilterChainProxy</text>
+<text x="376.0" y="133.0" font-size="7.8" fill="#566270" text-anchor="middle" dominant-baseline="central">遍历 securityFilterChains，返回第一个命中的</text>
+  <line x1="208" y1="140" x2="240" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="240" y="166" width="272" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="240" y="166" width="272" height="62" rx="9.5"/></clipPath>
+  <rect x="240.8" y="166" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="253" y="185" font-size="9.0" fill="#1F2A3A" font-weight="600">SecurityFilterChain #1</text>
+<text x="253" y="201" font-size="7.8" fill="#566270">/api/** → JWT 无状态链（无 session）</text>
+  <rect x="240" y="240" width="272" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="240" y="240" width="272" height="62" rx="9.5"/></clipPath>
+  <rect x="240.8" y="240" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="253" y="259" font-size="9.0" fill="#1F2A3A" font-weight="600">SecurityFilterChain #2</text>
+<text x="253" y="275" font-size="7.8" fill="#566270">/login, /admin → 表单登录 + 会话</text>
+  <rect x="240" y="314" width="272" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="240" y="314" width="272" height="62" rx="9.5"/></clipPath>
+  <rect x="240.8" y="314" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="253" y="333" font-size="9.0" fill="#1F2A3A" font-weight="600">兜底链 SecurityFilterChain #n</text>
+<text x="253" y="349" font-size="7.8" fill="#566270">anyRequest().authenticated()</text>
+<text x="240" y="400" font-size="8.0" fill="#6C757D">RequestMatcher.matches(request)：只执行第一个命中的链</text>
+  <rect x="544" y="72" width="184" height="352" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="558" y="88" font-size="10.5" fill="#8A5A00" font-weight="600">命中的链 = 过滤器列表</text>
+  <rect x="552" y="116" width="168" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="552" y="116" width="168" height="28" rx="9.5"/></clipPath>
+  <rect x="552.8" y="116" width="3.6" height="28" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="636.0" y="130.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SecurityContextHolderFilter</text>
+  <rect x="552" y="152" width="168" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="552" y="152" width="168" height="28" rx="9.5"/></clipPath>
+  <rect x="552.8" y="152" width="3.6" height="28" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="636.0" y="166.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LogoutFilter</text>
+  <rect x="552" y="188" width="168" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="552" y="188" width="168" height="28" rx="9.5"/></clipPath>
+  <rect x="552.8" y="188" width="3.6" height="28" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="636.0" y="202.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">UsernamePasswordAuthenticationFilter</text>
+  <rect x="552" y="224" width="168" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="552" y="224" width="168" height="28" rx="9.5"/></clipPath>
+  <rect x="552.8" y="224" width="3.6" height="28" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="636.0" y="238.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ExceptionTranslationFilter</text>
+  <rect x="552" y="260" width="168" height="28" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="552" y="260" width="168" height="28" rx="9.5"/></clipPath>
+  <rect x="552.8" y="260" width="3.6" height="28" fill="#F5C99B" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="636.0" y="274.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationFilter</text>
+  <line x1="512" y1="197" x2="544" y2="197" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="552" y="316" font-size="8.0" fill="#566270">• 顺序由 SecurityFilterChain 编排</text>
+<text x="552" y="334" font-size="8.0" fill="#566270">• FilterChainProxy 自身带 @Order</text>
+<text x="552" y="352" font-size="8.0" fill="#566270">• 常见默认值：-100</text>
+<rect x="32" y="440" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="462" font-size="10.5" fill="#495057">读法：FilterChainProxy 按顺序匹配 SecurityFilterChain，命中第一条就执行它的过滤器列表。</text>
+<text x="48" y="479" font-size="10.5" fill="#495057">打假：SecurityFilterChain 不是 Filter，只是 Bean；容器里注册的入口只有 DelegatingFilterProxy。</text>
+</svg>

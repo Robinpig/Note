@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="452" viewBox="0 0 820 452" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/><text x="24" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Gateway API 在 Higress 里的翻译路径</text><text x="24" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">控制器 fork 进 higress-core：每 listener 一个 Istio Gateway，全部共享 defaultGatewaySelector 指向的网关 Pod</text>
+<rect x="16" y="62" width="230" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="28" cy="73" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="28" cy="73" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="28" y="73.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text><text x="42" y="73.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">三类输入（krt 直接 informer）</text>
+<rect x="24" y="90" width="224" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="136" y="108" font-size="11.5" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">GatewayClass</text>
+<text x="136" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">默认 higress / higress.io/gateway-controller</text>
+<rect x="272" y="90" width="246" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="395" y="108" font-size="11.5" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">Gateway + ListenerSet</text>
+<text x="395" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">每个 listener 单独生成一个 Istio Gateway</text>
+<rect x="542" y="90" width="254" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="669" y="108" font-size="11.5" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">HTTP / GRPC / TCP / TLS Route</text>
+<text x="669" y="126" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">filter 白名单：6 种，其余 InvalidFilter</text>
+<rect x="24" y="160" width="772" height="106" rx="9.5" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.8" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="40" y="176" font-size="10.2" fill="#2B4674" font-weight="700" text-anchor="start" dominant-baseline="central">gateway/istio：krt 图 → Outputs{Gateways, VirtualServices, ReferenceGrants, DestinationRules, InferencePools}</text>
+<rect x="40" y="190" width="224" height="62" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="152" y="208" font-size="11" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">Istio Gateway</text>
+<text x="152" y="226" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">InternalGatewayName(name, listener)</text>
+<text x="152" y="242" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">Selector = defaultGatewaySelector</text>
+<rect x="290" y="190" width="236" height="62" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="408" y="208" font-size="11" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">VirtualService / TCP / TLS Route</text>
+<text x="408" y="226" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">generateRouteName：namespace/name</text>
+<text x="408" y="242" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">TLSRoute 仅 Passthrough；0 权重→zero-weight</text>
+<rect x="552" y="190" width="228" height="62" rx="9.5" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="666" y="208" font-size="11" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">DestinationRule</text>
+<text x="666" y="226" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">BackendTLSPolicy + XBackendTrafficPolicy</text>
+<text x="666" y="242" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">按 host 合并，CreationTime 最早者胜出</text>
+<line x1="136" y1="146" x2="136" y2="188" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="395" y1="146" x2="395" y2="188" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="669" y1="146" x2="669" y2="188" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="408" y="288" font-size="9.8" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">SupportedFeatures = AllFeatures − 7 项未实现（UDPRoute · TLSRoute Terminate/Mixed · 前后端 mTLS 校验 · misdirected 检测）</text>
+<rect x="16" y="304" width="290" height="22" rx="11" fill="#E4EEFD" stroke="#1e1e1e" stroke-width="1.6"/><circle cx="28" cy="315" r="8.4" fill="#f59e0b" opacity="0.14"/><circle cx="28" cy="315" r="8.4" fill="#f59e0b" fill-opacity="0.42" stroke="#1e1e1e" stroke-width="1.6"/><text x="28" y="315.4" font-size="9.4" fill="#1e1e1e" font-weight="700" text-anchor="middle" dominant-baseline="central">2</text><text x="42" y="315.4" font-size="10.5" fill="#2B4674" font-weight="600" letter-spacing="0.5" dominant-baseline="central">推理扩展：影子 Service 与双模式 EPP</text>
+<rect x="24" y="332" width="236" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="142" y="350" font-size="11" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">InferencePool</text>
+<text x="142" y="368" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">enableInferenceExtension 才进集合</text>
+<rect x="300" y="332" width="236" height="56" rx="9.5" fill="#d0bfff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="418" y="350" font-size="11" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">影子 Service ≤63 字符 + hash</text>
+<text x="418" y="368" font-size="9.6" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">被 HTTPRoute 引用才创建，label 关联</text>
+<rect x="576" y="332" width="220" height="56" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="686" y="350" font-size="11" fill="#1F2A3A" font-weight="700" text-anchor="middle" dominant-baseline="central">EndpointPicker 模式</text>
+<text x="686" y="368" font-size="9.4" fill="#566270" font-weight="400" text-anchor="middle" dominant-baseline="central">builtin 插件 / external ext_proc</text>
+<line x1="260" y1="360" x2="298" y2="360" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="536" y1="360" x2="574" y2="360" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="24" y="402" width="772" height="36" rx="9.5" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+<text x="410" y="420" font-size="10" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">onEvent → 三个 AlwaysPushLabel 伪事件（VirtualService / Gateway / WasmPlugin）→ xDS</text>
+<line x1="142" y1="252" x2="142" y2="400" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="418" y1="388" x2="418" y2="400" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+</svg>

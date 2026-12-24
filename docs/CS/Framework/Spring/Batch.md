@@ -28,6 +28,14 @@ void runDailySettlement() {
 
 Spring Batch **6.0**（2025-11 GA）是 Boot 4 / Framework 7 一代的配套版本，也是本文的写作基线。它建立在 Framework 7、Spring Data 4、Jakarta EE 11、Jackson 3 之上，Java 17 起步。6.x 对 5.x 有**一批破坏性变更**，网上大量教程（含不少 2025 年之前的）在 Batch 6 上要么编译不过，要么编译通过但行为不对，见本文最后一节。
 
+<div style="text-align: center;">
+
+![Spring Batch 身份模型与 Chunk 执行模型](img/batch-chunk-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Batch 身份模型与 Chunk 执行模型：上方是 Job / JobInstance / JobExecution / StepExecution 的层级关系，中部是 Reader → Processor → Writer 的 Chunk 循环与 JobRepository 元数据更新，下方是 Batch 6 默认内存 JobRepository 的陷阱与容错扩展方式。</p>
+
 ## Domain Model
 
 Batch 的元数据有一套层层嵌套的身份概念，理解它们的区别是理解"续跑"与"防重"的前提：
@@ -316,3 +324,4 @@ new JobBuilder("parallelJob", repo)
 1. [Spring Batch 项目主页](https://spring.io/projects/spring-batch)
 2. [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
 3. [Spring Batch Reference](https://docs.spring.io/spring-batch/reference/index.html)
+

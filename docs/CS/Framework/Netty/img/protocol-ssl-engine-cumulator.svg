@@ -1,107 +1,108 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="543" viewBox="0 0 680 543" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="543" viewBox="0 0 680 543" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="680" height="543" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="680" height="543" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
   <title>三种引擎 · cumulator 是被 unwrap 的签名逼出来的</title>
-  <rect x="0" y="0" width="680" height="543" fill="url(#bgG)"/>
-  <rect x="0" y="0" width="680" height="543" fill="url(#dots)"/>
-  <ellipse cx="150" cy="-40" rx="440" ry="250" fill="url(#glow)"/>
-  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="url(#accentG)"/>
-  <text x="53" y="28" font-size="15" fill="#1E2633" font-weight="600" letter-spacing="0.2">三种引擎 · cumulator 是被 unwrap 的签名逼出来的</text>
-  <text x="53" y="48" font-size="10.5" fill="#8C97A6" letter-spacing="0.3">JDK 只吃单个 ByteBuffer，BoringSSL 能吃数组；一个必须先合并，一个可以直接拼</text>
-  <text x="40" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">引擎</text>
-  <text x="228" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">unwrap 的签名</text>
-  <text x="458" y="78" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">因此选的 cumulator</text>
-  <rect x="40" y="88" width="174" height="66" rx="9.5" fill="url(#cardG)" stroke="#BFD3F2" stroke-width="1" filter="url(#sh)"/>
-  <rect x="48" y="88" width="158" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/>
-  <rect x="194" y="94" width="14" height="14" rx="4.2" fill="#3E82F7" fill-opacity="0.10" stroke="#3E82F7" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(196.3,96.3) scale(0.392)" fill="none" stroke="#3E82F7" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="127" y="110" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">JDK（JSSE）</text>
-  <text x="127" y="124" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">零额外依赖</text>
-  <text x="127" y="138" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">wantsDirectBuffer = false</text>
-  <rect x="228" y="88" width="216" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="236" y="88" width="200" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="424" y="94" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(426.3,96.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="336" y="117" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">单 buffer 签名</text>
-  <text x="336" y="131" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">unwrap(ByteBuffer, ByteBuffer[])</text>
-  <rect x="458" y="88" width="172" height="66" rx="9.5" fill="#FFFBF2" stroke="#F0DFBC" stroke-width="1" filter="url(#shs)"/>
-  <rect x="466" y="88" width="156" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/>
-  <rect x="610" y="94" width="14" height="14" rx="4.2" fill="#B8770F" fill-opacity="0.10" stroke="#B8770F" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(612.3,96.3) scale(0.392)" fill="none" stroke="#B8770F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M12 4.2l8.6 15.2H3.4z"/><path d="M12 10v4.4M12 17.2v.1"/></g>
-  <text x="544" y="117" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">MERGE_CUMULATOR</text>
-  <text x="544" y="131" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">先拼成一块连续内存，多一次拷贝</text>
-  <path d="M214 121 L228 121" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M444 121 L458 121" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="40" y="172" width="174" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="48" y="172" width="158" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="194" y="178" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(196.3,180.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="127" y="194" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">TCNATIVE</text>
-  <text x="127" y="208" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">netty-tcnative</text>
-  <text x="127" y="222" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">wantsDirectBuffer = true</text>
-  <rect x="228" y="172" width="216" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="236" y="172" width="200" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="424" y="178" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(426.3,180.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="336" y="201" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">buffer 数组签名</text>
-  <text x="336" y="215" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">unwrap(ByteBuffer[], ByteBuffer[])</text>
-  <rect x="458" y="172" width="172" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
-  <rect x="466" y="172" width="156" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
-  <rect x="610" y="178" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(612.3,180.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
-  <text x="544" y="201" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">COMPOSITE_CUMULATOR</text>
-  <text x="544" y="215" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">多块直接喂，省掉那次合并</text>
-  <path d="M214 205 L228 205" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <path d="M444 205 L458 205" fill="none" stroke="#9AA7BA" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <rect x="40" y="256" width="174" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="48" y="256" width="158" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="194" y="262" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(196.3,264.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="127" y="278" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">CONSCRYPT</text>
-  <text x="127" y="292" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">Google 版 BoringSSL</text>
-  <text x="127" y="306" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">wantsDirectBuffer = true</text>
-  <rect x="228" y="256" width="216" height="66" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
-  <rect x="236" y="256" width="200" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/>
-  <rect x="424" y="262" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(426.3,264.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="336" y="285" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">buffer 数组签名</text>
-  <text x="336" y="299" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">unwrap(ByteBuffer[], ByteBuffer[])</text>
-  <rect x="458" y="256" width="172" height="66" rx="9.5" fill="#F3FBF6" stroke="#C2E3CD" stroke-width="1" filter="url(#shs)"/>
-  <rect x="466" y="256" width="156" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/>
-  <rect x="610" y="262" width="14" height="14" rx="4.2" fill="#2FA35A" fill-opacity="0.10" stroke="#2FA35A" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(612.3,264.3) scale(0.392)" fill="none" stroke="#2FA35A" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g>
-  <text x="544" y="285" font-size="10.5" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">COMPOSITE_CUMULATOR</text>
-  <text x="544" y="299" font-size="9.5" fill="#566270" text-anchor="middle" dominant-baseline="central">同 tcnative，也要 direct</text>
-  <text x="40" y="350" font-size="10.5" fill="#8C97A6" font-weight="600" letter-spacing="0.4">同一个选择还会牵动两处</text>
-  <rect x="40" y="360" width="293" height="70" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="0" y="0" width="680" height="543" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">三种引擎 · cumulator 是被 unwrap 的签名逼出来的</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">JDK 只吃单个 ByteBuffer，BoringSSL 能吃数组；一个必须先合并，一个可以直接拼</text>
+  <text x="40" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">引擎</text>
+  <text x="228" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">unwrap 的签名</text>
+  <text x="458" y="78" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">因此选的 cumulator</text>
+  <g filter="url(#rough)"><rect x="40" y="88" width="174" height="66" rx="9.5" fill="url(#cardG)" stroke="#EDE4D0" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="48" y="88" width="158" height="2.4" rx="1.2" fill="url(#bar0)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="194" y="94" width="14" height="14" rx="4.2" fill="#2F6690" fill-opacity="0.10" stroke="#2F6690" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(196.3,96.3) scale(0.392)" fill="none" stroke="#2F6690" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="127" y="110" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">JDK（JSSE）</text>
+  <text x="127" y="124" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">零额外依赖</text>
+  <text x="127" y="138" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">wantsDirectBuffer = false</text>
+  <g filter="url(#rough)"><rect x="228" y="88" width="216" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="236" y="88" width="200" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="424" y="94" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(426.3,96.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="336" y="117" font-size="10.5" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">单 buffer 签名</text>
+  <text x="336" y="131" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">unwrap(ByteBuffer, ByteBuffer[])</text>
+  <g filter="url(#rough)"><rect x="458" y="88" width="172" height="66" rx="9.5" fill="#FFFDF6" stroke="#EAD8B4" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="466" y="88" width="156" height="2.4" rx="1.2" fill="url(#bar2)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="610" y="94" width="14" height="14" rx="4.2" fill="#A8741C" fill-opacity="0.10" stroke="#A8741C" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(612.3,96.3) scale(0.392)" fill="none" stroke="#A8741C" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M12 4.2l8.6 15.2H3.4z"/></g><g filter="url(#rough)"><path d="M12 10v4.4M12 17.2v.1"/></g></g>
+  <text x="544" y="117" font-size="10.5" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">MERGE_CUMULATOR</text>
+  <text x="544" y="131" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">先拼成一块连续内存，多一次拷贝</text>
+  <g filter="url(#rough)"><path d="M214 121 L228 121" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><path d="M444 121 L458 121" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><rect x="40" y="172" width="174" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="48" y="172" width="158" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="194" y="178" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(196.3,180.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="127" y="194" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">TCNATIVE</text>
+  <text x="127" y="208" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">netty-tcnative</text>
+  <text x="127" y="222" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">wantsDirectBuffer = true</text>
+  <g filter="url(#rough)"><rect x="228" y="172" width="216" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="236" y="172" width="200" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="424" y="178" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(426.3,180.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="336" y="201" font-size="10.5" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">buffer 数组签名</text>
+  <text x="336" y="215" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">unwrap(ByteBuffer[], ByteBuffer[])</text>
+  <g filter="url(#rough)"><rect x="458" y="172" width="172" height="66" rx="9.5" fill="#F2F6EC" stroke="#CFE0C4" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="466" y="172" width="156" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="610" y="178" width="14" height="14" rx="4.2" fill="#4A7C3F" fill-opacity="0.10" stroke="#4A7C3F" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(612.3,180.3) scale(0.392)" fill="none" stroke="#4A7C3F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g></g>
+  <text x="544" y="201" font-size="10.5" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">COMPOSITE_CUMULATOR</text>
+  <text x="544" y="215" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">多块直接喂，省掉那次合并</text>
+  <g filter="url(#rough)"><path d="M214 205 L228 205" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><path d="M444 205 L458 205" fill="none" stroke="#7A7264" stroke-width="1.6" marker-end="url(#arrow)"/></g>
+  <g filter="url(#rough)"><rect x="40" y="256" width="174" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="48" y="256" width="158" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="194" y="262" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(196.3,264.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="127" y="278" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">CONSCRYPT</text>
+  <text x="127" y="292" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">Google 版 BoringSSL</text>
+  <text x="127" y="306" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">wantsDirectBuffer = true</text>
+  <g filter="url(#rough)"><rect x="228" y="256" width="216" height="66" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="236" y="256" width="200" height="2.4" rx="1.2" fill="url(#bar1)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="424" y="262" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(426.3,264.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="336" y="285" font-size="10.5" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">buffer 数组签名</text>
+  <text x="336" y="299" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">unwrap(ByteBuffer[], ByteBuffer[])</text>
+  <g filter="url(#rough)"><rect x="458" y="256" width="172" height="66" rx="9.5" fill="#F2F6EC" stroke="#CFE0C4" stroke-width="1.5" /></g>
+  <g filter="url(#rough)"><rect x="466" y="256" width="156" height="2.4" rx="1.2" fill="url(#bar3)" opacity="0.9"/></g>
+  <g filter="url(#rough)"><rect x="610" y="262" width="14" height="14" rx="4.2" fill="#4A7C3F" fill-opacity="0.10" stroke="#4A7C3F" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(612.3,264.3) scale(0.392)" fill="none" stroke="#4A7C3F" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><path d="M5.4 12.4l4.4 4.4L18.6 7.4"/></g></g>
+  <text x="544" y="285" font-size="10.5" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">COMPOSITE_CUMULATOR</text>
+  <text x="544" y="299" font-size="9.5" fill="#4A4640" text-anchor="middle" dominant-baseline="central">同 tcnative，也要 direct</text>
+  <text x="40" y="350" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">同一个选择还会牵动两处</text>
+  <g filter="url(#rough)"><rect x="40" y="360" width="293" height="70" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp10"><rect x="40" y="360" width="293" height="70" rx="9.5"/></clipPath>
-  <rect x="40.8" y="360" width="3.6" height="70" fill="#93A5BE" opacity="0.85" clip-path="url(#cp10)"/>
-  <rect x="313" y="366" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(315.3,368.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><circle cx="5.8" cy="6" r="2.2"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="18.2" cy="12" r="2.2"/><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g>
-  <text x="186" y="384" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">入站走哪条解码分支</text>
-  <text x="186" y="398" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">JDK 兼容模式：先解 record 头，凑够一条再 unwrap</text>
-  <text x="186" y="412" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">tcnative：可读字节整块喂给引擎</text>
-  <rect x="347" y="360" width="293" height="70" rx="9.5" fill="#FFFFFF" stroke="#E4EAF3" stroke-width="1" filter="url(#shs)"/>
+  <g filter="url(#rough)"><rect x="40.8" y="360" width="3.6" height="70" fill="#7A7264" opacity="0.85" clip-path="url(#cp10)"/></g>
+  <g filter="url(#rough)"><rect x="313" y="366" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(315.3,368.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><circle cx="5.8" cy="6" r="2.2"/></g><g filter="url(#rough)"><circle cx="5.8" cy="18" r="2.2"/></g><g filter="url(#rough)"><circle cx="18.2" cy="12" r="2.2"/></g><g filter="url(#rough)"><path d="M8 6.6c4.6 1.4 5.4 3.6 7.6 5M8 17.4c4.6-1.4 5.4-3.6 7.6-5"/></g></g>
+  <text x="186" y="384" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">入站走哪条解码分支</text>
+  <text x="186" y="398" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">JDK 兼容模式：先解 record 头，凑够一条再 unwrap</text>
+  <text x="186" y="412" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">tcnative：可读字节整块喂给引擎</text>
+  <g filter="url(#rough)"><rect x="347" y="360" width="293" height="70" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
   <clipPath id="cp11"><rect x="347" y="360" width="293" height="70" rx="9.5"/></clipPath>
-  <rect x="347.8" y="360" width="3.6" height="70" fill="#93A5BE" opacity="0.85" clip-path="url(#cp11)"/>
-  <rect x="620" y="366" width="14" height="14" rx="4.2" fill="#94A3B8" fill-opacity="0.10" stroke="#94A3B8" stroke-opacity="0.26" stroke-width="0.8"/>
-  <g transform="translate(622.3,368.3) scale(0.392)" fill="none" stroke="#94A3B8" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g>
-  <text x="494" y="384" font-size="11.0" fill="#1F2A3A" font-weight="500" text-anchor="middle" dominant-baseline="central">出站缓冲怎么分配</text>
-  <text x="494" y="398" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">JDK 至少一个 packet buffer（约 16KB）的堆空间</text>
-  <text x="494" y="412" font-size="10.0" fill="#566270" text-anchor="middle" dominant-baseline="central">tcnative 按 calculateOutNetBufSize 分 direct</text>
+  <g filter="url(#rough)"><rect x="347.8" y="360" width="3.6" height="70" fill="#7A7264" opacity="0.85" clip-path="url(#cp11)"/></g>
+  <g filter="url(#rough)"><rect x="620" y="366" width="14" height="14" rx="4.2" fill="#7A7264" fill-opacity="0.10" stroke="#7A7264" stroke-opacity="0.26" stroke-width="1.3"/></g>
+  <g transform="translate(622.3,368.3) scale(0.392)" fill="none" stroke="#7A7264" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"><g filter="url(#rough)"><rect x="3.8" y="4.8" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="10.2" width="16.4" height="3.6" rx="1.8"/></g><g filter="url(#rough)"><rect x="3.8" y="15.6" width="16.4" height="3.6" rx="1.8"/></g></g>
+  <text x="494" y="384" font-size="11.0" fill="#33302B" font-weight="500" text-anchor="middle" dominant-baseline="central">出站缓冲怎么分配</text>
+  <text x="494" y="398" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">JDK 至少一个 packet buffer（约 16KB）的堆空间</text>
+  <text x="494" y="412" font-size="10.0" fill="#4A4640" text-anchor="middle" dominant-baseline="central">tcnative 按 calculateOutNetBufSize 分 direct</text>
   <defs>
     <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FDFEFF"/>
-      <stop offset="0.55" stop-color="#F4F8FE"/>
-      <stop offset="1" stop-color="#EAF1FA"/>
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </radialGradient>
     <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
-      <circle cx="1.2" cy="1.2" r="1.1" fill="#B7C4D6" opacity="0.55"/>
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
     </pattern>
     <linearGradient id="cardG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0" stop-color="#FFFDF6"/>
       <stop offset="1" stop-color="#FAFCFF"/>
     </linearGradient>
     <linearGradient id="panelG" x1="0" y1="0" x2="1" y2="1">
@@ -109,50 +110,63 @@
       <stop offset="1" stop-color="#EDF2FA"/>
     </linearGradient>
     <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#7FB1FA"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
     </linearGradient>
     <linearGradient id="railG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3E82F7"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3E82F7" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#3E82F7" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3E82F7" stop-opacity="0"/>
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2F6690" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#93A5BE" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#93A5BE" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#93A5BE" stop-opacity="0"/>
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#B8770F" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#B8770F" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#B8770F" stop-opacity="0"/>
+      <stop offset="0" stop-color="#A8741C" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#A8741C" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#A8741C" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="bar3" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2FA35A" stop-opacity="0.95"/>
-      <stop offset="0.55" stop-color="#2FA35A" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#2FA35A" stop-opacity="0"/>
+      <stop offset="0" stop-color="#4A7C3F" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#4A7C3F" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#4A7C3F" stop-opacity="0"/>
     </linearGradient>
     <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#16325C" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
     </filter>
     <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
-      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#16325C" flood-opacity="0.09"/>
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
     </filter>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arrow-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M2 1L8 5L2 9" fill="none" stroke="#8FA0B6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A7264" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
   </defs>
-  <rect x="32" y="452" width="616" height="75" rx="12" fill="#F8FAFE" stroke="#E2EAF5" stroke-width="1"/>
-  <rect x="32" y="453" width="3" height="73" rx="1.5" fill="url(#accentG)"/>
-  <g transform="translate(57.5,464.5) scale(0.625)" fill="none" stroke="#3E82F7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2M12 8.1v.1"/></g>
-  <text x="82" y="476" font-size="10.5" fill="#5A6575">读法：一行三格是「引擎 → 它能接受的 unwrap 形状 → 因此必须选哪个 cumulator」，箭头是原因不是调用。</text>
-  <text x="82" y="493" font-size="10.5" fill="#5A6575">打假：cumulator 不是性能开关，是签名的硬约束——JDK 引擎想省那次合并也省不掉。</text>
-  <text x="82" y="510" font-size="10.5" fill="#5A6575">补：SslEngineType 是运行期按实例类型分的，SslProvider.OPENSSL 造出来的引擎仍映射到 TCNATIVE。</text>
+  <g filter="url(#rough)"><rect x="32" y="452" width="616" height="75" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="453" width="3" height="73" rx="1.5" fill="#2F6690"/></g>
+  <g transform="translate(57.5,464.5) scale(0.625)" fill="none" stroke="#2F6690" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"><g filter="url(#rough)"><circle cx="12" cy="12" r="8.2"/></g><g filter="url(#rough)"><path d="M12 11v5.2M12 8.1v.1"/></g></g>
+  <text x="82" y="476" font-size="10.5" fill="#4A4640">读法：一行三格是「引擎 → 它能接受的 unwrap 形状 → 因此必须选哪个 cumulator」，箭头是原因不是调用。</text>
+  <text x="82" y="493" font-size="10.5" fill="#4A4640">打假：cumulator 不是性能开关，是签名的硬约束——JDK 引擎想省那次合并也省不掉。</text>
+  <text x="82" y="510" font-size="10.5" fill="#4A4640">补：SslEngineType 是运行期按实例类型分的，SslProvider.OPENSSL 造出来的引擎仍映射到 TCNATIVE。</text>
 </svg>

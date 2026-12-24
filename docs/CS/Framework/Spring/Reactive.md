@@ -7,6 +7,14 @@
 
 前者是“系统长什么样”，后者是“代码怎么写”。一个系统可以用阻塞式技术栈实现，却在架构层面满足响应式特质；反之，用了 WebFlux 也不自动等于整个系统就是响应式系统。
 
+<div style="text-align: center;">
+
+![Spring Reactive 端到端链路与选型](img/reactive-stack.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Reactive 端到端链路与选型：上方是 Reactive Manifesto 四个特质与 Reactive Streams 背压接口，中部是 MVC + 虚拟线程与 WebFlux 的选型对比，下方是 WebFlux → WebClient / R2DBC 的非阻塞链路与 Reactor Context。</p>
+
 ## Reactive Manifesto
 
 *Systems built as Reactive Systems are more flexible, loosely-coupled and scalable.
@@ -18,7 +26,7 @@ Reactive Systems are:
 
 1. **Responsive（即时响应）**：系统及时响应请求，响应性是可用性与实用性的基石。
 2. **Resilient（弹性容错/韧性）**：出现故障仍保持响应，靠复制、隔离、委派和失败 containment 实现，失败被限制在组件内而不拖垮全局。
-3. **Elasticic（伸缩性/弹性扩展）**：负载变化时通过增删资源保持响应，无竞争点与中心化瓶颈，允许分片与复制。
+3. **Elastic（伸缩性/弹性扩展）**：负载变化时通过增删资源保持响应，无竞争点与中心化瓶颈，允许分片与复制。
 4. **Message Driven（消息驱动）**：组件间通过异步消息传递交互，从而获得松耦合、隔离、位置透明与背压（back-pressure）。
 
 四个特质的关系：message driven 是手段，它支撑了 resilient 与 elastic，最终共同保证 responsive。
@@ -122,3 +130,4 @@ Reactor 默认在**事件循环线程**上执行，阻塞调用会卡死整条�
 2. [Reactive Streams Specification](https://www.reactive-streams.org/)
 3. [Project Reactor Reference](https://projectreactor.io/docs/core/release/reference/)
 4. [Spring WebFlux Reference](https://docs.spring.io/spring-framework/reference/web/webflux.html)
+

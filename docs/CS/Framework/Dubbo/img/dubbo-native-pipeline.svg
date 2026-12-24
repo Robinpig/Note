@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="700" viewBox="0 0 940 700" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="700" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="700" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="700" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">GraalVM Native：先造代码，再编译，最后按标记切分支</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">native image 里没有运行期字节码生成，所以 Adaptive 类、反射清单、资源清单全部在编译前落盘</text>
+  <text x="30" y="106" font-size="13" fill="#4A4640" text-anchor="start">构建期（AOT 处理器）</text>
+  <g filter="url(#rough)"><rect x="30" y="124" width="520" height="66" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="124" width="4" height="66" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="290.0" y="155.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ClassSourceScanner</text>
+  <text x="290.0" y="171.5" font-size="10.5" fill="#7A7264" text-anchor="middle">扫 SPI 文件、@Adaptive、ScopeModelInitializer、配置类</text>
+  <g filter="url(#rough)"><line x1="290" y1="192" x2="290" y2="216" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="285,209 295,209 290,216" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="216" width="520" height="66" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="216" width="4" height="66" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="290.0" y="247.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">NativeClassSourceWriter</text>
+  <text x="290.0" y="263.5" font-size="10.5" fill="#7A7264" text-anchor="middle">生成 Xxx$Adaptive.java 源码，随 jar 一起编译</text>
+  <g filter="url(#rough)"><line x1="290" y1="284" x2="290" y2="308" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="285,301 295,301 290,308" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="308" width="520" height="66" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="308" width="4" height="66" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="290.0" y="339.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">NativeConfigurationWriter</text>
+  <text x="290.0" y="355.5" font-size="10.5" fill="#7A7264" text-anchor="middle">写 reflect-config / resource-config / proxy-config</text>
+  <g filter="url(#rough)"><line x1="290" y1="376" x2="290" y2="400" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="285,393 295,393 290,400" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="400" width="520" height="66" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="400" width="4" height="66" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="290.0" y="431.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">native-image 编译</text>
+  <text x="290.0" y="447.5" font-size="10.5" fill="#7A7264" text-anchor="middle">GraalVM 按三份 json 收窄可达性，产出单一可执行</text>
+  <text x="600" y="106" font-size="13" fill="#4A4640" text-anchor="start">运行期（标记位切分支）</text>
+  <g filter="url(#rough)"><rect x="600" y="124" width="310" height="132" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="600" y="124" width="5" height="132" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="618" y="148" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">NativeDetector.inNativeImage()</text>
+  <text x="618" y="169" font-size="11.5" fill="#4A4640" text-anchor="start">读系统属性 org.graalvm.nativeimage.imagecode</text>
+  <text x="618" y="188" font-size="11.5" fill="#4A4640" text-anchor="start">非空即判定在 native image 内</text>
+  <text x="618" y="207" font-size="11.5" fill="#4A4640" text-anchor="start">所有分支都靠它，不靠配置</text>
+  <g filter="url(#rough)"><rect x="600" y="272" width="310" height="156" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="600" y="272" width="5" height="156" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="618" y="296" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">ExtensionLoader</text>
+  <text x="618" y="317" font-size="11.5" fill="#4A4640" text-anchor="start">createAdaptiveExtensionClass() 里先试</text>
+  <text x="618" y="336" font-size="11.5" fill="#4A4640" text-anchor="start">classLoader.loadClass(接口名 + "$Adaptive")</text>
+  <text x="618" y="355" font-size="11.5" fill="#4A4640" text-anchor="start">加载得到就用，加载失败才回落到生成字节码</text>
+  <g filter="url(#rough)"><rect x="600" y="444" width="310" height="124" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="600" y="444" width="5" height="124" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="618" y="468" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">ReferenceConfig</text>
+  <text x="618" y="489" font-size="11.5" fill="#4A4640" text-anchor="start">接口实现 DubboStub 且未显式配 proxy</text>
+  <text x="618" y="508" font-size="11.5" fill="#4A4640" text-anchor="start">自动 setProxy("nativestub")</text>
+  <text x="618" y="527" font-size="11.5" fill="#4A4640" text-anchor="start">StubProxyFactory 走编译期生成的 stub</text>
+  <g filter="url(#rough)"><rect x="30" y="580" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="580" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="608" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="630" font-size="11.5" fill="#4A4640" text-anchor="start">读法：左列决定「编译进镜像的东西从哪来」，右列决定「运行期怎么绕开动态能力」。</text>
+  <text x="52" y="652" font-size="11.5" fill="#4A4640" text-anchor="start">边界：AotProcessor 是构建期 main，不在运行期调用；镜像里没有任何启动期代码生成。</text>
+  <text x="52" y="674" font-size="11.5" fill="#4A4640" text-anchor="start">打假：dubbo-native 不是「给 Dubbo 开个开关」，它是给你自己的工程用的处理器依赖。</text>
+</svg>

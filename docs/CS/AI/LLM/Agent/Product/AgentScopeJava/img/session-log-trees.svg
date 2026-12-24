@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="520" viewBox="0 0 880 520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>两棵文件树 · 同一轮维护按序清理 · 清理语义相反</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">两棵文件树 · 同一轮维护按序处理 · 清理语义相反</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">左树是跨会话的长期记忆，右树是单会话的完整历史；两者都由 MemoryMaintenanceMiddleware 的同一轮维护按序照顾，但一边归档、一边删除</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+
+  <rect x="40" y="64" width="800" height="30" rx="8" fill="#EEF3FB" stroke="none"/>
+  <text x="54" y="84" font-size="9" fill="#1F2A3A">物理前缀（可选）：namespaceFactory.getNamespace(rc) 拼在相对路径前（如 userId / tenant）；默认 null 即不加前缀 —— 一旦配了，两棵树都落在该前缀下</text>
+
+  <rect x="40" y="106" width="386" height="176" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="48" y="106" width="370" height="2.6" rx="1.3" fill="#A8C8E8"/>
+  <text x="58" y="128" font-size="10.6" fill="#2B4674" font-weight="600">memory/ —— 跨会话长期记忆</text>
+  <text x="58" y="150" font-size="8.8" fill="#1F2A3A">YYYY-MM-DD.md　日账，只追加</text>
+  <text x="58" y="170" font-size="8.8" fill="#1F2A3A">MEMORY.md　策划版记忆，唯一写者</text>
+  <text x="58" y="190" font-size="8.8" fill="#1F2A3A">archive/　归档即冻结（consolidate 跳过）</text>
+  <rect x="58" y="204" width="350" height="66" rx="8" fill="#F0F7F2" stroke="#B9C2CC" stroke-width="1"/>
+  <text x="70" y="222" font-size="8.6" fill="#1F2A3A" font-weight="600">清理：超期日账「移动」到 archive/</text>
+  <text x="70" y="240" font-size="8.4" fill="#566270">dailyFileRetentionDays 默认 90 天</text>
+  <text x="70" y="258" font-size="8.4" fill="#566270">移动而非删除 —— 归档后不可再被读入</text>
+
+  <rect x="454" y="106" width="386" height="176" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <rect x="462" y="106" width="370" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="472" y="128" font-size="10.6" fill="#2B4674" font-weight="600">agents/&lt;agentId&gt;/sessions/ —— 单会话完整历史</text>
+  <text x="472" y="150" font-size="8.8" fill="#1F2A3A">&lt;sid&gt;.jsonl　压缩后 context，模型看到的版本</text>
+  <text x="472" y="170" font-size="8.8" fill="#1F2A3A">&lt;sid&gt;.log.jsonl　全量历史，append-only 永不压缩</text>
+  <text x="472" y="190" font-size="8.8" fill="#1F2A3A">sessions.json　会话索引（summary + updatedAt）</text>
+  <rect x="472" y="204" width="350" height="66" rx="8" fill="#FDF3F0" stroke="#B9C2CC" stroke-width="1"/>
+  <text x="484" y="222" font-size="8.6" fill="#1F2A3A" font-weight="600">清理：超期 .log.jsonl「删除」</text>
+  <text x="484" y="240" font-size="8.4" fill="#566270">sessionRetentionDays 默认 180 天</text>
+  <text x="484" y="258" font-size="8.4" fill="#566270">glob 只匹配 *.log.jsonl —— .jsonl 不在此列</text>
+
+  <rect x="40" y="296" width="800" height="118" rx="10" fill="#FAFBFC" stroke="#B9C2CC" stroke-width="1.2"/>
+  <text x="56" y="316" font-size="10" fill="#1F2A3A" font-weight="600">MemoryMaintenanceMiddleware.doMaintenance —— onComplete 信号触发，minGap = 30min，三步严格按序</text>
+  <text x="56" y="338" font-size="8.8" fill="#566270">① expireDailyFiles　glob("*.md", MEMORY_DIR) → 超期者 move 到 MEMORY_DIR/archive/</text>
+  <text x="56" y="358" font-size="8.8" fill="#566270">② consolidateMemory　Mono.defer(() -&gt; MemoryConsolidator.consolidate(rc))：日账 → MEMORY.md；consolidator 为 null 则整步跳过</text>
+  <text x="56" y="378" font-size="8.8" fill="#566270">③ pruneOldSessions　glob("*.log.jsonl", AGENTS_DIR) → 按 fi.modifiedAt() 删超期项</text>
+  <text x="56" y="398" font-size="8.6" fill="#8A6D3B">两步 glob 的目录不同（MEMORY_DIR / AGENTS_DIR）、后缀不同（*.md / *.log.jsonl），所以同一轮维护不会互相误伤。</text>
+
+  <rect x="40" y="428" width="390" height="66" rx="9" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="54" y="446" font-size="8.8" fill="#1F2A3A" font-weight="600">为什么策略要相反</text>
+  <text x="54" y="463" font-size="8.4" fill="#566270">日账是提炼素材，归档后仍可能被追溯 → 留</text>
+  <text x="54" y="480" font-size="8.4" fill="#566270">全量会话日志是隐私与磁盘负担 → 到期即弃</text>
+
+  <rect x="450" y="428" width="390" height="66" rx="9" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="464" y="446" font-size="8.8" fill="#1F2A3A" font-weight="600">节流键与隔离维度对齐</text>
+  <text x="464" y="463" font-size="8.4" fill="#566270">flush 与 maintenance 共用同一套 timerKeyFor 映射</text>
+  <text x="464" y="480" font-size="8.4" fill="#566270">前缀 memory-flush: / memory-maintenance: 区分，不互抢</text>
+</svg>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="536" viewBox="0 0 760 536" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="69" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>DispatcherServlet 的继承链 · init 时一层层把自己的事做完</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">DispatcherServlet 的继承链 · init 时一层层把自己的事做完</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">左列是继承链（箭头指向父类），右列是 init 时沿链自上而下回调的模板方法</text>
+  <rect x="40" y="84" width="310" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="40" y="84" width="310" height="40" rx="9.5"/></clipPath>
+  <rect x="40.8" y="84" width="3.6" height="40" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="53" y="103" font-size="8.8" fill="#1F2A3A" font-weight="600">Servlet 规范接口（jakarta.servlet）</text>
+<text x="53" y="119" font-size="8.0" fill="#566270">Servlet · ServletConfig · Serializable</text>
+  <rect x="40" y="140" width="310" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="40" y="140" width="310" height="42" rx="9.5"/></clipPath>
+  <rect x="40.8" y="140" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="195.0" y="154.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GenericServlet</text>
+<text x="195.0" y="169.0" font-size="7.8" fill="#566270" text-anchor="middle" dominant-baseline="central">implements Servlet, ServletConfig；init / destroy 空实现</text>
+  <line x1="195" y1="140" x2="195" y2="124" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="40" y="194" width="310" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="40" y="194" width="310" height="42" rx="9.5"/></clipPath>
+  <rect x="40.8" y="194" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="195.0" y="208.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HttpServlet</text>
+<text x="195.0" y="223.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 HTTP method 分派到 doGet / doPost</text>
+  <line x1="195" y1="194" x2="195" y2="182" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="40" y="248" width="310" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="40" y="248" width="310" height="44" rx="9.5"/></clipPath>
+  <rect x="40.8" y="248" width="3.6" height="44" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="195.0" y="263.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">HttpServletBean</text>
+<text x="195.0" y="278.0" font-size="7.8" fill="#566270" text-anchor="middle" dominant-baseline="central">init()：把 init-param 用 BeanWrapper 注进属性</text>
+  <line x1="195" y1="248" x2="195" y2="236" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="40" y="304" width="310" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="40" y="304" width="310" height="56" rx="9.5"/></clipPath>
+  <rect x="40.8" y="304" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="53" y="323" font-size="9.8" fill="#1F2A3A" font-weight="600">FrameworkServlet</text>
+<text x="53" y="339" font-size="7.8" fill="#566270">initServletBean()：查找 / 创建 WebApplicationContext</text>
+<text x="53" y="353.5" font-size="7.8" fill="#566270">processRequest 模板；doGet / doPost 都转进来</text>
+  <line x1="195" y1="304" x2="195" y2="292" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="40" y="372" width="310" height="56" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="40" y="372" width="310" height="56" rx="9.5"/></clipPath>
+  <rect x="40.8" y="372" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="53" y="391" font-size="10.2" fill="#1F2A3A" font-weight="600">DispatcherServlet</text>
+<text x="53" y="407" font-size="8.0" fill="#566270">onRefresh() → initStrategies()</text>
+<text x="53" y="421.5" font-size="8.0" fill="#566270">初始化九大策略组件，然后开始接请求</text>
+  <line x1="195" y1="372" x2="195" y2="360" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="372" y="84" width="348" height="346" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="386" y="100" font-size="10.5" fill="#2B4674" font-weight="600">init 调用顺序：父类定模板，子类填空</text>
+  <rect x="386" y="112" width="320" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="386" y="112" width="320" height="46" rx="9.5"/></clipPath>
+  <rect x="386.8" y="112" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="399" y="131" font-size="9.0" fill="#1F2A3A" font-weight="600">1  HttpServletBean.init()</text>
+<text x="399" y="147" font-size="7.8" fill="#566270">读取 servlet 配置参数并绑定到属性</text>
+  <line x1="546" y1="158" x2="546" y2="170" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="386" y="170" width="320" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="386" y="170" width="320" height="46" rx="9.5"/></clipPath>
+  <rect x="386.8" y="170" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="399" y="189" font-size="9.0" fill="#1F2A3A" font-weight="600">2  FrameworkServlet.initServletBean()</text>
+<text x="399" y="205" font-size="7.8" fill="#566270">由 GenericServlet.init 回调上来</text>
+  <line x1="546" y1="216" x2="546" y2="228" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="386" y="228" width="320" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="386" y="228" width="320" height="46" rx="9.5"/></clipPath>
+  <rect x="386.8" y="228" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="399" y="247" font-size="9.0" fill="#1F2A3A" font-weight="600">3  initWebApplicationContext()</text>
+<text x="399" y="263" font-size="7.8" fill="#566270">找根上下文或新建，挂到自己身上</text>
+  <line x1="546" y1="274" x2="546" y2="286" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="386" y="286" width="320" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="386" y="286" width="320" height="46" rx="9.5"/></clipPath>
+  <rect x="386.8" y="286" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="399" y="305" font-size="9.0" fill="#1F2A3A" font-weight="600">4  DispatcherServlet.onRefresh()</text>
+<text x="399" y="321" font-size="7.8" fill="#566270">子类钩子，只做一件事：initStrategies()</text>
+  <line x1="546" y1="332" x2="546" y2="344" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="386" y="344" width="320" height="60" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="386" y="344" width="320" height="60" rx="9.5"/></clipPath>
+  <rect x="386.8" y="344" width="3.6" height="60" fill="#F5C99B" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="399" y="363" font-size="9.0" fill="#1F2A3A" font-weight="600">5  initStrategies()</text>
+<text x="399" y="379" font-size="7.8" fill="#566270">HandlerMapping · HandlerAdapter · ViewResolver</text>
+<text x="402" y="388" font-size="7.8" fill="#566270">HandlerExceptionResolver · MultipartResolver · LocaleResolver 等</text>
+<rect x="32" y="444" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="466" font-size="10.5" fill="#495057">读法：左列是继承链，右列是 init 时自上而下回调的模板方法；两者合起来就是 DispatcherServlet 的诞生过程。</text>
+<text x="48" y="483" font-size="10.5" fill="#495057">打假：initStrategies() 不是 init() 里直接调，而是通过 onRefresh() 回调；子类覆写 onRefresh 即可替换策略初始化。</text>
+</svg>

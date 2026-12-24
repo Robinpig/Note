@@ -89,7 +89,7 @@ The following image shows this relationship:
 
 <div style="text-align: center;">
 
-![MVC Context Hierarchy](./img/MVC.png)
+![MVC Context Hierarchy](img/mvc-context-hierarchy.svg)
 
 </div>
 
@@ -284,7 +284,7 @@ public class IngredientServiceServletInitializer extends SpringBootServletInitia
 
 ### Init Servlet
 
-![](img/DispatcherServlet.png)
+![DispatcherServlet 的继承链](img/mvc-dispatcherservlet-hierarchy.svg)
 
 HttpServletBean.init -> initServletBean -> initWebApplicationContext -> onRefresh -> DispatcherServlet.initStrategies
 
@@ -557,7 +557,7 @@ To configure Spring Security, we simply need to add a single filter, the Delegat
 Spring Security can then intercept all incoming and outgoing traffic.
 This is why Spring Security can be used outside of Spring MVC.
 
-![](./img/MVC-chain.png)
+![Filter 链与 HandlerInterceptor 链](img/mvc-filter-chain.svg)
 
 
 

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="620" fill="#ffffff"/>
+
+  <text x="460" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">从字节到参数：四层与四个上限</text>
+  <text x="460" y="58" text-anchor="middle" font-size="13" fill="#566270">同一次超限，落在不同层就有不同状态码</text>
+
+  <rect x="40" y="92" width="196" height="96" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="116" font-size="11.5" fill="#1F1F1F">① 字节缓冲</text>
+  <text x="54" y="138" font-size="10" fill="#1F2A3A">headerBufferSize 一块</text>
+  <text x="54" y="156" font-size="10" fill="#1F2A3A">请求行与头共用</text>
+  <text x="54" y="176" font-size="10" fill="#566270">大小 = maxHttpHeaderSize</text>
+
+  <rect x="256" y="92" width="196" height="96" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="270" y="116" font-size="11.5" fill="#1F1F1F">② HttpParser</text>
+  <text x="270" y="138" font-size="10" fill="#1F2A3A">256 项查表判类型</text>
+  <text x="270" y="156" font-size="10" fill="#1F2A3A">逐字节前进，无回溯</text>
+  <text x="270" y="176" font-size="10" fill="#566270">只切分，不构造 String</text>
+
+  <rect x="472" y="92" width="196" height="96" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="486" y="116" font-size="11.5" fill="#1F1F1F">③ MimeHeaders</text>
+  <text x="486" y="138" font-size="10" fill="#1F2A3A">数组槽位 + MessageBytes</text>
+  <text x="486" y="156" font-size="10" fill="#1F2A3A">同名头各占一格</text>
+  <text x="486" y="176" font-size="10" fill="#566270">按需转 chars / String</text>
+
+  <rect x="688" y="92" width="196" height="96" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="702" y="116" font-size="11.5" fill="#1F1F1F">④ 语义层</text>
+  <text x="702" y="138" font-size="10" fill="#1F2A3A">Parameters 拆参数</text>
+  <text x="702" y="156" font-size="10" fill="#1F2A3A">ServerCookies 拆 Cookie</text>
+  <text x="702" y="176" font-size="10" fill="#566270">两者都在首次访问时触发</text>
+
+  <line x1="236" y1="140" x2="256" y2="140" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="452" y1="140" x2="472" y2="140" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="668" y1="140" x2="688" y2="140" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <text x="40" y="222" font-size="11" fill="#566270">MessageBytes 贯穿 ②③④：一个值三种视图（bytes / chars / String），转换一次后缓存，recycle 一起清。</text>
+
+  <text x="40" y="266" font-size="13" fill="#1F2A3A">四个上限，四种结局</text>
+
+  <rect x="40" y="278" width="410" height="86" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="300" font-size="11.5" fill="#1F1F1F">请求行 + 头总量 &gt; 8 KB</text>
+  <text x="54" y="322" font-size="10" fill="#1F2A3A">IllegalArgumentException</text>
+  <text x="54" y="342" font-size="10" fill="#c92a2a">→ 400，CLOSE_CLEAN（不是让应用回应）</text>
+
+  <rect x="470" y="278" width="410" height="86" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="484" y="300" font-size="11.5" fill="#1F1F1F">头的个数 &gt; maxHeaderCount（100）</text>
+  <text x="484" y="322" font-size="10" fill="#1F2A3A">IllegalStateException</text>
+  <text x="484" y="342" font-size="10" fill="#c92a2a">→ 400（被同一段 catch (Throwable) 兜住）</text>
+
+  <rect x="40" y="380" width="410" height="86" fill="#ffc9c9" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="54" y="402" font-size="11.5" fill="#1F1F1F">参数个数 &gt; maxParameterCount（1000）</text>
+  <text x="54" y="424" font-size="10" fill="#1F2A3A">InvalidParameterException</text>
+  <text x="54" y="444" font-size="10" fill="#c92a2a">→ 500：发生在应用的 getParameter() 调用栈里</text>
+
+  <rect x="470" y="380" width="410" height="86" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="484" y="402" font-size="11.5" fill="#1F1F1F">Cookie 个数 &gt; maxCookieCount（200）</text>
+  <text x="484" y="424" font-size="10" fill="#1F2A3A">IllegalArgumentException</text>
+  <text x="484" y="444" font-size="10" fill="#c92a2a">→ 400：postParseRequest 里显式 sendError</text>
+
+  <rect x="40" y="486" width="840" height="104" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="56" y="510" font-size="11.5" fill="#1F1F1F">两个字符集决定了「中文乱码」的分布</text>
+  <text x="56" y="532" font-size="10.5" fill="#1F2A3A">query string 默认 UTF-8（queryStringCharset），body 默认 ISO-8859-1（charset）</text>
+  <text x="56" y="552" font-size="10.5" fill="#1F2A3A">所以 GET 里的中文正常、POST 表单里的中文乱码；要统一就配 &lt;request-character-encoding&gt;</text>
+  <text x="56" y="574" font-size="10.5" fill="#566270">或者让 body 跟随 Content-Type 的 charset（useBodyEncodingForURI 只影响 query 一侧）</text>
+</svg>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="668" viewBox="0 0 760 668" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="77" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Framework 的模块地图 · 一个内核，四片外延</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Framework 的模块地图 · 一个内核，四片外延</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">自上而下是依赖方向；卡片写模块名与它给业务暴露的核心类型，不是调用顺序</text>
+  <rect x="32" y="72" width="696" height="164" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="88" font-size="10.5" fill="#495057" font-weight="600">能力模块：业务代码和配置直接打交道的 API（按场景选学）</text>
+  <rect x="42" y="100" width="164" height="124" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="100" width="164" height="124" rx="9.5"/></clipPath>
+  <rect x="42.8" y="100" width="3.6" height="124" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="55" y="119" font-size="11.4" fill="#1F2A3A" font-weight="600">Web 与响应式</text>
+<text x="55" y="135" font-size="8.8" fill="#566270">spring-webmvc · webflux</text>
+<text x="55" y="149.5" font-size="8.8" fill="#566270">DispatcherServlet · WebFilter</text>
+<text x="55" y="164.0" font-size="8.8" fill="#566270">RestClient · WebSocket</text>
+<text x="55" y="178.5" font-size="8.8" fill="#566270">异常 · 校验 · OpenAPI</text>
+  <rect x="210" y="100" width="164" height="124" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="210" y="100" width="164" height="124" rx="9.5"/></clipPath>
+  <rect x="210.8" y="100" width="3.6" height="124" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="223" y="119" font-size="11.4" fill="#1F2A3A" font-weight="600">数据访问与事务</text>
+<text x="223" y="135" font-size="8.8" fill="#566270">spring-jdbc · orm · tx</text>
+<text x="223" y="149.5" font-size="8.8" fill="#566270">JdbcClient · Data JPA</text>
+<text x="223" y="164.0" font-size="8.8" fill="#566270">R2DBC · 事务抽象 · Cache</text>
+<text x="223" y="178.5" font-size="8.8" fill="#566270">DataAccessException 转换</text>
+  <rect x="378" y="100" width="164" height="124" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="378" y="100" width="164" height="124" rx="9.5"/></clipPath>
+  <rect x="378.8" y="100" width="3.6" height="124" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="391" y="119" font-size="11.4" fill="#1F2A3A" font-weight="600">集成与批处理</text>
+<text x="391" y="135" font-size="8.8" fill="#566270">spring-integration · batch</text>
+<text x="391" y="149.5" font-size="8.8" fill="#566270">AMQP · Kafka · JMS</text>
+<text x="391" y="164.0" font-size="8.8" fill="#566270">Message / Channel / Endpoint</text>
+<text x="391" y="178.5" font-size="8.8" fill="#566270">Job / Step / Chunk</text>
+  <rect x="546" y="100" width="164" height="124" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="546" y="100" width="164" height="124" rx="9.5"/></clipPath>
+  <rect x="546.8" y="100" width="3.6" height="124" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="559" y="119" font-size="11.4" fill="#1F2A3A" font-weight="600">安全与横切</text>
+<text x="559" y="135" font-size="8.8" fill="#566270">spring-security · session</text>
+<text x="559" y="149.5" font-size="8.8" fill="#566270">SecurityFilterChain · OAuth2</text>
+<text x="559" y="164.0" font-size="8.8" fill="#566270">Task · Event · Modulith</text>
+<text x="559" y="178.5" font-size="8.8" fill="#566270">TestContext · AOT</text>
+  <line x1="380" y1="236" x2="380" y2="270" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="392" y="258" font-size="10" fill="#6C757D">全部通过 BeanDefinition / BeanPostProcessor / AOP 代理接入同一个容器</text>
+  <rect x="32" y="272" width="696" height="172" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="288" font-size="10.5" fill="#495057" font-weight="600">内核：一个 IoC 容器 + 一层运行期代理；其它模块都是它的客户</text>
+  <rect x="51" y="298" width="210" height="62" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="51" y="298" width="210" height="62" rx="9.5"/></clipPath>
+  <rect x="51.8" y="298" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="64" y="317" font-size="11.2" fill="#1F2A3A" font-weight="600">spring-core</text>
+<text x="64" y="333" font-size="8.8" fill="#566270">Resource · Environment · 转换 · Retry</text>
+  <rect x="275" y="298" width="210" height="62" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="275" y="298" width="210" height="62" rx="9.5"/></clipPath>
+  <rect x="275.8" y="298" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="288" y="317" font-size="11.2" fill="#1F2A3A" font-weight="600">spring-beans</text>
+<text x="288" y="333" font-size="8.8" fill="#566270">BeanDefinition · BeanFactory · 依赖注入</text>
+  <rect x="499" y="298" width="210" height="62" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="499" y="298" width="210" height="62" rx="9.5"/></clipPath>
+  <rect x="499.8" y="298" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="512" y="317" font-size="11.2" fill="#1F2A3A" font-weight="600">spring-context</text>
+<text x="512" y="333" font-size="8.8" fill="#566270">ApplicationContext · refresh() · 事件</text>
+  <rect x="51" y="368" width="210" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="51" y="368" width="210" height="62" rx="9.5"/></clipPath>
+  <rect x="51.8" y="368" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="64" y="387" font-size="11.2" fill="#1F2A3A" font-weight="600">spring-aop</text>
+<text x="64" y="403" font-size="8.8" fill="#566270">JDK 动态代理 / CGLIB · @Aspect · Advisor</text>
+  <rect x="275" y="368" width="210" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="275" y="368" width="210" height="62" rx="9.5"/></clipPath>
+  <rect x="275.8" y="368" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="288" y="387" font-size="11.2" fill="#1F2A3A" font-weight="600">spring-expression</text>
+<text x="288" y="403" font-size="8.8" fill="#566270">SpEL：@Value(&quot;#{...}&quot;) 与安全表达式求值</text>
+  <rect x="499" y="368" width="210" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="499" y="368" width="210" height="62" rx="9.5"/></clipPath>
+  <rect x="499.8" y="368" width="3.6" height="62" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="512" y="387" font-size="11.2" fill="#1F2A3A" font-weight="600">spring-tx</text>
+<text x="512" y="403" font-size="8.8" fill="#566270">PlatformTransactionManager · 事务抽象</text>
+  <rect x="32" y="474" width="696" height="94" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="490" font-size="10.5" fill="#495057" font-weight="600">宿主：把内核装配成能直接运行的应用，并向外延伸到分布式原语</text>
+  <rect x="42" y="498" width="330" height="56" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="42" y="498" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="42.8" y="498" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="207.0" y="519.5" font-size="11.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Spring Boot</text>
+<text x="207.0" y="534.0" font-size="9.8" fill="#566270" text-anchor="middle" dominant-baseline="central">自动配置 · Starter · 内嵌容器 · Actuator</text>
+  <rect x="388" y="498" width="330" height="56" rx="9.5" fill="#ffd8a8" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="388" y="498" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="388.8" y="498" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="553.0" y="519.5" font-size="11.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Spring Cloud</text>
+<text x="553.0" y="534.0" font-size="9.8" fill="#566270" text-anchor="middle" dominant-baseline="central">配置 · 注册发现 · 网关 · 负载均衡 · 容错</text>
+  <line x1="207" y1="498" x2="207" y2="448" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <line x1="553" y1="498" x2="553" y2="448" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="32" y="584" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="606" font-size="10.5" fill="#495057">读法：顶层四格按「你用哪类 API」划分，中间六格是 Maven 模块名；向下依赖，向上是客户。</text>
+<text x="48" y="623" font-size="10.5" fill="#495057">打假：spring-tx 与 spring-expression 都是独立模块；SpEL 不只是模板字符串，也是 @Cacheable / @PreAuthorize 的条件引擎。</text>
+</svg>

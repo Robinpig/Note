@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="720" viewBox="0 0 760 720" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="70" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Task · @Async 与 @Scheduled 的代理执行模型</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Task · @Async 与 @Scheduled 的代理执行模型</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">@EnableAsync / @EnableScheduling → 代理拦截 → TaskExecutor / TaskScheduler → 虚拟线程</text>
+  <rect x="32" y="64" width="696" height="144" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① @Async：代理边界后才切线程，自调用不会异步</text>
+  <rect x="46" y="94" width="190" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="190" height="98" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="98" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="59" y="113" font-size="7.4" fill="#1e1e1e" font-weight="600">调用方（另一个 Bean）</text>
+<text x="59" y="129" font-size="6.6" fill="#495057">orderservice.place()</text>
+<text x="59" y="143.5" font-size="6.6" fill="#C92A2A" font-weight="600">必须经过 Spring 代理</text>
+  <rect x="258" y="94" width="210" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="258" y="94" width="210" height="98" rx="9.5"/></clipPath>
+  <rect x="258.8" y="94" width="3.6" height="98" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="271" y="113" font-size="7.4" fill="#1e1e1e" font-weight="600">AsyncExecutionInterceptor</text>
+<text x="271" y="129" font-size="6.6" fill="#495057">MethodInterceptor：匹配 @Async</text>
+<text x="271" y="143.5" font-size="6.6" fill="#495057">决定 executor（限定名 / 默认）</text>
+<text x="271" y="158.0" font-size="6.6" fill="#495057">submit(Callable) 包装原调用</text>
+  <rect x="490" y="94" width="224" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="490" y="94" width="224" height="98" rx="9.5"/></clipPath>
+  <rect x="490.8" y="94" width="3.6" height="98" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="503" y="113" font-size="7.4" fill="#1e1e1e" font-weight="600">TaskExecutor</text>
+<text x="503" y="129" font-size="6.5" fill="#495057">唯一 Bean 时直接复用；否则查 @Async 名称</text>
+<text x="503" y="143.5" font-size="6.5" fill="#495057">无 executor：Boot 提供 ThreadPoolTaskExecutor</text>
+<text x="503" y="158.0" font-size="6.5" fill="#495057">返回 Future / void，异常走 AsyncUncaughtExceptionHandler</text>
+  <line x1="236" y1="143" x2="258" y2="143" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="468" y1="143" x2="490" y2="143" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="46" y="190" font-size="7.0" fill="#495057">关键顺序：调用方持有的是代理 → 拦截器提交任务到线程池 → 业务方法在池线程执行。同类内部 this.xxx() 绕过代理，仍然同步。</text>
+  <rect x="32" y="222" width="696" height="164" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="238" font-size="10.5" fill="#8A5A00" font-weight="600">② 自动装配默认值：Boot 的 TaskExecutionAutoConfiguration 与线程池陷阱</text>
+  <rect x="46" y="252" width="330" height="120" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="46" y="252" width="330" height="120" rx="9.5"/></clipPath>
+  <rect x="46.8" y="252" width="3.6" height="120" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="59" y="271" font-size="7.5" fill="#1e1e1e" font-weight="600">ThreadPoolTaskExecutor 默认</text>
+<text x="59" y="287" font-size="6.8" fill="#495057">corePoolSize = 8</text>
+<text x="59" y="301.5" font-size="6.6" fill="#C92A2A" font-weight="600">maxPoolSize = Integer.MAX_VALUE</text>
+<text x="59" y="316.0" font-size="6.6" fill="#C92A2A" font-weight="600">queueCapacity = Integer.MAX_VALUE</text>
+<text x="59" y="330.5" font-size="6.5" fill="#495057">结果：任务先无限入队，永远不会扩容线程；堆积到内存压力才暴露</text>
+<text x="59" y="345.0" font-size="6.4" fill="#495057">应对：显式设置 queueCapacity，让池尽早扩容或拒绝，并定义拒绝策略</text>
+  <rect x="390" y="252" width="324" height="120" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="390" y="252" width="324" height="120" rx="9.5"/></clipPath>
+  <rect x="390.8" y="252" width="3.6" height="120" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="403" y="271" font-size="7.5" fill="#1e1e1e" font-weight="600">常见配置</text>
+<text x="403" y="287" font-size="6.3" fill="#495057">spring.task.execution.pool.core-size / max-size / queue-capacity</text>
+<text x="403" y="301.5" font-size="6.4" fill="#495057">spring.task.execution.thread-name-prefix</text>
+<text x="403" y="316.0" font-size="6.4" fill="#495057">spring.task.execution.mode=force：强制用 Boot 构建器</text>
+<text x="403" y="330.5" font-size="6.4" fill="#495057">simple.concurrency-limit：无池化上限控制</text>
+<text x="403" y="345.0" font-size="6.3" fill="#495057">spring.threads.virtual.enabled=true：Web、@Async、调度改用虚拟线程</text>
+<text x="46" y="388" font-size="6.9" fill="#495057">异常不易发现：void 方法抛出的异常不会回到调用方，默认只记录日志；有返回值时 Future.get() 才会重新抛出（ExecutionException）。</text>
+  <rect x="32" y="406" width="696" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="422" font-size="10.5" fill="#5F3DC4" font-weight="600">③ @Scheduled：默认单线程调度器，多个任务会串行</text>
+  <rect x="46" y="436" width="216" height="106" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="436" width="216" height="106" rx="9.5"/></clipPath>
+  <rect x="46.8" y="436" width="3.6" height="106" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="59" y="455" font-size="7.0" fill="#1e1e1e" font-weight="600">ScheduledAnnotationBeanPostProcessor</text>
+<text x="59" y="471" font-size="6.5" fill="#495057">扫描 @Scheduled / @Schedules</text>
+<text x="59" y="485.5" font-size="6.5" fill="#495057">解析 cron / fixedDelay / initialDelay</text>
+<text x="59" y="500.0" font-size="6.5" fill="#495057">注册 ScheduledTask 到 TaskScheduler</text>
+  <rect x="288" y="436" width="200" height="106" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="288" y="436" width="200" height="106" rx="9.5"/></clipPath>
+  <rect x="288.8" y="436" width="3.6" height="106" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="301" y="455" font-size="7.5" fill="#1e1e1e" font-weight="600">TaskScheduler 默认</text>
+<text x="301" y="471" font-size="6.6" fill="#C92A2A" font-weight="600">单线程 ThreadPoolTaskScheduler</text>
+<text x="301" y="485.5" font-size="6.6" fill="#C92A2A" font-weight="600">poolSize = 1</text>
+<text x="301" y="500.0" font-size="6.5" fill="#495057">一个任务阻塞所有其他任务</text>
+<text x="301" y="514.5" font-size="6.5" fill="#495057">spring.task.scheduling.pool.size 调整</text>
+  <rect x="514" y="436" width="200" height="106" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="514" y="436" width="200" height="106" rx="9.5"/></clipPath>
+  <rect x="514.8" y="436" width="3.6" height="106" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="527" y="455" font-size="7.5" fill="#1e1e1e" font-weight="600">语义区分</text>
+<text x="527" y="471" font-size="6.5" fill="#495057">fixedDelay：上次完成后再计时</text>
+<text x="527" y="485.5" font-size="6.5" fill="#495057">fixedRate：按固定频率触发</text>
+<text x="527" y="500.0" font-size="6.5" fill="#495057">cron：6 段表达式；zone 指定时区</text>
+<text x="527" y="514.5" font-size="6.4" fill="#495057">分布式环境需 ShedLock / Quartz 集群</text>
+<text x="46" y="556" font-size="6.9" fill="#495057">调度触发线程来自 TaskScheduler；若方法内调用 @Async 方法，仍需经过代理才能切到执行池。@Scheduled 的异常默认只记日志，不重试。</text>
+  <rect x="32" y="576" width="696" height="90" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="592" font-size="10.5" fill="#495057" font-weight="600">④ 选型：TaskExecutor / TaskScheduler / Quartz / 虚拟线程</text>
+<text x="46" y="606" font-size="7.0" fill="#495057">• 单机异步、定时：Boot 的 ThreadPoolTaskExecutor + ThreadPoolTaskScheduler 足够，先把队列和线程池配好。</text>
+<text x="46" y="624" font-size="7.0" fill="#495057">• 需要持久化调度、集群防重、失败恢复：Quartz（JobDetail / Trigger / JobStore，Boot 提供自动配置与 spring.quartz.*）。</text>
+<text x="46" y="642" font-size="6.9" fill="#495057">• Java 21+ 且以阻塞 IO 为主：开启 spring.threads.virtual.enabled，用虚拟线程承接 Web / @Async / 调度；CPU 密集任务仍用平台线程池并限制并发。</text>
+<rect x="32" y="668" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="690" font-size="10.5" fill="#495057">读法：代理负责切线程，执行器负责真正跑；默认值比想象中更“危险”——异步队列无限、调度单线程。</text>
+<text x="48" y="707" font-size="10.5" fill="#495057">排查：@Async 不生效看自调用 / private / 非代理；任务堆积看 queueCapacity 与拒绝策略；定时串行看调度池大小。</text>
+</svg>

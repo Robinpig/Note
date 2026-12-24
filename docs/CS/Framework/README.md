@@ -113,7 +113,7 @@ Java 后端主线
 - [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)：Servlet/JSP 容器子树（基线 11.0.26）——连接器与线程、容器与 Pipeline、请求映射、认证与 TLS、HTTP/2、部署与内嵌 API。
 - [Jetty](/docs/CS/Framework/Jetty/Jetty.md)：轻量容器与嵌入式服务器（12.1.x）——核心与 EE 层解耦、连接与线程模型、非阻塞 IO 抽象。
 - [Undertow](/docs/CS/Framework/Undertow/Undertow.md)：基于 XNIO 的非阻塞容器（2.4.x）——exchange 与 dispatch、handler 链与 Servlet 部署层。
-- 三者的线程模型、Servlet 依赖位置与版本线差异见 Tomcat 子树的 compare 页。
+- 三者的线程模型、Servlet 依赖位置与版本线差异，以及缓冲区所有权（谁省内存）与默认限额/合规边界（413、431、请求走私）见 Tomcat 子树的 compare 页。
 - [Netty](/docs/CS/Framework/Netty/Netty.md)：NIO 框架，内存池、编解码器、零拷贝与事件循环。
 - [Netpoll](/docs/CS/Framework/Netpoll.md)（Go 高性能网络库）与 [evio](/docs/CS/Framework/evio.md)（Go 事件循环）：Go 生态的网络层实现。
 - [Pandora](/docs/CS/Framework/Pandora.md)：容器内进程管理与网络接管，常与多进程后端服务配合。

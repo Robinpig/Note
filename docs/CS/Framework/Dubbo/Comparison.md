@@ -16,13 +16,11 @@ Dubbo、Spring Cloud、gRPC、Istio 四者经常被放在一起比较，但**它
 
 <div style="text-align: center;">
 
-![Fig.1. Dubbo vs Spring Cloud](img/Spring_Cloud.png)
+![Dubbo 与 Spring Cloud](./img/dubbo-vs-springcloud.svg)
 
 </div>
 
-<p style="text-align: center;">
-Fig.1. Dubbo vs Spring Cloud
-</p>
+<p style="text-align: center;">图 1. Dubbo 与 Spring Cloud：同层，两套栈：Spring / Spring Boot 是底座与脚手架，Spring Cloud 与 Dubbo 都站在「分布式治理」这一层。</p>
 
 **相似之处：**
 

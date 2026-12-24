@@ -74,11 +74,7 @@ while (!Object.class.equals(clazz)) {
 
 </div>
 
-<p style="text-align: center;">
-图 1. 错误页的两条查找路径：Context 级 `error-page`（走 dispatch）与 valve 级 `errorCode.*`（直接读文件）。
-</p>
-
-图读法：左边是异常路线，右边是状态码路线，最后一行是两条路线共同的三个结局。
+<p style="text-align: center;">图 1. 错误页的两条查找路径：Context 级 error-page（走 dispatch）与 valve 级 errorCode.*（直接读文件）。图读法：左边是异常路线，右边是状态码路线，最后一行是两条路线共同的三个结局。</p>
 
 > [!TIP]
 > 异常页按继承链匹配，状态码只做精确匹配——配了 500 的页不会接管 503。

@@ -1,14 +1,10 @@
 ## Introduction
 
-本分册覆盖 AgentScope Java v2.0.4 的**可观测性（observability）**机制——即「一次 agent 调用内部的每一步，如何被记录、被追踪、被导出供外部系统消费」。它不是单一的子系统，而是沿执行链路铺开的几层能力，且 v2.0.4 正处于从 legacy 体系向现代体系的迁移期，因此本分册特意用源码事实标清「哪些是现状、哪些是废弃、哪些是 extension 才有的增强」，避免把文档站未落地的描述当真。
+本分册覆盖 AgentScope Java 的**可观测性（observability）**机制——即「一次 agent 调用内部的每一步，如何被记录、被追踪、被导出供外部系统消费」。它不是单一的子系统，而是沿执行链路铺开的几层能力，且当前仍处于从 legacy 体系向现代体系的迁移期，因此本册特意用源码事实标清「哪些是现状、哪些是废弃、哪些是 extension 才有的增强」，避免把文档站未落地的描述当真。
 
-所有类名、枚举值、方法签名与默认值均核对自本地 `v2.0.4` 源码树（`agentscope-core/.../event/`、`.../tracing/`、`.../hook/`、`.../middleware/`，以及 `agentscope-extensions-studio/.../tracing/telemetry/`）。与官方文档冲突处以源码为准。
+所有类名、枚举值、方法签名与默认值均核对自本地 `v2.0.5` 源码树（`agentscope-core/.../event/`、`.../tracing/`、`.../hook/`、`.../middleware/`，以及 `agentscope-extensions-studio/.../tracing/telemetry/`）。与官方文档冲突处以源码为准。`AgentEventType` 在 `v2.0.5` 仍是 **31 个值**，与 `v2.0.4` 一致。
 
-## The Observability Model
-
-![可观测性四层与三段 span](img/observability-spans.svg)
-
-图读法：上排四层不是四个可选插件，而是两条并存的路（现代 event + middleware / legacy hook）加两条增强线（JSONL 导出、studio 遥测）。中间三段 span 说明追踪粒度：一个 agent span 下面按轮次挂 `chat`，工具批再挂 `execute_tool`，父子上下午关系靠 `ContextPropagationOperator` 跨线程传播。下排三个细节都是踩过的坑：三路终止信号要 CAS 才只 end 一次、no-op provider 时零成本短路、`execute_tool` 的 span 名取首个工具名以免基数爆炸。
+## The Model
 
 AgentScope Java 的可观测性由四层叠加构成，沿「信息最丰富 → 最轻量」排列：
 
@@ -19,13 +15,66 @@ AgentScope Java 的可观测性由四层叠加构成，沿「信息最丰富 →
 | Legacy Hook 事件 + 导出 | `io.agentscope.core.hook.Hook` + `JsonlTraceExporter` | **@Deprecated 2.0.0** | 老全局事件 + JSONL 本地 trace 文件 |
 | Studio 遥测桥 | `agentscope-extensions-studio` 的 `TelemetryTracer` | **extension 可选** | 更完整的 GenAI incubating 语义 + OTLP 导出 |
 
+<div style="text-align: center;">
+
+![可观测性四层与三段 span](./img/observability-spans.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 可观测性四层与三段 span：上排是两条并存的路（现代 event + middleware / legacy hook）加两条增强线（JSONL 导出、studio 遥测）；中间说明追踪粒度——一个 agent span 下面按轮次挂 chat，工具批再挂 execute_tool；下排三个细节都是踩过的坑。
+</p>
+
 ⚠️ **两层事件体系是最大的陷阱**：现代 `OtelTracingMiddleware` 消费的并不是 legacy `hook` 包的事件，而是现代的 `io.agentscope.core.event` 事件（`AgentStartEvent` / `ModelCallEndEvent` / `ToolResultEndEvent` 均来自后者）。`hook` 包是 2.0.0 被取代的老机制，两者**并存但互不直接耦合**。`ReActAgent` 的核心循环只走现代 `MiddlewareBase` + `AgentEvent` 路径；legacy `Hook` 的发射被收敛进 `LegacyHookDispatcher`，只为向后兼容。
 
-**设计动机**：为什么可观测性要做成「事件流 + 中间件」而非「全局 AOP 拦截」？因为 agent 执行本质是 Reactor 异步流，跨 `publishOn` / `subscribeOn` 的线程跳变会让 ThreadLocal 上下文（如 trace parent）丢失；现代方案把事件从 `FluxSink` 源头发出、把 OTel context 注入 Reactor `ContextView`，从根上解决传播问题（见 [Middleware Tracing: OtelTracingMiddleware](#middleware-tracing-oteltracingmiddleware)）。legacy `TracerRegistry` 用 `Hooks.onEachOperator` 全局拦截 JVM 内**所有** Reactor 流来传播 context，代价是无关流也背上包裹 subscriber 的开销——这正是它被废弃的原因。
+**设计动机**：为什么可观测性要做成「事件流 + 中间件」而非「全局 AOP 拦截」？因为 agent 执行本质是 Reactor 异步流，跨 `publishOn` / `subscribeOn` 的线程跳变会让 ThreadLocal 上下文（如 trace parent）丢失；现代方案把事件从 `FluxSink` 源头发出、把 OTel context 注入 Reactor `ContextView`，从根上解决传播问题（见下节 [Tracing With OTel](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Observability.md?id=tracing-with-otel)）。legacy `TracerRegistry` 用 `Hooks.onEachOperator` 全局拦截 JVM 内**所有** Reactor 流来传播 context，代价是无关流也背上包裹 subscriber 的开销——这正是它被废弃的原因。
 
-## Event Stream: AgentEvent
+## One Call, Four Sinks
 
-`io.agentscope.core.event.AgentEventType` 是执行期发射的细粒度事件类型枚举，**v2.0.4 共 31 个值**（已与 `AgentEventType.java` 逐一核对，与已知「易错计数」记录一致）。按语义分组：
+同一个事件会被三个"投影"分别消费：OTel span 要父子关系、JSONL 要行顺序、session events 要可回放。把它们并排放在一条时间轴上，就能看出为什么"我明明开了追踪却看不到工具耗时"这类问题会出现——因为某个出口本来就没开。
+
+<div style="text-align: center;">
+
+![一条 trace 的四个出口](./img/observability-four-sinks.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 2. 一条 trace 的四个出口：左列是 core 真身（streamEvents 流出的事件），右边三列分别是 OTel span、JSONL、session events 在同一时刻各留了什么；底部注明哪几列默认是关的。
+</p>
+
+**默认开关**——排障先看这张表，别猜：
+
+| 出口 | 默认 | 打开方式 | 不开的后果 |
+| :--- | :--- | :--- | :--- |
+| `streamEvents()` 事件流 | **开** | 直接用 | 只能拿到终态 `Msg`，看不到中间过程 |
+| OTel span | **关** | 挂 `OtelTracingMiddleware` + 注册 `OpenTelemetrySdk` | APM 里没有任何 agent 调用 |
+| legacy Hook 分发 | **关** | 往 agent 注册 `Hook` 实现 | 老的 hook 生态与 `TrainingRouter` 不工作 |
+| `JsonlTraceExporter` | **关** | 注册成 Hook 并给输出目录 | 没有本地排障文件 |
+| session events 落库 | **仅托管会话** | 走 service 层 | 无回放、无审计、无 SSE 预览 |
+| studio `TelemetryTracer` | **关** | 引 extension + 配置 OTLP | 少一层 `format` / 结构化输出语义 |
+
+**事件载荷**——每个事件都从基类拿到 `id` / `createdAt`，其余字段按类型不同：
+
+| 事件 | 额外字段 |
+| :--- | :--- |
+| `AgentStartEvent` | `replyId` / `sessionId` / `name` / `role` |
+| `AgentEndEvent` | `replyId` |
+| `AgentResultEvent` | `result`（终态 `Msg`） |
+| `ModelCallStartEvent` | `replyId` |
+| `ModelCallEndEvent` | `replyId` / `usage`（`ChatUsage`） |
+| `TextBlockDeltaEvent` / `ThinkingBlockDeltaEvent` | `replyId` / `blockId` / `delta` |
+| `ToolCallEndEvent` | `replyId` / `toolCallId` / `toolCallName` |
+| `ToolResultEndEvent` | `replyId` / `toolCallId` / `toolCallName` / `state` / `metadata` |
+
+两个由此推出的实操结论：
+
+- **`replyId` 是所有事件的公共粘合剂**。想按"第几次调用"切分日志，就按 `replyId` 分组；`runId` 是句柄层的概念（见 [智能体分册](/docs/CS/AI/LLM/Agent/Product/AgentScopeJava/Agent.md)），两者不要混着过滤。
+- **事件里没有"轮次号"字段**。要还原"第几轮"只能靠 `ModelCallStartEvent` 的计数或 `ToolCallEndEvent` 的位置推断——这也是 JSONL 导出器要自己维护 `turn_id` / `step_id` 的原因。
+
+## The Event Stream
+
+`io.agentscope.core.event.AgentEventType` 是执行期发射的细粒度事件类型枚举，**共 31 个值**（已与 `AgentEventType.java` 逐一核对）。按语义分组：
 
 - **Agent 生命周期**：`AGENT_START` / `AGENT_END` / `AGENT_RESULT`
 - **模型调用**：`MODEL_CALL_START` / `MODEL_CALL_END`
@@ -37,7 +86,11 @@ AgentScope Java 的可观测性由四层叠加构成，沿「信息最丰富 →
 - **控制流**：`EXCEED_MAX_ITERS` / `REQUIRE_USER_CONFIRM` / `REQUIRE_EXTERNAL_EXECUTION` / `USER_CONFIRM_RESULT` / `EXTERNAL_EXECUTION_RESULT` / `REQUEST_STOP`
 - **编排 / 诊断**：`SUBAGENT_EXPOSED` / `HINT_BLOCK` / `ALL_TOOLS_DENIED` / `CUSTOM`
 
-**序列化兼容（打假点）**：每个枚举值带 `@JsonValue` 发射 canonical 名，同时用 `@JsonAlias` 保留一批**旧名字**以便老 JSON 反序列化——`RUN_STARTED` / `REPLY_START` → `AGENT_START`，`RUN_FINISHED` / `REPLY_END` → `AGENT_END`，`MODEL_CALL_STARTED` / `MODEL_CALL_ENDED`，`BINARY_BLOCK_*` → `DATA_BLOCK_*`，`TOOL_RESULT_BINARY_DELTA` → `TOOL_RESULT_DATA_DELTA`，`THREAD_EXPOSED` → `SUBAGENT_EXPOSED`。`fromValue(String)` 同时做 canonical 与 legacy 兜底匹配。这说明事件 schema 仍在演进，下游消费者**必须**用 `fromValue` 而非按字符串硬匹配，否则老持久化数据解析失败。
+### 序列化兼容（打假点）
+
+每个枚举值带 `@JsonValue` 发射 canonical 名，同时用 `@JsonAlias` 保留一批**旧名字**以便老 JSON 反序列化——`RUN_STARTED` / `REPLY_START` → `AGENT_START`，`RUN_FINISHED` / `REPLY_END` → `AGENT_END`，`MODEL_CALL_STARTED` / `MODEL_CALL_ENDED`，`BINARY_BLOCK_*` → `DATA_BLOCK_*`，`TOOL_RESULT_BINARY_DELTA` → `TOOL_RESULT_DATA_DELTA`，`THREAD_EXPOSED` → `SUBAGENT_EXPOSED`。`fromValue(String)` 同时做 canonical 与 legacy 兜底匹配（源码里是 `values()` 循环 + 一个 `switch` 兜底，两处映射刻意写在一起便于 grep）。
+
+这说明事件 schema 仍在演进，下游消费者**必须**用 `fromValue` 而非按字符串硬匹配，否则老持久化数据解析失败。
 
 ### AgentEventEmitter: 工具内发事件
 
@@ -82,7 +135,7 @@ AgentEventEmitter.fromContext(ctx).ifPresent(emitter -> emitter.emit(new Subagen
 > [!WARNING]
 > 两套事件别混着配：`AgentEventType` 用于 `streamEvents()` 消费与 `OtelTracingMiddleware` 的判断，`SessionEventTypes` 用于 `GET /events?types=` 过滤。字符串也不通用——前者是 `TOOL_CALL_END` 这种大写下划线，后者是 `agent.tool_use` 这种小写点号。
 
-## Middleware Tracing: OtelTracingMiddleware
+## Tracing With OTel
 
 `OtelTracingMiddleware`（`core/tracing/OtelTracingMiddleware.java`，实现 `MiddlewareBase`）是当前**官方推荐**的分布式追踪接入点。它不自己持有 span 存储，而是从**全局已注册的 OpenTelemetry** 取 tracer：
 
@@ -123,7 +176,7 @@ private Tracer getTracer() {
 
 **设计动机**：为什么追踪挂在 middleware 而非 agent 内部硬编码？因为 middleware 是 v2 的可替换装配层（与 filesystem / store / sandbox 同思路），用户不想要 trace 就不挂这个 middleware，连 hook 注册开销都没有；想要更强语义就换 extension 的 `TelemetryTracer`（见下）。框架把「观测什么、怎么导出」完全交给用户侧的 OTel 配置，自己只负责**产出规范 span**。
 
-## Legacy Hook System
+## Legacy Hook And JSONL
 
 `io.agentscope.core.hook` 包（含 `Hook` 接口、`HookEvent` sealed 类、`HookEventType` 枚举、`LegacyHookDispatcher`、`recorder.JsonlTraceExporter`）整体 `@Deprecated(since = "2.0.0", forRemoval = true)`。它代表 2.0 之前的全局事件 / 拦截机制，2.0 起被 `MiddlewareBase` + `AgentEvent` 取代，仅保留向后兼容。
 
@@ -138,7 +191,7 @@ private Tracer getTracer() {
 
 `ReActAgent` 持有一个 `LegacyHookDispatcher`，把 hook 的构造与分发从主循环剥离。`fire(event)` 用 `Mono.just(event).flatMap(hook::onEvent)` 按 `getSortedHooks()`（priority 升序）串成链；chunk 类事件则用 `Flux.fromIterable(getSortedHooks()).flatMap(...).then()` 广播。
 
-## JsonlTraceExporter
+### JsonlTraceExporter
 
 `JsonlTraceExporter`（`hook/recorder/JsonlTraceExporter.java`）是内置的、开箱即用的 trace 导出器——它**本身就实现 `Hook` 接口**，把每个 `HookEvent` 写成一行 JSON，专为本地调试、离线排障、随 issue 附日志设计。
 
@@ -176,6 +229,12 @@ private Tracer getTracer() {
 
 - **core 没有 metrics registry**：全仓 grep `MeterRegistry` 只出现在 `agentscope-admin-spring-boot-starter`（`MetricsRecorder` / `UsageStats` / `MetricsHook` / `AgentscopeUsageEndpoint`）与 `agentscope-examples`（如 `CodingAgentMetrics`）。即 AgentScope Java 在 **core 层不提供指标抽象、不提供埋点 API**——「可观测性」在 core 只覆盖 **tracing（OTel span）+ logging / event（AgentEvent 流 + JSONL 导出）** 两层。Metrics 是 admin / service starter 的领域（基于 Spring Boot Actuator / Micrometer 之类），不在本分册范围。
 - **core 没有内置 dashboard / exporter 配置**：OTel 的 `TracerProvider`、采样、`SpanExporter`（OTLP / Jaeger / Zipkin）全部由用户侧代码或 studio extension 提供；框架只负责「在正确的 lifecycle 点产出 span」。
+
+## Not Verified
+
+1. **`AgentEventType` 的 31 值是"当前快照"**：枚举仍在加值（`v2.0.4` 与 `v2.0.5` 数值相同，但历史上有过 `BINARY_BLOCK_*` → `DATA_BLOCK_*` 这类改名），下游按数量断言会脆。
+2. **`onAgent` span 与中间件顺序的耦合**：`OtelTracingMiddleware` 挂在链上的位置会影响 span 起点（链上更早的中间件耗时是否计入 `invoke_agent`），未实测。
+3. **JSONL 的 `turn_id` 在并发会话下的稳定性**：`WeakHashMap<agentId, RunState>` 以 agent 为键，一个 agent 同时跑两个 `(userId, sessionId)` 时会共享 run 计数，未验证是否会串号。
 
 ## Links
 

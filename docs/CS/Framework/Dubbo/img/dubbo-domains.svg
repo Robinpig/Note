@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="390" viewBox="0 0 940 390" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="390" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="390" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="390" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">三层域模型 · 一个扩展实例到底归谁</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">FrameworkModel / ApplicationModel / ModuleModel 逐层内嵌：从进程到应用再到模块，不是三种部署形态</text>
+  <text x="30" y="92" font-size="11.5" fill="#7A7264" text-anchor="start">谁创建谁负责销毁，销毁方向与创建相反</text>
+  <g filter="url(#rough)"><rect x="30" y="104" width="280" height="132" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="104" width="5" height="132" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="48" y="128" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">FrameworkModel</text>
+  <text x="48" y="149" font-size="11.5" fill="#4A4640" text-anchor="start">全进程唯一</text>
+  <text x="48" y="168" font-size="11.5" fill="#4A4640" text-anchor="start">共享全局扩展与框架级配置</text>
+  <text x="48" y="187" font-size="11.5" fill="#4A4640" text-anchor="start">进程退出时收尾</text>
+  <g filter="url(#rough)"><rect x="330" y="104" width="280" height="132" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="330" y="104" width="5" height="132" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="348" y="128" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">ApplicationModel</text>
+  <text x="348" y="149" font-size="11.5" fill="#4A4640" text-anchor="start">一个应用一份（application.name）</text>
+  <text x="348" y="168" font-size="11.5" fill="#4A4640" text-anchor="start">持有注册中心 / 配置中心 / 元数据</text>
+  <text x="348" y="187" font-size="11.5" fill="#4A4640" text-anchor="start">应用下线，模块随之销毁</text>
+  <g filter="url(#rough)"><rect x="630" y="104" width="280" height="132" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="630" y="104" width="5" height="132" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="648" y="128" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">ModuleModel</text>
+  <text x="648" y="149" font-size="11.5" fill="#4A4640" text-anchor="start">一个模块一份（module.name）</text>
+  <text x="648" y="168" font-size="11.5" fill="#4A4640" text-anchor="start">持有本模块的 ServiceConfig</text>
+  <text x="648" y="187" font-size="11.5" fill="#4A4640" text-anchor="start">模块停，它导出的服务先下线</text>
+  <g filter="url(#rough)"><line x1="312" y1="170.0" x2="327" y2="170.0" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="320,165.0 320,175.0 327,170.0" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="612" y1="170.0" x2="627" y2="170.0" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="620,165.0 620,175.0 627,170.0" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="262" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="262" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="290" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="312" font-size="11.5" fill="#4A4640" text-anchor="start">读法：一条边是「谁持有谁」，从进程到应用再到模块；每个 ScopeModel 都有自己的 ExtensionDirector。</text>
+  <text x="52" y="334" font-size="11.5" fill="#4A4640" text-anchor="start">边界：扩展实例的查找像类加载器——先查本层，找不到再逐级向上继承父层的实例（ExtensionDirector 类注释）。</text>
+  <text x="52" y="356" font-size="11.5" fill="#4A4640" text-anchor="start">边界：销毁方向与创建相反，模块先停，应用再关注册中心与配置中心，最后框架收尾（详见 Governance 的 Destroy Order）。</text>
+</svg>

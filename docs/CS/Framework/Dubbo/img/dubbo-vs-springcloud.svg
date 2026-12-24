@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="660" viewBox="0 0 940 660" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="660" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="660" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="660" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">Dubbo 与 Spring Cloud · 同层，两套栈</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">Spring / Spring Boot 是底座与脚手架，Spring Cloud 与 Dubbo 都站在「分布式治理」这一层，只是各自定义了一套组件</text>
+  <g filter="url(#rough)"><rect x="50" y="396" width="430" height="86" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="396" width="4" height="86" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="265.0" y="437.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Spring Framework</text>
+  <text x="265.0" y="453.5" font-size="10.5" fill="#7A7264" text-anchor="middle">IoC / AOP / 事务，一切的地基</text>
+  <g filter="url(#rough)"><rect x="50" y="282" width="430" height="86" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="282" width="4" height="86" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="265.0" y="323.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Spring Boot</text>
+  <text x="265.0" y="339.5" font-size="10.5" fill="#7A7264" text-anchor="middle">starter 与自动装配，把依赖装成可运行进程</text>
+  <g filter="url(#rough)"><rect x="50" y="168" width="430" height="90" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="50" y="168" width="4" height="90" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="265.0" y="211.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Spring Cloud</text>
+  <text x="265.0" y="227.5" font-size="10.5" fill="#7A7264" text-anchor="middle">服务治理：注册发现 / 配置 / 网关 / 熔断</text>
+  <g filter="url(#rough)"><line x1="265" y1="396" x2="265" y2="388" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="259,394 271,394 265,386" fill="#4A7C3F" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="265" y1="282" x2="265" y2="274" stroke="#4A7C3F" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="259,280 271,280 265,272" fill="#4A7C3F" stroke="none"/></g>
+  <text x="280" y="388" font-size="10.5" fill="#7A7264" text-anchor="start">构建于</text>
+  <text x="280" y="274" font-size="10.5" fill="#7A7264" text-anchor="start">构建于</text>
+  <g filter="url(#rough)"><rect x="560" y="168" width="350" height="314" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="560" y="168" width="5" height="314" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="582" y="196" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">Apache Dubbo</text>
+  <text x="582" y="226" font-size="11" fill="#4A4640" text-anchor="start">RPC：dubbo（自研二进制）/ tri（HTTP/2）</text>
+  <text x="582" y="252" font-size="11" fill="#4A4640" text-anchor="start">治理：路由、容错、限流、Mock、QoS</text>
+  <text x="582" y="278" font-size="11" fill="#4A4640" text-anchor="start">注册与配置：nacos / zookeeper / 配置中心</text>
+  <text x="582" y="304" font-size="11" fill="#4A4640" text-anchor="start">可观测：dubbo-metrics + 链路追踪</text>
+  <text x="582" y="340" font-size="11" fill="#7A7264" text-anchor="start">不依赖 Spring 也能跑；</text>
+  <text x="582" y="362" font-size="11" fill="#7A7264" text-anchor="start">Spring 只是可选装配。</text>
+  <text x="582" y="396" font-size="11" fill="#7A7264" text-anchor="start">与 Spring Cloud 可互通：</text>
+  <text x="582" y="418" font-size="11" fill="#7A7264" text-anchor="start">经 Spring Cloud Alibaba 共用 Nacos。</text>
+  <text x="582" y="452" font-size="11" fill="#7A7264" text-anchor="start">与 gRPC 可叠加：tri 就是内置协议。</text>
+  <g filter="url(#rough)"><line x1="512" y1="213" x2="560" y2="213" stroke="#2F6690" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="512" y="205" font-size="10.5" fill="#2F6690" font-weight="bold" text-anchor="start">同一层</text>
+  <g filter="url(#rough)"><rect x="30" y="536" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="536" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="564" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="586" font-size="11.5" fill="#4A4640" text-anchor="start">读法：四个名字不在同一抽象层——gRPC 是协议，Dubbo 是框架，Spring Cloud 是模式套件，Istio 是控制面。</text>
+  <text x="52" y="608" font-size="11.5" fill="#4A4640" text-anchor="start">边界：能叠加的才谈选型。Dubbo 内置 tri 因此能吃 gRPC；Dubbo 能挂 Nacos 因此能和 Spring Cloud 共存。</text>
+  <text x="52" y="630" font-size="11.5" fill="#4A4640" text-anchor="start">打假：「二选一」是伪命题，真实约束是「谁负责治理、谁负责通信」，两者可以同时成立。</text>
+</svg>

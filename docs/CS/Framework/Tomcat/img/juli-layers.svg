@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="470" viewBox="0 0 740 470" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="740" height="470" fill="#ffffff"/>
+
+  <text x="370" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">JULI 的三层与一个共享队列</text>
+
+  <rect x="40" y="58" width="410" height="72" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="84" text-anchor="middle" font-size="13.5" fill="#1F2A3A">门面：org.apache.juli.logging.Log / LogFactory</text>
+  <text x="245" y="104" text-anchor="middle" font-size="12" fill="#566270">容器代码只依赖接口；没配自实现就回落 DirectJDKLog</text>
+  <text x="245" y="122" text-anchor="middle" font-size="12" fill="#566270">换成 logback / log4j2 只要换这一层的实现</text>
+
+  <rect x="40" y="158" width="410" height="94" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="184" text-anchor="middle" font-size="13.5" fill="#1F2A3A">管理器：ClassLoaderLogManager</text>
+  <text x="245" y="204" text-anchor="middle" font-size="12" fill="#566270">WeakHashMap&lt;ClassLoader, ClassLoaderLogInfo&gt;</text>
+  <text x="245" y="222" text-anchor="middle" font-size="12" fill="#566270">每个 classloader 一棵 LogNode 树 + loggers / handlers 两张表</text>
+  <text x="245" y="241" text-anchor="middle" font-size="12" fill="#566270">catalina 一份配置，每个 webapp 各一份，互不干扰</text>
+
+  <rect x="40" y="280" width="410" height="94" rx="10" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="306" text-anchor="middle" font-size="13.5" fill="#1F2A3A">落盘：AsyncFileHandler（继承 FileHandler）</text>
+  <text x="245" y="326" text-anchor="middle" font-size="12" fill="#566270">所有实例共用一个 static LoggerExecutorService</text>
+  <text x="245" y="344" text-anchor="middle" font-size="12" fill="#566270">线程名 AsyncFileHandlerWriter-N，按天轮转 maxDays=90</text>
+  <text x="245" y="363" text-anchor="middle" font-size="12" fill="#566270">容量上限是全局的，不是每个文件一份</text>
+
+  <rect x="478" y="58" width="222" height="152" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="589" y="82" text-anchor="middle" font-size="13" fill="#1F2A3A">队列满（默认 10000 条）</text>
+  <text x="589" y="104" text-anchor="middle" font-size="11.5" fill="#566270">1 丢最后一条（默认）</text>
+  <text x="589" y="124" text-anchor="middle" font-size="11.5" fill="#566270">2 丢最旧一条</text>
+  <text x="589" y="144" text-anchor="middle" font-size="11.5" fill="#566270">3 清空队列后重试</text>
+  <text x="589" y="164" text-anchor="middle" font-size="11.5" fill="#566270">4 丢掉当前这条</text>
+  <text x="589" y="190" text-anchor="middle" font-size="11.5" fill="#566270">先进 offer(1 s)，失败才按策略丢</text>
+
+  <rect x="478" y="238" width="222" height="136" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="589" y="262" text-anchor="middle" font-size="13" fill="#1F2A3A">两个旋钮都在系统属性里</text>
+  <text x="589" y="286" text-anchor="middle" font-size="11.5" fill="#566270">org.apache.juli.AsyncMaxRecordCount</text>
+  <text x="589" y="306" text-anchor="middle" font-size="11.5" fill="#566270">org.apache.juli.AsyncOverflowDropType</text>
+  <text x="589" y="332" text-anchor="middle" font-size="11.5" fill="#566270">写在 logging.properties 里无效</text>
+  <text x="589" y="356" text-anchor="middle" font-size="11.5" fill="#566270">要在 catalina.sh 的 CATALINA_OPTS 里加</text>
+
+  <line x1="245" y1="132" x2="245" y2="156" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="245" y1="254" x2="245" y2="278" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="452" y1="330" x2="476" y2="330" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <text x="245" y="412" text-anchor="middle" font-size="12.5" fill="#566270">日志风暴时：最多等 1 秒，然后丢——不会无限阻塞业务线程，</text>
+  <text x="245" y="436" text-anchor="middle" font-size="12.5" fill="#566270">但日志会真的少，排障时要记得这一点</text>
+</svg>

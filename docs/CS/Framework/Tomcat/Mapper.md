@@ -96,9 +96,7 @@ if (mappingData.wrapper == null && !checkJspWelcomeFiles) {
 
 </div>
 
-<p style="text-align: center;">
-图 1. 六道闸自上而下，每道未命中才继续往下；右侧是命中后写进 `MappingData` 的 `matchType`。最后一层兜底并不保证 200——默认 servlet 找不到文件就是 404。
-</p>
+<p style="text-align: center;">图 1. 六道闸自上而下，每道未命中才继续往下，右侧是命中后写进 MappingData 的 matchType；最后一层兜底并不保证 200——默认 servlet 找不到文件就是 404。</p>
 
 
 第 2 条的匹配方式值得单独说：它不是「拿 `/*` 去正则」，而是**把路径按斜杠逐级截短，再二分查一次**：
@@ -119,6 +117,64 @@ if (pos != -1) {
 ```
 
 于是 `/a/b/c` 会依次问 `/a/b/*`、`/a/*`、`/*`——**层级越深的通配越优先**，这就是 Servlet 规范里「最长路径前缀获胜」的实现方式。
+
+上面讲的是 wrapper 这一层。把镜头拉远，`map()` 进来之后是**三段串联**，每段都用同一套「精确查 → 截短再查」的手法：
+
+```java
+// org/apache/catalina/mapper/Mapper.java
+private void internalMap(CharChunk host, CharChunk uri, String version, MappingData mappingData) {
+
+    if (mappingData.host != null) {
+        throw new IllegalStateException(sm.getString("mapper.alreadyDone", mappingData));
+    }
+
+    // Virtual host mapping
+    MappedHost mappedHost = exactFindIgnoreCase(hosts, host);
+    if (mappedHost == null) {
+        int firstDot = host.indexOf('.');
+        if (firstDot > -1) {
+            ... // 截掉第一段再查，例如 a.b.com -> b.com
+            mappedHost = exactFindIgnoreCase(hosts, host);
+        }
+        if (mappedHost == null) {
+            mappedHost = defaultHost;
+            if (mappedHost == null) {
+                return;
+            }
+        }
+    }
+    mappingData.host = mappedHost.object;
+
+    if (uri.isNull()) {
+        return;   // 没有 URI 就只映射到 host
+    }
+    ...
+```
+
+### Host: exact, then one-level wildcard, then default
+
+域名的通配只有一层，而且内部表示**不带前导 `*.`**：查 `a.b.com` 失败时把第一段切掉变成 `b.com` 再查一次，仍失败才落 `defaultHost`（`localhost`）。所以 `*.b.com` 匹配 `a.b.com`，但 `*.*.b.com` 这种写法无意义；`defaultHost` 为空时整个映射直接 `return`，连 context 都不查。
+
+### Context: the same trick, one level down
+
+context 用 `find(contexts, uri)` 在前缀有序数组里定位，命中后要满足「名字刚好等于整段」或「后面紧跟 `/`」才算数——否则继续 `setEnd(lastSlash)` 截短重查。找不到且 `contexts[0].name` 为空时落到空名 context（即 `ROOT`）。
+
+### Version and pause are decided before the seven rules
+
+Host 下可以有多版本 context（并行部署）。此时 `mappingData.contexts` 装全部版本对象，`version` 参数能精确命中就命中，**否则取数组最后一个——即最新版本**。接着是暂停判断：
+
+```java
+// Wrapper mapping
+if (!contextVersion.isPaused()) {
+    internalMapWrapper(contextVersion, uri, mappingData);
+}
+```
+
+paused 的版本**连 wrapper 都不映射**，`mappingData.wrapper` 留空。`CoyoteAdapter` 看到「context 命中但 paused」就走 sleep 重试，细节在 [Container](/docs/CS/Framework/Tomcat/Container.md) 的 pause 一节。
+
+### MappingData is one-shot
+
+入口第一段不是防御性编程，而是硬约束：`mappingData.host` 非空就抛 `IllegalStateException`。`MappingData` 在 `CoyoteAdapter` 里跟着 `Request` 复用，**每次映射前必须 `recycle()`**——自己写 filter 里调 `mapper.map()` 做路由实验时最容易踩这个。
 
 ## Servlet Path, Path Info and matchType
 
@@ -145,7 +201,7 @@ if (pos != -1) {
 
 ## Welcome Files Are Resolved Here
 
-上一节 [DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md) 说「welcome 文件不是它挑的」——挑的人就是 Rule 4。三个后果：
+上一页 [Servlet](/docs/CS/Framework/Tomcat/Servlet.md?id=welcome-files) 说「welcome 文件不是它挑的」——挑的人就是 Rule 4。三个后果：
 
 - `welcome-file-list` 里的**顺序就是探测顺序**，第一个「有映射或有物理文件」的赢
 - 目录下没有命中任何一个 welcome，才落到 Rule 7 的默认 servlet，再由它回 404——所以「配了 `index.html` 却 404」通常是文件不在 `docBase` 里，而不是配置没生效
@@ -164,7 +220,7 @@ if (pos != -1) {
 
 - [Tomcat](/docs/CS/Framework/Tomcat/Tomcat.md)
 - [Container](/docs/CS/Framework/Tomcat/Container.md)
-- [DefaultServlet](/docs/CS/Framework/Tomcat/DefaultServlet.md)
+- [Servlet](/docs/CS/Framework/Tomcat/Servlet.md)
 - [Connector](/docs/CS/Framework/Tomcat/Connector.md)
 
 ## References

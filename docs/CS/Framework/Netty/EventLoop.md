@@ -1,173 +1,47 @@
 ## Introduction
 
-EventLoopGroup 本质是一个线程池，主要负责接收 I/O 请求，并分配线程执行处理请求
+EventLoop 是 Netty 的**执行单元**：一条线程、一个 IO 多路复用器，加上普通任务队列与按截止时间排序的定时任务队列（另有一个每轮收尾用的 tail 队列）。EventLoopGroup 是这些执行单元的容器，负责按序把 Channel 分配出去，并在关闭时统一收尾。
 
-每新建一个 Channel，EventLoopGroup 会选择一个 EventLoop 与其绑定。该 Channel 在生命周期内都可以对 EventLoop 进行多次绑定和解绑
+三条硬约束决定了此后所有设计：
 
-EventLoopGroup、EventLoop、Channel 的关系
+1. **一个 EventLoop 只绑一条线程**，一条线程在任一时刻只服务一个 EventLoop；
+2. **一个 Channel 在生命周期内固定绑在同一个 EventLoop 上**，注册时定下来，之后不迁移；
+3. Channel 上的所有回调（accept、read、write、用户 handler、定时任务）都在这条线程上**串行**执行。
 
-1. 一个 EventLoopGroup 往往包含一个或者多个 EventLoop。EventLoop 用于处理 Channel 生命周期内的所有 I/O 事件，如 accept、connect、read、write 等 I/O 事件。
-2. EventLoop 同一时间会与一个线程绑定，每个 EventLoop 负责处理多个 Channel。
-3. 每新建一个 Channel，EventLoopGroup 会选择一个 EventLoop 与其绑定。该 Channel 在生命周期内都可以对 EventLoop 进行多次绑定和解绑
+| 设计 | 直接后果 | 代价 |
+| :-- | :-- | :-- |
+| 一 loop 一线程，线程上挂多个 Channel | 同一 Channel 的回调天然串行，业务代码不必加锁 | 任何一次阻塞调用都会冻结该 loop 上的**所有**连接 |
+| 任务与 IO 共用这条线程 | 免锁、免线程切换、缓存友好 | 任务多时 IO 被饿住，只能靠时间片（quantum）兜底 |
+| 4.2 把 IO 循环下放到 `IoHandler` | NIO / epoll / kqueue / io_uring 共用同一套调度骨架 | 换后端只换 handler，不再有各自的 EventLoop 子类 |
+| 4.2 允许 loop **挂起** | 空闲 loop 不再白占一条线程 | 状态机复杂化：`ST_SUSPENDING` / `ST_SUSPENDED` / `attemptRestart` |
 
-
-
-
-EventLoopGroup 是 Netty Reactor 线程模型的具体实现方式，Netty 通过创建不同的 EventLoopGroup 参数配置，就可以支持 Reactor 的三种线程模型
-
-不同IO模型下，EventLoop有着不同的实现，我们只需要切换不同的实现类就可以完成对NettyIO模型的切换
-
-| BIO                              | NIO                 | AIO               |
-|----------------------------------|---------------------|-------------------|
-| `ThreadPerChannelEventLoopGroup` | `NioEventLoopGroup` | `AioEventLoopGroup` |
+本页按「谁在跑 → 怎么开始跑 → 每一轮做什么 → 怎么把活干完 → 怎么停下来」的顺序展开，最后给迁移与调优口径。IO 语义（注册、interestOps、accept/read 循环）不在本页，见 [Transport](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction)。
 
 > [!WARNING]
+> **读这页前先校准四个最常见的老口径**：
 >
-> 上表是 Netty 4.0 时代的分类。**AIO transport（`io.netty.channel.aio`）已在 Netty 4.1 中被彻底移除**，官方给出的理由是 Linux 上的 AIO 实现并不比 epoll 更快，且 Windows 上的 IOCP 语义难以与 Netty 的线程模型对齐。因此 4.1/4.2 只剩 BIO 与 NIO 两条路，`AioEventLoopGroup` 不再存在（OIO 包 `io.netty.channel.socket.oio` 整体 `@Deprecated`，推荐改用 NIO / epoll / kqueue）。
->
-> 另外 4.2 中 `NioEventLoopGroup`、`EpollEventLoopGroup`、`KQueueEventLoopGroup` 也已 `@Deprecated`，迁移方式见 [IoHandler](#iohandler)。
+> 1. `ioRatio` 默认已是 **100**（4.1 是 50）；任务时间片的实际上限由 `io.netty.eventLoop.maxTaskProcessingQuantumMs` 决定，默认 1000 ms、下限 100 ms。
+> 2. 往 loop 提交任务**一定会唤醒 selector**，`addTaskWakesUp` 是 `false`；4.2 用三态 `wakeupState` 把「醒着时的唤醒」变成纯内存操作。
+> 3. `maxPendingTasks` 默认是 `Integer.MAX_VALUE`（不是 65536），任务队列实际上无界，积压只能靠自己监控。
+> 4. `closeAll()` 在 4.2 已经不存在，关连接的责任移到了 `IoHandler.prepareToDestroy()`。
 
+## Source Baseline
 
+本页所有行为以本地源码树 `E:\Projects\netty-4.2.22.Final` 为基线（根 pom 版本 `4.2.22.Final`）。主要落点：
 
-![EventLoopGroup](img/EventLoop.png)
+| 关注点 | 类 |
+| :-- | :-- |
+| 调度骨架 | `io.netty.channel.SingleThreadIoEventLoop`（`transport`） |
+| 线程与任务队列 | `io.netty.util.concurrent.SingleThreadEventExecutor`、`AbstractScheduledEventExecutor`（`common`） |
+| 分组与选择器 | `io.netty.channel.MultiThreadIoEventLoopGroup`、`DefaultEventExecutorChooserFactory` |
+| NIO 后端 | `io.netty.channel.nio.NioIoHandler` |
+| 旧的 4.1 门面 | `SingleThreadEventLoop`、`NioEventLoop`、`NioEventLoopGroup`（均保留，标注废弃） |
 
-#### EventExecutorGroup
+源码里 4.2 的类名是 `MultiThreadIoEventLoopGroup`（`Thread` 大写），与 4.1 的 `MultithreadEventExecutorGroup`（小写 `t`）不是同一个类，搜索时容易混淆。
 
-The EventExecutorGroup is responsible for **providing the EventExecutor's to use via its `next()` method**. 
-Besides this, it is also responsible for **handling their life-cycle** and **allows shutting them down in a global fashion**.
+## Reactor Model
 
-```java
-public interface EventExecutorGroup extends ScheduledExecutorService, Iterable<EventExecutor> {
-  
-    //Returns one of the EventExecutors managed by this EventExecutorGroup.
-    EventExecutor next();
-}
-```
-
-Single-thread singleton EventExecutor. 
-It starts the thread automatically and stops it when there is no task pending in the task queue for 1 second. 
-Please note it is not scalable to schedule large number of tasks to this executor; use a dedicated executor.
-
-```java
-public abstract class MultithreadEventExecutorGroup extends AbstractEventExecutorGroup {
-    private final Promise<?> terminationFuture = new DefaultPromise(GlobalEventExecutor.INSTANCE);
-}
-
-public final class GlobalEventExecutor extends AbstractScheduledEventExecutor implements OrderedEventExecutor {
-    private GlobalEventExecutor() {
-        scheduledTaskQueue().add(quietPeriodTask);
-        threadFactory = ThreadExecutorMap.apply(new DefaultThreadFactory(
-                DefaultThreadFactory.toPoolName(getClass()), false, Thread.NORM_PRIORITY, null), this);
-    }
-}
-```
-
-
-```java
-public class DefaultPromise<V> extends AbstractFuture<V> implements Promise<V> {
-
-    public DefaultPromise(EventExecutor executor) {
-        this.executor = checkNotNull(executor, "executor");
-    }
-    
-    private void notifyListeners() {
-        EventExecutor executor = executor();
-        if (executor.inEventLoop()) {
-            final InternalThreadLocalMap threadLocals = InternalThreadLocalMap.get();
-            final int stackDepth = threadLocals.futureListenerStackDepth();
-            if (stackDepth < MAX_LISTENER_STACK_DEPTH) {
-                threadLocals.setFutureListenerStackDepth(stackDepth + 1);
-                try {
-                    notifyListenersNow();
-                } finally {
-                    threadLocals.setFutureListenerStackDepth(stackDepth);
-                }
-                return;
-            }
-        }
-
-        safeExecute(executor, new Runnable() {
-            @Override
-            public void run() {
-                notifyListenersNow();
-            }
-        });
-    }
-}
-```
-
-#### shutdownGracefully
-
-Signals this executor that the caller wants the executor to be shut down.
-
-Once this method is called, isShuttingDown() starts to return true, and the executor prepares to shut itself down.
-Unlike shutdown(), graceful shutdown ensures that no tasks are submitted for 'the quiet period' (usually a couple seconds) before it shuts itself down.
-If a task is submitted during the quiet period, it is guaranteed to be accepted and the quiet period will start over.
-
-
-```java
-// SingleThreadEventExecutor
-@Override
-public Future<?> shutdownGracefully(long quietPeriod, long timeout, TimeUnit unit) {
-    ObjectUtil.checkPositiveOrZero(quietPeriod, "quietPeriod");
-    if (timeout < quietPeriod) {
-        throw new IllegalArgumentException(
-                "timeout: " + timeout + " (expected >= quietPeriod (" + quietPeriod + "))");
-    }
-    ObjectUtil.checkNotNull(unit, "unit");
-
-    if (isShuttingDown()) {
-        return terminationFuture();
-    }
-
-    boolean inEventLoop = inEventLoop();
-    boolean wakeup;
-    int oldState;
-    for (;;) {
-        if (isShuttingDown()) {
-            return terminationFuture();
-        }
-        int newState;
-        wakeup = true;
-        oldState = state;
-        if (inEventLoop) {
-            newState = ST_SHUTTING_DOWN;
-        } else {
-            switch (oldState) {
-                case ST_NOT_STARTED:
-                case ST_STARTED:
-                    newState = ST_SHUTTING_DOWN;
-                    break;
-                default:
-                    newState = oldState;
-                    wakeup = false;
-            }
-        }
-        if (STATE_UPDATER.compareAndSet(this, oldState, newState)) {
-            break;
-        }
-    }
-    gracefulShutdownQuietPeriod = unit.toNanos(quietPeriod);
-    gracefulShutdownTimeout = unit.toNanos(timeout);
-
-    if (ensureThreadStarted(oldState)) {
-        return terminationFuture;
-    }
-
-    if (wakeup) {
-        taskQueue.offer(WAKEUP_TASK);
-        if (!addTaskWakesUp) {
-            wakeup(inEventLoop);
-        }
-    }
-
-    return terminationFuture();
-}
-```
-
-## Reactor Thread Model
-
-Reactor 的核心思想：用少量事件循环线程批量等待 IO 事件（epoll/select，见 [multiplexing](/docs/CS/OS/Linux/IO/multiplexing.md)），就绪后分发给处理逻辑。按"事件循环线程 × 业务处理"的组合分三种形态：
+Reactor 的核心思想：用少量事件循环线程批量等待 IO 事件（epoll/select，见 [multiplexing](/docs/CS/OS/Linux/IO/multiplexing.md)），就绪后分发给处理逻辑。按「IO 线程 × 业务处理」的组合分三种形态：
 
 | 形态 | 结构 | 瓶颈 |
 | :-- | :-- | :-- |
@@ -178,1570 +52,581 @@ Reactor 的核心思想：用少量事件循环线程批量等待 IO 事件（ep
 Netty 的对应关系：
 
 - `bossGroup` = **MainReactor**：只处理 accept，把新连接注册到某个 `workerGroup` 的 EventLoop 上；
-- `workerGroup` = **SubReactor**：默认线程数 `CPU 核数 × 2`（`-Dio.netty.eventLoopThreads` 可调），每个 EventLoop 绑一个线程、管多个 Channel，在单线程内**无锁串行**处理这些 Channel 的全部事件与 Pipeline；
+- `workerGroup` = **SubReactor**：默认 `max(1, 核数 × 2)` 条线程（`-Dio.netty.eventLoopThreads` 可调），每个 EventLoop 绑一条线程、管多个 Channel，在单线程内无锁串行处理这些 Channel 的全部事件与 Pipeline；
 - 耗时业务应转交业务线程池，避免阻塞 EventLoop。
 
+与 Proactor 的分野：Reactor 关心「**就绪**」——内核通知 fd 可读，用户线程自己拷贝（同步 IO）；Proactor 关心「**完成**」——内核完成拷贝后回调（Windows IOCP）。Linux 的 epoll 属于前者，所以 NIO/Netty 都是 Reactor 模型；io_uring 补上真异步后，Proactor 才有了 Linux 落地（见 [io_uring](/docs/CS/OS/Linux/IO/io_uring.md)，Netty 侧的 `IoHandler` 实现见 Transport 的 io_uring 段）。
+
+## Group and Loop
+
+### EventLoopGroup
+
+`EventLoopGroup` 只做两件事：`next()` 挑一个执行器、统一关闭。真正干活的是 `EventLoop`。
+
+
 ```java
-// 单 Reactor 单线程
-EventLoopGroup group = new NioEventLoopGroup(1);
-serverBootstrap.group(group);
-// 主从 Reactor 多线程
-EventLoopGroup bossGroup = new NioEventLoopGroup(1);
-EventLoopGroup workerGroup = new NioEventLoopGroup();   // 默认 CPU × 2
-serverBootstrap.group(bossGroup, workerGroup);
+public interface IoEventLoopGroup extends EventLoopGroup {
+
+    @Override
+    IoEventLoop next();
+
+    /**
+     * @deprecated Use {@link #register(IoHandle)}
+     */
+    @Deprecated
+    @Override
+    default ChannelFuture register(Channel channel) {
+        return next().register(channel);
+    }
+
+    /**
+     * @deprecated Use {@link #register(IoHandle)}
+     */
+    @Deprecated
+    @Override
+   default ChannelFuture register(ChannelPromise promise) {
+        return next().register(promise);
+    }
+
+    /**
+     * Register the {@link IoHandle} to the {@link EventLoop} for I/O processing.
+     *
+     * @param handle        the {@link IoHandle} to register.
+     * @return              the {@link Future} that is notified once the operations completes.
+     */
+    default Future<IoRegistration> register(IoHandle handle) {
+        return next().register(handle);
+    }
 ```
 
-与 Proactor 的分野：Reactor 关心"**就绪**"——内核通知 fd 可读，用户线程自己拷贝（同步 IO）；Proactor 关心"**完成**"——内核完成拷贝后回调（Windows IOCP）。Linux 的 epoll 属于前者，所以 NIO/Netty 都是 Reactor 模型；io_uring 补上真异步后，Proactor 才有了 Linux 落地（见 [io_uring](/docs/CS/OS/Linux/IO/io_uring.md)）。
+这段代码把 4.2 的迁移方向写得很清楚：**注册单位从 `Channel` 变成了 `IoHandle`**（`Channel` 只是其中一种实现），旧的 `register(Channel...)` 降级为转发到新方法的默认实现并标注 `@Deprecated`。新方法返回的也不是 `ChannelFuture`，而是 `Future<IoRegistration>`——拿到的是「注册句柄」，之后关注哪些事件、何时注销都通过它操作。
 
-## EventLoopGroup
+<div style="text-align: center;">
 
-Special EventExecutorGroup which allows [registering Channels](/docs/CS/Framework/Netty/Channel.md?id=register) that get processed for later selection during the event loop.
+![group 与 loop 的组成](./img/eventloop-structure.svg)
 
-![EventLoopGroup 与 EventLoop 的结构](img/eventloop-structure.svg)
+</div>
 
-图读法：第一行是 group 的分配职责与绑定关系，中间两行是一个 EventLoop 内部的四件东西，最后一行是它每轮做的三件事。
+<p style="text-align: center;">图 1. Group 与 Loop 的组成：读法为「Group 只管分配，Loop 内部固定四件东西（线程、selector、任务队列、定时任务队列），每轮循环做三件事」。</p>
 
 > [!TIP]
-> group 不排队、不均衡负载，只是按序把 Channel 分给某个 loop；一个 loop 可以管成千上万个 Channel。
+> group 不排队、不均衡负载，只是按序把 Channel 分给某个 loop（见下节 chooser）；一个 loop 可以管成千上万个 Channel。
 
+### Create a Group
 
-```java
-public interface EventLoopGroup extends EventExecutorGroup {
-  
-    @Override
-    EventLoop next();
-
-    ChannelFuture register(Channel channel);
-
-    //Register a Channel with this EventLoop using a ChannelFuture. 
-  	//The passed ChannelFuture will get notified once the registration was complete and also will get returned.
-    ChannelFuture register(ChannelPromise promise);
-}
-```
-
-### Create EventLoopGroup
-
-
-
-1. just create NioEventLoop, not start Thread
-
-
+构造 `MultiThreadIoEventLoopGroup` 至少要给一个 `IoHandlerFactory`，线程数传 0 表示用默认值：
 
 ```java
-public NioEventLoopGroup(int nThreads) {
-    this(nThreads, (Executor) null);
-}
-
-//Create a new instance using the specified number of threads, 
-//the given ThreadFactory and the SelectorProvider which is returned by SelectorProvider#provider().
-public NioEventLoopGroup(int nThreads, ThreadFactory threadFactory) {
-    this(nThreads, threadFactory, SelectorProvider.provider());
-}
-
-public NioEventLoopGroup(
-        int nThreads, ThreadFactory threadFactory, final SelectorProvider selectorProvider) {
-    this(nThreads, threadFactory, selectorProvider, DefaultSelectStrategyFactory.INSTANCE);
-}
-
-public NioEventLoopGroup(int nThreads, ThreadFactory threadFactory,
-    final SelectorProvider selectorProvider, final SelectStrategyFactory selectStrategyFactory) {
-    super(nThreads, threadFactory, selectorProvider, selectStrategyFactory, RejectedExecutionHandlers.reject());
-}
-
-public NioEventLoopGroup(int nThreads, Executor executor, EventExecutorChooserFactory chooserFactory,
-                         final SelectorProvider selectorProvider,
-                         final SelectStrategyFactory selectStrategyFactory,
-                         final RejectedExecutionHandler rejectedExecutionHandler,
-                         final EventLoopTaskQueueFactory taskQueueFactory) {
-    super(nThreads, executor, chooserFactory, selectorProvider, selectStrategyFactory,
-            rejectedExecutionHandler, taskQueueFactory);
-}
+EventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
 ```
 
-ThreadChooser
+要点：
 
-```java
-private final EventExecutor[] children;
-private final Set<EventExecutor> readonlyChildren;
-private final AtomicInteger terminatedChildren = new AtomicInteger();
-private final Promise<?> terminationFuture = new DefaultPromise(GlobalEventExecutor.INSTANCE);
-private final EventExecutorChooserFactory.EventExecutorChooser chooser;
-
-private static final int DEFAULT_EVENT_LOOP_THREADS;
-
-    static {
-        DEFAULT_EVENT_LOOP_THREADS = Math.max(1, SystemPropertyUtil.getInt(
-                "io.netty.eventLoopThreads", NettyRuntime.availableProcessors() * 2));
-    }
-
-protected MultithreadEventLoopGroup(int nThreads, Executor executor, EventExecutorChooserFactory chooserFactory, Object... args) {
-        super(nThreads == 0 ? DEFAULT_EVENT_LOOP_THREADS : nThreads, executor, chooserFactory, args);
-    }
-
-protected MultithreadEventExecutorGroup(int nThreads, Executor executor,
-                                        EventExecutorChooserFactory chooserFactory, Object... args) {
-  	// ... ignore assert method
-  
-  	if (executor == null) {
-            executor = new ThreadPerTaskExecutor(newDefaultThreadFactory());
-        }
-  
-    children = new EventExecutor[nThreads];
-
-    for (int i = 0; i < nThreads; i ++) {
-        boolean success = false;
-        try {
-            children[i] = newChild(executor, args);
-            success = true;
-        } catch (Exception e) {
-            // TODO: Think about if this is a good exception type
-            throw new IllegalStateException("failed to create a child event loop", e);
-        } finally {
-            if (!success) {
-                for (int j = 0; j < i; j ++) {
-                    children[j].shutdownGracefully();
-                }
-
-                for (int j = 0; j < i; j ++) {
-                    EventExecutor e = children[j];
-                    try {
-                        while (!e.isTerminated()) {
-                            e.awaitTermination(Integer.MAX_VALUE, TimeUnit.SECONDS);
-                        }
-                    } catch (InterruptedException interrupted) {
-                        // Let the caller handle the interruption.
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    chooser = chooserFactory.newChooser(children);
-
-    final FutureListener<Object> terminationListener = new FutureListener<Object>() {
-        @Override
-        public void operationComplete(Future<Object> future) throws Exception {
-            if (terminatedChildren.incrementAndGet() == children.length) {
-                terminationFuture.setSuccess(null);
-            }
-        }
-    };
-
-    for (EventExecutor e: children) {
-        e.terminationFuture().addListener(terminationListener);
-    }
-		//finally get readonlyChildrenSet
-    Set<EventExecutor> childrenSet = new LinkedHashSet<EventExecutor>(children.length);
-    Collections.addAll(childrenSet, children);
-    readonlyChildren = Collections.unmodifiableSet(childrenSet);
-}
-```
-
-### ThreadFactory
-
-create [FastThreadLocalThread](/docs/CS/Framework/Netty/FastThreadLocal.md)
-
-```java
-	//DefaultThreadFactory#newThread()
-    public Thread newThread(Runnable r) {
-        Thread t = newThread(FastThreadLocalRunnable.wrap(r), prefix + nextId.incrementAndGet());
-        try {
-            if (t.isDaemon() != daemon) {
-                t.setDaemon(daemon);
-            }
-
-            if (t.getPriority() != priority) {
-                t.setPriority(priority);
-            }
-        } catch (Exception ignored) {
-            // Doesn't matter even if failed to set.
-        }
-        return t;
-    }
-
-		protected Thread newThread(Runnable r, String name) {
-        return new FastThreadLocalThread(threadGroup, r, name);
-    }
-```
-
-
-
-每个 EventLoop 线程都维护一个 Selector 选择器和任务队列 taskQueue
-
-
-
-
-
-
-##### newTaskQueue
-
-`PlatformDependent#<Runnable>newMpscQueue()`
-
-```java
-private static Queue<Runnable> newTaskQueue(
-        EventLoopTaskQueueFactory queueFactory) {
-    if (queueFactory == null) {
-        return newTaskQueue0(DEFAULT_MAX_PENDING_TASKS);
-    }
-    return queueFactory.newTaskQueue(DEFAULT_MAX_PENDING_TASKS);
-}
-
-private static Queue<Runnable> newTaskQueue0(int maxPendingTasks) {
-    // This event loop never calls takeTask()
-    return maxPendingTasks == Integer.MAX_VALUE ? PlatformDependent.<Runnable>newMpscQueue()
-            : PlatformDependent.<Runnable>newMpscQueue(maxPendingTasks);
-}
-```
-
-
+- 构造时**只创建 EventLoop 对象，不启动线程**；线程在第一次提交任务（通常是 bind/register）时才起来，见 [Loop Start](#loop-start)。
+- 默认线程数 `DEFAULT_EVENT_LOOP_THREADS = max(1, io.netty.eventLoopThreads)`，属性缺省时取 `核数 × 2`。注意它是 **static 常量、类加载时算一次，所有 group 共用**：boss 和 worker 都无参构造时线程数相同，boss 必须显式写 `1`。
+- 每个 EventLoop 内部有一个 `ThreadPerTaskExecutor` 加 `DefaultThreadFactory`，最终跑在 `FastThreadLocalThread` 上，所以 loop 线程内用 `FastThreadLocal` 比 `ThreadLocal` 快。
 
 ### Chooser
 
-- if isPowerOfTwo default use **PowerOfTwoEventExecutorChooser**  idx.getAndIncrement() & executors.length - 1
-- or else GenericEventExecutorChooser Math.abs(idx.getAndIncrement() % executors.length)
+`next()` 的实现取决于线程数是否为 2 的幂：
 
+```java
+    private static final class PowerOfTwoEventExecutorChooser implements EventExecutorChooser {
+        private final AtomicInteger idx = new AtomicInteger();
+        private final EventExecutor[] executors;
+
+        PowerOfTwoEventExecutorChooser(EventExecutor[] executors) {
+            this.executors = executors;
+        }
+
+        @Override
+        public EventExecutor next() {
+            return executors[idx.getAndIncrement() & executors.length - 1];
+        }
+    }
+```
+
+不是 2 的幂时退化为 `GenericEventExecutorChooser`，用 `AtomicLong` 做 `Math.abs(idx.getAndIncrement() % executors.length)`——注释里点明用 long 是为了避开 32 位溢出后的轮转错位。
+
+4.2 还提供了 `AutoScalingEventExecutorChooserFactory`：在轮询之外按 `consecutiveIdleCycles` / `consecutiveBusyCycles` 判断忙闲，连续满载就扩容、连续空闲就缩容（缩容用的就是 `trySuspend()`，见 [Suspend and Auto-Scaling](#suspend-and-auto-scaling)）。默认仍是 `DefaultEventExecutorChooserFactory` 的纯轮询，要显式在构造器里传 chooser 工厂才会启用。
+
+## Loop Start
+
+EventLoop 是**懒启动**的：`execute()` 发现当前不在 loop 线程上，就尝试把状态从 `ST_NOT_STARTED` 推到 `ST_STARTED`，成功的那条线程负责起线程。
+
+```java
+    private void startThread() {
+        for (;;) {
+            int currentState = state;
+            if (currentState == ST_NOT_STARTED || currentState == ST_SUSPENDED) {
+                if (STATE_UPDATER.compareAndSet(this, currentState, ST_STARTED)) {
+                    resetIdleCycles();
+                    resetBusyCycles();
+                    boolean success = false;
+                    try {
+                        doStartThread();
+                        success = true;
+                    } finally {
+                        if (!success) {
+                            STATE_UPDATER.compareAndSet(this, ST_STARTED, ST_NOT_STARTED);
+                        }
+                    }
+                    return;
+                }
+```
+
+三个分支对应三种处境：
+
+- `ST_NOT_STARTED` / `ST_SUSPENDED`：正常起步，或从挂起状态**重新拉起一条线程**；
+- `ST_SUSPENDING`：挂起请求还没被 loop 线程确认，此时把状态拽回 `ST_STARTED` 并置 `attemptRestart`，等于取消这次挂起；
+- 其它（已启动或正在关闭）：直接返回，不再起线程。
+
+`doStartThread()` 在新线程里做这几件事：先拿 `processingLock`（保证挂起/重启切换期间不会有两条线程同时处理同一个 loop）、记录 `thread = Thread.currentThread()`、`updateLastExecutionTime()`，然后进一个 `for (;;)` 反复调用 `run()`——这个循环不是「跑一轮」，而是为挂起/恢复准备的：每次 `run()` 返回后判断能不能挂起，能挂起就 CAS 到 `ST_SUSPENDED` 并跳出，不能就继续跑。
+
+线程真正退出时的收尾顺序（**顺序错了就会丢任务或漏通知**）：
+
+1. 把状态推到 `ST_SHUTTING_DOWN`；
+2. 反复 `confirmShutdown()` 直到返回 true（静默期 + 超时逻辑见 [Shutdown](#shutdown)）；
+3. 状态推到 `ST_SHUTDOWN`，此后新任务一律被拒绝；
+4. 再 `confirmShutdown()` 做最后一轮清扫；
+5. `cleanup()` → `FastThreadLocal.removeAll()` → `ST_TERMINATED` → `threadLock.countDown()` → `drainTasks()`（队列还有剩任务会打 warn）→ 完成 `terminationFuture`。
+
+如果是挂起退出（`suspend == true`），则跳过 2~5，只清 `FastThreadLocal`、把 `threadProperties` 置空，让线程正常结束——**挂起的本质是线程退出，恢复的本质是重新建线程**，不是把线程 park 住。
+
+## The Run Loop
+
+4.2 的 `run()` 是纯调度骨架：自己不算 IO，只负责「给 IO 一段时间、给任务一段时间」。
+
+
+```java
+    protected void run() {
+        assert inEventLoop();
+        ioHandler.initialize();
+        boolean preparedToDestroy = false;
+        do {
+            final int ioRatio = this.ioRatio;
+            final long taskQuantumNs;
+
+            // reset before calling runIo() which is responsible for calling reportActiveIoTime(...).
+            activeIoTimeNanos = -1;
+            runIo();
+            if (ioRatio == 100 || activeIoTimeNanos == -1) {
+                taskQuantumNs = maxTaskProcessingQuantumNs;
+            } else {
+                // Give tasks a budget proportional to the time just spent on IO, still bounded by the
+                // configured maximum so a burst of IO activity cannot starve the task queue indefinitely.
+                long quantum = Math.min(maxTaskProcessingQuantumNs, activeIoTimeNanos * (100 - ioRatio) / ioRatio);
+                if (quantum == 0) {
+                    // Ensure we always use a "deadline"
+                    taskQuantumNs = maxTaskProcessingQuantumNs;
+                } else {
+                    taskQuantumNs = quantum;
+                }
+            }
+            if (!preparedToDestroy && isShuttingDown()) {
+                // Only call this once: confirmShutdown() keeps returning false for the whole quiet period, so we
+                // would otherwise call it on every iteration. Registrations after this point are rejected in
+                // registerForIo0, so a second call has nothing left to close.
+                ioHandler.prepareToDestroy();
+                preparedToDestroy = true;
+            }
+            // Now run tasks for the computed amount of time before trying to run IO again.
+            runAllTasks(taskQuantumNs);
+
+            // We should continue with our loop until we either confirmed a shutdown or we can suspend it.
+        } while (!confirmShutdown() && !canSuspend());
+
+        if (isShuttingDown() && !preparedToDestroy) {
+            // confirmShutdown() can return true without prepareToDestroy() having run, for example when
+            // shutdownGracefully(0, ...) is called while tasks are running. Close everything that is still registered
+            // now. The resulting close callbacks are run by the remaining confirmShutdown() calls of
+            // SingleThreadEventExecutor. Registrations that run after this point are rejected in registerForIo0.
+            //
+            // Only do this if prepareToDestroy() did not run in the loop above: once it ran, the shutdown had started,
+            // so registerForIo0 rejected every later registration and nothing new can be left to close. Calling it a
+            // second time is not safe for every IoHandler. IoUringIoHandler writes to its eventfd in
+            // prepareToDestroy(), and a second write whose read completion is never reaped lets the kernel copy into
+            // the eventfd read buffer after destroy() freed it.
+            // See https://github.com/netty/netty/issues/18483
+            ioHandler.prepareToDestroy();
+        }
+    }
+```
+
+<div style="text-align: center;">
+
+![4.2 run loop 的六个决策点](./img/eventloop-run-loop.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 4.2 一轮循环的六个决策点：读法为「左列是一轮而非一次调用，最后一步是循环条件，判完为 false 就回到第一步」。</p>
+
+几个容易读错的点：
+
+- **`ioHandler.initialize()` 在进入循环前调一次，是给后端留的初始化钩子**。NIO 后端并没有覆写它（等于空实现），因为 selector 早在 `NioIoHandler` 构造时就由 `openSelector()` 建好了——所以「进循环才建 selector」这个印象是错的。
+- **`prepareToDestroy()` 只调一次**。`preparedToDestroy` 是 `run()` 里的**局部变量**，不是字段。循环里必须判它，因为 `confirmShutdown()` 在整个静默期都返回 false，不判的话每轮都要 `prepareToDestroy()` 一次，把 selector 上的 key 反复关一遍（netty#18483）。循环外那次补调只服务 `shutdownGracefully(0, ...)` 这种「一轮都没进就退出」的场景；注释里还专门写了不能再调第二次的原因——`IoUringIoHandler` 会在 `prepareToDestroy()` 里往 eventfd 写一个字节，第二次写的读完成没人收割，内核可能往已被 `destroy()` 释放的读缓冲里写。
+- **`activeIoTimeNanos` 初值是 -1**，含义是「这轮没上报 IO 耗时」。只有 handler 认为值得计时（`context.shouldReportActiveIoTime()`）才会填真值，见下节。
+- **顺序是 `runIo()` → 算预算 →（该关就）`prepareToDestroy()` → `runAllTasks(预算)`**。关闭动作夹在中间是有意的：让「本轮 IO 收尾」的关闭回调当作普通任务，在同一轮里被跑掉。
+- **循环出口是两个条件之一**：`confirmShutdown()` 为真（该关了）或 `canSuspend()` 为真（可以挂起）。`ioRatio` 每轮重新读一次，运行时改配置下一轮就生效。
+
+### The task quantum
+
+任务时间片不是固定值，它跟着上一轮 IO 耗时反比走：
+
+```text
+taskQuantum = min(maxQuantum, activeIoTime * (100 - ioRatio) / ioRatio)
+```
+
+也就是「IO 花得越多，任务分得越少」，但永远不超过 `maxQuantum`。代入默认值（`ioRatio = 100`、`maxQuantum = 1000 ms`）会得到「任务可劲跑，直到队列空或 1 秒上限」。若把 `ioRatio` 调到 50，含义变成「IO 与任务各占一半」：上一轮 IO 花了 10 ms，任务就只分 10 ms；上一轮没上报耗时（`activeIoTimeNanos < 0`）则直接给满 1000 ms。
+
+两个参数：
+
+| 参数 | 系统属性 | 默认 | 约束 |
+| :-- | :-- | :-- | :-- |
+| `ioRatio` | `io.netty.eventLoop.ioRatio` | 100 | 1~100 |
+| 时间片上限 | `io.netty.eventLoop.maxTaskProcessingQuantumMs` | 1000 ms | 低于 100 按 100 取 |
+
+历史上 `ioRatio` 默认 50，4.2 改为 100 的理由很实际：任务队列几乎总是很短，按比例切反而让 IO 多等；真需要限制时用 quantum 更直接。
+
+### canSuspend
+
+`canSuspend(int state)` 是「现在能不能放手」的唯一判据：
+
+- 父类条件：`supportSuspension` 为真，状态是 `ST_SUSPENDED` 或 `ST_SUSPENDING`，且**没有任务**、**没有定时任务**；
+- 子类补充：`numRegistrations.get() == 0`，即这个 loop 上一个注册的 `IoHandle` 都没有。
+
+也就是说，一个还在服务连接的 loop 永远不会挂起；`trySuspend()` 只是「申请」，`ST_NOT_STARTED → ST_SUSPENDED` 或 `ST_STARTED → ST_SUSPENDING` 都是申请路径，真正的确认发生在 `doStartThread()` 的循环里。
 
 ## Selector
 
-See [Selector](/docs/CS/Java/JDK/IO/NIO.md?id=selectors)
-
-### openSelector
-
+`runIo()` 调的是 `ioHandler.run(context)`；在 NIO 后端，这一轮做的事就是围绕一个 `Selector` 的 select。后端先问策略，再决定这轮是立刻返回还是真去 select：
 
 ```java
-final class SelectedSelectionKeySet extends AbstractSet<SelectionKey> {
-    SelectionKey[] keys;
-    SelectedSelectionKeySet() {
-        keys = new SelectionKey[1024];
-    }
-}
+                switch (selectStrategy.calculateStrategy(selectNowSupplier, !context.canBlock())) {
+                    case SelectStrategy.CONTINUE:
+                        if (context.shouldReportActiveIoTime()) {
+                            context.reportActiveIoTime(0); // Report zero as we did no I/O.
+                        }
+                        return 0;
 ```
 
-Default replace *selectedKeys* and *publicSelectedKeys*(`Set<SelectionKey>`)  with *SelectedSelectionKeySet*(`SelectionKey[]`) into Selector.
+`CONTINUE` 的语义容易被误解：它不是「跳过这轮」，而是「本轮 IO 什么也不做、直接交给任务阶段」。它还会显式上报 0 纳秒，让 `activeIoTimeNanos` 不再是 -1；这样当 `ioRatio != 100` 时公式算出 0，代码再回落到上限——否则「没上报」和「花了 0 纳秒」会得到两种不同的预算。`BUSY_WAIT` 对 NIO 不支持，注释里直接 fall-through 到 `SELECT`。
+
+`canBlock()` 的定义来自 `IoHandlerContext`：
+
+- `canBlock() = !hasTasks && !hasScheduledTasks && !canSuspend()`——有任务、有定时任务、或马上要挂起，都不许阻塞（挂起那条最绕，原因见 [Suspend and Auto-Scaling](#suspend-and-auto-scaling)）；
+- `shouldReportActiveIoTime() = isSuspensionSupported() || ioRatio != 100`——只有需要按比例切时间片、或需要统计空闲周期时才计时，避免默认路径上一次 `nanoTime()` 的开销。
+
+`processSelectedKeys` 前后各取一次时钟，差值就是 `activeIoTimeNanos`，由 `context.reportActiveIoTime()` 上报给 loop——这正是上一节时间片的输入。
+
+### wakeup without touching the selector
+
+4.1 的 `wakeup` 是「CAS 一个 boolean，成了就 `selector.wakeup()`」。4.2 改成三态：
 
 ```java
-// NioEventLoop
-private SelectorTuple openSelector() {
-    final Selector unwrappedSelector;
-    try {
-      	//implement by different os, epoll/kqueue
-        unwrappedSelector = provider.openSelector();
-    } catch (IOException e) {
-        throw new ChannelException("failed to open a new selector", e);
-    }
-
-    if (DISABLE_KEY_SET_OPTIMIZATION) {
-        return new SelectorTuple(unwrappedSelector);
-    }
-    // ...
-
-    final Class<?> selectorImplClass = (Class<?>) maybeSelectorImplClass;
-    final SelectedSelectionKeySet selectedKeySet = new SelectedSelectionKeySet();
-
-    Object maybeException = AccessController.doPrivileged(new PrivilegedAction<Object>() {
-        @Override
-        public Object run() {
-            try {
-                Field selectedKeysField = selectorImplClass.getDeclaredField("selectedKeys");
-                Field publicSelectedKeysField = selectorImplClass.getDeclaredField("publicSelectedKeys");
-                // ...
-                selectedKeysField.set(unwrappedSelector, selectedKeySet);
-                publicSelectedKeysField.set(unwrappedSelector, selectedKeySet);
-                return null;
-            } catch (NoSuchFieldException | IllegalAccessException e) {
-                return e;
-            }
-        }
-    });
-    if (maybeException instanceof Exception) {
-        // ...
-        return new SelectorTuple(unwrappedSelector);
-    }
-    
-    selectedKeys = selectedKeySet;
-    return new SelectorTuple(unwrappedSelector,
-                             new SelectedSelectionKeySetSelector(unwrappedSelector, selectedKeySet));
-}
-```
-
-### rebuildSelector
-
-
->
-> From [Selector doesn't block on Selector.select(timeout)](https://bugs.java.com/bugdatabase/view_bug.do?bug_id=2147719)
-> 
-> This is an issue with poll (and epoll) on Linux. 
-> If a file descriptor for a connected socket is polled with a request event mask of 0, and if the connection is abruptly terminated (RST) then the poll wakes up with the POLLHUP (and maybe POLLERR) bit set in the returned event set. 
-> The implication of this behaviour is that Selector will wakeup and as the interest set for the SocketChannel is 0 it means there aren't any selected events and the select method returns 0.
-
-
-Replaces the current Selector of this event loop with newly created Selectors to work around the infamous epoll 100% CPU bug.
-
-1. Open a new Selector.
-2. Register all channels to the new Selector.
-3. Close the old selector as everything else is registered to the new one.
-
-```java
-private void rebuildSelector0() {
-    final Selector oldSelector = selector;
-    final SelectorTuple newSelectorTuple;
-
-    if (oldSelector == null) {
-        return;
-    }
-
-    try {
-        newSelectorTuple = openSelector();
-    } catch (Exception e) {
-        return;
-    }
-
-    int nChannels = 0;
-    for (SelectionKey key: oldSelector.keys()) {
-        Object a = key.attachment();
-        try {
-            if (!key.isValid() || key.channel().keyFor(newSelectorTuple.unwrappedSelector) != null) {
-                continue;
-            }
-
-            int interestOps = key.interestOps();
-            key.cancel();
-            SelectionKey newKey = key.channel().register(newSelectorTuple.unwrappedSelector, interestOps, a);
-            if (a instanceof AbstractNioChannel) {
-                // Update SelectionKey
-                ((AbstractNioChannel) a).selectionKey = newKey;
-            }
-            nChannels ++;
-        } catch (Exception e) {
-            if (a instanceof AbstractNioChannel) {
-                AbstractNioChannel ch = (AbstractNioChannel) a;
-                ch.unsafe().close(ch.unsafe().voidPromise());
-            } else {
-                NioTask<SelectableChannel> task = (NioTask<SelectableChannel>) a;
-                invokeChannelUnregistered(task, key, e);
-            }
-        }
-    }
-
-    selector = newSelectorTuple.selector;
-    unwrappedSelector = newSelectorTuple.unwrappedSelector;
-
-    try {
-        // time to close the old selector as everything else is registered to the new one
-        oldSelector.close();
-    } catch (Throwable t) {
-    }
-}
-```
-
-
-
-### wakeup
-
-
-Fields
-
-```java
-private static final int CLEANUP_INTERVAL = 256; // XXX Hard-coded value, but won't need customization.
-
-private static final boolean DISABLE_KEY_SET_OPTIMIZATION =
-        SystemPropertyUtil.getBoolean("io.netty.noKeySetOptimization", false);//default false
-
-private static final int MIN_PREMATURE_SELECTOR_RETURNS = 3;
-
-// if SystemPropertyUtil.getInt("io.netty.selectorAutoRebuildThreshold") < 3, default 512
-private static final int SELECTOR_AUTO_REBUILD_THRESHOLD;
-
-private final IntSupplier selectNowSupplier = new IntSupplier() {
     @Override
-    public int get() throws Exception {
-        return selectNow();
+    public void wakeup() {
+        if (!executor.isExecutorThread(Thread.currentThread()) && wakeupState.get() != WAKEUP_REQUESTED
+                && wakeupState.getAndSet(WAKEUP_REQUESTED) == SELECTING) {
+            selector.wakeup();
+        }
     }
-};
-
-// Workaround for JDK NIO bug.
-//
-// See:
-// - http://bugs.sun.com/view_bug.do?bug_id=6427854
-// - https://github.com/netty/netty/issues/203
-static {
-    final String key = "sun.nio.ch.bugLevel";
-    final String bugLevel = SystemPropertyUtil.get(key);
-    // if (bugLevel == null), AccessController.doPrivileged(new PrivilegedAction<Void>()) to run System.setProperty(key, "");
-
-   //init SELECTOR_AUTO_REBUILD_THRESHOLD
-}
-
-/**
- * The NIO Selector.
- */
-private Selector selector;
-private Selector unwrappedSelector;
-private SelectedSelectionKeySet selectedKeys;
-
-private final SelectorProvider provider;
-
-/**
- * Boolean that controls determines if a blocked Selector.select should
- * break out of its selection process. In our case we use a timeout for
- * the select method and the select method will block for that time unless
- * waken up.
- */
-private final AtomicBoolean wakenUp = new AtomicBoolean();
-private volatile long nextWakeupTime = Long.MAX_VALUE;
-
-private final SelectStrategy selectStrategy;
-
-private volatile int ioRatio = 50;
-private int cancelledKeys;
-private boolean needsToSelectAgain;
 ```
 
-> [!NOTE]
->
-> 上面这段是 **Netty 4.1** 的 `NioEventLoop` 字段。4.2 的变化有两点：
->
-> 1. `ioRatio` 移到 `SingleThreadIoEventLoop`，且**默认值由 50 改为 100**：
->
-> ```java
-> static final int DEFAULT_IO_RATIO = Math.max(1, Math.min(100,
->         SystemPropertyUtil.getInt("io.netty.eventLoop.ioRatio", 100)));
-> private static final long DEFAULT_MAX_TASK_PROCESSING_QUANTUM_NS =
->         TimeUnit.MILLISECONDS.toNanos(Math.max(100, SystemPropertyUtil.getInt(
->                 "io.netty.eventLoop.maxTaskProcessingQuantumMs", 1000)));
-> ```
->
-> 2. 语义变了。`ioRatio == 100` 表示"任务预算恒为 `maxTaskProcessingQuantumNs`（默认 1000ms）"，即不再按 IO 耗时比例切分；只有显式设成小于 100 才启用比例切分：
->
-> ```java
-> runIo();
-> if (ioRatio == 100 || activeIoTimeNanos == -1) {
->     taskQuantumNs = maxTaskProcessingQuantumNs;
-> } else {
->     long quantum = Math.min(maxTaskProcessingQuantumNs, activeIoTimeNanos * (100 - ioRatio) / ioRatio);
->     taskQuantumNs = quantum == 0 ? maxTaskProcessingQuantumNs : quantum;
-> }
-> runAllTasks(taskQuantumNs);
-> ```
->
-> 也就是说 4.2 用"绝对时间片（默认 1 秒）"兜底替代了 4.1 的"按比例"模型，避免 IO 极轻时任务时间片被算得过小。设置范围由 `ObjectUtil.checkInRange(ioRatio, 1, 100, "ioRatio")` 校验。
+状态含义：`AWAKE = 0`（loop 正在跑，不在 select 里）、`SELECTING = 1`（正在 select 阻塞）、`WAKEUP_REQUESTED = 2`（有人要唤醒，尚未消费）。
 
-## execute
+只有「当前确实阻塞在 select 里」才真的碰 selector——`getAndSet` 的返回值是 `SELECTING` 才调 `selector.wakeup()`。这一改解决了 4.1 的两个老问题：
 
-SocketChannel 调用register 函数时会调用 execute 函数
-startThread when execute first task
+1. **醒着时的唤醒是纯内存操作**。4.1 每投一个任务都要评估要不要唤醒，`selector.wakeup()` 本身是系统调用级别开销；现在 loop 醒着时只是把状态置成 `WAKEUP_REQUESTED`。
+2. **不再有「提前置位导致下一轮 select 白醒」的竞态**。`select()` 入口先 `CAS(AWAKE → SELECTING)`，失败说明已经有人请求唤醒，直接 `selectNow()` 返回，不进入阻塞；进入阻塞前还会再查一次 `canBlock()` 与 `WAKEUP_REQUESTED`，覆盖「刚发布 SELECTING 后任务才到」的窗口；出口用 `finally { wakeupState.lazySet(AWAKE); }` 复位。
+
+### The deadline
+
+select 的超时由「最近一个定时任务」决定：
 
 ```java
-// SingleThreadEventExecutor#execute()
-@Override
-public void execute(Runnable task) {
-    ObjectUtil.checkNotNull(task, "task");
-    execute(task, !(task instanceof LazyRunnable) && wakesUpForTask(task));
-}
+            int selectCnt = 0;
+            long currentTimeNanos = System.nanoTime();
+            final long delayNanos = runner.delayNanos(currentTimeNanos);
+            // that's some special value which is used to indicate that no scheduled task is present.
+            // we set the deadline to a bogus (unused) value for us to represent infinity
+            long selectDeadLineNanos = Long.MAX_VALUE;
+            if (delayNanos != Long.MAX_VALUE) {
+                selectDeadLineNanos = currentTimeNanos + runner.delayNanos(currentTimeNanos);
+            }
+```
 
-private void execute(Runnable task, boolean immediate) {
-    boolean inEventLoop = inEventLoop();
-    addTask(task);
-    if (!inEventLoop) {
-        startThread();
-        if (isShutdown()) {
-            boolean reject = false;
+这里有一个**反直觉但正确**的事实：单线程 loop 的 `delayNanos` 在「没有定时任务」时并不返回无穷大，而是返回 `SCHEDULE_PURGE_INTERVAL`（1 秒）。所以空闲 loop 的 select **最长阻塞约 1 秒就会醒一次**，醒来后继续下一轮——这是为清理已取消的定时任务留的兜底节拍，不是 bug。`Long.MAX_VALUE` 那一支（对应 `select(0)` 的无限阻塞语义）对 `SingleThreadIoEventLoop` 实际不会命中。
+
+细节：
+
+- `millisBeforeDeadline()` 把纳秒**向上取整**成毫秒，避免算成 0 后被解释成「无限阻塞」而忙死；
+- 截止时间已到（`millisBeforeDeadline <= 0`）时只做一次 `selectNow()`，不再阻塞。
+
+### Premature returns and rebuild
+
+JDK 的经典问题：已连接 socket 的 interestOps 为 0 时被 RST，`poll` 会带着 `POLLHUP` 返回，但没有任何 selected key，于是 `select` 立刻返回 0（见 JDK bug 2147719）。Netty 的应对是数「连续空转次数」：
+
+- 每次 select 返回后判断「是否真的等满了超时」：`time - timeout >= 起点` 说明正常超时，`selectCnt` 归 1；否则累加；
+- 累加到 `SELECTOR_AUTO_REBUILD_THRESHOLD`（`io.netty.selectorAutoRebuildThreshold`，默认 512，**小于 3 视为关闭该特性**）就重建 selector；
+- 线程被 `interrupt()` 导致的提前返回不重建，只打一条 debug 日志并把 `selectCnt` 归 1，否则会变成忙循环；
+- `select` 抛 `IOException` 时也走重建，并 `handleLoopException`（睡 1 秒后返回 0，避免异常循环打满 CPU）。
+
+`rebuildSelector0()` 的步骤固定三步：开新 selector → 把每个注册重新注册过去（失败的直接 cancel 并关闭对应 handle）→ 关旧 selector，最后打一条 `Migrated N channel(s)` 的 debug 日志。注意 4.2 迁移的单位是 `DefaultNioRegistration`，不是 4.1 的 `AbstractNioChannel`。
+
+## Selected Keys
+
+JDK 的 `Selector` 每次 `select` 都要把就绪 key 塞进 `HashSet`，高并发下是明显的分配与哈希开销。Netty 用反射（Java 9+ 走 `Unsafe`）把 `sun.nio.ch.SelectorImpl` 的 `selectedKeys` 与 `publicSelectedKeys` 两个字段替换成自己的 `SelectedSelectionKeySet`（底层是 `SelectionKey[]` 数组，容量满则翻倍），并额外包一层 `SelectedSelectionKeySetSelector` 供外部使用。
+
+- `openSelector()` 时完成替换；任何一步失败都**静默退回**普通 selector，不影响功能；
+- `-Dio.netty.noKeySetOptimization=true` 可整体关闭该优化，用于排查 selector 相关的诡异问题；
+- 数组版 key set 一旦被复用就必须正确复位：处理完一批 key 时逐个把槽位置 `null`（释放 `SelectionKey` 引用），再 `reset(i + 1)` 把游标归零，否则会漏事件或把 key 一直挂在数组里。
+
+```java
+    private void processSelectedKey(SelectionKey k) {
+        final DefaultNioRegistration registration = (DefaultNioRegistration) k.attachment();
+        if (!registration.isValid()) {
             try {
-                if (removeTask(task)) {
-                    reject = true;
-                }
-            } catch (UnsupportedOperationException e) {
-                // The task queue does not support removal so the best thing we can do is to just move on and
-                // hope we will be able to pick-up the task before its completely terminated.
-                // In worst case we will log on termination.
+                registration.handle.close();
+            } catch (Exception e) {
+                logger.debug("Exception during closing " + registration.handle, e);
             }
-            if (reject) {
-                reject();
-            }
-        }
-    }
-
-    if (!addTaskWakesUp && immediate) {
-        wakeup(inEventLoop);
-    }
-}
-```
-
-### startThread
-
-`EventLoop.run() in for(;;) `
-
-```java
-// SingleThreadEventExecutor#startThread()
-private void startThread() {
-    if (state == ST_NOT_STARTED) {
-        if (STATE_UPDATER.compareAndSet(this, ST_NOT_STARTED, ST_STARTED)) {
-            boolean success = false;
-            try {
-                doStartThread();
-                success = true;
-            } finally {
-                if (!success) {
-                    STATE_UPDATER.compareAndSet(this, ST_STARTED, ST_NOT_STARTED);
-                }
-            }
-        }
-    }
-}
-
-private void doStartThread() {
-    assert thread == null;
-    executor.execute(new Runnable() {
-        @Override
-        public void run() {
-            thread = Thread.currentThread();
-            if (interrupted) {
-                thread.interrupt();
-            }
-
-            boolean success = false;
-            updateLastExecutionTime();
-            try {
-                SingleThreadEventExecutor.this.run();//invoke EventLoop.run()
-                success = true;
-            } catch (Throwable t) {
-            } finally {
-                for (;;) {
-                    int oldState = state;
-                    if (oldState >= ST_SHUTTING_DOWN || STATE_UPDATER.compareAndSet(
-                            SingleThreadEventExecutor.this, oldState, ST_SHUTTING_DOWN)) {
-                        break;
-                    }
-                }
-
-                // Check if confirmShutdown() was called at the end of the loop.
-                if (success && gracefulShutdownStartTime == 0) {
-                }
-
-                try {
-                    // Run all remaining tasks and shutdown hooks.
-                    for (;;) {
-                        if (confirmShutdown()) {
-                            break;
-                        }
-                    }
-                } finally {
-                    try {
-                        cleanup(); // implement by different EventLoop
-                    } finally {
-                        // Lets remove all FastThreadLocals for the Thread as we are about to terminate and notify the future.
-                        // The user may block on the future and once it unblocks the JVM may terminate
-                        // and start unloading classes.
-                        // See https://github.com/netty/netty/issues/6596.
-                        FastThreadLocal.removeAll();
-
-                        STATE_UPDATER.set(SingleThreadEventExecutor.this, ST_TERMINATED);
-                        threadLock.countDown();
-                        terminationFuture.setSuccess(null);
-                    }
-                }
-            }
-        }
-    });
-}
-```
-
-### run
-
-> [!NOTE]
->
-> 下面给出的是 **4.1 时代** `NioEventLoop.run()` 的经典形态（此时 `ioRatio` 默认 50、`run` 内联了 `ioRatio` 切分与 `runAllTasks`）。4.2 把这套逻辑拆成了「通用骨架 `SingleThreadIoEventLoop.run()`（`?id=the-42-run-loop-singlethreadioeventloop`）＋ 可替换的 `IoHandler#run(context)`」，本章节仅作对照阅读。
-
-NioEventLoop 每次循环的处理流程
-
-1. [select](/docs/CS/Framework/Netty/EventLoop.md?id=select) get ready Channels, [rebuildSelector](/docs/CS/Framework/Netty/EventLoop.md?id=rebuildselector) if IOException occurs
-2. [processSelectedKeys](/docs/CS/Framework/Netty/EventLoop.md?id=processselectedkey)
-3. Ensure we always [run tasks](/docs/CS/Framework/Netty/EventLoop.md?id=runalltasks).
-
-'wakenUp.compareAndSet(false, true)' is always evaluated before calling 'selector.wakeup()' to reduce the wake-up overhead. (Selector.wakeup() is an expensive operation.)
-However, there is a race condition in this approach.
-The race condition is triggered when 'wakenUp' is set to true too early.
-'wakenUp' is set to true too early if:
-
-1) Selector is waken up between 'wakenUp.set(false)' and 'selector.select(...)'. (BAD)
-2) Selector is waken up between 'selector.select(...)' and 'if (wakenUp.get()) { ... }'. (OK)
-
-In the first case, 'wakenUp' is set to true and the
-following 'selector.select(...)' will wake up immediately.
-Until 'wakenUp' is set to false again in the next round,
-'wakenUp.compareAndSet(false, true)' will fail, and therefore
-any attempt to wake up the Selector will fail, too, causing
-the following 'selector.select(...)' call to block
-unnecessarily.
-To fix this problem, we wake up the selector again if wakenUp
-is true immediately after selector.select(...).
-It is inefficient in that it wakes up the selector for both
-the first case (BAD - wake-up required) and the second case
-(OK - no wake-up required).
-
-
-
-NioEventLoop  无锁串行化的设计不仅使系统吞吐量达到最大化，而且降低了用户开发业务逻辑的难度，不需要花太多精力关心线程安全问题。虽然单线程执行避免了线程切换，但是它的缺陷就是不能执行时间过长的 I/O 操作，一旦某个 I/O 事件发生阻塞，那么后续的所有 I/O 事件都无法执行，甚至造成事件积压
-
-
-
-Always handle shutdown even if the loop processing threw an exception.
-And [closeAll](/docs/CS/Framework/Netty/EventLoop.md?id=closeall) before shut down
-
-```java
-public final class NioEventLoop extends SingleThreadEventLoop {
-    @Override
-    protected void run() {
-        int selectCnt = 0;
-        for (;;) {
-            try {
-                int strategy;
-                try {
-                    strategy = selectStrategy.calculateStrategy(selectNowSupplier, hasTasks());
-                    switch (strategy) {
-                        case SelectStrategy.CONTINUE:
-                            continue;
-
-                        case SelectStrategy.BUSY_WAIT:
-                            // fall-through to SELECT since the busy-wait is not supported with NIO
-
-                        case SelectStrategy.SELECT:
-                            long curDeadlineNanos = nextScheduledTaskDeadlineNanos();
-                            if (curDeadlineNanos == -1L) {
-                                curDeadlineNanos = NONE; // nothing on the calendar
-                            }
-                            nextWakeupNanos.set(curDeadlineNanos);
-                            try {
-                                if (!hasTasks()) {
-                                    strategy = select(curDeadlineNanos);
-                                }
-                            } finally {
-                                // This update is just to help block unnecessary selector wakeups
-                                // so use of lazySet is ok (no race condition)
-                                nextWakeupNanos.lazySet(AWAKE);
-                            }
-                            // fall through
-                        default:
-                    }
-                } catch (IOException e) {
-                    rebuildSelector0();
-                    selectCnt = 0;
-                    handleLoopException(e);
-                    continue;
-                }
-
-                selectCnt++;
-                cancelledKeys = 0;
-                needsToSelectAgain = false;
-                final int ioRatio = this.ioRatio;
-                boolean ranTasks;
-                if (ioRatio == 100) {
-                    try {
-                        if (strategy > 0) {
-                            processSelectedKeys();
-                        }
-                    } finally {
-                        ranTasks = runAllTasks();
-                    }
-                } else if (strategy > 0) {
-                    final long ioStartTime = System.nanoTime();
-                    try {
-                        processSelectedKeys();
-                    } finally {
-                        final long ioTime = System.nanoTime() - ioStartTime;
-                        ranTasks = runAllTasks(ioTime * (100 - ioRatio) / ioRatio);
-                    }
-                } else {
-                    ranTasks = runAllTasks(0); // This will run the minimum number of tasks
-                }
-
-                if (ranTasks || strategy > 0) {
-                    if (selectCnt > MIN_PREMATURE_SELECTOR_RETURNS && logger.isDebugEnabled()) {
-                        logger.debug("Selector.select() returned prematurely {} times in a row for Selector {}.",
-                                selectCnt - 1, selector);
-                    }
-                    selectCnt = 0;
-                } else if (unexpectedSelectorWakeup(selectCnt)) { // Unexpected wakeup (unusual case)
-                    selectCnt = 0;
-                }
-            } catch (Throwable t) {
-                handleLoopException(t);
-            } finally {
-                try {
-                    if (isShuttingDown()) {
-                        closeAll();
-                        if (confirmShutdown()) {
-                            return;
-                        }
-                    }
-                } catch (Throwable t) {
-                    handleLoopException(t);
-                }
-            }
-        }
-    }
-}
-```
-
-SelectedSelectionKeySet
-
-```java
-final class SelectedSelectionKeySet extends AbstractSet<SelectionKey> {
-    SelectionKey[] keys;
-    SelectedSelectionKeySet() {
-        keys = new SelectionKey[1024];
-    }
-}
-```
-
-### select
-
-- timeout
-  - already select() done, break
-  - else do selectNow() then break
-- task queue notEmpty & wakeUp == false, selectNow()
-- select() util
-  - timeout
-  - has ready keys
-  - wakeUp by other thread
-  - 512 rebuildSelector
-
-SELECT if the next step should be blocking select 
-CONTINUE if the next step should be to not select but rather jump back to the IO loop and try again. 
-Any value >= 0 is treated as an indicator that work needs to be done.
-
-If a task was submitted when wakenUp value was true, the task didn't get a chance to call
-Selector#wakeup. So we need to check task queue again before executing select operation.
-If we don't, the task might be pended until select operation was timed out.
-It might be pended until idle timeout if IdleStateHandler existed in pipeline.
-```java
-private void select(boolean oldWakenUp) throws IOException {
-    Selector selector = this.selector;
-    try {
-        int selectCnt = 0;
-        long currentTimeNanos = System.nanoTime();
-        long selectDeadLineNanos = currentTimeNanos + delayNanos(currentTimeNanos);
-
-        for (;;) {
-            long timeoutMillis = (selectDeadLineNanos - currentTimeNanos + 500000L) / 1000000L;
-            if (timeoutMillis <= 0) {
-                if (selectCnt == 0) {
-                    selector.selectNow();
-                    selectCnt = 1;
-                }
-                break;
-            }
-
-//        If a task was submitted when wakenUp value was true, the task didn't get a chance to call
-//        Selector#wakeup. So we need to check task queue again before executing select operation.
-//        If we don't, the task might be pended until select operation was timed out.
-//        It might be pended until idle timeout if IdleStateHandler existed in pipeline.
-        if (hasTasks() && wakenUp.compareAndSet(false, true)) {
-                selector.selectNow();
-                selectCnt = 1;
-                break;
-            }
-
-            int selectedKeys = selector.select(timeoutMillis);
-            selectCnt ++;
-
-            if (selectedKeys != 0 || oldWakenUp || wakenUp.get() || hasTasks() || hasScheduledTasks()) {
-                // - Selected something,
-                // - waken up by user, or
-                // - the task queue has a pending task.
-                // - a scheduled task is ready for processing
-                break;
-            }
-            if (Thread.interrupted()) {
-                // Thread was interrupted so reset selected keys and break so we not run into a busy loop.
-                // As this is most likely a bug in the handler of the user or it's client library we will
-                // also log it.
-                //
-                // See https://github.com/netty/netty/issues/2426
-                selectCnt = 1;
-                break;
-            }
-
-            long time = System.nanoTime();
-            if (time - TimeUnit.MILLISECONDS.toNanos(timeoutMillis) >= currentTimeNanos) {
-                // timeoutMillis elapsed without anything selected.
-                selectCnt = 1;
-            } else if (SELECTOR_AUTO_REBUILD_THRESHOLD > 0 &&
-                    selectCnt >= SELECTOR_AUTO_REBUILD_THRESHOLD) {
-                // The code exists in an extra method to ensure the method is not too big to inline as this
-                // branch is not very likely to get hit very frequently.
-                selector = selectRebuildSelector(selectCnt);
-                selectCnt = 1;
-                break;
-            }
-
-            currentTimeNanos = time;
-        }
-    } catch (CancelledKeyException e) {
-        // Harmless exception - log anyway
-    }
-}
-```
-
-### processSelectedKey
-
-call [Channel#finishConnect()](/docs/CS/Framework/Netty/Channel.md?id=finishconnect)
-
-```java
-private void processSelectedKeys() {
-    if (selectedKeys != null) {
-        processSelectedKeysOptimized();
-    } else {
-        processSelectedKeysPlain(selector.selectedKeys());
-    }
-}
-
-private void processSelectedKeysOptimized() {
-    for (int i = 0; i < selectedKeys.size; ++i) {
-        final SelectionKey k = selectedKeys.keys[i];
-        // null out entry in the array to allow to have it GC'ed once the Channel close
-        // See https://github.com/netty/netty/issues/2363
-        selectedKeys.keys[i] = null;
-
-        final Object a = k.attachment();
-
-        if (a instanceof AbstractNioChannel) {
-            processSelectedKey(k, (AbstractNioChannel) a);
-        } else {
-            @SuppressWarnings("unchecked")
-            NioTask<SelectableChannel> task = (NioTask<SelectableChannel>) a;
-            processSelectedKey(k, task);
-        }
-
-        if (needsToSelectAgain) {
-            // null out entries in the array to allow to have it GC'ed once the Channel close
-            // See https://github.com/netty/netty/issues/2363
-            selectedKeys.reset(i + 1);
-
-            selectAgain();
-            i = -1;
-        }
-    }
-}
-```
-
-In a serial loop, so it's not for upload file
-1. OP_CONNECT
-2. OP_WRITE
-3. read
-
-```java
-private void processSelectedKey(SelectionKey k, AbstractNioChannel ch) {
-    final AbstractNioChannel.NioUnsafe unsafe = ch.unsafe();
-    if (!k.isValid()) {
-        final EventLoop eventLoop;
-        try {
-            eventLoop = ch.eventLoop();
-        } catch (Throwable ignored) {
-            // If the channel implementation throws an exception because there is no event loop, we ignore this
-            // because we are only trying to determine if ch is registered to this event loop and thus has authority
-            // to close ch.
             return;
         }
-        // Only close ch if ch is still registered to this EventLoop. ch could have deregistered from the event loop
-        // and thus the SelectionKey could be cancelled as part of the deregistration process, but the channel is
-        // still healthy and should not be closed.
-        // See https://github.com/netty/netty/issues/5125
-        if (eventLoop != this || eventLoop == null) {
-            return;
-        }
-        // close the channel if the key is not valid anymore
-        unsafe.close(unsafe.voidPromise());
-        return;
+        registration.handle(k.readyOps());
     }
-
-    try {
-        int readyOps = k.readyOps();
-        // We first need to call finishConnect() before try to trigger a read(...) or write(...) as otherwise
-        // the NIO JDK channel implementation may throw a NotYetConnectedException.
-        if ((readyOps & SelectionKey.OP_CONNECT) != 0) {
-            // remove OP_CONNECT as otherwise Selector.select(..) will always return without blocking
-            // See https://github.com/netty/netty/issues/924
-            int ops = k.interestOps();
-            ops &= ~SelectionKey.OP_CONNECT;
-            k.interestOps(ops);
-
-            unsafe.finishConnect();
-        }
-
-        // Process OP_WRITE first as we may be able to write some queued buffers and so free memory.
-        if ((readyOps & SelectionKey.OP_WRITE) != 0) {
-            // Call forceFlush which will also take care of clear the OP_WRITE once there is nothing left to write
-            ch.unsafe().forceFlush();
-        }
-
-        // Also check for readOps of 0 to workaround possible JDK bug which may otherwise lead
-        // to a spin loop
-        if ((readyOps & (SelectionKey.OP_READ | SelectionKey.OP_ACCEPT)) != 0 || readyOps == 0) {
-            unsafe.read();
-        }
-    } catch (CancelledKeyException ignored) {
-        unsafe.close(unsafe.voidPromise());
-    }
-}
 ```
 
-#### read
+注意这里**没有**任何 `interestOps` 操作：4.2 的事件处理只负责把「就绪了哪些事件」原样交给注册对象，注册对象再回调 `NioIoHandle#handle`；关注哪些事件是 `submit(IoOps)` 的事。
 
-get [ByteBufAllocator]()
+`cancelledKeys` 是另一个容易忽略的计数器：每取消一个注册就 `+1`，累计到 `CLEANUP_INTERVAL`（256）时置 `needsToSelectAgain = true`。原因是 JDK 的 cancelled key 要等到下一次 select 才真正从 selected set 里摘掉，处理到中途发现集合已脏，就得 `selectNow()` 重来一遍，否则会漏事件。
 
-Multiple fireChannelRead and 1 fireChannelReadComplete
+## Tasks
 
-```java
-// AbstractNioByteChannel.NioByteUnsafe#read
-protected class NioByteUnsafe extends AbstractNioUnsafe {
-    public final void read() {
-        final ChannelConfig config = config();
-        if (shouldBreakReadReady(config)) {
-            clearReadPending();
-            return;
-        }
-        final ChannelPipeline pipeline = pipeline();
-        final ByteBufAllocator allocator = config.getAllocator();
-        final RecvByteBufAllocator.Handle allocHandle = recvBufAllocHandle();
-        allocHandle.reset(config);
+### execute
 
-        ByteBuf byteBuf = null;
-        boolean close = false;
-        try {
-            do {
-                byteBuf = allocHandle.allocate(allocator);
-                allocHandle.lastBytesRead(doReadBytes(byteBuf));
-                if (allocHandle.lastBytesRead() <= 0) {
-                    // nothing was read. release the buffer.
-                    byteBuf.release();
-                    byteBuf = null;
-                    close = allocHandle.lastBytesRead() < 0;
-                    if (close) {
-                        // There is nothing left to read as we received an EOF.
-                        readPending = false;
-                    }
-                    break;
-                }
-
-                allocHandle.incMessagesRead(1);
-                readPending = false;
-                // fireChannelRead()
-                pipeline.fireChannelRead(byteBuf);
-                byteBuf = null;
-            } while (allocHandle.continueReading());
-
-            allocHandle.readComplete();
-            pipeline.fireChannelReadComplete();
-
-            if (close) {
-                closeOnRead(pipeline);
-            }
-        } catch (Throwable t) {
-            handleReadException(pipeline, byteBuf, t, close, allocHandle);
-        } finally {
-            // Check if there is a readPending which was not processed yet.
-            // This could be for two reasons:
-            // * The user called Channel.read() or ChannelHandlerContext.read() in channelRead(...) method
-            // * The user called Channel.read() or ChannelHandlerContext.read() in channelReadComplete(...) method
-            //
-            // See https://github.com/netty/netty/issues/2254
-            if (!readPending && !config.isAutoRead()) {
-                removeReadOp();
-            }
-        }
-    }
-
-}
-```
-
-max 16
+提交与唤醒是同一件事的两半：所有外部提交最终都落到同一个 `addTask` + 条件唤醒。
 
 ```java
-public abstract class MaxMessageHandle implements ExtendedHandle {
-    @Override
-    public boolean continueReading() {
-        return continueReading(defaultMaybeMoreSupplier);
+    public void execute(Runnable task) {
+        execute0(task);
     }
 
     @Override
-    public boolean continueReading(UncheckedBooleanSupplier maybeMoreDataSupplier) {
-        return config.isAutoRead() &&
-                (!respectMaybeMoreData || maybeMoreDataSupplier.get()) &&
-                totalMessages < maxMessagePerRead &&
-                totalBytesRead > 0;
+    public void lazyExecute(Runnable task) {
+        lazyExecute0(task);
     }
-}
+
+    private void execute0(@Schedule Runnable task) {
+        ObjectUtil.checkNotNull(task, "task");
+        execute(task, wakesUpForTask(task));
+    }
+
+    private void lazyExecute0(@Schedule Runnable task) {
+        execute(ObjectUtil.checkNotNull(task, "task"), false);
+    }
 ```
 
-#### RecvByteBufAllocator
+区别只在 `immediate` 参数：
 
-Allocates a new receive buffer whose capacity is probably large enough to read all inbound data and small enough not to waste its space.
+- `execute` 会问 `wakesUpForTask(task)`（默认 true），需要唤醒；
+- `lazyExecute` 明确不唤醒，适合「反正马上就要进 IO 循环，顺手带走」的场景，例如写完数据后登记 flush。
 
-The RecvByteBufAllocator that automatically increases and decreases the predicted buffer size on feed back.
+`private execute(task, immediate)` 的顺序是：`addTask(task)` → 若不在 loop 线程则 `startThread()` → **再检查 `isShutdown()`**，是关闭态就把刚加的任务 `removeTask` 撤回来并 `reject()`（撤不回来只能寄希望于关闭前被捞走）→ 最后 `if (!addTaskWakesUp && immediate) wakeup(inEventLoop)`。
 
-- It gradually increases the expected number of readable bytes if the previous read fully filled the allocated buffer.
-- It gradually decreases the expected number of readable bytes if the read operation was not able to fill a certain amount of the allocated buffer **two times consecutively**.
-- Otherwise, it keeps returning the same prediction.
+`addTaskWakesUp` 为 `false` 是 Netty 的既定选择：唤醒交给显式的 `wakeup()`，而不是「往队列塞个 WAKEUP_TASK」——后者会让每次提交都多一个入队/出队。也正因如此，`SingleThreadIoEventLoop` 覆写了 `wakeup(boolean)`，转成 `ioHandler.wakeup()`，走进上一节的三态逻辑。
 
-```java
-// AdaptiveRecvByteBufAllocator
-private final class HandleImpl extends MaxMessageHandle {
-    private void record(int actualReadBytes) {
-        if (actualReadBytes <= SIZE_TABLE[max(0, index - INDEX_DECREMENT)]) {
-            if (decreaseNow) {
-                index = max(index - INDEX_DECREMENT, minIndex);
-                nextReceiveBufferSize = SIZE_TABLE[index];
-                decreaseNow = false;
-            } else {
-                decreaseNow = true;
-            }
-        } else if (actualReadBytes >= nextReceiveBufferSize) {
-            index = min(index + INDEX_INCREMENT, maxIndex);
-            nextReceiveBufferSize = SIZE_TABLE[index];
-            decreaseNow = false;
-        }
-    }
-}
-```
+队列与限额：
 
+- 队列是 MPSC 结构（多线程并发投递、单线程消费），所以 `addTask` 不需要锁；
+- `DEFAULT_MAX_PENDING_EXECUTOR_TASKS = max(16, io.netty.eventexecutor.maxPendingTasks)`，而该属性默认 `Integer.MAX_VALUE`，等于不设上限；
+- 真设了上限时，满了走 `RejectedExecutionHandler`，默认抛 `RejectedExecutionException`；**这个异常是在提交线程上抛的**，请务必捕获。
 
-### runAllTasks
-Poll all tasks from the task queue and run them via `Runnable#run()` method.
-This method stops running the tasks in the task queue and returns if it ran longer than timeoutNanos.
+### Running tasks
 
+`runAllTasks(timeoutNanos)` 是「先搬定时任务、再跑普通任务、最后跑 tail 任务」：
 
+- `fetchFromScheduledTaskQueue(taskQueue)` 把已到期的定时任务搬进普通队列（已取消的直接丢弃），队列满时把没搬进去的塞回定时队列并返回 false，等下次再搬——所以任务队列一旦被限容，定时任务的落地也要分几次完成；
+- 计时用 `nanoTime` 每 **64** 个任务检查一次（`(runTasks & 0x3F) == 0`），因为 `nanoTime()` 相对昂贵；
+- 结束时把本轮耗时累加到 `accumulatedActiveTimeNanos`、记录 `lastActivityTimeNanos`，这两个值供自动伸缩的 chooser 判断忙闲；
+- `afterRunningAllTasks()` 在 `SingleThreadEventLoop` 里被覆写为 `runAllTasksFrom(tailTasks)`——tail 队列由 `executeAfterEventLoopIteration(task)` 投递，每轮都在普通任务之后跑一次，通常是「把攒下的写请求统一 flush」这类收尾动作；它同样会按 `wakesUpForTask` 决定要不要唤醒 selector。
 
-NioEventLoop 不仅负责处理 I/O 事件，还要兼顾执行任务队列中的任务。任务队列遵循 FIFO 规则，可以保证任务执行的公平性。NioEventLoop 处理的任务类型基本可以分为三类。
+定时任务队列是按 deadline 排序的优先队列，`delayNanos` 只看队头；队头被取消时不会立刻重排，而是靠前面说的 1 秒节拍做惰性清理（`SCHEDULE_PURGE_INTERVAL`）。
 
-1. **普通任务**：通过 NioEventLoop 的 execute() 方法向任务队列 taskQueue  中添加任务。例如 Netty 在写数据时会封装 WriteAndFlushTask 提交给 taskQueue。taskQueue  的实现类是**多生产者单消费者**队列 **MpscUnboundedArrayQueue**（jctools），在多线程并发添加任务时，可以保证线程安全。
+## Suspend and Auto-Scaling
 
-> [!NOTE]
->
-> 具体类型由 `SingleThreadIoEventLoop#newTaskQueue0` 决定：`maxPendingTasks == Integer.MAX_VALUE`（默认）时走 `PlatformDependent.newMpscQueue()` 无参分支，返回 `MpscUnboundedArrayQueue`，且在支持 VarHandle 时退化为 `MpscUnboundedVarHandleArrayQueue`。`MpscChunkedArrayQueue` 只在 `newMpscQueue(chunkSize, maxCapacity)` 的**有界**分支出现，不是 EventLoop 的默认路径。详见 [MpscLinkedQueue](/docs/CS/Framework/Netty/MpscLinkedQueue.md)。
-2. **定时任务**：通过调用 NioEventLoop 的 schedule() 方法向定时任务队列  scheduledTaskQueue 添加一个定时任务，用于周期性执行该任务。例如，心跳消息发送等。定时任务队列  scheduledTaskQueue 采用优先队列 PriorityQueue 实现。
-3. **尾部队列**：tailTasks 相比于普通任务队列优先级较低，在每次执行完 taskQueue 中任务后会去获取尾部队列中任务执行。尾部任务并不常用，主要用于做一些收尾工作，例如统计事件循环的执行时间、监控信息上报等。
+挂起机制把「空闲 loop 占着线程」的成本降到接近零：`run()` 返回后线程直接结束，下次有任务再 `startThread()` 新建一条。它成立的前提有两层：状态机允许（`ST_SUSPENDING` / `ST_SUSPENDED`），且这个 loop 上**一个注册都没有**（`numRegistrations == 0`），判断口径见 [canSuspend](#cansuspend)。
 
+两个前提的来源值得记一下：
 
+- `supportSuspension` 直接取 `IoHandlerFactory.isChangingThreadSupported()`，NIO 与 epoll 的工厂都返回 true，所以默认就支持；
+- 但「支持」不等于「会挂」——必须有代码去调 `trySuspend()`，否则 loop 一直停在 `ST_STARTED`。
 
-执行逻辑可以分为 6 个步骤。
+调 `trySuspend()` 的是自动伸缩的 chooser（`AutoScalingEventExecutorChooserFactory`）：它按 `consecutiveIdleCycles` / `consecutiveBusyCycles` 判断哪些 loop 连续空转、哪些连续满载，缩容时对连续空闲的 loop 调 `trySuspend()`（受 `minChildren` 与 `maxRampDownStep` 限制，不会一次缩到底），扩容时抬高线程数；`startThread()` 重新拉起线程时会把两个计数器清零，避免刚唤醒就被判为空闲又挂回去。
 
-1. fetchFromScheduledTaskQueue 函数：将定时任务从 scheduledTaskQueue 中取出，聚合放入普通任务队列 taskQueue 中，只有定时任务的截止时间小于当前时间才可以被合并。
-2. 从普通任务队列 taskQueue 中取出任务。
-3. 计算任务执行的最大超时时间。
-4. safeExecute 函数：安全执行任务，实际直接调用的 Runnable 的 run() 方法。
-5. 每执行 64 个任务进行超时时间的检查，如果执行时间大于最大超时时间，则立即停止执行任务，避免影响下一轮的 I/O 事件的处理。
-6. 最后获取尾部队列中的任务执行。
+一个容易被忽略的细节是 `canBlock()` 里为什么要带上 `!canSuspend()`：`trySuspend()` 只唤醒 handler、不投递任务，而 handler 允许「loop 醒着时丢掉唤醒」（它假定你宣告即将阻塞后才会重新找工作）。所以在可挂起状态下必须报告「不能阻塞」，否则这次挂起请求会一直悬着，直到别的事件把 loop 叫醒。
+
+## Shutdown
+
+### State machine
+
+| 值 | 状态 | 含义 |
+| :-- | :-- | :-- |
+| 1 | `ST_NOT_STARTED` | 建好了，线程还没起 |
+| 2 | `ST_SUSPENDING` | 申请挂起，等 loop 线程确认 |
+| 3 | `ST_SUSPENDED` | 已挂起，线程已退出 |
+| 4 | `ST_STARTED` | 正在跑 |
+| 5 | `ST_SHUTTING_DOWN` | 关闭中，**仍接受任务**（静默期需要） |
+| 6 | `ST_SHUTDOWN` | 不再接受新任务 |
+| 7 | `ST_TERMINATED` | 线程已结束，`terminationFuture` 完成 |
+
+`shutdownGracefully(quietPeriod, timeout, unit)` 走 CAS 把状态推到 `ST_SHUTTING_DOWN`，并记下两个时间；`EventLoopGroup` 的默认值是 **quiet 2 秒 / timeout 15 秒**（`AbstractEventExecutor.DEFAULT_SHUTDOWN_QUIET_PERIOD` 与 `DEFAULT_SHUTDOWN_TIMEOUT`）。若线程还没起，用 `ensureThreadStarted()` 直接起一条来跑关闭流程。
+
+### confirmShutdown
 
 ```java
-    protected boolean runAllTasks(long timeoutNanos) {
-        fetchFromScheduledTaskQueue();
-        Runnable task = pollTask();
-        if (task == null) {
-            afterRunningAllTasks();
+    protected boolean confirmShutdown() {
+        if (!isShuttingDown()) {
             return false;
         }
 
-        final long deadline = timeoutNanos > 0 ? ScheduledFutureTask.nanoTime() + timeoutNanos : 0;
-        long runTasks = 0;
-        long lastExecutionTime;
-        for (; ; ) {
-            safeExecute(task);
-
-            runTasks++;
-            
-            if ((runTasks & 0x3F) == 0) {
-                lastExecutionTime = ScheduledFutureTask.nanoTime();
-                if (lastExecutionTime >= deadline) {
-                    break;
-                }
-            }
-
-            task = pollTask();
-            if (task == null) {
-                lastExecutionTime = ScheduledFutureTask.nanoTime();
-                break;
-            }
+        if (!inEventLoop()) {
+            throw new IllegalStateException("must be invoked from an event loop");
         }
 
-        afterRunningAllTasks();
-        this.lastExecutionTime = lastExecutionTime;
+        cancelScheduledTasks();
+
+        if (gracefulShutdownStartTime == 0) {
+            gracefulShutdownStartTime = getCurrentTimeNanos();
+        }
+
+        if (runAllTasks() || runShutdownHooks()) {
+            if (isShutdown()) {
+                // Executor shut down - no new tasks anymore.
+                return true;
+            }
+
+            // There were tasks in the queue. Wait a little bit more until no tasks are queued for the quiet period or
+            // terminate if the quiet period is 0.
+            // See https://github.com/netty/netty/issues/4241
+            if (gracefulShutdownQuietPeriod == 0) {
+                return true;
+            }
+            taskQueue.offer(WAKEUP_TASK);
+            return false;
+        }
+
+        final long nanoTime = getCurrentTimeNanos();
+
+        if (isShutdown() || nanoTime - gracefulShutdownStartTime > gracefulShutdownTimeout) {
+            return true;
+        }
+
+        if (nanoTime - lastExecutionTime <= gracefulShutdownQuietPeriod) {
+            // Check if any tasks were added to the queue every 100ms.
+            // TODO: Change the behavior of takeTask() so that it returns on timeout.
+            taskQueue.offer(WAKEUP_TASK);
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+
+            return false;
+        }
+
+        // No tasks were added for last quiet period - hopefully safe to shut down.
+        // (Hopefully because we really cannot make a guarantee that there will be no execute() calls by a user.)
         return true;
     }
 ```
 
-```java
-protected final boolean runAllTasksFrom(Queue<Runnable> taskQueue) {
-        Runnable task = pollTaskFrom(taskQueue);
-        if (task == null) {
-            return false;
-        }
-        for (;;) {
-            safeExecute(task);
-            task = pollTaskFrom(taskQueue);
-            if (task == null) {
-                return true;
-            }
-        }
-    }
-```
+两种路径都要注意：
 
-### closeAll
+- **有任务在跑**：只要静默期不是 0，就塞一个 `WAKEUP_TASK` 并返回 false，等于把静默期从头计时——这就是「关闭期间还允许提交，且每次提交都重新计时」的实现（对应 netty#4241）；
+- **没有任务**：距上次执行不足静默期，先塞 `WAKEUP_TASK` 再 `sleep(100)` 并返回 false（注释里自己承认这是 busy wait），超过静默期或总超时则返回 true。
 
-```java
-private void closeAll() {
-    selectAgain();
-    Set<SelectionKey> keys = selector.keys();
-    Collection<AbstractNioChannel> channels = new ArrayList<AbstractNioChannel>(keys.size());
-    for (SelectionKey k: keys) {
-        Object a = k.attachment();
-        if (a instanceof AbstractNioChannel) {
-            channels.add((AbstractNioChannel) a);
-        } else {
-            k.cancel();
-            @SuppressWarnings("unchecked")
-            NioTask<SelectableChannel> task = (NioTask<SelectableChannel>) a;
-            invokeChannelUnregistered(task, k, null);
-        }
-    }
+一个常见事故：关闭时上游还在往 loop 里丢任务，quiet period 被无限重置，直到 15 秒 timeout 才强行结束——表现为「关闭要等很久」，本质是任务来源没先停。
 
-    for (AbstractNioChannel ch: channels) {
-        ch.unsafe().close(ch.unsafe().voidPromise());
-    }
-}
-```
+### What gets closed
 
-unsafe.close( ) in [Channel](/docs/CS/Framework/Netty/Channel.md)
+4.2 把「关闭所有连接」这件事从 EventLoop 移到了 handler：
+
+- `cleanup()` → `ioHandler.destroy()`：关掉 selector 等后端资源；
+- 关闭开始时的 `prepareToDestroy()`：4.2 的 `NioIoHandler` 实现是「先 select 一轮，再遍历 selector 上所有 key，逐个关闭对应注册」——4.1 的 `closeAll()` 就此消失，别再按老代码找它；
+- `terminationFuture` 完成前会 `drainTasks()`，队列里还有剩任务就打 warn `An event executor terminated with non-empty task queue (N)`，这是排查「任务静默丢失」的第一现场。
+
+阻塞式等待有坑：`awaitTermination()` 在 loop 线程内调用会直接抛 `IllegalStateException("cannot await termination of the current thread")`（等自己退出必然死锁，所以 Netty 干脆拦下来），关闭后要等必须在外部线程等。
 
 ## IoHandler
 
-上面 [`run`](/docs/CS/Framework/Netty/EventLoop.md?id=run) 一节是经典形态：`NioEventLoop` 自己持有 `Selector`，把 select / processSelectedKeys / runAllTasks 全部写在 `run()` 里。问题是 epoll、kqueue 各自也要抄一遍同样的线程骨架，只是 IO 语义不同。
+这一层是 4.2 与 4.1 最大的结构差异，边界要记清：
 
-Netty 4.2 因此把「这一轮具体怎么做 IO」从 EventLoop 中抽成 `IoHandler` 接口：EventLoop 只负责线程、任务队列与生命周期，IO 处理交给可替换的 handler。这样同一套 loop 骨架可以接 NIO、epoll、kqueue 乃至 io_uring 后端，也让 IO 逻辑能脱离线程模型单独测试。以下三段源码应与 `### run` 对照阅读——它们做的是同一件事，只是换了一代接口。
-
-### EventLoop.Unsafe
-
-`EventLoop` 在一个 Channel 注册之后，就负责它的全部 I/O 操作。一个 EventLoop 实例通常服务于多个 Channel，具体分配由实现细节与内部策略决定。
-
-```java
-public interface EventLoop extends OrderedEventExecutor, EventLoopGroup {
-
-    /**
-     * Returns an <em>internal-use-only</em> object that provides unsafe operations.
-     */
-    Unsafe unsafe();
-
-    /**
-     * <em>Unsafe</em> operations that should <em>never</em> be called from user-code. These methods
-     * are only provided to implement the actual transport, and must be invoked from the {@link EventLoop} itself.
-     */
-    interface Unsafe {
-        /**
-         * Register the {@link Channel} to the {@link EventLoop}.
-         */
-        void register(Channel channel) throws Exception;
-
-        /**
-         * Deregister the {@link Channel} from the {@link EventLoop}.
-         */
-        void deregister(Channel channel) throws Exception;
-    }
-}
-```
-
-`Unsafe` 是给 transport 实现用的内部出口：注册与解绑 Channel 必须发生在 EventLoop 线程上，所以它被挂进 EventLoop 而不是 Channel。
-
-### IoHandler Interface
-
-4.2 的 `IoHandler` **不再继承 `EventLoop.Unsafe`**，注册/解绑能力改由 `IoRegistration` 与 `IoHandle` 承担。除 `wakeup()` 与 `isCompatible(Class)` 之外，所有方法都**必须**在托管线程（实现 `ThreadAwareExecutor` 的线程）上执行，且不应由用户代码直接调用（源码：`transport/src/main/java/io/netty/channel/IoHandler.java:22-24`）。
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/IoHandler.java:33
-public interface IoHandler {
-
-    default void initialize() { }                                 // 启动前初始化（可选）
-
-    int run(IoHandlerContext context);                            // 跑一轮 IO，返回处理的 IoHandle 数
-
-    default void prepareToDestroy() { }                           // destroy() 前调用，可多次
-    default void destroy() { }                                    // 释放资源
-
-    IoRegistration register(IoHandle handle) throws Exception;     // 注册句柄
-
-    void wakeup();                                                // 唤醒阻塞中的 IO（无布尔参数）
-
-    boolean isCompatible(Class<? extends IoHandle> handleType);    // 该句柄类型是否可注册
-}
-```
-
-注意 `run(IoHandlerContext)` 的签名变化：4.1 的 `run()` 自己判断 `hasTasks()` 和下次定时任务到期时间，4.2 把这两个决策收进 `IoHandlerContext`（`canBlock()` / `delayNanos()` / `deadlineNanos()`），由外层 `SingleThreadIoEventLoop` 提供，handler 只问不猜。返回值也不再是「是否处理过」，而是**本轮处理 IO 的 `IoHandle` 数量**。注册后通过 `IoRegistration#submit(IoOps)` 提交关注事件，取代 4.1 直接改 `SelectionKey.interestOps` / 调 `epoll_ctl` 的做法。
-
-### NioIoHandler
-
-`NioIoHandler`（`public final class NioIoHandler implements IoHandler`，源码：`transport/src/main/java/io/netty/channel/nio/NioIoHandler.java:57`）是 `IoHandler` 的 NIO 实现，4.2 中承接了 4.1 `NioEventLoop#run` 的全部职责。它与 4.1 经典 `run` 结构一致——同样处理 `wakenUp` 竞态、同样在 Selector 损坏时 `rebuildSelector0()`——区别在于阻塞判断来自 `context.canBlock()`，而 `select()` 只负责等待就绪事件，ready key 的处理交给 `processSelectedKeys()`。注意 4.2 的 `run` 只返回本轮处理的就绪数，不再内联 `ioRatio` 的任务时间片计算（那部分在 `SingleThreadIoEventLoop`）。
-
-call [processSelectedKeys](/docs/CS/Framework/Netty/EventLoop.md?id=processselectedkey)
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/nio/NioIoHandler.java:419
-@Override
-public int run(IoHandlerContext context) {
-    int handled = 0;
-    try {
-        try {
-            switch (selectStrategy.calculateStrategy(selectNowSupplier, !context.canBlock())) {
-                case SelectStrategy.CONTINUE:
-                    if (context.shouldReportActiveIoTime()) {
-                        context.reportActiveIoTime(0); // 本轮无 IO，上报 0
-                    }
-                    return 0;
-
-                case SelectStrategy.BUSY_WAIT:
-                    // fall-through to SELECT since the busy-wait is not supported with NIO
-
-                case SelectStrategy.SELECT:
-                    select(context, wakenUp.getAndSet(false));
-
-                    // 'wakenUp.compareAndSet(false, true)' is always evaluated
-                    // before calling 'selector.wakeup()' to reduce the wake-up
-                    // overhead. (Selector.wakeup() is an expensive operation.)
-                    //
-                    // However, there is a race condition in this approach.
-                    // The race condition is triggered when 'wakenUp' is set to
-                    // true too early.
-                    //
-                    // 'wakenUp' is set to true too early if:
-                    // 1) Selector is waken up between 'wakenUp.set(false)' and
-                    //    'selector.select(...)'. (BAD)
-                    // 2) Selector is waken up between 'selector.select(...)' and
-                    //    'if (wakenUp.get()) { ... }'. (OK)
-                    //
-                    // In the first case, 'wakenUp' is set to true and the
-                    // following 'selector.select(...)' will wake up immediately.
-                    // Until 'wakenUp' is set to false again in the next round,
-                    // 'wakenUp.compareAndSet(false, true)' will fail, and therefore
-                    // any attempt to wake up the Selector will fail, too, causing
-                    // the following 'selector.select(...)' call to block
-                    // unnecessarily.
-                    //
-                    // To fix this problem, we wake up the selector again if wakenUp
-                    // is true immediately after selector.select(...).
-                    // It is inefficient in that it wakes up the selector for both
-                    // the first case (BAD - wake-up required) and the second case
-                    // (OK - no wake-up required).
-
-                    if (wakenUp.get()) {
-                        selector.wakeup();
-                    }
-                    // fall through
-                default:
-            }
-        } catch (IOException e) {
-            // If we receive an IOException here its because the Selector is messed up. Let's rebuild
-            // the selector and retry. https://github.com/netty/netty/issues/8566
-            rebuildSelector0();
-            handleLoopException(e);
-            return 0;
-        }
-
-        cancelledKeys = 0;
-        needsToSelectAgain = false;
-
-        if (context.shouldReportActiveIoTime()) {
-            long activeIoStartTimeNanos = System.nanoTime();
-            handled = processSelectedKeys();
-            long activeIoEndTimeNanos = System.nanoTime();
-            context.reportActiveIoTime(activeIoEndTimeNanos - activeIoStartTimeNanos);
-        } else {
-            handled = processSelectedKeys();
-        }
-    } catch (Error e) {
-        throw e;
-    } catch (Throwable t) {
-        handleLoopException(t);
-    }
-    return handled;
-}
-```
-
-注意 `reportActiveIoTime` 仅在 `shouldReportActiveIoTime()` 返回 `true` 时调用——而该标志由 `SingleThreadIoEventLoop` 实现为 `isSuspensionSupported() || ioRatio != 100`（源码：`SingleThreadIoEventLoop.java:76-79`）。仅在开启 IO 利用率上报（供 `MultithreadEventExecutorGroup` 做基于利用率的自动扩缩容）或 `ioRatio != 100` 时才会打点，避免无谓的 `System.nanoTime()` 开销。
-
-### The 4.2 run loop (SingleThreadIoEventLoop)
-
-4.2 把「线程 + 任务队列 + 生命周期」与「具体 IO」彻底分离：`SingleThreadIoEventLoop.run()` 是通用骨架，每轮先 `ioHandler.run(context)` 跑 IO，再按 `ioRatio` 算出的时间片 `runAllTasks(taskQuantumNs)`；真正的 select/process 在 `NioIoHandler` / `EpollIoHandler` 里。
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/SingleThreadIoEventLoop.java:201
-@Override
-protected void run() {
-    assert inEventLoop();
-    ioHandler.initialize();
-    do {
-        final int ioRatio = this.ioRatio;
-        final long taskQuantumNs;
-
-        activeIoTimeNanos = -1;
-        runIo();                                    // = ioHandler.run(context)
-        if (ioRatio == 100 || activeIoTimeNanos == -1) {
-            taskQuantumNs = maxTaskProcessingQuantumNs;          // 默认 1000ms 兜底
-        } else {
-            // 给任务一个与刚花在 IO 上的时间成比例的时间片，但仍受上限约束，
-            // 避免 IO 突发把任务队列饿死。
-            long quantum = Math.min(maxTaskProcessingQuantumNs,
-                    activeIoTimeNanos * (100 - ioRatio) / ioRatio);
-            taskQuantumNs = quantum == 0 ? maxTaskProcessingQuantumNs : quantum;
-        }
-        if (isShuttingDown()) {
-            ioHandler.prepareToDestroy();
-        }
-        // 跑任务，受 taskQuantumNs 限制，然后回到下一轮 IO。
-        runAllTasks(taskQuantumNs);
-    } while (!confirmShutdown() && !canSuspend());
-}
-```
-
-![4.2 run loop 的分时](img/eventloop-run-loop.svg)
-
-图读法：左列是一轮循环的五步加一个出口条件，右侧三个决策点决定这一轮能不能阻塞、任务能跑多久。
-
-> [!TIP]
-> 任务时间片跟着上一轮 IO 耗时走：IO 越忙，任务分到的时间越少，所以别指望 `runAllTasks` 替你扛住突发业务量。
-
-`context` 是 `SingleThreadIoEventLoop` 内部的匿名 `IoHandlerContext`，三个决策方法直接转给 loop 自身（源码：`SingleThreadIoEventLoop.java:49`）：
-
-| `IoHandlerContext` 方法 | 实现 | 语义 |
+| 动作 | 4.1（EventLoop 亲自做） | 4.2（EventLoop 委托） |
 | :-- | :-- | :-- |
-| `canBlock()` | `!hasTasks() && !hasScheduledTasks()` | 没有待处理任务才允许阻塞等待 IO |
-| `delayNanos(now)` | 转 `SingleThreadIoEventLoop.this.delayNanos(now)` | 距最近定时任务的剩余纳秒 |
-| `deadlineNanos()` | 转 `SingleThreadIoEventLoop.this.deadlineNanos()` | 最近定时任务的绝对截止点（`-1` 表示无） |
+| 注册 | `Channel.register` 直接把 `SelectionKey` 存在 Channel 上 | `IoEventLoop.register(IoHandle)` → `ioHandler.register` 返回 `Future<IoRegistration>` |
+| 关注事件 | 直接改 `SelectionKey.interestOps` | `IoRegistration.submit(IoOps)`，失败的注册返回 `-1` |
+| 注销 | `key.cancel()` + 计数 | `IoRegistration.cancel()`（CAS 保证只成功一次） |
+| 唤醒 | `selector.wakeup()` | `IoEventLoopGroup.wakeup()` → `ioHandler.wakeup()` |
+| 关闭 | `closeAll()` | `ioHandler.prepareToDestroy()` / `destroy()` |
 
-对比 4.1：4.1 的 `NioEventLoop.run()` 把 select 策略、`ioRatio` 切分、任务运行全写在一个方法里；4.2 收敛为「通用骨架 + 可替换 `IoHandler`」，同一套 loop 能接 NIO / epoll / kqueue / io_uring 四种后端。
+`IoEventLoop#isIoType(Class<? extends IoHandler>)` 用 `getClass().equals` 判断，所以「这个 loop 能不能接 epoll 的 handle」是一次精确类型比对，不做继承推断。具体 API 与各后端差异见 [Transport](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction)。
 
-### Group and Migration
+## Migration from 4.1
 
-4.2 GA 中这个类的正式名字是 **`NioIoHandler`**（`public final class NioIoHandler implements IoHandler`），`run` 的签名与上文一致。它取代了 4.1 里 `NioEventLoop#run` 的全部职责：select 策略、空轮询重建、`processSelectedKeys` 都搬到了这里；`NioEventLoop` 本身缩到 233 行只剩委派。
+代码迁移的对照表：
 
-宿主 EventLoopGroup 相应换成 `MultiThreadIoEventLoopGroup`：
+| 4.1 写法 | 4.2 写法 | 备注 |
+| :-- | :-- | :-- |
+| `new NioEventLoopGroup(n)` | `new MultiThreadIoEventLoopGroup(n, NioIoHandler.newFactory())` | `NioEventLoopGroup` 仍可用但已 `@Deprecated`，内部就是前者 |
+| `new EpollEventLoopGroup(n)` | `new MultiThreadIoEventLoopGroup(n, EpollIoHandler.newFactory())` | 需要 `netty-transport-native-epoll` 与对应 classifier |
+| `new KQueueEventLoopGroup(n)` | `new MultiThreadIoEventLoopGroup(n, KQueueIoHandler.newFactory())` | 4.2 有 `KQueueEventLoopGroup` 但没有 `KQueueEventLoop`，旧 group 内部直接建 `SingleThreadIoEventLoop` |
+| `new AioEventLoopGroup()` | —— | 4.1 已移除 AIO transport |
+| `channel.eventLoop().execute(...)` | 不变 | 任务 API 未变 |
+| `key.interestOps(...)` | `IoRegistration.submit(IoOps)` | 业务代码通常碰不到，编解码器/自定义 transport 才会 |
+| 自定义 `EventLoop` 子类 | 自定义 `IoHandler` | 这是 4.2 的主要扩展点 |
 
-```java
-// 4.1 写法（4.2 中已 @Deprecated）
-EventLoopGroup group = new NioEventLoopGroup();
-
-// 4.2 写法
-EventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
-// epoll：EpollIoHandler.newFactory()
-// kqueue：KQueueIoHandler.newFactory()
-// io_uring：IoUringIoHandler.newFactory()
-```
-
-`MultiThreadIoEventLoopGroup extends MultithreadEventLoopGroup implements IoEventLoopGroup`，单线程侧对应 `SingleThreadIoEventLoop extends SingleThreadEventLoop implements IoEventLoop`。注意 **不存在 `MultiThreadIoEventLoop` 这个类**。
-
-各 transport 的旧 Group 类（`NioEventLoopGroup` / `EpollEventLoopGroup` / `KQueueEventLoopGroup`）在 4.2 中保留但全部 `@Deprecated`，Javadoc 一律指向 `MultiThreadIoEventLoopGroup` + 对应 `IoHandler.newFactory()`。io_uring 没有旧 Group 兼容类，只有 `IoHandler` 一条路。详见 [原生传输层](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction)。
-
-## Implementation
-
-### Epoll
-
-> [!NOTE]
->
-> 下面这段是 **4.1 形态**的 `EpollEventLoop`。4.2 中 `EpollEventLoop extends SingleThreadIoEventLoop`，本体不含 `epoll_wait` 逻辑，`run()` 已迁到 `EpollIoHandler#run(IoHandlerContext)`；且 `epollInReadyRunnablePending` 字段在 4.2 中已移除。见 [Transport](/docs/CS/Framework/Netty/Transport.md?id=event-loop)。
-
-
-
-> [!NOTE]
-> 
-> See [epoll_ctl](/docs/CS/OS/Linux/IO/epoll.md?id=epoll_ctl)
-
-```java
-class EpollEventLoop extends SingleThreadEventLoop {
-
-    @Override
-    protected void doRegister() throws Exception {
-        // Just in case the previous EventLoop was shutdown abruptly, or an event is still pending on the old EventLoop
-        // make sure the epollInReadyRunnablePending variable is reset so we will be able to execute the Runnable on the
-        // new EventLoop.
-        epollInReadyRunnablePending = false;
-        ((EpollEventLoop) eventLoop()).add(this);
-    }
-    
-    void add(AbstractEpollChannel ch) throws IOException {
-        assert inEventLoop();
-        int fd = ch.socket.intValue();
-        Native.epollCtlAdd(epollFd.intValue(), fd, ch.flags);
-        AbstractEpollChannel old = channels.put(fd, ch);
-
-        // We either expect to have no Channel in the map with the same FD or that the FD of the old Channel is already
-        // closed.
-        assert old == null || !old.isOpen();
-    }
-}
-```
-
-
-
-> [!NOTE]
->
-> See [epoll_wait](/docs/CS/OS/Linux/IO/epoll.md?id=epoll_wait)
-
-```java
-class EpollEventLoop extends SingleThreadEventLoop {
-
-    @Override
-    protected void run() {
-        long prevDeadlineNanos = NONE;
-        for (; ; ) {
-            try {
-                int strategy = selectStrategy.calculateStrategy(selectNowSupplier, hasTasks());
-                switch (strategy) {
-                    // ...
-                    case SelectStrategy.SELECT:
-                        if (pendingWakeup) {
-                            // We are going to be immediately woken so no need to reset wakenUp
-                            // or check for timerfd adjustment.
-                            strategy = epollWaitTimeboxed();
-                            if (strategy != 0) {
-                                break;
-                            }
-                            // We timed out so assume that we missed the write event due to an
-                            // abnormally failed syscall (the write itself or a prior epoll_wait)
-                            logger.warn("Missed eventfd write (not seen after > 1 second)");
-                            pendingWakeup = false;
-                            if (hasTasks()) {
-                                break;
-                            }
-                            // fall-through
-                        }
-
-                        long curDeadlineNanos = nextScheduledTaskDeadlineNanos();
-                        if (curDeadlineNanos == -1L) {
-                            curDeadlineNanos = NONE; // nothing on the calendar
-                        }
-                        nextWakeupNanos.set(curDeadlineNanos);
-                        try {
-                            if (!hasTasks()) {
-                                if (curDeadlineNanos == prevDeadlineNanos) {
-                                    // No timer activity needed
-                                    strategy = epollWaitNoTimerChange();
-                                } else {
-                                    // Timerfd needs to be re-armed or disarmed
-                                    prevDeadlineNanos = curDeadlineNanos;
-                                    strategy = epollWait(curDeadlineNanos);
-                                }
-                            }
-                        } finally {
-                            // Try get() first to avoid much more expensive CAS in the case we
-                            // were woken via the wakeup() method (submitted task)
-                            if (nextWakeupNanos.get() == AWAKE || nextWakeupNanos.getAndSet(AWAKE) == AWAKE) {
-                                pendingWakeup = true;
-                            }
-                        }
-                        // fallthrough
-                    default:
-                }
-
-                final int ioRatio = this.ioRatio;
-                if (ioRatio == 100) {
-                    try {
-                        if (strategy > 0 && processReady(events, strategy)) {
-                            prevDeadlineNanos = NONE;
-                        }
-                    } finally {
-                        // Ensure we always run tasks.
-                        runAllTasks();
-                    }
-                } else if (strategy > 0) {
-                    final long ioStartTime = System.nanoTime();
-                    try {
-                        if (processReady(events, strategy)) {
-                            prevDeadlineNanos = NONE;
-                        }
-                    } finally {
-                        // Ensure we always run tasks.
-                        final long ioTime = System.nanoTime() - ioStartTime;
-                        runAllTasks(ioTime * (100 - ioRatio) / ioRatio);
-                    }
-                } else {
-                    runAllTasks(0); // This will run the minimum number of tasks
-                }
-                if (allowGrowing && strategy == events.length()) {
-                    //increase the size of the array as we needed the whole space for the events
-                    events.increase();
-                }
-            } catch (Error e) {
-                throw e;
-            } catch (Throwable t) {
-                handleLoopException(t);
-            } finally {
-                // Always handle shutdown even if the loop processing threw an exception.
-                try {
-                    if (isShuttingDown()) {
-                        closeAll();
-                        if (confirmShutdown()) {
-                            break;
-                        }
-                    }
-                } catch (Error e) {
-                    throw e;
-                } catch (Throwable t) {
-                    handleLoopException(t);
-                }
-            }
-        }
-    }
-}
-```
-
-### Kqueue
-
-> [!NOTE]
->
-> 下面这段是 **4.1 形态** 的 `KQueueEventLoop`。4.2 中 **不存在 `KQueueEventLoop` 类**（整个 kqueue 包只有 `KQueueEventLoopGroup`，且已 `@Deprecated`）；真正的 `kevent` 循环迁到了 `KQueueIoHandler#run(IoHandlerContext)`，`KQueueEventLoopGroup` 只剩委派。这与 epoll 不同——epoll 在 4.2 仍保留了 `@Deprecated` 的 `EpollEventLoop` 兼容类，而 kqueue 连这个兼容类都没留。
-
-```java
-final class KQueueEventLoop extends SingleThreadEventLoop {
-
-    @Override
-    protected void doRegister() throws Exception {
-        // Just in case the previous EventLoop was shutdown abruptly, or an event is still pending on the old EventLoop
-        // make sure the readReadyRunnablePending variable is reset so we will be able to execute the Runnable on the
-        // new EventLoop.
-        readReadyRunnablePending = false;
-
-        ((KQueueEventLoop) eventLoop()).add(this);
-
-        // Add the write event first so we get notified of connection refused on the client side!
-        if (writeFilterEnabled) {
-            evSet0(Native.EVFILT_WRITE, Native.EV_ADD_CLEAR_ENABLE);
-        }
-        if (readFilterEnabled) {
-            evSet0(Native.EVFILT_READ, Native.EV_ADD_CLEAR_ENABLE);
-        }
-        evSet0(Native.EVFILT_SOCK, Native.EV_ADD, Native.NOTE_RDHUP);
-    }
-}
-```
+`NioEventLoop` 与 `SingleThreadEventLoop` 这一层壳仍在（为了兼容 `Channel` 那套 API），但 IO 循环已经搬空，只剩委托。读源码时不要从 `NioEventLoop` 找 `select`，那里已经没有。
 
 ## Tuning
 
-结合实际工作中的经验给出一些 EventLoop 的最佳实践方案。
+| 想解决的问题 | 调什么 | 注意 |
+| :-- | :-- | :-- |
+| 吞吐上不去、CPU 没吃满 | `-Dio.netty.eventLoopThreads` | 默认 `核数 × 2`；static 常量，所有 group 共用 |
+| 任务延迟高、被 IO 拖着 | `-Dio.netty.eventLoop.ioRatio=50` 配合 quantum | 比例过低会让 IO 也变慢，先测量再调 |
+| 单轮任务跑太久，心跳/accept 变慢 | `-Dio.netty.eventLoop.maxTaskProcessingQuantumMs=200` | 低于 100 会被抬到 100 |
+| 任务积压把内存吃爆 | `-Dio.netty.eventexecutor.maxPendingTasks` | 默认无上限；设了要有拒绝处理 |
+| selector 空转打满 CPU | `-Dio.netty.selectorAutoRebuildThreshold` | 默认 512；小于 3 等于关闭自动重建 |
+| 怀疑 key set 优化引发怪问题 | `-Dio.netty.noKeySetOptimization=true` | 只是排查手段，别长期开 |
+| 大量空闲连接占线程 | 挂起 + `AutoScalingEventExecutorChooserFactory` | 只在注册数归零时生效 |
 
-1. 网络连接建立过程中三次握手、安全认证的过程会消耗不少时间。这里建议采用 Boss 和 Worker 两个 EventLoopGroup，有助于分担 Reactor 线程的压力。
-2. 由于 Reactor 线程模式适合处理耗时短的任务场景，对于耗时较长的 ChannelHandler 可以考虑维护一个业务线程池，将编解码后的数据封装成 Task 进行异步处理，避免 ChannelHandler 阻塞而造成 EventLoop 不可用。
-3. 如果业务逻辑执行时间较短，建议直接在 ChannelHandler 中执行。例如编解码操作，这样可以避免过度设计而造成架构的复杂性。
-4. 不宜设计过多的 ChannelHandler。对于系统性能和可维护性都会存在问题，在设计业务架构的时候，需要明确业务分层和 Netty 分层之间的界限。不要一味地将业务逻辑都添加到 ChannelHandler 中
+几条经验口径：
 
-### Thread Affinity
+- **任何阻塞都是全局故障**。`Thread.sleep`、同步 DB 调用、阻塞队列 `take`、`future.get()` 出现在 handler 里，等于把这条 loop 上所有连接一起挂起。
+- 业务逻辑别用 `group.next().execute()` 当线程池，它是**事件循环**，不是业务池；用独立的 `ExecutorService` 或 `DefaultEventExecutorGroup`。
+- 关闭顺序是「先停流量（关 accept）→ 再关连接 → 最后 `shutdownGracefully` 并等 `terminationFuture`」，反过来就会触发静默期被反复重置。
 
-Create an [AffinityThreadFactory](https://github.com/OpenHFT/Java-Thread-Affinity) with a particular strategy and pass it to the EventLoopGroup which would contain latency-sensitive threads.
+## Common Pitfalls
 
+1. **在 loop 线程里 `awaitTermination()`**：抛 `IllegalStateException`（"cannot await termination of the current thread"），因为等自己退出必然死锁。
+2. **以为 `ioRatio` 还是 50**：4.2 默认 100，按老经验调参会把 IO 压慢。
+3. **以为提交任务不会唤醒 selector**：`addTaskWakesUp=false`，唤醒是显式做的；自定义 `EventExecutor` 时若漏掉 `wakeup`，任务会等到下一次 select 超时才跑。
+4. **依赖 `closeAll()`**：4.2 已删除，关闭时连接由 `IoHandler.prepareToDestroy()` 统一收掉。
+5. **把 `execute` 的拒绝异常吞掉**：`RejectedExecutionException` 在**提交线程**上抛，关闭期最容易撞上。
+6. **任务队列无限增长**：`maxPendingTasks` 默认 `Integer.MAX_VALUE`，「没报错」不等于「没积压」。
+7. **在 handler 里改 `SelectionKey`**：4.2 里 key 归 `DefaultNioRegistration` 私有，改 interestOps 要用 `IoRegistration.submit`。
+8. **把 selector 提前返回当成正常空转**：连续空转是 JDK bug 的信号，靠重建阈值兜底；阈值能调的最小有效值是 3，设成 1 或 2 会被直接夹到 0（等于关掉自动重建）。
+9. **boss 与 worker 都用无参构造**：`DEFAULT_EVENT_LOOP_THREADS` 是 static 常量，两个 group 都会按 `核数 × 2` 建线程，boss 必须显式传 `1`。
 
 ## Links
 
-- [Netty](/docs/CS/Framework/Netty/Netty.md)
-- [Bootstrap](/docs/CS/Framework/Netty/Bootstrap.md)
-- [Channel](/docs/CS/Framework/Netty/Channel.md)
-- [MpscLinkedQueue](/docs/CS/Framework/Netty/MpscLinkedQueue.md)
-- [Linux IO 多路复用](/docs/CS/OS/Linux/IO/multiplexing.md)
-- [Linux IO 模型](/docs/CS/OS/Linux/IO/IO.md)
+- [Java NIO · Selector](/docs/CS/Java/JDK/IO/NIO.md?id=selectors)
+- [Framework 总索引](/docs/CS/Framework/README.md)
+
+## References
+
+- Netty 4.2 `IoHandler` 与 `SingleThreadIoEventLoop` 源码：本地基线 `E:\Projects\netty-4.2.22.Final`（`transport`、`common` 模块）
+- JDK bug 2147719，Selector 在 interestOps 为 0 时不阻塞：[view_bug.do?bug_id=2147719](https://bugs.java.com/bugdatabase/view_bug.do?bug_id=2147719)
+- netty#18483，`prepareToDestroy` 重复调用问题：[netty/netty#18483](https://github.com/netty/netty/issues/18483)
+- netty#6596，线程终止前清理 `FastThreadLocal`：[netty/netty#6596](https://github.com/netty/netty/issues/6596)
+- netty#2426，`Thread.interrupt()` 导致 select 提前返回：[netty/netty#2426](https://github.com/netty/netty/issues/2426)

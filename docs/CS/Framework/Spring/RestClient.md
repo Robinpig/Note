@@ -1,245 +1,297 @@
 ## Introduction
 
-Spring Framework 为调用 REST 端点提供四种客户端，定位互补：
+`RestClient` 是 Spring Framework 6.1 引入的**同步** HTTP 客户端，位于 `spring-web` 的 `org.springframework.web.client` 包。它的 API 形态与 `WebClient` 同源——同样是 `uri` / `header` / `retrieve` / `exchange` 的 fluent 链式风格，但底层是阻塞式调用，返回值直接是响应体或 `ResponseEntity`，不需要 `Mono` / `Flux`。
 
-| 客户端 | 编程模型 | 阻塞模型 | 当前定位 |
-|---|---|---|---|
-| `RestClient` | fluent API（`get().uri(...).retrieve()`），支持函数式请求定制 | 同步阻塞 | **7.x 新代码首选**（6.1 引入） |
-| `RestTemplate` | template method（`getForObject` / `postForEntity` / `exchange`） | 同步阻塞 | 维护模式；**7.1 弃用、8.0 移除** |
-| `WebClient` | 函数式、流式 API（`WebClient.create().get().retrieve()`） | 非阻塞，基于 Reactor，支持背压 | 响应式 / 高并发场景 |
-| HTTP Interface | 声明式 Java 接口 + 注解，由动态代理实现 | 底层可接 `WebClient`（响应式）或 `RestClient`（同步） | Spring 6 引入，7.0 起支持分组注册 |
-
-四者都构建在同一个 `HttpMessageConverter` 体系之上，请求都由 `ClientHttpRequestFactory` 发出（默认 JDK `HttpURLConnection`，可切换 Apache HttpComponents、OkHttp、Netty）。
-
-> [!WARNING]
-> Framework 7.0 起 Jackson 3 成为默认 JSON 实现，消息转换器随之改名：`MappingJackson2HttpMessageConverter` → `JacksonJsonHttpMessageConverter`，`MappingJackson2XmlHttpMessageConverter` → `JacksonXmlHttpMessageConverter`，基类 `AbstractJackson2HttpMessageConverter` → `AbstractJacksonHttpMessageConverter`。旧类名仍在 `spring-web` 中但已标注 `forRemoval`。
-
-## RestTemplate
-
-`RestTemplate` 在底层 HTTP 客户端之上提供高层 API，一行代码即可完成 REST 调用。
-
-### Method Groups
-
-| 方法组 | 语义 |
-|---|---|
-| `getForObject` / `getForEntity` | GET，分别返回反序列化后的对象 / 完整 `ResponseEntity`（status + headers + body） |
-| `headForHeaders` | HEAD，只取响应头 |
-| `postForLocation` / `postForObject` / `postForEntity` | POST，分别取 Location 头 / body 对象 / 完整 ResponseEntity |
-| `put` / `delete` | PUT 创建或更新 / DELETE 删除 |
-| `patchForObject` | PATCH（JDK HttpURLConnection 不支持 PATCH，需换 Apache HttpComponents 等） |
-| `optionsForAllow` | OPTIONS，返回资源允许的 HTTP 方法（`Allow` 头） |
-| `exchange` | 最通用的固定版本：接受 `RequestEntity`（method + url + headers + body），返回 `ResponseEntity`，可用 `ParameterizedTypeReference` 表达泛型返回类型 |
-| `execute` | 最底层：通过回调完全控制请求准备与响应提取 |
-
-### URI Template and Encoding
-
-URI 模板变量支持可变参数或 `Map<String,String>`，且默认自动编码：
+Spring 7.1 起，`RestTemplate` 被正式标记为弃用、计划在 8.0 移除：
 
 ```java
-// /hotels/42/bookings/21
-restTemplate.getForObject(
-        "https://example.com/hotels/{hotel}/bookings/{booking}",
-        String.class, "42", "21");
-
-// 自动编码：hotel list -> hotel%20list
-restTemplate.getForObject("https://example.com/hotel list", String.class);
+@Deprecated(since = "7.1", forRemoval = true)
+@SuppressWarnings("removal")
+public class RestTemplate extends InterceptingHttpAccessor implements RestOperations {
 ```
 
-编码策略可通过 `uriTemplateHandler` 自定义；传已构造好的 `java.net.URI` 则不再二次编码。
+因此新代码应统一使用 `RestClient`；存量 `RestTemplate` 可以逐步迁移，`RestClient` 也提供了从 `RestTemplate` 复用配置的构造入口。
 
-### Initialization and Switching the Underlying HTTP Library
+> 源码基线：`spring-web` **7.1.1** 官方源码。正文片段均取自该版本，不引用源码行号；为便于阅读，代码块省略了 Javadoc 注释，方法体保持原样。
 
-```java
-// 默认走 java.net.HttpURLConnection
-RestTemplate template = new RestTemplate();
+<div style="text-align: center;">
 
-// 切换到 Apache HttpComponents（支持连接池、PATCH、更完善的错误状态处理）
-RestTemplate template = new RestTemplate(new HttpComponentsClientHttpRequestFactory());
-```
+![RestClient 架构与同步请求管线](img/restclient-architecture.svg)
 
-> 注意：JDK 的 HTTP 实现在遇到 401 等错误状态码时可能直接抛异常；若要正常拿到错误响应做处理，切换到其他 HTTP 客户端库。
+</div>
 
-### Message Conversion
+<p style="text-align: center;">图 1. RestClient 架构与同步请求管线：从 Builder 配置、请求工厂与消息转换器，到 fluent API 的 retrieve / exchange，再到 RestClientResponseException 与 HTTP Interface 代理两条上层用法。</p>
 
-出入参对象由 `HttpMessageConverter` 与原始报文互转，按类路径检查默认注册全部内置转换器：
+## Modes
 
-| Converter | 处理的媒体类型 / 说明 |
-|---|---|
-| `StringHttpMessageConverter` | `text/*`，读写 String |
-| `FormHttpMessageConverter` | `application/x-www-form-urlencoded`，以及 multipart 写入 |
-| `ByteArrayHttpMessageConverter` | 字节数组，默认 `application/octet-stream` |
-| `JacksonJsonHttpMessageConverter` | `application/json`，基于 Jackson 3 的 `JsonMapper`（7.0 起；旧名 `MappingJackson2HttpMessageConverter`） |
-| `JacksonXmlHttpMessageConverter` | `application/xml`，基于 Jackson XML（旧名 `MappingJackson2XmlHttpMessageConverter`） |
-| `KotlinSerializationJsonHttpMessageConverter` | `application/json`，基于 kotlinx.serialization |
-| `MarshallingHttpMessageConverter` | 基于 Spring OXM `Marshaller`/`Unmarshaller` 的 XML |
-| `BufferedImageHttpMessageConverter` | `java.awt.image.BufferedImage` |
+`RestClient` 同时具备 `RestTemplate` 的阻塞语义与 `WebClient` 的链式 API；底层 HTTP 引擎、消息转换器、拦截器、可观测性都沿用 `spring-web` 现有抽象。
 
-POST 时通常无需手动设置 `Content-Type`，转换器会根据源对象类型选择；GET 时 `Accept` 头同理。需要精确控制时用 `exchange` + `RequestEntity`。
-
-### Multipart
-
-请求体传 `MultiValueMap<String, Object>`，value 可以是普通字段（String）、文件（`Resource`）、JSON 实体（Object）或带头的 `HttpEntity`：
-
-```java
-MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
-parts.add("fieldPart", "fieldValue");
-parts.add("filePart", new FileSystemResource("...logo.png"));
-parts.add("jsonPart", new Person("Jason"));
-template.postForObject("https://example.com/upload", parts, Void.class);
-```
-
-只要 map 中存在非 String 的 value，`FormHttpMessageConverter` 就把 Content-Type 设为 `multipart/form-data`；全是 String 则默认 `application/x-www-form-urlencoded`。
-
-### Jackson JSON Views
-
-可用 `MappingJacksonValue` 指定只序列化对象属性的一个子集：
-
-```java
-MappingJacksonValue value = new MappingJacksonValue(new User("eric", "secret"));
-value.setSerializationView(User.WithoutPasswordView.class);
-RequestEntity<?> request = RequestEntity.post(URI.create("https://example.com/user")).body(value);
-template.exchange(request, String.class);
-```
+| 组件 | 定位 | 方式 | 响应模型 |
+| :--- | :--- | :--- | :--- |
+| `RestClient` | 同步 HTTP 客户端，7.x 的默认推荐 | Fluent API | 直接返回响应体 / `ResponseEntity` / `ResponseSpec` |
+| `RestTemplate` | 传统同步客户端，7.1 起弃用、8.0 移除 | 方法模板（`getForObject` 等） | 直接返回响应体 / `ResponseEntity` |
+| `WebClient` | 响应式 HTTP 客户端，位于 `spring-webflux` | Fluent API | `Mono` / `Flux` |
 
 ## RestClient
 
-`RestClient` 是 Spring 6.1 引入的同步客户端，把 `RestTemplate` 的模板方法与 `WebClient` 的 fluent API 结合——既保留同步阻塞的直观性，又提供链式、可组合的调用写法。7.x 中它是同步调用的标准选择：
+### Create RestClient
+
+最简用法是静态工厂 `RestClient.create()`；生产环境通常通过 `RestClient.Builder` 注入并集中配置：
 
 ```java
 RestClient client = RestClient.builder()
         .baseUrl("https://api.example.com")
-        .defaultHeader("Accept", "application/json")
+        .defaultHeader("X-App", "order-service")
+        .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+        .requestInterceptor((request, body, execution) -> {
+            request.getHeaders().add("X-Trace-Id", traceId());
+            return execution.execute(request, body);
+        })
         .build();
-
-Person person = client.get()
-        .uri("/people/{id}", 42)
-        .retrieve()
-        .body(Person.class);
 ```
 
-- `retrieve()` 按状态码自动处理错误（默认 4xx / 5xx 抛 `RestClientResponseException`），`exchange()` 则把请求与响应完全交给回调。
-- 底层复用与 `RestTemplate` 相同的 `ClientHttpRequestFactory` 与消息转换器，可由 `RestClient.create(restTemplate)` 从既有 `RestTemplate` 平滑迁移。
+`RestClient.Builder` 常用配置项：
 
-> [!NOTE]
-> 7.0 起 `RestClientResponseException.getRawStatusCode()` 已移除，改用 `getStatusCode()` 直接与 `HttpStatusCode` 比较。
+- `baseUrl`：统一前缀，结合 `uri` 中的相对路径使用；
+- `defaultHeader` / `defaultCookie` / `defaultRequest` / `defaultUriVariables`：每次请求默认携带的内容；
+- `requestFactory(ClientHttpRequestFactory)`：指定底层 HTTP 引擎；
+- `messageConverters(Consumer<ClientHttpMessageConvertersBuilder>)`：定制请求体 / 响应体的编解码器；
+- `defaultStatusHandler` / `defaultStatusHandler(Predicate, ErrorHandler)`：把特定状态码转成业务异常；
+- `requestInterceptor`：请求前后织入逻辑；
+- `observationRegistry` / `observationConvention`：接入可观测性。
 
-## WebClient
+#### Default Request Factory
 
-`WebClient` 是 5.0 引入的非阻塞响应式客户端，是 `RestTemplate` 的继任者：
-
-- 非阻塞 I/O，遵循 Reactive Streams 背压；
-- 高并发下占用硬件资源少；
-- Java 8 lambda 的函数式流式 API；
-- 同步（`block()`）、异步、流式收发都支持。
+不显式指定 `requestFactory` 时，7.1.1 的 `DefaultRestClientBuilder` 按 classpath 依赖优先级选择：
 
 ```java
-WebClient client = WebClient.builder().baseUrl("https://api.example.com").build();
-
-Mono<Person> person = client.get()
-        .uri("/people/{id}", 42)
-        .retrieve()
-        .bodyToMono(Person.class);
+	private ClientHttpRequestFactory initRequestFactory() {
+		if (this.requestFactory != null) {
+			return this.requestFactory;
+		}
+		else if (HTTP_COMPONENTS_CLIENT_PRESENT) {
+			return new HttpComponentsClientHttpRequestFactory();
+		}
+		else if (JETTY_CLIENT_PRESENT) {
+			return new JettyClientHttpRequestFactory();
+		}
+		else if (REACTOR_NETTY_CLIENT_PRESENT) {
+			return new ReactorClientHttpRequestFactory();
+		}
+		else if (JDK_CLIENT_PRESENT) {
+			// java.net.http module might not be loaded, so we can't default to the JDK HttpClient
+			return new JdkClientHttpRequestFactory();
+		}
+		else {
+			return new SimpleClientHttpRequestFactory();
+		}
+	}
 ```
 
-详见 [webflux](/docs/CS/Framework/Spring/webflux.md) 中对响应式客户端的说明。
+注意这与 `RestTemplate` 的默认值不同：`RestTemplate` 默认使用 `SimpleClientHttpRequestFactory`（基于 `HttpURLConnection`）；`RestClient` 会优先选用 classpath 上存在的 Apache HttpClient、Jetty Client、Reactor Netty，最后才退回 JDK `HttpClient` 或 `HttpURLConnection`。依赖变化可能悄悄改变连接池与超时语义，生产环境建议显式指定 `requestFactory`。
 
-## HTTP Interface
+### Retrieve
 
-Spring 6 允许把 HTTP 服务定义成带注解方法的 Java 接口，再由框架生成执行 HTTP exchange 的动态代理——把"拼装请求 + 发起调用 + 解析响应"的样板代码全部隐藏。
-
-第一步，声明接口：
+`retrieve()` 是大多数场景的入口：自动把响应体反序列化为目标类型，并把 4xx / 5xx 转成 `RestClientResponseException`。
 
 ```java
-interface RepositoryService {
+// 1. 简单对象
+Order order = client.get()
+        .uri("/orders/{id}", 42)
+        .retrieve()
+        .body(Order.class);
 
-    @GetExchange("/repos/{owner}/{repo}")
-    Repository getRepository(@PathVariable String owner, @PathVariable String repo);
+// 2. 需要状态码 / 响应头时
+ResponseEntity<Order> entity = client.get()
+        .uri("/orders/{id}", 42)
+        .retrieve()
+        .toEntity(Order.class);
 
-    @PatchExchange(contentType = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-    void updateRepository(@PathVariable String owner, @PathVariable String repo,
-                          @RequestParam String name, @RequestParam String description);
+// 3. 必须非空：响应体为 null 时抛 IllegalStateException
+Order required = client.get()
+        .uri("/orders/{id}", 42)
+        .retrieve()
+        .requiredBody(Order.class);
+
+// 4. 泛型响应
+List<Order> orders = client.get()
+        .uri("/orders")
+        .retrieve()
+        .body(new ParameterizedTypeReference<List<Order>>() {});
+
+// 5. 无响应体（DELETE / HEAD）
+ResponseEntity<Void> deleted = client.delete()
+        .uri("/orders/{id}", 42)
+        .retrieve()
+        .toBodilessEntity();
+
+// 6. 自定义状态处理
+Order fallback = client.get()
+        .uri("/orders/{id}", 42)
+        .retrieve()
+        .onStatus(HttpStatusCode::is4xxClientError, (req, res) -> {
+            throw new OrderNotFoundException(req.getURI());
+        })
+        .body(Order.class);
+```
+
+`ResponseSpec` 提供的方法可归纳为：
+
+| 方法 | 说明 |
+| :--- | :--- |
+| `body(Class<T>)` / `body(ParameterizedTypeReference<T>)` | 反序列化响应体，可为 null |
+| `requiredBody(...)` | 响应体为 null 时抛 `IllegalStateException` |
+| `toEntity(...)` | 返回 `ResponseEntity<T>`，携带状态码、响应头 |
+| `toBodilessEntity()` | 忽略响应体，返回 `ResponseEntity<Void>` |
+| `onStatus(Predicate, ErrorHandler)` | 对匹配的状态码调用自定义处理器 |
+| `hint(String, Object)` | 向底层请求工厂传递提示（如响应体缓冲策略） |
+
+请求体通过 `body(...)` 发送，自动经 `HttpMessageConverter` 序列化：
+
+```java
+Order created = client.post()
+        .uri("/orders")
+        .contentType(MediaType.APPLICATION_JSON)
+        .accept(MediaType.APPLICATION_JSON)
+        .body(new CreateOrderRequest("SKU-1", 2))
+        .retrieve()
+        .body(Order.class);
+```
+
+路径变量与查询参数都走 URI 模板展开，默认会做必要的编码；`baseUrl` 与相对 `uri` 拼接，不要在 `uri` 中重复 `baseUrl` 主机。
+
+### Exchange
+
+`exchange` 适用于需要完全控制请求构造与响应读取的场景，例如流式上传 / 下载、自定义错误映射、同时读写状态与响应体：
+
+```java
+String result = client.get()
+        .uri("/orders/{id}/export", 42)
+        .exchange((request, response) -> {
+            if (response.getStatusCode().isError()) {
+                throw new IllegalStateException("export failed: " + response.getStatusCode());
+            }
+            return new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8);
+        });
+```
+
+`exchange` 的回调参数是 `RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse`，可以拿到状态码、响应头与原始 `InputStream`；回调内抛出的异常会原样传播，不会经过 `ResponseSpec` 的错误处理器。需要“先看状态码再决定反序列化成哪个类型”时，`exchange` 比 `retrieve` 更直接。
+
+### Error Handling
+
+`retrieve()` 默认对 4xx / 5xx 抛出 `RestClientResponseException` 的子类：
+
+- `HttpClientErrorException`：4xx；
+- `HttpServerErrorException`：5xx；
+- `UnknownHttpStatusCodeException`：非标准状态码。
+
+这些异常继承 `RestClientException`（`RestClientException extends NestedRuntimeException`），并携带状态码、响应头、响应体：
+
+```java
+try {
+    Order order = client.get()
+            .uri("/orders/{id}", 42)
+            .retrieve()
+            .body(Order.class);
+}
+catch (RestClientResponseException ex) {
+    HttpStatusCode status = ex.getStatusCode();
+    String body = ex.getResponseBodyAsString();
+    ErrorResponse error = ex.getResponseBodyAs(ErrorResponse.class);
+    // 按 status / error 做业务降级
 }
 ```
 
-类型级别可用 `@HttpExchange(url = "...", accept = "application/vnd.github.v3+json")` 声明公共属性，方法级别用 `@GetExchange` / `@PostExchange` / `@PutExchange` / `@DeleteExchange` / `@PatchExchange` 覆盖。
+常用技巧：
 
-第二步，生成代理：
+- 用 `onStatus` 把 404 等状态码映射为业务异常，避免上层判断 HTTP 细节；
+- 用 `defaultStatusHandler` 在 Builder 上统一处理通用错误（如 401 刷新令牌后重试需在拦截器层完成）；
+- 7.1 中 `getRawStatusCode()` 已移除，统一用 `HttpStatusCode getStatusCode()`；
+- 需要重试时，在 `RestClient` 外层结合 `spring-retry` 或 Resilience4j 使用，避免在拦截器里递归重发造成无限重试。
+
+### HTTP Interface
+
+Spring 6 起支持用 `@HttpExchange` 声明式 HTTP 接口，`RestClient` 作为同步执行引擎：
 
 ```java
-WebClient client = WebClient.builder().baseUrl("https://api.github.com/").build();
+@HttpExchange("/orders")
+public interface OrderClient {
+
+    @GetExchange("/{id}")
+    Order getOrder(@PathVariable long id);
+
+    @PostExchange
+    Order create(@RequestBody CreateOrderRequest request);
+
+    @GetExchange
+    List<Order> list(@RequestParam(required = false) OrderStatus status);
+}
+```
+
+手动创建代理：
+
+```java
+RestClient restClient = RestClient.builder().baseUrl("https://api.example.com").build();
+
 HttpServiceProxyFactory factory = HttpServiceProxyFactory
-        .builder(WebClientAdapter.forClient(client)).build();
-RepositoryService service = factory.createClient(RepositoryService.class);
-```
-
-### Grouped Registration (7.0)
-
-当 HTTP 接口多到几十上百个时，逐个手工构造 `HttpServiceProxyFactory` 会很啰嗦。7.0 引入 `@ImportHttpServices` 按"组"批量注册：框架自动创建代理并注册为 Bean，同一组共享一个客户端配置。
-
-```java
-@Configuration(proxyBeanMethods = false)
-@ImportHttpServices(group = "weather", types = {FreeWeather.class, CommercialWeather.class})
-static class HttpServicesConfiguration extends AbstractHttpServiceRegistrar {
-
-    @Bean
-    RestClientHttpServiceGroupConfigurer groupConfigurer() {
-        return groups -> groups.filterByName("weather")
-                .configureClient((group, builder) -> builder.defaultHeader("User-Agent", "My-Application"));
-    }
-}
-```
-
-`HttpServiceProxyRegistry` 在此之上提供按类型或组查询代理的统一入口。
-
-### Supported Method Parameters
-
-| 参数 | 作用 |
-|---|---|
-| `URI` / `HttpMethod` | 动态覆盖注解里的 url / method |
-| `@RequestHeader` | 请求头，可为 `Map` / `MultiValueMap` / 单值，非 String 走类型转换 |
-| `@PathVariable` | 展开 URL 占位符 |
-| `@RequestBody` | 请求体对象，或 `Mono`/`Flux` 等响应式类型 |
-| `@RequestParam` | 查询参数；当 content-type 为 form-urlencoded 时编码进请求体 |
-| `@RequestPart` | multipart 片段：String / `Resource` / 实体 / `HttpEntity` |
-| `@CookieValue` | Cookie |
-
-### Supported Return Values
-
-`void` / `Mono<Void>`（不取内容）、`HttpHeaders` / `Mono<HttpHeaders>`（只取头）、具体类型或 `Mono<T>`（解码 body）、`Flux<T>`（流式解码）、以及对应 `ResponseEntity<T>` 包装（带 status + headers）。
-
-### Exception Handling
-
-默认对 4xx / 5xx 抛 `WebClientResponseException`，可在底层 `WebClient` 上注册全局状态处理器：
-
-```java
-WebClient webClient = WebClient.builder()
-        .defaultStatusHandler(HttpStatusCode::isError, resp -> { /* 自定义 */ })
+        .builderFor(RestClientAdapter.create(restClient))
         .build();
+
+OrderClient orderClient = factory.createClient(OrderClient.class);
 ```
 
-## Load Balancing
-
-在 Spring Cloud 中，给 `RestTemplate` bean 或 `WebClient.Builder` bean 加 `@LoadBalanced` 限定符，即可把请求 URL 中的逻辑服务名解析为物理地址（详见 [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)）：
+在 Spring 上下文里也可以用 `@ImportHttpServices` 批量注册：
 
 ```java
-@Bean
-@LoadBalanced
-RestTemplate restTemplate() {
-    return new RestTemplate();
+@Configuration
+@ImportHttpServices(group = "orders", types = OrderClient.class)
+class HttpClientConfiguration {
 }
-
-// http://stores 是虚拟主机名（服务名），由负载均衡器选择实例
-restTemplate.getForObject("http://stores/stores", String.class);
 ```
+
+`@ImportHttpServices` 支持 `value` / `types` 指定接口，`basePackageClasses` / `basePackages` 扫描接口，以及 `group` 区分不同客户端组的 `RestClient.Builder` 配置；它返回的代理由 `HttpServiceProxyRegistry` 创建，底层同样经 `RestClientAdapter` 走 `RestClient`。
+
+### Behind the Scenes
+
+一次 `client.get().uri(...).retrieve().body(...)` 的同步执行链路大致如下：
+
+1. `RestClient` 实现把 fluent 调用累积为 `ClientHttpRequest` 的构造参数（URI、方法、请求头、请求体）；
+2. `ClientHttpRequestFactory` 创建底层请求：默认按依赖优先级选引擎，也可显式指定；
+3. `ClientHttpRequestInterceptor` 链按序执行，再交给具体引擎发送；
+4. 响应回到 `ResponseSpec`：先命中 `statusHandler` / `defaultStatusHandler`，再按状态码决定抛 `RestClientResponseException` 或读取响应体；
+5. `HttpMessageConverter` 按 `Content-Type` 与目标类型选择转换器完成反序列化；
+6. 若配置了 `ObservationRegistry`，整个过程会记录 HTTP 客户端观测数据与指标。
+
+与 `RestTemplate` 的差异点包括：`RestClient` 的 fluent API 不可变复用（同一个 `RestClient` 线程安全），错误处理模型更接近 `WebClient`（`onStatus` 而非 `ResponseErrorHandler` 接口），并且请求 / 响应转换与观测上下文是从 `RestTemplate` 迁移过来的同一套抽象。
+
+### Migration from RestTemplate
+
+- `RestTemplate` 的 `getForObject` / `postForEntity` 改为 `get().uri(...).retrieve().body(...)` / `post().uri(...).body(...).retrieve().toEntity(...)`；
+- `ErrorHandler` 改为 `defaultStatusHandler` 或 `onStatus`；默认错误抛出的异常体系由 `HttpStatusCodeException` 变为 `RestClientResponseException`；
+- 旧 `RestTemplate` 的拦截器、消息转换器、请求工厂、观测配置可以通过 `RestClient.builder(restTemplate)` 一键继承，再逐步替换调用点；
+- 需要阻塞调用的响应式代码、WebFlux 服务内仍用 `WebClient`；Servlet 栈同步调用优先 `RestClient`。
+
+### RestClient vs RestTemplate vs WebClient
+
+| 维度 | `RestClient` | `RestTemplate` | `WebClient` |
+| :--- | :--- | :--- | :--- |
+| 是否阻塞 | 阻塞 | 阻塞 | 非阻塞 |
+| 状态 | 6.1 引入，7.x 主推 | 7.1 弃用、8.0 移除 | 主推的响应式客户端 |
+| API 风格 | Fluent (`retrieve` / `exchange`) | 模板方法 | Fluent (`retrieve` / `exchangeToMono`) |
+| 返值 | 响应体 / `ResponseEntity` | 响应体 / `ResponseEntity` | `Mono` / `Flux` |
+| 默认错误异常 | `RestClientResponseException` | `HttpStatusCodeException` | `WebClientResponseException` |
+| 所属模块 | `spring-web` | `spring-web` | `spring-webflux` |
+| HTTP Interface 支持 | 是 | 否 | 是 |
 
 ## Links
 
-- [Spring MVC](/docs/CS/Framework/Spring/MVC.md)
-- [webflux](/docs/CS/Framework/Spring/webflux.md)
-- [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
+- [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)
+- [Exception](/docs/CS/Framework/Spring/Exception.md)
 
 ## References
 
-- [Spring Framework Reference - REST Clients](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html)
-- [HTTP Interface](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html#rest-http-interface)
+1. [Spring Framework Reference - RestClient](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html)
+2. [Spring Framework Javadoc - RestClient](https://docs.spring.io/spring-framework/docs/7.1.x/javadoc-api/org/springframework/web/client/RestClient.html)
+3. [Spring Framework Reference - HTTP Interface](https://docs.spring.io/spring-framework/reference/integration/rest-clients.html#rest-http-interface)
+4. [Spring Framework Javadoc - RestTemplate](https://docs.spring.io/spring-framework/docs/7.1.x/javadoc-api/org/springframework/web/client/RestTemplate.html)

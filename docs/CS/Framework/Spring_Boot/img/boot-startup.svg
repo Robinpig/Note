@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="628" viewBox="0 0 760 628" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>SpringApplication.run 的启动主线 · 事件与钩子挂在哪一步</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">SpringApplication.run 的启动主线 · 事件与钩子挂在哪一步</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">上排是构造阶段（只做准备），下面两列是 run(args) 的顺序步骤；右列接左列</text>
+  <rect x="38" y="72" width="684" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="38" y="72" width="684" height="46" rx="9.5"/></clipPath>
+  <rect x="38.8" y="72" width="3.6" height="46" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="51" y="91" font-size="10.6" fill="#1F2A3A" font-weight="600">new SpringApplication(primarySources)</text>
+<text x="51" y="107" font-size="8.7" fill="#566270">推断 WebApplicationType（SERVLET / REACTIVE / NONE）· 从 spring.factories 加载 Initializer / Listener · 推断 main 类</text>
+  <rect x="38" y="140" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="38" y="140" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="38.8" y="140" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="51" y="159" font-size="10.4" fill="#1F2A3A" font-weight="600">1 启动监听器</text>
+<text x="51" y="175" font-size="8.5" fill="#566270">getRunListeners() → listeners.starting()</text>
+  <line x1="203" y1="196" x2="203" y2="206" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="206" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="38" y="206" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="38.8" y="206" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="51" y="225" font-size="10.4" fill="#1F2A3A" font-weight="600">2 prepareEnvironment</text>
+<text x="51" y="241" font-size="8.5" fill="#566270">配置源进场；发布 ApplicationEnvironmentPreparedEvent</text>
+  <line x1="203" y1="262" x2="203" y2="272" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="272" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="38" y="272" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="38.8" y="272" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="51" y="291" font-size="10.4" fill="#1F2A3A" font-weight="600">3 创建上下文</text>
+<text x="51" y="307" font-size="8.5" fill="#566270">按 WebApplicationType 选 Servlet / Reactive 上下文</text>
+  <line x1="203" y1="328" x2="203" y2="338" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="338" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="38" y="338" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="38.8" y="338" width="3.6" height="56" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="51" y="357" font-size="10.4" fill="#1F2A3A" font-weight="600">4 prepareContext</text>
+<text x="51" y="373" font-size="8.5" fill="#566270">Initializer 执行、加载主配置类；ApplicationPreparedEvent</text>
+  <line x1="203" y1="394" x2="203" y2="404" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="38" y="404" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="38" y="404" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="38.8" y="404" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="51" y="423" font-size="10.4" fill="#1F2A3A" font-weight="600">5 refreshContext</text>
+<text x="51" y="439" font-size="8.5" fill="#566270">进入 Framework 的 refresh()；onRefresh 里起 WebServer</text>
+  <rect x="392" y="140" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="392" y="140" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="392.8" y="140" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="405" y="159" font-size="10.4" fill="#1F2A3A" font-weight="600">6 afterRefresh</text>
+<text x="405" y="175" font-size="8.5" fill="#566270">模板钩子，默认空实现</text>
+  <line x1="557" y1="196" x2="557" y2="206" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="392" y="206" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="392" y="206" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="392.8" y="206" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="405" y="225" font-size="10.4" fill="#1F2A3A" font-weight="600">7 started 事件</text>
+<text x="405" y="241" font-size="8.5" fill="#566270">ApplicationStartedEvent（此时 WebServer 已在监听）</text>
+  <line x1="557" y1="262" x2="557" y2="272" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="392" y="272" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="392" y="272" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="392.8" y="272" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="405" y="291" font-size="10.4" fill="#1F2A3A" font-weight="600">8 callRunners</text>
+<text x="405" y="307" font-size="8.5" fill="#566270">ApplicationRunner / CommandLineRunner 依次执行</text>
+  <line x1="557" y1="328" x2="557" y2="338" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="392" y="338" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="392" y="338" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="392.8" y="338" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="405" y="357" font-size="10.4" fill="#1F2A3A" font-weight="600">9 running 事件</text>
+<text x="405" y="373" font-size="8.5" fill="#566270">ApplicationReadyEvent：启动完成</text>
+  <line x1="557" y1="394" x2="557" y2="404" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="392" y="404" width="330" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="392" y="404" width="330" height="56" rx="9.5"/></clipPath>
+  <rect x="392.8" y="404" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="405" y="423" font-size="10.4" fill="#1F2A3A" font-weight="600">10 对外就绪</text>
+<text x="405" y="439" font-size="8.5" fill="#566270">ReadinessState 变为 ACCEPTING_TRAFFIC（Actuator 探针）</text>
+  <rect x="38" y="478" width="684" height="38" rx="9.5" fill="#FDF7F6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="5 4"/>
+  <clipPath id="cp12"><rect x="38" y="478" width="684" height="38" rx="9.5"/></clipPath>
+  <rect x="38.8" y="478" width="3.6" height="38" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="51" y="497" font-size="9.0" fill="#8A3B32" font-weight="500">失败路径：任何一步抛异常 → handleRunFailure → FailureAnalyzer 生成报告 → 发布 ApplicationFailedEvent → 进程退出</text>
+<rect x="32" y="536" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="558" font-size="10.5" fill="#495057">读法：左列 1–5 是 run() 前半段（环境 → 上下文 → refresh），右列 6–10 是刷新后的广播与回调。</text>
+<text x="48" y="575" font-size="10.5" fill="#495057">打假：Runner 在 ApplicationStartedEvent 之后、ApplicationReadyEvent 之前执行；WebServer 在 onRefresh 里就起好了。</text>
+<text x="48" y="592" font-size="10.5" fill="#495057">打假：@EventListener 注册在刷新之后，收不到 1–4 阶段的早期事件；监听早期事件要用 spring.factories。</text>
+</svg>

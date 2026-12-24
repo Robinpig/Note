@@ -127,11 +127,7 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 
 </div>
 
-<p style="text-align: center;">
-图 1. HTTP/2 的两条协商路径：TLS 上的 ALPN，与明文上的 `Upgrade: h2c`。
-</p>
-
-图读法：四段是「怎么进来 → 谁接 → 接成什么 → 限多少」，最后一行解释第三段那两个数字为什么不同。
+<p style="text-align: center;">图 1. HTTP/2 的两条协商路径：TLS 上的 ALPN，与明文上的 Upgrade: h2c。图读法：四段是「怎么进来 → 谁接 → 接成什么 → 限多少」，最后一行解释第三段那两个数字为什么不同。</p>
 
 > [!TIP]
 > Tomcat 11 没有服务端 push API，只剩 `PUSH_PROMISE` 的常量和状态白名单。
@@ -146,7 +142,7 @@ public InternalHttpUpgradeHandler getInternalUpgradeHandler(SocketWrapperBase<?>
 - `StreamProcessor extends AbstractProcessor implements NonPipeliningProcessor`（`http2/StreamProcessor.java`）：每个流一个，`service()` 里 `adapter.service(request, response)`。HTTP/2 就是这样把复用出来的流**塞回 Servlet 引擎**的——对 Valve 层来说，一个流和一个 HTTP/1.1 请求毫无区别（见 [Valve](/docs/CS/Framework/Tomcat/Valve.md)）。
 - `RecycledStream extends AbstractNonZeroStream`（`http2/RecycledStream.java`）：流关闭后**不会立刻消失**，而是换成一个只保留必要信息的替身：`connectionId`、`identifier`、`StreamStateMachine state`、`remainingFlowControlWindow`。原因是已关闭的流仍可能收到 `WINDOW_UPDATE`/`PRIORITY`，必须知道它原来的状态和窗口余量才能判定是忽略还是连接错误；替换逻辑见 `http2/Http2UpgradeHandler.java` 的注释「Only replace the Stream once. No point replacing one RecycledStream instance with another.」。
 
-替身对象靠**定期清理**回收：`newStreamsSinceLastPrune`（`http2/Http2UpgradeHandler.java`）每建 10 个流做一次 prune（ 的 `< 9` 自增 / 归零逻辑）。这解释了长连接上为什么内存不会随流数线性增长，但也解释了为什么 prune 前那一刻 RSS 会台阶式上涨。
+替身对象靠**定期清理**回收：`newStreamsSinceLastPrune`（`http2/Http2UpgradeHandler.java`）每建 10 个流做一次 prune：计数在 `< 9` 时自增、到 10 就归零并触发一轮清理。这解释了长连接上为什么内存不会随流数线性增长，但也解释了为什么 prune 前那一刻 RSS 会台阶式上涨。
 
 还有一层容易忽略的回收：**Request/Response 对象池**。HTTP/1.1 每条连接一个 `Request`，而 HTTP/2 每个流需要一个，于是 `Http2Protocol` 自己维护一个跨连接的栈：
 
@@ -198,6 +194,14 @@ void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent
 
 超出的流进 `queuedRunnable` 等待，而不是被 RST 掉。注意 `streamConcurrency == null` 这条分支——执行层门控是**可选启用**的，未启用时每个流直接 `socketWrapper.execute(...)`。
 
+<div style="text-align: center;">
+
+![HTTP/2 的两道闸](./img/http2-two-gates.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 两道闸的分工：闸 1 用 SETTINGS 广告、只在协议层约束流表占用；闸 2 是本端硬门控，超出的 StreamRunnable 进 queuedRunnable 排队而不是被 RST。</p>
+
 入口在 `processStreamOnContainerThread(Stream stream)`：先 `new StreamProcessor(this, stream, adapter, socketWrapper)`，再走上面的门控。
 
 ## HPACK
@@ -210,7 +214,7 @@ void processStreamOnContainerThread(StreamProcessor streamProcessor, SocketEvent
 
 编码端 `HpackEncoder`（`http2/HpackEncoder.java`）的动态表是两个普通集合：`Deque<TableEntry> evictionQueue = new ArrayDeque<>()` + `Map<String,List<TableEntry>> dynamicTable = new HashMap<>()`（后者还留着「use a custom data structure」的 TODO）。**这两个字段都不是并发容器，整个类里也搜不到 `synchronized`**——线程安全完全靠调用方：一条连接的 HEADERS 编码由该连接的 handler 串行驱动，所以 encoder 实例绝不能跨连接共享，这是它不需要并发容器的根本原因（与 `Http2UpgradeHandler` 用连接级 `AbstractStream` 承载所有帧写出是一致的）。
 
-解码端 `HpackDecoder` 独立跟踪自己的表预算，`resizeIfRequired()` 在解码路径上被调用（`http2/HpackDecoder.java`，方法定义 ）。头部体积限制走的是 `maxHeaderSize`（默认 `Constants.DEFAULT_MAX_HEADER_SIZE` = 8 KiB，`http2/Constants.java`），并且有**两级阈值**：`headerSize + unreadSize > maxHeaderSize` 判超限，`> 2 * maxHeaderSize` 用于提前放弃读取（`http2/HpackDecoder.java`）。相关的还有 `DEFAULT_HEADER_READ_BUFFER_SIZE` = 1024、`DEFAULT_HEADERS_FRAME_SIZE` = 1024、`DEFAULT_HEADERS_ACK_FRAME_SIZE` = 64（`Constants.java`），以及 `DEFAULT_MAX_COOKIE_COUNT` = 200。
+解码端 `HpackDecoder` 独立跟踪自己的表预算，`resizeIfRequired()` 在解码路径上被调用（`http2/HpackDecoder.java`），解码器自己跟踪一份表预算，不与编码端共享。头部体积限制走的是 `maxHeaderSize`（默认 `Constants.DEFAULT_MAX_HEADER_SIZE` = 8 KiB，`http2/Constants.java`），并且有**两级阈值**：`headerSize + unreadSize > maxHeaderSize` 判超限，`> 2 * maxHeaderSize` 用于提前放弃读取（`http2/HpackDecoder.java`）。相关的还有 `DEFAULT_HEADER_READ_BUFFER_SIZE` = 1024、`DEFAULT_HEADERS_FRAME_SIZE` = 1024、`DEFAULT_HEADERS_ACK_FRAME_SIZE` = 64（`Constants.java`），以及 `DEFAULT_MAX_COOKIE_COUNT` = 200。
 
 Huffman 编解码在 `HPackHuffman`（注意大小写是 `HPack`，不是 `Hpack`）：`decode(ByteBuffer, int, StringBuilder, boolean isFieldName)` 与 `encode(ByteBuffer, String, boolean forceLowercase)`（`http2/HPackHuffman.java`）。`forceLowercase` 参数对应 HPACK 强制 header name 小写的要求。
 
@@ -243,7 +247,7 @@ if ((notifyTarget & waitingFor) > NONE) {
 三个必须记住的点：
 
 1. **唤醒条件是「有窗口 && 目标匹配」，不是「有 WINDOW_UPDATE」**。`waitingFor` 被重置为 `NONE` 后，后续连续的小窗口更新不会再触发通知——注释说明这是为了处理 backlog 里多个流 + 小窗口更新时「只有第一次 notify 才真正唤醒」，多余的 notify 会造成意外超时。
-2. **同步与异步走完全不同的唤醒通道**：有 `WriteListener` 时不发 condition signal，而是 `DISPATCH_WRITE` + `DISPATCH_EXECUTE`；第二个 action 是必需的，因为当前线程正在跑的 `UpgradeProcessor` 看不见这个 dispatch（ 的注释）。
+2. **同步与异步走完全不同的唤醒通道**：有 `WriteListener` 时不发 condition signal，而是 `DISPATCH_WRITE` + `DISPATCH_EXECUTE`；第二个 action 是必需的，因为当前线程正在跑的 `UpgradeProcessor` 看不见这个 dispatch，源码注释里专门点明了这一点。
 3. **锁是 Stream 的**，不是 manager 的。`waitFor` / `notify` / `isWaitingFor` 全部持 `stream.windowAllocationLock`、等 `stream.windowAllocationAvailable`。类注释末尾解释了原因：旧实现给流通知和连接通知各一把锁，但「是否要等待」这个判断必须在持流锁时做，所以两种等待统一挂到 Stream 上。`Stream` 侧的对应封装在 `http2/Stream.java`（`waitForStream` / `waitForStreamNonBlocking` / `waitForConnection*` / `notifyConnection`）。
 
 超时用 `System.nanoTime()` 重算剩余时间并循环处理虚假唤醒（`WindowAllocationManager.java`），超时值就是 `streamWriteTimeout`（默认 20000 ms）。

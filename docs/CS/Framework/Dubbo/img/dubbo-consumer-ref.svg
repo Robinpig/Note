@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="786" viewBox="0 0 940 786" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="786" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="786" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="786" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">消费端 · 一次引用，然后是一次调用</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">装配链只跑一次；之后每次调用都从 Cluster 内部开始，Router 与 LoadBalance 是两站</text>
+  <g filter="url(#rough)"><rect x="30" y="112" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="112" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="138.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">ReferenceConfig.get(check)</text>
+  <text x="310.0" y="154.5" font-size="10.5" fill="#7A7264" text-anchor="middle">init → createProxy(referenceParameters)</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="170" x2="310.0" y2="188" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,181 315.0,181 310.0,188" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="190" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="190" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="216.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">aggregateUrlFromRegistry</text>
+  <text x="310.0" y="232.5" font-size="10.5" fill="#7A7264" text-anchor="middle">registry://… → 得到 N 条 provider URL</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="248" x2="310.0" y2="266" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,259 315.0,259 310.0,266" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="268" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="268" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="294.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">RegistryDirectory</text>
+  <text x="310.0" y="310.5" font-size="10.5" fill="#7A7264" text-anchor="middle">订阅 + 推送，维护 Invoker 列表与路由快照</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="326" x2="310.0" y2="344" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,337 315.0,337 310.0,344" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="346" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="346" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="372.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Cluster.join</text>
+  <text x="310.0" y="388.5" font-size="10.5" fill="#7A7264" text-anchor="middle">把 N 个 Invoker 合成 1 个（failover 等）</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="404" x2="310.0" y2="422" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,415 315.0,415 310.0,422" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="424" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="424" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="450.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">StateRouter 链</text>
+  <text x="310.0" y="466.5" font-size="10.5" fill="#7A7264" text-anchor="middle">按规则过滤，产出 BitList</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="482" x2="310.0" y2="500" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,493 315.0,493 310.0,500" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="502" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="502" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="528.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">LoadBalance.select</text>
+  <text x="310.0" y="544.5" font-size="10.5" fill="#7A7264" text-anchor="middle">在剩下的实例里选一个</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="560" x2="310.0" y2="578" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,571 315.0,571 310.0,578" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="580" width="560" height="56" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="580" width="4" height="56" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="310.0" y="606.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">DubboInvoker.doInvoke</text>
+  <text x="310.0" y="622.5" font-size="10.5" fill="#7A7264" text-anchor="middle">ExchangeClient → Netty Channel</text>
+  <g filter="url(#rough)"><rect x="620" y="112" width="290" height="176" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="112" width="5" height="176" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="638" y="136" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">三条引用路径</text>
+  <text x="638" y="157" font-size="11.5" fill="#4A4640" text-anchor="start">1 直连 url：parseUrl，跳过注册中心</text>
+  <text x="638" y="176" font-size="11.5" fill="#4A4640" text-anchor="start">2 注册中心：aggregateUrlFromRegistry</text>
+  <text x="638" y="195" font-size="11.5" fill="#4A4640" text-anchor="start">3 Mesh：meshModeHandleUrl 先改写参数</text>
+  <text x="638" y="214" font-size="11.5" fill="#4A4640" text-anchor="start">分支在 createProxy 里一次判完，不是三套代码</text>
+  <g filter="url(#rough)"><rect x="620" y="312" width="290" height="190" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="312" width="5" height="190" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="638" y="336" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">消费端两条超时线</text>
+  <text x="638" y="357" font-size="11.5" fill="#4A4640" text-anchor="start">客户端：DefaultFuture 到期即失败</text>
+  <text x="638" y="376" font-size="11.5" fill="#4A4640" text-anchor="start">请求带 timeout 与 retries 到提供端</text>
+  <text x="638" y="395" font-size="11.5" fill="#4A4640" text-anchor="start">提供端 TimeoutFilter 只记日志</text>
+  <text x="638" y="414" font-size="11.5" fill="#4A4640" text-anchor="start">重试会叠加超时预算，不是单次 1s</text>
+  <g filter="url(#rough)"><rect x="620" y="526" width="290" height="150" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="526" width="5" height="150" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="638" y="550" font-size="14" fill="#33302B" font-weight="bold" text-anchor="start">check 参数</text>
+  <text x="638" y="571" font-size="11.5" fill="#4A4640" text-anchor="start">check=true：启动即校验提供者</text>
+  <text x="638" y="590" font-size="11.5" fill="#4A4640" text-anchor="start">check=false：懒加载，首次调用才查</text>
+  <text x="638" y="609" font-size="11.5" fill="#4A4640" text-anchor="start">是消费端唯一「启动即失败」开关</text>
+  <g filter="url(#rough)"><rect x="30" y="668" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="668" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="696" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="718" font-size="11.5" fill="#4A4640" text-anchor="start">读法：从 get() 往下是一条装配链，装配完成后只剩「一次调用」——两者不要混在一起讲。</text>
+  <text x="52" y="740" font-size="11.5" fill="#4A4640" text-anchor="start">边界：Cluster 在 Directory 之上、Router 在 Directory 之内，顺序是「先过滤后选一」，反过来不存在。</text>
+  <text x="52" y="762" font-size="11.5" fill="#4A4640" text-anchor="start">打假：消费端没有独立的「负载均衡器对象」，它是每次调用时对 Cluster 内部 Invoker 列表做的选择。</text>
+</svg>

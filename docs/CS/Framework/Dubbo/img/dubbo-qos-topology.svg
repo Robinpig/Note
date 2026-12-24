@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="800" viewBox="0 0 940 800" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="800" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="800" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="800" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">QoS 控制台 · 一个端口，两种协议，一套命令</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">它挂在 Protocol 包装器上，随第一次 export/refer 启动；控制面与业务端口完全分开</text>
+  <g filter="url(#rough)"><rect x="30" y="112" width="880" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="112" width="4" height="62" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="470.0" y="141.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">业务调用（export / refer）</text>
+  <text x="470.0" y="157.5" font-size="10.5" fill="#7A7264" text-anchor="middle">第一次调用触发 startQosServer</text>
+  <g filter="url(#rough)"><line x1="470" y1="176" x2="470" y2="204" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="465,197 475,197 470,204" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="206" width="880" height="62" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="206" width="4" height="62" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="470.0" y="235.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">QosProtocolWrapper（@Activate order = 200）</text>
+  <text x="470.0" y="251.5" font-size="10.5" fill="#7A7264" text-anchor="middle">包装任意 Protocol，只负责起停控制台</text>
+  <g filter="url(#rough)"><line x1="470" y1="270" x2="470" y2="298" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="465,291 475,291 470,298" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="300" width="880" height="70" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="300" width="4" height="70" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="470.0" y="333.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">QoS Server · 独立 Netty server，默认端口 22222</text>
+  <text x="470.0" y="349.5" font-size="10.5" fill="#7A7264" text-anchor="middle">qos.host / qos.port；与业务端口不共享 pipeline</text>
+  <g filter="url(#rough)"><line x1="470" y1="372" x2="470" y2="400" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="465,393 475,393 470,400" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="402" width="880" height="66" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="402" width="4" height="66" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="470.0" y="433.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">QosProcessHandler 读第一个字节</text>
+  <text x="470.0" y="449.5" font-size="10.5" fill="#7A7264" text-anchor="middle">"G" / "P" → 走 HTTP；其它 → 走 Telnet；两个管线二选一</text>
+  <g filter="url(#rough)"><line x1="240" y1="470" x2="240" y2="498" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="235,491 245,491 240,498" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="705" y1="470" x2="705" y2="498" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="700,491 710,491 705,498" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="500" width="420" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="500" width="4" height="76" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="240.0" y="536.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">HTTP 管线</text>
+  <text x="240.0" y="552.5" font-size="10.5" fill="#7A7264" text-anchor="middle">HttpServerCodec + Aggregator(1MB) → /命令名</text>
+  <g filter="url(#rough)"><rect x="500" y="500" width="410" height="76" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="500" y="500" width="4" height="76" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="705.0" y="536.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">Telnet 管线</text>
+  <text x="705.0" y="552.5" font-size="10.5" fill="#7A7264" text-anchor="middle">LineBasedFrame(2048) + 5 分钟空闲断开</text>
+  <g filter="url(#rough)"><line x1="240" y1="578" x2="240" y2="606" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="235,599 245,599 240,606" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><line x1="705" y1="578" x2="705" y2="606" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="700,599 710,599 705,606" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="608" width="880" height="70" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="608" width="4" height="70" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="470.0" y="641.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">DefaultCommandExecutor → BaseCommand SPI</text>
+  <text x="470.0" y="657.5" font-size="10.5" fill="#7A7264" text-anchor="middle">命令名即扩展名；41 个命令，@Cmd 标注所需权限等级</text>
+  <g filter="url(#rough)"><rect x="30" y="696" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="696" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="724" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="746" font-size="11.5" fill="#4A4640" text-anchor="start">默认值：qos.enable=true、qos.port=22222、qos-accept-foreign-ip=false、匿名权限 PUBLIC。</text>
+  <text x="52" y="768" font-size="11.5" fill="#4A4640" text-anchor="start">qos.check=false 时启动失败只警告；=true 时 export 阶段直接抛 RpcException。</text>
+  <text x="52" y="790" font-size="11.5" fill="#4A4640" text-anchor="start">打假：QoS 不是「另开一个 Dubbo 端口」，它是一条完全独立的 server 与命令体系。</text>
+</svg>

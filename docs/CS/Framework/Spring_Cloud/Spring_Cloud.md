@@ -1,479 +1,331 @@
 ## Introduction
 
-[Spring Cloud](https://docs.spring.io/spring-cloud/docs/current/reference/html/) provides tools for developers to quickly build some of the common patterns in [distributed systems](/docs/CS/Distributed/Distributed.md)
-(e.g. configuration management, service discovery, circuit breakers, intelligent routing, micro-proxy, control bus, one-time tokens, global locks, leadership election, distributed sessions, cluster state).
-Coordination of distributed systems leads to boiler plate patterns, and using Spring Cloud developers can quickly stand up services and applications that implement those patterns.
-They will work well in any distributed environment, including the developer’s own laptop, bare metal data centres, and managed platforms such as Cloud Foundry.
+Spring Cloud 不是「给 Spring Boot 加一个 jar」，而是把分布式系统的一组通用原语——**配置、注册发现、负载均衡、熔断限流、网关、声明式调用、消息、契约测试**——各自做成独立的子项目，再用一层 Commons 抽象把「业务写法」和「中间件实现」隔开。它的形状由这个约束推出来：业务代码只依赖接口，换注册中心、换成配置中心、换容错库时改动尽量收敛到依赖与配置。
 
-Spring Cloud focuses on providing good out of box experience for typical use cases and extensibility mechanism to cover others.
+| 设计 | 带来的直接后果 |
+| :-- | :-- |
+| Commons 抽象：`DiscoveryClient` / `ServiceInstance` / `ServiceRegistry` | 注册中心可换（Eureka / Consul / Nacos / ZooKeeper），业务只依赖接口；自动注册与 `/actuator/service-registry` 也挂在这层 |
+| `ReactiveLoadBalancer` + `ServiceInstanceListSupplier` | 「选哪个实例」与「实例列表从哪来、怎么缓存」正交；每个服务名有独立子上下文 |
+| 建在 Boot `Environment` 之上的 Config Data / `PropertySourceLocator` | 配置中心只是往 `Environment` 加节点，与 Boot 的绑定、`@ConfigurationProperties`、刷新机制共用一套规则 |
+| 网关 = 路由断言 + 过滤器链（WebFlux 或 WebMVC 两套 flavor） | 鉴权、限流、改写等入口横切沉到网关；5.x 把两套实现拆成独立 starter 与配置根 |
+| `CircuitBreakerFactory` / 装饰器 | 容错实现可插拔（Resilience4j / Sentinel / Framework 7 内建 retry），业务方法签名不变 |
+| OpenFeign 接口代理 | 接口就是 HTTP 契约，运行期是 JDK 动态代理 + 拦截器责任链，编译期无感 |
 
-* Distributed/versioned configuration
-* Service registration and discovery
-* Routing
-* Service-to-service calls
-* Load balancing
-* Circuit Breakers
-* Distributed messaging
-* Short lived microservices (tasks)
-* Consumer-driven and producer-driven contract testing
+> [!NOTE]
+> **基线（2026-12-23 按 Maven Central 与 BOM 核对）：Spring Cloud 2026.0.1（代号 Paddington），子项目统一 5.1.1，基于 Spring Boot 4.2.1 / Framework 7.1.1。** 上一代 2025.1.6（Oakwood，子项目 5.0.x）基于 Boot 4.0.11，仍在维护但只建议修 bug 用。本页的版本口径以此为准；各专题页写于 5.0.x 一代的源码细节不逐条改写，增量记在 [Version Changes](#version-changes)。
 
-[Cloud Native](/docs/CS/Cloud/Cloud.md) is a style of application development that encourages easy adoption of best practices in the areas of continuous delivery and value-driven development.
-A related discipline is that of building `12-factor` Applications, in which development practices are aligned with delivery and operations goals—for instance, by using declarative programming and management and monitoring.
-Spring Cloud facilitates these styles of development in a number of specific ways.
-The starting point is a set of features to which all components in a distributed system need easy access.
+| Release Train | 代号 | 对应 Boot | 子项目版本 | 状态（2026-12） |
+| :-- | :-- | :-- | :-- | :-- |
+| **2026.0.x**（2026.0.1） | Paddington | **4.2.x**（2026.0.1 → 4.2.1） | **5.1.x**（commons / config / gateway / openfeign / circuitbreaker / stream … 均 5.1.1） | 当前 |
+| 2025.1.x（2025.1.6） | Oakwood | 4.0.x（2025.1.6 → 4.0.11） | 5.0.x（commons 5.0.6、config 5.0.8、gateway 5.0.6、openfeign 5.0.4） | 维护 |
+| 2025.0.x | Northfields | 3.5.x | 4.3.x | OSS 支持已结束 |
+| 2024.0.x | Moorgate | 3.4.x | 4.2.x | OSS 支持已结束 |
 
-Many of those features are covered by Spring Boot, on which Spring Cloud builds.
-Some more features are delivered by Spring Cloud as two libraries: Spring Cloud Context and Spring Cloud Commons.
-Spring Cloud Context provides utilities and special services for the ApplicationContext of a Spring Cloud application (bootstrap context, encryption, refresh scope, and environment endpoints).
-Spring Cloud Commons is a set of abstractions and common classes used in different Spring Cloud implementations (such as Spring Cloud Netflix and Spring Cloud Consul).
+> [!TIP]
+> 配版本记住一句话：**看 release train，不看子项目号猜**。2026.0.1 的 `spring-cloud-dependencies` 把 `openfeign` 锁到 5.1.1，而它内部的 `spring-cloud-openfeign-dependencies` 又把 `feign.version` 锁到 13.17——「openfeign 5.1.1 对应 2025.1 列车」是常见笔误，它对应的是 2026.0（Paddington）。
 
-### Spring Cloud Context
+读之前先校准几处最容易错位的直觉：
 
-[Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md) has an opinionated view of how to build an application with Spring.
-For instance, it has conventional locations for common configuration files and has endpoints for common management and monitoring tasks.
-Spring Cloud builds on top of that and adds a few features that many components in a system would use or occasionally need.
+- **配置列车不能跨代**：2026.0 只配 Boot 4.2.x，2025.1 只配 Boot 4.0.x；把 Cloud 2026.0 装到 Boot 4.1 上，自动配置类与 API 会以各种「找不到方法」的方式炸在启动期。
+- **`bootstrap.yml` 自 2020.0 起默认不再加载**：`spring.config.import=configserver:` / `optional:configserver:` 才是现行入口；要旧行为得显式加 `spring-cloud-starter-bootstrap`。
+- **`spring.cloud.gateway.routes` 在 Gateway 5.x 静默失效**：WebFlux flavor 用 `spring.cloud.gateway.server.webflux.routes`，Servlet flavor 用 `spring.cloud.gateway.server.webmvc.routes`，starter 也换了名字。
+- **LoadBalancer 是客户端负载均衡**：调用方拉实例列表、在本地选一个，不是网关的「转发」。自定义 LB 配置类不要放在 `@ComponentScan` 路径下，否则会变成全局配置，破坏按服务隔离的子上下文。
+- **Eureka 心跳正常 ≠ 实例可用**：续约只证明客户端进程还活着；慢 SQL、线程池打满时心跳照发，实例在注册中心里依然是 UP。
+- **`@RefreshScope` 刷新不是「立刻重建」**：刷新只清 Scope 缓存，Bean 在下一次被访问时才重建；没人调用就不会重建，也不能指望它刷新 `DataSource` 这类难以重建的 Bean。
+- **`@LoadBalanced` 只对模板类生效**：`RestTemplate` / `RestClient.Builder` / `WebClient.Builder` 的拦截器注入；普通 `WebClient` 或手写 HTTP 调用不走 LB。
+- **Netflix 遗留栈的替代关系**：Ribbon → Spring Cloud LoadBalancer；Hystrix → Resilience4j / Sentinel；Zuul 1 → Spring Cloud Gateway；Sleuth → Micrometer Tracing。**Eureka 不是遗留**，它仍是现行 `spring-cloud-netflix-eureka-client` 模块。
+- **Feign 5.x 的熔断没有 `HystrixTargeter`**：5.1.1 里走 `FeignCircuitBreakerTargeter` + `FeignCircuitBreaker.Builder`，经 `CircuitBreakerFactory` 接入 Resilience4j / Sentinel / Framework 7 retry 实现。
 
-#### The Bootstrap Application Context
+## Source Baseline
 
-A Spring Cloud application operates by creating a “bootstrap” context, which is a parent context for the main application.
-This context is responsible for loading configuration properties from the external sources and for decrypting properties in the local external configuration files.
-The two contexts share an Environment, which is the source of external properties for any Spring application.
-By default, bootstrap properties (not bootstrap.properties but properties that are loaded during the bootstrap phase) are added with high precedence, so they cannot be overridden by local configuration.
+- 本机没有 Spring Cloud 5.x 的源码树，**本页不做逐行源码引证**；版本与对应关系取自 Maven Central 的 `spring-cloud-dependencies` 2026.0.1 / 2025.1.6 与 `spring-cloud-openfeign-dependencies` 5.1.1 的 POM，以及 2026-12 的 Spring 官方发布公告。
+- 专题页的源码引证以 5.0.x（2025.1 Oakwood）为基线，本页用「5.1 的变化」统一补充；Feign 四册（[Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)、[Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)、[Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)、[SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)）基于 `spring-cloud-openfeign` 5.1.1 与 Feign 13.17，属于当前基线。
+- 各专题页里出现的 `spring-cloud-starter-gateway`（旧名）、`spring.cloud.gateway.routes`（旧配置根）、`HystrixTargeter`（已删除）属于历史写法，以本页 [Version Changes](#version-changes) 与 [API Gateway](#api-gateway) 的现行写法为准。
 
-The bootstrap context uses a different convention for locating external configuration than the main application context.
-Instead of application.yml (or .properties), you can use bootstrap.yml, keeping the external configuration for bootstrap and main context nicely separate
+## Quick Start
+
+一个由「注册发现 + 声明式调用 + 熔断」组成的最小消费者（Maven 示意）：
+
+```xml
+<properties>
+  <spring-cloud.version>2026.0.1</spring-cloud.version>
+</properties>
+
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-dependencies</artifactId>
+      <version>${spring-cloud.version}</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <dependency>
+    <groupId>org.springframework.cloud</groupId>
+    <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>org.springframework.cloud</groupId>
+    <artifactId>spring-cloud-starter-openfeign</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>org.springframework.cloud</groupId>
+    <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+  </dependency>
+</dependencies>
+```
+
+```java
+@SpringBootApplication
+@EnableFeignClients
+public class OrderApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(OrderApplication.class, args);
+    }
+}
+
+@FeignClient(name = "inventory-service")
+public interface InventoryClient {
+
+    @GetMapping("/stock/{sku}")
+    Stock stock(@PathVariable("sku") String sku);
+}
+```
+
+```yaml
+spring:
+  application:
+    name: order-service
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+```
+
+三件事值得注意：
+
+1. `@FeignClient(name = "inventory-service")` 不带 `url` 时，调用会走「服务名 → 实例列表 → LoadBalancer → 选一个实例」；带 `url` 则绕过注册发现与负载均衡，两种模式不要混着排查。
+2. `spring.cloud.openfeign.circuitbreaker.enabled=true` 打开后，Feign 代理外层包上 `FeignCircuitBreakerTargeter` 的 `InvocationHandler`；没开熔断时调用链里没有这一层。
+3. 消费方的注册由 `spring-cloud-starter-netflix-eureka-client` 自动完成；如果 `eureka.client.register-with-eureka=false`，它只拉列表不注册。
+
+## Architecture
+
+Spring Cloud 的组件可以按「请求路径 / 控制面 / 运行时」三层来看。同一层里并列的卡片不是顺序调用，按列对齐才能看出谁替谁供数据。
 
 <div style="text-align: center;">
 
-![Spring Cloud architecture](./img/Spring_Cloud.svg)
+![Spring Cloud 的组件地图](img/cloud-component-map.svg)
 
 </div>
 
-<p style="text-align: center;">
-Fig.1. Spring Cloud architecture
-</p>
+<p style="text-align: center;">图 1. Spring Cloud 的组件地图：琥珀与蓝是请求路径（边界网关、调用链装饰），绿是控制面（实例列表与配置从哪来），紫是可观测与运行时。</p>
 
-## Version Baseline
-
-Spring Cloud 用**发布列车（release train）**编号，并与 Spring Boot 严格绑定，不能随意混搭：
-
-| 发布列车 | 代号 | 基于 | 各子项目版本 |
+| 能力 | Commons 抽象 | 默认 / 推荐实现 | 其它实现 |
 | :-- | :-- | :-- | :-- |
-| **2025.1** | Oakwood | Spring Boot 4.0 / Framework 7 | 统一 5.0.0 |
-| 2025.0 | Northfields | Spring Boot 3.5 / Framework 6.2 | 4.3.x |
+| 服务发现 | `DiscoveryClient` / `ReactiveDiscoveryClient` / `ServiceRegistry` | Eureka Client | Consul、ZooKeeper、Nacos |
+| 配置中心 | `PropertySourceLocator` / Config Data Loader | Config Server + Config Client | Consul KV、ZooKeeper、Nacos Config |
+| 负载均衡 | `ReactiveLoadBalancer` / `ServiceInstanceListSupplier` | Spring Cloud LoadBalancer（默认轮询） | 曾 Ribbon（已移除） |
+| 熔断限流 | `CircuitBreakerFactory` / `CircuitBreaker` | Resilience4j 2.4.x（或 Framework 7 内建 retry 实现） | Sentinel |
+| API 网关 | Route / Predicate / Filter | Spring Cloud Gateway 5.1（WebFlux / WebMVC 两套 flavor） | Zuul 1（已移除） |
+| 声明式 RPC | OpenFeign | OpenFeign 5.1.1 + Feign 13.17 | RestClient / RestClient.Builder + `@LoadBalanced`、WebClient |
+| 消息 | `Binder` / `StreamBridge` | Spring Cloud Stream 5.1（Kafka / Rabbit Binder） | RocketMQ Binder（Alibaba） |
+| 链路追踪 | Observation / Micrometer Tracing | Micrometer Tracing | Sleuth（Boot 2.x 遗留） |
+| 契约测试 | Spring Cloud Contract | Contract 5.1.1 | — |
 
-当前基线是 **2025.1（Oakwood）**，这一代的主要变化：
+## Startup and Shutdown
 
-- 各子项目版本号统一跳到 **5.0.0**（跳过 4.0.x，与列车对齐）。
-- **Gateway 拆分为两个 flavor**：`spring-cloud-starter-gateway-server-webflux` 与 `-server-webmvc`，配置根路径同步改名，详见 [Gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)。
-- **迁移到 Jackson 3**（Config、Stream、Function 等模块），并移除全部已弃用类与方法。
-- **Netflix 模块移除 `RestTemplate` 支持**；Commons、Gateway 全面加上 JSpecify 空安全注解。
-- **CircuitBreaker 新增基于 Framework 7 内建 retry 的实现**；Resilience4j 升级到 2.3.0。
-- LoadBalancer 增加 API 版本化支持，并新增对 Spring HTTP Interface Client 的自动配置。
+注册与配置两条线都发生在 Boot 启动的后半段，但先后不同：**配置线更早**（`Environment` 准备阶段就导入远程配置），**注册线更晚**（Web 容器已经能接流量之后才宣布自己上线）。
 
-## Service discovery
+<div style="text-align: center;">
 
-In the cloud, applications can’t always know the exact location of other services.
-A service registry, such as `Netflix Eureka`, or a sidecar solution, such as `HashiCorp Consul`, can help.
-Spring Cloud provides `DiscoveryClient` implementations for popular registries such as [Eureka](/docs/CS/Framework/eureka/Eureka.md), [Consul](/docs/CS/Framework/Spring_Cloud/Consul.md), [Zookeeper](/docs/CS/Framework/ZooKeeper/ZooKeeper.md), and even [Kubernetes](/docs/CS/Container/k8s/K8s.md)' built-in system.
-There’s also a [Spring Cloud Load Balancer](https://spring.io/guides/gs/spring-cloud-loadbalancer/) to help you distribute the load carefully among your service instances.
+![启动期的两条并行线](img/cloud-startup.svg)
 
+</div>
 
-⾯向失败的设计告诉我们，服务并不能完全相信注册中⼼的通知的地址，当注册中⼼的推送地
-址为空时候，服务调⽤肯定会出 no provider 错误，那么我们就忽略此次推送的地址变更
+<p style="text-align: center;">图 2. 启动期的两条并行线：左列是注册线（WebServerInitializedEvent → 注册 → 下线），右列是配置线（导入 → 绑定 → 刷新）。</p>
 
-⼼跳续约是注册中⼼感知实例可⽤性的基本途径。但是在特定情况下，⼼跳存续并不能完全等
-同于服务可⽤。
-因为仍然存在⼼跳正常，但服务不可⽤的情况，例如：
- Request 处理的线程池满
- 依赖的 RDS 连接异常或慢 SQL
+- **为什么要等 `WebServerInitializedEvent`**：容器没起来就注册，网关或调用方会把请求打到还没监听的端口；监听该事件是 `AbstractAutoServiceRegistration` 的默认做法。
+- **下线要分两步**：先把实例状态置为 `OUT_OF_SERVICE` 或从注册中心摘除，让调用方先淘汰掉实例；等请求排空、在途调用结束后再停进程（配合 Boot 的优雅停机）。
+- **顺序错了会丢配置**：在 `ApplicationContextInitializer` 或早于 Config Data 的自定义逻辑里读远程配置，会拿到空值；配置中心相关逻辑要等 `prepareEnvironment` 完成。
 
-此时服务并不能完全相信注册中⼼的通知的地址，推送的地址中，可能存在⼀些服务质量低下
-的服务提供者，因此客户端需要⾃⼰根据调⽤的结果来判断服务地址的可⽤性与提供服务质量
-的好坏，来定向忽略某些地址
+## Service Discovery
 
+服务发现由「读侧接口、写侧接口、自动注册接线」三块组成，注册中心的选型只替换实现，不改变业务代码。
 
 ### DiscoveryClient
 
-Spring Cloud Commons provides the `@EnableDiscoveryClient` annotation.
-This looks for implementations of the `DiscoveryClient` and `ReactiveDiscoveryClient` interfaces with `META-INF/spring.factories`.
-Implementations of the discovery client add a configuration class to `spring.factories` under the `org.springframework.cloud.client.discovery.EnableDiscoveryClient` key.
-
-> [!NOTE]
-> 上文描述的是 Boot 2 时代的做法。Boot 3.0 起**自动配置**改由 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 注册（详见 [SPI](/docs/CS/Framework/Spring/SPI.md)），`spring.factories` 仅保留给非自动配置的扩展点。
-By default, implementations of DiscoveryClient auto-register the local Spring Boot server with the remote discovery server.
-This behavior can be disabled by setting `autoRegister=false` in `@EnableDiscoveryClient`.
-
-> @EnableDiscoveryClient is no longer required. You can put a DiscoveryClient implementation on the classpath to cause the Spring Boot application to register with the service discovery server.
-
-Spring Cloud provides an abstraction, DiscoveryClient, that you can use to talk to these service registries generically.
-There are several patterns that a service registry enables that just arent possible with good 'ol DNS.
-
-- Registry
-- HeartBeat
-- UpdateTask
-
-Represents an instance of a service in a discovery system.
-
-```java
-public interface ServiceInstance {
-	default String getInstanceId() {
-		return null;
-	}
-	String getServiceId();
-	String getHost();
-	int getPort();
-	boolean isSecure();
-	URI getUri();
-	Map<String, String> getMetadata();
-	default String getScheme() {
-		return null;
-	}
-}
-```
-
-
-publishEvent(new ServletWebServerInitializedEvent
-
-Spring Cloud 的 AbstractAutoServiceRegistration 的 onApplicationEvent 在 start 方法里调用子类实现的 register 函数
+`DiscoveryClient` 是读侧抽象：`getInstances(serviceId)` 返回 `List<ServiceInstance>`，`getServices()` 列服务名，`description()` 供端点展示；响应式栈对应 `ReactiveDiscoveryClient`。`ServiceInstance` 只有 host、port、secure、instanceId、metadata 这几个字段——**实例列表是调用方本地的一份缓存**，LoadBalancer 的 `ServiceInstanceListSupplier` 再从它上面叠缓存与过滤。
 
 ### ServiceRegistry
 
-Commons now provides a `ServiceRegistry` interface that provides methods such as `register(Registration)` and `deregister(Registration)`, which let you provide custom registered services.
-
-```java
-public interface ServiceRegistry<R extends Registration> {
-	void register(R registration);
-	void deregister(R registration);
-	void close();
-	void setStatus(R registration, String status);
-	<T> T getStatus(R registration);
-}
-
-public interface Registration extends ServiceInstance {
-}
-```
-
-By default, the `ServiceRegistry` implementation auto-registers the running service.
-To disable that behavior, you can set: `@EnableDiscoveryClient(autoRegister=false)` to permanently disable auto-registration.
-
-There are two events that will be fired when a service auto-registers.
-The first event, called InstancePreRegisteredEvent, is fired before the service is registered.
-The second event, called InstanceRegisteredEvent, is fired after the service is registered.
-
-> These events will not be fired if the spring.cloud.service-registry.auto-registration.enabled property is set to false.
-
-Spring Cloud Commons provides a /service-registry actuator endpoint. This endpoint relies on a Registration bean in the Spring Application Context.
-
-> You can configure RestTemplate or WebClient to automatically use a load-balancer client.
-> Individual applications must create it.
-> To use a load-balanced RestTemplate, you need to have a load-balancer implementation in your classpath.
-> Add Spring Cloud LoadBalancer starter to your project in order to use it.
-> Then, BlockingLoadBalancerClient or ReactiveLoadBalancer is used underneathto create a full physical address.
-
-`/service-registry` 端点细节：GET 返回当前 `Registration` 状态；POST 带 `{"status": "..."}` 的 JSON 修改状态，可取值取决于具体实现——Eureka 为 `UP`、`DOWN`、`OUT_OF_SERVICE`、`UNKNOWN`。置为 `OUT_OF_SERVICE` 即优雅下线：实例保留注册但不再接收流量。
-
-Commons 还提供两个与发现相关的通用能力：
-
-- **健康指标**：自动装配 `DiscoveryClientHealthIndicator`，并聚合各实现提供的 `DiscoveryHealthIndicator` 成复合 HealthIndicator。可用 `spring.cloud.discovery.client.health-indicator.enabled=false` 关闭，`...include-description=false` 避免 description 冒泡到聚合状态。
-- **多注册中心排序**：`DiscoveryClient` 继承 `Ordered`（默认 0），自定义实现可重写 `getOrder()`；Spring Cloud 自带实现可用属性排序，如 `spring.cloud.consul.discovery.order`、`eureka.client.order`。
-
-A load-balanced RestTemplate can be configured to retry failed requests.
-By default, this logic is disabled.
-For the non-reactive version (with RestTemplate), you can enable it by adding Spring Retry to your application’s classpath.
-For the reactive version (with WebTestClient), you need to set `spring.cloud.loadbalancer.retry.enabled=true.
+`ServiceRegistry` 是写侧抽象：`register(Registration)`、`deregister(Registration)`；`Registration` 带 status（`UP` / `OUT_OF_SERVICE` / `DOWN`）。Eureka 的 `EurekaServiceRegistry`、Nacos 的 `NacosServiceRegistry`、Consul 的 `ConsulServiceRegistry` 都实现这个接口。当前状态由 `ServiceRegistryEndpoint`（`/actuator/service-registry`）暴露与修改，改状态后多数客户端的 `ServiceInstanceListSupplier` 会按 status 过滤掉不可用实例。
 
 ### AbstractAutoServiceRegistration
 
-实现 ServiceRegistry 并在 register 方法里做注册逻辑
+`AbstractAutoServiceRegistration` 把「Web 容器已启动」翻译成「向注册中心注册」：监听 `WebServerInitializedEvent` → `bind(WebServerInitializedEvent)` → `start()` → 发布 `InstancePreRegisteredEvent` → `ServiceRegistry.register(...)` → 发布 `InstanceRegisteredEvent`。`spring.cloud.service-registry.auto-registration.enabled=false` 可关闭，`autoStartup` 默认 `true`。
 
-- [Nacos](/docs/CS/Framework/nacos/registry.md?id=client-registry)
-- [Eureka](/docs/CS/Framework/eureka/Eureka.md)
+- Eureka 的子类是 `EurekaAutoServiceRegistration`，Nacos 是 `NacosAutoServiceRegistration`，Consul 是 `ConsulAutoServiceRegistration`；它们只覆写「往哪注册、带什么元数据」，主流程在抽象类里。
+- 注册失败的处理：默认只打日志不阻断启动，但实例不会出现在注册中心；生产环境要盯 `InstanceRegisteredEvent` 之后的日志与 `/actuator/health`。
+- 注册中心页：[Eureka](/docs/CS/Framework/eureka/README.md)、[Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)；组件原理解析见 [Nacos](/docs/CS/Framework/nacos/Nacos.md)。
 
-```java
-public abstract class AbstractAutoServiceRegistration<R extends Registration>
-        implements AutoServiceRegistration, ApplicationContextAware,
-        ApplicationListener<WebServerInitializedEvent> {
-  
-    private final ServiceRegistry<R> serviceRegistry;
+## Cloud Configuration
 
-    private boolean autoStartup = true;
+配置中心的核心动作只有一个：**在 `Environment` 准备好之后、容器刷新之前，把远程 `PropertySource` 插入属性链**。Config Client、Consul KV、Nacos Config 都是这一件事的不同实现。
 
-    private AtomicBoolean running = new AtomicBoolean(false);
-  
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onApplicationEvent(WebServerInitializedEvent event) {
-        bind(event);
-    }
-
-    @Deprecated
-    public void bind(WebServerInitializedEvent event) {
-        ApplicationContext context = event.getApplicationContext();
-        if (context instanceof ConfigurableWebServerApplicationContext) {
-            if ("management".equals(((ConfigurableWebServerApplicationContext) context)
-                    .getServerNamespace())) {
-                return;
-            }
-        }
-        this.port.compareAndSet(0, event.getWebServer().getPort());
-        this.start();
-    }
-
-    public void start() {
-        // only initialize if nonSecurePort is greater than 0 and it isn't already running
-        // because of containerPortInitializer below
-        if (!this.running.get()) {
-            this.context.publishEvent(
-                    new InstancePreRegisteredEvent(this, getRegistration()));
-            register();
-            if (shouldRegisterManagement()) {
-                registerManagement();
-            }
-            this.context.publishEvent(
-                    new InstanceRegisteredEvent<>(this, getConfiguration()));
-            this.running.compareAndSet(false, true);
-        }
-
-    }
-}
-```
-
-## API gateway
-
-With so many clients and servers in play, it’s often helpful to include an API gateway in your cloud architecture.
-A gateway can take care of securing and routing messages, hiding services, throttling load, and many other useful things.
-
-An API Gateway helps you to solve these problems and more.
-It is a powerful architectural tool which you can use to manage message routing, filtering and proxying in your microservice architecture.
-Many API Management Gateways can be dated back to SOA and these tend to have been implemented as centralized servers.
-But as microservices became more popular, modern lightweight independent and decentralized micro-gateway applications have appeared – such as Spring Cloud Gateway.
-
-[Spring Cloud Gateway](/docs/CS/Framework/Spring_Cloud/gateway.md) gives you precise control of your API layer, integrating Spring Cloud service discovery and client-side load-balancing solutions to simplify configuration and maintenance.
-
-它是 Netflix [Zuul](/docs/CS/Framework/Spring_Cloud/Zuul.md)（阻塞式、pre/route/post 过滤器链）的现代替代品；Zuul 1 集成已在 Spring Cloud 2020.0 移除。
-
-## Cloud configuration
-
-In the cloud, configuration can’t simply be embedded inside the application.
-The configuration has to be flexible enough to cope with multiple applications, environments, and service instances, as well as deal with dynamic changes without downtime.
-
-
-
-
-
-Centralized external configuration management backed by a git repository.
-The configuration resources map directly to Spring Environment but could be used by non-Spring applications if desired.
-
-[Spring Cloud Config](/docs/CS/Framework/Spring_Cloud/Config.md) provides server and client-side support for externalized configuration in a distributed system.
-With the Config Server you have a central place to manage external properties for applications across all environments.
-The concepts on both client and server map identically to the Spring Environment and PropertySource abstractions,
-so they fit very well with Spring applications, but can be used with any application running in any language.
-As an application moves through the deployment pipeline from dev to test and into production you can manage the configuration between those environments and be certain that applications have everything they need to run when they migrate.
-The default implementation of the server storage backend uses git so it easily supports labelled versions of configuration environments,
-as well as being accessible to a wide range of tooling for managing the content.
-It is easy to add alternative implementations and plug them in with Spring configuration.
-
-配置中心的四个基础诉求：
-- 需要支持动态修改配置
-- 需要动态变更有多实时
-- 变更快了之后如何管控控制变更风险，如灰度、回滚等
-- 敏感配置如何做安全配置
-
-
-Spring Cloud Config Server features:
-
-- HTTP, resource-based API for external configuration (name-value pairs, or equivalent YAML content)
-- Encrypt and decrypt property values (symmetric or asymmetric)
-- Embeddable easily in a Spring Boot application using `@EnableConfigServer`
-
-Config Client features (for Spring applications):
-
-- Bind to the Config Server and initialize Spring `Environment` with remote property sources
-- Encrypt and decrypt property values (symmetric or asymmetric)
-
-As long as Spring Boot Actuator and Spring Config Client are on the classpath any Spring Boot application will try to contact a config server on `[http://localhost:8888](http://localhost:8888)`, the default value of `spring.cloud.config.uri`.
-
-
-
-配置中心的主要作用是发布metadata, 单个数据内容通常应小于100k
-
-配置中心的配置变更频率不宜太快, 应尽量小于分钟/次
-
-配置中心对于查询的 QPS 不会很高 和 Redis 等产品不是同一个定位 通常是使用长链接监听变更通知
-
-配置中心的配置同步到所有服务是需要一定时间的 是最终一致性
-
-配置同步都是使用覆盖写的 需要服务做好幂等性
-
-### Config Refresh
-
-use [Spring RefreshEventListener](/docs/CS/Framework/Spring/IoC.md).
-
-配置变更的传播依赖 `EnvironmentChangeEvent`：监听到该事件后，应用会做两件标准动作——
-
-1. 重新绑定上下文中所有 `@ConfigurationProperties` bean；
-2. 按 `logging.level.*` 中的新值重设日志级别。
-
-Config Client 默认**不轮询**远程配置：横向扩容的实例集群各自轮询既浪费又不一致，推荐由 [Spring Cloud Bus](https://spring.io/projects/spring-cloud-bus)（消息总线）把 `EnvironmentChangeEvent` 一次性广播给所有实例。可用 `/actuator/env` 验证变更是否绑定成功。
-
-`@ConfigurationProperties` 重绑定覆盖不了需要对整个 bean 做原子刷新的场景（如持有连接池的 `DataSource`），这时用 `@RefreshScope`：
-
-- 刷新作用域的 bean 是**惰性代理**，方法调用时才从作用域缓存取真实实例；
-- `/actuator/refresh`（或 JMX）调用 `RefreshScope.refreshAll()` 清空缓存，下一次方法调用即按新配置重建实例——旧连接的持有者可以把手头工作做完；
-- 对"不可变"的 bean 可在 `spring.cloud.refresh.extra-refreshable` 中显式声明类名。
-
-> 注意：`@RefreshScope` 加在 `@Configuration` 类上不会让其中所有 `@Bean` 自动进入刷新作用域，需要逐个标注。
-
-Bootstrap 相关补充：
-
-- 远程属性默认高优先级、不可被本地覆盖；需配置中心侧设置 `spring.cloud.config.allowOverride=true` 才放开，配合 `overrideNone` / `overrideSystemProperties` 控制本地配置和系统属性的位置。
-- 可通过实现 `PropertySourceLocator` 并注册到 `META-INF/spring.factories` 的 `BootstrapConfiguration` 键，插入自定义引导属性源（如从数据库取配置）。
-- **Spring Cloud 2020.0 起 Bootstrap 默认禁用**，改为 `spring.config.import` 机制（如 `spring.config.import=configserver:http://...`）引入配置中心，`bootstrap.yml` 需显式引入 `spring-cloud-starter-bootstrap` 才生效。
-
-与刷新相关的 Actuator 端点：`/actuator/env`（更新 Environment 并重绑定）、`/actuator/refresh`（重载引导上下文 + 刷新 RefreshScope bean）、`/actuator/restart`（重启上下文，默认禁用）、`/actuator/pause` 与 `/actuator/resume`（调用 Lifecycle 的 stop/start）。
-
-## Load Balancer
-
-Spring Cloud provides its own client-side load-balancer abstraction and implementation.
-For the load-balancing mechanism, ReactiveLoadBalancer interface has been added and a Round-Robin-based and Random implementations have been provided for it.
-In order to get instances to select from reactive ServiceInstanceListSupplier is used.
-Currently we support a service-discovery-based implementation of ServiceInstanceListSupplier that retrieves available instances from Service Discovery using a Discovery Client available in the classpath.
-
-Spring Cloud LoadBalancer creates a separate Spring child context for each service id.
-By default, these contexts are initialised lazily, whenever the first request for a service id is being load-balanced.
-You can choose to load those contexts eagerly. 
-In order to do that, specify the service ids for which you want to do eager load using the `spring.cloud-loadbalancer.eager-load.clients` property.
-
-Spring Cloud Loadbalancer is a generic abstraction that can do the work that we used to do with [Netflix's Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md) project.
-
-ClientHttpRequestInterceptor
-
-
-### LoadBalancer Caching
-
-If you do not have Caffeine in the classpath, the DefaultLoadBalancerCache, which comes automatically with spring-cloud-starter-loadbalancer, will be used.
-
-## Circuit Breaker
-
-Distributed systems can be unreliable. Requests might encounter timeouts or fail completely.
-A circuit breaker can help mitigate these issues, and Spring Cloud Circuit Breaker gives you the choice of three popular options: [Resilience4J](/docs/CS/Framework/Spring_Cloud/Resilience4j.md), [Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md), or [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md).
-
-[Spring Retry]()
-
-In Hystrix calls to external systems have to be wrapped in a HystrixCommand.
-
-> [!NOTE]
->
-> Load Balancer retries timeout must less than circuit breaker timeout.
-
-To create a circuit breaker in your code, you can use the CircuitBreakerFactory API.
-When you include a Spring Cloud Circuit Breaker starter on your classpath, a bean that implements this API is automatically created for you.
-
-The CircuitBreakerFactory.create API creates an instance of a class called CircuitBreaker.
-The run method takes a Supplier and a Function. The Supplier is the code that you are going to wrap in a circuit breaker.
-The Function is the fallback that is run if the circuit breaker is tripped.
-The function is passed the Throwable that caused the fallback to be triggered.
-You can optionally exclude the fallback if you do not want to provide one.
-
-> The ReactiveCircuitBreakerFactory.create API will create an instance of a class called ReactiveCircuitBreaker.
-> The run method takes with a Mono or Flux and wraps it in a circuit breaker.
-
-```java
-public interface CircuitBreaker {
-	default <T> T run(Supplier<T> toRun) {
-		return run(toRun, throwable -> {
-			throw new NoFallbackAvailableException("No fallback available.", throwable);
-		});
-	};
-
-	<T> T run(Supplier<T> toRun, Function<Throwable, T> fallback);
-}
-```
-
-You can configure your circuit breakers by creating beans of type Customizer.
-The Customizer interface has a single method (called customize) that takes the Object to customize.
-
-Some CircuitBreaker implementations such as Resilience4JCircuitBreaker call customize method every time CircuitBreaker#run is called.
-It can be inefficient. In that case, you can use CircuitBreaker#once method.
-It is useful where calling customize many times doesn’t make sense, for example, in case of consuming Resilience4j’s events.
-
-## Tracing
-
-Debugging distributed applications can be complex and take a long time.
-For any given failure, you might need to piece together traces of information from several independent services.
-[Spring Cloud Sleuth](/docs/CS/Framework/Spring_Cloud/Sleuth.md) can instrument your applications in a predictable and repeatable way.
-And when used in conjunction with [Zipkin](/docs/CS/Distributed/Tracing/Zipkin.md), you can zero in on any latency problems you might have.
-
-`Spring Cloud Sleuth` provides Spring Boot auto-configuration for distributed tracing.
-
-Sleuth configures everything you need to get started.
-This includes where trace data (spans) are reported to, how many traces to keep (sampling), if remote fields (baggage) are sent, and which libraries are traced.
-
-Specifically, Spring Cloud Sleuth
-
-- Adds trace and span ids to the Slf4J MDC, so you can extract all the logs from a given trace or span in a log aggregator.
-- Instruments common ingress and egress points from Spring applications (servlet filter, rest template, scheduled actions, message channels, feign client).
-- If `spring-cloud-sleuth-zipkin` is available then the app will generate and report Zipkin-compatible traces via HTTP.
-  By default it sends them to a Zipkin collector service on localhost (port 9411).
-  Configure the location of the service using `spring.zipkin.baseUrl`.
-
-## Messaging
-
-[Spring Cloud Stream](/docs/CS/Framework/Spring_Cloud/Stream.md) provides a unified, binder-based programming model for message-driven microservices: business code stays middleware-neutral while a pluggable Binder adapts Kafka, RabbitMQ, or RocketMQ. As of 3.x it favors the functional model (`Supplier` / `Function` / `Consumer`) over the legacy `@StreamListener`.
+- **接入方式**：`spring.config.import=configserver:`（允许缺失写 `optional:configserver:`）；`spring.cloud.config.uri` / `discovery.enabled=true` 定位配置服务器。Boot 2.4 起的 Config Data API 在 `prepareEnvironment` 阶段调用 `ConfigDataLoader`，比旧 bootstrap 上下文更早、更可控。
+- **Config Server 侧**：`@EnableConfigServer` 暴露 `/{application}/{profile}/{label}` 的 Environment 表示（JSON / YAML / properties）；后端可以是 Git、JDBC、Vault、本地文件，`label` 对应分支或版本。Server 与 Client 的细节见 [Config](/docs/CS/Framework/Spring_Cloud/Config.md)。
+- **绑定与刷新**：远程属性进 `Environment` 后，`@ConfigurationProperties` 与 `@Value` 照 Boot 规则绑定；运行期刷新由 `/actuator/refresh` 或配置中心推送触发 `ContextRefresher`——重建 `Environment`、清 `@RefreshScope` 缓存，Bean 在下次访问时重建（惰性代理）。
+- **刷新的边界**：`@RefreshScope` 不能刷新难以重建的 Bean（`DataSource`、`ExecutorService`）；把 `@Configuration` 标成 `@RefreshScope` 期望其内部 `@Bean` 全部刷新并不可靠，动态配置请放进 `@ConfigurationProperties` + `@RefreshScope` 的 Bean。
+- **批量推送**：`ContextRefresher` 只影响当前实例；多实例广播由 Spring Cloud Bus 完成（`RefreshRemoteApplicationEvent`），**2026.0 起 Bus 已并入 Spring Cloud Stream**，不再作为独立集成链路。
+- **三种实现怎么选**：[Config](/docs/CS/Framework/Spring_Cloud/Config.md)（自建 Git + 审核流程）、[Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)（配置与服务目录同一套 Raft）、[Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md)（Nacos Config，namespace / group / 灰度发布能力最完整）。
 
 ## RPC
 
-- [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)
+Spring Cloud 的声明式 RPC 默认是 OpenFeign；它把「一个带注解的 Java 接口」在启动期变成 JDK 动态代理，在运行期让每次方法调用走完一次串联了负载均衡与熔断的 HTTP 往返。
 
-## Testing
+<div style="text-align: center;">
 
-In the cloud, you get extra points for having reliable, trustworthy, stable APIs—but getting there can be a journey.
-Contract-based testing is one technique that high-performing teams often use to stay on track.
-It helps by formalizing the content of APIs and building tests around them to ensure code remains in check.
+![一次 OpenFeign 调用的责任链](img/cloud-call-path.svg)
 
-Spring Cloud Contract provides contract-based testing support for REST and messaging-based APIs with contracts written in Groovy, Java, or Kotlin.
+</div>
 
-## Main Projects
+<p style="text-align: center;">图 3. 一次 OpenFeign 调用的责任链：左列是调用方进程内的顺序步骤，右列是每一步依赖的外部输入与常见坑。</p>
 
-**Spring Cloud Netflix**
+- **启动期**：`FeignClientsRegistrar` 扫描 `@EnableFeignClients` 指定的包，为每个 `@FeignClient` 注册 `FeignClientFactoryBean`；`FeignClientFactory`（基于 Commons 的 `NamedContextFactory`）按客户端名创建子上下文，`ReflectiveFeign` 生成代理对象并组装 `MethodInterceptor` 链。
+- **运行期**：代理 → `MethodInterceptor` 链（可改写或短路）→ `SynchronousMethodHandler` 生成 `RequestTemplate` → `FeignBlockingLoadBalancerClient` 把服务名换成选中实例的 `host:port` → 熔断包装（`FeignCircuitBreakerTargeter`，开启时）→ `Client.execute` → `ResponseHandler` 解码 / `ErrorDecoder` 处理非 2xx。
+- **契约与代理**：`Contract` 把 MVC 注解解析成 `MethodMetadata`，`ReflectiveFeign` 负责代理生成与桥接方法处理，`Invocation` 承载重试与拦截链，Spring Cloud 集成层负责扫描、子上下文、LB 与熔断。
+- **版本基线**：5.1.1 里 `HystrixTargeter` 已不存在，熔断 Targeter 是 `FeignCircuitBreakerTargeter`；`Contract.Default` 已是空壳，默认走 `DefaultContract`。
+- **替代方案**：非声明式场景用 `RestClient` / `RestClient.Builder`（Framework 7.1 已弃用 `RestTemplate`）；两者共享拦截器与消息转换器，LB 机制相同。Feign 子页见 [Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)、[Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)、[Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)、[SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)，总览见 [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)。
 
-Spring Cloud Netflix project provides Netflix OSS integrations for Spring Boot apps through autoconfiguration and binding to the Spring Environment and other Spring programming model idioms.
+## Load Balancer
 
-- The patterns provided include Service Discovery ([Eureka](/docs/CS/Framework/eureka/Eureka.md)).
+Spring Cloud LoadBalancer 是 Ribbon 的替代品（2020.0 起默认），建立在 Reactor 之上，契约接口是 `ReactiveLoadBalancer<ServiceInstance>`：`choose(request)` 返回 `Response<ServiceInstance>`，默认实现是 `RoundRobinLoadBalancer`，另有 `RandomLoadBalancer`。
 
-> Circuit Breaker (Hystrix), Intelligent Routing (Zuul) and Client Side Load Balancing (Ribbon).
+- **实例列表从哪里来**：`ServiceInstanceListSupplier` 是一条可组合的链——`DiscoveryClientServiceInstanceListSupplier` 拉 `DiscoveryClient`，`CachingServiceInstanceListSupplier` 叠缓存（classpath 有 Caffeine 就用 Caffeine，默认 TTL 35s），再按需叠加 `ZonePreferenceServiceInstanceListSupplier`、`HealthCheckServiceInstanceListSupplier`（主动健康检查，不是默认开启）。
+- **按服务名隔离**：每个服务名对应一个 `SpringClientFactory` 子上下文，配置互不影响；自定义 `@LoadBalancerClients` / `@LoadBalancerClient` 配置类**不能放在 `@ComponentScan` 覆盖的包里**，否则会变成所有服务的默认配置。
+- **接入方式**：Feign 走 `FeignBlockingLoadBalancerClient`；`RestTemplate` 用 `@LoadBalanced` 注解的 Bean；`WebClient` 用 WebClient 侧的负载均衡过滤器；`/actuator/loadbalancer` 可查看实例供应者与缓存状态。
+- **重试边界**：LB 层重试由 `RetryLoadBalancerInterceptor` 等控制，只对幂等的 GET 类请求开启；Feign 自己的 `Retryer`、Framework 7 `@Retryable` 与 LB 重试不要叠三层。
+- **迁移对照**：Ribbon 的 `ILoadBalancer` / `IRule` 已随 2020.0 移除，见 [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md) 的历史实现；现行机制见 [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)。
 
-**Spring Cloud OpenFeign**
+## Circuit Breaker
 
-Spring Cloud OpenFeign provides integrations for Spring Boot apps through autoconfiguration and binding to the Spring Environment and other Spring programming model idioms.
+Spring Cloud CircuitBreaker 定义 `CircuitBreakerFactory` / `CircuitBreaker` 抽象，把「熔断、限流、重试、舱壁、超时」这些容错能力包装成可替换实现；业务侧用 `@CircuitBreaker(name = "xxx", fallbackMethod = "...")` 或 `CircuitBreakerFactory.create("xxx")`。
 
-Spring Cloud Alibaba (https://sca.aliyun.com/en-us/) provides a one-stop solution for distributed application development.
-It contains all the components required to develop distributed applications, making it easy for you to develop your applications using Spring Cloud.
+- **三个实现**：Resilience4j（`spring-cloud-starter-circuitbreaker-resilience4j`，2026.0 对应 Resilience4j 2.4.x、2025.1 对应 2.3.0）、Sentinel（经 [Spring Cloud Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md)）、以及 2025.1 起新增的「直接基于 Framework 7 内建 retry」的轻量实现。`spring-cloud-circuitbreaker-spring-retry` 已进入维护状态。
+- **状态机**：CLOSED 正常放行并统计；OPEN 快速失败（抛 `CallNotPermittedException` 或走 fallback）不再打下游；`waitDurationInOpenState` 后进入 HALF_OPEN 放行少量试探，成功回 CLOSED，失败重新 OPEN。
+- **代理顺序**：基于 Spring AOP 的 `@CircuitBreaker` 与 `@Retry`、`@Bulkhead`、`@RateLimiter` 共存时，`@Order` 值越小越靠外层——重试放在熔断外层会把每次重试都算成一次新调用，容易放大流量；常见顺序是 Retry 在内、CircuitBreaker 在外，或只用一层。
+- **超时怎么配**：`TimeLimiter`（熔断侧）与 HTTP 的 connect / read 超时要明确大小关系。常见配法是 HTTP 超时略短于 TimeLimiter，让真实超时先被熔断器统计；反过来 TimeLimiter 更短时由熔断器先超时走 fallback，但被占住的线程不一定立刻释放。
+- **熔断 ≠ 限流 ≠ 降级**：熔断保护调用方不被拖垮，限流保护自身或下游的容量，降级是 fallback 里返回的兜底值，三者经常同时配但要分别设阈值。实现细节见 [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md)；遗留的 [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md) 已停止开发；Sentinel 规则见 [Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md)。
 
-- Seata
-- RocketMQ
+## API Gateway
 
-[Spring Cloud Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md) 是这套组件的 Spring Cloud 适配层：Nacos 替代 Eureka/Config Server 承担注册与配置，Sentinel 承担流控熔断，Seata 承担分布式事务，RocketMQ 承担消息，SchedulerX 承担分布式调度。版本选型与 Boot 4 的迁移要点（如 `bootstrap.yml` 被 `spring.config.import` 取代）见该篇。
+Spring Cloud Gateway 是现行 API 网关实现；Gateway 5.x（2025.1 Oakwood 起）把网关拆成两套独立 flavor，一个应用只能选其一。
+
+| flavor | 运行时 | starter | 路由配置根 |
+| :-- | :-- | :-- | :-- |
+| 响应式（WebFlux） | Reactor Netty，事件循环 | `spring-cloud-starter-gateway-server-webflux` | `spring.cloud.gateway.server.webflux.routes` |
+| Servlet（WebMVC） | Tomcat，阻塞模型 | `spring-cloud-starter-gateway-server-webmvc` | `spring.cloud.gateway.server.webmvc.routes` |
+
+- **请求怎么走**：`RoutePredicateHandlerMapping` 按 `RouteLocator` 里的断言（host / path / method / header / query / weight）匹配出 `Route` → `FilteringWebHandler` 把该路由的 `GatewayFilter` 与全局 `GlobalFilter` 按 `@Order` 合成一条链 → 由 `NettyRoutingFilter` / `WebClientHttpRoutingFilter` 转发；`lb://service-name` 由内置的负载均衡过滤器解析成选中实例。
+- **过滤器的两个层级**：`GatewayFilter` 只作用于命中的路由（改写路径、加 header、限流、重试），`GlobalFilter` 对所有路由生效（鉴权、日志、追踪、CORS）；写自定义过滤器时不要在 `filter()` 里阻塞（WebFlux flavor）。
+- **动态路由**：把 `routes` 放在配置中心并用 `@RefreshScope` / `RefreshRoutesEvent` 刷新 `RouteLocator`；或者用 `RouteDefinitionRepository` 自定义存储。
+- **升级必改**：旧 artifact `spring-cloud-starter-gateway` / `spring-cloud-starter-gateway-mvc` 与旧配置根 `spring.cloud.gateway.routes` / `spring.cloud.gateway.mvc.routes` 在 5.x 已不生效，照抄旧教程会得到「路由一条都没匹配」的静默失败。机制细节见 [gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)；Netflix 的 [Zuul](/docs/CS/Framework/Spring_Cloud/Zuul.md) 自 2020.0 起已移除。
+
+## Tracing
+
+链路追踪在 Boot 3 / Cloud 2023 之后统一走 **Micrometer Tracing + Observation API**：`ObservationRegistry` 在网关、Feign、Web 客户端、消息收发处自动埋点，`Tracer` 由桥接实现（Brave 或 OpenTelemetry）提供，traceId / spanId 通过 `traceparent`（W3C）或 B3 传播到下游。
+
+- 采样由 `management.tracing.sampling.probability` 控制（默认 0.1）；导出由 OpenTelemetry / Zipkin / Brave 的 exporter 配置决定，Boot 侧用法见 [tracing](/docs/CS/Framework/Spring_Boot/tracing.md)。
+- **Sleuth 是 Boot 2.x 的遗留**：与 Boot 4 的 Observation 体系不兼容，新项目不要再引；对照与迁移方式见 [Sleuth](/docs/CS/Framework/Spring_Cloud/Sleuth.md)。
+
+## Messaging
+
+Spring Cloud Stream 在应用与消息中间件之间加了一层 Binder，业务只写「绑定」（`bindings`）与函数式处理逻辑（`Supplier` / `Function` / `Consumer`），中间件由 Binder 决定。
+
+- **Binder SPI**：Kafka Binder（destination → topic，consumer group → group）、RabbitMQ Binder（destination → exchange / queue）、RocketMQ Binder（由 Spring Cloud Alibaba 提供）；Binder 负责消费者组、分区、offset、重试与死信，业务代码保持中立。
+- **函数式模型**：3.x 起 `@StreamListener` / `@EnableBinding` 已被函数式模型取代，用 `spring.cloud.function.definition` 指定绑定函数；命令式发送用 `StreamBridge`。
+- **版本变化**：5.0 起迁移 Jackson 3，移除了基于 Reactor Kafka 的 `spring-cloud-stream-binder-kafka-reactive`；**2026.0 起 Spring Cloud Bus 并入 Spring Cloud Stream**，广播刷新事件不再需要独立集成链路。
+- 细节见 [Stream](/docs/CS/Framework/Spring_Cloud/Stream.md)；中间件本身见 [Spring Kafka](/docs/CS/Framework/Spring/Kafka.md) 与 [Spring AMQP](/docs/CS/Framework/Spring/AMQP.md)。
+
+## Contract Testing
+
+Spring Cloud Contract 把「接口契约」做成可执行测试：提供方用 Groovy / Kotlin / YAML DSL 写契约，构建期由 `spring-cloud-contract-maven-plugin` 生成提供方的 `MockMvc` / `WebTestClient` 测试与 stub jar；消费方通过 `@AutoConfigureStubRunner` 拉起 WireMock 形式的 stub 验证自己的调用代码。契约版本与 release train 对齐（5.1.1），契约变更即接口变更，适合跨团队、跨仓库的 HTTP 接口校验。
+
+## Spring Cloud Alibaba
+
+Spring Cloud Alibaba 是阿里中间件与 Spring Cloud 抽象之间的适配层：Nacos（注册发现 + 配置）、Sentinel（流量治理）、Seata（分布式事务）、RocketMQ、SchedulerX 被包装成 starter + 自动配置，业务照 Spring Cloud 的接口写，底层换成另一组实现。
+
+- 版本与 Cloud 列车严格绑定：**2025.1.0.0 对应 Spring Cloud 2025.1 与 Boot 4.0.x**（依赖管理后续 bump 到 Boot 4.1.0）；2025.0.0.0 对应 Boot 3.5 + Cloud 2025.0。上 2026.0（Paddington）之前先按官方对照表确认 Alibaba 的对应版本，不要直接混搭。
+- Nacos 同时充当 `DiscoveryClient` / `ServiceRegistry` 与 Config Data 实现；Sentinel 通过 `CircuitBreakerFactory` 或自身的适配模块接入；Seata 负责跨服务的数据一致性。
+- 装配选型、版本矩阵与迁移见 [Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md)；各组件原理见 [Nacos](/docs/CS/Framework/nacos/Nacos.md)、[Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md)、[Seata](/docs/CS/Framework/Seata/Seata.md)。
+
+## Legacy Netflix Stack
+
+| 遗留组件 | 现状 | 现行替代 |
+| :-- | :-- | :-- |
+| Ribbon | 2020.0 起移除 | Spring Cloud LoadBalancer（见 [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md) → [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)） |
+| Hystrix | 已停止开发并从 2020.0 移除 | Resilience4j / Sentinel（见 [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md)） |
+| Zuul 1 | 2020.0 起从 Netflix 集成移除 | Spring Cloud Gateway（见 [Zuul](/docs/CS/Framework/Spring_Cloud/Zuul.md)） |
+| Sleuth | 停留在 Boot 2.x | Micrometer Tracing（见 [Sleuth](/docs/CS/Framework/Spring_Cloud/Sleuth.md)） |
+| Eureka Client | **仍在维护**（5.1.1） | — |
+
+## Version Changes
+
+- **2026.0 Paddington（子项目 5.1.x，配 Boot 4.2.x）**：Spring Cloud Bus 并入 Spring Cloud Stream；OpenFeign 升到 5.1.1（内部 Feign 13.17）；CircuitBreaker 升级 Resilience4j 2.4.x 并保留 Framework 7 内建 retry 实现；Gateway / Config / Stream 等随列车统一到 5.1.1。`RestTemplate` 随 Framework 7.1 正式弃用，新代码与文档示例统一用 `RestClient`。
+- **2025.1 Oakwood（子项目 5.0.x，配 Boot 4.0.x）**：Gateway 拆成 WebFlux / WebMVC 两套 flavor（starter 与配置根改名）；Config 5.0 迁移 Jackson 3 并移除全部弃用 API；Consul 5.0 改用非阻塞 Interface Client；Stream 5.0 移除 Reactor Kafka Binder；CircuitBreaker 新增 Framework 7 内建 retry 实现，`spring-cloud-circuitbreaker-spring-retry` 进入维护。
+- **更早的 2020.0（Ilford）**：Bootstrap 上下文默认禁用；Ribbon、Hystrix、Zuul 从 Netflix 集成中移除，LoadBalancer 成为默认；这些是升级到 4.x / 5.x 之前就该完成的历史迁移。
+
+## Common Pitfalls
+
+1. **Cloud 与 Boot 跨代混配**：2026.0 只能配 Boot 4.2.x；跨代会出现自动配置类找不到、Jackson 3 类型不匹配等启动失败。
+2. **`bootstrap.yml` 里写配置中心地址不生效**：默认不再加载 bootstrap；改用 `application.yml` 里的 `spring.config.import=configserver:`。
+3. **Gateway 5.x 路由静默失效**：沿用 `spring.cloud.gateway.routes` 或旧 starter，路由表为空还不报错。
+4. **自定义 LoadBalancer 配置类被组件扫描**：变成全局默认，影响所有服务；要么挪出扫描路径，要么用 `@LoadBalancerClients(defaultConfiguration = …)` 显式声明。
+5. **`@LoadBalanced` 用在普通 Bean 上**：它只对 `RestTemplate` / `RestClient.Builder` / `WebClient.Builder` 的注入生效；自己 `new` 出来的客户端不带 LB。
+6. **把 Eureka 的 UP 当健康**：注册中心只看心跳与 status，业务可用性要靠自定义 `HealthIndicator` 与调用方探针。
+7. **`@RefreshScope` 刷新不生效**：Bean 不在 Refresh Scope、配置属性没绑到该 Bean、或根本没有下一次调用触发重建。
+8. **刷新后 `DataSource` / 线程池炸掉**：这类 Bean 不应该放进 `@RefreshScope`；配置中心里改连接池尺寸要重建实例而不是刷新代理。
+9. **熔断超时与 HTTP 超时打架**：TimeLimiter 比 HTTP 超时短，熔断器先超时、线程仍占着；比 HTTP 超时长，熔断迟迟统计不到失败。
+10. **Feign 重试叠加三层**：Feign `Retryer` + LB 重试 + Resilience4j Retry 全开，一次调用变成 N×M 次下游请求，只对幂等接口可接受。
+11. **Feign 二次编码 / 序列化冲突**：`@RequestBody` 与 `@RequestParam` 在 Feign 契约下语义与 MVC 不完全一致（如 `@RequestParam` 默认走 query），`@SpringQueryMap` 与自定义 `Encoder` 要专测。
+12. **Spring Cloud Alibaba 版本没对上**：Cloud 2025.1 / Boot 4.0 配 Alibaba 2025.1.0.0；换成 Cloud 2026.0 前先确认 Alibaba 是否已有对应发布。
+13. **Stream 里用旧的注解式绑定**：`@StreamListener` / `@EnableBinding` 已被函数式模型取代；`Reactor Kafka Binder` 在 5.0 已移除。
+14. **把 Bus 当独立组件升级**：2026.0 起 Bus 并入 Stream，依赖与配置都随 Stream 走，单独升 `spring-cloud-bus` 会卡在不存在的版本上。
+
+## How to read this subtree
+
+| 目的 | 阅读顺序 |
+| :-- | :-- |
+| 从零搭一套微服务 | 本页 [Quick Start](#quick-start) → [gateway](/docs/CS/Framework/Spring_Cloud/gateway.md) → [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md) → [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md) |
+| 把 Feign 挖到底 | [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md) → [Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md) → [Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md) → [Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md) → [SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md) |
+| 配置中心与刷新 | [Config](/docs/CS/Framework/Spring_Cloud/Config.md) → [Consul](/docs/CS/Framework/Spring_Cloud/Consul.md) → [Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md) |
+| 容错与限流 | [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md) → [Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md) → [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md)（了解历史） |
+| 消息驱动 | [Stream](/docs/CS/Framework/Spring_Cloud/Stream.md) → [Spring Kafka](/docs/CS/Framework/Spring/Kafka.md) / [Spring AMQP](/docs/CS/Framework/Spring/AMQP.md) |
+| 老项目迁移 | 本页 [Legacy Netflix Stack](#legacy-netflix-stack) → [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md) / [Zuul](/docs/CS/Framework/Spring_Cloud/Zuul.md) / [Sleuth](/docs/CS/Framework/Spring_Cloud/Sleuth.md) → [Spring Boot Version Changes](/docs/CS/Framework/Spring_Boot/Spring_Boot.md?id=version-changes) |
+
+按层导航的完整目录索引见 [Spring Cloud 目录索引](/docs/CS/Framework/Spring_Cloud/README.md)；依赖的容器与自动配置机制见 [Spring Framework](/docs/CS/Framework/Spring/Spring.md) 与 [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)。
 
 ## Links
 
-- [Spring Cloud 目录索引（按层导航）](/docs/CS/Framework/Spring_Cloud/README.md)
 - [Spring Framework](/docs/CS/Framework/Spring/Spring.md)
 - [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)
-- [Spring Cloud Config](/docs/CS/Framework/Spring_Cloud/Config.md)
-- [Spring Cloud Gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)
-- [Zuul](/docs/CS/Framework/Spring_Cloud/Zuul.md)
-- [Ribbon](/docs/CS/Framework/Spring_Cloud/Ribbon.md)
+- [Spring Cloud 目录索引](/docs/CS/Framework/Spring_Cloud/README.md)
+- [gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)
+- [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)
 - [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)
-- [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md)
-- [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md)
-- [OpenFeign](/docs/CS/Framework/Spring_Cloud/Feign.md)
-- [Spring Cloud Stream](/docs/CS/Framework/Spring_Cloud/Stream.md)
-- [Spring Cloud Sleuth](/docs/CS/Framework/Spring_Cloud/Sleuth.md)
-- [Istio](/docs/CS/Framework/Istio/Istio.md)
 
 ## References
-1. [Eureka! Why You Shouldn’t Use ZooKeeper for Service Discovery](https://medium.com/knerd/eureka-why-you-shouldnt-use-zookeeper-for-service-discovery-4932c5c7e764)
-2. [阿里云 SCA 学习站 - Spring Cloud Commons 通用抽象](https://sca.aliyun.com/learn/spring-cloud/spring-cloud-commons/)
-3. [阿里云 SCA 学习站 - Spring Cloud Context 应用上下文](https://sca.aliyun.com/learn/spring-cloud/spring-cloud-context/)
+
+1. [Spring Cloud Reference](https://docs.spring.io/spring-cloud/reference/)
+2. [Spring Cloud Commons](https://docs.spring.io/spring-cloud-commons/reference/)
+3. [Spring Cloud Gateway](https://docs.spring.io/spring-cloud-gateway/reference/)
+4. [Spring Cloud (GitHub)](https://github.com/spring-cloud)
+5. [Spring Cloud Alibaba](https://sca.aliyun.com/docs/)

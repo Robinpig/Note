@@ -1,1087 +1,608 @@
 ## Introduction
 
+引导器（Bootstrap）要干的事只有三件，但三件事的边界最容易被混在一起：
 
+1. **装配**——把 group、Channel 实现类、options/attrs、handler 收进一份配置；
+2. **注册**——建出 Channel，挑一个 EventLoop 把它挂上去，此刻 pipeline 已经能跑事件；
+3. **触发**——服务端 `bind(localPort)` 让内核开始 accept，客户端 `connect(remote)` 让内核发起握手。
 
-Bootstrap 是“引导”的意思，它主要负责整个 Netty 程序的启动、初始化、服务器连接等过程，它相当于一条主线，串联了 Netty 的其他核心组件
+Netty 给了两个实现，差别只在第一步怎么装配、第三步触发什么：
 
+| | `Bootstrap` | `ServerBootstrap` |
+| :--- | :--- | :--- |
+| 目标 Channel | 普通 `Channel`（TCP 客户端、UDP） | `ServerChannel`（监听端口的那条） |
+| group 数量 | 1 个 | 2 个（parent + child），也可只设 1 个复用 |
+| 终态动作 | `connect(...)` | `bind(...)` |
+| 是否有 child 概念 | 无 | `childGroup` / `childHandler` / `childOption` / `childAttr` |
 
+两者都继承 `AbstractBootstrap`，所以 `validate()`、`initAndRegister()`、`doBind0()` 这些骨架代码只有一份。
 
-![Bootstrap 与 ServerBootstrap 的装配](img/bootstrap-init-register.svg)
+<div style="text-align: center;">
 
-图读法：第一行是两者唯一的硬差别（group 数量），第二行是共用的 `initAndRegister` 三步，第三行是 `init` 内部的分叉。
+![Bootstrap 与 ServerBootstrap 的装配主线](./img/bootstrap-init-register.svg)
 
-> [!TIP]
-> `childHandler` 不是在 bind 时挂上去的，它先被存进 `ServerBootstrapAcceptor`，accept 到新连接时才 `addLast` 到子 Channel。
+</div>
 
+<p style="text-align: center;">图 1. 两个启动器的装配主线：第一行是唯一硬差别（一个 group 还是两个），第二行是共用的 initAndRegister 三步，第三行是 init(channel) 内部的分叉。</p>
 
+阅读路线建议按"公共骨架 → 服务端分叉 → 客户端分叉"走：先看 `AbstractBootstrap` 怎么把配置变成一条注册好的 Channel，再看 `ServerBootstrap.init` 为什么要把 child 的装配推迟到 accept 之后，最后看 `Bootstrap` 为什么在连之前还要多一段地址解析。
 
+本文所有代码与默认值取自本地 `netty-4.2.22.Final` 源码树，不引行号。
 
-Bootstrap 和 ServerBootStrap 十分相似，两者非常重要的区别在于 Bootstrap 可用于连接远端服务器，只绑定一个 EventLoopGroup。而 ServerBootStrap 则用于服务端启动绑定本地端口，会绑定两个 EventLoopGroup，这两个 EventLoopGroup 通常称为 Boss 和 Worker
+## Source Baseline
 
-> [!NOTE]
->
-> 本文源码依据 **Netty 4.2.19.Final**。Bootstrap 的装配 API 在 4.2 中**没有破坏性变更**，但 `NioEventLoopGroup` 等旧 group 已 `@Deprecated`，推荐改用 `MultiThreadIoEventLoopGroup` + `IoHandler.newFactory()`，见 [4.2 Migration](/docs/CS/Framework/Netty/Bootstrap.md?id=_42-migration)。另外 `AbstractBootstrap#init` 的签名由 4.1 的 `ChannelFuture init(Channel)` 改为 `void init(Channel) throws Throwable`，`ServerBootstrapAcceptor` 里 4.1 的 `initChild(child)` 方法在 4.2 已被删除——这两处是阅读旧教程时最容易踩的坑。
+先认人。整条主线上真正干活的类只有这些：
 
-## Create
+| 类 | 职责 |
+| :--- | :--- |
+| `AbstractBootstrap` | 装配容器；`initAndRegister` 与 `bind` 骨架 |
+| `Bootstrap` | 客户端：`remoteAddress`、`resolver`、`disableResolver`、`connect` |
+| `ServerBootstrap` | 服务端：`childGroup`/`childHandler`/`childOption`/`childAttr`；`init` 里挂 `ChannelInitializer` |
+| `AbstractBootstrapConfig` | 配置只读视图的基类（`group`/`channelFactory`/`options`/`attrs`/`handler`） |
+| `BootstrapConfig` / `ServerBootstrapConfig` | 各自补上 `remoteAddress`/`resolver` 或 `child*` 视图 |
+| `ReflectiveChannelFactory` | 按无参构造反射造 Channel |
+| `ChannelInitializer` | 一次性的 pipeline 装配器（`@Sharable`） |
+| `ServerBootstrapAcceptor` | 只处理 child 的 inbound handler，藏在 `ServerBootstrap.init` 里 |
+| `ChannelInitializerExtension` | ServiceLoader 扩展点，默认关闭 |
+| `FailedChannel` | "Channel 根本没建出来"时的占位对象 |
 
-装配 API 全部返回 `this` 以支持链式调用，因此这里的 `B` 是泛型自类型。
+引导器本身不定义默认值，默认值都在 ChannelConfig 上。排障时最常撞到的几个：
 
-### group
+| 配置项 | 4.2.22 默认值 | 出处 |
+| :--- | :--- | :--- |
+| `CONNECT_TIMEOUT_MILLIS` | `30000` | `DefaultChannelConfig.DEFAULT_CONNECT_TIMEOUT` |
+| `SO_BACKLOG` | `NetUtil.SOMAXCONN` | `DefaultServerSocketChannelConfig` 字段初值，跟着内核 somaxconn 走 |
+| `AUTO_READ` | `true` | `DefaultChannelConfig` |
+| `WRITE_BUFFER_WATER_MARK` | 32 KiB / 64 KiB | `WriteBufferWaterMark.DEFAULT` |
+| `RCVBUF_ALLOCATOR` | `AdaptiveRecvByteBufAllocator(64, 2048, 65536)` | `AdaptiveRecvByteBufAllocator.DEFAULT` |
+| `ALLOCATOR` | `ByteBufAllocator.DEFAULT`（4.2 默认 adaptive） | 见 [Allocator](/docs/CS/Framework/Netty/memory.md?id=allocator) |
+
+另有两个系统属性直接改变引导期的失败语义：
+
+| 属性 | 默认 | 作用 |
+| :--- | :--- | :--- |
+| `io.netty.bootstrap.closeOnSetOptionFailure` | `true` | `setOption` 抛异常时是否连带关闭 Channel |
+| `io.netty.bootstrap.extensions` | 空（关闭） | 设为 `serviceload` 启用扩展，设为 `log` 只加载并打日志 |
+
+## The Two Bootstraps
+
+### Assembly Surface
+
+装配 API 全部返回 `this`（`AbstractBootstrap` 内部用 `self()` 做泛型自类型转换），所以能一路链下去。每个方法落到哪个字段、什么时候生效，差别很大：
+
+| 方法 | 落到 | 何时生效 |
+| :--- | :--- | :--- |
+| `group(EventLoopGroup)` | `group` 字段，**只能设一次** | `initAndRegister` 注册时 |
+| `channel(Class)` | 包一层 `ReflectiveChannelFactory` | `newChannel()` 时 |
+| `channelFactory(ChannelFactory)` | 自定义工厂 | `newChannel()` 时 |
+| `localAddress(...)` | `localAddress` 字段 | `bind()` 时 |
+| `option(...)` / `attr(...)` | 服务端/客户端**自身** Channel | `init(channel)` 时 |
+| `childOption(...)` / `childAttr(...)` | 存快照给 child 用 | accept 之后 |
+| `handler(...)` | 该 Channel 的 pipeline | `init(channel)` 时 |
+| `childHandler(...)` | 该 Channel 的 pipeline | accept 之后 |
+
+`ServerBootstrap` 对 `group` 的重载是唯一会把一个参数拆成两个字段的地方：
 
 ```java
-// 源码：transport/src/main/java/io/netty/bootstrap/AbstractBootstrap.java:96-108
-public B group(EventLoopGroup group) {
-    ObjectUtil.checkNotNull(group, "group");
-    if (this.group != null) {
-        throw new IllegalStateException("group set already");
+    @Override
+    public ServerBootstrap group(EventLoopGroup group) {
+        return group(group, group);
     }
-    this.group = group;
-    return self();
-}
-```
 
-`ServerBootstrap` 另有单参与双参两个重载：
-
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/ServerBootstrap.java:71-91
-@Override
-public ServerBootstrap group(EventLoopGroup group) {
-    return group(group, group);                 // 单参 = 父子共用同一个 group
-}
-
-public ServerBootstrap group(EventLoopGroup parentGroup, EventLoopGroup childGroup) {
-    super.group(parentGroup);
-    if (this.childGroup != null) {
-        throw new IllegalStateException("childGroup set already");
-    }
-    this.childGroup = ObjectUtil.checkNotNull(childGroup, "childGroup");
-    return this;
-}
-```
-
-**4.2.19 中 `childGroup` 可以不设**：`ServerBootstrap.validate()` 发现 `childGroup == null` 时只打一条 warn 并自动回落到 parentGroup（源码：`ServerBootstrap.java:177-187`）。所以下面两种写法是等价的：
-
-```java
-// 写法一：显式 Boss + Worker
-b.group(new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory()),
-        new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory()));
-
-// 写法二：只设一个 group，children 会复用它
-b.group(new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory()));
-```
-
-### channel
-
-```java
-// 源码：AbstractBootstrap.java:115-119
-public B channel(Class<? extends C> channelClass) {
-    return channelFactory(new ReflectiveChannelFactory<C>(
-            ObjectUtil.checkNotNull(channelClass, "channelClass")
-    ));
-}
-```
-
-需要给 Channel 传构造参数时改用 `channelFactory(io.netty.channel.ChannelFactory)`；4.2.19 中包内的 `io.netty.bootstrap.ChannelFactory` 版本已 `@Deprecated`（源码：`AbstractBootstrap.java:122-133`）。
-
-### handler / childHandler
-
-```java
-// 源码：AbstractBootstrap.java:392-395
-public B handler(ChannelHandler handler) {
-    this.handler = ObjectUtil.checkNotNull(handler, "handler");
-    return self();
-}
-```
-
-```java
-// 源码：ServerBootstrap.java:127-130
-public ServerBootstrap childHandler(ChannelHandler childHandler) {
-    this.childHandler = ObjectUtil.checkNotNull(childHandler, "childHandler");
-    return this;
-}
-```
-
-`handler()` 是给 **ServerChannel 自己**用的（Boss 侧，通常不设），`childHandler()` 才是给每条**新接入连接**用的。注意 `childHandler` 存的是**单个实例**——所有 child Channel 共享它，所以它必须是 `@Sharable` 的，或者本身就是一个每次 `addLast` 都会新建内部 handler 的 `ChannelInitializer`。
-
-### option / childOption / attr / childAttr
-
-```java
-// 源码：AbstractBootstrap.java:180-190
-public <T> B option(ChannelOption<T> option, T value) {
-    ObjectUtil.checkNotNull(option, "option");
-    synchronized (options) {
-        if (value == null) {
-            options.remove(option);
-        } else {
-            options.put(option, value);
+    /**
+     * Set the {@link EventLoopGroup} for the parent (acceptor) and the child (client). These
+     * {@link EventLoopGroup}'s are used to handle all the events and IO for {@link ServerChannel} and
+     * {@link Channel}'s.
+     * <p>
+     * <strong>Important:</strong> Usually this is only useful for advanced use-cases and usually
+     * {@link #group(EventLoopGroup)} is the preferred way to configure the group.
+     */
+    public ServerBootstrap group(EventLoopGroup parentGroup, EventLoopGroup childGroup) {
+        super.group(parentGroup);
+        if (this.childGroup != null) {
+            throw new IllegalStateException("childGroup set already");
         }
+        this.childGroup = ObjectUtil.checkNotNull(childGroup, "childGroup");
+        return this;
     }
-    return self();
-}
 ```
 
+单参调用等价于 `group(group, group)`，父子共用一个池子——这不是"偷懒写法"，在连接数不大时反而更省线程。`childGroup` 不设也能跑，`validate()` 会打一条 warn 然后回落到 parentGroup。
+
+### Validation
+
+校验是逐层加码的：基类只管"有没有 group 和 Channel 实现"，`Bootstrap` 追加 handler，`ServerBootstrap` 追加 childHandler。
+
 ```java
-// 源码：ServerBootstrap.java:98-108
-public <T> ServerBootstrap childOption(ChannelOption<T> childOption, T value) {
-    ObjectUtil.checkNotNull(childOption, "childOption");
-    synchronized (childOptions) {
-        if (value == null) {
-            childOptions.remove(childOption);
-        } else {
-            childOptions.put(childOption, value);
+    public B validate() {
+        if (group == null) {
+            throw new IllegalStateException("group not set");
         }
+        if (channelFactory == null) {
+            throw new IllegalStateException("channel or channelFactory not set");
+        }
+        return self();
     }
-    return this;
-}
-```
-
-两者都用 `synchronized` 包住写操作。容器类型不同，且这个差异是有意的：
-
-| 容器        | 类型                 | 作用                                                                                 |
-| :-------- | :----------------- | :--------------------------------------------------------------------------------- |
-| `options` | `LinkedHashMap`    | **保序**。注释明确写着"The order in which ChannelOptions are applied is important they may depend on each other for validation purposes"（源码：`AbstractBootstrap.java:69-71`） |
-| `attrs`   | `ConcurrentHashMap` | 属性之间无依赖，不需要保序                                                                       |
-
-`childOptions` 同样是 `LinkedHashMap`，`childAttrs` 同样是 `ConcurrentHashMap`（源码：`ServerBootstrap.java:50-51`）。
-
-## bind
-
-1. [initAndRegister channel](/docs/CS/Framework/Netty/Bootstrap.md?id=initandregister)
-2. doBind0 端口绑定 注册 OP_ACCEPT 事件到 Channel
-
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/AbstractBootstrap.java:253-260
-// Create a new Channel and bind it.
-public ChannelFuture bind() {
-    // Validate all the parameters. Sub-classes may override this,
-    // but should call the super method in that case.
-    validate();
-    SocketAddress localAddress = this.localAddress;
-    if (localAddress == null) {
-        throw new IllegalStateException("localAddress not set");
-    }
-    return doBind(localAddress);
-}
 ```
 
 ```java
-// 源码：AbstractBootstrap.java:291-322
-private ChannelFuture doBind(final SocketAddress localAddress) {
-    final ChannelFuture regFuture = initAndRegister();
-    final Channel channel = regFuture.channel();
-    if (regFuture.cause() != null) {
-        return regFuture;
+    @Override
+    public Bootstrap validate() {
+        super.validate();
+        if (config.handler() == null) {
+            throw new IllegalStateException("handler not set");
+        }
+        return this;
     }
-
-    if (regFuture.isDone()) {
-        // At this point we know that the registration was complete and successful.
-        ChannelPromise promise = channel.newPromise();
-        doBind0(regFuture, channel, localAddress, promise);
-        return promise;
-    } else {
-        // Registration future is almost always fulfilled already, but just in case it's not.
-        final PendingRegistrationPromise promise = new PendingRegistrationPromise(channel);
-        regFuture.addListener(future -> {
-            Throwable cause = future.cause();
-            if (cause != null) {
-                // Registration on the EventLoop failed so fail the ChannelPromise directly to not cause an
-                // IllegalStateException once we try to access the EventLoop of the Channel.
-                promise.setFailure(cause);
-            } else {
-                // Registration was successful, so set the correct executor to use.
-                // See https://github.com/netty/netty/issues/2586
-                promise.registered();
-
-                doBind0(regFuture, channel, localAddress, promise);
-            }
-        });
-        return promise;
-    }
-}
 ```
 
-`PendingRegistrationPromise` 存在的意义是修 #2586：注册还没完成时，`promise.executor()` 会返回 `GlobalEventExecutor`，监听器可能被意外并行执行。注册成功后调用 `promise.registered()` 把 executor 切回真正的 EventLoop；失败则保持 `GlobalEventExecutor` 作为兜底（源码：`AbstractBootstrap.java:511-536`）。
+```java
+    @Override
+    public ServerBootstrap validate() {
+        super.validate();
+        if (childHandler == null) {
+            throw new IllegalStateException("childHandler not set");
+        }
+        if (childGroup == null) {
+            logger.warn("childGroup is not set. Using parentGroup instead.");
+            childGroup = config.group();
+        }
+        return this;
+    }
+```
 
-> [!NOTE]
->
-> 4.2 的 `doBind` 与 4.1 的关键差别是**监听器写成了 lambda**（`regFuture.addListener(future -> {...})`），语义不变但 4.1 教程里常见的 `new ChannelFutureListener(){ public void operationComplete(...)}` 匿名类形态在 4.2 源码中已全部替换。
+调用点很关键：`register()`、`bind()`、`connect()` 每个入口的第一句都是 `validate()`。所以配置错误在**建连之前**就暴露，不会留下一条"跑到一半才发现没 handler"的连接。
+
+注意 `childGroup` 与另两个条件的不对称：handler 缺失是硬错误，childGroup 缺失只是 warn 并回填。因为 childGroup 有明确默认值（parentGroup），而 handler 没有。
+
+### Configuration View
+
+`config()` 返回的实例在 Bootstrap 构造时就 new 好了，是 `final` 字段，所以拿到的是**活视图**而非快照：
+
+- `config().options()` / `attrs()` 每次都拷贝一份（`copiedMap`），改副本不影响 bootstrap；
+- `toString()` 会把 group、channelFactory、localAddress、options、attrs、handler 全打出来。
+
+线上排查"到底哪个 group 在跑、handler 有没有真挂上"时，`log.info("{}", bootstrap)` 比猜快得多。
+
+## Server Side: bind
+
+`bind()` 的顺序是固定的三拍：`validate()` → `initAndRegister()` → `doBind0()`。中间没有别的分支。
+
+（`bind()` 不只服务端能用：`Bootstrap` 也继承了它，UDP 这类无连接的 transport 就是"建个 `DatagramChannel` 再 bind"，不需要 connect。）
 
 ### initAndRegister
 
-1. new and init channel
-2. register
+这是全篇最核心的一段代码，服务端和客户端共用：
 
 ```java
-// 源码：transport/src/main/java/io/netty/bootstrap/AbstractBootstrap.java:324-359
-// AbstractBootstrap#initAndRegister()
-final ChannelFuture initAndRegister() {
-    Channel channel = null;
-    try {
-        channel = channelFactory.newChannel(); // (1)
-        init(channel);
-    } catch (Throwable t) {
-        if (channel != null) {
-            // channel can be null if newChannel crashed (eg SocketException("too many open files"))
-            channel.unsafe().closeForcibly();
+    final ChannelFuture initAndRegister() {
+        Channel channel = null;
+        try {
+            channel = channelFactory.newChannel();
+            init(channel);
+        } catch (Throwable t) {
+            if (channel != null) {
+                // channel can be null if newChannel crashed (eg SocketException("too many open files"))
+                channel.unsafe().closeForcibly();
+                // as the Channel is not registered yet we need to force the usage of the GlobalEventExecutor
+                return new DefaultChannelPromise(channel, GlobalEventExecutor.INSTANCE).setFailure(t);
+            }
             // as the Channel is not registered yet we need to force the usage of the GlobalEventExecutor
-            return new DefaultChannelPromise(channel, GlobalEventExecutor.INSTANCE).setFailure(t);
+            return new DefaultChannelPromise(new FailedChannel(), GlobalEventExecutor.INSTANCE).setFailure(t);
         }
-        // as the Channel is not registered yet we need to force the usage of the GlobalEventExecutor
-        return new DefaultChannelPromise(new FailedChannel(), GlobalEventExecutor.INSTANCE).setFailure(t);
-    }
 
-    ChannelFuture regFuture = config().group().register(channel);// (2)
-    if (regFuture.cause() != null) {
-        if (channel.isRegistered()) {
-            channel.close();
-        } else {
-            channel.unsafe().closeForcibly();
-        }
-    }
-
-    // If we are here and the promise is not failed, it's one of the following cases:
-    // 1) If we attempted registration from the event loop, the registration has been completed at this point.
-    //    i.e. It's safe to attempt bind() or connect() now because the channel has been registered.
-    // 2) If we attempted registration from the other thread, the registration request has been successfully
-    //    added to the event loop's task queue for later execution.
-    //    i.e. It's safe to attempt bind() or connect() now:
-    //         because bind() or connect() will be executed *after* the scheduled registration task is executed
-    //         because register(), bind(), and connect() are all bound to the same thread.
-
-    return regFuture;
-}
-```
-
-#### new Channel
-
-The Class which is used to create Channel instances from. You either use this or channelFactory(io.netty.channel.ChannelFactory) if your Channel implementation has no no-args constructor.
-
-`initAndRegister` 里调的 `channelFactory.newChannel()` 实际落到反射：
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/ReflectiveChannelFactory.java:41-48
-// ReflectiveChannelFactory#newChannel()
-@Override
-public T newChannel() {
-    try {
-        return constructor.newInstance();
-    } catch (Throwable t) {
-        throw new ChannelException("Unable to create Channel from class " + constructor.getDeclaringClass(), t);
-    }
-}
-```
-
-所以 `channel(NioServerSocketChannel.class)` 的本质就是：把 `.class` 包成 `ReflectiveChannelFactory`，`newChannel()` 时反射调无参构造器。这也是为什么自定义 Channel 必须暴露无参构造器，否则只能走 `channelFactory(...)`。
-
-**new NioServerSocketChannel**
-
-actually new `sun.nio.ch.ServerSocketChannelImpl`
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/socket/nio/NioServerSocketChannel.java:73-80
-public NioServerSocketChannel() {
-    this(DEFAULT_SELECTOR_PROVIDER);
-}
-
-public NioServerSocketChannel(SelectorProvider provider) {
-    this(provider, (SocketProtocolFamily) null);
-}
-```
-
-```java
-// 源码：NioServerSocketChannel.java（newSocket）
-private static ServerSocketChannel newSocket(SelectorProvider provider) {
-    try {
-        /**
-         *  Use the {@link SelectorProvider} to open {@link SocketChannel} and so remove condition in
-         *  {@link SelectorProvider#provider()} which is called by each ServerSocketChannel.open() otherwise.
-         *
-         *  See <a href="https://github.com/netty/netty/issues/2308">#2308</a>.
-         */
-        return provider.openServerSocketChannel();
-    } catch (IOException e) {
-        throw new ChannelException("Failed to open a server socket.", e);
-    }
-}
-```
-
-最终在 JDK 侧落到 `sun.nio.ch.ServerSocketChannelImpl`（`Net.serverSocket(true)` + `IOUtil.fdVal(fd)`）。
-
-#### init Channel
-
-Add handler into ChannelPipeline will call handlerAdded of this handler.
-
-add `ServerBootstrapAcceptor`
-
-> [!NOTE]
->
-> 4.2.19 中 `AbstractBootstrap#init` 的签名是 **`abstract void init(Channel channel) throws Throwable`**（源码：`AbstractBootstrap.java:361`），**不再返回 `ChannelFuture`**。4.1 教程里 `ChannelFuture init(Channel channel)` 的写法在 4.2 源码中已经不存在——`initAndRegister()` 里 `init(channel)` 后面直接跟 `config().group().register(channel)`，注册结果由 `register()` 自己返回的 future 承载。
-
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/ServerBootstrap.java:132-174
-@Override
-void init(Channel channel) throws Throwable {
-    setChannelOptions(channel, newOptionsArray(), logger);
-    setAttributes(channel, newAttributesArray());
-
-    ChannelPipeline p = channel.pipeline();
-
-    final EventLoopGroup currentChildGroup = childGroup;
-    final ChannelHandler currentChildHandler = childHandler;
-    final Entry<ChannelOption<?>, Object>[] currentChildOptions = newOptionsArray(childOptions);
-    final Entry<AttributeKey<?>, Object>[] currentChildAttrs = newAttributesArray(childAttrs);
-    final Collection<ChannelInitializerExtension> extensions = getInitializerExtensions();
-
-    p.addLast(new ChannelInitializer<Channel>() {
-        @Override
-        public void initChannel(final Channel ch) {
-            final ChannelPipeline pipeline = ch.pipeline();
-            ChannelHandler handler = config.handler();
-            if (handler != null) {
-                pipeline.addLast(handler);
+        final ChannelFuture regFuture = config().group().register(channel);
+        if (regFuture.cause() != null) {
+            if (channel.isRegistered()) {
+                channel.close();
+            } else {
+                channel.unsafe().closeForcibly();
             }
+        }
 
-            ch.eventLoop().execute(new Runnable() {
-                @Override
-                public void run() {
-                    pipeline.addLast(new ServerBootstrapAcceptor(
-                            ch, currentChildGroup, currentChildHandler, currentChildOptions, currentChildAttrs,
-                            extensions));
+        // If we are here and the promise is not failed, it's one of the following cases:
+        // 1) If we attempted registration from the event loop, the registration has been completed at this point.
+        //    i.e. It's safe to attempt bind() or connect() now because the channel has been registered.
+        // 2) If we attempted registration from the other thread, the registration request has been successfully
+        //    added to the event loop's task queue for later execution.
+        //    i.e. It's safe to attempt bind() or connect() now:
+        //         because bind() or connect() will be executed *after* the scheduled registration task is executed
+        //         because register(), bind(), and connect() are all bound to the same thread.
+
+        return regFuture;
+    }
+```
+
+注释里藏了三个常被误解的点：
+
+- **Channel 可能压根没建出来**。`newChannel()` 抛异常（最典型是 fd 用尽 `too many open files`）时 `channel` 还是 `null`，只能造一个 `FailedChannel` 占位，promise 挂到 `GlobalEventExecutor` 上——因为此时没有任何 eventLoop 可用，通知只能靠全局执行器。
+- **init 失败要就地回滚**。此时 Channel 已存在但没注册，`closeForcibly()` 是唯一安全的选择（正常 close 需要走 pipeline，而 pipeline 可能还没配好）。
+- **注册失败要分两种关法**。已注册的走 `close()`，没注册的走 `closeForcibly()`。
+
+还有一条写在注释里的重要前提：`register` 返回后即使 future 未完成，也可以安全地发起 bind/connect。原因是 register、bind、connect 都绑定在同一个 EventLoop 线程上，投递到队列后顺序天然正确——所以后面 `doBind0` / `doConnect` 里都会再 `execute` 一次，只是为了让动作落在注册任务之后。
+
+### Channel Creation
+
+`channel(Class)` 只做一件事：包一个 `ReflectiveChannelFactory`。真正的价值在于"错误提前"：
+
+```java
+    public ReflectiveChannelFactory(Class<? extends T> clazz) {
+        ObjectUtil.checkNotNull(clazz, "clazz");
+        try {
+            this.constructor = clazz.getConstructor();
+        } catch (NoSuchMethodException e) {
+            throw new IllegalArgumentException("Class " + StringUtil.simpleClassName(clazz) +
+                    " does not have a public non-arg constructor", e);
+        }
+    }
+```
+
+构造函数在**配置阶段**就被缓存并校验。所以传一个没有 public 无参构造的类，`bootstrap.channel(BadChannel.class)` 这一行就抛 `IllegalArgumentException`，不会等到 bind 才炸。`newChannel()` 里的反射失败则被包成 `ChannelException("Unable to create Channel from class ...")`。
+
+需要给 Channel 传构造参数时改用 `channelFactory(...)`；包内那个旧的 `io.netty.bootstrap.ChannelFactory` 版本在 4.2 已标记 `@Deprecated`，新代码统一走 `io.netty.channel.ChannelFactory`。
+
+### Channel Init
+
+服务端的 `init` 顺序有讲究：**先把 options/attrs 落到服务端 Channel 自己身上，再挂 ChannelInitializer**。
+
+```java
+    @Override
+    void init(Channel channel) throws Throwable {
+        setChannelOptions(channel, newOptionsArray(), logger);
+        setAttributes(channel, newAttributesArray());
+
+        ChannelPipeline p = channel.pipeline();
+
+        final EventLoopGroup currentChildGroup = childGroup;
+        final ChannelHandler currentChildHandler = childHandler;
+        final Entry<ChannelOption<?>, Object>[] currentChildOptions = newOptionsArray(childOptions);
+        final Entry<AttributeKey<?>, Object>[] currentChildAttrs = newAttributesArray(childAttrs);
+        final Collection<ChannelInitializerExtension> extensions = getInitializerExtensions();
+
+        p.addLast(new ChannelInitializer<Channel>() {
+            @Override
+            public void initChannel(final Channel ch) {
+                final ChannelPipeline pipeline = ch.pipeline();
+                ChannelHandler handler = config.handler();
+                if (handler != null) {
+                    pipeline.addLast(handler);
                 }
-            });
-        }
-    });
-    if (!extensions.isEmpty() && channel instanceof ServerChannel) {
-        ServerChannel serverChannel = (ServerChannel) channel;
-        for (ChannelInitializerExtension extension : extensions) {
-            try {
-                extension.postInitializeServerListenerChannel(serverChannel);
-            } catch (Exception e) {
-                logger.warn("Exception thrown from postInitializeServerListenerChannel", e);
+
+                ch.eventLoop().execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        pipeline.addLast(new ServerBootstrapAcceptor(
+                                ch, currentChildGroup, currentChildHandler, currentChildOptions, currentChildAttrs,
+                                extensions));
+                    }
+                });
+            }
+        });
+        if (!extensions.isEmpty() && channel instanceof ServerChannel) {
+            ServerChannel serverChannel = (ServerChannel) channel;
+            for (ChannelInitializerExtension extension : extensions) {
+                try {
+                    extension.postInitializeServerListenerChannel(serverChannel);
+                } catch (Exception e) {
+                    logger.warn("Exception thrown from postInitializeServerListenerChannel", e);
+                }
             }
         }
     }
-}
 ```
 
-为什么是"`ChannelInitializer` + `eventLoop().execute`"两层？因为 `init()` 发生在 `register()` 之前，此刻 Channel 还没绑上 EventLoop，`p.addLast` 只会把 `ChannelInitializer` 挂上去。等 `register0` 触发 `fireChannelRegistered` → `handlerAdded` 时，`ChannelInitializer.initChannel` 才被真正调用；此时再往 EventLoop 抛一个任务，让 `ServerBootstrapAcceptor` 排在所有用户 handler 之后，`bind()` 才会在它入场之后执行。
+三个细节值得单独说：
+
+1. **child 配置在这里被拍成快照**。`newOptionsArray(childOptions)` 把 `LinkedHashMap` 转成数组，之后 Acceptor 拿的是这份数组。所以 `bind()` 之后再调 `childOption(...)` 对任何连接都不会生效——不是"只对旧连接无效"，而是对新连接也无效。所有 child 配置必须在 bind 之前设完。
+2. **匿名 Initializer 只做两件事**：把 `config.handler()`（也就是 `handler()` 设的那个）挂到服务端 pipeline；再把 `ServerBootstrapAcceptor` 的安装**推迟**到 `ch.eventLoop().execute(...)`。
+3. **为什么必须推迟**。`initChannel` 是在 register 流程里被 `handlerAdded` 调起的，此时 `channelRegistered` 事件还没 fire。把 Acceptor 的安装排到队尾，用户 handler 才能先收到 `channelRegistered`，随后才开始接新连接——否则"注册回调里改 pipeline"和"Acceptor 已经在接连接"会撞在一起。
+
+### ChannelInitializer
+
+`ChannelInitializer` 是个"一次性 handler"：装配完自己就从 pipeline 消失。它有两个入口，都会走到同一个私有方法：
 
 ```java
-// 源码：transport/src/main/java/io/netty/bootstrap/Bootstrap.java:275-293
-@Override
-void init(Channel channel) throws Throwable {
-    ChannelPipeline p = channel.pipeline();
-    p.addLast(config.handler());
+    @Override
+    public void handlerAdded(ChannelHandlerContext ctx) throws Exception {
+        if (ctx.channel().isRegistered()) {
+            // This should always be true with our current DefaultChannelPipeline implementation.
+            // The good thing about calling initChannel(...) in handlerAdded(...) is that there will be no ordering
+            // surprises if a ChannelInitializer will add another ChannelInitializer. This is as all handlers
+            // will be added in the expected order.
+            if (initChannel(ctx)) {
 
-    setChannelOptions(channel, newOptionsArray(), logger);
-
-    setAttributes(channel, newAttributesArray());
-    Collection<ChannelInitializerExtension> extensions = getInitializerExtensions();
-    if (!extensions.isEmpty()) {
-        for (ChannelInitializerExtension extension : extensions) {
-            try {
-                extension.postInitializeClientChannel(channel);
-            } catch (Exception e) {
-                logger.warn("Exception thrown from postInitializeClientChannel", e);
+                // We are done with init the Channel, removing the initializer now.
+                removeState(ctx);
             }
         }
     }
-}
 ```
 
-客户端侧没有 `ServerBootstrapAcceptor`，因为不需要处理"接入的新连接"。
+```java
+    @SuppressWarnings("unchecked")
+    private boolean initChannel(ChannelHandlerContext ctx) throws Exception {
+        if (initMap.add(ctx)) { // Guard against re-entrance.
+            try {
+                initChannel((C) ctx.channel());
+            } catch (Throwable cause) {
+                // Explicitly route the failure into the pipeline. Re-entrance is guarded by
+                // the initMap.add(ctx) check above; the finally block below removes the handler.
+                exceptionCaught(ctx, cause);
+            } finally {
+                if (!ctx.isRemoved()) {
+                    ctx.pipeline().remove(this);
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+```
 
-> [!NOTE]
->
-> `ChannelInitializerExtension` 是 4.2 新增的扩展点（通过 `AbstractBootstrap#extensionsClassLoader(ClassLoader)` 指定 ClassLoader 加载，源码：`AbstractBootstrap.java:214-217,363-369`）。它提供三个回调：`postInitializeClientChannel` / `postInitializeServerListenerChannel` / `postInitializeServerChildChannel`，让第三方库能在这三个时机插入自己的 handler，无需用户手动改 pipeline。这也是 `ServerBootstrap.init` 相对 4.1 多出来的一段。
+要点：
+
+- **两个入口**。`handlerAdded` 是 bootstrap 路径上的实际入口（`addLast` 时 Channel 已注册）；`channelRegistered` 是兜底，防止 `handlerAdded` 时尚未注册而漏掉初始化。兜底分支里如果真由它触发了初始化，还要补一次 `pipeline().fireChannelRegistered()`，避免事件丢失。
+- **防重入用 Set 不用 Attribute**。类注释写明：一个 Initializer 通常被所有 Channel 共享，用 `Set<ChannelHandlerContext>` 比给每个 Channel 挂 Attribute 更省内存。
+- **异常默认关连接**。`exceptionCaught` 打一条 warn 然后 `ctx.close()`；子类可以覆写这个行为，但绝大多数情况就该关——半装配的 pipeline 跑起来只会产生更难查的问题。
+- **必须 `@Sharable`**。同一个实例会被所有 child 共用，所以 `childHandler` 传 `ChannelInitializer` 是标准做法，传一个普通 handler 实例则要求它自己 `@Sharable`。
 
 ### ServerBootstrapAcceptor
 
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/ServerBootstrap.java:189-219
-// ServerBootstrap$ServerBootstrapAcceptor
-private static class ServerBootstrapAcceptor extends ChannelInboundHandlerAdapter {
-
-    private final EventLoopGroup childGroup;
-    private final ChannelHandler childHandler;
-    private final Entry<ChannelOption<?>, Object>[] childOptions;
-    private final Entry<AttributeKey<?>, Object>[] childAttrs;
-    private final Runnable enableAutoReadTask;
-    private final Collection<ChannelInitializerExtension> extensions;   // 4.2 新增
-
-    ServerBootstrapAcceptor(
-            final Channel channel, EventLoopGroup childGroup, ChannelHandler childHandler,
-            Entry<ChannelOption<?>, Object>[] childOptions, Entry<AttributeKey<?>, Object>[] childAttrs,
-            Collection<ChannelInitializerExtension> extensions) {
-        this.childGroup = childGroup;
-        this.childHandler = childHandler;
-        this.childOptions = childOptions;
-        this.childAttrs = childAttrs;
-        this.extensions = extensions;
-
-        // Task which is scheduled to re-enable auto-read.
-        // It's important to create this Runnable before we try to submit it as otherwise the URLClassLoader may
-        // not be able to load the class because of the file limit it already reached.
-        //
-        // See https://github.com/netty/netty/issues/1328
-        enableAutoReadTask = new Runnable() {
-            @Override
-            public void run() {
-                channel.config().setAutoRead(true);
-            }
-        };
-    }
-
-    @Override
-    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-        final ChannelConfig config = ctx.channel().config();
-        if (config.isAutoRead()) {
-            // stop accept new connections for 1 second to allow the channel to recover
-            // See https://github.com/netty/netty/issues/1328
-            config.setAutoRead(false);
-            ctx.channel().eventLoop().schedule(enableAutoReadTask, 1, TimeUnit.SECONDS);
-        }
-        // still let the exceptionCaught event flow through the pipeline to give the user
-        // a chance to do something with it
-        ctx.fireExceptionCaught(cause);
-    }
-}
-```
-
-`enableAutoReadTask` 要在构造期就 new 出来，是因为极端情况下（URLClassLoader 打开文件数打满）等到要用时再 new 会触发类加载失败，见 #1328。
-
-### accepted Channel Registration
-
-**这是 4.2 与 4.1 形态差异最大的一处**：4.1 的 `ServerBootstrapAcceptor` 有一个 `initChild(child)` 私有方法，内部用 `child.eventLoop()` + `inEventLoop()` 判断把初始化转发到 child 自己的 EventLoop，最后调 `child.register()`。4.2.19 里 `initChild` **已被删除**，逻辑直接内联进 `channelRead`：
+acceptor 是"child 的入口"，它只做一件半事：装配 child，然后把它丢给 Worker。
 
 ```java
-// 源码：transport/src/main/java/io/netty/bootstrap/ServerBootstrap.java:221-255
-@Override
-@SuppressWarnings("unchecked")
-public void channelRead(ChannelHandlerContext ctx, Object msg) {
-    final Channel child = (Channel) msg;
+        @Override
+        @SuppressWarnings("unchecked")
+        public void channelRead(ChannelHandlerContext ctx, Object msg) {
+            final Channel child = (Channel) msg;
 
-    child.pipeline().addLast(childHandler);          // 1. 挂 childHandler
+            child.pipeline().addLast(childHandler);
 
-    try {
-        setChannelOptions(child, childOptions, logger);   // 2. 应用 childOption
-    } catch (Throwable cause) {
-        forceClose(child, cause);
-        return;
-    }
-    setAttributes(child, childAttrs);                 // 3. 应用 childAttr
-
-    if (!extensions.isEmpty()) {                      // 4. 4.2 新增：扩展点回调
-        for (ChannelInitializerExtension extension : extensions) {
             try {
-                extension.postInitializeServerChildChannel(child);
-            } catch (Exception e) {
-                logger.warn("Exception thrown from postInitializeServerChildChannel", e);
+                setChannelOptions(child, childOptions, logger);
+            } catch (Throwable cause) {
+                forceClose(child, cause);
+                return;
             }
-        }
-    }
+            setAttributes(child, childAttrs);
 
-    try {
-        childGroup.register(child).addListener(future -> {    // 5. 注册到 childGroup
-            if (!future.isSuccess()) {
-                forceClose(child, future.cause());
-            }
-        });
-    } catch (Throwable t) {
-        forceClose(child, t);
-    }
-}
-```
-
-```java
-// 源码：ServerBootstrap.java:257-260
-private static void forceClose(Channel child, Throwable t) {
-    child.unsafe().closeForcibly();
-    logger.warn("Failed to register an accepted channel: {}", child, t);
-}
-```
-
-两点需要特别注意：
-
-1. **注册用的是 `childGroup.register(child)`，不是 `child.register()`**。`childGroup.register(...)` 会让 childGroup 自己挑一个 EventLoop，这也是"accepted 连接被分发到 Worker 线程"的真正发生点；`child.register()` 则是复用已有 EventLoop，语义完全不同。
-2. **`addLast(childHandler)` 发生在 register 之前**。此时 child 还没绑 EventLoop，所以 `ChannelInitializer` 的 `initChannel` 要等注册完成后由 `handlerAdded` 触发，这也是 `childHandler` 通常写成 `ChannelInitializer` 的原因。
-
-> [!NOTE]
->
-> 4.1 里的 `initChild(child)` 方法在 4.2.19 中**已不存在**（`ServerBootstrap.java` 全文件搜不到该方法）。如果你在旧教程里看到 `childEventLoop.inEventLoop()` + `initChild(child)` 的组合，那是 4.1 形态；4.2 去掉了这层转发，改为在 `channelRead` 里直接顺序执行，注册动作则由 `childGroup` 自己保证线程归属。
-
-### register
-
-[AbstractChannel$AbstractUnsafe#register()](/docs/CS/Framework/Netty/Channel.md?id=register) submit a Runnable of register0 to [EventLoop#execute()](/docs/CS/Framework/Netty/EventLoop.md?id=eventloopgroup).
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/AbstractChannel.java:324-364
-public final void register(EventLoop eventLoop, final ChannelPromise promise) {
-    ObjectUtil.checkNotNull(eventLoop, "eventLoop");
-    if (isRegistered()) {
-        promise.setFailure(new IllegalStateException("registered to an event loop already"));
-        return;
-    }
-    if (!isCompatible(eventLoop)) {
-        promise.setFailure(
-                new IllegalStateException("incompatible event loop type: " + eventLoop.getClass().getName()));
-        return;
-    }
-    AbstractChannel.this.eventLoop = eventLoop;
-
-    // Clear any cached executors from prior event loop registrations.
-    AbstractChannelHandlerContext context = pipeline.tail;
-    do {
-        context.contextExecutor = null;
-        context = context.prev;
-    } while (context != null);
-
-    if (eventLoop.inEventLoop()) {
-        register0(promise);
-    } else {
-        try {
-            eventLoop.execute(new Runnable() {
-                @Override
-                public void run() {
-                    register0(promise);
-                }
-            });
-        } catch (Throwable t) {
-            logger.warn(
-                    "Force-closing a channel whose registration task was not accepted by an event loop: {}",
-                    AbstractChannel.this, t);
-            closeForcibly();
-            closeFuture.setClosed();
-            safeSetFailure(promise, t);
-        }
-    }
-}
-```
-
-注意"清理 pipeline 上缓存的 `contextExecutor`"这一步是 4.2 新增的：Channel 可以从一个 EventLoop 解绑再绑到另一个，此时旧 executor 缓存必须失效。
-
-`isCompatible(eventLoop)` 是 4.2 引入 `IoHandler` 后的新检查：EventLoop 必须与 Channel 的 `IoHandle` 类型匹配（由 `IoHandler#isCompatible(Class)` 判定），混用 NIO 的 EventLoop 与 epoll 的 Channel 会在这里直接失败，而不是等到 IO 时才炸。
-
-**AbstractChannel$AbstractUnsafe#register0**：
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/AbstractChannel.java:366-406
-private void register0(ChannelPromise promise) {
-    if (!promise.setUncancellable() || !ensureOpen(promise)) {
-        return;
-    }
-    ChannelPromise registerPromise = newPromise();
-    boolean firstRegistration = neverRegistered;
-    registerPromise.addListener(future -> {
-        if (future.isSuccess()) {
-            neverRegistered = false;
-            registered = true;
-
-            // Ensure we call handlerAdded(...) before we actually notify the promise. This is needed as the
-            // user may already fire events through the pipeline in the ChannelFutureListener.
-            pipeline.invokeHandlerAddedIfNeeded();
-
-            safeSetSuccess(promise);
-            pipeline.fireChannelRegistered();
-            // Only fire a channelActive if the channel has never been registered. This prevents firing
-            // multiple channel actives if the channel is deregistered and re-registered.
-            if (isActive()) {
-                if (firstRegistration) {
-                    pipeline.fireChannelActive();
-                } else if (config().isAutoRead()) {
-                    // See https://github.com/netty/netty/issues/4805
-                    beginRead();
+            if (!extensions.isEmpty()) {
+                for (ChannelInitializerExtension extension : extensions) {
+                    try {
+                        extension.postInitializeServerChildChannel(child);
+                    } catch (Exception e) {
+                        logger.warn("Exception thrown from postInitializeServerChildChannel", e);
+                    }
                 }
             }
-        } else {
-            // Close the channel directly to avoid FD leak.
-            close(newPromise());
-            closeFuture.setClosed();
-            safeSetFailure(promise, future.cause());
+
+            try {
+                childGroup.register(child).addListener(future -> {
+                    if (!future.isSuccess()) {
+                        forceClose(child, future.cause());
+                    }
+                });
+            } catch (Throwable t) {
+                forceClose(child, t);
+            }
         }
-    });
-    doRegister(registerPromise);
-}
 ```
 
-执行顺序上是：
+顺序固定为：`addLast(childHandler)` → `setChannelOptions` → `setAttributes` → 扩展点 → `childGroup.register(child)`。
 
-1. [ChannelPipeline#fireChannelRegistered()](/docs/CS/Framework/Netty/ChannelHandler.md?id=firechannelregistered)（之前先 `invokeHandlerAddedIfNeeded()` 触发 `ChannelInitializer.initChannel`）
-2. 若 `isActive()` 且是首次注册 → `fireChannelActive()`；`fireChannelActive` 经 HeadContext 走到 `readIfIsAutoRead()` 后才落到 [AbstractChannel#beginRead()](/docs/CS/Framework/Netty/Channel.md?id=beginread)
+- **childOption 失败即关闭**。`setChannelOptions` 抛异常时直接 `forceClose` 并 `return`，不会带着半套配置去注册。这个行为受 `io.netty.bootstrap.closeOnSetOptionFailure` 控制，默认 `true`；设成 `false` 就退回"只打日志、继续注册"的宽松模式。
+- **注册失败也关闭**。监听器里 `!future.isSuccess()` 时 `forceClose`，日志是 warn 级 "Failed to register an accepted channel"。
+- **异常要退避**。`exceptionCaught` 会先把服务端 `autoRead` 关掉，1 秒后再恢复，然后把异常继续往下抛。这是 issue 1328 的补丁：accept 循环遇到 EMFILE 这类错误时如果继续空转，会把 CPU 和日志一起打爆。
 
-也就是 **OP_ACCEPT / OP_READ 的兴趣注册不是 `register0` 直接做的**，而是 `fireChannelActive` 链路的副作用；重复注册（deregister 后再 register）则不会再触发 `channelActive`，而是在 `autoRead` 打开时补一次 `beginRead()`（见 #4805）。
+<div style="text-align: center;">
 
-NIO 侧的 `doRegister` 在 4.2 改成走 `IoRegistration`：
+![一条接入连接的三段路径](./img/bootstrap-accept-path.svg)
 
-```java
-// 源码：transport/src/main/java/io/netty/channel/nio/AbstractNioChannel.java:461-473
-@SuppressWarnings("unchecked")
-@Override
-protected void doRegister(ChannelPromise promise) {
-    assert registration == null;
-    ((IoEventLoop) eventLoop()).register((AbstractNioUnsafe) unsafe()).addListener(f -> {
-        if (f.isSuccess()) {
-            registration = (IoRegistration) f.getNow();
-            promise.setSuccess();
-        } else {
-            promise.setFailure(f.cause());
-        }
-    });
-}
-```
+</div>
+
+<p style="text-align: center;">图 2. 一条接入连接的三段：①② 在 Boss 线程，③ 已在 Worker 线程，线程边界正好落在 childGroup.register 这一步。</p>
 
 ### doBind0
 
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/AbstractBootstrap.java:371-387
-// AbstractBootstrap#doBind0()
-private static void doBind0(
-        final ChannelFuture regFuture, final Channel channel,
-        final SocketAddress localAddress, final ChannelPromise promise) {
-
-    // This method is invoked before channelRegistered() is triggered.  Give user handlers a chance to set up
-    // the pipeline in its channelRegistered() implementation.
-    channel.eventLoop().execute(new Runnable() {
-        @Override
-        public void run() {
-            if (regFuture.isSuccess()) {
-                channel.bind(localAddress, promise).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
-            } else {
-                promise.setFailure(regFuture.cause());
-            }
-        }
-    });
-}
-```
-
-#### bind Chain
-
-4.2 里 `Channel` 接口本身给 `bind` / `connect` / `close` / `deregister` / `disconnect` / `write` 都加了 **default 实现**，一律转发到 pipeline：
+注册完成后才轮到真正的端口绑定：
 
 ```java
-// 源码：transport/src/main/java/io/netty/channel/Channel.java:301-303
-default ChannelFuture bind(SocketAddress localAddress, ChannelPromise promise) {
-    return pipeline().bind(localAddress, promise);
-}
-```
+    private static void doBind0(
+            final ChannelFuture regFuture, final Channel channel,
+            final SocketAddress localAddress, final ChannelPromise promise) {
 
-真正的外出事件分发落在 `AbstractChannelHandlerContext`，且 4.2 加了一条针对 JDK-8180450 的 fast path：
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/AbstractChannelHandlerContext.java:480-517
-@Override
-public ChannelFuture bind(final SocketAddress localAddress, ChannelPromise promise) {
-    ObjectUtil.checkNotNull(localAddress, "localAddress");
-    if (isNotValidPromise(promise, false)) {
-        // cancelled
-        return promise;
-    }
-
-    final AbstractChannelHandlerContext next = findContextOutbound(MASK_BIND);
-    EventExecutor executor = next.executor();
-    if (executor.inEventLoop()) {
-        if (next.invokeHandler()) {
-            promise = ensurePromiseUseCorrectExecutor(promise);
-            try {
-                // DON'T CHANGE
-                // Duplex handlers implements both out/in interfaces causing a scalability issue
-                // see https://bugs.openjdk.org/browse/JDK-8180450
-                final ChannelHandler handler = next.handler();
-                final DefaultChannelPipeline.HeadContext headContext = pipeline.head;
-                if (handler == headContext) {
-                    headContext.bind(next, localAddress, promise);
-                } else if (handler instanceof ChannelDuplexHandler) {
-                    ((ChannelDuplexHandler) handler).bind(next, localAddress, promise);
-                } else if (handler instanceof ChannelOutboundHandlerAdapter) {
-                    ((ChannelOutboundHandlerAdapter) handler).bind(next, localAddress, promise);
-                } else {
-                    ((ChannelOutboundHandler) handler).bind(next, localAddress, promise);
-                }
-            } catch (Throwable t) {
-                notifyOutboundHandlerException(t, promise);
-            }
-        } else {
-            next.bind(localAddress, promise);
-        }
-    } else {
-        final ChannelPromise p = promise;
-        safeExecute(executor, () -> bind(localAddress, p), promise, null, false);
-    }
-    return promise;
-}
-```
-
-> [!NOTE]
->
-> 4.1 教程里这段是 `AbstractChannel#bind(...)`，内部直接 `next.invokeBind(localAddress, promise)`。4.2 把整个 `ChannelOutboundInvoker` 的默认实现搬到了 `Channel` 的 default method + `AbstractChannelHandlerContext`，并按 handler 具体类型分派（避免双工 handler 的 instanceof 链造成 JIT 内联失败，见 JDK-8180450）。`invokeBind` 在 4.2 中已被这组分支取代。
-
-由 HeadContext 收口到 unsafe：
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/DefaultChannelPipeline.java:1393-1396
-@Override
-public void bind(ChannelHandlerContext ctx, SocketAddress localAddress, ChannelPromise promise) {
-    unsafe.bind(localAddress, promise);
-}
-```
-
-call `AbstractChannel$AbstractUnsafe#bind()`
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/AbstractChannel.java:408-448
-// AbstractChannel$AbstractUnsafe#bind()
-@Override
-public final void bind(final SocketAddress localAddress, final ChannelPromise promise) {
-    assertEventLoop();
-
-    if (!promise.setUncancellable() || !ensureOpen(promise)) {
-        return;
-    }
-
-    // See: https://github.com/netty/netty/issues/576
-    if (Boolean.TRUE.equals(config().getOption(ChannelOption.SO_BROADCAST)) &&
-        localAddress instanceof InetSocketAddress &&
-        !((InetSocketAddress) localAddress).getAddress().isAnyLocalAddress() &&
-        !PlatformDependent.isWindows() && !PlatformDependent.maybeSuperUser()) {
-        // Warn a user about the fact that a non-root user can't receive a
-        // broadcast packet on *nix if the socket is bound on non-wildcard address.
-        logger.warn(
-                "A non-root user can't receive a broadcast packet if the socket " +
-                "is not bound to a wildcard address; binding to a non-wildcard " +
-                "address (" + localAddress + ") anyway as requested.");
-    }
-
-    boolean wasActive = isActive();
-    try {
-        doBind(localAddress); //implement by different subClass of AbstractChannel
-    } catch (Throwable t) {
-        safeSetFailure(promise, t);
-        closeIfClosed();
-        return;
-    }
-
-    if (!wasActive && isActive()) {
-        invokeLater(new Runnable() {
+        // This method is invoked before channelRegistered() is triggered.  Give user handlers a chance to set up
+        // the pipeline in its channelRegistered() implementation.
+        channel.eventLoop().execute(new Runnable() {
             @Override
             public void run() {
-                pipeline.fireChannelActive();
+                if (regFuture.isSuccess()) {
+                    channel.bind(localAddress, promise).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+                } else {
+                    promise.setFailure(regFuture.cause());
+                }
             }
         });
     }
-
-    safeSetSuccess(promise);
-}
 ```
 
-执行完 doBind() 之后，服务端 JDK 原生的 Channel 真正已经完成端口绑定了。
+注释解释了为什么要多这一层 `execute`：这个方法在 `channelRegistered()` 触发**之前**被调用，必须让用户 handler 有机会在 `channelRegistered` 里往 pipeline 里加东西，bind 得排在那些回调之后。
+
+`CLOSE_ON_FAILURE` 是另一半保险：端口被占用时要关掉 Channel，否则你会拿到一个"没绑上端口却还活着"的对象，后面所有 accept 都无从谈起。
+
+`AbstractBootstrap.doBind` 本身还分了快慢两支：`regFuture` 已完成（绝大多数情况）就直接 `doBind0`；未完成则造一个 `PendingRegistrationPromise`，在监听器里先 `promise.registered()` 再 `doBind0`。
+
+### Bind Chain
+
+从 `bind()` 到内核，一共四层：
+
+| 层 | 动作 |
+| :--- | :--- |
+| `AbstractBootstrap.doBind` | 拿 regFuture；已完成走快支，否则挂 `PendingRegistrationPromise` |
+| `AbstractChannel.bind` | pipeline 从 tail 往前传，最终到 head 的 unsafe |
+| `AbstractChannel.AbstractUnsafe.bind` | `doBind(localAddress)`；若 `wasActive` 变 `isActive` 则 `invokeLater(fireChannelActive)`，最后 `safeSetSuccess(promise)` |
+| `NioServerSocketChannel.doBind` | `javaChannel().bind(localAddress, config.getBacklog())` |
+
+两个容易忽略的细节：`fireChannelActive` 是 `invokeLater` 投递的，不在 bind 的调用栈里当场回调用户代码；`getBacklog()` 取的是 `SO_BACKLOG`，默认 `NetUtil.SOMAXCONN`（跟内核 somaxconn 走），不是写死的 128。绑定失败时 `safeSetFailure` + `closeIfClosed`，不会留活口。
+
+## Client Side: connect
+
+客户端比服务端多一段：地址解析。`initAndRegister` 完全复用，后半段才是 `Bootstrap` 自己的逻辑。
+
+### Resolve
+
+`remoteAddress(String host, int port)` 存的是 `InetSocketAddress.createUnresolved(host, port)`——**故意不解析**。解析被留到 EventLoop 上执行，避免在调用线程上阻塞，也避免把一个可能很慢的 DNS 查询塞进用户的 main 线程。
+
+`doResolveAndConnect0` 的分支顺序是：
+
+1. 先给 promise 挂 `CLOSE_ON_FAILURE`（后面任何一步失败都能自动关 Channel）；
+2. `disableResolver` 为真 → 直接 `doConnect`；
+3. 否则从 `AddressResolverGroup` 取 `AddressResolver`（按 eventLoop 分）；取不到就 `channel.close()` + `tryFailure`；
+4. `resolver.isSupported(remote)` 为假、或 `isResolved(remote)` 为真 → 直接 `doConnect`；
+5. 否则 `resolver.resolve(remote)`：已完成的就地处理，未完成的挂监听，失败则 close + fail。
+
+第 4 步是最多误解的地方：**只要地址已经是 `isResolved` 的，自定义 resolver 根本不会被调用**。想把域名解析换成自研实现，必须让地址保持 unresolved 形态（别在外面先 `new InetSocketAddress(host, port)`）。
+
+4.2 新增的两处：
+
+- `disableResolver()`——显式关掉解析。地址本来就是 IP、或者不想引入 resolver 模块时用它，比"配一个空 resolver"干净。
+- `ExternalAddressResolver` 这层 holder——把 `AddressResolverGroup` 的引用包起来再 lazy 取默认值，目的是"没引 `netty-resolver` 依赖时，加载 Bootstrap 类不该炸 `NoClassDefFoundError`"。
+
+### doConnect
+
+连接动作本身仍然要投递到 EventLoop：
 
 ```java
-// 源码：transport/src/main/java/io/netty/channel/socket/nio/NioSocketChannel.java:303-305
-private void doBind0(SocketAddress localAddress) throws Exception {
-    SocketUtils.bind(javaChannel(), localAddress);
-}
-```
+    private static void doConnect(
+            final SocketAddress remoteAddress, final SocketAddress localAddress, final ChannelPromise connectPromise) {
 
-> [!NOTE]
->
-> 4.1 这段代码有一个 `if (PlatformDependent.javaVersion() >= 7)` 的 JDK 版本分支，两条路径分别调 `SocketUtils.bind(javaChannel(), localAddress)` 与 `SocketUtils.bind(javaChannel().socket(), localAddress)`。**4.2.19 中该分支已被删除**，只保留 `javaChannel()` 版本——4.2 的编译目标是 JDK 8（`pom.xml:215-216` 的 `maven.compiler.source/target = 1.8`），老分支永远走不到。
-
-`ServerBootstrap` 侧的 `NioServerSocketChannel#doBind` 直接调 JDK 的 `javaChannel().bind(localAddress, backlog)`，把 `SO_BACKLOG` 一并带上：
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/socket/nio/NioServerSocketChannel.java:147-149
-protected void doBind(SocketAddress localAddress) throws Exception {
-    javaChannel().bind(localAddress, config.getBacklog());
-}
-```
-
-最终落到 `sun.nio.ch.ServerSocketChannelImpl#bind()`。bind 成功后 `!wasActive && isActive()` 成立，于是 `fireChannelActive()` 被抛出——这正是 OP_ACCEPT 能被注册上去的起点（见上文 `### register` 中 HeadContext 的 `readIfIsAutoRead()`）。
-
-## connect
-
-1. [initAndRegister Channel](/docs/CS/Framework/Netty/Bootstrap.md?id=initandregister)
-2. then doResolveAndConnect0
-
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/Bootstrap.java:154-192
-// Connect a Channel to the remote peer.
-public ChannelFuture connect(SocketAddress remoteAddress, SocketAddress localAddress) {
-    ObjectUtil.checkNotNull(remoteAddress, "remoteAddress");
-    validate();
-    return doResolveAndConnect(remoteAddress, localAddress);
-}
-
-private ChannelFuture doResolveAndConnect(final SocketAddress remoteAddress, final SocketAddress localAddress) {
-    final ChannelFuture regFuture = initAndRegister();
-    final Channel channel = regFuture.channel();
-
-    if (regFuture.isDone()) {
-        if (!regFuture.isSuccess()) {
-            return regFuture;
-        }
-        return doResolveAndConnect0(channel, remoteAddress, localAddress, channel.newPromise());
-    } else {
-        // Registration future is almost always fulfilled already, but just in case it's not.
-        final PendingRegistrationPromise promise = new PendingRegistrationPromise(channel);
-        regFuture.addListener(future -> {
-            // Directly obtain the cause and do a null check so we only need one volatile read in case of a
-            // failure.
-            Throwable cause = future.cause();
-            if (cause != null) {
-                // Registration on the EventLoop failed so fail the ChannelPromise directly to not cause an
-                // IllegalStateException once we try to access the EventLoop of the Channel.
-                promise.setFailure(cause);
-            } else {
-                // Registration was successful, so set the correct executor to use.
-                // See https://github.com/netty/netty/issues/2586
-                promise.registered();
-                doResolveAndConnect0(channel, remoteAddress, localAddress, promise);
+        // This method is invoked before channelRegistered() is triggered.  Give user handlers a chance to set up
+        // the pipeline in its channelRegistered() implementation.
+        final Channel channel = connectPromise.channel();
+        channel.eventLoop().execute(new Runnable() {
+            @Override
+            public void run() {
+                if (localAddress == null) {
+                    channel.connect(remoteAddress, connectPromise);
+                } else {
+                    channel.connect(remoteAddress, localAddress, connectPromise);
+                }
             }
         });
-        return promise;
     }
-}
 ```
 
+和 `doBind0` 同一套路：`execute` 保证 connect 排在注册任务之后，同一条 EventLoop 上的顺序就是"注册 → 连接"，不需要额外加锁或状态机。
+
+### Connect Chain
+
+| 层 | 动作 |
+| :--- | :--- |
+| `AbstractChannel.connect` → pipeline → unsafe | 设置 `remoteAddress`，调 `doConnect` |
+| `NioSocketChannel.doConnect` | 有 localAddress 就先 `doBind0`；`SocketUtils.connect` 返回 false 时 `addAndSubmit(NioIoOps.CONNECT)` |
+| `doFinishConnect` | `javaChannel().finishConnect()`，未就绪直接抛 |
+
+4.2 在这一层动过刀：4.1 里注册连接事件是直接操作 `selectionKey().interestOps(SelectionKey.OP_CONNECT)`，4.2 换成 `addAndSubmit(NioIoOps.CONNECT)`，走新的 IoOps 抽象（见 [Transport](/docs/CS/Framework/Netty/Transport.md?id=nio)）。这层抽象是 4.2 支持 io_uring 之类新 transport 的前提。
+
+<div style="text-align: center;">
+
+![connect 的两段流程](./img/bootstrap-connect-path.svg)
+
+</div>
+
+<p style="text-align: center;">图 3. connect 的两段：① 决定"有没有 channel"，② 决定"这个 channel 连不连得上"，两段之间只共享一个 regFuture。</p>
+
+还有一个小设计值得注意：`PendingRegistrationPromise` 覆写了 `executor()`。注册成功前它返回 `GlobalEventExecutor.INSTANCE`，成功后返回 Channel 自己的 EventLoop。原因是注册失败时没有合法的 executor 可以通知监听器——见 issue 2586。这也是为什么注册失败路径上不能用 `channel.eventLoop()` 直接设失败。
+
+## Options and Attributes
+
+`option` 与 `childOption` 不是同一层的东西，搞混会出现"设了但没生效"：
+
+| 设在哪 | 落到哪 | 何时落地 |
+| :--- | :--- | :--- |
+| `option(ChannelOption, value)` | 服务端/客户端**自身** Channel 的 Config | `init(channel)` 里 |
+| `attr(AttributeKey, value)` | 自身 Channel 的 `AttributeMap` | `init(channel)` 里 |
+| `childOption(...)` | Acceptor 持有的快照数组 | accept 后的 child |
+| `childAttr(...)` | Acceptor 持有的快照数组 | accept 后的 child |
+| 直接 `channel.config().setOption(...)` | 指定那条 Channel | 立即 |
+
+落地的代码只有一处，服务端和客户端都调它：
+
 ```java
-// 源码：Bootstrap.java:194-255
-private ChannelFuture doResolveAndConnect0(final Channel channel, SocketAddress remoteAddress,
-                                           final SocketAddress localAddress, final ChannelPromise promise) {
-    // The Channel was created and registered before the address resolution started. Close it if the connect
-    // attempt fails or is cancelled while resolution is still in progress.
-    promise.addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
-    if (promise.isDone()) {
-        return promise;
-    }
-
-    try {
-        if (disableResolver) {                       // 4.2 支持显式关闭域名解析
-            doConnect(remoteAddress, localAddress, promise);
-            return promise;
-        }
-
-        final EventLoop eventLoop = channel.eventLoop();
-        AddressResolver<SocketAddress> resolver;
+    private static void setChannelOption(
+            Channel channel, ChannelOption<?> option, Object value, InternalLogger logger) throws Throwable {
         try {
-            resolver = ExternalAddressResolver.getOrDefault(externalResolver).getResolver(eventLoop);
-        } catch (Throwable cause) {
-            channel.close();
-            promise.tryFailure(cause);
-            return promise;
-        }
-
-        if (!resolver.isSupported(remoteAddress) || resolver.isResolved(remoteAddress)) {
-            // Resolver has no idea about what to do with the specified remote address or it's resolved already.
-            doConnect(remoteAddress, localAddress, promise);
-            return promise;
-        }
-
-        final Future<SocketAddress> resolveFuture = resolver.resolve(remoteAddress);
-
-        if (resolveFuture.isDone()) {
-            final Throwable resolveFailureCause = resolveFuture.cause();
-
-            if (resolveFailureCause != null) {
-                // Failed to resolve immediately
-                channel.close();
-                promise.tryFailure(resolveFailureCause);
-            } else {
-                // Succeeded to resolve immediately; cached? (or did a blocking lookup)
-                doConnect(resolveFuture.getNow(), localAddress, promise);
+            if (!channel.config().setOption((ChannelOption<Object>) option, value)) {
+                logger.warn("Unknown channel option '{}' for channel '{}' of type '{}'",
+                        option, channel, channel.getClass());
             }
-            return promise;
-        }
-
-        // Wait until the name resolution is finished.
-        resolveFuture.addListener((FutureListener<SocketAddress>) future -> {
-            Throwable cause = future.cause();
-            if (cause != null) {
-                channel.close();
-                promise.tryFailure(cause);
-            } else if (!promise.isDone()) {
-                doConnect(future.getNow(), localAddress, promise);
-            }
-        });
-    } catch (Throwable cause) {
-        promise.tryFailure(cause);
-    }
-    return promise;
-}
-```
-
-```java
-// 源码：Bootstrap.java:257-273
-private static void doConnect(
-        final SocketAddress remoteAddress, final SocketAddress localAddress, final ChannelPromise connectPromise) {
-
-    // This method is invoked before channelRegistered() is triggered.  Give user handlers a chance to set up
-    // the pipeline in its channelRegistered() implementation.
-    final Channel channel = connectPromise.channel();
-    channel.eventLoop().execute(new Runnable() {
-        @Override
-        public void run() {
-            if (localAddress == null) {
-                channel.connect(remoteAddress, connectPromise);
-            } else {
-                channel.connect(remoteAddress, localAddress, connectPromise);
+        } catch (Throwable t) {
+            logger.warn(
+                    "Failed to set channel option '{}' with value '{}' for channel '{}' of type '{}'",
+                    option, value, channel, channel.getClass(), t);
+            if (CLOSE_ON_SET_OPTION_FAILURE) {
+                // Only rethrow if we want to close the channel in case of a failure.
+                throw t;
             }
         }
-    });
-}
-```
-
-`ExternalAddressResolver` 是个包装类，目的是让 `netty-resolver` 依赖被排除时不会抛 `NoClassDefFoundError`（源码：`Bootstrap.java:337-355`）；未设 resolver 时退回 `DefaultAddressResolverGroup.INSTANCE`。`Bootstrap#disableResolver()` 可以彻底关掉解析（源码：`Bootstrap.java:84-88`）。
-
-### NioSocketChannel#doConnect()
-
-finally invoke `sun.nio.ch.SocketChannelImpl#connect()`
-
-```java
-// 源码：transport/src/main/java/io/netty/channel/socket/nio/NioSocketChannel.java:307-326
-@Override
-protected boolean doConnect(SocketAddress remoteAddress, SocketAddress localAddress) throws Exception {
-    if (localAddress != null) {
-        doBind0(localAddress);
     }
-
-    boolean success = false;
-    try {
-        boolean connected = SocketUtils.connect(javaChannel(), remoteAddress);
-        if (!connected) {
-            addAndSubmit(NioIoOps.CONNECT);   // 4.2：不再直接改 SelectionKey
-        }
-        success = true;
-        return connected;
-    } finally {
-        if (!success) {
-            doClose();
-        }
-    }
-}
 ```
 
-> [!NOTE]
->
-> 4.1 这里是 `selectionKey().interestOps(SelectionKey.OP_CONNECT)`。4.2 引入 `IoHandle` / `IoRegistration` 后，Channel 不再持有 `SelectionKey`，改为向 `NioIoHandler` 提交 `NioIoOps.CONNECT`（源码：`NioIoOps.java:40`）。功能等价，但 IO 语义与线程模型解耦了——同一句代码在 epoll / io_uring 侧由对应的 `IoOps` 实现翻译。
+失败分两种，语义完全不同：
 
-## Options
+- `setOption` 返回 `false`——这条 Channel 不认识这个 option（比如给 `NioSocketChannel` 设 `SO_BACKLOG`），只 warn，继续走；
+- `setOption` 抛异常——值本身非法（比如 `SO_SNDBUF` 传负数），默认**把异常重新抛出去**，于是 `init` 失败、连接/通道被关。只想打日志不关连接，把 `io.netty.bootstrap.closeOnSetOptionFailure` 设成 `false`。
 
-Allow to specify a ChannelOption which is used for the Channel instances once they got created. Use a value of null to remove a previous set ChannelOption.
+`attrs` 没有这个问题：`setAttributes` 只是往 `AttributeMap` 里塞键值，不会抛。
 
-```java
-// 源码：transport/src/main/java/io/netty/bootstrap/AbstractBootstrap.java:71
-private final Map<ChannelOption<?>, Object> options = new LinkedHashMap<ChannelOption<?>, Object>();
-```
+## Shutdown
 
-注意类型是 **`LinkedHashMap` 而非 `ConcurrentHashMap`**——option 的应用顺序会影响校验，必须保序；写操作用 `synchronized (options)` 保护。完整源码见上文 `### option / childOption / attr / childAttr`。
+引导器**不管生命周期**，它身上没有 `shutdown()`。启动完成后 bootstrap 就可以丢掉，只留 `Channel` 和 `EventLoopGroup` 两个句柄：
 
-## 4.2 Migration
+- 关服务端：`channel.close()` 停止 accept，但已接入的 child 不会自动断（`ServerChannel` 的关闭语义见 [Channel](/docs/CS/Framework/Netty/Channel.md?id=unsafe)）；
+- 停线程：`group.shutdownGracefully()`，两个 group 都要停，`childGroup` 忘了停会留下静默线程（细节见 [EventLoop](/docs/CS/Framework/Netty/EventLoop.md?id=shutdown)）。
 
-4.2 把 IO 循环抽象成 `IoHandler` 后，`NioEventLoopGroup` / `EpollEventLoopGroup` / `KQueueEventLoopGroup` 全部被 `@Deprecated`。Bootstrap 的装配 API 本身**没有任何变化**（`group()` / `channel()` / `handler()` / `childHandler()` / `option()` / `childOption()` 签名完全兼容），只是传给 `group()` 的对象换了推荐形态。
+顺序反了不会崩，但会出现"端口还占着、线程先死"的窗口期。
 
-```java
-// 4.1 写法：4.2 中 NioEventLoopGroup 已 @Deprecated，但仍可编译运行
-EventLoopGroup bossGroup = new NioEventLoopGroup(1);
-EventLoopGroup workerGroup = new NioEventLoopGroup();
-try {
-    ServerBootstrap b = new ServerBootstrap();
-    b.group(bossGroup, workerGroup)
-     .channel(NioServerSocketChannel.class)
-     .childHandler(new ChannelInitializer<SocketChannel>() {
-         @Override
-         public void initChannel(SocketChannel ch) {
-             ch.pipeline().addLast(new EchoServerHandler());
-         }
-     })
-     .childOption(ChannelOption.SO_KEEPALIVE, true)
-     .childOption(ChannelOption.TCP_NODELAY, true);
+## Common Pitfalls
 
-    ChannelFuture f = b.bind(8080).sync();
-    f.channel().closeFuture().sync();
-} finally {
-    workerGroup.shutdownGracefully();
-    bossGroup.shutdownGracefully();
-}
-```
+1. **把 `childHandler` 当 `handler`**。`handler` 进的是服务端那条 Channel 的 pipeline，`childHandler` 才是给接入连接的。写错的表现是：连接能建，但数据进来没人处理。
+2. **`childHandler` 传非 `@Sharable` 实例**。所有 child 共用同一实例，pipeline 会因为"handler 被重复使用"抛 `is not a @Sharable handler`。正确做法是传 `ChannelInitializer`。
+3. **bind 之后再设 `childOption`**。child 配置在 `init` 里就拍成快照了，bind 之后改对**所有**连接（含新连接）都无效。
+4. **两次 `group(...)`**。第二次直接抛 `group set already`；`ServerBootstrap` 的 `childGroup` 同理。
+5. **`channel(Class)` 传了没有 public 无参构造的类**。配置阶段就抛 `IllegalArgumentException`，这是好事，别去 catch 它掩盖问题。
+6. **`bind` 不 `sync()` 也不挂监听**。`bind` 是异步的，main 线程直接结束会导致端口没绑上进程就退了；`sync()` 或 `addListener` 二选一。
+7. **给已解析的地址配自定义 resolver**。`isResolved` 为真会短路整个解析链，自研 `NameResolver` 一次都不会被调用。
+8. **在 `initChannel` 里做阻塞操作**。它在 EventLoop 线程上跑，读配置中心、连数据库、打同步日志都会直接卡住该 loop 上的所有连接。初始化只做"挂 handler"这件事。
 
-```java
-// 4.2 推荐写法：MultiThreadIoEventLoopGroup + NioIoHandler.newFactory()
-// 源码依据：MultiThreadIoEventLoopGroup.java:43,55 / NioIoHandler.java:776
-EventLoopGroup bossGroup = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
-EventLoopGroup workerGroup = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
-try {
-    ServerBootstrap b = new ServerBootstrap();
-    b.group(bossGroup, workerGroup)
-     .channel(NioServerSocketChannel.class)
-     .childHandler(new ChannelInitializer<SocketChannel>() {
-         @Override
-         public void initChannel(SocketChannel ch) {
-             ch.pipeline().addLast(new EchoServerHandler());
-         }
-     })
-     .childOption(ChannelOption.SO_KEEPALIVE, true)
-     .childOption(ChannelOption.TCP_NODELAY, true);
+## Version Changes
 
-    ChannelFuture f = b.bind(8080).sync();
-    f.channel().closeFuture().sync();
-} finally {
-    workerGroup.shutdownGracefully();
-    bossGroup.shutdownGracefully();
-}
-```
+按 4.2.22 源码核对，与常见旧写法/旧认知差异最大的几处：
 
-只有 `group()` 那两行不同。换成 epoll / kqueue / io_uring 时，`MultiThreadIoEventLoopGroup` 与 factory 同步替换，`channel(...)` 也要跟着换成对应实现：
-
-| Transport  | `group()` 传入                                                   | `channel(...)` 传入                  |
-| :--------- | :------------------------------------------------------------- | :--------------------------------- |
-| NIO        | `new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory())`     | `NioServerSocketChannel.class`     |
-| epoll      | `new MultiThreadIoEventLoopGroup(EpollIoHandler.newFactory())`   | `EpollServerSocketChannel.class`   |
-| kqueue     | `new MultiThreadIoEventLoopGroup(KQueueIoHandler.newFactory())`  | `KQueueServerSocketChannel.class`  |
-| io_uring   | `new MultiThreadIoEventLoopGroup(IoUringIoHandler.newFactory())` | `IoUringServerSocketChannel.class` |
-
-> [!NOTE]
->
-> **4.1 旧 API 在 4.2 中仍然可以正常编译与运行**，只是带 `@Deprecated` 告警。`NioEventLoopGroup extends MultiThreadIoEventLoopGroup implements IoEventLoopGroup`（源码：`transport/src/main/java/io/netty/channel/nio/NioEventLoopGroup.java:43`），内部早已改用同一套 `IoHandler` 骨架，只是对外保留了旧的便利构造器。所以升级 4.2 不必一次性改完，可以先升依赖、再逐步迁移。
->
-> 但**不要混用**：`NioServerSocketChannel` 必须配 NIO 的 group，`EpollServerSocketChannel` 必须配 epoll 的，否则 `AbstractUnsafe#register` 中的 `isCompatible(eventLoop)` 检查会让注册直接失败（源码：`AbstractChannel.java:330-334`）。
-
-客户端 `Bootstrap` 同理：
-
-```java
-// 4.2 推荐写法
-EventLoopGroup group = new MultiThreadIoEventLoopGroup(NioIoHandler.newFactory());
-try {
-    Bootstrap b = new Bootstrap();
-    b.group(group)
-     .channel(NioSocketChannel.class)
-     .option(ChannelOption.TCP_NODELAY, true)
-     .handler(new ChannelInitializer<SocketChannel>() {
-         @Override
-         public void initChannel(SocketChannel ch) {
-             ch.pipeline().addLast(new EchoClientHandler());
-         }
-     });
-
-    ChannelFuture f = b.connect("127.0.0.1", 8080).sync();
-    f.channel().closeFuture().sync();
-} finally {
-    group.shutdownGracefully();
-}
-```
-
-迁移细节见 [原生传输层](/docs/CS/Framework/Netty/Transport.md?id=iohandler-abstraction) 与 [EventLoop 与线程模型](/docs/CS/Framework/Netty/EventLoop.md?id=iohandler)。
+| 容易踩的旧写法 | 4.2.22 实际 |
+| :--- | :--- |
+| 以为 `setOption` 失败只 warn | 默认 **抛异常并关闭** Channel（`closeOnSetOptionFailure=true`） |
+| 没有关解析的开关 | `Bootstrap.disableResolver()` |
+| 直接用 `AddressResolverGroup` 静态引用 | 经 `ExternalAddressResolver` holder，缺依赖不炸类加载 |
+| NIO 连接注册 `interestOps(OP_CONNECT)` | `addAndSubmit(NioIoOps.CONNECT)` |
+| `bootstrap.group()` 取值 | 已 `@Deprecated`，改 `config().group()` |
+| 无扩展点 | `ChannelInitializerExtension` SPI，`-Dio.netty.bootstrap.extensions=serviceload` 启用 |
+| `SO_BACKLOG` 常被当作 128 | 默认 `NetUtil.SOMAXCONN` |
+| `NioEventLoopGroup` | 已废弃，改 `MultiThreadIoEventLoopGroup` + `IoHandler.newFactory()`（见 [EventLoop](/docs/CS/Framework/Netty/EventLoop.md?id=migration-from-41)） |
 
 ## Links
 
-- [Netty](/docs/CS/Framework/Netty/Netty.md)
-- [Future and Promise](/docs/CS/Framework/Netty/Future.md)
-- [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)
-- [ByteBuf](/docs/CS/Framework/Netty/ByteBuf.md)
+- [Netty 总纲](/docs/CS/Framework/Netty/Netty.md)
+- [Channel 与 Unsafe](/docs/CS/Framework/Netty/Channel.md?id=unsafe)
+- [ChannelConfig 与 ChannelOption](/docs/CS/Framework/Netty/Channel.md?id=channeloption)
+- [ChannelHandler 与 Pipeline](/docs/CS/Framework/Netty/ChannelHandler.md?id=channelpipeline)
+- [Transport 与 NIO 实现](/docs/CS/Framework/Netty/Transport.md?id=nio)
+- [EventLoop 与线程模型](/docs/CS/Framework/Netty/EventLoop.md?id=the-run-loop)
+- [ByteBuf 与引用计数](/docs/CS/Framework/Netty/ByteBuf.md?id=reference-counting)
 
 ## References
 
-1. [Netty 4.2 Javadoc - ServerBootstrap](https://netty.io/4.2/api/io/netty/bootstrap/ServerBootstrap.html)
-2. [Netty 4.2 Javadoc - Bootstrap](https://netty.io/4.2/api/io/netty/bootstrap/Bootstrap.html)
-3. [Netty 4.2 Javadoc - MultiThreadIoEventLoopGroup](https://netty.io/4.2/api/io/netty/channel/MultiThreadIoEventLoopGroup.html)
-4. [Netty 4.2.0 release notes](https://netty.io/news/2025/04/03/4-2-0.html)
-5. [Netty 官方示例 - EchoServer](https://github.com/netty/netty/tree/4.2/example/src/main/java/io/netty/example/echo)
+- Netty 4.2.22.Final 源码：`transport/src/main/java/io/netty/bootstrap/{AbstractBootstrap,Bootstrap,ServerBootstrap,AbstractBootstrapConfig,BootstrapConfig,ServerBootstrapConfig,ChannelInitializerExtension,ChannelInitializerExtensions,FailedChannel}.java`
+- Netty 4.2.22.Final 源码：`transport/src/main/java/io/netty/channel/{ChannelInitializer,ReflectiveChannelFactory,AbstractChannel,DefaultChannelConfig}.java`、`channel/socket/nio/{NioServerSocketChannel,NioSocketChannel}.java`、`channel/socket/DefaultServerSocketChannelConfig.java`
+- Netty issue #2586（注册失败时的 promise executor 回退）、#1328（accept 出错后的 autoRead 退避）
+- Netty 官方文档 *User guide — Bootstrap*

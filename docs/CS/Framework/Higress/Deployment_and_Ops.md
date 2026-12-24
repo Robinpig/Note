@@ -41,7 +41,7 @@ Standalone 形态值得记的是它的**配置源选择**：`-c/--config-url` �
 | `global.ingressClass` | `higress` | 设 `nginx` 则监听 class 为 nginx **或为空**的 Ingress；设空串监听全部。多网关并存与迁移期都靠它 |
 | `global.watchNamespace` | `""` | 非空则只监听该命名空间，用于"每业务一套独立网关" |
 | `global.enableStatus` | `true` | 会回写 Ingress 的 `status`；**从 Nginx Ingress 迁移期官方建议设 false**，否则覆盖原入口 IP |
-| `global.enableIstioAPI` / `global.enableGatewayAPI` | `false` / `false` | 两者都是显式开启才监听，详见本页 Gateway API 一节 |
+| `global.enableIstioAPI` / `global.enableGatewayAPI` | `true` / `true` | v2.2.5 的 Helm 默认就监听对应资源；`hgctl` 的 `k8s` profile 会显式改回 `false`（`local-k8s` 才是 `true`），详见本页 Gateway API 一节 |
 | `global.onlyPushRouteCluster` | `true` | 只推送被路由关联的 K8s 服务 cluster，直接决定 Envoy 内存与推送体量 |
 | `global.local` | `false` | 装到本地 Kind / Rancher Desktop 时设 true |
 | `global.defaultUpstreamConcurrencyThreshold` | `10000` | 单实例与单个后端之间的最大并发，过高会顶高数据面内存 |
@@ -89,7 +89,7 @@ helm upgrade higress --version ${higress_version} -n higress-system higress.io/h
 
 ## Gateway API Status
 
-**结论是"部分支持"，既不是不支持也不是完全可用。** 集群要先安装 Gateway API CRD（kubernetes-sigs/gateway-api releases），再 `helm upgrade ... --set global.enableGatewayAPI=true`（默认 false），官方验证样例在仓库 `samples/gateway-api/demo.yaml`。版本配对矩阵是硬约束：
+**结论是"部分支持"，既不是不支持也不是完全可用。** 集群要先安装 Gateway API CRD（kubernetes-sigs/gateway-api releases），再 `helm upgrade ... --set global.enableGatewayAPI=true`（v2.2.5 的 Helm 默认已是 `true`，只有走 `hgctl` 的 `k8s` profile 或更早版本才需要显式打开），官方验证样例在仓库 `samples/gateway-api/demo.yaml`。版本配对矩阵是硬约束：
 
 | Higress 版本 | 配套 Gateway API |
 | --- | --- |
@@ -97,7 +97,7 @@ helm upgrade higress --version ${higress_version} -n higress-system higress.io/h
 | ≥ 2.2.0 且 < 2.2.4 | 1.4.0 |
 | ≤ 2.1.x | 1.0.0 |
 
-两条"部分"的证据：TLS 全局配置（含 ACME 自动签发）**当前仅对 Ingress 模式生效，Gateway API 暂不支持**；四层 TCP 路由文档**明确不适用于 ≥ 2.2.0 且 < 2.2.4 的版本**，且 `TCPRoute` 的 apiVersion 在 2.2.4 前后从 `v1alpha2` 升到 `v1`。Roadmap 页早在 v1.3.0 就写了"完整支持 GatewayAPI"——**roadmap 是计划表不是事实表**，以这里列出的约束为准。
+两条"部分"的证据：TLS 全局配置（含 ACME 自动签发）**当前仅对 Ingress 模式生效，Gateway API 暂不支持**；四层 TCP 路由文档**明确不适用于 ≥ 2.2.0 且 < 2.2.4 的版本**，且 `TCPRoute` 的 apiVersion 在 2.2.4 前后从 `v1alpha2` 升到 `v1`。Roadmap 页早在 v1.3.0 就写了"完整支持 GatewayAPI"——**roadmap 是计划表不是事实表**，以这里列出的约束为准。源码级的控制器装配、共享网关模型、HTTPRoute filter 白名单、`SupportedFeatures` 删减清单、状态回写与 InferencePool 影子 Service 都在 [Gateway API](/docs/CS/Framework/Higress/Gateway_API.md)。
 
 ## hgctl and Troubleshooting Chain
 
@@ -152,8 +152,8 @@ Istio / Envoy 的内核版本已不再是未决项——主仓 `.gitmodules` 把
 - [Standalone and All-in-One](/docs/CS/Framework/Higress/Standalone_and_AllInOne.md)
 - [Certificates and ACME](/docs/CS/Framework/Higress/Certificates_and_ACME.md)
 - [Observability](/docs/CS/Framework/Higress/Observability.md)
-- [Source Map](/docs/CS/Framework/Higress/Source_Map.md)
-- [Helm](/docs/CS/Container/k8s/Helm.md)
+- [Gateway API](/docs/CS/Framework/Higress/Gateway_API.md)
+- [Build and Release](/docs/CS/Framework/Higress/Build_and_Release.md)
 - [Higress](/docs/CS/Framework/Higress/Higress.md)
 
 ## References

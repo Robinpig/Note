@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="620" viewBox="0 0 840 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="840" height="620" fill="#ffffff"/>
+
+  <text x="420" y="32" text-anchor="middle" font-size="20" fill="#1F2A3A">Context 启动六步 · Wrapper 的五个状态</text>
+  <text x="420" y="56" text-anchor="middle" font-size="13" fill="#566270">左边是 StandardContext.startInternal 的执行顺序，右边是同一个 Wrapper 在运行期会停留的位置</text>
+
+  <!-- left panel -->
+  <rect x="24" y="74" width="400" height="516" fill="#f8f9fa" stroke="#adb5bd" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="224" y="98" text-anchor="middle" font-size="15" fill="#1F2A3A">Context 启动顺序</text>
+
+  <rect x="44" y="112" width="360" height="46" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="140" text-anchor="middle" font-size="14" fill="#1F1F1F">① mergeParameters：合并 init-param</text>
+
+  <line x1="224" y1="158" x2="224" y2="178" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="44" y="180" width="360" height="46" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="202" text-anchor="middle" font-size="14" fill="#1F1F1F">② ServletContainerInitializer.onStartup</text>
+  <text x="224" y="219" text-anchor="middle" font-size="11" fill="#566270">拿到的是 HandlesTypes 扫出来的类集合</text>
+
+  <line x1="224" y1="226" x2="224" y2="246" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="44" y="248" width="360" height="46" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="270" text-anchor="middle" font-size="14" fill="#1F1F1F">③ listenerStart：contextInitialized</text>
+  <text x="224" y="287" text-anchor="middle" font-size="11" fill="#566270">SCI 先跑，listener 后跑，顺序不可换</text>
+
+  <line x1="224" y1="294" x2="224" y2="314" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="44" y="316" width="360" height="46" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="338" text-anchor="middle" font-size="14" fill="#1F1F1F">④ Manager 启动：Session 持久化到位</text>
+  <text x="224" y="355" text-anchor="middle" font-size="11" fill="#566270">此后才允许应用拿 session</text>
+
+  <line x1="224" y1="362" x2="224" y2="382" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="44" y="384" width="360" height="46" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="406" text-anchor="middle" font-size="14" fill="#1F1F1F">⑤ filterStart：建 FilterConfig 并 init</text>
+  <text x="224" y="423" text-anchor="middle" font-size="11" fill="#566270">不是懒加载，启动时就 new + init</text>
+
+  <line x1="224" y1="430" x2="224" y2="450" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="44" y="452" width="360" height="46" fill="#ffc9c9" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="474" text-anchor="middle" font-size="14" fill="#1F1F1F">⑥ loadOnStartup：按值升序 load()</text>
+  <text x="224" y="491" text-anchor="middle" font-size="11" fill="#566270">值为负的 servlet 此处跳过，等首个请求</text>
+
+  <rect x="44" y="514" width="360" height="60" fill="#ffffff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="224" y="536" text-anchor="middle" font-size="12" fill="#1F2A3A">任一步失败 → ok = false，Context 停在 FAILED</text>
+  <text x="224" y="556" text-anchor="middle" font-size="12" fill="#1F2A3A">应用全 404，但 Engine 照常服务其它应用</text>
+
+  <!-- right panel -->
+  <rect x="444" y="74" width="372" height="516" fill="#f8f9fa" stroke="#adb5bd" stroke-dasharray="6 5" filter="url(#rough)"/>
+  <text x="630" y="98" text-anchor="middle" font-size="15" fill="#1F2A3A">Wrapper 的实例状态</text>
+
+  <rect x="464" y="112" width="332" height="54" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="630" y="136" text-anchor="middle" font-size="14" fill="#1F1F1F">未加载：instance == null</text>
+  <text x="630" y="155" text-anchor="middle" font-size="11" fill="#566270">首个请求或 load-on-startup 时进来</text>
+
+  <line x1="630" y1="166" x2="630" y2="190" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="640" y="183" font-size="11" fill="#566270">loadServlet()</text>
+
+  <rect x="464" y="192" width="332" height="54" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="630" y="216" text-anchor="middle" font-size="14" fill="#1F1F1F">已加载、还没 init</text>
+  <text x="630" y="235" text-anchor="middle" font-size="11" fill="#566270">allocate 里接着调 initServlet()</text>
+
+  <line x1="630" y1="246" x2="630" y2="270" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="640" y="263" font-size="11" fill="#566270">init(ServletConfig)</text>
+
+  <rect x="464" y="272" width="332" height="54" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="630" y="296" text-anchor="middle" font-size="14" fill="#1F1F1F">可用：所有请求共用这一个实例</text>
+  <text x="630" y="315" text-anchor="middle" font-size="11" fill="#566270">countAllocated 只做计数，不是池</text>
+
+  <!-- fork -->
+  <line x1="630" y1="326" x2="630" y2="340" stroke="#1e1e1e" stroke-width="1.4"/>
+  <line x1="544" y1="340" x2="715" y2="340" stroke="#1e1e1e" stroke-width="1.4"/>
+  <line x1="544" y1="340" x2="544" y2="356" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="715" y1="340" x2="715" y2="356" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+
+  <rect x="464" y="358" width="160" height="76" fill="#ffd8c8" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="544" y="380" text-anchor="middle" font-size="13" fill="#1F1F1F">临时不可用</text>
+  <text x="544" y="400" text-anchor="middle" font-size="11" fill="#566270">available = now + N 秒</text>
+  <text x="544" y="418" text-anchor="middle" font-size="11" fill="#566270">N 缺省 60 秒</text>
+
+  <rect x="634" y="358" width="162" height="76" fill="#ffc9c9" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="715" y="380" text-anchor="middle" font-size="13" fill="#1F1F1F">永久不可用</text>
+  <text x="715" y="400" text-anchor="middle" font-size="11" fill="#566270">available = MAX_VALUE</text>
+  <text x="715" y="418" text-anchor="middle" font-size="11" fill="#566270">期间任何请求都是 503</text>
+
+  <line x1="715" y1="434" x2="715" y2="452" stroke="#1e1e1e" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="705" y="448" text-anchor="end" font-size="11" fill="#566270">finally 里 unload</text>
+
+  <rect x="464" y="454" width="332" height="52" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="630" y="476" text-anchor="middle" font-size="14" fill="#1F1F1F">卸载：destroy()，instance 置空</text>
+  <text x="630" y="495" text-anchor="middle" font-size="11" fill="#566270">Context 停止或永久不可用触发</text>
+
+  <text x="630" y="528" text-anchor="middle" font-size="11" fill="#566270">unloading 标记期间再 allocate 会直接抛异常</text>
+  <text x="630" y="548" text-anchor="middle" font-size="11" fill="#566270">分流的唯一入口是 isPermanent()：真走永久，假走临时</text>
+  <text x="630" y="572" text-anchor="middle" font-size="11" fill="#566270">临时不可用到期后自动回到可用，不需要重启</text>
+</svg>

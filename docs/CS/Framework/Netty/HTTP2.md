@@ -1,190 +1,242 @@
 ## Introduction
 
-HTTP/2（RFC 9113）是 HTTP/1.1 的下一代二进制协议，核心目标是解决 HTTP/1.1 的队头阻塞与头部冗余。Netty 用 `codec-http2` 模块承载全部实现，源码位于 `codec-http2/src/main/java/io/netty/handler/codec/http2/`，HPACK 相关类（含静态表、动态表、Huffman 编解码）也在同一包内（并非独立 `hpack` 子包）。
+HTTP/2（RFC 9113）是二进制分帧、多路复用的协议：一条 TCP 连接上并发承载多条 stream，头部用 HPACK 压缩，流量按连接和按 stream 两级做窗口控制。Netty 的实现全在 `codec-http2` 模块，包名 `io.netty.handler.codec.http2`，HPACK 的静态表、动态表、Huffman 编解码也在同一个包里。
 
-本文以 **Netty 4.2.19.Final**（git tag `netty-4.2.19.Final`）源码为准。典型接入方式是 `Http2FrameCodec`（帧 ↔ 对象桥接）+ `Http2MultiplexHandler`（流 ↔ 子 Channel 映射），或直接使用 `Http2ConnectionHandler` 族。
+接入方式有两种，差别很大：
 
-> [!NOTE]
->
-> 4.2 把老的 `netty-codec-http2` jar 归并进 `codec-http2` 模块，但**包路径未变**，仍是 `io.netty.handler.codec.http2`。4.1 与 4.2 在 HTTP/2 这层的 API 形态（`Http2FrameCodec`、`Http2MultiplexHandler`、`HpackDecoder`/`HpackEncoder` 等）基本一致，本页结论对两代通用；下文只对确有差异处用提示块点明。
+- **`Http2FrameCodec` + `Http2MultiplexHandler`**：帧对象进出，每条 stream 映射成一个**子 Channel**，业务 handler 装在子 Channel 上。这是 4.x 的推荐形态
+- **`Http2ConnectionHandler` 族直接使用**：自己实现 `Http2FrameListener`，在连接级回调里处理帧，不建子 Channel
 
-## Frame Layer
+先讲清「谁管连接、谁管流」，再看参数与坑。
 
-HTTP/2 是**二进制分帧**协议：所有语义（请求、响应、推送、流控）都封装成一个个 frame，每个 frame 以固定 9 字节帧头开头。帧头写入顺序由 `Http2CodecUtil.writeFrameHeaderInternal` 决定（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/Http2CodecUtil.java:257`）：
+## Three Layers
+
+<div style="text-align: center;">
+
+![连接级两层 + 流级一层](./img/http2-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三层分工：上面两层都在连接 channel 的 pipeline 里，只有最下面那层是每流一份；写数据必须落到具体 stream channel。</p>
+
+| 层 | 实例数 | 职责 |
+| :--- | :--- | :--- |
+| `Http2FrameCodec` | 每连接 1 个 | 连接前言、SETTINGS 握手、PING/GOAWAY、stream id 分配、帧编解码 |
+| `Http2MultiplexHandler` | 每连接 1 个 | 按 stream id 建/拆子 Channel，把帧转给它 |
+| stream channel | 每流 1 个 | 装业务 handler，收发 `Http2HeadersFrame` / `Http2DataFrame` |
+
+`Http2FrameCodec` 本身**继承自 `Http2ConnectionHandler`**，所以它同时是「连接状态机」和「帧编解码器」；`Http2MultiplexHandler` 是个普通 `ChannelDuplexHandler`，靠监听 stream 的激活/关闭事件来建拆子 Channel。
+
+## Frames
+
+Netty 把每种帧映射成一个 `Http2Frame` 子类型，业务只和这些对象打交道：
+
+| 帧类型 | Netty 对象 | 常见方向 |
+| :--- | :--- | :--- |
+| HEADERS | `Http2HeadersFrame` | 双向（请求 / 响应头） |
+| DATA | `Http2DataFrame` | 双向（body） |
+| SETTINGS | `Http2SettingsFrame` / `Http2SettingsAckFrame` | 双向 |
+| WINDOW_UPDATE | `Http2WindowUpdateFrame` | 双向（流控） |
+| RST_STREAM | `Http2ResetFrame` | 双向（中止流） |
+| PING | `Http2PingFrame` | 双向（保活 / RTT） |
+| GOAWAY | `Http2GoAwayFrame` | 双向（优雅关闭连接） |
+| PUSH_PROMISE | `Http2PushPromiseFrame` | 服务端 → 客户端 |
+| PRIORITY | `Http2PriorityFrame` | 已废弃语义，仍可收 |
+| 其他 | `Http2UnknownFrame` | 未识别的类型码透传 |
+
+几个常量钉住协议边界：`CONNECTION_STREAM_ID = 0`（连接级操作走这条伪流）、`HTTP_UPGRADE_STREAM_ID = 1`（h2c 升级时占用的流号）、`FRAME_HEADER_LENGTH = 9`、`PING_FRAME_PAYLOAD_LENGTH = 8`、`MAX_PADDING = 256`。
+
+## The Codec Chain
+
+`Http2FrameCodecBuilder.build()` 展示了 4.2 里编解码器的**洋葱结构**：
 
 ```java
-// 源码：codec-http2/src/main/java/io/netty/handler/codec/http2/Http2CodecUtil.java:257
-static void writeFrameHeaderInternal(ByteBuf out, int payloadLength, byte type,
-        Http2Flags flags, int streamId) {
-    out.writeMedium(payloadLength);   // 24 bit：payload 长度（不含 9 字节头）
-    out.writeByte(type);              //  8 bit：帧类型
-    out.writeByte(flags.value());     //  8 bit：标志位
-    out.writeInt(streamId);           // 32 bit：流 ID，最高 1 bit 为保留位 R，实际 31 bit
-}
+    public Http2FrameCodec build() {
+        Http2FrameWriter frameWriter = this.frameWriter;
+        if (frameWriter != null) {
+            // This is to support our tests and will never be executed by the user as frameWriter(...)
+            // is package-private.
+            DefaultHttp2Connection connection = new DefaultHttp2Connection(isServer(), maxReservedStreams());
+            Long maxHeaderListSize = initialSettings().maxHeaderListSize();
+            Http2FrameReader frameReader = new DefaultHttp2FrameReader(maxHeaderListSize == null ?
+                    new DefaultHttp2HeadersDecoder(isValidateHeaders()) :
+                    new DefaultHttp2HeadersDecoder(isValidateHeaders(), maxHeaderListSize),
+                    decoderEnforceMaxSmallContinuationFrames());
+
+            if (frameLogger() != null) {
+                frameWriter = new Http2OutboundFrameLogger(frameWriter, frameLogger());
+                frameReader = new Http2InboundFrameLogger(frameReader, frameLogger());
+            }
+            Http2ConnectionEncoder encoder = new DefaultHttp2ConnectionEncoder(connection, frameWriter);
+            if (encoderEnforceMaxConcurrentStreams()) {
+                encoder = new StreamBufferingEncoder(encoder);
+            }
+            Http2ConnectionDecoder decoder = new DefaultHttp2ConnectionDecoder(connection, encoder, frameReader,
+                    promisedRequestVerifier(), isAutoAckSettingsFrame(), isAutoAckPingFrame(), isValidateHeaders(),
+                    isValidateRequiredPseudoHeaders());
+            int maxConsecutiveEmptyDataFrames = decoderEnforceMaxConsecutiveEmptyDataFrames();
+            if (maxConsecutiveEmptyDataFrames > 0) {
+                decoder = new Http2EmptyDataFrameConnectionDecoder(decoder, maxConsecutiveEmptyDataFrames);
+            }
+            return build(decoder, encoder, initialSettings());
+        }
+        return super.build();
+    }
 ```
 
-`FRAME_HEADER_LENGTH = 9` 是常量（源码：`Http2CodecUtil.java:59`）。帧类型枚举集中在 `Http2FrameTypes`（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/Http2FrameTypes.java:18`）：
+逐层读：
 
-| 类型常量 | 值 | 作用 |
-| :--- | :--- | :--- |
-| `DATA` | `0x0` | 承载 HTTP 消息体（受流控约束） |
-| `HEADERS` | `0x1` | 发起流 / 携带请求或响应头（含优先级提示） |
-| `PRIORITY` | `0x2` | 建议流的优先级依赖关系 |
-| `RST_STREAM` | `0x3` | 立即终止一条流（带错误码） |
-| `SETTINGS` | `0x4` | 连接级参数协商（窗口、表大小、并发数等），须 ACK |
-| `PUSH_PROMISE` | `0x5` | 服务端主动推送承诺（服务端 → 客户端） |
-| `PING` | `0x6` | 测量 RTT / 保活，8 字节不透明数据 |
-| `GOAWAY` | `0x7` | 告知对端本端将关闭连接，并附带最后的流 ID |
-| `WINDOW_UPDATE` | `0x8` | 逐流或连接级流控窗口增量 |
-| `CONTINUATION` | `0x9` | 续传被 `HEADERS`/`PUSH_PROMISE` 分片的头部块 |
+- **`DefaultHttp2Connection`** 是连接状态：stream 表、stream id、SETTINGS 当前值都在这里
+- **`StreamBufferingEncoder` 默认不装**（`encoderEnforceMaxConcurrentStreams()` 未设置时返回 `false`）。装了的语义是「超出对端 max concurrent streams 的请求先排队，等流释放再发」，不装则直接失败
+- **`Http2EmptyDataFrameConnectionDecoder` 默认装**（`maxConsecutiveEmptyFrames = 2`）。空 DATA 帧（无 END_STREAM）连续超过 2 个就关连接——这是防帧洪泛的
+- **`Http2FrameLogger`** 两头都包，抓帧调试时用它；生产别开
+- **`MaxRst` 防护**在 `build(decoder, encoder, settings)` 那层继续包，见下文
 
-`flags` 的语义随帧类型而不同，由 `Http2Flags` 解析（如 `END_STREAM`、`END_HEADERS`、`ACK`）。多个 frame 在一条 TCP 连接上**交错**发送，靠 `streamId` 区分归属——这正是多路复用的物理基础。
+## Settings and Defaults
 
-## HPACK
-
-HTTP/1.1 每次请求都重发大量重复头部（如 `user-agent`、`cookie`），在高并发下浪费严重。HTTP/2 用 **HPACK（RFC 7541）** 做头部压缩，由 `HpackDecoder`（`decode`）与 `HpackEncoder`（`encodeHeaders`）实现，二者都在 `io.netty.handler.codec.http2` 包内。
-
-HPACK 维持两张表：
-
-1. **静态表（Static Table）**：协议预定义的 61 项（索引 1–61），含常用伪头与头部名。`HpackStaticTable` 用 `STATIC_TABLE` 列表显式列出全部 61 项，并以 `length = STATIC_TABLE.size()` 暴露（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java:53`、`HpackStaticTable.java:195`）。
-2. **动态表（Dynamic Table）**：连接生命周期内、按最近最少使用维护的变长表，上限由 `SETTINGS_HEADER_TABLE_SIZE` 协商。`HpackDecoder` / `HpackEncoder` 各自持有 `HpackDynamicTable`（源码：`HpackDecoder.java:92`、`HpackEncoder.java:63` 附近）。
-
-编码方式分三类（源码：`HpackEncoder.java`）：
-
-| 编码 | 首字节前缀（mask / N） | 说明 |
-| :--- | :--- | :--- |
-| 索引头部（完全命中静态/动态表） | `0x80` / 7 | 只发一个索引号，最省 |
-| 增量字面量（Literal + 增量索引） | `0x40` / 6 | 发 name+value，并把新条目加入动态表（源码：`HpackEncoder.java:343`） |
-| 无索引字面量 | `0x00` / 4 | 发 name+value，不进动态表（源码：`HpackEncoder.java:346`） |
-| 永不索引字面量 | `0x10` / 4 | 敏感头（如 `Authorization`），禁止缓存（源码：`HpackEncoder.java:349`） |
-| 动态表大小更新 | `0x20` / 5 | 编码器通知解码器调整动态表上限（源码：`HpackEncoder.java:159`、`HpackEncoder.java:162`） |
-
-字符串值（name/value）可进一步用 **Huffman 编码**压缩：`HpackEncoder.encodeStringLiteral` 在 Huffman 编码后长度小于原串时才启用，首字节 `0x80/7` 表示「Huffman 编码」（源码：`HpackEncoder.java:315`）。解码侧由 `HpackHuffmanDecoder` 还原。
-
-`HpackDecoder` 的关键约束：
-
-- 动态表上限必须在 `[MIN_HEADER_TABLE_SIZE, MAX_HEADER_TABLE_SIZE]` 之间，否则抛异常（源码：`HpackDecoder.java:321`，`MAX_HEADER_TABLE_SIZE = MAX_UNSIGNED_INT`，`HpackDecoder.java:322` 引用 `Http2CodecUtil.MAX_HEADER_TABLE_SIZE`）。
-- 默认动态表上限 `DEFAULT_HEADER_TABLE_SIZE = 4096`（源码：`Http2CodecUtil.java:105`），也是 `HpackDecoder` 构造时的初值（源码：`HpackDecoder.java:106`）。
-- 头部列表总大小受 `SETTINGS_MAX_HEADER_LIST_SIZE` 约束，超限触发 `PROTOCOL_ERROR`（源码：`Http2CodecUtil.java:239` 的 `headerListSizeExceeded`）。
-
-> 为什么头部压缩对 HTTP/2 至关重要：HTTP/2 的流是**并发**复用的，若头部不压缩，每个请求都携带数百字节的重复头，多条流叠加后带宽与解析开销会抵消多路复用的收益；HPACK 还刻意避免 gzip 类压缩的「CRIME/BREACH」侧信道风险——敏感头用「永不索引」语义，从根本上不参与压缩。
-
-## Multiplexing
-
-一条 TCP 连接上可并发存在多条**流（stream）**，每条流是一个独立的、双向的帧序列。流的标识是 31 bit 的 `streamId`，**奇偶分配区分发起方**（源码：`Http2CodecUtil.java:151`）：
+`Http2Settings.defaultSettings()` 是握手时第一帧 SETTINGS 的内容：
 
 ```java
-// 源码：codec-http2/src/main/java/io/netty/handler/codec/http2/Http2CodecUtil.java:151
-public static boolean isOutboundStream(boolean server, int streamId) {
-    boolean even = (streamId & 1) == 0;
-    return streamId > 0 && server == even;   // server 用偶数，client 用奇数
-}
+    public static Http2Settings defaultSettings() {
+        return new Http2Settings().maxHeaderListSize(DEFAULT_HEADER_LIST_SIZE)
+                .maxConcurrentStreams(DEFAULT_MAX_CONCURRENT_STREAMS);
+    }
 ```
 
-即：**客户端发起的流为奇数 ID，服务端发起（含 PUSH_PROMISE 的承诺流）为偶数 ID**。流 ID `0` 保留给连接级控制帧（SETTINGS、PING、GOAWAY 等）。
+| 常量 | 值 | 含义 |
+| :--- | :--- | :--- |
+| `DEFAULT_HEADER_LIST_SIZE` | `8192` | 头部字段总长上限（字节） |
+| `DEFAULT_MAX_CONCURRENT_STREAMS` | `100`（= `SMALLEST_MAX_CONCURRENT_STREAMS`） | 同时活跃流上限 |
+| `DEFAULT_MAX_RESERVED_STREAMS` | 同上 | 服务端 push 预留流上限 |
+| `DEFAULT_MAX_FRAME_SIZE` | `0x4000` = `16384` | 单帧载荷上限（协议下限） |
+| `MAX_FRAME_SIZE_UPPER_BOUND` | `0xffffff` | 上限 16 MB-1 |
+| `DEFAULT_HEADER_TABLE_SIZE` | `4096` | HPACK 动态表初始大小 |
 
-每条流有严格的状态机（`Http2Stream.State`，源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/Http2Stream.java:26`）：
+**`8192` 的头部上限偏紧**。现代浏览器的请求头（Cookie、UA、traceparent）很容易超，超了就 `431`/`RST_STREAM`。生产一般要抬到 16~32 KB，并同步抬 `maxHeaderListSize` 与 `Http2HeadersDecoder` 的容量。
 
-| 状态 | `localSideOpen` | `remoteSideOpen` | 含义 |
-| :--- | :--- | :--- | :--- |
-| `IDLE` | false | false | 新建、尚未收发 HEADERS |
-| `RESERVED_LOCAL` | false | false | 服务端发过 PUSH_PROMISE，待发响应体 |
-| `RESERVED_REMOTE` | false | false | 收到 PUSH_PROMISE，预留接收 |
-| `OPEN` | true | true | 双向均开，正常收发 |
-| `HALF_CLOSED_LOCAL` | false | true | 本端已发 `END_STREAM`，只收不发 |
-| `HALF_CLOSED_REMOTE` | true | false | 对端已结束，本端仍可调 |
-| `CLOSED` | false | false | 双向关闭 |
+**`maxConcurrentStreams = 100` 是「我允许对端并发」**，不是「我最多开 100」。客户端发请求受**服务端**广告值约束；服务端限制客户端靠自己的 SETTINGS 广告 + `StreamBufferingEncoder`（可选）。
 
-状态转移由 `HEADERS`/`DATA(END_STREAM)`/`RST_STREAM` 驱动（源码：`Http2Stream.java:74` 起的方法注释给出从 `IDLE` 出发的典型转移）。`DefaultHttp2Connection` 负责流的创建、编号分配、上下限检查与状态维护。
-
-**对 HTTP/1.1 的改进**：HTTP/1.1 在同一连接上必须串行（pipelining 也仍受队头阻塞），一个慢响应会堵住后面所有请求；HTTP/2 的多路复用让 N 个请求/响应在一条 TCP 连接上交错传输，单条流的阻塞不再影响其它流。
+`gracefulShutdownTimeoutMillis` 默认 `Http2CodecUtil.DEFAULT_GRACEFUL_SHUTDOWN_TIMEOUT_MILLIS`，即 **30 秒**——`close()` 时先发 GOAWAY、等 30 秒让在途流走完再真正断。
 
 ## Flow Control
 
-HTTP/2 的流控是**基于信用的滑动窗口**，分两层：
+HTTP/2 有**两级窗口**，混起来是常见 bug 来源：
 
-- **连接级窗口**：约束整条 TCP 连接上的 DATA 总量。
-- **流级窗口**：每条流各自独立，由 `SETTINGS_INITIAL_WINDOW_SIZE` 设定初值。
+| 窗口 | 归属 | 更新方式 | 谁消费 |
+| :--- | :--- | :--- | :--- |
+| 连接窗口 | 整个连接（stream 0） | `WINDOW_UPDATE` on stream 0 | 所有流共享 |
+| 流窗口 | 每条 stream | `WINDOW_UPDATE` on 该流 | 该流独享 |
 
-`SETTINGS_INITIAL_WINDOW_SIZE` 的 settings id 为 `4`，默认窗口 `DEFAULT_WINDOW_SIZE = 65535` 字节（源码：`Http2CodecUtil.java:85`、`Http2CodecUtil.java:103`）。接收方用 `WINDOW_UPDATE` 帧归还信用，发送方只有在窗口有余量时才能发 DATA。
+- 入站方向用 `DefaultHttp2LocalFlowController`，默认 **`DEFAULT_WINDOW_UPDATE_RATIO = 0.5f`**：窗口消耗过半就回一个 `WINDOW_UPDATE`，不必等耗尽
+- 出站方向用 `DefaultHttp2RemoteFlowController`，默认 `WeightedFairQueueByteDistributor`，按流权重分配可用窗口；`UniformStreamByteDistributor` 是平均分配
+- **`Http2DataFrame.refCnt()` 必须释放**：流控的「消费」发生在 `release()` 时（`LocalFlowController` 靠它记账）。忘了释放不只是内存泄漏，**窗口也不会归还**，连接最后会卡死
 
-Netty 的实现：
+想改窗口大小：`initialSettings().initialWindowSize(...)` 改的是**我允许对端发多少**；要让对端多发给我，得改 `localFlowController` 的初始窗口。
 
-- `DefaultHttp2LocalFlowController`：站在「本端接收」视角，维护每条流（及连接流）的可用窗口。收到 DATA 时 `receiveFlowControlledFrame` 扣减窗口（源码：`DefaultHttp2LocalFlowController.java:415`）；窗口低于下限则抛 `FLOW_CONTROL_ERROR`：
+## HPACK
 
-```java
-// 源码：codec-http2/src/main/java/io/netty/handler/codec/http2/DefaultHttp2LocalFlowController.java:426
-if (window < lowerBound) {
-    throw streamError(stream.id(), FLOW_CONTROL_ERROR,
-            "Flow control window exceeded for stream: %d", stream.id());
-}
-```
+`HpackEncoder` / `HpackDecoder` 成对出现，压缩是有状态的：
 
-- `WINDOW_UPDATE` 增量若导致窗口溢出（`window > MAX_INITIAL_WINDOW_SIZE - delta`）同样抛 `FLOW_CONTROL_ERROR`（源码：`DefaultHttp2LocalFlowController.java:404`）。
-- 窗口低于 `windowUpdateRatio` 阈值时，控制器自动发 `WINDOW_UPDATE` 把窗口补回初始值（源码：`DefaultHttp2LocalFlowController.java:453` 的 `writeWindowUpdateIfNeeded`）。
-- `DefaultHttp2RemoteFlowController`：站在「本端发送」视角，依据对端通告的窗口决定能否发 DATA，并在应用层 `channel.write` 时做背压（`writable()` 反映窗口余量）。
+- **动态表跨 stream 共享**：一条连接上的 HPACK 上下文是唯一的，所以 `maxHeaderListSize` 是**解压后**的限制，防的是「少量字节膨胀成巨量头部」（HPACK bomb）
+- **`maxHeaderTableSize`** 决定动态表容量，改小会让后续请求退回更多字面量
+- **`HpackHuffmanDecoder` / `HpackHuffmanEncoder`** 处理静态 Huffman 表；编码器默认用 Huffman
+- `initialHuffmanDecodeCapacity` 控制解码初容量，长头部多时可抬，减少扩容
 
-要点：流控对**应用不可见**——`Http2FrameCodec` 在收到 DATA 时自动扣减 local 窗口、在消费完（应用 `read` 完）后自动补 `WINDOW_UPDATE`，无需业务代码手动管理。
+`Http2Headers` 的默认实现 `DefaultHttp2Headers` 校验伪头（`:method`、`:path`、`:scheme`、`:authority`）顺序与必需性；`validateRequiredPseudoHeaders` 可关，但**关掉就有协议兼容风险**。
 
-## Netty Integration
+## Multiplexing
 
-### Http2FrameCodec：帧 ↔ 对象
-
-`Http2FrameCodec extends Http2ConnectionHandler`（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/Http2FrameCodec.java:144`），把字节流里的各类 frame 解析成强类型对象（`DefaultHttp2HeadersFrame`、`DefaultHttp2DataFrame`、`DefaultHttp2SettingsFrame` 等，均实现 `Http2StreamFrame`），并挂到 pipeline。入站解析通过内部 `FrameListener implements Http2FrameListener` 完成（源码：`Http2FrameCodec.java:590`，构造时 `decoder.frameListener(new FrameListener())` 见 `Http2FrameCodec.java:171`）。
-
-出站方向由 `write(...)` 分派（源码：`Http2FrameCodec.java:303`）：`Http2HeadersFrame` → `writeHeadersFrame`、`Http2GoAwayFrame` → `writeGoAwayFrame` 等。每个 `Http2StreamFrame` 必须带一个 `Http2FrameStream`（源码：`Http2FrameCodec.java:57` 说明「read 到的帧总会带 Http2FrameStream，写出的帧需要调用 `stream(Http2FrameStream)` 设置」）。
-
-### Http2MultiplexHandler：流 ↔ 子 Channel
-
-`Http2MultiplexHandler extends Http2ChannelDuplexHandler`（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/Http2MultiplexHandler.java:103`），把一条物理连接上的多路复用流**映射成多个「子 Channel」**：每出现一条新流，就创建一个 `Http2MultiplexHandlerStreamChannel`（源码：`Http2MultiplexHandler.java:268`、`Http2MultiplexHandler.java:271`；出站流在 `newStream()` 时创建，见 `Http2MultiplexHandler.java:305`）。
-
-于是**每个流就像一条独立的连接**：开发者可以为 inbound 流挂一套与「单连接」无异的 inbound handler，为 outbound 流用 `Http2StreamChannelBootstrap` 开子 Channel 并挂 outbound handler。子 Channel 的 `writable()` 直接反映该流的流控窗口（源码：`Http2MultiplexHandler.java:88` 注释），写满会被流控背压。
-
-典型服务端 pipeline：
+`Http2MultiplexHandler` 靠两个构造参数决定子 Channel 里装什么：
 
 ```java
-ChannelPipeline p = ch.pipeline();
-p.addLast(SslHandler.class.getName(), sslHandler);      // TLS（h2 必须经 TLS）
-p.addLast(Http2FrameCodecBuilder.forServer().build());  // 帧 ↔ 对象
-p.addLast(new Http2MultiplexHandler(
-        new MyStreamHandler()));                        // 每流一个子 Channel + 业务 handler
+    public Http2MultiplexHandler(ChannelHandler inboundStreamHandler, ChannelHandler upgradeStreamHandler) {
+        this.inboundStreamHandler = ObjectUtil.checkNotNull(inboundStreamHandler, "inboundStreamHandler");
+        this.upgradeStreamHandler = upgradeStreamHandler;
+    }
 ```
 
-> [!NOTE]
->
-> 4.2 中 `Http2MultiplexCodec`（早期「codec + multiplex」合一的类）已被 `Http2FrameCodec` + `Http2MultiplexHandler` 组合取代；新代码应直接用后者组合，二者通过 `Http2FrameStream` 衔接，职责更清晰。
+- **`inboundStreamHandler`**：对端发起的流（服务端的请求流）用它
+- **`upgradeStreamHandler`**：h2c 升级时那条流（stream 1）用它；为 `null` 时升级流走 `inboundStreamHandler`
+- **子 Channel 的 `parent()` 是连接 channel**，默认复用同一个 `EventLoop`，所以流内 handler 不加锁也能访问连接状态
+- **流关闭 → 子 Channel 关闭**，反之不成立：关子 Channel 会发 `RST_STREAM`，连接还活着
+
+`Http2StreamChannelBootstrap` 是**主动开流**的入口（客户端发请求、服务端 push）：`new Http2StreamChannelBootstrap(connectionChannel)`，配 handler 后 `open()` 拿 `Http2StreamChannel`，再写 `Http2HeadersFrame`。
+
+`Http2StreamChannelOption` 里有子 Channel 专属选项，比如 `AUTO_READ`、`WRITE_BUFFER_WATER_MARK`。
 
 ## h2c Upgrade
 
-**h2c** 指「明文（cleartext）HTTP/2」，不经过 TLS，常用于内网或对延迟极度敏感的场景。其升级基于 HTTP/1.1 的 `Upgrade` 机制：客户端先发一个带 `Upgrade: h2c` 与 `HTTP2-Settings` 的 HTTP/1.1 请求，服务端若支持则回 `101 Switching Protocols`，随后双方在同一条明文 TCP 上改跑 HTTP/2 帧。
+明文 HTTP/1.1 升级到 HTTP/2 走 `Upgrade: h2c`，Netty 的接法是 `CleartextHttp2ServerUpgradeHandler`：
 
-Netty 用 `CleartextHttp2ServerUpgradeHandler extends ByteToMessageDecoder`（源码：`codec-http2/src/main/java/io/netty/handler/codec/http2/CleartextHttp2ServerUpgradeHandler.java:39`）承载该流程，并配合一个 `Http2ServerUpgradeCodec`（实现 `Http2ConnectionHandler` 的升级变体）在升级完成后接管 pipeline。它还会 fire 一个 `PriorKnowledgeUpgradeEvent` 以支持「先验知识（prior knowledge）」模式的直连 h2c（源码：`CleartextHttp2ServerUpgradeHandler.java:92`）。
+- 前置一个 HTTP/1 编解码器，再加 `CleartextHttp2ServerUpgradeHandler`
+- 收到带 `Upgrade: h2c` 的请求时，切换到 HTTP/2 pipeline 并在 stream 1 上补发那条请求
+- **`HTTP_UPGRADE_STREAM_ID = 1`** 就是为这条流固定的
 
-> h2c 的 `Upgrade`/`prior knowledge` 与 ALPN 无关：ALPN 只在 TLS 握手中协商协议。TLS 上的 HTTP/2 用的 ALPN 名为 `h2`，HTTP/1.1 为 `http/1.1`（见 [Protocol - SslHandler / ALPN](/docs/CS/Framework/Netty/Protocol.md?id=alpn)）。
+服务端侧由 `Http2ServerUpgradeCodec` 实现升级逻辑；客户端由 `Http2ClientUpgradeCodec`。升级流就是前面 `upgradeStreamHandler` 接管的那条——**h2c 的第一条请求必须用 `upgradeStreamHandler` 处理，不能用普通 inbound handler**，否则会丢第一条请求。
 
-## HTTP/1.1 vs HTTP/2
+TLS 上的 HTTP/2 走 ALPN 协商（见 [Protocol](/docs/CS/Framework/Netty/Protocol.md?id=alpn)），不经过这里。
 
-| 维度 | HTTP/1.1 | HTTP/2 |
-| :--- | :--- | :--- |
-| 传输形态 | 文本明文，CRLF 分隔 | 二进制分帧（9 字节帧头 + payload） |
-| 并发模型 | 单连接串行 / 多连接并发 | 单连接多路复用（流交错） |
-| 队头阻塞 | 存在（一个慢响应堵住整条连接） | 流级隔离，单流阻塞不影响其它流 |
-| 头部 | 每次完整重发，纯文本 | HPACK 静态表 + 动态表 + Huffman 压缩 |
-| 服务端推送 | 不支持 | 支持 `PUSH_PROMISE` |
-| 流控 | 依赖 TCP 窗口，仅连接级 | 逐流 + 连接级信用窗口（`WINDOW_UPDATE`） |
-| 优先级 | 无 | `PRIORITY` 帧提示依赖与权重 |
+## RST Flood Protection
+
+4.2 新增了对 `RST_STREAM` 洪泛的防护：
+
+```java
+/**
+ * Enforce a limit on the maximum number of RST frames that are allowed per a window
+ * before the connection will be closed with a GO_AWAY frame.
+ */
+final class Http2MaxRstFrameDecoder extends DecoratingHttp2ConnectionDecoder {
+```
+
+- 统计**窗口期内收到的 RST_STREAM 数量**，超限就发 GOAWAY 关连接
+- 窗口由 `maxDecodedRstFramesSecondsPerWindow` 控制，默认 **30 秒**
+- `maxDecodedRstFramesPerWindow` 未设置（`null`）时该防护不生效
+- 出站方向有一份对称的 `Http2MaxRstFrameLimitEncoder`，报错类型是 `Http2MultiplexActiveStreamsException`
+
+背景很直接：一条恶意客户端可以对每条流狂发 RST，让服务端反复建流/拆流，CPU 被打满而连接始终不断。这个防护是 4.2 相对 4.1 的**行为差异**——同一条连接在 4.1 下可能活着，在 4.2 下会被 GOAWAY。
+
+## Converting to HTTP/1 Objects
+
+不想直接处理 `Http2Frame` 时，可以在 stream channel 上挂转换器：
+
+- **`Http2StreamFrameToHttpObjectCodec`**：`Http2HeadersFrame`/`Http2DataFrame` ↔ `HttpRequest`/`HttpResponse`/`HttpContent`，让业务复用 HTTP/1 的 handler（`HttpObjectAggregator`、`ChunkedWriteHandler` 都能用）。这是**最省事**的路径
+- **`InboundHttp2ToHttpAdapter`**：连接级适配，把帧拼成完整的 `FullHttpRequest`，不建子 Channel；适合简单代理
+- **`DelegatingDecompressorFrameListener`**：给 DATA 帧加解压（对应 `content-encoding`）
+
+转换器的代价是**多一次对象拷贝与聚合**；追求吞吐时直接吃 `Http2DataFrame` 更好，注意手动 `release()`。
+
+## Pitfalls
+
+- **在连接 channel 上写数据**：`Http2FrameCodec` 不知道这条数据属于哪条流，会抛错或写错流。业务写只能落到 stream channel
+- **忘了释放 `Http2DataFrame`**：内存泄漏 + 流控窗口不归还，最终连接卡死
+- **`DEFAULT_HEADER_LIST_SIZE = 8192` 不抬**：大 Cookie / 长 UA 直接 431
+- **`maxConcurrentStreams` 当成本地并发上限**：它是**广告给对端**的值
+- **`StreamBufferingEncoder` 默认没开**：超并发时请求直接失败而不是排队，需要排队行为要显式 `encoderEnforceMaxConcurrentStreams(true)`
+- **h2c 升级丢了第一条请求**：`upgradeStreamHandler` 没配
+- **`gracefulShutdownTimeoutMillis` 用默认 30 秒**：在途流多时关闭会慢，或反过来等不及就断
+- **`Http2FrameLogger` 留在生产**：每条帧都打日志，吞吐断崖
+- **连接级 PING 当流级用**：PING 的 stream id 必须是 0
+- **以为 `RST_STREAM` 关掉流就完事**：4.2 会统计频率，狂发 RST 会被 GOAWAY
+
+## Version Changes
+
+- **模块合并**：老的 `netty-codec-http2` 归并进 `codec-http2` 模块，**包路径不变**
+- **RST 洪泛防护**：`Http2MaxRstFrameDecoder` / `Http2MaxRstFrameLimitEncoder` / `Http2MaxRstFrameListener` 是新增的，配 `maxDecodedRstFramesPerWindow` 才生效
+- **`Http2StreamChannelBootstrap`** 提供主动开流的统一入口（不再需要自己拼 `Http2StreamChannelBootstrap` 手工逻辑）
+- **`Http2DataWriter`** 支持分块写 DATA 帧，配合 `ChunkedInput` 做背压
+- **`decoupleCloseAndGoAway`**：可选把「关 channel」与「发 GOAWAY」解耦，便于先发 GOAWAY 再慢关
 
 ## Links
 
 - [Netty](/docs/CS/Framework/Netty/Netty.md)
-- [Protocol Support 层（含 SslHandler / HTTP 接入）](/docs/CS/Framework/Netty/Protocol.md)
-- [编解码器体系](/docs/CS/Framework/Netty/Codec.md)
-- [ChannelHandler 与 Pipeline](/docs/CS/Framework/Netty/ChannelHandler.md)
-- [EventLoop](/docs/CS/Framework/Netty/EventLoop.md)
+- [Codec](/docs/CS/Framework/Netty/Codec.md)
+- [Protocol](/docs/CS/Framework/Netty/Protocol.md?id=alpn)
+- [ChannelHandler](/docs/CS/Framework/Netty/ChannelHandler.md)
+- [Framework 总索引](/docs/CS/Framework/README.md)
 
 ## References
 
-1. [RFC 9113 - HTTP/2](https://datatracker.ietf.org/doc/html/rfc9113)
-2. [RFC 7541 - HPACK: Header Compression for HTTP/2](https://datatracker.ietf.org/doc/html/rfc7541)
+1. [RFC 9113 - HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)
+2. [RFC 7541 - HPACK](https://www.rfc-editor.org/rfc/rfc7541)
 3. [Netty 4.2 Javadoc - Http2FrameCodec](https://netty.io/4.2/api/io/netty/handler/codec/http2/Http2FrameCodec.html)
 4. [Netty 4.2 Javadoc - Http2MultiplexHandler](https://netty.io/4.2/api/io/netty/handler/codec/http2/Http2MultiplexHandler.html)

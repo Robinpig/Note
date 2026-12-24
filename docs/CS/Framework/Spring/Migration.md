@@ -11,6 +11,14 @@
 
 生态里主流两款：**Flyway**（SQL 优先，简单直接）与 **Liquibase**（抽象层优先，支持多 DSL 与回滚）。Spring Boot 对两者都有自动配置。
 
+<div style="text-align: center;">
+
+![数据库 Schema 迁移的 Flyway / Liquibase 管线](img/migration-flyway-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 数据库 Schema 迁移的 Flyway / Liquibase 管线：上方对比两种工具的脚本模型与历史表，中部是启动时 validate → migrate → 写历史表的流程，下方是 Boot 4 必须使用 starter 以及 JPA ddl-auto 只做 validate 的边界。</p>
+
 ## Flyway vs Liquibase
 
 | 维度 | Flyway | Liquibase |
@@ -178,3 +186,4 @@ spring:
 2. [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
 3. [Flyway Documentation](https://documentation.red-gate.com/flyway)
 4. [Liquibase Documentation](https://docs.liquibase.com/)
+

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="716" viewBox="0 0 760 716" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Cache · 声明式缓存的拦截顺序与一致性边界</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Cache · 声明式缓存的拦截顺序与一致性边界</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">CacheInterceptor → CacheAspectSupport.execute：早回收、命中判断、方法调用、写回、晚回收</text>
+  <rect x="32" y="64" width="696" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 调用链：注解解析到缓存后端</text>
+  <rect x="46" y="94" width="124" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="94" width="124" height="50" rx="9.5"/></clipPath>
+  <rect x="46.8" y="94" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="108.0" y="112.5" font-size="7.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@EnableCaching</text>
+<text x="108.0" y="127.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">CachingConfigurationSelector</text>
+  <line x1="170" y1="119" x2="184" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="184" y="94" width="144" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="184" y="94" width="144" height="50" rx="9.5"/></clipPath>
+  <rect x="184.8" y="94" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="256.0" y="112.5" font-size="7.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CacheInterceptor</text>
+<text x="256.0" y="127.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">AOP MethodInterceptor</text>
+  <line x1="328" y1="119" x2="342" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="342" y="94" width="160" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="342" y="94" width="160" height="50" rx="9.5"/></clipPath>
+  <rect x="342.8" y="94" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="422.0" y="112.5" font-size="7.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CacheAspectSupport</text>
+<text x="422.0" y="127.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">解析操作 + 执行</text>
+  <line x1="502" y1="119" x2="516" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="516" y="94" width="112" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="516" y="94" width="112" height="50" rx="9.5"/></clipPath>
+  <rect x="516.8" y="94" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="572.0" y="112.5" font-size="7.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CacheManager</text>
+<text x="572.0" y="127.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">getCache(name)</text>
+  <line x1="628" y1="119" x2="642" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="642" y="94" width="72" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="642" y="94" width="72" height="50" rx="9.5"/></clipPath>
+  <rect x="642.8" y="94" width="3.6" height="50" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="678.0" y="112.5" font-size="7.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Cache</text>
+<text x="678.0" y="127.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">get/put/evict</text>
+<text x="46" y="164" font-size="7.1" fill="#495057">CacheOperationSource 从方法/类上的 @Cacheable / @CachePut / @CacheEvict / @Caching 解析 CacheOperation；CacheResolver 解析实际使用的 Cache 实例。</text>
+  <rect x="32" y="208" width="696" height="244" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="224" font-size="10.5" fill="#1B7A4B" font-weight="600">② CacheAspectSupport.execute 的固定顺序（非 sync 路径）</text>
+  <rect x="46" y="236" width="668" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="46" y="236" width="668" height="28" rx="9.5"/></clipPath>
+  <rect x="46.8" y="236" width="3.6" height="28" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="60" y="250.5" font-size="7.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">1  早回收 — beforeInvocation=true 的 @CacheEvict：方法执行前先清缓存</text>
+  <rect x="46" y="270" width="668" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="46" y="270" width="668" height="28" rx="9.5"/></clipPath>
+  <rect x="46.8" y="270" width="3.6" height="28" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="60" y="284.5" font-size="7.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">2  查缓存 — findCachedValue：对所有 @Cacheable 缓存逐个 get；任一命中即得到 cacheHit</text>
+  <rect x="46" y="304" width="668" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="46" y="304" width="668" height="28" rx="9.5"/></clipPath>
+  <rect x="46.8" y="304" width="3.6" height="28" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="60" y="318.5" font-size="7.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">3  命中短路 — cacheHit 存在且方法上没有 @CachePut → 直接返回缓存值，不调用目标方法</text>
+  <rect x="46" y="338" width="668" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="46" y="338" width="668" height="28" rx="9.5"/></clipPath>
+  <rect x="46.8" y="338" width="3.6" height="28" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="60" y="352.5" font-size="7.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">4  调用方法 — 未命中或存在 @CachePut → invokeOperation；异常会包装后抛回，晚回收不会执行</text>
+  <rect x="46" y="372" width="668" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="46" y="372" width="668" height="28" rx="9.5"/></clipPath>
+  <rect x="46.8" y="372" width="3.6" height="28" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="60" y="386.5" font-size="7.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">5  写回缓存 — 收集 @Cacheable 未命中的 put 请求 + @CachePut 显式写入，逐个 apply</text>
+  <rect x="46" y="406" width="668" height="28" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="46" y="406" width="668" height="28" rx="9.5"/></clipPath>
+  <rect x="46.8" y="406" width="3.6" height="28" fill="#F5C99B" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="60" y="420.5" font-size="7.4" fill="#1F2A3A" font-weight="600" dominant-baseline="central">6  晚回收 — beforeInvocation=false（默认）的 @CacheEvict：目标方法成功返回后执行</text>
+  <rect x="32" y="464" width="696" height="134" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="480" font-size="10.5" fill="#8A5A00" font-weight="600">③ sync=true 的专门分支与限制</text>
+  <rect x="46" y="492" width="316" height="94" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="46" y="492" width="316" height="94" rx="9.5"/></clipPath>
+  <rect x="46.8" y="492" width="3.6" height="94" fill="#F5C99B" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="59" y="511" font-size="7.6" fill="#1e1e1e" font-weight="600">sync=true 启动期校验（CacheAspectSupport）</text>
+<text x="59" y="527" font-size="6.7" fill="#495057">只能有一个 @Cacheable 操作，不能再叠加 @CachePut/@CacheEvict</text>
+<text x="59" y="541.5" font-size="6.7" fill="#495057">只能指定一个 cache name</text>
+<text x="59" y="556.0" font-size="6.7" fill="#495057">不支持 unless 属性</text>
+<text x="59" y="570.5" font-size="6.7" fill="#C92A2A" font-weight="600">否则抛 IllegalStateException（启动/首次调用即失败）</text>
+  <rect x="378" y="492" width="336" height="94" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="378" y="492" width="336" height="94" rx="9.5"/></clipPath>
+  <rect x="378.8" y="492" width="3.6" height="94" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="391" y="511" font-size="7.6" fill="#1e1e1e" font-weight="600">sync=true 的行为</text>
+<text x="391" y="527" font-size="6.6" fill="#495057">单 cache、单 key：委托 Cache.get(key, Callable)（或 6.1+ retrieve）</text>
+<text x="391" y="541.5" font-size="6.6" fill="#495057">由缓存提供方保证同一 key 只加载一次；失败抛 ValueRetrievalException</text>
+<text x="391" y="556.0" font-size="6.6" fill="#495057">方法返回 CompletableFuture 时走异步检查路径</text>
+<text x="391" y="570.5" font-size="6.6" fill="#495057">并不是所有 CacheManager 都支持原子加载，需核对 provider</text>
+  <rect x="32" y="610" width="696" height="74" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="626" font-size="10.5" fill="#C92A2A" font-weight="600">④ 一致性与降级</text>
+<text x="46" y="634" font-size="7.1" fill="#C92A2A" font-weight="600">事务一致性：@CacheEvict 默认在方法返回后执行，此时事务可能尚未提交；事务回滚后缓存已被清空 → 脏读窗口。</text>
+<text x="46" y="652" font-size="7.0" fill="#495057">可用 TransactionAwareCacheDecorator / TransactionAwareCacheManagerProxy 把写缓存与失效推迟到事务提交后；写后失效优先用 @CacheEvict。</text>
+<text x="46" y="668" font-size="7.0" fill="#495057">缓存后端故障：默认 SimpleCacheErrorHandler 直接抛异常；实现 CacheErrorHandler 吞掉异常可实现 cache-aside 降级，但需记录告警。</text>
+<rect x="32" y="696" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="718" font-size="10.5" fill="#495057">读法：早回收 → 查缓存 → 命中则短路（除非有 @CachePut）→ 调用方法 → 写回 → 晚回收；方法异常时后续写回/晚回收都不执行。</text>
+<text x="48" y="735" font-size="10.5" fill="#495057">边界：抽象不提供 TTL、跨进程同步与事务回滚；这些由后端配置、事务同步装饰器与业务一致性方案负责。</text>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="548" viewBox="0 0 760 548" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="90" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>ApplicationContext 的实现家族 · 从 XML 到注解，再到 Boot 内嵌容器</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">ApplicationContext 的实现家族 · 从 XML 到注解，再到 Boot 内嵌容器</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">左列是 XML 时代的实现链，右列是注解与 Boot Web 的实现链；所有路径最终都落到 refresh()</text>
+  <rect x="44" y="88" width="330" height="46" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="44" y="88" width="330" height="46" rx="9.5"/></clipPath>
+  <rect x="44.8" y="88" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="209.0" y="104.5" font-size="11.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ApplicationContext</text>
+<text x="209.0" y="119.0" font-size="8.4" fill="#566270" text-anchor="middle" dominant-baseline="central">BeanFactory + 事件 / 资源 / 环境 / 国际化</text>
+  <rect x="44" y="146" width="330" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="44" y="146" width="330" height="42" rx="9.5"/></clipPath>
+  <rect x="44.8" y="146" width="3.6" height="42" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="209.0" y="160.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConfigurableApplicationContext</text>
+<text x="209.0" y="175.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">refresh() · close() · 注册 BeanFactoryPostProcessor</text>
+  <line x1="209" y1="146" x2="209" y2="134" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="44" y="200" width="330" height="46" rx="9.5" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="44" y="200" width="330" height="46" rx="9.5"/></clipPath>
+  <rect x="44.8" y="200" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="209.0" y="216.5" font-size="10.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AbstractApplicationContext</text>
+<text x="209.0" y="231.0" font-size="8.2" fill="#566270" text-anchor="middle" dominant-baseline="central">refresh() 十二步模板、事件发布、资源加载</text>
+  <line x1="209" y1="200" x2="209" y2="188" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="44" y="258" width="330" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="44" y="258" width="330" height="44" rx="9.5"/></clipPath>
+  <rect x="44.8" y="258" width="3.6" height="44" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="209.0" y="273.5" font-size="9.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AbstractRefreshableApplicationContext</text>
+<text x="209.0" y="288.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">可多次 refresh；内部创建 DefaultListableBeanFactory</text>
+  <line x1="209" y1="258" x2="209" y2="246" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="44" y="314" width="330" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="44" y="314" width="330" height="42" rx="9.5"/></clipPath>
+  <rect x="44.8" y="314" width="3.6" height="42" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="209.0" y="328.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AbstractXmlApplicationContext</text>
+<text x="209.0" y="343.0" font-size="8.2" fill="#566270" text-anchor="middle" dominant-baseline="central">加载 XML 配置，转成 BeanDefinition</text>
+  <line x1="209" y1="314" x2="209" y2="302" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="44" y="368" width="160" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="44" y="368" width="160" height="42" rx="9.5"/></clipPath>
+  <rect x="44.8" y="368" width="3.6" height="42" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="124.0" y="382.5" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ClassPathXmlApplicationContext</text>
+<text x="124.0" y="397.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">classpath: 路径</text>
+  <rect x="214" y="368" width="160" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="214" y="368" width="160" height="42" rx="9.5"/></clipPath>
+  <rect x="214.8" y="368" width="3.6" height="42" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="294.0" y="382.5" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FileSystemXmlApplicationContext</text>
+<text x="294.0" y="397.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">文件系统路径</text>
+  <path d="M209 356 L209 362 L124 362 L124 368" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+  <path d="M209 356 L209 362 L294 362 L294 368" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="430" y="88" width="290" height="46" rx="9.5" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="430" y="88" width="290" height="46" rx="9.5"/></clipPath>
+  <rect x="430.8" y="88" width="3.6" height="46" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="575.0" y="104.5" font-size="10.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebApplicationContext</text>
+<text x="575.0" y="119.0" font-size="7.8" fill="#566270" text-anchor="middle" dominant-baseline="central">接口：扩展 ApplicationContext，持有 ServletContext</text>
+  <line x1="430" y1="111" x2="376" y2="111" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="403" y="103" font-size="7.8" fill="#6C757D" text-anchor="middle">extends</text>
+  <rect x="416" y="142" width="318" height="122" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="430" y="158" font-size="10.5" fill="#1B7A4B" font-weight="600">Boot 的两个 Web 实现（spring-boot 模块）</text>
+  <rect x="430" y="168" width="290" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="430" y="168" width="290" height="40" rx="9.5"/></clipPath>
+  <rect x="430.8" y="168" width="3.6" height="40" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="575.0" y="181.5" font-size="8.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServletWebServerApplicationContext</text>
+<text x="575.0" y="196.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">onRefresh 里创建内嵌 Tomcat</text>
+  <rect x="430" y="214" width="290" height="40" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="430" y="214" width="290" height="40" rx="9.5"/></clipPath>
+  <rect x="430.8" y="214" width="3.6" height="40" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="575.0" y="227.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ReactiveWebServerApplicationContext</text>
+<text x="575.0" y="242.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">onRefresh 里创建内嵌 Netty</text>
+  <line x1="560" y1="142" x2="560" y2="136" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="430" y="282" width="290" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="430" y="282" width="290" height="44" rx="9.5"/></clipPath>
+  <rect x="430.8" y="282" width="3.6" height="44" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="575.0" y="297.5" font-size="9.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GenericApplicationContext</text>
+<text x="575.0" y="312.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">编程式注册 BeanDefinition，一次 refresh</text>
+  <path d="M374 223 L398 223 L398 304 L430 304" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <rect x="430" y="338" width="290" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="430" y="338" width="290" height="42" rx="9.5"/></clipPath>
+  <rect x="430.8" y="338" width="3.6" height="42" fill="#F5C99B" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="575.0" y="352.5" font-size="9.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AnnotationConfigApplicationContext</text>
+<text x="575.0" y="367.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">解析 @Configuration / @ComponentScan（非 Web）</text>
+  <line x1="575" y1="338" x2="575" y2="326" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="430" y="394" width="290" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="430" y="394" width="290" height="46" rx="9.5"/></clipPath>
+  <rect x="430.8" y="394" width="3.6" height="46" fill="#F5C99B" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="575.0" y="410.5" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AnnotationConfigServletWebServerApplicationContext</text>
+<text x="575.0" y="425.0" font-size="8.0" fill="#566270" text-anchor="middle" dominant-baseline="central">继承 ServletWebServerApplicationContext，Boot 默认上下文</text>
+  <path d="M734 264 L734 417 L720 417" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="32" y="454" width="696" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="476" font-size="10.5" fill="#495057">读法：左列是 XML 时代的实现链，右列是注解与 Boot 的实现链；最终都落到 refresh() 与 DefaultListableBeanFactory。</text>
+<text x="48" y="493" font-size="10.5" fill="#495057">打假：AbstractApplicationContext 组合而非继承 DefaultListableBeanFactory；实现类之间不是父子关系。</text>
+</svg>

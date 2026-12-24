@@ -1,345 +1,358 @@
 ## Introduction
 
-`FastThreadLocal` 是 Netty 对 [ThreadLocal](/docs/CS/Java/JDK/Concurrency/ThreadLocal.md) 的替代品，**它并不继承 `ThreadLocal`**（`public class FastThreadLocal<V>`，源码：`common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:47`），只是 API 长得像。
+`FastThreadLocal` 是 Netty 对 `ThreadLocal` 的替代品，**它不继承 `ThreadLocal`**（声明是 `public class FastThreadLocal<V>`），只是 API 看起来像。
 
-JDK 的 `ThreadLocal` 把变量存在线程的 `ThreadLocalMap` 里，这是一个用开放寻址法解决冲突的哈希表：每次 `get()` 都要算哈希、探测、可能触发 rehash。Netty 的做法是把这层哈希彻底去掉——**每个 `FastThreadLocal` 实例在构造时领到一个全局唯一的 `int index`，之后线程上的所有变量都放在一个 `Object[]` 里，用 `indexedVariables[index]` 直接寻址**。这一步从「哈希探测」退化成「数组下标」，是它名字里 Fast 的来源。
+JDK 的 `ThreadLocal` 把变量存在线程的 `ThreadLocalMap` 里，那是一张开放寻址的哈希表：每次 `get()` 都要算哈希、探测、可能 rehash。Netty 的做法是把哈希这层彻底去掉——**每个 `FastThreadLocal` 实例在构造时领一个全局唯一的 `int index`，线程上的所有变量放在一个 `Object[]` 里，用 `indexedVariables[index]` 直接寻址**。从「哈希探测」退化成「数组下标」，就是名字里 Fast 的来源。
 
-按下面顺序读：先看 Index Allocation 搞清 index 从哪来，再看 InternalThreadLocalMap 的数组结构与扩容，然后看 Variables To Remove 与 `removeAll()` 这套批量清理机制（这是它在线程池场景下不泄漏的关键），最后看 FastThreadLocalThread 为什么是快路径的前提。
+但它有两个前提，缺一个就退化：
 
-![FastThreadLocal 的 index 与数组](img/fastthreadlocal-index.svg)
+1. 线程必须是 `FastThreadLocalThread`（因为它要在线程对象上多一个字段存 map）
+2. 变量数量有限（下标号是全局自增的，上限 `Integer.MAX_VALUE - 8`）
 
-图读法：三行分别是「号从哪来」「怎么取」「怎么清」，只有第一行是写时动作，其余都在读时。
+按顺序读：index 从哪来 → map 怎么取和扩 → 批量清理为什么必要 → 线程类型为什么是快路径的门槛。
 
-> [!TIP]
-> 它不继承 `ThreadLocal`，只是 API 像；线程不是 `FastThreadLocalThread` 时会退回 JDK 的实现，快路径就没了一半。
+## The Idea
 
-## Index Allocation
+<div style="text-align: center;">
 
-index 由 `InternalThreadLocalMap` 的一个静态 `AtomicInteger` 全局单调分配，因此不同线程上同一个 `FastThreadLocal` 的下标是一致的，数组可以按同一个 layout 复用。
+![FastThreadLocal 的 index 与数组](./img/fastthreadlocal-index.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三行分别是「号从哪来」「怎么取」「怎么清」；只有第一行是写时动作，其余都在读时。</p>
+
+一张表把两种实现摆在一起：
+
+| 维度 | `ThreadLocal` | `FastThreadLocal` |
+| :--- | :--- | :--- |
+| 定位方式 | 哈希码 + 开放寻址探测 | 构造时固定的 `int index` |
+| 存取成本 | 算 hash、比较 key、可能 rehash | 一次数组下标 |
+| 数据结构 | `ThreadLocalMap`（每个线程一张） | `Object[]`（每个线程一个数组） |
+| 批量清理 | 无内置办法 | `removeAll()` 靠 0 号槽的集合 |
+| 线程要求 | 任意线程 | 快路径要求 `FastThreadLocalThread` |
+
+注意最后一行：**API 可以在任意线程上调用**，只是非 `FastThreadLocalThread` 会走慢路径（`java.lang.ThreadLocal` 存 map）。所以它不是「不能用」，是「用了不一定快」。
+
+## FastThreadLocal
+
+### Index Assignment
 
 ```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:44
-private static final AtomicInteger nextIndex = new AtomicInteger();
-// Internal use only.
-public static final int VARIABLES_TO_REMOVE_INDEX = nextVariableIndex();
-```
+    private final int index;
 
-```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:149
-public static int nextVariableIndex() {
-    int index = nextIndex.getAndIncrement();
-    if (index >= ARRAY_LIST_CAPACITY_MAX_SIZE || index < 0) {
-        nextIndex.set(ARRAY_LIST_CAPACITY_MAX_SIZE);
-        throw new IllegalStateException("too many thread-local indexed variables");
+    public FastThreadLocal() {
+        index = InternalThreadLocalMap.nextVariableIndex();
     }
-    return index;
-}
 ```
 
-`VARIABLES_TO_REMOVE_INDEX` 在静态初始化时就抢到了 **0 号槽**，这个槽不放业务变量，而是放「本线程上已设置过的所有 `FastThreadLocal` 的强引用集合」，专门给 `removeAll()` 用（`InternalThreadLocalMap.java:46`）。上限 `ARRAY_LIST_CAPACITY_MAX_SIZE = Integer.MAX_VALUE - 8`（`InternalThreadLocalMap.java:51`），用完即抛 `IllegalStateException`——所以 `FastThreadLocal` 不能动态无限创建。
+三个性质：
 
-每个实例在构造时取号，`index` 是 `final`：
+- **`final`**：构造即定，终身不变。所以同一个 `FastThreadLocal` 对象在所有线程里的下标都一样，各线程的数组 layout 天然对齐
+- **全局自增**：`nextIndex.getAndIncrement()`，与线程无关
+- **0 号槽被预留给清理机制**：`VARIABLES_TO_REMOVE_INDEX = nextVariableIndex()` 在类初始化时就抢走了第一个号
+
+### get and initialize
 
 ```java
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:126
-private final int index;
+    @SuppressWarnings("unchecked")
+    public final V get() {
+        InternalThreadLocalMap threadLocalMap = InternalThreadLocalMap.get();
+        Object v = threadLocalMap.indexedVariable(index);
+        if (v != InternalThreadLocalMap.UNSET) {
+            return (V) v;
+        }
 
-public FastThreadLocal() {
-    index = InternalThreadLocalMap.nextVariableIndex();
-}
+        return initialize(threadLocalMap);
+    }
 ```
 
-> [!NOTE]
->
-> 这个常量早期叫 `variablesToRemoveIndex`（小写开头），自 **4.1.85.Final** 起改为 `InternalThreadLocalMap.VARIABLES_TO_REMOVE_INDEX` 这个 `public static final` 常量，并被 `FastThreadLocal` 静态导入（`FastThreadLocal.java:26`、`:61`、`:100`）。同一次改动（提交 `4573c91220`，fix `InternalThreadLocalMap.size()`）还重写了 `size()`，见 [size](#size)。
+```java
+    private V initialize(InternalThreadLocalMap threadLocalMap) {
+        V v = null;
+        try {
+            v = initialValue();
+            if (v == InternalThreadLocalMap.UNSET) {
+                throw new IllegalArgumentException("InternalThreadLocalMap.UNSET can not be initial value.");
+            }
+        } catch (Exception e) {
+            PlatformDependent.throwException(e);
+        }
+
+        threadLocalMap.setIndexedVariable(index, v);
+        addToVariablesToRemove(threadLocalMap, this);
+        return v;
+```
+
+要点：
+
+- **一次读就能判定**：读到 `UNSET` 才算「没设过」，因此 `null` 是合法值，与「未初始化」区分得开
+- **初始化顺带登记**：`addToVariablesToRemove` 把 `this` 放进 0 号槽的那个 `Set`，`removeAll()` 才有东西可清
+- **`initialValue()` 抛异常不会被吞**：`PlatformDependent.throwException` 是「sneaky throw」，绕过受检异常声明
+- **`UNSET` 不能当初始值**：否则 `get()` 会把「已初始化成哨兵」当成「未初始化」，永远重复初始化
+
+### set and getAndSet
+
+`set(value)` 直接委托 `getAndSet(value)`；特殊之处只有一个：**传 `UNSET` 等于删除**。
+
+- `value != UNSET` → `setKnownNotUnset(...)`，写数组并返回旧值
+- `value == UNSET` → `removeAndGet(...)`，清槽位并返回旧值
+
+这样「设成哨兵」和「移除」共用一条路径，调用方不用判断。
+
+### remove and removeAll
+
+`remove()` 只清自己那一格，并把自己从 0 号槽的集合里摘掉；`removeAll()` 是批量版：
+
+```java
+    public static void removeAll() {
+        InternalThreadLocalMap threadLocalMap = InternalThreadLocalMap.getIfSet();
+        if (threadLocalMap == null) {
+            return;
+        }
+
+        try {
+            Object v = threadLocalMap.indexedVariable(VARIABLES_TO_REMOVE_INDEX);
+            if (v != null && v != InternalThreadLocalMap.UNSET) {
+                @SuppressWarnings("unchecked")
+                Set<FastThreadLocal<?>> variablesToRemove = (Set<FastThreadLocal<?>>) v;
+                FastThreadLocal<?>[] variablesToRemoveArray =
+                        variablesToRemove.toArray(new FastThreadLocal[0]);
+                for (FastThreadLocal<?> tlv: variablesToRemoveArray) {
+                    tlv.remove(threadLocalMap);
+                }
+            }
+        } finally {
+            InternalThreadLocalMap.remove();
+        }
+    }
+```
+
+三处设计意图：
+
+- **先 `toArray` 再遍历**：`tlv.remove()` 会回头改这个集合（把自己摘掉），直接遍历原集合就是 `ConcurrentModificationException`
+- **`getIfSet()` 而不是 `get()`**：线程上根本没有 map 时直接返回，**不为清理而创建 map**
+- **`finally` 里 `InternalThreadLocalMap.remove()`**：清完变量再把整个 map 从线程上摘掉。线程池里线程会被复用，缺这一步上一轮的值会跟着线程留到下一轮任务
+
+`destroy()` 只清慢路径（非 `FastThreadLocalThread`）的那张 JDK `ThreadLocal`，用于容器卸载场景。
 
 ## InternalThreadLocalMap
 
-`InternalThreadLocalMap` 是真正存数据的地方，核心就是一个 `Object[]`，初始长度 32 且全部预填 `UNSET` 哨兵对象（而不是 `null`）——因为「没设置」和「设置了 null」必须能区分。
+### Fast Path vs Slow Path
 
 ```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:54
-private static final int INDEXED_VARIABLE_TABLE_INITIAL_SIZE = 32;
-
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:61
-/** Internal use only. */
-public static final Object UNSET = new Object();
-
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:166
-private static Object[] newIndexedVariableTable() {
-    Object[] array = new Object[INDEXED_VARIABLE_TABLE_INITIAL_SIZE];
-    Arrays.fill(array, UNSET);
-    return array;
-}
-```
-
-读取就是一次数组下标，**越界不抛异常而是返回 `UNSET`**，把「数组还没扩到这么大」和「该槽位没设值」统一成同一个结果：
-
-```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:317
-public Object indexedVariable(int index) {
-    Object[] lookup = indexedVariables;
-    return index < lookup.length? lookup[index] : UNSET;
-}
-```
-
-### set
-
-4.2 的写入路径比 4.1 多了一层：`set(V)` 直接委托给 `getAndSet(V)`，`set(V)` 不再自己判断 `value != UNSET`。
-
-```java
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:194
-public final void set(V value) {
-    getAndSet(value);
-}
-
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:208
-public V getAndSet(V value) {
-    if (value != InternalThreadLocalMap.UNSET) {
-        InternalThreadLocalMap threadLocalMap = InternalThreadLocalMap.get();
-        return setKnownNotUnset(threadLocalMap, value);
-    }
-    return removeAndGet(InternalThreadLocalMap.getIfSet());
-}
-```
-
-`setKnownNotUnset` 用的是 `getAndSetIndexedVariable`（而不是 4.1 的 `setIndexedVariable`），靠「旧值是不是 `UNSET`」判断这是不是一个**新**变量，只有新变量才需要登记到待清理集合：
-
-```java
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:230
-private V setKnownNotUnset(InternalThreadLocalMap threadLocalMap, V value) {
-    V old = (V) threadLocalMap.getAndSetIndexedVariable(index, value);
-    if (old == UNSET) {
-        addToVariablesToRemove(threadLocalMap, this);
-        return null;
-    }
-    return old;
-}
-```
-
-```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:325
-/**
- * @return {@code true} if and only if a new thread-local variable has been created
- */
-public boolean setIndexedVariable(int index, Object value) {
-    return getAndSetIndexedVariable(index, value) == UNSET;
-}
-
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:332
-public Object getAndSetIndexedVariable(int index, Object value) {
-    Object[] lookup = indexedVariables;
-    if (index < lookup.length) {
-        Object oldValue = lookup[index];
-        lookup[index] = value;
-        return oldValue;
-    }
-    expandIndexedVariableTableAndSet(index, value);
-    return UNSET;
-}
-```
-
-### expand
-
-数组不够长时扩容。做法是把 index 用位移或操作「向上取整到 2 的幂」，`Arrays.copyOf` 后把新增区间填 `UNSET`。注意这里是**纯复制，没有 rehash**——这正是它比 `ThreadLocalMap` 便宜的地方，因为槽位与 index 是一一对应的，扩容不改变已有元素的下标。
-
-```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:343
-private void expandIndexedVariableTableAndSet(int index, Object value) {
-    Object[] oldArray = indexedVariables;
-    final int oldCapacity = oldArray.length;
-    int newCapacity;
-    if (index < ARRAY_LIST_CAPACITY_EXPAND_THRESHOLD) {
-        newCapacity = index;
-        newCapacity |= newCapacity >>>  1;
-        newCapacity |= newCapacity >>>  2;
-        newCapacity |= newCapacity >>>  4;
-        newCapacity |= newCapacity >>>  8;
-        newCapacity |= newCapacity >>> 16;
-        newCapacity ++;
-    } else {
-        newCapacity = ARRAY_LIST_CAPACITY_MAX_SIZE;
-    }
-
-    Object[] newArray = Arrays.copyOf(oldArray, newCapacity);
-    Arrays.fill(newArray, oldCapacity, newArray.length, UNSET);
-    newArray[index] = value;
-    indexedVariables = newArray;
-}
-```
-
-`ARRAY_LIST_CAPACITY_EXPAND_THRESHOLD = 1 << 30`（`InternalThreadLocalMap.java:49`）：超过 2^30 就不再做位扩散，直接一步顶到 `Integer.MAX_VALUE - 8`，避免位移溢出。
-
-### get
-
-`InternalThreadLocalMap.get()` 是快慢两条路的分支点：线程是 `FastThreadLocalThread` 就读它自己的字段，否则退化成 JDK `ThreadLocal`。
-
-```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:110
-public static InternalThreadLocalMap get() {
-    Thread thread = Thread.currentThread();
-    if (thread instanceof FastThreadLocalThread) {
-        return fastGet((FastThreadLocalThread) thread);
-    } else {
-        return slowGet();
-    }
-}
-
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:119
-private static InternalThreadLocalMap fastGet(FastThreadLocalThread thread) {
-    InternalThreadLocalMap threadLocalMap = thread.threadLocalMap();
-    if (threadLocalMap == null) {
-        thread.setThreadLocalMap(threadLocalMap = new InternalThreadLocalMap());
-    }
-    return threadLocalMap;
-}
-
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:127
-private static InternalThreadLocalMap slowGet() {
-    InternalThreadLocalMap ret = slowThreadLocalMap.get();
-    if (ret == null) {
-        ret = new InternalThreadLocalMap();
-        slowThreadLocalMap.set(ret);
-    }
-    return ret;
-}
-```
-
-慢路径的 `slowThreadLocalMap` 定义在 `InternalThreadLocalMap` 自身（源码：`InternalThreadLocalMap.java:42-43`），不再依赖父类；`UnpaddedInternalThreadLocalMap` 因此变成了**空类并标记 `@Deprecated`**（源码：`common/src/main/java/io/netty/util/internal/UnpaddedInternalThreadLocalMap.java:18-23`），注释写明「4.1 不能删是为了兼容性，未来会移除」。
-
-顺带说明：`DefaultThreadFactory` 产出的线程确实是 `FastThreadLocalThread`（`common/src/main/java/io/netty/util/concurrent/DefaultThreadFactory.java:121`），所以 Netty 自己的 EventLoop 线程天然走快路径。
-
-### size
-
-当前实现的 `size()` 不再遍历整个 `indexedVariables` 数组，而是**直接读 0 号槽那个 Set 的 size**，把「数非空槽」变成 O(1)（前面那批 `xx != null` 计数是 Netty 自己复用的几个内部 thread-local）。这是自 **4.1.85.Final** 起的修复——早期版本靠遍历数组再 `count - 1` 减掉 0 号槽，在槽位被复用时会算错：
-
-```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:203
-Object v = indexedVariable(VARIABLES_TO_REMOVE_INDEX);
-if (v != null && v != InternalThreadLocalMap.UNSET) {
-    @SuppressWarnings("unchecked")
-    Set<FastThreadLocal<?>> variablesToRemove = (Set<FastThreadLocal<?>>) v;
-    count += variablesToRemove.size();
-}
-
-return count;
-```
-
-## Variables To Remove
-
-这是 `FastThreadLocal` 与普通 `ThreadLocal` 差异最大的一块设计。0 号槽存的是一个 **identity 语义的 Set**，里面是「本线程上已经写过值的每个 `FastThreadLocal` 的强引用」：
-
-```java
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:98
-private static void addToVariablesToRemove(InternalThreadLocalMap threadLocalMap, FastThreadLocal<?> variable) {
-    Object v = threadLocalMap.indexedVariable(VARIABLES_TO_REMOVE_INDEX);
-    Set<FastThreadLocal<?>> variablesToRemove;
-    if (v == InternalThreadLocalMap.UNSET || v == null) {
-        variablesToRemove = Collections.newSetFromMap(new IdentityHashMap<FastThreadLocal<?>, Boolean>());
-        threadLocalMap.setIndexedVariable(VARIABLES_TO_REMOVE_INDEX, variablesToRemove);
-    } else {
-        variablesToRemove = (Set<FastThreadLocal<?>>) v;
-    }
-
-    variablesToRemove.add(variable);
-}
-```
-
-用 `IdentityHashMap` 是因为 `FastThreadLocal` 通常不重写 `equals()` / `hashCode()`，按对象身份去重才对。有加就有删，`removeAndGet()` 里会同步摘掉（`FastThreadLocal.java:112-124`）。
-
-### removeAll
-
-有了这个 Set，「把线程上所有 `FastThreadLocal` 清干净」就变成一次遍历，而 JDK `ThreadLocal` 没有等价能力（只能找到你手里握着引用的那几个）：
-
-```java
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocal.java:54
-public static void removeAll() {
-    InternalThreadLocalMap threadLocalMap = InternalThreadLocalMap.getIfSet();
-    if (threadLocalMap == null) {
-        return;
-    }
-
-    try {
-        Object v = threadLocalMap.indexedVariable(VARIABLES_TO_REMOVE_INDEX);
-        if (v != null && v != InternalThreadLocalMap.UNSET) {
-            @SuppressWarnings("unchecked")
-            Set<FastThreadLocal<?>> variablesToRemove = (Set<FastThreadLocal<?>>) v;
-            FastThreadLocal<?>[] variablesToRemoveArray =
-                    variablesToRemove.toArray(new FastThreadLocal[0]);
-            for (FastThreadLocal<?> tlv: variablesToRemoveArray) {
-                tlv.remove(threadLocalMap);
-            }
+    public static InternalThreadLocalMap getIfSet() {
+        Thread thread = Thread.currentThread();
+        if (thread instanceof FastThreadLocalThread) {
+            return ((FastThreadLocalThread) thread).threadLocalMap();
         }
-    } finally {
-        InternalThreadLocalMap.remove();
+        return slowThreadLocalMap.get();
     }
-}
+
+    public static InternalThreadLocalMap get() {
+        Thread thread = Thread.currentThread();
+        if (thread instanceof FastThreadLocalThread) {
+            return fastGet((FastThreadLocalThread) thread);
+        } else {
+            return slowGet();
+        }
+    }
+
+    private static InternalThreadLocalMap fastGet(FastThreadLocalThread thread) {
+        InternalThreadLocalMap threadLocalMap = thread.threadLocalMap();
+        if (threadLocalMap == null) {
+            thread.setThreadLocalMap(threadLocalMap = new InternalThreadLocalMap());
+        }
+        return threadLocalMap;
+    }
+
+    private static InternalThreadLocalMap slowGet() {
+        InternalThreadLocalMap ret = slowThreadLocalMap.get();
+        if (ret == null) {
+            ret = new InternalThreadLocalMap();
+            slowThreadLocalMap.set(ret);
+        }
+        return ret;
+    }
 ```
 
-先拷贝成数组再遍历，避免 `remove` 过程中修改 Set 触发 `ConcurrentModificationException`；最后 `InternalThreadLocalMap.remove()` 把 map 本身从线程上摘掉（`InternalThreadLocalMap.java:136-143`）。每个 `tlv.remove()` 会走 `removeAndGet()`，触发用户可覆盖的 `onRemoval(V)` 钩子（`FastThreadLocal.java:277-293`、`:307`）。
+- **快路径**：一个 `instanceof` + 一个字段读。map 挂在 `FastThreadLocalThread` 对象上，连 `ThreadLocal` 都不碰
+- **慢路径**：退回 `private static final ThreadLocal<InternalThreadLocalMap> slowThreadLocalMap`。**慢的是「拿 map」这一步，不是变量存取**——拿到 map 之后还是数组下标。所以非 FTLThread 上的 `FastThreadLocal` 只比 `ThreadLocal` 多一次 `ThreadLocal.get()`
 
-它的调用点全都落在「线程即将不再属于我」的时刻：
+### Constants and Sentinel
 
-| 调用点 | 源码位置 | 场景 |
-| --- | --- | --- |
-| `FastThreadLocalRunnable.run()` 的 `finally` | `common/src/main/java/io/netty/util/concurrent/FastThreadLocalRunnable.java:28-34` | 任务跑完即清理，配合线程池复用 |
-| `FastThreadLocalThread.runWithFastThreadLocal()` 的 `finally` | `common/src/main/java/io/netty/util/concurrent/FastThreadLocalThread.java:176-181` | 4.2.2 起新增，虚拟线程等非继承场景 |
-| `SingleThreadEventExecutor` 终止 / 线程归还 | `common/src/main/java/io/netty/util/concurrent/SingleThreadEventExecutor.java:1305`、`:1322` | EventLoop 关闭，见 issue #6596 |
+```java
+    private static final AtomicInteger nextIndex = new AtomicInteger();
+    // Internal use only.
+    public static final int VARIABLES_TO_REMOVE_INDEX = nextVariableIndex();
 
-也就是说：池化线程被复用时，上一轮任务留下的 `FastThreadLocal` 值不会「串味」到下一轮，也不会因为线程长期存活而累积成事实泄漏。`FastThreadLocalRunnable` 只在 `FastThreadLocalThread` 带 `Runnable` 的构造里包一层（此时 `cleanupFastThreadLocals = true`，`FastThreadLocalThread.java:47-50`）。
+    private static final int DEFAULT_ARRAY_LIST_INITIAL_CAPACITY = 8;
+    private static final int ARRAY_LIST_CAPACITY_EXPAND_THRESHOLD = 1 << 30;
+    // Reference: https://hg.openjdk.java.net/jdk8/jdk8/jdk/file/tip/src/share/classes/java/util/ArrayList.java#l229
+    private static final int ARRAY_LIST_CAPACITY_MAX_SIZE = Integer.MAX_VALUE - 8;
+
+    private static final int HANDLER_SHARABLE_CACHE_INITIAL_CAPACITY = 4;
+    private static final int INDEXED_VARIABLE_TABLE_INITIAL_SIZE = 32;
+
+    private static final int STRING_BUILDER_INITIAL_SIZE;
+    private static final int STRING_BUILDER_MAX_SIZE;
+
+    private static final InternalLogger logger;
+    /** Internal use only. */
+    public static final Object UNSET = new Object();
+```
+
+```java
+    public static int nextVariableIndex() {
+        int index = nextIndex.getAndIncrement();
+        if (index >= ARRAY_LIST_CAPACITY_MAX_SIZE || index < 0) {
+            nextIndex.set(ARRAY_LIST_CAPACITY_MAX_SIZE);
+            throw new IllegalStateException("too many thread-local indexed variables");
+        }
+        return index;
+    }
+```
+
+- `UNSET` 是**唯一的空标记**，一个静态对象，全局共享
+- 上限 `Integer.MAX_VALUE - 8` 抄自 `ArrayList` 的 `MAX_ARRAY_SIZE`（防止某些 JVM 在数组头留 8 字节）
+- 溢出时把计数器**钉回上限**再抛，避免 `getAndIncrement` 继续滚动到负数；负值直接视为溢出
+- `nextVariableIndex()` 也会被用户代码调用吗？不会——它是包内 API，只有 `FastThreadLocal` 构造器和 `VARIABLES_TO_REMOVE_INDEX` 用
+
+### Table and Sentinel
+
+```java
+    public Object indexedVariable(int index) {
+        Object[] lookup = indexedVariables;
+        return index < lookup.length? lookup[index] : UNSET;
+    }
+
+    /**
+     * @return {@code true} if and only if a new thread-local variable has been created
+     */
+    public boolean setIndexedVariable(int index, Object value) {
+        return getAndSetIndexedVariable(index, value) == UNSET;
+    }
+```
+
+**读越界不扩容、不抛异常，直接返回 `UNSET`**。这条设计让 `get()` 在读一个「本线程还没设、其他线程已经设到更高下标」的变量时仍是安全的一次分支，不必为了读去扩数组。
+
+写入时才可能扩容，扩容逻辑单独一段：
+
+```java
+    private void expandIndexedVariableTableAndSet(int index, Object value) {
+        Object[] oldArray = indexedVariables;
+        final int oldCapacity = oldArray.length;
+        int newCapacity;
+        if (index < ARRAY_LIST_CAPACITY_EXPAND_THRESHOLD) {
+            newCapacity = index;
+            newCapacity |= newCapacity >>>  1;
+            newCapacity |= newCapacity >>>  2;
+            newCapacity |= newCapacity >>>  4;
+            newCapacity |= newCapacity >>>  8;
+            newCapacity |= newCapacity >>> 16;
+            newCapacity ++;
+        } else {
+            newCapacity = ARRAY_LIST_CAPACITY_MAX_SIZE;
+        }
+
+        Object[] newArray = Arrays.copyOf(oldArray, newCapacity);
+        Arrays.fill(newArray, oldCapacity, newArray.length, UNSET);
+        newArray[index] = value;
+        indexedVariables = newArray;
+    }
+```
+
+- **按需取 2 的幂**：那五连 `|= >>> n` 是「把最高位以下全填 1」的标准写法，再加 1 得到大于 `index` 的最小 2 的幂
+- **只复制不 rehash**：下标就是 index，扩容不改变任何已有元素的位置。这是它与 `HashMap` 扩容最大的区别
+- **新段全部填 `UNSET`**：否则新数组里的 `null` 会被 `get()` 当成合法值返回
+- 超过 `1 << 30` 直接给 `Integer.MAX_VALUE - 8`，因为再往上取 2 的幂会溢出
+
+### Extra Caches
+
+`InternalThreadLocalMap` 不只有 `indexedVariables` 一个数组，它还挂着几个**高频小缓存**，省掉再开 `FastThreadLocal` 的开销：
+
+- `futureListenerStackDepth`：`DefaultPromise` 的监听器递归深度（见 [Future](/docs/CS/Framework/Netty/Future.md)）
+- `localChannelReaderStackDepth`：`LocalChannel` 的读递归深度，防止同线程管道递归过深
+- `handlerSharableCache`：`@Sharable` 判断的结果缓存，避免每次加 handler 都反射扫注解
+- `stringBuilder` / `arrayList`：可复用的临时容器，带最大容量上限
+
+它们都是**普通字段而不是下标变量**，因为它们是 Netty 内部固定用途、不需要「按实例分配下标」。这也解释了类名 `InternalThreadLocalMap extends UnpaddedInternalThreadLocalMap` 里的 `Unpadded`——父类专门放这些不带缓存行填充的字段。
 
 ## FastThreadLocalThread
 
-快路径的前提是线程上有一个**普通字段**存 map，不必走 `Thread.currentThread().threadLocals` 的哈希表：
+### Runnable Wrap and Cleanup
 
 ```java
-// 源码：common/src/main/java/io/netty/util/concurrent/FastThreadLocalThread.java:41
-private InternalThreadLocalMap threadLocalMap;
+    public FastThreadLocalThread(Runnable target, String name) {
+        super(FastThreadLocalRunnable.wrap(target), name);
+        cleanupFastThreadLocals = true;
+    }
 ```
 
-`getIfSet()` 只读不建，这也是 `removeAll()`、 `getIfExists()`、`isSet()` 用它的原因——避免为了「查一下」而白白创建 map（`InternalThreadLocalMap.java:102-108`）。
-
-> [!NOTE]
->
-> **4.2 新增（4.2.2.Final，提交 `6c8e8500f0`）了虚拟线程等「无法继承 `FastThreadLocalThread`」场景的兜底**：`FastThreadLocalThread.runWithFastThreadLocal(Runnable)`（`FastThreadLocalThread.java:163-182`）把当前线程 id 记进一个不可变的 `FallbackThreadSet`（位图 + `LongLongHashMap`，`:201-255`），此后 `currentThreadHasFastThreadLocal()` 返回 `true`，Netty 的 Recycler / allocator 会像对待真 `FastThreadLocalThread` 一样启用优化，退出时同样调用 `FastThreadLocal.removeAll()`。文档注释明确说「目前这个兜底底层仍是普通 `ThreadLocal`，未来若语义可保、性能够好会换成 scoped values」（`:158-159`）。
->
-> 另外 `FastThreadLocalThread` 提供 `permitBlockingCalls()`，默认返回 `false`（`:194-196`）——EventLoop 线程用它表达「禁止阻塞调用」。
-
-## Cache Line
-
-`InternalThreadLocalMap` 尾部有一组 padding 字段，目的是让实例在开启压缩指针时也占满 128 字节，避免与相邻对象落在同一缓存行造成伪共享：
+传 `Runnable` 的构造器都会**包装一层**，无 `Runnable` 的构造器把 `cleanupFastThreadLocals` 置 `false`（线程体由子类覆写 `run()`，包装不进去）。
 
 ```java
-// 源码：common/src/main/java/io/netty/util/internal/InternalThreadLocalMap.java:83
-/** @deprecated These padding fields will be removed in the future. */
-public long rp1, rp2, rp3, rp4, rp5, rp6, rp7, rp8;
+    @Override
+    public void run() {
+        try {
+            runnable.run();
+        } finally {
+            FastThreadLocal.removeAll();
+        }
+    }
 ```
 
-两个容易记错的细节：是 **8 个 `long`（`rp1`~`rp8`）不是 9 个**；并且当前版本已给这段加了 `@deprecated`，注释说未来会移除——`@Contended` 普及之后这种手写 padding 的必要性在下降。
+于是「线程任务结束 → 自动清理本线程所有 `FastThreadLocal`」成为默认行为，线程池复用线程时不会串味。`wrap` 里还有一次幂等判断（`runnable instanceof FastThreadLocalRunnable ? runnable : new ...`），避免重复包装。
 
-## ThreadLocal vs FastThreadLocal
+### Access From Wrong Thread
 
-| 维度 | JDK `ThreadLocal` | Netty `FastThreadLocal` |
-| --- | --- | --- |
-| 定位方式 | `ThreadLocalMap` 开放寻址哈希探测，需算 hash、线性探测 | `Object[]` 按 `index` 直接寻址，O(1) 无探测 |
-| 扩容 | 容量过半就 rehash，元素位置全部重排 | `Arrays.copyOf` 纯复制，下标不变、不 rehash |
-| key 引用强度 | `ThreadLocalMap.Entry` 弱引用 key，value 强引用 → 易出现 `null` key 的脏 value，靠 `get`/`set` 顺带 `expungeStaleEntry` 清理 | 0 号槽强引用持有所有 `FastThreadLocal`，无 stale entry 问题，但 `FastThreadLocal` 实例本身被线程持有 |
-| 批量清理 | 无等价能力，只能逐个 `remove()` | `removeAll()` 一次遍历全清（`FastThreadLocal.java:54`） |
-| null 值 | 用 `null` 表示未初始化 | 用 `UNSET` 哨兵区分「未设置」与「设为 null」（`InternalThreadLocalMap.java:61`） |
-| 非配套线程 | 天然可用 | 退化为 `slowThreadLocalMap`（`InternalThreadLocalMap.java:127`），拿不到性能收益 |
-| 移除钩子 | 只有 `ThreadLocal.remove()`，无回调 | 可覆盖 `onRemoval(V)`（`FastThreadLocal.java:307`） |
+```java
+    public final InternalThreadLocalMap threadLocalMap() {
+        if (this != Thread.currentThread() && logger.isWarnEnabled()) {
+            logger.warn(new RuntimeException("It's not thread-safe to get 'threadLocalMap' " +
+                    "which doesn't belong to the caller thread"));
+        }
+        return threadLocalMap;
+    }
+```
 
-一句话取舍：`FastThreadLocal` 用「全局 index + 每个线程一个数组」换掉了哈希，代价是**必须配合 `FastThreadLocalThread`** 且 index 不可无限增长，收益是热路径上少了哈希探测、以及线程池场景下有可靠的批量清理。
+`FastThreadLocalThread` 的 map 访问器**不阻止跨线程访问，只打警告**（警告里带一个 `RuntimeException` 就是为了有栈可查）。真正的隔离靠调用约定：只有 `InternalThreadLocalMap.get()` 这类「拿当前线程」的入口会用它。
+
+### Why the Thread Type Matters
+
+`DefaultThreadFactory` 创建的就是 `FastThreadLocalThread`，所以 EventLoop 线程天然在快路径上。你自己 `new Thread(...)` 起线程再用 `FastThreadLocal`，走的是慢路径——**map 存在 JDK `ThreadLocal` 里，取值仍然是数组下标，只是拿 map 那一步退化**。
+
+## Pitfalls
+
+- **在非 `FastThreadLocalThread` 上跑高频访问**：拿 map 走 `ThreadLocal`，快路径白搭；容器里自定义线程池要确认线程工厂
+- **把 `FastThreadLocal` 当 `ThreadLocal` 的 drop-in**：不继承，不能传给需要 `ThreadLocal` 参数的 API
+- **忘了线程池里的清理**：线程不是 `FastThreadLocalThread` 时 `FastThreadLocalRunnable` 的自动清理不生效，必须自己在任务 `finally` 里 `removeAll()`
+- **`initialValue()` 返回 `UNSET`**：直接抛 `IllegalArgumentException`，而且是在 `get()` 里抛
+- **大量 `FastThreadLocal` 实例常驻**：下标是全局自增的，每个线程的数组要涨到「最大下标 + 1」；动态创建（比如每个请求 new 一个）会把数组无限推大
+- **`removeAll()` 里遍历集合时改集合**：源码先 `toArray` 就是为了避开这个坑，自己写清理逻辑时也要照做
+- **误以为下标为 0 的槽能存业务变量**：0 号是 `VARIABLES_TO_REMOVE_INDEX`，被内部占用
+
+## Version Changes
+
+| 变化 | 说明 |
+| :--- | :--- |
+| map 挂在 `FastThreadLocalThread` 字段上 | 快路径不经过任何 `ThreadLocal` |
+| `getIfSet()` 与 `get()` 分开 | 清理/查询不会为了「看一眼」而创建 map |
+| `indexedVariable` 越界返回 `UNSET` | 读不需要扩容，也不会抛 `ArrayIndexOutOfBoundsException` |
+| 非 FTLThread 的 map 存在 `slowThreadLocalMap` | 慢路径只慢在拿 map，变量存取仍是下标 |
+| `prepareToDestroy` / `destroy()` 提供容器卸载入口 | 只清慢路径，不需要遍历所有线程 |
 
 ## Links
 
 - [Netty](/docs/CS/Framework/Netty/Netty.md)
 - [EventLoop](/docs/CS/Framework/Netty/EventLoop.md)
-- [Memory Pool](/docs/CS/Framework/Netty/memory.md)
+- [Future](/docs/CS/Framework/Netty/Future.md)
+- [memory](/docs/CS/Framework/Netty/memory.md)
 - [ThreadLocal](/docs/CS/Java/JDK/Concurrency/ThreadLocal.md)
+- [Framework 总索引](/docs/CS/Framework/README.md)
 
 ## References
 
-1. [FastThreadLocal (Netty API Reference 4.2)](https://netty.io/4.2/api/io/netty/util/concurrent/FastThreadLocal.html)
-2. [ThreadLocals and FastThreadLocals in Netty — Netty.io Wiki](https://netty.io/wiki/thread-local.html)
-3. [A faster ThreadLocal — Netty news](https://netty.io/news/2012/05/11/a-faster-threadlocal.html)
+1. [Netty 4.2 Javadoc - FastThreadLocal](https://netty.io/4.2/api/io/netty/util/concurrent/FastThreadLocal.html)
+2. [Netty 4.2 Javadoc - FastThreadLocalThread](https://netty.io/4.2/api/io/netty/util/concurrent/FastThreadLocalThread.html)
+3. [JDK ArrayList MAX_ARRAY_SIZE](https://hg.openjdk.java.net/jdk8/jdk8/jdk/file/tip/src/share/classes/java/util/ArrayList.java)
+4. [Netty Source (GitHub)](https://github.com/netty/netty)

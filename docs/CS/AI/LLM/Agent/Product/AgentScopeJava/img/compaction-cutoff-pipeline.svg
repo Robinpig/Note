@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>压缩前的流水线 · 两道裁剪、一次估数、一个切点</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">压缩前的流水线 · 两道裁剪、一次估数、一个切点</text>
+  <text x="40" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">compactIfNeeded 从上往下跑；右侧两个出口是"这轮根本不用调摘要模型"的两种情况</text>
+
+  <rect x="40" y="68" width="430" height="56" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="68" width="414" height="2.4" rx="1.2" fill="#93A5BE"/>
+  <text x="58" y="88" font-size="10.4" fill="#1F2A3A" font-weight="600">入参：conversationMessages</text>
+  <text x="58" y="105" font-size="9.2" fill="#566270">中间件先从 input 第 0 位摘走 systemMsg，其余整段交给压缩</text>
+
+  <path d="M255 124 V136" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="138" width="430" height="56" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="138" width="414" height="2.4" rx="1.2" fill="#F5C99B"/>
+  <text x="58" y="158" font-size="10.4" fill="#1F2A3A" font-weight="600">① truncateArgs · 默认关闭</text>
+  <text x="58" y="175" font-size="9.2" fill="#566270">25 条 / 40k token 触发；末 20 条之前的老 ASSISTANT，字符串参数 &gt;2000 字符截断</text>
+
+  <path d="M255 194 V206" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="208" width="430" height="66" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="208" width="414" height="2.4" rx="1.2" fill="#A8D5BA"/>
+  <text x="58" y="228" font-size="10.4" fill="#1F2A3A" font-weight="600">② pruneToolResults · 默认开启</text>
+  <text x="58" y="245" font-size="9.2" fill="#566270">先保护最近 40k 的工具输出；更老且单条 &gt;2000 字符 → head + tail 预览</text>
+  <text x="58" y="261" font-size="9" fill="#495057">可剪总量 &gt;20k 才动手；read_file / memory_* / session_search 永不剪</text>
+
+  <path d="M255 274 V286" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="288" width="430" height="50" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="288" width="414" height="2.4" rx="1.2" fill="#93A5BE"/>
+  <text x="58" y="308" font-size="10.4" fill="#1F2A3A" font-weight="600">③ 估算 token（字符近似）</text>
+  <text x="58" y="325" font-size="9.2" fill="#566270">ceil(len / 2.5) + 每条 5 + tool_call 10 + tool_result 8，非文本块按 5 兜底</text>
+
+  <path d="M255 338 V350" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="352" width="430" height="56" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="352" width="414" height="2.4" rx="1.2" fill="#C7B8E8"/>
+  <text x="58" y="372" font-size="10.4" fill="#1F2A3A" font-weight="600">④ shouldCompact：两条路 OR</text>
+  <text x="58" y="389" font-size="9.2" fill="#566270">消息数 ≥ 50 或 token ≥ T（T 见上一节的窗口公式）</text>
+
+  <path d="M470 380 H486" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="500" y="352" width="340" height="56" rx="10" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="514" y="372" font-size="10" fill="#1F2A3A" font-weight="600">否 → lightweightResult</text>
+  <text x="514" y="389" font-size="9" fill="#495057">裁剪真改过就回写裁剪版；一条没改就返回空</text>
+
+  <path d="M255 408 V420" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="422" width="430" height="86" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="422" width="414" height="2.4" rx="1.2" fill="#93A5BE"/>
+  <text x="58" y="442" font-size="10.4" fill="#1F2A3A" font-weight="600">⑤ determineCutoffIndex</text>
+  <text x="58" y="459" font-size="9.2" fill="#566270">keepTokens &gt; 0 → 二分：后缀塞进 K 的最早切点，至少留 1 条</text>
+  <text x="58" y="475" font-size="9.2" fill="#566270">keepTokens == 0 → n − keepMessages（末 20 条）</text>
+  <text x="58" y="494" font-size="9" fill="#495057">· 安全截断：切点落在 TOOL 上就前移到对应 ASSISTANT，绝不拆对</text>
+
+  <path d="M470 464 H486" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <rect x="500" y="436" width="340" height="56" rx="10" fill="#FBF3F3" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="514" y="456" font-size="10" fill="#1F2A3A" font-weight="600">cutoff ≤ 0 → 也走 lightweightResult</text>
+  <text x="514" y="473" font-size="9" fill="#495057">连一条都保不住，就别压了</text>
+
+  <path d="M255 508 V520" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="522" width="430" height="44" rx="10" fill="#EEF3FB" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="58" y="541" font-size="10" fill="#1F2A3A" font-weight="600">交给摘要：prefix = [0, cutoff)　tail = [cutoff, n)</text>
+  <text x="58" y="557" font-size="9" fill="#495057">到这里还没调用过任何模型</text>
+
+  <rect x="500" y="512" width="340" height="54" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="514" y="531" font-size="9.4" fill="#1F2A3A" font-weight="600">很多轮次到不了这里</text>
+  <text x="514" y="548" font-size="9" fill="#495057">但它只绕得开 token 路，绕不开 50 条的消息路</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+</svg>

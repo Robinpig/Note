@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="520" viewBox="0 0 700 520" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="520" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="520" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>Netty 解析链</title>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2F6690"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7A7264"/>
+    </marker>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#EFE5CF"/>
+    </pattern>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="520" fill="#FFFDF6"/></g>
+  <g filter="url(#rough)"></g>
+
+  <text x="40" y="36" font-size="17" fill="#33302B" font-weight="bold">解析链：主干一条，分叉只在最底层</text>
+  <text x="40" y="58" font-size="12" fill="#7A7264">Group 只管「谁拥有 resolver」，真正查名字的是最底层的 NameResolver 实现</text>
+
+  <!-- A -->
+  <g filter="url(#rough)"><rect x="40" y="80" width="620" height="64" rx="8" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="58" y="106" font-size="14" fill="#33302B" font-weight="bold">AddressResolverGroup&lt;InetSocketAddress&gt;</text>
+  <text x="58" y="128" font-size="12" fill="#4A4640">按 EventExecutor 缓存一个 resolver；executor 终止时自动 close 并摘除</text>
+
+  <g filter="url(#rough)"><line x1="350" y1="144" x2="350" y2="176" stroke="#2F6690" stroke-width="2" marker-end="url(#ar)"/></g>
+
+  <!-- B -->
+  <g filter="url(#rough)"><rect x="40" y="178" width="620" height="64" rx="8" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="58" y="204" font-size="14" fill="#33302B" font-weight="bold">AddressResolver&lt;InetSocketAddress&gt;</text>
+  <text x="58" y="226" font-size="12" fill="#4A4640">先判 isSupported / isResolved，再短路 hosts 文件，最后才交给 NameResolver</text>
+
+  <g filter="url(#rough)"><line x1="240" y1="242" x2="240" y2="274" stroke="#2F6690" stroke-width="2" marker-end="url(#ar)"/></g>
+  <g filter="url(#rough)"><line x1="510" y1="242" x2="510" y2="274" stroke="#7A7264" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ar2)"/></g>
+
+  <!-- C left -->
+  <g filter="url(#rough)"><rect x="40" y="276" width="380" height="64" rx="8" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="58" y="302" font-size="14" fill="#33302B" font-weight="bold">NameResolver</text>
+  <text x="58" y="324" font-size="12" fill="#4A4640">hostname → InetAddress，异步接口，结果写进 Promise</text>
+
+  <!-- C right -->
+  <g filter="url(#rough)"><rect x="450" y="276" width="210" height="64" rx="8" fill="#F6EFDD" stroke="#C9BCA2"/></g>
+  <text x="468" y="302" font-size="13" fill="#33302B" font-weight="bold">HostsFileEntriesResolver</text>
+  <text x="468" y="322" font-size="11" fill="#4A4640">/etc/hosts 命中即返回，</text>
+  <text x="468" y="336" font-size="11" fill="#4A4640">不发任何 DNS 查询</text>
+
+  <g filter="url(#rough)"><line x1="170" y1="340" x2="170" y2="376" stroke="#2F6690" stroke-width="2" marker-end="url(#ar)"/></g>
+  <g filter="url(#rough)"><line x1="290" y1="340" x2="390" y2="376" stroke="#2F6690" stroke-width="2" marker-end="url(#ar)"/></g>
+
+  <!-- D left -->
+  <g filter="url(#rough)"><rect x="40" y="378" width="260" height="76" rx="8" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="58" y="404" font-size="13" fill="#33302B" font-weight="bold">DefaultNameResolver</text>
+  <text x="58" y="424" font-size="11" fill="#4A4640">JDK 的 getByName，</text>
+  <text x="58" y="440" font-size="11" fill="#4A4640">在调用线程上阻塞</text>
+
+  <!-- D right -->
+  <g filter="url(#rough)"><rect x="320" y="378" width="340" height="76" rx="8" fill="#FFFDF6" stroke="#C9BCA2"/></g>
+  <text x="338" y="404" font-size="13" fill="#33302B" font-weight="bold">DnsNameResolver</text>
+  <text x="338" y="424" font-size="11" fill="#4A4640">自建 DNS 通道发 A/AAAA 查询，</text>
+  <text x="338" y="440" font-size="11" fill="#4A4640">带 DnsCache、CNAME 重定向与 TCP 回退</text>
+
+  <g filter="url(#rough)"><rect x="40" y="474" width="620" height="34" rx="6" fill="#F6EFDD" stroke="#C9BCA2"/></g>
+  <text x="58" y="496" font-size="12" fill="#4A4640">关键点：<tspan fill="#B5432E" font-weight="bold">只有 NameResolver 是可替换的</tspan>，其余两层都是固定外壳，换实现等于换 NameResolver</text>
+</svg>

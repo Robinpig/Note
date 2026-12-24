@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>摘要的四道闸门 · 拒了就整次放弃</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">摘要的四道闸门 · 拒了就整次放弃</text>
+  <text x="40" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">凡是"写回 context"的东西，先证明它比原来的更短、更干净；证不出来就保持原样</text>
+
+  <rect x="40" y="66" width="230" height="68" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="66" width="214" height="2.4" rx="1.2" fill="#93A5BE"/>
+  <text x="56" y="86" font-size="10" fill="#1F2A3A" font-weight="600">输入 prefix</text>
+  <text x="56" y="103" font-size="9" fill="#566270">含上一轮 summary</text>
+  <text x="56" y="119" font-size="9" fill="#566270">渲染成 Human / AI / Tool</text>
+
+  <path d="M270 100 H286" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="66" width="290" height="68" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="308" y="66" width="274" height="2.4" rx="1.2" fill="#A8D5BA"/>
+  <text x="316" y="86" font-size="10" fill="#1F2A3A" font-weight="600">一次 model.stream 调用</text>
+  <text x="316" y="103" font-size="9" fill="#566270">单条 USER 消息，无 SYSTEM、无 options</text>
+  <text x="316" y="119" font-size="9" fill="#566270">流的不是 token，是 chat chunk</text>
+
+  <path d="M590 100 H606" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="620" y="66" width="220" height="68" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="628" y="66" width="204" height="2.4" rx="1.2" fill="#C7B8E8"/>
+  <text x="636" y="86" font-size="10" fill="#1F2A3A" font-weight="600">SummaryCollection</text>
+  <text x="636" y="103" font-size="9" fill="#566270">边收边拼 TextBlock</text>
+  <text x="636" y="119" font-size="9" fill="#566270">同时记 finishReason</text>
+
+  <path d="M730 134 V152" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="156" width="800" height="132" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="176" font-size="10.4" fill="#1F2A3A" font-weight="600">闸门 1–3：toValidatedSummary（任一不过 → Optional.empty）</text>
+  <rect x="56" y="188" width="240" height="40" rx="8" fill="#F6F2FB" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="68" y="205" font-size="9.4" fill="#1F2A3A" font-weight="600">① 输出上限</text>
+  <text x="68" y="219" font-size="8.8" fill="#495057">finishReason 说被截断</text>
+  <rect x="316" y="188" width="240" height="40" rx="8" fill="#F6F2FB" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="328" y="205" font-size="9.4" fill="#1F2A3A" font-weight="600">② 混进非文本块</text>
+  <text x="328" y="219" font-size="8.8" fill="#495057">tool call / thinking 都算</text>
+  <rect x="576" y="188" width="240" height="40" rx="8" fill="#F6F2FB" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="588" y="205" font-size="9.4" fill="#1F2A3A" font-weight="600">③ 文本为空</text>
+  <text x="588" y="219" font-size="8.8" fill="#495057">strip 之后什么都没剩</text>
+  <text x="56" y="250" font-size="9" fill="#495057">finishReason 缺失不算失败：很多厂商不报，这条留作兼容；非中断异常也归到"拒"。</text>
+  <text x="56" y="268" font-size="9" fill="#495057">中断必须原样抛出——用户按了停，就不能再把一次总结写进 context。</text>
+
+  <path d="M440 288 V306" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="310" width="800" height="86" rx="11" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="48" y="310" width="784" height="2.4" rx="1.2" fill="#F5C99B"/>
+  <text x="56" y="330" font-size="10.4" fill="#1F2A3A" font-weight="600">闸门 4：反向检查（在 compactIfNeeded 收尾处）</text>
+  <text x="56" y="348" font-size="9.2" fill="#566270">candidateTokens = calculateToken([summaryMsg] + tail)，与压缩前的 totalTokens 比</text>
+  <text x="56" y="366" font-size="9.2" fill="#566270">candidateTokens ≥ totalTokens → 记一条 "Rejected summary candidate" 日志，整次放弃</text>
+  <text x="56" y="384" font-size="9" fill="#495057">这一关防的是"摘要比原文还长"：压缩反而把窗口撑大，比不压更糟</text>
+
+  <path d="M300 396 V414 L300 414" fill="none" stroke="#1e1e1e" stroke-width="1.2"/>
+  <path d="M300 396 V412 H215 V426" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M580 396 V412 H665 V426" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="430" width="350" height="66" rx="10" fill="#F3FBF6" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="450" font-size="10" fill="#1F2A3A" font-weight="600">四关全过 → 交给 applyToContext</text>
+  <text x="56" y="467" font-size="9" fill="#495057">context = [summaryMsg] + tail，整体替换</text>
+  <text x="56" y="483" font-size="9" fill="#495057">消息带 __compaction_summary__ 名字与内容寻址 ID</text>
+
+  <rect x="490" y="430" width="350" height="66" rx="10" fill="#FBF3F3" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="506" y="450" font-size="10" fill="#1F2A3A" font-weight="600">任一关被拒 → 整次压缩作废</text>
+  <text x="506" y="467" font-size="9" fill="#495057">返回 Optional.empty()，context 一个字都不动</text>
+  <text x="506" y="483" font-size="9" fill="#495057">前缀已 flush / 已 offload，日账与归档照旧有货</text>
+
+  <rect x="40" y="510" width="800" height="40" rx="10" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="528" font-size="9.4" fill="#1F2A3A" font-weight="600">v2.0.4 在这条路上是塞一句 "(Summary unavailable)" 继续压；v2.0.5 把这句删了，换成放弃。</text>
+  <text x="56" y="543" font-size="9" fill="#495057">理由很实在：用一句失败提示换掉真历史，等于主动往 context 里灌假信息。</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+</svg>

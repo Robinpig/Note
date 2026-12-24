@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="620" viewBox="0 0 760 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="760" height="620" fill="#ffffff"/>
+
+  <text x="380" y="42" text-anchor="middle" font-size="21" fill="#1F2A3A">一个静态请求在 DefaultServlet 里的六道处理</text>
+
+  <!-- 主干 -->
+  <rect x="50" y="70" width="380" height="60" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240" y="96" text-anchor="middle" font-size="14" fill="#1F2A3A">① GET /a.png 命中 web.xml 里的 “/” 映射</text>
+  <text x="240" y="116" text-anchor="middle" font-size="12.5" fill="#566270">load-on-startup=1，所有应用共享同一份声明</text>
+
+  <rect x="50" y="156" width="380" height="60" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240" y="182" text-anchor="middle" font-size="14" fill="#1F2A3A">② StandardRoot 取 WebResource</text>
+  <text x="240" y="202" text-anchor="middle" font-size="12.5" fill="#566270">CachedResource 命中就不再 stat 文件系统</text>
+
+  <rect x="50" y="242" width="380" height="60" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240" y="276" text-anchor="middle" font-size="14" fill="#1F2A3A">③ resource.isDirectory() ?</text>
+
+  <rect x="50" y="328" width="380" height="60" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240" y="354" text-anchor="middle" font-size="14" fill="#1F2A3A">④ 条件请求：If-None-Match / If-Modified-Since</text>
+  <text x="240" y="374" text-anchor="middle" font-size="12.5" fill="#566270">ETag 由长度与 mtime 算出，默认是弱校验</text>
+
+  <rect x="50" y="414" width="380" height="60" rx="10" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240" y="440" text-anchor="middle" font-size="14" fill="#1F2A3A">⑤ Range + If-Range</text>
+  <text x="240" y="460" text-anchor="middle" font-size="12.5" fill="#566270">单区间 → 206；多区间 → multipart/byteranges</text>
+
+  <rect x="50" y="500" width="380" height="66" rx="10" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240" y="526" text-anchor="middle" font-size="14" fill="#1F2A3A">⑥ checkSendfile() 通过 → 零拷贝</text>
+  <text x="240" y="546" text-anchor="middle" font-size="12.5" fill="#566270">否则 8 KB 循环 copy()，全程用户态</text>
+
+  <!-- 主干箭头 -->
+  <line x1="240" y1="130" x2="240" y2="154" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="240" y1="216" x2="240" y2="240" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="240" y1="302" x2="240" y2="326" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="250" y="319" font-size="12" fill="#566270">否</text>
+  <line x1="240" y1="388" x2="240" y2="412" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="240" y1="474" x2="240" y2="498" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- 右侧分支 -->
+  <rect x="470" y="190" width="240" height="44" rx="9" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="590" y="217" text-anchor="middle" font-size="12.5" fill="#1F2A3A">路径无尾部 “/” → 302 补斜杠</text>
+
+  <rect x="470" y="244" width="240" height="44" rx="9" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="590" y="271" text-anchor="middle" font-size="12.5" fill="#1F2A3A">listings=false → 404（不是 403）</text>
+
+  <rect x="470" y="298" width="240" height="44" rx="9" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="590" y="325" text-anchor="middle" font-size="13" fill="#1F2A3A">listings=true → 目录列表 HTML</text>
+
+  <rect x="470" y="366" width="240" height="44" rx="9" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="590" y="393" text-anchor="middle" font-size="13" fill="#1F2A3A">命中 → 304，连 body 都没有</text>
+
+  <rect x="470" y="462" width="240" height="44" rx="9" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="590" y="489" text-anchor="middle" font-size="13" fill="#1F2A3A">区间请求 → 206 + Content-Range</text>
+
+  <!-- 分支箭头 -->
+  <text x="440" y="258" font-size="12" fill="#566270">是</text>
+  <line x1="430" y1="272" x2="468" y2="212" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="430" y1="276" x2="468" y2="266" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="430" y1="282" x2="468" y2="320" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="430" y1="356" x2="468" y2="388" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="430" y1="442" x2="468" y2="484" stroke="#1e1e1e" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <text x="380" y="600" text-anchor="middle" font-size="12.5" fill="#566270">③ 只在 URI 指向目录时走向右侧三个分支；普通文件从 ③ 直接落到 ④</text>
+</svg>

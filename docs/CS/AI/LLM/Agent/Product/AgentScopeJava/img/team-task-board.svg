@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="520" viewBox="0 0 880 520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>任务状态机 · 三条出口与一道 blockedBy 闸</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">任务状态机 · 三条出口与一道 blockedBy 闸</text>
+  <text x="40" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">四个状态、两次往返；终态之后 claimTask 一定抛冲突，依赖不是独立图而是每次现算</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+
+  <rect x="62" y="104" width="150" height="56" rx="10" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="137" y="128" font-size="10.4" fill="#1F2A3A" text-anchor="middle" font-weight="600">pending</text>
+  <text x="137" y="146" font-size="8.6" fill="#566270" text-anchor="middle">未认领 / 已指派待领</text>
+
+  <rect x="330" y="104" width="180" height="56" rx="10" fill="#EEF3FB" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="420" y="128" font-size="10.4" fill="#1F2A3A" text-anchor="middle" font-weight="600">in_progress</text>
+  <text x="420" y="146" font-size="8.6" fill="#566270" text-anchor="middle">owner 已拿到手，正在干活</text>
+
+  <rect x="648" y="80" width="176" height="56" rx="10" fill="#F0F7F2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="736" y="104" font-size="10.4" fill="#1F2A3A" text-anchor="middle" font-weight="600">completed</text>
+  <text x="736" y="122" font-size="8.6" fill="#566270" text-anchor="middle">终态 · 结果写回 result</text>
+
+  <rect x="648" y="182" width="176" height="56" rx="10" fill="#FDF1F1" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="736" y="206" font-size="10.4" fill="#1F2A3A" text-anchor="middle" font-weight="600">failed</text>
+  <text x="736" y="224" font-size="8.6" fill="#566270" text-anchor="middle">终态 · 理由即最后的文本</text>
+
+  <path d="M216 132 H322" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text x="269" y="124" font-size="8.8" fill="#1F2A3A" text-anchor="middle">claim</text>
+
+  <path d="M330 148 Q272 190 218 156" fill="none" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+  <text x="268" y="188" font-size="8.6" fill="#495057" text-anchor="middle">unclaim</text>
+
+  <path d="M514 118 H642" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text x="576" y="110" font-size="8.8" fill="#1F2A3A" text-anchor="middle">complete</text>
+
+  <path d="M514 146 Q576 208 642 208" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text x="570" y="176" font-size="8.8" fill="#1F2A3A" text-anchor="middle">fail</text>
+
+  <rect x="52" y="238" width="470" height="74" rx="9" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="66" y="258" font-size="9.6" fill="#1F2A3A" font-weight="600">claim 一次要过三查 · 闸门就卡在 claim 这一步</text>
+  <text x="66" y="276" font-size="9" fill="#566270">① 版本一致（expectedVersion ≤ 0 时按当前版本） ② owner 为空或就是自己</text>
+  <text x="66" y="294" font-size="9" fill="#566270">③ blockedBy 全部已在 completed 集合里；任一不过即 TeamConflictException</text>
+
+
+
+
+  <rect x="548" y="262" width="276" height="50" rx="9" fill="#F4F6F8" stroke="#B9C2CC" stroke-width="1.2"/>
+  <text x="562" y="282" font-size="9.2" fill="#566270">终态判定：isTerminal 只认这两个值</text>
+  <text x="562" y="300" font-size="8.8" fill="#495057">此后 claimTask 必抛冲突，没有 reopen</text>
+
+  <text x="52" y="344" font-size="10.4" fill="#1e1e1e" font-weight="600">四个命名空间，一个团队的全部家当</text>
+
+  <rect x="52" y="356" width="192" height="52" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="64" y="376" font-size="8.8" fill="#1F2A3A">teams/{ns}/{team}</text>
+  <text x="64" y="394" font-size="8.4" fill="#566270">meta：objective / phase / leadRef</text>
+
+  <rect x="254" y="356" width="176" height="52" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="266" y="376" font-size="8.8" fill="#1F2A3A">…/tasks</text>
+  <text x="266" y="394" font-size="8.4" fill="#566270">task-1、task-2…（人可读）</text>
+
+  <rect x="440" y="356" width="176" height="52" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="452" y="376" font-size="8.8" fill="#1F2A3A">…/members</text>
+  <text x="452" y="394" font-size="8.4" fill="#566270">sessionId / deployMode / isLead</text>
+
+  <rect x="626" y="356" width="198" height="52" rx="8" fill="#FFFFFF" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="638" y="376" font-size="8.8" fill="#1F2A3A">…/messages</text>
+  <text x="638" y="394" font-size="8.4" fill="#566270">自增 id，排序即邮箱时序</text>
+
+  <text x="52" y="434" font-size="8.8" fill="#495057">每次迁移都把 version 与 storeVersion 一起 +1：业务可回放，CAS 可重试。</text>
+  <text x="52" y="452" font-size="8.8" fill="#495057">blockedBy 不维护反向索引——claimableOf 每次都拿这批任务里已 completed 的 id 现算，所以当前置被 unclaim 时依赖会自动恢复。</text>
+  <text x="52" y="470" font-size="8.8" fill="#495057">forMember 空串 = 公开板（只看无人认领）；非空 = 该成员能领的（含已指派给他的 pending）——lead 与 worker 视角唯一的差别点。</text>
+</svg>

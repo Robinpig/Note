@@ -244,11 +244,7 @@ Tomcat 不能等握手完成再决定「用哪张证书、哪个虚拟主机」�
 
 </div>
 
-<p style="text-align: center;">
-图 1. TLS 的两条实现路线：JSSE 与 OpenSSL（后者随 APR 在 10.1 下线）。
-</p>
-
-图读法：上面是两条实现路线，左下是握手前的解析链，右列是这条链上三个硬边界。
+<p style="text-align: center;">图 1. TLS 的两条实现路线：JSSE 与 OpenSSL（后者随 APR 在 10.1 下线）。图读法：上面是两条实现路线，左下是握手前的解析链，右列是这条链上三个硬边界。</p>
 
 > [!TIP]
 > SNI 只决定用哪份证书；连接最终落到哪个 Host，由 HTTP 层的 Host 头与 Mapper 决定。

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="700" viewBox="0 0 940 700" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="700" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="700" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="700" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">REST 的模块分工 · 核心在 triple，方言在插件</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">核心 tri.rest 有 101 个类；三个方言模块只贡献 Resolver 与 Adapter，不改主流程</text>
+  <g filter="url(#rough)"><rect x="30" y="112" width="880" height="78" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="112" width="4" height="78" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="470.0" y="149.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">dubbo-rpc-triple · tri.rest（核心）</text>
+  <text x="470.0" y="165.5" font-size="10.5" fill="#7A7264" text-anchor="middle">RequestMappingRegistry / RadixTree / RequestMapping / RestHttpMessageCodec / DefaultFilterChain / CorsHeaderFilter</text>
+  <g filter="url(#rough)"><rect x="30" y="214" width="880" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="214" width="4" height="74" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="470.0" y="249.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">dubbo-rest-spring</text>
+  <text x="470.0" y="265.5" font-size="10.5" fill="#7A7264" text-anchor="middle">SpringMvcRequestMappingResolver + 12 个 ArgumentResolver + HandlerInterceptorAdapter</text>
+  <g filter="url(#rough)"><rect x="30" y="306" width="880" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="306" width="4" height="74" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="470.0" y="341.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">dubbo-rest-jaxrs</text>
+  <text x="470.0" y="357.5" font-size="10.5" fill="#7A7264" text-anchor="middle">JaxrsRequestMappingResolver + 11 个 ArgumentResolver + 5 种 Filter 适配</text>
+  <g filter="url(#rough)"><rect x="30" y="398" width="880" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="398" width="4" height="74" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="470.0" y="433.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">dubbo-triple-servlet</text>
+  <text x="470.0" y="449.5" font-size="10.5" fill="#7A7264" text-anchor="middle">ServletArgumentResolver + FilterAdapter（Servlet 语义桥接）</text>
+  <g filter="url(#rough)"><rect x="30" y="490" width="880" height="74" rx="7" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="490" width="4" height="74" rx="2" fill="#B5432E" stroke="none"/></g>
+  <text x="470.0" y="525.0" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="middle">dubbo-rest-openapi</text>
+  <text x="470.0" y="541.5" font-size="10.5" fill="#7A7264" text-anchor="middle">OpenAPI 定义解析（basic / swagger / javadoc）+ SwaggerUI / Redoc 页面</text>
+  <g filter="url(#rough)"><line x1="60" y1="200" x2="880" y2="200" stroke="#C9BCA2" stroke-width="1.6" stroke-dasharray="7 6"/></g>
+  <text x="40" y="96" font-size="11.5" fill="#7A7264" text-anchor="start">↑ 上面是唯一的运行时；下面四个只往 SPI 里加条目</text>
+  <g filter="url(#rough)"><rect x="30" y="600" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="600" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="628" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="650" font-size="11.5" fill="#4A4640" text-anchor="start">配置前缀：dubbo.protocol.triple.rest.*，全局开关是 dubbo.protocol.triple.rest.enabled（默认 true）。</text>
+  <text x="52" y="672" font-size="11.5" fill="#4A4640" text-anchor="start">OpenAPI 单独一个开关 dubbo.protocol.triple.rest.openapi.enabled，默认 false——开了才有 /openapi 页面。</text>
+  <text x="52" y="694" font-size="11.5" fill="#4A4640" text-anchor="start">打假：spring 模块不引入 Spring MVC 容器，只复用注解与语义；容器另有 triple-servlet。</text>
+</svg>

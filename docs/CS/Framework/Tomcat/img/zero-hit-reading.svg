@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="430" viewBox="0 0 750 430" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="13" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9" fill="none" stroke="#1e1e1e" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="750" height="430" fill="#ffffff"/>
+
+  <text x="375" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">「grep 不到」的三种含义：按顺序问两个问题</text>
+
+  <rect x="40" y="58" width="250" height="54" rx="9" fill="#e9ecef" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="165" y="82" text-anchor="middle" font-size="13" fill="#1F2A3A">现象：搜不到符号，</text>
+  <text x="165" y="101" text-anchor="middle" font-size="13" fill="#1F2A3A">或行为与旧资料对不上</text>
+
+  <rect x="40" y="140" width="250" height="54" rx="9" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="165" y="173" text-anchor="middle" font-size="13" fill="#1F2A3A">问题 1：符号本身还在吗？</text>
+
+  <rect x="430" y="140" width="280" height="54" rx="9" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="570" y="164" text-anchor="middle" font-size="13" fill="#1F2A3A">不在了 → 真的删除了</text>
+  <text x="570" y="183" text-anchor="middle" font-size="12" fill="#566270">Http11AprProtocol / PushBuilder</text>
+
+  <rect x="430" y="212" width="280" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="570" y="240" text-anchor="middle" font-size="12" fill="#566270">编译或启动就失败，属于幸运的一档</text>
+
+  <rect x="40" y="222" width="250" height="54" rx="9" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="165" y="246" text-anchor="middle" font-size="13" fill="#1F2A3A">问题 2：名字在，</text>
+  <text x="165" y="265" text-anchor="middle" font-size="13" fill="#1F2A3A">消费它的代码还在吗？</text>
+
+  <rect x="430" y="292" width="280" height="54" rx="9" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="570" y="316" text-anchor="middle" font-size="13" fill="#1F2A3A">没人用了 → 语义已死</text>
+  <text x="570" y="335" text-anchor="middle" font-size="12" fill="#566270">常量 PUSH_PROMISE 还在，能力没了</text>
+
+  <rect x="40" y="304" width="250" height="54" rx="9" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+  <text x="165" y="328" text-anchor="middle" font-size="13" fill="#1F2A3A">都还在 → 默认值变了</text>
+  <text x="165" y="347" text-anchor="middle" font-size="12" fill="#566270">maxParameterCount 10000 → 1000</text>
+
+  <rect x="430" y="370" width="280" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="570" y="398" text-anchor="middle" font-size="12" fill="#566270">不报错，只在大批量参数时静默丢数据</text>
+
+  <line x1="165" y1="112" x2="165" y2="138" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="290" y1="167" x2="428" y2="167" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="360" y="158" text-anchor="middle" font-size="11.5" fill="#566270">是</text>
+  <line x1="165" y1="194" x2="165" y2="220" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="178" y="212" font-size="11.5" fill="#566270">否</text>
+  <line x1="290" y1="249" x2="428" y2="318" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="340" y="272" text-anchor="middle" font-size="11.5" fill="#566270">是</text>
+  <line x1="165" y1="276" x2="165" y2="302" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="178" y="294" font-size="11.5" fill="#566270">否</text>
+</svg>

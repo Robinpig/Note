@@ -18,6 +18,14 @@ Spring Integration 提供一套统一的消息模型，把上述一切抽象成�
 
 Spring Integration **7.0.0**（2025-11-19 GA）是 Boot 4 / Framework 7 一代的配套版本。它建立在 Java 17 基线、Jakarta EE 11、Jackson 3 之上，并随整个 Spring 产品组合做了几处统一升级——其中 `spring-retry` → Spring Core Retry 的替换是**编译期breaking change**，见文末迁移表。
 
+<div style="text-align: center;">
+
+![Spring Integration Message / Channel / Endpoint 与 EIP 流水线](img/integration-eip-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Integration 消息模型与 EIP 流水线：上方是 Message、MessageChannel 与 Endpoint 的职责分工，中部是 Adapter → Transformer → Router → Splitter → Aggregator 的管道与 IntegrationFlow DSL，下方是错误通道、消息存储与分布式锁的边界。</p>
+
 ## Message Model
 
 一切的基础是 `Message<T>`，一个不可变的信封：
@@ -186,3 +194,4 @@ IntegrationFlow errorHandling() {
 2. [Spring Integration Reference - What's New](https://docs.spring.io/spring-integration/reference/whats-new.html)
 3. [Spring Integration 项目主页](https://spring.io/projects/spring-integration)
 4. [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/)
+

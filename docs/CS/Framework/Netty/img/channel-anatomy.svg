@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="508" viewBox="0 0 700 508" font-family="Segoe Print, STXingkai, KaiTi, Kaiti SC, STKaiti, Bradley Hand, cursive">
+  <rect x="0" y="0" width="700" height="508" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="700" height="508" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <title>Channel · 六个把手，三条必经之路</title>
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EA"/>
+      <stop offset="0.55" stop-color="#FBF6EA"/>
+      <stop offset="1" stop-color="#FBF6EA"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="accentG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F6690"/>
+      <stop offset="1" stop-color="#5D90BF"/>
+    </linearGradient>
+    <linearGradient id="bar0" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7A7264" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#7A7264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A7264" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2F6690" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#2F6690" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2F6690" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#33302B" flood-opacity="0.13"/>
+    </filter>
+    <filter id="shs" x="-20%" y="-40%" width="140%" height="200%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#33302B" flood-opacity="0.09"/>
+    </filter>
+      <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#DFD2B6" opacity="0.55"/>
+    </pattern>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5" result="t"/>
+      <feColorMatrix in="t" type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" intercept="0"/></feComponentTransfer>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-60" y="-60" width="2400" height="2400">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="2" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)"><rect x="0" y="0" width="700" height="508" fill="url(#paperGrid)"/></g>
+  <g filter="url(#rough)"></g>
+  <g filter="url(#rough)"><rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#2F6690"/></g>
+  <text x="53" y="28" font-size="15" fill="#33302B" font-weight="600" letter-spacing="0.2">Channel · 六个把手，三条必经之路</text>
+  <text x="53" y="48" font-size="10.5" fill="#7A7264" letter-spacing="0.3">Channel 只是句柄集合：用户方法全部转发进 pipeline，真正碰 fd 的只有 unsafe</text>
+
+  <text x="40" y="80" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">六个把手（都可读，只有 config 与 attr 可写）</text>
+  <g filter="url(#rough)"><rect x="40" y="90" width="95" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="87" y="110" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">id</text>
+  <text x="87" y="127" font-size="10" fill="#4A4640" text-anchor="middle">全局唯一</text>
+  <text x="87" y="140" font-size="10" fill="#4A4640" text-anchor="middle">也是 Map key</text>
+  <g filter="url(#rough)"><rect x="145" y="90" width="95" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="192" y="110" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">eventLoop</text>
+  <text x="192" y="127" font-size="10" fill="#4A4640" text-anchor="middle">唯一线程</text>
+  <text x="192" y="140" font-size="10" fill="#4A4640" text-anchor="middle">未注册抛异常</text>
+  <g filter="url(#rough)"><rect x="250" y="90" width="95" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="297" y="110" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">config</text>
+  <text x="297" y="127" font-size="10" fill="#4A4640" text-anchor="middle">参数与水位</text>
+  <text x="297" y="140" font-size="10" fill="#4A4640" text-anchor="middle">各实现自己一份</text>
+  <g filter="url(#rough)"><rect x="355" y="90" width="95" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="402" y="110" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">pipeline</text>
+  <text x="402" y="127" font-size="10" fill="#4A4640" text-anchor="middle">handler 链</text>
+  <text x="402" y="140" font-size="10" fill="#4A4640" text-anchor="middle">事件唯一出口</text>
+  <g filter="url(#rough)"><rect x="460" y="90" width="95" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="507" y="110" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">unsafe</text>
+  <text x="507" y="127" font-size="10" fill="#4A4640" text-anchor="middle">真实动作</text>
+  <text x="507" y="140" font-size="10" fill="#4A4640" text-anchor="middle">只在 loop 内</text>
+  <g filter="url(#rough)"><rect x="565" y="90" width="95" height="54" rx="9" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" /></g>
+  <text x="612" y="110" font-size="11.5" fill="#33302B" font-weight="600" text-anchor="middle">metadata</text>
+  <text x="612" y="127" font-size="10" fill="#4A4640" text-anchor="middle">能力位</text>
+  <text x="612" y="140" font-size="10" fill="#4A4640" text-anchor="middle">hasDisconnect</text>
+
+  <text x="40" y="172" font-size="10.5" fill="#7A7264" font-weight="600" letter-spacing="0.4">三条必经之路：用户方法只做转发，动作落在 unsafe</text>
+  <g filter="url(#rough)"><rect x="40" y="182" width="620" height="54" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="41" y="182" width="617" height="2.6" rx="1.3" fill="url(#bar1)"/></g>
+  <text x="58" y="203" font-size="12" fill="#33302B" font-weight="600">写：write / flush → pipeline（tail 往前）→ unsafe.write → outboundBuffer → doWrite</text>
+  <text x="58" y="221" font-size="10.5" fill="#4A4640">跨线程调用由 pipeline 投递到 eventLoop；通道关闭时排队消息统一 failFlushed，不会静默丢弃</text>
+  <g filter="url(#rough)"><rect x="40" y="246" width="620" height="54" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="41" y="246" width="617" height="2.6" rx="1.3" fill="url(#bar1)"/></g>
+  <text x="58" y="267" font-size="12" fill="#33302B" font-weight="600">读：read → pipeline → unsafe.beginRead → doBeginRead → registration.submit(READ)</text>
+  <text x="58" y="285" font-size="10.5" fill="#4A4640">autoRead=false 时读完一轮就 removeAndSubmit(READ)，不会一直把 selector 占成"永远就绪"</text>
+  <g filter="url(#rough)"><rect x="40" y="310" width="620" height="54" rx="9.5" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5" filter="url(#sh)"/></g>
+  <g filter="url(#rough)"><rect x="41" y="310" width="617" height="2.6" rx="1.3" fill="url(#bar1)"/></g>
+  <text x="58" y="331" font-size="12" fill="#33302B" font-weight="600">关：close → pipeline → unsafe.close → doClose0 → fireChannelInactive → deregister</text>
+  <text x="58" y="349" font-size="10.5" fill="#4A4640">closeForcibly 绕过 pipeline 直接 doClose，只给"注册都没成功"的残废通道用</text>
+
+  <g filter="url(#rough)"><rect x="32" y="378" width="636" height="54" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="379" width="3" height="52" rx="1.5" fill="#B5432E" opacity="0.75"/></g>
+  <text x="56" y="398" font-size="10.5" fill="#4A4640">打假：Channel 自己不实现读写逻辑，也不持有"fd 操作"——它在具体实现里包一个 java.nio 通道。</text>
+  <text x="56" y="415" font-size="10.5" fill="#4A4640">打假：isActive 的判定也是各实现各写：服务端看 isBound，客户端看 isConnected。</text>
+
+  <g filter="url(#rough)"><rect x="32" y="440" width="636" height="54" rx="12" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="32" y="441" width="3" height="52" rx="1.5" fill="#2F6690"/></g>
+  <text x="56" y="460" font-size="10.5" fill="#4A4640">读法：先看六个把手各是什么，再顺着三条路看"谁转发、谁执行"，线程约束就自然落在 unsafe 上。</text>
+  <text x="56" y="477" font-size="10.5" fill="#4A4640">顺序：write 走 tail→head，读事件走 head→tail，方向相反但都只经过同一条链。</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="572" viewBox="0 0 960 572" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="37" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="572" fill="#ffffff"/>
+
+  <text x="480" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">成员健康的两个独立视图</text>
+  <text x="480" y="58" text-anchor="middle" font-size="13" fill="#566270">「在群里」和「发得出去」不是同一件事，也不由同一张表回答</text>
+
+  <rect x="28" y="80" width="420" height="234" fill="#f4f7fb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="44" y="106" font-size="12.5" fill="#1F1F1F">membership：谁在群里</text>
+
+  <rect x="44" y="118" width="388" height="46" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="58" y="139" font-size="10.5" fill="#1F1F1F">McastService 心跳 / CloudMembershipProvider</text>
+  <text x="58" y="156" font-size="9.5" fill="#566270">组播端口、K8s、DNS SRV 或静态列表</text>
+
+  <line x1="238" y1="164" x2="238" y2="184" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="44" y="184" width="388" height="46" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="58" y="205" font-size="10.5" fill="#1F1F1F">Membership 表：Member[]</text>
+  <text x="58" y="222" font-size="9.5" fill="#566270">uid + host:port + domain + aliveTime</text>
+
+  <line x1="238" y1="230" x2="238" y2="250" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="44" y="250" width="388" height="46" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="58" y="271" font-size="10.5" fill="#1F1F1F">MembershipListener 回调</text>
+  <text x="58" y="288" font-size="9.5" fill="#566270">memberAdded / memberDisappeared</text>
+
+  <rect x="512" y="80" width="420" height="234" fill="#f4f7fb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="528" y="106" font-size="12.5" fill="#1F1F1F">SenderState：发得出去吗</text>
+
+  <rect x="528" y="118" width="196" height="46" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="542" y="139" font-size="10.5" fill="#1F1F1F">READY = 0</text>
+  <text x="542" y="156" font-size="9.5" fill="#566270">上一次发送成功</text>
+
+  <rect x="528" y="184" width="196" height="46" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="542" y="205" font-size="10.5" fill="#1F1F1F">SUSPECT = 1</text>
+  <text x="542" y="222" font-size="9.5" fill="#566270">一次异常，正在重试</text>
+
+  <rect x="528" y="250" width="196" height="46" fill="#ffc9c9" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="542" y="271" font-size="10.5" fill="#1F1F1F">FAILING = 2</text>
+  <text x="542" y="288" font-size="9.5" fill="#566270">重连也失败</text>
+
+  <line x1="626" y1="164" x2="626" y2="184" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <line x1="626" y1="230" x2="626" y2="250" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <text x="740" y="140" font-size="10" fill="#1F2A3A">存在 SenderState 的</text>
+  <text x="740" y="158" font-size="10" fill="#1F2A3A">static ConcurrentMap 里</text>
+  <text x="740" y="180" font-size="10" fill="#1F2A3A">key 是 Member 本身</text>
+  <text x="740" y="210" font-size="10" fill="#1F2A3A">只有 ParallelNioSender</text>
+  <text x="740" y="228" font-size="10" fill="#1F2A3A">能推进这三态</text>
+  <text x="740" y="258" font-size="10" fill="#c92a2a">发送成功才回落 READY</text>
+
+  <rect x="28" y="334" width="904" height="96" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="44" y="358" font-size="11" fill="#1F1F1F">谁改这两张表</text>
+  <text x="44" y="380" font-size="10.5" fill="#1F2A3A">ChannelCoordinator 在成员加入时 getSenderState(member) 建表、成员离开时 removeSenderState(member)</text>
+  <text x="44" y="400" font-size="10.5" fill="#1F2A3A">ParallelNioSender 按发送结果推进：成功 setReady()，异常 setSuspect()，Suspect 之后再失败 setFailing()，重连失败直接 setFailing()</text>
+  <text x="44" y="420" font-size="10.5" fill="#c92a2a">Member.isReady() / isSuspect() / isFailing() 三个方法读的就是这张表，Member 上没有可写的健康字段</text>
+
+  <rect x="28" y="448" width="904" height="100" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="44" y="472" font-size="11" fill="#1F1F1F">于是会出现「成员表里还在、发送侧已经 FAILING」的节点</text>
+  <text x="44" y="494" font-size="10.5" fill="#1F2A3A">排查口诀：看到 memberDisappeared 先查 membership（组播被禁、心跳丢、DNS 变了）；看到发送告警先查 SenderState（TCP 不通、对端接收线程卡住）</text>
+  <text x="44" y="516" font-size="10.5" fill="#566270">TcpFailureDetector 管的是前者（用 TCP 实连纠心跳误判），ParallelNioSender 的 maxAttempts 管的是后者；两处都健康才谈得上复制</text>
+  <text x="44" y="538" font-size="10.5" fill="#566270">注意三态是单调向下的：一旦 FAILING，只有一次真正成功的发送才能把它拉回 READY</text>
+</svg>

@@ -15,11 +15,13 @@ Dubbo 的 remoting 层要回答的问题很具体：**一条字节流怎么变�
 >
 > 本篇是 Dubbo 子树里源码保真度最高的一篇，四个核心接口原样保留。需修正的只有4 处 `@SPI` 的 `scope`、`Transporters` 的两处签名、一个标题笔误，以及补上 `HeaderExchange*` 的包路径与 3.3.6 新增的三个 remoting 模块指路。
 
-![](img/remoting.png)
+<div style="text-align: center;">
 
+![remoting 子模块](./img/dubbo-remoting-modules.svg)
 
+</div>
 
-
+<p style="text-align: center;">图 1. dubbo-remoting 的七个子模块：api 是抽象，netty4 是默认落地，其余是另外几种连接形态。</p>
 
 > [!TIP]
 >
@@ -91,11 +93,8 @@ public interface Endpoint {
      * @return closed
      */
     boolean isClosed();
-
 }
 ```
-
-
 
 #### Channel
 
@@ -156,36 +155,21 @@ public interface Channel extends Endpoint {
 }
 ```
 
-
-
 ```java
 public interface Resetable {
-  
+// ...
     void reset(URL url);
-
 }
 ```
 
 ```java
-/**
- * Indicate whether the implementation (for both server and client) has the ability to sense and handle idle connection.
- * If the server has the ability to handle idle connection, it should close the connection when it happens, and if
- * the client has the ability to handle idle connection, it should send the heartbeat to the server.
- */
 public interface IdleSensible {
-    /**
-     * Whether the implementation can sense and handle the idle connection. By default it's false, the implementation
-     * relies on dedicated timer to take care of idle connection.
-     *
-     * @return whether has the ability to handle idle connection
-     */
+// ...
     default boolean canHandleIdle() {
         return false;
     }
 }
 ```
-
-
 
 ```java
 /**
@@ -204,53 +188,25 @@ public interface Client extends Endpoint, Channel, Resetable, IdleSensible {
 
     @Deprecated
     void reset(org.apache.dubbo.common.Parameters parameters);
-
 }
 ```
 
-
-
-
-
 ```java
-/**
- * Remoting Server. (API/SPI, Prototype, ThreadSafe)
- * <p>
- * <a href="http://en.wikipedia.org/wiki/Client%E2%80%93server_model">Client/Server</a>
- *
- * @see org.apache.dubbo.remoting.Transporter#bind(org.apache.dubbo.common.URL, ChannelHandler)
- */
 public interface RemotingServer extends Endpoint, Resetable, IdleSensible {
 
-    /**
-     * is bound.
-     *
-     * @return bound
-     */
+// ...
     boolean isBound();
 
-    /**
-     * get channels.
-     *
-     * @return channels
-     */
+// ...
     Collection<Channel> getChannels();
 
-    /**
-     * get channel.
-     *
-     * @param remoteAddress
-     * @return channel
-     */
+// ...
     Channel getChannel(InetSocketAddress remoteAddress);
 
     @Deprecated
-    void reset(Parameters parameters);
-
+    void reset(org.apache.dubbo.common.Parameters parameters);
 }
 ```
-
-
 
 #### Dispatcher
 
@@ -269,17 +225,12 @@ public interface Dispatcher {
      * @return channel handler
      */
     @Adaptive({Constants.DISPATCHER_KEY, "dispather", "channel.handler"})
-  // The last two parameters are reserved for compatibility with the old configuration
+    // The last two parameters are reserved for compatibility with the old configuration
     ChannelHandler dispatch(ChannelHandler handler, URL url);
-
 }
 ```
 
-
-
 #### ChannelHandler
-
-
 
 ```java
 /**
@@ -328,11 +279,8 @@ public interface ChannelHandler {
      * @param exception exception.
      */
     void caught(Channel channel, Throwable exception) throws RemotingException;
-
 }
 ```
-
-
 
 #### Transporter
 
@@ -371,11 +319,8 @@ public interface Transporter {
      */
     @Adaptive({Constants.CLIENT_KEY, Constants.TRANSPORTER_KEY})
     Client connect(URL url, ChannelHandler handler) throws RemotingException;
-
 }
 ```
-
-
 
 #### Transporters
 
@@ -431,7 +376,6 @@ public class Transporters {
                 .getExtensionLoader(Transporter.class)
                 .getAdaptiveExtension();
     }
-
 }
 ```
 
@@ -445,8 +389,6 @@ public class Transporters {
 
 `getTransporter` 从「静态全局单例」变成「按 URL 定位 `FrameworkModel`」，意味着同一个 JVM 内可以有多个 `FrameworkModel`，各自持有独立的 `Transporter` 实例——这是 3.x 把扩展点作用域显式化的一个缩影。
 
-
-
 #### Codec2
 
 ```java
@@ -459,11 +401,10 @@ public interface Codec2 {
     @Adaptive({Constants.CODEC_KEY})
     Object decode(Channel channel, ChannelBuffer buffer) throws IOException;
 
-
     enum DecodeResult {
-        NEED_MORE_INPUT, SKIP_SOME_INPUT
+        NEED_MORE_INPUT,
+        SKIP_SOME_INPUT
     }
-
 }
 ```
 
@@ -534,9 +475,8 @@ dubbo-remoting/dubbo-remoting-api/src/main/java/org/apache/dubbo/remoting/exchan
 映射代码极度简单，每个 Dispatcher 只做一件事：
 
 ```java
-// dubbo-remoting/.../transport/dispatcher/all/AllDispatcher.java
 public ChannelHandler dispatch(ChannelHandler handler, URL url) {
-    return new AllChannelHandler(handler, url);  // 其余四个同理返回各自的 *ChannelHandler
+    return new AllChannelHandler(handler, url);
 }
 ```
 
@@ -551,10 +491,10 @@ public ChannelHandler dispatch(ChannelHandler handler, URL url) {
 `Exchange Layer Roles` 一节展示了 `HeaderExchanger` 内部是 `DecodeHandler(new HeaderExchangeHandler(handler))`——但这只是**内层**装饰。传输层在 `Transporters.bind/connect` 收到 handler 后，会先经过 `ChannelHandlers.wrap` 再交给 `Transporter`：
 
 ```java
-// dubbo-remoting/.../transport/dispatcher/ChannelHandlers.java
 public static ChannelHandler wrap(ChannelHandler handler, URL url) {
     return ChannelHandlers.getInstance().wrapInternal(handler, url);
 }
+    // ...
 protected ChannelHandler wrapInternal(ChannelHandler handler, URL url) {
     return new MultiMessageHandler(new HeartbeatHandler(url.getOrDefaultFrameworkModel()
             .getExtensionLoader(Dispatcher.class)
@@ -596,24 +536,33 @@ MultiMessageHandler(                              ← 拆 MultiMessage（一次�
 心跳不是协议层（`Codec2`）的事，而是 Exchange 层的 `HeartbeatHandler`（包 `exchange.support.header`）负责。它在每个 Channel 上记录最近读/写时间戳：
 
 ```java
-// dubbo-remoting/.../exchange/support/header/HeartbeatHandler.java
-public class HeartbeatHandler extends AbstractChannelHandlerDelegate {
-    public static final String KEY_READ_TIMESTAMP = "READ_TIMESTAMP";
-    public static final String KEY_WRITE_TIMESTAMP = "WRITE_TIMESTAMP";
-    public void received(Channel channel, Object message) {
-        setReadTimestamp(channel);
-        if (isHeartbeatRequest(message)) {  // message instanceof HeartBeatRequest && ((Request))isHeartbeat()
-            HeartBeatRequest req = (HeartBeatRequest) message;
-            if (req.isTwoWay()) {  // 对方要回包
-                HeartBeatResponse res = new HeartBeatResponse(req.getId(), req.getVersion());
-                res.setEvent(HEARTBEAT_EVENT);
-                channel.send(res);  // 回一个心跳响应
+public void received(Channel channel, Object message) throws RemotingException {
+    setReadTimestamp(channel);
+    if (isHeartbeatRequest(message)) {
+        HeartBeatRequest req = (HeartBeatRequest) message;
+        if (req.isTwoWay()) {
+            HeartBeatResponse res;
+            res = new HeartBeatResponse(req.getId(), req.getVersion());
+            res.setEvent(HEARTBEAT_EVENT);
+            res.setProto(req.getProto());
+            channel.send(res);
+            if (logger.isDebugEnabled()) {
+                int heartbeat = channel.getUrl().getParameter(Constants.HEARTBEAT_KEY, 0);
+                logger.debug("Received heartbeat from remote channel " + channel.getRemoteAddress()
+                        + ", cause: The channel has no data-transmission exceeds a heartbeat period"
+                        + (heartbeat > 0 ? ": " + heartbeat + "ms" : ""));
             }
-            return;  // 心跳请求不再往下传业务 handler
         }
-        if (isHeartbeatResponse(message)) return;  // 收到心跳响应，仅更新时间戳
-        handler.received(channel, message);  // 普通消息继续向下分发
+        return;
     }
+    if (isHeartbeatResponse(message)) {
+        if (logger.isDebugEnabled()) {
+            logger.debug("Receive heartbeat response in thread "
+                    + Thread.currentThread().getName());
+        }
+        return;
+    }
+    handler.received(channel, message);
 }
 ```
 
@@ -622,19 +571,21 @@ public class HeartbeatHandler extends AbstractChannelHandlerDelegate {
 真正「定时发心跳 / 掐断空闲连接」的是**三个** TimerTask（都由 `HashedWheelTimer` 驱动），分属两侧：
 
 ```java
-// dubbo-remoting/.../exchange/support/header/HeartbeatTimerTask.java（客户端侧：发心跳）
 protected void doTask(Channel channel) {
-    Long lastRead = lastRead(channel);
-    Long lastWrite = lastWrite(channel);
-    if ((lastRead != null && now - lastRead > heartbeat)
-            || (lastWrite != null && now - lastWrite > heartbeat)) {
-        Request req = new Request();  // 空闲超过一个 heartbeat 周期，发心跳探活
-        req.setVersion(Version.getProtocolVersion());
-        req.setTwoWay(true);
-        req.setEvent(HEARTBEAT_EVENT);
-        channel.send(req);
-    }
-}
+    // ...
+        Long lastRead = lastRead(channel);
+        Long lastWrite = lastWrite(channel);
+            // ...
+        if ((lastRead != null && now - lastRead > heartbeat)
+                || (lastWrite != null && now - lastWrite > heartbeat)) {
+            Request req = new Request();
+            req.setVersion(Version.getProtocolVersion());
+            req.setTwoWay(true);
+            req.setEvent(HEARTBEAT_EVENT);
+            channel.send(req);
+                // ...
+            }
+        }
 ```
 
 | TimerTask | 挂在哪 | 行为 | 阈值 |
@@ -658,7 +609,6 @@ protected void doTask(Channel channel) {
 `Codec2` 只有两个方法，但把「拆包粘包」这件事完全压在 `decode` 里。`ExchangeCodec`（`exchange/codec/ExchangeCodec.java`）作为 Dubbo 私有协议的实现，其 `encode` **按消息类型分派**：
 
 ```java
-// dubbo-remoting/.../exchange/codec/ExchangeCodec.java
 @Override
 public void encode(Channel channel, ChannelBuffer buffer, Object msg) throws IOException {
     if (msg instanceof Request) {
@@ -666,7 +616,7 @@ public void encode(Channel channel, ChannelBuffer buffer, Object msg) throws IOE
     } else if (msg instanceof Response) {
         encodeResponse(channel, buffer, (Response) msg);
     } else {
-        super.encode(channel, buffer, msg);  // 交给父类 TelnetCodec
+        super.encode(channel, buffer, msg);
     }
 }
 ```
@@ -676,8 +626,8 @@ public void encode(Channel channel, ChannelBuffer buffer, Object msg) throws IOE
 `decode` 侧的半包/粘包状态机在 `AbstractCodec` 里，`ExchangeCodec.decode` 只覆写了「先读 16 字节头、按需补齐」这一段：
 
 ```java
-// dubbo-remoting/.../exchange/codec/ExchangeCodec.java
 @Override
+    // ...
 public Object decode(Channel channel, ChannelBuffer buffer) throws IOException {
     int readable = buffer.readableBytes();
     byte[] header = new byte[Math.min(readable, HEADER_LENGTH)];
@@ -694,10 +644,10 @@ public Object decode(Channel channel, ChannelBuffer buffer) throws IOException {
 序列化 id 的解析走 `CodecSupport` 的两张静态表：
 
 ```java
-// dubbo-remoting/.../remoting/transport/CodecSupport.java
 public static Serialization getSerializationById(Byte id) {
     return ID_SERIALIZATION_MAP.get(id);
 }
+    // ...
 public static Serialization getSerialization(Byte id) throws IOException {
     Serialization result = getSerializationById(id);
     if (result == null) {
@@ -714,13 +664,18 @@ public static Serialization getSerialization(Byte id) throws IOException {
 `Codec2.decode` 只负责「拆出一条完整消息」，`ExchangeCodec` 负责把这条消息的**头部**写成固定 16 字节。常量集中在 `ExchangeCodec.java`：
 
 ```java
-// dubbo-remoting/.../exchange/codec/ExchangeCodec.java
-protected static final int  HEADER_LENGTH    = 16;
-protected static final short MAGIC           = (short) 0xdabb;  // 拆成 MAGIC_HIGH=0xda, MAGIC_LOW=0xbb
-protected static final byte  FLAG_REQUEST    = (byte) 0x80;
-protected static final byte  FLAG_TWOWAY     = (byte) 0x40;
-protected static final byte  FLAG_EVENT      = (byte) 0x20;
-protected static final int   SERIALIZATION_MASK = 0x1f;  // flag 低 5 位放序列化 id
+// header length.
+protected static final int HEADER_LENGTH = 16;
+// magic header.
+protected static final short MAGIC = (short) 0xdabb;
+protected static final byte MAGIC_HIGH = Bytes.short2bytes(MAGIC)[0];
+protected static final byte MAGIC_LOW = Bytes.short2bytes(MAGIC)[1];
+// message flag.
+protected static final byte FLAG_REQUEST = (byte) 0x80;
+protected static final byte FLAG_TWOWAY = (byte) 0x40;
+protected static final byte FLAG_EVENT = (byte) 0x20;
+protected static final int SERIALIZATION_MASK = 0x1f;
+private static final ErrorTypeAwareLogger logger = LoggerFactory.getErrorTypeAwareLogger(ExchangeCodec.class);
 ```
 
 帧布局（大端）：
@@ -733,7 +688,7 @@ protected static final int   SERIALIZATION_MASK = 0x1f;  // flag 低 5 位放序
 | 4–11 | 8 | `invocation id` | `req.getId()`，8 字节 long，请求-响应配对的唯一键 |
 | 12–15 | 4 | `body length` | body 字节数，int |
 
-`encodeRequest`（`ExchangeCodec.java`）写入顺序：`Bytes.short2bytes(MAGIC, header)` → `header[2] = FLAG_REQUEST | serialization.getContentTypeId()`（两路/事件再 `|=` 对应 bit）→ `Bytes.long2bytes(req.getId(), header, 4)` → 序列化 body 后 `Bytes.int2bytes(len, header, 12)`，最后把 16 字节头整体 `writeBytes(header)`。`encodeResponse`（`encodeResponse` 内 `header[2] = serialization.getContentTypeId()` 不带 `FLAG_REQUEST` 位，`header[3] = status`（`ExchangeCodec.java`）——`decodeBody` 正是靠 `(flag & FLAG_REQUEST) == 0`（、）来区分「这是响应还是请求」。
+`encodeRequest`（`ExchangeCodec.java`）写入顺序：`Bytes.short2bytes(MAGIC, header)` → `header[2] = FLAG_REQUEST | serialization.getContentTypeId()`（两路/事件再 `|=` 对应 bit）→ `Bytes.long2bytes(req.getId(), header, 4)` → 序列化 body 后 `Bytes.int2bytes(len, header, 12)`，最后把 16 字节头整体 `writeBytes(header)`。`encodeResponse`（`encodeResponse` 内 `header[2] = serialization.getContentTypeId()` 不带 `FLAG_REQUEST` 位，`header[3] = status`（`ExchangeCodec.java`）——`decodeBody` 正是靠 `(flag & FLAG_REQUEST) == 0` 来区分「这是响应还是请求」。
 
 > [!WARNING]
 > **`checkPayload` 不在 `ExchangeCodec` 里，而在 `AbstractCodec`**（`AbstractCodec.java`）。它在**序列化/反序列化之前**就对 body 长度做硬上限校验：阈值取 URL 的 `payload` 参数，默认 `Constants.DEFAULT_PAYLOAD = 8 * 1024 * 1024`（**8MB**，`Constants.java`），超限直接抛 `ExceedPayloadLimitException`。这是反序列化攻击（如 CVE-2020-1948 一类）的 OOM 兜底——恶意方即便声明一个超大 body 长度，也在「读字节」之前就被拒，无法用超大声明撑爆内存。注意 `encodeRequest` 调的是带 `req.getPayload()` 的重载，即单请求粒度也能单独设限。
@@ -753,10 +708,9 @@ remoting 的四层抽象是**接口继承链**而非实现继承，每层只加�
 `Transporter` 的两个方法都是 `@Adaptive`，按 URL 参数选择实现：
 
 ```java
-// dubbo-remoting/.../remoting/Transporter.java
 @Adaptive({Constants.SERVER_KEY, Constants.TRANSPORTER_KEY})
 RemotingServer bind(URL url, ChannelHandler handler) throws RemotingException;
-
+    // ...
 @Adaptive({Constants.CLIENT_KEY, Constants.TRANSPORTER_KEY})
 Client connect(URL url, ChannelHandler handler) throws RemotingException;
 ```
@@ -772,32 +726,95 @@ Client connect(URL url, ChannelHandler handler) throws RemotingException;
 > [!WARNING]
 > **`AbstractServer` / `AbstractClient` 没有 `Status` 枚举。** 连接状态不是枚举，而是 `AbstractPeer`（`AbstractServer` / `AbstractClient` 的共同父类）里的两个 `volatile boolean` 字段：`closing` 与 `closed`（`AbstractPeer.java` 中 `private volatile boolean closing;` / `private volatile boolean closed;`）。判断「能不能用」看这两个布尔，不是 `status == Status.RUNNING` 这种写法。
 
-模板方法结构（两端对称）：
+模板方法结构**两端并不对称**，这一点最容易被资料写错：服务端没有 `open()` 方法，`doOpen()` 在 `AbstractServer` 的构造器里就被直接调用；只有客户端才在 `connect()` 里调 `doConnect()`。所以要实现的钩子也不一样——服务端是 `doOpen` / `doClose` / `getChannelsSize`，客户端是 `doOpen` / `doClose` / `doConnect` / `doDisConnect` / `getChannel`。
 
 ```java
-// dubbo-remoting/.../transport/AbstractServer.java
-public void open() throws ... {
-    ...
-    doOpen();  // 调子类钩子（NettyServer 建 boss/worker、bind 端口）
+public AbstractServer(URL url, ChannelHandler handler) throws RemotingException {
+    super(url, handler);
+    executorRepository = ExecutorRepository.getInstance(url.getOrDefaultApplicationModel());
+    localAddress = getUrl().toInetSocketAddress();
+
+    String bindIp = getUrl().getParameter(Constants.BIND_IP_KEY, getUrl().getHost());
+    int bindPort = getUrl().getParameter(Constants.BIND_PORT_KEY, getUrl().getPort());
+    if (url.getParameter(ANYHOST_KEY, false) || NetUtils.isInvalidLocalHost(bindIp)) {
+        bindIp = ANYHOST_VALUE;
+    }
+    bindAddress = new InetSocketAddress(bindIp, bindPort);
+    this.accepts = url.getParameter(ACCEPTS_KEY, DEFAULT_ACCEPTS);
+    try {
+        doOpen();
+        if (logger.isInfoEnabled()) {
+            logger.info("[SERVICE_PUBLISH][METADATA_REGISTER] Start "
+                    + getClass().getSimpleName() + " bind " + getBindAddress() + ", export " + getLocalAddress());
+        }
+    } catch (Throwable t) {
+        throw new RemotingException(
+                url.toInetSocketAddress(),
+                null,
+                "Failed to bind " + getClass().getSimpleName() + " on " + bindAddress + ", cause: "
+                        + t.getMessage(),
+                t);
+    }
+    executors.add(
+            executorRepository.createExecutorIfAbsent(ExecutorUtil.setThreadName(url, SERVER_THREAD_POOL_NAME)));
 }
-protected abstract void doOpen() throws Throwable;
-protected abstract void doClose() throws Throwable;
-public void close() { ... doClose(); ... }
 ```
 
 ```java
-// dubbo-remoting/.../transport/AbstractClient.java
-public void open() throws ... {
-    ...
-    doOpen();  // 调子类钩子
+protected void connect() throws RemotingException {
+    connectLock.lock();
+
+    try {
+        if (isConnected()) {
+            return;
+        }
+
+        if (isClosed() || isClosing()) {
+            logger.warn(
+                    TRANSPORT_FAILED_CONNECT_PROVIDER,
+                    "",
+                    "",
+                    "No need to connect to server " + getRemoteAddress() + " from "
+                            + getClass().getSimpleName() + " " + NetUtils.getLocalHost() + " using dubbo version "
+                            + Version.getVersion() + ", cause: client status is closed or closing.");
+            return;
+        }
+
+        doConnect();
+
+        if (!isConnected()) {
+            throw new RemotingException(
+                    this,
+                    "Failed to connect to server " + getRemoteAddress() + " from "
+                            + getClass().getSimpleName() + " "
+                            + NetUtils.getLocalHost() + " using dubbo version " + Version.getVersion()
+                            + ", cause: Connect wait timeout: " + getConnectTimeout() + "ms.");
+
+        } else {
+            if (logger.isInfoEnabled()) {
+                logger.info("Successfully connect to server " + getRemoteAddress() + " from "
+                        + getClass().getSimpleName() + " "
+                        + NetUtils.getLocalHost() + " using dubbo version " + Version.getVersion()
+                        + ", channel is " + this.getChannel());
+            }
+        }
+
+    } catch (RemotingException e) {
+        throw e;
+
+    } catch (Throwable e) {
+        throw new RemotingException(
+                this,
+                "Failed to connect to server " + getRemoteAddress() + " from "
+                        + getClass().getSimpleName() + " "
+                        + NetUtils.getLocalHost() + " using dubbo version " + Version.getVersion()
+                        + ", cause: " + e.getMessage(),
+                e);
+
+    } finally {
+        connectLock.unlock();
+    }
 }
-public void connect() throws ... {
-    ...
-    doConnect();  // 调子类钩子（NettyClient 建 bootstrap、connect 远端）
-}
-protected abstract void doOpen() throws Throwable;
-protected abstract void doConnect() throws Throwable;
-public void close() { ... doClose(); ... }
 ```
 
 关键事实：
@@ -820,7 +837,6 @@ Exchange 层是**协议无关的请求-响应骨架**，位于 `Codec2` 与业�
 `Exchanger` SPI（`dubbo-remoting/.../exchange/Exchanger.java`）只有一个扩展名 `header`，实现 `HeaderExchanger`——它把「传输层 Channel」升级成「Exchange 层 Channel」：
 
 ```java
-// dubbo-remoting/.../exchange/support/header/HeaderExchanger.java
 @Override
 public ExchangeClient connect(URL url, ExchangeHandler handler) throws RemotingException {
     return new HeaderExchangeClient(
@@ -853,7 +869,6 @@ DecodeHandler(          ← 触发 Decodeable.decode()，延迟反序列化
 `HeaderExchangeHandler` 是分流的真正发生地：
 
 ```java
-// dubbo-remoting/.../exchange/support/header/HeaderExchangeHandler.java
 static void handleResponse(Channel channel, Response response) throws RemotingException {
     if (response != null && !response.isHeartbeat()) {
         DefaultFuture.received(channel, response);
@@ -873,12 +888,21 @@ static void handleResponse(Channel channel, Response response) throws RemotingEx
 `DefaultFuture`（`exchange/support/DefaultFuture.java`）的几个核心事实：
 
 ```java
-// dubbo-remoting/.../exchange/support/DefaultFuture.java
-public class DefaultFuture extends CompletableFuture<Object> {  // 注意：是 CompletableFuture 子类
-    private static final Map<Long, DefaultFuture> FUTURES = new ConcurrentHashMap<>();  // id → future
-    private static final GlobalResourceInitializer<Timer> TIME_OUT_TIMER  // 共享 HashedWheelTimer
-            = new GlobalResourceInitializer<>(...);
-}
+public class DefaultFuture extends CompletableFuture<Object> {
+
+    private static final ErrorTypeAwareLogger logger = LoggerFactory.getErrorTypeAwareLogger(DefaultFuture.class);
+
+// ...
+    private static final Map<Long, Channel> CHANNELS = new ConcurrentHashMap<>();
+
+// ...
+    private static final Map<Long, DefaultFuture> FUTURES = new ConcurrentHashMap<>();
+
+    private static final GlobalResourceInitializer<Timer> TIME_OUT_TIMER = new GlobalResourceInitializer<>(
+            () -> new HashedWheelTimer(new NamedThreadFactory("dubbo-future-timeout", true), 30, TimeUnit.MILLISECONDS),
+            DefaultFuture::destroy);
+
+    // invoke id.
 ```
 
 1. **存储按 invocation id 索引**：`newFuture(...)` 时 `FUTURES.put(id, this)`（/），`received` 时 `FUTURES.remove(response.getId())`取出并唤醒。所以「哪个响应对应哪个请求」完全靠这 8 字节 id 配对。

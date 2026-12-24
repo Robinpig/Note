@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="762" viewBox="0 0 940 762" font-family="'Segoe Print','华文行楷','楷体',cursive">
+  <rect x="0" y="0" width="940" height="762" fill="#FBF6EA"/>
+  <rect x="0" y="0" width="940" height="762" fill="url(#paperGrid)"/>
+  <rect x="0" y="0" width="940" height="762" fill="#FFFFFF" filter="url(#grain)" opacity="0.05"/>
+  <defs>
+    <filter id="rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="2600" height="2600">
+      <feTurbulence type="fractalNoise" baseFrequency="0.017 0.023" numOctaves="3" seed="13" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="paperGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="0.9" fill="#DFD2B6" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <text x="30" y="40" font-size="17" fill="#33302B" font-weight="bold" text-anchor="start">启动时序 · 从 start() 到可调用</text>
+  <text x="30" y="62" font-size="12" fill="#7A7264" text-anchor="start">左列是顺序，第 4、5 步对多个 ServiceConfig 可以并发；右列是三个常被记错的默认值</text>
+  <g filter="url(#rough)"><rect x="30" y="96" width="560" height="70" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="96" width="5" height="70" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="50" y="136.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">DubboBootstrap.start()</text>
+  <text x="50" y="154.0" font-size="11" fill="#7A7264" text-anchor="start">3 行委派：DefaultApplicationDeployer</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="167" x2="310.0" y2="181" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,174 315.0,174 310.0,181" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="182" width="560" height="70" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="182" width="5" height="70" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="50" y="222.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">Deployer.initialize()</text>
+  <text x="50" y="240.0" font-size="11" fill="#7A7264" text-anchor="start">建 FrameworkModel / ApplicationModel / ModuleModel</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="253" x2="310.0" y2="267" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,260 315.0,260 310.0,267" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="268" width="560" height="70" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="268" width="5" height="70" rx="2" fill="#6A5ACD" stroke="none"/></g>
+  <text x="50" y="308.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">ConfigManager 合并配置</text>
+  <text x="50" y="326.0" font-size="11" fill="#7A7264" text-anchor="start">-D 最高，dubbo.properties 最低</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="339" x2="310.0" y2="353" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,346 315.0,346 310.0,353" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="354" width="560" height="70" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="354" width="5" height="70" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="50" y="394.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">ServiceConfig.export()</text>
+  <text x="50" y="412.0" font-size="11" fill="#7A7264" text-anchor="start">Protocol.export → RegistryProtocol 注册 + 起 Server</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="425" x2="310.0" y2="439" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,432 315.0,432 310.0,439" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="440" width="560" height="70" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="440" width="5" height="70" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="50" y="480.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">ReferenceConfig.refer()</text>
+  <text x="50" y="498.0" font-size="11" fill="#7A7264" text-anchor="start">订阅地址 → Directory → 建 Invoker</text>
+  <g filter="url(#rough)"><line x1="310.0" y1="511" x2="310.0" y2="525" stroke="#2F6690" stroke-width="2"/></g>
+  <g filter="url(#rough)"><polygon points="305.0,518 315.0,518 310.0,525" fill="#2F6690" stroke="none"/></g>
+  <g filter="url(#rough)"><rect x="30" y="526" width="560" height="70" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="526" width="5" height="70" rx="2" fill="#7A7264" stroke="none"/></g>
+  <text x="50" y="566.0" font-size="13.5" fill="#33302B" font-weight="bold" text-anchor="start">QoS 与停机构建完成</text>
+  <text x="50" y="584.0" font-size="11" fill="#7A7264" text-anchor="start">22222 可连，优雅停机钩子挂上</text>
+  <g filter="url(#rough)"><rect x="620" y="96.0" width="290" height="114" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="96.0" width="5" height="114" rx="2" fill="#4A7C3F" stroke="none"/></g>
+  <text x="638" y="120.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">导出与引用是对称的</text>
+  <text x="638" y="140.0" font-size="11" fill="#4A4640" text-anchor="start">export 走 register，refer 走 subscribe</text>
+  <text x="638" y="158.0" font-size="11" fill="#4A4640" text-anchor="start">两端共用同一份 URL 模型</text>
+  <g filter="url(#rough)"><rect x="620" y="224.66666666666666" width="290" height="114" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="224.66666666666666" width="5" height="114" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="638" y="248.66666666666666" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">三个默认端口</text>
+  <text x="638" y="268.66666666666663" font-size="11" fill="#4A4640" text-anchor="start">dubbo 20880 / tri 50051</text>
+  <text x="638" y="286.66666666666663" font-size="11" fill="#4A4640" text-anchor="start">qos 22222（QosConstants.DEFAULT_PORT）</text>
+  <g filter="url(#rough)"><rect x="620" y="353.3333333333333" width="290" height="114" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="353.3333333333333" width="5" height="114" rx="2" fill="#A8741C" stroke="none"/></g>
+  <text x="638" y="377.3333333333333" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">源码里的默认值</text>
+  <text x="638" y="397.3333333333333" font-size="11" fill="#4A4640" text-anchor="start">timeout 1000ms、retries 2、threads 200</text>
+  <text x="638" y="415.3333333333333" font-size="11" fill="#4A4640" text-anchor="start">payload 8MB、shutdown wait 10000ms</text>
+  <g filter="url(#rough)"><rect x="620" y="482.0" width="290" height="114" rx="8" fill="#FFFDF6" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="620" y="482.0" width="5" height="114" rx="2" fill="#7A7264" stroke="none"/></g>
+  <text x="638" y="506.0" font-size="13" fill="#33302B" font-weight="bold" text-anchor="start">线程名与线程池</text>
+  <text x="638" y="526.0" font-size="11" fill="#4A4640" text-anchor="start">默认线程名前缀 Dubbo</text>
+  <text x="638" y="544.0" font-size="11" fill="#4A4640" text-anchor="start">线程数 200 来自 DEFAULT_THREADS</text>
+  <g filter="url(#rough)"><rect x="30" y="630" width="880" height="104" rx="8" fill="#F6EFDD" stroke="#C9BCA2" stroke-width="1.5"/></g>
+  <g filter="url(#rough)"><rect x="30" y="630" width="5" height="104" rx="2" fill="#2F6690" stroke="none"/></g>
+  <text x="52" y="658" font-size="12.5" fill="#33302B" font-weight="bold" text-anchor="start">读法与边界</text>
+  <text x="52" y="680" font-size="11.5" fill="#4A4640" text-anchor="start">读法：左列六步走完，进程才具备「导出一个服务」和「引用一个服务」的能力，缺一步都只是半启动。</text>
+  <text x="52" y="702" font-size="11.5" fill="#4A4640" text-anchor="start">打假：DubboBootstrap 没有被删除也没被取代，start() 只是委派给 DefaultApplicationDeployer，别按 2.x 的 ServiceBean 逻辑找。</text>
+  <text x="52" y="724" font-size="11.5" fill="#4A4640" text-anchor="start">打假：配置优先级是 -D 最高、dubbo.properties 最低，中间七档见 config 页，不存在 DefaultConfigManager 这个类。</text>
+</svg>

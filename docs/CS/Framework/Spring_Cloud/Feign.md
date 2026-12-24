@@ -4,7 +4,7 @@
 
 Feign 是一个**声明式 HTTP 客户端绑定器**：把带注解的 Java 接口在运行时编织成一个能发起真实 HTTP 请求并返回解码结果的代理对象。Spring Cloud OpenFeign 在此之上补齐了 Spring MVC 注解语义、Bean 装配、服务发现与负载均衡。
 
-> 版本基线：核心库 `OpenFeign/feign` **13.17**（commit `1292c246`）；整合层 `spring-cloud-openfeign` **5.1.1**（commit `1f9d350`，对应 Spring Cloud 2025.1 列车）。整合层的 `spring-cloud-openfeign-dependencies/pom.xml` 锁定 `feign.version=13.17`，两者版本严格对齐。
+> 版本基线：核心库 `OpenFeign/feign` **13.17**（commit `1292c246`）；整合层 `spring-cloud-openfeign` **5.1.1**（commit `1f9d350`，对应 Spring Cloud 2026.0 Paddington 列车）。整合层的 `spring-cloud-openfeign-dependencies/pom.xml` 锁定 `feign.version=13.17`，两者版本严格对齐。
 
 三个反直觉的点（也是本次深挖相对旧笔记的主要纠偏）：
 
