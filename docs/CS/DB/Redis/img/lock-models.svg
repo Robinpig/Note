@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1049" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1066" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从单实例锁到 Redlock：正确性来自哪几步，又在哪里断掉</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">锁的安全前提是「持有者还活着」——所有失败模式都源于这个前提被打破</text>
+  <rect x="40" y="88" width="300" height="224" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">单实例：五步不能少</text>
+  <rect x="54" y="116" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="132.4" font-size="7.8" fill="#495057" text-anchor="middle">① 随机值作为锁的值</text>
+  <rect x="54" y="150" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="166.4" font-size="7.8" fill="#495057" text-anchor="middle">② SET NX PX 30000 一条命令</text>
+  <rect x="54" y="184" width="272" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="200.4" font-size="7.8" fill="#495057" text-anchor="middle">③ 校验值再删（Lua 原子）</text>
+  <rect x="54" y="218" width="272" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="234.4" font-size="7.8" fill="#495057" text-anchor="middle">④ 拿不到就快速失败回去重试</text>
+  <text x="54" y="262" font-size="7.6" fill="#495057">⑤ TTL 只是兜底，不是锁的语义</text>
+  <text x="54" y="282" font-size="7.6" fill="#B03A2E">用固定值或 GET+DEL 两步删，</text>
+  <text x="54" y="300" font-size="7.6" fill="#B03A2E">都会在超时后删掉别人的锁</text>
+  <rect x="360" y="88" width="340" height="224" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="370" y="103" font-size="10.5" fill="#D9822B" font-weight="700">Redlock：N 个独立实例的多数派</text>
+  <rect x="374" y="116" width="312" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="530.0" y="132.4" font-size="7.8" fill="#495057" text-anchor="middle">记 t1 → 依次向 N 个实例加锁</text>
+  <rect x="374" y="150" width="312" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="530.0" y="166.4" font-size="7.8" fill="#495057" text-anchor="middle">每步超时远小于 TTL</text>
+  <rect x="374" y="184" width="312" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="530.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">validity = TTL − 耗时 − 时钟漂移</text>
+  <rect x="374" y="218" width="312" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="530.0" y="234.4" font-size="7.6" fill="#495057" text-anchor="middle">过半成功才算持有，否则逐个解锁</text>
+  <text x="374" y="262" font-size="7.6" fill="#495057">重试要加随机延迟：否则同时重来的一批</text>
+  <text x="374" y="282" font-size="7.6" fill="#495057">会在同一时刻争抢，谁也拿不到</text>
+  <text x="374" y="304" font-size="7.6" fill="#6C7A88">延迟 + 抖动，把重试摊开</text>
+  <rect x="720" y="88" width="220" height="224" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="730" y="103" font-size="10.5" fill="#D9822B" font-weight="700">断在哪</text>
+  <rect x="734" y="116" width="192" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="830.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">GC / 虚拟机停顿</text>
+  <rect x="734" y="150" width="192" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="830.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">时钟跳变</text>
+  <rect x="734" y="184" width="192" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="830.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">主从异步复制</text>
+  <text x="734" y="226" font-size="7.6" fill="#495057">过期已经发生，</text>
+  <text x="734" y="244" font-size="7.6" fill="#495057">持有者却以为还持有</text>
+  <text x="734" y="274" font-size="7.6" fill="#B03A2E">Redlock 解决不了</text>
+  <text x="734" y="292" font-size="7.6" fill="#B03A2E">进程暂停带来的失效</text>
+  <rect x="40" y="332" width="900" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="347" font-size="10.5" fill="#D9822B" font-weight="700">真正能兜住的是资源侧的 fencing token</text>
+  <rect x="56" y="360" width="270" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="191.0" y="378.4" font-size="7.8" fill="#495057" text-anchor="middle">每次加锁拿到单调递增序号</text>
+  <rect x="342" y="360" width="270" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="477.0" y="378.4" font-size="7.8" fill="#495057" text-anchor="middle">写请求带上这个序号</text>
+  <rect x="628" y="360" width="296" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="776.0" y="378.4" font-size="7.8" fill="#495057" text-anchor="middle">被保护方拒绝更小的序号</text>
+  <text x="56" y="414" font-size="7.6" fill="#495057">旧的持锁者即使还活着，写请求也会被拒——锁的正确性从“时间”转移到了“序号”</text>
+  <text x="56" y="436" font-size="7.6" fill="#495057">这是唯一能同时覆盖 GC 停顿、时钟漂移、网络分区的方案</text>
+  <text x="56" y="462" font-size="7.6" fill="#D9822B">只做“降低重复执行概率”：单实例 RLock 就够，不必上 Redlock</text>
+  <rect x="40" y="528" width="900" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="543" font-size="10.5" fill="#D9822B" font-weight="700">两个常被忽略的前提</text>
+  <rect x="56" y="556" width="430" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="271.0" y="573.4" font-size="7.6" fill="#495057" text-anchor="middle">锁所在实例有没有 fsync？没落盘，重启即丢锁</text>
+  <rect x="500" y="556" width="424" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="712.0" y="573.4" font-size="7.6" fill="#495057" text-anchor="middle">主从切换时，从库可能还没收到锁的写入</text>
+  <text x="56" y="606" font-size="7.6" fill="#495057">崩溃恢复时间远小于锁 TTL 时，这两个窗口可以接受；反之必须换方案</text>
+  <text x="56" y="628" font-size="7.6" fill="#D9822B">所以“锁的 TTL 该设多长”不是拍脑袋：要覆盖一次主从切换的完整耗时</text>
+</svg>

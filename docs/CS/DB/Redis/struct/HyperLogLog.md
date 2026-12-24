@@ -80,6 +80,10 @@ The "Cardin." field is a 64 bit integer stored in little endian format with the 
 When the most significant bit in the most significant byte of the cached cardinality is set,
 it means that the data structure was modified and we can't reuse the cached value that must be recomputed.
 
+![从 64 位哈希到 16384 个 6 位寄存器](img/hll-registers.svg)
+
+图读法：上面是一条元素进入后的完整去向——低 14 位选桶、高位算前导零、桶里只留历史最大值；中间左边是 dense 与 sparse 两种编码的体积差（12KB 与几百字节），右边是估算用的调和平均与 0.81% 的标准误差；底部划清它不能做什么，以及 `PFCOUNT` 多 key 为什么是并集基数而不是相加。
+
 ### hllPatLen：元素 → 寄存器 index + 前导零计数
 
 `PFADD` 的核心是 `hllPatLen`：用 MurmurHash64A 对元素哈希，低 P 位作寄存器 index，剩余位找第一个 1 的位置（count）；再交给 `hllDenseSet` 取 max 更新对应寄存器（取较大值，因此只增不减）。

@@ -8,6 +8,10 @@ Redisson 与前两篇的定位不同：[Jedis](/docs/CS/DB/Redis/Jedis.md) 和 [
 
 代价是：每条高层 API 背后是若干条 Lua 脚本 + Pub/Sub 频道，Redis 侧看到的命令数与"看起来的调用次数"不是一回事，排查时要按 Lua 视角看（见 [Lua.md](/docs/CS/DB/Redis/Lua.md)）。
 
+![看门狗的续期时序与固定租期的差别](img/redisson-watchdog.svg)
+
+图读法：横轴是时间。`lock()` 拿到 30s 的 TTL，每 10s 被看门狗续回 30s，直到 `unlock()` 删掉 key；进程一旦死掉续期就停，锁在 TTL 到期后自动释放——**锁不会比持有者活得更久**。下半部分对比固定租期：不续期，到期无条件释放，业务跑超时就会出现两个持有者。右侧是重入与释放依赖的 `UUID:threadId` 结构，也是「跨线程解锁会失败」的原因。
+
 ## Bootstrap
 
 ```java

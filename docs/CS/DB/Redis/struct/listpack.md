@@ -22,6 +22,10 @@ typedef struct {
 } listpackEntry;
 ```
 
+![listpack 的整体布局、entry 三段与三种遍历方向](img/listpack-layout.svg)
+
+图读法：上面是整块内存——6 字节头、若干 entry、一个 `0xFF` 哨兵；中间把单个 entry 拆成 `encoding + data + backlen` 三段，`backlen` 只记自己的字节数，这是它不像 ziplist 那样会连锁更新的原因；下面比较正向、反向、随机三种遍历的成本，以及什么情况下会离开 listpack 编码。
+
 ## Layout: header + entries + EOF
 
 `LP_HDR_SIZE` = 6 字节（32 位总字节数 + 16 位元素数），末尾是 `LP_EOF`（0xFF）。这是 8.10.2 的真实定义：

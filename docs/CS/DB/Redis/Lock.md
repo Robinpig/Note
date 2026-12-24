@@ -3,6 +3,10 @@
 > [!IMPORTANT]
 > 版本基线 **Redis 8.12.2**，完整版本表与易踩默认值见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md?id=version-baseline)。
 
+![从单实例锁到 Redlock，以及断在哪](img/lock-models.svg)
+
+图读法：左边是单实例锁不能少的几步（随机值、`SET NX PX`、校验后再删）；中间是 Redlock 的多数派流程与 `validity` 的计算方式；右边列出它断掉的三处——GC 停顿、时钟跳变、主从异步复制，共同点是「过期已经发生，持有者却以为还持有」。下面一层是真正的兜底：资源侧校验单调递增的 fencing token。
+
 ### Safety and Liveness guarantees
 
 We are going to model our design with just three properties that, from our point of view, are the minimum guarantees needed to use distributed locks in an effective way.

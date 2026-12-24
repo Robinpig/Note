@@ -14,6 +14,10 @@ Jedis 是最早也最直白的 Java 客户端：**一个 `Jedis` 对象就是一
 | 4.0 | 引入 `UnifiedJedis`、`JedisPooled` | 单机/集群/哨兵共用一套 API 面 |
 | 5.x | 支持 RESP3（`RedisProtocol.RESP3`）、`DefaultJedisClientConfig` 统一配置 | 可用 `HELLO 3` 的推送与 map 类型回复 |
 
+![连接池的借还路径与三个超时环节](img/jedis-pool.svg)
+
+图读法：上面是"借出 → 独占 → 归还"的完整路径；左边池里真正被管理的是 idle 队列与活跃计数；右边三个超时分别管建连、等回复、等连接，混为一谈会得出错误结论；下面把"池耗尽"这一句报错拆成五类原因，以及区分它们的证据（`CLIENT LIST` 三列）。
+
 ## The Connection Model
 
 ```java

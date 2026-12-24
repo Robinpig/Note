@@ -107,6 +107,10 @@ void geoaddCommand(client *c) {
 }
 ```
 
+![GEO 的编码路径与查询路径](img/geo-score.svg)
+
+图读法：上面是 `GEOADD` 的编码——经度与纬度各做 26 次二分，再交错成 52 位整数，直接当 zset 的 score 用（所以 GEO 不是独立类型）；中间左边是查询为什么先取候选再算距离，右边是 `GEOHASH`/`GEOPOS`/`GEOSEARCH` 的分工；底部三条边界都是「它就是 zset」带来的。
+
 ### geohashEncode：坐标 → 52 位 score
 
 GEOADD 把经纬度编码成 Geohash 的二进制位，再 `interleave64` 交错经纬度，得到 52 位整数作为 zset 的 score（范围受限 WGS84：-180..180 经度、-85..85 纬度）。

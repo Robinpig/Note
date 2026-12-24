@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1079" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1096" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">SDS 的五种头部：为的是长度 O(1)、又不为短串多付一个字节</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">头部宽度按字符串长度自动选，短串用 sdshdr5 把长度塞进 flags 里</text>
+  <rect x="40" y="88" width="900" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">头部字段宽度（字节）</text>
+  <text x="56" y="116" font-size="8.6" fill="#22303C" font-weight="700">sdshdr5</text>
+  <rect x="160" y="100" width="120" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="220.0" y="116.4" font-size="7.6" fill="#495057" text-anchor="middle">flags：3+5</text>
+  <text x="300" y="116" font-size="7.6" fill="#495057">type 占 3 bit，len 占 5 bit → 最长 31，没有 alloc</text>
+  <text x="56" y="154" font-size="8.6" fill="#22303C" font-weight="700">sdshdr8</text>
+  <rect x="160" y="138" width="80" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="200.0" y="154.4" font-size="7.6" fill="#495057" text-anchor="middle">len 1</text>
+  <rect x="248" y="138" width="80" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="288.0" y="154.4" font-size="7.6" fill="#495057" text-anchor="middle">alloc 1</text>
+  <rect x="336" y="138" width="80" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="376.0" y="154.4" font-size="7.6" fill="#495057" text-anchor="middle">flags 1</text>
+  <text x="440" y="154" font-size="7.6" fill="#495057">字符串 + 结尾 \0 紧随其后</text>
+  <text x="56" y="192" font-size="8.6" fill="#22303C" font-weight="700">sdshdr16</text>
+  <rect x="160" y="176" width="80" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="200.0" y="192.4" font-size="7.6" fill="#495057" text-anchor="middle">len 2</text>
+  <rect x="248" y="176" width="80" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="288.0" y="192.4" font-size="7.6" fill="#495057" text-anchor="middle">alloc 2</text>
+  <rect x="336" y="176" width="80" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="376.0" y="192.4" font-size="7.6" fill="#495057" text-anchor="middle">flags 1</text>
+  <text x="440" y="192" font-size="7.6" fill="#495057">sdshdr32 / sdshdr64 同理：len 4/8、alloc 4/8</text>
+  <text x="56" y="230" font-size="8.6" fill="#22303C" font-weight="700">sdshdr64</text>
+  <rect x="160" y="214" width="80" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="200.0" y="230.4" font-size="7.6" fill="#495057" text-anchor="middle">len 8</text>
+  <rect x="248" y="214" width="80" height="26" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="288.0" y="230.4" font-size="7.6" fill="#495057" text-anchor="middle">alloc 8</text>
+  <rect x="336" y="214" width="80" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="376.0" y="230.4" font-size="7.6" fill="#495057" text-anchor="middle">flags 1</text>
+  <text x="440" y="230" font-size="7.6" fill="#495057">只有超长串才付这 17 字节的代价</text>
+  <text x="56" y="272" font-size="7.8" fill="#495057">三个收益：取长度 O(1)（不必 strlen）、二进制安全（有 len 不靠 \0）、预留空间（alloc ≥ len）</text>
+  <rect x="40" y="322" width="440" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="337" font-size="10.5" fill="#D9822B" font-weight="700">与 robj 的三种编码</text>
+  <rect x="56" y="350" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="367.4" font-size="7.8" fill="#495057" text-anchor="middle">int：能放进 long 的数字，直接存值</text>
+  <rect x="56" y="386" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="403.4" font-size="7.6" fill="#495057" text-anchor="middle">embstr：≤ 44 字节，robj 与 SDS 一次分配</text>
+  <rect x="56" y="422" width="408" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="439.4" font-size="7.8" fill="#495057" text-anchor="middle">raw：&gt; 44 字节，robj 与 SDS 分开分配</text>
+  <text x="56" y="466" font-size="7.6" fill="#495057">44 是 OBJ_ENCODING_EMBSTR_SIZE_LIMIT：让 robj(16) + 头部 + 串 + \0</text>
+  <text x="56" y="488" font-size="7.6" fill="#495057">刚好落在一个 jemalloc 的 size class 里，不用两次分配</text>
+  <rect x="500" y="322" width="440" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="337" font-size="10.5" fill="#D9822B" font-weight="700">扩容：sdsMakeRoomFor</text>
+  <rect x="516" y="350" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="367.4" font-size="7.8" fill="#495057" text-anchor="middle">新长度 &lt; 1MB → 直接翻倍</text>
+  <rect x="516" y="386" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="403.4" font-size="7.8" fill="#495057" text-anchor="middle">新长度 ≥ 1MB → 多加 1MB</text>
+  <rect x="516" y="422" width="408" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="439.4" font-size="7.8" fill="#495057" text-anchor="middle">空间够用就直接返回原指针</text>
+  <text x="516" y="466" font-size="7.6" fill="#495057">翻倍让追加操作摊还成 O(1)；不翻倍则每次 APPEND 都要重新分配</text>
+  <text x="516" y="488" font-size="7.6" fill="#6C7A88">代价是 alloc 可能远大于 len——MEMORY USAGE 会看到这部分</text>
+  <rect x="40" y="532" width="900" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="547" font-size="10.5" fill="#D9822B" font-weight="700">为什么不用 C 字符串</text>
+  <text x="56" y="560" font-size="7.8" fill="#495057">C 字符串取长度要遍历（O(n)）、不能存 \0、每次拼接都要 realloc。SDS 用 len 与 alloc 两个字段把这三件事都变成 O(1)。</text>
+  <text x="56" y="586" font-size="7.8" fill="#495057">但 SDS 仍然以 \0 结尾——为了能直接传给 printf 这类 C 函数，属于「二进制安全 + C 兼容」的折中。</text>
+  <text x="56" y="616" font-size="7.8" fill="#D9822B">删除与缩容：SDS 不会自动缩，sdsRemoveFreeSpace 才会把 alloc 收回到 len。</text>
+</svg>

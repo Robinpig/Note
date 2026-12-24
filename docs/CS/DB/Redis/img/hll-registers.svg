@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1093" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1110" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">HyperLogLog：64 位哈希怎么变成 16384 个 6 位寄存器</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">低 14 位决定写哪个桶，高位的前导零个数决定这个桶记多大——估算靠的是「最大前导零」</text>
+  <rect x="40" y="88" width="900" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">一个元素进来之后发生什么</text>
+  <rect x="56" y="116" width="210" height="44" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="161.0" y="141.4" font-size="7.8" fill="#495057" text-anchor="middle">元素 → 64 位哈希</text>
+  <rect x="290" y="116" width="250" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="415.0" y="141.4" font-size="7.6" fill="#495057" text-anchor="middle">低 14 位 → 桶号（0..16383）</text>
+  <rect x="564" y="116" width="360" height="44" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="744.0" y="141.4" font-size="7.6" fill="#495057" text-anchor="middle">剩余 50 位 → 第一个 1 之前有几个 0</text>
+  <text x="56" y="190" font-size="7.6" fill="#495057">把「前导零个数 + 1」与桶里已有值比较，更大就写进去——桶里存的是历史最大，不是计数</text>
+  <text x="56" y="212" font-size="7.6" fill="#495057">6 bit 意味着最大能记到 63；桶号用了 14 位，所以 16384 个桶正好覆盖 1&lt;&lt;14</text>
+  <text x="56" y="238" font-size="7.6" fill="#6C7A88">为什么可行：哈希均匀时，「前导零 ≥ k 个」的概率是 1/2^k，最大值就能反推有多少个不同元素</text>
+  <rect x="40" y="304" width="440" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="319" font-size="10.5" fill="#D9822B" font-weight="700">两种编码</text>
+  <rect x="56" y="332" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="349.4" font-size="7.6" fill="#495057" text-anchor="middle">dense：16384 × 6 bit = 12288 字节</text>
+  <rect x="56" y="368" width="408" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="385.4" font-size="7.6" fill="#495057" text-anchor="middle">外加 16 字节头（HYLL + encoding + card）</text>
+  <rect x="56" y="404" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="421.4" font-size="7.6" fill="#495057" text-anchor="middle">sparse：只存非零桶，按 zigzag 变长编码</text>
+  <text x="56" y="448" font-size="7.6" fill="#495057">hll-sparse-max-bytes 默认 3000：超过就转 dense</text>
+  <text x="56" y="470" font-size="7.6" fill="#495057">所以小基数时 HyperLogLog 只占几百字节，</text>
+  <text x="56" y="488" font-size="7.6" fill="#495057">基数一上来就固定到 12KB 左右</text>
+  <rect x="500" y="304" width="440" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="319" font-size="10.5" fill="#D9822B" font-weight="700">估算与误差</text>
+  <rect x="516" y="332" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="349.4" font-size="7.6" fill="#495057" text-anchor="middle">调和平均：对小值不敏感、对大值稳健</text>
+  <rect x="516" y="368" width="408" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="385.4" font-size="7.6" fill="#495057" text-anchor="middle">小基数区间做线性计数修正</text>
+  <rect x="516" y="404" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="421.4" font-size="7.6" fill="#495057" text-anchor="middle">标准误差 ≈ 1.04 / √16384 ≈ 0.81%</text>
+  <text x="516" y="448" font-size="7.6" fill="#495057">误差是概率性的，不是「一定在这个范围内」</text>
+  <text x="516" y="470" font-size="7.6" fill="#495057">PFCOUNT 多 key 是把寄存器逐位取最大再估——</text>
+  <text x="516" y="488" font-size="7.6" fill="#D9822B">所以是并集基数，不是相加</text>
+  <rect x="40" y="516" width="900" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="531" font-size="10.5" fill="#D9822B" font-weight="700">它不适合做什么</text>
+  <text x="56" y="544" font-size="7.8" fill="#495057">不能取成员、不能判断某个元素是否存在（那是布隆过滤器）、不能删除单个元素（PFADD 只增）。</text>
+  <text x="56" y="570" font-size="7.8" fill="#495057">需要精确基数就老老实实用 SET / zset；需要「近似但极省」才用它，典型是 UV 统计、去重计数。</text>
+  <text x="56" y="598" font-size="7.8" fill="#D9822B">合并多个 HLL 用 PFMERGE，成本与 key 数成正比；跨 key 的 PFCOUNT 会临时合并，别在热路径上反复调。</text>
+</svg>

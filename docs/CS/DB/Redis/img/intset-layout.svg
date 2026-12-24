@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1091" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1108" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">intset：有序整数数组 + 一档会单向升高的编码</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">升级容易降级难——一旦从 int16 升到 int32，即使元素都删光也不会退回去</text>
+  <rect x="40" y="88" width="900" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">内存布局：头 + 有序内容</text>
+  <rect x="56" y="116" width="180" height="44" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="146.0" y="141.4" font-size="7.8" fill="#495057" text-anchor="middle">encoding 4B</text>
+  <rect x="252" y="116" width="160" height="44" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="332.0" y="141.4" font-size="7.8" fill="#495057" text-anchor="middle">length 4B</text>
+  <rect x="428" y="116" width="178" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="517.0" y="141.4" font-size="7.8" fill="#495057" text-anchor="middle">元素 0（最小）</text>
+  <rect x="622" y="116" width="178" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="711.0" y="141.4" font-size="7.8" fill="#495057" text-anchor="middle">元素 1</text>
+  <rect x="816" y="116" width="108" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="870.0" y="141.4" font-size="7.4" fill="#495057" text-anchor="middle">… 元素 n-1</text>
+  <text x="56" y="190" font-size="7.6" fill="#495057">encoding 只取 2 / 4 / 8 三个值，表示每个元素占几个字节（int16 / int32 / int64）</text>
+  <text x="56" y="212" font-size="7.6" fill="#495057">内容严格升序、无重复——插入要搬移，但换来二分查找 O(log n) 与极紧凑的存储</text>
+  <text x="56" y="238" font-size="7.6" fill="#6C7A88">全是整数、规模不大时的最优解：1 万个小整数用 int16 只占 20KB</text>
+  <rect x="40" y="276" width="900" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="291" font-size="10.5" fill="#D9822B" font-weight="700">升级：一次写入就可能触发整体重分配</text>
+  <rect x="56" y="304" width="260" height="30" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="186.0" y="322.4" font-size="7.6" fill="#495057" text-anchor="middle">新元素超出当前编码范围</text>
+  <rect x="332" y="304" width="260" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="462.0" y="322.4" font-size="7.6" fill="#495057" text-anchor="middle">按新宽度重新分配整块内存</text>
+  <rect x="608" y="304" width="316" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="766.0" y="322.4" font-size="7.6" fill="#495057" text-anchor="middle">逐个转换旧元素并保持有序</text>
+  <text x="56" y="356" font-size="7.6" fill="#495057">代价与元素个数成正比，且发生在写命令的主线程路径上——大 intset 的一次插入可能造成毫秒级卡顿</text>
+  <text x="56" y="378" font-size="7.6" fill="#B03A2E">升级不可逆：删掉大元素后编码仍是 int32/int64，空间不会自动回收</text>
+  <text x="56" y="404" font-size="7.6" fill="#495057">所以「先塞几个大数再删掉」会让集合一直占着更大的内存，直到 key 被删除</text>
+  <text x="56" y="428" font-size="7.6" fill="#6C7A88">8.12 起 set 还有成员级过期（见 set.md），那条路径不再用纯 intset 存储</text>
+  <rect x="40" y="472" width="900" height="160" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="487" font-size="10.5" fill="#D9822B" font-weight="700">什么时候会离开 intset</text>
+  <rect x="56" y="500" width="268" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="518.4" font-size="7.6" fill="#495057" text-anchor="middle">出现非整数成员</text>
+  <rect x="340" y="500" width="268" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="474.0" y="518.4" font-size="7.4" fill="#495057" text-anchor="middle">元素数超过 set-max-intset-entries</text>
+  <rect x="624" y="500" width="300" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="518.4" font-size="7.6" fill="#495057" text-anchor="middle">转为 listpack 或 hashtable</text>
+  <text x="56" y="552" font-size="7.6" fill="#495057">转换同样是单向的：一旦变成 hashtable，规模回落也不会变回 intset——改小配置不会让已有 key 瘦身</text>
+  <text x="56" y="574" font-size="7.6" fill="#495057">OBJECT ENCODING 是判断当前编码的唯一可靠方式，别靠元素个数猜</text>
+  <text x="56" y="600" font-size="7.6" fill="#D9822B">要真正瘦身：删 key 重建，或按新阈值重新写入</text>
+</svg>

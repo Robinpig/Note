@@ -21,6 +21,10 @@ C语言字符串的不足
 when create string, len=capacity, usually we don't append string.
 
 
+![五种 SDS 头部的字段宽度与 robj 三种编码](img/sds-header.svg)
+
+图读法：上面四行是头部字段的宽度——长度越长的串付越宽的头部，短串用 `sdshdr5` 把长度压进 `flags` 的 5 个 bit；左边中间是 robj 的三种编码，44 字节的 `embstr` 阈值是为了让「对象 + 头部 + 字符串」落进一个 size class；右边是扩容策略（小于 1MB 翻倍、超过则加 1MB）；底部回答「为什么不用 C 字符串」。
+
 ## Type
 
 Note that this version of SDS may be a slower with certain workloads, but uses less memory compared to V1 since header size is dynamic and depends to the string to alloc.

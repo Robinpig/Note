@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1073" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1090" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">看门狗：只在没有固定租期时续期，锁不能比持有者活得更久</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">默认 30 秒 TTL，每 10 秒续一次；给了 leaseTime 就不续——这两种语义差别很大</text>
+  <text x="56" y="104" font-size="8.2" fill="#6C7A88" font-weight="700">t=0</text>
+  <text x="216" y="104" font-size="8.2" fill="#6C7A88" font-weight="700">t=10s</text>
+  <text x="396" y="104" font-size="8.2" fill="#6C7A88" font-weight="700">t=20s</text>
+  <text x="576" y="104" font-size="8.2" fill="#6C7A88" font-weight="700">t=25s</text>
+  <text x="736" y="104" font-size="8.2" fill="#6C7A88" font-weight="700">t=30s</text>
+  <path d="M56 124 L920 124" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="148" width="900" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="163" font-size="10.5" fill="#D9822B" font-weight="700">lock()：看门狗续期</text>
+  <rect x="56" y="176" width="140" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="126.0" y="193.4" font-size="7.6" fill="#495057" text-anchor="middle">加锁 TTL 30s</text>
+  <rect x="216" y="176" width="160" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="296.0" y="193.4" font-size="7.6" fill="#495057" text-anchor="middle">续期回 30s</text>
+  <rect x="396" y="176" width="160" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="476.0" y="193.4" font-size="7.6" fill="#495057" text-anchor="middle">续期回 30s</text>
+  <rect x="576" y="176" width="140" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="646.0" y="193.4" font-size="7.6" fill="#495057" text-anchor="middle">unlock</text>
+  <rect x="736" y="176" width="168" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="193.4" font-size="7.6" fill="#495057" text-anchor="middle">key 删除，锁释放</text>
+  <text x="56" y="226" font-size="7.6" fill="#495057">续期周期 = lockWatchdogTimeout / 3，所以默认 10s 一次；由持锁那个客户端实例的定时任务执行</text>
+  <text x="56" y="248" font-size="7.6" fill="#495057">进程被 kill -9、机器断电、网络分区 → 续期停止 → 30s 后自动释放（这正是设计目的）</text>
+  <text x="56" y="274" font-size="7.6" fill="#B03A2E">反过来：进程活着但业务卡死 → 锁被无限续期，等于死锁。业务操作本身要有超时</text>
+  <text x="56" y="300" font-size="7.6" fill="#6C7A88">续期前会校验锁是否仍属于自己，所以手动删掉的 key 不会被“复活”</text>
+  <rect x="40" y="342" width="440" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="357" font-size="10.5" fill="#D9822B" font-weight="700">lock(10, SECONDS)：不续期</text>
+  <rect x="56" y="370" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="387.4" font-size="7.6" fill="#495057" text-anchor="middle">t=0 加锁，TTL 固定 10s</text>
+  <rect x="56" y="404" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="421.4" font-size="7.6" fill="#495057" text-anchor="middle">t=10 自动释放，无论业务是否跑完</text>
+  <rect x="56" y="438" width="408" height="28" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="260.0" y="455.4" font-size="7.6" fill="#495057" text-anchor="middle">业务跑到 t=15 → 期间已有第二个持有者</text>
+  <text x="56" y="480" font-size="7.6" fill="#495057">只有明确知道执行时间上界时才用固定租期；否则临界区会重叠</text>
+  <text x="56" y="502" font-size="7.6" fill="#6C7A88">固定租期 + 幂等，是比“看门狗 + 卡死”更可控的组合</text>
+  <rect x="500" y="342" width="440" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="357" font-size="10.5" fill="#D9822B" font-weight="700">释放与重入：靠一个 hash 结构</text>
+  <rect x="516" y="370" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="387.4" font-size="7.6" fill="#495057" text-anchor="middle">key：锁名；field：UUID:threadId</text>
+  <rect x="516" y="404" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="421.4" font-size="7.6" fill="#495057" text-anchor="middle">可重入：同 field 再拿 → 计数 +1</text>
+  <rect x="516" y="438" width="408" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="720.0" y="455.4" font-size="7.6" fill="#495057" text-anchor="middle">释放：计数 −1，归零才 DEL 并唤醒等待者</text>
+  <text x="516" y="480" font-size="7.6" fill="#B03A2E">threadId 对不上就拒绝——跨线程解锁抛 IllegalMonitorStateException</text>
+  <text x="516" y="502" font-size="7.6" fill="#495057">锁的获取/续期/释放都是 Lua 脚本，所以是原子的</text>
+  <rect x="40" y="540" width="900" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="555" font-size="10.5" fill="#D9822B" font-weight="700">选型一句话</text>
+  <text x="56" y="568" font-size="7.8" fill="#495057">只要「降低重复执行概率」：单实例 RLock 就够，不必上 RedLock。</text>
+  <text x="56" y="594" font-size="7.8" fill="#D9822B">要保护外部资源（数据库行、文件、第三方接口）：必须有 fencing token，由资源侧拒绝旧序号——RedLock 解决不了 GC 停顿。</text>
+  <text x="56" y="622" font-size="7.8" fill="#495057">锁数量极多时分两种：每个锁一个 Pub/Sub 频道开销大，改用 SpinLock；只做计数类协调则考虑 RSemaphore/RLatch。</text>
+</svg>

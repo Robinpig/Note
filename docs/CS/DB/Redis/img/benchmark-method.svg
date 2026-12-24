@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1061" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1078" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">压测结果为什么不能直接用：三个虚高来源与一个可复现的做法</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">redis-benchmark 度量的是“这台机器在这个极简负载下的上限”，不是生产容量</text>
+  <rect x="40" y="88" width="290" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#D9822B" font-weight="700">虚高来源一：负载不真实</text>
+  <rect x="54" y="116" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">-r 0：50 条连接打同一个 key</text>
+  <rect x="54" y="150" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">命中同一 dict 项与同一段 cache</text>
+  <rect x="54" y="184" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="185.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">value 默认只有 3 字节</text>
+  <text x="54" y="226" font-size="7.6" fill="#495057">线上是随机 key、大小混合、</text>
+  <text x="54" y="246" font-size="7.6" fill="#495057">还有大 key 与过期扫描</text>
+  <text x="54" y="272" font-size="7.6" fill="#3C6E9F">对策：-r 接近真实 key 数，-d 按 P50/P99 分别测</text>
+  <rect x="350" y="88" width="290" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="360" y="103" font-size="10.5" fill="#D9822B" font-weight="700">虚高来源二：路径不真实</text>
+  <rect x="364" y="116" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="495.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">loopback 没有真实 RTT</text>
+  <rect x="364" y="150" width="262" height="26" rx="4" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="495.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">没开 AOF/RDB：写只改内存</text>
+  <rect x="364" y="184" width="262" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="495.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">没跑过一轮 fork 与重写</text>
+  <text x="364" y="226" font-size="7.6" fill="#495057">线上任何一个开关都会改变</text>
+  <text x="364" y="246" font-size="7.6" fill="#495057">成本结构，尤其是 fsync</text>
+  <text x="364" y="272" font-size="7.6" fill="#3C6E9F">对策：持久化配置与线上完全一致</text>
+  <rect x="660" y="88" width="280" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="670" y="103" font-size="10.5" fill="#D9822B" font-weight="700">虚高来源三：客户端先满</text>
+  <rect x="674" y="116" width="252" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="800.0" y="132.4" font-size="7.6" fill="#495057" text-anchor="middle">benchmark 自己吃满一个核</text>
+  <rect x="674" y="150" width="252" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="800.0" y="166.4" font-size="7.6" fill="#495057" text-anchor="middle">网卡/软中断成为瓶颈</text>
+  <rect x="674" y="184" width="252" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="800.0" y="200.4" font-size="7.6" fill="#495057" text-anchor="middle">压测机与服务同机抢 CPU</text>
+  <text x="674" y="226" font-size="7.6" fill="#495057">看到的是客户端上限，</text>
+  <text x="674" y="246" font-size="7.6" fill="#495057">不是 Redis 上限</text>
+  <text x="674" y="272" font-size="7.6" fill="#3C6E9F">对策：异机压测、加 --threads、看两端 CPU</text>
+  <rect x="40" y="318" width="900" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="333" font-size="10.5" fill="#D9822B" font-weight="700">可复现的做法：用拐点而不是单点</text>
+  <rect x="56" y="346" width="200" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="156.0" y="363.4" font-size="7.8" fill="#495057" text-anchor="middle">① 先测机器基线</text>
+  <rect x="272" y="346" width="200" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="372.0" y="363.4" font-size="7.8" fill="#495057" text-anchor="middle">② 空载延迟</text>
+  <rect x="488" y="346" width="210" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="593.0" y="363.4" font-size="7.8" fill="#495057" text-anchor="middle">③ 并发逐档加压</text>
+  <rect x="714" y="346" width="210" height="28" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="819.0" y="363.4" font-size="7.8" fill="#495057" text-anchor="middle">④ 重复三次取中位</text>
+  <text x="56" y="398" font-size="7.6" fill="#495057">redis-cli --intrinsic-latency 10 先确认内核调度本身稳不稳——不稳的话，后面所有数字都没有意义</text>
+  <text x="56" y="420" font-size="7.6" fill="#495057">redis-cli --latency 拿空载最小延迟；它与压满时的百分位不是一回事，不能互相印证</text>
+  <text x="56" y="446" font-size="7.6" fill="#D9822B">c = 10 / 50 / 100 / 200 逐档看吞吐：还在涨就继续加；吞吐持平而延迟陡增的位置就是工作点</text>
+  <text x="56" y="468" font-size="7.6" fill="#495057">每档同时抓 INFO（ops_per_sec、used_cpu_*）与 SLOWLOG，确认瓶颈到底在哪一侧</text>
+  <rect x="40" y="524" width="900" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="539" font-size="10.5" fill="#D9822B" font-weight="700">pipeline 单独说清楚</text>
+  <text x="56" y="552" font-size="7.8" fill="#495057">-P n 把一次往返的固定开销摊到 n 条命令上，所以 loopback 上吞吐接近线性上升（1→2→3 约 1→2→3 倍）。</text>
+  <text x="56" y="578" font-size="7.8" fill="#495057">但它不会让单条命令变快：p99 不变，变的是单位时间塞进去的命令数。真实业务很少攒批。</text>
+  <text x="56" y="606" font-size="7.8" fill="#D9822B">结论写法应该是「在 X 配置、Y 数据形态、Z 命令混合下，p99 ≤ A 时的最大吞吐为 B」，而不是一个孤立的 QPS。</text>
+</svg>
