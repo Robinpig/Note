@@ -235,6 +235,25 @@ int performEvictions(void)
 
 `evictionPoolPopulate` called by `performEvictions`
 
+### Bless: Exemption from Eviction
+
+8.12 给淘汰机制加了一个**键级豁免通道**，用来解决"同一实例里有些键绝对不能被淘汰，但策略是全局的"这个问题。
+
+```text
+BLESS SET key NO-EVICT
+BLESS GET key
+BLESS SCAN 0 NO-EVICT [COUNT n]
+BLESS CLEAR key
+```
+
+三点边界必须分清：
+
+- **只免淘汰，不免过期**：blessed 键到期照删，`maxmemory` 淘汰时才会跳过它。两者是独立路径，互不影响
+- **豁免会反噬写入**：淘汰采样若整轮都落在 blessed 键上，这一轮直接放弃（内部记 `blessed_blocked`），新写入按 OOM 失败。所以 blessed 键要少、要小，不能把大半内存标成免淘汰
+- **与 `CLIENT NO-EVICT` 不是一回事**：后者是连接级，保护"这个连接写进来的数据"，键级豁免则是按 key 名标记
+
+排查时先看谁被 bless 了再调策略：`maxmemory` 打满、淘汰数却不动、写入报 OOM 的组合，最常见的原因就是 blessed 键占满了候选集。
+
 ### LRU vs LRM
 
 `lru` 与 `lrm` 共用 `redisObject.lru` 的 24 位时间戳，区别只在**什么时候刷新它**：

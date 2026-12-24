@@ -897,7 +897,7 @@ CLIENT LIST
 
 ### Atomicity and Consistency
 
-单线程排队执行提供了天然隔离，成组命令的原子性由 [Transaction.md](/docs/CS/DB/Redis/Transaction.md) 提供（`MULTI`/`EXEC`/`DISCARD`/`WATCH` 与它并不等于回滚的坑）；跨进程互斥要自己实现，方案与失效场景在 [Lock.md](/docs/CS/DB/Redis/Lock.md)；改完数据与缓存怎么对齐、雪崩/穿透/击穿的应对在 [Cache.md](/docs/CS/DB/Redis/Cache.md)，客户端侧缓存（tracking 协议）见 [protocol.md](/docs/CS/DB/Redis/protocol.md) 与本页 Client side caching 段。
+单线程排队执行提供了天然隔离，成组命令的原子性由 [Transaction.md](/docs/CS/DB/Redis/Transaction.md) 提供（`MULTI`/`EXEC`/`DISCARD`/`WATCH` 与它并不等于回滚的坑）；跨进程互斥要自己实现，方案与失效场景在 [Lock.md](/docs/CS/DB/Redis/Lock.md)；改完数据与缓存怎么对齐、雪崩/穿透/击穿的应对在 [Cache.md](/docs/CS/DB/Redis/Cache.md)，按配额放行请求的计数落在 [RateLimit.md](/docs/CS/DB/Redis/RateLimit.md)（四种算法的内存与精度、Lua 的原子性前提、集群下配额是塞同槽还是分摊），客户端侧缓存（tracking 协议）见 [protocol.md](/docs/CS/DB/Redis/protocol.md) 与本页 Client side caching 段。
 
 ### Replication and Sharding
 

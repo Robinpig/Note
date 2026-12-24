@@ -73,7 +73,8 @@
 
 - [monitoring](/docs/CS/DB/Redis/monitoring.md)：`INFO` 各段怎么读、`SLOWLOG` 与 `LATENCY` 的分工、`MEMORY` / `CLIENT` 现场诊断，以及 8.12 的三个新开关。
 - [Backup](/docs/CS/DB/Redis/Backup.md)：`BACKUP` 的硬链接窗口与状态机、`DUMP`/`RESTORE` payload 的单向兼容，以及 `MIGRATE` 的阻塞代价。
-- [Cache](/docs/CS/DB/Redis/Cache.md)：雪崩、穿透、击穿的成因与对策，以及 Cache Aside / Read-Through / Write-Through / Write-Behind 四种更新模式。
+- [Cache](/docs/CS/DB/Redis/Cache.md)：雪崩、穿透、击穿的成因与对策，四种更新模式的读写路径，三种写序各自的脏窗口，以及 TTL 与淘汰策略的配合。
+- [RateLimit](/docs/CS/DB/Redis/RateLimit.md)：固定窗口、滑动窗口、令牌桶、GCRA 四种算法的实现与边界，Lua 原子性、集群下配额的三种放法，以及限流器失效时 fail-open 与 fail-closed 的取舍。
 - [Jedis](/docs/CS/DB/Redis/Jedis.md)：基于 commons-pool2 的阻塞直连客户端，连接池配置、预热与「池耗尽」排查。
 - [Lettuce](/docs/CS/DB/Redis/Lettuce.md)：基于 Netty 的线程安全客户端，sync / async / reactive 三套 API 与集群拓扑刷新。
 - [Redisson](/docs/CS/DB/Redis/Redisson.md)：高层分布式对象封装，尤其是多种锁类型与看门狗续期。

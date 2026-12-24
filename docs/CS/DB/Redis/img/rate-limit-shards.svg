@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="545" viewBox="0 0 1010 545" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1218" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="1010" height="545" fill="#FCFBF6"/>
+  <rect width="1010" height="545" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">集群下限流配额的三种放法</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">难点不在算法，在「计数必须共享」与「计数不能热点」的冲突</text>
+  <rect x="40" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="10.5" fill="#D9822B" font-weight="700">同槽单点</text>
+  <rect x="48" y="142" width="284" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="160.4" font-size="9.6" fill="#495057" text-anchor="middle">客户端全部打 {rl}</text>
+  <rect x="48" y="182" width="284" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="200.4" font-size="9.6" fill="#495057" text-anchor="middle">一个 slot 承载全部计数</text>
+  <rect x="48" y="222" width="284" height="30" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="190.0" y="240.4" font-size="9.6" fill="#495057" text-anchor="middle">单核，无法横向扩</text>
+  <path d="M190 132 L190 140" fill="none" stroke="#D9822B" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="48" y="288" font-size="9.6" fill="#B03A2E">精度：精确</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">吞吐：受单核限制</text>
+  <text x="48" y="324" font-size="9.6" fill="#6C7A88">代价：一个 key 成为瓶颈</text>
+  <rect x="355" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="365" y="107" font-size="10.5" fill="#D9822B" font-weight="700">分片配额</text>
+  <rect x="363" y="142" width="284" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="160.4" font-size="9.6" fill="#495057" text-anchor="middle">按用户哈希散到 N 个 slot</text>
+  <rect x="363" y="182" width="284" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="200.4" font-size="9.6" fill="#495057" text-anchor="middle">每片配额 = 总配额 / N</text>
+  <rect x="363" y="222" width="284" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="505.0" y="240.4" font-size="9.6" fill="#495057" text-anchor="middle">各片独立计数、互不可见</text>
+  <path d="M505 132 L505 140" fill="none" stroke="#3C6E9F" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="363" y="288" font-size="9.6" fill="#B03A2E">精度：有偏差</text>
+  <text x="363" y="306" font-size="9.6" fill="#495057">吞吐：线性扩展</text>
+  <text x="363" y="324" font-size="9.6" fill="#6C7A88">代价：突发时总量可能超配额</text>
+  <rect x="670" y="92" width="300" height="34" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="680" y="107" font-size="10.5" fill="#D9822B" font-weight="700">独立实例</text>
+  <rect x="678" y="142" width="284" height="30" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="160.4" font-size="9.6" fill="#495057" text-anchor="middle">限流专用实例/集群</text>
+  <rect x="678" y="182" width="284" height="30" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="200.4" font-size="9.6" fill="#495057" text-anchor="middle">业务 Redis 不承担计数</text>
+  <rect x="678" y="222" width="284" height="30" rx="4" fill="#F8FAFC" stroke="#495057" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="240.4" font-size="9.6" fill="#495057" text-anchor="middle">跨一次网络 RTT</text>
+  <path d="M820 132 L820 140" fill="none" stroke="#495057" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="678" y="288" font-size="9.6" fill="#B03A2E">精度：精确</text>
+  <text x="678" y="306" font-size="9.6" fill="#495057">吞吐：可独立扩容</text>
+  <text x="678" y="324" font-size="9.6" fill="#6C7A88">代价：多一套部署与故障域</text>
+  <text x="40" y="78" font-size="10" fill="#6C7A88">选哪种取决于「配额精度」能不能让一步；三种都有人用，但混着用最糟</text>
+  <rect x="40" y="348" width="930" height="88" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="363" font-size="10.5" fill="#D9822B" font-weight="700">两个不做就一定会踩的坑</text>
+  <text x="56" y="382" font-size="9.6" fill="#495057">限流 key 与业务 key 放同一实例时，限流写放大直接体现为业务延迟；限流实例的内存要按「key 数 × 单 key 开销」估，滑动窗口日志能到百万级成员</text>
+  <text x="56" y="402" font-size="9.6" fill="#495057">Redis 不可用时必须提前决定 fail-open 还是 fail-closed：业务保护型通常 fail-open 并退回本地令牌桶，安全防护型必须 fail-closed，不能临时决定</text>
+  <text x="56" y="422" font-size="9.6" fill="#6C7A88">Lua 脚本里所有 KEYS 必须同槽，否则集群直接报 CROSSSLOT；把「读计数、算、写回」写进一段脚本是唯一不依赖 WATCH 重试的做法</text>
+  <text x="40" y="470" font-size="9.8" fill="#495057">算法侧的取舍只有一条：滑动窗口日志精确但内存随请求量线性增长，GCRA 与令牌桶是 O(1)，固定窗口在交界处允许双倍突发</text>
+  <text x="40" y="490" font-size="9.8" fill="#6C7A88">所以「高 QPS + 严格配额」基本只能是 GCRA 或令牌桶 + 分片配额，固定窗口只适合粗粒度保护</text>
+</svg>
