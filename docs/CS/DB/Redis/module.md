@@ -295,7 +295,6 @@ RedisModuleBlockedClient *RM_BlockClient(RedisModuleCtx *ctx, RedisModuleCmdFunc
 - [KeyspaceNotify（模块订阅的键空间事件）](/docs/CS/DB/Redis/KeyspaceNotify.md)
 - [Lua（脚本这条路能做什么、不能做什么）](/docs/CS/DB/Redis/Lua.md)
 - [RediSearch（以模块形态存在的搜索引擎）](/docs/CS/DB/Redis/RediSearch.md)
-- [struct/VectorSet（模块实现的向量类型）](/docs/CS/DB/Redis/struct/VectorSet.md)
 
 ## References
 
