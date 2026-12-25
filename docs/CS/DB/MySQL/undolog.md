@@ -91,7 +91,7 @@ undo 表空间「数量由谁决定」在四条版本线上都不一样，是最
 | 8.4 LTS | 同 8.0；`innodb_undo_tablespaces` 仍存在（默认 2、最小 2、最大 127）且仍标记 Deprecated |
 | 9.7 LTS | **`innodb_undo_tablespaces` 不再是配置项**——9.7.2 源码 `handler/ha_innodb.cc` 里没有该 sysvar，只剩 `innodb_undo_tablespaces_total` / `_implicit` / `_explicit` 三个状态计数器；数量只能用 DDL 管理 |
 
-上限与默认个数在 9.7 是编译期常量：`constexpr size_t FSP_MAX_UNDO_TABLESPACES = 127;`（`include/fsp0types.h:408`）、`constexpr size_t FSP_IMPLICIT_UNDO_TABLESPACES = 2;`（`:413`，注释直接点名这 2 个是 `undo_001` 与 `undo_002`，并说明它们计入 127 的上限）。
+上限与默认个数在 9.7 是编译期常量：`constexpr size_t FSP_MAX_UNDO_TABLESPACES = 127;`（`include/fsp0types.h`）、`constexpr size_t FSP_IMPLICIT_UNDO_TABLESPACES = 2;`（同一头文件，注释直接点名这 2 个是 `undo_001` 与 `undo_002`，并说明它们计入 127 的上限）。
 
 9.7 的默认 undo 表空间数据文件名为 `undo_001` 与 `undo_002`，数据字典中的表空间名是 `innodb_undo_001` 与 `innodb_undo_002`；创建位置由 `innodb_undo_directory` 决定，未设置时落在 data directory。额外表空间在运行时用 `CREATE UNDO TABLESPACE tablespace_name ADD DATAFILE 'file_name.ibu'` 创建——**扩展名必须是 `.ibu`**，且不允许相对路径；不再需要时用 `DROP UNDO TABLESPACE` 删除。undo 表空间初始大小通常为 16MiB（自 8.0.23 起），由 truncate 生成的新表空间可能不同。
 
@@ -100,7 +100,7 @@ undo 表空间「数量由谁决定」在四条版本线上都不一样，是最
 srv_start() -> srv_undo_tablespaces_init() -> srv_undo_tablespaces_create() -> srv_undo_tablespace_create()
 
 ```c
-// include/trx0purge.h:308-312
+// include/trx0purge.h
 /** An undo::Tablespace object is used to easily convert between
 undo_space_id and undo_space_num and to create the automatic file_name
 and space name.  In addition, it is used in undo::Tablespaces to track
@@ -140,7 +140,7 @@ struct Tablespace {
 
 与 8.0 时代摘录的两处差异：
 
-- **`m_num` 成员已不存在**。表空间号（回滚段指针里那个 1–127 的 7-bit 数）改为按需计算：`space_id_t num() { const auto n = undo::id2num(m_id); ... }`（`include/trx0purge.h:458-466`），`undo::id2num()` 在 `:226`。space_id 与 space_num 的映射是「从 `0xFFFFFFEF` 起按每组 127 个倒序分配」，`:205-220` 的注释给了换算表。
+- **`m_num` 成员已不存在**。表空间号（回滚段指针里那个 1–127 的 7-bit 数）改为按需计算：`space_id_t num() { const auto n = undo::id2num(m_id); ... }`（`include/trx0purge.h`），`undo::id2num()` 是同一头文件里的内联函数。space_id 与 space_num 的映射是「从 `0xFFFFFFEF` 起按每组 127 个倒序分配」，该头文件的注释给了换算表。
 - 新增 `m_new`（区分启动时隐式创建与先前已存在）与 `m_log_file_name_old`（从旧的 `srv_log_group_home_dir` 找升级前的 truncate 日志文件），后者是就地升级路径的兼容痕迹。
 
 ### Rollback Segment
@@ -228,14 +228,14 @@ purge 负责把不再被任何 ReadView 需要的 undo 记录真正清掉，并�
 srv_start_purge_threads() -> srv_purge_coordinator_thread() -> srv_do_purge() -> trx_purge()
 ```
 
-`srv_purge_coordinator_thread()` 在 `srv/srv0srv.cc:3032`，`srv_do_purge()` 在 `:2845`，实际提交点是 `trx_purge(n_use_threads, srv_purge_batch_size, do_truncate)`（`:2904`）。
+`srv_purge_coordinator_thread()` 在 `srv/srv0srv.cc`，`srv_do_purge()` 是同文件里的静态函数，实际提交点是 `trx_purge(n_use_threads, srv_purge_batch_size, do_truncate)`。
 
 ```c
-// srv/srv0srv.cc:502-503
+// srv/srv0srv.cc
 /* the number of pages to purge in one batch */
 ulong srv_purge_batch_size = 20;
 
-// handler/ha_innodb.cc:22317-22322
+// handler/ha_innodb.cc
 static MYSQL_SYSVAR_ULONG(
     purge_batch_size, srv_purge_batch_size, PLUGIN_VAR_OPCMDARG,
     "Number of UNDO log pages to purge in one batch from the history list.",
@@ -247,7 +247,7 @@ static MYSQL_SYSVAR_ULONG(
 ⚠️ 又一例「C++ 全局初值 ≠ 默认值」：`srv_purge_batch_size` 的进程初值是 20，而 `innodb_purge_batch_size` 的**生效默认值是 300**（范围 1–5000），取自 sysvar 宏的第 7 个参数。旧资料里「一次 purge 20 页」的说法已经过时。
 
 ```c
-// trx/trx0purge.cc:2394-2400
+// trx/trx0purge.cc
 /** This function runs a purge batch.
  @return number of undo log pages handled in the batch */
 ulint trx_purge(ulint n_purge_threads, /*!< in: number of purge tasks
@@ -257,7 +257,7 @@ ulint trx_purge(ulint n_purge_threads, /*!< in: number of purge tasks
                 bool truncate)         /*!< in: truncate history if true */
 ```
 
-旧版摘录把 `trx_sys->mvcc->clone_oldest_view(&purge_sys->view)` 直接写在 `trx_purge()` 体内，9.7 已把它收进 `trx_purge_update_oldest_needed()`（`trx/trx0purge.cc:252`，`clone_oldest_view` 调用在 `:254`）：purge view 的推进与「最低仍需保留的事务号」在同一个函数里一起更新，`trx_purge()` 只在取 undo 记录前调它一次，随后 `trx_purge_attach_undo_recs(n_purge_threads, batch_size)`（`:2421`）。
+旧版摘录把 `trx_sys->mvcc->clone_oldest_view(&purge_sys->view)` 直接写在 `trx_purge()` 体内，9.7 已把它收进 `trx_purge_update_oldest_needed()`（`trx/trx0purge.cc`）：purge view 的推进与「最低仍需保留的事务号」在同一个函数里一起更新，`trx_purge()` 只在取 undo 记录前调它一次，随后调 `trx_purge_attach_undo_recs(n_purge_threads, batch_size)`。
 
 ## Links
 

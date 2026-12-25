@@ -17,8 +17,8 @@ Modifications that did not finish updating the data files before an unexpected s
 「环形复用固定文件组」这件事没变，变的是文件族本身：
 
 - 9.7 的 redo log 文件位于 data directory 下的 `#innodb_redo/` 目录，命名规则是 `#ib_redo N`（N 为 redo log 文件序号），尚未投入使用的备用文件带 `_tmp` 后缀。
-- 总容量由 `innodb_redo_log_capacity`（单位字节）决定，默认 **100MB**——源码里就写成 `100 * 1024 * 1024`（`handler/ha_innodb.cc:22842-22847`），手册范围 8MB–512GB。InnoDB 尽量维持 **32 个** redo log 文件、每个约为 `capacity / 32`，所以「单个 redo 文件多大」在 9.7 已不是可配置项。
-- 用 `--innodb-dedicated-server` 启动时，`innodb_redo_log_capacity`（连同 `innodb_buffer_pool_size`）由 InnoDB 自动计算并改写默认值（`innodb_redo_log_capacity_init()`，`ha_innodb.cc:4605-4634`），`SET GLOBAL` 修改后的值也会体现在该变量的 `Default Value` 上。
+- 总容量由 `innodb_redo_log_capacity`（单位字节）决定，默认 **100MB**——源码里就写成 `100 * 1024 * 1024`（`handler/ha_innodb.cc`），手册范围 8MB–512GB。InnoDB 尽量维持 **32 个** redo log 文件、每个约为 `capacity / 32`，所以「单个 redo 文件多大」在 9.7 已不是可配置项。
+- 用 `--innodb-dedicated-server` 启动时，`innodb_redo_log_capacity`（连同 `innodb_buffer_pool_size`）由 InnoDB 自动计算并改写默认值（`innodb_redo_log_capacity_init()`，`ha_innodb.cc`），`SET GLOBAL` 修改后的值也会体现在该变量的 `Default Value` 上。
 - **`innodb_log_file_size` 与 `innodb_log_files_in_group` 在 9.7 已不存在**：两者在 8.0 与 8.4 手册里仍以 Deprecated 身份出现（8.4 的 `innodb_log_file_size` 默认 50331648 = 48MB），到 9.7.2 源码与 9.7 的 InnoDB 参数清单中都已消失。旧笔记里「两个 5MB 的 `ib_logfile0` / `ib_logfile1`」是 5.7 及更早的形态。
 - 活动的 redo log 文件可查 `performance_schema.innodb_redo_log_files`（列：`FILE_ID` / `FILE_NAME` / `START_LSN` / `END_LSN` / `SIZE_IN_BYTES` / `IS_FULL` / `CONSUMER_LEVEL`）。
 

@@ -89,9 +89,9 @@ without being moved to the front (most-recently used end) of the LRU list.
 The default value of `innodb_old_blocks_time` is `1000`. 
 Increasing this value makes more and more blocks likely to age out faster from the buffer pool.
 
-**源码口径**（MySQL 9.7.2）：`innodb_old_blocks_pct` 的默认值在源码里就写成 `100 * 3 / 8`（等于 37），范围 5–95，见 `storage/innobase/handler/ha_innodb.cc:23111-23114`；`innodb_old_blocks_time` 默认 1000，范围 0–`UINT32_MAX`，取 0 表示禁用该时间窗（`ha_innodb.cc:23116-23121`）。
+**源码口径**（MySQL 9.7.2）：`innodb_old_blocks_pct` 的默认值在源码里就写成 `100 * 3 / 8`（等于 37），范围 5–95，见 `storage/innobase/handler/ha_innodb.cc`；`innodb_old_blocks_time` 默认 1000，范围 0–`UINT32_MAX`，取 0 表示禁用该时间窗（`ha_innodb.cc`）。
 
-内部实现并不使用百分比：`include/buf0lru.h:217` 定义 `BUF_LRU_OLD_RATIO_DIV = 1024`，`LRU_old_ratio` 保存的是这个分母的**分子**，`innodb_old_blocks_pct` 只是对外的换算入口；另有 `BUF_LRU_OLD_TOLERANCE = 20`（`buf/buf0lru.cc:67`）允许 old 子表长度偏离目标值，避免每次插入都重算边界。
+内部实现并不使用百分比：`include/buf0lru.h` 定义 `BUF_LRU_OLD_RATIO_DIV = 1024`，`LRU_old_ratio` 保存的是这个分母的**分子**，`innodb_old_blocks_pct` 只是对外的换算入口；另有 `BUF_LRU_OLD_TOLERANCE = 20`（`buf/buf0lru.cc`）允许 old 子表长度偏离目标值，避免每次插入都重算边界。
 
 LRU list
 
@@ -202,7 +202,7 @@ Flush_lru_list
 innodb_lru_scan_depth	1024
 ```
 
-`innodb_lru_scan_depth` 默认 1024，最小 100（`ha_innodb.cc:22697-22700`），它是 page cleaner 每轮为每条 LRU 链表清理出的空闲页目标深度；实际每秒工作量约为 `innodb_lru_scan_depth * innodb_buffer_pool_instances`。
+`innodb_lru_scan_depth` 默认 1024，最小 100（`ha_innodb.cc`），它是 page cleaner 每轮为每条 LRU 链表清理出的空闲页目标深度；实际每秒工作量约为 `innodb_lru_scan_depth * innodb_buffer_pool_instances`。
 
 Dirty Page too much
 
@@ -211,7 +211,7 @@ innodb_max_dirty_pages_pct	90.000000
 innodb_max_dirty_pages_pct_lwm	0.000000
 ```
 
-⚠️ **默认值已漂移**：`innodb_max_dirty_pages_pct` 在 MySQL 8.0.13 起由 75 改为 **90**，9.7 源码沿用该默认值（`ha_innodb.cc:22394-22397`，`MYSQL_SYSVAR_DOUBLE(max_dirty_pages_pct, srv_max_buf_pool_modified_pct, ..., 90.0, 0, 99.999, 0)`）。旧资料里写 75 的随处可见，照抄会得到错误的水位判断。该参数设定的是脏页**比例目标**，不影响刷脏速率；速率由 `innodb_io_capacity` 与 adaptive flushing 决定。
+⚠️ **默认值已漂移**：`innodb_max_dirty_pages_pct` 在 MySQL 8.0.13 起由 75 改为 **90**，9.7 源码沿用该默认值（`ha_innodb.cc`，`MYSQL_SYSVAR_DOUBLE(max_dirty_pages_pct, srv_max_buf_pool_modified_pct, ..., 90.0, 0, 99.999, 0)`）。旧资料里写 75 的随处可见，照抄会得到错误的水位判断。该参数设定的是脏页**比例目标**，不影响刷脏速率；速率由 `innodb_io_capacity` 与 adaptive flushing 决定。
 
 adaptive flushing
 
@@ -278,7 +278,7 @@ The set of features involving the change buffer is known collectively as *change
 
 > [!NOTE]
 >
-> **9.7 现状**：change buffer 既没有废弃也没有移除——`storage/innobase/include/ibuf0ibuf.h`、`ibuf0types.h` 与 `innodb_change_buffering` 的取值表（`handler/ha_innodb.cc:582-595`）在 9.7.2 源码中齐备，全树 grep `deprecat` 在该模块无命中，`innodb_change_buffering` 的 sysvar 默认参数是 `IBUF_USE_ALL`（`ha_innodb.cc:23293-23297`），即**默认仍启用**；9.7 手册仍写「On disk, the change buffer is part of the system tablespace」。
+> **9.7 现状**：change buffer 既没有废弃也没有移除——`storage/innobase/include/ibuf0ibuf.h`、`ibuf0types.h` 与 `innodb_change_buffering` 的取值表（`handler/ha_innodb.cc`）在 9.7.2 源码中齐备，全树 grep `deprecat` 在该模块无命中，`innodb_change_buffering` 的 sysvar 默认参数是 `IBUF_USE_ALL`（`ha_innodb.cc`），即**默认仍启用**；9.7 手册仍写「On disk, the change buffer is part of the system tablespace」。
 >
 > 两个坑：① 该 sysvar 的**注释文本**仍是 `"Buffer changes to reduce random access: OFF (default), ON, inserting, deleting, changing, or purging."`，取值名与实际枚举名（`none/inserts/deletes/changes/purges/all`）完全对不上，是陈旧文案；② 9.7 手册在同一个条目里既写 `Default Value all` 又写「Before MySQL 8.4, the default value was all」，8.4 手册的 `Default Value` 又标为 `none`——三处互相矛盾，**结论以 9.7.2 源码的 sysvar 默认参数为准**。
 
@@ -325,16 +325,16 @@ insert 0, delete mark 0, delete 0
 ```
 
 ```cpp
-// include/ibuf0ibuf.h:45-47
+// include/ibuf0ibuf.h
 /** Default value for maximum on-disk size of change buffer in terms
 of percentage of the buffer pool. */
 constexpr uint32_t CHANGE_BUFFER_DEFAULT_SIZE = 5;
 
-// srv/srv0srv.cc:469
+// srv/srv0srv.cc
 uint srv_change_buffer_max_size = CHANGE_BUFFER_DEFAULT_SIZE;
 ```
 
-常量与变量分在两处：默认值 `5` 是 `ibuf0ibuf.h` 里的 `constexpr uint32_t`，`srv_change_buffer_max_size` 只是拿它做初值；对外生效的入口是 `ha_innodb.cc:23299-23304` 的 `MYSQL_SYSVAR_UINT(change_buffer_max_size, ...)`，范围 0–50，变更走 `innodb_change_buffer_max_size_update()`。
+常量与变量分在两处：默认值 `5` 是 `ibuf0ibuf.h` 里的 `constexpr uint32_t`，`srv_change_buffer_max_size` 只是拿它做初值；对外生效的入口是 `ha_innodb.cc` 的 `MYSQL_SYSVAR_UINT(change_buffer_max_size, ...)`，范围 0–50，变更走 `innodb_change_buffer_max_size_update()`。
 
 How much space does InnoDB use for the change buffer?
 
@@ -403,9 +403,9 @@ A hash index can be partial; the whole B-tree index does not need to be cached i
 
 | 线索 | 内容 | 能否当默认值 |
 | :--- | :--- | :--- |
-| sysvar 宏的默认参数 | `handler/ha_innodb.cc:22484-22488`，`MYSQL_SYSVAR_BOOL(adaptive_hash_index, srv_btr_search_enabled, ..., nullptr, innodb_adaptive_hash_index_update, false)` 末参 `false` | ✅ 这才是真相 |
+| sysvar 宏的默认参数 | `handler/ha_innodb.cc`，`MYSQL_SYSVAR_BOOL(adaptive_hash_index, srv_btr_search_enabled, ..., nullptr, innodb_adaptive_hash_index_update, false)` 末参 `false` | ✅ 这才是真相 |
 | 同一处的注释文案 | `"Enable InnoDB adaptive hash index (enabled by default). Disable with --skip-innodb-adaptive-hash-index."` | ❌ 陈旧文案 |
-| C++ 全局初值 | `bool srv_btr_search_enabled = true;`（`btr/btr0sea.cc:67`） | ❌ 只是被 sysvar 覆盖前的进程初值 |
+| C++ 全局初值 | `bool srv_btr_search_enabled = true;`（`btr/btr0sea.cc`） | ❌ 只是被 sysvar 覆盖前的进程初值 |
 
 9.7 手册与 sysvar 参数一致：`Default Value OFF`，并注明 "Before MySQL 8.4, this option was enabled by default."
 
@@ -416,7 +416,7 @@ A hash index can be partial; the whole B-tree index does not need to be cached i
 > **教训比结论更值钱**：sysvar 存在 ≠ 注释还成立。判断默认值只认 `MYSQL_SYSVAR_*` 宏的默认参数（参数序 `name, var, flags, comment, check, update, default, min, max, blksize` 里的第 7 个）与手册的 `Default Value` 字段；**注释文案和 C++ 全局初值都会骗人**，本页的 Change Buffer 一节是同一个坑的第二例。
 
 ```cpp
-// btr/btr0sea.cc:87-94
+// btr/btr0sea.cc
 /** If the number of records on the page divided by this parameter
 would have been successfully accessed using a hash index, the index
 is then built on the page, assuming the global limit has been reached */
@@ -426,7 +426,7 @@ constexpr uint32_t BTR_SEARCH_PAGE_BUILD_LIMIT = 16;
 before hash index building is started */
 constexpr uint32_t BTR_SEARCH_BUILD_LIMIT = 100;
 
-// include/btr0sea.h:45-66  The search info struct in an index
+// include/btr0sea.h  The search info struct in an index
 struct btr_search_t {
   /** Number of blocks in this index tree that have search index built i.e.
   block->ahi.index points to this index. */
@@ -446,9 +446,9 @@ struct btr_search_t {
 };
 ```
 
-与 5.x/8.0 时代摘录的三处差异：`BTR_SEARCH_BUILD_LIMIT` 不再是头文件里的 `#define`，而是 `btr/btr0sea.cc:94` 的 `constexpr uint32_t`；`struct btr_search_t`（`include/btr0sea.h:46`）的计数字段已全部原子化，`n_hash_potential` 是 `std::atomic<uint64_t>`（`:66`）而非 `ulint`；`BTR_SEARCH_HASH_ANALYSIS = 17` 同样是 `constexpr uint32_t`（`include/btr0sea.h:340`）。
+与 5.x/8.0 时代摘录的三处差异：`BTR_SEARCH_BUILD_LIMIT` 不再是头文件里的 `#define`，而是 `btr/btr0sea.cc` 的 `constexpr uint32_t`；`struct btr_search_t`（`include/btr0sea.h`）的计数字段已全部原子化，`n_hash_potential` 是 `std::atomic<uint64_t>` 而非 `ulint`；`BTR_SEARCH_HASH_ANALYSIS = 17` 同样是 `constexpr uint32_t`（`include/btr0sea.h`）。
 
-分区数由 `innodb_adaptive_hash_index_parts` 控制，默认 **8**、范围 1–512、只读（`ha_innodb.cc:22493-22497`），每个分区用各自的 latch 保护，目的是降低 AHI 自身 latch 的争用。
+分区数由 `innodb_adaptive_hash_index_parts` 控制，默认 **8**、范围 1–512、只读（`ha_innodb.cc`），每个分区用各自的 latch 保护，目的是降低 AHI 自身 latch 的争用。
 
 ## Log Buffer
 
@@ -460,7 +460,7 @@ Thus, if you have transactions that update, insert, or delete many rows, increas
 Log buffer size is defined by the `innodb_log_buffer_size` variable.
 The contents of the log buffer are periodically flushed to disk.
 
-⚠️ 默认值已变大：8.0 手册的默认值是 **16MB**，8.4 与 9.7 手册均为 **64MB**（`Default Value 67108864`，min 1MB）。9.7 源码里默认值不是字面量而是常量 `INNODB_LOG_BUFFER_SIZE_DEFAULT`（`ha_innodb.cc:22835-22840`），另外该值必须是 `OS_FILE_LOG_BLOCK_SIZE`（512）的倍数，32KB/64KB 页大小时手册要求至少 16MB。
+⚠️ 默认值已变大：8.0 手册的默认值是 **16MB**，8.4 与 9.7 手册均为 **64MB**（`Default Value 67108864`，min 1MB）。9.7 源码里默认值不是字面量而是常量 `INNODB_LOG_BUFFER_SIZE_DEFAULT`（`ha_innodb.cc`），另外该值必须是 `OS_FILE_LOG_BLOCK_SIZE`（512）的倍数，32KB/64KB 页大小时手册要求至少 16MB。
 
 ```sql
 mysql> show variables like 'innodb_log_buffer_size'; -- 67108864 (9.7)
@@ -491,17 +491,17 @@ Buffer Chunks
 | `innodb_buffer_pool_size` | 134217728（128MB） | — | 9.7 手册 | 与 8.0 相同 |
 | `innodb_buffer_pool_instances` | 1 | 1–64 | 9.7 手册（Default Value 标注为 see description） | 仅当 buffer pool > 1GiB 时默认值才可能大于 1（按 chunk 数推算） |
 | `innodb_buffer_pool_chunk_size` | 134217728（128MB） | 1MB 起 | 9.7 手册 | buffer pool 大小必须是 `chunk_size * instances` 的整数倍 |
-| `innodb_buffer_pool_dump_pct` | 25 | 1–100 | `ha_innodb.cc:22663-22666` | — |
-| `innodb_old_blocks_pct` | 37（源码写作 `100 * 3 / 8`） | 5–95 | `ha_innodb.cc:23111-23114` | 内部按 `BUF_LRU_OLD_RATIO_DIV = 1024` 的分子存储 |
-| `innodb_old_blocks_time` | 1000 | 0–`UINT32_MAX` | `ha_innodb.cc:23116-23121` | 0 表示禁用 |
-| `innodb_lru_scan_depth` | 1024 | 100–`UINT32_MAX` | `ha_innodb.cc:22697-22700` | — |
-| `innodb_read_ahead_threshold` | 56 | 0–64 | `ha_innodb.cc:23338-23342` | 0 表示关闭线性预读 |
-| `innodb_max_dirty_pages_pct` | **90.0** | 0–99.999 | `ha_innodb.cc:22394-22397` | **8.0.13 起由 75 改为 90** |
-| `innodb_adaptive_hash_index` | **OFF** | bool | `ha_innodb.cc:22484-22488` | **8.4 起默认 OFF**（此前 ON） |
-| `innodb_adaptive_hash_index_parts` | 8 | 1–512，只读 | `ha_innodb.cc:22493-22497` | — |
-| `innodb_change_buffering` | `all` | none/inserts/deletes/changes/purges/all | `ha_innodb.cc:23293-23297` | 9.7 手册注释与 8.4 手册 `Default Value` 与之矛盾，见 Change Buffer 一节 |
-| `innodb_change_buffer_max_size` | **5** | 0–50 | `ha_innodb.cc:23299-23304`，常量在 `include/ibuf0ibuf.h:47` | 8.0/8.4 为 25 |
-| `innodb_log_buffer_size` | **64MB** | 1MB–`UINT32_MAX` | `ha_innodb.cc:22835-22840` | 8.0 为 16MB |
+| `innodb_buffer_pool_dump_pct` | 25 | 1–100 | `ha_innodb.cc` | — |
+| `innodb_old_blocks_pct` | 37（源码写作 `100 * 3 / 8`） | 5–95 | `ha_innodb.cc` | 内部按 `BUF_LRU_OLD_RATIO_DIV = 1024` 的分子存储 |
+| `innodb_old_blocks_time` | 1000 | 0–`UINT32_MAX` | `ha_innodb.cc` | 0 表示禁用 |
+| `innodb_lru_scan_depth` | 1024 | 100–`UINT32_MAX` | `ha_innodb.cc` | — |
+| `innodb_read_ahead_threshold` | 56 | 0–64 | `ha_innodb.cc` | 0 表示关闭线性预读 |
+| `innodb_max_dirty_pages_pct` | **90.0** | 0–99.999 | `ha_innodb.cc` | **8.0.13 起由 75 改为 90** |
+| `innodb_adaptive_hash_index` | **OFF** | bool | `ha_innodb.cc` | **8.4 起默认 OFF**（此前 ON） |
+| `innodb_adaptive_hash_index_parts` | 8 | 1–512，只读 | `ha_innodb.cc` | — |
+| `innodb_change_buffering` | `all` | none/inserts/deletes/changes/purges/all | `ha_innodb.cc` | 9.7 手册注释与 8.4 手册 `Default Value` 与之矛盾，见 Change Buffer 一节 |
+| `innodb_change_buffer_max_size` | **5** | 0–50 | `ha_innodb.cc`，常量在 `include/ibuf0ibuf.h` | 8.0/8.4 为 25 |
+| `innodb_log_buffer_size` | **64MB** | 1MB–`UINT32_MAX` | `ha_innodb.cc` | 8.0 为 16MB |
 | `innodb_flush_log_at_trx_commit` | 1 | 0–2 | 9.7 手册（Enumeration） | — |
 | `innodb_page_size` | 16384 | 4096/8192/16384/32768/65536，只读 | 9.7 手册 | 实例初始化后不可改 |
 
