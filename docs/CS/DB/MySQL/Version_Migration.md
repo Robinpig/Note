@@ -159,6 +159,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | Optimization.md（整页） | 全文英文手册粘贴（散文 136 行里 116 行英文）；`select_type` 表被 PDF 压成三列错位、`type` 只列 `range`/`index`/`all` 三个且无说明；`row_evaluate_cost` 写 0.1 与 Optimizer.md 的 0.2 冲突；末尾 `bool JOIN::estimate_rowcount() {}` 是空函数块；图注缺、无手绘配图 | 全页重写为中文，`select_type`/`type`/`Extra` 全部表化，成本常数按 0.1 统一（Optimizer.md 同步改 0.1），删空函数块，补图 1 | 已处置 |
 | serverlog.md | 慢日志变量块是 **Percona/MariaDB** 的（`log_slow_filter`、`log_slow_rate_limit`、`log_slow_verbosity`、`slow_launch_time`），另捏造了 `log_slow_explain` | 换成社区版真实变量，注明分支归属 | 已处置 |
 | binlog.md | canal 授权用 `REPLICATION SLAVE` | 补 8.0.26 起的 `REPLICATION REPLICA` | 已处置 |
+| redolog.md | Introduction / LSN / Format / Configuration / Archiving / Optimization 六节全是英文手册原文；`Format` 一节是只有单个 record 节点的 `dot` 图（且该页面无内容支撑）；`Optimization` 仍是「把 redo 文件调大」的旧说法 | 全节改写为中文，删 dot 改手绘 SVG（图 1 记录与 log block 结构），`Optimization` 改写为 9.7 的 `innodb_redo_log_capacity` 语义 | 已处置 |
 | InnoDB.md | 线程小节前有一段无题 `SHOW VARIABLES` 抓包：`innodb_undo_logs`（8.0 已移除）、`thread_pool_*`（企业版）、`innodb_adaptive_hash_index ON`（8.4 起 OFF） | 换成 9.7 默认值表并加警告 | 已处置 |
 | InnoDB.md（整页） | 全文英文手册粘贴 + `InnoDB.png` 位图 + `--8.0.33` 旧注释；Master Thread 近 300 行源码摘录里混着 PDF 弯引号，Purge Thread 下挂的是 `fil_purge`（表空间清理，不是 purge） | 改为枢纽页：中文 Features / Limits 表、手绘 SVG、保留两个完整函数并修引号、purge 改成三段结构 | 已处置 |
 | file.md | 英文手册段落粘连（binlog 与 redo 的对比被压成一段无标点的长句）、`--slave-info` 等旧写法、Config File 只有一行命令 | 改写为中文对照表，补 defaults-file / include 与九个文件的删除边界 | 已处置 |
