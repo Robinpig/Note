@@ -47,6 +47,27 @@
 
 `_ci` / `_cs` / `_ai` / `_as` / `_bin` 是后缀语义：`ci`=case insensitive、`cs`=case sensitive、`ai`=accent insensitive、`as`=accent sensitive、`bin`=逐码点比较。选错后缀的直接后果是 **唯一索引放过本来重复的值**（`_ci` 下 `'A'` 与 `'a'` 撞车），或者反过来把应该并存的记录判成重复。
 
+## How Comparison Works
+
+排序规则不是「比较时的开关」，它是一层**换算**：先把值转成权重串（weight string），再逐字节比较权重。
+
+![图 2. 上半是比较链（原值 → 按 collation 展开的权重串 → 逐字节 memcmp → 相等或大小），中间列出唯一键、区间查找、前缀 LIKE、排序四个都建立在权重之上的行为，下半说明改 collation 为什么等于重建索引。](img/mysql-collation-weight.svg)
+
+读法：**collation 是索引的一部分，不是查询时的选项**。它决定了索引能回答哪些问题，也决定了改它的代价。
+
+| 行为 | 权重如何参与 |
+| :--- | :-- |
+| 相等 | 权重相等即相等；`_ci` 下 `'A'` 与 `'a'` 权重相同 |
+| 唯一键 | 唯一性判断用权重，所以 `_ci` 会把 `'A'`/`'a'` 判成重复 |
+| 区间查找 | 边界值先转权重，再在索引里按权重序走范围 |
+| 前缀 `LIKE 'A%'` | 可走范围；`_ci` 下 `'abc'` 也会被命中 |
+| `ORDER BY` | 权重序，既不是拼音序，也不是码点序 |
+
+两个常被混淆的点：
+
+- **`_bin` 也走权重**，只是权重恰好等于码点；真正逐字节 `memcmp` 的是 `binary` 字符集，不是 `utf8mb4_bin`。
+- **权重可能比原串更长**：一个字符可以展开成多个权重单元（expansion）。所以索引长度限制按「字符数 × 该字符集最大字节数」算，而不是按权重长度算。
+
 ## Collation Coercion
 
 一个比较表达式里出现多个 collation 时，服务端按固定优先级聚合出一个：
@@ -84,6 +105,8 @@
 另外两处容易忽略的连带影响：
 
 - **`utf8` 是 `utf8mb3` 的别名**，每字符最多 3 字节，装不下 emoji 与部分生僻字。建表写 `CHARSET=utf8` 在 9.x 仍然能用，但语义是「阉割版 utf8」。
+- **改 collation 等于重建索引**：权重序变了，索引里的键序必须重排，所以 `ALTER TABLE ... MODIFY col ... COLLATE ...` 不能只改元数据。
+- **迁移前后 `ORDER BY` 结果会变**：`utf8mb4_general_ci` 与 `utf8mb4_0900_ai_ci` 基于不同版本的 UCA，部分字符的相对顺序不同；迁移后要复核分页、去重与排行榜一类依赖排序的查询。
 - **`ALTER TABLE ... CONVERT TO CHARACTER SET utf8mb4` 会重写整张表**，并把未显式指定 collation 的列一并换成新字符集的默认 collation。它同时可能放大列宽（latin1 的 `VARCHAR(255)` 换算成 utf8mb4 后每字符 4 字节），大表要按 Online DDL 的窗口规划，见 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
 
 ## Diagnosing
