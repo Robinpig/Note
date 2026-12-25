@@ -35,7 +35,9 @@ Typically, several users are permitted to lock every row in `InnoDB` tables, or 
 
 在 sql 记录执行流程
 
-![](./img/execute.png)
+![一条 UPDATE 同时触碰四个机制](img/mysql-acid-landing.svg)
+
+图 1. 一条 UPDATE 同时触碰四个机制：A 与 D 落在 redo / undo 上，I 落在锁与读视图上，C 落在约束与应用逻辑上。
 
 ### Transaction Isolation Levels
 

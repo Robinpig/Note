@@ -54,7 +54,9 @@ This midpoint insertion strategy treats the list as two sublists:
 
 **Buffer Pool LRU List**
 
-![Buffer Pool LRU List](https://dev.mysql.com/doc/refman/9.7/en/images/innodb-buffer-pool-list.png)
+![buffer pool 的 LRU：新页插在 midpoint](img/mysql-buffer-pool-lru.svg)
+
+图 1. buffer pool 的 LRU：读法是先看那条两段式的链表，再看四个步骤——插入点在中间、访问才变 young、不访问就老化到 tail。
 
 The algorithm keeps frequently used pages in the new sublist. The old sublist contains less frequently used pages; these pages are candidates for eviction.
 
@@ -297,7 +299,9 @@ The changes are only applied (merged) when the pages are brought into the buffer
 Insert buffering is not used if the secondary index is unique, because the uniqueness of new values cannot be verified before the new entries are written out. 
 Other kinds of change buffering do work for unique indexes.
 
-![Content is described in the surrounding text.](https://dev.mysql.com/doc/refman/9.7/en/images/innodb-change-buffer.png)
+![change buffer：页不在内存时先攒变更](img/mysql-change-buffer.svg)
+
+图 2. change buffer：读法是看三步——页不在内存时记下「页 X 要插什么」，等页因为别的原因被读进来时才合并。
 
 Unlike [clustered indexes](/docs/CS/DB/MySQL/Index.md?id=clustered-and-secondary-indexes), secondary indexes are usually nonunique, and inserts into secondary indexes happen in a relatively random order.
 Similarly, deletes and updates may affect secondary index pages that are not adjacently located in an index tree.

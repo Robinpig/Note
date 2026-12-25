@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1597" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1614" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">change buffer：二级索引页不在内存时，先把变更攒起来</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 攒的是「页 X 要插一条」这种意图，落盘位置在系统表空间，重启不丢</text>
+  <rect x="44" y="106" width="240" height="76" rx="9" fill="#F8FAFC" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="148.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">① 要改二级索引页 X</text>
+  <text x="164.0" y="165.0" font-size="9" fill="#6C7A88" text-anchor="middle">页 X 不在 buffer pool</text>
+  <rect x="330" y="106" width="280" height="76" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="148.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">② 写 change buffer</text>
+  <text x="470.0" y="165.0" font-size="9" fill="#6C7A88" text-anchor="middle">记下「页 X 插入键 K」</text>
+  <rect x="656" y="106" width="280" height="76" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="796.0" y="148.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">③ 页 X 因别的原因被读入</text>
+  <text x="796.0" y="165.0" font-size="9" fill="#6C7A88" text-anchor="middle">此时才真正合并（merge）</text>
+  <path d="M288 144 L326 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M614 144 L652 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="44" y="214" font-size="10.4" fill="#495057">为什么值得攒：二级索引通常非唯一，插入顺序与索引顺序无关，每插一行就要随机读一个索引页——</text>
+  <text x="44" y="236" font-size="10.4" fill="#495057">攒起来之后，一次页读可以合并多条变更，把 N 次随机 IO 压成 1 次。这是 change buffer 唯一的价值，也是它的边界。</text>
+  <text x="44" y="276" font-size="12" fill="#22303C" font-weight="700">四条硬约束</text>
+  <text x="44" y="302" font-size="10.4" fill="#D9822B">· 唯一二级索引不做 insert buffer</text>
+  <text x="300" y="302" font-size="10" fill="#495057">唯一性必须在写入前校验，攒着就没法判断重复；update / delete 的缓冲仍可用</text>
+  <text x="44" y="326" font-size="10.4" fill="#D9822B">· 只对非唯一二级索引、且页不在内存时生效</text>
+  <text x="300" y="326" font-size="10" fill="#495057">页已在 buffer pool 就直接改页，不经过 change buffer</text>
+  <text x="44" y="350" font-size="10.4" fill="#D9822B">· 落盘在系统表空间（ibdata1）</text>
+  <text x="300" y="350" font-size="10" fill="#495057">所以它跨重启保留，也所以 ibdata1 不能手删</text>
+  <text x="44" y="374" font-size="10.4" fill="#D9822B">· 合并期可能有明显的 IO 高峰</text>
+  <text x="300" y="374" font-size="10" fill="#495057">受影响行多、二级索引多时，merge 可持续很久，表现为磁盘 IO 上升</text>
+  <rect x="34" y="404" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="419" font-size="10.5" fill="#D9822B" font-weight="700">怎么观察，什么时候该关</text>
+  <text x="48" y="430" font-size="10.2" fill="#495057">SHOW ENGINE INNODB STATUS 的 INSERT BUFFER AND ADAPTIVE HASH INDEX 段：size / free list len / seg size / merges 四个数。</text>
+  <text x="48" y="452" font-size="10.2" fill="#495057">merges 长期不涨而 size 一直涨，说明变更只进不出，页始终没被读进来——读放大迟早会在这里爆发。</text>
+  <text x="48" y="480" font-size="10.2" fill="#495057">innodb_change_buffering 默认 all（inserts / deletes / purges / changes 全缓冲），可关成 none。</text>
+  <text x="48" y="508" font-size="10.4" fill="#B03A2E">该关的场景：写少读多的报表库（攒了也没机会合并）、二级索引极多且写入分散、以及升级到 8.4 之后 AHI 默认关闭、</text>
+  <text x="48" y="530" font-size="10.4" fill="#B03A2E">想用更可预测的路径取代缓冲收益时。上限是 buffer pool 的 5%（旧版本 25%），可通过 innodb_change_buffer_max_size 调。</text>
+  <text x="48" y="558" font-size="10.2" fill="#6C7A88">判断依据始终是同一句：change buffer 用「延迟合并」换「少一次随机 IO」，读多写少的负载换不到东西。</text>
+</svg>

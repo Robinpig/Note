@@ -17,15 +17,9 @@ MySQL 优化器是**代价驱动**的：它不靠规则打分选索引，而是�
 跨版本改动记录在 [Version_Migration](/docs/CS/DB/MySQL/Version_Migration.md)；下面的源码摘录与 9.7.2 对照过函数签名，
 但代价模型本身自 8.0 以来没有大改。
 
-<div style="text-align: center;">
+![代价驱动的选路：枚举可行路径，再逐条算代价](img/mysql-optimizer-cost.svg)
 
-![Fig.1. ](img/Optimizer.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Optimizer
-</p>
+图 1. 代价驱动的选路：读法是横着走四个阶段，左两格是「有什么可选」，右两格是「怎么比、选谁」，中间那条公式是唯一裁判。
 
 ## Cost Model
 
