@@ -254,10 +254,9 @@ jcmd <pid> GC.heap_info
 - [G1 枢纽页](/docs/CS/Java/JDK/JVM/GC/G1.md)
 - [G1 Barrier](/docs/CS/Java/JDK/JVM/GC/G1/Barrier.md)
 - [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
-- [G1 Code Root 与类卸载](/docs/CS/Java/JDK/JVM/GC/G1/ClassUnloading.md)
-- [G1 String Deduplication](/docs/CS/Java/JDK/JVM/GC/G1/StringDedup.md)
 - [G1 Mixed GC](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
-- [G1 Predictions](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)
+- [G1 Humongous](/docs/CS/Java/JDK/JVM/GC/G1/Humongous.md)
+- [G1 暂停状态机](/docs/CS/Java/JDK/JVM/GC/G1/PauseStateMachine.md)
 
 ## References
 

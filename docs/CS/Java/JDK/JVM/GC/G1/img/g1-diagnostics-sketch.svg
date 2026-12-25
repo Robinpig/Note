@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 诊断与验证：四类入口各管什么</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="315" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 诊断与验证：四类入口各管什么</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">G1HeapVerifier 抓正确性，G1HeapTransition 看账本，G1GCCounters 保证请求一致，JFR / 日志 / jcmd 负责运行时可观测</text>
+  <rect x="30" y="68" width="430" height="230" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1HeapVerifier：正确性验证</text>
+  <text x="44" y="109" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">-XX:+UnlockDiagnosticVMOptions -XX:+VerifyBeforeGC / -XX:+VerifyAfterGC</text>
+  <text x="44" y="129" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">-XX:+VerifyDuringGC：在并发标记 / Remark / Full GC 阶段间验证</text>
+  <text x="44" y="149" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">-XX:VerifyGCType=young-normal,mixed,full 可只对指定暂停开启</text>
+  <text x="44" y="169" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">过滤值：young-normal / young-evac-fail / concurrent-start /</text>
+  <text x="44" y="187" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">        mixed / remark / cleanup / full；未指定则全部暂停</text>
+  <text x="44" y="209" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">检查项：根指向死亡对象、Region 集合计数、RSet tracking、</text>
+  <text x="44" y="227" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">        TAMS / live_bytes、Humongous 候选表、code root 索引</text>
+  <text x="44" y="249" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">失败即 fatal，并打印 print_extended_on() 到 gc+verify</text>
+  <text x="44" y="269" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">G1VerifyHeapRegionCodeRoots（DIAGNOSTIC）额外校验 nmethod 索引</text>
+  <rect x="480" y="68" width="430" height="230" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1HeapTransition：Region 与 Metaspace 账本</text>
+  <text x="494" y="109" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">构造时抓 STW 前后快照：Eden / Survivor / Old / Humongous</text>
+  <text x="494" y="129" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">数量、各代 Region 使用量，以及 Metaspace 合计</text>
+  <text x="494" y="151" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">默认 gc+heap=info：Eden regions: 12-&gt;8(24)</text>
+  <text x="494" y="171" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">Survivor regions: 8-&gt;8(10)，Old regions: ...，Humongous regions: ...</text>
+  <text x="494" y="191" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">gc+heap=trace 追加每个 Region 的 Used / Waste</text>
+  <text x="494" y="213" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">NUMA 多节点且 gc+heap+numa=debug 时打印各节点 a-&gt;b</text>
+  <text x="494" y="233" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">用于验证“年轻代缩小 / Old 晋升 / Humongous 回收”是否符合预期</text>
+  <text x="494" y="255" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">注意：这是账本快照，不校验对象正确性；与 Verify 互补</text>
+  <rect x="30" y="315" width="430" height="218" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="335.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1GCCounters：VM Operation 的一致性凭据</text>
+  <text x="44" y="355" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">记录 total_collections / total_full_collections /</text>
+  <text x="44" y="373" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">old_marking_cycles_started 三个计数器</text>
+  <text x="44" y="397" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">try_collect() 与 VM_G1* 操作带 gc_count_before：</text>
+  <text x="44" y="415" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">prologue 若发现计数变化，就跳过重复的 GC 请求或重试</text>
+  <text x="44" y="439" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">周期 GC 在阻止 safepoint 的临界区里拍快照，释放后再提交</text>
+  <text x="44" y="457" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">把“检查时需要 GC”与“真正执行时”之间插入的 GC 视为冲突</text>
+  <text x="44" y="481" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">本质是控制面防重入，不是日志输出组件</text>
+  <text x="44" y="505" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">源码：G1PeriodicGCTask::should_start_periodic_gc / try_collect</text>
+  <rect x="480" y="315" width="430" height="218" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="335.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">可观测面：日志 / JFR / jcmd</text>
+  <text x="494" y="355" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">日志：gc+verify、gc+heap、gc+phases、gc+task、</text>
+  <text x="494" y="373" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">      gc+region、gc+remset、gc+humongous、gc+task</text>
+  <text x="494" y="395" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">JFR：jdk.G1HeapSummary、jdk.G1EvacuationYoung/OldStatistics、</text>
+  <text x="494" y="413" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">      jdk.G1HeapRegionTypeChange、jdk.G1HeapRegionInformation</text>
+  <text x="494" y="435" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">jcmd：GC.heap_info、GC.heap_dump、GC.class_histogram、VM.flags</text>
+  <text x="494" y="455" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">离线：heap dump + JFR 文件 + gc log 三件套交叉核对</text>
+  <text x="494" y="477" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">顺序：先看 gc+heap / gc+phases 定位阶段，再用 JFR 看事件</text>
+  <text x="494" y="499" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">复现阶段：开 Verify 或 -Xlog:gc*=trace 抓首个不一致</text>
+  <text x="44" y="565" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">生产提醒：Verify 与 -Xlog:gc*=trace 会显著放大停顿和内存，只在压测、灰度或本地复现时短时开启；</text>
+  <text x="44" y="585" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">上线常开只用 gc+heap / gc+phases 的 info 级日志与 JFR 默认事件，并由监控采样 GC.heap_info。</text>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="640" viewBox="0 0 940 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 Humongous 对象全生命周期：分配、即时回收、并发清理与 Full GC</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="317" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 Humongous 对象全生命周期：分配、即时回收、并发清理与 Full GC</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">阈值 = 严格大于 Region 一半；Humongous 对象不进 Young CSet，但可被 Young GC 末尾 eager reclaim 或被并发 Remark / Full GC 整组释放</text>
+  <rect x="25" y="68" width="170" height="136" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="110.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① 分配</text>
+  <text x="38" y="108" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">size &gt; GrainBytes/2 → 连续 N Region</text>
+  <text x="38" y="126" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">首 Region Starts，其余 Continues</text>
+  <text x="38" y="144" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">先直接分配；失败则请求 GC</text>
+  <text x="38" y="162" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">每次先 need_to_start_conc_mark</text>
+  <text x="38" y="180" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">可触发 G1 Humongous Allocation 周期</text>
+  <rect x="205" y="68" width="180" height="136" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="295.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② Young GC 候选准备</text>
+  <text x="218" y="108" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">G1PrepareEvacuationTask 登记候选</text>
+  <text x="218" y="126" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">条件：存活 / typeArray / 未 pinned</text>
+  <text x="218" y="144" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">RSet complete 且 ≤ 阈值</text>
+  <text x="218" y="162" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">任一引用被发现即 set_humongous_is_live</text>
+  <text x="218" y="180" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">弱引用 keep-alive 同样会取消候选</text>
+  <rect x="395" y="68" width="180" height="136" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="485.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ Eager Reclaim</text>
+  <text x="408" y="108" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">Evacuation 后串行子任务</text>
+  <text x="408" y="126" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">只回收仍为候选的整个 Region 组</text>
+  <text x="408" y="144" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">清标记位图与标记统计</text>
+  <text x="408" y="162" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">free_humongous_region → free list</text>
+  <text x="408" y="180" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">记为 EagerlyReclaimHumongousObjects</text>
+  <rect x="585" y="68" width="175" height="136" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="672.5" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ 并发 Remark 清理</text>
+  <text x="598" y="108" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">TAMS==bottom / contains_live /</text>
+  <text x="598" y="126" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">pinned → 存活；否则整组回收</text>
+  <text x="598" y="144" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">存活且 typeArray 未 tracked →</text>
+  <text x="598" y="162" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">标 Updating 重建 RSet，再 Complete</text>
+  <text x="598" y="180" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">过大 RSet 可在 rebuild 后清空</text>
+  <rect x="770" y="68" width="145" height="136" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="842.5" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ Full GC</text>
+  <text x="783" y="108" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">主压缩不移动 Humongous</text>
+  <text x="783" y="126" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">死亡：Phase 2 释放整组</text>
+  <text x="783" y="144" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">存活：默认原地保留</text>
+  <text x="783" y="162" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">仅 maximal compaction 时</text>
+  <text x="783" y="180" font-size="7.5" fill="#495057" text-anchor="start" font-weight="normal">尾部可搬移并压缩</text>
+  <rect x="30" y="232" width="430" height="175" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245.0" y="252.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">RSet tracking 与 Humongous 的关系</text>
+  <text x="44" y="272" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">分配时 update_at_allocate：Humongous 直接置 Complete</text>
+  <text x="44" y="292" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ 为了 eager reclaim 前能确认“无入边引用”</text>
+  <text x="44" y="314" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Remark：update_humongous_before_rebuild 只对</text>
+  <text x="44" y="334" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">typeArray 且 !is_tracked 的整组标 Updating 重建</text>
+  <text x="44" y="356" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Full GC Phase 5：reset_region_metadata 清 RSet</text>
+  <text x="44" y="376" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ Full GC 后 Humongous 重新 Untracked，下轮 Remark 尝试恢复</text>
+  <text x="44" y="396" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">update_after_rebuild：非候选（RSet 过大）清 cardset 止损</text>
+  <rect x="480" y="232" width="430" height="175" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="695.0" y="252.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">安全性：为什么“仍是候选”就可以回收</text>
+  <text x="494" y="272" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">候选登记前 RSet 必须 complete；GC 开始先 flush refinement</text>
+  <text x="494" y="292" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">仅 typeArray：无 oop 字段，不会产生指向它的 RSet 条目</text>
+  <text x="494" y="312" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">SATB：标记开始后新分配对象天然存活；typeArray 不入标记栈</text>
+  <text x="494" y="332" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">旧 typeArray 也安全：其元数据由 VM 内置保留，无需扫描</text>
+  <text x="494" y="354" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">一发现强/弱引用立即取消候选；pinned 永不回收</text>
+  <text x="494" y="376" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">从“候选”到“回收”都在同一 STW 暂停内，写入单向</text>
+  <text x="494" y="396" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">整组 Region 同时释放，不会出现半截对象</text>
+  <rect x="30" y="425" width="420" height="165" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="240.0" y="445.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">参数与日志</text>
+  <text x="44" y="465" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">G1EagerReclaimRemSetThreshold（EXPERIMENTAL）</text>
+  <text x="44" y="483" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">默认 0 → ergonomics 取 G1RemSetArrayOfCardsEntries</text>
+  <text x="44" y="501" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">JDK 25 无 G1EagerReclaimHumongousObjects 开关</text>
+  <text x="44" y="521" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">-Xlog:gc+humongous=debug：候选判断 / 回收明细</text>
+  <text x="44" y="539" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">-Xlog:gc+region=trace：G1HR ALLOC/EAGER-RECLAIM/MARK-RECLAIM</text>
+  <text x="44" y="557" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">-Xlog:gc+phases=debug：EagerlyReclaim 子项与耗时</text>
+  <rect x="470" y="425" width="440" height="165" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="690.0" y="445.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Full GC 的两种 Humongous 搬移路径</text>
+  <text x="484" y="465" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">主压缩（Phase 2）：should_compact 对 Humongous 返回 false</text>
+  <text x="484" y="483" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ 不进入并行压缩队列；死亡整组在 Phase 2 释放</text>
+  <text x="484" y="501" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ 带 pinned 的 Humongous 永远 skip，不搬移</text>
+  <text x="484" y="521" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Maximal Compaction（Phase 2d/4）：仅在串行补压目标区之后</text>
+  <text x="484" y="539" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">→ forward_humongous 把非 pinned 的存活对象搬到尾部空闲 Region 组</text>
+  <text x="484" y="557" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">→ compact_humongous_obj 复制后释放不重叠的源 Region</text>
+  <text x="44" y="615" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">实践：频繁分配大 byte[]/int[] 会不断制造 Humongous 与并发周期；先复用缓冲区，再评估更大的 G1HeapRegionSize 或堆上限。</text>
+</svg>

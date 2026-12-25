@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="620" viewBox="0 0 940 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 CardSet 内存管理：容器、Segment 与空闲池</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="314" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 CardSet 内存管理：容器、Segment 与空闲池</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">CardSet 容器按 Node / Array / Bitmap / Howl 四类分别从 Monotonic Arena 分配；GC 清空时整段归还，空闲池由 Service Thread 两阶段还给 OS</text>
+  <rect x="30" y="68" width="260" height="124" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1CardSetMemoryManager</text>
+  <text x="44" y="109" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">持有 4 个 G1CardSetAllocator：</text>
+  <text x="44" y="127" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">Node / Array / Bitmap / Howl</text>
+  <text x="44" y="145" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">allocate(type) / free(type, ptr)</text>
+  <text x="44" y="163" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">flush()：逐个 drop_all()</text>
+  <line x1="290" y1="130" x2="326" y2="130" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="330" y="68" width="270" height="124" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="465.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1CardSetAllocator（每类一个）</text>
+  <text x="344" y="109" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">FreeListAllocator：槽位级空闲链表</text>
+  <text x="344" y="127" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">allocate：先弹空闲槽，再找 Arena</text>
+  <text x="344" y="145" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">free：release 回空闲槽（立即可复用）</text>
+  <text x="344" y="163" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">drop_all：reset + arena.drop_all()</text>
+  <line x1="600" y1="130" x2="636" y2="130" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="640" y="68" width="270" height="124" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="775.0" y="88.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1CardSetAllocOptions</text>
+  <text x="654" y="109" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Node：slot=哈希节点，初始 8，上限 UINT_MAX/2</text>
+  <text x="654" y="127" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Array/Bitmap/Howl：初始 2 槽，最大 256 槽</text>
+  <text x="654" y="145" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">下次 Segment 槽数 = clamp(prev*2, init, max)</text>
+  <text x="654" y="163" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">slot 统一按 8 字节对齐</text>
+  <line x1="430" y1="192" x2="430" y2="218" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="330" y="222" width="270" height="148" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="465.0" y="242.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1MonotonicArena（按类型）</text>
+  <text x="344" y="263" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">Segment 单链表：_first / _last</text>
+  <text x="344" y="281" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">allocate：当前段 bump 指针，满则 new_segment</text>
+  <text x="344" y="299" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">new_segment：先全局空闲池取；无则 C heap 申请</text>
+  <text x="344" y="317" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">Segment 内无逐槽释放（deallocate 为 ShouldNotReachHere）</text>
+  <text x="344" y="335" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">drop_all：整条链 bulk_add 到 SegmentFreeList</text>
+  <line x1="600" y1="295" x2="636" y2="295" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="640" y="222" width="270" height="148" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="775.0" y="242.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Segment（固定 slot_size）</text>
+  <text x="654" y="263" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">header + slot_size × num_slots</text>
+  <text x="654" y="281" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">allocate_slot：_next_allocate 原子递增</text>
+  <text x="654" y="299" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">reset：槽位计数归零并 memset 载荷</text>
+  <text x="654" y="317" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">mem_size = header_size + payload_size</text>
+  <text x="654" y="335" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">池中按 slot_size 同类型复用，不跨类型</text>
+  <rect x="30" y="222" width="260" height="148" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="242.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Segment 增长与空闲池</text>
+  <text x="44" y="263" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">某类型 Segment 槽数：8 → 16 → 32 → ...</text>
+  <text x="44" y="281" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">全局 G1CardSetFreePool：每类型一条</text>
+  <text x="44" y="299" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">LockFreeStack&lt;Segment&gt;（SegmentFreeList）</text>
+  <text x="44" y="317" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">取用/归还都在 GlobalCounter critical section</text>
+  <text x="44" y="335" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">避免正在 pop 的线程遇到 Segment 被删除</text>
+  <rect x="30" y="402" width="880" height="188" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="422.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">生命周期：从分配到归还操作系统</text>
+  <text x="44" y="442" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">① 分配：CardSet 新增节点/Array/Bitmap/Howl → 本类型 allocator 取空闲槽 → Arena 当前段分配；跨出 pause 的并发阶段只做 allocate。</text>
+  <text x="44" y="464" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">② 复用：CardSet 更新/粗化/清理时 free() 只回到 FreeListAllocator；已分配 Segment 留在 Arena，不触发系统调用。</text>
+  <text x="44" y="486" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">③ 整段归还：CardSet 析构（~G1CardSet）→ _mm-&gt;flush() → 每个 allocator drop_all() → 清空空闲槽链并把全部 Segment 批量挂回全局 FreePool。</text>
+  <text x="44" y="508" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">④ GC 结束：G1CollectedHeap 调 notify_new_stats(young + candidates 统计)；Service Thread 唤醒 G1MonotonicArenaFreeMemoryTask。</text>
+  <text x="44" y="530" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">⑤ 释放过量：每类型保留 keep = free ∩ (used × 0.1)，先 ReturnToVM 把保留段放回 FreePool，再 ReturnToOS 删除其余段；关键点 GlobalCounter 同步。</text>
+  <text x="44" y="552" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">⑥ 限速：每步最多 G1RemSetFreeMemoryStepDurationMillis=1ms，未完成则 10ms 后重调度（两个参数均 EXPERIMENTAL）；不阻塞 GC 线程。</text>
+  <text x="44" y="574" font-size="7.9" fill="#495057" text-anchor="start" font-weight="normal">统计：gc+remset=trace 的 G1RemSetSummary 末尾打印 Free Pool: size …；G1CardSetAllocator::unused_mem_size 统计空闲槽与未用槽位。</text>
+</svg>

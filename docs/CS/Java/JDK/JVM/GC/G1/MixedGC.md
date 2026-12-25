@@ -222,6 +222,7 @@ java -XX:+PrintFlagsFinal -version | grep -E 'G1HeapWaste|G1MixedGC|G1OldCSet|G1
 - [G1 Evacuation](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)
 - [G1 Predictions](/docs/CS/Java/JDK/JVM/GC/G1/Predictions.md)
 - [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
+- [G1 Humongous](/docs/CS/Java/JDK/JVM/GC/G1/Humongous.md)
 
 ## References
 

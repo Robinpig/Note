@@ -196,9 +196,8 @@ jcmd <pid> GC.heap_info
 - [G1 Evacuation](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)
 - [G1 Mixed GC](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
 - [G1 Concurrent Marking](/docs/CS/Java/JDK/JVM/GC/G1/ConcurrentMarking.md)
-- [G1 Code Root 与类卸载](/docs/CS/Java/JDK/JVM/GC/G1/ClassUnloading.md)
-- [G1 String Deduplication](/docs/CS/Java/JDK/JVM/GC/G1/StringDedup.md)
-- [G1 堆布局与 Region](/docs/CS/Java/JDK/JVM/GC/G1.md?id=heap-layout-and-region-roles)
+- [G1 Humongous](/docs/CS/Java/JDK/JVM/GC/G1/Humongous.md)
+- [G1 Diagnostics](/docs/CS/Java/JDK/JVM/GC/G1/Diagnostics.md)
 
 ## References
 

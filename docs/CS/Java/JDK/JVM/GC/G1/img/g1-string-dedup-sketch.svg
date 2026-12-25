@@ -66,6 +66,6 @@
   <text x="44" y="476" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">开关：-XX:+UseStringDeduplication（product，默认 false；需重启）；-XX:StringDeduplicationAgeThreshold=3</text>
   <text x="44" y="496" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">表：InitialTableSize=500（EXPERIMENTAL）· GrowTableLoad=14.0 · ShrinkTableLoad=1.0 · TargetTableLoad=7.0</text>
   <text x="44" y="516" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">清理：CleanupDeadMinimum=100 · CleanupDeadPercent=5（EXPERIMENTAL）；ResizeALot / HashSeed 为 DIAGNOSTIC</text>
-  <text x="44" y="536" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">日志：-Xlog:stringdedup=info,phases=debug；summary 输出 Inspected / Known / Shared / Replaced / Deduplicated / Skipped</text>
+  <text x="44" y="536" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">日志：-Xlog:stringdedup=info,stringdedup+phases=debug；summary 输出 Inspected / Known / Shared / Replaced / Deduplicated / Skipped</text>
   <text x="44" y="556" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">收益：只压缩重复长字符串（日志字段、JSON key、ID 拷贝）；代价是去重线程 CPU 与 Table 内存，需对比 GC 日志和 heap dump</text>
 </svg>

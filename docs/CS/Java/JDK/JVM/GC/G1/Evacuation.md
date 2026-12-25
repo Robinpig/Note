@@ -272,11 +272,10 @@ Mixed GC 的 CSet 可能包含 **initial** 与 **optional** 两部分：
 
 - [G1 枢纽页](/docs/CS/Java/JDK/JVM/GC/G1.md)
 - [G1 Barrier](/docs/CS/Java/JDK/JVM/GC/G1/Barrier.md)
-- [G1 String Deduplication](/docs/CS/Java/JDK/JVM/GC/G1/StringDedup.md)
-- [G1 NUMA](/docs/CS/Java/JDK/JVM/GC/G1/NUMA.md)
 - [G1 RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)
 - [G1 Mixed GC](/docs/CS/Java/JDK/JVM/GC/G1/MixedGC.md)
 - [G1 Full GC](/docs/CS/Java/JDK/JVM/GC/G1/FullGC.md)
+- [G1 Humongous](/docs/CS/Java/JDK/JVM/GC/G1/Humongous.md)
 
 ## References
 
