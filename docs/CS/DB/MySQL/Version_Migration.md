@@ -154,6 +154,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 | 已处置 |
 | Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md | 已处置 |
 | Optimization.md | `optimizer_switch` 输出整段是 **MariaDB** 的（`partial_match_*`、`subquery_cache`、`join_cache_*`），MySQL 无此 flag | 换成 9.7 的开关集并加警告 | 已处置 |
+| Optimization.md（整页） | 全文英文手册粘贴（散文 136 行里 116 行英文）；`select_type` 表被 PDF 压成三列错位、`type` 只列 `range`/`index`/`all` 三个且无说明；`row_evaluate_cost` 写 0.1 与 Optimizer.md 的 0.2 冲突；末尾 `bool JOIN::estimate_rowcount() {}` 是空函数块；图注缺、无手绘配图 | 全页重写为中文，`select_type`/`type`/`Extra` 全部表化，成本常数按 0.1 统一（Optimizer.md 同步改 0.1），删空函数块，补图 1 | 已处置 |
 | serverlog.md | 慢日志变量块是 **Percona/MariaDB** 的（`log_slow_filter`、`log_slow_rate_limit`、`log_slow_verbosity`、`slow_launch_time`），另捏造了 `log_slow_explain` | 换成社区版真实变量，注明分支归属 | 已处置 |
 | binlog.md | canal 授权用 `REPLICATION SLAVE` | 补 8.0.26 起的 `REPLICATION REPLICA` | 已处置 |
 | InnoDB.md | 线程小节前有一段无题 `SHOW VARIABLES` 抓包：`innodb_undo_logs`（8.0 已移除）、`thread_pool_*`（企业版）、`innodb_adaptive_hash_index ON`（8.4 起 OFF） | 换成 9.7 默认值表并加警告 | 已处置 |

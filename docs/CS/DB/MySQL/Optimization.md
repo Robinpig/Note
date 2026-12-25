@@ -1,38 +1,61 @@
 ## Introduction
 
-Optimization involves configuring, tuning, and measuring performance, at several levels.
-Depending on your job role (developer, DBA, or a combination of both), you might optimize at the level of individual SQL statements, entire applications,
-a single database server, or multiple networked database servers.
-Sometimes you can be proactive and plan in advance for performance, while other times you might troubleshoot a configuration or code issue after a problem occurs.
-Optimizing CPU and memory usage can also improve scalability, allowing the database to handle more load without slowing down.
+优化是把「执行计划为什么这么选」看穿，再决定在哪一层动手。
+
+同一条 SQL 慢，可能慢在三个完全不同的地方：语句本身取回了不该取的数据、优化器选了一条更差的路径、或者实例层面的 IO 与并发已经到顶。三者的处置手段互不通用——加索引治不了 buffer pool 太小，调常数也治不了 `SELECT *`。所以本页按「先看访问量、再看计划、最后才碰参数」的顺序组织。
+
+| 层次 | 你改什么 | 典型手段 | 判断它是不是问题所在 |
+| :--- | :--- | :--- | :--- |
+| 语句 | 取多少行、多少列 | 只取需要的列、避免列上套函数、拆大查询 | `rows` 估出来很小但实际扫了很多 |
+| 计划 | 优化器挑了哪条路径 | 加索引、`ANALYZE TABLE`、索引提示 | `possible_keys` 里有更好的索引却没被选 |
+| 引擎 | 页在哪、事务多长 | buffer pool、长事务拆分、刷盘策略 | `type` 已是 `ref` 仍在慢日志里排前 |
+| 实例 | 并发与资源上限 | 连接数、IO 容量、CPU 核数 | 单条变快但整体吞吐没提升 |
+
+本页负责「计划」这一层以及与之交织的事务、可观测性话题；索引结构本身见 [Index](/docs/CS/DB/MySQL/Index.md)，代价模型的实现见 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)。
+
+> [!IMPORTANT]
+> 基线：MySQL 9.7.x LTS，源码锚点 tag `mysql-9.7.2`。
+
+## Mental Model
+
+### 先分清「取数太多」和「估算偏差」
+
+排查一条慢查询只需要两步，而这两步对应两类完全不同的病：
+
+1. **应用是不是取了用不上的数据**——行太多，或者列太多。`SELECT *` 带回一堆大字段、分页 `LIMIT 100000, 20` 让服务端先丢掉十万行，都属于这一类。这类问题优化器无能为力，它只会忠实地把你要的数据捞出来。
+2. **服务端是不是分析了比需要更多的行**——语句只要 10 行，执行计划却先扫了 100 万行再过滤。这类才轮到索引、条件下推和统计信息。
+
+先做第 1 步，因为它的收益最大且与版本、硬件无关；做完还慢，才有资格怀疑优化器。
+
+### 优化器只能比较它枚举过的路径
+
+优化器的行为可以概括成一句话：**在它能想到的有限几条路径里，用近似的代价挑一条最便宜的**。「有限」和「近似」这两个词就是所有计划事故的来源，而每一个来源都有对应的旋钮。
+
+![图 1. 优化器选错的原因与四个旋钮：上半是四类不确定性（统计信息、代价近似、枚举不全、看不见缓存与并发），下半是与之对应的干预手段，底部说明为什么必须按 ①→④ 的顺序用，以及语句层、结构层、实例层三个层次各自能解决什么。](img/mysql-optimization-layers.svg)
+
+具体到 MySQL 9.7，选错计划的常见原因有五条：
+
+- **统计信息不准**。行数由存储引擎上报，InnoDB 因为 MVCC 架构不维护精确行数，`information_schema.TABLES.TABLE_ROWS` 在频繁写入的表上可以差出数倍。
+- **代价只是近似**。代价模型把一次页读取折算成 `io_block_read_cost = 1`，但顺序读和随机读、SSD 和 HDD 的真实成本差得远。
+- **优化器不知道页在哪**。它只在 `page_read_cost()` 里按「buffer pool 中该类页的比例」猜内存命中率，而不是逐页判断。
+- **它不看你之外的查询**。并发压力、锁等待、其他会话把 buffer pool 冲掉，都不在它的估算里。
+- **它不总是基于代价**。有些规则是硬编码的，例如只要出现 `MATCH()` 就走 FULLTEXT 索引，哪怕另一个索引配合 `WHERE` 更快。
+
+还有一类它无法估算的成本：存储函数、用户自定义函数、触发器里的逻辑，代价模型里没有这些项。
 
 ## Optimizing SQL Statements
 
-### Optimizing SELECT Statements
+### 从「访问量」入手
 
-The most basic reason a query doesn’t perform well is because it’s working with too much data.
-Some queries just have to sift through a lot of data, which can’t be helped.
-That’s unusual, though; most bad queries can be changed to access less data.
-We’ve found it useful to analyze a poorly performing query in two steps:
+优化 SELECT 的绝大部分收益来自减少访问的数据量，而不是把访问做得更快。按影响从大到小：
 
-1. Find out whether your application is retrieving more data than you need.
-   That usually means it’s accessing too many rows, but it might also be accessing too many columns.
-2. Find out whether the MySQL server is analyzing more rows than it needs.
+- 只取需要的列。覆盖索引能不能生效，取决于 `SELECT` 列表是否都在索引里。
+- 让 `WHERE` 里的列保持「裸」的。`WHERE DATE(created_at) = '2026-12-25'` 会退化成全表扫，改写成范围区间即可用索引。
+- 避免隐式类型转换。字符串列与数字比较、`utf8mb4` 与 `utf8mb3` 列比较，都会让索引失效。
+- 深分页改成「记住上一页的游标」。`WHERE id > ? ORDER BY id LIMIT 20` 是常数级成本。
+- 大 `IN` 列表、`OR` 混用不同列，先看 `EXPLAIN` 是否退化成 `ALL`。
 
-The optimizer might not always choose the best plan, for many reasons:
-
-- The statistics could be inaccurate. The server relies on storage engines to provide statistics, and they can range from exactly correct to wildly inaccurate.
-  For example, the InnoDB storage engine doesn’t maintain accurate statistics about the number of rows in a table because of its MVCC architecture.
-- The cost metric is not exactly equivalent to the true cost of running the query, so even when the statistics are accurate, the query might be more or less expensive than MySQL’s approximation.
-  A plan that reads more pages might actually be cheaper in some cases, such as when the reads are sequential so the disk I/O is faster or when the pages are already cached in memory.
-  MySQL also doesn’t understand which pages are in memory and which pages are on disk, so it doesn’t really know how much I/O the query will cause.
-- MySQL’s idea of “optimal” might not match yours.
-  You probably want the fastest execution time, but MySQL doesn’t really try to make queries fast; it tries to minimize their cost, and as we’ve seen, determining cost is not an exact science.
-- MySQL doesn’t consider other queries that are running concurrently, which can affect how quickly the query runs.
-- MySQL doesn’t always do cost-based optimization. Sometimes it just follows the rules, such as “if there’s a full-text MATCH() clause, use a FULLTEXT index if one exists.”
-  It will do this even when it would be faster to use a different index and a non-FULLTEXT query with a WHERE clause.
-- The optimizer doesn’t take into account the cost of operations not under its con‐ trol, such as executing stored functions or user-defined functions.
-- As we’ll see later, the optimizer can’t always estimate every possible execution plan, so it might miss an optimal plan.
+### optimizer_switch 的真实开关集
 
 ```sql
 SHOW VARIABLES LIKE 'optimizer_switch';
@@ -47,339 +70,270 @@ derived_merge=on, derived_condition_pushdown=on, subquery_to_derived=off,
 use_index_extensions=on, condition_fanout_filter=on, prefer_ordering_index=on, skip_scan=on
 ```
 
+其中三个默认关闭或需要显式打开的值得记住：`batched_key_access`（BKA）、`subquery_to_derived`（子查询转派生表）、以及 `derived_condition_pushdown` 之外的各类派生表优化都要看具体形态。注意 flag 名字的写法：是 `loosescan`、`duplicateweedout`，没有下划线。
+
 > [!WARNING]
 > 网上流传的另一版 `optimizer_switch` 输出——以 `partial_match_rowid_merge`、`partial_match_table_scan`、`subquery_cache`、`mrr_sort_keys`、`outer_join_with_cache`、`semijoin_with_cache`、`join_cache_incremental`、`join_cache_bka`、`optimize_join_buffer_size` 开头的那段——是 **MariaDB 的**。这些 flag 在 MySQL 里根本不存在，照着设会得到 `Variable 'optimizer_switch' can't be set`。
 
-
 #### Index Condition Pushdown Optimization
 
-**Index Condition Pushdown (ICP) is an optimization for the case where MySQL retrieves rows from a table using an index.**
-Index Condition Pushdown is enabled by default.
-It can be controlled with the `optimizer_switch` system variable by setting the `index_condition_pushdown` flag:
+ICP 解决的是「回表之后才过滤」这种浪费：条件里有一部分只用到索引列，却要等整行读回来才判断。把这段判断下推到引擎层，回表次数就能按比例减少。
 
 ```sql
 SET optimizer_switch = 'index_condition_pushdown=off';
 SET optimizer_switch = 'index_condition_pushdown=on';
 ```
 
-[`EXPLAIN`](https://dev.mysql.com/doc/refman/8.0/en/explain.html) output shows `Using index condition` in the `Extra` column when Index Condition Pushdown is used. It does not show `Using index` because that does not apply when full table rows must be read.
+命中时 `EXPLAIN` 的 `Extra` 显示 `Using index condition`——注意**不是** `Using index`，因为整行仍然要读，覆盖索引没有成立。
 
-Applicability of the Index Condition Pushdown optimization is subject to these conditions:
+没有 ICP 时的顺序是：读索引项 → 用索引项定位并读整行 → 用完整 `WHERE` 判定 → 留下或丢弃。
+有 ICP 时的顺序是：读索引项 → 只用索引列判定 → 不满足就跳到下一个索引项 → 满足才回表读整行 → 判定剩余条件。
 
-- ICP is used for the `range`, `ref`, `eq_ref`, and `ref_or_null` access methods when there is a need to access full table rows.
-- ICP can be used for `InnoDB` and `MyISAM` tables, including partitioned `InnoDB` and `MyISAM` tables.
-- For `InnoDB` tables, ICP is used **only for secondary indexes**. The goal of ICP is to reduce the number of full-row reads and thereby reduce I/O operations. For `InnoDB` clustered indexes, the complete record is already read into the `InnoDB` buffer. Using ICP in this case does not reduce I/O.
-- ICP is **not supported with secondary indexes created on virtual generated columns**. `InnoDB` supports secondary indexes on virtual generated columns.
-- Conditions that refer to subqueries cannot be pushed down.
-- Conditions that refer to stored functions cannot be pushed down. Storage engines cannot invoke stored functions.
-- Triggered conditions cannot be pushed down.
+适用条件有明确的边界，踩线的地方就是它「不开工」的地方：
 
-To understand how this optimization works, first consider how an index scan proceeds when Index Condition Pushdown is not used:
+| 维度 | 条件 |
+| :--- | :--- |
+| 访问方式 | `range`、`ref`、`eq_ref`、`ref_or_null`，且需要回表 |
+| 引擎 | InnoDB、MyISAM（含分区表） |
+| InnoDB 范围 | **仅二级索引**；聚簇索引整行本来就在 buffer 里，下推不省 IO |
+| 不支持 | 虚拟生成列上的二级索引、子查询条件、存储函数、触发器产生的条件 |
 
-1. Get the next row, first by reading the index tuple, and then by using the index tuple to locate and read the full table row.
-2. Test the part of the `WHERE` condition that applies to this table. Accept or reject the row based on the test result.
-
-Using Index Condition Pushdown, the scan proceeds like this instead:
-
-1. Get the next row's index tuple (but not the full table row).
-2. Test the part of the `WHERE` condition that applies to this table and can be checked using only index columns. If the condition is not satisfied, proceed to the index tuple for the next row.
-3. If the condition is satisfied, use the index tuple to locate and read the full table row.
-4. Test the remaining part of the `WHERE` condition that applies to this table. Accept or reject the row based on the test result.
+最后一条限制的根因是执行位置：下推发生在存储引擎内部，而引擎不能调用存储函数、也不能跑子查询。
 
 #### Multi-Range Read Optimization
 
-Reading rows using a range scan on a secondary index can result in many random disk accesses to the base table when the table is large and not stored in the storage engine's cache. With the Disk-Sweep Multi-Range Read (**MRR**) optimization, MySQL tries to reduce the number of random disk access for range scans by first scanning the index only and collecting the keys for the relevant rows. Then the keys are sorted and finally the rows are retrieved from the base table using the order of the primary key. The motivation for Disk-sweep MRR is to reduce the number of random disk accesses and instead achieve a more sequential scan of the base table data.
+二级索引范围扫的痛点不是读索引，而是拿索引项回表时的**随机 IO**：索引按索引键排序，主键却是乱序的，于是回表变成一次次随机页访问。
 
-The Multi-Range Read optimization provides these benefits:
+Disk-Sweep MRR 的做法是把两件事拆开：先只扫索引，收集满足条件的行的主键；按主键排序；再按主键顺序回表。随机 IO 由此变成近似顺序扫。
 
-- MRR enables data rows to be accessed sequentially rather than in random order, based on index tuples.
-  The server obtains a set of index tuples that satisfy the query conditions, sorts them according to data row ID order, and uses the sorted tuples to retrieve data rows in order. This makes data access more efficient and less expensive.
-- MRR enables batch processing of requests for key access for operations that require access to data rows through index tuples, such as range index scans and equi-joins that use an index for the join attribute. MRR iterates over a sequence of index ranges to obtain qualifying index tuples. As these results accumulate, they are used to access the corresponding data rows. It is not necessary to acquire all index tuples before starting to read data rows.
+- 收益一：回表顺序变成主键顺序，页命中率提高。
+- 收益二：按批处理，不必等全部索引项收集完就开始回表。
+- `EXPLAIN` 的 `Extra` 显示 `Using MRR`。
+- 覆盖索引时不启用——不回表就没有随机 IO 可省。
 
-When MRR is used, the `Extra` column in [`EXPLAIN`](https://dev.mysql.com/doc/refman/8.0/en/explain.html) output shows Using `MRR`.
+```sql
+-- 默认 mrr=on、mrr_cost_based=on；关掉 mrr_cost_based 就是「能推就推」
+SET optimizer_switch = 'mrr=on,mrr_cost_based=off';
+```
 
-`InnoDB` and `MyISAM` do not use MRR if full table rows need not be accessed to produce the query result.
-This is the case if results can be produced entirely on the basis on information in the index tuples (through a `covering index`); MRR provides no benefit.
-
-Two `optimizer_switch` system variable flags provide an interface to the use of MRR optimization.
-The `mrr` flag controls whether MRR is enabled.
-If `mrr` is enabled (`on`), the `mrr_cost_based` flag controls whether the optimizer attempts to make a cost-based choice between using and not using MRR (`on`) or uses MRR whenever possible (`off`).
-By default, `mrr` is `on` and `mrr_cost_based` is `on`.
-
-For MRR, a storage engine uses the value of the `read_rnd_buffer_size` system variable as a guideline for how much memory it can allocate for its buffer.
-The engine uses up to `read_rnd_buffer_size` bytes and determines the number of ranges to process in a single pass.
+缓冲大小由 `read_rnd_buffer_size` 决定，引擎按这个上限决定单趟处理多少个 range。代价是多一次排序，所以当数据本来就在内存里、或者范围很小的时候，MRR 反而更慢——这正是 `mrr_cost_based` 存在的理由。
 
 #### Batched Key Access Joins
 
-BKA can be applied when there is an index access to the table produced by the second join operand.
+BKA 是 MRR 在 join 上的用法：把驱动表的一批 key 交给被驱动表，让被驱动表按主键排序后批量回表。它能生效的前提是被驱动表走索引访问。
 
-For BKA to be used, the `batched_key_access` flag of the `optimizer_switch` system variable must be set to on. BKA uses MRR, so the `mrr` flag must also be `on`.
+```sql
+-- BKA 默认关闭，且依赖 MRR
+SET optimizer_switch = 'mrr=on,batched_key_access=on';
+```
 
-MySQL 5.6后，MySQL新增 optimizer trace功能
+`Extra` 里出现 `Using join buffer (Batched Key Access)` 即为命中。实践中很少打开它：8.0 引入 hash join 之后，等值 join 在无索引场景走 `hash join`，有索引场景走 `ref` + 覆盖索引，BKA 能赢的区间被压得很窄。它的价值主要在「被驱动表索引选择性一般、且回表页分散」的批处理型报表查询上。
 
+### Optimizer Trace
 
-```mysql
-SET optimizer_trace="enabled=on";
--- select SQL;
+想知道优化器「当时在想什么」，用 trace 而不是猜。它记录的是候选计划的逐项代价、被淘汰的原因、以及每条 rewrite 规则是否生效。
+
+```sql
+SET optimizer_trace = 'enabled=on';
+-- 在这里执行待分析的 SQL
 SELECT * FROM information_schema.OPTIMIZER_TRACE;
-SET optimizer_trace="enabled=off";
+SET optimizer_trace = 'enabled=off';
 ```
 
+输出是嵌套 JSON，几个必看的节点：`rows_estimation`（各表估行数与可选索引的代价）、`considered_execution_plans`（join 顺序候选）、`attached_conditions`（哪些条件下推到了引擎）、`reconsidering_access_paths_for_index_ordering`（是否为了让 `ORDER BY` 走索引而换了访问路径）。trace 有大小上限 `optimizer_trace_max_mem_size`，超了会被截断成 `TRACE TRUNCATED`。
 
+## Execution Plan
 
-### Execution Plan
+执行计划就是优化器挑出来的那组操作，`EXPLAIN` 是它的文本投影。`EXPLAIN` 支持 `SELECT`、`DELETE`、`INSERT`、`REPLACE`、`UPDATE`；`EXPLAIN FOR CONNECTION <id>` 可以看另一个会话正在跑的计划；`FORMAT=JSON` 给出更细的代价信息，`FORMAT=TREE` 在 8.0.16 之后更贴近执行器的树形结构。
 
-Depending on the details of your tables, columns, indexes, and the conditions in your WHERE clause,
-the MySQL optimizer considers many techniques to efficiently perform the lookups involved in an SQL query.
-A query on a huge table can be performed without reading all the rows; a join involving several tables can be performed without comparing every combination of rows.
-The set of operations that the optimizer chooses to perform the most efficient query is called the “query execution plan”, also known as the `EXPLAIN` plan.
+### 输出列怎么读
 
-The EXPLAIN statement provides information about how MySQL executes statements:
+| 列 | JSON 名 | 含义 | 容易误读的点 |
+| :--- | :--- | :--- | :--- |
+| `id` | `select_id` | 查询块编号 | 同一 `id` 内自上而下即 join 顺序 |
+| `select_type` | 无 | 该查询块的类型 | 见下表 |
+| `table` | `table_name` | 这一行对应的表 | `<derived2>`、`<subquery3>` 是临时结果 |
+| `partitions` | `partitions` | 命中的分区 | 为空表示没分区或未裁剪 |
+| `type` | `access_type` | 访问方式 | 是最该先看的一列 |
+| `possible_keys` | `possible_keys` | 理论上可用的索引 | 与实际选中的可能不同 |
+| `key` | `key` | 实际选中的索引 | 可能是覆盖索引，不在 `possible_keys` 里 |
+| `key_len` | `key_length` | 用到的索引前缀字节数 | 小于索引全长说明只用了一部分 |
+| `ref` | `ref` | 与索引比较的列或常量 | 值为 `func` 时用 `SHOW WARNINGS` 看具体函数 |
+| `rows` | `rows` | 预估扫描行数 | 是估算值，不是实测 |
+| `filtered` | `filtered` | 该表条件过滤后的剩余百分比 | `rows × filtered` 才是交给下一表的行数 |
+| `Extra` | 无 | 附加信息 | 覆盖、排序、临时表、join 算法都在这 |
 
-- EXPLAIN works with SELECT, DELETE, INSERT, REPLACE, and UPDATE statements.
-- When EXPLAIN is used with an explainable statement, MySQL displays information from the optimizer about the statement execution plan.
-  That is, MySQL explains how it would process the statement, including information about how tables are joined and in which order.
-- When EXPLAIN is used with FOR CONNECTION connection_id rather than an explainable statement, it displays the execution plan for the statement executing in the named connection.
-- For SELECT statements, EXPLAIN produces additional execution plan information that can be displayed using SHOW WARNINGS.
-- EXPLAIN is useful for examining queries involving partitioned tables.
-- The FORMAT option can be used to select the output format. TRADITIONAL presents the output in tabular format.
-  This is the default if no FORMAT option is present. JSON format displays the information in JSON format.
+`key` 与 `possible_keys` 不一致未必是坏事：如果查询要的列刚好都在另一个索引里，优化器会选它做索引扫描而不是回表——对 InnoDB 尤其常见，因为二级索引里带着主键值，`SELECT` 主键也算覆盖。
 
-With the help of EXPLAIN, you can see where you should add indexes to tables so that the statement executes faster by using indexes to find rows.
-You can also use EXPLAIN to check whether the optimizer joins the tables in an optimal order.
-To give a hint to the optimizer to use a join order corresponding to the order in which the tables are named in a SELECT statement, begin the statement with SELECT STRAIGHT_JOIN rather than just SELECT.
-However, STRAIGHT_JOIN may prevent indexes from being used because it disables semijoin transformations.
+### type：从最好到最差
 
-**EXPLAIN Output Columns**
+| type | 含义 | 典型场景 |
+| :--- | :--- | :--- |
+| `system` | 表只有一行（系统表） | `const` 的特例 |
+| `const` | 至多一行匹配，查询开始时就读取 | 主键或唯一索引的等值查询 |
+| `eq_ref` | 每次与前表的行组合只读一行 | 被驱动表走主键/唯一索引 join |
+| `ref` | 读出所有匹配索引值的行 | 非唯一索引等值、或只用最左前缀 |
+| `fulltext` | 使用 FULLTEXT 索引 | `MATCH() ... AGAINST()` |
+| `ref_or_null` | 同 `ref`，额外补一次 `NULL` 查找 | 条件写成 `col = ? OR col IS NULL` |
+| `index_merge` | 合并多个索引的结果 | `OR` 连接两个各自有索引的列 |
+| `unique_subquery` | `IN` 子查询返回唯一值 | `IN (SELECT pk ...)` |
+| `index_subquery` | `IN` 子查询返回非唯一值 | `IN (SELECT 普通索引列 ...)` |
+| `range` | 索引范围扫 | `BETWEEN`、`>`、`IN` |
+| `index` | 扫整棵索引树 | 覆盖索引但无过滤条件；比 `ALL` 好一点 |
+| `ALL` | 全表扫 | 无可用索引 |
 
+`index` 与 `ALL` 只差「扫索引还是扫表」，但因为索引页更小、且可能是覆盖索引，成本仍然低一档。看到 `index` 别急着认为没问题——它照样是线性成本。
 
-| Column          | JSON Name       | Meaning                                        |
-| --------------- | --------------- | ---------------------------------------------- |
-| `id`            | `select_id`     | The`SELECT` identifier                         |
-| `select_type`   | None            | The`SELECT` type                               |
-| `table`         | `table_name`    | The table for the output row                   |
-| `partitions`    | `partitions`    | The matching partitions                        |
-| `type`          | `access_type`   | The join type                                  |
-| `possible_keys` | `possible_keys` | The possible indexes to choose                 |
-| `key`           | `key`           | The index actually chosen                      |
-| `key_len`       | `key_length`    | The length of the chosen key                   |
-| `ref`           | `ref`           | The columns compared to the index              |
-| `rows`          | `rows`          | Estimate of rows to be examined                |
-| `filtered`      | `filtered`      | Percentage of rows filtered by table condition |
-| `Extra`         | None            | Additional information                         |
+### select_type：查询块的角色
 
-Each output row from EXPLAIN provides information about one table.
-Each row contains the values summarized in “EXPLAIN Output Columns”, and described in more detail following the table.
+| select_type | 含义 |
+| :--- | :--- |
+| `SIMPLE` | 不含 UNION 与子查询的简单查询 |
+| `PRIMARY` | 最外层查询 |
+| `UNION` | UNION 中第二个及之后的 SELECT |
+| `DEPENDENT UNION` | 同上，但依赖外层查询的结果 |
+| `UNION RESULT` | UNION 的结果集 |
+| `SUBQUERY` | 子查询中的第一个 SELECT |
+| `DEPENDENT SUBQUERY` | 同上，但依赖外层，**每行都要重算一次** |
+| `DERIVED` | 派生表（FROM 子句里的子查询） |
+| `DEPENDENT DERIVED` | 依赖其它表的派生表 |
+| `MATERIALIZED` | 物化的子查询 |
+| `UNCACHEABLE SUBQUERY` | 结果无法缓存、外层每行都要重算的子查询 |
+| `UNCACHEABLE UNION` | 属于不可缓存子查询的 UNION 分支 |
 
-The type of SELECT, which can be any of those shown in the following table. A JSON-formatted EXPLAIN exposes the SELECT type as a property of a query_block, unless it is SIMPLE or PRIMARY. The JSON names (where applicable) are also shown in the table.
+`DEPENDENT SUBQUERY` 与 `UNCACHEABLE SUBQUERY` 是慢查询的高频标签：前者随外层行数线性放大，后者连结果复用都做不到。这两类通常应该改写成 join 或派生表。
 
+### Extra 里的关键信号
 
-| select_type Value | JSON Name                  | Meaning                                                                                                                     |
-| ----------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| SIMPLE            | None                       | Simple SELECT (not using UNION or subqueries)                                                                               |
-| PRIMARY           | None                       | Outermost SELECT                                                                                                            |
-| UNION             | None                       | Second or later SELECT statement in a UNION                                                                                 |
-| DEPENDENT         | UNION                      | dependent (true)	Second or later SELECT statement in a UNION, dependent on outer query                                      |
-| UNION             | RESULT                     | union_result	Result of a UNION.                                                                                             |
-| SUBQUERY          | None                       | First SELECT in subquery                                                                                                    |
-| DEPENDENT         | SUBQUERY                   | dependent (true)	First SELECT in subquery, dependent on outer query                                                         |
-| DERIVED           | None                       | Derived table                                                                                                               |
-| DEPENDENT         | DERIVED                    | dependent (true)	Derived table dependent on another table                                                                   |
-| MATERIALIZED      | materialized_from_subquery | Materialized subquery                                                                                                       |
-| UNCACHEABLE       | SUBQUERY                   | cacheable (false)	A subquery for which the result cannot be cached and must be re-evaluated for each row of the outer query |
-| UNCACHEABLE       | UNION                      | cacheable (false)	The second or later select in a UNION that belongs to an uncacheable subquery (see UNCACHEABLE SUBQUERY)  |
+| 值 | 含义 | 处置 |
+| :--- | :--- | :--- |
+| `Using index` | 覆盖索引，不回表 | 理想状态 |
+| `Using index condition` | 索引条件下推，仍要回表 | 正常，说明 ICP 生效 |
+| `Using where` | 服务端层再过滤 | 配合 `rows` 看过滤比 |
+| `Using filesort` | 额外排序，未用索引顺序 | 排序量大时考虑加索引或改 `ORDER BY` |
+| `Using temporary` | 用了临时表 | `GROUP BY`/`DISTINCT`/`UNION` 常见 |
+| `Using join buffer (hash join)` | 无索引 join 走哈希 | 8.0.18 起的默认兜底 |
+| `Using MRR` | 多范围读 | 随机回表被排序优化 |
+| `Using index for skip scan` | 跳过索引前导列 | 8.0.13 起，前导列基数低时有效 |
+| `Backward index scan` | 反向扫索引 | `ORDER BY ... DESC` 走索引 |
+| `Impossible WHERE` | 条件恒假 | 检查逻辑或参数绑定 |
+| `Select tables optimized away` | 由索引元信息直接得出结果 | `MIN()`/`MAX()` 走索引 |
 
-The type column of EXPLAIN output describes how tables are joined. In JSON-formatted output, these are found as values of the access_type property. The following list describes the join types, ordered from the best type to the worst:
+## Cost Constants
 
-system
-
-The table has only one row (= system table). This is a special case of the const join type.
-
-const
-
-The table has at most one matching row, which is read at the start of the query.
-eq_ref
-
-One row is read from this table for each combination of rows from the previous tables. Other than the system and const types, this is the best possible join type.
-ref
-
-All rows with matching index values are read from this table for each combination of rows from the previous tables. ref is used if the join uses only a leftmost prefix of the key or if the key is not a PRIMARY KEY or UNIQUE index (in other words, if the join cannot select a single row based on the key value). If the key that is used matches only a few rows, this is a good join type.
-fulltext
-
-The join is performed using a FULLTEXT index.
-
-ref_or_null
-
-This join type is like ref, but with the addition that MySQL does an extra search for rows that contain NULL values.
-
-range
-
-index
-
-all
-
-possible_keys (JSON name: possible_keys)
-
-The possible_keys column indicates the indexes from which MySQL can choose to find the rows in this table. Note that this column is totally independent of the order of the tables as displayed in the output from EXPLAIN.
-That means that some of the keys in possible_keys might not be usable in practice with the generated table order.
-If this column is NULL (or undefined in JSON-formatted output), there are no relevant indexes.
-In this case, you may be able to improve the performance of your query by examining the WHERE clause to check whether it refers to some column or columns that would be suitable for indexing.
-If so, create an appropriate index and check the query with EXPLAIN again.
-
-key (JSON name: key)
-
-The key column indicates the key (index) that MySQL actually decided to use. If MySQL decides to use one of the possible_keys indexes to look up rows, that index is listed as the key value.
-It is possible that key may name an index that is not present in the possible_keys value.
-This can happen if none of the possible_keys indexes are suitable for looking up rows, but all the columns selected by the query are columns of some other index.
-That is, the named index covers the selected columns, so although it is not used to determine which rows to retrieve, an index scan is more efficient than a data row scan.
-For InnoDB, a secondary index might cover the selected columns even if the query also selects the primary key because InnoDB stores the primary key value with each secondary index.
-If key is NULL, MySQL found no index to use for executing the query more efficiently.
-To force MySQL to use or ignore an index listed in the possible_keys column, use FORCE INDEX, USE INDEX, or IGNORE INDEX in your query.
-
-ref (JSON name: ref)
-
-The ref column shows which columns or constants are compared to the index named in the key column to select rows from the table.
-If the value is func, the value used is the result of some function. To see which function, use SHOW WARNINGS following EXPLAIN to see the extended EXPLAIN output.
-The function might actually be an operator such as an arithmetic operator.
-
-Extra (JSON name: none)
-
-This column contains additional information about how MySQL resolves the query. For descriptions of the different values, see EXPLAIN Extra Information.
-
-There is no single JSON property corresponding to the Extra column; however, values that can occur in this column are exposed as JSON properties, or as the text of the message property.
-
-Estimate the number of matched rows for each joined table.
-Set up range scan for tables that have proper predicates.
-Eliminate tables that have filter conditions that are always false based on
-analysis performed in resolver phase or analysis of range scan predicates.
-
+优化器算钱用的单价存在两张表里，可以读也可以改。**改之前先想清楚：这些常数是出厂时按机械盘与单核性能定的，改错会让所有查询一起偏移。**
 
 ```sql
-select * from mysql.server_cost;
+SELECT * FROM mysql.server_cost;
 ```
 
-| cost_name                    | default_value |
-| ---------------------------- | ------------- |
-| disk_temptable_create_cost   | 20            |
-| disk_temptable_row_cost      | 0.5           |
-| key_compare_cost             | 0.05          |
-| memory_temptable_create_cost | 1             |
-| memory_temptable_row_cost    | 0.1           |
-| row_evaluate_cost            | 0.1           |
-
-
+| cost_name | default_value | 含义 |
+| :--- | ---: | :--- |
+| `disk_temptable_create_cost` | 20 | 磁盘临时表创建 |
+| `disk_temptable_row_cost` | 0.5 | 磁盘临时表每行 |
+| `key_compare_cost` | 0.05 | 每次键比较（排序成本的主体） |
+| `memory_temptable_create_cost` | 1 | 内存临时表创建 |
+| `memory_temptable_row_cost` | 0.1 | 内存临时表每行 |
+| `row_evaluate_cost` | 0.1 | 每判定一行条件（CPU） |
 
 ```sql
-select * from mysql.engine_cost;
+SELECT * FROM mysql.engine_cost;
 ```
 
-| engine_name | device_type | cost_name              | cost_value | default_value |
-| --- | --- | --- | --- | --- | 
-| default     |           0 | io_block_read_cost     |       NULL |             1 |
-| default     |           0 | memory_block_read_cost |       NULL |          0.25 |
+| engine_name | device_type | cost_name | cost_value | default_value |
+| :--- | ---: | :--- | ---: | ---: |
+| `default` | 0 | `io_block_read_cost` | NULL | 1 |
+| `default` | 0 | `memory_block_read_cost` | NULL | 0.25 |
 
+读这两张表的正确姿势是看比例而不是看绝对值：内存页比磁盘页便宜 4 倍，磁盘临时表比内存临时表贵 20 倍、每行贵 5 倍。如果你的存储是 NVMe 且全闪存，把 `io_block_read_cost` 从 1 降到 0.25 左右有时能让优化器更愿意走索引；但更常见的情况是——这个坑不值得动，先把统计信息和索引弄对。
 
-
-
-```cpp
-bool JOIN::estimate_rowcount() {
-}
-```
+`cost_value` 为 `NULL` 表示使用 `default_value`；`device_type` 只有 0 表示不区分设备类型，要区分就得先在 `mysql.engine_cost` 里插入对应 `(engine_name, device_type)` 的行。
 
 ## Optimizing for InnoDB Tables
 
 ### Optimizing InnoDB Transaction Management
 
-To optimize `InnoDB` transaction processing, find the ideal balance between the performance overhead of transactional features and the workload of your server. For example, an application might encounter performance issues if it commits thousands of times per second, and different performance issues if it commits only every 2-3 hours.
+事务优化的本质是找「事务特性的内存与 IO 开销」和「业务写入量」之间的平衡点：每秒提交几千次和几小时提交一次，坏的地方不一样。
 
-- The default MySQL setting `AUTOCOMMIT=1` can impose performance limitations on a busy database server. Where practical, wrap several related data change operations into a single transaction, by issuing `SET AUTOCOMMIT=0` or a `START TRANSACTION` statement, followed by a `COMMIT` statement after making all the changes.
-  `InnoDB` must flush the log to disk at each transaction commit if that transaction made modifications to the database. When each change is followed by a commit (as with the default autocommit setting), the I/O throughput of the storage device puts a cap on the number of potential operations per second.
-- Alternatively, for transactions that consist only of a single `SELECT` statement, turning on `AUTOCOMMIT` helps `InnoDB` to recognize read-only transactions and optimize them.
-- Avoid performing rollbacks after inserting, updating, or deleting huge numbers of rows. If a big transaction is slowing down server performance, rolling it back can make the problem worse, potentially taking several times as long to perform as the original data change operations. Killing the database process does not help, because the rollback starts again on server startup.
+**默认 `autocommit=1` 在繁忙写入场景是性能限制项。** 因为 `innodb_flush_log_at_trx_commit=1` 时每次提交都要把 redo 刷到盘，每秒可提交次数被存储设备的写 IOPS 直接封顶。把若干相关写操作包进一个事务（`SET autocommit=0` 或 `START TRANSACTION` ... `COMMIT`），能把这几次刷盘合并成一次。
 
-  To minimize the chance of this issue occurring:
+反过来，**纯读的事务应该让 `autocommit` 打开**，InnoDB 才能把它识别成只读事务并少做版本与锁相关的工作。
 
-  - Increase the size of the [buffer pool](/docs/CS/DB/MySQL/memory.md?id=buffer-pool) so that all the data change changes can be cached rather than immediately written to disk.
-  - Set `innodb_change_buffering=all` so that update and delete operations are buffered in addition to inserts.
-  - Consider issuing `COMMIT` statements periodically during the big data change operation, possibly breaking a single delete or update into multiple statements that operate on smaller numbers of rows.
+**大事务的回滚比正向执行更慢，而且杀不掉。** 插/改/删几百万行之后想回滚，代价可能是正向操作的好几倍——回滚要按 undo 逆向逐条恢复，且是随机访问；`KILL` 掉进程也没用，下次启动时会从断点继续回滚。避免它的三条路：
 
-  To get rid of a runaway rollback once it occurs, increase the buffer pool so that the rollback becomes CPU-bound and runs fast, or kill the server and restart with `innodb_force_recovery=3`.
+- 加大 buffer pool，让改动尽量在内存里完成，减少回滚时要读的页。
+- 保持 `innodb_change_buffering=all`（默认值），让二级索引的插入、更新、删除都先进 change buffer。
+- 把一个大操作拆成多次提交，每批一个可控的行数。
 
-  This issue is expected to be infrequent with the default setting `innodb_change_buffering=all`, which allows update and delete operations to be cached in memory, making them faster to perform in the first place, and also faster to roll back if needed. Make sure to use this parameter setting on servers that process long-running transactions with many inserts, updates, or deletes.
-- If you can afford the loss of some of the latest committed transactions if an unexpected exit occurs, you can set the `innodb_flush_log_at_trx_commit` parameter to 0. `InnoDB` tries to flush the log once per second anyway, although the flush is not guaranteed.
-- When rows are modified or deleted, the rows and associated [undo logs](/docs/CS/DB/MySQL/undolog.md) are not physically removed immediately, or even immediately after the transaction commits.
-  The old data is preserved until transactions that started earlier or concurrently are finished, so that those transactions can access the previous state of modified or deleted rows.
-  Thus, a long-running transaction can prevent `InnoDB` from purging data that was changed by a different transaction.
-- When rows are modified or deleted within a long-running transaction, other transactions using the `READ COMMITTED` and `REPEATABLE READ` isolation levels have to do more work to reconstruct the older data if they read those same rows.
-- When a long-running transaction modifies a table, queries against that table from other transactions do not make use of the `covering index` technique.
-  Queries that normally could retrieve all the result columns from a secondary index, instead look up the appropriate values from the table data.
+真炸了之后能做的也就是：扩 buffer pool 让回滚变成 CPU-bound 跑完，或者极端情况下用 `innodb_force_recovery` 启动把数据先导出来。
 
-If secondary index pages are found to have a `PAGE_MAX_TRX_ID` that is too new, or if records in the secondary index are delete-marked, `InnoDB` may need to look up records using a clustered index.
+**刷盘策略的取舍。** 能接受意外宕机丢最后若干次提交，就把 `innodb_flush_log_at_trx_commit` 设为 0（每秒刷一次，不保证），这是最直接的一档性能换持久性。
 
+**长事务的四个连带影响**，它们不出现在这条 SQL 的执行计划里，却会让整库变慢：
+
+| 影响 | 机制 |
+| :--- | :--- |
+| undo 无法回收 | 老事务的读视图还在，purge 线程不敢清理它之后产生的 undo |
+| 版本链变长 | `READ COMMITTED`/`REPEATABLE READ` 读到被改过的行时，要沿 undo 回溯更长的链 |
+| 覆盖索引失效 | 长事务改过的表，其他事务的查询不再能用覆盖索引，必须回表取真实值 |
+| 二级索引回查 | 二级索引页的 `PAGE_MAX_TRX_ID` 太新、或记录被 delete-mark，InnoDB 要回聚簇索引确认可见性 |
+
+覆盖索引失效这一条最反直觉：索引没变，查询也没变，只因为另一个会话里有个长事务在改这张表，原本的覆盖索引查询就退化成回表查询。
 
 ## Performance Schema
 
-Performance Schema provides low-level metrics on operations running inside MySQL server.
-To explain how Performance Schema works, there are two concepts I need to introduce early.
+Performance Schema 是 MySQL 内置的低开销观测层，全内存、不落盘。理解它只需要两个概念：
 
-- The first is an instrument. An instrument refers to any portion of the MySQL code that we want to capture information about.
-  For example, if we want to collect information about metadata locks, we would need to enable the wait/lock/meta data/sql/mdl instrument.
-- The second concept is a consumer, which is simply a table that stores the information about what code was instrumented.
-  If we instrument queries, the consumer will record information like the total number of executions, how many times no index was used, the time spent, and so forth.
-  The consumer is what most people closely associate with Performance Schema.
+- **instrument（采集点）**：被埋点的代码位置。例如要观测元数据锁，就打开 `wait/lock/metadata/sql/mdl`。
+- **consumer（消费表）**：存放采集结果的地方。开了 instrument 而不开 consumer，数据采了但没人收。
 
-Performance Schema stores data in tables that use the PERFORMANCE_SCHEMA engine. This engine stores data in memory.
-Some of the performance_schema tables are autosized by default; others have a fixed number of rows. You can adjust these options by changing startup variables.
+表按生命周期分四族：`setup_*` 配置、`*_current` 当前状态、`*_history` 短历史、`*_history_long` 长历史，另有 `*_summary_*` 做聚合。
 
-Since version 5.7, Performance Schema is enabled by default with most of the instru‐ ments disabled. Only global, thread, statements, and transaction instrumentation is enabled. Since version 8.0, metadata lock and memory instrumentation are addition‐ ally enabled by default.
+| 事实 | 9.7 现状 |
+| :--- | :--- |
+| 默认是否开启 | 开启，但绝大多数 instrument 关闭 |
+| 默认开启的埋点 | 全局、线程、语句、事务；8.0 起增加元数据锁与内存 |
+| 存储引擎 | `PERFORMANCE_SCHEMA`，数据全在内存 |
+| 自身不被采集 | `mysql`、`information_schema`、`performance_schema` 三个库不埋点 |
+| `*_history` 容量 | 每线程最近 10 个事件 |
+| `*_history_long` 容量 | 每线程最近 10000 个事件 |
+| SQL 文本与 digest 截断 | 各 1024 字节，超出右截断 |
 
-The mysql, information_schema, and performance_schema databases are not instru‐ mented. All other objects, threads, and actors are instrumented.
-
-Most of the instances, handles, and setup tables are autosized. For the _history tables, the last 10 events per thread are stored. For the _history_long tables, the lat‐ est 10,000 events per thread are stored. The maximum stored SQL text length is 1,024 bytes. The maximum SQL digest length is also 1,024 bytes. Everything that is larger is right-trimmed.
+开销来自埋点本身：`setup_instruments` 全开会让简单查询慢几倍。正确用法是按诊断目标逐项打开——排查锁就开 `wait/lock`，排查 IO 就开 `wait/io/file`，查完关掉。
 
 ## What Limits MySQL's Performance?
 
-Many different hardware components can affect MySQL’s performance, but the most frequent bottleneck we see is CPU exhaustion. CPU saturation can happen when MySQL tries to execute too many queries in parallel or when a smaller number of queries runs for too long on the CPU.
+最常见的瓶颈是 CPU 饱和，而不是 IO。原因在于 MySQL 的一条查询默认只用到一个核：慢查询是「一个核跑很久」，高并发是「很多查询抢核」。
 
-Broadly speaking, you have two goals for your server:
+两个目标对应两种硬件取向：
 
-- *Low latency (fast response time)*<br>
-  To achieve this, you need fast CPUs because each query will use only a single CPU.
-- *High throughput*<br>
-  If you can run many queries at the same time, you might benefit from multiple CPUs to service the queries.
+- **低延迟**：靠单核性能。单条查询再快也只能用一个 CPU 的算力。
+- **高吞吐**：靠核数。能同时跑的查询越多，多核越有用。
 
-If your workload doesn’t utilize all of your CPUs, MySQL can still use the extra CPUs for background tasks such as purging InnoDB buffers, network operations, and so on.
-However, these jobs are usually minor compared to executing queries.
+如果负载用不满所有核，多出来的核会被后台任务吃掉——purge、刷脏页、网络收发——但这些相对查询执行是小数。
 
-I/O saturation can still happen but much less frequently than CPU exhaustion. This is largely because of the transition to using solid-state drives (SSDs).
-Historically, the performance penalty of no longer working in memory and going to the hard disk drive (HDD) was extreme. SSDs are generally 10 to 20 times faster than SSH.
-Nowadays, if queries need to hit disk, you’re still going to see decent performance from them.
+**IO 饱和仍然会发生，但比过去少得多。** SSD 比机械盘快一个数量级（10~20 倍），「数据不在内存就去查盘」这条惩罚被削弱了，所以当代 MySQL 的性能问题更多是「查询本身写得重」而不是「盘太慢」。
 
-Memory exhaustion can still happen but usually only when you try to allocate too much memory to MySQL.
+**内存的目的不是装下数据，而是避免磁盘 IO。** 一次逻辑读若命中 buffer pool，就没有物理读；读可以被缓存完全吸收，写不行——写只能被延迟和合并，迟早要落盘。
 
-The main reason to have a lot of memory isn’t so you can hold a lot of data in mem‐ ory: it’s ultimately so you can avoid disk I/O, which is orders of magnitude slower than accessing data in memory.
-The trick is to balance the memory and disk size, speed, cost, and other qualities so you get good performance for your workload.
+缓存对写的两个真实贡献：
 
-If you have enough memory, you can insulate the disk from read requests completely. If all your data fits in memory, every read will be a cache hit once the server’s caches are warmed up.
-There will still be logical reads from memory but no physical reads from disk. Writes are a different matter, though.
-A write can be performed in mem‐ ory just as a read can, but sooner or later it has to be written to the disk so it’s perma‐ nent.
-In other words, a cache can delay writes, but caching cannot eliminate writes as it can for reads.
+- **多写一次刷**：同一个数据页在内存里被改多次，只有最后一次落盘，中间所有修改都合并掉了。
+- **IO 合并**：多个不同位置的小修改相邻时，可以合并成一次更大的物理写。
 
-In fact, in addition to allowing writes to be delayed, caching can permit them to be grouped together in two important ways:
-
-- *Many writes, one flush*<br>
-  A single piece of data can be changed many times in memory without all of the new values being written to disk.
-  When the data is eventually flushed to disk, all the modifications that happened since the last physical write are permanent.
-  For example, many statements could update an in-memory counter. If the counter is incremented one hundred times and then written to disk, one hundred modifica‐ tions have been grouped into one write.
-- *I/O merging*<br>
-  Many different pieces of data can be modified in memory, and the modifications can be collected together, so the physical writes can be performed as a single disk operation.
-
+这也解释了为什么 `innodb_flush_log_at_trx_commit`、`sync_binlog`、`innodb_io_capacity` 这几个参数总是在「延迟写入」和「宕机丢数据」之间谈判——它们调节的正是「合并多少、什么时候认账」。
 
 ## Links
 
+- [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)
+- [Index](/docs/CS/DB/MySQL/Index.md)
+- [memory](/docs/CS/DB/MySQL/memory.md)
+- [Transaction](/docs/CS/DB/MySQL/Transaction.md)
 - [SQL](/docs/CS/DB/MySQL/SQL.md)
-
 
 ## References
 
-1. [MySQL Reference Manual: Optimization](https://dev.mysql.com/doc/refman/8.4/en/optimization.html)
+1. [MySQL 9.7 Reference Manual: Optimization](https://dev.mysql.com/doc/refman/9.7/en/optimization.html)
+2. [MySQL 9.7 Reference Manual: EXPLAIN Output Format](https://dev.mysql.com/doc/refman/9.7/en/explain-output.html)
+3. [MySQL 9.7 Reference Manual: Optimizer Cost Model](https://dev.mysql.com/doc/refman/9.7/en/cost-model.html)
+4. [MySQL 9.7 Reference Manual: Performance Schema](https://dev.mysql.com/doc/refman/9.7/en/performance-schema.html)
