@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="580" viewBox="0 0 940 580" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<title>OpenFeign 13.17 · ReflectiveFeign 动态代理生成</title>
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="61" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahb" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="34" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">OpenFeign 13.17 · ReflectiveFeign 生成 JDK 动态代理</text>
+<text x="34" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">启动期只做一次：解析 MethodMetadata → 为每个方法建 MethodHandler → 把 Handler 分派表装进 FeignInvocationHandler</text>
+<rect x="24" y="64" width="892" height="250" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="82" font-size="10.2" fill="#2B4674" font-weight="600">① ReflectiveFeign.newInstance 的装配顺序</text>
+<rect x="38" y="92" width="180" height="206" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c6"><rect x="38" y="92" width="180" height="206" rx="9.5"/></clipPath>
+<rect x="38.8" y="92" width="3.6" height="206" fill="#93A5BE" opacity="0.9" clip-path="url(#c6)"/>
+<text x="50" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">1. 校验 Target</text>
+<text x="50" y="119" font-size="6.9" fill="#37474F">TargetSpecificationVerifier</text>
+<text x="50" y="128.3" font-size="6.9" fill="#37474F">检查 target.type() 与</text>
+<text x="50" y="137.60000000000002" font-size="6.9" fill="#37474F">target.name() 合法</text>
+<text x="50" y="146.90000000000003" font-size="6.9" fill="#37474F">name 不能为空</text>
+<text x="50" y="156.20000000000005" font-size="6.9" fill="#37474F">避免：代理建了但后续</text>
+<text x="50" y="165.50000000000006" font-size="6.9" fill="#37474F">无法归因到明确 client</text>
+<rect x="238" y="92" width="190" height="206" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c16"><rect x="238" y="92" width="190" height="206" rx="9.5"/></clipPath>
+<rect x="238.8" y="92" width="3.6" height="206" fill="#A8D5BA" opacity="0.9" clip-path="url(#c16)"/>
+<text x="250" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">2. ParseHandlersByName</text>
+<text x="250" y="119" font-size="6.9" fill="#37474F">遍历 Contract 产出的</text>
+<text x="250" y="128.3" font-size="6.9" fill="#37474F">List&lt;MethodMetadata&gt;</text>
+<text x="250" y="137.60000000000002" font-size="6.9" fill="#37474F">为每个方法建：</text>
+<text x="250" y="146.90000000000003" font-size="6.9" fill="#37474F">SynchronousMethodHandler</text>
+<text x="250" y="156.20000000000005" font-size="6.9" fill="#37474F">（或异步 handler）</text>
+<text x="250" y="165.50000000000006" font-size="6.9" fill="#37474F">存入 nameToHandler</text>
+<rect x="448" y="92" width="208" height="206" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c26"><rect x="448" y="92" width="208" height="206" rx="9.5"/></clipPath>
+<rect x="448.8" y="92" width="3.6" height="206" fill="#F5C99B" opacity="0.9" clip-path="url(#c26)"/>
+<text x="460" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">3. 特殊方法处理</text>
+<text x="460" y="119" font-size="6.9" fill="#37474F">equals / hashCode / toString</text>
+<text x="460" y="128.3" font-size="6.9" fill="#37474F">不走远程调用</text>
+<text x="460" y="137.60000000000002" font-size="6.9" fill="#37474F">default 方法绑定到</text>
+<text x="460" y="146.90000000000003" font-size="6.9" fill="#37474F">接口默认实现</text>
+<text x="460" y="156.20000000000005" font-size="6.9" fill="#37474F">泛型 bridge method 与</text>
+<text x="460" y="165.50000000000006" font-size="6.9" fill="#37474F">真实方法共用同一 handler</text>
+<rect x="676" y="92" width="226" height="206" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c36"><rect x="676" y="92" width="226" height="206" rx="9.5"/></clipPath>
+<rect x="676.8" y="92" width="3.6" height="206" fill="#C7B8E8" opacity="0.9" clip-path="url(#c36)"/>
+<text x="688" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">4. 安装 InvocationHandler</text>
+<text x="688" y="119" font-size="6.9" fill="#37474F">FeignInvocationHandler</text>
+<text x="688" y="128.3" font-size="6.9" fill="#37474F">持有 nameToHandler 分派表</text>
+<text x="688" y="137.60000000000002" font-size="6.9" fill="#37474F">implement defaultMethodHandlers</text>
+<text x="688" y="146.90000000000003" font-size="6.9" fill="#37474F">Proxy.newProxyInstance</text>
+<text x="688" y="156.20000000000005" font-size="6.9" fill="#37474F">(type.classLoader, new Class[]{type},</text>
+<text x="688" y="165.50000000000006" font-size="6.9" fill="#37474F">handler) 返回代理对象</text>
+<line x1="218" y1="194" x2="234" y2="194" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="428" y1="194" x2="444" y2="194" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="656" y1="194" x2="672" y2="194" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="336" width="892" height="176" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="354" font-size="10.2" fill="#8A5A00" font-weight="600">② 运行期：一次代理方法调用如何分派</text>
+<rect x="38" y="364" width="196" height="130" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c51"><rect x="38" y="364" width="196" height="130" rx="9.5"/></clipPath>
+<rect x="38.8" y="364" width="3.6" height="130" fill="#93A5BE" opacity="0.9" clip-path="url(#c51)"/>
+<text x="50" y="379" font-size="8.3" fill="#1e1e1e" font-weight="600">FeignInvocationHandler.invoke</text>
+<text x="50" y="391" font-size="6.8" fill="#37474F">按 method 查 nameToHandler</text>
+<text x="50" y="400.2" font-size="6.8" fill="#37474F">命中 → handler.invoke(args)</text>
+<text x="50" y="409.4" font-size="6.8" fill="#37474F">equals/hashCode/toString</text>
+<text x="50" y="418.59999999999997" font-size="6.8" fill="#37474F">在进入远程调用前拦下</text>
+<text x="50" y="427.79999999999995" font-size="6.8" fill="#37474F">default 方法走本地实现</text>
+<text x="50" y="436.99999999999994" font-size="6.8" fill="#37474F">未命中才抛异常</text>
+<rect x="258" y="364" width="196" height="130" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c61"><rect x="258" y="364" width="196" height="130" rx="9.5"/></clipPath>
+<rect x="258.8" y="364" width="3.6" height="130" fill="#A8D5BA" opacity="0.9" clip-path="url(#c61)"/>
+<text x="270" y="379" font-size="8.3" fill="#1e1e1e" font-weight="600">SynchronousMethodHandler</text>
+<text x="270" y="391" font-size="6.8" fill="#37474F">构建 RequestTemplate</text>
+<text x="270" y="400.2" font-size="6.8" fill="#37474F">经 MethodInterceptor 链</text>
+<text x="270" y="409.4" font-size="6.8" fill="#37474F">执行 retry / client.execute</text>
+<text x="270" y="418.59999999999997" font-size="6.8" fill="#37474F">ResponseHandler 解码</text>
+<text x="270" y="427.79999999999995" font-size="6.8" fill="#37474F">错误交 ErrorDecoder</text>
+<text x="270" y="436.99999999999994" font-size="6.8" fill="#37474F">返回或抛出</text>
+<rect x="478" y="364" width="196" height="130" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c71"><rect x="478" y="364" width="196" height="130" rx="9.5"/></clipPath>
+<rect x="478.8" y="364" width="3.6" height="130" fill="#F5C99B" opacity="0.9" clip-path="url(#c71)"/>
+<text x="490" y="379" font-size="8.3" fill="#1e1e1e" font-weight="600">AsyncFeign（可选）</text>
+<text x="490" y="391" font-size="6.8" fill="#37474F">AsyncInvocationHandler</text>
+<text x="490" y="400.2" font-size="6.8" fill="#37474F">返回 CompletableFuture</text>
+<text x="490" y="409.4" font-size="6.8" fill="#37474F">或异步上下文 C</text>
+<text x="490" y="418.59999999999997" font-size="6.8" fill="#37474F">同步 Builder 的</text>
+<text x="490" y="427.79999999999995" font-size="6.8" fill="#37474F">defaultContextSupplier 返回</text>
+<text x="490" y="436.99999999999994" font-size="6.8" fill="#37474F">() -&gt; null</text>
+<rect x="698" y="364" width="204" height="130" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c81"><rect x="698" y="364" width="204" height="130" rx="9.5"/></clipPath>
+<rect x="698.8" y="364" width="3.6" height="130" fill="#C7B8E8" opacity="0.9" clip-path="url(#c81)"/>
+<text x="710" y="379" font-size="8.3" fill="#1e1e1e" font-weight="600">Handler 是单例可共享</text>
+<text x="710" y="391" font-size="6.8" fill="#37474F">方法级 Handler 只读</text>
+<text x="710" y="400.2" font-size="6.8" fill="#37474F">无每次调用状态</text>
+<text x="710" y="409.4" font-size="6.8" fill="#37474F">线程安全来自无状态</text>
+<text x="710" y="418.59999999999997" font-size="6.8" fill="#37474F">不要把自己的可变字段</text>
+<text x="710" y="427.79999999999995" font-size="6.8" fill="#37474F">塞进自定义 MethodHandler</text>
+<line x1="234" y1="430" x2="254" y2="430" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="454" y1="430" x2="474" y2="430" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="528" width="892" height="40" rx="9" fill="#FFFCF5" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+<rect x="24" y="528" width="4" height="40" rx="2" fill="#A8D5BA"/>
+<text x="36" y="544" font-size="8.2" fill="#1e1e1e" font-weight="600">一句话记忆</text>
+<text x="36" y="557" font-size="7.1" fill="#37474F">Contract 决定「方法长什么样」，ReflectiveFeign 决定「方法调用落到哪个 Handler」，SynchronousMethodHandler 才决定「怎么发请求」。</text>
+</svg>

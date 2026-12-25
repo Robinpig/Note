@@ -1,7 +1,6 @@
 ## Introduction
 
-To implement a large-scale, busy, or highly reliable database application, to port substantial code from a different database system,
-or to tune MySQL performance, it is important to understand `InnoDB` locking and the `InnoDB` transaction model.
+跑大规模、高并发或要求高可靠的数据库应用，或者要把别的数据库的代码往 MySQL 上迁，或者只是想调性能，都绕不开两件事：`InnoDB` 的加锁和 `InnoDB` 的事务模型。
 
 本页只管**事务语义**：ACID 四项承诺各自的实现落点、四种隔离级别的真实差别、如何开启与控制事务边界。
 原先挤在同一篇里的三块已各自成页，因为它们回答的是不同问题：
@@ -9,7 +8,6 @@ or to tune MySQL performance, it is important to understand `InnoDB` locking and
 - 并发读写如何互不阻塞、版本可见性如何判定 → [MVCC](/docs/CS/DB/MySQL/Mvcc.md)
 - 锁的类型、调度与死锁检测 → [Locks](/docs/CS/DB/MySQL/lock.md)
 - 提交在源码里如何穿过 prepare 与 commit 两阶段 → [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md)
-
 
 | 项 | 值 |
 | :--- | :--- |
@@ -19,63 +17,68 @@ or to tune MySQL performance, it is important to understand `InnoDB` locking and
 | 已停止支持 | 8.0（EOL 2026-04-30）、5.7（EOL 2023-10） |
 | 核实日期 | 2026-10-07 |
 
-
 ## InnoDB and the ACID Model
 
-The `InnoDB` transaction model aims combine the best properties of a multi-versioning database with traditional two-phase locking.
-`InnoDB` performs locking at the row level and runs queries as [nonlocking consistent reads](/docs/CS/DB/MySQL/Mvcc.md?id=consistent-reads) by default, in the style of Oracle.
-The lock information in `InnoDB` is stored space-efficiently so that lock escalation is not needed.
-Typically, several users are permitted to lock every row in `InnoDB` tables, or any random subset of the rows, without causing `InnoDB` memory exhaustion.
+`InnoDB` 的事务模型的取向是「多版本数据库 + 传统两阶段锁」的合体：锁在行级，查询默认走**非锁定的一致性读**（Oracle 那个路数），而锁信息是紧凑存储的，所以**不需要锁升级**——即使多个用户各锁住全表所有行、或任意随机的一批行，也不会把 `InnoDB` 的内存吃光。这一点与「行锁太多就升级成表锁」的经典数据库实现正好相反。
 
+ACID 四条承诺各自落在不同机制上：
 
- 和 ACID 事务关系
+| 字母 | 承诺 | 实现落点 |
+| :--- | :--- | :--- |
+| A 原子性 | 要么全做，要么全不做 | undo log（回滚时按版本链反向重放） |
+| C 一致性 | 事务前后满足约束 | 唯一约束、外键、`CHECK` 与应用逻辑（数据库只保证自己认识的那部分） |
+| I 隔离性 | 并发事务互不看到对方未提交的中间态 | 锁 + MVCC（两套机制各自负责一半） |
+| D 持久性 | 提交了就不会丢 | redo log（提交时按 `innodb_flush_log_at_trx_commit` 刷盘） |
 
-- 原子性、一致性和持久性是redo log 和 Undo Log
-- 隔离性是Lock 和 MVCC
+四个字母里只有 A 和 D 是「日志保证」的，I 是「锁与读视图保证」的，C 最容易被误解——它不是某个机制，而是前三个字母加上业务约束共同维持的结果。
 
-在 sql 记录执行流程
-
-![](./img/execute.png)
+![图 1. 一条 UPDATE 同时触碰四个机制：A 与 D 落在 redo / undo 上，I 落在锁与读视图上，C 落在约束与应用逻辑上。](img/mysql-acid-landing.svg)
 
 ### Transaction Isolation Levels
 
+SQL 标准定义了四档隔离级别，用三种异常来区分。`InnoDB` 的四档实现里，真正改变行为的只有三根杠杆：快照什么时候建、gap 锁开不开、普通 `SELECT` 要不要变成加锁读。
+
+![图 2. 四档隔离级别：上半是四档 × 三种异常的矩阵（「—」表示该档已关掉这种异常），下半是真正起作用的三根杠杆加上一条复制格式约束。](img/mysql-isolation-matrix.svg)
+
 #### READ UNCOMMITTED
 
-Transactions running at the `READ UNCOMMITTED` level **do not issue shared locks to prevent other transactions from modifying data read by the current transaction**.
-`READ UNCOMMITTED` transactions are also not blocked by exclusive locks that would prevent the current transaction from reading rows that have been modified but not committed by other transactions.
-**This option has the same effect as setting NOLOCK on all tables in all SELECT statements in a transaction.**
+这一档**不发共享锁**去阻止别的事务修改「本事务读过的数据」，也**不被排他锁阻塞**——别的事务改了但没提交的行，它照样能读。
+
+效果上等同于给事务里所有 `SELECT` 的所有表都加上 `NOLOCK`。它能读到别的事务未提交的中间态，所以脏读是这一档的定义性特征，也是它几乎没有生产使用场景的原因。
 
 #### READ COMMITTED
 
-Each consistent read, even within the same transaction, sets and reads its own **fresh snapshot.**
+**每一次一致性读，哪怕在同一个事务里，都会重新建一个快照。**
 
-**Because gap locking is disabled, `phantom row` problems may occur, as other sessions can insert new rows into the gaps**.
+**因为 gap 锁被关掉，幻读就可能发生**：别的事务可以往这些空隙里插入新行，而本事务看到的结果集因此变多。
 
-Only row-based binary logging is supported with the `READ COMMITTED` isolation level. If you use `READ COMMITTED` with `binlog_format=MIXED`, the server automatically uses row-based logging.
+`READ COMMITTED` 只支持基于行的二进制日志。如果把它和 `binlog_format=MIXED` 一起用，服务器会自动改用基于行的格式——这不算可选优化，而是这一档的硬约束。
 
-Using `READ COMMITTED` has additional effects:
+这一档还有两个连带效应：
 
-- For `UPDATE` or `DELETE` statements, `InnoDB` holds locks only for rows that it updates or deletes.
-  Record locks for nonmatching rows are released after MySQL has evaluated the `WHERE` condition.
-  This greatly reduces the probability of deadlocks, but they can still happen.
-- For `UPDATE` statements, if a row is already locked, `InnoDB` performs a “semi-consistent” read,
-  returning the latest committed version to MySQL so that MySQL can determine whether the row matches the `WHERE` condition of the `UPDATE`.
-  If the row matches (must be updated), MySQL reads the row again and this time `InnoDB` either locks it or waits for a lock on it.
+- 对 `UPDATE` / `DELETE`，`InnoDB` 只为真正被更新或删除的行持锁。**不匹配的行，其记录锁在 `WHERE` 条件求值完成后立刻释放**。这大幅降低死锁概率，但死锁仍然可能发生。
+- 对 `UPDATE`，如果目标行已被别的事务锁住，`InnoDB` 会做一次「半一致性读」：把该行**最新已提交**的版本返回给 Server 层，让 Server 层判断它是否满足 `WHERE`。若不满足，就不加锁、直接跳过；若满足，Server 层再读一次这一行，这时 `InnoDB` 要么锁住它，要么等它上面的锁。
 
 #### REPEATABLE READ
 
-This is the default isolation level for InnoDB.
-Consistent reads within the same transaction **read the snapshot established by the first read**(any SELECT or UPDATE/INSERT/DELETE).
-This means that if you issue several plain (nonlocking) SELECT statements within the same transaction, these SELECT statements are consistent also with respect to each other.
+这是 `InnoDB` 的默认隔离级别。
 
-For locking reads (SELECT with FOR UPDATE or LOCK IN SHARE MODE), UPDATE, and DELETE statements, locking depends on whether the statement uses a unique index with a unique search condition or a range-type search condition.
+同一事务内的一致性读**都读「第一次读」时建立的那个快照**（第一次读可以是任何 `SELECT`，也可以是 `UPDATE` / `INSERT` / `DELETE`）。所以在一个事务里连续发几条普通（不加锁的）`SELECT`，它们彼此之间也是自洽的——这正是「可重复读」的字面含义。
 
-- For a unique index with a unique search condition, InnoDB locks only the index record found, not the gap before it.
-- For other search conditions, InnoDB locks the index range scanned, using gap locks or next-key locks to block insertions by other sessions into the gaps covered by the range.
+对加锁读（`SELECT ... FOR UPDATE`、`SELECT ... LOCK IN SHARE MODE`）、`UPDATE`、`DELETE`，加锁范围取决于语句用的是唯一索引等值条件，还是范围型条件：
+
+- **唯一索引 + 唯一等值条件**：只锁找到的那条索引记录，不锁它前面的空隙。
+- **其它条件**：锁住扫描到的索引范围，用 gap 锁或 next-key 锁阻止别的事务往这个范围覆盖的空隙里插入。
 
 > [!TIP]
 >
-> It is best practice to not mix storage engines in your application. Failed transactions can lead to inconsistent results as some parts can roll back and others cannot.
+> 不要在应用里混用存储引擎。事务失败时可能出现部分回滚、部分没回滚的局面，结果就是数据不一致。
+
+#### SERIALIZABLE
+
+这一档把上面的「普通 `SELECT` 不加锁」也改掉了：**所有普通的 `SELECT` 会被隐式转换成 `SELECT ... LOCK IN SHARE MODE`**。
+
+于是每条读都会在扫过的索引记录上加共享的 next-key 锁，读与读之间也可能互相阻塞——隔离性最强，并发最差。它也解释了为什么这一档不需要单独的「防幻读机制」：所有读都已经是加锁读了。
 
 
 ## Transaction
@@ -561,12 +564,12 @@ XA : isolation level must be `SERIALIZABLE`
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Mvcc](/docs/CS/DB/MySQL/Mvcc.md)
 - [Locks](/docs/CS/DB/MySQL/lock.md)
 - [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)
-- [Transaction (SE)](/docs/CS/SE/Transaction.md)
 
 ## References
 

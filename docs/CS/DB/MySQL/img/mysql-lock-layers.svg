@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2311" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2328" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两层锁结构：表级意向锁开路，行级锁落地</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">InnoDB 9.7 —— 意向锁不锁任何行，它只是「我打算在某行上加锁」的声明，用来让表锁与行锁共存</text>
+  <rect x="34" y="92" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 表级：四种锁 + 兼容矩阵</text>
+  <rect x="48" y="118" width="190" height="66" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="143.0" y="155.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">X（表）</text>
+  <text x="143.0" y="172.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">LOCK TABLES ... WRITE</text>
+  <rect x="278" y="118" width="190" height="66" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="373.0" y="155.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">IX</text>
+  <text x="373.0" y="172.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">打算在行上加 X</text>
+  <rect x="508" y="118" width="190" height="66" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="603.0" y="155.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">S（表）</text>
+  <text x="603.0" y="172.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">LOCK TABLES ... READ</text>
+  <rect x="738" y="118" width="190" height="66" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="833.0" y="155.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">IS</text>
+  <text x="833.0" y="172.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">打算在行上加 S</text>
+  <text x="48" y="208" font-size="9.9" fill="#495057">兼容性：X 与谁都冲突；IX 与 IX / IS 兼容；S 与 S / IS 兼容；IS 与谁都兼容（X 除外）。</text>
+  <text x="48" y="232" font-size="9.9" fill="#495057">所以两个事务可以同时对同一张表加 IX —— 它们在表级互不干扰，真正的冲突在行级才判。</text>
+  <text x="48" y="256" font-size="9.9" fill="#495057">矩阵的用法：拿到一对 (已持有, 请求) 就查表；表锁只在显式 LOCK TABLES 或 DDL 时出现。</text>
+  <rect x="34" y="276" width="912" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="291" font-size="10.5" fill="#D9822B" font-weight="700">② 行级：四种锁，覆盖范围各不相同</text>
+  <rect x="48" y="302" width="190" height="80" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="143.0" y="346.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">record</text>
+  <text x="143.0" y="363.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">只锁这条索引记录，不含空隙</text>
+  <rect x="278" y="302" width="190" height="80" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="373.0" y="346.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">gap</text>
+  <text x="373.0" y="363.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">锁记录之间的空隙，不含记录本身</text>
+  <rect x="508" y="302" width="190" height="80" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="603.0" y="346.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">next-key</text>
+  <text x="603.0" y="363.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">记录 + 它前面的空隙（左开右闭）</text>
+  <rect x="738" y="302" width="190" height="80" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="833.0" y="346.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">insert intention</text>
+  <text x="833.0" y="363.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">插入前声明位置，互相不挡</text>
+  <text x="48" y="404" font-size="9.9" fill="#495057">gap 锁是「纯阻止」：唯一职责是挡住插入；它没有共享/排他之分，两个 gap 锁可以同时存在于同一个空隙上。</text>
+  <text x="48" y="428" font-size="9.9" fill="#D9822B">insert intention 也是 gap 锁的一种，但它与 gap 锁冲突 —— 这正是「有 gap 锁时插不进去」的机制来源。</text>
+  <text x="48" y="452" font-size="9.9" fill="#495057">RC 隔离级下 gap 锁基本被关掉（只剩外键检查与唯一性检查用），于是幻读要靠别的手段兜。</text>
+  <rect x="34" y="478" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="493" font-size="10.5" fill="#D9822B" font-weight="700">③ 一条 SELECT ... FOR UPDATE 的加锁路径</text>
+  <rect x="48" y="502" width="190" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="537.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">表上加 IX</text>
+  <text x="143.0" y="554.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">声明意图</text>
+  <rect x="278" y="502" width="190" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="373.0" y="537.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">B+ 树定位</text>
+  <text x="373.0" y="554.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">命中的索引记录</text>
+  <rect x="508" y="502" width="190" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="603.0" y="537.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">X + next-key</text>
+  <text x="603.0" y="554.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">RR 默认形态</text>
+  <rect x="738" y="502" width="190" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="833.0" y="537.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">退化为 record</text>
+  <text x="833.0" y="554.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">RC，或唯一索引等值命中</text>
+  <path d="M244 533 L272 533" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 533 L502 533" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 533 L732 533" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="590" font-size="9.9" fill="#495057">读法：先看 ① 知道表级只是意图，再看 ② 知道行级锁的四种形态，最后用 ③ 把一条语句串起来。</text>
+</svg>

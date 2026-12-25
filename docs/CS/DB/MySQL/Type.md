@@ -15,6 +15,16 @@
 
 字节数与取值范围以官方手册为准；跨版本有差异的地方在小节内就地标注版本坐标，不写无坐标的断言。
 
+## Mental Model
+
+类型选择看起来是一个「查手册」的问题，实际上只有三条轴，而且判断顺序固定：先卡字节预算，再排掉精度语义不对的类型，最后判断这一列会不会被频繁改长。
+
+![图 1. 选类型只看三件事：上半是字节预算（整数按台阶、时间 5 字节起步、小数变长存储），中间是精度语义（二进制近似 vs 十进制精确），下半是变长代价（更新变长列可能触发页分裂）。](img/mysql-type-axes.svg)
+
+读法：三条轴是有先后的。字节预算与取值范围是最硬的约束（改不了），精度语义决定「能不能做等值比较」，变长代价只影响写入路径——但三条都是**写进 DDL 之后很难再改**的决定，所以值得在建模阶段就定下来。
+
+一个容易忽略的耦合：类型决定了索引前缀长度的上限，也决定了行内能放多少列。行大小逼近上限时，先被牺牲的往往是 `TEXT`/`VARCHAR(1000)` 这类列，而不是整数列。
+
 ## Integer Types
 
 MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIUMINT`、`BIGINT`。
@@ -80,7 +90,7 @@ MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIU
 
 - **一行所有列共享 65535 字节上限**。`VARCHAR` 声明时按「M × 字符集最大字节数 + 长度前缀」折算：
   utf8mb4 每字符最多 4 字节，所以单列最大约 `VARCHAR(16383)`，再大就建不出来，只能转 `TEXT`。
-- 尾部空格的行为还取决于排序规则是 `PAD SPACE` 还是 `NO PAD`。8.0 起的默认排序规则
+- 尾部空格的行为还取决于排序规则是 `PAD SPACE` 还是 `NO PAD`（两档的差值与选型见 [Charset](/docs/CS/DB/MySQL/Charset.md)）。8.0 起的默认排序规则
   `utf8mb4_0900_ai_ci` 属于 `NO PAD`，尾部空格参与比较，这与旧的 `utf8_general_ci` / `utf8mb4_general_ci` 不同——
   升级排序规则时这是少数会改变查询结果的行为之一。
 - `CHAR` 适合**长度基本固定**的短值（国家码、定长哈希前缀、状态码）；长度方差大时 `CHAR` 会为最长值付账。
@@ -152,6 +162,18 @@ MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIU
   本质是「查询模式」问题而不是类型问题。
 - 空间类型（`GEOMETRY` 及其子类）需要配套空间索引（`SPATIAL`），别混在通用业务表里当扩展字段用。
 
+## NULL Semantics
+
+`NULL` 不是 0，也不是空串，它表示「未知」。任何与 `NULL` 的算术或比较结果都是 `NULL`（既不是真也不是假），于是这几处最常出错：
+
+- **`SUM` 返回 `NULL`**：全为 `NULL` 或零行时 `SUM` 给 `NULL` 而不是 0，接口层要兜：`IFNULL(SUM(c), 0)` 或 `COALESCE(...)`。
+- **`count(column)` 不数 `NULL`**：要总行数写 `count(*)`；两者的差别见 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
+- **判空只能用 `IS NULL` / `IS NOT NULL`**：`column = NULL` 永远不成立。
+- **`NOT IN` 遇 `NULL` 变空集**：子查询结果里只要有一个 `NULL`，整个条件就是 UNKNOWN，外层返回空集——这也是 `NOT IN` 常不如 `NOT EXISTS` 可靠的原因。
+- **索引与去重把 `NULL` 当作一个可区分的值**：`DISTINCT` / `GROUP BY` 会把多个 `NULL` 合成一组，而 `UNIQUE` 索引里的多个 `NULL` **不互相冲突**。
+
+选型上的连带结论：如果一列在业务上「没有值」和「值是 0/空串」必须区分，就用 `NULL`；如果不需要区分，用 `NOT NULL DEFAULT` 更划算——`NULL` 会让索引统计、比较与聚合都多一层分支。
+
 ## Type Selection Summary
 
 | 场景 | 建议 | 理由 |
@@ -170,7 +192,7 @@ MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIU
 - [MySQL Server](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [Indexes](/docs/CS/DB/MySQL/Index.md)
-- [SQL Execution](/docs/CS/DB/MySQL/SQL.md)
+- [Optimization](/docs/CS/DB/MySQL/Optimization.md)
 - [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)
 - [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)
 

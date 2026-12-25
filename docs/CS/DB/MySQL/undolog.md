@@ -1,18 +1,11 @@
 ## Introduction
 
-An undo log is a collection of undo log records associated with a **single read-write transaction**. 
-An undo log record contains information about how to undo the latest change by a transaction to a [clustered index](/docs/CS/DB/MySQL/Index.md?id=clustered-and-secondary-indexes) record. 
-If another transaction needs to see the original data as part of a consistent read operation, the unmodified data is retrieved from undo log records. 
-Undo logs exist within `undo log segments`, which are contained within `rollback segments`. 
-Rollback segments reside in `undo tablespaces` and in the `global temporary tablespace`.
+undo log 是「如何撤销某次修改」的记录集合，按**单个读写事务**组织。它服务两件事，缺一不可：
 
-These undo logs are not redo-logged, as they are not required for crash recovery. 
-They are used only for rollback while the server is running. This type of undo log benefits performance by avoiding redo logging I/O.
+- **原子性**：事务回滚时，按 undo 记录把改过的行改回去。
+- **MVCC**：别的会话需要看旧版本时，沿 `DB_ROLL_PTR` 找到 undo，把行重建出来。
 
-What is undo log for:
-
-1. [Atomicity](/docs/CS/DB/MySQL/Transaction.md?id=innodb-and-the-acid-model)
-2. [MVCC](/docs/CS/DB/MySQL/Mvcc.md?id=mvcc)
+三级包含关系是理解它的骨架：undo 表空间 → rollback segment → undo log segment → undo record。一个事务最多占四条 undo log（普通表/临时表 × 插入/更新删除），回滚段里的槽位因此成为「并发读写事务数」的实际上限之一。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -22,29 +15,42 @@ What is undo log for:
 | 已停止支持 | 8.0（EOL 2026-04-30）、5.7（EOL 2023-10） |
 | 核实日期 | 2026-10-07 |
 
-Each undo tablespace and the global temporary tablespace individually support a maximum of **128** rollback segments.
-The number of transactions that a rollback segment supports depends on the number of undo slots in the rollback segment and the number of undo logs required by each transaction.((InnoDB Page Size / 16))
+可见性判定本身在 [MVCC](/docs/CS/DB/MySQL/Mvcc.md?id=mvcc)，事务生命周期与两阶段提交在 [Transaction](/docs/CS/DB/MySQL/Transaction.md) 与 [Transaction_Flow](/docs/CS/DB/MySQL/Transaction_Flow.md)。
 
-A transaction is assigned up to four undo logs, one for each of the following operation types:
-1. `INSERT` operations on user-defined tables
-2. `UPDATE` and `DELETE` operations on user-defined tables
-3. `INSERT` operations on user-defined temporary tables
-4. `UPDATE` and `DELETE` operations on user-defined temporary tables
+## Mental Model
 
-Undo logs are assigned as needed.  
-For example, a transaction that performs `INSERT`, `UPDATE`, and `DELETE` operations on regular and temporary tables requires a full assignment of four undo logs.
-A transaction that performs only INSERT operations on regular tables requires a single undo log.
+### 一个事务最多四条 undo log
 
-A transaction that performs operations on regular tables is assigned undo logs from an assigned undo tablespace rollback segment. 
-A transaction that performs operations on temporary tables is assigned undo logs from an assigned global temporary tablespace rollback segment.
-An undo log assigned to a transaction remains attached to the transaction for its duration.
+undo log 不是「一个事务一条」，而是按「表类型 × 操作类型」拆成四类，用一个分配一个：
+
+| 操作 | 需要哪条 undo log |
+| :--- | :--- |
+| 对普通表 `INSERT` | 普通表 insert undo |
+| 对普通表 `UPDATE` / `DELETE` | 普通表 update undo |
+| 对临时表 `INSERT` | 临时表 insert undo |
+| 对临时表 `UPDATE` / `DELETE` | 临时表 update undo |
+
+只往普通表插数据的轻事务只占一条；四种操作都碰的事务要占满四条。普通表的 undo 来自 undo 表空间的回滚段，临时表的 undo 来自全局临时表空间的回滚段；分配之后，这条 undo log 在整个事务期间都跟着该事务。
 
 > [!NOTE]
 >
-> It is possible to encounter a concurrent transaction limit error before reaching the number of concurrent read-write transactions that InnoDB is capable of supporting. 
-> This occurs when a rollback segment assigned to a transaction runs out of undo slots. In such cases, try rerunning the transaction.
+> 有一类报错容易被误读：**在远未达到 InnoDB 支持的并发读写事务数之前，就可能撞上「并发事务数上限」**。真实原因是分配给该事务的回滚段把 undo 槽位用光了——这是资源耗尽，重跑事务往往就能过去。
 >
-> When transactions perform operations on temporary tables, the number of concurrent read-write transactions that InnoDB is capable of supporting is constrained by the number of rollback segments allocated to the global temporary tablespace, which is 128 by default.
+> 涉及临时表的事务，其并发上限受全局临时表空间的回滚段数量约束（默认 128 个），与 undo 表空间的数量无关。
+
+![图 1. undo 的三级包含、四条槽位与它为什么要写 redo：上半是表空间 → 回滚段 → undo log segment → 记录的四级定位，中间是一个事务最多占的四条 undo log，下半解释 undo 本身也要 redo 保护（临时表 undo 除外）。](img/mysql-undo-structure.svg)
+
+### 为什么 undo 也要写 redo
+
+undo 记录住在 undo 表空间的页里，和普通数据页一样必须在崩溃后被恢复到一致状态——所以写 undo 也会产生 redo，并且和这次修改处在同一个 Mtr 里一起提交。
+
+唯一的例外是**临时表的 undo**：临时表不跨崩溃存活，恢复了也没有意义，这部分写入不做 redo。把「临时表 undo 不写 redo」记成「所有 undo 都不写 redo」，就会得出「undo 表空间不需要参与恢复」这种错误结论。
+
+### 一条 undo log 在内存里长什么样
+
+每个 undo 表空间、以及全局临时表空间，各自最多支持 **128** 个 rollback segment。一个回滚段能同时服务多少事务，取决于它的 undo 槽位数与每个事务需要的 undo log 条数——所以「并发事务数上限」既受槽位数约束，也受事务自身的操作组合约束。
+
+内存里一条 undo log 就是 `trx_undo_t`，它记的是「这条 undo log 属于谁、是什么类型、要不要 purge」：
 
 ```c
 struct trx_undo_t {
@@ -71,14 +77,17 @@ struct trx_undo_t {
 };
 ```
 
+三个字段值得单独点出：
+
+- `type` 把 undo log 分成 insert / update 两类——它决定了提交后能不能立刻丢（insert 能，update 要等快照）。
+- `state` 是这条 undo log 所在 undo log segment 的状态，决定它此刻可不可以被复用。
+- `del_marks` 只对 update undo 有意义：事务删过行、或改过带索引的列时置真，purge 就是靠它判断「这段 undo 之后有没有死行要收」。改过外部存储字段（BLOB 落在溢出页）同样会置真。
+
 ## Undo Tablespaces
 
-Undo tablespaces contain undo logs, which are collections of records containing information about how to undo the latest change by a transaction to a clustered index record.
+undo 表空间是 undo 记录真正落盘的地方。实例初始化时就会创建**两个**默认 undo 表空间——它们必须在能接受 SQL 之前就存在，因为回滚段得有地方放。
 
-Two default undo tablespaces are created when the MySQL instance is initialized.
-Default undo tablespaces are created at initialization time to provide a location for rollback segments that must exist before SQL statements can be accepted.
-
-A MySQL instance supports up to **127** undo tablespaces including the two default undo tablespaces created when the MySQL instance is initialized.
+一个实例最多 **127** 个 undo 表空间（含这两个默认的）。这个上限不是运维偏好，而是编码进源码的常量，见下面几节的版本坐标与源码口径。
 
 ### Version Coordinates
 
@@ -151,7 +160,7 @@ srv_start() -> trx_rseg_adjust_rollback_segments() -> trx_rseg_create()
                                                    -> trx_rseg_mem_create()
 ```
 
-rollback segment memory object
+回滚段在内存里对应 `trx_rseg_t`，它是「undo 页的目录」：一半字段管 update undo，一半管 insert undo，再留四个字段记录 history list 的推进位置。
 
 ```c
 /** The rollback segment memory object */
@@ -216,9 +225,17 @@ struct trx_rseg_t {
 };
 ```
 
+四个 `last_*` 字段就是 history list 的水位：`last_page_no` / `last_offset` 指向「最老的、还没被 purge 的 undo 记录头」，`last_trx_no` 是它的事务号，`last_del_marks` 表示这段 undo 之后还有死行要收。purge 每次推进都把这几项往前挪——`History list length` 之所以能当长事务指标，就是因为这个水位被最老的 ReadView 钉住不动。
+
 ### Truncate
 
+undo 表空间只增不减是早期版本的常态，8.0 之后由 truncate 机制回收：当某个 undo 表空间里的回滚段全部空闲，InnoDB 就把它的数据文件截断回初始大小（8.0.23 起通常是 16MiB）。
+
+```text
 trx_undo_truncate_tablespace() -> fil_truncate_tablespace()
+```
+
+触发有节流，不是每轮 purge 都做：`innodb_purge_rseg_truncate_frequency` 默认 **128**，即每推进 128 次 purge 才检查一次有没有可截断的 undo 表空间；`innodb_undo_log_truncate` 默认 **ON**。截断期间该表空间被标记为不可用，所以至少要有两个 undo 表空间才能在不中断业务的情况下回收——这也是「不要只有一个 undo 表空间」的现实理由。
 
 ## purge
 
@@ -261,12 +278,12 @@ ulint trx_purge(ulint n_purge_threads, /*!< in: number of purge tasks
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md?id=innodb-on-disk-structures)
 - [Transaction](/docs/CS/DB/MySQL/Transaction.md)
 - [Redo Log](/docs/CS/DB/MySQL/redolog.md)
 - [Tablespace](/docs/CS/DB/MySQL/tablespace.md)
 - [Buffer Pool](/docs/CS/DB/MySQL/memory.md)
-- [PostgreSQL MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
 
 ## References
 

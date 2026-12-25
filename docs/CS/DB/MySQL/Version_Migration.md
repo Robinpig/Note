@@ -143,15 +143,36 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 
 改写各页时按此表逐条对照，避免旧结论残留：
 
-| 页面 | 过期点 | 处置 |
-| :--- | :--- | :--- |
-| MySQL.md | `latin1` 默认字符集、5.7.42 快照、`mysql:5.7` Docker、8.4 认证变通、MariaDB 输出串台 | 按版本线拆分并更新 |
-| lock.md | `DeadlockChecker` 类已不存在、DFS 叙述被 CATS 取代 | 改 9.7 实现并保留历史脉络 |
-| replica.md | 通篇 slave/master 旧术语 | 换 replica/source，注明别名 |
-| Double-Buffer.md | 空的 `// buf0dblwr.cc` 代码块残留 | 填真实摘录或删除 |
-| memory.md | 图示外链指向已停更的 `refman/8.0` 文档站 | 改 9.7 或本地化配图 |
-| B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 |
-| Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md |
+| 页面 | 过期点 | 处置 | 状态 |
+| :--- | :--- | :--- | :--- |
+| MySQL.md | `latin1` 默认字符集、5.7.42 快照、`mysql:5.7` Docker、8.4 认证变通、MariaDB 输出串台 | 按版本线拆分并更新 | 已处置 |
+| lock.md | `DeadlockChecker` 类已不存在、DFS 叙述被 CATS 取代 | 改 9.7 实现并保留历史脉络 | 已处置 |
+| replica.md | 通篇 slave/master 旧术语 | 换 replica/source，注明别名 | 已处置 |
+| Double-Buffer.md | 空的 `// buf0dblwr.cc` 代码块残留；正文偏薄，无扇区原子性与恢复分支 | 删除残留，按 9.7 重写并配图 1 | 已处置 |
+| replica.md | 并行回放、GTID、半同步与组复制只列参数，未给判定依据与延迟归因；旧术语缺变量级清单 | 按 9.7 重写并配图 1，补 `Sys_var_deprecated_alias` 别名表 | 已处置 |
+| memory.md | 图示外链指向已停更的 `refman/8.0` 文档站 | 改 9.7 或本地化配图 | 已处置 |
+| memory.md（整页） | 散文 221 行里 169 行英文手册粘贴；Read-Ahead 整段重复两次；Free/Flush List 与 Page Hash 是空标题；页结构用小写 `col1/col2/col3` 残表、记录头字段错位；末尾挂着 `### Tablespace` 里写着 `const > ref > ref_or_null > range > index > all`（这是 EXPLAIN 的 type 序列，不属于本页）；Thread / Shard 两个空壳小节 | 全页重写为中文并重排：Mental Model 定三链表状态机，Free/Flush/Page Hash 补实，页内布局与记录头表化，删掉与 Optimization 重复的 type 序列和空壳小节，补图 1/图 3（池结构与 checkpoint LSN），原 LRU 与 change buffer 两图改为图 2/图 4 | 已处置 |
+| B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 | 已处置 |
+| Mvcc.md | 大半是英文博文粘贴（含 Amdahl 定律、2PL 引子与 PostgreSQL 对比铺垫），与 InnoDB 无关；`RR 为何不能解决 Phantom Read` 是两行残句；ReadView 图只有「图读法」而无标准图注；原文末尾混入一篇 MVCC 科普的外链 | 全页重写为中文：Mental Model 定三个隐藏字段与判定减法，ReadView 两段源码配图 2 与判定五分支，补二级索引路径表、原地更新的字段改写顺序、RR/RC 建视图时机对照，删外链与残句，新增图 1 版本链 | 已处置 |
+| Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md | 已处置 |
+| undolog.md | Introduction 与 Undo Tablespaces 两节是英文手册原文；「These undo logs are not redo-logged」被当成通用结论（实际只适用于临时表 undo）；缺三级包含与四条 undo log 的骨架说明、缺 truncate 的触发条件 | 头部改写为中文并补 Mental Model（三级包含、四条槽位、undo 也写 redo），补图 1，Version Coordinates 之后各节补 `trx_undo_t` / `trx_rseg_t` / history list / truncate 节流的解读 | 已处置 |
+| Optimization.md | `optimizer_switch` 输出整段是 **MariaDB** 的（`partial_match_*`、`subquery_cache`、`join_cache_*`），MySQL 无此 flag | 换成 9.7 的开关集并加警告 | 已处置 |
+| Optimization.md（整页） | 全文英文手册粘贴（散文 136 行里 116 行英文）；`select_type` 表被 PDF 压成三列错位、`type` 只列 `range`/`index`/`all` 三个且无说明；`row_evaluate_cost` 写 0.1 与 Optimizer.md 的 0.2 冲突；末尾 `bool JOIN::estimate_rowcount() {}` 是空函数块；图注缺、无手绘配图 | 全页重写为中文，`select_type`/`type`/`Extra` 全部表化，成本常数按 0.1 统一（Optimizer.md 同步改 0.1），删空函数块，补图 1 | 已处置 |
+| binlog.md（整页） | Introduction / Binary Logging Formats / file sync 三节英文原文；`## sync` 是空标题下堆的散点笔记（两级 cache、事件粒度混在「同步」标题里）；缺事件序列（Table_map → 行事件 → Xid）与文件滚动/过期两条运维边界；ES 一节无图无判读 | 全页重排为中文：Mental Model 定三格式与事件序列，cache 与两阶段提交各自成节并配图 1，file sync 段合并进崩溃恢复叙述，补滚动与清理表 | 已处置 |
+| serverlog.md | 慢日志变量块是 **Percona/MariaDB** 的（`log_slow_filter`、`log_slow_rate_limit`、`log_slow_verbosity`、`slow_launch_time`），另捏造了 `log_slow_explain` | 换成社区版真实变量，注明分支归属 | 已处置 |
+| binlog.md | canal 授权用 `REPLICATION SLAVE` | 补 8.0.26 起的 `REPLICATION REPLICA` | 已处置 |
+| redolog.md | Introduction / LSN / Format / Configuration / Archiving / Optimization 六节全是英文手册原文；`Format` 一节是只有单个 record 节点的 `dot` 图（且该页面无内容支撑）；`Optimization` 仍是「把 redo 文件调大」的旧说法 | 全节改写为中文，删 dot 改手绘 SVG（图 1 记录与 log block 结构），`Optimization` 改写为 9.7 的 `innodb_redo_log_capacity` 语义 | 已处置 |
+| InnoDB.md | 线程小节前有一段无题 `SHOW VARIABLES` 抓包：`innodb_undo_logs`（8.0 已移除）、`thread_pool_*`（企业版）、`innodb_adaptive_hash_index ON`（8.4 起 OFF） | 换成 9.7 默认值表并加警告 | 已处置 |
+| InnoDB.md（整页） | 全文英文手册粘贴 + `InnoDB.png` 位图 + `--8.0.33` 旧注释；Master Thread 近 300 行源码摘录里混着 PDF 弯引号，Purge Thread 下挂的是 `fil_purge`（表空间清理，不是 purge） | 改为枢纽页：中文 Features / Limits 表、手绘 SVG、保留两个完整函数并修引号、purge 改成三段结构 | 已处置 |
+| file.md | 英文手册段落粘连（binlog 与 redo 的对比被压成一段无标点的长句）、`--slave-info` 等旧写法、Config File 只有一行命令 | 改写为中文对照表，补 defaults-file / include 与九个文件的删除边界 | 已处置 |
+| tablespace.md | 两段英文手册原文（系统表空间、页/区/段）与中文正文混排；缺 general tablespace 用法 | 清英文原文，补层次表与 general / file-per-table 权衡 | 已处置 |
+| plugin.md | References 停在 8.0；缺 Handler API 视角与内置引擎清单 | 按 9.7 重写，补 Handler API、Built-in Others、component 边界 | 已处置 |
+| Database_Standards.md | `utf8mb4` 默认 collation 写成 `utf8mb4_general_ci`（5.7 事实）；`ANTELOPE` 拼成 `ANTLOPE` | 补版本分界、改错字 | 已处置 |
+| lock.md（前半） | 锁观测 SQL 用的是 `information_schema.innodb_locks` / `innodb_lock_waits`（**8.0 已移除**）；Shared and Exclusive / Intention / Record / Gap / Insert Intention / AUTO-INC 六节全是英文手册原文；`row-level locking only be implemented at server level.` 是断句残片；`innodb_autoinc_lock_mode` 未写默认值；DML 加锁范围是散点笔记、RC 与 RR 混在一起 | 观测入口换成 `performance_schema.data_locks` / `data_lock_waits` + `innodb_trx` 三表联读，六节改写为中文并补兼容矩阵与三档 mode 表（默认 2），加锁范围整理成命中/未命中 × 索引类型的表，新增图 1 两层锁结构 | 已处置 |
+| lock.md（锁释放） | 「同一时刻释放所有锁」被当作两阶段锁的通用结论 | 补隔离级别分界：RC 及更弱级别会提前释放部分 gap 读锁（`lock0lock.h` 生命周期注释） | 已处置 |
+| Transaction.md（前三节） | Introduction 与 ACID Model 是英文手册原文（还留着「port substantial code from a different database system」的 5.7 语境）；隔离级别四小节整段英文；`### Transaction Isolation Levels` 缺四档总览、`SERIALIZABLE` 小节不存在 | 前三节改中文：ACID 四条落成表、隔离级别补矩阵图（图 2）与四档各自的实现杠杆，新增 `#### SERIALIZABLE` | 已处置 |
+| Transaction_Flow.md | 事务启动 / 改记录 / 提交三段是英文步骤清单，`Record modification` 用的是 5.7 时代「六步」旧表述且未说明标脏不等于落盘；`## Transaction flow` 标题大小写不一 | 三段改中文并分节（Starting a Transaction / Modifying a Record / Committing），补「置 purge 不等于删 undo」的读法，标题统一为 `## Transaction Flow` | 已处置 |
+| SQL.md（整页，已删除） | 页面本身是「语法速查 + 手册原文」的混装：`## Limit` 整节英文手册原文、`### Explain` 与 `Optimization.md` 的 Execution Plan 重复且只有 7 档 `type`（现行口径 12 档）、锁与死锁段落与 `lock.md` 重复、查询缓存段落仍按 5.7 讲 | 按「速查不单独成册」拆分后删除：语句生命周期 / `count` 三种 / `LIMIT` 优化 / 索引失效四类 / 大表与 Online DDL 并入 `Optimization.md`；MDL、热点行检测成本并入 `lock.md` 的 `Minimizing and Handling Deadlocks`；`NULL` 语义并入 `Type.md`；自增溢出 `Type.md` 已有，未重复搬。全部指向 SQL.md 的链接与正文指涉已改指 `Optimization.md` | 已处置（页面已删） |
 
 ## Links
 

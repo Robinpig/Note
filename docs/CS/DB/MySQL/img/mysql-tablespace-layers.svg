@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1507" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1524" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">表空间的四级包含关系，与六类表空间的落点</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 页大小一次定死，extent 跟着页大小变，「64 页一个区」只在 16KB 时成立</text>
+  <rect x="44" y="100" width="196" height="78" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="142.0" y="143.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">tablespace</text>
+  <text x="142.0" y="160.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">一个 .ibd 就是一个表空间</text>
+  <rect x="276" y="100" width="196" height="78" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="143.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">segment</text>
+  <text x="374.0" y="160.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">每个索引两条：叶 + 非叶</text>
+  <rect x="508" y="100" width="196" height="78" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="606.0" y="143.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">extent</text>
+  <text x="606.0" y="160.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">1MB，16KB 页时 64 页</text>
+  <rect x="740" y="100" width="196" height="78" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="838.0" y="143.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">page</text>
+  <text x="838.0" y="160.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">16KB，读写的最小单位</text>
+  <path d="M240 139 L274 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M472 139 L506 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 139 L738 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="44" y="200" font-size="9.6" fill="#6C7A88">一个实例里</text>
+  <text x="44" y="208" font-size="9.6" fill="#495057">多少个：看你有多少表空间</text>
+  <text x="44" y="226" font-size="9.6" fill="#6C7A88">系统 + 每表一个 + undo + 临时</text>
+  <text x="276" y="208" font-size="9.6" fill="#495057">多少个：每个索引 2 条</text>
+  <text x="276" y="226" font-size="9.6" fill="#6C7A88">数据只有一条 B-tree，却占两条段</text>
+  <text x="508" y="208" font-size="9.6" fill="#495057">多大：页大小 ≤16KB 时恒为 1MB</text>
+  <text x="508" y="226" font-size="9.6" fill="#6C7A88">32KB 页 → 2MB，64KB 页 → 4MB</text>
+  <text x="740" y="208" font-size="9.6" fill="#495057">多大：初始化时定死</text>
+  <text x="740" y="226" font-size="9.6" fill="#6C7A88">4096 / 8192 / 16384 / 32768 / 65536</text>
+  <text x="44" y="268" font-size="12" fill="#22303C" font-weight="700">六类表空间，各自落在哪个文件上</text>
+  <rect x="44" y="286" width="286" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="187.0" y="311.4" font-size="10.5" fill="#22303C" text-anchor="middle">system → ibdata1</text>
+  <rect x="344" y="286" width="286" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="487.0" y="311.4" font-size="10.5" fill="#22303C" text-anchor="middle">file-per-table → *.ibd</text>
+  <rect x="644" y="286" width="286" height="44" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="787.0" y="311.4" font-size="10.5" fill="#22303C" text-anchor="middle">general → 用户建 .ibd</text>
+  <rect x="44" y="344" width="286" height="44" rx="4" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="187.0" y="369.4" font-size="10.5" fill="#22303C" text-anchor="middle">undo → undo_001 / 002</text>
+  <rect x="344" y="344" width="286" height="44" rx="4" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="487.0" y="369.4" font-size="10.5" fill="#22303C" text-anchor="middle">temporary → ibtmp1</text>
+  <rect x="644" y="344" width="286" height="44" rx="4" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="787.0" y="369.4" font-size="10.5" fill="#22303C" text-anchor="middle">dictionary → mysql.ibd</text>
+  <text x="44" y="412" font-size="10" fill="#495057">只有 file-per-table 和 general 是「一张表一个可搬走的文件」；system 与 dictionary 动了就起不来，</text>
+  <text x="44" y="432" font-size="10" fill="#495057">undo 与 temporary 由引擎按事务与会话自己调度。</text>
+  <rect x="34" y="456" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="471" font-size="10.5" fill="#D9822B" font-weight="700">三条容易记错的</text>
+  <text x="48" y="482" font-size="10.2" fill="#B03A2E">① 页大小只能在初始化前指定，之后整实例不可改；extent 大小由页大小决定，不是固定 64 页。</text>
+  <text x="48" y="504" font-size="10.2" fill="#495057">② 段的前 32 页是一页一页给的，之后才整区分配、一次最多 4 个区——所以小表不浪费整区。</text>
+  <text x="48" y="526" font-size="10.2" fill="#495057">③ doublewrite（8.0.20 起）与表定义（8.0 起）都已不在系统表空间里，ibdata1 只剩 change buffer 与显式放进去的表。</text>
+</svg>

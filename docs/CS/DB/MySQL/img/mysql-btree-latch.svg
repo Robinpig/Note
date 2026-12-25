@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1531" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1548" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次点查与一次 SMO：latch 是怎么一把把往下交的</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 读路径靠 latch coupling 逐层释放，SMO 仍要整棵 index 的 X 或 SX</text>
+  <rect x="34" y="88" width="446" height="404" rx="12" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.5" stroke-dasharray="7 5" filter="url(#soft)"/>
+  <text x="52" y="112" font-size="12" fill="#3C6E9F" font-weight="700">读：S latch 逐层下交</text>
+  <rect x="56" y="130" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="151.0" y="158.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">root page</text>
+  <rect x="262" y="136" width="190" height="36" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="357.0" y="157.4" font-size="9.6" fill="#22303C" text-anchor="middle">index-&gt;lock S</text>
+  <rect x="56" y="200" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="151.0" y="228.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">branch page</text>
+  <rect x="262" y="206" width="190" height="36" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="357.0" y="227.4" font-size="9.6" fill="#22303C" text-anchor="middle">page latch S</text>
+  <rect x="56" y="270" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="151.0" y="298.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">leaf page</text>
+  <rect x="262" y="276" width="190" height="36" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="357.0" y="297.4" font-size="9.6" fill="#22303C" text-anchor="middle">page latch S</text>
+  <path d="M151 178 L151 198" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M151 248 L151 268" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="56" y="344" font-size="10.2" fill="#495057">拿到下一层的 latch 之后，上一层立刻放开：</text>
+  <text x="56" y="364" font-size="10.2" fill="#495057">任意时刻每个线程最多持有一到两把 latch，</text>
+  <text x="56" y="384" font-size="10.2" fill="#495057">读者之间因此几乎不排队。</text>
+  <text x="56" y="420" font-size="10.2" fill="#D9822B">index-&gt;lock 只保护上层（root 附近几层），</text>
+  <text x="56" y="440" font-size="10.2" fill="#D9822B">叶子层完全交给 page latch。</text>
+  <rect x="500" y="88" width="446" height="404" rx="12" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="7 5" filter="url(#soft)"/>
+  <text x="518" y="112" font-size="12" fill="#D9822B" font-weight="700">写并改结构：SMO 锁子树</text>
+  <rect x="522" y="130" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="617.0" y="158.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">root page</text>
+  <rect x="522" y="200" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="617.0" y="228.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">branch page</text>
+  <rect x="522" y="270" width="190" height="48" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="617.0" y="298.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">leaf page</text>
+  <rect x="728" y="136" width="190" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="157.4" font-size="9.4" fill="#22303C" text-anchor="middle">index X 或 SX（必须）</text>
+  <rect x="728" y="206" width="190" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="227.4" font-size="9.4" fill="#22303C" text-anchor="middle">page latch X（按意图）</text>
+  <rect x="728" y="276" width="190" height="36" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="297.4" font-size="9.4" fill="#22303C" text-anchor="middle">兄弟页 X（插入/删除）</text>
+  <path d="M617 178 L617 198" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M617 248 L617 268" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="522" y="344" font-size="10.2" fill="#495057">BTR_MODIFY_TREE 分支开头就断言：调用方必须已持有</text>
+  <text x="522" y="364" font-size="10.2" fill="#495057">index 的 X 或 SX —— 于是同一时刻只有一个 SMO。</text>
+  <text x="522" y="396" font-size="10.2" fill="#D9822B">BTR_LATCH_FOR_INSERT / _FOR_DELETE 把这个意图</text>
+  <text x="522" y="416" font-size="10.2" fill="#D9822B">往下传，兄弟页按「只插」或「只删」缩小加锁范围。</text>
+  <text x="522" y="448" font-size="10.2" fill="#B03A2E">所以 5.7 之后提升的是读，不是并发写结构。</text>
+  <rect x="34" y="508" width="912" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="523" font-size="10.5" fill="#D9822B" font-weight="700"></text>
+  <text x="48" y="534" font-size="10.2" fill="#495057">三种 latch 模式：S 读、X 写、SX 只排斥 X 与 SX——SX 就是「我有意改，但现在还没改」，</text>
+  <text x="48" y="556" font-size="10.2" fill="#495057">这是 5.7 能把悲观插入从 X 降级到 SX、从而允许读并发进来的关键。</text>
+  <text x="48" y="580" font-size="10.4" fill="#B03A2E">代价转移到了 purge：index X latch 曾经顺带为 purge 预留空闲页与读带宽，收窄后要显式补回。</text>
+</svg>

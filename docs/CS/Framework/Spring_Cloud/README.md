@@ -13,6 +13,11 @@
 
 <p style="text-align: center;">图 1. Spring Cloud 的组件地图：网关、声明式调用与负载均衡、容错追踪、配置、消息与注册中心的协作关系。</p>
 
+## Shared Foundation
+
+- [Commons](/docs/CS/Framework/Spring_Cloud/Commons.md)：共享抽象（`DiscoveryClient` / `ServiceRegistry` / 自动注册 / `NamedContextFactory` / `RefreshScope` / `CircuitBreakerFactory`）。
+- [Function](/docs/CS/Framework/Spring_Cloud/Function.md)：函数式模型（`FunctionCatalog`、组合、`RoutingFunction` 与 Web / Stream 适配）。
+
 ## Gateway
 
 - [gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)：Spring Cloud Gateway（响应式，配置根 `spring.cloud.gateway.server.webflux.routes`）。
@@ -40,9 +45,14 @@
 - [Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md)：Spring Cloud Alibaba（Nacos 集成、Sentinel、Seata）。
 - [Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)：与 Consul 集成（服务发现 / 配置）。
 
+## Platform Integration
+
+- [Kubernetes](/docs/CS/Framework/Spring_Cloud/Kubernetes.md)：用 Service / Endpoints 做发现、ConfigMap / Secret 做配置与刷新、ConfigMap 选主，以及 Pod / Service 两种负载均衡模式。
+
 ## Messages
 
 - [Stream](/docs/CS/Framework/Spring_Cloud/Stream.md)：声明式消息抽象（Binder）。
+- [Function](/docs/CS/Framework/Spring_Cloud/Function.md)：Stream 的函数式编程模型与 `FunctionCatalog`。
 
 ## Links
 

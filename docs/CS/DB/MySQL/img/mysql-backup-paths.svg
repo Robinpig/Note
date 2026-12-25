@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="610" viewBox="0 0 980 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6601" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6618" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="610" fill="#FCFBF6"/>
+  <rect width="980" height="610" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">备份只有两条轴：一致性从哪来，恢复到哪一点</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 路线决定「备份时要不要锁、能不能在线」，binlog 决定「能往回追多远」</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三条路线：一致性的来源不同</text>
+  <rect x="48" y="118" width="300" height="74" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="198.0" y="159.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">逻辑导出 mysqldump</text>
+  <text x="198.0" y="176.0" font-size="7.6" fill="#6C7A88" text-anchor="middle">一致性 = 快照 + 可重复读事务</text>
+  <text x="48" y="214" font-size="8.6" fill="#495057">输出 SQL：恢复慢，但可读可改</text>
+  <rect x="356" y="118" width="300" height="74" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="506.0" y="159.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">物理热备 XtraBackup</text>
+  <text x="506.0" y="176.0" font-size="7.6" fill="#6C7A88" text-anchor="middle">一致性 = 拷页 + 同步拷 redo</text>
+  <text x="356" y="214" font-size="8.6" fill="#495057">输出数据文件：恢复快，不可读</text>
+  <rect x="664" y="118" width="300" height="74" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="814.0" y="159.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">克隆 clone plugin</text>
+  <text x="814.0" y="176.0" font-size="7.6" fill="#6C7A88" text-anchor="middle">一致性 = 引擎内部快照</text>
+  <text x="664" y="214" font-size="8.6" fill="#495057">覆盖目标实例：用于建新副本</text>
+  <text x="48" y="232" font-size="9.8" fill="#495057">逻辑备份只保证事务引擎的一致：表里混着 MyISAM 时，`--single-transaction` 对那几张表无效，要退回锁表。</text>
+  <text x="48" y="256" font-size="9.8" fill="#495057">物理备份之所以能在线，是因为它「拷完页再靠 redo 追上这段时间的改动」——prepare 阶段做一次崩溃恢复。</text>
+  <rect x="34" y="300" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="315" font-size="10.5" fill="#D9822B" font-weight="700">② 恢复到某一点：全量打底，binlog 往前推</text>
+  <rect x="48" y="326" width="190" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="364.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">全量备份</text>
+  <text x="143.0" y="381.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">含 gtid_purged</text>
+  <rect x="278" y="326" width="190" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="373.0" y="364.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">还原数据目录</text>
+  <text x="373.0" y="381.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">先回到备份时刻</text>
+  <rect x="508" y="326" width="190" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="603.0" y="364.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">重放 binlog</text>
+  <text x="603.0" y="381.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">ROW 格式逐事务</text>
+  <rect x="738" y="326" width="190" height="68" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="833.0" y="364.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">停在目标点</text>
+  <text x="833.0" y="381.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">时间点或 GTID</text>
+  <path d="M244 360 L272 360" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 360 L502 360" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 360 L732 360" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="412" font-size="9.8" fill="#495057">顺序不能反：先让数据回到「备份那一刻」，再把之后的变更按顺序补上；缺了 gtid_purged，副本接不上源。</text>
+  <text x="48" y="436" font-size="9.8" fill="#D9822B">能推多远由 binlog 保留期决定（`binlog_expire_logs_seconds` 默认 30 天），过期就断了——备份策略必须和它对齐。</text>
+  <rect x="34" y="486" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="501" font-size="10.5" fill="#D9822B" font-weight="700">③ 两个会让「备份看起来成功」的陷阱</text>
+  <text x="48" y="512" font-size="9.9" fill="#495057">① `sql_log_bin=0` 会话里的变更不进 binlog —— 这些改动永远补不回来，PITR 到此为止。</text>
+  <text x="48" y="536" font-size="9.9" fill="#495057">② 备份期间的长事务会挡住 DDL（MDL），DDL 又会挡住备份后的写入 —— 备份窗口要和变更窗口错开。</text>
+  <text x="48" y="562" font-size="10.0" fill="#33414F">结论：备份等于「一份可还原的全量 + 一段没断的 binlog + 一次真的演练过」。缺任何一项都不算。</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="706" viewBox="0 0 940 706" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 并发精炼：数据通路与闭环控制（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="403" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 并发精炼：数据通路与闭环控制（JDK 25）</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">写后屏障把脏卡送进缓冲区；暂停结束后用“按占比折算的卡处理耗时”重算 pending_cards_target 与线程需求</text>
+  <rect x="24" y="72" width="166" height="112" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="107.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① 写后屏障</text>
+  <text x="107.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1PostBarrierStub</text>
+  <text x="107.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">store-val 之后触发</text>
+  <text x="107.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">卡不是 clean 才入队</text>
+  <text x="107.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">追加线程本地 buffer</text>
+  <rect x="203" y="72" width="166" height="112" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="286.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② 线程本地队列</text>
+  <text x="286.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1DirtyCardQueue</text>
+  <text x="286.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">每个 JavaThread 一条</text>
+  <text x="286.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">默认容量 256 卡</text>
+  <text x="286.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">满了 flush；GC 前也 flush</text>
+  <rect x="382" y="72" width="166" height="112" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="465.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ DCQS</text>
+  <text x="465.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">全局 completed buffers</text>
+  <text x="465.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">head / tail 原子推进</text>
+  <text x="465.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">GlobalCounter 防 ABA</text>
+  <text x="465.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">另有 paused 队列</text>
+  <rect x="561" y="72" width="172" height="112" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="647.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ 精炼消费者</text>
+  <text x="647.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">primary：精炼 + 调阈值</text>
+  <text x="647.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">secondary：只精炼</text>
+  <text x="647.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">mutator：超阈值协助</text>
+  <text x="647.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">try_refinement_step</text>
+  <rect x="746" y="72" width="170" height="112" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="831.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ RSet 与卡表</text>
+  <text x="831.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">clean_card_before_refine</text>
+  <text x="831.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">CardSet + FromCardCache</text>
+  <text x="831.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">迭代失败则重投 DCQS</text>
+  <text x="831.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">stale 卡直接丢弃</text>
+  <line x1="190" y1="128" x2="201" y2="128" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="369" y1="128" x2="380" y2="128" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="548" y1="128" x2="559" y2="128" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="733" y1="128" x2="744" y2="128" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="210" width="446" height="320" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="247.0" y="230.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">控制回路：从 GC 实测到线程数与协助阈值</text>
+  <text x="38" y="250.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">① 暂停结束：G1Policy::record_young_collection_end()</text>
+  <text x="38" y="267.4" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   goal_ms = MMU max_gc_time × 10% × G1RSetUpdatingPauseTimePercent</text>
+  <text x="38" y="284.8" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   logged_cards_time_ms：ScanHR + OptScanHR 总卡处理时间</text>
+  <text x="38" y="302.2" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   按 logged_dirty_cards / scan_heap_roots_cards 折算，再加 MergeLB</text>
+  <text x="38" y="319.6" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   logged_cards：MergeLB 处理的脏卡数（不是全部 dirty card）</text>
+  <text x="38" y="337.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">② G1ConcurrentRefine::adjust_after_gc()</text>
+  <text x="38" y="354.4" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   rate = logged_cards / logged_cards_time_ms</text>
+  <text x="38" y="371.79999999999995" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   budget = rate × goal_ms − 预测的线程缓冲脏卡数</text>
+  <text x="38" y="389.2" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   new_target = (old_target + budget) / 2（迟滞）</text>
+  <text x="38" y="406.6" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   下限：ParallelGCThreads × G1UpdateBufferSize</text>
+  <text x="38" y="424.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">③ 仅 primary 调线程：adjust_threads_wanted()</text>
+  <text x="38" y="441.4" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   预测下次 GC 时间 = available_bytes / (alloc_rate × Grain)</text>
+  <text x="38" y="458.79999999999995" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   剩余 ≤ 50 ms → incoming = 0，保留 max(active, 1)</text>
+  <text x="38" y="476.2" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   否则算 needed；距 GC ≤ 5 周期向上取整，否则四舍五入</text>
+  <text x="38" y="493.59999999999997" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">④ wanted 超上限或最后一个周期 → mutator 阈值降到 target</text>
+  <rect x="486" y="210" width="430" height="152" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="701.0" y="230.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">并发侧：线程怎么拿活、怎么让出</text>
+  <text x="500" y="250.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 线程数 = wanted，但实际以 DCQS 可取 buffer 为准</text>
+  <text x="500" y="266.5" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• worker_id + num_par_ids() 避开 mutator / GC worker 槽位</text>
+  <text x="500" y="283.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 每处理一张卡前检查 SuspendibleThreadSet::should_yield()</text>
+  <text x="500" y="299.5" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• yield：未处理后缀重新标脏，node-&gt;index(i) 记断点</text>
+  <text x="500" y="316.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 未完成 buffer 进 paused 队列，下次从 index 续跑</text>
+  <text x="500" y="332.5" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• GC 前 Pre-Evacuate 会 flush 线程本地队列与 paused buffer</text>
+  <rect x="486" y="376" width="430" height="154" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="701.0" y="396.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">统计与日志：一条闭环的反馈信号</text>
+  <text x="500" y="416.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• G1Policy::record_concurrent_refinement_stats()</text>
+  <text x="500" y="432.5" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">   汇总 Mutator / Concurrent / Total 三组 G1ConcurrentRefineStats</text>
+  <text x="500" y="449.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 指标：refined、precleaned、dirtied、refinement_time</text>
+  <text x="500" y="465.5" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 重算 concurrent_refine_rate_ms 与 dirtied_cards_rate_ms</text>
+  <text x="500" y="482.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• gc+ergo+refine=debug：goal / actual / exceeded goal</text>
+  <text x="500" y="498.5" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• gc+refine+stats=debug：各来源处理卡数、清理卡数、脏卡率</text>
+  <text x="500" y="515.0" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 计数器会同时喂给线程需求预测与 mutator 协助阈值</text>
+  <text x="24" y="562" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">JDK 25 基线提醒：旧版 GreenZone / YellowZone / RedZone 与 ServiceIntervalMillis 已不在源码中；</text>
+  <text x="24" y="580" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">目标与线程数由 pending_cards_target、分配速率和“到下次 GC 的剩余时间”共同决定。</text>
+  <text x="24" y="598" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">关键取舍：预算只对“日志缓冲脏卡积压”负责，所以用比例分摊而非直接拿 MergeLB 计时。</text>
+  <text x="24" y="624" font-size="8.1" fill="#495057" text-anchor="start" font-weight="normal">图读法：上半部分看一张脏卡怎么走；下半部分看暂停后如何用反馈信号重新设定并发侧的“速度限制”。</text>
+</svg>

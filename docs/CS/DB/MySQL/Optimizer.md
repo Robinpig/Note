@@ -3,7 +3,7 @@
 MySQL 优化器是**代价驱动**的：它不靠规则打分选索引，而是把每种可行的取数据方式折算成 CPU 与 IO 的代价，
 再挑总和最小的那个。所以看懂执行计划的前提，是先看懂它的代价单位、Access Path 集合与统计信息来源。
 本篇按「成本常数 → Access Path → 代价计算 → 单表代价总表」的顺序展开；
-语句在 server 层的整体流转见 SQL，索引结构与回表成本见 Index 与 B-Tree。
+语句在 server 层的整体流转见 [Optimization](/docs/CS/DB/MySQL/Optimization.md)，索引结构与回表成本见 Index 与 B-Tree。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -17,15 +17,9 @@ MySQL 优化器是**代价驱动**的：它不靠规则打分选索引，而是�
 跨版本改动记录在 [Version_Migration](/docs/CS/DB/MySQL/Version_Migration.md)；下面的源码摘录与 9.7.2 对照过函数签名，
 但代价模型本身自 8.0 以来没有大改。
 
-<div style="text-align: center;">
+![图 1. 代价驱动的选路：先枚举可行路径，再给每条路径算钱。读法是从上往下——解析、枚举、算成本、挑最便宜的那条，右侧是每步用到的成本常数](img/mysql-optimizer-cost.svg)
 
-![Fig.1. ](img/Optimizer.png)
-
-</div>
-
-<p style="text-align: center;">
-Fig.1. Optimizer
-</p>
+图 1. 代价驱动的选路：读法是横着走四个阶段，左两格是「有什么可选」，右两格是「怎么比、选谁」，中间那条公式是唯一裁判。
 
 ## Cost Model
 
@@ -34,7 +28,7 @@ Fig.1. Optimizer
 - **I/O 成本**：查询记录时要先把数据页加载进内存，这个加载过程的开销就是 I/O 成本。
   读取一个页（Page，默认 16 KB）的成本默认 **1.0**（`io_block_read_cost`）。
 - **CPU 成本**：读取记录、判断它是否满足条件、对结果集排序等操作的开销。
-  读取并比较一行的成本默认 **0.2**（`row_evaluate_cost`）。
+  读取并比较一行的成本默认 **0.1**（`row_evaluate_cost`）。
 
 两类成本量纲不同，优化器给它们各自加权后求和得到最终 Cost；权重就是上面这些常数，
 用户可按硬件特征调整——磁盘紧张而 CPU 核多，就抬高 I/O 权重、压低 CPU 权重。
@@ -297,6 +291,50 @@ Cost_estimate handler::table_scan_cost() {
 代价模型就得为回表额外付「按主键随机读聚簇索引页」的钱，也就是总表里
 `(rows + ranges) * 读每个聚簇索引页的 cost` 那一项。
 
+## Join Order
+
+单表的 Access Path 只解决「一张表怎么读」，多表查询还有第二个问题：**按什么顺序读**。这一步由 `JOIN::optimize()` 之后的顺序搜索完成，核心假设是「每一步都选当前最优」——不是最优解，而是够好的解。
+
+![图 2. 上半是顺序搜索的四步（第一张表只算单表路径 → 逐层扩展 → 比较前缀代价 → 剪枝），中间是三种 join 算法各自的前提（有索引 / 无索引但有等值 / 无索引且大批量），下半是派生表合并与半连接四策略的位置。](img/mysql-join-order.svg)
+
+| 参数 | 默认 | 作用 |
+| :-- | :-- | :-- |
+| `optimizer_prune_level` | 1 | 启发式剪枝开关；关掉即穷举 |
+| `optimizer_search_depth` | 62 | 穷举时的搜索深度上限 |
+| `join_buffer_size` | 256K | hash join 构建表、BKA 批量缓冲共用 |
+
+两个必须理解的推论：
+
+- **顺序搜索是在「每张表都已选定最佳路径」的基础上做的**，所以某张表的统计信息错了，会同时污染顺序与算法两个决策。
+- **贪心会错过需要「先走差路」的全局最优**。典型的星型查询里，如果先驱动的是大表、而 join 条件的过滤性只能靠后面的小表体现，贪心可能选出一个次优顺序——这也是 `STRAIGHT_JOIN` 与优化器 hint 存在的理由。
+
+## Join Algorithms
+
+| 算法 | 前提 | `EXPLAIN` 里的样子 |
+| :-- | :-- | :-- |
+| 嵌套循环 + 索引查找（ref / eq_ref） | 被驱动表有可用索引 | `type=ref`，`Extra` 无特殊标记 |
+| hash join | 至少一个等值 join 条件、被驱动表无可用索引 | `Extra: Using where; Using join buffer (hash join)` |
+| BKA + MRR | 显式开启且被驱动表有索引 | `Extra: Using join buffer (Batched Key Access)` |
+| 全表扫描 + join buffer | 无索引、无等值条件 | `Extra: Using join buffer (Block Nested Loop)` 已成为历史 |
+
+三处版本坐标：
+
+- **hash join 自 8.0.18 引入**，**8.0.20 起 block nested loop 被移除**，旧文章里「加大 `join_buffer_size` 优化 BNL」的建议今天只对历史版本成立。
+- **BKA 默认是关的**（`optimizer_switch` 里的 `batched_key_access=off`），它依赖 MRR，收益出现在「回表次数多、主键分散」的场景。
+- **hash join 的内存也来自 `join_buffer_size`**，一批放不下的行会落盘（`Using join buffer` 之后可能跟 `Using temporary` 一类痕迹），大表 join 崩内存常追到这里。
+
+## Index Merge and Semijoin
+
+两条「优化器自己想办法」的路径，共同点是都用代价决定要不要走：
+
+| 路径 | 做法 | 何时选它 |
+| :--- | :-- | :-- |
+| Index Merge（intersect / union / sort-union） | 多个二级索引各取一批主键，再求交/并 | 单索引选择性都不够，但组合起来够 |
+| 半连接（semijoin） | `IN` / `EXISTS` 子查询改写为半连接，四种策略择一 | 子查询能改写成连接语义 |
+| 物化（materialization） | 子查询结果落到临时表（带唯一索引） | 半连接策略都不划算 |
+
+`range_optimizer_max_mem_size`（默认 8 MB）是 Index Merge 的隐形上限：区间条件太多、内存超限时，优化器会**放弃 range 分析退回全表扫描**，表现为「加了索引却没用上」。这条在 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 的索引失效清单里是同一件事的内存视角。
+
 ## Summary
 
 用一个表格总结 MySQL 优化器所有单表 Access Path 的代价估计：
@@ -322,7 +360,7 @@ Cost_estimate handler::table_scan_cost() {
 
 ## Links
 
-- [SQL Execution](/docs/CS/DB/MySQL/SQL.md)
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Indexes](/docs/CS/DB/MySQL/Index.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [B-Tree](/docs/CS/DB/MySQL/B-Tree.md)

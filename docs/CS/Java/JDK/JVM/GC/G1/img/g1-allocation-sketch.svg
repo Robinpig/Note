@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="668" viewBox="0 0 940 668" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 分配路径：TLAB 快路径、Eden 租约、GC 兜底与 PLAB</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 分配路径：TLAB 快路径、Eden 租约、GC 兜底与 PLAB</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">JDK 25 基线：无锁 par_allocate 在前，Heap_lock + VM_G1CollectForAllocation 兜底；Humongous 绕开 alloc region</text>
+  <rect x="24" y="68" width="168" height="126" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="108.0" y="88.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">① TLAB 快路径</text>
+  <text x="108.0" y="105.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">bump-the-pointer</text>
+  <text x="108.0" y="120.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">线程本地 TLAB 内分配</text>
+  <text x="108.0" y="135.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">无需锁、无需 CAS</text>
+  <text x="108.0" y="150.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">对象放得下就直接返回</text>
+  <rect x="205" y="68" width="168" height="126" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="289.0" y="88.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">② TLAB 失败 / 大对象</text>
+  <text x="289.0" y="105.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">TLAB 不足 → refill</text>
+  <text x="289.0" y="120.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">allocate_new_tlab</text>
+  <text x="289.0" y="135.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">allow_gc=false</text>
+  <text x="289.0" y="150.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">失败退到 outside-TLAB</text>
+  <rect x="386" y="68" width="168" height="126" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="88.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ 无锁租约</text>
+  <text x="470.0" y="105.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">固定本次 NUMA 节点</text>
+  <text x="470.0" y="120.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">先试 retained 保留区</text>
+  <text x="470.0" y="135.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">再试 active Region</text>
+  <text x="470.0" y="150.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">par_allocate 抢 _top</text>
+  <rect x="567" y="68" width="168" height="126" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="651.0" y="88.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ Heap_lock 慢路径</text>
+  <text x="651.0" y="105.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">再试当前 Region</text>
+  <text x="651.0" y="120.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">retire(true)：保留或填满</text>
+  <text x="651.0" y="135.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">Eden 未达目标才换新</text>
+  <text x="651.0" y="150.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">free list 空 → 暂停</text>
+  <rect x="748" y="68" width="168" height="126" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="832.0" y="88.0" font-size="9.3" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ 增量暂停兜底</text>
+  <text x="832.0" y="105.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">VM_G1CollectForAllocation</text>
+  <text x="832.0" y="120.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">safepoint 内再分配</text>
+  <text x="832.0" y="135.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">expand_and_allocate</text>
+  <text x="832.0" y="150.0" font-size="7.8" fill="#1f2a3a" text-anchor="middle">普通 / maximal Full GC</text>
+  <line x1="192" y1="131" x2="204" y2="131" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="373" y1="131" x2="385" y2="131" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="554" y1="131" x2="566" y2="131" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="735" y1="131" x2="747" y2="131" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="206" width="892" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="226.0" font-size="8.6" fill="#1f2a3a" text-anchor="middle">关键分界：TLAB refill（allocate_new_tlab）不允许 GC；只有 outside-TLAB 与 Humongous 才允许进入暂停 / Full GC。</text>
+  <rect x="24" y="268" width="280" height="214" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="288.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1Allocator 的四类分配区</text>
+  <rect x="38" y="302" width="252" height="30" rx="5" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="322.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">MutatorAllocRegion × 每 NUMA 节点</text>
+  <rect x="38" y="339" width="252" height="30" rx="5" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="359.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">SurvivorGCAllocRegion × 每节点</text>
+  <rect x="38" y="376" width="252" height="30" rx="5" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="396.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">OldGCAllocRegion × 1（全局）</text>
+  <rect x="38" y="413" width="252" height="30" rx="5" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="433.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">_retained_old_gc_alloc_region × ≤1</text>
+  <text x="38" y="462" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">不变量：active 分配区永不为空；</text>
+  <text x="38" y="476" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">未初始化时 _alloc_region 指向已满 dummy。</text>
+  <rect x="320" y="268" width="280" height="214" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="288.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1AllocRegion 不变量与退休</text>
+  <text x="334" y="310.0" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">init：_alloc_region = dummy（满）</text>
+  <text x="334" y="326.4" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">get()：dummy → nullptr</text>
+  <text x="334" y="342.8" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">new_alloc_region_and_allocate：</text>
+  <text x="334" y="359.2" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">  ① 先在新 Region 分配首对象</text>
+  <text x="334" y="375.6" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">  ② OrderAccess::storestore()</text>
+  <text x="334" y="392.0" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">  ③ 再发布 _alloc_region</text>
+  <text x="334" y="408.4" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">retire(true)：CAS 填满剩余空间</text>
+  <text x="334" y="424.79999999999995" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">  填 dummy 对象 + pre_dummy_top</text>
+  <text x="334" y="441.2" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">retained：剩余 ≥ MinTLABSize</text>
+  <text x="334" y="457.6" font-size="7.9" fill="#1f2a3a" text-anchor="start" font-weight="normal">  且不小于旧 retained 时保留</text>
+  <rect x="616" y="268" width="300" height="214" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="288.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">GC 期间分配与 Humongous 旁路</text>
+  <rect x="630" y="302" width="272" height="88" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="322.0" font-size="8.9" fill="#1f2a3a" font-weight="600" text-anchor="middle">PLAB 分配（Evacuation）</text>
+  <text x="766.0" y="339.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">G1PLABAllocator 按目的地分桶</text>
+  <text x="766.0" y="354.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">Young 每节点一条 PLAB；Old 一条</text>
+  <text x="766.0" y="369.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">refill 超容忍 → PLAB size 翻倍</text>
+  <text x="766.0" y="384.0" font-size="7.7" fill="#1f2a3a" text-anchor="middle">剩余占比 &lt; 10% 才丢弃旧 PLAB</text>
+  <rect x="630" y="396" width="272" height="74" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="416.0" font-size="8.9" fill="#1f2a3a" font-weight="600" text-anchor="middle">Humongous 旁路</text>
+  <text x="766.0" y="433.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">禁用 TLAB；分配前查 need_to_start_conc_mark</text>
+  <text x="766.0" y="448.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">Heap_lock → humongous_obj_allocate 连续 Region</text>
+  <text x="766.0" y="463.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">凑不齐 → 增量暂停 / Full GC（同一条兜底链）</text>
+  <rect x="24" y="500" width="892" height="156" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="520.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">失败升级：satisfy_failed_allocation（每一轮 helper 内部的顺序）</text>
+  <rect x="38" y="536" width="190" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="133.0" y="556.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">① safepoint 分配</text>
+  <text x="133.0" y="573.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">attempt_allocation_at_safepoint</text>
+  <text x="133.0" y="588.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">expect_null_mutator_alloc_region</text>
+  <rect x="248" y="536" width="190" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="343.0" y="556.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">② 扩容</text>
+  <text x="343.0" y="573.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">expand_and_allocate()</text>
+  <text x="343.0" y="588.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1 优先扩容，不是先压缩</text>
+  <rect x="458" y="536" width="190" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="553.0" y="556.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ Full GC</text>
+  <text x="553.0" y="573.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">普通 Full GC</text>
+  <text x="553.0" y="588.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">仍失败 → maximal + 清软引用</text>
+  <rect x="668" y="536" width="224" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="780.0" y="556.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ 三轮均失败</text>
+  <text x="780.0" y="573.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">返回 null → 上层 OOME</text>
+  <text x="780.0" y="588.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">或 overhead limit 先触发</text>
+  <line x1="228" y1="564" x2="246" y2="564" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="438" y1="564" x2="456" y2="564" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="648" y1="564" x2="666" y2="564" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="40" y="614" font-size="8.0" fill="#1f2a3a" text-anchor="start" font-weight="normal">三轮顺序：普通 Full GC → maximal Full GC（clear_all_soft_refs + 全压缩）→ 不再 GC 只尝试分配。</text>
+  <text x="40" y="632" font-size="8.0" fill="#1f2a3a" text-anchor="start" font-weight="normal">gc_overhead_limit_exceeded()：跳过 ①②，继续 Full GC，让 mutator 尽快面对 OOME 或自行释放内存。</text>
+</svg>

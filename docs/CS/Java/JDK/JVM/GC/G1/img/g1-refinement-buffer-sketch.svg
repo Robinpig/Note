@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="704" viewBox="0 0 940 704" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>一个 dirty card buffer 的精炼流水线（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="404" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">一个 dirty card buffer 的精炼流水线（JDK 25）</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">clean_cards 双指针压缩 → fence 与递减地址排序 → 逐卡精炼；yield 只回退未处理后缀，不可解析卡重投 DCQS</text>
+  <rect x="24" y="72" width="166" height="110" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="107.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① 领取 buffer</text>
+  <text x="107.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">B / S 线程领取 completed</text>
+  <text x="107.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">node-&gt;index() 是上次断点</text>
+  <text x="107.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">capacity 固定（默认 256）</text>
+  <text x="107.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">paused buffer 也带 index</text>
+  <rect x="203" y="72" width="166" height="110" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="286.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② clean_cards</text>
+  <text x="286.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">双指针从低到高找保留卡</text>
+  <text x="286.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">clean_card_before_refine</text>
+  <text x="286.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">过滤：uncommitted / 非 dirty</text>
+  <text x="286.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">stale / 非 old-humongous</text>
+  <rect x="382" y="72" width="166" height="110" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="465.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ fence + 排序</text>
+  <text x="465.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">OrderAccess::fence()</text>
+  <text x="465.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">保证先 clean 再读对象</text>
+  <text x="465.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">QuickSort 地址递减排序</text>
+  <text x="465.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">源码注：实测此顺序更优</text>
+  <rect x="561" y="72" width="172" height="110" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="647.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ 逐卡精炼</text>
+  <text x="647.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">refine_cleaned_cards</text>
+  <text x="647.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">每张卡前检查 should_yield</text>
+  <text x="647.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">clean_card_before_refine 后</text>
+  <text x="647.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">oops_on_memregion 扫描引用</text>
+  <rect x="746" y="72" width="170" height="110" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="831.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ 归还 / 重投</text>
+  <text x="831.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">全部处理：deallocate</text>
+  <text x="831.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">yield：redirty 未处理后缀</text>
+  <text x="831.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">node-&gt;index(i) + paused</text>
+  <text x="831.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">迭代失败：单卡 buffer 重投</text>
+  <line x1="190" y1="127" x2="201" y2="127" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="369" y1="127" x2="380" y2="127" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="548" y1="127" x2="559" y2="127" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="733" y1="127" x2="744" y2="127" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="208" width="892" height="224" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="228.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">clean_cards() 的双指针压实：从低到高找保留卡，从高到低丢过滤卡</text>
+  <text x="38" y="262" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="600">起始 index = 3（左侧 0..2 是上次 yield 已处理区）</text>
+  <rect x="40" y="274" width="50" height="30" rx="4" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="65.0" y="294.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">0</text>
+  <rect x="98" y="274" width="50" height="30" rx="4" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="123.0" y="294.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">1</text>
+  <rect x="156" y="274" width="50" height="30" rx="4" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="294.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">2</text>
+  <rect x="214" y="274" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="239.0" y="294.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">A</text>
+  <rect x="272" y="274" width="50" height="30" rx="4" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="297.0" y="294.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">×</text>
+  <rect x="330" y="274" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="294.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">B</text>
+  <rect x="388" y="274" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="413.0" y="294.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">C</text>
+  <rect x="446" y="274" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="294.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">D</text>
+  <text x="40" y="320" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">src →</text>
+  <line x1="78" y1="322" x2="150" y2="302" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="300" y="320" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">dst ←</text>
+  <line x1="390" y1="322" x2="470" y2="302" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="540" y="300" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">源码注释：clean_card_before_refine 可原地改元素；</text>
+  <text x="540" y="318" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">清理与重新标脏很快，所以此阶段不检查 should_yield。</text>
+  <text x="38" y="360" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">压实后：[start, first_clean) 是被过滤掉的卡；[first_clean, capacity) 全是保留的 clean 卡。</text>
+  <rect x="40" y="372" width="50" height="30" rx="4" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="65.0" y="392.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">丢</text>
+  <rect x="98" y="372" width="50" height="30" rx="4" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="123.0" y="392.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">丢</text>
+  <rect x="156" y="372" width="50" height="30" rx="4" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="181.0" y="392.0" font-size="9.5" fill="#ffffff" font-weight="600" text-anchor="middle">丢</text>
+  <rect x="214" y="372" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="239.0" y="392.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">A</text>
+  <rect x="272" y="372" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="297.0" y="392.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">B</text>
+  <rect x="330" y="372" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="355.0" y="392.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">C</text>
+  <rect x="388" y="372" width="50" height="30" rx="4" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="413.0" y="392.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">D</text>
+  <rect x="446" y="372" width="50" height="30" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="392.0" font-size="9.5" fill="#1f2a3a" font-weight="600" text-anchor="middle">空</text>
+  <text x="520" y="380" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">first_clean = 4</text>
+  <text x="520" y="398" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">被过滤卡同时计入 refined 与 precleaned；</text>
+  <text x="520" y="414" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">随后 fence，再对保留区按地址递减排序。</text>
+  <rect x="24" y="452" width="430" height="224" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="239.0" y="472.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">yield：只回退未处理后缀</text>
+  <text x="38" y="492.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">for i = first_clean .. capacity-1：</text>
+  <text x="38" y="508.6" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">  ① 每张卡前 should_yield()？</text>
+  <text x="38" y="525.2" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">     是 → redirty_unrefined_cards(i)</text>
+  <text x="38" y="541.8" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">     把 i 之后全部重新写成 dirty</text>
+  <text x="38" y="558.4" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">     _node-&gt;set_index(i)</text>
+  <text x="38" y="575.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">     handle_refined_buffer(node, false)</text>
+  <text x="38" y="591.6" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">     record_paused_buffer(node)</text>
+  <text x="38" y="608.2" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">     下次从 index = i 继续</text>
+  <text x="38" y="624.8" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">  ② 否 → refine_card_concurrently()</text>
+  <text x="38" y="641.4" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">全部完成：set_index(capacity) → deallocate</text>
+  <rect x="486" y="452" width="430" height="224" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="701.0" y="472.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">迭代失败：先看竞态，再决定重投</text>
+  <text x="500" y="492.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">refine_card_concurrently()：</text>
+  <text x="500" y="508.5" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">  oops_on_memregion_seq_iterate_careful&lt;false&gt;()</text>
+  <text x="500" y="525.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">  迭代成功：完成这张卡</text>
+  <text x="500" y="541.5" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">  返回 nullptr（stale / 对象变化导致失败）：</text>
+  <text x="500" y="558.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">    若卡已被重新标脏 → 直接返回（无需重投）</text>
+  <text x="500" y="574.5" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">    否则 enqueue_for_reprocessing(card_ptr)：</text>
+  <text x="500" y="591.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">      · 卡写回 dirty</text>
+  <text x="500" y="607.5" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">      · allocate_buffer() 申请整块 buffer 只放这张卡</text>
+  <text x="500" y="624.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">      · index = capacity - 1，enqueue_completed_buffer()</text>
+  <text x="500" y="640.5" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">  FIFO 顺序让竞态通常到重投时已经消失</text>
+  <text x="24" y="696" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">读法：正常路径只在前四个框；yield 与迭代失败是两条“不丢卡”的退出路径——前者保留断点续跑，后者把单卡推迟到队尾。</text>
+</svg>

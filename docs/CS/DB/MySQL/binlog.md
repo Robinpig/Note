@@ -1,17 +1,11 @@
 ## Introduction
 
-The binary log contains “events” that describe database changes such as table creation operations or changes to table data.
-It also contains events for statements that potentially could have made changes (for example, a DELETE which matched no rows), unless row-based logging is used.
-The binary log also contains information about how long each statement took that updated data.
-**The binary log is not used for statements such as SELECT or SHOW that do not modify data.**
+binlog 是 Server 层的逻辑日志：它记的是「数据库发生了什么变更」，不是「哪一页的哪个字节被改了」。它的两个用途都很明确：
 
-The binary log has two important purposes:
+- **复制**：源库把 binlog 发给副本，副本重放同样的变更。
+- **时间点恢复（PITR）**：备份恢复之后，把备份时刻之后产生的 binlog 重新执行一遍，把库推到指定时间点（完整流程与边界见 [Backup](/docs/CS/DB/MySQL/Backup.md)）。
 
-- **For replication**, the binary log on a replication source server provides a record of the data changes to be sent to replicas.
-  The source sends the information contained in its binary log to its replicas, which reproduce those transactions to make the same data changes that were made on the source.
-- **Certain data recovery operations** require use of the binary log.
-  After a backup has been restored, the events in the binary log that were recorded after the backup was made are re-executed.
-  These events bring databases up to date from the point of the backup.
+不修改数据的语句不进 binlog——`SELECT`、`SHOW` 一概不记。但「可能改数据的语句」会记，比如 `DELETE` 一行都没匹配到、`UPDATE` 匹配不到行，在 `STATEMENT` 格式下同样会写进去（`ROW` 格式下不会产生行事件）。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -21,89 +15,77 @@ The binary log has two important purposes:
 | 已停止支持 | 8.0（EOL 2026-04-30）、5.7（EOL 2023-10） |
 | 核实日期 | 2026-10-07 |
 
-## Binary Logging Formats
+与 redo 的分界见 [Redo Log](/docs/CS/DB/MySQL/redolog.md)，副本侧的并行回放与延迟归因见 [replica](/docs/CS/DB/MySQL/replica.md)。
 
-The server uses several logging formats to record information in the binary log:
+## Mental Model
 
-- Replication capabilities in MySQL originally were based on propagation of SQL statements from source to replica. 
-  This is called statement-based logging. You can cause this format to be used by starting the server with --binlog-format=STATEMENT.
-- In row-based logging (the default), the source writes events to the binary log that indicate how individual table rows are affected. 
-  You can cause the server to use row-based logging by starting it with --binlog-format=ROW.
-- A third option is also available: mixed logging. 
-  With mixed logging, statement-based logging is used by default, but the logging mode switches automatically to row-based in certain cases as described below. 
-  You can cause MySQL to use mixed logging explicitly by starting mysqld with the option --binlog-format=MIXED.
+### 三种格式，差在「记语句」还是「记行」
 
-With statement-based replication, there may be issues with replicating nondeterministic statements. 
-In deciding whether or not a given statement is safe for statement-based replication, MySQL determines whether it can guarantee that the statement can be replicated using statement-based logging. 
-If MySQL cannot make this guarantee, it marks the statement as potentially unreliable and issues the warning, Statement may not be safe to log in statement format.
-You can avoid these issues by using MySQL's row-based replication instead.
+| 格式 | binlog 里存什么 | 什么时候用 |
+| :--- | :--- | :--- |
+| `STATEMENT` | 原始 SQL 语句 | 日志小，但非确定性语句会让副本与源库分叉 |
+| `ROW` | 每行改前/改后的值 | 默认；确定性最强，日志可能很大 |
+| `MIXED` | 默认按 `STATEMENT`，遇到不确定语句自动切 `ROW` | 兼容老系统的过渡选择 |
 
+`STATEMENT` 的问题不是「偶尔不准」，而是**无法保证**：`UUID()`、`NOW()`、`RAND()`、带 `LIMIT` 而无 `ORDER BY` 的 `UPDATE`、依赖自增顺序的插入，都可能在副本上得到不同结果。所以服务端在判定一条语句「不能保证可安全复制」时会打一条警告 `Statement may not be safe to log in statement format`——看到它就说明这条语句的复制结果不可信。
+
+`ROW` 格式把这个问题从根上消掉：副本不需要理解 SQL，只需要按行改数据。代价是日志体量与 IO。
+
+### 一个事务在 binlog 里长什么样
+
+`ROW` 格式下，一个事务的事件序列是固定的：
+
+1. `Query`（`BEGIN`）开启事务。
+2. `Table_map` 声明接下来要改哪张表——**它必在行事件之前**，因为行事件里只写表 ID，不写表名。
+3. `Write_rows` / `Update_rows` / `Delete_rows` 记录行级变更，多条记录的变更可以共享一个事件。
+4. `Xid` 事件标记提交，携带事务 ID，正是崩溃恢复时用来对齐 InnoDB 的凭据。
+
+此外还有几类非事务事件：`Format_desc`（每个文件开头，声明版本与格式）、`Rotate`（切文件）、`Stop`（干净关库）、`GTID`（开启 GTID 时每个事务前一个）。
+
+同一个事务产生的所有事件在 binlog 文件里**连续存放**，这是复制与恢复能按事务切分的前提。
 
 ## Version Coordinates
 
-- 自 MySQL 8.0 起，binary log 默认开启（`log_bin=ON`，无需再显式指定 `--log-bin`；此前默认关闭），复制与时间点恢复因此开箱可用。
+- 自 MySQL 8.0 起，binlog 默认开启（`log_bin=ON`，不再需要显式 `--log-bin`；此前默认关闭），复制与时间点恢复因此开箱可用。
 - 默认的 `binlog_format` 为 `ROW`（`STATEMENT` / `MIXED` 仍可选）。
-- `binlog_row_metadata` 控制 ROW 格式写入 binlog 的列类型元数据量，取值 `MINIMAL`（默认，只记录 replica 实际需要的元数据）或 `FULL`（记录全部元数据）。该变量在 9.7.2 源码 `sql/sys_vars.cc` 中确认存在。
-- 8.0.x 时代用于控制并行回放依赖追踪的 `binlog_transaction_dependency_tracking`（COMMIT_ORDER / WRITESET / WRITESET_SESSION）在 MySQL 9.7.2 源码树中已不存在；WRITESET 依赖追踪已是默认行为，不再由该开关选择。
+- `binlog_row_metadata` 控制 `ROW` 格式写入的列类型元数据量，取值 `MINIMAL`（默认，只记副本实际需要的元数据）或 `FULL`（记全部元数据）。9.7.2 源码 `sql/sys_vars.cc` 中确认存在。
+- 8.0.x 时代控制并行回放依赖追踪的 `binlog_transaction_dependency_tracking`（COMMIT_ORDER / WRITESET / WRITESET_SESSION）在 9.7.2 源码树中已不存在——WRITESET 依赖追踪已是默认行为，不再由该开关选择。
+- `binlog_row_image` 默认 `FULL`（记录改前与改后的完整行）；`MINIMAL` 只记主键与被改列，日志更小但部分回滚工具与审计需求会失效。
 
+## Binlog Cache
 
-## file sync
+事务不是每产生一个事件就往文件里写一次，而是先攒在会话自己的 binlog cache 里，提交时才整体写文件。每个会话有两个 cache：
 
-By default, the binary log is synchronized to disk at each write (sync_binlog=1).
-If sync_binlog was not enabled, and the operating system or machine (not only the MySQL server) crashed, there is a chance that the last statements of the binary log could be lost.
-To prevent this, enable the sync_binlog system variable to synchronize the binary log to disk after every N commit groups.
+| cache | 收什么 |
+| :--- | :--- |
+| `stmt_cache` | 修改**不支持事务**的表（如 `MyISAM`）产生的事件 |
+| `trx_cache` | 修改**支持事务**的表产生的事件 |
 
-In earlier MySQL releases, there was a chance of inconsistency between the table content and binary log content if a crash occurred, even with sync_binlog set to 1. 
-For example, if you are using InnoDB tables and the MySQL server processes a COMMIT statement, it writes many prepared transactions to the binary log in sequence, synchronizes the binary log, and then commits the transaction into InnoDB. 
-If the server unexpectedly exited between those two operations, the transaction would be rolled back by InnoDB at restart but still exist in the binary log. 
-Such an issue was resolved in previous releases by enabling InnoDB support for two-phase commit in XA transactions. 
-In 8.0.0 and higher, the InnoDB support for two-phase commit in XA transactions is always enabled.
+`trx_cache` 本身分两级：
 
-InnoDB 对 XA 事务中两阶段提交的支持确保二进制日志和 InnoDB 数据文件是同步的。 但是，MySQL 服务器还应配置为在提交事务之前将二进制日志和 InnoDB 日志同步到磁盘。 InnoDB 日志默认是同步的，sync_binlog=1 确保二进制日志被同步。
-**隐式支持 InnoDB 在 XA 事务中进行两阶段提交以及 sync_binlog=1 的影响是，在崩溃后的重启时，执行事务回滚后，MySQL 服务器会扫描最新的二进制日志文件以收集事务 xid 值并计算二进制日志文件中的最后有效位置** 
+- 第一级是内存 buffer，大小由 `binlog_cache_size` 控制，默认 **32K**。
+- 第二级是操作系统的临时文件（位于 tmp 目录，文件名以 `ML` 开头），事务大到内存装不下时溢出到这里。
 
-然后，MySQL 服务器会告诉 InnoDB 完成所有已成功写入二进制日志的预处理事务，并将二进制日志截断到最后的有效位置。
+两级合起来还有一个总上限 `max_binlog_cache_size`；超过它事务直接报错，这是「大事务打爆 binlog」的第一道闸。
 
-这确保了二进制日志反映了 InnoDB 表的精确数据，因此副本保持与源端同步，因为它不会接收已经回滚的语句。
+事件粒度上还有个细节：**一条记录写进去不必然产生一个新事件**。一条记录各字段都很小时，多条记录可以共享同一个行事件，单个行事件最多装 `binlog_row_event_max_size` 字节（默认 **8192**）；如果某条记录本身就超过这个值，它会独享一个事件，此时事件大小不再受该变量限制。
 
-If the MySQL server discovers at crash recovery that the binary log is shorter than it should have been, it lacks at least one successfully committed InnoDB transaction. 
-This should not happen if sync_binlog=1 and the disk/file system do an actual sync when they are requested to (some do not), so the server prints an error message The binary log file_name is shorter than its expected size. 
-In this case, this binary log is not correct and replication should be restarted from a fresh snapshot of the source's data.
+## Two-Phase Commit
 
+binlog 与 redo 是两份独立日志，各自能写成功、也能各自崩溃。要保证「binlog 里说提交的事务」与「InnoDB 里实际提交的事务」永远一致，只能靠两阶段提交。
 
-## sync
+### 四段：prepare → flush → sync → commit
 
+| 段 | 做什么 | 谁在做 |
+| :--- | :--- | :--- |
+| 1 prepare | 引擎写 redo 的 prepare 记录；undo 段状态改为 `TRX_UNDO_PREPARED`，事务 XID 写进 undo 头；内存事务对象状态改为 `TRX_STATE_PREPARED` | `ha_prepare_low()` → 各引擎 `prepare` |
+| 2 flush | 把 `trx_cache` 里的事件写进 binlog 文件的 page cache（尚未 fsync） | binlog group commit 的 flush 阶段 |
+| 3 sync | 按 `sync_binlog` 决定是否立即 fsync | 同上，sync 阶段 |
+| 4 commit | 引擎真正提交事务，undo 标记为已提交 | 引擎 `commit` |
 
+第 1 段有一个刻意的设计：prepare 阶段**故意不刷 redo**。`MYSQL_BIN_LOG::prepare()` 在调用引擎 prepare 之前把会话的 `durability_property` 置成 `HA_IGNORE_DURABILITY`：
 
-同一个事务产生的 binlog event，在 binlog 日志文件中是连续的
-每个事务都有两个 binlog cache：
-stmt_cache：改变（插入、更新、删除）不支持事务的表，产生的 binlog event，临时存放在这里。
-trx_cache：改变（插入、更新、删除）支持事务的表，产生的 binlog event，临时存放在这里。
-
-事务执行过程中，产生的所有 binlog event，都会先写入 trx_cache。trx_cache 分为两级：
-第一级：内存，也称为 buffer，它的大小用 buffer_length 表示，由系统变量 binlog_cache_size 控制，默认为 32K。
-第二级：临时文件，位于操作系统的 tmp 目录下，文件名以 ML 开头。
-buffer_length 加上临时文件中已经写入的 binlog 占用的字节数，也有一个上限，由系统变量 max_binlog_cache_size 控制
-如果一条 SQL 语句改变了（插入、更新、删除）表中的数据，server 层会为这条 SQL 语句产生一个包含表名和表 ID 的 Table_map_log_event。
-每次调用存储引擎的方法写入一条记录到表中之后，server 层都会为这条记录产生 binlog。
-这里没有写成 binlog event，是因为记录中各字段内容都很少的时候，多条记录可以共享同一个 binlog event ，并不需要为每条记录都产生一个新的 binlog event。
-多条记录产生的 binlog 共享同一个 binlog event 时，这个 binlog event 最多可以存放多少字节的内容，由系统变量 binlog_row_event_max_size 控制，默认为 8192 字节。
-如果一条记录产生的 binlog 超过了 8192 字节，它的 binlog 会独享一个 binlog event，这个 binlog event 的大小就不受系统变量 binlog_row_event_max_size 控制了。
-在 binlog 日志文件中，Table_map_log_event 位于 SQL 语句改变表中数据产生的 binlog event 之前
-
-
-如果没有开启 binlog，SQL 语句改变表中数据，不产生 binlog，不用保证 binlog 和表中数据的一致性，用户事务也就不需要使用二阶段提交了。
-InnoDB 内部事务是个特例，不管是否开启了 binlog，改变表中数据都不会产生 binlog 日志，所以内部事务不需要使用二阶段提交
-
-
-调用 ha_prepare_low () 之前，用户线程对象的 durability_property 属性值会被设置为 HA_IGNORE_DURABILITY 为了不让 redo log 在 prepare 阶段刷盘 可以在 binlog commit 的时候一起刷盘
-
-Set HA_IGNORE_DURABILITY to not flush the prepared record of the  transaction to the log of storage engine (for example, InnoDB redo log) during the prepare phase.
-So that we can flush prepared  records of transactions to the log of storage engine in a group right before flushing them to binary log during binlog group  commit flush stage.
-Reset to HA_REGULAR_DURABILITY at the beginning of parsing next command.
-
-
-```c++
+```cpp
 /*
   Prepare the transaction in the transaction coordinator.
 
@@ -128,9 +110,11 @@ int MYSQL_BIN_LOG::prepare(THD *thd, bool all) {
 }
 ```
 
+之所以要这样，是因为 prepare 阶段刷一次 redo、commit 阶段再刷一次 binlog，等于让一次提交付两次 fsync。置成忽略持久性之后，redo 的刷盘被推迟到 binlog group commit 的 flush 阶段，与 binlog 的写合并成一批——这就是「组提交」在跨日志场景下的实际收益。
 
+引擎侧的 prepare 对只读事务直接跳过，只有真正写过数据的引擎才参与两阶段提交：
 
-```c++
+```cpp
 int ha_prepare_low(THD *thd, bool all) {
   DBUG_TRACE;
   int error = 0;
@@ -148,19 +132,7 @@ int ha_prepare_low(THD *thd, bool all) {
 
       auto ht = ha_info.ht();
       int err = ht->prepare(ht, thd, all);
-      if (err) {
-        if (!thd_holds_xa_transaction(
-                thd)) {  // If XA PREPARE, let error be handled by caller
-          char errbuf[MYSQL_ERRMSG_SIZE];
-          my_error(ER_ERROR_DURING_COMMIT, MYF(0), err,
-                   my_strerror(errbuf, MYSQL_ERRMSG_SIZE, err));
-        }
-        error = 1;
-      }
-      assert(!thd->status_var_aggregated);
-      thd->status_var.ha_prepare_count++;
-
-      if (error) break;
+      /* ... */
     }
     DBUG_EXECUTE_IF("crash_commit_after_prepare", DBUG_SUICIDE(););
   }
@@ -169,14 +141,9 @@ int ha_prepare_low(THD *thd, bool all) {
 }
 ```
 
-InnoDB prepare 会把分配给事务的所有 undo 段的状态修改为 TRX_UNDO_PREPARED，把事务 Xid 写入 undo 日志组的头信息，把内存中事务对象的状态修改为 TRX_STATE_PREPARED
+第 4 段之前还有一步 `trx_flush_logs()`——它才是把 redo 真正刷盘的地方，并且尊重刚才那个 `HA_IGNORE_DURABILITY`：被置成忽略时不刷，等 binlog 侧一起刷。
 
-
-
-trx_flush_logs () 的作用是把事务产生的 redo 日志刷盘
-
-
-```c++
+```cpp
 static void trx_flush_logs(trx_t *trx, lsn_t lsn) {
   if (lsn == 0) {
     return;
@@ -191,45 +158,64 @@ static void trx_flush_logs(trx_t *trx, lsn_t lsn) {
 }
 ```
 
-二阶段提交的 commit 阶段，分为三个子阶段。
+![图 1. 一个事务怎么同时落进 binlog 与 redo：上半是提交的四段（prepare / flush / sync / commit），中间两条数据流分别是 trx_cache → binlog 文件 → fsync 与 log buffer → redo 文件 → fsync，下半用三个崩溃点说明「落在哪一段」如何决定事务是提交还是回滚。](img/mysql-binlog-2pc.svg)
 
-- flush 子阶段，触发操作系统把 prepare 阶段及之前产生的 redo 日志刷盘。
-  把事务执行过程中产生的 binlog 日志写入 binlog 日志文件 即page cache
-- sync 子阶段，根据系统变量 sync_binlog 的值决定是否要触发操作系统马上把 page cache 中的 binlog 日志刷盘。
-- commit 子阶段，完成 InnoDB 的事务提交。
+### 没有 binlog 时不需要两阶段提交
 
-flush 子阶段会触发 redo 日志刷盘，sync 子阶段可能会触发 binlog 日志刷盘，都涉及到磁盘 IO。
+这条边界解释了很多「为什么内部事务看起来不受两阶段提交约束」的疑问：
 
+- 如果 binlog 没开，改表数据不产生 binlog，也就不需要保证 binlog 与数据一致，用户事务不必走两阶段提交。
+- **InnoDB 内部事务是特例**：无论 binlog 开不开，内部事务都不写 binlog，因此也不需要两阶段提交。
 
+## File Sync and Crash Recovery
 
-### ES
+binlog 默认每次写都同步到磁盘（`sync_binlog=1`）。如果它没开、或者机器（不只是 MySQL 进程）崩了，最后几条语句可能丢——`sync_binlog=N` 表示每 N 个提交组同步一次，N 越大吞吐越高、丢的窗口越大。
 
-使用 canal 将 MySQL 增量数据同步到 ES 。
+即使 `sync_binlog=1`，早期版本仍可能让表数据与 binlog 不一致：如果服务器在处理 `COMMIT` 时把若干预备事务依次写进 binlog、同步 binlog、然后才在 InnoDB 里提交，而在这两步之间异常退出，InnoDB 重启后会回滚该事务，但 binlog 里它还在。这个问题的正解就是给 XA 两阶段提交提供引擎支持——**8.0.0 起 InnoDB 的这项支持始终开启**，不再需要开关。
 
-MySQL , 需要先开启 Binlog 写入功能，配置 binlog-format 为 ROW 模式
+恢复时的一致性是这样拿回来的：重启后 InnoDB 先回滚未提交事务，Server 层再扫描最新的 binlog 文件、收集其中的 `Xid`，算出「最后一个有效位置」，然后让 InnoDB 把所有已经完整写入 binlog 的预备事务提交掉，并把 binlog 截断到该位置。结果是 binlog 精确反映 InnoDB 的数据，副本不会收到已被回滚的事务。
 
-授权 canal 链接 MySQL 账号具有作为 MySQL slave
+如果服务器发现 binlog 比它应有的长度短——丢了至少一个已成功提交的 InnoDB 事务——它会报错 `The binary log file_name is shorter than its expected size`。这条错误意味着这份 binlog 不可信，**复制必须从源库的新快照重新开始**，不能接着往下追。它只在 `sync_binlog=1` 且磁盘/文件系统确实执行了 sync 的前提下才不该出现（有些存储会假装 sync 完成）。
+
+## File Rotation and Expiry
+
+两个参数决定「binlog 占多少磁盘」：
+
+| 参数 | 9.7 默认 | 作用 |
+| :--- | :--- | :--- |
+| `max_binlog_size` | 1G | 单个文件上限；事务跨越该边界时不切分，所以实际文件可能略大于 1G |
+| `binlog_expire_logs_seconds` | 2592000（30 天） | 超过这个时间的文件被自动清理 |
+
+自动清理之外，也可以显式清：`PURGE BINARY LOGS TO 'mysql-bin.000123'` 或 `PURGE BINARY LOGS BEFORE '2026-12-01 00:00:00'`。清理前必须确认所有副本都已经消费到该位置——把副本还没读的文件删掉，副本会直接断掉，只能重建。
+
+## Canal and ES
+
+用 Canal 把 MySQL 的增量变更同步到 ES，配置上要三件事：
+
+1. 开启 binlog，`binlog_format=ROW`，`binlog_row_image=FULL`（Canal 需要完整行才能算出文档的最终形态）。
+2. 给 Canal 一个能当副本读 binlog 的账号。
+3. 给账号 `REPLICATION REPLICA` 与 `REPLICATION CLIENT` 权限（8.0.26 起 `REPLICATION SLAVE` 改名，旧名仍作别名可用）。
 
 ```mysql
-CREATE USER canal IDENTIFIED BY 'canal';  
-GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'canal'@'%';
--- GRANT ALL PRIVILEGES ON *.* TO 'canal'@'%' ;
+CREATE USER canal IDENTIFIED BY 'canal';
+-- 8.0.26 起权限改名为 REPLICATION REPLICA，旧名仍作别名可用
+GRANT SELECT, REPLICATION REPLICA, REPLICATION CLIENT ON *.* TO 'canal'@'%';
 FLUSH PRIVILEGES;
 ```
 
-
-
+`REPLICATION CLIENT` 是给 `SHOW MASTER STATUS` 这类元信息查询用的，`,` 缺了它 Canal 拿不到位点。Canal 的服务端细节见 [Canal](/docs/CS/DB/Middleware/canal.md)。
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [redo log](/docs/CS/DB/MySQL/redolog.md)
 - [undo log](/docs/CS/DB/MySQL/undolog.md)
 - [复制与主从延迟 replica](/docs/CS/DB/MySQL/replica.md)
-- [事务 Transaction](/docs/CS/DB/MySQL/Transaction.md)
+- [Backup](/docs/CS/DB/MySQL/Backup.md)
 - [InnoDB 存储引擎](/docs/CS/DB/MySQL/InnoDB.md)
-- [Canal](/docs/CS/DB/Middleware/canal.md)
 
 ## References
 
-- [MySQL 8.4 Reference Manual: Binary Log](https://dev.mysql.com/doc/refman/8.4/en/binary-log.html)
-- [MySQL 8.4 Reference Manual: Replication Formats](https://dev.mysql.com/doc/refman/8.4/en/binary-log-formats.html)
+- [MySQL 9.7 Reference Manual: The Binary Log](https://dev.mysql.com/doc/refman/9.7/en/binary-log.html)
+- [MySQL 9.7 Reference Manual: Binary Logging Formats](https://dev.mysql.com/doc/refman/9.7/en/binary-log-formats.html)
+- [MySQL 9.7 Reference Manual: Replication Implementation](https://dev.mysql.com/doc/refman/9.7/en/replication-implementation.html)

@@ -17,39 +17,45 @@
 binlog 的写入与刷盘在 [Binlog](/docs/CS/DB/MySQL/binlog.md)——两阶段提交正是夹在这两者之间的那道协议。
 可见性判定用的 ReadView 属于 MVCC，已挪到 [MVCC](/docs/CS/DB/MySQL/Mvcc.md)。
 
-## Transaction flow
+## Transaction Flow
 
 
 
-When the transaction is first started:
-1. A transaction ID (TRX_ID) is assigned and may be written to the highest transaction ID field in the TRX_SYS page. A record of the TRX_SYS page modification is redo logged if the field
-2. A read view is created based on the assigned TRX_ID.
+### Starting a Transaction
 
+1. 分配一个事务 ID（`TRX_ID`），并可能把 `TRX_SYS` 页里的「最高事务 ID」字段改成它。如果这个字段真的被改了，那次页修改本身要写 redo。
+2. 基于刚分配到的 `TRX_ID` 建立一个读视图（ReadView）。
 
-Record modification
-Each time the UPDATE modifies a record:
+第 2 步是「快照」这两个字的物理含义：快照不是拷贝数据，而是记下「此刻还有哪些事务没提交」。可见性判定怎么用这份记录，见 [MVCC](/docs/CS/DB/MySQL/Mvcc.md)。
 
-Undo log space is allocated.
-Previous values from record are copied to undo log.
-Record of undo log modifications are written to redo log.
-Page is modified in buffer pool; rollback pointer is pointed to previous version written in undo log.
-Record of page modifications are written to redo log.
-Page is marked as “dirty” (needs to be flushed to disk). Therefore the answer is yes.
+### Modifying a Record
 
-![UPDATE 六笔账](img/mysql-update-writes.svg)
+每次 `UPDATE` 修改一条记录，会依次发生下面六件事：
 
-图读法：蛇形读，从分配 undo 到标脏页共六步——undo 与 redo 交替出现，数据页永远最后才被改；每一步都在为「能回滚」与「能重放」这两个保证服务。
+1. 分配 undo log 空间。
+2. 把记录里的旧值拷贝进 undo log。
+3. 把 undo log 的修改写进 redo。
+4. 在 buffer pool 里修改数据页，并把回滚指针指向 undo log 里的旧版本。
+5. 把数据页的修改写进 redo。
+6. 把数据页标成「脏页」（需要刷盘）。
 
-打假：标脏只是标记，真正落盘由 flush 线程按 checkpoint 推进，与事务提交不是一回事。
+![图 1. UPDATE 六笔账：蛇形读，从分配 undo 到标脏页共六步——undo 与 redo 交替出现，数据页永远最后才被改。](img/mysql-update-writes.svg)
 
-Transaction commit
-When the transaction is committed (implicitly or explicitly):
+读法：六步的顺序本身就是设计。undo 必须先落成「可回滚的版本」，才能动数据页；每一步都只为两个保证服务——「能回滚」（undo + redo）与「能重放」（redo）。
 
-Undo log page state is set to “purge” (meaning it can be cleaned up when it’s no longer needed).
-Record of undo log modifications are written to redo log.
-Redo log buffer is flushed to disk (depending on the setting of innodb_flush_log_at_trx_commit).
+> [!WARNING]
+>
+> 「标脏」只是打标记。真正的落盘由 flush 线程按 checkpoint 推进，和事务提交不是一回事——提交只保证 redo 到了盘上，不保证数据页已经到了盘上。
 
+### Committing
 
+事务被提交时（显式或隐式）：
+
+1. undo log 页的状态被置为 `purge`，意思是「不再需要它之后可以被清理掉」。
+2. undo log 的修改记录写进 redo。
+3. redo log buffer 刷盘——是否刷、怎么刷取决于 `innodb_flush_log_at_trx_commit`。
+
+第 1 步容易被读成「提交就删 undo」。不是：置为 `purge` 只是宣告「这份 undo 不再支撑任何活跃事务的回滚」，真正回收要等 purge 线程确认没有更老的读视图还需要它。
 
 System Columns
 
@@ -257,14 +263,11 @@ static lsn_t trx_prepare_low(
 
 #### commit
 
-If transaction involves insert then [truncate undo logs](/docs/CS/DB/MySQL/undolog.md?id=truncate).
+提交路径上有三件收尾的事，各对应一种事务形态：
 
-If transaction involves update then add rollback segments
-to purge queue.
-
-Update the latest MySQL binlog name and offset information
-in trx sys header only if MySQL binary logging is on and clone
-is has ensured commit order at final stage.
+- 如果事务里有插入，就要[收缩 undo 表空间](/docs/CS/DB/MySQL/undolog.md?id=truncate)——插入型事务的 undo 提交后即可丢弃，回收它能让 undo 表空间缩回。
+- 如果事务里有更新，就把它的回滚段挂进 purge 队列，等 purge 线程按「没有更老读视图」这个条件真正清理。
+- 只有在开了 binlog、并且 clone 已经在最后阶段排定提交顺序时，才把最新的 binlog 文件名与偏移写进事务系统的头部。
 
 ```c
 
@@ -379,12 +382,12 @@ static bool trx_serialisation_number_get(
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Transaction](/docs/CS/DB/MySQL/Transaction.md)
 - [Redo Log](/docs/CS/DB/MySQL/redolog.md)
 - [Binlog](/docs/CS/DB/MySQL/binlog.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [Mvcc](/docs/CS/DB/MySQL/Mvcc.md)
-- [Shard](/docs/CS/DB/Concept/Shard.md)
 
 ## References
 

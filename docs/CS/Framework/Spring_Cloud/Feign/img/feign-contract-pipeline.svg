@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<title>OpenFeign 13.17 · Contract 注解到 MethodMetadata</title>
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="51" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahb" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="34" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">OpenFeign 13.17 · Contract 把注解解析成 MethodMetadata</text>
+<text x="34" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Contract 只做一件事：读接口与方法上的注解，产出 MethodMetadata；不访问网络、不生成代理</text>
+<rect x="24" y="64" width="892" height="184" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="82" font-size="10.2" fill="#2B4674" font-weight="600">① 入口方言：三套 Contract 实现</text>
+<rect x="38" y="92" width="270" height="140" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c6"><rect x="38" y="92" width="270" height="140" rx="9.5"/></clipPath>
+<rect x="38.8" y="92" width="3.6" height="140" fill="#93A5BE" opacity="0.9" clip-path="url(#c6)"/>
+<text x="50" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">BaseContract / DefaultContract</text>
+<text x="50" y="119" font-size="6.9" fill="#37474F">Feign 原生注解方言</text>
+<text x="50" y="128.3" font-size="6.9" fill="#37474F">@RequestLine / @Param / @Headers</text>
+<text x="50" y="137.60000000000002" font-size="6.9" fill="#37474F">解析单方法 → MethodMetadata</text>
+<text x="50" y="146.90000000000003" font-size="6.9" fill="#37474F">校验 HTTP method 必填</text>
+<text x="50" y="156.20000000000005" font-size="6.9" fill="#37474F">忽略静态 / default / bridge /</text>
+<text x="50" y="165.50000000000006" font-size="6.9" fill="#37474F">Object 方法</text>
+<rect x="322" y="92" width="270" height="140" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c16"><rect x="322" y="92" width="270" height="140" rx="9.5"/></clipPath>
+<rect x="322.8" y="92" width="3.6" height="140" fill="#A8D5BA" opacity="0.9" clip-path="url(#c16)"/>
+<text x="334" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">DeclarativeContract</text>
+<text x="334" y="119" font-size="6.9" fill="#37474F">继承 BaseContract</text>
+<text x="334" y="128.3" font-size="6.9" fill="#37474F">注册注解处理器 registry</text>
+<text x="334" y="137.60000000000002" font-size="6.9" fill="#37474F">processAnnotationOn* 分发</text>
+<text x="334" y="146.90000000000003" font-size="6.9" fill="#37474F">未消费注解累加 warning</text>
+<text x="334" y="156.20000000000005" font-size="6.9" fill="#37474F">给新方言使用；</text>
+<text x="334" y="165.50000000000006" font-size="6.9" fill="#37474F">SpringMvcContract 并未继承它</text>
+<rect x="606" y="92" width="296" height="140" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c26"><rect x="606" y="92" width="296" height="140" rx="9.5"/></clipPath>
+<rect x="606.8" y="92" width="3.6" height="140" fill="#F5C99B" opacity="0.9" clip-path="url(#c26)"/>
+<text x="618" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">SpringMvcContract（Spring Cloud）</text>
+<text x="618" y="119" font-size="6.9" fill="#37474F">继承 Contract.BaseContract</text>
+<text x="618" y="128.3" font-size="6.9" fill="#37474F">@RequestMapping → method/path</text>
+<text x="618" y="137.60000000000002" font-size="6.9" fill="#37474F">@RequestParam / @PathVariable</text>
+<text x="618" y="146.90000000000003" font-size="6.9" fill="#37474F">@RequestHeader / @RequestBody</text>
+<text x="618" y="156.20000000000005" font-size="6.9" fill="#37474F">Pageable 特判为 queryMap</text>
+<text x="618" y="165.50000000000006" font-size="6.9" fill="#37474F">annotatedArgumentProcessors map</text>
+<line x1="162" y1="246" x2="162" y2="262" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="456" y1="246" x2="456" y2="262" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="754" y1="246" x2="754" y2="262" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="274" width="892" height="198" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="292" font-size="10.2" fill="#8A5A00" font-weight="600">② 产物：MethodMetadata 的槽位与后续消费者</text>
+<rect x="38" y="302" width="206" height="154" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c41"><rect x="38" y="302" width="206" height="154" rx="9.5"/></clipPath>
+<rect x="38.8" y="302" width="3.6" height="154" fill="#93A5BE" opacity="0.9" clip-path="url(#c41)"/>
+<text x="50" y="317" font-size="8.3" fill="#1e1e1e" font-weight="600">方法身份</text>
+<text x="50" y="329" font-size="6.9" fill="#37474F">configKey =</text>
+<text x="50" y="338.3" font-size="6.9" fill="#37474F">Type#method(ParamType,...)</text>
+<text x="50" y="347.6" font-size="6.9" fill="#37474F">日志 / 重试 / 熔断 / Handler</text>
+<text x="50" y="356.90000000000003" font-size="6.9" fill="#37474F">都用它作为索引键</text>
+<text x="50" y="366.20000000000005" font-size="6.9" fill="#37474F">子类覆盖父类时按返回类型</text>
+<text x="50" y="375.50000000000006" font-size="6.9" fill="#37474F">选更具体的元数据</text>
+<rect x="258" y="302" width="206" height="154" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c51"><rect x="258" y="302" width="206" height="154" rx="9.5"/></clipPath>
+<rect x="258.8" y="302" width="3.6" height="154" fill="#A8D5BA" opacity="0.9" clip-path="url(#c51)"/>
+<text x="270" y="317" font-size="8.3" fill="#1e1e1e" font-weight="600">RequestTemplate</text>
+<text x="270" y="329" font-size="6.9" fill="#37474F">HTTP method / uri 模板</text>
+<text x="270" y="338.3" font-size="6.9" fill="#37474F">headers / query / body</text>
+<text x="270" y="347.6" font-size="6.9" fill="#37474F">produces / consumes</text>
+<text x="270" y="356.90000000000003" font-size="6.9" fill="#37474F">params 条件表达式</text>
+<text x="270" y="366.20000000000005" font-size="6.9" fill="#37474F">由 Invocation 在调用前</text>
+<text x="270" y="375.50000000000006" font-size="6.9" fill="#37474F">展开为真实 Request</text>
+<rect x="478" y="302" width="206" height="154" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c61"><rect x="478" y="302" width="206" height="154" rx="9.5"/></clipPath>
+<rect x="478.8" y="302" width="3.6" height="154" fill="#F5C99B" opacity="0.9" clip-path="url(#c61)"/>
+<text x="490" y="317" font-size="8.3" fill="#1e1e1e" font-weight="600">参数分类</text>
+<text x="490" y="329" font-size="6.9" fill="#37474F">urlIndex（URI 参数）</text>
+<text x="490" y="338.3" font-size="6.9" fill="#37474F">bodyIndex / bodyType</text>
+<text x="490" y="347.6" font-size="6.9" fill="#37474F">queryMapIndex / headerMapIndex</text>
+<text x="490" y="356.90000000000003" font-size="6.9" fill="#37474F">formParams</text>
+<text x="490" y="366.20000000000005" font-size="6.9" fill="#37474F">indexToName / indexToExpander</text>
+<text x="490" y="375.50000000000006" font-size="6.9" fill="#37474F">ignoreParamater(i) 被标注消费</text>
+<rect x="698" y="302" width="204" height="154" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c71"><rect x="698" y="302" width="204" height="154" rx="9.5"/></clipPath>
+<rect x="698.8" y="302" width="3.6" height="154" fill="#C7B8E8" opacity="0.9" clip-path="url(#c71)"/>
+<text x="710" y="317" font-size="8.3" fill="#1e1e1e" font-weight="600">返回与告警</text>
+<text x="710" y="329" font-size="6.9" fill="#37474F">returnType（已解析泛型）</text>
+<text x="710" y="338.3" font-size="6.9" fill="#37474F">warnings（未消费注解等）</text>
+<text x="710" y="347.6" font-size="6.9" fill="#37474F">GET 带未标注参数会告警，</text>
+<text x="710" y="356.90000000000003" font-size="6.9" fill="#37474F">运行时可能退化成 POST</text>
+<text x="710" y="366.20000000000005" font-size="6.9" fill="#37474F">后续交给 Proxy 建映射，</text>
+<text x="710" y="375.50000000000006" font-size="6.9" fill="#37474F">Invocation 做解码</text>
+<line x1="244" y1="378" x2="254" y2="378" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="464" y1="378" x2="474" y2="378" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="684" y1="378" x2="694" y2="378" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="486" width="892" height="56" rx="9" fill="#FFFCF5" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+<rect x="24" y="486" width="4" height="56" rx="2" fill="#F5C99B"/>
+<text x="36" y="502" font-size="8.2" fill="#1e1e1e" font-weight="600">最容易混淆的一点</text>
+<text x="36" y="515" font-size="7.1" fill="#37474F">SpringMvcContract 不走 DeclarativeContract 的注册表，而是在自己的 annotatedArgumentProcessors Map 里按注解类型查 AnnotatedParameterProcessor；</text>
+<text x="36" y="525.5" font-size="7.1" fill="#37474F">同时 BaseContract 仍负责方法遍历、继承去重、configKey 生成与 Body 参数判定。</text>
+</svg>

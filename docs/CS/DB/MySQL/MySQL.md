@@ -17,20 +17,14 @@ MySQL 最容易被当成"一个会执行 SQL 的进程"：写 SQL、拿结果，
 
 关键在于它们的依赖方向：**下层失效会伪装成上层的症状**。漏改了索引却怀疑优化器、undo 撑爆却以为是磁盘坏了、连接数打满却去调 buffer pool——排障时走错方向，几乎都是因为没先定位层。
 
-<div style="text-align: center;">
-
-![MySQL 的四层抽象与各层的失效症状](img/mysql-ladder.svg)
-
-</div>
-
-<p style="text-align: center;">图 1. MySQL 的四层抽象：右侧红框不是"这一层可能出的错"，而是"这一层坏掉时你在监控上能看到的东西"。</p>
+![图 1. MySQL 的四层抽象：自下而上读，下层失效会伪装成上层的症状，右侧红框是这一层坏掉时的可观测表现](img/mysql-ladder.svg)
 
 一条 SQL 自上而下穿过四层；排障时反过来，自下而上先问三个问题：**这条 SQL 走到引擎了吗？引擎在等锁吗？最后才轮到磁盘**。图给的是形状，下表给的是坐标。
 
 | 层 | 回答的问题 | 代表机制 | 失效症状 | 排障入口 |
 | :-- | :-- | :-- | :-- | :-- |
 | 连接与会话 | 谁在连、什么身份、什么会话状态 | 连接线程、权限快照、`wait_timeout` | 连接数打满、权限变更不生效、会话变量串味 | [Experiences](/docs/CS/DB/MySQL/Experiences.md)、[Server Logs](/docs/CS/DB/MySQL/serverlog.md) |
-| SQL 服务层 | 语句怎么被理解、怎么选执行方式 | 解析器、优化器、执行器 | 执行计划选错、全表扫描、统计信息失真 | [SQL](/docs/CS/DB/MySQL/SQL.md)、[Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
+| SQL 服务层 | 语句怎么被理解、怎么选执行方式 | 解析器、优化器、执行器 | 执行计划选错、全表扫描、统计信息失真 | [Optimization](/docs/CS/DB/MySQL/Optimization.md)、[Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
 | 引擎层 | 并发、事务、检索在引擎里怎么做 | B+Tree、行锁与 CATS、MVCC | 锁等待与死锁、undo 膨胀、回表过多 | [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)、[Locks](/docs/CS/DB/MySQL/lock.md) |
 | 物理层 | 数据以什么形态落在内存与磁盘 | 表空间、页、redo/undo/binlog、双写缓冲 | 恢复慢、磁盘 IO 打满、页半写 | [Memory](/docs/CS/DB/MySQL/memory.md)、[Redo Log](/docs/CS/DB/MySQL/redolog.md) |
 
@@ -61,9 +55,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ### One SQL, Four Layers
 
-![一条 SQL 的路径与提交时的两阶段](img/mysql-sql-path.svg)
-
-<p style="text-align: center;">图 2. 上排是 Server 层到引擎的六段；中间两条道区分读与写；下半是提交时 redo 与 binlog 的三段顺序，以及四块落盘结构的分工。</p>
+![图 2. 一条 SQL 的路径与提交时的两阶段：上排是 Server 层到引擎的六段，中间两条道区分读与写，下半是提交那一刻的两阶段与四块落盘结构](img/mysql-sql-path.svg)
 
 查询与更新走的是同一条前半程，从执行器调用 `handler` API 开始分叉：
 
@@ -100,7 +92,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ### Connections and Session State
 
-连接建立后，MySQL 会为它分配一个线程，并把权限信息**复制一份到会话里**。所以连接存续期间的权限变更对这条连接无效，必须重连才生效——这与"查询缓存被整体移除"是同一类取舍：用快照换执行期不打锁。
+连接建立后，MySQL 会为它分配一个线程，并把权限信息**复制一份到会话里**（账号匹配、认证插件、角色激活的完整判定见 [ACL](/docs/CS/DB/MySQL/ACL.md)）。所以连接存续期间的权限变更对这条连接无效，必须重连才生效——这与"查询缓存被整体移除"是同一类取舍：用快照换执行期不打锁。
 
 `wait_timeout` 默认 28800 秒（8 小时），空闲超时后连接被服务端断开，客户端再发请求会收到 `Lost connection to MySQL server during query`。这条报错在连接池里通常表现为"偶发一次失败后恢复"，因为池会重建连接。
 
@@ -113,13 +105,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 前两节横着切：一条 SQL 依次穿过哪几层。这里竖着切一刀——进程里到底谁在动，内存被谁占着。因为它决定了三件在监控上最常见的事：**谁在消费 CPU、内存为什么涨、盘为什么一直在写**。
 
-<div style="text-align: center;">
-
-![MySQL 的运行时：连接线程、引擎内存、磁盘文件与四条后台线程](img/mysql-runtime.svg)
-
-</div>
-
-<p style="text-align: center;">图 3. 左边是需求的来源，中间是内存，右边是落点，底下四条是搬运工；每条线程下面写的不是职责，而是"它落后时你会看到什么"。</p>
+![图 3. MySQL 的运行时：左侧每条连接一个线程，右侧引擎里四条后台线程与四块内存；读法是哪条线程堵住，症状就出在哪一段](img/mysql-runtime.svg)
 
 读这张图的顺序：**先看左中右三列的搬运关系，再看底下四条线程各自守哪一段**。连接线程只负责执行 SQL，真正把页从磁盘搬进内存、把脏页写回去的，是引擎的后台线程；所以"SQL 变慢"与"磁盘变忙"往往不是同一件事。
 
@@ -147,7 +133,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 9.7 源码 `storage/` 下有 13 个引擎目录：`archive`、`blackhole`、`csv`、`example`、`federated`、`heap`、`innobase`、`myisam`、`myisammrg`、`ndb`、`perfschema`、`secondary_engine_mock`、`temptable`。
 
-这里有一处必须分清的区分：**表引擎**与**内部临时表载体**是两件事。`internal_tmp_mem_storage_engine` 自 8.0.16 起默认是 `TempTable`，内部临时表早就不靠 MEMORY 引擎；但 MEMORY 作为表引擎依然存在。把两者混为一谈，就会得出"MEMORY 引擎已经废弃"的错误结论。
+这里有一处必须分清的区分：**表引擎**与**内部临时表载体**是两件事。`internal_tmp_mem_storage_engine` 自 8.0.16 起默认是 `TempTable`，内部临时表早就不靠 MEMORY 引擎；但 MEMORY 作为表引擎依然存在。把两者混为一谈，就会得出"MEMORY 引擎已经废弃"的错误结论。内部临时表的三级水位、落盘路径与观测口径见 [Temp Table](/docs/CS/DB/MySQL/Temp_Table.md)。
 
 各引擎的取舍与选型见 [Storage Engines](/docs/CS/DB/MySQL/plugin.md)；InnoDB 自身的线程模型与磁盘结构见 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)。`SHOW ENGINES` 的输出随版本变化，不要拿旧快照当现状。
 
@@ -157,7 +143,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ### Character Sets
 
-8.0 起服务端默认已是 **`utf8mb4`**，排序规则走 `utf8mb4_0900_ai_ci`（源码里是 `my_charset_utf8mb4_0900_ai_ci`，默认字符集名由 CMake 的 `MYSQL_DEFAULT_CHARSET_NAME` 注入）。"默认 `latin1` / `latin1_swedish_ci`"是 5.5/5.6 的事实，照抄旧资料会直接写错。
+8.0 起服务端默认已是 **`utf8mb4`**，排序规则走 `utf8mb4_0900_ai_ci`（源码里是 `my_charset_utf8mb4_0900_ai_ci`，默认字符集名由 CMake 的 `MYSQL_DEFAULT_CHARSET_NAME` 注入）。"默认 `latin1` / `latin1_swedish_ci`"是 5.5/5.6 的事实，照抄旧资料会直接写错。传输链路上三处字符集、collation 聚合规则与索引上限的完整拆解见 [Charset](/docs/CS/DB/MySQL/Charset.md)。
 
 | 变量 | 8.0 起的典型值 |
 | :-- | :-- |
@@ -192,9 +178,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ## Version Lines
 
-![MySQL 的五条版本线与三处换口径的地方](img/mysql-version-lines.svg)
-
-<p style="text-align: center;">图 4. 上排是版本线与轨道状态；下面三条是"照旧写法会出错"的三处：认证插件、锁调度、复制术语。</p>
+![图 4. MySQL 的五条版本线与三处换口径的地方：读法是先认自己站在哪条线上，再判断这次升级要不要改参数口径](img/mysql-version-lines.svg)
 
 | 版本线 | 状态 | 默认认证插件 | 该记的一句话 |
 | :-- | :-- | :-- | :-- |
@@ -280,7 +264,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 ## Partitioning and Replication
 
-分区在 8.0 之后由存储引擎实现（InnoDB 与 NDB），不再是 Server 层的通用能力。
+分区在 8.0 之后由存储引擎实现（InnoDB 与 NDB），不再是 Server 层的通用能力。它只解决两件事——查的时候整段跳过、清的时候整段丢掉；切法、裁剪条件与两条 DDL 硬约束见 [Partition](/docs/CS/DB/MySQL/Partition.md)。
 
 复制是"单点写 + 多副本读"的模型：source 把变更写进 binlog，replica 的 I/O 线程拉取并落 relay log，applier 线程再分发回放，`replica_parallel_workers` 大于 1 时并行应用。术语在 9.7 已全面迁移到 source/replica（`SHOW REPLICA STATUS`、`Seconds_Behind_Source`、`CHANGE REPLICATION SOURCE TO`），旧写法只作为弃用别名存在。复制流程、并行回放与主从延迟的四个成因见 [Replication](/docs/CS/DB/MySQL/replica.md)。
 
@@ -294,11 +278,11 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 **改坏了怎么回去。** ACID 在实现上怎么兑现是 [Transaction](/docs/CS/DB/MySQL/Transaction.md) 的主题；并发冲突由 [Locks](/docs/CS/DB/MySQL/lock.md) 处理（9.7 的调度已换成 CATS，死锁检测迁到 `lock0wait`）；读者不互相阻塞靠 [MVCC](/docs/CS/DB/MySQL/Mvcc.md) 的 ReadView，旧版本存在 [Undo Log](/docs/CS/DB/MySQL/undolog.md)，由 purge 回收。提交本身怎么落盘，见 [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) 的 prepare 与 commit 两段。
 
-**崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住。
+**崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住；「用备份 + binlog 把库推回某个时间点」的完整流程与边界在 [Backup](/docs/CS/DB/MySQL/Backup.md)。
 
-**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行计划与代价见 [SQL](/docs/CS/DB/MySQL/SQL.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
+**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行阶段、执行计划与代价见 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
 
-**工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
+**工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，账号与授权看 [ACL](/docs/CS/DB/MySQL/ACL.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
 
 | 想知道什么 | 从哪读起 |
 | :-- | :-- |
@@ -307,6 +291,12 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 死锁日志该怎么读 | [Locks](/docs/CS/DB/MySQL/lock.md) |
 | 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
+| 要不要上组复制、切换时会不会丢数据 | [Replication](/docs/CS/DB/MySQL/replica.md?id=group-replication) |
+| 该给业务账号授多少权限、`Access denied` 从哪查 | [ACL](/docs/CS/DB/MySQL/ACL.md) |
+| 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
+| 大表怎么按月归档、删历史数据不锁表 | [Partition](/docs/CS/DB/MySQL/Partition.md) |
+| 乱码、排序不对、唯一键莫名冲突 | [Charset](/docs/CS/DB/MySQL/Charset.md) |
+| 临时表把磁盘写满、`Using temporary` 要不要治 | [Temp Table](/docs/CS/DB/MySQL/Temp_Table.md) |
 | 旧笔记里哪些结论已经不能用了 | [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) |
 
 ## Links

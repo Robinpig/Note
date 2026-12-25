@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="660" viewBox="0 0 970 660" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<title>Spring Cloud Kubernetes 5.1.1 · 在 Pod 里接入集群</title>
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="43" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahb" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="34" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Kubernetes 5.1.1 · 在 Pod 里接入集群</text>
+<text x="34" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">强假设：应用跑在 Kubernetes 内（或显式启用 cloud.platform=kubernetes）；核心是 discovery、config data、reload 与 loadbalancer</text>
+<rect x="24" y="64" width="454" height="264" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="82" font-size="10.2" fill="#2B4674" font-weight="600">① Discovery：从 API Server 到 ServiceInstance</text>
+<rect x="38" y="92" width="128" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c6"><rect x="38" y="92" width="128" height="108" rx="9.5"/></clipPath>
+<rect x="38.8" y="92" width="3.6" height="108" fill="#93A5BE" opacity="0.9" clip-path="url(#c6)"/>
+<text x="50" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">K8s API / Informer</text>
+<text x="50" y="119" font-size="6.7" fill="#37474F">Watch Service 与</text>
+<text x="50" y="128.1" font-size="6.7" fill="#37474F">Endpoints / EndpointSlice</text>
+<text x="50" y="137.2" font-size="6.7" fill="#37474F">支持 AllNamespaces 或</text>
+<text x="50" y="146.29999999999998" font-size="6.7" fill="#37474F">指定 namespaces</text>
+<text x="50" y="155.39999999999998" font-size="6.7" fill="#37474F">waitCacheReady=true 等</text>
+<text x="50" y="164.49999999999997" font-size="6.7" fill="#37474F">缓存同步完成</text>
+<rect x="180" y="92" width="138" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c16"><rect x="180" y="92" width="138" height="108" rx="9.5"/></clipPath>
+<rect x="180.8" y="92" width="3.6" height="108" fill="#A8D5BA" opacity="0.9" clip-path="url(#c16)"/>
+<text x="192" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">DiscoveryClient</text>
+<text x="192" y="119" font-size="6.7" fill="#37474F">Fabric8DiscoveryClient</text>
+<text x="192" y="128.1" font-size="6.7" fill="#37474F">或 Client DiscoveryClient</text>
+<text x="192" y="137.2" font-size="6.7" fill="#37474F">getInstances(serviceId)</text>
+<text x="192" y="146.29999999999998" font-size="6.7" fill="#37474F">按 Service 名查 Endpoints</text>
+<text x="192" y="155.39999999999998" font-size="6.7" fill="#37474F">includeNotReady=false</text>
+<text x="192" y="164.49999999999997" font-size="6.7" fill="#37474F">metadata 带 labels/ports</text>
+<rect x="332" y="92" width="132" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c26"><rect x="332" y="92" width="132" height="108" rx="9.5"/></clipPath>
+<rect x="332.8" y="92" width="3.6" height="108" fill="#F5C99B" opacity="0.9" clip-path="url(#c26)"/>
+<text x="344" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">LoadBalancer</text>
+<text x="344" y="119" font-size="6.7" fill="#37474F">KubernetesLoadBalancer</text>
+<text x="344" y="128.1" font-size="6.7" fill="#37474F">mode=POD（默认）/ SERVICE</text>
+<text x="344" y="137.2" font-size="6.7" fill="#37474F">pod 用实例 IP，service 用</text>
+<text x="344" y="146.29999999999998" font-size="6.7" fill="#37474F">service-name.clusterDomain</text>
+<text x="344" y="155.39999999999998" font-size="6.7" fill="#37474F">portName=http</text>
+<line x1="168" y1="146" x2="176" y2="146" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="320" y1="146" x2="328" y2="146" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="38" y="216" width="196" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c37"><rect x="38" y="216" width="196" height="96" rx="9.5"/></clipPath>
+<rect x="38.8" y="216" width="3.6" height="96" fill="#C7B8E8" opacity="0.9" clip-path="url(#c37)"/>
+<text x="50" y="231" font-size="8.3" fill="#1e1e1e" font-weight="600">关键属性（PREFIX=.discovery）</text>
+<text x="50" y="243" font-size="6.6" fill="#37474F">enabled=true（默认开启）</text>
+<text x="50" y="252.0" font-size="6.6" fill="#37474F">use-endpoint-slices=false</text>
+<text x="50" y="261.0" font-size="6.6" fill="#37474F">include-external-name-services=false</text>
+<text x="50" y="270.0" font-size="6.6" fill="#37474F">primary-port-name / service-labels</text>
+<text x="50" y="279.0" font-size="6.6" fill="#37474F">known-secure-ports=443,8443</text>
+<rect x="250" y="216" width="214" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c46"><rect x="250" y="216" width="214" height="96" rx="9.5"/></clipPath>
+<rect x="250.8" y="216" width="3.6" height="96" fill="#93A5BE" opacity="0.9" clip-path="url(#c46)"/>
+<text x="262" y="231" font-size="8.3" fill="#1e1e1e" font-weight="600">5.1.1 的缓存模式</text>
+<text x="262" y="243" font-size="6.6" fill="#37474F">cacheable.blocking.enabled /</text>
+<text x="262" y="252.0" font-size="6.6" fill="#37474F">cacheable.reactive.enabled 开启后</text>
+<text x="262" y="261.0" font-size="6.6" fill="#37474F">用 Informer 缓存替代每次 List</text>
+<text x="262" y="270.0" font-size="6.6" fill="#37474F">注意 initial sync 与 readiness</text>
+<text x="262" y="279.0" font-size="6.6" fill="#37474F">等待 cacheLoadingTimeoutSeconds=60</text>
+<rect x="498" y="64" width="448" height="264" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="512" y="82" font-size="10.2" fill="#8A5A00" font-weight="600">② Config：ConfigMap / Secret 进入 Environment</text>
+<rect x="512" y="92" width="190" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c57"><rect x="512" y="92" width="190" height="108" rx="9.5"/></clipPath>
+<rect x="512.8" y="92" width="3.6" height="108" fill="#F5C99B" opacity="0.9" clip-path="url(#c57)"/>
+<text x="524" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">Config Data 入口</text>
+<text x="524" y="119" font-size="6.6" fill="#37474F">spring.config.import=</text>
+<text x="524" y="128.0" font-size="6.6" fill="#37474F">kubernetes: / optional:kubernetes:</text>
+<text x="524" y="137.0" font-size="6.6" fill="#37474F">Config Data Loader 在</text>
+<text x="524" y="146.0" font-size="6.6" fill="#37474F">prepareEnvironment 阶段执行</text>
+<text x="524" y="155.0" font-size="6.6" fill="#37474F">等价于旧 bootstrap 的替代品</text>
+<text x="524" y="164.0" font-size="6.6" fill="#37474F">（旧方式需 bootstrap starter）</text>
+<rect x="720" y="92" width="212" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c67"><rect x="720" y="92" width="212" height="108" rx="9.5"/></clipPath>
+<rect x="720.8" y="92" width="3.6" height="108" fill="#A8D5BA" opacity="0.9" clip-path="url(#c67)"/>
+<text x="732" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">读取边界</text>
+<text x="732" y="119" font-size="6.6" fill="#37474F">config.enabled=true（默认）</text>
+<text x="732" y="128.0" font-size="6.6" fill="#37474F">secrets.enabled=false（默认）</text>
+<text x="732" y="137.0" font-size="6.6" fill="#37474F">prefix: spring.cloud.kubernetes</text>
+<text x="732" y="146.0" font-size="6.6" fill="#37474F">.config / .secrets</text>
+<text x="732" y="155.0" font-size="6.6" fill="#37474F">readType=BATCH 默认</text>
+<text x="732" y="164.0" font-size="6.6" fill="#37474F">failFast=false 默认不阻断启动</text>
+<line x1="704" y1="146" x2="716" y2="146" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="512" y="216" width="196" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c78"><rect x="512" y="216" width="196" height="96" rx="9.5"/></clipPath>
+<rect x="512.8" y="216" width="3.6" height="96" fill="#C7B8E8" opacity="0.9" clip-path="url(#c78)"/>
+<text x="524" y="231" font-size="8.3" fill="#1e1e1e" font-weight="600">动态刷新 Reload</text>
+<text x="524" y="243" font-size="6.6" fill="#37474F">reload.enabled=true 才开</text>
+<text x="524" y="252.0" font-size="6.6" fill="#37474F">strategy=REFRESH（默认）</text>
+<text x="524" y="261.0" font-size="6.6" fill="#37474F">或 RESTART_CONTEXT / SHUTDOWN</text>
+<text x="524" y="270.0" font-size="6.6" fill="#37474F">mode=EVENT（默认）/ POLLING</text>
+<text x="524" y="279.0" font-size="6.6" fill="#37474F">period=15s</text>
+<rect x="724" y="216" width="208" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c87"><rect x="724" y="216" width="208" height="96" rx="9.5"/></clipPath>
+<rect x="724.8" y="216" width="3.6" height="96" fill="#93A5BE" opacity="0.9" clip-path="url(#c87)"/>
+<text x="736" y="231" font-size="8.3" fill="#1e1e1e" font-weight="600">刷新影响范围</text>
+<text x="736" y="243" font-size="6.6" fill="#37474F">改 ConfigMap/Secret 触发</text>
+<text x="736" y="252.0" font-size="6.6" fill="#37474F">ContextRefresher 或重启</text>
+<text x="736" y="261.0" font-size="6.6" fill="#37474F">监听 Event 由 Fabric8/Client</text>
+<text x="736" y="270.0" font-size="6.6" fill="#37474F">watch 驱动；POLLING 定期查</text>
+<text x="736" y="279.0" font-size="6.6" fill="#37474F">ConfigMap 变更检测器</text>
+<line x1="608" y1="202" x2="608" y2="212" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="344" width="922" height="196" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="362" font-size="10.2" fill="#4A3B6B" font-weight="600">③ Pod 内运行时：平台假设、身份与高可用</text>
+<rect x="38" y="376" width="216" height="146" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c99"><rect x="38" y="376" width="216" height="146" rx="9.5"/></clipPath>
+<rect x="38.8" y="376" width="3.6" height="146" fill="#93A5BE" opacity="0.9" clip-path="url(#c99)"/>
+<text x="50" y="391" font-size="8.3" fill="#1e1e1e" font-weight="600">自动探测</text>
+<text x="50" y="403" font-size="6.6" fill="#37474F">KUBERNETES_SERVICE_HOST /</text>
+<text x="50" y="412.0" font-size="6.6" fill="#37474F">KUBERNETES_SERVICE_PORT 成对</text>
+<text x="50" y="421.0" font-size="6.6" fill="#37474F">出现即判 K8s；也可用</text>
+<text x="50" y="430.0" font-size="6.6" fill="#37474F">spring.main.cloud-platform</text>
+<text x="50" y="439.0" font-size="6.6" fill="#37474F">=kubernetes 强制指定</text>
+<text x="50" y="448.0" font-size="6.6" fill="#37474F">namespace / service-account</text>
+<rect x="268" y="376" width="216" height="146" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c109"><rect x="268" y="376" width="216" height="146" rx="9.5"/></clipPath>
+<rect x="268.8" y="376" width="3.6" height="146" fill="#A8D5BA" opacity="0.9" clip-path="url(#c109)"/>
+<text x="280" y="391" font-size="8.3" fill="#1e1e1e" font-weight="600">Leader Election</text>
+<text x="280" y="403" font-size="6.8" fill="#37474F">spring.cloud.leader</text>
+<text x="280" y="412.2" font-size="6.8" fill="#37474F">Kubernetes ConfigMap 选主</text>
+<text x="280" y="421.4" font-size="6.8" fill="#37474F">（fabric8 / client 实现）</text>
+<text x="280" y="430.59999999999997" font-size="6.8" fill="#37474F">默认 leaders，抢占+续约</text>
+<text x="280" y="439.79999999999995" font-size="6.8" fill="#37474F">only leader 跑单例任务</text>
+<text x="280" y="448.99999999999994" font-size="6.8" fill="#37474F">不能让所有副本都跑定时任务</text>
+<rect x="498" y="376" width="216" height="146" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c119"><rect x="498" y="376" width="216" height="146" rx="9.5"/></clipPath>
+<rect x="498.8" y="376" width="3.6" height="146" fill="#F5C99B" opacity="0.9" clip-path="url(#c119)"/>
+<text x="510" y="391" font-size="8.3" fill="#1e1e1e" font-weight="600">LoadBalancer 模式</text>
+<text x="510" y="403" font-size="6.8" fill="#37474F">spring.cloud.kubernetes</text>
+<text x="510" y="412.2" font-size="6.8" fill="#37474F">.loadbalancer.mode=POD（默认）</text>
+<text x="510" y="421.4" font-size="6.8" fill="#37474F">POD：Endpoints 里的 Pod IP</text>
+<text x="510" y="430.59999999999997" font-size="6.8" fill="#37474F">SERVICE：Service DNS 名</text>
+<text x="510" y="439.79999999999995" font-size="6.8" fill="#37474F">portName 选取端口</text>
+<text x="510" y="448.99999999999994" font-size="6.8" fill="#37474F">clusterDomain=cluster.local</text>
+<rect x="728" y="376" width="204" height="146" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c129"><rect x="728" y="376" width="204" height="146" rx="9.5"/></clipPath>
+<rect x="728.8" y="376" width="3.6" height="146" fill="#C7B8E8" opacity="0.9" clip-path="url(#c129)"/>
+<text x="740" y="391" font-size="8.3" fill="#1e1e1e" font-weight="600">部署与边界</text>
+<text x="740" y="403" font-size="6.8" fill="#37474F">Pod IP 会变，不要缓存过久</text>
+<text x="740" y="412.2" font-size="6.8" fill="#37474F">就绪探针与 discovery 缓存</text>
+<text x="740" y="421.4" font-size="6.8" fill="#37474F">initial sync 协同，避免把请求</text>
+<text x="740" y="430.59999999999997" font-size="6.8" fill="#37474F">打到未就绪实例；RBAC 需要</text>
+<text x="740" y="439.79999999999995" font-size="6.8" fill="#37474F">list/watch services、endpoints、</text>
+<text x="740" y="448.99999999999994" font-size="6.8" fill="#37474F">configmaps、secrets、leases</text>
+<rect x="24" y="558" width="922" height="78" rx="9" fill="#FFFCF5" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+<rect x="24" y="558" width="4" height="78" rx="2" fill="#F5C99B"/>
+<text x="36" y="574" font-size="8.2" fill="#1e1e1e" font-weight="600">排错顺序</text>
+<text x="36" y="587" font-size="7.1" fill="#37474F">① discovery 不返回实例：先看 Pod 是否有 list/watch 权限、Service 的 namespace/labels 是否匹配、informers 是否 sync；② 配置不生效：确认 spring.config.import=kubernetes: 写在 application.yml，且 secrets.enabled=true 才会读 Secret；</text>
+<text x="36" y="597.5" font-size="7.1" fill="#37474F">③ 配置改了没刷新：reload.enabled 默认 false，先开 reload；EVENT 模式依赖 watch 事件，POLLING 模式会按 period 拉取；④ 用 K8s 做 LB 时，POD 模式返回的是 Pod IP，不是 Service ClusterIP。</text>
+</svg>

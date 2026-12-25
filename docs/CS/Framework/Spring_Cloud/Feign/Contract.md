@@ -11,6 +11,14 @@ Contract 是 Feign 的**注解方言层**：它决定「接口上哪些注解合
 - **`BaseContract` 没有被删，而是变成了 `Contract` 的内部类**：13.x 里它是 `Contract.BaseContract`，`SpringMvcContract extends Contract.BaseContract`（不是旧笔记里的顶层 `feign.BaseContract`）。
 - **`DeclarativeContract` 是另一条支线**：它继承 `BaseContract`，用「注解处理器注册表」模式实现解析，是给新方言用的；Spring MVC 方言 `SpringMvcContract` 反而没走它，而是自己用 `annotatedArgumentProcessors` map。
 
+<div style="text-align: center;">
+
+![OpenFeign 13.17 Contract 注解到 MethodMetadata](img/feign-contract-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Contract 解析管线：三套方言把接口注解翻译成 MethodMetadata 的各个槽位，供后续 Proxy 与 Invocation 消费。</p>
+
 ## BaseContract: the Skeleton
 
 `Contract` 接口只有一个方法——把目标接口解析成元数据列表：

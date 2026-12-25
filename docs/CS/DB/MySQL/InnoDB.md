@@ -1,119 +1,105 @@
 ## Introduction
 
-`InnoDB` is a general-purpose storage engine that balances high reliability and high performance.
-In MySQL 8.0, `InnoDB` is the default MySQL storage engine.
-Unless you have configured a different default storage engine, issuing a `CREATE TABLE` statement without an `ENGINE` clause creates an `InnoDB` table.
+InnoDB 是 MySQL 的默认存储引擎，也是唯一提供完整事务能力的引擎：DML 遵循 ACID、行级锁、一致性非锁定读、聚簇索引组织表、外键约束，崩溃后可恢复。这一页是**枢纽**：讲清它由哪几块组成、每块归谁管，细节分到各子册。
 
-### Key Advantages of InnoDB
+| 项 | 值 |
+| :--- | :--- |
+| 正文默认版本 | MySQL 9.7.x LTS（最新 9.7.3，2026-08-18） |
+| 源码核实基线 | tag `mysql-9.7.2` |
+| 次要兼容目标 | 8.4.x LTS |
+| 已停止支持 | 8.0（EOL 2026-04-30）、5.7（EOL 2023-10） |
 
-- Its DML operations follow the ACID model, with transactions featuring commit, rollback, and crash-recovery capabilities to protect user data.
-- Row-level locking and Oracle-style consistent reads increase multi-user concurrency and performance.
-- `InnoDB` tables arrange your data on disk to optimize queries based on primary keys.
-  Each `InnoDB` table has a primary key index called the clustered index that organizes the data to minimize I/O for primary key lookups.
-- To maintain data integrity, `InnoDB` supports `FOREIGN KEY` constraints. With foreign keys, inserts, updates, and deletes are checked to ensure they do not result in inconsistencies across related tables.
+## Mental Model
 
-**InnoDB Storage Engine Features**
+![图 1. InnoDB 的三块：上块 buffer pool 装页，中间四条后台线程是唯一的搬运工，下块磁盘结构是页的最终归宿；读法是盯住「谁在搬、搬到哪」](img/mysql-innodb-arch.svg)
 
+图 1. InnoDB 的三块与它们之间的搬运关系：读法是先看左右两边（内存 / 磁盘各有什么），再看中间的线程在搬什么。
 
-|                                                                                           Feature | Support                                                                                                                 |
-| ------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------- |
-|                                                                                **B-tree indexes** | Yes                                                                                                                     |
-| **Backup/point-in-time recovery** (Implemented in the server, rather than in the storage engine.) | Yes                                                                                                                     |
-|                                                                      **Cluster database support** | No                                                                                                                      |
-|                                                                             **Clustered indexes** | Yes                                                                                                                     |
-|                                                                               **Compressed data** | Yes                                                                                                                     |
-|                                                                                   **Data caches** | Yes                                                                                                                     |
-|                                                                                **Encrypted data** | Yes (Implemented in the server via encryption functions; In MySQL 5.7 and later, data-at-rest encryption is supported.) |
-|                                                                           **Foreign key support** | Yes                                                                                                                     |
-|                                                                      **Full-text search indexes** | Yes (Support for FULLTEXT indexes is available in MySQL 5.6 and later.)                                                 |
-|                                                                  **Geospatial data type support** | Yes                                                                                                                     |
-|                                                                   **Geospatial indexing support** | Yes (Support for geospatial indexing is available in MySQL 5.7 and later.)                                              |
-|                                                                                  **Hash indexes** | No (InnoDB utilizes hash indexes internally for its Adaptive Hash Index feature.)                                       |
-|                                                                                  **Index caches** | Yes                                                                                                                     |
-|                                                                           **Locking granularity** | Row                                                                                                                     |
-|                                                                                          **MVCC** | Yes                                                                                                                     |
-|           **Replication support** (Implemented in the server, rather than in the storage engine.) | Yes                                                                                                                     |
-|                                                                                **Storage limits** | 64TB                                                                                                                    |
-|                                                                                **T-tree indexes** | No                                                                                                                      |
-|                                                                                  **Transactions** | Yes                                                                                                                     |
-|                                                         **Update statistics for data dictionary** | Yes                                                                                                                     |
+三个由此固定下来的判断：
 
-[InnoDB Locking and Transaction Model](/docs/CS/DB/MySQL/Transaction.md)
-
-```sql
-mysql>SHOW VARIABLES LIKE 'innodb_version'; --8.0.33
-mysql>SHOW ENGINE INNODB STATUS;
-```
+| 判断 | 依据 | 用在哪 |
+| :--- | :--- | :--- |
+| 「提交成功」等于 redo 落盘，不等于数据页落盘 | 事务提交只保证 `innodb_flush_log_at_trx_commit` 指定的 redo 同步 | 崩溃恢复、复制位点、备份一致性都以此为基准 |
+| 所有写都是「改内存里的页」 | 数据页的修改发生在 buffer pool，脏页由 page cleaner 异步刷 | 为什么 buffer pool 大小决定了写性能与恢复时间 |
+| 线程数不是越多越好 | master 只做调度，真正干活的是 io / page cleaner / purge 三类 | 调参要调对线程，别只调 `innodb_thread_concurrency` |
 
 ## Architecture
 
-The following diagram shows in-memory and on-disk structures that comprise the `InnoDB` storage engine architecture.
+### Features
 
-<div style="text-align: center;">
+| 能力 | 支持 | 备注 |
+| :--- | :--- | :--- |
+| B-tree 索引 / 聚簇索引 | 是 | 数据即主键索引的叶子 |
+| 事务 / MVCC / 行级锁 | 是 | 四种隔离级别全支持，默认 `REPEATABLE READ` |
+| 外键约束 | 是 | 跨表一致性由引擎检查 |
+| 全文索引 | 是 | 5.6 起 |
+| 空间数据类型与索引 | 是 | 5.7 起 |
+| 压缩数据 | 是 | `ROW_FORMAT=COMPRESSED` 的页内压缩 |
+| 数据加密 | 是 | 由 Server 层的加密能力实现，不是引擎自建 |
+| 备份 / PITR | 是 | 由 Server 层的 binlog 提供，引擎不参与 |
+| Hash 索引 | 否 | 内部有自适应 Hash Index（AHI），但不可手动建 |
+| 集群（多节点共享存储） | 否 | 需要 MySQL NDB Cluster 或外部方案 |
+| 单表上限 | 64TiB | 实际受文件系统单文件上限约束 |
 
-![Fig.1. InnoDB Architecture](img/InnoDB.png)
+```sql
+SHOW VARIABLES LIKE 'innodb_version';
+SHOW ENGINE INNODB STATUS;
+```
 
-</div>
+`SHOW ENGINE INNODB STATUS` 是唯一一个把「内存、线程、锁、IO、purge、死锁最近一次」全部摊开的入口，排查时先看它，再决定深入哪个子册。
 
-<p style="text-align: center;">
-Fig.1. InnoDB Architecture.
-</p>
+### InnoDB In-Memory Structures
 
-By default, InnoDB stores its data in a series of datafiles that are collectively known as a tablespace.
-A tablespace is essentially a black box that InnoDB manages all by itself.
+四块内存各有明确职责，逐项默认值与源码核对见 [Memory](/docs/CS/DB/MySQL/memory.md)：
 
-InnoDB uses MVCC to achieve high concurrency, and it implements all four SQL standard isolation levels.
-It defaults to the REPEATABLE READ isolation level, and it has a next-key locking strategy that prevents phantom reads in this isolation level:
-rather than locking only the rows you’ve touched in a query, InnoDB locks gaps in the index structure as well, preventing phantoms from being inserted.
-
-InnoDB tables are built on a clustered index, which we will cover in detail in Chap‐ ter 8 when we discuss schema design.
-InnoDB’s index structures are very different from those of most other MySQL storage engines.
-As a result, it provides very fast primary key lookups.
-However, secondary indexes (indexes that aren’t the primary key) contain the primary key columns, so if your primary key is large, other indexes will also be large.
-You should strive for a small primary key if you’ll have many indexes on a table.
-
-InnoDB has a variety of internal optimizations.
-These include predictive read-ahead for prefetching data from disk, an adaptive hash index that automatically builds hash indexes in memory for very fast lookups, and an insert buffer to speed inserts.
-
-### [InnoDB In-Memory Structures](/docs/CS/DB/MySQL/memory.md)
+| 结构 | 装什么 | 关键点 |
+| :--- | :--- | :--- |
+| buffer pool | 数据页与索引页 | 默认 128MB 起；LRU 分 young / old，`innodb_old_blocks_pct` 默认 37 |
+| change buffer | 尚未落盘的二级索引页变更 | 上限 5%，只对非唯一二级索引有效 |
+| adaptive hash index | 热点索引前缀的内存哈希 | 8.4 起默认 **OFF**，8 个分区只读 |
+| log buffer | 待刷盘的 redo | 默认 64MB，提交时按 `innodb_flush_log_at_trx_commit` 决定同步时机 |
 
 ### InnoDB On-Disk Structures
 
-- [Tablespaces](/docs/CS/DB/MySQL/tablespace.md)
-- [Indexes](/docs/CS/DB/MySQL/Index.md)
-- [Redo Log](/docs/CS/DB/MySQL/redolog.md)
-- [Undo Log](/docs/CS/DB/MySQL/undolog.md)
-- [Doublewrite Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)
+| 结构 | 子册 |
+| :--- | :--- |
+| 表空间（系统 / file-per-table / general / undo / 临时） | [Tablespace](/docs/CS/DB/MySQL/tablespace.md) |
+| 索引与 B-tree 页 | [Index](/docs/CS/DB/MySQL/Index.md)、[B-Tree](/docs/CS/DB/MySQL/B-Tree.md) |
+| redo log | [Redo Log](/docs/CS/DB/MySQL/redolog.md) |
+| undo log | [Undo Log](/docs/CS/DB/MySQL/undolog.md) |
+| doublewrite buffer | [Double-Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) |
+| 磁盘上的文件清单与删除边界 | [File](/docs/CS/DB/MySQL/file.md) |
 
-innodb shutdown handler
-innodb purge coordinator
-innodb purge worker * 3
+线程与缓冲相关的默认值，9.7 的口径如下：
 
-max_delayed_threads 20
-thread_stack 299008
+| 参数 | 9.7 默认 | 管什么 |
+| :--- | :--- | :--- |
+| `innodb_read_io_threads` | 4 | 异步预读与读页 |
+| `innodb_write_io_threads` | 4 | 异步写脏页 |
+| `innodb_purge_threads` | 4 | 1 个 coordinator + 3 个 worker |
+| `innodb_page_cleaners` | 4 | 刷脏页的线程数，通常等于 buffer pool instance 数 |
+| `innodb_adaptive_hash_index` | OFF（8.4 起） | AHI 总开关 |
+| `innodb_adaptive_hash_index_parts` | 8 | AHI 分区数，只读 |
+| `innodb_old_blocks_pct` | 37（源码写作 `3/8`） | LRU 中 old 子表的比例 |
+| `innodb_old_blocks_time` | 1000 | 进入 old 区后的保护时间（ms） |
 
-thread_pool_idle_timeout 60
-thread_pool_max_threads 65536
-innodb_purge_threads 4
-innodb_write_io_threads 4
-innodb_read_io_threads 4
-innodb_undo_logs 128
-
-innodb_adaptive_hash_index_parts 8
-innodb_adaptive_hash_index ON
-
-innodb_old_blocks_pct 37  — 3/8
-innodb_old_blocks_time	1000
+> [!WARNING]
+> 旧抓包里常见三种「看起来像默认值、其实不是」的条目：`innodb_undo_logs 128`（该变量 8.0 已移除）、`thread_pool_idle_timeout` / `thread_pool_max_threads`（企业版线程池插件）、`innodb_adaptive_hash_index ON`（8.4 起默认 OFF）。拿 5.7 的 `SHOW VARIABLES` 快照当现状，会把这三处一起抄错。
 
 ## Thread Model
 
+InnoDB 的后台线程只有四类，各自职责边界很清楚：
+
+| 线程 | 数量 | 干什么 | 阻塞了会怎样 |
+| :--- | :--- | :--- | :--- |
+| master | 1 | 按秒 / 按 10 秒做调度：刷 log buffer、合并 change buffer、唤醒 purge、清理 dict 缓存 | 用户请求照常，但后台任务停摆 |
+| io threads | read + write 各 4，另 1 个 ibuf | 异步读页、异步写脏页、合并 change buffer | 读写变同步，延迟飙升 |
+| page cleaner | 4 | 按脏页比例刷 LRU 与 flush list | 脏页堆积，checkpoint 追不上，写性能抖 |
+| purge | 1 coordinator + 3 worker | 回收 undo、清理已删除记录与历史版本 | history list 变长，undo 膨胀，见 [Undo Log](/docs/CS/DB/MySQL/undolog.md) |
+
 ### Master Thread
 
-```text
-// using SHOW ENGINE INNODB STATUS;
-srv_master_thread loops: 177 srv_active, 0 srv_shutdown, 2772864 srv_idle
-srv_master_thread log flush and writes: 2773038
-```
+master 的骨架就是「睡一下、看有没有活动、分别跑 active 或 idle 任务」，源码在 `srv/srv0srv.cc`：
 
 ```cpp
 // srv0srv.cc
@@ -147,21 +133,20 @@ void srv_master_thread() {
 
   srv_master_shutdown_loop();
 
-  srv_main_thread_op_info = “exiting”;
+  srv_main_thread_op_info = "exiting";
   destroy_thd(thd);
 }
 ```
 
-#### main loop
+主循环在每次睡眠后被唤醒，先检查 redo 剩余空间，再根据「自上次以来有没有活动」二选一：
 
 ```cpp
-
 /** Executes the main loop of the master thread.
 @param[in]   slot     slot reserved as SRV_MASTER */
 static void srv_master_main_loop(srv_slot_t *slot) {
   if (srv_force_recovery >= SRV_FORCE_NO_BACKGROUND) {
     /* When innodb_force_recovery is at least SRV_FORCE_NO_BACKGROUND,
-    we avoid performing active/idle master’s tasks. However, we still
+    we avoid performing active/idle master's tasks. However, we still
     need to ensure that:
       srv_shutdown_state >= SRV_SHUTDOWN_PRE_DD_AND_SYSTEM_TRANSACTIONS,
     after we exited srv_master_main_loop(). Keep waiting until that
@@ -184,7 +169,7 @@ static void srv_master_main_loop(srv_slot_t *slot) {
     /* Just in case - if there is not much free space in redo,
     try to avoid asking for troubles because of extra work
     performed in such background thread. */
-    srv_main_thread_op_info = “checking free log space”;
+    srv_main_thread_op_info = "checking free log space";
     log_free_check();
 
     if (srv_check_activity(old_activity_count)) {
@@ -209,264 +194,88 @@ static void srv_master_main_loop(srv_slot_t *slot) {
 }
 ```
 
-#### srv_master_do_idle_tasks
+两档任务的分工：
 
-per 10 seconds
+| 档 | 触发 | 做的事 |
+| :--- | :--- | :--- |
+| active（每秒） | 上次以来有活动 | 后台删表、合并 change buffer、刷 log buffer、脏页数超阈值时唤醒 page cleaner、history list 非空时唤醒 purge、按 `SRV_MASTER_DICT_LRU_INTERVAL` 清理 dict 缓存 |
+| idle（每 10 秒） | 上次以来无活动 | 刷 log buffer、最多合并 5 个 change buffer 页、必要时刷最多 100 个脏页、回收空闲 undo |
 
-- flush log buffer
-- merge max 5 change buffer
-- flush max 100 buffer pool pages(might)
-- purge unused undo log
+注意 master 在 8.0 之后**已经不是主要干活的人**：刷脏页交给 page cleaner，合并 change buffer 与 purge 都交给了专职线程，master 退化成调度器。所以「master 卡住 = 数据库卡住」这个 5.6 时代的经验，今天不成立。
 
-#### srv_master_do_active_tasks
+### IO Threads
 
-per second
+`SHOW ENGINE INNODB STATUS` 的 FILE I/O 段会逐条列出每个 io 线程当前在等什么：
 
-- flush log buffer
-- merge change buffer(might)
-- flush max 100 buffer pool pages(might)
-- jump into background loop
+| 线程编号约定 | 角色 |
+| :--- | :--- |
+| I/O thread 0 | 通用读写线程，状态里常显示 `(null)` |
+| I/O thread 1 | insert buffer（change buffer）线程 |
+| 中间若干 | read thread，数量 = `innodb_read_io_threads` |
+| 末尾若干 | write thread，数量 = `innodb_write_io_threads` |
 
-```cpp
-
-/** Perform the tasks that the master thread is supposed to do when the
- server is active. There are two types of tasks. The first category is
- of such tasks which are performed at each inovcation of this function.
- We assume that this function is called roughly every second when the
- server is active. The second category is of such tasks which are
- performed at some interval e.g.: purge, dict_LRU cleanup etc. */
-static void srv_master_do_active_tasks(void) {
-  const auto cur_time = ut_time_monotonic();
-  auto counter_time = ut_time_monotonic_us();
-
-  /* First do the tasks that we are suppose to do at each
-  invocation of this function. */
-
-  ++srv_main_active_loops;
-
-  MONITOR_INC(MONITOR_MASTER_ACTIVE_LOOPS);
-
-  /* ALTER TABLE in MySQL requires on Unix that the table handler
-  can drop tables lazily after there no longer are SELECT
-  queries to them. */
-  srv_main_thread_op_info = “doing background drop tables”;
-  row_drop_tables_for_mysql_in_background();
-  MONITOR_INC_TIME_IN_MICRO_SECS(MONITOR_SRV_BACKGROUND_DROP_TABLE_MICROSECOND,
-                                 counter_time);
-
-  ut_d(srv_master_do_disabled_loop());
-
-  if (srv_shutdown_state.load() >=
-      SRV_SHUTDOWN_PRE_DD_AND_SYSTEM_TRANSACTIONS) {
-    return;
-  }
-
-  /* Do an ibuf merge */
-  srv_main_thread_op_info = “doing insert buffer merge”;
-  counter_time = ut_time_monotonic_us();
-  ibuf_merge_in_background(false);
-  MONITOR_INC_TIME_IN_MICRO_SECS(MONITOR_SRV_IBUF_MERGE_MICROSECOND,
-                                 counter_time);
-
-  /* Flush logs if needed */
-  log_buffer_sync_in_background();
-
-  /* Now see if various tasks that are performed at defined
-  intervals need to be performed. */
-
-  if (srv_shutdown_state.load() >=
-      SRV_SHUTDOWN_PRE_DD_AND_SYSTEM_TRANSACTIONS) {
-    return;
-  }
-
-  srv_update_cpu_usage();
-
-  if (trx_sys->rseg_history_len.load() > 0) {
-    srv_wake_purge_thread_if_not_active();
-  }
-
-  if (cur_time % SRV_MASTER_DICT_LRU_INTERVAL == 0) {
-    srv_main_thread_op_info = “enforcing dict cache limit”;
-    ulint n_evicted = srv_master_evict_from_table_cache(50);
-    if (n_evicted != 0) {
-      MONITOR_INC_VALUE(MONITOR_SRV_DICT_LRU_EVICT_COUNT, n_evicted);
-    }
-    MONITOR_INC_TIME_IN_MICRO_SECS(MONITOR_SRV_DICT_LRU_MICROSECOND,
-                                   counter_time);
-  }
-}
-```
-
-### IO Thread
-
-```sql
-mysql>SHOW VARIABLES LIKE 'innodb_%_io_threads';
--- innodb_read_io_threads	4
--- innodb_write_io_threads	4
-
-mysql>SHOW ENGINE INNODB STATUS;
--- --------
--- FILE I/O
--- --------
--- I/O thread 0 state: waiting for i/o request ((null))
--- I/O thread 1 state: waiting for i/o request (insert buffer thread)
--- I/O thread 2 state: waiting for i/o request (read thread)
--- I/O thread 3 state: waiting for i/o request (read thread)
--- I/O thread 4 state: waiting for i/o request (read thread)
--- I/O thread 5 state: waiting for i/o request (read thread)
--- I/O thread 6 state: waiting for i/o request (write thread)
--- I/O thread 7 state: waiting for i/o request (write thread)
--- I/O thread 8 state: waiting for i/o request (write thread)
-```
+`state: waiting for i/o request` 是健康状态；长期停在其它状态说明该类 IO 被打满，通常要调的是 buffer pool 大小或磁盘带宽，而不是线程数。
 
 ### Purge Thread
 
-```sql
-mysql>SHOW VARIABLES LIKE 'innodb_purge_threads';
--- innodb_purge_threads	4
-innodb_purge_batch_size	300
-innodb_purge_rseg_truncate_frequency	128
-```
+purge 在 8.0 之后是三段结构，而不是一个线程：
 
-```cpp
+| 角色 | 职责 |
+| :--- | :--- |
+| coordinator | 从 history list 里挑出可以回收的事务，分派给 worker |
+| worker | 真正删除被标记删除的记录、清理旧版本 |
+| truncate | 按 `innodb_purge_rseg_truncate_frequency` 的节奏截断 undo 表空间 |
 
-void fil_purge() { fil_system->purge(); }
-
-/** Clean up the shards. */
-void purge() {
-  for (auto shard : m_shards) {
-    shard->purge();
-  }
-}
-
-
-/** Purge entries from m_deleted_spaces that are no longer referenced by a
-buffer pool page. This is no longer required to be done during checkpoint -
-this is done here for historical reasons - it has to be done periodically
-somewhere. */
-void purge() {
-  /* Avoid cleaning up old undo files while this is on. */
-  DBUG_EXECUTE_IF(“ib_undo_trunc_checkpoint_off”, return;);
-
-  mutex_acquire();
-  for (auto it = m_deleted_spaces.begin(); it != m_deleted_spaces.end();) {
-    auto space = it->second;
-
-    if (space->has_no_references()) {
-      ut_a(space->files.front().n_pending == 0);
-
-      space_free_low(space);
-
-      it = m_deleted_spaces.erase(it);
-    } else {
-      ++it;
-    }
-  }
-
-  mutex_release();
-}  
-  
-  
-/** Free a tablespace object on which fil_space_detach() was invoked.
-There must not be any pending I/O’s or flushes on the files.
-@param[in,out]	space		tablespace */
-void Fil_shard::space_free_low(fil_space_t *&space) {
-#ifndef UNIV_HOTBACKUP
-  {
-    /* Temporary and undo tablespaces IDs are assigned from a large but
-    fixed size pool of reserved IDs. Therefore we must ensure that a
-    fil_space_t instance can’t be dropped until all the pages that point
-    to it are also purged from the buffer pool. */
-
-    ut_a(srv_shutdown_state.load() == SRV_SHUTDOWN_LAST_PHASE ||
-         space->has_no_references());
-  }
-#endif /* !UNIV_HOTBACKUP */
-
-  for (auto &file : space->files) {
-    ut_d(space->size -= file.size);
-
-    os_event_destroy(file.sync_event);
-
-    ut_free(file.name);
-  }
-
-  call_destructor(&space->files);
-
-  ut_ad(space->size == 0);
-
-  rw_lock_free(&space->latch);
-  ut_free(space->name);
-  ut_free(space);
-
-  space = nullptr;
-}
-  
-```
+三个参数决定它的吞吐：`innodb_purge_threads`（4）、`innodb_purge_batch_size`（300）、`innodb_purge_rseg_truncate_frequency`（128）。purge 跟不上时，从 `History list length`（`SHOW ENGINE INNODB STATUS` 的 TRANSACTIONS 段）就能看出来，而不是从 CPU 看出来。
 
 ## Storage
 
-
-
-> MySQL 里面完全不用担心数据量大了以后, Btree 高度增加影响性能的问题, 10TB 以内的数据 Btree 高度一定在 4 层以内, 超过 10TB 以后也会停留在 5 层, 不会更高了, 因为 MySQL 单表最大就支持 64TB 了
-
 ### Disk I/O
 
-InnoDB uses asynchronous disk I/O where possible, by creating a number of threads to handle I/O operations, while permitting other database operations to proceed while the I/O is still in progress.
-On Linux and Windows platforms, InnoDB uses the available OS and library functions to perform “native” asynchronous I/O.
-On other platforms, InnoDB still uses I/O threads, but the threads may actually wait for I/O requests to complete; this technique is known as “simulated” asynchronous I/O.
+InnoDB 尽量用异步 IO：发一个读请求就回去干别的，等回调。具体能力取决于平台——Linux 与 Windows 用操作系统的原生异步接口（io_submit / IOCP），其它平台退化为「多线程模拟」，线程会真的阻塞在读写上。这就是同一套参数在不同平台上表现不同的原因之一。
 
 ### File Space Management
 
-The data files that you define in the configuration file using the innodb_data_file_path configuration option form the InnoDB system tablespace.
-The files are logically concatenated to form the system tablespace. There is no striping in use.
-You cannot define where within the system tablespace your tables are allocated. In a newly created system tablespace,
-InnoDB allocates space starting from the first data file.
+三种放表的方式，边界在 [Tablespace](/docs/CS/DB/MySQL/tablespace.md)，这里只记分配语义：
 
-To avoid the issues that come with storing all tables and indexes inside the system tablespace,
-you can enable the innodb_file_per_table configuration option (the default), which stores each newly created table in a separate tablespace file (with extension .ibd).
-For tables stored this way, there is less fragmentation within the disk file, and when the table is truncated,
-the space is returned to the operating system rather than still being reserved by InnoDB within the system tablespace.
+| 方式 | 空间如何增长 | 空间如何回收 |
+| :--- | :--- | :--- |
+| 系统表空间（`innodb_data_file_path`） | 按配置的多文件顺序拼接，无条带 | 几乎不回收，文件只增不减 |
+| file-per-table（默认） | 每表一个 `.ibd`，按 extent 扩展 | `DROP` / `TRUNCATE` 把文件还给文件系统 |
+| general tablespace | `CREATE TABLESPACE ... ADD DATAFILE` 指定文件与扩展步长 | `DROP TABLESPACE`（需先清空） |
 
-A file-per-table tablespace contains data and indexes for a single InnoDB table, and is stored on the file system in a single data file.
+系统表空间里「表会被放在哪」不可控：新表从第一个数据文件开始往后分配，没有条带、也没有按表隔离。所以除了 change buffer，现代部署基本不在系统表空间里放业务表。
 
-You can also store tables in general tablespaces. General tablespaces are shared tablespaces created using CREATE TABLESPACE syntax.
-They can be created outside of the MySQL data directory, are capable of holding multiple tables, and support tables of all row formats.
-For more information, see Section 15.6.3.3, “General Tablespaces”.
+## Capacity and Limits
 
-## Cluster
+| 限制 | 值 |
+| :--- | :--- |
+| 单表列数 | 1017（含虚拟生成列） |
+| 单表二级索引数 | 64 |
+| 联合索引列数 | 16 |
+| 索引键前缀（`DYNAMIC` / `COMPRESSED`） | 3072 字节 |
+| 索引键前缀（`REDUNDANT` / `COMPACT`） | 767 字节 |
+| 行长度（引擎内） | 上限约半页（4KB–32KB 页）；Server 层另有 65535 字节总和限制 |
+| 单表 / 单表空间 | 64TiB，实际受文件系统单文件上限约束（如 ext4 为 16TiB） |
+| redo 日志总量 | 512GB |
+| 表空间最小值 | 略大于 10MB |
+| 表空间文件路径 | 受 Windows `MAX_PATH` 限制 |
 
+页大小会按比例压缩键长上限：8KB 页 → 1536 字节，4KB 页 → 768 字节。这是「把页调小省内存」最容易被忽略的代价。
 
-
-
-
-## InnoDB Limits
-
-It describes limits for `InnoDB` tables, indexes, tablespaces, and other aspects of the `InnoDB` storage engine.
-
-- A table can contain a maximum of 1017 columns. Virtual generated columns are included in this limit.
-- A table can contain a maximum of 64 [secondary indexes](/docs/CS/DB/MySQL/Index.md?id=clustered-and-secondary-indexes).
-- The index key prefix length limit is 3072 bytes for `InnoDB` tables that use `DYNAMIC` or `COMPRESSED` row format.
-  The index key prefix length limit is 767 bytes for `InnoDB` tables that use the `REDUNDANT` or `COMPACT` row format. For example, you might hit this limit with a column prefix index of more than 191 characters on a `TEXT` or `VARCHAR` column, assuming a `utf8mb4` character set and the maximum of 4 bytes for each character.
-  Attempting to use an index key prefix length that exceeds the limit returns an error.
-  If you reduce the `InnoDB` page size to 8KB or 4KB by specifying the `innodb_page_size` option when creating the MySQL instance, the maximum length of the index key is lowered proportionally, based on the limit of 3072 bytes for a 16KB page size. That is, the maximum index key length is 1536 bytes when the page size is 8KB, and 768 bytes when the page size is 4KB.
-  The limits that apply to index key prefixes also apply to full-column index keys.
-- A maximum of 16 columns is permitted for multicolumn indexes. Exceeding the limit returns an error.
-- The maximum row size, excluding any variable-length columns that are stored off-page, is slightly less than half of a page for 4KB, 8KB, 16KB, and 32KB page sizes.
-- - Although `InnoDB` supports row sizes larger than 65,535 bytes internally, MySQL itself imposes a row-size limit of 65,535 for the combined size of all columns. 
-- The maximum table or tablespace size is impacted by the server's file system, which can impose a maximum file size that's smaller than the internal 64 TiB size limit defined by `InnoDB`. 
-  For example, the _ext4_ file system on Linux has a maximum file size of 16 TiB, so the maximum table or tablespace size becomes 16 TiB instead of 64 TiB. Another example is the _FAT32_ file system, which has a maximum file size of 4 GB.
-  If you require a larger system tablespace, configure it using several smaller data files rather than one large data file, or distribute table data across file-per-table and general tablespace data files.
-- The combined maximum size for `InnoDB` log files is 512GB.
-- The minimum tablespace size is slightly larger than 10MB. The maximum tablespace size depends on the `InnoDB` page size.
-- The path of a tablespace file, including the file name, cannot exceed the `MAX_PATH` limit on Windows.
+关于「表大了 B-tree 会不会变高」，给一个可以自己算的量级：16KB 页、主键 8 字节、非叶节点一条记录约 20 字节（键 + 6 字节页号 + 头部），一页能放约 800 条。于是三层树（root + 一层内部 + 叶）覆盖约 \(800^2 = 6.4\times10^5\) 页 ≈ 10GB；四层树覆盖约 \(800^3 \approx 5\times10^8\) 页 ≈ 8TB。所以 10TB 以内的表通常停在 4 层——这来自每层扇出足够大，而不是来自某个硬限制。
 
 ## Links
 
+- [Memory](/docs/CS/DB/MySQL/memory.md)
+- [Index](/docs/CS/DB/MySQL/Index.md)
+- [B-Tree](/docs/CS/DB/MySQL/B-Tree.md)
+- [Redo Log](/docs/CS/DB/MySQL/redolog.md)
+- [Tablespace](/docs/CS/DB/MySQL/tablespace.md)
 - [MySQL Server](/docs/CS/DB/MySQL/MySQL.md)
-- [B Link Tree](/docs/CS/DB/Concept/BLink-Tree.md)
-- [Indexes](/docs/CS/DB/Concept/Index.md)
 
 ## References
 
-1. [Introduction to InnoDB](https://dev.mysql.com/doc/refman/8.0/en/innodb-introduction.html)
+- [MySQL 9.7 Reference Manual: Introduction to InnoDB](https://dev.mysql.com/doc/refman/9.7/en/innodb-introduction.html)
+- [MySQL 9.7 Reference Manual: InnoDB Limits](https://dev.mysql.com/doc/refman/9.7/en/innodb-limits.html)
+- [MySQL 9.7 Reference Manual: InnoDB Architecture](https://dev.mysql.com/doc/refman/9.7/en/innodb-architecture.html)

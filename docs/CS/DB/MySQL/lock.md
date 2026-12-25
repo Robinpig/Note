@@ -9,212 +9,162 @@
 | 核实日期 | 2026-10-07 |
 
 > [!NOTE]
-> 本篇带「旧版本」标记的小节保留 8.0.18 以前的叙述作为历史脉络，当前行为以 `Lock Scheduling CATS` 与 `Detection In MySQL 9.7` 两节为准。本目录的版本坐标与勘误见 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)。
+> 标注为旧版的小节保留 8.0.18 以前的叙述作为历史脉络，当前行为以 `Lock Scheduling CATS` 与 `Detection In MySQL 9.7` 两节为准。本目录的版本坐标与勘误见 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)。
 
-InnoDB 事务执行过程中，加表锁或者行锁之后，释放锁最常见的时机是事务提交或者回滚即将完成时。
+锁什么时候放，取决于它是为谁加的。四种生命周期刚好对应四类锁：
 
-因为事务的生命周期结束，它加的锁的生命周期也随之结束。
+| 释放时机 | 为什么 | 典型锁 |
+| :--- | :--- | :--- |
+| 事务提交或回滚即将完成时 | 事务的生命周期结束，它加的锁自然结束 | 绝大多数行锁、意向锁 |
+| 语句执行过程中就放 | 加锁只是权宜之计，等到事务结束会白白阻塞别人 | 不匹配行的锁（`READ COMMITTED` 下求值后立即释放） |
+| 二阶段提交的 prepare 阶段提前放 | 提交已经不可逆，就没必要再挡别人 | 事务进入 prepare 后的行锁 |
+| 特殊：`AUTO-INC` 表锁 | 它是表级锁，且只需保证自增值分配的连续/唯一 | 插入自增列时的表锁 |
 
-有一种情况，加锁只是权宜之计，临时为之。如果这种锁也要等到事务提交或者回滚即将完成时才释放，阻塞其它事务的时间也可能更长，这就有点不合理了。所以，这种锁会在事务运行过程中及时释放。
-
-还有一种情况，虽然是在事务提交过程中释放锁，但是并不会等到提交即将完成时才释放，而是在二阶段提交的 prepare 阶段就提前释放。
-
-最后，有点特殊的就是 AUTO-INC 锁了
-
-
-
-
-我们先来看看只是权宜之计的加锁场景。
-
-select、update、delete 语句执行过程中，不管 where 条件是否命中索引，也不管是等值查询还是范围查询，只要扫描过的记录，都会加行锁。
-
-> 和 update、delete 不一样，select 只在需要加锁时，才会按照上面的逻辑加锁。
-
-
-
+前两类是理解「为什么我明明只查了一行却锁了一大片」的关键：**`SELECT`、`UPDATE`、`DELETE` 执行时，只要是被扫过的记录，都会加行锁**——不管 `WHERE` 是否命中索引，也不管是等值还是范围查询。`SELECT` 是例外，它只在明确要求加锁时（`FOR UPDATE` / `FOR SHARE`）才按这套逻辑加。
 
 ## Two-Phase Locking
 
-InnoDB uses a two-phase locking protocol. It can acquire locks at any time during a transaction, but it does not
-release them until a `COMMIT` or `ROLLBACK`.
+InnoDB 用两阶段锁协议：事务可以在执行期间的任意时刻拿锁，但要一直持有到 `COMMIT` 或 `ROLLBACK` 才释放。
 
-> ⚠️ 严格说「同一时刻释放所有锁」只对 `REPEATABLE READ` 成立。`lock0lock.h` 的锁生命周期注释明确写了：
-> 在 Read Committed 及更弱隔离级别下，第 3 步与第 4 步之间还有一步，InnoDB 会**提前释放部分 gap 上的读锁**，
-> 目的是降低复制时的死锁风险。原表述照抄自 5.7 时代资料，未区分隔离级别。
+> ⚠️ 严格说「同一时刻释放所有锁」只对 `REPEATABLE READ` 成立。`lock0lock.h` 的锁生命周期注释明确写了：在 `READ COMMITTED` 及更弱隔离级别下，第 3 步与第 4 步之间还有一步，InnoDB 会**提前释放部分 gap 上的读锁**，目的是降低复制时的死锁风险。原表述照抄自 5.7 时代资料，未区分隔离级别。
 
 ## Locking Types
 
+锁的观测入口在 8.0 已经换过：`information_schema.innodb_locks` 与 `innodb_lock_waits` **已被移除**，现在是 `performance_schema` 下的两张表：
+
 ```sql
-mysql> select * from information_schema.innodb_locks;
-mysql> select * from information_schema.innodb_lock_waits;
-mysql> select * from information_schema.innodb_trx;
+-- 当前持有的锁（每条锁一行：锁类型、锁模式、锁住的索引与记录）
+SELECT * FROM performance_schema.data_locks;
+-- 谁在等谁
+SELECT * FROM performance_schema.data_lock_waits;
+-- 事务视角：状态、开始时间、正在执行的 SQL
+SELECT * FROM information_schema.innodb_trx;
 ```
 
-row-level locking only be implemented at server level.
+三张表连起来看才能回答「这条 SQL 被谁挡住了」：`data_lock_waits` 给出阻塞关系，`data_locks` 给出锁的粒度（表级还是行级、锁住的是记录还是间隙），`innodb_trx` 给出持有者的事务状态与等待时长。
+
+![图 1. 两层锁结构：上半是表级四种锁与它们的兼容关系，中间是行级四种锁的覆盖范围（记录、空隙、记录加空隙、插入意图），下半把一条 SELECT ... FOR UPDATE 的加锁路径串起来。](img/mysql-lock-layers.svg)
 
 ### Shared and Exclusive Locks
 
-`InnoDB` implements standard **row-level locking** where there are two types of locks, shared (`S`) locks and exclusive (`X`) locks.
+行级锁只有两种模式：
 
-- A shared (`S`) lock permits the transaction that holds the lock to read a row.
-- An exclusive (`X`) lock permits the transaction that holds the lock to update or delete a row.
+- **共享锁（`S`）**：允许持锁事务读这一行。
+- **排他锁（`X`）**：允许持锁事务更新或删除这一行。
 
-If transaction `T1` holds a shared (`S`) lock on row `r`, then requests from some distinct transaction `T2` for a lock on row `r` are handled as follows:
-
-- A request by `T2` for an `S` lock can be granted immediately. As a result, both `T1` and `T2` hold an `S` lock on `r`.
-- A request by `T2` for an `X` lock cannot be granted immediately.
-
-If a transaction `T1` holds an exclusive (`X`) lock on row `r`, a request from some distinct transaction `T2` for a lock of either type on `r` cannot be granted immediately.
-Instead, transaction `T2` has to wait for transaction `T1` to release its lock on row `r`.
+兼容规则可以穷举完：`T1` 持 `S` 锁时，`T2` 请求 `S` 立刻授予（两个事务同时持 `S`），请求 `X` 必须等；`T1` 持 `X` 锁时，`T2` 请求任何模式都必须等，直到 `T1` 释放。
 
 ### Intention Locks
 
-`InnoDB` supports *multiple granularity locking* which permits coexistence of row locks and table locks.
-For example, a statement such as `LOCK TABLES ... WRITE` takes an exclusive lock (an `X` lock) on the specified table.
-To make locking at multiple granularity levels practical, `InnoDB` uses intention locks.
-Intention locks are **table-level** locks that indicate which type of lock (shared or exclusive) a transaction requires later for a row in a table.
-There are two types of intention locks:
+InnoDB 支持**多粒度锁**，让行锁与表锁能共存。比如 `LOCK TABLES ... WRITE` 要在整张表上加 `X` 锁，而另一个事务可能只想改其中一行——两种粒度的请求必须能互相判断冲突，于是有了意向锁。
 
-- An intention shared lock (`IS`) indicates that a transaction intends to set a *shared* lock on individual rows in a table.
-- An intention exclusive lock (`IX`) indicates that a transaction intends to set an exclusive lock on individual rows in a table.
+意向锁是**表级**锁，只表达意图，不锁任何行：
 
-For example, `SELECT ... FOR SHARE` sets an `IS` lock, and `SELECT ... FOR UPDATE` sets an `IX` lock.
+| 意向锁 | 含义 |
+| :--- | :--- |
+| `IS` | 打算在表的某些行上加 `S` |
+| `IX` | 打算在表的某些行上加 `X` |
 
-The intention locking protocol is as follows:
+`SELECT ... FOR SHARE` 加 `IS`，`SELECT ... FOR UPDATE` 加 `IX`。协议是两条：要在行上加 `S`，先拿到表上的 `IS` 或更强的锁；要在行上加 `X`，先拿到表上的 `IX`。
 
-- Before a transaction can acquire a shared lock on a row in a table, it must first acquire an `IS` lock or stronger on the table.
-- Before a transaction can acquire an exclusive lock on a row in a table, it must first acquire an `IX` lock on the table.
+表级锁的兼容矩阵：
 
-Table-level lock type compatibility is summarized in the following matrix.
-
-
-|      | `X`      | `IX`       | `S`        | `IS`       |
-| :--- | :------- | :--------- | :--------- | :--------- |
-| `X`  | Conflict | Conflict   | Conflict   | Conflict   |
-| `IX` | Conflict | Compatible | Conflict   | Compatible |
-| `S`  | Conflict | Conflict   | Compatible | Compatible |
-| `IS` | Conflict | Compatible | Compatible | Compatible |
+|  | `X` | `IX` | `S` | `IS` |
+| :--- | :--- | :--- | :--- | :--- |
+| `X` | 冲突 | 冲突 | 冲突 | 冲突 |
+| `IX` | 冲突 | 兼容 | 冲突 | 兼容 |
+| `S` | 冲突 | 冲突 | 兼容 | 兼容 |
+| `IS` | 冲突 | 兼容 | 兼容 | 兼容 |
 
 ### Record Locks
 
-A record lock is a lock on an index record.
-For example, `SELECT c1 FROM t WHERE c1 = 10 FOR UPDATE;` prevents any other transaction from inserting, updating, or deleting rows where the value of `t.c1` is `10`.
+记录锁锁的是**索引记录**。`SELECT c1 FROM t WHERE c1 = 10 FOR UPDATE` 会锁住所有 `c1 = 10` 的索引记录，别的事务不能插入、更新、删除这些行。
 
-**Record locks always lock index records**, even if a table is defined with no indexes.
-For such cases, `InnoDB` creates a hidden clustered index and uses this index for record locking.
+一个反直觉但重要的点：**记录锁永远锁索引记录，即使表上没有定义任何索引**。这种情况下 InnoDB 会隐式建一个聚簇索引，用它来做记录锁——所以「无索引表」并不是没有锁，而是锁在你看不见的索引上。
 
 ### Gap Locks
 
-**A gap lock is a lock on a gap between index records, or a lock on the gap before the first or after the last index record.**
-For example, `SELECT c1 FROM t WHERE c1 BETWEEN 10 and 20 FOR UPDATE;` prevents other transactions from inserting a value of `15` into column `t.c1`,
-whether or not there was already any such value in the column, because the gaps between all existing values in the range are locked.
+间隙锁锁的是**索引记录之间的空隙**，包括第一条记录之前与最后一条记录之后的空隙。`SELECT c1 FROM t WHERE c1 BETWEEN 10 AND 20 FOR UPDATE` 会把 10 到 20 之间所有空隙都锁上，于是别的事务插不进 15——不管这个值当前存不存在。
 
-**A gap might span a single index value, multiple index values, or even be empty.**
+一个空隙可以只跨一个索引值、跨多个索引值，甚至完全为空。
 
-Gap locks are part of the tradeoff between performance and concurrency, and are used in some transaction isolation levels and not others.
+六条容易踩的细节：
 
-*Gap locking is not needed for statements that lock rows using a unique index to search for a unique row.*
-(This does not include the case that the search condition includes only some columns of a multiple-column unique index; in that case, gap locking does occur.)
+1. **唯一索引等值查唯一行时不需要 gap 锁**。但如果查的只是多列唯一索引的一部分列，gap 锁照样会加。
+2. **条件列上没有索引、或只有非唯一索引时，会锁住前面的空隙**。
+3. **不同事务可以在同一个空隙上持有互相「冲突」的 gap 锁**（A 持 gap S、B 持 gap X）。允许的理由是：记录被 purge 时，不同事务在这个记录上的 gap 锁必须能合并，如果 gap 锁互斥就没法合并。
+4. **gap 锁是「纯阻止」**：唯一作用是挡住别人往这个空隙插入。
+5. **gap 锁没有共享与排他之分**。它们互相不冲突，功能完全一样——所以从 `data_locks` 里看到 `LOCK_GAP` 配 `S` 还是 `X`，行为上没有区别。
+6. **`READ COMMITTED` 下 gap 锁基本被关掉**，只在外键约束检查与唯一性检查时使用。
 
-If `id` is not indexed or has a nonunique index, the statement does lock the preceding gap.
-
-It is also worth noting here that conflicting locks can be held on a gap by different transactions.
-For example, transaction A can hold a shared gap lock (gap S-lock) on a gap while transaction B holds an exclusive gap lock (gap X-lock) on the same gap.
-The reason conflicting gap locks are allowed is that if a record is purged from an index, the gap locks held on the record by different transactions must be merged.
-
-Gap locks in `InnoDB` are “purely inhibitive”, which means that their only purpose is to prevent other transactions from inserting to the gap.
-Gap locks can co-exist. A gap lock taken by one transaction does not prevent another transaction from taking a gap lock on the same gap.
-**There is no difference between shared and exclusive gap locks. They do not conflict with each other, and they perform the same function.**
-
-Gap locking can be disabled explicitly. This occurs if you change the transaction isolation level to `READ COMMITTED`.
-In this case, gap locking is disabled for searches and index scans and is used only for foreign-key constraint checking and duplicate-key checking.
-
-There are also other effects of using the `READ COMMITTED` isolation level.
-*Record locks for nonmatching rows are released after MySQL has evaluated the `WHERE` condition. For `UPDATE` statements, `InnoDB` does a “semi-consistent” read,
-such that it returns the latest committed version to MySQL so that MySQL can determine whether the row matches the `WHERE` condition of the `UPDATE`.*
+`READ COMMITTED` 还有两个连带效应：不匹配行的记录锁在 `WHERE` 求值完就释放；`UPDATE` 会做「半一致性读」（semi-consistent read），把最新已提交版本返回给 Server 层判断是否匹配 `WHERE`，不匹配就不加锁——这是 RC 比 RR 并发更高的主要原因。
 
 ### Next-Key Locks
 
-**A next-key lock is a combination of a record lock on the index record and a gap lock on the gap before the index record.**
+**next-key 锁 = 记录锁 + 该记录前面那个空隙的 gap 锁**。
 
-`InnoDB` performs row-level locking in such a way that when it searches or scans a table index, it sets shared or exclusive locks on the index records it encounters.
-Thus, **the row-level locks are actually index-record locks**.
-*A next-key lock on an index record also affects the “gap” before that index record.*
-That is, a next-key lock is an index-record lock plus a gap lock on the gap preceding the index record.
-If one session has a shared or exclusive lock on record `R` in an index, another session cannot insert a new index record in the gap immediately before `R` in the index order.
+InnoDB 扫描索引时会给遇到的索引记录加 `S` 或 `X`，所以**行级锁实际上是索引记录锁**；而一个索引记录上的 next-key 锁还会影响它**前面**的空隙。于是：如果某会话在索引记录 `R` 上有 `S` 或 `X` 锁，别的会话就不能在 `R` 之前的空隙里插入新记录。
 
-For the last interval, the next-key lock locks the gap above the largest value in the index and the “supremum” pseudo-record having a value higher than any value actually in the index.
-The supremum is not a real index record, so, in effect, this next-key lock locks only the gap following the largest index value.
+最后一个区间比较特殊：next-key 锁会锁住索引里最大值之后的空隙，一直延伸到 `supremum` 伪记录。`supremum` 不是真实记录，所以这个锁实际上只锁住「最大索引值之后的那段空隙」。
 
 > [!NOTE]
 >
-> By default, `InnoDB` operates in `REPEATABLE READ` transaction isolation level.
-> In this case, **`InnoDB` uses next-key locks for searches and index scans, which prevents `phantom rows`**.
+> 默认隔离级别是 `REPEATABLE READ`。在这个级别下，**`InnoDB` 对搜索与索引扫描使用 next-key 锁，从而阻止幻读**。这也是为什么 RR 的锁范围看起来比 RC 大得多——它多买的正是「同一个事务两次查询结果一致」。
 
-![行锁三态](img/mysql-row-locks.svg)
+![图 2. 行锁三态：读法是三行共用同一横轴，自上而下是三种锁各自的覆盖范围——记录锁是点、间隙锁是段、next-key 是两者的和（左开右闭），最后一个区间一直盖到 supremum 伪记录。](img/mysql-row-locks.svg)
 
-图读法：三行共用同一横轴，自上而下是三种锁各自的覆盖范围——行锁是点、间隙锁是段、next-key 是两者的和（左开右闭），最后一个区间一直盖到 supremum 伪记录。
-
-打假：gap 锁之间互不冲突、也无共享排他之分，唯一职责是阻止插入；RC 隔离级基本放弃 gap 锁。
+图中省略了两点：gap 锁之间互不冲突、也没有共享排他之分，唯一职责是阻止插入；`READ COMMITTED` 下 gap 锁基本被放弃。
 
 ### Insert Intention Locks
 
-**An insert intention lock is a type of gap lock set by `INSERT` operations prior to row insertion**.
-This lock signals the intent to insert in such a way that multiple transactions inserting into the same index gap need not wait for each other if they are not inserting at the same position within the gap.
-Suppose that there are index records with values of 4 and 7.
-Separate transactions that attempt to insert values of 5 and 6, respectively, each lock the gap between 4 and 7 with insert intention locks prior to obtaining the exclusive lock on the inserted row,
-but do not block each other because the rows are nonconflicting.
+插入意向锁是 `INSERT` 在真正插入行之前设置的一种 gap 锁。它表达的是「我要在这个空隙的这个位置插入」，于是**多个事务往同一个空隙的不同位置插入时不必互相等待**。
+
+典型场景：索引里有 4 和 7 两条记录，两个事务分别插入 5 和 6。它们都会先在 4 与 7 之间加插入意向锁，再去拿新行的排他锁；因为插入位置不冲突，两个事务互不阻塞。
 
 ### AUTO-INC Locks
 
-An `AUTO-INC` lock is a special table-level lock taken by transactions inserting into tables with `AUTO_INCREMENT` columns.
-In the simplest case, if one transaction is inserting values into the table, any other transactions must wait to do their own inserts into that table,
-so that rows inserted by the first transaction receive consecutive primary key values.
+`AUTO-INC` 锁是插入自增列时的一种**特殊表级锁**。最朴素的情形是：一个事务正在插入，别的事务想插同一张表就必须等，这样第一批插入才能拿到连续的主键值。
 
-The `innodb_autoinc_lock_mode` variable controls the algorithm used for auto-increment locking.
-It allows you to choose how to trade off between predictable sequences of auto-increment values and maximum concurrency for insert operations.
+`innodb_autoinc_lock_mode` 决定用哪种算法，本质是「自增值的可预测性」与「插入并发度」之间的取舍：
 
+| 取值 | 名称 | 锁的持有范围 | 后果 |
+| :--- | :--- | :--- | :--- |
+| 0 | traditional | 语句级表锁，直到语句结束才放 | 自增值连续可预测，并发最差 |
+| 1 | consecutive | 只在分配自增值的那一小段持锁 | 单条语句内连续；批量插入可能跳号 |
+| 2 | interleaved | 不加表锁，用轻量互斥量 | 并发最好，自增值可能不连续；语句级复制不安全，ROW 复制安全 |
+
+9.7 的默认值是 **2**：
 
 ```sql
 SHOW VARIABLES LIKE 'innodb_autoinc_lock_mode'; -- 2
 ```
 
-We cannot create yet another interval as we already contain one. 
-This situation can happen. 
-Assume innodb_autoinc_lock_mode>=1 and 
-CREATE TABLE T(A INT AUTO_INCREMENT PRIMARY KEY) ENGINE=INNODB;
+默认取 2 的前提是复制默认走 `ROW`——binlog 记录的是具体行值，所以自增值连不连续不影响副本一致性。如果因为历史原因还在用 `STATEMENT` 复制，就必须回到 0 或 1。
 
+`interleaved` 模式下有一个「重复区间」的边角情况。假设 `innodb_autoinc_lock_mode >= 1`，表定义是 `CREATE TABLE T(A INT AUTO_INCREMENT PRIMARY KEY) ENGINE=INNODB`，执行：
+
+```sql
 INSERT INTO T VALUES (NULL),(NULL),(1025),(NULL);
-      
-Then InnoDB will reserve [1,4] (because of 4 rows) then [1026,1026]. 
-Only the first interval is important for statement-based binary logging as it tells the starting point. 
-So we ignore the second interval:
+```
 
+InnoDB 会为前两行预留 `[1,4]`（按 4 行预留），遇到显式的 1025 之后又预留 `[1026,1026]`。对语句级复制来说只有**第一个区间**有意义（它说明自增起点），第二个区间被忽略——这正是语句级复制在 interleaved 模式下不可靠的微观原因。
 
-Update & Delete 加锁
+## DML Locking Scope
 
-ClusterIndex
+同样的 `UPDATE`，命中与未命中、聚簇与二级索引、RC 与 RR，加锁范围都不一样。下表把四种组合摆在一起：
 
-命中 都是 X 锁
+| 索引类型 | 命中 | 未命中 |
+| :--- | :--- | :--- |
+| 聚簇索引 | `X`（记录锁） | RR：加 gap 锁；RC：不加 gap |
+| 唯一二级索引 | 二级索引 `X` + 聚簇索引 `X` | RR：在二级索引上加 gap 锁 |
+| 非唯一二级索引 | RC：两个索引都加 `X`；RR：二级索引 `X` + gap，聚簇索引 `X` | RR：在二级索引上加 gap 锁 |
 
-未命中 只有 RR 加 GAP 锁
+`INSERT` 的加锁只有两条边界：
 
-Second Unique Index
-命中 二级索引和聚簇索引都是 X 锁
+- 记录之间已有 gap 锁时，插不进去——插入意向锁与 gap 锁冲突。
+- 插入的记录与已有记录唯一键冲突时插不进去，且此时会去等对方的锁，很容易演变成死锁。
 
-未命中 只有 RR 在二级索引加 GAP 锁
-
-二级非唯一索引
-
-命中 RC 对两个索引加 X 锁 RR 对二级索引加 X 和 GAP 锁 对 Cluster 索引加 X 锁
-
-未命中 只有 RR 在二级索引加 GAP 锁
-
-
-INSERT语句加锁
-
-- 为了防止幻读，如果记录之间加有 GAP 锁，此时不能 INSERT。
-- 如果 INSERT 的记录和已有记录造成唯一键冲突，此时不能 INSERT。
+---
 
 
 ## Lock System Source Code
@@ -299,7 +249,7 @@ runnable.
 
 同一条锁队列在逻辑上分成两组：已授予的从 HEAD 进，等待中的从 TAIL 进。源码注释直接画了示意图：
 
-![锁队列](img/mysql-lock-queue.svg)
+![图 3. 锁队列：Grant Group 在 HEAD 侧、逆时间序入队且有断言；Wait Group 在 TAIL 侧、授予前按 CATS 权重重排。读法是看两条入队方向为什么相反](img/mysql-lock-queue.svg)
 
 图读法：左侧 Grant Group 逆时间序（断言保证），新授予的锁插到 HEAD；右侧 Wait Group 按请求时间进队，但授予前会按 CATS 权重重排，所以顺序无意义、源码也不加断言。
 
@@ -533,8 +483,7 @@ static uint64_t lock_wait_snapshot_waiting_threads(
 
 ### Find Cycles
 
-Assuming that `infos` contains information about all waiting transactions, and `outgoing[i]` is the endpoint of wait-for edge going out of infos[i].trx,
-or -1 if the transaction is not waiting, it identifies and handles all cycles in the wait-for graph
+输入是「所有正在等待的事务」及其等待边：`outgoing[i]` 是 `infos[i].trx` 等待边指向的下标，不处于等待状态则为 -1。函数在这个等待图上找出所有环并逐一处理。
 
 ```c++
 static void lock_wait_find_and_handle_deadlocks(
@@ -593,8 +542,7 @@ static void lock_wait_find_and_handle_deadlocks(
 
 ### Validate Candidate Cycle
 
-Given an array with information about all waiting transactions and indexes in it which form a deadlock cycle,
-checks if the transactions allegedly forming the deadlock cycle, indeed are still waiting, and if so, chooses a victim and handles the deadlock.
+候选环是「快照时看起来成环」的那一组下标。快照与验环之间隔着没有持锁的时间窗，环可能已经自行解开、或事务已经退出等待，所以这一步要**重新确认**：这些事务是否真的还在等，且等待关系是否仍然指向环内的下一个。确认之后才选受害者并处理死锁。
 
 
 ```c++
@@ -876,33 +824,35 @@ Because both transactions are waiting for a resource to become available, neithe
 
 ## Minimizing and Handling Deadlocks
 
-You can cope with deadlocks and reduce the likelihood of their occurrence with the following techniques:
+降低死锁概率的手段有个优先级：改代码 > 改索引 > 改隔离级别 > 上串行化。前三条都不改变语义，最后一条改变了并发模型。
 
-- At any time, issue `SHOW ENGINE INNODB STATUS` to determine the cause of the most recent deadlock. That can help you to tune your application to avoid deadlocks.
-- `SHOW FULL PROCESSLIST`
-- table `INNODB_TRX`, `INNODB_LOCKS`, `INNODB_LOCK_WAITS` in information_schema
-- If frequent deadlock warnings cause concern, collect more extensive debugging information by enabling the `innodb_print_all_deadlocks` variable.
-  Information about each deadlock, not just the latest one, is recorded in the MySQL [error log](/docs/CS/DB/MySQL/serverlog.md).
-  Disable this option when you are finished debugging.
-- Always be prepared to re-issue a transaction if it fails due to deadlock. Deadlocks are not dangerous. Just try again.
-- Keep transactions small and short in duration to make them less prone to collision.
-- Commit transactions immediately after making a set of related changes to make them less prone to collision. In particular, do not leave an interactive **mysql** session open for a long time with an uncommitted transaction.
-- If you use *locking reads* (`SELECT ... FOR UPDATE` or `SELECT ... FOR SHARE`), try using a lower isolation level such as `READ COMMITTED`.
-- When modifying multiple tables within a transaction, or different sets of rows in the same table, do those operations in a consistent order each time.
-  Then transactions form well-defined queues and do not deadlock.
-  For example, organize database operations into functions within your application, or call stored routines, rather than coding multiple similar sequences of `INSERT`, `UPDATE`, and `DELETE` statements in different places.
-- Add well-chosen indexes to your tables so that your queries scan fewer index records and set fewer locks. Use `EXPLAIN SELECT` to determine which indexes the MySQL server regards as the most appropriate for your queries.
-- Use less locking. If you can afford to permit a `SELECT` to return data from an old snapshot, do not add a `FOR UPDATE` or `FOR SHARE` clause to it.
-  Using the `READ COMMITTED` isolation level is good here, because each consistent read within the same transaction reads from its own fresh snapshot.
-- If nothing else helps, serialize your transactions with table-level locks. The correct way to use `LOCK TABLES` with transactional tables,
-  such as `InnoDB` tables, is to begin a transaction with `SET autocommit = 0` (not `START TRANSACTION`) followed by `LOCK TABLES`,
-  and to not call `UNLOCK TABLES` until you commit the transaction explicitly. For example, if you need to write to table `t1` and read from table `t2`, you can do this:
+| 手段 | 为什么有效 |
+| :-- | :-- |
+| 事务尽量小、尽快提交 | 持锁窗口越短，冲突面越小；尤其不要留一个交互式会话挂着未提交事务 |
+| 固定访问顺序 | 多表或同一表的多个行集合，每次都按同一顺序加锁，事务自然排成队列而不是互相回环 |
+| 少扫行、少加锁 | 合适的索引让扫描记录更少，锁集就更小；不需要加锁的 `SELECT` 不要写 `FOR UPDATE` / `FOR SHARE` |
+| 加锁读降级到 `READ COMMITTED` | RC 下 gap 锁基本关闭，next-key 退化成 record，锁集显著缩小 |
+| 兜底：显式串行化 | 表级 `LOCK TABLES`（配 `autocommit=0`，事务显式提交后才 `UNLOCK TABLES`），或一张只有一行的「信号量」表 |
 
-  Table-level locks prevent concurrent updates to the table, avoiding deadlocks at the expense of less responsiveness for a busy system.
-- Another way to serialize transactions is to create an auxiliary “semaphore” table that contains just a single row.
-  Have each transaction update that row before accessing other tables. In that way, all transactions happen in a serial fashion.
-  Note that the `InnoDB` instant deadlock detection algorithm also works in this case, because the serializing lock is a row-level lock.
-  With MySQL table-level locks, the timeout method must be used to resolve deadlocks.
+`LOCK TABLES` 与事务表配合有固定的写法：先 `SET autocommit = 0`（不是 `START TRANSACTION`），再 `LOCK TABLES`，事务提交后才 `UNLOCK TABLES`。顺序写错会得到「表锁已放、事务未提交」的错位状态。注意表级锁下死锁只能靠超时解决——`InnoDB` 的即时死锁检测对表锁不适用。
+
+### Metadata Locks
+
+死锁不只是行锁。DDL 与查询之间靠元数据锁（MDL）互斥，而**事务内语句拿到的 MDL 会一直持有到事务提交**。所以「一个长事务 + 一条 `ALTER TABLE`」就能让后续所有访问这张表的语句排队等 MDL——现象是连接数暴涨、CPU 不高、查 `data_locks` 什么都看不到（MDL 在 Server 层）。做表结构变更前先确认没有长事务挂着。
+
+### Hot Row Contention
+
+热点行的问题不是死锁，而是**检测成本**。每个被堵住的新事务都要判断「我的加入会不会成环」，单次是 O(n)；1000 个并发更新同一行，检测量就是 10^6 量级。结果是没有死锁、CPU 打满，而每秒只跑完几个事务。
+
+三条解法，按代价从低到高：
+
+1. 在服务端或中间件做限流，把打到同一行的并发压到检测成本可接受的规模——多数场景这一步就够了。
+2. 关掉主动检测（`innodb_deadlock_detect=OFF`），只靠 `innodb_lock_wait_timeout` 超时。前提是你能确认这段业务不会真的死锁，否则会变成长时间挂住。
+3. 拆热点：把一行拆成多行（分段库存），更新时随机落到某一段，读取时再汇总。治本，但改数据模型。
+
+> [!NOTE]
+>
+> 两种兜底策略的语义不同：`innodb_lock_wait_timeout` 默认 **50 秒**，超时只回滚当前这条语句、**不回滚整个事务**；主动检测（`innodb_deadlock_detect` 默认 **ON**）在发现环时回滚**代价最小**的那个事务。后者更快、更彻底，代价就是上面说的检测开销。
 
 #### Diagnosing Deadlocks
 
@@ -914,6 +864,7 @@ You can cope with deadlocks and reduce the likelihood of their occurrence with t
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [B-Tree](/docs/CS/DB/MySQL/B-Tree.md)
 - [Transaction](/docs/CS/DB/MySQL/Transaction.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)

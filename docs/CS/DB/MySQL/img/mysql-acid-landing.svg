@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1571" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1588" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条 UPDATE 同时触碰四个机制，ACID 就是这样落地的</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 原子性与持久性靠 redo / undo，隔离性靠 lock 与读视图，一致性靠约束加应用</text>
+  <rect x="330" y="96" width="320" height="62" rx="9" fill="#F8FAFC" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="131.0" font-size="13" fill="#22303C" text-anchor="middle" font-weight="700">一条 UPDATE</text>
+  <text x="490.0" y="148.0" font-size="9.4" fill="#6C7A88" text-anchor="middle">改 buffer pool 里的页</text>
+  <rect x="44" y="224" width="190" height="92" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="139.0" y="274.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">undo log</text>
+  <text x="139.0" y="291.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">记旧值，供回滚与一致性读</text>
+  <text x="139" y="300" font-size="9.4" fill="#3C6E9F" text-anchor="middle">原子性 + 隔离性</text>
+  <path d="M490 160 Q139 190 139 222" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="278" y="224" width="190" height="92" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="373.0" y="274.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">redo log</text>
+  <text x="373.0" y="291.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">记页的物理变更，崩溃可重放</text>
+  <text x="373" y="300" font-size="9.4" fill="#D9822B" text-anchor="middle">持久性</text>
+  <path d="M490 160 Q373 190 373 222" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="512" y="224" width="190" height="92" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="607.0" y="274.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">行锁 + 读视图</text>
+  <text x="607.0" y="291.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">锁住被改的行，MVCC 给读快照</text>
+  <text x="607" y="300" font-size="9.4" fill="#3C6E9F" text-anchor="middle">隔离性</text>
+  <path d="M490 160 Q607 190 607 222" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="746" y="224" width="190" height="92" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="841.0" y="274.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">约束与 binlog</text>
+  <text x="841.0" y="291.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">外键 / 唯一性；binlog 记变更</text>
+  <text x="841" y="300" font-size="9.4" fill="#D9822B" text-anchor="middle">一致性 + 复制</text>
+  <path d="M490 160 Q841 190 841 222" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="44" y="356" font-size="10.4" fill="#495057">四个机制各自独立，但被同一个事务 ID 串起来：undo 里的旧版本带 DB_TRX_ID，读视图按它判断可见性；</text>
+  <text x="44" y="378" font-size="10.4" fill="#495057">锁的持有期到提交为止；redo 在提交时按 innodb_flush_log_at_trx_commit 决定是否 fsync；binlog 与 redo 靠两阶段提交对齐。</text>
+  <rect x="34" y="402" width="912" height="174" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="417" font-size="10.5" fill="#D9822B" font-weight="700">四个字母分别对应什么</text>
+  <text x="48" y="428" font-size="10.6" fill="#D9822B" font-weight="700">A 原子性</text>
+  <text x="150" y="428" font-size="10.2" fill="#495057">undo：回滚时按 undo 记录把页改回去，不存在「改了一半」的可见状态</text>
+  <text x="48" y="462" font-size="10.6" fill="#D9822B" font-weight="700">C 一致性</text>
+  <text x="150" y="462" font-size="10.2" fill="#495057">约束（唯一 / 外键 / 非空）+ 应用逻辑；引擎只保证不写出违反约束的数据</text>
+  <text x="48" y="496" font-size="10.6" fill="#D9822B" font-weight="700">I 隔离性</text>
+  <text x="150" y="496" font-size="10.2" fill="#495057">lock 处理写写冲突，MVCC 读视图处理读写冲突；四个隔离级别就是这两者的不同组合</text>
+  <text x="48" y="530" font-size="10.6" fill="#D9822B" font-weight="700">D 持久性</text>
+  <text x="150" y="530" font-size="10.2" fill="#495057">redo：提交返回前必须落盘（默认 innodb_flush_log_at_trx_commit=1），崩溃后重放</text>
+</svg>

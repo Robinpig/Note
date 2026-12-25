@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2203" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2220" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一个事务怎么同时落进 binlog 与 redo</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">InnoDB 9.7 —— 两阶段提交把两侧绑在一条时间线上，崩溃点落在哪一段决定事务是提交还是回滚</text>
+  <rect x="34" y="92" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 提交的四段：每段各自碰什么</text>
+  <rect x="48" y="116" width="196" height="92" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="146.0" y="166.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">1 prepare</text>
+  <text x="146.0" y="183.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">引擎写 redo prepare，undo 记 XID</text>
+  <rect x="276" y="116" width="196" height="92" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="166.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">2 flush</text>
+  <text x="374.0" y="183.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">trx_cache 的 event 写进 binlog 文件</text>
+  <rect x="504" y="116" width="196" height="92" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="602.0" y="166.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">3 sync</text>
+  <text x="602.0" y="183.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">按 sync_binlog 决定是否 fsync</text>
+  <rect x="732" y="116" width="196" height="92" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="166.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">4 commit</text>
+  <text x="830.0" y="183.0" font-size="7.9" fill="#6C7A88" text-anchor="middle">引擎提交，undo 标记已提交</text>
+  <path d="M244 162 L272 162" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M472 162 L500 162" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M700 162 L728 162" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="236" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="251" font-size="10.5" fill="#D9822B" font-weight="700">② 两条数据流：binlog 走 cache，redo 走 log buffer</text>
+  <rect x="48" y="260" width="240" height="46" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="168.0" y="287.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">trx_cache</text>
+  <text x="168.0" y="304.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">内存 buffer + 临时文件</text>
+  <path d="M288 283 L330 283" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="330" y="260" width="260" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="287.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">binlog 文件（page cache）</text>
+  <text x="460.0" y="304.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">同一事务的 event 连续存放</text>
+  <path d="M590 283 L632 283" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="632" y="260" width="268" height="46" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="287.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">fsync</text>
+  <text x="766.0" y="304.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">由 sync_binlog 触发</text>
+  <rect x="48" y="322" width="240" height="46" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="168.0" y="349.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">log buffer</text>
+  <text x="168.0" y="366.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">64MB，随事务攒 redo</text>
+  <path d="M288 345 L330 345" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="330" y="322" width="260" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="349.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">redo 文件</text>
+  <text x="460.0" y="366.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">prepare 记录先落盘</text>
+  <path d="M590 345 L632 345" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="632" y="322" width="268" height="46" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="766.0" y="349.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">fsync</text>
+  <text x="766.0" y="366.0" font-size="7.6" fill="#6C7A88" text-anchor="middle">由 flush_log_at_trx_commit 决定</text>
+  <rect x="34" y="404" width="912" height="142" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="419" font-size="10.5" fill="#D9822B" font-weight="700">③ 崩溃点落在哪，决定这个事务的结局</text>
+  <rect x="48" y="428" width="282" height="92" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="189.0" y="478.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">① 之后、② 之前</text>
+  <text x="189.0" y="495.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">binlog 里没有它 → 回滚</text>
+  <rect x="356" y="428" width="282" height="92" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="497.0" y="478.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">② 写完之后</text>
+  <text x="497.0" y="495.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">binlog 里有完整事务 → 提交</text>
+  <rect x="664" y="428" width="282" height="92" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="805.0" y="478.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">④ commit 之后</text>
+  <text x="805.0" y="495.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">两侧一致，正常恢复</text>
+  <rect x="34" y="562" width="912" height="46" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="577" font-size="10.5" fill="#D9822B" font-weight="700">一句话</text>
+  <text x="48" y="590" font-size="10.0" fill="#B03A2E">binlog 决定「这个事务算不算数」，redo 决定「数据页怎么补」；两阶段提交做的就是让这两个判断永远指向同一个答案。</text>
+</svg>

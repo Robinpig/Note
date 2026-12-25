@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<title>Spring Cloud OpenFeign 5.1.1 · 注册与子上下文</title>
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="83" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahb" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="34" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud OpenFeign 5.1.1 · 注册、子上下文与熔断接线</text>
+<text x="34" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">启动期扫描 @FeignClient，按 client 名建独立子上下文；运行期返回的代理已经拼好 LoadBalancer / CircuitBreaker</text>
+<rect x="24" y="64" width="912" height="252" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="82" font-size="10.2" fill="#2B4674" font-weight="600">① 启动期：扫描 → 注册 → 子上下文 → 代理</text>
+<rect x="38" y="92" width="150" height="208" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c6"><rect x="38" y="92" width="150" height="208" rx="9.5"/></clipPath>
+<rect x="38.8" y="92" width="3.6" height="208" fill="#93A5BE" opacity="0.9" clip-path="url(#c6)"/>
+<text x="50" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">FeignClientsRegistrar</text>
+<text x="50" y="119" font-size="6.8" fill="#37474F">@EnableFeignClients</text>
+<text x="50" y="128.2" font-size="6.8" fill="#37474F">扫描 basePackages /</text>
+<text x="50" y="137.39999999999998" font-size="6.8" fill="#37474F">clients 属性</text>
+<text x="50" y="146.59999999999997" font-size="6.8" fill="#37474F">读取 @FeignClient</text>
+<text x="50" y="155.79999999999995" font-size="6.8" fill="#37474F">注册 FeignClient</text>
+<text x="50" y="164.99999999999994" font-size="6.8" fill="#37474F">FactoryBean</text>
+<rect x="212" y="92" width="166" height="208" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c16"><rect x="212" y="92" width="166" height="208" rx="9.5"/></clipPath>
+<rect x="212.8" y="92" width="3.6" height="208" fill="#A8D5BA" opacity="0.9" clip-path="url(#c16)"/>
+<text x="224" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">FeignClientFactoryBean</text>
+<text x="224" y="119" font-size="6.8" fill="#37474F">getObject() 触发</text>
+<text x="224" y="128.2" font-size="6.8" fill="#37474F">FeignClientFactory</text>
+<text x="224" y="137.39999999999998" font-size="6.8" fill="#37474F">.getInstance(name, type)</text>
+<text x="224" y="146.59999999999997" font-size="6.8" fill="#37474F">关键配置：url / path /</text>
+<text x="224" y="155.79999999999995" font-size="6.8" fill="#37474F">fallback / fallbackFactory</text>
+<text x="224" y="164.99999999999994" font-size="6.8" fill="#37474F">/ configuration</text>
+<rect x="402" y="92" width="180" height="208" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c26"><rect x="402" y="92" width="180" height="208" rx="9.5"/></clipPath>
+<rect x="402.8" y="92" width="3.6" height="208" fill="#F5C99B" opacity="0.9" clip-path="url(#c26)"/>
+<text x="414" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">FeignClientFactory</text>
+<text x="414" y="119" font-size="6.8" fill="#37474F">NamedContextFactory 实现</text>
+<text x="414" y="128.2" font-size="6.8" fill="#37474F">每个 client 名一个子上下文</text>
+<text x="414" y="137.39999999999998" font-size="6.8" fill="#37474F">父上下文 = 主 ApplicationContext</text>
+<text x="414" y="146.59999999999997" font-size="6.8" fill="#37474F">子上下文里装配：</text>
+<text x="414" y="155.79999999999995" font-size="6.8" fill="#37474F">Decoder / Encoder / Contract</text>
+<text x="414" y="164.99999999999994" font-size="6.8" fill="#37474F">Retryer / RequestInterceptor</text>
+<rect x="606" y="92" width="160" height="208" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c36"><rect x="606" y="92" width="160" height="208" rx="9.5"/></clipPath>
+<rect x="606.8" y="92" width="3.6" height="208" fill="#C7B8E8" opacity="0.9" clip-path="url(#c36)"/>
+<text x="618" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">Targeter 选择</text>
+<text x="618" y="119" font-size="6.8" fill="#37474F">默认 DefaultTargeter</text>
+<text x="618" y="128.2" font-size="6.8" fill="#37474F">开启熔断时：</text>
+<text x="618" y="137.39999999999998" font-size="6.8" fill="#37474F">FeignCircuitBreaker</text>
+<text x="618" y="146.59999999999997" font-size="6.8" fill="#37474F">Targeter + Builder</text>
+<text x="618" y="155.79999999999995" font-size="6.8" fill="#37474F">5.1.1 已无</text>
+<text x="618" y="164.99999999999994" font-size="6.8" fill="#37474F">HystrixTargeter</text>
+<rect x="790" y="92" width="132" height="208" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c46"><rect x="790" y="92" width="132" height="208" rx="9.5"/></clipPath>
+<rect x="790.8" y="92" width="3.6" height="208" fill="#93A5BE" opacity="0.9" clip-path="url(#c46)"/>
+<text x="802" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">最终代理</text>
+<text x="802" y="119" font-size="6.8" fill="#37474F">JDK 动态代理</text>
+<text x="802" y="128.2" font-size="6.8" fill="#37474F">方法调用 -&gt;</text>
+<text x="802" y="137.39999999999998" font-size="6.8" fill="#37474F">MethodInterceptor</text>
+<text x="802" y="146.59999999999997" font-size="6.8" fill="#37474F">-&gt; SynchronousHandler</text>
+<text x="802" y="155.79999999999995" font-size="6.8" fill="#37474F">-&gt; Client（LB）</text>
+<text x="802" y="164.99999999999994" font-size="6.8" fill="#37474F">-&gt; 熔断包装</text>
+<line x1="184" y1="196" x2="198" y2="196" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="374" y1="196" x2="388" y2="196" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="578" y1="196" x2="592" y2="196" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="762" y1="196" x2="776" y2="196" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="340" width="446" height="204" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="358" font-size="10.2" fill="#8A5A00" font-weight="600">② NamedContextFactory 的隔离语义</text>
+<rect x="38" y="368" width="196" height="158" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c62"><rect x="38" y="368" width="196" height="158" rx="9.5"/></clipPath>
+<rect x="38.8" y="368" width="3.6" height="158" fill="#F5C99B" opacity="0.9" clip-path="url(#c62)"/>
+<text x="50" y="383" font-size="8.3" fill="#1e1e1e" font-weight="600">配置来源</text>
+<text x="50" y="395" font-size="6.8" fill="#37474F">默认配置类</text>
+<text x="50" y="404.2" font-size="6.8" fill="#37474F">每个 client 的</text>
+<text x="50" y="413.4" font-size="6.8" fill="#37474F">@FeignClient.configuration</text>
+<text x="50" y="422.59999999999997" font-size="6.8" fill="#37474F">FeignClientSpecification</text>
+<text x="50" y="431.79999999999995" font-size="6.8" fill="#37474F">父上下文兜底</text>
+<text x="50" y="440.99999999999994" font-size="6.8" fill="#37474F">避免把所有配置放主容器</text>
+<rect x="262" y="368" width="194" height="158" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c72"><rect x="262" y="368" width="194" height="158" rx="9.5"/></clipPath>
+<rect x="262.8" y="368" width="3.6" height="158" fill="#93A5BE" opacity="0.9" clip-path="url(#c72)"/>
+<text x="274" y="383" font-size="8.3" fill="#1e1e1e" font-weight="600">坑：不要让子上下文串味</text>
+<text x="274" y="395" font-size="6.8" fill="#37474F">配置类不要放</text>
+<text x="274" y="404.2" font-size="6.8" fill="#37474F">@ComponentScan 路径</text>
+<text x="274" y="413.4" font-size="6.8" fill="#37474F">否则会进主上下文</text>
+<text x="274" y="422.59999999999997" font-size="6.8" fill="#37474F">变成所有 client 共用；</text>
+<text x="274" y="431.79999999999995" font-size="6.8" fill="#37474F">用静态内部类 / 独立包，</text>
+<text x="274" y="440.99999999999994" font-size="6.8" fill="#37474F">只放在 configuration= 里</text>
+<line x1="234" y1="448" x2="258" y2="448" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="490" y="340" width="446" height="204" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="504" y="358" font-size="10.2" fill="#4A3B6B" font-weight="600">③ 运行期：LB 与熔断插入点</text>
+<rect x="504" y="368" width="198" height="158" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c85"><rect x="504" y="368" width="198" height="158" rx="9.5"/></clipPath>
+<rect x="504.8" y="368" width="3.6" height="158" fill="#A8D5BA" opacity="0.9" clip-path="url(#c85)"/>
+<text x="516" y="383" font-size="8.3" fill="#1e1e1e" font-weight="600">默认 Client（不开熔断）</text>
+<text x="516" y="395" font-size="6.8" fill="#37474F">FeignBlockingLoadBalancer</text>
+<text x="516" y="404.2" font-size="6.8" fill="#37474F">Client 包装底层 Client</text>
+<text x="516" y="413.4" font-size="6.8" fill="#37474F">服务名 → 实例列表</text>
+<text x="516" y="422.59999999999997" font-size="6.8" fill="#37474F">→ LoadBalancer 选中</text>
+<text x="516" y="431.79999999999995" font-size="6.8" fill="#37474F">host:port 替换 URL</text>
+<text x="516" y="440.99999999999994" font-size="6.8" fill="#37474F">url= 配置时绕过 LB</text>
+<rect x="728" y="368" width="194" height="158" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c95"><rect x="728" y="368" width="194" height="158" rx="9.5"/></clipPath>
+<rect x="728.8" y="368" width="3.6" height="158" fill="#C7B8E8" opacity="0.9" clip-path="url(#c95)"/>
+<text x="740" y="383" font-size="8.3" fill="#1e1e1e" font-weight="600">开启熔断</text>
+<text x="740" y="395" font-size="6.8" fill="#37474F">spring.cloud.openfeign</text>
+<text x="740" y="404.2" font-size="6.8" fill="#37474F">.circuitbreaker.enabled=true</text>
+<text x="740" y="413.4" font-size="6.8" fill="#37474F">外层再包一层 CircuitBreaker</text>
+<text x="740" y="422.59999999999997" font-size="6.8" fill="#37474F">FeignCircuitBreaker.Builder</text>
+<text x="740" y="431.79999999999995" font-size="6.8" fill="#37474F">fallback / fallbackFactory</text>
+<text x="740" y="440.99999999999994" font-size="6.8" fill="#37474F">异常走 fallback</text>
+<line x1="702" y1="448" x2="724" y2="448" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="556" width="912" height="62" rx="9" fill="#FFFCF5" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+<rect x="24" y="556" width="4" height="62" rx="2" fill="#F5C99B"/>
+<text x="36" y="572" font-size="8.2" fill="#1e1e1e" font-weight="600">5.1.1 变化与配置前缀</text>
+<text x="36" y="585" font-size="7.1" fill="#37474F">配置前缀仍是 spring.cloud.openfeign.*（如 circuitbreaker.enabled、client.config.&lt;name&gt;.*、compression.*）；5.1.1 中 Contract.Default 是继承 DefaultContract 的空壳，</text>
+<text x="36" y="595.5" font-size="7.1" fill="#37474F">默认由 SpringMvcContract 处理 MVC 注解；如果你自定义 Contract Bean，会覆盖子上下文默认值并影响所有未单独配置的 client。</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1519" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1536" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">插件式引擎：Server 层只认 Handler API，不认具体引擎</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 引擎按表指定，同一句 SQL 走同一组 ha_* 接口，差别全在实现里</text>
+  <rect x="44" y="92" width="892" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="64" y="116" font-size="12" fill="#3C6E9F" font-weight="700">Server 层</text>
+  <text x="140" y="116" font-size="10.4" fill="#495057">连接 / 解析 / 优化 / 执行器 —— 不知道数据存在哪，只按行要数据</text>
+  <text x="64" y="136" font-size="10" fill="#6C7A88">词法语法树、执行计划、表达式求值、权限、binlog 记录都在这一层</text>
+  <rect x="44" y="166" width="892" height="46" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="181" font-size="10.5" fill="#D9822B" font-weight="700"></text>
+  <text x="60" y="186" font-size="11.5" fill="#D9822B" font-weight="700">Handler API</text>
+  <text x="158" y="186" font-size="10" fill="#495057">ha_open / ha_index_read_map / ha_rnd_next / ha_write_row / ha_update_row / ha_delete_row</text>
+  <text x="60" y="204" font-size="9.8" fill="#6C7A88">每个引擎实现同一组虚函数：Server 层写一次执行器，就能跑在所有引擎上。</text>
+  <rect x="44" y="232" width="216" height="84" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="152.0" y="278.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">InnoDB</text>
+  <text x="152.0" y="295.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">聚簇索引，数据与索引同文件</text>
+  <path d="M152 216 L152 230" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="276" y="232" width="216" height="84" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="384.0" y="278.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MyISAM</text>
+  <text x="384.0" y="295.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">非聚簇：.MYD + .MYI</text>
+  <path d="M384 216 L384 230" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="508" y="232" width="216" height="84" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="616.0" y="278.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MEMORY</text>
+  <text x="616.0" y="295.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">全内存，Hash 索引，重启即丢</text>
+  <path d="M616 216 L616 230" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="740" y="232" width="216" height="84" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="848.0" y="278.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">其它内置</text>
+  <text x="848.0" y="295.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">CSV / ARCHIVE / BLACKHOLE</text>
+  <path d="M848 216 L848 230" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="336" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="351" font-size="10.5" fill="#D9822B" font-weight="700">为什么这件事重要</text>
+  <text x="48" y="362" font-size="10.2" fill="#495057">① 建表时才定引擎（ENGINE=InnoDB），所以同一个库里能混着放：日志表用 MyISAM、维表用 MEMORY 都不影响别的表。</text>
+  <text x="48" y="384" font-size="10.2" fill="#495057">② 换引擎就是重建表：ALTER TABLE ... ENGINE=X 会按新引擎重写全部数据，大表要按重建的代价预估停机窗口。</text>
+  <text x="48" y="406" font-size="10.2" fill="#495057">③ 插件不等于引擎：引擎是一种插件类型，还有 UDF、审计、认证、复制等插件；8.0 起另有 component 体系（INSTALL COMPONENT）。</text>
+  <text x="48" y="434" font-size="10.2" fill="#B03A2E">④ 引擎决定能力边界：事务、外键、行锁、崩溃恢复都不是 Server 层给的，选错引擎等于放弃这些能力。</text>
+  <text x="44" y="500" font-size="10.4" fill="#495057">查现状：SHOW ENGINES 看 Support（DEFAULT / YES / NO / DISABLED），information_schema.ENGINES 可 SQL 过滤。</text>
+  <text x="44" y="524" font-size="10.4" fill="#495057">看某张表用了谁：SHOW CREATE TABLE；改默认：default_storage_engine（默认 InnoDB，一般不用动）。</text>
+</svg>

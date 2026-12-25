@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1139" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="580" fill="#FCFBF6"/>
+  <rect width="980" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TempTable 的布局：定长列按列排，变长列按行排</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 内存按块分配、块切成 chunk；数字列整列连续，字符串只在行内留指针</text>
+  <rect x="34" y="92" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 从块到行：三层分配</text>
+  <rect x="48" y="116" width="200" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">块 block</text>
+  <text x="148.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">向系统要内存的最小单位</text>
+  <rect x="272" y="116" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">chunk</text>
+  <text x="372.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">块内切出的可用片段</text>
+  <rect x="496" y="116" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">行 + 列数据</text>
+  <text x="596.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">定长内联、变长另配</text>
+  <path d="M250 144 L282 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M490 144 L522 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="194" font-size="9.6" fill="#495057">chunk 释放后回到空闲链、不还给系统——这就是「跑完大查询内存占用不下降」在 TempTable 这一层的来源。</text>
+  <text x="48" y="216" font-size="9.6" fill="#495057">内存统计按块累加，所以看 `memory/sql/Temptable` 得到的是「已向系统申请的」，不是「当前有效数据占的」。</text>
+  <rect x="34" y="250" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="265" font-size="10.5" fill="#D9822B" font-weight="700">② 两种排布混在一张表里</text>
+  <rect x="48" y="274" width="200" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="304.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">数字 / 时间列</text>
+  <text x="148.0" y="321.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">整列连续存放</text>
+  <rect x="272" y="274" width="220" height="52" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="382.0" y="304.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">VARCHAR / BLOB</text>
+  <text x="382.0" y="321.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">行内只留指针</text>
+  <text x="516" y="292" font-size="9.6" fill="#495057">为什么这样分：定长列整列排，扫描某一列时是连续访问；</text>
+  <text x="516" y="314" font-size="9.6" fill="#495057">变长列如果在行内预留最大宽度，一行 LONGTEXT 就能吃掉整页。</text>
+  <text x="48" y="348" font-size="9.6" fill="#495057">短字符串（不超过内联阈值）直接内联在行内的一块小缓冲里，避免每列一次独立分配——这是它对 `GROUP BY` 短键友好的原因。</text>
+  <text x="48" y="370" font-size="9.6" fill="#495057">代价：一旦某列超长，行内指针指向的 chunk 可能远离行本体，取该列的 IO 局部性变差，但扫描其它列不受影响。</text>
+  <text x="48" y="392" font-size="9.6" fill="#33414F">与 MEMORY 引擎的差别正在这里：MEMORY 每行按最大宽度定长分配，一个 `VARCHAR(8000)` 列就让每行都占 8KB。</text>
+  <rect x="34" y="428" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="443" font-size="10.5" fill="#D9822B" font-weight="700">③ 与磁盘临时表的分界不在「行数」，在「字节」</text>
+  <text x="48" y="454" font-size="9.6" fill="#495057">同一份查询，结果集行数一样但列更宽时更早落盘；反过来，两千万行窄表可能仍停在内存里。</text>
+  <text x="48" y="478" font-size="9.6" fill="#33414F">所以调 `temptable_max_ram` 之前，先确认是「宽行」还是「多行」——两者对参数与对 SQL 改写的应对方向相反。</text>
+  <text x="48" y="552" font-size="9.8" fill="#33414F">读法：TempTable 的设计目标是「短键、多行、少量宽列」；一旦宽列成为主导，它退化得比想象中快。</text>
+</svg>
