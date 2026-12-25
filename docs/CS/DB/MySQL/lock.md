@@ -840,6 +840,35 @@ Because both transactions are waiting for a resource to become available, neithe
 
 死锁不只是行锁。DDL 与查询之间靠元数据锁（MDL）互斥，而**事务内语句拿到的 MDL 会一直持有到事务提交**。所以「一个长事务 + 一条 `ALTER TABLE`」就能让后续所有访问这张表的语句排队等 MDL——现象是连接数暴涨、CPU 不高、查 `data_locks` 什么都看不到（MDL 在 Server 层）。做表结构变更前先确认没有长事务挂着。
 
+这条事故链值得拆开看，因为它和行锁的直觉完全不同：
+
+![图 4. MDL 阻塞风暴：上半说明队列不插队的规则，中间画出「长事务持 SHARED_WRITE → DDL 等 EXCLUSIVE → 后续 SELECT/UPDATE 全排在 DDL 之后」的队列顺序，下半是三个观测入口与 `lock_wait_timeout` 的默认值。](img/mysql-mdl-queue.svg)
+
+| 语句 | 拿到的 MDL | 持有多久 |
+| :--- | :-- | :-- |
+| `SELECT` | `SHARED_READ` | 语句结束（事务内到提交） |
+| `INSERT` / `UPDATE` / `DELETE` | `SHARED_WRITE` | 同上 |
+| `ALTER TABLE` / `DROP` / `RENAME` | `EXCLUSIVE`（先取 `SHARED_UPGRADABLE`） | 语句结束 |
+| `LOCK TABLES ... READ` | `SHARED_READ_ONLY` | 到 `UNLOCK TABLES` |
+
+关键规则只有一条：**等待队列不插队**。一个 `EXCLUSIVE` 请求排在队头时，后来者即使彼此兼容，也要排在它后面。于是「DDL 慢」会升级成「整表不可用」——这才是 `ALTER TABLE` 打挂库的真实机制。
+
+观测必须走 Server 层：
+
+| 入口 | 看什么 |
+| :--- | :-- |
+| `performance_schema.metadata_locks` | 每个线程持有的 MDL 与状态（`GRANTED` / `PENDING`） |
+| `sys.schema_table_lock_waits` | 已经整理好的「谁挡住了谁」 |
+| `information_schema.innodb_trx` | 长事务的 `trx_started`、`trx_state` |
+
+两处默认值决定了「它不会自己好」：`lock_wait_timeout` 默认 **31536000 秒**（一年），而 `innodb_lock_wait_timeout`（50 秒）只管行锁，管不到 MDL。
+
+三条处置，按侵入性排序：
+
+1. **DDL 前先清场**：查出长事务并让它结束，`ALTER` 的等待窗口就只剩毫秒级。
+2. **给 DDL 短超时**：会话级 `SET lock_wait_timeout = 5`，让 DDL 快速失败重试，而不是排在队头堵住整表。
+3. **改走在线变更工具**（`pt-online-schema-change` / `gh-ost`）：用影子表 + 触发器或 binlog 回放，把长时间持有的结构锁变成两次短暂切换——代价是额外的写放大与触发器开销。
+
 ### Hot Row Contention
 
 热点行的问题不是死锁，而是**检测成本**。每个被堵住的新事务都要判断「我的加入会不会成环」，单次是 O(n)；1000 个并发更新同一行，检测量就是 10^6 量级。结果是没有死锁、CPU 打满，而每秒只跑完几个事务。
