@@ -13,13 +13,7 @@
 
 ## Mental Model
 
-<div style="text-align: center;">
-
 ![图 1. 双写缓冲的落盘路径与两条恢复分支：读法是从 buffer pool 的脏页出发，先落到 doublewrite buffer 再写回原位；崩溃后先扫 doublewrite 判断哪些页是完整副本，再决定重放还是丢弃](img/mysql-doublewrite.svg)
-
-</div>
-
-<p style="text-align: center;">图 1. 上排是刷脏的三步：脏页 → 双写副本（批量、一次 fsync）→ 表空间原位；下排是断电后的两条分支，决定这份副本是被用来修页，还是被丢弃。</p>
 
 三条推论决定了它的全部行为：
 

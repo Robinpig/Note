@@ -13,13 +13,7 @@
 
 ## Mental Model
 
-<div style="text-align: center;">
-
 ![图 1. 复制链路与三个位点：source 只写 binlog，replica 侧的接收（relay log）与执行（apply）是两条独立进度；读法是按段找差值，而不是只看一个延迟秒数](img/mysql-replication.svg)
-
-</div>
-
-<p style="text-align: center;">图 1. 上排是链路：source 的 dump 线程推送 binlog，replica 侧"接收"与"执行"是两条独立进度，中间由 relay log 缓冲；下排是三个位点，它们之间的落差决定延迟该往哪一段找。</p>
 
 记住这条链路的分工，比记住任何参数都重要：
 
@@ -92,6 +86,58 @@ GTID 把"复制到哪个文件哪个位置"换成"哪些事务已经执行过"�
 
 - **errant transaction（游离事务）**：在 replica 上直接写入、或从别的源灌入的事务，会出现在 `gtid_executed` 里却不在 source 上。切换时新主会拒绝这类事务，通常表现为 `The slave is connecting using CHANGE MASTER TO MASTER_AUTO_POSITION = 1, but the master has purged binary logs containing GTIDs that the slave requires` 这类报错。发现越早越好，不要等到切换当天。
 - **`gtid_purged` 不可回退**：一旦 binlog 被清理，被清理部分的 GTID 就永久进了 `gtid_purged`，用这份备份重建从库时必须带上它。
+
+## Channel and Multi-Source
+
+9.7 的复制是「按通道」组织的：默认通道名是空串，所有 `CHANGE REPLICATION SOURCE TO`、`START REPLICA`、`SHOW REPLICA STATUS` 都可以带 `FOR CHANNEL '名字'` 指向某个通道。
+
+一个 replica 挂多个 source（多源复制）就是开了多个通道，每个通道有自己的 receiver、relay log 与位点，也各自可以配 worker 数（8.0.27 起 `replica_parallel_workers` 可按通道单独设置）。
+
+| 操作 | 写法 |
+| :-- | :-- |
+| 建通道并指向源 | `CHANGE REPLICATION SOURCE TO SOURCE_HOST=..., SOURCE_AUTO_POSITION=1 FOR CHANNEL 'c1'` |
+| 只启动某个通道 | `START REPLICA FOR CHANNEL 'c1'` |
+| 看某通道状态 | `SHOW REPLICA STATUS FOR CHANNEL 'c1'` |
+| 全部通道的元数据 | `performance_schema.replication_connection_configuration`（每通道一行） |
+
+多源复制最容易出问题的地方是**主键与唯一键冲突**：多个源各自独立生成主键，汇到一个实例上就会撞。要么在源侧按业务分段（自增步长、不同号段），要么在目标侧放弃唯一性假设。`replica_exec_mode` 可以设成 `IDEMPOTENT` 让重复键被跳过，但那是止血手段——它同时也会吞掉真正的数据错误。
+
+## Observing The Applier
+
+`SHOW REPLICA STATUS` 给的是「每个通道一行」的快照，够用来判断有没有断、差多少；要看**回放内部**发生了什么，得看 `performance_schema` 的三张表：
+
+| 表 | 一行代表什么 | 用来回答什么 |
+| :-- | :-- | :-- |
+| `replication_connection_status` | 一个通道的接收侧 | receiver 在跑吗？最后收到的 GTID 到哪 |
+| `replication_applier_status_by_coordinator` | 一个通道的协调线程 | 协调线程卡在分发还是取事务 |
+| `replication_applier_status_by_worker` | 一个 worker | **哪个 worker 在回放哪个事务、卡了多久** |
+
+第三张表是排查「慢回放」的主力：它同时给出正在回放的事务、它所属 GTID、以及该事务在源端的提交时间戳。把「当前时间 − 该事务在源端的提交时间」按 worker 排序，就能看出延迟是均匀分摊在所有 worker 上（并行度不足），还是全部压在同一个 worker 上（依赖链太长，或某个大事务没人能并行）。
+
+```sql
+SELECT CHANNEL_NAME, WORKER_ID, APPLYING_TRANSACTION,
+       APPLYING_TRANSACTION_IMMEDIATE_COMMIT_TIMESTAMP,
+       TIMESTAMPDIFF(SECOND, APPLYING_TRANSACTION_IMMEDIATE_COMMIT_TIMESTAMP, NOW()) AS lag_s
+FROM performance_schema.replication_applier_status_by_worker
+ORDER BY lag_s DESC;
+```
+
+注意这个方法有一个前提：**源端与 replica 的时钟要大致同步**。时钟不同步时它和 `Seconds_Behind_Source` 会一起失真，这时只能用位点差（GTID 集合差集）来判断进度。
+
+## Filtering
+
+复制过滤是最容易被误用的一块，因为它有两套语义完全不同的规则：
+
+| 变量 | 作用对象 | 在 ROW 格式下的可靠性 |
+| :-- | :-- | :-- |
+| `binlog_do_db` / `binlog_ignore_db` | source 侧决定写不写 binlog | 看的是**当前默认库**，跨库语句会被漏掉或误记 |
+| `replicate_do_db` / `replicate_ignore_db` | replica 侧按库过滤 | 同样按默认库判断，不可靠 |
+| `replicate_wild_do_table` / `replicate_wild_ignore_table` | replica 侧按表名模式过滤 | 可靠：以事件里真实的表名为准 |
+
+两条硬结论：
+
+- **不要用按库过滤**。`USE a; UPDATE b.t ...` 这类语句的默认库与实际表不在同一个库上，按库过滤的结果与直觉相反。
+- **开了 GTID 就不要用过滤**。被过滤掉的事务在 replica 上仍会被记进 `gtid_executed`（因为它确实「收到并处理」了），于是 GTID 集合与实际数据不一致——这类偏差在切换时才会暴露，且无法用 `SOURCE_AUTO_POSITION` 自动修复。
 
 ## Semi-Sync and Group Replication
 
