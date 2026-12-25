@@ -246,6 +246,26 @@ InnoDB 尽量用异步 IO：发一个读请求就回去干别的，等回调。�
 
 系统表空间里「表会被放在哪」不可控：新表从第一个数据文件开始往后分配，没有条带、也没有按表隔离。所以除了 change buffer，现代部署基本不在系统表空间里放业务表。
 
+### Compression
+
+InnoDB 有两条互不冲突的压缩路线，一层在页格式里，一层在文件系统里。
+
+![图 2. 两条压缩路线：上半是页压缩（`ROW_FORMAT=COMPRESSED` + `KEY_BLOCK_SIZE`，内存需解压成 16KB 才能改一行、写回时重新压缩、压缩失败即分裂页），中间是透明页压缩（`COMPRESSION=zlib/lz4`，页大小不变，依赖文件系统 punch hole，可与前一条叠加），下半是「什么时候真的该压」的三条判断。](img/mysql-compression.svg)
+
+| 路线 | 开关 | 作用层 | 内存代价 |
+| :--- | :--- | :--- | :--- |
+| 页压缩 | `ROW_FORMAT=COMPRESSED` + `KEY_BLOCK_SIZE` | 页格式（1/2/4/8/16KB 压缩页） | 需额外解压副本，buffer pool 可能双份占用 |
+| 透明页压缩 | `COMPRESSION="zlib"` 或 `"lz4"` | 文件系统（punch hole） | 页大小不变，无解压副本 |
+| 两者叠加 | 同时设置 | 先压页再压文件 | 同上，收益取决于数据冗余度 |
+
+三处必须知道的边界：
+
+1. **页压缩只支持 file-per-table 与 general tablespace**，系统表空间里的表不能压；且压缩表不支持 `ALGORITHM=INSTANT` 的 DDL，加列要走重建。
+2. **压缩失败会分裂页**。`KEY_BLOCK_SIZE` 定得太小，一页数据压不进目标大小，InnoDB 就分裂成两页——结果是磁盘反而变大。`INNODB_CMP` 的 `compress_ops_ok / compress_ops` 低于一半就是明确信号。
+3. **透明压缩依赖文件系统**。没有 hole punching 支持（部分 overlayfs、网络文件系统），压缩后文件不会缩小，`COMPRESSION=` 只是个昂贵的空转。
+
+选型上一条经验：**只读或归档表压得最划算**（成本付一次、收益拿全程），高频更新的大表慎压（每次改一行都要解压、重压、必要时分裂）。数据本身已压缩（图片、zip、加密列）时两条路线都只会增加 CPU。
+
 ## Capacity and Limits
 
 | 限制 | 值 |

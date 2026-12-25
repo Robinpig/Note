@@ -257,6 +257,8 @@ ORDER BY lag_s DESC;
 | 切换后 | 用 `SOURCE_AUTO_POSITION=1` 重建其余副本；核对 `Executed_Gtid_Set` 是否一致；抽样校验关键表行数 |
 | 回切 | 原主重新加入前先确认它不持有额外的 GTID，否则要先抹掉这部分再接入 |
 
+复制到这里讲的都是数据面（事件、并行、延迟）；「从哪个事务接着发」那半在控制面，见 [GTID](/docs/CS/DB/MySQL/GTID.md)。
+
 ## Links
 
 - [binlog 二进制日志](/docs/CS/DB/MySQL/binlog.md)

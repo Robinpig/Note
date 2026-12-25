@@ -72,8 +72,9 @@
   <text x="415.0" y="322.0" font-size="8.8" fill="#ffffff" font-weight="600" text-anchor="middle">dead</text>
   <text x="415.0" y="334" font-size="7.0" fill="#1f2a3a" text-anchor="middle" font-weight="normal"></text>
   <text x="38" y="362" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">对象头 markWord 写 self-forward；forwardee 指向自己，表示“失败了，别再搬它”。</text>
-  <line x1="242" y1="372" x2="242" y2="398" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <text x="252" y="390" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">unset_self_forwarded() + update_bot_for_block() + zap_dead_objects()</text>
+  <line x1="120" y1="372" x2="120" y2="394" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="132" y="382" font-size="7.0" fill="#1f2a3a" text-anchor="start" font-weight="normal">unset_self_forwarded() + update_bot_for_block()</text>
+  <text x="132" y="396" font-size="7.0" fill="#1f2a3a" text-anchor="start" font-weight="normal">+ zap_dead_objects()</text>
   <text x="38" y="418" font-size="8.2" fill="#1f2a3a" text-anchor="start" font-weight="600">Cleanup 1 之后（对象间隙填 dead filler，Region 可被安全遍历）</text>
   <rect x="38" y="430" width="86" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="81.0" y="450.0" font-size="8.8" fill="#1f2a3a" font-weight="600" text-anchor="middle">filler</text>

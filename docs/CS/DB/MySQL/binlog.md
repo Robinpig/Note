@@ -31,6 +31,10 @@ binlog 是 Server 层的逻辑日志：它记的是「数据库发生了什么�
 
 `ROW` 格式把这个问题从根上消掉：副本不需要理解 SQL，只需要按行改数据。代价是日志体量与 IO。
 
+![图 1. 同一条 UPDATE 的三种写法：上层是 STATEMENT / ROW / MIXED 各自的事件序列（Row 格式必须先用 Table_map 声明表、末尾用 Xid 对齐），中层是 `binlog_row_image` 三档（FULL / MINIMAL / NOBLOB）在「副本要不要靠自己的当前行」上的差别，下层是选型的一句话。](img/mysql-binlog-formats.svg)
+
+三档 `binlog_row_image` 的取舍比格式本身更常被忽略：`MINIMAL` 只记主键做前镜像，副本必须靠自己现有的那一行才能算出改后的值——行不在、或已被别的路径改过，就会撞上 1032 或静默走偏。`FULL` 是默认值，也是唯一不依赖副本状态的选择。
+
 ### 一个事务在 binlog 里长什么样
 
 `ROW` 格式下，一个事务的事件序列是固定的：
@@ -158,7 +162,7 @@ static void trx_flush_logs(trx_t *trx, lsn_t lsn) {
 }
 ```
 
-![图 1. 一个事务怎么同时落进 binlog 与 redo：上半是提交的四段（prepare / flush / sync / commit），中间两条数据流分别是 trx_cache → binlog 文件 → fsync 与 log buffer → redo 文件 → fsync，下半用三个崩溃点说明「落在哪一段」如何决定事务是提交还是回滚。](img/mysql-binlog-2pc.svg)
+![图 2. 一个事务怎么同时落进 binlog 与 redo：上半是提交的四段（prepare / flush / sync / commit），中间两条数据流分别是 trx_cache → binlog 文件 → fsync 与 log buffer → redo 文件 → fsync，下半用三个崩溃点说明「落在哪一段」如何决定事务是提交还是回滚。](img/mysql-binlog-2pc.svg)
 
 ### 没有 binlog 时不需要两阶段提交
 

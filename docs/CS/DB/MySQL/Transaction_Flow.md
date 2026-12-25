@@ -212,8 +212,16 @@ class ReadView {
 
 #### prepare
 
-1. set insert_undo & update_undo
-2. redo log
+prepare 阶段要做的事只有两件：把 undo 段状态改成 `TRX_UNDO_PREPARED`，并在同一批 redo 里留下「这个事务已准备」的证据。写完并刷盘之后，事务在文件层面就处于「判决已作出、结果未登记」的状态。
+
+```text
+1. set insert_undo & update_undo   -> TRX_UNDO_PREPARED
+2. redo log                        -> 携带 undo 状态的 mtr_commit
+```
+
+![图 2. 两阶段提交的时间线：上半是三段顺序（redo PREPARED → binlog 写入并 fsync → redo COMMITTED）与各自的收尾动作，中间是三个崩溃点 A/B/C 三种结论，下半说明 `binlog_order_commits` 与组提交对顺序和吞吐的取舍。](img/mysql-2pc-order.svg)
+
+三段为什么必须这个顺序，看崩溃点就明白了：binlog 是恢复时的唯一真相。binlog 里没有这个 XID，事务就当没发生；有，就必须按 binlog 前滚——否则从库上已经存在的数据会在主库上凭空消失。所以 `innodb_flush_log_at_trx_commit=1` 与 `sync_binlog=1` 必须成对开，少一个就会丢掉判定所需的证据。
 
 ```c
 // trx0trx.cc
@@ -379,6 +387,18 @@ static bool trx_serialisation_number_get(
 }
 
 ```
+
+### What Recovery Actually Asks
+
+恢复时不重放整段历史，而是先扫出「redo 里状态还是 PREPARED」的事务，逐个拿它的 XID 去最后一个 binlog 文件里比对：
+
+| 在 binlog 里找到 XID | 结论 |
+| :-- | :-- |
+| 找不到 | 回滚该事务（客户端本来也没收到成功响应） |
+| 找到，且是同一事务 | 补写一条 commit 记录，前滚 |
+| binlog 文件本身截断/损坏 | 按 binlog 中最后一个完整事务边界截断，后面的 PREPARED 全部回滚 |
+
+这是两阶段提交唯一需要恢复逻辑「思考」的地方，其余全是 redo 的确定性重放。同一机制在 XA 事务上复用于外部协调者：`XA PREPARE` 落盘后由 `XA COMMIT` / `XA ROLLBACK` 收尾，悬而未决的 XA 事务会一直占着 undo，直到 `XA RECOVER` 列出来的那批被处理。
 
 ## Links
 

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7713" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7730" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两阶段提交的时间线：redo 先写 PREPARED，binlog 才是判决书</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 三个崩溃点落在三段之间，恢复时只问一句：这个 XID 在 binlog 里吗</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一条 UPDATE 从 prepare 到 commit 的三段</text>
+  <rect x="48" y="118" width="240" height="66" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">redo: PREPARED</text>
+  <text x="168.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">undo 改 PREPARED + redo fsync</text>
+  <rect x="330" y="118" width="240" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="450.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">binlog: 写入并 fsync</text>
+  <text x="450.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">含 XA PREPARE 段的 XID</text>
+  <rect x="612" y="118" width="240" height="66" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="732.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">redo: COMMITTED</text>
+  <text x="732.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只改状态，可异步刷</text>
+  <path d="M288 151 L330 151" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M570 151 L612 151" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.6" fill="#495057">顺序不可交换：binlog 必须在引擎提交之前落盘，否则主从与崩溃恢复会得出两种不同的历史。</text>
+  <text x="48" y="228" font-size="9.6" fill="#33414F">PREPARED 态就是「判决书已写好、判决结果还没登记」——它把决定权交给了后面那份 binlog。</text>
+  <text x="48" y="252" font-size="9.6" fill="#495057">插入型 undo 在此收尾后即可丢弃，更新型 undo 挂进 purge 队列等最老读视图放行。</text>
+  <rect x="34" y="286" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="301" font-size="10.5" fill="#D9822B" font-weight="700">② 三个崩溃点，三种结论</text>
+  <rect x="48" y="312" width="280" height="62" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="347.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">A：binlog 之前崩</text>
+  <text x="188.0" y="364.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">binlog 里没有这个 XID</text>
+  <rect x="348" y="312" width="280" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="488.0" y="347.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">B：binlog 之后、commit 之前</text>
+  <text x="488.0" y="364.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">binlog 里有，redo 还停 PREPARED</text>
+  <rect x="688" y="312" width="236" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="806.0" y="347.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">C：commit 之后崩</text>
+  <text x="806.0" y="364.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">redo 已是 COMMITTED</text>
+  <text x="48" y="392" font-size="9.6" fill="#B03A2E">→ 回滚：undo 把改动撤掉，客户端本来也没收到成功。</text>
+  <text x="330" y="392" font-size="9.6" fill="#D9822B">→ 前滚：按 binlog 补 commit。</text>
+  <text x="700" y="392" font-size="9.6" fill="#3C6E9F">→ 无事：重放 redo 即可。</text>
+  <text x="48" y="430" font-size="9.6" fill="#495057">判定入口是恢复时扫出的 PREPARED 事务表，逐个拿 XID 去最后一个 binlog 文件里比对，不是猜。</text>
+  <text x="48" y="452" font-size="9.6" fill="#33414F">这也解释了为什么 `innodb_flush_log_at_trx_commit=1` 与 `sync_binlog=1` 必须成对：少一个，B 点的证据就没了。</text>
+  <rect x="34" y="478" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="493" font-size="10.5" fill="#D9822B" font-weight="700">③ 顺序还决定了复制的一致性</text>
+  <text x="48" y="504" font-size="9.6" fill="#495057">`binlog_order_commits`（默认 ON）让 binlog 的写入顺序与 InnoDB 的提交顺序一致。</text>
+  <text x="48" y="528" font-size="9.6" fill="#495057">关掉它能提高组提交吞吐，代价是主库上「先提交的事务」可能后进 binlog，从库回放出的中间态与主库不同。</text>
+  <text x="48" y="552" font-size="9.6" fill="#33414F">组提交把三段各自成组：同一组的 redo fsync 一次、binlog fsync 一次，吞吐上去了，顺序仍在组内保持。</text>
+  <text x="48" y="596" font-size="9.8" fill="#33414F">读法：这张图的重点是「哪一段有证据」——恢复逻辑不是状态机玄学，只是拿 binlog 当唯一真相去核对。</text>
+</svg>

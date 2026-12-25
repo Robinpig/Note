@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="610" viewBox="0 0 980 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7718" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7735" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="610" fill="#FCFBF6"/>
+  <rect width="980" height="610" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">GTID 是复制的控制面：一个集合，决定「从哪接着发」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 数据面是 binlog 里的事件，控制面是两侧各持一份的 GTID 集合</text>
+  <rect x="34" y="92" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一个 GTID 就是 uuid:序号，序号在 source 上单调递增</text>
+  <rect x="48" y="118" width="260" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">3E11FA47-71CA-11E1-…:7</text>
+  <text x="178.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">source 的 uuid + 事务序号</text>
+  <rect x="340" y="118" width="268" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="474.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">同组提交共用一个序号</text>
+  <text x="474.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">GTID 保证的是「每组一次」</text>
+  <rect x="640" y="118" width="300" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="790.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">从库上序号不变</text>
+  <text x="790.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只是「执行过」这条被记下</text>
+  <text x="48" y="200" font-size="9.6" fill="#495057">它不描述内容，只描述「哪一个事务」——所以两侧可以只交换集合，就能算出缺哪些。</text>
+  <text x="48" y="226" font-size="9.6" fill="#33414F">这是 GTID 相对「文件名 + 偏移」的根本差别：位置是相对的，集合是绝对的。</text>
+  <rect x="34" y="260" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="275" font-size="10.5" fill="#D9822B" font-weight="700">② 三个集合的关系决定了「还能不能接上」</text>
+  <rect x="48" y="286" width="268" height="70" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="182.0" y="325.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">gtid_executed</text>
+  <text x="182.0" y="342.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">执行过的全部（含已清 binlog 的）</text>
+  <rect x="348" y="286" width="268" height="70" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="482.0" y="325.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">gtid_purged</text>
+  <text x="482.0" y="342.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">已执行且 binlog 已被清掉</text>
+  <rect x="648" y="286" width="292" height="70" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="325.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">两者之差</text>
+  <text x="794.0" y="342.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">仍存在于现存 binlog 里的部分</text>
+  <text x="48" y="382" font-size="9.6" fill="#B03A2E">差值就是「主库还能补发」的范围：从库的 gtid_executed 若落在主库的 gtid_purged 之下，缺口补不回来，只能重建。</text>
+  <text x="48" y="406" font-size="9.6" fill="#495057">`SOURCE_AUTO_POSITION=1` 握手时从库把 gtid_executed 发过去，主库算出缺口直接从 binlog 发——不再需要人工记位点。</text>
+  <rect x="34" y="450" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="465" font-size="10.5" fill="#D9822B" font-weight="700">③ 两类控制面事故，和数据面无关</text>
+  <text x="48" y="476" font-size="9.6" fill="#B03A2E">errant transaction：从库上本地执行了未纳入复制流的事务，它的 GTID 主库没有；一旦切换，新主永远补不齐这个缺口。</text>
+  <text x="48" y="502" font-size="9.6" fill="#B03A2E">`RESET MASTER` 会清空 binlog 并把 gtid_executed 一起清掉——它不是「重置位点」，是「抹掉历史」，从库上执行等于自毁。</text>
+  <text x="48" y="528" font-size="9.6" fill="#495057">`gtid_mode` 只能在 OFF → OFF_PERMISSIVE → ON_PERMISSIVE → ON 之间逐级迁移，跳级会被拒绝。</text>
+  <text x="48" y="596" font-size="9.8" fill="#33414F">读法：数据面查 binlog 内容，控制面查两个集合；切换类故障九成在后者。</text>
+</svg>

@@ -727,6 +727,16 @@ void G1YoungCollector::evacuate_optional_collection_set(G1ParScanThreadStateSet*
 
 与并发标记的交互集中在 mark bitmap 的“保留还是清除”上，前面已经讲过 `ProcessEvacuationFailedRegionsTask` 的分支。需要补充的是验证器 `G1HeapVerifier::verify_marking_state()` 对 concurrent start 阶段的状态要求：如果某 Region 是“本轮 concurrent start 的一部分”，它要么是“只 mark 了一部分、TAMS != bottom、liveness == 0、bitmap 清空”，要么是“evacuation failed 且属于标记的一部分、TAMS != bottom、liveness != 0、bitmap 至少有一个 bit 与 liveness 对应”。失败 Region 在 cleanup 2 的两种处理正好对应这两类状态，`VerifyDuringGC` / `VerifyAfterGC` 会据此检查。
 
+把前面的决策链合起来，失败 Region 在 Cleanup 2 之后的去向可以概括为下面这张图：先按 `live_bytes` 决定是否进入 retained；retained 在每次 Evacuation 的 `finalize_old_part()` 中都会被重新审视；仍 pinned 的 Region 按“被选择逻辑跳过”的次数老化，解除 pin 后则回到普通候选流程。
+
+<div style="text-align: center;">
+
+![失败 Region 的去向：retain 阈值、pinned 老化与后续回收](./img/g1-evac-failure-outcome-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 失败 Region 的去向：顶部按 live_bytes 与 85% 阈值决定是否 retain；左支降级为无记忆集的普通 Old，右支进入 retained 并在每轮 Evacuation 中被选择；仍 pinned 的候选按跳过次数老化，达到 G1NumCollectionsKeepPinned 后放弃，解除 pin 后按普通候选尝试搬空。</p>
+
 ## Logging, Verification and Tuning
 
 ### Where to See It

@@ -202,6 +202,8 @@ SET optimizer_trace = 'enabled=off';
 
 一条语句在 Server 层依次经过这些阶段，每一阶段失败的症状完全不同：
 
+![图 2. 语句七段路：上排是 Server 层四段、下排是执行器与引擎两段，每段下方标注这一段坏掉时最先看到的症状；下半是三个最容易错位的相邻段，以及各段的观测入口。](img/mysql-statement-lifecycle.svg)
+
 | 阶段 | 做什么 | 出问题的样子 |
 | :-- | :-- | :-- |
 | connector | 建连、认证、加载权限 | 连接数打满、认证插件不匹配 |
@@ -217,6 +219,18 @@ SET optimizer_trace = 'enabled=off';
 - **查询缓存没了**。`query_cache_type`、`query_cache_size` 随 8.0 一起消失；`SQL_CACHE` 已移除，`SQL_NO_CACHE` 仍能解析但被标为 deprecated 且**完全无效**。被移除的理由是失效粒度太粗：任一写操作都会清掉整表缓存，写多的库反而更慢。现在 Server 与引擎之间只剩表定义缓存，缓存的是表结构而不是结果集。
 - **连接复用走 `COM_RESET_CONNECTION`**（`mysql_reset_connection`）：清会话变量、临时表、事务状态，但保留连接本身，比重新握手便宜得多。服务端对应 `wait_timeout`（默认 **28800** 秒）与交互客户端用的 `interactive_timeout`。
 - **`rows_examined` 是 Server 层口径**。覆盖索引、索引下推、change buffer 合并都会让「Server 看到的行数」与「引擎真正执行的行数」偏离，不能拿它直接反推成本。
+
+按段定位比按经验猜更省时间，三组最容易错位的边界值得记住：
+
+| 边界 | 谁负责 | 症状落在哪一侧 |
+| :-- | :-- | :-- |
+| analysis / preprocessor | 语法形状 / 查数据字典 | 语法残缺报前者的错，写错表名列名报后者的错 |
+| optimizer / executor | 打算怎么做 / 实际做了什么 | `rows` 偏差属前者，回表次数与 handler 计数属后者 |
+| executor / engine | Server 层口径 / 引擎真实读写 | `rows_examined` 与真实扫描量不一致 |
+
+最后一条是「计划看着没问题但就是慢」的常见归属：问题往往在执行器与引擎之间，而不是优化器又选错了。
+
+`SHOW PROCESSLIST` 的 `State` 列直接给出当前卡在哪一段（`Sending data`、`Waiting for table metadata lock`、`Creating sort index`），比 `Time` 列更有指向性；`Handler_read_*` 系列计数器则是引擎层实际读了多少行、按什么方式读的唯一直接证据，`EXPLAIN` 的 `rows` 只是估算。
 
 ## Execution Plan
 

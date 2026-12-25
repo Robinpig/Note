@@ -60,11 +60,11 @@
   <text x="790.0" y="536.0" font-size="7.55" fill="#1f2a3a" text-anchor="middle">纯 pinned 失败不会阻止继续尝试</text>
   <text x="790.0" y="551.0" font-size="7.55" fill="#1f2a3a" text-anchor="middle">搬空成功 → FreeCSet 释放 Region</text>
   <text x="790.0" y="566.0" font-size="7.55" fill="#1f2a3a" text-anchor="middle">retained 候选随之清空</text>
-  <rect x="24" y="592" width="892" height="78" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <text x="470.0" y="612.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">几个容易记错的结论</text>
-  <text x="38" y="610.0" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">• retained 不是“永久保留”：pinned 老化上限默认 8 次被跳过；释放 pin 后下一轮即可正常参与搬空；</text>
-  <text x="38" y="623.8" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 阈值分母是 GrainBytes 而非 used()；失败后剩余活对象越少，越值得尽快重试；</text>
-  <text x="38" y="637.6" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 纯 pinned 失败不会让 G1 立刻 Full GC；只有分配/空间问题才会推动扩容或 Full GC；</text>
-  <text x="38" y="651.4" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 失败 Region 若被 retain，rem_set 保持 tracked；被降级则清成无记忆集普通 Old。</text>
+  <rect x="24" y="592" width="892" height="80" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="610" font-size="9.2" fill="#1f2a3a" text-anchor="start" font-weight="600">几个容易记错的结论</text>
+  <text x="38" y="625.0" font-size="7.3" fill="#1f2a3a" text-anchor="start" font-weight="normal">• retained 不是“永久保留”：pinned 老化上限默认 8 次被跳过；释放 pin 后下一轮即可正常参与搬空；</text>
+  <text x="38" y="637.2" font-size="7.3" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 阈值分母是 GrainBytes 而非 used()；失败后剩余活对象越少，越值得尽快重试；</text>
+  <text x="38" y="649.4" font-size="7.3" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 纯 pinned 失败不会让 G1 立刻 Full GC；只有分配/空间问题才会推动扩容或 Full GC；</text>
+  <text x="38" y="661.6" font-size="7.3" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 失败 Region 若被 retain，rem_set 保持 tracked；被降级则清成无记忆集普通 Old。</text>
   <text x="24" y="690" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">读法：从顶部判定出发，向左是“不保留”的普通 Old 路径，向右是 retained 路径；retained 每轮被重新审视，pinned 会老化，解除 pin 后走“已释放 pin”分支。</text>
 </svg>

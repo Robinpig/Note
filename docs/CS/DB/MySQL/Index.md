@@ -175,7 +175,7 @@ ICP 与覆盖索引要分清：前者**仍然回表**，只是回表前多过滤
 | 字符集/排序规则不一致 | 两表 join 列 collation 不同会触发隐式转换，索引失效 |
 | 统计信息失真 | 数据分布剧烈变化后估计行数严重偏离，`ANALYZE TABLE` 或建直方图可修正 |
 
-最后一行值得单说：优化器的选择建立在**采样统计**上。InnoDB 默认开启持久化统计（`innodb_stats_persistent` 默认 ON），每张表采样 `innodb_stats_persistent_sample_pages`（默认 20）个页来估算基数。20 个页对均匀分布够用，对严重倾斜的列（比如 95% 的行都是同一个状态值）就不够——这时"索引明明在却不走"往往不是 bug，而是估算值本身就是错的。
+最后一行值得单说：优化器的选择建立在**采样统计**上。InnoDB 默认开启持久化统计（`innodb_stats_persistent` 默认 ON），每张表采样 `innodb_stats_persistent_sample_pages`（默认 20）个页来估算基数。20 个页对均匀分布够用，对严重倾斜的列（比如 95% 的行都是同一个状态值）就不够——这时"索引明明在却不走"往往不是 bug，而是估算值本身就是错的——采样、落盘与直方图三段怎么走，见 [Statistics](/docs/CS/DB/MySQL/Stats.md)。
 
 ## Covering Index and Lookup
 

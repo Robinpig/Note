@@ -245,6 +245,10 @@ purge 负责把不再被任何 ReadView 需要的 undo 记录真正清掉，并�
 srv_start_purge_threads() -> srv_purge_coordinator_thread() -> srv_do_purge() -> trx_purge()
 ```
 
+调用链只说明了「谁在跑」，更关键的是「为什么能跑」——一条 undo 记录要被清掉，得同时过三道门：
+
+![图 2. purge 的三道门：上排是门 1（事务号够老）、门 2（行上不再需要更早版本）、门 3（二级索引 delete-mark 可清），中间说明门 1 的判定由 `trx_purge_update_oldest_needed()` 一次算定、门 3 是乐观尝试，下半是「谁把门 1 顶住」与 truncate 的两个额外前置。](img/mysql-undo-purge.svg)
+
 `srv_purge_coordinator_thread()` 在 `srv/srv0srv.cc`，`srv_do_purge()` 是同文件里的静态函数，实际提交点是 `trx_purge(n_use_threads, srv_purge_batch_size, do_truncate)`。
 
 ```c
@@ -275,6 +279,20 @@ ulint trx_purge(ulint n_purge_threads, /*!< in: number of purge tasks
 ```
 
 旧版摘录把 `trx_sys->mvcc->clone_oldest_view(&purge_sys->view)` 直接写在 `trx_purge()` 体内，9.7 已把它收进 `trx_purge_update_oldest_needed()`（`trx/trx0purge.cc`）：purge view 的推进与「最低仍需保留的事务号」在同一个函数里一起更新，`trx_purge()` 只在取 undo 记录前调它一次，随后调 `trx_purge_attach_undo_recs(n_purge_threads, batch_size)`。
+
+### The Three Gates
+
+三道门对应三种完全不同的失败方式，混在一起就会把「长事务」误诊成「purge 太慢」：
+
+| 门 | 判定 | 过不去的症状 |
+| :-- | :-- | :-- |
+| 门 1 | undo 记录的 `trx_no` 小于 purge view 的最老事务号 | `History list length` 只增不减，undo 表空间持续膨胀 |
+| 门 2 | 该行的版本链上不再有更早版本被需要 | 单表单行的连续更新堆积，purge 一条记录要重算整条链 |
+| 门 3 | 二级索引上的 delete-mark 记录可以安全移除 | 表里死行长期挂着，扫描成本与表大小不匹配 |
+
+门 1 是唯一由「别人」决定的：任何一个活着的读视图都会把最老事务号钉在它开始时的位置。所以处置顺序是先找出最老的 `trx_started`（`information_schema.innodb_trx`），再谈线程数与批大小。读视图与 history list 的关系在 [MVCC](/docs/CS/DB/MySQL/Mvcc.md?id=mvcc) 里展开，页内参数含义见 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)。
+
+门 3 之所以是「乐观尝试」：索引页可能正被别的线程改动或处于分裂中，此时 `row_purge_remove_sec_if_poss` 直接放弃、把记录留给下一批，而不是去等 latch。这解释了为什么大批删除之后表并不会立刻变小——清理是渐进的，缩表还得靠 [表空间回收](/docs/CS/DB/MySQL/tablespace.md)。
 
 ## Links
 

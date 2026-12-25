@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="590" viewBox="0 0 980 590" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3312" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3329" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="590" fill="#FCFBF6"/>
+  <rect width="980" height="590" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两条备份路线，一致性的来源完全不同</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 逻辑备份靠「一个不变的 ReadView」，物理备份靠「LSN 区间 + redo 前滚」</text>
+  <rect x="34" y="92" width="912" height="156" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 逻辑备份：ReadView 在 dump 全程不变</text>
+  <rect x="48" y="116" width="200" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">短暂加锁</text>
+  <text x="148.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">锁表读位点/GTID</text>
+  <rect x="272" y="116" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">开快照事务</text>
+  <text x="372.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">WITH CONSISTENT SNAPSHOT</text>
+  <rect x="496" y="116" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">逐表扫描</text>
+  <text x="596.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">全程复用同一 ReadView</text>
+  <rect x="720" y="116" width="200" height="56" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="820.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写 SQL</text>
+  <text x="820.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">输出到管道或文件</text>
+  <path d="M250 144 L262 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 144 L486 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M698 144 L710 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="196" font-size="9.6" fill="#495057">一致性来自 RR 语义：ReadView 一旦建立就不变，后续所有表都看到同一时刻的版本。</text>
+  <text x="48" y="218" font-size="9.6" fill="#495057">加锁只发生在开头那一瞬（为了拿一致位点），不是全程锁表——这是它比全库锁便宜的原因。</text>
+  <text x="48" y="240" font-size="9.6" fill="#B03A2E">它挡不住 DDL：快照保证数据版本一致，不保证表结构在 dump 期间不变。备份窗口内要禁 DDL。</text>
+  <rect x="34" y="268" width="912" height="156" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="283" font-size="10.5" fill="#D9822B" font-weight="700">② 物理备份：从 start LSN 到 end LSN，中间靠 redo 补齐</text>
+  <rect x="48" y="292" width="200" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="324.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">记 start LSN</text>
+  <text x="148.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">备份开始时的位点</text>
+  <rect x="272" y="292" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="324.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">考页</text>
+  <text x="372.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不锁表，页可能撕裂</text>
+  <rect x="496" y="292" width="200" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="324.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">拷 redo</text>
+  <text x="596.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">覆盖整个拷贝窗口</text>
+  <rect x="720" y="292" width="200" height="56" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="820.0" y="324.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">--prepare</text>
+  <text x="820.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">前滚 + 回滚未提交</text>
+  <path d="M250 320 L262 320" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 320 L486 320" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M698 320 L710 320" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="372" font-size="9.6" fill="#495057">拷出来的页不保证一致（拷到一半被改很正常），一致是 `--prepare` 之后才成立的——它用 redo 把页推到同一 LSN。</text>
+  <text x="48" y="394" font-size="9.6" fill="#B03A2E">前提是 redo 完整覆盖拷贝窗口：备份期间 checkpoint 若是把这段 redo 覆盖掉，备份直接作废。</text>
+  <text x="48" y="416" font-size="9.6" fill="#495057">`--prepare` 之后再做一次 undo 回滚，落在备份里的就是「已提交」的那部分，与逻辑备份的口径一致。</text>
+  <rect x="34" y="444" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="459" font-size="10.5" fill="#D9822B" font-weight="700">③ 两种一致性各自的失效条件</text>
+  <text x="48" y="470" font-size="9.6" fill="#495057">逻辑：备份期间有 DDL、或有非 InnoDB 表（需要锁）、或长事务把 undo 撑爆导致快照被放弃。</text>
+  <text x="48" y="494" font-size="9.6" fill="#495057">物理：redo 被 checkpoint 覆盖、表空间在备份中被 DDL 重建、或拷贝期间做了 `ALTER` 改页大小以外的不兼容操作。</text>
+  <text x="48" y="566" font-size="9.8" fill="#33414F">读法：先问「一致性由什么保证」，再问「什么会让它失效」——两问都能答上，才谈备份频率。</text>
+</svg>
