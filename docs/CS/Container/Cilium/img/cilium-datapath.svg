@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2401" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2415" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#FCFBF6"/>
+  <rect width="980" height="470" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Cilium 数据面：eBPF 在哪儿拦包，控制面在管什么</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">包从 Pod 出来就进 BPF 程序：策略查表、服务负载均衡、转发都由内核里的 map 决定，不经过 kube-proxy 的 iptables 链</text>
+  <rect x="36" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="146" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">① Pod 出包</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">应用 write(socket)</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">socket 层 cgroup hook</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">先做 socket LB：</text>
+  <text x="50" y="196" font-size="11" fill="#33414F">同节点 Service 直接改写</text>
+  <text x="50" y="214" font-size="11" fill="#33414F">目标地址，不出协议栈</text>
+  <text x="50" y="330" font-size="10.5" fill="#8A6A4F">cgroup/connect4|6</text>
+  <rect x="224" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="236" y="92" width="146" height="4" rx="2" fill="#C08A2E"/>
+  <text x="238" y="120" font-size="14" fill="#22303C" font-weight="700">② veth + tc BPF</text>
+  <text x="238" y="142" font-size="11" fill="#33414F">veth pair 进宿主</text>
+  <text x="238" y="160" font-size="11" fill="#33414F">tc ingress 挂 BPF 程序</text>
+  <text x="238" y="178" font-size="11" fill="#33414F">查 ipcache：对端是谁</text>
+  <text x="238" y="196" font-size="11" fill="#33414F">（安全身份，不是 IP）</text>
+  <text x="238" y="330" font-size="10.5" fill="#8A6A4F">netkit 设备是 1.20 新选项</text>
+  <rect x="412" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="424" y="92" width="146" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="426" y="120" font-size="14" fill="#22303C" font-weight="700">③ 策略与连接跟踪</text>
+  <text x="426" y="142" font-size="11" fill="#33414F">policy map 查是否放行</text>
+  <text x="426" y="160" font-size="11" fill="#33414F">L3/L4 由 BPF 判定</text>
+  <text x="426" y="178" font-size="11" fill="#33414F">L7 才交给 Envoy</text>
+  <text x="426" y="196" font-size="11" fill="#33414F">conntrack 仍用 CT map</text>
+  <text x="426" y="330" font-size="10.5" fill="#8A6A4F">身份由标签算出来</text>
+  <rect x="600" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="612" y="92" width="146" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="614" y="120" font-size="14" fill="#22303C" font-weight="700">④ 服务与转发</text>
+  <text x="614" y="142" font-size="11" fill="#33414F">ClusterIP/NodePort 查 lb map</text>
+  <text x="614" y="160" font-size="11" fill="#33414F">XDP 处理外部 NodePort</text>
+  <text x="614" y="178" font-size="11" fill="#33414F">native 路由或隧道</text>
+  <text x="614" y="196" font-size="11" fill="#33414F">vxlan / geneve 封包</text>
+  <text x="614" y="330" font-size="10.5" fill="#8A6A4F">encap 与否决定 MTU</text>
+  <rect x="788" y="92" width="170" height="250" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="800" y="92" width="146" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="802" y="120" font-size="14" fill="#22303C" font-weight="700">⑤ 出节点</text>
+  <text x="802" y="142" font-size="11" fill="#33414F">宿主路由表 / 邻居表</text>
+  <text x="802" y="160" font-size="11" fill="#33414F">可选 BGP 宣告</text>
+  <text x="802" y="178" font-size="11" fill="#33414F">LB IPAM 与 L2 宣告</text>
+  <text x="802" y="196" font-size="11" fill="#33414F">到对端节点再解封装</text>
+  <text x="802" y="330" font-size="10.5" fill="#8A6A4F">东西向/南北向同一套</text>
+  <path d="M208 200 L222 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M396 200 L410 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M584 200 L598 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M772 200 L786 200" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="364" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="388" font-size="12.5" fill="#22303C" font-weight="700">控制面：三个组件各管一段</text>
+  <text x="54" y="410" font-size="11" fill="#4B5B6B">cilium-agent（每节点 DaemonSet）：把 Kubernetes 对象编译成 BPF 程序与 map 条目，管理本节点的 endpoint、策略与 LB</text>
+  <text x="54" y="430" font-size="11" fill="#4B5B6B">cilium-operator：集群级任务——IPAM 地址段分配、endpoint/CRD 垃圾回收、Service 到 LB map 的同步</text>
+  <text x="54" y="450" font-size="11" fill="#4B5B6B">Hubble：基于 BPF 的流观测（hubble observe / relay / UI）；Gateway API 与 Ingress 走 Envoy 数据面；Tetragon 是它的安全子项目</text>
+</svg>

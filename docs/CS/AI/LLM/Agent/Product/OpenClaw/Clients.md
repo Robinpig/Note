@@ -1,6 +1,14 @@
 ## Introduction
 
-这一页是 OpenClaw 的「外部形态」：用户从哪些入口进来（CLI 命令层 / TUI / 原生 app / Control UI / OpenAI 兼容 API）。入口全部连到 [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) 的 18789 单端口；部署与托管（容器 / 平台 / Daemon / Fleet）在 [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)；其余没展开成独立页的子系统收在末尾的对照表里，作为 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 枢纽的补充索引。
+这一页是 OpenClaw 的「外部形态」：用户从哪些入口进来（CLI 命令层 / TUI / 原生 app / Control UI / OpenAI 兼容 API）。入口全部连到 [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) 的 18789 单端口；部署与托管（容器 / 平台 / Daemon；Fleet 已移除）在 [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)；其余没展开成独立页的子系统收在末尾的对照表里，作为 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 枢纽的补充索引。
+
+<div style="text-align: center;">
+
+![](./img/openclaw-clients.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Clients 全景：左侧是命令层的两目录三角色与两条进入路径（routed 快车道 / Commander action，共用同一 handler），中间是 TUI 的传输无关后端三实现，右侧是向导的「一份实现两个调用者」与敏感输入掩码，底部是入口矩阵与它各自连 Gateway 的方式。</p>
 
 ## Command Implementation Layer
 
@@ -58,9 +66,9 @@ TUI 是**手写组件式**终端 UI，框架是 `@earendil-works/pi-tui`——**
 | session-cards / projects | 进度卡落 per-agent `session_progress_cards`，项目注册表落共享 state `projects` 表 |
 | pairing | 两套不相关的配对：渠道 DM 配对（8 位码、1h TTL、每 account 上限 3）与设备配对（join code burn-once + 10min bootstrap token + setup payload 带 TLS 指纹）；细节见 [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) |
 
-## Deployment, Daemon and Fleet
+## Deployment and Daemon
 
-部署与托管形态（容器 / 平台 / Daemon / Fleet）已独立成页：[Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)。那页与这一页是「用户从哪进来 / Gateway 被谁托管」的分工。
+部署与托管形态（原生 / 容器 / Daemon）已独立成页：[Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)。那页与这一页是「用户从哪进来 / Gateway 被谁托管」的分工。**Fleet 在 v2026.12.20 已移除**：`src/fleet/` 目录不存在，只剩 `fleet_cells` 一张 schema 兼容保留表，无代码再往里写。
 
 ## Links
 

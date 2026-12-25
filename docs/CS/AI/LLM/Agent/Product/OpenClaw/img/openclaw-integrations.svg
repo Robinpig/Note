@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Integrations：MCP 给你工具，ACP 给你一个 agent</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/acp 184 文件（control-plane 61 + runtime 52）· src/mcp 28 文件全在服务侧，客户端运行时在 agents（123）/ gateway（37）。</text>
+
+    <!-- left: ACP -->
+    <rect x="40" y="60" width="400" height="248" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 一个目录，两种角色；协议面拆四块</text>
+
+    <rect x="54" y="88" width="180" height="44" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="4" height="44" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="104" font-size="6.2" font-weight="bold">bridge（server.ts 17 KB）</text>
+    <text x="64" y="118" font-size="6">openclaw acp：被 IDE 驱动</text>
+    <text x="64" y="129" font-size="5.9" fill="#566270">session 生命周期握在自己手里</text>
+
+    <rect x="242" y="88" width="184" height="44" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="242" y="88" width="4" height="44" rx="2" fill="#F0B58B"/>
+    <text x="252" y="104" font-size="6.2" font-weight="bold">harness（client.ts 16 KB）</text>
+    <text x="252" y="118" font-size="6">runtime: "acp"：去驱动别人</text>
+    <text x="252" y="129" font-size="5.9" fill="#566270">backend 由 acpx 插件注册</text>
+
+    <rect x="54" y="140" width="372" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="156" font-size="6.2" font-weight="bold">11 个方法拆给四个协作类</text>
+    <text x="64" y="170" font-size="6">session 生命周期 → session store　　prompt 流 → chat.send / chat.abort</text>
+    <text x="64" y="184" font-size="6">agent events → tool_call / request_permission　　updates → emit + ledger 双写</text>
+    <text x="64" y="198" font-size="5.9" fill="#566270">拆开才好测：断言调用序列即可，不必起一个真 IDE</text>
+    <text x="64" y="211" font-size="5.9" fill="#8A6D3B">translator.prompt-stream.ts 45 KB 是最大的一块</text>
+
+    <rect x="54" y="224" width="372" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="240" font-size="6.2" font-weight="bold">三个必须记住的工程细节</text>
+    <text x="64" y="254" font-size="6">① 启动先缓存 stdin 1 MiB，等 Gateway hello——否则握手前的 update 被静默丢</text>
+    <text x="64" y="268" font-size="6">② session/new 期间的 update 排队 ≤ 256 条/会话，等 response 落地再放行</text>
+    <text x="64" y="282" font-size="6">③ 建会话限流 120 req/10s；prompt 逐 block 累加 UTF-8，上限 2 MiB</text>
+    <text x="64" y="295" font-size="5.9" fill="#8A6D3B">事后测字符串长度会给攻击者留「先撑爆再被拒」的窗口</text>
+
+    <!-- middle-right: approvals + ledger -->
+    <rect x="452" y="60" width="388" height="248" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="466" y="78" font-size="7.4" fill="#566270">② 审批八桶 + 重放账本：两处都不许「差不多」</text>
+
+    <rect x="466" y="88" width="360" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="476" y="104" font-size="6.2" font-weight="bold">工具审批：八桶，只有前两桶自动批</text>
+    <text x="476" y="118" font-size="6">readonly_scoped · readonly_search ｜ mutating · exec_capable · control_plane</text>
+    <text x="476" y="132" font-size="6">interactive · other · unknown</text>
+    <text x="476" y="146" font-size="6" fill="#8A6D3B">三源必须一致：_meta.toolName / title 前缀 / rawInput.tool，否则归 unknown 拒批</text>
+    <text x="476" y="160" font-size="6">read 只在小写路径全落 cwd 内才算 scoped；file: 逃逸与 ~ 展开显式处理</text>
+    <text x="476" y="172" font-size="5.9" fill="#566270">非 TTY 自动拒（30 s 超时）；权威在 Gateway approval store，ACP 只做投影</text>
+
+    <rect x="466" y="186" width="360" height="114" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="466" y="186" width="360" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="476" y="202" font-size="6.2" font-weight="bold">重放账本：为什么不能抽 transcript</text>
+    <text x="476" y="216" font-size="6">acp_replay_sessions + acp_replay_events（共享 state DB），不用 per-agent transcript</text>
+    <text x="476" y="230" font-size="6">每 row 32 字节记账 · 列级分别测 UTF-8（防孤立代理项跨列拼成合法字符）</text>
+    <text x="476" y="244" font-size="6">每 session 运行字节聚合：预算检查 O(events) → O(sessions)</text>
+    <text x="476" y="258" font-size="6">三档 200 sessions / 5,000 events / 16 MiB；trim 按批 64、最老更新优先</text>
+    <text x="476" y="272" font-size="5.9" fill="#566270">账本被判不完整 → 回退 Gateway transcript 抽取回放块</text>
+    <text x="476" y="288" font-size="5.9" fill="#566270">sessionId ↔ sessionKey 是唯一单点，默认 acp-bridge:&lt;uuid&gt; 属合成且可弃</text>
+
+    <!-- band: MCP -->
+    <rect x="40" y="322" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="340" font-size="7.4" fill="#566270">③ MCP：core 只做服务侧，两种 surface</text>
+
+    <rect x="54" y="350" width="176" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="366" font-size="6.2" font-weight="bold">tools surface</text>
+    <text x="64" y="380" font-size="6">tools-stdio-server / openclaw-tools-serve</text>
+    <text x="64" y="394" font-size="5.9" fill="#566270">plugin-tools-serve、codex-supervision 是子集</text>
+
+    <rect x="238" y="350" width="188" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="248" y="366" font-size="6.2" font-weight="bold">channel surface</text>
+    <text x="248" y="380" font-size="6">channel-bridge 20 KB + channel-server 10 KB</text>
+    <text x="248" y="394" font-size="5.9" fill="#566270">把对话塞进 MCP：只能做资源 + 有限调用</text>
+
+    <rect x="54" y="410" width="372" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="426" font-size="6.2" font-weight="bold">消费外部 MCP server 的能力不在 src/mcp</text>
+    <text x="64" y="440" font-size="6">客户端运行时在 src/agents（123 个 mcp 文件）+ src/gateway（37）</text>
+    <text x="64" y="454" font-size="5.9" fill="#566270">生命周期挂 disposeMcpRuntimes / retireSessionMcpRuntime（见 Lifecycle 的 reload policy）</text>
+
+    <!-- band right: mutex -->
+    <rect x="452" y="322" width="388" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="466" y="340" font-size="7.4" fill="#566270">④ 那条互斥线：两个协议都想拥有工具目录</text>
+
+    <rect x="466" y="350" width="360" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="466" y="350" width="4" height="46" rx="2" fill="#F0B58B"/>
+    <text x="476" y="366" font-size="6.2" font-weight="bold">走 ACP bridge ⇒ per-session mcpServers 一律被拒</text>
+    <text x="476" y="380" font-size="6">客户端带自己的工具集，per-session MCP 也要注入 → 工具名冲突无解</text>
+
+    <text x="476" y="412" font-size="6">要外部 MCP client 直连 channel → openclaw mcp serve</text>
+    <text x="476" y="427" font-size="6">要在 ACP 里加工具 → Gateway 侧工具注册（Plugins 的 register 契约）</text>
+    <text x="476" y="444" font-size="5.9" fill="#8A6D3B">两条路不允许叠加：这不是偏好，是协议层的所有权冲突。</text>
+    <text x="476" y="460" font-size="5.9" fill="#566270">架构守卫：ACP 路径逐文件断言不得出现 Discord 专用 legacy thread binding。</text>
+
+    <text x="40" y="502" font-size="6.9" fill="#8A6D3B">读图纪律：① MCP 是 tool 级、ACP 是 session/turn 级——用 MCP 假装会话会丢 turn 边界与中断语义；② 审批与身份都「不可信对端」起算：kind 只作线索，三源一致才认；③ ACP 的重放账本是独立双表，不要指望 transcript 能重放。</text>
+    <text x="40" y="530" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/acp/{server,client,translator,translator.prompt-stream,translator.agent-events,translator.presentation,</text>
+    <text x="40" y="543" font-size="6.1" fill="#566270">translator.replay,translator.session-updates,turn-approvals,event-ledger.worker}.ts · src/acp/{control-plane,runtime}/* · src/mcp/{channel-bridge,channel-server,tools-stdio-server,openclaw-tools-serve}.ts</text>
+    <text x="40" y="562" font-size="6.1" fill="#566270">相关册：Security（approval store 与权威链）/ SubAgent（spawnAcpDirect）/ Lifecycle（MCP 运行时回收）/ Channels（channel surface 的来源）</text>
+  </g>
+</svg>

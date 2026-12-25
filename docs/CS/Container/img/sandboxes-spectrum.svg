@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2403" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2417" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#FCFBF6"/>
+  <rect width="980" height="470" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">沙箱运行时：边界画在系统调用、来宾内核还是 microVM</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">四类落点从左到右隔离递增、开销递增；区别只看一件事：容器的系统调用最终由谁来处理</text>
+  <rect x="36" y="92" width="210" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="186" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">runc（标准容器）</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">边界：Namespace + Cgroup</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">syscall 直达宿主内核</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">隔离最弱、开销最低</text>
+  <text x="50" y="196" font-size="11" fill="#33414F">Docker / containerd 默认</text>
+  <text x="50" y="320" font-size="10.5" fill="#8A6A4F">OCI runtime-spec</text>
+  <rect x="264" y="92" width="210" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="276" y="92" width="186" height="4" rx="2" fill="#C08A2E"/>
+  <text x="278" y="120" font-size="14" fill="#22303C" font-weight="700">gVisor（runsc）</text>
+  <text x="278" y="142" font-size="11" fill="#33414F">边界：用户态沙箱内核 Sentry</text>
+  <text x="278" y="160" font-size="11" fill="#33414F">syscall 被 Sentry 截获、模拟</text>
+  <text x="278" y="178" font-size="11" fill="#33414F">文件走 gofer，网络走 netstack</text>
+  <text x="278" y="196" font-size="11" fill="#33414F">兼容性靠 syscall 覆盖度</text>
+  <text x="278" y="320" font-size="10.5" fill="#8A6A4F">2026-10 进入 CNCF Sandbox</text>
+  <rect x="492" y="92" width="210" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="504" y="92" width="186" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="506" y="120" font-size="14" fill="#22303C" font-weight="700">Kata Containers</text>
+  <text x="506" y="142" font-size="11" fill="#33414F">边界：每容器一个 microVM</text>
+  <text x="506" y="160" font-size="11" fill="#33414F">来宾内核 + kata-agent</text>
+  <text x="506" y="178" font-size="11" fill="#33414F">QEMU / Cloud Hypervisor / Firecracker</text>
+  <text x="506" y="196" font-size="11" fill="#33414F">隔离接近 VM，启动开销居中</text>
+  <text x="506" y="320" font-size="10.5" fill="#8A6A4F">4.x 线；可与 CoCo 组合</text>
+  <rect x="720" y="92" width="210" height="240" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="732" y="92" width="186" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="734" y="120" font-size="14" fill="#22303C" font-weight="700">Firecracker</text>
+  <text x="734" y="142" font-size="11" fill="#33414F">Amazon 的 Rust VMM</text>
+  <text x="734" y="160" font-size="11" fill="#33414F">只模拟必要 virtio 设备</text>
+  <text x="734" y="178" font-size="11" fill="#33414F">启动快、单 VM 内存开销小</text>
+  <text x="734" y="196" font-size="11" fill="#33414F">无服务器与多租户隔离底座</text>
+  <text x="734" y="320" font-size="10.5" fill="#8A6A4F">也可被 Kata 当 VMM 用</text>
+  <path d="M248 196 L262 196" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M476 196 L490 196" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M704 196 L718 196" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="354" width="908" height="100" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="378" font-size="12.5" fill="#22303C" font-weight="700">怎么进 Kubernetes，什么场景才值得换</text>
+  <text x="54" y="400" font-size="11" fill="#4B5B6B">接入方式：节点装好运行时，定义 RuntimeClass（handler 名为 runsc / kata），Pod 写 runtimeClassName 即可；调度器按 RuntimeClass 选节点，PodOverhead 记账额外开销</text>
+  <text x="54" y="420" font-size="11" fill="#4B5B6B">值得换：多租户不可信代码、AI agent 沙箱、CI 里跑外部提交的代码；不值得：受信任的内部服务、GPU 密集、I/O 密集（syscall 模拟或 virtio 有额外损耗）</text>
+  <text x="54" y="440" font-size="11" fill="#4B5B6B">代价：gVisor 有 syscall 兼容清单要核；Kata 要虚拟化与嵌套虚拟化；Firecracker 设备模型极简，GPU 等直通能力有限</text>
+</svg>

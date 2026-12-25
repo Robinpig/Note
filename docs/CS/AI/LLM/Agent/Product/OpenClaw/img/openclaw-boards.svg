@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Boards：一块板，四层收紧</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/boards 28 文件（两块 16 KB 的 SQLite store）· packages/workboard-contract 3 文件 · 内容侧 src/canvas 18 文件。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="250" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 布局：只存位置，不存坐标</text>
+
+    <text x="54" y="98" font-size="6.1" font-weight="bold">五个尺寸预设（栅格单位）</text>
+    <text x="54" y="112" font-size="5.9">sm 3×3 · md 6×4 · lg 8×6</text>
+    <text x="54" y="124" font-size="5.9">xl 12×8 · full 12×8</text>
+    <text x="54" y="136" font-size="5.8" fill="#8A6D3B">xl 与 full 同尺寸不同语义：</text>
+    <text x="54" y="148" font-size="5.8" fill="#8A6D3B">full = 占满整行，xl = 可并排</text>
+
+    <text x="54" y="170" font-size="6.1" font-weight="bold">位置每次写入都归一化</text>
+    <text x="54" y="184" font-size="5.9">tab.position 写成 0..n-1，不留空</text>
+    <text x="54" y="196" font-size="5.9">widget 先按所属 tab 位置，再按自身位</text>
+    <text x="54" y="208" font-size="5.9">每个 tab 内的 widget 位独立从 0 起</text>
+    <text x="54" y="220" font-size="5.8" fill="#566270">所以删 tab 不会让 widget 乱串，只会</text>
+    <text x="54" y="232" font-size="5.8" fill="#566270">被排到末尾并判 not_found</text>
+
+    <text x="54" y="254" font-size="6.1" font-weight="bold">命名与预算</text>
+    <text x="54" y="268" font-size="5.9">tabId ^[a-z0-9-]{1,40}$（会进 DOM 锚点）</text>
+    <text x="54" y="280" font-size="5.9">widget 用 name 标识：重名即冲突</text>
+    <text x="54" y="292" font-size="5.9">BOARD_MAX_WIDGETS = 48</text>
+    <text x="54" y="304" font-size="5.9">props ≤ 8 KiB</text>
+    <text x="54" y="316" font-size="5.8" fill="#566270">48 是渲染预算：48 个 iframe 已接近</text>
+    <text x="54" y="328" font-size="5.8" fill="#566270">浏览器能承受的上限。</text>
+
+    <text x="54" y="350" font-size="5.8" fill="#566270">板挂在会话上（sessionKey + agentId），</text>
+    <text x="54" y="362" font-size="5.8" fill="#566270">没有全局看板；会话走，板一起走。</text>
+
+    <!-- cluster 2 -->
+    <rect x="306" y="60" width="250" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="320" y="78" font-size="7.4" fill="#566270">② 七种 op，三个错误码</text>
+
+    <rect x="320" y="88" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="330" y="103" font-size="5.9">tab_create / tab_update / tab_delete</text>
+    <rect x="320" y="114" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="330" y="129" font-size="5.9">tabs_reorder</text>
+    <rect x="320" y="140" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="330" y="155" font-size="5.9">widget_move / widget_resize</text>
+    <rect x="320" y="166" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="330" y="181" font-size="5.9">widget_remove（+ widget put 单列）</text>
+
+    <text x="320" y="206" font-size="5.8" fill="#566270">用 op 不用整快照：两人同时拖 A 与 B，</text>
+    <text x="320" y="218" font-size="5.8" fill="#566270">整快照会互相覆盖，op 只描述差异。</text>
+
+    <text x="320" y="240" font-size="6.1" font-weight="bold">错误只分三种，对应三种动作</text>
+    <text x="320" y="254" font-size="5.9">not_found → 刷新视图</text>
+    <text x="320" y="266" font-size="5.9">invalid_operation → 改参数</text>
+    <text x="320" y="278" font-size="5.9">conflict → 重试</text>
+    <text x="320" y="290" font-size="5.8" fill="#8A6D3B">合成一个 400，客户端只能一律弹失败</text>
+
+    <text x="320" y="312" font-size="6.1" font-weight="bold">读写在同一个锁里</text>
+    <text x="320" y="326" font-size="5.9">useSnapshot(target, consume)</text>
+    <text x="320" y="338" font-size="5.9">useWidgetDocument(target, name, …)</text>
+    <text x="320" y="352" font-size="5.8" fill="#566270">applyOps 还带 assertCurrent 钩子，</text>
+    <text x="320" y="364" font-size="5.8" fill="#566270">把「读到写」的窗口压到最小。</text>
+
+    <!-- cluster 3 -->
+    <rect x="572" y="60" width="268" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="586" y="78" font-size="7.4" fill="#566270">③ 内容三类，能力四态</text>
+
+    <text x="586" y="98" font-size="6.1" font-weight="bold">contentKind 三值，隔离强度不同</text>
+    <text x="586" y="112" font-size="5.9">html · ≤ 10 MiB（预览 2 MiB）</text>
+    <text x="586" y="124" font-size="5.9">mcp-app · 宿主驱动交互</text>
+    <text x="586" y="136" font-size="5.9">plugin · pluginKind ^[a-z][a-z0-9-]{0,31}$</text>
+
+    <text x="586" y="158" font-size="6.1" font-weight="bold">声明 ≠ 授权</text>
+    <text x="586" y="172" font-size="5.9">declared = widget 申请（origin / tool / query）</text>
+    <text x="586" y="184" font-size="5.9">grantState ∈ none / pending / granted / rejected</text>
+    <text x="586" y="196" font-size="5.8" fill="#8A6D3B">可用 = granted ∧ 声明里有；pending 不可用</text>
+
+    <text x="586" y="218" font-size="6.1" font-weight="bold">origin 必须是精确 HTTPS 源</text>
+    <text x="586" y="232" font-size="5.9">无路径 / 查询 / 片段 / 凭据 / 通配 / 结尾点</text>
+    <text x="586" y="244" font-size="5.9">≤ 32 条 origin、≤ 64 个工具</text>
+    <text x="586" y="256" font-size="5.8" fill="#566270">还要与沙箱宿主 CSP 的 connectDomains</text>
+    <text x="586" y="268" font-size="5.8" fill="#566270">逐项逐序一致，否则判宿主不支持</text>
+
+    <text x="586" y="290" font-size="6.1" font-weight="bold">内置两件，都是「受约束的表达」</text>
+    <text x="586" y="304" font-size="5.9">session:report · 5 种 block，禁 HTML/脚本</text>
+    <text x="586" y="316" font-size="5.9">整包 ≤ 8 KB、24 block、40 行、20 链接</text>
+    <text x="586" y="328" font-size="5.9">website + Canvas 造内容，Boards 管摆放</text>
+    <text x="586" y="340" font-size="5.8" fill="#8A6D3B">GitHub 授权是逐仓库：…runs:owner/repo</text>
+
+    <text x="586" y="362" font-size="5.8" fill="#566270">宿主能力封闭九项：sessions.list / usage.* /</text>
+    <text x="586" y="374" font-size="5.8" fill="#566270">cron.* / agents.list / health / github.actions.runs</text>
+
+    <!-- band -->
+    <rect x="40" y="406" width="800" height="96" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="424" font-size="7.4" fill="#566270">④ 授权判定的三种比较：两个集合包含，一个序列化相等</text>
+
+    <text x="54" y="442" font-size="6.0">boardDeclarationIsSubset(requested, granted)：</text>
+    <text x="64" y="458" font-size="5.9">requested.netOrigins ⊆ granted.netOrigins　（集合包含）</text>
+    <text x="64" y="472" font-size="5.9">requested.tools ⊆ granted.tools　（集合包含）</text>
+    <text x="64" y="486" font-size="5.9">JSON.stringify(requested.queries) === JSON.stringify(granted.queries)　（有序语义，不能用包含）</text>
+
+    <text x="470" y="442" font-size="5.8" fill="#566270">把 queries 也写成包含关系，就会出现</text>
+    <text x="470" y="454" font-size="5.8" fill="#566270">「字段顺序变了却被当成同一授权」的漏</text>
+    <text x="470" y="466" font-size="5.8" fill="#566270">洞；把 origin 写成包含整个源，等于把</text>
+    <text x="470" y="478" font-size="5.8" fill="#566270">路径级白名单放宽成域名级。</text>
+
+    <!-- footer -->
+    <text x="40" y="528" font-size="6.3" fill="#566270">读图纪律：① 板是会话的视图不是独立资源，位置只存整数并在每次写入时归一化，任何「自由坐标」的想象都会和实现打架；</text>
+    <text x="40" y="540" font-size="6.3" fill="#566270">② 能力可用性永远是「声明 ∧ 授权」，pending 不是「暂时可以」；origin 精确到源，是 CSP 决定的硬边界；</text>
+    <text x="40" y="552" font-size="6.3" fill="#566270">③ 内置 widget 的意义是把模型的展示意图压进可校验子集——report 连 HTML 都不给。</text>
+
+    <text x="40" y="576" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/boards/{board-layout,board-store,board-capabilities,board-report,board-notices,board-host-capability-ids,github-actions-capability}.ts ·</text>
+    <text x="40" y="588" font-size="5.9" fill="#566270">packages/gateway-protocol/src/{schema/board,schema/canvas,canvas-limits}.ts · src/canvas/{constants,widget-tool,wrap}.ts · packages/workboard-contract/src/index.ts。</text>
+  </g>
+</svg>

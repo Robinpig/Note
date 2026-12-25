@@ -2,6 +2,28 @@
 
 这一页是 OpenClaw 的观测与数据面：日志与运行时自诊断、LLM 流量旁路抓包、会议转写捕获、agent 执行轨迹（trajectory），以及数据库快照与 Git 版本化备份。它和 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的分工在两处容易混，先立清楚：**trajectory 记 run 内部发生了什么**（tool 调用 / 步骤 / 错误，用于 debug 与回放），**transcript 记用户看到的对话**；而 `src/transcripts/` 管的却是第三样东西——会议转写，与 per-agent 的 `transcript_events` 完全不是一族表。
 
+这些东西有一个共同点：**它们都不是「给用户看的内容」，而是「解释系统当时为什么这样」的证据**。所以整页的判据不是「记没记」，而是「记的事后还能不能信」——脱敏是否在落盘前、字节预算是否在写入前、抓的是明文还是密文。
+
+<div style="text-align: center;">
+
+![](./img/openclaw-observability.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Observability 全景：左侧四类证据各自的 owner 与落点（文件 / state 库 / agent 库），中间是诊断探针的按需与周期两条触发路径，右侧是「抓明文不是 MITM」的边界与快照三 provider，底部是贯穿全页的三条预算原则。</p>
+
+## 五类证据，五个 owner
+
+| 证据 | 目录 | 落在哪 | 谁消费 |
+| :--- | :--- | :--- | :--- |
+| 日志 | `src/logging/`（170 文件） | 文件，不入库 | 人、`extensions/diagnostics-*` |
+| 抓包 | `src/proxy-capture/` | 共享 state 库三表 | debug 会话导出 |
+| 会议转写 | `src/transcripts/` | 共享 state 库表族 | `transcripts` 工具 / RPC / CLI |
+| 执行轨迹 | trajectory recorder（`src/agents` 侧） | per-agent 库，JSONL 为 legacy | 导出 bundle、回放 |
+| 快照备份 | `src/snapshot/` | 目录或独立 git repo | CLI `openclaw backup` |
+
+**只有日志不写库**，因为它是「具名用户产物」（`AGENTS.md` 的分类），天天有人 `tail -f`；其余四类都是结构化证据，必须能按 key 查、按预算裁。
+
 ## Logging and Runtime Diagnostics
 
 `src/logging/` 生产日志与诊断事件、持有脱敏与级别策略，但**不拥有外部导出**（OTEL / Prometheus 是 edge 插件），也**不拥有 V8 启动堆预算**（那是 Daemon 的 `gateway-heap.ts`）。日志按 `AGENTS.md` 属「具名用户产物」，因此**落文件、不入 SQLite**——文件名 `openclaw[-<profile>]-YYYY-MM-DD.log`，滚动上限 100 MB、超 24h 剪除；`routeLogsToStderr()` 保 stdout 干净留给 RPC/JSON 输出，`enableConsoleCapture()` 把 `console.*` 一并转文件。级别是 `silent|fatal|error|warn|info|debug|trace`，每条记录带 hostname / agent_id / session_id / channel / trace 字段。
@@ -42,6 +64,8 @@ trajectory 是版本化的 agent 执行 trace（schema v1），合并 run 期间
 recorder **默认开启**（仅 `OPENCLAW_TRAJECTORY=0` 关闭），单事件 256 KiB 上限并带固定 shedding 顺序（messagesSnapshot → messages → systemPrompt），落盘前 `sanitizeDiagnosticPayload` / `redactSecrets` 脱敏。捕获是 **SQLite-first，JSONL 是 legacy 路径**：写侧 `appendSqliteTrajectoryRuntimeEvents` 每批 32 条，per-session 按 `octet_length` 做 newest-suffix trim 到预算，全局超 14 天 / 512 MiB 则整 run 驱逐；全部落在 `runOpenClawAgentWriteTransaction` 同步事务里。每个 embedded run 各得一份 recorder，远端 worker 的 live projection 复用同一路径；受限的 settled-tool-finalization 会刻意传 `disableTrajectory: true` 退出。
 
 导出 bundle 由 runtime events 与会话分支投影合成，写 `events.jsonl` / `session-branch.json` / `manifest.json` / `system-prompt.txt` / `tools.json`，上限 200k runtime / 250k total / 50 MiB；入口是 CLI `sessions export-trajectory` 与 chat slash `/export-trajectory`（owner-gated）。这里要守一条诚实线：**没有直接 wiring 把 trajectory 导出喂给 subagent 或 media-eval**，不要写「导出即评测数据源」。
+
+预算的两个默认值可核：`session-actor-memory-trajectory.ts` 里保留窗口是 `14 * 24 * 60 * 60 * 1000`，全局 runtime 字节上限缺省 `512 * 1024 * 1024`（都由入参覆盖，所以不是硬编码常量）。导出侧另有一个小上限：编码后的导出请求最多 `8192` 字符（`MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS`）——**请求是承载者，不是数据本身**，所以它与 50 MiB 的 bundle 上限不是一回事。
 
 ## Snapshot and Git Backup
 

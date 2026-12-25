@@ -93,6 +93,7 @@ containerd 的 CRI 服务里能看到三处直接证据：
 - [Service 服务发现](/docs/CS/Container/k8s/Service.md)
 - [容器运行时 containerd](/docs/CS/Container/k8s/containerd.md)
 - [K8s 主笔记](/docs/CS/Container/k8s/K8s.md)
+- [Cilium](/docs/CS/Container/Cilium/Cilium.md)
 
 ## References
 

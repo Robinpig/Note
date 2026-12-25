@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Multiplayer：一个信任域，三层只能收窄</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/ 下没有 multiplayer 模块，全是通用权限构件 · gateway/{roles,operator-scopes,session-participation} · 协议 presence-schemas / session-participant。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="300" height="344" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 从「能连上」到「能改这个会话」</text>
+
+    <rect x="54" y="88" width="272" height="76" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="104" font-size="6.1" font-weight="bold">身份 · 这个人是谁</text>
+    <text x="64" y="118" font-size="5.8">gateway.auth.identityScopes（逐邮箱授 scope）</text>
+    <text x="64" y="130" font-size="5.8">trustedProxy.userHeader 取反代已验身份</text>
+    <text x="64" y="146" font-size="5.7" fill="#8A6D3B">requiredHeaders 只查「头在不在」，不验值</text>
+    <text x="64" y="158" font-size="5.7" fill="#8A6D3B">allowLoopback = 本机所有进程都等同反代</text>
+
+    <rect x="54" y="172" width="272" height="100" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="188" font-size="6.1" font-weight="bold">角色 · 上限，不是授予</text>
+    <text x="64" y="202" font-size="5.8">sessions.others ∈ none / invited / view / suggest / write</text>
+    <text x="64" y="214" font-size="5.8">sandbox: required 约束的是 exec 与文件，不是整机</text>
+    <text x="64" y="226" font-size="5.8">scopes 13 个：admin / read / write / sessions.* / …</text>
+    <text x="64" y="244" font-size="5.7" fill="#566270">四预设 admin · operator · viewer · guest（只补定义，</text>
+    <text x="64" y="256" font-size="5.7" fill="#566270">不设 default；guest 同时收可见性、收 scope、强沙箱）</text>
+
+    <rect x="54" y="280" width="272" height="104" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="296" font-size="6.1" font-weight="bold">会话参与 · 只在这一格里放宽</text>
+    <text x="64" y="310" font-size="5.8">maxInvitedAccess ∈ read / suggest / send</text>
+    <text x="64" y="322" font-size="5.8">invitedPermission ∈ read-only … full</text>
+    <text x="64" y="334" font-size="5.8">invitedTools 替换默认 · invitedAlsoAllow 叠加</text>
+    <text x="64" y="352" font-size="5.7" fill="#8A6D3B">两者同时设 = 配置错误（替换与叠加无可合并语义）</text>
+    <text x="64" y="364" font-size="5.7" fill="#8A6D3B">maxInvitedAccess: view 不是降可见范围，是加参与上限</text>
+
+    <text x="54" y="396" font-size="5.8" fill="#566270">改角色 = 断开连接 + 停掉活跃/排队/子运行；已受理的单次请求可跑完。</text>
+
+    <!-- cluster 2 -->
+    <rect x="356" y="60" width="250" height="344" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="370" y="78" font-size="7.4" fill="#566270">② 四值权限，取交集</text>
+
+    <rect x="370" y="88" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="380" y="103" font-size="5.9">read-only · 只读，一票否决</text>
+    <rect x="370" y="114" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="380" y="129" font-size="5.9">guarded · 用配置里的命令审批器</text>
+    <rect x="370" y="140" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="380" y="155" font-size="5.9">workspace · 同上，默认档</text>
+    <rect x="370" y="166" width="222" height="22" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="380" y="181" font-size="5.9">full · 恒等元，仍把文件锁在会话根内</text>
+
+    <text x="370" y="206" font-size="6.1" font-weight="bold">intersect(retained, current)</text>
+    <text x="370" y="220" font-size="5.8">任一为 read-only → read-only</text>
+    <text x="370" y="232" font-size="5.8">任一为 full → 取另一边</text>
+    <text x="370" y="244" font-size="5.8">guarded 与 workspace 相遇 → guarded</text>
+
+    <text x="370" y="266" font-size="5.7" fill="#566270">生效权限 = 角色上限 ∩ 会话模式 ∩（旧输入快照</text>
+    <text x="370" y="278" font-size="5.7" fill="#566270">∩ 当前策略）：升权不追认已排队的老输入。</text>
+
+    <text x="370" y="300" font-size="6.1" font-weight="bold">参与者永远拿不到的东西</text>
+    <text x="370" y="314" font-size="5.8">openclaw 工具（改配置/角色/成员/重启）</text>
+    <text x="370" y="326" font-size="5.8">插件安装 / 卸载 / 启停 / 重载</text>
+    <text x="370" y="338" font-size="5.8">坚持写 "*" 也一样拒</text>
+
+    <text x="370" y="360" font-size="5.7" fill="#8A6D3B">审批只送会话创建者或管理员，</text>
+    <text x="370" y="372" font-size="5.7" fill="#8A6D3B">绝不发给参与者。</text>
+    <text x="370" y="384" font-size="5.7" fill="#566270">参与上限只在 Gateway 本地 OpenClaw 运行时生效；</text>
+    <text x="370" y="394" font-size="5.7" fill="#566270">CLI 与远程 worker 无法执行这条上限。</text>
+
+    <!-- cluster 3 -->
+    <rect x="622" y="60" width="218" height="344" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="636" y="78" font-size="7.4" fill="#566270">③ 谁在做什么，谁碰过它</text>
+
+    <text x="636" y="98" font-size="6.1" font-weight="bold">presence 活动三源</text>
+    <text x="636" y="110" font-size="5.8">openclaw-interaction</text>
+    <text x="636" y="122" font-size="5.8">app-input / system-input</text>
+    <text x="636" y="134" font-size="5.7" fill="#566270">只有第一种说明「在用它」</text>
+
+    <text x="636" y="154" font-size="6.1" font-weight="bold">delta 是对账，不是状态</text>
+    <text x="636" y="166" font-size="5.8">reset 全量重建 · delta 带 base</text>
+    <text x="636" y="178" font-size="5.8">set 与 unset 必须显式分列</text>
+    <text x="636" y="190" font-size="5.8">order 单独给：顺序也是状态</text>
+    <text x="636" y="202" font-size="5.7" fill="#566270">版本不符就别应用，等下一个 reset</text>
+
+    <text x="636" y="222" font-size="6.1" font-weight="bold">归因三层，故意不合并</text>
+    <text x="636" y="234" font-size="5.8">creator 不可变（审批与责任落点）</text>
+    <text x="636" y="246" font-size="5.8">owner 可指派（谁推进）</text>
+    <text x="636" y="258" font-size="5.8">participants 追加（谁真发过话）</text>
+    <text x="636" y="270" font-size="5.7" fill="#566270">五类身份：profile / agent / remote /</text>
+    <text x="636" y="281" font-size="5.7" fill="#566270">observation / legacy，可混在同一列表</text>
+
+    <text x="636" y="301" font-size="6.1" font-weight="bold">两条预算别当人数上限</text>
+    <text x="636" y="313" font-size="5.8">内联 4 · 展开 32</text>
+    <text x="636" y="325" font-size="5.7" fill="#566270">只看到 4 个头像 ≠ 只能 4 人</text>
+    <text x="636" y="343" font-size="5.8">查看者键 ≤ 32 / 会话</text>
+
+    <text x="636" y="366" font-size="5.7" fill="#8A6D3B">location 只给 IP 粗定位，</text>
+    <text x="636" y="378" font-size="5.7" fill="#8A6D3B">明确 without GPS。</text>
+
+    <!-- band -->
+    <rect x="40" y="416" width="800" height="104" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="434" font-size="7.4" fill="#566270">④ 四条最容易读反的口径</text>
+
+    <rect x="54" y="444" width="188" height="56" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="63" y="460" font-size="5.9" font-weight="bold">共享 token 没有角色</text>
+    <text x="63" y="474" font-size="5.6">所有人落进同一个 owner profile，</text>
+    <text x="63" y="486" font-size="5.6">而 owner 不能被赋个人角色。</text>
+
+    <rect x="250" y="444" width="188" height="56" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="259" y="460" font-size="5.9" font-weight="bold">operator.read ≠ 会话读</text>
+    <text x="259" y="474" font-size="5.6">它是 Gateway 级：连渠道发送、</text>
+    <text x="259" y="486" font-size="5.6">node 控制、日志一起给了。</text>
+
+    <rect x="446" y="444" width="188" height="56" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="455" y="460" font-size="5.9" font-weight="bold">角色是上限，不是授予</text>
+    <text x="455" y="474" font-size="5.6">管理员角色 + 没有 identityScopes</text>
+    <text x="455" y="486" font-size="5.6">＝ 依然拿不到管理能力。</text>
+
+    <rect x="642" y="444" width="184" height="56" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="651" y="460" font-size="5.9" font-weight="bold">移出共享组撤不回已读</text>
+    <text x="651" y="474" font-size="5.6">只能拦住新的读取，</text>
+    <text x="651" y="486" font-size="5.6">读走的文本收不回来。</text>
+
+    <text x="54" y="512" font-size="5.7" fill="#8A6D3B">反过来也成立：角色配置得再严，也换不来对抗性隔离——互不信任的人只能各自一个 Gateway。</text>
+
+    <!-- footer -->
+    <text x="40" y="540" font-size="6.3" fill="#566270">读图纪律：① 权限是算出来的交集，不是某一处配置写出来的；任何一层写宽只改变「最多能到哪」，绕不过更窄的那层；</text>
+    <text x="40" y="552" font-size="6.3" fill="#566270">② 归因与授权是两条线：creator / owner / participants 记录谁碰过，scope 与角色决定谁能做什么，互相冒充就是越权；</text>
+    <text x="40" y="564" font-size="6.3" fill="#566270">③ 团队共用的前提是成员彼此信任，角色只是边界内的护栏，不是边界本身。</text>
+    <text x="40" y="586" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/config/zod-schema.gateway-roles.ts · src/gateway/operator-scopes.ts · src/gateway/openclaw-id/member-role-presets.ts · src/agents/{participation-ceiling,session-permission-mode}.ts ·</text>
+    <text x="40" y="598" font-size="5.9" fill="#566270">packages/gateway-protocol/src/{schema/presence-schemas,schema/session-participant,session-limits,presence-deltas}.ts · docs/start/multiplayer.md。</text>
+  </g>
+</svg>

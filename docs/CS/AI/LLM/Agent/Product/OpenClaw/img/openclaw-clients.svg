@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Clients：入口有很多个，执行器只有一个</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/cli/program 1,465 文件 · src/commands 1,634 · src/tui 190 · src/wizard 76 · 全部连 Gateway 18789。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="262" height="340" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 三个目录，三种角色</text>
+
+    <text x="54" y="94" font-size="6.2" font-family="Consolas, Menlo, monospace">src/cli/program/  1,465</text>
+    <text x="54" y="106" font-size="6">Commander 声明层：register.*.ts 里</text>
+    <text x="54" y="117" font-size="6">.command() / .option() / .action()</text>
+
+    <text x="54" y="133" font-size="6.2" font-family="Consolas, Menlo, monospace">src/commands/  1,634</text>
+    <text x="54" y="145" font-size="6">实现主体：纯函数 handler</text>
+    <text x="54" y="156" font-size="6">(opts, runtime, deps?)，不 self-register</text>
+
+    <text x="54" y="172" font-size="6.2" font-family="Consolas, Menlo, monospace">src/tui/ 190  ·  src/wizard/ 76</text>
+    <text x="54" y="184" font-size="6" fill="#566270">客户端与向导，各有专门一簇（见右）</text>
+
+    <line x1="54" y1="196" x2="288" y2="196" stroke="#c9c9c2" stroke-width="1" stroke-dasharray="5 4"/>
+
+    <text x="54" y="212" font-size="6.4" font-weight="bold">agent 命令：同一入口，两条执行形态</text>
+    <text x="54" y="228" font-size="6.2" font-weight="bold" fill="#2f5d8a">--local</text>
+    <text x="54" y="240" font-size="6">先 acquireEmbeddedAgentStateLock，</text>
+    <text x="54" y="251" font-size="6">Gateway 已持 state dir 则直接拒</text>
+    <text x="54" y="262" font-size="6">同进程跑完 agent + 一次性 OTel / audit</text>
+
+    <text x="54" y="280" font-size="6.2" font-weight="bold" fill="#2f5d8a">默认走 Gateway</text>
+    <text x="54" y="292" font-size="6">退避 1s → 2s → 5s → 10s → 15s 后 callGateway</text>
+    <text x="54" y="303" font-size="6">SIGINT / SIGTERM → chat.abort 中止已 accepted 的 run</text>
+    <text x="54" y="317" font-size="5.9" fill="#8A6D3B">transport loss 故意不自动重试：双执行风险 &gt; 重试收益</text>
+    <text x="54" y="333" font-size="5.9" fill="#566270">--message-file ≤ 4 MiB，按 fd 读、symlink 链安全</text>
+    <text x="54" y="348" font-size="5.9" fill="#566270">--message 与 --message-file 互斥，空文件直接报错</text>
+    <text x="54" y="368" font-size="5.9" fill="#566270">src/commands/models 同时是 claws / doctor 的校验库：</text>
+    <text x="54" y="381" font-size="5.9" fill="#566270">known｜unknown-model｜uncatalogued-provider｜unknown-provider</text>
+
+    <!-- cluster 2 -->
+    <rect x="314" y="60" width="330" height="340" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="328" y="78" font-size="7.4" fill="#566270">② 两条进入路径，落到同一个 handler</text>
+
+    <rect x="330" y="88" width="298" height="94" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="330" y="88" width="4" height="94" rx="2" fill="#A8C8E8"/>
+    <text x="340" y="104" font-size="6.2" font-weight="bold">Path A · routed 快车道（热路径）</text>
+    <text x="340" y="118" font-size="6" font-family="Consolas, Menlo, monospace">findRoutedCommand(argv)</text>
+    <text x="340" y="131" font-size="6">遍历 cliCommandCatalog，取 entry 的 route id</text>
+    <text x="340" y="145" font-size="6" font-family="Consolas, Menlo, monospace">routedCommandDefinitions[id]</text>
+    <text x="340" y="159" font-size="6">把 argv 直接交给定义 → 跳过 Commander 解析</text>
+    <text x="340" y="173" font-size="5.9" fill="#566270">只为省掉启动开销，不改变命令语义</text>
+
+
+    <rect x="330" y="196" width="298" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="340" y="212" font-size="6.2" font-weight="bold">Path B · Commander</text>
+    <text x="340" y="226" font-size="6">program/*.ts 声明 .command() / .option() / .action()</text>
+    <text x="340" y="240" font-size="6">action 里再 lazy-import 同一个 handler</text>
+
+    <line x1="479" y1="252" x2="479" y2="266" stroke="#1e1e1e" stroke-width="1.2"/>
+    <path d="M479 270 l-3.4 -6 h6.8 z" fill="#1e1e1e"/>
+
+    <rect x="330" y="272" width="298" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+    <rect x="330" y="272" width="4" height="52" rx="2" fill="#A8D5BA"/>
+    <text x="342" y="288" font-size="6.2" font-weight="bold">src/commands/* handler（唯一实现）</text>
+    <text x="342" y="302" font-size="6">lazy-import 同一份 · createLazyRuntimeModule 保启动时间</text>
+    <text x="342" y="315" font-size="5.9" fill="#8A6D3B">routed ≠ 独立实现：只是预先解析 argv 的快车道</text>
+
+    <text x="328" y="342" font-size="6">两路径共存的分工：交互敲命令要快（A），脚本与 --help、</text>
+    <text x="328" y="355" font-size="6">参数解析要走完整 Commander（B）；实现只有一份，所以</text>
+    <text x="328" y="368" font-size="6">改命令不需要改两处，也不会出现「CLI 行为与脚本不一致」。</text>
+    <text x="328" y="386" font-size="5.9" fill="#566270">凡是 registerXxxCommand 之类的写法，在这个版本里都不存在。</text>
+
+    <!-- cluster 3 -->
+    <rect x="656" y="60" width="184" height="340" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="668" y="78" font-size="7.4" fill="#566270">③ TUI 与向导</text>
+
+    <rect x="668" y="88" width="160" height="126" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="678" y="104" font-size="6.2" font-weight="bold">TUI：手写组件式</text>
+    <text x="678" y="117" font-size="5.9">框架 pi-tui 1.4.0，非 Ink/React</text>
+    <text x="678" y="130" font-size="5.9">ChatLog / tool-execution /</text>
+    <text x="678" y="142" font-size="5.9">filterable-select-list / osc8 超链接</text>
+    <text x="678" y="158" font-size="6.2" font-weight="bold">TuiBackend 三实现</text>
+    <text x="678" y="171" font-size="5.9">injected：测试与 system-agent</text>
+    <text x="678" y="184" font-size="5.9">Embedded：local，先抢 state lock</text>
+    <text x="678" y="197" font-size="5.9">GatewayChatClient：WS + 设备身份</text>
+    <text x="678" y="209" font-size="5.8" fill="#566270">与原生 app 共用 chat.send 广播面</text>
+
+    <rect x="668" y="224" width="160" height="164" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="668" y="224" width="4" height="164" rx="2" fill="#F0B58B"/>
+    <text x="678" y="240" font-size="6.2" font-weight="bold">向导：一份实现两个调用者</text>
+    <text x="678" y="253" font-size="5.9">CLI onboard / setup --wizard</text>
+    <text x="678" y="266" font-size="5.9">Gateway 的 wizard server method</text>
+    <text x="678" y="279" font-size="5.8" fill="#566270">（Control UI 和远端 UI 走的就是它）</text>
+    <text x="678" y="295" font-size="5.9">@clack/prompts 1.9.0</text>
+    <text x="678" y="308" font-size="5.9">WizardPrompter 六操作：select /</text>
+    <text x="678" y="320" font-size="5.9">multiselect / text / confirm / note / outro</text>
+    <text x="678" y="333" font-size="5.9">敏感输入 masked，secret 不进 scrollback</text>
+    <text x="678" y="349" font-size="5.8" fill="#8A6D3B">插件 consent 唯一 UI 契约：默认 false，</text>
+    <text x="678" y="361" font-size="5.8" fill="#8A6D3B">拒绝即 prompter.cancel 结束 setup</text>
+    <text x="678" y="377" font-size="5.8" fill="#566270">所以不会出现终端/Web 两套向导漂移</text>
+
+    <!-- band -->
+    <rect x="40" y="416" width="800" height="128" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="434" font-size="7.4" fill="#566270">④ 入口矩阵：五条入口，各自怎么连到 18789</text>
+
+    <rect x="54" y="444" width="144" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="62" y="460" font-size="6.1" font-weight="bold">原生 app（Swift）</text>
+    <text x="62" y="473" font-size="5.7">GatewayChannelActor；local /</text>
+    <text x="62" y="485" font-size="5.7">ssh tunnel / Tailscale 发现</text>
+
+    <rect x="208" y="444" width="144" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="216" y="460" font-size="6.1" font-weight="bold">Control UI</text>
+    <text x="216" y="473" font-size="5.7">同端口挂载；活状态走同端口</text>
+    <text x="216" y="485" font-size="5.7">WS RPC，不走 HTTP 轮询</text>
+
+    <rect x="362" y="444" width="144" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="370" y="460" font-size="6.1" font-weight="bold">OpenAI 兼容 API</text>
+    <text x="370" y="473" font-size="5.7">/v1/chat/completions 等；</text>
+    <text x="370" y="485" font-size="5.7">默认关闭，SSE 推增量</text>
+
+    <rect x="516" y="444" width="144" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="524" y="460" font-size="6.1" font-weight="bold">CLI / TUI</text>
+    <text x="524" y="473" font-size="5.7">两条命令路径；--local 与</text>
+    <text x="524" y="485" font-size="5.7">--url/--token 互斥</text>
+
+    <rect x="670" y="444" width="144" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="678" y="460" font-size="6.1" font-weight="bold">watchOS / MCP</text>
+    <text x="678" y="473" font-size="5.7">有界 HTTPS 轮询（不能通用</text>
+    <text x="678" y="485" font-size="5.7">WS）；MCP loopback 独立 listener</text>
+
+    <text x="54" y="522" font-size="6.2" fill="#8A6D3B">统一原则：入口只负责「怎么进来」。OpenAI 兼容 API 与 WS chat 路、进程内 run 共用同一执行器，不是另立 executor。</text>
+    <text x="54" y="537" font-size="5.9" fill="#566270">这也是为什么「开一个兼容 API 端口」不会带来第二套权限模型、第二套会话库、第二套审计管道。</text>
+
+    <text x="40" y="570" font-size="6.9" fill="#8A6D3B">读图纪律：① 命令层看目录分工（声明 / 实现 / 客户端），别指望在 commands 里找 register；② 两条路径都 lazy-import 同一份 handler，routed 只是快车道；③ 向导与 TUI 都不是「另一个客户端」的复制品，它们各自被多个调用者共享。</text>
+    <text x="40" y="592" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/cli/program · src/commands/{agent-via-gateway,agent-message-input,models} · src/tui · src/wizard/plugin-capability-consent.ts · src/interactive · apps/</text>
+  </g>
+</svg>

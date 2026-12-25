@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492" viewBox="0 0 960 492" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2317" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2331" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="492" fill="#FCFBF6"/>
+  <rect width="960" height="492" fill="url(#grid)"/>
+
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="19" fill="#22303C" font-weight="700">容器四层心智模型：边界 → 镜像 → 运行时 → 编排</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">每一层只回答一个问题；左边是右边的前提，排障时从右往左逐层回退</text>
+
+  <!-- ① 内核边界 -->
+  <rect x="36" y="96" width="210" height="252" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="96" width="186" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="126" font-size="15" fill="#22303C" font-weight="700">① 内核边界</text>
+  <text x="50" y="146" font-size="10.5" fill="#6C7A88">看得见什么、能用多少？</text>
+  <line x1="50" y1="156" x2="232" y2="156" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="50" y="178" font-size="11" fill="#33414F">• Namespace：PID / Net / Mount</text>
+  <text x="60" y="197" font-size="11" fill="#33414F">IPC / UTS / User 六类视图</text>
+  <text x="50" y="216" font-size="11" fill="#33414F">• Cgroup v2：cpu.max、memory.max</text>
+  <text x="50" y="235" font-size="11" fill="#33414F">• capabilities / seccomp / LSM</text>
+  <text x="60" y="254" font-size="11" fill="#33414F">再收紧特权面</text>
+  <text x="50" y="286" font-size="11" fill="#33414F">容器 = 进程 + 边界</text>
+  <text x="60" y="305" font-size="11" fill="#33414F">内核里没有“容器”对象</text>
+  <text x="50" y="334" font-size="10.5" fill="#8A6A4F">归属：Core Mechanism 一节</text>
+
+  <path d="M250 222 L260 222" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <!-- ② 文件系统与镜像 -->
+  <rect x="264" y="96" width="210" height="252" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="276" y="96" width="186" height="4" rx="2" fill="#C08A2E"/>
+  <text x="278" y="126" font-size="15" fill="#22303C" font-weight="700">② 文件系统与镜像</text>
+  <text x="278" y="146" font-size="10.5" fill="#6C7A88">rootfs 从哪来、层怎么复用？</text>
+  <line x1="278" y1="156" x2="460" y2="156" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="278" y="178" font-size="11" fill="#33414F">• Mount Namespace 决定</text>
+  <text x="288" y="197" font-size="11" fill="#33414F">看得见哪些挂载点</text>
+  <text x="278" y="216" font-size="11" fill="#33414F">• overlayfs：多只读层 + 一层可写</text>
+  <text x="278" y="235" font-size="11" fill="#33414F">• 镜像 = manifest + config + layer</text>
+  <text x="278" y="254" font-size="11" fill="#33414F">• 按 digest 寻址，registry 分发</text>
+  <text x="278" y="286" font-size="11" fill="#33414F">改一行只重传一层</text>
+  <text x="288" y="305" font-size="11" fill="#33414F">tag 可改，digest 不可改</text>
+  <text x="278" y="334" font-size="10.5" fill="#8A6A4F">归属：Filesystem、Image 两节</text>
+
+  <path d="M478 222 L488 222" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <!-- ③ 运行时 -->
+  <rect x="492" y="96" width="210" height="252" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="504" y="96" width="186" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="506" y="126" font-size="15" fill="#22303C" font-weight="700">③ 运行时</text>
+  <text x="506" y="146" font-size="10.5" fill="#6C7A88">谁把 rootfs 起成进程？</text>
+  <line x1="506" y1="156" x2="688" y2="156" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="506" y="178" font-size="11" fill="#33414F">• OCI runtime-spec 定契约：</text>
+  <text x="516" y="197" font-size="11" fill="#33414F">runc ↔ runsc ↔ Kata / Firecracker</text>
+  <text x="506" y="216" font-size="11" fill="#33414F">• daemon 链：containerd → shim</text>
+  <text x="516" y="235" font-size="11" fill="#33414F">→ runc</text>
+  <text x="506" y="254" font-size="11" fill="#33414F">• 集群里由 CRI 委托，kubelet</text>
+  <text x="516" y="273" font-size="11" fill="#33414F">不直接调用 CNI</text>
+  <text x="506" y="334" font-size="10.5" fill="#8A6A4F">归属：Runtime Landscape 一节</text>
+
+  <path d="M706 222 L716 222" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+
+  <!-- ④ 编排 -->
+  <rect x="720" y="96" width="210" height="252" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="732" y="96" width="186" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="734" y="126" font-size="15" fill="#22303C" font-weight="700">④ 编排</text>
+  <text x="734" y="146" font-size="10.5" fill="#6C7A88">跑哪台、跑几个、坏了谁补？</text>
+  <line x1="734" y1="156" x2="916" y2="156" stroke="#E4DCCB" stroke-width="1"/>
+  <text x="734" y="178" font-size="11" fill="#33414F">• Compose 单机 / Swarm 多机</text>
+  <text x="744" y="197" font-size="11" fill="#33414F">K8s：对象模型 + 控制器集群</text>
+  <text x="734" y="216" font-size="11" fill="#33414F">• 所有组件只对 apiserver 读写</text>
+  <text x="734" y="235" font-size="11" fill="#33414F">• 声明期望 → 控制器收敛</text>
+  <text x="744" y="254" font-size="11" fill="#33414F">（Reconcile，水平触发）</text>
+  <text x="734" y="286" font-size="11" fill="#33414F">容器本身没有价值，</text>
+  <text x="744" y="305" font-size="11" fill="#33414F">有价值的是编排</text>
+  <text x="734" y="334" font-size="10.5" fill="#8A6A4F">归属：K8s 枢纽页 + 源码分册</text>
+
+  <!-- 底部主线与排障 -->
+  <rect x="36" y="372" width="894" height="96" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="396" font-size="12.5" fill="#22303C" font-weight="700">一条主线与排障回退</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">主线：建立内核边界 → 把 rootfs 打成镜像 → 运行时把镜像起成进程 → 编排决定它落在哪台机器、副本几个</text>
+  <text x="54" y="438" font-size="11" fill="#4B5B6B">排障：先看编排层的对象与 Events → 再看运行时层的容器日志 → 核对镜像层的 digest → 最后落回内核层的 cgroup / namespace</text>
+  <text x="54" y="458" font-size="11" fill="#8A6A4F">范围：本页只讲 Linux 容器；Windows 容器与 Docker Desktop / WSL2 走的是 VM 边界，不共享宿主内核</text>
+</svg>

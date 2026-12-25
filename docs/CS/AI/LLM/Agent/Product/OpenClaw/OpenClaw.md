@@ -1,4 +1,4 @@
-> 版本基线：v2026.12.20（commit `23b5b23`，2026-12-24 发布；`package.json` 的 `version` 为 `2026.12.20`）。事实以 GitHub `openclaw/openclaw` 该 tag 与本地 `E:/Projects/openclaw-2026.12.20` 源码为准（`--depth 1 --filter=blob:none --sparse`，展开 `src` / `packages` / `apps` / `crates` / `ui`）。**旧版沿革（仅留档，不再作为基线）**：本页此前没有版本行，正文口径散落在 v2026.3.22–v2026.9.x 之间——`crates/` 只写两件、`packages/` 按六件举例、存储只有 SQLite。v2026.12.20 的结构差异集中在「一个契约两个引擎」「Rust 多了 iroh 通道」「扩展从几十个到 190 个」三处，完整清单见文末「相对旧基线的七处迁移」。十五个专题页写于 2026 年中，正文断言需按本基线逐页复核；本页只保证**结构、入口与分工**的准确性。
+> 版本基线：v2026.12.20（commit `23b5b23`，2026-12-24 发布；`package.json` 的 `version` 为 `2026.12.20`）。事实以 GitHub `openclaw/openclaw` 该 tag 与本地 `E:/Projects/openclaw-2026.12.20` 源码为准（`--depth 1 --filter=blob:none --sparse`，展开 `src` / `packages` / `apps` / `crates` / `ui`）。**旧版沿革（仅留档，不再作为基线）**：本页此前没有版本行，正文口径散落在 v2026.3.22–v2026.9.x 之间——`crates/` 只写两件、`packages/` 按六件举例、存储只有 SQLite。v2026.12.20 的结构差异集中在「一个契约两个引擎」「Rust 多了 iroh 通道」「扩展从几十个到 190 个」三处，完整清单见文末「相对旧基线的七处迁移」。二十八个专题页现已按本基线逐页重写并各配手绘图，正文断言以各页标注的源码证据为准；本页只保证**结构、入口与分工**的准确性。
 
 ## Introduction
 
@@ -34,7 +34,7 @@
 | `ui/` | 8,468 个文件 | `ui/` |
 | 数据库 schema 版本 | state 42、agent 48 | `package.json` 的 `openclaw.schemaVersions` |
 
-结论很直接：**十五个专题页不是「全部」，而是 78 个目录里的十五个切面**。枢纽页的职责不是把它们拼成全景，而是说清哪些是主干、哪些是分支、哪些还没人写。
+结论很直接：**二十八个专题页不是「全部」，而是 78 个目录里的二十八个切面**。枢纽页的职责不是把它们拼成全景，而是说清哪些是主干、哪些是分支、哪些还没人写。
 
 ## Architecture Map
 
@@ -125,15 +125,15 @@ binding.peer → binding.peer.parent → binding.peer.wildcard → binding.guild
 
 ## How to Read the Subsystem Notes
 
-这一组笔记按「控制面 → 执行内核 → 消息与存储 → 扩展与边界」四层展开，另有安全与观测两页横切，共十五册。**读之前先记住口径**：这十五页写于 2026 年中（v2026.6–v2026.9 的混合口径），结论在机制层面大多仍成立，但凡涉及**目录清单、扩展数量、存储引擎、Rust 组件**的具体断言，一律以本页与后续按 v2026.12.20 重写的页面为准。
+这一组笔记按「控制面 → 执行内核 → 消息与存储 → 扩展与边界」四层展开，另有安全与观测两页横切，共二十八册。**读之前先记住口径**：二十册全部已按 v2026.12.20 源码重写，每册标注自己的证据来源（文件、常量、目录规模）；凡与本页冲突处，以子册为准，因为子册才是逐文件核对过的那一层。
 
-**控制面**从 [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) 入手：单端口同时承载 HTTP、WS RPC 与 Control UI，两阶段启动（control-plane 预载、runtime-plane 挂载）是后面所有子系统的挂载时钟。Gateway 活着时怎么变——配置热重载、node registry、session sharing、compaction checkpoint、`chat.abort`——在 [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)。用户从哪进来在 [Clients](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Clients.md)；Gateway 被谁托管在 [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)（daemon 的事务性 launchd、自适应堆、fleet 单写锁端口分配）。
+**控制面**从 [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) 入手：单端口同时承载 HTTP、WS RPC 与 Control UI，两阶段启动（control-plane 预载、runtime-plane 挂载）是后面所有子系统的挂载时钟。Gateway 活着时怎么变——配置热重载、node registry、session sharing、compaction checkpoint、`chat.abort`——在 [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)。用户从哪进来在 [Clients](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Clients.md)（命令层三个目录三种角色、TUI 的三实现后端、一份向导两个调用者）；Gateway 被谁托管在 [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)（三套平台守护、事务性安装、自适应堆 2048–8192 MiB、hosted-stop；**Fleet 在 v2026.12.20 已移除**）；远程节点怎么挂上来在 [NodeHost](/docs/CS/AI/LLM/Agent/Product/OpenClaw/NodeHost.md)（`node-host` 238 文件、byte-pipe-v1、四道输出预算）。
 
 **执行内核**五页。核心是 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)：所谓 provider 的 tool-call 循环其实不在 provider 里，真正的循环在 `packages/agent-core`（`agent-loop.ts`、`agent-loop-tool-execution.ts`、`agent-loop-steering.ts`）。长在内核之上的四块各自成页：记忆在 [Memory](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Memory.md)、子代理在 [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md)、**这一轮到底给模型看什么**在 [ContextEngine](/docs/CS/AI/LLM/Agent/Product/OpenClaw/ContextEngine.md)（三操作 × 七宿主能力、字节级兜底与压缩委派）、后台工作在 [Process](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Process.md)。
 
-**消息与存储**两页。[Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md) 讲核心机制层（`src/channels/` 只有 538 个文件，具体渠道全在 `extensions/`）；[Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 讲落盘，但它的「全 SQLite」前提需按上文「两个引擎」一节修正后阅读。落在两者之间的是 [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)：key 的三段语法、storeKey 与 requestKey 的区别、三道读窗口（1000 条 / 400 条 / 字节闸）、维护与淘汰（pin 硬豁免）、投递代际栅栏。
+**消息与存储**三页。[Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md) 讲核心机制层（`src/channels/` 只有 538 个文件，具体渠道全在 `extensions/`）；[Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 讲落盘，但它的「全 SQLite」前提需按上文「两个引擎」一节修正后阅读。落在两者之间的是 [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)：key 的三段语法、storeKey 与 requestKey 的区别、三道读窗口（1000 条 / 400 条 / 字节闸）、维护与淘汰（pin 硬豁免）、投递代际栅栏。
 
-**扩展与边界**三页。[Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)（control-plane / runtime-plane、两个激活 planner、Claw 包的 plan → consent → apply）、[Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)（ACP 与 MCP 的层级互补）、[Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)（生成走 capability-provider 契约，不走 streamText）。
+**扩展与边界**四页，另有调度一页。[Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)（control-plane / runtime-plane、两个激活 planner、Claw 包的 plan → consent → apply）、[Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)（ACP 与 MCP 的层级互补）、[Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)（生成走 capability-provider 契约，不走 streamText）。调度与自动化在 [Cron](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Cron.md)：六种 schedule kind、四类 payload、三个槽位 + 三个重启时间戳、默认 8 / 上限 16 的并发额度；同一个 cron 配置块里**时间表之外的侧翼**在 [Automation](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Automation.md)：四条进路与两级闸、五级整体替换的投递链、出站 SSRF 闸门（缺省即拦内网）、三条保留期。另一个 I/O 模态在 [Voice](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Voice.md)：听（原生识别 / 转写 WS）、想（会话所有权）、说（TTS 三条正交轴）是三条独立链路。能力供给的两侧是 [Skills](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Skills.md)（上下文注入，六类来源）与 [Tools](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Tools.md)（八步 allowlist 只做交集、结果 30% 上限）。设备那一端在 [NativeApps](/docs/CS/AI/LLM/Agent/Product/OpenClaw/NativeApps.md)：同一个 App 既是 UI 客户端又是 `role: node`，配对三径与权限五态都在那里。多人共用一个 Gateway 时的那套收窄规则在 [Multiplayer](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Multiplayer.md)：角色只设上限、权限靠交集、归因与授权分两条线。会话里的可视化面板在 [Boards](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Boards.md)：布局只存位置、能力可用性永远是「声明 ∧ 授权」。
 
 **横切**两页。[Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) 是 run/live authority 那条线的家；[Observability](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Observability.md) 收日志诊断、LLM 流量旁路（抓的是 pre-TLS 明文，不是 MITM）、轨迹导出与数据库快照。
 
@@ -155,11 +155,11 @@ binding.peer → binding.peer.parent → binding.peer.wildcard → binding.guild
 
 ## Coverage Boundary
 
-**本页负责**：版本基线、定位与设计哲学、规模账本、总架构图、单仓分层、启动链、存储契约、路由九档、十五册导读、七处迁移。
+**本页负责**：版本基线、定位与设计哲学、规模账本、总架构图、单仓分层、启动链、存储契约、路由九档、二十八册导读、七处迁移。
 
-**本页不负责**（也还没人写）：`src/` 里以下目录尚无专页，部分内容散落在 Media / Process / Observability 三页中——`boards`、`canvas`、`cron`（720 个文件，只在 Lifecycle 里提过）、`decisions`、`flows`、`hooks`、`link-understanding`、`meeting-bot`、`model-catalog` / `model-picker`、`music-generation` / `video-generation`、`projects`、`proxy-capture`、`realtime-transcription`、`secrets`、`session-cards`、`snapshot`、`system-agent`、`talk`、`trajectory`、`transcripts`、`tts`、`web-fetch` / `web-search`、`worker`。
+**本页不负责**（也还没人写）：`src/` 里以下目录尚无专页——`boards`、`canvas`、`decisions`、`flows`、`hooks`、`model-catalog` / `model-picker`、`projects`、`proxy-capture`、`secrets`、`session-cards`、`snapshot`、`system-agent`、`transcripts`、`worker`。另外几块已有专页覆盖但**没有独立成册**：`link-understanding` / `web-fetch` / `web-search`、`meeting-bot`、`realtime-transcription` / `talk` / `tts`、`music-generation` / `video-generation`——它们都在 Media、Process、Clients 三页的对照表里出现，需要深挖时再单独开册。
 
-后续重写顺序按「主干优先」排：先 Gateway、Storage、Runtime、Security、Channels 五页对齐 v2026.12.20；再补三类新册（双引擎存储、iroh 远端通道、会议与实时语音）；最后处理横切的 `secrets` 与 `trajectory`。
+已完成的重写顺序按「主干优先」：P0 九册（Gateway / Storage / Routing / Models / Channels / Runtime / Plugins / Lifecycle / Security），P1 十册（Memory / SubAgent / ContextEngine / Sessions / Media / Integrations / Observability / Clients / Deployment / NodeHost），P2 已完成 Cron、Voice、Skills、Tools、NativeApps、Multiplayer、Boards、Automation 八册。仍未成册的只剩「Process 之外的剩余项」这一类零散目录。
 
 ## Links
 

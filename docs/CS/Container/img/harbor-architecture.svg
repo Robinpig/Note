@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2405" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2419" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+  </defs>
+  <rect width="980" height="470" fill="#FCFBF6"/>
+  <rect width="980" height="470" fill="url(#grid)"/>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Harbor：在 Distribution 之外加了一层控制面</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">Registry 只认 blob 与 manifest；项目、RBAC、复制、扫描、GC、审计都长在 harbor-core 与 jobservice 上</text>
+  <rect x="36" y="92" width="210" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="186" height="4" rx="2" fill="#C8553D"/>
+  <text x="50" y="120" font-size="14" fill="#22303C" font-weight="700">客户端</text>
+  <text x="50" y="142" font-size="11" fill="#33414F">docker login / pull / push</text>
+  <text x="50" y="160" font-size="11" fill="#33414F">cosign / notation 签名</text>
+  <text x="50" y="178" font-size="11" fill="#33414F">CI：buildx --push</text>
+  <text x="50" y="230" font-size="10.5" fill="#8A6A4F">先拿 token 再打 registry</text>
+  <path d="M248 160 L266 160" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="272" y="92" width="210" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="284" y="92" width="186" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="286" y="120" font-size="14" fill="#22303C" font-weight="700">入口：nginx / core</text>
+  <text x="286" y="142" font-size="11" fill="#33414F">POST /service/token</text>
+  <text x="286" y="160" font-size="11" fill="#33414F">认证：DB / LDAP / OIDC</text>
+  <text x="286" y="178" font-size="11" fill="#33414F">签发 registry 用 token</text>
+  <text x="286" y="196" font-size="11" fill="#33414F">RBAC 与项目配额判定</text>
+  <text x="286" y="230" font-size="10.5" fill="#8A6A4F">2.16：自定义项目角色</text>
+  <path d="M484 160 L502 160" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="508" y="92" width="210" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="520" y="92" width="186" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="522" y="120" font-size="14" fill="#22303C" font-weight="700">registry（Distribution）</text>
+  <text x="522" y="142" font-size="11" fill="#33414F">只校验 token 与路径</text>
+  <text x="522" y="160" font-size="11" fill="#33414F">blob / manifest 读写</text>
+  <text x="522" y="178" font-size="11" fill="#33414F">存储桶：本地 / S3 / OSS</text>
+  <text x="522" y="196" font-size="11" fill="#33414F">2.16：多架构镜像</text>
+  <text x="522" y="230" font-size="10.5" fill="#8A6A4F">OCI 1.1 referrers</text>
+  <path d="M720 160 L738 160" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="744" y="92" width="200" height="150" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="756" y="92" width="176" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="758" y="120" font-size="14" fill="#22303C" font-weight="700">portal / 审计</text>
+  <text x="758" y="142" font-size="11" fill="#33414F">Web UI 与项目管理</text>
+  <text x="758" y="160" font-size="11" fill="#33414F">操作审计日志</text>
+  <text x="758" y="178" font-size="11" fill="#33414F">Webhook 出站</text>
+  <text x="758" y="196" font-size="11" fill="#33414F">2.16：egress 策略</text>
+  <text x="758" y="230" font-size="10.5" fill="#8A6A4F">事件推给外部系统</text>
+  <rect x="272" y="258" width="300" height="110" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="284" y="258" width="276" height="4" rx="2" fill="#C08A2E"/>
+  <text x="286" y="286" font-size="14" fill="#22303C" font-weight="700">harbor-core 之后：数据库与缓存</text>
+  <text x="286" y="308" font-size="11" fill="#33414F">PostgreSQL（2.16 起随包 PG 18）</text>
+  <text x="286" y="326" font-size="11" fill="#33414F">Valkey（2.16 起替代 Redis）</text>
+  <text x="286" y="356" font-size="10.5" fill="#8A6A4F">元数据与缓存</text>
+  <rect x="590" y="258" width="354" height="110" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="602" y="258" width="330" height="4" rx="2" fill="#C8553D"/>
+  <text x="604" y="286" font-size="14" fill="#22303C" font-weight="700">异步：jobservice</text>
+  <text x="604" y="308" font-size="11" fill="#33414F">复制（push / pull，按仓库与 tag 过滤）</text>
+  <text x="604" y="326" font-size="11" fill="#33414F">垃圾回收（删未引用 blob）· 保留策略 · 漏洞扫描</text>
+  <text x="604" y="356" font-size="10.5" fill="#8A6A4F">Trivy adapter 在 jobservice 里跑</text>
+  <rect x="36" y="384" width="908" height="72" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="408" font-size="12.5" fill="#22303C" font-weight="700">上手时最该先弄清的</text>
+  <text x="54" y="430" font-size="11" fill="#4B5B6B">一、token 流程：docker login 先到 core 换 JWT，registry 只认这个 token；401/403 先分清是哪一段拒绝。二、GC 是标记-清除：先删 artifact 再跑 GC，否则 blob 一直占配额</text>
+  <text x="54" y="450" font-size="11" fill="#4B5B6B">三、2.16 的内存底座换成 Valkey、随包数据库升到 PG 18；proxy cache 可配置，仓库过滤与 referrers 相关能力也在这一版补齐</text>
+</svg>

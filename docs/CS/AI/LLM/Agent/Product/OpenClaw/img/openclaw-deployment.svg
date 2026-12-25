@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="580" viewBox="0 0 880 580">
+  <rect width="880" height="580" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Deployment：一个进程，三套守护，四件事</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/daemon 326 文件（systemd scope 47 KB / launchd files 41 KB / schtasks 27 KB×3）· src/fleet 已不存在。</text>
+
+    <!-- left: forms -->
+    <rect x="40" y="60" width="252" height="268" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 三种托管形态</text>
+
+    <rect x="54" y="88" width="224" height="44" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="104" font-size="6.2" font-weight="bold">本地原生</text>
+    <text x="64" y="118" font-size="6">apps/（Swift）连本机 Gateway，独占一台设备</text>
+
+    <rect x="54" y="140" width="224" height="70" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="156" font-size="6.2" font-weight="bold">容器 / 平台</text>
+    <text x="64" y="170" font-size="6">compose：gateway(18789+18790) + cli 共享网络命名空间</text>
+    <text x="64" y="184" font-size="6">cap_drop NET_RAW/NET_ADMIN · no-new-privileges</text>
+    <text x="64" y="198" font-size="5.9" fill="#566270">另有 fly.toml / render.yaml</text>
+
+    <rect x="54" y="218" width="224" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="218" width="4" height="52" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="234" font-size="6.2" font-weight="bold">守护进程（daemon 326）</text>
+    <text x="64" y="248" font-size="6">同一套机制装两种服务：gateway 与 node</text>
+    <text x="64" y="262" font-size="5.9" fill="#566270">NODE_SERVICE_KIND="node" 也能被它托管</text>
+
+    <text x="54" y="292" font-size="5.9" fill="#566270">共享 vs 个人：同一 session 能否承载多个人类</text>
+    <text x="54" y="305" font-size="5.9" fill="#566270">是这两种形态真正的分界，不是端口或机器数。</text>
+
+    <!-- middle: daemon four -->
+    <rect x="308" y="60" width="316" height="268" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="322" y="78" font-size="7.4" fill="#566270">② daemon 四件事，三套平台各写一遍</text>
+
+    <rect x="322" y="88" width="288" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="332" y="104" font-size="6.2" font-weight="bold">① 事务性安装</text>
+    <text x="332" y="118" font-size="6">bootout → 旧文件移入 .Trash → 装新的，失败可 rollback</text>
+    <text x="332" y="132" font-size="5.9" fill="#8A6D3B">覆盖式写 plist 的代价：新配置起不来时无物可还原</text>
+    <text x="332" y="143" font-size="5.9" fill="#566270">Windows 无 bootout 语义，只能靠 XML 布局比对「装过没」</text>
+
+    <rect x="322" y="154" width="288" height="60" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="322" y="154" width="4" height="60" rx="2" fill="#F0B58B"/>
+    <text x="332" y="170" font-size="6.2" font-weight="bold">② 自适应堆（gateway-heap）</text>
+    <text x="332" y="184" font-size="6">FLOOR 2,048 MiB ←→ CAP 8,192 MiB</text>
+    <text x="332" y="198" font-size="6">容量来源优先级：constrained → physical → unknown</text>
+    <text x="332" y="211" font-size="5.9" fill="#8A6D3B">floor 防小内存机起不来，cap 防大内存机吃太多——两个反向事故</text>
+
+    <rect x="322" y="222" width="288" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="332" y="238" font-size="6.2" font-weight="bold">③ 托管停机（hosted-stop）</text>
+    <text x="332" y="252" font-size="6">先读 /proc/&lt;pid&gt;/cgroup 校身份与归属</text>
+    <text x="332" y="264" font-size="5.9" fill="#8A6D3B">外部 supervisor 托管时拒绝自停——停机权归 supervisor</text>
+
+    <rect x="322" y="274" width="288" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="332" y="290" font-size="6.2" font-weight="bold">④ 身份标记：ai.openclaw.gateway · openclaw · clawdbot</text>
+    <text x="332" y="304" font-size="5.9" fill="#566270">clawdbot 是改名遗留，不认它就会出现两个 Gateway 抢端口</text>
+
+    <!-- right: fleet -->
+    <rect x="636" y="60" width="204" height="268" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="650" y="78" font-size="7.4" fill="#566270">③ Fleet 已退场</text>
+
+    <rect x="650" y="88" width="176" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="650" y="88" width="4" height="66" rx="2" fill="#A8D5BA"/>
+    <text x="660" y="104" font-size="6.2" font-weight="bold">目录不存在</text>
+    <text x="660" y="118" font-size="6">src/fleet 在 v2026.12.20 已移除</text>
+    <text x="660" y="132" font-size="6">FleetCellRecord / reserveFleetCell 均无</text>
+    <text x="660" y="146" font-size="5.9" fill="#8A6D3B">按旧页找代码会全落空</text>
+
+    <rect x="650" y="162" width="176" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="660" y="178" font-size="6.2" font-weight="bold">只剩一张保留表</text>
+    <text x="660" y="192" font-size="6" font-family="Consolas, Menlo, monospace">RETAINED_STATE_TABLES</text>
+    <text x="660" y="206" font-size="6" font-family="Consolas, Menlo, monospace">= ["fleet_cells"]</text>
+    <text x="660" y="220" font-size="5.9" fill="#566270">老库升级不能炸，但没有代码再往里写</text>
+
+    <text x="650" y="248" font-size="5.9" fill="#566270">多机现在靠「容器 + 各自独立 Gateway」，</text>
+    <text x="650" y="261" font-size="5.9" fill="#566270">不再有一个 fleet 控制器统一编排。</text>
+    <text x="650" y="282" font-size="5.9" fill="#8A6D3B">服务进程还带 OPENCLAW_GATEWAY_SERVICE_PID</text>
+    <text x="650" y="295" font-size="5.9" fill="#8A6D3B">与三个 node 版本错误码做自证。</text>
+
+    <!-- band -->
+    <rect x="40" y="344" width="800" height="120" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="362" font-size="7.4" fill="#566270">「探测不等于生效」在这里出现三次</text>
+
+    <rect x="54" y="372" width="248" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="388" font-size="6.2" font-weight="bold">端口</text>
+    <text x="64" y="402" font-size="6">创建时探测被标注 TOCTOU 间隙，runtime bind 才是权威</text>
+    <text x="64" y="414" font-size="5.9" fill="#566270">所以探测通过也不能当作必胜</text>
+
+    <rect x="314" y="372" width="248" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="388" font-size="6.2" font-weight="bold">身份</text>
+    <text x="324" y="402" font-size="6">assertDatabasePathIdentity 在读到时比对路径身份</text>
+    <text x="324" y="414" font-size="5.9" fill="#566270">不信任路径字符串</text>
+
+    <rect x="574" y="372" width="252" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="584" y="388" font-size="6.2" font-weight="bold">服务</text>
+    <text x="584" y="402" font-size="6">marker 扫出来还要过 cgroup / pid 校验才算数</text>
+    <text x="584" y="414" font-size="5.9" fill="#566270">名字像 ≠ 是我们的</text>
+
+    <text x="54" y="440" font-size="6.2" fill="#8A6D3B">判据统一：可观测的事实（探测结果、字符串、名字）都不能直接作为「已生效」的证据。</text>
+
+    <text x="40" y="486" font-size="6.9" fill="#8A6D3B">读图纪律：① floor 与 cap 服务的是相反事故，删任何一个都会立刻出问题；② 三套平台不能抽象成一个「装服务」接口，schtasks 缺 bootout 语义就是硬差异；③ src/fleet 已不存在，只剩 fleet_cells 保留表——别按旧路径找。</text>
+    <text x="40" y="512" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/daemon/{gateway-heap,launchd-install,launchd-plist,launchd-runtime,systemd-install,systemd-scope,schtasks-layout,</text>
+    <text x="40" y="525" font-size="6.1" fill="#566270">schtasks-runtime,schtasks-process,hosted-stop,constants,inspect-markers,node-version-prefix}.ts · src/state/openclaw-state-schema-compatibility.ts · docker/ · fly.toml · render.yaml</text>
+    <text x="40" y="544" font-size="6.1" fill="#566270">相关册：Gateway（端口模型）/ NodeHost（被同一套 daemon 托管）/ Lifecycle（重启账本）/ Storage（保留表与 schema 兼容）</text>
+  </g>
+</svg>

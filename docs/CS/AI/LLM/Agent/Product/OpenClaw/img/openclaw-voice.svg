@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="640" viewBox="0 0 880 640">
+  <rect width="880" height="640" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Voice：三条链路，两条所有权轴</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/talk 94 文件 · src/tts 66 · src/realtime-transcription 6 · talk.* 近 60 个方法常量。</text>
+
+    <!-- listen -->
+    <rect x="40" y="60" width="248" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 听：两条通道，别混</text>
+
+    <rect x="54" y="88" width="220" height="54" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="104" font-size="6.1" font-weight="bold">客户端原生识别</text>
+    <text x="64" y="117" font-size="5.9">macOS / iOS / Android 系统语音服务</text>
+    <text x="64" y="130" font-size="5.9" fill="#566270">可能走网络，行为由系统版本决定</text>
+
+    <rect x="54" y="150" width="220" height="62" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="150" width="4" height="62" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="166" font-size="6.1" font-weight="bold">Gateway 转写 WS</text>
+    <text x="64" y="179" font-size="5.9">connect 10 s / close 5 s / 重连 5 次</text>
+    <text x="64" y="192" font-size="5.9">稳定 30 s 才把重连计数清零</text>
+    <text x="64" y="204" font-size="5.9" fill="#8A6D3B">缓冲超 1 MiB 直接断开 stalled 连接</text>
+
+    <text x="54" y="234" font-size="6.1" font-weight="bold">transcription-only</text>
+    <text x="54" y="247" font-size="5.9">brain: "none" + gateway-relay</text>
+    <text x="54" y="260" font-size="5.9">只出字幕与听写，不产生助手语音</text>
+    <text x="54" y="273" font-size="5.9" fill="#566270">appendAudio → close，无常驻 turn</text>
+
+    <line x1="54" y1="286" x2="274" y2="286" stroke="#c9c9c2" stroke-width="1" stroke-dasharray="5 4"/>
+    <text x="54" y="302" font-size="6.1" font-weight="bold">失败语义</text>
+    <text x="54" y="315" font-size="5.9">听不清＝转写问题，不是模型慢</text>
+    <text x="54" y="328" font-size="5.9">重复说是用户行为，不是重连策略</text>
+    <text x="54" y="348" font-size="5.8" fill="#566270">单帧上限 16 MiB；排队上限 2 MiB</text>
+
+    <!-- think -->
+    <rect x="300" y="60" width="272" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="314" y="78" font-size="7.4" fill="#566270">② 想：会话所有权在中段</text>
+
+    <rect x="314" y="88" width="244" height="70" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="104" font-size="6.1" font-weight="bold">Gateway-owned session</text>
+    <text x="324" y="117" font-size="5.9" font-family="Consolas, Menlo, monospace">talk.session.create</text>
+    <text x="324" y="130" font-size="5.9" font-family="Consolas, Menlo, monospace">appendAudio · steer · cancelOutput</text>
+    <text x="324" y="143" font-size="5.9" font-family="Consolas, Menlo, monospace">submitToolResult · acknowledgeMark · close</text>
+    <text x="324" y="154" font-size="5.8" fill="#566270">中继形态的全部接口面就这几个</text>
+
+    <rect x="314" y="168" width="244" height="58" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="184" font-size="6.1" font-weight="bold">client-owned 会话</text>
+    <text x="324" y="197" font-size="5.9" font-family="Consolas, Menlo, monospace">talk.client.create → transport 四支</text>
+    <text x="324" y="210" font-size="5.9">webrtc / provider-websocket /</text>
+    <text x="324" y="222" font-size="5.9">gateway-relay / managed-room（保留）</text>
+
+    <text x="314" y="246" font-size="6.1" font-weight="bold">两条硬规则</text>
+    <text x="314" y="259" font-size="5.9">① 工具结果必须回填，否则模型永远等</text>
+    <text x="314" y="272" font-size="5.9">② acknowledgeMark 是「已处理」水位线，</text>
+    <text x="314" y="285" font-size="5.9">没有它重连后只能整段重放</text>
+    <text x="314" y="304" font-size="5.9" fill="#8A6D3B">catalog ready ≠ 鉴权通过：建会话还要按账号再校验</text>
+    <text x="314" y="322" font-size="5.9" fill="#566270">voiceSessionId 只存在于 Gateway 侧，客户端拿不到</text>
+    <text x="314" y="340" font-size="5.8" fill="#566270">brain: "none" 时这段链路没有「想」，只有「听」。</text>
+
+    <!-- speak -->
+    <rect x="584" y="60" width="256" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="596" y="78" font-size="7.4" fill="#566270">③ 说：TTS 三条正交轴</text>
+
+    <text x="596" y="96" font-size="6.1" font-weight="bold">何时说：auto × mode</text>
+    <text x="596" y="109" font-size="5.9">off / always / inbound / tagged</text>
+    <text x="596" y="122" font-size="5.9">final（只念最终）/ all（连中间也念）</text>
+    <text x="596" y="135" font-size="5.8" fill="#566270">默认＝念最终、且只在被要求时念</text>
+
+    <text x="596" y="156" font-size="6.1" font-weight="bold">什么嗓子：persona 与回退</text>
+    <text x="596" y="169" font-size="5.9">preserve-persona：换 provider 也保音色</text>
+    <text x="596" y="182" font-size="5.9">provider-defaults：用新默认音色</text>
+    <text x="596" y="195" font-size="5.9">fail：宁可不说，也不换嗓</text>
+    <text x="596" y="208" font-size="5.8" fill="#8A6D3B">modelOverrides 默认关，否则一条注入就改掉品牌声音</text>
+
+    <text x="596" y="229" font-size="6.1" font-weight="bold">输出成什么</text>
+    <text x="596" y="242" font-size="5.9">飞书 / Matrix / Telegram / WhatsApp：语音消息</text>
+    <text x="596" y="255" font-size="5.9">其他渠道：音频附件</text>
+    <text x="596" y="268" font-size="5.9">电话与 Talk：PCM / Ulaw 流</text>
+    <text x="596" y="281" font-size="5.8" fill="#566270">大段 fenced code 只念「请看屏幕」，行内 code 照念</text>
+
+    <text x="596" y="302" font-size="6.1" font-weight="bold">打断五参数</text>
+    <text x="596" y="315" font-size="5.8">interruptOnSpeech · vadThreshold ·</text>
+    <text x="596" y="327" font-size="5.8">silenceDurationMs · prefixPaddingMs · silenceTimeoutMs</text>
+    <text x="596" y="345" font-size="5.8" fill="#8A6D3B">难点不是检测，是 cancelOutput 截断缓冲区未播帧</text>
+
+    <!-- band budgets -->
+    <rect x="40" y="376" width="800" height="120" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="394" font-size="7.4" fill="#566270">④ 音频不是普通数据：四组预算，超限即丢或断</text>
+
+    <rect x="54" y="404" width="186" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="420" font-size="6">中继待发队列</text>
+    <text x="64" y="433" font-size="5.9">320 块 ≈ 6 秒余量</text>
+    <text x="64" y="445" font-size="5.9">或 1 MiB，先到者为准</text>
+
+    <rect x="252" y="404" width="186" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="262" y="420" font-size="6">电话重采样</text>
+    <text x="262" y="433" font-size="5.9">8,000 Hz / 31 抽头</text>
+    <text x="262" y="445" font-size="5.9">截止 0.94 留保护带防混叠</text>
+
+    <rect x="450" y="404" width="186" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="460" y="420" font-size="6">转写 WebSocket</text>
+    <text x="460" y="433" font-size="5.9">连接 10 s · 关闭 5 s · 重连 5 次</text>
+    <text x="460" y="445" font-size="5.9">稳定 30 s 后清零计数</text>
+
+    <rect x="648" y="404" width="178" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="658" y="420" font-size="6">缓冲与帧</text>
+    <text x="658" y="433" font-size="5.9">排队 2 MiB / 发送缓冲 1 MiB</text>
+    <text x="658" y="445" font-size="5.9">单帧 16 MiB 上限</text>
+
+    <text x="54" y="470" font-size="6">唤醒词上限 2 词（activation-name.ts）；电话 PSTN 不在 src，在 extensions/voice-call，呼叫是独立状态机。</text>
+    <text x="54" y="486" font-size="5.9" fill="#8A6D3B">原则：音频是有时限的数据，宁可丢，不可积；所有队列都有上限，超限动作是丢或断，不是等。</text>
+
+    <text x="40" y="530" font-size="6.9" fill="#8A6D3B">读图纪律：① 先判断故障在哪条链路——听不清、答不对、听不到是三套参数；② 音频连接归谁，决定中断与工具在客户端还是 Gateway 实现；③ 看到丢帧/断连先确认是不是有意为之的上限，再决定是否调大。</text>
+    <text x="40" y="556" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/talk/{realtime-session-lifecycle,audio-codec,activation-name,provider-types,talk-session-controller}.ts · src/tts/{tts-config,tts-streaming,voice-models}.ts</text>
+    <text x="40" y="569" font-size="6.1" fill="#566270">· src/realtime-transcription/websocket-session.ts · src/config/zod-schema.tts-auto.ts · docs/nodes/talk.md · docs/tools/tts.md</text>
+  </g>
+</svg>

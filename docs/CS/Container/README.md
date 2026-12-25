@@ -32,6 +32,14 @@
  │           ├── security.md —— capabilities、非 root、seccomp/LSM、签名与 secret
  │           ├── performance.md —— cgroup v2 限额、OOM、IO 与观测
  │           └── tools.md —— runlike/whaler/dive：反推与审计
+ ├── Cilium (Cilium/)
+ │     └── Cilium.md —— eBPF 数据面：socket LB、tc 钩子、身份策略、Hubble 观测
+ ├── Podman (Podman/)
+ │     └── Podman.md —— 无 daemon：一次性命令 + 每容器 conmon、rootless、Quadlet、kube play
+ ├── Harbor.md —— 带控制面的镜像仓库：token 换票、项目 RBAC、复制、扫描、GC、2.16 换 Valkey
+ ├── SupplyChain.md —— 镜像供应链：digest 锚点、SBOM、cosign/Notation 签名、准入验签
+ ├── Sandboxes.md —— 沙箱运行时：gVisor / Kata Containers / Firecracker 与 RuntimeClass
+ ├── RuntimeSecurity.md —— 运行时安全：Falco、Tetragon、kube-bench、Kubescape
  └── Kubernetes (k8s/)
        ├── K8s.md —— 主笔记：架构 / 资源模型 / Pod / Service
        ├── Architecture.md —— 四条主链路串联 + 三个贯穿契约
@@ -44,6 +52,9 @@
        ├── Extension.md —— 扩展机制：CRD、Operator、聚合 API、准入 Webhook
        ├── Observability.md —— 可观测性：metrics / logs / traces 三条链路
        ├── GitOps.md —— 持续交付：pull 模型、Kustomize、Argo CD / Flux
+       ├── Argo.md —— Argo CD / Rollouts / Workflows：三个 CRD + 控制器的边界
+       ├── Tekton.md —— K8s 原生 CI：Task/Pipeline/TaskRun、一个 TaskRun 一个 Pod
+       ├── PolicyEngines.md —— 准入策略：PSA、VAP/MAP、Gatekeeper、Kyverno
        ├── 架构组件
        │     ├── apiserver.md      kubelet.md
        │     ├── scheduler.md      kube-proxy.md
@@ -134,6 +145,15 @@
 | 可用性预算 | [PDB](/docs/CS/Container/k8s/PDB.md) | 自愿中断保护、minAvailable/maxUnavailable |
 | 事件与审计 | [Events](/docs/CS/Container/k8s/Events.md) | Events 排障 vs Audit 合规、保留与脱敏 |
 | 服务网格（与 K8s 关系） | [Service Mesh](/docs/CS/Container/k8s/ServiceMesh.md) | Istio 长在 K8s 之上：webhook 注入、CRD、Gateway API、叠加网络栈 |
+| eBPF 网络与安全 | [Cilium](/docs/CS/Container/Cilium/Cilium.md) | socket LB、tc BPF、identity 策略、Gateway API、Hubble |
+| 无 daemon 运行时 | [Podman](/docs/CS/Container/Podman/Podman.md) | 每容器 conmon、rootless、Quadlet、kube play、与 Docker 的差别 |
+| 镜像仓库 | [Harbor](/docs/CS/Container/Harbor.md) | token 换票、RBAC、复制、代理缓存、Trivy 扫描、GC、2.16 变化 |
+| 镜像供应链 | [SupplyChain](/docs/CS/Container/SupplyChain.md) | digest 锚点、SBOM、cosign/Notation、准入验签、SLSA |
+| 沙箱运行时 | [Sandboxes](/docs/CS/Container/Sandboxes.md) | gVisor / Kata / Firecracker、RuntimeClass、选型与开销 |
+| 运行时安全 | [RuntimeSecurity](/docs/CS/Container/RuntimeSecurity.md) | Falco 检测、Tetragon 内核内阻断、kube-bench/Kubescape 基线 |
+| 交付与渐进发布 | [Argo](/docs/CS/Container/k8s/Argo.md) | Argo CD / Rollouts / Workflows 的职责边界与常见坑 |
+| 原生 CI | [Tekton](/docs/CS/Container/k8s/Tekton.md) | Step→Task→Pipeline→TaskRun、一个 TaskRun 一个 Pod、Triggers/Chains |
+| 准入策略引擎 | [Policy Engines](/docs/CS/Container/k8s/PolicyEngines.md) | PSA、VAP/MAP、Gatekeeper(Rego)、Kyverno(1.20 CEL) 对比与选型 |
 
 ## Relationship with Other Areas
 
