@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1713" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1730" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">buffer pool 的页从哪来、归谁管</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">InnoDB 9.7 —— 配置层决定页的划分，三条链表决定页的命运，page_hash 决定一次访问要不要去读盘</text>
+  <text x="40" y="96" font-size="10.4" fill="#6C7A88">① 配置层：先切成 chunk，再切成页</text>
+  <rect x="40" y="108" width="190" height="72" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="135.0" y="148.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">配置入口</text>
+  <text x="135.0" y="165.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">size / chunk_size</text>
+  <rect x="272" y="108" width="190" height="72" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="367.0" y="148.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">chunk</text>
+  <text x="367.0" y="165.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">默认 128MB，池大小须为 chunk×instances</text>
+  <rect x="504" y="108" width="190" height="72" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="599.0" y="148.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">page</text>
+  <text x="599.0" y="165.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">16KB，分配与 IO 的真实单位</text>
+  <rect x="736" y="108" width="190" height="72" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="831.0" y="148.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">buf_page_t + buf_block_t</text>
+  <text x="831.0" y="165.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">控制块记状态，数据帧放页内容</text>
+  <path d="M230 144 L270 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M462 144 L502 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M694 144 L734 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="40" y="214" font-size="10.4" fill="#6C7A88">② 三条链表：同一时刻一个页只能落在其中一处状态</text>
+  <rect x="40" y="226" width="290" height="176" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="56" y="250" font-size="11.4" fill="#22303C" font-weight="700">LRU 链表</text>
+  <text x="56" y="272" font-size="9.4" fill="#495057">young 区：head 端，热页</text>
+  <text x="56" y="289" font-size="9.4" fill="#495057">old 区：tail 端，默认占 37%</text>
+  <text x="56" y="306" font-size="9.4" fill="#495057">新页插在 midpoint（old 的头）</text>
+  <text x="56" y="323" font-size="9.4" fill="#495057">在 old 区再次被访问才升到 young</text>
+  <text x="56" y="340" font-size="9.4" fill="#495057">tail 的页被淘汰，页归还 Free</text>
+  <rect x="365" y="226" width="250" height="176" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="381" y="250" font-size="11.4" fill="#22303C" font-weight="700">Free 链表</text>
+  <text x="381" y="272" font-size="9.4" fill="#495057">只放没被任何页占用的空闲帧</text>
+  <text x="381" y="289" font-size="9.4" fill="#495057">page cleaner 从这里取页写盘</text>
+  <text x="381" y="306" font-size="9.4" fill="#495057">Free 空了必须先淘汰才能读新页</text>
+  <text x="381" y="323" font-size="9.4" fill="#495057">池刚启动时全部页都在这里</text>
+  <rect x="640" y="226" width="300" height="176" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="656" y="250" font-size="11.4" fill="#22303C" font-weight="700">Flush 链表（脏页）</text>
+  <text x="656" y="272" font-size="9.4" fill="#495057">按 oldest_modification 升序</text>
+  <text x="656" y="289" font-size="9.4" fill="#495057">tail 是最早被修改的页</text>
+  <text x="656" y="306" font-size="9.4" fill="#495057">checkpoint 只能推进到 tail 之后</text>
+  <text x="656" y="323" font-size="9.4" fill="#495057">页刷干净即移出，回 LRU 继续老化</text>
+  <text x="40" y="428" font-size="10.4" fill="#6C7A88">③ 定位：先查哈希，再决定是命中还是读盘</text>
+  <rect x="40" y="440" width="300" height="78" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="483.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">page_hash</text>
+  <text x="190.0" y="500.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">哈希键：space_id + page_no</text>
+  <rect x="365" y="440" width="575" height="78" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="381" y="464" font-size="9.4" fill="#495057">在 Flush 链表里 ⇒ 一定也在 LRU 链表里（脏页仍然可能被淘汰，先刷再淘汰）</text>
+  <text x="381" y="483" font-size="9.4" fill="#495057">在 Free 链表里 ⇒ 一定不在 LRU 也不在 Flush（三个状态互斥）</text>
+  <text x="381" y="502" font-size="9.4" fill="#495057">in_LRU_list / in_flush_list / in_free_list 是三个独立标志位，靠 buffer pool 的 mutex 保护</text>
+  <rect x="34" y="540" width="912" height="62" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="555" font-size="10.5" fill="#D9822B" font-weight="700">读法</text>
+  <text x="48" y="566" font-size="10.2" fill="#495057">先看 ① 知道页是按 chunk 与 16KB 页切出来的；再看 ② 判断一个页此刻是热、是脏、还是空闲；</text>
+  <text x="48" y="588" font-size="10.2" fill="#495057">最后用 ③ 的哈希把「逻辑页号」对上「内存里的控制块」——这一步没命中，就是一次真实的物理读。</text>
+</svg>

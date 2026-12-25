@@ -151,6 +151,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | Double-Buffer.md | 空的 `// buf0dblwr.cc` 代码块残留；正文偏薄，无扇区原子性与恢复分支 | 删除残留，按 9.7 重写并配图 1 | 已处置 |
 | replica.md | 并行回放、GTID、半同步与组复制只列参数，未给判定依据与延迟归因；旧术语缺变量级清单 | 按 9.7 重写并配图 1，补 `Sys_var_deprecated_alias` 别名表 | 已处置 |
 | memory.md | 图示外链指向已停更的 `refman/8.0` 文档站 | 改 9.7 或本地化配图 | 已处置 |
+| memory.md（整页） | 散文 221 行里 169 行英文手册粘贴；Read-Ahead 整段重复两次；Free/Flush List 与 Page Hash 是空标题；页结构用小写 `col1/col2/col3` 残表、记录头字段错位；末尾挂着 `### Tablespace` 里写着 `const > ref > ref_or_null > range > index > all`（这是 EXPLAIN 的 type 序列，不属于本页）；Thread / Shard 两个空壳小节 | 全页重写为中文并重排：Mental Model 定三链表状态机，Free/Flush/Page Hash 补实，页内布局与记录头表化，删掉与 Optimization 重复的 type 序列和空壳小节，补图 1/图 3（池结构与 checkpoint LSN），原 LRU 与 change buffer 两图改为图 2/图 4 | 已处置 |
 | B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 | 已处置 |
 | Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md | 已处置 |
 | Optimization.md | `optimizer_switch` 输出整段是 **MariaDB** 的（`partial_match_*`、`subquery_cache`、`join_cache_*`），MySQL 无此 flag | 换成 9.7 的开关集并加警告 | 已处置 |

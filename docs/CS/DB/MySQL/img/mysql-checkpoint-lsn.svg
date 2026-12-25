@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1777" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1794" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">脏页水位与 checkpoint 推进</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">InnoDB 9.7 —— 上面一条水位控制刷多快，下面一条 LSN 轴控制 checkpoint 能推到哪</text>
+  <rect x="34" y="90" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="105" font-size="10.5" fill="#D9822B" font-weight="700">① 脏页比例：一个硬顶，加一个可选的提前起刷线</text>
+  <rect x="60" y="150" width="756" height="22" rx="3" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2"/>
+  <rect x="816" y="150" width="84" height="22" rx="3" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.2"/>
+  <text x="60" y="192" font-size="9.6" fill="#6C7A88">0：lwm 默认 0，即不提前起刷</text>
+  <text x="816" y="192" font-size="9.6" fill="#B03A2E" text-anchor="middle">90% 硬顶</text>
+  <text x="480" y="214" font-size="9.8" fill="#495057" text-anchor="middle">越过 90% 的新请求会被 block 住等刷脏；比例是目标不是速率，速率由 io_capacity 与自适应算法给</text>
+  <rect x="34" y="236" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="251" font-size="10.5" fill="#D9822B" font-weight="700">② LSN 轴：checkpoint 只能推进到「最老脏页」之后</text>
+  <path d="M70 322 L890 322" fill="none" stroke="#33414F" stroke-width="1.6"/>
+  <path d="M70 314 L70 330" fill="none" stroke="#33414F" stroke-width="1.6"/>
+  <path d="M470 314 L470 330" fill="none" stroke="#33414F" stroke-width="1.6"/>
+  <path d="M890 314 L890 330" fill="none" stroke="#33414F" stroke-width="1.6"/>
+  <text x="70" y="352" font-size="9.6" fill="#6C7A88">最老的未刷脏页</text>
+  <text x="70" y="368" font-size="9.2" fill="#6C7A88">（Flush 链表 tail）</text>
+  <text x="470" y="352" font-size="9.6" fill="#D9822B" text-anchor="middle">Last checkpoint at</text>
+  <text x="470" y="368" font-size="9.2" fill="#6C7A88" text-anchor="middle">崩溃恢复从这里开始重放</text>
+  <text x="890" y="352" font-size="9.6" fill="#6C7A88" text-anchor="end">current LSN</text>
+  <text x="890" y="368" font-size="9.2" fill="#6C7A88" text-anchor="end">redo 写到哪了</text>
+  <path d="M470 300 L886 300" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="678" y="292" font-size="9.8" fill="#D9822B" text-anchor="middle">这段 redo 必须留着：崩溃后要按序重放</text>
+  <text x="270" y="292" font-size="9.8" fill="#495057" text-anchor="middle">这段已经被刷盘覆盖，可以丢弃</text>
+  <rect x="34" y="402" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="417" font-size="10.5" fill="#D9822B" font-weight="700">③ 谁在推动刷脏</text>
+  <rect x="48" y="428" width="210" height="76" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="153.0" y="470.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">page cleaner</text>
+  <text x="153.0" y="487.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">每秒一轮，按 lru_scan_depth 扫</text>
+  <rect x="272" y="428" width="210" height="76" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="470.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">LRU 空闲页不足</text>
+  <text x="377.0" y="487.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">Free 链表见底，先刷再淘汰</text>
+  <rect x="496" y="428" width="210" height="76" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="601.0" y="470.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">脏页超水位</text>
+  <text x="601.0" y="487.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">越过 lwm / 撞到 90%</text>
+  <rect x="720" y="428" width="210" height="76" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="825.0" y="470.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">日志空间将满</text>
+  <text x="825.0" y="487.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">redo 容量不够就得强行推进</text>
+  <rect x="34" y="536" width="912" height="66" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="551" font-size="10.5" fill="#D9822B" font-weight="700">判读一句话</text>
+  <text x="48" y="562" font-size="10.2" fill="#495057">Log sequence number 与 Last checkpoint at 的差值 = 还没落盘的 redo 量；它长期贴着 redo 容量上限，</text>
+  <text x="48" y="584" font-size="10.2" fill="#B03A2E">说明刷脏跟不上写入，此时加 buffer pool 或提高 io_capacity 才有意义，调 max_dirty_pages_pct 只是推迟撞墙。</text>
+</svg>
