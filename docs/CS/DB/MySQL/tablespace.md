@@ -1,17 +1,8 @@
 ## Introduction
 
-表空间（tablespace）是 InnoDB 逻辑存储结构的最高一层：一页一页的数据装在区（extent）里，区属于段（segment），段落在表空间中。这一页先分清 9.7 有哪几类表空间、各自落在哪个文件上，再讲页 / 区 / 段的分配规则与行格式。下面几段先说系统表空间，它是最容易被误解的一类——今天它已经不再装数据字典和 doublewrite。
+表空间（tablespace）是 InnoDB 逻辑存储结构的最高一层：一页一页的数据装在区（extent）里，区属于段（segment），段落在表空间中。这一页先分清 9.7 有哪几类表空间、各自落在哪个文件上，再讲页 / 区 / 段的分配规则与行格式。
 
-The system tablespace is the storage area for the change buffer.
-
-
-It may also contain table and index data if tables are created in the system tablespace rather than file-per-table or general tablespaces.
-In previous MySQL versions, the system tablespace contained the `InnoDB` data dictionary. 
-In MySQL 8.0, `InnoDB`  stores metadata in the MySQL data dictionary.
-In previous MySQL releases, the system tablespace also contained the doublewrite buffer storage area. This storage area resides in separate doublewrite files as of MySQL 8.0.20.
-
-The system tablespace can have one or more data files. 
-By default, a single system tablespace data file, named  `ibdata1`, is created in the data directory. The size and number of system tablespace data files is defined by the  `innodb_data_file_path`  startup option.
+最容易误解的是系统表空间——今天它已经不再装数据字典，也不再装 doublewrite，只剩 change buffer 与「被显式放进来的表」。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -19,82 +10,116 @@ By default, a single system tablespace data file, named  `ibdata1`, is created i
 | 源码核实基线 | tag `mysql-9.7.2` |
 | 次要兼容目标 | 8.4.x LTS |
 | 已停止支持 | 8.0（EOL 2026-04-30）、5.7（EOL 2023-10） |
-| 核实日期 | 2026-10-07 |
+
+## Mental Model
+
+![表空间的四级包含关系与六类表空间的落点](img/mysql-tablespace-layers.svg)
+
+图 1. 表空间的四级包含关系与六类落点：读法是从左到右看「谁包含谁」，再对照下排「每类落在哪个文件」。
+
+| 单位 | 大小 | 关键事实 |
+| :--- | :--- | :--- |
+| page | `innodb_page_size`，默认 16KB | 一次 IO 与 buffer pool 一帧的单位；整实例固定，初始化后不可改 |
+| extent | 1MB（页 ≤16KB）/ 2MB（32KB）/ 4MB（64KB） | 段的分配单位；「一个区 64 页」只在 16KB 页时成立 |
+| segment | 无固定大小 | 每个索引占两条：非叶节点段与叶节点段 |
+| tablespace | 无固定大小 | 一到多个文件；同一实例内所有表空间页大小相同 |
+
+三条推论：
+
+- **页大小决定了整条链上的所有常数**：extent 大小、一个区能装多少页、压缩是否可用（32KB / 64KB 页不支持 `COMPRESSED`）。改页大小等于重建实例。
+- **段之所以分成两条**，是为了让叶节点在磁盘上尽量连续：叶节点装的是真实数据，顺序扫描靠它；非叶节点只占很小比例，单独成段不会打断叶的连续性。
+- **行格式决定「一行装不装得下」**，装不下就溢出到溢出页；这一步只影响单行读取的 IO 次数，不影响表空间类型。
 
 ## Tablespace Types
 
-InnoDB 的逻辑存储层次是 tablespace → segment → extent → page → row；物理上「一张表的字节到底落在哪个文件」由表空间类型决定。9.7 的表空间家族如下（`innodb_data_file_path` 默认 `ibdata1:12M:autoextend`，`innodb_temp_data_file_path` 默认 `ibtmp1:12M:autoextend`，均取自 9.7 手册）：
+物理上「一张表的字节到底落在哪个文件」由表空间类型决定。9.7 的表空间家族如下（`innodb_data_file_path` 默认 `ibdata1:12M:autoextend`，`innodb_temp_data_file_path` 默认 `ibtmp1:12M:autoextend`，均取自 9.7 手册）：
 
 | 类型 | 装什么 | 物理文件 | 怎么建 / 开关 |
 | :--- | :--- | :--- | :--- |
-| system tablespace | change buffer；旧版本里还有数据字典与 doublewrite buffer；显式建在其中的表与索引 | `ibdata1`（可多文件） | `innodb_data_file_path` |
+| system tablespace | change buffer；显式建在其中的表与索引（旧版本里还有数据字典与 doublewrite） | `ibdata1`（可多文件） | `innodb_data_file_path` |
 | file-per-table | 单表的数据与索引 | 每个数据库目录下的 `表名.ibd` | `innodb_file_per_table`，9.7 默认 **ON** |
 | general tablespace | 多张表共享的表空间 | 用户指定的 `xxx.ibd` | `CREATE TABLESPACE ... ADD DATAFILE` |
 | undo tablespace | undo 日志与回滚段 | `undo_001` / `undo_002`，或自定义 `.ibu` | 见 [Undo Log](/docs/CS/DB/MySQL/undolog.md) |
 | temporary tablespace | 会话级内部临时表 | `ibtmp1` + `#innodb_temp/` 目录 | `innodb_temp_data_file_path` / `innodb_temp_tablespaces_dir` |
-| data dictionary tablespace | MySQL 数据字典表自身 | `mysql.ibd` | 不直接操作 |
+| dictionary tablespace | MySQL 数据字典表自身 | `mysql.ibd` | 不直接操作 |
 
-两点与旧版本的断裂，值得单独记住：
+两处与旧版本的断裂值得单独记住：
 
-- **`.frm` 自 8.0 起不再是 InnoDB 表的一部分**。表定义搬进事务型数据字典（落在 `mysql.ibd`），同时每个持久表空间文件内部保存一份 SDI（serialized dictionary information）；9.7 手册的 `ibd2sdi` 一节明确说 SDI 存在于 file-per-table 与 general tablespace 的 `.ibd`、系统表空间的 `ibdata*` 以及 `mysql.ibd` 中，**临时表空间与 undo 表空间没有 SDI**，因此 `ibd2sdi` 也不支持它们。
-- **doublewrite buffer 自 8.0.20 起不再占用系统表空间**，改用独立的 doublewrite 文件（默认 2 个文件）。细节见 [Double-Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)。
+- **`.frm` 自 8.0 起不再是 InnoDB 表的一部分**。表定义搬进事务型数据字典（落在 `mysql.ibd`），同时每个持久表空间文件内部保存一份 SDI（serialized dictionary information）。9.7 手册的 `ibd2sdi` 一节明确：SDI 存在于 file-per-table 与 general tablespace 的 `.ibd`、系统表空间的 `ibdata*` 以及 `mysql.ibd` 中，**临时表空间与 undo 表空间没有 SDI**，`ibd2sdi` 也不支持它们。
+- **doublewrite buffer 自 8.0.20 起不再占用系统表空间**，改用独立的 doublewrite 文件（默认 2 个）。细节见 [Double-Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)。
 
-## Tablespaces
+## Pages, Extents, Segments
 
-Pages, Extents, Segments, and Tablespaces
+段在表空间里生长的规则是「先零后整」：
 
-Each tablespace consists of database pages. Every tablespace in a MySQL instance has the same page size.
-By default, all tablespaces have a page size of 16KB; you can reduce the page size to 8KB or 4KB by specifying the innodb_page_size option when you create the MySQL instance.
-You can also increase the page size to 32KB or 64KB. For more information, refer to the innodb_page_size documentation.
+| 阶段 | 分配方式 | 为什么 |
+| :--- | :--- | :--- |
+| 段刚创建 | 前 32 页一页一页给 | 小表不该为几行数据占掉一个 1MB 的区 |
+| 超过 32 页 | 整区分配，一次最多给 4 个区 | 保证大段在磁盘上连续，顺序 IO 才有效 |
+| 段的两种 | 每个索引两条段：非叶 + 叶 | 叶节点装真实数据，连续才快 |
 
-The pages are grouped into extents of size 1MB for pages up to 16KB in size (64 consecutive 16KB pages, or 128 8KB pages, or 256 4KB pages).
-For a page size of 32KB, extent size is 2MB.
-For page size of 64KB, extent size is 4MB.
-The “files” inside a tablespace are called segments in InnoDB.
-(These segments are different from the rollback segment, which actually contains many tablespace segments.)
+表空间里有少量页记录着**其他页的位图**（extent descriptor、段头等），这些页不能被整块划给某个段，只能按页分配——这就是「有几个区不能整块使用」的来源。
 
-When a segment grows inside the tablespace, InnoDB allocates the first 32 pages to it one at a time.
-After that, InnoDB starts to allocate whole extents to the segment. InnoDB can add up to 4 extents at a time to a large segment to ensure good sequentiality of data.
-
-Two segments are allocated for each index in InnoDB. One is for nonleaf nodes of the B-tree, the other is for the leaf nodes.
-Keeping the leaf nodes contiguous on disk enables better sequential I/O operations, because these leaf nodes contain the actual table data.
-
-Some pages in the tablespace contain bitmaps of other pages, and therefore a few extents in an InnoDB tablespace cannot be allocated to segments as a whole, but only as individual pages.
-
-When you ask for available free space in the tablespace by issuing a SHOW TABLE STATUS statement, InnoDB reports the extents that are definitely free in the tablespace.
-InnoDB always reserves some extents for cleanup and other internal purposes; these reserved extents are not included in the free space.
-
-When you delete data from a table, InnoDB contracts the corresponding B-tree indexes.
-Whether the freed space becomes available for other users depends on whether the pattern of deletes frees individual pages or extents to the tablespace.
-Dropping a table or deleting all rows from it is guaranteed to release the space to other users, but remember that deleted rows are physically removed only by the purge operation,
-which happens automatically some time after they are no longer needed for transaction rollbacks or consistent reads.
+`SHOW TABLE STATUS` 里的 `Data_free` 只报「确定空闲的区」，引擎为清理与内部用途预留的区不算在内；因此 `Data_free=0` 不等于「一点空间没浪费」，而 `DELETE` 之后空间没变小也不等于「空间没被释放」——真正把空间还给文件系统，只有 `DROP TABLE` / `TRUNCATE TABLE` 才保证。
 
 ### Page Size and Extent Size
 
-页大小对整个实例是**一次定死**的：`innodb_page_size` 默认 16384（16KB），可选 4096 / 8192 / 16384 / 32768 / 65536，只能在初始化实例前指定、之后不可更改；同一实例内所有表空间页大小相同。extent 的大小按 1MB 为基准折算（32KB 页 → 2MB extent，64KB 页 → 4MB extent），因此「一个 extent 64 页」只在 16KB 页时成立。
+页大小对整个实例是**一次定死**的：`innodb_page_size` 默认 16384（16KB），可选 4096 / 8192 / 16384 / 32768 / 65536，只能在初始化实例前指定、之后不可更改。extent 按 1MB 为基准折算（32KB 页 → 2MB，64KB 页 → 4MB）：
 
-### Row Format
+| 页大小 | 一个 extent 的页数 | extent 大小 |
+| :--- | :--- | :--- |
+| 4KB | 256 | 1MB |
+| 8KB | 128 | 1MB |
+| 16KB | 64 | 1MB |
+| 32KB | 64 | 2MB |
+| 64KB | 64 | 4MB |
 
-| 行格式 | 说明 |
-| :--- | :--- |
-| `REDUNDANT` | 最老的格式，行头里存列偏移量的方式低效 |
-| `COMPACT` | 引入变长字段列表与 NULL 列表，行头记录 `record_type` / `next_record` / `delete_mask` / `min_rec_mask` / `n_owned` / `heap_no` |
-| `DYNAMIC` | 9.7 的 `innodb_default_row_format` **默认值**，长列溢出方式比 COMPACT 更省页内空间 |
-| `COMPRESSED` | 页内压缩，`innodb_page_size` 为 32KB 或 64KB 时不支持 |
+## Row Format
+
+| 行格式 | 长列的存放方式 | 备注 |
+| :--- | :--- | :--- |
+| `REDUNDANT` | 前 768 字节前缀留在页内，其余进溢出页 | 最老的格式，行头低效 |
+| `COMPACT` | 同上：768 字节前缀 + 20 字节指针 | 引入变长字段列表与 NULL 位图 |
+| `DYNAMIC` | 长列**整列**溢出，行内只留 20 字节指针 | 9.7 的 `innodb_default_row_format` 默认值 |
+| `COMPRESSED` | 页内 zlib 压缩 + 溢出页 | 32KB / 64KB 页不支持 |
 
 ```sql
-CREATE TABLE t1 (...) ROW_FORMAT=DYNAMIC;
+CREATE TABLE t1 (id INT PRIMARY KEY, doc LONGTEXT) ROW_FORMAT=DYNAMIC;
 ```
 
-9.7 手册的 `innodb_default_row_format` 只列出 `REDUNDANT` / `COMPACT` / `DYNAMIC` 三个合法值，默认 `DYNAMIC`；`COMPRESSED` 要通过 `ROW_FORMAT=COMPRESSED` 或 `KEY_BLOCK_SIZE` 显式指定。
+`innodb_default_row_format` 只接受 `REDUNDANT` / `COMPACT` / `DYNAMIC` 三个值，默认 `DYNAMIC`；`COMPRESSED` 必须通过 `ROW_FORMAT=COMPRESSED` 或 `KEY_BLOCK_SIZE` 显式指定。`DYNAMIC` 相比 `COMPACT` 的收益出现在「长列很多、单行很长」的表上：`COMPACT` 每列都要在页内留 768 字节前缀，几十个长列就把一页占满，`DYNAMIC` 把整列推出去，页内能放更多行。
+
+## File-per-table and General Tablespaces
+
+`innodb_file_per_table` 默认 ON，每张表一个 `.ibd`。它的权衡很具体：
+
+| 维度 | ON（默认） | OFF（表进系统表空间） |
+| :--- | :--- | :--- |
+| 空间回收 | `DROP` / `TRUNCATE` 把文件还给文件系统 | 只进 `ibdata1`，永不缩小 |
+| 单表迁移 | 支持 transportable tablespace（`FLUSH TABLES ... FOR EXPORT`） | 只能整体备份 |
+| 文件与句柄数 | 每表一个文件，几千张表就是几千个句柄 | 集中 |
+| 元数据 | 每个文件内含一份 SDI | 无独立 SDI |
+
+表数量很大、又不想承担几千个文件时，用 general tablespace 把一批小表收进同一个文件：
+
+```sql
+CREATE TABLESPACE ts_small
+  ADD DATAFILE 'ts_small.ibd' FILE_SIZE 100M AUTOEXTEND_SIZE 10M;
+
+CREATE TABLE t_small (id INT PRIMARY KEY, v VARCHAR(64)) TABLESPACE ts_small;
+```
+
+三条使用约束：表空间名在实例内唯一；文件建在 `datadir` 下；`DROP TABLESPACE` 前必须先清空里面的表，否则报错。`ALTER TABLE ... TABLESPACE ts_small` 能把已有表搬进来，但这是一次重建——大表要按重建的代价预估。
 
 ## Temporary Tablespace
 
 临时表空间保存会话级的内部临时表，重启后不保留：`ibtmp1`（由 `innodb_temp_data_file_path` 定义，默认 `ibtmp1:12M:autoextend`）加上 `#innodb_temp/` 目录下的会话临时表空间文件（位置由 `innodb_temp_tablespaces_dir` 定义，默认 `#innodb_temp`）。它没有 SDI，`ibd2sdi` 也不支持它。
 
+`ibtmp1` 有个常被当成故障的现象：跑完大查询后它不会缩小。这是设计如此——文件长度只在重启时按初始值重建，要立刻回收只能重启实例。
+
 ## Undo Tablespace
 
-see [Undo Tablespace](/docs/CS/DB/MySQL/undolog.md?id=undo-tablespaces)
+见 [Undo Tablespace](/docs/CS/DB/MySQL/undolog.md?id=undo-tablespaces)。这里只记住一条边界：实例初始化时就带两个 undo 表空间，8.0 起不再靠 `innodb_undo_tablespaces` 配置数量，要增加只能 `CREATE UNDO TABLESPACE`。
 
 ## Links
 
@@ -102,6 +127,7 @@ see [Undo Tablespace](/docs/CS/DB/MySQL/undolog.md?id=undo-tablespaces)
 - [File](/docs/CS/DB/MySQL/file.md)
 - [Buffer Pool](/docs/CS/DB/MySQL/memory.md)
 - [B-Tree Index](/docs/CS/DB/MySQL/B-Tree.md)
+- [Double-Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)
 
 ## References
 
