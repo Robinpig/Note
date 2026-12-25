@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5512" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5529" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一个字符过三道编码，一套规则定四种语义</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 字符集决定「怎么存」，排序规则决定「怎么比」；乱码与索引失效几乎都出在这两层错配</text>
+  <rect x="34" y="92" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 传输链路上的三处字符集：断一环就是乱码</text>
+  <rect x="48" y="116" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">client</text>
+  <text x="148.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">应用按什么编码发字节</text>
+  <rect x="288" y="116" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="388.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">connection</text>
+  <text x="388.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">服务端按什么编码解释字节</text>
+  <rect x="528" y="116" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="628.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">results</text>
+  <text x="628.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">回给客户端时按什么编码</text>
+  <rect x="768" y="116" width="164" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="850.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">列/表</text>
+  <text x="850.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">落盘时按什么编码</text>
+  <path d="M250 145 L282 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M490 145 L522 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M730 145 L762 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="196" font-size="9.6" fill="#495057">`SET NAMES utf8mb4` 一次改前三处；第四处由建表时的 charset 决定，改它要 `ALTER TABLE ... CONVERT TO`，会重写整表。</text>
+  <text x="48" y="214" font-size="9.6" fill="#495057">乱码的判定顺序：先看三个 session 变量，再看列的实际 charset —— 只有前三处与列编码一致，字节才是可逆的。</text>
+  <rect x="34" y="244" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="259" font-size="10.5" fill="#D9822B" font-weight="700">② collation 决定四件事：比较、唯一性、排序、索引能不能用</text>
+  <rect x="48" y="270" width="190" height="44" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="296.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">比较</text>
+  <text x="143.0" y="313.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="54" y="336" font-size="8.4" fill="#495057">`WHERE name = 'abc'` 是否命中 'ABC'</text>
+  <rect x="278" y="270" width="190" height="44" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="373.0" y="296.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">唯一性</text>
+  <text x="373.0" y="313.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="284" y="336" font-size="8.4" fill="#495057">_ci 下 'A' 与 'a' 撞唯一键</text>
+  <rect x="508" y="270" width="190" height="44" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="603.0" y="296.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">排序</text>
+  <text x="603.0" y="313.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="514" y="336" font-size="8.4" fill="#495057">`ORDER BY` 的中文/重音顺序</text>
+  <rect x="738" y="270" width="190" height="44" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="833.0" y="296.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">索引</text>
+  <text x="833.0" y="313.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="744" y="336" font-size="8.4" fill="#495057">两侧 collation 不同 → 隐式转换 → 失效</text>
+  <rect x="34" y="408" width="912" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="423" font-size="10.5" fill="#D9822B" font-weight="700">③ 对照表：三档常用排序规则的差别（默认 utf8mb4_0900_ai_ci）</text>
+  <text x="48" y="432" font-size="9.8" fill="#33414F">utf8mb4_0900_ai_ci   大小写不敏感 + 重音不敏感，NO PAD —— 8.0 起的服务端默认，最省心的选择</text>
+  <text x="48" y="458" font-size="9.8" fill="#33414F">utf8mb4_0900_as_cs   大小写敏感 + 重音敏感，NO PAD —— 需要区分 'a'/'A'、'e'/'é' 时才用</text>
+  <text x="48" y="484" font-size="9.8" fill="#33414F">utf8mb4_bin          按码点逐位比较，PAD SPACE 语义已变、且不参与 UCA —— 只有「纯字节序」诉求才用</text>
+  <text x="48" y="508" font-size="9.8" fill="#495057">utf8mb4_general_ci   5.7 时代的默认，PAD SPACE —— 旧库里的存量；与 0900 混用就会出现「跨表 join 索引失效」</text>
+  <text x="48" y="556" font-size="9.8" fill="#33414F">读法：先固定「列一律 utf8mb4 + 0900_ai_ci」，再把 collation 当成建表时的一次性决定；join 两侧必须同 collation，这一条比调参重要。</text>
+  <text x="48" y="584" font-size="9.6" fill="#495057">面积留给最容易踩的三处：SET NAMES 只改会话、CONVERT TO 重写表、collation 混用直接让索引失效。</text>
+</svg>

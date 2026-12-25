@@ -90,7 +90,7 @@ MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIU
 
 - **一行所有列共享 65535 字节上限**。`VARCHAR` 声明时按「M × 字符集最大字节数 + 长度前缀」折算：
   utf8mb4 每字符最多 4 字节，所以单列最大约 `VARCHAR(16383)`，再大就建不出来，只能转 `TEXT`。
-- 尾部空格的行为还取决于排序规则是 `PAD SPACE` 还是 `NO PAD`。8.0 起的默认排序规则
+- 尾部空格的行为还取决于排序规则是 `PAD SPACE` 还是 `NO PAD`（两档的差值与选型见 [Charset](/docs/CS/DB/MySQL/Charset.md)）。8.0 起的默认排序规则
   `utf8mb4_0900_ai_ci` 属于 `NO PAD`，尾部空格参与比较，这与旧的 `utf8_general_ci` / `utf8mb4_general_ci` 不同——
   升级排序规则时这是少数会改变查询结果的行为之一。
 - `CHAR` 适合**长度基本固定**的短值（国家码、定长哈希前缀、状态码）；长度方差大时 `CHAR` 会为最长值付账。

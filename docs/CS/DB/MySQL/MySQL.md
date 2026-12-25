@@ -143,7 +143,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ### Character Sets
 
-8.0 起服务端默认已是 **`utf8mb4`**，排序规则走 `utf8mb4_0900_ai_ci`（源码里是 `my_charset_utf8mb4_0900_ai_ci`，默认字符集名由 CMake 的 `MYSQL_DEFAULT_CHARSET_NAME` 注入）。"默认 `latin1` / `latin1_swedish_ci`"是 5.5/5.6 的事实，照抄旧资料会直接写错。
+8.0 起服务端默认已是 **`utf8mb4`**，排序规则走 `utf8mb4_0900_ai_ci`（源码里是 `my_charset_utf8mb4_0900_ai_ci`，默认字符集名由 CMake 的 `MYSQL_DEFAULT_CHARSET_NAME` 注入）。"默认 `latin1` / `latin1_swedish_ci`"是 5.5/5.6 的事实，照抄旧资料会直接写错。传输链路上三处字符集、collation 聚合规则与索引上限的完整拆解见 [Charset](/docs/CS/DB/MySQL/Charset.md)。
 
 | 变量 | 8.0 起的典型值 |
 | :-- | :-- |
@@ -293,6 +293,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
 | 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
 | 大表怎么按月归档、删历史数据不锁表 | [Partition](/docs/CS/DB/MySQL/Partition.md) |
+| 乱码、排序不对、唯一键莫名冲突 | [Charset](/docs/CS/DB/MySQL/Charset.md) |
 | 旧笔记里哪些结论已经不能用了 | [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) |
 
 ## Links
