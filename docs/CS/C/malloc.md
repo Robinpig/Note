@@ -361,7 +361,7 @@ glibc 把 ptmalloc 的旋钮统一到 `glibc.malloc.*` tunable 命名空间，�
 - **虚拟内存**：malloc 拿到的是 [vm](/docs/CS/OS/Linux/mm/vm.md) 里的匿名 VMA，物理页经缺页才分配。
 - **mmap**：大块与文件映射的机制见 [mmap](/docs/CS/OS/Linux/mm/mmap.md)。
 - **物理分配**：缺页最终落到 [buddy/slab](/docs/CS/OS/Linux/mm/README.md)。
-- **语言运行时**：Java 的 [Direct Buffer](/docs/CS/Java/JDK/IO/Direct_Buffer.md)、Go 的 [memory](/docs/CS/Go/memory.md)、Netty 的 [堆外内存](/docs/CS/Framework/Netty/memory.md)都建立在同一套 mmap/分配原语之上。
+- **语言运行时**：Java 的 [Direct Buffer](/docs/CS/Java/JDK/IO/Direct_Buffer.md)、Go 的 [memory](/docs/CS/Go/Runtime/memory.md)、Netty 的 [堆外内存](/docs/CS/Framework/Netty/memory.md)都建立在同一套 mmap/分配原语之上。
 
 ## Version and Verification Notes
 

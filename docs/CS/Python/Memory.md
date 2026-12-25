@@ -1,6 +1,6 @@
 ## Introduction
 
-CPython 的内存管理由三件事咬合而成：**对象头里的引用计数**、**给循环引用兜底的分代循环回收器**、**把小对象切成 block 复用的分层分配器**。三者不是并列的三种 GC，而是有主次的流水线——绝大多数对象在计数归零那一刻就死了，`gc` 模块只负责捞那些永远归不了零的环，分配器则决定"逻辑上释放"和"RSS 真的下降"之间还隔着多远。分工：回收算法的理论对照（refcount vs tracing、分代假设、三色抽象）在 [GC](/docs/CS/memory/GC.md)，glibc ptmalloc 的 chunk / arena / bin 在 [malloc](/docs/CS/C/malloc.md)，并发三色与写屏障在 [Go GC](/docs/CS/Go/GC.md)。本页只写 Python 这一侧的实现与判断逻辑。
+CPython 的内存管理由三件事咬合而成：**对象头里的引用计数**、**给循环引用兜底的分代循环回收器**、**把小对象切成 block 复用的分层分配器**。三者不是并列的三种 GC，而是有主次的流水线——绝大多数对象在计数归零那一刻就死了，`gc` 模块只负责捞那些永远归不了零的环，分配器则决定"逻辑上释放"和"RSS 真的下降"之间还隔着多远。分工：回收算法的理论对照（refcount vs tracing、分代假设、三色抽象）在 [GC](/docs/CS/memory/GC.md)，glibc ptmalloc 的 chunk / arena / bin 在 [malloc](/docs/CS/C/malloc.md)，并发三色与写屏障在 [Go GC](/docs/CS/Go/Runtime/GC.md)。本页只写 Python 这一侧的实现与判断逻辑。
 
 ## Object Layout: PyObject and PyVarObject
 

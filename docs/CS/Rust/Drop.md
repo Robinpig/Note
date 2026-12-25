@@ -374,7 +374,7 @@ fn write_it() -> std::io::Result<()> {
 几点值得单独钉牢：
 
 - **C++ 成员销毁是逆声明序，Rust 结构体字段是正声明序**（见实测 [3]）——从 C++ 迁来时最反直觉的一条。且 **C++ rule of 0/3/5** 在 Rust 里塌缩为 rule of 0：所有权 + move 消灭了"浅拷贝 double-free"，`Clone` 显式而非隐式，`Drop` 只在追加清理时写。对照 [Move](/docs/CS/C++/Move.md) 与 [Init](/docs/CS/C++/Init.md)。
-- **Go `defer` 的参数在注册时求值**、函数体在返回时才执行，栈是 LIFO——与 Rust "值在所有者作用域末 drop"是不同心智模型（详见 [Defer](/docs/CS/Go/Defer.md)）。**Java 的 `try-with-resources`** 最接近 Rust `Drop`（确定性 close + 异常抑制），但靠程序员记得用该语法；`Cleaner` 取代了被废弃的 `finalize`（Java 9），因为 finalizer 不保证运行、可能与对象复活打架——这正是 Rust 从不提供"GC 兜底析构"的原因。
+- **Go `defer` 的参数在注册时求值**、函数体在返回时才执行，栈是 LIFO——与 Rust "值在所有者作用域末 drop"是不同心智模型（详见 [Defer](/docs/CS/Go/Language/Defer.md)）。**Java 的 `try-with-resources`** 最接近 Rust `Drop`（确定性 close + 异常抑制），但靠程序员记得用该语法；`Cleaner` 取代了被废弃的 `finalize`（Java 9），因为 finalizer 不保证运行、可能与对象复活打架——这正是 Rust 从不提供"GC 兜底析构"的原因。
 
 ## Links
 
@@ -382,7 +382,7 @@ fn write_it() -> std::io::Result<()> {
 - [Smart_Pointers](/docs/CS/Rust/Smart_Pointers.md)
 - [Error_Handling](/docs/CS/Rust/Error_Handling.md)
 - [初始化（C++ RAII 的构造面）](/docs/CS/C++/Init.md)
-- [defer（Go 的确定性清理）](/docs/CS/Go/Defer.md)
+- [defer（Go 的确定性清理）](/docs/CS/Go/Language/Defer.md)
 - [Rust](/docs/CS/Rust/Rust.md)
 
 ## References

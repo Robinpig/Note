@@ -14,7 +14,40 @@
 本页是这片子树的**概念枢纽**：只回答"容器是什么、边界画在哪里、各个机制怎么咬合成一条链"，不承担命令速查与源码讲解。具体内容分布在 [Docker 子树](/docs/CS/Container/Docker/Docker.md) 与 [Kubernetes 子树](/docs/CS/Container/k8s/K8s.md)，逐篇目录（含每篇一句话）见 [容器知识地图](/docs/CS/Container/README.md)。
 
 > [!NOTE]
-> 版本基线：K8s 侧结论锚定 **v1.37.2**（commit `91c32c2b`），编排之下的运行时锚定 **containerd v2.4.2**，Docker 侧锚定 **Engine 29**（新建安装默认启用 containerd image store）。资源限额一律以 **cgroup v2** 语义为准，v1 与 v2 的差异在各分册单独标注。
+> 版本基线：K8s 侧以 **v1.37.2** 为主基线，编排之下的运行时为 **containerd v2.4.2**，Docker 侧为 **Engine 29**，资源限额以 **cgroup v2** 语义为准。仍有 4 篇分册停在 v1.36.4，逐篇清单见本节之后的 Known Drift。
+
+## Source Baseline
+
+容器子树由几条互不绑定的版本线拼成（K8s、containerd、Docker、OCI 规范各自发版），所以基线要按对象分别声明，不能只写一个 K8s 版本号：
+
+| 对象 | 基线 | 说明 |
+| :-- | :-- | :-- |
+| Kubernetes | **v1.37.2**（release-1.37，commit `91c32c2b`，2026-10-29） | k8s 分册源码引证的主基线；gate 状态与默认值以该 tag 为准 |
+| containerd | **v2.4.2**（2026-10-14） | CRI 之下的运行时；落在 K8s 1.37 兼容矩阵要求的 2.3.0+ / 2.4.0+ 之内 |
+| Docker Engine | **29.x**（当前 29.10.2，2026-12-10） | 新装默认 containerd image store |
+| BuildKit | 上游 **v0.35.2**（2026-12）；随 Engine 29 的 patch 递增，没有"Engine 29 = 某个 BuildKit"的固定对应 | 校准点：Engine 29.7.2 → v0.32.2（2026-08-05）、29.9.0 → v0.34.0（2026-10-08）、29.9.3 → v0.34.2（2026-11-03）、29.10.2 → v0.35.2（2026-12-10）；引用时写清 Engine patch |
+| 资源限额语义 | **cgroup v2** | 本子树的限额、OOM、指标类结论一律按 v2；v1 与 v2 的差异只在对应分册单独标注 |
+| OCI 规范 | image-spec **v1.1.1** / runtime-spec **v1.3.0** / distribution-spec **v1.1.1** | 只管镜像与运行时接口，不随 K8s 版本走 |
+| 生态子项目 | 各自独立基线 | Gateway API v1.6.3、Argo CD v3.5.6 / Flux v2.9.6 / Kustomize v5.8.3、Istio 1.31.x、CRI-O 与 K8s 锁步（1.37）——以各分册自己的基线行为准 |
+
+取证与写法口径：
+
+- 分册里贴的源码片段一律从上述版本原样摘取，**不写行号**；文件路径保留作定位
+- 默认值与 feature gate 状态取源码字段与 `pkg/features/kube_features.go`，不沿用旧版本资料或二手文章
+- 一条结论的版本归属跟着所在分册的基线走；跨版本变化由该分册自己的「v1.37 变化清单」说明，枢纽页不重复
+- 换基线时先改本节这张表，再按下表逐篇回核，最后改受影响的分册，不做全局批量替换
+
+## Known Drift
+
+> 截至 2026-12-25，下列分册与本页主基线不一致或尚未声明基线。未回核前，这些分册的版本相关结论只按各自标注的版本理解。
+
+| 分册 | 现状 | 处理口径 |
+| :-- | :-- | :-- |
+| [Architecture](/docs/CS/Container/k8s/Architecture.md) | 明确基于 **v1.36.4**，文末带「v1.36 反直觉清单」，源码引证带行号 | 枢纽页主动点名的唯一一篇例外；回核 v1.37.2 时顺带把行号改成原文片段 |
+| [Extension](/docs/CS/Container/k8s/Extension.md)、[net](/docs/CS/Container/k8s/net.md)、[Observability](/docs/CS/Container/k8s/Observability.md) | 源码引证与行为描述仍是 **v1.36.4**（net 的 References 也指 v1.36.4） | 同上：回核到 v1.37.2 后再并入主口径 |
+| [CRI-O](/docs/CS/Container/k8s/CRI-O.md)、[PodSecurity](/docs/CS/Container/k8s/PodSecurity.md)、[acl](/docs/CS/Container/k8s/acl.md)、[Issues](/docs/CS/Container/k8s/Issues.md) | 正文以 v1.36 为「当前版本」叙述（CRI-O 只写到 1.36 锁步） | 回核 v1.37.2 后改口径 |
+| client-go、etcd、Pod、Service、Ingress、Config、Resource、Scaling、PDB、NetworkPolicy、Helm、kubeadm、kubectl、Upgrade、GitOps、CNI、DevicePlugin、Events、APF（19 篇） | 无基线声明 | 补一行基线声明；纯用法页可标「随 v1.37.2 文档口径」 |
+| 本机源码树 | 当前机器未检出 kubernetes / containerd / moby 源码 | 分册结论只能做文本互校；要回核 v1.37.2 需先按 tag 检出本地源码 |
 
 ## Reading Path
 
@@ -22,7 +55,7 @@
 
 - **想弄清"容器凭什么能隔离"**：从 Taxonomy 与 Namespace/Cgroup 两节建立边界模型，再看 Filesystem 与 Runtime Landscape 理解"隔离强度 ↔ 开销"这条光谱，最后用 Limitations 一节知道边界在哪里破。这条线落在内核，[namespace](/docs/CS/OS/Linux/namespace.md) 与 [cgroup](/docs/CS/OS/Linux/cgroup.md) 是必读邻页。
 - **要在生产环境跑好单机容器**：Image, Distribution, and Build → Container Networking → Container Storage → Container Lifecycle and Signals → Resource Model 是一条完整的使用链路，落到命令层看 [Docker 枢纽](/docs/CS/Container/Docker/Docker.md)，出故障直接跳 [容器定位](/docs/CS/Container/locate.md)。
-- **接手一个已经在跑的 K8s 集群**：Container Orchestration → Inside the Control Plane → Workloads/Scheduling/Elasticity → Extensibility and Delivery → Observability and Troubleshooting，最后按 [K8s 排障](/docs/CS/Container/k8s/Issues.md) 的症状表反向定位。读源码则从 [四条主链路](/docs/CS/Container/k8s/Architecture.md) 进入。
+- **接手一个已经在跑的 K8s 集群**：K8s 的细节不在本页展开——从 [K8s 枢纽页](/docs/CS/Container/k8s/K8s.md) 的 Architecture → Pod → Workloads / Scheduling → Networking / Storage → Object / Node Lifecycle → Observability 走一遍，再按 [K8s 排障](/docs/CS/Container/k8s/Issues.md) 的症状表反向定位；读源码从 [四条主链路](/docs/CS/Container/k8s/Architecture.md) 进入，本页只在 Kubernetes Internals 一节留了指针表。
 
 ## Container Taxonomy
 
@@ -160,47 +193,23 @@ PID 1 在内核里有特殊语义：它负责回收孤儿进程、默认忽略�
 
 这三者的分界线其实是**编排的规模**，看清这一点就不会再把它们当成互相替代的产品：[Compose](/docs/CS/Container/Docker/compose.md) 解决单机多容器——把一长串 `docker run` 参数沉淀成 YAML，project / service / container 三层；[Swarm](/docs/CS/Container/Docker/swarm.md) 把同一套声明推到多台主机，内建 overlay 网络与 routing mesh，`docker swarm init` 就能组集群，但官方投入已放缓、让位 K8s；[K8s](/docs/CS/Container/k8s/K8s.md) 把"声明期望、控制器收敛"做成了整个系统的组织原则，代价是必须先接受它的对象模型。
 
-理解 K8s 的关键不在于记住有多少种对象，而在于认清**一条主线和四条链路**：所有组件都只对 apiserver 读写，谁也不直接改别人；一次 `kubectl apply` 之后，写请求落库、controller 调谐、scheduler 选节点、kubelet 落地这四段串行推进，中间靠 ResourceVersion（乐观并发）、OwnerReference（所有权级联）、水平触发（反复对账而非事件驱动）三个契约粘合。这四条链路与三个契约的完整拆解见 [K8s 架构](/docs/CS/Container/k8s/Architecture.md)——它也是读 K8s 源码时唯一该先建立的心智模型。
+理解 K8s 的关键不在于记住有多少种对象，而在于接受它的组织原则：所有组件只对 apiserver 读写、谁也不直接改别人，变更被拆成"声明期望 → 控制器收敛"两半。读源码前唯一该先建立的心智模型是 [K8s 架构与四条主链路](/docs/CS/Container/k8s/Architecture.md)；集群自身的安装与版本演进则在 [kubeadm](/docs/CS/Container/k8s/kubeadm.md) 与 [升级与版本偏移](/docs/CS/Container/k8s/Upgrade.md)。
 
-集群自身的安装与版本演进是另一条独立线索：[kubeadm](/docs/CS/Container/k8s/kubeadm.md) 负责把控制面拼起来，[升级与版本偏移](/docs/CS/Container/k8s/Upgrade.md) 负责说明为什么"控制面先升、kubelet 只能比 apiserver 旧、不能跨小版本"这三条规则不能破。
+## Kubernetes Internals: Where to Read
 
-## Inside the Control Plane
+K8s 的内部细节不在这里展开——[K8s 枢纽页](/docs/CS/Container/k8s/K8s.md) 已经按"集群长什么样 → 对象怎么表达 → 各子系统怎么配合 → 对象与节点怎么生灭"组织过一遍，源码级内容再由它下面的分册承接。按问题找入口：
 
-控制面的一切都围绕一个约束展开：**apiserver 是唯一的写入口**，scheduler、controller-manager、kubelet、kubectl 全都是它的客户端，没有任何组件直接碰 etcd。于是 apiserver 自己几乎不执行领域逻辑，只做三件事——认证鉴权、把声明安全一致地写进存储、把变化广播给关心它的人。最贴近人的那个客户端是 [kubectl](/docs/CS/Container/k8s/kubectl.md)：它本身无状态，只把用户意图翻译成 REST 请求，遇到"命令报错但 YAML 看着没问题"时，看它实际发了什么请求比反复改 YAML 高效得多。
-
-读它的顺序应该是三条链，而不是一堆 handler：[apiserver](/docs/CS/Container/k8s/apiserver.md) 里的 Filter Chain（你是谁 → 排不排得上队 → 能不能做）、Delegation Chain（Aggregator → KubeAPIServer → APIExtension 三层委托）、Storage Pipeline（解码 → 准入改写 → 默认值 → 校验 → 一次乐观 CAS 事务）。
-
-写下去之后，读路径还有一层专门为规模而生的缓存：**watch cache** 把"N 个订阅者"收敛成"每个资源类型一条到 etcd 的 watch"，几万个 informer 对应的是 Cacher 内部的几万个内存 watcher。它解释了为什么大规模集群里 etcd 没被打垮、以及"为什么 list 和 watch 的语义在边界上有细微差别"，见 [WatchCache](/docs/CS/Container/k8s/WatchCache.md)。再往下是存储分层——registry 定 API 语义、storage 定并发与一致性、etcd3 store 定 key/codec/lease，最后落到 [etcd 的 MVCC](/docs/CS/Container/k8s/etcd.md)。
-
-客户端这一侧的对应物是 [client-go](/docs/CS/Container/k8s/client-go.md)：RESTClient 之上叠出 ClientSet / DynamicClient / DiscoveryClient 三种类型化程度不同的客户端，Informer 再把 List+Watch+本地缓存+事件回调封装成一套声明式同步模式——所有控制器（从 [ReplicaSet](/docs/CS/Container/k8s/ReplicaSetController.md) 到 [Job](/docs/CS/Container/k8s/jobController.md)）都跑在同一个 informer + workqueue + expectations 骨架上，差别只在调谐逻辑。[controller-manager](/docs/CS/Container/k8s/controller-manager.md) 就是把这些控制回路聚合进一个进程，并用 Lease 做领导者选举；[kubelet](/docs/CS/Container/k8s/kubelet.md) 则是这条链的最后一跳，把期望状态变成 CRI 调用。
-
-入口处的三道关卡与过载保护分属两个不同的关注点：[认证 → 授权 → 准入](/docs/CS/Container/k8s/acl.md) 决定"这个请求允不允许"，是安全边界；[APF](/docs/CS/Container/k8s/APF.md) 决定"过载时谁先走"，是稳定性边界——它取代了早期粗粒度的两个并发信号量，用 FlowSchema + 优先级队列保证 kubelet 心跳这类系统流量不会被失控的 controller 饿死。
-
-## Workloads, Scheduling, and Elasticity
-
-往上走到用户能看见的那一层，只有三个问题：**跑什么、跑在哪、跑多少**。
-
-**跑什么**由 [工作负载控制器](/docs/CS/Container/k8s/Workloads.md) 回答，而它们真正的区别不在功能列表，而在**对 Pod 身份与顺序的不同假设**：Deployment 认为副本可互换（滚动更新算式、hash 与 ownership）、StatefulSet 认为副本有身份（稳定网络名、有序启停、PVC 保留）、DaemonSet 认为每节点恰好一个（绕过调度器、默认容忍）、Job/CronJob 认为"跑完"才是目标（完成语义、失败重试与 TTL）。所有这些控制器产出的都是 [Pod](/docs/CS/Container/k8s/Pod.md)——最小调度单元，它的形状（sandbox + pause 容器、三类容器、共享网络命名空间）不是设计偏好，而是"容器需要一个 Pod 级沙箱来承载网络与 cgroup"这个事实的结果。Pod 的 spec 里另有两块与业务代码无关、却决定运行行为的字段：**配置注入**用 [ConfigMap / Secret](/docs/CS/Container/k8s/Config.md) 把配置从镜像里摘出来（env 与 volume 两种注入方式、Immutable 语义、Secret 只是 base64 而非加密），**资源声明**见下一节。
-
-**跑在哪**由 [scheduler](/docs/CS/Container/k8s/scheduler.md) 回答，职责窄到只有一句"给未绑定的 Pod 挑一个 nodeName"。从 1.15 起它不再是 predicates/priorities 两阶段，而是一套 **Scheduling Framework**：预选优选被拆成 PreFilter / Filter / PostFilter / PreScore / Score 等可插拔扩展点，抢占与提名也走同一套框架。所谓"调度不上去"的排障，本质是找出哪个 Filter 插件返回了 Unschedulable。
-
-**跑多少**由 [弹性伸缩](/docs/CS/Container/k8s/Scaling.md) 回答，三层各管一段：HPA 按指标公式算副本数（含冷却与抖动抑制）、VPA 调 requests、Cluster Autoscaler 加减节点。它们之间是串联而非并列——HPA 要副本、副本要节点，最后才轮到 CA 去要机器。
-
-还有一条容易被忽略的线：**中断**。节点维护、缩容、崩溃都会让 Pod 消失，但只有"自愿中断"（drain、descheduler、CA 缩容）会经过 `pods/eviction` 这个 API，也只有这条路上有 [PDB](/docs/CS/Container/k8s/PDB.md) 这道闸门；非自愿中断靠多副本与拓扑打散，PDB 无能为力。而"eviction"这个词本身还覆盖三条互不相干的路径——**污点驱逐**由 controller-manager 触发、**节点压力驱逐**由 kubelet 本地执行且不经过 apiserver、**Eviction API** 由客户端发起，混淆它们是"节点出问题 Pod 就没了"这类故障的第一块绊脚石，见 [驱逐](/docs/CS/Container/k8s/Eviction.md)。
-
-## Extensibility and Delivery
-
-K8s 能成为"云原生的操作系统"，关键不在内建了多少对象，而在它把**扩展点做成了协议**。四层扩展的复杂度依次上升：CRD 只是新增一种 GVK 与存储；Custom Controller / Operator 在此之上加调谐逻辑，需要独立进程；准入 Webhook 与 CEL 策略在写入路径上加校验与改写，区别是前者要进程、后者不用；Aggregated API Server 则直接提供一套完整 REST API（含子资源、watch、protobuf）。四者的取舍与源码落点见 [扩展机制](/docs/CS/Container/k8s/Extension.md)。
-
-交付侧则是"模板化"与"声明化"两步：[Helm](/docs/CS/Container/k8s/Helm.md) 解决同一套应用在 dev/staging/prod 之间的参数差异与"几十个对象要整体安装/升级/回滚"的问题——Chart 是打包格式、Release 是版本化实例，`helm rollback` 的可信度就建立在 revision 上；[GitOps](/docs/CS/Container/k8s/GitOps.md) 再往前一步，把 Git 当成期望状态的唯一来源，由集群内 agent 持续拉取，换来"谁改了什么""集群是否漂移""灾难怎么重建"三个问题的答案。它与 `kubectl apply` 的差别不在推送还是拉取，而在**是否持续对账**。
-
-## Observability and Troubleshooting
-
-云原生可观测性不是"装一个监控面板"，而是三条独立管线加一类事件流：metrics 回答"现在/趋势怎么样"、logs 回答"当时发生了什么"、traces 回答"一次请求慢在哪一段"、events 回答"集群对象经历了什么"。四条线的采集点、存储与保留策略完全不同，混着查是最常见的误区——"Pod 内存高"该看 metrics，"为什么重启"该看 events + 上一次容器日志，"请求慢"才需要 traces，见 [可观测性](/docs/CS/Container/k8s/Observability.md)。
-
-容器日志本身也是一条独立链路：应用写 stdout/stderr，被运行时捕获后交给可插拔的 logging driver，再落到文件或远端。两层日志模型、driver 目录、轮转与 dual logging 见 [Docker 日志](/docs/CS/Container/Docker/logging.md)；单机侧把这些线索串成一套动作的命令速查（`inspect` 模板、`exec`/`logs`、排查一条龙）见 [Docker CLI](/docs/CS/Container/Docker/cli.md)。
-
-排障时有两条互为补充的入口。**按症状查**：[K8s 排障](/docs/CS/Container/k8s/Issues.md) 把 Pod 状态异常、Node 异常、网络不通、组件失联、证书问题五类症状与根因列在一起，顺序永远是 Events → 容器日志 → 组件日志。**按机制查**：[Events](/docs/CS/Container/k8s/Events.md) 讲清"Events 是 API 对象而非日志"（可被 watch、会占 etcd、默认只留 1 小时）、以及它与 Audit 的分工；[GC](/docs/CS/Container/k8s/GC.md) 讲清 kubelet 在节点本地怎么回收容器、镜像与 sandbox——注意它和"对象级联删除"是两套不相干的 GC；[删除与级联](/docs/CS/Container/k8s/Deletion.md) 讲清为什么 `DELETE` 一次调用不会让对象消失，而要靠 finalizer、垃圾回收控制器与 kubelet 三方接力。
+| 想知道什么 | 去哪读 |
+| :-- | :-- |
+| 集群由哪些组件组成、谁跟谁说话 | [K8s.md → Architecture](/docs/CS/Container/k8s/K8s.md?id=architecture)、[Direction of Traffic](/docs/CS/Container/k8s/K8s.md?id=direction-of-traffic) |
+| 一次 `kubectl apply` 如何落盘、调谐、调度、落地 | [四条主链路](/docs/CS/Container/k8s/Architecture.md)；入口的三条链见 [apiserver](/docs/CS/Container/k8s/apiserver.md)，读路径缓存见 [WatchCache](/docs/CS/Container/k8s/WatchCache.md)，存储分层见 [etcd](/docs/CS/Container/k8s/etcd.md) |
+| 请求在入口如何被认证、授权、准入、过载保护 | [acl](/docs/CS/Container/k8s/acl.md)、[APF](/docs/CS/Container/k8s/APF.md) |
+| 控制器、调度器、kubelet、kube-proxy 的源码实现 | [client-go](/docs/CS/Container/k8s/client-go.md)、[controller-manager](/docs/CS/Container/k8s/controller-manager.md)、[scheduler](/docs/CS/Container/k8s/scheduler.md)、[kubelet](/docs/CS/Container/k8s/kubelet.md)、[kube-proxy](/docs/CS/Container/k8s/kube-proxy.md) |
+| 跑什么、跑在哪、跑多少 | [K8s.md → Workloads](/docs/CS/Container/k8s/K8s.md?id=workloads)、[Scheduling](/docs/CS/Container/k8s/K8s.md?id=scheduling)、[Scaling](/docs/CS/Container/k8s/K8s.md?id=scaling)；细节见 [Pod](/docs/CS/Container/k8s/Pod.md)、[Workloads](/docs/CS/Container/k8s/Workloads.md)、[scheduler](/docs/CS/Container/k8s/scheduler.md)、[Config](/docs/CS/Container/k8s/Config.md)、[Scaling](/docs/CS/Container/k8s/Scaling.md) |
+| 对象与节点的生灭、驱逐与可用性 | [K8s.md → Object Lifecycle](/docs/CS/Container/k8s/K8s.md?id=object-lifecycle)、[Node Lifecycle](/docs/CS/Container/k8s/K8s.md?id=node-lifecycle)；细节见 [Deletion](/docs/CS/Container/k8s/Deletion.md)、[Eviction](/docs/CS/Container/k8s/Eviction.md)、[PDB](/docs/CS/Container/k8s/PDB.md)、[GC](/docs/CS/Container/k8s/GC.md) |
+| 扩展点、交付与升级 | [K8s.md → Extensibility](/docs/CS/Container/k8s/K8s.md?id=extensibility)、[Delivery](/docs/CS/Container/k8s/K8s.md?id=delivery)；细节见 [Extension](/docs/CS/Container/k8s/Extension.md)、[Helm](/docs/CS/Container/k8s/Helm.md)、[GitOps](/docs/CS/Container/k8s/GitOps.md)、[Upgrade](/docs/CS/Container/k8s/Upgrade.md) |
+| 可观测与排障 | [K8s.md → Observability and Troubleshooting](/docs/CS/Container/k8s/K8s.md?id=observability-and-troubleshooting)、[Issues](/docs/CS/Container/k8s/Issues.md)、[Events](/docs/CS/Container/k8s/Events.md)；容器日志链路见 [Docker 日志](/docs/CS/Container/Docker/logging.md) 与 [Docker CLI](/docs/CS/Container/Docker/cli.md) |
+| 安全与身份 | [K8s.md → Security and Identity](/docs/CS/Container/k8s/K8s.md?id=security-and-identity)、[Identity](/docs/CS/Container/k8s/Identity.md)、[PodSecurity](/docs/CS/Container/k8s/PodSecurity.md) |
 
 ## Limitations and Security
 

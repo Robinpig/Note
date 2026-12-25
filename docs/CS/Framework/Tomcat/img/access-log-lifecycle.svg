@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="474" viewBox="0 0 940 474" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="940" height="474" fill="#ffffff"/>
+
+  <text x="470" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">一行访问日志的落盘路径</text>
+  <text x="470" y="58" text-anchor="middle" font-size="13" fill="#566270">它经过的是 AccessLogValve 自己的文件句柄，不是 JULI 的 handler 链</text>
+
+  <rect x="24" y="88" width="196" height="88" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="38" y="112" font-size="11" fill="#1F1F1F">① 请求收尾</text>
+  <text x="38" y="134" font-size="10" fill="#1F2A3A">pattern 拼成一行</text>
+  <text x="38" y="152" font-size="10" fill="#1F2A3A">进 CharArrayWriter</text>
+  <text x="38" y="170" font-size="9.5" fill="#566270">log(CharArrayWriter)</text>
+
+  <line x1="220" y1="132" x2="248" y2="132" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="248" y="88" width="196" height="88" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="262" y="112" font-size="11" fill="#1F1F1F">② 先 rotate()</text>
+  <text x="262" y="134" font-size="10" fill="#1F2A3A">dateStamp 与当前日期比</text>
+  <text x="262" y="152" font-size="10" fill="#1F2A3A">变了就 close + open</text>
+  <text x="262" y="170" font-size="9.5" fill="#566270">每次写都判，不靠定时任务</text>
+
+  <line x1="444" y1="132" x2="472" y2="132" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="472" y="88" width="196" height="88" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="486" y="112" font-size="11" fill="#1F1F1F">③ checkExists 兜底</text>
+  <text x="486" y="134" font-size="10" fill="#1F2A3A">文件被外部移走时重建</text>
+  <text x="486" y="152" font-size="10" fill="#1F2A3A">默认关闭（false）</text>
+  <text x="486" y="170" font-size="9.5" fill="#566270">不管的话继续写旧 inode</text>
+
+  <line x1="668" y1="132" x2="696" y2="132" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="696" y="88" width="220" height="88" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="710" y="112" font-size="11" fill="#1F1F1F">④ 写缓冲</text>
+  <text x="710" y="134" font-size="10" fill="#1F2A3A">BufferedWriter 128000 字节</text>
+  <text x="710" y="152" font-size="10" fill="#1F2A3A">buffered=true 时不 flush</text>
+  <text x="710" y="170" font-size="9.5" fill="#566270">满 128K 或关闭才落盘</text>
+
+  <rect x="24" y="200" width="196" height="92" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="38" y="224" font-size="10.5" fill="#1F1F1F">rotatable = true</text>
+  <text x="38" y="246" font-size="9.5" fill="#1F2A3A">文件名带 .yyyy-MM-dd</text>
+  <text x="38" y="264" font-size="9.5" fill="#1F2A3A">renameOnRotate=false</text>
+  <text x="38" y="282" font-size="9.5" fill="#566270">直接开新文件，不改名</text>
+
+  <rect x="248" y="200" width="196" height="92" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="262" y="224" font-size="10.5" fill="#1F1F1F">buffered = true</text>
+  <text x="262" y="246" font-size="9.5" fill="#1F2A3A">每行不 flush</text>
+  <text x="262" y="264" font-size="9.5" fill="#1F2A3A">tail -f 看不到实时行</text>
+  <text x="262" y="282" font-size="9.5" fill="#c92a2a">配 false 才是逐行落盘</text>
+
+  <rect x="472" y="200" width="196" height="92" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="486" y="224" font-size="10.5" fill="#1F1F1F">checkExists = false</text>
+  <text x="486" y="246" font-size="9.5" fill="#1F2A3A">logrotate 移走文件后</text>
+  <text x="486" y="264" font-size="9.5" fill="#1F2A3A">句柄仍指向旧 inode</text>
+  <text x="486" y="282" font-size="9.5" fill="#c92a2a">df 掉不下来就查这条</text>
+
+  <rect x="696" y="200" width="220" height="92" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="710" y="224" font-size="10.5" fill="#1F1F1F">maxDays = -1</text>
+  <text x="710" y="246" font-size="9.5" fill="#1F2A3A">默认不删旧文件</text>
+  <text x="710" y="264" font-size="9.5" fill="#1F2A3A">要 rotatable 且 &gt; 0 才清</text>
+  <text x="710" y="282" font-size="9.5" fill="#566270">目录清理得自己做</text>
+
+  <rect x="24" y="310" width="892" height="132" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="40" y="334" font-size="11" fill="#1F1F1F">三处与流传说法不一致的地方</text>
+  <text x="40" y="358" font-size="10.5" fill="#1F2A3A">类里的默认 suffix 是空串，不是 .txt；.txt 来自 server.xml 里那段注释掉的示例（prefix="localhost_access_log" suffix=".txt"）</text>
+  <text x="40" y="380" font-size="10.5" fill="#1F2A3A">condition / conditionUnless / conditionIf 取的是 request attribute 的名字，不是表达式：属性存在则 unless 跳过，属性不存在则 if 跳过</text>
+  <text x="40" y="402" font-size="10.5" fill="#1F2A3A">它不经过 Log / Handler / Formatter：改 logging.properties 的级别与 formatter 不影响它，它也逃过 AsyncFileHandler 的丢日志策略</text>
+  <text x="40" y="426" font-size="10" fill="#566270">结构化输出换 JsonAccessLogValve；客户端 IP 还原靠 RemoteIpValve 或 %{X-Forwarded-For}i，%a 只给连接对端地址</text>
+</svg>

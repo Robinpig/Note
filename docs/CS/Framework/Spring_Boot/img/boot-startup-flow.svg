@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="748" viewBox="0 0 920 748" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="14" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Boot 4.2.1 · SpringApplication.run 启动主流程</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Boot 4.2.1 · SpringApplication.run 启动主流程</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">构造阶段只收集元数据与扩展点；run 阶段按“环境 → 上下文 → refresh → runners → ready”推进</text>
+  <rect x="32" y="66" width="856" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="82" font-size="10.5" fill="#8A5A00" font-weight="600">① 构造阶段：不启动容器，只决定“怎么启动”</text>
+  <rect x="46" y="96" width="188" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="46" y="96" width="188" height="58" rx="9.5"/></clipPath>
+  <rect x="46.8" y="96" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="140.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">primarySources</text>
+<text x="140.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">主配置类 / 来源集合</text>
+  <rect x="258" y="96" width="188" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="258" y="96" width="188" height="58" rx="9.5"/></clipPath>
+  <rect x="258.8" y="96" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="352.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebApplicationType</text>
+<text x="352.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">deduce() + Deducer SPI</text>
+  <rect x="470" y="96" width="188" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="470" y="96" width="188" height="58" rx="9.5"/></clipPath>
+  <rect x="470.8" y="96" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="564.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Factories</text>
+<text x="564.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">initializer / listener / bootstrap</text>
+  <rect x="682" y="96" width="188" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="682" y="96" width="188" height="58" rx="9.5"/></clipPath>
+  <rect x="682.8" y="96" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="776.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">mainApplicationClass</text>
+<text x="776.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">StackWalker 找 main</text>
+  <line x1="234" y1="125" x2="258" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="446" y1="125" x2="470" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="658" y1="125" x2="682" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="32" y="194" width="856" height="326" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="210" font-size="10.5" fill="#2B4674" font-weight="600">② run 阶段：每个节点都对应一次 RunListener 回调与启动事件</text>
+  <rect x="48" y="228" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="48" y="228" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="48.8" y="228" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="173.0" y="249.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Startup.create</text>
+<text x="173.0" y="264.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">启动计时 + shutdownHook</text>
+  <rect x="322" y="228" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="322" y="228" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="322.8" y="228" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="447.0" y="249.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">BootstrapContext</text>
+<text x="447.0" y="264.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">BootstrapRegistryInitializer</text>
+  <rect x="596" y="228" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="596" y="228" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="596.8" y="228" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="721.0" y="249.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">listeners.starting</text>
+<text x="721.0" y="264.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ApplicationStartingEvent</text>
+  <rect x="596" y="304" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="596" y="304" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="596.8" y="304" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="721.0" y="325.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">prepareEnvironment</text>
+<text x="721.0" y="340.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">配置加载 + EnvironmentPrepared</text>
+  <rect x="322" y="304" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="322" y="304" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="322.8" y="304" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="447.0" y="325.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">createApplicationContext</text>
+<text x="447.0" y="340.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 WebApplicationType 创建</text>
+  <rect x="48" y="304" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="48" y="304" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="48.8" y="304" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="173.0" y="325.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">prepareContext</text>
+<text x="173.0" y="340.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Initializer / sources / Prepared</text>
+  <rect x="48" y="380" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="48" y="380" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="48.8" y="380" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="173.0" y="401.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">refreshContext</text>
+<text x="173.0" y="416.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">BeanFactoryPostProcessor / 单例</text>
+  <rect x="322" y="380" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="322" y="380" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="322.8" y="380" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="447.0" y="401.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">afterRefresh</text>
+<text x="447.0" y="416.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">WEB 容器刷新后回调</text>
+  <rect x="596" y="380" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="596" y="380" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="596.8" y="380" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="721.0" y="401.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">listeners.started</text>
+<text x="721.0" y="416.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ApplicationStartedEvent</text>
+  <rect x="322" y="456" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp14"><rect x="322" y="456" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="322.8" y="456" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp14)"/>
+<text x="447.0" y="477.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">callRunners</text>
+<text x="447.0" y="492.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ApplicationRunner / CommandLineRunner</text>
+  <rect x="48" y="456" width="250" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp15"><rect x="48" y="456" width="250" height="56" rx="9.5"/></clipPath>
+  <rect x="48.8" y="456" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp15)"/>
+<text x="173.0" y="477.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">listeners.ready</text>
+<text x="173.0" y="492.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">ApplicationReadyEvent</text>
+  <line x1="298" y1="256" x2="322" y2="256" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="572" y1="256" x2="596" y2="256" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="721" y1="284" x2="721" y2="304" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="596" y1="332" x2="572" y2="332" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="322" y1="332" x2="298" y2="332" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="173" y1="360" x2="173" y2="380" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="298" y1="408" x2="322" y2="408" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="572" y1="408" x2="596" y2="408" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="721" y1="436" x2="721" y2="456" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="322" y1="484" x2="298" y2="484" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="32" y="538" width="856" height="104" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="554" font-size="10.5" fill="#C92A2A" font-weight="600">③ 失败分支：任何一步抛异常都会走 handleRunFailure</text>
+  <rect x="48" y="570" width="190" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp16"><rect x="48" y="570" width="190" height="54" rx="9.5"/></clipPath>
+  <rect x="48.8" y="570" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp16)"/>
+<text x="143.0" y="590.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">handleRunFailure</text>
+<text x="143.0" y="605.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">收集 ExitCodeGenerator</text>
+  <rect x="268" y="570" width="200" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp17"><rect x="268" y="570" width="200" height="54" rx="9.5"/></clipPath>
+  <rect x="268.8" y="570" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp17)"/>
+<text x="368.0" y="590.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ExceptionReporters</text>
+<text x="368.0" y="605.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">FailureAnalyzer 报告</text>
+  <rect x="498" y="570" width="180" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp18"><rect x="498" y="570" width="180" height="54" rx="9.5"/></clipPath>
+  <rect x="498.8" y="570" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp18)"/>
+<text x="588.0" y="590.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ApplicationFailedEvent</text>
+<text x="588.0" y="605.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">context 活跃则发布</text>
+  <rect x="708" y="570" width="166" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp19"><rect x="708" y="570" width="166" height="54" rx="9.5"/></clipPath>
+  <rect x="708.8" y="570" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp19)"/>
+<text x="791.0" y="590.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SpringApplication.exit</text>
+<text x="791.0" y="605.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">返回非零退出码</text>
+  <line x1="238" y1="597" x2="264" y2="597" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="468" y1="597" x2="494" y2="597" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="678" y1="597" x2="704" y2="597" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="32" y="664" width="856" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="686" font-size="10.5" fill="#495057">读法：构造阶段看“收集了哪些扩展点”，run 阶段看“事件与上下文谁先谁后”；refreshContext 才是 Bean 创建与自动配置的主战场。</text>
+<text x="48" y="703" font-size="10.5" fill="#495057">排查：启动卡住先看 EnvironmentPrepared 之后、refresh 之前的配置加载；启动失败看 ApplicationFailedEvent 与 FailureAnalyzer 输出。</text>
+</svg>

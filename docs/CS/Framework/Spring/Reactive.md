@@ -2,6 +2,10 @@
 
 “Reactive”在 Spring 语境里其实有两层容易混淆的含义，需要先分开：
 
+> [!NOTE]
+> **版本基线：Spring Framework 7.1.1 / Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 响应式栈现状整理。
+
+
 - **响应式系统（Reactive Systems）**：一种架构风格与设计理念，由 [The Reactive Manifesto](https://www.reactivemanifesto.org/) 定义，描述的是**整个分布式系统**应具备的特质。
 - **响应式编程（Reactive Programming）**：一种基于**异步数据流 + 非阻塞 + 声明式组合**的编程范式，是构建响应式系统的一种实现手段，Spring 中对应 Reactor + WebFlux。
 

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="780" viewBox="0 0 880 780">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+    <marker id="arrowdash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="780" fill="#ffffff"/>
+
+  <!-- A 入口 -->
+  <rect x="30" y="50" width="500" height="46" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="46" y="70" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">fetch(req, server) 进来</text>
+  <text x="46" y="86" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">src/server/index.ts 的 startServer()：一个 Bun.serve，管 HTTP 与四条 WebSocket 通道</text>
+  <path d="M 280 96 V 108" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- B 特例 -->
+  <rect x="30" y="112" width="500" height="60" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="46" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">先答特例：不鉴权，也不排队</text>
+  <text x="46" y="146" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">/health · /api/server-pair/claim · /api/public-access/* · 工具桥（凭 session credential）</text>
+  <text x="46" y="162" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#8A6D3B">迁移维护期：除 /health 与 /sdk 之外一律 503</text>
+  <path d="M 280 172 V 184" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- C 身份 -->
+  <rect x="30" y="188" width="500" height="96" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="188" width="500" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="210" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">身份：四档 classifyH5Request</text>
+  <rect x="46" y="222" width="112" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="54" y="237" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">local-trusted</text>
+  <text x="54" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.2" fill="#566270">环回 / localhost</text>
+  <rect x="166" y="222" width="112" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="174" y="237" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">remote-desktop</text>
+  <text x="174" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.2" fill="#566270">管理员令牌 / ticket</text>
+  <rect x="286" y="222" width="112" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="294" y="237" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">h5-browser</text>
+  <text x="294" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.2" fill="#566270">H5 token（手机）</text>
+  <rect x="406" y="222" width="112" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="414" y="237" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">internal-sdk</text>
+  <text x="414" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.2" fill="#566270">CLI 自带 token</text>
+  <text x="46" y="274" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">判据只有三样：Origin 是谁、地址是不是环回、手上有没有令牌（令牌见右栏）</text>
+  <path d="M 280 284 V 296" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- D CORS -->
+  <rect x="30" y="300" width="500" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="46" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">CORS：resolveCors(origin, options) → allowed ／ rejected</text>
+  <text x="46" y="336" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">无 Origin 放行 → 本机 Origin 放行 → 命中 publicBaseUrl / 白名单放行 → 否则 403；预检回 204</text>
+  <text x="46" y="349" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#8A6D3B">只有 h5 开着才真正拦 origin：远程桌面客户端的 OPTIONS 不带 Authorization，必须先放行</text>
+  <path d="M 280 352 V 364" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- E 能力面 -->
+  <rect x="30" y="368" width="500" height="138" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="368" width="500" height="4" rx="2" fill="#F0B58B"/>
+  <text x="46" y="390" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">能力面：按前缀分派，没命中就 404</text>
+  <rect x="46" y="400" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="54" y="419" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">/ws/</text>
+  <rect x="166" y="400" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="174" y="419" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">/ws/browser-use-live/</text>
+  <rect x="286" y="400" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="294" y="419" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">/sdk/</text>
+  <rect x="406" y="400" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="414" y="419" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">/preview-fs/</text>
+  <rect x="46" y="436" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="54" y="455" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">/local-file/</text>
+  <rect x="166" y="436" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="174" y="455" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">/api/</text>
+  <rect x="286" y="436" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="294" y="455" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">/proxy/</text>
+  <rect x="406" y="436" width="112" height="30" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="414" y="455" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#1F2A3A">静态 H5</text>
+  <text x="46" y="488" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">/api/ 再进 router.ts 的 40 余个 resource 分支；adapters 与 connectors 是动态 import，用到才加载</text>
+  <path d="M 280 506 V 518" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- F 出口 -->
+  <rect x="30" y="522" width="500" height="52" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="46" y="540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">出口统一：withCors(response) + secure()</text>
+  <text x="46" y="558" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">no-store · no-referrer · nosniff · X-Frame-Options: DENY · CSP frame-ancestors none</text>
+  <text x="46" y="570" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#8A6D3B">头是就地 set 的：重建 Response 会把大文件变成流，Bun 会提前读完并缓冲</text>
+  <path d="M 280 574 V 586" stroke="#1e1e1e" stroke-width="1.2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- G 结果 -->
+  <rect x="30" y="584" width="500" height="44" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="46" y="604" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.6" fill="#1F2A3A">响应 / 499</text>
+  <text x="46" y="619" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">请求被 abort 就回 499 空体，不再尝试写半个响应</text>
+
+  <!-- 右栏：令牌 -->
+  <rect x="560" y="50" width="290" height="250" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="560" y="50" width="290" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="576" y="72" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">六个身份来源</text>
+  <text x="576" y="94" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">CC_HAHA_LOCAL_ACCESS_TOKEN</text>
+  <text x="576" y="107" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">桌面注入，可开全部本地 API</text>
+  <text x="576" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">CC_HAHA_PET_ACCESS_TOKEN</text>
+  <text x="576" y="141" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">桌宠：只读投影，仅 /ws 允许 query 带令牌</text>
+  <text x="576" y="162" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.2" fill="#1F2A3A">CC_HAHA_USAGE_WIDGET_ACCESS_TOKEN</text>
+  <text x="576" y="175" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">用量挂件：只读</text>
+  <text x="576" y="196" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">CC_HAHA_P2P_ENDPOINT_TOKEN</text>
+  <text x="576" y="209" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">WebRTC 隐藏窗口：仅环回，只中继帧</text>
+  <text x="576" y="230" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">H5 access token</text>
+  <text x="576" y="243" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">settings 只存 sha256，界面显示前 7 后 4</text>
+  <text x="576" y="264" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.2" fill="#1F2A3A">session credential</text>
+  <text x="576" y="277" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">CLI 的 sessionId + token：authorizeSdkConnection</text>
+  <path d="M 560 230 H 534" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowdash)"/>
+
+  <!-- 右栏：控制面 -->
+  <rect x="560" y="316" width="290" height="150" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="560" y="316" width="290" height="4" rx="2" fill="#F0B58B"/>
+  <text x="576" y="338" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">控制面单独上锁</text>
+  <text x="576" y="358" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">改「谁能连这台机器」</text>
+  <text x="576" y="371" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">/api/server-auth · server-pair create / status / cancel</text>
+  <text x="576" y="392" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">一次就毁数据</text>
+  <text x="576" y="405" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">sessions/session-cleanup · adapters/runtime/restart</text>
+  <text x="576" y="426" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">判据：requiresLocalAccessCredential()</text>
+  <text x="576" y="441" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">环回还不够，必须握着桌面进程令牌</text>
+  <text x="576" y="458" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.2" fill="#566270">理由：同机别的浏览器不能替你把会话发布到网上</text>
+  <path d="M 560 400 H 546 V 430 H 534" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowdash)"/>
+
+  <!-- 右栏：失败面 -->
+  <rect x="560" y="482" width="290" height="146" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="560" y="482" width="290" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="576" y="504" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.0" fill="#1F2A3A">失败面：三条出口</text>
+  <text x="576" y="524" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">ApiError 400 / 403 / 404 / 409 / 500</text>
+  <text x="576" y="537" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">回 { error: code, message }，状态码照搬</text>
+  <text x="576" y="558" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">未知异常</text>
+  <text x="576" y="571" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">记 api_unhandled_error，只回 INTERNAL_ERROR</text>
+  <text x="576" y="592" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#1F2A3A">客户端断开</text>
+  <text x="576" y="605" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#566270">499 空体，不写半截响应</text>
+  <text x="576" y="620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">/api 与 /proxy 各自 catch，各记一条事件</text>
+
+  <!-- 底部纪律 -->
+  <path d="M 30 652 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="30" y="676" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：同一条 fetch 里，鉴权不是一个函数，而是「先答特例 → 定身份 → 过 CORS → 分派能力面」四段，顺序不能换。</text>
+  <text x="30" y="700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：环回地址只是「本机」，不是「可信」——控制面与销毁类接口另有一道进程令牌。</text>
+  <text x="30" y="724" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：CORS 放行与鉴权是两件事，预检 204 不代表请求已通过；真正的门在每个分支里自己再校验一次。</text>
+  <text x="30" y="752" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.9.6 源码整理：src/server/index.ts · middleware/auth.ts · middleware/cors.ts · h5AccessPolicy.ts · localAccessAuth.ts · requestLifecycle.ts</text>
+</svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="500" viewBox="0 0 940 500" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="77" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Resilience4j 2.4.0 · 注解切面默认顺序与推荐顺序</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Resilience4j 2.4.0 · 注解切面默认顺序与推荐顺序</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Spring AOP 中 order 越小越靠外层；默认 Retry 比 CircuitBreaker 更外层，熔断打开后仍会空转重试</text>
+  <rect x="28" y="66" width="884" height="186" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#C92A2A" font-weight="600">① 默认：Retry 在最外层（2.4.0 默认 order）</text>
+  <rect x="42" y="98" width="410" height="26" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="98" width="410" height="26" rx="9.5"/></clipPath>
+  <rect x="42.8" y="98" width="3.6" height="26" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="55" y="117" font-size="6.6" fill="#1e1e1e" font-weight="600">Retry  ·  LOWEST_PRECEDENCE - 5</text>
+<text x="470" y="114" font-size="6.6" fill="#495057">最外层：包住下面所有切面</text>
+  <rect x="42" y="128" width="410" height="26" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="42" y="128" width="410" height="26" rx="9.5"/></clipPath>
+  <rect x="42.8" y="128" width="3.6" height="26" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="55" y="147" font-size="6.6" fill="#1e1e1e" font-weight="600">CircuitBreaker  ·  LOWEST_PRECEDENCE - 4</text>
+<text x="470" y="144" font-size="6.6" fill="#495057">熔断判定在重试内部</text>
+  <rect x="42" y="158" width="410" height="26" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="42" y="158" width="410" height="26" rx="9.5"/></clipPath>
+  <rect x="42.8" y="158" width="3.6" height="26" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="55" y="177" font-size="6.6" fill="#1e1e1e" font-weight="600">RateLimiter  ·  LOWEST_PRECEDENCE - 3</text>
+<text x="470" y="174" font-size="6.6" fill="#495057">限流在熔断内部</text>
+  <rect x="42" y="188" width="410" height="26" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="42" y="188" width="410" height="26" rx="9.5"/></clipPath>
+  <rect x="42.8" y="188" width="3.6" height="26" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="55" y="207" font-size="6.6" fill="#1e1e1e" font-weight="600">TimeLimiter  ·  LOWEST_PRECEDENCE - 2</text>
+<text x="470" y="204" font-size="6.6" fill="#495057">超时控制</text>
+  <rect x="42" y="218" width="410" height="26" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="218" width="410" height="26" rx="9.5"/></clipPath>
+  <rect x="42.8" y="218" width="3.6" height="26" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="55" y="237" font-size="6.6" fill="#1e1e1e" font-weight="600">Bulkhead  ·  LOWEST_PRECEDENCE - 1</text>
+<text x="470" y="234" font-size="6.6" fill="#495057">最内层：并发隔离</text>
+  <rect x="640" y="98" width="254" height="144" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="640" y="98" width="254" height="144" rx="9.5"/></clipPath>
+  <rect x="640.8" y="98" width="3.6" height="144" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="767.0" y="163.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">默认执行顺序</text>
+<text x="767.0" y="178.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认：Retry 在外层
+CircuitBreaker 在内层</text>
+  <rect x="28" y="268" width="884" height="206" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="284" font-size="10.5" fill="#1B7A4B" font-weight="600">② 推荐：CircuitBreaker 在外、Retry 在内</text>
+  <rect x="42" y="300" width="560" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="42" y="300" width="560" height="48" rx="9.5"/></clipPath>
+  <rect x="42.8" y="300" width="3.6" height="48" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="55" y="319" font-size="7.0" fill="#1e1e1e" font-weight="600">CircuitBreaker</text>
+<text x="55" y="335" font-size="6.2" fill="#495057">resilience4j.circuitbreaker.circuitBreakerAspectOrder=1</text>
+<text x="620" y="328" font-size="6.5" fill="#495057">OPEN 直接快速失败，不进重试</text>
+  <rect x="42" y="356" width="560" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="42" y="356" width="560" height="48" rx="9.5"/></clipPath>
+  <rect x="42.8" y="356" width="3.6" height="48" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="55" y="375" font-size="7.0" fill="#1e1e1e" font-weight="600">Retry</text>
+<text x="55" y="391" font-size="6.2" fill="#495057">resilience4j.retry.retryAspectOrder=2</text>
+<text x="620" y="384" font-size="6.5" fill="#495057">仅熔断 CLOSED/HALF_OPEN 时处理瞬时抖动</text>
+  <rect x="42" y="412" width="560" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="42" y="412" width="560" height="48" rx="9.5"/></clipPath>
+  <rect x="42.8" y="412" width="3.6" height="48" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="55" y="431" font-size="7.0" fill="#1e1e1e" font-weight="600">RateLimiter / TimeLimiter / Bulkhead</text>
+<text x="55" y="447" font-size="6.2" fill="#495057">按业务需要继续排</text>
+<text x="620" y="440" font-size="6.5" fill="#495057">内层：限流、超时与并发隔离</text>
+<rect x="32" y="484" width="876" height="43" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="506" font-size="10.5" fill="#495057">铁律：Spring 的 order 小值优先，小值在代理链外层；写成“值越大越外层”会得到相反结果。</text>
+</svg>

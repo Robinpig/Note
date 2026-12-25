@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="600" viewBox="0 0 940 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud Stream 5.1.1 · Kafka Binder 消费可靠性路径</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Stream 5.1.1 · Kafka Binder 消费可靠性路径</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">一次消费从 poll 到业务函数、确认与重试，再到 DLQ 的完整分叉</text>
+  <rect x="28" y="66" width="884" height="154" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#1B7A4B" font-weight="600">① 正常路径：poll → 转换 → 函数 → 确认</text>
+  <rect x="42" y="100" width="180" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="100" width="180" height="92" rx="9.5"/></clipPath>
+  <rect x="42.8" y="100" width="3.6" height="92" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="132.0" y="139.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">poll</text>
+<text x="132.0" y="154.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">拉取一批记录
+默认每条单独处理</text>
+  <rect x="252" y="100" width="190" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="252" y="100" width="190" height="92" rx="9.5"/></clipPath>
+  <rect x="252.8" y="100" width="3.6" height="92" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="347.0" y="139.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">消息转换</text>
+<text x="347.0" y="154.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">按 content-type
+反序列化为 payload</text>
+  <rect x="472" y="100" width="190" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="472" y="100" width="190" height="92" rx="9.5"/></clipPath>
+  <rect x="472.8" y="100" width="3.6" height="92" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="567.0" y="139.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">业务函数</text>
+<text x="567.0" y="154.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">Function / Consumer
+抛异常即失败</text>
+  <rect x="692" y="100" width="200" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="692" y="100" width="200" height="92" rx="9.5"/></clipPath>
+  <rect x="692.8" y="100" width="3.6" height="92" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="792.0" y="139.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ack / commit</text>
+<text x="792.0" y="154.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认容器确认；MANUAL 由
+业务取 Acknowledgment 确认</text>
+  <line x1="222" y1="146" x2="248" y2="146" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="442" y1="146" x2="468" y2="146" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="662" y1="146" x2="688" y2="146" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="28" y="240" width="884" height="170" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="256" font-size="10.5" fill="#C92A2A" font-weight="600">② 失败路径：重试耗尽后才进 DLQ</text>
+  <rect x="42" y="274" width="240" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="274" width="240" height="96" rx="9.5"/></clipPath>
+  <rect x="42.8" y="274" width="3.6" height="96" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="162.0" y="315.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RetryTemplate</text>
+<text x="162.0" y="330.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 3 次尝试
+退避 1s→10s、×2
+仅 &gt;1 时装配</text>
+  <rect x="342" y="274" width="250" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="342" y="274" width="250" height="96" rx="9.5"/></clipPath>
+  <rect x="342.8" y="274" width="3.6" height="96" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="467.0" y="315.5" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">耗尽后：enable-dlq ?</text>
+<text x="467.0" y="330.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">true → 发送死信主题
+error.&lt;destination&gt;.&lt;group&gt;
+要求已配置 group</text>
+  <rect x="652" y="274" width="240" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="652" y="274" width="240" height="96" rx="9.5"/></clipPath>
+  <rect x="652.8" y="274" width="3.6" height="96" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="772.0" y="315.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">未启用 DLQ</text>
+<text x="772.0" y="330.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">恢复回调 / 错误通道
+记录被跳过或上报
+不会进入死信主题</text>
+  <line x1="540" y1="192" x2="540" y2="224" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="540" y1="224" x2="162" y2="224" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="162" y1="224" x2="162" y2="270" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="300" y="218" font-size="6.6" fill="#c92a2a">业务函数抛异常</text>
+  <line x1="282" y1="322" x2="338" y2="322" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="284" y="312" font-size="6.4" fill="#c92a2a">重试耗尽</text>
+  <line x1="592" y1="322" x2="648" y2="322" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="560" y="312" font-size="6.4" fill="#495057">false</text>
+<text x="360" y="300" font-size="6.4" fill="#c92a2a">true</text>
+  <rect x="28" y="430" width="884" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="446" font-size="10.5" fill="#8A5A00" font-weight="600">③ 两个最容易踩的配置事实</text>
+  <rect x="42" y="462" width="430" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="42" y="462" width="430" height="64" rx="9.5"/></clipPath>
+  <rect x="42.8" y="462" width="3.6" height="64" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="257.0" y="487.5" font-size="7.7" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">max-attempts: 1 不等于关闭重试</text>
+<text x="257.0" y="502.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">只在 max-attempts &gt; 1 时装配 RetryTemplate；
+设为 1 会回落容器默认 error handler（10 次）</text>
+  <rect x="512" y="462" width="380" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="512" y="462" width="380" height="64" rx="9.5"/></clipPath>
+  <rect x="512.8" y="462" width="3.6" height="64" fill="#F5C99B" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="702.0" y="487.5" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ack-mode 取代 autoCommitOffset</text>
+<text x="702.0" y="502.0" font-size="5.9" fill="#566270" text-anchor="middle" dominant-baseline="central">5.1.1 弃用 autoCommitOffset，
+改用 consumer.ack-mode: MANUAL</text>
+<rect x="32" y="568" width="876" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="590" font-size="10.5" fill="#495057">读法：max-attempts 控制业务异常后的重试；enable-dlq 只决定耗尽之后去哪。想要“试 N 次后进 DLQ”，两个都要配对。</text>
+<text x="48" y="607" font-size="10.5" fill="#495057">消费端默认 at-least-once：重试、重平衡、手动确认失败都可能重复投递，幂等必须由业务保证。</text>
+</svg>

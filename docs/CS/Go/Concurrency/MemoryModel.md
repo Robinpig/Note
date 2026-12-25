@@ -7,7 +7,7 @@ Go 的**内存模型（Memory Model）**规定了一组规则，用来判断"一
 
 并发程序的正确性，本质就是**在需要顺序保证的地方，借助同步原语建立 happens-before**。
 
-> 注意区分：本文档是 Go 的**内存模型（可见性规则）**；[GMM](/docs/CS/Go/GMM.md) 是 **GMP 调度模型**（Goroutine / Machine / Processor），二者完全不是一回事。
+> 注意区分：本文档是 Go 的**内存模型（可见性规则）**；[GMM](/docs/CS/Go/Runtime/GMM.md) 是 **GMP 调度模型**（Goroutine / Machine / Processor），二者完全不是一回事。
 
 ## Basic Rules
 
@@ -34,7 +34,7 @@ Go 的**内存模型（Memory Model）**规定了一组规则，用来判断"一
 
 ### atomic
 
-`sync/atomic` 的 Load（acquire 语义）、Store（release 语义）、CompareAndSwap、Swap 提供同步保证：一次 release store 之前的所有写，对后续 acquire load 同一地址的读者可见。详见 [atomic](/docs/CS/Go/atomic.md)。
+`sync/atomic` 的 Load（acquire 语义）、Store（release 语义）、CompareAndSwap、Swap 提供同步保证：一次 release store 之前的所有写，对后续 acquire load 同一地址的读者可见。详见 [atomic](/docs/CS/Go/Concurrency/atomic.md)。
 
 ### Once
 
@@ -54,13 +54,13 @@ Go 的**内存模型（Memory Model）**规定了一组规则，用来判断"一
 2. 至少**一个是写**；
 3. 二者之间**没有** happens-before 关系。
 
-`go build` / `go test` 加 **`-race`** 会在编译期插入读/写事件上报，运行期通过 happens-before 关系图检测竞争（会显著拖慢程序，仅用于测试与排查）。[atomic](/docs/CS/Go/atomic.md) 末尾的 Pitfalls 也强调"不要混用原子与非原子访问同一变量"。
+`go build` / `go test` 加 **`-race`** 会在编译期插入读/写事件上报，运行期通过 happens-before 关系图检测竞争（会显著拖慢程序，仅用于测试与排查）。[atomic](/docs/CS/Go/Concurrency/atomic.md) 末尾的 Pitfalls 也强调"不要混用原子与非原子访问同一变量"。
 
 ## Links
 
 - [Go Concurrency 总览](/docs/CS/Go/Concurrency/Concurrency.md)
-- [GMM（GMP 调度模型）](/docs/CS/Go/GMM.md) — 调度，不是内存模型
-- [atomic](/docs/CS/Go/atomic.md)
+- [GMM（GMP 调度模型）](/docs/CS/Go/Runtime/GMM.md) — 调度，不是内存模型
+- [atomic](/docs/CS/Go/Concurrency/atomic.md)
 - [Channel](/docs/CS/Go/Concurrency/Channel.md)
 - [Sync](/docs/CS/Go/Concurrency/Sync.md)
 

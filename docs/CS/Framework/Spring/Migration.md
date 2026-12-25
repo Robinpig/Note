@@ -29,8 +29,20 @@
 | 回滚 | 社区版无自动回滚（靠 `undo` 需付费版） | 支持 `rollback`（部分 change 类型） |
 | 变更检测 | 靠 checksum 检测已执行脚本被篡改 | 靠 changeset 唯一 ID 追踪 |
 | 适合 | 单一数据库类型、团队熟悉 SQL | 需要多环境多方言、需要回滚能力强 |
+| 许可 | Community 版 Apache 2.0；付费版才有 undo | Community 5.0 起改为 FSL-1.1-ALv2（非竞争性使用，发布两年后转 Apache 2.0），商业使用前需法务确认 |
 
 大多数 Spring 应用选 Flyway——够用且心智负担最小。
+
+### Version Baseline
+
+> [!NOTE]
+> Boot 4.2.1 托管 **Flyway 12.11.0**（`flyway-core` + 按库拆分的 `flyway-database-*` 模块）与 **Liquibase 5.0.5**（`liquibase-core`）。`spring-boot-starter-flyway`、`spring-boot-starter-liquibase` 与 `spring-boot-starter-flyway-test` 在 4.2.1 均存在（2026-12-24 按 Maven Central 核对）。
+
+两处 2026 年需要特别留意的变化：
+
+- **Liquibase 5.0 改为 FSL 许可**：Community 版不再是 Apache 2.0，FSL-1.1-ALv2 允许内部使用、非商业教育与科研、专业服务等，但禁止"竞争性使用"，每个版本在发布两周年后转为 Apache 2.0。企业内部平台引入前应过一遍法务；需要商业支持则看 Liquibase Secure。
+- **Liquibase 5.0 的最低 Java 是 17，并引入 LPM（Liquibase Package Manager）**：Community 5.0 不再随包捆绑全部扩展、驱动与依赖，缺失的数据库支持要通过 `liquibase lpm` 或显式 Maven 依赖安装。只升级 `liquibase-core` 而没补驱动 / 扩展时，启动可能报找不到 change 类型或数据库实现。
+- **Flyway 12 仍按数据库拆模块**：`flyway-core` 之外要引 `flyway-database-postgresql` / `flyway-mysql` 等；Boot 的 Flyway 自动配置会检测模块是否在 classpath，缺模块时新数据库可能无法识别。
 
 ## Flyway Core Mechanism
 
@@ -186,4 +198,5 @@ spring:
 2. [Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
 3. [Flyway Documentation](https://documentation.red-gate.com/flyway)
 4. [Liquibase Documentation](https://docs.liquibase.com/)
+
 

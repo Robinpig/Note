@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>权限面：六档存在、五档可选，三条委派链收口到同一个对话框</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">权限面：六档存在、五档可选，三条链收口到同一个对话框</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">左：PermissionMode 的六个取值与菜单可见性　右：工具执行前的三条委派链（任一非 null 即短路）</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <text x="40" y="76" font-size="9.4" fill="#1F2A3A" font-weight="600">六个取值：越往下越宽松（左侧色条 = MODE_DOT_TONE）</text>
+
+  <rect x="40" y="84" width="430" height="32" rx="6" fill="#F2FAF5" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="40" y="84" width="4" height="32" fill="#A8D5BA"/>
+  <text x="54" y="105" font-size="9" fill="#1F2A3A" font-weight="600">default</text>
+  <text x="128" y="105" font-size="8.4" fill="#566270">每次都问（默认起始档）</text>
+
+  <rect x="40" y="122" width="430" height="32" rx="6" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="40" y="122" width="4" height="32" fill="#F0B58B"/>
+  <text x="54" y="143" font-size="9" fill="#1F2A3A" font-weight="600">acceptEdits</text>
+  <text x="128" y="143" font-size="8.4" fill="#566270">自动接受文件编辑，命令仍问</text>
+
+  <rect x="40" y="160" width="430" height="32" rx="6" fill="#F2FAF5" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="40" y="160" width="4" height="32" fill="#A8D5BA"/>
+  <text x="54" y="181" font-size="9" fill="#1F2A3A" font-weight="600">plan</text>
+  <text x="128" y="181" font-size="8.4" fill="#566270">只读，先出方案（lean 会话下隐藏）</text>
+
+  <rect x="40" y="198" width="430" height="32" rx="6" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="40" y="198" width="4" height="32" fill="#F0B58B"/>
+  <text x="54" y="219" font-size="9" fill="#1F2A3A" font-weight="600">auto</text>
+  <text x="128" y="219" font-size="8.4" fill="#566270">自动模式，需 opt-in 确认才开启</text>
+
+  <rect x="40" y="236" width="430" height="32" rx="6" fill="#FDF3F1" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="40" y="236" width="4" height="32" fill="#B5563F"/>
+  <text x="54" y="257" font-size="9" fill="#1F2A3A" font-weight="600">bypassPermissions</text>
+  <text x="164" y="257" font-size="8.4" fill="#566270">全放行，二次确认后生效</text>
+
+  <rect x="40" y="274" width="430" height="32" rx="6" fill="#F7F8F9" stroke="#8A9199" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="40" y="274" width="4" height="32" fill="#ADB5BD"/>
+  <text x="54" y="295" font-size="9" fill="#6C757D" font-weight="600">dontAsk</text>
+  <text x="128" y="295" font-size="8.4" fill="#6C757D">有配色、有图标、有标签，但不在菜单里</text>
+
+  <rect x="40" y="316" width="430" height="90" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="54" y="335" font-size="9.2" fill="#1F2A3A" font-weight="600">数档位时的正确口径</text>
+  <text x="54" y="353" font-size="8.4" fill="#566270">类型 PermissionMode：6 个（含 dontAsk）</text>
+  <text x="54" y="369" font-size="8.4" fill="#566270">菜单 PERMISSION_ITEMS：5 个（屏幕上的那五档）</text>
+  <text x="54" y="385" font-size="8.4" fill="#566270">lean 会话再滤掉 plan：4 个</text>
+  <text x="54" y="399" font-size="8.2" fill="#8A6D3B">对外描述产品能力按 5 档算，别拿类型数量当卖点</text>
+
+  <rect x="40" y="414" width="430" height="74" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="54" y="433" font-size="9.2" fill="#1F2A3A" font-weight="600">档位从哪来：一条回退链，不靠单一来源</text>
+  <text x="54" y="451" font-size="8.4" fill="#566270">显式值 → 活动会话 → 已保存会话 → 侧聊 → 全局默认</text>
+  <text x="54" y="466" font-size="8.2" fill="#8A6D3B">选择器与手机端抽屉共用 useResolvedPermissionMode，两处显示不会矛盾</text>
+
+  <rect x="490" y="84" width="350" height="92" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="498" y="84" width="334" height="2.4" rx="1.2" fill="#F0B58B"/>
+  <text x="504" y="104" font-size="9.2" fill="#1F2A3A" font-weight="600">① swarm worker：转交 leader 裁决</text>
+  <text x="504" y="121" font-size="8.2" fill="#566270">bash 先试 classifier（BASH_CLASSIFIER）</text>
+  <text x="504" y="135" font-size="8.2" fill="#566270">不决则经 mailbox 把请求转给 leader</text>
+  <text x="504" y="149" font-size="8.2" fill="#566270">竞态两道：先注册 callback 再发请求；</text>
+  <text x="504" y="163" font-size="8.2" fill="#566270">claim() 原子标记防重复 resolve</text>
+
+  <rect x="490" y="188" width="350" height="108" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="498" y="188" width="334" height="2.4" rx="1.2" fill="#A8C8E8"/>
+  <text x="504" y="208" font-size="9.2" fill="#1F2A3A" font-weight="600">② coordinator worker：hooks + classifier</text>
+  <text x="504" y="225" font-size="8.2" fill="#566270">顺序执行：先 hooks（快、本地）</text>
+  <text x="504" y="239" font-size="8.2" fill="#566270">再 classifier（慢、推理、仅 bash）</text>
+  <text x="504" y="253" font-size="8.2" fill="#566270">任一给出决定即返回；都不决或抛错</text>
+  <text x="504" y="267" font-size="8.2" fill="#566270">则落回交互对话框（fail-safe）</text>
+  <text x="504" y="285" font-size="8.2" fill="#8A6D3B">自动化检查只消费一次，不重复跑</text>
+
+  <rect x="490" y="308" width="350" height="78" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="498" y="308" width="334" height="2.4" rx="1.2" fill="#A8C8E8"/>
+  <text x="504" y="328" font-size="9.2" fill="#1F2A3A" font-weight="600">③ interactive：直接问用户</text>
+  <text x="504" y="345" font-size="8.2" fill="#566270">仅当前两者都返回 null 时才走这里</text>
+  <text x="504" y="359" font-size="8.2" fill="#566270">没有自动化检查，也没有别的旁路</text>
+  <text x="504" y="375" font-size="8.2" fill="#8A6D3B">abort 一律 resolve 成 cancel，不挂死</text>
+
+  <path d="M665 176 V186" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M665 296 V306" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M665 386 V402" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="490" y="404" width="350" height="84" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="498" y="404" width="334" height="2.4" rx="1.2" fill="#F0B58B"/>
+  <text x="504" y="424" font-size="9.2" fill="#1F2A3A" font-weight="600">GUI 对话框：三条链的共同终点</text>
+  <text x="504" y="441" font-size="8.2" fill="#566270">Allow　/　Allow for session（rule: always）</text>
+  <text x="504" y="455" font-size="8.2" fill="#566270">/　Deny</text>
+  <text x="504" y="469" font-size="8.2" fill="#566270">退出计划模式走专用弹窗，可顺带换执行模型</text>
+  <text x="504" y="483" font-size="8.2" fill="#8A6D3B">runtimeOverride 随 permission_response 下发</text>
+
+  <rect x="40" y="504" width="800" height="82" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="56" y="524" font-size="9.2" fill="#1F2A3A" font-weight="600">读这张图的三条纪律</text>
+  <text x="56" y="542" font-size="8.4" fill="#566270">① 档位（用户意图）与判定链（谁能批）是两件事：前者选宽严，后者决定这一次由谁拍板</text>
+  <text x="56" y="558" font-size="8.4" fill="#566270">② 三条链没有静默放行：转发失败回本地、检查抛错落对话框，最差就是问人</text>
+  <text x="56" y="574" font-size="8.4" fill="#566270">③ 换档不等于换权限边界：OS 沙箱与 deniedApps 名单在档位之外另行生效</text>
+</svg>

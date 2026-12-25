@@ -24,7 +24,7 @@
 
 [GIL](/docs/CS/Python/GIL.md) 划出边界后，怎么走是 [Concurrency](/docs/CS/Python/Concurrency.md) 的职责：线程、进程、多解释器（3.14 的 `concurrent.interpreters`）、asyncio 与外部任务队列之间的选型，以及 `fork` 语义随版本变化带来的那批真实事故。
 
-[Asyncio](/docs/CS/Python/Asyncio.md) 是单线程事件循环的机制层：为什么协程只在 `await` 处让出、`_run_once` 的一轮如何把 fd 就绪与到期定时器合流进同一个队列（定时器用最小堆，这一节也填了 [Scheduled Task](/docs/CS/SE/Scheduled_Task.md) 里点名的 Python 侧缺口）、Task 的取消为什么是协作式的、`TaskGroup` 与 `gather` 的差别。与 Go 的对照见 [netpoller](/docs/CS/Go/netpoller.md) 与 [timer](/docs/CS/Go/timer.md)。
+[Asyncio](/docs/CS/Python/Asyncio.md) 是单线程事件循环的机制层：为什么协程只在 `await` 处让出、`_run_once` 的一轮如何把 fd 就绪与到期定时器合流进同一个队列（定时器用最小堆，这一节也填了 [Scheduled Task](/docs/CS/SE/Scheduled_Task.md) 里点名的 Python 侧缺口）、Task 的取消为什么是协作式的、`TaskGroup` 与 `gather` 的差别。与 Go 的对照见 [netpoller](/docs/CS/Go/Runtime/netpoller.md) 与 [timer](/docs/CS/Go/Runtime/timer.md)。
 
 [Exceptions](/docs/CS/Python/Exceptions.md) 处理的是并发下最容易被吞掉的那一类问题：异常链、`ExceptionGroup` 与 `except*`、线程与任务里"看不见的错误"。
 
@@ -42,7 +42,7 @@
 
 ## Cross-language Coordinates
 
-同一个问题在本库其他语言里的位置：内存回收 [GC](/docs/CS/memory/GC.md) / [Go GC](/docs/CS/Go/GC.md)，解释执行与编译 [Compiler](/docs/CS/Compiler/Compiler.md) / [Go compile](/docs/CS/Go/compile.md)，并发原语 [C Thread](/docs/CS/C/Thread.md) / [pthread](/docs/CS/OS/Linux/proc/pthread.md) / [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md) / [Goroutine](/docs/CS/Go/Concurrency/Goroutine.md)，依赖模型 [Module](/docs/CS/Go/Module.md)，错误处理 [Errors](/docs/CS/Go/Errors.md)，横向速览在 [Languages](/docs/CS/Languages.md)。
+同一个问题在本库其他语言里的位置：内存回收 [GC](/docs/CS/memory/GC.md) / [Go GC](/docs/CS/Go/Runtime/GC.md)，解释执行与编译 [Compiler](/docs/CS/Compiler/Compiler.md) / [Go compile](/docs/CS/Go/Toolchain/compile.md)，并发原语 [C Thread](/docs/CS/C/Thread.md) / [pthread](/docs/CS/OS/Linux/proc/pthread.md) / [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md) / [Goroutine](/docs/CS/Go/Concurrency/Goroutine.md)，依赖模型 [Module](/docs/CS/Go/Toolchain/Module.md)，错误处理 [Errors](/docs/CS/Go/Language/Errors.md)，横向速览在 [Languages](/docs/CS/Languages.md)。
 
 ## Links
 

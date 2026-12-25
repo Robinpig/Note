@@ -3,7 +3,9 @@
 Spring for Apache Kafka（spring-kafka）把 Spring 的编程模型套在 Kafka 客户端之上：用 `KafkaTemplate` 做高层发送抽象，用 `@KafkaListener` 声明式消费，用**监听器容器**管理 poll、位点提交、错误处理和生命周期。它与 [Spring AMQP](/docs/CS/Framework/Spring/AMQP.md) 的设计高度同构，读过一篇另一篇很容易迁移。
 
 > [!NOTE]
-> 当前基线为 **Spring for Apache Kafka 4.1**（随 Boot 4.1 发布）。三个会影响写法的变更：
+> 当前生态基线为 Boot 4.2.1 托管的 Spring for Apache Kafka **4.2.1**（2026-12-24 按官方 What's New 4.2 核对），底层要求 `kafka-clients` **4.4.0**；正文主体保留 4.1 基线，4.2 增量见文末 Changes in 4.2。
+
+以下三个 4.x 变更会影响写法：
 >
 > 1. **移除 `spring-retry` 依赖**，重试改用 Spring Framework 7 内建于 `spring-core` 的 retry API。这带来一个极易踩的坑：`@RetryableTopic` 里的退避注解是 **`org.springframework.kafka.annotation.BackOff`**（属性名 `backOff`），不是 `org.springframework.retry.annotation.Backoff`。编译器会报 `package org.springframework.retry.annotation does not exist`，看着像缺依赖，于是有人把 `spring-retry` 加回来——**结果是编译通过了但注解完全不生效**，因为框架读的是自家注解。
 > 2. **新增 Share Consumer**（Kafka Queues，KIP-932），打破"一个分区只能被一个消费者独占"的约束，见 [Share Consumer](?id=share-consumer)。
@@ -478,6 +480,35 @@ Jackson 3 迁移时，日期格式、属性顺序、null 处理的默认行为�
 
 spring-kafka 通过 Micrometer Observation 埋点（`KafkaListenerObservation`，见上面 `doInvokeRecordListener` 源码），监听器耗时、成功与失败计数可直接接入 [链路追踪](/docs/CS/Framework/Spring_Boot/tracing.md)。容器自身的指标按 `client-id` 分组，可经 `container.metrics()` 获取。
 
+## Changes in 4.2
+
+Spring for Apache Kafka 4.2.1 要求 `kafka-clients` 4.4.0；`spring-kafka-test` 的 embedded broker 依赖 Kafka 4.4.0 的 test fixtures，并传递引入 BouncyCastle（`bcpkix-jdk18on`，runtime scope），测试类路径里若还有旧的 `bcprov-jdk15on` / `bcpkix-jdk15on` 或 `bc-fips` 需要排除对齐，避免重复类。
+
+| 变更 | 说明 |
+| ---- | ---- |
+| 容器生命周期指标 | 监听容器自动发布 Micrometer counter：`spring.kafka.container.start.count`、`spring.kafka.container.stop.count`，按容器 Bean 名打 tag |
+| 容器工厂注入 `KafkaAdmin` | `AbstractKafkaListenerContainerFactory#setKafkaAdmin(KafkaAdmin)`，工厂创建的每个容器都用它解析 cluster id（供 Observation 使用） |
+| 停止时等待异步结果 | 新容器属性 `awaitAsyncResultsOnStop`（默认 `false`）：为 `true` 时，关闭前在 `shutdownTimeout` 内等待在途 `CompletableFuture` / `Mono` / Kotlin `suspend` 结果，完成的才提交位点；超时未完成的结果取消、不确认、记录重投 |
+| 分区级清理重试状态 | `CommonErrorHandler#clearThreadStateFor(Collection<TopicPartition>)`：非并发容器多分区时，成功批次只清理本批次分区的状态，修复"健康分区把失败分区的退避计数清零、坏消息永远进不了 DLT"的 bug |
+| 有界恢复失败 | `DefaultErrorHandler` 与 `DefaultAfterRollbackProcessor` 新增 `setMaxRecoveryFailures(int)`（默认不限制）：recoverer 持续抛异常（如 DLT 不可用）时，第 N 次后记 ERROR 并视为已恢复，继续前移位点；记录监听器专用 |
+| 批量监听 DLT 分区校验 | `DeadLetterPublishingRecoverer` 对批量恢复也校验 DLT 目标分区存在，避免因 DLT 分区不足导致整批无限重投；自定义子类需改重写三参 `accept(ConsumerRecord, Consumer, Exception)` |
+| 投递次数头修复 | `CommonDelegatingErrorHandler` 现在会把 `KafkaHeaders.DELIVERY_ATTEMPT` 传给支持它的默认 / 委托 error handler，之前该头总是缺失 |
+| 提交位点带 leader epoch | 容器、error handler、`DefaultAfterRollbackProcessor` 提交的 offset 带上记录的 leader epoch，能发现分区日志被截断（如 unclean leader election）；`auto.offset.reset=none` 时抛 `LogTruncationException` |
+| 观测指标 tag 统一 | 批量监听也使用与非批量一致的 observation 低基数 tag，缺省值用 `none`；**破坏性**：`spring.kafka.listener` 旧 `name` / `result` / `exception` tag 的仪表盘需改到 `messaging.*` tag；无 consumer group 时 `messaging.kafka.consumer.group` 现在恒为 `none` 而非缺失 |
+| Share Consumer 增强 | `getClientInstanceIds(Duration)` 返回 broker 分配的 KIP-714 telemetry 实例 ID；`ShareAckMode.EXPLICIT` 支持自动续锁（`ContainerProperties#setShareAutoRenewLocks(true)`，监听器在独立 dispatch 线程执行）；`ShareKafkaListenerContainerFactory#setRecordMessageConverter(...)` 支持记录级消息转换，`@SendTo` 回复转发仍未支持 |
+| Header Mapper 修复 | `AbstractKafkaHeaderMapper#fromUserHeader(String, Object, Map)` 重载处理已转换值；修复携带 `spring_json_header_types` 的多值头被折叠成最后一个值的问题，现在按多值模式收集为 `List` |
+
+> [!WARNING]
+> 4.2 的观测 tag 变化只随 4.2 发布，不能回移到 4.1。升级前先核对 Prometheus 查询、告警规则和 Grafana 面板里对 `spring.kafka.listener` 的 label 匹配；无 group 的监听器之前不出现 `messaging.kafka.consumer.group`，现在会出现值为 `none` 的标签，精确匹配 label 集合的查询会失效。
+
+### Share Consumer in 4.2
+
+4.1 起 Share Consumer 已随 Kafka 4.2 进入生产可用，4.2 继续补齐运维与可靠性能力：
+
+- 锁自动续期解决的是 `EXPLICIT` 确认模式下"处理时间超过 broker 锁时长，记录被重投给别的消费者"的问题；开启后续期在后台进行，业务监听器切到独立线程，设计时要把线程模型与普通监听器区别开。
+- `setRecordMessageConverter` 让 share consumer 记录监听器也能走统一的反序列化转换器；注意返回值转发（`@SendTo`）还没做，需要回复时用显式 `KafkaTemplate` 发送。
+- `getClientInstanceIds` 返回的是 broker 侧 telemetry UUID，用于把客户端 Micrometer 指标和 broker 侧遥测对上，不是客户端的 `client.id` 本身。
+
 ## Links
 
 - [Apache Kafka](/docs/CS/MQ/Kafka/Kafka.md)
@@ -490,4 +521,5 @@ spring-kafka 通过 Micrometer Observation 埋点（`KafkaListenerObservation`�
 2. [Spring for Apache Kafka - Kafka Queues (Share Consumer)](https://docs.spring.io/spring-kafka/reference/kafka/kafka-queues.html)
 3. [Introducing Share Consumer Support in Spring for Apache Kafka](https://spring.io/blog/2025/10/14/introducing-spring-kafka-share-consumer)
 4. [Spring for Apache Kafka - Retry Topic Naming](https://docs.spring.io/spring-kafka/reference/retrytopic/topic-naming.html)
+
 

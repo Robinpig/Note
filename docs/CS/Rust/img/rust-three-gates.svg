@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="566" viewBox="0 0 980 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>编译器的三道关：内存所有权、零成本抽象、安全边界</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#5B8DEF"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">编译器的三道关</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0">三条主线是同一份编译期担保的三个面：左列管生死，中列管成本，右列管责任</text>
+  <rect x="36" y="70" width="296" height="44" rx="9.5" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="36" y="70" width="3.6" height="44" rx="1.8" fill="#5B8DEF"/>
+  <text x="52" y="90" font-size="12.5" fill="#1e1e1e" font-weight="600" letter-spacing="0">① 内存什么时候失效</text>
+  <text x="52" y="106" font-size="9.5" fill="#495057" letter-spacing="0">所有权 / 借用 / 生命周期</text>
+  <rect x="36" y="124" width="296" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="50" y="140" font-size="9" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">编译器要问</text>
+  <text x="50" y="155" font-size="10.3" fill="#1e1e1e" letter-spacing="0">这块内存归谁、此刻几个人在读写</text>
+  <text x="50" y="169.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">它能被用到哪一刻为止</text>
+  <rect x="36" y="194" width="296" height="70" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="50" y="210" font-size="9" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">机制</text>
+  <text x="50" y="225" font-size="10.3" fill="#1e1e1e" letter-spacing="0">唯一所有者 · 移动语义</text>
+  <text x="50" y="239.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">借用区间（一写或多读）</text>
+  <text x="50" y="254.0" font-size="10.3" fill="#1e1e1e" letter-spacing="0">生命周期约束 · dropck</text>
+  <rect x="36" y="274" width="296" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="50" y="290" font-size="9" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">你欠下的</text>
+  <text x="50" y="305" font-size="10.3" fill="#1e1e1e" letter-spacing="0">借用的存活区间</text>
+  <text x="50" y="319.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">可移动的时机、析构顺序</text>
+  <rect x="36" y="342" width="296" height="68" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="50" y="358" font-size="9" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">拒绝时看到</text>
+  <text x="50" y="373" font-size="10.3" fill="#1e1e1e" letter-spacing="0">E0382 / E0499 / E0502</text>
+  <text x="50" y="387.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">E0597 / E0716</text>
+  <text x="50" y="402.0" font-size="10.3" fill="#1e1e1e" letter-spacing="0">同一个规则的不同位置</text>
+  <rect x="36" y="422" width="296" height="48" rx="8" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="50" y="439" font-size="9" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">分册</text>
+  <text x="50" y="453" font-size="9.6" fill="#1e1e1e" letter-spacing="0">Ownership · Lifetime · Drop</text>
+  <text x="50" y="465" font-size="9.6" fill="#1e1e1e" letter-spacing="0">Smart_Pointers · Memory_Layout</text>
+  <rect x="342" y="70" width="296" height="44" rx="9.5" fill="#fff1e6" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="342" y="70" width="3.6" height="44" rx="1.8" fill="#E8833A"/>
+  <text x="358" y="90" font-size="12.5" fill="#1e1e1e" font-weight="600" letter-spacing="0">② 抽象在机器码里剩什么</text>
+  <text x="358" y="106" font-size="9.5" fill="#495057" letter-spacing="0">trait / 泛型 / 单态化</text>
+  <rect x="342" y="124" width="296" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="356" y="140" font-size="9" fill="#E8833A" font-weight="600" letter-spacing="0.6">编译器要问</text>
+  <text x="356" y="155" font-size="10.3" fill="#1e1e1e" letter-spacing="0">这层抽象编译完还剩什么</text>
+  <text x="356" y="169.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">换来的是编译时长还是体积</text>
+  <rect x="342" y="194" width="296" height="70" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="356" y="210" font-size="9" fill="#E8833A" font-weight="600" letter-spacing="0.6">机制</text>
+  <text x="356" y="225" font-size="10.3" fill="#1e1e1e" letter-spacing="0">单态化：每种类型一份代码</text>
+  <text x="356" y="239.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">虚表 + 对象安全（dyn）</text>
+  <text x="356" y="254.0" font-size="10.3" fill="#1e1e1e" letter-spacing="0">迭代器类型 · 宏展开</text>
+  <rect x="342" y="274" width="296" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="356" y="290" font-size="9" fill="#E8833A" font-weight="600" letter-spacing="0.6">你欠下的</text>
+  <text x="356" y="305" font-size="10.3" fill="#1e1e1e" letter-spacing="0">每种具体类型一份代码</text>
+  <text x="356" y="319.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">编译时长与二进制体积一起付</text>
+  <rect x="342" y="342" width="296" height="68" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="356" y="358" font-size="9" fill="#E8833A" font-weight="600" letter-spacing="0.6">拒绝时看到</text>
+  <text x="356" y="373" font-size="10.3" fill="#1e1e1e" letter-spacing="0">E0277 trait 不满足</text>
+  <text x="356" y="387.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">E0038 对象不安全</text>
+  <text x="356" y="402.0" font-size="10.3" fill="#1e1e1e" letter-spacing="0">编得慢 / 产物大（不报错）</text>
+  <rect x="342" y="422" width="296" height="48" rx="8" fill="#fff1e6" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="356" y="439" font-size="9" fill="#E8833A" font-weight="600" letter-spacing="0.6">分册</text>
+  <text x="356" y="453" font-size="9.6" fill="#1e1e1e" letter-spacing="0">Trait_System · Generics</text>
+  <text x="356" y="465" font-size="9.6" fill="#1e1e1e" letter-spacing="0">Iterator · Macros · compile</text>
+  <rect x="648" y="70" width="296" height="44" rx="9.5" fill="#e4f5ea" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="648" y="70" width="3.6" height="44" rx="1.8" fill="#3E9B6B"/>
+  <text x="664" y="90" font-size="12.5" fill="#1e1e1e" font-weight="600" letter-spacing="0">③ 证不出来的谁担保</text>
+  <text x="664" y="106" font-size="9.5" fill="#495057" letter-spacing="0">unsafe / ABI / no_std</text>
+  <rect x="648" y="124" width="296" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="662" y="140" font-size="9" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">编译器要问</text>
+  <text x="662" y="155" font-size="10.3" fill="#1e1e1e" letter-spacing="0">编译器证不出来的那部分</text>
+  <text x="662" y="169.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">由谁签字担保</text>
+  <rect x="648" y="194" width="296" height="70" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="662" y="210" font-size="9" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">机制</text>
+  <text x="662" y="225" font-size="10.3" fill="#1e1e1e" letter-spacing="0">unsafe 五项操作 + 契约</text>
+  <text x="662" y="239.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">C ABI 翻译（谁分配、谁释放）</text>
+  <text x="662" y="254.0" font-size="10.3" fill="#1e1e1e" letter-spacing="0">no_std 自备运行时四件套</text>
+  <rect x="648" y="274" width="296" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="662" y="290" font-size="9" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">你欠下的</text>
+  <text x="662" y="305" font-size="10.3" fill="#1e1e1e" letter-spacing="0">写进文档的前置条件</text>
+  <text x="662" y="319.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">能跑进 CI 的测试与 miri</text>
+  <rect x="648" y="342" width="296" height="68" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="662" y="358" font-size="9" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">拒绝时看到</text>
+  <text x="662" y="373" font-size="10.3" fill="#1e1e1e" letter-spacing="0">不在编译期</text>
+  <text x="662" y="387.5" font-size="10.3" fill="#1e1e1e" letter-spacing="0">miri 报 UB · fuzzer · 线上事故</text>
+  <rect x="648" y="422" width="296" height="48" rx="8" fill="#e4f5ea" stroke="#1e1e1e" stroke-width="1.6"/>
+  <text x="662" y="439" font-size="9" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">分册</text>
+  <text x="662" y="453" font-size="9.6" fill="#1e1e1e" letter-spacing="0">Unsafe · FFI · Unsafe_FFI</text>
+  <text x="662" y="465" font-size="9.6" fill="#1e1e1e" letter-spacing="0">No_Std · Embedded</text>
+  <rect x="36" y="484" width="908" height="46" rx="9" fill="#fff3bf" stroke="#1e1e1e" stroke-width="1.8"/>
+  <text x="52" y="503" font-size="10.5" fill="#1e1e1e" font-weight="600" letter-spacing="0">三列的先后就是读的顺序：先把生死规则立住，再算抽象的成本，最后才谈担保。</text>
+  <text x="52" y="520" font-size="10.5" fill="#495057" letter-spacing="0">反过来说：跳过前两列直接读 unsafe，会把「契约」误当成「语法」。</text>
+</svg>

@@ -2,6 +2,10 @@
 
 [OpenAPI](https://www.openapis.org/)（前身 Swagger）是一种机器可读的 **HTTP API 契约描述格式**。它声明 API 有哪些路径、每个操作接受什么参数与请求体、返回哪些响应码、数据结构长什么样、如何鉴权。
 
+> [!NOTE]
+> **版本基线：springdoc-openapi 3.x（第三方，Boot 4 配套）/ Boot 4.2.1 / Framework 7.1.1**（2026-12-24 核对）。本页按 springdoc 3.x 现行写法整理。
+
+
 这里要分清两个常被混为一谈的概念：
 
 | | 是什么 | 类比 |

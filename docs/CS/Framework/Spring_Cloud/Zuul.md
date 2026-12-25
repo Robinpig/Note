@@ -4,6 +4,17 @@
 
 Spring Cloud Netflix 曾把 Zuul 1 深度集成为 `@EnableZuulProxy`，但它从 Spring Cloud 2020.0（Ilford）起被移除，官方推荐改用基于 Netty、全异步的 [Spring Cloud Gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)。理解 Zuul 的过滤器模型仍是理解网关模式的基础。
 
+> [!NOTE]
+> **归档参考：Netflix Zuul 1.x 与 Spring Cloud Netflix 2.2.x（`@EnableZuulProxy`）**。Spring Cloud Netflix 的 Zuul 集成自 2020.0 移除，本页仅作过滤器模型与迁移对照；新项目使用 [Spring Cloud Gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)（当前 5.1.1）。
+
+<div style="text-align: center;">
+
+![Netflix Zuul 1 请求过滤器生命周期](img/cloud-zuul-filter-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Netflix Zuul 1 请求过滤器生命周期：pre、routing、post 三阶段主链，任意阶段异常转入 error 后回到 post，以及 RequestContext 的线程模型约束。</p>
+
 ## Zuul 1 vs Zuul 2
 
 | 维度 | Zuul 1 | Zuul 2 |

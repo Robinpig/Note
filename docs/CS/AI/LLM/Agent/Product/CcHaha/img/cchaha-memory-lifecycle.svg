@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="600" fill="#ffffff"/>
+
+  <!-- ① 存储与开关 -->
+  <rect x="30" y="64" width="380" height="210" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="64" width="380" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="88" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">① 存储与开关</text>
+
+  <rect x="46" y="98" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="113" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">isAutoMemoryEnabled：开关走优先级链</text>
+  <text x="58" y="125" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">环境变量 / 设置 / 项目级，逐层覆盖</text>
+
+  <rect x="46" y="140" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="155" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">getAutoMemPath：记忆落在项目目录下</text>
+  <text x="58" y="167" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">projects/&lt;git&gt;/memory/　按仓库分桶</text>
+
+  <rect x="46" y="182" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="197" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">MEMORY.md 索引：≤200 行 / ≤25KB</text>
+  <text x="58" y="209" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">超限就不再注入，索引是第一道闸</text>
+
+  <rect x="46" y="224" width="348" height="38" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="239" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">四类 frontmatter</text>
+  <text x="58" y="252" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">user / feedback / project / reference</text>
+
+  <!-- ② 写入 -->
+  <rect x="470" y="64" width="380" height="210" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="470" y="64" width="380" height="4" rx="2" fill="#F0B58B"/>
+  <text x="486" y="88" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">② 写入</text>
+
+  <rect x="486" y="98" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="113" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">主 agent 直接写</text>
+  <text x="498" y="125" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">提示词里带写入指令，不需要额外工具</text>
+
+  <rect x="486" y="140" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="155" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">stopHooks 兜底抽取</text>
+  <text x="498" y="167" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">feature + flag 双门控，关掉就整段不跑</text>
+
+  <rect x="486" y="182" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="197" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">extractMemories：forked agent</text>
+  <text x="498" y="209" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">maxTurns=5，独立上下文，不污染主对话</text>
+
+  <rect x="486" y="224" width="348" height="38" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="239" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">hasMemoryWritesSince：已写则跳过</text>
+  <text x="498" y="252" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">并把游标前移，避免重复抽取同一段</text>
+
+  <!-- ③ 读取与召回 -->
+  <rect x="470" y="292" width="380" height="208" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="470" y="292" width="380" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="486" y="316" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">③ 读取与召回</text>
+
+  <rect x="486" y="326" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="341" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">loadMemoryPrompt：把索引注入系统提示</text>
+  <text x="498" y="353" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">常驻部分只有索引，不是全部正文</text>
+
+  <rect x="486" y="368" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="383" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">scanMemoryFiles：扫 frontmatter 清单</text>
+  <text x="498" y="395" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">标题 + 描述，不读正文，省 token</text>
+
+  <rect x="486" y="410" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="425" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">findRelevantMemories：Sonnet 选 ≤5</text>
+  <text x="498" y="437" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">按当前提问做相关性选择，再读正文</text>
+
+  <rect x="486" y="452" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="498" y="467" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">memoryAge &gt; 1 天 → 注入陈旧警告</text>
+  <text x="498" y="479" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">让模型知道「这条可能过期了」</text>
+
+  <!-- ④ 服务端与桌面 -->
+  <rect x="30" y="292" width="380" height="208" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="292" width="380" height="4" rx="2" fill="#F0B58B"/>
+  <text x="46" y="316" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">④ 服务端与桌面</text>
+
+  <rect x="46" y="326" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="341" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">handleMemoryApi：乐观锁 + 原子写</text>
+  <text x="58" y="353" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">expectedUpdatedAt + expectedBytes 成对校验</text>
+
+  <rect x="46" y="368" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="383" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">memory_saved：WS 只推元数据</text>
+  <text x="58" y="395" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">writtenPaths / teamCount / verb，不推正文</text>
+
+  <rect x="46" y="410" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="425" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#1F2A3A">MemorySettings / memory 命令</text>
+  <text x="58" y="437" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#566270">预览在本地渲染，服务端没有 preview 端点</text>
+
+  <rect x="46" y="452" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="58" y="467" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#8A6D3B">团队记忆走另一条链：服务端为权威</text>
+  <text x="58" y="479" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.4" fill="#8A6D3B">repo 作用域 · OAuth · 密钥扫描</text>
+
+  <!-- 箭头 -->
+  <path d="M 410 112 H 466" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 660 274 V 288" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 468 360 H 416" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <path d="M 40 512 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="40" y="534" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：写入只落在索引与记忆文件，四条写入路径共用同一个索引契约。</text>
+  <text x="40" y="556" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：读取先看索引、再挑 ≤5 条正文，常驻上下文只有索引这一层。</text>
+  <text x="40" y="578" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v0.7.7 分册结论整理（团队记忆一节按 v0.9.6 源码补）</text>
+</svg>

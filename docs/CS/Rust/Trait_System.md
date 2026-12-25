@@ -29,7 +29,7 @@ fn main() {
 
 代价是名字空间是全局共享的：两个 trait 给同一个类型带进同名方法，方法解析立刻歧义（实测 `d.go()` → **E0034: multiple applicable items in scope**，并逐条列出 "candidate #1 is defined in an impl of the trait `Fly`"）。这就是 std 里 `Iterator::count` 之类名字不能被随便 blanket 出去的原因，也是社区惯例把扩展方法收进独立 trait 的由来。
 
-对照其他语言：**Java** 的 `interface` 是名义子类型且只有运行时形态（`invokeinterface`，方法表按接口偏移查）；**C++** 的抽象基类靠对象头一个 vptr，非虚函数根本不进表（见 [ObjectModel](/docs/CS/C++/ObjectModel.md)、[RTTI](/docs/CS/C++/RTTI.md)）；**Go** 的 interface 值是一张 `(itab*, data*)` 两字段胖指针，`itab` 把某个接口方法与某个具体类型的实现一次性绑定成函数指针表，而"这个类型满足这个接口"由编译器在赋值点当场证明（见 [Reflection](/docs/CS/Go/Reflection.md)）。Rust 的独特之处是：这三家的"接口"在 Rust 里全被 `trait` 一词吃掉，而其中只有 `dyn` 那一支需要付出与 Go/C++ 同级的运行时成本。语言级速览见 [Languages](/docs/CS/Languages.md)。
+对照其他语言：**Java** 的 `interface` 是名义子类型且只有运行时形态（`invokeinterface`，方法表按接口偏移查）；**C++** 的抽象基类靠对象头一个 vptr，非虚函数根本不进表（见 [ObjectModel](/docs/CS/C++/ObjectModel.md)、[RTTI](/docs/CS/C++/RTTI.md)）；**Go** 的 interface 值是一张 `(itab*, data*)` 两字段胖指针，`itab` 把某个接口方法与某个具体类型的实现一次性绑定成函数指针表，而"这个类型满足这个接口"由编译器在赋值点当场证明（见 [Reflection](/docs/CS/Go/Language/Reflection.md)）。Rust 的独特之处是：这三家的"接口"在 Rust 里全被 `trait` 一词吃掉，而其中只有 `dyn` 那一支需要付出与 Go/C++ 同级的运行时成本。语言级速览见 [Languages](/docs/CS/Languages.md)。
 
 ## Three Dispatch Paths
 
@@ -190,7 +190,7 @@ S::drop 打印（证明第 0 槽确实是 drop_in_place，Box<dyn C> 释放时�
 - `dyn A + B`（两个非 auto trait 拼一个对象类型）**根本不被接受**：**E0225 only auto traits can be used as additional traits in a trait object**，help 直接建议 "consider creating a new trait with all of these as supertraits"。所谓"多张表"只出现在这种**复合 supertrait** 形态里。
 - 胖指针的第二个字无法在 stable 手工构造或拆解：`std::ptr::metadata` → `E0658 use of unstable library feature 'ptr_metadata'`（tracking issue #81513）。自己造 `dyn` 只能靠 coercion。
 
-上面 `dynC` 那行实测最能说明"表"与"上转"的关系：主表把 `A`、`B` 的方法按层次摊平在一起，再额外放一个指向 `dyn B` 表的指针。也就是说，转到**主 trait**（声明里第一个非 auto trait）是免费的 —— 表前缀本来就兼容；转到**次 trait** 要沿着表里那个额外槽位跳一次。对照 C++：虚表每类一张、非虚函数不入表、`dynamic_cast` 依赖可选的 RTTI 附加表，见 [C++/ObjectModel.md](/docs/CS/C++/ObjectModel.md) 与 [C++/RTTI.md](/docs/CS/C++/RTTI.md)；Go 的 `itab` 则是"某个接口 × 某个类型"一张表，表里既有方法地址也带 `inter`/`_type` 反查信息，见 [Go/Reflection.md](/docs/CS/Go/Reflection.md)。
+上面 `dynC` 那行实测最能说明"表"与"上转"的关系：主表把 `A`、`B` 的方法按层次摊平在一起，再额外放一个指向 `dyn B` 表的指针。也就是说，转到**主 trait**（声明里第一个非 auto trait）是免费的 —— 表前缀本来就兼容；转到**次 trait** 要沿着表里那个额外槽位跳一次。对照 C++：虚表每类一张、非虚函数不入表、`dynamic_cast` 依赖可选的 RTTI 附加表，见 [C++/ObjectModel.md](/docs/CS/C++/ObjectModel.md) 与 [C++/RTTI.md](/docs/CS/C++/RTTI.md)；Go 的 `itab` 则是"某个接口 × 某个类型"一张表，表里既有方法地址也带 `inter`/`_type` 反查信息，见 [Go/Reflection.md](/docs/CS/Go/Language/Reflection.md)。
 
 ## Trait Upcasting
 
@@ -430,7 +430,7 @@ note: required for `Box<u8>` to implement `Parse`
 - [Lifetime](/docs/CS/Rust/Lifetime.md)
 - [ObjectModel](/docs/CS/C++/ObjectModel.md)
 - [RTTI](/docs/CS/C++/RTTI.md)
-- [Reflection](/docs/CS/Go/Reflection.md)
+- [Reflection](/docs/CS/Go/Language/Reflection.md)
 - [Rust](/docs/CS/Rust/Rust.md)
 - [Closures](/docs/CS/Rust/Closures.md)
 ## References

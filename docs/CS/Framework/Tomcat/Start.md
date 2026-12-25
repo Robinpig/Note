@@ -12,9 +12,7 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 
 ## Lifecycle
 
-`Lifecycle` 是 Catalina 里所有组件的公共生命周期接口：组件实现它，就获得一套**一致**的 init / start / stop / destroy 机制，父子容器之间也能靠它递归。状态机长这样：
-
-```
+`Lifecycle` 是 Catalina 里所有组件的公共生命周期接口：组件实现它，就获得一套**一致**的 init / start / stop / destroy 机制，父子容器之间也能靠它递归。状态机长这样：```
             start()
   -----------------------------
   |                           |
@@ -55,9 +53,7 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 
 这张状态图来自 `LifecycleBase` 的 javadoc，在 11 仍是权威版本。但要配合 11 `stop()` 里新增的两个守卫一起读，见 [stopInternal](/docs/CS/Framework/Tomcat/Start.md?id=stop-two-early-return-guards)。
 
-事件常量在 11 一共 **13 个**（`Lifecycle.java`）：`BEFORE_INIT_EVENT` / `AFTER_INIT_EVENT` / `BEFORE_START_EVENT` / `START_EVENT` / `AFTER_START_EVENT` / `BEFORE_STOP_EVENT` / `STOP_EVENT` / `AFTER_STOP_EVENT` / `BEFORE_DESTROY_EVENT` / `AFTER_DESTROY_EVENT` / `PERIODIC_EVENT` / `CONFIGURE_START_EVENT` / `CONFIGURE_STOP_EVENT`。旧资料里「six events」的说法早已过时。
-
-`Lifecycle` 上最重要的方法是 `start` 与 `stop`：组件实现它们，父组件才有办法起停自己；监听器通过 `addLifecycleListener` 挂上，每次状态迁移都会收到通知，`findLifecycleListeners()` 仍然存在（`Lifecycle.java`）。
+事件常量在 11 一共 **13 个**（`Lifecycle.java`）：`BEFORE_INIT_EVENT` / `AFTER_INIT_EVENT` / `BEFORE_START_EVENT` / `START_EVENT` / `AFTER_START_EVENT` / `BEFORE_STOP_EVENT` / `STOP_EVENT` / `AFTER_STOP_EVENT` / `BEFORE_DESTROY_EVENT` / `AFTER_DESTROY_EVENT` / `PERIODIC_EVENT` / `CONFIGURE_START_EVENT` / `CONFIGURE_STOP_EVENT`。旧资料里「six events」的说法早已过时。`Lifecycle` 上最重要的方法是 `start` 与 `stop`：组件实现它们，父组件才有办法起停自己；监听器通过 `addLifecycleListener` 挂上，每次状态迁移都会收到通知，`findLifecycleListeners()` 仍然存在（`Lifecycle.java`）。
 
 这一节只交代「启动链路上发生了哪些状态迁移」。模板方法的完整规则——子类可用的四条迁移白名单、`FAILED` 的两条来路、事件为什么不冒泡、`isAvailable()` 的三态——单独成篇：[Lifecycle](/docs/CS/Framework/Tomcat/Lifecycle.md)。
 
@@ -78,9 +74,7 @@ Tomcat 的启动入口不是「一个 main 方法」，而是 `org.apache.catali
 
 Tomcat 支持多种配置与启动形态，其中最常见、最稳定的是基于 `server.xml` 的那条，实现落在 `org.apache.catalina.startup.Bootstrap`。
 
-入口链条：
-
-```shell
+入口链条：```shell
 startup.sh -> catalina.sh start -> java org.apache.catalina.startup.Bootstrap start
 ```
 
@@ -175,9 +169,7 @@ Bootstrap 里所有对 Catalina 的调用（`load`/`start`/`stop`/`stopServer`/`
 
 ### invoke Catalina
 
-这一步做的是「把 Catalina 装进 `catalinaLoader` 的世界」：建三个 loader、切主线程 TCCL、反射实例化 `Catalina`、再通过反射把 `sharedLoader` 设成它的 parent。之后 Bootstrap 与 Catalina 的全部往来都走这个 `catalinaDaemon` 句柄。loader 的层次见 [initClassLoaders](/docs/CS/Framework/Tomcat/ClassLoader.md?id=initclassloaders)。
-
-```java
+这一步做的是「把 Catalina 装进 `catalinaLoader` 的世界」：建三个 loader、切主线程 TCCL、反射实例化 `Catalina`、再通过反射把 `sharedLoader` 设成它的 parent。之后 Bootstrap 与 Catalina 的全部往来都走这个 `catalinaDaemon` 句柄。loader 的层次见 [initClassLoaders](/docs/CS/Framework/Tomcat/ClassLoader.md?id=initclassloaders)。```java
 // Bootstrap.java
 public void init() throws Exception {
 
@@ -219,9 +211,7 @@ public void init() throws Exception {
 
 ### load
 
-`load()` 只跑一次（`loaded` 标志，失败也不重试）：把 `conf/server.xml` 与 `conf/web.xml` 解析成 Server / Service / Connector / Engine / Host 的对象树，**不启动任何线程、不开任何端口**。
-
-```java
+`load()` 只跑一次（`loaded` 标志，失败也不重试）：把 `conf/server.xml` 与 `conf/web.xml` 解析成 Server / Service / Connector / Engine / Host 的对象树，**不启动任何线程、不开任何端口**。```java
 // Catalina.java
 public void load() {
 
@@ -272,9 +262,7 @@ public void load() {
 
 1. **`initDirs()` 没有了**。旧版 load() 的第一行是它（创建 catalina.home/base 临时目录），现在这部分职责上移到了 Bootstrap 的静态初始化，load() 直接从 `Bootstrap.getCatalinaHomeFile()` 取。
 2. **`ConfigFileLoader.setSource(...)` + `configFile()` + Digester 那一大段被抽成 `parseServerXml(boolean)`**。参数 `start` 决定用 `createStartDigester()` 还是 `createStopDigester()`——stop 路径也解析 server.xml（只为找到 shutdown 端口），用更小的规则集。更重要的是这个方法里藏着一条**生成代码路径**：`useGeneratedCode`/`generateCode` 时，Digester 的解析规则会被预编译成 `ServerXml` / `ServerXmlStop` 类（`Catalina.generateLoader()` 会把 `DigesterGeneratedCodeLoader` 写成 .java 文件），启动时直接调编译产物跳过 Digester 的反射规则匹配。这是近年 Tomcat 提速启动的官方手段，默认关闭。
-3. **init 失败的处理收敛到一个字段**。旧版是内联 `Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_FAILURE")`，11 改成可设置的受保护字段：
-
-```java
+3. **init 失败的处理收敛到一个字段**。旧版是内联 `Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_FAILURE")`，11 改成可设置的受保护字段：```java
 // Catalina.java
 protected boolean throwOnInitFailure = Boolean.getBoolean("org.apache.catalina.startup.EXIT_ON_INIT_FAILURE");
 ```
@@ -283,11 +271,7 @@ protected boolean throwOnInitFailure = Boolean.getBoolean("org.apache.catalina.s
 
 ### initInternal
 
-模板方法模式：`init()` 是 `final synchronized` 的模板，真正干活的是子类实现的 `initInternal()`。
-
-`init()` 的职责是「做完对象创建之后所需的一切初始化」，顺序固定——先校验状态必须是 NEW，再置 `INITIALIZING`、发 `BEFORE_INIT_EVENT`、调 `initInternal()`、成功则置 `INITIALIZED`；`initInternal()` 抛异常则落到 FAILED。无论成败，`AFTER_INIT_EVENT` 都在 `finally` 里发出。
-
-```java
+模板方法模式：`init()` 是 `final synchronized` 的模板，真正干活的是子类实现的 `initInternal()`。`init()` 的职责是「做完对象创建之后所需的一切初始化」，顺序固定——先校验状态必须是 NEW，再置 `INITIALIZING`、发 `BEFORE_INIT_EVENT`、调 `initInternal()`、成功则置 `INITIALIZED`；`initInternal()` 抛异常则落到 FAILED。无论成败，`AFTER_INIT_EVENT` 都在 `finally` 里发出。```java
 // LifecycleBase.java
 @Override
 public final synchronized void init() throws LifecycleException {
@@ -305,11 +289,7 @@ public final synchronized void init() throws LifecycleException {
 }
 ```
 
-`handleSubClassException` 里有一个不起眼但贯穿全局的开关：`throwOnFailure` 默认 **true**（`LifecycleBase.java`），即组件失败默认向上抛；`Connector` 构造时会按 `EXIT_ON_INIT_FAILURE` 系统属性覆盖它（`Connector.java`）。所以「init 失败进程要不要死」由三个层次共同决定：组件默认抛 → Catalina 按开关决定吞还是抛 Error → Bootstrap 里 `getServer() == null` 兜底退出。
-
-`StandardServer.initInternal` 在 11 **大幅缩水**——旧摘录里那段遍历 `URLClassLoader` 找 jar、调 `ExtensionValidator.addSystemResource(f)` 的整块循环随 `ExtensionValidator` 类一起消失了（该类做的是可选扩展/依赖 jar 的校验，早年的可选包机制早已经无人使用）：
-
-```java
+`handleSubClassException` 里有一个不起眼但贯穿全局的开关：`throwOnFailure` 默认 **true**（`LifecycleBase.java`），即组件失败默认向上抛；`Connector` 构造时会按 `EXIT_ON_INIT_FAILURE` 系统属性覆盖它（`Connector.java`）。所以「init 失败进程要不要死」由三个层次共同决定：组件默认抛 → Catalina 按开关决定吞还是抛 Error → Bootstrap 里 `getServer() == null` 兜底退出。`StandardServer.initInternal` 在 11 **大幅缩水**——旧摘录里那段遍历 `URLClassLoader` 找 jar、调 `ExtensionValidator.addSystemResource(f)` 的整块循环随 `ExtensionValidator` 类一起消失了（该类做的是可选扩展/依赖 jar 的校验，早年的可选包机制早已经无人使用）：```java
 // core/StandardServer.java
 protected void initInternal() throws LifecycleException {
 
@@ -346,9 +326,7 @@ protected void initInternal() throws LifecycleException {
 2. `Server.start()` 进入 `LifecycleBase` 模板，逐层往下走到 `StandardService.startInternal()`；
 3. 在 Service 里，**容器树（Engine）先起，Executor 次之，connector 最后**——先有处理能力，再开监听端口；
 4. `generateCode` 为真时补一个 `generateLoader()`（JSP 预编译场景）；
-5. `useShutdownHook` 为真时注册 `CatalinaShutdownHook`，并顺手禁用 JULI 自己的钩子。
-
-```java
+5. `useShutdownHook` 为真时注册 `CatalinaShutdownHook`，并顺手禁用 JULI 自己的钩子。```java
 // Catalina.java
 public void start() {
 
@@ -409,9 +387,7 @@ public void start() {
 }
 ```
 
-start 失败会**先 destroy 再返回**（`:serverStartFail` 那段）——这是 11 明确写出的语义：起了一半的组件要拆干净，而不是留一个半死状态。注释还解释了为什么注册自己的钩子时要禁用 JULI 的：**JVM 的 shutdown hook 是并行执行的**，JULI 先跑完，Catalina 停机期间的日志就全丢了（stop 时再恢复，见 [ShutdownHook](#shutdownhook)）。
-
-`await` 为 true 时主线程阻塞在 `getServer().await()`（监听 shutdown 端口），收到关闭命令后再 `stop()`——这就是 `start` 与 `startd` 两个命令的真实分岔点。
+start 失败会**先 destroy 再返回**（`:serverStartFail` 那段）——这是 11 明确写出的语义：起了一半的组件要拆干净，而不是留一个半死状态。注释还解释了为什么注册自己的钩子时要禁用 JULI 的：**JVM 的 shutdown hook 是并行执行的**，JULI 先跑完，Catalina 停机期间的日志就全丢了（stop 时再恢复，见 [ShutdownHook](#shutdownhook)）。`await` 为 true 时主线程阻塞在 `getServer().await()`（监听 shutdown 端口），收到关闭命令后再 `stop()`——这就是 `start` 与 `startd` 两个命令的真实分岔点。
 
 ## The template method
 
@@ -427,9 +403,7 @@ start 失败会**先 destroy 再返回**（`:serverStartFail` 那段）——这
 | `START_EVENT` | `startInternal()` 内部调 `setState(STARTING)` 时 | `STARTING` |
 | `AFTER_START_EVENT` | 返回之前 | `STARTED` |
 
-进模板之前还有几道守卫：`STARTING_PREP` / `STARTING` / `STARTED` 三种状态下的重复 start 直接返回；`NEW` 先 `init()`、`FAILED` 先 `stop()`。
-
-```java
+进模板之前还有几道守卫：`STARTING_PREP` / `STARTING` / `STARTED` 三种状态下的重复 start 直接返回；`NEW` 先 `init()`、`FAILED` 先 `stop()`。```java
 // LifecycleBase.java
 @Override
 public final synchronized void start() throws LifecycleException {
@@ -474,9 +448,7 @@ public final synchronized void start() throws LifecycleException {
 
 ### stop: two early-return guards
 
-`stop()` 的事件序列是 `BEFORE_STOP_EVENT` → `STOPPING_PREP` → `STOP_EVENT` → `STOPPING` → `AFTER_STOP_EVENT` → `STOPPED`。`FAILED` 状态的组件会**跳过 `STOPPING_PREP`**：已经坏掉的组件不该被短暂标成「可用」。
-
-```java
+`stop()` 的事件序列是 `BEFORE_STOP_EVENT` → `STOPPING_PREP` → `STOP_EVENT` → `STOPPING` → `AFTER_STOP_EVENT` → `STOPPED`。`FAILED` 状态的组件会**跳过 `STOPPING_PREP`**：已经坏掉的组件不该被短暂标成「可用」。```java
 // LifecycleBase.java
 @Override
 public final synchronized void stop() throws LifecycleException {
@@ -540,9 +512,7 @@ public final synchronized void stop() throws LifecycleException {
 
 > [!WARNING]
 >
-> 这段与旧摘录的差异不在主链路，而在**两类早退守卫**：其一，`STOPPING_PREP/STOPPING/STOPPED` 下重复 stop 不再静默返回，而是 debug（附一条新建的异常栈）或 info 打一条 `lifecycleBase.alreadyStopped`；其二，新增 `if (state.equals(LifecycleState.INITIALIZED)) { return; }`——init 过但没 start 的组件 stop 是 no-op。这两条直接影响嵌入场景：引擎/connector 在半初始化状态被停止时不会再抛 `invalidTransition`。
-
-`finally` 里的 `Lifecycle.SingleUse` 分支值得知道：标记为单次使用的组件（如内嵌场景的一次性 Server）stop 完立刻 destroy，避免「停了但没释放」的中间状态。
+> 这段与旧摘录的差异不在主链路，而在**两类早退守卫**：其一，`STOPPING_PREP/STOPPING/STOPPED` 下重复 stop 不再静默返回，而是 debug（附一条新建的异常栈）或 info 打一条 `lifecycleBase.alreadyStopped`；其二，新增 `if (state.equals(LifecycleState.INITIALIZED)) { return; }`——init 过但没 start 的组件 stop 是 no-op。这两条直接影响嵌入场景：引擎/connector 在半初始化状态被停止时不会再抛 `invalidTransition`。`finally` 里的 `Lifecycle.SingleUse` 分支值得知道：标记为单次使用的组件（如内嵌场景的一次性 Server）stop 完立刻 destroy，避免「停了但没释放」的中间状态。
 
 ## What starts what
 
@@ -586,9 +556,7 @@ protected void startInternal() throws LifecycleException {
 
 ### StandardContext: where ContextLoaderListener runs
 
-Context 这一层最常被问的是「Spring 什么时候初始化」。答案就在 `listenerStart()`：它遍历 `ServletContextListener`，在 `contextInitialized` 之前发 `beforeContextInitialized` 容器事件。
-
-```java
+Context 这一层最常被问的是「Spring 什么时候初始化」。答案就在 `listenerStart()`：它遍历 `ServletContextListener`，在 `contextInitialized` 之前发 `beforeContextInitialized` 容器事件。```java
 // core/StandardContext.java
 public boolean listenerStart() {
     //...
@@ -623,9 +591,7 @@ Spring MVC 的 `ContextLoaderListener` 正是在这里被回调，`WebApplicatio
 
 ## ShutdownHook
 
-`CatalinaShutdownHook` 是 Catalina 的内部类，本质只有一件事：调 `Catalina.stop()`。
-
-```java
+`CatalinaShutdownHook` 是 Catalina 的内部类，本质只有一件事：调 `Catalina.stop()`。```java
 // Catalina.java
 protected class CatalinaShutdownHook extends Thread {
 

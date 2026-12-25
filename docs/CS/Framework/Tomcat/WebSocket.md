@@ -2,9 +2,7 @@
 
 Tomcat 的 WebSocket **不是一种 Servlet**：握手阶段它还是一次普通的 HTTP 请求，走完 `Http11Processor` 之后，这条连接的处理器被整体换掉，后续帧不再经过 Servlet 容器。触发这次「换 processor」的是 Servlet 规范里的 `HttpUpgradeHandler` 契约，Tomcat 侧的实现类是 `WsHttpUpgradeHandler`。本篇按 **Tomcat 11.0.26** 核对端点发现、握手链与帧处理三段的真实实现。
 
-> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。
-
-```java
+> 源码基准：`E:\Projects\apache-tomcat-11.0.26`（11.0.26 源码树；文中路径相对其 `java/` 根，不标行号）。```java
 public interface HttpUpgradeHandler {
 
     /**
@@ -27,9 +25,7 @@ public interface HttpUpgradeHandler {
 
 ## Endpoint discovery at deployment
 
-端点发布发生在**部署期**，不是首次请求时。入口是 `WsSci implements ServletContainerInitializer`，由 `@HandlesTypes` 声明它关心三类字节码：`@ServerEndpoint`、`ServerApplicationConfig`、`Endpoint` 子类。
-
-```java
+端点发布发生在**部署期**，不是首次请求时。入口是 `WsSci implements ServletContainerInitializer`，由 `@HandlesTypes` 声明它关心三类字节码：`@ServerEndpoint`、`ServerApplicationConfig`、`Endpoint` 子类。```java
 @HandlesTypes({ ServerEndpoint.class, ServerApplicationConfig.class, Endpoint.class })
 public class WsSci implements ServletContainerInitializer {
 
@@ -47,9 +43,7 @@ public class WsSci implements ServletContainerInitializer {
 }
 ```
 
-分组之后有两组过滤，都由 11 的源码明确要求：
-
-```java
+分组之后有两组过滤，都由 11 的源码明确要求：```java
 String wsPackage = ContainerProvider.class.getName();
 wsPackage = wsPackage.substring(0, wsPackage.lastIndexOf('.') + 1);
 for (Class<?> clazz : clazzes) {
@@ -68,9 +62,7 @@ for (Class<?> clazz : clazzes) {
 
 两组过滤各有原因：`isExported(clazz)` 走的是 JPMS 的 `module.isExported(packageName)`，模块系统下未导出的包里的端点不可发布；`startsWith(wsPackage)` 则是防止把 `jakarta.websocket.*` API jar 自身的类当成用户端点扫进来。
 
-发布策略有个容易踩空的语义：**只要应用提供了 `ServerApplicationConfig`，扫描到的 POJO 就必须经它的 `getAnnotatedEndpointClasses()` 过滤；一个 config 都没有时，所有带 `@ServerEndpoint` 的 POJO 才会被直接发布**——而编程式 `Endpoint` 子类在没有 config 时是不发布的。
-
-```java
+发布策略有个容易踩空的语义：**只要应用提供了 `ServerApplicationConfig`，扫描到的 POJO 就必须经它的 `getAnnotatedEndpointClasses()` 过滤；一个 config 都没有时，所有带 `@ServerEndpoint` 的 POJO 才会被直接发布**——而编程式 `Endpoint` 子类在没有 config 时是不发布的。```java
 if (serverApplicationConfigs.isEmpty()) {
     filteredPojoEndpoints.addAll(scannedPojoEndpoints);
 } else {
@@ -87,9 +79,7 @@ if (serverApplicationConfigs.isEmpty()) {
 }
 ```
 
-`init()` 除了把 `WsServerContainer` 挂到 `ServletContext` 属性上，还做了两件事：由 SCI 机制触发时注册 `WsContextListener`；而 `WsServerContainer` 的构造函数里**动态注册了那个 `WsFilter`**，映射到 `/*` 且 `asyncSupported=true`。
-
-```java
+`init()` 除了把 `WsServerContainer` 挂到 `ServletContext` 属性上，还做了两件事：由 SCI 机制触发时注册 `WsContextListener`；而 `WsServerContainer` 的构造函数里**动态注册了那个 `WsFilter`**，映射到 `/*` 且 `asyncSupported=true`。```java
 FilterRegistration.Dynamic fr = servletContext.addFilter("Tomcat WebSocket (JSR356) Filter", new WsFilter());
 if (fr != null) {
     fr.setAsyncSupported(true);
@@ -104,9 +94,7 @@ if (fr != null) {
 
 ### WsFilter: the gate
 
-`WsFilter` 是握手的第一道闸门。它先做两次快速放行——容器没有注册端点、或请求根本不是 WebSocket 升级请求，都直接 `chain.doFilter()`：
-
-```java
+`WsFilter` 是握手的第一道闸门。它先做两次快速放行——容器没有注册端点、或请求根本不是 WebSocket 升级请求，都直接 `chain.doFilter()`：```java
 @Override
 public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
         throws IOException, ServletException {
@@ -119,9 +107,7 @@ public void doFilter(ServletRequest request, ServletResponse response, FilterCha
     // ...拼出 path = servletPath + pathInfo，再 sc.findMapping(path)
 ```
 
-拼出路径后 `findMapping()` 查端点映射；查不到同样放行——**让应用自己处理（比如 redirect / forward），而不是直接 404**：
-
-```java
+拼出路径后 `findMapping()` 查端点映射；查不到同样放行——**让应用自己处理（比如 redirect / forward），而不是直接 404**：```java
 WsMappingResult mappingResult = sc.findMapping(path);
 
 if (mappingResult == null) {
@@ -136,9 +122,7 @@ UpgradeUtil.doUpgrade(sc, req, resp, mappingResult.config(), mappingResult.pathP
 
 ### UpgradeUtil: validate then upgrade
 
-`UpgradeUtil.doUpgrade()` 完成握手响应：校验 `Sec-WebSocket-Key`、处理 `Origin` 与扩展协商、让 `Configurator.modifyHandshake()` 最后一次改响应头，然后才调用 `req.upgrade(...)`：
-
-```java
+`UpgradeUtil.doUpgrade()` 完成握手响应：校验 `Sec-WebSocket-Key`、处理 `Origin` 与扩展协商、让 `Configurator.modifyHandshake()` 最后一次改响应头，然后才调用 `req.upgrade(...)`：```java
 WsHandshakeResponse wsResponse = new WsHandshakeResponse();
 sec.getConfigurator().modifyHandshake(perSessionServerEndpointConfig, wsRequest, wsResponse);
 wsRequest.finished();
@@ -159,9 +143,7 @@ wsHandler.preInit(perSessionServerEndpointConfig, sc, wsRequest, negotiatedExten
 
 ### Request.upgrade: where the token is born
 
-`org.apache.catalina.connector.Request` 实现 `HttpServletRequest.upgrade()`，这里生成 `UpgradeToken` 并发出 `ActionCode.UPGRADE`：
-
-```java
+`org.apache.catalina.connector.Request` 实现 `HttpServletRequest.upgrade()`，这里生成 `UpgradeToken` 并发出 `ActionCode.UPGRADE`：```java
 @SuppressWarnings("unchecked")
 @Override
 public <T extends HttpUpgradeHandler> T upgrade(Class<T> httpUpgradeHandlerClass)
@@ -205,20 +187,14 @@ public <T extends HttpUpgradeHandler> T upgrade(Class<T> httpUpgradeHandlerClass
 }
 ```
 
-注意 `InternalHttpUpgradeHandler` 的分支：这类 Tomcat 内部 handler 绕过 `InstanceManager`，不做依赖注入——WebSocket 走的正是这条。另两个约束也值得记：**一次请求只能 upgrade 一次**；**异步 `complete()`/`dispatch()` 之后不能再 upgrade**（注释明确说 upgrade 会终结异步处理）。
-
-`UpgradeToken` 在 11 里是 record，四个分量分别是 handler、绑定 webapp classloader 的 `ContextBind`、实例管理器、以及协议名：
-
-```java
+注意 `InternalHttpUpgradeHandler` 的分支：这类 Tomcat 内部 handler 绕过 `InstanceManager`，不做依赖注入——WebSocket 走的正是这条。另两个约束也值得记：**一次请求只能 upgrade 一次**；**异步 `complete()`/`dispatch()` 之后不能再 upgrade**（注释明确说 upgrade 会终结异步处理）。`UpgradeToken` 在 11 里是 record，四个分量分别是 handler、绑定 webapp classloader 的 `ContextBind`、实例管理器、以及协议名：```java
 public record UpgradeToken(HttpUpgradeHandler httpUpgradeHandler, ContextBind contextBind,
         InstanceManager instanceManager, String protocol) {
 ```
 
 ## Replacing the processor
 
-握手动作传到 `Http11Processor` 后只是「记账」：把 token 存下来、禁掉后续 HTTP 输出；真正的替换发生在 `AbstractProtocol` 里。
-
-```java
+握手动作传到 `Http11Processor` 后只是「记账」：把 token 存下来、禁掉后续 HTTP 输出；真正的替换发生在 `AbstractProtocol` 里。```java
 @Override
 protected final void doHttpUpgrade(UpgradeToken upgradeToken) {
     this.upgradeToken = upgradeToken;
@@ -227,9 +203,7 @@ protected final void doHttpUpgrade(UpgradeToken upgradeToken) {
 }
 ```
 
-`Http11Processor.service()` 的收尾看到 `isUpgrade()` 就返回 `SocketState.UPGRADING`，于是 `AbstractProcessorLight.process()` 之后不再走 `service()`，改走 `dispatch(status)`。而 `AbstractProtocol$ConnectionHandler` 收到 `UPGRADING` 后做四件事：把未读字节退还给 wrapper（升级后的 processor 要接着处理）、释放并置空旧的 Http11 processor、创建升级 processor、回调 `handler.init(WebConnection)`。
-
-```java
+`Http11Processor.service()` 的收尾看到 `isUpgrade()` 就返回 `SocketState.UPGRADING`，于是 `AbstractProcessorLight.process()` 之后不再走 `service()`，改走 `dispatch(status)`。而 `AbstractProtocol$ConnectionHandler` 收到 `UPGRADING` 后做四件事：把未读字节退还给 wrapper（升级后的 processor 要接着处理）、释放并置空旧的 Http11 processor、创建升级 processor、回调 `handler.init(WebConnection)`。```java
 SocketState state;
 do {
     state = processor.process(wrapper, status);
@@ -308,9 +282,7 @@ do {
 
 ## The two processor routes
 
-`createUpgradeProcessor()` 按 handler 类型二选一，判据只有一条：
-
-```java
+`createUpgradeProcessor()` 按 handler 类型二选一，判据只有一条：```java
 protected Processor createUpgradeProcessor(SocketWrapperBase<?> socket, UpgradeToken upgradeToken) {
     HttpUpgradeHandler httpUpgradeHandler = upgradeToken.httpUpgradeHandler();
     if (httpUpgradeHandler instanceof InternalHttpUpgradeHandler) {
@@ -328,9 +300,7 @@ protected Processor createUpgradeProcessor(SocketWrapperBase<?> socket, UpgradeT
 | I/O 层 | 直接拿 `SocketWrapperBase`，绕过 Servlet API | 只暴露 Servlet 流，不碰 coyote 内部 |
 | 典型使用者 | WebSocket（`WsHttpUpgradeHandler`）、HTTP/2 | 自定义 upgrade 协议 |
 
-`InternalHttpUpgradeHandler` 是 Tomcat 对规范接口的私有扩展，多出来的正是「能直接碰 I/O 层」的那几个方法：
-
-```java
+`InternalHttpUpgradeHandler` 是 Tomcat 对规范接口的私有扩展，多出来的正是「能直接碰 I/O 层」的那几个方法：```java
 public interface InternalHttpUpgradeHandler extends HttpUpgradeHandler {
 
     SocketState upgradeDispatch(SocketEvent status);
@@ -353,9 +323,7 @@ public interface InternalHttpUpgradeHandler extends HttpUpgradeHandler {
 }
 ```
 
-公共基类 `UpgradeProcessorBase extends AbstractProcessorLight implements WebConnection` 只剩「这是升级 processor」这一身份：`isUpgrade()` 恒 `true`、`getRequest()`/`service()`/`getLeftoverInput()` 全是 NO-OP、`recycle()` 也不回收对象——升级 processor 不进对象池，连接关闭时走 `close()` 清理。
-
-```java
+公共基类 `UpgradeProcessorBase extends AbstractProcessorLight implements WebConnection` 只剩「这是升级 processor」这一身份：`isUpgrade()` 恒 `true`、`getRequest()`/`service()`/`getLeftoverInput()` 全是 NO-OP、`recycle()` 也不回收对象——升级 processor 不进对象池，连接关闭时走 `close()` 清理。```java
 public abstract class UpgradeProcessorBase extends AbstractProcessorLight implements WebConnection {
 
     protected static final int INFINITE_TIMEOUT = -1;
@@ -378,9 +346,7 @@ public abstract class UpgradeProcessorBase extends AbstractProcessorLight implem
 }
 ```
 
-`UpgradeProcessorInternal` 的构造函数把超时决定权整个交给升级协议，并把 wrapper 注入 handler：
-
-```java
+`UpgradeProcessorInternal` 的构造函数把超时决定权整个交给升级协议，并把 wrapper 注入 handler：```java
 public UpgradeProcessorInternal(SocketWrapperBase<?> wrapper, UpgradeToken upgradeToken,
         UpgradeGroupInfo upgradeGroupInfo) {
     super(upgradeToken);
@@ -405,9 +371,7 @@ public UpgradeProcessorInternal(SocketWrapperBase<?> wrapper, UpgradeToken upgra
 
 ## From WebConnection to Endpoint
 
-`WsHttpUpgradeHandler.init(WebConnection)` 是 WebSocket 真正「活过来」的地方。方法开头先断言 `preInit()` 已经跑过，然后从握手请求里取出 HttpSession id：
-
-```java
+`WsHttpUpgradeHandler.init(WebConnection)` 是 WebSocket 真正「活过来」的地方。方法开头先断言 `preInit()` 已经跑过，然后从握手请求里取出 HttpSession id：```java
 @Override
 public void init(WebConnection connection) {
     this.connection = connection;
@@ -422,9 +386,7 @@ public void init(WebConnection connection) {
     }
 ```
 
-接着切换 TCCL 到 webapp 的类加载器再创建对象——`WsSession`、`WsFrameServer`、`WsRemoteEndpointImplServer` 都必须用应用侧的 classloader，否则端点里自定义的 encoder/decoder 不会被找到：
-
-```java
+接着切换 TCCL 到 webapp 的类加载器再创建对象——`WsSession`、`WsFrameServer`、`WsRemoteEndpointImplServer` 都必须用应用侧的 classloader，否则端点里自定义的 encoder/decoder 不会被找到：```java
 Thread currentThread = Thread.currentThread();
 ClassLoader cl = currentThread.getContextClassLoader();
 currentThread.setContextClassLoader(applicationClassLoader);
@@ -457,9 +419,7 @@ try {
 
 ### Frame and I/O decoupling
 
-升级之后，每个 `SocketEvent` 都由 `upgradeDispatch()` 翻译给 WebSocket 状态机。读事件进帧解析器，写事件推进发送缓冲，停机事件发 `GOING_AWAY` 关闭帧：
-
-```java
+升级之后，每个 `SocketEvent` 都由 `upgradeDispatch()` 翻译给 WebSocket 状态机。读事件进帧解析器，写事件推进发送缓冲，停机事件发 `GOING_AWAY` 关闭帧：```java
 @Override
 public SocketState upgradeDispatch(SocketEvent status) {
     switch (status) {

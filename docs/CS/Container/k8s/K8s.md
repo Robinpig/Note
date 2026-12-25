@@ -7,7 +7,7 @@
 本页按"集群长什么样 → 怎么装 → 对象怎么表达 → Pod 怎么跑 → 各子系统怎么配合 → 对象和节点怎么生灭 → 它不管什么"的顺序走，需要源码级细节的地方给出分册链接。
 
 > [!NOTE]
-> 版本基线：本页描述以 K8s v1.37 的行为为准，涉及源码的篇目多数已对齐 v1.37.2（commit `91c32c2b`）；[四条主链路](/docs/CS/Container/k8s/Architecture.md) 一篇仍锚在 v1.36.4，跨版本结论的差异由各篇自己标注。
+> 版本基线：本页描述以 K8s v1.37 的行为为准，涉及源码的篇目多数已对齐 v1.37.2（commit `91c32c2b`）；[Architecture](/docs/CS/Container/k8s/Architecture.md)、[Extension](/docs/CS/Container/k8s/Extension.md)、[net](/docs/CS/Container/k8s/net.md)、[Observability](/docs/CS/Container/k8s/Observability.md) 四篇仍锚在 v1.36.4，跨版本差异由各篇自己标注。完整基线表与待回核清单以 [Source Baseline](/docs/CS/Container/Container.md?id=source-baseline) 与 Known Drift 两节为准。
 
 ## Reading Path
 

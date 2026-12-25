@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>并发的两个世界：线程由内核调度，Future 由执行器推进</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">并发的两个世界</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0">差别不在语法，而在「谁负责推进」：线程由内核抢占，Future 由执行器 poll</text>
+  <rect x="36" y="68" width="396" height="46" rx="9.5" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="36" y="68" width="3.6" height="46" rx="1.8" fill="#5B8DEF"/>
+  <text x="52" y="88" font-size="12.5" fill="#1e1e1e" font-weight="600" letter-spacing="0">线程世界 · std::thread</text>
+  <text x="52" y="104" font-size="9.5" fill="#495057" letter-spacing="0">抢占式；1 任务 = 1 线程</text>
+  <rect x="36" y="122" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="50" y="140" font-size="9.4" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">执行单元</text>
+  <text x="50" y="158" font-size="10.4" fill="#1e1e1e" letter-spacing="0">OS 线程</text>
+  <text x="50" y="174" font-size="10.4" fill="#1e1e1e" letter-spacing="0">线程数就是系统资源</text>
+  <rect x="36" y="192" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="50" y="210" font-size="9.4" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">检查机制</text>
+  <text x="50" y="228" font-size="10.4" fill="#1e1e1e" letter-spacing="0">Send / Sync 是 auto trait</text>
+  <text x="50" y="244" font-size="10.4" fill="#1e1e1e" letter-spacing="0">手写 unsafe impl = 接过担保</text>
+  <rect x="36" y="262" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="50" y="280" font-size="9.4" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">同步工具</text>
+  <text x="50" y="298" font-size="10.4" fill="#1e1e1e" letter-spacing="0">Mutex · RwLock</text>
+  <text x="50" y="314" font-size="10.4" fill="#1e1e1e" letter-spacing="0">原子操作（五档 Ordering）</text>
+  <rect x="36" y="332" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="50" y="350" font-size="9.4" fill="#5B8DEF" font-weight="600" letter-spacing="0.6">失效方式</text>
+  <text x="50" y="368" font-size="10.4" fill="#1e1e1e" letter-spacing="0">阻塞占住线程 · 死锁</text>
+  <text x="50" y="384" font-size="10.4" fill="#1e1e1e" letter-spacing="0">数据竞争 = UB</text>
+  <rect x="536" y="68" width="396" height="46" rx="9.5" fill="#e4f5ea" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <rect x="536" y="68" width="3.6" height="46" rx="1.8" fill="#3E9B6B"/>
+  <text x="552" y="88" font-size="12.5" fill="#1e1e1e" font-weight="600" letter-spacing="0">异步世界 · Future + 执行器</text>
+  <text x="552" y="104" font-size="9.5" fill="#495057" letter-spacing="0">协作式；N 任务 ≪ M 线程</text>
+  <rect x="536" y="122" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="550" y="140" font-size="9.4" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">执行单元</text>
+  <text x="550" y="158" font-size="10.4" fill="#1e1e1e" letter-spacing="0">Future 是状态机</text>
+  <text x="550" y="174" font-size="10.4" fill="#1e1e1e" letter-spacing="0">poll 一次走一步</text>
+  <rect x="536" y="192" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="550" y="210" font-size="9.4" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">检查机制</text>
+  <text x="550" y="228" font-size="10.4" fill="#1e1e1e" letter-spacing="0">Pin 管自引用</text>
+  <text x="550" y="244" font-size="10.4" fill="#1e1e1e" letter-spacing="0">Send 传染：跨 .await 的捕获</text>
+  <rect x="536" y="262" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="550" y="280" font-size="9.4" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">推进者</text>
+  <text x="550" y="298" font-size="10.4" fill="#1e1e1e" letter-spacing="0">执行器 poll</text>
+  <text x="550" y="314" font-size="10.4" fill="#1e1e1e" letter-spacing="0">work-stealing / current_thread</text>
+  <rect x="536" y="332" width="396" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+  <text x="550" y="350" font-size="9.4" fill="#3E9B6B" font-weight="600" letter-spacing="0.6">失效方式</text>
+  <text x="550" y="368" font-size="10.4" fill="#1e1e1e" letter-spacing="0">阻塞调用饿死 worker</text>
+  <text x="550" y="384" font-size="10.4" fill="#1e1e1e" letter-spacing="0">任务泄漏 · 取消不安全</text>
+  <path d="M436 246 L520 246" stroke="#1e1e1e" stroke-width="1.7" fill="none" marker-end="url(#ah)"/>
+  <text x="478" y="238" font-size="8.6" fill="#495057" text-anchor="middle" letter-spacing="0">spawn_blocking</text>
+  <path d="M520 274 L436 274" stroke="#1e1e1e" stroke-width="1.7" fill="none" marker-end="url(#ah)"/>
+  <text x="478" y="292" font-size="8.6" fill="#495057" text-anchor="middle" letter-spacing="0">block_on</text>
+  <rect x="36" y="424" width="896" height="70" rx="9" fill="#ffe3e3" stroke="#1e1e1e" stroke-width="1.8"/>
+  <rect x="36" y="424" width="3.6" height="70" rx="1.8" fill="#E03131"/>
+  <text x="54" y="444" font-size="10.6" fill="#1e1e1e" font-weight="600" letter-spacing="0">最容易混用的一件东西：std::sync::Mutex 的 guard 跨 .await</text>
+  <text x="54" y="462" font-size="10.3" fill="#495057" letter-spacing="0">多线程执行器上直接编译不过（future 不是 Send）；换成 current_thread 能编过，</text>
+  <text x="54" y="478" font-size="10.3" fill="#495057" letter-spacing="0">却在持锁期间把同一个 worker 上的其它任务全饿死——阻塞原语不属于协作式调度。</text>
+</svg>

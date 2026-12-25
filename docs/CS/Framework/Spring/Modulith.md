@@ -13,6 +13,9 @@
 
 ### Version Baseline
 
+> [!NOTE]
+> 当前 Spring Modulith 发布线为 **2.2.0**（2026-12-24 按 2.2 参考文档与 API 核对）；正文主体保留 2.0 基线，2.2 增量见 Event Publication Registry 状态机与文末 Changes in 2.2。
+
 Spring Modulith **2.0**（2025-11-21 GA）把基线升到 Spring Boot 4 / Framework 7，同时迁移到 JSpecify 空安全。最大的改动是重做了 Event Publication Registry 的状态模型（下文详述），并移除了旧的 `@ApplicationEventListener` 注解。
 
 <div style="text-align: center;">
@@ -159,7 +162,8 @@ Event Publication Registry 把它变成**可靠的**：
 
 ```text
 published → processing → completed
-                      └→ failed → resubmitted
+                      └→ failed → resubmitted → processing
+                              └→ abandoned（2.2，不再重投）
 ```
 
 其价值在于区分"正在处理"与"已经失败"。旧模型无法区分这两者，导致重投逻辑与多实例部署都很难做（必须靠分布式锁抢）；新模型下，**多个实例可以同时处理而不需要分布式锁**。
@@ -201,6 +205,40 @@ Modulith 适合"单体，但有明确的领域边界"的场景。不太适合的
 
 它也不是"不想做微服务"的托词——恰恰相反，它的价值在于让未来的拆分变得可行。
 
+## Changes in 2.2
+
+Spring Modulith 2.2.0 是 Boot 4.2 / Framework 7.1 的配套版本，变更集中在 Event Publication Registry 的可靠性与失败处置：
+
+| 变更 | 说明 |
+| ---- | ---- |
+| `ABANDONED` 状态与 `AbandonPolicy` | 2.2 新增 `EventPublication.Status.ABANDONED`：`AbandonPolicy#shouldAbandon` 返回 `Decision.ABANDON` / `RETAIN` / `DEFAULT`，多个策略按 `@Order` 依次询问，首个非 `DEFAULT` 决定短路后续策略；未配置时的默认策略由 `spring.modulith.events.resubmission.abandon-after-attempts` 控制，默认 `-1`（不启用放弃） |
+| `AbandonedEventPublications` | 查询已放弃的出版物，用于后台巡检、告警与人工补偿；它与 `COMPLETED` 明确区分——后者表示成功，前者是"重试策略已判定不再重试" |
+| `RESUBMITTED` 状态 | 明确区分"从未处理"与"失败后重新提交、正在等待再次处理"的出版物，避免重投与首次投递混在一起 |
+| 完成标记改用 `TransactionSynchronization` | 默认在监听器自己的事务内通过 Spring Framework 的 `TransactionSynchronization` 完成出版物标记，避免监听器事务已提交、但外部完成标记写失败导致的不一致；完成动作与监听器提交同一事务边界 |
+| 陈旧监控覆盖面 | 超出 `spring.modulith.events.staleness.*` 阈值的 `PUBLISHED`、`PROCESSING`、`RESUBMITTED` 出版物会被后台任务标记为 `FAILED`，之后可由 `FailedEventPublications.resubmit(...)` 恢复或交给人处理 |
+
+### Abandoning Failed Publications
+
+```java
+@Bean
+AbandonPolicy abandonNonRetryable() {
+    return publication -> publication.getCompletionAttempts() >= 5
+        ? AbandonPolicy.Decision.ABANDON
+        : AbandonPolicy.Decision.DEFAULT;
+}
+```
+
+```yaml
+spring:
+  modulith:
+    events:
+      resubmission:
+        abandon-after-attempts: 5   # 默认 -1：不主动放弃
+```
+
+> [!WARNING]
+> 投递语义仍是 **at-least-once**：监听器拿到事件即已提交过状态更新，超时或进程崩溃后重新投递会重复执行。`ABANDONED` 只是停止自动重投，不代表业务上一定失败——被放弃的事件同样需要幂等消费与人工巡检。
+
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
@@ -215,4 +253,6 @@ Modulith 适合"单体，但有明确的领域边界"的场景。不太适合的
 1. [Spring Modulith 2.0 GA 发布公告](https://spring.io/blog/2025/11/21/spring-modulith-2-0-ga-1-4-5-and-1-3-11-released)
 2. [Spring Modulith 2.0 M1 发布公告（Event Publication Registry 详解）](https://spring.io/blog/2025/07/26/spring-modulith-2-0-M1-released)
 3. [Spring Modulith Reference](https://docs.spring.io/spring-modulith/reference/)
+
+
 

@@ -114,8 +114,8 @@ free-threading 不再"绕过"而是"移除"GIL。PEP 703 定稿、随 3.13 以**
 ## Links
 
 - [Python](/docs/CS/Python/Python.md)
-- [runtime](/docs/CS/Go/runtime.md)
-- [GC](/docs/CS/Go/GC.md)
+- [runtime](/docs/CS/Go/Runtime/runtime.md)
+- [GC](/docs/CS/Go/Runtime/GC.md)
 - [Thread](/docs/CS/C/Thread.md)
 - [pthread](/docs/CS/OS/Linux/proc/pthread.md)
 - [VirtualThread](/docs/CS/Java/JDK/Concurrency/VirtualThread.md)

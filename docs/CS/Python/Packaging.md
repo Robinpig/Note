@@ -2,7 +2,7 @@
 
 Python 的打包体系常被抱怨"工具太多、概念太碎"，根因不在工具质量，而在模型本身：Python 没有一份能同时回答"我要什么 / 这次确切装什么 / 装进哪个解释器"的文件，也没有把版本选择算法钉进语言工具链（Go 用 MVS 做了这件事）。于是**环境、声明、解析**这三件事分别落在 `venv`、`pyproject.toml`、`uv.lock` 上，而每一层都还有历史替身在流通。绝大多数"到底该用 pip 还是 Poetry"式的困惑，都是把这三层混为一谈的结果。
 
-本篇讲这套模型的机制与判断逻辑，横向对照对象是 Go 的 [Module](/docs/CS/Go/Module.md)。单个工具的完整命令面不在此展开，`uv` 的细节见 [uv](/docs/CS/Python/uv.md)。
+本篇讲这套模型的机制与判断逻辑，横向对照对象是 Go 的 [Module](/docs/CS/Go/Toolchain/Module.md)。单个工具的完整命令面不在此展开，`uv` 的细节见 [uv](/docs/CS/Python/uv.md)。
 
 ## Environment, Declaration, Resolution
 

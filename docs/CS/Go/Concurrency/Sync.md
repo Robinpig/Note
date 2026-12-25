@@ -581,7 +581,7 @@ func (o *Once) Do(f func()) {
 
 ## Pool
 
-`Pool` 是**临时对象池**：`Get` 取一个对象、`Put` 还回，用来缓存已分配的对象、摊薄高频分配/释放带来的 [GC](/docs/CS/Go/GC.md) 压力（fmt、encoding/json、net/http 内部都大量使用）。
+`Pool` 是**临时对象池**：`Get` 取一个对象、`Put` 还回，用来缓存已分配的对象、摊薄高频分配/释放带来的 [GC](/docs/CS/Go/Runtime/GC.md) 压力（fmt、encoding/json、net/http 内部都大量使用）。
 
 ```go
 type Pool struct {
@@ -617,4 +617,4 @@ type Map struct {
 
 - [Concurrency](/docs/CS/Go/Concurrency/Concurrency.md)
 - [Lock 实现](/docs/CS/Go/Concurrency/Lock.md) — Mutex 的 fast/slow path 与饥饿模式
-- [atomic](/docs/CS/Go/atomic.md)
+- [atomic](/docs/CS/Go/Concurrency/atomic.md)

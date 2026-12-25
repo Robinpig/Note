@@ -33,9 +33,7 @@
 
 ### Declaration and Order
 
-三种声明方式的差别只在**注册时机**，装配结果一样：
-
-```xml
+三种声明方式的差别只在**注册时机**，装配结果一样：```xml
 <!-- conf/web.xml 或应用的 WEB-INF/web.xml -->
 <filter>
   <filter-name>httpHeaderSecurity</filter-name>
@@ -74,9 +72,7 @@
 | `antiClickJackingUri` | 无 | 仅 `ALLOW-FROM` 必填，缺失时 init 直接抛 `IllegalArgumentException` |
 | `blockContentTypeSniffingEnabled` | `true` | 发 `X-Content-Type-Options: nosniff` |
 
-头值在 `init()` 里一次拼好，`doFilter()` 里只做判断和写入：
-
-```java
+头值在 `init()` 里一次拼好，`doFilter()` 里只做判断和写入：```java
 // java/org/apache/catalina/filters/HttpHeaderSecurityFilter.java
 StringBuilder hstsValue = new StringBuilder("max-age=");
 hstsValue.append(hstsMaxAgeSeconds);
@@ -106,9 +102,7 @@ if (blockContentTypeSniffingEnabled) {
 两个反直觉点：
 
 - **`hstsEnabled=true` 不等于 HSTS 生效**。HSTS 头只在 `request.isSecure()` 为真时发；TLS 终止在 nginx 且没有把 `X-Forwarded-Proto` 转成 `request.isSecure()` 的链路里，这个头永远发不出去。同时 `hstsMaxAgeSeconds` 默认 0，就算发出去也是 `max-age=0`，语义是「撤销此前的 HSTS 策略」。要真开，必须显式给一个正数。
-- **`X-Frame-Options` 是「先发后判」**。`doFilter` 开头先检查 `response.isCommitted()`，已提交就抛 `ServletException`——这意味着这个 filter 必须排在链的最前面，任何提前 flush 的 filter 都会把它变成运行时异常。
-
-`ALLOW-FROM` 已被主流浏览器弃用，用 `SAMEORIGIN` 或直接 `DENY` 更实际；需要按路径精细控制的场景，`X-Frame-Options` 本身也表达不了，那是 CSP `frame-ancestors` 的活。
+- **`X-Frame-Options` 是「先发后判」**。`doFilter` 开头先检查 `response.isCommitted()`，已提交就抛 `ServletException`——这意味着这个 filter 必须排在链的最前面，任何提前 flush 的 filter 都会把它变成运行时异常。`ALLOW-FROM` 已被主流浏览器弃用，用 `SAMEORIGIN` 或直接 `DENY` 更实际；需要按路径精细控制的场景，`X-Frame-Options` 本身也表达不了，那是 CSP `frame-ancestors` 的活。
 
 ## CORS
 
@@ -151,9 +145,7 @@ addStandardHeaders(request, response);
 
 <p style="text-align: center;">图 2. nonce 从发出到轮换的闭环：check 只对「非 GET」无条件生效，GET 只对 entry point 与静态后缀豁免，页面里的链接必须经 encodeURL 才会被追加 nonce。</p>
 
-关键实现分三段：
-
-```java
+关键实现分三段：```java
 // java/org/apache/catalina/filters/CsrfPreventionFilter.java
 protected boolean skipNonceCheck(HttpServletRequest request) {
     if (!Method.GET.equals(request.getMethod())) {
@@ -209,9 +201,7 @@ wResponse = new CsrfResponseWrapper(req, res, nonceRequestParameterName, newNonc
 `RestCsrfPreventionFilter` 不追加 nonce，改用请求头 `X-CSRF-Token` 做两件事：
 
 - **安全方法**（`GET` / `HEAD` / `OPTIONS`）带 `X-CSRF-Token: Fetch` 时，把 session 里的 nonce 回写到响应头，供前端取用；
-- **状态变更方法**（其余全部）必须带 `X-CSRF-Token: <nonce>` 且与 session 中的值相等，否则返回 403，并在响应头回 `X-CSRF-Token: Required` 提示客户端去取。
-
-```java
+- **状态变更方法**（其余全部）必须带 `X-CSRF-Token: <nonce>` 且与 session 中的值相等，否则返回 403，并在响应头回 `X-CSRF-Token: Required` 提示客户端去取。```java
 // java/org/apache/catalina/filters/RestCsrfPreventionFilter.java
 if (isValidStateChangingRequest(nonceRequest, nonceSession)) {
     return true;
@@ -239,9 +229,7 @@ response.sendError(getDenyStatus(), sm.getString("restCsrfPreventionFilter.inval
 | `statusMessage` | `Too many requests` | 超限消息 |
 | `exposeHeaders` | `false` | 是否回 `RateLimit-Policy` / `RateLimit` 头（HTTP 草案字段） |
 
-实现短得可以直接背下来：
-
-```java
+实现短得可以直接背下来：```java
 // java/org/apache/catalina/filters/RateLimitFilter.java
 String ipAddr = request.getRemoteAddr();
 int reqCount = rateLimiter.increment(ipAddr);
@@ -276,9 +264,7 @@ if (reqCount > rateLimiter.getRequests()) {
 | `RemoteCIDRFilter` | `allow` / `deny`（CIDR 列表） | 11.0.13 引入的替代者，无正则回溯风险 |
 | `RemoteIpFilter` | `internalProxies`、`remoteIpHeader`、`protocolHeader` 等 | 还原代理后的真实地址与协议，不是访问控制 |
 
-后三者的判定语义由 `RequestFilter` 统一实现，规则是**deny 优先于 allow**：
-
-```java
+后三者的判定语义由 `RequestFilter` 统一实现，规则是**deny 优先于 allow**：```java
 // java/org/apache/catalina/filters/RequestFilter.java
 private boolean isAllowed(String property) {
     if (deny != null && deny.matcher(property).matches()) {
@@ -293,13 +279,7 @@ private boolean isAllowed(String property) {
 }
 ```
 
-最后一行是最容易看错的语义：**只配 `deny` → 其余放行；只配 `allow` → 其余拒绝；两个都配 → 取交集再减掉 deny**。写「白名单」时忘配 `allow` 而只写了一条 `deny`，等于没设防。
-
-`RemoteCIDRFilter` 的 `allow` / `deny` 收的是 CIDR（`10.0.0.0/8`、`192.168.1.5` 这类），内部用 `NetMaskSet` 存 `NetMask` 集合逐个匹配，不做字符串正则——这正是弃用正则版的理由：正则版既能被畸形输入拖进回溯，也表达不了网段。
-
-`RemoteIpFilter` 另有专节价值。它移植自 httpd 的 `mod_remoteip`，逻辑是：若 `getRemoteAddr()` 命中 `internalProxies`（默认取 `10/8`、`192.168/16`、`172.16/12`、`127/8`、`169.254/16` 等私有段的默认正则），就按 `remoteIpHeader`（默认 `X-Forwarded-For`）从右往左剥可信代理，把结果写回 `remoteAddr` / `remoteHost`，并按 `protocolHeader`（默认 `X-Forwarded-Proto`，值 `https`）修正 `isSecure()` 与端口。
-
-```java
+最后一行是最容易看错的语义：**只配 `deny` → 其余放行；只配 `allow` → 其余拒绝；两个都配 → 取交集再减掉 deny**。写「白名单」时忘配 `allow` 而只写了一条 `deny`，等于没设防。`RemoteCIDRFilter` 的 `allow` / `deny` 收的是 CIDR（`10.0.0.0/8`、`192.168.1.5` 这类），内部用 `NetMaskSet` 存 `NetMask` 集合逐个匹配，不做字符串正则——这正是弃用正则版的理由：正则版既能被畸形输入拖进回溯，也表达不了网段。`RemoteIpFilter` 另有专节价值。它移植自 httpd 的 `mod_remoteip`，逻辑是：若 `getRemoteAddr()` 命中 `internalProxies`（默认取 `10/8`、`192.168/16`、`172.16/12`、`127/8`、`169.254/16` 等私有段的默认正则），就按 `remoteIpHeader`（默认 `X-Forwarded-For`）从右往左剥可信代理，把结果写回 `remoteAddr` / `remoteHost`，并按 `protocolHeader`（默认 `X-Forwarded-Proto`，值 `https`）修正 `isSecure()` 与端口。```java
 // java/org/apache/catalina/filters/RemoteIpFilter.java
 private String protocolHeader = "X-Forwarded-Proto";
 private String proxiesHeader = "X-Forwarded-By";
@@ -316,9 +296,7 @@ private boolean changeLocalPort = false;
 
 - `SetCharacterEncodingFilter`：参数 `encoding`（**无默认值，不配等于不启用**）、`ignore`（默认 `false`）。`ignore=true` 时只在请求尚未设过编码时才设置，避免覆盖上游显式指定的值；它只影响请求体解码，不改响应 `Content-Type`。
 - `AddDefaultCharsetFilter`：参数 `encoding` 默认 `ISO-8859-1`。只在响应 `Content-Type` 以 `text/` 开头且没有 `charset` 时补一个，其余情况原样放过。现代应用基本应当显式配 UTF-8——默认值来自 HTTP/1.1 时代。
-- `ExpiresFilter`：参数 `ExpiresDefault`、`ExpiresByType <content-type>`、`ExpiresExcludedResponseStatusCodes`（默认 `304`）。值支持两种写法，`access plus 10 minutes` / `modification plus 2 days` 这类自然语言式，或 `A2592000`（access + 秒数）、`M2592000`（modification + 秒数）的紧凑式。它按响应的 `Content-Type` 选规则，`304` 默认被排除——因为条件请求的 304 靠 `Last-Modified` / `ETag` 协商，再叠一个 `Expires` 只会让缓存语义打架。
-
-`ExpiresFilter` 与 `DefaultServlet` 的静态资源缓存是两条独立机制：前者对所有响应生效、按 MIME 选规则；后者只管自己吐的文件。同时开时，`ExpiresFilter` 会覆盖 servlet 设的头，排查「静态资源缓存时间不对」要先确认是哪一个在写。
+- `ExpiresFilter`：参数 `ExpiresDefault`、`ExpiresByType <content-type>`、`ExpiresExcludedResponseStatusCodes`（默认 `304`）。值支持两种写法，`access plus 10 minutes` / `modification plus 2 days` 这类自然语言式，或 `A2592000`（access + 秒数）、`M2592000`（modification + 秒数）的紧凑式。它按响应的 `Content-Type` 选规则，`304` 默认被排除——因为条件请求的 304 靠 `Last-Modified` / `ETag` 协商，再叠一个 `Expires` 只会让缓存语义打架。`ExpiresFilter` 与 `DefaultServlet` 的静态资源缓存是两条独立机制：前者对所有响应生效、按 MIME 选规则；后者只管自己吐的文件。同时开时，`ExpiresFilter` 会覆盖 servlet 设的头，排查「静态资源缓存时间不对」要先确认是哪一个在写。
 
 ## Diagnostics
 
@@ -335,9 +313,7 @@ private boolean changeLocalPort = false;
 4. `CorsFilter`（预检要在业务之前短路）
 5. `CsrfPreventionFilter` 或 `RestCsrfPreventionFilter`（在鉴权前后皆可，但在业务写操作之前）
 6. `RateLimitFilter`（放在真实 IP 还原之后、业务之前）
-7. `RemoteCIDRFilter`（管理端点这类路径级限制，通常只映射到特定 url-pattern）
-
-```xml
+7. `RemoteCIDRFilter`（管理端点这类路径级限制，通常只映射到特定 url-pattern）```xml
 <filter-mapping>
   <filter-name>httpHeaderSecurity</filter-name>
   <url-pattern>/*</url-pattern>

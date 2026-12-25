@@ -134,7 +134,7 @@ Theory 的各篇不是并列清单，而是沿着「一个循环怎么转 → �
 
 ### Desktop Workbench
 
-**[cc-haha](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)** 是 Claude Code 的开源复刻加 Electron 桌面工作台：内核复用 Claude Code 的 harness，桌面外壳把多会话、项目、权限、Diff、Computer Use、IM 接入、H5 远控、计划任务与模型配置收进一个 GUI。架构上要记住它不是 UI 直连 CLI：Electron 主进程 spawn 合并的 sidecar → 本地 HTTP + WebSocket 服务 → 每个会话一个 CLI 子进程，是**一个本地服务多个客户端**——终端是单进程单会话，桌面是一服务多客户端。⚠️ 它基于泄露的 Claude Code 源码修复而来，仅作技术架构记录，不适合生产环境或企业合规场景。
+**[cc-haha](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)** 是 Claude Code 的开源复刻加 Electron 桌面工作台：内核复用 Claude Code 的 harness，桌面外壳把多会话、项目、权限、Diff、Computer Use、IM 接入、H5 远控、计划任务与模型配置收进一个 GUI。架构上要记住它不是 UI 直连 CLI：Electron 主进程 spawn 合并的 sidecar → 本地 HTTP + WebSocket 服务 → 每个会话一个 CLI 子进程，是**一个本地服务多个客户端**——终端是单进程单会话，桌面是一服务多客户端。源码级机制分册按进程拓扑（[RuntimeTopology](/docs/CS/AI/LLM/Agent/Product/CcHaha/RuntimeTopology.md)）、本地服务与鉴权门（[SidecarServer](/docs/CS/AI/LLM/Agent/Product/CcHaha/SidecarServer.md)）、线协议、会话循环、上下文压缩、工具契约、权限判定、多 Agent 任务模型、持久化与遥测展开。⚠️ 它基于泄露的 Claude Code 源码修复而来，仅作技术架构记录，不适合生产环境或企业合规场景。
 
 ### General-Purpose Frameworks
 

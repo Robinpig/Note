@@ -66,7 +66,7 @@ CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD
 
 - 内核侧：`ps -T -p PID`、`top -H`、`/proc/PID/task/`（每个 tid 一个目录，见 [procfs](/docs/CS/OS/Linux/fs/proc.md)）——JVM 或 Go 程序的"线程"都如实出现在这里。
 - Java：`jstack` / `jcmd Thread.print`（虚拟线程也会列出，挂在 carrier 上）。
-- Go：`pprof` 的 goroutine profile 与 `GOTRACEBACK`，见 [pprof](/docs/CS/Go/pprof.md)。
+- Go：`pprof` 的 goroutine profile 与 `GOTRACEBACK`，见 [pprof](/docs/CS/Go/Engineering/pprof.md)。
 
 ## Links
 

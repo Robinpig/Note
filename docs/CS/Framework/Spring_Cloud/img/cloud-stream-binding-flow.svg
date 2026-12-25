@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud Stream 5.1.1 · 函数到绑定的装配链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Stream 5.1.1 · 函数到绑定的装配链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">函数 Bean 与 StreamBridge 都落到绑定名，再由 Binder SPI 翻译成具体中间件的 destination、group 与分区</text>
+  <rect x="28" y="66" width="884" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 应用层：函数式模型与显式发送</text>
+  <rect x="42" y="98" width="250" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="98" width="250" height="92" rx="9.5"/></clipPath>
+  <rect x="42.8" y="98" width="3.6" height="92" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="167.0" y="137.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Supplier&lt;T&gt;</text>
+<text x="167.0" y="152.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">轮询驱动：默认 fixed-delay 1s
+每次 poll 最多 1 条
+产生 &lt;name&gt;-out-0</text>
+  <rect x="312" y="98" width="250" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="312" y="98" width="250" height="92" rx="9.5"/></clipPath>
+  <rect x="312.8" y="98" width="3.6" height="92" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="437.0" y="137.5" font-size="8.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Function&lt;T,R&gt;</text>
+<text x="437.0" y="152.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">一进一出，可用 | 串成管道
+产生 &lt;name&gt;-in-0
+与 &lt;name&gt;-out-0</text>
+  <rect x="582" y="98" width="310" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="582" y="98" width="310" height="92" rx="9.5"/></clipPath>
+  <rect x="582.8" y="98" width="3.6" height="92" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="737.0" y="137.5" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Consumer&lt;T&gt; / StreamBridge</text>
+<text x="737.0" y="152.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Consumer 产生 &lt;name&gt;-in-0；StreamBridge
+按需发送，未命中的名字按动态 destination 建绑定</text>
+  <rect x="28" y="228" width="884" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="244" font-size="10.5" fill="#8A5A00" font-weight="600">② 绑定层：约定名字 + 绑定配置</text>
+  <rect x="42" y="260" width="300" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="42" y="260" width="300" height="92" rx="9.5"/></clipPath>
+  <rect x="42.8" y="260" width="3.6" height="92" fill="#F5C99B" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="192.0" y="299.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Binding Name</text>
+<text x="192.0" y="314.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">&lt;函数名&gt;-&lt;in|out&gt;-&lt;下标&gt;
+下标从 0 起
+spelling 错只新建 destination，不报错</text>
+  <rect x="372" y="260" width="250" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="372" y="260" width="250" height="92" rx="9.5"/></clipPath>
+  <rect x="372.8" y="260" width="3.6" height="92" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="497.0" y="299.5" font-size="8.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">destination</text>
+<text x="497.0" y="314.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">Kafka topic / Rabbit exchange
+或 queue；默认等于绑定名</text>
+  <rect x="652" y="260" width="240" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="652" y="260" width="240" height="92" rx="9.5"/></clipPath>
+  <rect x="652.8" y="260" width="3.6" height="92" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="772.0" y="299.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">group / content-type</text>
+<text x="772.0" y="314.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">group 决定消费组与 offset
+默认 content-type=application/json</text>
+  <line x1="292" y1="144" x2="350" y2="256" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="300" y="200" font-size="6.5" fill="#3451B2">函数自动绑定</text>
+  <line x1="700" y1="144" x2="520" y2="256" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="622" y="200" font-size="6.5" fill="#3451B2">StreamBridge.send</text>
+  <rect x="28" y="390" width="884" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="406" font-size="10.5" fill="#1B7A4B" font-weight="600">③ Binder SPI：同一组绑定，换 Binder 即换中间件</text>
+  <rect x="42" y="422" width="250" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="42" y="422" width="250" height="62" rx="9.5"/></clipPath>
+  <rect x="42.8" y="422" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="167.0" y="446.5" font-size="8.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Kafka Binder</text>
+<text x="167.0" y="461.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">topic / consumer group / partition</text>
+  <rect x="312" y="422" width="250" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="312" y="422" width="250" height="62" rx="9.5"/></clipPath>
+  <rect x="312.8" y="422" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="437.0" y="446.5" font-size="8.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RabbitMQ Binder</text>
+<text x="437.0" y="461.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">exchange / queue / routing key</text>
+  <rect x="582" y="422" width="310" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="582" y="422" width="310" height="62" rx="9.5"/></clipPath>
+  <rect x="582.8" y="422" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="737.0" y="446.5" font-size="7.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RocketMQ / Kafka Streams</text>
+<text x="737.0" y="461.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">topic + group；或 KStream / KTable 拓扑</text>
+  <line x1="192" y1="352" x2="167" y2="418" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="497" y1="352" x2="437" y2="418" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="772" y1="352" x2="737" y2="418" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="32" y="530" width="876" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="552" font-size="10.5" fill="#495057">读法：函数名即绑定名；spring.cloud.function.definition 只决定装配哪些函数，真正连到哪个 destination 由 bindings.&lt;bindingName&gt; 配置决定。</text>
+<text x="48" y="569" font-size="10.5" fill="#495057">生产用 StreamBridge 时，建议用 spring.cloud.stream.source 声明输出绑定；动态 destination 缓存默认只保留 10 个，避免把任意字符串当绑定名。</text>
+</svg>

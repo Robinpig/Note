@@ -8,9 +8,7 @@
 
 ## Object Model
 
-映射表不是一棵按 URI 建的树，而是**三层容器树 + 每层三组有序数组**：
-
-```java
+映射表不是一棵按 URI 建的树，而是**三层容器树 + 每层三组有序数组**：```java
 // org/apache/catalina/mapper/Mapper.java
 public final class Mapper {
 
@@ -19,9 +17,7 @@ public final class Mapper {
 ```
 
 - `MappedHost`（含别名表）→ `MappedContext` → `ContextVersion`（一个 Context 的某个版本，热部署时新旧版本并存）→ `MappedWrapper`
-- 每个 `ContextVersion` 里放三组数组与两个单独成员：
-
-```java
+- 每个 `ContextVersion` 里放三组数组与两个单独成员：```java
 // org/apache/catalina/mapper/Mapper.java（ContextVersion 内部）
 public final MappedWrapper[] exactWrappers;
 public final MappedWrapper[] wildcardWrappers;
@@ -30,9 +26,7 @@ public MappedWrapper defaultWrapper = null;
 public final String[] welcomeResources;
 ```
 
-三组数组都**按名字排序**，查找靠二分：
-
-```java
+三组数组都**按名字排序**，查找靠二分：```java
 // org/apache/catalina/mapper/Mapper.java
 private static <T> int find(MapElement<T>[] map, CharChunk name) {
     int start = 0;
@@ -46,9 +40,7 @@ private static <T> int find(MapElement<T>[] map, CharChunk name) {
 
 ## The Seven Rules
 
-规则按顺序试，**命中即停**。源码里这七条是逐条注释标出来的：
-
-```java
+规则按顺序试，**命中即停**。源码里这七条是逐条注释标出来的：```java
 // Rule 1 -- Exact Match
 MappedWrapper[] exactWrappers = contextVersion.exactWrappers;
 internalMapExactWrapper(exactWrappers, path, mappingData);
@@ -99,9 +91,7 @@ if (mappingData.wrapper == null && !checkJspWelcomeFiles) {
 <p style="text-align: center;">图 1. 六道闸自上而下，每道未命中才继续往下，右侧是命中后写进 MappingData 的 matchType；最后一层兜底并不保证 200——默认 servlet 找不到文件就是 404。</p>
 
 
-第 2 条的匹配方式值得单独说：它不是「拿 `/*` 去正则」，而是**把路径按斜杠逐级截短，再二分查一次**：
-
-```java
+第 2 条的匹配方式值得单独说：它不是「拿 `/*` 去正则」，而是**把路径按斜杠逐级截短，再二分查一次**：```java
 int pos = find(wrappers, path);
 if (pos != -1) {
     while (pos >= 0) {
@@ -118,9 +108,7 @@ if (pos != -1) {
 
 于是 `/a/b/c` 会依次问 `/a/b/*`、`/a/*`、`/*`——**层级越深的通配越优先**，这就是 Servlet 规范里「最长路径前缀获胜」的实现方式。
 
-上面讲的是 wrapper 这一层。把镜头拉远，`map()` 进来之后是**三段串联**，每段都用同一套「精确查 → 截短再查」的手法：
-
-```java
+上面讲的是 wrapper 这一层。把镜头拉远，`map()` 进来之后是**三段串联**，每段都用同一套「精确查 → 截短再查」的手法：```java
 // org/apache/catalina/mapper/Mapper.java
 private void internalMap(CharChunk host, CharChunk uri, String version, MappingData mappingData) {
 
@@ -161,9 +149,7 @@ context 用 `find(contexts, uri)` 在前缀有序数组里定位，命中后要�
 
 ### Version and pause are decided before the seven rules
 
-Host 下可以有多版本 context（并行部署）。此时 `mappingData.contexts` 装全部版本对象，`version` 参数能精确命中就命中，**否则取数组最后一个——即最新版本**。接着是暂停判断：
-
-```java
+Host 下可以有多版本 context（并行部署）。此时 `mappingData.contexts` 装全部版本对象，`version` 参数能精确命中就命中，**否则取数组最后一个——即最新版本**。接着是暂停判断：```java
 // Wrapper mapping
 if (!contextVersion.isPaused()) {
     internalMapWrapper(contextVersion, uri, mappingData);
@@ -172,7 +158,73 @@ if (!contextVersion.isPaused()) {
 
 paused 的版本**连 wrapper 都不映射**，`mappingData.wrapper` 留空。`CoyoteAdapter` 看到「context 命中但 paused」就走 sleep 重试，细节在 [Container](/docs/CS/Framework/Tomcat/Container.md) 的 pause 一节。
 
-### MappingData is one-shot
+## When the table is rebuilt
+
+读表是只读快照，写表发生在容器启停与动态注册时。中间人只有一个：`MapperListener`（`CAT/mapper/MapperListener.java`），它由 `StandardService` 以 `final` 字段持有：```java
+    protected final MapperListener mapperListener = new MapperListener(this);
+```
+
+所以它是 **Service 级**的组件，跟着 Service 启停，不能单独替换——想换映射实现，换的是 `Mapper` 而不是这个监听器。`startInternal()` 做三件事：找到 `defaultHost`、把自己递归挂到引擎树的每个容器上（`addListeners()` 里对每个容器 `addContainerListener(this)` + `addLifecycleListener(this)`，再递归 `findChildren()`）、把已启动的 Host 逐个注册进表：```java
+        Container[] conHosts = engine.findChildren();
+        for (Container conHost : conHosts) {
+            Host host = (Host) conHost;
+            if (!LifecycleState.NEW.equals(host.getState())) {
+                // Registering the host will register the context and wrappers
+                registerHost(host);
+            }
+        }
+```
+
+之后每次变化都从两个入口进来，判据都在事件里：
+
+| 入口 | 事件 | 动作 |
+| :--- | :--- | :--- |
+| `containerEvent` | `Container.ADD_CHILD_EVENT` | 递归给新子树挂监听；若子容器**已经 available**，立刻 `registerHost` / `registerContext` / `registerWrapper` |
+| `containerEvent` | `Container.REMOVE_CHILD_EVENT` | 只摘监听，不摘表——表由随后的 `BEFORE_STOP` 事件负责 |
+| `containerEvent` | `Host.ADD_ALIAS_EVENT` / `Host.REMOVE_ALIAS_EVENT` | 直接 `mapper.addHostAlias` / `removeHostAlias` |
+| `containerEvent` | `Wrapper.ADD_MAPPING_EVENT` | 运行期 `addServletMappingDecoded` 立即 `mapper.addWrapper` |
+| `lifecycleEvent` | `Lifecycle.AFTER_START_EVENT` | Wrapper / Context / Host 分别在**父容器已 available** 时注册 |
+| `lifecycleEvent` | `Lifecycle.BEFORE_STOP_EVENT` | 对应 unregister |
+
+<div style="text-align: center;">
+
+![映射表的两个事件入口与三级注册](./img/mapper-register-paths.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 映射表的两个事件入口与三级注册：左侧两类事件汇到 MapperListener，右侧 registerHost 会连带把 Context 与 Wrapper 一次性灌进去；底部是"写加锁、读无锁"的实现方式。</p>
+
+两处判断值得记住，它们解释了「映射表里为什么少了一层」：
+
+- **启动方向是反向的**。子容器自己 `AFTER_START` 时不会立刻进表，而是先问父容器状态——`w.getParent().getState().isAvailable()`、`c.getParent().getState().isAvailable()`。因为父容器没起来时"完整的一层"还不存在，早早注册进去反而会让请求映射到半成品。
+- **`ADD_CHILD_EVENT` 是补充路径**。正常流程下子容器会在自己启动完成时被注册，但如果它是**在加入时就已启动**的（运行期动态加 Host、内嵌场景里 `addChild` 一个已 start 的 Context），生命周期事件已经过去了，只能靠这个分支补。
+
+写表这侧不加全局锁，靠「新数组整体替换引用」：`addWrapper()` 在 `context` 上 `synchronized`，然后 `new MappedWrapper[old.length + 1]`、`insertMap`、最后把 `context.wildcardWrappers = newWrappers` 一次性换掉。读路径因此在无锁情况下也只会看到**旧表或新表**，不会看到"数组长度变了但元素还没填"。热部署时新旧两个 `ContextVersion` 并存，也是同一个道理：先把新版本的数组建好，再把 `MappedContext` 里的版本数组换掉。
+
+## MappingData reuse and its traps
+
+`MappingData` 不是每次映射新建的对象，而是 `Request` 的 `final` 字段：```java
+    protected final MappingData mappingData = new MappingData();
+```
+
+一个请求一个，活到 `Request.recycle()`。这带来两条硬约束和一处真实风险。
+
+**约束一：一次映射只能填一次。** `internalMap()` 进来先查 `mappingData.host`，非空直接抛：```java
+    if (mappingData.host != null) {
+        throw new IllegalStateException(sm.getString("mapper.alreadyDone", mappingData));
+    }
+```
+
+想重映射必须显式 `recycle()`。在 filter 里自己调 `mapper.map(...)` 做路由实验，最容易踩这个：要么抛 `alreadyDone`，要么悄悄把当前请求的 Host/Context/Wrapper 覆盖掉，后面 `getServletPath()` 全跟着变。
+
+**约束二：请求生命周期内它会被整体清空重算。** `CoyoteAdapter.postParseRequest()` 里有两处主动 `recycle()` + 重映射，都是运行期真实会走到的分支：
+
+- **并行部署的版本重选**：路径命中了某个 Context，但 cookie 里的 session 属于另一个 `ContextVersion`。这时它把 `version` 记下来、`recycle()`、把 `mapRequired` 置真，重新映射到会话所在的版本，同时 `recycleSessionInfo()` 与 `recycleCookieInfo(true)`——因为两个版本的会话配置可能不同。
+- **Context 处于 paused**：映射结果此时不可信（部分 Wrapper 还没注册），于是 `Thread.sleep(1000)` 退避、`recycle()`、重来。热部署期间请求变慢、甚至拿到不同的 servlet，源头就是这一段。
+
+因此在 filter 或 listener 里缓存 `request.getServletPath()` / `getPathInfo()` 这类值跨过 forward 或异步边界，是不安全的：值属于"那一刻的映射结果"，不是请求的固有属性。要留证据就用 `DispatcherType` + 当前值一起打日志，而不是留引用。
+
+顺带说清 `recycle()` 清的是什么：`host` / `context` / `contexts` / `wrapper` / `mappingMatch` / `redirectPath` / `wrapperPath` 等字段全部归零或置 null，`pathStart`/`pathEnd` 也复位。所以「清空」不是浅清理，重映射是从头算的。
 
 入口第一段不是防御性编程，而是硬约束：`mappingData.host` 非空就抛 `IllegalStateException`。`MappingData` 在 `CoyoteAdapter` 里跟着 `Request` 复用，**每次映射前必须 `recycle()`**——自己写 filter 里调 `mapper.map()` 做路由实验时最容易踩这个。
 
@@ -209,6 +261,8 @@ paused 的版本**连 wrapper 都不映射**，`mappingData.wrapper` 留空。`C
 
 ## Common Pitfalls
 
+- **运行期 `addServletMappingDecoded()` 有时生效有时不生效**：它靠 `Wrapper.ADD_MAPPING_EVENT` → `MapperListener.containerEvent` → `mapper.addWrapper` 进表，只在 Wrapper 已注册进 Mapper 后才有效；在 `ServletContextListener` 里做通常可以，在 `Servlet.init()` 里做要看 Context 是否已 available
+- **缓存 `getServletPath()` 跨 forward/异步**：`MappingData` 在并行部署版本重选与 paused 退避时会被 `recycle()` 后重算，缓存住的值属于旧映射
 - **`/*` 不是「默认 servlet」**：`/*` 是前缀匹配，会吃下所有路径（包括静态资源）；`/` 才是默认 servlet。把 Spring 的 `DispatcherServlet` 映射成 `/*` 然后抱怨静态资源 404，是最常见的一种
 - **精确、前缀、扩展名三者有严格优先级**：`/foo/bar.html` 同时能匹配 `/foo/*` 与 `*.html` 时，前缀赢；想让它走扩展名映射，只能改 pattern
 - **`/foo` 与 `/foo/*` 是两个 pattern**：只声明前者时，`/foo/bar` 会掉到默认 servlet

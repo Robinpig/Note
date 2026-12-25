@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="624" viewBox="0 0 940 624" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="16" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Cloud Config 5.1.1 · 配置拉取请求链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Cloud Config 5.1.1 · 配置拉取请求链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">客户端在 ConfigData 阶段把 configserver: 解析成 HTTP 请求；服务端按 application / profile / label 命中仓库并返回有序 PropertySource</text>
+  <rect x="28" y="66" width="884" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 客户端启动期：spring.config.import=configserver:</text>
+  <rect x="42" y="96" width="194" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="42" y="96" width="194" height="78" rx="9.5"/></clipPath>
+  <rect x="42.8" y="96" width="3.6" height="78" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="139.0" y="128.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConfigDataLocationResolver</text>
+<text x="139.0" y="143.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">识别 configserver: 前缀
+拆出 profile / label / optional</text>
+  <rect x="256" y="96" width="194" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="256" y="96" width="194" height="78" rx="9.5"/></clipPath>
+  <rect x="256.8" y="96" width="3.6" height="78" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="353.0" y="128.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ConfigServerConfigDataLoader</text>
+<text x="353.0" y="143.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">调用 InstanceProvider
+注册到 BootstrapContext</text>
+  <rect x="494" y="96" width="194" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="494" y="96" width="194" height="78" rx="9.5"/></clipPath>
+  <rect x="494.8" y="96" width="3.6" height="78" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="591.0" y="128.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Config Client HTTP</text>
+<text x="591.0" y="143.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">GET /{name}/{profiles}/{label}
+Accept: v2+json</text>
+  <rect x="690" y="96" width="194" height="78" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="690" y="96" width="194" height="78" rx="9.5"/></clipPath>
+  <rect x="690.8" y="96" width="3.6" height="78" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="787.0" y="128.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Environment 合并</text>
+<text x="787.0" y="143.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">远程 PropertySource
+排在本地文件之前</text>
+  <line x1="236" y1="135" x2="252" y2="135" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="450" y1="135" x2="490" y2="135" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="688" y1="135" x2="686" y2="135" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="28" y="214" width="884" height="212" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="230" font-size="10.5" fill="#8A5A00" font-weight="600">② 服务端：EnvironmentController → EnvironmentRepository</text>
+  <rect x="42" y="244" width="190" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="42" y="244" width="190" height="72" rx="9.5"/></clipPath>
+  <rect x="42.8" y="244" width="3.6" height="72" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="137.0" y="273.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">EnvironmentController</text>
+<text x="137.0" y="288.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">/{name}/{profiles}/{label}
+另支持 .yml / .properties</text>
+  <rect x="262" y="244" width="190" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="262" y="244" width="190" height="72" rx="9.5"/></clipPath>
+  <rect x="262.8" y="244" width="3.6" height="72" fill="#F5C99B" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="357.0" y="273.5" font-size="6.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">CompositeEnvironmentRepository</text>
+<text x="357.0" y="288.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">按 order 叠加多个仓库
+failOnCompositeError 默认 true</text>
+  <rect x="482" y="244" width="178" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="482" y="244" width="178" height="72" rx="9.5"/></clipPath>
+  <rect x="482.8" y="244" width="3.6" height="72" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="571.0" y="273.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Git / Native / Vault</text>
+<text x="571.0" y="288.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">JGit：cloneOnStart=false
+refreshRate 默认 0</text>
+  <rect x="690" y="244" width="194" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="690" y="244" width="194" height="72" rx="9.5"/></clipPath>
+  <rect x="690.8" y="244" width="3.6" height="72" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="787.0" y="273.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">搜索路径与优先级</text>
+<text x="787.0" y="288.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">application.yml → app.yml
+app-profile.yml → label 目录</text>
+  <line x1="232" y1="280" x2="258" y2="280" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="452" y1="280" x2="478" y2="280" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="660" y1="280" x2="686" y2="280" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="42" y="346" font-size="6.9" fill="#495057">按 application / profile / label 组合定位文件：label 缺省取仓库默认分支（JGit 先试 main，再试 master）；</text>
+<text x="42" y="364" font-size="6.9" fill="#495057">profile 可用逗号组合；请求 unknown profile 也能命中 application 级默认文件。overrides 无条件覆盖全部客户端。</text>
+<text x="42" y="390" font-size="6.9" fill="#495057">健康检查：ConfigServerHealthIndicator 通过 EnvironmentRepository 探测配置源；/actuator/health 可暴露仓库状态。</text>
+<text x="42" y="408" font-size="6.9" fill="#495057">5.1.1 仍以 Jackson 3（tools.jackson）序列化 v2 JSON；配置客户端默认 mediaType 为 v2+json。</text>
+  <rect x="28" y="444" width="884" height="108" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="42" y="460" font-size="10.5" fill="#C92A2A" font-weight="600">③ 失败处理：fail-fast 与 optional 是两条相反的语义</text>
+  <rect x="42" y="474" width="400" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="42" y="474" width="400" height="62" rx="9.5"/></clipPath>
+  <rect x="42.8" y="474" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="242.0" y="498.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">spring.config.import=optional:configserver:</text>
+<text x="242.0" y="513.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">连不上或 404：继续启动，用本地配置兜底</text>
+  <rect x="468" y="474" width="414" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="468" y="474" width="414" height="62" rx="9.5"/></clipPath>
+  <rect x="468.8" y="474" width="3.6" height="62" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="675.0" y="498.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">spring.cloud.config.fail-fast=true</text>
+<text x="675.0" y="513.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">连不上：启动失败；可配 retry（默认 enabled=false，maxAttempts=6）</text>
+<rect x="32" y="566" width="876" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="588" font-size="10.5" fill="#495057">读法：左边是“配置从哪来”，右边是“仓库怎么选”；排障先分清是客户端没拉到、还是服务端仓库没命中。</text>
+<text x="48" y="605" font-size="10.5" fill="#495057">注意：远程配置进入 Environment 的时机早于 BeanFactory，因此改远程配置后要 refresh 才会影响已创建的单例。</text>
+</svg>

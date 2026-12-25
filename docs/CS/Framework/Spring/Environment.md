@@ -2,6 +2,10 @@
 
 `Environment` 是 Spring 对「运行环境」的统一抽象：**一组激活的 Profile + 一条有序的 `PropertySource` 链 + 一个 `PropertyResolver`**。它位于 `spring-core` 的 `org.springframework.core.env` 包，`spring-context` 里的 `ApplicationContext` 直接继承 `EnvironmentCapable`，所以业务代码通常通过 `ApplicationContext#getEnvironment()` 或 `@Value` 间接使用它。
 
+> [!NOTE]
+> **版本基线：Spring Framework 7.1.1 / Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 现行 API 与默认值整理。
+
+
 同一套设施支撑了几件看起来不相关的事：`@Profile` 条件注册、配置占位符 `${...}`、`@Value` 注入、Boot 的 `@ConfigurationProperties` 宽松绑定、`MessageSource` 的国际化消息，以及 Spring Cloud 配置中心把远程配置塞进本地 `PropertySource` 链。本篇讲清 `Environment` 与类型转换这一层；`Resource` 单独见 [Resource](/docs/CS/Framework/Spring/Resource.md)，Boot 的外部化配置顺序见 [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)。
 
 <div style="text-align: center;">

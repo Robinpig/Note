@@ -5,26 +5,13 @@
 > [!NOTE]
 > 版本基线以 [Spring](/docs/CS/Framework/Spring/Spring.md) 顶部的版本表为准（Framework 7.1.1 / Boot 4.2.1 / Security 7.2.1 / Data 2026.1.1，2026-12-23 核对）。starter 改名（`web`→`webmvc` 等）、`javax`→`jakarta`、配置根变化等破坏性变更均已在各篇标注。
 
-```dot
-digraph spring_index {
-  rankdir=TB;
-  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica"];
-  edge [color="#555", fontsize=10];
+<div style="text-align: center;">
 
-  core [label="核心容器\nIoC/AOP/SpEL/Environment\nResource/SPI/Exception/Retry", fillcolor="#fdeccb"];
-  data [label="数据访问\nData/JPA/Transaction", fillcolor="#e7f4e4"];
-  web [label="Web 与响应式\nMVC/WebFlux/Reactive/RestClient", fillcolor="#e4eef7"];
-  integ [label="集成与消息\nAMQP/Kafka/JMS/Integration\nBatch/Task/Event", fillcolor="#f3e4f7"];
-  sec [label="安全与横切\nSecurity/OAuth/Session/Cache/Validation", fillcolor="#f7e9e4"];
-  adv [label="测试与进阶\nTest/AOT/Modulith/OpenAPI/Migration/AI", fillcolor="#efefef"];
+![Spring 生态专题索引](img/spring-index-map.svg)
 
-  core -> data;
-  core -> web;
-  core -> integ;
-  core -> sec;
-  core -> adv;
-}
-```
+</div>
+
+<p style="text-align: center;">图 1. Spring 生态专题索引：从 Core Container 出发，按数据、Web、集成、安全与进阶五条线查阅。</p>
 
 ## Core Container (Core)
 
@@ -80,6 +67,38 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 - [Migration](/docs/CS/Framework/Spring/Migration.md)：框架迁移与版本升级注意事项。
 - [AI](/docs/CS/Framework/Spring/AI.md)：Spring AI 集成（1.x 时代概览）；2.1 源码级机制见 [Spring AI 深挖](/docs/CS/AI/LLM/LangTool/SpringAI/SpringAI.md)。
 
+## Baseline Audit
+
+> 盘点日期 2026-12-25；版本口径沿用 [Spring](/docs/CS/Framework/Spring/Spring.md) 顶部版本表（2026-12-23 按 Maven Central 与 BOM 核对）。下表只区分「是否按当前基线重核」，不把补过 SVG 等同于重核过源码。
+
+| 目录 | Markdown 页数 | 当前基线已核对 | 仅索引 | 7.x 口径待补基线声明 | 待重核 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Spring | 36 | 35 | 1 | 0 | 0 |
+| Spring Boot | 6 | 6 | 0 | 0 | 0 |
+| Spring Cloud | 18 | 17 | 1 | 0 | 0 |
+| 合计 | 60 | 58 | 2 | 0 | 0 |
+
+说明：
+
+- **当前基线已核对**：Spring 枢纽与 35 篇专题页（2026-12-24 完成 `AI`、`AMQP`、`Batch`、`Data`、`Integration`、`Kafka`、`Migration`、`Modulith`、`Session` 的当前版本增量核对，并为 `AOP`、`Environment`、`JMS`、`MVC`、`OAuth`、`OpenAPI`、`Reactive`、`Retry`、`Security`、`Transaction`、`webflux` 补齐统一页头基线声明）；Boot 枢纽与 `Start`、`Test`、`actuator`、`cache`、`tracing` 五篇（2026-12-24 按 4.2.1 源码复核）；Cloud 枢纽、`Feign.md` 与 Feign 四册（`5.1.1` + Feign `13.17`），2026-12-24 按 5.1.1 源码重写的 `Config`、`Consul`、`gateway`、`LoadBalancer`、`Stream` 与按 CircuitBreaker 5.1.0 / Resilience4j 2.4.0 重写的 `Resilience4j`，以及 2026-12-25 完成归档/独立线核对并配图的 `Hystrix`、`Ribbon`、`Sleuth`、`Zuul`（Netflix 遗留参考基线）与 `Alibaba`（SCA 2025.1.0.0，当前 Cloud 2026.0.x 无对应版本）。
+- **统一基线声明**：11 篇 7.x 页面已全部补齐页头声明（`OpenAPI` 标注为第三方 `springdoc-openapi 3.x`，其余为 Framework 7.1.1 / Boot 4.2.1 / Security 7.2.1）。
+- **归档/独立线 5 篇**：`Hystrix`（1.5.18）、`Ribbon`（2.3.0 / Spring Cloud Netflix 2.2.x）、`Sleuth`（3.1.x）、`Zuul`（Zuul 1.x / Spring Cloud Netflix 2.2.x）是已退出或停止维护的遗留栈，按各自参考基线核对，不是 2026.0.1 的依赖实现；`Alibaba` 按最新 SCA 2025.1.0.0 核对，并标明其与 Cloud 2026.0.1 / Boot 4.2.1 的版本错位。
+- **待重核**：0 篇。
+
+### Pending Pages
+
+- 无。Spring Cloud 遗留的 5 篇已在 2026-12-25 完成归档/独立线核对并补充手绘 SVG；其中 `Hystrix`、`Ribbon`、`Sleuth`、`Zuul` 明确标注为归档参考，`Alibaba` 明确标注 SCA 版本滞后。
+
+### Replaced Diagrams
+
+- 原 `README` 的 dot 索引图已替换为 `img/spring-index-map.svg`。
+- 原 `Security` 的旧默认过滤链 dot 图已替换为 `img/security-filter-chain.svg`，并同步为 7.x 的 `SecurityContextHolderFilter` / `AuthorizationFilter` 口径。
+- 原 `Feign` 的 dot 架构图已替换为 `Feign/img/feign-architecture.svg`。
+- `AI` 页由 1.x 旧稿重写为 Spring AI 2.1 枢纽，移除外部 1.x 图示，改为 `img/ai-2x-request-pipeline.svg`。
+- Spring Cloud 遗留/独立线 5 篇均配齐手绘 SVG：`Hystrix`、`Ribbon`、`Sleuth`、`Zuul` 各 1 张（`cloud-hystrix-pipeline`、`cloud-ribbon-architecture`、`cloud-sleuth-instrumentation`、`cloud-zuul-filter-chain`），`Alibaba` 共 5 张（`cloud-alibaba-component-map`、`cloud-alibaba-starter-assembly`、`cloud-alibaba-nacos-config-flow`、`cloud-alibaba-sentinel-instrumentation`、`cloud-alibaba-seata-xid-flow`）；`Ribbon` 旧的 `ILoadBalancer.png` / `IRule.png` 已删除，改由 `cloud-ribbon-architecture.svg` 承载。
+- Spring Cloud 六篇专题补齐 12 张手绘 SVG：`cloud-config-request-flow`、`cloud-config-refresh-flow`、`cloud-consul-registration`、`cloud-consul-config-flow`、`cloud-gateway-request-flow`、`cloud-gateway-route-model`、`cloud-loadbalancer-chain`、`cloud-loadbalancer-decision`、`cloud-resilience4j-state`、`cloud-resilience4j-order`、`cloud-stream-binding-flow`、`cloud-stream-reliability`。
+- Boot 五篇专题补齐 10 张手绘 SVG：`boot-startup-flow`、`boot-startup-events`、`boot-test-slices`、`boot-test-context-cache`、`boot-actuator-access`、`boot-actuator-endpoints`、`boot-cache-autoconfig`、`boot-cache-provider-order`、`boot-tracing-pipeline`、`boot-tracing-config`。
+
 ## Links
 
 - [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)
@@ -93,3 +112,6 @@ Spring 的地基。围绕 Bean 的生命周期与容器扩展机制展开。
 1. [Spring Framework Reference](https://docs.spring.io/spring-framework/reference/)
 2. [Spring Boot Reference](https://docs.spring.io/spring-boot/index.html)
 3. [Spring for Apache Kafka](https://docs.spring.io/spring-kafka/reference/)
+
+
+

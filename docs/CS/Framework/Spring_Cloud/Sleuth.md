@@ -4,6 +4,17 @@
 
 本篇只记录 **Sleuth 本身（Boot 2.x 一代）** 的事实：它的自动埋点范围、配置、API 与日志关联。新项目不要再引入 Sleuth；存量 Boot 2.x 系统仍在用它。trace / span / baggage 这套数据模型与现行做法一致，概念见 [Tracing](/docs/CS/Distributed/Tracing/Tracing.md)。
 
+> [!NOTE]
+> **归档参考：Spring Cloud Sleuth 3.1.x（Boot 2.x 时代）**。本篇按 Sleuth 3.x / Brave 口径整理，用于存量系统维护与概念对照；当前项目基线（Spring Cloud 2026.0.1 / Boot 4.2.1）使用 Micrometer Tracing，不再包含 Sleuth。
+
+<div style="text-align: center;">
+
+![Spring Cloud Sleuth 埋点与上下文传播](img/cloud-sleuth-instrumentation.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Cloud Sleuth 埋点与上下文传播：自动埋点入口、Brave Tracer 与 MDC/请求头传播、采样决定是否异步上报 Zipkin。</p>
+
 ## Architecture and Automatic Instrumentation
 
 Sleuth 的核心是一个基于 [Brave](/docs/CS/Distributed/Tracing/Zipkin/Transport.md) 的 `Tracer`，由 `TraceAutoConfiguration` 装配；应用内的 span 经 `CompositeReporter` 串起若干 `SpanAdjuster` 后再交给底层 reporter 异步上报。Web 侧通过 servlet 的 `TracingFilter`（WebFlux 下是响应式等价物）拦截入/出口。

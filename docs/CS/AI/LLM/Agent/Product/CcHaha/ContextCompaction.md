@@ -646,29 +646,15 @@ export function productionDeps(): QueryDeps {
 
 ## Compaction Flow
 
-```dot
-digraph compaction_flow {
-  subgraph cluster_loop { label="queryLoop"
-    loop [label="queryLoop()"]
-    tracking [label="AutoCompactTrackingState"]
-  }
-  subgraph cluster_services { label="services/compact"
-    auto [label="autoCompactIfNeeded()"]
-    conv [label="compactConversation()"]
-    ptl [label="compactAfterPromptTooLong()"]
-    post [label="buildPostCompactMessages()"]
-    cleanup [label="runPostCompactCleanup()"]
-  }
-  loop -> auto
-  auto -> conv
-  conv -> post
-  post -> loop [label="postCompactMessages"]
-  conv -> cleanup
-  loop -> ptl [label="prompt too long"]
-  ptl -> conv
-  tracking -> auto
-}
-```
+压缩只有两条入口和一个出口。下图沿着调用顺序，把入口、共用的压缩步骤与善后清理串起来。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-compaction-flow.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 压缩的两条入口与一个出口：阈值触发与提示过长补偿都汇到同一处压缩，产物是替换后的消息集，交回循环继续跑；清理失败不会让已经换好的消息回滚。</p>
 
 ## Links
 

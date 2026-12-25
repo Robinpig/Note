@@ -5,6 +5,9 @@ Spring Session 解决的是分布式 / 集群部署下的**会话共享**问题�
 
 在单体、单实例时代，`HttpSession` 由 Web 容器保存在本地内存里即可。一旦一个服务横向扩成多个实例、由负载均衡器分发请求，就必须解决“下一次请求落到另一台机器时还能不能读到同一份 session”的问题。
 
+> [!NOTE]
+> 当前生态基线为 Boot 4.2.1 托管的 Spring Session **4.2.0**（2026-12-24 按 4.2.0 sources 复核：`AbstractRedisHttpSessionConfiguration` 的 `springSessionDefaultRedisSerializer` 限定符、`FlushMode.ON_SAVE` / `SaveMode.ON_SET_ATTRIBUTE` 默认值、Redis namespace `spring:session` 均与正文一致）。
+
 <div style="text-align: center;">
 
 ![Spring Session Filter + Request Wrapper 与集群会话存储](img/session-cluster-flow.svg)
@@ -29,7 +32,7 @@ Spring Session 解决的是分布式 / 集群部署下的**会话共享**问题�
 
 Spring Session 的核心机制是 Servlet 规范里的 **Filter 拦截 + 请求包装（装饰器模式）**：
 
-1. `DelegatingFilterProxy`（bean 名 `springSessionRepositoryFilter`）拦截所有请求，订单足够靠前以保证先于业务读写 session 执行。
+1. `DelegatingFilterProxy`（bean 名 `springSessionRepositoryFilter`）拦截所有请求，顺序足够靠前以保证先于业务读写 session 执行。
 2. 它把原始 `HttpServletRequest` 包装成 `SessionRepositoryRequestWrapper`，把响应包装成 `SessionRepositoryResponseWrapper`。
 3. 包装类重写了 `getSession()`：返回的不是容器的 `HttpSession`，而是 Spring Session 自己的 `HttpSessionAdapter`，背后由 `SessionRepository` 从 Redis 等存储读写。
 
@@ -161,6 +164,17 @@ Spring Session 还能把 HTTP session 与 WebSocket 会话关联起来，让长�
 
 这里有个容易忽略的安全点：WebSocket **握手走 HTTP**，因此能用 cookie 带 session；一旦握手完成进入消息阶段，就不再依赖 cookie，所以**鉴权必须在握手时做完**，事后没有补票机会。详见 [WebSocket 与 STOMP](/docs/CS/Framework/Spring/WebSocket.md)。
 
+## Changes in 4.2
+
+Spring Session 4.2.0 是 Boot 4.2 / Framework 7.1 的配套版本，运行时 API 相对 4.1 没有破坏性变化：
+
+- 依赖升级到 Spring Framework 7.1.1、Spring Data 2026.1.1、Spring Security 7.2.1 一代；Jackson 3 序列化器命名沿用 `*Json*`（`GenericJacksonJsonRedisSerializer` / `JacksonJsonRedisSerializer`）。
+- 构建侧接入 Spring Security Settings Plugin 与 Security Maven Plugin，统一发布与依赖管理元数据。
+- `RedisSessionRepository` / `RedisIndexedSessionRepository`、WebFlux 的 `ReactiveRedisSessionRepository` / `ReactiveRedisIndexedSessionRepository` 四套实现都在；响应式栈用 `WebSession`，Servlet 栈用 `HttpSession`，网络层无关。
+
+> [!NOTE]
+> 4.2 的 Redis 存储仍依赖 `spring-session-data-redis` 的序列化器约定：自定义序列化器 Bean 名为 `springSessionDefaultRedisSerializer`，不是随便一个 `RedisSerializer` Bean 就能生效（源码用 `@Qualifier("springSessionDefaultRedisSerializer")` 注入）。
+
 ## Links
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
@@ -172,4 +186,5 @@ Spring Session 还能把 HTTP session 与 WebSocket 会话关联起来，让长�
 
 1. [Spring Session Reference](https://docs.spring.io/spring-session/reference/)
 2. [Spring Session - Redis](https://docs.spring.io/spring-session/reference/guides/boot-redis.html)
+
 

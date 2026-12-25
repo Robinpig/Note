@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="600" viewBox="0 0 920 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Boot 4.2.1 · Actuator 端点地图与健康分组</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Boot 4.2.1 · Actuator 端点地图与健康分组</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">技术无关端点、Web 端点与自定义 @Endpoint 都经 EndpointDiscoverer 发现，再按 Web/JMX 暴露</text>
+  <rect x="36" y="68" width="848" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="36" y="68" width="848" height="58" rx="9.5"/></clipPath>
+  <rect x="36.8" y="68" width="3.6" height="58" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="49" y="87" font-size="8.4" fill="#1e1e1e" font-weight="600">① 发现与暴露：EndpointDiscoverer → EndpointFilter → EndpointExposure → Web/JMX 适配层</text>
+<text x="49" y="103" font-size="6.8" fill="#495057">Web 基础路径默认 /actuator，可配 management.endpoints.web.base-path；发现页默认开启，/actuator 返回端点链接。</text>
+  <rect x="36" y="142" width="410" height="250" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="50" y="158" font-size="10.5" fill="#2B4674" font-weight="600">② 常用内置端点</text>
+  <rect x="50" y="172" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="50" y="172" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="50.8" y="172" width="3.6" height="30" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="63" y="191" font-size="7.2" fill="#1e1e1e" font-weight="600">health / info</text>
+<text x="63" y="207" font-size="6.3" fill="#495057">  健康与构建信息</text>
+  <rect x="50" y="206" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="50" y="206" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="50.8" y="206" width="3.6" height="30" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="63" y="225" font-size="7.2" fill="#1e1e1e" font-weight="600">metrics / prometheus</text>
+<text x="63" y="241" font-size="6.3" fill="#495057">  Micrometer 指标与抓取</text>
+  <rect x="50" y="240" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="50" y="240" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="50.8" y="240" width="3.6" height="30" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="63" y="259" font-size="7.2" fill="#1e1e1e" font-weight="600">loggers</text>
+<text x="63" y="275" font-size="6.3" fill="#495057">  查看并改运行期日志级别</text>
+  <rect x="50" y="274" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="50" y="274" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="50.8" y="274" width="3.6" height="30" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="63" y="293" font-size="7.2" fill="#1e1e1e" font-weight="600">caches / scheduledtasks</text>
+<text x="63" y="309" font-size="6.3" fill="#495057">  缓存实例与定时任务</text>
+  <rect x="50" y="308" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="50" y="308" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="50.8" y="308" width="3.6" height="30" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="63" y="327" font-size="7.2" fill="#1e1e1e" font-weight="600">beans / conditions</text>
+<text x="63" y="343" font-size="6.3" fill="#495057">  Bean 清单与自动配置判定</text>
+  <rect x="50" y="342" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="50" y="342" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="50.8" y="342" width="3.6" height="30" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="63" y="361" font-size="7.2" fill="#1e1e1e" font-weight="600">env / configprops / mappings</text>
+<text x="63" y="377" font-size="6.3" fill="#495057">  属性、配置绑定、请求映射</text>
+  <rect x="474" y="142" width="410" height="250" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="488" y="158" font-size="10.5" fill="#1B7A4B" font-weight="600">③ Web / 诊断 / 扩展端点</text>
+  <rect x="488" y="172" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="488" y="172" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="488.8" y="172" width="3.6" height="30" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="501" y="191" font-size="7.2" fill="#1e1e1e" font-weight="600">heapdump / threaddump</text>
+<text x="501" y="207" font-size="6.3" fill="#495057">  堆与线程转储（heapdump 默认 none）</text>
+  <rect x="488" y="206" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="488" y="206" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="488.8" y="206" width="3.6" height="30" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="501" y="225" font-size="7.2" fill="#1e1e1e" font-weight="600">logfile / httpexchanges</text>
+<text x="501" y="241" font-size="6.3" fill="#495057">  日志文件与最近 HTTP 交换</text>
+  <rect x="488" y="240" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="488" y="240" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="488.8" y="240" width="3.6" height="30" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="501" y="259" font-size="7.2" fill="#1e1e1e" font-weight="600">startup / sbom</text>
+<text x="501" y="275" font-size="6.3" fill="#495057">  启动步骤耗时与软件物料清单</text>
+  <rect x="488" y="274" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="488" y="274" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="488.8" y="274" width="3.6" height="30" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="501" y="293" font-size="7.2" fill="#1e1e1e" font-weight="600">shutdown</text>
+<text x="501" y="309" font-size="6.3" fill="#495057">  优雅关闭（默认 none，仅 jar 部署）</text>
+  <rect x="488" y="308" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="488" y="308" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="488.8" y="308" width="3.6" height="30" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="501" y="327" font-size="7.2" fill="#1e1e1e" font-weight="600">自定义 @Endpoint</text>
+<text x="501" y="343" font-size="6.3" fill="#495057">  @ReadOperation / @WriteOperation / @DeleteOperation</text>
+  <rect x="488" y="342" width="382" height="30" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp13"><rect x="488" y="342" width="382" height="30" rx="9.5"/></clipPath>
+  <rect x="488.8" y="342" width="3.6" height="30" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp13)"/>
+<text x="501" y="361" font-size="7.2" fill="#1e1e1e" font-weight="600">@Selector 与 WebExtension</text>
+<text x="501" y="377" font-size="6.3" fill="#495057">  路径参数与 Web 专属扩展</text>
+  <rect x="36" y="412" width="848" height="108" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp14"><rect x="36" y="412" width="848" height="108" rx="9.5"/></clipPath>
+  <rect x="36.8" y="412" width="3.6" height="108" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp14)"/>
+<text x="49" y="431" font-size="8.4" fill="#1e1e1e" font-weight="600">④ 健康检查：HealthContributorRegistry 聚合 HealthIndicator，再按 group 输出</text>
+<text x="49" y="447" font-size="6.8" fill="#495057">• 详情默认 show-details=never：只给 UP/DOWN，不暴露组件细节；show-components 单独控制组件列表。</text>
+<text x="49" y="461.5" font-size="6.8" fill="#495057">• 内置指示器覆盖 db / redis / rabbit / kafka / diskSpace / ping 等；多数只测连通性，不等价于业务可用。</text>
+<text x="49" y="476.0" font-size="6.8" fill="#495057">• 健康组 management.endpoint.health.group.&lt;name&gt;.include=...；K8s liveness / readiness 由 AvailabilityState 驱动。</text>
+<rect x="32" y="540" width="856" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="562" font-size="10.5" fill="#495057">读法：端点分三层——发现（Bean 是否存在）、访问（access + max-permitted）、暴露（web exposure）；三层都过才会返回 200。</text>
+<text x="48" y="579" font-size="10.5" fill="#495057">安全：EndpointRequest 可把 Actuator 接进 Spring Security；管理端口在独立端口时，业务 SecurityFilterChain 不会自动保护它，需单独配。</text>
+</svg>

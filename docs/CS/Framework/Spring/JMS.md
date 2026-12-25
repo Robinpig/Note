@@ -2,6 +2,10 @@
 
 Spring JMS（`spring-jms` 模块）是 Jakarta Messaging（JMS）的整合层，定位与 `JdbcTemplate` 类似：封装 `Connection` / `Session` / `MessageProducer` / `MessageConsumer` 的创建释放、异常转换、消息转换与事务参与。它在 Spring 体系里补齐了标准 JMS 的「消息驱动 POJO（MDP）」能力——不依赖 EJB 容器，用普通 Bean + `@JmsListener` 就能消费队列 / 主题。
 
+> [!NOTE]
+> **版本基线：Spring Framework 7.1.1（`spring-jms` 7.1.1）/ Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 现行 API 与默认值整理。
+
+
 与 [Spring AMQP](/docs/CS/Framework/Spring/AMQP.md)（RabbitMQ 专用）和 [Spring for Apache Kafka](/docs/CS/Framework/Spring/Kafka.md) 不同，Spring JMS 面向的是 **Jakarta Messaging 标准**：任何实现 `jakarta.jms.ConnectionFactory` 的 broker 都能接入，常见的是 ActiveMQ Artemis（见 [ActiveMQ](/docs/CS/MQ/ActiveMQ.md)）、ActiveMQ Classic、IBM MQ 以及应用服务器内置 JMS 提供者。版本基线：Framework 7.x / Boot 4 使用 `jakarta.jms.*` 命名空间（不再有 `javax.jms`）。
 
 <div style="text-align: center;">

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>模型配置的四站：预设 JSON → 保存的 provider → 受管环境变量 → CLI 子进程</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">模型配置的四站：预设不参与请求，环境变量才参与</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">A 预设目录 → B 保存的 provider → C 托管 env → D 会话子进程；右栏是这条链上的三个易错点</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <rect x="40" y="70" width="560" height="84" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="48" y="70" width="544" height="2.6" rx="1.3" fill="#A8C8E8"/>
+  <text x="56" y="91" font-size="9.6" fill="#1F2A3A" font-weight="600">A　预设目录：src/server/config/providerPresets.json（v0.7.7 共 20 条）</text>
+  <text x="56" y="109" font-size="8.4" fill="#566270">官方账号 official · 国内厂商 deepseek / zhipuglm / kimi / minimax</text>
+  <text x="56" y="125" font-size="8.4" fill="#566270">中转与聚合 12 条 · 本地 lmstudio / ollama · 自定义 custom</text>
+  <text x="56" y="143" font-size="8.2" fill="#8A6D3B">每条只声明 baseUrl / apiFormat / 角色映射 / 上下文窗口 / 凭证策略，不含任何业务逻辑</text>
+
+  <path d="M320 154 V168" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="168" width="560" height="84" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="48" y="168" width="544" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="189" font-size="9.6" fill="#1F2A3A" font-weight="600">B　保存的 provider：用户在 Settings 里落下的那一条</text>
+  <text x="56" y="207" font-size="8.4" fill="#566270">三条入口：选预设 + 填 API Key / 走账号 OAuth 登录 / 填自定义端点（本地或中转）</text>
+  <text x="56" y="223" font-size="8.4" fill="#566270">状态落在本地配置目录，与服务端同机；客户端只读，不缓存模型清单</text>
+  <text x="56" y="241" font-size="8.2" fill="#8A6D3B">账号型供应商多一层能力：/api/models/catalog 能拉账号真实可用的模型与窗口</text>
+
+  <path d="M320 252 V266" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="266" width="560" height="88" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <rect x="48" y="266" width="544" height="2.6" rx="1.3" fill="#A8D5BA"/>
+  <text x="56" y="287" font-size="9.6" fill="#1F2A3A" font-weight="600">C　托管环境变量：getProviderRuntimeEnv(providerId)</text>
+  <text x="56" y="305" font-size="8.4" fill="#566270">baseUrl → ANTHROPIC_BASE_URL　凭证 → ANTHROPIC_API_KEY 或 ANTHROPIC_AUTH_TOKEN</text>
+  <text x="56" y="321" font-size="8.4" fill="#566270">角色映射 → ANTHROPIC_DEFAULT_{FABLE,HAIKU,SONNET,OPUS}_MODEL　窗口 → MODEL_CONTEXT_WINDOWS</text>
+  <text x="56" y="337" font-size="8.4" fill="#566270">图像生成另有一组 IMAGE_GENERATION_* 键，与文本模型可分开接</text>
+  <text x="56" y="349" font-size="8.2" fill="#8A6D3B">只有 MANAGED_PROVIDER_ENV_KEYS 白名单里的键允许被覆盖</text>
+
+  <path d="M320 354 V368" fill="none" stroke="#1e1e1e" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="368" width="560" height="84" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.6"/>
+  <rect x="48" y="368" width="544" height="2.6" rx="1.3" fill="#F0B58B"/>
+  <text x="56" y="389" font-size="9.6" fill="#1F2A3A" font-weight="600">D　会话子进程：conversationService 在 spawn 时并入 env</text>
+  <text x="56" y="407" font-size="8.4" fill="#566270">CLI 只认 ANTHROPIC_BASE_URL 这类标准变量，它没有「预设」这个概念</text>
+  <text x="56" y="423" font-size="8.4" fill="#566270">因此「换供应商」= 换 URL + 一组凭证 + 一套模型名，不需要改代码</text>
+  <text x="56" y="441" font-size="8.2" fill="#8A6D3B">只影响新 spawn 的进程；已在跑的会话沿用启动时那份 env</text>
+
+  <rect x="616" y="70" width="224" height="128" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="628" y="90" font-size="9.2" fill="#1F2A3A" font-weight="600">易错点 1：角色位不是模型名</text>
+  <text x="628" y="108" font-size="8.2" fill="#566270">main / fable / haiku /</text>
+  <text x="628" y="122" font-size="8.2" fill="#566270">sonnet / opus 是五个槽，</text>
+  <text x="628" y="136" font-size="8.2" fill="#566270">一个模型可填满全部五槽</text>
+  <text x="628" y="158" font-size="8.2" fill="#8A6D3B">DeepSeek 预设即如此；</text>
+  <text x="628" y="172" font-size="8.2" fill="#8A6D3B">官方预设则按角色分派</text>
+  <text x="628" y="188" font-size="8.2" fill="#8A6D3B">（opus 与 haiku 不同型号）</text>
+
+  <rect x="616" y="212" width="224" height="128" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="628" y="232" font-size="9.2" fill="#1F2A3A" font-weight="600">易错点 2：窗口来源有三处</text>
+  <text x="628" y="250" font-size="8.2" fill="#566270">预设里的 modelContext</text>
+  <text x="628" y="264" font-size="8.2" fill="#566270">Windows 写死一份；账号</text>
+  <text x="628" y="278" font-size="8.2" fill="#566270">目录可覆盖；0.9 起还能</text>
+  <text x="628" y="292" font-size="8.2" fill="#566270">在登录态下手工改上限</text>
+  <text x="628" y="314" font-size="8.2" fill="#8A6D3B">压缩阈值全按它算，写错</text>
+  <text x="628" y="328" font-size="8.2" fill="#8A6D3B">会表现为过早或过晚压缩</text>
+
+  <rect x="616" y="354" width="224" height="128" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="628" y="374" font-size="9.2" fill="#1F2A3A" font-weight="600">易错点 3：effort 是加档</text>
+  <text x="628" y="392" font-size="8.2" fill="#566270">low / medium / high /</text>
+  <text x="628" y="406" font-size="8.2" fill="#566270">xhigh / max 五档，其中</text>
+  <text x="628" y="420" font-size="8.2" fill="#566270">xhigh 是运行时档位之外</text>
+  <text x="628" y="434" font-size="8.2" fill="#566270">由 cc-haha 追加的一档</text>
+  <text x="628" y="456" font-size="8.2" fill="#8A6D3B">可用性由服务端按当前</text>
+  <text x="628" y="470" font-size="8.2" fill="#8A6D3B">模型算，客户端照着渲染</text>
+
+  <rect x="40" y="506" width="800" height="86" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="56" y="526" font-size="9.2" fill="#1F2A3A" font-weight="600">读这条链的三条纪律</text>
+  <text x="56" y="544" font-size="8.4" fill="#566270">① 判「用了谁的模型」只看 D 的 env，不看 A 的预设表——预设只是模板</text>
+  <text x="56" y="560" font-size="8.4" fill="#566270">② 判「为什么换供应商没生效」先看会话是不是老进程，再查白名单是否被绕过</text>
+  <text x="56" y="576" font-size="8.4" fill="#566270">③ 判「为什么模型列表是空的」先分账号型与预设型，前者靠 catalog，后者靠 defaultModels</text>
+</svg>

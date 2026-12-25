@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · Servlet Filter Chain 主干</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · Servlet Filter Chain 主干</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">请求从容器进入 FilterChainProxy，按请求匹配第一个 SecurityFilterChain，再依次穿过安全过滤器</text>
+  <rect x="40" y="66" width="800" height="104" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="10.5" fill="#C92A2A" font-weight="600">① 入口：一个物理 Filter 代理所有安全过滤器</text>
+  <rect x="54" y="98" width="170" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="54" y="98" width="170" height="54" rx="9.5"/></clipPath>
+  <rect x="54.8" y="98" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="139.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Servlet Container</text>
+<text x="139.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">Tomcat / Jetty</text>
+  <rect x="254" y="98" width="170" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="254" y="98" width="170" height="54" rx="9.5"/></clipPath>
+  <rect x="254.8" y="98" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="339.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DelegatingFilterProxy</text>
+<text x="339.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">桥接 Servlet Filter 与 Bean</text>
+  <rect x="454" y="98" width="170" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="454" y="98" width="170" height="54" rx="9.5"/></clipPath>
+  <rect x="454.8" y="98" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="539.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">FilterChainProxy</text>
+<text x="539.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">FilterChain 容器</text>
+  <rect x="654" y="98" width="170" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="654" y="98" width="170" height="54" rx="9.5"/></clipPath>
+  <rect x="654.8" y="98" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="739.0" y="118.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SecurityFilterChain</text>
+<text x="739.0" y="133.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">按请求匹配第一条</text>
+  <line x1="224" y1="125" x2="252" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="424" y1="125" x2="452" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="624" y1="125" x2="652" y2="125" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="40" y="184" width="800" height="140" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="200" font-size="10.5" fill="#2B4674" font-weight="600">② 过滤器主干：7.x 默认链中被替换后的关键节点</text>
+  <rect x="54" y="216" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="54" y="216" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="54.8" y="216" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="129.0" y="238.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SecurityContextHolderFilter</text>
+<text x="129.0" y="253.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">加载 SecurityContext</text>
+  <rect x="212" y="216" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp6"><rect x="212" y="216" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="212.8" y="216" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="287.0" y="238.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">LogoutFilter</text>
+<text x="287.0" y="253.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">注销 / 清理上下文</text>
+  <rect x="370" y="216" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp7"><rect x="370" y="216" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="370.8" y="216" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="445.0" y="238.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">UsernamePassword AuthenticationFilter</text>
+<text x="445.0" y="253.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">表单登录入口</text>
+  <rect x="528" y="216" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp8"><rect x="528" y="216" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="528.8" y="216" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="603.0" y="238.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ExceptionTranslationFilter</text>
+<text x="603.0" y="253.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">认证 / 授权异常翻译</text>
+  <rect x="686" y="216" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp9"><rect x="686" y="216" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="686.8" y="216" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
+<text x="761.0" y="238.5" font-size="5.9" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationFilter</text>
+<text x="761.0" y="253.0" font-size="6.0" fill="#566270" text-anchor="middle" dominant-baseline="central">最终授权决策</text>
+  <line x1="204" y1="245" x2="212" y2="245" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="362" y1="245" x2="370" y2="245" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="520" y1="245" x2="528" y2="245" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <line x1="678" y1="245" x2="686" y2="245" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+  <rect x="40" y="338" width="800" height="112" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="354" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 出口：放行或拒绝</text>
+  <rect x="54" y="370" width="230" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp10"><rect x="54" y="370" width="230" height="54" rx="9.5"/></clipPath>
+  <rect x="54.8" y="370" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp10)"/>
+<text x="169.0" y="390.5" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationFilter</text>
+<text x="169.0" y="405.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">已认证且具备权限</text>
+  <rect x="360" y="370" width="200" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp11"><rect x="360" y="370" width="200" height="54" rx="9.5"/></clipPath>
+  <rect x="360.8" y="370" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp11)"/>
+<text x="460.0" y="390.5" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Controller</text>
+<text x="460.0" y="405.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">业务处理</text>
+  <rect x="636" y="370" width="190" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp12"><rect x="636" y="370" width="190" height="54" rx="9.5"/></clipPath>
+  <rect x="636.8" y="370" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp12)"/>
+<text x="731.0" y="390.5" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AccessDeniedHandler</text>
+<text x="731.0" y="405.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">403 / 重定向登录</text>
+  <line x1="284" y1="397" x2="356" y2="397" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="292" y="388" font-size="6.0" fill="#1B7A4B">allowed</text>
+  <line x1="544" y1="397" x2="632" y2="397" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<text x="552" y="388" font-size="6.0" fill="#C92A2A">denied</text>
+<rect x="32" y="468" width="816" height="77" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="490" font-size="10.5" fill="#495057">读法：DelegatingFilterProxy 只是把 Servlet Filter 调用转给 Spring Bean；真正决定走哪条链的是 FilterChainProxy。</text>
+<text x="48" y="507" font-size="10.5" fill="#495057">注意：Filter 的最终顺序取决于 HttpSecurity 的显式配置；旧资料中的 SecurityContextPersistenceFilter / FilterSecurityInterceptor</text>
+<text x="48" y="524" font-size="10.5" fill="#495057">分别已被 SecurityContextHolderFilter / AuthorizationFilter 取代，分析时不要照搬旧默认链。</text>
+</svg>

@@ -2,6 +2,10 @@
 
 [Spring Web MVC](https://docs.spring.io/spring-framework/reference/web/webmvc.html) 是构建在 Servlet API 之上的原始 Web 框架，从 Spring Framework 诞生起就在其中。它的正式名称 "Spring Web MVC" 来自源码模块名（spring-webmvc），但更常被叫做 "Spring MVC"。
 
+> [!NOTE]
+> **版本基线：Spring Framework 7.1.1（`spring-webmvc` 7.1.1）/ Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 现行 API 与默认值整理。
+
+
 与 Spring Web MVC 并行，Spring Framework 5.0 引入了响应式技术栈的 Web 框架 [Spring WebFlux](/docs/CS/Framework/Spring/webflux.md)，其名称同样源自源码模块（spring-webflux）。
 
 ### DispatcherServlet

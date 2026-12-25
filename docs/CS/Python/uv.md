@@ -83,7 +83,7 @@ uv 管的是 Python 包与 Python 解释器本身，**不解析原生库依赖**
 - [Python](/docs/CS/Python/Python.md)
 - [Packaging](/docs/CS/Python/Packaging.md)
 - [conda](/docs/CS/Python/conda.md)
-- [Module](/docs/CS/Go/Module.md)
+- [Module](/docs/CS/Go/Toolchain/Module.md)
 - [README](/docs/CS/Python/README.md)
 
 ## References

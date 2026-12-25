@@ -129,9 +129,7 @@ EE 侧把 `jakarta.servlet.Servlet` 这类接口的**全限定类名**改了，�
 
 本文用的本地镜像按 **Maven 源码构件**分模块：`tomcat-catalina-11.0.26`、`tomcat-coyote-11.0.26`、`tomcat-util-11.0.26`、`tomcat-websocket-11.0.26`、`tomcat-jasper-11.0.26`，模块根下直接是 `org/apache/...`（即本文所有 `util/net/...` 路径的完整形态是 `tomcat-coyote-11.0.26/org/apache/tomcat/util/net/...`）。
 
-Tomcat 主干 Git 仓库布局不同：单一树、源码在 `java/` 前缀下、不分模块（`java/org/apache/catalina/...`），`conf/`、`bin/`、`webapps/`、`RELEASE-NOTES` 在仓库根。远程核对用分支而非 tag：
-
-```bash
+Tomcat 主干 Git 仓库布局不同：单一树、源码在 `java/` 前缀下、不分模块（`java/org/apache/catalina/...`），`conf/`、`bin/`、`webapps/`、`RELEASE-NOTES` 在仓库根。远程核对用分支而非 tag：```bash
 R=https://raw.githubusercontent.com/apache/tomcat/11.0.x/java
 curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class NioEndpoint"
 ```
@@ -174,7 +172,7 @@ curl -sL -m 40 "$R/org/apache/tomcat/util/net/NioEndpoint.java" | grep -n "class
 | [threads.md](/docs/CS/Framework/Tomcat/threads.md)（旧稿） | `if (prestartminSpareThreads) { ... }` | 该属性已删；`minSpareThreads`（默认 10）仍在，预热语义并入 setter 对 core pool 的调整 | `util/net/AbstractEndpoint.java`；`prestartminSpareThreads` 零命中 |
 | Connector.md（旧稿） | `if (Globals.IS_SECURITY_ENABLED) { ... }` 分支 | 常量与整个 SecurityManager 路径都已移除，**这些分支在 11 源码里已无对应实现**；照抄会找不到符号 | 全镜像 `IS_SECURITY_ENABLED` / `doPrivileged` / `PermissionCheck` 零命中 |
 | Connector.md（旧稿）的 `## APR` 一节（及 `// APR specific.` 注释） | APR 用堆外内存 + `sendfile` 当性能预案 | 后端整体不存在，`AprLifecycleListener` 仅剩 FIPS/OpenSSL 职责（TLS.md 已另有一节说明） | `Http11AprProtocol` / `AprEndpoint` 零命中 |
-| Connector.md（旧稿） | `StandardWrapperValve` 的注释提到「respecting … `SingleThreadModel` support」 | 接口已从 `jakarta.servlet` 删除，容器侧无任何特判；这条契约描述只剩历史意义 | 全镜像 `SingleThreadModel` 零命中 |
+| Connector.md（旧稿） | `StandardWrapperValve` 的注释提到「respecting …`SingleThreadModel` support」 | 接口已从 `jakarta.servlet` 删除，容器侧无任何特判；这条契约描述只剩历史意义 | 全镜像 `SingleThreadModel` 零命中 |
 | WebSocket.md（旧稿） | `upgradeToken.getHttpUpgradeHandler()`；SCI 只按 `@HandlesTypes` 分组；`HttpProtocolHandler` / `UpgradeProtocolHandler` 换协议 | `UpgradeToken` 是 record，coyote 内部改用 `httpUpgradeHandler()`；SCI 增加 `isExported`（JPMS）与 `jakarta.websocket.*` 过滤；`WsFilter` 由 `WsServerContainer` 动态注册；被替换的是 Processor（`ActionCode.UPGRADE`），协议查找走 `UpgradeProtocol` 接口，两个旧 Handler 名零命中 | 11.0.x 源码：`coyote/UpgradeToken.java` record 声明、`coyote/AbstractProtocol.java` UPGRADE 分支、`coyote/http11/AbstractHttp11Protocol.java` `createUpgradeProcessor`、`websocket/server/WsSci.java` `isExported`、`websocket/server/WsServerContainer.java` 动态 `addFilter` |
 | threads.md（旧稿） | `class ThreadPoolExecutor extends java.util.concurrent.ThreadPoolExecutor`；`execute(Runnable, long, TimeUnit)` 三参数；`TaskQueue.force(cmd, timeout, unit)`；`offer()` 用 `getPoolSize()` | 11 里 `ThreadPoolExecutor extends AbstractExecutorService`，整套 `executeInternal()` 自己写；对外只有 `execute(Runnable)`；`force(Runnable)` 单参数并 implements `RetryableQueue`；`offer()` 用 `getPoolSizeNoLock()`（读 `workers.size()` 避免争 `mainLock`） | 11.0.26 源码：`util/threads/ThreadPoolExecutor.java` 类声明与 `execute`/`executeInternal`/`afterExecute`、`util/threads/TaskQueue.java` `offer`/`force` |
 | memory.md（旧稿） | `((Context) container).bind(false, null)` / `unbind(false, originalClassLoader)`（双参）；「8.5+ 移除全局池，改 per-socket 裸 `ByteBuffer` 复用」 | 11 里 `ContainerBase` 的 `bind`/`unbind` 是**单参**（`bind(null)` / `unbind(originalClassLoader)`）；NioEndpoint 仍建 Endpoint 级 `SynchronizedStack<NioChannel>` 池（`processorCache`/`eventCache`/`nioChannels`），池化的是持有 `SocketBufferHandler` 的 channel，不是裸 buffer；全局 `NioBufferPool` 确实不存在 | 11.0.26 源码：`catalina/ContainerBase.java` `processChildren`、`util/net/NioEndpoint.java` `startInternal`、`util/net/SocketBufferHandler.java` 字段 |

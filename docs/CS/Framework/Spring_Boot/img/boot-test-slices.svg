@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="566" viewBox="0 0 920 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="83" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Boot 4.2.1 · 测试切片与启动成本</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Boot 4.2.1 · 测试切片与启动成本</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">能不起容器就不起；切片只加载一层，跨层流程与过滤器链再上 @SpringBootTest</text>
+  <rect x="36" y="70" width="260" height="220" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp1"><rect x="36" y="70" width="260" height="220" rx="9.5"/></clipPath>
+  <rect x="36.8" y="70" width="3.6" height="220" fill="#C3CAD4" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="49" y="89" font-size="10.0" fill="#1e1e1e" font-weight="600">纯单元测试</text>
+<text x="49" y="105" font-size="7.2" fill="#495057" font-weight="600">不启 Spring · JUnit + Mockito</text>
+<text x="49" y="119.5" font-size="7.0" fill="#6C757D">启动成本：毫秒级</text>
+<text x="49" y="134.0" font-size="4" fill="#fff"></text>
+<text x="49" y="148.5" font-size="6.7" fill="#495057">无 BeanFactory / 无上下文缓存</text>
+<text x="49" y="163.0" font-size="6.7" fill="#495057">适合领域逻辑、算法、转换器</text>
+<text x="49" y="177.5" font-size="6.7" fill="#495057">Mockito 直接 new 被测对象</text>
+  <rect x="330" y="70" width="260" height="220" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp2"><rect x="330" y="70" width="260" height="220" rx="9.5"/></clipPath>
+  <rect x="330.8" y="70" width="3.6" height="220" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="343" y="89" font-size="10.0" fill="#1e1e1e" font-weight="600">切片测试</text>
+<text x="343" y="105" font-size="7.2" fill="#495057" font-weight="600">只启一层 · spring-boot-starter-*-test</text>
+<text x="343" y="119.5" font-size="7.0" fill="#6C757D">启动成本：百毫秒到秒级</text>
+<text x="343" y="134.0" font-size="4" fill="#fff"></text>
+<text x="343" y="148.5" font-size="6.7" fill="#495057">@WebMvcTest + @AutoConfigureMockMvc</text>
+<text x="343" y="163.0" font-size="6.7" fill="#495057">@DataJpaTest + TestEntityManager</text>
+<text x="343" y="177.5" font-size="6.7" fill="#495057">@RestClientTest + MockRestServiceServer</text>
+<text x="343" y="192.0" font-size="6.7" fill="#495057">@JsonTest / @JdbcTest</text>
+  <rect x="624" y="70" width="260" height="220" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp3"><rect x="624" y="70" width="260" height="220" rx="9.5"/></clipPath>
+  <rect x="624.8" y="70" width="3.6" height="220" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="637" y="89" font-size="10.0" fill="#1e1e1e" font-weight="600">全量集成测试</text>
+<text x="637" y="105" font-size="7.2" fill="#495057" font-weight="600">完整上下文 · @SpringBootTest</text>
+<text x="637" y="119.5" font-size="7.0" fill="#6C757D">启动成本：秒级到十秒级</text>
+<text x="637" y="134.0" font-size="4" fill="#fff"></text>
+<text x="637" y="148.5" font-size="6.7" fill="#495057">默认 webEnvironment = MOCK</text>
+<text x="637" y="163.0" font-size="6.7" fill="#495057">RANDOM_PORT / DEFINED_PORT 起真实容器</text>
+<text x="637" y="177.5" font-size="6.7" fill="#495057">跨层流程、安全过滤器链、序列化全集</text>
+<text x="637" y="192.0" font-size="6.7" fill="#495057">配合 Testcontainers 接外部依赖</text>
+  <rect x="36" y="314" width="260" height="128" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp4"><rect x="36" y="314" width="260" height="128" rx="9.5"/></clipPath>
+  <rect x="36.8" y="314" width="3.6" height="128" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="49" y="333" font-size="8.4" fill="#1e1e1e" font-weight="600">Boot 4 的三个硬变更</text>
+<text x="49" y="349" font-size="6.8" fill="#C92A2A" font-weight="600">@MockBean / @SpyBean 已移除</text>
+<text x="49" y="363.5" font-size="6.8" fill="#495057">→ @MockitoBean / @MockitoSpyBean</text>
+<text x="49" y="378.0" font-size="6.6" fill="#C92A2A" font-weight="600">@SpringBootTest 不再自动配 MockMvc</text>
+<text x="49" y="392.5" font-size="6.8" fill="#495057">→ 显式加 @AutoConfigureMockMvc</text>
+<text x="49" y="407.0" font-size="6.8" fill="#495057">测试依赖按技术拆分 starter</text>
+  <rect x="330" y="314" width="554" height="128" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp5"><rect x="330" y="314" width="554" height="128" rx="9.5"/></clipPath>
+  <rect x="330.8" y="314" width="3.6" height="128" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="343" y="333" font-size="8.4" fill="#1e1e1e" font-weight="600">4.2 补充：TestRestTemplate 进入移除轨道</text>
+<text x="343" y="349" font-size="6.8" fill="#C92A2A" font-weight="600">TestRestTemplate @Deprecated(since = &quot;4.2.0&quot;, forRemoval = true)，计划 4.4.0 移除。</text>
+<text x="343" y="363.5" font-size="6.8" fill="#495057">真实端口测试优先用 RestTestClient + @AutoConfigureRestTestClient；</text>
+<text x="343" y="378.0" font-size="6.6" fill="#495057">仍在用 TestRestTemplate 的项目先确认 spring-boot-resttestclient 与 spring-boot-restclient 依赖都在。</text>
+<text x="343" y="392.5" font-size="6.6" fill="#495057">MockMvc 无需真实端口；RestTestClient 也可配合 MockMvc 做不启服务器的流式断言。</text>
+<rect x="32" y="470" width="856" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
+<text x="48" y="492" font-size="10.5" fill="#495057">读法：横轴是启动范围，纵轴是可信度；切片不是“缩水版集成测试”，而是精确排除无关自动配置。</text>
+<text x="48" y="509" font-size="10.5" fill="#495057">排查：上下文加载失败先看 @WebMvcTest / @DataJpaTest 是否把依赖扫进来；缓存不命中看测试配置是否每次都在变。</text>
+</svg>

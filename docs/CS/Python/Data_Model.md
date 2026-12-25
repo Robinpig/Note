@@ -316,7 +316,7 @@ False 1 True 2
 - [Python](/docs/CS/Python/Python.md)
 - [Bytecode](/docs/CS/Python/Bytecode.md)
 - [Languages](/docs/CS/Languages.md)
-- [Reflection](/docs/CS/Go/Reflection.md)
+- [Reflection](/docs/CS/Go/Language/Reflection.md)
 
 ## References
 

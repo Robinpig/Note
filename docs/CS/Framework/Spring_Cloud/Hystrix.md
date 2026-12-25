@@ -3,11 +3,23 @@
 [Hystrix](https://github.com/Netflix/Hystrix/wiki/) is a library that helps you control the interactions between these distributed services by adding latency tolerance and fault tolerance logic.
 
 > [!WARNING]
-> Hystrix 已停止开发，官方推荐的继任者是 [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md)；Spring Cloud Netflix 对 Hystrix 的集成自 2020.0 起移除。本篇作为命令模式与熔断思想的经典案例保留。 
+> **归档页面**：Hystrix 已停止开发，官方推荐的继任者是 [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md)；Spring Cloud Netflix 对 Hystrix 的集成自 2020.0 起移除。本篇作为命令模式、熔断与舱壁隔离的经典案例保留，不对应 Spring Cloud 2026.0.x 基线。 
 Hystrix does this by isolating points of access between the services, stopping cascading failures across them, and providing fallback options, all of which improve your system’s overall resiliency.
 
 
 Using RxJava.
+
+> [!NOTE]
+> **参考基线：Netflix Hystrix 1.5.18（最后一个发布版本，2018-11）**。正文中的 `AbstractCommand`、`HystrixCommandAspect` 等片段按 1.5.x 源码口径整理；这不是当前 Spring 生态的依赖基线，新项目不要引入。
+
+<div style="text-align: center;">
+
+![Netflix Hystrix 命令执行管线](img/cloud-hystrix-pipeline.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Netflix Hystrix 命令执行管线：入口 AOP、熔断判断、舱壁隔离、run 与 fallback，以及指标反馈到熔断器。</p>
+
 
 
 ## Command
@@ -685,3 +697,10 @@ abstract class AbstractCommand<R> implements HystrixInvokableInfo<R>, HystrixObs
 - [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md?id=circuit-breaker)
 - [Spring AOP](/docs/CS/Framework/Spring/AOP.md)
 - [Spring Task 调度](/docs/CS/Framework/Spring/Task.md)
+- [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md)
+
+## References
+
+1. [Netflix Hystrix Wiki](https://github.com/Netflix/Hystrix/wiki)
+2. [Hystrix (GitHub)](https://github.com/Netflix/Hystrix)
+3. [Spring Cloud Netflix 2.2.x — Circuit Breaker: Hystrix Clients](https://docs.spring.io/spring-cloud-netflix/docs/2.2.x/reference/html/#circuit-breaker-spring-cloud-circuit-breaker-with-hystrix)

@@ -165,7 +165,7 @@ Go 把"依赖是谁"交给构建期声明与 lock，Python 把"名字解析到�
 - [Python](/docs/CS/Python/Python.md)
 - [Data_Model](/docs/CS/Python/Data_Model.md)
 - [Bytecode](/docs/CS/Python/Bytecode.md)
-- [Module](/docs/CS/Go/Module.md)
+- [Module](/docs/CS/Go/Toolchain/Module.md)
 - [term](/docs/CS/term.md)
 
 ## References

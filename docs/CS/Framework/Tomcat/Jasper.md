@@ -26,11 +26,7 @@ Tomcat 11.0.x 的 Jasper 对应 Jakarta EE 11 代的 JSP 规范 Jakarta Pages 4.
 <p style="text-align: center;">图 1. 从 URL 到 _jspService：JspServlet → JspServletWrapper → 编译产物。图读法：左列是一条请求真正走过的对象，右列是这段路上四个判断点。两次「查」的对象不同，一个是表，一个是时间。</p>
 
 > [!TIP]
-> JSP 不是每次请求都编译：development 才按 mtime 反复检查，production 编一次就复用。
-
-`JspServlet.service()` 先拼出 jspUri（优先 `jspFile` init-param，其次 include 属性，最后 `getServletPath() + getPathInfo()`），再查 `jsp_precompile` 查询参数，最后按 jspUri 从 `JspRuntimeContext` 拿或建 wrapper（``org/apache/jasper/servlet/JspServlet.java``）：
-
-```java
+> JSP 不是每次请求都编译：development 才按 mtime 反复检查，production 编一次就复用。`JspServlet.service()` 先拼出 jspUri（优先 `jspFile` init-param，其次 include 属性，最后 `getServletPath() + getPathInfo()`），再查 `jsp_precompile` 查询参数，最后按 jspUri 从 `JspRuntimeContext` 拿或建 wrapper（``org/apache/jasper/servlet/JspServlet.java``）：```java
 private void serviceJspFile(HttpServletRequest request, HttpServletResponse response, String jspUri,
         boolean precompile) throws ServletException, IOException {
 
@@ -63,11 +59,7 @@ private void serviceJspFile(HttpServletRequest request, HttpServletResponse resp
 
 ## JspServlet and JspServletWrapper
 
-双层结构各管一摊：`JspServlet` 是**每个 webapp 一份**的注册 Servlet，持有 `Options` 与 `JspRuntimeContext`；`JspServletWrapper` 是**每个 JSP 一份**的状态机，持有该页面的编译上下文、生成的 Servlet 实例、reload 标志与失败缓存。
-
-`init()` 读 `engineOptionsClass` 换自定义 Options（失败回退 `EmbeddedServletOptions`），然后建 `JspRuntimeContext`；若配置了 `jspFile` init-param 则在启动期就预编译该页面（`JspServlet.java`）：
-
-```java
+双层结构各管一摊：`JspServlet` 是**每个 webapp 一份**的注册 Servlet，持有 `Options` 与 `JspRuntimeContext`；`JspServletWrapper` 是**每个 JSP 一份**的状态机，持有该页面的编译上下文、生成的 Servlet 实例、reload 标志与失败缓存。`init()` 读 `engineOptionsClass` 换自定义 Options（失败回退 `EmbeddedServletOptions`），然后建 `JspRuntimeContext`；若配置了 `jspFile` init-param 则在启动期就预编译该页面（`JspServlet.java`）：```java
 public void init(ServletConfig config) throws ServletException {
     // ...
     String engineOptionsName = config.getInitParameter("engineOptionsClass");
@@ -84,9 +76,7 @@ public void init(ServletConfig config) throws ServletException {
 }
 ```
 
-`JspServletWrapper.service()` 是整个运行期的节拍器，代码注释里就写明了四步（``org/apache/jasper/servlet/JspServletWrapper.java``）：
-
-```java
+`JspServletWrapper.service()` 是整个运行期的节拍器，代码注释里就写明了四步（``org/apache/jasper/servlet/JspServletWrapper.java``）：```java
 public void service(HttpServletRequest request, HttpServletResponse response, boolean precompile)
         throws ServletException, IOException, FileNotFoundException {
     // ...
@@ -130,9 +120,7 @@ public void service(HttpServletRequest request, HttpServletResponse response, bo
 }
 ```
 
-为什么要 wrapper 这一层？因为第 1、2 步是**有状态的**：`mustCompile` 决定是否跳过请求线程上的编译检查，`compileException` 把失败结果缓存下来（非 development 模式下每次请求重抛，`JspServletWrapper.java`），`reload` 是一个 volatile 双检锁标志，`available` 支撑 `UnavailableException` 的 Retry-After 语义（`JspServletWrapper.java`）。真正实例化 Servlet 的 `getServlet()` 走双检锁，用容器的 `InstanceManager` 按生成的全限定名 + `JspLoader` 创建实例并 `init()`，reload 时计数 `jspReloadCount`（`JspServletWrapper.java`）：
-
-```java
+为什么要 wrapper 这一层？因为第 1、2 步是**有状态的**：`mustCompile` 决定是否跳过请求线程上的编译检查，`compileException` 把失败结果缓存下来（非 development 模式下每次请求重抛，`JspServletWrapper.java`），`reload` 是一个 volatile 双检锁标志，`available` 支撑 `UnavailableException` 的 Retry-After 语义（`JspServletWrapper.java`）。真正实例化 Servlet 的 `getServlet()` 走双检锁，用容器的 `InstanceManager` 按生成的全限定名 + `JspLoader` 创建实例并 `init()`，reload 时计数 `jspReloadCount`（`JspServletWrapper.java`）：```java
 public Servlet getServlet() throws ServletException {
     /* DCL on 'reload' requires that 'reload' be volatile ... */
     if (getReloadInternal() || theServlet == null) {
@@ -172,9 +160,7 @@ public Servlet getServlet() throws ServletException {
 
 ## The compilation pipeline
 
-`ctxt.compile()` 拿到的是 `JspCompilationContext` 创建的 `Compiler`（`JspCompilationContext.java`），主流程在 `Compiler.compile(boolean, boolean)`（``org/apache/jasper/compiler/Compiler.java``）：
-
-```java
+`ctxt.compile()` 拿到的是 `JspCompilationContext` 创建的 `Compiler`（`JspCompilationContext.java`），主流程在 `Compiler.compile(boolean, boolean)`（``org/apache/jasper/compiler/Compiler.java``）：```java
 public void compile(boolean compileClass, boolean jspcMode)
         throws FileNotFoundException, JasperException, Exception {
     if (errDispatcher == null) {
@@ -227,9 +213,7 @@ public void compile(boolean compileClass, boolean jspcMode)
 
 ### Compile
 
-`createCompiler()` 的选择逻辑是：显式配了 `compilerClassName` 就反射实例化；否则没配外部 `compiler` 命令时**默认 `JDTCompiler`**（Eclipse JDT 批编译器，进程内），失败再试 `AntCompiler`；配了外部 javac 命令则反过来先试 `AntCompiler`（``org/apache/jasper/JspCompilationContext.java``）：
-
-```java
+`createCompiler()` 的选择逻辑是：显式配了 `compilerClassName` 就反射实例化；否则没配外部 `compiler` 命令时**默认 `JDTCompiler`**（Eclipse JDT 批编译器，进程内），失败再试 `AntCompiler`；配了外部 javac 命令则反过来先试 `AntCompiler`（``org/apache/jasper/JspCompilationContext.java``）：```java
 public Compiler createCompiler() {
     // ...
     if (options.getCompilerClassName() != null) {
@@ -255,9 +239,7 @@ public Compiler createCompiler() {
 
 ### Load
 
-加载用的 `JasperLoader` 是 `URLClassLoader` 子类，只对 `org.apache.jsp`（准确说是 `packageName + '.'` 前缀）走 child-first，其余一律先问 parent（``org/apache/jasper/servlet/JasperLoader.java``，另见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)）：
-
-```java
+加载用的 `JasperLoader` 是 `URLClassLoader` 子类，只对 `org.apache.jsp`（准确说是 `packageName + '.'` 前缀）走 child-first，其余一律先问 parent（``org/apache/jasper/servlet/JasperLoader.java``，另见 [ClassLoader](/docs/CS/Framework/Tomcat/ClassLoader.md)）：```java
 public synchronized Class<?> loadClass(final String name, boolean resolve) throws ClassNotFoundException {
     Class<?> clazz;
 
@@ -286,9 +268,7 @@ public synchronized Class<?> loadClass(final String name, boolean resolve) throw
 
 产物目录由 `scratchdir` 决定，未配置时取 `ServletContext.TEMPDIR`，在标准 Tomcat 部署下即 `work/<engine>/<host>/<context>/`（`EmbeddedServletOptions.java`）。默认包名 `org.apache.jsp`（`EmbeddedServletOptions.java`），tag file 是 `org.apache.jsp.tag`；JSP 所在子目录变成包名后缀（`JspCompilationContext.java`），类文件名 = `outputDir + className + .java/.class`（`JspCompilationContext.java`）。最终布局形如 `work/Catalina/localhost/app/org/apache/jsp/WEB_002dINF/login_jsp.java`。
 
-类名转义规则在 `JspUtil.makeJavaIdentifier`：`.` 直接变 `_`，下划线本身、连字符等非法字符转成 `_` + 4 位小写十六进制（``org/apache/jasper/compiler/JspUtil.java``）：
-
-```java
+类名转义规则在 `JspUtil.makeJavaIdentifier`：`.` 直接变 `_`，下划线本身、连字符等非法字符转成 `_` + 4 位小写十六进制（``org/apache/jasper/compiler/JspUtil.java``）：```java
 private static String makeJavaIdentifier(String identifier, boolean periodToUnderscore) {
     StringBuilder modifiedIdentifier = new StringBuilder(identifier.length());
     if (!Character.isJavaIdentifierStart(identifier.charAt(0))) {
@@ -331,9 +311,7 @@ public static String mangleChar(char ch) {
 
 ## Background checks and development mode
 
-Jasper 11 里没有自建后台线程：`JspServlet` 实现了 `PeriodicEventListener`，由容器按 `backgroundProcessorDelay` 周期回调，转手调用 `checkUnload()` 与 `checkCompile()`（``org/apache/jasper/servlet/JspServlet.java``）。所以「后台编译检查」的开关实际是两层：容器是否在跑 background processor，以及 Jasper 侧 `checkInterval` 是否大于 0（`checkCompile` 里按 `checkInterval * 1000` 节流，默认 0 即关闭，`org/apache/jasper/compiler/JspRuntimeContext.java`）：
-
-```java
+Jasper 11 里没有自建后台线程：`JspServlet` 实现了 `PeriodicEventListener`，由容器按 `backgroundProcessorDelay` 周期回调，转手调用 `checkUnload()` 与 `checkCompile()`（``org/apache/jasper/servlet/JspServlet.java``）。所以「后台编译检查」的开关实际是两层：容器是否在跑 background processor，以及 Jasper 侧 `checkInterval` 是否大于 0（`checkCompile` 里按 `checkInterval * 1000` 节流，默认 0 即关闭，`org/apache/jasper/compiler/JspRuntimeContext.java`）：```java
 public void checkCompile() {
 
     if (lastCompileCheck < 0) {
@@ -383,9 +361,7 @@ wrapper 的回收同样走周期回调：`maxLoadedJsps`（默认 -1 关闭）�
 
 这是 Jasper 少有的两个公开扩展点。
 
-**tagplugins**：把 JSTL 标签在生成阶段直接展开为原生 Java 代码，而不是生成标签处理器调用链。`TagPluginManager` 的启用方式是**扫 classpath**：收集所有 `META-INF/org.apache.jasper/tagPlugins.xml`（jasper.jar 自带一份 JSTL 映射），再叠加 webapp 的 `/WEB-INF/tagPlugins.xml`——并没有 web.xml init-param 这条路（``org/apache/jasper/compiler/TagPluginManager.java``）：
-
-```java
+**tagplugins**：把 JSTL 标签在生成阶段直接展开为原生 Java 代码，而不是生成标签处理器调用链。`TagPluginManager` 的启用方式是**扫 classpath**：收集所有 `META-INF/org.apache.jasper/tagPlugins.xml`（jasper.jar 自带一份 JSTL 映射），再叠加 webapp 的 `/WEB-INF/tagPlugins.xml`——并没有 web.xml init-param 这条路（``org/apache/jasper/compiler/TagPluginManager.java``）：```java
 private static final String META_INF_JASPER_TAG_PLUGINS_XML = "META-INF/org.apache.jasper/tagPlugins.xml";
 private static final String TAG_PLUGINS_XML = "/WEB-INF/tagPlugins.xml";
 // ...
@@ -413,7 +389,7 @@ if (url != null) {
 
 ## Configuration options
 
-常用 init-param 及其默认值（字段声明行号即默认值出处，均在 `org/apache/jasper/EmbeddedServletOptions.java`）：
+常用 init-param 及其默认值（默认值均取自 `org/apache/jasper/EmbeddedServletOptions.java` 的字段初值）：
 
 | init-param | 默认值 | 作用 | 出处 |
 | :--- | :--- | :--- | :--- |

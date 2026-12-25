@@ -15,9 +15,7 @@
 - 除非自己负责生成响应或包装了请求，否则不得消费请求输入流；
 - `getNext().invoke()` 返回之后，不得再改响应头、不得再对输出流做任何操作。
 
-第 3、4 条合起来解释了为什么「包一层 `HttpServletRequestWrapper` 再往下传」是合法写法，而在 Valve 里事后补写 header 不生效（响应多半已提交）。`Valve` 还必须提供 `backgroundProcess()`（`Valve.java`），它由容器树的周期任务逐个调用，见 Container 篇。
-
-`ValveBase` 是绝大多数实现的基类，四件事值得记住（`valves/ValveBase.java`）：
+第 3、4 条合起来解释了为什么「包一层 `HttpServletRequestWrapper` 再往下传」是合法写法，而在 Valve 里事后补写 header 不生效（响应多半已提交）。`Valve` 还必须提供 `backgroundProcess()`（`Valve.java`），它由容器树的周期任务逐个调用，见 Container 篇。`ValveBase` 是绝大多数实现的基类，四件事值得记住（`valves/ValveBase.java`）：
 
 | 成员 | 语义 |
 | :--- | :--- |
@@ -30,9 +28,7 @@
 
 ## StandardPipeline assembly semantics
 
-`StandardPipeline` 只有三个字段（`core/StandardPipeline.java`）：`basic`、`container`、`first`。链表里**不存** `basic`，它只是最后一个节点的 `next` 指向：
-
-```java
+`StandardPipeline` 只有三个字段（`core/StandardPipeline.java`）：`basic`、`container`、`first`。链表里**不存** `basic`，它只是最后一个节点的 `next` 指向：```java
         // Add this Valve to the set associated with this Pipeline
         if (first == null) {
             first = valve;
@@ -54,9 +50,7 @@
 
 1. `addValve()` **总是插到 basic 之前**，多个普通 Valve 按调用顺序（即 server.xml 中的书写顺序）串联。
 2. 没有「插到最前面」的 API。11.0.26 里既不存在 `addValveFirst`，也没有任何包私有的前插入口；想排到前面只能靠配置顺序，或在 `setBasic()` 之后重新 addValve。
-3. `getFirst()` 在没有任何普通 Valve 时返回 `basic`，所以 `pipeline.getFirst().invoke(...)` 永远不需要判空——但也意味着空 pipeline 的请求会直接被 basic 处理掉。
-
-`setBasic()` 不是简单赋值：它把新 Valve 接到旧 basic 的前驱上，从而**保持 basic 恒在链尾**。`removeValve()` 反过来处理头节点与 `first == basic` 的收敛，并明确注释「移除 basic 只能靠 `setBasic()` 替换」。加不进或移除后的清理走 `cleanupValve()`：解绑 container、stop、destroy——`addValve` 时 Valve 自身 start 失败就会走这条路，表现为「配置写了但 pipeline 里没有，日志里一条 start 错误」。
+3. `getFirst()` 在没有任何普通 Valve 时返回 `basic`，所以 `pipeline.getFirst().invoke(...)` 永远不需要判空——但也意味着空 pipeline 的请求会直接被 basic 处理掉。`setBasic()` 不是简单赋值：它把新 Valve 接到旧 basic 的前驱上，从而**保持 basic 恒在链尾**。`removeValve()` 反过来处理头节点与 `first == basic` 的收敛，并明确注释「移除 basic 只能靠 `setBasic()` 替换」。加不进或移除后的清理走 `cleanupValve()`：解绑 container、stop、destroy——`addValve` 时 Valve 自身 start 失败就会走这条路，表现为「配置写了但 pipeline 里没有，日志里一条 start 错误」。
 
 装配过程**没有并发保护**，类注释直接警告不能在请求处理期间 addValve/removeValve。`ContainerBase.addValve()` 是 `synchronized` 的，但那只是给 Digester 用的便利方法（`core/ContainerBase.java`）；`getPipeline().addValve()` 本身无锁。
 
@@ -73,9 +67,7 @@
 
 ## Pipeline lifecycle
 
-`StandardPipeline` 继承 `LifecycleBase`，但它的 `initInternal()` 是 NO-OP（`core/StandardPipeline.java`）——Valve 的初始化不在这里。`addValve()` 的三步顺序是 **先 `setContainer()`，再在 pipeline 已可用时 `start()`，最后才改链**，而 `start()` 对处于 NEW 状态的对象会先补跑 `init()`（`util/LifecycleBase.java`）。因此 `ValveBase.initInternal()` 里那条 container 非空断言（`valves/ValveBase.java`）恰好成立——**顺序是设计出来的，不是巧合**，任何绕过 `addValve()` 自己拼链的嵌入用法都会踩空。
-
-`startInternal()` 与 `stopInternal()` 都从 `first`（无则 `basic`）沿 `getNext()` 正向遍历（`core/StandardPipeline.java`）。**停止不是反序的**，所以别指望「后装的 Valve 先释放资源」这种栈式语义，跨 Valve 的资源依赖必须在各自的 `stopInternal()` 里自己保证。`destroyInternal()` 则把 `getValves()` 的全表逐个 `removeValve()`。
+`StandardPipeline` 继承 `LifecycleBase`，但它的 `initInternal()` 是 NO-OP（`core/StandardPipeline.java`）——Valve 的初始化不在这里。`addValve()` 的三步顺序是 **先 `setContainer()`，再在 pipeline 已可用时 `start()`，最后才改链**，而 `start()` 对处于 NEW 状态的对象会先补跑 `init()`（`util/LifecycleBase.java`）。因此 `ValveBase.initInternal()` 里那条 container 非空断言（`valves/ValveBase.java`）恰好成立——**顺序是设计出来的，不是巧合**，任何绕过 `addValve()` 自己拼链的嵌入用法都会踩空。`startInternal()` 与 `stopInternal()` 都从 `first`（无则 `basic`）沿 `getNext()` 正向遍历（`core/StandardPipeline.java`）。**停止不是反序的**，所以别指望「后装的 Valve 先释放资源」这种栈式语义，跨 Valve 的资源依赖必须在各自的 `stopInternal()` 里自己保证。`destroyInternal()` 则把 `getValves()` 的全表逐个 `removeValve()`。
 
 ## Four basic valves and auto-assembly
 
@@ -90,9 +82,7 @@
 
 四层都是 package-private 的 `final class`，且都以 `super(true)` 构造——它们不破坏 async。
 
-上表里「拦 `/WEB-INF`」这一条是 `StandardContextValve` 的全部开头，值得看原样：
-
-```java
+上表里「拦 `/WEB-INF`」这一条是 `StandardContextValve` 的全部开头，值得看原样：```java
 // core/StandardContextValve.java
 public void invoke(Request request, Response response) throws IOException, ServletException {
 
@@ -199,9 +189,7 @@ public void invoke(Request request, Response response) throws IOException, Servl
 
 文件不存在时 valve **不报错**，只打一条 `rewriteValve.noConfiguration` 的 info 日志然后放行——「配了规则却没生效」的第一现场是这条日志，不是异常。
 
-一份最小的规则长这样：
-
-```text
+一份最小的规则长这样：```text
 # 条件必须紧跟在它所修饰的那条 RewriteRule 之前
 RewriteCond %{HTTP_HOST} ^www\.example\.com$ [NC]
 RewriteRule ^/old/(.*)$ /new/$1 [R=301,L]
@@ -257,9 +245,7 @@ flag 分三类，混在同一对方括号里、逗号分隔：
 
 ### The re-entry cost
 
-命中改写之后，`RewriteValve` 不是把新 URI 塞回 request 就完事，而是让整条容器链重来一遍：
-
-```java
+命中改写之后，`RewriteValve` 不是把新 URI 塞回 request 就完事，而是让整条容器链重来一遍：```java
 // java/org/apache/catalina/valves/rewrite/RewriteValve.java
 request.getMappingData().recycle();
 request.recycleSessionInfo();
@@ -359,9 +345,7 @@ pipeline.getFirst().invoke(request, response);
 
 ## Custom Valve
 
-最小正确写法只有一条硬要求：调用 `getNext().invoke()` 或明确生成响应，二选一，不能都不做。
-
-```java
+最小正确写法只有一条硬要求：调用 `getNext().invoke()` 或明确生成响应，二选一，不能都不做。```java
 public class MyValve extends ValveBase {
 
     public MyValve() {

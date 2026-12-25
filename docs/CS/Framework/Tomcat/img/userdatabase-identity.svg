@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 9 4.5 L 0 9 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="540" fill="#ffffff"/>
+
+  <text x="480" y="34" text-anchor="middle" font-size="20" fill="#1F2A3A">tomcat-users.xml 到一次 isUserInRole</text>
+  <text x="480" y="58" text-anchor="middle" font-size="13" fill="#566270">文件只被解析一次，角色却每次现查——这是热加载能生效的原因</text>
+
+  <rect x="28" y="86" width="200" height="92" fill="#e9ecef" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="42" y="110" font-size="11" fill="#1F1F1F">conf/tomcat-users.xml</text>
+  <text x="42" y="132" font-size="10" fill="#1F2A3A">纯 XML：user / group / role</text>
+  <text x="42" y="152" font-size="10" fill="#566270">pathname 默认这个名字</text>
+  <text x="42" y="170" font-size="10" fill="#566270">相对 catalina.base</text>
+
+  <line x1="228" y1="132" x2="266" y2="132" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <text x="232" y="122" font-size="9" fill="#566270">Digester</text>
+
+  <rect x="266" y="86" width="220" height="92" fill="#a5d8ff" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="280" y="110" font-size="11" fill="#1F1F1F">MemoryUserDatabase</text>
+  <text x="280" y="132" font-size="10" fill="#1F2A3A">users / groups / roles 三张表</text>
+  <text x="280" y="152" font-size="10" fill="#1F2A3A">读写锁 + lastModified</text>
+  <text x="280" y="170" font-size="10" fill="#c92a2a">readonly 默认 true</text>
+
+  <line x1="486" y1="132" x2="524" y2="132" stroke="#1e1e1e" marker-end="url(#ah)"/>
+  <text x="488" y="122" font-size="9" fill="#566270">lookup</text>
+
+  <rect x="524" y="86" width="200" height="92" fill="#b2f2bb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="538" y="110" font-size="11" fill="#1F1F1F">UserDatabaseRealm</text>
+  <text x="538" y="132" font-size="10" fill="#1F2A3A">resourceName 默认</text>
+  <text x="538" y="150" font-size="10" fill="#1F2A3A">"UserDatabase"</text>
+  <text x="538" y="170" font-size="10" fill="#566270">global 或 comp/env</text>
+
+  <line x1="724" y1="132" x2="762" y2="132" stroke="#1e1e1e" marker-end="url(#ah)"/>
+
+  <rect x="762" y="86" width="170" height="92" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="776" y="110" font-size="11" fill="#1F1F1F">Principal</text>
+  <text x="776" y="132" font-size="10" fill="#1F2A3A">不缓存角色</text>
+  <text x="776" y="152" font-size="10" fill="#1F2A3A">每次 hasRole()</text>
+  <text x="776" y="170" font-size="10" fill="#1F2A3A">都回表里查</text>
+
+  <rect x="28" y="206" width="452" height="132" fill="#f4f7fb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="44" y="230" font-size="11.5" fill="#1F1F1F">热加载：靠容器后台线程，不靠文件监听器</text>
+  <text x="44" y="254" font-size="10" fill="#1F2A3A">1. ContainerBase 后台线程调 Realm.backgroundProcess()</text>
+  <text x="44" y="274" font-size="10" fill="#1F2A3A">2. 转给 MemoryUserDatabase.backgroundProcess()，比对 mtime</text>
+  <text x="44" y="294" font-size="10" fill="#1F2A3A">3. 变化且距最后写入 ≥ 2 秒才 open() 重解析</text>
+  <text x="44" y="316" font-size="10" fill="#566270">watchSource=false 时整段直接 return；2 秒是防读到半个文件</text>
+
+  <rect x="500" y="206" width="432" height="132" fill="#f4f7fb" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="516" y="230" font-size="11.5" fill="#1F1F1F">写入：11 里基本不会有</text>
+  <text x="516" y="254" font-size="10" fill="#1F2A3A">save() 开头就判 getReadonly()，只打一条 error 就返回</text>
+  <text x="516" y="274" font-size="10" fill="#1F2A3A">工厂只在 readonly=false 时 open() 后立刻 save() 试写</text>
+  <text x="516" y="294" font-size="10" fill="#1F2A3A">（早失败，而不是等第一次写用户时才炸）</text>
+  <text x="516" y="316" font-size="10" fill="#566270">manager webapp 已移除，运行时没有写入口</text>
+
+  <rect x="28" y="362" width="904" height="150" fill="#fff3bf" stroke="#1e1e1e" filter="url(#rough)"/>
+  <text x="44" y="386" font-size="11.5" fill="#1F1F1F">两个与规范不一致、又天天被踩的点</text>
+  <text x="44" y="410" font-size="10.5" fill="#1F2A3A">组（Group）是 Tomcat 的扩展：Servlet 规范只有 user 与 role。角色除了直接挂在 user 上，还会从 group 继承，两处都查。</text>
+  <text x="44" y="432" font-size="10.5" fill="#1F2A3A">UserDatabasePrincipal.hasRole("*") 直接返回 true——写 request.isUserInRole("*") 判断「已登录」会恒真，未登录也真。</text>
+  <text x="44" y="458" font-size="10.5" fill="#566270">改了 users 文件之后：解析层热加载生效，已登录会话的权限立刻按新表判；但密码校验只在登录那一刻做，不会重验。</text>
+  <text x="44" y="480" font-size="10.5" fill="#566270">要停掉热加载就配 watchSource="false"；要让改动立刻可见又不想等后台周期，重启是最稳的方式。</text>
+  <text x="44" y="502" font-size="10.5" fill="#566270">生产里这个文件通常只留只读账号，真正的用户体系交给 DataSourceUserDatabase 或自定义 Realm。</text>
+</svg>

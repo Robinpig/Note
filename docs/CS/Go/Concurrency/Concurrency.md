@@ -2,11 +2,11 @@
 
 Go 的并发哲学是 CSP（Communicating Sequential Processes）风格：**不要通过共享内存通信，而要通过通信共享内存**。
 语言层面用 [goroutine](/docs/CS/Go/Concurrency/Goroutine.md) 表达并发执行体，用 [channel](/docs/CS/Go/Concurrency/Channel.md)
-在它们之间传递数据；但传统的共享内存同步原语（[sync](/docs/CS/Go/Concurrency/Sync.md) 包、[atomic](/docs/CS/Go/atomic.md)）
+在它们之间传递数据；但传统的共享内存同步原语（[sync](/docs/CS/Go/Concurrency/Sync.md) 包、[atomic](/docs/CS/Go/Concurrency/atomic.md)）
 同样是一等公民，该用锁的场景仍应用锁。
 
 与 [Java 并发](/docs/CS/Java/JDK/Concurrency/Concurrency.md)相比，Go 没有把线程池、Future、synchronized 暴露给用户，
-而是由 [runtime](/docs/CS/Go/runtime.md) 把大量 goroutine 复用到少量 OS 线程上（GMP 调度），用户写的是同步风格的直线代码。
+而是由 [runtime](/docs/CS/Go/Runtime/runtime.md) 把大量 goroutine 复用到少量 OS 线程上（GMP 调度），用户写的是同步风格的直线代码。
 
 ## Building Blocks
 
@@ -15,7 +15,7 @@ Go 的并发哲学是 CSP（Communicating Sequential Processes）风格：**不�
 - [select](/docs/CS/Go/Concurrency/select.md)：多路复用 channel 操作，`default` 分支可做非阻塞尝试，常配合 `time.After`/`context.Done` 实现超时与取消。
 - [Context](/docs/CS/Go/Concurrency/Context.md)：在调用链上传播取消信号、超时与请求作用域的值，是 Go 服务端控制 goroutine 生命周期的标准手段。
 - [Sync](/docs/CS/Go/Concurrency/Sync.md)：`Mutex`/`RWMutex`/`WaitGroup`/`Cond`/`Once`/`Pool`；其运行时实现见 [Lock](/docs/CS/Go/Concurrency/Lock.md)。
-- [atomic](/docs/CS/Go/atomic.md)：无锁原子操作，实现 lock-free 结构时使用。
+- [atomic](/docs/CS/Go/Concurrency/atomic.md)：无锁原子操作，实现 lock-free 结构时使用。
 - [errgroup](/docs/CS/Go/Concurrency/errgroup.md)：子任务组取消与错误聚合（golang.org/x/sync）。
 - [singleflight](/docs/CS/Go/Concurrency/singleflight.md)：合并并发重复调用，防缓存击穿（golang.org/x/sync）。
 - [semaphore](/docs/CS/Go/Concurrency/semaphore.md)：加权计数信号量（golang.org/x/sync），限制并发度，Acquire/Release 可按权重借还资源。
@@ -49,8 +49,8 @@ channel 适合「转移数据所有权 / 编排工作流」，但并非所有同
 - [Context](/docs/CS/Go/Concurrency/Context.md)
 - [Sync](/docs/CS/Go/Concurrency/Sync.md)
 - [Lock](/docs/CS/Go/Concurrency/Lock.md)
-- [atomic](/docs/CS/Go/atomic.md)
-- [runtime 与 GMP](/docs/CS/Go/runtime.md)
+- [atomic](/docs/CS/Go/Concurrency/atomic.md)
+- [runtime 与 GMP](/docs/CS/Go/Runtime/runtime.md)
 
 ## References
 

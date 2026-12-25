@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>两条自动化通道：桌面走无障碍树与原生事件，浏览器走 CDP</title>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="40" y="30" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">两条自动化通道：桌面走无障碍树，浏览器走 CDP</text>
+  <text x="40" y="50" font-size="10.5" fill="#495057" letter-spacing="0.3">左：桌面自动化（v0.7.7 主线，任意 GUI）　右：Browser Use（v0.9.0 起，只针对浏览器）　底部：ACP 会话的另一条入口</text>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1e1e1e" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrowGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8A9199" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <text x="40" y="76" font-size="9.4" fill="#1F2A3A" font-weight="600">A　桌面自动化：通用，但只能靠像素与 AX 树</text>
+
+  <rect x="40" y="86" width="390" height="56" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="86" width="374" height="2.4" rx="1.2" fill="#A8C8E8"/>
+  <text x="56" y="106" font-size="9" fill="#1F2A3A" font-weight="600">模型工具：list_apps / get_app_state / click / set_value …</text>
+  <text x="56" y="122" font-size="8.2" fill="#566270">变异集合 MUTATING_TOOLS 九个，list_apps 与 get_app_state 只读</text>
+  <text x="56" y="136" font-size="8.2" fill="#566270">js / js_reset 走确定性 REPL，标 destructive</text>
+
+  <path d="M235 142 V154" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="156" width="390" height="52" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="48" y="156" width="374" height="2.4" rx="1.2" fill="#F0B58B"/>
+  <text x="56" y="176" font-size="9" fill="#1F2A3A" font-weight="600">会话授权与 8 道闸门（gates.ts / subGates.ts）</text>
+  <text x="56" y="193" font-size="8.2" fill="#566270">deniedApps / sentinelApps / keyBlocklist / pixelCompare 各管一段</text>
+
+  <path d="M235 208 V220" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="222" width="390" height="60" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="222" width="374" height="2.4" rx="1.2" fill="#A8C8E8"/>
+  <text x="56" y="242" font-size="9" fill="#1F2A3A" font-weight="600">平台组件：签名的原生 helper</text>
+  <text x="56" y="259" font-size="8.2" fill="#566270">macOS 走 cu-helper（Swift 守护进程 + peer attestation）</text>
+  <text x="56" y="273" font-size="8.2" fill="#566270">Windows / Linux 走随包的 agent-desktop，不再要 Python</text>
+
+  <path d="M235 282 V294" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="40" y="296" width="390" height="56" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="56" y="316" font-size="9" fill="#1F2A3A" font-weight="600">目标：任意 GUI 应用</text>
+  <text x="56" y="333" font-size="8.2" fill="#566270">AX 树给语义与 element_index，像素只作兜底</text>
+  <text x="56" y="347" font-size="8.2" fill="#8A6D3B">拿不到 DOM，所以「页面里发生了什么」只能靠截图判断</text>
+
+  <text x="450" y="76" font-size="9.4" fill="#1F2A3A" font-weight="600">B　Browser Use：只服务浏览器，换来 DOM 语义与可回放</text>
+
+  <rect x="450" y="86" width="390" height="56" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="458" y="86" width="374" height="2.4" rx="1.2" fill="#A8D5BA"/>
+  <text x="466" y="106" font-size="9" fill="#1F2A3A" font-weight="600">模型工具：BrowserTabs / Navigate / Snapshot / Act / Inspect</text>
+  <text x="466" y="122" font-size="8.2" fill="#566270">外加 BrowserTakeover：登录、验证码、支付这类动作交还给人</text>
+  <text x="466" y="136" font-size="8.2" fill="#566270">模型不猜坐标，只认快照里的引用；失败就重新快照</text>
+
+  <path d="M645 142 V154" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="450" y="156" width="390" height="64" rx="8" fill="#FFF8F2" stroke="#1e1e1e" stroke-width="1.4"/>
+  <rect x="458" y="156" width="374" height="2.4" rx="1.2" fill="#F0B58B"/>
+  <text x="466" y="176" font-size="9" fill="#1F2A3A" font-weight="600">browserUseService：一个 3861 行的中间层</text>
+  <text x="466" y="193" font-size="8.2" fill="#566270">REST 七个动作：tabs / navigate / snapshot / act / inspect / takeover / cleanup</text>
+  <text x="466" y="209" font-size="8.2" fill="#566270">每个标签记 tabId + sessionId，所以「谁开了哪些页」可查</text>
+
+  <path d="M645 220 V232" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="450" y="236" width="390" height="60" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="458" y="236" width="374" height="2.4" rx="1.2" fill="#A8D5BA"/>
+  <text x="466" y="256" font-size="9" fill="#1F2A3A" font-weight="600">CdpTransport：两套实现，同一种命令</text>
+  <text x="466" y="273" font-size="8.2" fill="#566270">ElectronDebuggerTransport 走宿主 debugger 通道</text>
+  <text x="466" y="287" font-size="8.2" fill="#566270">wsTransport 走标准 DevTools WebSocket（外部 Chrome）</text>
+
+  <path d="M645 296 V308" fill="none" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <rect x="450" y="310" width="390" height="56" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="466" y="330" font-size="9" fill="#1F2A3A" font-weight="600">目标：标签页（内嵌浏览器或外部 Chrome）</text>
+  <text x="466" y="347" font-size="8.2" fill="#566270">桥只允许环回 http + token，超时 30 秒，控制面不出网</text>
+  <text x="466" y="361" font-size="8.2" fill="#8A6D3B">CC_HAHA_BROWSER_BRIDGE_URL / _TOKEN 缺一即判为未配置</text>
+
+  <rect x="40" y="382" width="800" height="64" rx="8" fill="#F4F6F8" stroke="#1e1e1e" stroke-width="1.2"/>
+  <rect x="48" y="382" width="784" height="2.4" rx="1.2" fill="#A8C8E8"/>
+  <text x="56" y="402" font-size="9.2" fill="#1F2A3A" font-weight="600">C　ACP 会话的另一条入口：MCP 桥 cc-haha-browser-use</text>
+  <text x="56" y="419" font-size="8.4" fill="#566270">ACP 会话的工具来自 antigravity 自己，看不到 cc-haha 的 Browser Use；桥把同一批动作以 MCP 工具注入</text>
+  <text x="56" y="435" font-size="8.4" fill="#8A6D3B">桥只依赖 browserUseService 的 execute* 方法，所以 CLI 子进程与 ACP 会话共享同一个浏览器控制面</text>
+
+  <rect x="40" y="458" width="800" height="82" rx="8" fill="#F7F9FB" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="56" y="478" font-size="9.2" fill="#1F2A3A" font-weight="600">选通道的三条纪律</text>
+  <text x="56" y="496" font-size="8.4" fill="#566270">① 界面在 Electron 或 Chrome 里，就走 Browser Use：要的是 DOM 语义，不是像素</text>
+  <text x="56" y="512" font-size="8.4" fill="#566270">② 目标是原生应用，才动桌面自动化；它也能点网页，但只能按像素点，读不出结构</text>
+  <text x="56" y="528" font-size="8.4" fill="#566270">③ 两条路都要人接管：桌面临时停手，浏览器走 BrowserTakeover，登录与支付不交给 agent</text>
+</svg>

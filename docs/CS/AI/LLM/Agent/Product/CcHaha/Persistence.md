@@ -2,7 +2,7 @@
 
 cc-haha 的会话持久化以 CLI 写出的项目级 JSONL transcript 为唯一权威数据源，桌面服务端在其上叠加 SQLite 本地索引、纯内存运行时 state 与 auto memory 记忆文件。
 
-> 版本基线：v0.7.7（本地源码 E:/Projects/cc-haha-0.7.7）
+> 版本基线：v0.7.7（本地源码 E:/Projects/cc-haha-0.7.7）；`## Credentials` 一节按 v0.9.6 复核（E:/Projects/cc-haha-0.9.6）
 
 反直觉点：
 
@@ -482,21 +482,89 @@ export function getAutoMemDailyLogPath(date: Date = new Date()): string {
 
 ## Topology
 
-```dot
-digraph persistence {
-  rankdir=LR;
-  subgraph cluster_cli { label="CLI process"; "sessionStorage.ts"; "history.ts"; "memdir"; }
-  subgraph cluster_disk { label="Disk (~/.claude)"; "projects/cwd/id.jsonl"; "history.jsonl"; "memory/MEMORY.md"; }
-  subgraph cluster_server { label="Desktop sidecar server"; "sessionService.ts"; "localIndex SQLite"; "AppState in memory"; }
-  "sessionStorage.ts" -> "projects/cwd/id.jsonl" [label="append JSONL"];
-  "history.ts" -> "history.jsonl" [label="prompt history"];
-  "memdir" -> "memory/MEMORY.md" [label="auto memory"];
-  "projects/cwd/id.jsonl" -> "localIndex SQLite" [label="project and reduce"];
-  "localIndex SQLite" -> "sessionService.ts" [label="list and search"];
-  "projects/cwd/id.jsonl" -> "sessionService.ts" [label="readBoundedHistoryPage"];
-  "projects/cwd/id.jsonl" -> "AppState in memory" [label="loadConversationForResume"];
+落盘的不是一份统一存储，而是几个各管一段的写者。下图把写者与读面分开画。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-persistence-writers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 三个写者与一个读面：CLI 侧分别写会话 JSONL、命令历史、记忆文件；桌面 sidecar 侧建索引、做列表搜索，并在内存里恢复会话。</p>
+
+## Credentials
+
+会话、历史、记忆都有明确落点，凭证却散在三个地方，而且**没有一处是加密的**（钥匙串除外）。这一节补上前面几节刻意没写的那一类持久化。
+
+<div style="text-align: center;">
+
+![](./img/cchaha-credentials.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 凭证的三个落点与一条取用链：左边是供应商索引、系统钥匙串、明文兜底；右边是 CLI 拿 Key 的六步顺序；底部是两个「凭证不出本机」的转向。</p>
+
+三个落点各有各的主人：
+
+| 落点 | 位置 | 存什么 | 形态 |
+| :--- | :--- | :--- | :--- |
+| 供应商索引 | `~/.claude/cc-haha/providers.json` | 每条供应商的 `apiKey`、`baseUrl`、`apiFormat`、模型映射 | **明文** |
+| 激活环境 | `~/.claude/cc-haha/settings.json` | 当前供应商拼出的环境变量 | 明文，且刻意与原生 Claude Code 的 `~/.claude/settings.json` 隔离 |
+| 系统钥匙串 | macOS：`security` 条目 `Claude Code-credentials` | Claude 的 OAuth 凭证；`Claude Code`（无后缀）是旧的 API Key | 由系统托管 |
+| 明文兜底 | `getClaudeConfigHomeDir()` 下的 `.credentials.json` | 与钥匙串同一份数据结构 | 明文，写入 `0600` |
+
+`src/utils/secureStorage/index.ts` 的整段选择逻辑只有几行，但决定了平台差异：
+
+```typescript
+export function getSecureStorage(): SecureStorage {
+  if (isMacOsKeychainAvailable()) {
+    return createFallbackStorage(macOsKeychainStorage, plainTextStorage)
+  }
+
+  // TODO: add libsecret support for Linux
+
+  return plainTextStorage
 }
 ```
+
+**Windows 与 Linux 上，明文就是正常路径，不是降级异常。** 而 macOS 也有一个反直觉分支：HOME 被重定向到沙箱目录、没有 `Library/Keychains` 时，直接退到明文，而不是去调 `security`——否则会弹出系统级「Keychain Not Found」对话框把启动卡住。
+
+钥匙串这条路本身有三处工程细节，都写在注释里：
+
+- **`security -i` 的 stdin 只有 4096 字节**（`SECURITY_STDIN_LINE_LIMIT = 4096 - 64`）。超长的命令行会被 `fgets` 截断，头 4096 字节当成一条未闭合的命令失败，剩下的当成第二条未知命令——**结果是退出码非零、什么都没写入，而旧条目原封不动**，兜底存储随后读到的是陈旧凭证（#30337）。
+- **读有缓存**（`KEYCHAIN_CACHE_TTL_MS`），否则每次 `getApiKeyFromConfigOrMacOSKeychain()` 都要起一个子进程。
+- **启动时并行预取**：两个条目顺序读要 ~65ms，`keychainPrefetch.ts` 在 `main.tsx` 的模块求值期间就把两个子进程发出去，等到 `preAction` 时结果已经在缓存里。
+
+CLI 侧拿 Key 的顺序由 `src/utils/auth.ts` 定，六个来源从「这次会话显式指定」排到「这台机器的默认」：
+
+1. `ANTHROPIC_AUTH_TOKEN`
+2. `CLAUDE_CODE_OAUTH_TOKEN`，或 FD 里的 OAuth（CCR 子进程用管道传，落盘兜底另算一个来源）
+3. `apiKeyHelper`（结果缓存 5 分钟）
+4. `settings.env.ANTHROPIC_API_KEY`
+5. 进程环境的 `ANTHROPIC_API_KEY`
+6. macOS 钥匙串里的旧 API Key
+
+两个例外值得记住，因为它们解释了「为什么我配了 Key 却没生效」：
+
+```typescript
+function isManagedOAuthContext(): boolean {
+  return (
+    isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) ||
+    process.env.CLAUDE_CODE_ENTRYPOINT === 'claude-desktop'
+  )
+}
+```
+
+托管 OAuth 上下文里，**绝不回落到用户终端的 `settings` 配置**（`apiKeyHelper`、`env.ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN`）。注释给的理由很具体：你在终端用一把 API Key 跑 `claude`，不该让桌面会话也跟着用——那把 Key 一旦过期或属于另一个 org，每个会话都会失败。
+
+另一个是 `--bare`：只认 `apiKeyHelper`，OAuth 环境变量、FD 令牌、钥匙串一律忽略。
+
+桌面侧的「有没有登录」是另一套枚举，`providerService.ts` 的 `ProviderAuthStatus.source` 有八种取值：`cc-haha-provider` / `claude-oauth` / `openai-oauth` / `grok-oauth` / `deepseek-oauth` / `original-settings` / `env` / `none`。它决定了 Settings 页显示「已连接」还是「未配置」，与 CLI 的取 Key 顺序是两回事。
+
+最后两条边界，把凭证锁在本机：
+
+- **远端投影**（`remoteBrowserPolicy.ts`）：发给手机的 provider 只保留公开字段，`apiKey` 固定置空，另给一个 `hasApiKey` 布尔；改凭证目的地时必须显式再给一次 Key，否则 router 回 `REMOTE_PROVIDER_CREDENTIAL_REQUIRED`——空字符串的含义是「保留旧 secret」，不是「清空」。
+- **代理占位**（见 [Proxy](/docs/CS/AI/LLM/Agent/Product/CcHaha/Proxy.md)）：走本地代理时 CLI 子进程手里只有字面量 `proxy-managed`，真 Key 留在 sidecar 进程里。
 
 ## Links
 
@@ -520,3 +588,8 @@ digraph persistence {
 - [memdir paths.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/memdir/paths.ts)
 - [memdir memdir.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/memdir/memdir.ts)
 - [state store.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/state/store.ts)
+- [secureStorage/index.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/secureStorage/index.ts)
+- [secureStorage/macOsKeychainStorage.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/secureStorage/macOsKeychainStorage.ts)
+- [utils/auth.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/utils/auth.ts)
+- [server/services/providerService.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/server/services/providerService.ts)
+- [server/remoteBrowserPolicy.ts](https://github.com/NanmiCoder/cc-haha/blob/main/src/server/remoteBrowserPolicy.ts)
