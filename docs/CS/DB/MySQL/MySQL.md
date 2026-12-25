@@ -264,7 +264,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 ## Partitioning and Replication
 
-分区在 8.0 之后由存储引擎实现（InnoDB 与 NDB），不再是 Server 层的通用能力。
+分区在 8.0 之后由存储引擎实现（InnoDB 与 NDB），不再是 Server 层的通用能力。它只解决两件事——查的时候整段跳过、清的时候整段丢掉；切法、裁剪条件与两条 DDL 硬约束见 [Partition](/docs/CS/DB/MySQL/Partition.md)。
 
 复制是"单点写 + 多副本读"的模型：source 把变更写进 binlog，replica 的 I/O 线程拉取并落 relay log，applier 线程再分发回放，`replica_parallel_workers` 大于 1 时并行应用。术语在 9.7 已全面迁移到 source/replica（`SHOW REPLICA STATUS`、`Seconds_Behind_Source`、`CHANGE REPLICATION SOURCE TO`），旧写法只作为弃用别名存在。复制流程、并行回放与主从延迟的四个成因见 [Replication](/docs/CS/DB/MySQL/replica.md)。
 
@@ -292,6 +292,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
 | 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
+| 大表怎么按月归档、删历史数据不锁表 | [Partition](/docs/CS/DB/MySQL/Partition.md) |
 | 旧笔记里哪些结论已经不能用了 | [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) |
 
 ## Links
