@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1481" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1498" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">四条 server log：谁写、能不能关、写到哪里</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 三条诊断日志可在线开关，只有 binlog 是复制与 PITR 的依据</text>
+  <text x="44" y="96" font-size="10" fill="#6C7A88">谁写</text>
+  <text x="212" y="96" font-size="10" fill="#6C7A88">哪条日志</text>
+  <text x="572" y="96" font-size="10" fill="#6C7A88">开关与代价</text>
+  <text x="770" y="96" font-size="10" fill="#6C7A88">落到哪里</text>
+  <rect x="44" y="124" width="140" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="114.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">连接与每条语句</text>
+  <rect x="212" y="112" width="330" height="62" rx="9" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="147.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">General Query Log</text>
+  <text x="377.0" y="164.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">general_log 默认 OFF</text>
+  <rect x="572" y="124" width="168" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="656.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">每条语句一次写</text>
+  <rect x="760" y="124" width="176" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="848.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">FILE / TABLE（CSV）</text>
+  <path d="M186 141 L208 141" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M544 143 L568 143" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="44" y="214" width="140" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="114.0" y="234.4" font-size="9.5" fill="#495057" text-anchor="middle">mysqld 自身诊断</text>
+  <rect x="212" y="202" width="330" height="62" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="237.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">Error Log</text>
+  <text x="377.0" y="254.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">没有开关，始终记录</text>
+  <rect x="572" y="214" width="168" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="656.0" y="234.4" font-size="9.5" fill="#495057" text-anchor="middle">FILTER → SINK 两段</text>
+  <rect x="760" y="214" width="176" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="848.0" y="234.4" font-size="9.5" fill="#495057" text-anchor="middle">FILE 或 stderr</text>
+  <path d="M186 231 L208 231" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M544 233 L568 233" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="44" y="304" width="140" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="114.0" y="324.4" font-size="9.5" fill="#495057" text-anchor="middle">超过 long_query_time</text>
+  <rect x="212" y="292" width="330" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="327.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">Slow Query Log</text>
+  <text x="377.0" y="344.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">slow_query_log 默认 OFF</text>
+  <rect x="572" y="304" width="168" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="656.0" y="324.4" font-size="9.5" fill="#495057" text-anchor="middle">检查行数 ≥ 阈值</text>
+  <rect x="760" y="304" width="176" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="848.0" y="324.4" font-size="9.5" fill="#495057" text-anchor="middle">FILE / TABLE（CSV）</text>
+  <path d="M186 321 L208 321" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M544 323 L568 323" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="44" y="394" width="140" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="114.0" y="414.4" font-size="9.5" fill="#495057" text-anchor="middle">提交的变更（行/语句）</text>
+  <rect x="212" y="382" width="330" height="62" rx="9" fill="#EAF2F8" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="417.0" font-size="12.5" fill="#22303C" text-anchor="middle" font-weight="700">Binary Log</text>
+  <text x="377.0" y="434.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">log_bin 默认 ON</text>
+  <rect x="572" y="394" width="168" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="656.0" y="414.4" font-size="9.5" fill="#495057" text-anchor="middle">sync_binlog=1 默认</text>
+  <rect x="760" y="394" width="176" height="34" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="848.0" y="414.4" font-size="9.5" fill="#495057" text-anchor="middle">只能文件，按大小切</text>
+  <path d="M186 411 L208 411" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M544 413 L568 413" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="466" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">读法</text>
+  <text x="48" y="504" font-size="10.4" fill="#495057">三条诊断日志都能在线开关（SET GLOBAL），代价都是同步写：general log 一条语句一次 IO，慢日志只在超阈值时写；</text>
+  <text x="48" y="522" font-size="10.4" fill="#495057">binlog 才是必须一直开的那一条——它决定崩溃后能回放到哪、副本能追到哪。</text>
+  <text x="48" y="548" font-size="10.4" fill="#B03A2E">时间戳：三份诊断日志的文件输出都按 log_timestamps 写，默认 UTC，与本地时间差 8 小时。</text>
+  <text x="48" y="568" font-size="10.4" fill="#495057">轮转：诊断日志走 FLUSH LOGS（错误日志另有 FLUSH ERROR LOGS）；binlog 由 max_binlog_size 与</text>
+  <text x="48" y="588" font-size="10.4" fill="#495057">binlog_expire_logs_seconds 决定，不按天。</text>
+</svg>
