@@ -162,6 +162,18 @@ MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIU
   本质是「查询模式」问题而不是类型问题。
 - 空间类型（`GEOMETRY` 及其子类）需要配套空间索引（`SPATIAL`），别混在通用业务表里当扩展字段用。
 
+## NULL Semantics
+
+`NULL` 不是 0，也不是空串，它表示「未知」。任何与 `NULL` 的算术或比较结果都是 `NULL`（既不是真也不是假），于是这几处最常出错：
+
+- **`SUM` 返回 `NULL`**：全为 `NULL` 或零行时 `SUM` 给 `NULL` 而不是 0，接口层要兜：`IFNULL(SUM(c), 0)` 或 `COALESCE(...)`。
+- **`count(column)` 不数 `NULL`**：要总行数写 `count(*)`；两者的差别见 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
+- **判空只能用 `IS NULL` / `IS NOT NULL`**：`column = NULL` 永远不成立。
+- **`NOT IN` 遇 `NULL` 变空集**：子查询结果里只要有一个 `NULL`，整个条件就是 UNKNOWN，外层返回空集——这也是 `NOT IN` 常不如 `NOT EXISTS` 可靠的原因。
+- **索引与去重把 `NULL` 当作一个可区分的值**：`DISTINCT` / `GROUP BY` 会把多个 `NULL` 合成一组，而 `UNIQUE` 索引里的多个 `NULL` **不互相冲突**。
+
+选型上的连带结论：如果一列在业务上「没有值」和「值是 0/空串」必须区分，就用 `NULL`；如果不需要区分，用 `NOT NULL DEFAULT` 更划算——`NULL` 会让索引统计、比较与聚合都多一层分支。
+
 ## Type Selection Summary
 
 | 场景 | 建议 | 理由 |
@@ -180,7 +192,7 @@ MySQL 除 SQL 标准的 `INT` / `SMALLINT` 外，还扩展了 `TINYINT`、`MEDIU
 - [MySQL Server](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [Indexes](/docs/CS/DB/MySQL/Index.md)
-- [SQL Execution](/docs/CS/DB/MySQL/SQL.md)
+- [Optimization](/docs/CS/DB/MySQL/Optimization.md)
 - [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)
 - [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)
 

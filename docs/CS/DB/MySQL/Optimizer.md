@@ -3,7 +3,7 @@
 MySQL 优化器是**代价驱动**的：它不靠规则打分选索引，而是把每种可行的取数据方式折算成 CPU 与 IO 的代价，
 再挑总和最小的那个。所以看懂执行计划的前提，是先看懂它的代价单位、Access Path 集合与统计信息来源。
 本篇按「成本常数 → Access Path → 代价计算 → 单表代价总表」的顺序展开；
-语句在 server 层的整体流转见 SQL，索引结构与回表成本见 Index 与 B-Tree。
+语句在 server 层的整体流转见 [Optimization](/docs/CS/DB/MySQL/Optimization.md)，索引结构与回表成本见 Index 与 B-Tree。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -317,7 +317,6 @@ Cost_estimate handler::table_scan_cost() {
 ## Links
 
 - [MySQL](/docs/CS/DB/MySQL/MySQL.md)
-- [SQL Execution](/docs/CS/DB/MySQL/SQL.md)
 - [Indexes](/docs/CS/DB/MySQL/Index.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [B-Tree](/docs/CS/DB/MySQL/B-Tree.md)

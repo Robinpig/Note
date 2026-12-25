@@ -1,7 +1,7 @@
 ## Introduction
 
 这页记录账号维护、密码重置、深分页这类「零散但反复要用」的操作经验。它不解释机制——
-索引结构与回表成本的成因见 Index 与 B-Tree，语句执行阶段见 SQL，这里只留「怎么做、这条命令在哪条版本线上还成立」。
+索引结构与回表成本的成因见 Index 与 B-Tree，语句执行阶段见 [Optimization](/docs/CS/DB/MySQL/Optimization.md)，这里只留「怎么做、这条命令在哪条版本线上还成立」。
 
 | 项 | 值 |
 | :--- | :--- |
@@ -113,7 +113,7 @@ select id, name from tb_user where id > 1000000 order by id limit 20;
 - [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)
 - [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Optimization](/docs/CS/DB/MySQL/Optimization.md)
-- [SQL](/docs/CS/DB/MySQL/SQL.md)
+- [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)
 
 ## References
 

@@ -18,7 +18,7 @@
 
 ## Mental Model
 
-### 先分清「取数太多」和「估算偏差」
+### Two Failure Modes
 
 排查一条慢查询只需要两步，而这两步对应两类完全不同的病：
 
@@ -27,7 +27,7 @@
 
 先做第 1 步，因为它的收益最大且与版本、硬件无关；做完还慢，才有资格怀疑优化器。
 
-### 优化器只能比较它枚举过的路径
+### The Optimizer Only Compares Enumerated Paths
 
 优化器的行为可以概括成一句话：**在它能想到的有限几条路径里，用近似的代价挑一条最便宜的**。「有限」和「近似」这两个词就是所有计划事故的来源，而每一个来源都有对应的旋钮。
 
@@ -129,6 +129,62 @@ SET optimizer_switch = 'mrr=on,batched_key_access=on';
 
 `Extra` 里出现 `Using join buffer (Batched Key Access)` 即为命中。实践中很少打开它：8.0 引入 hash join 之后，等值 join 在无索引场景走 `hash join`，有索引场景走 `ref` + 覆盖索引，BKA 能赢的区间被压得很窄。它的价值主要在「被驱动表索引选择性一般、且回表页分散」的批处理型报表查询上。
 
+### Counting Rows
+
+`SELECT COUNT(*)` 看着最简单，却是最能暴露「InnoDB 与 MyISAM 不是一类引擎」的语句：
+
+| 引擎 / 写法 | 结果从哪来 |
+| :-- | :-- |
+| `MyISAM` 不带 `WHERE` 的 `count(*)` | 直接读表元数据里记的行数 |
+| `InnoDB` 的 `count(*)` | **遍历最小的那棵可用二级索引**逐个计数；没有二级索引才退化成扫聚簇索引 |
+| `count(1)` | 与 `count(*)` 完全同一条路径，手册明确说没有性能差别 |
+| `count(column)` | 要取列值，**用不了「最小索引」这条捷径**，且**不统计该列为 NULL 的行** |
+
+`InnoDB` 不能像 `MyISAM` 那样读元数据，是因为并发事务各自「看到」的行数不同——`count(*)` 只统计**当前事务可见**的行，这才是它必须连着 read-view 一起理解的原因。
+
+针对「不带 `WHERE`、不带 `GROUP BY` 的全表行数统计」的性能改进在 **8.0.13** 落地（WL #10398），9.7 手册按同一口径描述；需要指定索引时仍可用 `FORCE INDEX`。
+
+### Limit
+
+只要语句里有 `LIMIT row_count` 且没有 `HAVING`，优化器会额外做几件事：
+
+- **为了少数几行改用索引**：平时它可能更愿意全表扫，有 `LIMIT` 时会倾向走索引早点拿到够用的行。
+- **`ORDER BY` 找到够用的行就停**：如果排序能靠索引顺序完成，极其便宜；如果需要 filesort，则**必须先把所有匹配行取出来排序**，才能确定前 N 行——这正是「加了 LIMIT 反而慢」的常见原因。
+- **`DISTINCT` 找到 N 个不同值就停**；`GROUP BY` 若能按索引顺序聚合，也不必算完多余的分组。
+- **发够行数就中止查询**（`SQL_CALC_FOUND_ROWS` 除外——它为了算总数会把结果读完）。
+- `LIMIT 0` 立即返回空集，可用来校验语句合法性或取结果列的元信息。
+
+一个容易踩的语义坑：`ORDER BY` 列有重复值时，行序本身是**不确定**的，而 `LIMIT` 会影响执行计划——所以**同一条 `ORDER BY` 带不带 `LIMIT` 可能返回不同顺序**。要稳定就补一个唯一列进去。
+
+8.0.21 起可以用 `optimizer_switch` 的 `prefer_ordering_index` 开关关掉「优先选有序索引」这个假设；更早的版本没有覆盖手段。
+
+`SQL_CALC_FOUND_ROWS` / `FOUND_ROWS()` 自 **8.0.17** 起废弃，手册给的替代是两步查询：
+
+```mysql
+-- 已废弃
+SELECT SQL_CALC_FOUND_ROWS * FROM t WHERE id > 100 LIMIT 10;
+SELECT FOUND_ROWS();
+
+-- 推荐：先取本页，再用同样的 WHERE 数总数
+SELECT * FROM t WHERE id > 100 LIMIT 10;
+SELECT COUNT(*) FROM t WHERE id > 100;
+```
+
+深分页（大 `offset`）的成本结构见 [Experiences](/docs/CS/DB/MySQL/Experiences.md)，那里给了三种写法与量级选型。
+
+### Index Invalidation
+
+索引失效的原因只有四类，全部可以用「条件能否在字典序上定位成一段」来解释：
+
+| 原因 | 例子 | 为什么失效 |
+| :-- | :-- | :-- |
+| 不满足最左匹配 | 索引 `(id, price, age)`，条件只有 `age > 5` | 联合索引按 `(id, price, age)` 排序，缺前导列就无法定位 |
+| 范围条件之后的列 | `id = 1 AND price BETWEEN 10 AND 20 AND age = 30` | `price` 是范围，`age` 在其后不再参与缩小范围 |
+| 对索引列做函数运算 | `WHERE YEAR(create_time) = 2022` | 索引里存的是原值，不是函数结果 |
+| 隐式转换 | `age` 是 `int`，写成 `WHERE age > '30'` | 转换发生在**索引列一侧**时，索引就用不上 |
+
+第四条最隐蔽：隐式字符类型转换、隐式字符集转换都算。判断标准是「转换发生在哪一侧」——转换在常量侧通常无害，转换在索引列侧等于给列套了函数。
+
 ### Optimizer Trace
 
 想知道优化器「当时在想什么」，用 trace 而不是猜。它记录的是候选计划的逐项代价、被淘汰的原因、以及每条 rewrite 规则是否生效。
@@ -141,6 +197,26 @@ SET optimizer_trace = 'enabled=off';
 ```
 
 输出是嵌套 JSON，几个必看的节点：`rows_estimation`（各表估行数与可选索引的代价）、`considered_execution_plans`（join 顺序候选）、`attached_conditions`（哪些条件下推到了引擎）、`reconsidering_access_paths_for_index_ordering`（是否为了让 `ORDER BY` 走索引而换了访问路径）。trace 有大小上限 `optimizer_trace_max_mem_size`，超了会被截断成 `TRACE TRUNCATED`。
+
+## Statement Lifecycle
+
+一条语句在 Server 层依次经过这些阶段，每一阶段失败的症状完全不同：
+
+| 阶段 | 做什么 | 出问题的样子 |
+| :-- | :-- | :-- |
+| connector | 建连、认证、加载权限 | 连接数打满、认证插件不匹配 |
+| cache | 5.7 及更早的查询缓存所在位置，**8.0 已整体移除** | 老配置项报未知变量 |
+| analysis | 词法与语法分析，构造解析树 | 语法错误 |
+| preprocessor | 校验表名列名、展开 `*`、消解歧义 | 未知列、列名歧义 |
+| optimizer | 按代价选访问路径与连接顺序 | 选错索引、统计信息失真 |
+| executor | 按 handler 接口驱动引擎 | 执行计划对但结果慢 |
+| engine | 存储引擎真正读写 | 锁等待、IO 瓶颈 |
+
+三处容易被旧资料带偏的细节：
+
+- **查询缓存没了**。`query_cache_type`、`query_cache_size` 随 8.0 一起消失；`SQL_CACHE` 已移除，`SQL_NO_CACHE` 仍能解析但被标为 deprecated 且**完全无效**。被移除的理由是失效粒度太粗：任一写操作都会清掉整表缓存，写多的库反而更慢。现在 Server 与引擎之间只剩表定义缓存，缓存的是表结构而不是结果集。
+- **连接复用走 `COM_RESET_CONNECTION`**（`mysql_reset_connection`）：清会话变量、临时表、事务状态，但保留连接本身，比重新握手便宜得多。服务端对应 `wait_timeout`（默认 **28800** 秒）与交互客户端用的 `interactive_timeout`。
+- **`rows_examined` 是 Server 层口径**。覆盖索引、索引下推、change buffer 合并都会让「Server 看到的行数」与「引擎真正执行的行数」偏离，不能拿它直接反推成本。
 
 ## Execution Plan
 
@@ -280,6 +356,20 @@ SELECT * FROM mysql.engine_cost;
 
 覆盖索引失效这一条最反直觉：索引没变，查询也没变，只因为另一个会话里有个长事务在改这张表，原本的覆盖索引查询就退化成回表查询。
 
+### Table Size, Fragmentation and Online DDL
+
+大表的代价是双份的：读写同时消耗 IO 与 CPU，而且 DDL 窗口越来越难排。对策只有两条——**拆**（分库分表）或**回收空洞**。
+
+`DELETE` 是逻辑删除：行被标记为可复用，空间并不会立刻还给操作系统，要等后续插入复用；长期增删之后数据页会变得分散，扫描同样行数要读更多页。判断标准是空间利用率，低到影响扫描时用重建表回收：
+
+```mysql
+ALTER TABLE t ENGINE = InnoDB;
+```
+
+这条语句在 8.0 之后走 Online DDL，重建期间仍允许增删改。它的内部可以拆成四步：扫描原表数据页写入临时文件 → 期间并发修改记入 row log → 临时文件生成后把 row log 回放上去 → 用新文件替换旧表数据。理解这四步就能判断风险点：row log 大小取决于重建期间的写入量，写入越猛越容易先把磁盘写满。
+
+大事务与它们是同一条线上的问题：长时间持有 undo 与锁，拉长 purge 落后与主从延迟，回滚代价还随时长线性增长——具体的四个连带影响见上文 `Optimizing InnoDB Transaction Management`。
+
 ## Performance Schema
 
 Performance Schema 是 MySQL 内置的低开销观测层，全内存、不落盘。理解它只需要两个概念：
@@ -330,7 +420,7 @@ Performance Schema 是 MySQL 内置的低开销观测层，全内存、不落盘
 - [Index](/docs/CS/DB/MySQL/Index.md)
 - [memory](/docs/CS/DB/MySQL/memory.md)
 - [Transaction](/docs/CS/DB/MySQL/Transaction.md)
-- [SQL](/docs/CS/DB/MySQL/SQL.md)
+- [Experiences](/docs/CS/DB/MySQL/Experiences.md)
 
 ## References
 

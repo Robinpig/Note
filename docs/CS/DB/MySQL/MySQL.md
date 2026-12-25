@@ -24,7 +24,7 @@ MySQL 最容易被当成"一个会执行 SQL 的进程"：写 SQL、拿结果，
 | 层 | 回答的问题 | 代表机制 | 失效症状 | 排障入口 |
 | :-- | :-- | :-- | :-- | :-- |
 | 连接与会话 | 谁在连、什么身份、什么会话状态 | 连接线程、权限快照、`wait_timeout` | 连接数打满、权限变更不生效、会话变量串味 | [Experiences](/docs/CS/DB/MySQL/Experiences.md)、[Server Logs](/docs/CS/DB/MySQL/serverlog.md) |
-| SQL 服务层 | 语句怎么被理解、怎么选执行方式 | 解析器、优化器、执行器 | 执行计划选错、全表扫描、统计信息失真 | [SQL](/docs/CS/DB/MySQL/SQL.md)、[Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
+| SQL 服务层 | 语句怎么被理解、怎么选执行方式 | 解析器、优化器、执行器 | 执行计划选错、全表扫描、统计信息失真 | [Optimization](/docs/CS/DB/MySQL/Optimization.md)、[Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
 | 引擎层 | 并发、事务、检索在引擎里怎么做 | B+Tree、行锁与 CATS、MVCC | 锁等待与死锁、undo 膨胀、回表过多 | [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)、[Locks](/docs/CS/DB/MySQL/lock.md) |
 | 物理层 | 数据以什么形态落在内存与磁盘 | 表空间、页、redo/undo/binlog、双写缓冲 | 恢复慢、磁盘 IO 打满、页半写 | [Memory](/docs/CS/DB/MySQL/memory.md)、[Redo Log](/docs/CS/DB/MySQL/redolog.md) |
 
@@ -280,7 +280,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 **崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住。
 
-**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行计划与代价见 [SQL](/docs/CS/DB/MySQL/SQL.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
+**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行阶段、执行计划与代价见 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
 
 **工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
 

@@ -824,33 +824,35 @@ Because both transactions are waiting for a resource to become available, neithe
 
 ## Minimizing and Handling Deadlocks
 
-You can cope with deadlocks and reduce the likelihood of their occurrence with the following techniques:
+降低死锁概率的手段有个优先级：改代码 > 改索引 > 改隔离级别 > 上串行化。前三条都不改变语义，最后一条改变了并发模型。
 
-- At any time, issue `SHOW ENGINE INNODB STATUS` to determine the cause of the most recent deadlock. That can help you to tune your application to avoid deadlocks.
-- `SHOW FULL PROCESSLIST`
-- table `INNODB_TRX`, `INNODB_LOCKS`, `INNODB_LOCK_WAITS` in information_schema
-- If frequent deadlock warnings cause concern, collect more extensive debugging information by enabling the `innodb_print_all_deadlocks` variable.
-  Information about each deadlock, not just the latest one, is recorded in the MySQL [error log](/docs/CS/DB/MySQL/serverlog.md).
-  Disable this option when you are finished debugging.
-- Always be prepared to re-issue a transaction if it fails due to deadlock. Deadlocks are not dangerous. Just try again.
-- Keep transactions small and short in duration to make them less prone to collision.
-- Commit transactions immediately after making a set of related changes to make them less prone to collision. In particular, do not leave an interactive **mysql** session open for a long time with an uncommitted transaction.
-- If you use *locking reads* (`SELECT ... FOR UPDATE` or `SELECT ... FOR SHARE`), try using a lower isolation level such as `READ COMMITTED`.
-- When modifying multiple tables within a transaction, or different sets of rows in the same table, do those operations in a consistent order each time.
-  Then transactions form well-defined queues and do not deadlock.
-  For example, organize database operations into functions within your application, or call stored routines, rather than coding multiple similar sequences of `INSERT`, `UPDATE`, and `DELETE` statements in different places.
-- Add well-chosen indexes to your tables so that your queries scan fewer index records and set fewer locks. Use `EXPLAIN SELECT` to determine which indexes the MySQL server regards as the most appropriate for your queries.
-- Use less locking. If you can afford to permit a `SELECT` to return data from an old snapshot, do not add a `FOR UPDATE` or `FOR SHARE` clause to it.
-  Using the `READ COMMITTED` isolation level is good here, because each consistent read within the same transaction reads from its own fresh snapshot.
-- If nothing else helps, serialize your transactions with table-level locks. The correct way to use `LOCK TABLES` with transactional tables,
-  such as `InnoDB` tables, is to begin a transaction with `SET autocommit = 0` (not `START TRANSACTION`) followed by `LOCK TABLES`,
-  and to not call `UNLOCK TABLES` until you commit the transaction explicitly. For example, if you need to write to table `t1` and read from table `t2`, you can do this:
+| 手段 | 为什么有效 |
+| :-- | :-- |
+| 事务尽量小、尽快提交 | 持锁窗口越短，冲突面越小；尤其不要留一个交互式会话挂着未提交事务 |
+| 固定访问顺序 | 多表或同一表的多个行集合，每次都按同一顺序加锁，事务自然排成队列而不是互相回环 |
+| 少扫行、少加锁 | 合适的索引让扫描记录更少，锁集就更小；不需要加锁的 `SELECT` 不要写 `FOR UPDATE` / `FOR SHARE` |
+| 加锁读降级到 `READ COMMITTED` | RC 下 gap 锁基本关闭，next-key 退化成 record，锁集显著缩小 |
+| 兜底：显式串行化 | 表级 `LOCK TABLES`（配 `autocommit=0`，事务显式提交后才 `UNLOCK TABLES`），或一张只有一行的「信号量」表 |
 
-  Table-level locks prevent concurrent updates to the table, avoiding deadlocks at the expense of less responsiveness for a busy system.
-- Another way to serialize transactions is to create an auxiliary “semaphore” table that contains just a single row.
-  Have each transaction update that row before accessing other tables. In that way, all transactions happen in a serial fashion.
-  Note that the `InnoDB` instant deadlock detection algorithm also works in this case, because the serializing lock is a row-level lock.
-  With MySQL table-level locks, the timeout method must be used to resolve deadlocks.
+`LOCK TABLES` 与事务表配合有固定的写法：先 `SET autocommit = 0`（不是 `START TRANSACTION`），再 `LOCK TABLES`，事务提交后才 `UNLOCK TABLES`。顺序写错会得到「表锁已放、事务未提交」的错位状态。注意表级锁下死锁只能靠超时解决——`InnoDB` 的即时死锁检测对表锁不适用。
+
+### Metadata Locks
+
+死锁不只是行锁。DDL 与查询之间靠元数据锁（MDL）互斥，而**事务内语句拿到的 MDL 会一直持有到事务提交**。所以「一个长事务 + 一条 `ALTER TABLE`」就能让后续所有访问这张表的语句排队等 MDL——现象是连接数暴涨、CPU 不高、查 `data_locks` 什么都看不到（MDL 在 Server 层）。做表结构变更前先确认没有长事务挂着。
+
+### Hot Row Contention
+
+热点行的问题不是死锁，而是**检测成本**。每个被堵住的新事务都要判断「我的加入会不会成环」，单次是 O(n)；1000 个并发更新同一行，检测量就是 10^6 量级。结果是没有死锁、CPU 打满，而每秒只跑完几个事务。
+
+三条解法，按代价从低到高：
+
+1. 在服务端或中间件做限流，把打到同一行的并发压到检测成本可接受的规模——多数场景这一步就够了。
+2. 关掉主动检测（`innodb_deadlock_detect=OFF`），只靠 `innodb_lock_wait_timeout` 超时。前提是你能确认这段业务不会真的死锁，否则会变成长时间挂住。
+3. 拆热点：把一行拆成多行（分段库存），更新时随机落到某一段，读取时再汇总。治本，但改数据模型。
+
+> [!NOTE]
+>
+> 两种兜底策略的语义不同：`innodb_lock_wait_timeout` 默认 **50 秒**，超时只回滚当前这条语句、**不回滚整个事务**；主动检测（`innodb_deadlock_detect` 默认 **ON**）在发现环时回滚**代价最小**的那个事务。后者更快、更彻底，代价就是上面说的检测开销。
 
 #### Diagnosing Deadlocks
 

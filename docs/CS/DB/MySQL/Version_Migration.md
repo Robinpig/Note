@@ -172,6 +172,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | lock.md（锁释放） | 「同一时刻释放所有锁」被当作两阶段锁的通用结论 | 补隔离级别分界：RC 及更弱级别会提前释放部分 gap 读锁（`lock0lock.h` 生命周期注释） | 已处置 |
 | Transaction.md（前三节） | Introduction 与 ACID Model 是英文手册原文（还留着「port substantial code from a different database system」的 5.7 语境）；隔离级别四小节整段英文；`### Transaction Isolation Levels` 缺四档总览、`SERIALIZABLE` 小节不存在 | 前三节改中文：ACID 四条落成表、隔离级别补矩阵图（图 2）与四档各自的实现杠杆，新增 `#### SERIALIZABLE` | 已处置 |
 | Transaction_Flow.md | 事务启动 / 改记录 / 提交三段是英文步骤清单，`Record modification` 用的是 5.7 时代「六步」旧表述且未说明标脏不等于落盘；`## Transaction flow` 标题大小写不一 | 三段改中文并分节（Starting a Transaction / Modifying a Record / Committing），补「置 purge 不等于删 undo」的读法，标题统一为 `## Transaction Flow` | 已处置 |
+| SQL.md（整页，已删除） | 页面本身是「语法速查 + 手册原文」的混装：`## Limit` 整节英文手册原文、`### Explain` 与 `Optimization.md` 的 Execution Plan 重复且只有 7 档 `type`（现行口径 12 档）、锁与死锁段落与 `lock.md` 重复、查询缓存段落仍按 5.7 讲 | 按「速查不单独成册」拆分后删除：语句生命周期 / `count` 三种 / `LIMIT` 优化 / 索引失效四类 / 大表与 Online DDL 并入 `Optimization.md`；MDL、热点行检测成本并入 `lock.md` 的 `Minimizing and Handling Deadlocks`；`NULL` 语义并入 `Type.md`；自增溢出 `Type.md` 已有，未重复搬。全部指向 SQL.md 的链接与正文指涉已改指 `Optimization.md` | 已处置（页面已删） |
 
 ## Links
 
