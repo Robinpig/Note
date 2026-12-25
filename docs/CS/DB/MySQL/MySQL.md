@@ -92,7 +92,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ### Connections and Session State
 
-连接建立后，MySQL 会为它分配一个线程，并把权限信息**复制一份到会话里**。所以连接存续期间的权限变更对这条连接无效，必须重连才生效——这与"查询缓存被整体移除"是同一类取舍：用快照换执行期不打锁。
+连接建立后，MySQL 会为它分配一个线程，并把权限信息**复制一份到会话里**（账号匹配、认证插件、角色激活的完整判定见 [ACL](/docs/CS/DB/MySQL/ACL.md)）。所以连接存续期间的权限变更对这条连接无效，必须重连才生效——这与"查询缓存被整体移除"是同一类取舍：用快照换执行期不打锁。
 
 `wait_timeout` 默认 28800 秒（8 小时），空闲超时后连接被服务端断开，客户端再发请求会收到 `Lost connection to MySQL server during query`。这条报错在连接池里通常表现为"偶发一次失败后恢复"，因为池会重建连接。
 
@@ -282,7 +282,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 **慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行阶段、执行计划与代价见 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
 
-**工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
+**工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，账号与授权看 [ACL](/docs/CS/DB/MySQL/ACL.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
 
 | 想知道什么 | 从哪读起 |
 | :-- | :-- |
@@ -292,6 +292,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
 | 要不要上组复制、切换时会不会丢数据 | [Replication](/docs/CS/DB/MySQL/replica.md?id=group-replication) |
+| 该给业务账号授多少权限、`Access denied` 从哪查 | [ACL](/docs/CS/DB/MySQL/ACL.md) |
 | 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
 | 大表怎么按月归档、删历史数据不锁表 | [Partition](/docs/CS/DB/MySQL/Partition.md) |
 | 乱码、排序不对、唯一键莫名冲突 | [Charset](/docs/CS/DB/MySQL/Charset.md) |
