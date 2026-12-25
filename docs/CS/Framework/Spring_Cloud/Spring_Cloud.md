@@ -4,7 +4,7 @@ Spring Cloud 不是「给 Spring Boot 加一个 jar」，而是把分布式系�
 
 | 设计 | 带来的直接后果 |
 | :-- | :-- |
-| Commons 抽象：`DiscoveryClient` / `ServiceInstance` / `ServiceRegistry` | 注册中心可换（Eureka / Consul / Nacos / ZooKeeper），业务只依赖接口；自动注册与 `/actuator/service-registry` 也挂在这层 |
+| Commons 抽象：`DiscoveryClient` / `ServiceInstance` / `ServiceRegistry` | 注册中心可换（Eureka / Consul / Nacos / ZooKeeper），业务只依赖接口；自动注册与 `/actuator/serviceregistry` 也挂在这层 |
 | `ReactiveLoadBalancer` + `ServiceInstanceListSupplier` | 「选哪个实例」与「实例列表从哪来、怎么缓存」正交；每个服务名有独立子上下文 |
 | 建在 Boot `Environment` 之上的 Config Data / `PropertySourceLocator` | 配置中心只是往 `Environment` 加节点，与 Boot 的绑定、`@ConfigurationProperties`、刷新机制共用一套规则 |
 | 网关 = 路由断言 + 过滤器链（WebFlux 或 WebMVC 两套 flavor） | 鉴权、限流、改写等入口横切沉到网关；5.x 把两套实现拆成独立 starter 与配置根 |
@@ -39,7 +39,7 @@ Spring Cloud 不是「给 Spring Boot 加一个 jar」，而是把分布式系�
 ## Source Baseline
 
 - 本机没有 Spring Cloud 5.x 的源码树，**本页不做逐行源码引证**；版本与对应关系取自 Maven Central 的 `spring-cloud-dependencies` 2026.0.1 / 2025.1.6 与 `spring-cloud-openfeign-dependencies` 5.1.1 的 POM，以及 2026-12 的 Spring 官方发布公告。
-- 专题页的源码引证以 5.0.x（2025.1 Oakwood）为基线，本页用「5.1 的变化」统一补充；Feign 四册（[Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)、[Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)、[Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)、[SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)）基于 `spring-cloud-openfeign` 5.1.1 与 Feign 13.17，属于当前基线。
+- 专题页的源码引证原则上以 5.1.1 为基线，各页页头会声明自己的核对基线（少数页面仍按 5.0.x 复核，差异由本页「Version Changes」补充）；Feign 四册（[Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md)、[Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md)、[Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md)、[SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md)）基于 `spring-cloud-openfeign` 5.1.1 与 Feign 13.17，属于当前基线。
 - 各专题页里出现的 `spring-cloud-starter-gateway`（旧名）、`spring.cloud.gateway.routes`（旧配置根）、`HystrixTargeter`（已删除）属于历史写法，以本页 [Version Changes](#version-changes) 与 [API Gateway](#api-gateway) 的现行写法为准。
 
 ## Quick Start
@@ -158,7 +158,7 @@ Spring Cloud 的组件可以按「请求路径 / 控制面 / 运行时」三层�
 
 ## Service Discovery
 
-服务发现由「读侧接口、写侧接口、自动注册接线」三块组成，注册中心的选型只替换实现，不改变业务代码。
+服务发现由「读侧接口、写侧接口、自动注册接线」三块组成，注册中心的选型只替换实现，不改变业务代码。这三块都落在 Commons 的共享抽象里，完整契约、`NamedContextFactory` 子上下文与刷新机制见 [Spring Cloud Commons](/docs/CS/Framework/Spring_Cloud/Commons.md)。
 
 ### DiscoveryClient
 
@@ -166,7 +166,7 @@ Spring Cloud 的组件可以按「请求路径 / 控制面 / 运行时」三层�
 
 ### ServiceRegistry
 
-`ServiceRegistry` 是写侧抽象：`register(Registration)`、`deregister(Registration)`；`Registration` 带 status（`UP` / `OUT_OF_SERVICE` / `DOWN`）。Eureka 的 `EurekaServiceRegistry`、Nacos 的 `NacosServiceRegistry`、Consul 的 `ConsulServiceRegistry` 都实现这个接口。当前状态由 `ServiceRegistryEndpoint`（`/actuator/service-registry`）暴露与修改，改状态后多数客户端的 `ServiceInstanceListSupplier` 会按 status 过滤掉不可用实例。
+`ServiceRegistry` 是写侧抽象：`register(Registration)`、`deregister(Registration)`；`Registration` 带 status（`UP` / `OUT_OF_SERVICE` / `DOWN`）。Eureka 的 `EurekaServiceRegistry`、Nacos 的 `NacosServiceRegistry`、Consul 的 `ConsulServiceRegistry` 都实现这个接口。当前状态由 `ServiceRegistryEndpoint`（`/actuator/serviceregistry`）暴露与修改，改状态后多数客户端的 `ServiceInstanceListSupplier` 会按 status 过滤掉不可用实例。
 
 ### AbstractAutoServiceRegistration
 
@@ -182,10 +182,20 @@ Spring Cloud 的组件可以按「请求路径 / 控制面 / 运行时」三层�
 
 - **接入方式**：`spring.config.import=configserver:`（允许缺失写 `optional:configserver:`）；`spring.cloud.config.uri` / `discovery.enabled=true` 定位配置服务器。Boot 2.4 起的 Config Data API 在 `prepareEnvironment` 阶段调用 `ConfigDataLoader`，比旧 bootstrap 上下文更早、更可控。
 - **Config Server 侧**：`@EnableConfigServer` 暴露 `/{application}/{profile}/{label}` 的 Environment 表示（JSON / YAML / properties）；后端可以是 Git、JDBC、Vault、本地文件，`label` 对应分支或版本。Server 与 Client 的细节见 [Config](/docs/CS/Framework/Spring_Cloud/Config.md)。
-- **绑定与刷新**：远程属性进 `Environment` 后，`@ConfigurationProperties` 与 `@Value` 照 Boot 规则绑定；运行期刷新由 `/actuator/refresh` 或配置中心推送触发 `ContextRefresher`——重建 `Environment`、清 `@RefreshScope` 缓存，Bean 在下次访问时重建（惰性代理）。
+- **绑定与刷新**：远程属性进 `Environment` 后，`@ConfigurationProperties` 与 `@Value` 照 Boot 规则绑定；运行期刷新由 `/actuator/refresh` 或配置中心推送触发 `ContextRefresher`——重建 `Environment`、清 `@RefreshScope` 缓存，Bean 在下次访问时重建（启动时 `RefreshScope` 默认 `eager=true` 会预实例化）。刷新细节见 [Spring Cloud Commons](/docs/CS/Framework/Spring_Cloud/Commons.md?id=configuration-refresh)。
 - **刷新的边界**：`@RefreshScope` 不能刷新难以重建的 Bean（`DataSource`、`ExecutorService`）；把 `@Configuration` 标成 `@RefreshScope` 期望其内部 `@Bean` 全部刷新并不可靠，动态配置请放进 `@ConfigurationProperties` + `@RefreshScope` 的 Bean。
 - **批量推送**：`ContextRefresher` 只影响当前实例；多实例广播由 Spring Cloud Bus 完成（`RefreshRemoteApplicationEvent`），**2026.0 起 Bus 已并入 Spring Cloud Stream**，不再作为独立集成链路。
 - **三种实现怎么选**：[Config](/docs/CS/Framework/Spring_Cloud/Config.md)（自建 Git + 审核流程）、[Consul](/docs/CS/Framework/Spring_Cloud/Consul.md)（配置与服务目录同一套 Raft）、[Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md)（Nacos Config，namespace / group / 灰度发布能力最完整）。
+
+## Kubernetes
+
+Spring Cloud Kubernetes 不引入新的注册中心或配置中心，而是把 **Kubernetes API Server 当注册中心与配置中心**：discovery 读 `Service` + `Endpoints`（或 `EndpointSlice`），配置线通过 Config Data 的 `spring.config.import=kubernetes:` 读 `ConfigMap` / `Secret`，reload 监听变更后触发刷新或重启，选主用 `ConfigMap`（不是 `Lease`）。
+
+- **两套客户端二选一**：官方 `spring-cloud-starter-kubernetes-client-all` 或 Fabric8 `spring-cloud-starter-kubernetes-fabric8-all`；同时引入会触发条件互斥。
+- **平台检测是前提**：环境变量 `KUBERNETES_SERVICE_HOST` + `KUBERNETES_SERVICE_PORT` 成对出现才自动判定为 K8s，也可用 `spring.main.cloud-platform=kubernetes` 强制指定。
+- **两个默认容易踩**：`spring.cloud.kubernetes.secrets.enabled` 默认 `false`（不读 Secret）；`spring.cloud.kubernetes.reload.enabled` 默认 `false`（配置变了不刷新）。
+- **负载均衡两种模式**：`spring.cloud.kubernetes.loadbalancer.mode=POD`（默认，选 Pod IP）或 `SERVICE`（走 Service DNS，实际由 kube-proxy 负载均衡）。
+- 机制、属性默认值、RBAC 与排错顺序见 [Spring Cloud Kubernetes](/docs/CS/Framework/Spring_Cloud/Kubernetes.md)。
 
 ## RPC
 
@@ -251,9 +261,9 @@ Spring Cloud Gateway 是现行 API 网关实现；Gateway 5.x（2025.1 Oakwood �
 Spring Cloud Stream 在应用与消息中间件之间加了一层 Binder，业务只写「绑定」（`bindings`）与函数式处理逻辑（`Supplier` / `Function` / `Consumer`），中间件由 Binder 决定。
 
 - **Binder SPI**：Kafka Binder（destination → topic，consumer group → group）、RabbitMQ Binder（destination → exchange / queue）、RocketMQ Binder（由 Spring Cloud Alibaba 提供）；Binder 负责消费者组、分区、offset、重试与死信，业务代码保持中立。
-- **函数式模型**：3.x 起 `@StreamListener` / `@EnableBinding` 已被函数式模型取代，用 `spring.cloud.function.definition` 指定绑定函数；命令式发送用 `StreamBridge`。
+- **函数式模型**：3.x 起 `@StreamListener` / `@EnableBinding` 已被函数式模型取代，用 `spring.cloud.function.definition` 指定绑定函数；命令式发送用 `StreamBridge`。`FunctionCatalog` 如何发现 Bean、做组合（`a|b`）与动态路由（`functionRouter`）见 [Spring Cloud Function](/docs/CS/Framework/Spring_Cloud/Function.md)。
 - **版本变化**：5.0 起迁移 Jackson 3，移除了基于 Reactor Kafka 的 `spring-cloud-stream-binder-kafka-reactive`；**2026.0 起 Spring Cloud Bus 并入 Spring Cloud Stream**，广播刷新事件不再需要独立集成链路。
-- 细节见 [Stream](/docs/CS/Framework/Spring_Cloud/Stream.md)；中间件本身见 [Spring Kafka](/docs/CS/Framework/Spring/Kafka.md) 与 [Spring AMQP](/docs/CS/Framework/Spring/AMQP.md)。
+- 细节见 [Stream](/docs/CS/Framework/Spring_Cloud/Stream.md) 与 [Spring Cloud Function](/docs/CS/Framework/Spring_Cloud/Function.md)；中间件本身见 [Spring Kafka](/docs/CS/Framework/Spring/Kafka.md) 与 [Spring AMQP](/docs/CS/Framework/Spring/AMQP.md)。
 
 ## Contract Testing
 
@@ -279,7 +289,7 @@ Spring Cloud Alibaba 是阿里中间件与 Spring Cloud 抽象之间的适配层
 
 ## Version Changes
 
-- **2026.0 Paddington（子项目 5.1.x，配 Boot 4.2.x）**：Spring Cloud Bus 并入 Spring Cloud Stream；OpenFeign 升到 5.1.1（内部 Feign 13.17）；CircuitBreaker 升级 Resilience4j 2.4.x 并保留 Framework 7 内建 retry 实现；Gateway / Config / Stream 等随列车统一到 5.1.1。`RestTemplate` 随 Framework 7.1 正式弃用，新代码与文档示例统一用 `RestClient`。
+- **2026.0 Paddington（子项目 5.1.x，配 Boot 4.2.x）**：Spring Cloud Bus 并入 Spring Cloud Stream；OpenFeign 升到 5.1.1（内部 Feign 13.17）；CircuitBreaker 升级 Resilience4j 2.4.x 并保留 Framework 7 内建 retry 实现；Gateway / Config / Stream 等随列车统一到 5.1.1。`RestTemplate` 随 Framework 7.1 正式弃用，新代码与文档示例统一用 `RestClient`。Spring Cloud Kubernetes 5.1.1 以 `spring.config.import=kubernetes:` 的 Config Data 路径为主，并新增 `cacheable.blocking/reactive.enabled` 缓存发现模式；Spring Cloud Function 5.1.1 保持 `FunctionCatalog` + `RoutingFunction` 模型。
 - **2025.1 Oakwood（子项目 5.0.x，配 Boot 4.0.x）**：Gateway 拆成 WebFlux / WebMVC 两套 flavor（starter 与配置根改名）；Config 5.0 迁移 Jackson 3 并移除全部弃用 API；Consul 5.0 改用非阻塞 Interface Client；Stream 5.0 移除 Reactor Kafka Binder；CircuitBreaker 新增 Framework 7 内建 retry 实现，`spring-cloud-circuitbreaker-spring-retry` 进入维护。
 - **更早的 2020.0（Ilford）**：Bootstrap 上下文默认禁用；Ribbon、Hystrix、Zuul 从 Netflix 集成中移除，LoadBalancer 成为默认；这些是升级到 4.x / 5.x 之前就该完成的历史迁移。
 
@@ -305,6 +315,9 @@ Spring Cloud Alibaba 是阿里中间件与 Spring Cloud 抽象之间的适配层
 | 目的 | 阅读顺序 |
 | :-- | :-- |
 | 从零搭一套微服务 | 本页 [Quick Start](#quick-start) → [gateway](/docs/CS/Framework/Spring_Cloud/gateway.md) → [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md) → [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md) |
+| 看底层共享抽象 | [Commons](/docs/CS/Framework/Spring_Cloud/Commons.md) → [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md) → [Config](/docs/CS/Framework/Spring_Cloud/Config.md) |
+| 写函数式消息 / Serverless | [Function](/docs/CS/Framework/Spring_Cloud/Function.md) → [Stream](/docs/CS/Framework/Spring_Cloud/Stream.md) → [Spring Kafka](/docs/CS/Framework/Spring/Kafka.md) |
+| 部署到 Kubernetes | [Kubernetes](/docs/CS/Framework/Spring_Cloud/Kubernetes.md) → [Commons](/docs/CS/Framework/Spring_Cloud/Commons.md) → [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md) |
 | 把 Feign 挖到底 | [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md) → [Contract](/docs/CS/Framework/Spring_Cloud/Feign/Contract.md) → [Proxy](/docs/CS/Framework/Spring_Cloud/Feign/Proxy.md) → [Invocation](/docs/CS/Framework/Spring_Cloud/Feign/Invocation.md) → [SpringCloudIntegration](/docs/CS/Framework/Spring_Cloud/Feign/SpringCloudIntegration.md) |
 | 配置中心与刷新 | [Config](/docs/CS/Framework/Spring_Cloud/Config.md) → [Consul](/docs/CS/Framework/Spring_Cloud/Consul.md) → [Alibaba](/docs/CS/Framework/Spring_Cloud/Alibaba.md) |
 | 容错与限流 | [Resilience4j](/docs/CS/Framework/Spring_Cloud/Resilience4j.md) → [Sentinel](/docs/CS/Framework/Sentinel/Sentinel.md) → [Hystrix](/docs/CS/Framework/Spring_Cloud/Hystrix.md)（了解历史） |
@@ -318,6 +331,9 @@ Spring Cloud Alibaba 是阿里中间件与 Spring Cloud 抽象之间的适配层
 - [Spring Framework](/docs/CS/Framework/Spring/Spring.md)
 - [Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)
 - [Spring Cloud 目录索引](/docs/CS/Framework/Spring_Cloud/README.md)
+- [Commons](/docs/CS/Framework/Spring_Cloud/Commons.md)
+- [Function](/docs/CS/Framework/Spring_Cloud/Function.md)
+- [Kubernetes](/docs/CS/Framework/Spring_Cloud/Kubernetes.md)
 - [gateway](/docs/CS/Framework/Spring_Cloud/gateway.md)
 - [Feign](/docs/CS/Framework/Spring_Cloud/Feign.md)
 - [LoadBalancer](/docs/CS/Framework/Spring_Cloud/LoadBalancer.md)

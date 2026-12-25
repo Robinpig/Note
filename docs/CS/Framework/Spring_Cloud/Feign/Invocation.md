@@ -12,6 +12,14 @@
 - **`RequestInterceptor` 与 `MethodInterceptor` 是两个不同扩展点**：前者只能改 `RequestTemplate`（在 `targetRequest` 里按序 apply，源码明确「不保证顺序」），后者能拿到原始参数、模板和响应，且能短路整个 HTTP 交换。
 - **404 能否被解码有前提**：只有 `dismiss404 == true` 且返回类型非 void，404 才进入正常解码；错误响应默认走 `ErrorDecoder`，`decodeErrorResponses` 开关才允许用 Decoder 解 4xx/5xx body。
 
+<div style="text-align: center;">
+
+![OpenFeign 13.17 一次调用的责任链](img/feign-invocation-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一次 Feign 调用的主链与重试边界：MethodInterceptor 链在重试循环之外，重试只重复最内层的 HTTP 交换与解码。</p>
+
 ## invoke: Entry and Interceptor Chain
 
 `SynchronousMethodHandler.invoke` 先把实参展开成 `RequestTemplate`，包成 `Invocation` 上下文，再构造责任链：

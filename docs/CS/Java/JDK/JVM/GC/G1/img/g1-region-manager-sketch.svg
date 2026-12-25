@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="680" viewBox="0 0 940 680" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1HeapRegionManager：四套映射、三态提交图与异步去提交</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="402" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1HeapRegionManager：四套映射、三态提交图与异步去提交</text>
+  <text x="30" y="49" font-size="10.2" fill="#495057">JDK 25 基线：1 MB Region / 4 KB OS 页示例；commit 与 uncommit 同步推进四块映射，shrink 只标 Inactive，service thread 分批归还</text>
+  <rect x="24" y="64" width="892" height="168" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="84.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">四套映射：Region 粒度与 OS 页的两种关系</text>
+  <text x="42" y="118" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">Java 堆</text>
+  <rect x="140" y="100" width="218" height="26" rx="4" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="249" y="117" font-size="8.0" fill="#1f2a3a" text-anchor="middle" font-weight="normal">1 个 Region = 1 MB</text>
+  <text x="376" y="117" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Larger：1 Region = 256 页；commit 整段，NUMA 按 Region 放置</text>
+  <text x="42" y="150" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">Mark Bitmap</text>
+  <rect x="140" y="132" width="96" height="26" rx="4" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="188" y="149" font-size="8.0" fill="#1f2a3a" text-anchor="middle" font-weight="normal">16 KB = 4 页</text>
+  <text x="254" y="149" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Larger：1 bit / mark word，1 字节位图覆盖 64 B 堆</text>
+  <text x="42" y="182" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">BOT</text>
+  <rect x="140" y="164" width="420" height="26" rx="4" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="146" y="167" width="198" height="20" rx="3" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="181" font-size="7.8" fill="#1f2a3a" text-anchor="middle" font-weight="normal">Region A：2 KB</text>
+  <rect x="352" y="167" width="202" height="20" rx="3" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="453" y="181" font-size="7.8" fill="#1f2a3a" text-anchor="middle" font-weight="normal">Region B：2 KB</text>
+  <text x="574" y="181" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Small：1 个 2 MB 页 = 2 Region，共享 _lock</text>
+  <text x="42" y="214" font-size="8.8" fill="#1f2a3a" text-anchor="start" font-weight="600">Card Table</text>
+  <rect x="140" y="196" width="420" height="26" rx="4" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="146" y="199" width="198" height="20" rx="3" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="245" y="213" font-size="7.8" fill="#1f2a3a" text-anchor="middle" font-weight="normal">Region A：2 KB</text>
+  <rect x="352" y="199" width="202" height="20" rx="3" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="453" y="213" font-size="7.8" fill="#1f2a3a" text-anchor="middle" font-weight="normal">Region B：2 KB</text>
+  <text x="574" y="213" font-size="7.8" fill="#495057" text-anchor="start" font-weight="normal">Small：清完共享页内全部 Region 位才真正 unmap</text>
+  <rect x="24" y="246" width="440" height="198" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="244.0" y="266.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">三态提交图 G1CommittedRegionMap 与锁协议</text>
+  <rect x="38" y="286" width="118" height="42" rx="8" fill="#8f8f8f" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="97.0" y="306.0" font-size="9.2" fill="#ffffff" font-weight="600" text-anchor="middle">Uncommitted</text>
+  <rect x="178" y="286" width="118" height="42" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="237.0" y="306.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Active</text>
+  <rect x="330" y="286" width="118" height="42" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="389.0" y="306.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">Inactive</text>
+  <line x1="156" y1="307" x2="176" y2="307" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="166" y="278" font-size="7.4" fill="#1f2a3a" text-anchor="middle" font-weight="normal">activate</text>
+  <line x1="296" y1="307" x2="328" y2="307" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="312" y="278" font-size="7.4" fill="#1f2a3a" text-anchor="middle" font-weight="normal">deactivate</text>
+  <path d="M360,328 C360,354 236,354 236,330" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="298" y="370" font-size="7.6" fill="#1f2a3a" text-anchor="middle" font-weight="normal">reactivate()：Inactive → Active（无需重新 mmap）</text>
+  <path d="M420,328 L420,392 L80,392 L80,330" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="250" y="386" font-size="7.6" fill="#1f2a3a" text-anchor="middle" font-weight="normal">uncommit()：Inactive → Uncommitted（service thread）</text>
+  <text x="38" y="414" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">safepoint 内：VM thread 或持 FreeList_lock 的 GC worker</text>
+  <text x="38" y="430" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">safepoint 外：active → Heap_lock；inactive → Uncommit_lock</text>
+  <rect x="476" y="246" width="440" height="198" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="696.0" y="266.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">扩容：expand_by / expand_exact</text>
+  <rect x="490" y="284" width="190" height="86" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="585.0" y="304.0" font-size="8.9" fill="#1f2a3a" font-weight="600" text-anchor="middle">expand_by</text>
+  <text x="585.0" y="321.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">① expand_inactive()</text>
+  <text x="585.0" y="336.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">   先 reactivate 待去提交区</text>
+  <text x="585.0" y="351.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">② 仍不足 → expand_any()</text>
+  <text x="585.0" y="366.0" font-size="7.6" fill="#1f2a3a" text-anchor="middle">   next_committable_range</text>
+  <rect x="704" y="284" width="200" height="86" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="804.0" y="304.0" font-size="8.9" fill="#1f2a3a" font-weight="600" text-anchor="middle">expand_exact</text>
+  <text x="804.0" y="321.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">Humongous / NUMA 指定位置</text>
+  <text x="804.0" y="336.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">Inactive → Uncommit_lock</text>
+  <text x="804.0" y="351.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">→ reactivate；否则 expand</text>
+  <text x="804.0" y="366.0" font-size="7.5" fill="#1f2a3a" text-anchor="middle">最后 assert is_free()</text>
+  <line x1="680" y1="327" x2="702" y2="327" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="490" y="396" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">expand() = commit 四 mapper + 按需 new G1HeapRegion + activate_regions</text>
+  <text x="490" y="414" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">reactivate 先 clear_auxiliary_data_structures()：位图 / BOT 清旧数据</text>
+  <text x="490" y="432" font-size="7.6" fill="#1f2a3a" text-anchor="start" font-weight="normal">initialize_regions()：复位 Region、设 NUMA 节点、插入 free list</text>
+  <rect x="24" y="456" width="440" height="190" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="244.0" y="476.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Free list：单条有序双端链表与并行 claim</text>
+  <text x="38" y="492.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 只有一条主 G1FreeRegionList；按 hrm_index 升序</text>
+  <text x="38" y="509.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• head 取 Old / 单 Region Humongous</text>
+  <text x="38" y="526.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• tail 取 Young（Eden / Survivor）</text>
+  <text x="38" y="543.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• NUMA：先 requested node，失败退回任意节点</text>
+  <text x="38" y="560.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 连续：find_contiguous_in_free_list → allow_expand</text>
+  <text x="38" y="577.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• rebuild_free_list：worker 分块收集 → append_ordered</text>
+  <text x="38" y="594.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• G1HeapRegionClaimer：长度 = _next_highest_used_hrm_index</text>
+  <text x="38" y="611.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• claim_region() 用 Atomic::cmpxchg(Unclaimed, Claimed)</text>
+  <text x="38" y="628.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 不变量：仅 Active 可入 free list；at() 断言可用</text>
+  <rect x="476" y="456" width="440" height="190" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="696.0" y="476.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">shrink 与后台 uncommit：先标 Inactive，再分批归还</text>
+  <text x="490" y="492.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 触发：Full GC / Remark → resize_heap_if_necessary()</text>
+  <text x="490" y="510.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• shrink_by()：从 _next_highest_used 反向找连续空 free 段</text>
+  <text x="490" y="528.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• shrink_at() → deactivate_regions()：只标 Inactive，不 unmap</text>
+  <text x="490" y="546.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• uncommit_regions_if_necessary() → enqueue 后台任务</text>
+  <text x="490" y="564.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 首次延迟 100 ms；每轮 ≤ 128 MB；还有则 10 ms 后继续</text>
+  <text x="490" y="582.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• execute() 用 SuspendibleThreadSetJoiner 避开 STW</text>
+  <text x="490" y="600.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• uncommit 四 mapper + inactive 位图；共享页清空才 unmap</text>
+  <text x="490" y="618.0" font-size="7.7" fill="#1f2a3a" text-anchor="start" font-weight="normal">• 竞态：expand_exact 见 Inactive → Uncommit_lock → reactivate</text>
+  <text x="30" y="666" font-size="7.8" fill="#1f2a3a" text-anchor="start" font-weight="normal">Region 尺寸：自动 clamp(-Xmx / 2048, 1 MB, 32 MB) 再取 2 的幂；显式指定上限 LP64 为 512 MB。</text>
+</svg>

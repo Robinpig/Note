@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<title>OpenFeign 13.17 · 一次调用的责任链</title>
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="71" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahb" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="34" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">OpenFeign 13.17 · 一次调用的责任链与重试边界</text>
+<text x="34" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">13.x 在 SynchronousMethodHandler 里先走 MethodInterceptor 链，链内每一步都可改写、短路或继续调用 chain.next</text>
+<rect x="24" y="64" width="912" height="262" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="82" font-size="10.2" fill="#2B4674" font-weight="600">① 调用主链（从代理方法到 HTTP 响应）</text>
+<rect x="38" y="92" width="132" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c6"><rect x="38" y="92" width="132" height="100" rx="9.5"/></clipPath>
+<rect x="38.8" y="92" width="3.6" height="100" fill="#93A5BE" opacity="0.9" clip-path="url(#c6)"/>
+<text x="50" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">代理方法</text>
+<text x="50" y="119" font-size="6.8" fill="#37474F">FeignInvocationHandler</text>
+<text x="50" y="128.2" font-size="6.8" fill="#37474F">按 Method 查</text>
+<text x="50" y="137.39999999999998" font-size="6.8" fill="#37474F">MethodHandler</text>
+<text x="50" y="146.59999999999997" font-size="6.8" fill="#37474F">参数原样传入</text>
+<rect x="190" y="92" width="166" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c14"><rect x="190" y="92" width="166" height="100" rx="9.5"/></clipPath>
+<rect x="190.8" y="92" width="3.6" height="100" fill="#A8D5BA" opacity="0.9" clip-path="url(#c14)"/>
+<text x="202" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">MethodInterceptor 链</text>
+<text x="202" y="119" font-size="6.7" fill="#37474F">Invocation 对象携带：</text>
+<text x="202" y="128.1" font-size="6.7" fill="#37474F">method / args /</text>
+<text x="202" y="137.2" font-size="6.7" fill="#37474F">RequestTemplate / response</text>
+<text x="202" y="146.29999999999998" font-size="6.7" fill="#37474F">可短路直接返回值</text>
+<text x="202" y="155.39999999999998" font-size="6.7" fill="#37474F">不调用 chain.next()</text>
+<rect x="376" y="92" width="164" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c23"><rect x="376" y="92" width="164" height="100" rx="9.5"/></clipPath>
+<rect x="376.8" y="92" width="3.6" height="100" fill="#F5C99B" opacity="0.9" clip-path="url(#c23)"/>
+<text x="388" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">SynchronousHandler</text>
+<text x="388" y="119" font-size="6.8" fill="#37474F">构造 RequestTemplate</text>
+<text x="388" y="128.2" font-size="6.8" fill="#37474F">展开参数 / 编码 Body</text>
+<text x="388" y="137.39999999999998" font-size="6.8" fill="#37474F">执行重试循环</text>
+<text x="388" y="146.59999999999997" font-size="6.8" fill="#37474F">调用 client.execute</text>
+<text x="388" y="155.79999999999995" font-size="6.8" fill="#37474F">拿回 Response</text>
+<rect x="560" y="92" width="164" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c32"><rect x="560" y="92" width="164" height="100" rx="9.5"/></clipPath>
+<rect x="560.8" y="92" width="3.6" height="100" fill="#C7B8E8" opacity="0.9" clip-path="url(#c32)"/>
+<text x="572" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">Client / LB / 熔断</text>
+<text x="572" y="119" font-size="6.7" fill="#37474F">Client.execute 发出</text>
+<text x="572" y="128.1" font-size="6.7" fill="#37474F">FeignBlockingLoad</text>
+<text x="572" y="137.2" font-size="6.7" fill="#37474F">BalancerClient 换实例</text>
+<text x="572" y="146.29999999999998" font-size="6.7" fill="#37474F">开启熔断时外层是</text>
+<text x="572" y="155.39999999999998" font-size="6.7" fill="#37474F">FeignCircuitBreaker</text>
+<rect x="744" y="92" width="178" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c41"><rect x="744" y="92" width="178" height="100" rx="9.5"/></clipPath>
+<rect x="744.8" y="92" width="3.6" height="100" fill="#A8D5BA" opacity="0.9" clip-path="url(#c41)"/>
+<text x="756" y="107" font-size="8.3" fill="#1e1e1e" font-weight="600">ResponseHandler</text>
+<text x="756" y="119" font-size="6.8" fill="#37474F">2xx → Decoder 解码</text>
+<text x="756" y="128.2" font-size="6.8" fill="#37474F">dismiss404 / decodeVoid</text>
+<text x="756" y="137.39999999999998" font-size="6.8" fill="#37474F">4xx/5xx → ErrorDecoder</text>
+<text x="756" y="146.59999999999997" font-size="6.8" fill="#37474F">响应拦截器 / 日志</text>
+<text x="756" y="155.79999999999995" font-size="6.8" fill="#37474F">关闭响应流</text>
+<line x1="170" y1="142" x2="186" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="356" y1="142" x2="372" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="540" y1="142" x2="556" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="724" y1="142" x2="740" y2="142" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="350" width="446" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="38" y="368" font-size="10.2" fill="#8A5A00" font-weight="600">② 重试循环（SynchronousMethodHandler）</text>
+<rect x="38" y="378" width="196" height="144" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c56"><rect x="38" y="378" width="196" height="144" rx="9.5"/></clipPath>
+<rect x="38.8" y="378" width="3.6" height="144" fill="#F5C99B" opacity="0.9" clip-path="url(#c56)"/>
+<text x="50" y="393" font-size="8.3" fill="#1e1e1e" font-weight="600">Retryer 判定</text>
+<text x="50" y="405" font-size="6.8" fill="#37474F">retryer.continueOrPropagate</text>
+<text x="50" y="414.2" font-size="6.8" fill="#37474F">抛出 RetryableException</text>
+<text x="50" y="423.4" font-size="6.8" fill="#37474F">则按 backoff 重试</text>
+<text x="50" y="432.59999999999997" font-size="6.8" fill="#37474F">超过 maxAttempts 抛出</text>
+<text x="50" y="441.79999999999995" font-size="6.8" fill="#37474F">Retryer.Default 有</text>
+<text x="50" y="450.99999999999994" font-size="6.8" fill="#37474F">period / maxPeriod</text>
+<rect x="262" y="378" width="194" height="144" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c66"><rect x="262" y="378" width="194" height="144" rx="9.5"/></clipPath>
+<rect x="262.8" y="378" width="3.6" height="144" fill="#93A5BE" opacity="0.9" clip-path="url(#c66)"/>
+<text x="274" y="393" font-size="8.3" fill="#1e1e1e" font-weight="600">注意事项</text>
+<text x="274" y="405" font-size="6.8" fill="#37474F">默认 Retryer.NEVER_RETRY</text>
+<text x="274" y="414.2" font-size="6.8" fill="#37474F">不自动重试（除非配置）</text>
+<text x="274" y="423.4" font-size="6.8" fill="#37474F">与 LB / Resilience4j Retry</text>
+<text x="274" y="432.59999999999997" font-size="6.8" fill="#37474F">叠加会乘法放大流量</text>
+<text x="274" y="441.79999999999995" font-size="6.8" fill="#37474F">POST 非幂等要禁用</text>
+<text x="274" y="450.99999999999994" font-size="6.8" fill="#37474F">重试对请求模板重新编码</text>
+<line x1="234" y1="450" x2="258" y2="450" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="490" y="350" width="446" height="190" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="504" y="368" font-size="10.2" fill="#4A3B6B" font-weight="600">③ 编解码与异常</text>
+<rect x="504" y="378" width="198" height="144" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c79"><rect x="504" y="378" width="198" height="144" rx="9.5"/></clipPath>
+<rect x="504.8" y="378" width="3.6" height="144" fill="#A8D5BA" opacity="0.9" clip-path="url(#c79)"/>
+<text x="516" y="393" font-size="8.3" fill="#1e1e1e" font-weight="600">RequestTemplate 展开</text>
+<text x="516" y="405" font-size="6.8" fill="#37474F">URI 模板变量 + 查询参数</text>
+<text x="516" y="414.2" font-size="6.8" fill="#37474F">queryMap / headerMap</text>
+<text x="516" y="423.4" font-size="6.8" fill="#37474F">Body → Encoder</text>
+<text x="516" y="432.59999999999997" font-size="6.8" fill="#37474F">formParams 编码</text>
+<text x="516" y="441.79999999999995" font-size="6.8" fill="#37474F">Content-Type 由模板决定</text>
+<text x="516" y="450.99999999999994" font-size="6.8" fill="#37474F">展开失败提前报错</text>
+<rect x="728" y="378" width="194" height="144" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c89"><rect x="728" y="378" width="194" height="144" rx="9.5"/></clipPath>
+<rect x="728.8" y="378" width="3.6" height="144" fill="#C7B8E8" opacity="0.9" clip-path="url(#c89)"/>
+<text x="740" y="393" font-size="8.3" fill="#1e1e1e" font-weight="600">Response / ErrorDecoder</text>
+<text x="740" y="405" font-size="6.8" fill="#37474F">Response.body() 流只读一次</text>
+<text x="740" y="414.2" font-size="6.8" fill="#37474F">Decoder 按 returnType 解码</text>
+<text x="740" y="423.4" font-size="6.8" fill="#37474F">void 方法走 decodeVoid</text>
+<text x="740" y="432.59999999999997" font-size="6.8" fill="#37474F">ErrorDecoder 返回异常</text>
+<text x="740" y="441.79999999999995" font-size="6.8" fill="#37474F">可抛 RetryableException</text>
+<text x="740" y="450.99999999999994" font-size="6.8" fill="#37474F">触发上层重试</text>
+<line x1="702" y1="450" x2="724" y2="450" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="24" y="558" width="912" height="46" rx="9" fill="#FFFCF5" stroke="#1e1e1e" stroke-width="1.4" filter="url(#rough)"/>
+<rect x="24" y="558" width="4" height="46" rx="2" fill="#F5C99B"/>
+<text x="36" y="574" font-size="8.2" fill="#1e1e1e" font-weight="600">责任链的短路语义</text>
+<text x="36" y="587" font-size="7.1" fill="#37474F">自定义 MethodInterceptor 不调用 chain.next(invocation) 时，后续拦截器、重试、Client.execute 全部跳过，直接返回自己构造的 Response——适合缓存、Mock、熔断前置判定。</text>
+</svg>

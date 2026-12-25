@@ -12,6 +12,14 @@
 - **equals / hashCode / toString 不走远程调用**：13.x 在 `FeignInvocationHandler.invoke` 里显式按方法名拦截，而不是像旧笔记那样笼统判断「dispatch 里没有就抛异常」。
 - **桥接方法被单独解析**：泛型接口编译产生的 bridge method 会在 `ParseHandlersByName.apply` 里通过签名匹配找到它桥接的真实方法，复用同一个 Handler——这是旧版没有的能力。
 
+<div style="text-align: center;">
+
+![OpenFeign 13.17 ReflectiveFeign 动态代理生成](img/feign-proxy-generation.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. ReflectiveFeign 生成代理的四步：校验 Target → 解析 MethodHandler → 处理特殊方法 → 安装 FeignInvocationHandler。</p>
+
 ## newInstance: Assemble the Proxy
 
 ```java

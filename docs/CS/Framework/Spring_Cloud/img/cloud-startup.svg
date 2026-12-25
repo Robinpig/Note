@@ -30,7 +30,7 @@
   <clipPath id="cp5"><rect x="46" y="330" width="312" height="50" rx="9.5"/></clipPath>
   <rect x="46.8" y="330" width="3.6" height="50" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
 <text x="59" y="349" font-size="10.0" fill="#1F2A3A" font-weight="600">5 优雅下线</text>
-<text x="59" y="365" font-size="8.4" fill="#566270">/actuator/service-registry 置 OUT_OF_SERVICE，再 deregister</text>
+<text x="59" y="365" font-size="8.4" fill="#566270">/actuator/serviceregistry 置 OUT_OF_SERVICE，再 deregister</text>
   <rect x="388" y="72" width="340" height="320" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
 <text x="402" y="88" font-size="10.5" fill="#2B4674" font-weight="600">② 配置线：导入 → 绑定 → 刷新</text>
   <rect x="402" y="98" width="312" height="50" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>

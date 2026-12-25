@@ -13,6 +13,14 @@ Spring Cloud OpenFeign 把核心 Feign 嵌进 Spring Boot：扫描 `@FeignClient
 - **`Client`  bean 建议单例且会告警**：5.1.1 新增 `warnIfAlreadyResolved`，同一 `contextId` 被初始化多次会 WARN，防止连接池/线程耗尽。
 - **有 URL 时也会「拆包」负载均衡 Client**：若 classpath 有 LoadBalancer 但 `@FeignClient` 配了 url，会 `getDelegate()` 把 `FeignBlockingLoadBalancerClient` 拆掉，避免对固定 URL 仍做负载均衡。
 
+<div style="text-align: center;">
+
+![Spring Cloud OpenFeign 5.1.1 注册与子上下文](img/feign-springcloud-integration.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Spring Cloud OpenFeign 的装配链：Registrar 注册 FactoryBean，FeignClientFactory 为每个 client 建独立子上下文，Targeter 再按是否开启熔断选择代理包装方式。</p>
+
 ## Registering Clients: FeignClientsRegistrar
 
 `@EnableFeignClients` 通过 `ImportBeanDefinitionRegistrar` 导入 `FeignClientsRegistrar`。入口 `registerBeanDefinitions` 先注册默认配置，再扫描 client：
