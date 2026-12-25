@@ -170,6 +170,8 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | Database_Standards.md | `utf8mb4` 默认 collation 写成 `utf8mb4_general_ci`（5.7 事实）；`ANTELOPE` 拼成 `ANTLOPE` | 补版本分界、改错字 | 已处置 |
 | lock.md（前半） | 锁观测 SQL 用的是 `information_schema.innodb_locks` / `innodb_lock_waits`（**8.0 已移除**）；Shared and Exclusive / Intention / Record / Gap / Insert Intention / AUTO-INC 六节全是英文手册原文；`row-level locking only be implemented at server level.` 是断句残片；`innodb_autoinc_lock_mode` 未写默认值；DML 加锁范围是散点笔记、RC 与 RR 混在一起 | 观测入口换成 `performance_schema.data_locks` / `data_lock_waits` + `innodb_trx` 三表联读，六节改写为中文并补兼容矩阵与三档 mode 表（默认 2），加锁范围整理成命中/未命中 × 索引类型的表，新增图 1 两层锁结构 | 已处置 |
 | lock.md（锁释放） | 「同一时刻释放所有锁」被当作两阶段锁的通用结论 | 补隔离级别分界：RC 及更弱级别会提前释放部分 gap 读锁（`lock0lock.h` 生命周期注释） | 已处置 |
+| Transaction.md（前三节） | Introduction 与 ACID Model 是英文手册原文（还留着「port substantial code from a different database system」的 5.7 语境）；隔离级别四小节整段英文；`### Transaction Isolation Levels` 缺四档总览、`SERIALIZABLE` 小节不存在 | 前三节改中文：ACID 四条落成表、隔离级别补矩阵图（图 2）与四档各自的实现杠杆，新增 `#### SERIALIZABLE` | 已处置 |
+| Transaction_Flow.md | 事务启动 / 改记录 / 提交三段是英文步骤清单，`Record modification` 用的是 5.7 时代「六步」旧表述且未说明标脏不等于落盘；`## Transaction flow` 标题大小写不一 | 三段改中文并分节（Starting a Transaction / Modifying a Record / Committing），补「置 purge 不等于删 undo」的读法，标题统一为 `## Transaction Flow` | 已处置 |
 
 ## Links
 
