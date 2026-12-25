@@ -382,12 +382,12 @@ static bool trx_serialisation_number_get(
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Transaction](/docs/CS/DB/MySQL/Transaction.md)
 - [Redo Log](/docs/CS/DB/MySQL/redolog.md)
 - [Binlog](/docs/CS/DB/MySQL/binlog.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [Mvcc](/docs/CS/DB/MySQL/Mvcc.md)
-- [Shard](/docs/CS/DB/Concept/Shard.md)
 
 ## References
 

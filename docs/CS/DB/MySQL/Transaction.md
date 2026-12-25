@@ -564,12 +564,12 @@ XA : isolation level must be `SERIALIZABLE`
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Mvcc](/docs/CS/DB/MySQL/Mvcc.md)
 - [Locks](/docs/CS/DB/MySQL/lock.md)
 - [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md)
-- [Transaction (SE)](/docs/CS/SE/Transaction.md)
 
 ## References
 

@@ -253,12 +253,12 @@ ALTER TABLE tbl_name ENGINE=InnoDB;   -- 显式重建，效果相同
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [B-Tree](/docs/CS/DB/MySQL/B-Tree.md)
 - [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)
 - [Mvcc](/docs/CS/DB/MySQL/Mvcc.md)
 - [Storage Engines](/docs/CS/DB/MySQL/plugin.md)
-- [Elasticsearch](/docs/CS/Framework/ES/ES.md)
 
 ## References
 

@@ -193,12 +193,12 @@ constexpr uint32_t BTR_CUR_FINE_HISTORY_LENGTH = 100000;
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Lock](/docs/CS/DB/MySQL/lock.md)
 - [Index](/docs/CS/DB/MySQL/Index.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [Memory](/docs/CS/DB/MySQL/memory.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
-- [B Link Tree](/docs/CS/DB/Concept/BLink-Tree.md)
 
 ## References
 

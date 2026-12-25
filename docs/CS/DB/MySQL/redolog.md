@@ -150,12 +150,12 @@ SELECT innodb_redo_log_archive_stop('backup_user');
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md?id=innodb-on-disk-structures)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [binlog 二进制日志](/docs/CS/DB/MySQL/binlog.md)
 - [Buffer Pool](/docs/CS/DB/MySQL/memory.md)
 - [Doublewrite Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)
-- [Write-Ahead Logging](/docs/CS/DB/Concept/WAL.md)
 
 ## References
 

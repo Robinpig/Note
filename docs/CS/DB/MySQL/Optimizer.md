@@ -316,6 +316,7 @@ Cost_estimate handler::table_scan_cost() {
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [SQL Execution](/docs/CS/DB/MySQL/SQL.md)
 - [Indexes](/docs/CS/DB/MySQL/Index.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)

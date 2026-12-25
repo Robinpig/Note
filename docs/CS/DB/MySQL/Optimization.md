@@ -325,6 +325,7 @@ Performance Schema 是 MySQL 内置的低开销观测层，全内存、不落盘
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)
 - [Index](/docs/CS/DB/MySQL/Index.md)
 - [memory](/docs/CS/DB/MySQL/memory.md)

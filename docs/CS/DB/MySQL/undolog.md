@@ -278,12 +278,12 @@ ulint trx_purge(ulint n_purge_threads, /*!< in: number of purge tasks
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md?id=innodb-on-disk-structures)
 - [Transaction](/docs/CS/DB/MySQL/Transaction.md)
 - [Redo Log](/docs/CS/DB/MySQL/redolog.md)
 - [Tablespace](/docs/CS/DB/MySQL/tablespace.md)
 - [Buffer Pool](/docs/CS/DB/MySQL/memory.md)
-- [PostgreSQL MVCC](/docs/CS/DB/PostgreSQL/MVCC.md)
 
 ## References
 

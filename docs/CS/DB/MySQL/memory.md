@@ -487,12 +487,12 @@ File Trailer 只有 8 字节：前 4 字节是校验和（与 File Header 首字
 
 ## Links
 
+- [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [InnoDB Storage Engine](/docs/CS/DB/MySQL/InnoDB.md)
 - [Redo Log](/docs/CS/DB/MySQL/redolog.md)
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [Tablespace](/docs/CS/DB/MySQL/tablespace.md)
 - [Doublewrite Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)
-- [Optimization](/docs/CS/DB/MySQL/Optimization.md)
 
 ## References
 
