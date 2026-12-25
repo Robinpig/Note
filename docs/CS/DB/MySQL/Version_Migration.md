@@ -157,6 +157,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | serverlog.md | 慢日志变量块是 **Percona/MariaDB** 的（`log_slow_filter`、`log_slow_rate_limit`、`log_slow_verbosity`、`slow_launch_time`），另捏造了 `log_slow_explain` | 换成社区版真实变量，注明分支归属 | 已处置 |
 | binlog.md | canal 授权用 `REPLICATION SLAVE` | 补 8.0.26 起的 `REPLICATION REPLICA` | 已处置 |
 | InnoDB.md | 线程小节前有一段无题 `SHOW VARIABLES` 抓包：`innodb_undo_logs`（8.0 已移除）、`thread_pool_*`（企业版）、`innodb_adaptive_hash_index ON`（8.4 起 OFF） | 换成 9.7 默认值表并加警告 | 已处置 |
+| InnoDB.md（整页） | 全文英文手册粘贴 + `InnoDB.png` 位图 + `--8.0.33` 旧注释；Master Thread 近 300 行源码摘录里混着 PDF 弯引号，Purge Thread 下挂的是 `fil_purge`（表空间清理，不是 purge） | 改为枢纽页：中文 Features / Limits 表、手绘 SVG、保留两个完整函数并修引号、purge 改成三段结构 | 已处置 |
 | file.md | 英文手册段落粘连（binlog 与 redo 的对比被压成一段无标点的长句）、`--slave-info` 等旧写法、Config File 只有一行命令 | 改写为中文对照表，补 defaults-file / include 与九个文件的删除边界 | 已处置 |
 | tablespace.md | 两段英文手册原文（系统表空间、页/区/段）与中文正文混排；缺 general tablespace 用法 | 清英文原文，补层次表与 general / file-per-table 权衡 | 已处置 |
 | plugin.md | References 停在 8.0；缺 Handler API 视角与内置引擎清单 | 按 9.7 重写，补 Handler API、Built-in Others、component 边界 | 已处置 |
