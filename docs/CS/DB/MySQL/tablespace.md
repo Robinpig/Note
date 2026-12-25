@@ -56,9 +56,43 @@
 | 超过 32 页 | 整区分配，一次最多给 4 个区 | 保证大段在磁盘上连续，顺序 IO 才有效 |
 | 段的两种 | 每个索引两条段：非叶 + 叶 | 叶节点装真实数据，连续才快 |
 
-表空间里有少量页记录着**其他页的位图**（extent descriptor、段头等），这些页不能被整块划给某个段，只能按页分配——这就是「有几个区不能整块使用」的来源。
+### File Header Pages
 
-`SHOW TABLE STATUS` 里的 `Data_free` 只报「确定空闲的区」，引擎为清理与内部用途预留的区不算在内；因此 `Data_free=0` 不等于「一点空间没浪费」，而 `DELETE` 之后空间没变小也不等于「空间没被释放」——真正把空间还给文件系统，只有 `DROP TABLE` / `TRUNCATE TABLE` 才保证。
+一个 `.ibd` 的前四页各有固定用途，它们是「谁属于谁」的索引表，数据从第五页之后才开始：
+
+![图 2. 上半是 `.ibd` 文件头四页的分工（page 0 的 FSP_HDR 与 XDES 数组、page 1 的 change buffer 位图、page 2 的段 inode、page 3 的 SDI），中间是段的生长阶梯（前 32 页一页一页给 → 整区分配、一次最多 4 个区），下半解释「页回到段内空闲链、文件不会自己变小」。](img/mysql-tablespace-pages.svg)
+
+| 页号 | 结构 | 记什么 |
+| :-- | :-- | :-- |
+| 0 | FSP_HDR | 表空间大小、已初始化到哪（free limit）、标志位，以及前 256 个区的 XDES 数组 |
+| 1 | IBUF_BITMAP | change buffer 的位图：哪些页缓了二级索引改动 |
+| 2 | INODE | 每个段一条 192 字节的 inode：fragment 数组 + 三条链（FREE / NOT_FULL / FULL）的头 |
+| 3 | SDI | 8.0 起的序列化字典信息；临时表空间与 undo 表空间没有它 |
+
+XDES（extent descriptor）是「区的状态表」：记录这个区属于哪个段、区内哪些页空闲、以及挂在哪条链上。16KB 页时一页 XDES 覆盖 256 个区（约 256MB），超出的部分在后续固定页号处再出现一页。**这四页都落在第一个区里**，所以「第一个区不能整块分给某个段」——这就是「表空间里总有一小段空间无法用于数据」的来源。
+
+### How a Segment Grows
+
+| 阶段 | 分配方式 | 理由 |
+| :--- | :-- | :-- |
+| 段刚创建 | 前 32 页按页分配（fragment） | 几十行的表不该占掉 1MB |
+| 超过 32 页 | 整区分配，一次最多给 4 个区 | 按增长速度预留余量，避免频繁扩文件 |
+| 持续增长 | 新区分给叶段或非叶段 | 叶段连续才让范围扫描接近顺序 IO |
+
+`fragment` 阶段用的正是 inode 里那 32 个槽位：小段的页可能散布在不同区里，这些区被标成「碎片区」，不能再整块分给别的段。这也是小表很多的实例里 `Data_free` 看起来「不多但空间用不满」的原因之一。
+
+### Reclaiming Space
+
+`DELETE` 不会让文件变小：记录被标删、由 purge 清理，页释放后挂回**该段的 FREE 链**，随时可被同一个段复用——空间在表空间内部循环，不出文件。
+
+| 想要的效果 | 手段 | 前提 |
+| :-- | :-- | :-- |
+| 复用空间给同表新数据 | 什么都不用做 | 页已在 FREE 链上 |
+| 让文件真的变小 | `OPTIMIZE TABLE` / `ALTER TABLE ... FORCE`（重建） | 必须是 file-per-table 的 `.ibd` |
+| 立刻把整个表空间还给 OS | `DROP TABLE` / `TRUNCATE TABLE` | 同上 |
+| 扩容更快 | `innodb_extend_and_initialize`（8.0.22 起） | Linux 上用 `posix_fallocate` 预占，不写零 |
+
+`SHOW TABLE STATUS` 的 `Data_free` 只报「确定空闲的区」，引擎为清理与内部用途预留的区不算在内；所以 `Data_free=0` 不等于「一点空间没浪费」，`DELETE` 之后空间没变小也不等于「空间没被释放」。
 
 ### Page Size and Extent Size
 
