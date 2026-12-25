@@ -266,13 +266,13 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 分区在 8.0 之后由存储引擎实现（InnoDB 与 NDB），不再是 Server 层的通用能力。它只解决两件事——查的时候整段跳过、清的时候整段丢掉；切法、裁剪条件与两条 DDL 硬约束见 [Partition](/docs/CS/DB/MySQL/Partition.md)。
 
-复制是"单点写 + 多副本读"的模型：source 把变更写进 binlog，replica 的 I/O 线程拉取并落 relay log，applier 线程再分发回放，`replica_parallel_workers` 大于 1 时并行应用。术语在 9.7 已全面迁移到 source/replica（`SHOW REPLICA STATUS`、`Seconds_Behind_Source`、`CHANGE REPLICATION SOURCE TO`），旧写法只作为弃用别名存在。复制流程、并行回放与主从延迟的四个成因见 [Replication](/docs/CS/DB/MySQL/replica.md)。
+复制是"单点写 + 多副本读"的模型：source 把变更写进 binlog，replica 的 I/O 线程拉取并落 relay log，applier 线程再分发回放，`replica_parallel_workers` 大于 1 时并行应用。术语在 9.7 已全面迁移到 source/replica（`SHOW REPLICA STATUS`、`Seconds_Behind_Source`、`CHANGE REPLICATION SOURCE TO`），旧写法只作为弃用别名存在。复制流程、并行回放与主从延迟的四个成因见 [Replication](/docs/CS/DB/MySQL/replica.md)；复制还有一半在控制面——「从哪个事务接着发」由 [GTID](/docs/CS/DB/MySQL/GTID.md) 的集合关系决定，切换类事故基本都在那一层。
 
 ## How to Read This Subtree
 
 架构看到这儿，剩下的按「一条数据的路径」读，不必从本页跳读细节。
 
-**数据放在哪。** 先读 [Storage Engines](/docs/CS/DB/MySQL/plugin.md) 建立插件式架构的全貌，再进 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md) 看默认引擎的线程模型与磁盘结构，落到磁盘的具体形态由 [Tablespace](/docs/CS/DB/MySQL/tablespace.md) 与 [File](/docs/CS/DB/MySQL/file.md) 承担。
+**数据放在哪。** 先读 [Storage Engines](/docs/CS/DB/MySQL/plugin.md) 建立插件式架构的全貌，再进 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md) 看默认引擎的线程模型与磁盘结构（压缩的两条路线也在那一页），落到磁盘的具体形态由 [Tablespace](/docs/CS/DB/MySQL/tablespace.md) 与 [File](/docs/CS/DB/MySQL/file.md) 承担。
 
 **怎么找得到。** InnoDB 的一切检索都走 B+Tree：[B-Tree](/docs/CS/DB/MySQL/B-Tree.md) 讲这棵树本身的形态、latch coupling 与 SMO，[Index](/docs/CS/DB/MySQL/Index.md) 讲在它之上怎么建索引、聚簇与二级索引的关系、回表与覆盖索引。这两篇是后续所有性能结论的地基。
 
@@ -280,17 +280,19 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 **崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住；「用备份 + binlog 把库推回某个时间点」的完整流程与边界在 [Backup](/docs/CS/DB/MySQL/Backup.md)。
 
-**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行阶段、执行计划与代价见 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
+**慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行阶段、执行计划与代价见 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。优化器手里的数从哪来，单列在 [Statistics](/docs/CS/DB/MySQL/Stats.md)：采样、落盘、直方图三段，选错索引的根因多半在第一步。
 
 **工程落地。** 字段选择看 [Data Types](/docs/CS/DB/MySQL/Type.md)，命名与建表约定看 [Database Standards](/docs/CS/DB/MySQL/Database_Standards.md)，账号与授权看 [ACL](/docs/CS/DB/MySQL/ACL.md)，参数与运维经验看 [Experiences](/docs/CS/DB/MySQL/Experiences.md)。任何一条结论怀疑它过时，回 [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) 对照。
 
 | 想知道什么 | 从哪读起 |
 | :-- | :-- |
 | 一次查询为什么选了这条路径 | [Optimizer](/docs/CS/DB/MySQL/Optimizer.md) |
+| 索引明明可用却不走、`ANALYZE` 有没有用 | [Statistics](/docs/CS/DB/MySQL/Stats.md) |
 | 缓存到底命中在哪一层 | [Memory](/docs/CS/DB/MySQL/memory.md) |
 | 死锁日志该怎么读 | [Locks](/docs/CS/DB/MySQL/lock.md) |
 | 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
+| 从库报 `purged binary logs` 接不上、切换怎么保证不丢 | [GTID](/docs/CS/DB/MySQL/GTID.md) |
 | 要不要上组复制、切换时会不会丢数据 | [Replication](/docs/CS/DB/MySQL/replica.md?id=group-replication) |
 | 该给业务账号授多少权限、`Access denied` 从哪查 | [ACL](/docs/CS/DB/MySQL/ACL.md) |
 | 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |

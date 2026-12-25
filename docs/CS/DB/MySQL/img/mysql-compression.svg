@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7719" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7736" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两条压缩路线：压页，还是压文件</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 一条在页格式里（KEY_BLOCK_SIZE），一条在文件系统里（punch hole），可以叠加</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 路线 A：页压缩（`ROW_FORMAT=COMPRESSED`）</text>
+  <rect x="48" y="118" width="250" height="66" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">KEY_BLOCK_SIZE</text>
+  <text x="173.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">1/2/4/8/16 KB 的压缩页</text>
+  <rect x="318" y="118" width="250" height="66" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="443.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">内存里要解压成 16KB</text>
+  <text x="443.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">才能改一行</text>
+  <rect x="588" y="118" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="713.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写回时重新压缩</text>
+  <text x="713.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">压缩失败就分裂页</text>
+  <text x="48" y="204" font-size="9.6" fill="#B03A2E">代价是内存：buffer pool 里可能同时存在压缩页与它的解压副本，省下的磁盘可能被内存吃掉。</text>
+  <text x="48" y="228" font-size="9.6" fill="#495057">观测看 `INNODB_CMP`：`compress_ops_ok / compress_ops` 低于一半，说明这批数据不适合压。</text>
+  <text x="48" y="252" font-size="9.6" fill="#495057">只能在 file-per-table 或 general tablespace 上用，且不支持 `ALGORITHM=INSTANT` 的 DDL。</text>
+  <rect x="34" y="286" width="912" height="162" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="301" font-size="10.5" fill="#D9822B" font-weight="700">② 路线 B：透明页压缩（`COMPRESSION=`）</text>
+  <rect x="48" y="312" width="260" height="66" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="349.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">COMPRESSION=zlib / lz4</text>
+  <text x="178.0" y="366.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">页大小不变，只改落盘</text>
+  <rect x="328" y="312" width="300" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="478.0" y="349.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">依赖 punch hole</text>
+  <text x="478.0" y="366.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">文件系统得支持空洞</text>
+  <rect x="648" y="312" width="290" height="66" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="793.0" y="349.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">可与路线 A 叠加</text>
+  <text x="793.0" y="366.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先压页，再压文件</text>
+  <text x="48" y="400" font-size="9.6" fill="#495057">路线 B 不改页格式，读进来就是原页大小，所以不会出现「解压副本」那笔内存开销。</text>
+  <text x="48" y="424" font-size="9.6" fill="#D9822B">但文件系统不支持 hole punching 时，压缩了也不会变小——先确认平台，再谈压缩比。</text>
+  <rect x="34" y="462" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="477" font-size="10.5" fill="#D9822B" font-weight="700">③ 什么时候真的该压</text>
+  <text x="48" y="488" font-size="9.6" fill="#495057">文本、日志、JSON 这类冗余度高的列收益大；已压缩过的二进制（图片、zip）压了只多耗 CPU。</text>
+  <text x="48" y="514" font-size="9.6" fill="#495057">高频更新的表慎用：每次改一行都要解压、重压、必要时分裂页，写放大明显。</text>
+  <text x="48" y="540" font-size="9.6" fill="#33414F">只读或归档表最合适：一次写好，之后只读，压缩成本付一次、收益拿全程。</text>
+  <text x="48" y="594" font-size="9.8" fill="#33414F">读法：先问压哪一层（页还是文件），再问数据值不值得压，最后才调 KEY_BLOCK_SIZE。</text>
+</svg>

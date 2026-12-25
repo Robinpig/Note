@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="610" viewBox="0 0 980 610" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7716" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7733" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="610" fill="#FCFBF6"/>
+  <rect width="980" height="610" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">统计信息的一生：采 20 个页，决定所有执行计划</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 采集是采样的、存储是持久化的、消费全在优化器那一步；三者任一错位都会表现为「选错索引」</text>
+  <rect x="34" y="92" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 采集：只在合适的时机、只采少量页</text>
+  <rect x="48" y="118" width="220" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="158.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">变更计数</text>
+  <text x="158.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">insert/update 累计行数</text>
+  <rect x="288" y="118" width="220" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="398.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">触发重算</text>
+  <text x="398.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">变更超过约 10% 才动</text>
+  <rect x="528" y="118" width="200" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="628.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">采样 20 个索引页</text>
+  <text x="628.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">estimates 从这里来</text>
+  <rect x="748" y="118" width="192" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="844.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">异步执行</text>
+  <text x="844.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不阻塞你的 DML</text>
+  <path d="M268 149 L288 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M508 149 L528 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M728 149 L748 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="202" font-size="9.6" fill="#495057">20 页（`innodb_stats_persistent_sample_pages`）对均匀分布够用，对严重倾斜的列远远不够。</text>
+  <text x="48" y="226" font-size="9.6" fill="#B03A2E">采样越少越省 IO，也越容易把「索引明明可用却不走」变成常态——这是估算，不是事实。</text>
+  <rect x="34" y="264" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="279" font-size="10.5" fill="#D9822B" font-weight="700">② 存储：三张表，各自回答一个问题</text>
+  <rect x="48" y="290" width="288" height="70" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="192.0" y="329.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">mysql.innodb_table_stats</text>
+  <text x="192.0" y="346.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">这张表大约多少行（n_rows）</text>
+  <rect x="354" y="290" width="288" height="70" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="498.0" y="329.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">mysql.innodb_index_stats</text>
+  <text x="498.0" y="346.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每个索引前缀有多少不同值（n_diff_pfx）</text>
+  <rect x="660" y="290" width="280" height="70" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="800.0" y="329.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">COLUMN_STATISTICS</text>
+  <text x="800.0" y="346.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">列的直方图（JSON，另一套）</text>
+  <text x="48" y="384" font-size="9.6" fill="#495057">前两张随 `innodb_stats_persistent=ON` 落盘，重启不丢；关掉就退回内存统计，重启即失忆。</text>
+  <text x="48" y="408" font-size="9.6" fill="#D9822B">`innodb_stats_on_metadata` 默认 OFF：查 `information_schema` 不再顺手触发一次统计刷新（5.7 默认 ON 的老习惯要改）。</text>
+  <rect x="34" y="432" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="447" font-size="10.5" fill="#D9822B" font-weight="700">③ 消费：优化器只拿它算三个数</text>
+  <text x="48" y="458" font-size="9.6" fill="#495057">`records`：表或索引的整体行数，决定全表扫与索引扫的取舍；来自 `n_rows`。</text>
+  <text x="48" y="484" font-size="9.6" fill="#495057">`selectivity`：某个等值条件能过滤掉多少，决定 range 与 ref 的估算行数；来自 `n_diff_pfx`。</text>
+  <text x="48" y="510" font-size="9.6" fill="#495057">`filtered`：Server 层剩余过滤比例，直方图唯一的用武之地——它只帮「没有索引的列」估选择率。</text>
+  <text x="48" y="538" font-size="9.6" fill="#33414F">三者都错时计划才会离谱；只错一个时通常只是 `rows` 偏差，用 `EXPLAIN ANALYZE` 一比就现形。</text>
+  <text x="48" y="596" font-size="9.8" fill="#33414F">读法：自上而下——先问「最近有没有重算」，再问「采样够不够」，最后才问「优化器是不是又选错了」。</text>
+</svg>

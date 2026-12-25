@@ -353,7 +353,7 @@ Cost_estimate handler::table_scan_cost() {
 | Roworder Intersect           | 多次 index range scan 获得行数的最大值                    | 略                                                     | 略                                            |
 | Index Merge Union            | 多次 index range scan 获得行数的和                        | 略                                                     | 略                                            |
 
-统计信息失真时这张表算出来的就是错的：`stats.records` 来自采样，范围条件靠 index dive 或直方图估计选择率。
+统计信息失真时这张表算出来的就是错的（采样与直方图的机制见 [Statistics](/docs/CS/DB/MySQL/Stats.md)）：`stats.records` 来自采样，范围条件靠 index dive 或直方图估计选择率。
 所以同一个计划在不同数据分布、不同冷热状态下都可能翻转——这正是 `EXPLAIN` 只给估算、
 要靠 `EXPLAIN ANALYZE` 拿实际行数的原因（写法与代价见 Optimization 与 Index）。
 
