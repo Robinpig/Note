@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4412" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4429" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一个分区表 = 一份表定义 + 若干个独立表空间</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 分区不是「一张表内部切片」，而是「多张同构的表共用一套元数据与 SQL 接口」</text>
+  <rect x="34" y="92" width="912" height="156" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 物理落点：file-per-table 下每个分区一个 `.ibd`</text>
+  <rect x="48" y="116" width="168" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="132.0" y="147.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">t 的定义</text>
+  <text x="132.0" y="164.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SDI 里共享一份</text>
+  <rect x="248" y="116" width="150" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="323.0" y="147.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">t#p#p0</text>
+  <text x="323.0" y="164.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">独立表空间与段</text>
+  <rect x="416" y="116" width="150" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="491.0" y="147.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">t#p#p1</text>
+  <text x="491.0" y="164.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">独立表空间与段</text>
+  <rect x="584" y="116" width="150" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="659.0" y="147.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">t#p#p2</text>
+  <text x="659.0" y="164.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">独立表空间与段</text>
+  <rect x="752" y="116" width="150" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="827.0" y="147.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">t#p#p3</text>
+  <text x="827.0" y="164.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">独立表空间与段</text>
+  <text x="48" y="196" font-size="9.6" fill="#495057">文件名是「表名 + #p# + 分区名」，所以分区名不是备注，它直接进了文件名——改名要动 DDL，不能靠重命名文件。</text>
+  <text x="48" y="218" font-size="9.6" fill="#495057">每个分区各自拥有叶段与非叶段、自己的区与页；因此 `DROP PARTITION` 等价于「删掉一个表空间文件」，秒级完成。</text>
+  <text x="48" y="240" font-size="9.6" fill="#495057">共享的只有表定义与 SQL 接口：`information_schema.partitions` 一行一个分区，`PARTITION_DESCRIPTION` 就是它的边界。</text>
+  <rect x="34" y="268" width="912" height="146" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="283" font-size="10.5" fill="#D9822B" font-weight="700">② 裁剪发生在优化阶段，不是执行阶段</text>
+  <rect x="48" y="292" width="200" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="323.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">解析</text>
+  <text x="148.0" y="340.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">拿到 WHERE 条件</text>
+  <rect x="272" y="292" width="200" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="323.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">裁剪</text>
+  <text x="372.0" y="340.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">换算成分区号集合</text>
+  <rect x="496" y="292" width="200" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="323.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">计划</text>
+  <text x="596.0" y="340.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每分区各自选索引</text>
+  <rect x="720" y="292" width="200" height="54" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="820.0" y="323.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">执行</text>
+  <text x="820.0" y="340.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只打开命中的分区</text>
+  <path d="M250 319 L262 319" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 319 L486 319" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M698 319 L710 319" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="366" font-size="9.6" fill="#495057">`EXPLAIN` 的 `partitions` 列是裁剪结果的直接证据；写着全部分区，就说明条件没能对上分区表达式。</text>
+  <text x="48" y="388" font-size="9.6" fill="#495057">能裁剪的条件形态：`=`、`IN`、`BETWEEN`、开区间比较；`HASH` / `KEY` 只认等值与 `IN`，区间无意义。</text>
+  <rect x="34" y="428" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="443" font-size="10.5" fill="#D9822B" font-weight="700">③ 三类 DDL 的代价差两个数量级</text>
+  <text x="48" y="454" font-size="9.8" fill="#33414F">`DROP PARTITION` / `TRUNCATE PARTITION`：摘文件或清空文件，与数据量基本无关。</text>
+  <text x="48" y="480" font-size="9.8" fill="#33414F">`EXCHANGE PARTITION`：换的是元数据指针，可选跳过逐行校验；结构必须完全一致（列、索引、行格式）。</text>
+  <text x="48" y="506" font-size="9.8" fill="#B03A2E">`REORGANIZE PARTITION`：真正读写全部行，等价于重建；给 `MAXVALUE` 分区加新区间就走这条。</text>
+  <text x="48" y="566" font-size="9.8" fill="#33414F">读法：把分区当成「按规则预切好的多个表」，收益来自整段跳过与整段丢弃；一旦要「重排已有数据」，它和重建表一样贵。</text>
+</svg>
