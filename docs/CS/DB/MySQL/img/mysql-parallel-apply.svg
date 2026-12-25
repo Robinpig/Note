@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="8812" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="8829" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">并行回放靠两个数字决定：last_committed 与 sequence_number</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— source 在写 binlog 时给每个事务打标，replica 据此画出依赖图再分发</text>
+  <rect x="34" y="92" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 打标：提交时就地决定了「谁能和谁并行」</text>
+  <rect x="48" y="116" width="150" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="123.0" y="145.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">T1</text>
+  <text x="123.0" y="162.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">seq=1 lc=1</text>
+  <rect x="216" y="116" width="150" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="291.0" y="145.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">T2</text>
+  <text x="291.0" y="162.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">seq=2 lc=2</text>
+  <rect x="384" y="116" width="150" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="459.0" y="145.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">T3</text>
+  <text x="459.0" y="162.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">seq=3 lc=3</text>
+  <rect x="552" y="116" width="150" height="50" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="627.0" y="145.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">T4</text>
+  <text x="627.0" y="162.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">seq=4 lc=3</text>
+  <rect x="720" y="116" width="190" height="50" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="815.0" y="145.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">T5</text>
+  <text x="815.0" y="162.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">seq=5 lc=3</text>
+  <text x="48" y="192" font-size="9.6" fill="#495057">`lc` 相同（T3/T4/T5）意味着它们属于同一个提交组、彼此无冲突——这组就是可以并行回放的单位。</text>
+  <text x="48" y="214" font-size="9.6" fill="#495057">`lc` 大于自己的 `seq` 是不存在的；`lc` 越小，说明它越早，依赖链越长。</text>
+  <text x="48" y="236" font-size="9.6" fill="#B03A2E">组的大小由 source 的并发压力决定：单线程压测的实例，`lc` 全串行，再多的 worker 也没有活可干。</text>
+  <rect x="34" y="268" width="912" height="146" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="283" font-size="10.5" fill="#D9822B" font-weight="700">② 分发：coordinator 读 relay log，按依赖图发牌</text>
+  <rect x="48" y="292" width="150" height="52" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="123.0" y="322.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">coordinator</text>
+  <text x="123.0" y="339.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只读不写</text>
+  <rect x="248" y="292" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="323.0" y="322.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">worker 0</text>
+  <text x="323.0" y="339.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">串行应用自己的队列</text>
+  <rect x="416" y="292" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="491.0" y="322.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">worker 1</text>
+  <text x="491.0" y="339.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">串行应用自己的队列</text>
+  <rect x="584" y="292" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="659.0" y="322.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">worker 2</text>
+  <text x="659.0" y="339.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">串行应用自己的队列</text>
+  <rect x="752" y="292" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="827.0" y="322.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">worker 3</text>
+  <text x="827.0" y="339.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">串行应用自己的队列</text>
+  <path d="M198 300 L242 300" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M198 318 L242 318" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M198 336 L242 336" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="368" font-size="9.6" fill="#495057">同一组内的事务被分到不同 worker；下一组必须等上一组全部应用完——组是并行边界，也是延迟边界。</text>
+  <text x="48" y="390" font-size="9.6" fill="#495057">`replica_preserve_commit_order=ON` 时，worker 提交前还要等前序事务提交，保证顺序与 source 一致。</text>
+  <rect x="34" y="428" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="443" font-size="10.5" fill="#D9822B" font-weight="700">③ 三种退化成串行的情形</text>
+  <text x="48" y="454" font-size="9.8" fill="#33414F">大事务：事务不可切分，一个 10 分钟的批量更新独占一个 worker，其它 worker 只能等它过组。</text>
+  <text x="48" y="480" font-size="9.8" fill="#33414F">依赖集中：所有写都落在同几行（热点账户、计数器），写集重叠使组退化为 1。</text>
+  <text x="48" y="506" font-size="9.8" fill="#B03A2E">顺序约束：`preserve_commit_order` 加上组很大时，提交排队取代应用成为瓶颈。</text>
+  <text x="48" y="566" font-size="9.6" fill="#33414F">读法：先看 source 的组大小（源端是否并发写），再看是否有大事务与热点行，最后才谈 worker 数——顺序反了就是在调无效参数。</text>
+</svg>

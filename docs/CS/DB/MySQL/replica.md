@@ -71,6 +71,29 @@
 
 还有一处与并行无关但同样致命的细节：**ROW 格式回放时，如果表没有主键或唯一键，每个行变更都要全表扫描定位**。这类表的更新在 replica 上的代价是 source 的几十倍，是"延迟查不出原因"的经典来源。
 
+### How LOGICAL_CLOCK Works
+
+并行回放靠两个数字，它们由 **source 在写 binlog 时打上去**，不是 replica 自己算的：
+
+![图 3. 上半是五个事务的 `sequence_number` 与 `last_committed` 标记（T3/T4/T5 同组可并行），中间是 coordinator 按依赖图向 worker 分发、组为并行边界，下半是三种退化为串行的情形（大事务、依赖集中、顺序约束）。](img/mysql-parallel-apply.svg)
+
+- `sequence_number`：事务在 source 上的全局序号，单调递增。
+- `last_committed`：该事务依赖的最后一个事务的 `sequence_number`。**取值相同的一批事务属于同一提交组，组内可并行**。
+
+所以并行度的上限不是 `replica_parallel_workers`，而是 **source 上真正并发提交的组有多大**。单线程写入的实例，`last_committed` 严格递增，组大小恒为 1——此时调大 worker 数没有任何收益。
+
+`WRITESET` 把判定从「提交时刻」换成「写集合是否相交」：两个事务只要没碰同一行就能并行，即使它们的提交时刻相差很远。这会让组变大，代价是 source 上要维护行哈希（`transaction_write_set_extraction=XXHASH64`），且要求 `binlog_format=ROW`。
+
+三种退化成串行的情况，按出现频率排序：
+
+| 情形 | 证据 | 处置 |
+| :-- | :-- | :-- |
+| 大事务 | 单个 worker 长时间占住，其它 worker 空闲 | 拆批（分批提交），别指望调参 |
+| 写集重叠（热点行） | 组大小长期为 1–2，worker 都闲着但延迟在涨 | 拆热点（分桶计数、队列化） |
+| `replica_preserve_commit_order=ON` 且组很大 | 应用不慢、提交排队 | 权衡顺序保证与吞吐 |
+
+MTS 的进度是按**组**记录的：`replica_checkpoint_group`（默认 512 个事件）与 `replica_checkpoint_period`（默认 300 毫秒）决定 checkpoint 粒度。粒度太细会带来额外开销，太粗则崩溃后要重放更多——这是「延迟正常但重启后恢复很慢」的一个隐藏原因。
+
 ## GTID
 
 GTID 把"复制到哪个文件哪个位置"换成"哪些事务已经执行过"，是自动定位与切换的基础。
