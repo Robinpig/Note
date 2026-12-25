@@ -153,6 +153,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | memory.md | 图示外链指向已停更的 `refman/8.0` 文档站 | 改 9.7 或本地化配图 | 已处置 |
 | memory.md（整页） | 散文 221 行里 169 行英文手册粘贴；Read-Ahead 整段重复两次；Free/Flush List 与 Page Hash 是空标题；页结构用小写 `col1/col2/col3` 残表、记录头字段错位；末尾挂着 `### Tablespace` 里写着 `const > ref > ref_or_null > range > index > all`（这是 EXPLAIN 的 type 序列，不属于本页）；Thread / Shard 两个空壳小节 | 全页重写为中文并重排：Mental Model 定三链表状态机，Free/Flush/Page Hash 补实，页内布局与记录头表化，删掉与 Optimization 重复的 type 序列和空壳小节，补图 1/图 3（池结构与 checkpoint LSN），原 LRU 与 change buffer 两图改为图 2/图 4 | 已处置 |
 | B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 | 已处置 |
+| Mvcc.md | 大半是英文博文粘贴（含 Amdahl 定律、2PL 引子与 PostgreSQL 对比铺垫），与 InnoDB 无关；`RR 为何不能解决 Phantom Read` 是两行残句；ReadView 图只有「图读法」而无标准图注；原文末尾混入一篇 MVCC 科普的外链 | 全页重写为中文：Mental Model 定三个隐藏字段与判定减法，ReadView 两段源码配图 2 与判定五分支，补二级索引路径表、原地更新的字段改写顺序、RR/RC 建视图时机对照，删外链与残句，新增图 1 版本链 | 已处置 |
 | Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md | 已处置 |
 | Optimization.md | `optimizer_switch` 输出整段是 **MariaDB** 的（`partial_match_*`、`subquery_cache`、`join_cache_*`），MySQL 无此 flag | 换成 9.7 的开关集并加警告 | 已处置 |
 | Optimization.md（整页） | 全文英文手册粘贴（散文 136 行里 116 行英文）；`select_type` 表被 PDF 压成三列错位、`type` 只列 `range`/`index`/`all` 三个且无说明；`row_evaluate_cost` 写 0.1 与 Optimizer.md 的 0.2 冲突；末尾 `bool JOIN::estimate_rowcount() {}` 是空函数块；图注缺、无手绘配图 | 全页重写为中文，`select_type`/`type`/`Extra` 全部表化，成本常数按 0.1 统一（Optimizer.md 同步改 0.1），删空函数块，补图 1 | 已处置 |

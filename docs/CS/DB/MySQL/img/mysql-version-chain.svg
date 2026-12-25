@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1911" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1928" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条记录的版本链，与可见性怎么回溯</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">InnoDB 9.7 —— 读请求拿着自己的 ReadView，从最新版本往回走，直到撞上一个「我该看见」的 trx_id</text>
+  <text x="40" y="92" font-size="10.4" fill="#6C7A88">① 记录里没有旧值，只有指向上一个版本的指针</text>
+  <rect x="48" y="104" width="258" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="177.0" y="152.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">当前版本</text>
+  <text x="177.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">DB_TRX_ID = 300，DB_ROLL_PTR → undo</text>
+  <rect x="356" y="104" width="258" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="485.0" y="152.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">undo 记录 1</text>
+  <text x="485.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">DB_TRX_ID = 200，值 A</text>
+  <rect x="664" y="104" width="282" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805.0" y="152.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">undo 记录 2（insert undo）</text>
+  <text x="805.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">DB_TRX_ID = 100，这行此前不存在</text>
+  <path d="M306 148 L352 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M614 148 L660 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="329" y="138" font-size="8.6" fill="#6C7A88" text-anchor="middle">roll_ptr</text>
+  <text x="637" y="138" font-size="8.6" fill="#6C7A88" text-anchor="middle">roll_ptr</text>
+  <rect x="48" y="202" width="258" height="30" rx="4" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="177.0" y="220.4" font-size="9.4" fill="#495057" text-anchor="middle">trx 300 在 m_ids 里 → 不可见</text>
+  <rect x="356" y="202" width="258" height="30" rx="4" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="485.0" y="220.4" font-size="9.2" fill="#495057" text-anchor="middle">100 之后的版本 200 &lt; up_limit → 可见，停</text>
+  <rect x="664" y="202" width="282" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="805.0" y="220.4" font-size="9.0" fill="#495057" text-anchor="middle">insert undo 也不可见 → 行不存在</text>
+  <rect x="34" y="250" width="912" height="122" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="265" font-size="10.5" fill="#D9822B" font-weight="700">② ReadView 的两个边界把 trx_id 空间切成三段</text>
+  <rect x="70" y="300" width="300" height="34" rx="3" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.2"/>
+  <rect x="370" y="300" width="240" height="34" rx="3" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.2"/>
+  <rect x="610" y="300" width="280" height="34" rx="3" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2"/>
+  <text x="370" y="286" font-size="9.2" fill="#3C6E9F" text-anchor="end">m_up_limit_id = 活跃事务里最小的 id</text>
+  <text x="620" y="294" font-size="9.4" fill="#B03A2E">m_low_limit_id（下一个待分配的 id）</text>
+  <text x="220" y="356" font-size="9.4" fill="#3C6E9F" text-anchor="middle">小于 up_limit：一定可见</text>
+  <text x="490" y="356" font-size="9.4" fill="#D9822B" text-anchor="middle">在 m_ids 里则不可见（二分）</text>
+  <text x="750" y="356" font-size="9.4" fill="#6C7A88" text-anchor="middle">大于等于 low_limit：一定不可见</text>
+  <rect x="34" y="382" width="912" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="397" font-size="10.5" fill="#D9822B" font-weight="700">③ 聚簇索引与二级索引：两条不同的判定路径</text>
+  <rect x="48" y="404" width="282" height="74" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="189.0" y="445.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">聚簇索引</text>
+  <text x="189.0" y="462.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">记录自带 DB_TRX_ID，直接判</text>
+  <rect x="356" y="404" width="282" height="74" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="497.0" y="445.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">二级索引</text>
+  <text x="497.0" y="462.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">无隐藏列；delete-mark 或页太新就回表</text>
+  <rect x="664" y="404" width="282" height="74" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="805.0" y="445.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">回表之后</text>
+  <text x="805.0" y="462.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">仍用同一个 ReadView 判 DB_TRX_ID</text>
+  <rect x="34" y="502" width="912" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="517" font-size="10.5" fill="#D9822B" font-weight="700">读法</text>
+  <text x="48" y="528" font-size="10.2" fill="#495057">可见性判定没有「回滚」这个动作，只有「继续往回走」：不可见就顺着 DB_ROLL_PTR 读上一条 undo，</text>
+  <text x="48" y="550" font-size="10.2" fill="#495057">把值替换成旧值再重新判，直到命中可见区间；走到 insert undo 还没命中，就说明这行对你根本不存在。</text>
+  <text x="48" y="578" font-size="10.2" fill="#B03A2E">代价也在这里：链越长，一次读要多跳几跳 —— 长事务正是把链撑长的那个原因。</text>
+</svg>
