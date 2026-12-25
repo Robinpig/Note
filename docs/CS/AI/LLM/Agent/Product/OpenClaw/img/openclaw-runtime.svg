@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Runtime：一次 run 的骨架、三层预算、四条压缩路径</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 主体在 src/agents/embedded-agent-runner（846 文件）；run-loop 负责 attempt 循环，压缩与终局都在循环内部结算。</text>
+
+    <!-- P1 skeleton -->
+    <rect x="40" y="60" width="300" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 骨架：prepare → attempt → settle</text>
+
+    <rect x="54" y="86" width="272" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="102" font-size="6.5" font-weight="bold">run-entry：装配</text>
+    <text x="64" y="117" font-size="6">准备 runtime、model catalog、admission、hook runner</text>
+
+    <rect x="54" y="132" width="272" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="148" font-size="6.5" font-weight="bold">beginRunAttempt</text>
+    <text x="64" y="163" font-size="6">开一条 attempt，取重试预算；上一轮的 carryover 带进来</text>
+
+    <rect x="54" y="178" width="272" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="194" font-size="6.5" font-weight="bold">流式请求</text>
+    <text x="64" y="209" font-size="6">请求边界先算 token 压力，再决定是否压缩</text>
+
+    <rect x="54" y="224" width="272" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="224" width="4" height="40" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="240" font-size="6.5" font-weight="bold">工具执行与观察</text>
+    <text x="64" y="255" font-size="6">结果截断 → 观察 → 决定是否继续下一轮</text>
+
+    <rect x="54" y="270" width="272" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="286" font-size="6.5" font-weight="bold">折叠（compaction，按需）</text>
+    <text x="64" y="301" font-size="6">见右侧四触发；折叠后仍要回写 transcript</text>
+
+    <rect x="54" y="316" width="272" height="38" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="64" y="332" font-size="6.5" font-weight="bold">settle：终局判定</text>
+    <text x="64" y="346" font-size="6">terminal outcome → settled-turn finalization → usage 结算</text>
+
+    <!-- P2 budgets -->
+    <rect x="356" y="60" width="258" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="370" y="78" font-size="7.4" fill="#566270">② 三层预算，任何一层耗尽都不再尝试</text>
+
+    <rect x="370" y="86" width="230" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="370" y="86" width="230" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="380" y="102" font-size="6.5" font-weight="bold">重试预算（次数）</text>
+    <text x="380" y="117" font-size="6.1" font-family="Consolas, Menlo, monospace">MAX_RUN_RETRY_ITERATIONS = 160</text>
+    <text x="380" y="132" font-size="6.1">按 reason 决定是否消耗：auth 可换凭证，format 不可</text>
+    <text x="380" y="144" font-size="6" fill="#566270">runtime 被 supersede 时另有独立小额重试额度</text>
+
+    <rect x="370" y="156" width="230" height="72" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="172" font-size="6.5" font-weight="bold">token 预算（压力）</text>
+    <text x="380" y="187" font-size="6.1" font-family="Consolas, Menlo, monospace">reserve ≤ contextTokenBudget × 0.25</text>
+    <text x="380" y="202" font-size="6.1" font-family="Consolas, Menlo, monospace">SAFETY_MARGIN = 1.2</text>
+    <text x="380" y="217" font-size="6.1">计的不只消息：工具 schema、图片、JSON 载荷都算</text>
+
+    <rect x="370" y="236" width="230" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="252" font-size="6.5" font-weight="bold">时间预算</text>
+    <text x="380" y="267" font-size="6.1">限流等待有 deadline（不是无限等）</text>
+    <text x="380" y="281" font-size="6.1">压缩有 safety timeout，超时按失败分类</text>
+
+    <rect x="370" y="300" width="230" height="54" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="316" font-size="6.5" font-weight="bold">hook 与 memory 预算</text>
+    <text x="380" y="331" font-size="6.1">hook claim admission：谁认领这次事件</text>
+    <text x="380" y="345" font-size="6.1">memory 预算按 run 投影，不按全局</text>
+
+    <!-- P3 tools -->
+    <rect x="626" y="60" width="214" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="640" y="78" font-size="7.4" fill="#566270">③ 工具面与污染</text>
+
+    <rect x="640" y="86" width="186" height="54" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="650" y="102" font-size="6.4" font-weight="bold">装配</text>
+    <text x="650" y="116" font-size="6">agent-tools.assembly 决定这次给哪些工具</text>
+    <text x="650" y="130" font-size="6" fill="#566270">按 provider / 渠道 / 插件可用性</text>
+
+    <rect x="640" y="148" width="186" height="54" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="650" y="164" font-size="6.4" font-weight="bold">发现</text>
+    <text x="650" y="178" font-size="6">tool-search-runtime：工具太多时先搜索再加载</text>
+    <text x="650" y="192" font-size="6" fill="#566270">code-mode：把工具调用写成代码</text>
+
+    <rect x="640" y="210" width="186" height="68" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="640" y="210" width="186" height="4" rx="2" fill="#F0B58B"/>
+    <text x="650" y="226" font-size="6.4" font-weight="bold">观察与污染</text>
+    <text x="650" y="240" font-size="6">tool-outcome-observation：结果好坏的证据</text>
+    <text x="650" y="254" font-size="6">turn taint：一次失败会污染本 turn 的后续判断</text>
+    <text x="650" y="268" font-size="6" fill="#566270">terminal tool presentation：最后展示给谁看</text>
+
+    <rect x="640" y="286" width="186" height="68" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="650" y="302" font-size="6.4" font-weight="bold">截断先于压缩</text>
+    <text x="650" y="316" font-size="6">tool-result-truncation 先算「可省多少字符」</text>
+    <text x="650" y="330" font-size="6">省得动就不折叠；省不动才动上下文</text>
+    <text x="650" y="344" font-size="6" fill="#8A6D3B">这是最便宜的降载手段，排在最前。</text>
+
+    <!-- band -->
+    <rect x="40" y="378" width="800" height="152" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="396" font-size="7.4" fill="#566270">压缩：四个触发点，一份失败分类（classifyCompactionReason）</text>
+
+    <text x="54" y="416" font-size="6.4">① 预防式（prompt 之前）：预算不够就先折叠</text>
+    <text x="54" y="432" font-size="6.4">② 请求边界：每次发请求前重算压力，顺带利用 prompt cache 空闲窗口</text>
+    <text x="54" y="448" font-size="6.4">③ 溢出：provider 回 context_overflow 后补救</text>
+    <text x="54" y="464" font-size="6.4">④ 手动：/compact 明确要求</text>
+
+    <text x="470" y="416" font-size="6.2" font-family="Consolas, Menlo, monospace">below_threshold · already_compacted</text>
+    <text x="470" y="431" font-size="6.2" font-family="Consolas, Menlo, monospace">no_compactable_entries · unshrinkable_request</text>
+    <text x="470" y="446" font-size="6.2" font-family="Consolas, Menlo, monospace">deferred_background · still_exceeds_target</text>
+    <text x="470" y="461" font-size="6.2" font-family="Consolas, Menlo, monospace">transcript_persistence_failed · summary_failed</text>
+    <text x="470" y="476" font-size="6.2" font-family="Consolas, Menlo, monospace">timeout · auth_failed · provider_error_4xx / 5xx</text>
+    <text x="470" y="491" font-size="6.2" font-family="Consolas, Menlo, monospace">transcript_mutation_conflict · unknown</text>
+
+    <text x="54" y="492" font-size="6.2" fill="#8A6D3B">前两个（below_threshold / already_compacted）是良性跳过，</text>
+    <text x="54" y="508" font-size="6.2" fill="#8A6D3B">不该报错，也不该计入失败率。</text>
+
+    <text x="40" y="556" font-size="6.9" fill="#8A6D3B">读图纪律：① 三层预算各自独立，任何一层耗尽都直接终局；② 压缩顺序是「先截工具结果、再折上下文」，顺序反了会白烧一次摘要；③ 失败分类只是标签，恢复路径由 reason 决定，不由文案决定。</text>
+    <text x="40" y="574" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/agents/embedded-agent-runner/{run-loop,run-orchestrator,compact,compact-reasons,run/*}.ts · src/agents/agent-compaction-constants.ts · src/agents/sessions/context-token-pressure.ts</text>
+  </g>
+</svg>

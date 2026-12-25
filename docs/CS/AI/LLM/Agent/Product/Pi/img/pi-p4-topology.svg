@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="580" viewBox="0 0 880 580">
+  <rect width="880" height="580" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">p4 的形状：一个 supervisor、一个 server、一会话一 worker，三个壳只是容器</text>
+
+    <!-- shells -->
+    <rect x="60" y="52" width="230" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="72" font-size="7.0" font-weight="bold">p4-mac</text>
+    <text x="72" y="88" font-size="6.5" fill="#566270">SwiftUI + WebView（macOS 26.2+）</text>
+
+    <rect x="325" y="52" width="230" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="337" y="72" font-size="7.0" font-weight="bold">浏览器</text>
+    <text x="337" y="88" font-size="6.5" fill="#566270">需要 Navigation API</text>
+
+    <rect x="590" y="52" width="230" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="5 3"/>
+    <text x="602" y="72" font-size="7.0" font-weight="bold">p4-windows（stand-in）</text>
+    <text x="602" y="88" font-size="6.5" fill="#566270">WinUI 3 + WebView2；Pi 尚未接上</text>
+
+    <line x1="175" y1="96" x2="330" y2="120" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="336,124 325,122 330,114" fill="#1e1e1e"/>
+    <line x1="440" y1="96" x2="440" y2="118" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="440,124 435,114 445,114" fill="#1e1e1e"/>
+    <line x1="705" y1="96" x2="560" y2="120" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <polygon points="554,124 560,114 565,122" fill="#1e1e1e"/>
+
+    <rect x="300" y="124" width="280" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="300" y="124" width="280" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="312" y="146" font-size="7.0">页面：React on Elanor，桌面与手机同一份</text>
+
+    <line x1="440" y1="158" x2="440" y2="176" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="440,182 435,172 445,172" fill="#1e1e1e"/>
+
+    <!-- supervisor + server -->
+    <rect x="300" y="182" width="280" height="104" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.0" stroke-dasharray="6 4"/>
+    <text x="312" y="198" font-size="6.4" fill="#566270">supervisor：崩溃后拉起，owner 点 Restart 立刻重启</text>
+    <rect x="322" y="204" width="236" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+    <rect x="322" y="204" width="236" height="6" rx="3" fill="#F0B58B"/>
+    <text x="334" y="226" font-size="7.2" font-weight="bold">server（唯一常驻、唯一可寻址）</text>
+    <text x="334" y="244" font-size="6.5">base 代码 + 30 余个内建插件</text>
+    <text x="334" y="256" font-size="6.4" fill="#566270">things 层与 World 在这里</text>
+
+    <!-- command -->
+    <rect x="60" y="204" width="200" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="72" y="226" font-size="7.2" font-weight="bold">p4 命令</text>
+    <text x="72" y="244" font-size="6.4">start · status · stop · apply</text>
+    <text x="72" y="256" font-size="6.4" fill="#566270">list · paths · restart</text>
+    <line x1="262" y1="233" x2="316" y2="233" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="322,233 312,228 312,238" fill="#1e1e1e"/>
+    <text x="60" y="194" font-size="6.3" fill="#8A6D3B">命令 → server：unix socket，无 token</text>
+
+    <!-- workers -->
+    <line x1="440" y1="286" x2="440" y2="304" stroke="#1e1e1e" stroke-width="1.2"/>
+    <line x1="190" y1="304" x2="690" y2="304" stroke="#1e1e1e" stroke-width="1.2"/>
+    <line x1="190" y1="304" x2="190" y2="314" stroke="#1e1e1e" stroke-width="1.2"/>
+    <line x1="440" y1="304" x2="440" y2="314" stroke="#1e1e1e" stroke-width="1.2"/>
+    <line x1="690" y1="304" x2="690" y2="314" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="190,320 185,310 195,310" fill="#1e1e1e"/>
+    <polygon points="440,320 435,310 445,310" fill="#1e1e1e"/>
+    <polygon points="690,320 685,310 695,310" fill="#1e1e1e"/>
+
+    <rect x="90" y="320" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="90" y="320" width="200" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="102" y="342" font-size="7.0" font-weight="bold">worker · 会话 S1</text>
+    <text x="102" y="360" font-size="6.4">有人持对象 + 准入通过才起</text>
+    <text x="102" y="374" font-size="6.3" fill="#566270">空闲超时即停</text>
+
+    <rect x="340" y="320" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="340" y="320" width="200" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="352" y="342" font-size="7.0" font-weight="bold">worker · 会话 S2</text>
+    <text x="352" y="360" font-size="6.4">harness 在这里跑 Durable</text>
+    <text x="352" y="374" font-size="6.3" fill="#566270">崩了 → 失败态，等重试/apply</text>
+
+    <rect x="590" y="320" width="200" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="590" y="320" width="200" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="602" y="342" font-size="7.0" font-weight="bold">worker · 会话 S3</text>
+    <text x="602" y="360" font-size="6.4">永远到不了别的会话的 worker</text>
+    <text x="602" y="374" font-size="6.3" fill="#566270">runner：一会话一进程</text>
+
+    <!-- storage band -->
+    <rect x="60" y="404" width="330" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="424" font-size="7.0" font-weight="bold">文件四类：config / data / state / cache</text>
+    <text x="72" y="442" font-size="6.4">Linux 跟 XDG_*；macOS 一个变量都不读</text>
+    <text x="72" y="458" font-size="6.4" fill="#8A6D3B">目录每次启动设私有；父目录可写即拒绝启动</text>
+    <text x="72" y="472" font-size="6.3" fill="#566270">socket 路径超 103/108 字节 → 走短链接</text>
+
+    <rect x="410" y="404" width="200" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="422" y="424" font-size="7.0" font-weight="bold">plugins/</text>
+    <text x="422" y="442" font-size="6.4">p4 apply：构建并 rollout</text>
+    <text x="422" y="458" font-size="6.4" fill="#566270">不重启、不刷新页面</text>
+
+    <rect x="630" y="404" width="190" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="5 3"/>
+    <text x="642" y="424" font-size="7.0" font-weight="bold">src/（base + API）</text>
+    <text x="642" y="442" font-size="6.4">永不热加载</text>
+    <text x="642" y="458" font-size="6.4" fill="#8A6D3B">apply 点名 restart needed</text>
+
+    <line x1="40" y1="508" x2="840" y2="508" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="526" font-size="6.6" fill="#566270">读图纪律：① 只有 server 是常驻且可寻址的；worker 是按需起的进程，页面与三个壳都不承载业务。</text>
+    <text x="40" y="542" font-size="6.6" fill="#566270">② 命令那条线不经过 HTTP：信任边界是 OS 用户，这正是不支持 Windows 的原因。</text>
+    <text x="840" y="542" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0 apps/p4 README 与 docs/target-api 手绘</text>
+  </g>
+</svg>

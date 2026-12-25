@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">SubAgent：一次 spawn 的三个相位、四道上限、一次身份下传</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/agents/subagents 共 514 文件（registry 280 / spawn 118 / announce 79 / completion 26 / swarm 11），管线与准入在 src/agents 根级。</text>
+
+    <!-- P1 pipeline -->
+    <rect x="40" y="60" width="286" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① runSpawnPipeline：adapter 三相位</text>
+
+    <rect x="54" y="88" width="258" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="104" font-size="6.4" font-weight="bold">准入 + 预留槽位（在做任何事之前）</text>
+    <text x="64" y="118" font-size="6">resolveSpawnAdmission → reserveChildAdmissionSlot</text>
+
+    <path d="M100 130 L100 140" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 136 L100 142 L104 136" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="142" width="258" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="158" font-size="6.4" font-weight="bold">initialize()</text>
+    <text x="64" y="172" font-size="6">准备 child session、context engine、附件</text>
+
+    <path d="M100 184 L100 194" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 190 L100 196 L104 190" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="196" width="258" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="196" width="4" height="52" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="212" font-size="6.4" font-weight="bold">dispatchTurn()</text>
+    <text x="64" y="226" font-size="6">Gateway agent RPC；进程内能省掉一次 socket</text>
+    <text x="64" y="240" font-size="6" fill="#8A6D3B">collect=true 时不立即发，交 childIdem 给 swarm 排队</text>
+
+    <path d="M100 248 L100 258" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 254 L100 260 L104 254" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="260" width="258" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="260" width="4" height="52" rx="2" fill="#A8D5BA"/>
+    <text x="64" y="276" font-size="6.4" font-weight="bold">register()</text>
+    <text x="64" y="290" font-size="6">registerSubagentRun 同步插入注册表</text>
+    <text x="64" y="304" font-size="6" fill="#8A6D3B">插完才 release()——中间没有 await 窗口</text>
+
+    <text x="54" y="330" font-size="6" fill="#566270">cleanupOnFailure 按相位回滚：init 失败撤上下文与附件；</text>
+    <text x="54" y="343" font-size="6" fill="#566270">register 失败但 Gateway 已 accept → terminateAcceptedCollectorRun，</text>
+    <text x="54" y="355" font-size="6" fill="#566270">不留「已接受但没有 owner」的孤儿 run。</text>
+
+    <!-- P2 caps -->
+    <rect x="342" y="60" width="248" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="356" y="78" font-size="7.4" fill="#566270">② 四道上限，命中哪道就报哪道</text>
+
+    <rect x="356" y="88" width="220" height="92" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="366" y="104" font-size="6.3" font-weight="bold">ChildAdmissionCap（闭集，4 项）</text>
+    <text x="366" y="119" font-size="6" font-family="Consolas, Menlo, monospace">subagents.maxSpawnDepth</text>
+    <text x="366" y="133" font-size="6" font-family="Consolas, Menlo, monospace">subagents.maxChildrenPerAgent</text>
+    <text x="366" y="147" font-size="6" font-family="Consolas, Menlo, monospace">tools.swarm.maxChildrenPerGroup</text>
+    <text x="366" y="161" font-size="6" font-family="Consolas, Menlo, monospace">tools.swarm.maxTotalPerGroup</text>
+    <text x="366" y="175" font-size="5.9" fill="#566270">governingCap 指出被突破的那个 cfg 字段</text>
+
+    <rect x="356" y="190" width="220" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="366" y="206" font-size="6.3" font-weight="bold">depth 决定角色，角色决定能否再派</text>
+    <text x="366" y="221" font-size="6">depth ≤ 0 → main</text>
+    <text x="366" y="235" font-size="6">depth 在限内 → orchestrator（controlScope children）</text>
+    <text x="366" y="249" font-size="6">depth 超限 → leaf（controlScope none）</text>
+    <text x="366" y="262" font-size="5.9" fill="#566270">写进 child session patch，child 自己知道边界</text>
+
+    <rect x="356" y="276" width="220" height="70" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="356" y="276" width="220" height="4" rx="2" fill="#F0B58B"/>
+    <text x="366" y="292" font-size="6.3" font-weight="bold">槽位是全局薄记</text>
+    <text x="366" y="307" font-size="6">pendingChildAdmissions 走 resolveGlobalMap，</text>
+    <text x="366" y="321" font-size="6">Map&lt;string, Set&gt;，按 parent 记账；</text>
+    <text x="366" y="335" font-size="6" fill="#8A6D3B">close-only：只释放，不重复预占。</text>
+
+    <!-- P3 completion -->
+    <rect x="602" y="60" width="238" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="616" y="78" font-size="7.4" fill="#566270">③ 结果怎么回去：四种 completionMode</text>
+
+    <rect x="616" y="88" width="210" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="626" y="104" font-size="6.2" font-weight="bold">collector</text>
+    <text x="626" y="118" font-size="6">汇入 swarm collector，不单独播报</text>
+    <text x="626" y="132" font-size="6" fill="#566270">批量场景的默认：一次汇总而非 N 次打扰</text>
+
+    <rect x="616" y="148" width="210" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="626" y="164" font-size="6.2" font-weight="bold">thread-direct</text>
+    <text x="626" y="178" font-size="6">直接投递到渠道线程</text>
+    <text x="626" y="192" font-size="6" fill="#566270">线程里本来就在等这条消息，绕回主会话反而多余</text>
+
+    <rect x="616" y="208" width="210" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="616" y="208" width="210" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="626" y="224" font-size="6.2" font-weight="bold">announce</text>
+    <text x="626" y="238" font-size="6">回传 requester（走广播路径）</text>
+    <text x="626" y="252" font-size="6" fill="#566270">expectsCompletionMessage = true 的那条</text>
+
+    <rect x="616" y="268" width="210" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="626" y="284" font-size="6.2" font-weight="bold">quiet</text>
+    <text x="626" y="298" font-size="6">只落库，不播报；适合旁路检查型子代理</text>
+
+    <text x="616" y="332" font-size="6" fill="#8A6D3B">唤醒不是轮询：requester 暂停 → child 完成 →</text>
+    <text x="616" y="345" font-size="6" fill="#8A6D3B">runDescendantWake 唤醒并注入结果 → 续跑。</text>
+
+    <!-- band -->
+    <rect x="40" y="374" width="800" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="392" font-size="7.4" fill="#566270">身份下传：child 不是重新认领权限，而是继承 parent 的那一轮</text>
+
+    <text x="54" y="412" font-size="6.2">parent 的 workerTurnClaim / operationalRunInstance / delegatedAuthority 经 AgentRuntimeIdentity 信封注入 child launch；</text>
+    <text x="54" y="427" font-size="6.2">dispatch 前 workerTurnExecutionIdentityCapability 再校验一次 child admission identity 未变，变了就抛</text>
+    <text x="54" y="442" font-size="6.2" font-family="Consolas, Menlo, monospace">"worker child admission identity changed"</text>
+    <text x="54" y="460" font-size="6.2" fill="#8A6D3B">妙处：子代理不会因为「自己也有一份凭证」就获得比 parent 更大的权限——权限跟着 turn 走，不跟着进程走。</text>
+
+    <text x="54" y="482" font-size="6.2" font-weight="bold">持久化的 capability envelope（inheritedToolPolicyVersion = 1）</text>
+    <text x="54" y="497" font-size="6.1">spawnDepth · subagentRole · subagentControlScope · spawnedBy · completionOwnerSessionKey · inheritedToolAllow/Deny · delegatedToolPolicy</text>
+    <text x="54" y="512" font-size="6.1" fill="#566270">回溯有上限：visited.size ≥ 32 即停，防父子链自引用成环；delegatedToolPolicy 还要复核 targetAgentId 与 requester 一致，否则丢弃。</text>
+
+    <text x="40" y="548" font-size="6.9" fill="#8A6D3B">读图纪律：① 准入在 initialize 之前、注册在 release 之前——两个「之前」就是这套流程的全部正确性；② 角色是三档不是两档，main 只在 depth ≤ 0 出现；③ 报错文案里的字段名就是上限名，别去别处找配置。</text>
+    <text x="40" y="572" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/agents/{spawn-pipeline,spawn-plan,child-admission}.ts · src/agents/subagents/{spawn,registry,swarm,announce,completion}/* · src/agents/subagents/spawn/subagent-capabilities.ts</text>
+  </g>
+</svg>

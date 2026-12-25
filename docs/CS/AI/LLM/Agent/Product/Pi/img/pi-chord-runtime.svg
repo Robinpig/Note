@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">Chord 的三种角色与一条 hold 的路：地址由调用方算，提供方再算一遍</text>
+
+    <!-- roles -->
+    <rect x="40" y="56" width="800" height="200" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">同一份代码的三种角色（差别只在声明与地址）</text>
+
+    <rect x="70" y="92" width="220" height="60" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="86" y="114" font-size="7.8" font-weight="bold">client × N</text>
+    <text x="86" y="132" font-size="6.8">不可寻址 · 只能服务 local 契约</text>
+    <text x="86" y="146" font-size="6.6" fill="#566270">principal 来自 link 认证</text>
+
+    <rect x="330" y="92" width="220" height="60" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+    <rect x="330" y="92" width="220" height="6" rx="3" fill="#F0B58B"/>
+    <text x="346" y="116" font-size="7.8" font-weight="bold">server × 1</text>
+    <text x="346" y="134" font-size="6.8">唯一根 · 可寻址 · 中继一切</text>
+    <text x="346" y="148" font-size="6.6" fill="#566270">principal 来自自身声明</text>
+
+    <rect x="590" y="92" width="220" height="60" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="606" y="114" font-size="7.8" font-weight="bold">worker × N</text>
+    <text x="606" y="132" font-size="6.8">可寻址（typed address）· 按需启动</text>
+    <text x="606" y="146" font-size="6.6" fill="#566270">principal 由父 host 盖章</text>
+
+    <line x1="290" y1="122" x2="324" y2="122" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="330,122 320,117 320,127" fill="#1e1e1e"/>
+    <line x1="550" y1="122" x2="584" y2="122" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="590,122 580,117 580,127" fill="#1e1e1e"/>
+
+    <text x="70" y="186" font-size="6.9" fill="#566270">client 到 worker、worker 到 worker 都必须经 server：拓扑永远是一棵以 server 为根的树，没有直连。</text>
+    <text x="70" y="204" font-size="6.9" fill="#566270">不是 host 的三样：codemode 沙箱（worker 里的线程）、远端 env daemon（自有协议，被对象拥有）、TUI launcher（只转帧）。</text>
+    <text x="70" y="226" font-size="6.9" fill="#8A6D3B">声明错误（无 principal 却服务 remote 类型）：首次加载排除并上报，reload 时留在旧代码上，不带错配置继续跑。</text>
+
+    <!-- hold flow -->
+    <rect x="40" y="276" width="800" height="250" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="296" font-size="7.4" fill="#566270">一次 hold 的三个检查点</text>
+
+    <rect x="70" y="312" width="230" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="70" y="312" width="230" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="84" y="335" font-size="7.6" font-weight="bold">① 调用方算地址</text>
+    <text x="84" y="354" font-size="6.8">hostAddress(params) → { kind, params, key }</text>
+    <text x="84" y="371" font-size="6.8">key 按身份键拼：session|S1</text>
+    <text x="84" y="388" font-size="6.6" fill="#566270">应用代码里不出现 host 名字符串</text>
+
+    <rect x="325" y="312" width="230" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="325" y="312" width="230" height="6" rx="3" fill="#F0B58B"/>
+    <text x="339" y="335" font-size="7.6" font-weight="bold">② 中继只按地址路由</text>
+    <text x="339" y="354" font-size="6.8">不读契约、不解析 params</text>
+    <text x="339" y="371" font-size="6.8">指向别处的 hold 一律送走</text>
+    <text x="339" y="388" font-size="6.6" fill="#566270">服务同名类型也不在本地捕获</text>
+
+    <rect x="580" y="312" width="230" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="580" y="312" width="230" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="594" y="335" font-size="7.6" font-weight="bold">③ 提供方再算一遍</text>
+    <text x="594" y="354" font-size="6.8">按 params 重算 hostAddress</text>
+    <text x="594" y="371" font-size="6.8">对不上就停在 version 上等</text>
+    <text x="594" y="388" font-size="6.6" fill="#566270">报 invalid/host_address（代码错位）</text>
+
+    <line x1="300" y1="355" x2="319" y2="355" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="325,355 315,350 315,360" fill="#1e1e1e"/>
+    <line x1="555" y1="355" x2="574" y2="355" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="580,355 570,350 570,360" fill="#1e1e1e"/>
+
+    <rect x="70" y="416" width="740" height="92" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="86" y="438" font-size="7.6" font-weight="bold">引用不是句柄，是一次请求</text>
+    <text x="86" y="458" font-size="6.9">每个引用有一个持有者（attempt / 调用 / 外部代码 / link 对端），只在持有者结束时结束——不因提供方缺失或离开而消失。</text>
+    <text x="86" y="476" font-size="6.9">同一远端对象上的多个引用共享一条 wire hold：第二个引用加入不做新准入、不取快照，旧 attempt reload 收尾时也如此。</text>
+    <text x="86" y="496" font-size="6.9" fill="#8A6D3B">排障口径：对象迟迟不 retire，先数 holder；不是先看内存。</text>
+
+    <line x1="40" y1="548" x2="840" y2="548" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="566" font-size="6.6" fill="#566270">读图纪律：① 上框是角色，下框是一次调用的三个检查点，两者不是同一层。</text>
+    <text x="40" y="582" font-size="6.6" fill="#566270">② 地址是值，不是字符串：比地址就是比 key；②到③都不需要懂契约。</text>
+    <text x="840" y="582" font-size="6.2" fill="#566270" text-anchor="end">据 chord design.md §3/§7 与 pi v1.10.0 源码手绘</text>
+  </g>
+</svg>

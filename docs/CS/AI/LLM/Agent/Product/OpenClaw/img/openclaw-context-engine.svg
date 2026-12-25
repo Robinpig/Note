@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">ContextEngine：宿主给相位，引擎给视图</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/context-engine 30 文件 · 三操作 × 七能力 × 一封信封；三个必选方法，其余全是相位钩子。</text>
+
+    <!-- left: host matrix -->
+    <rect x="40" y="60" width="272" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 三种宿主，能力不同就少做一件事</text>
+
+    <rect x="54" y="88" width="244" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="104" font-size="6.3" font-weight="bold">openclaw-embedded（六个）</text>
+    <text x="64" y="119" font-size="6">bootstrap · assemble-before-prompt · after-turn</text>
+    <text x="64" y="133" font-size="6">maintain · compact · runtime-llm-complete</text>
+    <text x="64" y="147" font-size="5.9" fill="#566270">没有 thread-bootstrap-projection</text>
+
+    <rect x="54" y="162" width="244" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="162" width="244" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="178" font-size="6.3" font-weight="bold">codex-app-server（七个）</text>
+    <text x="64" y="193" font-size="6">上述六个 + thread-bootstrap-projection</text>
+    <text x="64" y="207" font-size="5.9" fill="#566270">多这一个，才敢出 bootstrap 投影</text>
+    <text x="64" y="221" font-size="5.9" fill="#566270">其余宿主只能 per_turn</text>
+
+    <rect x="54" y="236" width="244" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="252" font-size="6.3" font-weight="bold">cli:&lt;backendId&gt;（三个）</text>
+    <text x="64" y="267" font-size="6">bootstrap · after-turn · maintain</text>
+    <text x="64" y="281" font-size="5.9" fill="#8A6D3B">不能 prompt 前装配、不能压缩 →</text>
+    <text x="64" y="293" font-size="5.9" fill="#8A6D3B">挂 CLI 上的引擎只能入账+轮后维护</text>
+
+
+    <!-- middle: contract -->
+    <rect x="328" y="60" width="248" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="342" y="78" font-size="7.4" fill="#566270">② 契约：三个必选 + 八个钩子</text>
+
+    <rect x="342" y="88" width="104" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="342" y="88" width="104" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="352" y="103" font-size="6.2" font-weight="bold">ingest</text>
+    <text x="352" y="116" font-size="5.9">单条入账</text>
+
+    <rect x="452" y="88" width="110" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="452" y="88" width="110" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="462" y="103" font-size="6.2" font-weight="bold">assemble</text>
+    <text x="462" y="116" font-size="5.9">按预算出消息数组</text>
+
+    <rect x="342" y="128" width="220" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="342" y="128" width="220" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="352" y="143" font-size="6.2" font-weight="bold">compact</text>
+    <text x="352" y="156" font-size="5.9">压缩：回摘要 + 新 transcript target；缺任一必选，装载期即点名报错</text>
+
+    <rect x="342" y="170" width="220" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="352" y="185" font-size="6.2" font-weight="bold">可选钩子（按相位排）</text>
+    <text x="352" y="199" font-size="6">bootstrap · ingestBatch · commitTurn · afterTurn</text>
+    <text x="352" y="213" font-size="6">maintain · prepareSubagentSpawn · onSubagentEnded</text>
+    <text x="352" y="227" font-size="6">dispose</text>
+    <text x="352" y="241" font-size="5.9" fill="#566270">commitTurn 与 atomic-idempotent-v1 必须成对，才算持久推进</text>
+
+    <rect x="342" y="254" width="220" height="48" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="352" y="270" font-size="6.2" font-weight="bold">info 自述决定待遇</text>
+    <text x="352" y="284" font-size="6">ownsCompaction · activeTurnProjection=tool-results</text>
+    <text x="352" y="297" font-size="6">turnMaintenanceMode · acceptedHostParams · hostRequirements</text>
+
+    <!-- right: assemble path -->
+    <rect x="588" y="60" width="252" height="252" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="602" y="78" font-size="7.4" fill="#566270">③ 装配后的两道闸：引擎声明，宿主兜底</text>
+
+    <rect x="602" y="88" width="224" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="612" y="104" font-size="6.2" font-weight="bold">assemble → promptAuthority</text>
+    <text x="612" y="118" font-size="6">"assembled"：装好了，可以直接发</text>
+    <text x="612" y="132" font-size="6" fill="#8A6D3B">"preassembly_may_overflow"：免责声明，不是失败</text>
+
+    <path d="M714 140 L714 150" stroke="#1e1e1e" stroke-width="1.2"/><path d="M710 146 L714 152 L718 146" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="602" y="152" width="224" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="602" y="152" width="4" height="76" rx="2" fill="#F0B58B"/>
+    <text x="612" y="168" font-size="6.2" font-weight="bold">boundContextEngineAssembly（字节硬闸）</text>
+    <text x="612" y="182" font-size="6">maxActiveTranscriptBytes → selectBoundedContextStart</text>
+    <text x="612" y="196" font-size="6">切完强制 promptAuthority = "assembled"</text>
+    <text x="612" y="210" font-size="6" font-family="Consolas, Menlo, monospace">epoch = "bounded:" + sha256(...)</text>
+    <text x="612" y="223" font-size="5.9" fill="#566270">指纹含被切掉的那条：切点不同，缓存必须不同</text>
+
+    <rect x="602" y="236" width="224" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="612" y="252" font-size="6.2" font-weight="bold">裁剪时插入的固定文案</text>
+    <text x="612" y="266" font-size="6">"bounded recent context … Full history remains saved."</text>
+    <text x="612" y="280" font-size="5.9" fill="#566270">三件事一句话说清：只影响本轮、可重发、历史没丢</text>
+    <text x="612" y="294" font-size="5.9" fill="#8A6D3B">所以用户不会因为上下文变短而以为数据丢了</text>
+
+    <!-- band 1: compaction -->
+    <rect x="40" y="326" width="400" height="176" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="344" font-size="7.4" fill="#566270">④ 压缩：先核身份，再交运行时，看门狗管续命</text>
+
+    <rect x="54" y="354" width="372" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="370" font-size="6.2" font-weight="bold">assertCompactionSessionIdentity</text>
+    <text x="64" y="384" font-size="6">agentId / sessionId / sessionKey 与 sessionTarget 有一处不一致就抛</text>
+
+    <path d="M240 396 L240 404" stroke="#1e1e1e" stroke-width="1.2"/><path d="M236 400 L240 406 L244 400" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="406" width="372" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="422" font-size="6.2" font-weight="bold">delegateCompactionToRuntime</text>
+    <text x="64" y="436" font-size="6">compactEmbeddedAgentSessionOnDemand（Runtime 侧真干活）</text>
+
+    <rect x="54" y="456" width="372" height="26" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="473" font-size="6">五种原因：manual · preflight · overflow · budget · timeout</text>
+
+    <text x="54" y="491" font-size="5.9" fill="#566270">看门狗 compactionWatchdogs 是以 abortSignal 为键的 WeakMap，signal 回收即自动消失</text>
+
+    <!-- band 2: env + selection -->
+    <rect x="456" y="326" width="384" height="176" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="470" y="344" font-size="7.4" fill="#566270">⑤ 运行时信封三态 + 选择四步回退</text>
+
+    <rect x="470" y="354" width="356" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="480" y="370" font-size="6.2" font-weight="bold">mode 的判定顺序（schemaVersion = 1）</text>
+    <text x="480" y="384" font-size="6">有 degradedReason → degraded；有 fallbackReason → fallback</text>
+    <text x="480" y="398" font-size="6" fill="#8A6D3B">requestedModel ≠ resolvedModel 也算 fallback——被悄悄换模型就是降级</text>
+
+    <rect x="470" y="422" width="356" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="480" y="438" font-size="6.2" font-weight="bold">原因码靠正则归一，顺序即优先级</text>
+    <text x="480" y="452" font-size="6">overflow|context|pressure → context_overflow（排在 runtime 之前）</text>
+    <text x="480" y="466" font-size="6">timeout · rate|429 · runtime · provider|unavailable · 其余 unknown</text>
+
+    <rect x="470" y="488" width="356" height="0" rx="0" fill="none" stroke="none"/>
+
+    <text x="470" y="491" font-size="5.9" fill="#566270">选择四步：slots.contextEngine → owner 存在 → 插件已启用 → 按 pluginId 查启用；全不成立回默认槽位，不抛错</text>
+
+    <!-- footer -->
+    <text x="40" y="528" font-size="6.9" fill="#8A6D3B">读图纪律：① 必选方法只决定「能不能装」，跑不跑得动看 info 自述与 hostRequirements 核对；</text>
+    <text x="40" y="543" font-size="6.9" fill="#8A6D3B">② 「可能溢出」只是引擎免责声明，字节硬闸之后才强制 assembled，两处兜底不可互换；</text>
+    <text x="40" y="558" font-size="6.9" fill="#8A6D3B">③ 隔离按 engineId + processId 分账，最多 64 条、先扔最早的——一个进程崩了不连累另一个。</text>
+    <text x="40" y="578" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/context-engine/{types,registry,registry-selection,registry-contract,host-compat,</text>
+    <text x="40" y="591" font-size="6.1" fill="#566270">runtime-settings,bounded-context,delegate,quarantine-health,transcript-byte-limit,compaction-watchdog,context-engine-abort}.ts · src/plugins/slots.ts</text>
+    <text x="40" y="606" font-size="6.1" fill="#566270">相关册：Runtime（压缩真实现）/ Memory（记忆段落注入点）/ SubAgent（prepareSubagentSpawn 的 rollback）/ Plugins（slot 与启用判定）</text>
+  </g>
+</svg>

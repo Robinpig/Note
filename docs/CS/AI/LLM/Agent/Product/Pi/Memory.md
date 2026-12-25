@@ -1,4 +1,4 @@
-> 版本基线：v1.5.2（commit `b4afdddf`，2026-11-10 发布）。事实以 GitHub `earendil-works/pi` 该 tag 与本地 `E:/Projects/pi-1.5.2` 源码为准，结论以代码为准、非以文档为准。本篇是记忆机制的**总览**：只建立分类框架与边界，每类载体的实现细节归对应分册（[Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md) / [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md) / [Durable](/docs/CS/AI/LLM/Agent/Product/Pi/Durable.md) / [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)），本篇不重述。
+> 版本基线：v1.10.0（commit `23b38e60`，2026-12-11 发布）。事实以 GitHub `earendil-works/pi` 该 tag 与本地 `E:/Projects/pi-1.10.0` 源码为准，结论以代码为准、非以文档为准。本篇是记忆机制的**总览**：只建立分类框架与边界，每类载体的实现细节归对应分册（[Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md) / [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md) / [Durable](/docs/CS/AI/LLM/Agent/Product/Pi/Durable.md) / [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)），本篇不重述。
 
 ## Introduction
 
@@ -26,32 +26,15 @@
 
 外加一条**支线**：`pi-durable` 用 `Storage` 后端 + `head`/`edits` 表达上下文边界，是"下一代"持久化记忆框架，但生产 coding-agent 未采用其 Harness——见 [Durable](/docs/CS/AI/LLM/Agent/Product/Pi/Durable.md)。
 
-```dot
-digraph pi_memory {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+<div style="text-align: center;">
 
-  subgraph cluster_session{ label="会话记忆（单会话，JSONL 树）";
-    proj [label="上下文投影\n单次请求现算"];
-    entry [label="session entries\nappend-only 树"];
-    comp [label="compaction / branch summary\n摘要 checkpoint"];
-    custom [label="custom / custom_message\ncontext_edit"];
-  }
-  subgraph cluster_cross{ label="跨会话记忆";
-    ctxfile [label="AGENTS.md / SYSTEM.md\n全局 + 项目层级"];
-  }
-  subgraph cluster_offline{ label="支线：durable 框架";
-    storage [label="Storage 后端\nhead / edits 边界"];
-  }
+![](./img/pi-memory-layers.svg)
 
-  entry -> proj [label=" 投影"];
-  comp -> proj [label=" 摘要回注"];
-  custom -> proj [label=" custom_message"];
-  custom -> entry [label=" 追加"];
-  ctxfile -> proj [label=" system section"];
-  storage -> proj [label=" 未接入生产", style=dashed];
-}
-```
+</div>
+
+<p style="text-align: center;">
+图 1. 会话树、上下文投影与两条支线：左边是存了什么，右边是怎么变成下一次请求。
+</p>
 
 ## Working Memory: Projection, Not State
 

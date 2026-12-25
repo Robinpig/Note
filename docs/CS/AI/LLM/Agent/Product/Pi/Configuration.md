@@ -163,6 +163,50 @@ v1.7.0 则**移除**了安装遥测：`enableInstallTelemetry` 设置与 `getEna
 
 保存前还会 `structuredClone` 快照改动集合，避免异步写队列执行时又读到已经变化的内存状态。
 
+## Startup Repairs: `migrations.ts`
+
+枢纽页原来把这里记成「格式升级经 `migrations.ts`」——**它不是版本化迁移**。全文件 315 行，没有版本号、没有 schema 版本表、没有降级提示，只有五个**幂等的一次性修补**，在 `runMigrations(cwd)` 里按固定顺序跑一遍：
+
+| 函数 | 做什么 | 判据 / 落点 |
+| :--- | :--- | :--- |
+| `migrateAuthToAuthJson()` | 把 `oauth.json` 与 `settings.json` 里的 `apiKeys` 并进 `auth.json` | **`auth.json` 已存在就整体跳过**；`oauth.json` 改名成 `oauth.json.migrated` 而不是删除；`auth.json` 以 `mode: 0o600` 写 |
+| `migrateSessionsFromAgentRoot()` | 把误落在 `~/.pi/agent/*.jsonl` 的会话移进 `sessions/<encoded-cwd>/` | 读文件第一行 header 的 `type === "session"` 与 `cwd`；目录名编码与 `session-manager.ts` 同一套；目标已存在就跳过 |
+| `migrateToolsToBin()` | `tools/{fd,rg}` → `bin/` | 目标已存在则删旧文件；两个都失败就静默放弃 |
+| `migrateKeybindingsConfigFile()` | 重写 `keybindings.json` 的旧键位格式 | `migrateKeybindingsConfig()` 返回 `migrated: false` 就不写盘 |
+| `migrateExtensionSystem(cwd)` | `commands/` → `prompts/`（global 与 project 各一遍），并收集 `hooks/`、`tools/` 的弃用警告 | 只在 `commands/` 存在且 `prompts/` 不存在时改名；警告要用户按键确认 |
+
+三条由此得出的判断：
+
+1. **迁移的判据全是「目标是否存在」，不是版本比较**。所以重复启动是安全的，但也是**单向的**：`oauth.json` 已被改名、`settings.apiKeys` 已被 `delete`，旧版 Pi 回不去。降级打开新版配置不会报错——不认识的字段被忽略，但被搬走的凭证仍在 `auth.json` 里，旧版不会去读。
+2. **失败一律吞掉**（每个 `try` 都只带注释 `// Skip on error`），只在成功时打一行绿字。所以「迁移没生效」在日志里通常表现为**什么都没有**，要自己按上表核对文件是否存在。
+3. **它只动目录布局与凭证归并，不动 settings 语义**。settings 的字段级迁移是读时完成的（`migrateSettings()`，见上一节），两套机制分工清楚：一个修文件位置，一个修字段含义。
+
+## Paths and Identity: `config.ts`
+
+另一个被低估的 697 行文件。它不解析设置，只回答「东西放哪」——但答案里有两条硬规则。
+
+**第一条：应用名与配置目录来自包清单，不是硬编码。** `APP_NAME`、`APP_TITLE`、`CONFIG_DIR_NAME` 都从 `package.json` 的 `piConfig` 读（`piConfig.name`、`piConfig.configDir`），缺省才是 `pi` / `π` / `.pi`。由此派生环境变量名 `PI_CODING_AGENT_DIR`、`PI_CODING_AGENT_SESSION_DIR`（`${APP_NAME.toUpperCase()}_…`）。所以 fork 换个包名，配置文件位置、会话目录、调试日志名会**整套跟着换**——两个 fork 可以并排跑而互不串档。
+
+**第二条：路径函数绝不能被缓存成模块级常量。** 源码里有一段显式警告：
+
+```ts
+// Read these when needed, never into a module-level constant. main() applies --agent-dir by setting
+// PI_CODING_AGENT_DIR after every module has loaded, so a value cached at load silently keeps ~/.pi/agent with the
+// flag, and pi mixes two profiles (for example credentials from the wrong auth.json).
+```
+
+也就是说 `--agent-dir` 是在所有模块加载**之后**才写进环境变量的，任何在模块初始化期算出的路径都会停留在旧值——症状是「用了 `--agent-dir`，但凭证从主 profile 的 `auth.json` 读」。`usesDefaultAgentDir()` 专门用于判断当前是否还在默认目录上（比较 normalized 路径）。
+
+其余路径全是 `getAgentDir()` 的简单派生：`models.json`、`auth.json`、`settings.json`、`tools/`、`bin/`、`prompts/`、`sessions/`、`themes/`、`<app>-debug.log`。另有安装态识别（`detectInstallMethod()`：bun-binary / npm / pnpm / yarn / bun）与自更新命令生成（`getSelfUpdateCommand()`）——这解释了为什么 `pi update` 在 Nix 装的 Pi 上会给出「请用 nix profile upgrade」这类指令，而不是硬试。
+
+<div style="text-align: center;">
+
+![](./img/pi-startup-config.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 启动时的两件事：`migrations.ts` 五步幂等修补（只认「目标是否存在」），`config.ts` 按包清单与应用名解析出全部路径。</p>
+
 ## Corrections
 
 | 常见误述 | 源码事实 |
@@ -174,6 +218,10 @@ v1.7.0 则**移除**了安装遥测：`enableInstallTelemetry` 设置与 `getEna
 | 旧字段迁移会立即改写磁盘 | 读时迁移，直到该 scope 因其他改动触发保存才落盘 |
 | `showCacheMissNotices` 仍是当前开关 | v1.10.0 迁移为 `notices.*` 四档，显式设置的子键优先，旧字段被删除 |
 | `enableInstallTelemetry` 还能关闭安装上报 | v1.7.0 已移除该设置及相关 getter/setter；`pi-telemetry` 包不受影响 |
+| `migrations.ts` 是按版本号走的 schema 迁移 | 没有版本号：五个幂等修补，判据是「目标文件/目录是否存在」，且不可逆（`oauth.json` 改名、`apiKeys` 已删） |
+| 迁移失败会提示用户 | 全部 `try` 静默吞错，只在成功时打一行绿字；「没生效」通常表现为日志里什么都没有 |
+| 配置目录写死 `~/.pi/agent` | `CONFIG_DIR_NAME` / `APP_NAME` 来自 `package.json` 的 `piConfig`，`--agent-dir` 或 `<APP>_CODING_AGENT_DIR` 可整体改道 |
+| 路径常量可以在模块加载时算一次 | 源码明确禁止：`--agent-dir` 在所有模块加载后才生效，缓存会导致「用了 `--agent-dir` 却读到主 profile 的凭证」 |
 
 ## Links
 
@@ -186,6 +234,8 @@ v1.7.0 则**移除**了安装遥测：`enableInstallTelemetry` 设置与 `getEna
 ## References
 
 - [SettingsManager（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/settings-manager.ts)
+- [启动修补（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/migrations.ts)
+- [路径与安装态（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/config.ts)
 - [Settings schema（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/settings-schema.ts)
 - [Settings defaults（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/settings-defaults.ts)
 - [Pi 设置文档（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/settings.md)

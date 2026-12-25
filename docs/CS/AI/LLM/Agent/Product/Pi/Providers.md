@@ -10,26 +10,15 @@ Pi 的模型接入被拆成两层：**宿主无关的 `@earendil-works/pi-ai`**�
 
 `packages/ai/src/index.ts` 只导出核心、零副作用：不导出生成的目录、不导出 Provider 工厂、不导出 OAuth 实现。Provider 工厂住在子路径 `@earendil-works/pi-ai/providers/*`，API 实现在 `@earendil-works/pi-ai/api/*`，旧全局 API 在 `@earendil-works/pi-ai/compat`。
 
-```dot
-digraph providers {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_ai{ label="pi-ai（宿主无关）"
-    P [label="providers/*.ts\n(43 个 Provider 工厂)"];
-    API [label="api/*.ts\n(anthropic/openai/google/bedrock …)\nlazyApi() 动态加载"];
-    AUTH [label="auth/*\nCredential + CredentialStore\nenvApiKeyAuth: stored 优先"];
-    M [label="models.ts / models.generated.ts\n(三层契约 + 目录分层)"];
-    SCHEMA [label="pi-schema（传递依赖）\n无 eval 的 JSON Schema 校验"];
-  }
-  subgraph cluster_ca{ label="coding-agent（运行层）"
-    ALL [label="providers/all.ts\nbuiltinProviders(): 聚合 43 个"];
-    GEN [label="models.generated.ts + data/.manifest.json\nMODELS/IMAGE_MODELS/CLASSIFIER_MODELS"];
-    CFG [label="config.ts\n~/.pi/agent/{models,auth}.json"];
-    CLI [label="运行时: --api-key + models.json\n(跨层凭证优先级)"];
-  }
-  ALL -> P; ALL -> GEN; GEN -> M; P -> API; CLI -> AUTH; CFG -> CLI; M -> SCHEMA;
-}
-```
+<div style="text-align: center;">
+
+![](./img/pi-provider-layers.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. Provider 的三层契约与运行层聚合：工厂只声明，协议在 api，目录在 models，运行层负责覆盖顺序。
+</p>
 
 职责切分：
 

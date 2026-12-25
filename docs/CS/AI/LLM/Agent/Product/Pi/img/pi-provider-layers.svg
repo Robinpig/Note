@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="640" viewBox="0 0 880 640">
+  <rect width="880" height="640" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">Provider 的三层契约：ProviderStreams → Provider&lt;TApi&gt; → Models</text>
+
+    <rect x="40" y="56" width="800" height="290" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">pi-ai（宿主无关，43 个 Provider 工厂）</text>
+
+    <rect x="66" y="92" width="240" height="82" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="66" y="92" width="240" height="6" rx="3" fill="#F0B58B"/>
+    <text x="80" y="115" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">providers/*.ts</text>
+    <text x="80" y="134" font-size="6.9">每家一个工厂文件，只声明</text>
+    <text x="80" y="151" font-size="6.9">id / baseUrl / auth / models / api</text>
+    <text x="80" y="167" font-size="6.6" fill="#566270">工厂本身不含协议逻辑</text>
+
+    <rect x="330" y="92" width="250" height="82" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="330" y="92" width="250" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="344" y="115" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">api/*.ts</text>
+    <text x="344" y="134" font-size="6.9">anthropic / openai / google / bedrock …</text>
+    <text x="344" y="151" font-size="6.9">lazyApi() 动态 import：不用就不加载</text>
+    <text x="344" y="167" font-size="6.6" fill="#566270">协议差异全部关在这层</text>
+
+    <rect x="604" y="92" width="220" height="82" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="604" y="92" width="220" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="618" y="115" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">auth/*</text>
+    <text x="618" y="134" font-size="6.9">Credential + CredentialStore</text>
+    <text x="618" y="151" font-size="6.9">envApiKeyAuth：stored 优先于 env</text>
+    <text x="618" y="167" font-size="6.6" fill="#566270">OAuth 不从这里导出</text>
+
+    <rect x="66" y="212" width="300" height="76" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="66" y="212" width="300" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="80" y="235" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">models.ts / models.generated.ts</text>
+    <text x="80" y="254" font-size="6.9">目录：模型元数据 + 能力 + 定价 + 别名</text>
+    <text x="80" y="271" font-size="6.9">三层契约里的第三层，负责聚合与路由</text>
+
+    <rect x="410" y="212" width="300" height="76" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="424" y="235" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">pi-schema（传递依赖）</text>
+    <text x="424" y="254" font-size="6.9">无 eval 的 JSON Schema 校验</text>
+    <text x="424" y="271" font-size="6.6" fill="#566270">工具参数与结构化输出都靠它，不引 vm</text>
+
+    <line x1="306" y1="133" x2="324" y2="133" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="330,133 320,128 320,138" fill="#1e1e1e"/>
+    <text x="308" y="122" font-size="6.4" fill="#566270">api:</text>
+    <line x1="580" y1="133" x2="598" y2="133" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <polygon points="604,133 594,128 594,138" fill="#1e1e1e"/>
+    <line x1="216" y1="174" x2="216" y2="206" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="216,212 211,202 221,202" fill="#1e1e1e"/>
+    <text x="226" y="198" font-size="6.6" fill="#566270">models:</text>
+    <line x1="366" y1="250" x2="404" y2="250" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="410,250 400,245 400,255" fill="#1e1e1e"/>
+
+    <rect x="40" y="366" width="800" height="216" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+
+    <rect x="66" y="396" width="240" height="76" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="66" y="396" width="240" height="6" rx="3" fill="#F0B58B"/>
+    <text x="80" y="419" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">providers/all.ts</text>
+    <text x="80" y="438" font-size="6.9">builtinProviders()：聚合 43 个</text>
+    <text x="80" y="455" font-size="6.6" fill="#566270">注册顺序即默认优先级</text>
+
+    <rect x="330" y="396" width="250" height="76" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="330" y="396" width="250" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="344" y="419" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">models.generated.ts</text>
+    <text x="344" y="438" font-size="6.9">+ data/.manifest.json</text>
+    <text x="344" y="455" font-size="6.9">MODELS / IMAGE_MODELS / CLASSIFIER_MODELS</text>
+
+    <rect x="604" y="396" width="220" height="76" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="618" y="419" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">config.ts</text>
+    <text x="618" y="438" font-size="6.9">~/.pi/agent/models.json</text>
+    <text x="618" y="455" font-size="6.9">~/.pi/agent/auth.json</text>
+
+    <rect x="66" y="490" width="758" height="70" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="66" y="490" width="758" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="80" y="513" font-size="7.8" font-weight="bold">运行时的解析顺序（后面的压前面的）</text>
+    <text x="80" y="532" font-size="6.9">内置目录 → models.json 覆盖 → --api-key / 环境变量 → 会话级选择</text>
+    <text x="80" y="550" font-size="6.6" fill="#566270">所以「明明配了 key 却没用」通常是后一层把它盖掉了</text>
+
+    <text x="56" y="578" font-size="7.4" fill="#566270">coding-agent（运行层，把 43 个工厂聚合成一张可路由的表）</text>
+
+    <line x1="186" y1="472" x2="186" y2="484" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="186,490 181,480 191,480" fill="#1e1e1e"/>
+    <line x1="455" y1="472" x2="455" y2="484" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="455,490 450,480 460,480" fill="#1e1e1e"/>
+    <line x1="700" y1="472" x2="700" y2="484" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="700,490 695,480 705,480" fill="#1e1e1e"/>
+
+    <line x1="356" y1="396" x2="356" y2="294" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="5 4"/>
+    <polygon points="356,288 351,298 361,298" fill="#1e1e1e"/>
+    <text x="372" y="336" font-size="6.6" fill="#566270">读同一份生成目录</text>
+
+    <line x1="40" y1="600" x2="840" y2="600" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="618" font-size="6.6" fill="#566270">读图纪律：① 上框是包边界：pi-ai 的核心出口不导出工厂、不导出生成目录，想用得走子路径。</text>
+    <text x="40" y="632" font-size="6.6" fill="#566270">② 加一家厂商＝加两个文件（provider 工厂 + 必要时一个 api 实现），不用碰运行层。</text>
+    <text x="840" y="632" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0（23b38e60）源码手绘</text>
+  </g>
+</svg>

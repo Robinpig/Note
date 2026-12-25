@@ -6,29 +6,15 @@ Pi 的远程执行由 `@earendil-works/pi-env`（源码 `packages/env`）承担�
 
 先纠正一处极易写错的关系：**`ExecutionEnv` 接口定义在 `pi-durable`，不在 `pi-env`**（在 `packages/durable/src/env/index.ts`）；`pi-env` 只依赖 `chord` + `pi-durable`，实现这套接口。
 
-```dot
-digraph env {
-  rankdir=TB;
-  node [shape=box, style=rounded];
-  subgraph cluster_env{ label="pi-env (packages/env)";
-    SSH [label="ssh.ts\ndeployDaemon + sshArguments\n(经 SSH 上传/启动 daemon)"];
-    CLI [label="remote-env.ts\nRemoteExecutionEnv (RPC 客户端)"];
-    LOCAL [label="list-files.ts\nLocalExecutionEnv"];
-    CONN [label="connection.ts\nConnection 传输抽象"];
-    WATCH [label="watch.ts / terminal.ts"];
-    SSH -> CONN [label="spawn ssh + daemon"];
-    CLI -> CONN [label="request(op,json,session)"];
-    LOCAL -> CONN [label="listFiles 走本机 daemon"];
-  }
-  DAEMON [label="远端 pi-env daemon\n(同一二进制, SHA-256 前 32 位命名)", shape=box];
-  DURABLE [label="pi-durable: ExecutionEnv 接口\nNodeExecutionEnv(本地基类)", shape=box];
-  TOOLS [label="coding-agent 工具\nread/edit/write/bash 经 operations 接缝"];
-  CLI -> DAEMON [label="framed RPC (stdio over SSH)"];
-  LOCAL -> DURABLE [label=" extends "];
-  CLI -> DURABLE [label=" implements "];
-  TOOLS -> DURABLE [label=" operations 路由"];
-}
-```
+<div style="text-align: center;">
+
+![](./img/pi-env-layers.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. pi-env 的组成与三处外部接缝：接口定义在 durable，实现在 env，工具只认接口不认 SSH。
+</p>
 
 ## Package Structure
 

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">codemode 的双层切分：宿主无关内核 + Pi 专属集成层</text>
+
+    <!-- cluster A -->
+    <rect x="40" y="56" width="800" height="120" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">pi-codemode（宿主无关内核，不依赖任何 pi 包）</text>
+    <rect x="70" y="88" width="740" height="72" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="70" y="88" width="740" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="86" y="112" font-family="Consolas, Menlo, monospace" font-size="8.2" font-weight="bold">QuickJS WASM + 三类 Sandbox</text>
+    <text x="86" y="132" font-size="7.2">导出面只有三样：execute() / start() / parseCodemodeSource()，外加 RESERVED_GLOBALS 保留名表。</text>
+    <text x="86" y="150" font-size="7.2" fill="#566270">内核不认识工具、不认识模型、不认识会话——它只负责把一段 JS 跑进沙箱并收结果。</text>
+
+    <!-- cluster B -->
+    <rect x="40" y="196" width="800" height="290" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="216" font-size="7.4" fill="#566270">coding-agent 内置 codemode 扩展（三个部件，同一扩展内）</text>
+
+    <rect x="180" y="228" width="520" height="66" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="180" y="228" width="520" height="6" rx="3" fill="#F0B58B"/>
+    <text x="196" y="250" font-family="Consolas, Menlo, monospace" font-size="8" font-weight="bold">createCodemodeExtension()</text>
+    <text x="196" y="268" font-size="7.2">registerTool("codemode", model-only, defaultActive: false)</text>
+    <text x="196" y="284" font-size="6.8" fill="#566270">默认不激活：要模型自己挑，才用代码替代 N 次工具调用。</text>
+
+    <rect x="80" y="330" width="330" height="126" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="80" y="330" width="330" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="96" y="352" font-size="7.8" font-weight="bold">注入的 globals / tools</text>
+    <text x="96" y="372" font-size="7" font-family="Consolas, Menlo, monospace">api / searchTools</text>
+    <text x="96" y="388" font-size="7" font-family="Consolas, Menlo, monospace">describeTool / describeNamespace</text>
+    <text x="96" y="404" font-size="7" font-family="Consolas, Menlo, monospace">models.*</text>
+    <text x="96" y="420" font-size="7" font-family="Consolas, Menlo, monospace">pending namespaces</text>
+    <text x="96" y="444" font-size="6.8" fill="#566270">脚本里能看到的工具面，是宿主按需塞进去的。</text>
+
+    <rect x="470" y="330" width="330" height="126" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="470" y="330" width="330" height="6" rx="3" fill="#F0B58B"/>
+    <text x="486" y="352" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">executeCodemode()</text>
+    <text x="486" y="372" font-size="7">① 解析源码（parseCodemodeSource）</text>
+    <text x="486" y="388" font-size="7">② 预留 worker → ③ 建沙箱 → ④ 跑</text>
+    <text x="486" y="404" font-size="7">⑤ 输出超限则截断 / 落盘</text>
+    <text x="486" y="428" font-size="6.8" fill="#566270">懒加载：只有 codeMode 真被调用时才 import 内核。</text>
+    <text x="486" y="444" font-size="6.8" fill="#566270">嵌套调用不进 LLM 上下文，只回 text()/image()/return。</text>
+
+    <!-- arrows -->
+    <line x1="440" y1="160" x2="440" y2="222" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="440,228 435,218 445,218" fill="#1e1e1e"/>
+    <text x="450" y="220" font-size="6.8" fill="#566270">被依赖</text>
+
+    <line x1="300" y1="294" x2="290" y2="324" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="288,330 283,320 293,320" fill="#1e1e1e"/>
+    <text x="150" y="315" font-size="7" fill="#566270">注入 globals</text>
+
+    <line x1="600" y1="294" x2="630" y2="324" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="632,330 622,320 631,319" fill="#1e1e1e"/>
+    <text x="700" y="322" font-size="7" fill="#566270">懒加载 execute.lazy</text>
+
+    <line x1="790" y1="330" x2="790" y2="172" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="5 4"/>
+    <polygon points="790,166 785,176 795,176" fill="#1e1e1e"/>
+
+    <line x1="40" y1="516" x2="840" y2="516" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="534" font-size="6.6" fill="#566270">读图纪律：① 上下两个虚线大框是包边界，不是进程边界——同一进程里先加载哪个取决于有没有工具真被调用。</text>
+    <text x="40" y="550" font-size="6.6" fill="#566270">② 内核这三样导出是全部契约：想换沙箱实现，只需满足 execute/start/parseCodemodeSource。</text>
+    <text x="40" y="566" font-size="6.6" fill="#566270">③ 省的是上下文，不是 CPU：脚本内部跑 N 次工具，模型只看见脚本的输出。</text>
+    <text x="840" y="566" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0（23b38e60）源码手绘</text>
+  </g>
+</svg>

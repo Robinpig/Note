@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="612" viewBox="0 0 880 612">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Sessions：一个 key、两座库、三道窗口、四道治理</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/config/sessions 1,483 文件（accessor 按「读什么」切，不按表切）· 归档与冷存全在 worker 上跑。</text>
+
+    <!-- left: key -->
+    <rect x="40" y="60" width="256" height="286" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① key 是唯一身份，三段固定</text>
+
+    <rect x="54" y="88" width="228" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="228" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="66" y="106" font-size="7.4" font-family="Consolas, Menlo, monospace">agent:&lt;agentId&gt;:&lt;rest&gt;</text>
+    <text x="66" y="124" font-size="5.9" fill="#566270">LEGACY_IMPLICIT_AGENT_ID = "main"（老数据无前缀一律归它）</text>
+
+    <rect x="54" y="142" width="228" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="158" font-size="6.2" font-weight="bold">rest 段决定这是哪类对话</text>
+    <text x="66" y="172" font-size="6">私聊 = 对端 id　群聊 = 群 id</text>
+    <text x="66" y="186" font-size="6">线程/话题 = 群 id + thread（分开记账）</text>
+    <text x="66" y="200" font-size="6">subagent:… / acp:… / dashboard:…</text>
+    <text x="66" y="214" font-size="5.9" fill="#566270">buildAgentPeerSessionKey · buildGroupHistoryKey</text>
+    <text x="66" y="227" font-size="5.9" fill="#566270">resolveThreadSessionKeys 各生成一种</text>
+
+    <rect x="54" y="246" width="228" height="60" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="246" width="4" height="60" rx="2" fill="#F0B58B"/>
+    <text x="66" y="262" font-size="6.2" font-weight="bold">storeKey ≠ requestKey</text>
+    <text x="66" y="276" font-size="6">落库带 agent 前缀，请求里可能不带</text>
+    <text x="66" y="290" font-size="6" fill="#8A6D3B">比较前必须先归一，否则「同一会话查到空历史」</text>
+
+    <text x="54" y="322" font-size="5.9" fill="#566270">读时迁移：classifySessionKeyShape 分类 →</text>
+    <text x="54" y="335" font-size="5.9" fill="#566270">scopeLegacySessionKeyToAgent 补前缀 → 写新 key。</text>
+
+    <!-- middle: accessor -->
+    <rect x="312" y="60" width="252" height="286" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="326" y="78" font-size="7.4" fill="#566270">② accessor 四层：按读什么切，不按表切</text>
+
+    <rect x="326" y="88" width="224" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="336" y="103" font-size="6.2" font-weight="bold">facade：session-accessor.ts + conformance</text>
+    <text x="336" y="116" font-size="5.9">对外 API，行为一致性用一致性测试钉住</text>
+
+    <rect x="326" y="128" width="224" height="70" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="336" y="143" font-size="6.2" font-weight="bold">分域实现（6 个，各管一件事）</text>
+    <text x="336" y="157" font-size="6">entry-read · entry-write · projection-read</text>
+    <text x="336" y="171" font-size="6">active-context-read · visible-cursor · reset-window</text>
+    <text x="336" y="185" font-size="5.9" fill="#566270">三种读者要的形状不同，混一起就只能互相迁就</text>
+
+    <rect x="326" y="204" width="224" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="336" y="219" font-size="6.2" font-weight="bold">查询缓存：createSqliteQueryCache</text>
+    <text x="336" y="232" font-size="5.9">预编译语句按连接缓存，读写各一套</text>
+
+    <rect x="326" y="244" width="224" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="326" y="244" width="4" height="52" rx="2" fill="#A8D5BA"/>
+    <text x="336" y="260" font-size="6.2" font-weight="bold">worker：重活出主线程</text>
+    <text x="336" y="274" font-size="6" font-family="Consolas, Menlo, monospace">session-transcript.worker.ts 33 KB</text>
+    <text x="336" y="288" font-size="6" font-family="Consolas, Menlo, monospace">session-entry-read.worker.ts 30 KB</text>
+
+    <text x="326" y="312" font-size="5.9" fill="#566270">归档 worker：单任务 180 s 硬超时、停用宽限 5 s、</text>
+    <text x="326" y="325" font-size="5.9" fill="#566270">单条 8 MiB、单批物化 256 MiB、临时残留 5 min。</text>
+    <text x="326" y="338" font-size="5.9" fill="#8A6D3B">后台整理只要求不拖垮主线程与内存，不追求快。</text>
+
+    <!-- right: governance -->
+    <rect x="572" y="60" width="268" height="286" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="586" y="78" font-size="7.4" fill="#566270">③ 四道治理：维护 / 窗口 / 淘汰 / 代际</text>
+
+    <rect x="586" y="88" width="240" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="596" y="104" font-size="6.2" font-weight="bold">维护：30 min 一轮、每批 ≤ 64 条</text>
+    <text x="596" y="118" font-size="6">扫太猛会和正在跑的对话抢锁</text>
+
+    <rect x="586" y="136" width="240" height="56" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="596" y="152" font-size="6.2" font-weight="bold">三道窗口，三个单位，互不换算</text>
+    <text x="596" y="166" font-size="6">可见消息 1,000 条 / 1,000,000 字节（UI 翻页）</text>
+    <text x="596" y="180" font-size="6">模型载荷每批 400 条（喂上下文装配）</text>
+
+    <rect x="586" y="198" width="240" height="90" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="586" y="198" width="240" height="4" rx="2" fill="#F0B58B"/>
+    <text x="596" y="214" font-size="6.2" font-weight="bold">淘汰五步：pin 在第 2 步就出局</text>
+    <text x="596" y="228" font-size="6">① 谁还在跑 ② 取 pin ③ 算真实占用（含归档副本）</text>
+    <text x="596" y="242" font-size="6">④ 出计划 ⑤ 落归档 → 摘出活跃库</text>
+    <text x="596" y="256" font-size="5.9" fill="#8A6D3B">pin 命中即整条豁免，不参与计划——少一个分支少一类事故</text>
+    <text x="596" y="270" font-size="5.9" fill="#566270">全程在 session 变更互斥区里跑，与对话不并发</text>
+    <text x="596" y="283" font-size="5.9" fill="#566270">materializeSessionHistoryEvictionPlan → publishSessionStateArchives</text>
+
+    <rect x="586" y="294" width="240" height="42" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="596" y="310" font-size="6.2" font-weight="bold">投递代际：让陈旧写者失效</text>
+    <text x="596" y="324" font-size="6">代际未变才允许写回，防 cron 复活已清空的历史</text>
+
+    <!-- band -->
+    <rect x="40" y="360" width="800" height="130" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="378" font-size="7.4" fill="#566270">两库拓扑：session 行与 transcript 在 agent 库，全局状态与 pin 在 state 库</text>
+
+    <rect x="54" y="390" width="248" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="406" font-size="6.2" font-weight="bold">state 库</text>
+    <text x="64" y="420" font-size="6">偏好、pin、插件状态（resolveOpenClawStateSqlitePath）</text>
+    <text x="64" y="434" font-size="5.9" fill="#566270">pin 落在这里，所以淘汰计划才必须先读它</text>
+
+    <rect x="314" y="390" width="248" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="406" font-size="6.2" font-weight="bold">agent 库（每 agent 一份）</text>
+    <text x="324" y="420" font-size="6">session 行 + transcript 条目</text>
+    <text x="324" y="434" font-size="5.9" fill="#566270">resolveSessionStorePathCore 定路径</text>
+
+    <rect x="574" y="390" width="252" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="584" y="406" font-size="6.2" font-weight="bold">写前身份核对 + 串行化</text>
+    <text x="584" y="420" font-size="6">assertDatabasePathIdentity 防热替换</text>
+    <text x="584" y="434" font-size="6">runQueuedStoreWrite 单写者队列</text>
+
+    <text x="54" y="462" font-size="6.2" fill="#566270">一轮跑到一半路由变了 → 抛 session-routing-changed，宁可失败也不写到新路由上；否则历史会分叉成两段谁都不完整。</text>
+    <text x="54" y="478" font-size="6.2" fill="#566270">pending inputs 是独立表：追加进 transcript 不可逆，待消费输入可撤销——两者事务语义不同，不能共用一条写路径。</text>
+
+    <text x="40" y="514" font-size="6.9" fill="#8A6D3B">读图纪律：① storeKey 与 requestKey 不是一个东西，比较前先归一，main 只是老 agentId 不是特殊 agent；</text>
+    <text x="40" y="529" font-size="6.9" fill="#8A6D3B">② 1000 / 400 / 字节闸三个数字单位不同，别想统一成一个「历史条数」；</text>
+    <text x="40" y="544" font-size="6.9" fill="#8A6D3B">③ 淘汰先看 pin 再看磁盘，且在 session 变更互斥区里跑——顺序错了就会删掉用户钉住的会话。</text>
+    <text x="40" y="562" font-size="6.1" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/config/sessions/{session-accessor*,session-history-eviction,session-cold-storage,session-delivery-generation,</text>
+    <text x="40" y="575" font-size="6.1" fill="#566270">session-accessor.sqlite-{visible-cursor,archive-worker-lifetime,archive-stream,archive-artifact},session-transcript.worker}.ts · src/routing/session-key.ts · src/state/openclaw-{state,agent}-db.ts</text>
+    <text x="40" y="590" font-size="6.1" fill="#566270">相关册：Storage（引擎与 schema）/ ContextEngine（字节闸与 400 条载荷的去处）/ SubAgent（subagent: key 与 capability 信封）/ Lifecycle（路由变更与重启）</text>
+  </g>
+</svg>

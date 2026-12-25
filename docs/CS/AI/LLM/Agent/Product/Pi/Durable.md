@@ -6,35 +6,15 @@
 
 ## Layer Overview
 
-```dot
-digraph durable {
-  rankdir=TB;
-  node [shape=box, style=rounded];
+<div style="text-align: center;">
 
-  subgraph cluster_storage{ label="Storage 抽象 (原子持久化边界)";
-    mem [label="MemoryStorage"];
-    sqlite [label="SqliteStorage"];
-    idb [label="IndexedDbStorage"];
-    jsonl [label="JsonlStorage"];
-    store [label="StoreStorage"];
-  }
-  subgraph cluster_kernel{ label="Session 内核 (单变更线 + 文档缓存)";
-    session [label="SessionImpl\n#tail Promise 链"];
-    cached [label="CachedStorage\nLRU 缓存"];
-  }
-  subgraph cluster_runtime{ label="Harness 运行时构件";
-    harness [label="Harness\nextends SessionImpl"];
-    scheduler [label="TaskScheduler\ngeneration / tool / compaction"];
-    docs [label="Documents & Entries"];
-    env [label="ExecutionEnv\nnode 本地 / daemon 远端"];
-  }
+![](./img/pi-durable-layers.svg)
 
-  mem -> session; sqlite -> session; idb -> session; jsonl -> session; store -> session;
-  cached -> session;
-  session -> harness [label=" extends "];
-  scheduler -> harness; docs -> harness; env -> harness [label=" 注入"];
-}
-```
+</div>
+
+<p style="text-align: center;">
+图 1. pi-durable 的三层：Storage 可换、内核单变更线、Harness 继承内核；右侧三个运行时构件都是注入进来的。
+</p>
 
 四层从下到上：**Storage（落盘边界）→ Session（状态内核）→ Harness（执行引擎）→ Tasks/Docs/Env（运行时构件）**。下三层都可替换或扩展：`Storage` 有多种后端、`Session` 被 `Harness` 继承、`Env` 有本地与远端两套实现。
 

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="530" viewBox="0 0 880 530">
+  <rect width="880" height="530" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Storage：八个 store、一份契约、两个引擎</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · SQLite 仍是运行时存储且规范 DDL 权威；Postgres 侧到 readiness 为止，未做数据迁移。</text>
+
+    <!-- P1 stores -->
+    <rect x="40" y="60" width="220" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 选引擎 · 按 family 而非全局</text>
+
+    <rect x="54" y="88" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="104" font-size="6.6">state　共享状态　<tspan fill="#3C6E47">PG</tspan></text>
+    <rect x="54" y="116" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="132" font-size="6.6">agent　每 agent 一库　<tspan fill="#3C6E47">PG</tspan></text>
+    <rect x="54" y="144" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="160" font-size="6.6">workboard　看板　<tspan fill="#3C6E47">PG</tspan></text>
+    <rect x="54" y="172" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="188" font-size="6.6">logbook　日志簿　<tspan fill="#3C6E47">PG</tspan></text>
+    <rect x="54" y="200" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="216" font-size="6.6">team-reports　团队报表　<tspan fill="#3C6E47">PG</tspan></text>
+    <rect x="54" y="228" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="244" font-size="6.6" fill="#566270">quarantine 隔离区 · 仅 sqlite</text>
+    <rect x="54" y="256" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="272" font-size="6.6" fill="#566270">managed-update 交接 · 仅 sqlite</text>
+    <rect x="54" y="284" width="192" height="24" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1"/>
+    <text x="64" y="300" font-size="6.6" fill="#566270">package-activation 日志 · 仅 sqlite</text>
+    <text x="54" y="326" font-size="6.2" fill="#8A6D3B">family 覆盖优先；给仅 sqlite 的 store 配 pg 直接抛错；</text>
+    <text x="54" y="342" font-size="6.2" fill="#8A6D3B">database.engine=postgres 只抬升 postgres:true 的五个。</text>
+
+    <line x1="262" y1="150" x2="282" y2="150" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="288,150 278,145 278,155" fill="#1e1e1e"/>
+
+    <!-- P2 contract -->
+    <rect x="290" y="60" width="280" height="170" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="304" y="78" font-size="7.4" fill="#566270">② 契约 StoreSchema（每库一份版本化描述）</text>
+    <text x="304" y="98" font-size="6.5" font-family="Consolas, Menlo, monospace">id · version · minReader</text>
+    <text x="304" y="118" font-size="6.5" font-family="Consolas, Menlo, monospace">sqlite: string　← 规范 DDL，权威</text>
+    <text x="304" y="138" font-size="6.5" font-family="Consolas, Menlo, monospace">postgres: string　← 生成 DDL</text>
+    <text x="304" y="158" font-size="6.5" font-family="Consolas, Menlo, monospace">postgresMigrations[]</text>
+    <text x="316" y="174" font-size="6.1" fill="#566270">fromSchema → schema，可带 backup 描述</text>
+    <text x="304" y="194" font-size="6.5" font-family="Consolas, Menlo, monospace">postgresFragments[]</text>
+    <text x="316" y="210" font-size="6.1" fill="#566270">activation: first-use | version-additive</text>
+    <text x="304" y="224" font-size="6.2" fill="#8A6D3B">search: text / vector / mode（能力声明，不是实现）</text>
+
+    <!-- P3 migration -->
+    <rect x="290" y="242" width="280" height="118" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="304" y="260" font-size="7.4" fill="#566270">③ 迁移与准入</text>
+    <text x="304" y="278" font-size="6.4">schemaVersions：state <tspan font-weight="bold">42</tspan> · agent <tspan font-weight="bold">48</tspan></text>
+    <text x="304" y="296" font-size="6.4">版本不匹配 → 按 version 逐级 migrate（reader 有 minReader 闸）</text>
+    <text x="304" y="314" font-size="6.4">PG 只需重放差异步：v23-24 · v24-25 · v28-29 · v34-35</text>
+    <text x="304" y="332" font-size="6.4">准入键 = storeId + namespace + version</text>
+    <text x="304" y="350" font-size="6.1" fill="#566270">一个 owner namespace 对应一个 admitted store UUID</text>
+
+    <line x1="572" y1="150" x2="588" y2="150" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="594,150 584,145 584,155" fill="#1e1e1e"/>
+    <line x1="572" y1="300" x2="588" y2="300" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="594,300 584,295 584,305" fill="#1e1e1e"/>
+
+    <!-- P4 adapters -->
+    <rect x="596" y="60" width="244" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="610" y="78" font-size="7.4" fill="#566270">④ 两个适配器，同一个接口</text>
+
+    <rect x="610" y="88" width="216" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="610" y="88" width="216" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="622" y="108" font-size="7" font-weight="bold">SQLite（现在的运行时）</text>
+    <text x="622" y="126" font-size="6.3">node:sqlite DatabaseSync · 同步调用</text>
+    <text x="622" y="142" font-size="6.3">事务 immediate，写序列化</text>
+    <text x="622" y="158" font-size="6.3">全文 fts5 · 向量 sqlite-vec（子进程）</text>
+    <text x="622" y="174" font-size="6.2" fill="#566270">文件：agents/&lt;id&gt;/agent/openclaw-agent.sqlite</text>
+
+    <rect x="610" y="196" width="216" height="106" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="610" y="196" width="216" height="5" rx="2.5" fill="#F0B58B"/>
+    <text x="622" y="216" font-size="7" font-weight="bold">Postgres（readiness）</text>
+    <text x="622" y="234" font-size="6.3">Kysely 查询层 · 连接池</text>
+    <text x="622" y="250" font-size="6.3">超时 60s 连接 / 60s 锁 / 90s 语句 / 60min 维护</text>
+    <text x="622" y="266" font-size="6.3">全文 tsvector · 向量 pgvector</text>
+    <text x="622" y="282" font-size="6.2" fill="#566270">最低版本 16 · 文本用 C collation</text>
+
+    <rect x="610" y="312" width="216" height="38" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="622" y="328" font-size="6.3">共同接口：openConnection · kysely · transactions</text>
+    <text x="622" y="344" font-size="6.3">schema.bootstrap·migrate · classifyError（五种）</text>
+
+    <!-- band -->
+    <rect x="40" y="378" width="800" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="396" font-size="7.4" fill="#566270">可移植性账本（portability-report.md，v2026.12.20 生成）</text>
+    <text x="54" y="414" font-size="6.5">state：139 张表 / 1,450 列（译 1,448）/ 297 索引 / 302 check　·　agent：52 张表 / 468 列（译 425）/ 115 索引</text>
+    <text x="54" y="430" font-size="6.5">未覆盖：插件自有库（workboard / logbook / team-reports 的 sqlite-store-schema）、sqlite FTS5 运行时建表、vec0</text>
+    <text x="54" y="448" font-size="6.5" fill="#8A6D3B">差异是显式记录的：译不过去的列/索引/触发器进「Reported」列，而不是悄悄丢掉。</text>
+
+    <text x="40" y="488" font-size="6.9" fill="#8A6D3B">读图纪律：① 引擎是 family 级配置，同一进程里 sqlite 与 postgres 可以共存；② 契约里 sqlite 是权威、postgres 是生成物，冲突时改 sqlite；③ 「能跑」与「等价」是两件事，等价性只由 portability-report 逐项签字。</text>
+    <text x="40" y="506" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/infra/database-engine/registry.ts · contract.ts · policy.ts · open.ts · src/state/postgres-schema.generated/</text>
+  </g>
+</svg>

@@ -617,6 +617,77 @@ export function serializeSessionBranch(
 
 导出/分享前先过一遍内容——会话里可能有提示词、工具参数、命令输出、文件内容和对话中暴露的凭证。同理，`/bug [description]` 生成的诊断报告默认可以不带 transcript，带上之前也要 review。
 
+### Export: One File, No Server
+
+`/export` 与 `pi --export <input> [output]` 产出一份**自包含 HTML**：没有外链 CDN、没有图片目录、没有服务端，双击就能看。`exportSessionToHtml()` 的入口有三道硬条件：
+
+```ts
+const sessionFile = sm.getSessionFile();
+if (!sessionFile) throw new Error("Cannot export in-memory session to HTML");
+if (!existsSync(sessionFile)) throw new Error("Nothing to export yet - start a conversation first");
+```
+
+第二道容易被当成多余——它挡的是「刚 `pi` 起来、profile 已被创建但一句对话都没有」的会话：`getEntries()` 会是空的，导出来是一张空白页。
+
+`generateHtml()` 做的事很朴素，但每步都有理由：
+
+```ts
+// Base64 encode session data to avoid escaping issues
+const sessionDataBase64 = Buffer.from(JSON.stringify(sessionData)).toString("base64");
+
+// Every value is passed through a function: a replacement string expands "$$" and "$&", which the
+// viewer script ("$${totalCost...}") and highlight.js contain, so they would be inserted changed.
+const css = templateCss.replace("{{THEME_VARS}}", () => themeVars) /* ... */;
+```
+
+两处坑都值得记：**会话数据走 base64**，绕开「JSON 里的 `</script>` 与引号把页面撕开」；**`replace` 的第二个参数必须是函数**，否则被注入的脚本里 `$${totalCost}`、`$&` 这类序列会被 `String.replace` 当成替换模式展开，模板里的一段 JS 会在导出时被静默改坏。这类 bug 只在特定主题/特定脚本内容下出现，很晚才被发现。
+
+内联的除了 `template.html` / `template.css` / `template.js`，还有三份 vendor：`marked.min.js`（Markdown 渲染）、`marked-cjk-friendly.min.js`（中英文混排的换行规则）、`highlight.min.js`（代码高亮）。主题不是换 CSS 文件，而是把当前 TUI 主题算成一组 CSS 变量注入（`{{THEME_VARS}}`），所以导出的配色和你在终端里看到的一致。
+
+工具调用怎么渲染分两路：
+
+| 工具 | 渲染方式 |
+| :--- | :--- |
+| `bash` `read` `write` `edit` `ls`（`TEMPLATE_RENDERED_TOOLS`） | 由 `template.js` 直接按结构化数据渲染 |
+| 其余（扩展注册的自定义工具） | 用 TUI 的 `renderCall` / `renderResult` 预渲染成 HTML（`createToolHtmlRenderer`），走 TUI → ANSI → HTML 管线（`ansi-to-html.ts`） |
+
+也就是说，**自定义工具在导出页里的样子，就是它在终端里的样子**——扩展作者不需要为 HTML 再写一套渲染器，代价是导出结果里带着终端转义序列转换后的痕迹（颜色、对齐都在，但不再可交互）。
+
+`exportFromFile()` 是 CLI 那条路：只有文件、没有 `AgentState`，所以导出的页面里 `systemPrompt` 与 `tools` 是空的——**想看清系统提示与工具 schema，得用 TUI 里的 `/export`**。
+
+### Share: Radius First, Gist As Fallback
+
+`/share` 比 `/export` 多一步「上传」，顺序是写死的：
+
+1. 在系统临时目录建 `pi-share-*`，先用 `exportSessionToJsonl()` 写一份分支 JSONL，并追加一条 `customType: "pi.share"` 的 custom entry，把 `systemPrompt` 与全部工具的 `name/description/parameters` 塞进去——查看器靠这条渲染「这次会话的 harness 长什么样」。
+2. 读 `sessionShareDestination`：不是 `gist` 就先试 Radius（provider 名 `radius`，凭据要求剩余有效期 ≥ 5 分钟，上传期间用一个 `BorderedLoader` 占住编辑器并支持中止）。
+3. Radius 不可用则退到 GitHub：先 `gh auth status`，未登录提示 `gh auth login`、未安装提示装 `gh`。
+4. 导出 HTML，`gh gist create --public=false <file>` 建**私有** gist，从输出 URL 末尾取 gist id。
+5. 拼查看链接：`https://pi.dev/session/#<gistId>`，base 可用 `PI_SHARE_VIEWER_URL` 换掉。
+
+两处防御性写法：
+
+```ts
+if (destination !== "gist") {
+	if (await tryShareViaRadius(jsonlFile, context)) return;
+	if (destination === "radius") {
+		context.showError("Radius authentication is not configured. Run '/login radius' first.");
+		return;
+	}
+}
+```
+
+`destination === "radius"` 时**不静默退到 gist**——用户明确指定了目的地，悄悄换个地方上传是更严重的问题。只有默认（未指定）才允许逐级降级。
+
+```ts
+// /share runs from the editor's submit handler, where a thrown error would crash pi.
+context.showError(`Failed to export session: ${...}`);
+```
+
+`/share` 是在编辑器的 submit handler 里跑同步流程，异常会直接把 pi 打崩，所以整条链路里所有失败都走 `showError` 而不是 `throw`；临时目录的清理放在 `finally`，失败也不留垃圾。
+
+隐私边界要说清：**gist 是私有，但私有不等于本地**。内容一旦上传就离开了你的机器，会话里的命令输出、读过的文件片段、路上打印过的 token 都在里面。`pi.share` 那条 entry 还会额外带上完整 system prompt——那是你 harness 的设计，也可能包含内部指令。
+
 ### Export token/cost counting (v1.9.1)
 
 v1.9.1 修复了导出视图的 token/cost 计数：导出的 HTML 与 `/session`、`getSessionStats()` 现在用同一套口径。核心是把所有携带 usage 的 entry 都累加——assistant 回复、带 usage 的 toolResult、`cache_warm` 等独立 `usage` entry、压缩与分支摘要——而不只是数 assistant 消息。导出模板 `packages/coding-agent/src/core/export-html/template.js` 的 `computeStats()`：

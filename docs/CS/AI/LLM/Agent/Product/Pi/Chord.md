@@ -6,6 +6,8 @@
 
 另外三点：① 插件的 facet **只声明、不执行**，Chord 才激活；② 调用方拿到的是 **reference**，不是对象本身，reference 本地 / 跨 link 同形且会让对象保活；③ delta tracker **不是乐观并发**——prepare 不夺取权威，adopt 校验并换根指针，竞争 draft 直接变 `stale`。
 
+本页只讲概念面。三处机制各自成册：[Chord Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRuntime.md)（三种角色、地址怎么算、hold 与 reload）、[Chord Store](/docs/CS/AI/LLM/Agent/Product/Pi/ChordStore.md)（文档、事务、提交与迁移）、[Chord Remote](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRemote.md)（link / wire / job）。
+
 ## Contracts, Params and Identity
 
 契约是对象类型的声明：名字、kind（`local` / `remote`）、version、params、members。schema 用 pi-schema 的 builder 写成普通 JSON Schema（L1 文档里关于 TypeBox 的描述是历史记录——2026-11-01 已切换）。`remote` 带 variants（可按 principal 做字段脱敏），`local` 是单一 `members` 映射；同一成员名在所有 variant 中必须是同种（state / method），方法签名也必须一致：
@@ -160,6 +162,9 @@ Chord 的入口按运行环境切分，可选 peer 依赖只出现在对应入�
 ## Links
 
 - [Pi 枢纽](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)
+- [Chord Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRuntime.md) — 角色、地址、hold、reload rollout
+- [Chord Store](/docs/CS/AI/LLM/Agent/Product/Pi/ChordStore.md) — 文档、事务、提交、迁移
+- [Chord Remote](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRemote.md) — link / wire / job / Questions
 - [Telemetry：类型化契约](/docs/CS/AI/LLM/Agent/Product/Pi/Telemetry.md)
 - [Schema：无 eval 校验](/docs/CS/AI/LLM/Agent/Product/Pi/Schema.md)
 - [Durable：持久化运行时](/docs/CS/AI/LLM/Agent/Product/Pi/Durable.md)

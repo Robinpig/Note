@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="900" viewBox="0 0 880 900">
+  <rect width="880" height="900" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+
+    <!-- 标题 -->
+    <text x="40" y="34" font-size="9.2" font-weight="bold">一行输入的一生：InteractiveMode → AgentSession → Agent.runLoop → 工具 → 裁决 → 落盘</text>
+
+    <!-- ============ 1 ============ -->
+    <g>
+      <rect x="120" y="56" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+      <rect x="120" y="56" width="620" height="7" rx="3" fill="#A8C8E8"/>
+      <circle cx="66" cy="99" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="103" font-size="8.6" text-anchor="middle">1</text>
+      <text x="134" y="82" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">InteractiveMode.prompt()</text>
+      <text x="728" y="82" font-size="6.4" fill="#566270" text-anchor="end">coding-agent · modes/interactive</text>
+      <text x="134" y="104" font-size="7.2" fill="#1F2A3A">先查 slash 命令表：命中就是本地动作（/compact、/export、/share、/model…），不进模型。</text>
+      <text x="134" y="122" font-size="7.2" fill="#1F2A3A">没命中才组装 user 消息（附图片、@ 文件、粘贴的长文本），交给会话层。</text>
+    </g>
+
+    <!-- arrow -->
+    <line x1="430" y1="142" x2="430" y2="162" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="430,168 425,158 435,158" fill="#1e1e1e"/>
+
+    <!-- ============ 2 ============ -->
+    <g>
+      <rect x="120" y="168" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+      <rect x="120" y="168" width="620" height="7" rx="3" fill="#A8C8E8"/>
+      <circle cx="66" cy="211" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="215" font-size="8.6" text-anchor="middle">2</text>
+      <text x="134" y="194" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">AgentSession.prompt()</text>
+      <text x="728" y="194" font-size="6.4" fill="#566270" text-anchor="end">coding-agent · core/agent-session</text>
+      <text x="134" y="216" font-size="7.2">写 user 消息进会话树（带 parentId），再把消息数组递给内层 Agent。</text>
+      <text x="134" y="234" font-size="7.2">此时先判一次上下文水位：超阈值就地压缩，别等模型报溢出。</text>
+    </g>
+
+    <line x1="430" y1="254" x2="430" y2="274" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="430,280 425,270 435,270" fill="#1e1e1e"/>
+
+    <!-- ============ 3 ============ -->
+    <g>
+      <rect x="120" y="280" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+      <rect x="120" y="280" width="620" height="7" rx="3" fill="#A8D5BA"/>
+      <circle cx="66" cy="323" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="327" font-size="8.6" text-anchor="middle">3</text>
+      <text x="134" y="306" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">Agent.runLoop()</text>
+      <text x="728" y="306" font-size="6.4" fill="#566270" text-anchor="end">pi-agent-core</text>
+      <text x="134" y="328" font-size="7.2">prepareNextTurn：把新消息并入历史、注入待发的 steering 消息、emit turn_start。</text>
+      <text x="134" y="346" font-size="7.2">这一层不认压缩、不认重试，只做「生成 → 工具 → 回填」的循环。</text>
+    </g>
+
+    <line x1="430" y1="366" x2="430" y2="386" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="430,392 425,382 435,382" fill="#1e1e1e"/>
+
+    <!-- ============ 4 ============ -->
+    <g>
+      <rect x="120" y="392" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+      <rect x="120" y="392" width="620" height="7" rx="3" fill="#A8D5BA"/>
+      <circle cx="66" cy="435" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="439" font-size="8.6" text-anchor="middle">4</text>
+      <text x="134" y="418" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">provider stream</text>
+      <text x="728" y="418" font-size="6.4" fill="#566270" text-anchor="end">pi-ai</text>
+      <text x="134" y="440" font-size="7.2">流式吐出 text / thinking / toolCall 增量；事件边走边发，TUI 因此能边生成边重绘。</text>
+      <text x="134" y="458" font-size="7.2">流在中途断掉或超时，异常一路抛回第 6 格的裁决点，而不是内层自己重试。</text>
+    </g>
+
+    <line x1="430" y1="478" x2="430" y2="498" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="430,504 425,494 435,494" fill="#1e1e1e"/>
+
+    <!-- ============ 5 ============ -->
+    <g>
+      <rect x="120" y="504" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+      <rect x="120" y="504" width="620" height="7" rx="3" fill="#F0B58B"/>
+      <circle cx="66" cy="547" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="551" font-size="8.6" text-anchor="middle">5</text>
+      <text x="134" y="530" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">tool batch</text>
+      <text x="728" y="530" font-size="6.4" fill="#566270" text-anchor="end">ToolRegistry + 扩展工具</text>
+      <text x="134" y="552" font-size="7.2">同一批 toolCall 并发执行（内置四件 + 扩展注册的工具），结果按序回填成 toolResult。</text>
+      <text x="134" y="570" font-size="7.2">工具失败不抛给用户：错误文本进消息，模型自己决定下一步；中止信号才截断整批。</text>
+    </g>
+
+    <line x1="430" y1="590" x2="430" y2="610" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="430,616 425,606 435,606" fill="#1e1e1e"/>
+
+    <!-- ============ 6 ============ -->
+    <g>
+      <rect x="120" y="616" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+      <rect x="120" y="616" width="620" height="7" rx="3" fill="#F0B58B"/>
+      <circle cx="66" cy="659" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="663" font-size="8.6" text-anchor="middle">6</text>
+      <text x="134" y="642" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">_handlePostAgentRun()</text>
+      <text x="728" y="642" font-size="6.4" fill="#566270" text-anchor="end">coding-agent · 唯一裁决点</text>
+      <text x="134" y="664" font-size="7.2">四个分支：可重试错误 → 退避后重跑；压缩命中 → 压完再跑；队列非空 → continue()；</text>
+      <text x="134" y="682" font-size="7.2">都不是 → before_settle 钩子，返回 false 才 emit agent_settled。</text>
+    </g>
+
+    <line x1="430" y1="702" x2="430" y2="722" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="430,728 425,718 435,718" fill="#1e1e1e"/>
+
+    <!-- ============ 7 ============ -->
+    <g>
+      <rect x="120" y="728" width="620" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+      <rect x="120" y="728" width="620" height="7" rx="3" fill="#A8C8E8"/>
+      <circle cx="66" cy="771" r="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+      <text x="66" y="775" font-size="8.6" text-anchor="middle">7</text>
+      <text x="134" y="754" font-family="Consolas, Menlo, monospace" font-size="8.6" font-weight="bold">settle + 落盘</text>
+      <text x="728" y="754" font-size="6.4" fill="#566270" text-anchor="end">SessionManager · jsonl 树</text>
+      <text x="134" y="776" font-size="7.2">新条目按 parentId 追加进会话文件，会话树因此天然可分叉；TUI 收到 agent_settled 收尾重绘。</text>
+      <text x="134" y="794" font-size="7.2">此刻才允许下一条用户输入进入——所以「打断」不是杀进程，是插队 steering 消息。</text>
+    </g>
+
+    <!-- 回边：6 → 3 -->
+    <path d="M 744 659 C 800 659, 810 588, 786 540 C 772 512, 770 380, 744 323" fill="none" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="5 4"/>
+    <polygon points="740,318 749,323 742,330" fill="#1e1e1e"/>
+    <text x="806" y="500" font-size="6.4" fill="#566270" transform="rotate(-90 806 500)">continue() / 重试 / 压缩后重跑</text>
+
+    <!-- footer -->
+    <line x1="40" y1="832" x2="840" y2="832" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="848" font-size="6.6" fill="#566270">读图纪律：① 竖线是同一进程内的调用，没有一次跨网络；跨网络的只有第 4 格的 provider 请求。</text>
+    <text x="40" y="862" font-size="6.6" fill="#566270">② 第 6 格是唯一裁决点：压缩与重试都发生在 turn 之间，绝不切进半截生成。</text>
+    <text x="40" y="876" font-size="6.6" fill="#566270">③ 右侧虚线是回边，不是新请求：会话历史只有一份，回边只是让内层再跑一轮。</text>
+    <text x="840" y="876" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0（23b38e60）源码手绘</text>
+  </g>
+</svg>

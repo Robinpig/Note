@@ -6,6 +6,14 @@
 
 先纠正一个高频误解：**memory 不是 `src/memory/` 一个单例 slot**。该目录只有两个非测试文件；真正的 slot 选择逻辑在 `src/plugins/`，host 能力在 `src/memory-host-sdk/`，engine 注册表在 `src/context-engine/`——三层各有主人。
 
+<div style="text-align: center;">
+
+![](./img/openclaw-memory.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Memory 全景：左侧是 slot / host SDK / context engine 三层分工，中间是记忆文件与 provenance 哈希链，右侧是 dreaming 三阶段与它们的门槛，底部是事件流落点与 watchdog 的真实身份。</p>
+
 ## Memory Slots and Host SDK
 
 记忆能力按「slot 选择 → host 能力 → engine 注册」三层分工：
