@@ -23,7 +23,7 @@
   <text x="286.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">双指针从低到高找保留卡</text>
   <text x="286.0" y="124.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">clean_card_before_refine</text>
   <text x="286.0" y="139.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">过滤：uncommitted / 非 dirty</text>
-  <text x="286.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">stale / 非 old-humongous</text>
+  <text x="286.0" y="154.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">young / free / stale</text>
   <rect x="382" y="72" width="166" height="110" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <text x="465.0" y="92.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ fence + 排序</text>
   <text x="465.0" y="109.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">OrderAccess::fence()</text>
