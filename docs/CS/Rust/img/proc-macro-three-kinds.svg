@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">过程宏是编译器里的一个插件，输入输出都是 token</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">三种入口共用一条管线：TokenStream 进来，TokenStream 出去，中间看不见类型只有语法</text>
+
+  <rect x="40" y="62" width="880" height="120" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三种入口，同一个 proc-macro crate</text>
+
+  <rect x="56" y="94" width="270" height="72" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="112" font-size="8.6" fill="#2f6b45">函数式：my_macro!(...)</text>
+  <text x="68" y="130" font-size="8" fill="#3f6b52">#[proc_macro] 标注，输入是括号里的</text>
+  <text x="68" y="144" font-size="8" fill="#3f6b52">token，可出现在表达式、语句、项位置。</text>
+  <text x="68" y="160" font-size="7.6" fill="#6b7d95">灵活度最高，可读性靠自己约束。</text>
+
+  <rect x="344" y="94" width="270" height="72" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="356" y="112" font-size="8.6" fill="#7a5a14">派生：#[derive(X)]</text>
+  <text x="356" y="130" font-size="8" fill="#5d5228">#[proc_macro_derive(X, attributes(...))]</text>
+  <text x="356" y="144" font-size="8" fill="#5d5228">输入是结构体/枚举定义，输出是新增的 impl。</text>
+  <text x="356" y="160" font-size="7.6" fill="#8a7333">不能改原定义，只能补代码。</text>
+
+  <rect x="632" y="94" width="272" height="72" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="644" y="112" font-size="8.6" fill="#553a72">属性：#[x] / #[x(args)]</text>
+  <text x="644" y="130" font-size="8" fill="#5a4a6b">#[proc_macro_attribute]，输入是被标注</text>
+  <text x="644" y="144" font-size="8" fill="#5a4a6b">项的全部 token，可以整段替换。</text>
+  <text x="644" y="160" font-size="7.6" fill="#8d867a">能改写原定义，权限最大也最危险。</text>
+
+  <rect x="40" y="196" width="880" height="130" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="216" font-size="10.2" fill="#2f6b45">管线五步</text>
+  <text x="72" y="242" font-size="8.8" fill="#3f6b52">① 编译器把调用处的 token 收成 TokenStream</text>
+  <text x="72" y="264" font-size="8.8" fill="#3f6b52">② 你的 crate 里用 syn 把 token 解析成语法树（不是 AST，没有类型信息）</text>
+  <text x="72" y="286" font-size="8.8" fill="#3f6b52">③ 检查、报错或改写这棵树</text>
+  <text x="72" y="308" font-size="8.8" fill="#3f6b52">④ quote! 把结果拼回 TokenStream 返回</text>
+  <text x="500" y="242" font-size="8.8" fill="#6b7d95">⑤ 编译器继续往下走：类型检查、借用检查、</text>
+  <text x="500" y="262" font-size="8.8" fill="#6b7d95">　 单态化——此时你的宏已经不在场了。</text>
+  <text x="500" y="288" font-size="8.6" fill="#8a7333">产物是给编译器加载的动态库，不是给程序链接的库。</text>
+  <text x="500" y="308" font-size="8.6" fill="#8a7333">所以它恒在 host 编，也不能依赖运行时状态。</text>
+
+  <rect x="40" y="340" width="430" height="132" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="360" font-size="10.2" fill="#a03b33">四条纪律</text>
+  <text x="56" y="382" font-size="8.6" fill="#96322a">① 错误要用 span 指向原 token：syn::Error::to_compile_error，</text>
+  <text x="56" y="398" font-size="8.6" fill="#96322a">　 否则报错落在宏调用处，用户找不到是哪一行错。</text>
+  <text x="56" y="418" font-size="8.6" fill="#96322a">② 宏内不能「查询类型」：只有 token，没有类型，需要类型时只能</text>
+  <text x="56" y="434" font-size="8.6" fill="#96322a">　 生成代码让编译器去查（trait 约束或 const 断言）。</text>
+  <text x="56" y="456" font-size="8.4" fill="#8d867a">③ 生成代码要能单独看懂：cargo expand 的输出就是调试入口。</text>
+
+  <rect x="482" y="340" width="438" height="132" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="360" font-size="10.2" fill="#7a5a14">什么该写过程宏，什么不该</text>
+  <text x="498" y="382" font-size="8.6" fill="#5d5228">该写：大量重复的 impl、需要从定义推出配套代码（序列化、访问器、</text>
+  <text x="498" y="398" font-size="8.6" fill="#5d5228">路由注册）、DSL 式的配置描述。</text>
+  <text x="498" y="418" font-size="8.6" fill="#5d5228">不该写：一次性的样板代码、能用泛型或 trait 表达的东西、</text>
+  <text x="498" y="434" font-size="8.6" fill="#5d5228">只是「少打几个字」的语法糖。</text>
+  <text x="498" y="456" font-size="8.4" fill="#8d867a">代价是编译时间与错误可读性，两笔都要用户付。</text>
+
+  <rect x="40" y="480" width="880" height="44" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="500" font-size="8.8" fill="#553a72">一句话判断：过程宏解决的是「代码长得不一样但结构一样」的问题，不是「运行时要动态决定」的问题——后者归 trait 对象与配置。</text>
+  <text x="56" y="516" font-size="8.4" fill="#8d867a">维护性提示：一个 proc-macro crate 的改动会让所有下游重编，放在独立 crate 里、稳定后再合并。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三格是三种入口（权限递增），中间是管线五步，左下是纪律、右下是取舍，底部是判断口径。</text>
+</svg>

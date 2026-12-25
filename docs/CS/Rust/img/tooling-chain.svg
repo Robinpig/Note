@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">工具链条：每个工具只负责一类问题</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">把「风格、可疑点、UB、回归、供应链、性能」分开查，比一个 clippy 全包更快也更容易定位</text>
+
+  <rect x="40" y="62" width="880" height="170" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">一条流水上的六个环节</text>
+
+  <rect x="56" y="96" width="118" height="62" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="66" y="114" font-size="8.4" fill="#2b4a72">rustup</text>
+  <text x="66" y="132" font-size="7.6" fill="#41556f">工具链与 target</text>
+  <text x="66" y="148" font-size="7.6" fill="#41556f">谁在跑编译</text>
+
+  <rect x="190" y="96" width="118" height="62" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="200" y="114" font-size="8.4" fill="#2b4a72">rustfmt</text>
+  <text x="200" y="132" font-size="7.6" fill="#41556f">只管格式</text>
+  <text x="200" y="148" font-size="7.6" fill="#41556f">不改语义</text>
+
+  <rect x="324" y="96" width="118" height="62" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="334" y="114" font-size="8.4" fill="#2b4a72">clippy</text>
+  <text x="334" y="132" font-size="7.6" fill="#41556f">惯用法与可疑点</text>
+  <text x="334" y="148" font-size="7.6" fill="#41556f">不查 UB</text>
+
+  <rect x="458" y="96" width="118" height="62" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="468" y="114" font-size="8.4" fill="#2b4a72">cargo test</text>
+  <text x="468" y="132" font-size="7.6" fill="#41556f">/ nextest 并行跑</text>
+  <text x="468" y="148" font-size="7.6" fill="#41556f">不改测试语义</text>
+
+  <rect x="592" y="96" width="118" height="62" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="602" y="114" font-size="8.4" fill="#2b4a72">miri</text>
+  <text x="602" y="132" font-size="7.6" fill="#41556f">解释执行查 UB</text>
+  <text x="602" y="148" font-size="7.6" fill="#41556f">慢，覆盖不了 FFI</text>
+
+  <rect x="726" y="96" width="118" height="62" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="736" y="114" font-size="8.4" fill="#2b4a72">audit / deny</text>
+  <text x="736" y="132" font-size="7.6" fill="#41556f">依赖的已知漏洞</text>
+  <text x="736" y="148" font-size="7.6" fill="#41556f">与许可</text>
+
+  <text x="56" y="184" font-size="8.8" fill="#41556f">再往后才是 build / bench：cargo build --timings 看单元耗时，criterion 做回归基准，sccache 之类的缓存缩短 CI。</text>
+  <text x="56" y="204" font-size="8.8" fill="#2b4a72">顺序不是随意的：格式与 lint 便宜且无副作用，放最前；miri 最慢，只跑关键模块；基准不进 CI 主流程，只在合并前跑。</text>
+  <text x="56" y="222" font-size="8.4" fill="#8d867a">判据：一个工具如果「失败时你不知道该改什么」，它就不该放在门禁里。</text>
+
+  <rect x="40" y="248" width="430" height="162" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="268" font-size="10.2" fill="#7a5a14">三层门禁：快、慢、贵</text>
+  <text x="56" y="290" font-size="8.6" fill="#5d5228">提交前（秒级）：fmt --check、clippy -D warnings、cargo check。</text>
+  <text x="56" y="312" font-size="8.6" fill="#5d5228">CI 主流程（分钟级）：cargo test（或 nextest）、doc test、audit。</text>
+  <text x="56" y="334" font-size="8.6" fill="#5d5228">夜间/合并前（十分钟级）：miri 关键模块、criterion 回归、</text>
+  <text x="56" y="350" font-size="8.6" fill="#5d5228">多 target（含 wasm / no_std）交叉编译。</text>
+  <text x="56" y="372" font-size="8.4" fill="#8d867a">越贵的检查越少跑，但一定要跑一次——否则等于没有。</text>
+  <text x="56" y="392" font-size="8.4" fill="#8d867a">nightly 专属检查（-Zsanitizer、-Zunpretty）别写进主流程。</text>
+
+  <rect x="482" y="248" width="438" height="162" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="268" font-size="10.2" fill="#2f6b45">四个常见误解</text>
+  <text x="498" y="290" font-size="8.6" fill="#3f6b52">① clippy 全绿 ≠ 没有 UB：它只看得到惯用法，看不到别名与生命周期越界。</text>
+  <text x="498" y="310" font-size="8.6" fill="#3f6b52">② miri 全绿 ≠ 并发正确：它默认单线程模型，线程交错要显式开。</text>
+  <text x="498" y="330" font-size="8.6" fill="#3f6b52">③ nextest 更快不等于更严：它换的是执行器，不改断言语义。</text>
+  <text x="498" y="350" font-size="8.6" fill="#3f6b52">④ audit 只查已知条目：没有记录不代表安全，只代表没人报过。</text>
+  <text x="498" y="376" font-size="8.4" fill="#8d867a">共同点：每个工具的能力边界都比它给出的绿勾窄。</text>
+
+  <rect x="40" y="424" width="880" height="98" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="444" font-size="10" fill="#553a72">最小可用组合（团队落地版）</text>
+  <text x="56" y="466" font-size="8.8" fill="#5a4a6b">必装：rustup + rustfmt + clippy；必进 CI：fmt --check、clippy -D warnings、cargo test、cargo audit。</text>
+  <text x="56" y="486" font-size="8.8" fill="#5a4a6b">按需加：miri（有 unsafe 就加）、nextest（测试上千条时加）、criterion（有性能承诺时加）、sccache（CI 慢时加）。</text>
+  <text x="56" y="506" font-size="8.8" fill="#8d867a">纪律：工具版本随 toolchain 固定（rust-toolchain.toml），否则「本地过、CI 不过」会常态发生。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面一条流水看「谁查什么」，中间两块是门禁分层与误解，底部是可以直接照抄的最小组合。</text>
+</svg>

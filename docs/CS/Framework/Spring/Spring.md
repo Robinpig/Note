@@ -50,10 +50,9 @@
 
 本页不做逐条源码行级引证，取证口径先说明白，以免把不同版本的结论混在一起：
 
-- 本机 `D:\Projects\spring-framework` 停在 **6.2.6-SNAPSHOT**，与 7.1.x 基线差两个大版本，**不能**当作 7.x 的源码依据；本机 Maven 缓存里的发布 jar 只有 Framework 7.0.7 与 Boot 4.0.6，用于核对包名、类是否存在与模块拆分（例：`org.springframework.core.retry.RetryTemplate` 与 `Retryable` 在 7.0.7 的 `spring-core` 中已存在）。
-- 版本号与对应关系取自 Maven Central 的 `maven-metadata.xml` 以及 `spring-boot-dependencies`、`spring-cloud-dependencies` 的 POM。
-- 各专题页的源码片段保留各自的版本口径（多为 6.2 / 7.0 / 7.1），正文不写行号；需要复核时按页内标注的版本回对应 tag。
-- 正文里的模块名、扩展点名称是对 7.x 源码结构的概括；具体类名、包名与默认值以各专题页为准。
+- 版本基线：**Spring Framework 7.1.1 / Spring Boot 4.2.1 / Spring Security 7.2.1 / Spring Data 2026.1.1 / Spring Cloud 2026.0.1**（2026-12-25 按 Maven Central 的 `maven-metadata.xml` 与 `spring-boot-dependencies`、`spring-cloud-dependencies` POM 核对）。
+- Security / OAuth 子树按本地 Spring Security 7.2.1 源码（`spring-security-config`、`spring-security-web`、`spring-security-oauth2-*` 等模块的 sources jar）与 Boot 4.2.1 的 `spring-boot-security` 源码核对；其余专题页的源码片段保留各自的版本口径，正文不写行号，需要复核时按页内标注的版本回对应 tag。
+- 模块名、扩展点名称是对 7.x 源码结构的概括；具体类名、包名与默认值以各专题页为准。
 
 ## Quick Start
 
@@ -108,7 +107,7 @@ try (var ctx = new AnnotationConfigApplicationContext(AppConfig.class)) {
 | `spring-expression` | SpEL 解析与求值 | [SpEL](/docs/CS/Framework/Spring/SpEL.md) |
 | `spring-tx` | 事务抽象与声明式事务的拦截逻辑 | [Transaction](/docs/CS/Framework/Spring/Transaction.md) |
 | `spring-web` / `spring-webmvc` / `spring-webflux` | HTTP 抽象、Servlet MVC 与响应式 Web 栈 | [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md) |
-| `spring-jdbc` / `spring-orm` / `spring-jpa`（Data JPA） | 数据访问模板、异常转换、JPA / Hibernate 集成 | [Data](/docs/CS/Framework/Spring/Data.md)、[JPA](/docs/CS/Framework/Spring/JPA.md) |
+| `spring-jdbc` / `spring-orm` / `spring-jpa`（Data JPA） | JDBC 模板、连接与事务绑定、异常转换，JPA / Hibernate 集成 | [JDBC](/docs/CS/Framework/Spring/JDBC.md)、[Data](/docs/CS/Framework/Spring/Data.md)、[JPA](/docs/CS/Framework/Spring/JPA.md) |
 | `spring-jms` | JMS 模板、`@JmsListener` 监听容器、JMS 本地事务 | [JMS](/docs/CS/Framework/Spring/JMS.md) |
 | `spring-aspects` / `spring-context-support` / `spring-messaging` | AspectJ 切面、调度与缓存支持、消息抽象 | [AOP](/docs/CS/Framework/Spring/AOP.md)、[Task](/docs/CS/Framework/Spring/Task.md)、[Cache](/docs/CS/Framework/Spring/Cache.md) |
 
@@ -444,7 +443,7 @@ Servlet 栈的入口是 `DispatcherServlet`：它自己不写业务，只把请�
 
 数据访问与事务是「代理 + 线程绑定资源」最典型的应用，也是 `@Transactional` 各种「看起来没生效」的根源。
 
-- **数据访问的公共骨架**：`DataSource` 出连接，`JdbcTemplate` / `JdbcClient` 负责连接获取、参数绑定、异常翻译（`SQLExceptionTranslator` → `DataAccessException`）；`spring-orm` 把 JPA / Hibernate 的 `EntityManager` 纳入同一套事务资源管理。Repository 抽象、派生查询与投影见 [Data](/docs/CS/Framework/Spring/Data.md)，实体生命周期、懒加载与 N+1 见 [JPA](/docs/CS/Framework/Spring/JPA.md)。
+- **数据访问的公共骨架**：`DataSource` 出连接，`JdbcTemplate` / `JdbcClient` 负责连接获取、参数绑定、异常翻译（`SQLExceptionTranslator` → `DataAccessException`）；`spring-orm` 把 JPA / Hibernate 的 `EntityManager` 纳入同一套事务资源管理。JDBC 执行管线、连接代理与 `JdbcTransactionManager` 见 [JDBC](/docs/CS/Framework/Spring/JDBC.md)，Repository 抽象、派生查询与投影见 [Data](/docs/CS/Framework/Spring/Data.md)，实体生命周期、懒加载与 N+1 见 [JPA](/docs/CS/Framework/Spring/JPA.md)。
 - **声明式事务的三件套**：`@EnableTransactionManagement` 注册 `BeanFactoryTransactionAttributeSourceAdvisor`；它按方法上的 `@Transactional` 匹配并织入 `TransactionInterceptor`；拦截器委托 `PlatformTransactionManager`（`DataSourceTransactionManager` / `JpaTransactionManager` / `JtaTransactionManager`）完成 `getTransaction` → `proceed` → `commit` / `rollback`。
 - **资源怎么绑到线程**：`TransactionSynchronizationManager` 把连接 / `EntityManager` 绑在当前线程的 `ThreadLocal` 上，同一线程里的 `JdbcTemplate` / `EntityManager` 直接复用；事务同步回调（`beforeCommit` → `beforeCompletion` → `afterCommit` / `afterCompletion`）也挂在这里，`@TransactionalEventListener` 的四个阶段就建立在它之上。
 - **编程式事务与属性旋钮**：`TransactionTemplate.execute(status -> ...)`（或 `TransactionCallbackWithoutResult`）封装了 `getTransaction` → 回调 → `commit` / `rollback`，不需要代理，适合批处理循环与需要在事务内显式 `setRollbackOnly()` 的场景；`PlatformTransactionManager` 也可直接操作 `TransactionStatus`。`TransactionDefinition` 的四个旋钮：传播（propagation）、隔离级别（isolation，默认 `DEFAULT` 跟随数据库）、超时（timeout，默认 -1 不限）、只读提示（readOnly，默认 false）。`@Transactional` 的默认值正是 `REQUIRED` + `DEFAULT` + `timeout=-1` + `readOnly=false`，回滚只认 `RuntimeException` / `Error`。
@@ -475,7 +474,7 @@ Servlet 栈的入口是 `DispatcherServlet`：它自己不写业务，只把请�
 - **事务事件**：`@TransactionalEventListener` 把监听器绑定到事务同步回调上，阶段依次是 `BEFORE_COMMIT` → `AFTER_COMMIT`（默认）→ `AFTER_ROLLBACK` / `AFTER_COMPLETION`；`fallbackExecution` 默认 `false`（事件发布处没有事务时监听器直接不执行，且不报错）。`AFTER_COMMIT` 阶段原事务已结束，此时直接写库不会提交，需要新事务要显式 `REQUIRES_NEW`（见 [Event](/docs/CS/Framework/Spring/Event.md)）。
 - **多数据源**：Spring 不替你做跨库协调。读写分离 / 分库路由用 `AbstractRoutingDataSource` 在单个 `DataSource` 内按 key 切换真实数据源（事务仍在同一库内）；多库要么分事务管理器配合 `@Transactional("txManagerName")`，要么上 JTA / 本地消息表 + 最终一致，见 [Transaction 的多数据源一节](/docs/CS/Framework/Spring/Transaction.md?id=multi-datasource)。
 
-详见 [Transaction](/docs/CS/Framework/Spring/Transaction.md)；缓存与事务叠加时的失效顺序见 [Cache](/docs/CS/Framework/Spring/Cache.md)；数据库 schema 演进见 [Migration](/docs/CS/Framework/Spring/Migration.md)。
+JDBC 连接获取、资源关闭、异常翻译与 Boot 自动配置见 [JDBC](/docs/CS/Framework/Spring/JDBC.md)；事务抽象、传播与失效场景见 [Transaction](/docs/CS/Framework/Spring/Transaction.md)；缓存与事务叠加时的失效顺序见 [Cache](/docs/CS/Framework/Spring/Cache.md)；数据库 schema 演进见 [Migration](/docs/CS/Framework/Spring/Migration.md)。
 
 ## Cross-Cutting Capabilities
 
@@ -485,11 +484,11 @@ Servlet 栈的入口是 `DispatcherServlet`：它自己不写业务，只把请�
 
 Spring Security 的请求级安全是一条独立的 Servlet 过滤器链，方法级安全则回到 AOP 代理：
 
-- **请求链**：Boot 注册的 `DelegatingFilterProxy` 把容器里的 `springSecurityFilterChain` 桥接到 Servlet 容器；`FilterChainProxy` 按 `securityMatcher` 顺序匹配第一条命中的 `SecurityFilterChain`，链上依次是 `SecurityContextHolderFilter`（用 `SecurityContextRepository` 载入 / 保存 `SecurityContext`）→ 认证过滤器（表单登录、HTTP Basic、Bearer Token、OAuth2 登录）→ `ExceptionTranslationFilter`（把认证 / 授权异常翻译成 401 / 403 或登录跳转）→ `AuthorizationFilter`（基于 `AuthorizationManager` 做 URL 授权）。
-- **配置范式**：Security 7 移除了 `WebSecurityConfigurerAdapter`、`authorizeRequests`、`AntPathRequestMatcher`、`and()`，统一入口是 `SecurityFilterChain` Bean + lambda DSL，请求匹配用 `PathPatternRequestMatcher`。CSRF 默认开启，前后端分离的 JWT API 通常显式关闭并设 `SessionCreationPolicy.STATELESS`，否则每请求仍会创建 `HttpSession`。
+- **请求链**：Boot 注册的 `DelegatingFilterProxy` 把容器里的 `springSecurityFilterChain` 桥接到 Servlet 容器；`FilterChainProxy` 按 `securityMatcher` 顺序匹配第一条命中的 `SecurityFilterChain`，链上依次是 `SecurityContextHolderFilter`（用 `SecurityContextRepository` 延迟载入 `SecurityContext`；7.x 默认 `requireExplicitSave=true`，过滤器本身不自动保存，保存由认证成功处理器显式调用 `saveContext`）→ 认证过滤器（表单登录、HTTP Basic、Bearer Token、OAuth2 登录）→ `ExceptionTranslationFilter`（把认证 / 授权异常翻译成 401 / 403 或登录跳转）→ `AuthorizationFilter`（基于 `AuthorizationManager` 做 URL 授权）。
+- **配置范式**：Security 7 移除了 `WebSecurityConfigurerAdapter`、`authorizeRequests`、`AntPathRequestMatcher`、`and()`，统一入口是 `SecurityFilterChain` Bean + lambda DSL，请求匹配用 `PathPatternRequestMatcher`。CSRF 默认开启；无 Cookie 的 Bearer API 通常显式关闭 CSRF 并设 `SessionCreationPolicy.STATELESS`，避免认证上下文或 `OAuth2AuthorizedClient` 写入 `HttpSession`。
 - **方法级安全**：`@EnableMethodSecurity` 注册一组 AOP Advisor（`AuthorizationManagerBeforeMethodInterceptor` 等），支持 `@PreAuthorize` / `@PostAuthorize` / `@PreFilter` / `@PostFilter`；和 `@Transactional` 一样受「自调用不走代理」约束。
 - **认证上下文**：`SecurityContextHolder` 默认用 `ThreadLocal` 保存认证信息；异步 / 响应式场景需要 Reactor `Context` 或 `DelegatingSecurityContext*` 包装，`@Async` 线程不会自动继承。
-- OAuth2 Client / Resource Server / Authorization Server（Authorization Server 自 7.0 起并入 Spring Security 主线）见 [OAuth](/docs/CS/Framework/Spring/OAuth.md)，集群会话见 [Session](/docs/CS/Framework/Spring/Session.md)，过滤链与认证授权模型见 [Security](/docs/CS/Framework/Spring/Security.md)。
+- OAuth2 Client / Resource Server / Authorization Server / OIDC（Authorization Server 自 7.0 起并入 Spring Security 主线）见 [OAuth](/docs/CS/Framework/Spring/OAuth.md) 及其子册 [Client](/docs/CS/Framework/Spring/OAuth/Client.md)、[Resource Server](/docs/CS/Framework/Spring/OAuth/ResourceServer.md)、[Authorization Server](/docs/CS/Framework/Spring/OAuth/AuthorizationServer.md)、[OIDC](/docs/CS/Framework/Spring/OAuth/Oidc.md)；集群会话见 [Session](/docs/CS/Framework/Spring/Session.md)，过滤链与认证授权模型见 [Security](/docs/CS/Framework/Spring/Security.md) 及子册 [Architecture](/docs/CS/Framework/Spring/Security/Architecture.md)、[Authentication](/docs/CS/Framework/Spring/Security/Authentication.md)、[Authorization](/docs/CS/Framework/Spring/Security/Authorization.md)、[WebSecurity](/docs/CS/Framework/Spring/Security/WebSecurity.md)、[Reactive](/docs/CS/Framework/Spring/Security/Reactive.md)、[Testing](/docs/CS/Framework/Spring/Security/Testing.md)。
 
 ### Events, Caching and Scheduling
 
@@ -628,7 +627,7 @@ Framework 提供机制，Boot 给默认值与装配，Cloud 把同一套机制�
 | :-- | :-- |
 | 打牢地基 | [IoC](/docs/CS/Framework/Spring/IoC.md) → [Environment](/docs/CS/Framework/Spring/Environment.md) → [Resource](/docs/CS/Framework/Spring/Resource.md) → [SpEL](/docs/CS/Framework/Spring/SpEL.md) → [AOP](/docs/CS/Framework/Spring/AOP.md) → [Transaction](/docs/CS/Framework/Spring/Transaction.md) → [Retry](/docs/CS/Framework/Spring/Retry.md) |
 | 写好后端接口 | [MVC](/docs/CS/Framework/Spring/MVC.md) → [Exception](/docs/CS/Framework/Spring/Exception.md) → [Validation](/docs/CS/Framework/Spring/Validation.md) → [RestClient](/docs/CS/Framework/Spring/RestClient.md) → [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md) |
-| 数据层选型与调优 | [Data](/docs/CS/Framework/Spring/Data.md) → [JPA](/docs/CS/Framework/Spring/JPA.md) → [Transaction](/docs/CS/Framework/Spring/Transaction.md) → [Cache](/docs/CS/Framework/Spring/Cache.md) → [Migration](/docs/CS/Framework/Spring/Migration.md) |
+| 数据层选型与调优 | [JDBC](/docs/CS/Framework/Spring/JDBC.md) → [Data](/docs/CS/Framework/Spring/Data.md) → [JPA](/docs/CS/Framework/Spring/JPA.md) → [Transaction](/docs/CS/Framework/Spring/Transaction.md) → [Cache](/docs/CS/Framework/Spring/Cache.md) → [Migration](/docs/CS/Framework/Spring/Migration.md) |
 | 响应式与并发 | [Reactive](/docs/CS/Framework/Spring/Reactive.md) → [webflux](/docs/CS/Framework/Spring/webflux.md) → [Task](/docs/CS/Framework/Spring/Task.md) |
 | 接入外部系统 | [AMQP](/docs/CS/Framework/Spring/AMQP.md) / [JMS](/docs/CS/Framework/Spring/JMS.md) / [Kafka](/docs/CS/Framework/Spring/Kafka.md) / [Integration](/docs/CS/Framework/Spring/Integration.md) / [Batch](/docs/CS/Framework/Spring/Batch.md) / [Modulith](/docs/CS/Framework/Spring/Modulith.md) |
 | 安全与认证 | [Security](/docs/CS/Framework/Spring/Security.md) → [OAuth](/docs/CS/Framework/Spring/OAuth.md) → [Session](/docs/CS/Framework/Spring/Session.md) |
@@ -636,13 +635,13 @@ Framework 提供机制，Boot 给默认值与装配，Cloud 把同一套机制�
 
 ### Topic Coverage Map
 
-本子树的 34 个专题页与两个兄弟枢纽，全部可以按六条线归位（每条线内按推荐顺序排列；按层导航的完整目录见 [Spring 目录索引](/docs/CS/Framework/Spring/README.md)）：
+本子树的各专题页与两个兄弟枢纽，全部可以按六条线归位（每条线内按推荐顺序排列；按层导航的完整目录见 [Spring 目录索引](/docs/CS/Framework/Spring/README.md)）：
 
 | 主题线 | 专题页 | 覆盖内容 |
 | :-- | :-- | :-- |
 | 容器内核 | [IoC](/docs/CS/Framework/Spring/IoC.md)、[AOP](/docs/CS/Framework/Spring/AOP.md)、[Environment](/docs/CS/Framework/Spring/Environment.md)、[Resource](/docs/CS/Framework/Spring/Resource.md)、[SpEL](/docs/CS/Framework/Spring/SpEL.md)、[Event](/docs/CS/Framework/Spring/Event.md)、[Exception](/docs/CS/Framework/Spring/Exception.md)、[SPI](/docs/CS/Framework/Spring/SPI.md)、[Retry](/docs/CS/Framework/Spring/Retry.md) | BeanDefinition / BeanFactory / ApplicationContext、refresh 与生命周期、代理与切面、配置与环境、类型转换与绑定、资源与表达式、事件与统一异常、扩展点加载、进程内重试与并发限制 |
 | Web 与客户端 | [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md)、[Reactive](/docs/CS/Framework/Spring/Reactive.md)、[RestClient](/docs/CS/Framework/Spring/RestClient.md)、[WebSocket](/docs/CS/Framework/Spring/WebSocket.md)、[OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)、[Validation](/docs/CS/Framework/Spring/Validation.md) | DispatcherServlet / doDispatch、WebFlux 与 Reactor Context、HTTP 客户端与 HTTP Interface、STOMP / WebSocket、契约文档、参数与方法校验 |
-| 数据与事务 | [Data](/docs/CS/Framework/Spring/Data.md)、[JPA](/docs/CS/Framework/Spring/JPA.md)、[Transaction](/docs/CS/Framework/Spring/Transaction.md)、[Cache](/docs/CS/Framework/Spring/Cache.md)、[Migration](/docs/CS/Framework/Spring/Migration.md) | Repository 与 JdbcClient / R2DBC、JPA / Hibernate 会话与 N+1、声明式 / 编程式事务与传播、缓存抽象、Flyway / Liquibase schema 迁移 |
+| 数据与事务 | [JDBC](/docs/CS/Framework/Spring/JDBC.md)、[Data](/docs/CS/Framework/Spring/Data.md)、[JPA](/docs/CS/Framework/Spring/JPA.md)、[Transaction](/docs/CS/Framework/Spring/Transaction.md)、[Cache](/docs/CS/Framework/Spring/Cache.md)、[Migration](/docs/CS/Framework/Spring/Migration.md) | JDBC 执行管线 / 异常翻译 / 连接代理、Spring Data Repository 与 R2DBC、JPA / Hibernate 会话与 N+1、声明式 / 编程式事务与传播、缓存抽象、Flyway / Liquibase schema 迁移 |
 | 安全与会话 | [Security](/docs/CS/Framework/Spring/Security.md)、[OAuth](/docs/CS/Framework/Spring/OAuth.md)、[Session](/docs/CS/Framework/Spring/Session.md) | Security 7 过滤链与 lambda DSL、方法安全、OAuth2 Client / Resource Server / Authorization Server、Redis / JDBC 集群会话 |
 | 集成与批处理 | [AMQP](/docs/CS/Framework/Spring/AMQP.md)、[JMS](/docs/CS/Framework/Spring/JMS.md)、[Kafka](/docs/CS/Framework/Spring/Kafka.md)、[Integration](/docs/CS/Framework/Spring/Integration.md)、[Batch](/docs/CS/Framework/Spring/Batch.md)、[Task](/docs/CS/Framework/Spring/Task.md)、[Modulith](/docs/CS/Framework/Spring/Modulith.md) | RabbitMQ 模板与监听、JMS 模板与监听容器 / 确认与事务、Kafka 容器与位点语义、EIP 流水线、Chunk 批处理、@Async / @Scheduled / Quartz、模块化单体与事件外发 |
 | 工程化与进阶 | [Test](/docs/CS/Framework/Spring/Test.md)、[AOT](/docs/CS/Framework/Spring/AOT.md)、[AI](/docs/CS/Framework/Spring/AI.md)、[Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)、[Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md) | TestContext 与切片测试、AOT / GraalVM native、Spring AI 抽象、Boot 的自动配置与运维、Cloud 的分布式原语与配置中心 |
@@ -657,6 +656,7 @@ Framework 提供机制，Boot 给默认值与装配，Cloud 把同一套机制�
 - [Environment](/docs/CS/Framework/Spring/Environment.md)
 - [Retry](/docs/CS/Framework/Spring/Retry.md)
 - [JMS](/docs/CS/Framework/Spring/JMS.md)
+- [JDBC](/docs/CS/Framework/Spring/JDBC.md)
 - [Transaction](/docs/CS/Framework/Spring/Transaction.md)
 
 ## References

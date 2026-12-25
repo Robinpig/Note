@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">一条链就是一层层包装，消费者一拉才跑</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">v.iter().map(f).filter(g).sum()：构造时不执行，消费时逐个元素穿过整条链</text>
+
+  <!-- pipeline boxes -->
+  <rect x="40" y="86" width="150" height="96" rx="8" fill="#fbfbf8" stroke="#c9c4b6" stroke-width="1" filter="url(#rough)"/>
+  <text x="54" y="106" font-size="10" fill="#555">数据源</text>
+  <text x="54" y="126" font-size="9.2" fill="#444">Vec&lt;i32&gt;</text>
+  <text x="54" y="144" font-size="8.6" fill="#8d867a">.iter() → Iter&lt;'_, i32&gt;</text>
+  <text x="54" y="160" font-size="8.6" fill="#8d867a">只是把 &amp;self 包起来</text>
+  <text x="54" y="176" font-size="8.6" fill="#8d867a">next = 移动指针</text>
+
+  <rect x="222" y="86" width="150" height="96" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="236" y="106" font-size="10" fill="#2b4a72">适配器 1</text>
+  <text x="236" y="126" font-size="9.2" fill="#41556f">Map&lt;I, F&gt;</text>
+  <text x="236" y="144" font-size="8.6" fill="#6b7d95">字段就两个：上游 + 闭包</text>
+  <text x="236" y="160" font-size="8.6" fill="#6b7d95">next = 拉一个、算一个</text>
+  <text x="236" y="176" font-size="8.6" fill="#6b7d95">size_hint 原样透传</text>
+
+  <rect x="404" y="86" width="150" height="96" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="418" y="106" font-size="10" fill="#2b4a72">适配器 2</text>
+  <text x="418" y="126" font-size="9.2" fill="#41556f">Filter&lt;I, P&gt;</text>
+  <text x="418" y="144" font-size="8.6" fill="#6b7d95">next = 循环拉上游直到</text>
+  <text x="418" y="160" font-size="8.6" fill="#6b7d95">谓词为真</text>
+  <text x="418" y="176" font-size="8.6" fill="#6b7d95">size_hint 只能给下界 0</text>
+
+  <rect x="586" y="86" width="150" height="96" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="600" y="106" font-size="10" fill="#7a5a14">消费者</text>
+  <text x="600" y="126" font-size="9.2" fill="#5d5228">Sum&lt;i32&gt;</text>
+  <text x="600" y="144" font-size="8.6" fill="#8a7333">fold(0, |acc, x| acc + x)</text>
+  <text x="600" y="160" font-size="8.6" fill="#8a7333">唯一真正"跑循环"的地方</text>
+  <text x="600" y="176" font-size="8.6" fill="#8a7333">结果是一个 i32</text>
+
+  <rect x="768" y="86" width="152" height="96" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="782" y="106" font-size="10" fill="#2f6b45">编译之后</text>
+  <text x="782" y="126" font-size="9.2" fill="#3f6b52">一个 for 循环</text>
+  <text x="782" y="144" font-size="8.6" fill="#5b7a66">包装全被单态化吃掉</text>
+  <text x="782" y="160" font-size="8.6" fill="#5b7a66">中间不留 Vec</text>
+  <text x="782" y="176" font-size="8.6" fill="#5b7a66">与手写循环同码</text>
+
+  <!-- item flow arrows (left to right) -->
+  <line x1="190" y1="112" x2="220" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="372" y1="112" x2="402" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="554" y1="112" x2="584" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <line x1="736" y1="112" x2="766" y2="112" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="40" y="76" font-size="9" fill="#8d867a">元素流（值逐个向前）→</text>  <!-- pull arrow (right to left) -->
+  <line x1="740" y1="194" x2="196" y2="194" stroke="#c2413a" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#ahr)"/>
+  <text x="330" y="209" font-size="8.8" fill="#c2413a">红虚线是 next() 的回拉方向：消费者问它要一个元素，它再回头问上游</text>
+
+  <!-- state before/after -->
+  <rect x="40" y="216" width="430" height="150" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="236" font-size="10.4" fill="#a03b33">只构造不消费：一次都不执行</text>
+  <rect x="56" y="246" width="396" height="76" rx="6" fill="#fbfbf8" stroke="#ddd8ca" stroke-width="1"/>
+  <text x="66" y="264" font-size="8.8" fill="#555">let it = v.iter().map(|x| { print!("map ran "); x });</text>
+  <text x="66" y="280" font-size="8.8" fill="#555">drop(it);   // 输出里一个 "map ran" 都没有</text>
+  <text x="66" y="298" font-size="8.8" fill="#96322a">built, nothing printed above except this line</text>
+  <text x="66" y="314" font-size="8.6" fill="#8d867a">#[must_use = "iterators are lazy…"] 就是为这一行准备的警告</text>
+  <text x="56" y="342" font-size="9" fill="#7d6a66">inspect 最容易踩：它是"消费时才打的日志桩"。构造后 drop，计数器仍是 0；</text>
+  <text x="56" y="358" font-size="9" fill="#7d6a66">换成 for_each 消费，立刻变成 3。</text>
+
+  <rect x="490" y="216" width="430" height="150" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="506" y="236" font-size="10.4" fill="#2f6b45">一旦有消费者：闭包按元素逐个跑</text>
+  <rect x="506" y="246" width="396" height="76" rx="6" fill="#fbfbf8" stroke="#ddd8ca" stroke-width="1"/>
+  <text x="516" y="264" font-size="8.8" fill="#555">v.iter().filter(|x| { print!("filter ran "); **x &gt; 1 }).count();</text>
+  <text x="516" y="282" font-size="8.8" fill="#2f6b45">filter ran × 5　（5 个元素全被问过）</text>
+  <text x="516" y="300" font-size="8.8" fill="#2f6b45">count = 3</text>
+  <text x="516" y="316" font-size="8.6" fill="#8d867a">链越长，元素穿过的层数越多，但只有一层真正在循环</text>
+  <text x="506" y="342" font-size="9" fill="#5b6f60">推论：把耗时的活放到 map 里没有"预热"可言；想只跑一次就用</text>
+  <text x="506" y="358" font-size="9" fill="#5b6f60">once() / repeat_n() 造迭代器，而不是靠适配器延迟。</text>
+
+  <!-- bottom: zero cost + size_hint -->
+  <rect x="40" y="384" width="880" height="132" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="404" font-size="10.4" fill="#2b4a72">"零成本"的三条依据</text>
+  <text x="56" y="426" font-size="9.2" fill="#41556f">① 每个适配器都是泛型结构体，字段只有上游和闭包——没有虚表、没有堆分配，尺寸在编译期就定死。</text>
+  <text x="56" y="446" font-size="9.2" fill="#41556f">② 单态化后整条链展开成一个循环，与手写 for 循环生成同一套代码；这也是链过长会让编译变慢的原因（实例化变多）。</text>
+  <text x="56" y="466" font-size="9.2" fill="#41556f">③ size_hint 决定 collect 的首次分配：map / take 透传上游，filter 只能给下界 0，于是 Vec::collect 从 0 开始倍增扩容。</text>
+  <text x="56" y="490" font-size="9" fill="#6b7d95">反过来，"免费"有边界：链里塞 dyn Iterator 或 boxed 闭包就退回动态分派；适配器嵌套过深会撞递归深度与编译时间。</text>
+  <text x="56" y="508" font-size="9" fill="#6b7d95">判断标准很朴素：看 collect 前的最后一次 size_hint 是谁给的，就知道分配会不会抖。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：黑箭头是元素前进方向，红虚线是 next() 的回拉方向——两者相反，正是"拉"式迭代的本质。</text>
+</svg>
+

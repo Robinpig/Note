@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">跨过 FFI 边界，五条契约全部失效重签</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">Rust 的类型系统在边界处停下：布局、所有权、错误、panic、字符串，每一条都要重新约定一遍</text>
+
+  <rect x="40" y="62" width="880" height="200" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">五条契约，缺一条就是 UB 或泄漏</text>
+
+  <rect x="56" y="96" width="272" height="74" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.8" fill="#2b4a72">① 布局：必须 repr(C)</text>
+  <text x="68" y="132" font-size="8" fill="#41556f">Rust 默认布局允许重排字段，</text>
+  <text x="68" y="146" font-size="8" fill="#41556f">C 侧按自己的规则读就会错位。</text>
+  <text x="68" y="162" font-size="7.8" fill="#8d867a">只在 Rust 内部用的结构体不必加。</text>
+
+  <rect x="344" y="96" width="272" height="74" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="356" y="114" font-size="8.8" fill="#2b4a72">② 所有权：谁分配谁释放</text>
+  <text x="356" y="132" font-size="8" fill="#41556f">Box::into_raw 交出去，就要有人</text>
+  <text x="356" y="146" font-size="8" fill="#41556f">用 Box::from_raw 收回来。</text>
+  <text x="356" y="162" font-size="7.8" fill="#8d867a">两侧各释放一次 = 双重释放。</text>
+
+  <rect x="632" y="96" width="272" height="74" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="644" y="114" font-size="8.8" fill="#2b4a72">③ 错误：用返回码，不用 panic</text>
+  <text x="644" y="132" font-size="8" fill="#41556f">C 侧看不懂 Result；约定 int 码 +</text>
+  <text x="644" y="146" font-size="8" fill="#41556f">out 参数，Rust 侧再包回 Result。</text>
+  <text x="644" y="162" font-size="7.8" fill="#8d867a">errno 与 io::Error 是两套世界。</text>
+
+  <rect x="56" y="180" width="424" height="66" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="68" y="198" font-size="8.8" fill="#a03b33">④ panic 绝不能穿过 extern "C" 边界</text>
+  <text x="68" y="216" font-size="8" fill="#96322a">C 侧没有栈展开表，展开过去就是未定义行为；</text>
+  <text x="68" y="232" font-size="8" fill="#96322a">导出函数内部用 catch_unwind 兜住，或直接 panic = "abort"。</text>
+
+  <rect x="492" y="180" width="412" height="66" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="504" y="198" font-size="8.8" fill="#a03b33">⑤ 字符串：三种类型不能混用</text>
+  <text x="504" y="216" font-size="8" fill="#96322a">&amp;str 不是 NUL 结尾；CString 保证 NUL 但可能拷一次；</text>
+  <text x="504" y="232" font-size="8" fill="#96322a">CStr 是「别人给的指针」，长度靠 strlen 扫出来。</text>
+
+  <rect x="40" y="274" width="430" height="146" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="294" font-size="10.2" fill="#2f6b45">三种跨界姿势，按方向选</text>
+  <text x="56" y="316" font-size="8.6" fill="#3f6b52">调 C（我自己写声明）：extern "C" { fn ... } + unsafe 调用点，</text>
+  <text x="56" y="332" font-size="8.6" fill="#3f6b52">签名必须逐字对上，宁可用 bindgen 生成也不要手抄。</text>
+  <text x="56" y="354" font-size="8.6" fill="#3f6b52">被 C 调（导出）：#[unsafe(no_mangle)] pub extern "C" fn ...，</text>
+  <text x="56" y="370" font-size="8.6" fill="#3f6b52">再配 cbindgen 生成头文件，让 C 侧拿到正确的声明。</text>
+  <text x="56" y="392" font-size="8.6" fill="#3f6b52">C++ 交互：只能过 C ABI 或专门的绑定层，别直接 extern "C++"。</text>
+  <text x="56" y="412" font-size="8.4" fill="#8d867a">crate-type 要写 cdylib（给动态库）或 staticlib，不是默认的 rlib。</text>
+
+  <rect x="482" y="274" width="438" height="146" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="294" font-size="10.2" fill="#7a5a14">哪些工具能查、哪些查不到</text>
+  <text x="498" y="316" font-size="8.6" fill="#5d5228">miri：查得到别名与未初始化，但它不真的调用 C，FFI 一律当黑盒</text>
+  <text x="498" y="332" font-size="8.6" fill="#5d5228">（遇到外部函数直接报 unsupported）。</text>
+  <text x="498" y="354" font-size="8.6" fill="#5d5228">ASan / TSan / Valgrind：能抓越界、双重释放、数据竞争，</text>
+  <text x="498" y="370" font-size="8.6" fill="#5d5228">需要 -Zsanitizer 或 C 侧工具链配合。</text>
+  <text x="498" y="392" font-size="8.6" fill="#5d5228">剩下的靠人：用布局断言（如 assert_eq!(size_of::&lt;T&gt;(), C 侧大小)）。</text>
+  <text x="498" y="412" font-size="8.4" fill="#8d867a">经验：每个导出函数只做「翻译」，业务逻辑留在安全 Rust 里。</text>
+
+  <rect x="40" y="436" width="880" height="86" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="456" font-size="10" fill="#553a72">落地顺序（也是审查顺序）</text>
+  <text x="56" y="478" font-size="8.8" fill="#5a4a6b">先定 ABI（C）与布局（repr(C)）→ 再定所有权（谁分配谁释放）→ 再定错误（返回码）→ 最后才写函数体；顺序反了，返工两遍。</text>
+  <text x="56" y="498" font-size="8.8" fill="#5a4a6b">测试时至少有一条「跨语言往返」用例：Rust 造 → C 改 → Rust 读回，能一次性抓出布局与所有权两类错。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面五条契约是必须逐条确认的清单，中间两块是姿势与工具边界，底部是可以直接照着做的落地顺序。</text>
+</svg>

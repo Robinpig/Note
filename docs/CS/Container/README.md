@@ -103,6 +103,8 @@
 | 网络 | [Docker 网络](/docs/CS/Container/Docker/net.md) | 六种网络模式、端口发布、内嵌 DNS、排障 |
 | 多容器编排 | [Docker Compose](/docs/CS/Container/Docker/compose.md) | project/service/container、depends_on 与字段陷阱 |
 | 命令速查 | [Docker CLI](/docs/CS/Container/Docker/cli.md) | inspect 模板、exec/logs、排查一条龙 |
+| 接口契约 | [Docker Engine API](/docs/CS/Container/Docker/api.md) | 路由与版本协商、中间件链、attach/exec 连接劫持、events/stats 流 |
+| 扩展机制 | [Docker 插件](/docs/CS/Container/Docker/plugins.md) | v1/v2 插件发现与握手、Volume/Network/Log 驱动契约、授权插件 |
 | 容器安全 | [Docker 安全](/docs/CS/Container/Docker/security.md) | capabilities、非 root、seccomp/LSM、供应链与 secret |
 | 资源与性能 | [Docker 性能](/docs/CS/Container/Docker/performance.md) | cgroup v2 限额映射、两种 OOM、IO 与观测 |
 | 反推工具 | [Docker 工具](/docs/CS/Container/Docker/tools.md) | runlike 还原 run 命令、whaler/dive 还原镜像 |
@@ -111,7 +113,7 @@
 | 构建引擎 | [BuildKit](/docs/CS/Container/Docker/buildkit.md) | LLB、solver、worker、mount 类型、内容寻址缓存 |
 | 生命周期 | [容器生命周期](/docs/CS/Container/Docker/lifecycle.md) | PID 1/僵尸、信号与优雅终止、重启策略、健康检查 |
 | 镜像仓库 | [Docker Registry](/docs/CS/Container/Docker/registry.md) | OCI Distribution Spec、私有 registry、鉴权、GC、加速器 |
-| 集群编排 | [Docker Swarm](/docs/CS/Container/Docker/swarm.md) | 服务/栈、overlay+routing mesh、与 K8s 对比 |
+| 集群编排 | [Docker Swarm](/docs/CS/Container/Docker/swarm.md) | 服务/栈、Raft 与 executor、overlay 数据面与 routing mesh、与 K8s 对比 |
 | 运行时链路 | [containerd](/docs/CS/Container/k8s/containerd.md) | CRI 之下：五大模块、shim、runc |
 | 最小调度单元 | [Pod](/docs/CS/Container/k8s/Pod.md) | pause 容器、生命周期、QoS、优雅终止 |
 | 工作负载 | [Workloads](/docs/CS/Container/k8s/Workloads.md) | 五个控制器的默认值、滚动更新算式、身份与顺序 |
@@ -137,7 +139,8 @@
 | 配置管理 | [ConfigMap/Secret](/docs/CS/Container/k8s/Config.md) | env/volume 注入、Immutable、etcd 静态加密、External Secrets |
 | 资源配额 | [Resource](/docs/CS/Container/k8s/Resource.md) | requests/limits、QoS、LimitRange、ResourceQuota |
 | 网络策略 | [NetworkPolicy](/docs/CS/Container/k8s/NetworkPolicy.md) | 默认拒绝、podSelector/ipBlock、ingress/egress、CNI 依赖 |
-| 无根运行 | [Docker rootless](/docs/CS/Container/Docker/rootless.md) | userns 映射、slirp4netns、Docker Desktop/WSL2 |
+| 无根运行 | [Docker rootless](/docs/CS/Container/Docker/rootless.md) | userns 映射、slirp4netns、RootlessKit |
+| 桌面与跨平台 | [Docker Desktop 与 Windows 容器](/docs/CS/Container/Docker/desktop.md) | Linux VM 边界与 VMM、WSL 2/context、process/Hyper-V 隔离、HNS |
 | CNI 插件 | [CNI](/docs/CS/Container/k8s/CNI.md) | Flannel/Calico/Cilium 对比、BGP/eBPF、kube-proxy 替代 |
 | 运行时 | [CRI-O](/docs/CS/Container/k8s/CRI-O.md) | 专为 K8s 的 CRI 运行时、与 K8s 版本锁步、conmon |
 | 设备插件 | [Device Plugin](/docs/CS/Container/k8s/DevicePlugin.md) | GPU/FPGA 暴露、Extended Resource、NVIDIA |

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="612" viewBox="0 0 880 612">
+  <rect width="880" height="612" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Decisions：要分布，不要散文</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/decisions 30 个非测试源文件 / 43 个文件 · 一份材料（state）+ 一组问题（questions）→ 一批可计算答案，外加能力协商与熔断。</text>
+
+    <!-- cluster 1: contract -->
+    <rect x="40" y="60" width="266" height="322" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 契约：三种问题，三种答案</text>
+
+    <text x="54" y="96" font-size="5.9" font-weight="bold">问题（v1）</text>
+    <text x="54" y="109" font-size="5.5">choice：criteria 是字典（id → 描述）</text>
+    <text x="54" y="121" font-size="5.5">score：criteria 是数组（按刻度顺序）</text>
+    <text x="54" y="133" font-size="5.5">boolean：criteria 可选 true / false 两侧</text>
+
+    <text x="54" y="153" font-size="5.9" font-weight="bold">问题（v2 追加）</text>
+    <text x="54" y="166" font-size="5.5">sort（对 list state 排序）· tags · box（必填 instructions）</text>
+
+    <text x="54" y="186" font-size="5.9" font-weight="bold">state（v2 六种模态 + json）</text>
+    <text x="54" y="199" font-size="5.5">text / json / image / audio / video / document / list</text>
+    <text x="54" y="211" font-size="5.4" fill="#566270">json 与 list 归到 text 能力：进 prompt 就是序列化文本</text>
+
+    <text x="54" y="231" font-size="5.9" font-weight="bold">答案：分布才是主角</text>
+    <text x="54" y="244" font-size="5.5">choice → choice + probabilities（全部分配）</text>
+    <text x="54" y="256" font-size="5.5">score → score + probabilities（同长数组）</text>
+    <text x="54" y="268" font-size="5.5">boolean → probabilityTrue</text>
+    <text x="54" y="280" font-size="5.4" fill="#8A6D3B">v1 里 probabilities 必填：能设阈值才叫决策</text>
+    <text x="54" y="292" font-size="5.4" fill="#566270">choice 与最高概率可以不一致，由调用方裁决</text>
+    <text x="54" y="304" font-size="5.4" fill="#566270">confidence 是二阶量：分布很平也可能自称高置信</text>
+
+    <text x="54" y="324" font-size="5.9" font-weight="bold">v2：错误也是答案</text>
+    <text x="54" y="337" font-size="5.5">单条问题回 error{unsupported-input | invalid-input |</text>
+    <text x="54" y="349" font-size="5.5">provider-error}，其余十条照常</text>
+    <text x="54" y="361" font-size="5.4" fill="#566270">整体 unavailable 会让前九条白跑</text>
+    <text x="54" y="373" font-size="5.5">choice 可为 null（一个都不选）</text>
+
+    <!-- cluster 2: negotiation -->
+    <rect x="320" y="60" width="266" height="322" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="334" y="78" font-size="7.4" fill="#566270">② 能力协商：三层过滤</text>
+
+    <text x="334" y="96" font-size="5.9" font-weight="bold">第一层 要求与路由</text>
+    <text x="334" y="109" font-size="5.5">capabilities 里出现任何非 decision → 不合格</text>
+    <text x="334" y="121" font-size="5.5">route.credentialKinds 存在 → 不合格（凭证语义对不上）</text>
+    <text x="334" y="133" font-size="5.5">route.protocols 必须含当前协议</text>
+    <text x="334" y="145" font-size="5.5">endpointClasses 不得落到 invalid / default</text>
+
+    <text x="334" y="165" font-size="5.9" font-weight="bold">第二层 模态</text>
+    <text x="334" y="178" font-size="5.5">audio / video / document → mediaInput[type] === true</text>
+    <text x="334" y="190" font-size="5.5">其余 → input.includes(...)</text>
+
+    <text x="334" y="210" font-size="5.9" font-weight="bold">第三层 形状与限额</text>
+    <text x="334" y="223" font-size="5.5">reasoning.modes 要含所选模式</text>
+    <text x="334" y="235" font-size="5.5">questions 数量 ≤ limits.maxQuestions</text>
+    <text x="334" y="247" font-size="5.5">图片：解出 MIME + base64 解码后字节数，白名单+上限</text>
+    <text x="334" y="259" font-size="5.5">选项数按类型取：choice/tags 数键、score 数数组、</text>
+    <text x="334" y="271" font-size="5.5">sort 数 state.items（问题规模取决于引用的材料）</text>
+    <text x="334" y="283" font-size="5.5">boolean：requiresCriteria 时两侧都要有描述</text>
+    <text x="334" y="295" font-size="5.4" fill="#8A6D3B">reasoning=on 会缩小可问类型：questionTypes 不在列即拒</text>
+
+    <text x="334" y="317" font-size="5.9" font-weight="bold">协商在发请求之前</text>
+    <text x="334" y="330" font-size="5.5">不合格即 unavailable，不是发出去拿坏结果</text>
+    <text x="334" y="342" font-size="5.4" fill="#566270">调用方拿到原因就能换路，不必猜为什么空手</text>
+    <text x="334" y="360" font-size="5.5">outcome 只有两种：ok（带结果与出处）或 unavailable</text>
+    <text x="334" y="372" font-size="5.4" fill="#566270">没有「部分成功」：一个 batch 答一半没法用</text>
+
+    <!-- cluster 3: host -->
+    <rect x="594" y="60" width="246" height="322" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="608" y="78" font-size="7.4" fill="#566270">③ host 准入链：顺序即语义</text>
+
+    <text x="608" y="96" font-size="5.6">1 就绪 ready()：凭证都没有，谈熔断没意义</text>
+    <text x="608" y="108" font-size="5.6">2 熔断 openUntil / trial → circuit-open</text>
+    <text x="608" y="120" font-size="5.6">3 并发 pending ≥ limit → overloaded</text>
+    <text x="608" y="132" font-size="5.4" fill="#8A6D3B">optional 优先级少一名（4 → 3）：</text>
+    <text x="608" y="144" font-size="5.4" fill="#8A6D3B">可选的永远给必需的留位</text>
+    <text x="608" y="156" font-size="5.6">4 半开：置 trial，只放一个试探请求</text>
+
+    <text x="608" y="176" font-size="5.9" font-weight="bold">超时硬顶</text>
+    <text x="608" y="189" font-size="5.5">budget = min(timeoutMs, 30,000)</text>
+    <text x="608" y="201" font-size="5.5">用单调时钟：NTP 校正不会把 2 s 算成超时</text>
+    <text x="608" y="213" font-size="5.5">AbortSignal.any(外部, 本地)：provider 只见一个信号</text>
+
+    <text x="608" y="233" font-size="5.9" font-weight="bold">熔断的三种例外</text>
+    <text x="608" y="246" font-size="5.4">authentication / unsupported-input /</text>
+    <text x="608" y="258" font-size="5.4">credentials-unavailable → 不计数</text>
+    <text x="608" y="270" font-size="5.4" fill="#8A6D3B">否则配置错会伪装成「服务挂了」</text>
+    <text x="608" y="282" font-size="5.5">计数：连续 3 次 或 任意 retryAfter&gt;0</text>
+    <text x="608" y="294" font-size="5.5">冷却 = max(10 s, retryAfter)，retryAfter 认到 60 s</text>
+
+    <text x="608" y="314" font-size="5.9" font-weight="bold">换代价即换一代</text>
+    <text x="608" y="327" font-size="5.4">secretRevision 或插件配置变 → 新 UUID，</text>
+    <text x="608" y="339" font-size="5.4">failures / openUntil 一起清零</text>
+    <text x="608" y="351" font-size="5.4" fill="#566270">换凭证后仍关着 = 用户以为「配了也没用」</text>
+    <text x="608" y="363" font-size="5.4">id 进 provenance.runtimeGeneration：可追溯</text>
+
+    <!-- band: reload + compat -->
+    <rect x="40" y="394" width="800" height="92" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="412" font-size="7.4" fill="#566270">④ 热重载与版本兼容：abort 分两种原因，v1/v2 四个方向互转</text>
+
+    <rect x="54" y="420" width="374" height="54" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="435" font-size="5.7" font-weight="bold">pauseForReload：按消费者分派 abort</text>
+    <text x="64" y="448" font-size="5.4">消费者自身被改 → DecisionConsumerClosedError（不该重试）</text>
+    <text x="64" y="460" font-size="5.4">其它消费者 → decision-provider-retired（换代，重试合理）</text>
+    <text x="64" y="470" font-size="5.3" fill="#566270">resume 前 assertResumable 六项：token、retired、pending 真清空、acceptingCalls、owner、lifecycle</text>
+
+    <rect x="438" y="420" width="388" height="54" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="448" y="435" font-size="5.7" font-weight="bold">compatibility：四个方向的显式转换</text>
+    <text x="448" y="448" font-size="5.4">v1 batch → v2（老调用方发给新 provider）</text>
+    <text x="448" y="460" font-size="5.4">v2 result → v1（新答案交回老调用方）</text>
+    <text x="448" y="470" font-size="5.3" fill="#8A6D3B">v2 的 error 答案在 v1 无对应形状 → 降级 unavailable，且是显式的</text>
+
+    <!-- footer -->
+    <text x="40" y="510" font-size="6.3" fill="#566270">读图纪律：① 答案的价值在分布与出处——probabilities 让调用方能设阈值，provenance 记 providerId / rubricVersion / runtimeGeneration；</text>
+    <text x="40" y="522" font-size="6.3" fill="#566270">② 准入链顺序即语义——就绪、熔断、并发（可选少一名）、半开试探、超时硬顶，每步拦的是不同类的浪费；</text>
+    <text x="40" y="534" font-size="6.3" fill="#566270">③ 熔断只记「可能自愈」的失败——凭证错与输入不支持不计，否则配置问题会被读成服务故障。</text>
+
+    <text x="40" y="562" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/decisions/{input-types,types,types-v2,capabilities,provider-host,runtime,completion,contract-error,</text>
+    <text x="40" y="574" font-size="5.9" fill="#566270">compatibility,validation,input-validation,diagnostics,host-outcomes,provider-outcomes,host-billing}.ts · 与 Models 册互补：那一册讲模型目录，这一册讲一种非对话用法。</text>
+  </g>
+</svg>

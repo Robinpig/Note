@@ -3,7 +3,7 @@
 “Reactive”在 Spring 语境里其实有两层容易混淆的含义，需要先分开：
 
 > [!NOTE]
-> **版本基线：Spring Framework 7.1.1 / Boot 4.2.1**（2026-12-24 核对）。本页按 7.x 响应式栈现状整理。
+> **版本基线：Spring Framework 7.1.1 / Boot 4.2.1 / Reactor 3.9.1**（2026-12-25 按 `spring-webflux` 7.1.1 POM 与 Reactor Core 3.9.1 源码核对）。本页按 7.x 响应式栈现状整理。
 
 
 - **响应式系统（Reactive Systems）**：一种架构风格与设计理念，由 [The Reactive Manifesto](https://www.reactivemanifesto.org/) 定义，描述的是**整个分布式系统**应具备的特质。
@@ -47,10 +47,94 @@ JDK 9 把该规范收进 `java.util.concurrent.Flow`。Spring 选择的实现库
 
 操作符（`map` / `flatMap` / `filter` / `merge` / `zip` / `onErrorResume` / `retryBackoff` 等）以声明式方式组合数据流水线，只有在订阅（subscribe）时才真正触发执行。Reactor 细节见 [Reactor](/docs/CS/Framework/reactor/Reactor.md)，线程调度见 [Reactor Scheduler](/docs/CS/Framework/reactor/Scheduler.md)。
 
+## Mono, Flux and Subscription
+
+`Mono<T>` 与 `Flux<T>` 都是 **cold publisher（冷发布者）** 的默认形态：组装操作符时只是搭好一条流水线，真正的执行要等到 `subscribe()` 才发生。同一个 `Mono` 被订阅两次，两次都会重新执行源头的逻辑。
+
+```java
+Mono<User> lazy = Mono.fromCallable(() -> userRepository.load(id)); // 订阅时才查库
+Mono<User> eager = Mono.just(userRepository.load(id));             // 组装时就已求值
+Mono<User> perSubscriber = Mono.defer(() -> Mono.just(loadForCurrentRequest()));
+```
+
+- `Mono.just(value)` 的 `value` 在**组装阶段**就求值，且响应式序列不允许 `null`；要表示“没有结果”，用 `Mono.empty()` 或 `Mono.justOrEmpty(value)`，而不是把 `null` 塞进去；
+- `Mono.fromSupplier(...)` 与 `Mono.defer(...)` 把计算推迟到**每次订阅**，适合需要“每个订阅者拿到自己的一份数据”的场景；`defer` 还能让下游操作符按订阅时的状态选择不同的发布者；
+- 区分 cold 与 hot：`Sinks.many().multicast()`、`publish()` / `share()` 会把多个订阅者接到同一条上游上，晚到的订阅者可能错过之前的元素；需要回放时用 `replay()` / `Sinks.many().replay()`，同时要评估缓存上限；
+- 订阅会返回 `Disposable`，`dispose()` 会向上游传播取消信号；`doFinally` 无论完成、出错还是取消都会执行，适合释放资源，但不要在里面写依赖正常返回值的业务逻辑。
+
+## Operators
+
+操作符是声明式组合的单元，选型时先看三件事：是否改变元素数量、是否切换线程、是否保持顺序。
+
+| 操作符 | 语义 | 典型用途 |
+| :--- | :--- | :--- |
+| `map` | 同步 1:1 转换 | 纯计算、字段映射 |
+| `flatMap` | 把每个元素映射成新的 `Publisher` 后合并，结果**不保证顺序** | 并行调用下游、并发聚合 |
+| `concatMap` | 映射后按**源元素顺序**串行订阅 | 需要严格顺序的写入、分页拉取 |
+| `merge` / `zip` | 合并多个流 / 按元素位置配对 | 并行请求后汇总 |
+| `switchIfEmpty` / `defaultIfEmpty` | 空序列时切到备用流 / 给默认值 | 缓存未命中回源、兜底值 |
+| `onErrorResume` / `onErrorReturn` | 异常时降级到备用流 / 固定值 | 容错与降级 |
+| `timeout` / `retryWhen` | 超时或按条件重试 | 下游保护（重试要有上限与退避） |
+
+`flatMap` 的无参重载默认 `concurrency = Queues.SMALL_BUFFER_SIZE`（Reactor 3.9.1 默认 256，可用 `reactor.bufferSize.small` 调整），每个内部流的预取量默认是 `Queues.XS_BUFFER_SIZE`（默认 32，可用 `reactor.bufferSize.x` 调整）；带 `concurrency` 参数的重载仍使用 32 的预取量：
+
+```java
+Flux<Result> results = ids.flatMap(id -> client.fetch(id), 16); // concurrency = 16
+```
+
+`flatMap` 的并发越大，占用的上游请求与内存越多；需要顺序时用 `concatMap`，但要接受它的串行吞吐。`doOnNext` / `doOnError` / `doFinally` 只做旁路观测（日志、指标），不要用它们替代真正的转换或错误处理。
+
 ## Backpressure
 
-背压是响应式区别于普通异步回调的关键。下游把处理能力反馈给上游，常见策略：`onBackpressureBuffer`（排队缓冲）、`onBackpressureDrop`（丢弃）、`onBackpressureLatest`（只留最新）、`onBackpressureError`（报错）。
-在非阻塞 Web 场景里，背压能沿“HTTP 响应 → 业务流 → 数据库驱动”整条链路传导，例如 R2DBC 读取速度会被客户端写入速度限制，避免把整个结果集一次性载入内存。
+背压是响应式区别于普通异步回调的关键。Reactive Streams 的 `Subscriber` 不直接拉取元素，而是通过 `Subscription.request(n)` 向上游声明“我还能处理 n 个”；`Publisher` 只能在需求额度内调用 `onNext`。这意味着背压不是“队列调大一点”，而是**需求驱动的流控协议**。
+
+Reactor 的操作符会在内部向上游传递 `request`，但不同位置的处理方式不同：
+
+| 位置 / 操作符 | 行为 | 注意事项 |
+| :--- | :--- | :--- |
+| `Flux.create(...)` | 上游是手动发射的 `FluxSink`，用 `OverflowStrategy` 决定下游未请求时怎么办 | 默认 `BUFFER`，无界缓冲有 OOM 风险 |
+| `onBackpressureBuffer` / `Drop` / `Latest` / `Error` | 当下游暂时跟不上时，对上游推送来的元素排队 / 丢弃 / 只留最新 / 报错 | `onBackpressureBuffer` 不是“更安全”，要配合容量上限或 `onBackpressureBuffer(maxSize)` |
+| `limitRate(n)` | 按批向上游请求，默认把请求拆成 `n` 大小的批次 | 避免一次 `request(Long.MAX_VALUE)` 压垮上游 |
+| `flatMap(..., concurrency, prefetch)` / `publishOn(..., prefetch)` | 用有界队列缓冲并控制并发，队列满时向上游施加背压 | 预取量太小会增加往返，太大则占用内存 |
+
+`Flux.create` 的 `OverflowStrategy`（`FluxSink.OverflowStrategy`）是 `IGNORE`、`ERROR`、`DROP`、`LATEST`、`BUFFER` 五种；只有在有真实下游需求时，`request(n)` 才会把需求传回 `FluxSink`。如果生产端无视 `requestedFromDownstream()` 持续 `next()`，再大的缓冲也只是把问题推迟到 OOM。
+
+在非阻塞 Web 场景里，背压能沿“HTTP 响应 → 业务流 → 数据库驱动”整条链路传导，例如 R2DBC 读取速度会被客户端写入速度限制，避免把整个结果集一次性载入内存。需要注意：**只要链路上有一处 `onBackpressureBuffer()` 无界缓冲，端到端背压就在这里断掉了**；跨进程边界（HTTP 请求、消息队列）时，背压也不会自动跨网络传递，要在协议层做流控或限速。
+
+## Schedulers
+
+Reactor 的线程由 `Scheduler` 抽象提供，常见实现及 3.9.1 的默认值：
+
+| Scheduler | 线程模型 | 适用场景 |
+| :--- | :--- | :--- |
+| `Schedulers.immediate()` | 当前线程直接执行 | 测试或明确不想切换线程 |
+| `Schedulers.single()` | 单个可复用线程 | 需要串行的低并发任务 |
+| `Schedulers.parallel()` | 固定线程池，默认大小 `DEFAULT_POOL_SIZE = CPU 核数`（可用 `reactor.schedulers.defaultPoolSize` 覆盖） | CPU 密集型计算 |
+| `Schedulers.boundedElastic()` | 动态创建但有上限的线程池：最大线程数默认 **10 × CPU 核数**（`reactor.schedulers.defaultBoundedElasticSize`），每个底层线程的待执行队列默认 **100,000**（`reactor.schedulers.defaultBoundedElasticQueueSize`），空闲线程 60 秒回收 | 阻塞 IO、JDBC、文件读写 |
+| `Schedulers.fromExecutor(executor)` / `newBoundedElastic(...)` | 使用自定义 `Executor` 或显式指定上限 | 需要与现有线程池整合或隔离不同依赖 |
+
+Reactor 3.9.1 的 `boundedElastic` 在 JDK 21+ 上还有一个可选实现：设置系统属性 `reactor.schedulers.defaultBoundedElasticOnVirtualThreads=true` 后，全局 `boundedElastic` 会用虚拟线程执行提交的任务（默认 `false`）；此时仍需关注上面的线程上限与每线程队列上限。
+
+### publishOn vs subscribeOn
+
+这两个操作符改变的是流水线不同位置的执行线程，语义不能互换：
+
+- **`publishOn(scheduler)`**：影响链上位于它**之后**（下游）的操作符，直到遇到下一个 `publishOn`；上游仍然在原线程上生产。适合“上游产生快、下游处理慢”的场景，并通过预取队列施加背压。
+- **`subscribeOn(scheduler)`**：影响**订阅动作**以及从源头开始到下一个 `publishOn` 之前的上游信号执行线程；它通常放在接近源头的位置。对 `Mono.fromCallable(...)` 这类阻塞源，`subscribeOn(boundedElastic())` 才会让阻塞调用真正离开事件循环线程。
+
+```java
+Mono<Order> order = Mono.fromCallable(() -> jdbcTemplate.queryForObject(SQL, rowMapper, id))
+        .subscribeOn(Schedulers.boundedElastic())   // 阻塞查库离开事件循环
+        .map(this::enrich)                          // 仍在上游调度线程
+        .publishOn(Schedulers.parallel())           // 之后的 map 切到 parallel
+        .map(this::serialize);                      // CPU 计算
+```
+
+注意：`subscribeOn` 只改变订阅与上游信号所在的线程，不会把已经切换到 `publishOn` 之后的下游再切回去；在 `flatMap` 里内部流的调度由内部 `Publisher` 自己决定。Reactor 代码在返回发布者之前就应完成调度配置，而不是在回调里临时切换。
+
+### ThreadLocal Bridging
+
+Reactor 的链路可能跨多个线程，`ThreadLocal`（例如 MDC、事务上下文、Security 上下文）不会自动跨线程传播。Reactor 3.9.1 提供 `Hooks.enableAutomaticContextPropagation()`：开启后，在上下文传播库（如 Micrometer Context Propagation）配合下，将 `Context` 中的值自动恢复到操作符执行线程的 `ThreadLocal`，并在离开时清理；它解决的是“已有 ThreadLocal 组件在响应式链上读不到值”的问题，应用代码仍应优先显式使用 `Context`。开启前要确认项目里确实有上下文传播桥接依赖，否则不要把它当成万能的线程本地传递方案。
 
 ## Spring WebFlux
 
@@ -99,23 +183,52 @@ Reactive 在 Spring 全家桶里是一整条技术栈，而非只有 WebFlux：
 
 ## Reactor Context and Cross-Aspect Parameter Passing
 
-响应式链里没有"当前线程"的概念，`ThreadLocal` 在 `subscribeOn`/`publishOn` 切换线程后失效。Reactor 用不可变的 **`ContextView`** 在链上携带数据，例如 Spring Security 的 `ReactiveSecurityContextHolder` 就是把认证信息放进 `Context`，而非塞进 `ThreadLocal`：
+响应式链里没有“当前线程”的概念，`ThreadLocal` 在 `subscribeOn` / `publishOn` 切换线程后失效。Reactor 用不可变的 **`Context` / `ContextView`** 在订阅链上携带数据：判断一个 `Context` 对谁可见，关键是记住方向——**它在订阅时从下游（靠近 `subscribe()` 的一侧）向上游（靠近源 Publisher 的一侧）传递**。
+
+<div style="text-align: center;">
+
+![Reactor Context 方向与 Scheduler 切换](img/reactive-context-scheduler.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. Reactor Context 方向与 Scheduler 切换：上半部说明 contextWrite 写在链尾、上游操作符通过 deferContextual 读取；下半部说明 subscribeOn 影响订阅与上游信号、publishOn 影响其后的下游操作符。</p>
+
+`contextWrite(...)` 的语义是“把新值补充到下游已有的 Context 之上，再让链上位于它上方的操作符看到”；它不会修改已经订阅的上游，也不会影响位于它下方的操作符。典型写法是把 `contextWrite` 放在链尾：
 
 ```java
-Mono.just("/admin")
-    .flatMap(path -> ReactiveSecurityContextHolder.getContext()
-        .map(ctx -> "user=" + ctx.getAuthentication().getName()));
+Mono<String> trace() {
+    return Mono.deferContextual(ctx -> Mono.just("trace=" + ctx.get("traceId")))
+            .contextWrite(Context.of("traceId", "t-001"));
+}
 ```
 
-`Context` 必须从订阅点（publisher 源头）沿链向下传递；在 `subscribeOn` 切换的**下游**写入的 Context 不会回流到上游，这是最常踩的"取不到认证信息"原因。
+上面这段里，`contextWrite` 位于 `deferContextual` 的下游，所以 `deferContextual` 在订阅时能读到 `traceId`。反过来，在 `flatMap` 的回调里调用 `contextWrite` 只对“该回调返回的内部流”生效，不能回写给已经在运行的上游；在 `subscribe()` 之后再写也不会重新触发上游。
+
+需要记住的几个约束：
+
+- `Context` 是**不可变**的，`put` / `putAll` 返回新的 `Context`；同一个 key 被多次写入时，最终值取决于各 `contextWrite` 在链上的位置，排查时按链的上下游顺序判断；
+- 读取用 `deferContextual(ctx -> ...)` 或 `transformDeferredContextual(...)`，不要在组装阶段直接 `block()` 或读 `ThreadLocal`；
+- Spring Security 的 `ReactiveSecurityContextHolder.getContext()` 就是把认证信息放进 Reactor `Context`，所以它必须配合 `contextWrite`（或框架写入）在链尾提供，才能在控制器或业务操作符里读到；
+- 若需要把 `Context` 桥接到仍读取 `ThreadLocal` 的旧组件，可以配合 `Hooks.enableAutomaticContextPropagation()` 与 Micrometer Context Propagation 的 `ThreadLocalAccessor`，或显式使用 `contextCapture()`；这属于兼容层，新代码优先直接依赖 `Context`。
+
+```java
+Mono<String> currentUser() {
+    return Mono.deferContextual(ctx -> Mono.just("user=" + ctx.get("principal")));
+}
+
+Mono<String> secured() {
+    return currentUser()
+            .contextWrite(Context.of("principal", "alice"));
+}
+```
 
 ## Thread Scheduling Trap
 
 Reactor 默认在**事件循环线程**上执行，阻塞调用会卡死整条管道：
 
-- 用 `subscribeOn(Schedulers.boundedElastic())` 把阻塞任务（JDBC、同步 IO）挪到弹性线程池；
-- 用 `publishOn(Schedulers.parallel())` 切换后续操作符的执行线程（仅影响**其后**的链，不影响上游）。
-- 在 WebFlux handler 里调用阻塞 JDBC 或 `Thread.sleep`，会卡住极少数事件循环线程，反而比 MVC 更差。
+- 用 `subscribeOn(Schedulers.boundedElastic())` 把阻塞任务（JDBC、同步 IO）挪到弹性线程池，并接受它有线程上限（默认 10 × CPU 核数）与队列上限（每线程 100,000）；
+- 用 `publishOn(Schedulers.parallel())` 切换后续操作符的执行线程（仅影响**其后**的链，不影响上游）；`parallel` 默认大小等于 CPU 核数，只适合 CPU 计算，不要拿它跑阻塞 IO；
+- 在 WebFlux handler 里调用阻塞 JDBC 或 `Thread.sleep`，会卡住极少数事件循环线程，反而比 MVC 更差；此时要么改成阻塞调用并切到 `boundedElastic`，要么评估是否根本不该用 WebFlux，而应退回 MVC + 虚拟线程。
 
 ## Links
 

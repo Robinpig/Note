@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="604" viewBox="0 0 880 604">
+  <rect width="880" height="604" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">ModelCatalog：三份说法合成一行</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/model-catalog 17 个非测试源文件 + src/model-picker 2 个 · 目录是规划结果，不是静态表。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="258" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 三份输入</text>
+
+    <rect x="54" y="86" width="230" height="28" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="99" font-size="5.5">插件 manifest：编译进扩展的静态表</text>
+    <text x="64" y="110" font-size="5.2" fill="#566270">扩展作者发版才变</text>
+
+    <rect x="54" y="120" width="230" height="28" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="133" font-size="5.5">远端 overlay：运行时 JSON，按 provider</text>
+    <text x="64" y="144" font-size="5.2" fill="#566270">目录服务方随时改</text>
+
+    <rect x="54" y="154" width="230" height="28" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="167" font-size="5.5">定价上下文：价格表 + 用量折算</text>
+    <text x="64" y="178" font-size="5.2" fill="#566270">价格源随时改</text>
+
+    <text x="54" y="200" font-size="5.9" font-weight="bold">planEffectiveModelCatalogRows</text>
+    <text x="54" y="213" font-size="5.5">includeProvider → isProviderCatalogSourceAllowed</text>
+    <text x="54" y="225" font-size="5.4" fill="#566270">关掉的 provider 连价格都不该进列表</text>
+    <text x="54" y="237" font-size="5.5">providerFilter / providerFilters / mergeKeyFilter</text>
+    <text x="54" y="249" font-size="5.4" fill="#566270">mergeKey 过滤：同一模型来自两源，合并行才算数</text>
+    <text x="54" y="261" font-size="5.5">resolveRemoteProvider 是回调，按需取 overlay</text>
+
+    <text x="54" y="281" font-size="5.9" font-weight="bold">压制是一等公民</text>
+    <text x="54" y="294" font-size="5.5">planManifestModelCatalogSuppressions</text>
+    <text x="54" y="306" font-size="5.4" fill="#8A6D3B">「下线某个模型」与「新增模型」不能混在一张表</text>
+
+    <text x="54" y="326" font-size="5.9" font-weight="bold">provider 名先归一</text>
+    <text x="54" y="339" font-size="5.5">normalizeProviderId：Anthropic = anthropic</text>
+    <text x="54" y="351" font-size="5.9" font-weight="bold">定价按 config 缓存</text>
+    <text x="54" y="364" font-size="5.5">WeakMap&lt;config, context&gt;：换配置自然失效</text>
+
+    <!-- cluster 2 -->
+    <rect x="310" y="60" width="282" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="324" y="78" font-size="7.4" fill="#566270">② 远端目录：快照与发布三态</text>
+
+    <rect x="324" y="86" width="254" height="42" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="334" y="99" font-size="5.5">publishRemoteModelCatalogSnapshot(catalog, previous)</text>
+    <text x="334" y="111" font-size="5.5">if (当前启动快照 !== previous) return false;</text>
+    <text x="334" y="122" font-size="5.5">否则写入并 return true</text>
+
+    <text x="324" y="144" font-size="5.9" font-weight="bold">三种结果</text>
+    <text x="324" y="157" font-size="5.5">published：新一代生效</text>
+    <text x="324" y="169" font-size="5.5">unchanged：内容一致，不触发下游刷新</text>
+    <text x="324" y="181" font-size="5.5" fill="#8A6D3B">superseded：我基于的上一代已过期 → 丢弃</text>
+    <text x="324" y="193" font-size="5.4" fill="#566270">启动期两次刷新撞车，先完成者生效</text>
+
+    <text x="324" y="213" font-size="5.9" font-weight="bold">AsyncContext 作用域</text>
+    <text x="324" y="226" font-size="5.5">withRemoteModelCatalogSnapshot：临时替换视图</text>
+    <text x="324" y="238" font-size="5.5">runOutsideRemoteModelCatalogSnapshot：看不见 overlay</text>
+    <text x="324" y="250" font-size="5.4" fill="#566270">诊断/自校验要读纯 manifest，否则会循环论证</text>
+
+    <text x="324" y="270" font-size="5.9" font-weight="bold">生效的两道门</text>
+    <text x="324" y="283" font-size="5.5">1 isRemoteModelCatalogRefreshEnabled(config)</text>
+    <text x="324" y="295" font-size="5.5">2 isRemoteCatalogSourceActive(config, sourceUrl)</text>
+    <text x="324" y="307" font-size="5.4" fill="#8A6D3B">用户改了目录 URL → 内存里的旧快照直接作废</text>
+
+    <text x="324" y="327" font-size="5.9" font-weight="bold">未知 ≠ 免费</text>
+    <text x="324" y="340" font-size="5.5">hasKnownPricing 单独判定</text>
+    <text x="324" y="352" font-size="5.4" fill="#566270">免费模型=0，缺价模型=不知道；合并会让成本偏乐观</text>
+    <text x="324" y="366" font-size="5.5">modelCatalogPricingFingerprint：价格变没变</text>
+
+    <!-- cluster 3 -->
+    <rect x="604" y="60" width="236" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="618" y="78" font-size="7.4" fill="#566270">③ 切一个模型要过八道</text>
+
+    <text x="618" y="96" font-size="5.4">1 权限 assertOperatorModelAllowed</text>
+    <text x="618" y="108" font-size="5.4">2 可见性 createModelVisibilityPolicy</text>
+    <text x="618" y="120" font-size="5.4">3 凭证 prepareAuthProfileProvider + 兼容</text>
+    <text x="618" y="132" font-size="5.4">4 执行体 resolveWorkerPlacementCapabilities</text>
+    <text x="618" y="144" font-size="5.4">5 会话锁 isModelSelectionLocked</text>
+    <text x="618" y="156" font-size="5.4">6 粘性 persistStickyModelSelectionBestEffort</text>
+    <text x="618" y="168" font-size="5.4">7 快照事务 SESSION_MODEL_OVERRIDE_TRANSACTION_FIELDS</text>
+    <text x="618" y="180" font-size="5.4">8 后续 triggerSessionPatchHook / 刷新队列 / 系统事件</text>
+
+    <text x="618" y="202" font-size="5.5" fill="#566270">任一不过都不该半途生效；</text>
+    <text x="618" y="214" font-size="5.5" fill="#566270">八道里只有第 6 道是 best-effort</text>
+
+    <text x="618" y="234" font-size="5.9" font-weight="bold">切换 ≠ 记住</text>
+    <text x="618" y="247" font-size="5.4">粘性选择写盘失败时，切换本身仍成功</text>
+    <text x="618" y="259" font-size="5.4" fill="#8A6D3B">两件事分开报，用户才不会误判</text>
+
+    <text x="618" y="279" font-size="5.9" font-weight="bold">NO_MODEL_CONFIGURED_MESSAGE</text>
+    <text x="618" y="292" font-size="5.4">具名常量而非临时字符串：</text>
+    <text x="618" y="304" font-size="5.4">最常见的失败态要能被 UI 与测试稳定识别</text>
+
+    <text x="618" y="324" font-size="5.9" font-weight="bold">排队中的 followup</text>
+    <text x="618" y="337" font-size="5.4">hasPendingFollowupQueueWork →</text>
+    <text x="618" y="349" font-size="5.4">refreshQueuedFollowupSession</text>
+    <text x="618" y="361" font-size="5.4" fill="#566270">否则会用旧模型继续跑接下来的轮次</text>
+
+    <!-- band: example -->
+    <rect x="40" y="388" width="800" height="80" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="406" font-size="7.4" fill="#566270">④ 同一个 provider 被三份说法同时描述时</text>
+
+    <rect x="54" y="414" width="240" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="429" font-size="5.5" font-weight="bold">manifest 说</text>
+    <text x="64" y="442" font-size="5.3">anthropic 有 3 个模型</text>
+    <text x="64" y="454" font-size="5.3">id / 上下文窗 / 能力位</text>
+
+    <rect x="306" y="414" width="240" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="316" y="429" font-size="5.5" font-weight="bold">远端 overlay 说</text>
+    <text x="316" y="442" font-size="5.3">第 2 个已下线（suppression）</text>
+    <text x="316" y="454" font-size="5.3">第 3 个新增了能力位</text>
+
+    <rect x="558" y="414" width="268" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="568" y="429" font-size="5.5" font-weight="bold">定价表说</text>
+    <text x="568" y="442" font-size="5.3">第 1 个涨价了；第 3 个价未知</text>
+    <text x="568" y="454" font-size="5.3">→ 规划器输出：2 行有效 + 1 条压制记录</text>
+
+    <!-- footer -->
+    <text x="40" y="506" font-size="6.3" fill="#566270">读图纪律：① 目录是合成物——manifest 声明 + 远端 overlay + 定价，叠加后的那一行才是「有效模型」，压制与新增分开记录；</text>
+    <text x="40" y="518" font-size="6.3" fill="#566270">② 远端目录靠快照发布治理——published / unchanged / superseded 三态 + 「世代未变才写」，避免旧数据盖新数据；</text>
+    <text x="40" y="530" font-size="6.3" fill="#566270">③ 切模型是跨子系统事务——权限、可见性、凭证、执行体、会话锁、粘性、快照字段、后续队列，只有粘性是 best-effort。</text>
+
+    <text x="40" y="556" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/model-catalog/{index,manifest-planner,remote-overlay,remote-refresh,remote-store,pricing,usage-pricing}.ts</text>
+    <text x="40" y="568" font-size="5.9" fill="#566270">· src/model-picker/apply-session-model-selection.ts · 与 Models 册互补：那一册讲模型与 provider 体系，这一册讲目录合成与切换落盘。</text>
+  </g>
+</svg>

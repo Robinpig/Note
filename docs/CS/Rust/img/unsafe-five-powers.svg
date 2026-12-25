@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">unsafe 只开五扇门，不关任何检查</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">它给的是「编译器不再替你验证」的授权，不是「编译器不再管你」的豁免</text>
+
+  <rect x="40" y="62" width="470" height="192" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#a03b33">五条超能力，一条不多</text>
+  <text x="56" y="110" font-size="8.8" fill="#96322a">① 解引用裸指针：*const T / *mut T 只有在 unsafe 里才能读或写。</text>
+  <text x="56" y="132" font-size="8.8" fill="#96322a">② 调用 unsafe fn / unsafe 方法：调用点必须自己写 unsafe 块。</text>
+  <text x="56" y="154" font-size="8.8" fill="#96322a">③ 访问 union 字段：union 的全部读操作都是 unsafe。</text>
+  <text x="56" y="176" font-size="8.8" fill="#96322a">④ 实现 unsafe trait（Send / Sync / GlobalAlloc 等）。</text>
+  <text x="56" y="198" font-size="8.8" fill="#96322a">⑤ 读写 static mut：Edition 2024 起连取引用都要求 unsafe。</text>
+  <text x="56" y="222" font-size="8.4" fill="#8d867a">除此之外没有第六扇门；「unsafe 能加速」是误会——它不开优化开关。</text>
+  <text x="56" y="242" font-size="8.4" fill="#8d867a">它唯一的作用是把「这段我担保」写进代码，让审阅者能一眼定位。</text>
+
+  <rect x="522" y="62" width="398" height="192" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="538" y="84" font-size="10.4" fill="#2b4a72">一条都没关掉的检查</text>
+  <text x="538" y="108" font-size="8.8" fill="#41556f">借用检查、类型检查、生命周期、trait 解析、</text>
+  <text x="538" y="124" font-size="8.8" fill="#41556f">未使用变量警告——全照旧。</text>
+  <text x="538" y="150" font-size="8.8" fill="#2b4a72">被关掉的只有一条：内存安全的自动证明，</text>
+  <text x="538" y="166" font-size="8.8" fill="#2b4a72">改由写代码的人来出具。</text>
+  <text x="538" y="192" font-size="8.8" fill="#6b7d95">所以 unsafe 块越大越危险：审计范围随块</text>
+  <text x="538" y="208" font-size="8.8" fill="#6b7d95">大小线性增长，正确做法是把它压到最小。</text>
+  <text x="538" y="234" font-size="8.6" fill="#8d867a">经验值：一个 unsafe 块只做一件事，块外用</text>
+  <text x="538" y="248" font-size="8.6" fill="#8d867a">安全封装把前置条件挡在门外。</text>
+
+  <rect x="40" y="268" width="880" height="140" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="288" font-size="10.4" fill="#7a5a14">UB 清单对照：哪些事在 Rust 里连「试试看」都不允许</text>
+  <text x="56" y="310" font-size="8.6" fill="#8a7333">行为</text>
+  <text x="300" y="310" font-size="8.6" fill="#8a7333">Rust</text>
+  <text x="520" y="310" font-size="8.6" fill="#8a7333">C / C++</text>
+  <text x="700" y="310" font-size="8.6" fill="#8a7333">差别在哪</text>
+  <line x1="56" y1="316" x2="904" y2="316" stroke="#e0d3ae" stroke-width="0.9"/>
+  <text x="56" y="334" font-size="8.6" fill="#5d5228">两个线程同时写同一处</text>
+  <text x="300" y="334" font-size="8.6" fill="#96322a">数据竞争即 UB（无「未定义但常见」）</text>
+  <text x="520" y="334" font-size="8.6" fill="#5d5228">同样是 UB</text>
+  <text x="700" y="334" font-size="8.6" fill="#6b7d95">Rust 用类型挡住入口</text>
+  <text x="56" y="354" font-size="8.6" fill="#5d5228">&amp;mut 期间从别处读同一块</text>
+  <text x="300" y="354" font-size="8.6" fill="#96322a">违反独占引用即 UB</text>
+  <text x="520" y="354" font-size="8.6" fill="#5d5228">合法（无此概念）</text>
+  <text x="700" y="354" font-size="8.6" fill="#6b7d95">noalias 让 LLVM 敢优化</text>
+  <text x="56" y="374" font-size="8.6" fill="#5d5228">读未初始化的整数</text>
+  <text x="300" y="374" font-size="8.6" fill="#96322a">UB（MaybeUninit 才有资格）</text>
+  <text x="520" y="374" font-size="8.6" fill="#5d5228">UB，但实践中常被容忍</text>
+  <text x="700" y="374" font-size="8.6" fill="#6b7d95">Rust 把它做成类型</text>
+  <text x="56" y="394" font-size="8.6" fill="#5d5228">指针越界 / 悬垂</text>
+  <text x="300" y="394" font-size="8.6" fill="#96322a">UB，即使没解引用也可能 UB</text>
+  <text x="520" y="394" font-size="8.6" fill="#5d5228">UB，通常只在实际访问时炸</text>
+  <text x="700" y="394" font-size="8.6" fill="#6b7d95">provenance 管得更死</text>
+
+  <rect x="40" y="424" width="880" height="96" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="444" font-size="10" fill="#553a72">每个 unsafe 块都该答完三问（写成 SAFETY 注释）</text>
+  <text x="56" y="466" font-size="8.8" fill="#5a4a6b">① 前置条件是什么：这段代码假设了什么（指针非空且对齐、长度与容量一致、未跨线程共享…）。</text>
+  <text x="56" y="486" font-size="8.8" fill="#5a4a6b">② 谁维持了它：在上面的安全封装里由谁保证，保证失效的那个改动长什么样。</text>
+  <text x="56" y="506" font-size="8.8" fill="#5a4a6b">③ 调用方还要做什么：如果是 unsafe fn，调用方必须承担的义务要写进文档注释，而不是只写在实现里。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：左上是「能做什么」，右上是「没关什么」，中间是「做错会怎样」，底部是「怎么把它写对」。</text>
+</svg>

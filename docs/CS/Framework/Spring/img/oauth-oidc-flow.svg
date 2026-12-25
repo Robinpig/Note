@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · OpenID Connect 1.0</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · OpenID Connect 1.0</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">从 discovery、授权码到 ID Token、UserInfo 与 RP-Initiated Logout 的完整链路</text>
+  <rect x="40" y="66" width="800" height="162" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① OIDC 登录：在 OAuth 2.0 授权码之上加一层身份</text>
+
+  <rect x="56" y="92" width="162" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp94"><rect x="56" y="92" width="162" height="58" rx="9.5"/></clipPath>
+  <rect x="56.8" y="92" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp94)"/>
+<text x="137.0" y="112.3" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Client 注册</text>
+<text x="137.0" y="120.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">scope 含 openid</text>
+<text x="137.0" y="128.8" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">issuer-uri 触发 discovery</text>
+
+  <rect x="246" y="92" width="188" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp95"><rect x="246" y="92" width="188" height="58" rx="9.5"/></clipPath>
+  <rect x="246.8" y="92" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp95)"/>
+<text x="340.0" y="108.8" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GET /.well-known/openid-configuration</text>
+<text x="340.0" y="116.2" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">读取 issuer / authorization_endpoint</text>
+<text x="340.0" y="124.0" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">token_endpoint / jwks_uri / userinfo_endpoint</text>
+<text x="340.0" y="131.9" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">end_session_endpoint</text>
+
+  <rect x="470" y="92" width="170" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp96"><rect x="470" y="92" width="170" height="58" rx="9.5"/></clipPath>
+  <rect x="470.8" y="92" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp96)"/>
+<text x="555.0" y="112.3" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">授权 + code</text>
+<text x="555.0" y="120.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">scope=openid profile</text>
+<text x="555.0" y="128.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">state + nonce + PKCE</text>
+
+  <rect x="674" y="92" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp97"><rect x="674" y="92" width="150" height="58" rx="9.5"/></clipPath>
+  <rect x="674.8" y="92" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp97)"/>
+<text x="749.0" y="112.3" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Token 端点</text>
+<text x="749.0" y="120.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">code → access_token</text>
+<text x="749.0" y="128.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">+ id_token(JWT)</text>
+
+  <rect x="40" y="244" width="800" height="148" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="260" font-size="9.6" fill="#2B4674" font-weight="600">② 身份校验：ID Token 与 UserInfo 各司其职</text>
+
+  <rect x="56" y="270" width="246" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp98"><rect x="56" y="270" width="246" height="62" rx="9.5"/></clipPath>
+  <rect x="56.8" y="270" width="3.6" height="62" fill="#93A5BE" opacity="0.9" clip-path="url(#cp98)"/>
+<text x="179.0" y="292.6" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OidcAuthorizationCodeAuthenticationProvider</text>
+<text x="179.0" y="300.1" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">校验 ID Token：iss / aud / azp / exp / nonce</text>
+<text x="179.0" y="308.0" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">生成 OidcUser（含 OidcIdToken claims）</text>
+
+  <rect x="328" y="270" width="246" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp99"><rect x="328" y="270" width="246" height="62" rx="9.5"/></clipPath>
+  <rect x="328.8" y="270" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp99)"/>
+<text x="451.0" y="292.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OidcUserService</text>
+<text x="451.0" y="300.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">用 access_token 调 /userinfo</text>
+<text x="451.0" y="308.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">合并 OidcUserInfo 与 ID Token claims</text>
+
+  <rect x="600" y="270" width="224" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp100"><rect x="600" y="270" width="224" height="62" rx="9.5"/></clipPath>
+  <rect x="600.8" y="270" width="3.6" height="62" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp100)"/>
+<text x="712.0" y="292.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ID Token 关键 claims</text>
+<text x="712.0" y="300.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">sub / iss / aud / azp / nonce / sid</text>
+<text x="712.0" y="308.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">auth_time / iat / exp</text>
+
+  <rect x="40" y="408" width="800" height="100" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="424" font-size="9.6" fill="#1E6B52" font-weight="600">③ 登出：RP-Initiated Logout 回到提供方的 /connect/logout</text>
+
+  <rect x="56" y="432" width="250" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp101"><rect x="56" y="432" width="250" height="46" rx="9.5"/></clipPath>
+  <rect x="56.8" y="432" width="3.6" height="46" fill="#93A5BE" opacity="0.9" clip-path="url(#cp101)"/>
+<text x="181.0" y="450.4" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OidcClientInitiatedLogoutSuccessHandler</text>
+<text x="181.0" y="458.3" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">按已注册 client 拼接 end_session_endpoint</text>
+
+  <rect x="332" y="432" width="250" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp102"><rect x="332" y="432" width="250" height="46" rx="9.5"/></clipPath>
+  <rect x="332.8" y="432" width="3.6" height="46" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp102)"/>
+<text x="457.0" y="446.3" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">post_logout_redirect_uri</text>
+<text x="457.0" y="454.4" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">必须在 RegisteredClient 中登记</text>
+<text x="457.0" y="462.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">用 sid 关联会话</text>
+
+  <rect x="608" y="432" width="216" height="46" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp103"><rect x="608" y="432" width="216" height="46" rx="9.5"/></clipPath>
+  <rect x="608.8" y="432" width="3.6" height="46" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp103)"/>
+<text x="716.0" y="446.3" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">提供方 /connect/logout</text>
+<text x="716.0" y="454.4" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">OidcLogoutEndpointFilter</text>
+<text x="716.0" y="462.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">清理本地会话与授权记录</text>
+
+  <line x1="306" y1="455" x2="330" y2="455" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="582" y1="455" x2="606" y2="455" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="494" width="800" height="42" rx="9" fill="#FFF9DB" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="508" font-size="6.6" fill="#343a40">开启方式：提供方在 http.oauth2AuthorizationServer(...) 里加 authorizationServer.oidc(Customizer.withDefaults())；客户端在 oauth2Login() 中注册含 openid scope 的 ClientRegistration 即可。</text>
+
+</svg>

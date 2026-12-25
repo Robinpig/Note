@@ -9,6 +9,14 @@
 > [!NOTE]
 > 本篇所有输出均实测于 `rustc 1.98.1`，宿主 `aarch64-apple-darwin`；"debug" 指默认 `cargo build`（`overflow-checks` 开），"release" 指 `-O`（`overflow-checks` 关）。
 
+<div style="text-align: center;">
+
+![图 1. 整数与浮点的边界行为](./img/numeric-edge-matrix.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 整数与浮点的边界行为：读法——上面一行是「默认行为随 profile 变、显式 API 不变」，中间两块是其余 panic 点与浮点反直觉事实，底部是四条落地纪律。</p>
+
 ## Two Regimes: Panic or Wrap
 
 同一行 `x + 1`，在三个构建配置下的行为完全不同：

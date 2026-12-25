@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="620" viewBox="0 0 760 620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahb" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Reactor 3.9.1 · Context 方向与 Scheduler 切换</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Reactor 3.9.1 · Context 方向与 Scheduler 切换</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">Spring Framework 7.1.1 使用 Reactor Core 3.9.1：Context 下游写、上游读；publishOn 管下游、subscribeOn 管上游</text>
+
+<rect x="32" y="64" width="696" height="250" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① Context：从订阅端向上游可读（下游写，上游读）</text>
+<rect x="46" y="98" width="152" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="46" y="98" width="152" height="66" rx="9.5"/></clipPath>
+<rect x="46.8" y="98" width="3.6" height="66" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="122" y="117" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">源 Publisher（上游）</text>
+<text x="122" y="133" font-size="6.1" fill="#495057" text-anchor="middle">Mono.deferContextual(ctx -&gt; ...)</text>
+<text x="122" y="147" font-size="6.1" fill="#495057" text-anchor="middle">读取 ctx.get("traceId")</text>
+<line x1="198" y1="131" x2="216" y2="131" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="218" y="98" width="142" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="289" y="117" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">普通操作符</text>
+<text x="289" y="133" font-size="6.1" fill="#495057" text-anchor="middle">map / filter / flatMap</text>
+<text x="289" y="147" font-size="6.1" fill="#495057" text-anchor="middle">需要时用 deferContextual 读取</text>
+<line x1="360" y1="131" x2="378" y2="131" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="380" y="98" width="210" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="380" y="98" width="210" height="66" rx="9.5"/></clipPath>
+<rect x="380.8" y="98" width="3.6" height="66" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="485" y="117" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">contextWrite(...)（下游）</text>
+<text x="485" y="133" font-size="6.1" fill="#495057" text-anchor="middle">Context.of("traceId", "t-1")</text>
+<text x="485" y="147" font-size="6.1" fill="#495057" text-anchor="middle">写在链尾，靠近 subscribe()</text>
+<line x1="590" y1="131" x2="608" y2="131" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="610" y="98" width="104" height="66" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="662" y="117" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">订阅端</text>
+<text x="662" y="133" font-size="5.9" fill="#495057" text-anchor="middle">subscribe()</text>
+<text x="662" y="147" font-size="5.9" fill="#495057" text-anchor="middle">WebFilter / Security</text>
+<line x1="626" y1="180" x2="76" y2="180" stroke="#2B4674" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ahb)"/>
+<text x="351" y="196" font-size="6.5" fill="#2B4674" font-weight="600" text-anchor="middle">订阅时 Context 从下游向上游可见：contextWrite 只影响位于它上方的操作符</text>
+<rect x="46" y="208" width="318" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="46" y="208" width="318" height="92" rx="9.5"/></clipPath>
+<rect x="46.8" y="208" width="3.6" height="92" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="59" y="226" font-size="7.0" fill="#1e1e1e" font-weight="600">常见错误</text>
+<text x="59" y="242" font-size="6.1" fill="#495057">• 在 flatMap 回调里 contextWrite：只作用于回调内部流</text>
+<text x="59" y="256" font-size="6.1" fill="#495057">• 订阅之后才写入：不会重新触发上游，也读不到</text>
+<text x="59" y="270" font-size="6.1" fill="#495057">• 在组装阶段读取 Context：此时还没有订阅</text>
+<text x="59" y="286" font-size="6.1" fill="#C92A2A">• 把普通 ThreadLocal 当响应式上下文：切线程即丢</text>
+<rect x="382" y="208" width="332" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="382" y="208" width="332" height="92" rx="9.5"/></clipPath>
+<rect x="382.8" y="208" width="3.6" height="92" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="395" y="226" font-size="7.0" fill="#1e1e1e" font-weight="600">正确做法</text>
+<text x="395" y="242" font-size="6.1" fill="#495057">• 把 contextWrite 放在链尾，接近最终订阅方</text>
+<text x="395" y="256" font-size="6.1" fill="#495057">• 上游用 deferContextual / transformDeferredContextual 读取</text>
+<text x="395" y="270" font-size="6.1" fill="#495057">• Context 不可变：put / putAll 返回新实例</text>
+<text x="395" y="286" font-size="6.1" fill="#495057">• Spring Security 认证信息同样经 Context 传递</text>
+
+<rect x="32" y="330" width="696" height="250" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="346" font-size="10.5" fill="#8A5A00" font-weight="600">② Scheduler：subscribeOn 管上游，publishOn 管下游</text>
+<rect x="46" y="362" width="152" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="122" y="382" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">阻塞源</text>
+<text x="122" y="397" font-size="6.0" fill="#495057" text-anchor="middle">Mono.fromCallable(JDBC)</text>
+<text x="122" y="409" font-size="5.8" fill="#566270" text-anchor="middle">组装时不执行</text>
+<line x1="198" y1="391" x2="216" y2="391" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="218" y="362" width="176" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="218" y="362" width="176" height="58" rx="9.5"/></clipPath>
+<rect x="218.8" y="362" width="3.6" height="58" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="306" y="382" font-size="6.9" fill="#1e1e1e" font-weight="600" text-anchor="middle">subscribeOn(boundedElastic)</text>
+<text x="306" y="397" font-size="5.9" fill="#495057" text-anchor="middle">订阅与上游信号切到弹性线程池</text>
+<text x="306" y="409" font-size="5.8" fill="#566270" text-anchor="middle">阻塞调用不再占用事件循环</text>
+<line x1="394" y1="391" x2="412" y2="391" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="414" y="362" width="108" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="468" y="382" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">map(enrich)</text>
+<text x="468" y="397" font-size="5.9" fill="#495057" text-anchor="middle">仍在上游调度线程</text>
+<text x="468" y="409" font-size="5.8" fill="#566270" text-anchor="middle">不要在里做阻塞</text>
+<line x1="522" y1="391" x2="540" y2="391" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="542" y="362" width="172" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="542" y="362" width="172" height="58" rx="9.5"/></clipPath>
+<rect x="542.8" y="362" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="628" y="382" font-size="6.9" fill="#1e1e1e" font-weight="600" text-anchor="middle">publishOn(parallel)</text>
+<text x="628" y="397" font-size="5.9" fill="#495057" text-anchor="middle">其后的 map / encode 切到 parallel</text>
+<text x="628" y="409" font-size="5.8" fill="#566270" text-anchor="middle">直到下一个 publishOn</text>
+<text x="46" y="438" font-size="6.3" fill="#566270">subscribeOn 影响订阅与上游信号；publishOn 只影响它后面的下游操作符，两者改变的是链上不同位置。</text>
+<rect x="46" y="446" width="352" height="116" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="46" y="446" width="352" height="116" rx="9.5"/></clipPath>
+<rect x="46.8" y="446" width="3.6" height="116" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="59" y="464" font-size="7.1" fill="#1e1e1e" font-weight="600">Reactor 3.9.1 默认线程池</text>
+<text x="59" y="480" font-size="6.1" fill="#495057">• parallel：池大小 = CPU 核数（reactor.schedulers.defaultPoolSize）</text>
+<text x="59" y="494" font-size="6.1" fill="#495057">• boundedElastic：最大线程 10×CPU 核数</text>
+<text x="59" y="508" font-size="6.1" fill="#495057">• 每线程待执行队列 100,000；空闲 60 秒回收</text>
+<text x="59" y="522" font-size="6.1" fill="#495057">• 队列满抛 RejectedExecutionException</text>
+<text x="59" y="538" font-size="6.0" fill="#2B4674">• JDK 21+ 可选虚拟线程（系统属性 defaultBoundedElasticOnVirtualThreads=true）</text>
+<rect x="414" y="446" width="300" height="116" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp8"><rect x="414" y="446" width="300" height="116" rx="9.5"/></clipPath>
+<rect x="414.8" y="446" width="3.6" height="116" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="427" y="464" font-size="7.1" fill="#1e1e1e" font-weight="600">选型规则</text>
+<text x="427" y="480" font-size="6.1" fill="#495057">• parallel 只做 CPU 计算，不做阻塞 IO</text>
+<text x="427" y="494" font-size="6.1" fill="#495057">• 阻塞 JDBC / 文件 IO 放 boundedElastic</text>
+<text x="427" y="508" font-size="6.1" fill="#495057">• 不要在 Netty 事件循环上 Thread.sleep</text>
+<text x="427" y="522" font-size="6.1" fill="#495057">• 默认调度线程名可辅助排查（如 boundedElastic-1）</text>
+<text x="427" y="538" font-size="6.0" fill="#C92A2A">• publishOn 不能把阻塞任务变非阻塞</text>
+<text x="46" y="594" font-size="6.5" fill="#566270">ThreadLocal 不会跨线程自动传播：优先使用 Reactor Context；遗留组件可配置 Hooks.enableAutomaticContextPropagation() + Micrometer Context Propagation。</text>
+</svg>

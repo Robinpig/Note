@@ -1,8 +1,8 @@
-# Sessions
-
 ## Introduction
 
 Session 是 OpenClaw 里**唯一跨进程、跨重启、跨渠道都存在的实体**。一条消息从 Discord 进来、被 agent 处理、写出工具结果、隔天在 Control UI 里被翻出来，中间换了进程、换了 harness、可能还换了模型——能把这些串成一条连续对话的，只有 session。
+
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
 
 这一册讲的是「session 怎么被存、怎么被读、什么时候被搬走」。具体策略（压缩怎么压、上下文怎么装）在 [ContextEngine](/docs/CS/AI/LLM/Agent/Product/OpenClaw/ContextEngine.md)；怎么落进 SQLite / Postgres 在 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)。这里只回答三个问题：
 
@@ -10,7 +10,14 @@ Session 是 OpenClaw 里**唯一跨进程、跨重启、跨渠道都存在的实
 2. **它的历史存在哪、怎么被读出来**——accessor 分层与 worker 化；
 3. **它什么时候被裁、被搬、被删**——维护、可见窗口、归档与淘汰。
 
-`src/config/sessions/` 1,483 个文件，其中非测试的 `session-accessor.sqlite-*.ts` 二十余个，每个只管一件事（读、写、投影、可见游标、重置窗口、维护触发、归档、冷存）。这种「一个 accessor 一件事」的切法不是洁癖，是因为**任何一处逻辑写错都会直接毁掉用户历史**。
+session 相关代码分成两个目录，职责不同，读代码时最容易走错：
+
+| 目录 | 非测试 `.ts` | 体积 | 管什么 |
+| :--- | :--- | :--- | :--- |
+| `src/config/sessions/` | **953** | 6.2 MB | 持久层：accessor、读写投影、可见游标、维护、归档、冷存、worker |
+| `src/sessions/` | **176** | 1.06 MB | 会话运行时：controller、消息注入、turn 转录、diff |
+
+`config/sessions/` 里非测试的 `session-accessor.sqlite-*.ts` 有二十余个，每个只管一件事（读、写、投影、可见游标、重置窗口、维护触发、归档、冷存）。这种「一个 accessor 一件事」的切法不是洁癖，是因为**任何一处逻辑写错都会直接毁掉用户历史**。而 `src/sessions/` 那 176 个文件是**一轮对话正在跑的时候**用的（`session-controller.operation.ts`、`message-injection`、`user-turn-transcript`），它不碰库结构，只碰这一轮的读写顺序。
 
 <div style="text-align: center;">
 
@@ -86,6 +93,42 @@ session 数据不在一张表里躺着，它跨两个库：
 
 180 秒超时配 256 MiB 批量，隐含的吞吐假设是「归档属于后台整理，不追求快，只要求不把主线程和内存拖垮」。
 
+### 常量跟着边界走，不集中在 constants.ts
+
+上表那些数字有一个共同点：**它们不在一个公共常量文件里，而是各自住在唯一使用它的那个模块**。
+
+```ts
+// session-accessor.sqlite-visible-cursor.ts
+export const DEFAULT_VISIBLE_MESSAGE_MAX_MESSAGES = 1_000;
+export const DEFAULT_VISIBLE_MESSAGE_MAX_BYTES = 1_000_000;
+
+// session-accessor.sqlite-model-context-navigation.ts
+export const MODEL_CONTEXT_PAYLOAD_BATCH_SIZE = 400;
+
+// session-accessor.sqlite-maintenance-age.ts
+export const SESSION_ENTRY_MAINTENANCE_INTERVAL_MS = 30 * 60 * 1_000;
+
+// session-accessor.sqlite-maintenance-batches.ts
+export const MAX_SESSION_MAINTENANCE_BATCH_ENTRIES = 64;
+
+// session-accessor.sqlite-archive-worker-lifetime.ts
+export const SQLITE_ARCHIVE_TASK_TIMEOUT_MS = 180_000;
+export const SQLITE_WORKER_RETIREMENT_GRACE_MS = 5_000;
+
+// session-accessor.sqlite-archive-stream.ts
+export const MAX_TASK_ARCHIVE_RECORD_BYTES = 8 * 1024 * 1024;
+
+// session-accessor.sqlite-archive-artifact.ts
+export const MAX_MATERIALIZED_ARCHIVE_BATCH_BYTES = 256 * 1024 * 1024;
+
+// artifacts.ts
+export const SESSION_STORE_TEMP_STALE_MS = 5 * 60 * 1000;
+```
+
+这个分布本身就是信息：**可见窗口的两个上限同住一处**（它们是同一次分页的两个维度，一起改才有意义），**worker 的两个时间预算同住一处**（硬超时与退休宽限是一对，差值就是在途任务的收尾时间），**字节上限则一分为二**——单条记录 8 MiB 管「一条归档不许撑爆内存」，物化批量 256 MiB 管「一批不许撑爆堆」，两者作用在不同层次，所以分居两个文件。
+
+反过来说，`SESSION_STORE_TEMP_STALE_MS` 落在 `artifacts.ts` 这种通用文件里，说明它服务的不止 session——临时文件残留判定是跨子系统的规则，放回 session 目录反而会让别的调用方绕路引用。
+
 ## 读的三道窗口
 
 同一份历史，三种读者拿到的是三种裁剪结果：
@@ -143,6 +186,17 @@ session 数据不在一张表里躺着，它跨两个库：
 
 迁移是**读时迁移**：不批量重写历史库，而是读到老结构时按新结构返回并顺手升级。这样升级不需要停机、不需要一次成功的全量脚本——代价是这份兼容代码要长期留在读路径上。
 
+## Corrections
+
+本轮（2026-12-25）按 v2026.12.20 回核：
+
+| 旧口径 | 实际 |
+| :--- | :--- |
+| `src/config/sessions/` 1,483 个文件 | **953 个非测试 `.ts`**（全目录 1,481 个 `.ts`，6.2 MB）；这个数字此前把测试与支持文件全算进去了 |
+| 只提 `src/config/sessions/` | 另有 **`src/sessions/` 176 个非测试文件 / 1.06 MB**，是会话运行时（controller、message-injection、user-turn-transcript、diff），不碰库结构 |
+| 十个预算常量没有出处 | 补文件归属：可见窗口两值同居 `sqlite-visible-cursor.ts`，worker 两时间同居 `sqlite-archive-worker-lifetime.ts`，两个字节上限分居 `sqlite-archive-stream.ts` 与 `sqlite-archive-artifact.ts`，`SESSION_STORE_TEMP_STALE_MS` 在通用的 `artifacts.ts` |
+| 全页无代码块 | 补常量块，用「住哪」而不是「是多少」来解释设计 |
+
 ## 读这一册要记住的三件事
 
 1. **storeKey 与 requestKey 不是一个东西**，所有比较都要先归一；`main` 是老 agentId，不是特殊 agent。
@@ -154,4 +208,19 @@ session 数据不在一张表里躺着，它跨两个库：
 - [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
 - [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) / [ContextEngine](/docs/CS/AI/LLM/Agent/Product/OpenClaw/ContextEngine.md)
 - [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
+- [AutoReply](/docs/CS/AI/LLM/Agent/Product/OpenClaw/AutoReply.md)
 - [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md) / [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)
+
+## References
+
+1. `src/config/sessions/session-accessor.sqlite-visible-cursor.ts` —— `DEFAULT_VISIBLE_MESSAGE_MAX_MESSAGES = 1_000`、`DEFAULT_VISIBLE_MESSAGE_MAX_BYTES = 1_000_000`。
+2. `src/config/sessions/session-accessor.sqlite-model-context-navigation.ts` —— `MODEL_CONTEXT_PAYLOAD_BATCH_SIZE = 400`。
+3. `src/config/sessions/session-accessor.sqlite-maintenance-age.ts` —— `SESSION_ENTRY_MAINTENANCE_INTERVAL_MS = 30 * 60 * 1_000`。
+4. `src/config/sessions/session-accessor.sqlite-maintenance-batches.ts` —— `MAX_SESSION_MAINTENANCE_BATCH_ENTRIES = 64`。
+5. `src/config/sessions/session-accessor.sqlite-archive-worker-lifetime.ts` —— `SQLITE_ARCHIVE_TASK_TIMEOUT_MS = 180_000`、`SQLITE_WORKER_RETIREMENT_GRACE_MS = 5_000`。
+6. `src/config/sessions/session-accessor.sqlite-archive-stream.ts` / `-archive-artifact.ts` —— `8 MiB` 单条上限与 `256 MiB` 物化批量上限。
+7. `src/config/sessions/session-accessor.pending-inputs.ts`（32 KB）/ `session-accessor.sqlite-pending-inputs.ts`（30 KB）—— 未消费输入的独立表与事务语义。
+8. `src/config/sessions/session-transcript.worker.ts`（33 KB）/ `session-entry-read.worker.ts`（30 KB）—— 出主线程的两个重活 worker。
+9. `src/sessions/session-controller.contracts.ts`（31 KB）/ `session-controller.operation.ts`（27 KB）/ `session-controller.message-injection.ts`（30 KB）—— 会话运行时的控制面。
+10. `src/sessions/session-diff.runtime.ts`（35 KB）/ `user-turn-transcript.ts`（29 KB）—— turn 转录与 diff。
+11. `./img/openclaw-sessions.svg` —— 图 1 源文件。

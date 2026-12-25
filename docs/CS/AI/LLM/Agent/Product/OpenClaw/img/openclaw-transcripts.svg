@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="628" viewBox="0 0 880 628">
+  <rect width="880" height="628" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Transcripts：一段转写的一生，四个闸</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/transcripts 58 个非测试源文件 / 72 个文件 · 捕获（内存双态）→ 落盘（SQLite + artefact）→ 叙述（摘要）三层介质。</text>
+
+    <!-- cluster 1: capture -->
+    <rect x="40" y="60" width="252" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 启动闸：两个 Map 一张凭据</text>
+
+    <rect x="54" y="88" width="224" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="102" font-size="5.7">startingSessions: Map</text>
+    <text x="64" y="114" font-size="5.7">activeSessions: Map</text>
+    <text x="64" y="124" font-size="5.4" fill="#566270">append 只认 active：启动期结构上不可写</text>
+
+    <text x="54" y="146" font-size="5.9" font-weight="bold">TranscriptStartError</text>
+    <text x="54" y="158" font-size="5.6">code: id-conflict | admitted-start-failed</text>
+    <text x="54" y="170" font-size="5.6">retry: session · revision · discardOnAbandon</text>
+
+    <text x="54" y="190" font-size="5.9" font-weight="bold">凭据可校验、可撤销</text>
+    <text x="54" y="202" font-size="5.6">retainTranscriptStartRetry → assertCurrent</text>
+    <text x="54" y="214" font-size="5.6">stop 后 revoke 按 (stateDir, sessionId, startedAt)</text>
+    <text x="54" y="226" font-size="5.5" fill="#8A6D3B">再 assertCurrent 即 id-conflict：</text>
+    <text x="54" y="237" font-size="5.5" fill="#8A6D3B">「已不是你当初要启动的那段」</text>
+
+    <text x="54" y="257" font-size="5.9" font-weight="bold">转发式 abort</text>
+    <text x="54" y="269" font-size="5.6">父 signal 已 abort → 同步转达</text>
+    <text x="54" y="281" font-size="5.6">返回 detach：长活父 signal 上摘监听</text>
+
+    <text x="54" y="301" font-size="5.9" font-weight="bold">配置里的两条硬规则</text>
+    <text x="54" y="313" font-size="5.6">maxUtterances 恒为 2,000（不可配）</text>
+    <text x="54" y="325" font-size="5.6">whenOccupied ↔ sessionId 互斥</text>
+    <text x="54" y="337" font-size="5.5" fill="#566270">前者新开一段，后者接管一段</text>
+    <text x="54" y="352" font-size="5.5" fill="#566270">autoStart 重试：12 次 × 5 s；provider 就绪 30 s</text>
+    <text x="54" y="364" font-size="5.5" fill="#566270">占用空窗 30 s；重开窗口 10 min</text>
+    <text x="54" y="377" font-size="5.5" fill="#566270">stop 超时 5 s</text>
+
+    <!-- cluster 2: store -->
+    <rect x="306" y="60" width="264" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="320" y="78" font-size="7.4" fill="#566270">② 写闸与导出闸</text>
+
+    <text x="320" y="96" font-size="5.9" font-weight="bold">写：三层保护</text>
+    <rect x="320" y="104" width="236" height="44" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="330" y="117" font-size="5.5">admission.assertCurrent()：库身份与写令牌未变</text>
+    <text x="330" y="129" font-size="5.5">assertWriteOwner()：调用方仍是这段的主人</text>
+    <text x="330" y="141" font-size="5.5">writeAdmission([dbPath])：绑定具体库文件并串行</text>
+
+    <text x="320" y="164" font-size="5.9" font-weight="bold">读走快路</text>
+    <text x="320" y="176" font-size="5.6">readEntries 先 executeExistingOpenClawStateRead，</text>
+    <text x="320" y="188" font-size="5.6">取不到才回落 worker 操作</text>
+
+    <text x="320" y="208" font-size="5.9" font-weight="bold">列表缓存 = key + writeToken</text>
+    <text x="320" y="220" font-size="5.6">任何写入自然让旧缓存失配；单槽足够</text>
+
+    <text x="320" y="240" font-size="5.9" font-weight="bold">导出：先判路径归属</text>
+    <text x="320" y="252" font-size="5.6">大小写不敏感卷上 A/ 与 a/ 同目标</text>
+    <text x="320" y="264" font-size="5.6">isCaseSensitiveDirectory 判定两种拼写是否等价</text>
+    <text x="320" y="276" font-size="5.6">manifest（已完成 + sha256）+ pending（半截）</text>
+    <text x="320" y="288" font-size="5.5" fill="#8A6D3B">无 pending 表 → 只能信半截文件或全量重导</text>
+    <text x="320" y="304" font-size="5.6">streamExport：消费前后各 assertCurrent()</text>
+    <text x="320" y="316" font-size="5.5" fill="#566270">慢消费期间库/owner 可能已变，回来再确认</text>
+
+    <text x="320" y="338" font-size="5.9" font-weight="bold">冲突显式化</text>
+    <text x="320" y="350" font-size="5.6">TranscriptSessionConflictError</text>
+    <text x="320" y="362" font-size="5.6">TranscriptsSummaryChangedError</text>
+    <text x="320" y="374" font-size="5.5" fill="#566270">不让「写不成」伪装成「写成了」</text>
+
+    <!-- cluster 3: summary -->
+    <rect x="578" y="60" width="262" height="330" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="592" y="78" font-size="7.4" fill="#566270">③ 摘要闸：车道 + 世代 + revision</text>
+
+    <text x="592" y="96" font-size="5.9" font-weight="bold">每 scope 一条车道，串行</text>
+    <rect x="592" y="104" width="234" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="602" y="117" font-size="5.5">lanes: Map&lt;summaryScope, {tail, pending,</text>
+    <text x="602" y="129" font-size="5.5">　generation, abort, live}&gt;</text>
+
+    <text x="592" y="152" font-size="5.6">取车道即记 generation；开跑前世代变了 →</text>
+    <text x="592" y="164" font-size="5.6" fill="#8A6D3B">抛 TranscriptsSummaryChangedError</text>
+    <text x="592" y="176" font-size="5.5" fill="#566270">排队过期是「报错」，不是「跳过」</text>
+    <text x="592" y="188" font-size="5.5" fill="#566270">pending 归零且无 live → 车道自删</text>
+
+    <text x="592" y="208" font-size="5.9" font-weight="bold">两级摘要</text>
+    <text x="592" y="220" font-size="5.6">base = summarizeTranscriptTurns（确定性）</text>
+    <text x="592" y="232" font-size="5.6">modeled = summarizeTranscriptsWithModel（增强）</text>
+    <text x="592" y="244" font-size="5.5" fill="#8A6D3B">模型错被吞掉 → 回落 base；只重抛 abort</text>
+    <text x="592" y="256" font-size="5.5" fill="#8A6D3B">重启排水期跳过模型（避免拖长关停）</text>
+
+    <text x="592" y="276" font-size="5.9" font-weight="bold">写落盘要撞 revision</text>
+    <text x="592" y="288" font-size="5.6">expectedInputRevision 不匹配即抛</text>
+    <text x="592" y="300" font-size="5.5" fill="#566270">旧快照的派生数据不能盖在新快照上</text>
+
+    <text x="592" y="320" font-size="5.9" font-weight="bold">live 纪要</text>
+    <text x="592" y="332" font-size="5.6">LIVE_SUMMARY_INTERVAL_MS = 5 分钟</text>
+    <text x="592" y="344" font-size="5.6">live.lastSequence：摘要覆盖到第几条</text>
+    <text x="592" y="356" font-size="5.5" fill="#566270">detached 工作：排水期仍准入，否则会中无纪要</text>
+
+    <!-- cluster 4: library -->
+    <rect x="40" y="402" width="800" height="96" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="420" font-size="7.4" fill="#566270">④ 检索闸：游标绑定过滤器，字节预算双重判定</text>
+
+    <rect x="54" y="428" width="300" height="58" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="443" font-size="5.7" font-weight="bold">游标 = [版本, scope, 位置]</text>
+    <text x="64" y="456" font-size="5.5">scope = sha256(JSON(过滤器集合))</text>
+    <text x="64" y="468" font-size="5.5">换过滤器用旧游标 → 判无效</text>
+    <text x="64" y="480" font-size="5.4" fill="#566270">不返回「从别处开始的下一页」</text>
+
+    <rect x="364" y="428" width="240" height="58" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="374" y="443" font-size="5.7" font-weight="bold">字节判定两次</text>
+    <text x="374" y="456" font-size="5.5">翻页时：单页不超限</text>
+    <text x="374" y="468" font-size="5.5">组装时：多条小记录合计不超限</text>
+    <text x="374" y="480" font-size="5.4" fill="#566270">assertTranscriptByteLimit / ByteCount</text>
+
+    <rect x="614" y="428" width="212" height="58" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="443" font-size="5.7" font-weight="bold">协议限额</text>
+    <text x="624" y="456" font-size="5.4">页 50 / 上限 100；列表 200；结果 1 MiB</text>
+    <text x="624" y="468" font-size="5.4">导出 4 MiB；老接口 2,000 条 / 4,000 字 / 25 MiB</text>
+    <text x="624" y="480" font-size="5.4" fill="#566270">老接口最宽，正是必须换掉它的原因</text>
+
+    <!-- footer -->
+    <text x="40" y="522" font-size="6.3" fill="#566270">读图纪律：① 中间态用结构表达——starting / active 分成两个 Map 让「还不可写」成为事实，重试用可撤销凭据校验「还是不是那段」；</text>
+    <text x="40" y="534" font-size="6.3" fill="#566270">② 写串行、读走快路——写经 state worker 并绑库身份与 owner，读直达且缓存键带 writeToken；</text>
+    <text x="40" y="546" font-size="6.3" fill="#566270">③ 派生数据要证明基于哪一版——摘要靠世代 + revision，导出靠 manifest + pending，检索靠游标 scope。</text>
+
+    <text x="40" y="572" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/transcripts/{capture,capture-startup,capture-summary,config,store,store-worker-client,store-read,store-artifacts,</text>
+    <text x="40" y="584" font-size="5.9" fill="#566270">store-export-ownership,library,summary-model,provider-registry,manual-source,auto-start}.ts · packages/gateway-protocol/src/schema/transcripts.ts（限额常量）。</text>
+  </g>
+</svg>

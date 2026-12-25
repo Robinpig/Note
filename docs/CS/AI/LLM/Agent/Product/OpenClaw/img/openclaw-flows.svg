@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Flows：查与修分家，降级要自带解释</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/flows 152 文件 / 72 个非测试源文件 · 两半：体检（health-check* + doctor-*）与向导（channel-setup / model-picker / search-setup / memory-setup）。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="286" height="336" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 体检：注册表 + 贡献 + 三段执行</text>
+
+    <rect x="54" y="88" width="258" height="30" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="102" font-size="5.8">REGISTRY: Map&lt;id, HealthCheck&gt;</text>
+    <text x="64" y="113" font-size="5.7" fill="#8A6D3B">重复注册即抛 OC_DOCTOR_DUPLICATE_CHECK；core/doctor/ 前缀保留</text>
+
+    <text x="54" y="136" font-size="6.0" font-weight="bold">detect（只读）→ repair（可选）→ detect（复验）</text>
+    <rect x="54" y="144" width="258" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="157" font-size="5.7">mode: doctor | lint | fix；repair 上下文强转 fix</text>
+    <text x="64" y="169" font-size="5.7">repair 结果：status / config / changes / diffs / effects</text>
+
+    <text x="54" y="194" font-size="5.7" fill="#566270">dryRun：repair 照跑（为算 diff），但不改内存 config、</text>
+    <text x="54" y="206" font-size="5.7" fill="#566270">不做复验（没应用就复验只会重得原 findings）。</text>
+
+    <text x="54" y="228" font-size="5.7">status = skipped / failed → 进 warnings 并跳过复验</text>
+    <text x="54" y="240" font-size="5.7" fill="#8A6D3B">修完还剩 findings → 「repair left N finding(s)」</text>
+
+    <text x="54" y="262" font-size="6.0" font-weight="bold">异常转 finding，不中断体检</text>
+    <text x="54" y="275" font-size="5.7">消息先过 scrubDoctorErrorMessage</text>
+    <text x="54" y="287" font-size="5.7">文案固定：This check has not established its health.</text>
+    <text x="54" y="299" font-size="5.7" fill="#566270">「没查出来」不等于「健康」——整块语义的地基</text>
+
+    <text x="54" y="321" font-size="6.0" font-weight="bold">插件检查的降级替换</text>
+    <text x="54" y="334" font-size="5.7">插件不可用 → detect 改回一条 finding，</text>
+    <text x="54" y="346" font-size="5.7">并把 repair 置为 undefined（修不了，别装能修）</text>
+    <text x="54" y="362" font-size="5.7" fill="#566270">否则会得出「全绿」的错误结论。</text>
+    <text x="54" y="378" font-size="5.7" fill="#566270">贡献单元另有 run（迁移/重写配置/重启），</text>
+    <text x="54" y="389" font-size="5.7" fill="#566270">可 placement: after-restart、可后台跑。</text>
+
+    <!-- cluster 2 -->
+    <rect x="342" y="60" width="286" height="336" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="356" y="78" font-size="7.4" fill="#566270">② lint 与预算：只查不改，超时降级</text>
+
+    <text x="356" y="98" font-size="6.0" font-weight="bold">选择语义三条</text>
+    <text x="356" y="111" font-size="5.7">--only 非空 → 只跑点名的（含默认禁用项）</text>
+    <text x="356" y="123" font-size="5.7">--only 为空 → 跳过 defaultEnabled: false</text>
+    <text x="356" y="135" font-size="5.7">--skip 永远赢</text>
+    <text x="356" y="147" font-size="5.7" fill="#8A6D3B">--only 写错 id → 出 error finding，不静默忽略</text>
+
+    <text x="356" y="169" font-size="6.0" font-weight="bold">排序与退出码</text>
+    <text x="356" y="182" font-size="5.7">severity 降序 → checkId → path（CI diff 稳定）</text>
+    <text x="356" y="194" font-size="5.7">exitCode：severityMin 默认 warning，一条 warning 即非零</text>
+    <text x="356" y="206" font-size="5.7" fill="#566270">租约被 signal 中止 → 降级 info，不算故障</text>
+
+    <text x="356" y="228" font-size="6.0" font-weight="bold">更新期预算：298 s 的来处</text>
+    <rect x="356" y="236" width="258" height="86" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="366" y="250" font-size="5.6">PUBLISHED_VALIDATION_WORK_MS = 298,000</text>
+    <text x="366" y="262" font-size="5.6">命令预算 = 298 s − 10 s（spawn margin）</text>
+    <text x="366" y="274" font-size="5.6">巡检窗口 = 298 s / 2 = 149 s</text>
+    <text x="366" y="286" font-size="5.6">允许量：run 5,000 ms；agent 2,000 ms × agent 数</text>
+    <text x="366" y="298" font-size="5.6">准入 = 剩余够花、且这批没被 defer 过</text>
+    <text x="366" y="310" font-size="5.6" fill="#566270">只在更新 rehearsal / 安装后 lint pass 时生效</text>
+
+    <text x="356" y="338" font-size="5.7">超预算 → update-inspection-deferred（warning）</text>
+    <text x="356" y="350" font-size="5.7">消息自带：agent 数、允许量、剩余时间、阶段与来源</text>
+    <text x="356" y="362" font-size="5.7" fill="#8A6D3B">deferred 是 Map：同一轮不再重试，避免反复超时</text>
+    <text x="356" y="378" font-size="5.7" fill="#566270">fixHint 指向「activation 之后跑 doctor --fix 补完」</text>
+
+    <!-- cluster 3 -->
+    <rect x="644" y="60" width="196" height="336" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="658" y="78" font-size="7.4" fill="#566270">③ 向导三步</text>
+
+    <text x="658" y="98" font-size="5.9" font-weight="bold">探测就绪度</text>
+    <text x="658" y="111" font-size="5.6">requiresCredential === false</text>
+    <text x="658" y="123" font-size="5.6">有对应 auth profile</text>
+    <text x="658" y="135" font-size="5.6">配置已有密钥 / env 里有值</text>
+    <text x="658" y="147" font-size="5.5" fill="#566270">三选一为真即可用</text>
+
+    <text x="658" y="168" font-size="5.9" font-weight="bold">候选排序</text>
+    <text x="658" y="181" font-size="5.6">过滤 onboardingScopes</text>
+    <text x="658" y="193" font-size="5.6">未启用插件不进候选</text>
+    <text x="658" y="205" font-size="5.6">label → id 排序</text>
+
+    <text x="658" y="226" font-size="5.9" font-weight="bold">应用：写引用不写明文</text>
+    <text x="658" y="239" font-size="5.6">{ source:"env", provider:"default",</text>
+    <text x="658" y="251" font-size="5.6">　id:"&lt;变量名&gt;" }</text>
+    <text x="658" y="263" font-size="5.6" fill="#8A6D3B">优先指向 env 里真有值的变量：</text>
+    <text x="658" y="275" font-size="5.6" fill="#8A6D3B">否则写进去等于永不解析的引用</text>
+
+    <text x="658" y="297" font-size="5.9" font-weight="bold">preserveDisabledState</text>
+    <text x="658" y="310" font-size="5.6">用户显式关掉的，向导写完后</text>
+    <text x="658" y="322" font-size="5.6">仍然是关的</text>
+    <text x="658" y="334" font-size="5.5" fill="#566270">向导只配选中的，不顺手开别的</text>
+
+    <text x="658" y="356" font-size="5.6" fill="#566270">四类向导共用同一形态：</text>
+    <text x="658" y="368" font-size="5.6" fill="#566270">channel 32 KB / model-picker 35 KB</text>
+    <text x="658" y="380" font-size="5.6" fill="#566270">search 20 KB / memory 15 KB</text>
+
+    <!-- band -->
+    <rect x="40" y="412" width="800" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="430" font-size="7.4" fill="#566270">④ finding 是两半共用的语言</text>
+
+    <rect x="54" y="438" width="248" height="48" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="453" font-size="5.8" font-weight="bold">定位</text>
+    <text x="64" y="466" font-size="5.5">path / line / column · ocPath · target</text>
+    <text x="64" y="478" font-size="5.5" fill="#566270">配置文件位置 vs OpenClaw 配置路径</text>
+
+    <rect x="312" y="438" width="248" height="48" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="322" y="453" font-size="5.8" font-weight="bold">处置</text>
+    <text x="322" y="466" font-size="5.5">severity: info / warning / error</text>
+    <text x="322" y="478" font-size="5.5" fill="#566270">category: fix-now / recommended / historical</text>
+
+    <rect x="570" y="438" width="256" height="48" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="580" y="453" font-size="5.8" font-weight="bold">可操作与机器可读</text>
+    <text x="580" y="466" font-size="5.5">fixHint · docsUrl · requirement</text>
+    <text x="580" y="478" font-size="5.5" fill="#566270">errorCode · details</text>
+
+    <!-- footer -->
+    <text x="40" y="522" font-size="6.3" fill="#566270">读图纪律：① 查与修分家、修完再验——detect 只读，repair 在 fix 上下文，dryRun 不改 config 不复验，修不干净要显式说；</text>
+    <text x="40" y="534" font-size="6.3" fill="#566270">② 降级必须自带解释——插件不可用换 finding 并清 repair，超预算报 agent 数/允许量/剩余时间/阶段来源，异常报「未确立健康」；</text>
+    <text x="40" y="546" font-size="6.3" fill="#566270">③ 向导写引用不写明文——{source, provider, id} 指向真实存在的变量，并保留用户原有禁用状态。</text>
+
+    <text x="40" y="570" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/flows/{health-checks,health-check-registry,health-check-adapter,health-check-runner-types,doctor-repair-flow,</text>
+    <text x="40" y="582" font-size="5.9" fill="#566270">doctor-lint-flow,doctor-update-budget,doctor-health-contribution-types,search-setup,channel-setup,model-picker}.ts · 与 Lifecycle 册互补：那一册讲运行期变更，这一册讲体检与配置向导。</text>
+  </g>
+</svg>

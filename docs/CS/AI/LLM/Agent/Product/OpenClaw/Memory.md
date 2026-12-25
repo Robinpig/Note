@@ -21,7 +21,7 @@
 | 层 | 位置 | 职责 |
 | :--- | :--- | :--- |
 | slot 选择与注册 | `src/plugins/`（`memory-state.ts` / `memory-runtime.ts` / `registry-registrars-memory.ts` / `loader-shared.ts`，调用点 `config-normalization-shared.ts` 的 `resolveSlotSelection("memory", config?.slots?.memory)`） | 配置键 `plugins.slots.memory`；只有 `manifest.kind === "memory"` 的插件能注册 memory surface；slot 可置 `"none"` 关闭；sidecar 授权 |
-| host 能力（给插件用） | `src/memory-host-sdk/`（`dreaming.ts` 707 行 + event 流 + `engine-storage.ts`） | dreaming 三阶段调度、记忆事件流、status / query / secret / multimodal 类型门面 |
+| host 能力（给插件用） | `src/memory-host-sdk/` 只有 10 个文件：`dreaming.ts` 707 行 + event 流（`event-store.ts` / `event-types.ts` / `events.ts` / `event-export.ts`），另加 4 个 62–132 字节的反向桥（`engine-storage` / `secret` / `status` / `multimodal`）把 `packages/memory-host-sdk` 的 subpath 转回进程内 | dreaming 三阶段调度与记忆事件流归本册；SDK 面（十张表、切块、嵌入、identity）见 [MemoryHostSdk](/docs/CS/AI/LLM/Agent/Product/OpenClaw/MemoryHostSdk.md) |
 | engine 注册表 + 桥 | `src/context-engine/` | context engine 的注册 / 解析 / 兼容性 / 隔离，以及到内建 compact 的 delegate 桥 |
 
 `src/memory/` 本身只剩两件事，且都是**底座**而非引擎：

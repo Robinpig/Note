@@ -1,5 +1,7 @@
 ## Introduction
 
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
+
 这一页是 OpenClaw 的观测与数据面：日志与运行时自诊断、LLM 流量旁路抓包、会议转写捕获、agent 执行轨迹（trajectory），以及数据库快照与 Git 版本化备份。它和 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的分工在两处容易混，先立清楚：**trajectory 记 run 内部发生了什么**（tool 调用 / 步骤 / 错误，用于 debug 与回放），**transcript 记用户看到的对话**；而 `src/transcripts/` 管的却是第三样东西——会议转写，与 per-agent 的 `transcript_events` 完全不是一族表。
 
 这些东西有一个共同点：**它们都不是「给用户看的内容」，而是「解释系统当时为什么这样」的证据**。所以整页的判据不是「记没记」，而是「记的事后还能不能信」——脱敏是否在落盘前、字节预算是否在写入前、抓的是明文还是密文。
@@ -14,13 +16,13 @@
 
 ## 五类证据，五个 owner
 
-| 证据 | 目录 | 落在哪 | 谁消费 |
-| :--- | :--- | :--- | :--- |
-| 日志 | `src/logging/`（170 文件） | 文件，不入库 | 人、`extensions/diagnostics-*` |
-| 抓包 | `src/proxy-capture/` | 共享 state 库三表 | debug 会话导出 |
-| 会议转写 | `src/transcripts/` | 共享 state 库表族 | `transcripts` 工具 / RPC / CLI |
-| 执行轨迹 | trajectory recorder（`src/agents` 侧） | per-agent 库，JSONL 为 legacy | 导出 bundle、回放 |
-| 快照备份 | `src/snapshot/` | 目录或独立 git repo | CLI `openclaw backup` |
+| 证据 | 目录 | 非测试 `.ts` | 落在哪 | 谁消费 |
+| :--- | :--- | :--- | :--- | :--- |
+| 日志 | `src/logging/` | 90（全 167） | 文件，不入库 | 人、`extensions/diagnostics-*` |
+| 抓包 | `src/proxy-capture/` | 23 | 共享 state 库三表 | debug 会话导出 |
+| 会议转写 | `src/transcripts/` | 51 | 共享 state 库表族 | `transcripts` 工具 / RPC / CLI |
+| 执行轨迹 | `src/trajectory/`（24）+ `src/agents` 侧 recorder | 24 | per-agent 库，JSONL 为 legacy | 导出 bundle、回放 |
+| 快照备份 | `src/snapshot/` | 18 | 目录或独立 git repo | CLI `openclaw backup` |
 
 **只有日志不写库**，因为它是「具名用户产物」（`AGENTS.md` 的分类），天天有人 `tail -f`；其余四类都是结构化证据，必须能按 key 查、按预算裁。
 
@@ -67,6 +69,19 @@ recorder **默认开启**（仅 `OPENCLAW_TRAJECTORY=0` 关闭），单事件 25
 
 预算的两个默认值可核：`session-actor-memory-trajectory.ts` 里保留窗口是 `14 * 24 * 60 * 60 * 1000`，全局 runtime 字节上限缺省 `512 * 1024 * 1024`（都由入参覆盖，所以不是硬编码常量）。导出侧另有一个小上限：编码后的导出请求最多 `8192` 字符（`MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS`）——**请求是承载者，不是数据本身**，所以它与 50 MiB 的 bundle 上限不是一回事。
 
+这三行源码放在一起，能看出「默认值」在这套代码里的写法：
+
+```ts
+// src/agents/session-actor-memory-trajectory.ts
+const cutoff = input.now - 14 * 24 * 60 * 60 * 1000;
+const maxBytes = Math.max(1, Math.floor(input.maxGlobalRuntimeBytes ?? 512 * 1024 * 1024));
+
+// src/commands/commands-export-trajectory.ts
+const MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS = 8192;
+```
+
+一个是**时间窗**、一个是**字节窗**（`??` 兜底，入参优先），第三个是**字符窗**且写成真常量。三种写法的差别就是设计意图：前两个是「运行时可调的预算」，第三个是「协议上的硬边界」——8192 不是运维参数，是编码请求能安全穿过 URL / shell / IPC 的量级保证，所以它不开放覆盖。
+
 ## Snapshot and Git Backup
 
 `src/snapshot/` 管理的是 **OpenClaw 数据库**（全局 state DB + per-agent DB）的快照与回滚，**不是 workspace 文件回滚**；两 provider 一契约 `SqliteSnapshotProvider{create,list,restoreFresh,verify}`，DB 身份角色分 `global|agent|generic`。
@@ -84,6 +99,23 @@ recorder **默认开启**（仅 `OPENCLAW_TRAJECTORY=0` 关闭），单事件 25
 - **session-cards**：per-session 进度卡（markdown + checklist steps），落 per-agent `session_progress_cards`，按 `sessionKey` rev-bump replace-on-write，reset 留 tombstone；输入最多一个 `in_progress` step。经 agent tool `progress_card` / `update_plan`、Gateway RPC `progressCard.get/put` + `progressCard.changed` 事件、渠道 edit-streaming 摘要投影生效。
 - **projects**：Gateway 可建会话 / worktree 的 git 仓库注册表，落共享 state DB 的 `projects` 表；每 agent workspace 自动浮现为合成 `workspace:<agentId>` 记录。
 
+## Corrections
+
+本轮（2026-12-25）按 v2026.12.20 回核：
+
+| 旧口径 | 实际 |
+| :--- | :--- |
+| 日志目录「170 文件」 | `src/logging/` **90 个非测试 `.ts`**（全目录 167 个 `.ts` / 621 KB） |
+| 只写「trajectory recorder（`src/agents` 侧）」 | 另有独立目录 `src/trajectory/`（24 个非测试文件 / 211 KB）；表里补上这一行与各目录的非测试文件数 |
+| 全页无代码块 | 补三行真实源码（14 天窗口、512 MiB 兜底、8192 字符硬边界），并用写法差异解释「可调预算」与「协议硬边界」 |
+| 缺基线声明 | 页面顶部补 v2026.12.20 基线 |
+
+## 读这一册要记住的三件事
+
+1. **trajectory、transcript、`src/transcripts/` 是三样东西**：run 内部的执行事实、用户看到的对话、会议转写。混起来就会把「回放证据」当成「聊天历史」。
+2. **抓包不是 MITM**：全局 `fetch` patch 抓的是明文 pre-TLS，`server.on("connect")` 是裸 TCP 隧道不终止 TLS；真正的 TLS-MITM 在 `src/secrets/egress-proxy/`。
+3. **两种预算写法两种语义**：`??` 兜底的（14 天 / 512 MiB）是运行时可调的，写成常量且不可覆盖的（8192 字符）是协议硬边界。
+
 ## Links
 
 - [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
@@ -91,3 +123,16 @@ recorder **默认开启**（仅 `OPENCLAW_TRAJECTORY=0` 关闭），单事件 25
 - [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) / [Clients](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Clients.md)
 - [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) / [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)
 - [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)
+
+## References
+
+1. `src/logging/`（90 个非测试文件 / 621 KB）—— 日志落文件、`routeLogsToStderr()`、`enableConsoleCapture()`、脱敏模式 `"tools"`。
+2. `src/proxy-capture/`（23 / 167 KB）—— `capture_sessions` / `capture_events` / `capture_blobs` 三表、`coverage.ts` 覆盖率清单、`ca.ts`。
+3. `src/transcripts/`（51 / 255 KB）—— `meeting_transcript_sessions` / `utterances` / `summaries`、`startTranscripts`、`finalizeTranscriptCapture`。
+4. `src/trajectory/`（24 / 211 KB）+ `src/agents/session-actor-memory-trajectory.ts` —— 14 天窗口与 512 MiB 全局上限。
+5. `src/commands/commands-export-trajectory.ts` —— `MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS = 8192`。
+6. `src/snapshot/`（18 / 207 KB）—— `SqliteSnapshotProvider{create,list,restoreFresh,verify}`、manifest sha256、`restoreGitBackupRef` / `verifyGitBackupRef`。
+7. `src/infra/backup-create.ts` —— updater / doctor 回滚路径真正的 owner（archive 形态，不是 `src/snapshot`）。
+8. `src/secrets/egress-proxy/` —— TLS-MITM 的归属地，借用 `proxy-capture/ca.ts`。
+9. `extensions/diagnostics-otel` / `extensions/diagnostics-prometheus` —— 外部导出插件，经 `plugins/services.ts` 注册为可信诊断监听者（本地 sparse 未检出该目录，未实测）。
+10. `./img/openclaw-observability.svg` —— 图 1 源文件。

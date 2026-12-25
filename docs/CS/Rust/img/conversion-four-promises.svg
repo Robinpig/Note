@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">四种转换，四种承诺</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">From 说「一定成功且不丢信息」，TryFrom 说「可能失败」，AsRef 说「只是换个视角」，as 说「我知道我在截断」</text>
+
+  <rect x="40" y="62" width="880" height="196" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">从「最强承诺」到「最弱承诺」，顺序本身就是选型依据</text>
+
+  <rect x="56" y="94" width="286" height="66" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="112" font-size="9" fill="#2f6b45">From / Into：无损且不失败</text>
+  <text x="68" y="130" font-size="8.2" fill="#3f6b52">实现 From&lt;A&gt; for B 就免费得到 Into。</text>
+  <text x="68" y="146" font-size="8.2" fill="#3f6b52">语义：任何 A 都能变成 B，且信息不丢。</text>
+
+  <rect x="356" y="94" width="286" height="66" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="368" y="112" font-size="9" fill="#7a5a14">TryFrom / TryInto：可能失败</text>
+  <text x="368" y="130" font-size="8.2" fill="#5d5228">Error 关联类型必须具体，调用方要处理。</text>
+  <text x="368" y="146" font-size="8.2" fill="#5d5228">语义：值域更窄，越界要能被发现。</text>
+
+  <rect x="656" y="94" width="248" height="66" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="668" y="112" font-size="9" fill="#553a72">AsRef / Borrow：借用视图</text>
+  <text x="668" y="130" font-size="8.2" fill="#5a4a6b">零拷贝，只换个类型看同一块内存。</text>
+  <text x="668" y="146" font-size="8.2" fill="#5a4a6b">不产生新所有权，也不保证等价性。</text>
+
+  <rect x="56" y="172" width="848" height="34" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="68" y="194" font-size="8.4" fill="#96322a">as：显式转换，永不被隐式调用、永不 panic——截断、符号扩展、指针↔整数都在这一档，责任全在写的人。</text>
+
+  <text x="56" y="226" font-size="8.8" fill="#2b4a72">判据一句话：先问「会不会失败」，再问「会不会丢信息」，两问都否定才配 From；有一项成立就必须 TryFrom 或显式 as。</text>
+  <text x="56" y="246" font-size="8.4" fill="#8d867a">这也是为什么标准库给 i32 → i64 实现 From，却不给 i64 → i32 实现 From——后者会截断。</text>
+
+  <rect x="40" y="274" width="430" height="146" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="294" font-size="10.2" fill="#2f6b45">该实现哪一侧</text>
+  <text x="56" y="316" font-size="8.6" fill="#3f6b52">给自己的类型实现 From：对方类型是外部库的也行（本地类型做目标）。</text>
+  <text x="56" y="336" font-size="8.6" fill="#3f6b52">永远不要手写 Into：有 From 就自动有，手写会造成两套语义。</text>
+  <text x="56" y="356" font-size="8.6" fill="#3f6b52">TryFrom 的 Error 用具体枚举，别用 String——调用方要能分支处理。</text>
+  <text x="56" y="376" font-size="8.6" fill="#3f6b52">函数参数写 impl AsRef&lt;Path&gt; 这类，能同时接 String、&amp;str、PathBuf。</text>
+  <text x="56" y="398" font-size="8.4" fill="#8d867a">孤儿规则：From 的两端至少要有一端是本 crate 的类型。</text>
+
+  <rect x="482" y="274" width="438" height="146" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="294" font-size="10.2" fill="#7a5a14">as 的四个语义，背下来能少踩坑</text>
+  <text x="498" y="316" font-size="8.6" fill="#5d5228">整数 → 更窄整数：高位直接截断，不检查。</text>
+  <text x="498" y="336" font-size="8.6" fill="#5d5228">浮点 → 整数：饱和（超出范围夹到边界，NaN → 0），不 panic。</text>
+  <text x="498" y="356" font-size="8.6" fill="#5d5228">负数 → 无符号：按二进制位重解释，不是取绝对值。</text>
+  <text x="498" y="376" font-size="8.6" fill="#5d5228">指针 → usize / 反向：只保证同一个地址来回转，不保证能解引用。</text>
+  <text x="498" y="398" font-size="8.4" fill="#8d867a">要检查就用 TryFrom 或 checked_* 系列，别指望 as。</text>
+
+  <rect x="40" y="434" width="880" height="88" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="454" font-size="10" fill="#553a72">两处最常写错的边界</text>
+  <text x="56" y="476" font-size="8.8" fill="#5a4a6b">① 在 ? 里靠 From 自动转换：函数返回 Result&lt;T, MyError&gt; 时，只要实现了 From&lt;IoError&gt; for MyError，? 就会替你转——这是 From 最常见的实际用途。</text>
+  <text x="56" y="496" font-size="8.8" fill="#5a4a6b">② Deref 强转不是转换：&amp;String → &amp;str 靠 Deref 自动发生，不产生新值；把它当「转换」会导致 API 里到处写 String 参数。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：最上面四档按「承诺强度」排，中间两块是「实现哪侧」与「as 的语义」，底部是两个高频边界。</text>
+</svg>

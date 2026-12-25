@@ -1,10 +1,10 @@
-# Deployment
-
 ## Introduction
 
 这一页是 OpenClaw 的**部署与托管形态**：单机怎么装、容器怎么跑、多机怎么管。入口形态（CLI / TUI / 原生 app）在 [Clients](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Clients.md)，这一页只管「Gateway 这个进程被谁托管、跑在哪」。所有形态共用同一套端口模型：18789 主端口 + 18790 MCP App sandbox 延迟端口，见 [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)。
 
-`src/daemon/` 326 个文件，最大的四块正好对应四件事：**systemd scope（47 KB）**、**launchd service files（41 KB）**、**launchd runtime（30 KB）**、**schtasks（Windows 计划任务，27 KB ×3）**。也就是说「守护进程」在这里不是一个抽象概念，而是**三套平台各自的安装、启动、停机、卸载**都要自己写一遍。
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
+
+`src/daemon/` 154 个非测试文件（全目录 316 个 `.ts`），最大的几块正好对应四件事：**systemd scope（47 KB）**、**launchd service files（41 KB）**、**launchd runtime（30 KB）**、**schtasks（Windows 计划任务，27 KB ×3）**。也就是说「守护进程」在这里不是一个抽象概念，而是**三套平台各自的安装、启动、停机、卸载**都要自己写一遍。
 
 <div style="text-align: center;">
 
@@ -40,16 +40,77 @@ Windows 那套的复杂度常被低估：schtasks 没有 launchd 那样的 booto
 
 ### ② 自适应堆
 
-`gateway-heap.ts` 按可用内存算 `--max-old-space-size`，两个硬边界：
+`gateway-heap.ts` 按可用内存算 `--max-old-space-size`，两个常量常被误读成上下界：
 
-| 常量 | 值 |
-| :--- | :--- |
-| `GATEWAY_HEAP_FLOOR_MIB` | **2048** |
-| `GATEWAY_HEAP_CAP_MIB` | **8192** |
+| 常量 | 值 | 实际作用 |
+| :--- | :--- | :--- |
+| `GATEWAY_HEAP_FLOOR_MIB` | **2048** | 真下界：`max(2048, 一半可用内存)` |
+| `GATEWAY_HEAP_CAP_MIB` | **8192** | **不是硬上限**，见下 |
 
-内存容量有三种来源，优先级是 `constrained` → `physical` → `unknown`：cgroup 限制能读到且不超过物理内存时用它（容器场景必须如此），否则用 `os.totalmem()`，都读不到就 `null`（不给 `--max-old-space-size`，交给 V8 默认）。
+内存容量有三种来源，优先级是 `constrained` → `physical` → `unknown`：
 
-floor 2048 的意义是「小内存机不能因为算出来太小而起不来」；cap 8192 的意义是「大内存机上 Gateway 不能无限吃内存」——**一个防起不来，一个防吃太多**，两个边界服务的是相反的事故。
+```ts
+const constrainedMemoryBytes = readProcessMemoryLimitBytes();
+const physicalMemoryBytes = os.totalmem();
+const validPhysical = Number.isSafeInteger(physicalMemoryBytes) && physicalMemoryBytes > 0;
+if (
+  Number.isSafeInteger(constrainedMemoryBytes) &&
+  constrainedMemoryBytes > 0 &&
+  (!validPhysical || constrainedMemoryBytes <= physicalMemoryBytes)
+) {
+  return { bytes: constrainedMemoryBytes, source: "constrained" };
+}
+return {
+  bytes: validPhysical ? physicalMemoryBytes : null,
+  source: validPhysical ? "physical" : "unknown",
+};
+```
+
+cgroup 限制能读到、且不超过物理内存时用它（容器场景必须如此）；否则用 `os.totalmem()`；两者都读不到（或读到的值小于 2 MiB）就 `null`——此时**根本不注入** `--max-old-space-size`，交给 V8 默认。
+
+真正的取值是三路上限取最小：
+
+```ts
+const availableMemoryMiB = Math.floor(memory.bytes / MEBIBYTE_BYTES);
+const halfMemoryMiB = Math.floor(availableMemoryMiB / 2);
+const capMiB = Math.max(GATEWAY_HEAP_CAP_MIB, Math.floor(availableMemoryMiB / 4));
+const headroomCapMiB = Math.floor(availableMemoryMiB * 0.75);
+maxOldSpaceSizeMiB = Math.min(
+  capMiB,
+  Math.max(GATEWAY_HEAP_FLOOR_MIB, halfMemoryMiB),
+  headroomCapMiB,
+);
+```
+
+**这里要纠正旧页的一句话。** 旧页写「cap 8192 的意义是大内存机上 Gateway 不能无限吃内存」，把它当成 8 GB 硬顶。实际 `capMiB = Math.max(8192, mem/4)`——**cap 是一个下限为 8 GB 的「四分之一内存」规则**：32 GB 机器 cap 仍是 8 GB，128 GB 机器 cap 是 32 GB。真正防「吃太多」的是另两路：`halfMemory`（不超过一半）与 `headroomCap = 0.75 × mem`。所以 8192 守的是**小机器**——它让 32 GB 机器也只拿 8 GB，属于「保守起步」而非「封顶」。
+
+### ②′ 用户参数永远优先
+
+堆参数有三处来源，优先级从高到低是**服务定义里的 execArgv → `NODE_OPTIONS` → 环境覆盖声明 → 计算值**：
+
+```ts
+export function resolveGatewayHeapExecArgv(
+  existingCommand?: GatewayServiceCommandConfig | null,
+): string[] {
+  const managed = resolveManagedGatewayServiceCommand(existingCommand);
+  const existing = readServiceHeapExecArgv(managed?.programArguments ?? []);
+  if (
+    existing.length ||
+    resolveGatewayHeapNodeOptions(managed?.environment?.NODE_OPTIONS) ||
+    hasGatewayServiceEnvironmentOverride(existingCommand, ["NODE_OPTIONS"])
+  ) {
+    return existing;
+  }
+  const limit = resolveGatewayHeapLimit().maxOldSpaceSizeMiB;
+  return limit === null ? [] : [`--max-old-space-size=${limit}`];
+}
+```
+
+一旦在服务定义或 `NODE_OPTIONS` 里写了堆参数，**计算逻辑整体让位**；`hasGatewayServiceEnvironmentOverride` 那条尤其微妙——只要有人显式声明管 `NODE_OPTIONS`，即使当前值是空的，也不再自动注入。
+
+用户写的参数会先被 `parseHeapControls()` 归一：它用一条正则同时认 `--max-old-space-size`、`--max-old-space-size-percentage`、`--max-heap-size`（连字符与下划线两种写法都吃）、`=` 与空格两种分隔，遇到 `--` 终止符就停（**不碰入口脚本之后的 argv**），校验通过才收进 Map——**同名去重、非法丢弃**，最后统一重写成 `flag=value`。所以服务里留下的永远是一条规范化后的形式，重启比对不会因为写法差异误判成「配置变了」。
+
+另有一处不对称值得记：`resolveGatewayHeapNodeOptions()` 在 bun runtime 兜底时会 `Math.min(GATEWAY_HEAP_CAP_MIB, limit)` 再夹一次，而 node 服务路径直接用 `limit`。也就是说 **bun 下多一道 8 GB 夹取，node 下没有**——两种 runtime 的兜底口径并不完全一致。
 
 注意同名异主：`gateway-heap.ts`（启动预算）与 [Observability](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Observability.md) 的 `diagnostic-heap-profile.ts`（运行期采样快照）不是一回事。
 
@@ -98,7 +159,7 @@ RETAINED_STATE_TABLES = ["fleet_cells"]
 
 三次都是同一句话：**观察到的东西不等于已生效的东西**。
 
-## 相对旧页的修正
+## Corrections
 
 | 旧口径 | v2026.12.20 实际 |
 | :--- | :--- |
@@ -106,6 +167,15 @@ RETAINED_STATE_TABLES = ["fleet_cells"]
 | daemon 只讲 macOS launchd | 三套平台并列：launchd（41 KB）、systemd（47 KB scope）、schtasks（Windows，27 KB ×3） |
 | 自适应堆只给 floor / cap | 另有三种容量来源优先级 constrained → physical → unknown，unknown 时不注入参数 |
 | 未提旧品牌标记 | `EXTRA_MARKERS` 含 `clawdbot`，改名后老服务仍需被认出 |
+| `GATEWAY_HEAP_CAP_MIB = 8192` 是「大内存机上的硬上限」 | **不是硬上限**：`capMiB = max(8192, mem/4)`，它守的是小机器；防吃太多靠 `max(2048, mem/2)` 与 `0.75 × mem` 两路 |
+| 堆参数只讲「自动算」 | 三处来源有优先级：服务 execArgv → `NODE_OPTIONS` → 环境覆盖声明 → 计算值；`parseHeapControls()` 归一去重后才落盘 |
+| `src/daemon/` 326 个文件 | **154 个非测试文件**（全目录 316 个 `.ts`） |
+
+## 读这一册要记住的三件事
+
+1. **daemon 不是抽象，是三套平台各写一遍。** launchd（41 KB service files + 30 KB runtime）、systemd（47 KB scope）、schtasks（27 KB ×3）；Windows 没有 bootout 语义，「装过没」只能靠 XML 布局比对。
+2. **堆参数用户优先，8192 不是天花板。** 显式写了 `--max-old-space-size` 或 `NODE_OPTIONS`，计算整体让位；没写时才取 `min(max(8192, mem/4), max(2048, mem/2), 0.75×mem)`。
+3. **托管权优先于便利。** `hosted-stop.ts` 在外部 supervisor 托管时拒绝自停，看不到 cgroup 归属就不动手——宁可让 supervisor 停，也不让进程自己猜。
 
 ## Links
 
@@ -113,3 +183,15 @@ RETAINED_STATE_TABLES = ["fleet_cells"]
 - [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) / [Clients](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Clients.md)
 - [NodeHost](/docs/CS/AI/LLM/Agent/Product/OpenClaw/NodeHost.md) / [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
 - [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## References
+
+1. `src/daemon/gateway-heap.ts`（5.9 KB）—— `readMemoryCapacity()`、三路上限取最小、`parseHeapControls()` 归一去重、`resolveGatewayHeapNodeOptions` / `resolveGatewayHeapExecArgv` 两条兜底路径。
+2. `src/daemon/systemd-scope.ts`（47 KB）/ `systemd-install.ts`（29 KB）/ `systemd-definition-mutation.ts`（25 KB）—— Linux user scope 的安装与就地改写。
+3. `src/daemon/launchd-service-files.ts`（41 KB）/ `launchd-runtime.ts`（30 KB）/ `launchd-plist.ts`（17 KB）/ `launchd-install.ts`（15 KB）—— bootout → `.Trash` → 带 rollback 的安装。
+4. `src/daemon/schtasks-layout.ts` / `schtasks-runtime.ts` / `schtasks-process.ts`（各 27 KB）—— Windows 计划任务的 XML 布局生成与解析。
+5. `src/daemon/hosted-stop.ts`（8.3 KB）—— 读 `/proc/<pid>/cgroup` 确认归属，外部 supervisor 托管时拒绝自停。
+6. `src/daemon/inspect-markers.ts`（12 KB）—— 服务识别标记扫描。
+7. `src/daemon/node-service.ts`（3.3 KB）—— `NODE_SERVICE_KIND` / `NODE_SERVICE_DESCRIPTION`，同一套 daemon 托管 Node Host。
+8. `src/state/openclaw-state-schema.sql` —— `RETAINED_STATE_TABLES = ["fleet_cells"]` 的 schema 侧依据。
+9. `./img/openclaw-deployment.svg` —— 图 1 源文件。

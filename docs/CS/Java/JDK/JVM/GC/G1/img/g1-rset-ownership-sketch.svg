@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="730" viewBox="0 0 940 730" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 RSet 归属模型：Region、候选组与共享 CardSet（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="411" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 RSet 归属模型：Region、候选组与共享 CardSet（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">CardSet 属于 G1CSetCandidateGroup：同组 Region 共表，组内引用省略；四类组决定何时建、何时清、谁能被单独选择</text>
+  <rect x="24" y="66" width="438" height="272" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="87" font-size="10.2" fill="#1f2a3a" font-weight="600">G1HeapRegionRemSet（每个 Region 一个薄壳）</text>
+  <text x="38" y="104.0" font-size="7.8" fill="#1f2a3a">G1CodeRootSet _code_roots：代码根，不共享</text>
+  <text x="38" y="118.0" font-size="7.8" fill="#1f2a3a">G1CSetCandidateGroup* _cset_group：所属组</text>
+  <text x="38" y="132.0" font-size="7.8" fill="#1f2a3a">G1HeapRegion* _hr：所属 Region</text>
+  <text x="38" y="146.0" font-size="7.8" fill="#1f2a3a">RemSetState _state：Untracked / Updating / Complete</text>
+  <text x="38" y="160.0" font-size="7.8" fill="#1f2a3a"></text>
+  <text x="38" y="174.0" font-size="7.8" fill="#1f2a3a">card_set() { assert(is_added_to_cset_group());</text>
+  <text x="38" y="188.0" font-size="7.8" fill="#1f2a3a">             return cset_group()-&gt;card_set(); }</text>
+  <text x="38" y="202.0" font-size="7.8" fill="#1f2a3a"></text>
+  <text x="38" y="216.0" font-size="7.8" fill="#1f2a3a">Region 自己并不持有 G1CardSet；</text>
+  <text x="38" y="230.0" font-size="7.8" fill="#1f2a3a">有了 _cset_group 之后，RSet 操作都转发到组。</text>
+  <rect x="486" y="66" width="430" height="272" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="500" y="87" font-size="10.2" fill="#1f2a3a" font-weight="600">G1CSetCandidateGroup（真正持有者）</text>
+  <text x="500" y="104.0" font-size="7.8" fill="#1f2a3a">GrowableArray&lt;CandidateInfo&gt; _candidates</text>
+  <text x="500" y="118.0" font-size="7.8" fill="#1f2a3a">G1CardSetMemoryManager _card_set_mm</text>
+  <text x="500" y="132.0" font-size="7.8" fill="#1f2a3a">G1CardSet _card_set  ← 组内 Region 共享</text>
+  <text x="500" y="146.0" font-size="7.8" fill="#1f2a3a">size_t _reclaimable_bytes</text>
+  <text x="500" y="160.0" font-size="7.8" fill="#1f2a3a">double _gc_efficiency = reclaimable / 预测耗时</text>
+  <text x="500" y="174.0" font-size="7.8" fill="#1f2a3a">uint _group_id</text>
+  <text x="500" y="188.0" font-size="7.8" fill="#1f2a3a"></text>
+  <text x="500" y="202.0" font-size="7.8" fill="#1f2a3a">组内每个 Region：install_cset_group(this)</text>
+  <text x="500" y="216.0" font-size="7.8" fill="#1f2a3a">组候选入 CSet：Region uninstall，组对象挂到</text>
+  <text x="500" y="230.0" font-size="7.8" fill="#1f2a3a">_collection_set_groups，暂停结束后整组 clear</text>
+  <line x1="462" y1="190" x2="484" y2="190" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="484" y1="210" x2="462" y2="210" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="358" width="892" height="46" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="378.0" font-size="7.9" fill="#1f2a3a" text-anchor="middle">CardSet 哈希表的键 = 源 Region 的 card-region 下标，值 = 该源 Region 内 card 偏移容器；add_reference(from, tid) 写入的是源 card 的全局下标。</text>
+  <rect x="24" y="428" width="214" height="158" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="448.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Young 全局组  group_id = 1</text>
+  <text x="131.0" y="465.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">G1CollectedHeap 预建一张</text>
+  <text x="131.0" y="480.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">所有 Eden / Survivor 共享</text>
+  <text x="131.0" y="495.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">young 内部引用不记录</text>
+  <text x="131.0" y="510.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">old → young 统一入此表</text>
+  <text x="131.0" y="525.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">initial merge 合并一次后 clear</text>
+  <text x="131.0" y="540.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">新 Survivor 转移时重新 add</text>
+  <rect x="255" y="428" width="214" height="158" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="362.0" y="448.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Old marking 组  group_id ≥ 2</text>
+  <text x="362.0" y="465.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">set_candidates_from_marking()</text>
+  <text x="362.0" y="480.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">首组 = calc_min_old_cset_length</text>
+  <text x="362.0" y="495.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">后续每组 ≤ G1OldCSetGroupSize(5)</text>
+  <text x="362.0" y="510.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">按组算 efficiency、按组装 CSet</text>
+  <text x="362.0" y="525.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">入 CSet：Region 解绑、组保留</text>
+  <text x="362.0" y="540.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">暂停结束：G1CollectionSet::clear</text>
+  <rect x="486" y="428" width="214" height="158" rx="8" fill="#ffe0eb" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="593.0" y="448.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Retained 组  group_id = 0</text>
+  <text x="593.0" y="465.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">Evac Failure 后单 Region 组</text>
+  <text x="593.0" y="480.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">任意 Evacuation 都可尝试</text>
+  <text x="593.0" y="495.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">解除 pin 后成功搬空即释放</text>
+  <text x="593.0" y="510.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">pinned 被跳过达到上限：</text>
+  <text x="593.0" y="525.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">clear_region_attr + abandon</text>
+  <text x="593.0" y="540.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">降级为无记忆集普通 Old</text>
+  <rect x="717" y="428" width="214" height="158" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="824.0" y="448.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">Humongous 组  group_id ≥ 2</text>
+  <text x="824.0" y="465.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">set_starts_humongous() 时新建</text>
+  <text x="824.0" y="480.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">只含 1 个起始 Region</text>
+  <text x="824.0" y="495.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">RSet 完整，供 Eager Reclaim 判断</text>
+  <text x="824.0" y="510.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">候选合并后 clear(true, true)</text>
+  <text x="824.0" y="525.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">clear_humongous() 整组删除</text>
+  <text x="824.0" y="540.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">不进 Mixed 候选</text>
+  <rect x="24" y="606" width="892" height="104" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="627" font-size="9.2" fill="#1f2a3a" font-weight="600">共享的三条推论</text>
+  <text x="38" y="644.0" font-size="7.6" fill="#1f2a3a">① 同组 Region 一定在同一次 Evacuation 搬走 → 组内互相引用可以完全不记；代价是移除单个候选必须拆组，不能只清一个 Region 的表。</text>
+  <text x="38" y="658.0" font-size="7.6" fill="#1f2a3a">② 合并时按组只遍历一次 CardSet，天然去重“同一源 card 指向组内多个 Region”的重复记录；源 Region 在 CSet / free / 未提交时直接跳过。</text>
+  <text x="38" y="672.0" font-size="7.6" fill="#1f2a3a">③ 单 Region 的 RSet 内存 = sizeof(G1HeapRegionRemSet) + code roots；共享 CardSet 属于组，只有组长度为 1 时才能记到某个 Region 头上。</text>
+  <text x="24" y="724" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">读法：左侧看 Region 的薄壳字段，右侧看组真正持有的 CardSet；下方四格是共享语义在不同 Region 类型上的具体化。</text>
+</svg>

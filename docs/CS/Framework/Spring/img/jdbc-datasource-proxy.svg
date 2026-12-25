@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="700" viewBox="0 0 760 700" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="59" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring JDBC 7.1.1 · DataSource 代理链与 Boot 4.2.1 自动配置</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring JDBC 7.1.1 · DataSource 代理链与 Boot 4.2.1 自动配置</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">代理顺序决定事务参与与延迟取连接；Boot 自动配置把 DataSource、模板、客户端和事务管理器串起来</text>
+
+<rect x="32" y="64" width="696" height="320" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 连接代理链：谁负责事务参与、谁负责延迟取物理连接</text>
+<rect x="46" y="98" width="120" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="106" y="118" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">业务代码</text>
+<text x="106" y="133" font-size="5.8" fill="#495057" text-anchor="middle">普通 JDBC / 遗留 DAO</text>
+<text x="106" y="145" font-size="5.8" fill="#566270" text-anchor="middle">dataSource.getConnection()</text>
+<line x1="166" y1="129" x2="180" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="182" y="98" width="150" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="182" y="98" width="150" height="62" rx="9.5"/></clipPath>
+<rect x="182.8" y="98" width="3.6" height="62" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="257" y="117" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">TransactionAware</text>
+<text x="257" y="129" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">DataSourceProxy</text>
+<text x="257" y="143" font-size="5.7" fill="#495057" text-anchor="middle">最外层：getConnection / close</text>
+<text x="257" y="154" font-size="5.7" fill="#566270" text-anchor="middle">全部接入 DataSourceUtils</text>
+<line x1="332" y1="129" x2="346" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="348" y="98" width="150" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="348" y="98" width="150" height="62" rx="9.5"/></clipPath>
+<rect x="348.8" y="98" width="3.6" height="62" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="423" y="117" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">LazyConnection</text>
+<text x="423" y="129" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">DataSourceProxy</text>
+<text x="423" y="143" font-size="5.7" fill="#495057" text-anchor="middle">可选：延迟到首条 Statement</text>
+<text x="423" y="154" font-size="5.7" fill="#566270" text-anchor="middle">事务里没 SQL 就不占连接</text>
+<line x1="498" y1="129" x2="512" y2="129" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="514" y="98" width="198" height="62" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="613" y="117" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">凭据 / 路由 / 适配器 → 连接池</text>
+<text x="613" y="131" font-size="5.7" fill="#495057" text-anchor="middle">UserCredentialsDataSourceAdapter</text>
+<text x="613" y="143" font-size="5.7" fill="#495057" text-anchor="middle">AbstractRoutingDataSource / IsolationLevel</text>
+<text x="613" y="155" font-size="5.7" fill="#566270" text-anchor="middle">目标：HikariDataSource（Boot 默认）</text>
+<rect x="46" y="176" width="666" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="46" y="176" width="666" height="72" rx="9.5"/></clipPath>
+<rect x="46.8" y="176" width="3.6" height="72" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="60" y="193" font-size="6.6" fill="#1e1e1e" font-weight="600">顺序与配置约束</text>
+<text x="60" y="208" font-size="5.9" fill="#495057">• TransactionAwareDataSourceProxy 必须放在最外层；事务管理器必须配置底层真实 DataSource，不能配置这个代理（否则资源绑定 key 混乱）。</text>
+<text x="60" y="222" font-size="5.9" fill="#495057">• AbstractRoutingDataSource 在 getConnection 时按 determineCurrentLookupKey() 选库；lenientFallback 默认 true，未知 key 会静默回退默认数据源。</text>
+<text x="60" y="236" font-size="5.8" fill="#566270">• 路由发生在取连接时，不在每条 SQL 时；事务开始后连接已绑定，中途修改 ThreadLocal 路由键不会切库；读写分离可在事务开始前决定。</text>
+<rect x="46" y="258" width="666" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="46" y="258" width="666" height="98" rx="9.5"/></clipPath>
+<rect x="46.8" y="258" width="3.6" height="98" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="60" y="276" font-size="6.6" fill="#1e1e1e" font-weight="600">LazyConnectionDataSourceProxy 的延迟语义</text>
+<text x="60" y="292" font-size="5.9" fill="#495057">getConnection() → 返回 JDK 动态代理（不取物理连接，只记录 autoCommit / isolation / readOnly / catalog / schema / holdability 等设置）</text>
+<text x="60" y="307" font-size="5.9" fill="#495057">→ 第一次 createStatement / prepareStatement / prepareCall → getTargetConnection() 取物理连接，并一次性重放之前记录的设置</text>
+<text x="60" y="322" font-size="5.8" fill="#566270">• 没有 Statement 的 commit / rollback 直接忽略；取连接失败才抛出异常；需要原生连接时用 Connection.unwrap(...)。</text>
+<text x="60" y="337" font-size="5.8" fill="#566270">• 6.1.2+ 可配置 readOnlyDataSource 供只读事务使用；6.2.6+ 对连接超时关闭后的 rollback 调用做宽容忽略。</text>
+<text x="60" y="350" font-size="5.7" fill="#566270">• 注意：延迟代理返回的是代理连接，对连接做类型强转或直接依赖驱动专有方法时会失败。</text>
+
+<rect x="32" y="396" width="696" height="280" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="414" font-size="10.5" fill="#8A5A00" font-weight="600">② Boot 4.2.1：DataSource / JdbcTemplate / JdbcClient / 事务管理器的自动配置关系</text>
+<rect x="46" y="428" width="194" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="143" y="446" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">DataSourceAutoConfiguration</text>
+<text x="143" y="460" font-size="5.7" fill="#495057" text-anchor="middle">Hikari 默认；spring.datasource.type</text>
+<text x="143" y="472" font-size="5.7" fill="#495057" text-anchor="middle">JdbcConnectionDetails 抽象连接信息</text>
+<text x="143" y="483" font-size="5.6" fill="#566270" text-anchor="middle">用户定义 DataSource 则退让</text>
+<line x1="240" y1="458" x2="254" y2="458" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="256" y="428" width="194" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="353" y="446" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">LazyConnectionDataSourceConfiguration</text>
+<text x="353" y="460" font-size="5.7" fill="#495057" text-anchor="middle">spring.datasource.connection-fetch</text>
+<text x="353" y="472" font-size="5.7" fill="#495057" text-anchor="middle">eager（默认） / lazy</text>
+<text x="353" y="483" font-size="5.6" fill="#566270" text-anchor="middle">lazy：BeanPostProcessor 包一层延迟代理</text>
+<line x1="450" y1="458" x2="464" y2="458" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="466" y="428" width="246" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="466" y="428" width="246" height="60" rx="9.5"/></clipPath>
+<rect x="466.8" y="428" width="3.6" height="60" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="589" y="446" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">JdbcTemplateAutoConfiguration</text>
+<text x="589" y="460" font-size="5.7" fill="#495057" text-anchor="middle">@Primary JdbcTemplate + NamedParameterJdbcTemplate</text>
+<text x="589" y="472" font-size="5.7" fill="#495057" text-anchor="middle">spring.jdbc.template.*；唯一 SQLExceptionTranslator 会注入</text>
+<text x="589" y="483" font-size="5.6" fill="#566270" text-anchor="middle">条件：唯一 DataSource；用户 JdbcOperations 则退让</text>
+<rect x="46" y="504" width="420" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="46" y="504" width="420" height="60" rx="9.5"/></clipPath>
+<rect x="46.8" y="504" width="3.6" height="60" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="60" y="522" font-size="6.5" fill="#1e1e1e" font-weight="600">DataSourceTransactionManagerAutoConfiguration</text>
+<text x="60" y="537" font-size="5.7" fill="#495057">spring.persistence.exceptiontranslation.enabled = true（默认）→ JdbcTransactionManager</text>
+<text x="60" y="550" font-size="5.7" fill="#495057">设为 false → DataSourceTransactionManager；容器已有 TransactionManager 则整体退让</text>
+<rect x="466" y="504" width="246" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="466" y="504" width="246" height="60" rx="9.5"/></clipPath>
+<rect x="466.8" y="504" width="3.6" height="60" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="589" y="522" font-size="6.5" fill="#1e1e1e" font-weight="600" text-anchor="middle">JdbcClientAutoConfiguration</text>
+<text x="589" y="537" font-size="5.7" fill="#495057" text-anchor="middle">JdbcClient.create(NamedParameterJdbcTemplate)</text>
+<text x="589" y="550" font-size="5.6" fill="#566270" text-anchor="middle">@ConditionalOnMissingBean(JdbcClient)</text>
+<line x1="589" y1="488" x2="589" y2="502" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="46" y="576" width="666" height="84" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp8"><rect x="46" y="576" width="666" height="84" rx="9.5"/></clipPath>
+<rect x="46.8" y="576" width="3.6" height="84" fill="#93A5BE" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="60" y="593" font-size="6.5" fill="#1e1e1e" font-weight="600">依赖与初始化边界</text>
+<text x="60" y="608" font-size="5.8" fill="#495057">• spring-boot-starter-jdbc → spring-boot-jdbc + HikariCP 7.1.0；连接凭据来自 spring.datasource.*，也可用自定义 JdbcConnectionDetails 覆盖。</text>
+<text x="60" y="622" font-size="5.8" fill="#495057">• SQL 初始化：spring.sql.init.* 默认 mode=EMBEDDED，默认查找 optional:classpath*:schema.sql / schema-${platform}.sql 与 data.sql；separator 默认分号，遇错默认终止。</text>
+<text x="60" y="636" font-size="5.8" fill="#566270">• DatabaseInitializationDependencyConfigurer 把依赖初始化的 Bean 自动设为 depends-on 初始化器；自定义 Bean 可标 @DependsOnDatabaseInitialization。</text>
+<text x="60" y="650" font-size="5.8" fill="#566270">• 自动配置只负责装配；事务边界仍由 @Transactional / TransactionTemplate 决定，JdbcTemplate 自身不提交事务。</text>
+
+<text x="46" y="691" font-size="5.9" fill="#566270">读法：先看①确定普通 JDBC 如何加入 Spring 事务、事务里为什么可以晚点取连接，再看②知道 Boot 替你声明了哪些 Bean、想覆盖时该换哪一个。</text>
+</svg>

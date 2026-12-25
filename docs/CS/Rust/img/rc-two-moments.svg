@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">Rc 的两个时刻：值死亡 ≠ 内存归还</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">堆块头部两枚计数，clone/drop 只动计数；clone+drop 实测 4.15–4.19 ns/op（Rc）与 9.85–10.81 ns/op（Arc）</text>
+
+  <!-- LEFT: heap block -->
+  <rect x="40" y="62" width="440" height="212" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#2b4a72">堆块：两枚计数紧贴值</text>
+
+  <rect x="56" y="94" width="70" height="26" rx="4" fill="#cfe3ff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="64" y="111" font-size="8.6" fill="#334d70">strong</text>
+  <rect x="126" y="94" width="70" height="26" rx="4" fill="#d6ecd9" stroke="#8fbf9c" stroke-width="1"/>
+  <text x="136" y="111" font-size="8.6" fill="#2f6b45">weak</text>
+  <rect x="196" y="94" width="46" height="26" rx="4" fill="#e8e4d8" stroke="#c3bba8" stroke-width="1"/>
+  <text x="204" y="111" font-size="8.6" fill="#555">i32</text>
+  <rect x="242" y="94" width="26" height="26" rx="4" fill="#f6f2e6" stroke="#cfc7b3" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="248" y="111" font-size="7.6" fill="#8a6b28">pad</text>
+  <text x="284" y="105" font-size="8.4" fill="#6b7d95">计数各 8 字节（非原子），</text>
+  <text x="284" y="118" font-size="8.4" fill="#6b7d95">值紧随其后。</text>
+
+  <rect x="56" y="136" width="56" height="26" rx="4" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="62" y="153" font-size="8.4" fill="#7a5a14">Rc 指针</text>
+  <line x1="114" y1="149" x2="192" y2="120" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="120" y="176" font-size="8.4" fill="#8a7333">8 字节薄指针，指向值本身而不是块头</text>
+
+  <text x="56" y="200" font-size="9" fill="#41556f">所以 Rc&lt;i32&gt; / Arc&lt;i32&gt; / Weak&lt;i32&gt; 全是 8 字节；</text>
+  <text x="56" y="216" font-size="9" fill="#41556f">换成 Rc&lt;[u8]&gt; / Rc&lt;dyn Trait&gt; 才变 16（metadata 加一个字）。</text>
+  <text x="56" y="240" font-size="9" fill="#6b7d95">Arc 把两枚计数换成原子类型：语义一样，代价是每次</text>
+  <text x="56" y="256" font-size="9" fill="#6b7d95">增减都过一遍原子指令（上图底部就是这 2.4 倍差距）。</text>
+
+  <!-- RIGHT: two moments -->
+  <rect x="492" y="62" width="428" height="212" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="82" font-size="10.4" fill="#2f6b45">两个时刻被两枚计数拆开</text>
+
+  <rect x="508" y="94" width="190" height="72" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="518" y="112" font-size="9.2" fill="#2f6b45">时刻一：strong 归零</text>
+  <text x="518" y="130" font-size="8.4" fill="#5b7a66">调用值的 drop_in_place</text>
+  <text x="518" y="146" font-size="8.4" fill="#5b7a66">→ 值死亡（析构副作用此刻发生）</text>
+  <text x="518" y="160" font-size="8.4" fill="#8d867a">但内存还在</text>
+
+  <rect x="714" y="94" width="190" height="72" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="724" y="112" font-size="9.2" fill="#2f6b45">时刻二：weak 也归零</text>
+  <text x="724" y="130" font-size="8.4" fill="#5b7a66">dealloc 整块（计数 + 值）</text>
+  <text x="724" y="146" font-size="8.4" fill="#5b7a66">→ 内存归还分配器</text>
+  <text x="724" y="160" font-size="8.4" fill="#8d867a">两个时刻都由弱计数决定能否合并</text>
+
+  <text x="508" y="188" font-size="9" fill="#3f6b52">实测序列：strong 1 → clone 2 → drop 1 → downgrade 后 weak 1 →</text>
+  <text x="508" y="204" font-size="9" fill="#3f6b52">drop 原指针后 upgrade 得 None（值已死，weak 仍活着）。</text>
+  <text x="508" y="228" font-size="9" fill="#5b7a66">这正是循环引用要用 Weak 的原因：结构里回指父节点的那条边</text>
+  <text x="508" y="244" font-size="9" fill="#5b7a66">不能计入 strong，否则两边互等，两个时刻永远不到来。</text>
+  <text x="508" y="264" font-size="9" fill="#8d867a">get_mut 的前提也在这张图上：strong==1 且 weak==0 才可能给出 &amp;mut。</text>
+
+  <!-- bottom: cost table -->
+  <rect x="40" y="286" width="880" height="196" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="306" font-size="10.4" fill="#7a5a14">选型的三个数字（rustc 1.98.1 / aarch64 实测）</text>
+  <text x="56" y="330" font-size="9.4" fill="#5d5228">① 尺寸：Box&lt;i32&gt; / Rc&lt;i32&gt; / Arc&lt;i32&gt; / Weak&lt;i32&gt; 都是 8 字节薄指针；Box&lt;dyn Trait&gt; 16 字节胖指针。</text>
+  <text x="56" y="352" font-size="9.4" fill="#5d5228">② 成本：Rc::clone + drop 4.15–4.19 ns/op，Arc::clone + drop 9.85–10.81 ns/op——单线程热路径上的原子不是免费的。</text>
+  <text x="56" y="374" font-size="9.4" fill="#5d5228">③ 时刻：strong=0 释放值，weak=0 释放内存；两者之间有任何 weak 存活，整块就继续占着。</text>
+  <text x="56" y="410" font-size="9.2" fill="#8a7333">
+  <text x="56" y="438" font-size="9.2" fill="#7d6a4e">补充：Weak::upgrade 失败返回 None 而不 panic；弱计数不阻止值析构，只阻止内存归还——两个时刻的分工就是它们各自的作用域。</text>
+  <text x="56" y="460" font-size="9.2" fill="#7d6a4e">对比 C++：shared_ptr 的强弱信息共用一个控制块，Rust 把两枚计数拆开，才换来"值已死、weak 仍可用"这个中间态。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：左上看指针指向哪、计数挨着什么；右上看两个时刻的分界；底部的三个数字就是"该选哪个"的判据。</text>
+</svg>
+
+

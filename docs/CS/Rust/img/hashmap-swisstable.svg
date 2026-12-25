@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">HashMap 不是桶链表，是一排控制字节</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">1.36.0 起 std 的 HashMap 换成 hashbrown（SwissTable）：开放寻址 + 控制字节 + 元素连续存放；尺寸与容量为 1.98.1 / aarch64 实测</text>
+
+  <!-- left: layout -->
+  <rect x="40" y="62" width="560" height="242" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#2b4a72">一次查找的三步：先看指纹，再比候选，最后才比键</text>
+
+  <!-- control bytes -->
+  <text x="56" y="106" font-size="8.8" fill="#41556f">控制字节：每槽 1 字节，存"空 / 已删除 / 该键 hash 的低 7 位指纹"</text>
+  <g stroke="#7aa3d8" stroke-width="1">
+    <rect x="56" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="86" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="116" y="114" width="30" height="22" fill="#f7c9c2"/>
+    <rect x="146" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="176" y="114" width="30" height="22" fill="#fdf3cf"/>
+    <rect x="206" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="236" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="266" y="114" width="30" height="22" fill="#fdf3cf"/>
+    <rect x="296" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="326" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="356" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="386" y="114" width="30" height="22" fill="#fdf3cf"/>
+    <rect x="416" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="446" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="476" y="114" width="30" height="22" fill="#cfe3ff"/>
+    <rect x="506" y="114" width="30" height="22" fill="#cfe3ff"/>
+  </g>
+  <text x="90" y="130" font-size="7.6" fill="#33507a">空</text>
+  <text x="120" y="130" font-size="7.6" fill="#96322a">删除</text>
+  <text x="180" y="130" font-size="7.6" fill="#7a5a14">指纹</text>
+  <text x="270" y="130" font-size="7.6" fill="#7a5a14">指纹</text>
+  <text x="390" y="130" font-size="7.6" fill="#7a5a14">指纹</text>
+  <text x="540" y="130" font-size="8" fill="#6b7d95">一组 16 槽</text>
+
+  <!-- simd verdict -->
+  <line x1="56" y1="152" x2="300" y2="152" stroke="#c2413a" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#ah)"/>
+  <text x="306" y="156" font-size="8.8" fill="#96322a">一次 16 字节向量比较 → 只有指纹相同的槽才进入下一步</text>
+
+  <!-- element array -->
+  <text x="56" y="180" font-size="8.8" fill="#41556f">元素数组：键值成对连续存放（与教科书哈希表的"每元素一个节点 + 桶链表"是两种内存形态）</text>
+  <g stroke="#9db4cf" stroke-width="1">
+    <rect x="56" y="188" width="60" height="24" fill="#dfeaf8"/>
+    <rect x="116" y="188" width="60" height="24" fill="#dfeaf8"/>
+    <rect x="176" y="188" width="60" height="24" fill="#dfeaf8"/>
+    <rect x="236" y="188" width="60" height="24" fill="#dfeaf8"/>
+    <rect x="296" y="188" width="60" height="24" fill="#dfeaf8"/>
+  </g>
+  <text x="66" y="204" font-size="7.8" fill="#33507a">k1, v1</text>
+  <text x="126" y="204" font-size="7.8" fill="#33507a">k2, v2</text>
+  <text x="186" y="204" font-size="7.8" fill="#33507a">k3, v3</text>
+  <text x="246" y="204" font-size="7.8" fill="#33507a">k4, v4</text>
+  <text x="306" y="204" font-size="7.8" fill="#33507a">k5, v5</text>
+  <text x="372" y="204" font-size="8.4" fill="#41556f">→ 顺序遍历时是连续内存访问</text>
+
+  <text x="56" y="238" font-size="9" fill="#41556f">所以"点查快、遍历慢"不是玄学：缓存行为被布局决定，</text>
+  <text x="56" y="254" font-size="9" fill="#41556f">算法复杂度两边都是 O(1) / O(n)，差距来自一次 miss 要几次访存。</text>
+  <text x="56" y="278" font-size="9" fill="#6b7d95">代价：删除要留"墓碑"（已删除标记）否则探测链断裂；</text>
+  <text x="56" y="294" font-size="9" fill="#6b7d95">持续插入删除会让墓碑积累，触发 rehash 重建整组槽位。</text>
+
+  <!-- right: three anchors -->
+  <rect x="612" y="62" width="308" height="242" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="628" y="82" font-size="10.4" fill="#7a5a14">三个能直接测出来的锚点</text>
+
+  <rect x="628" y="92" width="276" height="60" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="638" y="110" font-size="9.2" fill="#5d5228">size_of::&lt;HashMap&lt;i32,i32&gt;&gt;</text>
+  <text x="638" y="128" font-size="9.4" fill="#7a5a14">48 字节（默认 RandomState）</text>
+  <text x="638" y="144" font-size="8" fill="#8a7333">换无状态 hasher 后 32：差的 16 字节是两把 SipHash 密钥</text>
+
+  <rect x="628" y="160" width="276" height="56" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="638" y="178" font-size="9.2" fill="#5d5228">new() 之后插入一个元素</text>
+  <text x="638" y="196" font-size="9.4" fill="#7a5a14">capacity()：0 → 3</text>
+  <text x="638" y="210" font-size="8.8" fill="#8a7333">与"一次分配一组桶 + 负载因子 7/8"的形态一致</text>
+
+  <rect x="628" y="224" width="276" height="64" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="638" y="242" font-size="9.2" fill="#5d5228">默认 hasher 是 HashDoS 防护</text>
+  <text x="638" y="260" font-size="8.8" fill="#8a7333">SipHash-1-3（1.11.0 起；种子在进程启动时从系统随机源取）</text>
+  <text x="638" y="278" font-size="8.8" fill="#8a7333">要可预测顺序/可复现就换 hasher——但那是换个 promise</text>
+
+  <!-- bottom: Vec growth -->
+  <rect x="40" y="316" width="880" height="152" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="336" font-size="10.4" fill="#2f6b45">顺手把容量这条线也钉住：文档承诺的只有"增长至少 1"，形态属实现观察</text>
+  <text x="56" y="360" font-size="9.4" fill="#3f6b52">实测序列：Vec&lt;i32&gt; 的容量 0 → 4 → 8 → 16 → 32；Vec&lt;u8&gt; 从 8 起。</text>
+  <text x="56" y="380" font-size="9.4" fill="#3f6b52">起始值由 RawVec 的最小分配块与元素大小共同决定，所以"2 倍增长""小 Vec 有 64 字节下限"都不是规范条文。</text>
+  <text x="56" y="400" font-size="9.4" fill="#3f6b52">能安全依赖的只有四条：with_capacity 精确预热、reserve 之后不再抬高、shrink_to_fit 尽力归还、容量≥长度。</text>
+  <text x="56" y="424" font-size="9.2" fill="#5b7a66">写法建议：断言 size 与"容量 ≥ 长度"这类规范层事实；容量序列只当"这一版这台机器"的观察，别写进测试。</text>
+
+  <text x="56" y="444" font-size="9.2" fill="#5b7a66">同一条判据也适用于 HashSet 与 BTreeMap：能承诺的是边界，不是具体容量序列。</text>
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：左边从上往下就是一次查找的三步，右边三个锚点都能用 size_of 与 capacity 三行代码复现；底部是同一套"规范 vs 实现观察"的辨别法。</text>
+</svg>
+

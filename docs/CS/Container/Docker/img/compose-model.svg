@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3115" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3124" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Compose：project → service → container</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">Compose 把 docker run 参数固化成 YAML，按 project 隔离网络与命名，按 service 描述副本与配置</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">compose.yaml</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">services / networks / volumes</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">顶层 name = project 名</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">环境变量插值与 .env</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">profiles 控制是否启动</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">无需 daemon 侧编排</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">project</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">同一目录默认同名 project</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">容器名 &lt;project&gt;-&lt;svc&gt;-1</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">网络与卷带 project 前缀</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">down / up / ps 都按它</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">隔离单位</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">service → container</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">replicas（deploy）单机有限制</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">depends_on 只保证启动顺序</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">healthcheck 决定依赖就绪</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">restart 是重启策略</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">扩展：compose 语法</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">网络与卷</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">默认建 project_default 网络</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">服务名即 DNS 名</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">命名卷声明在顶层</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">bind 与 volume 别混</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">开发闭环常用</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">三处最常踩的坑</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、depends_on 不等「依赖就绪」，要配合 healthcheck + condition: service_healthy；二、deploy.resources / replicas 在单机 docker compose 上大多不生效（Swarm 才有）</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">三、secret 在 compose 里是文件挂载，不是加密存储；开发用的密钥别直接提交进 compose.yaml</text>
+</svg>

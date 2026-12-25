@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="596" viewBox="0 0 880 596">
+  <rect width="880" height="596" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Hooks：一个事件、两种来源、一条串行派发链</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/hooks 41 个非测试源文件 / 89 个文件 · 进程内扩展点：内部 registerInternalHook 与文件式 HOOK.md 目录，最终汇到同一张 handlers Map。</text>
+
+    <!-- cluster 1: registry + dispatch -->
+    <rect x="40" y="60" width="300" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 派发：族级 → 具体级，逐个 await</text>
+
+    <rect x="54" y="86" width="272" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="99" font-size="5.6">handlers: Map&lt;string, Handler[]&gt;</text>
+    <text x="64" y="111" font-size="5.5" fill="#566270">挂在 Symbol.for("openclaw.internalHookHandlers") 上</text>
+
+    <text x="54" y="136" font-size="5.9" font-weight="bold">5 族 / 15 个已知 key</text>
+    <text x="54" y="149" font-size="5.5">command · session · agent · gateway · message</text>
+    <text x="54" y="161" font-size="5.4" fill="#566270">agent:bootstrap</text>
+    <text x="54" y="172" font-size="5.4" fill="#566270">command:new / reset / stop</text>
+    <text x="54" y="183" font-size="5.4" fill="#566270">gateway:startup / shutdown / pre-restart</text>
+    <text x="54" y="194" font-size="5.4" fill="#566270">message:received / transcribed / preprocessed / sent</text>
+    <text x="54" y="205" font-size="5.4" fill="#566270">session:auto-reset / compact:before / compact:after / patch</text>
+
+    <text x="54" y="226" font-size="5.9" font-weight="bold">顺序固定</text>
+    <text x="54" y="238" font-size="5.5">先 handlers.get(type)，再 handlers.get("type:action")</text>
+    <text x="54" y="250" font-size="5.4" fill="#566270">族级先跑：旁观者看到的是未被具体 handler 改过的上下文</text>
+
+    <text x="54" y="270" font-size="5.9" font-weight="bold">串行 + 错误隔离</text>
+    <text x="54" y="282" font-size="5.5">for + await：慢 hook 拖慢整条链，换顺序可推理</text>
+    <text x="54" y="294" font-size="5.5">单个抛错只进 hooks:error 日志，后续照跑</text>
+    <text x="54" y="306" font-size="5.4" fill="#8A6D3B">所以 hook 不能靠 throw 否决动作——要否决得改 context</text>
+
+    <text x="54" y="326" font-size="5.5">hasInternalHookListeners(type, action)：没人听就短路</text>
+    <text x="54" y="338" font-size="5.4" fill="#566270">热路径只多一次 Map 查询，不构造事件、不进 await 链</text>
+    <text x="54" y="356" font-size="5.5">messages: string[] 是回写通道（hook 给模型留便条）</text>
+    <text x="54" y="368" font-size="5.4" fill="#566270">context 里的 operatorSources 被剥离后再交出去</text>
+
+    <!-- cluster 2: file hooks -->
+    <rect x="352" y="60" width="270" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="366" y="78" font-size="7.4" fill="#566270">② 文件式 hook：目录即包</text>
+
+    <text x="366" y="96" font-size="5.9" font-weight="bold">发现</text>
+    <text x="366" y="108" font-size="5.5">必须有 HOOK.md；handler 取首个可安全打开者</text>
+    <text x="366" y="120" font-size="5.4" fill="#566270">handler.ts / .js / index.ts / index.js</text>
+    <text x="366" y="132" font-size="5.5">有 package.json 的 openclaw.hooks → 一包多 hook</text>
+    <text x="366" y="144" font-size="5.5">每条路径 realpath 后再比，越界只 warn 并跳过该条</text>
+
+    <text x="366" y="164" font-size="5.9" font-weight="bold">元数据三个约束</text>
+    <text x="366" y="176" font-size="5.5">1 MiB 上限（超限即当无元数据，不截断解析）</text>
+    <text x="366" y="188" font-size="5.5">按来源拒硬链接（工作区/托管更严）</text>
+    <text x="366" y="200" font-size="5.5">跳过安装事务目录（半成品不加载）</text>
+
+    <text x="366" y="220" font-size="5.9" font-weight="bold">events 声明的两档处理</text>
+    <text x="366" y="232" font-size="5.5">events 为空 → 抛错，加载失败（永远不可能触发）</text>
+    <text x="366" y="244" font-size="5.5">核心不发的 event → 只 warn，仍注册</text>
+    <text x="366" y="256" font-size="5.4" fill="#566270">可能是插件自定义事件，核心不替插件判死</text>
+
+    <text x="366" y="276" font-size="5.9" font-weight="bold">import 缓存破坏</text>
+    <text x="366" y="288" font-size="5.5">非 bundled：URL 挂 ?t=mtime&amp;c=ctime&amp;s=size</text>
+    <text x="366" y="300" font-size="5.4" fill="#8A6D3B">不加则改了 handler 重载仍跑旧模块</text>
+    <text x="366" y="312" font-size="5.4" fill="#566270">bundled 不加：随版本发布，加了只会重复求值</text>
+
+    <text x="366" y="332" font-size="5.5">export 名取 metadata.export，缺省 default</text>
+    <text x="366" y="344" font-size="5.5">取出来还要过函数类型校验</text>
+    <text x="366" y="358" font-size="5.4" fill="#566270">写错导出名 = 加载即报，不是运行到一半才炸</text>
+
+    <!-- cluster 3: prepare/commit -->
+    <rect x="634" y="60" width="206" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="648" y="78" font-size="7.4" fill="#566270">③ prepare → commit</text>
+
+    <text x="648" y="96" font-size="5.8" font-weight="bold">prepare 只算不写</text>
+    <text x="648" y="108" font-size="5.4">I/O 与 import 全做完，</text>
+    <text x="648" y="120" font-size="5.4">(event, handler) 攒在局部数组</text>
+    <text x="648" y="132" font-size="5.4" fill="#566270">失败 = 现状完全不变，不留半代</text>
+
+    <text x="648" y="152" font-size="5.8" font-weight="bold">commit 整代替换</text>
+    <text x="648" y="164" font-size="5.4">先 resetLoadedInternalHooks()</text>
+    <text x="648" y="176" font-size="5.4">再把这批注册进去</text>
+
+    <text x="648" y="196" font-size="5.8" font-weight="bold">initial 竞态保护</text>
+    <text x="648" y="208" font-size="5.4">两个调用者几乎同时加载时，</text>
+    <text x="648" y="220" font-size="5.4">后完成者若不检查就覆盖先完成者</text>
+    <text x="648" y="232" font-size="5.4" fill="#8A6D3B">检查：世代未变 ∧ 未提交过</text>
+    <text x="648" y="244" font-size="5.4" fill="#8A6D3B">否则 commit 返回 false</text>
+
+    <text x="648" y="264" font-size="5.8" font-weight="bold">两种失败模式</text>
+    <text x="648" y="276" font-size="5.4">atomic：一败全不提交（启动期）</text>
+    <text x="648" y="288" font-size="5.4">best-effort：失败记账，其余生效</text>
+    <text x="648" y="300" font-size="5.4" fill="#566270">（运行期重载，不因一个坏 hook 全停）</text>
+
+    <text x="648" y="320" font-size="5.7" font-weight="bold">trusted local code</text>
+    <text x="648" y="332" font-size="5.3">workspace / managed 来源加载时</text>
+    <text x="648" y="344" font-size="5.3">必 warn：它跑在 Gateway 进程里，</text>
+    <text x="648" y="356" font-size="5.3">拥有该进程全部权限</text>
+
+    <!-- band: message pipeline -->
+    <rect x="40" y="388" width="800" height="82" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="406" font-size="7.4" fill="#566270">④ 四个 message 事件排成一条处理带（选错就看不到你想看的那一层）</text>
+
+    <rect x="54" y="414" width="182" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="429" font-size="5.6" font-weight="bold">message:received</text>
+    <text x="64" y="441" font-size="5.3">原始：from / content / channelId</text>
+    <text x="64" y="453" font-size="5.3">media / mediaStagingPending</text>
+
+    <rect x="246" y="414" width="182" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="256" y="429" font-size="5.6" font-weight="bold">message:transcribed</text>
+    <text x="256" y="441" font-size="5.3">enriched body + transcript</text>
+    <text x="256" y="453" font-size="5.3">语音转写完成这一刻</text>
+
+    <rect x="438" y="414" width="182" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="448" y="429" font-size="5.6" font-weight="bold">message:preprocessed</text>
+    <text x="448" y="441" font-size="5.3">即将给模型看的那一份</text>
+    <text x="448" y="453" font-size="5.3">改这里才改得动模型输入</text>
+
+    <rect x="630" y="414" width="196" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="640" y="429" font-size="5.6" font-weight="bold">message:sent</text>
+    <text x="640" y="441" font-size="5.3">to / success / error / isGroup</text>
+    <text x="640" y="453" font-size="5.3">发送结果，不是发送意图</text>
+
+    <!-- footer -->
+    <text x="40" y="496" font-size="6.3" fill="#566270">读图纪律：① 一族两键、先族后具体——族级旁观者看到的是未被具体 handler 改过的上下文，串行 await 换来顺序可推理；</text>
+    <text x="40" y="508" font-size="6.3" fill="#566270">② 加载必须可原子失败——prepare 只算不写、commit 整代替换、initial 提交带世代检查，宁可不生效也不留半代；</text>
+    <text x="40" y="520" font-size="6.3" fill="#566270">③ 边界写在加载处——realpath 比路径、1 MiB 元数据上限、按来源拒硬链接、跳过安装事务目录、工作区代码必留 trusted 痕迹。</text>
+
+    <text x="40" y="546" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/hooks/{internal-hooks,internal-hook-types,loader,discovery,frontmatter,configured,types,policy,workspace}.ts</text>
+    <text x="40" y="558" font-size="5.9" fill="#566270">· bundled/{session-memory,command-logger}/HOOK.md 为随包样例 · 与 Plugins 册互补：插件提供能力，hook 提供时机。</text>
+  </g>
+</svg>

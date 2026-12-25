@@ -136,6 +136,14 @@ fn main() {
 }
 ```
 
+<div style="text-align: center;">
+
+![图 1. Rc 的两个时刻：值死亡 ≠ 内存归还](./img/rc-two-moments.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Rc 的两个时刻：值死亡 ≠ 内存归还：读法——左上看指针指向哪、两枚计数挨着什么；右上看两个时刻的分界；底部的三个数字（尺寸、clone 成本、归零语义）就是选型的判据。</p>
+
 ## Weak and Circular References
 
 引用计数的死穴是环：`A` 持有 `B`、`B` 持有 `A`，外部句柄全部 drop 之后计数仍互撑不归零，析构永远不跑。用 `Rc<RefCell<...>>` 搭一个最小环并埋析构计数器：

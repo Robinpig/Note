@@ -15,6 +15,14 @@ fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output>;
 > [!NOTE]
 > 本页事实以 `doc.rust-lang.org/std/pin/` 与 `std/marker/` 现行文档为准（2026-10 核实）。文中标「实测」的结论跑在 `rustc 1.98.1` / `aarch64-apple-darwin`，换版本需重测；带版本号的语义变化以所用版本的 std 文档为最终口径。
 
+<div style="text-align: center;">
+
+![图 1. Pin 钉住的是地址，不是值](./img/pin-self-reference.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Pin 钉住的是地址，不是值：读法——左边一眼看懂「为什么怕搬家」，右上是 Pin 的全部语义（写进类型、对 Unpin 零成本、只对 !Unpin 要 unsafe），中间是三种落点，底部 Drop 与结构性 pin 两个边角。</p>
+
 ## What Pin Actually Is
 
 `Pin<P>` 的定义简单到几乎什么都没有：

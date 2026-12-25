@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">一个值能不能跨线程，要过两道闸</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">Send 管「搬过去」，Sync 管「借过去」；两条其实是同一条规则的两种说法</text>
+
+  <rect x="40" y="62" width="880" height="132" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">两道闸问的是两件事，但落在同一条不变式上</text>
+  <text x="56" y="108" font-size="9.2" fill="#41556f">① 搬过去：把值 move 给另一个线程（spawn、channel 的 send）——要求 T: Send。</text>
+  <text x="56" y="128" font-size="9.2" fill="#41556f">② 借过去：两个线程同时持有 &amp;T——要求 T: Sync。</text>
+  <text x="56" y="150" font-size="9.2" fill="#2b4a72">推导关系：T: Sync 等价于 &amp;T: Send，所以「同步」不是新概念，是可移动性的推论。</text>
+  <text x="56" y="172" font-size="9.2" fill="#6b7d95">两条都是 auto trait：由字段递归推导，链上任何一处不满足，外层整条链都不满足，且无法「局部豁免」。</text>
+
+  <rect x="40" y="206" width="286" height="176" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="226" font-size="9.8" fill="#2f6b45">只关掉共享闸</text>
+  <text x="56" y="248" font-size="8.6" fill="#3f6b52">RefCell&lt;T&gt;：T: Send 时整体 Send，</text>
+  <text x="56" y="264" font-size="8.6" fill="#3f6b52">但永远 !Sync——运行时借用计数不是</text>
+  <text x="56" y="280" font-size="8.6" fill="#3f6b52">原子操作，两个线程同时 borrow 立刻</text>
+  <text x="56" y="296" font-size="8.6" fill="#3f6b52">破坏它的不变式。</text>
+  <text x="56" y="318" font-size="8.6" fill="#5b7a66">Cell&lt;T&gt; 同理；换成 Mutex&lt;T&gt; 才在</text>
+  <text x="56" y="334" font-size="8.6" fill="#5b7a66">T: Send 时同时拿到 Send + Sync。</text>
+  <text x="56" y="360" font-size="8.4" fill="#8d867a">一句话：锁把「同时」变成「排队」。</text>
+
+  <rect x="338" y="206" width="286" height="176" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="354" y="226" font-size="9.8" fill="#7a5a14">两道闸都关</text>
+  <text x="354" y="248" font-size="8.6" fill="#5d5228">Rc&lt;T&gt;：引用计数不加锁，clone 与</text>
+  <text x="354" y="264" font-size="8.6" fill="#5d5228">drop 都会写同一块计数，所以 !Send</text>
+  <text x="354" y="280" font-size="8.6" fill="#5d5228">且 !Sync（Arc 才是原子版本）。</text>
+  <text x="354" y="302" font-size="8.6" fill="#8a7333">*const T / *mut T：裸指针默认两条都</text>
+  <text x="354" y="318" font-size="8.6" fill="#8a7333">不满足，理由同上——没有所有权证明。</text>
+  <text x="354" y="344" font-size="8.6" fill="#5d5228">Rc&lt;RefCell&lt;T&gt;&gt; 是最常见的「两个都</text>
+  <text x="354" y="360" font-size="8.6" fill="#5d5228">不满足」组合，也是单线程代码里的默认。</text>
+
+  <rect x="636" y="206" width="284" height="176" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="652" y="226" font-size="9.8" fill="#a03b33">自动推导会传染</text>
+  <text x="652" y="248" font-size="8.6" fill="#96322a">结构体里塞一个 Rc，整个结构体就</text>
+  <text x="652" y="264" font-size="8.6" fill="#96322a">!Send：报错会指向你的类型，而不是</text>
+  <text x="652" y="280" font-size="8.6" fill="#96322a">Rc 那一行。</text>
+  <text x="652" y="302" font-size="8.6" fill="#96322a">三条出路：换 Arc、加锁、或让这份数据</text>
+  <text x="652" y="318" font-size="8.6" fill="#96322a">留在本线程（改成传 handle）。</text>
+  <text x="652" y="344" font-size="8.6" fill="#8d867a">unsafe impl Send 是「我保证」，</text>
+  <text x="652" y="360" font-size="8.6" fill="#8d867a">不是「我打开开关」。</text>
+
+  <rect x="40" y="398" width="880" height="112" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="418" font-size="10.4" fill="#553a72">编译器只会说两句话，认准关键词就够了</text>
+  <text x="56" y="442" font-size="9.2" fill="#5a4a6b">「cannot be sent between threads safely」＝ 拦的是 Send（搬不过去）；「cannot be shared between threads safely」＝ 拦的是 Sync（借不过去）。</text>
+  <text x="56" y="464" font-size="9.2" fill="#5a4a6b">thread::spawn 要求 Send + 'static；thread::scope 把 'static 放宽到作用域，但 Send 一条不松。</text>
+  <text x="56" y="488" font-size="9.2" fill="#6d5a83">所以先问「我要搬它，还是借它」，再看这个类型缺哪条——比背 trait 列表快得多。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：上面两道闸是判据，中间三栏是「同一个判据在常见类型上的落点」，底部两句话是报错词典。</text>
+</svg>

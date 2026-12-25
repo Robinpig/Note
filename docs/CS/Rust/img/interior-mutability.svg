@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">内部可变性的账单记在哪</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">都在 UnsafeCell 之上：Cell 不检查、RefCell 把借用状态放进对象、Mutex 把状态交给内核（size 实测 rustc 1.98.1）</text>
+
+  <!-- left: layout bars -->
+  <rect x="40" y="62" width="440" height="300" rx="8" fill="#fbfbf8" stroke="#d8d4c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#444">同样的载荷 u8，三种包装三种尺寸</text>
+
+  <text x="56" y="110" font-size="9.4" fill="#2f6b45">Cell&lt;u8&gt;　1 字节（与 u8 同尺寸）</text>
+  <g stroke="#8fbf9c" stroke-width="1">
+    <rect x="130" y="118" width="26" height="20" fill="#d6ecd9"/>
+  </g>
+  <text x="166" y="132" font-size="8.6" fill="#2f6b45">只有值本身，没有状态位 → 换值用 get/set</text>
+
+  <text x="56" y="158" font-size="9.4" fill="#a03b33">RefCell&lt;u8&gt;　16 字节（1 字节值 + 8 字节借用标记 + 对齐）</text>
+  <g stroke="#c99a94" stroke-width="1">
+    <rect x="130" y="166" width="52" height="20" fill="#f7c9c2"/>
+    <rect x="182" y="166" width="26" height="20" fill="#e8e4d8"/>
+    <rect x="208" y="166" width="52" height="20" fill="#f6f2e6" stroke-dasharray="3 2"/>
+  </g>
+  <text x="139" y="180" font-size="8.2" fill="#96322a">borrow</text>
+  <text x="188" y="180" font-size="8.4" fill="#555">u8</text>
+  <text x="214" y="180" font-size="8" fill="#8a6b28">padding</text>
+  <text x="284" y="180" font-size="8.6" fill="#96322a">15 字节差额 = 运行时可查的那本账</text>
+
+  <text x="56" y="206" font-size="9.4" fill="#2b4a72">Mutex&lt;u8&gt;　平台相关（状态字 + 内核等待队列的句柄）</text>
+  <g stroke="#9db4cf" stroke-width="1">
+    <rect x="130" y="214" width="78" height="20" fill="#dfeaf8"/>
+    <rect x="208" y="214" width="26" height="20" fill="#e8e4d8"/>
+  </g>
+  <text x="136" y="228" font-size="8.4" fill="#334d70">futex / 状态</text>
+  <text x="214" y="228" font-size="8.4" fill="#555">u8</text>
+  <text x="290" y="228" font-size="8.6" fill="#334d70">争用时进入内核，代价是 syscall 级</text>
+
+  <text x="56" y="258" font-size="9.2" fill="#555">三条路线的分水岭不是"能不能改"，而是"冲突时谁说话"：</text>
+  <text x="56" y="276" font-size="9.2" fill="#555">Cell 根本不允许冲突发生（拿不到字段的 &amp;mut，只能整体换），</text>
+  <text x="56" y="292" font-size="9.2" fill="#555">RefCell 在运行时 panic，Mutex 让竞争线程阻塞排队。</text>
+  <text x="56" y="316" font-size="9.2" fill="#8d867a">三者都是 UnsafeCell 的包装——"可变性藏在共享引用后面"这件事</text>
+  <text x="56" y="332" font-size="9.2" fill="#8d867a">本身合法，只有"检查放在哪里"在变。&amp;RefCell&lt;T&gt; 在调用方眼里</text>
+  <text x="56" y="348" font-size="9.2" fill="#8d867a">仍然是一个薄指针（8 字节），开销全在被指对象里。</text>
+
+  <!-- right: RefCell state machine -->
+  <rect x="496" y="62" width="424" height="300" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="512" y="82" font-size="10.4" fill="#a03b33">RefCell 的借用状态机</text>
+
+  <circle cx="600" cy="126" r="26" fill="#fff" stroke="#d98a82" stroke-width="1.2"/>
+  <text x="585" y="124" font-size="11" fill="#96322a">0</text>
+  <text x="583" y="140" font-size="8" fill="#a03b33">空闲</text>
+
+  <circle cx="760" cy="126" r="30" fill="#fff" stroke="#7aa3d8" stroke-width="1.2"/>
+  <text x="746" y="124" font-size="11" fill="#33507a">+n</text>
+  <text x="741" y="140" font-size="8" fill="#33507a">n 个共享</text>
+
+  <circle cx="600" cy="240" r="30" fill="#fff" stroke="#c2413a" stroke-width="1.2"/>
+  <text x="586" y="238" font-size="11" fill="#96322a">-1</text>
+  <text x="578" y="254" font-size="8" fill="#96322a">独占中</text>
+
+  <!-- transitions -->
+  <path d="M626 122 L728 122" stroke="#7aa3d8" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="636" y="116" font-size="8.2" fill="#33507a">borrow()</text>
+  <path d="M732 128 L628 128" stroke="#7aa3d8" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="648" y="140" font-size="8.2" fill="#33507a">drop 守卫 n→0</text>
+  <path d="M600 152 L600 208" stroke="#c2413a" stroke-width="1.2" marker-end="url(#ahr)"/>
+  <text x="606" y="182" font-size="8.2" fill="#96322a">borrow_mut()，且 n=0</text>
+  <path d="M574 216 L574 152" stroke="#c2413a" stroke-width="1.2" marker-end="url(#ahr)"/>
+  <text x="502" y="196" font-size="8.2" fill="#96322a">drop → 0</text>
+  <text x="512" y="292" font-size="9" fill="#96322a">越界就 panic：n&gt;0 时 borrow_mut、或 -1 时再 borrow，</text>
+  <text x="512" y="308" font-size="9" fill="#96322a">都会在运行时炸（try_borrow / try_borrow_mut 换成 Err）。</text>
+  <text x="512" y="330" font-size="9" fill="#7d6a66">泄漏的守卫会让状态永远停在 -1——之后所有借用都失败，</text>
+  <text x="512" y="346" font-size="9" fill="#7d6a66">这类 bug 在长期驻留的服务里表现为"某个对象突然永远不可用"。</text>
+
+  <!-- bottom -->
+  <rect x="40" y="374" width="880" height="142" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="394" font-size="10.4" fill="#7a5a14">选型三步</text>
+  <text x="56" y="416" font-size="9.4" fill="#5d5228">① 只有 Copy 小值、或只需要整体替换 → Cell：零空间开销、零检查，代价是拿不到内部引用。</text>
+  <text x="56" y="436" font-size="9.4" fill="#5d5228">② 需要临时拿到 &amp;mut 且在同一线程内 → RefCell：15 字节买一次运行时检查，越界即 panic。</text>
+  <text x="56" y="456" font-size="9.4" fill="#5d5228">③ 跨线程 → Mutex/RwLock；只要一个数就够 → atomics（无锁、无对象头）。单线程可先用 RefCell，需要时换 Mutex。</text>
+  <text x="56" y="482" font-size="9.2" fill="#8a7333">共同前提：Sync / Send 由内部字段决定——UnsafeCell 让类型失去 Sync，手写 unsafe impl 时必须自己承担别名与数据竞争的正确性，</text>
+  <text x="56" y="500" font-size="9.2" fill="#8a7333">Miri 与两种别名模型只检查 Rust 侧能看见的部分，跨 FFI 的并发访问它看不见。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：左边换包装看尺寸与"谁在检查"，右边看 RefCell 的三个状态怎么走——一次误用就是把状态卡死在 -1。</text>
+</svg>
+
+
+

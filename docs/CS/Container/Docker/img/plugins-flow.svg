@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3120" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3129" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Docker 插件：从安装到被 daemon 调用</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">v1 是宿主上的独立进程，v2 由 daemon 以容器形式托管；两类都通过 unix socket 上的 HTTP/JSON 被同步调用</text>
+  <rect x="36" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="143" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">插件发布物</text>
+  <text x="49" y="142" font-size="10.5" fill="#33414F">v1: 宿主自带二进制</text>
+  <text x="49" y="160" font-size="10.5" fill="#33414F">监听 unix socket</text>
+  <text x="49" y="178" font-size="10.5" fill="#33414F">v2: 镜像 + config.json</text>
+  <text x="49" y="196" font-size="10.5" fill="#33414F">推到 registry 分发</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">能力写在插件配置里</text>
+  <rect x="221" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="233" y="92" width="143" height="4" rx="2" fill="#C08A2E"/>
+  <text x="234" y="120" font-size="13.5" fill="#22303C" font-weight="700">安装与启用</text>
+  <text x="234" y="142" font-size="10.5" fill="#33414F">docker plugin install</text>
+  <text x="234" y="160" font-size="10.5" fill="#33414F">列出所需权限待确认</text>
+  <text x="234" y="178" font-size="10.5" fill="#33414F">enable 时按配置启动</text>
+  <text x="234" y="196" font-size="10.5" fill="#33414F">disable / rm 停用删除</text>
+  <text x="234" y="326" font-size="10" fill="#8A6A4F">v2 由 daemon 托管</text>
+  <rect x="406" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="418" y="92" width="143" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="419" y="120" font-size="13.5" fill="#22303C" font-weight="700">运行形态</text>
+  <text x="419" y="142" font-size="10.5" fill="#33414F">v2 rootfs 展开本地</text>
+  <text x="419" y="160" font-size="10.5" fill="#33414F">socket 挂进运行时目录</text>
+  <text x="419" y="178" font-size="10.5" fill="#33414F">mount 用 rbind,rshared</text>
+  <text x="419" y="196" font-size="10.5" fill="#33414F">设备/能力按授权给</text>
+  <text x="419" y="326" font-size="10" fill="#8A6A4F">InitSpec 生成 OCI spec</text>
+  <rect x="591" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="603" y="92" width="143" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="604" y="120" font-size="13.5" fill="#22303C" font-weight="700">daemon 侧发现</text>
+  <text x="604" y="142" font-size="10.5" fill="#33414F">pluginGetter 按名查</text>
+  <text x="604" y="160" font-size="10.5" fill="#33414F">握手 Plugin.Activate</text>
+  <text x="604" y="178" font-size="10.5" fill="#33414F">拿到 Implements 列表</text>
+  <text x="604" y="196" font-size="10.5" fill="#33414F">按引用计数释放</text>
+  <text x="604" y="326" font-size="10" fill="#8A6A4F">pkg/plugins + plugingetter</text>
+  <rect x="776" y="92" width="167" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="788" y="92" width="143" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="789" y="120" font-size="13.5" fill="#22303C" font-weight="700">四类接入点</text>
+  <text x="789" y="142" font-size="10.5" fill="#33414F">VolumeDriver 卷挂载</text>
+  <text x="789" y="160" font-size="10.5" fill="#33414F">NetworkDriver 网络</text>
+  <text x="789" y="178" font-size="10.5" fill="#33414F">LogDriver 日志 FIFO</text>
+  <text x="789" y="196" font-size="10.5" fill="#33414F">AuthZPlugin 拦 API</text>
+  <text x="789" y="326" font-size="10" fill="#8A6A4F">调用走 HTTP over socket</text>
+  <path d="M205 214 L219 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M390 214 L404 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M575 214 L589 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M760 214 L774 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">v1 与 v2 的区别，以及要记住的共同点</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">v1 插件在宿主机上直接运行，由管理员自行部署；v2 以镜像分发、由 daemon 解包成容器运行，安装时逐项确认权限</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">协议相同：都是 HTTP/JSON over unix socket，daemon 同步调用；插件慢或挂会直接拖慢容器创建、挂载、日志写入与 API 请求</text>
+</svg>

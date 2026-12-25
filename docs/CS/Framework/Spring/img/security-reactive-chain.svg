@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · WebFlux 响应式链路</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · WebFlux 响应式链路</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">WebFilterChainProxy 的匹配与装饰，Reactor Context 中的 SecurityContext，以及响应式授权与默认值差异</text>
+  <rect x="40" y="66" width="800" height="160" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① WebFlux 过滤器链：非阻塞链路，按顺序匹配第一条 SecurityWebFilterChain</text>
+
+  <rect x="56" y="92" width="162" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp44"><rect x="56" y="92" width="162" height="58" rx="9.5"/></clipPath>
+  <rect x="56.8" y="92" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp44)"/>
+<text x="137.0" y="112.3" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerWebExchange</text>
+<text x="137.0" y="120.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">WebFilterChainProxy</text>
+<text x="137.0" y="128.8" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">StrictServerWebExchangeFirewall</text>
+
+  <rect x="248" y="92" width="194" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp45"><rect x="248" y="92" width="194" height="58" rx="9.5"/></clipPath>
+  <rect x="248.8" y="92" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp45)"/>
+<text x="345.0" y="108.2" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">WebFilterChainProxy</text>
+<text x="345.0" y="116.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">filterWhen(chain.matches).next()</text>
+<text x="345.0" y="124.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">空则 switchIfEmpty 直接放行</text>
+<text x="345.0" y="132.8" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">命中则 decorate 后执行</text>
+
+  <rect x="472" y="92" width="186" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp46"><rect x="472" y="92" width="186" height="58" rx="9.5"/></clipPath>
+  <rect x="472.8" y="92" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp46)"/>
+<text x="565.0" y="108.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SecurityWebFilterChain</text>
+<text x="565.0" y="116.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">SecurityContextServerWebExchange</text>
+<text x="565.0" y="124.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">AuthenticationWebFilter</text>
+<text x="565.0" y="132.4" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">ExceptionTranslationWebFilter</text>
+
+  <rect x="688" y="92" width="136" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp47"><rect x="688" y="92" width="136" height="58" rx="9.5"/></clipPath>
+  <rect x="688.8" y="92" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp47)"/>
+<text x="756.0" y="112.3" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationWebFilter</text>
+<text x="756.0" y="120.3" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">ReactiveAuthorizationManager</text>
+<text x="756.0" y="128.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">verify() → Mono.error</text>
+
+  <line x1="218" y1="121" x2="246" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="442" y1="121" x2="470" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="658" y1="121" x2="686" y2="121" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="246" width="800" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="262" font-size="9.6" fill="#2B4674" font-weight="600">② 响应式上下文：认证信息放在 Reactor Context，不是 ThreadLocal</text>
+
+  <rect x="56" y="272" width="238" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp48"><rect x="56" y="272" width="238" height="58" rx="9.5"/></clipPath>
+  <rect x="56.8" y="272" width="3.6" height="58" fill="#93A5BE" opacity="0.9" clip-path="url(#cp48)"/>
+<text x="175.0" y="292.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ServerSecurityContextRepository</text>
+<text x="175.0" y="300.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 WebSessionServerSecurityContextRepository</text>
+<text x="175.0" y="308.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">可选 NoOpServerSecurityContextRepository</text>
+
+  <rect x="318" y="272" width="238" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp49"><rect x="318" y="272" width="238" height="58" rx="9.5"/></clipPath>
+  <rect x="318.8" y="272" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp49)"/>
+<text x="437.0" y="292.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ReactiveSecurityContextHolder</text>
+<text x="437.0" y="300.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">Mono&lt;SecurityContext&gt; getContext()</text>
+<text x="437.0" y="308.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">contextWrite(withAuthentication(...))</text>
+
+  <rect x="580" y="272" width="244" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp50"><rect x="580" y="272" width="244" height="58" rx="9.5"/></clipPath>
+  <rect x="580.8" y="272" width="3.6" height="58" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp50)"/>
+<text x="702.0" y="292.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ReactiveAuthorizationManager</text>
+<text x="702.0" y="300.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">Mono&lt;AuthorizationResult&gt; authorize(...)</text>
+<text x="702.0" y="308.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 verify 拒绝 → AccessDeniedException</text>
+
+  <line x1="294" y1="301" x2="316" y2="301" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="556" y1="301" x2="578" y2="301" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="416" width="800" height="62" rx="9" fill="#EEF2F6" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="430" font-size="8.0" fill="#1F2A3A" font-weight="600">③ 容易踩的默认值差异</text>
+<text x="52" y="442" font-size="6.6" fill="#343a40">• ServerHttpSecurity 默认只加 headers 与 logout（外加 AuthenticationManager）；表单登录、HTTP Basic、CSRF 都要显式启用，这点和 Servlet 的 HttpSecurity 默认值不同。</text>
+<text x="52" y="452.8" font-size="6.6" fill="#343a40">• @EnableWebFluxSecurity 开启 WebFlux 安全配置；方法级用 @EnableReactiveMethodSecurity，拦截器是 AuthorizationManagerBeforeReactiveMethodInterceptor。</text>
+
+  <rect x="40" y="488" width="800" height="46" rx="9" fill="#FFF9DB" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="502" font-size="6.7" fill="#343a40">• 响应式 resource server：ReactiveJwtDecoder / ReactiveOpaqueTokenIntrospector 走 OAuth2ResourceServerSpec；7.2 给 Reactive Resource Server DSL 增加了 authenticationSuccessHandler。</text>
+
+</svg>

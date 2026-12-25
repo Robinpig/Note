@@ -254,6 +254,14 @@ error[E0599]: no method named `raw_entry_mut` found for mutable reference `&mut 
 
 顺带一条实测形状：`HashMap::new()` 的 `capacity()` 是 0（不分配），插入第一个元素后变成 **3**——与「一次分配一组桶、负载因子 7/8」的开放寻址形态一致。具体常量属于 `hashbrown` 实现细节，文档不承诺，别写进断言。
 
+<div style="text-align: center;">
+
+![图 1. HashMap 不是桶链表，是一排控制字节](./img/hashmap-swisstable.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. HashMap 不是桶链表，是一排控制字节：读法——左边从上往下就是一次查找的三步（指纹筛选 → 只比对候选 → 最后才比键），右边三个锚点都能用 `size_of` 与 `capacity()` 三行代码在本机复现；底部是同一套「规范承诺 vs 实现观察」的辨别法。</p>
+
 ## BTreeMap versus HashMap
 
 | 维度 | `BTreeMap` | `HashMap` |

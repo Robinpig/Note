@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2913" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2922" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">同一套 v2 协议，两条 Engine 数据路径</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">Engine 29 新装默认 containerd image store；老数据目录仍可能走 graphdriver 的 internal/distribution</text>
+  <rect x="36" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="146" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="12.5" fill="#22303C" font-weight="700">① 镜像引用</text>
+  <text x="49" y="146" font-size="10" fill="#33414F">docker.io/library/nginx</text>
+  <text x="49" y="167" font-size="10" fill="#33414F">Domain → Registry</text>
+  <text x="49" y="188" font-size="10" fill="#33414F">Path → Repository</text>
+  <text x="49" y="209" font-size="10" fill="#33414F">Tag 可变 / Digest 不可变</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">先规范化再选 endpoint</text>
+  <rect x="220" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="232" y="92" width="146" height="4" rx="2" fill="#C08A2E"/>
+  <text x="233" y="120" font-size="12.5" fill="#22303C" font-weight="700">② graphdriver 路径</text>
+  <text x="233" y="146" font-size="10" fill="#33414F">internal/distribution</text>
+  <text x="233" y="167" font-size="10" fill="#33414F">pull_v2 + DownloadManager</text>
+  <text x="233" y="188" font-size="10" fill="#33414F">push_v2 + UploadManager</text>
+  <text x="233" y="209" font-size="10" fill="#33414F">落 layer store / refstore</text>
+  <text x="233" y="326" font-size="10" fill="#8A6A4F">老数据目录与 overlay2</text>
+  <rect x="404" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="416" y="92" width="146" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="417" y="120" font-size="12.5" fill="#22303C" font-weight="700">③ containerd 路径</text>
+  <text x="417" y="146" font-size="10" fill="#33414F">daemon/containerd</text>
+  <text x="417" y="167" font-size="10" fill="#33414F">client.Pull / client.Push</text>
+  <text x="417" y="188" font-size="10" fill="#33414F">docker.NewResolver</text>
+  <text x="417" y="209" font-size="10" fill="#33414F">content store / snapshotter</text>
+  <text x="417" y="326" font-size="10" fill="#8A6A4F">Engine 29 新装默认 overlayfs</text>
+  <rect x="588" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="600" y="92" width="146" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="601" y="120" font-size="12.5" fill="#22303C" font-weight="700">④ Registry 协议层</text>
+  <text x="601" y="146" font-size="10" fill="#33414F">GET /v2/ → 401 挑战</text>
+  <text x="601" y="167" font-size="10" fill="#33414F">Bearer token + scope</text>
+  <text x="601" y="188" font-size="10" fill="#33414F">manifest 与 blob 分开</text>
+  <text x="601" y="209" font-size="10" fill="#33414F">最后 PUT manifest</text>
+  <text x="601" y="326" font-size="10" fill="#8A6A4F">两条路径共用同一协议</text>
+  <rect x="772" y="92" width="170" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="784" y="92" width="146" height="4" rx="2" fill="#7B5EA7"/>
+  <text x="785" y="120" font-size="12.5" fill="#22303C" font-weight="700">⑤ Registry 存储端</text>
+  <text x="785" y="146" font-size="10" fill="#33414F">manifest 索引 tag / digest</text>
+  <text x="785" y="167" font-size="10" fill="#33414F">blob 按 digest 去重</text>
+  <text x="785" y="188" font-size="10" fill="#33414F">GC 回收无引用 blob</text>
+  <text x="785" y="209" font-size="10" fill="#33414F">referrers 挂在 subject</text>
+  <text x="785" y="326" font-size="10" fill="#8A6A4F">Distribution / Harbor</text>
+  <path d="M208 214 L218 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M392 214 L402 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M576 214 L586 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M760 214 L770 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法：先确认本机走哪条路径，再看鉴权、manifest 与 blob 三层</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">读法：先看 docker info 的 Storage Driver（overlayfs = containerd store，overlay2 = graphdriver），再决定看哪一侧源码；两者共用 /v2/ 协议与 digest 校验</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">排障落点：401/403 在鉴权，404/MANIFEST_UNKNOWN 在 manifest，慢/413/超时在 blob 传输与代理，删 tag 不降盘是 GC 未跑</text>
+</svg>

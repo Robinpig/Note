@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">一次 match 要过三关</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">类型层判可反驳性、覆盖层做穷尽检查、所有权层决定绑定按值还是按引用；三关都在编译期，报错信息也分属三层</text>
+
+  <!-- layer 1 -->
+  <rect x="40" y="62" width="880" height="118" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.6" fill="#2b4a72">第一关 · 类型层：这个模式允许出现在这里吗</text>
+  <rect x="56" y="92" width="404" height="72" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="68" y="112" font-size="9.2" fill="#41556f">不可反驳（irrefutable）：let / 函数参数 / for 的模式</text>
+  <text x="68" y="130" font-size="9.2" fill="#41556f">必须覆盖该类型的全部值，否则直接报错</text>
+  <text x="68" y="152" font-size="8.8" fill="#6b7d95">例：let (a, b) = pair; 合法；let Some(x) = opt; 属于可反驳 → E0005</text>
+
+  <rect x="476" y="92" width="428" height="72" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="488" y="112" font-size="9.2" fill="#41556f">可反驳（refutable）：match 分支、if let、while let、let-else</text>
+  <text x="488" y="130" font-size="9.2" fill="#41556f">允许"只匹配一部分"，剩下的交给别的分支或 else</text>
+  <text x="488" y="152" font-size="8.8" fill="#6b7d95">let-else 是"不可反驳位置 + 可反驳模式"的唯一合法组合</text>
+
+  <!-- layer 2 -->
+  <rect x="40" y="190" width="880" height="112" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="210" font-size="10.6" fill="#a03b33">第二关 · 覆盖层：穷尽性是语言保证，不是 lint</text>
+  <rect x="56" y="220" width="560" height="66" rx="6" fill="#fbfbf8" stroke="#e2c3be" stroke-width="1"/>
+  <text x="68" y="240" font-size="9" fill="#96322a">error[E0004]: non-exhaustive patterns: E::C not covered</text>
+  <text x="68" y="258" font-size="9" fill="#7d6a66">3 |     match e {</text>
+  <text x="68" y="276" font-size="9" fill="#7d6a66">  |           ^ pattern E::C not covered</text>
+  <text x="632" y="240" font-size="9" fill="#a03b33">加一个 _ =&gt; ... 就能编过，</text>
+  <text x="632" y="256" font-size="9" fill="#a03b33">但代价是以后新增变体</text>
+  <text x="632" y="272" font-size="9" fill="#a03b33">也不会再报警——_ 是</text>
+  <text x="632" y="288" font-size="9" fill="#a03b33">"静默吞掉未来"的开关。</text>
+
+  <!-- layer 3 -->
+  <rect x="40" y="312" width="880" height="118" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="332" font-size="10.6" fill="#2f6b45">第三关 · 所有权层：绑定把值搬走还是借来</text>
+  <rect x="56" y="342" width="270" height="74" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="68" y="362" font-size="9.2" fill="#3f6b52">按值绑定：匹配即移动</text>
+  <text x="68" y="380" font-size="8.8" fill="#5b7a66">match v { Some(s) =&gt; ... }</text>
+  <text x="68" y="398" font-size="8.8" fill="#5b7a66">scrutinee 之后不可再用（部分移动亦如此）</text>
+
+  <rect x="338" y="342" width="282" height="74" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="350" y="362" font-size="9.2" fill="#3f6b52">默认绑定模式由 scrutinee 决定</text>
+  <text x="350" y="380" font-size="8.8" fill="#5b7a66">match &amp;v { Some(s) =&gt; } → s: &amp;T</text>
+  <text x="350" y="398" font-size="8.8" fill="#5b7a66">match &amp;mut v { Some(s) =&gt; } → s: &amp;mut T</text>
+
+  <rect x="632" y="342" width="272" height="74" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="644" y="362" font-size="9.2" fill="#3f6b52">2024 起 RFC 3627 收紧了</text>
+  <text x="644" y="380" font-size="8.8" fill="#5b7a66">默认绑定模式的推导</text>
+  <text x="644" y="398" font-size="8.8" fill="#5b7a66">（引用嵌套的情形会变）</text>
+
+  <!-- bottom -->
+  <rect x="40" y="442" width="880" height="76" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="462" font-size="10.4" fill="#7a5a14">三关的顺序解释了报错为什么长这样</text>
+  <text x="56" y="484" font-size="9.2" fill="#5d5228">先判类型能不能用（E0005 / "refutable pattern in local binding"），再看覆盖够不够（E0004），最后才报借用与移动（E0382 / E0505）。</text>
+  <text x="56" y="504" font-size="9.2" fill="#5d5228">看到哪一类诊断，就说明前面的关都过了——按这个顺序改，比对着报错逐条试快得多。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：从上往下就是编译器实际的检查次第；每一层右侧的小字是该层最常见的"能编过但会后悔"的写法。</text>
+</svg>

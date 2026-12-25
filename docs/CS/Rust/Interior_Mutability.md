@@ -34,6 +34,23 @@ impl<T> UnsafeCell<T> {
 
 **适用**：单线程、`Copy` 或可"整体替换"的小状态（计数器、`Option<SmallEnum>`、标记位）。性能四兄弟里最好——`get` 通常就是一条 load。
 
+`Cell` 的 API 只有一句话：**用整体读写代替引用**。四组方法覆盖全部用法，选错就会写出多余的类型：
+
+```rust
+use std::cell::Cell;
+
+let c = Cell::new(1u32);
+c.set(2);                                  // 整体替换，不需要 Copy
+let old = c.replace(3);                    // 换出旧值（old == 2）
+let taken = c.take();                      // 用 Default::default() 换出（taken == 3）
+c.update(|v| v + 1);                       // 读-改-写一次完成
+assert_eq!(c.get(), 1);
+```
+
+差别只在"要不要把旧值留下"：`set` 丢弃、`replace` 返回、`take` 用 `Default` 顶上。`get()` 要求 `T: Copy` 是因为它必须**复制一份值出来**——`Cell` 没有借用它的办法，否则就回到了 `&mut` 别名的老问题。
+
+两个由此推出的边界：`Cell<T>` 对任意 `T` 都可 `set`，但 `get` 只对 `Copy` 可用；要拿非 `Copy` 值时用 `replace` 或 `take`，把值"搬"出来而不是"借"出来。这也是 `Cell<Vec<u8>>` 常见的写法——`take()` 拿走整个 `Vec`、处理完再 `set` 回去。
+
 ### RefCell: The Dynamic Borrow Check
 
 `RefCell<T>` 在头部放一个 `isize` 借用标志：正数记共享借用数，`-1` 表示独占借用。`borrow` / `borrow_mut` 检查标志，违反 aliasing 规则时**当场 panic**：
@@ -66,6 +83,14 @@ fn main() {
 原子类型是内部可变性的第四种形态，但路线完全不同：**值进出、不产生引用**，与 `Cell` 同构而非与 `RefCell` 同构。`AtomicUsize::load()` 像 `Cell::get()`（取副本），`store()` 像 `set()`。差别在跨线程：原子把可见性顺序（[Atomics](/docs/CS/Rust/Atomics.md) 的五档）也管了，而 `Cell` 连 `Sync` 都不实现。
 
 一个容易忽略的推论：**`Cell<T>` 不实现 `Sync`，所以 `Cell` 永远不能跨线程共享**——想跨线程就升级到原子类型或 `Mutex`。`static` 上要用 `Cell` 只能 `thread_local!`。
+
+<div style="text-align: center;">
+
+![图 1. 内部可变性的账单记在哪](./img/interior-mutability.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 内部可变性的账单记在哪：读法——左边同样的载荷换三种包装，看尺寸差与"谁在检查"；右边是 `RefCell` 的三个状态（0 / +n / -1），一次误用就是把状态卡死在 -1。</p>
 
 ## OnceCell, LazyLock, and Friends
 

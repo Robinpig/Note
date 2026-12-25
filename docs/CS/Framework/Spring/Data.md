@@ -25,7 +25,7 @@ Spring Data 的价值有两层：
 | 模块 | 存储形态 | 关键抽象 | 备注 |
 | :--- | :--- | :--- | :--- |
 | JPA | 关系型（ORM，Hibernate） | `JpaRepository` | 最常用，见 [Spring JPA](/docs/CS/Framework/Spring/JPA.md) |
-| JDBC | 关系型（无 ORM） | `JdbcRepository` / `JdbcTemplate` | 比 JPA 轻，直接 SQL |
+| JDBC | 关系型（无 ORM） | `JdbcRepository` / `JdbcTemplate` | 比 JPA 轻，直接 SQL；Spring JDBC 本身的机制见 [JDBC](/docs/CS/Framework/Spring/JDBC.md) |
 | Redis | 内存 KV | `RedisRepository` / `RedisTemplate` | 以 `@RedisHash` 映射对象 |
 | MongoDB | 文档 | `MongoRepository` / `MongoTemplate` | Document 模型 |
 | R2DBC | 关系型（响应式） | `R2dbcRepository` / `DatabaseClient` | 见下节 Reactive |
@@ -173,7 +173,7 @@ Spring Data 2025.1（Boot 4 一代）会把符合条件的 repository 派生查�
 
 ### JDBC
 
-`spring-boot-starter-data-jdbc` 提供比 JPA 轻的 ORM：无代理、无一级/二级缓存、对象直接映射行，适合不想引入完整 Hibernate 的场景。`JdbcTemplate` 负责连接获取/归还、参数绑定、`ResultSet` 映射与异常翻译，是更底层的工具，见上文 DataSource。
+`spring-boot-starter-data-jdbc` 提供比 JPA 轻的 ORM：无代理、无一级/二级缓存、对象直接映射行，适合不想引入完整 Hibernate 的场景。它底层仍然调用 `JdbcTemplate` / `NamedParameterJdbcTemplate`；`JdbcTemplate` 负责连接获取/归还、参数绑定、`ResultSet` 映射与异常翻译，属于更底层的 `spring-jdbc` 工具，完整机制见 [JDBC](/docs/CS/Framework/Spring/JDBC.md)。
 
 ### Redis
 

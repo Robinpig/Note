@@ -195,6 +195,7 @@ type InboundImplicitMentionKind = "reply_to_bot" | "quoted_bot" | "bot_thread_pa
 
 - [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
 - [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md)
+- [AutoReply](/docs/CS/AI/LLM/Agent/Product/OpenClaw/AutoReply.md)
 - [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) / [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)
 - [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)

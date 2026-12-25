@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">闭包不是函数指针：一个匿名类型 + 三种调用能力</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">捕获方式决定它实现 Fn / FnMut / FnOnce 中的哪几个；编译器自动挑「够用的最弱那个」，不是挑最强</text>
+
+  <rect x="40" y="62" width="880" height="176" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三种捕获，对应三种调用权限</text>
+
+  <rect x="56" y="96" width="272" height="86" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="114" font-size="9" fill="#2f6b45">按引用捕获 → Fn</text>
+  <text x="68" y="134" font-size="8.4" fill="#3f6b52">只读外层变量，可以调用任意多次；</text>
+  <text x="68" y="150" font-size="8.4" fill="#3f6b52">闭包本身不取得所有权。</text>
+  <text x="68" y="170" font-size="8.2" fill="#6b7d95">最轻：捕获字段就是 &amp;T 或 &amp;mut T。</text>
+
+  <rect x="344" y="96" width="272" height="86" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="356" y="114" font-size="9" fill="#7a5a14">按可变引用捕获 → FnMut</text>
+  <text x="356" y="134" font-size="8.4" fill="#5d5228">要改外层变量，可以调用多次；</text>
+  <text x="356" y="150" font-size="8.4" fill="#5d5228">但同一时刻只能有一个调用方在调。</text>
+  <text x="356" y="170" font-size="8.2" fill="#8a7333">所以 FnMut 变量本身要声明成 mut。</text>
+
+  <rect x="632" y="96" width="272" height="86" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="644" y="114" font-size="9" fill="#a03b33">move / 消费捕获 → FnOnce</text>
+  <text x="644" y="134" font-size="8.4" fill="#96322a">捕获的值被搬进闭包（或直接消耗），</text>
+  <text x="644" y="150" font-size="8.4" fill="#96322a">因此只能调用一次。</text>
+  <text x="644" y="170" font-size="8.2" fill="#8d867a">move 不是「一定 FnOnce」，只是强制按值捕获。</text>
+
+  <text x="56" y="204" font-size="9" fill="#2b4a72">trait 层次是 Fn : FnMut : FnOnce——能用 FnOnce 的地方，一定也能接受 Fn 与 FnMut；反过来不成立。</text>
+  <text x="56" y="224" font-size="8.6" fill="#6b7d95">泛型参数写 F: FnMut() -> T 时，调用方可以传无捕获函数、普通闭包、move 闭包中任一能调多次的——这是「接受最宽」的写法。</text>
+
+  <rect x="40" y="252" width="430" height="150" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="272" font-size="10.2" fill="#553a72">它到底是什么类型</text>
+  <text x="56" y="294" font-size="8.6" fill="#5a4a6b">每个闭包表达式生成一个独有的匿名类型，名字不可写；</text>
+  <text x="56" y="310" font-size="8.6" fill="#5a4a6b">它的 size_of 等于所有捕获字段之和，可能为 0 字节。</text>
+  <text x="56" y="332" font-size="8.6" fill="#5a4a6b">两个「看起来一样」的闭包是两个不同类型，装不进同一个变量。</text>
+  <text x="56" y="354" font-size="8.6" fill="#5a4a6b">无捕获闭包可以强制转成 fn() 指针（零大小），</text>
+  <text x="56" y="370" font-size="8.6" fill="#5a4a6b">一旦有捕获就没法转——这正是二者最本质的差别。</text>
+  <text x="56" y="390" font-size="8.4" fill="#8d867a">要「同一类型装多种行为」，只能 Box&lt;dyn Fn&gt; 或枚举分发。</text>
+
+  <rect x="482" y="252" width="438" height="150" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="272" font-size="10.2" fill="#7a5a14">四个容易拧巴的点</text>
+  <text x="498" y="294" font-size="8.6" fill="#5d5228">① move 与 Copy：只捕获 Copy 类型时，闭包自己也 Copy，能被复制后多次调用。</text>
+  <text x="498" y="314" font-size="8.6" fill="#5d5228">② move 只是捕获方式，不改变调用权限：move 闭包仍可能是 Fn。</text>
+  <text x="498" y="334" font-size="8.6" fill="#5d5228">③ 借用检查按「闭包整体」算：捕获了 &amp;mut x 后，闭包活着期间 x 不能再被用。</text>
+  <text x="498" y="354" font-size="8.6" fill="#5d5228">④ 跨线程要求 Send：捕获 &amp;T 时要求 T: Sync；跨 'static 还得 move。</text>
+  <text x="498" y="376" font-size="8.4" fill="#8d867a">经验：先想「我要不要把它存起来/送出去」，再决定捕获方式。</text>
+
+  <rect x="40" y="420" width="880" height="100" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="440" font-size="10" fill="#2f6b45">选写的顺序（从宽到窄，尽量留在宽的一端）</text>
+  <text x="56" y="462" font-size="8.8" fill="#3f6b52">写库时用最宽的约束：F: FnMut() -> T 能覆盖绝大多数回调需求；只有确实要「用一次就扔」时才写 FnOnce。</text>
+  <text x="56" y="482" font-size="8.8" fill="#3f6b52">写实现时让编译器推断：不要手动标注 Fn / FnMut，改捕获方式（加不加 move）就能改变推断结果。</text>
+  <text x="56" y="502" font-size="8.8" fill="#3f6b52">要存进结构体时优先泛型参数 F，只有需要「异构集合」或 API 边界才上 Box&lt;dyn Fn&gt;（代价是一次间接跳转）。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三栏是「捕获 → 调用权限」的映射，中间两块是类型本质与四个易错点，底部是按场景选写法的顺序。</text>
+</svg>

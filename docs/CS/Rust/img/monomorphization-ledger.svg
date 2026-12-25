@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">泛型代码不住在库里，住在下游</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">同一个函数体，两种写法：库体积差 12.9 KB，最终可执行体积一致；数字来自 1.98.1 / aarch64 实测</text>
+
+  <!-- top: two libraries -->
+  <rect x="40" y="62" width="430" height="176" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#2b4a72">库 A：只导出泛型 cost&lt;T&gt;（库内不调用它）</text>
+  <rect x="56" y="94" width="396" height="52" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="68" y="114" font-size="9.2" fill="#41556f">.text 段　0 B　—— 没有任何实例化点</text>
+  <text x="68" y="134" font-size="9.2" fill="#41556f">rlib 体积　44,632 B　—— 只存类型检查产物</text>
+  <text x="56" y="168" font-size="9" fill="#6b7d95">库里的"泛型"只是一份被检查过的函数体 + 元数据，</text>
+  <text x="56" y="184" font-size="9" fill="#6b7d95">没有机器码，所以它自己不占 .text。</text>
+  <text x="56" y="208" font-size="9" fill="#2b4a72">性格：省库体积，费下游编译。</text>
+  <text x="56" y="226" font-size="9" fill="#8d867a">（跨 crate 泛型必须随 metadata 带源码，才能在下游展开）</text>
+
+  <rect x="492" y="62" width="428" height="176" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="82" font-size="10.4" fill="#7a5a14">库 B：导出 14 份手写 cost_u8 … cost_isize</text>
+  <rect x="508" y="94" width="396" height="52" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="520" y="114" font-size="9.2" fill="#5d5228">.text 段　22,008 B　—— 写一次就链一次</text>
+  <text x="520" y="134" font-size="9.2" fill="#5d5228">rlib 体积　57,584 B</text>
+  <text x="508" y="168" font-size="9" fill="#8a7333">14 份机器码在库里就已经生成完毕，下游只是链接；</text>
+  <text x="508" y="184" font-size="9" fill="#8a7333">下游也不再需要知道函数体。</text>
+  <text x="508" y="208" font-size="9" fill="#7a5a14">性格：费库体积，省下游编译。</text>
+  <text x="508" y="226" font-size="9" fill="#8d867a">（22,008 − 0 = 12,952 B 就是"写 14 份"的账面开销）</text>
+
+  <!-- middle arrow -->
+
+  <!-- bottom: consumer -->
+  <rect x="40" y="252" width="880" height="120" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="272" font-size="10.4" fill="#2f6b45">消费方把 14 个类型全调用一遍之后</text>
+
+  <rect x="56" y="282" width="250" height="76" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="68" y="302" font-size="9.2" fill="#2f6b45">最终可执行 .text</text>
+  <text x="68" y="322" font-size="10" fill="#2f6b45">255,564 B（两版相同）</text>
+  <text x="68" y="342" font-size="8.6" fill="#8d867a">含 12 个 cost 函数（有合并）</text>
+
+  <rect x="326" y="282" width="270" height="76" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="338" y="302" font-size="9.2" fill="#3f6b52">读法：库的体积差只是"谁先付钱"</text>
+  <text x="338" y="320" font-size="8.6" fill="#5b7a66">最终机器码由调用点决定，</text>
+  <text x="338" y="336" font-size="8.6" fill="#5b7a66">与"泛型还是手写"无关。</text>
+
+  <rect x="616" y="282" width="288" height="76" rx="6" fill="#fbfbf8" stroke="#cfe0d4" stroke-width="1"/>
+  <text x="628" y="302" font-size="9.2" fill="#3f6b52">元数据不随实例数线性增长</text>
+  <text x="628" y="320" font-size="8.6" fill="#5b7a66">14 个实例 ≠ 14 份类型定义；</text>
+  <text x="628" y="336" font-size="8.6" fill="#5b7a66">膨胀的是 .text，不是 metadata。</text>
+
+  <!-- bottom: three costs -->
+  <rect x="40" y="386" width="880" height="112" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="406" font-size="10.4" fill="#553a72">于是"零成本"要拆成三笔账</text>
+  <text x="56" y="428" font-size="9.4" fill="#5a4a6b">① 体积：泛型的 .text 全落在消费方，实例数 × 函数体大小；手写的落在库侧。</text>
+  <text x="56" y="448" font-size="9.4" fill="#5a4a6b">② 编译时间：每多一个实例就多一次代码生成（下游 crate 反复付这份钱）。</text>
+  <text x="56" y="468" font-size="9.4" fill="#5a4a6b">③ 运行期：单态化后与手写等价——这一项才是"零成本"真正指的东西。</text>
+  <text x="56" y="488" font-size="9" fill="#8d867a">想省 ①② 就用 dyn（抹平类型，一份代码），代价是 ③ 退回间接调用：三个数不能同时最优，选两个。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：上半是"钱先付还是后付"，中段是"最后总价一样"，下半是"总价里哪一笔能买、哪一笔买不到"。</text>
+</svg>
+
+

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="790" viewBox="0 0 760 790" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="47" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring JDBC 7.1.1 · JdbcTemplate 执行管线与资源归属</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring JDBC 7.1.1 · JdbcTemplate 执行管线与资源归属</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">连接由 DataSourceUtils 取还，事务连接线程绑定；Statement / ResultSet 由模板按固定顺序关闭</text>
+
+<rect x="32" y="64" width="696" height="246" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 一次调用：连接从哪里来、归谁管</text>
+<rect x="46" y="98" width="128" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="110" y="119" font-size="6.9" fill="#1e1e1e" font-weight="600" text-anchor="middle">JdbcTemplate</text>
+<text x="110" y="134" font-size="5.9" fill="#495057" text-anchor="middle">query / update / batch</text>
+<text x="110" y="146" font-size="5.8" fill="#566270" text-anchor="middle">统一委托入口</text>
+<line x1="174" y1="128" x2="190" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="192" y="98" width="166" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="192" y="98" width="166" height="60" rx="9.5"/></clipPath>
+<rect x="192.8" y="98" width="3.6" height="60" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="275" y="119" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">DataSourceUtils</text>
+<text x="275" y="134" font-size="5.9" fill="#495057" text-anchor="middle">getConnection(dataSource)</text>
+<text x="275" y="146" font-size="5.2" fill="#566270" text-anchor="middle">SQLException → CannotGetJdbcConnection</text>
+<line x1="358" y1="128" x2="374" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="376" y="98" width="154" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="453" y="119" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">TransactionSynchronization</text>
+<text x="453" y="133" font-size="5.9" fill="#495057" text-anchor="middle">Manager.getResource(ds)</text>
+<text x="453" y="146" font-size="5.8" fill="#566270" text-anchor="middle">ThreadLocal 的 resource map，key=DataSource</text>
+<line x1="530" y1="128" x2="546" y2="128" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="548" y="98" width="164" height="60" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="630" y="119" font-size="6.7" fill="#1e1e1e" font-weight="600" text-anchor="middle">ConnectionHolder？</text>
+<text x="630" y="134" font-size="5.9" fill="#495057" text-anchor="middle">有：复用已绑定连接</text>
+<text x="630" y="146" font-size="5.8" fill="#566270" text-anchor="middle">无：DataSource.getConnection()</text>
+<line x1="230" y1="158" x2="200" y2="174" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="592" y1="158" x2="548" y2="174" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="46" y="176" width="312" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="46" y="176" width="312" height="68" rx="9.5"/></clipPath>
+<rect x="46.8" y="176" width="3.6" height="68" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="60" y="194" font-size="6.8" fill="#1e1e1e" font-weight="600">有事务持有者：复用同一 Connection</text>
+<text x="60" y="209" font-size="5.9" fill="#495057">• conHolder.requested() 增加引用计数</text>
+<text x="60" y="222" font-size="5.9" fill="#495057">• releaseConnection 只 released()，不关闭物理连接</text>
+<text x="60" y="236" font-size="5.8" fill="#566270">• 事务结束由 DataSourceTransactionManager 清理 / 归还</text>
+<rect x="374" y="176" width="338" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="374" y="176" width="338" height="68" rx="9.5"/></clipPath>
+<rect x="374.8" y="176" width="3.6" height="68" fill="#93A5BE" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="388" y="194" font-size="6.8" fill="#1e1e1e" font-weight="600">无事务：借一条、用完关闭</text>
+<text x="388" y="209" font-size="5.9" fill="#495057">• 每次从 DataSource / 池取连接，finally releaseConnection → close()</text>
+<text x="388" y="222" font-size="5.9" fill="#495057">• 若 synchronizationActive：注册 ConnectionSynchronization 并绑定</text>
+<text x="388" y="236" font-size="5.8" fill="#566270">• 这一步让当前线程后续 JdbcTemplate 能复用同一连接</text>
+<rect x="46" y="254" width="666" height="42" rx="9.5" fill="#FFF8EC" stroke="#1e1e1e" stroke-width="1.5" filter="url(#rough)"/>
+<text x="60" y="271" font-size="6.1" fill="#1e1e1e">归属边界：JdbcTemplate 不开启、也不提交事务；它只按当前线程状态取连接、释放连接。</text>
+<text x="60" y="286" font-size="6.1" fill="#566270">ConnectionCallback 拿到的是抑制 close 的代理连接，回调里新建的 Statement 会自动套用 fetchSize / maxRows / queryTimeout。</text>
+
+<rect x="32" y="322" width="696" height="246" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="340" font-size="10.5" fill="#8A5A00" font-weight="600">② PreparedStatement 执行：参数、语句设置、结果映射与关闭</text>
+<rect x="46" y="356" width="142" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="117" y="376" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">PreparedStatementCreator</text>
+<text x="117" y="390" font-size="5.8" fill="#495057" text-anchor="middle">或 ArgumentPreparedStatementSetter</text>
+<text x="117" y="402" font-size="5.8" fill="#566270" text-anchor="middle">位置参数 / 命名参数已改写成 ?</text>
+<line x1="188" y1="385" x2="204" y2="385" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="206" y="356" width="132" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="272" y="376" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">applyStatementSettings</text>
+<text x="272" y="390" font-size="5.8" fill="#495057" text-anchor="middle">fetchSize / maxRows</text>
+<text x="272" y="402" font-size="5.8" fill="#566270" text-anchor="middle">queryTimeout（事务剩余超时优先）</text>
+<line x1="338" y1="385" x2="354" y2="385" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="356" y="356" width="132" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="422" y="376" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">executeQuery / executeUpdate</text>
+<text x="422" y="390" font-size="5.8" fill="#495057" text-anchor="middle">成功后 handleWarnings(ps)</text>
+<text x="422" y="402" font-size="5.8" fill="#566270" text-anchor="middle">默认 ignoreWarnings=true</text>
+<line x1="488" y1="385" x2="504" y2="385" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="506" y="356" width="206" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="506" y="356" width="206" height="58" rx="9.5"/></clipPath>
+<rect x="506.8" y="356" width="3.6" height="58" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="609" y="375" font-size="6.8" fill="#1e1e1e" font-weight="600" text-anchor="middle">ResultSetExtractor / RowMapper</text>
+<text x="609" y="389" font-size="5.8" fill="#495057" text-anchor="middle">RowMapperResultSetExtractor / ColumnMap / SingleColumn</text>
+<text x="609" y="402" font-size="5.8" fill="#566270" text-anchor="middle">ResultSet → Java 对象 / Map / List / Stream</text>
+<rect x="46" y="426" width="666" height="126" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="46" y="426" width="666" height="126" rx="9.5"/></clipPath>
+<rect x="46.8" y="426" width="3.6" height="126" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="60" y="445" font-size="6.6" fill="#1e1e1e" font-weight="600">资源关闭顺序与结果语义</text>
+<text x="60" y="461" font-size="6.0" fill="#495057">• 正常路径：finally → cleanupParameters → closeStatement → releaseConnection；ResultSet 由 extractor / RowMapper 提取后关闭</text>
+<text x="60" y="476" font-size="6.0" fill="#495057">• 异常路径：catch 先关闭 Statement、释放 Connection，再 translateException（避免异常翻译器初始化元数据时造成连接池死锁）</text>
+<text x="60" y="491" font-size="6.0" fill="#495057">• queryForObject：映射后 nullableSingleResult；0 行 EmptyResultDataAccess，多行 IncorrectResultSizeDataAccess；SQL NULL 结果可为 null</text>
+<text x="60" y="506" font-size="6.0" fill="#495057">• queryForStream：execute(..., closeResources=false)；Stream.onClose 才关闭 ResultSet / Statement / Connection，必须 try-with-resources</text>
+<text x="60" y="521" font-size="6.0" fill="#566270">• queryForRowSet：CachedRowSet.populate(rs) 做成断连结果；全量进内存，大结果集改用 RowCallbackHandler / Stream</text>
+<text x="60" y="536" font-size="5.8" fill="#566270">• queryForObject 的单结果检查在结果收集之后，不是数据库 LIMIT 1；maxRows=1 会让驱动截断，反而看不到多行</text>
+
+<rect x="32" y="580" width="696" height="200" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="598" font-size="10.5" fill="#2B4674" font-weight="600">③ update / batch / generated keys：返回语义对比</text>
+<rect x="46" y="610" width="666" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="46" y="610" width="666" height="44" rx="9.5"/></clipPath>
+<rect x="46.8" y="610" width="3.6" height="44" fill="#93A5BE" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="60" y="627" font-size="6.8" fill="#1e1e1e" font-weight="600">update(...)</text>
+<text x="154" y="627" font-size="5.8" fill="#495057">executeUpdate() 返回受影响行数，0 行不自动报错；需要严格行数校验时用 SqlUpdate.setRequiredRowsAffected / setMaxRowsAffected。</text>
+<text x="60" y="644" font-size="5.8" fill="#566270">行数不符时由业务层抛错或补偿；异常仍按 SQLExceptionTranslator 翻译成 DataAccessException，并受外层事务回滚边界约束。</text>
+<rect x="46" y="660" width="666" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="46" y="660" width="666" height="44" rx="9.5"/></clipPath>
+<rect x="46.8" y="660" width="3.6" height="44" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="60" y="677" font-size="6.8" fill="#1e1e1e" font-weight="600">batchUpdate(...)</text>
+<text x="154" y="677" font-size="5.8" fill="#495057">addBatch → executeBatch；驱动不支持批量（supportsBatchUpdates=false）时逐条 executeUpdate 并拼 int[]。</text>
+<text x="60" y="693" font-size="5.8" fill="#566270">7.1 弃用按 batchSize 分块重载；旧重载后续块失败抛 AggregatedBatchUpdateException（带前面块 int[][]）；翻译前先解包 getNextException()。</text>
+<rect x="46" y="710" width="666" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp8"><rect x="46" y="710" width="666" height="44" rx="9.5"/></clipPath>
+<rect x="46.8" y="710" width="3.6" height="44" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp8)"/>
+<text x="60" y="727" font-size="6.8" fill="#1e1e1e" font-weight="600">GeneratedKeyHolder</text>
+<text x="182" y="727" font-size="5.8" fill="#495057">getKey() 单行单列（空列表 null；多行 / 多列抛 InvalidDataAccessApiUsageException）；getKeys() 单行多列；getKeyList() 批量多行。</text>
+<text x="60" y="743" font-size="5.8" fill="#566270">批量插入前每次写入会清空 keyList；批量 key 行数、列名与大小写由驱动决定，集成测试验证，不要默认 getKey() 可用。</text>
+<text x="46" y="771" font-size="6.1" fill="#566270">读法：三条路径最终都汇入 JdbcTemplate.execute(PreparedStatementCreator, PreparedStatementCallback, closeResources)；资源关闭与异常翻译只有这一处。</text>
+</svg>

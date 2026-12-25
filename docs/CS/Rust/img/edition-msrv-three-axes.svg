@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">edition、MSRV、resolver 是三个独立的旋钮</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">彼此不蕴含：升 edition 不等于丢兼容，写 rust-version 也不等于锁定工具链</text>
+
+  <rect x="40" y="62" width="880" height="192" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三个旋钮各管什么</text>
+
+  <rect x="56" y="96" width="270" height="128" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.8" fill="#2f6b45">edition：语法与语义的边界</text>
+  <text x="68" y="134" font-size="8" fill="#3f6b52">按 crate 声明、可逐 crate 混用。</text>
+  <text x="68" y="150" font-size="8" fill="#3f6b52">决定能不能用新的关键字、临时</text>
+  <text x="68" y="164" font-size="8" fill="#3f6b52">值生命周期规则、闭包捕获方式。</text>
+  <text x="68" y="184" font-size="8" fill="#3f6b52">高 edition 只要求该 edition 的</text>
+  <text x="68" y="198" font-size="8" fill="#3f6b52">最低工具链，不要求最新。</text>
+  <text x="68" y="216" font-size="7.8" fill="#8d867a">它不改变已编译依赖的行为。</text>
+
+  <rect x="344" y="96" width="270" height="128" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="356" y="114" font-size="8.8" fill="#7a5a14">MSRV：最低支持的编译器版本</text>
+  <text x="356" y="134" font-size="8" fill="#5d5228">写在 Cargo.toml 的 rust-version</text>
+  <text x="356" y="148" font-size="8" fill="#5d5228">字段，是对下游的承诺。</text>
+  <text x="356" y="168" font-size="8" fill="#5d5228">它不阻止你用新工具链编译，</text>
+  <text x="356" y="182" font-size="8" fill="#5d5228">只声明「低于这个版本我不保证」。</text>
+  <text x="356" y="202" font-size="8" fill="#5d5228">依赖的 MSRV 会向上传递：你的</text>
+  <text x="356" y="216" font-size="8" fill="#5d5228">MSRV 不高于所有依赖的 MSRV。</text>
+
+  <rect x="632" y="96" width="272" height="128" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="644" y="114" font-size="8.8" fill="#553a72">resolver / profile 等开关</text>
+  <text x="644" y="134" font-size="8" fill="#5a4a6b">resolver 版本决定 feature 在什么</text>
+  <text x="644" y="148" font-size="8" fill="#5a4a6b">范围内合并（编译目标 vs 全图）。</text>
+  <text x="644" y="168" font-size="8" fill="#5a4a6b">profile 决定优化、溢出检查、</text>
+  <text x="644" y="182" font-size="8" fill="#5a4a6b">panic 策略。</text>
+  <text x="644" y="202" font-size="8" fill="#5a4a6b">它们影响产物与依赖图，</text>
+  <text x="644" y="216" font-size="8" fill="#5a4a6b">不影响语法可用性。</text>
+
+  <text x="56" y="238" font-size="8.8" fill="#2b4a72">所以三个问题要分开问：这段代码需要什么语法（edition）？下游最低能用哪个工具链（MSRV）？依赖按什么规则合并 feature（resolver）？</text>
+
+  <rect x="40" y="256" width="430" height="166" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="276" font-size="10.2" fill="#a03b33">四个常见误判</text>
+  <text x="56" y="298" font-size="8.6" fill="#96322a">① 「升 edition 会破坏兼容」：edition 是 crate 级开关，二进制里不同</text>
+  <text x="56" y="314" font-size="8.6" fill="#96322a">　 crate 可以各用各的，互不影响。</text>
+  <text x="56" y="336" font-size="8.6" fill="#96322a">② 「写了 rust-version 就锁住工具链」：它只是元数据，靠 CI 去兑现。</text>
+  <text x="56" y="358" font-size="8.6" fill="#96322a">③ 「不加 rust-version 也没事」：下游只会在编译报错时才发现，</text>
+  <text x="56" y="374" font-size="8.6" fill="#96322a">　 报错信息也指不出是你的库。</text>
+  <text x="56" y="396" font-size="8.6" fill="#96322a">④ 「resolver 只影响编译速度」：feature 合并范围错了，会把不需要</text>
+  <text x="56" y="412" font-size="8.6" fill="#96322a">　 的依赖编进产物。</text>
+
+  <rect x="482" y="256" width="438" height="166" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="276" font-size="10.2" fill="#2f6b45">把承诺变成可执行的检查</text>
+  <text x="498" y="298" font-size="8.6" fill="#3f6b52">在 Cargo.toml 写 rust-version，并在 CI 里用「恰好等于该版本」的</text>
+  <text x="498" y="314" font-size="8.6" fill="#3f6b52">工具链跑一次 cargo check——只跑最新版会漏掉这个承诺。</text>
+  <text x="498" y="336" font-size="8.6" fill="#3f6b52">依赖侧用 cargo tree 与 cargo deny 检查：新引入的 crate 是否把</text>
+  <text x="498" y="352" font-size="8.6" fill="#3f6b52">MSRV 顶上去了。</text>
+  <text x="498" y="374" font-size="8.6" fill="#3f6b52">edition 升级单独提交，不要混在功能改动里：否则 review 分不清</text>
+  <text x="498" y="390" font-size="8.6" fill="#3f6b52">哪些行为变化来自 edition。</text>
+  <text x="498" y="412" font-size="8.4" fill="#8d867a">库作者额外一条：MSRV 提升按语义化版本的次版本号发布。</text>
+
+  <rect x="40" y="436" width="880" height="86" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="456" font-size="10" fill="#7a5a14">一句话分工</text>
+  <text x="56" y="476" font-size="8.8" fill="#5d5228">edition 管「这段源码按哪一版语言规则解释」，MSRV 管「谁来编译它」，resolver 管「依赖怎么拼装」，profile 管「产物怎么优化」。</text>
+  <text x="56" y="496" font-size="8.8" fill="#5d5228">四者正交，改一个不会自动改另一个；把它们混在一起谈「版本升级」，是绝大多数兼容性争论的起点。</text>
+  <text x="56" y="514" font-size="8.4" fill="#8d867a">实践口径：升 edition 看语法与迁移 lint，升 MSRV 看依赖树，改 resolver 看产物大小与编译时间。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三格是三个旋钮各自的作用域，左下是四个误判，右下是把承诺变检查，底部是四者的一句话分工。</text>
+</svg>

@@ -252,6 +252,14 @@ error[E0502]: cannot borrow `*v` as mutable because it is also borrowed as immut
 
 `println!` 也常被误认为「借用持续到块尾」。它只在语句期间借走格式化参数，所以 `let r = &v; println!("{r:?}"); v.push(4);`（`r` 之后不再使用）实测合法。
 
+<div style="text-align: center;">
+
+![图 1. 借用区域是活跃区间，不是花括号](./img/nll-regions.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 借用区域是活跃区间，不是花括号：读法——横轴自上而下就是源码行序，蓝色条是共享借用的活跃区间，红色条是独占借用点，两段相交即 E0502；删掉第 5 行后蓝条在第 2 行收尾，冲突自然消失。</p>
+
 ### Destruction and Move Are the Real Use Sites
 
 每个析构在 MIR 上是一条 `drop(lvalue)`，因此**把析构提前到某条语句**（`std::mem::drop(v)` 本质是移动）就在那个位置制造了一个使用点：之后还要用借用就冲突。实测报 E0505：

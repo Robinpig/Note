@@ -36,6 +36,14 @@ trait Deserialize<'de>: Sized {
 
 选型第一问：**这个数据会不会离开你的进程**。跨进程/跨版本/跨语言，选自描述；同进程内、同版本、性能敏感，选非自描述。
 
+<div style="text-align: center;">
+
+![图 1. Serde 是两个相反方向的流水线](./img/serde-two-pipelines.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Serde 是两个相反方向的流水线：读法——上面一条流水线看「数据怎么走」（Serialize → Serializer → 字节；Deserializer → Visitor → 类型），中间两块是格式无关的收益与代价、四个真实的坑，底部是排查时的分段法。</p>
+
 ## The Derive Attributes
 
 derive 生成的代码把"字段名怎么映射、哪个字段可选、缺失怎么办"全部参数化，常用属性：
@@ -59,6 +67,74 @@ derive 生成的代码把"字段名怎么映射、哪个字段可选、缺失怎
 1. **`deny_unknown_fields` 与前向兼容互斥**：加上它，对端新增字段你的反序列化就炸。API 边界默认不加，内部配置可以加。
 2. **`default` + `Option` 是两回事**：`Option<T>` 字段缺失时 serde 默认填 `None`，不需要显式 `default`；显式写 `default` 反而把"字段不存在"和"字段是 null"混为一谈。
 3. **枚举的三种表示**（外部标签 `{"A": ...}`、内部标签 `{"type": "A"}`、无标签）改一个就换 wire format，跨语言对接时先和对方确认——这是 serde 最常见的"能编过但对面读不了"来源。
+
+## What the Derive Writes
+
+`#[derive(Serialize, Deserialize)]` 是最容易被当成"编译器魔法"的地方。实际上它只做一件事：把结构体的形状翻译成对 `Serializer` / `Deserializer` 的调用序列，产物是普通的 `impl` 块——`cargo expand` 就能直接读。
+
+序列化侧的形状（以两个 `i32` 字段的 `Point` 为例）：
+
+```rust
+impl Serialize for Point {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut st = s.serialize_struct("Point", 2)?;
+        st.serialize_field("x", &self.x)?;
+        st.serialize_field("y", &self.y)?;
+        st.end()
+    }
+}
+```
+
+四个可以直接推出来的结论：
+
+1. **类型名与字段名都是字面量**。`serialize_struct` 的第二个参数是字段个数；类型名在 JSON 里用不上，但 `toml` 的表名、以及各格式的错误信息会引用它。`rename` / `rename_all` 改的就是这两处字符串常量。
+2. **`skip` 是"少一次调用 + 计数减一"**，不是运行时过滤，所以产物里没有额外分支。
+3. **字段个数是上界而不是等号**：`skip_serializing_if` 成立时实际写出的字段更少。自描述格式无所谓，但需要预知长度的二进制格式会因此错位——`skip_serializing_if` 与 bincode 一类格式组合时的隐患就在这里。
+4. **格式完全不知道 `Point` 存在**：它只收到"开始一个结构、写两个字段、结束"这组调用。这既是 N+M 的来源，也意味着"某格式能否表达这个形状"往往在运行期才暴露（例如只接受 map 的格式收到 struct 调用）。
+
+反序列化侧要同时解决"键是字符串"与"目标是强类型"，于是生成三段东西：
+
+```rust
+enum __Field { x, y, __ignore }   // 键 → 字段的映射，由 Deserialize impl 填充
+
+impl<'de> Visitor<'de> for __Visitor {
+    type Value = Point;
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Point, A::Error> {
+        let mut x = None;
+        let mut y = None;
+        while let Some(k) = map.next_key::<__Field>()? {
+            match k {
+                __Field::x => {
+                    if x.is_some() { return Err(de::Error::duplicate_field("x")); }
+                    x = Some(map.next_value()?);
+                }
+                // y 同理
+                __Field::__ignore => { map.next_value::<de::IgnoredAny>()?; }
+            }
+        }
+        Ok(Point {
+            x: x.ok_or_else(|| de::Error::missing_field("x"))?,
+            // y 同理
+        })
+    }
+}
+```
+
+实际展开还包括 `FIELDS` 常量与 `deserialize_struct` 的入口函数，形状与上面一致。三个由此解释的行为：
+
+- **错误文案里的字段名与 wire 上的名字一致**：`duplicate_field("x")` / `missing_field("x")` 里的字符串，就是 `serialize_field` 用的那个常量，`rename` 一处改动两边同步。
+- **未知字段默认被跳过而不是报错**：`__ignore` 分支用 `IgnoredAny` 消费值却完全不解析内容——这正是"自描述格式能前向兼容"的实现位置；`deny_unknown_fields` 就是把这个分支换成 `unknown_field` 错误。
+- **`Option<T>` 字段缺失时得到 `None`**：不是 `default` 在起作用，而是 derive 对 `Option` 字段单独生成了"缺失即 None"的收尾分支。这也解释了 `Option` 与 `#[serde(default)]` 同写为何语义重叠。
+
+<div style="text-align: center;">
+
+![图 2. derive 展开后的两段代码](./img/serde-derive-shape.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. derive 展开后的两段代码：读法——左边是你的定义，中上格是展开出的 Serialize（字段逐个交出），中下格是展开出的字段枚举与 Visitor（键匹配、缺失与重复检查），右栏是这套生成方式的代价与用法。</p>
+
+代价落在编译期：每个类型多两个 `impl`、一个私有 `enum`、一个 visitor。`serde` 与 `serde_derive` 之外单独拆出 `serde_core`，动机之一就是让"只用 trait、不用 derive"的依赖不必把 `syn` 那一整套带进构建。
 
 ## Zero-Copy Deserialization
 
@@ -110,6 +186,65 @@ struct Owned {
 1. **`serde_yaml` 已归档**（2024 年起 deprecated，官方推荐 `serde_yaml_ng` 或 `serde_norway` 一类 fork）——新项目别再把 `serde-yaml` 加进依赖，这是少数"惯用法会踩归档坑"的地方。
 2. **`bincode` 维护慢但生态绑定深**：它的格式细节（varint 编码、`Option` 的 niche 利用）没有正式规范，跨语言实现几乎不存在——它就是"Rust ↔ Rust 同版本"的格式。
 3. **`rkyv` 是另一种范式**：它不做"反序列化"，而是把序列化结果直接 mmap 后按原布局访问（零拷贝到极致），代价是访问要走 `Archived` 类型、字段布局随编译器变化——适合"写一次读多次"的冷数据，不适合 API。
+
+## What It Costs
+
+derive 的抽象能不能接受，用数字说话比看基准博客可靠。被测对象：10 字段结构体、207 字节 JSON；rustc 1.98.1 (48a229cea 2026-09-01)，aarch64-apple-darwin，serde / serde_json 1.0.229，release（opt-level 3），每轮 20 万次，2026-12-25 本机实测：
+
+| 操作 | 类型形态 | 每次耗时 |
+| --- | --- | --- |
+| 反序列化 | 全 owned（String、Vec of String） | 790 ns |
+| 反序列化 | 借用（&str、Vec of &str） | 356 ns |
+| 序列化 | `to_string` | 302 ns |
+
+三条读法：
+
+1. **借用比 owned 快 2.2 倍，省下来的是分配，不是解析**。`size_of` 分别是 168 与 128 字节，真正的差别在堆：owned 版本要给 5 个字符串字段各做一次 `String::from`（再加 `Vec` 的增长），借用版本只是把指针指进输入缓冲区。这就是 `#[serde(borrow)]` 的适用边界——输入生命周期够长时（HTTP body 已在内存、消息队列给出的 slice），它整体消掉一轮分配；输入是流式读出来的临时 `String` 时就用不上。
+2. **反序列化比序列化慢 2.6 倍**。解析要逐字节判断、在 `Visitor` 里走键匹配（上一节那个 `__Field` 枚举），而序列化只是按顺序写出已知字段。所以读写不对称的系统里，**缓存解析结果**通常比优化序列化更值。
+3. **静态体积是另一笔账**。这份"hello world + serde + serde_json"的 release 二进制是 547 KB（560,000 字节，未 strip），而空 crate 的同类产物只有几十 KB。serde_json 的解析表与错误格式化占了大头——体积敏感的目标（WASM、CLI 单文件分发）必须把这笔计入预算，[WASM](/docs/CS/Rust/WASM.md) 里 100 KB 级的目标就是在这个量级上做减法：换 `postcard`、关掉 `serde_json` 的 `preserve_order`、或者干脆手写解析。
+
+**没有实测的部分要说清**：bincode / postcard 这类二进制格式没在本机跑过，它们的体积与耗时不能从上表外推——字段名与长度前缀的有无，对性能的影响比代码生成策略大一个量级。
+
+最小复现（同一结构体，测借用侧）：
+
+```rust
+let n = 200_000usize;
+let t = std::time::Instant::now();
+let mut sink = 0usize;
+for _ in 0..n {
+    let v: Borrowed<'_> = serde_json::from_str(&json).unwrap();
+    sink += v.name.len();          // 防优化：把结果用出去
+}
+println!("{:.0} ns/op", t.elapsed().as_nanos() as f64 / n as f64);
+```
+
+`std::hint::black_box` 与 `sink` 二选一即可；两者都不做的话，release 下整个循环会被优化掉，测出来的数字会好看到不可信。
+
+## Schema Evolution
+
+真正出事的地方通常不是首次对接，而是"对面升级了"或"我升级了"。
+
+三条规则，按风险从低到高：
+
+1. **加字段**：自描述格式安全，但新字段必须带 `#[serde(default)]` 或本身是 `Option<T>`，否则旧数据会走 `missing_field` 报错。非自描述格式不安全——字节流按字段顺序读，多一个字段就是整体错位，等同换了一种格式。
+2. **改字段名**：不要直接 `rename`。先 `#[serde(alias = "old_name")]` 保留旧名一个发布周期，等所有生产者升级后再删 alias。alias 只作用于反序列化，序列化仍写新名。
+3. **改枚举表示**：`{"A": {...}}`（外部标签）到 `{"type": "A", ...}`（内部标签）是 wire format 的彻底改变，不是重构。跨语言对接优先选 adjacently tagged（`tag` + `content`），形状最不容易被别的语言误解。
+
+变更与格式的兼容矩阵：
+
+| 变更 | 自描述格式 | 非自描述格式 |
+| :--- | :--- | :--- |
+| 加字段（带 `default` / `Option`） | 安全，旧数据得到默认值 | 破坏：字节错位 |
+| 加字段（无 default） | 旧数据报 `missing_field` | 破坏 |
+| 改名 + `alias` 过渡 | 安全（一个发布周期内） | 破坏 |
+| 调换字段顺序 | 安全（按名匹配） | 破坏（按序读取） |
+| 加枚举变体 | 旧读者报 `unknown variant`，需 `#[serde(other)]` 之类兜底 | 破坏 |
+| 换枚举标签形态 | 破坏，需双读或数据迁移 | 破坏 |
+
+两条工程做法：
+
+- **把 wire format 钉成测试**。自描述格式用快照测试（`insta` 一类）比对固定 JSON 字符串；二进制格式把一份 fixture 字节存进仓库，升级时先验证"旧字节还能读"。
+- **显式版本字段**。`#[serde(default = "default_version")] version: u16`，读到高于自身支持的版本就返回错误，而不是尽力解析——猜错的代价通常比报错大。
 
 ## Patterns and Anti-Patterns
 

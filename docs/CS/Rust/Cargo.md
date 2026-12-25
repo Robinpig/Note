@@ -18,6 +18,14 @@ Cargo 的核心产物不是某个二进制，而是三样东西：由 manifest �
 
 `cargo metadata --format-version 1` 暴露 package graph 与 resolve graph，适合 IDE 和审计工具；`cargo tree -e features` 从人类视角显示 feature 来源。两者在 Cargo 1.98.1 都是内建命令，但前者不是稳定的 rustc 调用脚本接口。
 
+<div style="text-align: center;">
+
+![图 1. Cargo 里有三张图，不是一张](./img/cargo-three-graphs.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Cargo 里有三张图，不是一张：读法——从左到右是「意图 → 求解 → 编译」，箭头不可逆：manifest 写区间、resolver 求出一组版本、unit graph 决定真的编译哪几份。任何关于版本、特性、体积的困惑，都先定位它落在哪张图上。</p>
+
 ## Manifest Anatomy
 
 `Cargo.toml` 是 package manifest；workspace root 的同名文件还可以承担 workspace manifest。一个覆盖常用表的骨架如下：

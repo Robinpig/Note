@@ -1,164 +1,265 @@
 ## Introduction
 
-By default all files created inside a container are stored on a writable container layer. 这带来三个问题：
+存储要回答两个分开的问题：**数据放哪**（生命周期与可见范围）和**文件系统怎么来**（联合挂载）。前者靠三种挂载——volume、bind、tmpfs；后者靠 Storage Driver（graphdriver 的 overlay2，或 Engine 29 默认的 containerd image store）把镜像层与容器可写层拼成 rootfs。
 
-- The data doesn't persist when that container no longer exists，且很难被别的进程取出来
-- 可写层与宿主机强耦合，无法随容器迁移
-- Writing into a container's writable layer requires a storage driver to manage the filesystem（联合挂载），相比直接写宿主机文件系统多一层抽象，性能更差
+> [!NOTE]
+> 版本基线：Docker Engine **29**（29.10.2）。新装默认使用 **containerd image store**（`docker info` 显示 `overlayfs`）；从旧版本升级的数据目录仍可能是 **overlay2**。源码片段取自 moby 模块快照 `v2.0.0-beta.31`：graphdriver 片段用于说明 overlay2 联合挂载机制，`daemon/containerd` 片段与 containerd v2.4.2 的插件命名用于说明新存储布局。
 
-Docker 给容器持久化提供了三种挂载方式：**volumes**、**bind mounts**、**tmpfs**——它们解决的是"数据放哪"的问题；而 storage driver（overlay2 / containerd snapshotter）解决的是"镜像层怎么叠"的问题。两者经常被人混为一谈，其实完全不是一层东西。
+## Three Kinds of Mounts
 
-```plain
-容器看到的视图（由下往上）
-┌─────────────────────────────────┐
-│ 容器可写层（CoW）                │  ← 容器删了就没了
-├─────────────────────────────────┤
-│ Init 层（/etc/hosts、resolv.conf）│  ← Docker 临时注入
-├─────────────────────────────────┤
-│ 镜像只读层 N ... 1               │  ← 来自 [Docker 镜像](/docs/CS/Container/Docker/image.md)
-└─────────────────────────────────┘
-   ↑ volume / bind mount 会直接"盖"在某个路径上，绕过 CoW
-```
+![存储：三类挂载与 Storage Driver](img/storage-mounts.svg)
 
-## 三种挂载方式
+<p style="text-align: center;">图 1. 容器可写层随容器生灭；volume / bind / tmpfs 把数据放到容器生命周期之外，但三者的所有权与风险不同。</p>
 
-An easy way to visualize the difference among volumes, bind mounts, and `tmpfs` mounts is to think about where the data lives on the Docker host。
-
-| 方式 | 数据落在哪 | 生命周期 | 典型场景 |
+| 方式 | 存放位置 | 生命周期 | 适用 |
 | :-- | :-- | :-- | :-- |
-| volume | 宿主机上由 Docker 管理的区域（Linux 下 `/var/lib/docker/volumes/`） | 独立于容器，`docker volume rm` 才删 | 数据库数据、需要备份/迁移的有状态服务 |
-| bind mount | 宿主机任意路径 | 与宿主机文件同生共死 | 挂载源码热更新、共享配置文件、读 `/proc` 之类 |
-| tmpfs | 只存在于宿主机内存 | 容器停止即消失 | 密钥、session、不需要落盘的临时文件 |
+| **volume** | `/var/lib/docker/volumes/<name>/_data` | 独立于容器；`docker rm -v` 才会连带删匿名卷 | 数据库数据、容器间共享、备份 |
+| **bind mount** | 宿主任意路径 | 完全跟宿主路径走 | 开发挂源码、给容器配置/证书文件 |
+| **tmpfs** | 内存 | 容器停即消失，计入内存 | 临时文件、缓存、需要内存盘的数据 |
+| 可写层 | 容器自身的 upper 目录 | 容器删除即丢 | 只是运行时写入，不是持久化 |
 
-No matter which type of mount you choose, the data looks the same from within the container——都是容器文件系统里的一个目录或文件。
+选择顺序：需要持久 → volume；需要把宿主已有目录带进去 → bind；只是临时高速写 → tmpfs。**可写层不是数据落点**：删容器就没了，而且写它会触发 copy-up，性能差。
 
-```shell
-# 具名 volume（推荐）
-docker run -d -v dbdata:/var/lib/postgresql/data postgres:17
+## overlay2 Mechanics
 
-# 匿名 volume（Docker 随机命名，容器删了容易变孤儿）
-docker run -d -v /var/lib/postgresql/data postgres:17
+overlayfs 三个目录：`lowerdir`（只读层，可多个）、`upperdir`（可写层）、`merged`（合并视图）。每个容器目录下有三个文件/目录：`lower`（记录 lowerdir 链）、`diff`（upperdir）、`merged`（挂载点），还有一个 `link` 文件指向 `/var/lib/docker/overlay2/l/<短名>`，用于缩短挂载参数长度（overlayfs 对 lowerdir 字符串长度有限制）。
 
-# bind mount
-docker run -d -v "$PWD/conf:/etc/nginx/conf.d:ro" nginx
+挂载时读 `lower` 文件拼出 lowerdir，没有 lower（比如 `FROM scratch`）就直接返回 diff 目录——这是 `Driver.Get` 的实际逻辑：
 
-# --mount 语法（更显式，支持更多选项）
-docker run -d --mount type=volume,src=dbdata,dst=/data \
-           --mount type=tmpfs,dst=/run/secrets,tmpfs-size=16m app:latest
+```go
+// moby daemon/graphdriver/overlay2/overlay.go
+func (d *Driver) Get(id, mountLabel string) (_ string, retErr error) {
+	d.locker.Lock(id)
+	defer d.locker.Unlock(id)
+	dir := d.dir(id)
+	if _, err := os.Stat(dir); err != nil {
+		return "", err
+	}
+
+	diffDir := path.Join(dir, diffDirName)
+	lowers, err := os.ReadFile(path.Join(dir, lowerFile))
+	if err != nil {
+		// If no lower, just return diff directory
+		if os.IsNotExist(err) {
+			return diffDir, nil
+		}
+		return "", err
+	}
 ```
 
-### 该选哪个
+`lower` 文件里存的不是绝对路径，而是一串指向 `l/` 目录的短链接名——由 `getLower` 拼成完整的 lowerdir 链，并顺手挡住过深的层数：
 
-- **持久化数据一律用 volume**：Docker 管理、有 API、可备份、可跨容器共享，且不需要关心宿主机目录权限
-- **开发期挂载代码用 bind mount**：改文件立即生效，比重建镜像快
-- **密钥与临时文件用 tmpfs**：不落盘、不进镜像层，见 [Docker 安全](/docs/CS/Container/Docker/security.md)
-- 挂载 **单个文件**（如 `nginx.conf`）时，某些编辑器用"删除+新建"保存会导致 inode 变化、挂载失效，这是 bind mount 的经典坑
+```go
+// moby daemon/graphdriver/overlay2/overlay.go
+func (d *Driver) getLower(parent string) (string, error) {
+	parentDir := d.dir(parent)
 
-## Volume 的日常操作
+	// Ensure parent exists
+	if _, err := os.Lstat(parentDir); err != nil {
+		return "", err
+	}
 
-```shell
-docker volume create dbdata
-docker volume ls
-docker volume inspect dbdata          # 看真实路径 Mountpoint
-docker volume rm dbdata
-docker volume prune                   # 清理未被任何容器引用的卷
-```
+	// Read Parent link fileA
+	parentLink, err := os.ReadFile(path.Join(parentDir, "link"))
+	if err != nil {
+		return "", err
+	}
+	lowers := []string{path.Join(linkDir, string(parentLink))}
 
-备份与迁移的标准姿势是"用第三方容器挂载同一个卷"：
-
-```shell
-# 备份
-docker run --rm -v dbdata:/data -v "$PWD":/backup alpine \
-  tar czf /backup/dbdata.tgz -C /data .
-
-# 恢复
-docker run --rm -v dbdata:/data -v "$PWD":/backup alpine \
-  tar xzf /backup/dbdata.tgz -C /data
-```
-
-注意：不要把宿主机进程直接写进 `/var/lib/docker/volumes/`——这块区域归 Docker 管，非 Docker 进程改它可能导致权限和 SELinux 标签错乱。
-
-## Storage Driver 与 snapshotter
-
-storage driver 负责把镜像的多个只读层和容器可写层联合挂载成一个目录视图。
-
-- **overlay2**（长期默认）：基于内核 [overlayfs](/docs/CS/OS/Linux/fs/overlayfs.md)，把镜像层设为 `lowerdir`、容器可写层设为 `upperdir`
-- **containerd snapshotter**：Engine 29 起**新装环境的默认 image store** 走 containerd 的 content store + snapshotter，传统 graph driver 转为 deprecated，未来会移除
-
-这次切换带来的变化：
-
-| 维度 | graph driver（overlay2） | containerd image store |
-| :-- | :-- | :-- |
-| 层管理 | graphdriver 自己管 | containerd content store + snapshotter |
-| 生态对齐 | Docker 独有 | 与 [containerd](/docs/CS/Container/k8s/containerd.md)、K8s 一致 |
-| 新能力 | 无 | 多 snapshotter、lazy pulling（nydus/stargz/soci） |
-| 迁移 | 老安装不受影响 | 新装默认，可显式退出 |
-
-Engine 29.9.0 起 lazy pulling 对 nydus / overlaybd / soci / stargz 默认开启——大镜像可以先起容器、按需拉取层，冷启动明显变快。
-
-驱动选择（`docker info | grep -A5 "Storage Driver"`）一般不用改，但要留意：
-
-- `vfs` 是"每个层一个完整目录"，只用于测试，性能极差
-- `devicemapper`、`aufs` 属于历史遗留
-- Windows / macOS 上的 Docker Desktop 跑在 VM 里，性能瓶颈往往是虚拟化层的文件共享而非驱动本身
-
-## 写时复制的性能陷阱
-
-CoW 在"小文件多、读多写少"的场景很划算，但也有明确的代价：
-
-1. **改大文件要整份上浮**：第一次写 2GB 的文件会复制 2GB 到可写层
-2. **删除不减体积**：删文件只是写 whiteout，底层块还在
-3. **层层叠加的查找开销**：层数越多，路径解析越慢，建议控制在十几层以内
-4. **数据库类负载**：高 IOPS + 大文件随机写，直接放 volume 走宿主机文件系统，别走容器可写层
-
-验证容器到底占了多少空间：
-
-```shell
-docker ps -s              # 每容器的 size（可写层）与 virtual size（含镜像）
-docker system df -v       # 镜像/容器/卷/构建缓存分项占用
-```
-
-## 日志也是磁盘杀手
-
-默认日志驱动是 `json-file`，**没有大小限制**。一个疯狂打印的容器可以把宿主磁盘写满，进而拖垮整台机器（Docker daemon 也会异常）。
-
-`daemon.json` 里必须设限：
-
-```json
-{
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "10m",
-    "max-file": "3"
-  }
+	parentLower, err := os.ReadFile(path.Join(parentDir, lowerFile))
+	if err == nil {
+		parentLowers := strings.Split(string(parentLower), ":")
+		lowers = append(lowers, parentLowers...)
+	}
+	if len(lowers) > maxDepth {
+		return "", errors.New("max depth exceeded")
+	}
+	return strings.Join(lowers, ":"), nil
 }
 ```
 
-或者按容器指定：`docker run --log-opt max-size=10m --log-opt max-file=3 ...`。高吞吐场景可换 `local`（紧凑二进制格式）或 `journald`/`fluentd` 交给外部日志系统（驱动全目录、轮转与 dual logging 详见 [Docker 日志](/docs/CS/Container/Docker/logging.md)）。
+这解释了为什么镜像层数超过上限（128 层，Docker build 老限制）会失败、为什么每层都多一个 `link` 短名：overlayfs 的 `lowerdir=` 是一个挂载选项字符串，路径越长越容易越界，短名目录把长度压下来。
 
-## 清理
+## The containerd Snapshotter Store
 
-```shell
-docker container prune     # 已停止的容器
-docker image prune -a      # 未被任何容器引用的镜像（含 dangling）
-docker volume prune        # 未被引用的卷
-docker network prune       # 未被引用的网络
-docker builder prune       # 构建缓存
-docker system prune -a --volumes   # 一次全清（危险：会删卷）
+Engine 29 默认的 `overlayfs` 不是上面的 graphdriver，而是把镜像与容器文件系统交给 containerd 的两层结构：**content store 存不可变 blob，snapshotter 存解包后的快照**。数据都在 data-root 下，但归属不同：
+
+| 路径 | 归属 | 内容 |
+| :-- | :-- | :-- |
+| `/var/lib/docker/containers/`、`volumes/`、`plugins/` | dockerd | 容器配置与日志、卷、v2 插件，与存储驱动无关 |
+| `/var/lib/docker/containerd/daemon/` | 内嵌（或外部）containerd | containerd 的根目录；`io.containerd.content.v1.content/blobs/sha256/` 是内容寻址的 blob，`io.containerd.snapshotter.v1.overlayfs/` 是 overlayfs 快照，`io.containerd.metadata.v1.bolt/meta.db` 是快照/镜像/租约的元数据 |
+| `/var/lib/docker/overlay2/` | 旧 graphdriver | 只有从旧版本升级且未迁移的 data-root 才有 |
+
+容器启动时不再由 dockerd 自己拼 `lowerdir`，而是由 snapshotter 按快照 ID 准备挂载。镜像的根快照名由各层 `diff_ids` 的 **ChainID** 算出来，这一步就是 `getImageSnapshot`：
+
+```go
+// moby daemon/containerd/image_snapshot.go
+func (i *ImageService) getImageSnapshot(ctx context.Context, descriptor *ocispec.Descriptor) (string, error) {
+	c8dImg := c8dimages.Image{
+		Target: *descriptor,
+	}
+
+	platformImg, err := i.NewImageManifest(ctx, c8dImg, c8dImg.Target)
+	if err != nil {
+		return "", err
+	}
+
+	cfgDesc, err := platformImg.Config(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	if strings.HasPrefix(strings.ToLower(cfgDesc.MediaType), "application/vnd.docker.ai.") {
+		return "", errors.New("Running AI models directly by the Engine is not supported yet, please use 'docker model run' instead")
+	}
+
+	unpacked, err := platformImg.IsUnpacked(ctx, i.snapshotter)
+	if err != nil {
+		return "", err
+	}
+
+	if !unpacked {
+		if err := platformImg.Unpack(ctx, i.snapshotter); err != nil {
+			return "", err
+		}
+	}
+
+	diffIDs, err := platformImg.RootFS(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	snapshot := identity.ChainID(diffIDs).String()
+
+	return snapshot, nil
+}
 ```
 
-> [!WARNING]
-> `docker system prune -a --volumes` 会删除**所有未被运行中容器引用的卷**，包括数据库数据卷。执行前先 `docker volume ls` 确认，生产环境不要随手跑。
+- `diffIDs` 来自镜像 config 的 `rootfs.diff_ids`（未压缩内容的哈希），`identity.ChainID` 把它们按顺序串成链；每个镜像层对应一个 ChainID 命名的 snapshot，同内容镜像天然复用同一条链。
+- 若 `unpacked` 为 false（比如镜像刚 import、或 snapshotter 换过），会在这里同步 `Unpack` 一次再返回快照名，所以"第一次 `docker run` 比预想慢"常常发生在解包，而不是容器创建本身。
+- config 的 mediaType 以 `application/vnd.docker.ai.` 开头的模型镜像在这里直接报错，提示改用 `docker model run`：Engine 29 不把模型包当普通 rootfs 跑容器，把它和非模型镜像分开。
+- 容器的可写层由 `createLayer` 准备：先以 `layerName` 为 ID 创建一个 **lease**，把 lease 写进 context，再 `sn.Prepare(ctx, layerName, parentSnapshot)`，`parentSnapshot` 就是镜像根快照的 ChainID；有 `--init` 时先 `prepareInitLayer` 并把 parent 换成 `<layerName>-init` 快照，daemon 开了 userns-remap（`idMapping` 非空）时走 `remapSnapshot` 创建做过 UID/GID 映射的快照。lease 是 containerd GC 的引用凭证，容器存在期间它保证快照与祖先层不会被清掉；`rwLayer.Mount` 最终只是向 snapshotter 要 `mount.Mounts` 并挂载。
+- 这套结构引出的运维差异：`du -sh /var/lib/docker/overlay2` 看不到新存储的占用，要看 `/var/lib/docker/containerd/daemon` 与 `docker system df -v`；不要把 content store 的 blob 当普通 tar 手删，删了 blob 而元数据还在会让镜像引用悬空；`image prune` 删除的是镜像引用，内容与快照由 containerd GC 根据 lease/标签回收。
+- 不要在同一 data-root 上手工混用两种布局：旧 data-root 升级后保持 overlay2 就继续用旧目录；切到 containerd store 时交给 daemon 迁移逻辑（`daemon/containerd/migration/`）处理，迁移前备份。
+
+## Copy-on-Write Traps
+
+- **大文件小改动 = 整份复制**：数据库文件、WAL、日志文件放在可写层会反复 copy-up，性能雪崩；把数据目录挂 volume。
+- **层数过深**：history 层太多时 lowerdir 链变长，创建与 readdir 变慢；多阶段构建与合并 RUN 能缓解。
+- **跨层删文件不减体积**：在 next 层 `rm` 只是加 whiteout，前一层仍占空间；要在构建时把清理放进同一条 RUN。
+- **fuse-overlayfs**：rootless 下内核不允许非特权 overlay 时退回它，性能明显下降（见 [rootless](/docs/CS/Container/Docker/rootless.md)）。
+
+## Volume Operations
+
+```bash
+docker volume create pgdata
+docker run -d --name pg -v pgdata:/var/lib/postgresql/data postgres:18
+docker volume ls
+docker volume inspect pgdata --format '{{.Mountpoint}}'
+# 备份：用临时容器挂同一个卷
+docker run --rm -v pgdata:/data -v "$PWD":/backup busybox tar czf /backup/pgdata.tgz -C /data .
+docker volume prune        # 删未被容器引用的匿名卷
+```
+
+- **命名卷 vs 匿名卷**：`-v pgdata:/data` 是命名卷，`-v /data` 是匿名卷（容器删除后留在 dangling 列表）；生产只用命名卷。
+- **`--mount` 比 `-v` 清晰**：`--mount type=bind,src=/host/dir,dst=/data,readonly` 参数不靠冒号分隔，路径含特殊字符时更安全。
+- **bind 的宿主路径必须存在**：`-v` 会自动创建一个空目录，`--mount` 直接报错——前者常导致"挂了个空目录"的静默错误。
+- **SELinux**：启用 SELinux 的宿主要加 `:Z` 或 `:z` 标签，否则容器读不到挂载内容。
+
+## Logs Are Also Disk
+
+容器日志默认走 json-file，写在 `/var/lib/docker/containers/<id>/<id>-json.log`，**默认不轮转**。镜像、容器可写层、日志、卷四者都吃磁盘，排障先看：
+
+```bash
+docker system df -v        # 镜像/容器/卷/构建缓存各自占用
+du -sh /var/lib/docker/containers/*/*-json.log | sort -h | tail
+```
+
+日志轮转配置见 [Docker 日志](/docs/CS/Container/Docker/logging.md)；`docker system prune` 会删掉停止的容器、无 tag 镜像与构建缓存，执行前看清 `-a` 与 `--volumes` 的差异。
+
+## Cleaning Up
+
+| 命令 | 删除对象 |
+| :-- | :-- |
+| `docker container prune` | 已停止的容器与可写层 |
+| `docker image prune` / `-a` | 悬空镜像 / 所有无容器引用的镜像 |
+| `docker volume prune` | 未被引用的卷（**数据会没**） |
+| `docker builder prune` | 构建缓存 |
+| `docker system prune -a --volumes` | 以上全部（最重） |
+
+## Production Practices
+
+**文件系统与分区**：
+
+- `/var/lib/docker` 独立分区或独立卷，建议 XFS（`ftype=1`，否则 overlay2 报 `upper fs does not support d_type`）或 ext4；不要放 NFS/CIFS（overlay2 不支持，且锁语义不可靠）。
+- 文件系统 mount 选项保持 `pquota`（XFS）才能按容器配额：`dockerd --storage-opt size=10G` 会给容器可写层做项目配额。overlay2 的 `parseStorageOpt` 只认 `size` 这一个键：
+
+```go
+// moby daemon/graphdriver/overlay2/overlay.go
+func (d *Driver) parseStorageOpt(storageOpt map[string]string, driver *Driver) error {
+	// Read size to set the disk project quota per container
+	for key, val := range storageOpt {
+		key = strings.ToLower(key)
+		switch key {
+		case "size":
+			size, err := units.RAMInBytes(val)
+			if err != nil {
+				return err
+			}
+			driver.options.quota.Size = uint64(size)
+		default:
+			return fmt.Errorf("Unknown option %s", key)
+		}
+	}
+
+	return nil
+}
+```
+
+这个配额只限制容器的**可写层**，不限制 volume；容器写满可写层表现为 `no space left on device`，而不是宿主机整盘满。
+
+- **Engine 29 的 containerd store 下**，`--storage-opt size` 仍作用在 snapshotter 的 upper 上；限制 volume 大小用 `--mount type=volume,volume-opt=...` 或 XFS project quota 由编排侧管理，Docker volume 本身不提供 quota。
+
+**卷的备份、恢复与迁移**：
+
+```bash
+# 备份（停机窗口内保证一致性；数据库先做逻辑备份或停写）
+docker run --rm -v pgdata:/data:ro -v /backup:/backup busybox \
+  tar czf /backup/pgdata-$(date +%F).tgz -C /data .
+
+# 恢复（先恢复到新卷再切换，避免覆盖线上数据）
+docker volume create pgdata-restore
+docker run --rm -v pgdata-restore:/data -v /backup:/backup busybox \
+  tar xzf /backup/pgdata-2026-12-25.tgz -C /data
+```
+
+- 备份要校验恢复流程；只看 tar 生成成功等于没备份。
+- 跨主机迁卷只能走"备份 → 传输 → 恢复"，Docker 没有原生的卷迁移或复制。
+- 命名卷名要和编排文件解耦，升级/重建容器不重建卷；`docker compose down` 不要随口加 `-v`。
+
+**磁盘水位与清理**：`docker system df -v` 与 `du -sh /var/lib/docker/*` 作为日常巡检；清理用带过滤器的定时任务而不是一刀切 `prune -a --volumes`（会删掉未挂载的卷数据）。容器日志单独限额，见 [Docker 日志](/docs/CS/Container/Docker/logging.md)；磁盘告警阈值 80%，给容器可写层与日志留出余量。
+
+**SELinux / AppArmor**：SELinux 宿主机用 bind 挂载必须打标签（`:Z` 私有、`:z` 共享），否则 `Permission denied`；AppArmor 的 `docker-default` 会拦截对受保护路径的写入，需要挂载 `/var/lib/mysql` 之类的路径时改用 volume 而不是 bind。
+
+## Reading Order
+
+- 镜像层本身的对象模型：读 [Docker 镜像](/docs/CS/Container/Docker/image.md)；内核侧：读 [overlayfs](/docs/CS/OS/Linux/fs/overlayfs.md)。
+- 日志占盘：读 [Docker 日志](/docs/CS/Container/Docker/logging.md)；资源限额：读 [Docker 性能](/docs/CS/Container/Docker/performance.md)。
+- 集群侧存储：读 [K8s 存储](/docs/CS/Container/k8s/Storage.md)。
 
 ## Links
 
-- [Docker CLI](/docs/CS/Container/Docker/cli.md)
+- [容器化枢纽页](/docs/CS/Container/Container.md)
+- [Docker 镜像](/docs/CS/Container/Docker/image.md)
+- [Docker 日志](/docs/CS/Container/Docker/logging.md)
 - [Docker 性能](/docs/CS/Container/Docker/performance.md)
-- [Docker 运行时](/docs/CS/Container/Docker/runtime.md)
-- [K8s 存储](/docs/CS/Container/k8s/Storage.md)
+- [Docker 安全](/docs/CS/Container/Docker/security.md)
+- [Docker CLI](/docs/CS/Container/Docker/cli.md)
 
 ## References
 
-1. [Manage data in Docker](https://docs.docker.com/engine/storage/)
-2. [Storage drivers](https://docs.docker.com/engine/storage/drivers/)
-3. [containerd image store](https://docs.docker.com/engine/storage/containerd/)
+1. [Use volumes — Docker Docs](https://docs.docker.com/engine/storage/volumes/)
+2. [Bind mounts — Docker Docs](https://docs.docker.com/engine/storage/bind-mounts/)
+3. [overlayfs — Linux Kernel Documentation](https://docs.kernel.org/filesystems/overlayfs.html)
+4. [dive — GitHub](https://github.com/wagoodman/dive)
+5. [Docker Engine 29 release notes](https://docs.docker.com/engine/release-notes/29/)

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">同一个调用，两条路径</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">泛型单态化：每个类型一份代码、直接调用；dyn：一份代码、经 vtable 间接跳转</text>
+
+  <!-- LEFT: static dispatch -->
+  <rect x="40" y="62" width="428" height="300" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.6" fill="#2b4a72">静态分发：fn run&lt;T: Speak&gt;(t: T)</text>
+  <rect x="56" y="92" width="396" height="24" rx="6" fill="#fbfbf8" stroke="#c8d6e8" stroke-width="1"/>
+  <text x="66" y="108" font-size="9" fill="#41556f">调用点：run(Dog::new())　run(Cat::new())　run(默认泛型参数)</text>
+
+  <rect x="56" y="130" width="120" height="66" rx="6" fill="#dfeaf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="66" y="148" font-size="9" fill="#334d70">run::&lt;Dog&gt;</text>
+  <text x="66" y="164" font-size="8.4" fill="#5b6f8a">整段函数被复制</text>
+  <text x="66" y="180" font-size="8.4" fill="#5b6f8a">speak 内联进来</text>
+
+  <rect x="194" y="130" width="120" height="66" rx="6" fill="#dfeaf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="204" y="148" font-size="9" fill="#334d70">run::&lt;Cat&gt;</text>
+  <text x="204" y="164" font-size="8.4" fill="#5b6f8a">又一份机器码</text>
+  <text x="204" y="180" font-size="8.4" fill="#5b6f8a">互不相干</text>
+
+  <rect x="332" y="130" width="120" height="66" rx="6" fill="#f6f2e6" stroke="#cfc7b3" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="342" y="148" font-size="9" fill="#6b6350">run::&lt;Bird&gt;</text>
+  <text x="342" y="164" font-size="8.4" fill="#6b6350">每多一个实参</text>
+  <text x="342" y="180" font-size="8.4" fill="#6b6350">类型就再多一份</text>
+
+  <text x="56" y="220" font-size="9.2" fill="#41556f">换来的：调用是直接 call，无间接跳转、可内联、可跨函数优化；</text>
+  <text x="56" y="236" font-size="9.2" fill="#41556f">代价是代码膨胀与编译时间（实例化数量 = 类型数 × 调用点数，</text>
+  <text x="56" y="252" font-size="9.2" fill="#41556f">这也是泛型链过长会拖慢编译的原因）；跨 crate 泛型必须给</text>
+  <text x="56" y="268" font-size="9.2" fill="#41556f">源码（#[inline] 提示随泛型体一起进 metadata）。</text>
+  <text x="56" y="292" font-size="9.2" fill="#6b7d95">Rust 的泛型是"编译期展开"，不是 Java 的类型擦除：运行时</text>
+  <text x="56" y="308" font-size="9.2" fill="#6b7d95">不存在 T 这个东西，也就不存在装箱与强制转换。</text>
+  <text x="56" y="334" font-size="9.2" fill="#2b4a72">尺寸与对齐在编译期确定 → 可放栈上、可进数组、可零拷贝。</text>
+
+  <!-- RIGHT: dynamic dispatch -->
+  <rect x="492" y="62" width="428" height="300" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="508" y="82" font-size="10.6" fill="#7a5a14">动态分发：&amp;dyn Speak / Box&lt;dyn Speak&gt;</text>
+  <rect x="508" y="92" width="396" height="24" rx="6" fill="#fbfbf8" stroke="#e0d3ae" stroke-width="1"/>
+  <text x="518" y="108" font-size="9" fill="#5d5228">调用点：run(&amp;dog)　run(&amp;cat)　只有这一份 run</text>
+
+  <!-- fat pointer -->
+  <rect x="508" y="130" width="150" height="52" rx="6" fill="#f6e2b8" stroke="#d3b06a" stroke-width="1"/>
+  <text x="518" y="148" font-size="8.8" fill="#6d4f10">胖指针（两个字）</text>
+  <text x="518" y="164" font-size="8.6" fill="#6d4f10">data → 值本体</text>
+  <text x="518" y="178" font-size="8.6" fill="#6d4f10">vtable → 跳表</text>
+  <line x1="660" y1="156" x2="692" y2="156" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <!-- vtable -->
+  <rect x="694" y="130" width="210" height="100" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="704" y="146" font-size="8.8" fill="#a03b33">vtable（每 (类型, trait) 一份）</text>
+  <text x="704" y="162" font-size="8.4" fill="#7d6a66">drop_in_place</text>
+  <text x="704" y="176" font-size="8.4" fill="#7d6a66">size / align</text>
+  <text x="704" y="190" font-size="8.4" fill="#7d6a66">speak（方法槽，顺序属实现细节）</text>
+  <text x="704" y="206" font-size="8.4" fill="#7d6a66">给 BTree / sort 用的比较槽同理</text>
+  <text x="704" y="222" font-size="8.4" fill="#96322a">方法槽按 impl 顺序排列，不可依赖</text>
+
+  <text x="508" y="252" font-size="9.2" fill="#5d5228">换来的：一份机器码服务所有实现，异构集合（Vec&lt;Box&lt;dyn&gt;&gt;）</text>
+  <text x="508" y="268" font-size="9.2" fill="#5d5228">才有可能；代价是每次调用一次间接跳转，跨 crate 无法内联，</text>
+  <text x="508" y="284" font-size="9.2" fill="#5d5228">且要求 trait 对象安全（无泛型方法、无 Self 返回、无 Sized 约束</text>
+  <text x="508" y="300" font-size="9.2" fill="#5d5228">的位置、关联常量不允许）。</text>
+  <text x="508" y="324" font-size="9.2" fill="#8a7333">经验：热路径用泛型，插件/异构集合用 dyn；先用泛型跑通，</text>
+  <text x="508" y="340" font-size="9.2" fill="#8a7333">再在真正需要抹平类型的地方换 dyn，而不是反过来。</text>
+
+  <!-- bottom -->
+  <rect x="40" y="374" width="880" height="142" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="394" font-size="10.4" fill="#2f6b45">三条决策</text>
+  <text x="56" y="416" font-size="9.4" fill="#3f6b52">① 类型集合在编译期已知、且调用在热路径上 → 泛型：零间接成本，但接受代码膨胀与编译变慢。</text>
+  <text x="56" y="436" font-size="9.4" fill="#3f6b52">② 运行时要装不同实现进同一个容器、或要通过边界传出去 → dyn：一份代码换一次间接跳转。</text>
+  <text x="56" y="456" font-size="9.4" fill="#3f6b52">③ 想两者兼得 → 泛型外壳 + dyn 内核（fn run&lt;T: Speak&gt;(t: T) 内部转 &amp;dyn Speak），或反过来把 dyn 的调用点集中起来。</text>
+  <text x="56" y="482" font-size="9.2" fill="#5b7a66">APIT（参数位置的 impl Trait）与泛型等价，只是写不出 turbofish；RPIT（返回位置的 impl Trait）是另一个特性：它承诺一个隐藏的具体类型，</text>
+  <text x="56" y="500" font-size="9.2" fill="#5b7a66">调用方无法命名，因而也不存在"换实现"的自由——两者别混着记。</text>
+
+  <text x="46" y="540" font-size="8.6" fill="#a9a29a">读法：左栏数"几份代码"，右栏数"几次跳转"；同一行代码写泛型还是 dyn，答案就在这两个数字里。</text>
+</svg>

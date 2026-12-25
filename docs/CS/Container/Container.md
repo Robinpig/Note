@@ -72,7 +72,7 @@
 | [Extension](/docs/CS/Container/k8s/Extension.md)、[net](/docs/CS/Container/k8s/net.md)、[Observability](/docs/CS/Container/k8s/Observability.md) | 源码引证与行为描述仍是 **v1.36.4**（net 的 References 也指 v1.36.4） | 同上：回核到 v1.37.2 后再并入主口径 |
 | [CRI-O](/docs/CS/Container/k8s/CRI-O.md)、[PodSecurity](/docs/CS/Container/k8s/PodSecurity.md)、[acl](/docs/CS/Container/k8s/acl.md)、[Issues](/docs/CS/Container/k8s/Issues.md) | 正文以 v1.36 为「当前版本」叙述（CRI-O 只写到 1.36 锁步） | 回核 v1.37.2 后改口径 |
 | client-go、etcd、Pod、Service、Ingress、Config、Resource、Scaling、PDB、NetworkPolicy、Helm、kubeadm、kubectl、Upgrade、GitOps、CNI、DevicePlugin、Events、APF 等 | 无基线声明 | 补一行基线声明；纯用法页可标「随 v1.37.2 文档口径」 |
-| 本机源码树 | 当前机器未检出 kubernetes / containerd / moby 源码 | 分册结论只能做文本互校；要回核 v1.37.2 需先按 tag 检出本地源码 |
+| 本机源码树 | 已检出 kubernetes（v1.37.2，commit `91c32c2b`）、containerd v2.4.2、BuildKit v0.35.2、moby 模块快照 v2.0.0-beta.31 | 回核 v1.37.2 直接读本地源码；moby 取的是模块快照，与 Engine 29.10.2 可能有 patch 差异，按各分册页首声明理解 |
 
 ## Reading Path
 
@@ -108,7 +108,7 @@
 
 需要区分的是**两个不同层次的接口标准**：OCI 管的是"运行时怎么起一个容器进程"，而 K8s 侧的 CRI（Container Runtime Interface）管的是"kubelet 怎么请求运行时起一个 Pod"。前者是业界规范，后者是 K8s 的内部契约——这就是为什么 K8s 1.24 移除 dockershim 之后，集群能直接接 [containerd](/docs/CS/Container/k8s/containerd.md) 与 [CRI-O](/docs/CS/Container/k8s/CRI-O.md) 而不影响任何镜像格式。
 
-最后交代范围：本页只讨论 **Linux 容器**。Windows 容器（process isolation / Hyper-V isolation）与 Docker Desktop 的 WSL2 后端走的是另一套边界，见 [rootless](/docs/CS/Container/Docker/rootless.md) 的 WSL2 一段与 Limitations 一节。
+最后交代范围：本页只讨论 **Linux 容器**。Windows 容器（process isolation / Hyper-V isolation）与 Docker Desktop 的 WSL2 后端走的是另一套边界，见 [Docker Desktop 与 Windows 容器](/docs/CS/Container/Docker/desktop.md)。
 
 ## The Core Mechanism: Namespace and Cgroup
 
@@ -264,7 +264,7 @@ K8s 的内部细节不在这里展开——[K8s 枢纽页](/docs/CS/Container/k8
 
 **共享内核与攻击面。** 即便可以通过 Mount Namespace 单独挂载另一套发行版的根文件系统，也无法改变共享宿主内核的事实——低版本内核跑不了依赖高版本内核特性的镜像，内核漏洞也会同时暴露给所有容器，"越狱"难度比 VM 低得多。Linux 内核里还有大量资源 / 对象无法被 Namespace 化，最典型的是**时间**：容器内用 `settimeofday(2)` 修改时间会直接改掉整个宿主机的时间，这显然不符合预期。
 
-**Windows 不是共享内核。** "在 Windows 宿主机上跑 Linux 容器"并不是容器共享了 Windows 内核：Docker Desktop / WSL2 的做法是先起一台 Linux 虚拟机，Linux 容器跑在那台 VM 里（见 [rootless](/docs/CS/Container/Docker/rootless.md)）；Windows 原生的 process isolation 容器同样依赖 Windows 内核，跨 OS 就必须落到 VM 边界。
+**Windows 不是共享内核。** "在 Windows 宿主机上跑 Linux 容器"并不是容器共享了 Windows 内核：Docker Desktop / WSL2 的做法是先起一台 Linux 虚拟机，Linux 容器跑在那台 VM 里（见 [Docker Desktop 与 Windows 容器](/docs/CS/Container/Docker/desktop.md)）；Windows 原生的 process isolation 容器同样依赖 Windows 内核，跨 OS 就必须落到 VM 边界。
 
 **Seccomp 加固的代价。** 实践中可用 seccomp 过滤容器内发起的所有 syscall 来加固，但这层过滤必然拖累性能；而且默认情况下，没人能说清该放行哪些、禁止哪些 syscall。性能与可维护性的代价，使得生产环境很少把裸 Linux 容器直接暴露到公网——相关默认与最佳实践见 [Docker 安全](/docs/CS/Container/Docker/security.md)。
 
@@ -293,12 +293,12 @@ Docker 与 Kubernetes 是这片子树的两根主干，但生产里真正把容�
 
 ## How to Read This Subtree
 
-这片子树分两层：本页是概念枢纽，下面挂 [Docker 子树](/docs/CS/Container/Docker/Docker.md)（枢纽 + 镜像与构建、运行与数据、安全与性能、Compose / Swarm）与 [Kubernetes 子树](/docs/CS/Container/k8s/K8s.md)（枢纽 + 四条主链路与组件、控制器与机制、配置与安全、弹性与交付、运维与运行时），另有 [Cilium](/docs/CS/Container/Cilium/Cilium.md) 与 [Podman](/docs/CS/Container/Podman/Podman.md) 两个独立子树、[Harbor](/docs/CS/Container/Harbor.md) / [供应链安全](/docs/CS/Container/SupplyChain.md) / [沙箱运行时](/docs/CS/Container/Sandboxes.md) / [Runtime Security](/docs/CS/Container/RuntimeSecurity.md) 单页专题和 [容器定位](/docs/CS/Container/locate.md) 一篇跨两端；逐篇一句话题目的目录在 [容器知识地图](/docs/CS/Container/README.md)。
+这片子树分两层：本页是概念枢纽，下面挂 [Docker 子树](/docs/CS/Container/Docker/Docker.md)（枢纽 + 运行时/镜像/存储/网络/日志 + Dockerfile/BuildKit/Buildx/Registry 构建链 + 安全/性能/生命周期/rootless/Desktop 与 Windows 容器 + Compose/Swarm/CLI/工具）与 [Kubernetes 子树](/docs/CS/Container/k8s/K8s.md)（枢纽 + 四条主链路与组件、控制器与机制、配置与安全、弹性与交付、运维与运行时），另有 [Cilium](/docs/CS/Container/Cilium/Cilium.md) 与 [Podman](/docs/CS/Container/Podman/Podman.md) 两个独立子树、[Harbor](/docs/CS/Container/Harbor.md) / [供应链安全](/docs/CS/Container/SupplyChain.md) / [沙箱运行时](/docs/CS/Container/Sandboxes.md) / [Runtime Security](/docs/CS/Container/RuntimeSecurity.md) 单页专题和 [容器定位](/docs/CS/Container/locate.md) 一篇跨两端；逐篇一句话题目的目录在 [容器知识地图](/docs/CS/Container/README.md)。
 
 - **最小必读链**：Mental Model → Core Mechanism → Filesystem → Image, Distribution, and Build → Runtime Landscape → Networking → Storage → Lifecycle → Resource Model → Orchestration → K8s 枢纽页。读完这条链，再挑子树分册深挖。
 - **写代码前先看的那两篇**：Docker 侧的 [Dockerfile](/docs/CS/Container/Docker/Dockerfile.md) 与 K8s 侧的 [Pod](/docs/CS/Container/k8s/Pod.md)——前者决定镜像里有什么，后者决定运行时的形状。
 - **偏薄、只当入口用**：`Helm`、`DevicePlugin`、`CRI-O`、`kubectl`、`PodSecurity` 等篇目篇幅明显偏短，够导航不够做源码级判断；要引用它们的结论，先核对对应上游源码或回到枢纽页的指针表找更厚的分册。
-- **仍未闭合的缺口**：Windows 容器、Buildah / Skopeo 等工具链分册（Podman 专题里已点到）、以及停在 v1.36.4 的 k8s 分册（清单见 Known Drift）；生态专题页目前是文档级基线，本机无对应源码树，要升级为源码级需先检出各项目对应 tag。
+- **仍未闭合的缺口**：Buildah 独立分册（skopeo / crane / trivy / hadolint 等工具链已在 [Docker 工具](/docs/CS/Container/Docker/tools.md) 覆盖）、以及停在 v1.36.4 的 k8s 分册（清单见 Known Drift）；生态专题页目前是文档级基线，要升级为源码级需先检出各项目对应 tag。Windows 容器侧已由 [Docker Desktop 与 Windows 容器](/docs/CS/Container/Docker/desktop.md) 覆盖 Engine 的 Windows 源码路径；Docker Desktop 本身闭源，其 VMM / WSL 集成部分只能到官方文档级。
 
 ## Links
 

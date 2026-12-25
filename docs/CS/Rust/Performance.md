@@ -9,6 +9,14 @@
 > [!NOTE]
 > 写作时最新 stable 为 **Rust 1.99.0（2026-10-01）**；本机实测工具链 `rustc 1.98.1 (48a229cea 2026-09-01)` / `cargo 1.98.1`，host `aarch64-apple-darwin`。所有标注「实测」的数字都来自本机真实运行（`rustc -O` 或 `cargo build --release`），**不同机器数值必然不同，可比的是相对关系**；凡取自 release notes / 文档的一律写明出处，不谎称实测。criterion 版本为 0.8.2（`rust_version` 实测 1.86）。
 
+<div style="text-align: center;">
+
+![图 1. 性能优化的阶梯：先定位，再逐级下探](./img/perf-ladder.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 性能优化的阶梯：先定位，再逐级下探：读法——最上面六级决定「先做哪一级」，中间两块决定「怎么知道瓶颈在第几级」，底部是三种白费力气的跑偏。</p>
+
 ## What Zero-Cost Abstraction Actually Means
 
 先做一个可以直接复现的实验：同一个函数写成迭代器链和手写下标循环两种形式，看 `-O`（等价于 release 的 `opt-level = 3`）生成的汇编。

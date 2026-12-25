@@ -12,6 +12,14 @@ Rust 对并发问题的表态是一句很强的话：**能编译过的 safe Rust
 > [!WARNING]
 > 本篇只讲**线程世界**。`async` / `Future` / runtime / 单线程调度下的 `Send` 传染见 [Async](/docs/CS/Rust/Async.md)；`unsafe impl Send` 的责任条款与 UB 边界见 [Unsafe_FFI](/docs/CS/Rust/Unsafe_FFI.md)；`Rc` / `Arc` / `RefCell` 本身的机制见 [Smart_Pointers](/docs/CS/Rust/Smart_Pointers.md)；并发容器与锁 crate 的选型见 [Ecosystem](/docs/CS/Rust/Ecosystem.md)。
 
+<div style="text-align: center;">
+
+![图 1. 一个值能不能跨线程，要过两道闸](./img/send-sync-gates.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 一个值能不能跨线程，要过两道闸：读法——上面两道闸是判据（搬看 Send、借看 Sync，而 Sync 是 &T: Send 的推论），中间三栏是判据在常见类型上的落点，底部两句报错原文是拿来对号的词典。</p>
+
 ## What Counts as a Data Race
 
 本库对数据竞争的口径与 Go / Java / C++ 的内存模型一致，四要素缺一不可：

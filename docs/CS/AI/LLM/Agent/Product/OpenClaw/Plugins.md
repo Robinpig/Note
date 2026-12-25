@@ -43,7 +43,7 @@ OpenClaw 把「可选能力」一律下沉到插件。理由不是架构洁癖�
 
 入口契约是 `definePluginEntry({ id, name, description, configSchema?, register })`，`register` 是插件唯一的 hook 入口——所有能力贡献都从这一个回调里出来。
 
-插件通过 `@openclaw/plugin-sdk` 的**窄 subpath** 接入：包里有 **62 个 export**，形如 `./plugin-entry`、`./core`、`./channel-activity-runtime`、`./provider-http`、`./provider-stream-shared`（`./provider-*` 共十余个）。窄 subpath 的意义是显式边界——插件只能拿到它声明需要的那一小块，**不得反向 import host 内部**（`src/channels`、`src/agents`、`src/plugins`）。
+插件通过 `@openclaw/plugin-sdk` 的**窄 subpath** 接入：包里有 **58 个 subpath**（`exports` 里没有 `"."`，没有全量入口；逐个数与壳文件字节账在 [PluginSDK](/docs/CS/AI/LLM/Agent/Product/OpenClaw/PluginSDK.md)），形如 `./plugin-entry`、`./core`、`./channel-activity-runtime`、`./provider-http`、`./provider-stream-shared`（`./provider-*` 共十余个）。窄 subpath 的意义是显式边界——插件只能拿到它声明需要的那一小块，**不得反向 import host 内部**（`src/channels`、`src/agents`、`src/plugins`）。
 
 ### 运行面的 api 是 Proxy
 
@@ -51,7 +51,7 @@ OpenClaw 把「可选能力」一律下沉到插件。理由不是架构洁癖�
 
 这个设计把「插件持有过期句柄」从静默错误变成显式异常。好处是热重载不会留下幽灵路由；代价是插件作者必须接受「句柄不是永久有效」，长生命周期对象要在每次使用前确认自己还活着。
 
-贡献点规模可以直接数出来：`src/plugins` 里以 `register` 开头的 API 方法约 **70 个**（`registerTool`、`registerChannel`、`registerProvider`、`registerMemoryCapability`、`registerContextEngine`、`registerGatewayMethod`、`registerImageGenerationProvider`、`registerSessionSchedulerJob`……）。这 70 个方法是插件的全部能力面，也是「core 精简」的具体形态——core 只留调度骨架，具体能力靠这些槽位接入。
+贡献点规模可以直接数出来：`src/plugins` 里以 `register` 开头的 API 方法 **56 个**（`OpenClawPluginApi` 共 60 个成员）（`registerTool`、`registerChannel`、`registerProvider`、`registerMemoryCapability`、`registerContextEngine`、`registerGatewayMethod`、`registerImageGenerationProvider`、`registerSessionSchedulerJob`……）。这 56 个方法是插件的全部能力面，也是「core 精简」的具体形态——core 只留调度骨架，具体能力靠这些槽位接入。
 
 ## 两条激活路径
 

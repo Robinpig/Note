@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3105" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3114" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">日志：应用写 stdout，谁负责落盘</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">容器只写 stdout/stderr；shim 收走管道，dockerd 的 logger 负责分流、打标签、落盘或转发</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">应用进程</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">写 fd 1/2，不写文件</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">容器内不该自己轮转日志</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">stderr 与 stdout 同权</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">默认合并到同一流</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">12-Factor 式约定</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">shim 管道</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">containerd 建立 IO 管道</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">shim 复制 stdout/stderr</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">每条消息附时间戳</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">TTY 模式则是 pty</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">日志的第一次搬运</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">logger Copier</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">拆行、加部分日志标记</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">按 driver 写入后端</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">有最大缓冲与速度限制</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">支持多 driver？单 driver+插件</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">解析与分发的中间件</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">后端 driver</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">json-file（默认）</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">local（自带轮转）</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">journald / syslog / fluentd</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">none：丢弃</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">轮转靠 max-size</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">两个必须显式配置的点</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、默认 json-file 不轮转，容器跑久了撑爆 /var/lib/docker；生产要配 max-size 与 max-file 或在 daemon.json 设 defaults</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">二、dual logging：支持读日志的 driver 同时写一份本地缓存，docker logs 在远端日志系统故障时仍可读；只有 json-file/local/journald 支持</text>
+</svg>

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 阶段树与 WorkerDataArray 汇总（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="617" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 阶段树与 WorkerDataArray 汇总（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">左边是 gc+phases 的嵌套打印顺序，右边是一个阶段如何从 per-worker 采样变成一行摘要</text>
+  <rect x="24" y="68" width="466" height="44" rx="8" fill="#1f2a3a" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="257.0" y="88.0" font-size="8.6" fill="#ffffff" text-anchor="middle">Pause Young / Pause Mixed：_gc_pause_time_ms（墙钟）</text>
+  <text x="257.0" y="103.0" font-size="8.6" fill="#ffffff" text-anchor="middle">record_gc_pause_start() → record_gc_pause_end()</text>
+  <line x1="257" y1="112" x2="257" y2="132" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="40" y="132" width="434" height="56" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="153" font-size="9.2" fill="#1f2a3a" font-weight="600">Pre Evacuate Collection Set（info）</text>
+  <text x="52" y="170.0" font-size="7.8" fill="#1f2a3a">Prepare Concurrent Start / Pre Evacuate Prepare</text>
+  <text x="52" y="183.5" font-size="7.8" fill="#1f2a3a">Choose Collection Set / Region Register / Prepare Heap Roots</text>
+  <rect x="40" y="194" width="434" height="56" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="215" font-size="9.2" fill="#1f2a3a" font-weight="600">Merge Heap Roots（info）</text>
+  <text x="52" y="232.0" font-size="7.8" fill="#1f2a3a">Prepare Merge Heap Roots / MergeER / MergeRS + work items</text>
+  <text x="52" y="245.5" font-size="7.8" fill="#1f2a3a">Distribute Log Buffers / MergeLB</text>
+  <rect x="40" y="256" width="434" height="88" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="277" font-size="9.2" fill="#1f2a3a" font-weight="600">Evacuate Collection Set（info）</text>
+  <text x="52" y="294.0" font-size="7.8" fill="#1f2a3a">GCWorkerStart(trace) → ExtRootScan(debug) → root 子项(trace)</text>
+  <text x="52" y="308.0" font-size="7.8" fill="#1f2a3a">ScanHR / CodeRoots / ObjCopy / Termination(debug)</text>
+  <text x="52" y="322.0" font-size="7.8" fill="#1f2a3a">Other / GCWorkerTotal(debug) → GCWorkerEnd(trace)</text>
+  <text x="52" y="336.0" font-size="7.8" fill="#1f2a3a">每行 WorkerDataArray 摘要：min avg max diff sum, Workers: N</text>
+  <rect x="40" y="350" width="434" height="44" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="371" font-size="9.2" fill="#1f2a3a" font-weight="600">Optional：Merge / Evacuate Optional Collection Set</text>
+  <text x="52" y="388.0" font-size="7.8" fill="#1f2a3a">仅当 optional 总耗时 &gt; 0 才打印；Opt* 阶段另算</text>
+  <rect x="40" y="400" width="434" height="84" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="421" font-size="9.2" fill="#1f2a3a" font-weight="600">Post Evacuate Collection Set（info）</text>
+  <text x="52" y="438.0" font-size="7.8" fill="#1f2a3a">NMethod List Cleanup / Reference Processing</text>
+  <text x="52" y="452.0" font-size="7.8" fill="#1f2a3a">Cleanup 1：MergePSS / ClearCardTable / RecalculateUsed（+ 失败恢复）</text>
+  <text x="52" y="466.0" font-size="7.8" fill="#1f2a3a">Cleanup 2：失败 Region / RedirtyCards / FreeCollectionSet</text>
+  <text x="52" y="480.0" font-size="7.8" fill="#1f2a3a">Rebuild Free List / Prepare For Mutator / Expand Heap</text>
+  <rect x="40" y="490" width="434" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="54" y="511" font-size="9.2" fill="#1f2a3a" font-weight="600">Other（info）</text>
+  <text x="52" y="528.0" font-size="7.8" fill="#1f2a3a">顶层残差 = _gc_pause_time_ms - 四段 accounted_ms</text>
+  <rect x="40" y="540" width="434" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)" stroke-dasharray="4 6"/>
+  <text x="54" y="561" font-size="9.2" fill="#1f2a3a" font-weight="600">不计入 pause 的项（debug）</text>
+  <text x="52" y="578.0" font-size="7.8" fill="#1f2a3a">Verify Before / Verify After / Root Region Scan Waiting</text>
+  <text x="24" y="610" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">层级：info 只给大段；debug 展开子项与 WDA 摘要；trace 展开 root 子阶段与边界；</text>
+  <text x="24" y="627" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">task=trace 才打印逐 worker details()。同一批任务在日志里按“可比耗时”重组。</text>
+  <rect x="520" y="68" width="416" height="128" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="534" y="89" font-size="9.4" fill="#1f2a3a" font-weight="600">WorkerDataArray&lt;double&gt;：槽与聚合</text>
+  <text x="532" y="106.0" font-size="7.8" fill="#1f2a3a">slots[0..N-1] 初值 uninitialized；reset() 清零</text>
+  <text x="532" y="120.2" font-size="7.8" fill="#1f2a3a">有效 worker 才写入：record / add / record_or_add</text>
+  <text x="532" y="134.4" font-size="7.8" fill="#1f2a3a">print_summary_on() 跳过 uninitialized 前导槽</text>
+  <text x="532" y="148.6" font-size="7.8" fill="#1f2a3a">有效值 → min / max / sum / contributing_threads</text>
+  <text x="532" y="162.8" font-size="7.8" fill="#1f2a3a">diff = max - min；avg = sum / contributing_threads</text>
+  <rect x="548" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="561.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">3.2</text>
+  <rect x="581" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="594.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">—</text>
+  <rect x="614" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="627.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">4.1</text>
+  <rect x="647" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="660.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">4.0</text>
+  <rect x="680" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="693.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">—</text>
+  <rect x="713" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="726.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">1.5</text>
+  <rect x="746" y="198" width="26" height="26" rx="4" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.3" filter="url(#rough)"/>
+  <text x="759.0" y="215" font-size="8.6" fill="#1f2a3a" text-anchor="middle">2.8</text>
+  <text x="520" y="244" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">WORKER 槽示例：有效 5 个（— 不参与），Workers: 5</text>
+  <rect x="520" y="258" width="416" height="120" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="534" y="279" font-size="9.2" fill="#1f2a3a" font-weight="600">读一行摘要</text>
+  <text x="532" y="296.0" font-size="7.8" fill="#1f2a3a">Scan Heap Roots (ms): Min 1.5 Avg 3.1 Max 4.1 Diff 2.6 Sum 15.6, Workers: 5</text>
+  <text x="532" y="310.6" font-size="7.8" fill="#1f2a3a">• Avg 是贡献者平均，不是墙钟；Sum 在并行下可 &gt; 墙钟</text>
+  <text x="532" y="325.2" font-size="7.8" fill="#1f2a3a">• Diff 大 → 单个 worker 拖尾；Workers 少 → 任务切分或参与不全</text>
+  <text x="532" y="339.8" font-size="7.8" fill="#1f2a3a">• skipped → 无有效采样；print_sum 决定是否打印 Sum</text>
+  <rect x="520" y="394" width="416" height="122" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="534" y="415" font-size="9.2" fill="#1f2a3a" font-weight="600">work items：记录工作量，不是时间</text>
+  <text x="532" y="432.0" font-size="7.8" fill="#1f2a3a">MergeRS：Merged Inline / ArrayOfCards / Howl / Full / Merged Cards</text>
+  <text x="532" y="446.6" font-size="7.8" fill="#1f2a3a">ScanHR：ScannedCards / ScannedBlocks / ClaimedChunks / FoundRoots</text>
+  <text x="532" y="461.2" font-size="7.8" fill="#1f2a3a">MergePSS：CopiedBytes / LABSize / LABWaste / UndoWaste</text>
+  <text x="532" y="475.8" font-size="7.8" fill="#1f2a3a">同一套 min / avg / max / diff / sum 打印逻辑，独立于阶段耗时</text>
+  <rect x="520" y="532" width="416" height="120" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="534" y="553" font-size="9.2" fill="#1f2a3a" font-weight="600">两个 Other 口径不同（源码细节）</text>
+  <text x="532" y="570.0" font-size="7.8" fill="#1f2a3a">per-worker Other = WorkerTotal - (Ext + ScanHR + CodeRoots + ObjCopy + Termination)</text>
+  <text x="532" y="584.6" font-size="7.8" fill="#1f2a3a">→ 未扣 Opt*；参与 optional 的 worker，其 Opt* 落在该 worker 的 Other 里</text>
+  <text x="532" y="599.2" font-size="7.8" fill="#1f2a3a">顶层 Other = _gc_pause_time_ms - (Pre + Merge/Evac + Optional + Post)</text>
+  <text x="532" y="613.8" font-size="7.8" fill="#1f2a3a">→ 已含 optional；所以数组 Other 大而顶层 Other 小是可能的</text>
+  <rect x="520" y="668" width="416" height="86" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="534" y="689" font-size="9.2" fill="#1f2a3a" font-weight="600">trim 时间转移（Evac tracker）</text>
+  <text x="532" y="706.0" font-size="7.8" fill="#1f2a3a">ScanHR / CodeRoots 阶段内调用 trim_queue() 的复制时间</text>
+  <text x="532" y="720.6" font-size="7.8" fill="#1f2a3a">→ 从扫描阶段扣除，record_or_add 到 ObjCopy / OptObjCopy</text>
+  <text x="532" y="735.2" font-size="7.8" fill="#1f2a3a">→ JFR 析构事件区间也排除 trim；随后手动事件补记 ObjCopy</text>
+  <text x="24" y="776" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">读法：先看左边大段与右边写法的关系，再用右边公式拆一条日志；遇到“时间高但 work item 少”先想单价，不要先加线程。</text>
+</svg>

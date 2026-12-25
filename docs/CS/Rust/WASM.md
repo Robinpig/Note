@@ -9,6 +9,14 @@ WASM 是最容易写错的一节，因为「WASM」不是一个目标。Rust 编
 > [!NOTE]
 > 本机未安装任何 wasm target，本篇目标能力描述**全部据 rustc book 的 platform support 页面与 [wasi.dev](http://wasi.dev/) 等官方来源**，未在本机实测（2026-10 核实）。不写具体运行时版本号——这个生态的版本节拍太快，写下来即过期。
 
+<div style="text-align: center;">
+
+![图 1. WASM 的目标谱系](./img/wasm-target-spectrum.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. WASM 的目标谱系：读法——上面三格是三个常用目标（宿主能力递减），中间两块是胶水工具与四个硬事实，底部是按用途的落地判断。</p>
+
 ## The Target Spectrum
 
 | 目标 | std | 宿主模型 | 输出 | 典型用途 |
@@ -47,6 +55,111 @@ Tier 等级的含义（rustc book 的 platform support 分级）决定了你能�
 `web-sys` / `js-sys` 是这条路上的另一半：`web-sys` 是浏览器 API（DOM、fetch、WebGL）的 Rust 绑定，`js-sys` 是 JS 内建对象（`Object`、`Array`、`Promise`）的绑定，两者都由 wasm-bindgen 的 CLI 从 WebIDL 生成。
 
 Component Model 的 *canonical ABI* 把同一思想标准化了：WIT 类型到核心 wasm 类型的转换规则是规范的一部分，不再依赖 bindgen 的私有约定。实践上两处的纪律一致：**跨边界的函数签名越简单越好**。传 `&[u8]` 与回调是可分析的，传复杂的 `Rc<RefCell<...>>` 图则会在胶水里生成大量拷贝与提升代码——这与 C FFI 那条「布局承诺、分配器对上」的清单是两类不同的纪律。
+
+## Three Minimal Shapes
+
+前三节都在讲"为什么"，这一节给"长什么样"。三段代码分别对应三个位置：选目标、导出给 JS、在 WASI 上跑并嵌进宿主。
+
+**一、选定目标并固定下来。** 目标不是命令行参数，而应当写进仓库，否则每个人的产物都不同：
+
+```toml
+# .cargo/config.toml
+[build]
+target = "wasm32-unknown-unknown"
+
+[target.wasm32-unknown-unknown]
+# 让 cargo test 在浏览器里跑（需要 wasm-bindgen-test）
+runner = "wasm-bindgen-test-runner"
+```
+
+选错目标在这里就暴露：`wasm32-unknown-unknown` 上 `std::fs` 编译通过、运行返回错误；换成 `wasm32-wasip1` 同一段代码才能读到文件。把目标写进仓库的另一个好处是 CI 与本地一致——`--target` 只在命令行出现时，最容易被某台机器上的默认值掩盖。
+
+**二、浏览器侧导出：签名只能是 wasm 数字类型，其余交给属性宏翻译。**
+
+```rust
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub fn greet(name: &str) -> String {
+    format!("hello, {name}")
+}
+
+#[wasm_bindgen]
+pub struct Counter {
+    n: u32,
+}
+
+#[wasm_bindgen]
+impl Counter {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Counter {
+        Counter { n: 0 }
+    }
+
+    pub fn bump(&mut self) -> u32 {
+        self.n += 1;
+        self.n
+    }
+}
+```
+
+`&str` 与 `String` 在 wasm 侧是"指针 + 长度"，`#[wasm_bindgen]` 生成的 JS wrapper 负责把它写进线性内存再读回、并在返回后释放。**这就是上一节那句话的具体形态**：跨边界传的不是 C 结构体，而是被胶水搬来搬去的 JS 值。`Counter` 的 `&mut self` 更说明问题——JS 侧拿到的是一个不透明句柄，方法调用实际走的是"句柄 → Rust 指针 → 方法"。
+
+异步同理，只是把 JS 的 `Promise` 包成 Rust `Future`：
+
+```rust
+#[wasm_bindgen]
+pub async fn fetch_len(url: String) -> Result<usize, JsValue> {
+    let resp = web_sys::window().unwrap().fetch_with_str(&url);
+    let resp: web_sys::Response = wasm_bindgen_futures::JsFuture::from(resp).await?.dyn_into()?;
+    let body = wasm_bindgen_futures::JsFuture::from(resp.text()?).await?;
+    Ok(body.as_string().unwrap_or_default().len())
+}
+```
+
+要点不在写法，而在驱动：`async` 函数编译出的 `Future` 由 `wasm-bindgen-futures` 交回浏览器事件循环推进，不需要线程池，也不要求 `Send`——这与 [Async_Runtime](/docs/CS/Rust/Async_Runtime.md) 里"执行器决定一切"的结论一致，只是把执行器换成了 JS 引擎。
+
+**三、WASI 侧与宿主嵌入。** WASI 程序就是一个普通 `main`，差别在于"能看什么"由宿主的授权决定：
+
+```rust
+fn main() -> std::io::Result<()> {
+    let path = std::env::args().nth(1).unwrap_or_else(|| "input.txt".to_string());
+    let text = std::fs::read_to_string(&path)?;
+    println!("{} bytes", text.len());
+    Ok(())
+}
+```
+
+构建与运行（`--dir` 就是 capability 授权：只把当前目录给进去，其余路径在 guest 里不存在）：
+
+```text
+cargo build --release --target wasm32-wasip1
+wasmtime run --dir=. target/wasm32-wasip1/release/app.wasm input.txt
+```
+
+反方向嵌入时，宿主侧需要显式设限，否则恶意模块能把宿主拖死：
+
+```rust
+use wasmtime::{Config, Engine, Linker, Module, Store};
+
+let mut cfg = Config::new();
+cfg.consume_fuel(true);                       // 没有它，set_fuel 不生效
+let engine = Engine::new(&cfg)?;
+let module = Module::from_file(&engine, "guest.wasm")?;
+
+let mut store = Store::new(&engine, ());
+store.set_fuel(10_000_000)?;                  // 指令预算，跑完即 trap
+
+let linker = Linker::new(&engine);            // 只注册允许的导入
+let instance = linker.instantiate(&mut store, &module)?;
+let answer = instance.get_typed_func::<(), i32>(&mut store, "answer")?;
+let v = answer.call(&mut store, ())?;
+```
+
+三段代码合起来说明一件事：**wasm 的"同一份产物"是假象**——目标决定 guest 能看见什么，胶水决定边界怎么翻译，宿主决定资源与权限。三者任一选错，产物就只能在它被选定的那个世界里运行。
+
+> [!NOTE]
+> 本节代码按官方文档的 API 形状书写，本机未装 wasm target，未做编译验证；接口以目标与 crate 的当前文档为准。
 
 ## std on wasm32-unknown-unknown
 

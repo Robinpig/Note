@@ -1,10 +1,10 @@
-# NodeHost
-
 ## Introduction
 
 NodeHost 是 OpenClaw 里「**在别的机器上执行**」的那一层。它不是远程 shell，也不是容器编排——它解决的是一个更窄的问题：**Gateway 需要一台远端主机替它跑 agent 的 turn，而这台主机的网络位置、文件系统、进程生命周期都不归 Gateway 管**。
 
-`src/node-host/` 238 个文件，最大的几块分别是：远端系统命令执行（`invoke-system-run.ts` 32 KB）、运行时装配（`runtime.ts` 31 KB）、工作区管理（`node-worker-workspace.ts` 30 KB + `node-worker-prepared-workspace.ts` 17 KB）、bundle 安装（`node-worker-bundle-installer.ts` 28 KB）、进程监督（`node-worker-supervisor.ts` 27.5 KB + `node-worker-child-lifecycle.ts` 27 KB）、连接与传输（`connection.ts` 19.6 KB + `node-worker-transfer-client.ts` 25 KB）。
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
+
+`src/node-host/` **116 个非测试文件**（全目录 235 个 `.ts`），最大的几块分别是：远端系统命令执行（`invoke-system-run.ts` 32 KB）、运行时装配（`runtime.ts` 31 KB）、工作区管理（`node-worker-workspace.ts` 30 KB + `node-worker-prepared-workspace.ts` 17 KB）、bundle 安装（`node-worker-bundle-installer.ts` 28 KB）、进程监督（`node-worker-supervisor.ts` 27.5 KB + `node-worker-child-lifecycle.ts` 27 KB）、连接与传输（`connection.ts` 19.6 KB + `node-worker-transfer-client.ts` 25 KB）。
 
 一句话概括它的设计取向：**Gateway 下发的是「意图 + 内容」，NodeHost 自己决定「怎么在这台机器上落地」**。所以这一层里最厚的不是 RPC，而是工作区、bundle、进程监督——都是「落地」的事。
 
@@ -53,9 +53,28 @@ NodeHost 是 OpenClaw 里「**在别的机器上执行**」的那一层。它不
 
 stdout 64 KiB / stderr 4 KiB 这个 16:1 的比例是有意的：**成功路径的日志需要更多上下文，失败路径只需要第一现场**。再加 `NODE_MCP_ERROR_MAX_CHARS = 1_024`（MCP 侧错误文案上限），整层的「输出预算」就闭环了——没有任何一条路径能把远端日志无界地灌回 Gateway。
 
+常量本身的写法很直白，值得记的是它们**住在哪**：
+
+```ts
+// src/node-host/node-worker-output.ts
+export const NODE_WORKER_STDOUT_MAX_BYTES = 64 * 1024;
+export const NODE_WORKER_STDERR_MAX_BYTES = 4 * 1024;
+
+// src/node-host/node-worker-supervisor-ownership.ts
+export const NODE_WORKER_STOP_GRACE_MS = 1_000;
+export const NODE_WORKER_FORCE_STOP_WAIT_MS = 4_000;
+
+// src/node-host/mcp.ts
+export const NODE_MCP_ERROR_MAX_CHARS = 1_024;
+```
+
+两个输出上限在 `node-worker-output.ts`（只有一个职责），但**两个停机预算和 ownership 判定同居一个文件**。这不是随手放的：宽限时间多长、强杀等多久，本质上是「我还认为这个进程是我的」的判定延伸——**先确认归属，才谈给多久**。
+
+停机阶梯本身也只有一条链：`child-lifecycle` 里 `setTimeout(() => adapter.kill("SIGKILL"), NODE_WORKER_STOP_GRACE_MS)`，即 SIGTERM 之后 1 秒无条件 SIGKILL，再等 4 秒确认；4 秒内没等到退出信号，就按不可回收处理并交给恢复流程（`node-worker-supervisor-recovery.ts` 同样用这个宽限值给恢复探测设界）。
+
 ## Ownership：谁有权收尸
 
-`node-worker-supervisor-ownership.ts` 只做一件事：判定「这个进程是不是我的」。容器化部署下靠三个 label 定位——`openclaw.node-worker.host` / `.gateway` / `.launch`（分别标识主机、网关实例、launch id）。
+`node-worker-supervisor-ownership.ts` 只做一件事：判定「这个进程是不是我的」。容器化部署下靠三个 label 定位——`openclaw.node-worker.host` / `.gateway` / `.launch`（分别标识主机、网关实例、launch id）。三个 label 的**定义**在 `node-worker-container-engine.ts`（`HOST_LABEL` / `GATEWAY_LABEL` / `LAUNCH_LABEL`），ownership 模块只负责读与比对——写标签的一侧和判归属的一侧是分开的，避免「自己写自己认」的循环论证。
 
 为什么需要这么细？因为 **Gateway 可能重启，而远端进程还活着**。重启后的 Gateway 拿到同一份 launch 记录，必须能回答：这个进程是上一代 Gateway 留下的（该收），还是另一个 Gateway 实例正在用的（不能碰）。三个 label 合起来才能区分这两种情况；只靠 pid 一定错。
 
@@ -77,6 +96,17 @@ stdout 64 KiB / stderr 4 KiB 这个 16:1 的比例是有意的：**成功路径�
 | [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md) | NodeHost 自身怎么被托管（daemon / 容器）在那一页 |
 | [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md) | 重启后如何重认领在途 launch，靠的是这里的三 label 与账本 |
 
+## Corrections
+
+本轮（2026-12-25）按 v2026.12.20 回核：
+
+| 旧口径 | 实际 |
+| :--- | :--- |
+| `src/node-host/` 238 个文件 | **116 个非测试文件**，全目录 235 个 `.ts` |
+| 三个 label 由 `node-worker-supervisor-ownership.ts` 定义 | 定义在 `node-worker-container-engine.ts`（`HOST_LABEL` / `GATEWAY_LABEL` / `LAUNCH_LABEL`）；ownership 模块只读不比写，写与判分开 |
+| 预算常量未给出处 | 补五常量的**文件归属**：`node-worker-output.ts`（两个字节上限）、`node-worker-supervisor-ownership.ts`（两个停机预算）、`mcp.ts`（1 024 字符） |
+| 停机阶梯未写实现 | `child-lifecycle.ts` 用 `setTimeout(() => adapter.kill("SIGKILL"), NODE_WORKER_STOP_GRACE_MS)`：SIGTERM 后 1 秒**无条件** SIGKILL，再等 4 秒确认 |
+
 ## 读这一册要记住的三件事
 
 1. **先账本、后干活**：launch schema 就位才开始准备，否则崩了说不清进度。
@@ -89,3 +119,16 @@ stdout 64 KiB / stderr 4 KiB 这个 16:1 的比例是有意的：**成功路径�
 - [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) / [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)
 - [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
 - [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) / [Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)
+
+## References
+
+1. `src/node-host/node-worker-output.ts` —— `NODE_WORKER_STDOUT_MAX_BYTES = 64 * 1024`、`NODE_WORKER_STDERR_MAX_BYTES = 4 * 1024`。
+2. `src/node-host/node-worker-supervisor-ownership.ts` —— `NODE_WORKER_STOP_GRACE_MS = 1_000`、`NODE_WORKER_FORCE_STOP_WAIT_MS = 4_000` 与归属比对。
+3. `src/node-host/node-worker-container-engine.ts` —— `HOST_LABEL` / `GATEWAY_LABEL` / `LAUNCH_LABEL` 三标签定义。
+4. `src/node-host/node-worker-child-lifecycle.ts` —— SIGKILL 定时器与停机阶梯。
+5. `src/node-host/node-worker-supervisor-recovery.ts` —— 用同一宽限值为恢复探测设界。
+6. `src/node-host/mcp.ts` —— `NODE_MCP_ERROR_MAX_CHARS = 1_024`，以及把 NodeHost 能力暴露为 MCP tools 的入口。
+7. `src/node-host/invoke-system-run.ts`（32 KB）/ `invoke-system-run-plan.ts` —— 先出 plan、再执行的系统命令路径。
+8. `src/node-host/node-worker-bundle-installer.ts`（28 KB）/ `node-worker-workspace.ts`（30 KB）—— ② 装包与 ① 准备的幂等边界。
+9. `src/node-host/connection.ts`（19.6 KB）/ `node-worker-transfer-client.ts`（25 KB）—— 连接、凭据与回传通道。
+10. `./img/openclaw-node-host.svg` —— 图 1 源文件。

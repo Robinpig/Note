@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">std::io 是三层：接口、缓冲、系统调用</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">trait 定义语义、缓冲层决定「几次系统调用」、系统层决定「会不会阻塞」——三层各错一次，症状完全不同</text>
+
+  <rect x="40" y="62" width="880" height="184" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">自下而上：谁负责什么</text>
+
+  <rect x="56" y="96" width="272" height="60" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="68" y="114" font-size="9" fill="#2b4a72">上层 · 接口：Read / Write / Seek / BufRead</text>
+  <text x="68" y="132" font-size="8" fill="#41556f">只规定方法语义（read 返回读了多少、0 表示 EOF），</text>
+  <text x="68" y="146" font-size="8" fill="#41556f">不规定实现，也不保证一次读完。</text>
+
+  <rect x="356" y="96" width="272" height="60" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="368" y="114" font-size="9" fill="#2b4a72">中层 · 缓冲：BufReader / BufWriter</text>
+  <text x="368" y="132" font-size="8" fill="#41556f">攒够一批再交给下一层；fill_buf 一次要 8192 字节，</text>
+  <text x="368" y="146" font-size="8" fill="#41556f">这样上层逐字节读也不必每次穿透到底。</text>
+
+  <rect x="656" y="96" width="248" height="60" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="668" y="114" font-size="9" fill="#2b4a72">底层 · 系统：File / Stdin / TcpStream</text>
+  <text x="668" y="132" font-size="8" fill="#41556f">真正的 read/write 系统调用，</text>
+  <text x="668" y="146" font-size="8" fill="#41556f">会不会阻塞由 fd 的阻塞标志决定。</text>
+
+  <line x1="336" y1="126" x2="352" y2="126" stroke="#555" stroke-width="1.1" marker-end="url(#ah)"/>
+  <line x1="636" y1="126" x2="652" y2="126" stroke="#555" stroke-width="1.1" marker-end="url(#ah)"/>
+
+  <text x="56" y="180" font-size="8.8" fill="#2b4a72">一次「读 8 KB 文件」的账：不开缓冲要 8192 次系统调用，套一层 BufReader 只要 1 次（fill_buf 一次拿满 8192 字节）。</text>
+  <text x="56" y="200" font-size="8.8" fill="#41556f">写方向同理，但多一个「什么时候真的发出去」的问题：BufWriter 只在下一次缓冲满、显式 flush 或 drop 时才落到下一层。</text>
+  <text x="56" y="222" font-size="8.4" fill="#8d867a">所以「日志丢了最后一行」几乎总是忘了 flush；「逐行读很慢」几乎总是没套 BufReader。</text>
+
+  <rect x="40" y="258" width="430" height="160" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="278" font-size="10.2" fill="#2f6b45">四个必须处理的返回形态</text>
+  <text x="56" y="300" font-size="8.6" fill="#3f6b52">read 返回 Ok(0)：读到了 EOF，不是错误，也不代表「暂时没数据」。</text>
+  <text x="56" y="320" font-size="8.6" fill="#3f6b52">Ok(n) 且 n &lt; buf.len()：正常，一次读不完是常态。</text>
+  <text x="56" y="340" font-size="8.6" fill="#3f6b52">Err(Interrupted)：被信号打断，应当重试，不该当失败上报。</text>
+  <text x="56" y="360" font-size="8.6" fill="#3f6b52">Err(WouldBlock)：非阻塞 fd 上暂时没数据（本机实测 os error 35）。</text>
+  <text x="56" y="382" font-size="8.4" fill="#8d867a">要「读满 N 字节」用 read_exact，它内部就是循环 + 上面这几条判断。</text>
+  <text x="56" y="402" font-size="8.4" fill="#8d867a">写方向的对称物是 write_all；单次 write 只保证「写了一部分」。</text>
+
+  <rect x="482" y="258" width="438" height="160" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="278" font-size="10.2" fill="#7a5a14">错在哪一层，看症状就能分</text>
+  <text x="498" y="300" font-size="8.6" fill="#5d5228">「数据不全 / 少一行」→ 接口层：忘了 read_exact 或把 Ok(n) 当读满。</text>
+  <text x="498" y="320" font-size="8.6" fill="#5d5228">「慢，strace 里全是 read」→ 缓冲层：漏了 BufReader / BufWriter。</text>
+  <text x="498" y="340" font-size="8.6" fill="#5d5228">「偶尔卡住」→ 系统层：阻塞 fd 用在了非阻塞场景，或反之。</text>
+  <text x="498" y="360" font-size="8.6" fill="#5d5228">「对端关闭后第一次写就报错」→ BrokenPipe（os error 32），属正常语义。</text>
+  <text x="498" y="382" font-size="8.4" fill="#8d867a">本机实测：对端 RST 之后第一次 write 即 BrokenPipe，而不是等到 flush。</text>
+
+  <rect x="40" y="432" width="880" height="90" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="452" font-size="10" fill="#553a72">两条能直接用的纪律</text>
+  <text x="56" y="474" font-size="8.8" fill="#5a4a6b">① 函数签名收 &amp;mut dyn Read / impl Read，而不是具体类型：测试时能塞 &amp;[u8]，不必造文件。</text>
+  <text x="56" y="494" font-size="8.8" fill="#5a4a6b">② 批量读写一律套缓冲；单次大块（&gt; 缓冲大小）读写则别套，多一次拷贝没意义。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三层是「谁负责什么」，中间两块是「算账」与「按症状定位」，底部两条纪律可直接落到代码。</text>
+</svg>

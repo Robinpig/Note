@@ -33,6 +33,14 @@ impl<'env> Fn<(i32,)> for __Closure<'env> {
 2. **调用语法 `f(x)` 走的是 trait 方法**，所以 `f(1, 2)` 与 `f((1, 2))` 在闭包上是同一件事：参数被打包成元组。
 3. **三个 `Fn*` trait 是自动实现的**：编译器按捕获字段的用法挑最弱的那一个实现（见下节），这就是"闭包能调几次"的全部机制。
 
+<div style="text-align: center;">
+
+![图 1. 闭包不是函数指针：一个匿名类型 + 三种调用能力](./img/closure-capture-traits.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 闭包不是函数指针：一个匿名类型 + 三种调用能力：读法——上面三栏是「捕获 → 调用权限」的映射（Fn / FnMut / FnOnce 是包含关系），中间两块是类型本质与四个易错点，底部是按场景选写法的顺序。</p>
+
 ## Capture: By Reference, By Mutable Reference, By Value
 
 Rust 2021 起闭包按**最小权限**捕获：编译器看函数体怎么用每个自由变量，只捕获必需的最低权限。

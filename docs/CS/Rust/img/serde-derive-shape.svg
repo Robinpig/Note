@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">derive 写出的不是魔法，是两段很长的普通代码</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">一个结构体换一份 Serialize impl、一份 Visitor、一个私有字段枚举；运行时一行反射都没有</text>
+
+  <rect x="40" y="62" width="236" height="150" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.2" fill="#7a5a14">你写的</text>
+  <text x="56" y="106" font-size="8.6" fill="#5d5228">struct Point {</text>
+  <text x="72" y="124" font-size="8.6" fill="#5d5228">x: i32,</text>
+  <text x="72" y="142" font-size="8.6" fill="#5d5228">y: i32,</text>
+  <text x="56" y="160" font-size="8.6" fill="#5d5228">}</text>
+  <text x="56" y="186" font-size="8.2" fill="#8d867a">加上 #[derive(Serialize, Deserialize)]，</text>
+  <text x="56" y="200" font-size="8.2" fill="#8d867a">编译器就在同一 crate 里展开下面两块。</text>
+
+  <line x1="280" y1="136" x2="300" y2="136" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="304" y="62" width="392" height="196" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="320" y="82" font-size="10.2" fill="#2f6b45">① 序列化：把字段一个个交出去</text>
+  <text x="320" y="104" font-size="8.4" fill="#3f6b52">let mut st = s.serialize_struct("Point", 2)?;</text>
+  <text x="320" y="122" font-size="8.4" fill="#3f6b52">st.serialize_field("x", &amp;self.x)?;</text>
+  <text x="320" y="140" font-size="8.4" fill="#3f6b52">st.serialize_field("y", &amp;self.y)?;</text>
+  <text x="320" y="158" font-size="8.4" fill="#3f6b52">st.end()</text>
+  <text x="320" y="182" font-size="8.2" fill="#6b7d95">类型名与字段名都是字面量：rename 只改这两处常量。</text>
+  <text x="320" y="198" font-size="8.2" fill="#6b7d95">skip 等于少一次调用，并把那个计数字面量减一。</text>
+  <text x="320" y="218" font-size="8.2" fill="#8a7333">计数是「上界」：skip_serializing_if 会让实际字段数少于它，</text>
+  <text x="320" y="232" font-size="8.2" fill="#8a7333">定长二进制格式依赖这个数，所以和 bincode 组合要当心。</text>
+  <text x="320" y="250" font-size="8.2" fill="#8d867a">任何格式都不知道 Point 存在，它只收到「结构 + 字段」的调用。</text>
+
+  <rect x="304" y="270" width="392" height="212" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="320" y="290" font-size="10.2" fill="#2b4a72">② 反序列化：一个字段枚举 + 一个 Visitor</text>
+  <text x="320" y="312" font-size="8.4" fill="#2b4a72">enum __Field { x, y, __ignore }</text>
+  <text x="320" y="330" font-size="8.4" fill="#2b4a72">Visitor.visit_map: 一边读键、一边 match</text>
+  <text x="336" y="348" font-size="8.4" fill="#2b4a72">x 已被填过 → duplicate_field("x")</text>
+  <text x="336" y="366" font-size="8.4" fill="#2b4a72">读完仍为 None → missing_field("y")</text>
+  <text x="336" y="384" font-size="8.4" fill="#2b4a72">__ignore → next_value::&lt;IgnoredAny&gt;() 跳过</text>
+  <text x="320" y="408" font-size="8.2" fill="#6b7d95">三个由此可推的行为：</text>
+  <text x="320" y="424" font-size="8.2" fill="#3f6b52">· 报错里的字段名就是字面量名，与 rename 完全一致；</text>
+  <text x="320" y="440" font-size="8.2" fill="#3f6b52">· 未知字段默认被跳过而不是报错，容错点就在 __ignore 这一支，</text>
+  <text x="320" y="454" font-size="8.2" fill="#3f6b52">　deny_unknown_fields 就是把它换成 unknown_field 错误；</text>
+  <text x="320" y="470" font-size="8.2" fill="#3f6b52">· Option 字段的「缺失即 None」是 derive 特判出来的分支。</text>
+
+  <rect x="712" y="62" width="208" height="420" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="728" y="82" font-size="10.2" fill="#553a72">代价与用途</text>
+  <text x="728" y="106" font-size="8.4" fill="#5a4a6b">零运行时：没有字段名表、</text>
+  <text x="728" y="122" font-size="8.4" fill="#5a4a6b">没有反射，全部内联进</text>
+  <text x="728" y="138" font-size="8.4" fill="#5a4a6b">你类型所在的 crate。</text>
+  <text x="728" y="162" font-size="8.4" fill="#5a4a6b">代价是编译时间与代码量：</text>
+  <text x="728" y="178" font-size="8.4" fill="#5a4a6b">每个类型多两个 impl、</text>
+  <text x="728" y="194" font-size="8.4" fill="#5a4a6b">一个 enum、一个 visitor。</text>
+  <text x="728" y="218" font-size="8.4" fill="#8a7333">看懂它的最快方式：</text>
+  <text x="728" y="234" font-size="8.4" fill="#8a7333">cargo expand 直接看展开</text>
+  <text x="728" y="250" font-size="8.4" fill="#8a7333">后的 impl，报错位置、</text>
+  <text x="728" y="266" font-size="8.4" fill="#8a7333">类型推断失败都能对上。</text>
+  <text x="728" y="290" font-size="8.4" fill="#8d867a">手写 impl 的场合只剩两种：</text>
+  <text x="728" y="306" font-size="8.4" fill="#8d867a">derive 表达不了的形状</text>
+  <text x="728" y="322" font-size="8.4" fill="#8d867a">（如 map 的键不是字符串），</text>
+  <text x="728" y="338" font-size="8.4" fill="#8d867a">或要复用同一份逻辑给</text>
+  <text x="728" y="354" font-size="8.4" fill="#8d867a">多个格式做特殊处理。</text>
+  <text x="728" y="378" font-size="8.4" fill="#8d867a">拆 serde_core 的动机也在这：</text>
+  <text x="728" y="394" font-size="8.4" fill="#8d867a">不用 derive 的依赖不必把</text>
+  <text x="728" y="410" font-size="8.4" fill="#8d867a">syn 那一整套带进构建。</text>
+  <text x="728" y="436" font-size="8.2" fill="#a03b33">判据：能不能编译通过、</text>
+  <text x="728" y="452" font-size="8.2" fill="#a03b33">行为对不对，都在展开后的</text>
+  <text x="728" y="468" font-size="8.2" fill="#a03b33">代码里，不用猜宏在做什么。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：左边是你写的定义，中间上格是展开出的 Serialize、下格是展开出的 Visitor，右栏是这套生成方式的代价与用法。</text>
+</svg>

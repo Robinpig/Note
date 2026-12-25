@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Worker：派生一次会话，等于签一份带版本的合同</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/worker 148 文件 / 101 个非测试源文件 · 协议常在 packages/gateway-protocol/src/schema · LAUNCH_VERSION = 4。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="286" height="312" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① descriptor：三段合同，v4</text>
+
+    <rect x="54" y="88" width="258" height="42" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="103" font-size="5.9" font-weight="bold">admission · 身份</text>
+    <text x="64" y="116" font-size="5.6">environmentId / sessionId / ownerEpoch /</text>
+    <text x="64" y="127" font-size="5.6">rpcSetVersion / handshake</text>
+
+    <rect x="54" y="136" width="258" height="54" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="151" font-size="5.9" font-weight="bold">assignment · 权力</text>
+    <text x="64" y="164" font-size="5.6">permissionMode + workerContainmentRoot</text>
+    <text x="64" y="175" font-size="5.6">（类型层面成对：要么都给，要么都不给）</text>
+    <text x="64" y="186" font-size="5.6">浏览器 / 计算机 / GitHub / 工具授权</text>
+
+    <rect x="54" y="196" width="258" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="211" font-size="5.9" font-weight="bold">connectionEndpoint · 怎么连</text>
+    <text x="64" y="224" font-size="5.6">含 TLS pin；maxPayload = 推理载荷上限</text>
+
+    <text x="54" y="248" font-size="6.1" font-weight="bold">版本不匹配 = 拒启，不是尽量兼容</text>
+    <text x="54" y="262" font-size="5.7" fill="#566270">缺字段意味着 worker 在一个比 Gateway 预期</text>
+    <text x="54" y="274" font-size="5.7" fill="#566270">更宽松的环境里跑起来。</text>
+
+    <text x="54" y="296" font-size="6.1" font-weight="bold">与 node 的分工</text>
+    <text x="54" y="310" font-size="5.7">node = 设备（有屏幕/定位/相机）</text>
+    <text x="54" y="322" font-size="5.7">worker = 进程（有工作目录/containment root）</text>
+
+    <text x="54" y="344" font-size="5.7" fill="#566270">embedded-agent.runtime.ts 37 KB 在 worker 侧</text>
+    <text x="54" y="356" font-size="5.7" fill="#566270">跑 agent 循环——它不是瘦客户端。</text>
+
+    <!-- cluster 2 -->
+    <rect x="342" y="60" width="286" height="312" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="356" y="78" font-size="7.4" fill="#566270">② admission：全等校验</text>
+
+    <text x="356" y="98" font-size="5.9">connect 帧 minProtocol = maxProtocol</text>
+    <text x="356" y="110" font-size="5.9">= PROTOCOL_VERSION：不做降级协商</text>
+
+    <rect x="356" y="120" width="258" height="66" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="366" y="135" font-size="5.7">hello.ok 必须五个字段全等：</text>
+    <text x="366" y="147" font-size="5.7">environmentId · sessionId · ownerEpoch ·</text>
+    <text x="366" y="159" font-size="5.7">rpcSetVersion · protocolFeatures（集合相等）</text>
+    <text x="366" y="174" font-size="5.6" fill="#8A6D3B">用「包含」不够：多出来的 feature 会让两侧</text>
+    <text x="366" y="184" font-size="5.6" fill="#8A6D3B">对「这次能做什么」产生静默错位。</text>
+
+    <text x="356" y="204" font-size="5.8">每帧都必须带 id，且 id ≠ admissionId 即关连接</text>
+    <text x="356" y="216" font-size="5.8" fill="#566270">（对不上号＝对面在回别的东西，等下去只是把错位演成超时）</text>
+
+    <text x="356" y="238" font-size="6.1" font-weight="bold">三类错误，只有两类可重试</text>
+    <rect x="356" y="246" width="258" height="58" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="366" y="260" font-size="5.6">AdmissionError：网关明确拒因，仅当 retryable</text>
+    <text x="366" y="272" font-size="5.6">InterruptedError：传输中断（超时/send 失败）</text>
+    <text x="366" y="284" font-size="5.6">EndpointError：TLS pin 失败，不重试同地址</text>
+    <text x="366" y="298" font-size="5.6" fill="#566270">可重试原因只有 gateway-shutdown / unavailable</text>
+
+    <text x="356" y="324" font-size="5.7">四个相位日志：connect-start → socket-open</text>
+    <text x="356" y="336" font-size="5.7">→ hello-sent → hello-ok-received</text>
+    <text x="356" y="352" font-size="5.7" fill="#566270">停在哪条就说明卡在哪一段，排障主干。</text>
+    <text x="356" y="366" font-size="5.7" fill="#566270">超时后 terminate() 而非 close()。</text>
+
+    <!-- cluster 3 -->
+    <rect x="644" y="60" width="196" height="312" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="658" y="78" font-size="7.4" fill="#566270">③ 帧面与额度</text>
+
+    <text x="658" y="98" font-size="5.9" font-weight="bold">三种帧</text>
+    <text x="658" y="111" font-size="5.6">req（有 id）· res（同 id）</text>
+    <text x="658" y="123" font-size="5.6">event（无 id）：inference.event /</text>
+    <text x="658" y="135" font-size="5.6">.terminal / gatewayTool.update</text>
+
+    <text x="658" y="156" font-size="5.9" font-weight="bold">额度都在协议层</text>
+    <text x="658" y="169" font-size="5.6">maxPayload = 推理载荷上限</text>
+    <text x="658" y="181" font-size="5.6">method 名 ≤64</text>
+    <text x="658" y="193" font-size="5.6">心跳 15,000 ms</text>
+    <text x="658" y="205" font-size="5.6">transcript 提交 ≤64 条/批</text>
+    <text x="658" y="217" font-size="5.6">上下文 ≤1,024 条（是条数不是 token）</text>
+    <text x="658" y="229" font-size="5.6">单次输出 ≤1,000,000 token</text>
+
+    <text x="658" y="250" font-size="5.6" fill="#8A6D3B">JSON 解析失败 ⇒ 直接关连接：</text>
+    <text x="658" y="262" font-size="5.6" fill="#8A6D3B">不可信通道不能继续用于权限判断。</text>
+
+    <text x="658" y="284" font-size="5.9" font-weight="bold">局部能力</text>
+    <text x="658" y="297" font-size="5.6">worker-local-inference-v1</text>
+    <text x="658" y="309" font-size="5.6">worker-local-mcp-v2</text>
+    <text x="658" y="321" font-size="5.6" fill="#566270">可在自己那侧跑模型与 MCP，</text>
+    <text x="658" y="333" font-size="5.6" fill="#566270">Gateway 只做编排与授权。</text>
+    <text x="658" y="355" font-size="5.6" fill="#566270">1,024 条如何塞进窗口由</text>
+    <text x="658" y="367" font-size="5.6" fill="#566270">ContextEngine 压缩负责。</text>
+
+    <!-- band -->
+    <rect x="40" y="388" width="800" height="114" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="406" font-size="7.4" fill="#566270">④ feature 是逐条能力开关，不是版本阶梯——四项缺一不可才算「能按当前模式启动」</text>
+
+    <rect x="54" y="416" width="180" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="431" font-size="5.8" font-weight="bold">必需四项</text>
+    <text x="64" y="444" font-size="5.5">execution-context-v2</text>
+    <text x="64" y="455" font-size="5.5">execution-authority-v1</text>
+    <text x="64" y="466" font-size="5.5">gateway-tools</text>
+    <text x="64" y="476" font-size="5.5">exec-approval</text>
+
+    <rect x="244" y="416" width="188" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="254" y="431" font-size="5.8" font-weight="bold">记录与证据</text>
+    <text x="254" y="444" font-size="5.5">transcript-commit-v1</text>
+    <text x="254" y="455" font-size="5.5">live-event-v1 · tool-attempts-v1</text>
+    <text x="254" y="466" font-size="5.5">terminal-evidence-v1</text>
+    <text x="254" y="478" font-size="5.5" fill="#566270">缺了不会崩，但现场会缺证</text>
+
+    <rect x="442" y="416" width="188" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="452" y="431" font-size="5.8" font-weight="bold">生命周期</text>
+    <text x="452" y="444" font-size="5.5">lineage-start-v1</text>
+    <text x="452" y="455" font-size="5.5">idle-retention-v1</text>
+    <text x="452" y="466" font-size="5.5">requester-process-stop-v1</text>
+    <text x="452" y="478" font-size="5.5">process-changes-v1</text>
+
+    <rect x="640" y="416" width="186" height="64" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="650" y="431" font-size="5.8" font-weight="bold">外部绑定与本地能力</text>
+    <text x="650" y="444" font-size="5.5">github-refresh</text>
+    <text x="650" y="455" font-size="5.5">native-process-owner-v1</text>
+    <text x="650" y="466" font-size="5.5">inference-v1 / local-inference-v1</text>
+    <text x="650" y="478" font-size="5.5">local-mcp-v2</text>
+
+    <text x="54" y="492" font-size="5.5" fill="#566270">带 -v1 / -v2 的是同名协议换代：换代会新增 feature 名，而不是原地改语义，于是新 Gateway 可以对旧 worker 只启用旧集合。</text>
+
+    <!-- footer -->
+    <text x="40" y="524" font-size="6.3" fill="#566270">读图纪律：① descriptor 是合同不是配置——v4 三段、版本不匹配即拒启、permissionMode 与 containmentRoot 必须成对；</text>
+    <text x="40" y="536" font-size="6.3" fill="#566270">② 握手是全等校验——五个标识 + feature 集合双向相等，id 不匹配即关连接，只有两种外部状态原因可重试；</text>
+    <text x="40" y="548" font-size="6.3" fill="#566270">③ feature 是能力开关——四项必需构成启动门槛，缺少 exec-approval 就等于一个没有审批闸的执行体。</text>
+
+    <text x="40" y="572" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/worker/{launch-descriptor,worker-connection-admission,worker-connection-frames,worker-connection-contract,</text>
+    <text x="40" y="584" font-size="5.9" fill="#566270">worker-build-identity,worker-connection-endpoint}.ts · packages/gateway-protocol/src/schema/{worker-admission,worker-inference}.ts · 与 NodeHost 册互补。</text>
+  </g>
+</svg>

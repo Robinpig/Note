@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · OAuth2 Client 登录与令牌管理</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · OAuth2 Client 登录与令牌管理</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">授权码 + PKCE 登录、userinfo/OIDC 用户映射，以及 AuthorizedClient 的获取、刷新与持久化</text>
+  <rect x="40" y="66" width="800" height="142" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① 登录：授权码 + PKCE，从跳转到建立本地会话</text>
+
+  <rect x="56" y="92" width="160" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp58"><rect x="56" y="92" width="160" height="54" rx="9.5"/></clipPath>
+  <rect x="56.8" y="92" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp58)"/>
+<text x="136.0" y="110.3" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GET /oauth2/authorization/{id}</text>
+<text x="136.0" y="118.0" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">OAuth2AuthorizationRequestRedirectFilter</text>
+<text x="136.0" y="126.2" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 base URI</text>
+
+  <rect x="242" y="92" width="178" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp59"><rect x="242" y="92" width="178" height="54" rx="9.5"/></clipPath>
+  <rect x="242.8" y="92" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp59)"/>
+<text x="331.0" y="110.6" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">构造授权请求</text>
+<text x="331.0" y="118.6" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">ClientRegistration + scope + state</text>
+<text x="331.0" y="126.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">public client 或 requireProofKey → S256 PKCE</text>
+
+  <rect x="446" y="92" width="158" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp60"><rect x="446" y="92" width="158" height="54" rx="9.5"/></clipPath>
+  <rect x="446.8" y="92" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp60)"/>
+<text x="525.0" y="110.3" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">IdP 授权端点</text>
+<text x="525.0" y="118.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">用户登录 + 同意</text>
+<text x="525.0" y="126.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">回调携带 code + state</text>
+
+  <rect x="630" y="92" width="194" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp61"><rect x="630" y="92" width="194" height="54" rx="9.5"/></clipPath>
+  <rect x="630.8" y="92" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp61)"/>
+<text x="727.0" y="110.3" font-size="7.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">GET /login/oauth2/code/{id}</text>
+<text x="727.0" y="118.2" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">OAuth2LoginAuthenticationFilter</text>
+<text x="727.0" y="126.4" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">校验 state 后换取 token</text>
+
+  <line x1="218" y1="119" x2="240" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="422" y1="119" x2="444" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="606" y1="119" x2="628" y2="119" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="224" width="800" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="240" font-size="9.6" fill="#2B4674" font-weight="600">② 回调处理：token + userinfo，得到 OAuth2AuthenticationToken / OidcUser</text>
+
+  <rect x="56" y="250" width="180" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp62"><rect x="56" y="250" width="180" height="54" rx="9.5"/></clipPath>
+  <rect x="56.8" y="250" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp62)"/>
+<text x="146.0" y="268.3" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2LoginAuthenticationProvider</text>
+<text x="146.0" y="276.1" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">code + verifier → token endpoint</text>
+<text x="146.0" y="284.2" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">生成 OAuth2User</text>
+
+  <rect x="262" y="250" width="180" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp63"><rect x="262" y="250" width="180" height="54" rx="9.5"/></clipPath>
+  <rect x="262.8" y="250" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp63)"/>
+<text x="352.0" y="268.6" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2UserService</text>
+<text x="352.0" y="276.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">DefaultOAuth2UserService 拉取 userinfo</text>
+<text x="352.0" y="284.4" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">按 userNameAttributeName 映射 principal</text>
+
+  <rect x="468" y="250" width="168" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp64"><rect x="468" y="250" width="168" height="54" rx="9.5"/></clipPath>
+  <rect x="468.8" y="250" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp64)"/>
+<text x="552.0" y="268.6" font-size="7.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OIDC：OidcUserService</text>
+<text x="552.0" y="276.5" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">校验 ID Token nonce / iss / aud</text>
+<text x="552.0" y="284.4" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">OidcUser 含 idToken claims</text>
+
+  <rect x="662" y="250" width="162" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp65"><rect x="662" y="250" width="162" height="54" rx="9.5"/></clipPath>
+  <rect x="662.8" y="250" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp65)"/>
+<text x="743.0" y="268.3" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2AuthenticationToken</text>
+<text x="743.0" y="276.2" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">principal + authorities</text>
+<text x="743.0" y="284.4" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认保存到 SecurityContext</text>
+
+  <rect x="40" y="372" width="800" height="162" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="388" font-size="9.6" fill="#1E6B52" font-weight="600">③ 调用下游：AuthorizedClientManager 获取、刷新并持久化令牌</text>
+
+  <rect x="56" y="398" width="192" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp66"><rect x="56" y="398" width="192" height="56" rx="9.5"/></clipPath>
+  <rect x="56.8" y="398" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp66)"/>
+<text x="152.0" y="417.6" font-size="7.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">DefaultOAuth2AuthorizedClientManager</text>
+<text x="152.0" y="425.2" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 provider：authorization_code</text>
+<text x="152.0" y="433.1" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">refresh_token / client_credentials</text>
+
+  <rect x="274" y="398" width="204" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp67"><rect x="274" y="398" width="204" height="56" rx="9.5"/></clipPath>
+  <rect x="274.8" y="398" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp67)"/>
+<text x="376.0" y="413.6" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2AuthorizedClientRepository</text>
+<text x="376.0" y="421.4" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">默认请求/会话级存储</text>
+<text x="376.0" y="429.3" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">成功回调 saveAuthorizedClient</text>
+<text x="376.0" y="437.2" font-size="6.2" fill="#566270" text-anchor="middle" dominant-baseline="central">失败回调移除客户端</text>
+
+  <rect x="504" y="398" width="320" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp68"><rect x="504" y="398" width="320" height="56" rx="9.5"/></clipPath>
+  <rect x="504.8" y="398" width="3.6" height="56" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp68)"/>
+<text x="664.0" y="413.8" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">OAuth2AuthorizedClientService / 非请求上下文</text>
+<text x="664.0" y="421.6" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">InMemoryOAuth2AuthorizedClientService / JdbcOAuth2AuthorizedClientService</text>
+<text x="664.0" y="429.4" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">定时任务、无 HTTP 请求时用 AuthorizedClientServiceOAuth2AuthorizedClientManager</text>
+<text x="664.0" y="437.2" font-size="6.1" fill="#566270" text-anchor="middle" dominant-baseline="central">@RegisteredOAuth2AuthorizedClient 注入 OAuth2AuthorizedClient</text>
+
+  <rect x="40" y="500" width="800" height="36" rx="9" fill="#FFF9DB" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="514" font-size="6.6" fill="#343a40">下游携带：RestClient 用 OAuth2ClientHttpRequestInterceptor，WebClient 用 ServletOAuth2AuthorizedClientExchangeFilterFunction / ServerOAuth2AuthorizedClientExchangeFilterFunction。</text>
+
+</svg>

@@ -7,6 +7,14 @@ no_std 本身的机制（能力边界、panic_handler / eh_personality / global_
 > [!NOTE]
 > 本篇 crate 版本号取自 crates.io sparse index 实测（2026-10-08），MSRV 取自索引 `rust_version` 字段。**裸机目标上的链接、烧录、芯片运行结果未在本机实测**（宿主是 `aarch64-apple-darwin`，未安装任何 nightly 与裸机 target）——凡涉及链接脚本、向量表、`-Z build-std` 的内容均标注「据文档」。
 
+<div style="text-align: center;">
+
+![图 1. 嵌入式的四层](./img/embedded-four-layers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 嵌入式的四层：读法——左边四层自下而上（越往下越贴芯片），右边是跨层的三个代价与判据，底部是这套分层在 Rust 里的收益与账单。</p>
+
 ## The Four Layers
 
 | 层 | 代表 crate | 回答什么问题 | 换芯片时要改吗 |
@@ -20,6 +28,46 @@ no_std 本身的机制（能力边界、panic_handler / eh_personality / global_
 驱动 crate 只依赖 `embedded_hal` 的 trait，所以「一个 SSD1306 驱动 × 所有实现了 `I2c` 的芯片」成立。这是 C 裸机生态做不到的事 —— C 的 HAL 通常是宏与头文件，编译期没有 trait 解这个耦。
 
 命名规律：芯片厂的 HAL 一般是 `stm32f4xx-hal` 形式，板级包一般是 `stm32f4-discovery`、`pimoroni-pico-explorer` 形式。**写固件几乎总是从 BSP 开始**，因为 BSP 正是把 [No_Std](/docs/CS/Rust/No_Std.md) 里那四件套（panic_handler、入口、全局分配器、critical-section 实现）加板级硬件事实打包好的那一层。
+
+## What the Init Chain Looks Like
+
+四层分工在代码里是四段不同性质的语句，混在一起写就会失去可移植性。最小形状如下（crate 名以常见生态为例，接口随版本变化）：
+
+```rust
+// ① PAC：拿到类型化的寄存器块，取一次、全局唯一
+let dp = pac::Peripherals::take().unwrap();
+
+// ② BSP：引脚、时钟、外设实例在这一层装配成"可直接用的对象"
+let mut uart = bsp::usart1(dp.USART1, dp.PA9, dp.PA10, &clocks, 115_200);
+
+// ③ HAL trait：驱动只依赖 trait，不依赖具体芯片
+fn banner<W: embedded_io::Write>(w: &mut W) -> Result<(), W::Error> {
+    w.write_all(b"boot\r\n")
+}
+
+// ④ 运行时：主循环或 executor
+banner(&mut uart).unwrap();
+loop { /* 处理事件 */ }
+```
+
+四段各自的不可替代性：
+
+- **`Peripherals::take()` 返回 `Option`**：它保证每个外设只能被取走一次，第二次拿到 `None`。这是"可变全局状态"在类型层的解法——不是靠"我记得只初始化一次"。
+- **BSP 的参数是具体引脚类型**（`PA9` 是类型而非编号）：把"哪个 USART 在哪些引脚上"编进类型，接错线就是编译错误。代价是初始化签名很长，这也是嵌入式里泛型参数爆炸的来源。
+- **驱动写 `impl embedded_io::Write` 而不是 `&mut Uart1`**：同一份驱动能跑在任何实现了该 trait 的外设上，也能在主机上用 `Vec<u8>` 测。
+- **中断与主循环共享状态要靠 `Mutex<RefCell<...>>` 一类容器**（`critical-section` 提供临界区实现，见 [Interior_Mutability](/docs/CS/Rust/Interior_Mutability.md)），而不是裸 `static mut`——后者在 edition 2024 里连引用都不允许取（[Unsafe](/docs/CS/Rust/Unsafe.md) 的 `static_mut_refs`）。
+
+异步运行时的形状则是把 ④ 换成属性宏：
+
+```rust
+#[embassy_executor::main]
+async fn main(_spawner: embassy_executor::Spawner) {
+    let p = embassy_stm32::init(Default::default());
+    // 用 async 任务代替主循环，各外设的 await 由 executor 调度
+}
+```
+
+判据：**能在 ③ 层表达的，不要下到 ① 层**。下到 ① 层意味着这段逻辑离开这块板子就不成立，主机侧也测不了；留在 ③ 层则可以用假实现跑单元测试，只有真正碰时序与电气特性的部分才必须上板。
 
 ## PAC: Register Maps Generated from SVD
 

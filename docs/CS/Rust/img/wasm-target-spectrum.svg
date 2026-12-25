@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">WASM 不是一个目标，是一排目标</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">差别不在指令集（都是 wasm32），而在「谁提供宿主能力」——这决定了你能不能用文件、线程和网络</text>
+
+  <rect x="40" y="62" width="880" height="176" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三个常用目标，能力递减</text>
+
+  <rect x="56" y="96" width="270" height="100" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.6" fill="#2f6b45">wasm32-unknown-unknown</text>
+  <text x="68" y="132" font-size="8" fill="#3f6b52">没有任何系统接口：没有文件、没有线程、</text>
+  <text x="68" y="146" font-size="8" fill="#3f6b52">没有时钟。所有能力靠 JS 侧注入。</text>
+  <text x="68" y="164" font-size="8" fill="#3f6b52">浏览器前端、插件沙箱用这个。</text>
+  <text x="68" y="184" font-size="7.6" fill="#8d867a">export 函数 + memory 是唯一通道。</text>
+
+  <rect x="344" y="96" width="270" height="100" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="356" y="114" font-size="8.6" fill="#7a5a14">wasm32-wasip1 / wasip2</text>
+  <text x="356" y="132" font-size="8" fill="#5d5228">有标准化的系统调用层：文件、时钟、</text>
+  <text x="356" y="146" font-size="8" fill="#5d5228">环境变量、标准输入输出。</text>
+  <text x="356" y="164" font-size="8" fill="#5d5228">服务端插件、边缘计算、CLI 工具用这个。</text>
+  <text x="356" y="184" font-size="7.6" fill="#8a7333">wasip2 加了组件模型与能力式接口。</text>
+
+  <rect x="632" y="96" width="272" height="100" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="644" y="114" font-size="8.6" fill="#553a72">wasm32-unknown-emscripten</text>
+  <text x="644" y="132" font-size="8" fill="#5a4a6b">沿用 Emscripten 的运行时约定：模拟</text>
+  <text x="644" y="146" font-size="8" fill="#5a4a6b">POSIX、虚拟文件系统、异步主循环。</text>
+  <text x="644" y="164" font-size="8" fill="#5a4a6b">移植 C/C++ 老代码时最省事。</text>
+  <text x="644" y="184" font-size="7.6" fill="#8d867a">代价是体积与 JS 胶水更重。</text>
+
+  <text x="56" y="216" font-size="8.8" fill="#2b4a72">选目标的顺序：先问「要不要在浏览器里跑」→ 是则 unknown-unknown；再问「要不要移植已有 C 库」→ 是则 emscripten；否则优先 wasip1 / wasip2。</text>
+  <text x="56" y="234" font-size="8.4" fill="#8d867a">wasm32 的指针宽度固定 32 位，所以 usize 是 4 字节——这一点在跨目标写序列化代码时最容易踩。</text>
+
+  <rect x="40" y="252" width="430" height="146" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="268" font-size="10.2" fill="#7a5a14">wasm-bindgen 解决的是「胶水」</text>
+  <text x="56" y="290" font-size="8.6" fill="#5d5228">没有它时，跨边界只能传数字和指针：字符串要手动写进</text>
+  <text x="56" y="306" font-size="8.6" fill="#5d5228">memory、结构体要自己算偏移、回调要自己存索引。</text>
+  <text x="56" y="328" font-size="8.6" fill="#5d5228">有了它，String / Vec / Option / Result 与 JS 的 String /</text>
+  <text x="56" y="344" font-size="8.6" fill="#5d5228">Array / undefined 之间自动转换，并生成 .d.ts 类型声明。</text>
+  <text x="56" y="366" font-size="8.6" fill="#8a7333">代价：生成的 JS 胶水有体积，且每次跨边界都要做一次拷贝。</text>
+  <text x="56" y="386" font-size="8.4" fill="#8d867a">所以高频调用要批量化：传一个大数组，而不是循环调小函数。</text>
+
+  <rect x="482" y="252" width="438" height="146" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="268" font-size="10.2" fill="#a03b33">四个必须记住的事实</text>
+  <text x="498" y="290" font-size="8.6" fill="#96322a">① 没有真正的线程（wasip1 无，wasip2 与浏览器侧都有前提）：</text>
+  <text x="498" y="306" font-size="8.6" fill="#96322a">　 std::thread::spawn 直接 panic，异步运行时才是正解。</text>
+  <text x="498" y="326" font-size="8.6" fill="#96322a">② 时钟不保证单调：只能用宿主提供的接口。</text>
+  <text x="498" y="346" font-size="8.6" fill="#96322a">③ 内存是一段线性内存，上限受宿主配置限制，爆掉就是 trap 不是 OOM。</text>
+  <text x="498" y="366" font-size="8.6" fill="#96322a">④ panic 默认 abort：拿不到栈回溯，日志要靠显式返回错误。</text>
+  <text x="498" y="386" font-size="8.4" fill="#8d867a">这四条决定了「能不能直接搬一个服务端 crate 过来」。</text>
+
+  <rect x="40" y="406" width="880" height="124" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="426" font-size="10" fill="#2f6b45">落地判断</text>
+  <text x="56" y="452" font-size="8.8" fill="#3f6b52">要跑在浏览器：unknown-unknown + wasm-bindgen，前端产物用 wasm-opt 压体积，别把 serde 全家桶带进去。</text>
+  <text x="56" y="472" font-size="8.8" fill="#3f6b52">要跑在服务端沙箱：wasip1 / wasip2 + 纯 Rust，避免任何依赖 std::thread 与 std::time 隐式系统调用的库。</text>
+  <text x="56" y="492" font-size="8.8" fill="#3f6b52">验收：cargo build --target 之后必须真的在宿主里跑一遍（wasmtime、浏览器、或宿主 CI），编译通过不代表能实例化。</text>
+  <text x="56" y="510" font-size="8.4" fill="#8d867a">体积与启动时间是 WASM 的两个硬指标：冷启动按毫秒算，函数调用按微秒算，插件数量一多就都成了主要成本。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三格是三个目标（宿主能力递减），中间两块是胶水工具与四个硬事实，底部是按用途的落地判断。</text>
+</svg>

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="865" viewBox="0 0 760 865" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="53" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>Spring JDBC 7.1.1 · 异常翻译链与 DataAccessException 体系</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring JDBC 7.1.1 · 异常翻译链与 DataAccessException 体系</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">默认走 SQLException 子类，再兜底 SQL State；只有用户提供 sql-error-codes.xml 才默认启用错误码翻译器</text>
+
+<rect x="32" y="64" width="696" height="252" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="82" font-size="10.5" fill="#2B4674" font-weight="600">① 从 SQLException 到 DataAccessException：谁来决定翻译器</text>
+<rect x="46" y="96" width="666" height="42" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="46" y="96" width="666" height="42" rx="9.5"/></clipPath>
+<rect x="46.8" y="96" width="3.6" height="42" fill="#F5C99B" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="60" y="113" font-size="6.8" fill="#1e1e1e" font-weight="600">JdbcTemplate.translateException(task, sql, ex)</text>
+<text x="60" y="128" font-size="5.9" fill="#495057">调用 getExceptionTranslator().translate(...)；返回 null 时，JdbcTemplate 兜底包装为 UncategorizedSQLException(task, sql, ex)</text>
+<rect x="46" y="148" width="322" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="60" y="165" font-size="6.6" fill="#1e1e1e" font-weight="600">JdbcAccessor.getExceptionTranslator()</text>
+<text x="60" y="179" font-size="5.9" fill="#495057">1. 显式 setExceptionTranslator → 直接用显式实例</text>
+<text x="60" y="192" font-size="5.9" fill="#566270">2. 否则检查 classpath 是否存在用户 sql-error-codes.xml</text>
+<line x1="368" y1="175" x2="384" y2="175" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="386" y="148" width="326" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="386" y="148" width="326" height="54" rx="9.5"/></clipPath>
+<rect x="386.8" y="148" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="400" y="165" font-size="6.6" fill="#1e1e1e" font-weight="600">默认实现的选择</text>
+<text x="400" y="179" font-size="5.9" fill="#495057">有用户文件：SQLErrorCodeSQLExceptionTranslator(dataSource)</text>
+<text x="400" y="192" font-size="5.9" fill="#566270">无用户文件：SQLExceptionSubclassTranslator（6.0 起默认）</text>
+<line x1="200" y1="202" x2="200" y2="214" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="46" y="216" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="123" y="234" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">AbstractFallback.translate</text>
+<text x="123" y="248" font-size="5.8" fill="#495057" text-anchor="middle">1. customTranslator（6.1+）</text>
+<text x="123" y="259" font-size="5.7" fill="#566270" text-anchor="middle">返回非 null 就用，null 继续</text>
+<line x1="200" y1="240" x2="216" y2="240" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="218" y="216" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="295" y="234" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">2. doTranslate</text>
+<text x="295" y="248" font-size="5.8" fill="#495057" text-anchor="middle">子类 / 错误码 / SQL State</text>
+<text x="295" y="259" font-size="5.7" fill="#566270" text-anchor="middle">返回 null 才进入 fallback</text>
+<line x1="372" y1="240" x2="388" y2="240" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="390" y="216" width="154" height="48" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="467" y="234" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">3. fallbackTranslator</text>
+<text x="467" y="248" font-size="5.8" fill="#495057" text-anchor="middle">SQLErrorCode → Subclass</text>
+<text x="467" y="259" font-size="5.7" fill="#566270" text-anchor="middle">Subclass → SQLState → null</text>
+<line x1="544" y1="240" x2="560" y2="240" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="562" y="216" width="150" height="48" rx="9.5" fill="#FFF8EC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="637" y="234" font-size="6.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">UncategorizedSQLException</text>
+<text x="637" y="248" font-size="5.8" fill="#495057" text-anchor="middle">全部返回 null 时的兜底</text>
+<text x="637" y="259" font-size="5.7" fill="#566270" text-anchor="middle">继承 UncategorizedDataAccessException</text>
+<text x="46" y="281" font-size="6.0" fill="#495057">兜底关系：SQLErrorCodeSQLExceptionTranslator → SQLExceptionSubclassTranslator → SQLStateSQLExceptionTranslator → null。</text>
+<text x="46" y="295" font-size="6.0" fill="#566270">BatchUpdateException 在 Subclass / SQLState 翻译器里都会先解包 getNextException()；6.2.12 起 Subclass 也支持。</text>
+<text x="46" y="308" font-size="5.8" fill="#566270">注意：框架自带的 sql-error-codes.xml 仍存在，但只有用户提供同名覆盖文件时才默认启用错误码翻译器。</text>
+
+<rect x="32" y="328" width="696" height="240" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="346" font-size="10.5" fill="#8A5A00" font-weight="600">② 常见映射：SQLException 子类与 SQL State 的分类</text>
+<rect x="46" y="358" width="330" height="196" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="46" y="358" width="330" height="196" rx="9.5"/></clipPath>
+<rect x="46.8" y="358" width="3.6" height="196" fill="#F5C99B" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="60" y="376" font-size="6.7" fill="#1e1e1e" font-weight="600">SQLException 子类 → Spring 异常</text>
+<text x="60" y="394" font-size="5.9" fill="#495057">SQLTransientConnectionException</text>
+<text x="72" y="407" font-size="5.8" fill="#495057">→ TransientDataAccessResourceException</text>
+<text x="60" y="424" font-size="5.9" fill="#495057">SQLTransactionRollbackException</text>
+<text x="72" y="437" font-size="5.8" fill="#495057">→ 40001: CannotAcquireLockException</text>
+<text x="72" y="449" font-size="5.8" fill="#495057">→ 其余: PessimisticLockingFailureException</text>
+<text x="60" y="466" font-size="5.9" fill="#495057">SQLTimeoutException</text>
+<text x="72" y="479" font-size="5.8" fill="#495057">→ QueryTimeoutException</text>
+<text x="60" y="496" font-size="5.9" fill="#495057">SQLNonTransientConnectionException</text>
+<text x="72" y="509" font-size="5.8" fill="#495057">→ DataAccessResourceFailureException</text>
+<text x="60" y="526" font-size="5.9" fill="#495057">SQLRecoverableException / SQLFeatureNotSupportedException</text>
+<text x="72" y="539" font-size="5.8" fill="#495057">→ RecoverableDataAccessException / InvalidDataAccessApiUsageException</text>
+<rect x="390" y="358" width="322" height="196" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="390" y="358" width="322" height="196" rx="9.5"/></clipPath>
+<rect x="390.8" y="358" width="3.6" height="196" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="404" y="376" font-size="6.7" fill="#1e1e1e" font-weight="600">SQL State 类 / 特殊分支</text>
+<text x="404" y="394" font-size="5.9" fill="#495057">01 02 22 23 27 44 → DataIntegrityViolationException</text>
+<text x="416" y="407" font-size="5.8" fill="#495057">23505 或 23000+重复键错误码 → DuplicateKeyException</text>
+<text x="404" y="424" font-size="5.9" fill="#495057">07 21 2A 37 42 65 → BadSqlGrammarException</text>
+<text x="416" y="437" font-size="5.8" fill="#495057">42501 且错误码不为 -5501 → PermissionDeniedDataAccessException</text>
+<text x="404" y="454" font-size="5.9" fill="#495057">40 61 → 40001: CannotAcquireLockException</text>
+<text x="416" y="467" font-size="5.8" fill="#495057">其余: PessimisticLockingFailureException</text>
+<text x="404" y="484" font-size="5.9" fill="#495057">08 53 54 57 58 → DataAccessResourceFailureException</text>
+<text x="416" y="497" font-size="5.8" fill="#495057">57014 → QueryTimeoutException</text>
+<text x="404" y="514" font-size="5.9" fill="#495057">JW JZ S1 → TransientDataAccessResourceException；28 → PermissionDenied</text>
+<text x="404" y="531" font-size="5.9" fill="#495057">异常类名包含 Timeout → QueryTimeoutException</text>
+<text x="404" y="544" font-size="5.8" fill="#566270">（兼容 MySQL 不抛 SQLTimeoutException 的情况）</text>
+
+<rect x="32" y="580" width="696" height="250" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="598" font-size="10.5" fill="#2B4674" font-weight="600">③ DataAccessException 主干与提交阶段翻译</text>
+<rect x="46" y="610" width="366" height="212" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="46" y="610" width="366" height="212" rx="9.5"/></clipPath>
+<rect x="46.8" y="610" width="3.6" height="212" fill="#93A5BE" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="60" y="630" font-size="6.7" fill="#1e1e1e" font-weight="600">DataAccessException（RuntimeException）</text>
+<text x="60" y="648" font-size="5.9" fill="#495057">├─ NonTransientDataAccessException</text>
+<text x="68" y="663" font-size="5.8" fill="#495057">│  ├─ BadSqlGrammarException</text>
+<text x="68" y="678" font-size="5.8" fill="#495057">│  ├─ DataIntegrityViolationException → DuplicateKeyException</text>
+<text x="68" y="693" font-size="5.8" fill="#495057">│  ├─ DataRetrievalFailureException → EmptyResultDataAccessException</text>
+<text x="76" y="708" font-size="5.7" fill="#566270">│  │  └─ IncorrectResultSizeDataAccessException</text>
+<text x="68" y="723" font-size="5.8" fill="#495057">│  ├─ PermissionDeniedDataAccessException</text>
+<text x="68" y="738" font-size="5.8" fill="#495057">│  └─ DataAccessResourceFailure → CannotGetJdbcConnectionException</text>
+<text x="60" y="755" font-size="5.9" fill="#495057">├─ TransientDataAccessException → ConcurrencyFailureException</text>
+<text x="68" y="770" font-size="5.7" fill="#566270">│  ├─ PessimisticLockingFailure → CannotAcquireLock / DeadlockLoser</text>
+<text x="68" y="784" font-size="5.7" fill="#566270">│  ├─ OptimisticLockingFailureException</text>
+<text x="60" y="799" font-size="5.8" fill="#566270">└─ RecoverableDataAccessException / UncategorizedDataAccessException</text>
+<rect x="430" y="610" width="282" height="212" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="430" y="610" width="282" height="212" rx="9.5"/></clipPath>
+<rect x="430.8" y="610" width="3.6" height="212" fill="#D8C3E8" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="444" y="630" font-size="6.7" fill="#1e1e1e" font-weight="600">JdbcTransactionManager：commit / rollback 也翻译</text>
+<text x="444" y="647" font-size="5.8" fill="#495057">• commit() / rollback() 抛 SQLException 时，</text>
+<text x="452" y="661" font-size="5.7" fill="#566270">父类包成 TransactionSystemException</text>
+<text x="444" y="677" font-size="5.8" fill="#495057">• 子类先调用 SQLExceptionTranslator.translate</text>
+<text x="452" y="691" font-size="5.7" fill="#566270">(task, null, ex)</text>
+<text x="444" y="707" font-size="5.8" fill="#495057">• 得到 DataAccessException 就返回；</text>
+<text x="452" y="721" font-size="5.7" fill="#566270">否则回退 TransactionSystemException</text>
+<text x="444" y="737" font-size="5.8" fill="#495057">• 收益：PostgreSQL 可串行化事务在 commit</text>
+<text x="452" y="751" font-size="5.7" fill="#566270">时才报冲突 → ConcurrencyFailureException</text>
+<text x="444" y="768" font-size="6.0" fill="#1e1e1e">Boot 4.2.1 默认开启提交阶段翻译：</text>
+<text x="452" y="783" font-size="5.7" fill="#566270">spring.persistence.exceptiontranslation.enabled</text>
+<text x="452" y="798" font-size="5.7" fill="#566270">默认 true → 自动配置 JdbcTransactionManager</text>
+<text x="452" y="812" font-size="5.7" fill="#566270">false → DataSourceTransactionManager；已有事务管理器则退让</text>
+<text x="46" y="852" font-size="5.9" fill="#566270">读法：上半部回答“为什么会变成这个异常”，中部回答“具体变成哪个异常”，右下回答“为什么 commit 失败也能按 DataAccessException 处理”。</text>
+</svg>

@@ -1,3 +1,5 @@
+> 版本基线：v2026.12.20（commit `23b5b23`）。本页事实取自本地源码 `E:/Projects/openclaw-2026.12.20`，路径相对仓库根。
+
 ## Introduction
 
 这一页是 OpenClaw 的「外部形态」：用户从哪些入口进来（CLI 命令层 / TUI / 原生 app / Control UI / OpenAI 兼容 API）。入口全部连到 [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) 的 18789 单端口；部署与托管（容器 / 平台 / Daemon；Fleet 已移除）在 [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)；其余没展开成独立页的子系统收在末尾的对照表里，作为 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 枢纽的补充索引。
@@ -23,6 +25,57 @@
 - 输入加固：`--message-file` 有 4 MiB 上限且走 fd-based symlink-safe 读取。
 
 还有一处值得记的复用关系：`src/commands/models/` **既是 CLI handler，又是 claws 与 doctor 复用的校验库**——`inspectModelReference` 导出 `known | unknown-model | uncatalogued-provider | unknown-provider` 四态，`claws/application-plan.ts` 与 `flows/doctor-core-checks.ts` 都 import 它。
+
+### 先把分量摆出来
+
+| 目录 | 非测试文件 | 体积 | 角色 |
+| :--- | :--- | :--- | :--- |
+| `src/cli/` | 595 | 4.5 MB | 参数解析、输出模式、各子域 CLI 实现 |
+| `src/commands/` | 752 | 5.9 MB | 命令实现主体（纯函数 handler） |
+| `src/cli/program/` | 39 | — | Commander 声明层（`register.*.ts`） |
+| `src/tui/` | 80 | 530 KB | 手写终端 UI |
+
+单文件最大的几个也说明了重心：`exec-approvals-cli.ts` 48 KB、`run-main.ts` 46 KB、`mcp-cli.ts` 36 KB、`plugins-cli.runtime.ts` 32 KB。**入口 `run-main.ts` 就有 46 KB**——它不只是「解析参数然后转发」，还背着启动追踪、裸启动决策与退出码收口。
+
+### 三条横切机制
+
+**其一，启动被切成可计时的阶段。** `run-main.ts` 里所有重活都过 `startupTrace.measure(<阶段名>, ...)`，阶段名是稳定的（`gateway-run-imports`、`gateway-run-parse`），所以「CLI 启动慢」可以直接定位到某一段 import。与之配套的是 banner 策略：
+
+```ts
+const startupPolicy = resolveCliStartupPolicyForArgv({
+  argv,
+  commandPath,
+  jsonOutputMode: hasJsonOutputFlag(argv),
+});
+if (!startupPolicy.hideBanner) {
+  emitCliBanner(VERSION, { argv });
+}
+```
+
+`--json` 会同时改两件事：**不出 banner**、输出结构化——因为机器消费者不该在 stdout 里看到 ASCII 图。
+
+**其二，退出码只有一处收口。** Commander 的默认行为是直接 `process.exit()`，这里关掉了它：
+
+```ts
+program.exitOverride((err) => {
+  process.exitCode = typeof err.exitCode === "number" ? err.exitCode : 1;
+  throw err;
+});
+// 外层解析处
+} catch (error) {
+  if (!isCommanderParseExit(error)) {
+    throw error;
+  }
+  reportLauncherUsageError(error.exitCode);
+  process.exitCode = error.exitCode;
+}
+```
+
+`exitOverride` 把「退出」变成「抛错」，于是**退出码必须来自 error 对象**，任何 handler 都能自己带 `exitCode`；解析期的用法错误另走 `reportLauncherUsageError()` 打用法提示。一个细节：`--help` / `--version` 也走这条路，所以代码里专门判了 `isHelpOrVersionInvocation && error.exitCode === 0`——**帮助不是失败**。
+
+**其三，机器可读输出按子域各写一份判定，不做统一开关。** `program/subcli-descriptors.ts` 顶部一口气 import 了八个 `output-mode` 模块（`cron-cli`、`devices`、`gateway-cli`、`models`、`nodes-cli`、`proxy`、`skills`、`system`），再加一个通用的 `hasMachineOutputOption(argv)`。这不是偷懒，而是因为各子域接受的形式不同：`models` 有 `--plain` 与 `--status --json` 两种（`isModelsPlainMachineOutput` / `isModelsStatusJsonOutput`），`cron` 只认自己的 flag。
+
+同一文件里还有一个**只在源码检出**才生效的门：`isPrivateQaCliEnabled()` 为真、且包根同时存在 `.git` 或 `pnpm-workspace.yaml` 与 `dist/plugin-sdk/qa-lab.js` 时，才动态加载私有 QA 子 CLI；否则抛 `Private QA CLI is only available from an OpenClaw source checkout.`——**把内部工具锁在开发环境**，发布产物里既没有入口也没有代码。
 
 ## TUI
 
@@ -70,6 +123,24 @@ TUI 是**手写组件式**终端 UI，框架是 `@earendil-works/pi-tui`——**
 
 部署与托管形态（原生 / 容器 / Daemon）已独立成页：[Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)。那页与这一页是「用户从哪进来 / Gateway 被谁托管」的分工。**Fleet 在 v2026.12.20 已移除**：`src/fleet/` 目录不存在，只剩 `fleet_cells` 一张 schema 兼容保留表，无代码再往里写。
 
+## Corrections
+
+本轮（2026-12-25）按 v2026.12.20 回核，没有发现需要推翻的断言；补的是**源码锚点与缺口**：
+
+| 项 | 处理 |
+| :--- | :--- |
+| 全页无代码块 | 补三处：启动策略与 banner、`exitOverride` + `isCommanderParseExit` 的退出码收口、八份 `output-mode` 与私有 QA 门 |
+| 缺分量口径 | 新增 `src/cli` 595 / 4.5 MB、`src/commands` 752 / 5.9 MB、`src/cli/program` 39 文件、`src/tui` 80 / 530 KB |
+| 缺文件级证据 | 补 `agent-via-gateway.ts` 的退避阶梯 `[1s, 2s, 5s, 10s, 15s]`、`--message-file` 的 4 MiB 上限出处 `register.agent-turn.ts` |
+
+一处需要读者留意的措辞调整：原文「两条进入路径共用同一实现」保持不变，但要补一句边界——**共用的是 `src/commands/*` 的 handler，不是 Commander 的声明**；routed 快车道根本不建 Commander 对象，所以它拿不到 `.option()` 的默认值与校验，argv 解析是它自己做的。
+
+## 读这一册要记住的三件事
+
+1. **三个目录三种角色。** `cli/program/` 只声明、`commands/` 只实现、`tui/` 与 `wizard/` 是客户端；handler 不自我注册，注册表在声明层。
+2. **退出码只有一处收口。** `exitOverride` 把退出变成抛错，退出码来自 error 对象；用法错误另走 `reportLauncherUsageError()`，`--help` / `--version` 的 0 是被显式区分的。
+3. **机器可读输出不是全局开关。** 八个子域各有一份 `output-mode` 判定，`--json` 同时抑制 banner；写脚本时要按子域查它认哪个 flag。
+
 ## Links
 
 - [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
@@ -78,3 +149,15 @@ TUI 是**手写组件式**终端 UI，框架是 `@earendil-works/pi-tui`——**
 - [Observability](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Observability.md) / [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
 - [TypeScript](/docs/CS/TypeScript/TypeScript.md) / [Nodejs](/docs/CS/front-end/Nodejs.md)
+
+## References
+
+1. `src/cli/run-main.ts` —— 入口：`startupTrace.measure`、`resolveCliStartupPolicyForArgv`、`program.exitOverride`、`isCommanderParseExit`、`reportLauncherUsageError`。
+2. `src/cli/program/subcli-descriptors.ts` —— 八份 `output-mode` import、`hasMachineOutputOption`、`isPrivateQaCliEnabled` 的源码检出三重门。
+3. `src/cli/program/register.agent-turn.ts` —— `--message-file <path>` 的 4 MiB 上限写在 option 描述里。
+4. `src/commands/agent-via-gateway.ts` —— `GATEWAY_TRANSIENT_CONNECT_RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 15_000]`、`--message` 与 `--message-file` 互斥校验。
+5. `src/commands/models/` —— `inspectModelReference` 四态，被 `claws/application-plan.ts`、`flows/doctor-core-checks.ts` 复用。
+6. `src/tui/` —— `TuiBackend` 三实现（injected / `EmbeddedTuiBackend` / `GatewayChatClient`），框架 `@earendil-works/pi-tui`。
+7. `src/wizard/` —— `WizardPrompter` 抽象与 `plugin-capability-consent.ts` 的唯一 UI 契约。
+8. `src/cli/program/register.*.ts` —— Commander 声明层，共 39 文件，最大 `register.message.ts` / `register.status-health-sessions.ts`。
+9. `./img/openclaw-clients.svg` —— 图 1 源文件。

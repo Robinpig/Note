@@ -1,377 +1,233 @@
 ## Introduction
 
-[Docker Compose](https://docs.docker.com/compose/) 用一份 YAML 描述"一组容器怎么起"，解决的是**单机多容器**的编排问题：把 `docker run` 那一长串参数沉淀成文件，一条命令拉起整栈。
-
-Compose 把所管理的容器分为三层：**工程（project）→ 服务（service）→ 容器（container）**。project 是默认以目录名命名的一组资源；service 是"一类容器"的声明（镜像、环境变量、网络）；container 是实际跑起来的实例（一个 service 可以 `scale` 出多个）。
-
-```plain
-project: myapp/
-  ├── service: web      → container: myapp-web-1
-  ├── service: api      → container: myapp-api-1, myapp-api-2（scale=2）
-  └── service: db       → container: myapp-db-1
-```
+Compose 把一长串 `docker run` 参数固化成一份 YAML，用 **project → service → container** 三层组织本机的多容器应用：project 是隔离边界（默认取目录名），service 描述"跑什么、怎么配、依赖谁"，container 是实际实例。它没有控制面也没有调度器：`docker compose up` 只是在**当前这台机器**上按依赖顺序创建容器、网络与卷。
 
 > [!NOTE]
-> 命令是 `docker compose`（空格，Go 写的 CLI 插件，v2 / v5 线，最新 5.6.0 于 2026-10-02），不是老的 `docker-compose`（连字符，Python 写的 v1，2023 年 6 月后停止支持）。v1 已 EOL，脚本里见到连字符形式就该改。
+> 版本基线：Compose 以 Docker Desktop / Engine 29 随附的 `docker compose` 插件（Compose v2，非 `docker-compose` Python 版）与 **Compose Specification** 为准；下文按 v2 插件语义。`deploy` 字段在单机上的行为、`develop.watch` 等以当前 Compose 文档为准。
 
-每个目录下有且仅有一个 `docker-compose.yml` 文件用于描述 Docker 配置（配合可选的 override 文件）。
+## Project, Service, Container
 
-## 一份最小可用配置
+![Compose：project → service → container](img/compose-model.svg)
 
-```yaml
-services:
-  web:
-    image: nginx:1.27-alpine
-    ports:
-      - "8080:80"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      api:
-        condition: service_healthy
-    networks:
-      - frontend
+<p style="text-align: center;">图 1. 从左到右：compose.yaml 的 services/networks/volumes → 以 project 隔离命名 → service 展开为容器 → project 默认网络与命名卷。</p>
 
-  api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
-    environment:
-      - DATABASE_URL=postgres://app:secret@db:5432/app
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 15s
-    restart: unless-stopped
-    networks:
-      - frontend
-      - backend
-
-  db:
-    image: postgres:17
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    environment:
-      POSTGRES_PASSWORD: secret
-    networks:
-      - backend
-
-volumes:
-  pgdata:
-
-networks:
-  frontend:
-  backend:
-```
-
-几个默认值值得记住：Compose 会为每个 project 建一个默认网络，service 之间**用 service 名互相 DNS 解析**（所以上面的 `db:5432` 能通）；volume 与 network 名会带 project 前缀。
-
-## 关键字段与陷阱
-
-### depends_on 不等于"准备好"
-
-`depends_on` 只保证**启动顺序**，不保证依赖服务已经可用。想等就绪必须配合 `condition`：
-
-- `service_started`（默认）：容器起来了就算
-- `service_healthy`：等对方的 `healthcheck` 变 healthy（所以依赖方必须定义 healthcheck；健康检查机制见 [容器生命周期](/docs/CS/Container/Docker/lifecycle.md)）
-- `service_completed_successfully`：等对方正常退出（一次性任务，如数据库迁移）
-
-更彻底的方案是在应用里做重试，Compose 层面做不到完美等待。
-
-### restart 策略
-
-| 值 | 行为 |
+| 层级 | 说明 |
 | :-- | :-- |
-| `no` | 不自动重启（默认） |
-| `always` | 总是重启，daemon 启动时也会拉起 |
-| `unless-stopped` | 总是重启，但手动 stop 过的不再拉起 |
-| `on-failure[:N]` | 非 0 退出码才重启，可限次数 |
-
-注意 Compose 的 restart 是**容器级**策略，跟 [K8s](/docs/CS/Container/k8s/K8s.md) 的 Pod 重启语义不同（重启策略、信号与优雅终止的完整机制见 [容器生命周期](/docs/CS/Container/Docker/lifecycle.md)）。
-
-### deploy 字段单机上不生效
-
-`deploy.replicas`、`deploy.resources.limits` 这些只在 **Swarm** 或 Compose 的某些集成下有意义。单机 `docker compose up` 想限资源，用 `mem_limit` / `cpus`，或干脆交给 [Docker 性能](/docs/CS/Container/Docker/performance.md) 里那套 `docker run` 参数。
-
-### 环境变量与 .env
-
-- `environment`：直接写进容器
-- `env_file`：从文件读取，适合把配置与编排分离
-- 同级目录下的 `.env` 文件用于**变量替换**（`${TAG:-latest}`），不是自动注入容器
+| **project** | 由 `name:` 或目录名决定；容器名 `<project>-<service>-<n>`、网络 `<project>_default`、卷 `<project>_<vol>` 都带前缀 |
+| **service** | 一份运行配置：镜像/构建、命令、环境、端口、网络、卷、健康检查、依赖 |
+| **container** | service 的实例；`replicas` 之外通常一个 service 一个容器；`scale` 可拉起多个 |
 
 ```yaml
-services:
-  api:
-    image: "myapp/api:${TAG:-latest}"
-    env_file:
-      - ./api.env
-```
-
-### 覆盖与 profile
-
-- `docker-compose.override.yml` 会被自动合并，通常用来放开发期配置（挂源码、开调试端口）
-- `-f` 可显式指定多个文件，后面的覆盖前面的
-- `profiles:` 让某些 service 默认不启动（如 debug 工具），用 `--profile debug` 启用
-
-```shell
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
-
-## 常用命令
-
-```shell
-docker compose up -d              # 后台拉起全栈（缺失的镜像先 build/pull）
-docker compose up -d --build      # 强制重建镜像
-docker compose ps                 # 看本 project 的容器
-docker compose logs -f api        # 跟某个服务的日志
-docker compose logs -f --tail=100
-docker compose exec api sh        # 进容器
-docker compose down               # 停并删容器、网络（默认保留 volume）
-docker compose down -v            # 连 volume 一起删（数据会没）
-docker compose config             # 打印合并后的最终配置，排错首选
-docker compose top                # 各容器进程
-docker compose restart api        # 重启单个服务
-docker compose pull && docker compose up -d   # 更新镜像后重启
-```
-
-`docker compose config` 是排查"变量没生效 / 缩进不对 / 覆盖没合并"的第一工具，它输出的就是 Compose 真正理解的配置。
-
-### 一次性与服务内命令
-
-```shell
-docker compose run --rm api sh            # 一次性命令，跑完即删（默认忽略 ports）
-docker compose run --rm -e DEBUG=1 api pytest
-docker compose wait api                   # 等某服务 healthy/running 再继续（脚本用）
-docker compose cp api:/var/log/app.log ./local.log   # 拷文件进出容器
-```
-
-`pull_policy`（服务级）控制 `up` 时是否拉新镜像：`always` / `missing` / `never` / `build`。
-
-## 与 Dockerfile 的关系
-
-| 维度 | Dockerfile | Compose |
-| :-- | :-- | :-- |
-| 描述对象 | 一个镜像怎么构建 | 一组容器怎么运行 |
-| 主要指令 | `FROM`/`RUN`/`COPY` | `services`/`networks`/`volumes` |
-| 产物 | 镜像 | 运行中的容器栈 |
-
-`build:` 字段把两者接起来：构建上下文、Dockerfile 路径、build args、target 阶段都能在这里指定，见 [Dockerfile](/docs/CS/Container/Docker/Dockerfile.md)。
-
-```yaml
-services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: production      # 多阶段构建里选最终阶段
-      args:
-        - VERSION=1.2.3
-    image: myapp/api:1.2.3    # 同时指定时，构建出的镜像打这个 tag
-```
-
-## 进阶字段与开发闭环
-
-### networks 进阶
-
-默认网络之外，可声明自定义网络的细节：
-
-```yaml
-networks:
-  backend:
-    driver: bridge
-    driver_opts:
-      com.docker.network.bridge.name: br-backend
-    ipam:
-      config:
-        - subnet: 172.28.0.0/16
-services:
-  api:
-    networks:
-      backend:
-        aliases: [api-svc]         # 同网络内额外 DNS 名
-        ipv4_address: 172.28.0.10  # 固定 IP（调试用）
-  db:
-    networks:
-      - backend
-```
-
-外部已存在的网络用 `external: true`（不创建、只接入）：
-
-```yaml
-networks:
-  existing_net:
-    external: true
-```
-
-容器名解析仍是 service 名；`aliases` 给同网络内额外别名。
-
-### volumes 进阶
-
-volume 也能 `external`（接入已有卷）或指定 driver：
-
-```yaml
-volumes:
-  pgdata:
-    external: true                 # 不创建，接入同名已有卷
-  ceph:
-    driver: rexray
-    driver_opts:
-      size: "10Gi"
-```
-
-### secrets 与 configs
-
-避免把密钥写进 `environment` 明文或 bake 进镜像，改为文件挂载（默认只读、0400，挂到 `/run/secrets/`）：
-
-```yaml
-services:
-  api:
-    secrets: [db_password, api_key]
-    environment:
-      DB_PASSWORD_FILE: /run/secrets/db_password   # 官方镜像认 *_FILE
-secrets:
-  db_password:
-    file: ./secrets/db_password.txt
-  api_key:
-    file: ./secrets/api_key.txt
-configs:
-  nginx_conf:
-    file: ./nginx/nginx.conf
-```
-
-PostgreSQL / MySQL 等官方镜像原生支持 `POSTGRES_PASSWORD_FILE` 这类 `_FILE` 变量从 secret 读。
-
-### extends 与 include
-
-**extends** 继承另一 service 的配置（同文件或跨文件），做 DRY：
-
-```yaml
-# common.yaml
-services:
-  base-web:
-    init: true
-    restart: unless-stopped
-# compose.yaml
-services:
-  api:
-    extends: { file: common.yaml, service: base-web }
-    image: myapi:2.1.0
-```
-
-限制：不能 extends 用 `depends_on` / `volumes_from` / `links` 的 service；顶层 `networks` / `volumes` 不继承。
-
-**include** 把多个 compose 文件合并成一个 stack（Compose Spec v5.0.0 稳定；用 OCI include 需 v2.40.2+ 以修 CVE-2025-62725 路径穿越）：
-
-```yaml
-include:
-  - infra/db.yaml
-  - oci://docker.io/org/stack:latest
-```
-
-`include` 比多 `-f` 更干净，适合「基础设施栈与应用栈分文件维护」。
-
-### GPU / devices
-
-单机用 GPU 走 `deploy.resources.reservations.devices`（2026 Spec 正式稳定，需 NVIDIA Container Toolkit）：
-
-```yaml
-services:
-  ml:
-    image: pytorch/pytorch:2.2.0-cuda12.1-cudnn8-runtime
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-```
-
-注意：`deploy.resources.limits` 单机不生效（见关键字段），但 `reservations.devices` 在 Compose 下生效。
-
-### develop / watch（开发热重载）
-
-`develop.watch`（Compose 2.22.0+）把「改代码 → 重建 / 同步」自动化（inner loop）：
-
-```yaml
+name: shop
 services:
   web:
     build: .
-    develop:
-      watch:
-        - action: sync        # 同步文件，不重建
-          path: ./src
-          target: /app/src
-        - action: rebuild      # 改了依赖则重建镜像
-          path: ./package.json
-```
-
-`action` 取值：`sync`（拷文件）、`rebuild`（重建镜像并重创容器）、`sync+restart`、`sync+exec`（同步后容器内跑命令，2.32+）、`restart`（2.32+）。`initial_sync` 在 `watch` 启动时先全量同步。开发期用 `docker compose watch` 启动。
-
-### lifecycle hooks（pre_start / post_start / pre_stop）
-
-Compose 5.3+ 支持生命周期钩子：`pre_start` 在 service 容器启动前跑一次性 init 容器（如数据库迁移），非零退出即中断启动；`post_start` / `pre_stop` 在已运行容器内执行命令。
-
-```yaml
-services:
-  api:
+    ports: ["8080:80"]
+    environment:
+      APP_ENV: dev
     depends_on:
-      db: { condition: service_healthy }
-    pre_start:
-      - command: ["./manage.py", "migrate"]
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  pgdata:
+secrets:
+  db_password:
+    file: ./db_password.txt
 ```
 
-### x- 扩展字段与 YAML anchors
+## Key Fields and Pitfalls
 
-顶层 `x-` 开头的 key 被 Compose 忽略，配合 YAML anchors（`&` / `*`）做重复配置去重：
+### depends_on Does Not Mean "Ready"
 
-```yaml
-x-logging: &logging
-  driver: json-file
-  options: { max-size: "10m", max-file: "3" }
-services:
-  api:
-    <<: *logging
+- 默认 `depends_on` 只保证**启动顺序**，不等依赖就绪；配合 `condition: service_healthy`（依赖有 healthcheck）才是"就绪后启动"。
+- 反过来，应用本身也应该做重试逻辑，Compose 的编排不能替代健壮性。
+
+### restart Policy
+
+`restart: no | always | on-failure | unless-stopped` 与 `docker run --restart` 一致；`deploy.restart_policy` 只在 Swarm 生效。
+
+### deploy Fields Do Not Work on Single Host
+
+`deploy.replicas`、`deploy.resources.limits`、`deploy.placement`、`deploy.update_config` 等在单机 `docker compose up` 下**不生效**（除 `resources` 的 CPU/内存部分在部分版本上支持外，以官方文档为准）。单机要限额用 `mem_limit` / `cpus` 或 `compose` 的 `deploy.resources.limits`（新版 docker compose 支持）；副本数用 `docker compose up --scale web=3`。
+
+### Env Vars and .env
+
+- `.env` 在同目录**自动加载**，参与 YAML 的 `${VAR}` 插值；`env_file:` 才是把变量注入容器环境。
+- `${VAR:-default}` 提供默认值；`$$` 转义字面 `$`。
+- 构建参数用 `build.args`，运行时环境用 `environment`，两者不互通。
+
+### Overrides and Profiles
+
+```bash
+docker compose -f compose.yaml -f compose.override.yaml up -d
+docker compose --profile debug up -d
 ```
 
-### 安全基线：read_only + tmpfs
+- `compose.override.yaml` 在同目录自动合并；`extends` 做跨文件继承（同主机），`include`（Compose Spec）引入其他文件。
+- `profiles` 让某些 service 默认不启动，按 `--profile` 显式打开；`web` 与依赖它的 service 需同一 profile 或 `__profiles__`。
 
-把容器根文件系统挂只读、仅给少量 tmpfs 可写，缩小被入侵后的落脚点：
+### Common Commands
+
+```bash
+docker compose up -d --build          # 构建并后台启动
+docker compose ps
+docker compose logs -f web
+docker compose exec web sh
+docker compose run --rm web migrate   # 一次性命令（--rm 清理）
+docker compose config                 # 打印合并后的最终配置
+docker compose down -v                # 停并删容器/网络/命名卷（数据会没）
+```
+
+`run` 与 `exec` 的区别：`exec` 进运行中的服务容器；`run` 新起一个一次性容器（默认不映射端口、不启依赖的 `ports`），适合迁移或测试。
+
+## Advanced Fields
+
+### Networks and Volumes
+
+- 默认创建 `<project>_default` 网络；service 名即 DNS 名。用 `networks.<name>.aliases` 起别名；`external: true` 复用已有网络。
+- 顶层 `volumes` 声明命名卷，service 里引用 `name:path`；匿名卷写成 `/path`（删除容器后留 dangling）。
+- 外置卷 `external: true` 不随 `down -v` 删除；开发数据常用它避免误删。
+
+### Secrets and Configs
+
+- `secrets` 在单机 docker compose 中是**文件挂载**（默认到 `/run/secrets/<name>`），不是加密存储；文件本身在宿主上，注意权限。
+- `configs` 同理挂进容器；Swarm 模式下才由 Raft 管理。
+- 不要把密钥写进 `environment` 或提交进 compose.yaml。
+
+### Extends, Include, and YAML Anchors
+
+- `extends` 继承同主机上的 service 定义；`include` 引入其他文件并参与合并（较新 Compose Spec）。
+- `x-` 前缀的顶层块是扩展字段，配合 YAML anchor（`&common` / `*common` / `<<:`）复用配置；不要用它藏密钥。
+
+### GPU and Devices
+
+- `deploy.resources.reservations.devices`（`driver: nvidia`, `count: all`, `capabilities: [gpu]`）或 `gpus: all`（Compose v2 语法）暴露 GPU；需要宿主机装 NVIDIA Container Toolkit。
+
+### Develop / Watch
+
+`develop.watch` 声明文件变更动作：`sync`（同步进容器）、`rebuild`（重建）、`sync+restart`；`docker compose watch` 启动时监听。只适合开发闭环，不是生产部署方式。
+
+### Lifecycle Hooks
+
+`pre_start`、`post_start`、`pre_stop`（`post_stop`）以容器内命令的形式在生命周期节点执行；与 healthcheck、entrypoint 分工不同，别把主逻辑塞进 hooks。
+
+### Security Baseline
+
+- `read_only: true` + `tmpfs: [/tmp]`：只读根文件系统，必要目录挂内存盘或卷。
+- `cap_drop: [ALL]` 再按需 `cap_add`；`security_opt: [no-new-privileges:true]`；`user: "1000:1000"`。
+- 不挂 `docker.sock`；基础镜像按 digest 固定。
+
+## Under the Hood: How Compose Drives the Engine
+
+Compose 不是编排控制器：没有期望状态数据库，也没有调谐循环。每次 `docker compose up` 都是**一次性的 diff**：
+
+1. 读 YAML、合并 override、插值环境变量，算出每个 service 的最终配置；
+2. 通过 Docker API 按 project 查已有容器 / 网络 / 卷——靠的是对象上的 `com.docker.compose.project`、`service`、`config-hash` 等 label；
+3. 比较配置哈希：镜像、命令、环境、挂载等变了就**重建容器**（不是原地改）；没变的不动；
+4. 按 `depends_on` 拓扑顺序与健康条件启动，创建缺失的网络与卷，创建容器时注入同样的 label。
+
+这带来几条直觉之外的结论：
+
+- **Compose 的"状态"在 Docker 对象 label 里**：丢了容器就丢了 compose 对它的认知；手工 `docker run` 起的容器不属于任何 project，`compose down` 不会碰它。
+- **改一个字段 = 重建该 service 的容器**，不是热更新；容器名不变但容器 ID 变了。
+- **`--remove-orphans`** 清理"属于同一 project 但已从 compose.yaml 删掉的 service"对应的容器；不加这个参数它们会一直留着。
+- **`scale` 的容器名带序号**（`web-1`、`web-2`）；多副本时不要写 `container_name`（会冲突）。
+- **没有自愈**：容器挂了靠 restart policy 拉起来；配置漂移（有人 `docker exec` 改了东西）Compose 不感知，`up` 也不会"纠正"它，除非重建。
+
+## Production Deployment
+
+**发布清单**（单机 Compose 用于生产时的底线）：
 
 ```yaml
 services:
-  app:
+  web:
+    image: registry.example.com/app@sha256:<manifest digest>
+    pull_policy: always            # 或 missing；按 digest 时 always 更明确
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     read_only: true
-    tmpfs:
-      - /tmp
-      - /run
+    tmpfs: ["/tmp", "/run"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "10001:10001"
+    healthcheck:
+      test: ["CMD", "/app","healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "3" }
+    mem_limit: 1g
+    cpus: 1.5
+    volumes:
+      - appdata:/var/lib/app
+volumes:
+  appdata:
 ```
 
-> 这些进阶字段与 [Docker 安全](/docs/CS/Container/Docker/security.md) 的 capabilities / 非 root / seccomp 是同一套纵深防线的不同层。
+- **按 digest 而不是 tag**；更新发布 = 改清单里的 digest → `docker compose pull web` → `docker compose up -d web`。
+- **`mem_limit` / `cpus`** 与旧版 `deploy.resources` 二选一，只写一种避免歧义；不设限额等于共享宿主，生产至少设内存上限。
+- **`restart: unless-stopped`**；如果由 systemd 单元（`docker compose up -d` 的 `ExecStart`）管理，则让 systemd 负责拉起、容器 `restart: no`，二选一别叠加。
+- **`logging` 必须带轮转**，daemon 全局默认也要配，双保险。
+- **`stop_grace_period`** 与应用实际优雅退出时间匹配（Java 常见 30s、Go 常见 5–10s），`docker compose stop` / `down` / 重建都遵循。
+- **`init: true`** 给不会当 PID 1 的应用补一个 init；`read_only` + tmpfs + `cap_drop` + `no-new-privileges` 是低成本加固。
+- **`secrets` 在单机 Compose 是文件挂载**；别用 `env_file` 装密钥（会进 `docker inspect`）；用 secret 文件或外部注入（Vault agent、云密钥挂载）。
+- **`pull_policy: always`** 在维护窗口前先 `docker compose pull`，验证 digest 再切换；避免启动时才发现拉取失败。
 
-## 能力边界
+**升级与回滚**：
 
-Compose 的定位是**单机开发/小型部署**，明确不解决的问题：
+- 单服务发布用 `docker compose up -d --no-deps web`（只重建 web，不动依赖）；升级失败回退上一条 digest 再 `up -d` 即可。
+- **Compose 没有零停机滚动更新**：`up -d` 重建期间该 service 的容器会短暂中断（端口被释放再绑定）。需要零停机：前面挂反代做蓝绿（两套 project / 两个端口 + 切流量），或迁移到 Swarm / K8s（有 service 级别的滚动更新与 healthcheck 门控）。
+- `docker compose down` 不要随口带 `-v`；数据卷与镜像清理分开做，并先备份。
 
-- **负载均衡**：`scale` 出多个容器后，Compose 不做流量分发，需要外部 LB 或 Swarm/K8s
-- **服务发现与健康自愈**：只提供 DNS 名，没有"实例挂了自动补一个"的能力
-- **跨主机**：[Swarm](/docs/CS/Container/Docker/swarm.md) 模式下可以用，但生态主流已转向 K8s
-- **滚动更新、回滚、自动扩缩**：都归 [Kubernetes](/docs/CS/Container/k8s/K8s.md)
+**启动与运维**：
 
-换句话说：Compose 适合"我在自己机器上把这套东西跑起来"，一旦进入多机、需要自愈和弹性，就该上 K8s。
+- 开机自启：systemd unit 以 `docker compose -f /srv/app/compose.yaml up -d` 作为服务，`ExecStartPre` 检查 docker 就绪，`ExecStop=docker compose down`；或 `systemd-docker` 类封装。不要同时依赖 compose 的 restart 与 systemd Restart。
+- 多环境：用 `compose.prod.yaml` 叠加 `-f compose.yaml -f compose.prod.yaml`，密钥与域名放环境文件（不入库）；project name 按环境区分（`-p shop-prod`），避免同一台机器上 staging/prod 抢网络与卷。
+- 日志与观测：`docker compose logs -f --tail=200 <svc>` 只适合排障；长期看 `docker compose ps` 健康状态 + 日志驱动转发 + 宿主机 cgroup/daemon 指标，见 [Docker 日志](/docs/CS/Container/Docker/logging.md) 与 [Docker 性能](/docs/CS/Container/Docker/performance.md)。
+- `compose watch` / `develop` 只用于开发闭环，生产不启用；构建字段（`build:`）在生产清单里去掉，只保留 `image:` 加 digest。
+- 运行前校验：`docker compose config -q` 做语法与插值检查；`docker compose config` 输出合并后的最终配置用于审阅与审计。
+
+## Boundaries
+
+Compose 的能力边界很清晰：**单机、无调度、无自愈（除重启策略）、无跨节点网络**。多机编排交给 Swarm 或 Kubernetes；生产环境里的 compose 多用于本地开发、CI 集成测试与单机部署。`compose.yaml` 与 Swarm `docker stack deploy` 用的是同一语法但支持字段不同（`deploy` 在 Swarm 生效），别把单机行为当 Swarm 行为。
+
+## Reading Order
+
+- 运行时字段的语义来源：读 [Dockerfile](/docs/CS/Container/Docker/Dockerfile.md) 与 [Docker CLI](/docs/CS/Container/Docker/cli.md)。
+- 多机编排：读 [Swarm](/docs/CS/Container/Docker/swarm.md) 与 [Kubernetes](/docs/CS/Container/k8s/K8s.md)。
+- 网络与存储细节：读 [Docker 网络](/docs/CS/Container/Docker/net.md) 与 [Docker 存储](/docs/CS/Container/Docker/storage.md)。
 
 ## Links
 
+- [容器化枢纽页](/docs/CS/Container/Container.md)
 - [Docker CLI](/docs/CS/Container/Docker/cli.md)
 - [Docker 网络](/docs/CS/Container/Docker/net.md)
 - [Docker 存储](/docs/CS/Container/Docker/storage.md)
-- [Docker](/docs/CS/Container/Docker/Docker.md)
-- [BuildKit](/docs/CS/Container/Docker/buildkit.md)
+- [Swarm](/docs/CS/Container/Docker/swarm.md)
+- [Docker 安全](/docs/CS/Container/Docker/security.md)
 
 ## References
 
-1. [Docker Compose documentation](https://docs.docker.com/compose/)
-2. [Compose file reference](https://docs.docker.com/reference/compose-file/)
-3. [Compose releases](https://github.com/docker/compose/releases)
+1. [Compose file reference — Docker Docs](https://docs.docker.com/reference/compose-file/)
+2. [Compose Specification — GitHub](https://github.com/compose-spec/compose-spec)
+3. [docker compose — Docker Docs](https://docs.docker.com/reference/cli/docker/compose/)
+4. [Compose watch — Docker Docs](https://docs.docker.com/compose/how-tos/file-watch/)
+5. [Compose profiles — Docker Docs](https://docs.docker.com/compose/how-tos/profiles/)

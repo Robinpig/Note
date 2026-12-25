@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive"><defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs><rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <title>一次命令行调用的成本分层：启动、解析、体积</title>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="53" y="28" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">一次命令行调用的成本分层：启动、解析、体积</text>
+  <text x="53" y="48" font-size="10.5" fill="#495057" letter-spacing="0">实测 rustc 1.98.1 · clap 4.6.10 · aarch64-apple-darwin；时间为 release 构建的进程外测量，体积为 strip -x 之后</text>
+
+  <rect x="36" y="66" width="428" height="168" rx="10" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-dasharray="7 5" filter="url(#rough)"/>
+  <text x="50" y="86" font-size="10" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">进程级：一次调用约 6 ms（含 spawn）</text>
+
+  <text x="52" y="112" font-size="9.4" fill="#495057" letter-spacing="0">空 main</text>
+  <rect x="52" y="118" width="288" height="16" rx="4" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="348" y="130" font-size="9.6" fill="#1e1e1e" letter-spacing="0">6.18 ms</text>
+
+  <text x="52" y="156" font-size="9.4" fill="#495057" letter-spacing="0">clap derive</text>
+  <rect x="52" y="162" width="302" height="16" rx="4" fill="#e7f0ff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="362" y="174" font-size="9.6" fill="#1e1e1e" letter-spacing="0">6.0–6.9 ms</text>
+
+  <text x="52" y="200" font-size="9.2" fill="#C8553D" letter-spacing="0">两条条形的差落在测量噪声里</text>
+  <text x="52" y="218" font-size="9.2" fill="#495057" letter-spacing="0">解析再快也压不动进程启动</text>
+
+  <rect x="496" y="66" width="428" height="168" rx="10" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-dasharray="7 5" filter="url(#rough)"/>
+  <text x="510" y="86" font-size="10" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">进程内：同一 argv 的解析成本（10 万次平均）</text>
+
+  <text x="512" y="112" font-size="9.4" fill="#495057" letter-spacing="0">clap try_parse_from</text>
+  <rect x="512" y="118" width="240" height="16" rx="4" fill="#fff7e6" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="760" y="130" font-size="9.6" fill="#1e1e1e" letter-spacing="0">5.65 µs</text>
+
+  <text x="512" y="156" font-size="9.4" fill="#495057" letter-spacing="0">手写 env::args</text>
+  <rect x="512" y="162" width="6" height="16" rx="3" fill="#fff7e6" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="526" y="174" font-size="9.6" fill="#1e1e1e" letter-spacing="0">0.12 µs（约 1/46）</text>
+
+  <text x="512" y="200" font-size="9.2" fill="#C8553D" letter-spacing="0">解析比启动便宜三个数量级</text>
+  <text x="512" y="218" font-size="9.2" fill="#495057" letter-spacing="0">但常驻程序里循环 parse 就不是噪声</text>
+
+  <rect x="36" y="248" width="888" height="146" rx="10" fill="none" stroke="#1e1e1e" stroke-width="1.7" stroke-dasharray="7 5" filter="url(#rough)"/>
+  <text x="50" y="268" font-size="10" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">体积：同一份功能，四种装法</text>
+
+  <text x="52" y="292" font-size="9.4" fill="#495057" letter-spacing="0">clap 默认特性 + env</text>
+  <rect x="236" y="282" width="464" height="15" rx="4" fill="#f3e8ff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="708" y="294" font-size="9.6" fill="#1e1e1e" letter-spacing="0">827 KB</text>
+
+  <text x="52" y="318" font-size="9.4" fill="#495057" letter-spacing="0">clap 最小特性</text>
+  <rect x="236" y="308" width="425" height="15" rx="4" fill="#f3e8ff" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="669" y="320" font-size="9.6" fill="#1e1e1e" letter-spacing="0">758 KB（省 69 KB，丢掉颜色与拼写建议）</text>
+
+  <text x="52" y="344" font-size="9.4" fill="#495057" letter-spacing="0">手写解析</text>
+  <rect x="236" y="334" width="220" height="15" rx="4" fill="#eef7f0" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="464" y="346" font-size="9.6" fill="#1e1e1e" letter-spacing="0">393 KB</text>
+
+  <text x="52" y="370" font-size="9.4" fill="#495057" letter-spacing="0">空 main（对照）</text>
+  <rect x="236" y="360" width="209" height="15" rx="4" fill="#eef7f0" stroke="#1e1e1e" stroke-width="1.3"/>
+  <text x="453" y="372" font-size="9.6" fill="#1e1e1e" letter-spacing="0">374 KB</text>
+
+  <rect x="36" y="406" width="888" height="126" rx="10" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.7" filter="url(#rough)"/>
+  <text x="50" y="426" font-size="10" fill="#1e1e1e" font-weight="600" letter-spacing="0.4">derive 的真实执行路径：每次 parse 都完整走一遍</text>
+
+  <rect x="52" y="438" width="216" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="64" y="457" font-size="10" fill="#1e1e1e" letter-spacing="0">command()</text>
+  <text x="64" y="475" font-size="9" fill="#495057" letter-spacing="0">现搭参数树：Arg + 校验器</text>
+
+  <line x1="272" y1="463" x2="296" y2="463" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="300" y="438" width="216" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="312" y="457" font-size="10" fill="#1e1e1e" letter-spacing="0">try_get_matches_from</text>
+  <text x="312" y="475" font-size="9" fill="#495057" letter-spacing="0">按 argv 走状态机</text>
+
+  <line x1="520" y1="463" x2="544" y2="463" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="548" y="438" width="216" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <text x="560" y="457" font-size="10" fill="#1e1e1e" letter-spacing="0">from_arg_matches_mut</text>
+  <text x="560" y="475" font-size="9" fill="#495057" letter-spacing="0">匹配结果搬进结构体</text>
+
+  <text x="776" y="457" font-size="9.4" fill="#C8553D" letter-spacing="0">整条链 ≈ 5.65 µs</text>
+  <text x="776" y="475" font-size="9" fill="#495057" letter-spacing="0">所以只该在 main 里跑一次</text>
+
+  <text x="52" y="512" font-size="9.2" fill="#495057" letter-spacing="0">推论：体积才是盘得动的那一头——关默认特性、strip、opt-level="z"；启动时间不在这层，别在解析上找优化。</text>
+</svg>

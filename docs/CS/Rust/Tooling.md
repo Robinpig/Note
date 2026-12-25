@@ -44,6 +44,14 @@ rustfmt-aarch64-apple-darwin
 
 这份输出是判断“当前 toolchain 已装什么”的权威本地证据。`cargo --list` 虽然显示 `miri`，实际 `cargo miri --version` 报 component 对 stable 不可用；`rust-analyzer --version` 也报 `Unknown binary`。因此不能把 PATH 中的 shim 当成工具已经安装。
 
+<div style="text-align: center;">
+
+![图 1. 工具链条：每个工具只负责一类问题](./img/tooling-chain.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 工具链条：每个工具只负责一类问题：读法——上面一条流水看「谁查什么」，中间两块是门禁分层（快/慢/贵）与四个常见误解，底部是可以直接照抄的最小组合。</p>
+
 ## Rustup as the Multiplexer
 
 rustup 管理三种滚动 channel：`stable`、`beta`、`nightly`，也接受 `1.98.1`、`nightly-2026-09-01` 这类 pinned toolchain 名。滚动 channel 更新后指向新快照；带版本或日期的名称表达可复现选择。具体 release 兼容政策仍以 [Edition and MSRV](/docs/CS/Rust/Edition_MSRV.md) 为准。

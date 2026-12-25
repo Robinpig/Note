@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">const 求值是「编译期跑一遍同一个解释器」</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">const fn 不是另一门语言：它只是把普通 MIR 交给编译期解释器执行，越界、递归、panic 都会变成编译错误</text>
+
+  <rect x="40" y="62" width="880" height="176" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">同一个函数，两种执行方式</text>
+
+  <rect x="56" y="96" width="196" height="70" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.6" fill="#2b4a72">源码：const fn</text>
+  <text x="68" y="132" font-size="8" fill="#41556f">const fn add(a: u32, b: u32) -> u32</text>
+  <text x="68" y="148" font-size="8" fill="#41556f">　{ a + b }</text>
+  <text x="68" y="162" font-size="7.6" fill="#8d867a">编译成 MIR 后两边共用</text>
+
+  <line x1="256" y1="130" x2="292" y2="130" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+
+  <rect x="296" y="96" width="240" height="70" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="306" y="114" font-size="8.6" fill="#2f6b45">编译期：MIR 解释器（const eval）</text>
+  <text x="306" y="132" font-size="8" fill="#3f6b52">在 rustc 里逐条执行 MIR，结果写进常量；</text>
+  <text x="306" y="148" font-size="8" fill="#3f6b52">求值有步数上限，超了报 evaluation limit。</text>
+
+  <rect x="556" y="96" width="240" height="70" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="566" y="114" font-size="8.6" fill="#7a5a14">运行期：普通代码生成</text>
+  <text x="566" y="132" font-size="8" fill="#5d5228">同一个 const fn 在运行时就是普通函数，</text>
+  <text x="566" y="148" font-size="8" fill="#5d5228">可以内联、可以向量化，没有额外开销。</text>
+
+  <line x1="500" y1="130" x2="552" y2="130" stroke="#555" stroke-width="1.2" marker-end="url(#ah)"/>
+  <text x="504" y="122" font-size="7.6" fill="#666">同一份</text>
+
+  <text x="56" y="192" font-size="8.8" fill="#2b4a72">由此可以推出一条判据：const fn 里能写的东西，就是「解释器支持的那部分 MIR」——不支持的特性会报 not yet supported in constant evaluation。</text>
+  <text x="56" y="212" font-size="8.6" fill="#6b7d95">所以 const 求值能力是随版本逐步放宽的（浮点运算、循环、match、部分 trait 方法都是分批放开的），不要按「普通函数」的直觉去写。</text>
+
+  <rect x="40" y="256" width="430" height="152" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="276" font-size="10.2" fill="#a03b33">四类必然编译失败</text>
+  <text x="56" y="298" font-size="8.6" fill="#96322a">① 越界与非法运算：除以零、数组下标越界、移位超过位宽。</text>
+  <text x="56" y="318" font-size="8.6" fill="#96322a">② 溢出：const 上下文对溢出零容忍，与 debug 模式一致。</text>
+  <text x="56" y="338" font-size="8.6" fill="#96322a">③ 调用非 const 函数：分配、IO、格式化输出都还不行。</text>
+  <text x="56" y="358" font-size="8.6" fill="#96322a">④ 无限递归：解释器有步数上限，超限即报错而不是卡死。</text>
+  <text x="56" y="382" font-size="8.4" fill="#8d867a">好消息：这些错误在编译期暴露，代价是「编不过」而不是「线上错」。</text>
+  <text x="56" y="400" font-size="8.4" fill="#8d867a">所以能用 const 校验的表，尽量放进 const 断言里。</text>
+
+  <rect x="482" y="256" width="438" height="152" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="276" font-size="10.2" fill="#2f6b45">const / static / let 三者别混</text>
+  <text x="498" y="298" font-size="8.6" fill="#3f6b52">const：编译期替换的常量，每次使用都相当于就地展开，没有地址。</text>
+  <text x="498" y="318" font-size="8.6" fill="#3f6b52">static：程序里唯一一份实例，有固定地址，可变则必须 unsafe 访问。</text>
+  <text x="498" y="338" font-size="8.6" fill="#3f6b52">let：栈上的局部变量，与求值时机无关。</text>
+  <text x="498" y="360" font-size="8.6" fill="#8a7333">易错点：const 引用大数组会被复制多份；static 则只有一份。</text>
+  <text x="498" y="380" font-size="8.4" fill="#8d867a">另一条：const 可以持有 &amp;'static 指针，但它不保证地址唯一。</text>
+
+  <rect x="40" y="424" width="880" height="98" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="444" font-size="10" fill="#553a72">什么时候值得把逻辑搬到编译期</text>
+  <text x="56" y="466" font-size="8.8" fill="#5a4a6b">值得：查表的输入是常量、错误应该在编译期拦住（配置项、字节序假设、结构体大小）、需要 const 泛型做特化。</text>
+  <text x="56" y="486" font-size="8.8" fill="#5a4a6b">不值得：逻辑里含 IO/分配/浮点复杂运算、或者只在运行时才知道输入——硬搬过去只会换来一堆 not yet supported。</text>
+  <text x="56" y="506" font-size="8.8" fill="#8d867a">折中：写成 const fn 同时供两边调用，用 const 断言锁住不变量，运行时照常用同一份实现。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面一条线讲「同一份 MIR 两种执行」，中间两块是失败清单与三者区别，底部是「值不值得搬」的判据。</text>
+</svg>

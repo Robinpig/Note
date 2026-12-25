@@ -60,6 +60,14 @@ error[E0277]: `?` couldn't convert the error to `B`
 
 最后那行 note 是整件事的说明书：**`?` 只做一件事——把内层错误塞进外层错误类型；塞不进去是编译错误，不是运行期意外**。
 
+<div style="text-align: center;">
+
+![图 1. 问号不是 return，是 match + From::from + return](./img/question-mark-desugar.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 问号不是 return，是 match + From::from + return：读法——左边是你写的一行、右边是编译器看到的五行，中间三步对应三类诊断（E0277 缺 From / E0308 返回类型不符 / E0004 展开后的穷尽性）。</p>
+
 ### Why the Enclosing Return Type Must Match
 
 `?` 能否出现，取决于**所在函数的返回类型是否接受这个 residual 类型**。三类典型误用的实测措辞各不相同，第三条甚至把修复方案写进了消息里：

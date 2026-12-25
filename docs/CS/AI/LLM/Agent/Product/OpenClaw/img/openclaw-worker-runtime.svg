@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="812" viewBox="0 0 880 812" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <rect width="880" height="812" fill="#ffffff"/>
+
+  <text x="24" y="38" font-size="16" font-weight="700" fill="#1F2A3A">WorkerRuntime：一个调度器，三段栅栏</text>
+  <text x="24" y="58" font-size="9.5" fill="#566270">基线 OpenClaw v2026.12.20 · packages/worker-runtime 21 个源文件 · 3 个入口（. / ./worker / ./lifecycle）· 唯一依赖 normalization-core</text>
+
+  <!-- A -->
+  <rect x="24" y="74" width="400" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="86" width="176" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">① 三个入口，三种任务形态</text>
+  <text x="44" y="124" font-size="9.4" fill="#1F2A3A">. 宿主调度器　./worker 任务协议　./lifecycle 结算</text>
+  <text x="44" y="146" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">run()</tspan> → Promise&lt;Output&gt;　结果与结算一次交付</text>
+  <text x="44" y="161" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">runTask()</tspan> → result + close()　owned</text>
+  <text x="44" y="176" font-size="9.5" fill="#1F2A3A"><tspan font-weight="700">startTask()</tspan> → result + read/service/release</text>
+  <text x="44" y="190" font-size="9.2" fill="#566270">　retained 必须带 retainedTransport，否则 unavailable</text>
+  <text x="44" y="210" font-size="9.2" fill="#8A6D3B">结果出来了 ≠ 这件事结束了 —— 全册都在维护这个差</text>
+
+  <!-- B -->
+  <rect x="448" y="74" width="408" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="86" width="150" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="99.5" font-size="10.5" font-weight="700" fill="#1F2A3A">② 准入：三个预算</text>
+  <text x="464" y="124" font-size="9.5" fill="#1F2A3A">1. pendingTasks &lt; <tspan font-weight="700">128</tspan>（DEFAULT_WORKER_PENDING_TASKS）</text>
+  <text x="464" y="139" font-size="9.5" fill="#1F2A3A">2. pendingBytes + 输入 ≤ <tspan font-weight="700">256 MiB</tspan></text>
+  <text x="464" y="154" font-size="9.5" fill="#1F2A3A">3. 共享算力 limit：先来后到，drain 单飞</text>
+  <text x="464" y="172" font-size="9.3" fill="#1F2A3A"><tspan font-weight="700">pointRead 三特权</tspan>：插到 bulk 之前 · 不占字节 ·</text>
+  <text x="464" y="185" font-size="9.3" fill="#1F2A3A">可超软上限 1 个；<tspan fill="#8A6D3B">代价是禁止任何 host 回调</tspan></text>
+  <text x="464" y="203" font-size="9.2" fill="#566270">overloaded 错误带 capacityAvailable + recheckCapacity</text>
+  <text x="464" y="216" font-size="9.2" fill="#566270">“A wakeup is a hint.” —— 醒来必须重新核对预算</text>
+
+  <!-- C -->
+  <rect x="24" y="238" width="832" height="250" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="250" width="196" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="263.5" font-size="10.5" font-weight="700" fill="#1F2A3A">③ 一条任务的四段路</text>
+
+  <rect x="40" y="282" width="176" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">enqueue</text>
+  <text x="50" y="315" font-size="9.3" fill="#1F2A3A">一个 Task 拍平一生</text>
+  <text x="50" y="329" font-size="9.3" fill="#1F2A3A">inputConsumed / admitted</text>
+  <text x="50" y="343" font-size="9.3" fill="#1F2A3A">executionNotified 幂等</text>
+  <text x="50" y="361" font-size="9.2" fill="#566270">inputBytes 非负整数校验</text>
+
+  <rect x="238" y="282" width="196" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="248" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">dispatch（while）</text>
+  <text x="248" y="315" font-size="9.3" fill="#1F2A3A">workerLimit → preferredIdle</text>
+  <text x="248" y="329" font-size="9.3" fill="#1F2A3A">→ 空槽 → 共享算力 permit</text>
+  <text x="248" y="343" font-size="9.3" fill="#1F2A3A">无槽：rejectQueued 或让出</text>
+  <text x="248" y="361" font-size="9.2" fill="#566270">contenders 限流，不是全员催促</text>
+
+  <rect x="456" y="282" width="200" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="466" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">宿主对话</text>
+  <text x="466" y="315" font-size="9.3" fill="#1F2A3A">request / consumed / notification</text>
+  <text x="466" y="329" font-size="9.3" fill="#1F2A3A">id 必须 = exchangeSequence + 1</text>
+  <text x="466" y="343" font-size="9.3" fill="#1F2A3A">过期响应仍要还 onConsumed</text>
+  <text x="466" y="361" font-size="9.2" fill="#566270">hostTimeout: owner 期间不计时</text>
+
+  <rect x="678" y="282" width="162" height="88" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="688" y="299" font-size="9.8" font-weight="700" fill="#1F2A3A">finish</text>
+  <text x="688" y="315" font-size="9.3" fill="#1F2A3A">owned：resolve 再 close</text>
+  <text x="688" y="329" font-size="9.3" fill="#1F2A3A">普通：complete + dispatch</text>
+  <text x="688" y="343" font-size="9.3" fill="#1F2A3A">要退休：推 slot.completions</text>
+  <text x="688" y="361" font-size="9.2" fill="#566270">准备未完 → 准入延后释放</text>
+
+  <path d="M216 326 L234 326" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M434 326 L452 326" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M656 326 L674 326" stroke="#1e1e1e" stroke-width="1.2" marker-end="url(#a)"/>
+
+  <text x="44" y="396" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">让出两条通道</tspan>：队列积压 → 对未发出的 exchange 施加 pressure.abort()；共享算力紧张 → acquire 的 requestCheckpoint 回调。</text>
+  <text x="44" y="413" font-size="9.4" fill="#1F2A3A">两者都只交给宿主一个 <tspan font-family="Consolas, monospace" font-size="9" >yieldSignal</tspan>：<tspan fill="#8A6D3B">让出 ≠ 取消</tspan>——宿主操作有自己的生命周期，可能已产生不可撤销的效果。</text>
+  <text x="44" y="434" font-size="9.4" fill="#1F2A3A">内存预算 = <tspan font-weight="700">floor + growth</tspan>：bulkLimit = min(maxWorkers, floor+growth)，growth 一个一个要（admitGrowth），</text>
+  <text x="44" y="449" font-size="9.4" fill="#1F2A3A">实际槽数回落就按 slots - floor 归还；memory.critical 事件只回收空闲 ≥ 1 s 且无待结资源关闭的槽。</text>
+  <text x="44" y="470" font-size="9.2" fill="#566270">默认并发 maxWorkers = host.maxWorkers ?? options.maxWorkers ?? availableParallelism()</text>
+
+  <!-- D -->
+  <rect x="24" y="502" width="400" height="152" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="514" width="186" height="19" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="527.5" font-size="10.5" font-weight="700" fill="#1F2A3A">④ 原生段：一格 Int32 两个信息</text>
+
+  <rect x="44" y="544" width="30" height="22" rx="3" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="559" font-size="9.4" font-weight="700" fill="#1F2A3A">bit0</text>
+  <rect x="78" y="544" width="150" height="22" rx="3" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="86" y="559" font-size="9.4" fill="#1F2A3A">bit1..　SECTION 计数</text>
+  <text x="240" y="559" font-size="9.2" fill="#566270">CANCELLED = 1 · SECTION = 2</text>
+
+  <text x="44" y="586" font-size="9.4" fill="#1F2A3A">acquire：CAS 循环 <tspan font-family="Consolas, monospace" font-size="9">+2</tspan>，已取消即抛</text>
+  <text x="44" y="601" font-size="9.4" fill="#1F2A3A">release：<tspan font-family="Consolas, monospace" font-size="9">-2</tspan> + notify；cancel：<tspan font-family="Consolas, monospace" font-size="9">or 1</tspan> + notify</text>
+  <text x="44" y="616" font-size="9.4" fill="#1F2A3A">settled：load &lt; 2　wait：Atomics.waitAsync 轮询</text>
+  <text x="44" y="630" font-size="9.3" fill="#8A6D3B">为什么共享内存：同步原生调用期间 postMessage 送不进去</text>
+  <text x="44" y="645" font-size="9.3" fill="#566270">runNativeSection：acquire → await → release → 再查一次取消</text>
+
+  <!-- E -->
+  <rect x="448" y="502" width="408" height="152" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="464" y="514" width="168" height="19" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="472" y="527.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑤ 退休：14 种原因，两段式</text>
+  <text x="464" y="548" font-size="9.2" fill="#566270">idle_timeout · memory_pressure · closed · eviction ·</text>
+  <text x="464" y="561" font-size="9.2" fill="#566270">rotation · cancelled · failure · exit · crash · gc-storm …</text>
+  <text x="464" y="581" font-size="9.3" fill="#1F2A3A">creating → 原生段结算 → flushDiagnostics →</text>
+  <text x="464" y="595" font-size="9.3" fill="#1F2A3A">stop/terminate → workerStopped → 记账资源清理 →</text>
+  <text x="464" y="609" font-size="9.3" fill="#1F2A3A">removeAllListeners → 触发 slot.completions → dispatch</text>
+  <text x="464" y="628" font-size="9.2" fill="#1F2A3A">暖窗 <tspan font-weight="700">5 min</tspan>：暖槽 max(idleMs, 5min)，burst 槽 ×3</text>
+  <text x="464" y="642" font-size="9.2" fill="#566270">失败 → retirementFailed 保留保管权，可 retry；rotation 期间禁派发</text>
+
+  <!-- F -->
+  <rect x="24" y="666" width="832" height="80" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="40" y="678" width="150" height="19" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1"/>
+  <text x="48" y="691.5" font-size="10.5" font-weight="700" fill="#1F2A3A">⑥ 结算：三件不同的事</text>
+  <text x="44" y="712" font-size="9.4" fill="#1F2A3A"><tspan font-weight="700">结果</tspan> task.resolve / reject　→　<tspan font-weight="700">执行回执</tspan> onExecutionSettled({retired})　→　<tspan font-weight="700">资源释放</tspan> close()/release()</text>
+  <text x="44" y="728" font-size="9.2" fill="#566270">RetainedOperation = { result, read(), service() }：Promise 只是“再来推一次”的通知，不是唯一推进路径</text>
+
+  <text x="24" y="758" font-size="5.9" fill="#566270">读图纪律：先按 ③ 的箭头走完一条任务，再读 ② 的三层准入；④ 是取消为什么不能立刻生效的答案，⑤ 是关闭与换代为什么能重试的答案。</text>
+  <text x="24" y="772" font-size="5.9" fill="#566270">数字均可回源：DEFAULT_WORKER_PENDING_TASKS=128、DEFAULT_WORKER_PENDING_BYTES=256*1024*1024、WORKER_WARM_WINDOW_MS=5*60_000，见 worker-task-capacity.ts 与 worker-task-pool-retirement.ts。</text>
+  <text x="24" y="786" font-size="5.9" fill="#566270">出处：OpenClaw v2026.12.20（commit 23b5b23c）packages/worker-runtime/src/{worker-task-pool-*, worker-task-admission, worker-task-capacity, worker-task-native-sections, worker-task-server, retained-operation}.ts。</text>
+
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e1e1e"/></marker></defs>
+</svg>

@@ -9,6 +9,14 @@ Rust 有两个执行环境：一个在运行期，另一个在编译期。后者
 > [!NOTE]
 > 本篇带"实测"字样的输出均来自 `rustc 1.98.1 (48a229cea 2026-09-01)`，宿主 `aarch64-apple-darwin`；涉及版本号的结论若无实测则标注"据 release notes"。
 
+<div style="text-align: center;">
+
+![图 1. const fn 的两种执行方式](./img/const-eval-two-modes.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. const fn 的两种执行方式：读法——上半条线讲「同一份 MIR 被两处执行」，左下是四类必然编译失败，右下是 const / static / let 的分工，底部是「值不值得搬到编译期」的判据。</p>
+
 ## Constants, Statics, and the Address Question
 
 常见说法是"`const` 在编译期、`static` 在运行期"，这句话既不准确也没有解释力。准确的说法是：

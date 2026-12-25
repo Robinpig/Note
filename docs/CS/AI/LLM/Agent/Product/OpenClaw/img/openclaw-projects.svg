@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Projects：身份先于路径，锁按目录加</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/projects 13 个非测试源文件 / 17 个文件 · 唯一同时管数据库、文件系统与 Git 子进程的目录，难点都在「三者不一致」。</text>
+
+    <!-- cluster 1 -->
+    <rect x="40" y="60" width="250" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 两类项目，一个列表</text>
+
+    <text x="54" y="96" font-size="5.9" font-weight="bold">workspace 项目（不入库）</text>
+    <text x="54" y="109" font-size="5.5">id = "workspace:" + agentId</text>
+    <text x="54" y="121" font-size="5.5">由 resolveAgentWorkspaceDir 推导，永远存在</text>
+    <text x="54" y="133" font-size="5.4" fill="#8A6D3B">查库前必须先判 isWorkspaceProjectId</text>
+
+    <text x="54" y="153" font-size="5.9" font-weight="bold">registered / cloned（入库）</text>
+    <text x="54" y="166" font-size="5.5">displayName · repoRoot · originUrl · source</text>
+
+    <text x="54" y="186" font-size="5.9" font-weight="bold">列表 = 并集</text>
+    <text x="54" y="199" font-size="5.5">排序：displayName（小写）→ id</text>
+    <text x="54" y="211" font-size="5.4" fill="#566270">第二键必须有：不同目录可以有同名仓库</text>
+
+    <text x="54" y="231" font-size="5.9" font-weight="bold">身份 = 仓库根，不是路径</text>
+    <text x="54" y="244" font-size="5.5">resolveProjectCheckout 接受任意路径，</text>
+    <text x="54" y="256" font-size="5.5">返回真正的 repo root</text>
+    <text x="54" y="268" font-size="5.4" fill="#566270">子目录 → 仓库根；worktree → 它自己的根</text>
+    <text x="54" y="280" font-size="5.4" fill="#566270">普通文件夹 → 不是项目，报错</text>
+
+    <text x="54" y="300" font-size="5.9" font-weight="bold">originUrl 从 git 读</text>
+    <text x="54" y="313" font-size="5.5">git config --get remote.origin.url</text>
+    <text x="54" y="325" font-size="5.4" fill="#566270">用户在终端 clone 完再来登记也不会填错</text>
+    <text x="54" y="341" font-size="5.9" font-weight="bold">目录名从标题 slug 化</text>
+    <text x="54" y="354" font-size="5.5">slugifyWorktreeTitle（与 worktree 共用）</text>
+    <text x="54" y="366" font-size="5.4" fill="#566270">不用 URL 末段：可能是 repo.git / 带 query / 重名</text>
+
+    <!-- cluster 2 -->
+    <rect x="302" y="60" width="282" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="316" y="78" font-size="7.4" fill="#566270">② 克隆：四个独立预算 + 一次去重</text>
+
+    <text x="316" y="96" font-size="5.9" font-weight="bold">时间不是一个数</text>
+    <rect x="316" y="104" width="254" height="52" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="326" y="117" font-size="5.5">总克隆 30 min（大仓库确实要这么久）</text>
+    <text x="326" y="129" font-size="5.5">无输出 2 min（真正的卡死判定）</text>
+    <text x="326" y="141" font-size="5.5">fetch 10 min（增量比全量短）</text>
+    <text x="326" y="152" font-size="5.5">ref 清单 8 MiB（数万 ref 的 monorepo）</text>
+
+    <text x="316" y="172" font-size="5.4" fill="#8A6D3B">git 正常会持续打字；两分钟没动静 = 挂在网络上，</text>
+    <text x="316" y="184" font-size="5.4" fill="#8A6D3B">此时总超时还早，但继续等没有意义</text>
+
+    <text x="316" y="204" font-size="5.9" font-weight="bold">去重按规范化 URL</text>
+    <text x="316" y="217" font-size="5.5">https://…/r · …/r.git · git@…:o/r.git · 大写</text>
+    <text x="316" y="229" font-size="5.5">都归一到同一键：再次克隆复用已有目录</text>
+    <text x="316" y="241" font-size="5.4" fill="#566270">parseProjectGitUrl 同时负责校验与规范化</text>
+
+    <text x="316" y="261" font-size="5.9" font-weight="bold">浅克隆必须被告知</text>
+    <text x="316" y="274" font-size="5.5">warnIfProjectCloneShallow + unshallowProjectCheckout</text>
+    <text x="316" y="286" font-size="5.4" fill="#8A6D3B">失败方式隐蔽：不是报错，是「提交不存在」</text>
+
+    <text x="316" y="306" font-size="5.9" font-weight="bold">收尾五步</text>
+    <text x="316" y="319" font-size="5.5">clone → configureMaintenance → ensureCommit →</text>
+    <text x="316" y="331" font-size="5.5">prepareDefaultBase → refresh</text>
+    <text x="316" y="343" font-size="5.4" fill="#566270">不配 maintenance：松散对象堆到几十 GB，没人知道要 gc</text>
+
+    <text x="316" y="363" font-size="5.5">所有 git 操作在租约下启动：每次重试前重新 assert</text>
+
+    <!-- cluster 3 -->
+    <rect x="594" y="60" width="246" height="316" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="608" y="78" font-size="7.4" fill="#566270">③ 检出租约与注册复检</text>
+
+    <text x="608" y="96" font-size="5.9" font-weight="bold">锁按 repoRoot 加</text>
+    <text x="608" y="109" font-size="5.5">scope: projects.checkout · key: repoRoot</text>
+    <text x="608" y="121" font-size="5.4" fill="#8A6D3B">按项目 id 加挡不住：两个 id 可指同一目录</text>
+    <text x="608" y="133" font-size="5.5">30 s 租约 / 30 s 等待（可续期）</text>
+    <text x="608" y="145" font-size="5.5">与状态库迁移、transcript 导出分开命名空间</text>
+
+    <text x="608" y="165" font-size="5.9" font-weight="bold">waitMs: 0 的语义</text>
+    <text x="608" y="178" font-size="5.5">锁被占不排队，直接抛</text>
+    <text x="608" y="190" font-size="5.5">ProjectCheckoutBusyError</text>
+    <text x="608" y="202" font-size="5.4" fill="#566270">给 UI 探测「能不能操作」用，不该占 30 s</text>
+    <text x="608" y="214" font-size="5.4" fill="#566270">继承租约错误并透传 code：可按忙或按通用错处理</text>
+
+    <text x="608" y="234" font-size="5.9" font-weight="bold">注册：写库前再检一次</text>
+    <text x="608" y="247" font-size="5.5">prepare 解析出 repoRoot，insert 前重新解析</text>
+    <text x="608" y="259" font-size="5.5">变了 → ProjectCheckoutError，不写旧路径</text>
+    <text x="608" y="271" font-size="5.5">insert 随带 leases: identities</text>
+    <text x="608" y="283" font-size="5.4" fill="#566270">数据库层知道这条记录在哪把锁下写入</text>
+    <text x="608" y="295" font-size="5.5">beforeCommit: assertCurrent</text>
+    <text x="608" y="307" font-size="5.4" fill="#566270">提交那一刻调用方还没失权</text>
+
+    <text x="608" y="327" font-size="5.9" font-weight="bold">workspace 推导也有批</text>
+    <text x="608" y="340" font-size="5.5">listWorkspaceProjects 走 withAgentRosterFactsBatch</text>
+    <text x="608" y="352" font-size="5.4" fill="#566270">一次取齐 roster，不按 agent 逐个查配置</text>
+
+    <!-- band: inconsistencies -->
+    <rect x="40" y="388" width="800" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="406" font-size="7.4" fill="#566270">④ 四种不一致各自的答案</text>
+
+    <rect x="54" y="414" width="188" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="429" font-size="5.5" font-weight="bold">库有记录 / 盘无目录</text>
+    <text x="64" y="442" font-size="5.3">resolveProjectCheckout 回落</text>
+    <text x="64" y="454" font-size="5.3">→ 不当作项目</text>
+
+    <rect x="252" y="414" width="188" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="262" y="429" font-size="5.5" font-weight="bold">盘有目录 / 库无记录</text>
+    <text x="262" y="442" font-size="5.3">注册时从 remote.origin.url</text>
+    <text x="262" y="454" font-size="5.3">反推来源，不必手填</text>
+
+    <rect x="450" y="414" width="188" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="460" y="429" font-size="5.5" font-weight="bold">两个请求同克隆</text>
+    <text x="460" y="442" font-size="5.3">按 repoRoot 加租约，</text>
+    <text x="460" y="454" font-size="5.3">锁被占 → BusyError</text>
+
+    <rect x="648" y="414" width="178" height="50" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="658" y="429" font-size="5.5" font-weight="bold">注册中目录被换</text>
+    <text x="658" y="442" font-size="5.3">写库前复检 repoRoot</text>
+    <text x="658" y="454" font-size="5.3">不一致即失败</text>
+
+    <!-- footer -->
+    <text x="40" y="504" font-size="6.3" fill="#566270">读图纪律：① 身份先于路径——用户给什么路径都要先解析成仓库根；workspace 与库内项目是两种身份，靠 workspace: 前缀区分；</text>
+    <text x="40" y="516" font-size="6.3" fill="#566270">② 并发靠目录名的锁，不靠项目 id——scope projects.checkout + key repoRoot，30 s 租约，waitMs: 0 表示「只问忙不忙」；</text>
+    <text x="40" y="528" font-size="6.3" fill="#566270">③ 写库前必须复检——prepare → 复检 repoRoot → 带租约身份插入，发现世界变了就失败，不写一条已过时的记录。</text>
+
+    <text x="40" y="554" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/projects/{project-registry,project-registry.kernel,project-registration,project-checkout,project-clone,</text>
+    <text x="40" y="566" font-size="5.9" fill="#566270">project-clone-runtime,project-git-url,workspace-project-id}.ts · 与 Storage 册互补：那一册讲状态库，这一册讲库外的 Git 目录。</text>
+  </g>
+</svg>

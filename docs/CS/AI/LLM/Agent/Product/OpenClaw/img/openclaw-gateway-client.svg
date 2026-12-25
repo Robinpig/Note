@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="862" viewBox="0 0 880 862">
+  <defs>
+    <marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#566270"/>
+    </marker>
+  </defs>
+  <rect width="880" height="862" fill="#ffffff"/>
+
+  <text x="26" y="32" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="16.5" fill="#1F2A3A">gateway-client：握手六态、请求待办三条重试、引用计数的订阅与纯 reducer 投影</text>
+  <text x="26" y="52" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#566270">46 个 .ts（5 个 test-support）+ session-url-contract 9 个：唯一真正把 WS 连接跑起来的 TS 客户端</text>
+
+  <!-- A -->
+  <rect x="24" y="66" width="278" height="236" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="60" width="126" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">① 握手是阶梯</text>
+
+  <text x="40" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">0 Waiting → 1 Preparing → 2 ConnectSent</text>
+  <text x="40" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">3 CursorSent → 4 Hello → 5 Ready</text>
+  <text x="40" y="132" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">connecting = 0 &lt; 态 &lt; Hello，单调不可回退</text>
+
+  <rect x="40" y="144" width="246" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="50" y="161" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">require-challenge：等 connect.challenge</text>
+  <text x="50" y="176" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">缺 nonce / 超时 → close 1008</text>
+  <text x="50" y="190" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#8A6D3B">fallback：超时后照连，timing 记一笔</text>
+
+  <text x="40" y="216" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">connect 是普通 req：timeoutMs = null</text>
+  <text x="40" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">外层 30s 定时器 → close(4000)</text>
+  <text x="40" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">generation 守卫：每个异步续体都复核</text>
+  <text x="40" y="266" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#566270">socket 与 generation 是否仍是这一代</text>
+  <text x="40" y="288" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">hello 后立刻：抬额度 · 读 suspension.phase</text>
+
+  <!-- B -->
+  <rect x="318" y="66" width="264" height="236" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="318" y="60" width="132" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="326" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">② 请求待办表</text>
+
+  <text x="334" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">登记 → send → accepted? → final</text>
+  <text x="340" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">expectFinal：先回调 accepted 再等 final</text>
+  <text x="340" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">id = 序号:uuid，close 时序号归零</text>
+
+  <text x="334" y="154" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#8A6D3B">deadline 是绝对的：重试不延长</text>
+  <text x="340" y="170" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">唯例外：initialHistoryResponseWindow 重算</text>
+  <text x="340" y="186" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">超时错误带 requestSent：发出没发出要分清</text>
+
+  <text x="334" y="210" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">三条重试路由，判据互不重叠</text>
+  <text x="340" y="226" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">启动期拒绝：details.method 必须是自己</text>
+  <text x="340" y="242" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">suspend / restart：pause + 探针放行</text>
+  <text x="340" y="258" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">连接重建：resolveClose 决策交给外壳</text>
+
+  <text x="334" y="282" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">resend 白名单只有 5 个读方法</text>
+  <text x="340" y="296" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">预认证额度 → hello 抬升 → 关闭降回</text>
+
+  <!-- C -->
+  <rect x="598" y="66" width="258" height="236" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="598" y="60" width="120" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="606" y="72.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">③ 重连闸</text>
+
+  <text x="614" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">该不该重连，外壳说了算</text>
+  <text x="620" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">context：socketOpened / helloReceived /</text>
+  <text x="620" y="129" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">connectRequestSent / connectFailure</text>
+
+  <text x="614" y="152" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#8A6D3B">抖动围着 retryAfterMs 做 ±20%</text>
+  <text x="620" y="168" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">不得低于服务端给的下限</text>
+  <text x="620" y="184" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">supervisor 自身 jitter = 0，只在这里加</text>
+
+  <rect x="614" y="196" width="228" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="623" y="213" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#1F2A3A">19 项不可恢复认证码 → 停手问人</text>
+  <text x="623" y="228" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">pairing 的 wait_then_retry 反而继续试</text>
+
+  <text x="614" y="262" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">一次性预算：设备令牌换一次、</text>
+  <text x="614" y="278" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">computerUse 去掉一次、node 信封换一次</text>
+  <text x="614" y="296" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">升级被拒 = retryable 的 UNAVAILABLE</text>
+
+  <!-- Band 1: subscriptions -->
+  <rect x="24" y="318" width="832" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="312" width="196" height="17" rx="4" fill="#A8C8E8" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="324.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">④ 订阅是引用计数的共享资源</text>
+
+  <text x="40" y="352" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">一条 wire 订阅，多个 handle</text>
+  <text x="46" y="368" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">合并键可定制等价函数，但有活跃条目后不许换</text>
+  <text x="46" y="384" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">换了等于已合并的条目可能本不该合并，事后无法修补</text>
+
+  <text x="40" y="410" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">准入三档：pending / active / uncertain</text>
+  <text x="46" y="426" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">unsubscribe 失败不能假装干净，记 uncertain 下轮重来</text>
+
+  <line x1="446" y1="336" x2="446" y2="456" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+  <text x="466" y="352" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">能力升级才重订</text>
+  <text x="472" y="368" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">narration · includeApprovals · includeLiveToolOutput</text>
+  <text x="472" y="384" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">组合没变就短路返回，一个请求都不发</text>
+  <text x="472" y="400" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">能力组合是「有全量订阅者就全量」的并集</text>
+
+  <text x="466" y="426" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">最后一个 handle 走才 unsubscribe</text>
+  <text x="472" y="442" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">连接被替换时直接跳过网络动作</text>
+
+  <!-- Band 2: projection -->
+  <rect x="24" y="484" width="832" height="156" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="478" width="140" height="17" rx="4" fill="#F0B58B" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="490.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑤ 投影是纯 reducer</text>
+
+  <text x="40" y="518" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">scope 五键守卫，undefined 视为通配</text>
+  <text x="46" y="534" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">sessionKey · sessionId · agentId ·</text>
+  <text x="46" y="550" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">lifecycleRevision · activeLeafEntryId</text>
+  <text x="46" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">live 不匹配 → 丢弃；快照不匹配 → 重置</text>
+
+  <line x1="402" y1="502" x2="402" y2="628" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+  <text x="420" y="518" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">快照对账：必须唯一匹配才摘本地副本</text>
+  <text x="426" y="534" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">匹配到多条 = 身份不足以判定，宁可插入不覆盖</text>
+  <text x="426" y="550" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">乐观发出、还没落库的消息要能活过快照</text>
+  <text x="426" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">inferredSnapshotTerminal 只活一轮，对账后即清</text>
+  <text x="426" y="582" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">每轮最多记 32 条已接受终态身份</text>
+
+  <line x1="672" y1="502" x2="672" y2="628" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4" opacity="0.5"/>
+  <text x="690" y="518" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.2" fill="#1F2A3A">裂缝只重建</text>
+  <text x="696" y="534" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">先投手上那条终态 chat</text>
+  <text x="696" y="550" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">再 onGap，再 close(4000)</text>
+  <text x="696" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">投影标 hasTransportGap</text>
+  <text x="696" y="582" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">增量丢帧靠猜补不回来</text>
+
+  <text x="40" y="600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">六种 run 态：streaming / completed / error /</text>
+  <text x="40" y="614" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">aborted / timeout / yielded</text>
+  <text x="40" y="630" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#8A6D3B">error → streaming 同一 runId 是重开，不是两条</text>
+
+  <!-- Band 3: url contract -->
+  <rect x="24" y="654" width="832" height="106" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <rect x="24" y="648" width="176" height="17" rx="4" fill="#A8D5BA" stroke="#1e1e1e" stroke-width="1.1"/>
+  <text x="32" y="660.5" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1e1e1e">⑥ session-url-contract</text>
+
+  <text x="40" y="686" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.8" fill="#1F2A3A">/chat|dashboard/{agentId}[/…] · 段级 ~dot ~dotdot 转义</text>
+  <text x="40" y="702" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">保留 rest：main / global / boot / sessions + 配置 mainKey</text>
+  <text x="40" y="718" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">短引用 slug-8~32 hex；slug 必含 g–z，否则会被当成更长的 hex</text>
+  <text x="40" y="734" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">分享前缀 12~32 位即查询，歧义写进类型：multiple-results-or-next-cursor</text>
+  <text x="40" y="750" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.6" fill="#566270">公开 token：v1. 前缀 · base64url · ≤7000 · 只查语法，有效性归服务端</text>
+
+  <line x1="26" y1="774" x2="854" y2="774" stroke="#566270" stroke-width="0.8" stroke-dasharray="5 4"/>
+  <text x="26" y="792" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">读图纪律：① 握手看阶梯与 generation——不是布尔连上与否，每条异步续体都要复核自己还是这一代。</text>
+  <text x="26" y="810" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">② 请求看 deadline 与白名单——重试不延长 Deadline，能重发的只有那五个读方法。</text>
+  <text x="26" y="828" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="10.5" fill="#1F2A3A">③ 状态看「谁说了算」——订阅靠引用计数，投影以快照为准但保住乐观条目，裂缝只重建不修补。</text>
+  <text x="26" y="846" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="5.9" fill="#566270">出处：openclaw v2026.12.20 · packages/gateway-client/src/{protocol-client,pending-request,reconnect-policy,session-subscriptions,session-projection,client}.ts · packages/session-url-contract/src/{grammar,parse,share,public-share}.ts</text>
+</svg>

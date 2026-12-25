@@ -4,6 +4,14 @@
 
 macro_rules 的语法、卫生性与内建宏归 [Macros](/docs/CS/Rust/Macros.md)，本篇只讲过程宏。实测环境为 `rustc 1.98.1` / `aarch64-apple-darwin`，版本事实按写作时核实的结果写。
 
+<div style="text-align: center;">
+
+![图 1. 过程宏的三种入口与管线](./img/proc-macro-three-kinds.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 过程宏的三种入口与管线：读法——上面三格是三种入口（改写权限递增），中间是 token 进出的五步管线，左下是四条纪律、右下是取舍，底部是一句话判断口径。</p>
+
 ## Three Kinds
 
 | 形态 | 属性 | 输入 | 输出 | 典型用途 |
@@ -13,6 +21,48 @@ macro_rules 的语法、卫生性与内建宏归 [Macros](/docs/CS/Rust/Macros.m
 | attribute | `#[proc_macro_attribute]` | 属性参数 + 被标注项 | **替换**被标注项 | `#[tokio::main]`、`#[derive_builder]` |
 
 derive 只能"在旁边加东西"，attribute 宏可以整段重写目标项——这条区别决定了 `#[derive(Clone)]` 永远改不了字段。
+
+## A Minimal Working Skeleton
+
+一个能跑的 derive 宏，去掉所有样板后只剩四步：解析输入、取出需要的信息、拼出代码、交回。以"给结构体生成字段名常量"为例：
+
+```rust
+use proc_macro::TokenStream;
+
+#[proc_macro_derive(FieldNames)]
+pub fn field_names(input: TokenStream) -> TokenStream {
+    let ast = syn::parse_macro_input!(input as syn::DeriveInput);
+    let name = &ast.ident;
+
+    let fields = match &ast.data {
+        syn::Data::Struct(s) => &s.fields,
+        _ => {
+            return syn::Error::new_spanned(name, "FieldNames 只支持结构体")
+                .to_compile_error()
+                .into();
+        }
+    };
+
+    let idents: Vec<_> = fields.iter().filter_map(|f| f.ident.clone()).collect();
+    let n = idents.len();
+
+    quote::quote! {
+        impl #name {
+            pub const FIELD_NAMES: [&'static str; #n] = [#(stringify!(#idents)),*];
+        }
+    }
+    .into()
+}
+```
+
+四步各自对应一条纪律：
+
+1. **`parse_macro_input!` 而不是手动 `parse`**：它把解析失败直接变成编译错误，且 span 指回用户的输入，不用自己构造诊断。
+2. **错误用 `Error::new_spanned(name, ...)`**：错误会落在结构体名上，用户一眼看到是哪一段声明不支持；换成 `Error::new(Span::call_site(), ...)` 就退化成"指到 `#[derive]` 那一行"。
+3. **`quote!` 的 `#(...),*` 重复**：这是唯一正确的"按字段展开"方式；手写 `format!` 拼字符串会丢掉全部 span（[the de facto toolchain](#the-de-facto-toolchain) 已说明为什么这是坏主意）。
+4. **`stringify!(#idents)` 而不是字符串字面量**：标识符的 span 被保留，重命名重构时 `FIELD_NAMES` 里的名字跟着改；写成 `"x"` 就断了。
+
+验证路径固定：`cargo expand` 看展开结果，`compile_fail` 的 doctest 锁住错误路径（[Testing](/docs/CS/Rust/Testing.md) 的三层测试），然后才谈 API 好不好用。derive 宏本身不能修改原定义——这也是它比 attribute 宏安全的地方。
 
 ## Why Procedural Macros Must Live in Their Own Crate
 

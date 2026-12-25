@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3112" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3121" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">容器生命周期：init、信号与退出码</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">容器主进程被 exec 成 PID 1，内核给 PID 1 的特殊语义（不回收孤儿、默认忽略未注册信号）是多数「重启/137/僵死」问题的根源</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">PID 1 的特殊语义</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">不自动回收孤儿进程</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">未注册的信号默认忽略</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">SIGTERM 可能对应用无效</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">僵死进程堆积</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">应用直接当 PID 1 时最明显</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">--init 注入</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">挂 docker-init（tini）</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">Args 改成 init -- 原命令</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">只加在私有 pid ns</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">负责转发信号、收孤儿</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">oci_linux.go 组装</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">停止流程</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">docker stop 发 SIGTERM</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">等 10s 再 SIGKILL</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">退出码 137 = 128+9</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">docker kill 直接 SIGKILL</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">超时先查信号处理</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">重启策略</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">no / on-failure / always</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">unless-stopped 停后不拉起</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">--restart 由 dockerd 执行</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">与 systemd 管理冲突</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">崩溃重启是 docker 的行为</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">排查顺序</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、看 ExitCode 与 OOMKilled 字段：137 且 OOMKilled=true 是内核杀的，否则是 SIGKILL（stop 超时或 kill）</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">二、应用不响应 SIGTERM：要么它没注册处理器，要么被作为 PID 1 忽略了；加 --init 或让应用自己处理信号</text>
+</svg>

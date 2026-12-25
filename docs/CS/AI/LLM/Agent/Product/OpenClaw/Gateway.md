@@ -61,7 +61,53 @@ Gateway 是 OpenClaw 里唯一被信任的进程，也是唯一常驻监听端�
 
 ## The Method Surface: 576 Descriptors and a Registry
 
-RPC 面由**规格（spec）**驱动，不是由 handler 反向注册。核心规格在 `methods/core-descriptors.ts` 与 `core-descriptors.appended.ts`，每条都是一行元组，头元素是方法名；追加文件的存在说明这张表已经大到需要分片维护。
+RPC 面由**规格（spec）**驱动，不是由 handler 反向注册。核心规格在 `methods/core-descriptors.ts` 与 `core-descriptors.appended.ts`，每条都是一行元组，头元素是方法名；每条形如 `[name, family, scope, since, policy]`：`family` 决定懒加载分组，`policy` 是可选的策略对象（`advertise`、`startup`、`controlPlaneWrite`、`shareKey`、`sessionAccess`、`lifetime`）。追加文件的存在说明这张表已经大到需要分片维护。
+
+### 规格与实现怎么接上
+
+两条链在 `createCoreGatewayMethodDescriptors()` 里汇合。这段代码不到二十行，却是整个 RPC 面的结构约束：
+
+```ts
+// src/gateway/methods/core-method-policy.ts
+for (const spec of CORE_GATEWAY_METHOD_SPEC_LIST) {
+  const handler = handlers[spec.name];
+  if (!handler) {
+    continue; // 有规格、没实现：静默跳过
+  }
+  descriptors.push({
+    name: spec.name,
+    handler,
+    owner: { kind: "core", area: "gateway" },
+    scope: spec.scope,
+    // 余下字段按 spec 展开：shareKey / profileAccess / since /
+    // advertise / startup / lifetime / controlPlaneWrite
+  });
+}
+for (const name of Object.keys(handlers)) {
+  if (!CORE_GATEWAY_METHOD_SPEC_BY_NAME.has(name)) {
+    throw new Error(`gateway method handler is missing a descriptor: ${name}`);
+  }
+}
+```
+
+两个方向的处理**刻意不对称**，这一点最容易读漏：规格多、实现少是允许的（`continue`），实现多、规格少是致命错误（抛错）。所以 `576` 是「声明面」的宽度，不等于「可调用面」的宽度——某个方法这一版还没接 handler，它只是不出现在 `listMethods()` 里，不会让进程起不来；反方向则被堵死。
+
+这就是「不允许野生方法」的落地方式：不靠 code review，靠启动期抛错。同理，`createGatewayMethodRegistry()` 遇到同名二次注册也是抛 `gateway method already registered`，而不是后覆盖前。
+
+### 六条不变式：normalizeDescriptor 的抛错点
+
+每条 descriptor 进注册表前先过 `normalizeDescriptor()`，六种情况直接抛：
+
+| 不变式 | 违反时的错误 | 为什么要有 |
+| :--- | :--- | :--- |
+| `name` 去空白后不能为空 | `descriptor name must not be empty` | 空名方法无法被调用，也无法被授权 |
+| 同名不能二次注册 | `gateway method already registered` | 拒绝静默覆盖，插件升级不会偷偷顶掉 core |
+| 必须有 scope | `missing a scope: <name>` | 没有 scope 就没法做权限判定 |
+| `sessionAccess` 必须配 `operator.write` + 有身份 profile | `session-scoped gateway methods require operator.write and an authenticated profile` | 会话级写方法不能给匿名调用者 |
+| `shareKey` 只能出现在有界的只读方法上 | `gateway response sharing requires a bounded read-only method` | 读缓存不能挂到写方法或观察流上 |
+| `profileAccess` 缺省要能推导出来 | 推导规则见下 | 少写一个字段不该变成「默认放行」 |
+
+`profileAccess` 的缺省推导是：带 `sessionAccess` 或 owner 非 `core` 的，一律 `required`；core 且与会话无关的，`independent`。插件方法还有一层兜底——`normalizePluginGatewayMethodScope` 规范化后仍拿不到 scope 时，落到 `operator.admin`。**缺省从严**是这一层的统一取向。
 
 配套的 `core-method-policy.ts` 提供三件东西：
 
@@ -69,23 +115,125 @@ RPC 面由**规格（spec）**驱动，不是由 handler 反向注册。核心�
 - `STARTUP_UNAVAILABLE_GATEWAY_METHODS`：把 `startup === true` 的方法挑出来，在 ready 之前一律不可用。
 - `resolveCoreOperatorGatewayMethodScope()`：为 operator 计算方法可见域。
 
+还有第四件事不在这个文件的名字里，但同样发生在注册期：`isGatewayMethodAvailable(name, services)`。它按 **family** 和**服务是否装配**做裁剪——`family === "sessions-dispatch"` 的方法要求 `workerPlacementDispatchService` 存在；`environments.*` 的六个、`desktop.launch`、`worker.desktop.observe`、`worker.desktop.launch` 这九个方法要求 `workerEnvironmentService` 存在。服务没装配，这些方法在注册期就被剔除，`getDescriptor()` 直接返回 `undefined`——于是授权期的 startup 门会把它们判成「不可用」而不是「无权限」。**「能力缺失」和「权限不足」在这里是两回事**，前者回 `UNAVAILABLE` 可重试，后者回 `missing scope`。
+
 方法选项里两个常量值得记：`CONTROL_PLANE_WRITE = { controlPlaneWrite: true }` 和 `SIDECAR_CONTROL_PLANE_WRITE = { startup: true, controlPlaneWrite: true }`。**「是不是控制面写」是规格上的声明，不是 handler 里的 if**——这一条决定了第⑤道围栏（节流）对谁生效。
 
-注册表的规则可以概括成四条：插件方法名先规范化作用域；同名重复注册直接抛错（不做静默覆盖）；择优顺序是插件优先于 core；没有规格就直接抛错（`missing spec`），不允许"有 handler 没声明"的野生方法。
+声明了 `shareKey` 的只读方法会多出一条读缓存路径。`getReadSharing(name)` 返回三元组，其中 `shareMaxAgeMs` 的缺省值是 **1,000 毫秒**（`descriptor?.shareMaxAgeMs ?? 1_000`）。这个数字说明读共享的定位：它挡的是同一批客户端在**一秒内**对同一份投影的重复拉取，不是替代数据库缓存。
+
+### 注册表怎么组装：core 先、插件中、aux 兜底
+
+真正的组装点在 `server-core-runtime.ts` 的 `buildAttachedGatewayMethodRegistry()`，三段拼接，顺序就是优先级声明：
+
+```ts
+// src/gateway/server-core-runtime.ts（节选）
+const coreDescriptors = createCoreGatewayMethodDescriptors(coreDescriptorHandlers);
+if (!runtime.baseMethods.includes("update.run")) {
+  const updateDescriptor = coreDescriptors.find((d) => d.name === "update.run");
+  if (updateDescriptor) {
+    updateDescriptor.advertise = false; // 能力不足时收缩宣告面
+  }
+}
+return createGatewayMethodRegistry(
+  [
+    ...coreDescriptors,
+    ...nextPluginRegistry.gatewayMethodDescriptors,
+    ...createGatewayMethodDescriptorsFromHandlers({
+      handlers: auxHandlers,
+      owner: { kind: "aux", area: "gateway-extra" },
+      defaultScope: ADMIN_SCOPE,
+    }),
+  ],
+  nextPluginRegistry,
+  methodServices,
+);
+```
+
+读这段能纠正三个常见误解：
+
+- **插件不能顶替同名的 core 方法。** 三段是一个数组，重名会在注册期抛错；「插件优先」是查找顺序，不是覆盖许可。
+- **能覆盖 core 实现的是宿主额外 handler。** 组装前先做一次分流：`extraHandlers` 里命中已分类 core 方法名的，直接写进 `coreDescriptorHandlers[method]`——实现被替换，spec 仍用 core 那条。没命中的才进 aux 段。
+- **aux 段的默认 scope 是 `operator.admin`。** 也就是说「顺手加个 handler」等于给它最高权限，除非它落在 core 的 spec 上。
+
+`update.run` 那三行还说明另一件事：**宣告面可以随运行时能力收缩**。`advertise = false` 之后方法仍可被调用，只是不出现在 `listAdvertisedMethods()` 里——这比删方法安全，客户端不会因为方法消失而崩，只是拿不到推荐列表里的那一条。
 
 家族是懒加载单位。`server-methods/` 按家族分文件，一个家族的 handler 只在该家族第一个方法被调用时装载；这也是为什么 718 个非测试文件没有把启动拖垮。
 
 ## The Fence Before the Handler
 
-一次 WS 请求在碰任何业务代码之前要过五道围栏（图 1 右下）：
+一次 WS 请求在碰任何业务代码之前要过五道围栏（图 1 右下）。这五道围栏的**失败语义并不相同**：前两道是协议与结构层的拒绝，后三道各有一套错误码与退避语义（图 2）。
+
+<div style="text-align: center;">
+
+![](./img/openclaw-gateway-admission.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 准入三道筛子：注册期的结构校验、授权期的早退阶梯、节流期的固定窗口。</p>
 
 1. **帧校验**：协议帧由 `packages/gateway-protocol` 定义，非法帧在这一层就被拒。
-2. **注册表择优**：按插件优先于 core 的规则选出唯一实现。
+2. **注册表择优**：按注册期建好的表选出唯一实现。
 3. **预派发授权**：会话投影是否就绪、plugin registry scope、profile 门、startup 门（不可用则回可重试错误）、session-sharing、node pairing 复校。
-4. **方法授权**：`server-methods/method-authorization.ts` 的 `authorizeGatewayMethod()`——角色只有 `operator` 与 `node` 两种；写权限蕴含读权限；**未分类方法默认拒绝**（default-deny）。
-5. **控制面写节流**：仅对带 `controlPlaneWrite` 的方法生效，`consumeControlPlaneWriteBudget()` 按 `方法|deviceId|clientIp` 分桶（device 与 ip 都缺失时退化成 `conn=<connId>`），固定窗口 30 次 / 60 秒，拒绝时回 `retryAfterMs`。
+4. **方法授权**：`server-methods/method-authorization.ts` 的 `authorizeGatewayMethod()`。
+5. **控制面写节流**：仅对带 `controlPlaneWrite` 的方法生效。
 
-第④道里「未分类默认拒绝」和第⑤道里「节流按方法分桶」是一对互补设计：前者防越权，后者防单个方法被刷爆——按方法分桶意味着某个高频方法被打满不会连累其它方法。
+### 第④道：十二级早退阶梯，不是一次角色判断
+
+`authorizeGatewayMethod()` 是两百多行 if-return，但结构极清楚：**从上往下、命中即返**。顺序本身就是优先级，改动顺序等于改动语义：
+
+```ts
+// src/gateway/server-methods/method-authorization.ts（节选，顺序即语义）
+if (client?.internal?.publicationTransport || client?.connect.scopes?.some(isPublicationTransportScope)) {
+  /* 11 条约束全对才放行，否则 FORBIDDEN: publication transport method denied */
+}
+if (!client?.connect || method === "health") return { error: null };
+const role = parseGatewayRole(client.connect.role ?? "operator");
+if (!role) return { error: errorShape(ErrorCodes.INVALID_REQUEST, `unauthorized role: ${roleRaw}`) };
+if (!isRoleAuthorizedForMethod(role, method)) return { error: /* INVALID_REQUEST */ };
+if (role === "node") return { error: null };                       // node 不走 operator scope
+if (client.invalidated) return { error: /* FORBIDDEN: lost access */ };
+if (context.unavailableGatewayMethods?.size && !methodRegistry.getHandler(method)) {
+  return { error: gatewayStartupUnavailableError(method) };        // UNAVAILABLE + retryable
+}
+if (scopes.includes(ADMIN_SCOPE)) return { error: null };          // 注意：admin 在 startup 门之后
+```
+
+几处顺序上的设计意图：
+
+- **`node` 角色在 scope 判定之前就返回。** node 连接有另一套基于 pairing 与设备身份的授权，不能用 operator scope 去衡量；把它放在前面，是为了让 node 路径完全不进 operator 分支。
+- **`admin` 的全通判断排在 startup 门之后。** 于是启动窗口里连 admin 也会收到 `UNAVAILABLE`——这比「admin 绕过一切」更安全，因为此时 handler 真的还没装载。
+- **「未分类方法默认拒绝」的落点在 `method-scopes.ts`**：`const requiredScope = resolveScopedMethod(method) ?? ADMIN_SCOPE`。未分类的方法要求 `operator.admin`，等效 default-deny；而注册期又已经禁止「有 handler 没 spec」，两道防线互为兜底。
+- **会话级降级是白名单，不是通配。** `authorizeOperatorScopesForRequiredScope()` 只承认四种降级：`operator.read` ← `operator.sessions.read`；`operator.write`、`operator.talk`、`question.*` 的 `operator.questions`，以及 `worktrees.restore` 的 `operator.admin` ← `operator.sessions.write`。别的方法拿到会话级 scope 也不算通过。
+
+startup 门的错误形状是固定的：`UNAVAILABLE`、`retryable: true`、`retryAfterMs` 默认 **500ms**，并按 `[100, 2000]` 夹取；`details.reason` 恒为 `startup-sidecars`。同在 `packages/gateway-protocol/src/startup-unavailable.ts` 里的还有两条常被忽略的约定：启动期挂起连接的准入等待是 **300,000ms（5 分钟）**，而启动期关闭 WS 用的是 `1013` + `"gateway starting"`——客户端应当据此重连，而不是当成断线故障。
+
+### 第⑤道：固定窗口，键在方法维度上
+
+节流只覆盖声明了 `controlPlaneWrite` 的方法。实现是一个进程内的 `Map`，键和窗口都在下面这段里：
+
+```ts
+// src/gateway/control-plane-rate-limit.ts（节选）
+const key = `${params.method}|${resolveControlPlaneRateLimitKey(params.client)}`;
+// resolveControlPlaneRateLimitKey: `${deviceId}|${clientIp}`，
+// deviceId 缺省 "unknown-device"，clientIp 缺省 "unknown-ip"，
+// 两者都缺且存在 connId 时退化为 `${deviceId}|${clientIp}|conn=${connId}`
+if (!bucket || nowMs - bucket.windowStartMs >= CONTROL_PLANE_RATE_LIMIT_WINDOW_MS) {
+  // 新窗口：先看容量，满了把 Map 裁到 9,999 再插
+  bucket = { count: 0, windowStartMs: nowMs };
+}
+if (bucket.count >= CONTROL_PLANE_RATE_LIMIT_MAX_REQUESTS) {
+  return { allowed: false, retryAfterMs: Math.max(0, bucket.windowStartMs + 60_000 - nowMs), key };
+}
+```
+
+三个数字：**30 次 / 60 秒**、桶上限 **10,000** 条、陈旧判定 **5 分钟**（`pruneStaleControlPlaneBuckets()` 按 `now - windowStartMs > 5min` 回收）。
+
+两个必须说清的取舍：
+
+- **这是固定窗口，不是滑动窗口。** `windowStartMs` 只在溢出时重置，不随请求滑动。所以理论上跨窗口边界可以打出接近两倍预算的突发——对「控制面写」这个量级够用，但它不是精确限流器。
+- **回收是 best-effort。** `pruneStaleControlPlaneBuckets()` 不会被定时器自动调用，属于「有人想起来才扫」的清理；正常路径靠 Map 满了裁剪兜住内存。
+
+第④道的「未分类默认拒绝」和第⑤道的「按方法分桶」是一对互补设计：前者防越权，后者防单个方法被刷爆——按方法分桶意味着某个高频方法被打满不会连累其它方法。
 
 ## Long Connections and Policy Invalidation
 
@@ -108,6 +256,59 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 - 会话键使用保留命名空间，外部请求**不能**借 API 写进某个真实用户的会话命名空间。
 - 鉴权用 Bearer 承载 operator scopes：外部调用者和 Control UI 走同一套授权，不另开一套。
 
+### 五个头部字段决定请求落到哪里
+
+`/v1/chat/completions` 的路由不是靠 URL 参数，而是靠一组 `x-openclaw-*` 头（`http-utils.ts`）：
+
+| 头部 | 作用 | 缺省与错误 |
+| :--- | :--- | :--- |
+| `x-openclaw-agent-id` / `x-openclaw-agent` | 直接指定 agent | 非法 id → `UnknownGatewayAgentError` |
+| `x-openclaw-session-key` | 指定会话键 | 命中保留前缀 → `GatewaySessionKeyOverrideError` |
+| `x-openclaw-message-channel` | 标记消息渠道 | 缺省 `webchat` |
+| `x-openclaw-model` | 覆盖本次使用的模型 | 不在该 agent 可见目录内 → 400 |
+
+三处细节值得记：
+
+- **`model` 字段本身不收真实模型名。** 它只接受 `openclaw` 或 `openclaw/<agentId>`，别的值直接 400：`Invalid \`model\`. Use \`openclaw\` or \`openclaw/<agentId>\`.`真正换模型要走 `x-openclaw-model`，且会先过 `createModelVisibilityPolicy()` 的白名单——`Model '<provider>/<model>' is not allowed for agent '<agentId>'.`
+- **保留会话键有四类。** `subagent:`、`cron:`、`acp:` 三个前缀，加上 harness 会话键（未建或受保护的），一律拒绝外部指定。这条挡的正是「借 API 写进别人会话」。
+- **不给会话键时是「新建」而不是「复用」。** 有 `user` 字段则拼 `<prefix>-user:<user>`，没有则拼 `<prefix>:<uuid>`，最后再交给 `buildAgentMainSessionKey()` 定型。也就是说同一个 `user` 天然共享一条会话，不传 `user` 每次都是新会话。
+
+### 请求体：白名单字段与五条范围校验
+
+请求体走 zod 白名单，未列字段不会进下游。范围校验集中在 `openai-compat-errors.ts`，超出即 400：
+
+- `temperature` ∈ [0, 2]；`top_p` ∈ [0, 1]；`frequency_penalty`、`presence_penalty` ∈ [-2, 2]；
+- `seed` 必须是整数；
+- `stop` 最多 **4** 条，且每条非空；
+- `response_format.type` 只认 `text` / `json_object` / `json_schema`；
+- `tools` 只支持 `type: "function"`，`tool.function.name` 必填。
+
+体积与图像有硬上限（`openai-compatible-input-limits.ts`）：请求体 **20 MiB**、图像分片最多 **8** 个、图像总量 **20 MiB**；chat completions 面 `images.allowUrl` 缺省为 **false**（responses 面才是 true），要收远程图必须显式开白名单。
+
+### 错误映射：把内部失败原因折成 OpenAI 的 error.type
+
+内部 `FailoverReason` 到 HTTP 的映射是一张显式表（`resolveOpenAiCompatError()`），不是笼统 500：
+
+| 内部情况 | 状态码 | `error.type` |
+| :--- | :--- | :--- |
+| 会话已归档 | 409 | `invalid_request_error` |
+| 工具授权失败（`ToolAuthorizationError`） | 403 | `permission_error` |
+| 数据库仍在启动 | 503 | `service_unavailable`，`code: agent_database_starting` |
+| 会话工作起点被并发改动 | 409 | `invalid_request_error`，带冲突 code |
+| 上游超时 | 504 | `api_error` |
+| 上游报错 / 路由不可用 | 502 / 503 | `api_error` |
+| 计费问题 | 由 `resolveFailoverStatus()` 给出 | `insufficient_quota` |
+| 上下文溢出 / 模型不存在 | 由 `resolveFailoverStatus()` 给出 | `invalid_request_error` |
+
+这张表的意义在于：**调用方按 OpenAI SDK 的错误处理写一遍就够了**，不需要知道 OpenClaw 内部有 failover 这回事。
+
+### 鉴权：Bearer 就是 operator scopes
+
+这一面不另建身份体系——Bearer 解出来的就是 operator scopes。随后 `authorizeOpenAiCompatibleHttpSession()` 会造一个合成 client，其 scopes 极简：`senderIsOwner ? [ADMIN_SCOPE] : []`。于是两件事自动成立：
+
+- 非 owner 且会话是 incognito 的，直接回 `missing scope: operator.admin`，不会因为「有个 Bearer」就穿透隐私会话；
+- 解析出的存储目标 agent 与请求 agent 不一致时回 `Select a session for the requested agent.`，避免把一条历史消息改派到别的 agent 名下。
+
 这条面是「让别人把 OpenClaw 当模型用」的入口，也是风险最高的入口——它把内部 agent 能力包成了标准 HTTP 接口，所以默认关。
 
 ## The Chat Display Projection
@@ -123,9 +324,9 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 - 入站消息的九档路由 → [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md)
 - 授权链全貌（pairing、secrets、identity 都在那一页收口） → [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
 
-## Relative to the Old Page: What Changed
+## Corrections
 
-旧 `Gateway.md` 写于 2026 年中，本轮按 v2026.12.20 逐条回核，删掉了四类断言：
+旧 `Gateway.md` 写于 2026 年中。2026-12-25 这一轮按 v2026.12.20 逐条回核，删掉了四类断言：
 
 | 旧断言 | 本轮结论 |
 | :--- | :--- |
@@ -134,7 +335,23 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 | 「`MAX_STARTS_PER_TURN = 64`」 | **全库 grep 找不到该常量**，已删除 |
 | 「preauth 预算 32/IP」 | `src/gateway` 下找不到对应限额常量（只有 `preauthHandshakeTimeoutMs` 这类选项名），已删除 |
 
+同一轮新增的三处修正与两处补强：
+
+| 项 | 处理 |
+| :--- | :--- |
+| 旧文「插件优先于 core」被读成覆盖规则 | 改为：三段拼接 `[core, plugin, aux]`，重名在注册期抛错；能替换 core 实现的是**宿主额外 handler**，不是插件 |
+| 旧文「未分类方法默认拒绝」缺落点 | 补上 `resolveScopedMethod(method) ?? ADMIN_SCOPE`，说明它等效 default-deny |
+| 旧文只写了「30 次/60 秒」 | 补上固定窗口语义、键的退化规则、10,000 桶上限与 5 分钟陈旧回收 |
+| 新增第④道细节 | 十二级早退顺序、`node` 早返、admin 在 startup 门之后、startup 错误 `500ms` / 夹取 `[100,2000]` / 关闭码 `1013` |
+| 新增 OpenAI 面细节 | 五个 `x-openclaw-*` 头、请求体五条范围校验、20 MiB / 8 片 / 20 MiB 上限、错误映射表 |
+
 保留并复核通过的部分：18789 主端口、18790 沙箱端口（基+1）、探针三态、`/__openclaw__/*` 五个命名空间、控制面写 30 次/60 秒。
+
+## 读这一册要记住的三件事
+
+1. **规格是数据，实现是下游。** 注册期做一次交叉校验：有 spec 没 handler 允许，有 handler 没 spec 抛错；所以「声明 576 个方法」不等于「可调用 576 个方法」。
+2. **授权是一条早退阶梯。** 顺序即语义：`node` 在 scope 前返回、`admin` 在 startup 门之后、未分类落到 `operator.admin`；改顺序就是改权限模型。
+3. **三关的失败语义不同。** 注册期崩溃、授权期 4xx（`INVALID_REQUEST` / `FORBIDDEN` / `missing scope` / `UNAVAILABLE`）、节流期带 `retryAfterMs` 的拒绝——排查时先看错误码落在哪一关。
 
 ## Links
 
@@ -154,4 +371,11 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 8. `src/gateway/server/ws-origin-policy.ts` — 长连接的策略失效与 `code: 4001`
 9. `src/gateway/chat-display-projection.core.ts`、`chat-display-projection.history.ts` — 投影链
 10. `src/agents/mcp-app-sandbox.ts` — `resolveMcpAppSandboxPort = resolveSandboxHostPort`
-11. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/gateway`（162 篇）
+11. `src/gateway/methods/registry.ts` — `createGatewayMethodRegistry()`、`normalizeDescriptor()` 的六条不变式、读共享缺省 1,000ms
+12. `src/gateway/methods/descriptor.ts` — `GatewayMethodOwner` 五种、`NODE/DYNAMIC_GATEWAY_METHOD_SCOPE`、插件缺省 `ADMIN_SCOPE`
+13. `src/gateway/server-core-runtime.ts` — `buildAttachedGatewayMethodRegistry()`：`[core, plugin, aux]` 三段组装与 `update.run` 的 `advertise = false`
+14. `src/gateway/method-scopes.ts` — `resolveScopedMethod(method) ?? ADMIN_SCOPE`、`authorizeOperatorScopesForRequiredScope()` 的四种会话级降级
+15. `packages/gateway-protocol/src/startup-unavailable.ts` — `GATEWAY_STARTUP_RETRY_AFTER_MS = 500`、夹取区间、`1013` 关闭码、准入等待 300s
+16. `src/gateway/openai-http.ts`、`openai-compat-errors.ts`、`openai-compatible-input-limits.ts` — 请求白名单、范围校验、错误映射、20 MiB / 8 片上限
+17. `src/gateway/http-utils.ts` — 五个 `x-openclaw-*` 头、保留会话键四类、`authorizeOpenAiCompatibleHttpSession()`
+18. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/gateway`（162 篇）

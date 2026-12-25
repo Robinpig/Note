@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3104" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3113" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">存储：三类挂载与 Storage Driver</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">可写层随容器生灭；volume / bind / tmpfs 把数据放出去；overlay2 用 lowerdir+upperdir+merged 拼出 rootfs</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">可写层（overlay upper）</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">容器内 / 的写入落这里</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">CoW：首次写先 copy-up</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">容器删除即丢</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">数据不随容器迁移</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">临时，不是持久化</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">volume</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">/var/lib/docker/volumes</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">由 Docker 管理生命周期</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">容器删了卷还在</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">可命名、可挂载给多个容器</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">推荐的数据落点</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">bind mount</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">宿主路径直通容器</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">路径必须存在</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">耦合宿主目录结构</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">权限与 SELinux 标签要注意</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">开发常用，生产慎用</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">tmpfs</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">内存文件系统，不落盘</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">容器停即消失</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">适合缓存与临时文件</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">计入内存限额</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">别放需要持久的数据</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">写时复制的两个性能陷阱</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">一、跨层改大文件要整份 copy-up，数据库直接写可写层会反复触发；把数据目录挂 volume 最省事</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">二、overlay2 与 containerd image store（snapshotter）是两套实现，Engine 29 新装默认后者；docker system df 与清理口径按当前 driver 看</text>
+</svg>

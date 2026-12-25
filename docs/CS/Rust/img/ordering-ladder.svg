@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">五个 ordering，一条「我能看见什么」的梯度</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">原子性由类型给，顺序由 ordering 给；Relaxed 只保证「不撕裂」，Acquire/Release 才建立跨线程的先后</text>
+
+  <rect x="40" y="62" width="880" height="150" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">从最弱到最强，四档（AcqRel 是第五个，只在读改写上有意义）</text>
+
+  <rect x="56" y="96" width="196" height="58" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="68" y="114" font-size="9" fill="#2b4a72">Relaxed</text>
+  <text x="68" y="132" font-size="8" fill="#41556f">单变量原子性 + 修改序；不与</text>
+  <text x="68" y="146" font-size="8" fill="#41556f">其它变量建立任何先后。</text>
+
+  <rect x="268" y="96" width="196" height="58" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="280" y="114" font-size="9" fill="#2b4a72">Acquire / Release</text>
+  <text x="280" y="132" font-size="8" fill="#41556f">成对使用才有效：release store 之后</text>
+  <text x="280" y="146" font-size="8" fill="#41556f">的写，acquire load 之后一定看得见。</text>
+
+  <rect x="480" y="96" width="196" height="58" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="492" y="114" font-size="9" fill="#2b4a72">AcqRel</text>
+  <text x="492" y="132" font-size="8" fill="#41556f">读改写专用：旧值按 Acquire 读、</text>
+  <text x="492" y="146" font-size="8" fill="#41556f">新值按 Release 写（fetch_add 等）。</text>
+
+  <rect x="692" y="96" width="196" height="58" rx="6" fill="#fdf3cf" stroke="#d3b06a" stroke-width="1"/>
+  <text x="704" y="114" font-size="9" fill="#7a5a14">SeqCst</text>
+  <text x="704" y="132" font-size="8" fill="#5d5228">在所有线程间存在一个全局一致的</text>
+  <text x="704" y="146" font-size="8" fill="#5d5228">修改顺序；最强也最贵。</text>
+
+  <text x="56" y="180" font-size="9" fill="#2b4a72">读法：从左往右不是「越来越安全」，而是「越来越多跨线程的可见性承诺」。承诺越少越快，但只有你能证明不需要时才敢少。</text>
+  <text x="56" y="198" font-size="8.6" fill="#6b7d95">atomic 类型本身（AtomicUsize / AtomicBool …）在所有支持的平台上都由编译器生成为原生原子指令，可用 is_lock_free() 在运行期确认。</text>
+
+  <rect x="40" y="226" width="430" height="168" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="246" font-size="10.2" fill="#7a5a14">三件事它不保证</text>
+  <text x="56" y="268" font-size="8.6" fill="#5d5228">① 不保证「多个变量一起」一致：两个原子量之间没有联合快照，</text>
+  <text x="56" y="284" font-size="8.6" fill="#5d5228">　 要一致就得把它们塞进一个原子或加锁。</text>
+  <text x="56" y="306" font-size="8.6" fill="#5d5228">② 不替代锁：用 SeqCst 拼不出互斥区，临界区照样要 Mutex。</text>
+  <text x="56" y="328" font-size="8.6" fill="#5d5228">③ 不保证复合操作：check-then-act（先 load 再 store）之间</text>
+  <text x="56" y="344" font-size="8.6" fill="#5d5228">　 一定有空隙，得用 compare_exchange 循环。</text>
+  <text x="56" y="370" font-size="8.4" fill="#8d867a">这三条正是「看起来加了原子量却仍有竞态」的全部来源。</text>
+
+  <rect x="482" y="226" width="438" height="168" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="246" font-size="10.2" fill="#2f6b45">按用途选档，比按「安全」选档靠谱</text>
+  <text x="498" y="268" font-size="8.6" fill="#3f6b52">纯计数 / 统计（只要最终值对）：Relaxed 足够。</text>
+  <text x="498" y="288" font-size="8.6" fill="#3f6b52">生产者 → 消费者（数据先写、标志后置）：store Release + load Acquire。</text>
+  <text x="498" y="308" font-size="8.6" fill="#3f6b52">引用计数：增加用 Relaxed，最后一个 drop 用 Release，配 Acquire fence。</text>
+  <text x="498" y="328" font-size="8.6" fill="#3f6b52">一次性初始化：别手写，用 OnceLock / Once（它们已是正确实现）。</text>
+  <text x="498" y="348" font-size="8.6" fill="#3f6b52">需要「别人看到我的全部改动」的复杂场景：直接上锁，别再推演。</text>
+  <text x="498" y="374" font-size="8.4" fill="#8d867a">判据：能不能用一句话说清「谁在等谁的哪个写」——说不清就上 SeqCst 或锁。</text>
+
+  <rect x="40" y="408" width="880" height="108" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="428" font-size="10" fill="#a03b33">三个最常见的错法</text>
+  <text x="56" y="450" font-size="8.8" fill="#96322a">① 用 Relaxed 做「数据就绪」标志：标志能看到，数据却还是旧的——这是最经典的半初始化泄漏。</text>
+  <text x="56" y="470" font-size="8.8" fill="#96322a">② 只写一端：store Release 配 load Relaxed，等于没有配对，承诺作废。</text>
+  <text x="56" y="490" font-size="8.8" fill="#96322a">③ 用 volatile 代替原子：volatile 只禁止编译器优化掉访问，不提供线程间顺序，也不是 Rust 里的跨线程工具。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面四档是「承诺强度」，左中三条是「它不保证什么」，右中是「按用途对号」，底部是四个错法。</text>
+</svg>
+

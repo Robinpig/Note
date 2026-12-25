@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="600" viewBox="0 0 760 600" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+<title>RestClient · HTTP Interface 代理链路（Spring Framework 7.1.1）</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">RestClient · HTTP Interface 代理链路（7.1.1）</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">@HttpExchange 接口 → HttpServiceProxyFactory → HttpServiceMethod → RestClientAdapter → RestClient</text>
+
+<rect x="32" y="64" width="696" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 启动期：接口扫描与代理生成</text>
+<rect x="46" y="96" width="170" height="74" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp1"><rect x="46" y="96" width="170" height="74" rx="9.5"/></clipPath>
+<rect x="46.8" y="96" width="3.6" height="74" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
+<text x="131" y="116" font-size="7.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">OrderClient 接口</text>
+<text x="131" y="133" font-size="6.2" fill="#495057" text-anchor="middle">@HttpExchange("/orders")</text>
+<text x="131" y="146" font-size="6.2" fill="#495057" text-anchor="middle">@GetExchange("/{id}")</text>
+<text x="131" y="159" font-size="6.2" fill="#495057" text-anchor="middle">@PostExchange / RequestBody</text>
+<line x1="216" y1="133" x2="236" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="238" y="96" width="190" height="74" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp2"><rect x="238" y="96" width="190" height="74" rx="9.5"/></clipPath>
+<rect x="238.8" y="96" width="3.6" height="74" fill="#F5C99B" opacity="0.9" clip-path="url(#cp2)"/>
+<text x="333" y="116" font-size="7.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">HttpServiceProxyFactory</text>
+<text x="333" y="133" font-size="6.2" fill="#495057" text-anchor="middle">createClient(OrderClient.class)</text>
+<text x="333" y="146" font-size="6.2" fill="#495057" text-anchor="middle">selectMethods(@HttpExchange)</text>
+<text x="333" y="159" font-size="6.2" fill="#566270" text-anchor="middle">每个接口方法生成一个 HttpServiceMethod</text>
+<line x1="428" y1="133" x2="448" y2="133" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="450" y="96" width="264" height="74" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp3"><rect x="450" y="96" width="264" height="74" rx="9.5"/></clipPath>
+<rect x="450.8" y="96" width="3.6" height="74" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
+<text x="582" y="116" font-size="7.6" fill="#1e1e1e" font-weight="600" text-anchor="middle">ProxyFactory + 方法表</text>
+<text x="582" y="133" font-size="6.2" fill="#495057" text-anchor="middle">Map&lt;Method, HttpServiceMethod&gt;</text>
+<text x="582" y="146" font-size="6.2" fill="#495057" text-anchor="middle">HttpServiceMethodInterceptor</text>
+<text x="582" y="159" font-size="6.2" fill="#566270" text-anchor="middle">默认 JDK 动态代理，实现 OrderClient 接口</text>
+<text x="46" y="187" font-size="6.7" fill="#566270">代理只负责把调用分派到方法表；参数解析、URI 展开、请求体写出都延后到运行期由 HttpServiceMethod 完成。</text>
+
+<rect x="32" y="208" width="696" height="212" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="224" font-size="10.5" fill="#8A5A00" font-weight="600">② 调用期：参数解析 → HttpRequestValues → RestClientAdapter</text>
+<rect x="46" y="240" width="154" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="123" y="260" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">代理拦截方法调用</text>
+<text x="123" y="276" font-size="6.2" fill="#495057" text-anchor="middle">orderClient.getOrder(42)</text>
+<text x="123" y="290" font-size="6.2" fill="#566270" text-anchor="middle">取 Method → HttpServiceMethod</text>
+<line x1="200" y1="276" x2="220" y2="276" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="222" y="240" width="224" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp4"><rect x="222" y="240" width="224" height="72" rx="9.5"/></clipPath>
+<rect x="222.8" y="240" width="3.6" height="72" fill="#93A5BE" opacity="0.9" clip-path="url(#cp4)"/>
+<text x="334" y="260" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">HttpServiceMethod.invoke(args)</text>
+<text x="334" y="276" font-size="6.2" fill="#495057" text-anchor="middle">HttpRequestValuesInitializer 填注解元数据</text>
+<text x="334" y="290" font-size="6.2" fill="#495057" text-anchor="middle">ArgumentResolver 链依次解析实参</text>
+<line x1="446" y1="276" x2="466" y2="276" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="468" y="240" width="248" height="72" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp5"><rect x="468" y="240" width="248" height="72" rx="9.5"/></clipPath>
+<rect x="468.8" y="240" width="3.6" height="72" fill="#F5C99B" opacity="0.9" clip-path="url(#cp5)"/>
+<text x="592" y="260" font-size="7.2" fill="#1e1e1e" font-weight="600" text-anchor="middle">HttpRequestValues</text>
+<text x="592" y="276" font-size="6.1" fill="#495057" text-anchor="middle">HTTP method / URI template / headers / cookies</text>
+<text x="592" y="290" font-size="6.1" fill="#495057" text-anchor="middle">body / attributes / apiVersion</text>
+<line x1="592" y1="312" x2="592" y2="330" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="46" y="334" width="404" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp6"><rect x="46" y="334" width="404" height="68" rx="9.5"/></clipPath>
+<rect x="46.8" y="334" width="3.6" height="68" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
+<text x="58" y="352" font-size="6.9" fill="#1e1e1e" font-weight="600">内置 HttpServiceArgumentResolver</text>
+<text x="58" y="366" font-size="6.1" fill="#495057">RequestBody / RequestHeader / PathVariable / RequestParam / RequestPart</text>
+<text x="58" y="379" font-size="6.1" fill="#495057">CookieValue / RequestAttribute / Url / UriBuilderFactory / HttpMethod</text>
+<text x="58" y="393" font-size="6.0" fill="#566270">自定义解析器由 builder.customArgumentResolver(...) 前置，先于内置链执行</text>
+<rect x="468" y="334" width="248" height="68" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="cp7"><rect x="468" y="334" width="248" height="68" rx="9.5"/></clipPath>
+<rect x="468.8" y="334" width="3.6" height="68" fill="#F5C99B" opacity="0.9" clip-path="url(#cp7)"/>
+<text x="592" y="352" font-size="7.0" fill="#1e1e1e" font-weight="600" text-anchor="middle">RestClientAdapter.newRequest(values)</text>
+<text x="592" y="367" font-size="6.1" fill="#495057" text-anchor="middle">restClient.method(m).uri(...).headers(...).body(...)</text>
+<text x="592" y="380" font-size="6.1" fill="#495057" text-anchor="middle">attributes 透传到 ClientHttpRequest</text>
+<text x="592" y="393" font-size="6.0" fill="#566270" text-anchor="middle">supportsRequestAttributes() = true</text>
+<text x="46" y="414" font-size="6.5" fill="#566270">返回类型分派：void → exchange；HttpHeaders → exchangeForHeaders；ResponseEntity&lt;T&gt; → exchangeForEntity；T → exchangeForBody。</text>
+
+<rect x="32" y="436" width="696" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="452" font-size="10.5" fill="#1B7A4B" font-weight="600">③ 落到 RestClient 同步管线：与手写 fluent API 共用同一套机制</text>
+<rect x="46" y="466" width="120" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="106" y="486" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">retrieve()</text>
+<text x="106" y="500" font-size="5.8" fill="#566270" text-anchor="middle">exchangeForBody</text>
+<line x1="166" y1="492" x2="184" y2="492" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="186" y="466" width="112" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="242" y="486" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">Interceptor</text>
+<text x="242" y="500" font-size="5.8" fill="#566270" text-anchor="middle">requestInterceptor</text>
+<line x1="298" y1="492" x2="316" y2="492" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="318" y="466" width="124" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="380" y="486" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">RequestFactory</text>
+<text x="380" y="500" font-size="5.8" fill="#566270" text-anchor="middle">超时 / 连接池由引擎决定</text>
+<line x1="442" y1="492" x2="460" y2="492" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="462" y="466" width="128" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="526" y="486" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">StatusHandler 链</text>
+<text x="526" y="500" font-size="5.7" fill="#566270" text-anchor="middle">本次 onStatus → 默认 → 内置</text>
+<line x1="590" y1="492" x2="608" y2="492" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="610" y="466" width="104" height="52" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="662" y="486" font-size="6.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">MessageConverter</text>
+<text x="662" y="500" font-size="5.8" fill="#566270" text-anchor="middle">Jackson 3 优先</text>
+<text x="46" y="538" font-size="6.6" fill="#495057">RestClientAdapter 只做“HttpRequestValues → RestClient 调用”的翻译；错误映射、序列化、Observation 全在 RestClient 层统一生效。</text>
+<text x="46" y="554" font-size="6.4" fill="#566270">因此直接用 RestClient 手写调用或走 @HttpExchange 代理，拦截器、默认头、状态处理与观测行为保持一致。</text>
+</svg>

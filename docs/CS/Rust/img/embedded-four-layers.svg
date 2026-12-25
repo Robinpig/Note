@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">嵌入式的四层，每层只解决一类问题</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">寄存器 → 外设抽象 → 板级装配 → 运行时；跨层直接用会立刻碰上可移植性与所有权问题</text>
+
+  <rect x="40" y="62" width="560" height="252" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#2b4a72">四层自下而上</text>
+
+  <rect x="70" y="94" width="500" height="46" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="84" y="112" font-size="8.8" fill="#2f6b45">④ 运行时 / 应用层</text>
+  <text x="84" y="130" font-size="8" fill="#3f6b52">embassy / RTIC 的 executor，或裸机 main 循环；负责调度与状态机，决定实时性上限。</text>
+
+  <rect x="70" y="148" width="500" height="46" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="84" y="166" font-size="8.8" fill="#7a5a14">③ BSP / 板级支持：具体型号、引脚、时钟、外设实例的装配</text>
+  <text x="84" y="184" font-size="8" fill="#5d5228">换一块板子只需要换这一层；它把「哪个 USART 在哪些引脚上」写死成类型。</text>
+
+  <rect x="70" y="202" width="500" height="46" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="84" y="220" font-size="8.8" fill="#553a72">② HAL：对一类外设的抽象（embedded-hal 的 trait）</text>
+  <text x="84" y="238" font-size="8" fill="#5a4a6b">给出 write / read / set_state 这类与型号无关的接口，驱动库只依赖 trait 不依赖芯片。</text>
+
+  <rect x="70" y="256" width="500" height="46" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="84" y="274" font-size="8.8" fill="#a03b33">① PAC：从 SVD 生成的寄存器映射</text>
+  <text x="84" y="292" font-size="8" fill="#96322a">每个寄存器是类型化字段，写错位即编译错误；这一层直接等于芯片手册。</text>
+
+  <rect x="612" y="62" width="308" height="252" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="628" y="82" font-size="10.2" fill="#a03b33">跨层的三个代价</text>
+  <text x="628" y="106" font-size="8.6" fill="#96322a">① 直接写寄存器：快，但换芯片就全废；</text>
+  <text x="628" y="122" font-size="8.6" fill="#96322a">　 且没法在主机上测。</text>
+  <text x="628" y="146" font-size="8.6" fill="#96322a">② 跳过 HAL 用型号专属 API：驱动绑定到</text>
+  <text x="628" y="162" font-size="8.6" fill="#96322a">　 一个芯片，失去生态里现成的驱动。</text>
+  <text x="628" y="186" font-size="8.6" fill="#96322a">③ 在中断里做重活：看起来省事，实际把</text>
+  <text x="628" y="202" font-size="8.6" fill="#96322a">　 实时性埋进最难查的地方。</text>
+  <text x="628" y="228" font-size="8.6" fill="#8a7333">判据：能写在 ③ 层的不要下到 ① 层；</text>
+  <text x="628" y="244" font-size="8.6" fill="#8a7333">能在 ④ 层排队的不要塞进中断。</text>
+  <text x="628" y="270" font-size="8.4" fill="#8d867a">这样主机侧的单元测试还能覆盖大部分逻辑。</text>
+  <text x="628" y="292" font-size="8.4" fill="#8d867a">只剩真正碰硬件的部分需要上板验证。</text>
+
+  <rect x="40" y="326" width="880" height="126" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="346" font-size="10.2" fill="#2f6b45">这套分层为什么对 Rust 特别合适</text>
+  <text x="56" y="368" font-size="8.8" fill="#3f6b52">寄存器访问天然是「可变全局状态」：PAC 用 &amp;mut 借用把它变成编译期互斥——同一时刻只能有一个人持有某个外设。</text>
+  <text x="56" y="388" font-size="8.8" fill="#3f6b52">中断与主循环共享数据要靠 Mutex / RefCell 的嵌入式实现（如 critical-section），而不是靠「我记得关中断了」。</text>
+  <text x="56" y="408" font-size="8.8" fill="#3f6b52">HAL 用 trait 表达能力：驱动写 fn run&lt;T: embedded_hal::serial::Write&gt;(t: T)，就能在任何实现该 trait 的芯片上跑。</text>
+  <text x="56" y="428" font-size="8.8" fill="#8d867a">代价是类型变复杂：一个 BSP 的初始化链可能带十几个泛型参数，这是「零成本抽象」在裸机上的账单。</text>
+  <text x="56" y="446" font-size="8.4" fill="#8d867a">取舍：对外 API 用 impl Trait 收窄，内部保留具体类型，避免泛型一路泄漏到调用方。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：左边四层自下而上（越往下越贴芯片），右边是跨层的三个代价与判据，底部是这套分层在 Rust 里的收益与账单。</text>
+</svg>

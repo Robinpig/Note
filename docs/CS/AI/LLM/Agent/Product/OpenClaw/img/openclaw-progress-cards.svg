@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="586" viewBox="0 0 880 586">
+  <rect width="880" height="586" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">ProgressCards：一张卡的三条边界</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/session-cards 9 个非测试源文件 / 12 个文件 · 模型写的东西要过上限与清洗、要能冷启动恢复、要能一句话发到渠道。</text>
+
+    <!-- cluster 1: input -->
+    <rect x="40" y="60" width="268" height="308" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 输入：三个字节上限 + 一次清洗</text>
+
+    <rect x="54" y="86" width="240" height="40" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="100" font-size="5.6">PROGRESS_CARD_MAX_UTF8_BYTES = 8,192</text>
+    <text x="64" y="112" font-size="5.6">MAX_STEPS = 50 · MAX_STEP_UTF8_BYTES = 512</text>
+    <text x="64" y="122" font-size="5.3" fill="#566270">按字节不按字符：中文约为字符数的 1/3</text>
+
+    <text x="54" y="142" font-size="5.9" font-weight="bold">逐字段判，不猜</text>
+    <text x="54" y="155" font-size="5.5">类型错 → ProgressCardInputError（不 String 强转）</text>
+    <text x="54" y="167" font-size="5.5">先量字节，再 stripInvisibleUnicode</text>
+    <text x="54" y="179" font-size="5.4" fill="#8A6D3B">顺序反了会放过「清洗前超限」的输入</text>
+    <text x="54" y="191" font-size="5.5">清洗后为空 = 没给（不产生空卡片）</text>
+
+    <text x="54" y="211" font-size="5.9" font-weight="bold">steps 多两层</text>
+    <text x="54" y="224" font-size="5.5">steps 数 ≤ 50；单步 ≤ 512 字节</text>
+    <text x="54" y="236" font-size="5.5">单步空串拒绝：12 个空行比报错更糟</text>
+    <text x="54" y="248" font-size="5.5">status 只认 pending / in_progress / completed</text>
+    <text x="54" y="260" font-size="5.4" fill="#8A6D3B">不做「未知按 pending」兜底：错会流到展示层</text>
+
+    <text x="54" y="280" font-size="5.9" font-weight="bold">不可见字符是安全问题</text>
+    <text x="54" y="293" font-size="5.5">零宽字符能让显示一句、复制另一句</text>
+    <text x="54" y="305" font-size="5.5" fill="#566270">进度卡被当事实读，必须清掉</text>
+
+    <text x="54" y="325" font-size="5.9" font-weight="bold">两个计划类工具名</text>
+    <text x="54" y="338" font-size="5.5">progress_card · update_plan（trim + 小写比较）</text>
+    <text x="54" y="350" font-size="5.4" fill="#566270">工具名来自模型输出，大小写与空白都不保证</text>
+
+    <!-- cluster 2: store -->
+    <rect x="320" y="60" width="288" height="308" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="334" y="78" font-size="7.4" fill="#566270">② 双存储一份语义：revision</text>
+
+    <text x="334" y="96" font-size="5.9" font-weight="bold">写：upsert，版本在 SQL 里加</text>
+    <rect x="334" y="104" width="260" height="34" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="344" y="117" font-size="5.5">insert revision = 1</text>
+    <text x="344" y="129" font-size="5.5">onConflict → revision = revision + 1（表达式）</text>
+
+    <text x="334" y="152" font-size="5.4" fill="#8A6D3B">读后写会在并发下产生相同版本 → CAS 失效</text>
+
+    <text x="334" y="172" font-size="5.9" font-weight="bold">清空 = 留墓碑</text>
+    <text x="334" y="185" font-size="5.5">markdown / steps_json 置空，revision + 1，行保留</text>
+    <text x="334" y="197" font-size="5.5">观察者靠版本跳变感知更新（删行无从观察）</text>
+    <text x="334" y="209" font-size="5.5">下次写入仍 upsert 同一行；created_at 保留</text>
+
+    <text x="334" y="229" font-size="5.9" font-weight="bold">CAS 三种结局</text>
+    <text x="334" y="242" font-size="5.5">空内容 + 无 expectedRevision → 清空</text>
+    <text x="334" y="254" font-size="5.5">空内容 + 版本匹配 → 清空</text>
+    <text x="334" y="266" font-size="5.5">空内容 + 版本不匹配 → 返回当前卡（不清空）</text>
+    <text x="334" y="278" font-size="5.4" fill="#566270">调用方是模型：要看到现状，而不是异常消息</text>
+
+    <text x="334" y="298" font-size="5.9" font-weight="bold">presentCard 定义「空」</text>
+    <text x="334" y="311" font-size="5.5">markdown 与 steps 都空 → 对外 null</text>
+    <text x="334" y="323" font-size="5.4" fill="#566270">版本号管并发，内容管展示，不能混</text>
+
+    <text x="334" y="343" font-size="5.5">事务内顺手 ensure schema：老库第一次写自动建表</text>
+    <text x="334" y="355" font-size="5.4" fill="#566270">避免「先建表再写」两步之间的空窗</text>
+
+    <!-- cluster 3: channel -->
+    <rect x="616" y="60" width="224" height="308" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="630" y="78" font-size="7.4" fill="#566270">③ 渠道：一句话投影</text>
+
+    <text x="630" y="98" font-size="5.9" font-weight="bold">有 steps → 先数数</text>
+    <text x="630" y="111" font-size="5.5">"3/5 complete"</text>
+    <text x="630" y="123" font-size="5.4" fill="#566270">渠道读者只要「到哪了」，不要每步标题</text>
+
+    <text x="630" y="143" font-size="5.9" font-weight="bold">无 steps → 去格式纯文本</text>
+    <text x="630" y="156" font-size="5.5">stripMarkdown：链接留文字去 URL、去 HTML</text>
+    <text x="630" y="168" font-size="5.5">空白压成一个空格</text>
+    <text x="630" y="180" font-size="5.5">全空则兜底 "Progress updated"</text>
+    <text x="630" y="192" font-size="5.4" fill="#566270">explanationFormat: "plain" 只给纯 markdown 投影</text>
+
+    <text x="630" y="212" font-size="5.9" font-weight="bold">非法不广播</text>
+    <text x="630" y="225" font-size="5.5">归一化失败 → undefined</text>
+    <text x="630" y="237" font-size="5.4" fill="#8A6D3B">进度卡是附加信息，坏了不该挡住消息发出</text>
+    <text x="630" y="249" font-size="5.5">其它异常照抛：那些才是真 bug</text>
+
+    <text x="630" y="269" font-size="5.9" font-weight="bold">同一份内容的三种投影</text>
+    <text x="630" y="282" font-size="5.5">卡片（含 steps 结构）</text>
+    <text x="630" y="294" font-size="5.5">渠道摘要（计数或纯文本）</text>
+    <text x="630" y="306" font-size="5.5">冷启动恢复（同一张表）</text>
+
+    <text x="630" y="326" font-size="5.9" font-weight="bold">热会话前提</text>
+    <text x="630" y="339" font-size="5.5">actor 版必须先有 hot.entry，</text>
+    <text x="630" y="351" font-size="5.5">否则 progress-card session not found</text>
+
+    <!-- band: lifecycle -->
+    <rect x="40" y="380" width="800" height="76" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="398" font-size="7.4" fill="#566270">④ 一张卡的生命周期</text>
+
+    <rect x="54" y="406" width="176" height="42" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="421" font-size="5.5" font-weight="bold">写（首次）</text>
+    <text x="64" y="434" font-size="5.3">revision = 1，created_at 记下</text>
+
+    <rect x="240" y="406" width="176" height="42" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="250" y="421" font-size="5.5" font-weight="bold">更新</text>
+    <text x="250" y="434" font-size="5.3">upsert，版本 +1，updated_at</text>
+
+    <rect x="426" y="406" width="176" height="42" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="436" y="421" font-size="5.5" font-weight="bold">清空</text>
+    <text x="436" y="434" font-size="5.3">置空 + 版本 +1，行保留</text>
+
+    <rect x="612" y="406" width="214" height="42" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="622" y="421" font-size="5.5" font-weight="bold">reset（会话重置）</text>
+    <text x="622" y="434" font-size="5.3">clearForReset 只跳版本，不删行</text>
+
+    <!-- footer -->
+    <text x="40" y="486" font-size="6.3" fill="#566270">读图纪律：① 上限按字节、清洗在判空之前——8,192 / 50 步 / 单步 512，stripInvisibleUnicode 之后再判空，空卡不产生；</text>
+    <text x="40" y="498" font-size="6.3" fill="#566270">② revision 三种用法要分清——写 +1（SQL 表达式）、清空也 +1（墓碑）、CAS 靠它；不匹配时返回现状而非抛错；</text>
+    <text x="40" y="510" font-size="6.3" fill="#566270">③ 一份内容三种投影——卡片、渠道一句话、冷启动恢复；展示层的失败不该反噬消息发送。</text>
+
+    <text x="40" y="536" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/session-cards/{progress-card-input,progress-card-values,progress-card-store,progress-card-store.worker,</text>
+    <text x="40" y="548" font-size="5.9" fill="#566270">session-actor-progress-card-memory,session-actor-progress-card-store,progress-card-channel-summary}.ts · packages/gateway-protocol/src/progress-card-limits.ts</text>
+    <text x="40" y="560" font-size="5.9" fill="#566270">· 与 Boards 册互补：Boards 讲会话里的面板布局，这一册讲面板上那张进度卡本身。</text>
+  </g>
+</svg>

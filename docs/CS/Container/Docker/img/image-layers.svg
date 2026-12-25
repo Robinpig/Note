@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3102" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3111" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/><text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">镜像对象模型：manifest、config 与 layer</text><text x="48" y="61" font-size="11.5" fill="#6C7A88">一个镜像不是大文件，而是三个按 digest 寻址的对象：manifest 指层、config 指运行时参数、layer 是差分 tar</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">index / manifest</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">index 指向多平台 manifest</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">manifest 列 config + layers</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">每项都带 digest:size</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">tag 只是指向 digest 的指针</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">tag 可变，digest 不可变</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">image config</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">Env / Cmd / Entrypoint</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">WorkingDir / User</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">rootfs.diff_ids 与层一一对应</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">history 记录构建步骤</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">运行时默认值从这里来</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#3C6E9F"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">layers（差分 tar）</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">每层只存变化文件</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">白名单 .wh. 表示删除</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">内容寻址：同内容只存一份</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">解压后落到 snapshotter</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">layer 不可变</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">容器可写层</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">overlay upper 目录</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">写时复制：先 copy-up</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">删除建 whiteout 字符设备</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">容器删掉这一层就没了</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">数据不随容器迁移</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">落到命令上的三个推论</text>
+  <text x="54" y="398" font-size="11" fill="#4B5B6B">改一行代码只重传一层 → 层顺序与缓存命中直接决定 pull 与 build 的速度；pull 复用本地已有的层靠 digest 比对</text>
+  <text x="54" y="418" font-size="11" fill="#4B5B6B">同一份镜像可被 Docker / containerd / Podman / CRI-O 共用 → 只要都实现 OCI image-spec 与 distribution-spec</text>
+</svg>

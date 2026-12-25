@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · 授权链路与异常分流</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · 授权链路与异常分流</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">请求级 AuthorizationManager、ExceptionTranslationFilter 的 401/403 分流，以及方法安全与 MFA 的位置</text>
+  <rect x="40" y="66" width="800" height="160" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① 请求授权：AuthorizationFilter 调用 AuthorizationManager，异常向上抛给 ExceptionTranslationFilter</text>
+
+  <rect x="56" y="92" width="150" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp25"><rect x="56" y="92" width="150" height="56" rx="9.5"/></clipPath>
+  <rect x="56.8" y="92" width="3.6" height="56" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp25)"/>
+<text x="131.0" y="111.3" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationFilter</text>
+<text x="131.0" y="119.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">authorize(Supplier&lt;Auth&gt;, request)</text>
+<text x="131.0" y="127.8" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">结果非 null 且拒绝 → 抛异常</text>
+
+  <rect x="236" y="92" width="198" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp26"><rect x="236" y="92" width="198" height="56" rx="9.5"/></clipPath>
+  <rect x="236.8" y="92" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp26)"/>
+<text x="335.0" y="111.3" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">RequestMatcherDelegating</text>
+<text x="335.0" y="119.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">按注册顺序找第一条匹配</text>
+<text x="335.0" y="127.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">没有匹配 → DENY（默认拒绝）</text>
+
+  <rect x="464" y="92" width="198" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp27"><rect x="464" y="92" width="198" height="56" rx="9.5"/></clipPath>
+  <rect x="464.8" y="92" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp27)"/>
+<text x="563.0" y="111.3" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationManager</text>
+<text x="563.0" y="119.5" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">hasRole / hasAuthority / authenticated</text>
+<text x="563.0" y="127.8" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">可叠加 additionalAuthorization（MFA）</text>
+
+  <rect x="690" y="92" width="134" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp28"><rect x="690" y="92" width="134" height="56" rx="9.5"/></clipPath>
+  <rect x="690.8" y="92" width="3.6" height="56" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp28)"/>
+<text x="757.0" y="115.4" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationResult</text>
+<text x="757.0" y="123.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">granted / denied / null</text>
+
+  <line x1="206" y1="120" x2="234" y2="120" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="434" y1="120" x2="462" y2="120" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="662" y1="120" x2="688" y2="120" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="246" width="800" height="146" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="262" font-size="9.6" fill="#2B4674" font-weight="600">② 拒绝怎么变成 401 / 403：ExceptionTranslationFilter 的分流</text>
+
+  <rect x="56" y="272" width="170" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp29"><rect x="56" y="272" width="170" height="54" rx="9.5"/></clipPath>
+  <rect x="56.8" y="272" width="3.6" height="54" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp29)"/>
+<text x="141.0" y="290.3" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationDeniedException</text>
+<text x="141.0" y="298.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central"> extends AccessDeniedException</text>
+<text x="141.0" y="306.8" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">由 ExceptionTranslationFilter 捕获</text>
+
+  <rect x="264" y="272" width="250" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp30"><rect x="264" y="272" width="250" height="54" rx="9.5"/></clipPath>
+  <rect x="264.8" y="272" width="3.6" height="54" fill="#93A5BE" opacity="0.9" clip-path="url(#cp30)"/>
+<text x="389.0" y="290.3" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Authentication 是 anonymous / rememberMe</text>
+<text x="389.0" y="298.2" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">转成 InsufficientAuthenticationException</text>
+<text x="389.0" y="306.4" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">→ AuthenticationEntryPoint（401 或跳登录页）</text>
+
+  <rect x="552" y="272" width="272" height="54" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp31"><rect x="552" y="272" width="272" height="54" rx="9.5"/></clipPath>
+  <rect x="552.8" y="272" width="3.6" height="54" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp31)"/>
+<text x="688.0" y="290.3" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Authentication 是正常已认证用户</text>
+<text x="688.0" y="298.4" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">→ AccessDeniedHandler</text>
+<text x="688.0" y="306.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认 403 Forbidden（或错误页）</text>
+
+  <line x1="226" y1="299" x2="262" y2="299" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="514" y1="299" x2="550" y2="299" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <rect x="40" y="408" width="800" height="126" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="424" font-size="9.6" fill="#1E6B52" font-weight="600">③ 方法安全与 MFA：同一条 AuthorizationManager 语义，换一个拦截点</text>
+
+  <rect x="56" y="432" width="190" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp32"><rect x="56" y="432" width="190" height="44" rx="9.5"/></clipPath>
+  <rect x="56.8" y="432" width="3.6" height="44" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp32)"/>
+<text x="151.0" y="449.4" font-size="8.0" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@EnableMethodSecurity</text>
+<text x="151.0" y="457.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">AOP 代理 + 拦截器</text>
+
+  <rect x="262" y="432" width="260" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp33"><rect x="262" y="432" width="260" height="44" rx="9.5"/></clipPath>
+  <rect x="262.8" y="432" width="3.6" height="44" fill="#93A5BE" opacity="0.9" clip-path="url(#cp33)"/>
+<text x="392.0" y="449.4" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">AuthorizationManagerBeforeMethodInterceptor</text>
+<text x="392.0" y="457.3" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">@PreAuthorize / @Secured / @RolesAllowed</text>
+
+  <rect x="538" y="432" width="286" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp34"><rect x="538" y="432" width="286" height="44" rx="9.5"/></clipPath>
+  <rect x="538.8" y="432" width="3.6" height="44" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp34)"/>
+<text x="681.0" y="449.4" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@EnableMultiFactorAuthentication</text>
+<text x="681.0" y="457.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">FactorGrantedAuthority + RequiredFactor 时效</text>
+
+  <line x1="246" y1="454" x2="260" y2="454" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+  <line x1="522" y1="454" x2="536" y2="454" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+
+<text x="56" y="526" font-size="6.5" fill="#566270" font-weight="400" text-anchor="start">注意：additionalAuthorization 只作用于 hasRole / hasAuthority / authenticated / fullyAuthenticated / rememberMe，不作用于 permitAll / anonymous / denyAll；响应式栈在 7.2.1 尚不支持 MFA。</text>
+
+</svg>

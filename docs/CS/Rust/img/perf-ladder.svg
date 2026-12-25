@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">性能优化的阶梯：先定位，再逐级下探</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">越往右越局部，收益也越局部；顺序错了，做的功全部浪费在不是瓶颈的地方</text>
+
+  <rect x="40" y="62" width="880" height="150" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10.4" fill="#2b4a72">六级阶梯：从「做多少事」到「怎么让机器更快地做」</text>
+
+  <rect x="44" y="94" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="54" y="112" font-size="8.6" fill="#2b4a72">① 算法与复杂度</text>
+  <text x="54" y="130" font-size="7.6" fill="#41556f">先换掉 O(n²)；这一级</text>
+  <text x="54" y="146" font-size="7.6" fill="#41556f">的收益通常十倍起</text>
+
+  <rect x="192" y="94" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="202" y="112" font-size="8.6" fill="#2b4a72">② 数据布局</text>
+  <text x="202" y="130" font-size="7.6" fill="#41556f">AoS 换 SoA、热冷字段</text>
+  <text x="202" y="146" font-size="7.6" fill="#41556f">分开、消掉 false sharing</text>
+
+  <rect x="340" y="94" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="350" y="112" font-size="8.6" fill="#2b4a72">③ 分配与拷贝</text>
+  <text x="350" y="130" font-size="7.6" fill="#41556f">with_capacity 预热、</text>
+  <text x="350" y="146" font-size="7.6" fill="#41556f">用借用替掉 clone</text>
+
+  <rect x="488" y="94" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="498" y="112" font-size="8.6" fill="#2b4a72">④ 分支与边界</text>
+  <text x="498" y="130" font-size="7.6" fill="#41556f">split_at 去掉每轮检查、</text>
+  <text x="498" y="146" font-size="7.6" fill="#41556f">把 panic 路径挪出热循环</text>
+
+  <rect x="636" y="94" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="646" y="112" font-size="8.6" fill="#2b4a72">⑤ 向量化</text>
+  <text x="646" y="130" font-size="7.6" fill="#41556f">连续内存、无别名、</text>
+  <text x="646" y="146" font-size="7.6" fill="#41556f">让 LLVM 敢用 NEON/AVX</text>
+
+  <rect x="784" y="94" width="132" height="66" rx="6" fill="#fbfbf8" stroke="#9db4cf" stroke-width="1"/>
+  <text x="794" y="112" font-size="8.6" fill="#2b4a72">⑥ PGO / BOLT</text>
+  <text x="794" y="130" font-size="7.6" fill="#41556f">按真实负载喂 profile，</text>
+  <text x="794" y="146" font-size="7.6" fill="#41556f">换分支排布与布局</text>
+
+  <text x="56" y="182" font-size="9" fill="#41556f">这条阶梯的顺序就是「代价顺序」：① 改代码结构、② 改内存形状、③ 改分配次数、④⑤ 改循环形状、⑥ 交给编译器按数据重排。</text>
+  <text x="56" y="200" font-size="8.6" fill="#6b7d95">一旦跨级跳（比如先调 lto 而不看复杂度），得到的是「变快了一点，但仍慢」——因为瓶颈那一级没动。</text>
+
+  <rect x="40" y="224" width="430" height="152" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="244" font-size="10.2" fill="#2f6b45">第 0 级：先测量，别猜</text>
+  <text x="56" y="266" font-size="8.6" fill="#3f6b52">微基准回答「两个写法哪个快」：criterion 实测 fib(20)</text>
+  <text x="56" y="282" font-size="8.6" fill="#3f6b52">为 20.696 – 24.221 µs（100 样本，7 个离群）。</text>
+  <text x="56" y="304" font-size="8.6" fill="#3f6b52">宏观定位靠采样：Linux 用 perf + cargo flamegraph，</text>
+  <text x="56" y="320" font-size="8.6" fill="#3f6b52">macOS 走 xctrace，跨平台用 samply。</text>
+  <text x="56" y="342" font-size="8.6" fill="#5b7a66">black_box 必须两端堵一端，否则死代码被删，你测到 0 ns。</text>
+  <text x="56" y="362" font-size="8.4" fill="#8d867a">结论只对「这台机器 + 这版编译器 + 这份数据」成立。</text>
+
+  <rect x="482" y="224" width="438" height="152" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="244" font-size="10.2" fill="#7a5a14">profile 上的三个旋钮，各有代价</text>
+  <text x="498" y="266" font-size="8.6" fill="#5d5228">codegen-units = 1：跨单元内联变多，编译变慢，收益不稳。</text>
+  <text x="498" y="288" font-size="8.6" fill="#5d5228">lto = "fat"：全程序优化，链接期拉长，二进制可能变大。</text>
+  <text x="498" y="310" font-size="8.6" fill="#5d5228">panic = "abort"：去掉展开表，体积明显变小，但没法 catch。</text>
+  <text x="498" y="336" font-size="8.6" fill="#8a7333">三个都不改算法复杂度——它们是第 ⑥ 级，别拿来当第一招。</text>
+  <text x="498" y="358" font-size="8.4" fill="#8d867a">每次只改一个旋钮，并保留改前的对照数字。</text>
+
+  <rect x="40" y="390" width="880" height="118" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="410" font-size="10.2" fill="#a03b33">三个最常见的白费力气</text>
+  <text x="56" y="432" font-size="8.8" fill="#96322a">① 优化没被调用的路径：先看火焰图里有没有这个函数，再决定动不动它。</text>
+  <text x="56" y="452" font-size="8.8" fill="#96322a">② 用 build profile 补算法的洞：lto 能让常数变小，但改不了增长曲线。</text>
+  <text x="56" y="472" font-size="8.8" fill="#96322a">③ 没有基线的「优化」：改完不重跑基准，等于把版本号当结论。</text>
+  <text x="56" y="494" font-size="8.8" fill="#8d867a">可复用纪律：一次只改一处、每次留下 before/after 两组数、把测法写进提交说明。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：最上面六级决定「先做哪一级」，中间两块决定「怎么知道瓶颈在第几级」，底部是三种常见跑偏。</text>
+</svg>

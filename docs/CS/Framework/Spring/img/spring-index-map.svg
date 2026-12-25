@@ -14,8 +14,8 @@
   <clipPath id="cp2"><rect x="40" y="218" width="250" height="146" rx="9.5"/></clipPath>
   <rect x="40.8" y="218" width="3.6" height="146" fill="#93A5BE" opacity="0.9" clip-path="url(#cp2)"/>
 <text x="53" y="237" font-size="9.4" fill="#1e1e1e" font-weight="600">Data Access</text>
-<text x="53" y="253" font-size="7.4" fill="#495057">Data · JPA · Transaction · Cache</text>
-<text x="53" y="267.5" font-size="7.4" fill="#495057">JdbcClient / Repository 代理</text>
+<text x="53" y="253" font-size="7.4" fill="#495057">JDBC · Data · JPA · Transaction · Cache</text>
+<text x="53" y="267.5" font-size="7.4" fill="#495057">JdbcTemplate / JdbcClient / Repository</text>
 <text x="53" y="282.0" font-size="6.8" fill="#6C757D">持久化上下文与事务边界</text>
   <rect x="315" y="218" width="250" height="146" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp3"><rect x="315" y="218" width="250" height="146" rx="9.5"/></clipPath>

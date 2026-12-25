@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">跨语言边界上，Rust 只保证自己那一半</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">三处声明让编译器闭嘴，四项承诺必须由你亲自守——守不住就是 UB，且没有运行时兜底</text>
+
+  <rect x="40" y="62" width="880" height="120" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">三处声明：这是 TypeScript 式的「约定」，不是校验</text>
+
+  <rect x="56" y="94" width="270" height="72" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="68" y="112" font-size="8.6" fill="#553a72">extern 块与 unsafe extern</text>
+  <text x="68" y="130" font-size="8" fill="#5a4a6b">声明外部符号的签名与调用约定</text>
+  <text x="68" y="144" font-size="8" fill="#5a4a6b">（"C" / "system" / "stdcall"）。</text>
+  <text x="68" y="160" font-size="7.6" fill="#8d867a">签名写错，编译器不会替你核对。</text>
+
+  <rect x="344" y="94" width="270" height="72" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="356" y="112" font-size="8.6" fill="#7a5a14">#[repr(C)] 与 #[repr(transparent)]</text>
+  <text x="356" y="130" font-size="8" fill="#5d5228">固定字段顺序与对齐，让两边的</text>
+  <text x="356" y="144" font-size="8" fill="#5d5228">结构体布局达成一致。</text>
+  <text x="356" y="160" font-size="7.6" fill="#8a7333">默认 repr(Rust) 允许编译器重排字段。</text>
+
+  <rect x="632" y="94" width="272" height="72" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="644" y="112" font-size="8.6" fill="#2f6b45">符号名与链接属性</text>
+  <text x="644" y="130" font-size="8" fill="#3f6b52">#[unsafe(no_mangle)] 导出、link 属性</text>
+  <text x="644" y="144" font-size="8" fill="#3f6b52">指定库，交叉编译时还要设 target。</text>
+  <text x="644" y="160" font-size="7.6" fill="#8d867a">名字被 mangle 掉就是「找不到符号」。</text>
+
+  <rect x="40" y="196" width="440" height="180" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="216" font-size="10.2" fill="#a03b33">四项必须自己守的承诺</text>
+  <text x="56" y="240" font-size="8.6" fill="#96322a">① 布局：字段类型、顺序、对齐、bool 与枚举的取值都必须是</text>
+  <text x="56" y="256" font-size="8.6" fill="#96322a">　 两边一致的定义；C 的 int 长度随平台变，用定宽类型。</text>
+  <text x="56" y="278" font-size="8.6" fill="#96322a">② 所有权：谁分配谁释放必须写死在文档里。C 分配的内存</text>
+  <text x="56" y="294" font-size="8.6" fill="#96322a">　 不能用 Rust 的 free 还，反之亦然。</text>
+  <text x="56" y="316" font-size="8.6" fill="#96322a">③ 错误：C 用返回码 + errno，Rust 用 Result；必须有一层显式</text>
+  <text x="56" y="332" font-size="8.6" fill="#96322a">　 转换，别把 -1 当正常值传进 Rust。</text>
+  <text x="56" y="354" font-size="8.6" fill="#96322a">④ panic 与线程：panic 跨过 extern "C" 边界是 UB（新版会中止），</text>
+  <text x="56" y="370" font-size="8.6" fill="#96322a">　 回调和指针的线程安全性也要在文档里声明。</text>
+
+  <rect x="500" y="196" width="420" height="180" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="516" y="216" font-size="10.2" fill="#2f6b45">两个方向，工具不同</text>
+  <text x="516" y="240" font-size="8.6" fill="#3f6b52">引进来（调用 C 库）：用 bindgen 从头文件自动生成 extern 块</text>
+  <text x="516" y="256" font-size="8.6" fill="#3f6b52">与 repr(C) 结构体，人工只需审一遍生成的 unsafe 面。</text>
+  <text x="516" y="278" font-size="8.6" fill="#3f6b52">送出去（给 C / Python / JVM 调）：用 cbindgen 生成头文件，</text>
+  <text x="516" y="294" font-size="8.6" fill="#3f6b52">对外只暴露不透明的指针 + 成对的 new / free 函数。</text>
+  <text x="516" y="316" font-size="8.6" fill="#8a7333">共同原则：把 unsafe 收在一层薄薄的「翻译层」里，让上面的</text>
+  <text x="516" y="332" font-size="8.6" fill="#8a7333">业务代码完全看不到裸指针。</text>
+  <text x="516" y="356" font-size="8.4" fill="#8d867a">验收：Miri 不覆盖外部函数，只能靠跨语言集成测试 + ASan / Valgrind。</text>
+
+  <rect x="40" y="392" width="880" height="126" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="412" font-size="10" fill="#7a5a14">交接清单（每一行都要在头文件或文档里能找到答案）</text>
+  <text x="76" y="436" font-size="8.8" fill="#5d5228">这块内存谁申请的、谁释放、用什么函数释放？　传入的指针在调用期间是否允许被别处修改？</text>
+  <text x="76" y="456" font-size="8.8" fill="#5d5228">失败怎么表达（返回码 / errno / 特殊值），调用方负责检查什么？　回调可能在哪个线程执行、能否重入？</text>
+  <text x="76" y="476" font-size="8.8" fill="#5d5228">字符串是 UTF-8 还是平台编码、有没有长度参数、结尾有没有零？　结构体里有没有需要对齐到 2 的幂的字段？</text>
+  <text x="76" y="498" font-size="8.8" fill="#8d867a">写不全就先别接：这四项里任意一项说不清，等价于把一段未定义行为放进生产路径。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面三格是让编译器接受的声明，左下是它替你检查不了的四项承诺，右下是双向工具与验收，底部是交接清单。</text>
+</svg>

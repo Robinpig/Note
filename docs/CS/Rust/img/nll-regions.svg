@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+    <marker id="ahr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#c2413a"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">借用区域是活跃区间，不是花括号</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">同一段函数，只差最后一行 println!；rustc 1.98.1 / aarch64-apple-darwin 实测</text>
+
+  <!-- code timeline -->
+  <rect x="40" y="62" width="880" height="150" rx="8" fill="#fbfbf8" stroke="#d8d4c8" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="82" font-size="10" fill="#777">fn illegal(v: &amp;mut Vec&lt;i32&gt;) -&gt; usize</text>
+  <text x="56" y="104" font-size="10.2" fill="#444">1  let head = v.first();</text>
+  <text x="56" y="124" font-size="10.2" fill="#444">2  if head == Some(&amp;1) {</text>
+  <text x="56" y="144" font-size="10.2" fill="#444">3      v.push(2);</text>
+  <text x="56" y="164" font-size="10.2" fill="#444">4  }</text>
+  <text x="56" y="184" font-size="10.2" fill="#c2413a">5  println!("{:?}", head);   ← 删掉这一行，其余一字不动</text>
+  <text x="56" y="202" font-size="10.2" fill="#444">6  v.len()</text>
+
+  <!-- shared immutable borrow start marker -->
+  <line x1="300" y1="96" x2="300" y2="404" stroke="#b9b2a2" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="304" y="94" font-size="9" fill="#8d867a">第 1 行：&amp;v 借出</text>
+
+  <!-- version A -->
+  <rect x="40" y="222" width="880" height="92" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="242" font-size="10.6" fill="#a03b33">版本 A：保留第 5 行（head 之后还要被读）</text>
+  <!-- band: immutable borrow -->
+  <rect x="300" y="252" width="330" height="18" rx="9" fill="#cfe3ff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="312" y="265" font-size="9" fill="#334d70">共享借用 &amp;v 的区域：1 → 5</text>
+  <!-- band: mutable borrow -->
+  <rect x="404" y="278" width="92" height="16" rx="8" fill="#ffd9d4" stroke="#d98a82" stroke-width="1"/>
+  <text x="410" y="290" font-size="9" fill="#96322a">独占 &amp;mut</text>
+  <line x1="404" y1="270" x2="404" y2="296" stroke="#c2413a" stroke-width="1.2"/>
+  <text x="618" y="291" font-size="9.4" fill="#a03b33">两段重叠 → error[E0502] cannot borrow *v as mutable</text>
+
+  <!-- version B -->
+  <rect x="40" y="326" width="880" height="92" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="346" font-size="10.6" fill="#2f6b45">版本 B：删掉第 5 行（head 的最后一次使用在第 2 行）</text>
+  <rect x="300" y="356" width="104" height="18" rx="9" fill="#cfe3ff" stroke="#7aa3d8" stroke-width="1"/>
+  <text x="306" y="369" font-size="9" fill="#334d70">&amp;v：1 → 2</text>
+  <rect x="404" y="382" width="92" height="16" rx="8" fill="#ffd9d4" stroke="#d98a82" stroke-width="1"/>
+  <text x="410" y="394" font-size="9" fill="#96322a">独占 &amp;mut</text>
+  <text x="512" y="395" font-size="9.4" fill="#2f6b45">区域在第 2 行收尾，与第 3 行不重叠 → 实测编译通过</text>
+
+  <!-- bottom conclusions -->
+  <rect x="40" y="430" width="286" height="108" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="54" y="450" font-size="10.4" fill="#2b4a72">区域怎么算出来的</text>
+  <text x="54" y="470" font-size="9.2" fill="#41556f">NLL（RFC 2094）把区域定义成</text>
+  <text x="54" y="486" font-size="9.2" fill="#41556f">CFG 上的 liveness：从借出点</text>
+  <text x="54" y="502" font-size="9.2" fill="#41556f">到最后一处使用，而不是到 }。</text>
+  <text x="54" y="522" font-size="9.2" fill="#41556f">分支同理：路径合并后才判冲突。</text>
+
+  <rect x="338" y="430" width="286" height="108" rx="8" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1" filter="url(#rough)"/>
+  <text x="352" y="450" font-size="10.4" fill="#7a5a14">drop 与 move 也是使用点</text>
+  <text x="352" y="470" font-size="9.2" fill="#5d5228">有 Drop 的类型在作用域出口</text>
+  <text x="352" y="486" font-size="9.2" fill="#5d5228">仍算一次使用，因此借用会</text>
+  <text x="352" y="502" font-size="9.2" fill="#5d5228">活到 } 之后；move 掉的变量</text>
+  <text x="352" y="522" font-size="9.2" fill="#5d5228">则在那一点终止原区域的活跃。</text>
+
+  <rect x="636" y="430" width="284" height="108" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="650" y="450" font-size="10.4" fill="#553a72">还没解决的角落</text>
+  <text x="650" y="470" font-size="9.2" fill="#5a4a6b">"借用只在错误分支被用"这类</text>
+  <text x="650" y="486" font-size="9.2" fill="#5a4a6b">情形 NLL 仍会报错，Polonius</text>
+  <text x="650" y="502" font-size="9.2" fill="#5a4a6b">是补丁，但仍在 nightly 上。</text>
+  <text x="650" y="522" font-size="9.2" fill="#5a4a6b">当前的绕法：缩小借用范围重借。</text>
+
+  <text x="46" y="556" font-size="8.6" fill="#a9a29a">读法：横轴自上而下就是源码行序；蓝色条是共享借用的活跃区间，红色条是独占借用点，两段相交即 E0502。</text>
+</svg>

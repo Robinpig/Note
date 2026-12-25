@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="752" viewBox="0 0 940 752" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>GC 暂停内的 RSet 合并与扫描：把 RSet 投影到卡表（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="413" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">GC 暂停内的 RSet 合并与扫描：把 RSet 投影到卡表（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">merge_heap_roots 把多个来源的 card 标为 dirty 并登记脏 Region / chunk；scan_heap_roots 按 chunk 领取；ClearCardTable 统一清表</text>
+  <rect x="24" y="72" width="180" height="58" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="114.0" y="92.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">Young 共享表</text>
+  <text x="114.0" y="109.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">initial 阶段合并一次</text>
+  <text x="114.0" y="124.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">随后 young 组 clear</text>
+  <rect x="24" y="140" width="180" height="58" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="114.0" y="160.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">CSet 组 CardSet</text>
+  <text x="114.0" y="177.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">当前 increment 已选组</text>
+  <text x="114.0" y="192.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">按 worker 划分组，各遍历一次</text>
+  <rect x="24" y="208" width="180" height="58" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="114.0" y="228.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">Humongous 候选</text>
+  <text x="114.0" y="245.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">MergeER，仅 initial</text>
+  <text x="114.0" y="260.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">占用 ≤ 阈值才合并</text>
+  <rect x="24" y="276" width="180" height="58" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="114.0" y="296.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">剩余 DCQS 日志缓冲</text>
+  <text x="114.0" y="313.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">MergeLB，仅 initial</text>
+  <text x="114.0" y="328.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">构造时均分给 worker</text>
+  <line x1="205" y1="101" x2="252" y2="101" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="205" y1="169" x2="252" y2="169" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="205" y1="237" x2="252" y2="237" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="205" y1="305" x2="252" y2="305" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="254" y="92" width="380" height="230" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="444.0" y="112.0" font-size="9.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">G1CardTable：统一工作列表</text>
+  <text x="444.0" y="129.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">合并只做 clean → dirty，已扫描的 0x01 保持不变</text>
+  <text x="444.0" y="144.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">fine 卡：mark_clean_as_dirty(card)</text>
+  <text x="444.0" y="159.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">粗容器：mark_range_dirty(start, length)（按字批量）</text>
+  <text x="444.0" y="174.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle"></text>
+  <text x="444.0" y="189.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">卡值：0xFF clean | 0x00 dirty</text>
+  <text x="444.0" y="204.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">      0x02 young | 0x01 already scanned</text>
+  <text x="444.0" y="219.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">LSB 语义：0 → 需要扫描；1 → 不扫描</text>
+  <text x="444.0" y="234.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle"></text>
+  <text x="444.0" y="249.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">同时登记：_next_dirty_regions（去重源 Region）</text>
+  <text x="444.0" y="264.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">        _region_scan_chunks（脏 chunk 标记）</text>
+  <text x="444.0" y="279.0" font-size="7.4" fill="#1f2a3a" text-anchor="middle">源 Region 在 CSet / free / 未提交 → 跳过</text>
+  <rect x="652" y="92" width="264" height="230" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="666" y="113" font-size="9.0" fill="#1f2a3a" font-weight="600">G1RemSetScanState</text>
+  <text x="666" y="130.0" font-size="7.3" fill="#1f2a3a">_scan_top[region]：非 CSet 的</text>
+  <text x="666" y="144.0" font-size="7.3" fill="#1f2a3a">  Old / Humongous 的 top() 快照</text>
+  <text x="666" y="158.0" font-size="7.3" fill="#1f2a3a">_card_table_scan_state[region]：</text>
+  <text x="666" y="172.0" font-size="7.3" fill="#1f2a3a">  chunk claim 游标</text>
+  <text x="666" y="186.0" font-size="7.3" fill="#1f2a3a">_region_scan_chunks：哪些 chunk 有脏卡</text>
+  <text x="666" y="200.0" font-size="7.3" fill="#1f2a3a">_next_dirty_regions：本轮要扫的源区</text>
+  <text x="666" y="214.0" font-size="7.3" fill="#1f2a3a">_all_dirty_regions：本轮改过的卡表区</text>
+  <text x="666" y="228.0" font-size="7.3" fill="#1f2a3a"></text>
+  <text x="666" y="242.0" font-size="7.3" fill="#1f2a3a">prepare_region_for_scan(r)：</text>
+  <text x="666" y="256.0" font-size="7.3" fill="#1f2a3a">  young → uninstall_cset_group()</text>
+  <text x="666" y="270.0" font-size="7.3" fill="#1f2a3a">  非 CSet Old / Humongous → set scan_top</text>
+  <rect x="24" y="348" width="166" height="126" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="107.0" y="368.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">① 领 chunk</text>
+  <text x="107.0" y="385.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">G1CardTableChunkClaimer</text>
+  <text x="107.0" y="400.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">atomic fetch_add 游标</text>
+  <text x="107.0" y="415.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">只领 chunk_needs_scan</text>
+  <rect x="203" y="348" width="166" height="126" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="286.0" y="368.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">② ChunkScanner</text>
+  <text x="286.0" y="385.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">按 size_t 字扫描</text>
+  <text x="286.0" y="400.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">LSB==0 视为脏</text>
+  <text x="286.0" y="415.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">跳过 clean / 0x01</text>
+  <text x="286.0" y="430.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">输出连续脏段</text>
+  <rect x="382" y="348" width="176" height="126" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="368.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ 标已扫 + 裁剪</text>
+  <text x="470.0" y="385.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">change_dirty_cards_to</text>
+  <text x="470.0" y="400.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">→ clean（initial）</text>
+  <text x="470.0" y="415.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">→ 0x01（optional）</text>
+  <text x="470.0" y="430.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">按 scan_top 截断</text>
+  <text x="470.0" y="445.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">维护 _scanned_to 游标</text>
+  <rect x="570" y="348" width="166" height="126" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="653.0" y="368.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">④ scan_memregion</text>
+  <text x="653.0" y="385.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">oops_on_memregion_</text>
+  <text x="653.0" y="400.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">  seq_iterate_careful&lt;true&gt;</text>
+  <text x="653.0" y="415.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">G1ScanCardClosure</text>
+  <text x="653.0" y="430.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">_pss-&gt;trim_queue_partially</text>
+  <rect x="748" y="348" width="168" height="126" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="832.0" y="368.0" font-size="8.7" fill="#1f2a3a" font-weight="600" text-anchor="middle">⑤ 引用分流</text>
+  <text x="832.0" y="385.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">目标在 CSet → push 转移</text>
+  <text x="832.0" y="400.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">同 Region → 跳过</text>
+  <text x="832.0" y="415.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">optional → remember</text>
+  <text x="832.0" y="430.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">humongous → set_live</text>
+  <text x="832.0" y="445.0" font-size="7.1" fill="#1f2a3a" text-anchor="middle">tracked → 源卡重入队</text>
+  <line x1="190" y1="408" x2="201" y2="408" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="369" y1="408" x2="380" y2="408" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="558" y1="408" x2="568" y2="408" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="736" y1="408" x2="746" y2="408" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="24" y="488" width="892" height="112" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="509" font-size="9.0" fill="#1f2a3a" font-weight="600">Optional Evacuation 与 ClearCardTable</text>
+  <text x="38" y="526.0" font-size="7.4" fill="#1f2a3a">• optional 阶段：merge_heap_roots(false) 只合并新选中的 optional CSet 组（OptMergeRS），不再合并 young 表 / 剩余日志缓冲；scan 传 remember_already_scanned_cards=true</text>
+  <text x="38" y="540.0" font-size="7.4" fill="#1f2a3a">  → 扫过的卡置 0x01，后续 merge 只改 clean（0xFF），不会把已扫卡重新标脏；complete_evac_phase(true) 把本轮 _next_dirty_regions 并入 _all_dirty_regions</text>
+  <text x="38" y="554.0" font-size="7.4" fill="#1f2a3a">• initial 扫描时尚未选中的 optional Region：指向它的引用由 remember_reference_into_optional_region(p) 暂存，后续 scan_collection_set_optional_roots() 补扫</text>
+  <text x="38" y="568.0" font-size="7.4" fill="#1f2a3a">• 暂停末尾：G1ClearCardTableTask 遍历 _all_dirty_regions，调用 r-&gt;clear_cardtable() 把卡表恢复 clean；CSet Region 也在其中（清掉 g1_young / 残留脏位）</text>
+  <text x="38" y="582.0" font-size="7.4" fill="#1f2a3a">• 任务析构：_scan_state-&gt;cleanup() 删除 _all_dirty_regions 与 _next_dirty_regions；下一轮 prepare_for_merge_heap_roots 重置 claim 与 chunk 位</text>
+  <rect x="24" y="616" width="892" height="96" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="637" font-size="9.0" fill="#1f2a3a" font-weight="600">扫描时的两个“防重复”细节</text>
+  <text x="38" y="654.0" font-size="7.4" fill="#1f2a3a">• 跨 chunk 对象：同一 worker 在 Region 内用 _scanned_to 记录“已走到哪”；若新脏段完全落在 _scanned_to 之前则跳过，否则从 MAX2(card_start, _scanned_to) 开始，避免一个对象被多个 chunk / 多个脏段重复遍历。</text>
+  <text x="38" y="668.0" font-size="7.4" fill="#1f2a3a">• 跨来源重复：同一张卡可能同时出现在 young 表、CSet 组、日志缓冲；merge 阶段只有第一次 clean→dirty 会成功，后续来源标同一张卡不会重复登记 chunk；dump 出来的脏段天然合并。</text>
+  <text x="24" y="738" font-size="7.7" fill="#495057" text-anchor="start" font-weight="normal">读法：左上四路来源汇入卡表；中间卡片是扫描状态；下方五步是 ScanHR；optional 与清表在底部。掌握“卡表是合并工作列表”即可串起全图。</text>
+</svg>

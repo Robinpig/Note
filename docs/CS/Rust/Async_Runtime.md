@@ -28,6 +28,14 @@ tokio 是怎么调度的，以及这套模型在你写下 `.await` 时向你收�
 
 ## What a Runtime Does: Reactor, Executor, Timer
 
+<div style="text-align: center;">
+
+![图 1. Runtime = Reactor + Executor + Timer](./img/runtime-waker-loop.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. Runtime = Reactor + Executor + Timer：读法——黑箭头是「往下走」的注册与控制流（poll → 注册 waker → 订阅内核事件），红虚线是「往回走」的唤醒（waker.wake 把任务塞回队列，等下一次 poll）。整条链上没有线程阻塞，只有重排；把红虚线记住，async 的并发语义就清楚了。</p>
+
 ### The Language Stops at Future and Waker
 
 先把"语言提供"和"运行时提供"逐条摆开，这张表是后面所有内容的索引：

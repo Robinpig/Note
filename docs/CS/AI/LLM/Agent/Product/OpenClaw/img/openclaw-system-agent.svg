@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="626" viewBox="0 0 880 626">
+  <rect width="880" height="626" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">SystemAgent：一个住在 Gateway 里的运维 agent，三把锁</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/system-agent 158 文件 / 85 个非测试源文件 · 体量主要在约束（config-redaction 37 KB、setup-inference-*、operations-execute 27 KB）。</text>
+
+    <!-- row A -->
+    <rect x="40" y="60" width="800" height="98" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 入口：两个保留身份，两级解析</text>
+
+    <rect x="54" y="88" width="240" height="26" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="64" y="104" font-size="5.9">SYSTEM_AGENT_ID = "openclaw"（另有 crestodian）</text>
+
+    <rect x="306" y="88" width="240" height="26" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="316" y="104" font-size="5.9">正则先吃：config set / setup / connect …</text>
+
+    <rect x="558" y="88" width="268" height="26" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="568" y="104" font-size="5.9">都没命中 → kind "none"：什么都不改</text>
+
+    <text x="54" y="132" font-size="5.8" fill="#8A6D3B">保留 id 按 normalizeAgentId 比较：OpenClaw / open-claw 抢不到内置身份。</text>
+    <text x="54" y="146" font-size="5.8" fill="#566270">create-agent 用保留 id → 直接判非法（不算 persistent，所以根本进不了审批队列）。</text>
+
+    <!-- row B -->
+    <rect x="40" y="172" width="800" height="186" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="190" font-size="7.4" fill="#566270">② 分级与批准：操作是数据，批准是哈希，且不许给自己放权</text>
+
+    <rect x="54" y="200" width="196" height="86" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="216" font-size="6.0" font-weight="bold">persistent 15 类</text>
+    <text x="64" y="230" font-size="5.6">config set / unset / set-ref</text>
+    <text x="64" y="242" font-size="5.6">setup · set-default-model</text>
+    <text x="64" y="254" font-size="5.6">plugin install / uninstall / artifact</text>
+    <text x="64" y="266" font-size="5.6">template-install · create-team</text>
+    <text x="64" y="278" font-size="5.6">gateway start / stop / restart</text>
+
+    <rect x="262" y="200" width="196" height="86" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="272" y="216" font-size="6.0" font-weight="bold">读操作免批</text>
+    <text x="272" y="230" font-size="5.6">status / health / overview</text>
+    <text x="272" y="242" font-size="5.6">config get / schema</text>
+    <text x="272" y="254" font-size="5.6">agents / models / plugin list</text>
+    <text x="272" y="266" font-size="5.6">doctor（不带 fix）/ audit</text>
+    <text x="272" y="278" font-size="5.6" fill="#566270">它们不改状态，所以不进批准链</text>
+
+    <rect x="470" y="200" width="356" height="86" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="480" y="216" font-size="6.0" font-weight="bold">批准 = sha256(stableStringify(op))</text>
+    <text x="480" y="230" font-size="5.6">提案带哈希；客户端回传 current，不匹配即作废</text>
+    <text x="480" y="242" font-size="5.6">只执行 allow-once：allow-always 等同拒绝并清提案</text>
+    <text x="480" y="256" font-size="5.6">操作改一个字段 → 哈希变 → 旧批准失效</text>
+    <text x="480" y="270" font-size="5.6" fill="#8A6D3B">所以「永久免批」不能靠重复点同意获得</text>
+
+    <rect x="54" y="296" width="772" height="52" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+    <text x="64" y="312" font-size="6.1" font-weight="bold">自授权防护：只要提议路径前缀落在 tools.openclaw.autoApproveChanges（含 agents.list[i].… 覆盖）就必须人工批</text>
+    <text x="64" y="326" font-size="5.7">唯一例外：精确把该项设为 false（只减权力）。批准 true 的文案会说清这是「常设授权」，包含能开启 Gateway 宿主代码执行的变更。</text>
+    <text x="64" y="340" font-size="5.7" fill="#566270">config-unset 的文案还要区分「会继承全局默认（可能自动生效）」与「变回逐次批准」——两个「永久」含义不同。</text>
+
+    <!-- row C -->
+    <rect x="40" y="370" width="800" height="152" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="388" font-size="7.4" fill="#566270">③ 前置条件与最坏情况：先验证推理可用，救急只在已经放弃隔离的机器上工作</text>
+
+    <rect x="54" y="398" width="382" height="112" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="414" font-size="6.1" font-weight="bold">verified inference：两道验证</text>
+    <text x="64" y="428" font-size="5.7">① 每次运行前：requireSystemAgentInferenceRoute</text>
+    <text x="64" y="440" font-size="5.7">　 无 binding → reason "setup"；解析不出 → "route-changed"</text>
+    <text x="64" y="452" font-size="5.7">② persistent 操作再验一次：它可能改掉驱动本次对话的路由</text>
+    <text x="64" y="464" font-size="5.7">binding 带执行指纹与插件 artifacts，插件一换即失效</text>
+    <text x="64" y="478" font-size="5.7" fill="#566270">插件 runtime 路由还要持 plugin-lifecycle-lease 租约再核一次</text>
+    <text x="64" y="494" font-size="5.7" fill="#8A6D3B">overview 是现场事实：CLI 探测 1.5 s、healthz 900 ms、apiKeys 只给布尔</text>
+
+    <rect x="448" y="398" width="378" height="112" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="458" y="414" font-size="6.1" font-weight="bold">rescue：/openclaw 四道门</text>
+    <text x="458" y="428" font-size="5.7">沙箱必须关闭 · exec 必须 full（YOLO 宿主姿态）</text>
+    <text x="458" y="440" font-size="5.7">发送者必须是 owner · 必须是私聊</text>
+    <text x="458" y="454" font-size="5.7">pending 存插件状态：1024 条 / 15 min / 拒新不淘汰</text>
+    <text x="458" y="466" font-size="5.7">读回按字段白名单重建：多键丢弃、缺必填丢弃</text>
+    <text x="458" y="480" font-size="5.7">五类拒绝：open-tui · channel-setup · config-unset ·</text>
+    <text x="458" y="492" font-size="5.7">doctor-fix（会改掉本次对话的路由）· plugin-install</text>
+    <text x="458" y="504" font-size="5.6" fill="#566270">每条拒绝都给本地替代动作，而不是只说不行</text>
+
+    <!-- footer -->
+    <text x="40" y="546" font-size="6.3" fill="#566270">读图纪律：① 改系统之前先证明能判断——推理路由是前置条件，persistent 操作还要再验一次（它可能改掉驱动对话的路由）；</text>
+    <text x="40" y="558" font-size="6.3" fill="#566270">② 批准是哈希、逐次、不许自授权——只认 allow-once，哈希不匹配即作废，触及 autoApproveChanges 必须人来点头；</text>
+    <text x="40" y="570" font-size="6.3" fill="#566270">③ 救急要求「已经放弃隔离」的机器——沙箱关 + exec full + owner + DM，且五类操作直接拒绝并给替代动作。</text>
+
+    <text x="40" y="594" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/system-agent/{system-agent,agent-id,operation-types,operations-parse,operations-execute,operator-approval,</text>
+    <text x="40" y="606" font-size="5.9" fill="#566270">delegated-change-policy,verified-inference,inference-guard,overview,probes,config-redaction,rescue-message,chat-engine}.ts · 与 Security 册互补：那一册讲权限模式，这一册讲内置 agent 的权力边界。</text>
+  </g>
+</svg>

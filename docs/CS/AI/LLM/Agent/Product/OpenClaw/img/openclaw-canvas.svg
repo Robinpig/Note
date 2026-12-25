@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Canvas：默认全禁，逐项放行</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/canvas 11 个非测试源文件 / 14 个文件 · 模型写 HTML 片段 → 语法校验 → 带 CSP 包装 → presenter 投递 → 尺寸与截图回流。</text>
+
+    <!-- cluster 1: input -->
+    <rect x="40" y="60" width="252" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 输入：片段 + 语法 + 字节</text>
+
+    <text x="54" y="96" font-size="5.9" font-weight="bold">只收片段，不收整文档</text>
+    <text x="54" y="109" font-size="5.5">COMPLETE_HTML_DOCUMENT_PATTERN 拦 &lt;!doctype / &lt;html</text>
+    <text x="54" y="121" font-size="5.4" fill="#566270">整文档的 head / base 会和外层包装打架，</text>
+    <text x="54" y="133" font-size="5.4" fill="#566270">重复 CSP meta、相对路径被改写</text>
+
+    <text x="54" y="153" font-size="5.9" font-weight="bold">语法在 worker 里 parse</text>
+    <text x="54" y="166" font-size="5.5">findWidgetScriptSyntaxError + widget-script-syntax.worker</text>
+    <text x="54" y="178" font-size="5.4" fill="#8A6D3B">不可信输入上的重活放主线程会卡住 Gateway</text>
+    <text x="54" y="190" font-size="5.4" fill="#566270">只判能不能 parse；语义边界交给 CSP</text>
+
+    <text x="54" y="210" font-size="5.9" font-weight="bold">尺寸按字节，且算包装后</text>
+    <text x="54" y="223" font-size="5.5">pin 预算文案写明 after wrapping</text>
+    <text x="54" y="235" font-size="5.4" fill="#566270">落盘与传输都是包装产物，只量片段会漏</text>
+
+    <text x="54" y="255" font-size="5.9" font-weight="bold">kind 只剩 html</text>
+    <text x="54" y="268" font-size="5.5">A2UI widgets were removed; use kind "html"</text>
+    <text x="54" y="280" font-size="5.4" fill="#566270">移除后的兼容消息比静默失败值钱</text>
+
+    <text x="54" y="300" font-size="5.9" font-weight="bold">数量与体积</text>
+    <text x="54" y="313" font-size="5.5">每个作用域最多 32 个 widget</text>
+    <text x="54" y="325" font-size="5.5">manifest ≤ 2 MiB；HTML ≤ WIDGET_HTML_MAX_UTF8_BYTES</text>
+    <text x="54" y="337" font-size="5.4" fill="#566270">inline 需客户端声明 inline-widgets 能力</text>
+    <text x="54" y="349" font-size="5.4" fill="#566270">pinnedOnly 关掉 inline 与设备面；pinWithoutInlineClient 反之</text>
+
+    <!-- cluster 2: CSP -->
+    <rect x="304" y="60" width="300" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="318" y="78" font-size="7.4" fill="#566270">② 包装：一条极窄的 CSP</text>
+
+    <rect x="318" y="86" width="272" height="120" rx="4" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="328" y="100" font-size="5.4">default-src 'none'</text>
+    <text x="328" y="113" font-size="5.4">style-src 'unsafe-inline' + 7 个 CDN 源</text>
+    <text x="328" y="126" font-size="5.4">script-src 'unsafe-inline' + CDN + scriptOrigins</text>
+    <text x="328" y="139" font-size="5.4">font-src data: + CDN</text>
+    <text x="328" y="152" font-size="5.4" fill="#8A6D3B">img-src data: ← 图片不能外链</text>
+    <text x="328" y="165" font-size="5.4">media-src data: + 白名单</text>
+    <text x="328" y="178" font-size="5.4" fill="#8A6D3B">connect-src 'none'（默认零网络）</text>
+    <text x="328" y="191" font-size="5.3" fill="#566270">另加 meta referrer=no-referrer</text>
+
+    <text x="318" y="222" font-size="5.5">img 只允许 data URI：外链会泄露「谁看了这个 widget」</text>
+    <text x="318" y="234" font-size="5.5">connect 默认 'none'：需要联网的 widget 必须由调用方</text>
+    <text x="318" y="246" font-size="5.5">显式声明 connectOrigins —— 这个声明就是审核点</text>
+
+    <text x="318" y="268" font-size="5.9" font-weight="bold">六段注入脚本，各管一件事</text>
+    <text x="318" y="281" font-size="5.4">widgetBridge 通信 · errorBridge 错误回传</text>
+    <text x="318" y="293" font-size="5.4">themeBridge 主题变量 · chatHostBridge 聊天宿主</text>
+    <text x="318" y="305" font-size="5.4">snapshotBridge 截图 · sizeReporter 高度上报</text>
+    <text x="318" y="317" font-size="5.3" fill="#566270">按需注入而非让 widget 自实现：契约统一，宿主实现一次</text>
+
+    <text x="318" y="338" font-size="5.5">截图上限：单边 16,384 · 面积 16,777,216（4096²）</text>
+    <text x="318" y="350" font-size="5.4" fill="#8A6D3B">先铺底色再画：透明 PNG 贴深色面板等于看不见</text>
+
+    <!-- cluster 3: presenters -->
+    <rect x="616" y="60" width="224" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="630" y="78" font-size="7.4" fill="#566270">③ 投递：三种去向</text>
+
+    <text x="630" y="96" font-size="5.8" font-weight="bold">inline</text>
+    <text x="630" y="109" font-size="5.4">assistant_message，一次性可视化</text>
+    <text x="630" y="121" font-size="5.4">需客户端 inline-widgets 能力</text>
+
+    <text x="630" y="141" font-size="5.8" font-weight="bold">pin</text>
+    <text x="630" y="154" font-size="5.4">会话 dashboard，持久可再找</text>
+    <text x="630" y="166" font-size="5.4">report + pin=true 原生渲染，无需框架</text>
+
+    <text x="630" y="186" font-size="5.8" font-weight="bold">current_channel</text>
+    <text x="630" y="199" font-size="5.4">插件提供的渠道展示器</text>
+    <text x="630" y="211" font-size="5.4" fill="#8A6D3B">必须唯一匹配：两个都声称匹配就视为没有</text>
+    <text x="630" y="223" font-size="5.3" fill="#566270">match 抛错被吞（视为不匹配）</text>
+
+    <text x="630" y="243" font-size="5.8" font-weight="bold">三个错误码</text>
+    <text x="630" y="256" font-size="5.4">no_eligible_node：没有可用投递端</text>
+    <text x="630" y="268" font-size="5.4">presentation_error：渠道展示器失败</text>
+    <text x="630" y="280" font-size="5.4">node_error：设备节点失败</text>
+
+    <text x="630" y="300" font-size="5.8" font-weight="bold">宁可不投，也不猜</text>
+    <text x="630" y="313" font-size="5.3">猜错的代价：内部面板投到对外群</text>
+    <text x="630" y="325" font-size="5.3" fill="#566270">比「这次没显示」严重得多</text>
+
+    <!-- band: documents -->
+    <rect x="40" y="372" width="800" height="86" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="390" font-size="7.4" fill="#566270">④ 落盘与 HTTP：两套白名单</text>
+
+    <rect x="54" y="398" width="248" height="52" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="413" font-size="5.5" font-weight="bold">manifest（2 MiB 上限）</text>
+    <text x="64" y="426" font-size="5.3">id / kind / surface（三值）/ retentionScope</text>
+    <text x="64" y="438" font-size="5.3">localEntrypoint · assets[] · cspSandbox: scripts</text>
+    <text x="64" y="447" font-size="5.2" fill="#566270">入口必须 .html（manifest 可被手改）</text>
+
+    <rect x="314" y="398" width="248" height="52" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="324" y="413" font-size="5.5" font-weight="bold">路径与 id 白名单</text>
+    <text x="324" y="426" font-size="5.3">反斜杠先归一成 /，再拒 .. · : · 控制字符</text>
+    <text x="324" y="438" font-size="5.3">id 只允许 [A-Za-z0-9._-]：来自 HTTP 路径</text>
+    <text x="324" y="447" font-size="5.2" fill="#566270">只判 / 会放过 Windows 上的 a\..\b</text>
+
+    <rect x="574" y="398" width="252" height="52" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="584" y="413" font-size="5.5" font-weight="bold">HTTP 路径 → 节点能力</text>
+    <text x="584" y="426" font-size="5.3">/__openclaw__/canvas/documents/ 前缀命中</text>
+    <text x="584" y="438" font-size="5.3">→ surface: canvas · scopeKey: canvas:canvas</text>
+    <text x="584" y="447" font-size="5.2" fill="#566270">按 surface 去重后置前；关闭是「剥掉」</text>
+
+    <!-- footer -->
+    <text x="40" y="490" font-size="6.3" fill="#566270">读图纪律：① 默认全禁、逐项放行——default-src 'none'，connect-src 默认 'none'，img 仅 data:；要联网必须显式声明来源，声明即审核点；</text>
+    <text x="40" y="502" font-size="6.3" fill="#566270">② 投递靠 presenter 契约且要求唯一匹配——inline / pin / channel，错误码分 no_eligible_node、presentation_error、node_error；</text>
+    <text x="40" y="514" font-size="6.3" fill="#566270">③ 落盘与 HTTP 都按白名单——id 字符集、logicalPath 拒 .. : 控制字符、入口必须 .html，各有字节与数量上限。</text>
+
+    <text x="40" y="540" font-size="5.9" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/canvas/{widget-tool,wrap,documents,constants,widget-script-syntax,serve.runtime,config}.ts</text>
+    <text x="40" y="552" font-size="5.9" fill="#566270">· src/plugin-sdk/widget-html.ts（WIDGET_CDN_ORIGINS、尺寸断言）· 与 Boards 册互补：Boards 讲面板布局，这一册讲面板里的内容怎么被安全渲染。</text>
+  </g>
+</svg>

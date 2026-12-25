@@ -6,6 +6,14 @@
 
 未定义行为本身不重述 —— 本库已有 [C 的未定义行为](/docs/CS/C/UB.md)（"标准不施加要求 → 优化反噬"）与 [C++ 的未定义行为](/docs/CS/C++/UB.md)（"零成本换来的责任过户"）两篇口径，本文只做**对照**。布局与 niche 归 [内存布局](/docs/CS/Rust/Memory_Layout.md)；`Rc`/`Arc`/`Cell` 的安全 API 层归 [智能指针](/docs/CS/Rust/Smart_Pointers.md)；数据竞争与 `Send`/`Sync` 归 [并发](/docs/CS/Rust/Concurrency.md)；`no_std` 全景归 [No_Std](/docs/CS/Rust/No_Std.md)。本文版本归属与诊断文本以 **rustc 1.98.1 (48a229cea 2026-09-01)、`aarch64-apple-darwin`** 实测为准；标"自 1.99.0 起"的条目来自 release notes 史页，本机复现不出来 —— 同时给出它在 1.98.1 上的 E0658，两者互证。
 
+<div style="text-align: center;">
+
+![图 1. unsafe 只开五扇门，不关任何检查](./img/unsafe-five-powers.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. unsafe 只开五扇门，不关任何检查：读法——左上是「能做什么」（五条，一条不多），右上是「没关什么」，中间是「做错会怎样」的 UB 对照表，底部是让每块 unsafe 可审计的三问。</p>
+
 ## What an unsafe Block Actually Grants
 
 `unsafe` 上下文（显式 `unsafe { }` 块，或 `unsafe fn` 的函数体）额外解锁的操作只有五类：

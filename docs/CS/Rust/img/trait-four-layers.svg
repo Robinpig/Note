@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="566" fill="#fdfdfb"/>
+  <rect x="40" y="16" width="3.4" height="18" rx="1.7" fill="#E8833A"/>
+  <text x="52" y="30" font-size="15" fill="#333">trait 是契约，但只有第一层由编译器检查</text>
+  <text x="52" y="48" font-size="10.5" fill="#888">签名、语义、不变式、组合规则——后三层全靠写的人守，所以标准库把它们写进文档而不是类型</text>
+
+  <rect x="40" y="62" width="880" height="190" rx="8" fill="#e7f0ff" stroke="#b9cdea" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="84" font-size="10.4" fill="#2b4a72">四层契约，从「能查到」到「只能信」</text>
+
+  <rect x="56" y="96" width="196" height="80" rx="6" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1"/>
+  <text x="68" y="114" font-size="8.8" fill="#2f6b45">① 签名层</text>
+  <text x="68" y="132" font-size="8" fill="#3f6b52">方法名、参数、返回类型、</text>
+  <text x="68" y="146" font-size="8" fill="#3f6b52">关联类型、泛型约束。</text>
+  <text x="68" y="166" font-size="7.8" fill="#6b7d95">编译器全查，漏写就编不过。</text>
+
+  <rect x="270" y="96" width="196" height="80" rx="6" fill="#fff7e6" stroke="#e6cf9c" stroke-width="1"/>
+  <text x="282" y="114" font-size="8.8" fill="#7a5a14">② 语义层</text>
+  <text x="282" y="132" font-size="8" fill="#5d5228">「相等」要对称、「比较」要</text>
+  <text x="282" y="146" font-size="8" fill="#5d5228">传递、「Deref」要指向同一对象。</text>
+  <text x="282" y="166" font-size="7.8" fill="#8a7333">只在文档里写，编译器不管。</text>
+
+  <rect x="484" y="96" width="196" height="80" rx="6" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1"/>
+  <text x="496" y="114" font-size="8.8" fill="#a03b33">③ 不变式层</text>
+  <text x="496" y="132" font-size="8" fill="#96322a">unsafe trait 额外承诺：实现者</text>
+  <text x="496" y="146" font-size="8" fill="#96322a">保证某个内存安全前提恒成立。</text>
+  <text x="496" y="166" font-size="7.8" fill="#8d867a">写错即 UB，由实现者负责。</text>
+
+  <rect x="698" y="96" width="206" height="80" rx="6" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1"/>
+  <text x="710" y="114" font-size="8.8" fill="#553a72">④ 组合层</text>
+  <text x="710" y="132" font-size="8" fill="#5a4a6b">supertrait 的包含关系、blanket</text>
+  <text x="710" y="146" font-size="8" fill="#5a4a6b">impl 的覆盖范围、孤儿规则。</text>
+  <text x="710" y="166" font-size="7.8" fill="#8d867a">决定「谁能在什么条件下实现」。</text>
+
+  <text x="56" y="200" font-size="8.8" fill="#2b4a72">四层的检查强度递减：① 编译器全查；② 只在你写了测试时被查；③ 只有 UB 发生后才被查；④ 由 coherence 规则静态限制，但语义仍靠人。</text>
+  <text x="56" y="220" font-size="8.6" fill="#6b7d95">所以「实现了一个 trait」不等于「遵守了它的契约」——库里最贵的 bug 往往出在第 ② 层：类型全对，行为不合约定。</text>
+  <text x="56" y="240" font-size="8.6" fill="#8d867a">判断依据：标准库文档里凡出现 Panics / Safety / Invariants 段落，就是在声明 ②③ 层的义务，不是可选说明。</text>
+
+  <rect x="40" y="266" width="430" height="150" rx="8" fill="#fdf0ee" stroke="#e2b6b0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="286" font-size="10.2" fill="#a03b33">三种典型违约，后果各不相同</text>
+  <text x="56" y="308" font-size="8.6" fill="#96322a">① PartialEq 不对称：a == b 为真、b == a 为假，去重与查找同时出错，</text>
+  <text x="56" y="324" font-size="8.6" fill="#96322a">　 且只在特定插入顺序下复现。</text>
+  <text x="56" y="346" font-size="8.6" fill="#96322a">② Ord 与 Eq 不一致：BTreeMap 直接把条目「弄丢」，因为查找走的序</text>
+  <text x="56" y="362" font-size="8.6" fill="#96322a">　 与相等判断不是同一套，容器结构被破坏。</text>
+  <text x="56" y="384" font-size="8.6" fill="#96322a">③ Deref 语义滥用（让 Deref 指向无关类型）：方法解析会跑到别的类型上，</text>
+  <text x="56" y="400" font-size="8.6" fill="#96322a">　 表现为「调错了方法还不报错」。</text>
+
+  <rect x="482" y="266" width="438" height="150" rx="8" fill="#eef7f0" stroke="#a9cdb2" stroke-width="1" filter="url(#rough)"/>
+  <text x="498" y="286" font-size="10.2" fill="#2f6b45">把契约写进代码的四条做法</text>
+  <text x="498" y="308" font-size="8.6" fill="#3f6b52">① 能 derive 就 derive：手写实现最容易漏掉对称性与传递性。</text>
+  <text x="498" y="328" font-size="8.6" fill="#3f6b52">② 不给外部实现的 trait 用 sealed pattern（私有 supertrait）。</text>
+  <text x="498" y="348" font-size="8.6" fill="#3f6b52">③ 在文档注释里写明前提（Panics / Safety / 复杂度），并配一条测试。</text>
+  <text x="498" y="368" font-size="8.6" fill="#3f6b52">④ unsafe trait 的实现点必须写 SAFETY 注释，说明维持了哪条不变式。</text>
+  <text x="498" y="392" font-size="8.4" fill="#8d867a">共同点：让「第②层」也有可执行的东西，而不是只存在于作者脑子里。</text>
+
+  <rect x="40" y="432" width="880" height="90" rx="8" fill="#f3e8ff" stroke="#c9b2e0" stroke-width="1" filter="url(#rough)"/>
+  <text x="56" y="452" font-size="10" fill="#553a72">读这张图的用途</text>
+  <text x="56" y="474" font-size="8.8" fill="#5a4a6b">review 别人写的 trait 实现时，按四层顺序问：签名对齐了吗、语义满足吗、有没有额外不变式、组合上会不会和 blanket impl 打架。</text>
+  <text x="56" y="494" font-size="8.8" fill="#8d867a">设计自己的 trait 时反向用：先想清楚「我要求实现者守哪几层」，再决定要不要标 unsafe、要不要 sealed。</text>
+
+  <text x="46" y="548" font-size="8.6" fill="#a9a29a">读法：上面四格是契约的四个层次（检查强度递减），中间两块是违约后果与写法建议，底部是它的两个用途。</text>
+</svg>

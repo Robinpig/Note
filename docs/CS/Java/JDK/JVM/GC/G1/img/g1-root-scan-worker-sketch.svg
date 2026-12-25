@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="745" viewBox="0 0 940 745" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 根处理与 worker 任务循环（JDK 25）</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="422" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" font-weight="600">G1 根处理与 worker 任务循环（JDK 25）</text>
+  <text x="30" y="49" font-size="10.0" fill="#495057">G1EvacuateRegionsTask：roots → ScanHR → CodeRoots → trim/steal → TaskTerminator；根闭包按是否 Concurrent Start 与是否类卸载组合</text>
+  <rect x="24" y="66" width="370" height="205" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="87" font-size="9.2" fill="#1f2a3a" font-weight="600">G1RootProcessor.evacuate_roots（ExtRootScan）</text>
+  <text x="38" y="104.0" font-size="7.2" fill="#1f2a3a">① ThreadRoots：Threads::possibly_parallel_oops_do</text>
+  <text x="38" y="121.0" font-size="7.2" fill="#1f2a3a">     线程栈 / 寄存器 / JNI handle + strong nmethods</text>
+  <text x="38" y="138.0" font-size="7.2" fill="#1f2a3a">② CLDGRoots（try_claim_task 一次）</text>
+  <text x="38" y="155.0" font-size="7.2" fill="#1f2a3a">     ClassLoaderDataGraph::roots_cld_do(strong, weak)</text>
+  <text x="38" y="172.0" font-size="7.2" fill="#1f2a3a">③ CMRefRoots（try_claim_task 一次）</text>
+  <text x="38" y="189.0" font-size="7.2" fill="#1f2a3a">     ref_processor_cm()-&gt;weak_oops_do(strong_oops)</text>
+  <text x="38" y="206.0" font-size="7.2" fill="#1f2a3a">④ Strong OopStorage：每个 StrongId 单独记子阶段</text>
+  <text x="38" y="223.0" font-size="7.2" fill="#1f2a3a">结尾 all_tasks_claimed(G1RP_PS_CodeCache_oops_do)</text>
+  <text x="38" y="240.0" font-size="7.2" fill="#1f2a3a">CLDG / CMRef / CodeCache 由 SubTasksDone 保证只做一次</text>
+  <rect x="410" y="66" width="506" height="213" rx="8" fill="#f1fbf4" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="424" y="87" font-size="9.2" fill="#1f2a3a" font-weight="600">根闭包：G1RootClosures / G1SharedClosures</text>
+  <text x="424" y="104.0" font-size="7.15" fill="#1f2a3a">G1SharedClosures&lt;should_mark&gt;：</text>
+  <text x="424" y="121.0" font-size="7.15" fill="#1f2a3a">  _oops = G1ParCopyClosure&lt;G1BarrierNone, should_mark&gt;</text>
+  <text x="424" y="138.0" font-size="7.15" fill="#1f2a3a">  _oops_in_cld = &lt;G1BarrierCLD, should_mark&gt;</text>
+  <text x="424" y="155.0" font-size="7.15" fill="#1f2a3a">  _oops_in_nmethod = &lt;G1BarrierNoOptRoots, should_mark&gt;</text>
+  <text x="424" y="172.0" font-size="7.15" fill="#1f2a3a">  _clds = G1CLDScanClosure；_nmethods = G1NMethodClosure</text>
+  <text x="424" y="189.0" font-size="7.15" fill="#1f2a3a">普通 Young/Mixed → G1EvacuationClosures：strong/weak 共用同一闭包</text>
+  <text x="424" y="206.0" font-size="7.15" fill="#1f2a3a">Concurrent Start + 类卸载 → G1ConcurrentStartMarkClosures&lt;false&gt;</text>
+  <text x="424" y="223.0" font-size="7.15" fill="#1f2a3a">  强根 should_mark=true；弱 CLD / nmethod should_mark=false</text>
+  <text x="424" y="240.0" font-size="7.15" fill="#1f2a3a">Concurrent Start 未开类卸载 → &lt;true&gt;：weak 路径也会 mark</text>
+  <text x="424" y="257.0" font-size="7.15" fill="#1f2a3a">NoOptRoots：nmethod 内嵌 oop 不记 optional roots，防 word tearing</text>
+  <rect x="24" y="293" width="212" height="108" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="313.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">scan_roots(pss)</text>
+  <text x="130.0" y="330.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">initial: RootProcessor → ScanHR</text>
+  <text x="130.0" y="345.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">         → CodeRoots</text>
+  <text x="130.0" y="360.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">optional: OptScanHR → OptCodeRoots</text>
+  <text x="130.0" y="375.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">         → scan_collection_set_optional_roots</text>
+  <rect x="250" y="293" width="212" height="108" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="356.0" y="313.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">trim_queue</text>
+  <text x="356.0" y="330.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">pop overflow + local</text>
+  <text x="356.0" y="345.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">dispatch_task 直到空/阈值</text>
+  <text x="356.0" y="360.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">overflow 满了先消费再重入队</text>
+  <rect x="476" y="293" width="212" height="108" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="582.0" y="313.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">steal_and_trim_queue</text>
+  <text x="582.0" y="330.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">task_queues-&gt;steal(worker, task)</text>
+  <text x="582.0" y="345.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">dispatch_task(task, true)</text>
+  <text x="582.0" y="360.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">处理后再 trim_queue()</text>
+  <rect x="702" y="293" width="212" height="108" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="808.0" y="313.0" font-size="9.2" fill="#1f2a3a" font-weight="600" text-anchor="middle">TaskTerminator</text>
+  <text x="808.0" y="330.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">offer_termination()</text>
+  <text x="808.0" y="345.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">false → 继续 steal / trim</text>
+  <text x="808.0" y="360.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">true → 退出 follower 循环</text>
+  <text x="808.0" y="375.0" font-size="7.0" fill="#1f2a3a" text-anchor="middle">记 Termination / OptTermination</text>
+  <line x1="236" y1="347" x2="248" y2="347" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="462" y1="347" x2="474" y2="347" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="688" y1="347" x2="700" y2="347" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <path d="M808,401 L808,420 L356,420 L356,407" fill="none" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="470" y="437" font-size="7.2" fill="#1f2a3a" text-anchor="middle" font-weight="normal">未终止：回到 steal_and_trim_queue 继续循环；队列空 + 所有 worker 同意才退出</text>
+  <rect x="24" y="452" width="430" height="232" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="38" y="473" font-size="9.2" fill="#1f2a3a" font-weight="600">ScannerTask：队列里的三种形态</text>
+  <text x="38" y="490.0" font-size="7.3" fill="#1f2a3a">oop* / narrowOop* → do_oop_evac(p)</text>
+  <text x="38" y="508.0" font-size="7.3" fill="#1f2a3a">PartialArrayState* → do_partial_array(state, stolen)</text>
+  <text x="38" y="526.0" font-size="7.3" fill="#1f2a3a"></text>
+  <text x="38" y="544.0" font-size="7.3" fill="#1f2a3a">大 objArray：start_partial_objarray(old, obj)</text>
+  <text x="38" y="562.0" font-size="7.3" fill="#1f2a3a">  splitter.start() 生成 state 与后续分段任务入队</text>
+  <text x="38" y="580.0" font-size="7.3" fill="#1f2a3a">  当前 worker 先扫 initial chunk</text>
+  <text x="38" y="598.0" font-size="7.3" fill="#1f2a3a">do_partial_array：claim() 原子领 [start, end)</text>
+  <text x="38" y="616.0" font-size="7.3" fill="#1f2a3a">  oop_iterate_range + G1SkipCardEnqueueSetter(新 Survivor)</text>
+  <text x="38" y="634.0" font-size="7.3" fill="#1f2a3a">stolen 标记可供 splitter 调整分段粒度</text>
+  <text x="38" y="652.0" font-size="7.3" fill="#1f2a3a">PartialArrayState 由 per-allocator arena 持有 →</text>
+  <text x="38" y="670.0" font-size="7.3" fill="#1f2a3a">  Cleanup 2 的 ResetPartialArrayStateManagerTask 统一 reset</text>
+  <rect x="474" y="452" width="442" height="232" rx="8" fill="#cdeeea" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="488" y="473" font-size="9.2" fill="#1f2a3a" font-weight="600">Per-worker state 与线程集合</text>
+  <text x="488" y="490.0" font-size="7.25" fill="#1f2a3a">G1ParScanThreadState：</text>
+  <text x="488" y="508.0" font-size="7.25" fill="#1f2a3a">  _task_queue（G1ScannerTasksQueue，支持 overflow / steal）</text>
+  <text x="488" y="526.0" font-size="7.25" fill="#1f2a3a">  _closures / _plab_allocator / _age_table / _worker_id</text>
+  <text x="488" y="544.0" font-size="7.25" fill="#1f2a3a">  _rdc_local_qset（G1RedirtyCardsLocalQueueSet）</text>
+  <text x="488" y="562.0" font-size="7.25" fill="#1f2a3a">  _partial_array_splitter / _tenuring_threshold</text>
+  <text x="488" y="580.0" font-size="7.25" fill="#1f2a3a">  _oops_into_optional_regions（G1OopStarChunkedList[]）</text>
+  <text x="488" y="598.0" font-size="7.25" fill="#1f2a3a">  _string_dedup_requests / _evac_failure_regions</text>
+  <text x="488" y="616.0" font-size="7.25" fill="#1f2a3a">G1ParScanThreadStateSet：</text>
+  <text x="488" y="634.0" font-size="7.25" fill="#1f2a3a">  _rdcqs / _rdc_buffers / _surviving_young_words_total</text>
+  <text x="488" y="652.0" font-size="7.25" fill="#1f2a3a">flush_stats()：flush rdc + 汇总 surviving words + copied bytes</text>
+  <text x="488" y="670.0" font-size="7.25" fill="#1f2a3a">Cleanup 2：RedirtyLoggedCardsTask / FreeCollectionSetTask 消费</text>
+  <text x="24" y="706" font-size="7.6" fill="#495057" text-anchor="start" font-weight="normal">读法：左上先看根集合与阶段，右上选闭包；中间是每个 worker 的任务循环；左下补 ScannerTask 的对象数组分段，右下是跨阶段共享状态。</text>
+  <text x="24" y="730" font-size="7.5" fill="#1f2a3a" text-anchor="start" font-weight="normal">补充：每个 worker 进入扫描前先把 pinned Region 登记为 evac failure（仅一个 worker 通过 cmpxchg 抢到）；可选阶段完成后由 Cleanup 2 统一处理失败 Region。</text>
+</svg>

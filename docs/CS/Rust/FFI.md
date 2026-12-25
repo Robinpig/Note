@@ -26,6 +26,14 @@ error[E0570]: "sysv64" is not a supported ABI for the current target
 
 unwind 的选择不是"要不要检查"，而是**谁负责终止**：`extern "C"` 声明的函数对 Rust 而言"不会 unwind"，这才是 `catch_unwind` 抓不到 C++ 异常的根本原因。1.71.0 引入 `*-unwind` 家族的意义即**同一套字节布局，两种异常传播假设**；本机实测 `extern "C-unwind"` 的定义与声明都可用，panic 能被正常接住（输出见 [Unsafe](/docs/CS/Rust/Unsafe.md)）。
 
+<div style="text-align: center;">
+
+![图 1. 跨过 FFI 边界，五条契约全部失效重签](./img/ffi-five-contracts.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 跨过 FFI 边界，五条契约全部失效重签：读法——上面五条契约是必须逐条确认的清单（布局、所有权、错误、panic、字符串），中间两块是跨界姿势与工具边界，底部是可以直接照着做的落地顺序。</p>
+
 ## Which Types May Cross the Boundary
 
 | 类别 | 依据 |

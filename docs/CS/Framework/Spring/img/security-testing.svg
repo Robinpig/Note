@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="91" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
+  <title>Spring Security 7 · 测试支撑</title>
+<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Security 7 · 测试支撑</text>
+<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">上下文注解、MockMvc 与 WebTestClient 的请求后处理器，以及测试里最常见的误判</text>
+  <rect x="40" y="66" width="800" height="176" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="54" y="82" font-size="9.6" fill="#C92A2A" font-weight="600">① 填充测试上下文：注解 + WithSecurityContextTestExecutionListener</text>
+
+  <rect x="56" y="92" width="216" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp51"><rect x="56" y="92" width="216" height="56" rx="9.5"/></clipPath>
+  <rect x="56.8" y="92" width="3.6" height="56" fill="#EAB1AB" opacity="0.9" clip-path="url(#cp51)"/>
+<text x="164.0" y="111.3" font-size="8.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@WithMockUser</text>
+<text x="164.0" y="119.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">默认用户名 user / 密码 password</text>
+<text x="164.0" y="127.9" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">roles / authorities / setupBefore</text>
+
+  <rect x="300" y="92" width="216" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp52"><rect x="300" y="92" width="216" height="56" rx="9.5"/></clipPath>
+  <rect x="300.8" y="92" width="3.6" height="56" fill="#93A5BE" opacity="0.9" clip-path="url(#cp52)"/>
+<text x="408.0" y="111.3" font-size="8.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@WithUserDetails</text>
+<text x="408.0" y="119.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">从 UserDetailsService 加载真实用户</text>
+<text x="408.0" y="127.9" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">userDetailsServiceBeanName 可指定 Bean</text>
+
+  <rect x="544" y="92" width="280" height="56" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp53"><rect x="544" y="92" width="280" height="56" rx="9.5"/></clipPath>
+  <rect x="544.8" y="92" width="3.6" height="56" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp53)"/>
+<text x="684.0" y="111.3" font-size="8.2" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">@WithSecurityContext</text>
+<text x="684.0" y="119.7" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">自定义 WithSecurityContextFactory</text>
+<text x="684.0" y="127.9" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">setupBefore 默认 TEST_METHOD</text>
+
+<text x="56" y="172" font-size="8.8" fill="#2B4674" font-weight="600" text-anchor="start">② Servlet MockMvc</text>
+
+  <rect x="56" y="184" width="380" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp54"><rect x="56" y="184" width="380" height="44" rx="9.5"/></clipPath>
+  <rect x="56.8" y="184" width="3.6" height="44" fill="#93A5BE" opacity="0.9" clip-path="url(#cp54)"/>
+<text x="246.0" y="201.4" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">springSecurity() + RequestPostProcessors</text>
+<text x="246.0" y="209.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">user() / csrf() / jwt() / opaqueToken() / oidcLogin()</text>
+
+  <rect x="456" y="184" width="368" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp55"><rect x="456" y="184" width="368" height="44" rx="9.5"/></clipPath>
+  <rect x="456.8" y="184" width="3.6" height="44" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp55)"/>
+<text x="640.0" y="201.4" font-size="7.4" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">SecurityMockMvcRequestBuilders.formLogin()</text>
+<text x="640.0" y="209.3" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">自动带 CSRF 令牌，真实走 UsernamePasswordAuthenticationFilter</text>
+
+<text x="56" y="256" font-size="8.8" fill="#2B4674" font-weight="600" text-anchor="start">③ WebTestClient</text>
+
+  <rect x="56" y="268" width="380" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp56"><rect x="56" y="268" width="380" height="44" rx="9.5"/></clipPath>
+  <rect x="56.8" y="268" width="3.6" height="44" fill="#93A5BE" opacity="0.9" clip-path="url(#cp56)"/>
+<text x="246.0" y="285.4" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">springSecurity() + SecurityMockServerConfigurers</text>
+<text x="246.0" y="293.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">mockUser() / mockJwt() / mockOpaqueToken() / csrf()</text>
+
+  <rect x="456" y="268" width="368" height="44" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <clipPath id="cp57"><rect x="456" y="268" width="368" height="44" rx="9.5"/></clipPath>
+  <rect x="456.8" y="268" width="3.6" height="44" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp57)"/>
+<text x="640.0" y="285.4" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">响应式请求上下文</text>
+<text x="640.0" y="293.6" font-size="6.5" fill="#566270" text-anchor="middle" dominant-baseline="central">exchange mutator 注入，不依赖 ThreadLocal</text>
+
+  <rect x="40" y="332" width="800" height="104" rx="9" fill="#EEF2F6" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="346" font-size="8.0" fill="#1F2A3A" font-weight="600">④ 测试里的高频误判</text>
+<text x="52" y="358" font-size="6.7" fill="#343a40">• 只测 controller 时 @WithMockUser 足够；要验证认证过滤器、登录跳转、CSRF 拒绝，请走 MockMvc 的 formLogin() 或真实过滤链（springSecurity()）。</text>
+<text x="52" y="368.9" font-size="6.7" fill="#343a40">• @WebMvcTest 默认不扫描自定义 @Configuration；自定义 SecurityFilterChain 需 @Import 或改用 @SpringBootTest，否则你看到的可能是 Boot 默认链。</text>
+<text x="52" y="379.79999999999995" font-size="6.7" fill="#343a40">• MockMvc 的 POST 默认要 .with(csrf())，否则被 CsrfFilter 拦成 403；这不是权限错，是 CSRF 保护在工作。</text>
+<text x="52" y="390.69999999999993" font-size="6.7" fill="#343a40">• WebTestClient 用 SecurityMockServerConfigurers，不要拿 MockMvc 的 post-processor 套用；响应式上下文由 exchange mutator 注入。</text>
+
+  <rect x="40" y="448" width="800" height="82" rx="9" fill="#FFF9DB" stroke="#1e1e1e" stroke-width="1.3" stroke-dasharray="5 4" filter="url(#rough)"/>
+<text x="52" y="462" font-size="8.0" fill="#1F2A3A" font-weight="600">⑤ 模块与边界</text>
+<text x="52" y="474" font-size="6.7" fill="#343a40">• Servlet 测试模块：spring-security-test 的 org.springframework.security.test.web.servlet.*；响应式测试模块：org.springframework.security.test.web.reactive.server.*。</text>
+<text x="52" y="484.9" font-size="6.7" fill="#343a40">• 方法安全测试：@WithMockUser 把 Authentication 放进 SecurityContextHolder，再直接调用被代理的 Bean；自调用不会经过代理，测试覆盖不到方法级鉴权。</text>
+
+</svg>

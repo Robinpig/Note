@@ -28,6 +28,14 @@ poll 驱动**，代价是 `Pin` 与 `Send` 这两门必修课。
 因为调度器在库侧，**同一个 `Future` 值可以被任何 executor 驱动**，也可以被手工 `poll`（本文的 mini runtime 就是这么跑的）；
 这是 Rust 与 Go / Python 最根本的结构差别：那两者的协程与调度器是绑死的。
 
+<div style="text-align: center;">
+
+![图 1. async 块被编译成一台状态机](./img/async-state-machine.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. async 块被编译成一台状态机：读法——上面「三段代码 → 三个状态」是主线，红虚线是「再次 poll 从哪个状态继续」，中间两块是状态机带来的后果与组合子语义，底部是与线程的对照。</p>
+
 ## A Future Does Not Run Until Someone Polls It
 
 `async fn` 的调用**只是构造一个值**，函数体一行都不执行；`.await` 也不是"挂起当前线程"，而是"把当前状态机交给驱动方，
