@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="548" viewBox="0 0 880 548">
+  <rect width="880" height="548" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Models：目录合并 → 会话选择 → 传输与失败分类</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · provider 是插件，模型清单由插件清单 + 远端 v3 目录合并得到；失败一律归成 17 种 reason 之一。</text>
+
+    <!-- P1 catalog -->
+    <rect x="40" y="60" width="252" height="256" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 目录：两路来源 + 一次压制</text>
+    <rect x="54" y="88" width="224" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="224" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="104" font-size="6.6" font-weight="bold">插件清单（内置）</text>
+    <text x="64" y="120" font-size="6.1">manifest.modelCatalog: providers / aliases</text>
+    <text x="64" y="134" font-size="6.1">/ suppressions / discovery / runtimeAugment</text>
+    <text x="64" y="146" font-size="6" fill="#566270">内置目录时间戳：build-info.json</text>
+
+    <rect x="54" y="158" width="224" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="174" font-size="6.6" font-weight="bold">远端目录（v3）</text>
+    <text x="64" y="190" font-size="6.1" font-family="Consolas, Menlo, monospace">catalog.openclaw.ai/models/v3/catalog.json</text>
+    <text x="64" y="204" font-size="6.1">refresh 默认开；v1 / v2 已退役但仍认作同一源</text>
+    <text x="64" y="216" font-size="6" fill="#566270">只叠加「该 provider」那一段（overlay）</text>
+
+    <rect x="54" y="228" width="224" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="248" font-size="6.3">合并键 = <tspan font-family="Consolas, Menlo, monospace">provider::model</tspan>；同键冲突进 conflicts</text>
+    <text x="54" y="280" font-size="6.2" fill="#8A6D3B">suppressions 是显式的：被压制的模型有账可查，</text>
+    <text x="54" y="296" font-size="6.2" fill="#8A6D3B">不是「查不到就是没有」。</text>
+
+    <!-- P2 selection -->
+    <rect x="304" y="60" width="240" height="256" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="318" y="78" font-size="7.4" fill="#566270">② 选择：会话级覆盖</text>
+    <text x="318" y="98" font-size="6.4">模型引用形如 <tspan font-family="Consolas, Menlo, monospace">provider/model</tspan></text>
+    <text x="318" y="116" font-size="6.4">优先级：会话 override → agent 默认 → operator 默认</text>
+    <rect x="318" y="126" width="212" height="70" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="328" y="142" font-size="6.3" font-weight="bold">applySessionModelSelection()</text>
+    <text x="328" y="158" font-size="6.1">写回当前会话的模型选择</text>
+    <text x="328" y="172" font-size="6.1">internal 变体允许指定约束来源</text>
+    <text x="328" y="186" font-size="6" fill="#566270">按事务字段集合提交（SESSION_MODEL_OVERRIDE_…）</text>
+    <text x="318" y="214" font-size="6.4">picker 只展示 capabilities 允许的项</text>
+    <text x="318" y="232" font-size="6.1" fill="#566270">能力（视觉 / 工具 / 推理）决定可用性，</text>
+    <text x="318" y="246" font-size="6.1" fill="#566270">不是靠 UI 兜底</text>
+    <text x="318" y="272" font-size="6.2" fill="#8A6D3B">换模型不换 agent：会话键不变，历史不断。</text>
+    <text x="318" y="288" font-size="6.2" fill="#8A6D3B">这是「模型可替换」在会话层的落点。</text>
+    <text x="318" y="308" font-size="6" fill="#566270">注：编辑器里另有一层 provider 级「默认模型」</text>
+
+    <!-- P3 transport -->
+    <rect x="556" y="60" width="284" height="256" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="570" y="78" font-size="7.4" fill="#566270">③ 传输：流 + 限流闸门 + 分类</text>
+    <rect x="570" y="88" width="256" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="580" y="104" font-size="6.5" font-weight="bold">流式与重试</text>
+    <text x="580" y="120" font-size="6.1">stream.ts 统一事件；provider 插件只负责发</text>
+    <text x="580" y="134" font-size="6.1">重试上限默认 60 秒（单次等待）</text>
+
+    <rect x="570" y="148" width="256" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="570" y="148" width="256" height="4" rx="2" fill="#F0B58B"/>
+    <text x="580" y="164" font-size="6.5" font-weight="bold">限流闸门（provider|model 分桶）</text>
+    <text x="580" y="180" font-size="6.1">interactive 优先于 background，队列按 order 取</text>
+    <text x="580" y="194" font-size="6.1">retryAfter 来自 Retry-After / TPM / 共享证据</text>
+    <text x="580" y="208" font-size="6.1">恢复期只放「一个探针」，其余继续等</text>
+    <text x="580" y="220" font-size="6" fill="#566270">probe: checking | shared | superseded</text>
+
+    <rect x="570" y="232" width="256" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="580" y="248" font-size="6.5" font-weight="bold">分类：FailoverSignal → reason</text>
+    <text x="580" y="264" font-size="6.1">先结构化（status / code / errorType），文案兜底</text>
+
+    <text x="570" y="296" font-size="6.2" fill="#8A6D3B">插件可自报 reason（含 retryDelaysMs），</text>
+    <text x="570" y="310" font-size="6.2" fill="#8A6D3B">但只接受白名单里的 17 种。</text>
+
+    <!-- band: 17 reasons -->
+    <rect x="40" y="330" width="800" height="152" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="348" font-size="7.4" fill="#566270">失败原因（FAILOVER_REASONS，17 种，跨进程共享同一份协议定义）</text>
+
+    <text x="60" y="370" font-size="6.4" font-family="Consolas, Menlo, monospace">auth</text>
+    <text x="60" y="388" font-size="6.4" font-family="Consolas, Menlo, monospace">auth_permanent</text>
+    <text x="60" y="406" font-size="6.4" font-family="Consolas, Menlo, monospace">format</text>
+    <text x="60" y="424" font-size="6.4" font-family="Consolas, Menlo, monospace">rate_limit</text>
+    <text x="60" y="442" font-size="6.4" font-family="Consolas, Menlo, monospace">overloaded</text>
+    <text x="60" y="460" font-size="6.4" font-family="Consolas, Menlo, monospace">billing</text>
+
+    <text x="230" y="370" font-size="6.4" font-family="Consolas, Menlo, monospace">server_error</text>
+    <text x="230" y="388" font-size="6.4" font-family="Consolas, Menlo, monospace">route_unavailable</text>
+    <text x="230" y="406" font-size="6.4" font-family="Consolas, Menlo, monospace">timeout</text>
+    <text x="230" y="424" font-size="6.4" font-family="Consolas, Menlo, monospace">tls_certificate</text>
+    <text x="230" y="442" font-size="6.4" font-family="Consolas, Menlo, monospace">context_overflow</text>
+    <text x="230" y="460" font-size="6.4" font-family="Consolas, Menlo, monospace">model_not_found</text>
+
+    <text x="420" y="370" font-size="6.4" font-family="Consolas, Menlo, monospace">session_expired</text>
+    <text x="420" y="388" font-size="6.4" font-family="Consolas, Menlo, monospace">empty_response</text>
+    <text x="420" y="406" font-size="6.4" font-family="Consolas, Menlo, monospace">no_error_details</text>
+    <text x="420" y="424" font-size="6.4" font-family="Consolas, Menlo, monospace">unclassified</text>
+    <text x="420" y="442" font-size="6.4" font-family="Consolas, Menlo, monospace">unknown</text>
+
+    <text x="580" y="370" font-size="6.2">auth 可换凭证重试；auth_permanent 换也没用</text>
+    <text x="580" y="388" font-size="6.2">rate_limit / overloaded → 进闸门排队</text>
+    <text x="580" y="406" font-size="6.2">context_overflow → 交给压缩，不是重试</text>
+    <text x="580" y="424" font-size="6.2">model_not_found → 该模型不存在或不支持 chat</text>
+    <text x="580" y="442" font-size="6.2">unclassified / unknown 保留原文，不猜</text>
+    <text x="580" y="460" font-size="6.2" fill="#8A6D3B">「猜错原因」比「不分类」更贵：会走错恢复路径。</text>
+
+    <text x="40" y="508" font-size="6.9" fill="#8A6D3B">读图纪律：① 目录是「有什么」、选择是「用哪个」、传输是「怎么发、失败算什么」，三层互不越界；② 目录永远是可合并的视图，不是一份写死的表；③ 所有失败都必须落到 17 种之一，落不下去就是 unclassified，而不是随便挑一个。</text>
+    <text x="40" y="526" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/model-catalog/ · src/model-picker/ · src/llm/ · src/agents/failover/ · packages/gateway-protocol/src/failover-reasons.ts</text>
+  </g>
+</svg>

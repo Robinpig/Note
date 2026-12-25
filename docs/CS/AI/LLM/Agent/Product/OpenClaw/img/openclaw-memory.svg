@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Memory：三层分工、一条哈希链、一场在凌晨跑的「梦」</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 记忆不是 src/memory 一个单例；slot 选择在 plugins、host 能力在 memory-host-sdk、引擎注册在 context-engine。</text>
+
+    <!-- P1 layers -->
+    <rect x="40" y="60" width="272" height="256" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 三层，各有主人</text>
+
+    <rect x="54" y="88" width="244" height="62" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="4" height="62" rx="2" fill="#A8C8E8"/>
+    <text x="66" y="104" font-size="6.5" font-weight="bold">slot 选择（src/plugins）</text>
+    <text x="66" y="118" font-size="6">plugins.slots.memory，同刻只一个生效</text>
+    <text x="66" y="132" font-size="6">只有 manifest.kind === "memory" 能注册</text>
+    <text x="66" y="144" font-size="6" fill="#566270">置 "none" 即关闭记忆</text>
+
+    <path d="M100 150 L100 160" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 156 L100 162 L104 156" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="162" width="244" height="62" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="162" width="4" height="62" rx="2" fill="#A8D5BA"/>
+    <text x="66" y="178" font-size="6.5" font-weight="bold">host 能力（src/memory-host-sdk）</text>
+    <text x="66" y="192" font-size="6">dreaming 调度、事件流、status/query 门面</text>
+    <text x="66" y="206" font-size="6" fill="#8A6D3B">engine-storage 只有两行 —— 故意不存</text>
+    <text x="66" y="220" font-size="6" fill="#566270">「runtime storage belongs to the plugin」</text>
+
+    <path d="M100 224 L100 234" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 230 L100 236 L104 230" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="236" width="244" height="68" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="236" width="4" height="68" rx="2" fill="#F0B58B"/>
+    <text x="66" y="252" font-size="6.5" font-weight="bold">engine 注册（src/context-engine）</text>
+    <text x="66" y="266" font-size="6">ContextEngine 八个槽：bootstrap / ingest /</text>
+    <text x="66" y="279" font-size="6">afterTurn / commitTurn / assemble / compact …</text>
+    <text x="66" y="293" font-size="6" fill="#566270">压缩只是其中一槽，上下文维护是整条生命周期</text>
+
+    <!-- P2 provenance -->
+    <rect x="330" y="60" width="250" height="256" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="344" y="78" font-size="7.4" fill="#566270">② 记忆是文件，但要能验明来源</text>
+
+    <rect x="344" y="88" width="222" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="354" y="104" font-size="6.5" font-weight="bold">两种文件，两种节奏</text>
+    <text x="354" y="118" font-size="6" font-family="Consolas, Menlo, monospace">MEMORY.md        — 提炼后的长期事实</text>
+    <text x="354" y="132" font-size="6" font-family="Consolas, Menlo, monospace">memory/YYYY-MM-DD.md — 追加式每日日志</text>
+    <text x="354" y="146" font-size="6" fill="#566270">启动时自动加载今天与昨天；检索就是读文件</text>
+
+    <rect x="344" y="172" width="222" height="94" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="344" y="172" width="222" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="354" y="188" font-size="6.5" font-weight="bold">provenance：hash chain</text>
+    <text x="354" y="202" font-size="6">写记忆时记 fileHash = sha256(contentBefore)</text>
+    <text x="354" y="216" font-size="6">声称 agent 自己写？拿前一条内容验签</text>
+    <text x="354" y="230" font-size="6" fill="#8A6D3B">验不过 → 降级 untrusted，不是报错</text>
+    <text x="354" y="246" font-size="6" fill="#566270">落 core:memory-artifact-provenance / workspace-files</text>
+    <text x="354" y="258" font-size="6" fill="#566270">50,000 条上限；dreaming 目录被显式排除</text>
+
+    <rect x="344" y="282" width="222" height="26" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="354" y="299" font-size="6" fill="#566270">root-memory-files：MEMORY.md 与遗留 memory.md 的修复入口</text>
+
+    <!-- P3 dreaming -->
+    <rect x="600" y="60" width="240" height="256" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="614" y="78" font-size="7.4" fill="#566270">③ dreaming：会话之间的固化</text>
+
+    <text x="614" y="94" font-size="6.2" fill="#566270">cron 每日 03:00（Memory Dreaming Promotion）</text>
+
+    <rect x="614" y="102" width="212" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="118" font-size="6.4" font-weight="bold">light — 快而便宜</text>
+    <text x="624" y="132" font-size="6">lookback 2 天，去重相似度 0.9</text>
+    <text x="624" y="146" font-size="6" fill="#566270">先粗筛「哪些可能值得留」</text>
+
+    <rect x="614" y="162" width="212" height="66" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="614" y="162" width="212" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="624" y="178" font-size="6.4" font-weight="bold">deep — 校准过的门槛</text>
+    <text x="624" y="192" font-size="6">minScore 0.75 · 召回 ≥3 次 · 独特查询 ≥3</text>
+    <text x="624" y="206" font-size="6">半衰期 14 天，最长 30 天</text>
+    <text x="624" y="220" font-size="6" fill="#566270">0.750–0.756（真事实）vs 0.489–0.549（填充）</text>
+
+    <rect x="614" y="236" width="212" height="52" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="252" font-size="6.4" font-weight="bold">rem — 慢而贵</text>
+    <text x="624" y="266" font-size="6">pattern-strength 0.75</text>
+    <text x="624" y="280" font-size="6" fill="#566270">只给「反复出现」的模式开门</text>
+
+    <text x="614" y="304" font-size="6" fill="#8A6D3B">每个 workspace 各做一次，不是全局一把梭。</text>
+
+    <!-- band -->
+    <rect x="40" y="330" width="800" height="192" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="348" font-size="7.4" fill="#566270">事件流与超时归属：两个最容易看错的地方</text>
+
+    <text x="54" y="366" font-size="6.4" font-weight="bold">四类事件 → 一个 journal（不是专用表）</text>
+    <text x="54" y="382" font-size="6.1" font-family="Consolas, Menlo, monospace">memory.recall.recorded / memory.recall.skipped</text>
+    <text x="54" y="396" font-size="6.1" font-family="Consolas, Menlo, monospace">memory.promotion.applied / memory.dream.completed</text>
+    <text x="54" y="412" font-size="6.1">落 plugin_state_entries：namespace memory-host.events</text>
+    <text x="54" y="426" font-size="6.1">cursor namespace memory-host.event-cursors，每 workspace 一个逻辑分区</text>
+    <text x="54" y="440" font-size="6.1" fill="#566270">10,000 events / 1,000 cursors；单事件 8 KiB、10 items、2 KiB texts</text>
+    <text x="54" y="456" font-size="6.1" fill="#566270">写前 zod 判别联合校验 + UTF-8 安全截断；导出 JSONL 上限 1 MiB</text>
+    <text x="54" y="472" font-size="6.1" fill="#8A6D3B">旧 workspace 的 memory/.dreams/events.jsonl 只留给 doctor 迁移发现。</text>
+
+    <text x="452" y="366" font-size="6.4" font-weight="bold">watchdog 是身份标签，不是计时器</text>
+    <text x="452" y="382" font-size="6.1">本体是挂 Symbol.for 的 process-global WeakSet，</text>
+    <text x="452" y="396" font-size="6.1">只标记「哪个 compact 是 canonical runtime delegate」。</text>
+    <text x="452" y="412" font-size="6.1">真要超时看 compaction-safety-timeout：</text>
+    <text x="452" y="426" font-size="6.1">delegate 保留进度感知 watchdog，非 delegate 受</text>
+    <text x="452" y="440" font-size="6.1" font-family="Consolas, Menlo, monospace">EMBEDDED_COMPACTION_TIMEOUT_MS 约束。</text>
+    <text x="452" y="458" font-size="6.1" fill="#8A6D3B">两种触发别混：before-prompt 是 token 预算决策，</text>
+    <text x="452" y="472" font-size="6.1" fill="#8A6D3B">during-compact 是 wall-clock 执行超时归属。</text>
+    <text x="452" y="490" font-size="6.1" fill="#566270">sidecar：slot 非 memory-core 但 dreaming 仍开时，bundled memory-core</text>
+    <text x="452" y="504" font-size="6.1" fill="#566270">以 AuthorizedDreamingSidecar 加载，但 facts 被剥掉——防借授权。</text>
+
+    <!-- discipline -->
+    <text x="40" y="548" font-size="6.9" fill="#8A6D3B">读图纪律：① 记忆的「能力」与「数据」分属两层——host SDK 给调度与事件流，但明确不替插件存数据；② provenance 验的是「前一条内容」，验不过降级而非报错，所以 untrusted 不等于伪造；③ dreaming 是后台固化，不是实时检索，实时检索永远读文件。</text>
+    <text x="40" y="572" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/memory/*.ts · src/memory-host-sdk/{dreaming,event-store}.ts · src/context-engine/{host-compat,delegate,compaction-watchdog}.ts</text>
+  </g>
+</svg>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="672" viewBox="0 0 880 672">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="672" fill="#ffffff"/>
+
+  <!-- 基础能力层 -->
+  <rect x="30" y="44" width="820" height="196" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="44" width="820" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="68" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">基础能力层 · 6 包，彼此不互相依赖</text>
+
+  <rect x="46" y="80" width="250" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">telemetry｜遥测契约</text>
+  <text x="58" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">厂商中立类型 + schema 定义</text>
+  <text x="58" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">不建全局「当前 span」，无 exporter</text>
+
+  <rect x="321" y="80" width="250" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="333" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">schema｜无 eval 校验</text>
+  <text x="333" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">JSON Schema 编译成闭包</text>
+  <text x="333" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">工具参数校验的实际落点</text>
+
+  <rect x="596" y="80" width="250" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="608" y="98" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">chord｜跨进程对象</text>
+  <text x="608" y="114" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">插件热替换的应用组合运行时</text>
+  <text x="608" y="130" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">facet 只声明、不自己执行</text>
+
+  <rect x="46" y="154" width="250" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="172" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">tui｜终端渲染</text>
+  <text x="58" y="188" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">行级字符串比较做差分 + 布局缓存</text>
+  <text x="58" y="204" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">5 万行 transcript 一帧约 8ms</text>
+
+  <rect x="321" y="154" width="250" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="333" y="172" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">codemode｜QuickJS 沙箱</text>
+  <text x="333" y="188" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">模型写 JS，脚本里 api() 调工具</text>
+  <text x="333" y="204" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">三类 Sandbox，可确定性重放</text>
+
+  <rect x="596" y="154" width="250" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="608" y="172" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">mcp｜MCP 客户端</text>
+  <text x="608" y="188" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">自研 JSON-RPC，四种 transport</text>
+  <text x="608" y="204" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">只有 OAuth 一段改编自官方 SDK</text>
+
+  <path d="M 440 240 V 260" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+  <text x="450" y="255" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">供底层原语</text>
+
+  <!-- 能力/运行时层 -->
+  <rect x="30" y="264" width="820" height="164" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="264" width="820" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="46" y="288" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">能力 / 运行时层 · 4 包，把原语装配成可用的 agent</text>
+
+  <rect x="46" y="300" width="185" height="84" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">ai｜多 Provider</text>
+  <text x="58" y="334" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">统一 LLM API、模型发现</text>
+  <text x="58" y="348" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">鉴权与刷新</text>
+  <text x="58" y="366" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">依赖 telemetry, schema</text>
+
+  <rect x="240" y="300" width="185" height="84" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="252" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">agent｜Agent 核心</text>
+  <text x="252" y="334" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">runLoop、传输抽象</text>
+  <text x="252" y="348" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">不含会话/压缩/持久化</text>
+  <text x="252" y="366" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">依赖 ai；不依赖 chord</text>
+
+  <rect x="434" y="300" width="185" height="84" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="446" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">durable｜持久化</text>
+  <text x="446" y="334" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">Storage → Session → Harness</text>
+  <text x="446" y="348" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">再上 Tasks / Docs / Env</text>
+  <text x="446" y="366" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">依赖 chord, ai</text>
+
+  <rect x="628" y="300" width="185" height="84" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="640" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">env｜SSH 远程执行</text>
+  <text x="640" y="334" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">内容寻址 daemon 部署</text>
+  <text x="640" y="348" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">ExecutionEnv RPC 客户端</text>
+  <text x="640" y="366" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">依赖 chord, durable</text>
+
+  <path d="M 440 428 V 448" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+  <text x="450" y="443" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">组装成 CLI</text>
+
+  <!-- 组装层 -->
+  <rect x="30" y="452" width="820" height="92" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="452" width="820" height="4" rx="2" fill="#F0B58B"/>
+  <text x="46" y="476" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">组装层 · 唯一同时依赖全部基础能力包的包</text>
+  <rect x="46" y="486" width="290" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="504" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">coding-agent｜CLI 最终组装</text>
+  <text x="58" y="521" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">interactive / print / json / rpc 四壳共用内核</text>
+  <text x="350" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">生产路径 = 两层循环：AgentSession（压缩 / 重试 / 排队 / 结算）</text>
+  <text x="350" y="518" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.0" fill="#566270">驱动 pi-agent-core 的 Agent（runLoop：生成 → 工具 → 回填）</text>
+  <text x="350" y="534" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#8A6D3B">evals 不在主构建链；durable + env 是支线，生产路径不直连</text>
+
+  <path d="M 30 572 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="30" y="596" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：箭头只表示「谁提供原语」，不表示调用顺序 —— 基础层六包互不依赖，这是能把它们逐个替换掉的前提。</text>
+  <text x="30" y="620" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：agent 是纯轻量层，别在上面找会话、压缩或持久化 —— 那些都在 coding-agent 的 core 里，属于外层。</text>
+  <text x="30" y="644" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：durable 自带一套 Harness，但生产的 coding-agent 不走它；看到「持久化」先分清是哪一套。</text>
+  <text x="30" y="666" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v1.10.0（commit 23b38e60）12 个 workspace 包与各包 package.json 的 dependencies 整理</text>
+</svg>

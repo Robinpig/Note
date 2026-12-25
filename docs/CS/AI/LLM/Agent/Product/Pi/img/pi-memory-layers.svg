@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">Pi 的「记忆」：一个 append-only 会话树，投影成下一次请求的上下文</text>
+
+    <rect x="40" y="56" width="800" height="380" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">会话记忆（单会话，JSONL 树，跨轮跨重启）</text>
+
+    <rect x="70" y="126" width="330" height="80" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="70" y="126" width="330" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="86" y="149" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">session entries</text>
+    <text x="86" y="168" font-size="6.9">append-only 树：每条 entry 带 parentId</text>
+    <text x="86" y="186" font-size="6.9">分叉靠新 parent，不靠改写旧内容</text>
+
+    <rect x="560" y="96" width="270" height="290" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+    <rect x="560" y="96" width="270" height="7" rx="3" fill="#F0B58B"/>
+    <text x="576" y="120" font-family="Consolas, Menlo, monospace" font-size="8.4" font-weight="bold">上下文投影</text>
+    <text x="576" y="140" font-size="6.9">不是增量消息队列，是</text>
+    <text x="576" y="156" font-size="6.9">每次请求现算的一次全量重建</text>
+    <line x1="576" y1="166" x2="814" y2="166" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="576" y="186" font-size="6.9">① 从 leafId 往根回溯，得到消息链</text>
+    <text x="576" y="204" font-size="6.9">② 摘要 checkpoint 顶掉被压掉的段</text>
+    <text x="576" y="222" font-size="6.9">③ custom_message 插进对应位置</text>
+    <text x="576" y="240" font-size="6.9">④ 拼 system 提示（含上下文文件）</text>
+    <line x1="576" y1="250" x2="814" y2="250" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="576" y="270" font-size="6.9" fill="#566270">所以「记忆」不是一个存储对象，</text>
+    <text x="576" y="286" font-size="6.9" fill="#566270">而是一段可以被重建的命令式代码。</text>
+    <text x="576" y="310" font-size="6.9" fill="#566270">换模型、改预算、加钩子，</text>
+    <text x="576" y="326" font-size="6.9" fill="#566270">都只改投影，不动会话文件。</text>
+    <text x="576" y="352" font-size="6.6" fill="#8A6D3B">这是 Pi 与「向量库式记忆」最根本的分歧点。</text>
+
+    <rect x="260" y="238" width="210" height="72" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="260" y="238" width="210" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="276" y="261" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">compaction / branch</text>
+    <text x="276" y="279" font-size="6.9">摘要 checkpoint entry：</text>
+    <text x="276" y="296" font-size="6.9">以 user 角色回注，顶掉旧段</text>
+
+    <rect x="260" y="342" width="210" height="72" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="260" y="342" width="210" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="276" y="365" font-family="Consolas, Menlo, monospace" font-size="7.6" font-weight="bold">custom / custom_message</text>
+    <text x="276" y="383" font-size="6.9">custom：扩展自己的状态，不进上下文</text>
+    <text x="276" y="400" font-size="6.9">custom_message：进上下文；context_edit 可改投影</text>
+
+    <line x1="400" y1="146" x2="556" y2="200" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="560,204 549,202 555,194" fill="#1e1e1e"/>
+    <text x="418" y="160" font-size="6.8" fill="#566270">投影（每次请求重算）</text>
+
+    <line x1="470" y1="262" x2="556" y2="240" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="560,238 551,232 548,242" fill="#1e1e1e"/>
+    <text x="470" y="230" font-size="6.8" fill="#566270">摘要回注</text>
+
+    <line x1="470" y1="372" x2="556" y2="300" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="560,296 550,296 553,306" fill="#1e1e1e"/>
+    <text x="478" y="398" font-size="6.8" fill="#566270">custom_message</text>
+
+    <path d="M 280 342 C 226 336, 198 300, 204 218" fill="none" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="5 4"/>
+    <polygon points="204,210 198,220 210,219" fill="#1e1e1e"/>
+    <text x="150" y="300" font-size="6.6" fill="#566270">追加进树（自己也是一条 entry）</text>
+
+    <!-- 跨会话 -->
+    <rect x="40" y="456" width="400" height="86" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="40" y="456" width="400" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="56" y="480" font-size="7.8" font-weight="bold">跨会话记忆：AGENTS.md / SYSTEM.md</text>
+    <text x="56" y="500" font-size="6.9">全局一份（agentDir）+ 项目按目录层级逐层叠加，近的压远的</text>
+    <text x="56" y="518" font-size="6.9">它没有「写入」动作——用户自己编辑文件，这一层刻意不做自动化</text>
+    <text x="56" y="534" font-size="6.6" fill="#566270">所以 Pi 没有跨会话长期记忆：只有「你自己写下来的东西」</text>
+
+    <!-- 支线 -->
+    <rect x="470" y="456" width="370" height="86" rx="10" fill="#ffffff" stroke="#8A6D3B" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <text x="486" y="480" font-size="7.8" font-weight="bold" fill="#8A6D3B">支线：pi-durable 的 Storage</text>
+    <text x="486" y="500" font-size="6.9">用 head / edits 表达上下文边界，理论上可做真正的持久记忆</text>
+    <text x="486" y="518" font-size="6.9">但生产 coding-agent 未采用其 Harness，仍是实验支线</text>
+    <text x="486" y="534" font-size="6.6" fill="#8A6D3B">画虚线是因为：它在图上通，在现役代码里不通</text>
+
+    <line x1="240" y1="456" x2="240" y2="422" stroke="#1e1e1e" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <polygon points="240,416 235,426 245,426" fill="#1e1e1e"/>
+    <text x="254" y="452" font-size="6.8" fill="#566270">system section</text>
+
+    <line x1="650" y1="456" x2="700" y2="392" stroke="#8A6D3B" stroke-width="1.1" stroke-dasharray="4 4"/>
+    <polygon points="703,388 692,391 698,399" fill="#8A6D3B"/>
+    <text x="706" y="430" font-size="6.6" fill="#8A6D3B">未接入生产</text>
+
+    <line x1="40" y1="562" x2="840" y2="562" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="580" font-size="6.6" fill="#566270">读图纪律：① 左边是「存了什么」，右边是「怎么变成请求」——两者不是同一层，别把投影当存储。</text>
+    <text x="40" y="596" font-size="6.6" fill="#566270">② 四个来源最终都汇到投影一个点：读上下文只需问一句「这次投影算了什么」。</text>
+    <text x="840" y="596" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0（23b38e60）源码手绘</text>
+  </g>
+</svg>

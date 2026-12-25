@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="752" viewBox="0 0 880 752">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="880" height="752" fill="#ffffff"/>
+
+  <!-- 1 源解析 -->
+  <rect x="30" y="44" width="820" height="130" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="44" width="820" height="4" rx="2" fill="#A8C8E8"/>
+  <text x="46" y="68" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">① 一段字符串先被判成三型之一（parseSource）</text>
+
+  <rect x="46" y="80" width="250" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="98" font-family="Consolas, Menlo, monospace" font-size="7.2" fill="#1F2A3A">npm:foo@1.2.3</text>
+  <text x="58" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">→ npm：spec / name / version / range</text>
+  <text x="58" y="132" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">pinned = 版本号是否写死</text>
+  <text x="58" y="148" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#8A6D3B">pinned 的包永不参与 update 检查</text>
+
+  <rect x="321" y="80" width="250" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="333" y="98" font-family="Consolas, Menlo, monospace" font-size="7.2" fill="#1F2A3A">git@host:owner/repo#ref</text>
+  <text x="333" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">→ git：host / path / ref / repo</text>
+  <text x="333" y="132" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">parseGitUrl 认得才算 git</text>
+  <text x="333" y="148" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">带 ref 就 checkout，不带就跟默认分支</text>
+
+  <rect x="596" y="80" width="250" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="608" y="98" font-family="Consolas, Menlo, monospace" font-size="7.2" fill="#1F2A3A">./my-ext  或  ~/work/pkg</text>
+  <text x="608" y="116" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">→ local：只解析路径、不复制</text>
+  <text x="608" y="132" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">装的时候只检查存在性</text>
+  <text x="608" y="148" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#8A6D3B">认不出来也当 local，不报错</text>
+
+  <path d="M 440 174 V 192" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 2 落盘 -->
+  <rect x="30" y="196" width="820" height="192" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="196" width="820" height="4" rx="2" fill="#A8D5BA"/>
+  <text x="46" y="220" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">② 三个 scope 对应三套安装根，路径各自算</text>
+
+  <rect x="46" y="232" width="250" height="140" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">用户级（默认）</text>
+  <text x="58" y="268" font-family="Consolas, Menlo, monospace" font-size="6.6" fill="#566270">&lt;agentDir&gt;/npm/node_modules/&lt;name&gt;</text>
+  <text x="58" y="284" font-family="Consolas, Menlo, monospace" font-size="6.6" fill="#566270">&lt;agentDir&gt;/git/&lt;host&gt;/&lt;owner&gt;/&lt;repo&gt;</text>
+  <text x="58" y="304" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">root 下自动写 package.json（private）</text>
+  <text x="58" y="320" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">+ .gitignore（* 除了自己）</text>
+  <text x="58" y="340" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#8A6D3B">旧版全局装着路径只在缺失时回落</text>
+
+  <rect x="321" y="232" width="250" height="140" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="333" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">项目级（要信任）</text>
+  <text x="333" y="268" font-family="Consolas, Menlo, monospace" font-size="6.6" fill="#566270">&lt;cwd&gt;/.pi/npm/node_modules/&lt;name&gt;</text>
+  <text x="333" y="284" font-family="Consolas, Menlo, monospace" font-size="6.6" fill="#566270">&lt;cwd&gt;/.pi/git/&lt;host&gt;/&lt;owner&gt;/&lt;repo&gt;</text>
+  <text x="333" y="304" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">写进 .pi/settings.json 的 packages</text>
+  <text x="333" y="320" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">同名包项目级优先于用户级</text>
+  <text x="333" y="340" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#8A6D3B">未信任时 assertProjectTrusted 直接抛</text>
+
+  <rect x="596" y="232" width="250" height="140" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="608" y="250" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.2" fill="#1F2A3A">临时（-e / --extension）</text>
+  <text x="608" y="268" font-family="Consolas, Menlo, monospace" font-size="6.6" fill="#566270">tmp/extensions/npm/&lt;sha8&gt;/</text>
+  <text x="608" y="284" font-family="Consolas, Menlo, monospace" font-size="6.6" fill="#566270">tmp/extensions/git-&lt;host&gt;/&lt;sha8&gt;/</text>
+  <text x="608" y="304" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">哈希含 ref，一个 ref 一份 checkout</text>
+  <text x="608" y="320" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">不写 settings，也没有 update 路径</text>
+  <text x="608" y="340" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#8A6D3B">所以每次加载都自己刷一遍</text>
+
+  <path d="M 440 388 V 406" stroke="#1e1e1e" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 3 收集 -->
+  <rect x="30" y="410" width="820" height="216" rx="12" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>
+  <rect x="30" y="410" width="820" height="4" rx="2" fill="#F0B58B"/>
+  <text x="46" y="434" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="9.2" fill="#1F2A3A">③ 装好之后才谈「包里有什么」：三态收集 + 六档优先级</text>
+
+  <rect x="46" y="446" width="380" height="164" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="58" y="464" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">收集顺序</text>
+  <text x="58" y="484" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">a) 先看 package.json 的 pi 字段：</text>
+  <text x="70" y="500" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">extensions / skills / prompts / themes / changelogPath</text>
+  <text x="58" y="520" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">b) 没有 pi 字段就看约定目录：</text>
+  <text x="70" y="536" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">同名四个目录，全量收（默认全启用）</text>
+  <text x="58" y="556" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#566270">c) settings 里给了 filter 就只听 filter：</text>
+  <text x="70" y="572" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#566270">autoload:false + 空 patterns = 该类型全关</text>
+  <text x="70" y="590" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.6" fill="#8A6D3B">白名单里的 ! 是排除，glob 按包根展开</text>
+
+  <rect x="440" y="446" width="394" height="164" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="452" y="464" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.6" fill="#1F2A3A">同名冲突：rank 小者先赢</text>
+  <text x="452" y="486" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#1F2A3A">0　项目 + settings 里点名</text>
+  <text x="452" y="506" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#1F2A3A">1　项目 + 自动发现</text>
+  <text x="452" y="526" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#1F2A3A">2　用户 + settings 里点名</text>
+  <text x="452" y="546" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#1F2A3A">3　用户 + 自动发现</text>
+  <text x="452" y="566" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#1F2A3A">4　包里的资源</text>
+  <text x="452" y="586" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.8" fill="#1F2A3A">5　内置扩展（builtin:）</text>
+  <text x="452" y="602" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="6.4" fill="#8A6D3B">装再多包，也压不过项目里那个手写的同名文件</text>
+
+  <path d="M 30 640 H 850" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="5 4" fill="none"/>
+  <text x="30" y="664" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律一：装包不是「先装再用」，而是「加载时按需装」 —— 配置里有、盘上没有，就现场补；补不上也不拦启动，只记一条失败。</text>
+  <text x="30" y="688" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律二：peer 依赖是被故意关掉的 —— 扩展通过 loader 别名拿 pi 的 API，真装一份 @earendil-works/pi-* 只会装出陈旧副本、卡住升级。</text>
+  <text x="30" y="712" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="8.4" fill="#1F2A3A">读图纪律三：settings 是唯一真相源，磁盘只是它的投影 —— 删掉 npm 目录不会让包消失，下次加载会再装一遍。</text>
+  <text x="30" y="736" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="7.8" fill="#566270">按 v1.10.0 源码整理：core/package-manager.ts · package-manager-cli.ts · core/pi-manifest.ts</text>
+</svg>

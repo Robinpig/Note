@@ -4,30 +4,55 @@
 
 一句话机制：**subagent 不是另起一套调度器**——「启动一个 child agent」被封装成一次 Gateway `agent` RPC，最终复用 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的 worker placement 去调度 child run，并复用其 turn claim / run authority 作为 child admission 身份。
 
+<div style="text-align: center;">
+
+![](./img/openclaw-subagent.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. SubAgent 全景：左侧是一次 spawn 的三相相位与失败回滚，中间是四道上限与 depth→role 的推导，右侧是四种 completionMode，底部是身份下传与持久化 capability 信封。</p>
+
 ## Subsystem Structure
 
-`src/agents/subagents/` 是独立子系统，分五块，外加三个根级文件：
+`src/agents/subagents/` 是独立子系统，共 514 个文件，分五块（registry 280 / spawn 118 / announce 79 / completion 26 / swarm 11）；管线与准入三件放在**父目录** `src/agents/` 根级，不在 `subagents/` 里：
 
 | 组成 | 职责 |
 | :--- | :--- |
-| `spawn/` | 派发执行器（`subagent-spawn.ts`）+ 准入 / 规划 / 请求 / 上下文 / 线程绑定 / ACP 变体 |
+| `spawn/` | 派发执行器（`subagent-spawn.ts`）+ 准入 / 规划 / 请求 / 上下文 / 线程绑定 / ACP 变体；`subagent-capabilities.ts` 在此算 depth → role |
 | `registry/` | **活跃 run 注册协调器**（`subagent-registry.ts` + run manager + lifecycle controller + sweeper + restore） |
 | `swarm/` | code-mode 扇出并发调度（`swarm-scheduler.ts` / `swarm-collector.ts` / `swarm-config.ts`） |
 | `announce/` | child 完成后的**向上汇报**（捕获输出、apply wait 结果、路由 announcement、cleanup） |
 | `completion/` | 完成认领与投递（`subagent-completion-delivery` / `-admission` / `-result`） |
-| 根级 | `spawn-pipeline.ts`（adapter 模式三阶段管线）、`spawn-plan.ts`（准入 / 线程绑定规划）、`child-admission.ts`（并发槽位预留）、`subagent-requester-owner.ts`（legacy owner 回填） |
+| `src/agents/` 根级 | `spawn-pipeline.ts`（3.8 KB，adapter 三阶段管线）、`spawn-plan.ts`（14 KB，准入 / 线程绑定规划）、`child-admission.ts`（4 KB，并发槽位预留）、`subagent-requester-owner.ts`（1 KB，legacy owner 回填） |
+
+这三个根级文件的 import 路径是 `"../../spawn-pipeline.js"` 这类上跳写法，正好印证它们在 `subagents/` 之外——按 `subagents/` 内查找会找不到。
 
 触发入口是 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) tool 系统的 `sessions_spawn` / `sessions_send_child` 两个工具，经 `spawnSubagentDirect` 进入派发。
 
 ## Admission
 
-准入在 `spawn-plan.ts` 的 `resolveSpawnAdmission` 完成，三类约束：
+准入在 `spawn-plan.ts` 的 `resolveSpawnAdmission` 完成。`ChildAdmissionCap` 是一个**四项闭集**，命中哪项，错误文案就点名哪个 `cfg` 字段：
 
-- **深度**：`maxSpawnDepth`（config `agents.defaults.subagents.maxSpawnDepth`），`isSubagentSpawnDepthAllowed` 校验。child 的派生元数据（depth / role `orchestrator|leaf` / controlScope `children|none`）由 `resolveSubagentCapabilities` 算出并写进 child session patch——**child 自己知道能否再派生子代理**，形成递归深度门控。
-- **并发 / 扇出**：`maxChildrenPerAgent`（subagent）与 swarm 的 `maxChildrenPerGroup` / `maxTotalPerGroup`（collect 模式）。
-- **目标白名单**：`allowAgents` / `requireAgentId`（`resolveSubagentTargetPolicy`），防越权派发到未声明 agent。
+| 上限 | 配置路径 | 管的是 |
+| :--- | :--- | :--- |
+| `subagents.maxSpawnDepth` | `agents.defaults.subagents.maxSpawnDepth` | 递归深度（`isSubagentSpawnDepthAllowed`） |
+| `subagents.maxChildrenPerAgent` | `agents.defaults.subagents.maxChildrenPerAgent` | 单个 parent 同时活的 child 数 |
+| `tools.swarm.maxChildrenPerGroup` | swarm 组内并发 | collect 模式单组扇出 |
+| `tools.swarm.maxTotalPerGroup` | swarm 组内总量 | collect 模式单组总量 |
 
-并发槽位用 `child-admission.ts` 的 `reserveChildAdmissionSlot` 以 **global singleton Set** 预留，close-only 语义：registry 插入成功后 `release()`，**「占用 slot」与「注册」之间没有 await 窗口**，避免重复计数。`resolveChildAdmission` 返回 `governingCap` 标识命中的上限，错误文案精确指出哪个 `cfg` 字段被突破。
+`resolveChildAdmission` 返回 `{ ok: false, governingCap, error }`，`governingCap` 就是上表第一列的字面值——排障时不用猜是哪道闸拦的。
+
+深度不只做门控，还推导出**三档角色**（`resolveSubagentCapabilities({ depth, maxSpawnDepth })`）：
+
+- `depth ≤ 0` → `main`，`controlScope: children`；
+- 深度仍在限内 → `orchestrator`，`controlScope: children`；
+- 深度已超限 → `leaf`，`controlScope: none`。
+
+role / controlScope / depth 全部写进 child session patch，**child 自己就知道能否再派**，不必每次回问 parent。旧口径只写 `orchestrator|leaf` 两档，漏掉了 `main`——它是派发源头那一档，`depth` 为 0 才成立。
+
+并发槽位用 `child-admission.ts` 的 `reserveChildAdmissionSlot` 预留，账本经 `resolveGlobalMap` 挂在全局：`Map<parentKey, Set<childKey|symbol>>`，按 parent 分别记账（不是单个扁平 Set）。close-only 语义：registry 插入成功后 `release()`，**「占用 slot」与「注册」之间没有 await 窗口**，避免重复计数。
+
+另有目标白名单 `allowAgents` / `requireAgentId`（`resolveSubagentTargetPolicy`），防越权派发到未声明 agent——这一层不在 `ChildAdmissionCap` 里，因为它拦的是「派给谁」而不是「能否派」。
 
 ## Dispatch: Reusing Worker Placement
 
@@ -39,6 +64,23 @@
 幂等与对账：仅 `agent` 方法带 runId 幂等键；`reconcileSubagentAgentDispatch` 在 transport 歧义失败时**只重试「显式 provisional replay」**，不会二次 launch。
 
 **child admission 身份下传**是 [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) 权威链在 subagent 层的物理固化：parent 的 `workerTurnClaim` / `operationalRunInstance` / `delegatedAuthority` 经 `AgentRuntimeIdentity` 信封注入 child launch；`workerTurnExecutionIdentityCapability` 在 dispatch 前校验 child admission identity 未变，否则抛 `"worker child admission identity changed"`。即 **child run 的调度权继承自 parent 的 worker turn，而非重新认领**。
+
+### Capability Envelope：把「继承来的身份」写进 session
+
+身份只在内存里传是不够的——进程重启、跨 agent 恢复、dashboard 重连时都要能重新判断「这个 child 到底有什么权」。答案落在 session entry 上的一份 capability envelope，版本号 `inheritedToolPolicyVersion = 1`：
+
+| 字段 | 含义 |
+| :--- | :--- |
+| `spawnDepth` | 派发深度，重启后据此重算 role |
+| `subagentRole` / `subagentControlScope` | 落盘的角色与范围（`main`/`orchestrator`/`leaf`，`children`/`none`） |
+| `spawnedBy` | 派生它的 parent session key，回溯链的上一环 |
+| `completionOwnerSessionKey` | 结果该回给谁（不一定是直接 parent） |
+| `inheritedToolAllow` / `inheritedToolDeny` | 从 parent 继承的工具白 / 黑名单快照 |
+| `delegatedToolPolicy` | 跨 agent 委派时的策略（含 `requesterSessionKey` / `targetAgentId`） |
+
+`resolvePersistedSubagentToolPolicyEnvelope` 逐级向上走，`visited.size >= 32` 立即停——**回溯有硬上限，防父子链自引用成环**。读到 `delegatedToolPolicy` 还要复核两件事：session key 解析出的 `agentId` 必须等于策略里的 `targetAgentId`；非直接派发时，父层信封的 `requesterSessionKey` 与 `targetAgentId` 必须与子层一致。任一条不成立就**丢弃策略**而不是放宽——宁可少权。
+
+信封之外还有一层分类：`isSubagentEnvelopeSession` 判定一个 session 是否属于「subagent 信封」。`agent:…:subagent:` 直接为真；ACP 与 dashboard spawn session 则要沿 `spawnedBy` 走到有 `spawnDepth` / `subagentRole` 的祖先才认。`isVisibleSpawnedSession` 再加一条 `createdVia === "spawn"`——**能被看到 ≠ 属于信封**，这两个判断分开写是有意的。
 
 ## Spawn Pipeline
 
@@ -81,6 +123,16 @@ announce 协调器捕获 child 输出（`readSubagentOutput` / `waitForSubagentR
 registry 随 Gateway 启动完成 init + activate 两段挂载：`initSubagentRegistry()` 在启动期 plugin 加载阶段（`server-startup-plugins.ts`）调用；`activateSubagentRegistry(resolveGatewayContext)` 在 `startGatewayPostAttachRuntime` 阶段（`server-startup-post-attach.ts`）调用，与 `startChannels` / `startWorkerEnvironmentRuntime` 同批，绑定 `activeGatewayContextResolver` 供 in-process 分支复用。工具首次触发时即可登记活跃 run。
 
 另有一个 ACP 变体：`runtime: "acp"` 的 `spawnAcpDirect` 与 subagent spawn 平级、复用同一条三阶段管线，session key 形如 `agent:<agentId>:acp:<uuid>`，详见 [Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)。
+
+## 相对旧页的修正
+
+| 旧口径 | v2026.12.20 实际 |
+| :--- | :--- |
+| 管线 / 准入是 `subagents/` 的根级文件 | 在**父目录** `src/agents/` 根级，`subagents/` 内没有；import 走 `"../../spawn-pipeline.js"` |
+| 角色 `orchestrator` / `leaf` 两档 | **三档**，多一个 `main`（`depth ≤ 0`） |
+| 准入是「三类约束」 | `ChildAdmissionCap` 是**四项闭集**，深度 / 单 parent 并发 / 组内并发 / 组内总量各占一项，`governingCap` 直接给出命中项 |
+| 槽位是「global singleton Set」 | 是 `resolveGlobalMap` 上的按 parent 分账 Map（值为 Set），不是单个扁平 Set |
+| 判完就够，不必落盘 | 另有 capability envelope（`inheritedToolPolicyVersion = 1`）写进 session，回溯 32 层封顶，`delegatedToolPolicy` 需双向复核，不成立即丢弃 |
 
 ## Links
 

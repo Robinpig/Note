@@ -10,23 +10,15 @@ Pi 的 **codemode** 是一套「让模型写 JavaScript、在沙箱里调用其�
 
 codemode 不是单点实现，而是「与宿主无关的沙箱内核」+「Pi 专属集成层」两段：
 
-```dot
-digraph codemode_layering {
-  rankdir=TB;
-  subgraph cluster_kernel{ label="pi-codemode（宿主无关内核，无 pi 依赖）"
-    pkg [label="QuickJS WASM + 三类 Sandbox\nexecute()/start()/parseCodemodeSource\nRESERVED_GLOBALS"];
-  }
-  subgraph cluster_pi{ label="coding-agent 内置 codemode 扩展"
-    ext [label="createCodemodeExtension() → registerTool('codemode', model-only, defaultActive:false)"];
-    disc [label="注入 globals/tools\ndiscovery(api/searchTools/describeTool/describeNamespace)\n+ models.* + pending namespaces"];
-    exec [label="executeCodemode(): 解析→预留 worker→建沙箱→跑→截断/落盘"];
-  }
-  pkg -> ext [label="被依赖"];
-  ext -> disc [label="注入 globals"];
-  exec -> pkg [label="new CodemodeSandbox(...)"];
-  ext -> exec [label="懒加载 execute.lazy"];
-}
-```
+<div style="text-align: center;">
+
+![](./img/pi-codemode-layers.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. codemode 的双层切分：上层虚线框与 pi 无关，下层才是 Pi 集成层；先看内核只导出三样，再看集成层往里塞了什么。
+</p>
 
 要点：
 

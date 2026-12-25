@@ -1,126 +1,157 @@
+> 版本基线：v2026.12.20（commit `23b5b23`）。本页所有事实取自本地源码 `E:/Projects/openclaw-2026.12.20`，路径均相对仓库根。凡标注「未复核」的旧数字，都是本页**主动删掉**的断言，理由见文末「相对旧页的修正」。
+
 ## Introduction
 
-Gateway 是 OpenClaw 的控制平面与唯一枢纽：CLI、原生 app、Control UI、远端 worker、外部 harness 全部连它。这一页覆盖它的**启动结构**与**RPC / HTTP 协议面**两角；运行期的热重载与生命周期服务在 [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)，会话存储在 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)，插件与渠道契约在 [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)，安全校验点在 [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)。它与 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 枢纽页的「Tech Stack」一节相接。
+Gateway 是 OpenClaw 里唯一被信任的进程，也是唯一常驻监听端口的进程。它要同时干四件互相拉扯的事：给几十个渠道插件当接入点、给五个原生客户端当控制面、给 worker 与 node-host 当调度台、给外部系统当 OpenAI 兼容 API。所以读 Gateway 源码不要从上往下读文件树，而要顺着**一条请求怎么被认领、一个进程怎么被拉起来**这两条线走。
 
-## Gateway: The Center
+先拆三处最容易踩的命名陷阱：
 
-Gateway 是全仓最大的子系统，也是唯一的核心枢纽。两个命名陷阱先记：
+- **启动入口不在 `boot.ts`。** 真正的入口是 `src/gateway/server-start.ts` 的 `startGatewayServerCore(port = 18789)`。`boot.ts` 是另一个东西：workspace 里的 `BOOT.md` 自检 runner——读 `BOOT.md`、跑一次 agent、无事可做就回一个静默 token，`MAX_BOOT_FILE_BYTES = 16MB`，会话键形如 `agent:<id>:boot:<sessionId>`。它是一次性冷启动自检，不是服务启动器。
+- **`18789` 不是唯一端口。** MCP App 的沙箱监听在主端口 + 1 上：`resolveMcpAppSandboxPort = resolveSandboxHostPort`，`resolveMcpAppSandboxPort(18789)` 就是 `18790`，且允许显式覆盖（测试里用 `29000` 覆盖）。Tailscale 是额外 ingress，不是另一套固定端口。
+- **「单端口」指的是「一个进程一个监听」。** 路由是**同一端口上按序认领**，不是一条路由。真正做路由决策的是 `gateway-http-route-contracts.ts` 里的路径常量 + `server-http` 的请求处理链。
 
-- 真入口是 `startGatewayServerCore`（`src/gateway/server-start.ts`）；目录下的 `boot.ts` **不是启动器**，而是「BOOT.md workspace 校验 runner」。
-- 端口不是「双控制面」：**18789 是主端口，单端口承载 HTTP REST + WebSocket RPC + Control UI**（CLI、TUI、原生 app、Web UI、node worker、channel webhook 全连这里）；**18790 是 MCP App sandbox 端口**（= 18789 + 1，延迟启动），只服务 `/mcp-app-sandbox` 的隔离 HTML widget 渲染；Tailscale 是额外 ingress，不另起固定端口。
+## The Shape in Numbers
 
-启动分两阶段，边界就是 control-plane / runtime-plane：
+| 事实 | 数值 | 出处 |
+| :--- | :--- | :--- |
+| core 方法规格条目 | **576** 条（以 `["name"` 开头的规格行实测） | `src/gateway/methods/core-descriptors.ts`（43,309 B）+ `core-descriptors.appended.ts`（3,342 B） |
+| `server-methods/` 文件数 | 1,422 个，其中**非测试 718** 个 | `src/gateway/server-methods/` |
+| `src/gateway/` 非测试文件 | **3,179** 个（含测试 6,142） | `src/gateway/` |
+| `methods/` 目录 | 仅 12 个文件 | `src/gateway/methods/` |
+| 子目录规模 | worker-environments 839 · server-methods 1,422 · openclaw-id 161 · server 155 · talk 118 · agent-turn 68 · desktop 46 · terminal 22 · methods 12 · health 12 · portals 8 | `src/gateway/*/` |
+| 控制面写节流 | 30 次 / 60 秒，桶上限 10,000，陈旧 5 分钟后可回收 | `control-plane-rate-limit.ts` |
+| 聊天文本投影上限 | 8,000 字符 | `DEFAULT_CHAT_HISTORY_TEXT_MAX_CHARS` |
 
-```
-CLI gateway 命令
-  ▼ server-start.ts  startGatewayServerCore(port=18789)
-createGatewayKernel            阶段 A：Kernel 预载（零 plugin runtime）
-  │  pluginMetadata.runBootstrap → 只做 discovery + manifest + config 快照
-  │  prepareGatewayKernelState   → 备好 worker placement / channel runtime 引用（未加载）
-  ▼ server-start.ts  createGatewayHttpTransport   阶段 B：Transport 创建
-  │  wss = new WebSocketServer({noServer:true})    # 先建 WS，避免 upgrade 竞态
-  │  per bindHost: HTTP server + WS upgrade handler（control-ui 挂主端口路由）
-  ▼ server-startup-finish.ts  finishGatewayStartup 阶段 B：子系统挂载
-     startListening() → http.listen(18789)          # health 即可答
-     startGatewayPostAttachRuntime:
-       loadStartupPlugins → register(api)           # plugin runtime 在此真正加载
-       startChannels(...)                           # 渠道启动
-       startWorkerEnvironmentRuntime(...)           # worker placement runtime
-       markSidecarsReady() → cron 等计划服务激活
-```
+这组数字说明两件事。第一，**规格表与实现是分开的**：`methods/` 只有 12 个文件却声明了 576 条方法，是因为规格是「数据」，实现按家族散落到 `server-methods/` 的 718 个非测试文件里。第二，`server-methods/` 占了 `src/gateway/` 的四成文件量——它不是"少量 handler"，而是**整个 RPC 面的实现本体**。
 
-CLI 本身是双角色：`doctor / config / setup / plugins / secrets / models` 等本地执行；`message / send / agent / tasks / sessions` 等经 `findRoutedCommand` 路由到 Gateway 执行——**CLI 既是本地工具，也是 Gateway 的客户端**，且路由 fast lane 与 Commander 的 `.action()` 引用的是同一批 handler。
+## Architecture Map
 
-## Gateway Protocol Surface
+<div style="text-align: center;">
 
-CLI、原生 app、Control UI、外部 harness（ACP）全部走**同一张 Gateway 方法注册表**发起 RPC——这是全库调用面最集中的契约。
+![](./img/openclaw-gateway.svg)
 
-### RPC Method Registry
+</div>
 
-方法描述符词汇 = `name / handler / scope / owner / profileAccess / since / startup / controlPlaneWrite / advertise`；`startup: "available" | "unavailable-until-sidecars"`，`profileAccess: "independent" | "required"`（`owner.kind==="core"` 默认 independent，其余 required），`owner.kind` 闭集 `core | plugin | channel | aux`。
+<p style="text-align: center;">图 1. Gateway 的一端口三视图：路由栈、启动三阶段、请求围栏。</p>
 
-注册表规则：
+这张图把后面五节压成一屏：左边是**同一个端口上六段按序认领**的路由栈，右上是**先控制面后运行时**的三阶段启动，右下是每个请求在进入 handler 之前必经的五道围栏，底部是规模账本。读的时候注意三处箭头缺失：路由栈的段与段之间没有反馈边（认领即终结，不会回退到下一段重试），启动的 A 阶段拿不到插件能力，围栏里任何一道失败都不会降级为放行。
 
-- 插件 scope **强制归一化**（防插件声明宽松 scope 冒充 core 名）；
-- **重名即硬抛**——授权与派发对 owner/scope 的判断不允许有不一致窗口；
-- legacy 纯 handler 注册回退 `{kind:"plugin", pluginId:"unknown"}` + ADMIN_SCOPE。
+## The Route Stack: Who Claims the Request First
 
-core 规格表约 465 行 `[name, family|null, scope, since, policy?]`，注释立不变式「规范表让 listing/auth/startup/throttle 保持同步」，advertised 列表 **append-only** 保老客户端索引稳定；**任何 core handler 缺 spec 行即抛**。`server-methods/` 是 392 个非测试文件 / ~101.5k LOC 的巨族，112 个文件导出 handler map；**family = 懒加载单元**，且规格表 family 列与动态 import map 双声明 `satisfies` 互校。skills 是 36 方法的最大家族。
+`gateway-http-route-contracts.ts` 只做一件事：把「哪条路径归谁」写成常量，避免各模块拼字符串。探针与命名空间是硬编码的：
 
-### Dispatch and Authorization Fence
+- 探针三对：`/health`、`/healthz`（live）；`/ready`、`/readyz`（ready）；`/startup`、`/startupz`（startup）。三态分开是有意义的——`startup` 表示进程刚起来还在装插件，`ready` 才表示可以接业务。
+- 命名空间 `/__openclaw__/*`：`mcp-app`（含 `/mcp-app/view`）、`worker`、`worker-bundle`、`worker-transfer`、`worker-bootstrap`。这五条是**内部协议面**，给 MCP App 沙箱、远端 worker 拉 bundle、传文件、拿 bootstrap 用，不走普通业务路由。
 
-一次 WS req 帧的派发围栏先于任何 handler 执行：
+请求认领的顺序大致是：探针 → worker 命名空间 → 设备配对短码与 OAuth 回调 → hooks → OpenAI 兼容面 → 资源与插件路由（board、canvas、plugin routes、media、Control UI 静态资源）→ Control UI 兜底。**顺序即优先级**：越靠前越"不该被插件覆盖"，越靠后越允许插件插队。这条纪律解释了为什么插件永远拿不到 `/health`——它在第①段就被认领完了。
 
-```
-validateRequestFrame（packages/gateway-protocol）
-  → registry 择优（caller-attached 优先，缺方法才重建并保 plugin-over-core 序）
-  → authorizeGatewayRequestPreDispatch
-      session 投影就绪 / plugin-registry scope / authenticated-profile 门
-      startup 门（unavailableGatewayMethods → retryable UNAVAILABLE）
-      session-sharing 授权解析（带 re-run 环）/ node pairing 复校
-  → authorizeGatewayMethod：role 闭集 operator|node；write⇒read/talk 蕴含；未分类 default-deny
-  → controlPlaneWrite 节流：30 req/60s，key = method|deviceId|clientIp
-  → handler（unknown = INVALID_REQUEST）
-```
+## Startup: Kernel Without Runtime, Transport Before Plugins
 
-握手后仍有 live-authority 复校：shared-auth 代际过期 → close 4001、重复未授权 flood guard → 1008。**不存在通用 HTTP→method 映射**——RPC 只有 WS req 帧 + 进程内两条路，HTTP 是独立的 route surface（见下节）。客户端 `callGateway` 是最小权限入口（149 个 import 站点）：写形 RPC 铸 `randomIdempotencyKey()`，服务端把 idempotency 行 + lifecycle claim **原子提交**，重试即采纳已持久化的 turn 而非二次提交。
+启动链的五步，边界是 **control-plane 先立、runtime-plane 后到**：
 
-### WS Connection Lifecycle
+1. `installGatewayDatabaseEngine`：先定存储引擎，依据是 `startupConfigSnapshotRead.databaseEngineSelection`。注意这个选择来自**配置快照读取阶段**，不是运行时探测——引擎在进程早期就锁死。
+2. `createGatewayKernel(port, opts, { deferEarlyRuntime: true, deferRequestRuntime: true, waitForPostReadyWork })`：建内核，做 discovery、manifest、配置快照，**但不加载任何插件运行时**。两个 `defer*` 是显式延迟开关，`waitForPostReadyWork` 是一个 barrier 承诺（由 `createDeferredCore()` 造），让后续阶段能等它。
+3. `createGatewayHttpTransport`：`transportBridge.attach` 挂上 HTTP/WS，必要时先 `prepareManagedTailscaleIngress`。这一阶段开始**对外可连**，但能力面还是空的。
+4. `finishGatewayStartup`：listen 成功后依次加载插件、启动渠道、拉起 worker environment runtime、起 sidecar。
+5. `schedulePostReadyWorkRelease`：放开那个 barrier，profile 相关的后置工作开始跑。
 
-HTTP upgrade 领 preauth 预算（默认 32/IP，不可解析 IP 走 fail-closed 共享桶）→ 定 kind（worker vs gateway）→ 握手 phase tracker（**首帧必为 connect**）→ hello-ok 携带 `protocol / features.methods / events`。护栏密集：超大 preauth 帧 1009、worker 身份伪造 1008、origin 策略（配置提交后实时撤销）、payload-limit 注册后才抬高、operator 请求共享有界 start 队列（`MAX_STARTS_PER_TURN=64`）忙则 retryable UNAVAILABLE。**两种「代际」勿混**：`sha256(mode+secret)` 的认证-secret 代际（per-request staleness → close 4001）与数据库 / 投影代际是两回事。
+关闭是镜像结构：`gatewayKernel.close()` → `prepareClose` → `runGatewayCloseSteps`，其中包含 `runStopHooks`（`gateway_stop` 钩子）与 `terminalSessions.disposeAll()`。**先收会话再退进程**，否则终端会话会留下孤儿 pty。
 
-### OpenAI Compatible API
+「已在线但能力为空」在这个设计里是正常态，不是故障：`/startupz` 探针就是为了把这个窗口和真正可用的 `readyz` 区分开。
 
-主端口同端口承载，**默认关闭**（`gateway.http.endpoints.{chatCompletions,responses}.enabled` 默认 false，toggle 下一请求即生效）。端点全表面：
+## The Method Surface: 576 Descriptors and a Registry
 
-| 端点 | 说明 |
+RPC 面由**规格（spec）**驱动，不是由 handler 反向注册。核心规格在 `methods/core-descriptors.ts` 与 `core-descriptors.appended.ts`，每条都是一行元组，头元素是方法名；追加文件的存在说明这张表已经大到需要分片维护。
+
+配套的 `core-method-policy.ts` 提供三件东西：
+
+- `listCoreAdvertisedGatewayMethodNames()`：按 `advertise !== false` 过滤。所以**规格表上的方法不一定对外宣告**——有相当一部分是内部或实验性的。
+- `STARTUP_UNAVAILABLE_GATEWAY_METHODS`：把 `startup === true` 的方法挑出来，在 ready 之前一律不可用。
+- `resolveCoreOperatorGatewayMethodScope()`：为 operator 计算方法可见域。
+
+方法选项里两个常量值得记：`CONTROL_PLANE_WRITE = { controlPlaneWrite: true }` 和 `SIDECAR_CONTROL_PLANE_WRITE = { startup: true, controlPlaneWrite: true }`。**「是不是控制面写」是规格上的声明，不是 handler 里的 if**——这一条决定了第⑤道围栏（节流）对谁生效。
+
+注册表的规则可以概括成四条：插件方法名先规范化作用域；同名重复注册直接抛错（不做静默覆盖）；择优顺序是插件优先于 core；没有规格就直接抛错（`missing spec`），不允许"有 handler 没声明"的野生方法。
+
+家族是懒加载单位。`server-methods/` 按家族分文件，一个家族的 handler 只在该家族第一个方法被调用时装载；这也是为什么 718 个非测试文件没有把启动拖垮。
+
+## The Fence Before the Handler
+
+一次 WS 请求在碰任何业务代码之前要过五道围栏（图 1 右下）：
+
+1. **帧校验**：协议帧由 `packages/gateway-protocol` 定义，非法帧在这一层就被拒。
+2. **注册表择优**：按插件优先于 core 的规则选出唯一实现。
+3. **预派发授权**：会话投影是否就绪、plugin registry scope、profile 门、startup 门（不可用则回可重试错误）、session-sharing、node pairing 复校。
+4. **方法授权**：`server-methods/method-authorization.ts` 的 `authorizeGatewayMethod()`——角色只有 `operator` 与 `node` 两种；写权限蕴含读权限；**未分类方法默认拒绝**（default-deny）。
+5. **控制面写节流**：仅对带 `controlPlaneWrite` 的方法生效，`consumeControlPlaneWriteBudget()` 按 `方法|deviceId|clientIp` 分桶（device 与 ip 都缺失时退化成 `conn=<connId>`），固定窗口 30 次 / 60 秒，拒绝时回 `retryAfterMs`。
+
+第④道里「未分类默认拒绝」和第⑤道里「节流按方法分桶」是一对互补设计：前者防越权，后者防单个方法被刷爆——按方法分桶意味着某个高频方法被打满不会连累其它方法。
+
+## Long Connections and Policy Invalidation
+
+长连接最容易被忽略的一点：**授权不是连接时判一次就永久有效**。`server/ws-origin-policy.ts` 会周期性复核每个客户端的授权策略，一旦发现下面任一情况，就用 `code: 4001`、`message: "gateway policy changed"` 让这个客户端失效：
+
+- operator 角色被收窄（`roleAuthorityRevoked`）：当前角色不再允许客户端已申请的 scopes，或 `accessPolicyPlugin` 与授权时的要求不一致；
+- 角色被放宽（`roleAccessWidened`）：客户端当初被裁剪掉的 scopes 现在被角色放开了——**放宽也要踢**，否则客户端会带着旧的能力视图继续跑，看到比它以为更多的数据；
+- 配置里的授权策略本身变了（`isGatewayAuthPolicyCurrent` 为假）；
+- profile activity 的 viewer 变了（`profile-activity-policy-changed`）。
+
+注意 `revokeSource` 在「放宽」和「viewer 变化」两种情况下是 `false`：只失效连接，不吊销凭证。这个区分很重要——策略变了不等于凭证有问题。
+
+## The OpenAI-Compatible Face
+
+Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completions`、`/v1/responses`、`/v1/embeddings`。开关是 `gateway.http.endpoints.chatCompletions.enabled`，**默认关闭**（测试 helper 里 `openAiChatCompletionsEnabled ?? false` 就是默认值的证据），要显式打开。
+
+设计要点三条：
+
+- **模型名到 agent 的映射在服务端做**，客户端只给模型名；映射不到就报错，不会回落到默认 agent。
+- 会话键使用保留命名空间，外部请求**不能**借 API 写进某个真实用户的会话命名空间。
+- 鉴权用 Bearer 承载 operator scopes：外部调用者和 Control UI 走同一套授权，不另开一套。
+
+这条面是「让别人把 OpenClaw 当模型用」的入口，也是风险最高的入口——它把内部 agent 能力包成了标准 HTTP 接口，所以默认关。
+
+## The Chat Display Projection
+
+聊天历史不是把库里的消息原样吐出去，而是先投影。投影链在 `chat-display-projection.core.ts` 与 `chat-display-projection.history.ts` 里，函数名本身就是流程：`projectChatHistoryRecovery`（恢复态标记）→ `projectForwardedMessages`（转发消息归位）→ `mergeTtsSupplementMessages`（TTS 补充消息合流）→ `projectCurrentUserProfileAvatars`（头像按当前 profile 覆盖）。
+
+两个常数决定了"投影"和"照抄"的差别：单条文本默认截到 **8,000 字符**（`DEFAULT_CHAT_HISTORY_TEXT_MAX_CHARS`），实时投影器另有更大的活跃窗口。为什么要投影：历史读要快、要小、要跟当前 profile 一致，而原始消息要全、要可追溯——**两者是同一条数据流的两个视图，不是两份存储**。
+
+## What This Page Does Not Cover
+
+- 进程怎么被拉起、怎么热重载、`gateway_stop` 钩子的完整语义 → [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
+- 引擎选择之后，两个引擎怎么写同一份契约 → [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)
+- 入站消息的九档路由 → [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md)
+- 授权链全貌（pairing、secrets、identity 都在那一页收口） → [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## Relative to the Old Page: What Changed
+
+旧 `Gateway.md` 写于 2026 年中，本轮按 v2026.12.20 逐条回核，删掉了四类断言：
+
+| 旧断言 | 本轮结论 |
 | :--- | :--- |
-| `GET /v1/models[/:id]` | 列的是 **agent 目标**（`openclaw` / `openclaw/default` / `openclaw/<agentId>`），不是 provider 模型 |
-| `POST /v1/chat/completions` | messages → prompt 翻译 → 进程内 run（`runId="chatcmpl_<uuid>"`、`deliver:false`）→ SSE |
-| `POST /v1/responses` | OpenResponses；`resp_<uuid>`，`previous_response_id` 链是内存 map（30min TTL / 500 cap / auth-subject 绑定），具名 SSE 事件 |
-| `POST /v1/embeddings` | 桥接 agent memory / embedding provider，不启动 run |
-| `/tools/invoke`、`/sessions/:key/history`、`/sessions/:key/kill` | 邻近非 OpenAI HTTP（kill 需 ADMIN_SCOPE） |
+| core 规格表「约 465 行」 | 实测 576 条规格行（两份 descriptor 合计） |
+| `server-methods/`「392 个非测试文件、约 101.5k 行」 | 非测试 **718** 个文件；总文件 1,422 |
+| 「`MAX_STARTS_PER_TURN = 64`」 | **全库 grep 找不到该常量**，已删除 |
+| 「preauth 预算 32/IP」 | `src/gateway` 下找不到对应限额常量（只有 `preauthHandshakeTimeoutMs` 这类选项名），已删除 |
 
-映射链：model → agent（`resolveAgentIdFromModel`，`x-openclaw-agent-id` header 可覆盖）；session key 取 `x-openclaw-session-key` / `openai-user:<user>` / `openai:<uuid>`，**保留命名空间 `subagent:` / `cron:` / `acp:` 直接拒**；client tools / tool_choice 译成 `ClientToolDefinition` 且 run 后强制 satisfaction。执行**与 WS chat 共享同一执行器**（`agentCommandFromGatewayIngress` 进程内 run，不是另立 executor），增量经 run-scoped agent-event 总线推 SSE。认证是刻意不同的模型：**shared-secret bearer 视作完整 operator scopes**（代码注释 "designed-as-is"）。整个 HTTP 面是单端口**有序阶段路由**（first-claim-wins）：health → worker 命名空间 → device-pairing shortcode → OAuth 回调 → hooks → watchOS → OpenAI 端点 → board / control-ui assets → canvas docs → plugin routes → media → generic Control UI 垫底（注释明言 core+recovery 先、插件路由次、只读 UI 末）。
-
-## Chat Display Projection
-
-Gateway 里有**两个投影层，维度不同**：[Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 里的 `session-row-projection` 投影「会话列表行」（list / describe 维度），而 `chat-display-projection` 投影「会话内的聊天历史消息」（message / history 维度）。后者把底层 session transcript 投影成前端 / Chat UI 可消费的渲染消息结构，本体是 `chat-display-projection.core.ts` 加一组子模块。
-
-核心管线 `projectChatDisplayMessagesWithState` 是**一条严格有序的多阶段投影**：
-
-```
-1. projectChatHistoryRecovery          —— 历史恢复：run-failed-before-reply、嵌套工具活动、
-                                          message-tool 可见回复镜像、subagent 协调投影、
-                                          被后续成功轮次修复的 assistant error
-2. projectEmptyAssistantErrorMessages  —— 空错误 assistant 消息 → 兜底文案
-3. sanitizeChatHistoryMessages(MAX)    —— 全量 sanitize（不截断），保留 commentary fallback 观察
-4. projectForwardedMessages            —— 转发消息标 senderSession/senderLabel、剥 prompt 前缀
-   filterVisibleProjectedHistoryMessages —— 隐藏 heartbeat 探测对与 display:false、
-                                          去重 ACP/delivery 镜像、挂接 pending turn boundary
-5. mergeTtsSupplementMessages          —— 把 TTS spawn 的音频块回贴到目标文本消息
-6. sanitizeChatHistoryMessages(max)    —— 最终按 maxChars 截断
-7. projectCurrentUserProfileAvatars    —— 给 user 消息投影当前用户头像/身份
-```
-
-返回结构除 `messages` 外还带四个展示态标志：`turnBoundaryPending`（有未闭合的轮次边界）、`assistantErrorPending`（还有挂起错误）、`assistantErrorRecoveryObserved`（观察到错误被修复）、`commentaryFallbacksObserved`——它们驱动 UI 的 loading / 重试态，而不是阻塞整个快照。
-
-几个数值与策略值得记：展示截断上限 `DEFAULT_CHAT_HISTORY_TEXT_MAX_CHARS = 8_000`；reasoning / thinking 类 content 在展示中隐藏；媒体 URL 走脱敏与 `media://inbound/<id>` 鉴权路由归一；工具结果细节投影有 `MAX_TOOL_APPROVAL_REVIEWS = 16` 上限；**两次 sanitize 是刻意分开的**——中段全量做隐私 / 结构清洗，尾段只按 `maxChars` 截断，把「隐私」与「尺寸上限」两件事解耦。
-
-还有一条设计取向很能说明产品态度：**错误恢复优先于展示**。`createRecoveredAssistantErrorProjection` 用 runId 关联「失败的 assistant 错误」与「后续成功完成的同 run」，把已被自愈的错误行从展示中摘掉——用户不该看到自己已经恢复的错误。
-
-调用方是聊天历史页的 RPC 层（`chat-history-page-kernel.ts` / `chat-history-pages.ts`）：读 transcript 后做整页投影，并叠加 subagent 可见性、CLI 会话导入、canvas 增强与 compaction marker 的 token 指标。路由上有个分支：**incognito 会话与 CLI 会话走 local 路径不进 worker**，非 incognito 且非 CLI 绑定的才在 worker 进程里读 + 投影。
-
-最后是另一条**互补路径** `live-chat-projector.ts`：历史投影做「完整页」，实时投影做「增量缓冲」——`capLiveAssistantText` 500_000 字符缓冲上限（裁剪不回填）、`normalizeLiveAssistantBufferedText` 去掉运行时内部上下文与媒体指令、`shouldSuppressAssistantEventForLiveChat` 在实时聊天中抑制 commentary 阶段事件。两者共享 helpers / visibility 等底层归一逻辑。
-
-## Hot Reload and Lifecycle Services
-
-配置热重载、node registry 与 session 生命周期服务（session-sharing、compaction checkpoints、`chat.abort`）已独立成页：[Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)。那里与这一页是「怎么说话 / 活着的时候怎么变」的分工；它与 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的写路径、[Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) 的权威链直接相接。
+保留并复核通过的部分：18789 主端口、18790 沙箱端口（基+1）、探针三态、`/__openclaw__/*` 五个命名空间、控制面写 30 次/60 秒。
 
 ## Links
 
-- [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
-- [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)
-- [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
-- [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md) / [Clients](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Clients.md)
-- [TypeScript](/docs/CS/TypeScript/TypeScript.md) / [Nodejs](/docs/CS/front-end/Nodejs.md)
+- [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
+- [Pi 枢纽页](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)（同样是「单进程多面」的对照样本）
+- [CcHaha 枢纽页](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)
+
+## References
+
+1. `src/gateway/server-start.ts` — `startGatewayServerCore(port = 18789)` 与五步启动链
+2. `src/gateway/boot.ts` — `BOOT.md` runner，`MAX_BOOT_FILE_BYTES = 16MB`
+3. `src/gateway/gateway-http-route-contracts.ts` — 探针与 `/__openclaw__/*` 路径常量
+4. `src/gateway/control-plane-rate-limit.ts` — 30 次/60 秒，键 `方法|设备|IP`
+5. `src/gateway/methods/core-descriptors.ts`、`core-descriptors.appended.ts` — 576 条规格
+6. `src/gateway/methods/core-method-policy.ts` — `advertise`、`STARTUP_UNAVAILABLE_GATEWAY_METHODS`、`resolveCoreOperatorGatewayMethodScope`
+7. `src/gateway/server-methods/method-authorization.ts` — `authorizeGatewayMethod()`
+8. `src/gateway/server/ws-origin-policy.ts` — 长连接的策略失效与 `code: 4001`
+9. `src/gateway/chat-display-projection.core.ts`、`chat-display-projection.history.ts` — 投影链
+10. `src/agents/mcp-app-sandbox.ts` — `resolveMcpAppSandboxPort = resolveSandboxHostPort`
+11. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/gateway`（162 篇）

@@ -4,28 +4,15 @@ Pi 的工具是一套工程化分层：`ToolName` 声明八种能力，工厂按
 
 > 版本基线：**v1.10.0**（commit `23b38e60d3506a7fefc2b31db65e680f4d7a8350`，2026-12-11 发布）。所有事实以该 tag 的源码为准，非以文档为准；源码路径相对仓库根。历史叙述里出现的 v1.5.2 行为只为对照，已过期处用 Corrections 标明。
 
-```dot
-digraph tools {
-  rankdir=TB;
-  node [shape=box];
-  subgraph cluster_pi_tools {
-    label="coding-agent 工具层";
-    factories [label="工厂\ncreateCodingTools / createReadOnlyTools\ncreateAllTools"];
-    names [label="ToolName 八种\nread/bash/powershell/edit/write/grep/find/ls"];
-    trunc [label="truncate.ts\n行 + 字节双上限"];
-    queue [label="withFileMutationQueue\nrealpath 作 key 串行写"];
-    factories -> names;
-    names -> trunc;
-    names -> queue;
-  }
-  loop [label="pi-agent-core agent-loop\nparallel(default) | sequential"];
-  local [label="默认 I/O\nfs / spawn / rg / fd"];
-  remote [label="可插拔 operations\nenv(SSH daemon) / Gondolin(微虚拟机)", style=dashed];
-  names -> loop [label="一次批次执行"];
-  loop -> local;
-  names -> remote [label="覆盖 operations" style=dashed];
-}
-```
+<div style="text-align: center;">
+
+![](./img/pi-tools-layers.svg)
+
+</div>
+
+<p style="text-align: center;">
+图 1. 工具层的定义面与执行面：上面是八种能力与两道横向约束，下面是 loop 与可替换的 operations。
+</p>
 
 ## Tool Factories and Exposure
 

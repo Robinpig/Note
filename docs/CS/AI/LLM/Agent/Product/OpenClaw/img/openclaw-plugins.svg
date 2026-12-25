@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Plugins：控制面只读元数据、运行面才 import，模板是「一次性投递」</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · src/plugins 1,585 文件（compat 35 / contracts 64 / runtime 103）· SDK @openclaw/plugin-sdk 62 个 subpath</text>
+
+    <!-- P1 two planes -->
+    <rect x="40" y="60" width="300" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 两个平面：能不能加载，与加载了做什么</text>
+
+    <rect x="54" y="88" width="272" height="112" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="272" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="104" font-size="6.8" font-weight="bold">控制面（不 import runtime）</text>
+    <text x="64" y="120" font-size="6.1">discovery：扫目录与 bundled 清单</text>
+    <text x="64" y="134" font-size="6.1">manifest：读 openclaw.plugin.json（≤256 KB）</text>
+    <text x="64" y="148" font-size="6.1">config：校验 plugins 配置与 allow 白名单</text>
+    <text x="64" y="162" font-size="6.1">activation plan：按触发点选出插件 id</text>
+    <text x="64" y="180" font-size="6" fill="#566270">这一步只消费元数据，代价是读几个 JSON。</text>
+    <text x="64" y="192" font-size="6" fill="#566270">插件代码一行都不执行。</text>
+
+    <path d="M100 200 L100 214" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+    <path d="M96 209 L100 215 L104 209" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="216" width="272" height="98" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="216" width="272" height="4" rx="2" fill="#A8D5BA"/>
+    <text x="64" y="232" font-size="6.8" font-weight="bold">运行面（真的加载）</text>
+    <text x="64" y="248" font-size="6.1">import() 插件模块 → 调 register(api)</text>
+    <text x="64" y="262" font-size="6.1">贡献进 PluginRegistry：约 70 个 register* 贡献点</text>
+    <text x="64" y="276" font-size="6.1">api 是 Proxy：每次访问复校当前 registry 代际</text>
+    <text x="64" y="294" font-size="6" fill="#8A6D3B">代际轮换后再用旧 api → 抛 “no longer active”</text>
+    <text x="64" y="306" font-size="6" fill="#566270">本地可信：capability-lease 用租约管理存活</text>
+
+    <text x="54" y="332" font-size="6" fill="#566270">硬约束：插件不得反向 import host 内部</text>
+    <text x="54" y="344" font-size="6" fill="#566270">（src/channels、src/agents、src/plugins）。</text>
+    <text x="54" y="356" font-size="6" fill="#566270">只能走 openclaw/plugin-sdk 的窄 subpath。</text>
+
+    <!-- P2 activation -->
+    <rect x="356" y="60" width="252" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="370" y="78" font-size="7.4" fill="#566270">② 什么时候加载：两条互不替代的判定</text>
+
+    <rect x="370" y="88" width="224" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="104" font-size="6.5" font-weight="bold">启动期：canStartGatewayStartupPlugin</text>
+    <text x="380" y="119" font-size="6">Gateway 起来时按固定优先级序判定</text>
+    <text x="380" y="133" font-size="6" fill="#566270">harness → root → worker → speech → provider…</text>
+
+    <rect x="370" y="154" width="224" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="170" font-size="6.5" font-weight="bold">请求期：resolveManifestActivationPluginIds</text>
+    <text x="380" y="185" font-size="6">六种触发：command / provider / agentHarness</text>
+    <text x="380" y="199" font-size="6">channel / route / capability</text>
+    <text x="380" y="215" font-size="6" fill="#8A6D3B">这一步完全不 import runtime</text>
+    <text x="380" y="230" font-size="6" fill="#566270">于是「装了但没用」的插件零成本。</text>
+
+    <rect x="370" y="248" width="224" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="264" font-size="6.5" font-weight="bold">信任与名额</text>
+    <text x="380" y="278" font-size="6">owner base policy + allow 白名单；</text>
+    <text x="380" y="292" font-size="6">memory 同刻只一个插件生效（slots.memory）</text>
+    <text x="380" y="306" font-size="6" fill="#566270">reserved id 只有两个：node-mcp、openclaw</text>
+
+    <rect x="370" y="322" width="224" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="380" y="336" font-size="6.2" font-weight="bold">consequence</text>
+    <text x="380" y="349" font-size="5.9">provider / channel / tool 只在配置真引用时加载</text>
+
+    <!-- P3 templates -->
+    <rect x="620" y="60" width="220" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="634" y="78" font-size="7.4" fill="#566270">③ Templates：旧名 Claws</text>
+
+    <rect x="634" y="88" width="192" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="634" y="88" width="192" height="4" rx="2" fill="#F0B58B"/>
+    <text x="644" y="104" font-size="6.4" font-weight="bold">包格式</text>
+    <text x="644" y="118" font-size="6">清单是 CLAW.md（YAML frontmatter）</text>
+    <text x="644" y="132" font-size="6" fill="#566270">旧的 openclaw.claw / JSON 清单被拒</text>
+
+    <rect x="634" y="152" width="192" height="72" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="644" y="168" font-size="6.4" font-weight="bold">plan → apply</text>
+    <text x="644" y="182" font-size="6">templates.add.plan 出 planIntegrity</text>
+    <text x="644" y="196" font-size="6">templates.add.apply 校验同一份 hash</text>
+    <text x="644" y="210" font-size="6" fill="#8A6D3B">预览后项目变了 → 必须重新审</text>
+
+    <rect x="634" y="232" width="192" height="120" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="644" y="248" font-size="6.4" font-weight="bold">Add 是单向的</text>
+    <text x="644" y="262" font-size="6">加完就是一个普通 agent，</text>
+    <text x="644" y="276" font-size="6">没有「已安装模板」可更新/删除。</text>
+    <text x="644" y="292" font-size="6">再加一次 = 再创建一个 agent。</text>
+    <text x="644" y="308" font-size="6" fill="#566270">导入上限 1 MiB 压缩 / 8 MiB 解压</text>
+    <text x="644" y="322" font-size="6" fill="#566270">4,096 条目；路径越界直接拒</text>
+    <text x="644" y="338" font-size="6" fill="#8A6D3B">凭证只带环境变量名，不带值</text>
+
+    <!-- band hooks -->
+    <rect x="40" y="378" width="800" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="396" font-size="7.4" fill="#566270">Hooks：另一套更轻的扩展点（每个 hook 一个目录 + HOOK.md + handler）</text>
+
+    <text x="54" y="418" font-size="6.3">优先级（数值越大越晚进入归并，但压不过非 workspace）</text>
+    <text x="54" y="436" font-size="6.4" font-family="Consolas, Menlo, monospace">bundled 10  &lt;  plugin 20  &lt;  managed 30  &lt;  workspace 40</text>
+
+    <text x="54" y="458" font-size="6.2">归并规则（resolveHookEntries 的真实行为，别按常识猜）：</text>
+    <text x="54" y="474" font-size="6.2">① 同名先到先占位；② 非 workspace 的后到者，只要来源不同（或是 managed）就顶替；</text>
+    <text x="54" y="490" font-size="6.2">③ workspace 只能顶替 workspace，永远压不过 bundled/plugin/managed；④ 同源同名保留先到者。</text>
+    <text x="54" y="512" font-size="6.2" fill="#8A6D3B">workspace 钩子默认关闭，必须 enabled: true —— 防工作区代码静默执行；插件钩子默认开。</text>
+
+    <text x="470" y="418" font-size="6.2">两道加载讲究</text>
+    <text x="470" y="434" font-size="6.1">边界：handler 必须落在 hook root 内（realpath 校验）</text>
+    <text x="470" y="448" font-size="6.1">原子：整代同步 reset+register，事件只会看到完整一代</text>
+    <text x="470" y="464" font-size="6.1">容错：单 handler 抛错只 catch+log，不阻断同批其余</text>
+    <text x="470" y="480" font-size="6.1" fill="#566270">非 bundled 来源拒硬链（shouldRejectHardlinkedHookFiles）</text>
+    <text x="470" y="496" font-size="6.1" fill="#566270">install 支持 bundled / npm / git 三种 kind</text>
+    <text x="470" y="512" font-size="6.1" fill="#566270">未知 core 事件名会告警提示拼写</text>
+
+    <text x="40" y="556" font-size="6.9" fill="#8A6D3B">读图纪律：① 控制面只读元数据、运行面才 import——判断「这个插件会不会影响启动」看它在哪个面；② 触发点是六种不是五种，漏了 agentHarness 会误判 harness 插件「从不加载」；③ 模板加完就没了管理面，别去找 update/remove 命令。</text>
+    <text x="40" y="574" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/plugins/{manifest,activation-planner,gateway-startup-plugin-activation,capability-lease}.ts · src/hooks/{policy,discovery}.ts · src/plugin-state · src/state · docs/cli/templates.md</text>
+  </g>
+</svg>

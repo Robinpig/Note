@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="520" viewBox="0 0 880 520">
+  <rect width="880" height="520" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">启动时的两件事：幂等修补与路径解析</text>
+
+    <rect x="40" y="56" width="470" height="404" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">migrations.ts：判据是「目标是否存在」，不是版本号</text>
+
+    <rect x="60" y="90" width="430" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="60" y="90" width="430" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="72" y="112" font-size="7.1" font-weight="bold">① 凭证并档 → auth.json</text>
+    <text x="72" y="130" font-size="6.6">oauth.json + settings.apiKeys → auth.json（0o600）</text>
+    <text x="72" y="144" font-size="6.5" fill="#8A6D3B">auth.json 已存在就整体跳过；oauth.json 改名为 .migrated</text>
+
+    <rect x="60" y="156" width="430" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="178" font-size="7.1" font-weight="bold">② 会话归位 → sessions/&lt;encoded-cwd&gt;/</text>
+    <text x="72" y="196" font-size="6.6">读首行 header 的 type / cwd；编码与 session-manager 同一套</text>
+
+    <rect x="60" y="214" width="430" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="236" font-size="7.1" font-weight="bold">③ 二进制搬迁 tools/ → bin/</text>
+    <text x="72" y="250" font-size="6.6">目标已存在则删旧文件；两处都失败就静默放弃</text>
+
+    <rect x="60" y="264" width="430" height="42" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="286" font-size="7.1" font-weight="bold">④ 键位格式重写 keybindings.json</text>
+    <text x="72" y="300" font-size="6.6">migrated=false 就不写盘</text>
+
+    <rect x="60" y="314" width="430" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="60" y="314" width="430" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="72" y="336" font-size="7.1" font-weight="bold">⑤ commands/ → prompts/，并收集弃用警告</text>
+    <text x="72" y="354" font-size="6.6">只在 commands 有、prompts 无时改名；hooks//tools/ 警告需按键确认</text>
+    <text x="72" y="368" font-size="6.5" fill="#566270">global 与 project 各跑一遍</text>
+
+    <rect x="60" y="382" width="430" height="62" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="402" font-size="7.1" font-weight="bold">由此得到的三个判断</text>
+    <text x="72" y="420" font-size="6.6">重复启动安全，但单向：改名与 delete 之后旧版回不去</text>
+    <text x="72" y="436" font-size="6.6" fill="#8A6D3B">失败全部 try 静默吞掉，「没生效」= 日志里什么都没有</text>
+
+    <!-- right: config -->
+    <rect x="530" y="56" width="310" height="404" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="546" y="76" font-size="7.4" fill="#566270">config.ts：只回答「东西放哪」</text>
+
+    <rect x="548" y="90" width="274" height="72" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="548" y="90" width="274" height="6" rx="3" fill="#F0B58B"/>
+    <text x="560" y="112" font-size="7.1" font-weight="bold">名字来自 package.json</text>
+    <text x="560" y="130" font-size="6.6">piConfig.name / configDir</text>
+    <text x="560" y="146" font-size="6.5" fill="#566270">缺省 pi / .pi；fork 换名即整套换目录</text>
+
+    <line x1="685" y1="162" x2="685" y2="176" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="685,182 680,172 690,172" fill="#1e1e1e"/>
+
+    <rect x="548" y="182" width="274" height="64" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="560" y="204" font-size="7.1" font-weight="bold">环境变量名同源派生</text>
+    <text x="560" y="222" font-size="6.6">PI_CODING_AGENT_DIR</text>
+    <text x="560" y="238" font-size="6.6">PI_CODING_AGENT_SESSION_DIR</text>
+
+    <line x1="685" y1="246" x2="685" y2="260" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="685,266 680,256 690,256" fill="#1e1e1e"/>
+
+    <rect x="548" y="266" width="274" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="548" y="266" width="274" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="560" y="288" font-size="7.1" font-weight="bold">getAgentDir() 每次现算</text>
+    <text x="560" y="306" font-size="6.6">models.json · auth.json · settings.json</text>
+    <text x="560" y="322" font-size="6.6">tools/ · bin/ · prompts/ · sessions/ · themes/</text>
+    <text x="560" y="340" font-size="6.5" fill="#8A6D3B">禁止缓存成模块常量：--agent-dir 加载后才生效</text>
+
+    <rect x="548" y="360" width="274" height="84" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="560" y="382" font-size="7.1" font-weight="bold">顺带识别安装态</text>
+    <text x="560" y="400" font-size="6.6">detectInstallMethod()：bun-binary / npm /</text>
+    <text x="560" y="416" font-size="6.6">pnpm / yarn / bun</text>
+    <text x="560" y="434" font-size="6.5" fill="#566270">决定 pi update 给什么指令</text>
+
+    <line x1="40" y1="480" x2="840" y2="480" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="498" font-size="6.6" fill="#566270">读图纪律：左栏修「文件在哪」，右栏算「文件该在哪」——settings 的字段语义迁移不在这两张图里（那在 SettingsManager 里读时完成）。</text>
+    <text x="840" y="512" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0 migrations.ts / config.ts 手绘</text>
+  </g>
+</svg>

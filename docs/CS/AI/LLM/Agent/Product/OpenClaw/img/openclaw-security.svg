@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620">
+  <rect width="880" height="620" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Security：一条入站消息要过九道校验，且每道都重校验「此刻」</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 主轴是 run authority / live authority：匹配标识不等于权限，等待不授予权限，落库的 verdict 不等于可执行。</text>
+
+    <!-- spine -->
+    <line x1="440" y1="96" x2="440" y2="446" stroke="#1e1e1e" stroke-width="1.3"/>
+
+    <!-- row 1 -->
+    <circle cx="440" cy="96" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="99" font-size="7" font-weight="bold">1</text>
+    <text x="60" y="92" font-size="6.8" font-weight="bold">平台原始事件 → adapter.ingest</text>
+    <text x="60" y="106" font-size="6.1" fill="#566270">classify → preflight，先归一成 ChannelEventClass</text>
+    <text x="462" y="92" font-size="6.4" font-weight="bold">ChannelTurnAdmission</text>
+    <text x="462" y="106" font-size="6.1" fill="#566270">dispatch / observeOnly / handled / drop + 防回声、防 bot 互触发</text>
+
+    <!-- row 2 -->
+    <circle cx="440" cy="138" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="141" font-size="7" font-weight="bold">2</text>
+    <text x="60" y="134" font-size="6.8" font-weight="bold">resolveAgentRoute（九档）</text>
+    <text x="60" y="148" font-size="6.1" fill="#566270">纯函数 → routeSessionKey；未知 agent 兜底或抛错</text>
+    <text x="462" y="134" font-size="6.4" font-weight="bold">turn claim / placement 准入</text>
+    <text x="462" y="148" font-size="6.1" fill="#566270">owner + sessionId + runId + environmentId + ownerEpoch 全匹配</text>
+
+    <!-- row 3 -->
+    <circle cx="440" cy="180" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="183" font-size="7" font-weight="bold">3</text>
+    <text x="60" y="176" font-size="6.8" font-weight="bold">session 读投影</text>
+    <text x="60" y="190" font-size="6.1" fill="#566270">三元组身份 / 多副本 / incognito 隔离</text>
+    <text x="462" y="176" font-size="6.4" font-weight="bold">run authority 捕获</text>
+    <text x="462" y="190" font-size="6.1" fill="#566270">准入时签发 executionIdentityToken，不是事后补记</text>
+
+    <!-- row 4 -->
+    <circle cx="440" cy="222" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="225" font-size="7" font-weight="bold">4</text>
+    <text x="60" y="218" font-size="6.8" font-weight="bold">prompt 构建 + 压缩决策</text>
+    <text x="60" y="232" font-size="6.1" fill="#566270">四路由；检查点在折叠之前生成</text>
+    <text x="462" y="218" font-size="6.4" font-weight="bold">writer fence</text>
+    <text x="462" y="232" font-size="6.1" fill="#566270">expectedWriterRunId / lifecycleRevision 不符即拒写</text>
+
+    <!-- row 5 -->
+    <circle cx="440" cy="264" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="267" font-size="7" font-weight="bold">5</text>
+    <text x="60" y="260" font-size="6.8" font-weight="bold">provider 调用 → 双层循环</text>
+    <text x="60" y="274" font-size="6.1" fill="#566270">工具批准入 + 重复防护（3 提示 / 20 停）</text>
+    <text x="462" y="260" font-size="6.4" font-weight="bold">tool-loop admission</text>
+    <text x="462" y="274" font-size="6.1" fill="#566270">执行前、副作用前各复校一次 live authority</text>
+
+    <!-- row 6 -->
+    <circle cx="440" cy="306" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="309" font-size="7" font-weight="bold">6</text>
+    <text x="60" y="302" font-size="6.8" font-weight="bold">写回 A：元数据 mutation</text>
+    <text x="60" y="316" font-size="6.1" fill="#566270">lifecycle mutex 按 storePath + identity 串行化</text>
+    <text x="462" y="302" font-size="6.4" font-weight="bold">commit guard</text>
+    <text x="462" y="316" font-size="6.1" fill="#566270">写前 / 写时 / 事务内三次校验，失败整事务回滚</text>
+
+    <!-- row 7 -->
+    <circle cx="440" cy="348" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="351" font-size="7" font-weight="bold">7</text>
+    <text x="60" y="344" font-size="6.8" font-weight="bold">写回 B：transcript 事件</text>
+    <text x="60" y="358" font-size="6.1" fill="#566270">压缩不绕过写权限；冲突提示重试 /compact</text>
+    <text x="462" y="344" font-size="6.4" font-weight="bold">writer fence（事件流）</text>
+    <text x="462" y="358" font-size="6.1" fill="#566270">同 4，但作用于逐条事件；并发冲突归类不重试</text>
+
+    <!-- row 8 -->
+    <circle cx="440" cy="390" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="393" font-size="7" font-weight="bold">8</text>
+    <text x="60" y="386" font-size="6.8" font-weight="bold">分发三路</text>
+    <text x="60" y="400" font-size="6.1" fill="#566270">WS 广播 / node-session 推送 / 外部渠道投递</text>
+    <text x="462" y="386" font-size="6.4" font-weight="bold">run ownership + custody fence</text>
+    <text x="462" y="400" font-size="6.1" fill="#566270">claimId + generation 仍匹配才广播；投递前再验队列身份</text>
+
+    <!-- row 9 -->
+    <circle cx="440" cy="432" r="11" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="436" y="435" font-size="7" font-weight="bold">9</text>
+    <text x="60" y="428" font-size="6.8" font-weight="bold">审计落盘</text>
+    <text x="60" y="442" font-size="6.1" fill="#566270">只存元数据（metadata_only），不存正文</text>
+    <text x="462" y="428" font-size="6.4" font-weight="bold">execution identity</text>
+    <text x="462" y="442" font-size="6.1" fill="#566270">断链只影响可追溯性，不阻断执行——刻意的取舍</text>
+
+    <!-- band -->
+    <rect x="40" y="462" width="800" height="120" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="480" font-size="7.4" fill="#566270">三处最容易记错的口径</text>
+
+    <text x="54" y="498" font-size="6.4" font-weight="bold">① scope 是 13 个，不是 8 个，且都带 operator. 前缀</text>
+    <text x="54" y="512" font-size="6.1" font-family="Consolas, Menlo, monospace">admin · read · write · cron · sessions.read · sessions.write</text>
+    <text x="54" y="526" font-size="6.1" font-family="Consolas, Menlo, monospace">session-share.read · session-share.steer · approvals</text>
+    <text x="54" y="540" font-size="6.1" font-family="Consolas, Menlo, monospace">questions · pairing · talk · talk.secrets</text>
+    <text x="54" y="558" font-size="6" fill="#8A6D3B">方法→scope 走 method-scopes 的最小权限解析；未分类方法回落 CLI 默认集（含 admin）。</text>
+    <text x="54" y="572" font-size="6" fill="#566270">所以「未分类即默认拒绝」对 CLI 不成立——这是旧页最危险的一条误读。</text>
+
+    <text x="452" y="498" font-size="6.4" font-weight="bold">② 审批状态机：first-answer-wins，过期是 lazy</text>
+    <text x="452" y="512" font-size="6.1">allowed verdict 落地后，执行前仍复校 live authority；</text>
+    <text x="452" y="526" font-size="6.1">本地 binding 消失就返回 null，存储失败 fail-closed。</text>
+    <text x="452" y="540" font-size="6.1">重启时孤儿 pending 行统一以 gateway-restart 取消。</text>
+
+    <text x="452" y="558" font-size="6.4" font-weight="bold">③ 审计是单写者 FIFO，不是每条直写</text>
+    <text x="452" y="572" font-size="6.1">pending 上限 4,096；保留 30 天 / 上限 10 万行；schema v1，三类 kind。</text>
+
+    <text x="40" y="600" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/gateway/{operator-scopes,method-scopes}.ts · src/audit/audit-event-*.ts · src/audit/execution-identity-*.ts · src/pairing/pairing-store-model.ts</text>
+  </g>
+</svg>

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="592" viewBox="0 0 880 592">
+  <rect width="880" height="592" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Channels：一个插件契约，一条准入链，一套呈现栈</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 内置渠道 28 个（9 个带别名），全部由 ChannelPlugin 契约描述；缺某个适配器 = 不支持该能力。</text>
+
+    <!-- P1 contract -->
+    <rect x="40" y="60" width="272" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 契约：一个 plugin ≈ 30 个可选适配器</text>
+
+    <rect x="54" y="86" width="244" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="86" width="244" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="64" y="102" font-size="6.5" font-weight="bold">接入与身份</text>
+    <text x="64" y="117" font-size="6" font-family="Consolas, Menlo, monospace">config · pairing · security · auth</text>
+    <text x="64" y="131" font-size="6" font-family="Consolas, Menlo, monospace">identityLink · allowlist · resolver</text>
+
+    <rect x="54" y="150" width="244" height="72" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="166" font-size="6.5" font-weight="bold">消息与呈现</text>
+    <text x="64" y="181" font-size="6" font-family="Consolas, Menlo, monospace">message · messaging · outbound</text>
+    <text x="64" y="195" font-size="6" font-family="Consolas, Menlo, monospace">streaming · threading · mentions</text>
+    <text x="64" y="209" font-size="6" font-family="Consolas, Menlo, monospace">actions · agentPrompt · agentTools</text>
+
+    <rect x="54" y="228" width="244" height="58" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="244" font-size="6.5" font-weight="bold">群组与权限</text>
+    <text x="64" y="259" font-size="6" font-family="Consolas, Menlo, monospace">groups · commands · elevated</text>
+    <text x="64" y="273" font-size="6" font-family="Consolas, Menlo, monospace">approvalCapability · gatewayMethods</text>
+
+    <rect x="54" y="292" width="244" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="308" font-size="6.5" font-weight="bold">运维</text>
+    <text x="64" y="323" font-size="6" font-family="Consolas, Menlo, monospace">status · lifecycle · secrets · doctor · heartbeat</text>
+
+    <text x="54" y="350" font-size="6.1" fill="#8A6D3B">reload.configPrefixes 决定热重载盯哪些配置前缀；</text>
+
+    <!-- P2 inbound -->
+    <rect x="330" y="60" width="250" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="344" y="78" font-size="7.4" fill="#566270">② 入站：六道门，任何一道 skip 都不到 agent</text>
+
+    <rect x="344" y="86" width="222" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="354" y="101" font-size="6.4" font-weight="bold">1 事件归一</text>
+    <text x="354" y="114" font-size="6" fill="#566270">inbound-event.kind：消息 / 编辑 / 反应 / 加入…</text>
+
+    <rect x="344" y="126" width="222" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="354" y="141" font-size="6.4" font-weight="bold">2 去重与防抖</text>
+    <text x="354" y="154" font-size="6" fill="#566270">inbound-debounce-policy：连发合并成一次</text>
+
+    <rect x="344" y="166" width="222" height="46" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="354" y="181" font-size="6.4" font-weight="bold">3 DM 策略与白名单</text>
+    <text x="354" y="195" font-size="6">open / allowlist → 只认显式条目</text>
+    <text x="354" y="207" font-size="6" fill="#566270">其它策略才并入 storeAllowFrom；accessGroup: 前缀</text>
+
+    <rect x="344" y="218" width="222" height="60" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <rect x="344" y="218" width="222" height="4" rx="2" fill="#F0B58B"/>
+    <text x="354" y="234" font-size="6.4" font-weight="bold">4 群内提及门</text>
+    <text x="354" y="248" font-size="6">requireMention 关掉即全放行；开着则看隐式提及</text>
+    <text x="354" y="261" font-size="6" font-family="Consolas, Menlo, monospace">reply_to_bot · quoted_bot · bot_thread · native</text>
+    <text x="354" y="273" font-size="5.9" fill="#566270">四类隐式提及各自可开关，命中即视为「被提到」</text>
+
+    <rect x="344" y="284" width="222" height="34" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.1"/>
+    <text x="354" y="299" font-size="6.4" font-weight="bold">5 命令门</text>
+    <text x="354" y="312" font-size="6" fill="#566270">hasControlCommand + commandAuthorized（双条件）</text>
+
+    <rect x="344" y="324" width="222" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="354" y="342" font-size="6.4" font-weight="bold">6 交给 Routing 九档</text>
+
+    <!-- P3 outbound -->
+    <rect x="600" y="60" width="240" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="614" y="78" font-size="7.4" fill="#566270">③ 出站：把过程做成一条会呼吸的消息</text>
+
+    <rect x="614" y="86" width="212" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="102" font-size="6.5" font-weight="bold">草稿闸门（1.5 秒）</text>
+    <text x="624" y="116" font-size="6">首个工作事件后等 1,500ms 才建进度消息</text>
+    <text x="624" y="130" font-size="5.9" fill="#566270">状态机：idle → scheduled → starting → started</text>
+
+    <rect x="614" y="146" width="212" height="66" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="162" font-size="6.5" font-weight="bold">合成器（compositor）</text>
+    <text x="624" y="176" font-size="6">把工具运行、状态、diffstat 合成同一条消息</text>
+    <text x="624" y="190" font-size="6">每轮只改这条，不刷屏</text>
+    <text x="624" y="204" font-size="5.9" fill="#566270">glyph / 优先级行 / 注意力行分层渲染</text>
+
+    <rect x="614" y="220" width="212" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="236" font-size="6.5" font-weight="bold">切片（chunking）</text>
+    <text x="624" y="250" font-size="6">按渠道上限切，UTF-16 安全（不切断代理对）</text>
+    <text x="624" y="264" font-size="5.9" fill="#566270">合并窗口避免「一个字一条」</text>
+
+    <rect x="614" y="280" width="212" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="624" y="296" font-size="6.5" font-weight="bold">定稿或删草稿</text>
+    <text x="624" y="310" font-size="6">finalize 成功即定稿；失败告警但不阻断回复</text>
+
+    <text x="614" y="344" font-size="6.1" fill="#8A6D3B">流式可关：关掉就只发最终消息。</text>
+
+    <!-- band -->
+    <rect x="40" y="374" width="800" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="392" font-size="7.4" fill="#566270">账本与守卫（v2026.12.20 实测）</text>
+    <text x="54" y="410" font-size="6.5">28 个内置渠道：a2a · buzz · clickclack · discord · feishu · googlechat · imessage · irc · line · matrix · mattermost</text>
+    <text x="54" y="426" font-size="6.5">msteams · nextcloud-talk · nostr · qa-channel · raft · reef · signal · slack · sms · synology-chat · telegram</text>
+    <text x="54" y="442" font-size="6.5">tlon · twitch · whatsapp · x · zalo · zalouser　（order 决定设置向导排序：qa-channel=999 排最后；canonical account key 只有 telegram）</text>
+    <text x="54" y="464" font-size="6.5" fill="#8A6D3B">direct-DM 前置加密守卫（解密之前就拦）：kind 白名单 [4] · 未来偏移 ≤ 120s · 密文 ≤ 16KB · 明文 ≤ 8KB</text>
+    <text x="54" y="480" font-size="6.5" fill="#8A6D3B">限流：60 秒窗口内 20 条/发送者、200 条/全局，只追踪最近 4,096 个发送者键</text>
+    <text x="54" y="500" font-size="6.2">读图纪律：① 契约是「能力开关集合」，不做空实现；② 准入链每一道都是 skip-or-pass，没有降级放行；③ 进度消息是「一条不断编辑的消息」，不是多条新消息。</text>
+
+    <text x="40" y="546" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/channels/plugins/types.plugin.ts · allow-from.ts · mention-gating.ts · direct-dm-guard-policy.ts · streaming.ts · progress-draft-gate.ts</text>
+    <text x="40" y="564" font-size="6.3" fill="#566270">· src/channels/bundled-channel-ids.generated.ts（28 条，由 scripts/generate-bundled-channel-config-metadata.ts 生成）</text>
+  </g>
+</svg>

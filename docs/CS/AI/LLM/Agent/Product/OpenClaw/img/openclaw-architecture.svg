@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="806" viewBox="0 0 880 806">
+  <rect width="880" height="806" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">OpenClaw v2026.12.20：一个 18789 端口的控制平面，向外 190 个扩展，向下两种存储引擎</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">自上而下是主链路（入口 → 控制平面 → 路由 → 执行），右侧是工具面，再往下是落地与横切。源码基线 commit 23b5b23。</text>
+
+    <!-- band 1: ingress -->
+    <rect x="40" y="60" width="800" height="92" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">入口 · 五种壳，一套 WebSocket 协议；聊天渠道本身全是 extension</text>
+
+    <rect x="48" y="88" width="144" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="48" y="88" width="144" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="60" y="106" font-size="7.6" font-weight="bold">渠道插件</text>
+    <text x="60" y="122" font-size="6.4" fill="#566270">Discord·Slack·Teams·…</text>
+
+    <rect x="208" y="88" width="144" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="208" y="88" width="144" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="220" y="106" font-size="7.6" font-weight="bold">原生 App ×5</text>
+    <text x="220" y="122" font-size="6.4" fill="#566270">macOS·iOS·Android·Win·Linux</text>
+
+    <rect x="368" y="88" width="144" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="368" y="88" width="144" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="380" y="106" font-size="7.6" font-weight="bold">CLI · TUI · wizard</text>
+    <text x="380" y="122" font-size="6.4" fill="#566270">同一个 Gateway 客户端</text>
+
+    <rect x="528" y="88" width="144" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="528" y="88" width="144" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="540" y="106" font-size="7.6" font-weight="bold">Control UI</text>
+    <text x="540" y="122" font-size="6.4" fill="#566270">与 RPC 复用同一端口</text>
+
+    <rect x="688" y="88" width="144" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="688" y="88" width="144" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="700" y="106" font-size="7.6" font-weight="bold">外部协议面</text>
+    <text x="700" y="122" font-size="6.4" fill="#566270">OpenAI 兼容 · ACP · A2A · MCP</text>
+
+    <line x1="260" y1="152" x2="260" y2="162" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="260,168 255,158 265,158" fill="#1e1e1e"/>
+    <text x="268" y="164" font-size="6.4" fill="#566270">入站信封</text>
+
+    <!-- band 2: gateway -->
+    <rect x="40" y="168" width="800" height="132" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="186" font-size="7.4" fill="#566270">Gateway · 控制平面（默认 :18789，单端口多路复用）</text>
+
+    <rect x="48" y="194" width="186" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="48" y="194" width="186" height="5" rx="2.5" fill="#F0B58B"/>
+    <text x="60" y="212" font-size="7.6" font-weight="bold">传输层</text>
+    <text x="60" y="230" font-size="6.4">HTTP + WS RPC</text>
+    <text x="60" y="244" font-size="6.4">Control UI 就地挂载</text>
+    <text x="60" y="258" font-size="6.4" fill="#566270">Tailscale 入口可选</text>
+
+    <rect x="248" y="194" width="186" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="260" y="212" font-size="7.6" font-weight="bold">方法面与围栏</text>
+    <text x="260" y="230" font-size="6.4">RPC 规格表 · 派发</text>
+    <text x="260" y="244" font-size="6.4">授权 · 节流 · 订阅</text>
+    <text x="260" y="258" font-size="6.4" fill="#566270">未授权方法默认拒绝</text>
+
+    <rect x="448" y="194" width="186" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="460" y="212" font-size="7.6" font-weight="bold">生命周期</text>
+    <text x="460" y="230" font-size="6.4">热重载 · node registry</text>
+    <text x="460" y="244" font-size="6.4">restart sentinel</text>
+    <text x="460" y="258" font-size="6.4" fill="#566270">重载是换代，不是重启</text>
+
+    <rect x="648" y="194" width="186" height="96" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="660" y="212" font-size="7.6" font-weight="bold">启动序</text>
+    <text x="660" y="230" font-size="6.4">DB engine → kernel</text>
+    <text x="660" y="244" font-size="6.4">→ transport → finish</text>
+    <text x="660" y="258" font-size="6.4" fill="#566270">post-ready 再放行后台活</text>
+
+    <line x1="260" y1="300" x2="260" y2="310" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="260,316 255,306 265,306" fill="#1e1e1e"/>
+
+    <!-- band 3: routing -->
+    <rect x="40" y="316" width="800" height="84" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="334" font-size="7.4" fill="#566270">路由 · 纯函数九档（matchedBy 按序短路，输入只有信封 + 配置里的 bindings）</text>
+    <text x="54" y="356" font-size="6.8">peer → peer.parent → peer.wildcard → guild+roles → guild → team → account → channel → default</text>
+    <text x="54" y="376" font-size="6.5" fill="#566270">输出 agentId / sessionKey / mainSessionKey / lastRoutePolicy；主 DM 有 owner pin，别人发不进来。</text>
+
+    <line x1="260" y1="400" x2="260" y2="406" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="260,412 255,402 265,402" fill="#1e1e1e"/>
+
+    <!-- band 4: runtime + tools -->
+    <rect x="40" y="412" width="800" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="430" font-size="7.4" fill="#566270">执行 · provider 无关的 agent-loop（packages/agent-core）＋ 190 个扩展提供的工具面</text>
+
+    <rect x="52" y="442" width="500" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="52" y="442" width="500" height="5" rx="2.5" fill="#A8D5BA"/>
+    <text x="64" y="460" font-size="7.6" font-weight="bold">agent-loop</text>
+    <text x="132" y="460" font-size="6.5">turn 内 tool-call 循环 · run 级重试在外层 · 循环不在 provider 里</text>
+
+    <rect x="52" y="490" width="500" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="506" font-size="7.4" font-weight="bold">provider 抽象</text>
+    <text x="132" y="506" font-size="6.5">packages/ai · llm-core · model-catalog（换模型不迁移历史）</text>
+
+    <rect x="52" y="534" width="500" height="24" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="550" font-size="6.6">上下文：context-engine 拼装与压缩 · 记忆宿主 memory-host-sdk</text>
+
+    <rect x="576" y="442" width="252" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="576" y="442" width="252" height="5" rx="2.5" fill="#A8C8E8"/>
+    <text x="588" y="460" font-size="7.4" font-weight="bold">四类工具来源</text>
+    <text x="588" y="474" font-size="6.3" fill="#566270">内置 · 插件 · channel · MCP</text>
+
+    <rect x="576" y="490" width="252" height="36" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="588" y="505" font-size="7.4" font-weight="bold">插件两平面</text>
+    <text x="588" y="519" font-size="6.3" fill="#566270">control-plane / runtime-plane</text>
+
+    <rect x="576" y="534" width="252" height="24" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="588" y="550" font-size="6.6">MCP 双边 server + client · Claw 包</text>
+
+    <line x1="552" y1="462" x2="570" y2="462" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="576,462 566,457 566,467" fill="#1e1e1e"/>
+    <line x1="576" y1="508" x2="558" y2="508" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="552,508 562,503 562,513" fill="#1e1e1e"/>
+
+    <line x1="200" y1="562" x2="200" y2="572" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="200,578 195,568 205,568" fill="#1e1e1e"/>
+    <text x="208" y="574" font-size="6.4" fill="#566270">回写</text>
+    <line x1="700" y1="562" x2="700" y2="572" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="700,578 695,568 705,568" fill="#1e1e1e"/>
+
+    <!-- band 5: placement + storage -->
+    <rect x="40" y="578" width="460" height="118" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="596" font-size="7.4" fill="#566270">执行位置 · 本机与远端受同一套 turn claim 约束</text>
+    <rect x="52" y="604" width="436" height="34" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="625" font-size="6.8">local embedded：agent 跑在 Gateway 进程里</text>
+    <rect x="52" y="646" width="436" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="662" font-size="6.8">远端 worker：placement + turn claim</text>
+    <text x="64" y="678" font-size="6.5" fill="#566270">node-host（Rust）· iroh 通道（napi 绑定，独立 CI）</text>
+
+    <rect x="520" y="578" width="320" height="118" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="534" y="596" font-size="7.4" fill="#566270">存储 · 一个契约，两个引擎</text>
+    <rect x="532" y="604" width="296" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="532" y="604" width="296" height="5" rx="2.5" fill="#F0B58B"/>
+    <text x="544" y="620" font-size="6.8">databaseEngines = sqlite | postgres</text>
+    <text x="544" y="636" font-size="6.3" fill="#566270">postgres 五族：state·agent·workboard·logbook·team-reports</text>
+    <rect x="532" y="658" width="296" height="32" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="544" y="678" font-size="6.5">schema state 42 / agent 48 · 投影读 + 分层写 + commit guard</text>
+
+    <!-- band 6: cross-cutting -->
+    <rect x="40" y="706" width="800" height="52" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="722" font-size="7.4" fill="#566270">横切 · 在每个副作用点插一次，不阻断主链路</text>
+    <text x="54" y="738" font-size="6.4">Security：Ed25519 设备身份 · OpenClaw ID v1-draft · operator scope 闭集 · 审批状态机</text>
+    <text x="54" y="752" font-size="6.4">Observability：diagnostics otel / prometheus · trajectory · proxy-capture（抓 pre-TLS 明文）</text>
+
+    <text x="40" y="776" font-size="6.9" fill="#8A6D3B">读图纪律：① Gateway 只接入、路由、授权与广播，模型在它下游跑；② 工具调用是闭环（图里那对左右箭头），压缩挂在这条闭环上；③ 本图只画分层与归属，不画单次请求时序。</text>
+    <text x="40" y="792" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20（commit 23b5b23）· src/gateway · src/routing · src/state · packages/agent-core · extensions 190 个</text>
+  </g>
+</svg>

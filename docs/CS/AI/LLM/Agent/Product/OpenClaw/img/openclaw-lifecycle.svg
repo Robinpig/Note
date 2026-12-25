@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Lifecycle：活着的时候怎么变 —— 重载决策、活动量闸门、检查点</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 核心在 src/gateway/config-reload*.ts、server-reload-*.ts；配置只有两种模式，但动作有九种。</text>
+
+    <!-- P1 pipeline -->
+    <rect x="40" y="60" width="306" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">① 一次重载的判定链</text>
+
+    <rect x="54" y="86" width="278" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="102" font-size="6.5" font-weight="bold">发现变更（两条路）</text>
+    <text x="64" y="116" font-size="6">文件侧 watcher；Gateway RPC 写入走进程内 fast path</text>
+    <text x="64" y="128" font-size="6" fill="#566270">自己写的配置不等 fs 事件，立即感知</text>
+
+    <path d="M100 132 L100 142" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 138 L100 144 L104 138" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="144" width="278" height="40" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="160" font-size="6.5" font-weight="bold">debounce 300 ms</text>
+    <text x="64" y="174" font-size="6">resolveGatewayReloadSettings 的默认值，编辑器连写只算一次</text>
+
+    <path d="M100 184 L100 194" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 190 L100 196 L104 190" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="196" width="278" height="44" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="212" font-size="6.5" font-weight="bold">diff → dotted path</text>
+    <text x="64" y="226" font-size="6">按前缀命中 policy 表，得到 kind + actions</text>
+    <text x="64" y="236" font-size="5.9" fill="#566270">kind ∈ restart / hot / none；actions 是副作用清单</text>
+
+    <path d="M100 240 L100 250" stroke="#1e1e1e" stroke-width="1.2"/><path d="M96 246 L100 252 L104 246" stroke="#1e1e1e" stroke-width="1.2" fill="none"/>
+
+    <rect x="54" y="252" width="278" height="46" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="252" width="4" height="46" rx="2" fill="#F0B58B"/>
+    <text x="64" y="268" font-size="6.5" font-weight="bold">合并成一个 plan</text>
+    <text x="64" y="282" font-size="6">多个 key 同时变：restart 吸收 hot，hot 不升级 restart</text>
+    <text x="64" y="294" font-size="6" fill="#566270">isNoopGatewayReloadPlan 判断「白改一次」</text>
+
+    <rect x="54" y="308" width="278" height="44" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="64" y="324" font-size="6.5" font-weight="bold">执行</text>
+    <text x="64" y="338" font-size="6">hot：原地换装；restart：写 sentinel → 进程重启</text>
+    <text x="64" y="350" font-size="6" fill="#566270">reload 失败有 recovery 路径，不是静默丢弃</text>
+
+    <!-- P2 blockers -->
+    <rect x="362" y="60" width="252" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="376" y="78" font-size="7.4" fill="#566270">② 活动量闸门：不无限等</text>
+
+    <rect x="376" y="86" width="224" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="376" y="86" width="224" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="386" y="102" font-size="6.4" font-weight="bold">九个计数（不是六个）</text>
+    <text x="386" y="116" font-size="5.9">queueSize · pendingReplies · rootRequests</text>
+    <text x="386" y="129" font-size="5.9">embeddedRuns · agentRuns · acpRuns</text>
+    <text x="386" y="142" font-size="5.9">mediaRuns · cronRuns · backgroundExecSessions</text>
+    <text x="386" y="158" font-size="5.9" fill="#566270">任一非零就说明「还有活」，重载先等一轮</text>
+
+    <rect x="376" y="180" width="224" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="386" y="196" font-size="6.4" font-weight="bold">等待策略</text>
+    <text x="386" y="210" font-size="6" font-family="Consolas, Menlo, monospace">POLL = 500 ms</text>
+    <text x="386" y="224" font-size="6" font-family="Consolas, Menlo, monospace">WARN = 30 s</text>
+    <text x="386" y="238" font-size="6" fill="#8A6D3B">到点仍然执行 —— 宁可中断，也不让新配置永远上不了</text>
+
+    <rect x="376" y="264" width="224" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="386" y="280" font-size="6.4" font-weight="bold">重启不丢账</text>
+    <text x="386" y="294" font-size="6">重启 sentinel 落 state DB（gateway_restart_sentinel）</text>
+    <text x="386" y="308" font-size="6">CAS 写入：谁写下「我要重启」谁负责，</text>
+    <text x="386" y="322" font-size="6">进程回来第一件事是读它判断上次结局。</text>
+    <text x="386" y="340" font-size="6" fill="#566270">restart-budget 另有 deferral 超时上限</text>
+
+    <!-- P3 runtime surfaces -->
+    <rect x="620" y="60" width="220" height="304" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="634" y="78" font-size="7.4" fill="#566270">③ 三张运行期面孔</text>
+
+    <rect x="634" y="86" width="192" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="644" y="102" font-size="6.4" font-weight="bold">node registry</text>
+    <text x="644" y="116" font-size="6">纯内存 roster，没有 node 表</text>
+    <text x="644" y="130" font-size="6">可持久身份在 pairing 表族</text>
+    <text x="644" y="144" font-size="6" fill="#566270">node 注册 ≠ worker placement</text>
+    <text x="644" y="156" font-size="5.9" fill="#566270">cap 受 per-session ceiling 压制</text>
+
+    <rect x="634" y="170" width="192" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="644" y="186" font-size="6.4" font-weight="bold">session 服务</text>
+    <text x="644" y="200" font-size="6">session-sharing 是授权 owner</text>
+    <text x="644" y="214" font-size="6">agent-run-start 与 visibility 两类</text>
+    <text x="644" y="228" font-size="6" fill="#8A6D3B">admin 旁路刻意不给 agent-run</text>
+    <text x="644" y="242" font-size="5.9" fill="#566270">能看很多，但不能借身份跑别人的 run</text>
+    <text x="644" y="252" font-size="5.9" fill="#566270">abort：先占终态所有权再通知</text>
+
+    <rect x="634" y="264" width="192" height="86" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="644" y="280" font-size="6.4" font-weight="bold">重载的四种热度</text>
+    <text x="644" y="294" font-size="6">none：只记不换（logging / ui）</text>
+    <text x="644" y="308" font-size="6">hot：换装不重启（agents.defaults）</text>
+    <text x="644" y="322" font-size="6">hot+actions：顺带重启子系统</text>
+    <text x="644" y="336" font-size="6" fill="#566270">restart：gateway / database / secrets</text>
+
+    <!-- band checkpoint -->
+    <rect x="40" y="378" width="800" height="150" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="396" font-size="7.4" fill="#566270">压缩检查点（compaction checkpoint）：折叠之前先逼自己写一份「可续接的简报」</text>
+
+    <text x="54" y="418" font-size="6.2">九段固定小节（CHECKPOINT_SECTIONS）：</text>
+    <text x="54" y="434" font-size="6.3" font-family="Consolas, Menlo, monospace">Goal · Pending asks · In progress · Next · Done</text>
+    <text x="54" y="449" font-size="6.3" font-family="Consolas, Menlo, monospace">Decisions · Constraints · Exact identifiers · Unverified</text>
+
+    <text x="54" y="470" font-size="6.2" fill="#566270">预算 6,000 token，容忍度 1.5；引文上限 2,000 / 合计 16,000 token。</text>
+    <text x="54" y="486" font-size="6.2" fill="#8A6D3B">「Exact identifiers」与「Unverified」两段是关键：前者防改名，后者防把猜测当事实。</text>
+    <text x="54" y="504" font-size="6.2" fill="#566270">恢复尾注要求模型用 sessions_search → sessions_history(includeTools) 去取原文，而不是猜。</text>
+    <text x="54" y="518" font-size="6.2" fill="#566270">只有两个工具都在位时才追加这段引导，且不许为了塞引导而挤掉检查点本身。</text>
+
+    <text x="470" y="418" font-size="6.2">为什么值得单独做一个机制</text>
+    <text x="470" y="434" font-size="6.1">折叠是有损的：一旦摘要漏了「下一步要做什么」，</text>
+    <text x="470" y="448" font-size="6.1">后面整段 run 都会在错误前提上推进。</text>
+    <text x="470" y="464" font-size="6.1">所以先让模型自己写简报，再折叠——</text>
+    <text x="470" y="478" font-size="6.1">检查点是「折叠的输入」，不是折叠的产物。</text>
+    <text x="470" y="494" font-size="6.1" fill="#8A6D3B">顺序错了（先折再总结）会丢掉折叠时已看不见的细节。</text>
+
+    <text x="40" y="556" font-size="6.9" fill="#8A6D3B">读图纪律：① 配置模式只有 off / hybrid 两档，但落地的动作有九种——别把「模式」和「动作」混成一个概念；② 活动量闸门到 30 秒一定放行，重载不是「等所有活干完」；③ 检查点在折叠前生成，它记录的「Next」比任何摘要都重要。</text>
+    <text x="40" y="574" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20 · src/gateway/config-reload*.ts · server-reload-active-work.ts · src/infra/restart-*.ts · src/agents/sessions/compaction/checkpoint.ts</text>
+  </g>
+</svg>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="640" viewBox="0 0 880 640">
+  <rect width="880" height="640" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">pi-env：最小 daemon 部署到远端，把远端文件系统与命令执行镜像成本地</text>
+
+    <rect x="40" y="56" width="800" height="276" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">pi-env（packages/env）· 只依赖 chord + pi-durable</text>
+
+    <rect x="66" y="92" width="232" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="66" y="92" width="232" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="82" y="115" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">ssh.ts</text>
+    <text x="82" y="134" font-size="6.9">deployDaemon + sshArguments</text>
+    <text x="82" y="152" font-size="6.9">按远端平台选二进制（SHA-256 前 32 位命名），</text>
+    <text x="82" y="168" font-size="6.9">传上去、启动、留保活</text>
+
+    <rect x="324" y="92" width="232" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="324" y="92" width="232" height="6" rx="3" fill="#F0B58B"/>
+    <text x="340" y="115" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">remote-env.ts</text>
+    <text x="340" y="134" font-size="6.9">RemoteExecutionEnv</text>
+    <text x="340" y="152" font-size="6.9">RPC 客户端的门面：read / write / edit /</text>
+    <text x="340" y="168" font-size="6.9">bash / listFiles 都翻译成一次 request</text>
+
+    <rect x="582" y="92" width="232" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="582" y="92" width="232" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="598" y="115" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">list-files.ts</text>
+    <text x="598" y="134" font-size="6.9">LocalExecutionEnv</text>
+    <text x="598" y="152" font-size="6.9">本地实现：直接碰 fs，但 listFiles</text>
+    <text x="598" y="168" font-size="6.9">也走 daemon 的模糊搜索能力</text>
+
+    <rect x="150" y="216" width="330" height="66" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="150" y="216" width="330" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="166" y="239" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">connection.ts</text>
+    <text x="166" y="258" font-size="6.9">Connection / Transport 传输抽象：分帧、读写、保活</text>
+    <text x="166" y="274" font-size="6.6" fill="#566270">v1.10 抽出通用 Transport，SSH 只是其中一种承载</text>
+
+    <rect x="510" y="216" width="304" height="66" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="526" y="239" font-family="Consolas, Menlo, monospace" font-size="7.8" font-weight="bold">watch.ts / terminal.ts</text>
+    <text x="526" y="258" font-size="6.9">文件变更与终端流，同样搭在 Connection 上</text>
+    <text x="526" y="274" font-size="6.6" fill="#566270">远端 watch = 让 daemon 推事件，不是本地轮询</text>
+
+    <line x1="182" y1="178" x2="230" y2="210" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="234,216 231,205 241,209" fill="#1e1e1e"/>
+    <text x="120" y="200" font-size="6.8" fill="#566270">spawn ssh + daemon</text>
+
+    <line x1="440" y1="178" x2="400" y2="210" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="396,216 397,205 406,210" fill="#1e1e1e"/>
+    <text x="410" y="200" font-size="6.8" fill="#566270">request(op, json, session)</text>
+
+    <line x1="660" y1="178" x2="600" y2="210" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="596,216 598,205 607,211" fill="#1e1e1e"/>
+
+    <!-- 外部三块 -->
+    <rect x="470" y="382" width="340" height="80" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+    <rect x="470" y="382" width="340" height="6" rx="3" fill="#F0B58B"/>
+    <text x="486" y="405" font-size="8" font-weight="bold">远端 pi-env daemon</text>
+    <text x="486" y="424" font-size="6.9">与本地同一份二进制，按平台打包、SHA-256 前 32 位命名</text>
+    <text x="486" y="442" font-size="6.9">framed RPC over stdio（stdio 再套进 SSH 通道）</text>
+    <text x="486" y="458" font-size="6.6" fill="#566270">它不认模型、不认会话：只是一个很薄的 fs + spawn 服务端</text>
+
+    <rect x="66" y="382" width="360" height="80" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.4"/>
+    <rect x="66" y="382" width="360" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="82" y="405" font-size="8" font-weight="bold">pi-durable：ExecutionEnv 接口</text>
+    <text x="82" y="424" font-size="6.9">定义在 packages/durable/src/env/index.ts，不在 pi-env</text>
+    <text x="82" y="442" font-size="6.9">NodeExecutionEnv 是本地基类；远端实现只换 transport</text>
+    <text x="82" y="458" font-size="6.6" fill="#566270">工具层只认这个接口，不认 SSH</text>
+
+    <rect x="66" y="492" width="500" height="70" rx="10" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="66" y="492" width="500" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="82" y="515" font-size="7.8" font-weight="bold">coding-agent 工具：read / edit / write / bash …</text>
+    <text x="82" y="534" font-size="6.9">全部经 operations 接缝调用 ExecutionEnv，因此「同一套工具跑在远端」不需要改工具代码</text>
+    <text x="82" y="552" font-size="6.6" fill="#566270">这是 pi-env 存在的唯一理由：把远端变成一次注入，而不是一次分支</text>
+
+    <line x1="580" y1="330" x2="640" y2="376" stroke="#1e1e1e" stroke-width="1.3"/>
+    <polygon points="644,382 634,376 642,370" fill="#1e1e1e"/>
+    <text x="600" y="352" font-size="6.8" fill="#566270">framed RPC（stdio over SSH）</text>
+
+    <line x1="250" y1="330" x2="246" y2="376" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="246,382 241,372 251,372" fill="#1e1e1e"/>
+    <text x="120" y="360" font-size="6.8" fill="#566270">implements / extends</text>
+
+    <line x1="300" y1="462" x2="300" y2="486" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="300,492 295,482 305,482" fill="#1e1e1e"/>
+    <text x="310" y="480" font-size="6.8" fill="#566270">operations 路由</text>
+
+    <line x1="40" y1="580" x2="840" y2="580" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="598" font-size="6.6" fill="#566270">读图纪律：① 接口在 durable、实现在 env，这个方向不能反——反了就成循环依赖。</text>
+    <text x="40" y="614" font-size="6.6" fill="#566270">② 三个本地类殊途同归到 Connection：远端与本地只差一层传输，行为要一致才有意义。</text>
+    <text x="840" y="614" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0（23b38e60）源码手绘</text>
+  </g>
+</svg>

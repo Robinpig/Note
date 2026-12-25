@@ -64,35 +64,13 @@ Pi 的运行时正是 [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md)（Loop / To
 
 > 历史沿革：v1.0.0 → v1.5.2 的关键差异：① `protocol`/`client`/`server`（CBOR 帧远程会话，实验性）已删除，远程执行改由 `env` 承担；② 新增 `pi-schema`（v1.5.0 起工具参数校验从 TypeBox 迁来）；③ `pi-ai` 现依赖 schema；④ coding-agent **不依赖 chord**（旧文写错）——直接从 `package.json` 的 dependencies 可核。v1.5.2 → v1.10.0 包边界与依赖图未再变化，变化发生在包内部（codemode 的 `api()` 查找与 pending namespace、tui 的长 transcript 行复用等）。
 
-```dot
-digraph deps {
-  rankdir=TB;
-  subgraph cluster_base {
-    label="基础能力层";
-    telemetry [label="telemetry\n遥测契约"];
-    schema    [label="schema\nJSON Schema 校验"];
-    chord     [label="chord\n跨进程对象/热替换"];
-    tui       [label="tui\n终端渲染"];
-    codemode  [label="codemode\nQuickJS 沙箱"];
-    mcp       [label="mcp\nMCP 客户端"];
-  }
-  subgraph cluster_mid {
-    label="能力/运行时层";
-    ai       [label="ai\n多Provider LLM API"];
-    agent    [label="agent\nAgent 核心+状态"];
-    durable  [label="durable\n持久化Harness"];
-    env      [label="env\nSSH远程执行"];
-  }
-  subgraph cluster_top {
-    label="组装层";
-    coding   [label="coding-agent\nCLI/interactive/print/json/rpc"];
-  }
-  telemetry -> ai; schema -> ai;
-  ai -> agent; chord -> durable; ai -> durable;
-  chord -> env; durable -> env;
-  ai -> coding; agent -> coding; tui -> coding; codemode -> coding; mcp -> coding;
-}
-```
+<div style="text-align: center;">
+
+![](./img/pi-packages.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 12 个 workspace 包的三层结构：基础能力层六包互不依赖，能力/运行时层四包把原语装配成 agent，组装层只有 coding-agent；箭头只表示「谁提供原语」。</p>
 
 要点：`agent`（pi-agent-core）是**纯轻量层**——只提供 Agent 循环、传输抽象与共享类型，不持有会话/工具/压缩/持久化 Harness，不依赖 chord；`coding-agent` 是唯一同时依赖全部五个基础能力包的组装层；`durable` 含实验性 Harness 但生产路径的 coding-agent 并不直接依赖它，`env` 同属这条支线。
 
@@ -164,7 +142,9 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 **上下文与压缩**在 [Context](/docs/CS/AI/LLM/Agent/Product/Pi/Context.md)：AGENTS.md 层级与 override 语义、SYSTEM.md 两级优先、压缩的阈值公式（默认保留 16k 响应空间、20k 近期消息）、切割点规则与结构化摘要格式。
 
-**扩展体系**在 [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)：Skill（Agent Skills 规范，两阶段加载）、Prompt Template（文件名即命令）、Pi Package（npm/git 分发 + peerDependencies 纪律）、TypeScript Extension（工具 exposure 五态、pending namespace、嵌套调用、`render()` 只读、生命周期纪律）四层由浅入深。
+**扩展体系**在 [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md)：Skill（Agent Skills 规范，两阶段加载）、Prompt Template（文件名即命令）、Pi Package（npm/git 分发 + peerDependencies 纪律）、TypeScript Extension（工具 exposure 五态、pending namespace、嵌套调用、`render()` 只读、生命周期纪律）四层由浅入深；末节 `## Resource Loading` 讲四层在哪汇合——reload 的五步、AGENTS.md 的层级与 worktree 遮蔽、trust 的两趟加载。
+
+**装包机制**在 [Packages](/docs/CS/AI/LLM/Agent/Product/Pi/Packages.md)：`settings.packages` 是唯一真相源、三个 scope 三套安装根、**加载时按需装**且失败不拦启动、peer 依赖被故意关掉、`pi update` 的选项分工与 git 失败回滚、资源收集三态与同名冲突的六档 rank。
 
 **代码执行（codemode）**在 [CodeMode](/docs/CS/AI/LLM/Agent/Product/Pi/CodeMode.md)：模型写 JS、在 QuickJS WASM 沙箱里调工具的机制——沙箱内核（三类 Sandbox）/ 脚本环境全局 / 工具桥接与嵌套调用 / 声明 loadout（on·only）/ 执行器链路 / 确定性重放 start()。
 
@@ -182,9 +162,52 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 
 **五个基础能力包**（本次补齐，均在枢纽 Packages 表挂入口）：[Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) 是跨进程对象 + 插件热替换运行时、`pi-durable` 的底座——注意它没有 `service/` / `rpc/` 目录，facet 只声明不执行；[Schema](/docs/CS/AI/LLM/Agent/Product/Pi/Schema.md) 把 JSON Schema 编成闭包做到无 eval，是工具参数校验的落点（TypeBox 超集特性已失效）；[TUI](/docs/CS/AI/LLM/Agent/Product/Pi/TUI.md) 用行级字符串比较做差分渲染，变化滚出可视区即全量重绘，v1.9.1+v1.10.0 复用屏幕上方未变行让 5 万行 transcript 一帧约 8ms；[MCP](/docs/CS/AI/LLM/Agent/Product/Pi/MCP.md) 自研 JSON-RPC + 四 transport，只有 OAuth 改编自官方 SDK；[Telemetry](/docs/CS/AI/LLM/Agent/Product/Pi/Telemetry.md) 是厂商中立契约 + 内存参考，schema 只做编译期类型、运行时零校验。
 
-**从用户行为下探到实现层**：[Session Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/SessionRuntime.md) 补上会话装配与压缩实现——runtime 持有「session + cwd-bound services」整体替换，压缩是纯函数、结果作为 compaction entry 追加；[Configuration](/docs/CS/AI/LLM/Agent/Product/Pi/Configuration.md) 讲 global/project 双层设置、未信任项目整层失效、以及「只写改动字段」的并发安全持久化；[Model Resolution](/docs/CS/AI/LLM/Agent/Product/Pi/ModelResolution.md) 把用户给的字符串变成 provider + model + thinking 级别，并与扩展注入的 provider 组合；[Modes and RPC](/docs/CS/AI/LLM/Agent/Product/Pi/ModesAndRpc.md) 讲四种外壳如何共享一个内核、严格 JSONL 分帧为何不用 readline、以及扩展 UI 怎样桥接给外部客户端。
+**Chord 为什么拆成三册**：它在源码里是 87,329 行（`packages/chord/src`，全仓最大包），旧文档只有 177 行——31 节设计文档里只覆盖了 contracts / facets / links / delta / derive / admission / reload。三册按「运行时 / 存储 / 跨进程」切开，共用同一份 `docs/design.md`：[Chord Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRuntime.md) 讲三种角色（client / server / worker）、地址是算出来的而不是写出来的、一次 hold 的三个检查点、reload 是逐 host 推出而非重启；[Chord Store](/docs/CS/AI/LLM/Agent/Product/Pi/ChordStore.md) 讲文档与事务——一次 delta 提交约三条语句、迁移按访问触发、read index 的 skip test 为什么能只测一个读；[Chord Remote](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRemote.md) 讲 link / hold / wire 三层与 job 如何活过调用结束与 reload。概念本身仍在 [Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md)。
 
-**再往下一层是协议与生态**：[Stream Normalization](/docs/CS/AI/LLM/Agent/Product/Pi/StreamNormalization.md) 把几十家 provider 的原生流归一成 `AssistantMessageEvent`，`partial` 是共享累积对象而非快照；[Auth and Images](/docs/CS/AI/LLM/Agent/Product/Pi/AuthAndImages.md) 讲凭据所有权、按 provider 串行化的刷新，以及图像生成那条完全独立的 API 支路；[Evals](/docs/CS/AI/LLM/Agent/Product/Pi/Evals.md) 是架在 `vitest-evals` 上的文档增益评测，只有 `*.docs.eval.ts` 走两臂配对；[Experimental Apps](/docs/CS/AI/LLM/Agent/Product/Pi/ExperimentalApps.md) 记录 p2/p3 的实验设计——乐观 UI、reload loop、Pi Roam 方向，**都是设计文档而非已发布能力**。
+**从用户行为下探到实现层**：[Session Runtime](/docs/CS/AI/LLM/Agent/Product/Pi/SessionRuntime.md) 补上会话装配与压缩实现——runtime 持有「session + cwd-bound services」整体替换，压缩是纯函数、结果作为 compaction entry 追加；[Configuration](/docs/CS/AI/LLM/Agent/Product/Pi/Configuration.md) 讲 global/project 双层设置、未信任项目整层失效、「只写改动字段」的并发安全持久化，以及启动期五个幂等修补（判据是「目标是否存在」，不是版本号）；[Model Resolution](/docs/CS/AI/LLM/Agent/Product/Pi/ModelResolution.md) 把用户给的字符串变成 provider + model + thinking 级别，并与扩展注入的 provider 组合；[Modes and RPC](/docs/CS/AI/LLM/Agent/Product/Pi/ModesAndRpc.md) 讲四种外壳如何共享一个内核、严格 JSONL 分帧为何不用 readline、以及扩展 UI 怎样桥接给外部客户端。
+
+**再往下一层是协议与生态**：[Stream Normalization](/docs/CS/AI/LLM/Agent/Product/Pi/StreamNormalization.md) 把几十家 provider 的原生流归一成 `AssistantMessageEvent`，`partial` 是共享累积对象而非快照；[Auth and Images](/docs/CS/AI/LLM/Agent/Product/Pi/AuthAndImages.md) 讲凭据所有权、按 provider 串行化的刷新，以及图像生成那条完全独立的 API 支路；[Evals](/docs/CS/AI/LLM/Agent/Product/Pi/Evals.md) 是架在 `vitest-evals` 上的文档增益评测，只有 `*.docs.eval.ts` 走两臂配对；[Experimental Apps](/docs/CS/AI/LLM/Agent/Product/Pi/ExperimentalApps.md) 记录 `apps/` 下的应用线——**p4 是实装**（一个人一个 Pi：supervisor + server + 一会话一 worker，base/plugin/data 三层，OS 用户即信任边界，三个壳只是页面容器），p2 是自托管的实验 UI（README 自标 "will be gone soon"），p3 已在 v1.10.0 删除、只留历史引用。
+
+## One Request, End To End
+
+前面每一节各讲一层。把层串起来看，一次用户输入只经过七个位置，顺序固定，退化路径也固定：
+
+<div style="text-align: center;">
+
+![](./img/pi-request-trace.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 一行输入的一生：七段链路与一条回边。读法见下文三段。</p>
+
+**第一段（1→2）是本地判断**。`InteractiveMode.prompt()` 先查 slash 命令表——命中就是本地动作，`/compact`、`/export`、`/share`、`/model` 都在这里就结束了，一个 token 都不发给模型；只有没命中的才组装成 user 消息交给 `AgentSession.prompt()`。这条分界决定了很多「为什么它不花 token」的问题，也决定了 `/` 开头的输入为什么不能当普通文本发。
+
+**第二段（3→5）是核心循环**，属于 `pi-agent-core`，它不知道压缩、不知道重试、不知道会话文件在哪。`prepareNextTurn` 把新消息并入历史、注入待发的 steering，`provider stream` 边生成边发事件（TUI 因此能流式重绘），模型吐出的同一批 `toolCall` 并发执行、结果按序回填成 `toolResult`。工具**失败**在这里不抛给用户：错误文本进消息，让模型自己决定下一步；只有中止信号才截断整批。这是「agent 能自己修错」和「工具报错刷屏」的分水岭。
+
+**第三段（6→7）是外壳的裁决**，也是全书最重要的一个接缝。内层 `agent_end` 只代表这一轮跑完，`AgentSession._handlePostAgentRun()` 要做唯一一次裁决：错误可重试 → 退避后重跑；压缩命中 → 压完再跑；队列非空 → `continue()`；三者皆否 → 过 `agent_before_settle` 钩子，返回 false 才 `agent_settled`。右侧那条回边画的不是新请求，而是「让内层再跑一轮」——历史只有一份，所以压缩与重试永远不会切进半截生成里。细节见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)。
+
+落盘在第 7 格才算完：新条目按 `parentId` 追加进会话文件，会话树因此天然可分叉（见 [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md)）；「打断」不是杀进程，是插一条 steering 消息（见 [Interaction](/docs/CS/AI/LLM/Agent/Product/Pi/Interaction.md)）。
+
+**读这条链路最有用的一句**：想加「重试换模型」「按成本提前压缩」「多一步审批」，都该动第 6 格；想改提示词、工具集、上下文，动第 3 格之前的装配；改内层循环几乎总是错的选择，因为它被设计成无状态。
+
+## Coverage Boundary
+
+本子树 31 册、按「跑起来 → 跑一轮 → 看状态 → 接外部 → 换实现」铺开。拿 v1.10.0 的 `packages/` 与 `apps/` 树反查，广度到模块面闭合，**原先登记的三处机制空白已全部补上**；`dot` 图已全部换成手绘 SVG（全树 15 张，`check_dot` 归零）。
+
+| 原登记缺口（v1.10.0） | 体量 | 补在哪 |
+| :--- | :--- | :--- |
+| `coding-agent/src/core/model-runtime.ts` | 1,087 行 | [ModelResolution](/docs/CS/AI/LLM/Agent/Product/Pi/ModelResolution.md) 新增 `## The Runtime: Strings to Requests`：五处 provider 来源、snapshot 与刷新代数、凭证串行化、`prepareRequest` 四步、以及「换模型不迁移历史」 |
+| `src/migrations.ts` + `src/config.ts` | 315 + 697 行 | [Configuration](/docs/CS/AI/LLM/Agent/Product/Pi/Configuration.md) 新增 `## Startup Repairs`（五个幂等修补，判据是「目标是否存在」而非版本号）与 `## Paths and Identity`（名字来自包清单、路径禁止缓存） |
+| `apps/p4`、`apps/p4-mac`、`apps/p4-windows` | 36 万行 TS + Swift + C# | [ExperimentalApps](/docs/CS/AI/LLM/Agent/Product/Pi/ExperimentalApps.md) 新增 `## p4: One Pi per Person`：base/plugin/data 三层分工、命令与四类目录、OS 用户即信任边界、on-demand worker、30 余个内建插件与三个壳的现状 |
+
+Chord 原本是第四处：87,329 行源码对 177 行文档，现已拆成 [Chord](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) + 运行时 / 存储 / 跨进程三册，各配一张图。
+
+已补上的六处（留档以免重复开题）：装包生命周期 → [Packages](/docs/CS/AI/LLM/Agent/Product/Pi/Packages.md)；HTML 导出与 `/share` → [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md) 的 `### Export` / `### Share`；资源发现与合并 → [Extensions](/docs/CS/AI/LLM/Agent/Product/Pi/Extensions.md) 的 `## Resource Loading`；模型运行时 → 本节第一行；启动修补与路径 → 本节第二行；p4 三端 → 本节第三行。
+
+剩下两条纵切缺口（不分册，但要贯穿多页）：
+
+- **失败面**：错误如何分类（可重试 / 不可重试 / 中止）、重试退避的实际上限、工具失败的三种归宿（回填给模型 / 抛给用户 / 终止本轮）散在 AgentLoop 与 Tools 里，没有汇总页。
+- **版本边界**：本子树事实按 v1.10.0，但仓库已有 **v1.11.0**（tag `968e9384`）未复核；每页头部应逐步统一成「按 v1.10.0 核，未复核 v1.11.0」。
 
 ## Trade-offs
 
@@ -214,7 +237,10 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 - [Codex](/docs/CS/AI/LLM/Agent/Product/Codex/Codex.md) / [Claude Code](/docs/CS/AI/LLM/Agent/Product/ClaudeCode/ClaudeCode.md) / [OpenCode](/docs/CS/AI/LLM/Agent/Product/OpenCode/OpenCode.md) — 同层产品对照
 - [MCP](/docs/CS/AI/LLM/Protocol/MCP.md) — Pi 内置 MCP 客户端的外部协议面
 - [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md) — agent 主循环原理专项
+- [Packages](/docs/CS/AI/LLM/Agent/Product/Pi/Packages.md) — 装包生命周期：源解析、安装根、按需装、更新与回滚
+- [Session](/docs/CS/AI/LLM/Agent/Product/Pi/Session.md) — 会话树、分支，以及 `### Export` / `### Share` 两条出场路径
 - [Chord / Schema / TUI / MCP / Telemetry](/docs/CS/AI/LLM/Agent/Product/Pi/Chord.md) — 五个基础能力包的分册入口（从 Chord 互链可达其余四篇）
+- [Chord Runtime / Chord Store / Chord Remote](/docs/CS/AI/LLM/Agent/Product/Pi/ChordRuntime.md) — Chord 的三册深挖：角色与地址 / 文档与事务 / link 与 job
 - [SessionRuntime / Configuration / ModelResolution / ModesAndRpc](/docs/CS/AI/LLM/Agent/Product/Pi/SessionRuntime.md) — 实现层四册（互链可达）；从其中的 StreamNormalization 再进协议与生态四册（StreamNormalization / AuthAndImages / Evals / ExperimentalApps）
 
 ## References

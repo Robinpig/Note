@@ -1,80 +1,213 @@
+> 版本基线：v2026.12.20（commit `23b5b23`）。事实源：`src/channels/`（538 个文件，其中 `plugins/` 231、`message/` 79、`message-access/` 37、`turn/` 33、`inbound-event/` 17）、`src/channels/bundled-channel-ids.generated.ts`、`src/channels/plugins/types.plugin.ts`。具体渠道实现在 `extensions/`（190 个扩展），**不在 `src/channels/`**。
+
 ## Introduction
 
-渠道是 OpenClaw 的入站 / 出站两端：消息从 Slack / Telegram / WhatsApp / CLI / Web UI / 原生 app 进来，路由到 agent，再投递回平台。这一页展开 [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md) 枢纽那条主链路的两端——入站 turn 管线与出站双路径；消息进来之后交给 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)，落哪个会话由 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 决定，准入与投递的校验点属于 [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) 的 authority 主线。
+渠道层最容易犯的错，是把它当成"收发消息的胶水"。实际上它有三件不同的事：
 
-## Message Path
+- **契约**：`ChannelPlugin` 是一个由**约 30 个可选适配器**拼成的对象。某个渠道不支持线程，就不实现 `threading`；不支持富文本流式，就不实现 `streaming`。**缺适配器 = 不支持该能力**，不是空实现。
+- **准入**：一条入站事件要过六道门才可能唤醒 agent，任何一道 `skip` 都不会进 agent，也不会写任何状态。
+- **呈现**：出站不是"把文本发出去"，而是把 agent 的过程做成**一条不断编辑的消息**（进度草稿），最后定稿或删掉。
 
-核心运行链路：
+`src/channels/` 只提供这三件事的机制，具体平台协议在 `extensions/`。这条边界很硬：插件不能直接 import 核心实现，必须走 `plugin-sdk` 契约。
 
-```
-Channel（telegram / whatsapp / slack / 本地 CLI / Web UI / 原生 App）
-  │ 入站消息
-  ▼ Gateway（auth 校验 + session 投影）
-  │ session-row-projection 绑定请求上下文到运行时 owner
-  ▼ Agent runtime（装配 agent、建立 admitted run context、run authority）
-  │ 选择模型 / 工具（按 plugin owner 的 availability & selection 契约）
-  ▼ LLM provider（provider-runtime → provider 插件，如 anthropic / bedrock）
-  │ stream / tool-call
-  ▼ Tools / Plugins / MCP（经 plugin-sdk 契约执行）
-  │ 结果
-  ▼ 回写 Session（SQLite 投影）/ 经 Channel 出站回复
-```
+## Architecture Map
 
-agent run 产生事件后，一次事件有三条分发路径：**WS 广播**（给 operator 连接：原生 app / Web / ACP client，远端 worker 连接被刻意排除在 chat 广播之外）、**node-session 推送**（给远端 worker 上的 session 做本地渲染）、**外部渠道投递**（Slack / WhatsApp 等平台 API，由 agent 运行时主动调用 message send，独立于 WS 广播）。
+<div style="text-align: center;">
 
-## Channel Adapters
+![](./img/openclaw-channels.svg)
 
-渠道接入的边界要先分清：**具体渠道（Slack / Telegram / WhatsApp / Discord / Feishu / IRC / Matrix / Mattermost / MS Teams / Signal 等）不在 `src/channels/`，而是作为 extension 插件存在；`src/channels/` 只提供核心机制层**（registry / pairing / threading / allow-from / 消息适配器 / 入站分类 / turn 管线），且明确禁止插件直接 import 这一层，必须经 plugin-sdk 契约接入。这正是「一次接入，全渠道响应」的适配器模式。
+</div>
 
-渠道插件实现的是 `ChannelPlugin` 契约——一个聚合多个 adapter surface 的对象，按需组合：
+<p style="text-align: center;">图 1. Channels 三视图：插件契约（左）、入站六道门（中）、出站呈现栈（右）；底部是内置渠道与 DM 前置守卫的账本。</p>
 
-```
-id / meta / capabilities     # 身份与能力声明（chatTypes / media / threads / reactions…）
-config / setup / setupWizard # 账户列举、接入向导
-pairing / security / groups / mentions / allowlist / command-gating
-gateway                      # startAccount 启动平台连接、收消息、调 AI 回复
-outbound                     # 主动发消息到平台（message tool 用）
-threading / message / messaging / streaming
-directory / resolver / actions / heartbeat
-```
+## The Contract: ChannelPlugin as a Capability Set
 
-入站是一条 adapter-driven 的 turn 管线：
+契约定义在 `src/channels/plugins/types.plugin.ts`，本质是一个巨大的可选面：
 
-```
-平台原始事件
-  → adapter.ingest(raw)           # 解析成 NormalizedTurnInput
-  → adapter.classify(input)       # user_request 唤醒 agent / room_event 被动
-  → adapter.preflight(input)      # ChannelTurnAdmission 准入
-  → adapter.resolveTurn(...)      # 解析成 routed turn（含 routeSessionKey）
-  → runPreparedChannelTurn        # 触发 agent run
+```ts
+export type ChannelPlugin<ResolvedAccount = any, Probe = unknown, Audit = unknown,
+  GatewayVersion extends 1 | 2 = 1> = Omit<ChannelSetupPlugin, "config"> & {
+  defaults?: { queue?: { debounceMs?: number } };
+  reload?: { configPrefixes: string[]; noopPrefixes?: string[]; accountScopedRestart?: boolean };
+  config: ChannelConfigAdapter<ResolvedAccount>;   // 必填
+  configSchema?: ChannelConfigSchema;
+  pairing?; security?; groups?; mentions?; outbound?; status?; gateway?; auth?;
+  identityLink?; approvalCapability?; elevated?; commands?; lifecycle?; secrets?;
+  allowlist?; doctor?; bindings?; conversationBindings?; streaming?; threading?;
+  message?; messaging?; agentPrompt?; directory?; resolver?; actions?; heartbeat?;
+  agentTools?: ChannelAgentToolFactory | ChannelAgentTool[];
+  gatewayMethods?: string[];
+  gatewayMethodDescriptors?: ChannelGatewayMethodDescriptor[];
+};
 ```
 
-准入模型 `ChannelTurnAdmission` = `dispatch | observeOnly | handled | drop`，与 worker placement 的 run authority 同源：**入站事件也先过 admission 再执行**。执行核心还内建两项治理：丢弃 agent 自己发出、被平台回传当入站的消息（防回声），以及检测两个 bot 互相触发（防循环）。群里未 @ 的消息默认 `room_event` 不唤醒，mention / 控制命令才视为 `user_request`。
+按职责分成四组更好记：
 
-出站有两条路径：**被动 reply**（agent run 的回复阶段自动投递，缓冲分块后经渠道 reply adapter 发回原会话）与 **主动 send**（agent 调用 `message` 工具，经 `runMessageAction` 解析目标后调 outbound adapter，做出站白名单校验）。
+| 组 | 适配器 | 回答的问题 |
+| :--- | :--- | :--- |
+| 接入与身份 | `config`（唯一必填）、`pairing`、`security`、`auth`、`identityLink`、`allowlist`、`resolver` | 这个账户怎么连、谁能用、身份怎么归一 |
+| 消息与呈现 | `message`、`messaging`、`outbound`、`streaming`、`threading`、`mentions`、`actions`、`agentPrompt`、`agentTools` | 能发什么形态、能做什么动作、能给 agent 什么提示 |
+| 群组与权限 | `groups`、`commands`、`elevated`、`approvalCapability`、`gatewayMethods` | 群规矩、命令白名单、高危操作的审批面 |
+| 运维 | `status`、`lifecycle`、`secrets`、`doctor`、`bindings`、`conversationBindings`、`directory`、`heartbeat` | 健康探测、启停、密钥、自检、会话绑定 |
 
-## Inbound Routing
+两个字段值得单独说：
 
-入站消息落到哪个 agent 由 `src/routing/` 的**纯函数**决定——无运行时、无 I/O，仅凭 config 把渠道流量解析成 `agentId + accountId + sessionKey`，唯一回写是挂在 config 对象上的进程稳定 WeakMap 缓存。设计意图写在 `src/agents/AGENTS.md` 里：target 解析用轻量纯 helper，**不为分类去加载 channel plugin**。
+- **`config` 是唯一必填项**。没有账户配置能力的渠道插件连"被配置"都做不到，所以它是契约的地基。
+- **`reload.configPrefixes`** 决定热重载时这个渠道盯哪些配置前缀，`noopPrefixes` 声明"这些前缀变了也不用重启"，`accountScopedRestart` 允许只重启受影响的账户。**热重载的粒度是插件自己声明的**，不是全局一刀切。
 
-入口 `resolveAgentRoute` 出入都是显式结构，输出带 `matchedBy` 溯源标签枚举每档优先级；渠道侧唯一调用者是入站信封 `resolveChannelInboundRouteEnvelope`，由 `route.sessionKey` 派生 store path。优先级阶梯是一条有序 `||` 链：
+## Bundled Channels: A Generated Registry
 
+内置渠道清单是**生成物**：`bundled-channel-ids.generated.ts` 头部写着 `Auto-generated by scripts/generate-bundled-channel-config-metadata.ts. Do not edit directly.`
+
+它记录了 **28 个**内置渠道：
+
+> a2a · buzz · clickclack · discord · feishu · googlechat · imessage · irc · line · matrix · mattermost · msteams · nextcloud-talk · nostr · qa-channel · raft · reef · signal · slack · sms · synology-chat · telegram · tlon · twitch · whatsapp · x · zalo · zalouser
+
+三个字段的作用各不相同：
+
+- **`aliases`**（28 个里有 9 个带别名）：让 `imessage` / `iMessage` / `imsg` 这类写法归一到同一个 id。归一逻辑在 `registry-normalize.ts`。
+- **`order`**：设置向导里的展示顺序。`qa-channel` 是 `999`（永远排最后，因为它只是个测试渠道），`a2a` 与 `line` 都是 `75`、`x` 与 `clickclack` 都是 `85`——**同 order 表示同组**，不是笔误。
+- **`configurable`**：是否出现在可配置列表里。
+
+另有一个特殊常量：`BUNDLED_CANONICAL_ACCOUNT_KEY_CHANNELS = ["telegram"]`。含义是**只有 telegram 的账户键是规范键**，其它渠道的"账户"是映射出来的。这类不对称在渠道层很常见，写代码时不要假设所有渠道的 account 语义一致。
+
+为什么清单要生成？因为**向导顺序、别名归一、文档链接、配置 schema 投影**四处必须与代码一致；手写必然漂移。
+
+## Inbound: Event Class, Then Four Kinds of Admission
+
+入站第一步不是判断"要不要回"，而是**归一事件类别**（`inbound-event/kind.ts`）：
+
+```ts
+export type ChannelEventClass = {
+  kind: "message" | "command" | "interaction" | "reaction" | "lifecycle" | "unknown";
+  canStartAgentTurn: boolean;
+  requiresImmediateAck?: boolean;
+};
 ```
-binding.peer → binding.peer.parent（线程继承）→ binding.peer.wildcard
-  → binding.guild+roles → binding.guild → binding.team
-  → binding.account → binding.channel → default
+
+`reaction`（表情回应）和 `lifecycle`（成员加入/离开）大多数情况**不能**开启 agent turn，但可能需要立即 ack。把它们和 `message` 混在一个管线里，是很多 agent 项目"被表情刷醒"的根因。
+
+归一之后是准入，`src/channels/turn/` 里的 `ChannelTurnAdmission` 只有四个值：
+
+```ts
+| { kind: "dispatch"; reason?: string }
+| { kind: "observeOnly"; reason: string }
+| { kind: "handled"; reason: string }
+| { kind: "drop"; reason: string; recordHistory?: boolean };
 ```
 
-落不到就回退 `defaultAgentId` / legacy agent，并给出「加 channel-wide binding」的提示。
+四个值的分工很清楚：`dispatch` 才真正跑 agent；`observeOnly` 进上下文但不执行；`handled` 表示已被别处处理（比如命令）；`drop` 丢弃，且**可以选择是否记入历史**（`recordHistory`）——`drop` 不写历史是默认，因为"被丢弃的消息"不该出现在下一轮的上下文里。
 
-account 归一有几条硬规则：`DEFAULT_ACCOUNT_ID = "default"`，`normalizeAccountId` 把 undefined / 空串 / 非法值一律归到 `"default"`，带 512 上限缓存且**拒绝原型键**；wildcard `*` 与隐式 default 分两路——`accountId="*"` 进 `byAnyAccount`，具体或省略的经归一进 `byAccount`。这与 CLI 语义一致：`--bind <channel>` 不带 accountId 时只匹配字面 `default`，`*` 是更弱的 channel-wide 回退。
+配套两个治理件：`bot-loop-protection.ts` 防"两个 bot 互相触发"，`durable-delivery.ts`（11 KB）把出站投递做成可恢复的——投递失败不是"消息丢了"，而是有账可查、可重投。
 
-**一条事实修正**：路由读的是**顶层 `cfg.bindings: AgentBinding[]`**（zod 根字段），**不是 `agents.entries.*.bindings`**——`AgentsConfig` 根本没有 per-entry `bindings` 字段；`agents bind` / `applyAgentBindings` 写的就是 `cfg.bindings`。另外 ACP bindings 常被人写成 `agents.entries.*.bindings[].acp`，那其实是同一数组 `cfg.bindings` 按 `normalizeBindingType` 分出 route / acp 两支。
+## The Six Gates
+
+图 1 中间那条链是这一层最有价值的部分，六道门的具体规则都能在源码里找到：
+
+**① 事件归一**：决定这是不是一次"可以唤醒 agent"的事件（见上节）。
+
+**② 去重与防抖**：`inbound-debounce-policy.ts`。同一发送者在短时间连发多条时合并处理，避免一个想法被拆成五轮 agent 调用。
+
+**③ DM 策略与白名单**：`allow-from.ts` 的规则比想象中细：
+
+```ts
+export function mergeDmAllowFromSources(params: { allowFrom?; storeAllowFrom?; dmPolicy? }) {
+  const storeEntries =
+    params.dmPolicy === "allowlist" || params.dmPolicy === "open" ? [] : (params.storeAllowFrom ?? []);
+  return normalizeStringEntries([...(params.allowFrom ?? []), ...storeEntries]);
+}
+```
+
+**`dmPolicy` 是 `allowlist` 或 `open` 时，持久化的 `storeAllowFrom` 一律被忽略**。理由：这两种策略下"谁被允许"必须由配置显式决定，不能因为历史上有过一条持久授权就自动放行。这正是一个"越权只看配置"的纪律。白名单条目还支持 `accessGroup:<name>` 前缀（`parseAccessGroupAllowFromEntry`），把一组人打包引用。
+
+群侧另有 `resolveGroupAllowFromSources`：有 `groupAllowFrom` 就用它，没有则看 `fallbackToAllowFrom !== false` 才回落到 `allowFrom`——**回落是可选行为，不是默认行为**。
+
+**④ 群内提及门**：`mention-gating.ts`。`requireMention` 关掉就全放行；开着时，除了显式 @，还有四类**隐式提及**：
+
+```ts
+type InboundImplicitMentionKind = "reply_to_bot" | "quoted_bot" | "bot_thread_participant" | "native";
+```
+
+输出是一个决策对象而不是布尔值：`{ effectiveWasMentioned, shouldSkip, implicitMention, matchedImplicitMentionKinds, shouldBypassMention }`。保留"命中了哪几类"是为了可解释——排查"这条为什么被回了"时，`matchedImplicitMentionKinds` 就是答案。
+
+**⑤ 命令门**：`hasControlCommand` 与 `commandAuthorized` 是**两个条件**。"这条消息带控制命令"和"这个人有权发控制命令"必须分开判，否则任何一个提权都会变成命令注入。
+
+**⑥ 交给 Routing**：产出 `{ channel, accountId, peer }`，由 `src/routing/` 的九档纯函数决定落到哪个 agent（见 [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md)）。
+
+六道门共同的性质：**每一道都是 skip-or-pass**。没有"降级放行"，也没有"出错就放过"。这是整条链最重要的设计。
+
+## Outbound: One Breathing Message
+
+出站最容易被低估。朴素做法是"agent 每产出一段就发一条"，结果是刷屏。OpenClaw 的做法是**把过程合成一条不断编辑的消息**：
+
+**① 草稿闸门**（`progress-draft-gate.ts`）：`DEFAULT_PROGRESS_DRAFT_INITIAL_DELAY_MS = 1_500`。第一个工作事件到来后**等 1.5 秒**才创建进度消息——如果任务 1 秒就完了，就不该出现"创建再删除"的闪烁。闸门内部是一个五态机：`idle → scheduled → starting → started → disposed`，并用 `workEvents` 计数记录"这段时间有多少工作发生过"。
+
+**② 合成器**（`progress-draft-compositor.ts`，25 KB）：把工具运行、状态文本、diff 统计（`progress-draft-diffstat.ts`）、工具字形（`progress-tool-glyphs.ts`）合成同一条消息的内容。它区分**优先级行**与**注意力行**（`progress-draft-lines.ts` 的 `isChannelProgressPriorityLine` / `isChannelProgressAttentionLine`），因为它们在同一块 UI 里的位置不同。
+
+**③ 切片**（`draft-streaming-chunking.ts`）：按渠道上限切，且用 `sliceUtf16Safe` ——**不切断代理对**（emoji、部分 CJK 扩展字符）。同时有合并窗口，避免"一个字一条"。
+
+**④ 定稿或删草稿**（`draft-stream-controls.ts`）：最终文本到达就 `finalize` 成正式消息；否则删掉草稿。删除失败只 `warn`，**不阻断回复**——呈现层的失败不能影响业务层的成功。
+
+`streaming` 适配器是可选的，也可以被配置关掉：关掉就退化成"只发最终消息"。这就是"缺适配器 = 不支持"的实际效果。
+
+## The Pre-Crypto DM Guard
+
+直聊（DM）还有一层更靠前的守卫，在**解密之前**就拦（`direct-dm-guard-policy.ts`）：
+
+| 项 | 默认值 | 作用 |
+| :--- | :--- | :--- |
+| `allowedKinds` | `[4]` | 只接受这一种消息 kind |
+| `maxFutureSkewSec` | `120` | 时间戳超前不超过 2 分钟 |
+| `maxCiphertextBytes` | `16 KB` | 密文上限 |
+| `maxPlaintextBytes` | `8 KB` | 明文上限 |
+| `rateLimit.windowMs` | `60_000` | 限流窗口 |
+| `rateLimit.maxPerSenderPerWindow` | `20` | 每发送者每窗口 |
+| `rateLimit.maxGlobalPerWindow` | `200` | 全局每窗口 |
+| `rateLimit.maxTrackedSenderKeys` | `4_096` | 只追踪最近这么多发送者键 |
+
+设计意图很明确：**先按尺寸和频率拦，再花 CPU 解密**。时间戳超前检查（`maxFutureSkewSec`）是防重放的最低成本手段；`maxTrackedSenderKeys` 则是防"限流表本身被撑爆"——超过 4,096 个发送者键后旧键被淘汰，宁可让老发送者重新获得配额，也不让内存无界增长。
+
+## Threads and Conversation Bindings
+
+线程不是"消息的一个属性"，而是**绑定关系**：`thread-bindings-policy.ts`（6.4 KB）、`thread-addressing.ts`、`conversation-binding-route-facts.ts`（7.1 KB）三者分管策略、寻址与路由事实。`conversation-bindings.ts` 把"这个会话绑定到哪个目标"做成可查询的对象，`binding-routing.ts`（10.5 KB，在 `plugins/`）则把它接进插件的路由面。
+
+这一层的细节留给 [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md) 与 [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)，这里只需记住一条：**线程键与会话键是两套东西**——线程绑定决定"消息投到哪个 thread"，会话键决定"哪个 agent 的哪段上下文"。
+
+## What This Page Does Not Cover
+
+- 九档路由与九档之外的会话键规则 → [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md)
+- 渠道插件怎么注册、manifest 怎么声明 → [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)
+- 附件与媒体怎么处理 → [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)
+- 准入链之后的 run authority → [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## Relative to the Old Page
+
+旧页有一条正确但不够锐的判断（"具体渠道在 extension，`src/channels/` 只提供机制层"），本轮按 v2026.12.20 补了三处具体化：
+
+| 旧口径 | 本页结论 |
+| :--- | :--- |
+| 渠道数量用"Slack / Telegram / WhatsApp / Discord / Feishu / IRC / Matrix / Mattermost / MS Teams / Signal 等"举例 | 内置 **28 个**，清单在 `bundled-channel-ids.generated.ts`，带 `order` 与 9 个别名 |
+| `ChannelTurnAdmission` 四值 | 四值确认，且 `drop` 多了 `recordHistory?: boolean` 这个可选位 |
+| 契约按"id/meta/capabilities + 若干 adapter"列举 | 实际是约 30 个可选适配器，`config` 是唯一必填，另有 `reload.configPrefixes` 声明热重载粒度 |
+| `DEFAULT_ACCOUNT_ID` 归一（含拒绝原型键） | 确认：`normalizeOptionalAccountId` 用 `normalizeAgentIdStrict` + `isBlockedObjectKey` |
 
 ## Links
 
-- [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
+- [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
+- [Routing](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Routing.md)
 - [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md) / [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)
-- [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
-- [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md) / [Process](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Process.md)
+- [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## References
+
+1. `src/channels/plugins/types.plugin.ts` — `ChannelPlugin` 契约
+2. `src/channels/bundled-channel-ids.generated.ts` — 28 个内置渠道、`order`、别名、`BUNDLED_CANONICAL_ACCOUNT_KEY_CHANNELS`
+3. `src/channels/turn/types.ts` — `ChannelTurnAdmission` 四值、`ChannelEventClass`
+4. `src/channels/allow-from.ts` — `mergeDmAllowFromSources()`、`accessGroup:` 前缀
+5. `src/channels/mention-gating.ts` — 四类隐式提及与决策对象
+6. `src/channels/direct-dm-guard-policy.ts` — 解密前置守卫的全部默认值
+7. `src/channels/progress-draft-gate.ts` — 1,500ms 草稿闸门与五态机
+8. `src/channels/progress-draft-compositor.ts`、`draft-streaming-chunking.ts` — 合成与切片
+9. `src/channels/turn/bot-loop-protection.ts`、`durable-delivery.ts` — 防互激与可恢复投递
+10. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/channels`（110 篇）

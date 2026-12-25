@@ -180,6 +180,71 @@ function thinkingFromProps(props: LlamaServerProps): LlamaThinking {
 
 **Why This Shape**：本地模型的思考能力写在 chat template 里，服务端的能力声明常缺失或过时；把 template 当权威来源，能让 `/thinking` 提供的档位与实际可发送的参数一致。用 `thinkingLevelMap` 承接探测结果，复用了 provider-composer 已有的「Pi 级别 → provider 值」映射机制，无需为 llama.cpp 另造一套思考级别系统。
 
+## The Runtime: Strings to Requests
+
+前面的解析与组合都是纯函数，真正被 agent 长期持有的是 `ModelRuntime`（`core/model-runtime.ts`，1,087 行）。它一个类同时扮演两个角色：**实现 `Models` 接口**（目录、鉴权、流式、图像、分类、deferred）与**做 agent 的唯一模型闸门**（`stream` / `completeSimple` / `generateImages` / `classify` 全走它）。所以「换模型不动机器」不是约定，而是结构：agent 手里只有一个 runtime 引用。
+
+### Five Sources, One Provider Set
+
+provider 的实例不是从一张表读出来的，是**每次重建时按五处来源叠出来的**（`providerIds()` 取并集、`composeProvider()` 逐个合成）：
+
+| 来源 | 字段 | 说明 |
+| :--- | :--- | :--- |
+| pi-ai 内置目录 | `defaultBuiltins` | `builtinProviders()` + 单独的 `google-ai-ultra`（需应用自带 client） |
+| 半径网关重写 | `builtins` | `models.json` 里 `oauth: "radius"` 且带 `baseUrl` 的 provider 会被替换成 `radiusProvider()`，网关地址去掉 `/v1` 尾巴 |
+| 原生注册 | `nativeExtensionProviders` | 扩展直接给出完整 `Provider` 对象 |
+| 配置文件覆盖 | `config` | `models.json` 的 provider 覆盖，交给 `composeModelProvider()` |
+| 扩展配置 | `extensionProviders` | 扩展只给 `ProviderConfigInput`，同样走合成 |
+
+`composeProvider()` 里有一条容易被忽略的短路：**没有任何覆盖时原样返回内置对象**（注释："use the builtin untouched so its auth/login/stream behavior is exact"）。合成过程抛错不炸启动，错误记进 `compositionErrors` 并退回归属 base——provider 列表照旧可用，坏配置只让那一家退回内置实现。
+
+虚拟模型（`pi-virtual` 路由）是第六个来源但形态不同：它挂在 provider 名下，由 `recomposeProvider()` 用 `withVirtualModels()` 把真实模型与虚拟条目拼成一个 provider。`getPhysicalModel()` 会剔掉虚拟条目——凡是「要发真实请求」的地方都只认 physical。
+
+### Snapshot, Generations and Availability
+
+`ModelRuntime` 对外读的是一份 **snapshot**（`all` / `available` / `configuredProviders` / `storedProviders` / `auth`）。同步读走它（`getAvailableSnapshot()`），异步读走 `getAvailable()`。
+
+刷新用**代数（generation）**解决乱序：每次整轮刷新 `++availabilityRefreshSeq`，同时把每个 provider 的单家序号也推进一格；刷新返回时若 `seq !== availabilityRefreshSeq` 就直接丢弃——一次较早开始、较晚返回的整轮刷新不会覆盖新结果。单家刷新（`refreshProviderAvailability`）先 `++availabilityRefreshSeq` 作废在飞的整轮，再比 `providerAvailabilitySeq`，只把自己那一家合进 snapshot（保留其它 provider 的可用模型）。
+
+错误只有一格：`availabilityError` 由最新一轮写入，`getError()` 读它。所以 "为什么模型列表空着" 的排查顺序是 `getError()` → `getProviderAuthStatus()` → `compositionErrors`，而不是翻日志。
+
+`getProviderAuthStatus()` 还编码了一个真实 bug 的修复（注释引 #12164）：**存储里存在凭证不等于已配置**——`!command` 形式的 key 解析失败时 `configured` 为 false 但 `source` 仍是 `"stored"`，这样 UI 能区分「没有凭证」和「凭证坏了」。
+
+### Credentials: One Lane per Provider
+
+凭证写操作按 provider **串行**（`enqueueCredentialOperation`）：前一个操作的 `tail` 作为下一个的前驱，abort 只在真正开跑前生效。写完必须同步一次本地状态（重合成 provider → 单家目录刷新 → 重算 snapshot → 单家可用性刷新）；同步失败抛 `CredentialSynchronizationError`，消息是 "Credential X committed for Y, but local synchronization failed"——**远端已提交、本地未同步**是一个必须被显式表达的中间态，不能变成「登录失败」。
+
+`settleCredentialWrites()` 是退出前的收尾：后台目录刷新可能正在轮换 OAuth token，不等它就可能丢掉刚换到的 refresh token。
+
+### prepareRequest: Where a Call Actually Gets Its Identity
+
+所有模型调用最终汇到 `prepareRequest()`，它做四件事，顺序不可换：
+
+1. **查 provider**：不在目录里就 `ModelsError("provider")`。
+2. **解鉴权**：`getAuth(model, {apiKey, env, signal})`，没结果就是 `ModelsError("auth")`——这是「未配置 provider」的唯一出口。
+3. **改模型而不改目录**：`resolution.auth.baseUrl` 存在时**复制一份 model 带上 baseUrl**，原对象不动。所以同一模型能因凭证不同打到不同端点。
+4. **合请求头**：`getOpenCodeSessionHeaders()` → `resolution.auth.headers` → 调用方 `headers` → `transformHeaders`，四层右覆盖；`env` 同理合并。
+
+`stream()` 把这些包进 `lazyStream()`：**鉴权与请求头的解析推迟到流真正被消费时**，构造流不产生任何 I/O，也不锁死 provider 实例——这正好配合 reload 与凭证轮换。
+
+### Switching Models Does Not Migrate Anything
+
+这是最常见的误解。`setModel()` 的全部动作是：`checkAuth()` 校验 → `agent.state.model = model` → **追加一条 `model_change` entry** → 按 `per-model 覆盖 > 全局默认 > 当前级别 > DEFAULT` 选 thinking → `setThinkingLevel()`（内部再 `clampThinkingLevel()` 到新模型支持的档）→ 发 `model_select` 事件。`persist: true` 才顺带写全局默认模型。
+
+所以：
+
+- **历史不迁移**。每条 assistant 消息自带 `provider` / `model`，旧轮次仍归旧模型，`/model` 之后再压缩也不会把旧消息算成新模型的。
+- **没有自动跨 provider 回退**。虚拟模型路由失败会抛，物理模型无凭证会抛；「换一家重试」是外层 `_handlePostAgentRun` 的重试策略决定的（见 [AgentLoop](/docs/CS/AI/LLM/Agent/Product/Pi/AgentLoop.md)），不是模型层的兜底。
+- **树导航会补记选择**。`_recordModelSelection()` 只在「分支隐含的模型与当前不同、且其中至少一个是虚拟模型」时补一条 `model_change`（原因写在注释里：响应只会记物理模型，拿物理选择去比会在每次 prompt 时重复记录）。
+
+<div style="text-align: center;">
+
+![](./img/pi-model-runtime.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. ModelRuntime 的两副面孔：左边把五处来源叠成一份 provider 目录并维护 snapshot，右边是所有模型调用的唯一闸门。</p>
+
 ## Corrections
 
 | 常见误述 | 源码事实 |
@@ -192,6 +257,10 @@ function thinkingFromProps(props: LlamaServerProps): LlamaThinking {
 | 流式实现在组合时就被固定 | 用 `lazyStream()` 延迟到调用时按「扩展 → base → 全局注册表」顺序选择 |
 | 同名模型的匹配顺序由目录顺序决定 | v1.9.0 起按 `rank` 排序、别名优先；搜索用 `getModelSearchPenalty()` 加权 |
 | llama.cpp 思考级别来自静态能力声明 | v1.10.0 从 chat template 探测 effort 级别并生成 `thinkingLevelMap` |
+| 换模型会把会话历史迁到新模型上 | 只追加一条 `model_change` entry；每条 assistant 消息自带 provider/model，历史归属不变 |
+| 模型调用失败会自动换一家重试 | 模型层没有跨 provider 回退：无凭证就 `ModelsError("auth")`，虚拟路由失败直接抛 |
+| 凭证写入成功即表示可用 | 写入后还要重合成 + 单家刷新；同步失败抛 `CredentialSynchronizationError`（远端已提交、本地未同步） |
+| 存在凭证就等于已配置 | `!command` 解析失败时 `configured=false` 但 `source="stored"`，两者要分开显示 |
 
 ## Links
 
@@ -204,6 +273,8 @@ function thinkingFromProps(props: LlamaServerProps): LlamaThinking {
 ## References
 
 - [模型解析（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/model-resolver.ts)
+- [模型运行时（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/model-runtime.ts) — 目录、snapshot、凭证串行化、`prepareRequest`
+- [会话模型切换（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — `setModel` / `_recordModelSelection`
 - [Provider 组合（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/provider-composer.ts)
 - [模型注册表（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/model-registry.ts)
 - [模型配置（v1.10.0）](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/models-configuration.md)

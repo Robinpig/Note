@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="600" viewBox="0 0 880 600">
+  <rect width="880" height="600" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">从对象到磁盘：文档 → delta tracker → 一次 tx → 一次提交 → SQLite</text>
+
+    <rect x="40" y="56" width="800" height="300" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">一个会话一个 store（SQLite 是唯一后端，承载可换：Node / Durable Objects / sqlite-wasm）</text>
+
+    <rect x="70" y="92" width="220" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="70" y="92" width="220" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="84" y="115" font-size="7.6" font-weight="bold">对象</text>
+    <text x="84" y="134" font-size="6.8">拥有若干具名 JSON 文档</text>
+    <text x="84" y="151" font-size="6.8">identity 由 params 决定</text>
+    <text x="84" y="168" font-size="6.6" fill="#566270">文档不属于 host 实例</text>
+
+    <rect x="330" y="92" width="230" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="330" y="92" width="230" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="344" y="115" font-size="7.6" font-weight="bold">Delta tracker</text>
+    <text x="344" y="134" font-size="6.8">每份文档一个，持有它的对象持有</text>
+    <text x="344" y="151" font-size="6.8">prepare / adopt 靠指针交换</text>
+    <text x="344" y="168" font-size="6.6" fill="#566270">内存结构，不落盘</text>
+
+    <rect x="600" y="92" width="210" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="600" y="92" width="210" height="6" rx="3" fill="#F0B58B"/>
+    <text x="614" y="115" font-size="7.6" font-weight="bold">self.tx(cb)</text>
+    <text x="614" y="134" font-size="6.8">读异步、写同步（进草稿）</text>
+    <text x="614" y="151" font-size="6.8">put/update/delete/updateWhere</text>
+    <text x="614" y="168" font-size="6.6" fill="#566270">handle 上没有写快捷方法</text>
+
+    <line x1="290" y1="135" x2="324" y2="135" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="330,135 320,130 320,140" fill="#1e1e1e"/>
+    <line x1="560" y1="135" x2="594" y2="135" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="600,135 590,130 590,140" fill="#1e1e1e"/>
+
+    <rect x="70" y="204" width="740" height="70" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="86" y="226" font-size="7.6" font-weight="bold">store 的提交队列（一个 store 一条队列：写、adopt、标记）</text>
+    <text x="86" y="246" font-size="6.8">一次 delta 提交约三条语句：revision、带版本条件的 UPDATE、lastSeq；跨表写入才多一条。</text>
+    <text x="86" y="264" font-size="6.8" fill="#566270">outbox 里的有序操作与文档在同一个事务里出门——先不做 compaction，这是明确的设计取舍。</text>
+
+    <rect x="70" y="292" width="360" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="86" y="312" font-size="7.4" font-weight="bold">documents engine</text>
+    <text x="86" y="330" font-size="6.7">地址：(namespace chord, owner 对象类型, kind, key)</text>
+
+    <rect x="450" y="292" width="360" height="50" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="466" y="312" font-size="7.4" font-weight="bold">read index（谁读了哪张表）</text>
+    <text x="466" y="330" font-size="6.7">写表的事务多落一步：skip test → 只重跑受影响的读</text>
+
+    <!-- migration + commit -->
+    <rect x="70" y="384" width="360" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="86" y="406" font-size="7.4" font-weight="bold">加载：找 → 装载（base + deltas）→ 指纹校验 → migrate</text>
+    <text x="86" y="426" font-size="6.8">单例在工厂之后、引用绑定之前装载，每对象一次</text>
+    <text x="86" y="444" font-size="6.8">存储错 = storage_failed；指纹不符 / migrate 抛错 = broken</text>
+    <text x="86" y="462" font-size="6.6" fill="#566270">两者要分开报：一个查环境，一个查代码</text>
+
+    <rect x="450" y="384" width="360" height="86" rx="9" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="466" y="406" font-size="7.4" font-weight="bold">迁移按访问触发</text>
+    <text x="466" y="426" font-size="6.8">json(...) 列自带版本，读到旧版本就地升</text>
+    <text x="466" y="444" font-size="6.8">只有标 eager 的步骤才全表扫，靠行上的 v 推进</text>
+    <text x="466" y="462" font-size="6.6" fill="#566270">没有启动期全库迁移</text>
+
+    <line x1="250" y1="342" x2="250" y2="378" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="250,384 245,374 255,374" fill="#1e1e1e"/>
+
+    <line x1="40" y1="498" x2="840" y2="498" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="516" font-size="6.6" fill="#566270">读图纪律：① 只有 documents engine 那一片是真持久化；delta tracker 与草稿都在内存，崩溃即丢。</text>
+    <text x="40" y="532" font-size="6.6" fill="#566270">② 事务边界就是 store 边界：没有跨 store 事务，跨会话原子性要靠对象设计 + job 重试。</text>
+    <text x="40" y="548" font-size="6.6" fill="#566270">③ tx.get 叠加本事务草稿，tx.page 只看已提交行——分页写错基本都出在这一点。</text>
+    <text x="840" y="548" font-size="6.2" fill="#566270" text-anchor="end">据 chord design.md §9-§11 与 pi v1.10.0 源码手绘</text>
+  </g>
+</svg>

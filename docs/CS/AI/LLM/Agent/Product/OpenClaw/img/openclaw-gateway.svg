@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="530" viewBox="0 0 880 530">
+  <rect width="880" height="530" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="32" font-size="9.4" font-weight="bold">Gateway：一个端口上的路由栈，三阶段启动，五道围栏</text>
+    <text x="40" y="48" font-size="6.8" fill="#566270">基线 v2026.12.20 · 主端口 18789，MCP App 沙箱端口 = 主端口 + 1（18790），Tailscale 是额外 ingress 不另起固定端口。</text>
+
+    <!-- panel A: route stack -->
+    <rect x="40" y="60" width="420" height="322" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="78" font-size="7.4" fill="#566270">HTTP 路由栈 · first-claim-wins（先认领者胜）</text>
+
+    <rect x="54" y="88" width="392" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="88" width="392" height="4" rx="2" fill="#A8C8E8"/>
+    <text x="66" y="104" font-size="6.9" font-weight="bold">① 探针</text>
+    <text x="66" y="120" font-size="6.1" font-family="Consolas, Menlo, monospace">/health /healthz · /ready /readyz · /startup /startupz</text>
+
+    <rect x="54" y="136" width="392" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="152" font-size="6.9" font-weight="bold">② worker 命名空间</text>
+    <text x="66" y="168" font-size="6.1" font-family="Consolas, Menlo, monospace">/__openclaw__/worker · worker-bundle · worker-transfer · worker-bootstrap</text>
+
+    <rect x="54" y="184" width="392" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="200" font-size="6.9" font-weight="bold">③ 配对与回调</text>
+    <text x="66" y="216" font-size="6.1">device-pairing shortcode · OAuth 回调 · hooks</text>
+
+    <rect x="54" y="232" width="392" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <rect x="54" y="232" width="392" height="4" rx="2" fill="#F0B58B"/>
+    <text x="66" y="248" font-size="6.9" font-weight="bold">④ OpenAI 兼容面（默认关）</text>
+    <text x="66" y="264" font-size="6.1" font-family="Consolas, Menlo, monospace">/v1/models · /v1/chat/completions · /v1/responses · /v1/embeddings</text>
+
+    <rect x="54" y="280" width="392" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="296" font-size="6.9" font-weight="bold">⑤ 资源与插件路由</text>
+    <text x="66" y="312" font-size="6.1">board · canvas · plugin routes · media · Control UI 资源</text>
+
+    <rect x="54" y="328" width="392" height="40" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="66" y="344" font-size="6.9" font-weight="bold">⑥ Control UI 兜底</text>
+    <text x="66" y="360" font-size="6.1" fill="#566270">core 与恢复路由先行，只读 UI 最后兜底</text>
+
+    <!-- panel B: startup -->
+    <rect x="480" y="60" width="360" height="196" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="494" y="78" font-size="7.4" fill="#566270">启动三阶段 · 边界是 control-plane / runtime-plane</text>
+
+    <rect x="494" y="88" width="332" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="494" y="88" width="332" height="5" rx="2.5" fill="#A8D5BA"/>
+    <text x="506" y="106" font-size="7" font-weight="bold">A · createGatewayKernel</text>
+    <text x="506" y="122" font-size="6.2" fill="#566270">只做 discovery / manifest / 配置快照，零 plugin runtime</text>
+
+    <line x1="660" y1="134" x2="660" y2="142" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="660,148 655,138 665,138" fill="#1e1e1e"/>
+
+    <rect x="494" y="152" width="332" height="46" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <text x="506" y="170" font-size="7" font-weight="bold">B · createGatewayHttpTransport</text>
+    <text x="506" y="186" font-size="6.2" fill="#566270">先建 noServer 的 WSS，再按 bindHost 建 HTTP + upgrade</text>
+
+    <line x1="660" y1="198" x2="660" y2="206" stroke="#1e1e1e" stroke-width="1.1"/>
+    <polygon points="660,212 655,202 665,202" fill="#1e1e1e"/>
+
+    <rect x="494" y="216" width="332" height="32" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="506" y="236" font-size="6.4">C · finishGatewayStartup：listen → 插件 → 渠道 → worker env → sidecars</text>
+
+    <!-- panel C: fence -->
+    <rect x="480" y="270" width="360" height="112" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="494" y="288" font-size="7.4" fill="#566270">一次 WS 请求的五道围栏（先于任何 handler）</text>
+    <text x="494" y="306" font-size="6.4">① 帧校验（packages/gateway-protocol）</text>
+    <text x="494" y="322" font-size="6.4">② 方法注册表择优（plugin-over-core 序）</text>
+    <text x="494" y="338" font-size="6.4">③ 预派发授权：投影就绪 · scope · startup 门 · 配对复校</text>
+    <text x="494" y="354" font-size="6.4">④ 方法授权：operator | node，写蕴含读，未分类 default-deny</text>
+    <text x="494" y="370" font-size="6.4">⑤ control-plane 写节流：30 次 / 60 秒，键 = 方法|设备|来源 IP</text>
+
+    <!-- numbers band -->
+    <rect x="40" y="396" width="800" height="64" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="54" y="414" font-size="7.4" fill="#566270">规模（v2026.12.20 实测）</text>
+    <text x="54" y="432" font-size="6.5">core 方法规格 576 条 · server-methods 非测试 718 个文件 · src/gateway 非测试 3,179 个文件（含测试 6,142）</text>
+    <text x="54" y="448" font-size="6.5">worker-environments 839 · server-methods 1,422（含测试）· openclaw-id 161 · talk 118 · desktop 46</text>
+
+    <text x="40" y="486" font-size="6.9" fill="#8A6D3B">读图纪律：① 单端口指「一个进程一个监听」，不是「一条路由」——路由栈按序认领；② 启动三阶段里只有 C 才加载插件运行时，所以「已在线但能力为空」是正常态；③ 五道围栏都在 handler 之前，任何薄弱点都会变成越权入口。</text>
+    <text x="40" y="504" font-size="6.3" fill="#566270">出处：openclaw/openclaw v2026.12.20（commit 23b5b23）· src/gateway/server-start.ts · gateway-http-route-contracts.ts · methods/core-descriptors.ts · server-methods/</text>
+  </g>
+</svg>

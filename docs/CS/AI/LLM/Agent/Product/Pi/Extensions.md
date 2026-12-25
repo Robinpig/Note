@@ -124,6 +124,84 @@ pi config                                # 交互式挑加载哪些资源
 - **依赖纪律**：`pi-ai` / `pi-agent-core` / `pi-coding-agent` / `pi-tui` / `typebox` 由宿主提供，要写进 `peerDependencies`（`"*"`）而**不是** `dependencies`——物理拷贝会在编译后的 ESM 里造成重复类与重复注册表。安装的包各自独立 module root，别假设两个包共享同一依赖实例。
 - 包 `package.json` 带 `pi-package` keyword 即可进 [Pi package gallery](https://pi.dev/packages)（可选 `pi.image`/`pi.video` 预览图）。
 
+## Resource Loading
+
+上面四层（Skill、模板、包、TS 扩展）最终都在 `core/resource-loader.ts`（1,333 行）汇合：一次 `reload()` 先让 `packageManager.resolve()` 把包按需装好，再把四类资源、上下文文件和系统提示拼成一份快照。这一节讲的是「谁先谁后、谁压谁、哪里会静默跳过」。
+
+### 每次 reload 的顺序
+
+`DefaultResourceLoader.reload()` 是唯一入口，顺序固定：
+
+1. `packageManager.resolve()` —— 装缺失的包，收集包内资源（见 [Packages](/docs/CS/AI/LLM/Agent/Product/Pi/Packages.md)）。
+2. 读 `settings` 里点名的本地资源、自动发现的 `.pi/extensions|skills|prompts|themes`、`builtin:` 内置扩展，按 rank 合并同名冲突。
+3. 加载 AGENTS.md 上下文文件与 SYSTEM.md 系统提示。
+4. 把 `Skill` / `PromptTemplate` / `Theme` 解析成对象，跑扩展注册的 markdown 变换器。
+5. 生成 `ResourceDiagnostic[]`（读不了的文件、坏了的前言、未知的 `builtin:` 名），**不抛异常**。
+
+第 5 步是这层的性格：资源问题几乎都降级成诊断，只有「扩展工厂抛错」才会让 `loadExtensions()` 返回 `errors`。原因是这些资源在启动路径上，一个坏掉的 skill 不该让 `pi` 起不来。
+
+### AGENTS.md 的层级与遮蔽
+
+上下文文件不是「读当前目录的 AGENTS.md」这么简单，`loadProjectContextFiles()` 有三层规则：
+
+```ts
+const candidates = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"];
+```
+
+① **每层目录只取一个**：按上面的顺序找第一个存在的普通文件；`AGENTS.override.md` 是「临时盖掉」的入口，`CLAUDE.md` 是给从 Claude Code 迁过来的人留的兼容名。② **全局在最前**：`<agentDir>/AGENTS.md` 先入列，再按目录从 `cwd` 往上收集、用 `unshift` 反转成「最远祖先 → cwd」，所以最终注入顺序是「全局 → 根 → … → 当前目录」。③ **同一个文件只注入一次**：去重键是 `realpath + 平台大小写折叠`——
+
+```ts
+// Keyed by real path and platform casing: the agent dir can name an ancestor's
+// file through a symlink or, on Windows, in different casing (`C:\Temp\demo`
+// vs `C:\Temp\Demo`), and the same file must be injected only once.
+```
+
+还有一处专门为 `git worktree` 写的逻辑（`findShadowedContextFile()`）：嵌套 linked worktree 里的 AGENTS.md 会**遮蔽**主仓库的同名文件。理由是两者共用同一个逻辑仓库作用域，父目录遍历会把主仓库那份也读进来，同一段上下文被应用两次。判别条件写得极窄——只在「主仓库根是 worktree 的祖先」且「`mainRepoRoot/.git` 就是 common git dir」时成立，bare layout（`proj/.bare` + `proj/main`）与 submodule（`gitdir` 落在 `.git/modules`）都不会误判。
+
+### 两趟加载与 project trust
+
+项目级资源要过信任闸，但闸的位置很讲究：**先在不信任的前提下加载一遍**。
+
+```ts
+async loadProjectTrustExtensions(): Promise<LoadExtensionsResult> {
+	// Force untrusted project settings for the bootstrap pass.
+	this.settingsManager.setProjectTrusted(false);
+	...
+}
+```
+
+`reload({ resolveProjectTrust })` 先跑这趟 bootstrap（只加载**用户级**扩展），把结果交给 `resolveProjectTrust()` 判定，再 `setProjectTrusted(projectTrusted)` 并完整 reload 一次。为什么需要第一趟：`project_trust` 这个事件本身要能被**用户级扩展**接管——如果你自己的信任审批 UI 是个项目扩展，那就永远等不到它加载。
+
+这也解释了一个常见困惑：**未信任时项目里的 `.pi/extensions` 完全不生效，但 `.pi/settings.json` 里的 `packages` 也不会被装**——两层闸是同一个 `assertProjectTrustedForScope`。
+
+### 关掉它们
+
+命令行有几个「整层关掉」的开关，落在 `DefaultResourceLoaderOptions` 上：`noExtensions` / `noSkills` / `noPromptTemplates` / `noThemes` / `noContextFiles`，对应 `--no-extensions`（`-ne`）/ `--no-skills`（`-ns`）/ `--no-prompt-templates`（`-np`）/ `--no-themes` / `--no-context-files`（`-nc`）；`disabledBuiltinExtensions` 单独关某个 `builtin:<name>`。这些不是「过滤」，是**连扫都不扫**——但 `-e <path>` 显式指定的扩展仍然会加载，因为它的语义是「我知道我在做什么」。调试「到底是谁改了我的系统提示」时，从这几档开始二分最快。
+
+### 宿主包必须是 peer
+
+`HOST_PROVIDED_EXTENSION_PACKAGES` 是一张硬编码白名单：`@earendil-works/pi-{agent-core,ai,coding-agent,tui}`、旧的 `@mariozechner/*` 四个、以及 `@sinclair/typebox` / `typebox`。任何扩展包把它们写进 `dependencies`，加载时就会收到一条警告：
+
+> Host-provided extension packages must be declared in peerDependencies with a "*" range, not dependencies: … Installed copies can bypass the extension loader and create duplicate runtime modules.
+
+这条警告不是风格建议，而是运行时正确性问题：扩展通过 loader 的虚拟模块拿到 pi 的 API，一旦 `node_modules` 里真有一份 `@earendil-works/pi-ai`，ESM 会解析到物理副本，于是出现两个 `Agent` 类、两份事件注册表——表现为「扩展注册的工具不生效」「事件监听了但从未触发」。同理，装包时 peer 是被主动关掉的（见 [Packages](/docs/CS/AI/LLM/Agent/Product/Pi/Packages.md)），所以写进 `dependencies` 的宿主包**一定**会被装进来，这条警告就是最后一道网。
+
+### 装包失败会变成一条启动警告
+
+`PackageInstallFailure` 在资源层被格式化成一句带操作指引的话：
+
+```ts
+const hint = failure.scope === "temporary"
+	? "Check the source and try again."
+	: `Run "${APP_NAME} remove ${failure.source}${failure.scope === "project" ? " --local" : ""}" to remove it from settings.json.`;
+```
+
+这句提示是刻意的：装失败的包会**每次都失败**（配置还在），只提示「装不上」等于让用户每次启动都看见同一条噪音。给出删除命令，等于给了一条退出路径。
+
+### 运行时还能加
+
+`ResourceLoader.extendResources({ skillPaths, promptPaths, themePaths })` 允许扩展在运行中追加资源路径（编辑器里「装个 skill」这类操作走的就是它），下一次 `reload()` 生效。它是**追加**而非替换，且只影响本次进程——没有写回 `settings.json`。
+
 ## Extensions (TypeScript)
 
 Extension 是最高形态：跑在 Pi 进程内、与 Pi 同权限的 TS 模块，能注册工具、命令、快捷键、provider、MCP server、虚拟模型、事件处理器、渲染器与终端 UI。用 jiti 运行时加载，本地 TS 免编译——loader 直接 `createJiti(...)` 再 `jiti.import`：

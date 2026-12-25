@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="540" viewBox="0 0 880 540">
+  <rect width="880" height="540" fill="#ffffff"/>
+  <g font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" fill="#1F2A3A">
+    <text x="40" y="34" font-size="9.2" font-weight="bold">ModelRuntime 的两副面孔：一份目录 + 一道闸门</text>
+
+    <!-- left: catalog -->
+    <rect x="40" y="56" width="400" height="404" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="56" y="76" font-size="7.4" fill="#566270">目录面：五处来源叠成一套 provider</text>
+
+    <rect x="60" y="90" width="360" height="30" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="110" font-size="6.9">① pi-ai 内置目录 defaultBuiltins（含 google-ai-ultra）</text>
+    <rect x="60" y="126" width="360" height="30" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="146" font-size="6.9">② radius 重写 builtins（oauth: radius + baseUrl）</text>
+    <rect x="60" y="162" width="360" height="30" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="182" font-size="6.9">③ 原生注册 nativeExtensionProviders（完整 Provider）</text>
+    <rect x="60" y="198" width="360" height="30" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="218" font-size="6.9">④ models.json 覆盖 config（provider 级）</text>
+    <rect x="60" y="234" width="360" height="30" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="72" y="254" font-size="6.9">⑤ 扩展配置 extensionProviders（ProviderConfigInput）</text>
+
+    <line x1="240" y1="266" x2="240" y2="286" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="240,292 235,282 245,282" fill="#1e1e1e"/>
+
+    <rect x="60" y="292" width="360" height="50" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="60" y="292" width="360" height="6" rx="3" fill="#F0B58B"/>
+    <text x="72" y="314" font-size="7.2" font-weight="bold">providerIds() 取并集 → composeProvider() 逐个合成</text>
+    <text x="72" y="332" font-size="6.6" fill="#566270">无覆盖就原样返回内置对象；合成抛错记入 compositionErrors 并退回归属 base</text>
+
+    <line x1="240" y1="342" x2="240" y2="358" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="240,364 235,354 245,354" fill="#1e1e1e"/>
+
+    <rect x="60" y="364" width="360" height="76" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="60" y="364" width="360" height="6" rx="3" fill="#A8C8E8"/>
+    <text x="72" y="386" font-size="7.2" font-weight="bold">snapshot</text>
+    <text x="72" y="404" font-size="6.7">all · available · configuredProviders · storedProviders · auth</text>
+    <text x="72" y="422" font-size="6.7" fill="#8A6D3B">刷新按代数丢弃旧结果：seq 对不上就不采用</text>
+
+    <!-- right: gate -->
+    <rect x="452" y="56" width="388" height="404" rx="12" fill="#fbfbf8" stroke="#1e1e1e" stroke-width="1.1" stroke-dasharray="6 4"/>
+    <text x="468" y="76" font-size="7.4" fill="#566270">闸门面：每次调用都从这里出去</text>
+
+    <rect x="472" y="90" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="484" y="111" font-size="6.9">① 查 provider（不在目录 → ModelsError provider）</text>
+    <rect x="472" y="130" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="484" y="151" font-size="6.9">② 解鉴权 getAuth（无结果 → ModelsError auth）</text>
+    <rect x="472" y="170" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="484" y="191" font-size="6.9">③ 复制 model 带上 auth.baseUrl（原对象不动）</text>
+    <rect x="472" y="210" width="348" height="34" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="484" y="231" font-size="6.9">④ 合四层头：session → auth → 调用方 → transform</text>
+
+    <line x1="646" y1="244" x2="646" y2="260" stroke="#1e1e1e" stroke-width="1.2"/>
+    <polygon points="646,266 641,256 651,256" fill="#1e1e1e"/>
+
+    <rect x="472" y="266" width="348" height="44" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.3"/>
+    <rect x="472" y="266" width="348" height="6" rx="3" fill="#A8D5BA"/>
+    <text x="484" y="288" font-size="7.2" font-weight="bold">lazyStream → provider.stream / streamSimple</text>
+    <text x="484" y="304" font-size="6.6" fill="#566270">构造流不产生 I/O：鉴权在流被消费时才解析</text>
+
+    <rect x="472" y="322" width="348" height="56" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="484" y="342" font-size="6.9">凭证写：每 provider 一条串行道（前一个 tail 做前驱）</text>
+    <text x="484" y="360" font-size="6.9" fill="#8A6D3B">写完必须同步：重合成 → 单家刷新 → 重算 snapshot</text>
+
+    <rect x="472" y="388" width="348" height="52" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+    <text x="484" y="408" font-size="6.9">切换模型 = 追加一条 model_change entry</text>
+    <text x="484" y="426" font-size="6.9" fill="#566270">历史不迁移：每条 assistant 消息自带 provider/model</text>
+
+    <line x1="40" y1="480" x2="840" y2="480" stroke="#1e1e1e" stroke-width="1" stroke-dasharray="4 4"/>
+    <text x="40" y="498" font-size="6.6" fill="#566270">读图纪律：① 两栏是同一次调用的前半段与后半段，不是两个组件。</text>
+    <text x="40" y="514" font-size="6.6" fill="#566270">② 左栏只有 snapshot 会被同步读到；右栏四步每步都可能抛，且抛在流被消费时而不是构造时。</text>
+    <text x="840" y="514" font-size="6.2" fill="#566270" text-anchor="end">据 pi v1.10.0 model-runtime.ts / agent-session.ts 手绘</text>
+  </g>
+</svg>
