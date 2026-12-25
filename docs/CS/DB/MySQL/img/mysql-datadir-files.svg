@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1493" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1510" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一个 data directory 里混着两套文件族</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 左半边是 mysqld 自己写的，右半边是 InnoDB 写的；归属不清就会问错问题</text>
+  <rect x="34" y="88" width="440" height="432" rx="12" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.5" stroke-dasharray="7 5" filter="url(#soft)"/>
+  <text x="52" y="112" font-size="12" fill="#3C6E9F" font-weight="700">Server 层（mysqld 自己写）</text>
+  <rect x="52" y="128" width="190" height="42" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="147.0" y="152.4" font-size="11" fill="#22303C" text-anchor="middle">error log</text>
+  <rect x="256" y="128" width="190" height="42" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="351.0" y="152.4" font-size="11" fill="#22303C" text-anchor="middle">general / slow log</text>
+  <rect x="52" y="184" width="190" height="42" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="147.0" y="208.4" font-size="11" fill="#22303C" text-anchor="middle">binlog</text>
+  <rect x="256" y="184" width="190" height="42" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="351.0" y="208.4" font-size="11" fill="#22303C" text-anchor="middle">binlog index</text>
+  <rect x="52" y="240" width="394" height="42" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="249.0" y="264.4" font-size="10" fill="#22303C" text-anchor="middle">my.cnf（启动时读，通常不在 datadir）</text>
+  <text x="52" y="306" font-size="10.4" fill="#495057">这五个都不在 InnoDB 的管辖里：前四条是诊断与复制产物，</text>
+  <text x="52" y="326" font-size="10.4" fill="#495057">关掉 general / slow 不影响任何数据；binlog 关掉才伤到复制。</text>
+  <text x="52" y="356" font-size="10.4" fill="#495057">配置文件读顺序由 mysqld --verbose --help 头几行给出，</text>
+  <text x="52" y="376" font-size="10.4" fill="#495057">后者覆盖前者，--defaults-file 可整段短路。</text>
+  <text x="52" y="414" font-size="10.4" fill="#D9822B">同一个事务：binlog 提交时整段写出（事务级）</text>
+  <text x="52" y="434" font-size="10.4" fill="#D9822B">redo 随每次改页追加（页级）</text>
+  <rect x="506" y="88" width="440" height="432" rx="12" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.5" stroke-dasharray="7 5" filter="url(#soft)"/>
+  <text x="524" y="112" font-size="12" fill="#D9822B" font-weight="700">InnoDB 文件族（引擎自己写）</text>
+  <rect x="524" y="128" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="619.0" y="152.4" font-size="10" fill="#22303C" text-anchor="middle">ibdata1</text>
+  <rect x="728" y="128" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="152.4" font-size="10" fill="#22303C" text-anchor="middle">*.ibd</text>
+  <rect x="524" y="184" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="619.0" y="208.4" font-size="10" fill="#22303C" text-anchor="middle">mysql.ibd</text>
+  <rect x="728" y="184" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="208.4" font-size="10" fill="#22303C" text-anchor="middle">#innodb_redo</text>
+  <rect x="524" y="240" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="619.0" y="264.4" font-size="10" fill="#22303C" text-anchor="middle">undo_001 / 002</text>
+  <rect x="728" y="240" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="264.4" font-size="10" fill="#22303C" text-anchor="middle">#ib_16384_*.dblwr</text>
+  <rect x="524" y="296" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="619.0" y="320.4" font-size="10" fill="#22303C" text-anchor="middle">ibtmp1 / #innodb_temp</text>
+  <rect x="728" y="296" width="190" height="42" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="823.0" y="320.4" font-size="10" fill="#22303C" text-anchor="middle">ib_buffer_pool</text>
+  <text x="524" y="372" font-size="10.4" fill="#495057">前六个是「表空间」：数据、字典、回滚、日志、双写各占一类；</text>
+  <text x="524" y="392" font-size="10.4" fill="#495057">ibtmp1 重启重建，ib_buffer_pool 只是热点页清单。</text>
+  <text x="524" y="424" font-size="10.4" fill="#495057">8.0 起 .frm 消失：表定义进 mysql.ibd，</text>
+  <text x="524" y="444" font-size="10.4" fill="#495057">.ibd 里另存一份 SDI 供离线识别。</text>
+  <rect x="34" y="536" width="912" height="74" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="551" font-size="10.5" fill="#D9822B" font-weight="700"></text>
+  <text x="48" y="562" font-size="10.4" fill="#B03A2E">判据：redo 是页级物理日志、事务未提交也可能已落盘；binlog 是事务级逻辑日志、只在提交阶段出现。</text>
+  <text x="48" y="584" font-size="10.4" fill="#495057">删文件前先看归属：ibdata1 / redo / undo 不能手删；ibtmp1 与 ib_buffer_pool 删了会在重启时重建。</text>
+</svg>
