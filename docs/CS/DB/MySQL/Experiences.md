@@ -81,7 +81,6 @@ ALTER USER 'root'@'localhost' IDENTIFIED BY 'newpassword';
 
 ## Using
 
-
 ### Search Limit
 
 深分页的三条经验，按性价比从高到低：
@@ -89,6 +88,10 @@ ALTER USER 'root'@'localhost' IDENTIFIED BY 'newpassword';
 1. 用覆盖索引拿到主键，再按主键二次定位完整行。
 2. 记住上一页的边界值做连续翻页（keyset 分页），彻底不出现大 offset。
 3. offset 超过阈值就降级或直接 fail-fast 返回 4XX，不让它打到数据库。
+
+![图 1. 深分页的三种写法与选型：上半对比「扫行」与「回表」两条成本，下半按 offset 量级给策略。](img/mysql-pagination.svg)
+
+读法：先分清两条成本——扫过多少索引条目、又回表读了多少整行。`LIMIT 1000000, 20` 的贵不在 offset，而在前 100 万行每行都要回表；覆盖索引把回表压到 20 次，keyset 连扫描都压掉。
 
 ```mysql
 -- 反例：offset 越大，扫描后被丢弃的行越多
