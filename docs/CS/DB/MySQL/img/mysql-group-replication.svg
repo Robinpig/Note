@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="590" viewBox="0 0 980 590" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3312" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3329" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="590" fill="#FCFBF6"/>
+  <rect width="980" height="590" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">组复制把「提交」变成一次多数派投票</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 写要在多数派确认后才算提交；新成员靠 donor 的分布式恢复补齐历史</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次写入的路径（单主模式，`group_replication_consistency=EVENTUAL`）</text>
+  <rect x="48" y="116" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">本地事务</text>
+  <text x="148.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">写 undo/redo、binlog 落盘</text>
+  <rect x="272" y="116" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">组通信</text>
+  <text x="372.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">把事务广播给全部成员</text>
+  <rect x="496" y="116" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">认证</text>
+  <text x="596.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">冲突检测，通过才入队</text>
+  <rect x="720" y="116" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="820.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">多数派 ACK</text>
+  <text x="820.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">过半成员确认后提交可见</text>
+  <path d="M250 145 L262 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 145 L486 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M698 145 L710 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="200" font-size="9.6" fill="#495057">与异步复制的差别全在第四格：异步是「本地提交完再发出去」，组复制是「多数派收到才算提交」。</text>
+  <text x="48" y="222" font-size="9.6" fill="#495057">代价也随之而来——提交延迟由「本地 fsync」变成「本地 fsync + 最慢的多数派成员 + 网络往返」。</text>
+  <text x="48" y="244" font-size="9.6" fill="#B03A2E">认证失败（两个成员并发改同一行）会让后到的那个事务回滚，多主模式下这条最常触发。</text>
+  <rect x="34" y="278" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="293" font-size="10.5" fill="#D9822B" font-weight="700">② 新成员加入：分布式恢复（不是「从头追 binlog」）</text>
+  <rect x="48" y="302" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">选 donor</text>
+  <text x="148.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">从在线成员里挑一个</text>
+  <rect x="272" y="302" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">传快照</text>
+  <text x="372.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">clone 或逻辑快照补齐历史</text>
+  <rect x="496" y="302" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">追增量</text>
+  <text x="596.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">补快照期间的 binlog</text>
+  <rect x="720" y="302" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="820.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">入组</text>
+  <text x="820.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">状态 ONLINE，开始接收组事务</text>
+  <path d="M250 331 L262 331" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M474 331 L486 331" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M698 331 L710 331" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="386" font-size="9.6" fill="#495057">`RECOVERING` 阶段就是在做这三步；期间该成员不参与投票，也不接业务读。数据量大时这一步比故障切换本身更耗时。</text>
+  <text x="48" y="406" font-size="9.6" fill="#495057">donor 的选择影响恢复速度与对线上影响，通常显式指定一个低负载成员，而不是让它随机挑。</text>
+  <rect x="34" y="448" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="463" font-size="10.5" fill="#D9822B" font-weight="700">③ 两条硬限制（不满足就加不进组）</text>
+  <text x="48" y="474" font-size="9.8" fill="#33414F">只支持 InnoDB 表；每张表必须有主键（无主键表的行无法在认证阶段比对）；必须开启 GTID。</text>
+  <text x="48" y="500" font-size="9.8" fill="#495057">组内成员数建议奇数（3/5），且跨可用区部署 —— 多数派语义要求「挂掉的少于一半」。</text>
+  <text x="48" y="526" font-size="9.8" fill="#33414F">读法：把组复制当成「带投票的复制」，不要当成「无中心的强一致存储」——EVENTUAL 下读仍可能读到旧值。</text>
+  <text x="48" y="574" font-size="9.4" fill="#495057">图里没画的部分：成员被驱逐（`member_expel_timeout` 5 秒）与自动重加入（`autorejoin_tries` 3 次）是两套独立机制。</text>
+</svg>

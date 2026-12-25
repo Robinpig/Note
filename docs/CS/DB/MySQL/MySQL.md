@@ -291,6 +291,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 死锁日志该怎么读 | [Locks](/docs/CS/DB/MySQL/lock.md) |
 | 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
+| 要不要上组复制、切换时会不会丢数据 | [Replication](/docs/CS/DB/MySQL/replica.md?id=group-replication) |
 | 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
 | 大表怎么按月归档、删历史数据不锁表 | [Partition](/docs/CS/DB/MySQL/Partition.md) |
 | 乱码、排序不对、唯一键莫名冲突 | [Charset](/docs/CS/DB/MySQL/Charset.md) |

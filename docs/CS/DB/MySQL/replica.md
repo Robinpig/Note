@@ -149,9 +149,51 @@ ORDER BY lag_s DESC;
 | 半同步（`rpl_semi_sync_source` / `rpl_semi_sync_replica` 插件） | 至少一个 replica 确认收到 binlog 才向客户端返回 | 每次提交多一个网络往返；超时后退化为异步 |
 | 组复制（`group_replication`） | 多数派确认后提交，自带成员管理与选主 | 写延迟受最慢成员与网络影响，冲突检测有额外开销 |
 
+### Semi-Sync Defaults
+
 半同步的几个默认值值得记住：插件默认不启用（`rpl_semi_sync_source_enabled=OFF`），等待点是 **`AFTER_SYNC`**（先等 replica 确认、再在引擎层提交，避免"主库可见但从库没有"），超时 `rpl_semi_sync_source_timeout` 默认 10 秒，超时后自动退化为异步，直到 replica 追上再恢复。
 
+它只解决"已提交事务是否至少在另一个节点上"，不解决成员管理与选主。失败模式很温和：超时即退化为异步，不会阻塞业务——这也是它常被当成"低成本增强"的原因。
+
+### Group Replication
+
 组复制默认是**单主模式**（`group_replication_single_primary_mode=ON`），一致性级别 `group_replication_consistency` 默认 `EVENTUAL`——即"最终一致"，读请求可能读到旧数据；要在组成员上读到最新数据，需要把它调成 `BEFORE` 或 `AFTER`，代价是每次读写都要等多数派。
+
+![图 2. 上半是一次写入在组内的四段路径（本地事务 → 组通信广播 → 认证 → 多数派 ACK），中间是新成员的分布式恢复四步（选 donor → 传快照 → 追增量 → 入组），下半是两条硬限制与读法。](img/mysql-group-replication.svg)
+
+#### Commit Path
+
+写路径与异步复制的分界在最后一格：异步是"本地提交先返回，再往外发"；组复制是"广播给全组、认证通过、多数派确认，才向客户端返回"。因此**提交延迟 = 本地 fsync + 最慢的多数派成员 + 网络往返**，三个变量里只有第一个是单机能优化的。
+
+#### Certification
+
+认证（certification）是组复制唯一的冲突检测点：每个事务带着自己的写集合参与比对，与并发事务的写集合相交即判定冲突，后到的那个回滚。单主模式下几乎不会触发（只有主库写），**多主模式下这是主要失败来源**，也是多主不适合写热点表的原因。
+
+#### Distributed Recovery
+
+新成员加入不是"追 binlog 追到最后"，而是三件事：挑一个 donor、从它那里取一份快照补齐历史、再补上快照期间产生的增量。这个过程期间成员处于 `RECOVERING`，既不投票也不接业务读；数据量大时它比故障切换本身更耗时。donor 通常显式指定一个低负载成员，而不是让组随机挑。
+
+#### Consistency Levels
+
+| 值 | 语义 | 代价 |
+| :-- | :-- | :-- |
+| `EVENTUAL`（默认） | 事务提交即返回，读可能读到旧值 | 无额外等待 |
+| `BEFORE_ON_PRIMARY_FAILOVER` | 新主接手时先追平再服务，避免读到回退 | 只在新主提升的瞬间等待 |
+| `BEFORE` | 读之前等到本节点应用完所有已提交事务 | 每次读都等 |
+| `AFTER` | 事务在本节点应用完才向客户端返回 | 每次写都等 |
+
+`BEFORE` / `AFTER` 会把"读旧值"的窗口关掉，但把组内最慢成员的延迟摊到每一次读写上，所以只适合确实读后写的关键路径。
+
+#### Limitations
+
+- 只支持 **InnoDB**，其它引擎的表不能进组；
+- 每张表**必须有主键**——认证阶段的写集合按主键比对，无主键表无法判定冲突；
+- 必须开启 **GTID**，组内以 GTID 对齐进度；
+- 成员数建议 **奇数**（3 或 5）并跨可用区，多数派语义要求"同时挂掉的少于一半"。
+
+#### Failure Detection
+
+被驱逐（`group_replication_member_expel_timeout` 默认 **5 秒**）与自动重加入（`group_replication_autorejoin_tries` 默认 **3 次**）是两套独立机制：前者由组通信层判定"这个成员失联了"，后者由本机自己尝试回到组里。被驱逐的成员默认转为只读（`group_replication_exit_state_action=READ_ONLY`），不再接受写。
 
 ## Where Lag Comes From
 
