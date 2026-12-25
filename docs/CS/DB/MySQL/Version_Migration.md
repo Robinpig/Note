@@ -155,6 +155,7 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 | B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 | 已处置 |
 | Mvcc.md | 大半是英文博文粘贴（含 Amdahl 定律、2PL 引子与 PostgreSQL 对比铺垫），与 InnoDB 无关；`RR 为何不能解决 Phantom Read` 是两行残句；ReadView 图只有「图读法」而无标准图注；原文末尾混入一篇 MVCC 科普的外链 | 全页重写为中文：Mental Model 定三个隐藏字段与判定减法，ReadView 两段源码配图 2 与判定五分支，补二级索引路径表、原地更新的字段改写顺序、RR/RC 建视图时机对照，删外链与残句，新增图 1 版本链 | 已处置 |
 | Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md | 已处置 |
+| undolog.md | Introduction 与 Undo Tablespaces 两节是英文手册原文；「These undo logs are not redo-logged」被当成通用结论（实际只适用于临时表 undo）；缺三级包含与四条 undo log 的骨架说明、缺 truncate 的触发条件 | 头部改写为中文并补 Mental Model（三级包含、四条槽位、undo 也写 redo），补图 1，Version Coordinates 之后各节补 `trx_undo_t` / `trx_rseg_t` / history list / truncate 节流的解读 | 已处置 |
 | Optimization.md | `optimizer_switch` 输出整段是 **MariaDB** 的（`partial_match_*`、`subquery_cache`、`join_cache_*`），MySQL 无此 flag | 换成 9.7 的开关集并加警告 | 已处置 |
 | Optimization.md（整页） | 全文英文手册粘贴（散文 136 行里 116 行英文）；`select_type` 表被 PDF 压成三列错位、`type` 只列 `range`/`index`/`all` 三个且无说明；`row_evaluate_cost` 写 0.1 与 Optimizer.md 的 0.2 冲突；末尾 `bool JOIN::estimate_rowcount() {}` 是空函数块；图注缺、无手绘配图 | 全页重写为中文，`select_type`/`type`/`Extra` 全部表化，成本常数按 0.1 统一（Optimizer.md 同步改 0.1），删空函数块，补图 1 | 已处置 |
 | serverlog.md | 慢日志变量块是 **Percona/MariaDB** 的（`log_slow_filter`、`log_slow_rate_limit`、`log_slow_verbosity`、`slow_launch_time`），另捏造了 `log_slow_explain` | 换成社区版真实变量，注明分支归属 | 已处置 |

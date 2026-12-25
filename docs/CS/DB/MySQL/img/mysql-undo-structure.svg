@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2131" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2148" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">undo 的三级包含、四条槽位与它为什么要写 redo</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">InnoDB 9.7 —— undo 记录本身也是数据页，所以它既是回滚的依据，也是崩溃恢复的对象</text>
+  <rect x="34" y="92" width="912" height="142" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三级包含：从表空间一路定位到一条记录</text>
+  <rect x="48" y="116" width="200" height="90" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="148.0" y="165.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">undo 表空间</text>
+  <text x="148.0" y="182.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">最多 127 个，含 2 个默认</text>
+  <rect x="272" y="116" width="200" height="90" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="372.0" y="165.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">rollback segment</text>
+  <text x="372.0" y="182.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">每个表空间 128 个</text>
+  <rect x="496" y="116" width="200" height="90" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="596.0" y="165.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">undo log segment</text>
+  <text x="596.0" y="182.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">一段连续的 undo 页</text>
+  <rect x="720" y="116" width="200" height="90" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="165.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">undo record</text>
+  <text x="820.0" y="182.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">「如何撤销这次修改」</text>
+  <path d="M248 161 L270 161" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M472 161 L494 161" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M696 161 L718 161" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="248" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="263" font-size="10.5" fill="#D9822B" font-weight="700">② 一个事务最多拿四条 undo log：按「表类型 × 操作」分开</text>
+  <rect x="48" y="274" width="200" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="148.0" y="322.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">普通表 INSERT</text>
+  <text x="148.0" y="339.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">只做插入的轻事务只占这一条</text>
+  <rect x="272" y="274" width="200" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="372.0" y="322.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">普通表 UPDATE/DELETE</text>
+  <text x="372.0" y="339.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">提交后仍要留给快照读</text>
+  <rect x="496" y="274" width="200" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="596.0" y="322.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">临时表 INSERT</text>
+  <text x="596.0" y="339.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">不写 redo，也不参与实例恢复</text>
+  <rect x="720" y="274" width="200" height="88" rx="9" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="322.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">临时表 UPDATE/DELETE</text>
+  <text x="820.0" y="339.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">来自全局临时表空间</text>
+  <text x="48" y="384" font-size="10.0" fill="#495057">四种都碰才占满 4 条；回滚段槽位耗尽时，报的是「并发事务数上限」，不是「连接数上限」。</text>
+  <rect x="34" y="414" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="429" font-size="10.5" fill="#D9822B" font-weight="700">③ 为什么要给 undo 写 redo</text>
+  <text x="48" y="440" font-size="9.9" fill="#495057">undo 记录住在 undo 表空间的页里，和普通数据页一样必须在崩溃后恢复；所以写 undo 也会产生 redo，随同一个 Mtr 一起提交。</text>
+  <text x="48" y="464" font-size="9.9" fill="#495057">唯一例外是临时表的 undo：临时表不跨崩溃存活，恢复了没有意义，这部分写入不做 redo。</text>
+  <text x="48" y="492" font-size="9.9" fill="#D9822B">把「临时表 undo 不写 redo」误当成「所有 undo 都不写 redo」，就会推不出 undo 表空间为何必须参与实例恢复。</text>
+  <rect x="34" y="546" width="912" height="56" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="561" font-size="10.5" fill="#D9822B" font-weight="700">读法</text>
+  <text x="48" y="572" font-size="10.0" fill="#495057">先用 ① 定位一条 undo 记录在磁盘上归谁；再用 ② 判断一个事务会占几个槽位；最后用 ③ 解释它为什么也吃 redo 带宽。</text>
+</svg>
