@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7720" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7737" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">同一条 UPDATE，三种格式写成什么样</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 格式差的不是语法，是「副本要靠什么才能得出同样结果」</text>
+  <rect x="34" y="92" width="912" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 同一条 UPDATE，事件序列完全不同</text>
+  <rect x="48" y="118" width="250" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">STATEMENT</text>
+  <text x="173.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一个 Query 事件，存 SQL 文本</text>
+  <text x="48" y="194" font-size="9.6" fill="#D9822B">BEGIN → Query(文本) → Xid</text>
+  <text x="48" y="218" font-size="9.6" fill="#495057">最小体积，但副本要自己解析并重算——非确定性函数在这里分叉。</text>
+  <rect x="330" y="118" width="300" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="480.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">ROW</text>
+  <text x="480.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Table_map + 前后镜像 + Xid</text>
+  <text x="330" y="194" font-size="9.6" fill="#3C6E9F">GTID → Query(BEGIN) → Table_map → Update_rows → Xid</text>
+  <text x="330" y="218" font-size="9.6" fill="#495057">Table_map 先声明表（行事件里只写表 ID），Xid 供崩溃恢复对齐。</text>
+  <rect x="660" y="118" width="280" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="800.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MIXED</text>
+  <text x="800.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">逐语句判定，必要时切 ROW</text>
+  <text x="660" y="194" font-size="9.6" fill="#495057">确定性语句走 STATEMENT</text>
+  <text x="660" y="218" font-size="9.6" fill="#495057">不确定的（UUID/NOW/LIMIT 无 ORDER BY）切 ROW。</text>
+  <text x="48" y="258" font-size="9.6" fill="#33414F">所以「日志大小」不是格式的核心差别：核心是副本是否需要重算 SQL——需要重算就有分叉风险。</text>
+  <rect x="34" y="296" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="311" font-size="10.5" fill="#D9822B" font-weight="700">② ROW 格式里最关键的旋钮：`binlog_row_image`</text>
+  <rect x="48" y="322" width="268" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="182.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">FULL（默认）</text>
+  <text x="182.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">改前改后的整行都记</text>
+  <rect x="340" y="322" width="268" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="474.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MINIMAL</text>
+  <text x="474.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">前镜像只记主键</text>
+  <rect x="632" y="322" width="308" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="786.0" y="357.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">NOBLOB</text>
+  <text x="786.0" y="374.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不记未改动的 BLOB/TEXT</text>
+  <text x="48" y="410" font-size="9.6" fill="#B03A2E">MINIMAL 体积最小，但副本必须能按主键找到那一行；找不到或行已变，就是 1032 / 一致性告警的来源。</text>
+  <text x="48" y="434" font-size="9.6" fill="#495057">FULL 最安全：副本不依赖自己的当前行，缺行也能重建；代价是日志按行宽成倍增长。</text>
+  <rect x="34" y="488" width="912" height="82" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="503" font-size="10.5" fill="#D9822B" font-weight="700">③ 选型的一句话</text>
+  <text x="48" y="514" font-size="9.6" fill="#495057">默认就是 `binlog_format=ROW` + `binlog_row_image=FULL`：用体积换确定性，这是复制与 PITR 都不出错的前提。</text>
+  <text x="48" y="540" font-size="9.6" fill="#33414F">只在日志体积真的压垮磁盘、且能证明语句确定性时，才考虑 MINIMAL 或 STATEMENT——两者都是拿正确率换空间。</text>
+  <text x="48" y="594" font-size="9.8" fill="#33414F">读法：先看图 1 的提交路径，再看这里「一个事务长什么样」；两张图拼起来才是完整的 binlog。</text>
+</svg>
