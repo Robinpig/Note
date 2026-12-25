@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7714" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7731" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条语句的七段路：每段坏掉的样子都不一样</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 上排是 Server 层，下排是引擎层；括号里是这一段坏掉时你最先看到的症状</text>
+  <rect x="34" y="92" width="912" height="208" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 顺序不可跨越，症状各不相同</text>
+  <rect x="48" y="118" width="208" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="152.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">connector</text>
+  <text x="152.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">认证 / 权限 / 连接数</text>
+  <rect x="276" y="118" width="208" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="380.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">analysis</text>
+  <text x="380.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">词法语法，报语法错误</text>
+  <rect x="504" y="118" width="208" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="608.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">preprocessor</text>
+  <text x="608.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">未知列、列名歧义</text>
+  <rect x="732" y="118" width="208" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="836.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">optimizer</text>
+  <text x="836.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">选错索引、统计失真</text>
+  <path d="M256 149 L276 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M484 149 L504 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M712 149 L732 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="48" y="208" width="208" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="152.0" y="243.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">executor</text>
+  <text x="152.0" y="260.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">计划对、结果慢</text>
+  <rect x="276" y="208" width="208" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="380.0" y="243.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">engine（InnoDB）</text>
+  <text x="380.0" y="260.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">锁等待、IO 瓶颈</text>
+  <text x="504" y="236" font-size="9.6" fill="#495057">→ 再往右没有第八段：结果集在 executor 里回写客户端，慢在网络时不再属于 MySQL 的账。</text>
+  <text x="48" y="284" font-size="9.6" fill="#B03A2E">查询缓存（cache 段）已在 8.0 整体移除——老资料里「缓存命中率高就不用优化」这句话现在没有落点了。</text>
+  <rect x="34" y="318" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="333" font-size="10.5" fill="#D9822B" font-weight="700">② 三个最容易错位的相邻段</text>
+  <text x="48" y="344" font-size="9.6" fill="#495057">analysis 与 preprocessor：一个只看语法形状，一个要查字典。写错表名报的是后者，语法残缺报的是前者。</text>
+  <text x="48" y="370" font-size="9.6" fill="#495057">optimizer 与 executor：优化器给的是「打算怎么做」，执行器给的是「实际做了什么」——`rows` 偏差属前者，回表次数属后者。</text>
+  <text x="48" y="396" font-size="9.6" fill="#B03A2E">executor 与 engine：`rows_examined` 是 Server 层口径，覆盖索引、ICP、change buffer 合并都会让两边数字对不上。</text>
+  <text x="48" y="422" font-size="9.6" fill="#33414F">所以「计划看着没问题但就是慢」几乎总落在最后两段之间，而不是优化器又选错了。</text>
+  <rect x="34" y="464" width="912" height="106" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="479" font-size="10.5" fill="#D9822B" font-weight="700">③ 各自的观测入口</text>
+  <text x="48" y="490" font-size="9.6" fill="#495057">optimizer：`EXPLAIN` / `EXPLAIN ANALYZE`（8.0.18 起，带实测行数与耗时）/ `OPTIMIZER_TRACE`。</text>
+  <text x="48" y="516" font-size="9.6" fill="#495057">executor + engine：`performance_schema` 的语句与等待事件、`SHOW ENGINE INNODB STATUS`、`Handler_read_*` 计数器。</text>
+  <text x="48" y="542" font-size="9.6" fill="#495057">连接与协议：`SHOW PROCESSLIST` 的 `State` 列——它显示的是「正卡在哪一段」，比 `Time` 更有信息量。</text>
+  <text x="48" y="588" font-size="9.8" fill="#33414F">读法：先定位段，再谈优化；跳到「加索引」之前先确认问题不在前三段，是这类排查最省时间的一条纪律。</text>
+</svg>
