@@ -87,7 +87,7 @@
 | 大批量导入、可重跑 | 导入期间 `innodb_doublewrite=OFF` 提升吞吐，导入完成后立刻打开，并主动做一次 checkpoint 让数据落到新基线 |
 | 评估硬件 | 用 `DETECT_ONLY` 采集撕裂页计数，而不是真的关掉 |
 
-`innodb_doublewrite=OFF` 的风险不是"性能换可靠"这么笼统：一旦在刷脏过程中断电，受损的页无法用 redo 修复，只能从备份恢复——**用整库恢复时间换导入时间**，多数生产环境并不划算。
+`innodb_doublewrite=OFF` 的风险不是"性能换可靠"这么笼统：一旦在刷脏过程中断电，受损的页无法用 redo 修复，只能从[备份](/docs/CS/DB/MySQL/Backup.md)恢复——**用整库恢复时间换导入时间**，多数生产环境并不划算。
 
 ## Source Notes
 

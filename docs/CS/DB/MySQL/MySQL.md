@@ -278,7 +278,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 
 **改坏了怎么回去。** ACID 在实现上怎么兑现是 [Transaction](/docs/CS/DB/MySQL/Transaction.md) 的主题；并发冲突由 [Locks](/docs/CS/DB/MySQL/lock.md) 处理（9.7 的调度已换成 CATS，死锁检测迁到 `lock0wait`）；读者不互相阻塞靠 [MVCC](/docs/CS/DB/MySQL/Mvcc.md) 的 ReadView，旧版本存在 [Undo Log](/docs/CS/DB/MySQL/undolog.md)，由 purge 回收。提交本身怎么落盘，见 [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) 的 prepare 与 commit 两段。
 
-**崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住。
+**崩了怎么恢复。** [Redo Log](/docs/CS/DB/MySQL/redolog.md) 保崩溃一致性，[Binlog](/docs/CS/DB/MySQL/binlog.md) 面向归档与复制，[Server Logs](/docs/CS/DB/MySQL/serverlog.md) 是排障入口，页级半写由 [Double Buffer](/docs/CS/DB/MySQL/Double-Buffer.md) 兜住；「用备份 + binlog 把库推回某个时间点」的完整流程与边界在 [Backup](/docs/CS/DB/MySQL/Backup.md)。
 
 **慢在哪里。** 内存侧先看 [Memory](/docs/CS/DB/MySQL/memory.md)：buffer pool 的 LRU 与 flush、change buffer、自适应哈希索引，这三者是 InnoDB 用内存换 IO 的全部手段——它们的默认值在版本之间反复变动，9.7 的对照表就在那一页。SQL 侧的执行阶段、执行计划与代价见 [Optimization](/docs/CS/DB/MySQL/Optimization.md) 与 [Optimizer](/docs/CS/DB/MySQL/Optimizer.md)，可操作的手段集中在 [Optimization](/docs/CS/DB/MySQL/Optimization.md)。
 
@@ -291,6 +291,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 死锁日志该怎么读 | [Locks](/docs/CS/DB/MySQL/lock.md) |
 | 事务提交到哪一步才算数 | [Transaction Flow](/docs/CS/DB/MySQL/Transaction_Flow.md) |
 | 主从延迟为什么降不下来 | [Replication](/docs/CS/DB/MySQL/replica.md) |
+| 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
 | 旧笔记里哪些结论已经不能用了 | [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) |
 
 ## Links

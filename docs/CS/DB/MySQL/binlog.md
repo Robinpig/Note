@@ -3,7 +3,7 @@
 binlog 是 Server 层的逻辑日志：它记的是「数据库发生了什么变更」，不是「哪一页的哪个字节被改了」。它的两个用途都很明确：
 
 - **复制**：源库把 binlog 发给副本，副本重放同样的变更。
-- **时间点恢复（PITR）**：备份恢复之后，把备份时刻之后产生的 binlog 重新执行一遍，把库推到指定时间点。
+- **时间点恢复（PITR）**：备份恢复之后，把备份时刻之后产生的 binlog 重新执行一遍，把库推到指定时间点（完整流程与边界见 [Backup](/docs/CS/DB/MySQL/Backup.md)）。
 
 不修改数据的语句不进 binlog——`SELECT`、`SHOW` 一概不记。但「可能改数据的语句」会记，比如 `DELETE` 一行都没匹配到、`UPDATE` 匹配不到行，在 `STATEMENT` 格式下同样会写进去（`ROW` 格式下不会产生行事件）。
 
@@ -211,7 +211,7 @@ FLUSH PRIVILEGES;
 - [redo log](/docs/CS/DB/MySQL/redolog.md)
 - [undo log](/docs/CS/DB/MySQL/undolog.md)
 - [复制与主从延迟 replica](/docs/CS/DB/MySQL/replica.md)
-- [事务 Transaction](/docs/CS/DB/MySQL/Transaction.md)
+- [Backup](/docs/CS/DB/MySQL/Backup.md)
 - [InnoDB 存储引擎](/docs/CS/DB/MySQL/InnoDB.md)
 
 ## References

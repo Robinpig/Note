@@ -19,7 +19,7 @@
 | :--- | :--- | :--- |
 | 归属由「谁写」决定，不由「放在哪个目录」决定 | `my.cnf` 常在 `/etc`，`ib_buffer_pool` 在 datadir，但前者归运维、后者归引擎 | 按目录判断归属会把 binlog 划进 InnoDB |
 | 删除权限跟着归属走 | InnoDB 的文件由引擎自己调度，Server 层不知道它们的内部结构 | 手删 redo / undo / ibdata1 直接让实例起不来 |
-| 只有 binlog 能跨实例使用 | redo 是某个实例的物理日志，页号与表空间 ID 绑定 | redo 不能当备份，binlog 能 |
+| 只有 binlog 能跨实例使用 | redo 是某个实例的物理日志，页号与表空间 ID 绑定 | redo 不能当备份，binlog 能（见 [Backup](/docs/CS/DB/MySQL/Backup.md)） |
 
 ## Config File
 
