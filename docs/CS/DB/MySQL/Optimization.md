@@ -37,14 +37,19 @@ The optimizer might not always choose the best plan, for many reasons:
 ```sql
 SHOW VARIABLES LIKE 'optimizer_switch';
 
-
-index_merge=on,index_merge_union=on,index_merge_sort_union=on,index_merge_intersection=on,
-index_merge_sort_intersection=off,engine_condition_pushdown=off,
-index_condition_pushdown=on,derived_merge=on,derived_with_keys=on,firstmatch=on,loosescan=on,materialization=on,in_to_exists=on,semijoin=on,
-partial_match_rowid_merge=on,partial_match_table_scan=on,subquery_cache=on,mrr=off,mrr_cost_based=off,mrr_sort_keys=off,outer_join_with_cache=on,
-semijoin_with_cache=on,join_cache_incremental=on,join_cache_hashed=on,join_cache_bka=on,optimize_join_buffer_size=off,
-table_elimination=on,extended_keys=on,exists_to_in=on,orderby_uses_equalities=on,condition_pushdown_for_derived=on,split_materialized=on
+-- 9.7 的关键开关（实际输出是一整行，这里按类折行；可选项随小版本增删，以实际输出为准）
+index_merge=on, index_merge_union=on, index_merge_sort_union=on, index_merge_intersection=on,
+index_condition_pushdown=on, engine_condition_pushdown=on,
+mrr=on, mrr_cost_based=on, batched_key_access=off,
+block_nested_loop=on, hash_join=on,
+semijoin=on, materialization=on, firstmatch=on, loosescan=on, duplicateweedout=on,
+derived_merge=on, derived_condition_pushdown=on, subquery_to_derived=off,
+use_index_extensions=on, condition_fanout_filter=on, prefer_ordering_index=on, skip_scan=on
 ```
+
+> [!WARNING]
+> 网上流传的另一版 `optimizer_switch` 输出——以 `partial_match_rowid_merge`、`partial_match_table_scan`、`subquery_cache`、`mrr_sort_keys`、`outer_join_with_cache`、`semijoin_with_cache`、`join_cache_incremental`、`join_cache_bka`、`optimize_join_buffer_size` 开头的那段——是 **MariaDB 的**。这些 flag 在 MySQL 里根本不存在，照着设会得到 `Variable 'optimizer_switch' can't be set`。
+
 
 #### Index Condition Pushdown Optimization
 

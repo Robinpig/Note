@@ -52,14 +52,14 @@
 
    - 无特殊要求，禁止指定表 COLLATE -----
 
-     COLLATE 主要的作用是排序的规则以及检索的规则，utf8 字符集默认的是 utf8_general_ci ，utf8mb4 字符集默认的是 utf8mb4_general_ci，结尾的 ci 意思是不区分大小写。
+     COLLATE 主要的作用是排序的规则以及检索的规则。结尾的 `ci` 表示不区分大小写、`bin` 表示按字节比较。默认排序规则随版本变过：`utf8mb3`（旧名 `utf8`）是 `utf8mb3_general_ci`；`utf8mb4` 在 8.0 起是 `utf8mb4_0900_ai_ci`，5.7 及更早是 `utf8mb4_general_ci`——旧资料里写的后者已经不能当现状用。
 
      COLLATE 会影响到 ORDER BY 语句的顺序，会影响到 WHERE 条件中大于小于号筛选出来的结果，会影响**DISTINCT**、**GROUP BY**、**HAVING**语句的查询结果。比如：select * from test where name like 'A%',在 utf8_bin 字符集下，是无法检索出 ‘abc’字段的，并且排序的情况下 Abc 和 abc 所在的顺序是不一致的。
 
    - 慎重选择 row_format（行记录格式）
 
      Barracuda 是新的文件格式，支持 InnoDB 的全部行格式，包括 **COMPRESSED** 与 **DYNAMIC**。
-     「选文件格式」这件事已经是历史：`innodb_file_format`（取值 ANTLOPE / BARRACUDA）在 8.0 起
+     「选文件格式」这件事已经是历史：`innodb_file_format`（取值 ANTELOPE / BARRACUDA）在 8.0 起
      已从参数表里移除，Barracuda 成为唯一格式，新库不必再为它做任何配置。
 
      从 MySQL 5.7.9 起，默认行格式由 `innodb_default_row_format` 决定，默认值 **DYNAMIC**，8.0/9.x 沿用该默认值。

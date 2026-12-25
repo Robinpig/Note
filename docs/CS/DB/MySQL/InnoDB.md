@@ -85,25 +85,20 @@ These include predictive read-ahead for prefetching data from disk, an adaptive 
 - [Undo Log](/docs/CS/DB/MySQL/undolog.md)
 - [Doublewrite Buffer](/docs/CS/DB/MySQL/Double-Buffer.md)
 
-innodb shutdown handler
-innodb purge coordinator
-innodb purge worker * 3
+线程与缓冲相关的默认值，9.7 的口径如下（逐项源码核对见 [Memory](/docs/CS/DB/MySQL/memory.md)）：
 
-max_delayed_threads 20
-thread_stack 299008
+| 参数 | 9.7 默认 | 管什么 |
+| :--- | :--- | :--- |
+| `innodb_read_io_threads` | 4 | 异步预读与读页 |
+| `innodb_write_io_threads` | 4 | 异步写脏页 |
+| `innodb_purge_threads` | 4 | 1 个 coordinator + 3 个 worker |
+| `innodb_adaptive_hash_index` | OFF（8.4 起） | AHI 总开关 |
+| `innodb_adaptive_hash_index_parts` | 8 | AHI 分区数，只读 |
+| `innodb_old_blocks_pct` | 37（源码写作 `3/8`） | LRU 中 old 子表的比例 |
+| `innodb_old_blocks_time` | 1000 | 进入 old 区后的保护时间（ms） |
 
-thread_pool_idle_timeout 60
-thread_pool_max_threads 65536
-innodb_purge_threads 4
-innodb_write_io_threads 4
-innodb_read_io_threads 4
-innodb_undo_logs 128
-
-innodb_adaptive_hash_index_parts 8
-innodb_adaptive_hash_index ON
-
-innodb_old_blocks_pct 37  — 3/8
-innodb_old_blocks_time	1000
+> [!WARNING]
+> 旧抓包里常见三种"看起来像默认值、其实不是"的条目：`innodb_undo_logs 128`（该变量 8.0 已移除）、`thread_pool_idle_timeout` / `thread_pool_max_threads`（企业版线程池插件）、`innodb_adaptive_hash_index ON`（8.4 起默认 OFF）。拿 5.7 的 `SHOW VARIABLES` 快照当现状，会把这三处一起抄错。
 
 ## Thread Model
 

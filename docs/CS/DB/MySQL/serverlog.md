@@ -69,27 +69,26 @@ The slow query log consists of SQL statements that take more than `long_query_ti
 The slow query log can be used to find queries that take a long time to execute and are therefore candidates for optimization.
 However, examining a long slow query log can be a time-consuming task. To make this easier, you can use the **mysqldumpslow** command to process a slow query log file and summarize its contents.
 
-自 MySQL 8.0.14 起，`log_slow_extra` 变量（默认关闭）开启后会在慢日志每条语句后追加更多执行统计字段；慢日志还可通过 `log_slow_explain` 附带语句的 `EXPLAIN` 计划，便于分析（具体可用性与版本相关，以手册为准）。
+自 MySQL 8.0.14 起，`log_slow_extra`（默认关闭）开启后会在慢日志每条语句后追加更多执行统计字段（`Rows_examined`、`Rows_sent`、`Tmp_tables`、`Sort_scan` 等）。社区版 MySQL 的慢日志只有这些变量，**没有"把 EXPLAIN 计划写进慢日志"的开关**——那是 Percona Server、部分云厂商增强版才有的能力。
 
 ```text
-long_query_time	10.000000
-log_slow_admin_statements	ON
-log_slow_disabled_statements	sp
-log_slow_filter	admin,filesort,filesort_on_disk,filesort_priority_queue,full_join,full_scan,query_cache,query_cache_miss,tmp_table,tmp_table_on_disk
-log_slow_rate_limit	1
-log_slow_slave_statements	ON
-log_slow_verbosity
-slow_launch_time	2
-
-slow_query_log	ON // must be ON
-log_queries_not_using_indexes	ON
-
-slow_query_log_file	demo-slow.log
+slow_query_log                ON
+slow_query_log_file           demo-slow.log
+long_query_time               10.000000
+min_examined_row_limit        0
+log_queries_not_using_indexes ON
+log_slow_admin_statements     OFF
+log_slow_replica_statements   OFF
+log_slow_extra                OFF
+log_output                    FILE
 ```
+
+> [!WARNING]
+> 另一段常见的配置示例——`log_slow_filter = admin,filesort,query_cache,...`、`log_slow_rate_limit`、`log_slow_verbosity`、`log_slow_disabled_statements`、`slow_launch_time`——属于 **Percona Server / MariaDB**。在 MySQL 社区版里执行 `SHOW VARIABLES LIKE 'log_slow%'` 只能看到上面那几项，写进 `my.cnf` 会以"未知系统变量"启动失败。
 
 log_queries_not_using_indexes 开启后，如果运行的 SQL 语句没有使用索引，则 MYSQL 数据库同样会将其记录到慢查询日志
 
-上述 `log_slow_slave_statements` 是 ≤8.0.22 的旧写法，9.7 的对应名称为 `log_slow_replica_statements`（旧名作为弃用别名仍可用）。
+上述 `log_slow_replica_statements` 在 8.0.26 之前叫 `log_slow_slave_statements`（旧名作为弃用别名仍可用）。
 
 ```sql
 

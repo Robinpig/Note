@@ -208,11 +208,12 @@ flush 子阶段会触发 redo 日志刷盘，sync 子阶段可能会触发 binlo
 
 MySQL , 需要先开启 Binlog 写入功能，配置 binlog-format 为 ROW 模式
 
-授权 canal 链接 MySQL 账号具有作为 MySQL slave
+授权 canal 链接 MySQL 账号具有作为 MySQL replica（旧称 slave）读取 binlog 的权限
 
 ```mysql
-CREATE USER canal IDENTIFIED BY 'canal';  
-GRANT SELECT, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'canal'@'%';
+CREATE USER canal IDENTIFIED BY 'canal';
+-- 8.0.26 起权限改名为 REPLICATION REPLICA，旧名仍作别名可用
+GRANT SELECT, REPLICATION REPLICA, REPLICATION CLIENT ON *.* TO 'canal'@'%';
 -- GRANT ALL PRIVILEGES ON *.* TO 'canal'@'%' ;
 FLUSH PRIVILEGES;
 ```

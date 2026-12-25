@@ -143,15 +143,20 @@ B-tree 侧 `index->lock` **没有被删**：`dict_index_t::lock` 仍在
 
 改写各页时按此表逐条对照，避免旧结论残留：
 
-| 页面 | 过期点 | 处置 |
-| :--- | :--- | :--- |
-| MySQL.md | `latin1` 默认字符集、5.7.42 快照、`mysql:5.7` Docker、8.4 认证变通、MariaDB 输出串台 | 按版本线拆分并更新 |
-| lock.md | `DeadlockChecker` 类已不存在、DFS 叙述被 CATS 取代 | 改 9.7 实现并保留历史脉络 |
-| replica.md | 通篇 slave/master 旧术语 | 换 replica/source，注明别名 |
-| Double-Buffer.md | 空的 `// buf0dblwr.cc` 代码块残留 | 填真实摘录或删除 |
-| memory.md | 图示外链指向已停更的 `refman/8.0` 文档站 | 改 9.7 或本地化配图 |
-| B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 |
-| Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md |
+| 页面 | 过期点 | 处置 | 状态 |
+| :--- | :--- | :--- | :--- |
+| MySQL.md | `latin1` 默认字符集、5.7.42 快照、`mysql:5.7` Docker、8.4 认证变通、MariaDB 输出串台 | 按版本线拆分并更新 | 已处置 |
+| lock.md | `DeadlockChecker` 类已不存在、DFS 叙述被 CATS 取代 | 改 9.7 实现并保留历史脉络 | 已处置 |
+| replica.md | 通篇 slave/master 旧术语 | 换 replica/source，注明别名 | 已处置 |
+| Double-Buffer.md | 空的 `// buf0dblwr.cc` 代码块残留 | 填真实摘录或删除 | 已处置（删除），但正文仍偏薄，缺源码级摘录 |
+| memory.md | 图示外链指向已停更的 `refman/8.0` 文档站 | 改 9.7 或本地化配图 | 已处置 |
+| B-Tree.md | 结论止于「5.7 之后」 | 补 8.4 / 9.7 的 SX latch 与意图标志 | 已处置 |
+| Transaction.md | 体量大（原 1475 行）、锁与 MVCC 与提交路径混编 | 已拆为 Transaction / Mvcc / Transaction_Flow 三篇，锁相关内容并入 lock.md | 已处置 |
+| Optimization.md | `optimizer_switch` 输出整段是 **MariaDB** 的（`partial_match_*`、`subquery_cache`、`join_cache_*`），MySQL 无此 flag | 换成 9.7 的开关集并加警告 | 已处置 |
+| serverlog.md | 慢日志变量块是 **Percona/MariaDB** 的（`log_slow_filter`、`log_slow_rate_limit`、`log_slow_verbosity`、`slow_launch_time`），另捏造了 `log_slow_explain` | 换成社区版真实变量，注明分支归属 | 已处置 |
+| binlog.md | canal 授权用 `REPLICATION SLAVE` | 补 8.0.26 起的 `REPLICATION REPLICA` | 已处置 |
+| InnoDB.md | 线程小节前有一段无题 `SHOW VARIABLES` 抓包：`innodb_undo_logs`（8.0 已移除）、`thread_pool_*`（企业版）、`innodb_adaptive_hash_index ON`（8.4 起 OFF） | 换成 9.7 默认值表并加警告 | 已处置 |
+| Database_Standards.md | `utf8mb4` 默认 collation 写成 `utf8mb4_general_ci`（5.7 事实）；`ANTELOPE` 拼成 `ANTLOPE` | 补版本分界、改错字 | 已处置 |
 
 ## Links
 
