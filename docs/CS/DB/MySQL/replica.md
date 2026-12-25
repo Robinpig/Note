@@ -1,16 +1,49 @@
 ## Introduction
 
-MySQL 复制（replication）让一个 server（source，旧称 master）把自己写入 binlog 的数据变更传递给一个或多个 server（replica，旧称 slave），由 replica 回放这些变更以保持数据一致。本文以 MySQL 9.7 的术语为主，旧术语按「≤8.0.22 写法 / 仍作为弃用别名可用」标注。
-
 | 项 | 值 |
 | :--- | :--- |
-| 正文默认版本 | MySQL 9.7.x LTS（最新 9.7.3，2026-08-18） |
-| 源码核实基线 | tag `mysql-9.7.2` |
+| 正文默认版本 | MySQL 9.7.x LTS（最新 9.7.3） |
+| 源码锚点 | tag `mysql-9.7.2`（`sql/rpl_replica.cc`、`sql/rpl_applier_reader.cc`、`sql/rpl_source.cc`） |
 | 次要兼容目标 | 8.4.x LTS |
-| 已停止支持 | 8.0（EOL 2026-04-30）、5.7（EOL 2023-10） |
-| 核实日期 | 2026-10-07 |
+| 旧版本结论 | 8.0.22 及更早的 `slave` / `master` 术语、`Seconds_Behind_Master` 标为"旧" |
 
-## Terminology Migration
+复制让一个 server（source，旧称 master）把自己写入 binlog 的数据变更传给一个或多个 server（replica，旧称 slave），由 replica 回放这些变更。它是"单点写 + 多副本读"的模型，所以**它解决的是可用性与读扩展，不解决写扩展**。
+
+这项工作有三个容易混为一谈的东西：**传输**（binlog 有没有送到）、**回放**（送到的事务有没有执行完）、**可见性**（执行完的变更在 replica 上什么时候能被读到）。延迟、切换、读到旧数据这三类问题，分别落在它们身上。
+
+## Mental Model
+
+<div style="text-align: center;">
+
+![复制链路与三个位点](img/mysql-replication.svg)
+
+</div>
+
+<p style="text-align: center;">图 1. 上排是链路：source 的 dump 线程推送 binlog，replica 侧"接收"与"执行"是两条独立进度，中间由 relay log 缓冲；下排是三个位点，它们之间的落差决定延迟该往哪一段找。</p>
+
+记住这条链路的分工，比记住任何参数都重要：
+
+| 角色 | 它只做一件事 | 它卡住时你看到什么 |
+| :-- | :-- | :-- |
+| dump thread（source 侧） | 读 binlog 并推送 | 源端 `SHOW PROCESSLIST` 里多一条 `Binlog Dump`；源端 binlog 堆积 |
+| receiver（旧称 I/O thread） | 拉取事件并写 relay log | `Read_Source_Log_Pos` 不动；relay log 不再增长 |
+| coordinator | 从 relay log 取事务，分发给 worker | relay log 增长但 `Exec_Source_Log_Pos` 不动 |
+| worker × N | 并行回放事务 | 执行位点推进缓慢，`Seconds_Behind_Source` 持续上升 |
+
+## Replication Workflow
+
+事务在 source 上提交并写入 binlog；dump 线程把 binlog 事件推给 replica；receiver 写入本地 relay log；coordinator 读取 relay log、按依赖关系分发；worker 并行执行后提交。**relay log 是接收与执行之间的缓冲**，正是这个缓冲让"传输正常但回放很慢"成为一种常见状态。
+
+几处 8.0 之后改过的默认值，旧笔记里往往是反的：
+
+| 项 | 旧 | 8.0 起 / 9.7 |
+| :-- | :-- | :-- |
+| `log_replica_updates`（旧名 `log_slave_updates`） | OFF | **ON**，replica 回放的事务默认也写自己的 binlog（级联复制、切换的前提） |
+| `replica_parallel_workers`（旧名 `slave_parallel_workers`） | 0（单线程回放） | **4**（8.0.27 起） |
+| `replica_preserve_commit_order` | OFF | **ON**（8.0.27 起），保证 replica 上的提交顺序与 source 一致 |
+| 术语 | master / slave | source / replica（8.0.26 起全面改名，旧名为弃用别名） |
+
+### Terminology Migration
 
 复制相关的文件名、命令、状态列与系统变量在 9.7 已全面改名，旧写法是弃用别名但仍可执行。旧系统变量以 `static Sys_var_deprecated_alias` 形式保留在 `sql/sys_vars.cc` 中，例如 `Sys_init_slave("init_slave", Sys_init_replica)`、`Sys_rpl_stop_slave_timeout`、`Sys_log_slow_slave_statements`、`Sys_slave_max_allowed_packet`、`Sys_slave_compressed_protocol`、`Sys_slave_exec_mode`、`Sys_slave_type_conversions`、`Sys_slave_sql_verify_checksum`。
 
@@ -21,23 +54,97 @@ MySQL 复制（replication）让一个 server（source，旧称 master）把自�
 | `Seconds_Behind_Master` | `Seconds_Behind_Source` |
 | `CHANGE MASTER TO` | `CHANGE REPLICATION SOURCE TO` |
 | `master_*` / `slave_*` 系统变量 | `source_*` / `replica_*` |
+| `REPLICATION SLAVE` 权限 | `REPLICATION REPLICA`（8.0.26 起） |
 
-## Replication Workflow
+## Parallel Apply
 
-source 把数据变更记录写入 binlog；replica 侧的 I/O 线程连接 source 读取 binlog 事件并写入本地 relay log；applier 线程（旧称 coordinator / SQL 线程）读取 relay log 并分发事务；当 `replica_parallel_workers` 大于 1 时，事务再交给多个 worker 线程并行应用到 replica。
+并行回放的瓶颈从来不是"线程数"，而是"能不能判断两个事务互不冲突"。
 
-## Replica Lag
+| `replica_parallel_type` | 判定依据 | 特点 |
+| :-- | :-- | :-- |
+| `LOGICAL_CLOCK`（默认） | 事务在 source 上的提交组（同一组内可并行） | 组内并行、组间串行；组的大小取决于 source 的并发压力 |
+| `DATABASE` | 按库划分，不同库的事务可并行 | 单库多表的热点业务几乎无收益 |
 
-replica lag（主从延迟）指同一事务在 replica 执行完成的时刻与在 source 执行完成的时刻之差，通常以 `Seconds_Behind_Source`（≤8.0.22 为 `Seconds_Behind_Master`）度量，取自 `SHOW REPLICA STATUS`；当 replica 已追平 source 时该列为 0。其计算与「已追平」的判定逻辑在源码 `sql/rpl_replica.cc` 与 `sql/rpl_applier_reader.cc` 中实现。
+`LOGICAL_CLOCK` 的组大小又由 `binlog_transaction_dependency_tracking` 决定：
 
-最直接的表现是 source 产生 binlog 的速度高于 replica 消费 relay log 的速度。
+| 取值 | 含义 |
+| :-- | :-- |
+| `COMMIT_ORDER`（默认） | 依赖关系取"同一提交时刻"的事务，保守但普适 |
+| `WRITESET` | 按事务写过的行集合判断冲突，冲突更少、组更大，需要 `binlog_format=ROW` |
+| `WRITESET_SESSION` | 在 `WRITESET` 基础上再加"同一会话内必须有序" |
 
-## Sources of Replica Lag
+`replica_preserve_commit_order=ON` 是个重要取舍：它保证 replica 上的提交顺序与 source 一致（切换后不会出现"后提交的先落地"），代价是 worker 要排队提交，**并行度越高、这个约束越容易成为新瓶颈**。把它关掉能换来吞吐，但要接受 replica 上 binlog 顺序与 source 不一致。
 
-- **Replica 机器性能弱于 source**：同步速度慢。尽量选用相同规格的机器、对称部署（同 OS、同硬件）。
-- **大事务**：source 需等事务执行完（比如 10 分钟）才写 binlog 并传给 replica；replica 回放同样耗时约 10 分钟，此时主备延迟可达 10 分钟。可拆分大事务、避免长事务一次性提交。
-- **Replica 读压力大**：replica 承担读流量时 I/O 压力大，按 relay log 同步变更的速度变慢。用一主多从分散读压力，或让专用 replica 不承担读。
-- **Source 与 replica 索引不一致**：例如 source 走索引更新数据，replica 回放时却走全表扫描。MySQL 版本、参数配置不同都可能导致索引定义或优化器行为不一致——保持两侧同版本、同参数、同数据基线，并为每个 server 配置唯一 `server_id`。
+还有一处与并行无关但同样致命的细节：**ROW 格式回放时，如果表没有主键或唯一键，每个行变更都要全表扫描定位**。这类表的更新在 replica 上的代价是 source 的几十倍，是"延迟查不出原因"的经典来源。
+
+## GTID
+
+GTID 把"复制到哪个文件哪个位置"换成"哪些事务已经执行过"，是自动定位与切换的基础。
+
+| 项 | 9.7 行为 |
+| :-- | :-- |
+| `gtid_mode` | 默认 **OFF**，需显式开启；切换要按 `OFF` → `OFF_PERMISSIVE` → `ON_PERMISSIVE` → `ON` 四步走 |
+| `enforce_gtid_consistency` | 必须先于 `gtid_mode` 打开，否则某些语句（如事务内建临时表）无法保证 GTID 一致 |
+| 自动定位 | `CHANGE REPLICATION SOURCE TO SOURCE_AUTO_POSITION = 1`，不再手写文件名与位点 |
+| 已执行集合 | `gtid_executed`（全局）与 `gtid_purged`（已从 binlog 清掉的） |
+
+两处实践要点：
+
+- **errant transaction（游离事务）**：在 replica 上直接写入、或从别的源灌入的事务，会出现在 `gtid_executed` 里却不在 source 上。切换时新主会拒绝这类事务，通常表现为 `The slave is connecting using CHANGE MASTER TO MASTER_AUTO_POSITION = 1, but the master has purged binary logs containing GTIDs that the slave requires` 这类报错。发现越早越好，不要等到切换当天。
+- **`gtid_purged` 不可回退**：一旦 binlog 被清理，被清理部分的 GTID 就永久进了 `gtid_purged`，用这份备份重建从库时必须带上它。
+
+## Semi-Sync and Group Replication
+
+三种"比异步更强"的方案，边界完全不同：
+
+| 方案 | 保证什么 | 代价 |
+| :-- | :-- | :-- |
+| 异步复制（默认） | 只保证"最终送到" | 切换可能丢最近的已提交事务 |
+| 半同步（`rpl_semi_sync_source` / `rpl_semi_sync_replica` 插件） | 至少一个 replica 确认收到 binlog 才向客户端返回 | 每次提交多一个网络往返；超时后退化为异步 |
+| 组复制（`group_replication`） | 多数派确认后提交，自带成员管理与选主 | 写延迟受最慢成员与网络影响，冲突检测有额外开销 |
+
+半同步的几个默认值值得记住：插件默认不启用（`rpl_semi_sync_source_enabled=OFF`），等待点是 **`AFTER_SYNC`**（先等 replica 确认、再在引擎层提交，避免"主库可见但从库没有"），超时 `rpl_semi_sync_source_timeout` 默认 10 秒，超时后自动退化为异步，直到 replica 追上再恢复。
+
+组复制默认是**单主模式**（`group_replication_single_primary_mode=ON`），一致性级别 `group_replication_consistency` 默认 `EVENTUAL`——即"最终一致"，读请求可能读到旧数据；要在组成员上读到最新数据，需要把它调成 `BEFORE` 或 `AFTER`，代价是每次读写都要等多数派。
+
+## Where Lag Comes From
+
+延迟不是一个原因，而是一组原因，每种的证据与处置都不同：
+
+| 原因 | 证据 | 处置 |
+| :-- | :-- | :-- |
+| 大事务 | relay log 一次性涌入大量事件；回放期间 `Exec_Source_Log_Pos` 长时间不动 | 拆事务；控制批量 DML 的单次行数 |
+| 并行度不足 | `replica_parallel_workers` 小，或 `LOGICAL_CLOCK` 组一直很小 | 提高 worker 数；用 `WRITESET` 让组变大 |
+| 无主键表 | 回放某类 UPDATE 时 CPU/IO 飙升，延迟阶跃上升 | 补主键或唯一键——这是根治手段 |
+| replica 机器弱于 source | 同一条语句在两侧耗时差异明显 | 对称部署：同规格、同参数、同索引 |
+| replica 承担读流量 | 业务读高峰与延迟高峰重合 | 读写分离到不同实例，或用只读副本专门承接分析查询 |
+| 从库落盘更严 | replica 上 `sync_binlog=1` + `innodb_flush_log_at_trx_commit=1`，source 上放宽 | 两侧口径一致；切换演练时按最严的一侧估算 |
+| DDL 串行 | 大表 DDL 期间后续事务全部等待 | 用在线 DDL 或 gh-ost/pt-osc，避开高峰 |
+| 网络 | `Read_Source_Log_Pos` 推进慢，relay log 不堆积 | 查链路带宽、RTT 与丢包 |
+
+一个常被忽略的次序问题：**先看哪一段落后，再猜原因**。接收落后（②不动）与回放落后（③落后于②）是两类完全不同的病，混在一起猜只会浪费时间。
+
+## Reading Seconds_Behind_Source
+
+`Seconds_Behind_Source`（≤8.0.22 为 `Seconds_Behind_Master`）取自 `SHOW REPLICA STATUS`，是"最近被执行事件的原始时间戳"与 replica 当前时间之差。它有三个固有局限：
+
+1. **依赖时钟**：源端时钟偏快，这个数就凭空变大；跨机房部署时它可能整体偏移。
+2. **按事件记账**：大事务开始回放后，事件的原始时间戳是固定的，数值会"停"在那里不继续增长，看起来像卡住，实际仍在回放。
+3. **不区分段**：它只反映执行侧，接收侧卡住时它可能显示 0（没有新事件可执行），因此**必须与三个位点一起看**。
+
+判断"是否真的追平"，用 `Retrieved_Gtid_Set` 与 `Executed_Gtid_Set` 比对，比看秒数可靠。
+
+## Failure and Failover
+
+崩溃与切换时要守住几条：
+
+| 环节 | 关键点 |
+| :-- | :-- |
+| relay log 完整性 | `relay_log_recovery` 默认 ON：启动时丢弃未执行的 relay log、重新从 source 拉取，避免回放半截事务 |
+| 只读保护 | replica 上 `read_only=ON`、`super_read_only=ON`，防止误写产生 errant transaction |
+| 切换前 | 确认候选主的 `gtid_executed` 覆盖所有副本，且没有游离事务；确认 `gtid_purged` 不会让旧副本无法接入 |
+| 切换后 | 用 `SOURCE_AUTO_POSITION=1` 重建其余副本；核对 `Executed_Gtid_Set` 是否一致；抽样校验关键表行数 |
+| 回切 | 原主重新加入前先确认它不持有额外的 GTID，否则要先抹掉这部分再接入 |
 
 ## Links
 
@@ -50,4 +157,7 @@ replica lag（主从延迟）指同一事务在 replica 执行完成的时刻与
 
 ## References
 
-- [MySQL 8.4 Reference Manual: Replication](https://dev.mysql.com/doc/refman/8.4/en/replication.html)
+1. [MySQL 9.7 Reference Manual: Replication](https://dev.mysql.com/doc/refman/9.7/en/replication.html)
+2. [MySQL 9.7 Reference Manual: Replication Optimization](https://dev.mysql.com/doc/refman/9.7/en/replication-optimization.html)
+3. [MySQL 9.7 Reference Manual: Group Replication](https://dev.mysql.com/doc/refman/9.7/en/group-replication.html)
+4. [MySQL 9.7 Reference Manual: Semisynchronous Replication](https://dev.mysql.com/doc/refman/9.7/en/replication-semisync.html)

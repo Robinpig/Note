@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1461" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1478" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">双写缓冲：先写一份整页副本，再写回原位</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">它要防的不是断电丢数据（那是 redo 的事），而是 16KB 的页只写了一部分——页被撕裂</text>
+  <rect x="30" y="104" width="230" height="150" rx="9" fill="#FFFDF4" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="132" font-size="12.5" fill="#22303C" font-weight="700">Buffer Pool</text>
+  <rect x="46" y="146" width="198" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="145.0" y="164.4" font-size="9.2" fill="#495057" text-anchor="middle">flush list 上的脏页</text>
+  <rect x="46" y="182" width="198" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="145.0" y="200.4" font-size="9.2" fill="#495057" text-anchor="middle">LRU list 上要淘汰的脏页</text>
+  <text x="46" y="232" font-size="8.8" fill="#6C7A88">两条链各有自己的双写文件</text>
+  <rect x="320" y="104" width="300" height="150" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="336" y="132" font-size="11.4" fill="#22303C" font-weight="700">双写文件（每个 buffer pool 实例 2 个）</text>
+  <rect x="336" y="146" width="268" height="28" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="470.0" y="163.4" font-size="8.8" fill="#495057" text-anchor="middle">#ib_16384_0.dblwr ← flush list</text>
+  <rect x="336" y="180" width="268" height="28" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="470.0" y="197.4" font-size="8.8" fill="#495057" text-anchor="middle">#ib_16384_1.dblwr ← LRU list</text>
+  <text x="336" y="232" font-size="8.8" fill="#6C7A88">批量顺序写，整批一次 fsync</text>
+  <rect x="680" y="104" width="270" height="150" rx="9" fill="#F8FAFC" stroke="#22303C" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="696" y="132" font-size="12.5" fill="#22303C" font-weight="700">表空间 .ibd</text>
+  <rect x="696" y="146" width="238" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="815.0" y="163.4" font-size="9" fill="#495057" text-anchor="middle">页 5 的真实位置</text>
+  <rect x="696" y="180" width="238" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="815.0" y="197.4" font-size="9" fill="#495057" text-anchor="middle">页 9 的真实位置</text>
+  <text x="696" y="232" font-size="8.8" fill="#6C7A88">只有副本落稳之后才写这里</text>
+  <path d="M262 178 L316 178" fill="none" stroke="#22303C" stroke-width="1.8" marker-end="url(#ar)"/>
+  <path d="M622 178 L676 178" fill="none" stroke="#22303C" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="30" y="300" font-size="10.2" fill="#22303C" font-weight="700">为什么需要它：4096 字节的磁盘扇区写入是原子的，16384 字节的页不是。</text>
+  <rect x="30" y="314" width="232" height="44" rx="4" fill="#EAF2F8" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="146.0" y="339.4" font-size="8.8" fill="#495057" text-anchor="middle">第 1 个 4K：新数据</text>
+  <rect x="266" y="314" width="232" height="44" rx="4" fill="#EAF2F8" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="382.0" y="339.4" font-size="8.8" fill="#495057" text-anchor="middle">第 2 个 4K：新数据</text>
+  <rect x="502" y="314" width="232" height="44" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="618.0" y="339.4" font-size="8.8" fill="#495057" text-anchor="middle">第 3 个 4K：旧数据</text>
+  <rect x="738" y="314" width="232" height="44" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="854.0" y="339.4" font-size="8.8" fill="#495057" text-anchor="middle">第 4 个 4K：旧数据</text>
+  <text x="30" y="378" font-size="9.2" fill="#6C7A88">断电发生在第 3 个 4K 之前：页里一半新、一半旧，checksum 与 LSN 都对不上——这就是 torn page，redo 也救不回来（redo 只重放，不会凭空补全半页）。</text>
+  <rect x="30" y="412" width="440" height="92" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="46" y="438" font-size="10.6" fill="#3C6E9F" font-weight="700">恢复路径 ①  双写页校验通过</text>
+  <text x="46" y="462" font-size="8.8" fill="#6C7A88">页号与 LSN 对得上 → 用副本覆盖目标页，再按 redo 重放它之后的日志</text>
+  <text x="46" y="482" font-size="8.8" fill="#6C7A88">这是绝大多数情况</text>
+  <rect x="500" y="412" width="450" height="92" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="516" y="438" font-size="10.6" fill="#B03A2E" font-weight="700">恢复路径 ②  双写页校验失败</text>
+  <text x="516" y="462" font-size="8.8" fill="#6C7A88">说明副本自己也只写了一半 → 丢弃这份副本，目标页若完好则照常重放 redo</text>
+  <text x="516" y="482" font-size="8.8" fill="#6C7A88">写副本和写原位是两个时刻，谁先断，恢复就走哪条路</text>
+  <text x="30" y="540" font-size="9.2" fill="#22303C">8.0.20 起双写区独立成文件：名字里的 16384 就是页大小；此前它躺在系统表空间 ibdata1 里。innodb_doublewrite 还多了</text>
+  <text x="30" y="562" font-size="9.2" fill="#22303C">DETECT_ONLY / DETECT_AND_RECOVER 两个值（8.0.30 起）——前者只写副本用于检测，崩溃时不拿它修页。</text>
+</svg>
