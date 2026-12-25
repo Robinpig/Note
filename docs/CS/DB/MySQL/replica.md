@@ -15,7 +15,7 @@
 
 <div style="text-align: center;">
 
-![复制链路与三个位点](img/mysql-replication.svg)
+![图 1. 复制链路与三个位点：source 只写 binlog，replica 侧的接收（relay log）与执行（apply）是两条独立进度；读法是按段找差值，而不是只看一个延迟秒数](img/mysql-replication.svg)
 
 </div>
 

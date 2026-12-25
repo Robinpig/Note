@@ -13,7 +13,7 @@ MySQL 与「一个数据库只有一种存储实现」的 DBMS 不同，采用**
 
 ## Mental Model
 
-![插件式引擎：Server 层只认 Handler API](img/mysql-engine-plugin.svg)
+![图 1. 插件式引擎：上层 Server 只认 Handler API、不认具体引擎；读法是从上往下——同一句 SQL 落到同一组 ha_* 接口，差别全在下面的实现里](img/mysql-engine-plugin.svg)
 
 图 1. 插件式引擎的调用关系：读法是看 Server 层与引擎之间的那条窄接口——接口越窄，引擎越好替换。
 

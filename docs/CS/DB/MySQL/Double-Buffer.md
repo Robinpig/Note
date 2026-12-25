@@ -15,7 +15,7 @@
 
 <div style="text-align: center;">
 
-![双写缓冲的落盘路径与两条恢复分支](img/mysql-doublewrite.svg)
+![图 1. 双写缓冲的落盘路径与两条恢复分支：读法是从 buffer pool 的脏页出发，先落到 doublewrite buffer 再写回原位；崩溃后先扫 doublewrite 判断哪些页是完整副本，再决定重放还是丢弃](img/mysql-doublewrite.svg)
 
 </div>
 

@@ -11,7 +11,7 @@ MySQL server 的日志不是一件事，而是四条互不相干的管道：**�
 
 ## Mental Model
 
-![四条 server log：谁写、能不能关、写到哪里](img/mysql-server-logs.svg)
+![图 1. 四条 server log：左列三条诊断日志可在线开关，右列 binlog 是复制与 PITR 的唯一依据；读法是先认「谁写」，再判断「能不能关」](img/mysql-server-logs.svg)
 
 图 1. 四条 server log：读法是先看左列「谁写」，再看中间那条日志有没有开关，最后看右列落到文件还是表。三条诊断日志都能在线开关，binlog 不能关。
 

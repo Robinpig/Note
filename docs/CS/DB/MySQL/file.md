@@ -11,7 +11,7 @@
 
 ## Mental Model
 
-![一个 data directory 里混着两套文件族](img/mysql-datadir-files.svg)
+![图 1. 一个 data directory 里混着两套文件族：左半边归 mysqld、右半边归 InnoDB；读法是先按归属分清文件，再判断「这个文件能不能删」](img/mysql-datadir-files.svg)
 
 图 1. 一个 data directory 里混着两套文件族：读法是先分左右（谁写），再看每类文件能不能手删。
 

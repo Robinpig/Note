@@ -249,7 +249,7 @@ runnable.
 
 同一条锁队列在逻辑上分成两组：已授予的从 HEAD 进，等待中的从 TAIL 进。源码注释直接画了示意图：
 
-![锁队列](img/mysql-lock-queue.svg)
+![图 3. 锁队列：Grant Group 在 HEAD 侧、逆时间序入队且有断言；Wait Group 在 TAIL 侧、授予前按 CATS 权重重排。读法是看两条入队方向为什么相反](img/mysql-lock-queue.svg)
 
 图读法：左侧 Grant Group 逆时间序（断言保证），新授予的锁插到 HEAD；右侧 Wait Group 按请求时间进队，但授予前会按 CATS 权重重排，所以顺序无意义、源码也不加断言。
 

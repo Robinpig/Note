@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9721" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9738" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">选类型只看三件事：字节预算、精度语义、会不会变长</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 这三件事都写进 DDL 之后很难改；取值范围的细节在正文表里，这张图只给判断顺序</text>
+  <rect x="34" y="92" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 字节预算：整数是台阶，时间是 5 起步，小数是变长</text>
+  <rect x="48" y="118" width="150" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="123.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">TINYINT</text>
+  <text x="123.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">1 字节</text>
+  <rect x="206" y="118" width="150" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="281.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">SMALLINT</text>
+  <text x="281.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">2 字节</text>
+  <rect x="364" y="118" width="150" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="439.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">MEDIUMINT</text>
+  <text x="439.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">3 字节</text>
+  <rect x="522" y="118" width="150" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="597.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">INT</text>
+  <text x="597.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">4 字节</text>
+  <rect x="680" y="118" width="150" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="755.0" y="150.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">BIGINT</text>
+  <text x="755.0" y="167.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">8 字节</text>
+  <text x="48" y="196" font-size="9.8" fill="#495057">时间：DATE 3 字节、DATETIME 5 字节起（带小数秒每 2 位 +1）、TIMESTAMP 4 字节但受 2038 上限约束。</text>
+  <text x="48" y="220" font-size="9.8" fill="#495057">小数：DECIMAL 按「每 9 位十进制数压 4 字节」变长存储，不会因为位数多就爆掉；范围由 M/D 显式声明。</text>
+  <rect x="34" y="256" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="271" font-size="10.5" fill="#D9822B" font-weight="700">② 精度语义：二进制近似 vs 十进制精确</text>
+  <rect x="48" y="282" width="300" height="68" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="198.0" y="320.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">FLOAT</text>
+  <text x="198.0" y="337.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">24 位有效位，约 7 位十进制</text>
+  <rect x="360" y="282" width="300" height="68" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="510.0" y="320.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">DOUBLE</text>
+  <text x="510.0" y="337.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">53 位有效位，约 15~16 位</text>
+  <rect x="672" y="282" width="300" height="68" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="822.0" y="320.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">DECIMAL</text>
+  <text x="822.0" y="337.0" font-size="8.0" fill="#6C7A88" text-anchor="middle">十进制精确，按声明位数存</text>
+  <text x="48" y="378" font-size="9.8" fill="#D9822B">0.1 + 0.2 != 0.3 是二进制近似的必然结果，不是 bug。金额、库存、任何要「相等比较」的量只能用 DECIMAL。</text>
+  <rect x="34" y="418" width="912" height="122" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="433" font-size="10.5" fill="#D9822B" font-weight="700">③ 变长代价：更新一条记录可能牵动整页</text>
+  <rect x="48" y="444" width="300" height="66" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="198.0" y="481.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">VARCHAR(n)</text>
+  <text x="198.0" y="498.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">长度前缀 1~2 字节，只存实际长度</text>
+  <rect x="360" y="444" width="300" height="66" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="510.0" y="481.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">CHAR(n)</text>
+  <text x="510.0" y="498.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">定长补空格，等值比较要留意尾部空格</text>
+  <rect x="672" y="444" width="300" height="66" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="822.0" y="481.0" font-size="10.0" fill="#22303C" text-anchor="middle" font-weight="700">TEXT / BLOB</text>
+  <text x="822.0" y="498.0" font-size="7.8" fill="#6C7A88" text-anchor="middle">行外存储，行内只留 20 字节指针</text>
+  <text x="48" y="528" font-size="9.8" fill="#495057">变长的真实代价不在读，而在改：把一行改长可能放不进当前页，触发页分裂与记录搬迁。定长列能把这份风险压掉。</text>
+  <text x="48" y="570" font-size="10.0" fill="#33414F">读法：先用 ① 卡住字节预算，再用 ② 排除精度不对的类型，最后用 ③ 判断「这列会不会被频繁改长」决定定长还是变长。</text>
+</svg>

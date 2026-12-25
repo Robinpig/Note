@@ -11,7 +11,7 @@ InnoDB 是 MySQL 的默认存储引擎，也是唯一提供完整事务能力的
 
 ## Mental Model
 
-![InnoDB 的三块：内存结构、后台线程、磁盘结构](img/mysql-innodb-arch.svg)
+![图 1. InnoDB 的三块：上块 buffer pool 装页，中间四条后台线程是唯一的搬运工，下块磁盘结构是页的最终归宿；读法是盯住「谁在搬、搬到哪」](img/mysql-innodb-arch.svg)
 
 图 1. InnoDB 的三块与它们之间的搬运关系：读法是先看左右两边（内存 / 磁盘各有什么），再看中间的线程在搬什么。
 

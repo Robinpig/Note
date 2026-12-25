@@ -19,7 +19,7 @@ MySQL 最容易被当成"一个会执行 SQL 的进程"：写 SQL、拿结果，
 
 <div style="text-align: center;">
 
-![MySQL 的四层抽象与各层的失效症状](img/mysql-ladder.svg)
+![图 1. MySQL 的四层抽象：自下而上读，下层失效会伪装成上层的症状，右侧红框是这一层坏掉时的可观测表现](img/mysql-ladder.svg)
 
 </div>
 
@@ -61,7 +61,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ### One SQL, Four Layers
 
-![一条 SQL 的路径与提交时的两阶段](img/mysql-sql-path.svg)
+![图 2. 一条 SQL 的路径与提交时的两阶段：上排是 Server 层到引擎的六段，中间两条道区分读与写，下半是提交那一刻的两阶段与四块落盘结构](img/mysql-sql-path.svg)
 
 <p style="text-align: center;">图 2. 上排是 Server 层到引擎的六段；中间两条道区分读与写；下半是提交时 redo 与 binlog 的三段顺序，以及四块落盘结构的分工。</p>
 
@@ -115,7 +115,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 <div style="text-align: center;">
 
-![MySQL 的运行时：连接线程、引擎内存、磁盘文件与四条后台线程](img/mysql-runtime.svg)
+![图 3. MySQL 的运行时：左侧每条连接一个线程，右侧引擎里四条后台线程与四块内存；读法是哪条线程堵住，症状就出在哪一段](img/mysql-runtime.svg)
 
 </div>
 
@@ -192,7 +192,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 ## Version Lines
 
-![MySQL 的五条版本线与三处换口径的地方](img/mysql-version-lines.svg)
+![图 4. MySQL 的五条版本线与三处换口径的地方：读法是先认自己站在哪条线上，再判断这次升级要不要改参数口径](img/mysql-version-lines.svg)
 
 <p style="text-align: center;">图 4. 上排是版本线与轨道状态；下面三条是"照旧写法会出错"的三处：认证插件、锁调度、复制术语。</p>
 

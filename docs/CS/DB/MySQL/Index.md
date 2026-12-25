@@ -22,7 +22,7 @@
 
 <div style="text-align: center;">
 
-![聚簇索引与二级索引：一份数据、两棵树](img/mysql-index-two-trees.svg)
+![图 1. 聚簇索引与二级索引：一份数据、两棵树。读法先看左叶（按主键排、存整行），再看右叶（只存索引列 + 主键），最后顺着「回表」那条箭头走回左树](img/mysql-index-two-trees.svg)
 
 </div>
 
@@ -100,7 +100,7 @@
 
 <div style="text-align: center;">
 
-![最左前缀：条件能否定位成一段](img/mysql-index-leftmost.svg)
+![图 2. 最左前缀：条件能不能用上索引，取决于它在 (a, b, c) 的字典序里能否定位成一段；读法是看条件在排序里是否连续，断在哪一列就停在哪一列](img/mysql-index-leftmost.svg)
 
 </div>
 

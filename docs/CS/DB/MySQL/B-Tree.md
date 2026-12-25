@@ -13,7 +13,7 @@ InnoDB 的答案在十年里改过三次：5.6 用「整棵 index 一把 X」，
 
 ## Mental Model
 
-![点查与 SMO 的 latch 路径](img/mysql-btree-latch.svg)
+![图 1. 一次点查与一次 SMO：读法自上而下——左列点查靠 latch coupling 逐层把手上的 S 交给下一层，右列 SMO 要整棵索引的 X/SX，两列对照才能看出「读为什么便宜、改为什么贵」](img/mysql-btree-latch.svg)
 
 图 1. 点查与 SMO 的 latch 路径：左边读路径逐层下交、右边结构修改仍要整棵 index 的 X 或 SX。
 
