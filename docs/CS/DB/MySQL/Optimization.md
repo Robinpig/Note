@@ -287,7 +287,7 @@ SET optimizer_trace = 'enabled=off';
 | `Using index condition` | 索引条件下推，仍要回表 | 正常，说明 ICP 生效 |
 | `Using where` | 服务端层再过滤 | 配合 `rows` 看过滤比 |
 | `Using filesort` | 额外排序，未用索引顺序 | 排序量大时考虑加索引或改 `ORDER BY` |
-| `Using temporary` | 用了临时表 | `GROUP BY`/`DISTINCT`/`UNION` 常见 |
+| `Using temporary` | 建了临时表（不等于落盘） | `GROUP BY`/`DISTINCT`/`UNION` 常见，水位与落盘判定见 [Temp Table](/docs/CS/DB/MySQL/Temp_Table.md) |
 | `Using join buffer (hash join)` | 无索引 join 走哈希 | 8.0.18 起的默认兜底 |
 | `Using MRR` | 多范围读 | 随机回表被排序优化 |
 | `Using index for skip scan` | 跳过索引前导列 | 8.0.13 起，前导列基数低时有效 |

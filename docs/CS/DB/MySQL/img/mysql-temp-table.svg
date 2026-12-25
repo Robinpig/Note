@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7712" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7729" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">临时表是「溢出」的产物：先占内存，再 mmap，最后才落盘</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MySQL 9.7 —— 内部临时表由 TempTable 引擎承载（8.0.16 起默认），水位由三个参数决定</text>
+  <rect x="34" y="92" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 内部临时表的三级水位（`internal_tmp_mem_storage_engine=TempTable`）</text>
+  <rect x="48" y="116" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">内存块</text>
+  <text x="148.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">`temptable_max_ram` 1G</text>
+  <rect x="288" y="116" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="388.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">匿名 mmap</text>
+  <text x="388.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">`temptable_max_mmap` 1G</text>
+  <rect x="528" y="116" width="200" height="58" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="628.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">磁盘</text>
+  <text x="628.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">InnoDB 会话临时表空间</text>
+  <path d="M250 145 L282 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M490 145 L522 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="196" font-size="9.6" fill="#495057">前两级都是内存，差别只在「算不算到 mysqld 的 RSS 里」——mmap 的部分在 `ps` 里看得见、在 `memory/sql/Temptable` 里不计入。</text>
+  <text x="48" y="216" font-size="9.6" fill="#495057">第三级才真正慢：写 `#innodb_temp` 下的会话表空间，用完归还池子，不收缩。</text>
+  <rect x="34" y="262" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="277" font-size="10.5" fill="#D9822B" font-weight="700">② 谁在偷偷建内部临时表</text>
+  <text x="48" y="288" font-size="9.6" fill="#495057">`GROUP BY` / `DISTINCT` 需要排序且索引不能提供顺序；`UNION` 去重；派生表无法合并进外层（物化）；`IN` 子查询半连接退化成物化。</text>
+  <text x="48" y="314" font-size="9.6" fill="#495057">`EXPLAIN` 的 `Extra` 写 `Using temporary` 只说明「建了」，不说明「落盘了」——两者之间差着两个 1G 的水位。</text>
+  <text x="48" y="340" font-size="9.6" fill="#495057">用户临时表是另一回事：`CREATE TEMPORARY TABLE` 会话私有、不写 binlog、不跨连接可见，崩溃即消失。</text>
+  <text x="48" y="366" font-size="9.6" fill="#33414F">判断落没落盘只能看 `Created_tmp_disk_tables` 的增量，不能看 `Using temporary`。</text>
+  <rect x="34" y="402" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="417" font-size="10.5" fill="#D9822B" font-weight="700">③ 三条不同的落盘路径，别混为一谈</text>
+  <rect x="48" y="428" width="236" height="30" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="166.0" y="447.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">内部临时表</text>
+  <text x="166.0" y="464.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="300" y="448" font-size="9.4" fill="#33414F">`#innodb_temp` 会话表空间</text>
+  <text x="660" y="448" font-size="9.2" fill="#495057">TempTable 超水位</text>
+  <rect x="48" y="462" width="236" height="30" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="166.0" y="481.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">filesort 排序溢出</text>
+  <text x="166.0" y="498.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="300" y="482" font-size="9.4" fill="#33414F">`tmpdir` 下的临时文件</text>
+  <text x="660" y="482" font-size="9.2" fill="#495057">超出 `sort_buffer_size`</text>
+  <rect x="48" y="496" width="236" height="30" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="166.0" y="515.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">binlog / relay 缓存</text>
+  <text x="166.0" y="532.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="300" y="516" font-size="9.4" fill="#33414F">`tmpdir` 下的 cache 文件</text>
+  <text x="660" y="516" font-size="9.2" fill="#495057">超出 `binlog_cache_size`</text>
+  <text x="48" y="556" font-size="9.8" fill="#33414F">读法：看到慢查询里带 `Using temporary`，先算结果集的行数与宽度，判断它会停在哪一级水位，再决定是改 SQL 还是调参数。</text>
+  <text x="48" y="580" font-size="9.6" fill="#495057">调参只影响「落在哪一级」，不改变「要不要建」；要消掉临时表，只能让索引提供顺序或改写查询。</text>
+</svg>

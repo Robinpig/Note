@@ -133,7 +133,7 @@ MySQL 是**单进程多线程**架构，与 SQL Server 类似，与 Oracle 的�
 
 9.7 源码 `storage/` 下有 13 个引擎目录：`archive`、`blackhole`、`csv`、`example`、`federated`、`heap`、`innobase`、`myisam`、`myisammrg`、`ndb`、`perfschema`、`secondary_engine_mock`、`temptable`。
 
-这里有一处必须分清的区分：**表引擎**与**内部临时表载体**是两件事。`internal_tmp_mem_storage_engine` 自 8.0.16 起默认是 `TempTable`，内部临时表早就不靠 MEMORY 引擎；但 MEMORY 作为表引擎依然存在。把两者混为一谈，就会得出"MEMORY 引擎已经废弃"的错误结论。
+这里有一处必须分清的区分：**表引擎**与**内部临时表载体**是两件事。`internal_tmp_mem_storage_engine` 自 8.0.16 起默认是 `TempTable`，内部临时表早就不靠 MEMORY 引擎；但 MEMORY 作为表引擎依然存在。把两者混为一谈，就会得出"MEMORY 引擎已经废弃"的错误结论。内部临时表的三级水位、落盘路径与观测口径见 [Temp Table](/docs/CS/DB/MySQL/Temp_Table.md)。
 
 各引擎的取舍与选型见 [Storage Engines](/docs/CS/DB/MySQL/plugin.md)；InnoDB 自身的线程模型与磁盘结构见 [InnoDB](/docs/CS/DB/MySQL/InnoDB.md)。`SHOW ENGINES` 的输出随版本变化，不要拿旧快照当现状。
 
@@ -294,6 +294,7 @@ mysqld --verbose --help | grep -A 1 "Default options"   # 配置文件的读取�
 | 误删之后怎么回到事故前的那个瞬间 | [Backup](/docs/CS/DB/MySQL/Backup.md) |
 | 大表怎么按月归档、删历史数据不锁表 | [Partition](/docs/CS/DB/MySQL/Partition.md) |
 | 乱码、排序不对、唯一键莫名冲突 | [Charset](/docs/CS/DB/MySQL/Charset.md) |
+| 临时表把磁盘写满、`Using temporary` 要不要治 | [Temp Table](/docs/CS/DB/MySQL/Temp_Table.md) |
 | 旧笔记里哪些结论已经不能用了 | [Version Migration](/docs/CS/DB/MySQL/Version_Migration.md) |
 
 ## Links
