@@ -31,6 +31,8 @@ Cassandra 以“节点对等、线性扩展”著称，但“易扩展”不等�
 
 ## Monitoring
 
+![图 1. 运维四件事：四个红灯各自指回一个具体队列，延迟要分 coordinator / table / replica 三层看，拓扑变更与升级必须按顺序做。](./img/cass-ops-signals.svg)
+
 - **JMX / MBeans** 是核心：读延迟、写延迟、pending compaction、hinted handoff、tombstone scan、thread pool 阻塞等。
 - 生产常用 **cassandra-exporter + Prometheus + Grafana** 采集。除 p99 延迟外，还应覆盖：
   - `ReadLatency` / `WriteLatency`：分别看 coordinator、table 和 percentile；
@@ -43,6 +45,20 @@ Cassandra 以“节点对等、线性扩展”著称，但“易扩展”不等�
   - GC pause、heap/off-heap、磁盘队列与 saturation：解释尾延迟根因；
   - `TimeoutException` / `UnavailableException` / `ReadTimeoutException`：区分慢、副本不足和超时。
 - **Guardrails（4.1+）**：可配置表数量、分区大小、查询复杂度、无 partition 索引查询等软硬限制，提前拦截危险操作。
+
+### 三条延迟曲线要分开看，指标要指回队列
+
+同一个"慢"字，在三个层次上含义完全不同：
+
+| 层次 | 指标 | 说明什么 | 不能说明什么 |
+| :--- | :--- | :--- | :--- |
+| coordinator | 客户端可见 p99 | 用户实际等待，含转发与等 ack | 哪个副本慢 |
+| table | 表级 `ReadLatency` / `WriteLatency` | 哪张表在拖后腿 | 单节点是否磁盘饱和 |
+| replica | 节点本地读写延迟、磁盘队列 | 是否 GC 或磁盘问题 | 扇出与网络成本 |
+
+排查永远倒着走：coordinator p99 变差 → 定位到表 → 定位到具体 replica 与磁盘。跳过中间层直接换硬件，是这类问题最常见的误判。
+
+指标入选看板的标准也只有一条：**它能指回一个具体队列**（pending compaction、hint 积压、blocked-on-allocation、sync lag）。指不回队列的指标留着做趋势，不要进告警。
 
 ### Key nodetool Commands
 

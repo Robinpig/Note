@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="616" viewBox="0 0 980 616" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7750" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7767" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="616" fill="#FCFBF6"/>
+  <rect width="980" height="616" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维四件事：积压、延迟、墓碑、拓扑</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— 指标不是越全越好，关键是每个红灯能指回一个具体队列</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四个红灯各自指回哪里</text>
+  <rect x="48" y="116" width="216" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="156.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">pending compaction</text>
+  <text x="156.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">后台合并跟不上写</text>
+  <rect x="286" y="116" width="216" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="394.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">tombstone scan</text>
+  <text x="394.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">读要为墓碑扫旧版本</text>
+  <rect x="524" y="116" width="216" height="62" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="632.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">hint pending</text>
+  <text x="632.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">有 replica 长期不可达</text>
+  <rect x="762" y="116" width="178" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="851.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">sync lag</text>
+  <text x="851.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">periodic 落盘滞后</text>
+  <text x="48" y="202" font-size="9.6" fill="#495057">四个红灯的共同点：都对应一个**具体队列**，能直接推到处置动作；不满足这个条件的指标不进看板。</text>
+  <text x="48" y="226" font-size="9.6" fill="#D9822B">pending compaction 上升 → 先看写量与 compaction_throughput，再考虑加 compactor 并发，而不是先换盘。</text>
+  <text x="48" y="250" font-size="9.6" fill="#495057">tombstone 扫得多 → 追到写入模式（频繁 delete / TTL 短），调 compaction 参数只是缓解症状。</text>
+  <text x="48" y="274" font-size="9.6" fill="#B03A2E">hint 积压 → 先确认是节点真的挂了还是网络分区；超过 `max_hint_window` 后 hint 会被丢弃，只能靠 repair 收敛。</text>
+  <rect x="34" y="298" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="313" font-size="10.5" fill="#D9822B" font-weight="700">② 延迟要分三层看</text>
+  <text x="48" y="324" font-size="9.6" fill="#495057">coordinator 层：包含转发与等 ack 的时间，最能反映「用户体验」，但看不出是哪个副本慢。</text>
+  <text x="48" y="350" font-size="9.6" fill="#495057">table 层：能定位到具体表，配合 `TombstoneScannedHistogram` 判断是否读放大。</text>
+  <text x="48" y="376" font-size="9.6" fill="#D9822B">replica 层：单节点本地读写延迟，判断是否磁盘或 GC 问题（G1 长暂停会直接体现在这里）。</text>
+  <text x="48" y="402" font-size="9.6" fill="#495057">排查顺序是倒着来：先看 coordinator p99 变差，再看是哪张表，最后落到具体 replica 与磁盘。</text>
+  <text x="48" y="428" font-size="9.6" fill="#B03A2E">跳过中间层直接换盘，是这类问题最常见的误判：慢的往往是某个大分区或某堆墓碑。</text>
+  <rect x="34" y="486" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="501" font-size="10.5" fill="#D9822B" font-weight="700">③ 两个动作必须按顺序做</text>
+  <text x="48" y="512" font-size="9.6" fill="#495057">拓扑变更：改 RF → full repair 补齐 → `cleanup` 释放，中间留窗口，避免 repair 与 streaming 同时抢 IO。</text>
+  <text x="48" y="538" font-size="9.6" fill="#D9822B">版本升级：先核对存储格式（SSTable / memtable / 索引）与消息版本，再滚动重启；`storage_compatibility_mode` 不等于全部兼容。</text>
+  <text x="48" y="564" font-size="9.6" fill="#495057">备份：快照（`nodetool snapshot`）+ 增量备份组合，恢复前先确认 schema 与 token 布局一致。</text>
+  <text x="48" y="604" font-size="9.8" fill="#33414F">读法：看到红灯先问「是哪个队列满了」，再看延迟落在哪一层，最后才动配置。</text>
+</svg>
