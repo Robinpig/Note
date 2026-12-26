@@ -16,6 +16,20 @@ MongoDB 是最流行的**文档型 NoSQL 数据库**（2009 起，SSPL/商业双
 
 本文是枢纽页：定位、版本与导航。具体机制拆到 `` 下的专题笔记，按下面的顺序读即可。
 
+## Reading Path
+
+不必从头读到尾，按问题找入口：
+
+| 你想弄清的问题 | 先读 | 再读 |
+| :--- | :--- | :--- |
+| 部署成什么样、命令该发给谁 | [Architecture](/docs/CS/DB/MongoDB/Architecture.md) | [Sharding](/docs/CS/DB/MongoDB/Sharding.md) |
+| 一次读写到底走了哪几步 | [Architecture](/docs/CS/DB/MongoDB/Architecture.md) | [Query](/docs/CS/DB/MongoDB/Query.md) |
+| 为什么写成功却读不到 | [Replication](/docs/CS/DB/MongoDB/Replication.md) | [Transaction](/docs/CS/DB/MongoDB/Transaction.md) |
+| 查询慢，慢在哪 | [Query](/docs/CS/DB/MongoDB/Query.md) | [Index](/docs/CS/DB/MongoDB/Index.md) |
+| 缓存够大为什么还读盘 | [Storage Engine](/docs/CS/DB/MongoDB/StorageEngine.md) | [Operations](/docs/CS/DB/MongoDB/Operations.md) |
+| 该不该拆文档、怎么建模 | [Data Model](/docs/CS/DB/MongoDB/DataModel.md) | [Index](/docs/CS/DB/MongoDB/Index.md) |
+| 指标数据要不要单开一套时序栈 | [Time Series](/docs/CS/DB/MongoDB/TimeSeries.md) | [Comparison](/docs/CS/DB/MongoDB/Comparison.md) |
+
 ## Version Notes
 
 | 版本 | 发布 | 关键特性 |

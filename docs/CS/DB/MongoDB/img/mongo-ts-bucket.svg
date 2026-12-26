@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7739" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7756" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">时间序列：先分桶，再按列存</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 桶是写入与过期的单位；granularity 决定桶的时间跨度，TTL 按桶清</text>
+  <rect x="34" y="92" width="912" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一条 measurement 落进一个桶</text>
+  <rect x="48" y="116" width="250" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">measurement</text>
+  <text x="173.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">ts + sensor + 度量字段</text>
+  <rect x="322" y="116" width="250" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="447.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">按 metaField 分组</text>
+  <text x="447.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同序列尽量同桶</text>
+  <rect x="596" y="116" width="250" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="721.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">按时间窗聚桶</text>
+  <text x="721.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">granularity 定跨度</text>
+  <rect x="870" y="116" width="70" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="905.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">列式</text>
+  <text x="905.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">data 列存</text>
+  <text x="48" y="200" font-size="9.6" fill="#495057">桶文档 = `_id`（meta + 起点）+ `control`（min/max/count）+ `data`（各列数组）。</text>
+  <text x="48" y="224" font-size="9.6" fill="#495057">`granularity` 三档（seconds/minutes/hours）决定桶覆盖多长时间：档位越细，桶越多、压缩比越低。</text>
+  <text x="48" y="248" font-size="9.6" fill="#495057">6.3 起可用 `bucketMaxSpanSeconds` + `bucketRoundingSeconds` 精确控制，二者与 `granularity` 互斥。</text>
+  <rect x="34" y="288" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="303" font-size="10.5" fill="#D9822B" font-weight="700">② 为什么省空间、扫描快</text>
+  <text x="48" y="314" font-size="9.6" fill="#495057">列式布局：同一列的 120 个值连续存放，压缩算法（如 delta-of-delta）对单调时间与平滑指标极有效。</text>
+  <text x="48" y="340" font-size="9.6" fill="#D9822B">按列解压：只查 temperature 就只解压这一列，其余列不参与 IO——这是它与普通集合最本质的差别。</text>
+  <text x="48" y="366" font-size="9.6" fill="#495057">桶级元数据：`control.min/max` 让查询能先裁桶（时间范围外直接跳过），不必解压数据。</text>
+  <text x="48" y="392" font-size="9.6" fill="#B03A2E">代价在写：乱序写入会把桶打散（每桶都要重写），高基数 metaField 会产生海量小桶。</text>
+  <text x="48" y="418" font-size="9.6" fill="#495057">所以时序集合的正确用法是「按时间近似顺序写入 + metaField 基数可控」，而不是当成普通集合用。</text>
+  <rect x="34" y="474" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="489" font-size="10.5" fill="#D9822B" font-weight="700">③ 过期、索引与 9.0 的变化</text>
+  <text x="48" y="500" font-size="9.6" fill="#495057">TTL 按桶清：`expireAfterSeconds` 判的是桶内最新时间，所以数据会在桶整体过期后才消失。</text>
+  <text x="48" y="526" font-size="9.6" fill="#D9822B">默认索引是 `{metaField: 1, timeField: 1}`；`distinct` 很慢，去重统计改用 `$group`。</text>
+  <text x="48" y="552" font-size="9.6" fill="#495057">9.0 把时序集合实现为单命名空间内的桶存储，`renameCollection` 首次支持时序集合。</text>
+  <text x="48" y="590" font-size="9.8" fill="#33414F">读法：先看桶怎么分（meta + 时间窗），再看查询能否裁桶、能否只解压一列，最后才谈压缩率。</text>
+</svg>

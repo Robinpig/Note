@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="596" viewBox="0 0 980 596" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7740" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7757" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="596" fill="#FCFBF6"/>
+  <rect width="980" height="596" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">安全的五道闸门：每道挡的东西不一样</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 认证判「你是谁」，授权判「你能做什么」，三把加密各管一段链路</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 五道闸门自上而下</text>
+  <rect x="48" y="116" width="280" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">认证：SCRAM / x.509 / OIDC</text>
+  <text x="188.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">证明身份，不判权限</text>
+  <rect x="352" y="116" width="280" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="492.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">授权：RBAC 角色</text>
+  <text x="492.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按库、按集合、按 action</text>
+  <rect x="656" y="116" width="284" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="798.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">传输：TLS</text>
+  <text x="798.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">链路加密 + 双向证书</text>
+  <rect x="656" y="190" width="284" height="60" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="798.0" y="224.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">静态：KMIP / 本地密钥</text>
+  <text x="798.0" y="241.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">磁盘文件加密，DBA 可读内存</text>
+  <rect x="352" y="190" width="280" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="492.0" y="224.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">字段级：CSFLE / QE</text>
+  <text x="492.0" y="241.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">客户端加密，服务端只见密文</text>
+  <text x="48" y="254" font-size="9.0" fill="#495057"></text>
+  <text x="48" y="272" font-size="9.6" fill="#495057">顺序不能跳：没有 TLS 的 SCRAM 会在链路上被截；有 TLS 但没有 RBAC，等于给了整库钥匙。</text>
+  <rect x="34" y="282" width="912" height="164" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="297" font-size="10.5" fill="#D9822B" font-weight="700">② 认证方式的取舍</text>
+  <text x="48" y="308" font-size="9.6" fill="#495057">SCRAM-SHA-256：挑战应答，密码不落链路；服务端存 salted hash，客户端算 proof，双方不传明文。</text>
+  <text x="48" y="334" font-size="9.6" fill="#495057">x.509：证书 CN 映射用户名，适合服务间调用；免密码轮换，但证书签发链就是新的信任根。</text>
+  <text x="48" y="360" font-size="9.6" fill="#495057">OIDC（7.0+）：用访问令牌换身份，适合云原生；令牌有效期与撤销策略要配合网关。</text>
+  <text x="48" y="386" font-size="9.6" fill="#D9822B">集群内部认证单独一套：keyfile 或 x.509（`clusterAuthMode`），与用户认证互不替代。</text>
+  <text x="48" y="412" font-size="9.6" fill="#495057">第一个管理员必须在 localhost exception 窗口内创建，建完立刻 `authorization: enabled` 并重启。</text>
+  <rect x="34" y="462" width="912" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="477" font-size="10.5" fill="#D9822B" font-weight="700">③ 三把加密的分界线</text>
+  <text x="48" y="488" font-size="9.6" fill="#495057">TLS 管传输：防窃听与中间人；它不保护落盘文件，也不保护备份。</text>
+  <text x="48" y="514" font-size="9.6" fill="#495057">静态加密管磁盘：防偷盘；服务端进程仍能看到明文，因此防不住有权限的运维。</text>
+  <text x="48" y="540" font-size="9.6" fill="#D9822B">CSFLE 与 QE 管字段：加密在客户端完成，服务端只见密文；CSFLE 不能按密文查询，QE 支持等值（7.0）与范围（8.0）。</text>
+  <text x="48" y="566" font-size="9.6" fill="#495057">审计是第六件事：`auditLog` 记录谁做了什么，企业版能力；自建方案只能靠慢查询日志与 profile 兜底。</text>
+  <text x="48" y="590" font-size="9.0" fill="#495057"></text>
+</svg>

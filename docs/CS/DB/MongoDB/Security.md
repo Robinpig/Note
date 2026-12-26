@@ -26,6 +26,18 @@ db.createUser({
 // 创建完成后开启 authorization: enabled 并重启
 ```
 
+![图 1. 安全的五道闸门：认证判「你是谁」、授权判「你能做什么」、TLS 管链路、静态加密管磁盘、CSFLE 与 QE 管字段；每道挡的东西不同，缺一道都会让其余几道失效。](./img/mongo-auth-chain.svg)
+
+### SCRAM 为什么不传明文
+
+SCRAM-SHA-256 是**挑战应答**协议，四方信息各司其职：
+
+1. 客户端发用户名，服务端回一个随机 nonce 与 salt、迭代次数；
+2. 客户端用密码 + salt + 迭代次数算出 `SaltedPassword`，再用它和双方 nonce 算出 `ClientProof` 发回；
+3. 服务端用自己存的 `StoredKey` 验证 proof，成功后再回一个 `ServerSignature` 证明自己也有密钥。
+
+结论有三条：**密码从不上链路**；**服务端只存 salted hash**（泄漏不等于明文泄漏）；**双向验证**（客户端也能确认真的是服务端）。代价是迭代次数带来 CPU 开销，且密码轮换需要重新 `createUser`/`updateUser` 写入新 hash。
+
 ## Authorization (RBAC)
 
 内置角色按资源层级划分：
@@ -41,6 +53,15 @@ db.createUser({
 原则是**按库、按操作最小授权**：业务账号只给目标库的 `readWrite`，监控账号给 `clusterMonitor`，备份账号给 `backup`。需要更细粒度时用 `db.createRole` 组合 resource 与 action，例如只允许对某集合的 `find` 与 `insert`。
 
 8.0 新增的 `directShardOperations` 角色可以绕过 mongos 直连 shard 执行维护命令，权限极大且可能破坏集群元数据，只在官方支持指导下临时使用。
+
+### 认证严、授权宽是最常见的误配
+
+把认证做到极致、授权却留一个 `root` 给所有业务，等于五道闸门只锁了第一道。几条容易踩的边界：
+
+- 角色**按库授予**，不会跨库继承；`readWriteAnyDatabase` 是显式全局角色，不会因为"在 admin 库授过权"就自动获得。
+- 自定义角色用 `db.createRole` 组合 `resource` 与 `actions`，能精确到"某集合只允许 `find` 与 `insert`"——这是最小权限唯一可落地的粒度。
+- 集群级动作（建库、迁 chunk、`shutdown`）只应由 `clusterAdmin` 类角色完成；业务账号持有它，分片集群的元数据就不再受保护。
+- 授权变更通常即时生效，但连接级缓存可能造成短暂不一致；对敏感降权可用 `invalidateUserCache` 强制刷新，并主动回收连接池。
 
 ## Transport Encryption
 
