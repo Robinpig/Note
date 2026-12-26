@@ -1,80 +1,84 @@
 ## Introduction
 
-### Index and Table Pages
+索引设计的所有讨论最后都落到两件事上：**一个索引行里存了什么**，以及**一次查询要读几页**。前者决定能不能只读索引，后者决定这个索引值不值得建。
 
-Index and table rows are grouped together in pages; these are often 4K in size, this being a rather convenient size to use for most purposes, but other page sizes may be used.
-Fortunately, as far as index design is concerned, this is not an important consideration other than that the page size will determine the number of index and table rows in each page and the number of pages involved.
-To cater for new rows being added to tables and indexes, a certain proportion of each page may be left free when they are loaded or reorganized. This will be considered later.
+| 项 | 值 |
+| :--- | :--- |
+| 适用对象 | 关系库通用概念（MySQL、PostgreSQL、Oracle、SQL Server 同构） |
+| 页大小 | 常见 4KB / 8KB / 16KB；页大小只改变「每页放几行」，不改变索引结构 |
+| 相关页 | [MySQL Index](/docs/CS/DB/MySQL/Index.md)、[B-Link-Tree](/docs/CS/DB/Concept/BLink-Tree.md)、[WAL](/docs/CS/DB/Concept/WAL.md) |
 
-Buffer pools and I/O activity (discussed later) are based on pages; for example, an entire page will be read from disk into a buffer pool.
-This means that several rows, not just one, are read into the buffer pool with a single I/O.
-We will also see that several pages may be read into the pool by just one I/O.
+## Index and Table Pages
 
-### Index Rows
+索引行与表行都按页组织。一页是**一次 IO 的单位**：读一行和读一页的成本一样，所以「一页装多少行」直接决定一条查询要碰几个页。
 
-An index row is a useful concept when evaluating access paths. 
-For a unique index, such as the primary key index CNO on table CUST, it is equivalent to an index entry in the leaf page (see Fig 1); the column values are copied from the table to the index, and a pointer to the table row added. 
-Usually, the table page number forms a part of this pointer, something that should be kept in mind for a later time.
-For a nonunique index, such as the index CITY on table CUST, the index rows for a particular index value should be visualized as individual index entries, each having the same CITY value, but followed by a different pointer value.
-What is actually stored in a nonunique index is, in most cases, one CITY value followed by several pointers.
+页里通常不会塞满。装载或重组时会留出一部分空闲空间（MySQL 的 `innodb_fill_factor`、PostgreSQL 的 `fillfactor`），给后续插入留位置——留少了插入立刻分裂，留多了浪费 IO。
 
-<div style="text-align: center;">
+## Index Rows
 
-![Fig.1. Very small index](./img/Small-Index.png)
+![图 1. 索引行的构成与访问成本：上层是一个索引行的两段（key 列值 + 表行的物理指针），中层是从根页到叶页的三层结构与「每层多一次页读」，下层是三个成本档（buffer pool / OS 缓存 / 真读盘）与回表为什么可能变成随机 IO。](img/concept-index-row.svg)
 
-</div>
+读法：**索引行不存数据，只存 key 和「数据在哪」**。抓住这一点，覆盖索引、回表、随机 IO 三个概念就不用分别记。
 
-<p style="text-align: center;">
-Fig.1. Very small index.
-</p>
+一个索引行由两部分组成：
 
-### Index Structure
+| 部分 | 内容 | 说明 |
+| :--- | :-- | :-- |
+| key | 从表里复制过来的排序键值 | 索引独立于表存一份，所以有写放大 |
+| 指针 | 表行的物理位置（页号 + 页内槽位） | 有聚簇索引时退化为聚簇键值 |
 
-The nonleaf pages always contain a (possibly truncated) key value, the highest key together with a pointer, to a page at the next lower level, as shown in Figure 1.
-Several index levels may be built up in this way, until there is only a single page, called the root page, at the top of the index structure.
-This type of index is called a B-tree index (a balanced tree index) because the same number of nonleaf pages are required to find each index row.
+唯一索引与非唯一索引的差别只体现在指针数量上：唯一索引一个 key 对应一个指针；非唯一索引一个 key 后面挂一串指针（一个 key 值 + 多个页号/行号），这也是「范围扫一个 key 返回多行」的物理来源。
 
-### Table Rows
+## Index Structure
 
-Each index row shown in Figure 1 points to a corresponding row in the table; the pointer usually identifies the page in which the row resides together with some means of identifying its position within the page.
-Each table row contains some control information to define the row and to enable the DBMS to handle insertions and deletions, together with the columns themselves.
+非叶页里存的是「**下层最大 key + 子页号**」这样的分隔项，逐层向下直到只剩一个根页。因为每一层都由分隔 key 界定范围，任意一个索引行到根的层数都相同——这就是「平衡树（balanced）」这个说法的来历，它说的是**深度一致**，不是「左右子树行数相等」。
 
-The sequence in which the rows are positioned in the table, as a result of a table load or row inserts, may be defined so as to be the same as that of one of its indexes.
-In this case, as the index rows are processed, one after another in key sequence, so the corresponding table rows will be processed, one after another in the same sequence.
-Both index and table are then accessed in a sequential manner that, as we will see shortly, is a very efficient process.
+一层能放多少分隔项决定了树的扇出：假设一页 16KB、一个分隔项 20 字节，一页能放约 800 个，那么三层就能定位 800³ ≈ 5 亿个叶页。这也是为什么即使数据到了 TB 级，索引深度通常也只有 3–4 层——层数少，意味着一次点查只需 3–4 次页读。
 
-Obviously, only one of the indexes can be defined to determine the sequence of the table rows in this way.
-If the table is being accessed via any other index, as the index rows are processed, one after another in key sequence, the corresponding rows will not be held in the table in the same sequence.
-For example, the first index row may point to page 17, the next index row to page 2, the next to page 85, and so forth.
-Now, although the index is still being processed sequentially and efficiently, the table is being processed randomly and much less efficiently.
+## Table Rows
 
-### Buffer Pools and Disk I/Os
+索引行的指针最终指向表行。表行包含控制信息（用于插入删除的重组）与列值本身。
 
-One of the primary objectives of relational database management systems is to ensure that data from tables and indexes is readily available when required.
-To enable this objective to be achieved as far as possible buffer pools, held in memory, are used to minimize disk activity. Each DBMS may have several pools according to the type, table or index, and the page size.
-Each pool will be large enough to hold many pages, perhaps hundreds of thousands of them.
-The buffer pool managers will attempt to ensure that frequently used data remains in the pool to avoid the necessity of additional reads from disk.
-How effective this is will be extremely important with respect to the performance of SQL statements, and so will be equally important for the purposes of this book. We will return to this subject on many occasions where the need arises.
-For now we must simply be aware of the relative costs involved in accessing index or table rows from pages that may or may not be stored in the buffer pools.
+表的物理顺序**只能与一个索引一致**：
 
-In summary then, the ideal place for an index or table page to be when it is requested is in the database buffer pool.
-If it is not there, the next best place for it to be is in the disk server read cache.
-If it is in neither of these, a slow read from disk will be necessary, perhaps involving a long wait for the device to become available.
+| 情形 | 物理效果 | 后果 |
+| :--- | :-- | :-- |
+| 按某个索引顺序组织表（聚簇 / 索引组织表） | 索引顺序即表顺序 | 沿该索引范围扫 = 顺序 IO，最快 |
+| 通过其它索引访问 | 索引有序、表无序 | 每取一行都可能跳到不同页 → 随机 IO |
+| 覆盖索引 | 所需列都在索引行里 | 不回表，随机 IO 完全消失 |
 
-- Detect SELECT statements that are too slow due to inadequate indexing: Worst input: Variable values leading to the longest elapsed time
-- Design indexes that make all SELECT statements fast enough:  Table maintenance (INSERT, UPDATE, DELETE) must be fast enough as well
+「索引扫得快、表却读得慢」是同一个查询里同时发生的两件事：索引侧永远顺序，表侧是否顺序取决于你用的是哪个索引。
 
-The SELECTs found in textbooks and course material were so unrealistically simple that the best index was usually obvious.
-Experience with real applications has taught, however, that even harmless looking SELECTs, particularly joins, often have a huge number of reasonable indexing alternatives.
-Estimating each alternative requires far too much effort, and measurements even more so.
-On the other hand, even experienced database designers have made numerous mistakes when relying on intuition to design indexes.
+## Buffer Pools and Disk I/Os
+
+页的三种落点决定了数量级差异：
+
+| 位置 | 典型延迟 | 什么时候命中 |
+| :--- | :--- | :-- |
+| 数据库 buffer pool | 纳秒–微秒 | 热数据，容量够 |
+| OS / 磁盘控制器读缓存 | 微秒 | 冷热交替，缓存比 pool 大 |
+| 真实读盘（HDD / 远端 SSD） | 百微秒–毫秒 | 首次访问、pool 太小 |
+
+buffer pool 按「类型 / 表 / 页大小」可能分成多个池，每个池都在做同一件事：留下频繁访问的页，淘汰一次性的页。所以同一个查询在不同内存配置下，成本可能相差两个数量级——**这不是优化器换了计划，而是 IO 落点变了**。
+
+## Choosing Indexes
+
+索引设计的实际流程只有两步，但两步都容易做错：
+
+1. **找出慢在哪**：`EXPLAIN` 的行数估算、`Handler_read_*` 计数、慢日志里的扫描行数，这三者能区分「索引选错」与「缺索引」。
+2. **设计到「全部够快」**：不是让某一条查询最快，而是让所有 SELECT 达标的同时，写入（INSERT/UPDATE/DELETE）仍能承受——每个索引都要在写入时维护。
+
+难点在于候选方案的组合爆炸：一条带 join 的查询，可能同时存在十几个「合理」的索引组合，逐个测代价太高，凭直觉又常出错。教材里的示例查询往往简单到「最佳索引一眼可见」，真实业务里几乎不是这样——**这也是优化器存在的理由，也是它必须依赖统计信息的原因**（见 [MySQL Statistics](/docs/CS/DB/MySQL/Stats.md)）。
 
 ## Links
 
 - [DataBases](/docs/CS/DB/DB.md)
 - [MySQL Index](/docs/CS/DB/MySQL/Index.md)
 - [MySQL B-Tree](/docs/CS/DB/MySQL/B-Tree.md)
+- [B-Link-Tree](/docs/CS/DB/Concept/BLink-Tree.md)
+- [Shard](/docs/CS/DB/Concept/Shard.md)
 
 ## References
 
 1. [Relational database index design and the optimizers](https://book.douban.com/subject/2410000/)
+2. [MySQL 9.7 Reference Manual: Optimization and Indexes](https://dev.mysql.com/doc/refman/9.7/en/optimization-indexes.html)

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7722" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7739" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">WAL 只规定一件事的顺序：日志先落盘，数据页可以晚</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">通用机制 —— 顺序换随机、追加换覆盖，代价是 checkpoint 要不停把日志「还」给数据文件</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次提交的写序</text>
+  <rect x="48" y="118" width="200" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">改 buffer pool 里的页</text>
+  <text x="148.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只在内存，标脏</text>
+  <rect x="276" y="118" width="200" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写日志缓冲</text>
+  <text x="376.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">redo/undo 记录</text>
+  <rect x="504" y="118" width="200" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">日志 fsync</text>
+  <text x="604.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">提交点，事务此刻算数</text>
+  <rect x="732" y="118" width="208" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="836.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">数据页稍后刷</text>
+  <text x="836.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">顺序随意、可合并</text>
+  <path d="M248 149 L276 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 149 L504 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 149 L732 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.6" fill="#495057">要点是「日志 fsync 早于数据页落盘」：所以崩溃后能重放，而不用保证数据页随时一致。</text>
+  <text x="48" y="228" font-size="9.6" fill="#33414F">日志是追加写（顺序 IO），数据页是随机写——这就是 WAL 能把随机写变顺序写的原因。</text>
+  <text x="48" y="250" font-size="9.6" fill="#495057">两条变体：undo 信息也写进日志（ARIES），或不写 undo 而靠多版本（如 LSM 引擎的 MVCC）。</text>
+  <rect x="34" y="274" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="289" font-size="10.5" fill="#D9822B" font-weight="700">② checkpoint：把「已落盘的数据页」这件事记下来</text>
+  <rect x="48" y="300" width="260" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">checkpoint LSN</text>
+  <text x="178.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">此处之前的数据页都已落盘</text>
+  <rect x="336" y="300" width="260" height="62" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="466.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">脏页表（DPT）</text>
+  <text x="466.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">还没刷的页与最早修改 LSN</text>
+  <rect x="624" y="300" width="316" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="782.0" y="335.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">恢复起点</text>
+  <text x="782.0" y="352.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">从 checkpoint LSN 开始重放</text>
+  <text x="48" y="396" font-size="9.6" fill="#495057">推进条件：DPT 里所有页的最早修改 LSN 都大于候选点——也就是「这些页已经不需要重放了」。</text>
+  <text x="48" y="420" font-size="9.6" fill="#B03A2E">两件事会拖住它：大事务长时间不提交、长读拿着旧快照不放；日志空间因此不能回收。</text>
+  <rect x="34" y="462" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="477" font-size="10.5" fill="#D9822B" font-weight="700">③ 崩溃恢复的 ARIES 三段</text>
+  <text x="48" y="488" font-size="9.6" fill="#495057">analysis：从最后一个 checkpoint 扫日志，重建脏页表与「谁在崩溃时还活着」（loser 事务）。</text>
+  <text x="48" y="514" font-size="9.6" fill="#495057">redo：从最早的待重放 LSN 起重复历史，**幂等**——按页 LSN 判断这页是否已包含该改动。</text>
+  <text x="48" y="540" font-size="9.6" fill="#495057">undo：按日志反向撤销 loser，每撤销一步写一条补偿记录（CLR），保证「恢复本身也能被恢复」。</text>
+  <text x="48" y="608" font-size="9.8" fill="#33414F">读法：先确认「日志先于数据页」这条顺序，再看 checkpoint 推进条件，最后才是 ARIES 三段。</text>
+</svg>

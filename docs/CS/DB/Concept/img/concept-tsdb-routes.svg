@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="616" viewBox="0 0 980 616" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7727" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7744" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="616" fill="#FCFBF6"/>
+  <rect width="980" height="616" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">时序库的三件事：序列怎么标识、块怎么落盘、旧数据怎么丢</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">TSDB —— 高基数决定模型，写入模式决定引擎，压缩率决定成本</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 数据模型：一条 series 就是 (series_key) → (ts, value) 的有序流</text>
+  <rect x="48" y="118" width="300" height="64" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="198.0" y="154.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">单值模型</text>
+  <text x="198.0" y="171.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每序列只存一个 float64</text>
+  <rect x="368" y="118" width="300" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="518.0" y="154.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">多值模型</text>
+  <text x="518.0" y="171.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一个时间戳带多个 field</text>
+  <rect x="688" y="118" width="252" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="814.0" y="154.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">序列数 = 标签组合数</text>
+  <text x="814.0" y="171.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">基数爆炸的根源</text>
+  <text x="48" y="204" font-size="9.6" fill="#495057">单值：Prometheus / VictoriaMetrics，写入点开销小；多值：InfluxDB / TDengine，同一时刻多指标一次写完。</text>
+  <text x="48" y="228" font-size="9.6" fill="#B03A2E">把用户 ID、请求路径这类高基数值放进标签，序列数会指数级膨胀——这是时序库最常见的压垮方式。</text>
+  <rect x="34" y="274" width="912" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="289" font-size="10.5" fill="#D9822B" font-weight="700">② 三条存储路线：自研 LSM、宿主库扩展、通用列式 OLAP</text>
+  <rect x="48" y="300" width="268" height="66" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="182.0" y="337.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">独立 LSM 变体</text>
+  <text x="182.0" y="354.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">时间分区 + 列式块 + 列级压缩</text>
+  <rect x="348" y="300" width="268" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="482.0" y="337.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">现有 DB 扩展</text>
+  <text x="482.0" y="354.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">hypertable 分区 + 列存 chunk</text>
+  <rect x="648" y="300" width="292" height="66" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="337.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">通用列式 OLAP</text>
+  <text x="794.0" y="354.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">天生擅长范围扫 + 聚合</text>
+  <text x="48" y="392" font-size="9.6" fill="#495057">自研路线能针对时间索引做剪枝（时间范围 → row-group 统计 → 索引三层），代价是生态要自建。</text>
+  <text x="48" y="416" font-size="9.6" fill="#495057">扩展路线直接复用宿主生态（SQL、类型、索引），但受宿主存储假设约束（MVCC、页格式）。</text>
+  <text x="48" y="440" font-size="9.6" fill="#495057">OLAP 路线不需要懂时序，只需要「大范围扫描 + 按时间过滤 + 聚合」足够快。</text>
+  <rect x="34" y="468" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="483" font-size="10.5" fill="#D9822B" font-weight="700">③ 压缩与 TTL：省下来的是磁盘，更是扫描量</text>
+  <text x="48" y="494" font-size="9.6" fill="#495057">Gorilla XOR：相邻浮点值按位异或，前导零与尾部零只存变化部分，常见压到原体积的 1/10 以下。</text>
+  <text x="48" y="520" font-size="9.6" fill="#495057">delta-of-delta：时间戳间隔几乎恒定，只存「间隔的变化量」，多数情况一个字节一个点。</text>
+  <text x="48" y="546" font-size="9.6" fill="#495057">Simple-8b / 位打包：整数列按块共用一个位宽，避免每值固定 8 字节。</text>
+  <text x="48" y="572" font-size="9.6" fill="#D9822B">TTL 靠「按块丢弃」实现：过期不逐条删，而是 drop 整个 chunk / partition——删除成本与数据量无关。</text>
+  <text x="48" y="600" font-size="9.8" fill="#33414F">读法：先估序列数（模型与基数），再看写入是否集中在最新窗口（引擎），最后算压缩率与保留期（成本）。</text>
+</svg>

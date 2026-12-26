@@ -11,6 +11,10 @@
 - **预聚合 / Continuous Aggregates**：仪表板和告警只需要固定窗口的聚合（每分钟/每小时 sum/avg/count），TSDB 通常提供查询时聚合之外的**写入侧预聚合**（recording rules、continuous aggregates、Flow），避免每次查询重算。
 - **降采样（downsampling）**：长时间跨度趋势查询不需要 15 秒粒度的数据。TSDB 会自动从 raw data 生成粗粒度副本供长窗口查询。
 
+![图 1. 时序库的三件事：上层是单值模型与多值模型的差别，以及「序列数 = 标签组合数」这个基数爆炸的根源；中层是三条存储路线（独立 LSM 变体、现有 DB 扩展、通用列式 OLAP）各自的强项；下层是三类压缩算法与 TTL 靠「按块丢弃」实现的机制。](img/concept-tsdb-routes.svg)
+
+读法：**高基数决定模型，写入模式决定引擎，压缩率决定成本**。三条判断按顺序问，选型就不会绕圈子。
+
 ## Data Model
 
 时序数据的基本抽象是：

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7725" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7742" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两级路由：分库算数据源，分表算真实表</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分片 —— 两个算法可用不同字段；一旦 SQL 里没有分片键，整条链路退化成全路由扇出</text>
+  <rect x="34" y="92" width="912" height="160" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次读写要过的两级</text>
+  <rect x="48" y="118" width="220" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="158.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SQL + 分片键</text>
+  <text x="158.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">user_id / order_id</text>
+  <rect x="300" y="118" width="220" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="410.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分库算法</text>
+  <text x="410.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">算出数据源 ds_i</text>
+  <rect x="552" y="118" width="200" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="652.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分表算法</text>
+  <text x="652.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">算出真实表 t_j</text>
+  <rect x="784" y="118" width="156" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="862.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">真实表</text>
+  <text x="862.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">t_order_3</text>
+  <path d="M268 149 L300 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M520 149 L552 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M752 149 L784 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.6" fill="#495057">两级可以共用同一个字段（按 user_id 分库分表），也可以用不同字段（按 user_id 分库、按 order_id 分表）。</text>
+  <text x="48" y="228" font-size="9.6" fill="#B03A2E">字段不同时，「按 order_id 查」必须能推出 user_id，否则就要扫全部数据源——这是最常见的性能坑。</text>
+  <rect x="34" y="266" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="281" font-size="10.5" fill="#D9822B" font-weight="700">② 五种「表」，混淆它们是配置错误的第一来源</text>
+  <rect x="48" y="292" width="172" height="60" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="134.0" y="326.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">逻辑表</text>
+  <text x="134.0" y="343.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SQL 里写的名字</text>
+  <rect x="240" y="292" width="172" height="60" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="326.0" y="326.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">真实表</text>
+  <text x="326.0" y="343.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">物理分片 t_order_0…9</text>
+  <rect x="432" y="292" width="236" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="550.0" y="326.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">绑定表</text>
+  <text x="550.0" y="343.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">规则一致，join 不产生笛卡尔积</text>
+  <rect x="688" y="292" width="252" height="60" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="814.0" y="326.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">广播表 / 单表</text>
+  <text x="814.0" y="343.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每库一份 / 只在一个库</text>
+  <text x="48" y="384" font-size="9.6" fill="#495057">绑定关系靠剥离真实表名尾部数字推导：`t_order_0` 与 `t_order_item_0` 能配上，`t_order_2024` 会破坏它。</text>
+  <text x="48" y="408" font-size="9.6" fill="#495057">广播表用于字典类小表，避免跨片 join；单表必须显式登记，否则路由不到。</text>
+  <rect x="34" y="458" width="912" height="106" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="473" font-size="10.5" fill="#D9822B" font-weight="700">③ 没有分片键时发生什么</text>
+  <text x="48" y="484" font-size="9.6" fill="#B03A2E">SQL 不带分片键 → 每个数据源 × 每个真实表都要问一遍 → 结果归并。功能正确，代价是 N×M 次往返。</text>
+  <text x="48" y="510" font-size="9.6" fill="#33414F">所以分片方案的验收项里必须有一条：核心 SQL 的分片键覆盖率，而不是「分片后 QPS 涨了多少」。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先看 SQL 带没带分片键，再看它落在哪个真实表——路由问题九成在这两步之间。</text>
+</svg>

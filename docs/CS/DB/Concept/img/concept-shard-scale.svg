@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="596" viewBox="0 0 980 596" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7726" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7743" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="596" fill="#FCFBF6"/>
+  <rect width="980" height="596" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">扩容只动该动的数据：取模、哈希环、预分片桶三种答案</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分片扩容 —— 差别不在算法优雅，而在「加一个节点要搬多少数据」</text>
+  <rect x="34" y="92" width="912" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三种扩容方式的数据搬迁量</text>
+  <rect x="48" y="118" width="268" height="66" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="182.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">取模 hash % N</text>
+  <text x="182.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">N 一变，几乎全部 key 归属都变</text>
+  <rect x="348" y="118" width="268" height="66" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="482.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">一致性哈希环</text>
+  <text x="482.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只影响相邻区间，约搬 1/N</text>
+  <rect x="648" y="118" width="292" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">预分片桶</text>
+  <text x="794.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">模逻辑片数，不动物理映射</text>
+  <text x="48" y="206" font-size="9.6" fill="#B03A2E">取模适合「分片数永不变」的预分片底座；直接拿物理库数取模，第一次扩容就是全量重哈希。</text>
+  <text x="48" y="230" font-size="9.6" fill="#495057">哈希环保留了局部性：新节点只接管它前一段环上的 key，迁移量约 1/N。</text>
+  <text x="48" y="254" font-size="9.6" fill="#495057">预分片把「片数」与「库数」解耦：一开始建 1024 个逻辑桶，扩容只改「桶 → 库」这张映射表。</text>
+  <rect x="34" y="276" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="291" font-size="10.5" fill="#D9822B" font-weight="700">② 虚拟节点解决「节点少时分布不均」</text>
+  <text x="48" y="302" font-size="9.6" fill="#495057">物理节点少（3～5 台）时，环上的区间宽窄差很大，负载自然倾斜。</text>
+  <text x="48" y="328" font-size="9.6" fill="#495057">给每个物理节点在环上占几十到几百个位置（虚拟节点），区间才趋于均匀，也顺便支持异构机器按权重分配。</text>
+  <text x="48" y="354" font-size="9.6" fill="#495057">代价是元数据变大、路由多一次查找；节点数很多时收益递减。</text>
+  <text x="48" y="380" font-size="9.6" fill="#D9822B">同片组（table group）：把要 join 的表放进同一片，比任何分布式事务方案都便宜。</text>
+  <text x="48" y="406" font-size="9.6" fill="#495057">再均衡以「分区 / region」为搬迁单位：先复制、再移交所有权，才能不停写地挪数据。</text>
+  <rect x="34" y="460" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="475" font-size="10.5" fill="#D9822B" font-weight="700">③ 在线迁移的标准五步</text>
+  <text x="48" y="486" font-size="9.6" fill="#495057">双写（新旧同时写）→ 存量迁移 → 增量同步追平 → 一致性校验 → 只读窗口内切流量。</text>
+  <text x="48" y="512" font-size="9.6" fill="#33414F">五步里最容易省掉的是「一致性校验」，最容易出事的也是它：校验不做，切完才发现少了几万行。</text>
+  <text x="48" y="586" font-size="9.8" fill="#33414F">读法：先算「加一个节点要搬多少」，再看「搬迁期间还能不能写」——这两问定完，方案就定了。</text>
+</svg>

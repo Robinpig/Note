@@ -55,23 +55,7 @@
 
 一次读写要过两级路由：**分库算法**按分库字段算出数据源，**分表算法**按分表字段算出真实表。两个字段可以是同一个，也可以不同（如按 `user_id` 分库、按 `order_id` 分表）。
 
-```dot
-digraph shard_routing {
-  rankdir=LR;
-  node [shape=box, style=rounded, fontsize=11];
-
-  sql [label="SQL with sharding key"];
-  dbalg [label="database algorithm"];
-  tblalg [label="table algorithm"];
-  ds [label="datasource ds_i"];
-  tbl [label="actual table t_j"];
-
-  sql -> dbalg;
-  sql -> tblalg;
-  dbalg -> ds;
-  tblalg -> tbl;
-}
-```
+![图 1. 两级路由与五种表：上层是 SQL → 分库算法 → 数据源 → 分表算法 → 真实表的链路（两级可用不同字段），中层是逻辑表、真实表、绑定表、广播表、单表各自的位置，下层是无分片键时退化成 N×M 次扇出的后果。](img/concept-shard-routing.svg)
 
 分片语境下「表」有五种，混淆它们是配置错误的第一来源：
 
@@ -84,6 +68,8 @@ digraph shard_routing {
 **没有分片键的 SQL 会执行全路由**——扇出到所有数据节点再归并。功能正确，性能最差；这是分片中间件性能问题里最常见的单点。
 
 ## Rebalancing and Scaling
+
+![图 2. 三种扩容方式的数据搬迁量：上层是取模（N 变即全量重哈希）、一致性哈希环（约搬 1/N）、预分片桶（模逻辑片数）的对照，中层是虚拟节点与同片组的作用，下层是在线迁移的五步。](img/concept-shard-scale.svg)
 
 扩容的核心命题是「加一个节点，只动该动的数据」：
 

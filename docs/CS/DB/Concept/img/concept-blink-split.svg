@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7723" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7740" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">分裂窗口：右链 + high-key 让读者在「父节点还没改」时也能走对</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">B-Link-Tree —— 分裂不是原子的一步，而是三步；中间态对读者必须是可读的</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次分裂的三步，顺序不能换</text>
+  <rect x="48" y="118" width="260" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="154.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">① 分配右兄弟并写入</text>
+  <text x="178.0" y="171.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">新页内容 + 右链 + 各自 high-key</text>
+  <rect x="336" y="118" width="260" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="466.0" y="154.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">② 父节点插入分隔 key</text>
+  <text x="466.0" y="171.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">此刻树结构才算正式生效</text>
+  <rect x="624" y="118" width="316" height="64" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="782.0" y="154.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">③ 释放闩</text>
+  <text x="782.0" y="171.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">左节点 high-key 已在 ① 里收紧</text>
+  <path d="M308 150 L336 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M596 150 L624 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.6" fill="#B03A2E">① 与 ② 之间是危险窗口：叶子已经分成两页，父节点还只认识左边那一页。</text>
+  <text x="48" y="228" font-size="9.6" fill="#495057">传统 B+Tree 只能用树级锁或三层 latch coupling 把这个窗口整个盖住，并发度因此很低。</text>
+  <rect x="34" y="274" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="289" font-size="10.5" fill="#D9822B" font-weight="700">② 读者在这个窗口里怎么走</text>
+  <rect x="48" y="300" width="240" height="64" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="336.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">读左节点</text>
+  <text x="168.0" y="353.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">拿到父节点指向的那一页</text>
+  <rect x="316" y="300" width="260" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="446.0" y="336.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">key &gt; high-key ？</text>
+  <text x="446.0" y="353.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">是 → 这个 key 不在我这</text>
+  <rect x="604" y="300" width="336" height="64" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="772.0" y="336.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">沿右链横移，直到 high-key 覆盖它</text>
+  <text x="772.0" y="353.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">分裂已发生但父未更新也只多走一步</text>
+  <path d="M288 332 L316 332" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M576 332 L604 332" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="396" font-size="9.6" fill="#495057">所以高 key（high-key）不是优化，是正确性的一部分：没有它，读者会「找不到本该存在的 key」。</text>
+  <text x="48" y="420" font-size="9.6" fill="#33414F">代价是读可能多访问一两个页；收益是读与写不必互相等待——写只在路径上拿闩，读至多一页一闩。</text>
+  <rect x="34" y="466" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">③ 三种落地的差别在「读者要不要拿闩」</text>
+  <text x="48" y="492" font-size="9.6" fill="#495057">PostgreSQL nbtree：完整 L&amp;Y，右链 + high-key，读时只拿最小锁计数，VACUUM 可安全剪枝。</text>
+  <text x="48" y="518" font-size="9.6" fill="#495057">InnoDB：页级 rw_lock + 自适应哈希；分裂顺序同样是先分配新页再改父节点。</text>
+  <text x="48" y="544" font-size="9.6" fill="#495057">Bw-Tree：取消闩，用 delta 链 + 映射表让写变成追加；读靠版本号重试。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：盯住「① 与 ② 之间」这个窗口——所有 B-Link 的设计都能用「这个窗口里读者怎么办」解释。</text>
+</svg>
