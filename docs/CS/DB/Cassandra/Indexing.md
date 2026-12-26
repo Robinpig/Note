@@ -14,6 +14,18 @@ Cassandra 的主访问路径靠 **partition key** 直接定位。当查询条件
 
 所有实现都要面对同一个分布式事实：**索引不是一张全局 B+Tree**。coordinator 通常要向相关 token range 的 replica 发查询，再汇总候选；没有 partition 约束时，fan-out 会随 ring 规模增长。
 
+![图 1. 二级索引的分布式代价：上半段对比带不带 partition key 的扇出差，中间是三种实现的分工与能力边界，下面列出三种不该建索引的情形。](./img/cass-secondary-index.svg)
+
+### 扇出为什么是决定性的
+
+索引查询的延迟不由索引结构决定，而由**要问多少个节点**决定：
+
+- 带 partition key：coordinator 先按 key 算出副本集合，把索引过滤限制在少数 replica 上，扇出接近 1。
+- 不带 partition key：coordinator 不知道哪个 range 有匹配行，只能覆盖所有 token range，扇出 ≈ 节点数。
+- 扇出的代价是**尾延迟**而非平均延迟：只要有一个节点慢，整个查询就慢，P99 会被最慢节点拉高。
+
+所以"给这个字段建个索引"在 Cassandra 里从来不是纯本地决定。更常见的正确做法是**改主键设计**：把查询条件放进 partition key 或 clustering key，让扇出从根上消失。索引只适合"偶发、基数适中、无法改主键"的补充查询。
+
 ## Local Secondary Index
 
 经典索引在**每个节点本地**保存“被索引值 → 本节点 row”的映射。查询计划把索引限制转成普通读请求，coordinator 仍需覆盖可能包含匹配值的 replica。

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7746" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7763" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">二级索引的分布式代价：fan-out 随环规模增长</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— 索引不是全局 B+Tree；经典索引本地、SAI 挂在 SSTable、SASI 仍 experimental</text>
+  <rect x="34" y="92" width="912" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 有 partition key 与没有，差别是一条网络扇出</text>
+  <rect x="48" y="116" width="240" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">带 partition key</text>
+  <text x="168.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">定位到少量 replica</text>
+  <rect x="312" y="116" width="240" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="432.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">本地索引过滤</text>
+  <text x="432.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只碰本地数据</text>
+  <rect x="576" y="116" width="240" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="696.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">不带 partition key</text>
+  <text x="696.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">覆盖所有 token range</text>
+  <rect x="840" y="116" width="76" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="878.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">扇出</text>
+  <text x="878.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">随环增长</text>
+  <text x="48" y="200" font-size="9.6" fill="#495057">经典本地二级索引存「被索引值 → 本节点 row」，coordinator 仍需向可能命中的 replica 发请求。</text>
+  <text x="48" y="224" font-size="9.6" fill="#B03A2E">节点越多、网络越慢，无 partition 约束的查询尾延迟越高——这不是索引实现的问题，是分布式事实。</text>
+  <text x="48" y="248" font-size="9.6" fill="#D9822B">索引与 base data 是两条写路径：可见性与 repair 要分别考虑，不能假设「索引一定跟着数据修好」。</text>
+  <rect x="34" y="284" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="299" font-size="10.5" fill="#D9822B" font-weight="700">② 三种实现的分工</text>
+  <text x="48" y="310" font-size="9.6" fill="#495057">经典 local index：等值与有限范围，标准配置的默认实现；适合基数适中 + 常带 partition 约束的列。</text>
+  <text x="48" y="336" font-size="9.6" fill="#495057">SAI（5.0 主推）：索引组件与 SSTable 生命周期绑定，memtable 阶段也维护内存索引，支持标量与集合包含。</text>
+  <text x="48" y="362" font-size="9.6" fill="#D9822B">SASI：挂在 SSTable 上，支持 `LIKE` 前缀/包含/后缀；`sasi_indexes_enabled` 默认 false 且标注 experimental。</text>
+  <text x="48" y="388" font-size="9.6" fill="#B03A2E">SAI 与 SASI 的关键差异：SAI **不支持 `LIKE`**，也不是分词全文索引；需要模糊搜索应外挂检索系统。</text>
+  <text x="48" y="414" font-size="9.6" fill="#495057">ANN 向量索引在 5.0 属 experimental：能跑，但不适合作为默认生产索引。</text>
+  <text x="48" y="440" font-size="9.6" fill="#495057">写放大是共同的代价：每次写都要维护索引路径，索引越多，写入与 compaction 压力越大。</text>
+  <rect x="34" y="472" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="487" font-size="10.5" fill="#D9822B" font-weight="700">③ 什么时候不该建索引</text>
+  <text x="48" y="498" font-size="9.6" fill="#495057">高基数 + 全表统计类查询：扇出与合并成本高于直接扫全表，索引帮不上。</text>
+  <text x="48" y="524" font-size="9.6" fill="#495057">写入极密集的列：维护索引的写放大可能超过查询收益。</text>
+  <text x="48" y="550" font-size="9.6" fill="#D9822B">需要 join、聚合、模糊匹配：Cassandra 不提供这些语义，改主键设计或外挂检索才是解法。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先看查询是否带 partition key（决定扇出），再看索引实现的能力边界，最后算写放大是否值得。</text>
+</svg>

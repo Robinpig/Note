@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="612" viewBox="0 0 980 612" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7745" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7762" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="612" fill="#FCFBF6"/>
+  <rect width="980" height="612" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Compaction 的三角：读放大、写放大、空间放大只能取两个</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— 标准默认仍是 STCS；四种策略不是复杂度递进，而是三种取舍方向</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次合并的五个动作</text>
+  <rect x="48" y="116" width="176" height="58" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="136.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">选输入</text>
+  <text x="136.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按大小/层级/时间窗</text>
+  <rect x="244" y="116" width="176" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="332.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">锁定</text>
+  <text x="332.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">避免重复选中</text>
+  <rect x="440" y="116" width="176" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="528.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">有序归并</text>
+  <text x="528.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">LWW + 墓碑处理</text>
+  <rect x="636" y="116" width="156" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="714.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写出新文件</text>
+  <text x="714.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">压缩 + 建索引</text>
+  <rect x="812" y="116" width="120" height="58" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="872.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">提交清理</text>
+  <text x="872.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">旧文件才可删</text>
+  <path d="M224 145 L244 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M420 145 L440 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M616 145 L636 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="200" font-size="9.6" fill="#B03A2E">失败必须回滚：输入文件在「新文件加入 + 提交」之前不能被删除，否则一次崩溃就丢了唯一副本。</text>
+  <text x="48" y="224" font-size="9.6" fill="#495057">限速与并发是两个旋钮：`compaction_throughput`（默认 64MiB/s）管速率，compactor 数管并发任务。</text>
+  <text x="48" y="248" font-size="9.6" fill="#D9822B">compaction 与前台读写共享磁盘、CPU：合并越快，前台抖动越明显——「越快越好」不成立。</text>
+  <rect x="34" y="280" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="295" font-size="10.5" fill="#D9822B" font-weight="700">② 四种策略各自压低哪个放大</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">STCS（默认）：同尺寸桶攒够 4 个就合，写放大最低、空间放大最高（新旧版本共存最久）。</text>
+  <text x="48" y="332" font-size="9.6" fill="#495057">LCS：按层组织，每层 10 倍容量、单文件 160MiB；读放大最低，写放大最高（数据反复下移）。</text>
+  <text x="48" y="358" font-size="9.6" fill="#D9822B">TWCS：按时间窗（默认 1 天）分桶，窗内合并、窗外不动；写入与 TTL 场景最省，适合时序/日志。</text>
+  <text x="48" y="384" font-size="9.6" fill="#495057">UCS：5.0 新模型，用 density 与 overlap 选任务，把 STCS/LCS 的参数空间统一成可推算的公式。</text>
+  <text x="48" y="410" font-size="9.6" fill="#B03A2E">选型的问法不是「哪个先进」，而是「我的瓶颈是读放大还是写放大还是磁盘」——答案决定策略。</text>
+  <rect x="34" y="466" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">③ 墓碑：三种放大之外的第四种</text>
+  <text x="48" y="492" font-size="9.6" fill="#495057">墓碑本身要占空间，且在 `gc_grace_seconds`（默认 10 天）内不能清除，否则 repair 前就丢了删除信息。</text>
+  <text x="48" y="518" font-size="9.6" fill="#495057">`only_purge_repaired_tombstones` 开启后，未完成 repair 的墓碑不会被清——换来的是更安全而非更省空间。</text>
+  <text x="48" y="544" font-size="9.6" fill="#D9822B">大量墓碑的典型症状：读延迟高但 Bloom filter 命中率很低；此时该查写入模式，而不是调 compaction 参数。</text>
+  <text x="48" y="600" font-size="9.8" fill="#33414F">读法：先说清瓶颈是哪种放大，再看策略默认参数，最后才调 throughput 与 compactor 数。</text>
+</svg>
