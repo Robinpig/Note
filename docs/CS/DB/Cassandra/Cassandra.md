@@ -28,7 +28,7 @@ Cassandra 的骨架是**无主 P2P**：每个节点角色完全相同，都能�
 
 - **Partitioner** 把 partition key 的序列化字节哈希成 token。默认 `Murmur3Partitioner`，内部对 128-bit hash 的首个 64-bit 值做归一化，映射到有符号 64-bit token 空间；另可选 `RandomPartitioner`（弃用）、`ByteOrderedPartitioner`（按字节序，慎用——易热点）。
 - 所有 token 构成一个**首尾相接的环**。每个 token 区间（range）对应一份数据的 primary replica。
-- **虚拟节点（vnode）**：每个物理节点持有 `num_tokens` 个 token 区间；5.0.9 标准 `cassandra.yaml:42` 的默认值是 **16**。好处：
+- **虚拟节点（vnode）**：每个物理节点持有 `num_tokens` 个 token 区间；5.0.9 标准 `cassandra.yaml` 的默认值是 **16**。好处：
   - 新节点加入时从集群随机窃取多个小 range，负载均衡更平滑，无需手工 `move`；
   - 单节点失效时其负载被多个存活节点分摊；
   - 异构硬件可按能力设不同 `num_tokens`。
@@ -49,10 +49,10 @@ Cassandra 的骨架是**无主 P2P**：每个节点角色完全相同，都能�
 
 1. **协议解析**：native protocol v5 请求经 `org.apache.cassandra.transport` 进入 `org.apache.cassandra.cql3.QueryProcessor`；编译缓存把 CQL 变成 `ModificationStatement` / `SelectStatement`，最终形成 `Mutation` / `ReadCommand`。
 2. **构造副本计划**：`StorageProxy` 根据 partition key、keyspace 复制策略、DC/rack、CL 与 pending ranges 构造 `ReplicaPlan`；full、transient、pending replica 的参与规则不同。
-3. **协调写**：`StorageProxy.mutate`（`StorageProxy.java:878`）创建响应处理器并投递 mutation；`AbstractWriteResponseHandler.blockFor`（`:227`）按 CL 等待 ack，失败时在允许的条件下写 hint。
+3. **协调写**：`StorageProxy.mutate`（`StorageProxy`）创建响应处理器并投递 mutation；`AbstractWriteResponseHandler.blockFor`按 CL 等待 ack，失败时在允许的条件下写 hint。
 4. **replica 落盘与入内存**：durable write 先在 `CassandraKeyspaceWriteHandler`（`:42`）追加 CommitLog，再由 `ColumnFamilyStore.apply`（`:1467`）选择 memtable 并写入；二者顺序是持久化语义的关键。
 5. **协调读**：`StorageProxy.read` 构造 `SinglePartitionReadCommand` 等请求；`AbstractReadExecutor` 把候选请求分成 full-data、transient-data 与 digest，`DigestResolver` 在摘要一致时避免额外数据传输，不一致时再拉全量。
-6. **本地读**：`ReadCommand.executeLocally`（`ReadCommand.java:426`）依次执行索引查找、storage query、tombstone purge、row filter 与 limit；候选 SSTable 与 memtable 在本地合并后返回。
+6. **本地读**：`ReadCommand.executeLocally`依次执行索引查找、storage query、tombstone purge、row filter 与 limit；候选 SSTable 与 memtable 在本地合并后返回。
 7. **节点间 RPC**：`net.MessagingService` 负责 internode 消息投递；4.0 的 messaging v2 改变协议实现，但不等于 5.0 已有 TCM。
 
 ### Metadata and Failure Detection
@@ -100,16 +100,16 @@ Cassandra 的骨架是**无主 P2P**：每个节点角色完全相同，都能�
 
 | 机制 | 5.0.9 源码落点 |
 | --- | --- |
-| token 化与 vnode 默认值 | `dht/Murmur3Partitioner.java:256`、`db/DecoratedKey.java:88-90`、`conf/cassandra.yaml:42` |
-| 协调写与副本等待 | `service/StorageProxy.java:878`、`service/AbstractWriteResponseHandler.java:227` |
-| CommitLog 与 Memtable | `db/CassandraKeyspaceWriteHandler.java:42`、`db/ColumnFamilyStore.java:1467` |
-| 读执行与 digest | `db/ReadCommand.java:426`、`service/reads/AbstractReadExecutor.java:116`、`service/reads/DigestResolver.java:65` |
-| 一致性级别与 Paxos | `db/ConsistencyLevel.java:91`、`service/paxos/Paxos.java:840` |
-| 拓扑复制 | `locator/NetworkTopologyStrategy.java:115`、`locator/ReplicaPlans.java:98` |
-| 故障检测与 repair | `gms/FailureDetector.java:335`、`repair/RepairSession.java:76` |
-| TCM 版本边界 | `NEWS.txt:149` |
-| SSTable 与 compaction | `io/sstable/format/bti/BtiTableReader.java:223`、`db/compaction/UnifiedCompactionStrategy.java:106` |
-| 数据模型与 SAI | `db/marshal/CompositeType.java:509`、`dht/Murmur3Partitioner.java:256`、`index/sai/plan/Expression.java:73` |
+| token 化与 vnode 默认值 | `dht/Murmur3Partitioner.java`、`db/DecoratedKey.java`、`conf/cassandra.yaml` |
+| 协调写与副本等待 | `service/StorageProxy.java`、`service/AbstractWriteResponseHandler.java` |
+| CommitLog 与 Memtable | `db/CassandraKeyspaceWriteHandler.java`、`db/ColumnFamilyStore.java` |
+| 读执行与 digest | `db/ReadCommand.java`、`service/reads/AbstractReadExecutor.java`、`service/reads/DigestResolver.java` |
+| 一致性级别与 Paxos | `db/ConsistencyLevel.java`、`service/paxos/Paxos.java` |
+| 拓扑复制 | `locator/NetworkTopologyStrategy.java`、`locator/ReplicaPlans.java` |
+| 故障检测与 repair | `gms/FailureDetector.java`、`repair/RepairSession.java` |
+| TCM 版本边界 | `NEWS.txt` |
+| SSTable 与 compaction | `io/sstable/format/bti/BtiTableReader.java`、`db/compaction/UnifiedCompactionStrategy.java` |
+| 数据模型与 SAI | `db/marshal/CompositeType.java`、`dht/Murmur3Partitioner.java`、`index/sai/plan/Expression.java` |
 
 ## Links
 
