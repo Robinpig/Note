@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7731" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7748" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">分片路由：shard key 决定「定向」还是「广播」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— chunk 是搬迁单位，路由表缓存在 mongos；选错 shard key 等于长期全表广播</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次查询怎么落到具体 shard</text>
+  <rect x="48" y="118" width="200" height="60" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">查询 + shard key</text>
+  <text x="148.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">带范围或等值</text>
+  <rect x="272" y="118" width="220" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="382.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">mongos 路由表</text>
+  <text x="382.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">key 区间 → chunk → shard</text>
+  <rect x="516" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="616.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">定向（targeted）</text>
+  <text x="616.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">命中单个 shard</text>
+  <rect x="740" y="118" width="200" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="840.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">广播：扇出全部</text>
+  <text x="840.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">scatter-gather 归并</text>
+  <path d="M248 148 L272 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M492 148 L516 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="202" font-size="9.6" fill="#495057">带 shard key 的等值/范围查询 → 定向；不带 shard key → 广播到所有 shard，再在 mongos 归并排序。</text>
+  <text x="48" y="226" font-size="9.6" fill="#495057">chunk 默认最大 128MB（6.0 起）：一块太大才会分裂，搬迁以 chunk 为单位。</text>
+  <text x="48" y="250" font-size="9.6" fill="#B03A2E">shard key 一旦选定极难更改：5.0 起支持 resharding，但代价是整集合重写 + 双写窗口。</text>
+  <rect x="34" y="282" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="297" font-size="10.5" fill="#D9822B" font-weight="700">② shard key 的四个判据</text>
+  <text x="48" y="308" font-size="9.6" fill="#495057">基数：太低（如布尔、状态）→ 无法再分裂，所有数据堆在少数 chunk 上。</text>
+  <text x="48" y="334" font-size="9.6" fill="#495057">频率：热点值（如 `null`、默认租户）会形成不可分裂的热点 chunk。</text>
+  <text x="48" y="360" font-size="9.6" fill="#B03A2E">单调性：时间戳/自增 ID 作为 shard key 会让写入永远落在「最后一个 chunk」。</text>
+  <text x="48" y="386" font-size="9.6" fill="#495057">可路由性：业务主要查询必须能带上它，否则定向失效，退化成广播。</text>
+  <text x="48" y="412" font-size="9.6" fill="#D9822B">常用解法：组合键（租户 + 时间）或 hashed shard key（牺牲范围查询换均匀）。</text>
+  <rect x="34" y="464" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="479" font-size="10.5" fill="#D9822B" font-weight="700">③ 均衡与 zone</text>
+  <text x="48" y="490" font-size="9.6" fill="#495057">balancer 在后台搬迁 chunk；迁移期间该 chunk 的读写会短暂阻塞（现代版本用 range deleter 降低影响）。</text>
+  <text x="48" y="516" font-size="9.6" fill="#495057">zone 把 chunk 固定到指定 shard 集合：按地域放数据，既能合规也能降低跨区延迟。</text>
+  <text x="48" y="542" font-size="9.6" fill="#D9822B">分片集群上的多文档事务跨 shard 时走两阶段提交，延迟与冲突率都显著高于单 shard。</text>
+  <text x="48" y="590" font-size="9.8" fill="#33414F">读法：先看查询带不带 shard key（定向/广播），再看 chunk 分布（热点），最后才谈加 shard。</text>
+</svg>

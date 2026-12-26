@@ -42,6 +42,28 @@ client write
 
 流控（flow control）默认开启：当多数派持久化的滞后超过阈值时，primary 会放慢写入，避免 secondary 越落越远。
 
+![图 1. oplog 复制链路：主节点落 WT 与本地 oplog 之后，确认点卡在「多数派写入 oplog」，secondary 的应用是异步的，所以从写成功到随处可见之间有一段窗口。](./img/mongo-replication-flow.svg)
+
+### 确认点与可见点是两个时间
+
+把「写成功」拆成三个时刻，读不到的困惑就能定位：
+
+| 时刻 | 发生了什么 | 客户端何时能观察到 |
+| :--- | :--- | :--- |
+| t1 | primary 写 WT 与本地 oplog | 主节点自己（`w:1` 已返回） |
+| t2 | 多数派把条目写入各自 oplog | `w:"majority"` 返回；commit point 推进 |
+| t3 | secondary 应用条目 | 从该 secondary 读才能看到 |
+
+8.0 把确认点定在 **t2**，不是 t3。所以"`w:"majority"` 写完立刻从 secondary 读"是典型误判：数据在 oplog 里，但还没 apply 到 secondary 的 WT。要跨过这段窗口只有两个办法——用因果一致会话（读时带上同一 `operationTime`，见本页 Causal Consistency），或者读关注直接选 `majority` 并接受延迟。
+
+反向的坑是 `w:1`：只保证 t1，切主时这段写入可能被 rollback 丢掉（见本页 Rollback）。**确认点越低，回滚风险越高**，这是同一条曲线的两端。
+
+### 复制吞吐的三个约束
+
+- **oplog 窗口**：capped collection 写满就滚出旧条目，窗口之外的 secondary 无法增量追赶，只能 initial sync（全量 + 追增量）。窗口过小的常见原因是写入量骤增而 oplog 没扩容，症状是某台从库反复全量同步。
+- **apply 是单线程顺序回放**（按 oplog 顺序），因此主节点的写入放大、单条大文档更新都会直接变成从库延迟；`$set` 重写让一条 `updateMany` 变成多条 oplog 条目，也是延迟来源。
+- **流控是背压而不是限流**：它降低 primary 的写入速率来换取 lag 收敛，代价是上层看到写延迟升高。关掉流控只会把延迟转移到磁盘与内存。
+
 ## Elections and Failover
 
 副本集使用 **PV1 协议**（3.2+），Raft-like：

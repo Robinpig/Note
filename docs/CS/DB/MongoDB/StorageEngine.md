@@ -32,6 +32,32 @@ diagnostic.data/        FTDC 指标（MongoDB 层）
 
 更新链意味着**同一文档的并发写会串行化**：后到的写检测到冲突会返回 `WriteConflict`，由事务层重试。
 
+![图 1. WiredTiger 的写与读：上一行是写的三条时间尺度（100ms journal、60s checkpoint、秒级 eviction），下一行是读的缓存命中与 hazard pointer 保护，最后给出三个旋钮对应的症状。](./img/mongo-wt-write-read.svg)
+
+### 三条时间尺度，不要混着看
+
+WT 的持久化不是一个"刷盘"动作，而是三条不同周期的线：
+
+| 周期 | 机制 | 回答的问题 | 失败后果 |
+| :--- | :--- | :--- | :--- |
+| ~100ms | journal 刷盘 | 崩溃后能否恢复已提交的写 | 丢最近约 100ms 的写 |
+| 60s | checkpoint | 磁盘上哪个快照算一致点 | 恢复要重放更长的 journal，启动变慢 |
+| 秒级 | eviction（reconciliation） | 缓存能否腾出空间 | 脏页堆积，写延迟抖动 |
+
+关键区分：**journal 保证"可恢复"，checkpoint 保证"磁盘一致"，eviction 保证"内存可用"**。三者互不替代，所以"缓存够大就不会丢数据"和"journal 开了就不用 checkpoint"都是错的。
+
+崩溃恢复的顺序也由此确定：从最近有效 checkpoint 起，重放其后 journal 中的修改。这也解释了为什么 `j:true` 的代价是每次提交都在等 fsync——它买的是 t1 之后立刻可恢复，而不是更高的可见性。
+
+### 为什么长快照会让缓存"看起来不够用"
+
+eviction 想回收的旧版本，只要有读快照还可能需要它，就不能回收。于是：
+
+- 一个跑了几分钟的快照读（或长事务），会把这段时间内产生的所有旧版本钉在内存里；
+- `wiredTiger.cache` 的 "bytes currently in the cache" 逼近上限，eviction 加压，应用线程被迫参与淘汰，表现为**延迟抖动而非报错**；
+- 现象上像"缓存配小了"，实际是**回收被快照挡住**。
+
+判断方法：对照 eviction 计数与最长事务/最长游标时长。若两者同步上升，先解决长快照，再谈调 `wiredTigerCacheSizeGB`。
+
 ## Read Path and Concurrency
 
 读路径不需要加读锁：

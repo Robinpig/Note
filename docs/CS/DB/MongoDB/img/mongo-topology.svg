@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7728" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7745" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三种部署形态与三层结构：角色决定了边界在哪</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 客户端只连 mongos；副本集是最小生产单元；WiredTiger 是唯一的存储层</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三种形态</text>
+  <rect x="48" y="118" width="268" height="66" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="182.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">单机 mongod</text>
+  <text x="182.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">开发/测试；无冗余</text>
+  <rect x="348" y="118" width="268" height="66" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="482.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">副本集 PS+2S</text>
+  <text x="482.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">生产最小单元；oplog 复制</text>
+  <rect x="648" y="118" width="292" height="66" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="155.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分片集群</text>
+  <text x="794.0" y="172.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">mongos + CSRS + N 个 shard</text>
+  <text x="48" y="204" font-size="9.6" fill="#495057">config server 自身必须是副本集（CSRS）；8.0 起它可以兼作一个 shard（config shard）。</text>
+  <text x="48" y="228" font-size="9.6" fill="#B03A2E">客户端只连 mongos，不直连 shard；8.0 起直连 shard 只能执行白名单命令。</text>
+  <rect x="34" y="274" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="289" font-size="10.5" fill="#D9822B" font-weight="700">② mongod 自上而下三层</text>
+  <rect x="48" y="300" width="892" height="42" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="494.0" y="325.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">查询层：解析 → 鉴权 → plan cache → SBE 执行</text>
+  <text x="494.0" y="342.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="48" y="350" width="892" height="42" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="494.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">复制与事务层：写 oplog；事务按 WT 时间戳取快照</text>
+  <text x="494.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="48" y="400" width="892" height="42" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="494.0" y="425.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">存储层：WiredTiger 的 B-tree + 缓存 + checkpoint</text>
+  <text x="494.0" y="442.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="48" y="456" font-size="9.6" fill="#495057">锁也是分层的：MongoDB 层在 global / database / collection 上持 IS/IX 意向锁，DDL 取排他。</text>
+  <rect x="34" y="468" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="483" font-size="10.5" fill="#D9822B" font-weight="700">③ 边界决定「命令该发到哪」</text>
+  <text x="48" y="494" font-size="9.6" fill="#495057">事务在 mongos 上提交：mongos 协调各 shard 的 prepare/commit，客户端不感知 shard 边界。</text>
+  <text x="48" y="520" font-size="9.6" fill="#D9822B">分片集群的 DDL 只能走 mongos（8.3 起强制）；绕过去直连 shard 执行 DDL 会失败。</text>
+  <text x="48" y="546" font-size="9.6" fill="#495057">读偏好与读关注在客户端侧决定「读哪个节点、读到什么程度」，与部署形态一起才构成一致性语义。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先认形态（单机/副本集/分片），再认层次（查询/复制事务/存储），三层之间各有各的边界。</text>
+</svg>

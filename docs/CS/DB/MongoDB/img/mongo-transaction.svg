@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7733" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7750" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">多文档事务：时间戳快照 + oplog 提交</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 冲突不是锁等待，而是直接 abort；重试是调用方的责任</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 提交链路</text>
+  <rect x="48" y="116" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">开始事务</text>
+  <text x="148.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">取 WT 快照时间戳</text>
+  <rect x="272" y="116" width="210" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="377.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">读写不落 oplog</text>
+  <text x="377.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">修改只在会话内可见</text>
+  <rect x="506" y="116" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="606.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">commit</text>
+  <text x="606.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">写 oplog 提交条目</text>
+  <rect x="730" y="116" width="210" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="835.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">多数派确认后可见</text>
+  <text x="835.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">w:majority 决定可见点</text>
+  <path d="M248 145 L272 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M482 145 L506 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M706 145 L730 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="198" font-size="9.6" fill="#495057">单 shard 事务提交只是一次 oplog 追加；跨 shard 事务由 mongos 协调，走 prepare/commit 两阶段。</text>
+  <text x="48" y="222" font-size="9.6" fill="#495057">事务的快照是「开始时刻的 WT 时间戳」，不是「提交时刻」——提交前的写入对它不可见。</text>
+  <text x="48" y="246" font-size="9.6" fill="#D9822B">跨 shard 事务的延迟主要来自协调与网络往返，冲突率随参与 shard 数上升。</text>
+  <rect x="34" y="278" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="293" font-size="10.5" fill="#D9822B" font-weight="700">② 冲突与重试</text>
+  <text x="48" y="304" font-size="9.6" fill="#B03A2E">两个事务写同一文档：后写者直接收到 `WriteConflict`，不会排队等锁。</text>
+  <text x="48" y="330" font-size="9.6" fill="#495057">错误带 `TransientTransactionError` 标签：调用方应重跑整个事务体，而不是只重试一条语句。</text>
+  <text x="48" y="356" font-size="9.6" fill="#D9822B">提交阶段的错误带 `UnknownTransactionCommitResult`：重试 commit 是安全的（幂等），重跑事务体则可能重复副作用。</text>
+  <text x="48" y="382" font-size="9.6" fill="#495057">事务生命周期默认 60 秒（`transactionLifetimeLimitSeconds`）：超时被清理，长事务会拖住旧版本回收。</text>
+  <text x="48" y="408" font-size="9.6" fill="#B03A2E">因此事务里不要放外部调用：一次 HTTP 超时就能让事务过期，并把整条缓存链路拖慢。</text>
+  <rect x="34" y="468" width="912" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="483" font-size="10.5" fill="#D9822B" font-weight="700">③ 与副本集语义的交叉</text>
+  <text x="48" y="494" font-size="9.6" fill="#495057">事务的可见性同样受确认点约束：`w:majority` 的事务提交后，secondary 未必已 apply。</text>
+  <text x="48" y="520" font-size="9.6" fill="#495057">因果一致会话能让「读自己刚提交的写」成立，代价是读可能落到已追上该时间戳的节点。</text>
+  <text x="48" y="546" font-size="9.6" fill="#D9822B">跨分片事务不要用来做批量导入：拆成多条单文档写 + 幂等键，吞吐与可恢复性都更好。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先认快照时刻（开始），再认可见时刻（多数派确认），最后认冲突处理（abort + 整体重试）。</text>
+</svg>

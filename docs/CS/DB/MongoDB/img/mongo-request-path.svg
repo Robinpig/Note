@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="612" viewBox="0 0 980 612" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7729" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7746" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="612" fill="#FCFBF6"/>
+  <rect width="980" height="612" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次读请求的七步：缓存、计划、页</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 批量的两个上限（101 个文档 / 16MB）与「取先到者」决定了 find 的返回形状</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 读路径</text>
+  <rect x="48" y="118" width="196" height="58" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="146.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">driver</text>
+  <text x="146.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SDAM + 连接池</text>
+  <rect x="264" y="118" width="196" height="58" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="362.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">mongos 路由</text>
+  <text x="362.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 shard key 定向</text>
+  <rect x="480" y="118" width="196" height="58" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="578.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">解析 + 鉴权</text>
+  <text x="578.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">BSON 命令校验</text>
+  <rect x="696" y="118" width="196" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">plan cache</text>
+  <text x="794.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">命中复用，否则试跑</text>
+  <path d="M244 147 L264 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M460 147 L480 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M676 147 L696 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="696" y="190" width="196" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="223.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SBE 执行</text>
+  <text x="794.0" y="240.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不支持的形状回退 classic</text>
+  <rect x="480" y="190" width="196" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="578.0" y="223.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">WT 取页</text>
+  <text x="578.0" y="240.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先 cache，再解压读盘</text>
+  <rect x="264" y="190" width="196" height="58" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="362.0" y="223.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">返回首批</text>
+  <text x="362.0" y="240.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">101 个文档或 16MB</text>
+  <path d="M696 176 L696 190" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M696 219 L676 219" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M480 219 L460 219" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="268" font-size="9.6" fill="#495057">「取先到者」很关键：先攒够 101 个文档或 16MB 就返回，不等全部扫完——所以单批耗时有上限，</text>
+  <text x="48" y="288" font-size="9.6" fill="#495057">剩下的靠 `getMore` 继续拉；游标超时（`cursorTimeoutMillis`）会直接让 getMore 失败。</text>
+  <rect x="34" y="300" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="315" font-size="10.5" fill="#D9822B" font-weight="700">② 写路径多两步</text>
+  <text x="48" y="326" font-size="9.6" fill="#495057">在 WT 里生成新版本（MVCC，不覆盖旧版本）+ 写 journal：默认每 100ms 刷一次，崩溃丢最多 100ms。</text>
+  <text x="48" y="352" font-size="9.6" fill="#D9822B">副本集上还要写 oplog；`w:majority` 的确认点在「多数派写入各自 oplog」之后（8.0 语义）。</text>
+  <text x="48" y="378" font-size="9.6" fill="#B03A2E">所以要「写完立刻从 secondary 读到」必须用因果一致会话——否则多数派只是写进了 oplog，还没 apply。</text>
+  <text x="48" y="404" font-size="9.6" fill="#495057">checkpoint 默认 60 秒一次：把 cache 里的脏页落成磁盘上的新检查点，journal 只保证崩溃可恢复。</text>
+  <text x="48" y="430" font-size="9.6" fill="#495057">写关注 `j:true` 才强制 journal 落盘；`w:1` 只保证主节点内存里有了这份数据。</text>
+  <rect x="34" y="472" width="912" height="84" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="487" font-size="10.5" fill="#D9822B" font-weight="700">③ 两个常见误判</text>
+  <text x="48" y="498" font-size="9.6" fill="#495057">「find 很慢」有时是 plan cache 选错了计划：集合或索引变更会让缓存失效，重建期会有抖动。</text>
+  <text x="48" y="524" font-size="9.6" fill="#495057">「写很快但读不到」通常是读偏好或读关注配错，不是复制坏了。</text>
+  <text x="48" y="596" font-size="9.8" fill="#33414F">读法：读看「批量上限与缓存命中」，写看「journal 与 oplog 两条线」，两边的失败模式完全不同。</text>
+</svg>

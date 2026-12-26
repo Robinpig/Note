@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7732" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7749" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">WiredTiger 的写与读：缓存、journal、checkpoint 三条时间尺度</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 100ms 保崩溃恢复、60s 定磁盘检查点、eviction 决定内存能否腾出</text>
+  <rect x="34" y="92" width="912" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 写：先进 cache，再靠两条线落到磁盘</text>
+  <rect x="48" y="116" width="200" height="60" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写操作</text>
+  <text x="148.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">更新或插入</text>
+  <rect x="272" y="116" width="220" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="382.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">WT 内部缓存</text>
+  <text x="382.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">多版本，不覆盖旧版本</text>
+  <rect x="516" y="116" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="616.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">journal（WAL）</text>
+  <text x="616.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认每 100ms 刷</text>
+  <rect x="740" y="116" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="840.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">checkpoint</text>
+  <text x="840.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认每 60s 一次</text>
+  <path d="M248 146 L272 146" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M492 146 L516 146" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M716 146 L740 146" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="202" font-size="9.6" fill="#495057">缓存默认 50% ×（RAM − 1GB），且不小于 256MB：剩余内存留给文件系统页缓存，不是全给 WT。</text>
+  <text x="48" y="226" font-size="9.6" fill="#495057">journal 与 checkpoint 分工：journal 只保证崩溃后能重放出「已提交但未落检查点」的修改；</text>
+  <text x="48" y="250" font-size="9.6" fill="#495057">checkpoint 才是磁盘上的一致快照，读路径优先从它开始，再往前 replay journal。</text>
+  <text x="48" y="274" font-size="9.6" fill="#D9822B">旧版本什么时候清：eviction 线程在缓存吃紧或事务快照不再需要时才回收，读快照会拖住回收。</text>
+  <rect x="34" y="306" width="912" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="321" font-size="10.5" fill="#D9822B" font-weight="700">② 读：命中缓存还是解压读盘</text>
+  <rect x="48" y="330" width="210" height="60" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="364.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">按索引定位</text>
+  <text x="153.0" y="381.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">B-tree 从根到叶</text>
+  <rect x="282" y="330" width="210" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="387.0" y="364.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">页在缓存里？</text>
+  <text x="387.0" y="381.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">命中则零 IO</text>
+  <rect x="516" y="330" width="210" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="621.0" y="364.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">未命中：读块</text>
+  <text x="621.0" y="381.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按压缩块读，再解压</text>
+  <rect x="750" y="330" width="190" height="60" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="845.0" y="364.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">hazard pointer</text>
+  <text x="845.0" y="381.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">保护正在读的页</text>
+  <path d="M258 360 L282 360" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M492 360 L516 360" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="414" font-size="9.6" fill="#495057">hazard pointer 让 eviction 不敢回收正在被读的页：这是无锁读的代价，也是长查询拖高内存占用的原因。</text>
+  <text x="48" y="438" font-size="9.6" fill="#495057">压缩是默认开启的：块压缩后读放大增加，但 IO 与内存占用同时下降——这是 WT 的核心取舍。</text>
+  <text x="48" y="456" font-size="9.6" fill="#B03A2E">长事务、长快照、长游标都会让旧版本无法回收，表现为「缓存明明够用却频繁读盘」。</text>
+  <rect x="34" y="496" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="511" font-size="10.5" fill="#D9822B" font-weight="700">③ 三个可调旋钮，先分清症状</text>
+  <text x="48" y="522" font-size="9.6" fill="#495057">缓存不够 → 命中率低、page eviction 频繁；先看 `wiredTiger.cache` 的 eviction 计数，再谈调大。</text>
+  <text x="48" y="548" font-size="9.6" fill="#495057">写吞吐抖动 → journal 刷盘节奏与磁盘延迟；`j:true` 会把每次提交押在 fsync 上。</text>
+  <text x="48" y="574" font-size="9.6" fill="#D9822B">checkpoint 卡顿 → 脏页太多导致一次性写出；控制写入速率与缓存水位比调参数更有效。</text>
+  <text x="48" y="608" font-size="9.8" fill="#33414F">读法：把 100ms（journal）、60s（checkpoint）、秒级（eviction）三条时间尺度分开看，症状就不会串。</text>
+</svg>

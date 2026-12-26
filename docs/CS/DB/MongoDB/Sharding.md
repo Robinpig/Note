@@ -68,6 +68,24 @@ sh.shardCollection("app.orders", { tenantId: 1, createdAt: 1 })
 
 聚合管道会被拆成"shard 段 + merge 段"：过滤、局部 `$group` 下沉到 shard，全局 `$group`、`$sort`、`$limit` 在 `mongos` 合并。`$lookup` 5.1 起支持分片集合，但被连接集合不按外键分片时仍可能广播。
 
+![图 1. 分片路由的两种结局：带 shard key 走定向、落到单个 shard；不带就广播到全部 shard 再在 mongos 归并。下半部分给出 shard key 的四个判据与 zone、均衡、跨分片事务的代价。](./img/mongo-sharding-route.svg)
+
+### 广播的代价：不是慢在 IO，而是慢在归并
+
+一次不带 shard key 的查询要在 `mongos` 维护一个 **merge cursor**：每个 shard 返回自己那段有序结果，`mongos` 做 k 路归并。代价拆开看：
+
+- **扇出数**等于 shard 数，任一慢 shard 决定整体延迟（长尾被放大）。
+- **排序与 `$limit` 无法提前截断**：`sort+limit` 必须让各 shard 各返回前 N 条，再合并取 N，网络传输量随 shard 数线性增长。
+- **`skip` 在广播下最贵**：跳过 N 条要求每个 shard 都跳过各自的前 N 条，分页越深越慢。
+
+因此判断一次查询是否健康，先看 `explain` 里是否出现 `SHARD_MERGE` 与多 shard 目标——出现即代表"这条查询的 shard key 判据没生效"。
+
+### chunk 与搬迁的真实影响
+
+chunk 默认最大 **128MB**（6.0 起，之前是 64MB）：块只在超过阈值时才分裂，所以"数据倾斜"未必等于"chunk 数倾斜"——一个热点值可以让单个 chunk 持续膨胀而不分裂，因为它的 shard key 区间无法再切分。
+
+搬迁（migration）分三段：复制该 chunk 的文档到目标 shard → 进入临界区短暂阻塞该 chunk 的写入 → 删除源端数据（range deleter 异步清理）。第二段是业务能感知的抖动来源；这也解释了为什么**均衡窗口要避开高峰**，以及为什么"加了 shard 反而更慢"经常是搬迁与热点叠加。
+
 ## Resharding and Unsharding
 
 - **5.0 `reshardCollection`**：在线更换 shard key，后台复制数据并追增量，完成后原子切换元数据。

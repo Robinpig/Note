@@ -31,6 +31,17 @@ MongoDB 的进程模型比单体关系库多一层：单机形态只有一个 `m
 
 锁的层次是"粗粒度意向锁 + 细粒度文档并发"：MongoDB 层在 global / database / collection 上持 IS/IX 意向锁，DDL 取排他锁；真正的行级（文档级）并发由 WiredTiger 用 MVCC 与 hazard pointer 实现，读不阻塞写。
 
+![图 1. 三种部署形态与三层结构：从上到下依次读——先认形态（单机、副本集、分片集群），再认 mongod 内部三层，最后看边界决定了命令该发到 mongos 还是可以直接连 shard。](./img/mongo-topology.svg)
+
+### 边界与角色：为什么命令"发错地方"就失败
+
+上面三层是**单进程内**的划分，部署形态是**进程间**的划分，两者交叉出几条硬边界：
+
+- **客户端只连 `mongos`**。分片集群里 driver 看到的是 `mongos` 地址，shard 拓扑对它不可见；`mongos` 无本地数据，重启不丢状态（路由表从 config server 重新拉取）。
+- **config server 是副本集，不是单点**。CSRS 的 primary 挂了会选举，选举期间元数据写入（建集合、迁 chunk）会短暂失败，但已有的读写路由仍然可用——因为 `mongos` 缓存了路由表。
+- **直连 shard 是被逐步收紧的通道**。8.0 起直连 shard 只允许白名单内的命令；8.3 起 DDL 与 `applyOps` 只能经 `mongos` 执行，运维需要在 shard 上授予 `directShardOperations` 角色才能做低层维护。这条限制的直接后果是：**分片集群的建索引、改集合、迁 chunk 都必须走 `mongos`**，绕过它会在第一步就被拒。
+- **config shard 是 8.0 的形态收敛**。专有 CSRS 与"CSRS 兼作一个 shard"两种形态可用 `transitionFromDedicatedConfigServer` / `transitionToDedicatedConfigServer` 互转，小集群因此少一组机器，代价是该 shard 承担元数据写入，热点隔离性下降。
+
 ## Request Lifecycle
 
 一次读请求的典型路径：
@@ -47,6 +58,17 @@ driver → (mongos 路由) → mongod
 ```
 
 写请求多两步：在 WT 里生成新版本并写 journal（默认每 100ms 刷一次），若在副本集上还要写 oplog；`w:majority` 的确认点在多数派**写入** oplog 之后（8.0 的语义变化，见 [Replication](/docs/CS/DB/MongoDB/Replication.md)）。
+
+![图 2. 一读一写的两条路径：上半段是读的七步与「取先到者」的批量上限，下半段是写多出来的 journal 与 oplog 两条线，最后标出两个常见误判。](./img/mongo-request-path.svg)
+
+### 批量上限决定了"慢"的形状
+
+`find` 的首批返回是**101 个文档或 16MB，取先到者**，剩下的靠 `getMore` 续拉。这条规则有两个副作用：
+
+- **单次请求耗时有上限**，但整次遍历没有——遍历总时长由批次数决定，客户端感知的"慢"往往是批次数多而不是单批慢。
+- **游标是有生命周期的**。`cursorTimeoutMillis` 到期未 `getMore`，游标被回收，后续 `getMore` 直接报 `CursorNotFound`；批处理脚本必须处理这个错误而不是无限重试。
+
+计划缓存也值得单列：`plan cache` 按"查询形状"命中，集合或索引发生变化时相关条目失效，失效后的前几次查询要走 multi-planner 试跑，表现为**建完索引后的一小段抖动**，而不是索引本身有问题。
 
 ## Memory Model
 

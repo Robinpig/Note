@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="616" viewBox="0 0 980 616" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7730" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7747" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="616" fill="#FCFBF6"/>
+  <rect width="980" height="616" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">oplog 复制：确认点在「写入 oplog」，不在「应用完成」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— w:majority 语义变化之后，「写成功」与「读得到」之间多了一个异步窗口</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一条写的复制链路</text>
+  <rect x="48" y="118" width="220" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="158.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">primary</text>
+  <text x="158.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">写 WT + 写本地 oplog</text>
+  <rect x="300" y="118" width="240" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="420.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">多数派写入各自 oplog</text>
+  <text x="420.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">8.0 的 majority 确认点</text>
+  <rect x="572" y="118" width="240" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="692.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">secondary 拉取并 apply</text>
+  <text x="692.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">异步，可能落后</text>
+  <rect x="844" y="118" width="96" height="60" rx="9" fill="#FFFFFF" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="892.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">可见</text>
+  <text x="892.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">commit point 推进</text>
+  <path d="M268 148 L300 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M540 148 L572 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M812 148 L844 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="202" font-size="9.6" fill="#495057">oplog 是 capped collection：默认占空闲磁盘 5%（最小 990MB、最大 50GB），旧条目自动滚出。</text>
+  <text x="48" y="226" font-size="9.6" fill="#B03A2E">oplog 窗口 = secondary 最长可断线时间 = Change Streams 能续读的最远点。窗口之外只能全量重同步。</text>
+  <text x="48" y="250" font-size="9.6" fill="#495057">条目必须幂等：更新被改写成 `$set`/`$unset`，重复应用不产生不同结果。</text>
+  <rect x="34" y="282" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="297" font-size="10.5" fill="#D9822B" font-weight="700">② 三个语义要点</text>
+  <text x="48" y="308" font-size="9.6" fill="#D9822B">确认点：8.0 起 `w:majority` 等的是「多数派写入 oplog」，不是「多数派应用完成」。</text>
+  <text x="48" y="334" font-size="9.6" fill="#B03A2E">所以客户端拿到成功响应后立刻去 secondary 读，仍可能读不到——除非用因果一致会话（causal consistency）。</text>
+  <text x="48" y="360" font-size="9.6" fill="#495057">读关注：`local` 只看本节点、`majority` 等多数派已确认、`snapshot` 取事务快照、`linearizable` 只在主节点可用。</text>
+  <text x="48" y="386" font-size="9.6" fill="#495057">流控：多数派持久化滞后超过阈值时，primary 主动放慢写入，避免 secondary 越落越远。</text>
+  <text x="48" y="412" font-size="9.6" fill="#495057">选举：心跳 2 秒、10 秒判不可达、`electionTimeoutMillis` 默认 10 秒；oplog 不够新的候选者不许当选。</text>
+  <rect x="34" y="464" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="479" font-size="10.5" fill="#D9822B" font-weight="700">③ 回滚：分叉的那一小段必须丢掉</text>
+  <text x="48" y="490" font-size="9.6" fill="#495057">旧 primary 在分区期间接受了未被多数派确认的写入，重新加入时 oplog 与新主分叉。</text>
+  <text x="48" y="516" font-size="9.6" fill="#D9822B">处理：找到分叉点，把旧主上多出的条目写入 `rollback` 目录（可人工恢复），再反向撤销。</text>
+  <text x="48" y="542" font-size="9.6" fill="#B03A2E">这就是「已确认不等于已持久」在副本集层的表现：`w:1` 的写在切主时可能被回滚。</text>
+  <text x="48" y="602" font-size="9.8" fill="#33414F">读法：先问写了几个节点、再问确认点在哪、最后问读的是哪个节点——三问答完，一致性就确定了。</text>
+</svg>
