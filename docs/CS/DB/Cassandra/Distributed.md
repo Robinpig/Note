@@ -36,6 +36,27 @@ Cassandra 不用固定 ping 超时，而用 **Phi-accrual**：根据历史心跳
 - 3.0+ `ReplicationAwareTokenAllocator` 在分配时考虑复制布局，比纯随机分配更公平。
 - `num_tokens` 不是越大越好：过小易不均，过大会增加 token metadata、repair 与 streaming 开销；异构硬件可按能力差异化配置。
 
+![图 1. Token 环与 vnode：上半段是从 partition key 到 RF 个副本的四步，中间是三种 coordinator 来源，下面说明节点增减时数据怎么搬。](./img/cass-ring-token.svg)
+
+### 为什么 vnode 默认从 256 降到 16
+
+早期（1.2 时代）256 个 vnode 是推荐值，前提是节点少、硬件均质。之后的两点变化把它降到 16：
+
+- **token 元数据变大**：每个 vnode 都是一个 range，ring 信息、repair 任务切分、streaming 计划都按 range 走；256 vnode × 数十节点意味着上万个 range，`repair` 的会话数与 `streaming` 的并发计划都成倍增长。
+- **分配算法变聪明**：`ReplicationAwareTokenAllocator` 在分配时就考虑复制布局，同样均质度不需要靠"堆数量"实现。
+
+于是真正决定均匀性的不是 vnode 数，而是 **range 大小分布 + snitch 是否准确**。如果 `rack`/`dc` 配错，256 个 vnode 也照样热点——因为副本都被算到了同一机架。
+
+### 副本放置的三重约束
+
+按环顺时针取后继听起来简单，实际要同时满足三条约束，冲突时靠跳过来解决：
+
+1. **RF**：凑够 RF 个副本；
+2. **拓扑**：优先不同 rack（同 DC 内），不同 DC 之间不互相顶替；
+3. **失败容忍**：某个节点在 `down` 状态仍占位（除非进入 `pending`），这决定了"一个节点挂了还能不能达到 LOCAL_QUORUM"。
+
+第三条是最容易被误读的：**节点 down 不等于副本数变少**，它的 range 仍然属于它，只是写入会转 hinted handoff。因此 `RF=3, LOCAL_QUORUM` 时挂一台仍可写，挂两台就连 quorum 都满足不了。
+
 ## Repair (Anti-Entropy)
 
 hinted handoff 与 read repair 只能收敛近期、被请求覆盖的分歧；长期宕机恢复、磁盘静默错误、hint 窗口外遗漏等需要 `nodetool repair`。

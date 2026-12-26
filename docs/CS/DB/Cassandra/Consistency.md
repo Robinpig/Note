@@ -33,6 +33,18 @@ Cassandra 的招牌是**可调一致性（Tunable Consistency）**：每条读�
 - 失败写可能只落在少数 replica，`read_repair=BLOCKING` 的单调 quorum 读正是为处理这种情况；
 - quorum 一致不是 serializable：并发写仍可能产生可接受但不满足实时顺序的结果，严格 CAS 要用 LWT。
 
+![图 1. 一次读写怎么达到 CL：上半段是协调写等几个 ack，中间是协调读的摘要比对与回退拉全量，下面区分 read repair、speculative retry、hinted handoff 三个机制。](./img/cass-cl-read-write.svg)
+
+### 把 W+R>N 用对：三个前提缺一不可
+
+这条不等式常被当成"配了 QUORUM 就强一致"，实际它只在三个前提下成立，缺任何一条都只能退化成"最终收敛"：
+
+- **同一复制域**。`LOCAL_QUORUM` 的交集只在单个 DC 内成立。跨 DC 想读到最新写，要么写用 `EACH_QUORUM`（每个 DC 都确认），要么读用 `QUORUM`（全局过半）。
+- **写确实成功**。失败或超时的写可能只落在部分副本甚至只落在 hint 里，此时"写成功"本身不成立，读自然读不到。
+- **没有 pending/transient 例外**。`pending` range 会临时扩大写的等待集合；`transient` replica 不保存完整数据，它的 ack 语义与 full replica 不同。
+
+实践中判断"读到旧值"的原因，按这个顺序排查最省时间：**是不是跨 DC 用了 LOCAL_QUORUM → 写入是否真的成功（看 hint 计数）→ 是否有 pending range（看 `nodetool status` 的 joining/leaving）**。
+
 ## Read Repair and Speculative Retry
 
 这两个机制经常被混为一谈，实际上解决的问题不同：

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7742" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7759" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Token 环与 vnode：副本落在哪，决定了请求发给谁</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— partition key 哈希定 token；vnode 把每节点切成 16 段；TokenAware 让客户端直连 replica</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 从 key 到副本集合</text>
+  <rect x="48" y="116" width="210" height="60" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">partition key</text>
+  <text x="153.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">序列化字节</text>
+  <rect x="282" y="116" width="210" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="387.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Murmur3 哈希</text>
+  <text x="387.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">归一化到 64-bit</text>
+  <rect x="516" y="116" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="621.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">token 环定位</text>
+  <text x="621.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">首尾相接的 range</text>
+  <rect x="750" y="116" width="190" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="845.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">RF 个副本</text>
+  <text x="845.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">顺时针取后继节点</text>
+  <path d="M258 146 L282 146" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M492 146 L516 146" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M726 146 L750 146" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="200" font-size="9.6" fill="#495057">副本不是「随便挑 RF 台机器」：沿环顺时针取后继，遇到同 DC 同 rack 会跳过（NetworkTopologyStrategy + snitch）。</text>
+  <text x="48" y="224" font-size="9.6" fill="#D9822B">vnode：每物理节点持 `num_tokens` 个区间，5.0.9 标准配置默认 **16**（旧笔记常见的 256 不是默认值）。</text>
+  <text x="48" y="248" font-size="9.6" fill="#495057">因此单节点失效时，它的负载被十几个持有相邻区间的节点分摊，而不是全压给一台。</text>
+  <rect x="34" y="280" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="295" font-size="10.5" fill="#D9822B" font-weight="700">② 谁做协调者：三种可能</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">TokenAware（推荐）：驱动算 token，直接连 replica 之一，省一跳；coordinator 就是副本本身。</text>
+  <text x="48" y="332" font-size="9.6" fill="#495057">普通负载均衡：客户端连到的任意节点都可以当 coordinator，由它转发到 replica 集合。</text>
+  <text x="48" y="358" font-size="9.6" fill="#B03A2E">跨 DC 误连：连到远端 DC 的节点做 coordinator，会多一次跨 DC 往返，且把读压到远端。</text>
+  <text x="48" y="384" font-size="9.6" fill="#495057">coordinator 不是「主」：它只负责按 CL 收集响应与合并结果，不持有额外权威，宕机不影响数据归属。</text>
+  <text x="48" y="410" font-size="9.6" fill="#D9822B">这也是「无主」的真实含义：任何节点都能当入口，但**数据归属由 token 与 RF 决定**，不由入口决定。</text>
+  <rect x="34" y="466" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">③ 节点增减时发生什么</text>
+  <text x="48" y="492" font-size="9.6" fill="#495057">加入：新节点按 vnode 数量随机窃取多个小 range，只搬走相邻区间的部分数据，无需手工 `move`。</text>
+  <text x="48" y="518" font-size="9.6" fill="#D9822B">离开：decommission 先把本节点数据流给后继副本，再退出环；直接 kill 会留下需要 repair 的缺口。</text>
+  <text x="48" y="544" font-size="9.6" fill="#495057">全程靠 gossip 传播拓扑与状态，没有中心节点记录「谁是主」——所以没有元数据单点，也没有元数据权威。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先算 key 的 token，再看顺时针副本集合，最后看请求从哪个 DC 进来——三问答完，延迟预估就有了。</text>
+</svg>

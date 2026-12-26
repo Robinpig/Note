@@ -39,6 +39,18 @@ if (lastSyncedAt < expectedSyncTime)
 
 因此「CommitLog 保证宕机不丢已确认写入」只在 `batch` / `group` 或已实际 fsync 的 `periodic` 窗口内成立；`durable_writes=false` 还会绕过正常 CommitLog 要求。生产评估 RPO 时必须把 sync 模式、磁盘缓存与掉电语义一起算进去。
 
+![图 1. 确认点在哪：上半段是写路径的①②③三个确认点与三种 sync 模式，中间是 flush 边界为什么让「这张表刷完」不等于安全，下面列出算 RPO 要一起算的三件事。](./img/cass-durability.svg)
+
+### 恢复点怎么判：看 segment，不看表
+
+一个 CommitLog segment 可能同时含有多张表的写。因此「可恢复点」（能丢掉最早的哪些日志）由**最老未回收 segment** 决定，而不是由某张表的 flush 时间决定：
+
+- 判据：`CommitLog` 的 segment 只有在其中所有表的记录都被 flush 之后才可 `discardCompletedSegments`；
+- 症状：某张冷表长期不写、memtable 迟迟不 flush，会把整段日志钉住，磁盘上 `commitlog` 目录持续增长；
+- 处置：先看是哪张表拖住了 upper bound，再决定强制 flush 该表（`nodetool flush <ks> <table>`）还是调小 memtable 阈值。
+
+这条因果也是"日志目录莫名涨到几十 GB"最常见的原因：不是日志没回收逻辑，而是有表没 flush。
+
 ## Flush Boundary
 
 flush 的正确性依赖一个不可拆分的边界：

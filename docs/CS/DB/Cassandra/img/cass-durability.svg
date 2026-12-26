@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="612" viewBox="0 0 980 612" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7743" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7760" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="612" fill="#FCFBF6"/>
+  <rect width="980" height="612" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">确认点在哪：commitlog_sync 决定「已确认」的含义</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— periodic 默认 10s 刷一次；batch/group 才把确认押在 fsync 之后</text>
+  <rect x="34" y="92" width="912" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 写路径与三个确认点</text>
+  <rect x="48" y="116" width="190" height="58" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Mutation</text>
+  <text x="143.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">CQL 编译产物</text>
+  <rect x="262" y="116" width="190" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="357.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CommitLog</text>
+  <text x="357.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">顺序追加 WAL</text>
+  <rect x="476" y="116" width="190" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="571.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Memtable</text>
+  <text x="571.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">有序内存结构</text>
+  <rect x="690" y="116" width="250" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="815.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SSTable</text>
+  <text x="815.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">flush + compaction 后落盘</text>
+  <path d="M238 145 L262 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M452 145 L476 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M666 145 L690 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="198" font-size="9.6" fill="#495057">确认点①：append 到 CommitLog 缓冲；②：fsync 完成；③：memtable 可见（读能读到）。</text>
+  <text x="48" y="222" font-size="9.6" fill="#B03A2E">默认 `periodic`：确认发生在①之后，后台每 10s fsync 一次——**确认早于持久化**，宕机可能丢最近写入。</text>
+  <text x="48" y="246" font-size="9.6" fill="#D9822B">`batch`：每个写等 fsync 完成才确认，RPO 最小、延迟最高；`group`：多个写共享一次 flush，用有限等待换批量。</text>
+  <text x="48" y="270" font-size="9.6" fill="#495057">periodic 也不是完全不管：滞后超过 sync period 的 1.5 倍时，写线程会被阻塞等待，形成背压。</text>
+  <rect x="34" y="304" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="319" font-size="10.5" fill="#D9822B" font-weight="700">② flush 边界：为什么「这张表刷完了」还不算安全</text>
+  <text x="48" y="330" font-size="9.6" fill="#495057">flush 前先建写顺序屏障：新写进新 memtable，屏障前的写进被切出的旧 memtable。</text>
+  <text x="48" y="356" font-size="9.6" fill="#495057">每张切出的 memtable 记录 CommitLog 的 lower/upper bound；多张表共享同一个 segment。</text>
+  <text x="48" y="382" font-size="9.6" fill="#D9822B">只有连续区间全部 flush 成功，segment 才能回收——否则删掉就等于删掉别的表还没落盘的写。</text>
+  <text x="48" y="408" font-size="9.6" fill="#495057">所以「某表 flush 成功」不代表可恢复点前移；判断恢复点要看 CommitLog 段是否被 discard。</text>
+  <text x="48" y="434" font-size="9.6" fill="#B03A2E">flush 失败时日志必须保留：数据只剩内存却没有恢复依据，是最危险的一种「看起来正常」。</text>
+  <rect x="34" y="490" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="505" font-size="10.5" fill="#D9822B" font-weight="700">③ 算 RPO 时要一起算的三件事</text>
+  <text x="48" y="516" font-size="9.6" fill="#495057">sync 模式 + 磁盘写缓存（是否关闭 write cache）+ 掉电语义，三者共同决定「确认后可能丢多少」。</text>
+  <text x="48" y="542" font-size="9.6" fill="#D9822B">`durable_writes=false` 的表会绕过正常的 CommitLog 要求，此时连 batch 模式也不保证。</text>
+  <text x="48" y="568" font-size="9.6" fill="#495057">同一条链上还有 hint：写失败转 hint 只是「稍后补」，不属于确认范畴。</text>
+  <text x="48" y="600" font-size="9.8" fill="#33414F">读法：先问确认点在①②③哪一步，再问 segment 能否回收，最后才谈「会不会丢数据」。</text>
+</svg>
