@@ -1,5 +1,3 @@
-# AiCore
-
 ## Introduction
 
 `packages/ai` 228 个非测试源文件（`providers/` 81、`transports/` 87、`utils/` 24、`internal/` 13，其余在根上），配 `packages/llm-core` 14 个。它是**模型调用的全部实现**：从"我要哪个模型、带什么上下文"到"一条 SSE 字节流怎么变成 assistant 消息"。
@@ -26,7 +24,7 @@ const message = await stream.result();
 
 ## Mental Model
 
-### 十个已知 api，一个开放字符串
+### Ten Known APIs, One Open String
 
 ```ts
 export type KnownApi =
@@ -46,7 +44,7 @@ export type Api = KnownApi | (string & {});
 
 `(string & {})` 不是偷懒：它让扩展可以注册自己的 api 名而不用改这个包，同时保留 `KnownApi` 的自动补全。代价是 `switch (api)` 永远不可能穷尽，所以注册表用 `Map` 而不是 `Record`。
 
-### 一条流就是三件套
+### A Stream Is Three Pieces
 
 ```ts
 export interface AssistantMessageEventStreamContract extends AsyncIterable<AssistantMessageEvent> {
@@ -82,7 +80,7 @@ export function appendAssistantThinking(block: ThinkingContent, delta: string): 
 
 `readAssistantThinkingAppend(block, previous)` 只有在 `before === previous && after === block.thinking` 时才返回 delta——**被外部改过的块不会再被当成增量**。这防的是"同一块被两个消费者各拼一次"。
 
-### `StreamOptions` 里藏着整个策略面
+### `StreamOptions` Holds the Whole Policy Surface
 
 ```ts
 export type Transport = "sse" | "websocket" | "websocket-cached" | "auto";
@@ -120,9 +118,9 @@ export interface StreamOptions {
 
 <p style="text-align: center;">图 1. AiCore 的四层：契约（llm-core）→ 注册与运行时 → 转录转换 → 四家传输；下带是三种互不相同的"缓存"、工具参数终态与成本记账。</p>
 
-## 注册与运行时
+## Registration and Runtime
 
-### 注册时就把 api 钉死
+### The API Is Pinned at Registration
 
 ```ts
 function wrapStream<TApi extends Api, TOptions extends StreamOptions>(
@@ -142,7 +140,7 @@ function wrapStream<TApi extends Api, TOptions extends StreamOptions>(
 
 `registerApiProvider(provider, sourceId)` 的 `sourceId` 用来整批卸载：扩展卸载时 `unregisterApiProviders(sourceId)` 一次清掉自己注册的所有 api。没有 `sourceId` 的话，一个插件崩了就只能全量重建注册表。
 
-### host：把 fetch、时钟、加密能力注入进来
+### host: Injecting fetch, Clock and Crypto
 
 `AiTransportHost` 是这个包能在**浏览器**里跑的原因。它把 `fetch`、`randomUUID`、`sha256` 之类宿主能力抽成接口，再用 AsyncLocalStorage 做成作用域：
 
@@ -161,7 +159,7 @@ if (!supportsScopedAiTransportHosts()) {
 
 `retainUnscopedStreamLifetime` 做的事很朴素但必要：**在无法携带上下文的环境里，先把流里的事件夹住，保证每一步回调都在同一个 host 下执行，且流不会在 host 释放后被继续写**。代价是浏览器里多一份事件缓冲。
 
-### 转录转换：模型看到的不是存储里的样子
+### Transcript Conversion: The Model Sees a Different Shape
 
 `transformMessages` 是所有传输的公共前置。它做四件事：
 
@@ -170,7 +168,7 @@ if (!supportsScopedAiTransportHosts()) {
 3. **失败轮次重放分类**（下节展开）。
 4. **工具参数按 replay 预算裁剪**：`boundToolCallArgumentsForReplay`。
 
-### 失败轮：keep / marker / drop
+### Failed Turns: keep / marker / drop
 
 ```ts
 export function resolveFailedAssistantReplay(
@@ -187,9 +185,9 @@ export function resolveFailedAssistantReplay(
 
 为什么要区分 `marker` 和 `drop`？因为一条空失败在历史里毫无信息量，而一条"写了三段就断了"的记录有价值——它解释了为什么用户会重问。
 
-## 四家传输
+## Four Transports
 
-### completions：一切从 SSE 解帧开始
+### completions: Everything Starts With SSE Framing
 
 ```ts
 export function* decodeSseFrames<T>(...)
@@ -218,7 +216,7 @@ const MODEL_STREAM_START_WORK = 8;
 
 每处理 6ms 或 64 个事件就让出一次事件循环，避免一条高速流把主线程堵死（UI 直接卡住的那种）。
 
-### responses：续传是租约，不是缓存
+### responses: Continuation Is a Lease, Not a Cache
 
 这是整个包最反直觉的一块。OpenAI Responses 支持 `previous_response_id`，但**上一轮的 response id 只能被消费一次**——两个并发请求都用它，服务端状态就分叉了。所以这里实现的是 claim/commit 语义：
 
@@ -254,7 +252,7 @@ if (entry?.kind !== "ready" || entry.state.lastRequest.store === false || params
 
 因为服务端没存，`previous_response_id` 无意义——这时 `fullRequest` 才是唯一正确选择。`read`（判断能不能续）和 `claim`（占住）分开，是因为中间可能夹一次 `restoreRequest`（从落盘恢复上一轮状态）。
 
-### anthropic：提示缓存只有 4 个断点
+### anthropic: Only Four Prompt-Cache Breakpoints
 
 ```ts
 const ANTHROPIC_CACHE_CONTROL_LIMIT = 4;
@@ -267,13 +265,13 @@ const ANTHROPIC_CACHE_CONTROL_LIMIT = 4;
 - **system blocks 复用**：`normalizedSystemBlocks` 与 `sessionSharedSystemBlocks` 用 WeakMap/WeakSet 缓存"同一 session 的同一份 system 前缀"，避免每轮重算导致缓存命中失效——**缓存命中的前提是前缀字节完全一致**，任何重排都会让命中率归零。
 - **`ANTHROPIC_PUBLIC` 与 `ANTHROPIC_VERTEX` 的能力分叉**：同一个 `anthropic-messages` api，直连和 Vertex 上的可用能力不同（`isDirectAnthropicModel`、`supportsAnthropicServerSideFallback`），payload policy 按 endpoint class 而不是模型名判断。
 
-### google：两套 api 并存
+### google: Two APIs Side by Side
 
 `google-generative-ai` 与 `google-interactions` 是两个不同的 KnownApi，各有自己的请求构建与流消费（`google-stream.ts` / `google-interactions.ts` / `google-thinking-level.ts`）。另有 `clean-for-gemini.ts` 专门洗消息——Gemini 对历史消息的角色交替与空块比 OpenAI 严格得多。
 
 `google-video-slots.ts` 里有个小机制值得一提：视频内容先放**占位槽**，请求前再 `materializeGoogleVideoSlots` 实体化。因为 Gemini 的视频输入需要先上传拿 URI，而构建请求时还不知道 URI。
 
-## 三种"缓存"根本不是一回事
+## Three Kinds of "Cache" That Are Not the Same Thing
 
 | 名字 | 存在哪 | 解决什么 | 关键常量 |
 | :--- | :--- | :--- | :--- |
@@ -283,13 +281,13 @@ const ANTHROPIC_CACHE_CONTROL_LIMIT = 4;
 
 把它们混为一谈会导致很典型的误判："我开了缓存为什么还是慢"——prompt cache 省的是 token 计费与前缀计算，websocket-cached 省的是建连，continuation 省的是上传历史。三者可以同时开，也各自独立失效。
 
-## 工具调用：三个必须统一的形态
+## Tool Calls: Three Shapes That Must Be Unified
 
 1. **参数形态**：流里是字符串片段，请求里是 JSON 对象。`coerceTransportToolCallArguments` + `parseTerminalToolCallArguments` 负责收口，失败给终态错误码而不是抛异常——因为"模型生成了坏 JSON"是正常业务，不是程序 bug。
 2. **ID 形态**：`openai-responses-tool-call-id-shape.ts` 单独成文件，因为不同端点对 tool_call id 的长度/字符集要求不同，重放历史时必须按目标端点重塑。
 3. **空结果形态**：`"(no output)"`。三处都统一，才能让"模型看到的历史"和"下一轮请求"对得上。
 
-## 用量与成本
+## Usage and Cost
 
 `llm-core/usage-cost.ts` 把 token 数与 `Model.cost`（`RawModelCostConfig`，支持 `tieredPricing`）算成钱。它和 `agent-core` 的分工是：**这里只算，不记账**。谁累计、谁落库、谁在超预算时中止，都在上层。
 
@@ -309,8 +307,7 @@ const ANTHROPIC_CACHE_CONTROL_LIMIT = 4;
 | 坏 JSON 参数会抛异常 | 归为终态错误码 `malformed_tool_call_arguments` |
 | 流解析可以一路同步跑完 | 每 6ms / 64 事件让出一次事件循环 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **契约先行**：`llm-core` 只有类型与事件流原语；`Api` 开放、`Model` 带 compat 分支、`StreamOptions` 承载全部策略开关（transport / cacheRetention / onPayload / steer）。
 2. **注册即绑定**：`Map<api, provider>` + `wrapStream` 的 model.api 校验 + `sourceId` 批量卸载；host 用 AsyncLocalStorage 注入能力，浏览器退化为缓冲。
 3. **传输按协议切、厂商细节按厂商切**：SSE 解帧与让出预算在 transports，能力契约与消息投影在 providers；三种"缓存"各管一段，别互相替代。

@@ -14,7 +14,7 @@
 
 <p style="text-align: center;">图 1. Observability 全景：左侧四类证据各自的 owner 与落点（文件 / state 库 / agent 库），中间是诊断探针的按需与周期两条触发路径，右侧是「抓明文不是 MITM」的边界与快照三 provider，底部是贯穿全页的三条预算原则。</p>
 
-## 五类证据，五个 owner
+## Five Kinds of Evidence, Five Owners
 
 | 证据 | 目录 | 非测试 `.ts` | 落在哪 | 谁消费 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -124,15 +124,23 @@ const MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS = 8192;
 - [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) / [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)
 - [Deployment](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Deployment.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/logging/`（90 个非测试文件 / 621 KB） | 日志落文件、`routeLogsToStderr()`、`enableConsoleCapture()`、脱敏模式 `"tools"` |
+| `src/proxy-capture/`（23 / 167 KB） | `capture_sessions` / `capture_events` / `capture_blobs` 三表、`coverage.ts` 覆盖率清单、`ca.ts` |
+| `src/transcripts/`（51 / 255 KB） | `meeting_transcript_sessions` / `utterances` / `summaries`、`startTranscripts`、`finalizeTranscriptCapture` |
+| `src/trajectory/`（24 / 211 KB）+ `src/agents/session-actor-memory-trajectory.ts` | 14 天窗口与 512 MiB 全局上限 |
+| `src/commands/commands-export-trajectory.ts` | `MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS = 8192` |
+| `src/snapshot/`（18 / 207 KB） | `SqliteSnapshotProvider{create,list,restoreFresh,verify}`、manifest sha256、`restoreGitBackupRef` / `verifyGitBackupRef` |
+| `src/infra/backup-create.ts` | updater / doctor 回滚路径真正的 owner（archive 形态，不是 `src/snapshot`） |
+| `src/secrets/egress-proxy/` | TLS-MITM 的归属地，借用 `proxy-capture/ca.ts` |
+| `extensions/diagnostics-otel` / `extensions/diagnostics-prometheus` | 外部导出插件，经 `plugins/services.ts` 注册为可信诊断监听者（本地 sparse 未检出该目录，未实测） |
+
 ## References
 
-1. `src/logging/`（90 个非测试文件 / 621 KB）—— 日志落文件、`routeLogsToStderr()`、`enableConsoleCapture()`、脱敏模式 `"tools"`。
-2. `src/proxy-capture/`（23 / 167 KB）—— `capture_sessions` / `capture_events` / `capture_blobs` 三表、`coverage.ts` 覆盖率清单、`ca.ts`。
-3. `src/transcripts/`（51 / 255 KB）—— `meeting_transcript_sessions` / `utterances` / `summaries`、`startTranscripts`、`finalizeTranscriptCapture`。
-4. `src/trajectory/`（24 / 211 KB）+ `src/agents/session-actor-memory-trajectory.ts` —— 14 天窗口与 512 MiB 全局上限。
-5. `src/commands/commands-export-trajectory.ts` —— `MAX_TRAJECTORY_EXPORT_ENCODED_REQUEST_CHARS = 8192`。
-6. `src/snapshot/`（18 / 207 KB）—— `SqliteSnapshotProvider{create,list,restoreFresh,verify}`、manifest sha256、`restoreGitBackupRef` / `verifyGitBackupRef`。
-7. `src/infra/backup-create.ts` —— updater / doctor 回滚路径真正的 owner（archive 形态，不是 `src/snapshot`）。
-8. `src/secrets/egress-proxy/` —— TLS-MITM 的归属地，借用 `proxy-capture/ca.ts`。
-9. `extensions/diagnostics-otel` / `extensions/diagnostics-prometheus` —— 外部导出插件，经 `plugins/services.ts` 注册为可信诊断监听者（本地 sparse 未检出该目录，未实测）。
-10. `./img/openclaw-observability.svg` —— 图 1 源文件。
+- [OpenTelemetry 文档（trace/metrics/logs 三信号的语义约定）](https://opentelemetry.io/docs/)
+- [Prometheus：Exposition Formats（拉取端点的文本格式）](https://prometheus.io/docs/instrumenting/exposition_formats/)
+- [SQLite：Write-Ahead Logging（事件表落盘的并发前提）](https://sqlite.org/wal.html)
+- [OpenClaw 官方文档：诊断与日志](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/diagnostics)

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="456" viewBox="0 0 980 456" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3115" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3124" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/></marker>
+    <rect width="980" height="456" fill="#FCFBF6"/><rect width="980" height="456" fill="url(#grid)"/>
+  </defs>
+  <rect x="34" y="22" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="39" font-size="18" fill="#22303C" font-weight="700">Compose up：观测 → 比较 → 收敛</text>
+  <text x="48" y="61" font-size="11.5" fill="#6C7A88">Compose 每次命令都重新计算期望状态，与当前容器做一次 diff，再按依赖顺序收敛；它不是常驻控制器</text>
+  <rect x="36" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="48" y="92" width="189" height="4" rx="2" fill="#C8553D"/>
+  <text x="49" y="120" font-size="13.5" fill="#22303C" font-weight="700">1. 期望（Expected）</text>
+  <text x="49" y="142" font-size="11" fill="#33414F">Project 中每个 service</text>
+  <text x="49" y="160" font-size="11" fill="#33414F">scale / 镜像 / 命令 / 环境</text>
+  <text x="49" y="178" font-size="11" fill="#33414F">网络、卷、secret 引用</text>
+  <text x="49" y="196" font-size="11" fill="#33414F">ServiceHash(s) 生成 config-hash</text>
+  <text x="49" y="214" font-size="11" fill="#33414F">目标容器数来自 GetScale()</text>
+  <text x="49" y="326" font-size="10" fill="#8A6A4F">期望值完全由当前模型决定</text>
+  <rect x="267" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="279" y="92" width="189" height="4" rx="2" fill="#C08A2E"/>
+  <text x="280" y="120" font-size="13.5" fill="#22303C" font-weight="700">2. 观测（Observed）</text>
+  <text x="280" y="142" font-size="11" fill="#33414F">按 project + service 标签列容器</text>
+  <text x="280" y="160" font-size="11" fill="#33414F">排除 one-off 容器</text>
+  <text x="280" y="178" font-size="11" fill="#33414F">读取容器号、状态与 labels</text>
+  <text x="280" y="196" font-size="11" fill="#33414F">识别孤儿与多余副本</text>
+  <text x="280" y="214" font-size="11" fill="#33414F">单次快照，不长期 watch</text>
+  <text x="280" y="326" font-size="10" fill="#8A6A4F">one-off 退出后会被视为孤儿</text>
+  <rect x="498" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="510" y="92" width="189" height="4" rx="2" fill="#2E7D5B"/>
+  <text x="511" y="120" font-size="13.5" fill="#22303C" font-weight="700">3. 比较（Diff）</text>
+  <text x="511" y="142" font-size="11" fill="#33414F">config-hash 变 → recreate</text>
+  <text x="511" y="160" font-size="11" fill="#33414F">镜像 ID 标签变 → recreate</text>
+  <text x="511" y="178" font-size="11" fill="#33414F">网络 / 卷漂移 → recreate</text>
+  <text x="511" y="196" font-size="11" fill="#33414F">数量不等 → scale up / down</text>
+  <text x="511" y="214" font-size="11" fill="#33414F">策略：never / force / diverged</text>
+  <text x="511" y="326" font-size="10" fill="#8A6A4F">哈希只覆盖可重建配置的子集</text>
+  <rect x="729" y="92" width="213" height="246" rx="10" fill="#FFFDF8" stroke="#D9D2C3" stroke-width="1.2" filter="url(#rough)"/>
+  <rect x="741" y="92" width="189" height="4" rx="2" fill="#3B6EA5"/>
+  <text x="742" y="120" font-size="13.5" fill="#22303C" font-weight="700">4. 收敛（Apply）</text>
+  <text x="742" y="142" font-size="11" fill="#33414F">按依赖顺序逐 service 执行</text>
+  <text x="742" y="160" font-size="11" fill="#33414F">先删多余副本与过期容器</text>
+  <text x="742" y="178" font-size="11" fill="#33414F">restart:true 的依赖者先停</text>
+  <text x="742" y="196" font-size="11" fill="#33414F">recreate → start → scale up</text>
+  <text x="742" y="214" font-size="11" fill="#33414F">失败即返回，不自动回滚</text>
+  <text x="742" y="326" font-size="10" fill="#8A6A4F">start 阶段再按依赖等待 healthcheck</text>
+  <path d="M251 214 L265 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M482 214 L496 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <path d="M713 214 L727 214" fill="none" stroke="#4B5B6B" stroke-width="2" marker-end="url(#ar)" filter="url(#soft)"/>
+  <rect x="36" y="352" width="908" height="92" rx="12" fill="#F7F3EA" stroke="#DDD2BC" stroke-width="1.2" filter="url(#rough)"/>
+  <text x="54" y="376" font-size="12.5" fill="#22303C" font-weight="700">读法：为什么改 scale 或 depends_on 不会触发 recreate？</text>
+  <text x="54" y="397" font-size="10.5" fill="#4B5B6B">ServiceHash 会剔除 Build、PullPolicy、Scale、Deploy.Replicas、DependsOn、Profiles；改这些字段不会重建容器，镜像更新则由 image 标签单独判断。</text>
+  <text x="54" y="414" font-size="10.5" fill="#4B5B6B">排查重建原因：docker compose config --hash web 与 docker inspect 里的 com.docker.compose.config-hash / com.docker.compose.image 对照。</text>
+  <text x="54" y="431" font-size="10.5" fill="#4B5B6B">Compose 没有常驻控制器：up 只做一次观测→比较→收敛；容器退出后的自愈交给 Engine 的 restart policy。</text>
+</svg>

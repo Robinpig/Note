@@ -106,7 +106,7 @@ try (var ctx = new AnnotationConfigApplicationContext(AppConfig.class)) {
 | `spring-aop` | 运行期代理、切面、Advisor、拦截器链 | [AOP](/docs/CS/Framework/Spring/AOP.md) |
 | `spring-expression` | SpEL 解析与求值 | [SpEL](/docs/CS/Framework/Spring/SpEL.md) |
 | `spring-tx` | 事务抽象与声明式事务的拦截逻辑 | [Transaction](/docs/CS/Framework/Spring/Transaction.md) |
-| `spring-web` / `spring-webmvc` / `spring-webflux` | HTTP 抽象、Servlet MVC 与响应式 Web 栈 | [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md) |
+| `spring-web` / `spring-webmvc` / `spring-webflux` | HTTP 抽象、Servlet MVC 与响应式 Web 栈、WebClient | [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md)、[WebClient](/docs/CS/Framework/Spring/WebClient.md) |
 | `spring-jdbc` / `spring-orm` / `spring-jpa`（Data JPA） | JDBC 模板、连接与事务绑定、异常转换，JPA / Hibernate 集成 | [JDBC](/docs/CS/Framework/Spring/JDBC.md)、[Data](/docs/CS/Framework/Spring/Data.md)、[JPA](/docs/CS/Framework/Spring/JPA.md) |
 | `spring-jms` | JMS 模板、`@JmsListener` 监听容器、JMS 本地事务 | [JMS](/docs/CS/Framework/Spring/JMS.md) |
 | `spring-aspects` / `spring-context-support` / `spring-messaging` | AspectJ 切面、调度与缓存支持、消息抽象 | [AOP](/docs/CS/Framework/Spring/AOP.md)、[Task](/docs/CS/Framework/Spring/Task.md)、[Cache](/docs/CS/Framework/Spring/Cache.md) |
@@ -404,7 +404,7 @@ Servlet 栈的入口是 `DispatcherServlet`：它自己不写业务，只把请�
 | 线程模型 | 一请求一线程（可用 `spring.threads.virtual.enabled=true` 切虚拟线程） | 事件循环 + Reactor 调度器，少量线程撑并发 |
 | 阻塞依赖 | JDBC / JPA / 阻塞 HTTP 客户端均可 | 需要 R2DBC / 响应式 Redis / `WebClient`，混用阻塞调用会卡事件循环 |
 
-各环节细节见 [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md)、[统一异常处理](/docs/CS/Framework/Spring/Exception.md)、[Validation](/docs/CS/Framework/Spring/Validation.md)；客户端调用见 [RestClient](/docs/CS/Framework/Spring/RestClient.md)，契约文档见 [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)，双向推送见 [WebSocket](/docs/CS/Framework/Spring/WebSocket.md)。
+各环节细节见 [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md)、[统一异常处理](/docs/CS/Framework/Spring/Exception.md)、[Validation](/docs/CS/Framework/Spring/Validation.md)；客户端调用见 [RestClient](/docs/CS/Framework/Spring/RestClient.md) 与 [WebClient](/docs/CS/Framework/Spring/WebClient.md)，契约文档见 [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)，双向推送见 [WebSocket](/docs/CS/Framework/Spring/WebSocket.md)。
 
 ### Three Interception Layers
 
@@ -434,10 +434,10 @@ Servlet 栈的入口是 `DispatcherServlet`：它自己不写业务，只把请�
 | :-- | :-- | :-- |
 | `RestTemplate` | 阻塞（Servlet 侧） | 老一代同步模板；**7.1 正式弃用，计划 8.0 移除**，存量代码迁移到 `RestClient` |
 | `RestClient` | 阻塞 | 6.1 引入的同步 fluent 客户端；`retrieve()` 自动把 4xx / 5xx 转成 `RestClientResponseException`，`exchange()` 则把请求响应全交给回调 |
-| `WebClient` | Reactive / 非阻塞 | 5.0 引入的响应式客户端，支持背压、`Mono` / `Flux` 与流式收发；超时、重试、过滤器在 builder 上统一配置 |
+| `WebClient` | Reactive / 非阻塞 | 5.0 引入的响应式客户端，支持背压、`Mono` / `Flux` 与流式收发；订阅时执行过滤器链与连接器，超时、重试、过滤器在 Builder 上统一配置 |
 | HTTP Interface | 两者皆可 | `@HttpExchange` / `@GetExchange` 标注接口，由 `HttpServiceProxyFactory` 生成代理；7.0 的 `@ImportHttpServices` 支持按组批量注册为 Bean |
 
-搭配关系：服务端与客户端共用同一套 HTTP 消息转换（`HttpMessageConverter`）；API 契约与文档用 [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)（springdoc-openapi 3.x）；实时双向通信见 [WebSocket](/docs/CS/Framework/Spring/WebSocket.md)（原生 WebSocket / STOMP）；调用链上的负载均衡、重试、熔断属于 Spring Cloud 层，见 [RestClient](/docs/CS/Framework/Spring/RestClient.md) 与 [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)。
+`RestClient` 与 `WebClient` 的机制分别在 [RestClient](/docs/CS/Framework/Spring/RestClient.md) 和 [WebClient](/docs/CS/Framework/Spring/WebClient.md) 展开。搭配关系：服务端与客户端共用同一套 HTTP 消息转换（`HttpMessageConverter`）；API 契约与文档用 [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)（springdoc-openapi 3.x）；实时双向通信见 [WebSocket](/docs/CS/Framework/Spring/WebSocket.md)（原生 WebSocket / STOMP）；调用链上的负载均衡、重试、熔断属于 Spring Cloud 层，见 [RestClient](/docs/CS/Framework/Spring/RestClient.md) 与 [Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md)。
 
 ## Data Access and Transactions
 
@@ -550,7 +550,7 @@ Framework 提供机制，Boot 给默认值与装配，Cloud 把同一套机制�
 - [Spring for Apache Kafka](/docs/CS/Framework/Spring/Kafka.md)：`KafkaTemplate` 发送、`@KafkaListener` 消费；容器负责位点提交（默认 `AckMode.BATCH` 是 at-least-once）、重试与死信（`DefaultErrorHandler` / `@RetryableTopic`）；4.0 起支持 Share Consumer 的队列语义。
 - [Spring Integration](/docs/CS/Framework/Spring/Integration.md)：企业集成模式（EIP）实现，用 Message / Channel / Endpoint 把过滤、转换、路由、拆分、聚合串成流水线，两端用适配器接外部系统。
 - [Spring Batch](/docs/CS/Framework/Spring/Batch.md)：Job / Step / Chunk 批处理模型；Batch 6 默认改为内存 `JobRepository`，需要断点续跑必须显式引入 JDBC 元数据存储。
-- [Spring Modulith](/docs/CS/Framework/Spring/Modulith.md)：用包结构表达单体内部模块边界，验证可见性，并以内核事件发布 + 事件发布注册表实现模块解耦与可靠外发。
+- [Spring Modulith](/docs/CS/Framework/Spring/Modulith.md)：用包结构表达单体内部模块边界，以 `@NamedInterface` 与 `allowedDependencies` 约束可见性，用 `verify()` 拦截越权与循环依赖；模块间以 `@ApplicationModuleListener` 发 `AFTER_COMMIT` 事件，由 Event Publication Registry 在同一业务事务内落库，并按 `PUBLISHED → PROCESSING → COMPLETED / FAILED → RESUBMITTED / ABANDONED` 状态机完成投递、重投与放弃；`@Externalized` 负责对外发布，`Documenter` 从同一份模块模型生成架构文档。
 
 ## Testing, AI and Extensibility
 
@@ -626,7 +626,7 @@ Framework 提供机制，Boot 给默认值与装配，Cloud 把同一套机制�
 | 目的 | 阅读顺序 |
 | :-- | :-- |
 | 打牢地基 | [IoC](/docs/CS/Framework/Spring/IoC.md) → [Environment](/docs/CS/Framework/Spring/Environment.md) → [Resource](/docs/CS/Framework/Spring/Resource.md) → [SpEL](/docs/CS/Framework/Spring/SpEL.md) → [AOP](/docs/CS/Framework/Spring/AOP.md) → [Transaction](/docs/CS/Framework/Spring/Transaction.md) → [Retry](/docs/CS/Framework/Spring/Retry.md) |
-| 写好后端接口 | [MVC](/docs/CS/Framework/Spring/MVC.md) → [Exception](/docs/CS/Framework/Spring/Exception.md) → [Validation](/docs/CS/Framework/Spring/Validation.md) → [RestClient](/docs/CS/Framework/Spring/RestClient.md) → [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md) |
+| 写好后端接口 | [MVC](/docs/CS/Framework/Spring/MVC.md) → [Exception](/docs/CS/Framework/Spring/Exception.md) → [Validation](/docs/CS/Framework/Spring/Validation.md) → [RestClient](/docs/CS/Framework/Spring/RestClient.md) → [WebClient](/docs/CS/Framework/Spring/WebClient.md) → [OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md) |
 | 数据层选型与调优 | [JDBC](/docs/CS/Framework/Spring/JDBC.md) → [Data](/docs/CS/Framework/Spring/Data.md) → [JPA](/docs/CS/Framework/Spring/JPA.md) → [Transaction](/docs/CS/Framework/Spring/Transaction.md) → [Cache](/docs/CS/Framework/Spring/Cache.md) → [Migration](/docs/CS/Framework/Spring/Migration.md) |
 | 响应式与并发 | [Reactive](/docs/CS/Framework/Spring/Reactive.md) → [webflux](/docs/CS/Framework/Spring/webflux.md) → [Task](/docs/CS/Framework/Spring/Task.md) |
 | 接入外部系统 | [AMQP](/docs/CS/Framework/Spring/AMQP.md) / [JMS](/docs/CS/Framework/Spring/JMS.md) / [Kafka](/docs/CS/Framework/Spring/Kafka.md) / [Integration](/docs/CS/Framework/Spring/Integration.md) / [Batch](/docs/CS/Framework/Spring/Batch.md) / [Modulith](/docs/CS/Framework/Spring/Modulith.md) |
@@ -640,10 +640,10 @@ Framework 提供机制，Boot 给默认值与装配，Cloud 把同一套机制�
 | 主题线 | 专题页 | 覆盖内容 |
 | :-- | :-- | :-- |
 | 容器内核 | [IoC](/docs/CS/Framework/Spring/IoC.md)、[AOP](/docs/CS/Framework/Spring/AOP.md)、[Environment](/docs/CS/Framework/Spring/Environment.md)、[Resource](/docs/CS/Framework/Spring/Resource.md)、[SpEL](/docs/CS/Framework/Spring/SpEL.md)、[Event](/docs/CS/Framework/Spring/Event.md)、[Exception](/docs/CS/Framework/Spring/Exception.md)、[SPI](/docs/CS/Framework/Spring/SPI.md)、[Retry](/docs/CS/Framework/Spring/Retry.md) | BeanDefinition / BeanFactory / ApplicationContext、refresh 与生命周期、代理与切面、配置与环境、类型转换与绑定、资源与表达式、事件与统一异常、扩展点加载、进程内重试与并发限制 |
-| Web 与客户端 | [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md)、[Reactive](/docs/CS/Framework/Spring/Reactive.md)、[RestClient](/docs/CS/Framework/Spring/RestClient.md)、[WebSocket](/docs/CS/Framework/Spring/WebSocket.md)、[OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)、[Validation](/docs/CS/Framework/Spring/Validation.md) | DispatcherServlet / doDispatch、WebFlux 与 Reactor Context、HTTP 客户端与 HTTP Interface、STOMP / WebSocket、契约文档、参数与方法校验 |
+| Web 与客户端 | [MVC](/docs/CS/Framework/Spring/MVC.md)、[webflux](/docs/CS/Framework/Spring/webflux.md)、[Reactive](/docs/CS/Framework/Spring/Reactive.md)、[RestClient](/docs/CS/Framework/Spring/RestClient.md)、[WebClient](/docs/CS/Framework/Spring/WebClient.md)、[WebSocket](/docs/CS/Framework/Spring/WebSocket.md)、[OpenAPI](/docs/CS/Framework/Spring/OpenAPI.md)、[Validation](/docs/CS/Framework/Spring/Validation.md) | DispatcherServlet / doDispatch、WebFlux 与 Reactor Context、同步 / 响应式 HTTP 客户端与 HTTP Interface、STOMP / WebSocket、契约文档、参数与方法校验 |
 | 数据与事务 | [JDBC](/docs/CS/Framework/Spring/JDBC.md)、[Data](/docs/CS/Framework/Spring/Data.md)、[JPA](/docs/CS/Framework/Spring/JPA.md)、[Transaction](/docs/CS/Framework/Spring/Transaction.md)、[Cache](/docs/CS/Framework/Spring/Cache.md)、[Migration](/docs/CS/Framework/Spring/Migration.md) | JDBC 执行管线 / 异常翻译 / 连接代理、Spring Data Repository 与 R2DBC、JPA / Hibernate 会话与 N+1、声明式 / 编程式事务与传播、缓存抽象、Flyway / Liquibase schema 迁移 |
 | 安全与会话 | [Security](/docs/CS/Framework/Spring/Security.md)、[OAuth](/docs/CS/Framework/Spring/OAuth.md)、[Session](/docs/CS/Framework/Spring/Session.md) | Security 7 过滤链与 lambda DSL、方法安全、OAuth2 Client / Resource Server / Authorization Server、Redis / JDBC 集群会话 |
-| 集成与批处理 | [AMQP](/docs/CS/Framework/Spring/AMQP.md)、[JMS](/docs/CS/Framework/Spring/JMS.md)、[Kafka](/docs/CS/Framework/Spring/Kafka.md)、[Integration](/docs/CS/Framework/Spring/Integration.md)、[Batch](/docs/CS/Framework/Spring/Batch.md)、[Task](/docs/CS/Framework/Spring/Task.md)、[Modulith](/docs/CS/Framework/Spring/Modulith.md) | RabbitMQ 模板与监听、JMS 模板与监听容器 / 确认与事务、Kafka 容器与位点语义、EIP 流水线、Chunk 批处理、@Async / @Scheduled / Quartz、模块化单体与事件外发 |
+| 集成与批处理 | [AMQP](/docs/CS/Framework/Spring/AMQP.md)、[JMS](/docs/CS/Framework/Spring/JMS.md)、[Kafka](/docs/CS/Framework/Spring/Kafka.md)、[Integration](/docs/CS/Framework/Spring/Integration.md)、[Batch](/docs/CS/Framework/Spring/Batch.md)、[Task](/docs/CS/Framework/Spring/Task.md)、[Modulith](/docs/CS/Framework/Spring/Modulith.md) | RabbitMQ 模板与监听、JMS 模板与监听容器 / 确认与事务、Kafka 容器与位点语义、EIP 流水线、Chunk 批处理、@Async / @Scheduled / Quartz、模块化单体边界、事件发布注册表（完成 / 重投 / 放弃）与事件外发 |
 | 工程化与进阶 | [Test](/docs/CS/Framework/Spring/Test.md)、[AOT](/docs/CS/Framework/Spring/AOT.md)、[AI](/docs/CS/Framework/Spring/AI.md)、[Spring Boot](/docs/CS/Framework/Spring_Boot/Spring_Boot.md)、[Spring Cloud](/docs/CS/Framework/Spring_Cloud/Spring_Cloud.md) | TestContext 与切片测试、AOT / GraalVM native、Spring AI 抽象、Boot 的自动配置与运维、Cloud 的分布式原语与配置中心 |
 
 ## Links

@@ -226,7 +226,7 @@ pip install numpy -i https://pypi.tuna.tsinghua.edu.cn/simple
 ## Links
 
 - [Python](/docs/CS/Python/Python.md)
-- [README](/docs/CS/Python/README.md)
+- [Python](/docs/CS/Python/Python.md)
 - [Rust](/docs/CS/Rust/Rust.md)
 - [C](/docs/CS/C/C.md)
 

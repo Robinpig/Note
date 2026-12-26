@@ -1,5 +1,7 @@
 ## Introduction
 
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
+
 这一页是 OpenClaw 的**多模态 I/O**：图像 / 视频 / 音乐生成、入站附件理解、语音输出与实时转写、会议机器人、以及网页抓取搜索。它是 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)「四类 tool 来源」里**内置 tools 的实体部分**——那页讲工具如何被调用，这一页讲工具都有哪些、边界在哪。全部遵循「精简 core」原则：vendor 与协议 adapter 都在插件侧，core 只留契约与护栏。
 
 先纠正两处常见猜测：生成与理解**不是干净二分**（生成侧的下载 helper 反而 import 自理解侧的 shared 模块）；agent 侧工具名是 `image_generate` / `video_generate` / `music_generate`（`*_generation` 是 task / catalog kind，不是工具名）。
@@ -14,12 +16,12 @@
 
 ## Three-Layer Structure
 
-| 层 | 位置 | 规模 | 职责 |
+| 层 | 位置 | 规模（全部 `.ts` / 非测试） | 职责 |
 | :--- | :--- | :--- | :--- |
-| 共享底座 | `src/media/` | 124 | modality-agnostic：probe / transcode / inline-image / attachment + **ffmpeg 沙箱** + media store；被生成与理解两侧**同时**复用 |
-| 生成侧 | `media-generation/`（11，共享）+ `image-generation/`（15）`video-generation/`（17）`music-generation/`（11） | 54 | 生成 provider registry + 有序候选 fallback / 几何归一；各模态 runtime 与 capability 契约；vendor 在 `extensions/*` |
-| 理解侧 | `media-understanding/` | 93 | 入站附件理解（image→caption、audio→transcript、document→text） |
-| 语音 | `tts/`（66）、`realtime-transcription/`（6）、`talk/`（94）、`meeting-bot/`（105） | 271 | 输出 TTS、入站实时 STT、唤醒词交互、会议与会者 |
+| 共享底座 | `src/media/` | 124 / **67** | modality-agnostic：probe / transcode / inline-image / attachment + **ffmpeg 沙箱** + media store；被生成与理解两侧**同时**复用 |
+| 生成侧 | `media-generation/`（11 / 7，共享）+ `image-generation/`（15）`video-generation/`（17）`music-generation/`（11） | 54 | 生成 provider registry + 有序候选 fallback / 几何归一；各模态 runtime 与 capability 契约；vendor 在 `extensions/*` |
+| 理解侧 | `media-understanding/` | 93 / **45** | 入站附件理解（image→caption、audio→transcript、document→text） |
+| 语音 | `tts/`（66）、`realtime-transcription/`（6）、`talk/`（94）、`meeting-bot/`（105 / **69**） | 271 | 输出 TTS、入站实时 STT、唤醒词交互、会议与会者 |
 | 网页 | `web-fetch/`（4）、`web-search/`（7）、`link-understanding/`（5） | 16 | 抓取 / 搜索 / 链接富化（前两者只是 provider 选择层，工具本体在 core） |
 
 数字说明一件事：**core 里真正「薄」的只有 provider 选择层（web-fetch 4 个文件、link-understanding 5 个），其余都不是薄封装**——媒体理解 93 个文件、语音 271 个文件，都是实打实的机制。
@@ -64,6 +66,25 @@
 
 `IMAGE_REDUCE_QUALITY_STEPS` 那六档是「优雅降级」的写法：先 85 质量试，不行再 75，逐级到 35 才放弃——**用户宁可要一张压过的图，也不要一句「图片太大」**。
 
+四组里的代表常量长这样：
+
+```ts
+// src/media/ffmpeg-limits.ts
+export const MEDIA_FFMPEG_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
+export const MEDIA_FFMPEG_TIMEOUT_MS = 45_000;
+export const MEDIA_FFPROBE_TIMEOUT_MS = 10_000;
+
+// src/media/attachment-processor.runtime.ts
+export const ATTACHMENT_OFFLOAD_THRESHOLD_BYTES = 2_000_000;
+
+// src/media/image-ops.ts
+export const IMAGE_REDUCE_QUALITY_STEPS = [85, 75, 65, 55, 45, 35] as const;
+```
+
+一个容易看漏的细节：offload 阈值写的是 **`2_000_000`（十进制 2 MB）而不是 `2 * 1024 * 1024`**。同一个文件体系里其余上限几乎都用 `1024 * 1024`（10 MiB 缓冲、4 MiB 内联），唯独这一个用十进制——因为它是「附件多大就该别再随消息走」的产品阈值，对着的是上传体积显示（用户看到的 MB），不是内存分配。
+
+另外要留意 `MAX_INLINE_MEDIA_BYTES` **不在 `src/media/` 里**：它属于 Gateway 的输入校验（网关收请求时判内联），media 侧只管附件如何落盘与 offload。同名概念分居两处，改阈值时要同时想到这两道。
+
 - **claim-check URI**：读侧 hydrate 出不透明的 `media://inbound/<id>`（Gateway offload 写出），**媒体不直接内联进存储**；`ATTACHMENT_OFFLOAD_THRESHOLD_BYTES = 2 MB` 就是这道阀。
 
 边界上，渠道扩展**不得直接 import `src/media`**，只走 plugin-sdk 的 `core.channel.media.*`——与 [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md) 的「插件不碰核心机制层」同构。Anthropic inline image block 的归一（10MB 解码上限）由 provider transport host 消费。
@@ -99,13 +120,24 @@ TTS-supplement 的显示投影挂在 [Gateway](/docs/CS/AI/LLM/Agent/Product/Ope
 
 **SSRF 只有一个 owner**：`src/infra/net/ssrf.ts`（`SsrFBlockedError` / `isBlockedHostnameOrIp` / `createPinnedDispatcher`）加 guard `fetch-guard.ts`（三档 strict / trusted_env_proxy / trusted_explicit_proxy），web tool 与 link-understanding 共用。一处事实修正：文档里写的 `src/browser/src/infra/net/ssrf.ts` **不存在**——browser 插件只留一个 re-export shim，core owner 就是 `src/infra/net/ssrf.ts`。guard 还会在 debug 开关打开时 lazy-import [Observability](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Observability.md) 的 proxy-capture 做抓取。
 
-## 相对旧页的修正
+## Corrections
 
-| 旧口径 | v2026.12.20 实际 |
+本轮（2026-12-25）按 v2026.12.20 回核：
+
+| 旧口径 | 实际 |
 | :--- | :--- |
-| `MEDIA_MAX_BYTES = 5MB` | **该常量在 `src/` 中不存在**；实际是 `MAX_INLINE_MEDIA_BYTES = 4 MiB`（网关输入校验）与 `ATTACHMENT_OFFLOAD_THRESHOLD_BYTES = 2 MB`（offload 阈值），另有 `WEBCHAT_LOCAL_MEDIA_MAX_BYTES = 4 GiB`（webchat 本地） |
+| `MEDIA_MAX_BYTES = 5MB` | **该常量在 `src/` 中不存在**；实际是 `MAX_INLINE_MEDIA_BYTES = 4 MiB`（Gateway 输入校验）与 `ATTACHMENT_OFFLOAD_THRESHOLD_BYTES = 2_000_000`（offload 阈值），另有 `WEBCHAT_LOCAL_MEDIA_MAX_BYTES = 4 GiB`（webchat 本地） |
 | 底座只有 ffmpeg 沙箱两道护栏 | 实为四组：ffmpeg 沙箱（4 个常量）、远程抓取（3 个）、图像归一（4 个，含六档降质）、内联 / 卸载（3 个） |
-| 生成侧「共享 + 三模态」一笔带过 | 逐目录可数：media-generation 11、image 15、video 17、music 11，合计 54 |
+| 生成侧「共享 + 三模态」一笔带过 | 逐目录可数：media-generation 7（非测试）+ image 15 + video 17 + music 11，合计 54（全 `.ts`） |
+| 三层结构表的规模列只有一个数字 | 那是**全部 `.ts`**；非测试分别是 `media` 67、`media-understanding` 45、`meeting-bot` 69、`media-generation` 7 |
+| 四组预算只给数值 | 补代表常量的文件归属（`ffmpeg-limits.ts` / `attachment-processor.runtime.ts` / `image-ops.ts`），并指出 offload 阈值用 `2_000_000` 十进制 |
+| 无代码块 | 补三段真实声明与六档降质常量 |
+
+## 读这一册要记住的三件事
+
+1. **生成不走 `streamText`。** `provider.generateImage/Video/Music()` 是独立的 capability-provider 契约，与 chat stream loop 是两条路；没配对应能力模型时工具**根本不注册**。
+2. **理解是回退而非默认。** `runCapability` 的 native-vision skip 让支持视觉的模型直接吃图，只有模型不具备该能力时才发生 caption 化。
+3. **十进制的那个数是有意的。** `ATTACHMENT_OFFLOAD_THRESHOLD_BYTES = 2_000_000` 对齐用户看到的 MB，其余 `1024 * 1024` 对齐内存分配——同一个文件里两种进制不能互相「修正」。
 
 ## Links
 
@@ -114,3 +146,23 @@ TTS-supplement 的显示投影挂在 [Gateway](/docs/CS/AI/LLM/Agent/Product/Ope
 - [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md) / [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)
 - [Observability](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Observability.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
 - [MCP](/docs/CS/AI/LLM/Protocol/MCP.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/media/ffmpeg-limits.ts` | `MEDIA_FFMPEG_MAX_BUFFER_BYTES = 10 * 1024 * 1024`、`MEDIA_FFMPEG_TIMEOUT_MS = 45_000`、`MEDIA_FFPROBE_TIMEOUT_MS = 10_000`、`MEDIA_FFMPEG_MAX_AUDIO_DURATION_SECS` |
+| `src/media/attachment-processor.runtime.ts` | `ATTACHMENT_OFFLOAD_THRESHOLD_BYTES = 2_000_000` 与 claim-check URI 的写出侧 |
+| `src/media/image-ops.ts` | `IMAGE_REDUCE_QUALITY_STEPS = [85, 75, 65, 55, 45, 35] as const`、`MAX_IMAGE_INPUT_PIXELS`、`MAX_IMAGE_DOWNSCALE_SOURCE_PIXELS` |
+| `src/media-understanding/`（45 个非测试文件） | `applyMediaUnderstanding`、`CAPABILITY_ORDER`、`runCapability` 的 native-vision skip |
+| `src/meeting-bot/`（69 个非测试文件） | 三模式 `agent \| bidi \| transcribe`、`isMeetingRealtimeRouteReady`、`transcripts-bridge.runtime.ts` 的 5s 轮询 |
+| `src/infra/net/ssrf.ts` / `fetch-guard.ts` | `SsrFBlockedError`、`isBlockedHostnameOrIp`、`createPinnedDispatcher` 与三档 guard |
+| `extensions/web-readability` / `extensions/firecrawl` | readability 与 fetch provider 的唯一 registrant（本地 sparse 未检出 `extensions/`，未实测） |
+
+## References
+
+- [FFmpeg 文档（`ffmpeg` 的输入输出与转码参数）](https://ffmpeg.org/ffmpeg.html)
+- [ffprobe 文档（媒体探测的 JSON 输出面）](https://ffmpeg.org/ffprobe.html)
+- [OWASP：Server-Side Request Forgery（抓取前的 URL 校验目标）](https://owasp.org/www-community/attacks/Server_Side_Request_Forgery)
+- [Mozilla Readability（正文抽取的上游实现）](https://github.com/mozilla/readability)
+- [OpenClaw 官方文档：多媒体与附件](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/media)

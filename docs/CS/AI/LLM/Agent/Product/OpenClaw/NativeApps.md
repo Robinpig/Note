@@ -1,5 +1,3 @@
-# Native Apps
-
 ## Introduction
 
 前面二十来册讲的都是 Gateway 侧：会话怎么存、模型怎么路由、工具怎么被策略拦。但 OpenClaw 的用户真正摸到的第一层不是 Gateway，而是**装在自己手机、手表、笔记本上的那个 App**。
@@ -23,7 +21,7 @@
 
 ## Mental Model
 
-### 一个 App，两种协议身份
+### One App, Two Protocol Identities
 
 把"客户端"想成一个角色是常见误读。真实结构是：
 
@@ -32,7 +30,7 @@
 
 这两件事的权限模型完全不同。UI 侧受"这条连接有没有写权限"约束（Android README 明确写了 read-only 连接不能改模型与 effort）；node 侧受"这台设备有没有授予该 capability"约束。同一个 App 里，聊天能用不代表 `system.run` 能用。
 
-### 三层各自拥有什么
+### What Each of the Three Layers Owns
 
 | 层 | 拥有 | 不拥有 |
 | :--- | :--- | :--- |
@@ -52,7 +50,7 @@
 
 ## Client Surfaces
 
-### iOS 与 macOS：共享一个 Swift 包
+### iOS and macOS: One Shared Swift Package
 
 `apps/shared/OpenClawKit` 是这两端的公共地基：`Package.swift` 一个清单，`Sources/` 下 702 个 Swift 文件，`Tests/` 下 301 个。共享的不只是工具函数，还有连接、凭据、会话渲染的数据形状——所以修一处协议字段，两端一起动。
 
@@ -70,7 +68,7 @@ scripts/restart-mac.sh --background-only     # 只跑服务，不开窗、不弹
 
 多实例靠 profile 隔离，规则写得很死：名字 1–64 位，小写字母、数字、下划线或连字符，且必须以字母或数字开头；`default` 是普通实例，`gateway`、`mac`、`node` 三个名字是保留的 LaunchAgent 身份，不能拿来当 profile 名。一个命名 profile 会拿到 `~/.openclaw-<name>` 状态目录、独立 Keychain service、独立重复实例锁，以及 `ai.openclaw.<name>` 服务；如果不指定端口，每个 profile 会在 `20000...59999` 区间里**稳定派生**一个端口（同一个名字每次得到同一个端口，不是随机）。
 
-### Android：官方发布件，也是能力最全的 node
+### Android: The Official Build and the Most Capable node
 
 Kotlin 705 个文件，主应用之外还有 `benchmark` 与 `wear` / `wear-shared` 两个 Gradle 模块。它在功能上被当作"手机 node"的参照实现：聊天、语音、审批、屏幕、设备感知自动化都能做，且**宿主资源统计是主动上报的**——连接后立刻报一次，之后每 60 秒一次；磁盘表要能显示，还需要设备提供可用存储采样、且 Gateway 支持 host stats 明细。
 
@@ -78,7 +76,7 @@ Kotlin 705 个文件，主应用之外还有 `benchmark` 与 `wear` / `wear-shar
 
 Wear OS 伴生端有一条硬约束：会话、回复、中止、实时 Talk 都经由**已配对的手机**转发，手表上不存 Gateway 凭据。凭据只有一份，在手机上。
 
-### Linux / Windows：Tauri 壳，刻意不做第二套会话逻辑
+### Linux and Windows: Tauri Shells, Deliberately No Second Session Logic
 
 `apps/linux` 只有 174 个文件、64 个 Rust 源，因为它把自己定位成外壳：Bonjour 发现附近 Gateway、本地安装需要时调 CLI、把本地 Gateway 服务管理**委托给** `openclaw gateway`、打开选中 Gateway 的 Control UI、常驻系统托盘。会话渲染复用 Web UI，所以它天然不会和 Gateway 的界面行为漂移。
 
@@ -94,7 +92,7 @@ Quick Chat 是它独有的交互面：最新回复在上、单行输入框在下
 
 配对解决的是"这台设备凭什么信任那个 Gateway、并拿到一张能反复用的票"。源码里能看到**三条入径**，它们的强度与生命周期完全不同。
 
-### Setup code：把连接信息塞进一个字符串
+### Setup code: Connection Info in One String
 
 `src/pairing/setup-code-payload.ts` 定义了载荷形状与全部校验：
 
@@ -121,7 +119,7 @@ URL 规范化本身有明确取舍（`normalizePairingGatewayUrl` 与 `parseNorm
 
 载荷里另外两个字段都是可选的，但都有硬约束：`urls` 是可选的**备用地址列表**，长度 1–8，每个都必须独立通过同样的规范化自校验；`expiresAtMs` 必须是安全整数，且默认**过期即抛** `Pairing setup code has expired.`，只有显式传 `allowExpired` 才放行——这个开关是给"先存下来、稍后再校验"这类场景留的口子，不是给人放宽的。`tlsFingerprint` 走 `normalizeTlsFingerprint`，规范化失败同样判非法，而不是静默丢弃。
 
-### Join code：短路径 + 短码
+### Join code: Short Path Plus Short Code
 
 除了整包载荷，还有一条更短的入径，协议活在路径里。`src/pairing/join-code.ts` 只做两件事：
 
@@ -133,7 +131,7 @@ const DEVICE_PAIRING_JOIN_CODE_RE = /^[A-Za-z0-9_-]{22}$/u;
 
 16 字节随机数，base64url 之后正好 22 个字符，所以正则直接钉长度而不是钉范围。路径解析接受 `/j` 与 `/j/<shortcode>` 两种形态，裸 `/j` 表示"码后续再给"。但有一个前置闸门：`parseDevicePairingJoinRequestPath` 会把 `markerIndex` 之前的整段当成 context path，**必须**通过 `isAdvertisedContextPath` 校验，否则返回 `null`。也就是说，伪造一个不存在的前缀路径并不能让 Gateway 进入配对流程。
 
-### Channel pairing code：8 位、去混淆、会过期
+### Channel Pairing Code: Eight Digits, De-Confused, Expiring
 
 给 IM 渠道用的配对码是另一套机制，落在 `src/pairing/pairing-store-model.ts`：
 
@@ -150,13 +148,13 @@ export const CHANNEL_PAIRING_PENDING_MAX = 3;
 
 还有一个容易忽略的常量：`PAIRING_GATEWAY_LOOPBACK_ERROR`。Gateway 拒绝把 loopback 地址作为配对目标——远端设备拿 `127.0.0.1` 去配对，成功也连不上，早失败比事后排查便宜。
 
-### 审批是 Gateway 侧的四个 RPC
+### Approvals Are Four Gateway-Side RPCs
 
 配对请求落在 Gateway 的节点注册表上，客户端只能等。审批面在协议 schema 里就是四个参数极简的方法：`node.pair.list`（空参数）、`node.pair.approve`（`requestId`）、`node.pair.reject`（`requestId`）、`node.pair.remove`（`nodeId`），再加 `node.rename`（`nodeId` + `displayName`）与 `node.describe`（`nodeId`）。没有"自助通过"的路径，也没有批量通过——一条一条批。
 
 ## Node Protocol Surface
 
-### invoke 是一条要带幂等键的单向命令
+### invoke Is a One-Way Command With an Idempotency Key
 
 Gateway 调用设备，走的是 `node.invoke`：
 
@@ -195,7 +193,7 @@ export const NodeInvokeResultParamsSchema = closedObject({
 
 注意 `error.details` 的类型不是自由字段，而是 `NodePermissionDetailsSchema`——`{capabilities: string[], state: enum}`。**权限失败是一等公民**，有固定的结构化表达，不是塞一句"permission denied"了事。
 
-### 长任务靠 progress 分片，每片 16 KiB
+### Long Tasks Use progress Chunks of 16 KiB
 
 一条命令可能跑几十秒（截屏、跑脚本、拉目录），所以有进度通道：
 
@@ -210,7 +208,7 @@ export const NodeInvokeProgressParamsSchema = closedObject({
 
 `seq` 单调递增，`chunk` 上限 16 KiB。反方向的输入走 `NodeInvokeInputEventSchema`，同样 16 KiB 上限，另有 `NodeInvokeCancelEventSchema` 让 Gateway 能中途叫停。三个方向（结果 / 进度 / 输入）都限长，是为了让 node 通道的背压可预测——一条卡住的 WebSocket 不该把整个 Gateway 的内存拽下去。
 
-### pending work：设备不在线时命令去哪
+### pending work: Where Commands Go When the Device Is Offline
 
 设备断连时 `node.invoke` 没有落点，于是有了一条待办队列：
 
@@ -232,7 +230,7 @@ export const NodePendingEnqueueParamsSchema = closedObject({
 
 取走时 `node.pending.drain` 一次最多 10 条（`maxItems` 1–10），返回 `revision` 与 `hasMore`，消费完再 `node.pending.ack`。`revision` 是乐观并发控制的版本号：两次 drain 之间队列被别人改过，客户端据它判断自己的视图是否已经过期。
 
-### presence：六种"我还活着"的理由
+### presence: Six Reasons to Say "I'm Alive"
 
 在线状态不是心跳布尔值，而是一个带**原因**的事件：
 
@@ -264,7 +262,7 @@ export const NodePresenceActivityPayloadSchema = Type.Union([
 
 `idleSeconds` 上限 2,592,000 秒正好 30 天。`saturated: true` 表示"这个数已经封顶、真实空闲时间更长"——不设饱和位的话，一台放了一个月的设备会和放了 29 天的设备看起来一样，而 `0` 又和"刚唤醒"混淆。`source` 区分是 App 自己判断的还是系统给的（iOS 与 Android 的 idle 语义不同）。`{"action": "clear"}` 则是撤回：状态未知时不能假装它空闲。
 
-### host stats：能报什么，以及一条不变量
+### host stats: What It Reports, and One Invariant
 
 设备资源上报的字段不是随便挑的：
 
@@ -291,7 +289,7 @@ export const NodeHostStatsPayloadSchema = Type.Refine(
 
 `Type.Refine` 那一段是全册最值得记的一条：**free 不得超过 total，磁盘两个值必须成对出现**。这不是数据校验洁癖，而是防止下游把"未知"画成"0 可用"。采集侧也照着这条约束写（`sampleNodeHostStats`）：内存空闲值被 `clampFinite(readHostFreeMemoryBytes(), memoryTotalBytes)` 夹到总量以内，磁盘读不到就给 `undefined` 而不是 0，`loadAverage` 在三个值全为 0 时干脆不报（说明这个平台不提供该指标）。
 
-### 节点也能挂插件工具与技能
+### Nodes Can Host Plugin Tools and Skills Too
 
 node 不只是被动执行 shell，它能向 Gateway 声明一组**自己的**插件工具与技能：
 
@@ -305,7 +303,7 @@ const NodeSkillDescriptorSchema = closedObject({
 
 名字走小写 kebab 且禁止连续 `--`，`description` ≤ 1,024 字节、`content` ≤ 64 KiB，一次最多 64 条。插件工具描述的名字上限更松一点（`^[A-Za-z][A-Za-z0-9_-]{0,63}$`），但可以携带 `mcp: {server, tool}` 指向远端 MCP。发布走 `node.pluginTools.update` 与 `node.skills.update` 两个方法，失败按 250 ms 起、上限 5 s 的退避重试——因为这是"可选发布"，主连接不该为它阻塞。
 
-### session companion：另一种一次性通道
+### session companion: Another One-Shot Channel
 
 还有一条和 node 无关、但同样属于"端上能力"的契约：
 
@@ -371,8 +369,7 @@ export const NODE_PERMISSION_STATES = [
 | Linux 壳会自己实现一份聊天 | Tauri 壳只做发现、托盘、委托与 Control UI 加载，会话逻辑复用 Web UI |
 | macOS 上 Tauri 版可以替代原生 App | 它叫 OpenClaw-Tauri 就是为了并存；原生 App 还额外承担 Mac node 服务与 LaunchAgent 身份 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **先分清身份再谈权限**：这条连接是 UI 客户端还是 node？前者看写权限，后者看 capability 与五态授权。
 2. **配对是有形状的**：载荷码有自校验与过期，join code 有路径闸门，渠道码有 TTL 与条数上限——任何一环被放宽都会变成攻击面。
 3. **设备侧永远有 Gateway 管不到的东西**：系统权限、平台前台限制、安装器策略。协议把这些表达成结构化错误，而不是让上层猜。

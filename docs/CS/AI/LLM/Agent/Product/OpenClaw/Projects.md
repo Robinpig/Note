@@ -1,5 +1,3 @@
-# Projects
-
 ## Introduction
 
 `src/projects/` 13 个非测试源文件（共 17 个），把"一个 Git 仓库"变成系统里的一等对象：注册、克隆、检出互斥、目录命名、去重。
@@ -15,7 +13,7 @@
 
 ## Mental Model
 
-### 两类项目，一个列表
+### Two Kinds of Projects, One List
 
 ```ts
 export const WORKSPACE_PROJECT_ID_PREFIX = "workspace:";
@@ -38,7 +36,7 @@ function compareProjects(left: ProjectRegistryRecord, right: ProjectRegistryReco
 
 **workspace 项目不入库**这个决定带来一个后果值得记住：`workspace:<agentId>` 这类 id 在数据库里查不到，任何"给我这个项目的记录"的代码都必须先判 `isWorkspaceProjectId(id)`，否则会拿到"不存在"。
 
-### 一个 checkout 的身份是"仓库根"，不是"你给的路径"
+### A checkout Is Identified by Its Repository Root
 
 ```ts
 const checkout = await resolveProjectCheckout(requestedPath);
@@ -55,7 +53,7 @@ const origin = await runGit(checkout.repoRoot, ["config", "--get", "remote.origi
 
 `originUrl` 从 git config 读，而不是问用户。这样"用户在终端 clone 完之后再来登记"也能拿到正确的来源，不需要手填。
 
-### 目录名从标题派生
+### Directory Names Derive From Titles
 
 ```ts
 import { slugifyWorktreeTitle } from "../agents/worktrees/name.js";
@@ -71,9 +69,9 @@ import { slugifyWorktreeTitle } from "../agents/worktrees/name.js";
 
 <p style="text-align: center;">图 1. 项目从"一条 Git URL"到"可被引用的记录"：左为两类项目与合并列表，中为克隆流程的四道超时与浅克隆警告，右为基于 repoRoot 的检出租约与注册前复检，底部是去重与不一致的处置表。</p>
 
-## Clone: 四道超时与一次去重
+## Clone: Four Timeouts and One Dedup
 
-### 时间预算不是一个数
+### The Time Budget Is Not a Single Number
 
 ```ts
 const PROJECT_CLONE_TIMEOUT_MS = 30 * 60_000;
@@ -89,7 +87,7 @@ const PROJECT_REF_INVENTORY_MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
 - **fetch 10 分钟**：增量刷新比全量克隆短得多，用独立预算。
 - **引用清单 8 MiB**：`git ls-remote` 的输出可能极大（几万个 ref 的 monorepo），超过就截断/失败，而不是把 8 MiB 塞进内存再解析。
 
-### 去重按"规范化 URL"
+### Dedup Keys on the Normalized URL
 
 ```ts
 import { findProjectsByCanonicalGitUrl } from "./project-registry.js";
@@ -99,7 +97,7 @@ import { findProjectsByCanonicalGitUrl } from "./project-registry.js";
 
 这也是 `project-git-url.ts`（`parseProjectGitUrl`）存在的理由：它同时负责**校验**（只接受它认识的 URL 形状，挡住 `file://` 与本地路径注入）与**规范化**（生成去重用的键）。
 
-### 浅克隆会被告知
+### Shallow Clones Are Announced
 
 ```ts
 import { warnIfProjectCloneShallow } from "./project-clone-preparation.runtime.js";
@@ -107,7 +105,7 @@ import { warnIfProjectCloneShallow } from "./project-clone-preparation.runtime.j
 
 为了快，克隆可能走浅克隆。浅克隆的代价是"没有历史"——某些操作（`git log`、`blame`、`rebase` 到旧提交）会失效，而且**失败方式很隐蔽**（不是报错，是"这个提交不存在"）。所以浅克隆之后必须主动 warn，并在需要时 `unshallowProjectCheckout()`。
 
-### 克隆后的三件收尾
+### Three Post-Clone Steps
 
 ```ts
 cloneProjectCheckout,
@@ -121,7 +119,7 @@ refreshProjectCheckout,
 
 `configureProjectCheckoutMaintenance` 写的是 `PROJECT_MAINTENANCE_CONFIG`（`git maintenance` 的自动 gc / 预取调度）。不配这个，长期使用的项目目录会累积到几十 GB 的松散对象，而用户不会知道该手动 `git gc`。
 
-### 所有 git 操作都在租约下启动
+### Every git Operation Starts Under a Lease
 
 ```ts
 function projectLeaseStarter(
@@ -141,7 +139,7 @@ function projectLeaseStarter(
 
 逐个 `assertOwned()` 之后再放 git 子进程跑。这是"重试发生在租约之内"的实现：`GitOperationStarter` 允许 git 操作带重试（网络抖动、镜像切换），但**每次重试都要重新确认租约还在自己手上**——否则一次长重试会在租约失效后继续改动一个已经不属于你的目录。
 
-## Checkout: 一把按目录名的锁
+## Checkout: One Lock per Directory Name
 
 ```ts
 const PROJECT_CHECKOUT_LEASE_MS = 30_000;
@@ -180,7 +178,7 @@ if (!entered && options.waitMs === 0 && error instanceof OpenClawStateLeaseError
 
 `ProjectCheckoutBusyError` 继承 `OpenClawStateLeaseError` 并透传 `code`，所以上层既能按"忙"处理，也能按通用的租约错误处理。
 
-## Register: 写库前再检一次
+## Register: One More Check Before Writing
 
 ```ts
 export async function registerPreparedProjectRegistry(prepared, leases, context, onRegistered?, assertCurrent?) {
@@ -223,8 +221,7 @@ export async function registerPreparedProjectRegistry(prepared, leases, context,
 | 锁被占总是排队 | `waitMs: 0` 时直接抛 `ProjectCheckoutBusyError`（探测路径不排队） |
 | 注册就是把准备好的数据插库 | 插之前复检 `repoRoot` 未变，且把租约身份随记录一起提交 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **身份先于路径**：一个 checkout 的身份是"仓库根"，用户给的任何路径都要先解析成根；workspace 项目与库内项目是两种身份，靠 `workspace:` 前缀区分。
 2. **并发靠目录名的锁，不靠项目 id**：`scope: projects.checkout` + `key: repoRoot`，30 秒租约；`waitMs: 0` 表示"只想问忙不忙"。
 3. **写库前必须复检**：`prepare → 复检 repoRoot → 带租约身份插入`，任何一步发现世界变了就失败，而不是写进一条已经过时的记录。

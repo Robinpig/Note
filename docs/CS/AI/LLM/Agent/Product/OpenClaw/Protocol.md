@@ -1,5 +1,3 @@
-# Protocol
-
 ## Introduction
 
 `packages/gateway-protocol` 277 个非测试源文件（含 28 KB CHANGELOG），是 Gateway 与**所有**客户端之间唯一的契约：原生五端、Control UI、CLI、node-host、worker、探针，全都按它说话。
@@ -18,7 +16,7 @@
 
 ## Mental Model
 
-### 一个信封，三种帧
+### One Envelope, Three Frame Kinds
 
 ```ts
 export const RequestFrameSchema = closedObject({
@@ -40,7 +38,7 @@ WS 上只有三种帧：`req`（带 id 与 method，`params` 是 `Unknown` 不�
 
 `params: Type.Unknown()` 是刻意的：如果把 60 多个方法的参数联合塞进帧 schema，一次校验就要走完整棵联合树，而实际只需要校验一个方法。于是校验被拆成两层——**帧级轻校验 + 方法级按名取 schema**。
 
-### `closedObject` 是把「未来字段」当违约
+### `closedObject` Treats Future Fields as Breaches
 
 ```ts
 const identityKey = "~openclawClosedObjectIdentity";
@@ -56,7 +54,7 @@ export function closedObject<Properties extends TProperties>(properties: Propert
 
 那个 `Symbol` 身份键不是装饰：它让「这是不是 closed object」在运行时可判（不需要遍历 schema 结构），用于 public schema 与 codegen 的遍历。
 
-### 版本是三个数，不是一个
+### The Version Is Three Numbers, Not One
 
 ```ts
 export const PROTOCOL_VERSION = 4 as const;
@@ -76,7 +74,7 @@ export const MIN_PROBE_PROTOCOL_VERSION = 3 as const;
 
 `hello-ok` 里的 `features.methods` / `features.events` 是「这台上真的有哪些方法与事件」，而不是「协议支持哪些」。同一个 p=4，插件没装、能力没开，方法表就不一样。所以客户端不能凭版本号推断方法存在，**必须读 `features`**。
 
-### 能力名是「行为细节的版本号」
+### Capability Names Are Version Numbers for Behavior
 
 两套表，方向相反：
 
@@ -95,9 +93,9 @@ export const MIN_PROBE_PROTOCOL_VERSION = 3 as const;
 
 <p style="text-align: center;">图 1. 契约的五个面：左是一封信封（三种帧 + closedObject）、中是握手与三个版本常量、右是两张能力表；底带是校验三步、错误两套码表与 native codegen 的一致性闸。</p>
 
-## 帧与握手
+## Frames and Handshake
 
-### `connect` 一次说完身份、凭证与诉求
+### `connect` Declares Identity, Credentials and Demands at Once
 
 `ConnectParamsSchema` 是这个包最重的 schema，字段分五组：
 
@@ -111,7 +109,7 @@ export const MIN_PROBE_PROTOCOL_VERSION = 3 as const;
 
 `workerRuns` 上带着一句注释：「Accepted for the shipped v1 node-host envelope; current hosts use runner inventory.」——**已废弃但仍接受**。这类字段在契约里会长期存在，因为总有一批已分发的 node-host 还在发它。
 
-### `hello-ok` 把所有协商结果一次交底
+### `hello-ok` Discloses Every Negotiated Result
 
 ```ts
 export const HelloOkSchema = closedObject({
@@ -131,13 +129,13 @@ export const HelloOkSchema = closedObject({
 2. **`auth.method` 七值枚举**：`none` / `token` / `password` / `tailscale` / `device-token` / `bootstrap-token` / `trusted-proxy`。连上之后**你到底是怎么被认出来的**必须写清楚，因为后续权限判断要按来源区分。
 3. **`snapshot` 内联在握手响应里**：第一次连接就带着完整状态（`StateVersionSchema` 也在帧上），所以客户端不需要「连上 → 再拉一次状态」。
 
-### 事件帧的顺序字段
+### The Ordering Field of Event Frames
 
 `event` 帧可选带 `seq`（非负整数）与 `stateVersion`。`seq` 用于「终端输出这类流」的偏移续读（客户端能力 `terminal-offset-seq` 与之对应）；`stateVersion` 用于「这次事件之后快照是哪一版」。两者都不是必填——心跳、关机这类事件不需要排序语义。
 
-## 校验：三层，各管一段
+## Validation: Three Layers, Each Owning a Segment
 
-### 第一层：帧级守卫
+### Layer One: Frame Guard
 
 ```ts
 export function isGatewayEventFrame(value: unknown): value is EventFrame {
@@ -152,7 +150,7 @@ export function isGatewayEventFrame(value: unknown): value is EventFrame {
 
 它的价值在**过早失败**：一帧畸形数据在进入路由表之前就被丢掉，而不是等某个 handler 里 `params.foo.bar` 崩掉。
 
-### 第二层：方法级 schema
+### Layer Two: Method-Level schema
 
 `DerivedProtocolSchemas` 是从 `schema-modules.ts` 那个巨大的 barrel 里**按名字派生**出来的：
 
@@ -171,7 +169,7 @@ for (const name of names) {
 
 黑名单而不是白名单的理由是可维护性：新增 schema 默认进入公开表（少一步），要藏起来才需要显式登记。代价是每次加内部类型都得记得加一条——这个成本由 `EXCLUDED_SCHEMA_EXPORTS` 的类型约束（`satisfies readonly SchemaExportName[]`）兜住，写错名字编译期就报。
 
-### 第三层：带诊断的校验器
+### Layer Three: Validators With Diagnostics
 
 ```ts
 export function createProtocolValidator<T>(
@@ -200,9 +198,9 @@ export function createProtocolValidator<T>(
 - **`diagnostics` 可以替换错误列表，但长度被截断到原错误数**：允许把 typebox 的机器话术改成人类话术，但不允许**增加**错误条数——避免诊断层把一条错误膨胀成十条。
 - **`errors` 是实例属性而不是返回值**：校验器本身是 `(data) => data is T` 的类型守卫，调用方写 `if (!validate(x)) { use(validate.errors) }`，不需要额外的结果对象。
 
-## 错误：三层码表
+## Errors: Three Code Tables
 
-### 帧级 `ErrorShape` 只有五个字段
+### Frame-Level `ErrorShape` Has Only Five Fields
 
 ```ts
 export const ErrorShapeSchema = closedObject({
@@ -216,7 +214,7 @@ export const ErrorShapeSchema = closedObject({
 
 `code` 与 `message` 必填，`details` 不约束结构（每个错误域自己定义），`retryable` / `retryAfterMs` 是**给客户端做退避决策用**的，不是给人看的。
 
-### 第二层：`ErrorCodes` 只留七个
+### Layer Two: `ErrorCodes` Keeps Only Seven
 
 ```ts
 export const ErrorCodes = {
@@ -234,7 +232,7 @@ export const ErrorCodes = {
 
 注意两个 `@deprecated`：**保留但不发**。删掉它们会让老客户端里 `case ErrorCodes.NOT_LINKED` 编译失败或在类型上少一个分支，而成本只是「服务端不再产生这个值」。这是契约库该有的姿态——**能做的是让值消失，不是让名字消失**。
 
-### 第三层：连接期错误细节码（38 个）
+### Layer Three: Connect-Time Detail Codes (38)
 
 连接失败的原因远比业务失败复杂，所以单独一张表，`details` 里带 `code`：
 
@@ -261,7 +259,7 @@ if (code === ConnectErrorDetailCodes.PAIRING_REQUIRED || pairing) {
 
 `classifyGatewayConnectFailure` 把 38 个码归成少数几类（`pairing-required` / `auth-rejected` / …），每类带 `remediation`。**码表负责精确，分类负责可操作**——两层都要。
 
-## 一致性闸：native codegen
+## Consistency Gate: native codegen
 
 服务端契约是 TypeBox，原生端契约是 Swift / Kotlin 结构体，两者必须手动或半自动同步，于是有了这道闸：
 
@@ -312,8 +310,7 @@ for (const [name, schema] of Object.entries(schemas)) {
 | codegen 检查覆盖两种原生语言 | Swift 查结构 + 枚举取值，Kotlin 只查版本常量 |
 | `hello-ok.snapshot` 要单独再拉 | 握手响应里就带完整快照，连上即一致 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **信封三层**：`closedObject` 一律拒绝未知字段；帧级 `params` 不内联校验，方法参数按名取 schema；`frame-guards` 先挡畸形帧。
 2. **版本四个数 + 两张能力表**：客户端 p=4、node/probe p=3；能力是正交行为名（45 客户端 / 65 服务端），方法存在性读 `features` 而不是版本号。
 3. **错误三层码表**：`ErrorShape` 五字段（含 `retryable` / `retryAfterMs`）、`ErrorCodes` 七个（两个留名不发）、`ConnectErrorDetailCodes` 38 个并归成少数可操作类别；native codegen 是契约不漂移的闸门。

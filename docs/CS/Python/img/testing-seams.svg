@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="566" fill="#fdfdfb"/>
+  <rect x="26" y="24" width="8" height="518" rx="4" fill="#E8833A"/>
+
+  <text x="52" y="56" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="21" fill="#222">测试的五道接缝：真实依赖在哪，替身就换在哪</text>
+  <text x="52" y="78" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">替身优先级：真实对象 → fake → monkeypatch → Mock（越往右越便宜，也越假）</text>
+
+  <g filter="url(#rough)">
+    <rect x="52" y="100" width="272" height="104" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+    <rect x="344" y="100" width="272" height="104" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+    <rect x="636" y="100" width="272" height="104" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+    <rect x="330" y="242" width="300" height="88" rx="10" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.6"/>
+    <rect x="52" y="368" width="272" height="110" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+    <rect x="344" y="368" width="272" height="152" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+    <rect x="636" y="368" width="272" height="110" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.5"/>
+  </g>
+
+  <text x="70" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14.5" fill="#1f1f1f">时钟与随机</text>
+  <text x="70" y="152" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">注入 clock 参数，或用</text>
+  <text x="70" y="172" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">time-machine / freezegun</text>
+  <text x="70" y="192" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">随机：固定 seed，或只断言性质</text>
+
+  <text x="362" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14.5" fill="#1f1f1f">文件系统</text>
+  <text x="362" y="152" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">pytest 的 tmp_path，自动清理</text>
+  <text x="362" y="172" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">不要 mock open</text>
+  <text x="362" y="192" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">写真实临时文件更快更真</text>
+
+  <text x="654" y="128" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14.5" fill="#1f1f1f">网络与第三方 API</text>
+  <text x="654" y="152" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">Fake 客户端（内存版）优先</text>
+  <text x="654" y="172" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">要测协议就本地起 server</text>
+  <text x="654" y="192" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">别连真实环境</text>
+
+  <text x="356" y="278" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="16" fill="#8a4a12">被测代码</text>
+  <text x="356" y="304" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#6b4a2a">只测这一块，</text>
+  <text x="356" y="322" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#6b4a2a">别把它连同外部世界一起测</text>
+
+  <text x="70" y="396" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14.5" fill="#1f1f1f">数据库</text>
+  <text x="70" y="420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">内存 fake 仓库测业务</text>
+  <text x="70" y="440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">SQL 语义要测就上容器</text>
+
+  <text x="362" y="396" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14.5" fill="#1f1f1f">fixture 作用域 = 生命周期</text>
+  <text x="362" y="420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">function 每个测试一份（默认）</text>
+  <text x="362" y="440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">class 每个测试类一份</text>
+  <text x="362" y="460" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">module 每个文件一份</text>
+  <text x="362" y="480" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">session 整个进程一份</text>
+  <text x="362" y="504" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#8a4a12">越大越省时间，也越易互相污染</text>
+
+  <text x="654" y="396" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14.5" fill="#1f1f1f">子进程与外部命令</text>
+  <text x="654" y="420" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">替换执行函数本身</text>
+  <text x="654" y="440" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">（注入 runner）</text>
+  <text x="654" y="460" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">要测参数拼接就断言 argv</text>
+
+  <path d="M188,206 L300,238" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M480,206 L480,238" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M772,206 L660,238" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M188,364 L300,334" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M480,364 L480,334" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M772,364 L660,334" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <text x="52" y="546" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">读法：先在代码里找到"可注入的那一层"，再决定用哪种替身；找不到接缝就先改代码，别硬 mock 内部细节。</text>
+</svg>

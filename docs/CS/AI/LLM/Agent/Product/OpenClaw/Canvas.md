@@ -1,5 +1,3 @@
-# Canvas
-
 ## Introduction
 
 `src/canvas/` 11 个非测试源文件（共 14 个），提供的是**让 agent 画东西**的能力：模型写一段 HTML/SVG 片段，它被包进一个受限的上文文档，投递到会话、设备面板或当前渠道，并能回报自身尺寸与截图。
@@ -15,7 +13,7 @@
 
 ## Mental Model
 
-### 三种去向，一个 presenter 抽象
+### Three Destinations, One Presenter Abstraction
 
 ```ts
 type ShowWidgetToolOptions = {
@@ -39,7 +37,7 @@ type ShowWidgetToolOptions = {
 
 `pinnedOnly` 把前两条关掉（"这个面只接受 pin"）；`pinWithoutInlineClient` 则是"没有 inline 客户端，但可以 pin"——比如只剩一个 dashboard。
 
-### 当前渠道 presenter 必须唯一
+### The Active Channel Has Exactly One Presenter
 
 ```ts
 export function resolveCurrentChannelWidgetPresenter(presenters, context) {
@@ -59,7 +57,7 @@ export function resolveCurrentChannelWidgetPresenter(presenters, context) {
 
 `presenter.match` 抛错被吞掉（视为不匹配），因为 presenter 是插件代码，一行异常不该让整个能力不可用。
 
-### 没有 presenter 时的错误码
+### Error Codes When No Presenter Exists
 
 ```ts
 if (!presenter) {
@@ -79,9 +77,9 @@ const errorCode = presenter.target === "current_channel" ? "presentation_error" 
 
 <p style="text-align: center;">图 1. 一个 widget 的五段路：模型给的 HTML 片段 → 语法校验（worker 里跑）→ 包装成带 CSP 的文档（六段注入脚本）→ 投递（inline / pin / 渠道，presenter 唯一匹配）→ 回流（尺寸与截图）。底部是 canvas 文档落盘与 HTTP 路径的安全约束。</p>
 
-## 输入校验：先语法，再尺寸
+### Input Validation: Syntax First, Then Size
 
-### 脚本语法在 worker 里查
+### Script Syntax Is Checked in a Worker
 
 ```ts
 import { findWidgetScriptSyntaxError } from "./widget-script-syntax.js";
@@ -89,7 +87,7 @@ import { findWidgetScriptSyntaxError } from "./widget-script-syntax.js";
 
 `widget-script-syntax.worker.ts` 存在说明这件事被放进了 worker 线程：解析模型写的脚本是**不可信输入上的重活**，放主线程会卡住 Gateway。校验只做语法（能不能 parse），不做语义审计——语义边界交给 CSP。
 
-### 只接受片段，不接受整文档
+### Fragments Only, Never Whole Documents
 
 ```ts
 const COMPLETE_HTML_DOCUMENT_PATTERN = /^(?:<!doctype\s+html\b|<html\b)/i;
@@ -102,7 +100,7 @@ export function isCompleteHtmlDocument(html: string): boolean {
 
 理由：完整文档自带 `<head>`、`<meta>`、`<base>`，这些会与外层包装打架（重复的 CSP meta、被 `<base>` 改写的相对路径）。片段化让外壳完全掌控安全头。
 
-### 尺寸按字节，包装之后也算
+### Sizes in Bytes, After Wrapping
 
 ```ts
 assertPinnedWidgetDocumentSize(html)  // → "pin exceeds effective dashboard budget (N UTF-8 bytes after wrapping)"
@@ -110,7 +108,7 @@ assertPinnedWidgetDocumentSize(html)  // → "pin exceeds effective dashboard bu
 
 注意错误文案里的 **after wrapping**：pin 到 dashboard 的预算算的是**包装后**的大小，因为落盘和传输的都是包装产物。只量片段会让"片段刚好合规、包装后超限"这种情况在落盘时炸掉。
 
-### 每种 kind 只有一个值
+### Each kind Has Exactly One Value
 
 ```ts
 const REMOVED_A2UI_ERROR = 'A2UI widgets were removed; use kind "html"';
@@ -119,7 +117,7 @@ const allKinds = ["html"];
 
 A2UI 被移除后，`kind` 只剩 `html`，但错误消息仍然保留——老调用方带着 `kind: "a2ui"` 进来时，得到的是一句**可行动的**提示（"用 html"），而不是"未知 kind"。这类"移除后的兼容消息"比静默失败值钱。
 
-## 包装：一份极窄的 CSP
+## Wrapping: A Very Narrow CSP
 
 ```ts
 return `<!doctype html>
@@ -148,7 +146,7 @@ const connectSources = options.connectOrigins?.length ? options.connectOrigins.j
 
 `<meta name="referrer" content="no-referrer">` 是配套的一环：即使被嵌进某个带 URL 的上下文，也不向外泄露来源地址。
 
-### 六段注入脚本，各管一件事
+### Six Injected Scripts, One Job Each
 
 ```
 widgetBridge   —— 与宿主通信
@@ -161,7 +159,7 @@ sizeReporter   —— 上报高度
 
 按需注入、而不是让 widget 自己实现，好处是**契约统一**：所有 widget 用同一套消息形状，宿主只需实现一次。`WIDGET_SIZE_CONFIRMATION_HTML` 是尺寸协商用的最小文档——widget 高度未知时先用它占位。
 
-### 截图有尺寸上限
+### Screenshots Have Size Caps
 
 ```ts
 'if(canvasWidth>16384||canvasHeight>16384||canvasWidth*canvasHeight>16777216)throw new ErrorCtor("widget snapshot dimensions exceed limit");'
@@ -169,9 +167,9 @@ sizeReporter   —— 上报高度
 
 两条限制：单边 16384、面积 16,777,216（即 4096×4096）。`toDataURL` 生成的 PNG 会以字符串回传，面积不设限时一张超大画布能瞬间耗尽内存。截图前还要 `setFill` 画背景——透明 PNG 贴到深色 dashboard 上会看不见内容。
 
-## Documents: 落盘与 HTTP 两套约束
+## Documents: Two Constraint Sets, Disk and HTTP
 
-### 落盘是"目录 + manifest"
+### On Disk It Is a Directory Plus a manifest
 
 ```ts
 export type CanvasDocumentManifest = {
@@ -192,7 +190,7 @@ export type CanvasDocumentManifest = {
 
 `surface` 三值对应三种展示位，`retentionScope` 决定保留策略，`cspSandbox: "scripts"` 标记"这个文档允许脚本"（包装层据此决定脚本 CSP）。
 
-### 路径与 id 都做白名单校验
+### Paths and ids Both Go Through Whitelists
 
 ```ts
 function normalizeLogicalPath(value: string): string {
@@ -218,7 +216,7 @@ function normalizeCanvasDocumentId(value: string): string {
 
 id 用**白名单字符集**（而非黑名单），长度不限但字符受限——id 来自外部（HTTP 路径），白名单是最省心的做法。
 
-### 读回时必须确认入口是 HTML
+### Reads Must Confirm the Entry Is HTML
 
 ```ts
 const entrypoint = normalizeLogicalPath(manifest.localEntrypoint);
@@ -231,7 +229,7 @@ if (!entrypoint.toLowerCase().endsWith(".html")) {
 
 读取还有字节上限：manifest 2 MiB（`CANVAS_DOCUMENT_MANIFEST_MAX_BYTES`）、HTML `WIDGET_HTML_MAX_UTF8_BYTES`、每作用域最多 32 个 widget（`WIDGET_MAX_PER_SCOPE`）。
 
-### HTTP 路径与 node 能力
+### HTTP Path and Node Capability
 
 ```ts
 const CANVAS_HOST_PATH = "/__openclaw__/canvas";
@@ -274,8 +272,7 @@ export function withCoreCanvasNodeCapability(surfaces, enabled = true) {
 | 能力清单只是追加 canvas | 先按 `surface` 去重再置前；关闭时是**剥掉**而不是不加 |
 | 截图没有上限 | 单边 16384、面积 16777216；生成前还要铺底色（透明图在深色面板上看不见） |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **默认全禁，逐项放行**：CSP 从 `default-src 'none'` 起，`connect-src` 默认 `'none'`；需要联网的 widget 必须由调用方显式声明来源，这个声明就是审核点。
 2. **投递靠 presenter 契约，且要求唯一匹配**：inline / pin / channel 三条去向，错误码分 `no_eligible_node` / `presentation_error` / `node_error`。
 3. **落盘与 HTTP 都按白名单**：id 字符集白名单、logicalPath 拒 `..`/`:`/控制字符、入口必须是 `.html`，并各有字节与数量上限（manifest 2 MiB、每作用域 32 个）。

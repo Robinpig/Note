@@ -1,5 +1,3 @@
-# Transcripts
-
 ## Introduction
 
 `src/transcripts/` 58 个非测试源文件（共 72 个），管的是**会议与通话的转写记录**：从"某个来源开始产生一段话"到"这段记录能被检索、能导出、能摘要"的全过程。
@@ -16,7 +14,7 @@
 
 ## Mental Model
 
-### 一段转写的一生
+### The Life of One Transcript
 
 ```
 autoStart 条目 → start（starting → active）→ append utterance × N
@@ -40,7 +38,7 @@ autoStart 条目 → start（starting → active）→ append utterance × N
 
 <p style="text-align: center;">图 1. 转写的一生：启动双态与重试凭据、会话态与 provider 供给、写经 state worker 与 artefact 导出归属、摘要 lane 的世代与 revision CAS，底部是检索与协议限额的硬数字。</p>
 
-## Capture: 两个 Map 与一张"重试凭据"
+## Capture: Two Maps and One Retry Credential
 
 ```ts
 export const activeSessions = new Map<string, ActiveTranscriptsSession>();
@@ -81,7 +79,7 @@ assertCurrent: () => {
 
 三个字段构成的三元组也值得记：`sessionId + startedAt` 才是会话身份（同一 id 可以重启多次），`stateDir` 是"在哪台机器/哪个状态目录"，避免多实例互相撤销。
 
-### 转发式 abort
+### Forwarding abort
 
 ```ts
 export function createStartupAbortScope(parent?: AbortSignal) {
@@ -98,7 +96,7 @@ export function createStartupAbortScope(parent?: AbortSignal) {
 
 两个容易漏的细节：父 signal **已经 abort** 时直接同步转达（否则监听器永远不会触发）；返回 `detach` 让调用方在结束时摘掉监听器（长活的父 signal 上挂一堆已完成的启动监听器是常驻泄漏）。
 
-### 配置：一个恒定值
+### Config: A Single Constant
 
 ```ts
 const DEFAULT_TRANSCRIPTS_MAX_UTTERANCES = 2_000;
@@ -127,7 +125,7 @@ return {
 
 `whenOccupied: true`（"这个来源被占用时也开"）与 `sessionId`（"接进这个已有会话"）互斥——前者是**新开**一段，后者是**接管**一段，两个语义不能同时成立。缺 `providerId` 的条目被直接丢弃（`undefined` 过滤掉），而不是留个空壳在配置里。
 
-## Provider: 来源是插件供给的能力
+## Provider: Sources Are Plugin-Supplied Capabilities
 
 转写的"来源"（会议 bot、实时识别、手工录入）不是写在 transcripts 模块里的 switch，而是插件能力供给：
 
@@ -150,7 +148,7 @@ sanitizeTranscriptSourceLocator(...)
 
 `TranscriptSourceLocator` 里可能带 URL、房间号、账号 id。这些会进日志、进导出、进摘要 prompt，所以入库前按白名单字段保留，其余截断——`formatTranscriptAccountId` 里那句 `truncateUtf16Safe(accountId, ACCOUNT_ID_OUTPUT_MAX_CHARS)`（64 字符）是同一取向的小例子。
 
-## Store: 写为什么必须绕道
+## Store: Why Writes Must Detour
 
 `store-worker-client.ts` 里所有写都长这样：
 
@@ -183,7 +181,7 @@ return reply?.result
 
 **读走快路、写走慢路**是这一层的总原则。代价是读到的可能是"一瞬之前"的状态——对转写列表无所谓，因为它下一秒还会变。
 
-### 列表缓存要带写令牌
+### List Caches Carry Write Tokens
 
 ```ts
 let transcriptListCache:
@@ -193,7 +191,7 @@ let transcriptListCache:
 
 缓存键是 `key`（查询参数）+ **`writeToken`**。只按 key 缓存会让"新写入的转写在列表里看不到"持续到进程重启；带上写令牌，任何一次写都会自然让旧缓存失配。单槽缓存（只存一份）也是刻意的：转写列表的访问模式是"反复看最新一页"，多槽只会增加失效复杂度。
 
-## Export: 谁拥有这个路径
+## Export: Who Owns the Path
 
 导出不是"打开文件写 JSONL"，而是一次带归属检查的声明：
 
@@ -227,9 +225,9 @@ async streamExport(command, consume, signal?) {
 
 消费前后各 `assertCurrent()` 一次：消费可能很慢（写盘、上传），期间库身份或 owner 可能已经变了；回来再确认一次，才不会把"旧库的尾巴"接在新文件后面。
 
-## Summary: 世代、快照与 revision
+## Summary: Generations, Snapshots and revision
 
-### 每个 scope 一条车道
+### One Lane per scope
 
 ```ts
 type SummaryLane = {
@@ -263,7 +261,7 @@ const owned = {
 
 车道还有自清理：`pending` 归零且没有 live 任务时，若 Map 里还是同一条车道就删掉它。否则每段转写都会在内存里留一条空车道。
 
-### 两级摘要：本地兜底 + 模型增强
+### Two Summary Levels: Local Fallback Plus Model Enhancement
 
 ```ts
 const base = summarizeTranscriptTurns(params.session, params.snapshot.turns, params.snapshot.utteranceCount);
@@ -289,7 +287,7 @@ return base;
 3. 模型调用抛任何错都被吞掉，只把 abort 重新抛出——**摘要失败不该让一段转写变成错误状态**。
 4. Gateway 重启排水期间（`isGatewayRestartDraining()`）直接跳过模型：这段时间的模型调用会把关停拖长。
 
-### live 摘要的节拍
+### The Beat of live Summaries
 
 ```ts
 const LIVE_SUMMARY_INTERVAL_MS = 5 * 60_000;
@@ -297,7 +295,7 @@ const LIVE_SUMMARY_INTERVAL_MS = 5 * 60_000;
 
 会话进行中每 5 分钟刷一次摘要，`live.lastSequence` 记录"摘要覆盖到第几条"，`stop()` 让它在会话结束时收尾。这就是用户看到的"会中每五分钟更新一次的纪要"。
 
-### 落盘要撞 revision
+### Persisting Collides With revision
 
 拿到快照时同时拿到 `expectedInputRevision`，写入时带它：
 
@@ -314,7 +312,7 @@ type SummaryParams = {
 
 还有一道"排水期的例外"：摘要是 detached 工作，Gateway 正在关停时仍要被准入（`runWithGatewayDetachedWorkAdmission`），否则用户会看到"会议结束了但没有纪要"。
 
-## Library: 游标绑定过滤器
+## Library: Cursors Bind to Filters
 
 ```ts
 export function cursorScope(values: unknown[]): string {
@@ -360,8 +358,7 @@ export function encodeCursor(scope: string, position: [string, string] | [number
 | 排队中的摘要会静默跳过 | `lane.generation` 变化时抛 `TranscriptsSummaryChangedError` |
 | 游标可以跨过滤条件复用 | 游标含过滤器哈希（scope），不匹配即判无效 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **中间态要能被识别，不能只靠字段**：`starting` / `active` 拆成两个 Map，让"还不可写"成为结构事实；启动凭据让"这段是否还是你要的那段"可被校验，撤销即失效。
 2. **写串行、读走快路**：所有写经 state worker 并绑库身份与 owner；读直达并在缓存键里带写令牌。
 3. **派生数据必须证明自己基于哪一版**：摘要靠 lane 世代 + revision CAS，导出靠 manifest + pending，检索靠游标 scope——三处防的都是"旧的东西盖到新的上面"。

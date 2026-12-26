@@ -98,6 +98,87 @@ void G1CMTask::do_marking_step(double time_target_ms,
 4. **协同与偷任务**：当本地队列耗尽时，`attempt_stealing()` 从其他任务队列偷取任务；`attempt_termination()` 在全局任务都耗尽后执行终止协议（保证所有任务看到一致的队列/栈状态，避免过早结束）。
 5. **时间/工作量配额**：`_time_target_ms` 来自 `G1ConcMarkStepDurationMillis`（默认 10 ms）；`recalculate_limits()` 根据 `_words_scanned` / `_refs_reached` 控制何时重新调用时钟检查，避免单次 `do_marking_step` 超出预算；耗尽预算时 `has_aborted()` 置位并提前返回，下一轮再继续。
 
+### Task Queues, Stealing and Termination
+
+并发标记的工作项不是裸 `oop`，而是一个**带标签的任务项** `G1TaskQueueEntry`：内部只有一个 `void* _holder`，最低位 `ArraySliceBit = 1` 用来区分“普通对象”与“对象数组分片地址”。堆对象按字对齐，地址最低位恒为 0，所以把分片地址 `| 1` 就能无损携带类型信息，不必额外包一层结构体或分配对象。
+
+```cpp
+// src/hotspot/share/gc/g1/g1ConcurrentMark.hpp（JDK 25 摘录，节选）
+class G1TaskQueueEntry {
+  void* _holder;
+  static const uintptr_t ArraySliceBit = 1;
+public:
+  static G1TaskQueueEntry from_slice(HeapWord* what) { return G1TaskQueueEntry(what); }
+  static G1TaskQueueEntry from_oop(oop obj) { return G1TaskQueueEntry(obj); }
+  oop obj() const;
+  HeapWord* slice() const;
+  bool is_oop() const { return !is_array_slice(); }
+  bool is_array_slice() const { return ((uintptr_t)_holder & ArraySliceBit) != 0; }
+};
+
+typedef GenericTaskQueue<G1TaskQueueEntry, mtGC> G1CMTaskQueue;
+typedef GenericTaskQueueSet<G1CMTaskQueue, mtGC> G1CMTaskQueueSet;
+```
+
+每个 `G1CMTask` 有一个本地 `G1CMTaskQueue`，所有任务的队列注册进共享的 `G1CMTaskQueueSet`。`GenericTaskQueue` 是固定容量环形队列，提供 `push`、`pop`、`offer`、`take`、`steal` 等原子操作：`push/pop` 给所有者用；当本地队列装不下时，任务会把一批元素 `offer` 到全局 `G1CMMarkStack`，自己随后再从全局栈 `take` 回本地——全局栈是“所有 worker 共享的溢出缓冲区”，不是普通意义上的全局工作队列。
+
+**偷任务**发生在本地队列和全局栈都取不到工作、但标记尚未结束时：空闲 worker 调用队列集合的 `steal`，从其他 worker 的本地队列取走一批任务项。因此任务队列必须是可并发偷取的结构，而不是单线程栈。偷任务的价值在于负载均衡：某个 worker 可能正处理一大棵对象图，其他 worker 提前空闲，偷走一部分灰色对象后可以并行展开。
+
+**终止协议**由 `TaskTerminator` 协调，不能靠“我的队列空了”就直接退出，否则其他 worker 可能刚把一个引用放进全局栈或刚把自己的队列填满，导致漏标。G1 的终止路径遵循经典的 offer / 检查语义：
+
+1. worker 本地队列、全局栈、SATB 队列都取不到工作时，在 terminator 上登记“我准备终止”（原子增加 `offered_termination`）；
+2. 只要还有活跃 worker 未登记，就继续自旋/短暂等待，并周期性复查全局栈与其他队列；
+3. 所有参与 worker 都登记后，再确认一次全局工作确实为空，才真正返回终止；
+4. 如果中途有 worker 偷到了任务或发现新工作，就把终止计数重置，其他 worker 重新进入工作循环。
+
+`do_marking_step()` 里的 `do_termination` 为 false 时（例如周期性让出控制权、回去检查并发周期是否被取消），只做一轮有限预算扫描就返回，不参与终止判定；为 true 时才进入上述协议。Remark 的 `finalize_marking()` 正是用 `do_termination=true` 的串行/并行任务，把并发阶段最后一小段工作收口。
+
+### Large Object Arrays as Continuations
+
+普通对象压栈，扫描时一次性处理；**超大对象数组**如果也整块压栈，会让一个 worker 长时间霸占队列头，栈深度和单步延迟都不可控。G1 用 `G1CMObjArrayProcessor` 把大数组切成固定步长的“分片”，栈里只放**下一次继续扫描的地址（continuation）**，并用 `G1TaskQueueEntry` 的最低位标记它是分片而不是对象：
+
+```cpp
+// src/hotspot/share/gc/g1/g1ConcurrentMarkObjArrayProcessor.cpp（JDK 25 摘录，节选）
+size_t G1CMObjArrayProcessor::process_array_slice(objArrayOop obj, HeapWord* start_from, size_t remaining) {
+  size_t words_to_scan = MIN2(remaining, (size_t)ObjArrayMarkingStride);
+
+  if (remaining > ObjArrayMarkingStride) {
+    push_array_slice(start_from + ObjArrayMarkingStride);
+  }
+
+  // Then process current area.
+  MemRegion mr(start_from, words_to_scan);
+  return _task->scan_objArray(obj, mr);
+}
+```
+
+`process_slice(HeapWord* slice)` 收到一个 continuation 地址后，先反查它所属的 `G1HeapRegion`：普通 Region 用 `r->block_start(slice)`（基于 BOT）找对象起始；Humongous 则直接取 `r->humongous_start_region()->bottom()`，避免大对象跨 Region 时走 BOT。拿到 `objArrayOop` 后计算 `already_scanned = pointer_delta(slice, start_address)`，`remaining = objArray->size() - already_scanned`，再交给 `process_array_slice()` 处理 `min(remaining, ObjArrayMarkingStride)` 个元素并决定是否压入下一个分片。
+
+这套机制有两个直接收益：标记栈的最大深度与数组元素个数解耦；一个巨数组可以在多个 `do_marking_step` 调用之间被逐步处理，worker 仍能按时间预算返回检查循环条件。对象数组分片只在并发标记栈中出现，**Full GC 的 `G1FullGCMarker` 也用同样的 `objarray_stack` 思路**，只是队列类型换成 Full GC 自己的 `TaskQueue`。
+
+### Overflow Mark Stack in Chunks
+
+`G1CMMarkStack` 是一块按 **chunk** 管理的大缓冲区，而不是 `GrowableArray` 或 `std::deque`。每个 chunk 的头部是一个 `next` 指针，后面跟 `1024 - 1` 个 `G1TaskQueueEntry`；chunk 内部按地址递增方向填充，未填满的 chunk 以一个 null 元素作为终止标记。chunk 之间用两个单链表维护：`_chunk_list` 是“当前装有数据”的链表，`_free_list` 是“已分配但空闲”的链表；`_chunks_in_chunk_list` 记录数据链表的长度。
+
+```cpp
+// src/hotspot/share/gc/g1/g1ConcurrentMark.hpp（JDK 25 摘录，节选）
+static const size_t EntriesPerChunk = 1024 - 1 /* One reference for the next pointer */;
+
+struct TaskQueueEntryChunk {
+  TaskQueueEntryChunk* next;
+  G1TaskQueueEntry data[EntriesPerChunk];
+};
+```
+
+内存分配由 `ChunkAllocator` 负责，它用“数组的数组”（buckets）实现可增长数组：首个 bucket 容量是 2 的幂 `_min_capacity`，之后每新增一个 bucket 容量翻倍。这样扩容时不需要搬运已有 chunk，只要追加 bucket 并更新 `_capacity`；`try_expand()` 把容量翻倍，`try_expand_to()` 扩到指定容量。每个 chunk 只浪费一个头部指针，相对 1023 个任务项不到 0.1%。
+
+`ChunkAllocator` 的注释把溢出策略讲得很清楚：
+
+- **并发标记 / finalize_marking 期间**：`_should_grow` 为 false。全局栈溢出时优先**重启标记**——因为重启后可以遍历更少未标记节点，内存利用率更好；溢出路径会尝试扩容，但扩容动作之后仍安排重启标记，扩容失败也只是直接返回并强制重启，最终由 Remark 的 `_restart_for_overflow` 把并发周期重新拉回标记循环；
+- **引用处理阶段**：`weak_refs_work()` 会先调用 `set_should_grow()`，`_should_grow` 为 true。此时不能重启标记——引用对象已经按当前位图做过发现和部分处理，重启会破坏已完成的引用状态——所以溢出时必须扩容并继续，扩容失败就是硬错误，而不是“再标一遍”。
+
+这段设计正好呼应 [G1 引用处理](/docs/CS/Java/JDK/JVM/GC/G1/ReferenceProcessing.md)：同一个 `G1CMMarkStack`，在普通标记阶段把溢出当“可以重来的信号”，在引用处理阶段把溢出当“必须兜住的工作量”。
+
 ### SATB 队列在并发阶段如何排空
 
 - 每个 Java 线程维护一个 `SATBMarkQueue`；写前屏障把旧引用追加到队列中。

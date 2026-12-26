@@ -1,5 +1,3 @@
-# AgentCore
-
 ## Introduction
 
 `packages/agent-core` 是 OpenClaw 的**执行内核**：55 个非测试源文件，`agent-loop.ts` 28 KB、`agent-stream-response.ts` 22 KB、`agent.ts` 20 KB，其余是围绕这三者的守卫与账本。
@@ -19,7 +17,7 @@
 
 ## Mental Model
 
-### 两层循环，三个检查点
+### Two Loops, Three Checkpoints
 
 ```ts
 while (true) {
@@ -50,7 +48,7 @@ while (true) {
 
 插话能被插在「模型请求之前」而不是「整个 run 之后」，靠的就是这三处。
 
-### 工具与回合的状态机
+### The Tool and Turn State Machine
 
 一个 assistant 消息产出的工具调用，最终只能落在四种结局上：
 
@@ -73,7 +71,7 @@ while (true) {
 
 ## Loop Skeleton
 
-### 入口只有两个
+### Exactly Two Entries
 
 ```ts
 export async function runAgentLoop(
@@ -107,7 +105,7 @@ if (lastMessage.role === "assistant") {
 
 assistant 结尾意味着「模型说完话就停了」，没有待处理的工具结果，续下去没有意义。
 
-### 中止是一种正常退出
+### Abort Is a Normal Exit
 
 `stopIfAborted` 不是抛异常就走，而是先把中止**记账成一条 assistant 消息**再返回：
 
@@ -136,7 +134,7 @@ The previous turn was interrupted. Any running background processes may still be
 
 它是给**下一轮模型**看的事实提醒：刚才有工具跑了一半。但如果是「交棒式中止」（`signal.reason.turnHandoff === true`，即正常换手），就不加——正常换手没有「半截工具」这回事。
 
-### 三种终止信号决定要不要再转一圈
+### Three Terminal Signals Decide Another Turn
 
 ```ts
 hasMoreToolCalls =
@@ -149,9 +147,9 @@ hasMoreToolCalls =
 
 三个来源：流里的 `needsContinuation`（provider 说「我还没说完」）、`endTurn === false`（模型自己说「别结束」）、以及工具批次没有整体 terminate。反过来，只要批次整体 terminate，`hasMoreToolCalls` 就是假——这就是 `terminate: true` 的工具（比如「结束本轮」这类）真正的杠杆点。
 
-## Streaming: 一段回复的三个提交点
+## Streaming: Three Commit Points per Reply
 
-### 边流边提交，而不是攒完再发
+### Commit While Streaming, Not After
 
 `streamAgentResponse` 里维护了一个 `committedContentCount`：已经落进 context 的内容块数量。流式事件到来时，它把「剩余片段」投影给监听者：
 
@@ -164,7 +162,7 @@ const remainingFragment = (message: AssistantMessage) =>
 
 这样上层收到的 `message_update` 始终只含未提交的部分，`contentIndex` 也被减去偏移（`projectEvent`），监听者看到的是「一条正在生长的消息」，而不是「同一段文字被重复广播 N 次」。
 
-### async 工具：toolcall_end 就开跑
+### Async Tools Start at toolcall_end
 
 ```ts
 if (
@@ -200,7 +198,7 @@ if (
 
 `prefix` 是 `structuredClone` 出来的**切片**：只带已提交部分 + 这一个调用，`stopReason` 强制写成 `toolUse`、`usage` 清零（这一片的 token 记账归最后那条完整消息），`turnId` 复用同一个（`streamedTurnId`）——这样同一条 assistant 消息被切成几片时，下游仍能认出它们属于同一个回合。
 
-### 准入链：谁先跑由 admission 决定
+### Admission Decides Who Runs First
 
 ```ts
 const execution = previousAdmission
@@ -222,7 +220,7 @@ const execution = previousAdmission
 
 ## Tool Batch: prepare → launch → settle
 
-### prepare 阶段就把所有「不跑」的原因处理掉
+### Prepare Resolves Every "Won't Run" Reason
 
 ```ts
 export function prepareResolvedToolCall(
@@ -251,7 +249,7 @@ export function prepareResolvedToolCall(
 
 `prepareArguments` 是模型文本到工具参数的**规范化**（比如把 `"5"` 变成 `5`），校验是对 schema 的**硬判**。两者都放进 prepare，好处是它们失败时执行还没开始，可以干净地记成「argument-validation」而不是「工具执行报错」——下游看错误归因时，这两类是完全不同的东西。
 
-### 并行启动是「逐个起、起一个放一个」
+### Parallel Launch Starts One at a Time
 
 ```ts
 const launchNext = () => {
@@ -278,7 +276,7 @@ const launchNext = () => {
 
 一旦某个工具在启动期抛错，`reject` 会记下第一个失败点，后续不再启动；已启动的交给 `drainToolCallGroup` 收尾，未启动的统一补 `admission` 结果。
 
-### 串行与并行的判定有第三个条件
+### A Third Condition Decides Serial vs Parallel
 
 ```ts
 const sequential =
@@ -289,7 +287,7 @@ const sequential =
 
 配置要串行、或批次里有一个工具声明自己是 `executionMode: "sequential"`、**或用户已经有话要说**。第三条最容易被忽略：用户插话时把整批降级成串行，等于给「插话」更高的优先级——先让当前这个跑完，别把剩下五个一起放出去。
 
-### 结果归并：terminate 要全员同意
+### Result Merge: terminate Needs Unanimity
 
 ```ts
 export function resolveToolBatchTermination(finalizedCalls: FinalizedToolCallOutcome[]) {
@@ -307,9 +305,9 @@ export function resolveToolBatchTermination(finalizedCalls: FinalizedToolCallOut
 
 例外是宿主自己的 `completesToolTurn`——它的注释写得很明确：「Runs once after every tool call from one assistant message has settled; returning true ends the turn even when not every result asked to terminate. Not a plugin or session SDK hook.」
 
-## Steering: 一个队列撑起「插话」
+## Steering: One Queue Behind Interjection
 
-### 三种队列语义
+### Three Queue Semantics
 
 `PendingMessageQueue` 只有两档模式：`"all"` 与 `"one-at-a-time"`。但它在协议上区分了三种消息状态：
 
@@ -329,7 +327,7 @@ restore(): void {
 
 一次 run 结束时无论成败都调用它（`agent.ts` 的 `finally`）。于是「消息被 drain 出去但这一轮没跑成」不会丢消息——它回到队首，下一轮再试。
 
-### drain 会停在第一个「已被预留」的消息前
+### Drain Stops Before the First Reserved Message
 
 ```ts
 drain(): AgentMessage[] {
@@ -345,7 +343,7 @@ drain(): AgentMessage[] {
 
 `boundary` 是顺序护栏：如果第 0 条正在被流式插话占用（submitted），那么它后面的消息这次一条都不取。否则「后来的插话」会越过「先来的插话」——虽然都是插话，顺序也是用户的意图。
 
-### 一条新消息会立刻中断可中断工具
+### A New Message Interrupts Interruptible Tools
 
 ```ts
 this.steeringQueue.subscribe(() => {
@@ -386,9 +384,9 @@ function interruptedResult(result?: AgentToolResult<unknown>): AgentToolResult<u
 
 `USER_TOOL_INTERRUPTION_MESSAGE` 是固定文案 `"Interrupted by a new message."`，`partialResult` 保留已产出的细节。模型看到的是「被用户的新消息打断」，而不是「工具坏了」——这两种读法会导致完全不同的下一步。
 
-## 四道防护
+## Four Guards
 
-### 一、重复调用：3 次提示，20 次硬停
+### 1. Repeat Calls: Note at 3, Stop at 20
 
 ```ts
 export const TOOL_REPEAT_LIMIT_CODE = "tool_repeat_limit";
@@ -428,7 +426,7 @@ if (executedToolBatch?.repeatStop) {
 
 整轮结束，不再给模型第 21 次机会，并留一条带 `errorCode` 的终态消息。注意 `formatToolRepeatStopMessage` 的措辞是给**用户**看的（"Send a new message to continue."），而工具结果里的 `createToolRepeatStopResult` 是给**模型**看的（"Not executed: ... was called with the same arguments N times in a row."）。两句话面向两个读者。
 
-### 二、退化输出：两种空白阈值
+### 2. Degenerate Output: Two Blank Thresholds
 
 ```ts
 const DEGENERATE_WHITESPACE_RUN_CHARS = 1024;
@@ -438,7 +436,7 @@ const DEGENERATE_OUTPUT_ERROR_MESSAGE =
 
 工具参数的空白跑连续超过 1024 字符就判定退化（`DEGENERATE_OUTPUT_ERROR_CODE`）；普通正文的阈值在 `repetition-guard` 里是 4096。为什么工具参数更严：一个 JSON 参数里出现 1024 个连续空白，几乎只可能是模型在无限缩进/换行，而不是合法内容。
 
-### 三、重复文本：三套判据 + 增量检查
+### 3. Repeated Text: Three Criteria and an Incremental Check
 
 `RepetitionWatch` 的三个常量决定了它的成本模型：
 
@@ -459,7 +457,7 @@ const MIN_REPEATS = 5;
 
 检查是**增量**的：`feed(delta)` 只处理新增字符，到检查点才拼接判断。所以它对长输出的开销与输出长度近似线性，而不是每来一个 delta 就重扫全文。
 
-### 四、回合污染：读过不可信内容就染脏
+### 4. Turn Taint: Untrusted Content Poisons the Turn
 
 ```ts
 export function messageTaintsTurn(message: AgentMessage): boolean {
@@ -531,8 +529,7 @@ export function isActiveTurnTainted(messages: readonly AgentMessage[]): boolean 
 | `turnTainted` 是给模型看的提示 | 是给宿主的元数据（`__openclaw` 命名空间），不影响模型收到的文本 |
 | 中止时不写消息 | 写一条 `stopReason: "aborted"` 的 assistant 消息；只有宿主本地错误才直接抛 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **两层循环 + 三个 steering 检查点**是全部时序的骨架；`hasMoreToolCalls` 由 `continuationRequired` / `endTurn === false` / 批次 `terminate` 三处共同决定。
 2. **分段提交**让 async 工具在 `toolcall_end` 就开跑（`structuredClone` 切片、`stopReason: "toolUse"`、共享 `turnId`），批次之间靠 admission 信号量串行。
 3. **四道防护各有阈值**：重复调用 3 提示 / 20 停（`tool_repeat_limit`）、工具参数空白 1024、正文空白 4096、复读三段判据；回合污染的判定是「读过网络或未解析的记忆召回」。

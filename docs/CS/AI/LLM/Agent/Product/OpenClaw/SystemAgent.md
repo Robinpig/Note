@@ -1,5 +1,3 @@
-# SystemAgent
-
 ## Introduction
 
 `src/system-agent/` 158 个文件、85 个非测试源文件，是 v2026.12.20 里剩下的最大一块未成册目录。它不是"另一个 agent 运行时"，而是**住在 Gateway 里的一个内置 agent，用聊天的方式做运维**：安装、配模型、接渠道、装插件、改配置、起停 Gateway、建 agent 和团队。
@@ -10,7 +8,7 @@
 
 ## Mental Model
 
-### 操作是数据，批准是哈希，推理是前置条件
+### Operations Are Data, Approval Is a Hash, Reasoning Is a Precondition
 
 整个子系统围绕三个抽象：
 
@@ -59,7 +57,7 @@ export function isReservedSystemAgentId(agentId: string): boolean {
 
 ## The Operation DSL
 
-### 正则先吃，模型兜底
+### Regex First, Model as Fallback
 
 `parseSystemAgentOperation` 是一串正则，从具体到宽泛：`config set` / `config set-ref` / `config unset` / `config get` / `config schema` / `setup` / `model setup` / `create agent` / `create team` / `gateway start|stop|restart` / `plugin search|install|uninstall` / `connect <channel>` / `open channel wizard` …
 
@@ -73,7 +71,7 @@ const CONFIG_UNSET_PREFIX_RE = /^config\s+unset(?=\s|$)/i;
 
 `config set-ref` 单独成一条，是因为它是**把明文换成引用**的入口，语义必须与 `config set` 严格区分：前者写入 `{source, provider, id}`，后者写入字面量。
 
-### 解析不出所料时，明确说"不动系统"
+### When Parsing Fails, Say "No System Changes" Explicitly
 
 ```ts
 export function parseSystemAgentOperation(input: string): SystemAgentOperation
@@ -116,7 +114,7 @@ export function isPersistentSystemAgentOperation(operation: SystemAgentOperation
 
 ## Approval Is A Hash
 
-### 提案带哈希，批准认哈希
+### Proposals Carry Hashes, Approvals Honor Them
 
 ```ts
 export function hashSystemAgentOperation(operation: SystemAgentOperation): string {
@@ -145,7 +143,7 @@ export function resolvePendingOperatorProposal(
 
 `proposalRef.current` 是客户端拿到的"我以为在处理的那个提案"。不匹配就返回 null——也就是**当操作在等待期间被改动过，批准就作废**，而不是"按最新版本执行"。
 
-### 只认 allow-once
+### Only allow-once Counts
 
 ```ts
 export async function resolveOperatorApprovalDecision<T>(params: {
@@ -210,7 +208,7 @@ if (
 
 精确把该项设成 `false` 不需要额外批准（它只会减少权力）。注意"精确"二字：`value` 必须是 `false` 字面量，`"0"`、`"no"`、`"False "` 都不算——这条判断不接受语义等价。
 
-### 文案本身是安全设计的一部分
+### The Wording Is Part of the Safety Design
 
 当提议是把该项设成 `true` 时，返回给用户的说明是：
 
@@ -224,7 +222,7 @@ if (
 
 ## Verified Inference
 
-### 先证明模型能用
+### Prove the Model Works First
 
 ```ts
 export async function requireSystemAgentInferenceRoute(
@@ -245,7 +243,7 @@ export async function requireSystemAgentInferenceRoute(
 
 binding 不是单纯的路由对象，它带着**执行指纹**：`createSystemAgentVerifiedInferenceBinding` 会记录路由身份、auth profile store、owner plugin artifacts。`hasCurrentSystemAgentOwnerPluginArtifacts` 在执行前再核对一次——插件被换掉，旧 binding 立刻失效。这防的是"验证过的是 A 插件提供的模型，执行时已经是 B 插件"。
 
-### persistent 操作要再验一次
+### persistent Operations Get Re-Validated
 
 ```ts
 await requireSystemAgentInferenceRoute(opts.verifiedInference, "conversation");
@@ -257,11 +255,11 @@ if (approved && isPersistentSystemAgentOperation(operation)) {
 
 为什么 persistent 要单独验：这类操作**可能改掉正在驱动这次对话的推理路由**（比如改默认模型）。如果改完才发现新路由不可用，用户就被留在一个"配错了、而且没有一个能用的 agent 来修"的状态里。所以第二次验证的语义不是"还能不能说话"，而是"改完之后还有人能说话"。
 
-### run 期还要一把插件锁
+### Runs Also Take a Plugin Lock
 
 当路由要求用插件提供的 runtime（`route.runner === "embedded"` 且 `agentHarnessRuntimeOverride === "openclaw"`）时，`runSystemAgent` 会拿 `plugin-lifecycle-lease` 的租约、读一次配置快照、再核一次 artifacts，然后才在 `withPluginRuntimeRegistryScope` 里跑。三件事都为了同一件事：**执行期间，提供推理的那个插件不会被换掉。**
 
-## Overview 是现场事实，不是猜测
+## Overview Is Live Fact, Not Guesswork
 
 `loadSystemAgentOverview` 产出的对象里有几处值得单独说，因为它们决定了模型"看到的世界"有多准：
 
@@ -300,7 +298,7 @@ const SENSITIVE_CONFIG_CONTAINER_KEYS = new Set(["env", "headers"]);
 
 ## The Rescue Path
 
-### 只有最坏情况才开
+### Only in the Worst Case Does It Turn On
 
 当 Gateway 起不来、或者配置把正常的 agent 弄坏了，用户还有一条路：在聊天里发 `/openclaw <命令>`。这条路的门比 CLI 严得多：
 
@@ -325,7 +323,7 @@ if (!isDirectMessage) {
 
 看似反直觉——为什么救急通道反而要求最宽松的执行姿态？因为它的前提是"Gateway 已经坏了"。在这种状态下，任何需要沙箱或审批基础设施才能完成的操作都不可靠；与其让一条半残的通道给出不确定结果，不如明确要求"这台机器本来就已经是完全信任的执行环境"，否则拒绝服务。**这不是放宽安全，而是承认：救急只能在已经放弃隔离的机器上工作。**
 
-### 待批准操作存在插件状态里
+### Pending Approvals Live in Plugin State
 
 ```ts
 const RESCUE_PENDING_NAMESPACE = "rescue-pending";
@@ -352,7 +350,7 @@ const RESCUE_PENDING_TTL_MS = 15 * 60_000;
 
 从存储里读回一个待批准操作时，会按这张表**重建**对象，多余的键丢弃、缺必填的丢弃（`parsePendingOperation` 里先算 `allowed` 集合）。这是"存储不可信"的正确姿势：插件状态是落盘的，可能被旧版本写坏、也可能被手工改过。
 
-### 五类操作在消息通道里明确拒绝
+### Five Operation Kinds Are Explicitly Refused in Chat
 
 ```ts
 if (operation.kind === "open-tui") { ... "cannot open the local TUI from a message channel." }
@@ -386,8 +384,7 @@ if (operation.kind === "plugin-install") { ... "because plugin install downloads
 | 给模型看的配置是原样的 | 37 KB 的 `config-redaction`：`env`/`headers` 整容器敏感，argv 模板分 inline/separate 处理，半截 SecretRef 也按敏感处理 |
 | CLI 探测超时等于没装 | 超时是 `found: true` + `timedOut: true`，只有 `ENOENT` 才是 not-found |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **改系统之前先证明能判断**：`requireSystemAgentInferenceRoute` 是每次运行的前置条件，persistent 操作还要再验一次（因为它可能改掉驱动对话的路由），binding 带执行指纹与插件 artifacts，插件一换即失效。
 2. **批准是哈希、是逐次、是不许自授权**：只认 `allow-once`，哈希不匹配即作废；任何触及 `autoApproveChanges` 的提议都要人来点头，且批准文案会讲清"这是常设授权"。
 3. **救急是最坏情况的通道**：要求沙箱关 + exec full + owner + DM，pending 存在插件状态里（1024 条 / 15 min / 拒新），读回时按字段白名单重建，五类操作直接拒绝并给替代动作。

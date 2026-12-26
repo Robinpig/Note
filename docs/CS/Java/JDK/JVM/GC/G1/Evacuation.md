@@ -129,6 +129,130 @@ void G1ParCopyClosure<barrier, should_mark>::do_oop_work(T* p) {
    - `should_mark`（根扫描）时在 bitmap 中标记对象（供后续可选转移/并发引用处理）；
 3. **收尾**：`trim_queue_partially()` 在扫描引用时顺便处理本地队列，避免待处理任务无限堆积。
 
+## Parallel Evacuation Task and Work Distribution
+
+`G1YoungCollector::evacuate_initial_collection_set()` 建立 `G1RootProcessor`，然后以 `G1EvacuateRegionsTask` 在所有 active worker 上并行执行；`G1EvacuateRegionsBaseTask::work()` 是每个 worker 的统一入口：
+
+```cpp
+// src/hotspot/share/gc/g1/g1YoungCollector.cpp（JDK 25 摘录，节选）
+void work(uint worker_id) {
+  start_work(worker_id);
+
+  {
+    ResourceMark rm;
+
+    G1ParScanThreadState* pss = _per_thread_states->state_for_worker(worker_id);
+    pss->set_ref_discoverer(_g1h->ref_processor_stw());
+
+    if (!Atomic::cmpxchg(&_pinned_regions_recorded, false, true)) {
+      record_pinned_regions(pss, worker_id);
+    }
+    scan_roots(pss, worker_id);
+    evacuate_live_objects(pss, worker_id);
+  }
+
+  end_work(worker_id);
+}
+```
+
+这里有四个关键设计：
+
+- **每个 worker 一个 `G1ParScanThreadState`**：内含本 worker 的 `G1ScannerTasksQueue`、PLAB 分配器、`AgeTable`、本地 tenuring threshold、`PartialArraySplitter`、NUMA 分配统计、evacuation failure 记录与 `G1OopStarChunkedList` 等。worker 之间只通过任务队列、转发指针 CAS 与共享 RSet/统计交互，大部分热路径无锁。
+- **pinned Region 必须先登记**：`record_pinned_regions()` 遍历 CSet，把所有 `has_pinned_objects()` 的 Region 调 `record_evacuation_failed_region(r, worker_id, true)`。原因是 JNI critical 区域可能只被 native 代码持有，没有任何 Java 引用会触发 `G1ParCopyClosure` 的 pinned 分支；如果只靠引用遇到对象时再登记，就会漏掉整个 Region。`Atomic::cmpxchg(&_pinned_regions_recorded, false, true)` 保证只有一个 worker 做这件事。
+- **`scan_roots` 按任务类型不同**：初始疏散任务的 `G1EvacuateRegionsTask::scan_roots()` 依次调用 `_root_processor->evacuate_roots()`、`rem_set()->scan_heap_roots(pss, worker_id, ScanHR, ObjCopy, has_optional)` 与 `scan_collection_set_code_roots(pss, worker_id, CodeRoots, ObjCopy)`；传入 `ObjCopy`/`OptObjCopy` 作为 trim 阶段名，是为了让 RSet/code root 扫描中顺手做的对象复制时间被正确扣除并计入复制阶段（见 [Telemetry](/docs/CS/Java/JDK/JVM/GC/G1/Telemetry.md) 的 trim-time 转移）。
+- **optional 任务重扫范围更小**：`G1EvacuateOptionalRegionsTask::scan_roots()` 不建 `G1RootProcessor`，只扫描 heap roots、CSet code roots 与 optional roots，全部使用 `OptScanHR / OptCodeRoots / OptObjCopy` 独立记时，避免 optional 尝试污染 initial 段的统计。传入 `remember_already_scanned_cards=true` 的效果是：这次扫描过的卡写回 `g1_scanned_card_val` 而不是 `clean_card_val`，相关 Region 被记入 `_all_dirty_regions`，在 GC 收尾时统一清理；若本次只跑了 initial pass，则卡在 initial 扫描时已清成 `clean_card_val`，不会进入该清理集合。
+
+<div style="text-align: center;">
+
+![G1 Evacuation 并行任务分发](./img/g1-evacuation-task-queue-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. 并行疏散任务分发：上方是每个 worker 的本地队列、overflow stack 与 `ScannerTask` 三类分流（`oop*`、`narrowOop*`、`PartialArrayState*`）；中部是队列空后从其他 worker 窃取任务与 `TaskTerminator` 的空投票终止；下方是大对象数组复制后按 chunk 切分、由当前 worker 处理初始段、其他 worker 原子 claim 后续段的流程。</p>
+
+### ScannerTask: Reference Slots as Work Items
+
+疏散队列里流动的不是“待复制的对象”，而是**引用槽地址**：worker 扫描一个对象时，把它的每个引用字段地址压入本地队列；真正处理任务时再去读字段当前指向的对象并决定是否复制。JDK 25 把这些工作项统一成带 2 bit 标签的 `ScannerTask`：
+
+```cpp
+// src/hotspot/share/gc/shared/taskqueue.hpp（JDK 25 摘录，节选）
+class ScannerTask {
+  void* _p;
+  static const uintptr_t OopTag = 0;
+  static const uintptr_t NarrowOopTag = 1;
+  static const uintptr_t PartialArrayTag = 2;
+  static const uintptr_t TagSize = 2;
+  static const uintptr_t TagAlignment = 1 << TagSize;
+  static const uintptr_t TagMask = TagAlignment - 1;
+  // ...
+};
+```
+
+三种任务分别对应：普通 `oop*` 字段、压缩指针 `narrowOop*` 字段、以及大对象数组的 `PartialArrayState*` 分片状态。队列类型是 `OverflowTaskQueue<ScannerTask, mtGC>`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1CollectedHeap.hpp（JDK 25 摘录）
+typedef OverflowTaskQueue<ScannerTask, mtGC>           G1ScannerTasksQueue;
+typedef GenericTaskQueueSet<G1ScannerTasksQueue, mtGC> G1ScannerTasksQueueSet;
+```
+
+`OverflowTaskQueue` 在本地队列满时把任务溢出到 overflow stack，因此“扫描对象时产生新引用”不会因为队列容量不足而阻塞。`G1ParScanThreadState::trim_queue_to_threshold()` 的消费顺序是**先排空 overflow，再弹本地队列**：
+
+```cpp
+// src/hotspot/share/gc/g1/g1ParScanThreadState.cpp（JDK 25 摘录）
+void G1ParScanThreadState::trim_queue_to_threshold(uint threshold) {
+  ScannerTask task;
+  do {
+    while (_task_queue->pop_overflow(task)) {
+      if (!_task_queue->try_push_to_taskqueue(task)) {
+        dispatch_task(task, false);
+      }
+    }
+    while (_task_queue->pop_local(task, threshold)) {
+      dispatch_task(task, false);
+    }
+  } while (!_task_queue->overflow_empty());
+}
+```
+
+`trim_queue()` 以 `threshold = 0` 完全排空；`trim_queue_partially()` 只在“overflow 非空或本地队列长度超过上阈值”时触发，排到 `_stack_trim_lower_threshold` 为止。两个阈值由 `GCDrainStackTargetSize` 导出（上阈值 `GCDrainStackTargetSize * 2 + 1`，下阈值 `GCDrainStackTargetSize`）。这样扫描过程既不会让本地栈无限增长，也不会每发现一个引用就立刻深度优先地追下去，而是在“广度排队”和“及时消化”之间保持节奏。
+
+`dispatch_task()` 对引用槽任务调用 `do_oop_evac()`：读取字段对象、**重新检查 `region_attr(obj)`**（RSet 扫描允许同一张卡被多个 worker 重复 claim，发现的任务可能已不在 CSet，源码注释明确把这种竞争视为 benign race），再根据 mark word 是否已转发决定读 `forwardee` 还是调用 `do_copy_to_survivor_space()`，把新地址写回槽位并执行 `write_ref_field_post()`。
+
+### Work Stealing and Termination
+
+`G1ParEvacuateFollowersClosure::do_void()` 是每个 worker 在根/RSet 扫描之后的主循环：
+
+```cpp
+// src/hotspot/share/gc/g1/g1YoungCollector.cpp（JDK 25 摘录，节选）
+void do_void() {
+  EventGCPhaseParallel event;
+  G1ParScanThreadState* const pss = par_scan_state();
+  pss->trim_queue();
+  event.commit(GCId::current(), pss->worker_id(), G1GCPhaseTimes::phase_name(_phase));
+  do {
+    EventGCPhaseParallel event;
+    pss->steal_and_trim_queue(queues());
+    event.commit(GCId::current(), pss->worker_id(), G1GCPhaseTimes::phase_name(_phase));
+  } while (!offer_termination());
+}
+```
+
+- **先处理自己的队列**：`trim_queue()` 把根扫描与 RSet 扫描压入的本地任务全部消化；
+- **偷任务**：`steal_and_trim_queue()` 反复调用 `task_queues->steal(_worker_id, stolen_task)`；每偷到一个任务就 `dispatch_task(stolen_task, true)`，并 `trim_queue()` 消化处理它新产生的本地任务，直到没有可偷任务。`stolen` 标志会让部分数组任务走不同策略（偷来的分片处理完后由本 worker 继续处理下一个分片，避免把任务放回原队列）；
+- **终止协议**：偷不到任务后调用 `offer_termination()`，底层是 `TaskTerminator`（用 `num_workers` 与 `G1ScannerTasksQueueSet` 构造）。只有所有 worker 都表示“我空了”且队列集合确实为空，终止才成立；如果其他 worker 中途又推入任务，终止计数会被重置。`offer_termination()` 自己单独计时并提交一个 `GCPhaseParallel` 事件（阶段名 `Termination`），`evacuate_live_objects()` 再从 `ObjCopy` 总时间里减去 `term_time`、单独记录 `Termination` 与 `term_attempts`，因此 `gc+phases` 里 `Object Copy` 与 `Termination` 不会重复计入等待时间。
+
+### Large Object Arrays as Split Tasks
+
+大对象数组是并行疏散的典型拖尾源：一个存活的大数组被复制到目标 Region 后，扫描它的每个元素引用如果全由同一个 worker 做，其他 worker 只能干等。`G1ParScanThreadState::start_partial_objarray()` 在复制完成后调用 `PartialArraySplitter::start(_task_queue, nullptr, to_array, array_length)`：
+
+- 数组长度不超过 chunk 大小时，`start()` 返回整个长度，当前 worker 直接扫描完，不产生额外任务；
+- 超过 chunk 大小时，分配一个 `PartialArrayState`（保存 `_source`、`_destination`、`_length` 与原子 `_index`，并用引用计数管理生命周期），按 `ParGCArrayScanChunk` 把后续区间包装成 `PartialArrayTag` 的 `ScannerTask` 压入队列，当前 worker 只扫描初始 chunk；
+- 其他 worker 可以偷到这些分片任务，通过 `PartialArrayState::index_addr()` 上的原子加来 claim 下一个连续区间；`PartialArrayTaskStepper` 决定是否继续投放新的分片任务，避免队列被一个大数组一次性塞满；
+- `PartialArrayStateManager` 为每个 worker 提供带 free-list 的 allocator，且 state 从 arena 分配；如果并发标记中止或暂停提前结束，可以直接丢弃队列并按 arena 整体回收，不必遍历队列逐个减引用计数。
+
+因此大数组的引用扫描从“复制它的 worker 独自完成”变成“可被多 worker 并行消费的分片任务”，同时不会像并发标记的 continuation 那样在每个 `do_marking_step` 之间反复中断单个 worker。
+
 ## Copy and PLAB Allocation
 
 `G1ParScanThreadState::do_copy_to_survivor_space(region_attr, old, old_mark)` 负责分配目标空间、复制对象与安装转发指针。核心流程：

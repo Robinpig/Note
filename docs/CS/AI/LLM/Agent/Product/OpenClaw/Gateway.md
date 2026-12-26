@@ -63,7 +63,7 @@ Gateway 是 OpenClaw 里唯一被信任的进程，也是唯一常驻监听端�
 
 RPC 面由**规格（spec）**驱动，不是由 handler 反向注册。核心规格在 `methods/core-descriptors.ts` 与 `core-descriptors.appended.ts`，每条都是一行元组，头元素是方法名；每条形如 `[name, family, scope, since, policy]`：`family` 决定懒加载分组，`policy` 是可选的策略对象（`advertise`、`startup`、`controlPlaneWrite`、`shareKey`、`sessionAccess`、`lifetime`）。追加文件的存在说明这张表已经大到需要分片维护。
 
-### 规格与实现怎么接上
+### How Specs Meet Implementations
 
 两条链在 `createCoreGatewayMethodDescriptors()` 里汇合。这段代码不到二十行，却是整个 RPC 面的结构约束：
 
@@ -94,7 +94,7 @@ for (const name of Object.keys(handlers)) {
 
 这就是「不允许野生方法」的落地方式：不靠 code review，靠启动期抛错。同理，`createGatewayMethodRegistry()` 遇到同名二次注册也是抛 `gateway method already registered`，而不是后覆盖前。
 
-### 六条不变式：normalizeDescriptor 的抛错点
+### Six Invariants: Where normalizeDescriptor Throws
 
 每条 descriptor 进注册表前先过 `normalizeDescriptor()`，六种情况直接抛：
 
@@ -121,7 +121,7 @@ for (const name of Object.keys(handlers)) {
 
 声明了 `shareKey` 的只读方法会多出一条读缓存路径。`getReadSharing(name)` 返回三元组，其中 `shareMaxAgeMs` 的缺省值是 **1,000 毫秒**（`descriptor?.shareMaxAgeMs ?? 1_000`）。这个数字说明读共享的定位：它挡的是同一批客户端在**一秒内**对同一份投影的重复拉取，不是替代数据库缓存。
 
-### 注册表怎么组装：core 先、插件中、aux 兜底
+### Assembling the Registry: core First, Plugins Mid, aux Last
 
 真正的组装点在 `server-core-runtime.ts` 的 `buildAttachedGatewayMethodRegistry()`，三段拼接，顺序就是优先级声明：
 
@@ -177,7 +177,7 @@ return createGatewayMethodRegistry(
 4. **方法授权**：`server-methods/method-authorization.ts` 的 `authorizeGatewayMethod()`。
 5. **控制面写节流**：仅对带 `controlPlaneWrite` 的方法生效。
 
-### 第④道：十二级早退阶梯，不是一次角色判断
+### Check 4: A Twelve-Step Early-Exit Ladder, Not One Role Test
 
 `authorizeGatewayMethod()` 是两百多行 if-return，但结构极清楚：**从上往下、命中即返**。顺序本身就是优先级，改动顺序等于改动语义：
 
@@ -207,7 +207,7 @@ if (scopes.includes(ADMIN_SCOPE)) return { error: null };          // 注意：a
 
 startup 门的错误形状是固定的：`UNAVAILABLE`、`retryable: true`、`retryAfterMs` 默认 **500ms**，并按 `[100, 2000]` 夹取；`details.reason` 恒为 `startup-sidecars`。同在 `packages/gateway-protocol/src/startup-unavailable.ts` 里的还有两条常被忽略的约定：启动期挂起连接的准入等待是 **300,000ms（5 分钟）**，而启动期关闭 WS 用的是 `1013` + `"gateway starting"`——客户端应当据此重连，而不是当成断线故障。
 
-### 第⑤道：固定窗口，键在方法维度上
+### Check 5: Fixed Windows, Keyed per Method
 
 节流只覆盖声明了 `controlPlaneWrite` 的方法。实现是一个进程内的 `Map`，键和窗口都在下面这段里：
 
@@ -256,7 +256,7 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 - 会话键使用保留命名空间，外部请求**不能**借 API 写进某个真实用户的会话命名空间。
 - 鉴权用 Bearer 承载 operator scopes：外部调用者和 Control UI 走同一套授权，不另开一套。
 
-### 五个头部字段决定请求落到哪里
+### Five Headers Decide Where a Request Lands
 
 `/v1/chat/completions` 的路由不是靠 URL 参数，而是靠一组 `x-openclaw-*` 头（`http-utils.ts`）：
 
@@ -273,7 +273,7 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 - **保留会话键有四类。** `subagent:`、`cron:`、`acp:` 三个前缀，加上 harness 会话键（未建或受保护的），一律拒绝外部指定。这条挡的正是「借 API 写进别人会话」。
 - **不给会话键时是「新建」而不是「复用」。** 有 `user` 字段则拼 `<prefix>-user:<user>`，没有则拼 `<prefix>:<uuid>`，最后再交给 `buildAgentMainSessionKey()` 定型。也就是说同一个 `user` 天然共享一条会话，不传 `user` 每次都是新会话。
 
-### 请求体：白名单字段与五条范围校验
+### Request Body: Whitelisted Fields, Five Range Checks
 
 请求体走 zod 白名单，未列字段不会进下游。范围校验集中在 `openai-compat-errors.ts`，超出即 400：
 
@@ -285,7 +285,7 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 
 体积与图像有硬上限（`openai-compatible-input-limits.ts`）：请求体 **20 MiB**、图像分片最多 **8** 个、图像总量 **20 MiB**；chat completions 面 `images.allowUrl` 缺省为 **false**（responses 面才是 true），要收远程图必须显式开白名单。
 
-### 错误映射：把内部失败原因折成 OpenAI 的 error.type
+### Error Mapping: Internal Reasons Folded Into OpenAI error.type
 
 内部 `FailoverReason` 到 HTTP 的映射是一张显式表（`resolveOpenAiCompatError()`），不是笼统 500：
 
@@ -302,7 +302,7 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 
 这张表的意义在于：**调用方按 OpenAI SDK 的错误处理写一遍就够了**，不需要知道 OpenClaw 内部有 failover 这回事。
 
-### 鉴权：Bearer 就是 operator scopes
+### Auth: The Bearer Token Is operator scopes
 
 这一面不另建身份体系——Bearer 解出来的就是 operator scopes。随后 `authorizeOpenAiCompatibleHttpSession()` 会造一个合成 client，其 scopes 极简：`senderIsOwner ? [ADMIN_SCOPE] : []`。于是两件事自动成立：
 
@@ -359,23 +359,31 @@ Gateway 能在同一端口上冒充 OpenAI：`/v1/models`、`/v1/chat/completion
 - [Pi 枢纽页](/docs/CS/AI/LLM/Agent/Product/Pi/Pi.md)（同样是「单进程多面」的对照样本）
 - [CcHaha 枢纽页](/docs/CS/AI/LLM/Agent/Product/CcHaha/CcHaha.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/gateway/server-start.ts` | `startGatewayServerCore(port = 18789)` 与五步启动链 |
+| `src/gateway/boot.ts` | `BOOT.md` runner，`MAX_BOOT_FILE_BYTES = 16MB` |
+| `src/gateway/gateway-http-route-contracts.ts` | 探针与 `/__openclaw__/*` 路径常量 |
+| `src/gateway/control-plane-rate-limit.ts` | 30 次/60 秒，键 `方法\|设备\|IP` |
+| `src/gateway/methods/core-descriptors.ts`、`core-descriptors.appended.ts` | 576 条规格 |
+| `src/gateway/methods/core-method-policy.ts` | `advertise`、`STARTUP_UNAVAILABLE_GATEWAY_METHODS`、`resolveCoreOperatorGatewayMethodScope` |
+| `src/gateway/server-methods/method-authorization.ts` | `authorizeGatewayMethod()` |
+| `src/gateway/server/ws-origin-policy.ts` | 长连接的策略失效与 `code: 4001` |
+| `src/gateway/chat-display-projection.core.ts`、`chat-display-projection.history.ts` | 投影链 |
+| `src/agents/mcp-app-sandbox.ts` | `resolveMcpAppSandboxPort = resolveSandboxHostPort` |
+| `src/gateway/methods/registry.ts` | `createGatewayMethodRegistry()`、`normalizeDescriptor()` 的六条不变式、读共享缺省 1,000ms |
+| `src/gateway/methods/descriptor.ts` | `GatewayMethodOwner` 五种、`NODE/DYNAMIC_GATEWAY_METHOD_SCOPE`、插件缺省 `ADMIN_SCOPE` |
+| `src/gateway/server-core-runtime.ts` | `buildAttachedGatewayMethodRegistry()`：`[core, plugin, aux]` 三段组装与 `update.run` 的 `advertise = false` |
+| `src/gateway/method-scopes.ts` | `resolveScopedMethod(method) ?? ADMIN_SCOPE`、`authorizeOperatorScopesForRequiredScope()` 的四种会话级降级 |
+| `packages/gateway-protocol/src/startup-unavailable.ts` | `GATEWAY_STARTUP_RETRY_AFTER_MS = 500`、夹取区间、`1013` 关闭码、准入等待 300s |
+| `src/gateway/openai-http.ts`、`openai-compat-errors.ts`、`openai-compatible-input-limits.ts` | 请求白名单、范围校验、错误映射、20 MiB / 8 片上限 |
+| `src/gateway/http-utils.ts` | 五个 `x-openclaw-*` 头、保留会话键四类、`authorizeOpenAiCompatibleHttpSession()` |
+
 ## References
 
-1. `src/gateway/server-start.ts` — `startGatewayServerCore(port = 18789)` 与五步启动链
-2. `src/gateway/boot.ts` — `BOOT.md` runner，`MAX_BOOT_FILE_BYTES = 16MB`
-3. `src/gateway/gateway-http-route-contracts.ts` — 探针与 `/__openclaw__/*` 路径常量
-4. `src/gateway/control-plane-rate-limit.ts` — 30 次/60 秒，键 `方法|设备|IP`
-5. `src/gateway/methods/core-descriptors.ts`、`core-descriptors.appended.ts` — 576 条规格
-6. `src/gateway/methods/core-method-policy.ts` — `advertise`、`STARTUP_UNAVAILABLE_GATEWAY_METHODS`、`resolveCoreOperatorGatewayMethodScope`
-7. `src/gateway/server-methods/method-authorization.ts` — `authorizeGatewayMethod()`
-8. `src/gateway/server/ws-origin-policy.ts` — 长连接的策略失效与 `code: 4001`
-9. `src/gateway/chat-display-projection.core.ts`、`chat-display-projection.history.ts` — 投影链
-10. `src/agents/mcp-app-sandbox.ts` — `resolveMcpAppSandboxPort = resolveSandboxHostPort`
-11. `src/gateway/methods/registry.ts` — `createGatewayMethodRegistry()`、`normalizeDescriptor()` 的六条不变式、读共享缺省 1,000ms
-12. `src/gateway/methods/descriptor.ts` — `GatewayMethodOwner` 五种、`NODE/DYNAMIC_GATEWAY_METHOD_SCOPE`、插件缺省 `ADMIN_SCOPE`
-13. `src/gateway/server-core-runtime.ts` — `buildAttachedGatewayMethodRegistry()`：`[core, plugin, aux]` 三段组装与 `update.run` 的 `advertise = false`
-14. `src/gateway/method-scopes.ts` — `resolveScopedMethod(method) ?? ADMIN_SCOPE`、`authorizeOperatorScopesForRequiredScope()` 的四种会话级降级
-15. `packages/gateway-protocol/src/startup-unavailable.ts` — `GATEWAY_STARTUP_RETRY_AFTER_MS = 500`、夹取区间、`1013` 关闭码、准入等待 300s
-16. `src/gateway/openai-http.ts`、`openai-compat-errors.ts`、`openai-compatible-input-limits.ts` — 请求白名单、范围校验、错误映射、20 MiB / 8 片上限
-17. `src/gateway/http-utils.ts` — 五个 `x-openclaw-*` 头、保留会话键四类、`authorizeOpenAiCompatibleHttpSession()`
-18. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/gateway`（162 篇）
+- [OpenAI Chat Completions API（兼容层对齐的请求/响应形状）](https://platform.openai.com/docs/api-reference/chat)
+- [RFC 6455：The WebSocket Protocol（长连接的关闭码与 ping/pong）](https://www.rfc-editor.org/rfc/rfc6455)
+- [RFC 6750：Bearer Token（`Authorization` 头的唯一合法形态）](https://www.rfc-editor.org/rfc/rfc6750)
+- [OpenClaw 官方文档：Gateway](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/gateway)

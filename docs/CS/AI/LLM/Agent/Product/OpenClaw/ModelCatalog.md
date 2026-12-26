@@ -1,5 +1,3 @@
-# ModelCatalog
-
 ## Introduction
 
 `src/model-catalog/` 17 个非测试源文件、`src/model-picker/` 2 个。前者回答"有哪些模型、多少钱"，后者回答"用户选了其中一个之后，会话里要改哪些东西"。
@@ -16,7 +14,7 @@
 
 ## Mental Model
 
-### 目录是"规划"出来的，不是"加载"出来的
+### The Catalog Is Planned, Not Loaded
 
 ```ts
 export function planEffectiveModelCatalogRows(params: {
@@ -45,7 +43,7 @@ export function planEffectiveModelCatalogRows(params: {
 
 `planManifestModelCatalogSuppressions` 单独导出，说明"压制（suppression）"是一等公民：一条远端声明可以让 manifest 里的某个模型**从列表里消失**（下线），这类记录与"新增模型"是两件事，不能混在同一张表里。
 
-### 远端目录是"快照 + 发布"，不是"拉到就用"
+### Remote Catalog Is Snapshot Plus Release, Not Fetch and Use
 
 ```ts
 export type RemoteCatalogPublicationResult = "published" | "unchanged" | "superseded";
@@ -74,7 +72,7 @@ export function publishRemoteModelCatalogSnapshot(
 
 先比"当前快照还是不是我读到的那一份"，是才写。否则返回 `false`——**启动期两次刷新撞车时，先完成者生效，后完成者不覆盖**。
 
-### 快照用 AsyncContext 隔离，能临时"看不见"
+### Snapshots Are Isolated by AsyncContext and Can Go Invisible
 
 ```ts
 const remoteCatalogScope = new AsyncContext<{ catalog: ActiveRemoteModelCatalog | null }>(...)
@@ -87,7 +85,7 @@ export function runOutsideRemoteModelCatalogSnapshot<T>(run: () => T): T
 
 后者的用途很具体：有些代码路径必须读"纯 manifest 目录"（比如诊断、或对 overlay 自身的校验），如果它拿到了叠加结果，就会得出"远端说自己是存在的"这种循环结论。
 
-### 生效还要求"源仍然有效"
+### Applying Also Requires the Source Still Being Valid
 
 ```ts
 export function getActiveRemoteModelCatalog(config: OpenClawConfig): ActiveRemoteModelCatalog | undefined {
@@ -104,7 +102,7 @@ export function getActiveRemoteModelCatalog(config: OpenClawConfig): ActiveRemot
 
 `getRemoteModelCatalogProviderOverlay` 也据此取 overlay，并按 `normalizeProviderId` 归一 provider 名——`Anthropic` 与 `anthropic` 是同一个 provider。
 
-### 定价是一份"上下文"，按 config 缓存
+### Pricing Is a Context, Cached per config
 
 ```ts
 const pricingContextByConfig = new WeakMap<...>();
@@ -127,7 +125,7 @@ export function hasKnownPricing(pricing: PricingValue): boolean
 
 <p style="text-align: center;">图 1. 目录的三份输入如何合成一行：左为 manifest 规划（含压制与过滤），中为远端 overlay 的快照 / 发布三态 / 作用域隔离，右为定价上下文与"未知≠免费"，底部是一次模型切换要过的关卡。</p>
 
-## Picker: 切一个模型要动多少东西
+## Picker: What Switching a Model Touches
 
 `applySessionModelSelection` 19 KB，做的是"把选中的模型落到会话上"。看它的 import 清单就知道这不是一次赋值：
 
@@ -161,8 +159,7 @@ export function hasKnownPricing(pricing: PricingValue): boolean
 | 切模型就是改一个字段 | 权限 / 可见性 / 凭证 / worker 放置 / 会话锁 / 粘性持久化 / 快照事务 / 后续队列，八道 |
 | 切换成功等于记住成功 | 粘性是 best-effort，两者分开报 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **目录是合成物**：manifest 声明 + 远端 overlay + 定价，三者叠加后的那一行才是"有效模型"；压制与新增分开记录。
 2. **远端目录靠快照发布治理**：`published` / `unchanged` / `superseded` 三态 + 启动期"世代未变才写"，避免旧数据盖新数据。
 3. **切换模型是一次跨子系统事务**：权限、可见性、凭证、执行体、会话锁、粘性、快照字段、后续队列，任何一处不过都不该半途生效。

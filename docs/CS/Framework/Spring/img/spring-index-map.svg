@@ -22,7 +22,7 @@
   <rect x="315.8" y="218" width="3.6" height="146" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp3)"/>
 <text x="328" y="237" font-size="9.4" fill="#1e1e1e" font-weight="600">Web and Reactive</text>
 <text x="328" y="253" font-size="7.4" fill="#495057">MVC · webflux · Reactive</text>
-<text x="328" y="267.5" font-size="7.4" fill="#495057">RestClient · WebSocket</text>
+<text x="328" y="267.5" font-size="7.4" fill="#495057">WebClient · RestClient · WebSocket</text>
 <text x="328" y="282.0" font-size="6.8" fill="#6C757D">DispatcherServlet / Reactor</text>
   <rect x="590" y="218" width="250" height="146" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
   <clipPath id="cp4"><rect x="590" y="218" width="250" height="146" rx="9.5"/></clipPath>

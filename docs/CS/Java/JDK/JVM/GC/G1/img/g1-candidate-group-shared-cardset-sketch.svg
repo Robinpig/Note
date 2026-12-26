@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="610" viewBox="0 0 940 610" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 候选组：共享 CardSet、效率分母与 retained 预算</title>
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="317" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="7.4" refY="4" orient="auto">
+      <path d="M1,1 L7.4,4 L1,7" fill="none" stroke="#1e1e1e" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="30" y="30" font-size="15" fill="#1e1e1e" text-anchor="start" font-weight="600">G1 候选组：共享 CardSet、效率分母与 retained 预算</text>
+  <text x="30" y="49" font-size="9.6" fill="#495057" text-anchor="start" font-weight="normal">G1CSetCandidateGroup 把“会同一次 Mixed 疏散的 Region”绑成一个卡集与效率单元；retained 则是单 Region 组</text>
+  <rect x="30" y="66" width="880" height="208" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="85.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">① G1CSetCandidateGroup：组内共享一个 G1CardSet</text>
+  <rect x="46" y="92" width="160" height="104" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="126.0" y="135.0" font-size="9.6" fill="#1f2a3a" text-anchor="middle" font-weight="600">Region A</text>
+  <text x="126.0" y="149.1" font-size="7.9" fill="#1f2a3a" text-anchor="middle">node_index = 0</text>
+  <text x="126.0" y="161.5" font-size="7.9" fill="#1f2a3a" text-anchor="middle">r-&gt;install_cset_group(this)</text>
+  <rect x="46" y="206" width="160" height="42" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="126.0" y="230.0" font-size="8.6" fill="#1f2a3a" text-anchor="middle">Region B / C 同组</text>
+  <line x1="208" y1="148" x2="244" y2="148" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="208" y1="222" x2="244" y2="190" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="246" y="104" width="282" height="106" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="387.0" y="135.6" font-size="9.8" fill="#1f2a3a" text-anchor="middle" font-weight="600">组共享 G1CardSet (_card_set)</text>
+  <text x="387.0" y="149.9" font-size="7.9" fill="#1f2a3a" text-anchor="middle">_card_set_mm：组专属内存管理器</text>
+  <text x="387.0" y="162.3" font-size="7.9" fill="#1f2a3a" text-anchor="middle">桶内只记录“组外 → 组内”的卡</text>
+  <text x="387.0" y="174.7" font-size="7.9" fill="#1f2a3a" text-anchor="middle">A ↔ B 等同组 Region 相互引用不记卡</text>
+  <text x="387.0" y="187.1" font-size="7.9" fill="#1f2a3a" text-anchor="middle">RSet.card_set() 直接委托到组卡集</text>
+  <line x1="530" y1="156" x2="562" y2="156" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="564" y="88" width="330" height="60" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="729.0" y="108.8" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">G1CSetCandidateGroup 字段</text>
+  <text x="729.0" y="122.5" font-size="7.9" fill="#1f2a3a" text-anchor="middle">_candidates: CandidateInfo{ _r, _num_unreclaimed }</text>
+  <text x="729.0" y="134.9" font-size="7.9" fill="#1f2a3a" text-anchor="middle">_reclaimable_bytes / _gc_efficiency / _group_id</text>
+  <rect x="564" y="158" width="330" height="102" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="729.0" y="187.8" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">_group_id 约定与生命周期</text>
+  <text x="729.0" y="201.5" font-size="7.7" fill="#1f2a3a" text-anchor="middle">0：retained 单 Region 组；1：全部 Young Region 组</text>
+  <text x="729.0" y="213.7" font-size="7.7" fill="#1f2a3a" text-anchor="middle">≥2：create_marking_groups() 每次 reset 后顺序编号</text>
+  <text x="729.0" y="225.9" font-size="7.7" fill="#1f2a3a" text-anchor="middle">clear(true)：逐个 uninstall_cset_group + 清 empty card set</text>
+  <text x="729.0" y="238.1" font-size="7.7" fill="#1f2a3a" text-anchor="middle">组内不允许混合 marking 与 retained 来源</text>
+  <text x="46" y="266" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">共享卡集的两个收益：省掉每 Region 一套卡集容器的内存；同组 Region 同生共死，组内互指引用不再占卡表项。</text>
+  <rect x="30" y="288" width="880" height="186" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="307.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">② 组效率：分子是整组可回收字节，分母按“逐 Region + 整组一次”拆开</text>
+  <rect x="44" y="314" width="270" height="108" rx="8" fill="#cfe8ff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="179.0" y="346.6" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">predict_group_total_time_ms()</text>
+  <text x="179.0" y="360.3" font-size="7.8" fill="#1f2a3a" text-anchor="middle">逐 Region 累加（for_young_only_phase=false）：</text>
+  <text x="179.0" y="372.6" font-size="7.8" fill="#1f2a3a" text-anchor="middle">predict_bytes_to_copy(r)</text>
+  <text x="179.0" y="384.9" font-size="7.8" fill="#1f2a3a" text-anchor="middle">predict_region_copy_time_ms(r)</text>
+  <text x="179.0" y="397.2" font-size="7.8" fill="#1f2a3a" text-anchor="middle">predict_region_code_root_scan_time(r)</text>
+  <rect x="330" y="314" width="250" height="108" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="455.0" y="346.6" font-size="9.2" fill="#1f2a3a" text-anchor="middle" font-weight="600">整组只算一次的部分</text>
+  <text x="455.0" y="360.3" font-size="7.8" fill="#1f2a3a" text-anchor="middle">card_rs_length = _card_set.occupied()</text>
+  <text x="455.0" y="372.6" font-size="7.8" fill="#1f2a3a" text-anchor="middle">predict_merge_scan_time(card_rs_length)</text>
+  <text x="455.0" y="384.9" font-size="7.8" fill="#1f2a3a" text-anchor="middle">predict_non_young_other_time_ms(length())</text>
+  <text x="455.0" y="397.2" font-size="7.8" fill="#1f2a3a" text-anchor="middle">→ 共享卡集越小，merge 项越低</text>
+  <line x1="582" y1="368" x2="606" y2="368" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="608" y="314" width="286" height="108" rx="8" fill="#e8dcf5" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="751.0" y="346.8" font-size="9.0" fill="#1f2a3a" text-anchor="middle" font-weight="600">total_time_ms = merge + code_root + copy + other</text>
+  <text x="751.0" y="360.2" font-size="7.7" fill="#1f2a3a" text-anchor="middle">gc_efficiency = _reclaimable_bytes / total_time_ms</text>
+  <text x="751.0" y="372.4" font-size="7.7" fill="#1f2a3a" text-anchor="middle">create_marking_groups(): 首组 min_old，后续 G1OldCSetGroupSize=5</text>
+  <text x="751.0" y="384.6" font-size="7.7" fill="#1f2a3a" text-anchor="middle">sort_marking_by_efficiency(): 先 calculate_efficiency()</text>
+  <text x="751.0" y="396.8" font-size="7.7" fill="#1f2a3a" text-anchor="middle">再按组效率整体降序 + verify() 断言</text>
+  <text x="44" y="440" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">注意：建组后还会按“组级效率”重新排序，因此最终选择顺序不一定等于建组时组内单个 Region 的排序。</text>
+  <text x="44" y="458" font-size="8.0" fill="#495057" text-anchor="start" font-weight="normal">reclaimable_bytes 是组内各 hr-&gt;reclaimable_bytes() 之和；liveness() = ceil(((length*GrainBytes - reclaimable)*100)/capacity)。</text>
+  <rect x="30" y="486" width="880" height="112" rx="8" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="505.0" font-size="11.0" fill="#1f2a3a" font-weight="600" text-anchor="middle">③ retained：单 Region 组，受 85% 阈值、pinned 次数与独立时间预算三重约束</text>
+  <rect x="44" y="510" width="260" height="76" rx="8" fill="#ffd8c8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="174.0" y="532.8" font-size="8.9" fill="#1f2a3a" text-anchor="middle" font-weight="600">产生：post-evacuate 的失败 Region</text>
+  <text x="174.0" y="546.2" font-size="7.7" fill="#1f2a3a" text-anchor="middle">live_bytes &lt; 85% × GrainBytes 才 retain</text>
+  <text x="174.0" y="558.4" font-size="7.7" fill="#1f2a3a" text-anchor="middle">retain_region() 加锁加入 _retained_groups</text>
+  <text x="174.0" y="570.6" font-size="7.7" fill="#1f2a3a" text-anchor="middle">每个 retained Region 单独 1 个 group</text>
+  <line x1="306" y1="548" x2="326" y2="548" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="328" y="510" width="260" height="76" rx="8" fill="#f5e6a8" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="458.0" y="533.1" font-size="8.9" fill="#1f2a3a" text-anchor="middle" font-weight="600">选择：finalize_old_part() 总会尝试</text>
+  <text x="458.0" y="546.5" font-size="7.5" fill="#1f2a3a" text-anchor="middle">pinned → 跳过并 update_num_unreclaimed()</text>
+  <text x="458.0" y="558.5" font-size="7.5" fill="#1f2a3a" text-anchor="middle">满 G1NumCollectionsKeepPinned=8 → 清 attr 并丢弃</text>
+  <text x="458.0" y="570.5" font-size="7.5" fill="#1f2a3a" text-anchor="middle">时间预算 = min(remaining, max_time_for_retaining())</text>
+  <line x1="590" y1="548" x2="610" y2="548" stroke="#1e1e1e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="612" y="510" width="282" height="76" rx="8" fill="#c5f0d2" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="753.0" y="533.0" font-size="8.9" fill="#1f2a3a" text-anchor="middle" font-weight="600">去向：至少保底选 1 个未 pinned 的组</text>
+  <text x="753.0" y="546.4" font-size="7.6" fill="#1f2a3a" text-anchor="middle">放得下 → initial CSet；只够 optional 预算 → optional</text>
+  <text x="753.0" y="558.5" font-size="7.6" fill="#1f2a3a" text-anchor="middle">两者都放不下 → 本轮停止，留给下一轮</text>
+  <text x="753.0" y="570.6" font-size="7.6" fill="#1f2a3a" text-anchor="middle">next_gc_should_be_mixed() 只看 marking 候选</text>
+</svg>

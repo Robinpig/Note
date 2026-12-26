@@ -1,5 +1,3 @@
-# Multiplayer
-
 ## Introduction
 
 前面各册默认"用户是单数"：一个人、一台机器、一份配置。Multiplayer 要回答的是另一个问题——**当一整个团队共用一个 Gateway 时，什么变了，什么没变**。
@@ -12,7 +10,7 @@
 
 ## Mental Model
 
-### 一个 Gateway = 一个信任域
+### One Gateway Equals One Trust Domain
 
 官方口径是最不留余地的一句：
 
@@ -25,7 +23,7 @@
 
 所以真正的隔离只有一条路：**一个租户一个 Gateway**，最好还是不同操作系统用户或不同主机。这不是"推荐做法"，是模型边界——你没办法用角色把同一个进程里的两拨互不信任的人隔开。
 
-### 三层削减，不是三层授予
+### Three Layers of Reduction, Not of Grant
 
 一个人从"能连上"到"能改这个会话"，要连续穿过三道闸，每一道都**只减不加**：
 
@@ -51,7 +49,7 @@
 
 多人部署的第一步不是配角色，而是**让 Gateway 知道"这个人是谁"**。共享 token 或密码能把人放进来，但所有人都会落进同一个 owner profile——而 owner profile **不能被赋予角色**。这就是官方那句"shared-secret connections use the same owner profile"的实际代价：省了配置，也省掉了所有归因。
 
-### Trusted proxy 模式
+### The Trusted proxy Mode
 
 身份来自可信反代转发的请求头，配置形状是：
 
@@ -82,7 +80,7 @@
 
 另一条常被忽略的边界：**浏览器 cookie 不认证 CLI、TUI、node 连接**。远程 CLI 需要 `gateway.remote.edgeAuth` 和自己的登录；node 与 cloud worker 需要在每一条 join / WebSocket / transfer 请求上单独认证。`openclaw connect` 收到 302，说明请求到了 Access、而不是配对成功了——这两件事经常被混为一谈。
 
-### deviceAutoApprove 是便利，不是放权
+### deviceAutoApprove Is Convenience, Not Delegation
 
 生产示例里常见这样一段：自动批准 UI 设备，但只给非管理员 scope。
 
@@ -97,7 +95,7 @@ deviceAutoApprove: {
 
 ## Roles
 
-### 角色定义的全部字段
+### Every Field of a Role Definition
 
 角色 schema 是 `strictObject`，写错字段直接报错。它接受的字段不多，但每一个都在收窄某条轴：
 
@@ -125,7 +123,7 @@ export const GatewayOperatorRoleDefinitionSchema = z.strictObject({
 
 `sandbox: "required"` 是这一层最硬的一个开关：它要求该角色**自己新建的会话**必须在沙箱里。官方特别点明它不是给 shell 命令做 OS 隔离的兜底——它约束的是 exec 与文件工具，不是整个 Gateway 主机；Code Mode、CLI 后端、配对节点命令、worker 凭据、共享 transcript、共享 GitHub 发布都在沙箱之外。
 
-### 十三个 scope
+### Thirteen Scopes
 
 角色能带的 scope 是一个封闭枚举，全部来自 `src/gateway/operator-scopes.ts`：
 
@@ -143,7 +141,7 @@ export const GatewayOperatorRoleDefinitionSchema = z.strictObject({
 
 这张表最实用的一条是 `operator.read` / `operator.write` 与 `operator.sessions.*` 的分野。文档专门警告：给访客 `operator.read` 等于把渠道发送、node 控制、日志、用户目录一起给了——他只需要 `operator.sessions.write`。用 Gateway 级 scope 去满足会话级需求，是这套模型里最常见的越权。
 
-### 四个内置预设
+### Four Built-In Presets
 
 开启 OpenClaw ID 后会自动补上可编辑的四份定义（`src/gateway/openclaw-id/member-role-presets.ts`）：
 
@@ -167,13 +165,13 @@ const MEMBER_ROLE_PRESETS = {
 
 注意 `guest` 这一档同时做了三件事：可见性收到 `invited`、scope 收到会话级两个、沙箱强制。这三者不是"建议一起配"，而是**同一个意图的三条实现**——少任何一条，访客都不再是访客。也注意这里**不设默认角色**：只补定义，`gateway.roles.default` 仍需显式配。
 
-### 角色变更会断开连接
+### Role Changes Drop the Connection
 
 这一条容易被当成实现细节，其实是语义：改角色会立刻断开这个人的连接，并停掉他的活跃运行、排队输入与子运行。已经**被受理**的单次请求可以跑完，新的启动一律用当前权限。原因很直接——权限变了，旧连接手里那张"我能做什么"的票据就过期了。
 
 ## Invitation
 
-### 四个 refine 把邀请配成矩阵
+### Four Refines Turn Invites Into a Matrix
 
 `invited*` 四个字段不是自由组合，schema 里连着四道 `refine`，每道都对应一个真实的误配：
 
@@ -195,7 +193,7 @@ const MEMBER_ROLE_PRESETS = {
 
 还有一条设置上的陷阱：`maxInvitedAccess: "view"` 的写法**不是**"降低可见范围"。它的意思是"角色范围内看到全部会话，但只在被邀请的会话里有上限地参与"。文档给了对照：`{"sessions": {"others": "view", "maxInvitedAccess": "send", "invitedPermission": "read-only"}}` 的角色，在没被邀请的会话里仍然是 `view`。
 
-### 生效权限 = 上限与请求的交集
+### Effective Permissions Are Cap Intersect Request
 
 真正跑起来的权限不是任何单一配置，而是两次取交：
 
@@ -212,13 +210,13 @@ export function intersectSessionPermissionModes(retained, current) {
 
 官方对四种模式的定义把边界划在文件与审批上：`read-only` 只读；`guarded` / `workspace` 使用配置里的命令审批器；`full` 仍然把文件工具限制在会话根目录内。三档都不是操作系统的沙箱，恶意代码要靠沙箱隔离而不是靠权限模式。
 
-### 审批只发给会话所有者
+### Approvals Go Only to the Session Owner
 
 一条被反复强调的规则：任何人工审批只送到**会话创建者或管理员**，绝不发给参与者。理由是权限方向——参与者只能提输入，不能承接"批准这个危险命令"的责任。同一条逻辑推下去，`sessions_spawn` 派生的子会话执行审批也必须由原始创建者答复，而不是参与者或一个无关的管理员。
 
 ## Participation Ceiling In Code
 
-### 上限不是一个数字，是一个被反复重算的结构
+### The Cap Is a Structure Recomputing Constantly, Not a Number
 
 参与上限在源码里是一个显式类型：
 
@@ -234,7 +232,7 @@ const NOT_GRANTABLE_PARTICIPATION_TOOLS: ReadonlySet<string> = new Set(["opencla
 
 `NOT_GRANTABLE_PARTICIPATION_TOOLS` 说明即便调用方写了 `"*"`，`openclaw` 这个工具也永远不给参与者——它是能改 Gateway 配置、角色、成员、重启的那把钥匙。同一档里还明确拒绝：插件安装/卸载/启停/重载（会改配置、会批准新能力）、Gateway 配置与角色变更。
 
-### 只有 Gateway 本地运行时能执行
+### Only the Gateway-Local Runtime Can Execute
 
 两条错误常量把边界摊开：
 
@@ -247,7 +245,7 @@ const PARTICIPATION_WORKER_ERROR = ...;
 
 含义是：参与上限**只能由 Gateway 本地的 OpenClaw 执行路径强制**。原生/CLI 运行时、远程 worker 都无法执行这个天花板——它们不在能读策略的那个进程里。所以"邀请一个只能读的人进来"这件事，前提是那个会话跑在能被策略约束的运行时上。
 
-### 旧输入不会被新权限追认
+### Old Input Is Not Retroactively Authorized
 
 最后一条设计细节最能体现这套模型的严谨：
 
@@ -259,7 +257,7 @@ const PARTICIPATION_WORKER_ERROR = ...;
 
 在线状态在多人场景下不是一个装饰性功能：它决定"我现在插话会不会踩到别人正在做的事"。
 
-### 三类查询与两种设备
+### Three Query Kinds, Two Device Kinds
 
 ```ts
 export const PresenceQueryParamsSchema = closedObject({
@@ -279,7 +277,7 @@ export const PresenceQueryParamsSchema = closedObject({
 
 设备区分 `kind: "node" | "client"`——这是本册最该记住的一处呼应：手机既可能是 node，也可能是纯客户端，presence 把这两件事分开表达。同一台设备还能挂多条 `connections`（每条带 clientId / platform / deviceFamily / timeZone），因为一个人可能同时开着浏览器和一个原生 App。
 
-### 活动只认三种来源
+### Activity Accepts Only Three Sources
 
 ```ts
 const PresenceActivitySchema = closedObject({
@@ -295,7 +293,7 @@ const PresenceActivitySchema = closedObject({
 
 `openclaw-interaction`（在跟 OpenClaw 交互）、`app-input`（在 App 里操作）、`system-input`（系统级输入）三者的区别是**相关性递减**：只有第一种能说明"这个人在用它"。另外两个只能说明"这台设备有人动"。把三者混成一档，就会得出"全组都在线"的假象。
 
-### delta 协议：reset 与 version
+### The delta Protocol: reset and version
 
 presence 的推送不是一个"当前状态"对象，而是一个带版本的对账协议：
 
@@ -317,7 +315,7 @@ export type PresenceDelta = {
 
 ## Attribution
 
-### 三层归因：创建者、所有者、参与者
+### Three Layers of Attribution: Creator, Owner, Participant
 
 multi-user 模式给每个会话三层归因，三者故意不合并：
 
@@ -343,7 +341,7 @@ export const SessionParticipantIdentitySchema = Type.Union([
 
 上限两条：内联参与者 `SESSION_PARTICIPANT_LIMIT = 4`，展开视图 `SESSION_EXPANDED_PARTICIPANT_LIMIT = 32`。这解释了一个常见现象——会话详情里只看到 4 个头像，但展开能看到 32 条。它不是"只支持 4 人"，而是**默认视图只列 4 个**。
 
-### 归因的产出：Co-authored-by
+### The Output of Attribution: Co-authored-by
 
 多人协作最实在的一处落地在提交上：开 **Git co-author credit** 后，共享会话产生的提交会带上参与者的 `Co-authored-by` trailer，生成的 PR 也回链到会话，让评审能读到"这个 diff 是怎么被讨论出来的"。这需要一个前提——参与者是**已验证**的 GitHub 身份，而不是显示名。"匹配的显示名不足为凭"这条在文档里出现不止一次。
 
@@ -395,8 +393,7 @@ openclaw backup restore <archive.tar.gz> --target <fresh-restore-directory>
 | presence 的 location 会要 GPS | 只有基于 IP 的粗略位置，显式声明 without requesting GPS |
 | 把会话移出共享组等于彻底撤回 | 只能拦住新的读取，已被读走的文本撤不回 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **先确认信任域**：这拨人是不是互相信任？不信任就只能拆 Gateway，角色再多也换不来隔离。
 2. **权限是交集算出来的**：身份 scope、角色上限、会话邀请上限、当前权限模式，四者取 min。任何一层写宽，只影响"最多能到哪"，不会绕过更窄的那一层。
 3. **归因与授权是两条线**：creator / owner / participants 记录"谁碰过"，scope 与角色决定"谁能做什么"。把归因当授权（或反过来）是这套模型里最容易出的错。

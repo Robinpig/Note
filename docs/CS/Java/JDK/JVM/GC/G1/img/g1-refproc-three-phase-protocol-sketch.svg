@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="840" viewBox="0 0 1220 840" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+  <title>G1 引用处理三阶段协议与状态流</title>
+  <defs>
+    <filter id="rough" x="-4%" y="-4%" width="108%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.027" numOctaves="2" seed="522"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/>
+    </marker>
+    <marker id="ah-red" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#a34a1f" stroke-width="1.6" stroke-linecap="round"/>
+    </marker>
+    <marker id="ah-green" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#2e7d5b" stroke-width="1.6" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+  <text x="32" y="34" font-size="20" fill="#1e1e1e" font-weight="700">引用处理的三阶段协议：判定、保活、再入队</text>
+  <text x="32" y="58" font-size="12.4" fill="#495057">左侧是一个引用对象进入 discovered list 后的状态流；右侧是三个阶段对不同引用类型的处置差异；底部是 G1 三路径插入的阶段屏障</text>
+
+  <!-- Left panel: state flow -->
+  <rect x="30" y="78" width="450" height="428" rx="12" fill="#fbfcfd" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="50" y="105" font-size="14" font-weight="700" fill="#1f2a3a">一个 Reference 对象的旅程</text>
+
+  <rect x="58" y="122" width="240" height="44" rx="8" fill="#e8f2ff" stroke="#2f6f9f" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="178" y="149" font-size="11.6" text-anchor="middle" fill="#1f2a3a">扫描遇到 Reference 子类对象</text>
+
+  <path d="M178,166 L178,190" fill="none" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+
+  <rect x="50" y="192" width="256" height="68" rx="8" fill="#fff4d9" stroke="#8a5a1f" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="178" y="214" font-size="10.9" text-anchor="middle" fill="#1f2a3a">发现域命中？referent 已被强标记？</text>
+  <text x="178" y="231" font-size="10.9" text-anchor="middle" fill="#1f2a3a">SoftReference 当前策略要求清除？</text>
+  <text x="178" y="248" font-size="9.8" text-anchor="middle" fill="#6b4513">discover_reference() 四层过滤</text>
+
+  <path d="M306,226 L330,226" fill="none" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+  <text x="314" y="218" font-size="9.6" fill="#495057">任一不满足</text>
+  <rect x="334" y="198" width="128" height="58" rx="8" fill="#eef1f4" stroke="#1e1e1e" stroke-width="1.2"/>
+  <text x="398" y="220" font-size="10.3" text-anchor="middle" fill="#1f2a3a">按普通强对象扫描</text>
+  <text x="398" y="237" font-size="9.6" text-anchor="middle" fill="#495057">不进 discovered list</text>
+
+  <path d="M178,260 L178,286" fill="none" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+  <text x="190" y="279" font-size="9.6" fill="#495057">发现成功</text>
+
+  <rect x="46" y="288" width="266" height="50" rx="8" fill="#e9f8ef" stroke="#2e7d5b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="179" y="309" font-size="11" text-anchor="middle" fill="#1f4d3a">挂入 per-queue 的 discovered list</text>
+  <text x="179" y="326" font-size="9.8" text-anchor="middle" fill="#1f4d3a">不沿 referent 继续复制 / 标记</text>
+
+  <path d="M179,338 L179,364" fill="none" stroke="#1e1e1e" stroke-width="1.7" marker-end="url(#ah)"/>
+  <text x="191" y="356" font-size="9.6" fill="#495057">等本路径开始处理</text>
+
+  <rect x="40" y="366" width="278" height="54" rx="8" fill="#e8dcf5" stroke="#4b3a6b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="179" y="387" font-size="11" text-anchor="middle" fill="#2f2447">process_discovered_references()</text>
+  <text x="179" y="406" font-size="9.8" text-anchor="middle" fill="#2f2447">入口先 disable_discovery()；列表封闭</text>
+
+  <!-- branches -->
+  <path d="M110,420 L110,452" fill="none" stroke="#2e7d5b" stroke-width="1.6" marker-end="url(#ah-green)"/>
+  <path d="M250,420 L250,452" fill="none" stroke="#a34a1f" stroke-width="1.6" marker-end="url(#ah-red)"/>
+
+  <rect x="34" y="454" width="160" height="40" rx="7" fill="#e9f8ef" stroke="#2e7d5b" stroke-width="1.2"/>
+  <text x="114" y="471" font-size="9.7" text-anchor="middle" fill="#1f4d3a">referent 存活或为 null</text>
+  <text x="114" y="487" font-size="9.7" text-anchor="middle" fill="#1f4d3a">从 list 移除，不入队</text>
+
+  <rect x="204" y="454" width="250" height="40" rx="7" fill="#ffe6d8" stroke="#a34a1f" stroke-width="1.2"/>
+  <text x="329" y="471" font-size="9.7" text-anchor="middle" fill="#7a3414">referent 已死且策略允许清除</text>
+  <text x="329" y="487" font-size="9.7" text-anchor="middle" fill="#7a3414">clear + enqueue（Final 先保活）</text>
+
+  <!-- Right panel: phases -->
+  <rect x="500" y="78" width="690" height="428" rx="12" fill="#fbfcfd" stroke="#1e1e1e" stroke-width="1.8" filter="url(#rough)"/>
+  <text x="520" y="105" font-size="14" font-weight="700" fill="#1f2a3a">三个阶段：顺序不可交换</text>
+
+  <rect x="520" y="122" width="650" height="106" rx="9" fill="#e8f2ff" stroke="#2f6f9f" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="536" y="146" font-size="12.8" font-weight="700" fill="#1f3f5d">① Soft / Weak / Final：先做“去留”判定</text>
+  <text x="536" y="168" font-size="10.6" fill="#1f2a3a">• referent 已存活或为 null：只从 discovered list 移除，不再保活（referent 已由强标记保住，或本来就没有）</text>
+  <text x="536" y="187" font-size="10.6" fill="#1f2a3a">• Soft / Weak 的 referent 已死：清除 referent，经 enqueue 把引用对象挂到待入队链</text>
+  <text x="536" y="206" font-size="10.6" fill="#1f2a3a">• Final 的 referent 已死：还不能入队——finalizer 仍要访问它，所以留给阶段 ② 保活</text>
+
+  <rect x="520" y="240" width="650" height="100" rx="9" fill="#fff4d9" stroke="#8a5a1f" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="536" y="264" font-size="12.8" font-weight="700" fill="#6b4513">② Final keep-alive：保活 finalizer 还能看见的对象</text>
+  <text x="536" y="286" font-size="10.6" fill="#1f2a3a">• 对阶段 ① 留下的 FinalReference，调用 keep_alive 把 referent 及其可达子图重新标活 / 复制</text>
+  <text x="536" y="305" font-size="10.6" fill="#1f2a3a">• 保活完才 enqueue FinalReference，保证 finalizer 线程取到时对象仍完整</text>
+  <text x="536" y="324" font-size="10.6" fill="#1f2a3a">• 该阶段始终优先使用最大 worker 数：少量 FinalReference 可能拖出很大的子图</text>
+
+  <rect x="520" y="352" width="650" height="130" rx="9" fill="#e9f8ef" stroke="#2e7d5b" stroke-width="1.4" filter="url(#rough)"/>
+  <text x="536" y="376" font-size="12.8" font-weight="700" fill="#1f4d3a">③ Phantom：最后才判定</text>
+  <text x="536" y="398" font-size="10.6" fill="#1f2a3a">• referent 已死：清除并 enqueue，此时对象既不能 get()，也没有 finalizer 复活问题</text>
+  <text x="536" y="417" font-size="10.6" fill="#1f2a3a">• referent 仍存活：保留 PhantomReference，并用 keep_alive 保住 referent</text>
+  <text x="536" y="436" font-size="10.6" fill="#1f2a3a">• 放在最后的原因：阶段 ② 的保活可能把新的对象标活，进而影响 Phantom 对 referent 死活的判断</text>
+  <text x="536" y="455" font-size="10.6" fill="#1f2a3a">• 三阶段之间由 complete_gc 形成屏障：上一阶段 keep_alive 产生的图必须处理完，才进入下一阶段</text>
+
+  <text x="520" y="499" font-size="9.7" fill="#495057">入口：update_soft_ref_master_clock()；出口：verify_no_references_recorded() 与四类统计</text>
+
+  <!-- Bottom: G1 barriers -->
+  <text x="32" y="536" font-size="15" font-weight="700" fill="#1f2a3a">G1 如何把三阶段“缝”到自己的 GC 上：每个阶段末尾必须排空本路径的工作队列</text>
+
+  <rect x="30" y="552" width="380" height="230" rx="11" fill="#ffffff" stroke="#2e7d5b" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="50" y="578" font-size="13.2" font-weight="700" fill="#1f4d3a">Young / Mixed：复制即保活</text>
+  <text x="50" y="602" font-size="10.5" fill="#1f2a3a">keep_alive = G1CopyingKeepAliveClosure</text>
+  <text x="50" y="621" font-size="10.5" fill="#1f2a3a">压入 ScannerTask(p)，而不是直接复制</text>
+  <text x="50" y="640" font-size="10.5" fill="#1f2a3a">complete_gc = G1ParEvacuateFollowersClosure</text>
+  <text x="50" y="659" font-size="10.5" fill="#1f2a3a">TaskTerminator 等所有 worker 排空队列</text>
+  <text x="50" y="678" font-size="10.5" fill="#1f2a3a">enqueue 写入本地脏卡队列，不走全局 DCQS</text>
+  <text x="50" y="697" font-size="10.5" fill="#1f2a3a">返回后断言 pss->queue_is_empty()</text>
+  <text x="50" y="722" font-size="10.2" fill="#6b4513">顺序：处理必须在 release_gc_alloc_regions() 前</text>
+  <text x="50" y="741" font-size="10.2" fill="#6b4513">收尾：WeakProcessor → pending list → cleanup</text>
+
+  <rect x="420" y="552" width="380" height="230" rx="11" fill="#ffffff" stroke="#2f6f9f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="440" y="578" font-size="13.2" font-weight="700" fill="#1f3f5d">Remark：分段排空标记栈</text>
+  <text x="440" y="602" font-size="10.5" fill="#1f2a3a">keep_alive = G1CMKeepAliveAndDrainClosure</text>
+  <text x="440" y="621" font-size="10.5" fill="#1f2a3a">deal_with_reference() 标活并入本地标记栈</text>
+  <text x="440" y="640" font-size="10.5" fill="#1f2a3a">每 G1RefProcDrainInterval（1000）个引用</text>
+  <text x="440" y="659" font-size="10.5" fill="#1f2a3a">调用 do_marking_step(10 ms) 循环排空</text>
+  <text x="440" y="678" font-size="10.5" fill="#1f2a3a">complete_gc = G1CMDrainMarkingStackClosure</text>
+  <text x="440" y="697" font-size="10.5" fill="#1f2a3a">末尾 do_termination=true 彻底排空</text>
+  <text x="440" y="722" font-size="10.2" fill="#7a3414">处理阶段一旦 has_overflown()：直接 fatal</text>
+  <text x="440" y="741" font-size="10.2" fill="#7a3414">之后才允许类卸载、关闭 SATB、重建 RSet</text>
+
+  <rect x="810" y="552" width="380" height="230" rx="11" fill="#ffffff" stroke="#a34a1f" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830" y="578" font-size="13.2" font-weight="700" fill="#7a3414">Full GC：整堆标记栈即队列</text>
+  <text x="830" y="602" font-size="10.5" fill="#1f2a3a">keep_alive = G1FullKeepAliveClosure</text>
+  <text x="830" y="621" font-size="10.5" fill="#1f2a3a">marker->mark_and_push(p)</text>
+  <text x="830" y="640" font-size="10.5" fill="#1f2a3a">complete_gc = G1FollowStackClosure</text>
+  <text x="830" y="659" font-size="10.5" fill="#1f2a3a">排空 per-worker 的 oop / 对象数组栈</text>
+  <text x="830" y="678" font-size="10.5" fill="#1f2a3a">enqueue 只需 raw store</text>
+  <text x="830" y="697" font-size="10.5" fill="#1f2a3a">闭包换入：G1IsAliveClosure + 整堆 subject</text>
+  <text x="830" y="722" font-size="10.2" fill="#6b4513">顺序：强标记 → 引用处理 → WeakProcessor</text>
+  <text x="830" y="741" font-size="10.2" fill="#6b4513">→ 类卸载 → 压缩，引用必须在压缩前处理</text>
+
+  <rect x="30" y="796" width="1160" height="30" rx="7" fill="#1f2a3a"/>
+  <text x="610" y="816" font-size="10.8" text-anchor="middle" fill="#ffffff">关键不变量：discovered list 只增于发现阶段；处理入口关闭发现；阶段间靠 complete_gc 排空；入队发生在判定之后</text>
+</svg>

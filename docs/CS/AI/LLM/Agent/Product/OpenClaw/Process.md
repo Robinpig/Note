@@ -24,7 +24,7 @@
 
 ## Task Ledger
 
-### 三张表的真实形状
+### The Real Shape of Three Tables
 
 主账本 `task_runs` 以 `task_id` 为主键，字段大致分五组（节选自 `state.postgres.sql`）：
 
@@ -68,7 +68,7 @@ CREATE TABLE "task_runs" (
 - `task_delivery_state`：只有 `task_id`（PK）、`requester_origin_json`、`last_notified_event_at` 三列，与主表一对一，`ON DELETE CASCADE`。它的作用是「这条任务的投递方是谁、上次通知到哪」，而不是再存一遍状态。
 - `flow_runs`：多跳编排的账本。`flow_id` 主键，另有 `shape`、`sync_mode`（默认 `'managed'`）、`revision`（默认 0）、`goal`、`current_step`、`blocked_task_id`、`wait_json`、`cancel_requested_at`。
 
-### 五个枚举，读回时逐行校验
+### Five Enums Validated Row by Row on Read-Back
 
 `status`、`delivery_status`、`notify_policy`、`scope_kind`、`terminal_outcome` 都是文本列，没有 CHECK 约束。约束写在**读路径**上——`run-history.kernel.ts` 把每行取出后跑一遍 `validateRetainedEnum()`：
 
@@ -90,13 +90,13 @@ validateRetainedEnum(row.scope_kind, ["session", "system"], "scope kind");
 
 「读回时校验」这个选择值得记一笔：它把脏数据变成**读路径的显式失败**，而不是让一条非法 status 悄悄流进 UI。代价是历史数据迁移出问题时，症状会出现在「读历史」而不是「写历史」。
 
-### 「还活着吗」不靠心跳，靠三元组
+### "Still Alive" Rests on a Triple, Not a Heartbeat
 
 `execution_owner_host` / `execution_owner_pid` / `execution_owner_start_identity` 三列一起构成**进程级执行归属**。判活逻辑回答的不是「上一次心跳多久前」，而是「当初那个进程还是不是同一个进程」——PID 会被复用，所以必须带上 start identity（进程启动时刻的稳定标识）。
 
 Gateway 重启后，maintenance 把对不上的任务判 `lost` 而**不是重放执行**。这个取舍很关键：后台任务可能已经有外部副作用（发过消息、改过文件），重放比丢失更危险。
 
-### 只有三个索引，其中两个是 cron 专属
+### Only Three Indexes, Two of Them cron-Specific
 
 ```
 idx_task_runs_runtime_run        (runtime, run_id, source_id, created_at, task_id)
@@ -106,7 +106,7 @@ idx_task_runs_cron_source_order  (source_id, created_at, task_id) WHERE runtime 
 
 两种引擎的索引集一致。两个 `WHERE runtime = 'cron'` 的 partial index 说明查询热点在哪：**按 job 拉历史**（`source_id`）与**按时间顺序拉全部 cron 记录**。`flow_runs` 也正好三个：`owner_key`、`status`、`updated_at`。
 
-### 几条把账本缝进主线的机制
+### Mechanisms That Stitch the Ledger Into the Mainline
 
 - **subagent 的「欠着一条播报」有独立状态机。** `agents/subagents/completion/subagent-completion-admission.store.ts` 的注释写得很直白：*Returns "requesterBusy" while the requester runs; the child stays owed for a later retry.*——请求方在忙时不丢结果，子任务保持 `owed` 等下一次；真正发出去由 `subagent-announce-completion-delivery.ts` 负责。
 - **exec 工具靠 runId 前缀入账。** `agents/bash-tools.exec-notify.ts` 里任务标识是 `id: exec:<processSessionInstanceId>`、上下文键是 `contextKey: exec:<session.id>`——**前缀即归属**，看到 `exec:` 就知道这条记录来自一次后台命令，而不是一次模型调用。
@@ -152,7 +152,7 @@ lane 之上还有**组预算**：`command-queue.capacity-groups.ts` 允许把多
 
 `src/process/` 共 128 个非测试文件 / 727 KB，**不含任何任务语义**。体量集中在四处：`exec-runner.ts` 29 KB、`exec-spawn.ts` 28 KB、`gateway-work-admission.ts` 22 KB、`linux-exec-cgroup.ts` 16 KB。
 
-### 三种托管方式
+### Three Ways to Supervise
 
 | 方式 | 入口 | 生命周期 | 适合什么 |
 | :--- | :--- | :--- | :--- |
@@ -162,7 +162,7 @@ lane 之上还有**组预算**：`command-queue.capacity-groups.ts` 允许把多
 
 broker 的健壮性写在常数里：`RESTART_DELAYS = [100, 250, 500, 1000, 2000]`——子进程连续失败时按这条阶梯退避重启，五级用尽才报错；`MAX_BOOTSTRAP_BYTES = 1024` 限制握手引导数据。35 KB 的 `resource-server.ts` 说明它还托管着一套资源（文件句柄、socket）协议，不只是转发信号。
 
-### 进程树终止：三种平台的三种锚
+### Tree Termination: Three Anchors on Three Platforms
 
 「杀掉一棵进程树」在三个平台上不是同一件事，`src/process/supervisor/` 用三种锚分别解决：
 
@@ -172,7 +172,7 @@ broker 的健壮性写在常数里：`RESTART_DELAYS = [100, 250, 500, 1000, 200
 
 这套设计回答的是同一个问题的三种答案：**父进程死了，后代怎么办**。POSIX 默认是「过继给 init 然后失联」，Windows 默认是「活着但找不到」，而 subreaper 是唯一能把「过继」变成「可回收」的办法。
 
-### 准入与输出
+### Admission and Output
 
 - `gateway-work-admission.ts` 是进程级 root work 准入：draining 时抛 `GatewayDrainingError` 拒收新任务，`runWithGatewayRootWorkReadmission()` 允许 root work 内部重新准入。**这是 Gateway 优雅停机与 cron 准入的共同底座**。
 - `bounded-line-framer.ts`：按 LF 切帧、不 decode 不完整尾行、超字节预算抛错；服务 stdio / NDJSON 协议行（[Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md) 的 ACP ndjson 就在用）。不到 1 KB 的代码，却是所有行协议的公共地基。
@@ -245,22 +245,32 @@ broker 的健壮性写在常数里：`RESTART_DELAYS = [100, 250, 500, 1000, 200
 - [Cron](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Cron.md) / [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
 - [Nodejs](/docs/CS/front-end/Nodejs.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/state/openclaw-state-schema.sql`、`src/state/postgres-schema.generated/state.postgres.sql` | `task_runs` / `task_delivery_state` / `flow_runs` 的 DDL 与索引 |
+| `src/cron/store/run-history.kernel.ts` | `validateRetainedEnum()` 的五个枚举、cron 历史读写 |
+| `src/cron/store/schema.ts` | `CRON_JOB_READ_COLUMNS`、`getCronStoreKysely()` |
+| `src/cron/maintenance.ts` | 60 秒维护扫描（prompt cache / history / registry 三路） |
+| `src/cron/command-runner.ts` | `DEFAULT_COMMAND_TIMEOUT_MS = 10 * 60_000` |
+| `src/cron/isolated-agent/delivery-dispatch-policy.ts` | `STALE_CRON_DELIVERY_MAX_START_DELAY_MS = 3h` |
+| `src/process/lanes.ts` | `CommandLane` 11 条与两个动态前缀 |
+| `src/process/command-queue.ts`、`command-queue.state.ts`、`command-queue.capacity-groups.ts` | lane 并发、优先级宽限 15 s、组预算 |
+| `src/process/supervisor/service-child-group-anchor.ts`、`service-child-windows-job-anchor.ts`、`service-child-subreaper.ts`、`released-processes.ts` | 三种进程树锚 |
+| `src/process/spawn-broker/host.ts` | `RESTART_DELAYS = [100, 250, 500, 1000, 2000]`、`MAX_BOOTSTRAP_BYTES = 1024` |
+| `src/process/gateway-work-admission.ts` | `GatewayDrainingError` 与 root work 重新准入 |
+| `src/process/bounded-line-framer.ts` | LF 切帧与不完整尾行 |
+| `src/process/linux-oom-score.ts`、`linux-exec-cgroup.ts` | OOM 优先级与 cgroup 限额 |
+| `src/agents/bash-tools.exec-notify.ts` | `id: exec:<processSessionInstanceId>`、`contextKey: exec:<session.id>` |
+| `src/agents/subagents/completion/subagent-completion-admission.store.ts`、`src/agents/subagents/announce/subagent-announce-completion-delivery.ts` | `owed` 播报与 `requesterBusy` 重试 |
+| `src/agents/plugin-native-subagent.ts`、`src/agents/subagents/spawn/acp-spawn.ts` | `runtime: "subagent"` / `"acp"` 的写入点 |
+| `src/system-agent/` | `SYSTEM_AGENT_ID = "openclaw"`、闭集命令词表、独立审批 |
+
 ## References
 
-1. `src/state/openclaw-state-schema.sql`、`src/state/postgres-schema.generated/state.postgres.sql` — `task_runs` / `task_delivery_state` / `flow_runs` 的 DDL 与索引
-2. `src/cron/store/run-history.kernel.ts` — `validateRetainedEnum()` 的五个枚举、cron 历史读写
-3. `src/cron/store/schema.ts` — `CRON_JOB_READ_COLUMNS`、`getCronStoreKysely()`
-4. `src/cron/maintenance.ts` — 60 秒维护扫描（prompt cache / history / registry 三路）
-5. `src/cron/command-runner.ts` — `DEFAULT_COMMAND_TIMEOUT_MS = 10 * 60_000`
-6. `src/cron/isolated-agent/delivery-dispatch-policy.ts` — `STALE_CRON_DELIVERY_MAX_START_DELAY_MS = 3h`
-7. `src/process/lanes.ts` — `CommandLane` 11 条与两个动态前缀
-8. `src/process/command-queue.ts`、`command-queue.state.ts`、`command-queue.capacity-groups.ts` — lane 并发、优先级宽限 15 s、组预算
-9. `src/process/supervisor/service-child-group-anchor.ts`、`service-child-windows-job-anchor.ts`、`service-child-subreaper.ts`、`released-processes.ts` — 三种进程树锚
-10. `src/process/spawn-broker/host.ts` — `RESTART_DELAYS = [100, 250, 500, 1000, 2000]`、`MAX_BOOTSTRAP_BYTES = 1024`
-11. `src/process/gateway-work-admission.ts` — `GatewayDrainingError` 与 root work 重新准入
-12. `src/process/bounded-line-framer.ts` — LF 切帧与不完整尾行
-13. `src/process/linux-oom-score.ts`、`linux-exec-cgroup.ts` — OOM 优先级与 cgroup 限额
-14. `src/agents/bash-tools.exec-notify.ts` — `id: exec:<processSessionInstanceId>`、`contextKey: exec:<session.id>`
-15. `src/agents/subagents/completion/subagent-completion-admission.store.ts`、`src/agents/subagents/announce/subagent-announce-completion-delivery.ts` — `owed` 播报与 `requesterBusy` 重试
-16. `src/agents/plugin-native-subagent.ts`、`src/agents/subagents/spawn/acp-spawn.ts` — `runtime: "subagent"` / `"acp"` 的写入点
-17. `src/system-agent/` — `SYSTEM_AGENT_ID = "openclaw"`、闭集命令词表、独立审批
+- [prctl(2)：subreaper 与进程归属](https://man7.org/linux/man-pages/man2/prctl.2.html)
+- [cgroup v2（CPU/内存预算的内核侧执行点）](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+- [proc(5)：`oom_score_adj` 与 `/proc/<pid>/cgroup`](https://man7.org/linux/man-pages/man5/proc.5.html)
+- [Windows Job Objects（进程树与整树收尸）](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+- [OpenClaw 官方文档：进程与命令执行](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/tools)

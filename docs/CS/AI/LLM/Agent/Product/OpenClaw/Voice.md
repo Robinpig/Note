@@ -1,6 +1,4 @@
-# Voice（Talk / TTS / 转写）
-
-> 本文对应三个目录：`src/talk/`（94 文件，实时语音会话）、`src/tts/`（66 文件，语音合成）、`src/realtime-transcription/`（6 文件，流式转写通道），以及 `docs/nodes/talk.md`、`docs/tools/tts.md` 两棵官方文档树所描述的运行时形态。阈值以 v2026.12.20 源码为准。
+> 本文对应三个目录：`src/talk/`（94 个 `.ts`，其中 47 个非测试，实时语音会话）、`src/tts/`（66 / 41，语音合成）、`src/realtime-transcription/`（6 / 5，流式转写通道），以及 `docs/nodes/talk.md`、`docs/tools/tts.md` 两棵官方文档树所描述的运行时形态。阈值以 v2026.12.20（commit `23b5b23`）源码为准。
 
 ## Introduction
 
@@ -14,7 +12,7 @@
 
 把这三条链混成一个「语音功能」来设计，就会出现典型故障：**转写延迟被当成模型慢**、**TTS 合成失败被当成回复失败**、**打断失效被当成 VAD 不灵敏**。本页的目的就是把它们拆开讲清。
 
-## Mental Model：两条所有权轴
+## Mental Model: Two Ownership Axes
 
 语音形态再多，也只是两条轴上的坐标：
 
@@ -38,7 +36,7 @@
 
 <p style="text-align: center;">图 1. 语音三条链路与两条所有权轴：左侧「听」的两条通道（客户端原生识别 / Gateway 转写 WebSocket），中间 agent turn 与会话所有权，右侧「说」的 TTS 合成与按渠道分发的输出格式，底部是音频管线的四组预算与打断参数。</p>
 
-## 方法面：`talk.*` 四组
+## Method Surface: Four `talk.*` Groups
 
 `talk.*` 近 60 个字符串常量，按职责分四组：
 
@@ -49,14 +47,14 @@
 
 一条容易踩的规则：**`talk.catalog` ready ≠ 鉴权通过**。能力广播只说明「这台 Gateway 支持 relay」，具体账号能不能用仍要在 `talk.session.create` 时按所选账号再校验一次。
 
-## Session 所有权：谁决定这次能不能用工具
+## Session Ownership: Who Decides Tool Access
 
 - `brain` 取值决定「这次有没有脑子」：`brain: "none"` 的 `transcription` 会话只有转写、不产生助手语音，用于字幕与听写。
 - 会话创建后，**工具结果必须由客户端回填**（`talk.session.submitToolResult` / `talk.client.toolCall`）；不回填，模型侧就会一直等一个永远不来的结果。
 - `acknowledgeMark` 是「这段音频已处理」的水位线。没有它，重连后就无法区分「已转写但未确认」与「没转写」，只能重放。
 - `close` 是幂等收尾：客户端与 Gateway 两端都要能独立关闭，且关闭后不再产生新的 assistant 音频。
 
-## 音频管线的四组预算
+## Four Budgets Along the Audio Pipeline
 
 | 位置 | 常量 | 值 | 为什么是这个数 |
 | :--- | :--- | :--- | :--- |
@@ -69,7 +67,26 @@
 
 这里有一条贯穿全篇的原则：**音频是有时限的数据，宁可丢，不可积**。所有队列都有上限，且超限动作是「丢 / 断」而不是「等」。
 
-## TTS：三条正交配置
+四个最关键的常量，写法都是「两个维度成对」：
+
+```ts
+// src/talk/realtime-session-lifecycle.ts
+const REALTIME_VOICE_MAX_PENDING_AUDIO_CHUNKS = 320;
+const REALTIME_VOICE_MAX_PENDING_AUDIO_BYTES = 1024 * 1024;
+
+// src/talk/activation-name.ts
+const REALTIME_VOICE_ACTIVATION_NAME_MAX_WORDS = 2;
+
+// src/realtime-transcription/websocket-session.ts
+const REALTIME_TRANSCRIPTION_WS_MAX_BUFFERED_BYTES = 1024 * 1024;
+
+// src/talk/audio-codec.ts
+const TELEPHONY_SAMPLE_RATE = 8000;
+```
+
+**块数与字节数必须成对存在**：只限块数，一小段高码率音频就能撑爆内存；只限字节数，碎片化的小块又能把队列对象撑爆。两个 1 MiB 撞在一起不是巧合——中继待发队列与转写 WS 缓冲都取 1 MiB，是同一个「一跳网络抖动可承受」的量级判断。
+
+## TTS: Three Orthogonal Configurations
 
 `tts` 配置块看起来字段很多，实际只有三条正交轴：
 
@@ -86,7 +103,7 @@
 - **代码块处理**：回复以大段 fenced code 为主时，`talk.speak` 会念一句「请看屏幕」，而不是逐字念代码；行内 code 与普通散文照常念。这条规则在 `talk` 侧而不是 `tts` 侧，因为它是「怎么念」而不是「怎么合成」。
 - **流式合成**：`tts-streaming.ts` 支持边合成边下发；`tts-synthesis-support.ts` 负责失败回退链。回退链的顺序由 provider 列表决定，**不是按延迟排序**。
 
-## 打断与 VAD：五个参数决定「像不像在对话」
+## Barge-In and VAD: Five Parameters Decide Conversational Feel
 
 | 参数 | 作用 | 默认取向 |
 | :--- | :--- | :--- |
@@ -98,22 +115,22 @@
 
 打断的难点不在检测，而在**取消已经下发的音频**：`talk.session.cancelOutput` 必须能截断客户端缓冲区里未播完的帧，否则「打断了但还在响」。
 
-## 唤醒词与电话链路
+## Wake Words and the Phone Path
 
 - **唤醒词**：`REALTIME_VOICE_ACTIVATION_NAME_MAX_WORDS = 2`。两词上限不是随意定的——唤醒词越长，误唤醒率越低但召回越差，两词是消费级产品的经验折中。相关实现在 `activation-name.ts`，mac 端的浮层与唤醒在 `docs/platforms/mac/voicewake.md`、`docs/nodes/voicewake.md`。
 - **电话（PSTN）**：不在 `src/` 里，而在 `extensions/voice-call`。它复用 TTS 的合成路径与转写的输入路径，但**呼叫控制是独立状态机**（拨号、振铃、DTMF、挂断），不要把电话当成「一种渠道」。
 
-## 相对旧页的修正
+## Corrections
 
-| 旧口径 | v2026.12.20 | 依据 |
-| :--- | :--- | :--- |
-| 「语音就是一个 talk 模块」 | 三条链路三个目录：`talk` 94 / `tts` 66 / `realtime-transcription` 6 | 目录规模 |
-| 「TTS 只有开 / 关」 | `auto` 四值 × `mode` 两值，另有 persona 与 modelOverrides | `zod-schema.tts-auto.ts`、`tts` 配置块 |
-| 「实时语音一律走 Gateway 中继」 | client-owned `webrtc` 与 `gateway-relay` 并存，按 transport 分派 | `talk/provider-types.ts` |
-| 「唤醒词可以是一句话」 | 上限 2 词 | `REALTIME_VOICE_ACTIVATION_NAME_MAX_WORDS`（`activation-name.ts`） |
-| 「音频队列会无限缓冲」 | 320 块 / 1 MiB 上限，超限丢弃；转写 WS 缓冲超 1 MiB 直接断连 | `realtime-session-lifecycle.ts`、`websocket-session.ts` |
+本轮（2026-12-25）按 v2026.12.20 回核：
 
-## 读这三件事
+| 旧口径 | 实际 |
+| :--- | :--- |
+| `talk` 94 / `tts` 66 / `realtime-transcription` 6「文件」 | 94 / 66 / 6 是**全部 `.ts`**；非测试分别 47 / 41 / 5 |
+| 只给阈值，不给源码形态 | 补五个常量的文件归属与写法，并说明「块数 + 字节数」为何必须成对 |
+| 标题用 `# Voice（Talk / TTS / 转写）` | 与全树一致，去掉 H1（页面由 `## Introduction` 起） |
+
+## 读这一册要记住的三件事
 
 1. **先分清失败发生在哪条链路**。听不清（转写）、答不对（模型）、听不到（TTS）三种现象对应三套日志与三套参数，混着查一定查不出来。
 2. **谁拥有音频连接，决定中断与工具在哪实现**。client-owned 要在客户端做截断与工具回填，`gateway-relay` 则两者都在 Gateway。
@@ -125,3 +142,26 @@
 - [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)（语音消息落到哪个渠道） / [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
 - [ContextEngine](/docs/CS/AI/LLM/Agent/Product/OpenClaw/ContextEngine.md)（语音 turn 的有界上下文） / [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)
 - [Observability](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Observability.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/talk/realtime-session-lifecycle.ts` | `REALTIME_VOICE_MAX_PENDING_AUDIO_CHUNKS = 320`、`REALTIME_VOICE_MAX_PENDING_AUDIO_BYTES = 1024 * 1024` |
+| `src/talk/activation-name.ts` | `REALTIME_VOICE_ACTIVATION_NAME_MAX_WORDS = 2` |
+| `src/talk/audio-codec.ts` | `TELEPHONY_SAMPLE_RATE = 8000`、`RESAMPLE_FILTER_TAPS`、`RESAMPLE_CUTOFF_GUARD` |
+| `src/talk/provider-types.ts` | transport 四支（`webrtc` / `provider-websocket` / `gateway-relay` / `managed-room`） |
+| `src/realtime-transcription/websocket-session.ts` | `REALTIME_TRANSCRIPTION_WS_MAX_BUFFERED_BYTES = 1024 * 1024`、连接 / 关闭 / 重连超时与 `RECONNECT_STABLE_RESET_MS` |
+| `src/tts/tts-streaming.ts` / `tts-synthesis-support.ts` | 边合成边下发与失败回退链 |
+| `src/talk/`（47 个非测试文件）/ `src/tts/`（41 个非测试文件） | 两条链路的实现主体 |
+| `docs/nodes/talk.md` / `docs/tools/tts.md` / `docs/nodes/voicewake.md` | 官方运行时形态说明 |
+| `extensions/voice-call` | PSTN 呼叫控制状态机（本地 sparse 未检出 `extensions/`，未实测） |
+
+## References
+
+- [W3C WebRTC 1.0（`RTCPeerConnection` 与音频轨的传输面）](https://www.w3.org/TR/webrtc/)
+- [RFC 3550：RTP（实时音频的打包与时间戳）](https://www.rfc-editor.org/rfc/rfc3550)
+- [RFC 4733：RTP Payload for DTMF（电话链路的按键事件）](https://www.rfc-editor.org/rfc/rfc4733)
+- [Silero VAD（端点检测的开源实现对照）](https://github.com/snakers4/silero-vad)
+- [Twilio Programmable Voice（PSTN 呼叫控制与媒体流）](https://www.twilio.com/docs/voice)
+- [OpenClaw 官方文档：语音与通话](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/nodes/talk)

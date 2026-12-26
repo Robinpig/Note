@@ -1,5 +1,3 @@
-# ProgressCards
-
 ## Introduction
 
 `src/session-cards/` 9 个非测试源文件（共 12 个），实现的是用户在会话里看到的那张**进度卡**：agent 通过 `progress_card` / `update_plan` 工具写下"现在做到哪一步"，它随后出现在三个地方——会话里的卡片、渠道消息里的摘要、重启后恢复出来的状态。
@@ -15,7 +13,7 @@
 
 ## Mental Model
 
-### 卡片只有两种内容
+### Only Two Kinds of Content
 
 ```ts
 type NormalizedProgressCardInput = {
@@ -29,7 +27,7 @@ type NormalizedProgressCardInput = {
 
 两者可以同时存在。都为空时，语义是**清空这张卡**——这既是"清空"的实现方式，也是它唯一的实现方式（没有单独的 delete 接口）。
 
-### 三个上限，量的是字节
+### Three Limits, All Measured in Bytes
 
 ```ts
 export const PROGRESS_CARD_MAX_UTF8_BYTES = 8192;
@@ -39,7 +37,7 @@ export const PROGRESS_CARD_MAX_STEP_UTF8_BYTES = 512;
 
 都是**UTF-8 字节**而不是字符数。这个区别在中文/emoji 上是 3–4 倍：8192 字节大约 2700 个汉字，512 字节大约 170 个汉字。按字节限制的依据是传输与渲染——卡片会被推给所有客户端、写进数据库、塞进渠道消息，占的是字节。
 
-### 一个 revision，两种存储同一个语义
+### One revision, Two Stores, One Semantics
 
 ```
 actor 内存（热会话）  ──┐
@@ -57,9 +55,9 @@ session_progress_cards ─┘
 
 <p style="text-align: center;">图 1. 进度卡的三条边界：左为输入归一化（三个字节上限、不可见字符清洗、状态三值），中为双存储与 revision 语义（写 +1、清除留墓碑、CAS 未命中返回现状），右为渠道摘要的两种投影与失败静默。</p>
 
-## Input: 模型写的东西不能直接展示
+## Input: Model Output Cannot Be Shown Directly
 
-### 归一化逐字段判
+### Normalization Checks Field by Field
 
 ```ts
 export function normalizeProgressCardInput(input: { markdown?: unknown; plan?: unknown }) {
@@ -103,7 +101,7 @@ if (!isProgressCardStepStatus(record.status)) { ... }
 
 单步空串直接拒绝（`must not be empty`）——一张有 12 个空步骤的卡在 UI 上就是 12 行空白，比报错更糟。`status` 三值之外的值也拒绝，不做"未知按 pending 处理"的兜底：**兜底会让状态机的错悄悄流到展示层**。
 
-### 这两个工具名是"计划类"工具
+### These Two Tool Names Are "Plan" Tools
 
 ```ts
 const PLAN_PROGRESS_TOOL_NAMES = new Set(["progress_card", "update_plan"]);
@@ -115,9 +113,9 @@ export function isAgentPlanProgressToolName(name: string | undefined): boolean {
 
 调用方据此决定"这次工具调用要不要触发卡片更新 / 要不要在 UI 上表现得像计划"。名字比较做了 `trim().toLowerCase()`，因为工具名来自模型输出，大小写与空白都不保证。
 
-## Store: revision 由 SQL 递增，不读后写
+## Store: revision Increments in SQL, No Read-Modify-Write
 
-### 写入是 upsert，版本号在表达式里
+### Writes Are upserts With the Version in the Expression
 
 ```ts
 .insertInto("session_progress_cards")
@@ -143,7 +141,7 @@ export function isAgentPlanProgressToolName(name: string | undefined): boolean {
 
 首次插入固定 `revision: 1`，走 `.onConflict` 合并成一条语句：一次往返完成"有则改、无则建"。
 
-### 写入统一进事务，并顺手建表
+### Writes Share One Transaction and Create Tables on Demand
 
 ```ts
 const write = (): { card: ProgressCard | null } | { cleared: true } => {
@@ -153,7 +151,7 @@ const write = (): { card: ProgressCard | null } | { cleared: true } => {
 
 `ensureOpenClawAgentProgressCardSchemaInTransaction` 在事务内做 schema 确保：进度卡是**可选功能**，老库可能没有这张表；第一次写入时在同一个事务里建表，避免"先建表再写"两步之间的空窗。
 
-### 清空是"留墓碑"，不是删行
+### Clearing Leaves a Tombstone, Not a Delete
 
 ```ts
 .set((eb) => ({
@@ -171,7 +169,7 @@ const write = (): { card: ProgressCard | null } | { cleared: true } => {
 2. 下一次写入可以直接 upsert 到同一行，不必先判"这行还在不在"；
 3. `created_at` 保留，能回答"这张卡第一次出现是什么时候"。
 
-### CAS：不匹配就返回现状，不报错
+### CAS Returns Current State Instead of Throwing
 
 ```ts
 if (!clearProgressCardInTransaction(db, sessionKey, input.expectedRevision) &&
@@ -208,7 +206,7 @@ if (!input.markdown && !input.steps) {
 
 连"当前卡其实已经空了"也算不匹配（`!presentCard(...)`）——因为调用方期望"清掉一张有内容的卡"，实际没有可清的东西，返回现状比返回 `cleared: true` 更诚实。
 
-### `presentCard` 定义了"空"
+### `presentCard` Defines Emptiness
 
 ```ts
 function presentCard(sessionKey: string, card: SessionActorMemoryProgressCard | undefined) {
@@ -218,7 +216,7 @@ function presentCard(sessionKey: string, card: SessionActorMemoryProgressCard | 
 
 一张 revision 为 7、markdown 与 steps 都为空的卡，对外就是 `null`。**版本号用于并发，内容用于展示，两者不能混**：如果 `presentCard` 因为 revision 存在就返回对象，客户端会收到一张空卡片。
 
-### actor 版要求会话存在
+### The actor Variant Requires an Existing Session
 
 ```ts
 if (!context.get(sessionKey)?.hot.entry) {
@@ -228,7 +226,7 @@ if (!context.get(sessionKey)?.hot.entry) {
 
 内存版不能"凭空造一个会话状态"——`context.edit(sessionKey)` 会创建一个空的 actor 状态，而这个状态与真正的会话生命周期脱节。所以在写之前先确认会话是热的。
 
-## Channel: 一句话投影
+## Channel: A One-Line Projection
 
 ```ts
 const steps = normalized.steps ?? [];
@@ -255,7 +253,7 @@ return {
 - **兜底 `"Progress updated"`**：markdown 清洗后什么都不剩（比如整段是一个链接），也要给一句人话，而不是空字符串。
 - `explanationFormat: "plain"` 只在"纯 markdown 投影"时加：有 steps 时那段 `3/5 complete` 是结构化摘要，不算纯文本。
 
-### 非法输入不广播
+### Invalid Input Is Not Broadcast
 
 ```ts
 } catch (error) {
@@ -284,8 +282,7 @@ return {
 | 卡片非法就报错中断 | 渠道投影失败返回 `undefined`，不让附加信息挡住消息发送 |
 | 内存版可以给任意会话写 | 必须先有热会话（`hot.entry`），否则 `progress-card session not found` |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **上限按字节、清洗在判空之前**：8192 / 50 步 / 单步 512 字节；`stripInvisibleUnicode` 之后再判空，空卡不产生。
 2. **revision 的三种用法要分清**：写 +1（SQL 表达式）、清空也 +1（留墓碑）、CAS 靠它；不匹配时返回现状而非抛错。
 3. **一份内容、三种投影**：卡片（含 steps 结构）、渠道摘要（`3/5 complete` 或去格式纯文本）、冷启动恢复（同一张表）。

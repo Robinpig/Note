@@ -151,7 +151,7 @@ OpenAPI schema 是 FastAPI 的**契约产物**，不只是文档——SDK、网�
 
 ## Links
 
-- [Python README](/docs/CS/Python/README.md)
+- [Python](/docs/CS/Python/Python.md)
 - [Typing](/docs/CS/Python/Typing.md)
 - [Asyncio](/docs/CS/Python/Asyncio.md)
 - [Django](/docs/CS/Framework/Django.md)

@@ -1,8 +1,6 @@
-# Tools
-
-> 本文对应 `src/agents/tools/` 的 444 个文件（238 个非测试），以及分散在 `src/agents/` 下的工具策略族（`tool-policy*.ts` 十余个）与结果预算（`tool-result-limits.ts`、`agent-tool-source-execution-guard.ts`）。阈值以 v2026.12.20 源码为准。
-
 ## Introduction
+
+> 本文对应 `src/agents/tools/` 的 444 个 `.ts`（238 个非测试），以及分散在 `src/agents/` 下的工具策略族（`tool-policy*.ts` 十余个）与结果预算（`tool-result-limits.ts`、`agent-tool-source-execution-guard.ts`）。阈值以 v2026.12.20 源码为准。
 
 Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 JSON schema、有执行函数的东西。它和另外两个概念常被混：
 
@@ -16,7 +14,7 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 
 `src/agents/tools/` 是**扁平目录**，没有子目录——238 个非测试文件平铺，命名即分类（`sessions-*`、`web-*`、`*generate-*`、`computer`/`terminal`…）。这不是偷懒，而是刻意的：工具之间没有层级依赖，扁平化让「新增一个工具」= 新增一个文件 + 一处注册。
 
-## Mental Model：定义 → 策略 → 执行
+## Mental Model: Definition, Policy, Execution
 
 一次工具调用要穿过三层，每层都可能把它拦下：
 
@@ -32,7 +30,7 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 
 <p style="text-align: center;">图 1. 工具的三层与八步策略链：左上按职责列出主要工具族；中间八步 allowlist 只做交集（越往下越窄）；右下是执行侧的三道预算（调用次数、结果字符数、结果占上下文比例）与并发安全标记。</p>
 
-## 工具族：按名字就能分组
+## Tool Families
 
 | 族 | 代表 | 说明 |
 | :--- | :--- | :--- |
@@ -44,7 +42,7 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 | 调度与协作 | `cron` / `progress_card` / `ask_user` / `suggest_task` / `presence` / `dashboard` / `portal` | 与 [Cron](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Cron.md)、前端交互耦合 |
 | 平台杂项 | `message` / `transcripts` / `secrets` / `plugins` / `theme` / `github_*` / `decision_evaluate` / `create_goal` / `update_goal` / `get_goal` | 各自有专用策略文件 |
 
-## 策略：八步只做交集
+## Policy: Eight Steps of Intersection
 
 `buildDefaultToolPolicyPipelineSteps` 给出的顺序是固定的八步，**每一步都只能让可见工具集变小，不能变大**：
 
@@ -67,7 +65,7 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 
 此外还有一组按场景独立的策略文件，说明「同一批工具在不同上下文里可见性不同」：`sandbox-tool-policy.ts`（沙箱内）、`scheduled-tool-policy.ts`（Cron 触发）、`trusted-tool-policy.ts`（可信插件）、`harness/prompt-tool-policy.ts`（不同 harness 的 prompt 侧）、`cli-runner/prepare-tool-policy.ts`（CLI 后端）。
 
-## 执行侧：三道预算
+## Execution: Three Budgets
 
 | 预算 | 常量 | 值 | 触发后的行为 |
 | :--- | :--- | :--- | :--- |
@@ -77,17 +75,31 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 | 大上下文放宽 | `LARGE_CONTEXT_*` / `XL_CONTEXT_*` | 32,000 / 64,000（阈值 100k / 200k tokens） | 仅在上下文窗口足够大时放宽 |
 | 结果占上下文比例 | `MAX_TOOL_RESULT_CONTEXT_SHARE` | 0.3 | `min(上下文 × 0.3 × 4 字符, 硬上限)` |
 
+`tool-result-limits.ts` 里的五个常量是这一节的依据，足够短，直接读完：
+
+```ts
+// src/agents/tool-result-limits.ts
+const MAX_TOOL_RESULT_CONTEXT_SHARE = 0.3;
+export const DEFAULT_MAX_LIVE_TOOL_RESULT_CHARS = 16_000;
+const LARGE_CONTEXT_MAX_LIVE_TOOL_RESULT_CHARS = 32_000;
+const XL_CONTEXT_MAX_LIVE_TOOL_RESULT_CHARS = 64_000;
+const LARGE_CONTEXT_TOOL_RESULT_TOKENS = 100_000;
+const XL_CONTEXT_TOOL_RESULT_TOKENS = 200_000;
+```
+
+注意「两档放宽」的判定用的是**上下文窗口 token 数**（`tokens >= XL_CONTEXT_TOOL_RESULT_TOKENS`），不是「当前已用 token」。所以同一个工具在 128k 窗口的模型上永远拿 16k 上限，在 200k 以上窗口才拿到 64k——它先看模型有多大，再看这次用了多少。
+
 这里有两条设计判断值得记住：
 
 1. **结果上限是「比例的 30%」而不是固定值**。固定值在 8k 上下文模型上会撑爆、在 1M 上下文模型上又太保守；`min(比例, 硬上限)` 同时防两侧。
 2. **两种「预算耗尽」不是一回事**。agent 级预算耗尽意味着「这次任务做不完」，应该让模型给出已完成的结论；code mode 的 5 次是**代码模式单段**的限额，耗尽只是要「续一段」。混为一谈会让模型在代码模式下过早放弃。
 
-## 并发与来源守卫
+## Concurrency and Source Guards
 
 - **并发安全标记**：MCP 服务器可以声明 `--parallel`（`mcp-cli.ts`），表示「这个 server 的工具可并发调用」；worker 侧的上限由协议常量 `WORKER_PROTOCOL_MAX_CONCURRENT_TOOLS` 约束。没有这个标记就串行——因为绝大多数工具带副作用。
 - **来源守卫**：`agent-tool-source-execution-guard.ts` 用 `Symbol.for("openclaw.agentToolSourceExecutionGuard")` 把「这个工具来自哪个源」绑在工具对象上。子代理继承工具时，`copyAgentToolSourceExecutionGuard` 会复制守卫——**继承的是同一份授权来源，不是「重新授权」**。这与 `inheritedToolPolicyVersion = 1` 是同一套机制的两面：信封记策略版本，守卫记来源。
 
-## 与其它子系统的接缝
+## Seams with Other Subsystems
 
 | 接缝 | 谁负责 | 注意 |
 | :--- | :--- | :--- |
@@ -97,7 +109,7 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 | 媒体工具 | [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md) | 生成类工具有独立超时与配额 |
 | 定时任务里的工具 | [Cron](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Cron.md) | `toolsAllow` 由任务声明，再与 agent 策略取交集 |
 
-## 相对旧页的修正
+## Corrections
 
 | 旧口径 | v2026.12.20 | 依据 |
 | :--- | :--- | :--- |
@@ -106,8 +118,10 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 | 「工具目录按域分子目录」 | `src/agents/tools/` 是扁平目录，238 个非测试文件 | 目录结构 |
 | 「MCP 工具默认并发」 | 需显式 `--parallel` 声明并发安全 | `mcp-cli.ts` |
 | 「子代理重新授权工具」 | 继承的是来源守卫 + 策略版本，取更窄者 | `agent-tool-source-execution-guard.ts` |
+| 「结果上限是单一常量」 | `tool-result-limits.ts` 实有五个：0.3 比例、16k 默认、32k / 64k 两档放宽，阈值 100k / 200k **窗口 token** | 源码全文 |
+| 放宽档位的触发条件 | 看的是**上下文窗口大小**，不是当前已用 token；128k 窗口拿不到 64k 档 | `Math.floor(contextWindowTokens)` |
 
-## 读这三件事
+## 读这一册要记住的三件事
 
 1. **看不见某个工具，先查八步链**，而不是查工具是否注册。绝大多数「工具不生效」是第 3–6 步的交集把它剪掉了。
 2. **两种预算耗尽要分开处理**：agent 级该收尾，code mode 该续段。
@@ -119,3 +133,11 @@ Tool 是**模型唯一能真正「做事」的接口**：一个有名字、有 J
 - [Skills](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Skills.md) / [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
 - [ContextEngine](/docs/CS/AI/LLM/Agent/Product/OpenClaw/ContextEngine.md) / [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md)
 - [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) / [Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)
+
+## References
+
+- [Model Context Protocol: Tools（工具 schema 与调用契约的上游规范）](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)
+- [OpenAI function calling 指南（schema 投影与严格模式的前提）](https://platform.openai.com/docs/guides/function-calling)
+- [Anthropic tool use 文档（`tool_use` / `tool_result` 的配对约束）](https://docs.anthropic.com/en/docs/build-with-claude/tool-use)
+- [JSON Schema: `additionalProperties` 与严格校验（quarantine 的判定依据）](https://json-schema.org/understanding-json-schema/reference/object)
+- [OWASP: Authorization（八步 allowlist 只做交集的安全含义）](https://owasp.org/www-project-top-ten/)

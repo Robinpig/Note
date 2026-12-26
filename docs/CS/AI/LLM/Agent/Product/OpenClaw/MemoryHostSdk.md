@@ -1,5 +1,3 @@
-# MemoryHostSdk
-
 ## Introduction
 
 `packages/memory-host-sdk` 有 **93 个非测试源文件、304 KB**（`src/host/` 82 个，根上 11 个，另有一个 `response-snippet.test-harness.ts` 不计）。它对外只有 **10 个子路径**：
@@ -16,7 +14,7 @@
 
 定位一句话：**它是给"记忆后端"用的宿主 SDK**。`memory-core` / `memory-lancedb` / `memory-wiki` 这类后端要实现一个记忆系统，需要知道"工作区在哪、会话转录在哪、宿主怎么建日志、密钥怎么取"，但不该 import 宿主内部（`src/config`、`src/sessions`、`src/agents`）。这个包就是那条边界。
 
-### 先纠正一个同名误解
+### Clearing Up a Name Collision
 
 仓库里有两个 `memory-host-sdk`：
 
@@ -64,9 +62,9 @@ export * from "../../packages/memory-host-sdk/src/multimodal.js";
 
 贯穿全册的一条判据：**这个包不决定"记什么"，只决定"怎么把已经存在的东西变成可检索的块，并且能判断这份索引还算不算数"**。策略在上层（memory 插件、配置），机制在这层。
 
-## 会话入索引：先剥、再判、后投影
+## Sessions Into the Index: Strip, Judge, Project
 
-### 剥：五类内容根本不进索引
+### Strip: Five Kinds Never Enter the Index
 
 会话转录里混着大量"不是人说的话"：系统信封、定时任务提示、心跳探针、执行完成事件。它们进了索引只会污染召回。`sanitizeSessionText` 一次处理干净：
 
@@ -96,7 +94,7 @@ function sanitizeSessionText(text: string, role: "user" | "assistant"): string |
 
 注意顺序：**先剥元数据，再判丢弃，最后返回剥过的原文**。返回的不是 `normalized`（那是折叠空白后的标尺），而是 `strippedInternal`，保留原始换行——因为索引要按行号定位。
 
-### 判：这条消息是谁说的
+### Judge: Who Said This Message
 
 `classifySessionMessageOrigin` 给每条消息打四类标签之一：
 
@@ -117,7 +115,7 @@ export type MemoryOriginClass = "owner" | "agent" | "untrusted" | "system";
 
 `turnTainted` 优先于一切：一旦这一轮被标记污染，assistant 的话一律降为 `untrusted`，哪怕触发者是 owner。
 
-### 判会话：五类 + cron 的传递闭包
+### Judge the Session: Five Kinds Plus the cron Closure
 
 ```ts
 export type MemorySessionKind = "interactive" | "cron" | "heartbeat" | "subagent" | "unknown";
@@ -141,7 +139,7 @@ sessionKind: generatedByCronRun
 
 `collectCronGeneratedSessionKeys` 沿 `parentSessionKey` / `spawnedBy` 递归推导，带 `visited` 去重，最后再扫一遍子键表把"父是 cron"传播给所有后代。所以"cron 跑出来的会话再 spawn 的子代理"也算 cron，不会因为中间多一层就漏掉。
 
-### 闸：incognito 会话直接抛错
+### Gate: incognito Sessions Throw
 
 ```ts
 export function assertBoundIncognitoMemorySyncAccess(scope, method, replacement) {
@@ -153,7 +151,7 @@ export function assertBoundIncognitoMemorySyncAccess(scope, method, replacement)
 
 无痕会话不是"跳过索引"，是**抛异常**。跳过会被静默忽略成"这条会话没记忆"，抛错才能让调用方知道自己碰到了禁区，并且错误里带上替代方法名（`…Async`）。
 
-### 投影：分页与让出
+### Projection: Paging and Yielding
 
 渲染是流式的，一页 512 KiB：
 
@@ -165,7 +163,7 @@ const SESSION_ENTRY_PARSE_YIELD_LINES = 250;
 
 每行按"字符数 + 32 字节开销"计入页预算（开销是给行号与来源元数据留的位置），每解析 250 行让出一次事件循环。页里带 `lineMap`，切块之后用 `remapChunkLines` 把块的行号映射回真实转录行号——否则索引里记的是"第 3 页第 12 行"，读回来对不上文件。
 
-## 切块：版本 7 与 CJK 计费
+## Chunking: Version 7 and CJK Accounting
 
 ```ts
 export const MEMORY_CHUNKING_VERSION = 7;
@@ -173,7 +171,7 @@ export const MEMORY_CHUNKING_VERSION = 7;
 
 这个数字是全库的失效开关：改切块算法就 +1，所有既有索引的 identity 立刻判 `chunking_version` 失配。
 
-### curated markdown 先按条目切，再按长度切
+### curated markdown Splits by Entry, Then by Length
 
 `curatedMarkdownEntrySpans` 用两个信号认结构：`- ` 开头是 `entry`，`#`（1–6 级）是 `section`。先切成语义条目，再在条目内做定长窗口：
 
@@ -188,7 +186,7 @@ const overlapChars = Math.max(0, chunking.overlap * CHARS_PER_TOKEN_ESTIMATE);
 
 每块 `hash = sha256Hex(text)`。这个哈希是增量同步的唯一依据：文本没变就不重嵌入。
 
-## 索引 schema：十张表、一律 STRICT
+## Index Schema: Ten Tables, All STRICT
 
 ```sql
 CREATE TABLE IF NOT EXISTS memory_index_chunks (
@@ -224,7 +222,7 @@ CREATE TABLE IF NOT EXISTS memory_index_chunks (
 2. **`embedding BLOB` 是第 7 版才有的**。旧库是 `embedding TEXT NOT NULL`（JSON 数组）。`storageShape()` 把库判成 `absent` / `legacy` / `binary` 三态，迁移时逐行 `decodeMemoryEmbedding` → `encodeMemoryEmbedding`，并且给 legacy 表挂三个 revision 触发器（insert/update/delete 各一个）让 `memory_index_state.revision` 跟着动。单条向量迁移上限 `1024 * 1024` 字节。
 3. **召回列是按需注入的**。`buildMemoryStorageSchema` 只在调用方声明了 `inlineRecallColumns` 时，才把 `importance`（`CHECK 1..10`）/ `triggers` / `project_key` 追加进 chunks 的 DDL——同一个 schema 生成器要服务不同后端，不能强塞列。
 
-### curated 注释：写入前是载体，写入后是列
+### curated Annotations: Carrier Before Write, Column After
 
 工作区 markdown 里可以写：
 
@@ -236,7 +234,7 @@ CREATE TABLE IF NOT EXISTS memory_index_chunks (
 
 `stripMemoryAnnotationCarriers` 在切块前把这三个 HTML 注释整段剥掉（连同行内的 `-->` 边界处理），只留正文；值进 `recall_metadata` 表的列。所以**注释不会被嵌入，但会影响召回排序**。非法 project 键归一到 `!invalid-project-annotation`。
 
-### Postgres 变体：路径表达式索引
+### The Postgres Variant: Path Expression Indexes
 
 同一套 schema 还要能落在 Postgres 上。路径匹配不能靠 `ILIKE`，于是把三条归一化表达式做成索引键：
 
@@ -247,9 +245,9 @@ const keys = [normalized, basename, stem].map((value) => `pg_catalog.md5(${value
 
 反斜杠转正斜杠、去 `./` 前缀、NFC 归一、转小写，然后对"全路径 / basename / 去扩展名的 stem"各算 md5，建三个表达式索引（`exact_path` / `basename` / `stem`）。换到 Postgres 时 `memorySchemaSource` 从生成好的 catalog 里改名取表（`pnpm db:postgres:gen` 是前置动作，缺 catalog 直接抛）。
 
-## 检索：词法与 deadline
+## Retrieval: Lexical Search and deadline
 
-### `extractKeywords` 是三种语言的三种切法
+### `extractKeywords` Splits Three Ways for Three Languages
 
 ```ts
 for (const part of parts) {
@@ -276,7 +274,7 @@ for (const part of parts) {
 
 停用词三张表：`STOP_WORDS_GENERAL`（英文常见虚词）+ `STOP_WORDS_KO` + `STOP_WORDS_JA_ZH`。`isQueryStopWordToken` 是唯一判定口，`extractKeywords` 末尾统一过滤并去重。
 
-### deadline：引用计数的暂停
+### deadline: A Reference-Counted Pause
 
 检索要花钱（嵌入查询本身要发请求），所以允许上层喊停：
 
@@ -301,9 +299,9 @@ return {
 
 两层嵌套 pause 只有第一次广播，最后一次 resume 才广播——不会因为多个组件各自暂停而提前恢复。`MEMORY_SEARCH_DEADLINE_CONTROL` 本身是从宿主的 embedding provider 运行时类型里再导出的常量，语义与 [AiCore](/docs/CS/AI/LLM/Agent/Product/OpenClaw/AiCore.md) 侧一致。
 
-## 嵌入：字节预算、批处理、出站策略
+## Embedding: Byte Budget, Batching, Egress Policy
 
-### `maxInputTokens` 其实是字节上限
+### `maxInputTokens` Is Really a Byte Limit
 
 ```ts
 export function enforceEmbeddingMaxInputTokens(
@@ -338,7 +336,7 @@ best = avoidTrailingHighSurrogateBreak(text, cursor, best);
 
 两处细节：**用二分而不是线性累加**（长块也只做 log n 次字节估算）；**切点避开高位代理**（`avoidTrailingHighSurrogateBreak`），否则会切出半个 emoji/surrogate pair，发到端点直接 400。每一段重新算 `hash = sha256Hex(text)`，所以子块是独立可缓存的。
 
-### 批：失败就对半切
+### Batching: Halve on Failure
 
 ```ts
 const runGroup = async (group: TRequest[], groupIndex: number, depth = 0): Promise<void> => {
@@ -360,7 +358,7 @@ const runGroup = async (group: TRequest[], groupIndex: number, depth = 0): Promi
 
 分组上限两个维度：`maxRequests`（条数）与 `maxJsonlBytes`（单个 JSONL 文件字节）——批接口是"上传一个 jsonl 文件"，两个都必须卡。
 
-### 出站只有一条路
+### Exactly One Egress Path
 
 `withRemoteHttpResponse` 用的是宿主的 `fetchWithSsrFGuard`，策略从 base URL 派生：
 
@@ -371,7 +369,7 @@ export const buildRemoteBaseUrlPolicy: (baseUrl: string) => SsrFPolicy | undefin
 
 `resolveEmbeddingProviderSsrFPolicy` 再叠加 `allowPrivateNetwork`（来自 provider 配置 `request.allowPrivateNetwork`），并处理环境代理（`trusted_env_proxy` 模式）。也就是说：**嵌入客户端没有"直连"选项**，想打自建模型服务必须显式把私网许可打开。
 
-## identity：失配了该怪谁
+## identity: Whose Fault on a Mismatch
 
 ```ts
 export type MemoryIndexIdentityState =
@@ -415,8 +413,7 @@ export type MemoryIndexIdentityState =
 | `readTranscriptStatsBatchReadOnlySync` 还能长期用 | 已 deprecated（兼容日 2026-12-31），主线程调用会打 `plugin-sdk-deprecation` 警告 |
 | cron 生成的会话只算它自己 | 沿 `parentSessionKey` / `spawnedBy` 传递闭包，后代也算 cron |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **两类语料、一张表**：`memory`（工作区 markdown）与 `sessions`（会话转录）共用 chunks，靠 `source` 与 `UNIQUE (path, source)` 分开。会话侧的价值全在"入索引前那一遍剥洗"——剥错一条，召回就会带着系统噪声。
 2. **索引能不能信，看 identity 而不是看有没有数据**：`valid` / `missing` / `mismatched` 三态，两族 owner。重建指令由状态推导，不由人记忆。
 3. **长度、时间、出站都有硬数字**：块窗口 `tokens × CHARS_PER_TOKEN_ESTIMATE`（下限 32）、页 512 KiB、每 250 行让出、批按 `maxRequests` + `maxJsonlBytes` 分组、单条向量迁移 1 MiB、所有远端请求过 SSRF 闸。

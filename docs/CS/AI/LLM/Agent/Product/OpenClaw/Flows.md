@@ -1,5 +1,3 @@
-# Flows
-
 ## Introduction
 
 `src/flows/` 152 个文件、72 个非测试源文件，装的是两种"引导用户把系统弄对"的代码，表面上不像一家人，实际共用一套抽象：
@@ -15,7 +13,7 @@
 
 ## Mental Model
 
-### 一个发现，两种用途；一个检查，三段执行
+### One Discovery, Two Uses; One Check, Three Phases
 
 `HealthCheck` 只有两个方法：
 
@@ -107,7 +105,7 @@ export function registerHealthCheck(check: HealthCheck): void {
 
 重复注册**直接抛**（`OC_DOCTOR_DUPLICATE_CHECK`），不覆盖、不静默后者优先。理由很实际：两个检查同 id 意味着报告里会出现两条来源不同的同名 finding，而 `--only <id>` / `--skip <id>` 的选择语义也会变得不可预测。
 
-### 插件检查在插件不可用时被"降级替换"
+### Plugin Checks Get Degraded When Plugins Are Unavailable
 
 ```ts
 for (const check of registeredChecks) {
@@ -140,7 +138,7 @@ checks.push(
 
 ## Detect, Repair, Re-validate
 
-### detect 抛异常不中断体检
+### A Throwing detect Does Not Abort the Checkup
 
 ```ts
 try {
@@ -164,7 +162,7 @@ try {
 2. 失败被转成**一条 finding**，而不是 warning 字段里的一句话。因为报告是给人看的清单，"某个检查没跑完"必须出现在清单里，否则用户会以为这条检查通过了。
 3. 文案明确写 `This check has not established its health.`——"没查出来"不等于"健康"，这句话是整个体检语义的地基。
 
-### dryRun 的三重含义
+### The Three Meanings of dryRun
 
 ```ts
 if (result.config !== undefined && opts.dryRun !== true) {
@@ -177,7 +175,7 @@ if (opts.dryRun === true) {
 
 `dryRun` 时：repair 照常被调用（这样才能算出 `diffs` / `effects` 给用户看），但**不改内存里的 config**，也**不做再验证**。再验证被跳过是因为它依赖"已应用"的状态——在没应用的情况下重跑 detect，只会得出原来的 finding，徒增噪音。
 
-### repair 的三种结局都要记账
+### All Three repair Outcomes Are Ledgered
 
 ```ts
 const status = result.status ?? "repaired";
@@ -199,7 +197,7 @@ if (validationFindings.length > 0) {
 
 "修了但没修干净"必须显式说出来——它是最容易被忽略的状态，用户看到"已修复"就走了，实际上还剩两条。
 
-## Lint: 只查不改
+## Lint: Check Only, Never Fix
 
 `runDoctorLintChecks` 是同一套检查的另一种跑法：**只 detect，永不 repair**，并且支持三档选择。
 
@@ -233,7 +231,7 @@ if (!allIds.has(id)) {
 
 第二条处理的是自相矛盾的输入（同一个 id 既 only 又 skip），把它当错误而不是"skip 优先"——否则用户会以为检查跑了。
 
-### 排序与退出码
+### Ordering and Exit Codes
 
 ```ts
 function compareFindings(a: HealthFinding, b: HealthFinding): number {
@@ -248,7 +246,7 @@ function compareFindings(a: HealthFinding, b: HealthFinding): number {
 
 排序键三档：**严重度降序 → checkId → path**。第一档决定人先看什么，后两档保证同样输入永远同样输出（CI diff 不会因为执行顺序抖动）。
 
-### 一条"降级不算错"的特例
+### One Exception: Degraded Is Not an Error
 
 ```ts
 const aborted =
@@ -266,7 +264,7 @@ findings.push({
 
 ## Contributions And The Update Budget
 
-### 贡献单元
+### Contribution Units
 
 体检不是一个巨型函数，而是一组 `DoctorHealthContribution`：
 
@@ -297,7 +295,7 @@ export type DoctorHealthContribution = {
 
 `required: true` 的贡献不能跳过——它们是体检的骨架（读配置、判 config 是否有效），后续贡献都依赖它们的结果。
 
-### 预算：298 秒从哪来
+### The Budget: Where 298 Seconds Comes From
 
 ```ts
 const PUBLISHED_VALIDATION_WORK_MS = 298_000;
@@ -351,7 +349,7 @@ budget.deferred.set(check.id, {
 
 ## Wizard Flows
 
-### 三步：探测、排序、应用
+### Three Steps: Probe, Order, Apply
 
 以搜索提供方为例（`search-setup.ts`）：
 
@@ -396,7 +394,7 @@ function buildSearchEnvRef(config: OpenClawConfig, provider: SearchProvider): Se
 
 在 `secret-input-mode=ref` 下，向导写进配置的是 `{source: "env", provider: "default", id: "<变量名>"}`——这与 Secrets 那册的引用契约是同一套。优先选"当前环境里真的有值"的那个变量名，没有就退到第一个声明的——**引用要指向一个真实存在的变量，否则写进去等于配了个永远解析不出的引用**。
 
-### 保留用户的禁用状态
+### User Disablement Is Preserved
 
 ```ts
 function preserveDisabledState(original: OpenClawConfig, result: OpenClawConfig): OpenClawConfig
@@ -419,8 +417,7 @@ function preserveDisabledState(original: OpenClawConfig, result: OpenClawConfig)
 | 向导会把密钥明文写进配置 | `secret-input-mode=ref` 下写 `{source, provider, id}`，且优先指向环境里真有值的变量 |
 | 跑向导会打开所有能用的功能 | `preserveDisabledState`：用户显式关掉的保持关闭 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **查与修分家，修完要再验**：`detect` 只读、`repair` 在 `mode: "fix"` 的独立上下文里、修完用同一个 `detect` 带 scope 复跑；"修了但没修干净"会显式记 warning。
 2. **降级必须自带解释**：插件不可用→替换成 finding 并去掉 repair；超预算→`update-inspection-deferred` 带上 agent 数、允许量、剩余时间、预算来源；异常→"该检查未确立健康"。
 3. **向导写引用不写明文**：`{source, provider, id}` 优先指向环境里真存在的变量，并保留用户原有的禁用状态。

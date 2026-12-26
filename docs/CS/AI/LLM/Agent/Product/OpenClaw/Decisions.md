@@ -1,5 +1,3 @@
-# Decisions
-
 ## Introduction
 
 `src/decisions/` 30 个非测试源文件（共 43 个），提供的是一份**与"对话"平行的模型用法**：不是让模型写一段话，而是给它一份材料（state）和一组结构化问题（questions），要它回一批**可计算的答案**——带概率的选项、带分布的评分、带真值的布尔判断。
@@ -16,7 +14,7 @@
 
 ## Mental Model
 
-### 一次调用的形状是固定的
+### The Shape of One Call Is Fixed
 
 ```
 batch{state, questions} ──能力协商──▶ provider.evaluate ──▶ outcome{ok|unavailable}
@@ -48,7 +46,7 @@ export type UnavailableReason =
 
 ## The Contract
 
-### 输入：一份材料 + 一组问题
+### Input: One Dossier Plus a Set of Questions
 
 ```ts
 export type DecisionQuestion =
@@ -79,7 +77,7 @@ V2 在此基础上加了四种：
 
 `box` 是给视觉定位用的：在图片上标一个矩形。它要求 `instructions` **必填**——"标出你想标的"不是指令，模型无从下手。
 
-### 输出：概率是主角
+### Output: Probability Is the Star
 
 ```ts
 export type DecisionAnswer =
@@ -123,7 +121,7 @@ V2 还多了一种答案：**错误也是答案**。
 
 决策对模型的要求比对话高得多：要声明"我能做决策"、要支持这种输入模态、要支持这种问题类型、还要受选项数量区间约束。三层过滤按代价从低到高排：
 
-### 第一层：要求与路由
+### Layer One: Requirements and Routing
 
 ```ts
 export function supportsDecisionRequirements(
@@ -147,7 +145,7 @@ export function supportsDecisionRequirements(
 - **`route.credentialKinds` 被显式拒绝**：这条路由要按凭证种类分流，而决策调用只带一种凭证语义，匹配不上就意味着"你以为走的是这条路，实际走的是另一条"。
 - `endpointClasses` 里出现 `invalid` / `default` 时判不合格——决策不能落在"没识别出来的端点"上。
 
-### 第二层：模态
+### Layer Two: Modality
 
 ```ts
 export function supportsDecisionStateType(capability, type: DecisionBatchV2["state"]["type"]): boolean {
@@ -160,7 +158,7 @@ export function supportsDecisionStateType(capability, type: DecisionBatchV2["sta
 
 `json` 与 `list` 都归到 `text` 能力上：它们进 prompt 时就是序列化后的文本，不需要模型有"读 JSON"这种特殊能力。媒体则相反，必须逐项声明。
 
-### 第三层：问题形状与限额
+### Layer Three: Question Shape and Quotas
 
 ```ts
 if (batch.state.type === "image" && capability.limits?.image) {
@@ -206,7 +204,7 @@ if (question.type === "boolean" && kind.requiresCriteria &&
 
 ## The Host
 
-### 一个 provider 一个 host，一份健康记录
+### One provider, One host, One Health Record
 
 ```ts
 type Health = {
@@ -233,7 +231,7 @@ if (!this.health ||
 
 **密钥轮换或插件配置变更 = 换一代**：`failures` 与 `openUntil` 一起清零。理由很实际——如果熔断是因为旧凭证失效，换了新凭证还继续关着，用户会以为"配好了也没用"。`id` 是每代一个 UUID，它会进结果的 `provenance.runtimeGeneration`，所以任何一份输出都能追溯到"哪一代运行时、在什么配置下产出的"。
 
-### 准入链：六个判断，顺序固定
+### Admission: Six Checks in a Fixed Order
 
 ```ts
 if (instance.runInRegistry(registry, () => this.ready()) === false) {
@@ -261,7 +259,7 @@ if (halfOpen) {
 
 常量：`MAX_CONCURRENT = 4`、`COOLDOWN_MS = 10_000`、`MAX_RETRY_AFTER_MS = 60_000`。
 
-### 超时预算是硬顶
+### The Timeout Budget Is a Hard Ceiling
 
 ```ts
 const started = performance.now();
@@ -274,7 +272,7 @@ const timer = setTimeout(() => controller.abort("decision-deadline"), budget);
 
 `AbortSignal.any([options.signal, controller.signal])` 把外部取消与本地超时合成一个信号——provider 只看到一个 signal，不必知道是哪种原因取消的。
 
-### 哪些失败不计数
+### Which Failures Do Not Count
 
 ```ts
 private fail(health: Health, reason: ProviderFailureReason, retryAfterMs?: number): void {
@@ -294,7 +292,7 @@ private fail(health: Health, reason: ProviderFailureReason, retryAfterMs?: numbe
 
 真正计数的是 `rate-limited` / `transport` / `invalid-response` 这三类"可能过一会儿就好了"的。阈值是**连续 3 次**或**任何一次带 `retryAfter`**；冷却取 `max(10 秒, retryAfter)`，`retryAfter` 最多认 60 秒（防止 provider 说"等一小时"把熔断锁死）。
 
-### 热重载要等在飞请求清空
+### Hot Reload Waits for In-Flight Requests
 
 ```ts
 pauseForReload(changedConsumerIds: ReadonlySet<string> = new Set()) {
@@ -355,8 +353,7 @@ decisionBatchV1ToV2, decisionBatchV2ToV1, decisionResultV1ToV2, decisionResultV2
 | 所有 abort 都该让调用方重试 | 消费者自身被改 → `DecisionConsumerClosedError`（不该重试）；provider 换代 → `retired`（重试合理） |
 | 声明多种能力的 profile 也能做决策 | `capabilities` 里出现任何非 `decision` 即不合格 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **答案的价值在分布与出处**：`probabilities` 让调用方能设阈值，`provenance{providerId, rubricVersion, runtimeGeneration}` 让每份输出可追溯到"哪个 provider、哪版评分规则、哪一代运行时"。
 2. **准入链的顺序就是语义**：就绪 → 熔断 → 并发（可选少一名）→ 半开试探 → 超时预算；每一步拦的是不同类的浪费。
 3. **熔断只记"可能自愈"的失败**：凭证错与输入不支持不计入，否则配置问题会被读成服务故障。

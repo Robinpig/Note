@@ -27,7 +27,7 @@ session 相关代码分成两个目录，职责不同，读代码时最容易走
 
 <p style="text-align: center;">图 1. Sessions 全景：左侧是 key 的三段语法与作用域判定，中间是 accessor 分层读路径与两条 worker 通道，右侧是维护、可见窗口、归档淘汰与投递代际四道治理，底部是两库拓扑与「pin 优先于淘汰」的例外。</p>
 
-## Session Key：三段语法
+## Session Key: Three-Segment Grammar
 
 `agent:<agentId>:<rest>` 是唯一格式。`LEGACY_IMPLICIT_AGENT_ID = "main"` —— 老数据里没有 agentId 的 key 一律归到 `main`，`DEFAULT_AGENT_ID` 就是它的别名。这条兼容线必须在读路径上永远成立，否则升级即失忆。
 
@@ -53,7 +53,7 @@ session 相关代码分成两个目录，职责不同，读代码时最容易走
 
 `SESSION_ROUTING_CHANGED_ERROR_REASON = "session-routing-changed"`：一轮跑到一半，session 的渠道路由变了（比如用户把话题从 A 群移到 B 群），此时**必须让这一轮失败**而不是写到新路由上——否则历史会分叉成两段谁都不完整。这个错误码是给上层做重试决策用的。
 
-## 两库拓扑
+## Two-Database Topology
 
 session 数据不在一张表里躺着，它跨两个库：
 
@@ -66,7 +66,7 @@ session 数据不在一张表里躺着，它跨两个库：
 
 跨库操作靠 `StoreWriterQueue`（`runQueuedStoreWrite`）串行化，避免两个子系统同时改同一 session 行。
 
-## Accessor 分层
+## Accessor Layers
 
 读路径被拆成四层，每层职责单一：
 
@@ -79,7 +79,7 @@ session 数据不在一张表里躺着，它跨两个库：
 
 「按读什么切分」是关键设计：`projection-read` 服务于 Control UI 的列表投影，`active-context-read` 服务于模型上下文，`visible-cursor` 服务于分页。**三种读者对同一份数据要的形状完全不同**，混在一个 accessor 里就只能互相迁就。
 
-### worker 生命周期
+### worker Lifetime
 
 归档与冷存由独立 worker 承担，参数写得很硬：
 
@@ -93,7 +93,7 @@ session 数据不在一张表里躺着，它跨两个库：
 
 180 秒超时配 256 MiB 批量，隐含的吞吐假设是「归档属于后台整理，不追求快，只要求不把主线程和内存拖垮」。
 
-### 常量跟着边界走，不集中在 constants.ts
+### Constants Follow Boundaries, Not constants.ts
 
 上表那些数字有一个共同点：**它们不在一个公共常量文件里，而是各自住在唯一使用它的那个模块**。
 
@@ -129,7 +129,7 @@ export const SESSION_STORE_TEMP_STALE_MS = 5 * 60 * 1000;
 
 反过来说，`SESSION_STORE_TEMP_STALE_MS` 落在 `artifacts.ts` 这种通用文件里，说明它服务的不止 session——临时文件残留判定是跨子系统的规则，放回 session 目录反而会让别的调用方绕路引用。
 
-## 读的三道窗口
+## Three Read Windows
 
 同一份历史，三种读者拿到的是三种裁剪结果：
 
@@ -143,7 +143,7 @@ export const SESSION_STORE_TEMP_STALE_MS = 5 * 60 * 1000;
 
 `sqlite-replacement-projection` 单独存在是因为：transcript 条目被替换（压缩重写、脱敏回填）之后，投影必须重建。它是「写入的副作用读路径」，不是普通读。
 
-## 维护与淘汰
+## Maintenance and Eviction
 
 维护是定时 + 增量：
 
@@ -166,7 +166,7 @@ export const SESSION_STORE_TEMP_STALE_MS = 5 * 60 * 1000;
 
 整个过程在 `runWithSessionControllerCleanup` + `runSessionMutation` 里跑：**淘汰属于 session 变更，必须和正在进行的对话互斥**。`withSqliteTranscriptArchiveSession` 保证归档期间拿到的是同一份 session 视图。
 
-## 投递代际（delivery generation）
+## Delivery Generations
 
 同一个 session 可能被多个写者碰：主循环、后台 cron、子代理 announce、Control UI 的手动操作。谁写进去的算数？
 
@@ -174,13 +174,13 @@ export const SESSION_STORE_TEMP_STALE_MS = 5 * 60 * 1000;
 
 这套机制解决的是**陈旧写者**问题：cron 在 A 时刻读到 session 内容，B 时刻用户手动清空了会话，cron 再把结果写回去就会「复活」已清空的历史。代际号让这次写入直接失效。
 
-## pending inputs 与 actor/replica
+## pending inputs and actor/replica
 
 `session-accessor.pending-inputs.ts`（32 KB）+ `sqlite-pending-inputs.ts`（30 KB）负责「还没消费掉的输入」：用户在 agent 跑的时候连发三条消息，这三条必须进队列而不是丢或覆盖。pending input 有独立表、独立读写路径，因为它的事务语义和 transcript 追加不同——**追加是不可逆的，pending 是可撤销的**。
 
 `session-actor.worker.ts` + `session-actor-replica.test.ts` 是同一 session 的多副本协调：actor 是权威写入者，replica 是只读副本（供 UI 快速展示）。副本落后由 actor 的变更通知追平。
 
-## 老会话迁移
+## Legacy Session Migration
 
 `legacy-main-session-ledger.read.worker.ts` 与 `legacy-main-session-migration` 处理两件事：把无 agent 前缀的老 key（`main` 语义）补成新格式；把老的 ledger 结构读成 session 行。
 
@@ -211,16 +211,24 @@ export const SESSION_STORE_TEMP_STALE_MS = 5 * 60 * 1000;
 - [AutoReply](/docs/CS/AI/LLM/Agent/Product/OpenClaw/AutoReply.md)
 - [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md) / [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/config/sessions/session-accessor.sqlite-visible-cursor.ts` | `DEFAULT_VISIBLE_MESSAGE_MAX_MESSAGES = 1_000`、`DEFAULT_VISIBLE_MESSAGE_MAX_BYTES = 1_000_000` |
+| `src/config/sessions/session-accessor.sqlite-model-context-navigation.ts` | `MODEL_CONTEXT_PAYLOAD_BATCH_SIZE = 400` |
+| `src/config/sessions/session-accessor.sqlite-maintenance-age.ts` | `SESSION_ENTRY_MAINTENANCE_INTERVAL_MS = 30 * 60 * 1_000` |
+| `src/config/sessions/session-accessor.sqlite-maintenance-batches.ts` | `MAX_SESSION_MAINTENANCE_BATCH_ENTRIES = 64` |
+| `src/config/sessions/session-accessor.sqlite-archive-worker-lifetime.ts` | `SQLITE_ARCHIVE_TASK_TIMEOUT_MS = 180_000`、`SQLITE_WORKER_RETIREMENT_GRACE_MS = 5_000` |
+| `src/config/sessions/session-accessor.sqlite-archive-stream.ts` / `-archive-artifact.ts` | `8 MiB` 单条上限与 `256 MiB` 物化批量上限 |
+| `src/config/sessions/session-accessor.pending-inputs.ts`（32 KB）/ `session-accessor.sqlite-pending-inputs.ts`（30 KB） | 未消费输入的独立表与事务语义 |
+| `src/config/sessions/session-transcript.worker.ts`（33 KB）/ `session-entry-read.worker.ts`（30 KB） | 出主线程的两个重活 worker |
+| `src/sessions/session-controller.contracts.ts`（31 KB）/ `session-controller.operation.ts`（27 KB）/ `session-controller.message-injection.ts`（30 KB） | 会话运行时的控制面 |
+| `src/sessions/session-diff.runtime.ts`（35 KB）/ `user-turn-transcript.ts`（29 KB） | turn 转录与 diff |
+
 ## References
 
-1. `src/config/sessions/session-accessor.sqlite-visible-cursor.ts` —— `DEFAULT_VISIBLE_MESSAGE_MAX_MESSAGES = 1_000`、`DEFAULT_VISIBLE_MESSAGE_MAX_BYTES = 1_000_000`。
-2. `src/config/sessions/session-accessor.sqlite-model-context-navigation.ts` —— `MODEL_CONTEXT_PAYLOAD_BATCH_SIZE = 400`。
-3. `src/config/sessions/session-accessor.sqlite-maintenance-age.ts` —— `SESSION_ENTRY_MAINTENANCE_INTERVAL_MS = 30 * 60 * 1_000`。
-4. `src/config/sessions/session-accessor.sqlite-maintenance-batches.ts` —— `MAX_SESSION_MAINTENANCE_BATCH_ENTRIES = 64`。
-5. `src/config/sessions/session-accessor.sqlite-archive-worker-lifetime.ts` —— `SQLITE_ARCHIVE_TASK_TIMEOUT_MS = 180_000`、`SQLITE_WORKER_RETIREMENT_GRACE_MS = 5_000`。
-6. `src/config/sessions/session-accessor.sqlite-archive-stream.ts` / `-archive-artifact.ts` —— `8 MiB` 单条上限与 `256 MiB` 物化批量上限。
-7. `src/config/sessions/session-accessor.pending-inputs.ts`（32 KB）/ `session-accessor.sqlite-pending-inputs.ts`（30 KB）—— 未消费输入的独立表与事务语义。
-8. `src/config/sessions/session-transcript.worker.ts`（33 KB）/ `session-entry-read.worker.ts`（30 KB）—— 出主线程的两个重活 worker。
-9. `src/sessions/session-controller.contracts.ts`（31 KB）/ `session-controller.operation.ts`（27 KB）/ `session-controller.message-injection.ts`（30 KB）—— 会话运行时的控制面。
-10. `src/sessions/session-diff.runtime.ts`（35 KB）/ `user-turn-transcript.ts`（29 KB）—— turn 转录与 diff。
-11. `./img/openclaw-sessions.svg` —— 图 1 源文件。
+- [SQLite：Write-Ahead Logging（可见游标读取与写入并发的前提）](https://sqlite.org/wal.html)
+- [SQLite：BEGIN IMMEDIATE / 事务模型（pending inputs 的串行化依据）](https://sqlite.org/lang_transaction.html)
+- [SQLite：VACUUM 与增量回收（归档后的空间回收）](https://sqlite.org/lang_vacuum.html)
+- [OpenClaw 官方文档：会话与消息](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/concepts)

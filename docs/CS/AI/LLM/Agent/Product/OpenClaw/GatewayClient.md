@@ -1,5 +1,3 @@
-# GatewayClient
-
 ## Introduction
 
 `packages/gateway-client` 46 个 `.ts` 文件（其中 5 个是 `*.test-support.ts`），是**唯一一个真的把 WS 连接跑起来的 TS 客户端**。原生五端用各自的 Swift / Kotlin 实现，但语义对齐的就是这一包。
@@ -33,9 +31,9 @@
 
 <p style="text-align: center;">图 1. 客户端的三条正交线：上左是握手六态阶梯，上中是请求待办的三种重试路由，上右是重连闸；中带是订阅引用计数，下带是投影与 URL 契约。</p>
 
-## 握手：challenge 不是可选装饰
+## Handshake: challenge Is Not Decoration
 
-### 六态阶梯
+### The Six-State Ladder
 
 ```ts
 const enum Handshake {
@@ -58,7 +56,7 @@ get connecting(): boolean {
 
 `connecting` 只在「已开始、未拿到 hello」之间为真。`Ready` 之后即使 socket 还开着，也不再叫 connecting。
 
-### 两条入口：等 challenge，或直接连
+### Two Entries: Wait for challenge, or Connect Directly
 
 socket open 之后有两种走法，由 `handshake.mode` 决定：
 
@@ -79,7 +77,7 @@ this.#challenge = {
 
 `capabilities` 是关键：它就是服务端在**认证之前**愿意公开的那部分 server caps。客户端据此决定第一个请求能不能提前发（见下文 cursor 通道）。
 
-### `connect` 自己也是一条普通请求
+### `connect` Is Itself an Ordinary Request
 
 ```ts
 void this.#requests
@@ -103,9 +101,9 @@ this.reconnectSupervisor.reset();
 
 `settleCursor` 先放行那条被挂起的订阅请求；`maxPayloadBytes` 从预认证上限抬到真实上限；`suspension.phase` 如果本身就是 `draining`，那么连上就要立刻进入暂停态——不是等第一个事件才知道。
 
-## 请求：一张待办表，三条重试路由
+## Requests: One Pending Table, Three Retry Routes
 
-### 待办的三种「特殊身份」
+### Three Special Identities in the Pending Table
 
 ```ts
 type GatewayPendingRequest = {
@@ -124,7 +122,7 @@ type GatewayPendingRequest = {
 - **`unbounded`**：`timeoutMs` 传 `null` 的请求不设超时（`connect` 就是），`hasUnboundedPending` 让外壳知道还有这种请求在飞。
 - **`afterHello`**：Ready 之前的请求被扣住，hello 之后 `releaseHeldRequests` 逐个放行。
 
-### 一个例外：cursor 抢先
+### One Exception: cursor Jumps the Queue
 
 Ready 之前发的请求一律排队，但订阅有一个例外——**如果挑战里带了 `chat-cursor-subscribe-pipeline-v1`，且这次订阅带了游标**，就不再等 hello：
 
@@ -155,7 +153,7 @@ if (deferUntilHello === "cursor") {
 
 一句话：**先带着游标把历史拉起来，等握手完成才开始算它超时**。这样冷启动时「连上」和「拉历史」是并行的，而不是串行两趟。
 
-### 三条重试路由，各有各的判据
+### Three Retry Routes, Three Criteria
 
 | 路由 | 触发条件 | 退避 |
 | :--- | :--- | :--- |
@@ -174,7 +172,7 @@ if (method === "agent.identity.get" || method === "sessions.subscribe" ||
 
 这是「幂等 + 必要」的双重筛选：这五个是客户端启动链条上的读操作，重发安全且不重发就连不上；其余请求重发可能造成重复副作用，宁可让它失败。
 
-### bootstrap pause 与探针
+### bootstrap pause and the Probe
 
 suspend 期间不是所有请求都停——只停那五个可重发的，而且会**放一条探针出去**：
 
@@ -191,7 +189,7 @@ if (pending.waitingForResume) return;
 
 `suspension.phase` 的映射也很直白：`accepting` 恢复，`preparing` / `draining` / `prepared` 暂停。
 
-### 超时是绝对截止时间，不是每跳计时
+### Timeouts Are Absolute Deadlines, Not Per-Hop Timers
 
 ```ts
 const armTimeout = (start: number) => {
@@ -205,7 +203,7 @@ const armTimeout = (start: number) => {
 
 超时错误带 `requestSent`：区分「还没发出去就超时」和「发出去了没回音」，前者是本地排队问题，后者才可能是服务端卡住。
 
-### 关闭时一次性清账
+### Shutdown Settles Everything at Once
 
 ```ts
 flush(error: Error): void {
@@ -223,9 +221,9 @@ flush(error: Error): void {
 
 注意 `maxPayloadBytes` 被**降回预认证上限**：重连后又是「还没 hello」的状态，不能沿用旧连接协商出来的大额度。
 
-## 重连：什么时候该停手
+## Reconnect: When to Stop Trying
 
-### close 决策由外壳给
+### close Decisions Come From the Shell
 
 `GatewayProtocolClient` 自己不判断「该不该重连」，它把上下文交给 `opts.resolveClose(context)`，拿回 `{ retry, pendingError, reconnectDelayMs }`。上下文里带着这代连接走到哪一步：
 
@@ -243,7 +241,7 @@ flush(error: Error): void {
 
 `socketOpened` 与 `transportValidated` 的区别很要紧：前者是「socket 对象存在」，后者是 `ws.on("open")` 真的触发过。一个 HTTP 层就拒掉的连接（升级被拒）和连上又断的连接，排查路径完全不同。
 
-### 退避的抖动是围着 `retryAfterMs` 做的
+### Backoff Jitter Is Built Around `retryAfterMs`
 
 ```ts
 const base = Math.max(retry.delayMs, retryFloorMs);
@@ -255,7 +253,7 @@ delayMs = Math.ceil(lower + Math.random() * (upper - lower));
 
 `retryFloorMs` 来自服务端的 `retryAfterMs`。设计意图：**服务端说了至少等多久，抖动只能在这个下限之上做**，不能因为随机数把等待时间压到服务端要求的底线以下。`RetrySupervisor` 那层 `jitter: 0` 也是为此——抖动只在这一处加，避免两处叠加。
 
-### 该停手的时候真的停
+### When It Should Stop, It Really Stops
 
 `shouldPauseGatewayReconnect` 用一张 19 项的不可恢复表判断：
 
@@ -277,7 +275,7 @@ const NON_RECOVERABLE_AUTH_ERRORS = new Set<string>([
 
 这就是「契约给精确码表、客户端按码表决策」的落地处：38 个码不是给人看的文案，是重连与否的开关。
 
-### 一次性预算：只给一次机会
+### One-Shot Budget: Exactly One Chance
 
 外壳上挂着一排 `boolean` 预算，每个都只能用一次：
 
@@ -292,7 +290,7 @@ private nodeProtocolTransitionPending = false;
 
 语义是「遇到这类拒绝，允许换一种姿势重试**一次**；再失败就认定是配置问题，不再试」。比如设备令牌被拒 → 用存储的令牌重试一次；`computerUse` 被拒 → 下一次 connect 干脆不带它；node 协议不匹配 → 换另一套信封重连一次。没有这些预算，一条错误配置就会变成无限重连风暴。
 
-### 升级被拒也是一条可重试错误
+### A Rejected Upgrade Is a Retryable Error Too
 
 ```ts
 upgradeError = new GatewayClientRequestError({
@@ -305,7 +303,7 @@ upgradeError = new GatewayClientRequestError({
 
 WS 握手在 HTTP 层被拒（nginx 502、鉴权中间件 401）时，Node 的 `ws` 只抛一个笼统的 `unexpected-response`。这里把状态码、`location`（脱敏后）和网关错误体里的 `type` 一起塞进 `details`，再标 `retryable`——因为这类失败通常是网关正在重启，等一会儿真能好。
 
-### 明文 ws 的边界
+### The Plaintext ws Boundary
 
 ```ts
 function isTrustedPlaintextWebSocketHost(hostname: string): boolean {
@@ -325,7 +323,7 @@ if (options?.allowPrivateWs === true) {
 
 即：可以为了开发方便对 `ws://my-laptop.local` 放行，但不能对 `ws://10.0.0.7` 放行——IP 不可信，域名至少还要过一次解析。
 
-## 事件序号与「裂缝」
+## Event Sequence and the Gap
 
 ```ts
 const seq = parsed.seq;
@@ -353,9 +351,9 @@ if (seq !== undefined) {
 
 也就是说：**裂缝不修补，只重建**。增量流一旦丢帧，靠猜补不回来，唯一正确的动作是重新对齐快照。投影层对应地有 `hasTransportGap` 标记，让 UI 知道这段历史不可信。
 
-## 会话订阅：引用计数的共享资源
+## Session Subscriptions: Reference-Counted Resources
 
-### 一次 wire 订阅，多个 handle
+### One Wire Subscription, Many Handles
 
 `GatewaySessionMessageSubscriptionCoordinator` 把「同一会话的多个订阅者」合并成一条 `sessions.messages.subscribe`。合并的键不是原始字符串，而是可选等价函数：
 
@@ -377,7 +375,7 @@ if (this.#keysEquivalent || this.#entries.size > 0) {
 
 因为等价关系变了，已合并的条目就可能其实不该合并——这种错误没法事后修补。
 
-### 三档准入状态
+### Three Admission States
 
 ```ts
 admission: "pending" | "active" | "uncertain";
@@ -387,7 +385,7 @@ admission: "pending" | "active" | "uncertain";
 - `active`：服务端回了 key，之后可以复用；
 - `uncertain`：**释放失败**。这是最容易被忽略的一档——unsubscribe 失败时不能假装干净，必须记成 uncertain，让下一次 acquire 重新走一遍准入（`entry.plainFallback = null; needsAdmission = true;`）。
 
-### 能力升级要重订
+### Capability Upgrades Require Resubscription
 
 订阅有三种能力：`narration`（只旁白）、`includeApprovals`（要审批回放）、`includeLiveToolOutput`（要实时工具输出）。后两者一旦有新的订阅者要，就得重发订阅：
 
@@ -401,7 +399,7 @@ if (!replay && !initialHistory && entry.admission === "active" &&
 
 第一条判断是**幂等短路**：能力组合没变就不发请求。这条短路是这套机制能用的前提，否则每个订阅者都会触发一次重订。
 
-### 释放只在真需要时发 unsubscribe
+### unsubscribe Only When Truly Needed
 
 ```ts
 if (this.#retired ||
@@ -415,9 +413,9 @@ if (this.#retired ||
 
 翻译一下：**还有别的 handle 需要同样的能力，就只摘掉自己，wire 不动**；只有最后一个 handle 走了才 `sessions.messages.unsubscribe`。`#retired`（连接被替换）时则完全跳过网络动作——旧连接的订阅在新连接上没有意义。
 
-## 投影：纯 reducer，快照为准
+## Projection: A Pure Reducer, Snapshots Win
 
-### scope 守卫
+### The scope Guard
 
 ```ts
 function scopesMatch(left: SessionProjectionScope, right: SessionProjectionScope): boolean {
@@ -431,7 +429,7 @@ function scopesMatch(left: SessionProjectionScope, right: SessionProjectionScope
 
 不匹配时两种处理：live 事件**丢弃**（不是我的会话），快照**重置**（世界变了）。
 
-### 本地乐观条目要能活过快照
+### Local Optimistic Entries Must Survive a Snapshot
 
 发送中的用户消息在服务端快照里还不存在。对账时不能简单「以快照为准」，否则消息会闪一下消失：
 
@@ -451,7 +449,7 @@ for (const current of state.entries) {
 
 `uniqueMatch` 要求**唯一**匹配：匹配到多条就说明身份信息不足以判定是同一行，此时宁可插入也不覆盖。
 
-### `inferredSnapshotTerminal`：一次赌注，能撤回
+### `inferredSnapshotTerminal`: A Bet You Can Withdraw
 
 流式终态消息有时先到、快照后到。`runs[runId].inferredSnapshotTerminal` 记下「我推断这条终态行对应快照里的哪一行」，下一轮对账再验：
 
@@ -465,7 +463,7 @@ const { inferredSnapshotTerminal: _inferred, ...settledRun } = run;
 
 `MAX_ACCEPTED_FINAL_MESSAGES_PER_RUN = 32` 是这个机制的上界：一轮对话最多记 32 条已接受的终态身份，超了就丢最旧的。
 
-### 六种 run 状态
+### Six run States
 
 `streaming` / `completed` / `error` / `aborted` / `timeout` / `yielded`。`updateRun` 里专门处理了「error 之后又 streaming」的重开：
 
@@ -476,11 +474,11 @@ const resumesErrorProjection =
 
 一个 run 中途被重试（同 runId 又活过来）是真实存在的，投影不能把它当两条。
 
-## URL 契约：会话在地址栏里怎么写
+## URL Contract: How a Session Appears in the Address Bar
 
 `session-url-contract` 9 个文件，解决的是「同一条会话，URL、CLI、分享链接三处写法必须能互相解析」。
 
-### 路径语法
+### Path Syntax
 
 ```
 /{basePath}/{chat|dashboard}/{agentId}                 → main
@@ -498,7 +496,7 @@ return decodeURIComponent(segment.startsWith("~~") ? segment.slice(1) : segment)
 
 `~dotdot` 的存在说明一件事：**路径里可能出现 `..` 这种 rest 片段，但绝不能让它变成目录穿越**。做法是先编码成 token，解析后才还原成字符串，而不是反过来去过滤 `..`。
 
-### 哪些 rest 是保留字
+### Which rest Segments Are Reserved
 
 ```ts
 const FIXED_RESERVED_SESSION_RESTS = new Set(["main", "global", "boot", "sessions"]);
@@ -506,7 +504,7 @@ const FIXED_RESERVED_SESSION_RESTS = new Set(["main", "global", "boot", "session
 
 `main` / `global` / `boot` / `sessions` 加上用户配置的 mainKey，都不能被当成短引用解析——否则一个叫 `main` 的会话会永远打不开自己的短链。
 
-### 短引用的正则与 slug
+### Short-Reference Regex and slug
 
 ```ts
 const SHORT_SESSION_REF_RE = /^(?:.*-)?([0-9a-f]{8,32})$/iu;
@@ -520,7 +518,7 @@ const SHORT_SESSION_REF_RE = /^(?:.*-)?([0-9a-f]{8,32})$/iu;
 
 要求 slug 里**至少含一个 g–z 的字母**。原因是短 id 本身是 hex（只有 a–f），如果 slug 也只用 a–f，整个片段就可能被误判成更长的 hex 串。
 
-### 分享路径：前缀即查询
+### Share Paths: The Prefix Is the Query
 
 ```ts
 const CATALOG_SHARE_PATH_RE = /^([a-z][a-z0-9-]*)\/(?:[a-z0-9]+-)*([a-zA-Z0-9]{12,})$/u;
@@ -537,7 +535,7 @@ ambiguity: "multiple-results-or-next-cursor";
 
 `CONTROL_UI_RESERVED_ROUTE_SEGMENTS`（44 项）挡住 `/chat/...` 这类真路由被误当分享路径。
 
-### 公开分享 token
+### Public Share Tokens
 
 ```ts
 export const CONTROL_UI_PUBLIC_SESSION_SHARE_TOKEN_MAX_LENGTH = 7_000;
@@ -568,8 +566,7 @@ function isSyntacticallyValidPublicSessionToken(token: string): boolean {
 | `paths` 里的 `..` 靠过滤挡 | 用 `~dotdot` 编码进来，解析后才还原，不做字符串过滤 |
 | 分享短链前缀唯一 | 类型里写明 `ambiguity: multiple-results-or-next-cursor` |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **握手是阶梯而非布尔**：六态 + generation 守卫，challenge 有 `require-challenge` 与 `fallback` 两条路，fallback 会被 timing 记下来。
 2. **请求靠待办表活**：绝对 deadline、三条互不重叠的重试路由、五个方法的 resend 白名单、预认证额度在 hello 后抬升、关闭时降回。
 3. **状态层是纯的**：订阅引用计数 + 三档准入，投影是带 scope 守卫的 reducer，快照为准但保住乐观条目，裂缝只重建不修补。

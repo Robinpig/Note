@@ -1,5 +1,3 @@
-# Secrets
-
 ## Introduction
 
 `src/secrets/` 有 245 个文件、约 130 个非测试源文件，分四个子域：
@@ -17,7 +15,7 @@
 
 ## Mental Model
 
-### 真值不出进程，出站才换回
+### Real Values Never Leave the Process Until Egress
 
 一次使用密钥的完整路径：
 
@@ -39,7 +37,7 @@
 
 ## The Ref Contract
 
-### 恰好三个键
+### Exactly Three Keys
 
 ```ts
 export type SecretRefSource = "env" | "file" | "exec" | "store"; // pragma: allowlist secret
@@ -68,7 +66,7 @@ export function isSecretRef(value: unknown): value is SecretRef {
 
 这不是洁癖，是安全约束：如果允许第四个键，下游就可能对同一个对象做出两种解释（"按引用解析"或"按字面量使用"），而这种歧义正是凭证混淆的温床。**恰好三个键**让"是不是引用"成为一个无歧义的判定。
 
-### 每个源一套 id 文法
+### One id Grammar per Source
 
 | source | id 规则 | 常量 |
 | :--- | :--- | :--- |
@@ -96,7 +94,7 @@ export function isValidExecSecretRefId(value: string): boolean {
 
 provider alias 单独一套：`^[a-z][a-z0-9_-]{0,63}$`（`SECRET_PROVIDER_ALIAS_PATTERN`）。小写开头的理由与 env 名相反：alias 是**人写的标签**，不是环境变量名，大写留给"真实变量"。
 
-### 默认 provider 的回退是三步
+### Default provider Falls Back in Three Steps
 
 ```ts
 export function resolveDefaultSecretProviderAlias(
@@ -128,7 +126,7 @@ export function resolveDefaultSecretProviderAlias(
 
 ## Resolution
 
-### 分组、限额、并发
+### Grouping, Quotas, Concurrency
 
 解析不是逐个 ref 串行取值，而是先归一化再按 `(source, provider)` 分组：
 
@@ -150,11 +148,11 @@ const DEFAULT_EXEC_MAX_OUTPUT_BYTES = 1024 * 1024;
 
 `env` 源还有一道 allowlist：`secrets.providers.<name>.allowlist` 存在时，不在名单里的变量名直接判 `SECRET_REF_POLICY_DENIED`。这条让"进程环境里有几千个变量"不再等于"几千个可引用密钥"。
 
-### 一个 provider 挂了不拖死其余
+### One Dead provider Does Not Drag the Rest
 
 `resolveSecretRefValuesSettledByProvider` 的存在说明错误有两个粒度：**provider 级**（连不上、契约不符）与 **ref 级**（这个名字不存在、被策略拒）。前者只影响该 provider 名下的 ref，其它 provider 继续解析。没有这个切分，一个配错的 Vault 就能让整个 Gateway 起不来。
 
-### 降级是十一句话，不是一句"失败"
+### Degradation Has Eleven Sentences, Not One "Failure"
 
 `runtime-degraded-state.ts` 把"拿不到密钥"拆成 11 条固定 reason：
 
@@ -211,7 +209,7 @@ export function isRetryableSecretDegradationReason(reason: string): boolean {
 
 ## The Sentinel
 
-### 格式与密码学
+### Format and Cryptography
 
 ```
 oc-sent-v2.<base64url(scope || nonce || tag || ciphertext)>.end
@@ -237,7 +235,7 @@ const secretSentinelNonceKey = secretSentinelKeys.subarray(32);
 2. **AAD 绑定 label**。把 sentinel 从 A 标签挪到 B 标签下使用会解不开——即使两处密钥值相同，密文也不通用。
 3. **密钥不落盘**，是 `Symbol.for("openclaw.secretSentinel.keys")` 上的单例随机 64 字节。这直接导致一条运维事实：**Gateway 重启后，旧 sentinel 全部失效**（解不开 → `unresolved-sentinel`）。这不是 bug，而是"封条只在本进程有效"的必然结果——长跑的子进程跨重启持有 sentinel 就会在出站时被拒。
 
-### 关掉 sentinel 也不等于没有脱敏
+### Disabling sentinel Still Leaves Redaction
 
 ```ts
 export function mintSecretSentinel(value: string, meta: { label: string }): string {
@@ -251,7 +249,7 @@ export function mintSecretSentinel(value: string, meta: { label: string }): stri
 
 `OPENCLAW_SECRET_SENTINELS=off|0|false` 时返回明文——但这只是放弃了"子进程看不到值"这一层隔离，**redaction 注册仍然发生**。所以日志侧的脱敏是独立的一道，不依赖 sentinel 开关。这一条经常被误读成"关掉就没有保护了"，实际是"少一层，还剩一层"。
 
-### 长度上限是算出来的
+### The Length Limit Is Derived
 
 ```ts
 export const SECRET_SENTINEL_MAX_LENGTH =
@@ -264,7 +262,7 @@ export const SECRET_SENTINEL_MAX_LENGTH =
 
 ## Egress Substitution
 
-### 替换发生在字节流里
+### Replacement Happens in the Byte Stream
 
 出站代理要在 **HTTP 请求体**里做替换，而请求体可能是分块到达的。`substituteSecretEgressBody` 的流式版本必须处理三件麻烦事：
 
@@ -293,7 +291,7 @@ function processPendingBuffer(params: {
 2. **后缀等不到**：如果已经看到前缀，却在 `SECRET_SENTINEL_MAX_LENGTH` 内没等到 `.end`，或者流已 flush，判 `unresolved-sentinel`——**宁可拒发，也不把半截密文发出去**（半截密文发出去本身就是个可靠的特征泄漏）。
 3. **膨胀上限**：解出的明文长度不得超过 sentinel 自身的字节长度，否则也判 `unresolved-sentinel`。这条防的是"用一个小密文换出一个大载荷"的诡计。
 
-### 九种拒因，每种都指向一个动作
+### Nine Rejections, Each Pointing at an Action
 
 ```ts
 export type SecretEgressRefusalReason =
@@ -320,7 +318,7 @@ super(
 
 **"某个密钥不许发往某个 host"是本模块最常见的故障**，所以它把修复动作写进了错误本身。其余几名各有分工：`invalid-proxy-auth` / `missing-proxy-auth` 防"随便一个进程连上代理就能让代理替它换密钥"；`non-https-request` 保证明文永不出现在明文信道上；`destination-not-allowed` 是 host 之后的第二道（DNS 解析结果）；`upload-capacity` / `request-timeout` 是资源闸。
 
-### 绑定是 exact host，不是后缀
+### Binding Is an exact host, Not a Suffix
 
 ```ts
 export function normalizeExactAllowedHost(raw: string): string {
@@ -344,7 +342,7 @@ export function normalizeExactAllowedHost(raw: string): string {
 
 逐条对应一种绕法：通配直接拒（`*.openai.com` 不是"openai 的子域"，而是"任何人都能注册的域"）；带 scheme/path/query/`@`/端口拒（`https://api.x.com@evil.com` 这类混淆）；IDN 转 ASCII 后再按 label 校验（防同形字）；去尾点（`api.x.com.` 的绝对域名写法）。每个 secret 最多 128 个 host（`SECRET_STORE_ALLOWED_HOSTS_MAX`），上限逼着你把清单收窄。
 
-### 代理是进程级单例，且会失败关闭
+### The Proxy Is a Process Singleton That Fails Closed
 
 ```ts
 export function publishSecretEgressProxy(proxy: RegisteredProxy): void {
@@ -360,7 +358,7 @@ export function publishSecretEgressProxy(proxy: RegisteredProxy): void {
 
 `withJobSecretEgress` 把一套资源绑在一起：临时 CA 目录（用完即删）、代理 Worker、`registerProcess(bindings)` 派生的 grant、以及 abort 时自动 `revoke`。`grant.env` 里带 `HTTPS_PROXY` 与 `NODE_EXTRA_CA_CERTS`，`remoteEnv` 里只有 sentinel——**子进程能看到的就这些**。
 
-### model-egress 是最窄的一类
+### model-egress Is the Narrowest Class
 
 它只支持一种形状的路由：OpenAI 兼容、API-key 鉴权、`https:` 443、无凭据、无 query、无 fragment；任何自定义 header、`authHeader: false`、`localService` 都直接拒：
 
@@ -382,7 +380,7 @@ if (
 
 ## The Store
 
-### 表结构与明文事实
+### Table Shape and the Plaintext Fact
 
 ```ts
 export type SecretStoreScope = { kind: "team" };
@@ -394,7 +392,7 @@ export type SecretStoreRow = Selectable<DB["secret_store_entries"]>;
 
 `allowedHosts` 只在 `kind === "secret"` 时存在；给 `env` 类写 host 会被拒（`SECRET_STORE_INVALID_ALLOWED_HOST`：`Allowed hosts apply only to secret entries.`）。区分两种 kind 的意义在于：`env` 是"当作环境变量注入的配置值"，`secret` 是"可被出站代理替换的密钥"，后者才需要目的地绑定。
 
-### 写入的四道校验
+### Four Checks on Write
 
 | 校验 | 错误码 | 说明 |
 | :--- | :--- | :--- |
@@ -405,7 +403,7 @@ export type SecretStoreRow = Selectable<DB["secret_store_entries"]>;
 
 第三条的现实意义：日志里看到的 `***` 被复制回配置文件，是很常见的运维事故。如果不拦，Gateway 会拿着一个字面量 `***` 去请求上游，然后得到一个 401，而错误现场看起来像"密钥配错了"。
 
-### 值永不经过 argv
+### Values Never Travel Through argv
 
 `secrets store set` 的取值只有三条合法来源：文件、stdin、交互式 prompt。
 
@@ -429,7 +427,7 @@ export async function readSecretStoreInput(valueFile?: string): Promise<string> 
 
 ## Configure And Apply
 
-### 两段式：先生成计划，再落盘
+### Two Phases: Plan First, Then Write
 
 `openclaw secrets configure` 生成一份 `SecretsApplyPlan`，`openclaw secrets apply` 才改配置。计划本身就是数据，可以人工审阅、手工改写（`generatedBy: "manual"`）：
 
@@ -452,7 +450,7 @@ export type SecretsApplyPlan = {
 
 两段式的价值在于**审计点**：plan 是"要把哪些明文换成引用"的完整清单，落盘前可以逐条看。`scrubEnv` 与 `scrubAuthProfilesForProviderTargets` 默认 `true`（换完之后把原明文从环境/凭证库里删掉），`scrubLegacyAuthJson` 默认 `false`（旧文件不动，留作回退）。
 
-### plan 的校验是注册表驱动的
+### plan Validation Is Registry-Driven
 
 每个 target 的 `type` + `path` 必须和一个 `SecretTargetRegistryEntry` 的 `pathPattern` 对上。pattern 只有三种 token：
 
@@ -475,7 +473,7 @@ if (refPathTokens && refPathDynamicTokenCount !== pathDynamicTokenCount) {
 
 `resolveValidatedPlanTarget` 还会拒 prototype 键（`isBlockedObjectKey`），并要求 `auth-profile-store` 目标必须带 `agentId`（凭证库是 per-agent 的，没有 agent 就不知道写谁）。
 
-### 计划文件的写入：私密 + 原子 + 不覆盖
+### Writing the Plan: Private, Atomic, Non-Overwriting
 
 POSIX 上走 `writePrivateTextFileAtomicSync`（0600 + 原子替换）。Windows 上没有 0600，于是有一段真正的原生实现：生成的 C# 通过 `CreateFileW` 以**严格 SDDL** 建文件——owner 与 SYSTEM 两条全权规则、`SetAccessRuleProtection(true, false)` 断掉继承：
 
@@ -487,7 +485,7 @@ $expected = @($current.Value, 'S-1-5-18') | Sort-Object -Unique
 
 写完不直接落最终名，而是 staging → 校验 ACL 与预期完全一致 → `MoveFileEx` 发布；已存在时报 `EEXIST`（`PRIVATE_PLAN_FILE_EXISTS`）而不是覆盖。三个动作合起来的意思是：**这份计划可能包含对凭证结构的完整描述，它既不能被别人读，也不能被别人抢先写。**
 
-### apply 的写盘纪律
+### The apply Write Discipline
 
 `apply.ts` 里成对出现 `captureFileSnapshot` / `restoreFileSnapshot`——改多个文件（`openclaw.json`、auth store、models.json）时先快照，任一步失败就回滚。这让"改了一半"不会成为持久状态。
 
@@ -519,8 +517,7 @@ $expected = @($current.Value, 'S-1-5-18') | Sort-Object -Unique
 | plan 文件可以随便写 | 私密 + 原子 + 不覆盖（Windows 段用原生 SDDL 并校验 ACL） |
 | 降级原因会原样上报 | 11 条白名单，其余折成 `secret resolution failed` |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **真值只活两处**：主进程内存与出站那一刻。子进程看到的一律是 sentinel，因此"把环境变量全打印出来"不等于泄漏，但"重启后还想用旧 sentinel"也一定失败。
 2. **出站要逐个点名**：每个 secret 一组 exact host（≤128），不支持通配；拒因九种，最常见的是 `host-not-allowed`，错误消息里带着修复命令。
 3. **库不是保险箱**：`secret_store_entries` 明文落盘，值不许走 argv、不许是脱敏占位符、读写用 CAS；迁移走 `configure` → 审 plan → `apply`，落盘前有快照回滚。

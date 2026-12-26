@@ -330,7 +330,7 @@ JFR 是 G1 对外最完整的结构化接口。理解它要先分清两类事件
 5. `G1YoungGCJFRTracerMark` 析构：提交 `EvacuationInformation`、tenuring threshold；
 6. 基类析构：提交 `GCPhasePause`（至少顶层 `GC Pause`）与通用 GC 事件；`G1NewTracer` 再补 `G1GarbageCollection`。
 
-这里有一个常被误解的点：**G1 young / mixed 暂停的日志子阶段不会自动变成 JFR `GCPhasePause` 的 Level1..4 事件**。因为 `G1YoungGCTraceTime` 构造时传的 timer 是 `nullptr`（只用于 `gc` Info 日志），真正的子阶段记录在 `G1GCPhaseTimes` 的 serial 字段与 `WorkerDataArray` 里，另外通过 `GCPhaseParallel` 暴露给 JFR。相反，Full GC 的 `GCTraceTime(Info, gc, phases)` 会传入 `scope()->timer()`，所以它的 `Phase 1..5` 会进入 `GCTimer`，从而在 JFR 中按层级发出 `GCPhasePause*` 事件；并发周期则由 `ConcurrentGCTimer` 发出 `GCPhaseConcurrent*`。想在 JFR 里看 young 暂停的 `MergeRS / ScanHR / ObjCopy` 分阶段耗时，应该看 `GCPhaseParallel`（按 worker 聚合）或直接看 `gc+phases` 日志，而不是期待 `GCPhasePauseLevel2` 出现这些名字。
+这里有一个常被误解的点：**G1 young / mixed 暂停的日志子阶段不会自动变成 JFR `GCPhasePause` 的 Level1..4 事件**。因为 `G1YoungGCTraceTime` 构造时传的 timer 是 `nullptr`（只用于 `gc` Info 日志），真正的子阶段记录在 `G1GCPhaseTimes` 的 serial 字段与 `WorkerDataArray` 里，另外通过 `GCPhaseParallel` 暴露给 JFR。相反，Full GC 的 `GCTraceTime(Info, gc, phases)` 会传入 `scope()->timer()`，所以它的 `Phase 1..5` 会进入 `GCTimer`，从而在 JFR 中按层级发出 `GCPhasePause*` 事件；并发阶段由 `ConcurrentGCTimer` 发出 `GCPhaseConcurrent*`，而 Remark / Cleanup 这两个用同一 `gc_timer_cm` 注册的 STW 阶段则要另算，见下一节。想在 JFR 里看 young 暂停的 `MergeRS / ScanHR / ObjCopy` 分阶段耗时，应该看 `GCPhaseParallel`（按 worker 聚合）或直接看 `gc+phases` 日志，而不是期待 `GCPhasePauseLevel2` 出现这些名字。
 
 ### IHOP、MMU 与疏散统计的触发点
 
@@ -338,6 +338,103 @@ JFR 是 G1 对外最完整的结构化接口。理解它要先分清两类事件
 - **MMU 事件在 `G1MMUTracker` 里触发**：每次 `record_pause()` 都会用滑动窗口计算 `slice_time` 与 `max_gc_time`，再调用 `G1MMUTracer::report_mmu()`。字段单位是毫秒：`timeSlice`、`gcTime`、`pauseTarget`。它不是“暂停耗时事件”，而是“窗口预算事件”。
 - **疏散统计的字段来自 `G1EvacStats`**：`_survivor_evac_stats` 与 `_old_evac_stats` 在 `G1CollectedHeap` 中维护；`create_g1_evac_summary()` 把 `allocated / wasted / undo_wasted / unused / used / region_end_waste / regions_filled / num_plab_filled / direct_allocated / num_direct_allocated / failure_used / failure_waste` 打包成 `G1EvacSummary`，经 `G1NewTracer::report_evacuation_statistics()` 发出。`record_obj_copy_mem_stats()` 还顺手把 old 侧的 `allocated + direct_allocated` 折算后交给 `G1OldGenAllocationTracker`，这就是“毛分配字节”与“净增长”账本的来源之一（见 [Policy](/docs/CS/Java/JDK/JVM/GC/G1/Policy.md)）。
 - **`G1EvacStats::adjust_desired_plab_size()` 的日志**：`gc+plab=debug` 会打印 PLAB allocation、other allocation 和 sizing 两行；它和 JFR 的 `G1EvacuationYoungStatistics` / `OldStatistics` 共享同一份计数器，但日志多出 `unused`、`num_plab_filled`、`num_direct_allocated` 以及滤波后的 `calculated / actual` 大小，适合调 PLAB 尺寸时看。
+
+## Beyond Young Pauses: Full GC, Remark and Cleanup
+
+前面的 `G1GCPhaseTimes`、`WorkerDataArray` 和 `G1MonitoringSupport` 主要围绕 Young / Mixed 暂停展开。G1 还有三类同样会产生日志、JFR 和 MMU 账本的执行形态，它们使用的计时器不同，混着看最容易把“阶段名字出现在哪里”理解错。
+
+| 执行形态 | 计时器 / 生产者 | 日志出口 | JFR 出口 |
+| :-- | :-- | :-- | :-- |
+| Young / Mixed 暂停 | `G1GCPhaseTimes` + `G1YoungGCPhaseTimeMark` | `gc` Info（暂停总行）、`gc+phases=debug`（阶段树与 worker 摘要） | `GCPhaseParallel`、`G1GarbageCollection`、`EvacuationInformation` 等 |
+| 并发阶段（Root Scan / Mark From Roots / Preclean / Rebuild / Cleanup Next Mark） | `G1ConcPhaseTimer` → `ConcurrentGCTimer::register_gc_concurrent_start/end` | `gc+marking=info` | `GCPhaseConcurrent` / `GCPhaseConcurrentLevel1..2` |
+| Remark / Cleanup 暂停 | `VM_G1PauseConcurrent::doit()` 的 `GCTraceTimePauseTimer` + `gc_timer_cm`；内部子阶段用 `GCTraceTime(..., _gc_timer_cm)` | `gc` Info（`Pause Remark` / `Pause Cleanup`）、`gc+phases=debug`（内部子阶段） | `GCPhasePause` / `GCPhasePauseLevel*`（注册为 pause 类型） |
+| Full GC | `G1FullGCScope` 的 `STWGCTimer` + `G1FullGCTracer` | `gc` Info / `gc+phases=info`（`Phase 1..5`）、`gc+phases=debug`（Phase 2 子阶段、引用处理等） | `GCPhasePause*`、`GarbageCollection`、Full GC 专属统计 |
+
+### Remark and Cleanup: Pauses on the Concurrent Timer
+
+`VM_G1PauseRemark` / `VM_G1PauseCleanup` 都继承 `VM_G1PauseConcurrent`，`doit()` 为它们建立顶层日志与 timer：
+
+```cpp
+// src/hotspot/share/gc/g1/g1VMOperations.cpp（JDK 25 摘录）
+void VM_G1PauseConcurrent::doit() {
+  GCIdMark gc_id_mark(_gc_id);
+  G1CollectedHeap* g1h = G1CollectedHeap::heap();
+  GCTraceCPUTime tcpu(g1h->concurrent_mark()->gc_tracer_cm());
+
+  // GCTraceTime(...) only supports sub-phases, so a more verbose version
+  // is needed when we report the top-level pause phase.
+  GCTraceTimeLogger(Info, gc) logger(_message, GCCause::_no_gc, true);
+  GCTraceTimePauseTimer timer(_message, g1h->concurrent_mark()->gc_timer_cm());
+  GCTraceTimeDriver t(&logger, &timer);
+
+  G1ConcGCMonitoringScope monitoring_scope(g1h->monitoring_support());
+  SvcGCMarker sgcm(SvcGCMarker::CONCURRENT);
+  IsSTWGCActiveMark x;
+
+  work();
+}
+```
+
+这里有两个反直觉之处：
+
+- **顶层用 `GCTraceTimePauseTimer` 注册，但 timer 是 `gc_timer_cm()`**：`GCTraceTimePauseTimer::at_start()` 调用 `register_gc_pause_start()`，所以 Remark / Cleanup 的顶层阶段按 pause 类型进入 `TimePartitions`，而不是 concurrent 类型；`GCTraceTimeLogger(Info, gc)` 则让 `gc` Info 日志打印 `Pause Remark` / `Pause Cleanup`。
+- **内部子阶段也挂在同一个 `gc_timer_cm` 上**：`G1ConcurrentMark::remark()` 里的 `Finalize Marking`、`Reference Processing`、`Weak Processing`、`Select For Rebuild and Reclaim Empty Regions`，以及 `cleanup()` 的 `Update Remembered Set Tracking After Rebuild` / `Finalize Concurrent Mark Cleanup`，都用 `GCTraceTime(Debug, gc, phases)` 并传入 `_gc_timer_cm`。因此 `gc+phases=debug` 能在 `Pause Remark` 下面看到这些子阶段，JFR 也能看到对应的 Pause 子阶段事件——**它们不是 `GCPhaseConcurrent`**，只是因为父阶段是 Pause。
+- **它们不走 `G1GCPhaseTimes`**：Remark / Cleanup 的耗时由 `G1Policy` 记录（`record_concurrent_mark_remark_start/end`、`record_concurrent_mark_cleanup_end` 里的 `report_pause`），供 MMU 与 ergonomics 使用；`gc+phases` 的顶层段、worker `WorkerDataArray` 摘要只服务 Young / Mixed 暂停。所以查 `Pause Remark` 的顶层耗时要看 `gc` Info 或 JFR `GCPhasePause`，查 `Finalize Marking` 占比看 `gc+phases=debug`；不要指望在 `gc+phases` 里找到一个叫 `Pause Remark` 的顶层段。
+
+### Concurrent Phases: `G1ConcPhaseTimer`
+
+并发标记线程的顶层阶段由 `G1ConcPhaseTimer` 包裹：
+
+```cpp
+// src/hotspot/share/gc/g1/g1ConcurrentMarkThread.cpp（JDK 25 摘录）
+class G1ConcPhaseTimer : public GCTraceConcTimeImpl<LogLevel::Info, LOG_TAGS(gc, marking)> {
+  G1ConcurrentMark* _cm;
+
+ public:
+  G1ConcPhaseTimer(G1ConcurrentMark* cm, const char* title) :
+    GCTraceConcTimeImpl<LogLevel::Info, LogTag::_gc, LogTag::_marking>(title),
+    _cm(cm)
+  {
+    _cm->gc_timer_cm()->register_gc_concurrent_start(title);
+  }
+
+  ~G1ConcPhaseTimer() {
+    _cm->gc_timer_cm()->register_gc_concurrent_end();
+  }
+};
+```
+
+`phase_scan_root_regions()`、`subphase_mark_from_roots()`、`subphase_preclean()`、`phase_rebuild_and_scrub()`、`phase_clear_bitmap_for_next_mark()` 各建一个 `G1ConcPhaseTimer`，日志在 `gc+marking=info` 打出 `Concurrent Scan Root Regions`、`Concurrent Mark From Roots`、`Concurrent Preclean`、`Concurrent Rebuild Remembered Sets and Scrub Regions`、`Concurrent Cleanup for Next Mark`；`register_gc_concurrent_start()` 把顶层阶段标成 `GCPhase::ConcurrentPhaseType`，JFR 对应 `GCPhaseConcurrent*`。而 `phase_mark_loop()` 自己用 `log_info(gc, marking)("Concurrent Mark ...")` 打印整轮耗时，不注册成额外 phase。
+
+一个跨阶段的对应关系要记清：`G1ConcurrentMark::remark()` 内部阶段虽然发生在 Remark 暂停中，却由 `gc_timer_cm` 注册成 Pause 子阶段；`G1ConcPhaseTimer` 注册的并发阶段则属于 `GCPhaseConcurrent`。同一个 `ConcurrentGCTimer` 对象同时承载这两类 phase，判断依据是**注册入口**（`register_gc_pause_start` vs `register_gc_concurrent_start`），不是 timer 对象类型。
+
+### Full GC: `G1FullGCScope` and `G1FullGCTracer`
+
+Full GC 不使用 `G1GCPhaseTimes`，而是由 `G1FullGCScope` 自带一套 `STWGCTimer` 与 `G1FullGCTracer`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1Trace.hpp（JDK 25 摘录）
+class G1FullGCTracer : public OldGCTracer {
+public:
+  G1FullGCTracer() : OldGCTracer(G1Full) {}
+};
+```
+
+`G1FullGCScope` 构造时创建 `_timer`（`STWGCTimer`）、`_tracer_mark(&_timer, _tracer)`、`_monitoring_scope` 与 `_heap_printer`；`G1FullCollector` 里的阶段计时统一写成 `GCTraceTime(Info, gc, phases) info("Phase 1: Mark live objects", scope()->timer())` 这类形式：
+
+- 因为传入的是非空 `scope()->timer()`，`Phase 1..5` 会注册进 `GCTimer`，既出现在 `gc+phases=info` 日志，也作为 `GCPhasePause*` / `GCPhasePauseLevel*` 进入 JFR；
+- 各 Phase 内部的子阶段（如 `Phase 1: Reference Processing`、`Phase 1: Flush Mark Stats Cache`、`Phase 2: Prepare parallel compaction`）使用 `Debug` 级别，所以 `gc+phases=debug` 才展开；
+- Full GC 的并行阶段没有 `WorkerDataArray` 的 `min / avg / max / diff` 摘要，日志给的是阶段墙钟；要知道实际用了多少 worker，需查并行任务相关日志或 JFR，不能从 `gc+phases` 的 `Workers: N` 行推出（那一行只属于 Young / Mixed 的 `G1GCPhaseTimes`）；
+- `G1FullGCTracer` 继承 `OldGCTracer(G1Full)`，所以 Full GC 的 JFR `GarbageCollection` / 统计事件走 old/full 路径；`G1FullGCScope` 中的 `_heap_printer` 生命周期覆盖整个 `G1FullCollector::collect()`，其析构发生在 Phase 1..5 之后，因此 `gc+heap` 的详细堆信息会打印在详细 GC 日志的最后，避免被各 Phase 行穿插打散——这与 Young GC 中先建 `G1HeapPrinterMark`、再建暂停计时作用域的手法一致。
+
+### Cross-Check: 同一组日志该看哪一类
+
+| 你看到的现象 | 属于哪条计时链路 | 验证方式 |
+| :-- | :-- | :-- |
+| `gc+phases=info` 有 `Phase 1..5` | Full GC 的 `GCTraceTime` + `STWGCTimer` | `gc+phases=debug` 看 Phase 2 子阶段；JFR `GCPhasePause` |
+| `gc+phases=debug` 出现 `Finalize Marking` / `Reference Processing` | Remark 的 `_gc_timer_cm` 子阶段 | 外层 `gc` Info 的 `Pause Remark`；JFR 是 Pause 类型 |
+| `gc+marking=info` 出现 `Concurrent Mark From Roots` 等 | `G1ConcPhaseTimer` 注册的并发阶段 | JFR `GCPhaseConcurrent*`；`gcId` 与并发周期对齐 |
+| `gc+phases=debug` 出现 `MergeRS / ScanHR / ObjCopy` | Young / Mixed 的 `G1GCPhaseTimes` | worker 摘要 `Avg / Max / Diff`；JFR `GCPhaseParallel` |
 
 ## Monitoring Support: Making G1 Look Like Generations
 

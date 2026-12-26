@@ -1,5 +1,3 @@
-# CoreUtils
-
 ## Introduction
 
 `packages/` 共 25 个目录，前面八册（AgentCore、Protocol、GatewayClient、AiCore、PluginSDK、MemoryHostSdk、WorkerRuntime、IdProtocol）拿走了产品语义最重的那些。剩下 **15 个小包、合计约 940 KB 源码**，没有一个是「某个功能」，它们全是**公共判断**：一段文本到底多长、列表在终端里对齐到几列、模型吐出一个坏掉的工具调用该怎么救、这个 URL 该不该允许出站、这个附件算文本还是二进制。本册把它们一次收口。
@@ -54,7 +52,7 @@
 
 </div>
 
-## 文本层：三种长度不能混
+## Text Layer: Three Kinds of Length
 
 `normalization-core` 的 34 个文件里，最容易被低估的是 `utf16-slice.ts`（1.8 KB）和 `grapheme.ts`（5.4 KB）。
 
@@ -78,7 +76,7 @@ export const CHARS_PER_TOKEN_ESTIMATE = 4;
 
 `number-coercion.ts`（11.7 KB）是一组极小的判别函数堆起来的：`asFiniteNumber`（只认有限数）、`asPositiveFiniteNumber`（还要 > 0）、`floorPositiveFiniteNumber`（再取整）、`clampNumber` / `clampInt`。这套命名的价值在于**看名字就知道会不会返回 `undefined`**，调用方不必写 `typeof x === "number" && Number.isFinite(x)`。
 
-## markdown-core：IR 是一等公民
+## markdown-core: The IR Is a First-Class Citizen
 
 这个包 223.4 KB，`ir.ts` 一个文件 43.1 KB。它的做法不是「把 Markdown 渲染成 HTML」，而是**先解析成一棵带元数据的 IR**，再由不同的渲染者消费：
 
@@ -103,7 +101,7 @@ export type RenderMarkdownIRChunksWithinLimitOptions<TRendered> = {
 
 `tables.ts`（10 KB）与 `table-layout.ts` 处理 GFM 表格，`markdown-it-cjk-friendly` 则专门解决「中文没有空格，按空格断行会断在词中间」——这两块合起来才是「中文 Markdown 能正常显示」的完整原因。
 
-## tool-call-repair：给模型的坏输出兜底
+## tool-call-repair: Catching Bad Model Output
 
 `tool-call-repair` 只有 1 个 subpath，内部 11 个文件，其中 `stream-normalizer.ts` 42.5 KB、`payload.ts` 21.4 KB、`attempt.ts` 13.7 KB。它要解决的问题是：**模型有时不调用工具，而是把工具调用写成了普通文本**（XML 片段、JSON 片段、`Action:` 形式的 ReAct 文本），而这段文本已经流式发给用户了。
 
@@ -124,7 +122,7 @@ export type RenderMarkdownIRChunksWithinLimitOptions<TRendered> = {
 
 还有一条保护机制叫 `protection-fast-path.ts`：维护一组「保护区」（例如代码块），扫描时用 `isOffsetInProtectedRanges` 跳过——否则模型在回答里贴一段示例代码，里面的 `{"name": ...}` 就会被当成真调用。
 
-## terminal-core：宽度、序列、恢复
+## terminal-core: Width, Sequences, Recovery
 
 终端这一组 20 个 subpath，核心是两件事：**可见宽度**与**逃生序列**。
 
@@ -134,7 +132,7 @@ export type RenderMarkdownIRChunksWithinLimitOptions<TRendered> = {
 
 `safe-text.ts` 做 `sanitizeTerminalText`——防止模型输出里的控制字符直接打到用户终端上。`restore.ts` 处理「进程异常退出后终端还停在颜色/光标状态」，`osc-progress.ts` 用 OSC 序列做进度条，`note.ts`（5.3 KB）是带样式的提示块。
 
-## 策略层：出站、附件、模型、会话
+## Policy Layer: Outbound, Attachments, Models, Sessions
 
 `net-policy` 7 个文件里 `ip.ts` 10.7 KB、`redact-sensitive-url.ts` 15.7 KB。IP 判定有一套明确的分层：
 
@@ -164,7 +162,7 @@ export type RenderMarkdownIRChunksWithinLimitOptions<TRendered> = {
 
 三个小契约包不值得单独成册，但都有明确归属：`workboard-contract`（`index.ts` 11.2 KB + `sessions-board.ts` 12.5 KB）是会话面板的数据形状；`plugin-package-contract` 定义插件包的目录顺序（`catalog-order`）、路由（`catalog-route`）、分类（`categories`）与推荐提示（`recommended-prompts`）；`mermaid-renderer` 把渲染器与一份**预打包的 `pele.min.ts`** 放在一起，配合 `dompurify` 做净化。
 
-## retry：13.8 KB 里的六件事
+## retry: Six Things in 13.8 KB
 
 这个包只有一个文件，但把「重试」拆成了六个互不依赖的零件：
 
@@ -175,7 +173,7 @@ export type RenderMarkdownIRChunksWithinLimitOptions<TRendered> = {
 5. **配置解析**。`resolveRetryConfig` 把调用方零散参数折成 `RetryConfig`。
 6. **错误归一**。`toRetryError(value, "Non-Error thrown")` 把任意抛出值变成 Error。
 
-## SDK：门面而不是第二套实现
+## SDK: A Facade, Not a Second Implementation
 
 `sdk` 93.3 KB，`client.ts` 22.5 KB、`run-event-replay.ts` 19.4 KB、`transport.ts` 9 KB、`event-hub.ts` 4.7 KB。它的依赖说明了定位：`@openclaw/gateway-client` + `@openclaw/gateway-protocol` + `normalization-core` + `retry`——**传输直接用现成的**，自己只做三件事：
 
@@ -199,8 +197,7 @@ export type RenderMarkdownIRChunksWithinLimitOptions<TRendered> = {
 | `sdk` 是另一套客户端实现 | 传输复用 `gateway-client`，自己只做投影、重放与收据 |
 | `retry` 只是 `setTimeout` 包一层 | 还有 32 位定时器上限、abort 竞速与非 Error 归一 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **先定单位，再写预算**。凡是「长度」相关的常量（`CHARS_PER_TOKEN_ESTIMATE = 4`、`FILE_TYPE_SNIFF_MAX_BYTES`、`MAX_SCAN_CHARS`）都必须先问清是字符、字节、码点还是渲染列。
 2. **窄 subpath 是兼容策略，不是风格**。29 / 20 / 11 个导出点的目的是让破坏性改动只影响真正用它的人。
 3. **兜底逻辑全部有预算**。`tool-call-repair` 四道字符上限、`net-policy` 的地址集合、`retry` 的定时器上限——没有上限的兜底会变成新的故障源。

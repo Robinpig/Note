@@ -1,5 +1,3 @@
-# Crates
-
 ## Introduction
 
 `crates/` 在 v2026.12.20 只有 **4 个 crate**，但它不是一个包：根 `Cargo.toml` 的 `members` 只有 `openclaw-gateway-client` 与 `openclaw-node-host` 两个，另外两个 iroh crate 各自写了空的 `[workspace]` 表，**自己是自己的根**。
@@ -43,7 +41,7 @@
 
 </div>
 
-## 一个工作区，两个孤岛
+## One Workspace, Two Islands
 
 根 `Cargo.toml` 只有三行有效内容：`members`、`resolver = "2"`。没有 `[workspace.dependencies]`，没有 `[profile.*]`——每个成员自己声明版本，两处都写着 `publish = false`，`rust-version = "1.93"`。
 
@@ -53,7 +51,7 @@
 
 `openclaw-node-host` 还带两条 lint 纪律：`[lints.rust] unsafe_code = "forbid"`，`[lints.clippy] all` 与 `pedantic` 都只到 `warn`，唯独把 `too_many_lines` 放开。这条豁免是必要的——`runtime.rs` 一个文件 69.5 KB，`sidecar_runtime.rs` 81.7 KB，按 pedantic 的行数阈值必然报警。
 
-## gateway-client：生成而不是抄写
+## gateway-client: Generated, Not Transcribed
 
 `build.rs` 干一件很小但很关键的事：读 `../../packages/gateway-protocol/src/version.ts`，按 `export const <NAME> = ` 前缀逐行找四个常量，剥掉 ` as const;` 后缀，解析成 `u32`，写成 `$OUT_DIR/protocol_versions.rs`；`lib.rs` 里用一个 `include!` 的 `mod protocol` 把它挂上去。
 
@@ -70,7 +68,7 @@ pub mod protocol {
 - **有 `rerun-if-changed`**。只盯那一个文件，不因为整个 `packages/` 变动而全量重编。
 - **只生成数字，不生成语义**。能力表、错误码、帧结构都不进 Rust；Rust 侧只用这四个数做兼容判断。
 
-## TLS 三种信任，一个 verifier
+## Three Trust Modes, One verifier
 
 `TlsTrust` 只有两支：`SystemRoots` 与 `Pinned([u8; 32])`。`tls_trust(Option<&str>)` 把这个选择变成一次解析：`None` → 系统根，`Some(hex)` → 必须是 **64 个十六进制字符**，否则报 `Gateway TLS fingerprint must be 64 hexadecimal characters.`。
 
@@ -98,7 +96,7 @@ config.enable_early_data = false;
 
 还有两道前置检查：`Pinned` 或 `tls_certificate_policy` 存在时，URL 必须是 `wss://`，否则直接 `Tls("Gateway TLS fingerprint requires a wss:// URL")` / `InvalidUrl`。
 
-## 握手：三段超时与一次有界回退
+## Handshake: Three Timeouts, One Bounded Fallback
 
 `connect_once` 是一条直线，四段各有自己的时钟：
 
@@ -113,7 +111,7 @@ config.enable_early_data = false;
 
 `connect_with_protocol_fallback` 是唯一允许的例外：只重连**一次**，且必须同时满足四个条件才重连——`method == "connect"`、`details.expectedProtocol == expected_protocol`、`details.code == "PROTOCOL_MISMATCH"` 或消息小写后含 `protocol mismatch`、以及错误确实是 `ClientError::Gateway`。回退连接会**重新取一次 challenge**，并把 `ConnectAttempt::ProtocolFallback { expected_protocol }` 传给回调，让调用方据此重建参数——因为 `connect` 的参数里带着协议版本与签名，换版本就必须换签名。
 
-## 一条有界命令流
+## A Bounded Command Stream
 
 会话建立后，所有 RPC 走同一条 `mpsc` 命令流，容量是 `max_in_flight.max(1).saturating_add(1)`。这个 `+1` 不是随手加的，注释写明：**给取消留一格**，否则所有 RPC 槽位都被调用方的请求占满时，超时的请求连「取消自己」都发不出去。
 
@@ -136,7 +134,7 @@ config.enable_early_data = false;
 
 错误枚举 16 支，其中三支是「连接层的时间」：`ConnectTimeout`、`ChallengeTimeout`、`WriteTimeout`；`Gateway { method, code, message, details, retryable, retry_after_ms }` 是唯一带服务端结构的。
 
-## node-host：有界命令运行时
+## node-host: A Bounded Command Runtime
 
 `openclaw-node-host` 的公开面按职责切开：`host`（headless 宿主与配置）、`node`（node 侧客户端与握手）、`identity`（Ed25519 与 v3 载荷）、`lifecycle`（状态机与设备令牌）、`reconnect`（重连分类）、`runtime`（命令运行时）、`duplex`（双向流）、`sidecar_*`（子进程协议、握手、桥接）。
 
@@ -158,7 +156,7 @@ config.enable_early_data = false;
 
 双工 handler 拿到的是 `InvocationIo`：有序输入、UTF-8 进度输出、心跳、协作式取消。取消用的是 `CancellationToken`（`watch::Sender<bool>` 包一层），`is_cancelled()` 给同步检查，`cancelled()` 给异步等待；`InvocationContext` 对普通命令也带这个 token，所以「超时」和「断连清理」都只有一条取消路径。
 
-## v3 设备证明：11 个字段，一个竖线
+## v3 Device Proof: 11 Fields, One Pipe
 
 `identity.rs` 里最重要的一段不是签名，而是**载荷怎么拼**：
 
@@ -178,7 +176,7 @@ let payload = [
 
 `NodeIdentity` 则完全不选持久化方案：`generate()` 用 `getrandom` 填 32 字节，`from_secret_bytes()` 恢复，`secret_bytes()` 交回给调用方存进系统凭据库。公钥编码统一是 `URL_SAFE_NO_PAD`。
 
-## 重连：四态分类，一次令牌回退
+## Reconnect: Four-State Classification, One Token Fallback
 
 `ReconnectPolicy` 不睡眠、不持有应用状态，只做分类——`after_failure()` 返回四态之一：
 
@@ -201,7 +199,7 @@ let payload = [
 
 `DevicePairingRequest` 有 11 个字段，全部来自 Gateway 的 `details`，并且经过 `ConnectErrorDetails` 的**有界归一化**：`code` 截 80 字符、`deviceId` 128、`remediationHint` 240，空白折叠成单空格。「有界」在这里不是洁癖——这些字段最终会进日志与 UI。
 
-## sidecar：本机子进程的二进制帧
+## sidecar: Binary Frames to a Local Child
 
 `sidecar_protocol.rs` 解决的是「supervisor 拉起子进程后，怎么在一个管道上安全地多路复用」。帧格式固定头 **31 字节**：
 
@@ -229,7 +227,7 @@ let payload = [
 
 `sidecar_runtime.rs` 再叠一层：认证握手之后紧跟**一次性配置交换**（`SidecarConfigurationExchange`），supervisor 封一份 `SidecarRuntimeConfiguration`，runtime 校验后按下发清单自行推导 manifest 并回一个「确认的是这一份 manifest」的 ack。`SidecarRuntimeBridge` 只有构造器、没有变更 API——能力变化必须开新一代桥与进程。
 
-## headless host：配置里永远没有密钥
+## headless host: No Secrets Ever in Config
 
 `openclaw-node --config <path>` 是唯一的启动方式（`--help` / `--version` 之外多一个参数都报 usage 错）。配置文件是 `deny_unknown_fields` 的 JSON，**上限 64 KiB**，字段十三个：
 
@@ -246,7 +244,7 @@ let payload = [
 
 `AuthKind` 四态：`Token`（默认）、`BootstrapToken`、`DeviceToken`、`Password`。关闭信号平台化：Windows 只认 `ctrl_c`，Unix 同时认 `interrupt` 与 `terminate`；信号流结束（`recv()` 返回 `None`）时退化成 `pending()`——不因为信号通道异常关闭就误判退出。
 
-## iroh 两件：只搬字节
+## The Two iroh Pieces: Bytes Only
 
 两个 iroh crate 都钉 `iroh = "=1.7.0"`，注释说明理由：`Same iroh as the iroh-relay and the browser crate: the wire must match exactly.` 精确版本号在这里不是保守，而是协议要求。
 
@@ -278,8 +276,7 @@ Android 多一个 `jni = "=0.22.4"` 依赖，注释是 `Application/VM lifetime 
 | feature 位可以随便用高位 | 上限 `2^53 - 1`，因为要过 JSON 数字 |
 | iroh 版本可以放宽到 `^1.7` | 精确 `=1.7.0`，与 relay、浏览器侧线格式必须一致 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **Rust 侧不做决定，只做实现与边界**。协议版本生成、命令授权由 Gateway 定、身份私钥交给宿主——三处都是「把权威留在原处」的具体做法。
 2. **每个「有界」都有对应的事故**。`+1` 的命令槽对应取消发不出去；64 KiB 证书链对应内存放大；2^53 的 feature 对应 JSON 精度；`stop` 先抬 cancel 对应不说话的对端。
 3. **两个孤岛是依赖图的选择，不是疏忽**。260 个 crate 与 cdylib 链接测试要求，决定了它们不能和 `crates/` 的纯 Rust 成员共享一个 workspace。

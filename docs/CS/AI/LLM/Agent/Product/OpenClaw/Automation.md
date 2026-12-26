@@ -1,5 +1,3 @@
-# Automation
-
 ## Introduction
 
 Cron 那一册讲的是"**什么时候跑**"：六种 schedule kind、四类 payload、五道准入门。这一册讲的是同一套自动化里**被时间表遮住的另一半**：
@@ -15,7 +13,7 @@ Cron 那一册讲的是"**什么时候跑**"：六种 schedule kind、四类 pay
 
 ## Mental Model
 
-### 四条进路，一条出站
+### Four Ways In, One Way Out
 
 一次自动化运行可以被四种东西唤起：
 
@@ -30,7 +28,7 @@ Cron 那一册讲的是"**什么时候跑**"：六种 schedule kind、四类 pay
 
 而出站只有一条链：**run 结束 → 判定结果状态 → 选路由 → 选 mode（announce / webhook / none）→ 发**。这条链上的每一层都有"谁能覆盖谁"的明确优先级，这是本册最容易出错的地方。
 
-### 默认值在运行时解析，绝不回写
+### Defaults Resolve at Runtime, Never Write Back
 
 这一条决定了整套默认配置的语义，官方写得很直接：
 
@@ -79,7 +77,7 @@ cron: z
 
 第二，`webhookToken` 走 `SecretInputSchema` 并 `register(sensitive)`。它不是普通字符串：会进敏感值通道（不进日志、不进回显），并且支持 `env` / `file` 这类来源，而不是把明文写进配置文件。
 
-### `enabled` 与 `triggers.enabled` 是两级闸
+### `enabled` and `triggers.enabled` Are Two Gates
 
 ```json5
 {
@@ -97,7 +95,7 @@ cron: z
 
 ## Two Trigger Paths
 
-### 时间侧：`skipMissedJobs` 只对重复任务生效
+### Time Side: `skipMissedJobs` Only Applies to Repeating Jobs
 
 ```ts
 skipMissedJobs: z.boolean().optional(),
@@ -107,7 +105,7 @@ skipMissedJobs: z.boolean().optional(),
 
 关键在括号里那半句：**单次任务（`at`）的补跑行为不受它影响**。原因不难推——`every` / `cron` 错过一个槽位还有下一个，补跑会引发连锁补跑；`at` 只有那一个时刻，错过就是错过，"要不要补"是另一个决策（由投递侧的陈旧窗口管）。
 
-### 事件侧：`triggers` 是四个东西的共同开关
+### Event Side: `triggers` Gates Four Different Things
 
 `triggers.enabled` 一关，官方列的四项同时失效：condition triggers、script payloads、stream schedules、event-source admission。这四项看着分散，其实是同一条链上的四段：
 
@@ -119,7 +117,7 @@ skipMissedJobs: z.boolean().optional(),
 
 ## The Delivery Chain
 
-### 五级优先级，逐级整体替换
+### Five Levels, Each Replacing Wholesale
 
 主投递的路由按这个顺序解析，前者在则后者不看：
 
@@ -136,17 +134,17 @@ skipMissedJobs: z.boolean().optional(),
 - **是整体替换，不是字段合并。** 官方反复用 "replaces ... whole" 与 "fields are not merged"。`agents.ops.delivery` 一旦存在，`cron.delivery` 就整块失效——哪怕前者只写了 `channel` 没写 `to`。想"继承一部分、改一部分"在这套模型里做不到，只能写全。
 - **creator 覆盖 agent。** 人的默认比 agent 的默认更具体，因为同一个 agent 可能服务多个创建者。
 
-### "owner" 是谁
+### Who "owner" Is
 
 `agents.<agentId>` 里的 owner 判定有一条链：job 的 `agentId` → 会话 key 里的 agent → 默认 agent。这条链解释了为什么"同一个 job 有时吃 agent 默认、有时不吃"——取决于它带不带 `agentId`。
 
-### 路由字段只对 `announce` 生效
+### Routing Fields Only Apply to `announce`
 
 一条精确的限定：`cron.delivery` 只作用于这样的 job——`announce` 模式、`channel` 不是具体值（只能是 `"last"` 或没写）、没写 `to` / `threadId` / `accountId`、也没有 owner 定向。
 
 反过来，`delivery.mode` 为 `"none"` 或 `"webhook"` 的 job **永远不会**因为有了默认路由而获得一个聊天目的地。这条防的是"配了默认群，结果本该静默的 job 突然开始往群里发"。
 
-### 失败路由同构，但只有路由字段被覆盖
+### Failure Routing Is Isomorphic, Only Routing Fields Overridden
 
 失败告警走同样的四级顺序：job 自己的 `failureAlert` 路由 → creator → agent → `cron.failureAlert`。但覆盖范围不同：
 
@@ -154,7 +152,7 @@ skipMissedJobs: z.boolean().optional(),
 
 也就是说 agent 级只能换"送哪儿"，不能换"几次才报、多久冷却一次"。所以 `cron.failureAlert.enabled: false` 依然是全局总闸，能关掉所有继承型告警——但关不掉 job 自己写了 `failureAlert` 对象的那种。
 
-### 告警的三个数
+### Three Numbers for Alerts
 
 ```ts
 failureAlert: CronFailureAlertRouteSchema.extend({
@@ -173,7 +171,7 @@ failureAlert: CronFailureAlertRouteSchema.extend({
 
 ## The Outbound Gate
 
-### webhook 目标只接受干净 HTTP
+### Webhook Targets Accept Only Clean HTTP
 
 ```ts
 export function normalizeHttpWebhookUrl(value: unknown): string | null {
@@ -186,7 +184,7 @@ export function normalizeHttpWebhookUrl(value: unknown): string | null {
 
 三个条件：是 HTTP(S)、解析得出来、**不带内嵌凭据**。`https://user:pass@host/` 这种写法会被判 null——凭据走 `webhookToken` 的 bearer 通道，不塞进 URL。
 
-### SSRF 政策是五字段严格对象
+### The SSRF Policy Is a Strict Five-Field Object
 
 ```ts
 export const SsrFPolicyConfigSchema = z.strictObject({
@@ -214,7 +212,7 @@ export const SsrFPolicyConfigSchema = z.strictObject({
 - 它在 DNS 解析之前、在所有 allow 规则之前生效——拒绝永远赢。
 - 通配 `*.example.com` **不包含** apex `example.com`。要连主域一起拒，得两条都写。
 
-### 没配就是拦
+### Unset Means Blocked
 
 官方一句"Private/internal targets are blocked when omitted"——`webhookSsrfPolicy` 缺省时不是"不限制"，而是"私网与内网目标一律拦"。默认安全在这里是"默认拒绝"，不是"默认放行"。
 
@@ -249,8 +247,7 @@ export const SsrFPolicyConfigSchema = z.strictObject({
 | `*.example.com` 也挡住 example.com | 通配不含 apex，要两条都写 |
 | 历史只按天数保留 | 7 天之外还有"每 job 每类最新 2000 行"，以及 `lost` 只留 24 h |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **先分清进路**：这次运行是时间槽、事件、流、还是边沿？只有时间槽受 `skipMissedJobs` 影响，只有事件侧受 `triggers.enabled` 影响。
 2. **投递是五级整体替换**：job → creator → agent → 全局 → 记住的会话。想覆盖一部分字段做不到，只能把整块写全；`none` / `webhook` 的 job 不会被默认路由污染。
 3. **出站默认拒绝**：webhook 目标必须是无凭据的 HTTP(S)，SSRF 政策缺省即拦内网，`blockedHostnames` 在 DNS 之前生效且通配不含 apex。

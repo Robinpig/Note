@@ -1,5 +1,3 @@
-# IdProtocol
-
 ## Introduction
 
 `packages/openclaw-id-protocol` 是 OpenClaw ID 远程访问（Linear 计划 I-8）的**共享契约包**：**48 个源文件**，加 `docs/` 七份文档（约 130 KB）与 `fixtures/v1-draft/statements.json`（86 KB 跨语言测试向量）。
@@ -12,7 +10,7 @@
 
 状态是 **`v1-draft`**：`PROTOCOL_STATUS = "v1-draft"`，语句版本 `SUPPORTED_STATEMENT_VERSIONS = [1]`，描述符版本 `[1]`。文档第一句话就是"这里没有任何稳定或已发布的契约"。
 
-### 六条不变式
+### Six Invariants
 
 `docs/README.md` 用一节列出"每个消费者都依赖的不变式"，这六条是本册全部机制的目的：
 
@@ -55,7 +53,7 @@
 
 一条贯穿的判据：**这个包里几乎没有"信任"，只有"可验证"。** 每一处看起来像信任的地方（Discovery 的响应、快照的新旧、撤销的顺序）都换成了"用自己手里的东西算一遍"。
 
-## 一条语句的边界：域分隔 + JCS
+## The Boundary of One Statement: Domain Separation and JCS
 
 ```ts
 const DOMAIN_TAG: Record<StatementVersion, string> = { 1: "v1" };
@@ -77,7 +75,7 @@ export function signingInput(type, body, version = STATEMENT_VERSION): Bytes {
 
 `hasValidSignature` 只做两件事：`base64urlToBytes` 失败返回 `false`（不抛），然后 `verifyEd25519(rawPublicKey(signer), signingInput(...), sig)`。**签名验证失败从不抛异常**，一律返回布尔——因为调用方全是"判定 + 拒绝"的路径。
 
-## 11 种语句与谁签
+## Eleven Statement Types and Who Signs Them
 
 ```ts
 export const STATEMENT_TYPES = [
@@ -113,7 +111,7 @@ if (statement.signer !== formatEd25519PublicKey(rawPublicKey(statement.body.peer
 
 节点那条更绕：`peer_key` 是 iroh endpoint key，要转成 Ed25519 公钥格式再比对——**节点没有独立设备密钥，它的身份就是它的 endpoint key**。
 
-## verify：签名之外还要判什么
+## verify: What Else Beyond the Signature
 
 `verifyOwnerStatement` 的顺序是"先签后权"：
 
@@ -163,7 +161,7 @@ member && !member.recovery_only &&
 
 失败码是封闭集合（16 个），覆盖 `malformed` / `unsupported_version` / `bad_signature` / `wrong_signer` / `not_an_owner` / `missing_capability` / `caps_escalation` / `not_yet_valid` / `root_mismatch` / `owner_reset` / `reset_mismatch` / `wrong_claw` / `host_mismatch` / `rollback` / `bad_proof` / `expired` / `audience_mismatch`。
 
-## reducer：只有两条写路径
+## reducer: Exactly Two Write Paths
 
 ```ts
 export async function submitStatement(state, input, context): Promise<AuthorityResult> {
@@ -188,7 +186,7 @@ export async function submitStatement(state, input, context): Promise<AuthorityR
   node_invites: Record<invite_id, NodeInviteRecord> }
 ```
 
-### seq 的两条不对称规则
+### Two Asymmetric Rules for seq
 
 ```ts
 // MembershipChange：必须正好 +1
@@ -200,7 +198,7 @@ if (body.seq > state.seq) return refuse(state, "seq_conflict", `revocation seq i
 
 原因在两条语句的语义上：成员变更是**有序日志**，跳过一条就说明有语句被扣留了；撤销是**迟到也有效的事实**——一张签于 seq 5 的撤销，在 seq 20 的状态上仍然该生效，只要它覆盖的密钥在 5 之后没有被重新批准。
 
-### 信箱闸：三条放行与一条永久拒绝
+### Mailbox Gate: Three Passes, One Permanent Rejection
 
 ```ts
 function mailboxAllows(statement, authority): boolean {
@@ -223,7 +221,7 @@ if (context.channel === "mailbox" &&
 
 读法是：**root 签的一切可以过信箱**（root 本来就是本机密钥），**撤销可以过信箱**（撤销天然需要能穿透被扣留的路径），**恢复包只能加设备**（这是"找回账号"的唯一合法动作），**装恢复包本身必须直达**（否则 Discovery 可以替你换掉恢复密钥，等于接管账号）。
 
-### 副作用是事件，不是动作
+### Side Effects Are Events, Not Actions
 
 ```ts
 export type AuthorityEvent =
@@ -237,7 +235,7 @@ export type AuthorityEvent =
 
 连"删成员"这种动作也拆成四件事：`disconnect`（断连接）、`invalidate_tokens`（作废令牌）、`cancel_runs`（取消在跑的任务）、`publish_snapshot`（广播新状态）。reducer 保持纯函数，宿主决定怎么落。
 
-## 邀请：三段，且兑换只是 pending
+## Invites: Three Phases, and Redemption Ends at pending
 
 ```ts
 registerInvite(state, input, proofKey, context)   // 建邀请（直达通道）
@@ -264,7 +262,7 @@ if (Object.keys(kept.invites).length + Object.keys(kept.node_invites).length >= 
 }
 ```
 
-### 兑换为什么只是 pending
+### Why Redemption Ends at pending
 
 ```ts
 return {
@@ -290,7 +288,7 @@ if (deviceSigningKeyListed(state, pending.device_pub) || isMemberRecoveryKey(sta
 
 也就是说**邀请只承诺"人 + 角色"，不承诺"设备"**：批准的 `peer_keys` 必须包含兑换时申请的那把 key，角色必须与邀请一致，且这把 key 和这台设备都不能已被别的记录占用。
 
-### 重复兑换的幂等
+### Idempotent Redemption
 
 ```ts
 if (invite.status === "consumed") {
@@ -302,7 +300,7 @@ if (invite.status === "consumed") {
 
 已消费的邀请再提交，只有"同一个人、同一台设备、而且确实已经在成员表里"才返回空事件的成功——这是在容错（网络重试），不是放宽。
 
-## 设备与能力：树与闭包
+## Devices and Capabilities: Trees and Closures
 
 `approvalDescendants` 沿 `approved_by` 走传递闭包：
 
@@ -340,7 +338,7 @@ const dropped = (existing?.cert.body.peer_keys ?? []).filter((key) => !cert.body
 
 因为证书是"设备的当前状态"，不是"追加"。新 cert 没列出的 key 就等于被除名，且不需要单独的撤销语句。
 
-### 配额是六个数
+### Quotas Are Six Numbers
 
 ```ts
 MAX_OWNER_DEVICES = 20;  MAX_OWNER_DEVICE_PEER_KEYS = 10;
@@ -350,7 +348,7 @@ MAX_INVITES = 100;       MAX_NODES = 256;
 
 另有 `CERT_CLOCK_SKEW_SECONDS = 300`：证书 `issued_at` 超出现在 5 分钟即 `not_yet_valid`（防"预签的未来证书"），`expires_at <= now` 即 `expired`；`expires_at` 可以是 `null`（不过期），文档也明说"证书默认不过期，除非显式录入"。
 
-## 撤销与 listed_seq：为什么旧撤销打不掉新批准
+## Revocation and listed_seq: Why Old Revocations Miss New Approvals
 
 这是本册最需要说清的一处。`applyRevocation` 只拒"超前"，然后按目标类型找匹配：
 
@@ -388,7 +386,7 @@ const owners = withoutOwnerDevices(state, [...devices]);   // 同时清掉它创
 
 `withoutOwnerDevices` 里还顺手处理了邀请：`created_by` 落在被撤销集合里的**未使用**邀请一并删掉（已消费的保留，因为它是历史）。
 
-## pin 与 rollback：客户端唯一的信任锚
+## pin and rollback: The Client's Only Trust Anchor
 
 ```ts
 export type ClawPin = {
@@ -423,7 +421,7 @@ if (binding.binding_seq < pin.binding_seq) return failure("rollback", `binding_s
 
 **`binding_seq` 必须单调不减**，hostname 必须等于当前 origin——绑定不能被搬去别的域名用。
 
-## freshness：Discovery 能拖多久
+## freshness: How Long Discovery May Lag
 
 ```ts
 export const SNAPSHOT_MAX_AGE_SECONDS = 3 * 3600;      // 3 小时
@@ -454,7 +452,7 @@ clampFreshnessState(state, verifiedBindingSeq)
 
 `mergeFreshnessState` 里 `binding_seq: Math.max(before.binding_seq, next.binding_seq)` 是刻意的保守：即使采纳了旧快照，也不会让已见过的 `binding_seq` 倒退。
 
-## SAS 配对：6 位码与握手封印
+## SAS Pairing: Six Digits and a Sealed Handshake
 
 `enrollment/sas.ts` 是一条完整的短认证串（Short Authentication String）握手，只用 X25519 + HKDF + AES-GCM：
 
@@ -474,7 +472,7 @@ const X25519_PKCS8_PREFIX = hexToBytes("302e020100300506032b656e04220420");
 
 因为 WebCrypto 只认 PKCS#8，而协议要能从 32 字节裸私钥导入（测试向量用得上）。
 
-## tunnel 线格式：一张数字表
+## Tunnel Wire Format: A Table of Numbers
 
 ```ts
 export const TUNNEL_ALPN = "openclaw/tunnel/1";
@@ -514,7 +512,7 @@ export const SYNTHETIC_PEER_PREFIX = "fd69:726f:6800";
 
 `0x69 0x72 0x6f 0x68` 就是 ASCII 的 `iroh`——合成对端地址的前缀里藏着后端名字。
 
-## 纯函数纪律与可移植性
+## Pure-Function Discipline and Portability
 
 - **只用 WebCrypto**：`crypto.subtle` 的 `importKey` / `deriveBits` / `sign` / `verify` / `encrypt` / `decrypt`，加上 `getRandomValues`。没有 `node:crypto`，所以能在 Workers 里跑。
 - **ES2023 是下限**，因为 `canonicalize` 与快照排序用了 `Array.toSorted`（会复制，不原地改）。
@@ -538,8 +536,7 @@ export const SYNTHETIC_PEER_PREFIX = "fd69:726f:6800";
 | 6 位码是弱密码 | 它是绑定 transcript 的 SAS 校验值，配合先承诺后揭示使用，不是可爆破的口令 |
 | 节点和成员是一类身份 | Node 是独立密钥类：无 owner/member 权限，每次准入都要 owner 或 R 签名 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **语句的边界是"域前缀 + JCS body"**：类型与版本都进了被签字节，所以既不能混用也不能跨版本重放；`body` 加字段等于新语句。
 2. **权威层是 reducer + 事件**：三个写入口、六个事件、`seq` 两条不对称规则、信箱三条放行一条永久拒绝。
 3. **防重放的锚是 `listed_seq`**：撤销必须覆盖密钥"被写入时"的 seq 才生效；这把"删除后重加"从时间攻击降级成一次显式的重新签名。

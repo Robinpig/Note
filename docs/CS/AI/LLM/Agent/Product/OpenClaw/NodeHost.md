@@ -16,7 +16,7 @@ NodeHost 是 OpenClaw 里「**在别的机器上执行**」的那一层。它不
 
 <p style="text-align: center;">图 1. NodeHost 全景：左侧是连接与身份（connecting / 传输 / 凭据），中间是 launch 落地的五段（准备 → 装 bundle → 起进程 → 监工 → 收尾），右侧是四道字节与时间预算，底部是「谁拥有进程」这条所有权的判据。</p>
 
-## Connection：先有身份，才有命令
+## Connection: Identity Comes Before Commands
 
 `connection.ts` + `node-worker-transfer-client.ts` 是这一层唯一的入口。要点：
 
@@ -24,7 +24,7 @@ NodeHost 是 OpenClaw 里「**在别的机器上执行**」的那一层。它不
 - **凭据随连接走**，不写进 launch 记录。测试里那个故意带引号与反斜杠的凭据值（`node worker/"credential\secret?`）说明**凭据不能假定是安全字符集**——任何拼进 shell 或 URL 的地方都必须转义。
 - **传输是双向流**：Gateway 下发 launch，NodeHost 回传 stdout / stderr / 退出码 / 心跳。回传通道有独立预算（见下），因为远端日志比本地更容易失控。
 
-## Launch：五段落地的顺序
+## Launch: The Order of Five Stages
 
 一次远端执行被拆成五段，顺序不能换：
 
@@ -40,7 +40,7 @@ NodeHost 是 OpenClaw 里「**在别的机器上执行**」的那一层。它不
 
 ② 与 ③ 之间存在一个不可避免的不一致窗口：bundle 已落盘但进程还没起来。所以 ② 必须可幂等重放（同一 bundle id 再装一次不炸），否则重试就会叠出多份半成品。
 
-## 四道预算
+## Four Budgets
 
 远端执行最难的不是跑起来，而是**跑飞了怎么办**。这一层把预算写成了常量：
 
@@ -72,13 +72,13 @@ export const NODE_MCP_ERROR_MAX_CHARS = 1_024;
 
 停机阶梯本身也只有一条链：`child-lifecycle` 里 `setTimeout(() => adapter.kill("SIGKILL"), NODE_WORKER_STOP_GRACE_MS)`，即 SIGTERM 之后 1 秒无条件 SIGKILL，再等 4 秒确认；4 秒内没等到退出信号，就按不可回收处理并交给恢复流程（`node-worker-supervisor-recovery.ts` 同样用这个宽限值给恢复探测设界）。
 
-## Ownership：谁有权收尸
+## Ownership: Who May Collect the Corpse
 
 `node-worker-supervisor-ownership.ts` 只做一件事：判定「这个进程是不是我的」。容器化部署下靠三个 label 定位——`openclaw.node-worker.host` / `.gateway` / `.launch`（分别标识主机、网关实例、launch id）。三个 label 的**定义**在 `node-worker-container-engine.ts`（`HOST_LABEL` / `GATEWAY_LABEL` / `LAUNCH_LABEL`），ownership 模块只负责读与比对——写标签的一侧和判归属的一侧是分开的，避免「自己写自己认」的循环论证。
 
 为什么需要这么细？因为 **Gateway 可能重启，而远端进程还活着**。重启后的 Gateway 拿到同一份 launch 记录，必须能回答：这个进程是上一代 Gateway 留下的（该收），还是另一个 Gateway 实例正在用的（不能碰）。三个 label 合起来才能区分这两种情况；只靠 pid 一定错。
 
-## 系统命令执行：为什么它是最厚的一块
+## System Command Execution: Why It Is the Thickest Piece
 
 `invoke-system-run.ts`（32 KB）+ `invoke.ts`（25 KB）+ `invoke-system-run-plan.ts` 是整层最重的部分，它们处理的是「把一条命令安全地交给系统」。
 
@@ -86,7 +86,7 @@ export const NODE_MCP_ERROR_MAX_CHARS = 1_024;
 
 `mcp.ts`（20.8 KB）把 NodeHost 的能力同时暴露成 MCP tools，让外部 agent 也能通过标准协议调用远端执行——但**执行路径仍然走同一个 plan**，没有第二条。
 
-## 与其它子系统的关系
+## Relationship to Other Subsystems
 
 | 关系 | 说明 |
 | :--- | :--- |
@@ -120,15 +120,23 @@ export const NODE_MCP_ERROR_MAX_CHARS = 1_024;
 - [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Lifecycle](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Lifecycle.md)
 - [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) / [Integrations](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Integrations.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/node-host/node-worker-output.ts` | `NODE_WORKER_STDOUT_MAX_BYTES = 64 * 1024`、`NODE_WORKER_STDERR_MAX_BYTES = 4 * 1024` |
+| `src/node-host/node-worker-supervisor-ownership.ts` | `NODE_WORKER_STOP_GRACE_MS = 1_000`、`NODE_WORKER_FORCE_STOP_WAIT_MS = 4_000` 与归属比对 |
+| `src/node-host/node-worker-container-engine.ts` | `HOST_LABEL` / `GATEWAY_LABEL` / `LAUNCH_LABEL` 三标签定义 |
+| `src/node-host/node-worker-child-lifecycle.ts` | SIGKILL 定时器与停机阶梯 |
+| `src/node-host/node-worker-supervisor-recovery.ts` | 用同一宽限值为恢复探测设界 |
+| `src/node-host/mcp.ts` | `NODE_MCP_ERROR_MAX_CHARS = 1_024`，以及把 NodeHost 能力暴露为 MCP tools 的入口 |
+| `src/node-host/invoke-system-run.ts`（32 KB）/ `invoke-system-run-plan.ts` | 先出 plan、再执行的系统命令路径 |
+| `src/node-host/node-worker-bundle-installer.ts`（28 KB）/ `node-worker-workspace.ts`（30 KB） | ② 装包与 ① 准备的幂等边界 |
+| `src/node-host/connection.ts`（19.6 KB）/ `node-worker-transfer-client.ts`（25 KB） | 连接、凭据与回传通道 |
+
 ## References
 
-1. `src/node-host/node-worker-output.ts` —— `NODE_WORKER_STDOUT_MAX_BYTES = 64 * 1024`、`NODE_WORKER_STDERR_MAX_BYTES = 4 * 1024`。
-2. `src/node-host/node-worker-supervisor-ownership.ts` —— `NODE_WORKER_STOP_GRACE_MS = 1_000`、`NODE_WORKER_FORCE_STOP_WAIT_MS = 4_000` 与归属比对。
-3. `src/node-host/node-worker-container-engine.ts` —— `HOST_LABEL` / `GATEWAY_LABEL` / `LAUNCH_LABEL` 三标签定义。
-4. `src/node-host/node-worker-child-lifecycle.ts` —— SIGKILL 定时器与停机阶梯。
-5. `src/node-host/node-worker-supervisor-recovery.ts` —— 用同一宽限值为恢复探测设界。
-6. `src/node-host/mcp.ts` —— `NODE_MCP_ERROR_MAX_CHARS = 1_024`，以及把 NodeHost 能力暴露为 MCP tools 的入口。
-7. `src/node-host/invoke-system-run.ts`（32 KB）/ `invoke-system-run-plan.ts` —— 先出 plan、再执行的系统命令路径。
-8. `src/node-host/node-worker-bundle-installer.ts`（28 KB）/ `node-worker-workspace.ts`（30 KB）—— ② 装包与 ① 准备的幂等边界。
-9. `src/node-host/connection.ts`（19.6 KB）/ `node-worker-transfer-client.ts`（25 KB）—— 连接、凭据与回传通道。
-10. `./img/openclaw-node-host.svg` —— 图 1 源文件。
+- [Node.js `child_process`（stdio 管道、`detached` 与信号语义）](https://nodejs.org/api/child_process.html)
+- [Windows Job Objects（进程树归属与整树终止）](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+- [prctl(2)：`PR_SET_CHILD_SUBREAPER`（Linux 侧的孤儿回收锚）](https://man7.org/linux/man-pages/man2/prctl.2.html)
+- [OpenClaw 官方文档：Node Host](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/nodes)

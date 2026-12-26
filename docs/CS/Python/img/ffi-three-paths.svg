@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="566" fill="#fdfdfb"/>
+  <rect x="26" y="24" width="8" height="518" rx="4" fill="#E8833A"/>
+
+  <text x="52" y="56" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="21" fill="#222">Python 调 C 的三条路，与四条都得自己负责的边界</text>
+  <text x="52" y="78" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">三个台阶：越往右越要编译，单次调用也越便宜；下面四栏是三条路共同的坑</text>
+
+  <path d="M56,150 L906,150" stroke="#c9a07a" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <path d="M898,144 L906,150 L898,156" fill="none" stroke="#c9a07a" stroke-width="1.2"/>
+  <text x="60" y="140" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#8a4a12">编译负担轻 · 调用贵</text>
+  <text x="782" y="140" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#8a4a12">编译负担重 · 调用廉</text>
+
+  <g filter="url(#rough)">
+    <rect x="56" y="284" width="280" height="150" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.7"/>
+    <rect x="352" y="230" width="280" height="204" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.7"/>
+    <rect x="648" y="176" width="272" height="258" rx="10" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.7"/>
+  </g>
+
+  <text x="74" y="314" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">ctypes</text>
+  <text x="74" y="338" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">不用编译，运行时 dlopen</text>
+  <text x="74" y="360" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">手写 argtypes / restype</text>
+  <text x="74" y="382" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">回调要自己保引用</text>
+  <text x="74" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">否则回收后成野指针</text>
+  <text x="74" y="424" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#8a4a12">每次调用约 300 ns</text>
+
+  <text x="370" y="260" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">cffi</text>
+  <text x="370" y="284" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">写 cdef 声明，ABI 模式免编译</text>
+  <text x="370" y="306" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">API 模式生成 C 包装，接近原生</text>
+  <text x="370" y="328" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">ffi.gc 把 C 资源挂到回收上</text>
+  <text x="370" y="350" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">声明即校验，比手写 ctypes 少踩坑</text>
+  <text x="370" y="376" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#8a4a12">ABI 慢一档，API 快一档</text>
+  <text x="370" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#8c8c8c">本机未装 cffi，此处只讲机制</text>
+
+  <text x="666" y="206" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#8a4a12">C 扩展</text>
+  <text x="666" y="230" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">CPython C API，必须编译</text>
+  <text x="666" y="252" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">能实现新类型与缓冲区协议</text>
+  <text x="666" y="274" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">要发轮子就开 Py_LIMITED_API</text>
+  <text x="666" y="296" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">（abi3）一套轮子跨版本</text>
+  <text x="666" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">free-threaded 下要声明 Py_mod_gil</text>
+  <text x="666" y="346" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#8a4a12">调用几十 ns，接近原生</text>
+
+  <path d="M340,344 L348,344" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M636,290 L644,290" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <g filter="url(#rough)">
+    <rect x="56" y="456" width="210" height="72" rx="8" fill="#ffffff" stroke="#8c8c8c" stroke-width="1.3"/>
+    <rect x="282" y="456" width="210" height="72" rx="8" fill="#ffffff" stroke="#8c8c8c" stroke-width="1.3"/>
+    <rect x="508" y="456" width="210" height="72" rx="8" fill="#ffffff" stroke="#8c8c8c" stroke-width="1.3"/>
+    <rect x="734" y="456" width="186" height="72" rx="8" fill="#ffffff" stroke="#8c8c8c" stroke-width="1.3"/>
+  </g>
+  <text x="72" y="480" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#1f1f1f">类型声明</text>
+  <text x="72" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">错一个就是错值或崩溃</text>
+  <text x="298" y="480" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#1f1f1f">内存所有权</text>
+  <text x="298" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">谁分配谁释放</text>
+  <text x="524" y="480" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#1f1f1f">GIL</text>
+  <text x="524" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">纯 C 段要放锁</text>
+  <text x="750" y="480" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#1f1f1f">错误传递</text>
+  <text x="750" y="502" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="11.5" fill="#5a5a5a">返回 NULL 并设异常</text>
+
+  <text x="52" y="554" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#6b6b6b">读法：先问"要不要发轮子"——要，写扩展；不要，能用 cffi 就别用 ctypes；只有一次性脚本才直接 ctypes。</text>
+</svg>

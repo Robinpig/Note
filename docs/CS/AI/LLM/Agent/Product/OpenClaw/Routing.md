@@ -115,21 +115,46 @@ export type ResolvedAgentRoute = {
 ## What This Page Does Not Cover
 
 - 渠道侧怎么把消息解析成 `{ channel, accountId, peer }` → [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)
-- 会话键之后的落库与投影 → Sessions（本批待写）
+- 会话键之后的落库与投影 → [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)
 - 绑定在鉴权体系里的位置（谁能改绑定） → [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/routing/resolve-route.ts` | 九档匹配、双层缓存、`listEffectiveGroupRouteBindings()` |
+| `src/routing/session-key.ts` | `buildAgentPeerSessionKey()`、`buildGroupHistoryKey()`、`resolveThreadSessionKeys()`、`lastRoutePolicy` |
+| `src/routing/binding-scope.ts` | `routeBindingScopeMatches()`、对账归一化 |
+| `src/routing/peer-kind-match.ts` | kind 匹配（`channel` 与 `group` 等价） |
+| `src/routing/account-id.ts`、`account-lookup.ts` | 账户归一与查找 |
+| `src/config/bindings.ts` | `listRouteBindings()` |
+
+## Corrections
+
+| 旧页断言 | 现基线（v2026.12.20） |
+| :--- | :--- |
+| 「路由是一个分发模块，读库写日志」 | 是**纯函数** `resolveAgentRoute(input) → ResolvedAgentRoute`：不读库、不发消息、只可能打 verbose 日志 |
+| 「遍历全部绑定选最具体的」 | 候选集在建模阶段预分 7 个桶，**按索引取候选、命中即返回**，不是全表比较 |
+| 「精确账户优先于通配」 | 账户内绑定与 `accountId: "*"` 按**源码声明顺序**归并（`mergeEvaluatedBindingsInSourceOrder`）——顺序即优先级 |
+| 「非法绑定会报错」 | `invalid` 在建模阶段被 `continue` 静默丢弃，只能靠 `matchedBy` 与 `listEffectiveGroupRouteBindings()` 反查 |
+| 「缓存用 LRU」 | 外层是按配置对象引用的 `WeakMap`；内层 `byChannelAccount` 超 `2000` 键时**整表清空**，不是 LRU |
+| 「找不到 agent 就回落默认」 | 只有空 id / `DEFAULT_AGENT_ID` 才回落；绑定指向不存在的 agent 抛 `AgentSelectionRequiredError`，错误里带可复制的修复片段 |
+
+## 读这一册要记住的三件事
+
+1. **`matchedBy` 是唯一可靠依据**。九个取值就是九档优先级，排查「消息为什么去了那个 agent」只看它；`default` 说明前八档一条都没命中，而不是「随机挑了一个」。
+2. **顺序就是优先级，缓存只认引用**。同一账户内绑定按源码声明顺序归并，改配置顺序会改路由结果；外层缓存以 `cfg.bindings` 引用失效，热重载整体替换配置就自动清空。
+3. **静默丢弃比报错更常见**。非法 peer 在建模阶段就被扔掉、不报错；唯一不依赖真实消息的验证手段是 `listEffectiveGroupRouteBindings()` 的哨兵预演。
 
 ## Links
 
 - [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
-- [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)
-- Sessions（本批待写）
+- [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md) / [Sessions](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Sessions.md)
+- [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md) / [Gateway](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Gateway.md)
 
 ## References
 
-1. `src/routing/resolve-route.ts` — 九档匹配、双层缓存、`listEffectiveGroupRouteBindings()`
-2. `src/routing/session-key.ts` — `buildAgentPeerSessionKey()`、`buildGroupHistoryKey()`、`resolveThreadSessionKeys()`、`lastRoutePolicy`
-3. `src/routing/binding-scope.ts` — `routeBindingScopeMatches()`、对账归一化
-4. `src/routing/peer-kind-match.ts` — kind 匹配（`channel` 与 `group` 等价）
-5. `src/routing/account-id.ts`、`account-lookup.ts` — 账户归一与查找
-6. `src/config/bindings.ts` — `listRouteBindings()`
-7. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/concepts`
+- [OpenClaw 官方文档：Concepts（路由与会话键的对外说明）](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/concepts)
+- [Discord 开发者文档：Guild / Channel / Thread 模型（第④⑤档与 `thread` peer 的现实来源）](https://discord.com/developers/docs/resources/guild)
+- [Slack 平台文档：Team 与 Channel（第⑥档 `binding.team` 的来源）](https://api.slack.com/apis)
+- [MDN: `WeakMap`（外层缓存为什么能以对象引用为键自动失效）](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap)

@@ -180,7 +180,7 @@ type InboundImplicitMentionKind = "reply_to_bot" | "quoted_bot" | "bot_thread_pa
 - 附件与媒体怎么处理 → [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md)
 - 准入链之后的 run authority → [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
 
-## Relative to the Old Page
+## Corrections
 
 旧页有一条正确但不够锐的判断（"具体渠道在 extension，`src/channels/` 只提供机制层"），本轮按 v2026.12.20 补了三处具体化：
 
@@ -191,6 +191,12 @@ type InboundImplicitMentionKind = "reply_to_bot" | "quoted_bot" | "bot_thread_pa
 | 契约按"id/meta/capabilities + 若干 adapter"列举 | 实际是约 30 个可选适配器，`config` 是唯一必填，另有 `reload.configPrefixes` 声明热重载粒度 |
 | `DEFAULT_ACCOUNT_ID` 归一（含拒绝原型键） | 确认：`normalizeOptionalAccountId` 用 `normalizeAgentIdStrict` + `isBlockedObjectKey` |
 
+## 读这一册要记住的三件事
+
+1. **入站六道门全是 skip-or-pass**：事件归一 → 去重防抖 → DM 策略/白名单 → 群内提及 → 命令门 → 交给 Routing。没有「降级放行」，也没有「出错就放过」——这是整条链最硬的设计。
+2. **`dmPolicy` 为 `allowlist` / `open` 时，持久化的 `storeAllowFrom` 一律被忽略**。这两种策略下「谁被允许」必须由配置显式决定，历史授权不能自动放行。
+3. **出站是「一条不断编辑的消息」**，且呈现层失败不阻断业务：草稿闸门等 1.5 s（任务秒完就不闪）、按渠道上限切片（`sliceUtf16Safe` 不切断代理对）、删草稿失败只 `warn`。
+
 ## Links
 
 - [OpenClaw 枢纽页](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
@@ -200,15 +206,25 @@ type InboundImplicitMentionKind = "reply_to_bot" | "quoted_bot" | "bot_thread_pa
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)
 - [Media](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Media.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/channels/plugins/types.plugin.ts` | `ChannelPlugin` 契约 |
+| `src/channels/bundled-channel-ids.generated.ts` | 28 个内置渠道、`order`、别名、`BUNDLED_CANONICAL_ACCOUNT_KEY_CHANNELS` |
+| `src/channels/turn/types.ts` | `ChannelTurnAdmission` 四值、`ChannelEventClass` |
+| `src/channels/allow-from.ts` | `mergeDmAllowFromSources()`、`accessGroup:` 前缀 |
+| `src/channels/mention-gating.ts` | 四类隐式提及与决策对象 |
+| `src/channels/direct-dm-guard-policy.ts` | 解密前置守卫的全部默认值 |
+| `src/channels/progress-draft-gate.ts` | 1,500 ms 草稿闸门与五态机 |
+| `src/channels/progress-draft-compositor.ts`、`draft-streaming-chunking.ts` | 合成与切片 |
+| `src/channels/turn/bot-loop-protection.ts`、`durable-delivery.ts` | 防互激与可恢复投递 |
+
 ## References
 
-1. `src/channels/plugins/types.plugin.ts` — `ChannelPlugin` 契约
-2. `src/channels/bundled-channel-ids.generated.ts` — 28 个内置渠道、`order`、别名、`BUNDLED_CANONICAL_ACCOUNT_KEY_CHANNELS`
-3. `src/channels/turn/types.ts` — `ChannelTurnAdmission` 四值、`ChannelEventClass`
-4. `src/channels/allow-from.ts` — `mergeDmAllowFromSources()`、`accessGroup:` 前缀
-5. `src/channels/mention-gating.ts` — 四类隐式提及与决策对象
-6. `src/channels/direct-dm-guard-policy.ts` — 解密前置守卫的全部默认值
-7. `src/channels/progress-draft-gate.ts` — 1,500ms 草稿闸门与五态机
-8. `src/channels/progress-draft-compositor.ts`、`draft-streaming-chunking.ts` — 合成与切片
-9. `src/channels/turn/bot-loop-protection.ts`、`durable-delivery.ts` — 防互激与可恢复投递
-10. 官方文档：`https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/channels`（110 篇）
+- [OpenClaw 官方文档：Channels（110 篇渠道说明）](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/channels)
+- [Discord 开发者文档：Message Content Intent 与 Rate Limits（去重防抖与提及门的现实约束）](https://discord.com/developers/docs/topics/rate-limits)
+- [Slack API: Events API 与 Retry（事件重复投递的普遍性）](https://api.slack.com/apis/events-api)
+- [Telegram Bot API: `message` 与 `channel_post` 更新模型（`allowedKinds` 的现实来源）](https://core.telegram.org/bots/api)
+- [Matrix 规范：事件与信任链（`Pre-Crypto DM Guard` 所对应的加密前置层）](https://spec.matrix.org/latest/)
+- [Unicode 标准附录 #15：代理对与 UTF-16 安全切片](https://www.unicode.org/reports/tr15/)

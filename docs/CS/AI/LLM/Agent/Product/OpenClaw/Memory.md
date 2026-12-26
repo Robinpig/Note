@@ -1,10 +1,21 @@
 ## Introduction
 
+> 版本基线：v2026.12.20（commit `23b5b23`）。路径相对 `E:/Projects/openclaw-2026.12.20`。
+
 这一页是 OpenClaw 的**记忆与上下文引擎**：agent 靠什么记住事、记忆怎么在会话之间固化、以及「压缩上下文」这件事实时住谁。它与 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 的分工是——那页讲每轮 prompt 怎么拼、token 预算怎么决策，这一页讲记忆文件与 context engine 两个可插拔面；与 [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md) 的分工是——记忆事件落共享 state DB 的插件状态表，不走 per-agent transcript。
 
 > 记忆的通用模型（分类、读写路径、隔离与生命周期）见 [Agent 理论 · Memory](/docs/CS/AI/LLM/Agent/Theory/Memory.md)。
 
-先纠正一个高频误解：**memory 不是 `src/memory/` 一个单例 slot**。该目录只有两个非测试文件；真正的 slot 选择逻辑在 `src/plugins/`，host 能力在 `src/memory-host-sdk/`，engine 注册表在 `src/context-engine/`——三层各有主人。
+先纠正一个高频误解：**memory 不是 `src/memory/` 一个单例 slot**。该目录只有 **7 个非测试文件**（且全是底座，不含引擎）；真正的 slot 选择逻辑在 `src/plugins/`，host 能力在 `src/memory-host-sdk/`，engine 注册表在 `src/context-engine/`——三层各有主人。
+
+三个目录的分量差得很远，这个落差本身说明「记忆」被拆得有多细：
+
+| 目录 | 非测试 `.ts` | 管什么 |
+| :--- | :--- | :--- |
+| `src/memory/` | 7 | 记忆文件来源账本与路径 helper（`memory-artifact-provenance*.ts` 五个 + `memory-artifact-copy` / `-identity` / `-path` + `root-memory-files`） |
+| `src/memory-host-sdk/` | 12 | dreaming 调度、事件流、四个反向桥 |
+| `src/context-engine/` | 18 | engine 注册表、legacy delegate、host 能力协商、隔离 |
+| `packages/memory-host-sdk/` | 94（300 KB） | 真正的 SDK：十张表、切块、嵌入、identity |
 
 <div style="text-align: center;">
 
@@ -21,7 +32,7 @@
 | 层 | 位置 | 职责 |
 | :--- | :--- | :--- |
 | slot 选择与注册 | `src/plugins/`（`memory-state.ts` / `memory-runtime.ts` / `registry-registrars-memory.ts` / `loader-shared.ts`，调用点 `config-normalization-shared.ts` 的 `resolveSlotSelection("memory", config?.slots?.memory)`） | 配置键 `plugins.slots.memory`；只有 `manifest.kind === "memory"` 的插件能注册 memory surface；slot 可置 `"none"` 关闭；sidecar 授权 |
-| host 能力（给插件用） | `src/memory-host-sdk/` 只有 10 个文件：`dreaming.ts` 707 行 + event 流（`event-store.ts` / `event-types.ts` / `events.ts` / `event-export.ts`），另加 4 个 62–132 字节的反向桥（`engine-storage` / `secret` / `status` / `multimodal`）把 `packages/memory-host-sdk` 的 subpath 转回进程内 | dreaming 三阶段调度与记忆事件流归本册；SDK 面（十张表、切块、嵌入、identity）见 [MemoryHostSdk](/docs/CS/AI/LLM/Agent/Product/OpenClaw/MemoryHostSdk.md) |
+| host 能力（给插件用） | `src/memory-host-sdk/` 12 个非测试文件：`dreaming.ts`（456 行）+ `dreaming-report-types.ts` + event 流（`event-store.ts` / `event-types.ts` / `events.ts` / `event-export.ts`），另加 4 个 62–132 字节的反向桥（`engine-storage` / `secret` / `status` / `multimodal`）把 `packages/memory-host-sdk` 的 subpath 转回进程内 | dreaming 三阶段调度与记忆事件流归本册；SDK 面（十张表、切块、嵌入、identity）见 [MemoryHostSdk](/docs/CS/AI/LLM/Agent/Product/OpenClaw/MemoryHostSdk.md) |
 | engine 注册表 + 桥 | `src/context-engine/` | context engine 的注册 / 解析 / 兼容性 / 隔离，以及到内建 compact 的 delegate 桥 |
 
 `src/memory/` 本身只剩两件事，且都是**底座**而非引擎：
@@ -33,7 +44,13 @@
 
 单槽机制：`plugins.slots.memory` 同刻仅一个 memory 插件生效（默认 `memory-core`）。当 slot 选的不是 `memory-core` 而 dreaming 仍启用时，bundled `memory-core` 作为 **AuthorizedDreamingSidecar** 加载做 consolidation（两个插件都必须 `manifest.kind === "memory"`），但 **slot-owner 的 facts 被剥掉**，防 sidecar 借用 runtime / recall grants。
 
-还有一句设计意图值得单独记——`engine-storage.ts` 只有两行，注释写 "runtime storage belongs to the memory plugin"：**host SDK 不给插件存储，插件自持 store**。core 只提供事件流与调度，不替插件保管数据。
+还有一处边界值得单独记——`engine-storage.ts` 整份文件只有一行：
+
+```ts
+export type { MemoryProviderStatus } from "../../packages/memory-host-sdk/src/engine-storage.js";
+```
+
+**它连实现都没有，只转发一个类型**。这正是「host SDK 不给插件存储」的证据：宿主侧只承认「插件能报一个状态」，不接受「插件把存储交给宿主」。四个反向桥（`engine-storage` / `secret` / `status` / `multimodal`）都是这个形态——`src/` 里的名字是给进程内消费者用的入口，真身在 `packages/`。
 
 ## Dreaming
 
@@ -77,9 +94,48 @@ recall / promotion / dream 四类事件（`memory.recall.recorded` / `memory.rec
 
 这与 [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) 的压缩决策是**两种触发**：`shouldPreemptivelyCompactBeforePrompt` 是 before-prompt 的 **token 预算**决策；watchdog 是 during-compact 的 **wall-clock 执行超时归属**。桥接点在 `run/compaction-runtime.ts` 与 `compact.queued-execution.ts` 调 `bindContextEngineCompaction`。另外 context engine 的每轮维护任务在任务账本里的身份是 `runtime:"acp", taskKind:"context_engine_turn_maintenance"`，见 [Process](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Process.md)。
 
+## Corrections
+
+本轮（2026-12-25）按 v2026.12.20 回核：
+
+| 旧口径 | 实际 |
+| :--- | :--- |
+| `src/memory/` 只有两个非测试文件 | **7 个**：provenance 被拆成 `-provenance` / `-provenance-store` / `-provenance-inspection` 三个，另有 `memory-artifact-copy` / `-identity` / `-path` 与 `root-memory-files` |
+| `src/memory-host-sdk/` 10 个文件、`dreaming.ts` 707 行 | **12 个**非测试文件、`dreaming.ts` **456 行**（另有 `dreaming-report-types.ts`） |
+| `engine-storage.ts` 两行、带 "runtime storage belongs to the memory plugin" 注释 | 该文件**只有一行类型转发**，没有注释。结论（宿主不保管插件存储）成立，但依据是文件的形状——只 export 一个 `MemoryProviderStatus` 类型——而不是注释原文 |
+| 未给 `context-engine/` 与 `packages/memory-host-sdk` 分量 | 18 个非测试文件 / 94 个（300 KB） |
+
+## 读这一册要记住的三件事
+
+1. **`src/memory/` 不是引擎，是底座。** slot 在 `src/plugins/`、host 能力在 `src/memory-host-sdk/`、注册表在 `src/context-engine/`；去找「记忆怎么实现」不该进 `src/memory/`。
+2. **证明「记忆是 agent 自己写的」靠哈希链。** `originClass: "agent"` 只在 `fileHash === sha256(contentBefore)` 时成立，否则降级 `untrusted`——来源账本验的是前一条内容，不是写入者自述。
+3. **watchdog 不是计时器。** `compaction-watchdog.ts` 是 `Symbol.for("openclaw.runtimeCompactionDelegates")` 上的 process-global WeakSet，只负责「谁是 canonical delegate」；真正的超时在 `compaction-safety-timeout.ts`。
+
 ## Links
 
 - [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
 - [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Storage](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Storage.md)
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Process](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Process.md)
 - [Agent](/docs/CS/AI/LLM/Agent/Theory/Agent.md) / [Harness](/docs/CS/AI/LLM/Agent/Theory/Harness.md)
+
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/memory/memory-artifact-provenance.ts` / `-store.ts` / `-inspection.ts` | 来源账本、`ownerId "core:memory-artifact-provenance"`、namespace `"workspace-files"`、50,000 条上限、hash chain 验签 |
+| `src/memory/root-memory-files.ts` | `MEMORY.md` 与遗留 `memory.md` 的路径 helper、`.openclaw-repair/root-memory` |
+| `src/memory-host-sdk/dreaming.ts`（456 行）/ `dreaming-report-types.ts` | 三阶段调度与门槛 |
+| `src/memory-host-sdk/event-store.ts` / `event-types.ts` / `events.ts` / `event-export.ts` | 四类事件、`plugin_state_entries` 上的 journal 与 cursor、10,000 / 1,000 上限 |
+| `src/memory-host-sdk/engine-storage.ts` / `secret.ts` / `status.ts` / `multimodal.ts` | 四个一行式反向桥 |
+| `src/context-engine/legacy.ts` / `delegate.ts` | `delegateCompactionToRuntime` 与 `/compact`、overflow recovery 同通路 |
+| `src/context-engine/host-compat.ts` | `OPENCLAW_EMBEDDED_CONTEXT_ENGINE_HOST` 六个能力、`evaluateContextEngineHostSupport` 差集判定 |
+| `src/context-engine/compaction-watchdog.ts` | WeakSet 打标签的四个导出函数 |
+| `src/agents/embedded-agent-runner/compaction-safety-timeout.ts` | `compactContextEngineWithSafetyTimeout`、`EMBEDDED_COMPACTION_TIMEOUT_MS` |
+| `packages/memory-host-sdk/src/`（94 个非测试文件 / 300 KB） | 十张表、切块、嵌入、identity |
+
+## References
+
+- [SQLite FTS5（记忆全文检索的索引形态）](https://sqlite.org/fts5.html)
+- [SQLite：Write-Ahead Logging（写入与读取并发的前提）](https://sqlite.org/wal.html)
+- [sqlite-vec（向量近邻的扩展实现）](https://github.com/asg017/sqlite-vec)
+- [OpenClaw 官方文档：记忆与上下文（对外口径）](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/concepts)

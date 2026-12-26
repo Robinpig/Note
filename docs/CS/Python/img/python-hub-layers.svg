@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.021" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="566" fill="#fdfdfb"/>
+  <rect x="26" y="24" width="8" height="518" rx="4" fill="#E8833A"/>
+
+  <text x="52" y="56" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="23" fill="#222">一台 CPython 解释器：五层，以及每层出问题该翻哪一篇</text>
+  <text x="52" y="78" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#6b6b6b">自上而下是源码走到硬件与内核的路径；右列是同一层的归属篇目</text>
+
+  <!-- 第 1 层 -->
+  <g filter="url(#rough)">
+    <rect x="52" y="94" width="436" height="70" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="524" y="94" width="408" height="70" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="122" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">① 源码文本 → 词法与语法 → AST</text>
+  <text x="70" y="146" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#5a5a5a">语法糖在这一层被拆成特殊方法调用：a + b 变成 a.__add__(b)</text>
+  <text x="542" y="122" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#8a4a12">Data_Model.md</text>
+  <text x="542" y="146" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b4a2a">协议调度、描述符、MRO、dataclass 一族</text>
+
+  <path d="M270,166 L270,180" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- 第 2 层 -->
+  <g filter="url(#rough)">
+    <rect x="52" y="180" width="436" height="70" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="524" y="180" width="408" height="70" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="208" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">② code object + 字节码，写进 .pyc 缓存</text>
+  <text x="70" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#5a5a5a">模块第一次导入才编译；之后按时间戳或哈希校验缓存是否可用</text>
+  <text x="542" y="208" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#8a4a12">Bytecode.md / Import.md</text>
+  <text x="542" y="232" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b4a2a">栈机、特化、JIT；导入协议与 sys.path</text>
+
+  <path d="M270,252 L270,266" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- 第 3 层 -->
+  <g filter="url(#rough)">
+    <rect x="52" y="266" width="436" height="70" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="524" y="266" width="408" height="70" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="294" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">③ 求值循环：特化、自适应、尾调用、实验性 JIT</text>
+  <text x="70" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#5a5a5a">同一条字节码会被换成专用指令；这一步决定单核跑多快</text>
+  <text x="542" y="294" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#8a4a12">Performance.md / Bytecode.md</text>
+  <text x="542" y="318" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b4a2a">先度量再优化；timeit、profiler、启动时间</text>
+
+  <path d="M270,338 L270,352" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- 第 4 层 -->
+  <g filter="url(#rough)">
+    <rect x="52" y="352" width="436" height="70" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="524" y="352" width="408" height="70" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="380" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">④ 对象与堆：引用计数头、pymalloc、分代 GC</text>
+  <text x="70" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#5a5a5a">归零即释放；循环引用留给 GC；释放不等于把内存还给操作系统</text>
+  <text x="542" y="380" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#8a4a12">Memory.md</text>
+  <text x="542" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b4a2a">PyObject 布局、分配器分层、RSS 不降的原因</text>
+
+  <path d="M270,424 L270,438" stroke="#4a4a4a" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <!-- 第 5 层 -->
+  <g filter="url(#rough)">
+    <rect x="52" y="438" width="436" height="70" rx="9" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+    <rect x="524" y="438" width="408" height="70" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="466" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">⑤ 系统边界：GIL、线程、epoll / kqueue</text>
+  <text x="70" y="490" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#5a5a5a">同一时刻只有一个线程执行字节码；I/O 在等待时才让出</text>
+  <text x="542" y="466" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#8a4a12">GIL.md / Concurrency.md / Asyncio.md</text>
+  <text x="542" y="490" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b4a2a">切换粒度、free-threaded、进程与多解释器、事件循环</text>
+
+  <text x="52" y="536" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">读法：谈"慢"先定位到 ③ 或 ⑤；谈"内存不降"看 ④；谈"导入很慢"回 ②；谈"这段行为不对"多半在 ① 的协议里。</text>
+</svg>

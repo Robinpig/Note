@@ -244,7 +244,7 @@ Spring、Netty、Tomcat、Dubbo、etcd 等按技术栈导航
 
 - **Java**：语言入口与目录地图是 [Java](/docs/CS/Java/Java.md)（OOP、连接池、诊断工具，以及 Guava、Jackson、Disruptor、JUnit 等生态库）；JDK 与 JVM 机制从 [JDK](/docs/CS/Java/JDK/JDK.md) 读起，覆盖 Loom、Valhalla、sche、ASM、Agent 与版本升级。
 - **Go**：从 [Go](/docs/CS/Go/Go.md) 进入，重点是运行时——runtime、GC、sysmon、netpoller、timer、内存分配、反射与 pprof。
-- **Python**：从 [Python](/docs/CS/Python/Python.md) 进入，同样以运行时为骨架——GIL（含 3.13/3.14 的 free-threading）、引用计数与分代回收、字节码与特化解释器、Import、数据模型、Asyncio 与并发；工程层覆盖 Typing、Packaging、Exceptions、Performance、生态与 NumPy。
+- **Python**：从 [Python](/docs/CS/Python/Python.md) 进入，同样以运行时为骨架——GIL（含 3.13/3.14 的 free-threading）、引用计数与分代回收、字节码与特化解释器、Import、数据模型、Asyncio 与并发；工程层覆盖 Typing、Packaging、Exceptions、Performance、生态与 NumPy，版本基线到 3.15。
 - **Rust**：从 [Rust](/docs/CS/Rust/Rust.md) 进入，按三套机制组织——所有权与生命周期（Ownership、Lifetime、Drop、智能指针）、零成本抽象（Trait、泛型、迭代器、模式匹配、宏）、并发的两个世界（原子内存序、`Pin`、异步运行时）；边界与工程侧覆盖 Unsafe/FFI、No_Std、WASM、Cargo、模块系统、测试与工具链。
 - **TypeScript**：从 [TypeScript](/docs/CS/TypeScript/TypeScript.md) 进入，分七册展开——类型系统、编译器（Strada 到 Corsa 的 Go 原生移植）、tsconfig、模块、声明文件、工具链与装饰器。
 - **Scala**：从 [Scala](/docs/CS/Scala/Scala.md) 进入，按三条主线组织——类型层（类型系统、上下文抽象、模式匹配、语法骨架、集合库）、JVM 落地（互操作、编译流水线、平台）、副作用组织（并发、效应系统），工程侧是工具链、生态与版本迁移。

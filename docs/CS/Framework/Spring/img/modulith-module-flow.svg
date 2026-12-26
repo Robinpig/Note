@@ -1,80 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="636" viewBox="0 0 760 636" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
-<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker></defs>
-  <title>Spring Modulith · 模块边界、验证与事件发布注册表</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="760" viewBox="0 0 760 760" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive">
+<defs><filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter><marker id="ah" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="ahg" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#1B7A4B" stroke-width="1.8" stroke-linecap="round"/></marker><marker id="ahr" markerWidth="10" markerHeight="9" refX="8.5" refY="4.5" orient="auto"><path d="M1,1 L8.5,4.5 L1,8" fill="none" stroke="#C92A2A" stroke-width="1.8" stroke-linecap="round"/></marker></defs>
 <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
-<text x="53" y="29" font-size="15" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Modulith · 模块边界、验证与事件发布注册表</text>
-<text x="53" y="49" font-size="10.5" fill="#495057" letter-spacing="0.3">ApplicationModules.verify() → 模块依赖规则；事件驱动解耦 → Event Publication Registry → 外发 broker</text>
-  <rect x="32" y="64" width="696" height="146" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-<text x="46" y="80" font-size="10.5" fill="#2B4674" font-weight="600">① 模块模型：以包结构表达边界，编译期/测试期验证依赖规则</text>
-  <rect x="46" y="94" width="204" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp1"><rect x="46" y="94" width="204" height="96" rx="9.5"/></clipPath>
-  <rect x="46.8" y="94" width="3.6" height="96" fill="#93A5BE" opacity="0.9" clip-path="url(#cp1)"/>
-<text x="59" y="113" font-size="7.2" fill="#1e1e1e" font-weight="600">Application Module</text>
-<text x="59" y="129" font-size="6.3" fill="#495057">主模块：@SpringBootApplication 所在包</text>
-<text x="59" y="143.5" font-size="6.3" fill="#495057">子模块：主包的直接子包</text>
-<text x="59" y="158.0" font-size="6.3" fill="#495057">内部包：子包（隐藏实现）</text>
-  <rect x="270" y="94" width="212" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp2"><rect x="270" y="94" width="212" height="96" rx="9.5"/></clipPath>
-  <rect x="270.8" y="94" width="3.6" height="96" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp2)"/>
-<text x="283" y="113" font-size="7.2" fill="#1e1e1e" font-weight="600">允许的依赖</text>
-<text x="283" y="129" font-size="6.2" fill="#495057">模块可依赖 other 模块暴露的 API 类型</text>
-<text x="283" y="143.5" font-size="6.2" fill="#495057">不能依赖其他模块的内部包</text>
-<text x="283" y="158.0" font-size="6.2" fill="#C92A2A" font-weight="600">循环依赖视为违规</text>
-  <rect x="502" y="94" width="212" height="96" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp3"><rect x="502" y="94" width="212" height="96" rx="9.5"/></clipPath>
-  <rect x="502.8" y="94" width="3.6" height="96" fill="#C7B8E8" opacity="0.9" clip-path="url(#cp3)"/>
-<text x="515" y="113" font-size="7.2" fill="#1e1e1e" font-weight="600">验证方式</text>
-<text x="515" y="129" font-size="6.0" fill="#495057">ApplicationModules.of(App.class).verify()</text>
-<text x="515" y="143.5" font-size="6.0" fill="#495057">JUnit：@ModulithTest / ApplicationModuleTest</text>
-<text x="515" y="158.0" font-size="6.2" fill="#495057">失败时输出违规模块与依赖链</text>
-<text x="46" y="202" font-size="6.7" fill="#495057">模块不是 Maven 多模块，而是单个 Spring Boot 应用内的包级划分；目标是让单体保持模块化，而不是拆微服务。</text>
-  <rect x="32" y="226" width="696" height="152" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-<text x="46" y="242" font-size="10.5" fill="#1B7A4B" font-weight="600">② 模块解耦：模块间调用优先通过事件，而不是直接依赖对方内部服务</text>
-  <rect x="46" y="256" width="144" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp4"><rect x="46" y="256" width="144" height="58" rx="9.5"/></clipPath>
-  <rect x="46.8" y="256" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp4)"/>
-<text x="118.0" y="278.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Order 模块</text>
-<text x="118.0" y="293.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">发布 OrderPlaced 领域事件</text>
-  <line x1="190" y1="285" x2="210" y2="285" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
-  <rect x="210" y="256" width="150" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp5"><rect x="210" y="256" width="150" height="58" rx="9.5"/></clipPath>
-  <rect x="210.8" y="256" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp5)"/>
-<text x="285.0" y="278.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">ApplicationEventPublisher</text>
-<text x="285.0" y="293.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">进程内事件多播</text>
-  <line x1="360" y1="285" x2="378" y2="285" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
-  <rect x="378" y="256" width="156" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp6"><rect x="378" y="256" width="156" height="58" rx="9.5"/></clipPath>
-  <rect x="378.8" y="256" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp6)"/>
-<text x="456.0" y="278.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Inventory 模块</text>
-<text x="456.0" y="293.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">@ApplicationModuleListener 消费</text>
-  <line x1="534" y1="285" x2="552" y2="285" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
-  <rect x="552" y="256" width="160" height="58" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp7"><rect x="552" y="256" width="160" height="58" rx="9.5"/></clipPath>
-  <rect x="552.8" y="256" width="3.6" height="58" fill="#A8D5BA" opacity="0.9" clip-path="url(#cp7)"/>
-<text x="632.0" y="278.5" font-size="6.6" fill="#1F2A3A" font-weight="600" text-anchor="middle" dominant-baseline="central">Event Publication Registry</text>
-<text x="632.0" y="293.0" font-size="5.3" fill="#566270" text-anchor="middle" dominant-baseline="central">持久化发布记录，失败可重投</text>
-<text x="46" y="336" font-size="6.6" fill="#495057">@ApplicationModuleListener = @TransactionalEventListener(AFTER_COMMIT) + @Async：事务提交后才触发，且默认异步执行；监听器失败不会回滚原事务。</text>
-<text x="46" y="354" font-size="6.6" fill="#495057">事件发布记录（Event Publication）在发布方事务内写入：监听器抛错时保持未完成状态，定时重投（Staleness）完成后再标记 COMPLETED。</text>
-  <rect x="32" y="392" width="696" height="132" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-<text x="46" y="408" font-size="10.5" fill="#8A5A00" font-weight="600">③ 事件外发与文档</text>
-  <rect x="46" y="422" width="326" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp8"><rect x="46" y="422" width="326" height="92" rx="9.5"/></clipPath>
-  <rect x="46.8" y="422" width="3.6" height="92" fill="#F5C99B" opacity="0.9" clip-path="url(#cp8)"/>
-<text x="59" y="441" font-size="7.1" fill="#1e1e1e" font-weight="600">事件外发 Externalization</text>
-<text x="59" y="457" font-size="6.2" fill="#495057">@Externalized 声明事件映射到外部 broker 目的地</text>
-<text x="59" y="471.5" font-size="6.2" fill="#495057">事件发布注册表兜底，重启后仍可补发</text>
-<text x="59" y="486.0" font-size="6.2" fill="#495057">需要配置 broker 适配（Kafka / AMQP 等）</text>
-  <rect x="388" y="422" width="326" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-  <clipPath id="cp9"><rect x="388" y="422" width="326" height="92" rx="9.5"/></clipPath>
-  <rect x="388.8" y="422" width="3.6" height="92" fill="#93A5BE" opacity="0.9" clip-path="url(#cp9)"/>
-<text x="401" y="441" font-size="7.1" fill="#1e1e1e" font-weight="600">文档与可视化</text>
-<text x="401" y="457" font-size="6.2" fill="#495057">Documenter 生成模块依赖图 / 事件流图</text>
-<text x="401" y="471.5" font-size="6.2" fill="#495057">输出 PlantUML / C4 等图（文档产物）</text>
-<text x="401" y="486.0" font-size="6.2" fill="#495057">结合 Modulith 测试验证边界</text>
-  <rect x="32" y="538" width="696" height="54" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
-<text x="46" y="554" font-size="10.5" fill="#495057" font-weight="600">④ 适用边界</text>
-<text x="46" y="566" font-size="6.6" fill="#495057">适合：还在单体阶段、但希望防止包依赖腐化的团队。不适合：已经明确要独立部署 / 独立扩缩容的领域（应直接拆服务），或仅靠目录约定、不愿在 CI 跑验证的团队。</text>
-<rect x="32" y="606" width="696" height="60" rx="12" fill="#FFFDF5" stroke="#1e1e1e" stroke-width="1.4" stroke-dasharray="6 5" filter="url(#rough)"/>
-<text x="48" y="628" font-size="10.5" fill="#495057">读法：模块边界靠包 + 测试验证守住；模块之间用事件解耦，事件发布注册表负责可靠投递与外发。</text>
-<text x="48" y="645" font-size="10.5" fill="#495057">排查：事件丢失查监听器是否 AFTER_COMMIT + Async、注册表是否启用持久化；verify 失败看依赖链是否跨了内部包或循环依赖。</text>
+<text x="46" y="29" font-size="16" fill="#1e1e1e" font-weight="600" letter-spacing="0.2">Spring Modulith · 模块模型、事件可靠投递与运行时闭环</text>
+<text x="46" y="49" font-size="10.2" fill="#495057" letter-spacing="0.2">ApplicationModules.verify() → 包级边界；AFTER_COMMIT 事件 → Event Publication Registry → 完成 / 重投 / 放弃</text>
+<rect x="32" y="64" width="696" height="146" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="82" font-size="11" fill="#2B4674" font-weight="600">① 模块模型：包就是边界，注解只补充契约</text>
+<rect x="46" y="90" width="212" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c5"><rect x="46" y="90" width="212" height="98" rx="9.5"/></clipPath>
+<rect x="46.8" y="90" width="3.8" height="98" fill="#93A5BE" opacity="0.92" clip-path="url(#c4)"/>
+<text x="58" y="107" font-size="8.8" fill="#1e1e1e" font-weight="600">默认探测：直接子包</text>
+<text x="58" y="121" font-size="7.4" fill="#495057">主应用类所在根包 → 根包</text>
+<text x="58" y="134.0" font-size="7.4" fill="#495057">每个直接子包 = 一个应用模块</text>
+<text x="58" y="147.0" font-size="7.4" fill="#495057">explicitlyAnnotated：只认 @ApplicationModule</text>
+<text x="58" y="160.0" font-size="7.4" fill="#495057">策略可由 spring.modulith.detection-strategy 覆盖</text>
+<rect x="270" y="90" width="212" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c13"><rect x="270" y="90" width="212" height="98" rx="9.5"/></clipPath>
+<rect x="270.8" y="90" width="3.8" height="98" fill="#A8D5BA" opacity="0.92" clip-path="url(#c12)"/>
+<text x="282" y="107" font-size="8.8" fill="#1e1e1e" font-weight="600">可见性：基础包默认暴露</text>
+<text x="282" y="121" font-size="7.4" fill="#495057">子包默认隐藏，除非 @NamedInterface</text>
+<text x="282" y="134.0" font-size="7.4" fill="#495057">allowedDependencies 是白名单</text>
+<text x="282" y="147.0" font-size="7.4" fill="#495057">sharedModules 自动全局允许</text>
+<text x="282" y="160.0" font-size="7.4" fill="#495057">OPEN 模块不隐藏内部、不参与环检测</text>
+<rect x="494" y="90" width="212" height="98" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c21"><rect x="494" y="90" width="212" height="98" rx="9.5"/></clipPath>
+<rect x="494.8" y="90" width="3.8" height="98" fill="#C7B8E8" opacity="0.92" clip-path="url(#c20)"/>
+<text x="506" y="107" font-size="8.8" fill="#1e1e1e" font-weight="600">校验：测试或启动时拦住</text>
+<text x="506" y="121" font-size="7.4" fill="#495057">ApplicationModules.of(App).verify()</text>
+<text x="506" y="134.0" font-size="7.4" fill="#495057">检查越权依赖、循环依赖、失效允许项</text>
+<text x="506" y="147.0" font-size="7.4" fill="#495057">测试/CI 默认推荐，不启动容器</text>
+<text x="506" y="160.0" font-size="7.4" fill="#495057">runtime.verification-enabled=true 才在启动时校验</text>
+<text x="46" y="202" font-size="7.1" fill="#495057" text-anchor="start">模块不是 Maven 多模块，而是单个 Boot 应用内的包级划分；目标是让单体保持可拆而尚未拆，不是提前拆微服务。</text>
+<rect x="32" y="222" width="696" height="166" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="240" font-size="11" fill="#1B7A4B" font-weight="600">② 事件解耦：@ApplicationModuleListener 与注册表</text>
+<rect x="46" y="250" width="150" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="250" width="3.4" height="64" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="121.0" y="279.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">业务事务</text>
+<text x="121.0" y="292.0" font-size="6.6" fill="#566270" text-anchor="middle">OrderService 保存 + publishEvent</text>
+<line x1="196" y1="282" x2="222" y2="282" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="222" y="250" width="160" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="222.8" y="250" width="3.4" height="64" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="302.0" y="279.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">PersistentMulticaster</text>
+<text x="302.0" y="292.0" font-size="6.6" fill="#566270" text-anchor="middle">匹配 AFTER_COMMIT 监听器 ID</text>
+<line x1="382" y1="282" x2="408" y2="282" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="408" y="250" width="160" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="408.8" y="250" width="3.4" height="64" rx="1.5" fill="#F2C94C" opacity="0.92"/>
+<text x="488.0" y="279.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">EventPublication 表</text>
+<text x="488.0" y="292.0" font-size="6.6" fill="#566270" text-anchor="middle">同一业务事务 INSERT，每监听器一条</text>
+<line x1="568" y1="282" x2="594" y2="282" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="594" y="250" width="120" height="64" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="594.8" y="250" width="3.4" height="64" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="654.0" y="279.0" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">提交后异步</text>
+<text x="654.0" y="292.0" font-size="6.6" fill="#566270" text-anchor="middle">REQUIRES_NEW 新事务</text>
+<text x="46" y="335" font-size="7.1" fill="#495057" text-anchor="start">默认所有 AFTER_COMMIT 的 @TransactionalEventListener 都会写 publication；普通 @EventListener、BEFORE_COMMIT 不会。</text>
+<text x="46" y="352" font-size="7.1" fill="#495057" text-anchor="start">可用 spring.modulith.events.registry-trigger-annotation 收窄；@ApplicationModuleListener = @Async + REQUIRES_NEW + AFTER_COMMIT。</text>
+<text x="46" y="369" font-size="7.1" fill="#C92A2A" text-anchor="start">启动自动重投默认关闭；staleness 监控只把悬挂记录标 FAILED，不会自动定时重投。</text>
+<rect x="32" y="396" width="696" height="170" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="414" font-size="11" fill="#8A5A00" font-weight="600">③ 状态机与完成原子性：监听器事务内提交完成标记</text>
+<rect x="46" y="426" width="94" height="36" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="46.8" y="426" width="3.4" height="36" rx="1.5" fill="#F2C94C" opacity="0.92"/>
+<text x="93.0" y="446.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">PUBLISHED</text>
+<rect x="176" y="426" width="100" height="36" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="176.8" y="426" width="3.4" height="36" rx="1.5" fill="#7FB3D5" opacity="0.92"/>
+<text x="226.0" y="446.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">PROCESSING</text>
+<rect x="312" y="426" width="100" height="36" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="312.8" y="426" width="3.4" height="36" rx="1.5" fill="#A8D5BA" opacity="0.92"/>
+<text x="362.0" y="446.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">COMPLETED</text>
+<line x1="140" y1="444" x2="174" y2="444" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="276" y1="444" x2="310" y2="444" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<rect x="176" y="482" width="100" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="176.8" y="482" width="3.4" height="34" rx="1.5" fill="#F2A4A4" opacity="0.92"/>
+<text x="226.0" y="501.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">FAILED</text>
+<rect x="312" y="482" width="106" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="312.8" y="482" width="3.4" height="34" rx="1.5" fill="#D6C4F0" opacity="0.92"/>
+<text x="365.0" y="501.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">RESUBMITTED</text>
+<rect x="454" y="482" width="104" height="34" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<rect x="454.8" y="482" width="3.4" height="34" rx="1.5" fill="#BFC5CC" opacity="0.92"/>
+<text x="506.0" y="501.7" font-size="7.8" fill="#1F2A3A" font-weight="600" text-anchor="middle">ABANDONED</text>
+<line x1="226" y1="462" x2="226" y2="480" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<line x1="276" y1="499" x2="310" y2="499" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>
+<path d="M 365 482 L 365 468 L 250 468 L 250 464" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<line x1="420" y1="499" x2="452" y2="499" stroke="#C92A2A" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ahr)"/>
+<text x="374" y="470" font-size="6.4" fill="#495057" text-anchor="start">resubmit</text>
+<text x="430" y="476" font-size="6.4" fill="#C92A2A" text-anchor="start">放弃策略</text>
+<rect x="580" y="424" width="134" height="92" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c82"><rect x="580" y="424" width="134" height="92" rx="9.5"/></clipPath>
+<rect x="580.8" y="424" width="3.8" height="92" fill="#A8D5BA" opacity="0.92" clip-path="url(#c81)"/>
+<text x="592" y="441" font-size="8.0" fill="#1e1e1e" font-weight="600">2.2 完成时机</text>
+<text x="592" y="455" font-size="6.5" fill="#495057">IN_LISTENER（默认）</text>
+<text x="592" y="467.2" font-size="6.5" fill="#495057">监听器 beforeCommit 内完成</text>
+<text x="592" y="479.4" font-size="6.5" fill="#495057">与业务写入同事务原子提交</text>
+<text x="592" y="491.59999999999997" font-size="6.5" fill="#495057">IN_INTERCEPTOR 兼容旧行为</text>
+<text x="46" y="540" font-size="7.0" fill="#495057" text-anchor="start">markProcessing / markFailed 用 REQUIRES_NEW，失败回滚也不丢状态；markCompleted 用 REQUIRED，加入监听器事务。</text>
+<text x="46" y="556" font-size="6.7" font-family="Consolas, Menlo, monospace" fill="#495057" text-anchor="start">重投抢占：UPDATE ... SET STATUS=&#x27;RESUBMITTED&#x27;, COMPLETION_ATTEMPTS=COMPLETION_ATTEMPTS+1 WHERE STATUS!=&#x27;RESUBMITTED&#x27;。</text>
+<rect x="32" y="576" width="696" height="150" rx="12" fill="#F8FAFC" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<text x="46" y="594" font-size="11" fill="#6B3FA0" font-weight="600">④ 运行时、外部化与文档</text>
+<rect x="46" y="602" width="212" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c94"><rect x="46" y="602" width="212" height="100" rx="9.5"/></clipPath>
+<rect x="46.8" y="602" width="3.8" height="100" fill="#93A5BE" opacity="0.92" clip-path="url(#c93)"/>
+<text x="58" y="619" font-size="8.8" fill="#1e1e1e" font-weight="600">运行时初始化</text>
+<text x="58" y="633" font-size="6.8" fill="#495057">bootstrapExecutor 异步扫描，支持虚拟线程</text>
+<text x="58" y="645.4" font-size="6.8" fill="#495057">verification-enabled 打开后启动期校验</text>
+<text x="58" y="657.8" font-size="6.8" fill="#495057">ApplicationStartedEvent 按依赖拓扑初始化</text>
+<text x="58" y="670.1999999999999" font-size="6.8" fill="#495057">spring.modulith.runtime.flyway-enabled 可选</text>
+<rect x="270" y="602" width="212" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c102"><rect x="270" y="602" width="212" height="100" rx="9.5"/></clipPath>
+<rect x="270.8" y="602" width="3.8" height="100" fill="#F2C94C" opacity="0.92" clip-path="url(#c101)"/>
+<text x="282" y="619" font-size="8.8" fill="#1e1e1e" font-weight="600">事件外部化</text>
+<text x="282" y="633" font-size="6.8" fill="#495057">@Externalized(&quot;orders.placed.v1&quot;)</text>
+<text x="282" y="645.4" font-size="6.8" fill="#495057">默认路由 = 模块本地类型名 module.Event</text>
+<text x="282" y="657.8" font-size="6.8" fill="#495057">target::key 支持 SpEL（root 是事件）</text>
+<text x="282" y="670.1999999999999" font-size="6.8" fill="#495057">serializeExternalization(true) 可保证顺序</text>
+<rect x="494" y="602" width="212" height="100" rx="9.5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6" filter="url(#rough)"/>
+<clipPath id="c110"><rect x="494" y="602" width="212" height="100" rx="9.5"/></clipPath>
+<rect x="494.8" y="602" width="3.8" height="100" fill="#C7B8E8" opacity="0.92" clip-path="url(#c109)"/>
+<text x="506" y="619" font-size="8.8" fill="#1e1e1e" font-weight="600">测试与文档</text>
+<text x="506" y="633" font-size="6.8" fill="#495057">@ApplicationModuleTest 切片启动模块</text>
+<text x="506" y="645.4" font-size="6.8" fill="#495057">Scenario / PublishedEvents 验证事件流</text>
+<text x="506" y="657.8" font-size="6.8" fill="#495057">Documenter 生成 PlantUML + Module Canvas</text>
+<text x="506" y="670.1999999999999" font-size="6.8" fill="#495057">application-modules.json 供 AOT / 运行时复用</text>
+<text x="46" y="716" font-size="7.0" fill="#495057" text-anchor="start">共同事实基线：模块模型只有一份，校验、事件路由、文档、AOT 元数据都从同一份模型推导。</text>
 </svg>

@@ -14,7 +14,7 @@
 
 ## Config Reload
 
-### 「模式」只有两档，「动作」有九种
+### Two Modes, Nine Actions
 
 最容易混淆的一组概念先分清：
 
@@ -28,14 +28,14 @@
 
 所以「模式」只回答一个问题：**要不要响应实时编辑**。响应之后是热换还是重启，由 policy 表一处一处决定。
 
-### 发现变更：两条路
+### Two Discovery Paths
 
 - **文件侧**：目录/文件 watcher（`src/infra/directory-watch-host.ts` 起的工作线程体系）监测配置文件变化；
 - **进程内 fast path**：经 Gateway RPC 写入的配置变更不等文件系统事件，自己写自己知道，立即进入重载流程。
 
 两条路并存的原因很实际：fs 事件在容器、网络盘、大小写不敏感文件系统上都有可观测的延迟与丢失；而 Gateway 自己经手的写入完全没必要绕一圈。代价是**同一次变更可能被感知两次**，所以 debounce 与 plan 幂等（`isNoopGatewayReloadPlan`）必须存在。
 
-### 分类：dotted path 过 policy 表
+### Classification: Dotted Paths Through a Policy Table
 
 `config-diff` 把新旧配置递归拆成 dotted path，再按**前缀匹配**命中 policy（`config-reload-plan.ts`，23 KB）。规则分两段：`CORE_RELOAD_POLICIES` 在前（更具体），`DEFAULT_RELOAD_POLICIES` 在后（兜底）。抽几条代表性的：
 
@@ -65,13 +65,13 @@
 - **`channels` 走 `replaceChannelPlugins`**，说明渠道插件的替换是整组替换而非增量 patch——渠道插件持有路由与账户绑定，半新半旧会打架；
 - **`mcp` 变更要 dispose 运行时**，因为 MCP 是长连接会话，配置变了旧连接就是脏的。
 
-### 合并：restart 吸收 hot
+### Merge: Restart Absorbs Hot
 
 多个 key 同时改时，plan 是按「最重者胜」合并的：任一 key 要 restart，整个 plan 就 restart；hot 不会把 restart 降级。这不是保守，而是顺序问题——如果先热换一部分再重启，重启后那部分又会按新配置重建一遍，等于白折腾还可能留下中间态。
 
 `isNoopGatewayReloadPlan` 存在的意义是过滤「看起来改了、实际什么也不用做」的情况（只动 `none` 类前缀），避免为了改一行 `logging.level` 去重启整个进程。
 
-### 停等：用活动量决定，不用时钟
+### Gating on Activity, Not on a Clock
 
 热重载最怕打断正在跑的活。OpenClaw 的做法是数活跃量（`server-reload-active-work.ts`）：
 
@@ -91,13 +91,13 @@
 
 这条最后半句是整套机制的核心取舍：**不无限等待活跃工作**。因为等待没有上界——一个卡住的 run 可以让新配置永远上不了线，那比「中断几个 run」糟糕得多。想等更久可以调 deferral 预算（`restart-budget`），但默认值就是「30 秒后我说了算」。
 
-### 重启不丢账：sentinel
+### Restart Sentinels
 
 需要重启时，先往 state DB 写一条重启意图（`gateway_restart_sentinel` 表，CAS 写入），再让进程退出。进程回来后第一件事是读这条记录，判断「上次那次重启是不是正常完成」。
 
 CAS 而非裸写的理由是并发：可能有两个重载同时判定需要重启（例如配置连续两次变更），必须有一个明确的赢家，否则「我重启是为了哪次变更」就说不清。
 
-### 重载代码的分层
+### Layering of the Reload Code
 
 `server-reload-*.ts` 是一组按「变化强度」切开的实现：
 
@@ -143,7 +143,7 @@ CAS 而非裸写的理由是并发：可能有两个重载同时判定需要重�
 
 顺序不能反。先杀子代理再停 controller，controller 会在中间又拉起新的子代理；先回收 MCP 再杀子代理，子代理手里的工具会突然消失并抛错。
 
-## 压缩检查点
+## Compaction Checkpoint
 
 这是 `src/agents/sessions/compaction/checkpoint.ts`（36 KB）干的事，也是最容易被误解的一处：**它产出的是「折叠的输入」，不是折叠的产物**。
 
@@ -154,7 +154,17 @@ Goal · Pending asks · In progress · Next · Done
 Decisions · Constraints · Exact identifiers · Unverified
 ```
 
-九段小节是硬编码的 `CHECKPOINT_SECTIONS`，预算 `CHECKPOINT_BUDGET_TOKENS = 6_000`，容忍度 `CHECKPOINT_TOLERANCE = 1.5`，引文上限 `QUOTE_MAX_TOKENS = 2_000` / `QUOTES_MAX_TOKENS = 16_000`。
+九段小节是硬编码的 `CHECKPOINT_SECTIONS`，其余四个预算常量也同住这个文件：
+
+```ts
+// src/agents/sessions/compaction/checkpoint.ts
+export const CHECKPOINT_BUDGET_TOKENS = 6_000;
+const CHECKPOINT_TOLERANCE = 1.5;
+const QUOTE_MAX_TOKENS = 2_000;
+const QUOTES_MAX_TOKENS = 16_000;
+```
+
+预算 6,000 token 与容忍度 1.5 的关系值得算一遍：`Math.floor(budgetTokens * CHECKPOINT_TOLERANCE)` 才是允许的实际上限——即约 9,000 token。之所以留一个 1.5 的宽松系数，是因为检查点是**提示词模板**而不是协议帧：小节数固定，但每节写多长由模型决定，卡死在 6,000 会让「Exact identifiers」这种必须抄全的小节被硬截断。宁可多给它一半，也不要截断标识符。
 
 其中两段最值得解释：
 
@@ -170,7 +180,7 @@ Decisions · Constraints · Exact identifiers · Unverified
 
 也就是说：**检查点优先级高于恢复指引**。引导丢了只是不方便，检查点丢了就是上下文断裂。
 
-## 相对旧页的修正
+## Corrections
 
 | 旧页断言 | 现基线（v2026.12.20） |
 | :--- | :--- |
@@ -180,6 +190,12 @@ Decisions · Constraints · Exact identifiers · Unverified
 | 「reload 前 blocker：poll 500 ms、30 s warn 后仍执行」 | 正确，且计数器是九个 |
 | 「auth 凭据轮换是 restart 的热例外」 | 方向正确：`auth.*` 在 `CORE_RELOAD_POLICIES` 里是 `restart`，`canHotReloadGatewayAuthCredentials` 是另一条独立判定 |
 
+## 读这一册要记住的三件事
+
+1. **模式只两档（`off` / `hybrid`），动作有九种**。`restart` / `hot` 是历史值，只留给 doctor 与迁移识别；实际「热换还是重启」由 policy 表按 dotted path 逐条决定，且 restart 会吸收 hot。
+2. **停等用活动量判断，不用时钟**。九个计数器（`queueSize` / `pendingReplies` / `rootRequests` / `embeddedRuns` / `agentRuns` / `acpRuns` / `mediaRuns` / `cronRuns` / `backgroundExecSessions`）任一非零就先等一轮，500 ms 轮询、30 s 告警后**仍然执行**——等待无上界是比中断更糟的故障。
+3. **检查点产出的是「折叠的输入」**。九段硬结构 + 6,000 token 预算（容忍 1.5 倍）在折叠之前生成，`Exact identifiers` 与 `Unverified` 两段是防「摘要把猜测写成事实」的关键；恢复引导可以丢，检查点不能丢。
+
 ## Links
 
 - [OpenClaw](/docs/CS/AI/LLM/Agent/Product/OpenClaw/OpenClaw.md)
@@ -187,3 +203,12 @@ Decisions · Constraints · Exact identifiers · Unverified
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Channels](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Channels.md)
 - [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md) / [Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md)
 - [SubAgent](/docs/CS/AI/LLM/Agent/Product/OpenClaw/SubAgent.md)
+
+## References
+
+- [Kubernetes: Liveness, Readiness and Startup Probes（「先排空再替换」的对照设计）](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [SRE Book: Handling Overload（活动量闸门与有界等待）](https://sre.google/sre-book/handling-overload/)
+- [SQLite: Transaction 与 CAS 语义（sentinel 的写入前提）](https://sqlite.org/lang_transaction.html)
+- [SQLite STRICT Tables（`gateway_restart_sentinel` 所在 state 库的声明方式）](https://sqlite.org/stricttables.html)
+- [chokidar 文档（旧页提到的 `awaitWriteFinish` 与现基线工作线程 watcher 的差别）](https://github.com/paulmillr/chokidar)
+- [Anthropic: Effective context engineering for AI agents（折叠前写简报的动机）](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)

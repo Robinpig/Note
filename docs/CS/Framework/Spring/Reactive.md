@@ -159,7 +159,7 @@ Spring 5 引入 [Spring WebFlux](/docs/CS/Framework/Spring/webflux.md)，与基�
 
 Reactive 在 Spring 全家桶里是一整条技术栈，而非只有 WebFlux：
 
-- **WebClient**：响应式 HTTP 客户端，替代命令式 `RestTemplate`（`RestTemplate` 在 Framework 7.1 已弃用、8.0 移除，新代码统一用 `WebClient` 或同步友好的 `RestClient`）。支持响应式背压、流式请求/响应、拦截器链。
+- **WebClient**：响应式 HTTP 客户端，替代命令式 `RestTemplate`（`RestTemplate` 在 Framework 7.1 已弃用、8.0 移除，新代码统一用 `WebClient` 或同步友好的 `RestClient`）。支持响应式背压、流式请求/响应、过滤器链与 Boot 4 自动配置，完整机制见 [WebClient](/docs/CS/Framework/Spring/WebClient.md)。
 - **R2DBC / 响应式 Repository**：见 [Spring Data](/docs/CS/Framework/Spring/Data.md)，返回 `Mono`/`Flux`，与 WebFlux 端到端非阻塞。
 - **响应式 Spring Security**：`spring-security-webflux`，基于 `WebFilter` 链而非 Servlet `Filter`，认证信息经 Reactor `Context` 而非 `ThreadLocal` 传递（见下节）。
 - **响应式 Cache**：Spring 的缓存抽象**没有**标准响应式实现，`@Cacheable` 在 WebFlux handler 里要么退回同步缓存（阻塞事件循环），要么用各存储自己的响应式客户端（如 `ReactiveRedisTemplate`）手写。
@@ -234,6 +234,7 @@ Reactor 默认在**事件循环线程**上执行，阻塞调用会卡死整条�
 
 - [Spring](/docs/CS/Framework/Spring/Spring.md)
 - [Spring WebFlux](/docs/CS/Framework/Spring/webflux.md)
+- [WebClient](/docs/CS/Framework/Spring/WebClient.md)
 - [Spring MVC](/docs/CS/Framework/Spring/MVC.md)
 - [Reactor](/docs/CS/Framework/reactor/Reactor.md)
 - [Spring Data](/docs/CS/Framework/Spring/Data.md)

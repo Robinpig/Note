@@ -52,6 +52,29 @@ inline void G1BarrierSet::write_ref_field_pre(T* field) {
 - **线程本地队列**：每个 Java 线程拥有 `SATBMarkQueue`；队列满或线程退出时提交为 completed buffer，由并发标记线程消费。
 - **入队阈值**：`G1SATBBufferEnqueueingThresholdPercent` 默认 60；线程提交前先对本地 buffer 做过滤，若保留比例超过阈值就尽快入队，避免 buffer 堆满。
 
+### SATB Buffer Filtering: Which Old Values Still Matter
+
+SATB 队列里收集的是“写前旧值”，但不是每个旧值都值得送进并发标记的灰色队列：并发标记开始后新分配的对象位于 TAMS 之上，本来就被视为隐式存活；已经被标记过的对象也不需要重复入队。因此 `G1SATBMarkQueueSet::filter()` 在 buffer 提交/处理前做一次过滤，直接把这些项从队列里删掉：
+
+```cpp
+// src/hotspot/share/gc/g1/g1SATBMarkQueueSet.cpp（JDK 25 摘录，节选）
+static inline bool discard_entry(const void* entry, G1CollectedHeap* g1h) {
+  return !requires_marking(entry, g1h) || g1h->is_marked(cast_to_oop(entry));
+}
+
+void G1SATBMarkQueueSet::filter(SATBMarkQueue& queue) {
+  apply_filter(G1SATBMarkQueueFilterFn(), queue);
+}
+```
+
+`requires_marking(entry, g1h)` 的核心判断是 `cm->obj_allocated_since_mark_start(entry)`：如果旧值位于其所在 Region 的 TAMS 之上，返回 false，过滤掉。源码注释专门说明，这一条 TAMS 比较还顺带兜住了三类“陈旧引用”：
+
+- 并发标记开始后新分配的对象——按 SATB 语义隐式存活，不需要再经 SATB 标一次；
+- 年轻代对象——由 Young GC 单独处理，不归并发标记；
+- 已经被年轻代搬走或已回收的 Humongous 对象留下的旧引用——TAMS 之上的地址不再被当作有效待标对象。
+
+**过滤的边界**：过滤器只删“确定不需要标”的项，不会判断对象是否还活着；`entry` 必须在 G1 堆内且非空，否则断言直接失败。因为队列里可能残留指向已搬移年轻对象的陈旧地址，处理 buffer 的代码也不能假设每一项都指向当前有效对象，只能按 TAMS 规则“谨慎判断”。这也解释了为什么 `G1SATBBufferEnqueueingThresholdPercent` 的过滤比例能反映队列质量：保留率低说明大量旧值已经过时，提前过滤能显著减少并发标记的无效入队。
+
 ### Post Barrier: Card Marking
 
 写后屏障负责记录“哪个位置产生了新引用”。JDK 25 的 `G1BarrierSet::write_ref_field_post` 如下：
@@ -125,6 +148,59 @@ class G1BarrierSet: public CardTableBarrierSet {
 | `G1ConcurrentRefine` | 消费 DCQS，并发精炼为 RSet | `G1ConcRefinementThreads`（默认 ergonomics = `ParallelGCThreads`） |
 
 旧类名 `G1SATBCardTableModRefBS` 在 JDK 25 中已经不存在；读 8/11 时代的资料时，把它对应到 `G1BarrierSet` + `G1SATBMarkQueueSet` 即可。
+
+## Compiler Lowering: Interpreter, C1 and C2
+
+同一个 `G1BarrierSet` 语义，在不同执行层由不同机制落地：解释器直接走平台汇编，C1 生成 `G1PreBarrierStub` / `G1PostBarrierStub`，C2 则在解析期只打标记、在输出期再展开。三者共享“写前读旧值、写后读 card”的契约，但省略条件与代码生成时机完全不同。
+
+### Interpreter
+
+解释器的字段写（`putfield` / `putstatic` / `aastore`）走 `do_oop_store()` → `store_heap_oop()`，最终落到 G1 平台的 `G1BarrierSetAssembler::oop_store_at()`。后者把一次引用写拆成严格的三段：
+
+1. **写前**：仅在 `AS_NORMAL` 时需要 pre-barrier；先读线程 `SATBMarkQueue::active` 标志，未激活直接跳过，激活则把旧引用放进线程本地 SATB buffer 快路径，buffer 满或需要辅助时跳慢路径；
+2. **写入**：调用 `BarrierSetAssembler::store_at()` 真正写字段；
+3. **写后**：需要值非空且位于堆内（`val != noreg && in_heap`）；若 `UseCompressedOops`，先把压缩 oop 解成完整指针用于 Region 交叉检查，再走 `g1_write_barrier_post()`：检查 card 是否为 young，非 young 才置 dirty 并入 DCQS。
+
+解释器不做 C2 那种“基于支配关系删除屏障”的全局优化，因为解释执行没有跨方法的 IR 视图；它只能依赖快速路径（active 标志、young card 过滤）把常见情况压到几条指令。
+
+### C1
+
+C1 在 LIR 生成阶段调用 `G1BarrierSetC1::pre_barrier()`，它先把“标记是否进行中”加载成 LIR 值并与 0 比较，然后条件分支到 `G1PreBarrierStub`；真正读旧值、入 SATB buffer 的逻辑放在 stub 慢路径里。`G1BarrierSetC1::post_barrier()` 则先排除非堆访问与常量 null 写入，再把字段地址算进寄存器；它还会做一次**同 Region 快速判定**：把 `addr ^ new_val` 右移 `LogOfHRGrainBytes`，结果非零（两者不在同一 Region）才分支到 `G1PostBarrierStub`。同一 Region 内的引用写不会制造跨 Region 卡片，因此可以整段跳过。
+
+C1 有一个值得注意的补丁场景：当 `pre_val` 需要运行时打补丁（`C1_NEEDS_PATCHING`）时，打补丁过程可能安全点暂停，使前面读到的 active 标志失效；因此源码注释要求 runtime stub 里**无条件再检查一次** marking active，而不是信任快路径的判断。这也是解释器/C1/C2 共用的慢路径运行时入口（`G1BarrierSetAssembler::generate_c1_pre_barrier_runtime_stub` / `G1BarrierSetRuntime`）存在的原因。
+
+### C2: Parse-Time Barriers and Late Elision
+
+C2 在 `G1BarrierSetC2::store_at_resolved()` 中不直接发指令，而是给访问节点写 `barrier_data` 位：
+
+- `get_store_barrier()` 在解析期计算 `G1C2BarrierPre` / `G1C2BarrierPost` 是否需要；
+- 刚分配对象的紧耦合初始化存储（`C2_TIGHTLY_COUPLED_ALLOC`）与 `AS_NO_KEEPALIVE` 访问会去掉写前屏障；`ReduceInitialCardMarks` 打开时，新 Eden 对象的初始化写入还可省去写后屏障；
+- 只有真正需要的位留在节点上，后续由 `expand_barriers()` / `PhaseOutput` 展开。
+
+```cpp
+// src/hotspot/share/gc/g1/c2/g1BarrierSetC2.cpp（JDK 25 摘录，节选）
+  int barriers = 0;
+  if (!can_remove_pre_barrier) {
+    barriers |= G1C2BarrierPre;
+  }
+  if (!can_remove_post_barrier) {
+    barriers |= G1C2BarrierPost;
+  }
+
+  return barriers;
+```
+
+两个“can_remove”各有依据：
+
+- **`g1_can_remove_pre_barrier()`**：沿内存依赖链回溯最多 50 个 store（`for (int cnt = 0; cnt < 50; cnt++)`），如果当前地址属于刚分配对象的初始化写入，且此前没有观察到对同一地址的独立旧值，就说明写前旧值不可能是“快照中需要保留的旧引用”，可以省掉 pre-barrier。源码对偏移重叠的判断还专门处理了 `jint / jlong` 一次初始化多个数组元素的情况；
+- **`g1_can_remove_post_barrier()`**：`use_ReduceInitialCardMarks()` 为真时，对“刚分配对象”的写入可以不打 dirty card：新对象在 Eden，年轻代内部引用不需要记录；如果分配走慢路径，`CardTableBarrierSet::on_slowpath_allocation_exit()` 会做补偿，源码注释要求这两处保持同步。
+
+JEP 475 之后，C2 又在 `late_barrier_analysis()` 做两件事：
+
+1. **`compute_liveness_at_stubs()`**：在寄存器分配完成后计算 stub 触发点的活跃值，决定需要哪些寄存器保留；
+2. **`analyze_dominating_barriers()`**：扫描所有基本块里的 `StoreP/StoreN` 与原子操作，收集带 `barrier_data` 的访问和分配节点，再由 `elide_dominated_barriers()` 删除被支配的屏障——如果某个访问的支配分配已经初始化了对象，且两者之间没有安全点轮询，那么写入的旧值不可能被并发标记观察到，对应屏障可以省略。
+
+最后 `PhaseOutput` 收尾调用 `G1BarrierSetC2::emit_stubs()`，把 `G1PreBarrierStubC2` / `G1PostBarrierStubC2` 交给平台 `G1BarrierSetAssembler::generate_c2_pre_barrier_stub()` / `generate_c2_post_barrier_stub()` 生成机器码。这也说明“屏障省略”不是单一开关：解析期依据分配关系与 `ReduceInitialCardMarks` 删一批，输出期再依据支配关系与安全点位置删一批。
 
 ## Region Pinning (JEP 423)
 

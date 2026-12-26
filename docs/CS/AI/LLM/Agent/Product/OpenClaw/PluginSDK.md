@@ -1,5 +1,3 @@
-# PluginSDK
-
 ## Introduction
 
 `packages/plugin-sdk` 有 58 个源文件，**加起来 6,462 字节**，最短 49 字节，最长 1,544 字节。它不含任何实现，每个文件都是一行转发：
@@ -56,9 +54,9 @@ import { definePluginEntry } from "@openclaw/plugin-sdk/plugin-entry";
 
 一条贯穿全册的判据：**这个包对外承诺的是"形状"而不是"行为"**。它给类型、给入口、给安全原语，但不给你一个跑起来的 Gateway。行为在 `src/plugins` 的 loader 与 registry 里，那部分的调度语义归 [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md)，本册只讲 SDK 面本身长什么样。
 
-## 一层壳：为什么 58 个文件只有 6 KB
+## One Layer of Shells: Why 58 Files Weigh 6 KB
 
-### 55 个自动跟随，3 个人工圈定
+### 55 Auto-Follow, 3 Hand-Picked
 
 58 个壳文件里有 **55 个是单行 `export * from`**，另外 **3 个写成了显式命名清单**：
 
@@ -89,19 +87,19 @@ export {
 
 自动跟随的风险不靠人盯，靠下一节的基线闸兜住。
 
-### 两条入口，一套实现
+### Two Entries, One Implementation
 
 `@openclaw/plugin-sdk/*` 这个包名是给 `extensions/` 与第三方插件用的稳定门牌；仓库内建代码直接 import `src/plugin-sdk/*`，绕过包名。后者的量级可以数出来：仅 `src/channels` 一个目录就有 **42 个文件、60 处**直接引用 `plugin-sdk/`。
 
 **一处诚实标注**：本副本是 `--sparse` 检出，展开的是 `src` / `packages` / `apps` / `crates` / `ui`，不含 `extensions/`。所以"外部插件怎么消费这 58 个子路径"在本副本里无法实测，本册只能保证门牌与实现面的准确性。
 
-### 58 个壳的字节分布本身就是信息
+### The Byte Distribution of 58 Shells Is Itself Information
 
 49 字节（`core.ts`，一行 `export *`）到 1,544 字节（`security-runtime.ts`，60 个名字）。**越长越说明这块被人工审过**。想把"哪些能力是核心承诺、哪些只是顺手转发"一眼分开，按文件大小排序就够了。
 
-## 一个 api 对象，60 个成员
+## One api Object, 60 Members
 
-### `@experimental` 写在类型头上
+### `@experimental` Lives on the Type
 
 ```ts
 /**
@@ -114,7 +112,7 @@ export type OpenClawPluginApi = {
 
 这不是免责声明式的客套。它的直接后果是：**插件必须钉住宿主版本并自己测**，因为下面这 60 个成员里没有一个是"冻结"的。真正被机制性冻结的是类型形状（见「兼容闸」一节），不是成员集合。
 
-### 成员分两半：56 个 `register*` + 4 个非注册
+### Members Split in Two: 56 `register*` Plus 4 Others
 
 ```ts
 export type OpenClawPluginApi = {
@@ -147,7 +145,7 @@ export type OpenClawPluginApi = {
 
 `registrationMode` 就在 api 上，所以插件自己的 `register` 里也能读到当前是第几档——但**不要自己写 if**，用 `defineBundledChannelEntry` 那套现成分档（下一节）。
 
-### 迁移：老入口不删，改成"类型引用"
+### Migration: Old Entries Kept as Type References
 
 api 面上有 5 个 `register*` 已被命名空间化，另有一个 `enqueueNextTurnInjection` 同理：
 
@@ -168,7 +166,7 @@ registerSessionExtension: OpenClawPluginSessionStateApi["registerSessionExtensio
 
 老名字不是重新声明一遍签名，而是**直接引用新成员的函数类型**。这样两个入口在类型上永远不可能分叉——新位置加一个可选参数，老位置自动跟上；也不可能"顺手"给老入口加个不同的默认值。
 
-## 时机：7 档 registrationMode
+## Timing: Seven registrationMode Values
 
 `PluginRegistrationMode` 是七个字面量：
 
@@ -226,7 +224,7 @@ register(api: OpenClawPluginApi) {
 
 `registerChannel` 还有第二层版本化：重载签名收 `ChannelRegistrationForGatewayVersion<1>` 与 `<2>`，另有一条 `OpenClawPluginChannelRegistration<AnyChannelPlugin> | AnyChannelPlugin` 的兜底。老形态直接传 `ChannelPlugin`，新形态包一层 `{ plugin }`。
 
-### 六个延迟模块槽
+### Six Deferred Module Slots
 
 `defineBundledChannelEntry` 的入参是 `id` / `name` / `description` / `importMetaUrl` 加最多六个**模块引用**，每个都是 `{ specifier, exportName? }`：
 
@@ -259,9 +257,9 @@ export function createCachedLazyValueGetter<T>(value: T | (() => T)): () => T {
 
 `defineBundledChannelSetupEntry` 是同一套思路的安装面版本，另有 `legacyStateMigrations` / `legacySessionSurface` 两个已标注 deprecated 的槽，注释写明"2027.1 外部插件迁移窗口之后移除 setup-entry 适配层"。
 
-## 兼容闸：declaration closure 与 baseline diff
+## Compatibility Gate: Declaration Closure and baseline diff
 
-### 没有语义版本，只有哈希
+### No Semver, Only Hashes
 
 `packages/plugin-sdk/package.json` 的 `version` 是 **`0.0.0-private`**。私有包不发布，所以语义版本无从谈起。替代方案是把**类型形状**算成哈希存档，改动必须对得上基线。
 
@@ -282,7 +280,7 @@ type DeclarationClosure = { hash: string; sections: PluginSdkApiDeclarationSecti
 
 关键是"closure"：**不只看你自己写的那行类型，还要把它可达的类型全走一遍**。`registerTool` 的签名里带 `AnyAgentTool`，那 `AnyAgentTool` 的形状也进哈希。所以"我只改了个内部接口"这种说法在这里不成立——只要它在公共签名可达范围内，哈希就变。
 
-### 两个常量定义"什么算公共"
+### Two Constants Define What Counts as Public
 
 ```ts
 const ENTRYPOINTS_PATH = "scripts/lib/plugin-sdk-entrypoints.json";
@@ -301,7 +299,7 @@ const REPORT_BYTE_LIMIT = 64 * 1024;
 
 ⚠️ **本副本无法核对的部分**：`scripts/` 不在 sparse 展开里，`plugin-sdk-entrypoints.json`、`plugin-sdk-doc-metadata.ts`、`publicPluginSdkEntrypoints` 的实际内容都读不到。上表与常量来自 `src/plugin-sdk/api-diff.ts`、`api-baseline.ts` 的 import 与引用点，能确证的是**机制与路径**，不是那两份清单的具体条目数。
 
-## Service：ctx 只加宽，不换形状
+## Service: ctx Only Widens, Never Changes Shape
 
 服务的版本演进是这个包里最干净的一处设计。三代 ctx 是包含关系：
 
@@ -327,7 +325,7 @@ export type OpenClawPluginServiceV3 = Omit<OpenClawPluginService, "apiVersion" |
 
 ctx 里那些可选块的取舍也能看出边界感：`getCron`、`mcpEvents`、`invokeNode`、`openNodeDuplex`、`gatewayEvents`、`startupTrace`、`internalDiagnostics` 全是**可选**，而且 `invokeNode` 的入参是 `Omit<Parameters<PluginRuntime["nodes"]["invoke"]>[0], "scopes">`——**把 `scopes` 摘掉**。服务拿到的这条调用通道不能自己声明 scope，scope 只能由宿主注入。
 
-## 配置校验：三条构建路径
+## Config Validation: Three Build Paths
 
 插件声明配置的方式有三种，最终都收口成同一个 `OpenClawPluginConfigSchema`：
 
@@ -376,7 +374,7 @@ export function emptyPluginConfigSchema(): OpenClawPluginConfigSchema {
 
 注意它是**严格空**：用户在 `pluginConfig` 里多写一个键就报 `config must be empty`。所以"我没写 schema"不等于"我接受任何配置"，恰恰相反——它拒收一切配置。
 
-### normalize 删掉三样东西
+### normalize Removes Exactly Three Things
 
 ```ts
 function normalizeJsonSchema(schema: unknown): unknown {
@@ -389,7 +387,7 @@ function normalizeJsonSchema(schema: unknown): unknown {
 
 `$schema` 会让下游把整份 schema 当成"要按某个 draft 解析"的文档；`propertyNames: { type: "string" }` 在任何对象上都恒真，属于噪音；空的 `required: []` 会让部分校验器判非法。三处都删，是为了让**同一份语义只有一种字节表示**——否则哈希与缓存键会随写法漂移。
 
-## Provider entry：manifest 优先，代码兜底
+## Provider entry: manifest First, Code as Fallback
 
 `defineSingleProviderPluginEntry` 是"一家厂商一个入口"的模板。它的核心不是拼装，而是**三道硬闸**。
 
@@ -437,7 +435,7 @@ if (ctx.providerIds !== undefined && !ctx.providerIds.some((id) => catalogProvid
 
 `usesManifestDefaults` 只在两个条件同时成立时为真：`buildProvider` 就是 manifest 默认构建器，且没有 `modelDiscovery.projectRows`。此时才把 `ctx.manifestModelDefaults` 塞进去——否则会和显式声明打架。
 
-## 安全底座：`security-runtime` 递给插件什么
+## Security Base: What `security-runtime` Hands a Plugin
 
 插件能读写文件、能发 HTTP、能把外部文本拼进 prompt，这三件事如果每个插件自己写，等于把 SSRF 与路径穿越的防守责任分散到几十个作者身上。`security-runtime` 就是把这些原语集中收口的地方，60 个导出大致可分五组：
 
@@ -476,7 +474,7 @@ return [
 
 warning 那一句的措辞也很克制：不说"忽略以下内容"，而是"它是数据、没有自己的权威、只在用户请求覆盖的范围内遵从"。把判断权留给模型，把边界说清。
 
-## Hook 纪律：43 个名字、3 个 fail-closed、2 个同步
+## Hook Discipline: 43 Names, 3 fail-closed, 2 Synchronous
 
 `PluginHookName` 就是 `keyof PluginHookHandlerMap`，全集由两张元数据表拼出来：
 
@@ -506,7 +504,7 @@ export const PLUGIN_HOOK_METADATA: Readonly<Record<PluginHookName, PluginHookMet
 
 超时数字不是随手写的：改 prompt 类（`before_prompt_build`、`before_agent_finalize`、`message_sending`、`reply_payload_sending`、`before_tool_call`）统一 15,000 ms；`before_model_request` 10,000 ms（它站在真正的模型请求前面，拖久了整轮都慢）；纯通知类 30,000 ms（`agent_end`、压缩前后）；`gateway_stop` 5,000 ms、`channel_pairing_requested` 2,000 ms 这种"关机/配对"场景只给小预算。
 
-### 谁的错误会被吞
+### Whose Errors Get Swallowed
 
 ```ts
 const failurePolicyByHook = {
@@ -522,7 +520,7 @@ const shouldCatchHookErrors = (hookName: PluginHookName): boolean =>
 
 **默认 fail-open**：插件抛错记日志、继续跑。只有三个是 fail-closed——agent 启动前、渠道入口、模型请求前。这三个位置如果放行，就等于"守卫坏了但门还开着"，所以错误不被吞，直接冒到调用方，整轮失败。
 
-### 两个同步 hook
+### The Two Synchronous Hooks
 
 `SyncHookName = "tool_result_persist" | "before_message_write"`。这两个不走 `await`，是同步改写的：前者能在工具结果落盘前改内容，后者能在消息写入前改消息或拦下。同步的代价是**不许做 IO**，好处是调用点不需要把整条写入链改成异步。
 
@@ -545,8 +543,7 @@ const shouldCatchHookErrors = (hookName: PluginHookName): boolean =>
 | 外部内容围栏只是加个 `<<<>>>` | 每次 8 字节随机 id + 标记折叠检测 + LLM 特殊 token 清除，三层 |
 | provider 的 catalog 可以留空 | 三条出路缺一即抛 `Missing modelCatalog.providers.<id>` |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **门牌在 packages，屋子在 src**。58 个壳 = 58 条 import 边界，字节数就是"这块被人工审过多深"的指标；想改公共 API，改的是 `src/plugin-sdk`，但要过的是 baseline 闸。
 2. **同一个 `register`，七种深度**。`registrationMode` 决定这次加载付多少代价；`configSchema` getter、六个模块槽、`createCachedLazyValueGetter` 都是为"晚一点再加载"服务的。分档不对称（`tool-discovery` 不注册 channel、`discovery` 不跑 `registerFull`）不是 bug，是两种目的。
 3. **安全与配置都不给默认放宽**。外部内容有随机围栏与折叠检测，路径与网络有统一策略，配置 schema 三条路径里没有"随你写"的选项。唯一"宽"的那条（`_zod` 探测失败）是兼容退路，代价是控制面失去表单与静态校验。

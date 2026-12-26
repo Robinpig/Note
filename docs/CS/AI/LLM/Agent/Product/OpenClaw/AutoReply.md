@@ -1,5 +1,3 @@
-# AutoReply
-
 ## Introduction
 
 `src/auto-reply/` 是 OpenClaw 里**唯一一段「消息已经进来、但还没交给模型」的代码**。渠道把一条 Webhook / 长连接事件解析成信封之后，先落到这里；这里决定这条消息**要不要回、由谁回、什么时候回、回几条、算不算回完**，再把可见文本交回渠道投递层。它不跑模型循环（那在 `packages/agent-core`），也不发 HTTP（那在 `src/infra/outbound/`），它是两者之间那块**判断与编排**的地板。
@@ -52,7 +50,7 @@
 - **队列是「第二个入口」**。它绕过闸门直接进 turn，因为它承载的是已经通过闸门的消息，只是当时没轮到它跑。
 - **交付是唯一写「结局」的地方**。所有「发没发出去」的判断都收敛到 `reply-dispatch-outcome.ts` 的七个值，别在别处另造一套。
 
-## 入口：五种 dispatcher，一条前台栅栏
+## Entries: Five Dispatchers, One Foreground Fence
 
 `src/auto-reply/dispatch.ts` 导出五个入口，它们不是历史包袱，而是**钩子归属不同**的五个变体：
 
@@ -74,7 +72,7 @@
 
 第 3 步那个 `??` 值得记：**群线程优先**。如果这条消息命中了 `broadcast` 配置，整个回复由 `runGroupThread` 接管，主 dispatcher 只作为参与者的出口被借用；没命中才走单 agent 路径。
 
-### 前台栅栏：同一条会话的回复不许乱序
+### The Fence: Replies in One Session Never Cross
 
 `dispatch.ts` 里有一个容易被忽略的机制：
 
@@ -93,7 +91,7 @@ const foregroundReplyLeases = createKeyedFifoLeaseRegistry(
 
 时序观测也挂在这里：`auto_reply.finalize_context` 与 `auto_reply.dispatch_reply_from_config` 两个 span 带 `surface`、`hasSessionKey`、`commandSource` 三个属性——这是排查「这条消息到底从哪进来、有没有被认成命令」的第一现场。
 
-## 上下文定型：一份消息的三张脸
+## Context Shaping: One Message, Three Faces
 
 `finalizeInboundContext` 之后，`MsgContext` 变成 `FinalizedMsgContext`，其中最重要的产物是三份并存的文本（`CanonicalInboundText`）：
 
@@ -110,7 +108,7 @@ const foregroundReplyLeases = createKeyedFifoLeaseRegistry(
 - **提及来源归一**。`MentionSource` 是六值闭集：`explicit_bot`（原生 @ 机器人）、`subteam`（子团队）、`mention_pattern`（配置的正则/别名）、`implicit_thread`（线程继承）、`command_bypass`（命令豁免）、`none`。群线程的提及门只看这个字段，不去二次解析文本。
 - **补充上下文归位**。引用（`quote`）、转发（`forwarded`）、线程（`thread`）、群系统提示（`groupSystemPrompt`）、渠道结构化上下文（`channelStructuredContext`）各自有明确槽位，其中 `untrustedContext` / `UntrustedStructuredContextEntry` 已标废弃，迁移到 `channelStructuredContext`——名字里去掉 `untrusted` 是因为这些内容现在被**显式标记信任级别**而不是靠命名暗示。
 
-## 闸门一：debounce 把连发合成一次
+## Gate One: Debounce Merges Bursts
 
 `inbound-debounce.ts` 的入口是一个配置解析：
 
@@ -133,7 +131,7 @@ resolveInboundDebounceMs({ cfg, channel, overrideMs })
 
 `shouldHoldFlush` 是给「暂缓发送」用的钩子：flush 时刻到了但上游说再等等，就去重排一次定时器，直到死线；这是「群历史攒批」「附件还在下载」这类场景的挂点。
 
-## 闸门二：心跳与两个静默令牌
+## Gate Two: Heartbeats and Two Silence Tokens
 
 心跳（heartbeat）与 cron 唤醒共用一条规则：**它们可以开一轮 turn，但不许在聊天里留字**。实现方式是两个令牌：
 
@@ -174,7 +172,7 @@ INTERNAL_WAKE_TRANSCRIPT_PROMPTS = {
 
 `DEFAULT_HEARTBEAT_ACK_MAX_CHARS = 300` 是心跳确认文本的上限——超过这个长度就不再是确认，而是报告，应该走正常回复路径。
 
-## 队列：四种模式与三条默认
+## Queue: Four Modes, Three Defaults
 
 队列解决的是「上一轮还在跑，用户又说话了」。`QueueMode` 是四值闭集：
 
@@ -213,7 +211,7 @@ DEFAULT_QUEUE_DROP = "summarize";
 
 队列还有一处容易看漏的耦合：`bindReplyOperationQueueDisposition` 会把「这条被怎么处理了」写回 run state（`followupQueueDisposition`），并在非 `queue-cap-old` 的情况下把 `admission` 标成 `skipped: "queue-cap"`。也就是说**队列的处置结果会反过来影响审计结论**，不能只当成一个计数器。
 
-## 群线程：broadcast 的轮次与回执
+## Group Threads: Broadcast Turns and Receipts
 
 `broadcast` 让**一个群里的多个 agent 都能看到同一条消息**。配置键是 `channel:peerId`（WhatsApp 允许只用 `peerId`），值是 agent 列表或设置对象：
 
@@ -234,7 +232,7 @@ DEFAULT_QUEUE_DROP = "summarize";
 
 提及识别不是简单 `includes("@")`：`resolveGroupThreadMentionedAgentIds` 为每个 agent 建正则，然后检查 `@` 前一个字符**不能是字母、数字或下划线**（`[\p{L}\p{N}_]`）——这是为了中文与 slug 场景：「联系@alice」里的 @ 不该算提及。
 
-### 轮次是怎么转的
+### How a Turn Rotates
 
 `runGroupThread` 是一个双层循环：
 
@@ -261,11 +259,11 @@ const activeThreads = resolveGlobalSingleton(
 
 键是 `[channel, accountId, peerId, threadId, rootMessageId]`。同一个根消息不会并发跑两次广播——重复的 Webhook 重投直接被吞掉。
 
-### 与 ACP 的互斥
+### Mutual Exclusion with ACP
 
 `isGroupThreadRouteExclusive` 在两种情况下禁用群线程：会话 key 是 ACP 的，或者这条路由绑了 ACP binding。原因是 ACP 会话有**唯一的外部执行者**，广播会在同一个 ACP 会话上并发写，破坏它的顺序假设。
 
-## 指令层：28 条命令与六个档位指令
+## Command Layer: 28 Commands, Six Level Directives
 
 用户能在聊天里打的东西分两类，处理路径完全不同：
 
@@ -302,7 +300,7 @@ trace | fast | reasoning | elevated | exec | model | queue | bash
 
 解析器是一个工厂函数 `createLevelDirectiveExtractor`，正则要求 `/` 前不能是非空白（`(?<!\S)`）且指令后必须是结尾、空白或冒号——所以 `http://x/think` 里的 `/think` 不会被误认。指令被**从正文里剪掉**（`removeDirectiveSpan`），剪掉的位置要通过 `onRemove` 回报给解析器，否则原文与清洗后的文本会对不上。
 
-### 思考档位：十级、一张 rank 表、一组反直觉别名
+### Thinking Levels: Ten Steps, One rank Table, Counterintuitive Aliases
 
 ```ts
 export const ALL_THINKING_LEVELS = [
@@ -338,7 +336,7 @@ Thinking level clamped to high for anthropic/claude-… (requested max; preferen
 
 `格式：formatThinkingLevelClampNotice`。这句话进了回复流，所以用户知道自己设过什么、这次为什么没用上。
 
-## 生成：二十一个阶段
+## Generation: Twenty-One Stages
 
 `getReplyFromConfig` 是「跑」这一段的入口。它在自己的埋点里定义了 21 个阶段名，这串名字实际上就是这一段的**流程图**：
 
@@ -374,7 +372,7 @@ Thinking level clamped to high for anthropic/claude-… (requested max; preferen
 
 命令还有一个前置的「鉴权 + 短路」：`resolveCommandAuthorization` 决定这个发送者能不能执行这条命令（owner / 管理员 / 普通成员三档），能执行且是 `modelIndependent` 的命令在 `handle_inline_actions` 附近就返回了，不会走到模型。
 
-## 交付：七种结局、五个计数、三条可重试
+## Delivery: Seven Outcomes, Five Counts, Three Retryable
 
 `reply-dispatch-outcome.ts` 把「发没发出去」压成七个值：
 
@@ -394,7 +392,7 @@ Thinking level clamped to high for anthropic/claude-… (requested max; preferen
 
 三个计数器之上还有一个「结算」概念：`withReplyDispatcher` 在收尾时给出 `settledReceipt`，里面是 `{delivered, deliveredNotVisible, cancelled, failedBeforeSend, failedAfterSend}` 五个整数。上游（渠道、审计、群线程）都读这一份收据，而不是各自去数发送调用。
 
-### 三种载荷与块流式
+### Three Payloads and Block Streaming
 
 dispatcher 的三个发送口对应三种载荷：
 
@@ -414,11 +412,11 @@ DEFAULT_BLOCK_STREAM_COALESCE_IDLE_MS = 1000;  // 空闲 1 秒就合并发送
 
 `beforeDeliver` 是投递前最后一道链，顺序是「调用方钩子 → 载荷钩子 → 消息钩子」，任一环都可以改写载荷或标记抑制。`markReplyDispatchBeforeDeliverDeadlineOwned` 会在这条链外面套一层「死线归属」，保证前台栅栏的等待发生在**投递前**而不是投递中——否则一条被抑制的消息会白占租约。
 
-### 会话写者权限
+### Session Writer Authority
 
 `isDispatchFinalReplySessionWriterAuthorized` 管一件很具体的事：**这条最终回复能不能顺手把内容写回会话转录**。默认只有「这条 payload 被标记为会话写者交付」时才允许，否则转录会与用户可见内容分叉（比如模型发了 A，但转录里记了 A+B）。这条权限与 `session-writer-delivery-authority.ts` 里的租约配合，保证「写转录」这件事不会在投递失败时提前发生。
 
-## 谁拥有可见回复
+## Who Owns the Visible Reply
 
 默认契约是「模型的最终文本由框架自动投递」。`message_tool_only` 打破它：
 

@@ -191,7 +191,7 @@ if (humongous_region_is_candidate(hr)) {
 
 前两条与并发标记的安全约束有关，最后一条是 G1 对 Eager Reclaim 的一贯限制：只提名无引用字段的 `typeArray`，否则回收时还得清理它的 RSet 条目；`typeArray` 的元数据内置、不会进 mark stack，因此即使它在并发标记开始前分配也可以安全提名。详细回收路径见 [Humongous](/docs/CS/Java/JDK/JVM/GC/G1/Humongous.md) 与 [RSet](/docs/CS/Java/JDK/JVM/GC/G1/RSet.md)。
 
-## Evacuation Workers: Root Scan, Queue, Termination
+## Evacuation Workers: Orchestration and Handoff
 
 Initial Evacuation 的入口是 `evacuate_initial_collection_set()`：
 
@@ -210,95 +210,18 @@ rem_set()->complete_evac_phase(has_optional_evacuation_work);
 
 `merge_heap_roots(true)` 先把 young 共享 CardSet、CSet 候选组、Humongous Eager Reclaim 候选和剩余 DCQS 日志缓冲统一标脏到卡表，因此 worker 开始扫根时卡表已经就绪。`G1RootProcessor` 的析构时间减去 `G1EvacuateRegionsTask` 的时间，就是日志里的 `NMethod List Cleanup`（STW two-phase nmethod root processing 的收尾）。
 
-### Worker 生命周期：G1EvacuateRegionsBaseTask
+### Task Handoff: Where the Evacuation Mechanics Live
 
-`G1EvacuateRegionsTask` 与 `G1EvacuateOptionalRegionsTask` 共享基类 `G1EvacuateRegionsBaseTask`：
+`G1EvacuateRegionsTask` 与 `G1EvacuateOptionalRegionsTask` 都继承 `G1EvacuateRegionsBaseTask`，共享同一套 worker 生命周期：每个 worker 拿到自己的 `G1ParScanThreadState`，绑定 `ref_processor_stw()`，由第一个抢到 `_pinned_regions_recorded` CAS 的 worker 预先登记所有 pinned Region，再依次执行 `scan_roots()` 与 `evacuate_live_objects()`。
 
-```cpp
-// src/hotspot/share/gc/g1/g1YoungCollector.cpp（JDK 25 摘录，节选）
-void work(uint worker_id) {
-  start_work(worker_id);
-  {
-    G1ParScanThreadState* pss = _per_thread_states->state_for_worker(worker_id);
-    pss->set_ref_discoverer(_g1h->ref_processor_stw());
+这一段在 YoungCollector 篇只保留编排视角，机制细节归并到 [Evacuation](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md)，避免两处重复维护：
 
-    if (!Atomic::cmpxchg(&_pinned_regions_recorded, false, true)) {
-      record_pinned_regions(pss, worker_id);
-    }
-    scan_roots(pss, worker_id);
-    evacuate_live_objects(pss, worker_id);
-  }
-  end_work(worker_id);
-}
-```
+- **worker 内部分工**：`G1EvacuateRegionsTask::scan_roots()` 做 `evacuate_roots → scan_heap_roots(ScanHR) → scan_collection_set_code_roots(CodeRoots)`；optional 任务跳过 `G1RootProcessor`，只做 `OptScanHR / OptCodeRoots / scan_collection_set_optional_roots`。传给扫描闭包的 `ObjCopy` / `OptObjCopy` 阶段名用于把 trim-time 转移归位。
+- **队列与窃取**：`ScannerTask` 用低 2 bit 区分 `oop*`、`narrowOop*` 与 `PartialArrayState*`；`OverflowTaskQueue` 的 overflow/local 两级队列、`trim_queue()` 阈值与 `steal_and_trim_queue()` 的窃取顺序。
+- **终止协议**：`G1ParEvacuateFollowersClosure::do_void()` 用 `TaskTerminator` 做工作窃取终止，`Termination` 独立计时再从 `ObjCopy` 中扣除。
+- **大对象数组分片**：`start_partial_objarray()` 与 `PartialArraySplitter` / `PartialArrayTaskStepper` 如何把大数组切给多个 worker，以及 `PartialArrayState` 的 arena 生命周期。
 
-每个 worker 做四件事：
-
-1. **认领 pinned Region**：只有一个 worker 通过 `Atomic::cmpxchg` 抢到 `_pinned_regions_recorded=false→true`，遍历当前 CSet increment，把 `has_pinned_objects()` 的 Region 记为 evacuation failed（`cause_pinned=true`）。即使没有 Java 引用指向被 pin 的 `typeArray`，也必须登记，否则失败 Region 会漏掉；
-2. **绑定引用发现器**：把 `G1ParScanThreadState` 的扫描闭包指向 `ref_processor_stw()`；
-3. **`scan_roots`**：initial 任务依次做 `RootProcessor.evacuate_roots()` → `rem_set()->scan_heap_roots()`（`ScanHR`）→ `rem_set()->scan_collection_set_code_roots()`（`CodeRoots`）；optional 任务则做 `scan_heap_roots(OptScanHR)` → `scan_collection_set_code_roots(OptCodeRoots)` → `scan_collection_set_optional_roots()`（从 initial 阶段暂存的 optional 引用）；
-4. **`evacuate_live_objects`**：进入 `G1ParEvacuateFollowersClosure` 循环，先 `pss->trim_queue()`，然后反复 `pss->steal_and_trim_queue(&task_queues)`，直到 `TaskTerminator::offer_termination()` 同意终止；`term_time` 与 `term_attempts` 分别记到 `Termination` / `OptTermination`。
-
-`G1EvacuateRegionsTask` 还会在 `start_work` / `end_work` 记录每个 worker 的 `GCWorkerStart` / `GCWorkerEnd`。
-
-### ScannerTask：三种可转移的队列项
-
-`G1ScannerTasksQueue` 的类型是 `OverflowTaskQueue<ScannerTask, mtGC>`，集合 `G1ScannerTasksQueueSet` 是 `GenericTaskQueueSet`。`ScannerTask` 不只有引用指针，而是三种形态：
-
-- `oop*` / `narrowOop*`：待处理的引用槽地址；
-- `PartialArrayState*`：大对象数组的“分段扫描任务”。
-
-`G1ParScanThreadState::dispatch_task()` 按类型分流：
-
-```cpp
-// src/hotspot/share/gc/g1/g1ParScanThreadState.cpp（JDK 25 摘录）
-void G1ParScanThreadState::dispatch_task(ScannerTask task, bool stolen) {
-  verify_task(task);
-  if (task.is_narrow_oop_ptr()) {
-    do_oop_evac(task.to_narrow_oop_ptr());
-  } else if (task.is_oop_ptr()) {
-    do_oop_evac(task.to_oop_ptr());
-  } else {
-    do_partial_array(task.to_partial_array_state(), stolen);
-  }
-}
-```
-
-队列本身是 `OverflowTaskQueue`：本地队列满时进入 overflow 栈，`trim_queue_to_threshold()` 先把 overflow 全部弹出，能重新入队就入队，否则立即 `dispatch_task(task, false)`；然后按阈值从本地队列处理，直到 overflow 清空。`steal_and_trim_queue()` 则从其他 worker 偷任务，处理后再 `trim_queue()` 把新产生的任务清掉，避免无限堆积。
-
-### 大对象数组：PartialArrayState 与分段扫描
-
-复制完一个 `objArray` 后，`do_iterate_object()` 不会在当前 worker 里一口气扫完整个数组，而是调用 `start_partial_objarray(old, obj)`：
-
-```cpp
-// src/hotspot/share/gc/g1/g1ParScanThreadState.cpp（JDK 25 摘录，节选）
-size_t array_length = to_array->length();
-size_t initial_chunk_size =
-  _partial_array_splitter.start(_task_queue, nullptr, to_array, array_length);
-...
-to_array->oop_iterate_range(&_scanner, 0, checked_cast<int>(initial_chunk_size));
-```
-
-- `PartialArraySplitter::start(...)` 创建一个 `PartialArrayState`（源 / 目标数组、长度、下一个未扫描下标、引用计数），把若干个分段任务放入 `_task_queue`，返回当前 worker 先处理的初始分段长度；
-- 后续 worker 处理 `PartialArrayState*` 时进入 `do_partial_array()`：
-
-```cpp
-// src/hotspot/share/gc/g1/g1ParScanThreadState.cpp（JDK 25 摘录，节选）
-objArrayOop to_array = objArrayOop(state->destination());
-PartialArraySplitter::Claim claim =
-  _partial_array_splitter.claim(state, _task_queue, stolen);
-G1HeapRegionAttr dest_attr = _g1h->region_attr(to_array);
-G1SkipCardEnqueueSetter x(&_scanner, dest_attr.is_new_survivor());
-to_array->oop_iterate_range(&_scanner,
-                            checked_cast<int>(claim._start),
-                            checked_cast<int>(claim._end));
-```
-
-- `claim()` 原子递增状态的 `_index`，领取一段 `[start, end)`，并视需要继续往队列补分段任务；`stolen` 用来通知 splitter 这个任务是被偷来的，便于调整后续分段大小（偷任务说明其他 worker 空闲，可以切细一点）；
-- `G1SkipCardEnqueueSetter` 在目标为新 Survivor 时跳过 card enqueue，避免把 young 内部引用写进 RSet；
-- `PartialArrayState` 由 CHeap 的 arena 管理（`PartialArrayStateManager`），所有状态在整个暂停结束后于 Cleanup 2 的 `ResetPartialArrayStateManagerTask` 统一重置。之所以能“一键重置”，是因为状态由每个 allocator 的 arena 分配；即使队列被丢弃或暂停提前失败，也不必逐个追踪释放。
-
-一个容易忽略的细节：`PartialArrayState` 的 `_source` 在对象数组复制后可能已经失效，实际处理只使用 `destination()` 与 `oop_iterate_range`；`start()` 传入 `nullptr` 作为源，也是因为这个阶段扫描的是新地址上的数组。
+需要看源码片段与源码级推导时，直接读 [G1 Evacuation 的并行疏散任务章节](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md?id=parallel-evacuation-task-and-work-distribution)；optional Region 的时间预算与失败回退见同篇的 [Optional Regions and Time Budget](/docs/CS/Java/JDK/JVM/GC/G1/Evacuation.md?id=optional-regions-and-time-budget)。
 
 ## Root Processing: G1RootProcessor and Closure Sets
 

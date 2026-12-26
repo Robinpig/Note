@@ -16,7 +16,7 @@
 
 架构一句话：**Gateway 驱动 + 本地优先 + 多 agent 路由**。入站消息按来源（渠道、账户、联系人、群组）路由到互相隔离的 agent 工作区，人设、记忆、文件、上下文彼此不通。
 
-另有一条贯穿全栈的主线：**run authority / live authority**——执行前认领权限，每个副作用前再校验一次。它出现在渠道准入、worker placement、会话写路径、压缩、审批、出站投递里，形态各异而内核同一；[Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md?id=九道校验) 页把这条主线串成一条九道关卡的链，是理解全篇最省力的入口。
+另有一条贯穿全栈的主线：**run authority / live authority**——执行前认领权限，每个副作用前再校验一次。它出现在渠道准入、worker placement、会话写路径、压缩、审批、出站投递里，形态各异而内核同一；[Security](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Security.md?id=nine-checks) 页把这条主线串成一条九道关卡的链，是理解全篇最省力的入口。
 
 ## Scale: What the Source Tree Actually Contains
 

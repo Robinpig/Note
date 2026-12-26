@@ -106,6 +106,78 @@ void G1CSetCandidateGroup::calculate_efficiency() {
 
 Cleanup 之后 `sort_marking_by_efficiency()` 对所有 from-marking 组按该值降序排序；retained 组单独维护并排序。
 
+### Inside G1CSetCandidateGroup
+
+把候选组当作一个整体来理解，才能明白 G1 为什么要在 JDK 25 里引入“组”这层结构。`G1CSetCandidateGroup` 的成员是：
+
+```cpp
+// src/hotspot/share/gc/g1/g1CollectionSetCandidates.hpp（JDK 25 摘录，节选）
+class G1CSetCandidateGroup : public CHeapObj<mtGCCardSet>{
+  GrowableArray<G1CollectionSetCandidateInfo> _candidates;
+
+  G1CardSetMemoryManager _card_set_mm;
+
+  // The set of cards in the Java heap
+  G1CardSet _card_set;
+
+  size_t _reclaimable_bytes;
+  double _gc_efficiency;
+
+  const uint _group_id;
+  static uint _next_group_id;
+```
+
+各项职责如下：
+
+- **`_candidates` 存的是 `G1CollectionSetCandidateInfo`**，不只存 Region 指针：结构体里还有 `_num_unreclaimed`，记录该 Region 在 retained 列表里已连续多少次因为被 pinned 而选不走，供后来的保留淘汰逻辑使用。
+- **`_card_set` 由组内所有 Region 共享**。`add()` 把 `G1CollectionSetCandidateInfo` 追加进 `_candidates` 后调用 `hr->install_cset_group(this)`，此后该 Region 的 `G1HeapRegionRemSet::card_set()` 直接返回组里的 `_card_set`。这不仅省掉了每个 Region 各自一套卡集容器的开销，还带来一个算法上的好处：**同一组内的 Region 会在同一轮被一起疏散，源对象和目标对象“同生共死”，它们之间的引用无需记入任何 RSet**。组释放时 `clear(true)` 逐个 `uninstall_cset_group()` 并只清卡集。
+- **`_group_id` 用于日志关联**：`0` 保留给 retained 那种单 Region 组，`1` 保留给包含全部 Young Region 的组；每次 `create_marking_groups()` 开头调用 `reset_next_group_id()` 把 `_next_group_id` 重置为 `2`，新的 marking 组从 2 开始编号。这样 `-Xlog:gc+liveness` 打印每个 Region 的存活信息时，能直接看出它属于哪个候选组。
+- **`liveness()` 是组级存活率**，不是组内各 Region 存活率的简单平均：`ceil(((length() * GrainBytes) - _reclaimable_bytes) * 100.0 / capacity)`，即用整组容量减去可回收字节后再除以容量，按字节加权。
+
+`predict_group_total_time_ms()` 是组效率公式的分母，拆开看可以清楚 G1 在预测什么：
+
+```cpp
+// src/hotspot/share/gc/g1/g1CollectionSetCandidates.cpp（JDK 25 摘录，节选）
+double G1CSetCandidateGroup::predict_group_total_time_ms() const {
+  G1Policy* p = G1CollectedHeap::heap()->policy();
+
+  double predicted_copy_time_ms = 0.0;
+  double predict_code_root_scan_time_ms = 0.0;
+  size_t predict_bytes_to_copy = 0.0;
+
+  for (G1CollectionSetCandidateInfo ci : _candidates) {
+    G1HeapRegion* r = ci._r;
+    assert(r->rem_set()->cset_group() == this, "Must be!");
+
+    predict_bytes_to_copy += p->predict_bytes_to_copy(r);
+    predicted_copy_time_ms += p->predict_region_copy_time_ms(r, false /* for_young_only_phase */);
+    predict_code_root_scan_time_ms += p->predict_region_code_root_scan_time(r, false /* for_young_only_phase */);
+  }
+
+  size_t card_rs_length = _card_set.occupied();
+
+  double merge_scan_time_ms = p->predict_merge_scan_time(card_rs_length);
+  double non_young_other_time_ms = p->predict_non_young_other_time_ms(length());
+
+  double total_time_ms = merge_scan_time_ms +
+                         predict_code_root_scan_time_ms +
+                         predicted_copy_time_ms +
+                         non_young_other_time_ms;
+  // ...
+  return total_time_ms;
+}
+```
+
+- **逐 Region 累加的部分**：复制字节数、复制时间、code root 扫描时间。复制时间用 Region 的实际活对象字节与 PLAB/复制吞吐预测，并传入 `for_young_only_phase=false`，表示这里按非 Young-only 阶段的复制模型估算 Old Region 的疏散耗时。
+- **整组只算一次的部分**：`card_rs_length` 取组共享卡集的 `occupied()`，喂给 `predict_merge_scan_time()`；再加 `predict_non_young_other_time_ms(length())` 这种随 Region 数增长的固定开销。
+- **组结构对效率的放大效应**：同一组内引用不记卡，卡集更小、`merge_scan_time` 更低；而 merge、code root、other 三项都是按组只算一次或按组共享，不随组内 Region 数线性翻倍。因此把会一起回收的 Region 放进同一组，比分 Region 独立的“效率 = 回收字节 / 预测时间”更有利。
+
+组成员本身在 `create_marking_groups()` 里切分：第一组大小取 `p->calc_min_old_cset_length(num_infos)`（保证候选在 `G1MixedGCCountTarget` 轮内能被消化），第一组装满后，后续每组固定为 `G1OldCSetGroupSize`（默认 5，EXPERIMENTAL）；每装满一组就 `append(current)` 并新建下一组，末尾记录 `_last_marking_candidates_length = num_infos`，并输出 `Finished creating %u collection groups from %u regions` 调试日志。
+
+需要注意的是，**分组时的顺序不等于最终选择顺序**。建组只是把按 Region 效率排好的候选按上述大小切成连续组；随后 `sort_marking_by_efficiency()` 会先对每个组调用 `calculate_efficiency()` 重新计算“组级”效率，再按组效率对整个 `_from_marking_groups` 排序并 `verify()` 断言降序。因为组效率的分母里含有组共享卡集、code root、固定开销这些“整组只算一次”的项目，组的排序结果可能与组内单个 Region 的排序不完全一致，最终选择 CSet 时看的是 `G1CSetCandidateGroup::compare_gc_efficiency()` 排序后的组列表。
+
+retained 组不走这套批量切分：`add_retained_region_unsorted()` 为每个 retained Region 单独 `new G1CSetCandidateGroup()` 再 `add(r)`，注释给出的理由是单 Region 组更方便逐个疏散 retained Region；`remove()` 也因此只需看组内第一个 Region 的来源，就能决定把它从 `from_marking_groups` 还是 `retained_groups` 删除（组内不允许混合两种来源）。
+
 ## Selecting Old Regions for a Mixed Pause
 
 一次 Mixed GC 的 CSet 选择发生在 `G1CollectionSet::finalize_initial_collection_set()`：
@@ -148,6 +220,41 @@ void G1CollectionSet::finalize_initial_collection_set(double target_pause_time_m
 - pinned Region 跳过，必要时将其从 retained 列表移除（降级）；
 - 未 pinned 且预测时间可容纳的 retained Region 优先加入；时间不够时只取 `min_retained_old_cset_length()`（至少 1 个）保证进展；
 - retained Region 连续 `G1NumCollectionsKeepPinned`（默认 8，DIAGNOSTIC）次无法回收则放弃保留，避免无限占用 RSet/候选跟踪成本。
+
+### Retained Regions: Origin, Pinning and Budget
+
+retained Region 是指“疏散失败后没有直接释放、留下来等下一轮再试”的 Old Region。它只在 post-evacuate 阶段产生，且不是所有失败 Region 都配得上这个待遇。`G1YoungGCPostEvacuateTasks` 对每个疏散失败的 Region 调用 `policy()->should_retain_evac_failed_region(r)`：
+
+```cpp
+// src/hotspot/share/gc/g1/g1Policy.cpp（JDK 25 摘录）
+bool G1Policy::should_retain_evac_failed_region(uint index) const {
+  size_t live_bytes = _g1h->region_at(index)->live_bytes();
+  size_t threshold = G1RetainRegionLiveThresholdPercent * G1HeapRegion::GrainBytes / 100;
+  return live_bytes < threshold;
+}
+```
+
+`G1RetainRegionLiveThresholdPercent` 默认 85（EXPERIMENTAL）：只有存活字节低于 Region 85% 的失败 Region 才保留。存活太高的 Region 即使疏散失败也不值得下一轮再花复制成本，不如继续留在 Old set 里。被保留的 Region 走 `handle_evacuation_failure(retain_region=true)`，其 remembered set 保持 tracked（代码用 `assert(retain_region == r->rem_set()->is_tracked())` 保证），然后由 `G1CollectedHeap::retain_region()` 在 `G1RareEvent_lock` 保护下加入 `retained_groups`。
+
+到了下一次选择 CSet 时，`G1CollectionSet::finalize_old_part()` 无论当前是否处于 Mixed 阶段，都会在 marking 选择之后调用 `select_candidates_from_retained(time_remaining_ms)`；但 `next_gc_should_be_mixed()` 只看 marking 候选，所以 **retained Region 不会单独把一次暂停变成 Mixed，也不会延长 Mixed 阶段**。它的挑选规则是：
+
+- **预算先被截断**：`optional_time_remaining_ms = policy->max_time_for_retaining()`，然后 `time_remaining_ms = MIN2(time_remaining_ms, optional_time_remaining_ms)`，避免 retained 候选吃掉全部剩余预算；
+- **按组（即按单个 Region）效率降序遍历**，每次同时扣减 `time_remaining_ms` 与 `optional_time_remaining_ms`；
+- **pinned 的 Region 选不走**：若 `r->has_pinned_objects()`，计数并在 `ci->update_num_unreclaimed()` 仍为真（累计次数小于 `G1NumCollectionsKeepPinned`，默认 8，DIAGNOSTIC）时跳过；超过次数后认为它是“长期 pinned”的 Region，调用 `clear_region_attr(r)` 并把它从 retained 列表移除，释放其 RSet/组结构，避免无限期占用候选跟踪成本；
+- **保证至少推进 1 个**：`min_retained_old_cset_length()` 返回 1。即使剩余时间不够，第一个未 pinned 的 retained Region 仍会被塞进 initial CSet（记为 `num_expensive_regions`）；
+- **时间仍充裕**：预测耗时不超过剩余时间的 retained Region 直接进 initial CSet；
+- **时间只够 optional**：预测耗时不超过 `optional_time_remaining_ms` 的放进 optional 组，留待 initial 疏散之后的剩余时间尝试；
+- **两者都放不下**：停止遍历，后面的 retained Region 留给下一轮。
+
+这样，retained Region 既不会因为一次疏散失败就永久滞留在 Old 区，也不会在下一次暂停里无条件强行回收；它被纳入“效率排序 + 时间预算 + 最多保 8 轮”的三重约束中，与 marking 候选共享同一套预测和 optional 机制。
+
+<div style="text-align: center;">
+
+![G1 候选组共享 CardSet 与 retained 预算](./img/g1-candidate-group-shared-cardset-sketch.svg)
+
+</div>
+
+<p style="text-align: center;">图 2. G1 候选组内部结构：上方是组内 Region 共享一个 `G1CardSet`、组内互指引用不记卡以及 `_group_id` 的编号约定；中部把 `predict_group_total_time_ms()` 拆成逐 Region 项与整组一次项，并说明建组后还要按组级效率重排；下方是 retained Region 的 85% 存活阈值、pinned 次数上限与独立时间预算。</p>
 
 ## Optional Regions and Evacuation
 

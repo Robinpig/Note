@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8" fill="none" stroke="#4a4a4a" stroke-width="1.4"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="566" fill="#fdfdfb"/>
+  <rect x="26" y="24" width="8" height="518" rx="4" fill="#E8833A"/>
+
+  <text x="52" y="56" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="22" fill="#222">str 与 bytes 之间只有两条通路，以及三类失败点</text>
+  <text x="52" y="78" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">上面的箭头是 encode，下面的是 decode；没有隐式转换，也没有"自动猜编码"</text>
+
+  <!-- 两个盒子 -->
+  <g filter="url(#rough)">
+    <rect x="70" y="112" width="300" height="86" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.7"/>
+    <rect x="590" y="112" width="300" height="86" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.7"/>
+  </g>
+  <text x="90" y="140" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">str：码点序列</text>
+  <text x="90" y="164" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">len() 数码点；索引与长度都是 O(1)</text>
+  <text x="90" y="184" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">内部按 1/2/4 字节存；emoji 家族 7 码点</text>
+
+  <text x="610" y="140" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="17" fill="#1f1f1f">bytes：字节序列</text>
+  <text x="610" y="164" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">len() 数字节；元素是 0–255 的 int</text>
+  <text x="610" y="184" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#5a5a5a">文件、套接字、哈希看到的是它</text>
+
+  <path d="M372,132 L586,132" stroke="#4a4a4a" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="392" y="124" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#8a4a12">encode("utf-8")　文本 → 字节</text>
+  <path d="M586,180 L372,180" stroke="#4a4a4a" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="392" y="200" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#8a4a12">decode("utf-8")　字节 → 文本</text>
+
+  <!-- 三类失败点 -->
+  <g filter="url(#rough)">
+    <rect x="70" y="228" width="266" height="96" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+    <rect x="352" y="228" width="266" height="96" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+    <rect x="634" y="228" width="256" height="96" rx="9" fill="#fdf4ea" stroke="#c9a07a" stroke-width="1.3"/>
+  </g>
+  <text x="86" y="254" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">① 编码不可能</text>
+  <text x="86" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">目标编码没有这个字符</text>
+  <text x="86" y="296" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">GBK 编 emoji → UnicodeEncodeError</text>
+  <text x="86" y="314" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">→ 显式选 utf-8，或 errors= 策略</text>
+
+  <text x="368" y="254" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">② 解码非法</text>
+  <text x="368" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">字节序列不符合该编码规则</text>
+  <text x="368" y="296" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">在多字节字符中间截断 → 报错</text>
+  <text x="368" y="314" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">→ 按码点切分，或增量解码</text>
+
+  <text x="650" y="254" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="14" fill="#8a4a12">③ 合法但错（最难查）</text>
+  <text x="650" y="276" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">UTF-8 字节用 GBK 解，不报错</text>
+  <text x="650" y="296" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">得到"涓枃"这类乱码</text>
+  <text x="650" y="314" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12" fill="#4a3a2a">→ 只能靠两端约定编码</text>
+
+  <!-- 底部：正规化 -->
+  <g filter="url(#rough)">
+    <rect x="70" y="352" width="820" height="130" rx="10" fill="#ffffff" stroke="#3f3f3f" stroke-width="1.6"/>
+  </g>
+  <text x="88" y="378" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="15" fill="#1f1f1f">同一段文本的两种码点序列：Unicode 等价，但 == 为 False</text>
+  <text x="88" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">NFD："e" + U+0301（组合记号），2 个码点</text>
+  <text x="88" y="428" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#2a2a2a">NFC："é" = U+00E9，1 个码点</text>
+  <text x="88" y="456" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="13" fill="#8a4a12">比较、去重、唯一索引前统一 unicodedata.normalize("NFC", s)</text>
+  <text x="560" y="404" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#5a5a5a">实测：len("👨‍👩‍👧‍👦") = 7</text>
+  <text x="560" y="428" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#5a5a5a">UTF-8 25 字节，GBK 编码失败</text>
+  <text x="560" y="456" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#5a5a5a">"中"：utf-8 3 字节，gbk 2 字节</text>
+
+  <text x="52" y="524" font-family="Virgil, Segoe Print, Comic Sans MS, Bradley Hand, cursive" font-size="12.5" fill="#6b6b6b">读法：先看错误是哪一类——① ② 会抛异常，③ 不会；只靠异常发现不了编码不一致，唯一解法是在两端把 encoding 写死。</text>
+</svg>

@@ -26,7 +26,7 @@
 
 还有一处值得记的复用关系：`src/commands/models/` **既是 CLI handler，又是 claws 与 doctor 复用的校验库**——`inspectModelReference` 导出 `known | unknown-model | uncatalogued-provider | unknown-provider` 四态，`claws/application-plan.ts` 与 `flows/doctor-core-checks.ts` 都 import 它。
 
-### 先把分量摆出来
+### First, Lay Out the Weights
 
 | 目录 | 非测试文件 | 体积 | 角色 |
 | :--- | :--- | :--- | :--- |
@@ -37,7 +37,7 @@
 
 单文件最大的几个也说明了重心：`exec-approvals-cli.ts` 48 KB、`run-main.ts` 46 KB、`mcp-cli.ts` 36 KB、`plugins-cli.runtime.ts` 32 KB。**入口 `run-main.ts` 就有 46 KB**——它不只是「解析参数然后转发」，还背着启动追踪、裸启动决策与退出码收口。
 
-### 三条横切机制
+### Three Cross-Cutting Mechanisms
 
 **其一，启动被切成可计时的阶段。** `run-main.ts` 里所有重活都过 `startupTrace.measure(<阶段名>, ...)`，阶段名是稳定的（`gateway-run-imports`、`gateway-run-parse`），所以「CLI 启动慢」可以直接定位到某一段 import。与之配套的是 banner 策略：
 
@@ -150,14 +150,22 @@ TUI 是**手写组件式**终端 UI，框架是 `@earendil-works/pi-tui`——**
 - [Plugins](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Plugins.md) / [Runtime](/docs/CS/AI/LLM/Agent/Product/OpenClaw/Runtime.md)
 - [TypeScript](/docs/CS/TypeScript/TypeScript.md) / [Nodejs](/docs/CS/front-end/Nodejs.md)
 
+## Source Map
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `src/cli/run-main.ts` | 入口：`startupTrace.measure`、`resolveCliStartupPolicyForArgv`、`program.exitOverride`、`isCommanderParseExit`、`reportLauncherUsageError` |
+| `src/cli/program/subcli-descriptors.ts` | 八份 `output-mode` import、`hasMachineOutputOption`、`isPrivateQaCliEnabled` 的源码检出三重门 |
+| `src/cli/program/register.agent-turn.ts` | `--message-file <path>` 的 4 MiB 上限写在 option 描述里 |
+| `src/commands/agent-via-gateway.ts` | `GATEWAY_TRANSIENT_CONNECT_RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 15_000]`、`--message` 与 `--message-file` 互斥校验 |
+| `src/commands/models/` | `inspectModelReference` 四态，被 `claws/application-plan.ts`、`flows/doctor-core-checks.ts` 复用 |
+| `src/tui/` | `TuiBackend` 三实现（injected / `EmbeddedTuiBackend` / `GatewayChatClient`），框架 `@earendil-works/pi-tui` |
+| `src/wizard/` | `WizardPrompter` 抽象与 `plugin-capability-consent.ts` 的唯一 UI 契约 |
+| `src/cli/program/register.*.ts` | Commander 声明层，共 39 文件，最大 `register.message.ts` / `register.status-health-sessions.ts` |
+
 ## References
 
-1. `src/cli/run-main.ts` —— 入口：`startupTrace.measure`、`resolveCliStartupPolicyForArgv`、`program.exitOverride`、`isCommanderParseExit`、`reportLauncherUsageError`。
-2. `src/cli/program/subcli-descriptors.ts` —— 八份 `output-mode` import、`hasMachineOutputOption`、`isPrivateQaCliEnabled` 的源码检出三重门。
-3. `src/cli/program/register.agent-turn.ts` —— `--message-file <path>` 的 4 MiB 上限写在 option 描述里。
-4. `src/commands/agent-via-gateway.ts` —— `GATEWAY_TRANSIENT_CONNECT_RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 15_000]`、`--message` 与 `--message-file` 互斥校验。
-5. `src/commands/models/` —— `inspectModelReference` 四态，被 `claws/application-plan.ts`、`flows/doctor-core-checks.ts` 复用。
-6. `src/tui/` —— `TuiBackend` 三实现（injected / `EmbeddedTuiBackend` / `GatewayChatClient`），框架 `@earendil-works/pi-tui`。
-7. `src/wizard/` —— `WizardPrompter` 抽象与 `plugin-capability-consent.ts` 的唯一 UI 契约。
-8. `src/cli/program/register.*.ts` —— Commander 声明层，共 39 文件，最大 `register.message.ts` / `register.status-health-sessions.ts`。
-9. `./img/openclaw-clients.svg` —— 图 1 源文件。
+- [Commander.js（`program.exitOverride` 与 `isCommanderParseExit` 的上游语义）](https://github.com/tj/commander.js)
+- [Node.js CLI 选项（`--max-old-space-size`、`NODE_OPTIONS` 的合法面）](https://nodejs.org/api/cli.html)
+- [Node.js `process.argv`（子命令解析的原始输入）](https://nodejs.org/api/process.html#processargv)
+- [OpenClaw 官方文档：CLI 与 TUI 形态](https://github.com/openclaw/openclaw/tree/v2026.12.20/docs/cli)

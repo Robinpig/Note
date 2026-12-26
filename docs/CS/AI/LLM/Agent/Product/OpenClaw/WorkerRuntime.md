@@ -1,5 +1,3 @@
-# WorkerRuntime
-
 ## Introduction
 
 `packages/worker-runtime` 有 **21 个源文件**，外加一份 16.5 KB 的 `README.md`——那份 README 本身就是设计文档，里面写清了"为什么不直接用 Piscina / Tinypool"。包名 `@openclaw/worker-runtime`，版本恒 `0.0.0-private`，只依赖 `@openclaw/normalization-core`。
@@ -61,7 +59,7 @@
 
 一个贯穿全册的判据：**"结果出来了"和"这件事结束了"是两件事**。源码里几乎所有复杂度都在维护这个差别——`onExecutionSettled`、`slot.completions`、`artifactCleanups`、`retirementFailed` 都是它的产物。
 
-## 一个调度器，三种任务入口
+## One Scheduler, Three Task Entries
 
 `enqueue` 构造的 `Task` 对象有四十多个字段，把一条任务的一生全部拍平在一个结构上：
 
@@ -102,7 +100,7 @@ startTask(input, options) {
 
 `retainedTransport` 指的是宿主为 worker 建的那条独立消息通道——没有它，"保留任务"就只能在 Promise 上等，那不叫 retained。
 
-## 准入：三个预算叠在一起
+## Admission: Three Budgets Stacked
 
 ```ts
 export const DEFAULT_WORKER_PENDING_TASKS = 128;
@@ -130,7 +128,7 @@ return new WorkerTaskError(message(detail), "overloaded", {
 
 注释那句是设计要点：**唤醒只是提示**。同一个 `capacityAvailable` 会被多个等待者共享（`waiters` 按 `inputBytes` 去重），醒来后必须重新核对，因为别人可能已经吃掉了那份预算。`waitForCapacity` 还有一条封顶：请求字节数本身就超过池上限（或超过 256 MiB 共享上限）时返回 `undefined`——这种任务**永远等不到**，不该给它一个永不 resolve 的 promise。
 
-### pointRead 是两个特权的合体
+### pointRead Combines Two Privileges
 
 ```ts
 export function enqueueWorkerTask<T extends Pick<ClassedTask, "options">>(queue: T[], task: T) {
@@ -161,7 +159,7 @@ if (pointRead) {
 
 特权必须付代价，否则"点读"就成了绕过全部准入的后门。
 
-### 共享算力：跨池的 CPU 预算
+### Shared Compute: A Cross-Pool CPU Budget
 
 ```ts
 acquire(resume, requestCheckpoint) {
@@ -182,7 +180,7 @@ acquire(resume, requestCheckpoint) {
 2. **`drain()` 有单飞保护**（`draining` 标记）。在 drain 过程中拿到的 permit 触发 `release` 会重入，没有这个标记会递归。
 3. **`requestCheckpoints` 按需求数广播**：`let demand = waiting.size`，每成功请求一个 checkpoint 就 `--demand`，够了就停——不会把所有在跑的任务都打扰一遍。
 
-## 内存预算：floor + growth
+## Memory Budget: floor Plus growth
 
 ```ts
 const bulkLimit = () => (budget ? Math.min(maxWorkers, budget.floor + growth) : maxWorkers);
@@ -215,7 +213,7 @@ if (budget && growth > held) {
 
 内存压力回收走另一条路：`channel("openclaw.memory.critical")`。只有 `idleTimeoutMs > 0` 时才订阅（`createWorker` 里），回收条件 `isWorkerIdleForPressure` 是"空闲 ≥ 1 秒，或 critical 直接算数"，并且跳过还有未结资源关闭的 worker。
 
-## 派发：一个 while 循环定顺序
+## Dispatch: One while Loop Sets the Order
 
 `dispatch()` 的判断顺序就是调度语义：
 
@@ -236,7 +234,7 @@ computeCapacity.acquire(...) → 拿不到 permit 就 return
 - **找槽时每个候选都重新判一次 `activeTasks < workerLimit`**，因为循环体里 `activeTasks` 可能刚变。
 - **让出（pressure.abort）用 `contenders` 计数**，初值是队列长度，最多只能打断这么多条——不是无差别地把所有等宿主的任务都催一遍。
 
-## 宿主对话：三条消息
+## Host Conversation: Three Messages
 
 worker 侧发三种消息给宿主，宿主回两种：
 
@@ -282,7 +280,7 @@ const accept = (response) => {
 
 过期的响应不会"晚到也算"，但它的 `onConsumed` 仍会被调用（推到 `slot.completions` 或立刻执行）——**缓冲区必须还回去**，即使这个响应已经没用了。
 
-## 让出：yieldSignal 与 checkpoint
+## Yielding: yieldSignal and checkpoint
 
 两条让出通道，语义不同：
 
@@ -302,7 +300,7 @@ const context = {
 
 边界很硬：**让出不等于取消**。README 的原话是 `queue pressure does not grant permission to cancel its underlying work`。宿主收到 `yieldSignal` 后应该做的是"把等待中的活排到队尾再回来"，而不是终止那个操作——因为那个操作有自己的生命周期，可能已经产生了不可撤销的效果。
 
-## 取消与原生段：Int32 + Atomics
+## Cancellation and Native Segments: Int32 Plus Atomics
 
 `WorkerNativeSectionState` 是一个 `Int32Array`，背后是 `SharedArrayBuffer`——主线程与 worker 线程共享同一格：
 
@@ -348,7 +346,7 @@ runNativeSection: async (operation) => {
 
 **释放之后再查一次取消**：一段受保护操作可能跑完了，但期间已经被取消——这时返回值不能当成功交付。
 
-## 退休：14 种原因，两段式推进
+## Retirement: 14 Reasons, Two-Phase Progress
 
 ```ts
 export type WorkerRetirementReason =
@@ -373,7 +371,7 @@ dispatch()
 
 失败路径：`slot.retirementFailed = true`，清掉 `slot.retiring`，调 `onRetirementFailure`，然后 `retryFailedRetirements()` 可以重试——**退休失败不丢保管权**，这是能重试的前提。
 
-### idle：5 分钟暖窗
+### idle: A Five-Minute Warm Window
 
 ```ts
 const WORKER_WARM_WINDOW_MS = 5 * 60_000;
@@ -387,7 +385,7 @@ const timeoutMs = burst
 
 `retainOneIdleWorker` 时还有一条：只保留**最新**的空闲槽，第二个空闲下来的槽进来的瞬间，前一个立刻退休。
 
-### rotation：换代
+### rotation: Generational Handover
 
 ```ts
 startRotate() {
@@ -402,7 +400,7 @@ startRotate() {
 
 `dispatchAllowed` 是 `rotation === undefined && !rotationFailed`——换代期间**整个池停止派发**，这是 `rotate()` 能保证"新一代全是新 worker"的关键。换代成功还会 `bootstrap.reset()`，把之前 latch 住的启动失败清掉。
 
-## 结算：三件不同的事
+## Settlement: Three Different Things
 
 | 事实 | 谁记录 | 释放了什么 |
 | :--- | :--- | :--- |
@@ -438,7 +436,7 @@ if (slot && !slot.task && !slot.retiring) this.idle(slot);
 
 **`slot.completions` 是个延后队列**：槽要退休时，任务的 `complete` 不立刻执行，而是推到槽上，等 `startRetire` 走完 `slots.delete` 前统一触发。这样"输入释放"发生在 worker 确实停掉之后。
 
-### preparation 未完成时的特殊路径
+### The Special Path When preparation Is Incomplete
 
 输入可以是工厂函数（`() => Input | Promise<Input>`），所以 `finish` 可能在准备还没完时就被调用（超时、取消）。此时：
 
@@ -456,7 +454,7 @@ void preparation.promise.then(() => {
 
 **准入一直持有到准备结束**：否则"取消 → 立刻释放字节预算 → 新任务进来"会让实际内存峰值翻倍。
 
-### RetainedOperation：没有 Promise 反应也能推进
+### RetainedOperation: Progress Without a Promise Reaction
 
 ```ts
 export type RetainedOperation<T> = {
@@ -480,7 +478,7 @@ function service() {
 
 `flatMap` / `finally` 里都保留了 `child` 引用，并且 `void child.result.then(service, service)` ——**Promise 只是"再来推一次"的通知，不是唯一的推进路径**。这就是"宿主在同步循环里也能推进结算"的实现方式。
 
-## Async context：热 worker 不该抓住第一个调用方
+## Async Context: A Warm Worker Must Not Cling to Its First Caller
 
 两层上下文，来源不同：
 
@@ -505,7 +503,7 @@ task.runInContext = runInWorkerPoolContext;
 
 **把任务的 context runner 换回池级**，这样 handle 还能被读（`read()`），但调用方可以被 GC。README 明确要求：不要共享闭包捕获那个 `AsyncResource`，也不要手动 destroy——自动 destroy 由 GC 提供，它只是"上下文不再可达"的通知，**不是**执行或资源释放的回执。
 
-## 超时：两种起算与宿主预算
+## Timeouts: Two Start Points and a Host Budget
 
 ```ts
 task.deadline = Math.min(
@@ -539,7 +537,7 @@ process.emitWarning(error.message, { code: "WORKER_HOST_CALLBACK_TIMEOUT" });
 
 操作名有白名单式校验（`/^[a-zA-Z][a-zA-Z0-9._:-]{0,95}$/`），`unknown` 会退成 worker 文件名（截断 96 字符）——**警告里永不带请求载荷**。
 
-## worker 侧：一次一个会话
+## Worker Side: One Session at a Time
 
 `serveOwnedWorkerTasks` 用一个 `active` 变量把并发钉死：
 
@@ -551,7 +549,7 @@ if (active) {
 
 一个 worker 同时只服务一条任务，这是池调度的前提（池按"槽 = worker"记账）。
 
-### 同步快路径
+### The Synchronous Fast Path
 
 ```ts
 if (synchronousHandler && !message.interactive && pendingResourceClosures === 0) {
@@ -566,7 +564,7 @@ if (synchronousHandler && !message.interactive && pendingResourceClosures === 0)
 
 `handler` 传对象（`{ synchronousStateless }`）而不是函数时，纯同步任务可以完全不进微任务队列——省掉一次 tick，也省掉 `observeWorkerTaskCancellation` 的开销。三个条件缺一不可：有同步实现、不是交互式（不需要 channel）、没有待结的资源关闭。
 
-### 资源关闭走独立端口
+### Resource Shutdown Uses a Dedicated Port
 
 任务消息流和资源关闭消息流是两条通道：
 
@@ -578,7 +576,7 @@ worker 侧收到后，用 `resourcePort` 回执 `{ ok: true }` 或 `{ ok: false,
 
 `closesBesideExecution(key)` 决定这次资源关闭要不要排在当前执行后面：返回 true 就**不等** `execution`，与执行并行。
 
-### retireOnError：什么时候整只 worker 退役
+### retireOnError: When a Whole Worker Retires
 
 ```ts
 const fail = (task, error) => {
@@ -597,7 +595,7 @@ const fail = (task, error) => {
 
 普通失败则相反：回 `failed`，worker 继续服务下一条。
 
-### requiresReady：启动失败的 latch
+### requiresReady: A Latch for Startup Failure
 
 私有 served transport 会在 host 上声明 `requiresReady`，worker 侧只在**装好消息监听器之后**才 `onReady()`：
 
@@ -642,8 +640,7 @@ const admissionError = () =>
 | 任务失败就整只 worker 退役 | 普通失败回 `failed` 继续服务；只有 `retireOnError` 才退役 |
 | 退休失败就只能放弃 | `retirementFailed` 保留保管权，`retryFailedRetirements()` 可重试 |
 
-## 读三件事
-
+## 读这一册要记住的三件事
 1. **准入有三层，特权有代价**：128 / 256 MiB / 共享算力；`pointRead` 换来的插队与超限，代价是禁止任何宿主回调。
 2. **取消是两段式，原生段是位图**：`CANCELLED=1` / `SECTION=2` 挤在同一个 `Int32` 里，共享给 worker 线程——因为同步原生调用期间 `postMessage` 送不进去。
 3. **结算 ≠ 结果**：`onExecutionSettled`、`slot.completions`、`artifactCleanups`、`retirementFailed` 四个结构分别在维护"执行结束了"与"资源真的释放了"之间的差。
