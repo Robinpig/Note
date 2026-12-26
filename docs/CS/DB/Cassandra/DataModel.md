@@ -22,6 +22,29 @@ CREATE KEYSPACE IF NOT EXISTS myks WITH REPLICATION = {
 
 复制因子不是表属性，而是 keyspace 级策略；增加 RF 后既有数据不会自动补齐，需要执行 full repair，详见 [Replication](/docs/CS/DB/Cassandra/Replication.md)。
 
+![图 1. 主键即物理布局：上半段是主键的四个作用，中间解释「按查询建表」为什么不是口号，下面列出宽行的两个陷阱。](./img/cass-primary-key.svg)
+
+### 主键决定了哪些查询"天然便宜"
+
+把主键的四个作用串起来看，会发现 Cassandra 的查询能力是**被主键反向定义**的：
+
+- 能等值定位 partition key → 一次分区读，扇出 1，延迟 = 单副本合并成本；
+- 能在 clustering key 上做范围或排序 → 分区内顺序扫描，无需额外排序；
+- 只给 clustering 前缀的一部分 → 仍可走分区内范围，前缀必须连续；
+- 缺 partition key → 要么全表扫描（`ALLOW FILTERING`），要么靠二级索引承担扇出（见 [Indexing](/docs/CS/DB/Cassandra/Indexing.md)）。
+
+这就是"按查询建表"的真实含义：**不是给已有表加索引，而是让每类查询都拥有一个能一次命中的主键**。同一份数据写两张表（不同 clustering 顺序）是常规做法，代价是双写，收益是消除扇出。
+
+### 分区大小为什么要盯住
+
+宽行没有行数上限，但单分区过大会带来三笔成本：
+
+- **读**：合并要跨该分区在多个 SSTable 里的片段，片段越多越慢；
+- **compaction**：大分区在合并时占用更长的时间与更多内存；
+- **修复与迁移**：streaming 以 range 为单位，超大分区会造成单任务长尾。
+
+工程上的做法是**桶化**：把时间维度放进 partition key（如 `(device_id, bucket)`），让每个分区只覆盖一个时间窗。桶太小会导致分区数爆炸（元数据与索引压力），桶太大则回到原点——常见起点是让单分区保持在 100MB 以内。
+
 ## Table and Primary Key
 
 CQL 的「表」在内部仍是宽列存储，但对外暴露为带 schema 的二维表。`PRIMARY KEY` 同时决定数据分布、分区内顺序和可执行的查询形状：

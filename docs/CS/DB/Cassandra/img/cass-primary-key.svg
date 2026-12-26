@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="612" viewBox="0 0 980 612" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7747" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7764" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="612" fill="#FCFBF6"/>
+  <rect width="980" height="612" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">主键即物理布局：partition 决定放哪，clustering 决定怎么排</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— 一个 partition 是一个有序宽行；查询形状由主键决定，而不是由索引补救</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 主键的四个作用</text>
+  <rect x="48" y="116" width="210" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">路由</text>
+  <text x="153.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">partition key → token</text>
+  <rect x="282" y="116" width="210" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="387.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">局部性</text>
+  <text x="387.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同 partition 同副本</text>
+  <rect x="516" y="116" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="621.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分区内有序</text>
+  <text x="621.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">clustering 排序 + 范围扫</text>
+  <rect x="750" y="116" width="190" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="845.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">查询形状</text>
+  <text x="845.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">能用哪些 WHERE</text>
+  <text x="48" y="200" font-size="9.6" fill="#495057">`PRIMARY KEY ((device_id, bucket), event_time)`：括号内层是 partition key，外层是 clustering key。</text>
+  <text x="48" y="224" font-size="9.6" fill="#495057">路由是对**序列化 key bytes** 做 Murmur3，不是对 CQL 文本、也不是取模；token 只用于定位。</text>
+  <text x="48" y="248" font-size="9.6" fill="#D9822B">同一 partition 的所有行落在同一组 replica 上，每个 replica 各自持有一个有序宽行——局部性不等于单点。</text>
+  <rect x="34" y="280" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="295" font-size="10.5" fill="#D9822B" font-weight="700">② 为什么「按查询建表」不是口号</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">CQL 能高效执行的形态很窄：等值定 partition，clustering 上做范围或排序，前缀连续。</text>
+  <text x="48" y="332" font-size="9.6" fill="#B03A2E">跨 partition 的过滤、任意列排序、join、聚合都退化为全表扫描或多节点扇出。</text>
+  <text x="48" y="358" font-size="9.6" fill="#495057">因此同一份数据常需要多张表（同一 partition key、不同 clustering），写入时用 batch 或应用层双写。</text>
+  <text x="48" y="384" font-size="9.6" fill="#D9822B">两张表的代价是双写一致性与存储翻倍；收益是每个查询形状都是「一次分区读」，没有扇出。</text>
+  <text x="48" y="410" font-size="9.6" fill="#495057">判断标准：一条查询若 explain 不出「单 partition + clustering 前缀」，它就是设计问题而非调优问题。</text>
+  <rect x="34" y="466" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">③ 宽行的两个陷阱</text>
+  <text x="48" y="492" font-size="9.6" fill="#B03A2E">超大 partition：单分区行数无上限，读要跨多个 SSTable 合并；分区大小应保持在百 MB 级以下。</text>
+  <text x="48" y="518" font-size="9.6" fill="#495057">桶化分裂：用 `(device_id, bucket)` 把时间切成桶，既控制分区大小，又能按时间范围定位。</text>
+  <text x="48" y="544" font-size="9.6" fill="#D9822B">static 列只在 partition 级存一份：适合「属于整个分区」的属性，但会让每个分区多一份冗余。</text>
+  <text x="48" y="600" font-size="9.8" fill="#33414F">读法：先看括号哪层是 partition，再看 clustering 能否支撑范围与排序，最后看单分区是否过大。</text>
+</svg>
