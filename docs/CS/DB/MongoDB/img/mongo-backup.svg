@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7737" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7754" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">备份与恢复：三条路线，三种 RPO</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 逻辑导出带 oplog 才一致；文件快照靠 fsyncLock；PITR 靠 oplog 回放</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三条路线</text>
+  <rect x="48" y="116" width="276" height="64" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="186.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">mongodump --oplog</text>
+  <text x="186.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">逻辑导出 + 期间 oplog</text>
+  <rect x="348" y="116" width="276" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="486.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">文件系统快照</text>
+  <text x="486.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">fsyncLock 后卷快照</text>
+  <rect x="648" y="116" width="292" height="64" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">PITR：快照 + oplog</text>
+  <text x="794.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">回放到任意时间点</text>
+  <text x="48" y="202" font-size="9.6" fill="#495057">逻辑导出：不锁库但慢，大库几小时起步；`--oplog` 让导出结果对应一个一致时刻，`--oplogReplay` 恢复。</text>
+  <text x="48" y="226" font-size="9.6" fill="#495057">文件快照：`fsyncLock` 让写入落到一致点后打卷快照，快但要求整个 dbPath 在同一卷组上。</text>
+  <text x="48" y="250" font-size="9.6" fill="#D9822B">PITR：定期快照 + 持续归档 oplog，恢复时重放 oplog 到目标时间——RPO 取决于 oplog 归档频率。</text>
+  <text x="48" y="274" font-size="9.6" fill="#B03A2E">三者的共同前提：oplog 窗口必须覆盖备份周期。窗口被覆盖，增量链就断了，只能全量重来。</text>
+  <rect x="34" y="312" width="912" height="160" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="327" font-size="10.5" fill="#D9822B" font-weight="700">② 用 RPO/RTO 选路线</text>
+  <text x="48" y="338" font-size="9.6" fill="#495057">要 RPO=0：副本集 + `w: majority` + `j: true`，备份只解决误删与灾难，不解决可用性。</text>
+  <text x="48" y="364" font-size="9.6" fill="#D9822B">要 RPO 分钟级：PITR，oplog 归档间隔决定上限；代价是归档存储与恢复演练成本。</text>
+  <text x="48" y="390" font-size="9.6" fill="#495057">要 RTO 分钟级：优先「加节点 + 全量重同步」，而不是从备份恢复——initial sync 比解压备份快。</text>
+  <text x="48" y="416" font-size="9.6" fill="#B03A2E">错误做法：只备份不演练。恢复时长只有真跑过才知道，`--oplogReplay` 与索引重建常被低估。</text>
+  <text x="48" y="442" font-size="9.6" fill="#495057">误删场景的补救顺位：先看 oplog 能否反推，再用 PITR，最后才是全量恢复。</text>
+  <rect x="34" y="492" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="507" font-size="10.5" fill="#D9822B" font-weight="700">③ 恢复之后必须校验的三件事</text>
+  <text x="48" y="518" font-size="9.6" fill="#495057">复制状态：`rs.status()` 里各节点 optime 是否收敛，是否有节点在 initial sync。</text>
+  <text x="48" y="544" font-size="9.6" fill="#D9822B">索引完整：恢复只回文档，索引需重建；漏建索引会让恢复后查询直接退化。</text>
+  <text x="48" y="570" font-size="9.6" fill="#495057">校验和：`db.collection.validate()` 抽样跑，确认无损坏页，再切流量。</text>
+  <text x="48" y="596" font-size="9.8" fill="#33414F">读法：先定 RPO/RTO，再选路线；三条路线的差别不在工具，而在「一致性从哪来」。</text>
+</svg>

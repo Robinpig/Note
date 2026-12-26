@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7736" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7753" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">聚合的分段：能在 shard 上做的，绝不留到 mongos</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 管道被切成 shard 段与 merge 段；内存闸门是 100MB/段与总量上限</text>
+  <rect x="34" y="92" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一条管道被切成两段</text>
+  <rect x="48" y="116" width="276" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="186.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">shard 段（并行）</text>
+  <text x="186.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">$match / $project / 局部 $group</text>
+  <rect x="348" y="116" width="276" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="486.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">merge 段（单点）</text>
+  <text x="486.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">$sort / 全局 $group / $limit</text>
+  <rect x="648" y="116" width="292" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写回（$out / $merge）</text>
+  <text x="794.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">由 mongos 协调目标集合</text>
+  <path d="M324 147 L348 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M624 147 L648 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="200" font-size="9.6" fill="#495057">下推的判据是「能否在各 shard 独立算」：过滤、投影、局部聚合都能；跨 shard 的排序与分组不能。</text>
+  <text x="48" y="224" font-size="9.6" fill="#D9822B">带 shard key 的 `$match` 能把整条管道裁到单个 shard，这是聚合优化里收益最大的一步。</text>
+  <text x="48" y="248" font-size="9.6" fill="#B03A2E">merge 段的数据量取决于各 shard 的**局部输出之和**，不是最终结果——`$group` 前不瘦身会放大网络。</text>
+  <rect x="34" y="280" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="295" font-size="10.5" fill="#D9822B" font-weight="700">② 两道内存闸门</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">单 stage 默认 100MB：`$sort`、`$group` 这类阻塞型 stage 超限直接报错，除非 `allowDiskUse: true`。</text>
+  <text x="48" y="332" font-size="9.6" fill="#D9822B">落盘不是免费的：临时文件写磁盘，吞吐下降一个量级，延迟从毫秒级跳到秒级。</text>
+  <text x="48" y="358" font-size="9.6" fill="#495057">9.0 起单查询的操作总量默认限制为 1GB 或可用内存 20%（取较大者），超限报 `ExceededMemoryLimit`。</text>
+  <text x="48" y="384" font-size="9.6" fill="#495057">两个上限的差别：100MB 管「一个 stage 攒多少」，总量上限管「整条管道累计搬多少」。</text>
+  <text x="48" y="410" font-size="9.6" fill="#D9822B">优化顺序：先瘦身（`$project` 提前）→ 再下推（`$match` 前置）→ 最后才调 `allowDiskUse`。</text>
+  <rect x="34" y="466" width="912" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">③ `$lookup` 的两种写法差别很大</text>
+  <text x="48" y="492" font-size="9.6" fill="#495057">`localField`/`foreignField` 形式：外键字段必须建索引，否则每篇输入文档触发一次全集合扫描。</text>
+  <text x="48" y="518" font-size="9.6" fill="#495057">`pipeline` 形式：能在子查询里先过滤再连接，适合「只连一小部分」的场景，代价是可读性下降。</text>
+  <text x="48" y="544" font-size="9.6" fill="#B03A2E">5.1 起支持对分片集合做 `$lookup`，但被连接集合不按外键分片时，仍可能退化为广播。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先看 `$match` 在哪、`$group` 前有没有瘦身，再看内存闸门，最后才看连接方式。</text>
+</svg>

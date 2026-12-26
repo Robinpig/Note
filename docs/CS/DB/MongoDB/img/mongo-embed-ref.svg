@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="592" viewBox="0 0 980 592" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7738" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7755" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="592" fill="#FCFBF6"/>
+  <rect width="980" height="592" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">嵌入还是引用：先问增长有没有上限</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 判定链只有三问；无界数组撞的是 16MB 单文档上限，不是磁盘</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三问定边界</text>
+  <rect x="48" y="116" width="276" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="186.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">① 总是一起读？</text>
+  <text x="186.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">是 → 倾向嵌入</text>
+  <rect x="348" y="116" width="276" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="486.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">② 数量有上限？</text>
+  <text x="486.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">有 → 嵌入安全</text>
+  <rect x="648" y="116" width="292" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">③ 被多处共享？</text>
+  <text x="794.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">是 → 引用 / 扩展引用</text>
+  <text x="48" y="202" font-size="9.6" fill="#495057">三问的顺序不能换：先看访问模式，再看增长边界，最后才看共享——先画 ER 图会得到一堆需要 join 的模型。</text>
+  <text x="48" y="226" font-size="9.6" fill="#D9822B">能收敛到单文档的一致性优先收敛：单文档原子性免费，多文档事务要付延迟与冲突。</text>
+  <text x="48" y="248" font-size="9.6" fill="#495057">引用不是「拆表」：它把一次 IO 换成两次往返或一次 `$lookup`，代价在网络与一致性窗口。</text>
+  <rect x="34" y="288" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="303" font-size="10.5" fill="#D9822B" font-weight="700">② 三个信号：数组已经开始伤人</text>
+  <text x="48" y="314" font-size="9.6" fill="#B03A2E">更新变慢且与数组长度相关：`$push` 触发整篇文档重写，写放大随文档大小线性增长。</text>
+  <text x="48" y="340" font-size="9.6" fill="#B03A2E">文档逼近 16MB：这是 BSON 单文档硬上限，撞上直接写入失败，且没有「自动拆分」。</text>
+  <text x="48" y="366" font-size="9.6" fill="#495057">热字段被冷数据拖累：查一个计数也要搬整篇文档，工作集被撑大，缓存命中率下降。</text>
+  <text x="48" y="392" font-size="9.6" fill="#495057">共同根因：数组无界 + 文档即工作集单位。文档越大，读写成本与内存占用越不成比例。</text>
+  <text x="48" y="418" font-size="9.6" fill="#D9822B">先量化：平均文档大小 × 日增条目数，就能估出这个数组多久撞上限。</text>
+  <rect x="34" y="474" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="489" font-size="10.5" fill="#D9822B" font-weight="700">③ 三种拆法对应三种症状</text>
+  <text x="48" y="500" font-size="9.6" fill="#495057">子集模式：热字段留主文档、冷字段拆集合，解决「查一个字段搬整篇」。</text>
+  <text x="48" y="526" font-size="9.6" fill="#495057">分桶模式：按时间窗或数量上限分桶（每小时一篇），解决「数组无界增长」。</text>
+  <text x="48" y="552" font-size="9.6" fill="#D9822B">扩展引用：引用时冗余少量高频字段，解决「每次都 `$lookup`」；代价是冗余字段要同步。</text>
+  <text x="48" y="584" font-size="9.8" fill="#33414F">读法：三问定边界、三信号判病灶、三拆法对症——不要一上来就谈范式。</text>
+</svg>

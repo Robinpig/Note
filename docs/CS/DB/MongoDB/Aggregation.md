@@ -65,6 +65,26 @@ stage 内部用表达式操作符做计算：算术（`$add` `$multiply` `$divid
 
 `explain` 对聚合同样有效，能看到 `$cursor` 阶段的索引使用与每个 stage 的 `nReturned`/`executionTimeMillisEstimate`。
 
+![图 1. 聚合的分段与两道闸门：上半段是 shard 段与 merge 段的切分，中间是 100MB/段与总量上限的区别，下面比较 `$lookup` 两种写法的代价。](./img/mongo-pipeline-pushdown.svg)
+
+### 下推的判据：能不能在各 shard 独立算
+
+`mongos` 拆管道的依据只有一条：**这个 stage 是否只依赖单个 shard 的数据**。
+
+- 能独立算：`$match`、`$project`、`$addFields`、单 shard 内的 `$sort`+`$limit`（局部 Top-N）、`$group` 的局部聚合部分。
+- 不能独立算：全局 `$group`（需要所有分组的键汇到一处）、全局 `$sort`（需要 k 路归并）、`$limit` 的全局截断、`$lookup`（可能需要跨 shard 取数据）。
+
+于是 merge 段的输入量 = **各 shard 局部输出之和**。这解释了一类常见误判：最终只返回 10 条，但 `$group` 前没有 `$match` 瘦身，merge 段要处理几百万条——慢的不是最后一步，而是汇聚本身。
+
+### 两道内存闸门不是一回事
+
+| 闸门 | 管什么 | 触发条件 | 越界后果 |
+| :--- | :--- | :--- | :--- |
+| 单 stage 100MB | 一个阻塞型 stage 能攒多少 | `$sort`/`$group`/`$bucket` 超限 | 报错，需 `allowDiskUse` |
+| 总量上限（9.0） | 一次查询累计操作多少数据 | 1GB 或可用内存 20% 取大 | `ExceededMemoryLimit` |
+
+前者是"局部爆掉"，后者是"整体太重"。因此调优顺序固定：**先减少搬动的数据量**（`$match` 前置、`$project` 瘦身），再考虑落盘。`allowDiskUse: true` 只是让查询能跑完，性能已经掉了一个量级——它不该是常规配置。
+
 ## Sharded Execution
 
 `mongos` 会把管道拆成两段：能在 shard 上并行执行的部分（过滤、局部聚合）下发到各 shard，再在 `mongos` 上做 merge、全局 `$sort`、`$group`、`$limit`。因此：

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7734" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7751" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">复合索引的 E-S-R：顺序错了，索引就只帮一半</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 等值定前缀、排序靠索引序、范围放最后；范围之后字段不再有序</text>
+  <rect x="34" y="92" width="912" height="172" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三段各管一件事</text>
+  <rect x="48" y="116" width="288" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="192.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">E：等值字段</text>
+  <text x="192.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">定死前缀，后续字段在段内有序</text>
+  <rect x="360" y="116" width="288" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="504.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">S：排序字段</text>
+  <text x="504.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">直接吃索引顺序，省掉内存 SORT</text>
+  <rect x="672" y="116" width="268" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="806.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">R：范围字段</text>
+  <text x="806.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只做边界裁剪，不提供有序性</text>
+  <text x="48" y="200" font-size="9.6" fill="#495057">`{status: 1, createdAt: 1}` 支持「status 等值 + createdAt 范围 + 按 createdAt 排序」，三个需求一并满足。</text>
+  <text x="48" y="224" font-size="9.6" fill="#B03A2E">把范围字段放中间（`{createdAt: 1, status: 1}`）：等值条件无法定前缀，排序也失去有序性。</text>
+  <text x="48" y="248" font-size="9.6" fill="#495057">方向：所有排序字段同向，或整体取反，才能直接用索引；`{a:1, b:-1}` 必须匹配索引定义。</text>
+  <rect x="34" y="280" width="912" height="164" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="295" font-size="10.5" fill="#D9822B" font-weight="700">② 索引不是免费的：三笔代价</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">写放大：每个索引都是一棵要同步维护的 B-tree，插入/更新/删除都要改；写密集集合上索引数是写延迟的主因。</text>
+  <text x="48" y="332" font-size="9.6" fill="#495057">内存：索引页常驻缓存，越多越挤占文档页；`wiredTiger.cache` 吃紧时先看索引占用。</text>
+  <text x="48" y="358" font-size="9.6" fill="#495057">优化器负担：候选计划变多，multi-planner 试跑成本上升，偶尔选错计划的概率也上升。</text>
+  <text x="48" y="384" font-size="9.6" fill="#D9822B">判断依据不是「这条查询能不能用」，而是「`keysExamined` 与 `docsExamined` 是否接近 `nReturned`」。</text>
+  <text x="48" y="408" font-size="9.6" fill="#495057">覆盖查询（`docsExamined = 0`）把回表消掉，是复合索引最划算的一种用法——前提是投影里不要带 `_id`。</text>
+  <rect x="34" y="462" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="477" font-size="10.5" fill="#D9822B" font-weight="700">③ 三类容易被忽略的索引形态</text>
+  <text x="48" y="488" font-size="9.6" fill="#495057">部分索引：`partialFilterExpression` 只索引满足条件的文档（如 `status: "PAID"`），体积与写放大同时下降。</text>
+  <text x="48" y="514" font-size="9.6" fill="#D9822B">TTL 索引：`expireAfterSeconds` 由后台线程按分钟级清扫，**不保证准时**，不能当作业务过期语义。</text>
+  <text x="48" y="540" font-size="9.6" fill="#495057">多键索引：数组字段为每个元素建项，一个复合索引里最多一个数组字段，且不能覆盖查询。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先看字段顺序是否 E-S-R，再看 explain 的三个数值，最后才问「要不要再加一个索引」。</text>
+</svg>

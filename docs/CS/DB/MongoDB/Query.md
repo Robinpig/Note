@@ -102,6 +102,36 @@ db.users.find({ city: "BJ", age: { $gte: 18 } }).explain("executionStats")
 
 8.0 引入按查询形状的 **query settings**（`setQuerySettings`），可以对某类查询固定索引、设置 `maxTimeMS`；9.0 进一步支持在单次命令里传 `querySettings` 与 `queryKnobs`，并让 `$queryStats` 默认按 1% 采样统计读写查询。
 
+![图 1. 计划选择与诊断：上半段是「形状 → 缓存 → multi-planner → 入缓存」的四步，中间是用三个数值定位问题，下面列出缓存失效的三个原因。](./img/mongo-planner.svg)
+
+### 缓存的是形状，不是语句
+
+plan cache 的键是**查询形状**：过滤字段集合、操作符结构、排序方向、投影结构；**字面值不参与**。因此 `{city: "BJ", age: {$gte: 18}}` 与 `{city: "SH", age: {$gte: 30}}` 共用一条缓存，第二次直接复用第一次选出的计划。
+
+这条设计的收益是缓存条目少，代价是**数据分布变化不会被感知**：如果某个 `city` 值从 10 条涨到 100 万条，缓存的计划仍按旧分布选，可能一直走错路。此时用 `$queryStats` 找出这类高频形状，再用 `setQuerySettings` 定向纠正，比全局清缓存精确得多。
+
+### 三个数值的因果关系
+
+`explain("executionStats")` 里三个数不是并列指标，而是**逐级收敛**的关系：
+
+```text
+索引扫描量 keysExamined  ≥  回表量 docsExamined  ≥  返回量 nReturned
+```
+
+- `keysExamined` 大而 `nReturned` 小 → 索引没把数据切开，问题在**索引选择性**（字段顺序、是否缺高基数等值字段）。
+- `docsExamined` 大而 `nReturned` 小 → 索引只能定位到候选，过滤要在文档里做，问题在**谓词没进索引**。
+- 三者接近且都小 → 计划是健康的；此时查询慢要去查 IO、锁或网络，而不是索引。
+- `docsExamined = 0` → 覆盖查询，连文档页都不用碰，这是最理想形态。
+
+### 谓词写法让索引失效的常见几种
+
+索引是否可用不仅看字段，还看**写法**：
+
+- `$regex` 不带 `^` 前缀锚定，无法用 B-tree 做前缀查找；
+- `$ne`、`$nin`、`$not` 通常是"排除式"条件，无法收窄区间；
+- 类型不匹配（字段是字符串、查询给数字）会退化为全扫描，且不报错；
+- `$or` 每个分支都要有可用索引，否则整体退化为 `COLLSCAN`；分支各有索引时可能走索引交集，但通常不如一个合适的复合索引。
+
 ## Read Path Options
 
 查询的可见性与路由由两套选项控制，细节在 [Replication](/docs/CS/DB/MongoDB/Replication.md)：

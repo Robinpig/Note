@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="612" viewBox="0 0 980 612" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7735" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7752" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="612" fill="#FCFBF6"/>
+  <rect width="980" height="612" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">计划选择：缓存的是「形状」，不是「语句」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— multi-planner 只试跑一小段；缓存命中的前提是查询形状与索引都没变</text>
+  <rect x="34" y="92" width="912" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 从查询到胜出计划</text>
+  <rect x="48" y="116" width="196" height="58" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="146.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">查询形状</text>
+  <text x="146.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">过滤结构 + 排序 + 投影</text>
+  <rect x="264" y="116" width="196" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="362.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">plan cache</text>
+  <text x="362.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">命中即复用</text>
+  <rect x="480" y="116" width="196" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="578.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">multi-planner</text>
+  <text x="578.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">各计划试跑一小段</text>
+  <rect x="696" y="116" width="196" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">胜出者入缓存</text>
+  <text x="794.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">后续同形状复用</text>
+  <path d="M244 145 L264 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M460 145 L480 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M676 145 L696 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="196" font-size="9.6" fill="#495057">「形状」= 字段集合与操作符结构，值不参与：`{city: "BJ"}` 与 `{city: "SH"}` 共用同一个缓存条目。</text>
+  <text x="48" y="220" font-size="9.6" fill="#D9822B">试跑只跑一小段就定胜负，所以计划质量依赖数据分布是否稳定；倾斜数据上偶尔会选错。</text>
+  <text x="48" y="244" font-size="9.6" fill="#495057">7.0 起优先交给 SBE 执行，不支持的形状回退 classic 引擎——两条路径的 explain 字段不完全一样。</text>
+  <rect x="34" y="286" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="301" font-size="10.5" fill="#D9822B" font-weight="700">② 三个数值读出问题在哪</text>
+  <text x="48" y="312" font-size="9.6" fill="#495057">`nReturned` 是答案，`keysExamined` 是索引扫描量，`docsExamined` 是回表量。三者应逐级收敛。</text>
+  <text x="48" y="338" font-size="9.6" fill="#495057">keys 远大于 returned：索引选择性差 → 换字段顺序，或加一个高基数等值字段。</text>
+  <text x="48" y="364" font-size="9.6" fill="#D9822B">docs 远大于 returned：回表放大 → 争取覆盖查询，或让过滤条件也落在索引里。</text>
+  <text x="48" y="390" font-size="9.6" fill="#B03A2E">出现 `SORT` stage：排序没走索引 → 把排序字段按 ESR 放进复合索引。</text>
+  <text x="48" y="416" font-size="9.6" fill="#495057">出现 `COLLSCAN`：没有任何可用索引，或谓词写法让它失效（`$regex` 无前缀、`$ne`、类型不匹配）。</text>
+  <rect x="34" y="478" width="912" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="493" font-size="10.5" fill="#D9822B" font-weight="700">③ 什么时候缓存会失效</text>
+  <text x="48" y="504" font-size="9.6" fill="#495057">集合或索引变更（建/删索引、改集合）会让相关条目失效，重建期出现抖动，属正常现象。</text>
+  <text x="48" y="530" font-size="9.6" fill="#495057">8.0 起可用 `setQuerySettings` 按形状固定索引或设 `maxTimeMS`；这是「不改代码纠偏」的入口。</text>
+  <text x="48" y="556" font-size="9.6" fill="#D9822B">`hint()` 只解决当下，长期应修索引设计——否则查询一改，提示就变成新的坑。</text>
+  <text x="48" y="600" font-size="9.8" fill="#33414F">读法：看形状是否复用、看三数值是否收敛、看有没有 SORT——三步就能定位计划层的毛病。</text>
+</svg>
