@@ -79,6 +79,23 @@ logged batch 提供的是**故障恢复意义上的 batch 原子性**：保证�
 - 同一 keyspace、同一 `DecoratedKey` 的语句先合并为一个 `Mutation`；仅有一个 Mutation 时走普通单分区写路径，不写 batchlog。
 - 多个 partition 会产生多个 Mutation，所有 mutation 仍经同一 coordinator 发起，因此**不要用 batch 伪装高吞吐批量导入**；大批次还会触发 `batch_size_warn_threshold_in_kb` / `batch_size_fail_threshold_in_kb`。
 
+![图 1. batch 买的是「不丢」不是「全成」：上半段是同分区合并与跨分区 batchlog 两条路，中间是三种 batch 的代价，下面给出该用与不该用的判据。](./img/cass-batch.svg)
+
+### batchlog 保证的是「会有人补」，不是「不会看到中间态」
+
+把 LOGGED batch 的语义拆成三句，误解就消除了：
+
+- **会补**：coordinator 崩溃后，`BatchlogManager` 重放 batchlog 里未完成的 mutation。这解决的是"一批 mutation 因协调者消失而永久丢失"。
+- **不隔离**：重放是逐个 mutation 投递的，期间其他客户端可能读到只应用了一半的状态。Cassandra 没有"读到 batch 前或 batch 后"的隔离语义。
+- **不回滚**：某个 mutation 因超时失败，其他成功的不会撤销；最终一致性靠后续重放与 repair。
+
+因此 batch 的正确用途是**同一实体在多张表上的双写**：数据模型要求两份副本必须都存在，用 LOGGED batch 换取"协调者崩溃也会被补齐"。而"两条语句要么都生效要么都不生效"这种需求，Cassandra 层面没有对应机制，只能用 LWT（单 partition）或改模型。
+
+### 为什么 batch 不是吞吐工具
+
+所有 mutation 都经同一个 coordinator 投递，batch 越大，单节点压力越集中；同时 batchlog 本身也是写入。大批量导入的正确做法是**客户端分批 + 并发写不同 partition**，让压力分散到多个 coordinator，而不是把几千条语句塞进一个 batch。
+
+## SELECT and Pagination
 ## SELECT and Pagination
 
 ```sql

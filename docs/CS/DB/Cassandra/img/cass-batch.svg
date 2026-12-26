@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="604" viewBox="0 0 980 604" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7748" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7765" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="604" fill="#FCFBF6"/>
+  <rect width="980" height="604" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">batch 买的是「不丢」，不是「要么全成要么全不成」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— LOGGED batch 靠 batchlog 补齐；同一 partition 的语句会先被合并成一次单分区写</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一条 batch 的两条路</text>
+  <rect x="48" y="116" width="250" height="62" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">解析成多个 Mutation</text>
+  <text x="173.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 partition 分组</text>
+  <rect x="322" y="116" width="250" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="447.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">同一 partition → 合并</text>
+  <text x="447.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">走普通单分区写</text>
+  <rect x="596" y="116" width="250" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="721.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">跨 partition → batchlog</text>
+  <text x="721.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先落 batchlog 再投递</text>
+  <text x="48" y="200" font-size="9.6" fill="#495057">只有一个 Mutation 时根本不写 batchlog：这是「单分区 batch 等于普通写」的实现原因。</text>
+  <text x="48" y="224" font-size="9.6" fill="#495057">batchlog 的作用是恢复：coordinator 崩溃后 `BatchlogManager` 重放未完成的 mutation，避免永久丢失。</text>
+  <text x="48" y="248" font-size="9.6" fill="#B03A2E">它**不是** 2PC：没有隔离、不能回滚，失败时仍可能只应用了一部分（只是最终会被重放补齐）。</text>
+  <rect x="34" y="280" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="295" font-size="10.5" fill="#D9822B" font-weight="700">② 三种 batch 的代价差别</text>
+  <text x="48" y="306" font-size="9.6" fill="#495057">LOGGED（默认）：多一次 batchlog 写 + 恢复流量；跨 partition 才付这个成本。</text>
+  <text x="48" y="332" font-size="9.6" fill="#D9822B">UNLOGGED：只合并客户端往返，失败可能部分应用；跨 partition 使用会触发告警。</text>
+  <text x="48" y="358" font-size="9.6" fill="#495057">COUNTER batch：只能用于 counter 更新，语义与普通 batch 不同，不能混写。</text>
+  <text x="48" y="384" font-size="9.6" fill="#495057">另外还有两道阈值：`batch_size_warn_threshold_in_kb` 与 `batch_size_fail_threshold_in_kb`，大批次直接被拒。</text>
+  <text x="48" y="410" font-size="9.6" fill="#B03A2E">共同点：所有 mutation 经同一 coordinator 发起——**batch 不是并行写入工具**，反而把压力集中到一个节点。</text>
+  <rect x="34" y="466" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="481" font-size="10.5" fill="#D9822B" font-weight="700">③ 什么时候该用、什么时候不该</text>
+  <text x="48" y="492" font-size="9.6" fill="#495057">该用：同一实体在多张「按查询建的表」上的双写，希望协调节点崩溃后仍能补齐。</text>
+  <text x="48" y="518" font-size="9.6" fill="#D9822B">不该用：批量导入、跨分区大事务、想靠 batch 提升吞吐——这些场景应改数据模型或分批异步写。</text>
+  <text x="48" y="544" font-size="9.6" fill="#495057">判断标准：如果去掉 batch 语义上仍然正确，那它就只是「省往返」，用 UNLOGGED 或普通并发写更划算。</text>
+  <text x="48" y="592" font-size="9.8" fill="#33414F">读法：先看是否跨 partition（决定有没有 batchlog），再看是否需要恢复语义，最后看阈值是否被撞。</text>
+</svg>

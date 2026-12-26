@@ -31,6 +31,24 @@ RF 可在线调整，但改配置不等于旧数据已经复制到新位置：
 
 因此「RF=3 就一定跨三个 rack」并不成立；只有 DC 内至少三个 rack 时才成立。
 
+![图 1. NTS 放置与多 DC 等待：上半段是放置的四条硬规则，中间说明三种 CL 各等谁，下面列出 RF 变更后必须补做的动作。](./img/cass-nts-placement.svg)
+
+### 有效 RF 缩水是怎么发生的
+
+`min(配置 RF, 该 DC 节点数)` 这条规则的含义是：**RF 只是期望值，不是保证**。三种缩水场景：
+
+- **节点数不足**：DC 里只有 2 台却配了 RF=3，有效 RF 就是 2，`ALL` 也只等 2 个 ack。
+- **snitch 说错拓扑**：DC 里 6 台机器但都报同一个 rack，副本仍能凑够 3 份，但三份在同一机架——机架级故障会一次带走全部副本。
+- **transient 占位**：开启 transient replication 后，部分副本只存"全量副本的提示"，此时有效冗余要按 full replica 数算，而不是按配置 RF 算。
+
+判断方法：`nodetool status <ks>` 看各节点的 owns% 与 rack 分布，`nodetool describering <ks>` 看某个 range 的实际 replica 列表——配置值不等于实际布局。
+
+### RF 变更与 repair 的联动
+
+加 RF 之后，新副本只在**新写入**时才有数据，老数据必须靠 full repair 补齐；减 RF 之后，旧副本上的数据要 `cleanup` 才会释放。这两步都属于"拓扑变更"，共同点是**耗时与数据量成正比**，且会和 compaction 抢 IO。
+
+顺序上的经验：先改 RF → 跑 full repair（补齐）→ 再考虑 `cleanup`（释放），中间留出足够的 window，避免 repair 与 streaming 同时打满磁盘。
+
 ## Snitch
 
 Snitch 向 Cassandra 描述「网络拓扑与邻近性」，影响 replica 放置与 coordinator 选近 replica 读：

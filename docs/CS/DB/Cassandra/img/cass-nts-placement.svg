@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="612" viewBox="0 0 980 612" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7749" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7766" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="612" fill="#FCFBF6"/>
+  <rect width="980" height="612" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">NTS 放置：RF 是上限，rack 数与节点数才是现实</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— 有效 RF = min(配置 RF, 该 DC 节点数)；rack 不足时允许同 rack 多副本</text>
+  <rect x="34" y="92" width="912" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 放置的四条硬规则</text>
+  <rect x="48" y="116" width="216" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="156.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">有效 RF 取小</text>
+  <text x="156.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">配置 5 / 节点 3 → 3</text>
+  <rect x="286" y="116" width="216" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="394.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">同节点不重复</text>
+  <text x="394.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一个 range 里不出现两次</text>
+  <rect x="524" y="116" width="216" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="632.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">先铺满 rack</text>
+  <text x="632.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">rack 不够才同 rack 多放</text>
+  <rect x="762" y="116" width="178" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="851.0" y="150.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">缩水先减 transient</text>
+  <text x="851.0" y="167.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">保住 full 布局</text>
+  <text x="48" y="200" font-size="9.6" fill="#B03A2E">所以「RF=3 就跨三个机架」不成立：DC 内至少要有三个 rack 才成立。</text>
+  <text x="48" y="224" font-size="9.6" fill="#495057">snitch 说错 DC/rack，比 RF 配小更危险：副本会被算到同一机架，冗余在拓扑上并不存在。</text>
+  <text x="48" y="248" font-size="9.6" fill="#D9822B">改 DC/rack 前必须核对 keyspace 的 RF 与新拓扑是否匹配，否则实际冗余会静默下降。</text>
+  <rect x="34" y="288" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="303" font-size="10.5" fill="#D9822B" font-weight="700">② 多 DC：写发给谁、等谁</text>
+  <text x="48" y="314" font-size="9.6" fill="#495057">每个 DC 独立维持自己的 RF；写路径把 mutation 发往各 DC 的对应 replica。</text>
+  <text x="48" y="340" font-size="9.6" fill="#D9822B">`LOCAL_QUORUM` 只等本地 DC 的 quorum：远程请求仍会发出，但成功与否不影响返回。</text>
+  <text x="48" y="366" font-size="9.6" fill="#495057">`QUORUM` 等全局 full replica quorum，可能付出跨 DC 往返；`EACH_QUORUM` 要求每个 DC 各自达到本地 quorum。</text>
+  <text x="48" y="392" font-size="9.6" fill="#B03A2E">「不等异地」不等于「异地交给可靠队列」：远程写可能失败，最终靠 hint 与 repair 收敛。</text>
+  <text x="48" y="418" font-size="9.6" fill="#495057">这决定了一个常见误判：本地读到最新 ≠ 异地已有该数据，跨 DC 读取需要自己的 CL 保证。</text>
+  <text x="48" y="444" font-size="9.6" fill="#495057">选型口诀：延迟优先用 LOCAL_QUORUM，跨区一致优先 EACH_QUORUM，全局强读才用 QUORUM。</text>
+  <rect x="34" y="478" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="493" font-size="10.5" fill="#D9822B" font-weight="700">③ RF 变更之后要做什么</text>
+  <text x="48" y="504" font-size="9.6" fill="#D9822B">加 RF 不会自动补齐老数据：必须对该 keyspace 跑 full repair，否则新副本只覆盖新写入。</text>
+  <text x="48" y="530" font-size="9.6" fill="#495057">减 RF 时旧副本不会立刻清理：先 `nodetool cleanup`，再评估 repair 窗口。</text>
+  <text x="48" y="556" font-size="9.6" fill="#495057">两条都属「拓扑变更」，应在业务低峰执行，并盯住 streaming 与 compaction 的叠加压力。</text>
+  <text x="48" y="600" font-size="9.8" fill="#33414F">读法：先算有效 RF，再看 rack 数能否铺满，最后看 CL 等的是本地还是全局——三层都过，冗余才是真的。</text>
+</svg>
