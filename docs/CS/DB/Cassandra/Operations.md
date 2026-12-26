@@ -112,9 +112,9 @@ Cassandra 以“节点对等、线性扩展”著称，但“易扩展”不等�
 | 机制 | 5.0.9 落点 |
 | --- | --- |
 | JDK 支持 | `build.xml:41-48` |
-| vnode 默认 | `conf/cassandra.yaml:42` |
-| compaction throughput | `conf/cassandra.yaml:1251`、`Config.java:335-337` |
-| MV / SASI 默认关闭 | `conf/cassandra.yaml:1979-1992` |
+| vnode 默认 | `conf/cassandra.yaml` |
+| compaction throughput | `conf/cassandra.yaml`、`Config.java` |
+| MV / SASI 默认关闭 | `conf/cassandra.yaml` |
 | Auto Repair 两阶段启用 | `doc/modules/cassandra/pages/managing/operating/auto_repair.adoc:39-50` |
 | storage compatibility | `utils/StorageCompatibilityMode.java` |
 

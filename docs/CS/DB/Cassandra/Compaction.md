@@ -34,13 +34,13 @@ Compaction 不是单一算法，而是对 **read amplification、write amplifica
 
 | 策略 | 关键默认值 | 源码落点 |
 | --- | --- | --- |
-| STCS | `min_threshold=4`、`max_threshold=32`、`min_sstable_size=50MiB`、bucket `[0.5, 1.5]` | `schema/CompactionParams.java:79-99`、`SizeTieredCompactionStrategyOptions.java:26-44` |
-| LCS | `sstable_size_in_mb=160`、`fanout_size=10` | `LeveledCompactionStrategy.java:52-101` |
-| TWCS | `compaction_window_unit=DAYS`、`compaction_window_size=1`、`timestamp_resolution=MICROSECONDS` | `TimeWindowCompactionStrategyOptions.java:37-45` |
-| UCS | `scaling_parameters=T4`、`target_sstable_size=1GiB`、`min_sstable_size=100MiB`、`base_shard_count=4`、`sstable_growth=0.333` | `CassandraRelevantProperties.java:608-615` |
-| 节点级 | `compaction_throughput=64MiB/s`；compactor 数默认为 `min(8, max(2, min(CPU, 数据目录数)))` | `Config.java:335-337`、`DatabaseDescriptor.java:777-778` |
+| STCS | `min_threshold=4`、`max_threshold=32`、`min_sstable_size=50MiB`、bucket `[0.5, 1.5]` | `schema/CompactionParams.java`、`SizeTieredCompactionStrategyOptions.java` |
+| LCS | `sstable_size_in_mb=160`、`fanout_size=10` | `LeveledCompactionStrategy.java` |
+| TWCS | `compaction_window_unit=DAYS`、`compaction_window_size=1`、`timestamp_resolution=MICROSECONDS` | `TimeWindowCompactionStrategyOptions.java` |
+| UCS | `scaling_parameters=T4`、`target_sstable_size=1GiB`、`min_sstable_size=100MiB`、`base_shard_count=4`、`sstable_growth=0.333` | `CassandraRelevantProperties.java` |
+| 节点级 | `compaction_throughput=64MiB/s`；compactor 数默认为 `min(8, max(2, min(CPU, 数据目录数)))` | `Config.java`、`DatabaseDescriptor.java` |
 
-`cassandra_latest.yaml:1190-1197` 进一步把 UCS 的 `max_sstables_to_compact` 设为 **64**。这是该 profile 的显式配置，不应写成所有 UCS 部署的固定默认值。
+`cassandra_latest.yaml` 进一步把 UCS 的 `max_sstables_to_compact` 设为 **64**。这是该 profile 的显式配置，不应写成所有 UCS 部署的固定默认值。
 
 ## Size-Tiered Compaction Strategy
 
@@ -132,7 +132,7 @@ density = SSTable bytes / covered token range width
 
 `L<n>` 与 `T<n>` 的 `n` 必须至少为 2。等价关系包括 `N = L2 = T2 = 0`；但 **`T4` 不等于整数 `4`**：前者是 `w=2, f=t=4`，后者是 `w=4, f=t=6`。
 
-公式可直接对应 `UnifiedCompactionStrategy.java:106-147`：
+公式可直接对应 `UnifiedCompactionStrategy.java`：
 
 ```java
 fanout = w < 0 ? 2 - w : 2 + w;
@@ -205,19 +205,19 @@ HBase 的 major compaction 通常按 region 全量重写，代价集中；Cassan
 
 | 机制 | 5.0.9 源码落点 |
 | --- | --- |
-| 默认策略与阈值 | `schema/CompactionParams.java:79-105` |
-| STCS 大小桶 | `db/compaction/SizeTieredCompactionStrategyOptions.java:26-44` |
-| LCS 默认文件大小与 fanout | `db/compaction/LeveledCompactionStrategy.java:52-101` |
-| TWCS 默认窗口 | `db/compaction/TimeWindowCompactionStrategyOptions.java:37-45` |
-| UCS scaling 语法与公式 | `db/compaction/UnifiedCompactionStrategy.java:106-147` |
-| UCS 默认值 | `config/CassandraRelevantProperties.java:608-615` |
-| UCS density、shard 与 growth | `db/compaction/unified/Controller.java:85-108,248-285` |
-| UCS 按 overlap 选任务 | `db/compaction/UnifiedCompactionStrategy.java:588-678` |
-| UCS 积压时的输入选择 | `db/compaction/UnifiedCompactionStrategy.java:743-825` |
-| compaction 合并与写出 | `db/compaction/CompactionTask.java:202-244` |
-| 墓碑清除条件 | `db/compaction/CompactionIterator.java:341-405` |
-| compaction 限速 | `db/compaction/CompactionManager.java:186-223` |
-| latest profile 的 UCS 配置 | `conf/cassandra_latest.yaml:1183-1197` |
+| 默认策略与阈值 | `schema/CompactionParams.java` |
+| STCS 大小桶 | `db/compaction/SizeTieredCompactionStrategyOptions.java` |
+| LCS 默认文件大小与 fanout | `db/compaction/LeveledCompactionStrategy.java` |
+| TWCS 默认窗口 | `db/compaction/TimeWindowCompactionStrategyOptions.java` |
+| UCS scaling 语法与公式 | `db/compaction/UnifiedCompactionStrategy.java` |
+| UCS 默认值 | `config/CassandraRelevantProperties.java` |
+| UCS density、shard 与 growth | `db/compaction/unified/Controller.java` |
+| UCS 按 overlap 选任务 | `db/compaction/UnifiedCompactionStrategy.java` |
+| UCS 积压时的输入选择 | `db/compaction/UnifiedCompactionStrategy.java` |
+| compaction 合并与写出 | `db/compaction/CompactionTask.java` |
+| 墓碑清除条件 | `db/compaction/CompactionIterator.java` |
+| compaction 限速 | `db/compaction/CompactionManager.java` |
+| latest profile 的 UCS 配置 | `conf/cassandra_latest.yaml` |
 
 ## Links
 

@@ -22,7 +22,7 @@ RF 可在线调整，但改配置不等于旧数据已经复制到新位置：
 
 ### NetworkTopologyStrategy
 
-生产标准。按 DC 维度分别指定 RF，并结合 snitch 的 DC/rack 信息放置 replica。5.0.9 的放置算法有几个容易忽略的约束（`NetworkTopologyStrategy.java:115`）：
+生产标准。按 DC 维度分别指定 RF，并结合 snitch 的 DC/rack 信息放置 replica。5.0.9 的放置算法有几个容易忽略的约束（`NetworkTopologyStrategy.java`）：
 
 1. **有效 RF** 是 `min(配置 RF, 该 DC 节点数)`；配置 5 份但只有 3 个节点时，不会凭空产生第 4、5 个副本。
 2. 同一节点不能在同一 range 的 replica 列表中出现两次。
@@ -92,11 +92,11 @@ NetworkTopologyStrategy 下，每个 DC 独立维持自己的 RF 份副本。写
 
 | 机制 | 5.0.9 源码落点 |
 | --- | --- |
-| 有效 RF 与 rack 放置 | `locator/NetworkTopologyStrategy.java:115-225` |
-| replica plan 与 live 检查 | `locator/ReplicaPlans.java:98-160` |
-| 写 CL 与 pending 计数 | `db/ConsistencyLevel.java:172-191` |
-| full / transient 读请求 | `service/reads/AbstractReadExecutor.java:116-185` |
-| hint 目标过滤 | `service/StorageProxy.java:2423-2501` |
+| 有效 RF 与 rack 放置 | `locator/NetworkTopologyStrategy.java` |
+| replica plan 与 live 检查 | `locator/ReplicaPlans.java` |
+| 写 CL 与 pending 计数 | `db/ConsistencyLevel.java` |
+| full / transient 读请求 | `service/reads/AbstractReadExecutor.java` |
+| hint 目标过滤 | `service/StorageProxy.java` |
 | RF 增加后 full repair | `doc/modules/cassandra/pages/managing/operating/repair.adoc:104-108` |
 | transient 限制与转换 | `doc/modules/cassandra/pages/managing/operating/transientreplication.adoc:74-175` |
 

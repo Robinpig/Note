@@ -25,7 +25,7 @@ Cassandra 的主访问路径靠 **partition key** 直接定位。当查询条件
 
 ## SASI
 
-SASI 从 3.x 引入，把索引结构挂在 SSTable 上。5.0.9 并未删除它，但 `cassandra.yaml:1992` 的 `sasi_indexes_enabled` 默认为 `false`，并明确标注 experimental。
+SASI 从 3.x 引入，把索引结构挂在 SSTable 上。5.0.9 并未删除它，但 `cassandra.yaml` 的 `sasi_indexes_enabled` 默认为 `false`，并明确标注 experimental。
 
 ```sql
 CREATE CUSTOM INDEX ON myks.users (name)

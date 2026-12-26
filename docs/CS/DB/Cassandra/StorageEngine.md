@@ -9,8 +9,8 @@ Cassandra 的存储引擎属于 **LSM-tree 谱系**（与 LevelDB / RocksDB / HB
 一次写（INSERT/UPDATE/DELETE）在单节点上的流程：
 
 1. **构造 Mutation**：CQL 层把语句编译为 `Mutation`，其中包含一个或多个 `PartitionUpdate`；普通单分区写只触及一个分区。
-2. **CommitLog（WAL）**：durable write 在 replica 端先追加 CommitLog。`CassandraKeyspaceWriteHandler.beginWrite`（`:42`）在 `makeDurable=true` 时调用 `addToCommitLog`，随后才返回写上下文。
-3. **Memtable**：`ColumnFamilyStore.apply`（`:1467`）按 operation order / CommitLog position 选择 memtable，再调用 `Memtable.put`；因此重启重放与正常写入能落在正确的 memtable 代次。
+2. **CommitLog（WAL）**：durable write 在 replica 端先追加 CommitLog。`CassandraKeyspaceWriteHandler.beginWrite` 在 `makeDurable=true` 时调用 `addToCommitLog`，随后才返回写上下文。
+3. **Memtable**：`ColumnFamilyStore.apply` 按 operation order / CommitLog position 选择 memtable，再调用 `Memtable.put`；因此重启重放与正常写入能落在正确的 memtable 代次。
 4. **Flush**：memtable 达到清理阈值或内存压力时，写入屏障先等待屏障之前的写完成，再切换 memtable、flush 旧 memtable 成不可变 SSTable。
 5. **CommitLog 回收**：只有 flush 成功且得到连续的 CommitLog upper bound，`PostFlush` 才调用 `discardCompletedSegments`；flush 失败时保留日志，避免数据只剩内存却丢失恢复依据。
 6. **Compaction**：SSTable 只增不减，后台 compaction 合并（见 [Compaction](/docs/CS/DB/Cassandra/Compaction.md)）。
@@ -25,7 +25,7 @@ Cassandra 的存储引擎属于 **LSM-tree 谱系**（与 LevelDB / RocksDB / HB
 | `batch` | 每个写等待 CommitLog flush 完成 | 延迟与 fsync 次数最高 |
 | `group` | 多个写共享一次 flush，在 `commitlog_sync_group_window` 内聚合后确认 | 以有限等待换批量持久化 |
 
-`periodic` 的背压不是每次写都等待：`PeriodicCommitLogService.maybeWaitForSync`（`:36`）只在 `lastSyncedAt` 落后于 `now - blockWhenSyncLagsNanos` 时等待；未配置 `periodic_commitlog_sync_lag_block` 时，阈值默认为 sync period 的 **1.5 倍**（`DatabaseDescriptor.java:3423`）。
+`periodic` 的背压不是每次写都等待：`PeriodicCommitLogService.maybeWaitForSync` 只在 `lastSyncedAt` 落后于 `now - blockWhenSyncLagsNanos` 时等待；未配置 `periodic_commitlog_sync_lag_block` 时，阈值默认为 sync period 的 **1.5 倍**（`DatabaseDescriptor.java`）。
 
 ```java
 long expectedSyncTime = nanoTime() - blockWhenSyncLagsNanos;
@@ -76,7 +76,7 @@ flush 的正确性依赖一个不可拆分的边界：
 | 大分区 | row index 与缓存压力更明显 | trie 前缀定位更适合大分区 |
 | 兼容性 | 旧版本可读 | 旧版本不能读，升级前必须评估回滚边界 |
 
-BTI 的实际包是 `io.sstable.format.bti`，不是旧笔记中的 `io.sstable.format.trie`。`cassandra_latest.yaml:1165` 设置 `selected_format: bti`；标准配置没有该覆盖，`Config.java:373` 的默认格式为 `big`。BTI 不是「BIG 上加一个前缀压缩开关」，而是不同的 SSTable 读写实现。
+BTI 的实际包是 `io.sstable.format.bti`，不是旧笔记中的 `io.sstable.format.trie`。`cassandra_latest.yaml` 设置 `selected_format: bti`；标准配置没有该覆盖，`Config.java` 的默认格式为 `big`。BTI 不是「BIG 上加一个前缀压缩开关」，而是不同的 SSTable 读写实现。
 
 ## Read Path
 
@@ -85,7 +85,7 @@ replica 本地的一次分区读大致分为五步：
 1. **缓存**：先查 row cache；启用时返回缓存行。BIG 还可使用 key cache 直接定位 partition 偏移。
 2. **候选剪枝**：按 token range、统计信息与 Bloom filter 排除无关 SSTable；memtable 始终是候选来源。
 3. **本地合并**：读取 memtable 与候选 SSTable，对同一 cell 按 timestamp 做 LWW；删除标记、TTL 与复杂 cell 也参与合并。
-4. **Tombstone purge**：`ReadCommand`（`:865`）在合并后按 `gcBefore`、最老未修复墓碑时间与 `only_purge_repaired_tombstones` 决定哪些墓碑可对查询隐藏。
+4. **Tombstone purge**：`ReadCommand` 在合并后按 `gcBefore`、最老未修复墓碑时间与 `only_purge_repaired_tombstones` 决定哪些墓碑可对查询隐藏。
 5. **过滤与限额**：执行 row filter、limit，返回 `ReadResponse`；coordinator 再按 CL 做跨副本 digest 比对、LWW 与 read repair（见 [Consistency](/docs/CS/DB/Cassandra/Consistency.md)）。
 
 读延迟通常来自「候选 SSTable 数量 × 每个文件读取的 data block」，而不是单纯由 Bloom filter 决定。墓碑很多时，即使 Bloom 命中很少，也可能为证明「没有更新值」扫描大量旧版本。
@@ -110,7 +110,7 @@ TTL 过期最终也表示为带过期时间的墓碑，因此 TTL 表同样需�
 
 ## Trie Memtable (5.0)
 
-标准 YAML 的 `memtable.configurations.default.inherits` 是 `skiplist`；`cassandra_latest.yaml:800` 才改为 `trie`。可按表通过 `memtable` 属性选择配置。
+标准 YAML 的 `memtable.configurations.default.inherits` 是 `skiplist`；`cassandra_latest.yaml` 才改为 `trie`。可按表通过 `memtable` 属性选择配置。
 
 | 维度 | SkipListMemtable | TrieMemtable |
 | --- | --- | --- |

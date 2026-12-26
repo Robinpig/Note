@@ -65,11 +65,11 @@ CREATE TABLE users (
 
 | 机制 | 5.0.9 落点 |
 | --- | --- |
-| 认证与授权默认值 | `conf/cassandra.yaml:193-217` |
-| CIDR 默认实现与模式 | `conf/cassandra.yaml:250-274`、`auth/CassandraCIDRAuthorizer.java:40-55,114-152` |
-| 动态脱敏开关 | `conf/cassandra.yaml:1973`、`config/Config.java:639` |
-| 脱敏函数与列绑定 | `cql3/functions/masking/MaskingFcts.java:28-36`、`cql3/functions/masking/ColumnMask.java:51-84` |
-| 审计默认关闭 | `conf/cassandra.yaml:1891-1903` |
+| 认证与授权默认值 | `conf/cassandra.yaml` |
+| CIDR 默认实现与模式 | `conf/cassandra.yaml`、`auth/CassandraCIDRAuthorizer.java` |
+| 动态脱敏开关 | `conf/cassandra.yaml`、`config/Config.java` |
+| 脱敏函数与列绑定 | `cql3/functions/masking/MaskingFcts.java`、`cql3/functions/masking/ColumnMask.java` |
+| 审计默认关闭 | `conf/cassandra.yaml` |
 
 ## Links
 

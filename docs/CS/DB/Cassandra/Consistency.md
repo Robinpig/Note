@@ -17,7 +17,7 @@ Cassandra 的招牌是**可调一致性（Tunable Consistency）**：每条读�
 | `SERIAL` / `LOCAL_SERIAL` | Paxos consensus quorum，供 LWT 的 SERIAL 读/写 | 单 partition 条件更新 |
 | `NODE_LOCAL` | 仅 coordinator 本地，不用于普通跨副本语义 | 内部/测试 |
 
-`ConsistencyLevel.quorumFor`（`:91`）与 `localQuorumFor`（`:96`）直接给出公式；`EACH_QUORUM` 在写路径还会按 pending replica 调整每 DC 的等待数。`ANY` 由 `AnyWriteResponseHandler` 处理，hint 只说明写被某个协调节点接受，不能马上从 replica 读到。
+`ConsistencyLevel.quorumFor` 与 `localQuorumFor` 直接给出公式；`EACH_QUORUM` 在写路径还会按 pending replica 调整每 DC 的等待数。`ANY` 由 `AnyWriteResponseHandler` 处理，hint 只说明写被某个协调节点接受，不能马上从 replica 读到。
 
 ## NRW Model
 
@@ -48,17 +48,17 @@ Cassandra 的招牌是**可调一致性（Tunable Consistency）**：每条读�
 - `BLOCKING`：读发现分歧时等待修复写达到 CL，提供 monotonic quorum reads；但修复只覆盖 `SELECT` 读到的粒度，可能破坏比写入更细的分区级原子可见性。
 - `NONE`：coordinator 仍合并响应，但不发送修复 mutation；保留分区级写原子可见性，不提供 monotonic quorum reads。
 
-`speculative_retry` 默认是 `99p`（`TableParams.java:366`），与 `read_repair` 正交。`EACH_QUORUM` 或 `NeverSpeculativeRetryPolicy` 会禁用 speculative retry（`AbstractReadExecutor.java:202`），避免重复请求干扰每 DC 响应计数。
+`speculative_retry` 默认是 `99p`（`TableParams.java`），与 `read_repair` 正交。`EACH_QUORUM` 或 `NeverSpeculativeRetryPolicy` 会禁用 speculative retry（`AbstractReadExecutor.java`），避免重复请求干扰每 DC 响应计数。
 
 ## Digest Reads and Data Reconciliation
 
-一次单分区读的初始请求被拆成三类（`AbstractReadExecutor.java:178`）：
+一次单分区读的初始请求被拆成三类（`AbstractReadExecutor.java`）：
 
 - 少量 full replica 返回**全量 data**；
 - 其余 full replica 返回 **digest**；
 - transient replica 返回 transient data，不能只发 digest。
 
-`DigestResolver.responsesMatch`（`:105`）比较 full replica 的摘要；一致时直接使用已有 data response，省掉额外网络传输。若 transient replica 的数据仍含未合并内容，即使 full replica 摘要一致，也要用 `DataResolver` 再 reconcile（`DigestResolver.java:77`）。digest 是传输优化，不是新的一致性级别。
+`DigestResolver.responsesMatch` 比较 full replica 的摘要；一致时直接使用已有 data response，省掉额外网络传输。若 transient replica 的数据仍含未合并内容，即使 full replica 摘要一致，也要用 `DataResolver` 再 reconcile（`DigestResolver.java`）。digest 是传输优化，不是新的一致性级别。
 
 ## Hinted Handoff
 
@@ -103,7 +103,7 @@ Paxos 通过 prepare/promise、propose/accept 与 commit/read 完成竞争仲裁
 | `v2_without_linearizable_reads` | 2 | 1 | 牺牲 read/read 线性保证 |
 | `v2_without_linearizable_reads_or_rejected_writes` | 2 | 1 | 进一步牺牲被拒绝写语义 |
 
-所以「每个 LWT 固定四轮往返」只适用于默认 `v1` 写。`v2` 在 prepare 已能提供 linearizable read 时可直接返回，否则提交一个 empty proposal 后再返回（`Paxos.java:858`）。
+所以「每个 LWT 固定四轮往返」只适用于默认 `v1` 写。`v2` 在 prepare 已能提供 linearizable read 时可直接返回，否则提交一个 empty proposal 后再返回（`Paxos.java`）。
 
 ### Cost and Failure Modes
 
@@ -126,13 +126,13 @@ Paxos 通过 prepare/promise、propose/accept 与 commit/read 完成竞争仲裁
 
 | 机制 | 5.0.9 源码落点 |
 | --- | --- |
-| quorum / local quorum / each quorum | `db/ConsistencyLevel.java:91-191` |
-| 写等待与 hint | `service/AbstractWriteResponseHandler.java:227`、`service/StorageProxy.java:2423` |
-| 读请求拆分 | `service/reads/AbstractReadExecutor.java:116-218` |
-| digest 与 transient reconcile | `service/reads/DigestResolver.java:65-139` |
-| 默认 retry / read repair | `schema/TableParams.java:354-376` |
+| quorum / local quorum / each quorum | `db/ConsistencyLevel.java` |
+| 写等待与 hint | `service/AbstractWriteResponseHandler.java`、`service/StorageProxy.java` |
+| 读请求拆分 | `service/reads/AbstractReadExecutor.java` |
+| digest 与 transient reconcile | `service/reads/DigestResolver.java` |
+| 默认 retry / read repair | `schema/TableParams.java` |
 | read repair 语义 | `doc/modules/cassandra/pages/managing/operating/read_repair.adoc:23-71` |
-| Paxos variant | `conf/cassandra.yaml:1575-1602`、`service/paxos/Paxos.java:840-904` |
+| Paxos variant | `conf/cassandra.yaml`、`service/paxos/Paxos.java` |
 
 ## Links
 

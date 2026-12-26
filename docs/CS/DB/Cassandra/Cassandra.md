@@ -49,10 +49,10 @@ Cassandra 的骨架是**无主 P2P**：每个节点角色完全相同，都能�
 
 1. **协议解析**：native protocol v5 请求经 `org.apache.cassandra.transport` 进入 `org.apache.cassandra.cql3.QueryProcessor`；编译缓存把 CQL 变成 `ModificationStatement` / `SelectStatement`，最终形成 `Mutation` / `ReadCommand`。
 2. **构造副本计划**：`StorageProxy` 根据 partition key、keyspace 复制策略、DC/rack、CL 与 pending ranges 构造 `ReplicaPlan`；full、transient、pending replica 的参与规则不同。
-3. **协调写**：`StorageProxy.mutate`（`StorageProxy`）创建响应处理器并投递 mutation；`AbstractWriteResponseHandler.blockFor`按 CL 等待 ack，失败时在允许的条件下写 hint。
-4. **replica 落盘与入内存**：durable write 先在 `CassandraKeyspaceWriteHandler`（`:42`）追加 CommitLog，再由 `ColumnFamilyStore.apply`（`:1467`）选择 memtable 并写入；二者顺序是持久化语义的关键。
+3. **协调写**：`StorageProxy.mutate`（`StorageProxy`）创建响应处理器并投递 mutation；`AbstractWriteResponseHandler.blockFor` 按 CL 等待 ack，失败时在允许的条件下写 hint。
+4. **replica 落盘与入内存**：durable write 先在 `CassandraKeyspaceWriteHandler` 追加 CommitLog，再由 `ColumnFamilyStore.apply` 选择 memtable 并写入；二者顺序是持久化语义的关键。
 5. **协调读**：`StorageProxy.read` 构造 `SinglePartitionReadCommand` 等请求；`AbstractReadExecutor` 把候选请求分成 full-data、transient-data 与 digest，`DigestResolver` 在摘要一致时避免额外数据传输，不一致时再拉全量。
-6. **本地读**：`ReadCommand.executeLocally`依次执行索引查找、storage query、tombstone purge、row filter 与 limit；候选 SSTable 与 memtable 在本地合并后返回。
+6. **本地读**：`ReadCommand.executeLocally` 依次执行索引查找、storage query、tombstone purge、row filter 与 limit；候选 SSTable 与 memtable 在本地合并后返回。
 7. **节点间 RPC**：`net.MessagingService` 负责 internode 消息投递；4.0 的 messaging v2 改变协议实现，但不等于 5.0 已有 TCM。
 
 ### Metadata and Failure Detection
