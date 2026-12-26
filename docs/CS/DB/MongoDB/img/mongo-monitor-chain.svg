@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7741" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7758" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从症状到机制：指标必须能指回一个具体部件</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">MongoDB 8.0 —— 四个高频症状各自指向一条确定的因果链，先定位部件再谈调参</text>
+  <rect x="34" y="92" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四层：症状 → 指标 → 机制 → 处置</text>
+  <rect x="48" y="116" width="200" height="58" rx="9" fill="#FFFDF4" stroke="#495057" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">症状</text>
+  <text x="148.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">延迟抖、命中低</text>
+  <rect x="272" y="116" width="200" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="372.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">指标</text>
+  <text x="372.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">serverStatus 字段</text>
+  <rect x="496" y="116" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="596.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">机制</text>
+  <text x="596.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">哪个部件在排队</text>
+  <rect x="720" y="116" width="212" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="826.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">处置</text>
+  <text x="826.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">改配置或改写法</text>
+  <path d="M248 145 L272 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M472 145 L496 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M696 145 L720 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="196" font-size="9.6" fill="#B03A2E">跳层是排障最常见的错误：看到「缓存字节数高」就调大缓存，往往真正的问题是长快照挡住回收。</text>
+  <text x="48" y="220" font-size="9.6" fill="#495057">指标只说明「有多少」，机制才说明「为什么」；没有机制的指标不能进入处置。</text>
+  <text x="48" y="244" font-size="9.6" fill="#495057">FTDC 每秒采一次、按天落盘，是事后复盘唯一可靠的底稿；`mongostat` 只看当下一秒。</text>
+  <rect x="34" y="276" width="912" height="180" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="291" font-size="10.5" fill="#D9822B" font-weight="700">② 四条典型链</text>
+  <text x="48" y="302" font-size="9.6" fill="#495057">写延迟抖动 → journal 刷盘节奏 + 磁盘延迟 → 每次提交等 fsync；`j:true` 放大了这个等待。</text>
+  <text x="48" y="328" font-size="9.6" fill="#D9822B">缓存命中率下降 → eviction 计数与最长事务时长同升 → 旧版本被快照钉住；先收短事务再谈扩容。</text>
+  <text x="48" y="354" font-size="9.6" fill="#495057">从库持续落后 → `optimeDate` 差距 + 主库写放大 → apply 单线程回放；降写入放大比加从库有效。</text>
+  <text x="48" y="380" font-size="9.6" fill="#495057">连接被拒 → 当前连接数触顶 → 驱动未复用连接池或代理层无限扩连接；限流在入口做。</text>
+  <text x="48" y="406" font-size="9.6" fill="#495057">共同点：每条链都终止在「一个具体队列或一次具体 IO」，而不是「数据库慢」这种结论。</text>
+  <text x="48" y="432" font-size="9.6" fill="#D9822B">反过来也成立：如果一条链走不到具体部件，说明还缺一个指标，而不是缺一个参数。</text>
+  <rect x="34" y="468" width="912" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="483" font-size="10.5" fill="#D9822B" font-weight="700">③ 采集的三个层次</text>
+  <text x="48" y="494" font-size="9.6" fill="#495057">秒级：FTDC（`diagnostic.data/`）与 `serverStatus`，用于定位时间点，不带 SQL 级细节。</text>
+  <text x="48" y="520" font-size="9.6" fill="#495057">请求级：profiler（级别 1 + `slowms`）记录慢操作与执行计划，开销随采样率上升。</text>
+  <text x="48" y="546" font-size="9.6" fill="#495057">集合级：`mongotop` 与 `$indexStats`，回答「哪个集合/索引在承担读写」，用于容量与索引清理。</text>
+  <text x="48" y="588" font-size="9.8" fill="#33414F">读法：先认症状，再找一个能指回部件的指标，最后才允许自己动参数。</text>
+</svg>
