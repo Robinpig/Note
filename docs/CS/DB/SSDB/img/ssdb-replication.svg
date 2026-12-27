@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="716" viewBox="0 0 980 716" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="70" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="716" fill="#FCFBF6"/>
+  <rect width="980" height="716" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">复制：一条流两个阶段</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">copy 搬逻辑命令，sync 追 binlog 序号</text>
+  <rect x="56" y="92" width="400" height="300" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="107" font-size="10.5" fill="#D9822B" font-weight="700">主库</text>
+  <text x="72" y="122" font-size="9.5" fill="#495057">BinlogQueue（0x01 前缀键，seq 自增）</text>
+  <rect x="72" y="134" width="64" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="104.0" y="152.4" font-size="9" fill="#495057" text-anchor="middle">seq 101</text>
+  <rect x="148" y="134" width="64" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="152.4" font-size="9" fill="#495057" text-anchor="middle">seq 102</text>
+  <rect x="224" y="134" width="64" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="256.0" y="152.4" font-size="9" fill="#495057" text-anchor="middle">seq 103</text>
+  <rect x="300" y="134" width="64" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="332.0" y="152.4" font-size="9" fill="#495057" text-anchor="middle">seq 104</text>
+  <rect x="376" y="134" width="64" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="408.0" y="152.4" font-size="9" fill="#495057" text-anchor="middle">seq 105</text>
+  <text x="72" y="186" font-size="9" fill="#6C7A88">写线程是唯一生产者 → 序号与数据变更天然同序</text>
+  <rect x="72" y="204" width="368" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="256.0" y="239.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">copy 段</text>
+  <text x="256.0" y="256.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">迭代器从 h 扫到 s，按首字节翻译成逻辑命令</text>
+  <rect x="72" y="280" width="368" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="256.0" y="315.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">sync 段</text>
+  <text x="256.0" y="332.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">find_next(seq+1)，取当前值再发</text>
+  <text x="72" y="366" font-size="9" fill="#B03A2E">丢弃规则：copy 中若 log.key &gt; 游标 → 丢弃；丢弃后必须重建迭代器。</text>
+  <text x="72" y="384" font-size="9" fill="#6C7A88">（LevelDB 迭代器只看得到创建之前的写入）</text>
+  <rect x="524" y="92" width="400" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="534" y="107" font-size="10.5" fill="#3C6E9F" font-weight="700">从库</text>
+  <rect x="540" y="120" width="368" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="724.0" y="151.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">sync140  last_seq  last_key  type</text>
+  <text x="724.0" y="168.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">请求带上断点与模式（sync / mirror）</text>
+  <rect x="540" y="190" width="368" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="724.0" y="221.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">重放逻辑命令</text>
+  <text x="724.0" y="238.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">走正常写路径 → 索引与计数重新算出来</text>
+  <rect x="540" y="260" width="368" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="724.0" y="291.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">状态机</text>
+  <text x="724.0" y="308.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">DISCONNECTED → INIT → COPY → SYNC</text>
+  <rect x="540" y="330" width="368" height="44" rx="9" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="724.0" y="356.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">OUT_OF_SYNC</text>
+  <text x="724.0" y="373.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">不会自愈，只能人工重置重做全量</text>
+  <path d="M460 235 L520 190" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M520 240 L460 300" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="56" y="408" width="868" height="176" rx="6" fill="#F8FAFC" stroke="#33414F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="423" font-size="10.5" fill="#33414F" font-weight="700">两个阶段各自的关键取舍</text>
+  <text x="72" y="438" font-size="9.5" fill="#495057">① copy 只发四类数据行（k / h / s / q），不发长度计数与分数索引 —— 从库靠命令重放重建，避免拿到「有成员没索引」的残骸。</text>
+  <text x="72" y="462" font-size="9.5" fill="#495057">② sync 发的是「当前值」而不是历史操作：同一 key 连改多次只需发最终态，但复制流不能当 CDC 用。</text>
+  <text x="72" y="486" font-size="9.5" fill="#495057">③ 队列的 QPUSH / QSET 即使 raw_get 取不到值也要发空包，让「先 push 后 pop」的顺序在从库成立。</text>
+  <text x="72" y="510" font-size="9.5" fill="#495057">④ mirror 模式把收到的变更写成 MIRROR 类型并在每 1000 条插一个 noop，避免双主互灌；冲突无人裁决。</text>
+  <text x="72" y="534" font-size="9.5" fill="#495057">⑤ sync_speed 限的是主库带宽（-1 不限）：主库被复制流打满时，前台写会一起变慢。</text>
+  <text x="72" y="562" font-size="9.5" fill="#B03A2E">运维底线：binlog.capacity 决定从库能落后多久；写入 5 万/秒时，2000 万条只够六七分钟。</text>
+  <text x="56" y="620" font-size="10" fill="#22303C">全量复制最容易被忽略的一句源码提醒：迭代器持有的是一份隐式快照，新建的 key 不会出现在已有迭代器里。</text>
+  <text x="56" y="644" font-size="10" fill="#22303C">所以「丢弃游标之后的日志」这条规则一旦触发，就必须把迭代器销毁重建，否则游标之后的数据永远扫不到。</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="664" viewBox="0 0 980 664" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="100" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="664" fill="#FCFBF6"/>
+  <rect width="980" height="664" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">起、看、备、修</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">默认值里有三个会直接咬人的地方</text>
+  <rect x="56" y="92" width="300" height="232" rx="6" fill="#F8FAFC" stroke="#33414F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="107" font-size="10.5" fill="#33414F" font-weight="700">启动三件套</text>
+  <text x="72" y="122" font-size="9.5" fill="#495057">① conf 必须 TAB 缩进</text>
+  <text x="72" y="146" font-size="9.5" fill="#495057">② work_dir 目录必须已存在</text>
+  <text x="72" y="170" font-size="9.5" fill="#495057">③ 打不开 data 库就直接退出</text>
+  <text x="72" y="200" font-size="9.2" fill="#3C6E9F">ssdb-server -d /etc/ssdb.conf</text>
+  <text x="72" y="222" font-size="9.2" fill="#3C6E9F">ssdb-server -d /etc/ssdb.conf -s stop</text>
+  <text x="72" y="244" font-size="9.2" fill="#3C6E9F">ssdb-cli -p 8888</text>
+  <text x="72" y="280" font-size="9" fill="#B03A2E">没有只读降级这种中间态</text>
+  <text x="72" y="302" font-size="9" fill="#B03A2E">等于把磁盘故障直接暴露成起不来</text>
+  <rect x="376" y="92" width="548" height="232" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="386" y="107" font-size="10.5" fill="#D9822B" font-weight="700">info 里真正要看的字段</text>
+  <text x="392" y="124" font-size="9.5" fill="#22303C" font-weight="700">version</text>
+  <text x="530" y="124" font-size="9.2" fill="#495057">取自编译宏，1.9.9 会自报 1.9.8</text>
+  <text x="392" y="156" font-size="9.5" fill="#22303C" font-weight="700">links / total_calls</text>
+  <text x="530" y="156" font-size="9.2" fill="#495057">连接数 / 累计调用数（不是速率）</text>
+  <text x="392" y="188" font-size="9.5" fill="#22303C" font-weight="700">dbsize</text>
+  <text x="530" y="188" font-size="9.2" fill="#495057">数据规模估算</text>
+  <text x="392" y="220" font-size="9.5" fill="#22303C" font-weight="700">binlogs</text>
+  <text x="530" y="220" font-size="9.2" fill="#495057">capacity、min_seq、max_seq —— 复制健康度</text>
+  <text x="392" y="252" font-size="9.5" fill="#22303C" font-weight="700">replication</text>
+  <text x="530" y="252" font-size="9.2" fill="#495057">每个下游的状态与游标</text>
+  <text x="392" y="284" font-size="9.5" fill="#22303C" font-weight="700">serv_key_range</text>
+  <text x="530" y="284" font-size="9.2" fill="#495057">本实例负责的 KV 区间</text>
+  <rect x="56" y="344" width="868" height="120" rx="6" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="359" font-size="10.5" fill="#B03A2E" font-weight="700">三个容易踩的默认值</text>
+  <text x="72" y="374" font-size="9.6" fill="#495057">binlog: no —— 默认不开，开了才有增量复制；没开就只剩全量。</text>
+  <text x="72" y="396" font-size="9.6" fill="#495057">cache_size: 16 MB —— 对现代机器太小；它还会连带把 max_open_files 推到 500 下限。</text>
+  <text x="72" y="418" font-size="9.6" fill="#495057">compaction_speed: 4096 MB/s —— 约等于不限速；磁盘 util 打满时读延迟会整片抬升。</text>
+  <text x="72" y="444" font-size="9.6" fill="#B03A2E">另有一条与性能无关但会改语义的：1.9.6 起 SSDB_KEY_LEN_MAX 同样约束 KV；1.9.5 起 setbit 位序才与 Redis 一致。</text>
+  <rect x="56" y="484" width="868" height="120" rx="6" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="499" font-size="10.5" fill="#6C7A88" font-weight="700">工具箱</text>
+  <rect x="72" y="512" width="132" height="66" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="138.0" y="549.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">ssdb-cli</text>
+  <text x="138.0" y="566.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">交互排查</text>
+  <rect x="214" y="512" width="132" height="66" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="280.0" y="549.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">ssdb-bench</text>
+  <text x="280.0" y="566.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">压测</text>
+  <rect x="356" y="512" width="132" height="66" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="422.0" y="549.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">ssdb-dump</text>
+  <text x="422.0" y="566.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">在线一致备份</text>
+  <rect x="498" y="512" width="132" height="66" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="564.0" y="549.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">ssdb-repair</text>
+  <text x="564.0" y="566.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">能读多少救多少</text>
+  <rect x="640" y="512" width="132" height="66" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="706.0" y="549.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">ssdb-migrate</text>
+  <text x="706.0" y="566.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">按命令层搬家</text>
+  <rect x="782" y="512" width="132" height="66" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="848.0" y="549.0" font-size="9.5" fill="#22303C" text-anchor="middle" font-weight="700">leveldb-import</text>
+  <text x="848.0" y="566.0" font-size="8.5" fill="#6C7A88" text-anchor="middle">离线灌数据</text>
+  <text x="72" y="596" font-size="9" fill="#6C7A88">dump / repair 内部把 max_file_size 压到 32 MB：中断损失更小，但文件数暴涨，恢复完记得 compact。</text>
+  <text x="56" y="632" font-size="9.8" fill="#22303C">升级顺序：先从库、再切主；跨版本要核对 key 长度收紧与 setbit 位序变更，升完补跑 hfix / zfix / qfix。</text>
+</svg>

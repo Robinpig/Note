@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="676" viewBox="0 0 980 676" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="88" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="676" fill="#FCFBF6"/>
+  <rect width="980" height="676" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">RESP 进来之后发生了什么</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">能不能连是协议问题，能不能用是这张表的问题</text>
+  <rect x="56" y="100" width="190" height="64" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="151.0" y="136.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">redis-cli / SDK</text>
+  <text x="151.0" y="153.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">发 RESP 数组</text>
+  <rect x="300" y="100" width="190" height="64" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="395.0" y="136.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">首字节判断</text>
+  <text x="395.0" y="153.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">'*' → RedisLink</text>
+  <path d="M246 132 L296 132" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="544" y="100" width="380" height="64" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="734.0" y="136.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">cmd_table 查表</text>
+  <text x="734.0" y="153.0" font-size="9" fill="#6C7A88" text-anchor="middle">redis_cmd → ssdb_cmd + 策略 + 回包类型</text>
+  <rect x="56" y="196" width="868" height="168" rx="6" fill="#F8FAFC" stroke="#33414F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="211" font-size="10.5" fill="#33414F" font-weight="700">三种翻译方式</text>
+  <text x="72" y="226" font-size="9.8" fill="#495057">① 直通（AUTO）：get / set / hget / llen —— 同名同参，直接转发</text>
+  <text x="72" y="250" font-size="9.8" fill="#495057">② 特化策略：参数顺序或回包形态不同，必须重排</text>
+  <text x="104" y="274" font-size="9.5" fill="#D9822B">zadd k s1 m1 s2 m2   →   multi_zset k m1 s1 m2 s2</text>
+  <text x="104" y="296" font-size="9.5" fill="#D9822B">setex k 10 v         →   setx k v 10</text>
+  <text x="104" y="318" font-size="9.5" fill="#D9822B">zrangebyscore k -inf +inf   →   zscan k '' '' '' limit</text>
+  <text x="72" y="346" font-size="9.8" fill="#B03A2E">③ 不认识：select / type / eval / scan / multi / stream / set —— 直接回 Unknown Command</text>
+  <rect x="56" y="384" width="420" height="156" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="399" font-size="10.5" fill="#3C6E9F" font-weight="700">回包重塑</text>
+  <rect x="72" y="410" width="130" height="24" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="137.0" y="425.4" font-size="8.5" fill="#495057" text-anchor="middle">REPLY_STATUS</text>
+  <text x="216" y="427" font-size="9" fill="#495057">+OK</text>
+  <rect x="72" y="440" width="130" height="24" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="137.0" y="455.4" font-size="8.5" fill="#495057" text-anchor="middle">REPLY_INT</text>
+  <text x="216" y="457" font-size="9" fill="#495057">:N</text>
+  <rect x="72" y="470" width="130" height="24" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="137.0" y="485.4" font-size="8.5" fill="#495057" text-anchor="middle">REPLY_BULK</text>
+  <text x="216" y="487" font-size="9" fill="#495057">$len …</text>
+  <rect x="72" y="500" width="130" height="24" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="137.0" y="515.4" font-size="8.5" fill="#495057" text-anchor="middle">REPLY_MULTI_BULK</text>
+  <text x="216" y="517" font-size="9" fill="#495057">*N …</text>
+  <text x="72" y="528" font-size="8.8" fill="#6C7A88">SSDB 原生回包以 ok / not_found 开头，翻译层剥状态词后重塑</text>
+  <rect x="504" y="384" width="420" height="156" rx="6" fill="#FDF1E4" stroke="#B03A2E" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="399" font-size="10.5" fill="#B03A2E" font-weight="700">语义差异（不是「不支持」，而是「支持但不同」）</text>
+  <text x="518" y="412" font-size="9.2" fill="#B03A2E">SET 之后旧 TTL 保留 → 到点删掉新值</text>
+  <text x="518" y="434" font-size="9.2" fill="#B03A2E">ZADD 的 1.5 → 截断为 1（score 是 int64）</text>
+  <text x="518" y="456" font-size="9.2" fill="#B03A2E">KEYS * → 参数个数不符被拒（要 start end limit）</text>
+  <text x="518" y="478" font-size="9.2" fill="#B03A2E">空 key / 超 255 字节 key → 返回 ok 0</text>
+  <text x="518" y="500" font-size="9.2" fill="#B03A2E">ZINCRBY 回整数，Redis 回浮点串</text>
+  <text x="518" y="522" font-size="9.2" fill="#B03A2E">认证是连接级的：重连后必须重新 auth</text>
+  <text x="56" y="578" font-size="9.8" fill="#22303C">迁移动手前的顺序：命令清点（对照命令表）→ 语义核对（小数分数 / set 后 TTL / keys 参数 / 长 key）→ 客户端替换点（连接池认证、SCAN 分页替代）→ 压测。</text>
+  <text x="56" y="602" font-size="9.8" fill="#495057">只做第一步就上线，最常见的翻车是「命令都返回成功，但数据悄悄不对」。</text>
+</svg>

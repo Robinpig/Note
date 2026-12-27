@@ -88,7 +88,7 @@ Pika 的问题几乎都不在 CPU 上。四个高频场景：大 key（无法拆
 - [DataBases](/docs/CS/DB/DB.md?id=mysql)
 - [Redis](/docs/CS/DB/Redis/Redis.md)
 - [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)
-- [SSDB](/docs/CS/DB/SSDB.md)
+- [SSDB](/docs/CS/DB/SSDB/SSDB.md)
 
 ## References
 

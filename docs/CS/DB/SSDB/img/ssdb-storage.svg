@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="58" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">磁盘布局：两个库、一段 binlog 区</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">binlog 不是文件，是 0x01 前缀的一批键</text>
+  <rect x="56" y="92" width="300" height="210" rx="6" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="107" font-size="10.5" fill="#6C7A88" font-weight="700">work_dir</text>
+  <rect x="72" y="118" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">data/</text>
+  <text x="300" y="141" font-size="9" fill="#6C7A88" text-anchor="end">业务数据 + binlog</text>
+  <rect x="72" y="162" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="184.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">meta/</text>
+  <text x="300" y="185" font-size="9" fill="#6C7A88" text-anchor="end">key_range 账本</text>
+  <rect x="72" y="206" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="228.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">log.txt</text>
+  <text x="300" y="229" font-size="9" fill="#6C7A88" text-anchor="end">按 rotate.size 切分</text>
+  <rect x="72" y="250" width="268" height="36" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="272.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">ssdb.pid</text>
+  <text x="300" y="273" font-size="9" fill="#6C7A88" text-anchor="end">-d 守护模式写入</text>
+  <text x="72" y="320" font-size="9" fill="#B03A2E">目录必须事先存在，服务不会创建</text>
+  <rect x="376" y="92" width="548" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="386" y="107" font-size="10.5" fill="#D9822B" font-weight="700">data 库的键空间（按首字节排序）</text>
+  <rect x="392" y="126" width="56" height="30" rx="4" fill="#FDF1E4" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="420.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">0x01</text>
+  <rect x="451" y="126" width="56" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="479.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">H</text>
+  <rect x="510" y="126" width="56" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="538.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">Q</text>
+  <rect x="569" y="126" width="56" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="597.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">Z</text>
+  <rect x="628" y="126" width="56" height="30" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="656.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">h</text>
+  <rect x="687" y="126" width="56" height="30" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="715.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">k</text>
+  <rect x="746" y="126" width="56" height="30" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="774.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">q</text>
+  <rect x="805" y="126" width="56" height="30" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="833.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">s</text>
+  <rect x="864" y="126" width="56" height="30" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="892.0" y="144.4" font-size="9.5" fill="#495057" text-anchor="middle">z</text>
+  <text x="392" y="176" font-size="9" fill="#6C7A88">→ 字节序即排序，find_next(seq) 只需一次 seek</text>
+  <text x="392" y="198" font-size="9" fill="#6C7A88">→ binlog 与业务数据同库：共享 compaction、共享写放大</text>
+  <rect x="560" y="218" width="348" height="50" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="734.0" y="247.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">copy 区间 [ h , s ]</text>
+  <text x="734.0" y="264.0" font-size="9" fill="#6C7A88" text-anchor="middle">四类业务数据行都在这一段里</text>
+  <path d="M560 243 L372 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar2)"/>
+  <path d="M908 243 L908 160" fill="none" stroke="#3C6E9F" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar2)"/>
+  <text x="392" y="300" font-size="9.5" fill="#495057">长度计数（H/Q/Z）与分数索引（z）不在区间内 —— 从库靠重放命令重建它们。</text>
+  <rect x="56" y="368" width="868" height="150" rx="6" fill="#F8FAFC" stroke="#33414F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="383" font-size="10.5" fill="#33414F" font-weight="700">binlog 保留：水位线 + 50ms 轮询</text>
+  <text x="72" y="400" font-size="9.5" fill="#495057">capacity = replication.binlog.capacity     release 默认 2000 万条，debug 构建只有 1 万条（同一份源码里的两个常量）</text>
+  <text x="72" y="424" font-size="9.5" fill="#495057">清理线程：若 (max_seq - min_seq) &gt;= capacity + 10000  →  删除 [min_seq, max_seq - capacity]</text>
+  <text x="72" y="448" font-size="9.5" fill="#B03A2E">推论：从库落后条数一旦超过 capacity，就只能重做全量 —— 容量即「能容忍断流多久」</text>
+  <text x="72" y="472" font-size="9.5" fill="#6C7A88">另：启动时那一轮全量清理默认不执行，源码注释承认它有性能问题。</text>
+  <rect x="56" y="536" width="868" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="551" font-size="10.5" fill="#D9822B" font-weight="700">参数与默认值</text>
+  <rect x="72" y="566" width="160" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="152.0" y="585.4" font-size="9.5" fill="#495057" text-anchor="middle">cache_size</text>
+  <text x="152" y="618" font-size="8.8" fill="#6C7A88" text-anchor="middle">16 MB</text>
+  <rect x="242" y="566" width="160" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="322.0" y="585.4" font-size="9.5" fill="#495057" text-anchor="middle">write_buffer</text>
+  <text x="322" y="618" font-size="8.8" fill="#6C7A88" text-anchor="middle">16 MB</text>
+  <rect x="412" y="566" width="160" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="492.0" y="585.4" font-size="9.5" fill="#495057" text-anchor="middle">block_size</text>
+  <text x="492" y="618" font-size="8.8" fill="#6C7A88" text-anchor="middle">32 KB</text>
+  <rect x="582" y="566" width="160" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="662.0" y="585.4" font-size="9.5" fill="#495057" text-anchor="middle">compaction_speed</text>
+  <text x="662" y="618" font-size="8.8" fill="#6C7A88" text-anchor="middle">4096 MB/s ≈ 不限</text>
+  <rect x="752" y="566" width="160" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="832.0" y="585.4" font-size="9.5" fill="#495057" text-anchor="middle">max_open_files</text>
+  <text x="832" y="618" font-size="8.8" fill="#6C7A88" text-anchor="middle">由 cache 推算，夹在 500~1000</text>
+  <text x="72" y="648" font-size="9.5" fill="#495057">内置 LevelDB 1.20 只有一处实质改造：把 compaction 限速做进 db_impl，每压一兆按速率补睡。</text>
+</svg>

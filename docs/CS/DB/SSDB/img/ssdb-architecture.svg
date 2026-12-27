@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="716" viewBox="0 0 980 716" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="40" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="716" fill="#FCFBF6"/>
+  <rect width="980" height="716" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">请求路径与线程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一个命令从 socket 到 LevelDB，中间只有两处排队</text>
+  <rect x="56" y="104" width="150" height="68" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="131.0" y="142.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">客户端</text>
+  <text x="131.0" y="159.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">redis-cli / SDK</text>
+  <rect x="240" y="104" width="180" height="68" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="330.0" y="142.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">事件循环</text>
+  <text x="330.0" y="159.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单线程 + tick 定时</text>
+  <rect x="454" y="104" width="200" height="68" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="554.0" y="142.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Link 解析</text>
+  <text x="554.0" y="159.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">首字节判断协议</text>
+  <rect x="690" y="78" width="232" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="111.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">读池 ×10</text>
+  <text x="806.0" y="128.0" font-size="9" fill="#6C7A88" text-anchor="middle">rt 命令，直接读库</text>
+  <rect x="690" y="152" width="232" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="185.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">写池 ×1</text>
+  <text x="806.0" y="202.0" font-size="9" fill="#6C7A88" text-anchor="middle">wt 命令，必须为 1</text>
+  <path d="M206 138 L236 138" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M420 138 L450 138" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M654 128 L686 108" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M654 148 L686 178" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="430" y="288" width="330" height="74" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="595.0" y="329.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SSDBImpl 命令层</text>
+  <text x="595.0" y="346.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Transaction + WriteBatch + binlog</text>
+  <path d="M686 181 L664 284" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M686 108 L622 284" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <rect x="430" y="424" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="530.0" y="461.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">data LevelDB</text>
+  <text x="530.0" y="478.0" font-size="9" fill="#6C7A88" text-anchor="middle">业务数据 + 0x01 binlog</text>
+  <rect x="660" y="424" width="210" height="66" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="765.0" y="461.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">meta LevelDB</text>
+  <text x="765.0" y="478.0" font-size="9" fill="#6C7A88" text-anchor="middle">key_range 账本</text>
+  <path d="M560 362 L530 420" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M660 362 L740 420" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <rect x="56" y="288" width="340" height="240" rx="6" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="303" font-size="10.5" fill="#6C7A88" font-weight="700">后台线程（各自独立）</text>
+  <rect x="72" y="314" width="308" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="226.0" y="344.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">binlog 清理</text>
+  <text x="226.0" y="361.0" font-size="9" fill="#6C7A88" text-anchor="middle">50ms 轮询，按 capacity 水位删除</text>
+  <rect x="72" y="376" width="308" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="226.0" y="406.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">TTL 过期</text>
+  <text x="226.0" y="423.0" font-size="9" fill="#6C7A88" text-anchor="middle">10ms 轮询隐藏 zset</text>
+  <rect x="72" y="438" width="308" height="68" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="226.0" y="476.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">复制通道</text>
+  <text x="226.0" y="493.0" font-size="9" fill="#6C7A88" text-anchor="middle">BackendSync 推 / Slave 拉</text>
+  <path d="M380 340 L426 320" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M380 402 L426 330" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M380 470 L426 350" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="56" y="556" font-size="10" fill="#495057">排障分清三处：池队列满 = 收到但没执行；链接挂起 = 同一连接后续请求都在等；写线程独占 = 一条慢写把后面全排住。</text>
+  <text x="56" y="580" font-size="10" fill="#495057">另有一类不投池的命令（auth / info / slaveof）直接在事件循环里跑，它们一慢，所有定时任务跟着延后。</text>
+  <rect x="56" y="600" width="868" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="615" font-size="10.5" fill="#D9822B" font-weight="700">命令标志决定去向</text>
+  <rect x="74" y="628" width="196" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="172.0" y="646.4" font-size="9.5" fill="#495057" text-anchor="middle">rt  只读 → 读池</text>
+  <rect x="286" y="628" width="196" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="384.0" y="646.4" font-size="9.5" fill="#495057" text-anchor="middle">wt  写 → 写池</text>
+  <rect x="498" y="628" width="196" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="596.0" y="646.4" font-size="9.5" fill="#495057" text-anchor="middle">r / w  不投池，事件循环内执行</text>
+  <rect x="710" y="628" width="196" height="30" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="808.0" y="646.4" font-size="9.5" fill="#495057" text-anchor="middle">b  复制通道专用</text>
+  <text x="74" y="684" font-size="9.5" fill="#6C7A88">readonly: yes 时带写标志的命令统一回 Forbidden Command；未认证连接只允许 auth 与 ping。</text>
+</svg>

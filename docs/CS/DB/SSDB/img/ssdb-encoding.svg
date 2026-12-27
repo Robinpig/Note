@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="736" viewBox="0 0 980 736" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="48" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="736" fill="#FCFBF6"/>
+  <rect width="980" height="736" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">四类结构的行布局</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">第一字节定族，长度前缀定边界，大端定顺序</text>
+  <text x="56" y="116" font-size="11.5" fill="#22303C" font-weight="700">KV</text>
+  <rect x="148" y="96" width="40" height="28" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="113.4" font-size="9" fill="#495057" text-anchor="middle">k</text>
+  <rect x="192" y="96" width="300" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="342.0" y="113.4" font-size="9" fill="#495057" text-anchor="middle">key</text>
+  <text x="148" y="140" font-size="9" fill="#6C7A88">值就是 value，没有任何附加结构</text>
+  <text x="56" y="190" font-size="11.5" fill="#22303C" font-weight="700">HASH</text>
+  <rect x="148" y="170" width="40" height="28" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="187.4" font-size="9" fill="#495057" text-anchor="middle">h</text>
+  <rect x="192" y="170" width="48" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="216.0" y="187.4" font-size="9" fill="#495057" text-anchor="middle">len</text>
+  <rect x="244" y="170" width="150" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="319.0" y="187.4" font-size="9" fill="#495057" text-anchor="middle">name</text>
+  <rect x="398" y="170" width="34" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="415.0" y="187.4" font-size="9" fill="#495057" text-anchor="middle">=</text>
+  <rect x="436" y="170" width="240" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="556.0" y="187.4" font-size="9" fill="#495057" text-anchor="middle">field</text>
+  <text x="148" y="214" font-size="9" fill="#6C7A88">名字前带一字节长度，所以名字里可以有任意字节</text>
+  <text x="56" y="264" font-size="11.5" fill="#22303C" font-weight="700">HSIZE</text>
+  <rect x="148" y="244" width="40" height="28" rx="4" fill="#FDF1E4" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="261.4" font-size="9" fill="#495057" text-anchor="middle">H</text>
+  <rect x="192" y="244" width="200" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="292.0" y="261.4" font-size="9" fill="#495057" text-anchor="middle">name</text>
+  <text x="148" y="288" font-size="9" fill="#6C7A88">值 = 8 字节计数；hclear / hincr 都要维护它</text>
+  <text x="56" y="338" font-size="11.5" fill="#22303C" font-weight="700">ZSET</text>
+  <rect x="148" y="318" width="40" height="28" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="335.4" font-size="9" fill="#495057" text-anchor="middle">s</text>
+  <rect x="192" y="318" width="48" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="216.0" y="335.4" font-size="9" fill="#495057" text-anchor="middle">len</text>
+  <rect x="244" y="318" width="150" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="319.0" y="335.4" font-size="9" fill="#495057" text-anchor="middle">name</text>
+  <rect x="398" y="318" width="48" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="422.0" y="335.4" font-size="9" fill="#495057" text-anchor="middle">len</text>
+  <rect x="450" y="318" width="220" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="560.0" y="335.4" font-size="9" fill="#495057" text-anchor="middle">member</text>
+  <text x="148" y="362" font-size="9" fill="#6C7A88">值 = 8 字节整数分数，按成员查分数走这条</text>
+  <text x="56" y="412" font-size="11.5" fill="#22303C" font-weight="700">ZSCORE</text>
+  <rect x="148" y="392" width="40" height="28" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">z</text>
+  <rect x="192" y="392" width="48" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="216.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">len</text>
+  <rect x="244" y="392" width="130" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="309.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">name</text>
+  <rect x="378" y="392" width="66" height="28" rx="4" fill="#FDF1E4" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="411.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">- 或 =</text>
+  <rect x="448" y="392" width="92" height="28" rx="4" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="494.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">8B score</text>
+  <rect x="544" y="392" width="28" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="558.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">=</text>
+  <rect x="576" y="392" width="150" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="651.0" y="409.4" font-size="9" fill="#495057" text-anchor="middle">member</text>
+  <text x="148" y="436" font-size="9" fill="#6C7A88">分数符号单独占一字节：负数天然排在正数前</text>
+  <text x="56" y="486" font-size="11.5" fill="#22303C" font-weight="700">QUEUE</text>
+  <rect x="148" y="466" width="40" height="28" rx="4" fill="#EAF2F8" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="483.4" font-size="9" fill="#495057" text-anchor="middle">q</text>
+  <rect x="192" y="466" width="48" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="216.0" y="483.4" font-size="9" fill="#495057" text-anchor="middle">len</text>
+  <rect x="244" y="466" width="150" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="319.0" y="483.4" font-size="9" fill="#495057" text-anchor="middle">name</text>
+  <rect x="398" y="466" width="92" height="28" rx="4" fill="#FFFDF4" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="444.0" y="483.4" font-size="9" fill="#495057" text-anchor="middle">8B seq</text>
+  <rect x="494" y="466" width="200" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="594.0" y="483.4" font-size="9" fill="#495057" text-anchor="middle">item</text>
+  <text x="148" y="510" font-size="9" fill="#6C7A88">seq 大端，所以字节序 = 先进先出顺序</text>
+  <text x="56" y="560" font-size="11.5" fill="#22303C" font-weight="700">QSIZE</text>
+  <rect x="148" y="540" width="40" height="28" rx="4" fill="#FDF1E4" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="168.0" y="557.4" font-size="9" fill="#495057" text-anchor="middle">Q</text>
+  <rect x="192" y="540" width="200" height="28" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="292.0" y="557.4" font-size="9" fill="#495057" text-anchor="middle">name</text>
+  <text x="148" y="584" font-size="9" fill="#6C7A88">值 = 8 字节长度；头尾指针借 seq 2 / 3 两个保留槽</text>
+  <rect x="56" y="620" width="868" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="635" font-size="10.5" fill="#D9822B" font-weight="700">为什么大端</text>
+  <text x="72" y="644" font-size="9.8" fill="#495057">LevelDB 只按字节比较。把分数与序号写成大端，才能让「字节序 = 数值序」，范围查退化成一段区间扫描。</text>
+  <text x="72" y="666" font-size="9.8" fill="#495057">代价：分数是 int64，Redis 的 1.5 到这里变成 1；分数小数当排序键的业务必须先把分数缩放成整数。</text>
+  <text x="56" y="714" font-size="10" fill="#22303C">同族键的 ASCII 顺序：H &lt; Q &lt; Z &lt; h &lt; k &lt; q &lt; s &lt; z，复制模块正是拿 h 到 s 当全量扫描区间。</text>
+</svg>

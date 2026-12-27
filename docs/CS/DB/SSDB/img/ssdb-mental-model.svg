@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="664" viewBox="0 0 980 664" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="28" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="664" fill="#FCFBF6"/>
+  <rect width="980" height="664" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">SSDB 的四层账本</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">每一层都是一次取舍：拿什么换什么，代价落在哪</text>
+  <rect x="60" y="96" width="860" height="116" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="111" font-size="10.5" fill="#3C6E9F" font-weight="700">协议层</text>
+  <rect x="80" y="126" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="163.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">同端口双协议</text>
+  <text x="205.0" y="180.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">首字节 '*' 才是 RESP</text>
+  <rect x="346" y="126" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="163.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">命令翻译表</text>
+  <text x="471.0" y="180.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">AUTO + 特化策略</text>
+  <rect x="612" y="126" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="737.0" y="163.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">四类结构</text>
+  <text x="737.0" y="180.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">KV / hash / zset / queue</text>
+  <rect x="60" y="226" width="860" height="116" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="241" font-size="10.5" fill="#D9822B" font-weight="700">命令层</text>
+  <rect x="80" y="256" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="293.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">读池 ×10</text>
+  <text x="205.0" y="310.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">只读命令直接读库</text>
+  <rect x="346" y="256" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="293.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写池 ×1</text>
+  <text x="471.0" y="310.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">源码注明必须为 1</text>
+  <rect x="612" y="256" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="737.0" y="293.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">后台线程</text>
+  <text x="737.0" y="310.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">binlog / TTL / 复制</text>
+  <rect x="60" y="356" width="860" height="116" rx="6" fill="#F8FAFC" stroke="#33414F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="371" font-size="10.5" fill="#33414F" font-weight="700">编码层</text>
+  <rect x="80" y="386" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="423.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">首字节定族</text>
+  <text x="205.0" y="440.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">h / k / q / s / z</text>
+  <rect x="346" y="386" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="423.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">长度前缀</text>
+  <text x="471.0" y="440.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">名字最长 255 字节</text>
+  <rect x="612" y="386" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="737.0" y="423.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">大端定序</text>
+  <text x="737.0" y="440.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">score 是 int64 不是 double</text>
+  <rect x="60" y="486" width="860" height="116" rx="6" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="501" font-size="10.5" fill="#B03A2E" font-weight="700">引擎与复制层</text>
+  <rect x="80" y="516" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="553.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">LevelDB 1.20</text>
+  <text x="205.0" y="570.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">data + meta 两个实例</text>
+  <rect x="346" y="516" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="553.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">binlog 同库</text>
+  <text x="471.0" y="570.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">容量决定能落后多久</text>
+  <rect x="612" y="516" width="250" height="66" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="737.0" y="553.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">copy + sync</text>
+  <text x="737.0" y="570.0" font-size="9.2" fill="#6C7A88" text-anchor="middle">断流即 OUT_OF_SYNC</text>
+  <text x="60" y="636" font-size="10.5" fill="#22303C">一句话记法：协议不对看第一层，写入排队看第二层，范围慢与计数不准看第三层，延迟抖动与复制断流看第四层。</text>
+</svg>
