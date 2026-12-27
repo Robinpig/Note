@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="646" viewBox="0 0 980 646" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4144" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="646" fill="#FCFBF6"/>
+  <rect width="980" height="646" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">五层防线：每层只回答一个身份问题</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 —— 认证管“你是谁”，授权管“你能做什么”，其余三层各管一段边界</text>
+  <rect x="34" y="92" width="912" height="402" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 五层防线与它拦不住的部分</text>
+  <rect x="48" y="120" width="186" height="54" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">认证 authenticator</text>
+  <text x="256" y="142" font-size="9.2" fill="#495057">证明“你是哪个角色”：连接建立时提交用户名口令，`system_auth.roles` 里存加盐哈希。</text>
+  <text x="256" y="162" font-size="9.2" fill="#6C7A88">默认 `AllowAllAuthenticator` 不校验任何身份；只回答身份，不回答能做什么。</text>
+  <rect x="48" y="190" width="186" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="221.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">授权 authorizer</text>
+  <text x="256" y="212" font-size="9.2" fill="#495057">决定“能对哪张表做什么”：`SELECT` / `MODIFY` / `CREATE` 等权限授给 ROLE，ROLE 可继承。</text>
+  <text x="256" y="232" font-size="9.2" fill="#6C7A88">superuser 隐式全权；普通 role 必须 `LOGIN=true` 才能建连；权限结果有缓存，改完要失效。</text>
+  <rect x="48" y="260" width="186" height="54" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="291.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">传输加密 TLS</text>
+  <text x="256" y="282" font-size="9.2" fill="#495057">保护链路上的字节：客户端↔节点、节点↔节点分别配置，可按 dc / rack / all 分档。</text>
+  <text x="256" y="302" font-size="9.2" fill="#6C7A88">`require_client_auth=false` 时只加密不验客户端证书；加密链路不等于“能读表”。</text>
+  <rect x="48" y="330" width="186" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="361.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">静态加密 TDE</text>
+  <text x="256" y="352" font-size="9.2" fill="#495057">保护落盘的 SSTable：按块加密，密钥交给 `IKeyProvider` 接 KMS，表级可开关。</text>
+  <text x="256" y="372" font-size="9.2" fill="#6C7A88">它防的是“拿到磁盘文件的人”，防不了“有查询权限的人”；密钥丢了数据就丢了。</text>
+  <rect x="48" y="400" width="186" height="54" rx="9" fill="#F8FAFC" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="431.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">审计 + 动态脱敏</text>
+  <text x="256" y="422" font-size="9.2" fill="#495057">审计回答“谁在何时做了什么”（DML/DDL/DCL/AUTH）；脱敏改变 `SELECT` 的返回结果。</text>
+  <text x="256" y="442" font-size="9.2" fill="#6C7A88">脱敏不改存储，能直接读 SSTable 的人仍见明文；认证关闭时匿名用户什么都能看。</text>
+  <rect x="34" y="512" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="527" font-size="10.5" fill="#D9822B" font-weight="700">② 三个最常见的配置错位</text>
+  <text x="48" y="538" font-size="9.6" fill="#B03A2E">只开认证不开授权：登录成功即拿到允许范围，认证通过不等于权限收敛，两件事必须成对配置。</text>
+  <text x="48" y="562" font-size="9.6" fill="#495057">`system_auth` RF 仍是 1：角色与权限元数据只有一份，该节点不可用时登录和授权一起失效，必须调高并 repair。</text>
+  <text x="48" y="586" font-size="9.6" fill="#D9822B">CIDR 默认 `MONITOR`：只记录不拒绝，切到 `ENFORCE` 才真正断连；JMX 不走这条检查，superuser 也不受限。</text>
+  <text x="48" y="636" font-size="9.8" fill="#33414F">读法：自下而上问三个问题——链路上谁能看见、磁盘上谁能看见、库内谁能看见。</text>
+</svg>
