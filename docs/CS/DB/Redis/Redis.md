@@ -29,7 +29,7 @@ Redis 官方**未公布**「3 年 / 5 年」这类年限承诺，唯一口径是
 
 - **7.2.x 才是最后一个 BSD 系列**，7.4 就已经不是 BSD 了 —— 「7.4 是最后 BSD 版」是错的。
 - **SSPLv2 从未被 Redis 采用过**，只有 SSPLv1；AGPLv3 是 8.0 起新增的第三个**可选**许可，不是「8.0 改成 AGPLv3」。
-- 因此 [Valkey](/docs/CS/DB/Valkey.md) 的分叉点是 7.2.4（BSD），此后 Redis 转私有许可才促成 2024-03 的社区分叉。
+- 因此 [Valkey](/docs/CS/DB/Valkey/Valkey.md) 的分叉点是 7.2.4（BSD），此后 Redis 转私有许可才促成 2024-03 的社区分叉。
 
 **8.x 关键能力节点**（用于判断某特性是否可用）：
 
@@ -144,7 +144,7 @@ Redis has **built-in replication, Lua scripting, LRU eviction, [transactions](/d
 
 > [!TIP]
 >
-> 2024年 Redis 转为双许可后，社区与 Linux 基金会fork 出 [Valkey](/docs/CS/DB/Valkey.md)（基于 7.2.4，全程 BSD-3-Clause）。截至 2026-12 Valkey 已到 9.2.2，与 Redis 8.12.2 已明显分叉——**不要假设「Valkey 就是 Redis」**，两者命令集与配置键都有实质差异，详见 [Valkey 的分叉差异](/docs/CS/DB/Valkey.md?id=divergence-from-redis)。
+> 2024年 Redis 转为双许可后，社区与 Linux 基金会fork 出 [Valkey](/docs/CS/DB/Valkey/Valkey.md)（基于 7.2.4，全程 BSD-3-Clause）。截至 2026-12 Valkey 已到 9.2.2，与 Redis 8.12.2 已明显分叉——**不要假设「Valkey 就是 Redis」**，两者命令集与配置键都有实质差异，详见 [Valkey 的分叉差异](/docs/CS/DB/Valkey/Divergence.md)。
 
 ## Features
 
@@ -905,14 +905,14 @@ CLIENT LIST
 
 ### Clients and Alternatives
 
-Java 侧三种连接模型各一个枢纽页：[Jedis.md](/docs/CS/DB/Redis/Jedis.md)（阻塞直连与连接池、集群重定向重试；下挂 Connection/Pool/Cluster/Commands 四册）、[Lettuce.md](/docs/CS/DB/Redis/Lettuce.md)（Netty 多路复用、命令超时与拓扑刷新；下挂 Channel/Timeout/Cluster/Observability 四册）、[Redisson.md](/docs/CS/DB/Redis/Redisson.md)（锁与分布式数据结构的封装），三者的默认值与失败语义逐项对照见 [Clients.md](/docs/CS/DB/Redis/Clients.md)。服务端形态的同路替代：[Valkey](/docs/CS/DB/Valkey.md)（ fork 延续）、[Pika](/docs/CS/DB/Pika/Pika.md) 与 [SSDB](/docs/CS/DB/SSDB.md)（磁盘化）、[Dragonfly](/docs/CS/DB/Dragonfly.md)（share-nothing 内存版）。部署环境的两个隐形前提见本页 THP 与 TLS 段。
+Java 侧三种连接模型各一个枢纽页：[Jedis.md](/docs/CS/DB/Redis/Jedis.md)（阻塞直连与连接池、集群重定向重试；下挂 Connection/Pool/Cluster/Commands 四册）、[Lettuce.md](/docs/CS/DB/Redis/Lettuce.md)（Netty 多路复用、命令超时与拓扑刷新；下挂 Channel/Timeout/Cluster/Observability 四册）、[Redisson.md](/docs/CS/DB/Redis/Redisson.md)（锁与分布式数据结构的封装），三者的默认值与失败语义逐项对照见 [Clients.md](/docs/CS/DB/Redis/Clients.md)。服务端形态的同路替代：[Valkey](/docs/CS/DB/Valkey/Valkey.md)（ fork 延续）、[Pika](/docs/CS/DB/Pika/Pika.md) 与 [SSDB](/docs/CS/DB/SSDB.md)（磁盘化）、[Dragonfly](/docs/CS/DB/Dragonfly.md)（share-nothing 内存版）。部署环境的两个隐形前提见本页 THP 与 TLS 段。
 
 横切到数据库层面的机制——事件循环对应的 IO 多路复用、复制与分片的通用取舍、索引结构的 B-Tree/LSM 对比——在 [DB.md](/docs/CS/DB/DB.md) 的 Finding Data、Scaling Out 与 Storing Data 三章，本目录只讲 Redis 的实现。
 
 ## Links
 
 - [DataBases](/docs/CS/DB/DB.md?id=redis)
-- [Valkey](/docs/CS/DB/Valkey.md)
+- [Valkey](/docs/CS/DB/Valkey/Valkey.md)
 - [Pika](/docs/CS/DB/Pika/Pika.md)
 - [MySQL Storage Engines](/docs/CS/DB/MySQL/plugin.md)
 

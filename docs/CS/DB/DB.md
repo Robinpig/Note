@@ -132,7 +132,7 @@
 | :-- | :-- | :-- |
 | 关系（行式） | B+Tree 聚簇 + WAL + MVCC | [MySQL](/docs/CS/DB/MySQL/MySQL.md)、[PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)、[Oracle](/docs/CS/DB/Oracle/Oracle.md)、[h2](/docs/CS/DB/h2/H2.md) |
 | 关系 · 分布式 | 分片 + 共识日志，兼容 MySQL 生态 | [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase.md)、[PolarDB](/docs/CS/DB/PolarDB/PolarDB.md) |
-| 键值 / 缓存 | 内存 hashtable + skiplist | [Redis](/docs/CS/DB/Redis/Redis.md)、[Memcached](/docs/CS/DB/Memcached.md)、[Valkey](/docs/CS/DB/Valkey.md)、[Dragonfly](/docs/CS/DB/Dragonfly.md) |
+| 键值 / 缓存 | 内存 hashtable + skiplist | [Redis](/docs/CS/DB/Redis/Redis.md)、[Memcached](/docs/CS/DB/Memcached.md)、[Valkey](/docs/CS/DB/Valkey/Valkey.md)、[Dragonfly](/docs/CS/DB/Dragonfly.md) |
 | 键值 · 磁盘引擎 | LSM Tree，可嵌入进程 | [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)、[RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)、[SSDB](/docs/CS/DB/SSDB.md)、[Pika](/docs/CS/DB/Pika/Pika.md) |
 | 文档 | BSON 嵌套树 + 二级索引 | [MongoDB](/docs/CS/DB/MongoDB/MongoDB.md) |
 | 宽列 | 多维 map、列族内行存、LSM 后端 | [HBase](/docs/CS/DB/HBase/HBase.md)、[Cassandra](/docs/CS/DB/Cassandra/Cassandra.md) |
@@ -948,7 +948,7 @@ Redis 与 Couchbase 则通过异步写盘提供弱持久性。
 
 ### Redis
 
-[Redis](/docs/CS/DB/Redis/Redis.md) 是内存数据结构存储，同时用作数据库、缓存与消息代理；其现行版本（8.10.2）采用 **RSALv2 / SSPLv1 / AGPLv3 三选一**许可，**7.2.x 之前才是 BSD-3-Clause**（7.4 起转双许可）——这次许可变更正是社区在 7.2.4 分叉出 [Valkey](/docs/CS/DB/Valkey.md) 的直接原因，后者由 Linux 基金会接管并全程保持 BSD-3-Clause（版本与许可时间线见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md)，演进细节见下节 Key-Value / In-Memory Alternatives）。
+[Redis](/docs/CS/DB/Redis/Redis.md) 是内存数据结构存储，同时用作数据库、缓存与消息代理；其现行版本（8.10.2）采用 **RSALv2 / SSPLv1 / AGPLv3 三选一**许可，**7.2.x 之前才是 BSD-3-Clause**（7.4 起转双许可）——这次许可变更正是社区在 7.2.4 分叉出 [Valkey](/docs/CS/DB/Valkey/Valkey.md) 的直接原因，后者由 Linux 基金会接管并全程保持 BSD-3-Clause（版本与许可时间线见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md)，演进细节见下节 Key-Value / In-Memory Alternatives）。
 
 ### LevelDB
 
@@ -983,7 +983,7 @@ LevelDB 支持范围查询、快照等现代应用需要的能力。
 Redis 之外的内存键值路线分三支，面对「单节点怎么垂直扩展」给出了完全不同的答案。
 
 - **[Dragonfly](/docs/CS/DB/Dragonfly.md)**：从零重写、不沿用 Redis 内部实现的「垂直扩展」路线。它用 shared-nothing 的 thread-per-core 分片（每个核独占一段 CRC16 槽、自己跑 fiber 协程，底层靠 helio + io_uring），把单节点吞吐量随核数近似线性拉满；数据结构与缓存淘汰都是自研（段式开放寻址的 DashTable、基于 2Q 的 LFRU）。代价是采用 BSL 1.1 许可（禁 DBaaS 转售、4 年转 Apache 2.0）、与 Redis 只保证协议层兼容而非内部兼容。适合「一台大机器顶一个集群」的部署。
-- **[Valkey](/docs/CS/DB/Valkey.md)**：Redis 7.2 分叉出来的社区延续项目，走「fork + 演进」路线。它保留 Redis 的单线程命令执行语义以保证无锁正确性，只把网络读写与持久化 offload 到 I/O 线程，因此迁移成本近乎为零、RDB/AOF 与客户端生态直接复用。8.x 起持续做内存效率重写（64 B 缓存行哈希表取消 `dictEntry`、embstr 阈值 64→128 B、复用 `ptr` 字段），单实例内存相对 7.2 最多可降约 37%。
+- **[Valkey](/docs/CS/DB/Valkey/Valkey.md)**：Redis 7.2 分叉出来的社区延续项目，走「fork + 演进」路线。它保留 Redis 的单线程命令执行语义以保证无锁正确性，只把网络读写与持久化 offload 到 I/O 线程，因此迁移成本近乎为零、RDB/AOF 与客户端生态直接复用。8.x 起持续做内存效率重写（64 B 缓存行哈希表取消 `dictEntry`、embstr 阈值 64→128 B、复用 `ptr` 字段），单 key 内存相对 7.2 约降 37%；9.2 又换上 B+ 树有序集与 Path Hash，并把快照改为 opt-in 的 forkless。本库以它为枢纽拆出七册（架构 / 内存 / 持久化 / 复制 / 集群 / 分叉差异 / 运维），版本锚点 9.2.2。
 - **磁盘后端兼容**：[SSDB](/docs/CS/DB/SSDB.md) 与 [Pika](/docs/CS/DB/Pika/Pika.md) 在 LSM 引擎（LevelDB / RocksDB）之上做 Redis 协议兼容，把内存放不下的数据集落到磁盘；纯缓存、不要持久化的鼻祖仍是 [Memcached](/docs/CS/DB/Memcached.md)。
 
 Dragonfly 与 Valkey 代表了同一目标下的两种工程取舍：前者用「重写内核 + 每核独占」换取极限单节点吞吐，后者用「守住单线程语义 + 多线程 I/O」换取零摩擦迁移与生态延续——两者都可在 [Redis](/docs/CS/DB/Redis/Redis.md) 协议边界上替换它。
@@ -1110,7 +1110,7 @@ Dgraph 是一个分布式图数据库，使用 Go 语言开发，支持 GraphQL 
 - [Milvus](/docs/CS/DB/Milvus/Milvus.md) / [vector](/docs/CS/DB/Concept/vector.md)
 - [NebulaGraph](/docs/CS/DB/graph/NebulaGraph.md)
 - [Druid](/docs/CS/DB/Druid/Druid.md)
-- [Valkey](/docs/CS/DB/Valkey.md)
+- [Valkey](/docs/CS/DB/Valkey/Valkey.md)
 - [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md)
 - [MyCat](/docs/CS/DB/MyCat/MyCat.md)
 - [ShardingSphere](/docs/CS/DB/Middleware/ShardingSphere.md) / [TDDL](/docs/CS/DB/Middleware/TDDL.md)

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3302" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3319" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">I/O 多线程，命令单线程：Valkey 的并发边界</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Valkey 9.2.2 —— 能并行的只有搬运，不能并行的是命令</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一条命令的两段路</text>
+  <rect x="48" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">连接可读</text>
+  <text x="148.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">内核 socket 就绪</text>
+  <rect x="276" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">I/O 线程</text>
+  <text x="376.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">read + 解析 RESP</text>
+  <rect x="504" y="118" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">主线程</text>
+  <text x="604.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">串行执行命令</text>
+  <rect x="732" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">I/O 线程</text>
+  <text x="832.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">组包 + write</text>
+  <path d="M248 148 L274 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 148 L502 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 148 L730 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">并行的是“搬运与解析”，串行的是“改数据”。所以 Valkey 仍然不需要给每个 key 加锁。</text>
+  <text x="48" y="228" font-size="9.2" fill="#B03A2E">这条边界决定了它的扩展性上限：命令越重（大集合遍历、复杂 Lua），主线程越难被 I/O 线程救回来。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">8.0 起在 I/O 线程侧加了命令批处理与 key 预取，8.1 把 TLS 加解密也移出主线程，新连接接纳不再成为瓶颈。</text>
+  <text x="48" y="276" font-size="9.2" fill="#495057">官方在 AWS r7g 上给出的数字是 1.2M QPS，而单线程旧上限约 380K——差距来自 I/O 侧而非执行侧。</text>
+  <rect x="34" y="316" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="331" font-size="10.5" fill="#D9822B" font-weight="700">② 与 Dragonfly 的根本差异</text>
+  <rect x="48" y="342" width="424" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Valkey：锁在语义里</text>
+  <text x="260.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单线程执行 = 无需锁</text>
+  <rect x="508" y="342" width="424" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Dragonfly：锁在分片里</text>
+  <text x="720.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每核独占一段 key 空间</text>
+  <text x="48" y="424" font-size="9.2" fill="#495057">Valkey 的多线程不改变“命令原子性靠顺序”这个前提，迁移成本几乎为零；</text>
+  <text x="48" y="448" font-size="9.2" fill="#495057">Dragonfly 用 shared-nothing 换极限吞吐，代价是跨分片操作与生态兼容要做额外适配。</text>
+  <rect x="34" y="490" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="505" font-size="10.5" fill="#D9822B" font-weight="700">③ 调参只调一个旋钮</text>
+  <text x="48" y="516" font-size="9.2" fill="#D9822B">`io-threads` 在 Valkey 可运行时修改（Redis 侧是不可变配置），经验起点是物理核数的一半。</text>
+  <text x="48" y="540" font-size="9.2" fill="#B03A2E">过配的代价是上下文切换与主线程唤醒抖动，表现为 QPS 不升、P99 变差——这时应回退而不是继续加线程。</text>
+  <text x="48" y="564" font-size="9.2" fill="#495057">判据：CPU 未满而延迟高，先怀疑命令太重（大 key、全量遍历），而不是线程不够。</text>
+  <text x="48" y="614" font-size="9.8" fill="#33414F">读法：看到“多线程”别急着调线程数，先确认瓶颈在搬运还是在执行。</text>
+</svg>

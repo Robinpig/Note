@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="632" viewBox="0 0 980 632" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9904" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9921" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="632" fill="#FCFBF6"/>
+  <rect width="980" height="632" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">forkless 快照：把内存尖峰换成一点保存时间</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Valkey 9.2.2 —— fork 的代价是写时复制，forkless 的代价是保存慢一点</text>
+  <rect x="34" y="92" width="912" height="206" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 两条 BGSAVE 路径</text>
+  <rect x="48" y="118" width="300" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="198.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">fork 子进程</text>
+  <text x="198.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">COW 放大内存</text>
+  <rect x="376" y="118" width="300" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="526.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">后台线程写 RDB</text>
+  <text x="526.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不复制页表</text>
+  <rect x="704" y="118" width="228" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="818.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">从库全量同步</text>
+  <text x="818.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同样可 forkless</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">fork 的开销不在 CPU，而在写时复制：写入越频繁，被复制的页越多，内存瞬时上涨越明显。</text>
+  <text x="48" y="228" font-size="9.2" fill="#D9822B">官方实测 1.1 GB 数据集在持续写入下，fork 方式内存上涨 354 MB，forkless 仅 9.9 MB。</text>
+  <text x="48" y="252" font-size="9.2" fill="#B03A2E">代价是保存变慢（约 5–6 s vs 3 s）、写入吞吐略降约 15%，但最差 PING 反而更好——没有 fork 卡主线程。</text>
+  <text x="48" y="276" font-size="9.2" fill="#495057">这也是“省内存”与“省延迟”的取舍：forkless 用一点吞吐换掉内存预留，最适合写入持续、内存吃紧的实例。</text>
+  <rect x="34" y="320" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="335" font-size="10.5" fill="#D9822B" font-weight="700">② 两个开关与一个判据</text>
+  <rect x="48" y="346" width="424" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="379.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">forkless-infrastructure-enabled</text>
+  <text x="260.0" y="396.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">启动时设置，每 key +4 B</text>
+  <rect x="508" y="346" width="424" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="379.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">forkless-policy prefer-forkless</text>
+  <text x="720.0" y="396.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">条件不满足回落 fork</text>
+  <text x="48" y="428" font-size="9.2" fill="#D9822B">第一个开关必须在启动时打开，且会给每个 key 多占 4 字节——省下的是峰值内存，付出的是常驻内存。</text>
+  <text x="48" y="452" font-size="9.2" fill="#495057">判据：`BGSAVE` 后看 `INFO persistence` 的 `rdb_last_bgsave_type` 是否为 `forkless`，否则仍在走 fork。</text>
+  <rect x="34" y="486" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="501" font-size="10.5" fill="#D9822B" font-weight="700">③ 顺带的两处压缩</text>
+  <text x="48" y="512" font-size="9.2" fill="#495057">`rdbcompression` 新增 `lz4` 与 `zstd`（默认仍是逐字符串 LZF，zstd 需构建时开启），备份文件最多可小 80%。</text>
+  <text x="48" y="536" font-size="9.2" fill="#D9822B">压缩省的是磁盘与跨区传输，代价是 CPU；空闲 CPU 多、盘贵或跨区备份时值得开。</text>
+  <text x="48" y="560" font-size="9.2" fill="#B03A2E">RDB 版本号是 Valkey 自己的空间（9.1 起写 80），旧引擎不认识，跨引擎回灌前先核对。</text>
+  <text x="48" y="618" font-size="9.8" fill="#33414F">读法：先看内存峰值是不是你的痛点，再看吞吐余量够不够付这笔账。</text>
+</svg>

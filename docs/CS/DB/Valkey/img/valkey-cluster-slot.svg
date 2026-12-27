@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="628" viewBox="0 0 980 628" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1188" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1205" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="628" fill="#FCFBF6"/>
+  <rect width="980" height="628" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">集群三件事：slot 归属、迁移状态、跨节点可见性</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Valkey 9.2.2 —— 16384 个 slot，没有中心节点</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 分片与拓扑</text>
+  <rect x="48" y="118" width="270" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">16384 slot</text>
+  <text x="183.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 key 哈希归属</text>
+  <rect x="346" y="118" width="270" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="481.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Gossip</text>
+  <text x="481.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">节点互探、传播拓扑</text>
+  <rect x="644" y="118" width="288" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="788.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">客户端</text>
+  <text x="788.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">收到 MOVED/ASK 后重定向</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">无中心意味着没有“集群元数据服务”可查——拓扑靠节点互相传播，客户端必须自己缓存并处理重定向。</text>
+  <text x="48" y="228" font-size="9.2" fill="#D9822B">8.0 起每个 slot 有独立字典与 per-slot 指标（key 数、CPU、网络吞吐），`CLUSTER SLOT-STATS` 可直接观测热点。</text>
+  <text x="48" y="252" font-size="9.2" fill="#495057">这份可观测性有成本：官方量到的额外开销约 0.7% QPS，换来的是“哪个 slot 在烧 CPU”这种以前只能猜的答案。</text>
+  <rect x="34" y="316" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="331" font-size="10.5" fill="#D9822B" font-weight="700">② 迁移状态必须先落到副本</text>
+  <rect x="48" y="342" width="424" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">先同步迁移状态</text>
+  <text x="260.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">故障切换后可续做</text>
+  <rect x="508" y="342" width="424" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">再执行 SETSLOT</text>
+  <text x="720.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">缩小空窗</text>
+  <text x="48" y="424" font-size="9.2" fill="#B03A2E">8.0 之前，迁移中途主节点挂掉，副本不知道“哪些 slot 正在迁”，只能靠人工判断重来。</text>
+  <text x="48" y="448" font-size="9.2" fill="#495057">现在状态先复制到副本，切换后能接着把迁移做完，缩小“半迁移”窗口。</text>
+  <rect x="34" y="498" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="513" font-size="10.5" fill="#D9822B" font-weight="700">③ 9.x 把迁移做成了原语</text>
+  <text x="48" y="524" font-size="9.2" fill="#D9822B">9.0 给出 `CLUSTER MIGRATESLOTS` / `FLUSHSLOT` / `GETSLOTMIGRATIONS` / `CANCELSLOTMIGRATIONS`，迁移从脚本编排变成服务端命令。</text>
+  <text x="48" y="548" font-size="9.2" fill="#495057">9.1 补 `CLUSTER SCAN`，让客户端不必自己拼 slot 遍历；9.2 起集群侧还能挂 Valkey Search 做分布式 KV 缓存。</text>
+  <text x="48" y="572" font-size="9.2" fill="#B03A2E">这些命令 Redis 侧没有对应实现（它走另一套 `CLUSTER MIGRATION`），运维脚本不能照抄。</text>
+  <text x="48" y="614" font-size="9.8" fill="#33414F">读法：集群问题先分清是“slot 归属错”“迁移卡住”还是“客户端拓扑过期”。</text>
+</svg>

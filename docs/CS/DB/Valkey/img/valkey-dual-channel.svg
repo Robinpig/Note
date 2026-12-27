@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="628" viewBox="0 0 980 628" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6602" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6619" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="628" fill="#FCFBF6"/>
+  <rect width="980" height="628" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">双通道复制：把快照与命令流拆成两条路</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Valkey 9.2.2 —— 主节点不再把整段写流堆在输出缓冲里</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 两条通道各运什么</text>
+  <rect x="48" y="118" width="250" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">主通道</text>
+  <text x="173.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">增量命令流</text>
+  <rect x="326" y="118" width="250" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="451.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">快照通道</text>
+  <text x="451.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">RDB 全量</text>
+  <rect x="604" y="118" width="328" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="768.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">从库</text>
+  <text x="768.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">两路并行落盘与重放</text>
+  <path d="M298 149 L324 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M576 149 L602 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="206" font-size="9.2" fill="#495057">单通道时代，全量快照期间主库要把后续写命令都缓在客户端输出缓冲（COB）里，内存随同步时长线性上涨。</text>
+  <text x="48" y="230" font-size="9.2" fill="#D9822B">双通道把快照单独走一路，增量命令照常流动，COB 不再堆积——这是 8.0 解决“大实例同步打爆主库内存”的核心手段。</text>
+  <text x="48" y="254" font-size="9.2" fill="#495057">官方给出的效果是重同步场景下同步时间最多缩短 50%，前提是主库开了无盘同步。</text>
+  <text x="48" y="278" font-size="9.2" fill="#33414F">两个开关都可运行时切换：`repl-diskless-sync` 与 `dual-channel-replication-enabled`；新从库协商双通道，旧从库透明回退。</text>
+  <text x="48" y="302" font-size="9.2" fill="#495057">也就是说：能力是协商出来的，升级主库不会让老从库连不上。</text>
+  <rect x="34" y="330" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="345" font-size="10.5" fill="#D9822B" font-weight="700">② 9.2 给复制流加了压缩</text>
+  <rect x="48" y="356" width="424" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="389.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">repl-compression</text>
+  <text x="260.0" y="406.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认关闭，LZ4 / ZSTD</text>
+  <rect x="508" y="356" width="424" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="389.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">按连接协商</text>
+  <text x="720.0" y="406.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">对端不支持就退未压缩</text>
+  <text x="48" y="438" font-size="9.2" fill="#D9822B">官方用 300 万键、每键约 315 字节测试：开 LZ4 后复制带宽少 52%，吞吐下降不到 1%，全量同步快 36%。</text>
+  <text x="48" y="462" font-size="9.2" fill="#495057">收益集中在跨区复制与跨区全量同步——省的是网络与时间，付出的那点 CPU 在高带宽链路外几乎看不见。</text>
+  <rect x="34" y="496" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="511" font-size="10.5" fill="#D9822B" font-weight="700">③ 一致性边界没变</text>
+  <text x="48" y="522" font-size="9.2" fill="#B03A2E">异步复制依旧是默认：主库确认的写不一定已在从库，切换时丢多少取决于复制偏移差。</text>
+  <text x="48" y="546" font-size="9.2" fill="#495057">`WAITAOF` 只能等到 AOF 落盘确认，不能替你把数据同步到从库副本。</text>
+  <text x="48" y="570" font-size="9.2" fill="#33414F">所以“能不能切”看偏移差与 backlog 是否连续，而不是看双通道是否开着。</text>
+  <text x="48" y="614" font-size="9.8" fill="#33414F">读法：复制先看 backlog 与偏移差，再看通道与压缩——后者只影响成本，不影响正确性。</text>
+</svg>

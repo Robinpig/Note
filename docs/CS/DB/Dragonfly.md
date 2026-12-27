@@ -144,7 +144,7 @@ docker run --network=host --rm dragonflydb/dragonfly \
 
 - [DataBases](/docs/CS/DB/DB.md)
 - [Redis](/docs/CS/DB/Redis/Redis.md)
-- [Valkey](/docs/CS/DB/Valkey.md)
+- [Valkey](/docs/CS/DB/Valkey/Valkey.md)
 - [Memcached](/docs/CS/DB/Memcached.md)
 
 ## References

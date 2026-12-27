@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4477" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4494" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">内存效率改造：四级台阶，越往后越动结构</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Valkey 9.2.2 —— 单 key 从 7.2.14 的 102.48 B 降到 9.1 的 64.02 B，9.2 继续压低成员开销</text>
+  <rect x="34" y="92" width="912" height="226" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四级台阶各改了什么</text>
+  <rect x="48" y="118" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">8.0 键内联</text>
+  <text x="153.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">−8 B/key</text>
+  <rect x="286" y="118" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">8.1 缓存行哈希</text>
+  <text x="391.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">−23.8%，单版最大</text>
+  <rect x="524" y="118" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">9.1 短字符串</text>
+  <text x="629.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">均值约 −26%</text>
+  <rect x="762" y="118" width="170" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">9.2 有序集</text>
+  <text x="847.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">成员最多 −43%</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">8.0：把 key 内联进 `dictEntry`，一次分配替代两次，省下的是每个 key 的固定开销。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">8.1：桶大小改成正好 64 B（一个缓存行），key 与 value 内嵌，取消 `dictEntry` 结构体本身。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">查找路径从约 4 跳压到约 2 跳——这一步同时拿到内存与延迟两个收益，是单版最大降幅。</text>
+  <text x="48" y="278" font-size="9.2" fill="#495057">9.1：`embstr` 阈值 64→128 B，并复用 `robj-&gt;ptr` 的 8 字节直接内嵌短字符串，短 key 场景收益最大。</text>
+  <text x="48" y="302" font-size="9.2" fill="#D9822B">9.2：大有序集从跳表改 B+ 树，叶子 512 B 紧凑打包，换来更好的局部性与每个成员更小的元数据。</text>
+  <rect x="34" y="334" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="349" font-size="10.5" fill="#D9822B" font-weight="700">② 为什么“连续小改”比“一次性重写”更划算</text>
+  <rect x="48" y="360" width="424" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="393.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Valkey 路线</text>
+  <text x="260.0" y="410.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每版一个数据结构，格式不变</text>
+  <rect x="508" y="360" width="424" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="393.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">重写路线</text>
+  <text x="720.0" y="410.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一次换内核，格式与语义重定</text>
+  <text x="48" y="442" font-size="9.2" fill="#495057">连续小改的好处是每一步都能独立验证、独立回退，RDB 与客户端协议不受影响。</text>
+  <text x="48" y="466" font-size="9.2" fill="#B03A2E">代价是收益上限受原结构约束：bucket 仍是链式布局，就不可能做到段式开放寻址的密度。</text>
+  <text x="48" y="490" font-size="9.2" fill="#495057">所以 Valkey 的内存优势在“大量小 key”，Dragonfly 的优势在“高并发与极致密度”，场景不同。</text>
+  <rect x="34" y="526" width="912" height="78" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="541" font-size="10.5" fill="#D9822B" font-weight="700">③ 9.2 的新类型：Path Hash</text>
+  <text x="48" y="552" font-size="9.2" fill="#D9822B">面向层次/前缀查询：一条命令取“最具体匹配的路径”，典型用例是 LLM 推理缓存的 token 前缀复用。</text>
+  <text x="48" y="576" font-size="9.2" fill="#495057">索引留在 Valkey，大 tensor 仍在 GPU/主机内存——省的是查找逻辑与一次往返，不是省显存。</text>
+  <text x="48" y="632" font-size="9.8" fill="#33414F">读法：先问“省的是固定开销还是成员开销”，再决定这个版本对你的负载有没有意义。</text>
+</svg>
