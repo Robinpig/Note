@@ -61,7 +61,7 @@ ClickHouse 用日历版本号 `YY.M.P.B`，每年 3 月与 8 月各指定一个 
 - [Database](/docs/CS/DB/DB.md)
 - [Storage Format](/docs/CS/BigData/Storage_Format.md)
 - [Doris](/docs/CS/DB/Doris/Doris.md)
-- [Presto](/docs/CS/DB/Presto.md)
+- [Presto](/docs/CS/DB/Presto/Presto.md)
 
 ## References
 

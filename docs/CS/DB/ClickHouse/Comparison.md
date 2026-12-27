@@ -68,7 +68,7 @@ DuckDB 是同一套"列存 + 向量化"思想在单进程里的实现：没有�
 
 - [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
 - [Doris](/docs/CS/DB/Doris/Doris.md)
-- [Presto](/docs/CS/DB/Presto.md)
+- [Presto](/docs/CS/DB/Presto/Presto.md)
 - [Druid](/docs/CS/DB/Druid/Druid.md)
 - [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md)
 

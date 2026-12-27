@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="716" viewBox="0 0 980 716" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="902" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="919" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="716" fill="#FCFBF6"/>
+  <rect width="980" height="716" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">协调者与工作者</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">只有两种角色，只有 HTTP，没有共享存储与外部协调服务</text>
+  <rect x="40" y="84" width="900" height="190" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">Coordinator（单点）</text>
+  <rect x="60" y="112" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="149.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">QueryResource</text>
+  <text x="160.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">接收 SQL</text>
+  <rect x="276" y="112" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="376.0" y="149.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Plan / Optimize</text>
+  <text x="376.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">切 fragment</text>
+  <rect x="492" y="112" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="592.0" y="149.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">NodeManager</text>
+  <text x="592.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">节点表</text>
+  <rect x="708" y="112" width="200" height="66" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="808.0" y="149.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Catalog 缓存</text>
+  <text x="808.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">元数据</text>
+  <text x="60" y="200" font-size="11" fill="#6C7A88">持有全部查询状态与元数据缓存：它挂了，集群就不可用</text>
+  <rect x="60" y="214" width="300" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="210.0" y="230.4" font-size="9.5" fill="#495057" text-anchor="middle">队列 / 内存视图 / 调度决策都在这里</text>
+  <rect x="376" y="214" width="300" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="526.0" y="230.4" font-size="9.5" fill="#495057" text-anchor="middle">0.300 核心在 presto-main-base</text>
+  <rect x="60" y="330" width="280" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="345" font-size="10.5" fill="#3C6E9F" font-weight="700">Worker 1</text>
+  <rect x="74" y="358" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="133.0" y="389.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TaskExecutor</text>
+  <text x="133.0" y="406.0" font-size="9" fill="#6C7A88" text-anchor="middle">调度 split</text>
+  <rect x="208" y="358" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="267.0" y="389.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Driver</text>
+  <text x="267.0" y="406.0" font-size="9" fill="#6C7A88" text-anchor="middle">算子链实例</text>
+  <rect x="74" y="424" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="133.0" y="455.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Operator</text>
+  <text x="133.0" y="472.0" font-size="9" fill="#6C7A88" text-anchor="middle">scan/join/agg</text>
+  <rect x="208" y="424" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="267.0" y="455.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Exchange</text>
+  <text x="267.0" y="472.0" font-size="9" fill="#6C7A88" text-anchor="middle">拉页面 + 背压</text>
+  <text x="74" y="502" font-size="10" fill="#6C7A88">内存配额 + 本地 spill 目录</text>
+  <rect x="360" y="330" width="280" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="370" y="345" font-size="10.5" fill="#3C6E9F" font-weight="700">Worker 2</text>
+  <rect x="374" y="358" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="433.0" y="389.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TaskExecutor</text>
+  <text x="433.0" y="406.0" font-size="9" fill="#6C7A88" text-anchor="middle">调度 split</text>
+  <rect x="508" y="358" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="567.0" y="389.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Driver</text>
+  <text x="567.0" y="406.0" font-size="9" fill="#6C7A88" text-anchor="middle">算子链实例</text>
+  <rect x="374" y="424" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="433.0" y="455.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Operator</text>
+  <text x="433.0" y="472.0" font-size="9" fill="#6C7A88" text-anchor="middle">scan/join/agg</text>
+  <rect x="508" y="424" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="567.0" y="455.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Exchange</text>
+  <text x="567.0" y="472.0" font-size="9" fill="#6C7A88" text-anchor="middle">拉页面 + 背压</text>
+  <text x="374" y="502" font-size="10" fill="#6C7A88">内存配额 + 本地 spill 目录</text>
+  <rect x="660" y="330" width="280" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="670" y="345" font-size="10.5" fill="#3C6E9F" font-weight="700">Worker 3</text>
+  <rect x="674" y="358" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="733.0" y="389.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">TaskExecutor</text>
+  <text x="733.0" y="406.0" font-size="9" fill="#6C7A88" text-anchor="middle">调度 split</text>
+  <rect x="808" y="358" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="867.0" y="389.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Driver</text>
+  <text x="867.0" y="406.0" font-size="9" fill="#6C7A88" text-anchor="middle">算子链实例</text>
+  <rect x="674" y="424" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="733.0" y="455.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Operator</text>
+  <text x="733.0" y="472.0" font-size="9" fill="#6C7A88" text-anchor="middle">scan/join/agg</text>
+  <rect x="808" y="424" width="118" height="54" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="867.0" y="455.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">Exchange</text>
+  <text x="867.0" y="472.0" font-size="9" fill="#6C7A88" text-anchor="middle">拉页面 + 背压</text>
+  <text x="674" y="502" font-size="10" fill="#6C7A88">内存配额 + 本地 spill 目录</text>
+  <path d="M490 274 L490 330" fill="none" stroke="#6C7A88" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="556" y="306" font-size="9.5" fill="#6C7A88" text-anchor="middle">HTTP 下发 task / split</text>
+  <path d="M200 330 L200 274" fill="none" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#ar2)"/>
+  <text x="140" y="306" font-size="9.5" fill="#6C7A88" text-anchor="middle">心跳上报</text>
+  <path d="M360 452 L420 452" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="390" y="444" font-size="9.5" fill="#6C7A88" text-anchor="middle">拉</text>
+  <path d="M620 452 L720 452" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="670" y="444" font-size="9.5" fill="#6C7A88" text-anchor="middle">拉</text>
+  <rect x="40" y="552" width="900" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="567" font-size="10.5" fill="#D9822B" font-weight="700">数据源（connector 即席读取，Presto 不存数据）</text>
+  <rect x="64" y="596" width="190" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="159.0" y="615.4" font-size="9.5" fill="#495057" text-anchor="middle">Hive / S3</text>
+  <rect x="284" y="596" width="190" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="379.0" y="615.4" font-size="9.5" fill="#495057" text-anchor="middle">Iceberg</text>
+  <rect x="504" y="596" width="190" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="599.0" y="615.4" font-size="9.5" fill="#495057" text-anchor="middle">MySQL / JDBC</text>
+  <rect x="724" y="596" width="190" height="32" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="819.0" y="615.4" font-size="9.5" fill="#495057" text-anchor="middle">Kafka</text>
+  <path d="M200 552 L200 540" fill="none" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <text x="40" y="682" font-size="11.5" fill="#B03A2E">注意：元数据只在 coordinator 侧；worker 之间只交换页面，不共享内存与磁盘</text>
+</svg>

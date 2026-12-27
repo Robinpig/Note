@@ -29,7 +29,7 @@
 
 - **Hive**：第一个把 SQL 带到 Hadoop 上的引擎，把 SQL 编译成 MapReduce 作业。它的历史价值在于证明了 SQL 在大数据上可行，代价是慢（每个 stage 都要读写 HDFS）。4.x 的执行引擎已收敛为 **Tez 唯一**（Hive on Spark 移除、on MR 弃用），配合 LLAP 常驻守护做缓存，详见 [Execution Engines](/docs/CS/DB/Hive/Execution_Engines.md)。
 - **Spark SQL**：用内存计算 + 代码生成把交互式查询拉到可用区间，同时保留批处理级的容错。它是"两头都还行"的折中，也是使用率最高的一档。
-- **Trino / Presto / Impala**：为交互式而生的 MPP 引擎，不存数据、只做联邦查询，见 [Presto](/docs/CS/DB/Presto.md)。Impala 是 C++ 实现、绑定 HDFS/HBase 生态的同类方案。
+- **Trino / Presto / Impala**：为交互式而生的 MPP 引擎，不存数据、只做联邦查询，见 [Presto](/docs/CS/DB/Presto/Presto.md)。Impala 是 C++ 实现、绑定 HDFS/HBase 生态的同类方案。
 - **Flink SQL**：流与批统一的 SQL，是流批一体落到业务侧的接口。
 
 自带存储的 OLAP 引擎（[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris/Doris.md)、[Druid](/docs/CS/DB/Druid/Druid.md)）不在这个谱系里：它们是"存算一体的分析型数据库"，数据是自己的格式与副本管理，查询快是因为数据布局为查询服务，而不是因为它们读了湖上的 Parquet。
@@ -77,7 +77,7 @@
 - [BigData](/docs/CS/BigData/BigData.md)
 - [Shuffle and Data Skew](/docs/CS/BigData/Shuffle.md)
 - [Lakehouse](/docs/CS/BigData/Lakehouse.md)
-- [Presto](/docs/CS/DB/Presto.md)
+- [Presto](/docs/CS/DB/Presto/Presto.md)
 - [Hive](/docs/CS/DB/Hive/Hive.md)
 - [Spark SQL](/docs/CS/Framework/Spark/SQL.md)
 

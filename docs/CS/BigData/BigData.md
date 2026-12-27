@@ -13,7 +13,7 @@
 
 - **Batch（批处理）**：数据在计算开始前就已经全部就绪，任务是"对一份有界数据集算出一个结果"。吞吐优先，延迟可以是分钟到小时。代表是 [MapReduce](/docs/CS/Distributed/MapReduce.md) 与 [Spark](/docs/CS/Framework/Spark/Spark.md)。
 - **Stream（流处理）**：数据无界地持续到达，任务永不结束，结果是持续更新的。延迟优先，从毫秒到秒。代表是 [Flink](/docs/CS/Framework/Flink/Flink.md) 与 Kafka Streams。
-- **Interactive（交互式）**：人要等在数据旁边做即席查询，所以延迟预算被压到秒级，且必须为"查询形状完全不可预测"做优化。代表是 Trino / [Presto](/docs/CS/DB/Presto.md) 与 Impala。
+- **Interactive（交互式）**：人要等在数据旁边做即席查询，所以延迟预算被压到秒级，且必须为"查询形状完全不可预测"做优化。代表是 Trino / [Presto](/docs/CS/DB/Presto/Presto.md) 与 Impala。
 - **Graph（图计算）**：数据本身是一张图，计算是沿边迭代传播，直到收敛。它的访问模式完全局部随机，与前三类"扫描大块数据"的假设相反，因此需要 BSP 之类的迭代模型，代表是 Giraph 与 GraphX。
 
 批与流的关系值得单独强调：**批是流的一个特例**——数据有界、任务会终止的流。这是 Flink "批是有界的流"这一主张的来源，也是"流批一体"能成立的理论前提。反过来把流当成"小批的重复"（微批模型，Spark 的路线）则是另一种统一方式，代价是延迟下不来。两种统一路径的取舍见 [Processing Model](/docs/CS/BigData/Processing_Model.md)。

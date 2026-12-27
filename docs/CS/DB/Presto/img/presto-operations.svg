@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="908" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="925" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">部署形状与排障定位</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先看查询停在哪一层，再决定看哪个指标</text>
+  <rect x="390" y="92" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="126.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Coordinator</text>
+  <text x="490.0" y="143.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">大堆 + 好 CPU</text>
+  <rect x="100" y="218" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="252.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Worker 1</text>
+  <text x="200.0" y="269.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">内存 + 本地 NVMe</text>
+  <path d="M490 152 L200 218" fill="none" stroke="#6C7A88" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="360" y="218" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="460.0" y="252.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Worker 2</text>
+  <text x="460.0" y="269.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">内存 + 本地 NVMe</text>
+  <path d="M490 152 L460 218" fill="none" stroke="#6C7A88" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="620" y="218" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="720.0" y="252.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Worker 3</text>
+  <text x="720.0" y="269.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">内存 + 本地 NVMe</text>
+  <path d="M490 152 L720 218" fill="none" stroke="#6C7A88" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="60" y="306" font-size="10.5" fill="#6C7A88">coordinator 单点；worker 无共享；catalog 元数据只在 coordinator 侧</text>
+  <rect x="60" y="330" width="420" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="345" font-size="10.5" fill="#D9822B" font-weight="700">排障顺序（固定五步）</text>
+  <text x="78" y="366" font-size="10.5" fill="#495057">① 查询状态：QUEUED / RUNNING / 卡住</text>
+  <text x="78" y="396" font-size="10.5" fill="#495057">② stage 时间线：哪一段最久</text>
+  <text x="78" y="426" font-size="10.5" fill="#495057">③ split 分布：是否倾斜 / 是否太少</text>
+  <text x="78" y="456" font-size="10.5" fill="#495057">④ 内存峰值：user / revocable / spill</text>
+  <text x="78" y="486" font-size="10.5" fill="#495057">⑤ GC：停顿与频率</text>
+  <text x="78" y="560" font-size="10.5" fill="#B03A2E">跳步会过早怀疑优化器</text>
+  <text x="78" y="586" font-size="10.5" fill="#B03A2E">多数「慢」其实在 split 分布上</text>
+  <text x="78" y="612" font-size="10.5" fill="#6C7A88">看 stage 时间线永远是第一步</text>
+  <rect x="504" y="330" width="424" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="345" font-size="10.5" fill="#3C6E9F" font-weight="700">指标与含义</text>
+  <text x="522" y="366" font-size="10" fill="#495057">运行 / 排队数 → 准入或内存不足</text>
+  <text x="522" y="392" font-size="10" fill="#495057">内存使用率 → 配额偏松或查询太大</text>
+  <text x="522" y="418" font-size="10" fill="#495057">Blocked drivers → 下游不拉 / 等内存</text>
+  <text x="522" y="444" font-size="10" fill="#495057">split 档位分布 → CPU 或长尾</text>
+  <text x="522" y="470" font-size="10" fill="#495057">GC 停顿 → 堆或分配速率</text>
+  <text x="522" y="496" font-size="10" fill="#495057">spill 速率 / 失败 → 磁盘不够</text>
+  <text x="60" y="668" font-size="11" fill="#33414F">配比规则：worker 堆 ≈ 单机可承受 user memory / 0.4；改 -Xmx 必须同步改 per-node 配额</text>
+</svg>

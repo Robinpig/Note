@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="664" viewBox="0 0 980 664" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="907" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="924" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="664" fill="#FCFBF6"/>
+  <rect width="980" height="664" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">准入、排队与内存三道闸门</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">同一个「慢」，三种完全不同的停法</text>
+  <rect x="56" y="96" width="180" height="62" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="146.0" y="131.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">提交查询</text>
+  <text x="146.0" y="148.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">client → coordinator</text>
+  <rect x="276" y="96" width="220" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="386.0" y="131.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">资源组准入</text>
+  <text x="386.0" y="148.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">hardConcurrencyLimit</text>
+  <rect x="536" y="96" width="200" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="636.0" y="131.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">队列</text>
+  <text x="636.0" y="148.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">maxQueuedQueries</text>
+  <rect x="776" y="96" width="152" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="852.0" y="131.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">运行</text>
+  <text x="852.0" y="148.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">RUNNING</text>
+  <path d="M236 127 L276 127" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M496 127 L536 127" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M736 127 L776 127" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="56" y="190" width="420" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="205" font-size="10.5" fill="#D9822B" font-weight="700">资源组树：配额在这里表达</text>
+  <text x="74" y="224" font-size="10.5" fill="#33414F">root</text>
+  <text x="74" y="250" font-size="10.5" fill="#33414F">├ etl     softMem 60% · 并发 8</text>
+  <text x="74" y="276" font-size="10.5" fill="#33414F">├ bi      softMem 30% · 并发 4</text>
+  <text x="74" y="302" font-size="10.5" fill="#33414F">└ adhoc   softMem 10% · 并发 12</text>
+  <text x="74" y="336" font-size="10.5" fill="#B03A2E">soft = 不再进新的（不杀已有）</text>
+  <text x="74" y="362" font-size="10.5" fill="#B03A2E">hard = 不许进；队列满则直接拒绝</text>
+  <rect x="500" y="190" width="428" height="200" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="205" font-size="10.5" fill="#3C6E9F" font-weight="700">队列策略：同池内谁先跑</text>
+  <text x="518" y="224" font-size="10.5" fill="#33414F">fifo / fair（默认）/ weighted</text>
+  <text x="518" y="250" font-size="10.5" fill="#33414F">query_priority：按 session 优先级</text>
+  <text x="518" y="276" font-size="10.5" fill="#33414F">tiered：高优先队列空了才取低优先</text>
+  <text x="518" y="312" font-size="10.5" fill="#B03A2E">fair 的意义：防止一个大客户</text>
+  <text x="518" y="338" font-size="10.5" fill="#B03A2E">提交 500 个查询把别人饿死</text>
+  <rect x="56" y="414" width="872" height="158" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="429" font-size="10.5" fill="#D9822B" font-weight="700">内存闸门：节点打满时查询不会报错，只会停住</text>
+  <text x="74" y="450" font-size="10.5" fill="#33414F">worker 周期上报 → ClusterMemoryPool 汇总（有延迟）</text>
+  <text x="74" y="476" font-size="10.5" fill="#33414F">→ 低内存持续 5 分钟 → LowMemoryKiller 按策略挑一个杀</text>
+  <text x="74" y="502" font-size="10.5" fill="#B03A2E">→ 若策略为 none（默认）：申请内存的算子一直等，直到客户端超时</text>
+  <text x="74" y="540" font-size="10.5" fill="#33414F">所以「RUNNING 但不动」多半不是慢，是在等内存</text>
+  <text x="56" y="610" font-size="11" fill="#33414F">全局兜底：max-concurrent-queries 1000 · max-queued-queries 5000 · client.timeout 5 分钟</text>
+  <text x="56" y="638" font-size="11.5" fill="#B03A2E">重试只对通信失败生效，且执行超过 5 分钟的查询不再重试</text>
+</svg>

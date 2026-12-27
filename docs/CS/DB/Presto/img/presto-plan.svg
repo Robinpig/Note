@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="596" viewBox="0 0 980 596" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="903" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="920" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="596" fill="#FCFBF6"/>
+  <rect width="980" height="596" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从 SQL 到 fragment</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">五步单向流水线；任何「计划不对」都先定位停在哪一步之后</text>
+  <rect x="44" y="108" width="164" height="78" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="126.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Parse</text>
+  <text x="126.0" y="168.0" font-size="10" fill="#6C7A88" text-anchor="middle">AST</text>
+  <path d="M208 147 L234 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="234" y="108" width="164" height="78" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="316.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Analyze</text>
+  <text x="316.0" y="168.0" font-size="10" fill="#6C7A88" text-anchor="middle">类型 + 解析域</text>
+  <path d="M398 147 L424 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="424" y="108" width="164" height="78" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="506.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Logical</text>
+  <text x="506.0" y="168.0" font-size="10" fill="#6C7A88" text-anchor="middle">PlanNode 树</text>
+  <path d="M588 147 L614 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="614" y="108" width="164" height="78" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="696.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Optimize</text>
+  <text x="696.0" y="168.0" font-size="10" fill="#6C7A88" text-anchor="middle">规则 + CBO</text>
+  <path d="M778 147 L804 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="804" y="108" width="164" height="78" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="886.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Fragmenter</text>
+  <text x="886.0" y="168.0" font-size="10" fill="#6C7A88" text-anchor="middle">fragment + 分区</text>
+  <rect x="44" y="214" width="420" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="229" font-size="10.5" fill="#D9822B" font-weight="700">规则优化：迭代到不动点</text>
+  <text x="60" y="250" font-size="10.5" fill="#495057">RuleIndex 按节点类型取候选规则</text>
+  <text x="60" y="270" font-size="10.5" fill="#495057">命中即改写 → 有改写就再扫一遍</text>
+  <text x="60" y="290" font-size="10.5" fill="#495057">顺序：下推 → 去冗余 → 插 exchange</text>
+  <text x="60" y="336" font-size="10.5" fill="#B03A2E">规则顺序错了，会出现「谓词被投影挡住」</text>
+  <rect x="492" y="214" width="448" height="150" rx="6" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="502" y="229" font-size="10.5" fill="#3C6E9F" font-weight="700">代价优化：靠统计信息</text>
+  <text x="508" y="250" font-size="10.5" fill="#495057">StatsCalculator → 行数 / 数据量 / NDV</text>
+  <text x="508" y="270" font-size="10.5" fill="#495057">CostCalculator → CPU / 内存 / 网络代价</text>
+  <text x="508" y="290" font-size="10.5" fill="#495057">ReorderJoins → 枚举 join 顺序</text>
+  <text x="508" y="336" font-size="10.5" fill="#B03A2E">metastore 没统计 → 自动退化成规则式决策</text>
+  <rect x="44" y="386" width="896" height="106" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="401" font-size="10.5" fill="#3C6E9F" font-weight="700">join 的两种物理形态（AddExchanges 决定）</text>
+  <rect x="64" y="424" width="386" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="257.0" y="442.4" font-size="9.5" fill="#495057" text-anchor="middle">Broadcast：build 侧 &lt; 100MB，复制到每个 probe</text>
+  <rect x="466" y="424" width="386" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="659.0" y="442.4" font-size="9.5" fill="#495057" text-anchor="middle">Partitioned：两侧按 join key 重分布</text>
+  <rect x="64" y="460" width="386" height="26" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="257.0" y="476.4" font-size="9.5" fill="#495057" text-anchor="middle">风险：估小了就广播大表 → 网络风暴</text>
+  <rect x="466" y="460" width="386" height="26" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="659.0" y="476.4" font-size="9.5" fill="#495057" text-anchor="middle">风险：倾斜 → 单点长尾</text>
+  <rect x="44" y="512" width="896" height="62" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="527" font-size="10.5" fill="#D9822B" font-weight="700">动态过滤三档预算</text>
+  <text x="60" y="546" font-size="10.5" fill="#33414F">同 fragment 内立即生效  ·  跨 stage 最多等 2 秒 / 1MB  ·  给 connector 走 TableScanDynamicFilter</text>
+</svg>

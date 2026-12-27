@@ -7,7 +7,7 @@ Apache Hive 是构建在 [Hadoop](/docs/CS/Framework/Hadoop/Hadoop.md) 之上的
 和 [HBase](/docs/CS/DB/HBase/HBase.md) 的对比最能说明定位：HBase 是低延迟在线点查的**宽表数据库引擎**，Hive 是高延迟离线的**数据仓库 / 批处理 SQL**。两者常见组合是 Hive 把 HBase 当外部表（`STORED BY 'org.apache.hadoop.hive.hbase.HBaseStorageHandler'`）——HBase 存明细并提供点查，Hive 出 SQL 做批量分析。
 
 > [!NOTE]
-> **2026 年的角色判断**：近十年不断有人预言 Hive「死了」，结论是「半对」。越来越少的新项目在 HiveServer2 上开交互式分析——[Spark SQL](/docs/CS/Framework/Spark/SQL.md)、[Trino](/docs/CS/DB/Presto.md)、Impala 接管了大部分曾经走 HS2 的查询。但**几乎所有这些引擎仍通过 Hive Metastore（HMS）找表**，大量夜间 ETL 仍以 HiveQL on Tez 运行。所以 Hive 实际的未来是「一分为三、命运分化」：**查询引擎（HS2 + Tez + LLAP）份额在缩，HMS 作为湖仓互操作层在扩张，ACID ORC / Iceberg 表格式继续存在**。给 Hive 选型时，先分清你要的是哪一个。HMS 为何能扩张成湖仓的互操作层、以及数据湖 → 数仓 → 湖仓这条演进线的完整叙述见 [Lakehouse](/docs/CS/BigData/Lakehouse.md)；Iceberg / Delta Lake / Hudi 三强表格式的横向对比与选型见 [Table Format](/docs/CS/BigData/Table_Format.md)。
+> **2026 年的角色判断**：近十年不断有人预言 Hive「死了」，结论是「半对」。越来越少的新项目在 HiveServer2 上开交互式分析——[Spark SQL](/docs/CS/Framework/Spark/SQL.md)、[Trino](/docs/CS/DB/Presto/Presto.md)、Impala 接管了大部分曾经走 HS2 的查询。但**几乎所有这些引擎仍通过 Hive Metastore（HMS）找表**，大量夜间 ETL 仍以 HiveQL on Tez 运行。所以 Hive 实际的未来是「一分为三、命运分化」：**查询引擎（HS2 + Tez + LLAP）份额在缩，HMS 作为湖仓互操作层在扩张，ACID ORC / Iceberg 表格式继续存在**。给 Hive 选型时，先分清你要的是哪一个。HMS 为何能扩张成湖仓的互操作层、以及数据湖 → 数仓 → 湖仓这条演进线的完整叙述见 [Lakehouse](/docs/CS/BigData/Lakehouse.md)；Iceberg / Delta Lake / Hudi 三强表格式的横向对比与选型见 [Table Format](/docs/CS/BigData/Table_Format.md)。
 
 ## Version Notes
 
@@ -68,7 +68,7 @@ HiveQL 的执行后端在 4.x 收敛为 **Tez 唯一**：Tez 用 DAG 取代 MR �
 
 ## Comparison with Other SQL Engines
 
-| | Hive (Tez) | [Trino](/docs/CS/DB/Presto.md) / Presto | Spark SQL | Impala |
+| | Hive (Tez) | [Trino](/docs/CS/DB/Presto/Presto.md) / Presto | Spark SQL | Impala |
 | :--- | :--- | :--- | :--- | :--- |
 | 定位 | 批处理 ETL 主力 | 联邦查询（跨数据源） | ETL / ML | 交互式 BI（MPP，最低延迟） |
 | 元数据 | 自有 HMS，也服务别人 | 经 HMS / 各 connector | 经 HMS / 自有 catalog | 经 HMS |
