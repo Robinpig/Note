@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2110" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从 SQL 文本到执行计划</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——改写决定有没有机会、估算决定成本准不准、生成器只是按成本挑一个；估算是唯一的胜负手</text>
+  <rect x="50" y="100" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="152.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">① 改写</text>
+  <text x="150.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">视图合并 · 子查询解嵌套</text>
+  <text x="60" y="214" font-size="8.6" fill="#6C7A88">谓词推进 · 星型转换</text>
+  <rect x="292" y="100" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="392.0" y="152.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">② 估算</text>
+  <text x="392.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">基数 · 选择率 · 成本</text>
+  <text x="302" y="214" font-size="8.6" fill="#6C7A88">吃统计信息与直方图</text>
+  <rect x="534" y="100" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="634.0" y="152.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">③ 生成</text>
+  <text x="634.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">访问路径 · 连接方法</text>
+  <text x="544" y="214" font-size="8.6" fill="#6C7A88">连接顺序</text>
+  <rect x="776" y="100" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="876.0" y="152.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">④ 编译</text>
+  <text x="876.0" y="169.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">行源生成</text>
+  <text x="786" y="214" font-size="8.6" fill="#6C7A88">交给执行引擎</text>
+  <path d="M252 148 L288 148" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M494 148 L530 148" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M736 148 L772 148" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="40" y="248" width="440" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="263" font-size="10.5" fill="#3C6E9F" font-weight="700">估算的输入（四类，按影响排序）</text>
+  <text x="60" y="286" font-size="9.2" fill="#33414F">表/列统计信息：行数、NDV、空值数</text>
+  <text x="60" y="312" font-size="9.2" fill="#33414F">直方图：frequency / top-n / height-balanced（按 NDV 自动选）</text>
+  <text x="60" y="338" font-size="9.2" fill="#33414F">列组扩展统计：解决列间相关性（city + district）</text>
+  <text x="60" y="364" font-size="9.2" fill="#33414F">动态采样：统计信息缺失时的兜底，代价是解析变慢</text>
+  <text x="60" y="398" font-size="9.2" fill="#B03A2E">体检方式：DISPLAY_CURSOR(allstats) 比 Rows 与 A-Rows</text>
+  <text x="60" y="424" font-size="9.2" fill="#6C7A88">偏差超过一个量级 → 后面所有成本计算都失效</text>
+  <rect x="500" y="248" width="440" height="190" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="263" font-size="10.5" fill="#D9822B" font-weight="700">计划失真的五个常见原因</text>
+  <text x="518" y="286" font-size="9.2" fill="#33414F">统计信息陈旧（刚大批导入）</text>
+  <text x="518" y="312" font-size="9.2" fill="#33414F">列间相关性被当成独立事件相乘</text>
+  <text x="518" y="338" font-size="9.2" fill="#33414F">数据倾斜但按平均选择率算</text>
+  <text x="518" y="364" font-size="9.2" fill="#33414F">绑定变量窥探 + 首次极端值 → 计划被固定</text>
+  <text x="518" y="390" font-size="9.2" fill="#33414F">函数包住列（to_char(t)=...）使索引失效</text>
+  <text x="518" y="424" font-size="9.2" fill="#B03A2E">对策顺序：统计信息 → SQL 改写 → 索引 → SPM</text>
+  <rect x="40" y="466" width="900" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="481" font-size="10.5" fill="#D9822B" font-weight="700">计划稳定性的三套机制：各有边界，混用会互相抵消</text>
+  <rect x="62" y="502" width="268" height="84" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="196.0" y="548.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">SPM 基线</text>
+  <text x="196.0" y="565.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">钉住已验证计划</text>
+  <rect x="348" y="502" width="268" height="84" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="482.0" y="548.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">自适应计划</text>
+  <text x="482.0" y="565.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">运行时发现估错</text>
+  <rect x="634" y="502" width="268" height="84" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="768.0" y="548.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">ACS</text>
+  <text x="768.0" y="565.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">同一 SQL 按绑定值</text>
+  <text x="62" y="606" font-size="9.2" fill="#B03A2E">核心交易 SQL 用 SPM · 报表用 ACS · 其余靠统计信息；全库钉 SPM 会让优化器半年后完全失效</text>
+  <text x="40" y="650" font-size="10.2" fill="#33414F">26ai 的变化：SQL Transpiler 把 SQL 里的 PL/SQL 函数改写成等价表达式，消除行级上下文切换</text>
+  <text x="40" y="678" font-size="10.2" fill="#B03A2E">AI 辅助估算会改变计划的生成倾向：升级后必须做关键 SQL 的计划对比回归</text>
+  <text x="40" y="706" font-size="10.2" fill="#6C7A88">并行双刃：并行全扫走直接路径读、绕过 buffer cache，小查询开并行反而更慢</text>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3109" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3126" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">PolarDB-X：CN 路由、DN 分片、GMS 授时、CDC 与列存</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——CN 无状态可扩，DN 有状态要搬分片，TSO 决定全局快照</text>
+  <rect x="44" y="88" width="900" height="96" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">CN 计算节点集群（无状态）</text>
+  <rect x="66" y="122" width="272" height="34" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="202.0" y="142.4" font-size="8.8" fill="#495057" text-anchor="middle">CN 1：解析 · 优化 · 路由 · 2PC</text>
+  <rect x="358" y="122" width="272" height="34" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="494.0" y="142.4" font-size="8.8" fill="#495057" text-anchor="middle">CN 2：解析 · 优化 · 路由 · 2PC</text>
+  <rect x="650" y="122" width="272" height="34" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="786.0" y="142.4" font-size="8.8" fill="#495057" text-anchor="middle">CN 3：解析 · 优化 · 路由 · 2PC</text>
+  <rect x="44" y="200" width="900" height="80" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="215" font-size="10.5" fill="#D9822B" font-weight="700">GMS 元数据服务（表/Schema/统计/权限 + TSO 全局授时）</text>
+  <rect x="44" y="296" width="560" height="180" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="311" font-size="10.5" fill="#D9822B" font-weight="700">DN 数据节点：按分区键分片，Paxos 多副本</text>
+  <rect x="66" y="332" width="162" height="90" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="147.0" y="381.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">DN 1</text>
+  <text x="147.0" y="398.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">分区 p1 · Raft 组</text>
+  <rect x="246" y="332" width="162" height="90" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="327.0" y="381.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">DN 2</text>
+  <text x="327.0" y="398.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">分区 p2 · Raft 组</text>
+  <rect x="426" y="332" width="162" height="90" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="507.0" y="381.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">DN 3</text>
+  <text x="507.0" y="398.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">分区 p3 · Raft 组</text>
+  <text x="66" y="448" font-size="9" fill="#6C7A88">DN 内部 MVCC 维护可见性；跨 DN 才走 2PC，单 DN 事务走本地提交</text>
+  <rect x="624" y="296" width="320" height="180" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="634" y="311" font-size="10.5" fill="#3C6E9F" font-weight="700">CDC / Columnar</text>
+  <text x="642" y="334" font-size="9.2" fill="#33414F">CDC：输出 MySQL binlog 格式与协议</text>
+  <text x="642" y="360" font-size="9" fill="#6C7A88">让 Canal / DTS / 数仓无需改造</text>
+  <text x="642" y="392" font-size="9.2" fill="#33414F">Columnar：消费事务 binlog 建 CCI</text>
+  <text x="642" y="418" font-size="9" fill="#6C7A88">列存索引建在对象存储上，成本低</text>
+  <text x="642" y="448" font-size="9" fill="#B03A2E">行存与列存秒级最终一致</text>
+  <rect x="44" y="488" width="900" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="503" font-size="10.5" fill="#D9822B" font-weight="700">分区设计的三步</text>
+  <text x="66" y="524" font-size="9.2" fill="#33414F">① 分区键 = 最常用过滤维度且分布均匀（选错等于重建数据，是分布式库最难回退的决策）</text>
+  <text x="66" y="550" font-size="9.2" fill="#33414F">② Table Group：把强关联表绑到同一组分片规则，让 JOIN 下推到 DN 本地完成</text>
+  <text x="66" y="576" font-size="9.2" fill="#B03A2E">③ 全局二级索引：能不用就不用，写入要同步维护索引表，写放大明显</text>
+  <text x="44" y="646" font-size="10.2" fill="#495057">事务三件套：TSO 定全局快照 → 2PC 保证跨 DN 原子 → MVCC 维护版本可见性</text>
+  <text x="44" y="674" font-size="10" fill="#B03A2E">「分布式事务慢」要修正为「跨 DN 才慢」：绝大多数事务分区键相同，落在单 DN 上与单机 MySQL 差别不大</text>
+</svg>

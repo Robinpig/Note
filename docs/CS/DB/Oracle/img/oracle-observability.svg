@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="728" viewBox="0 0 980 728" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2129" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="728" fill="#FCFBF6"/>
+  <rect width="980" height="728" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层观测：从趋势到算子</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——AWR 定方向、ASH 定时刻、执行计划定细节；先算 AAS 再决定要不要看等待事件</text>
+  <rect x="40" y="96" width="560" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="320.0" y="148.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">① AWR（小时级快照，默认保留 8 天）</text>
+  <text x="320.0" y="165.0" font-size="9" fill="#6C7A88" text-anchor="middle">Top 事件 · Top SQL · 时段对比 · 趋势 —— 回答「哪个方向」</text>
+  <rect x="40" y="208" width="560" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="320.0" y="260.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">② ASH（每秒采样，内存约 1 小时）</text>
+  <text x="320.0" y="277.0" font-size="9" fill="#6C7A88" text-anchor="middle">哪个会话、哪一秒、在等什么 —— 回答「哪个时刻」</text>
+  <rect x="40" y="320" width="560" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="320.0" y="372.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">③ 执行计划（DISPLAY_CURSOR allstats）</text>
+  <text x="320.0" y="389.0" font-size="9" fill="#6C7A88" text-anchor="middle">Rows 与 A-Rows 对比、哪一步耗时最多 —— 回答「为什么」</text>
+  <path d="M320 192 L320 206" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M320 304 L320 318" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="640" y="96" width="300" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="650" y="111" font-size="10.5" fill="#D9822B" font-weight="700">先算这一个比值</text>
+  <text x="658" y="132" font-size="9.2" fill="#495057">DB Time = DB CPU + 等待</text>
+  <text x="658" y="158" font-size="9.2" fill="#495057">AAS = DB Time / 时长</text>
+  <text x="658" y="184" font-size="9.2" fill="#495057"></text>
+  <text x="658" y="210" font-size="9.2" fill="#495057">AAS ≈ 核数 → 刚好跑满</text>
+  <text x="658" y="236" font-size="9.2" fill="#495057">AAS &gt;&gt; 核数 → 在排队</text>
+  <text x="658" y="262" font-size="9.2" fill="#495057">AAS &lt;&lt; 核数 → 不是库慢</text>
+  <rect x="640" y="312" width="300" height="104" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="650" y="327" font-size="10.5" fill="#3C6E9F" font-weight="700">ADDM</text>
+  <text x="658" y="348" font-size="9" fill="#33414F">基于 AWR 快照自动分析</text>
+  <text x="658" y="372" font-size="9" fill="#6C7A88">给结论与建议，需人工确认</text>
+  <text x="658" y="396" font-size="9" fill="#6C7A88">适合定期体检，不适合救火</text>
+  <rect x="40" y="440" width="900" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="455" font-size="10.5" fill="#3C6E9F" font-weight="700">四类等待：性质不同，手法完全不同</text>
+  <text x="62" y="478" font-size="9.2" fill="#22303C">IO</text>
+  <text x="120" y="478" font-size="8.8" fill="#33414F">db file sequential/scattered read · direct path read</text>
+  <text x="700" y="478" font-size="8.6" fill="#6C7A88">先看是不是「读得太多」</text>
+  <text x="62" y="510" font-size="9.2" fill="#22303C">并发</text>
+  <text x="120" y="510" font-size="8.8" fill="#33414F">buffer busy waits · enq: TX - row lock · library cache: mutex X</text>
+  <text x="700" y="510" font-size="8.6" fill="#6C7A88">热块 / 锁冲突 / 硬解析</text>
+  <text x="62" y="542" font-size="9.2" fill="#22303C">日志</text>
+  <text x="120" y="542" font-size="8.8" fill="#33414F">log file sync（前台等） vs log file parallel write（LGWR 慢）</text>
+  <text x="700" y="542" font-size="8.6" fill="#6C7A88">前者看提交频率，后者看存储</text>
+  <text x="62" y="574" font-size="9.2" fill="#22303C">集群</text>
+  <text x="120" y="574" font-size="8.8" fill="#33414F">gc cr/current block 2-way/3-way · gc buffer busy</text>
+  <text x="700" y="574" font-size="8.6" fill="#6C7A88">看 Cache Fusion 那页</text>
+  <rect x="40" y="610" width="900" height="70" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="625" font-size="10.5" fill="#D9822B" font-weight="700">True Cache：只读的中间层缓存</text>
+  <text x="62" y="642" font-size="9.2" fill="#33414F">接收并应用主库 redo，数据近乎最新；只读、最终一致（毫秒级延迟）；每实例各存一份副本，无 Cache Fusion 的跨节点块传输</text>
+  <text x="40" y="694" font-size="10" fill="#B03A2E">排障顺序：AAS 判断有没有排队 → AWR/ASH 定瓶颈类别与时点 → 计划与基数定根因</text>
+  <text x="40" y="718" font-size="10" fill="#495057">处置顺序：统计信息 → SQL 改写 → 索引 → SPM 固定；反过来（先加索引）会让计划越来越乱</text>
+</svg>

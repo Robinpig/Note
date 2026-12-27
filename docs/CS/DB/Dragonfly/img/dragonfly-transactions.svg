@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1206" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1223" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">单跳 / 多跳 / 压扁三条路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先看命令碰几个 shard，再看是否需要提前加锁</text>
+  <rect x="40" y="84" width="280" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">① 单跳</text>
+  <text x="58" y="124" font-size="10" fill="#495057">命中一个 shard</text>
+  <text x="58" y="152" font-size="10" fill="#495057">投队列 → 执行 → 回结果</text>
+  <text x="58" y="180" font-size="10" fill="#495057">无事务对象</text>
+  <text x="58" y="208" font-size="10" fill="#495057">无锁表</text>
+  <text x="58" y="236" font-size="10" fill="#495057">绝大多数命令在此</text>
+  <text x="58" y="320" font-size="10" fill="#6C7A88">开销：一次跨线程投递</text>
+  <text x="58" y="348" font-size="10" fill="#6C7A88">代表：GET / SET / HGET</text>
+  <rect x="345" y="84" width="270" height="300" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="355" y="99" font-size="10.5" fill="#D9822B" font-weight="700">② 多跳原子</text>
+  <text x="363" y="124" font-size="10" fill="#495057">LOCK_AHEAD</text>
+  <text x="363" y="152" font-size="10" fill="#495057">按 shard 顺序加锁</text>
+  <text x="363" y="180" font-size="10" fill="#495057">逐跳执行</text>
+  <text x="363" y="208" font-size="10" fill="#495057">统一释放</text>
+  <text x="363" y="236" font-size="10" fill="#495057">EXEC / RENAME / SMOVE</text>
+  <text x="363" y="320" font-size="10" fill="#6C7A88">锁在每 db 一张 trans_locks</text>
+  <text x="363" y="348" font-size="10" fill="#6C7A88">被锁的 key 不可淘汰</text>
+  <rect x="640" y="84" width="300" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="650" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">③ 压扁（squash）</text>
+  <text x="658" y="124" font-size="10" fill="#495057">父事务 SQUASHER 收集</text>
+  <text x="658" y="152" font-size="10" fill="#495057">按 shard 分组，一次调度</text>
+  <text x="658" y="180" font-size="10" fill="#495057">桩事务内联执行 hop</text>
+  <text x="658" y="208" font-size="10" fill="#495057">单批 ≤ 1ms（busy 上限）</text>
+  <text x="658" y="262" font-size="10" fill="#6C7A88">原子压扁 → 桩事务</text>
+  <text x="658" y="290" font-size="10" fill="#6C7A88">非原子压扁 → SHARD_LOCAL</text>
+  <text x="658" y="330" font-size="9.5" fill="#B03A2E">max_squashed_cmd_num = 100</text>
+  <rect x="40" y="404" width="900" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="419" font-size="10.5" fill="#D9822B" font-weight="700">挂起与乱序</text>
+  <rect x="62" y="440" width="270" height="56" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="197.0" y="472.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">WAS_SUSPENDED</text>
+  <text x="197.0" y="489.0" font-size="9" fill="#6C7A88" text-anchor="middle">曾被挂起，粘性</text>
+  <rect x="352" y="440" width="270" height="56" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="487.0" y="472.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">AWAKED_Q</text>
+  <text x="487.0" y="489.0" font-size="9" fill="#6C7A88" text-anchor="middle">被唤醒待重调度</text>
+  <rect x="642" y="440" width="270" height="56" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="777.0" y="472.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">OUT_OF_ORDER</text>
+  <text x="777.0" y="489.0" font-size="9" fill="#6C7A88" text-anchor="middle">key 锁已拿到</text>
+  <text x="62" y="528" font-size="10.5" fill="#6C7A88">三者组成 kDirectPollMask：只有它们能跳过 TxQueue 顺序，因为等的是外部事件</text>
+  <text x="62" y="556" font-size="10.5" fill="#B03A2E">tx_queue_warning_len = 96：队列长期超长会打印 cont_tx，指向卡住的事务</text>
+  <text x="40" y="612" font-size="11" fill="#33414F">IsAtomicMulti() = multi &amp;&amp; (LOCK_AHEAD || GLOBAL)：判断是否真原子的唯一函数</text>
+  <text x="40" y="640" font-size="10.5" fill="#6C7A88">NON_ATOMIC 等价 pipeline：每条命令各自原子，不给整体语义</text>
+  <text x="40" y="668" font-size="10.5" fill="#6C7A88">journal 是分片级的：跨 shard 中间状态可能被副本看到，但最终收敛</text>
+  <text x="40" y="696" font-size="10.5" fill="#6C7A88">脚本外层是 LOCK_AHEAD 事务，内部命令被压扁成 hop；lua_max_stall_ms 默认关闭</text>
+</svg>

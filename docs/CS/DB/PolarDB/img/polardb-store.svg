@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3104" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">PolarStore：分片、副本、元数据与 IO 路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——数据按 chunk 打散，每 chunk 多副本跑 ParallelRaft，PolarCtl 记位置，计算节点用 libpfs 挂载</text>
+  <rect x="44" y="92" width="240" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">计算节点</text>
+  <text x="164.0" y="161.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">RW / RO 上的数据库进程</text>
+  <rect x="316" y="92" width="240" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="436.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">libpfs</text>
+  <text x="436.0" y="161.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">把文件 IO 翻译成 chunk 访问</text>
+  <rect x="590" y="92" width="240" height="96" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="710.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">PolarSwitch</text>
+  <text x="710.0" y="161.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">按 chunk 路由到对应 server</text>
+  <path d="M284 140 L314 140" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M556 140 L588 140" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="44" y="216" width="786" height="210" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="231" font-size="10.5" fill="#D9822B" font-weight="700">chunk server 集群（每台管若干 chunk）</text>
+  <rect x="66" y="252" width="234" height="100" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="306.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">chunk server 1</text>
+  <text x="183.0" y="323.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">chunk A / B / C …</text>
+  <rect x="66" y="366" width="234" height="28" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="183.0" y="383.4" font-size="8.6" fill="#495057" text-anchor="middle">副本 1 / 2 / 3</text>
+  <rect x="320" y="252" width="234" height="100" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="437.0" y="306.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">chunk server 2</text>
+  <text x="437.0" y="323.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">chunk A / B / C …</text>
+  <rect x="320" y="366" width="234" height="28" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="383.4" font-size="8.6" fill="#495057" text-anchor="middle">副本 1 / 2 / 3</text>
+  <rect x="574" y="252" width="234" height="100" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="691.0" y="306.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">chunk server 3</text>
+  <text x="691.0" y="323.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">chunk A / B / C …</text>
+  <rect x="574" y="366" width="234" height="28" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="691.0" y="383.4" font-size="8.6" fill="#495057" text-anchor="middle">副本 1 / 2 / 3</text>
+  <text x="66" y="412" font-size="9" fill="#6C7A88">副本间用 ParallelRaft 保证顺序与多数派提交——数据库层因此不必再关心副本对齐</text>
+  <rect x="44" y="448" width="786" height="120" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="463" font-size="10.5" fill="#3C6E9F" font-weight="700">PolarCtl：全集群元数据</text>
+  <text x="66" y="486" font-size="9.4" fill="#33414F">维护 chunk 位置、副本状态、扩缩容时的分配</text>
+  <text x="66" y="512" font-size="9.4" fill="#B03A2E">它不可用 → 新节点挂不上、扩缩容卡住（数据库进程本身还活着）</text>
+  <text x="66" y="540" font-size="9.2" fill="#6C7A88">监控要点：元数据请求的 P99 时延，而不只是「是否可用」</text>
+  <rect x="856" y="216" width="84" height="352" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="866" y="231" font-size="10.5" fill="#D9822B" font-weight="700">RDMA</text>
+  <text x="868" y="300" font-size="9" fill="#33414F">用</text>
+  <text x="868" y="326" font-size="9" fill="#33414F">户</text>
+  <text x="868" y="352" font-size="9" fill="#33414F">态</text>
+  <text x="868" y="378" font-size="9" fill="#33414F">协</text>
+  <text x="868" y="404" font-size="9" fill="#33414F">议</text>
+  <text x="868" y="430" font-size="9" fill="#33414F">栈</text>
+  <text x="868" y="456" font-size="9" fill="#33414F">绕</text>
+  <text x="868" y="482" font-size="9" fill="#33414F">内</text>
+  <text x="868" y="508" font-size="9" fill="#33414F">核</text>
+  <rect x="44" y="596" width="900" height="84" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="611" font-size="10.5" fill="#D9822B" font-weight="700">为什么「每次读都走网络」可行</text>
+  <text x="66" y="632" font-size="9.4" fill="#33414F">单次 IO 固定开销被压到微秒级（状态机替代线程调度）+ buffer pool 命中率足够高，绝大多数读不走网络</text>
+  <text x="66" y="658" font-size="9.4" fill="#B03A2E">所以命中率一掉，代价直接落在网络上——这是与本地盘 MySQL 最大的性能模型差异</text>
+  <text x="44" y="714" font-size="10" fill="#495057">对象存储只做冷数据归档：它的延迟是毫秒级且不支持原地小写，不能当数据库的块设备用</text>
+</svg>

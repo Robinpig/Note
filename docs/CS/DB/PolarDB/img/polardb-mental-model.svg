@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3118" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">PolarDB 的五层账本</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先判断问题落在哪一层；三个产品形态共享前四层，只在「形态层」分岔</text>
+  <rect x="40" y="92" width="900" height="100" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="12" fill="#D9822B" font-weight="700">接入层</text>
+  <text x="60" y="138" font-size="11.5" fill="#33414F">代理 · 连接复用 · 读写分离 · 路由表</text>
+  <text x="60" y="168" font-size="10.5" fill="#6C7A88">表象：读到自己刚写的旧值 / 切换后连接回不来</text>
+  <rect x="776" y="110" width="148" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="126.4" font-size="8.8" fill="#495057" text-anchor="middle">Proxy</text>
+  <rect x="40" y="204" width="900" height="100" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="219" font-size="12" fill="#3C6E9F" font-weight="700">计算层</text>
+  <text x="60" y="250" font-size="11.5" fill="#33414F">RW / RO 节点 · buffer pool · SQL 执行</text>
+  <text x="60" y="280" font-size="10.5" fill="#6C7A88">表象：CPU 打满 / 命中率下降 / 加节点不涨 QPS</text>
+  <rect x="776" y="222" width="148" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="238.4" font-size="8.8" fill="#495057" text-anchor="middle">Compute</text>
+  <rect x="40" y="316" width="900" height="100" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="331" font-size="12" fill="#D9822B" font-weight="700">日志层</text>
+  <text x="60" y="362" font-size="11.5" fill="#33414F">redo · LogIndex · binlog · 回放线程</text>
+  <text x="60" y="392" font-size="10.5" fill="#6C7A88">表象：只读延迟上涨 / 恢复时间长 / 全局 binlog 缺失</text>
+  <rect x="776" y="334" width="148" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="350.4" font-size="8.8" fill="#495057" text-anchor="middle">Replication</text>
+  <rect x="40" y="428" width="900" height="100" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="443" font-size="12" fill="#3C6E9F" font-weight="700">存储层</text>
+  <text x="60" y="474" font-size="11.5" fill="#33414F">chunk server · 多副本 · ParallelRaft · RDMA</text>
+  <text x="60" y="504" font-size="10.5" fill="#6C7A88">表象：时延抬升但 QPS 不高 / 扩缩容卡住</text>
+  <rect x="776" y="446" width="148" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="462.4" font-size="8.8" fill="#495057" text-anchor="middle">PolarStore</text>
+  <rect x="40" y="540" width="900" height="100" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="555" font-size="12" fill="#D9822B" font-weight="700">形态层</text>
+  <text x="60" y="586" font-size="11.5" fill="#33414F">一写多读 / 多主 / 分布式</text>
+  <text x="60" y="616" font-size="10.5" fill="#6C7A88">表象：跨节点查询报错 / 写扩展为零</text>
+  <rect x="776" y="558" width="148" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="574.4" font-size="8.8" fill="#495057" text-anchor="middle">Limitless + X</text>
+  <text x="40" y="680" font-size="11" fill="#B03A2E" font-weight="700">记法：读慢看命中率 · 写慢看存储带宽 · 只读脏数据看回放延迟 · 加节点无效看形态选错</text>
+</svg>

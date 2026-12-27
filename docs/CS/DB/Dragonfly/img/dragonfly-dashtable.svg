@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1202" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1219" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">DashTable 的分段与分裂</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">目录只增不减，段内靠开放寻址，段满才分裂</text>
+  <rect x="40" y="84" width="900" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">全局目录（global depth 决定目录项数）</text>
+  <rect x="60" y="116" width="200" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="160.0" y="134.4" font-size="10.5" fill="#495057" text-anchor="middle">槽 00 → 段 A</text>
+  <rect x="278" y="116" width="200" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="378.0" y="134.4" font-size="10.5" fill="#495057" text-anchor="middle">槽 01 → 段 A</text>
+  <rect x="496" y="116" width="200" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="596.0" y="134.4" font-size="10.5" fill="#495057" text-anchor="middle">槽 10 → 段 B</text>
+  <rect x="714" y="116" width="200" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="814.0" y="134.4" font-size="10.5" fill="#495057" text-anchor="middle">槽 11 → 段 C</text>
+  <text x="60" y="172" font-size="10.5" fill="#6C7A88">目录是 1&lt;&lt;global_depth 个指针；同一段的多个槽指向同一段（local depth &lt; global depth）</text>
+  <rect x="60" y="202" width="240" height="196" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="70" y="217" font-size="10.5" fill="#3C6E9F" font-weight="700">段 A</text>
+  <text x="76" y="246" font-size="10.5" fill="#495057">local depth = 1</text>
+  <rect x="76" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="130" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="184" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="238" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="76" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="130" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="184" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="238" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="76" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="130" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="184" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="238" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="76" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="130" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="184" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="238" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="386" font-size="9.5" fill="#6C7A88">示意 16 桶，实际 64 + 4 stash</text>
+  <rect x="372" y="202" width="240" height="196" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="382" y="217" font-size="10.5" fill="#3C6E9F" font-weight="700">段 B</text>
+  <text x="388" y="246" font-size="10.5" fill="#495057">local depth = 2</text>
+  <rect x="388" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="442" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="496" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="550" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="388" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="442" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="496" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="550" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="388" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="442" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="496" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="550" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="388" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="442" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="496" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="550" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="388" y="386" font-size="9.5" fill="#6C7A88">示意 16 桶，实际 64 + 4 stash</text>
+  <rect x="684" y="202" width="240" height="196" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="694" y="217" font-size="10.5" fill="#3C6E9F" font-weight="700">段 C</text>
+  <text x="700" y="246" font-size="10.5" fill="#495057">local depth = 2</text>
+  <rect x="700" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="754" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="808" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="862" y="258" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="700" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="754" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="808" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="862" y="288" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="700" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="754" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="808" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="862" y="318" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="700" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="754" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="808" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <rect x="862" y="348" width="48" height="22" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="700" y="386" font-size="9.5" fill="#6C7A88">示意 16 桶，实际 64 + 4 stash</text>
+  <path d="M160 190 L160 202" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M378 190 L470 202" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M814 190 L800 202" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="414" width="900" height="176" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="429" font-size="10.5" fill="#D9822B" font-weight="700">一次插入的判定顺序</text>
+  <text x="64" y="452" font-size="10.5" fill="#495057">1 定位段与桶，桶内 12 槽线性探测（先比 8bit 指纹）</text>
+  <text x="64" y="478" font-size="10.5" fill="#495057">2 段内有 duplicate → 返回已存在；有空格 → 写入，结束</text>
+  <text x="64" y="504" font-size="10.5" fill="#495057">3 段满 → 先 GC 过期键 → 再问淘汰策略能否删</text>
+  <text x="64" y="530" font-size="10.5" fill="#495057">4 仍满 → Split：申请 buddy，目录指针一分为二</text>
+  <text x="64" y="556" font-size="10.5" fill="#495057">5 失败或合并前提失效 → 回滚（把 buddy 槽位搬回）</text>
+  <text x="40" y="626" font-size="11" fill="#33414F">关键常量：64 常规桶 + 4 stash 桶，每桶 12 槽 = 816 槽/段；桶带版本号，读路径无锁校验</text>
+  <text x="40" y="652" font-size="10.5" fill="#6C7A88">段地址在快照注册版本期间稳定——这是不 fork 也能做快照的前提</text>
+  <text x="40" y="678" font-size="10.5" fill="#6C7A88">遍历用可序列化游标：段号 + 桶号 + 槽号，是 SCAN cursor 的实现基础</text>
+</svg>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2108" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2125" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Cache Fusion：块在节点间直接传</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——请求方先问 master，master 指路给持有方，持有方留 past image 再把块直传过去</text>
+  <rect x="44" y="92" width="240" height="84" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="164.0" y="138.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">节点 A（请求方）</text>
+  <text x="164.0" y="155.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">本地 buffer cache 无此块</text>
+  <rect x="370" y="92" width="240" height="84" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="138.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">master 节点</text>
+  <text x="490.0" y="155.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">GRD 中该块的目录项</text>
+  <rect x="696" y="92" width="240" height="84" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="816.0" y="138.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">节点 B（持有方）</text>
+  <text x="816.0" y="155.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">块的最新版本在本地（未写盘）</text>
+  <path d="M284 134 L366 134" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="292" y="122" font-size="9.5" fill="#6C7A88" text-anchor="middle">① 请求</text>
+  <path d="M610 116 L692 116" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="614" y="104" font-size="9.5" fill="#6C7A88" text-anchor="middle">② 指路：持有者是 B</text>
+  <path d="M692 156 L288 156" fill="none" stroke="#B03A2E" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="430" y="176" font-size="9.5" fill="#6C7A88" text-anchor="middle">③ B 直传块（1-hop）；传之前先在本地留一份 past image</text>
+  <rect x="44" y="208" width="440" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="223" font-size="10.5" fill="#3C6E9F" font-weight="700">两个服务，各管一类资源</text>
+  <text x="62" y="246" font-size="9.2" fill="#33414F">GCS：数据块的一致性（LMS 传输、LMD 队列、LMON 重配置）</text>
+  <text x="62" y="272" font-size="9.2" fill="#33414F">GES：非块类全局队列（行锁、库缓存锁、序列）</text>
+  <text x="62" y="304" font-size="9.2" fill="#6C7A88">GRD 不集中：按资源哈希分散到各节点，每个资源有一个 master</text>
+  <text x="62" y="330" font-size="9.2" fill="#6C7A88">好处：没有单点；代价：跨节点请求可能是两跳</text>
+  <text x="62" y="362" font-size="9.2" fill="#B03A2E">past image 的意义：B 敢不写盘就传块，B 宕机也不会丢</text>
+  <text x="62" y="384" font-size="9.2" fill="#495057">——这是 RAC 与「共享盘 + 各自缓存」的本质区别</text>
+  <rect x="504" y="208" width="436" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="223" font-size="10.5" fill="#D9822B" font-weight="700">专属等待事件就是判断证据</text>
+  <text x="522" y="246" font-size="9.2" fill="#33414F">gc current block 2-way / 3-way：取当前块</text>
+  <text x="522" y="272" font-size="9.2" fill="#33414F">gc cr block 2-way / 3-way：取 CR 块（要跨节点读 undo）</text>
+  <text x="522" y="298" font-size="9.2" fill="#33414F">gc buffer busy acquire/release：本地该块正被别人占用</text>
+  <text x="522" y="324" font-size="9.2" fill="#33414F">gc current block congested：私网拥塞</text>
+  <text x="522" y="356" font-size="9.2" fill="#B03A2E">3-way 占比高 → 资源亲和性差：连接落错节点、分区没亲和</text>
+  <text x="522" y="382" font-size="9.2" fill="#6C7A88">私网心跳断 → 节点被驱逐（ORA-29740），先查私网丢包</text>
+  <rect x="44" y="418" width="440" height="170" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="433" font-size="10.5" fill="#3C6E9F" font-weight="700">它能买到的 / 买不到的</text>
+  <text x="62" y="456" font-size="9.4" fill="#33414F">买到：可用性（节点挂，会话秒级切走）</text>
+  <text x="62" y="482" font-size="9.4" fill="#33414F">买到：读扩展（多节点 cache 与 CPU 一起服务）</text>
+  <text x="62" y="508" font-size="9.4" fill="#B03A2E">买不到：写扩展——同一行仍要串行，只是串行域跨了节点</text>
+  <text x="62" y="540" font-size="9.2" fill="#6C7A88">写扩展要靠分库分表或分区打散热点，不是靠加节点</text>
+  <text x="62" y="566" font-size="9.2" fill="#6C7A88">典型热点：单调递增主键 + 单块索引，插入全挤在索引最右块</text>
+  <rect x="504" y="418" width="436" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="433" font-size="10.5" fill="#D9822B" font-weight="700">连接与切换</text>
+  <text x="522" y="456" font-size="9.2" fill="#33414F">对外用 service + SCAN，而不是实例名</text>
+  <text x="522" y="482" font-size="9.2" fill="#33414F">TAF：连接级重连，不回放未提交事务</text>
+  <text x="522" y="508" font-size="9.2" fill="#33414F">Application Continuity：可重放进行中的事务</text>
+  <text x="522" y="534" font-size="9.2" fill="#B03A2E">FAN：服务状态主动推给连接池，立刻摘流</text>
+  <text x="522" y="566" font-size="9.2" fill="#6C7A88">没有 FAN → 只能等超时，切换从秒级变分钟级</text>
+  <text x="40" y="640" font-size="10.2" fill="#495057">序列的代价：带 CACHE 会跳号，ORDER 保证全局有序但每次取号跨节点同步 → 高并发下直接成瓶颈</text>
+  <text x="40" y="668" font-size="10.2" fill="#6C7A88">两张网必须分开：公网跑业务，私网跑 Cache Fusion 与心跳；HAIP 聚合多块私网卡防单卡故障</text>
+  <text x="40" y="696" font-size="10.2" fill="#B03A2E">取舍一句话：RAC 的稀缺价值是「共享一份数据 + 多节点活性」，开源生态没有等价物，代价是许可与私网调优</text>
+</svg>

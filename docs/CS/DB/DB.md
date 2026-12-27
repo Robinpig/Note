@@ -132,11 +132,11 @@
 | :-- | :-- | :-- |
 | 关系（行式） | B+Tree 聚簇 + WAL + MVCC | [MySQL](/docs/CS/DB/MySQL/MySQL.md)、[PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)、[Oracle](/docs/CS/DB/Oracle/Oracle.md)、[h2](/docs/CS/DB/h2/H2.md) |
 | 关系 · 分布式 | 分片 + 共识日志，兼容 MySQL 生态 | [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md)、[PolarDB](/docs/CS/DB/PolarDB/PolarDB.md) |
-| 键值 / 缓存 | 内存 hashtable + skiplist | [Redis](/docs/CS/DB/Redis/Redis.md)、[Memcached](/docs/CS/DB/Memcached.md)、[Valkey](/docs/CS/DB/Valkey/Valkey.md)、[Dragonfly](/docs/CS/DB/Dragonfly.md) |
+| 键值 / 缓存 | 内存 hashtable + skiplist | [Redis](/docs/CS/DB/Redis/Redis.md)、[Memcached](/docs/CS/DB/Memcached.md)、[Valkey](/docs/CS/DB/Valkey/Valkey.md)、[Dragonfly](/docs/CS/DB/Dragonfly/Dragonfly.md) |
 | 键值 · 磁盘引擎 | LSM Tree，可嵌入进程 | [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)、[RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)、[SSDB](/docs/CS/DB/SSDB/SSDB.md)、[Pika](/docs/CS/DB/Pika/Pika.md) |
 | 文档 | BSON 嵌套树 + 二级索引 | [MongoDB](/docs/CS/DB/MongoDB/MongoDB.md) |
 | 宽列 | 多维 map、列族内行存、LSM 后端 | [HBase](/docs/CS/DB/HBase/HBase.md)、[Cassandra](/docs/CS/DB/Cassandra/Cassandra.md) |
-| 列式 / 时序 | 按列连续存 + 压缩 + 向量化执行 | [Timeseries](/docs/CS/DB/Concept/Timeseries.md)、[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris/Doris.md)、[Druid](/docs/CS/DB/Druid/Druid.md)、[Presto](/docs/CS/DB/Presto/Presto.md)、[DolphinDB](/docs/CS/DB/DolphinDB.md)、[DuckDB](/docs/CS/DB/DuckDB/DuckDB.md) |
+| 列式 / 时序 | 按列连续存 + 压缩 + 向量化执行 | [Timeseries](/docs/CS/DB/Concept/Timeseries.md)、[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris/Doris.md)、[Druid](/docs/CS/DB/Druid/Druid.md)、[Presto](/docs/CS/DB/Presto/Presto.md)、[DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md)、[DuckDB](/docs/CS/DB/DuckDB/DuckDB.md) |
 | 数据仓库 / SQL-on-Hadoop | SQL 编译为 Tez DAG，HMS 为共享元数据 | [Hive](/docs/CS/DB/Hive/Hive.md) |
 | 图 | 免索引邻接 / 外部 KV 上的邻接表 | [graph](/docs/CS/DB/graph/graph.md)、[Neo4j](/docs/CS/DB/graph/Neo4j.md)、[JanusGraph](/docs/CS/DB/graph/JanusGraph.md)、[NebulaGraph](/docs/CS/DB/graph/NebulaGraph.md) |
 | 向量 | ANN 图索引与聚类索引 | [vector](/docs/CS/DB/Concept/vector.md)、[Milvus](/docs/CS/DB/Milvus/Milvus.md) |
@@ -837,7 +837,7 @@ SQL 在这方面表现出相当的灵活性：OLTP 型与 OLAP 型查询它都�
 如今许多数据库厂商只专注事务处理或分析负载中的一端，而不是两者通吃。
 也有 Microsoft SQL Server、SAP HANA 这样的产品同时支持事务处理与数据仓库，但它们内部正越来越清晰地分裂成两套存储与查询引擎，只是共享同一个 SQL 接口。
 
-往下读：列式引擎的两条实现路线（MergeTree 与向量化执行）见 [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) 与 [Doris](/docs/CS/DB/Doris/Doris.md)，实时分析取数见 [Druid](/docs/CS/DB/Druid/Druid.md)，纯时序与可观测数据库的总览、存储路线对比和各产品入口集中在 [Timeseries](/docs/CS/DB/Concept/Timeseries.md)（含 InfluxDB、GreptimeDB、VictoriaMetrics、TimescaleDB、TDengine），不存数据只做联邦查询的是 [Presto](/docs/CS/DB/Presto/Presto.md)；以时序为核心、把多模存储引擎与流批一体计算框架打包进同一集群的国产实时计算平台见 [DolphinDB](/docs/CS/DB/DolphinDB.md)；把分析型引擎塞进单个进程、直接对本地文件与对象存储跑 SQL 的嵌入式路线是 [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md)；离线一侧的批量计算与 SQL-on-Hadoop 数仓见 [Hive](/docs/CS/DB/Hive/Hive.md) 与 [BigData](/docs/CS/BigData/BigData.md)；列存编码、压缩与谓词下推的原理见 [Storage Format](/docs/CS/BigData/Storage_Format.md)，把一堆不可变文件组织成「表」的事务与快照机制见 [Table Format](/docs/CS/BigData/Table_Format.md)。
+往下读：列式引擎的两条实现路线（MergeTree 与向量化执行）见 [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) 与 [Doris](/docs/CS/DB/Doris/Doris.md)，实时分析取数见 [Druid](/docs/CS/DB/Druid/Druid.md)，纯时序与可观测数据库的总览、存储路线对比和各产品入口集中在 [Timeseries](/docs/CS/DB/Concept/Timeseries.md)（含 InfluxDB、GreptimeDB、VictoriaMetrics、TimescaleDB、TDengine），不存数据只做联邦查询的是 [Presto](/docs/CS/DB/Presto/Presto.md)；以时序为核心、把多模存储引擎与流批一体计算框架打包进同一集群的国产实时计算平台见 [DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md)；把分析型引擎塞进单个进程、直接对本地文件与对象存储跑 SQL 的嵌入式路线是 [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md)；离线一侧的批量计算与 SQL-on-Hadoop 数仓见 [Hive](/docs/CS/DB/Hive/Hive.md) 与 [BigData](/docs/CS/BigData/BigData.md)；列存编码、压缩与谓词下推的原理见 [Storage Format](/docs/CS/BigData/Storage_Format.md)，把一堆不可变文件组织成「表」的事务与快照机制见 [Table Format](/docs/CS/BigData/Table_Format.md)。
 
 ## Choosing
 
@@ -948,9 +948,17 @@ Redis 与 Couchbase 则通过异步写盘提供弱持久性。
 
 其中 OceanBase 是「日志流 + 自研 Paxos + 进程内多租户」的路线，本库以它为枢纽拆出七个分册（架构 / 存储 / 事务 / 租户 / 部署 / 迁移 / HTAP 与 AI），版本锚点 4.4.2 LTS。
 
+### Oracle
+
+[Oracle](/docs/CS/DB/Oracle/Oracle.md) 是商业关系数据库里体系最完整的一支：实例（SGA + 后台进程）与数据库（数据文件 / 控制文件 / redo）分离、undo 现算旧版本的一致性读、RAC 的共享存储多实例、Data Guard 的 redo 传输与三档保护模式，构成一套可以从架构直接推导故障与调优方法的模型。本库以它为枢纽拆出九册（内存与进程 / 存储结构 / 事务与一致性 / 多租户 / RAC 与 Cache Fusion / 备份与容灾 / 优化器与 SQL / AI 与 JSON / 运维与排障），版本锚点 Oracle AI Database 26ai（文档 Release 26；RU 23.26.0 起 23ai 更名 26ai，内部架构与 API 未变）。
+
+### PolarDB
+
+[PolarDB](/docs/CS/DB/PolarDB/PolarDB.md) 严格说是两个产品：**云原生版**（计算与存储分离，数据只在 PolarStore 存一份，MySQL 版大版本 5.6 / 5.7 / 8.0.1 / 8.0.2，PostgreSQL 版并行维护 11 到 18 六条线）与**分布式版 PolarDB-X**（Shared-nothing，CN / DN / GMS / CDC / Columnar 五组件，V2.5 全内核开源）。前者买的是「加只读节点不拷数据、备份走快照秒级、只读节点可秒级提升为主」，代价是网络与存储集群成为新的关键路径；后者买的是「单库装不下时继续扩容量」，代价是分区键这个不可回退的决策。本库以它为枢纽拆出八册（PolarStore 与文件系统 / 计算节点与复制 / 刷脏与 checkpoint / HTAP 与 ePQ / 多主 Limitless / PolarDB-X / 运维与成本 / 云原生对照），并把 LogIndex、ePQ 虚拟分区、多主的库表级隔离写进各自分册。
+
 ### Redis
 
-[Redis](/docs/CS/DB/Redis/Redis.md) 是内存数据结构存储，同时用作数据库、缓存与消息代理；其现行版本（8.10.2）采用 **RSALv2 / SSPLv1 / AGPLv3 三选一**许可，**7.2.x 之前才是 BSD-3-Clause**（7.4 起转双许可）——这次许可变更正是社区在 7.2.4 分叉出 [Valkey](/docs/CS/DB/Valkey/Valkey.md) 的直接原因，后者由 Linux 基金会接管并全程保持 BSD-3-Clause（版本与许可时间线见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md)，演进细节见下节 Key-Value / In-Memory Alternatives）。
+[Redis](/docs/CS/DB/Redis/Redis.md) 是内存数据结构存储，同时用作数据库、缓存与消息代理；其现行版本（8.12.2）采用 **RSALv2 / SSPLv1 / AGPLv3 三选一**许可，**7.2.x 之前才是 BSD-3-Clause**（7.4 起转双许可）——这次许可变更正是社区在 7.2.4 分叉出 [Valkey](/docs/CS/DB/Valkey/Valkey.md) 的直接原因，后者由 Linux 基金会接管并全程保持 BSD-3-Clause（版本与许可时间线见 [Redis 版本基线](/docs/CS/DB/Redis/Redis.md)，演进细节见下节 Key-Value / In-Memory Alternatives）。
 
 ### LevelDB
 
@@ -968,7 +976,7 @@ LevelDB 支持范围查询、快照等现代应用需要的能力。
 
 ### Column Store
 
-[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) 是开源的列式 OLAP 数据库，本库以它为枢纽拆出九个分册（架构 / 存储引擎 / 表引擎 / 索引与裁剪 / 复制 / 分布式 / 类型 / 运维 / 横向对照），版本锚点 26.8 LTS；[Doris](/docs/CS/DB/Doris/Doris.md) 是兼容 MySQL 协议的 MPP 分析型数仓，本库以它为枢纽拆出七个分册（架构 / 数据模型 / 存储 / 查询 / 导入 / 湖仓 / 运维），版本锚点 4.1.6；[Druid](/docs/CS/DB/Druid/Druid.md) 面向实时分析——不可变时间分片 + 多角色摄取集群是它的底色，本库以它为枢纽拆出分册（架构 / 存储格式 / 查询引擎 / 摄取 / 数据管理 / 扩展 / 数据生态 / 部署运维），版本锚点 38.0.0（2026-10-01）。**时序 / 可观测数据库**的门类原理、数据模型与选型坐标集中在 [Timeseries](/docs/CS/DB/Concept/Timeseries.md)；InfluxDB 3.x 走独立的 [InfluxDB](/docs/CS/DB/InfluxDB/InfluxDB.md) 分册体系、TDengine 走 [TDengine](/docs/CS/DB/TDengine/TDengine.md) 分册，其余以单页速写存在的代表产品归入 [Timeseries 目录](/docs/CS/DB/Timeseries/)：[GreptimeDB](/docs/CS/DB/Timeseries/GreptimeDB.md)、[IoTDB](/docs/CS/DB/Timeseries/IoTDB.md)、[OpenTSDB](/docs/CS/DB/Timeseries/OpenTSDB.md)、[QuestDB](/docs/CS/DB/Timeseries/QuestDB.md)、[TimescaleDB](/docs/CS/DB/Timeseries/TimescaleDB.md)、[VictoriaMetrics](/docs/CS/DB/Timeseries/VictoriaMetrics.md)。以时序为核心、把多模存储引擎（TSDB / OLAP / PKEY / IMOLTP / VECTORDB）与流批一体计算框架打包进同一集群的国产实时计算平台是 [DolphinDB](/docs/CS/DB/DolphinDB.md)。不搬数据、直接对已有存储做联邦 SQL 查询的引擎见 [Presto](/docs/CS/DB/Presto/Presto.md)：本库以它为枢纽拆出七册（架构 / 计划 / 执行 / 内存与溢出 / 连接器 / 资源管理 / 运维），版本锚点 0.300。反方向上，[DuckDB](/docs/CS/DB/DuckDB/DuckDB.md) 把同一套向量化列存内核做成**进程内引擎**：没有集群、没有端口，直接查 Parquet/CSV 乃至 S3 上的数据集，本库以它为枢纽拆了七个分册（架构 / 存储格式 / 执行引擎 / 类型系统 / 扩展 / 数据生态 / 部署运维）。
+[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) 是开源的列式 OLAP 数据库，本库以它为枢纽拆出九个分册（架构 / 存储引擎 / 表引擎 / 索引与裁剪 / 复制 / 分布式 / 类型 / 运维 / 横向对照），版本锚点 26.8 LTS；[Doris](/docs/CS/DB/Doris/Doris.md) 是兼容 MySQL 协议的 MPP 分析型数仓，本库以它为枢纽拆出七个分册（架构 / 数据模型 / 存储 / 查询 / 导入 / 湖仓 / 运维），版本锚点 4.1.6；[Druid](/docs/CS/DB/Druid/Druid.md) 面向实时分析——不可变时间分片 + 多角色摄取集群是它的底色，本库以它为枢纽拆出分册（架构 / 存储格式 / 查询引擎 / 摄取 / 数据管理 / 扩展 / 数据生态 / 部署运维），版本锚点 38.0.0（2026-10-01）。**时序 / 可观测数据库**的门类原理、数据模型与选型坐标集中在 [Timeseries](/docs/CS/DB/Concept/Timeseries.md)；InfluxDB 3.x 走独立的 [InfluxDB](/docs/CS/DB/InfluxDB/InfluxDB.md) 分册体系、TDengine 走 [TDengine](/docs/CS/DB/TDengine/TDengine.md) 分册，其余以单页速写存在的代表产品归入 [Timeseries 目录](/docs/CS/DB/Timeseries/)：[GreptimeDB](/docs/CS/DB/Timeseries/GreptimeDB.md)、[IoTDB](/docs/CS/DB/Timeseries/IoTDB.md)、[OpenTSDB](/docs/CS/DB/Timeseries/OpenTSDB.md)、[QuestDB](/docs/CS/DB/Timeseries/QuestDB.md)、[TimescaleDB](/docs/CS/DB/Timeseries/TimescaleDB.md)、[VictoriaMetrics](/docs/CS/DB/Timeseries/VictoriaMetrics.md)。以时序为核心、把多模存储引擎（TSDB / OLAP / PKEY / IMOLTP / VECTORDB / TextDB / IOT）与流批一体计算框架打包进同一集群的国产实时计算平台是 [DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md)：集群与高可用并入枢纽页，其余拆出七册（存储引擎 / TSDB / 分区与事务 / 查询语言 / 流计算 / 向量与 AI / 运维），版本锚点 3.00.6。不搬数据、直接对已有存储做联邦 SQL 查询的引擎见 [Presto](/docs/CS/DB/Presto/Presto.md)：本库以它为枢纽拆出七册（架构 / 计划 / 执行 / 内存与溢出 / 连接器 / 资源管理 / 运维），版本锚点 0.300。反方向上，[DuckDB](/docs/CS/DB/DuckDB/DuckDB.md) 把同一套向量化列存内核做成**进程内引擎**：没有集群、没有端口，直接查 Parquet/CSV 乃至 S3 上的数据集，本库以它为枢纽拆了七个分册（架构 / 存储格式 / 执行引擎 / 类型系统 / 扩展 / 数据生态 / 部署运维）。
 
 ### Wide Column Store
 
@@ -984,7 +992,7 @@ LevelDB 支持范围查询、快照等现代应用需要的能力。
 
 Redis 之外的内存键值路线分三支，面对「单节点怎么垂直扩展」给出了完全不同的答案。
 
-- **[Dragonfly](/docs/CS/DB/Dragonfly.md)**：从零重写、不沿用 Redis 内部实现的「垂直扩展」路线。它用 shared-nothing 的 thread-per-core 分片（每个核独占一段 CRC16 槽、自己跑 fiber 协程，底层靠 helio + io_uring），把单节点吞吐量随核数近似线性拉满；数据结构与缓存淘汰都是自研（段式开放寻址的 DashTable、基于 2Q 的 LFRU）。代价是采用 BSL 1.1 许可（禁 DBaaS 转售、4 年转 Apache 2.0）、与 Redis 只保证协议层兼容而非内部兼容。适合「一台大机器顶一个集群」的部署。
+- **[Dragonfly](/docs/CS/DB/Dragonfly/Dragonfly.md)**：从零重写、不沿用 Redis 内部实现的「垂直扩展」路线。它用 shared-nothing 的 thread-per-core 分片（分片独占一个 proactor 线程，底层靠 helio + io_uring），把单节点吞吐随核数近似线性拉满；存储与并发都是自研（段式开放寻址的 DashTable、扁平桶 + 版本号的无锁读、跨分片事务与压扁、版本化无 fork 快照、分片段式 AOF）。代价是许可证已从 BUSL 1.1 换成 DSAL（2.1 起生效，生产上限 100 vCPU）、与 Redis 只保证协议层兼容而非内部兼容。进程与分片模型（线程与 shard 的对应、命令五站、压扁与阻塞）并入枢纽页，其余拆出八册（DashTable / 数据结构 / 事务 / 缓存 / 持久化 / 复制 / tiering / 兼容与运维），版本锚点 v2.2.1。
 - **[Valkey](/docs/CS/DB/Valkey/Valkey.md)**：Redis 7.2 分叉出来的社区延续项目，走「fork + 演进」路线。它保留 Redis 的单线程命令执行语义以保证无锁正确性，只把网络读写与持久化 offload 到 I/O 线程，因此迁移成本近乎为零、RDB/AOF 与客户端生态直接复用。8.x 起持续做内存效率重写（64 B 缓存行哈希表取消 `dictEntry`、embstr 阈值 64→128 B、复用 `ptr` 字段），单 key 内存相对 7.2 约降 37%；9.2 又换上 B+ 树有序集与 Path Hash，并把快照改为 opt-in 的 forkless。本库以它为枢纽拆出七册（架构 / 内存 / 持久化 / 复制 / 集群 / 分叉差异 / 运维），版本锚点 9.2.2。
 - **磁盘后端兼容**：[SSDB](/docs/CS/DB/SSDB/SSDB.md)（本库拆出七个分册，锚点 1.9.9）与 [Pika](/docs/CS/DB/Pika/Pika.md) 在 LSM 引擎（LevelDB / RocksDB）之上做 Redis 协议兼容，把内存放不下的数据集落到磁盘；纯缓存、不要持久化的鼻祖仍是 [Memcached](/docs/CS/DB/Memcached.md)。
 
@@ -1099,12 +1107,12 @@ Dgraph 是一个分布式图数据库，使用 Go 语言开发，支持 GraphQL 
 - [Oracle](/docs/CS/DB/Oracle/Oracle.md)
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
 - [Redis](/docs/CS/DB/Redis/Redis.md)
-- [SSDB](/docs/CS/DB/SSDB/SSDB.md) / [Pika](/docs/CS/DB/Pika/Pika.md) / [Dragonfly](/docs/CS/DB/Dragonfly.md)
+- [SSDB](/docs/CS/DB/SSDB/SSDB.md) / [Pika](/docs/CS/DB/Pika/Pika.md) / [Dragonfly](/docs/CS/DB/Dragonfly/Dragonfly.md)
 - [BLink-Tree](/docs/CS/DB/Concept/BLink-Tree.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md) / [Indexes](/docs/CS/DB/Concept/Index.md)
 - [Shard](/docs/CS/DB/Concept/Shard.md)
 - [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
-- [DolphinDB](/docs/CS/DB/DolphinDB.md)
+- [DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md)
 - [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)
 - [Cassandra](/docs/CS/DB/Cassandra/Cassandra.md)
 - [H2](/docs/CS/DB/h2/H2.md)

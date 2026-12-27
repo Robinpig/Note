@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3106" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">刷脏、页写与热点读放大</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——刷脏是为了保住命中率，页写压存储带宽，热点要在每个节点各存一份</text>
+  <rect x="44" y="88" width="900" height="160" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#D9822B" font-weight="700">一次改行的写放大链</text>
+  <rect x="66" y="124" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="166.0" y="176.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">① redo</text>
+  <text x="166.0" y="193.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">提交时必写</text>
+  <rect x="296" y="124" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="396.0" y="176.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">② 页写 16KB</text>
+  <text x="396.0" y="193.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">刷脏时写</text>
+  <rect x="526" y="124" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="626.0" y="176.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">③ 副本写 N 份</text>
+  <text x="626.0" y="193.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">存储层内部完成</text>
+  <path d="M268 172 L292 172" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <path d="M498 172 L522 172" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="744" y="160" font-size="9" fill="#6C7A88">第 ③ 步对数据库不可见，</text>
+  <text x="744" y="184" font-size="9" fill="#6C7A88">但它决定存储侧带宽与延迟</text>
+  <text x="66" y="232" font-size="9.2" fill="#B03A2E">写入瓶颈常不在计算 CPU，而在存储集群的写入带宽</text>
+  <rect x="44" y="268" width="440" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="283" font-size="10.5" fill="#3C6E9F" font-weight="700">页写原子性：责任转移</text>
+  <text x="62" y="306" font-size="9.2" fill="#33414F">本地盘：16KB 页写可能撕裂 → 需要 doublewrite</text>
+  <text x="62" y="332" font-size="9.2" fill="#33414F">共享存储：chunk 多副本 + ParallelRaft → 页写原子</text>
+  <text x="62" y="358" font-size="9.2" fill="#33414F">因此数据库层不必再维护一份 doublewrite 副本</text>
+  <text x="62" y="390" font-size="9.2" fill="#B03A2E">但这是前提依赖：存储降级为单副本/裸盘时必须加回来</text>
+  <text x="62" y="416" font-size="9" fill="#6C7A88">结论：不要把这条当通用结论搬到自建 MySQL</text>
+  <text x="62" y="440" font-size="9" fill="#6C7A88">—— 内核没变强，是存储层多承担了一份责任</text>
+  <rect x="504" y="268" width="440" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="283" font-size="10.5" fill="#D9822B" font-weight="700">刷脏目标变了</text>
+  <text x="522" y="306" font-size="9.2" fill="#33414F">本地盘：让数据文件追上 redo + 腾出干净页</text>
+  <text x="522" y="332" font-size="9.2" fill="#33414F">共享存储：数据只在存储侧一份，第一个目的被削弱</text>
+  <text x="522" y="358" font-size="9.2" fill="#33414F">真正目的：控制脏页比例、保住命中率</text>
+  <text x="522" y="390" font-size="9.2" fill="#6C7A88">一次未命中要走网络，代价高于本地盘 →</text>
+  <text x="522" y="412" font-size="9.2" fill="#6C7A88">更积极地控制脏页，而不是攒着一起写</text>
+  <text x="522" y="438" font-size="9" fill="#B03A2E">checkpoint 仍决定崩溃恢复要回放多少 redo</text>
+  <rect x="44" y="478" width="900" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="493" font-size="10.5" fill="#3C6E9F" font-weight="700">热点页：每个节点各存一份（对比 RAC 的共享缓存）</text>
+  <text x="66" y="516" font-size="9.2" fill="#33414F">RAC：全局一份当前块，靠 Cache Fusion 搬块 → 省内存，但有 gc 等待与私网依赖</text>
+  <text x="66" y="542" font-size="9.2" fill="#33414F">PolarDB：各节点独立 buffer pool，一致性靠 redo 回放 → 无跨节点等待，但读放大 N 倍</text>
+  <text x="66" y="568" font-size="9.2" fill="#B03A2E">所以「加 RO 就能扩读」有条件：热点数据集必须能装进每个 RO 的 buffer pool</text>
+  <text x="66" y="596" font-size="9.2" fill="#6C7A88">判断法：RO 命中率随节点数下降、存储读 IOPS 线性上升 → 热点溢出，加节点无效</text>
+  <text x="44" y="664" font-size="10.2" fill="#B03A2E">长事务 / 大 DDL / purge 的共同特征：短时间大量页修改，在共享存储下要按「存储带宽」评估影响</text>
+  <text x="44" y="692" font-size="10.2" fill="#495057">观测顺序：先看命中率，再看 IO 时延，最后才看 CPU —— CPU 很少是第一个瓶颈</text>
+</svg>

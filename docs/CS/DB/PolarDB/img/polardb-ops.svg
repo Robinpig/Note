@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3111" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3128" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">热温冷三层与备份恢复路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——热在 PolarStore、温在存储快照、冷在 OSS；恢复是从快照新建集群再补少量日志</text>
+  <rect x="44" y="88" width="900" height="110" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#D9822B" font-weight="700">热：PolarStore（块设备语义，微秒到百微秒级）</text>
+  <text x="66" y="126" font-size="9.4" fill="#33414F">承载全部在线读写；chunk 多副本，容量可在线扩，重平衡期间 IO 时延上升</text>
+  <text x="66" y="152" font-size="9.2" fill="#6C7A88">成本按实际用量（含副本）计，是账单的大头之一</text>
+  <rect x="44" y="214" width="900" height="96" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="229" font-size="10.5" fill="#3C6E9F" font-weight="700">温：存储快照（元数据操作，不拷数据）</text>
+  <text x="66" y="250" font-size="9.4" fill="#33414F">秒级到分钟级完成，按天/按小时做；恢复 = 挂载快照 + 少量日志回放，而不是重放几小时 binlog</text>
+  <text x="66" y="276" font-size="9.2" fill="#B03A2E">注意：跨地域/跨账号/跨版本恢复都走「复制快照 + 新建集群」，不是原地切回</text>
+  <rect x="44" y="326" width="900" height="96" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="341" font-size="10.5" fill="#3C6E9F" font-weight="700">冷：对象存储 OSS（对象语义，毫秒级、不支持原地小写）</text>
+  <text x="66" y="362" font-size="9.4" fill="#33414F">按分区归档、归档为 IBD 格式、按 TTL 策略自动归档——三种形态功能完整度依次递增</text>
+  <text x="66" y="388" font-size="9.2" fill="#B03A2E">归档后仍支持常见 DDL，但扫描代价远高于热表，别拿归档表做全量统计</text>
+  <rect x="44" y="438" width="900" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="453" font-size="10.5" fill="#D9822B" font-weight="700">恢复的三条路径</text>
+  <text x="66" y="474" font-size="9.2" fill="#33414F">秒级：只读节点接管 / 快照挂载回原集群（同一份元数据范围内最快）</text>
+  <text x="66" y="500" font-size="9.2" fill="#33414F">分钟级：从快照新建集群 + 补日志回放到目标时间点（跨地域、跨版本都走这条）</text>
+  <text x="66" y="526" font-size="9.2" fill="#33414F">小时级：逻辑备份恢复单表 / 单库（DTS 或 mysqldump 导出）</text>
+  <text x="44" y="596" font-size="10.4" fill="#B03A2E">备份验收标准是「能恢复」，不是「备份成功」：定期按真实流程演练，包含新建集群与切流</text>
+  <text x="44" y="624" font-size="10.2" fill="#495057">成本优化的顺序：先归档冷数据（省存储且提命中率）→ 再缩备份保留期 → 最后才降计算规格</text>
+  <text x="44" y="652" font-size="10.2" fill="#6C7A88">容量规划：计算按峰值（升配要重启）、存储按实际（可在线扩）、只读节点按 N-1 冗余</text>
+</svg>

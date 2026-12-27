@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1302" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1319" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">四类进程与四层高可用</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先看谁管元数据、谁管数据，再看每层故障由谁兜住</text>
+  <rect x="40" y="84" width="900" height="180" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">集群进程</text>
+  <rect x="62" y="118" width="190" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="157.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Controller ×3</text>
+  <text x="157.0" y="170.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">Raft 组，管元数据</text>
+  <rect x="300" y="118" width="190" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="395.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Agent</text>
+  <text x="395.0" y="170.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">管本机节点启停</text>
+  <rect x="500" y="118" width="190" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="595.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">DataNode</text>
+  <text x="595.0" y="170.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">存数据 + 算</text>
+  <rect x="720" y="118" width="190" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="815.0" y="153.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">ComputeNode</text>
+  <text x="815.0" y="170.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">只算不存</text>
+  <text x="62" y="206" font-size="10.5" fill="#6C7A88">单节点模式：Controller 与 DataNode 合进一个进程，分布式路径退化，性能数字不可外推</text>
+  <text x="62" y="234" font-size="10.5" fill="#495057">元数据高可用：Controller ≥ 3，容忍少于半数故障；数据高可用要求副本数 &gt; 1</text>
+  <rect x="40" y="288" width="900" height="200" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="303" font-size="10.5" fill="#D9822B" font-weight="700">高可用四层：故障类型不同，兜底机制也不同</text>
+  <rect x="62" y="326" width="420" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272.0" y="361.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">数据 · 多副本 + 2PC</text>
+  <text x="272.0" y="378.0" font-size="9" fill="#6C7A88" text-anchor="middle">节点坏 → 读其它副本 → recovery</text>
+  <rect x="502" y="326" width="420" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="712.0" y="361.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">集群 · Controller Raft</text>
+  <text x="712.0" y="378.0" font-size="9" fill="#6C7A88" text-anchor="middle">Leader 挂 → 立即重选</text>
+  <rect x="62" y="404" width="420" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272.0" y="439.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">流表 · Raft Learner</text>
+  <text x="272.0" y="456.0" font-size="9" fill="#6C7A88" text-anchor="middle">只允许跨集群，Voter 必须同集群</text>
+  <rect x="502" y="404" width="420" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="712.0" y="439.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">客户端 · API 自动重连</text>
+  <text x="712.0" y="456.0" font-size="9" fill="#6C7A88" text-anchor="middle">失败透明切到其它节点</text>
+  <rect x="40" y="508" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#B03A2E" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="523" font-size="10.5" fill="#B03A2E" font-weight="700">HA 的边界</text>
+  <text x="62" y="546" font-size="10.5" fill="#33414F">覆盖：节点宕机 · 系统崩溃 · 硬盘损坏 · 节点不可达</text>
+  <text x="62" y="574" font-size="10.5" fill="#B03A2E">不覆盖：CPU/内存打满 · 节点变慢但仍存活——只能靠监控与限流，别指望切换</text>
+  <text x="40" y="646" font-size="11" fill="#33414F">跨集群容灾靠异步复制（不阻塞主集群写入）；扩缩容后由 Controller 做分区再平衡</text>
+  <text x="40" y="674" font-size="10.5" fill="#6C7A88">设计取舍：共识只用在元数据上，数据副本走 2PC —— 少一轮共识，换更高的写入吞吐</text>
+</svg>

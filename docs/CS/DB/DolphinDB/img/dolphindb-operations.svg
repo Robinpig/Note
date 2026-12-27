@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="730" viewBox="0 0 980 730" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1309" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1326" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="730" fill="#FCFBF6"/>
+  <rect width="980" height="730" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">内存三级配额与各引擎 cache 的关系</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先扣保命区，再分 cache，剩的才是查询可用</text>
+  <rect x="40" y="84" width="900" height="120" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">总闸：maxMemSize（默认 0 = 不限，生产必须显式设）</text>
+  <text x="62" y="122" font-size="10.2" fill="#495057">建议设成低于机器内存的值；0 不是「随便用」，是把 OOM 风险交给操作系统</text>
+  <text x="62" y="150" font-size="10.2" fill="#6C7A88">容器/多节点同机部署时，各节点 maxMemSize 之和必须留出余量</text>
+  <text x="62" y="180" font-size="10" fill="#B03A2E">两级保命区都从这里切：reservedMemSize（5%，64MB–1GB）+ emergencyMemSize（5%，512MB–5GB）</text>
+  <rect x="40" y="220" width="440" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="235" font-size="10.5" fill="#3C6E9F" font-weight="700">保命区：牺牲分配，保住回滚</text>
+  <text x="60" y="258" font-size="10" fill="#33414F">reservedMemSize：可用内存低于它时</text>
+  <text x="60" y="284" font-size="9.6" fill="#6C7A88">  只分配 ≤ maxBlockSizeForReservedMemory 的小块</text>
+  <text x="60" y="310" font-size="10" fill="#33414F">emergencyMemSize：更极端的兜底</text>
+  <text x="60" y="336" font-size="9.6" fill="#6C7A88">  用于把事务安全终止</text>
+  <text x="60" y="370" font-size="10" fill="#B03A2E">两者合计 ≤ maxMemSize 的 50%</text>
+  <text x="60" y="396" font-size="9.6" fill="#495057">目的：内存耗尽时别留下不一致数据</text>
+  <rect x="504" y="220" width="436" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="235" font-size="10.5" fill="#D9822B" font-weight="700">各引擎 cache：独立计账</text>
+  <text x="522" y="256" font-size="9.4" fill="#495057">TSDBCacheEngineSize 1GB（≤50% 堆）</text>
+  <text x="522" y="284" font-size="9.4" fill="#495057">PKEYCacheEngineSize 1GB（峰值可达 2×）</text>
+  <text x="522" y="312" font-size="9.4" fill="#495057">TSDBLevelFileIndexCacheSize 5% 堆</text>
+  <text x="522" y="340" font-size="9.4" fill="#495057">TSDBCachedSymbolBaseCapacity 5% 堆</text>
+  <text x="522" y="368" font-size="9.4" fill="#495057">TSDBCacheFlushWorkNum = 卷数</text>
+  <rect x="40" y="426" width="900" height="110" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="441" font-size="10.5" fill="#3C6E9F" font-weight="700">两个动作：合并与备份</text>
+  <text x="62" y="464" font-size="10" fill="#33414F">合并：某层文件 &gt; 10 或超上层单文件大小 → 自动；低峰用 triggerTSDBCompaction 手动收</text>
+  <text x="62" y="492" font-size="9.8" fill="#6C7A88">同 volume 单线程、抢 CPU 与 IO；L3 合并需 allowTSDBLevel3Compaction 且仅 FIRST/LAST</text>
+  <text x="62" y="520" font-size="9.8" fill="#6C7A88">备份：backup 按分区 → checkBackup 验 checksum → restoreDB 自动建库建表且支持断线续恢复</text>
+  <rect x="40" y="552" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="567" font-size="10.5" fill="#D9822B" font-weight="700">许可与扩缩容</text>
+  <text x="62" y="588" font-size="10" fill="#33414F">社区版 2 节点 × 2 核 8GB；社区版 Pro 2 节点 × 2 核 16GB 且仅单机；企业版按需</text>
+  <text x="62" y="616" font-size="10" fill="#6C7A88">场地授权：license server 按心跳动态分配核数与内存（需 type 3 许可或加密狗）</text>
+  <text x="40" y="682" font-size="10.8" fill="#B03A2E">容量规划顺序：maxMemSize → 扣掉两级保命区 → 分给各引擎 cache → 剩下的才是查询与运算</text>
+  <text x="40" y="710" font-size="10.2" fill="#6C7A88">盯四个会自己变坏的量：索引缓存置换率、compaction 排队、流订阅 lag、cache 刷盘阻塞次数</text>
+</svg>

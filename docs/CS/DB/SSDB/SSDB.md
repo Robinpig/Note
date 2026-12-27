@@ -100,7 +100,7 @@ TTL 不是引擎能力，而是一个隐藏 zset：`expire` 把"到期毫秒"写
 | 集群 | 无，靠客户端分片 | 无官方 Cluster | Cluster / Sentinel | 无 Cluster |
 | 活跃度 | 2021 年后基本停更 | 活跃 | 活跃 | 活跃 |
 
-选型判断很短：要"用 Redis 的接口装下远超内存的数据"，且能接受停更与弱事务，SSDB 仍是最轻的一档；要长期维护、要 Cluster、要更多结构，去 Pika 或直接上 Redis 系。与纯内存路线的 [Dragonfly](/docs/CS/DB/Dragonfly.md) 不是替代关系，是两条不同的取舍。
+选型判断很短：要"用 Redis 的接口装下远超内存的数据"，且能接受停更与弱事务，SSDB 仍是最轻的一档；要长期维护、要 Cluster、要更多结构，去 Pika 或直接上 Redis 系。与纯内存路线的 [Dragonfly](/docs/CS/DB/Dragonfly/Dragonfly.md) 不是替代关系，是两条不同的取舍。
 
 ## Facts Worth Knowing
 
@@ -132,7 +132,7 @@ TTL 不是引擎能力，而是一个隐藏 zset：`expire` 把"到期毫秒"写
 - [Redis](/docs/CS/DB/Redis/Redis.md)
 - [Pika](/docs/CS/DB/Pika/Pika.md)
 - [Valkey](/docs/CS/DB/Valkey/Valkey.md)
-- [Dragonfly](/docs/CS/DB/Dragonfly.md)
+- [Dragonfly](/docs/CS/DB/Dragonfly/Dragonfly.md)
 - [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)
 - [LSM](/docs/CS/Algorithms/tree/LSM.md)
 - [DataBases](/docs/CS/DB/DB.md)

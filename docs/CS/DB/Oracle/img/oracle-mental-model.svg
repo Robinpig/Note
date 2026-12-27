@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2118" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Oracle 的五层账本</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先判断问题落在哪一层，再翻对应分册；RAC 与多租户是对五层的横向改造</text>
+  <rect x="40" y="92" width="900" height="100" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="12" fill="#D9822B" font-weight="700">接入层</text>
+  <text x="60" y="138" font-size="11.5" fill="#33414F">监听 · service · PDB 路由 · 连接池</text>
+  <text x="60" y="168" font-size="10.5" fill="#6C7A88">表象：连不上 / 连错 PDB / 切换后连不回</text>
+  <rect x="770" y="112" width="150" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="845.0" y="128.4" font-size="9.2" fill="#495057" text-anchor="middle">Multitenant</text>
+  <rect x="40" y="204" width="900" height="100" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="219" font-size="12" fill="#3C6E9F" font-weight="700">SQL 层</text>
+  <text x="60" y="250" font-size="11.5" fill="#33414F">解析 · 改写 · 估算 · 计划 · 行源</text>
+  <text x="60" y="280" font-size="10.5" fill="#6C7A88">表象：计划突变 / 硬解析高 / 同 SQL 忽快忽慢</text>
+  <rect x="770" y="224" width="150" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="845.0" y="240.4" font-size="9.2" fill="#495057" text-anchor="middle">Optimizer</text>
+  <rect x="40" y="316" width="900" height="100" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="331" font-size="12" fill="#D9822B" font-weight="700">内存层</text>
+  <text x="60" y="362" font-size="11.5" fill="#33414F">buffer cache · shared pool · redo buffer · PGA</text>
+  <text x="60" y="392" font-size="10.5" fill="#6C7A88">表象：物理读高 / ORA-04031 / 排序落盘</text>
+  <rect x="770" y="336" width="150" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="845.0" y="352.4" font-size="9.2" fill="#495057" text-anchor="middle">Memory</text>
+  <rect x="40" y="428" width="900" height="100" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="443" font-size="12" fill="#3C6E9F" font-weight="700">存储层</text>
+  <text x="60" y="474" font-size="11.5" fill="#33414F">块 · 区 · 段 · 表空间 · 数据文件 · ASM</text>
+  <text x="60" y="504" font-size="10.5" fill="#6C7A88">表象：空间不释放 / 行迁移 / IO 打满</text>
+  <rect x="770" y="448" width="150" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="845.0" y="464.4" font-size="9.2" fill="#495057" text-anchor="middle">Storage</text>
+  <rect x="40" y="540" width="900" height="100" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="555" font-size="12" fill="#D9822B" font-weight="700">保护层</text>
+  <text x="60" y="586" font-size="11.5" fill="#33414F">undo · redo · 归档 · Data Guard · RMAN</text>
+  <text x="60" y="616" font-size="10.5" fill="#6C7A88">表象：ORA-01555 / 归档卡住 / 恢复超预期</text>
+  <rect x="770" y="560" width="150" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="845.0" y="576.4" font-size="9.2" fill="#495057" text-anchor="middle">Tx + DG</text>
+  <text x="40" y="680" font-size="11" fill="#B03A2E" font-weight="700">读法：解析慢看 SQL 层 · 读放大看存储层 · 排队看内存层 · 恢复超时看保护层 · 连不上先看接入层</text>
+</svg>

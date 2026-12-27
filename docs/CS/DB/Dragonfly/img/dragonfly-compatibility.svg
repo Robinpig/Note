@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1211" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1228" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">迁移与升级的决策顺序</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">左列是「能不能跑」，右列是「能不能升」，两条路径的闸门不同</text>
+  <rect x="40" y="84" width="430" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">能不能跑：迁移五步</text>
+  <text x="58" y="122" font-size="10" fill="#495057">① emulated 集群档 + cache off 起副本</text>
+  <text x="58" y="164" font-size="10" fill="#495057">② 验命令覆盖（SCAN / KEYS / ENCODING）</text>
+  <text x="58" y="206" font-size="10" fill="#495057">③ 开 AOF + snapshot_cron 验崩溃恢复</text>
+  <text x="58" y="248" font-size="10" fill="#495057">④ 切主，看 lag_records 与 P99</text>
+  <text x="58" y="290" font-size="10" fill="#495057">⑤ 需要缓存姿态再开 cache_mode</text>
+  <rect x="510" y="84" width="430" height="300" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="520" y="99" font-size="10.5" fill="#D9822B" font-weight="700">能不能升：升级四步</text>
+  <text x="528" y="122" font-size="10" fill="#495057">① 先升全部副本并确认同步</text>
+  <text x="528" y="164" font-size="10" fill="#495057">② 再逐个升主库（或先切主）</text>
+  <text x="528" y="206" font-size="10" fill="#495057">③ 看 INFO replication 的版本号</text>
+  <text x="528" y="248" font-size="10" fill="#495057">④ 看单 shard lag 是否收敛</text>
+  <text x="528" y="330" font-size="10" fill="#6C7A88">原因：能力按 min(自己, 副本) 协商</text>
+  <text x="528" y="356" font-size="10" fill="#B03A2E">反序升级会让老副本读到未知 opcode</text>
+  <rect x="40" y="414" width="900" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="429" font-size="10.5" fill="#D9822B" font-weight="700">硬约束：别在容量规划上踩线</text>
+  <text x="62" y="452" font-size="10.5" fill="#33414F">DSAL 生产用量上限 100 vCPU（Licensee 及关联方所有实例合计），2.1 起生效</text>
+  <text x="62" y="480" font-size="10.5" fill="#6C7A88">一台 128 核跑单实例即超额；分散到多台也按合计算</text>
+  <text x="62" y="510" font-size="10.5" fill="#6C7A88">maxmemory 必须 ≥ 线程数 × 256MiB；RSS 超过 1.25× 会被守卫拒写</text>
+  <text x="62" y="540" font-size="10.5" fill="#B03A2E">主端口同时是控制台与 /metrics：必须被网络策略保护</text>
+  <text x="40" y="608" font-size="11" fill="#33414F">接口三档：语义一致 / 一致但可配（过期·淘汰·压扁）/ 不提供（模块系统等）</text>
+  <text x="40" y="636" font-size="10.5" fill="#6C7A88">最易漏：OBJECT ENCODING 的返回名与 Redis 不完全一致</text>
+  <text x="40" y="664" font-size="10.5" fill="#6C7A88">cluster_mode 三档："" 按 key 分片 · emulated 伪装单节点 · yes 真集群</text>
+</svg>

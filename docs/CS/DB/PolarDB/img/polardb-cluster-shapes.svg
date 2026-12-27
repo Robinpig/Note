@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3103" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3120" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三种集群形态各扩一个维度</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——左扩读、中扩库表级写、右扩分片；选错形态的典型症状是「加了资源不涨性能」</text>
+  <rect x="50" y="92" width="290" height="300" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="60" y="107" font-size="10.5" fill="#3C6E9F" font-weight="700">一写多读</text>
+  <rect x="74" y="132" width="240" height="26" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="194.0" y="148.4" font-size="9" fill="#495057" text-anchor="middle">扩展维度：扩读</text>
+  <text x="72" y="176" font-size="9.4" fill="#33414F">· 1 个 RW 承接写入</text>
+  <text x="72" y="218" font-size="9.4" fill="#33414F">· N 个 RO 各存一份缓存</text>
+  <text x="72" y="260" font-size="9.4" fill="#33414F">· 跨节点查询天然支持</text>
+  <text x="72" y="302" font-size="9.4" fill="#33414F">· 写扩展：零</text>
+  <rect x="344" y="92" width="290" height="300" rx="6" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="354" y="107" font-size="10.5" fill="#D9822B" font-weight="700">多主（Limitless）</text>
+  <rect x="368" y="132" width="240" height="26" rx="4" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="148.4" font-size="9" fill="#495057" text-anchor="middle">扩展维度：扩库/表级写</text>
+  <text x="366" y="176" font-size="9.4" fill="#33414F">· 多个 RW 对称可写</text>
+  <text x="366" y="218" font-size="9.4" fill="#33414F">· 库/表路由到指定节点</text>
+  <text x="366" y="260" font-size="9.4" fill="#33414F">· 不支持跨 RW 查询</text>
+  <text x="366" y="302" font-size="9.4" fill="#33414F">· 最多 63 个写节点</text>
+  <rect x="638" y="92" width="290" height="300" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="648" y="107" font-size="10.5" fill="#3C6E9F" font-weight="700">分布式（PolarDB-X）</text>
+  <rect x="662" y="132" width="240" height="26" rx="4" fill="#FFFDF4" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="782.0" y="148.4" font-size="9" fill="#495057" text-anchor="middle">扩展维度：扩分片</text>
+  <text x="660" y="176" font-size="9.4" fill="#33414F">· CN 路由 + 2PC 协调</text>
+  <text x="660" y="218" font-size="9.4" fill="#33414F">· DN 按分区键分片</text>
+  <text x="660" y="260" font-size="9.4" fill="#33414F">· 跨分片查询支持但贵</text>
+  <text x="660" y="302" font-size="9.4" fill="#33414F">· 单库装不下时选它</text>
+  <rect x="40" y="412" width="900" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="427" font-size="10.5" fill="#D9822B" font-weight="700">形态选择的两个问题</text>
+  <text x="62" y="450" font-size="9.4" fill="#33414F">问题一：单库能不能装下？装不下 → 分布式（分区键设计是最大的一次性决策，选错等于重建数据）</text>
+  <text x="62" y="476" font-size="9.4" fill="#33414F">问题二：写入有没有压满单节点？压满但能按库/表切开 → 多主；压满且切不开 → 分布式</text>
+  <text x="62" y="508" font-size="9.4" fill="#B03A2E">两个都否 → 一写多读最省：没有分区键负担，跨库 JOIN 天然可用</text>
+  <rect x="40" y="570" width="900" height="100" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="585" font-size="10.5" fill="#3C6E9F" font-weight="700">三种形态共同的底座</text>
+  <text x="62" y="606" font-size="9.4" fill="#33414F">前两列共享同一份存储与同一套 RDMA 网络；分布式版是另一套内核（Shared-nothing），不共享存储</text>
+  <text x="62" y="634" font-size="9.4" fill="#B03A2E">所以「PolarDB 能扩写」要问清哪一种：多主是扩库表级写，分布式才是扩容量与分片写</text>
+  <text x="40" y="692" font-size="10" fill="#495057">选型错误的表现：在共享存储上做「按用户哈希分片」的改造，或在分布式上跑大量跨分片 JOIN</text>
+</svg>

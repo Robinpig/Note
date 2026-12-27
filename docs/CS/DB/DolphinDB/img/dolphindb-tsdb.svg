@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="780" viewBox="0 0 980 780" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1304" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1321" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="780" fill="#FCFBF6"/>
+  <rect width="980" height="780" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TSDB 的写读两条路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">上半是 cache engine 两段与刷盘阈值，下半是 indexes→zonemap→block 三步定位</text>
+  <rect x="40" y="84" width="900" height="210" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">写入侧：Cache Engine 两段 + 分级 Level File</text>
+  <rect x="62" y="118" width="170" height="54" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="147.0" y="149.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">unsorted buffer</text>
+  <text x="147.0" y="166.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">append，不排序</text>
+  <path d="M236 145 L274 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="278" y="118" width="190" height="54" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="373.0" y="149.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">sorted buffer</text>
+  <text x="373.0" y="166.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">只读，可内存压缩</text>
+  <path d="M472 145 L510 145" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="514" y="118" width="200" height="54" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="614.0" y="149.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Level File 刷盘</text>
+  <text x="614.0" y="166.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">50% 开始，100% 阻塞写</text>
+  <text x="62" y="196" font-size="9.5" fill="#6C7A88">TSDBCacheTableBufferThreshold = 16384 记录触发排序；TSDBAsyncSortingWorkerNum 默认 1</text>
+  <text x="62" y="222" font-size="9.5" fill="#6C7A88">异步排序提写入吞吐，但查询要等该 chunk 排序完——写快读慢的典型来源</text>
+  <text x="62" y="250" font-size="9.5" fill="#B03A2E">TSDBCacheEngineSize 默认 1GB，且不得超过 maxMemSize 的 50%</text>
+  <rect x="40" y="316" width="440" height="200" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="331" font-size="10.5" fill="#3C6E9F" font-weight="700">Level File 四级</text>
+  <rect x="60" y="352" width="92" height="52" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="106.0" y="382.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">L0</text>
+  <text x="106.0" y="399.0" font-size="8" fill="#6C7A88" text-anchor="middle">32MB · block 1k</text>
+  <rect x="160" y="352" width="92" height="52" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="382.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">L1</text>
+  <text x="206.0" y="399.0" font-size="8" fill="#6C7A88" text-anchor="middle">256MB · 10k</text>
+  <rect x="260" y="352" width="92" height="52" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="306.0" y="382.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">L2</text>
+  <text x="306.0" y="399.0" font-size="8" fill="#6C7A88" text-anchor="middle">2048MB · 22k</text>
+  <rect x="360" y="352" width="92" height="52" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="406.0" y="382.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">L3</text>
+  <text x="406.0" y="399.0" font-size="8" fill="#6C7A88" text-anchor="middle">16384MB · 32k</text>
+  <text x="62" y="428" font-size="9.5" fill="#6C7A88">触发：某层文件数 &gt; 10，或总大小超过上层单文件大小</text>
+  <text x="62" y="454" font-size="9.5" fill="#B03A2E">去重在合并阶段做；合并前查询要读重复数据进内存</text>
+  <text x="62" y="480" font-size="9.3" fill="#6C7A88">同 volume 合并单线程；L3 合并需 allowTSDBLevel3Compaction 且仅 FIRST/LAST</text>
+  <rect x="504" y="316" width="436" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="331" font-size="10.5" fill="#D9822B" font-weight="700">元数据两类</text>
+  <text x="522" y="352" font-size="9.8" fill="#33414F">zonemap：每列每 sortKey 的 min/max/sum/notnullcount</text>
+  <text x="522" y="378" font-size="9.8" fill="#33414F">indexes：sortKey 数、记录数、每列 block 偏移、checksum</text>
+  <text x="522" y="412" font-size="9.5" fill="#6C7A88">索引缓存 TSDBLevelFileIndexCacheSize 默认 5% 堆</text>
+  <text x="522" y="438" font-size="9.5" fill="#6C7A88">内存估算：分区数 × sortKey 数 × (4 × 字段宽)</text>
+  <text x="522" y="464" font-size="9.5" fill="#B03A2E">配小 → 索引频繁置换 → 点查随分区数变慢</text>
+  <text x="522" y="490" font-size="9.5" fill="#6C7A88">惰性加载：首次命中分区才读入，之后常驻</text>
+  <rect x="40" y="534" width="900" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="549" font-size="10.5" fill="#3C6E9F" font-weight="700">查询侧：三步定位，不碰无关数据</text>
+  <text x="64" y="572" font-size="10.2" fill="#495057">① indexes 二分定位 sortKey（内存中按组合值有序）</text>
+  <text x="64" y="600" font-size="10.2" fill="#495057">② zonemap 用谓词与 min/max 比较，整块跳过；sum/count 可走预聚合</text>
+  <text x="64" y="628" font-size="10.2" fill="#495057">③ 只读取并解压命中 block</text>
+  <text x="40" y="712" font-size="10.8" fill="#B03A2E">前提是查询条件里包含 sortKey 字段：不包含就退化成整分区扫描，没有第二索引可救</text>
+  <text x="40" y="740" font-size="10.2" fill="#6C7A88">sortColumns 三作用：索引键、排序、去重；列数 ≤ 4，每分区 sortKey 组合数宜 &lt; 1000，超了用 hashBucket 降维</text>
+  <text x="40" y="766" font-size="10.2" fill="#6C7A88">把主键/唯一约束设成 sortColumns 是反模式：组合数爆炸，官方给的极端值是库膨胀 50 倍</text>
+</svg>

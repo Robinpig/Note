@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2102" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2119" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">实例全景：三块内存、一组进程、四类文件</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——箭头就是三条写路径：改数据只改内存，提交只等 LGWR 写 redo，脏块由 DBWn 事后落盘</text>
+  <rect x="40" y="84" width="280" height="470" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">SGA（共享）</text>
+  <rect x="58" y="124" width="244" height="38" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="146.4" font-size="9.6" fill="#495057" text-anchor="middle">Buffer Cache</text>
+  <rect x="58" y="176" width="244" height="38" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="198.4" font-size="9.6" fill="#495057" text-anchor="middle">Shared Pool</text>
+  <rect x="58" y="228" width="244" height="38" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="250.4" font-size="9.6" fill="#495057" text-anchor="middle">Redo Log Buffer</text>
+  <rect x="58" y="280" width="244" height="38" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="302.4" font-size="9.6" fill="#495057" text-anchor="middle">Large Pool</text>
+  <rect x="58" y="332" width="244" height="38" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="354.4" font-size="9.6" fill="#495057" text-anchor="middle">Java Pool</text>
+  <rect x="58" y="384" width="244" height="38" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="180.0" y="406.4" font-size="9.6" fill="#495057" text-anchor="middle">Fixed SGA</text>
+  <text x="58" y="452" font-size="9" fill="#6C7A88">可选：In-Memory 列存 / memoptimize 池</text>
+  <text x="58" y="478" font-size="9" fill="#6C7A88">除 redo buffer 外都按 granule 分配</text>
+  <text x="58" y="504" font-size="9" fill="#6C7A88">granule 大小随 SGA 总量在两档间切换</text>
+  <rect x="340" y="84" width="280" height="470" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="350" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">后台进程</text>
+  <rect x="358" y="124" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="142.4" font-size="9.4" fill="#495057" text-anchor="middle">DBWn 写脏块</text>
+  <rect x="358" y="164" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="182.4" font-size="9.4" fill="#495057" text-anchor="middle">LGWR 写 redo</text>
+  <rect x="358" y="204" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="222.4" font-size="9.4" fill="#495057" text-anchor="middle">CKPT 推检查点</text>
+  <rect x="358" y="244" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="262.4" font-size="9.4" fill="#495057" text-anchor="middle">ARCn 归档</text>
+  <rect x="358" y="284" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="302.4" font-size="9.4" fill="#495057" text-anchor="middle">SMON 实例恢复</text>
+  <rect x="358" y="324" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="342.4" font-size="9.4" fill="#495057" text-anchor="middle">PMON 清会话</text>
+  <rect x="358" y="364" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="382.4" font-size="9.4" fill="#495057" text-anchor="middle">RECO 分布式恢复</text>
+  <rect x="358" y="404" width="244" height="30" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="480.0" y="422.4" font-size="9.4" fill="#495057" text-anchor="middle">MMON / MMNL 采样</text>
+  <text x="358" y="466" font-size="9" fill="#B03A2E">提交时前台等 LGWR——这是 log file sync 的来源</text>
+  <rect x="640" y="84" width="300" height="470" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="650" y="99" font-size="10.5" fill="#D9822B" font-weight="700">数据库（磁盘）</text>
+  <rect x="658" y="124" width="264" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="790.0" y="144.4" font-size="9.4" fill="#495057" text-anchor="middle">Datafile 数据文件</text>
+  <rect x="658" y="168" width="264" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="790.0" y="188.4" font-size="9.4" fill="#495057" text-anchor="middle">Controlfile 控制文件</text>
+  <rect x="658" y="212" width="264" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="790.0" y="232.4" font-size="9.4" fill="#495057" text-anchor="middle">Online Redo 在线日志</text>
+  <rect x="658" y="256" width="264" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="790.0" y="276.4" font-size="9.4" fill="#495057" text-anchor="middle">Archived Log 归档</text>
+  <rect x="658" y="300" width="264" height="34" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="790.0" y="320.4" font-size="9.4" fill="#495057" text-anchor="middle">Spfile 参数文件</text>
+  <text x="658" y="372" font-size="9" fill="#6C7A88">另有 FRA：归档、闪回日志、备份片</text>
+  <text x="658" y="398" font-size="9" fill="#B03A2E">FRA 写满 → 归档停 → redo 无法复用</text>
+  <text x="658" y="424" font-size="9" fill="#495057">→ 全库 DML 挂起，实例仍 OPEN</text>
+  <path d="M320 300 L340 300" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M620 300 L640 300" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="40" y="570" width="420" height="84" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="585" font-size="10.5" fill="#3C6E9F" font-weight="700">PGA（每进程私有）</text>
+  <text x="60" y="606" font-size="9.8" fill="#33414F">排序区 · 哈希区 · 绑定变量值（专用服务器）</text>
+  <text x="60" y="632" font-size="9.2" fill="#6C7A88">由 pga_aggregate_target 统一分配，并发高则被摊薄</text>
+  <rect x="500" y="570" width="440" height="84" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="585" font-size="10.5" fill="#D9822B" font-weight="700">启动三步：每步读的文件不同</text>
+  <text x="518" y="606" font-size="9.6" fill="#33414F">nomount 读参数 → mount 读控制文件 → open 读数据文件与 redo</text>
+  <text x="518" y="632" font-size="9.2" fill="#B03A2E">起不来时先看卡在哪一步，范围立刻砍一半</text>
+  <text x="40" y="700" font-size="10.2" fill="#495057">三条写路径：DML 只改内存并生成 undo/redo · 提交只等 redo 落盘 · 脏块与检查点由 DBWn/CKPT 推动</text>
+</svg>

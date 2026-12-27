@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2106" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一致性读：旧版本是现算出来的</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——块头 SCN 大于查询 SCN 时，沿 ITL 找 undo、反向应用修改，在内存里拼出 CR 块</text>
+  <rect x="40" y="92" width="200" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="127.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">查询开始</text>
+  <text x="140.0" y="144.0" font-size="9" fill="#6C7A88" text-anchor="middle">记下 SCN = 100</text>
+  <path d="M240 123 L288 123" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="292" y="92" width="230" height="62" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="407.0" y="127.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">读块 B</text>
+  <text x="407.0" y="144.0" font-size="9" fill="#6C7A88" text-anchor="middle">块头 SCN = 120</text>
+  <path d="M522 123 L570 123" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="574" y="92" width="200" height="62" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="674.0" y="127.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">比较</text>
+  <text x="674.0" y="144.0" font-size="9" fill="#6C7A88" text-anchor="middle">120 &gt; 100 → 需要旧版本</text>
+  <path d="M774 123 L822 123" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="826" y="108" width="120" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="886.0" y="126.4" font-size="9" fill="#495057" text-anchor="middle">复制一份块</text>
+  <text x="40" y="186" font-size="9.8" fill="#6C7A88">若块头 SCN ≤ 100：块里没有「未来」的修改，直接用，不需要 undo —— 这就是命中率高的读为什么快</text>
+  <rect x="40" y="216" width="900" height="200" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="231" font-size="10.5" fill="#3C6E9F" font-weight="700">构造 CR 块的四步（全部在 buffer cache 里完成，不写 redo）</text>
+  <rect x="62" y="254" width="210" height="70" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="167.0" y="293.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">读 ITL</text>
+  <text x="167.0" y="310.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">找到改过该块的事务槽</text>
+  <rect x="288" y="254" width="210" height="70" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="393.0" y="293.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">定位 undo 段</text>
+  <text x="393.0" y="310.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">槽里有 undo 段号与槽位</text>
+  <rect x="514" y="254" width="210" height="70" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="619.0" y="293.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">取 undo 记录</text>
+  <text x="619.0" y="310.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">按 UBA 找到改动前像</text>
+  <rect x="700" y="254" width="220" height="70" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="810.0" y="293.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">反向应用</text>
+  <text x="810.0" y="310.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">把新值改回旧值，得到 CR 块</text>
+  <path d="M272 289 L288 289" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <path d="M498 289 L514 289" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <path d="M714 289 L730 289" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="62" y="356" font-size="9.6" fill="#33414F">CR 块是「用完即弃」的临时版本，只存在于内存；读操作既不产生 undo 也不写 redo</text>
+  <text x="62" y="382" font-size="9.6" fill="#6C7A88">若一次修改跨越多个事务，要按顺序链条回滚一遍——长事务链会让单次读变慢</text>
+  <text x="62" y="400" font-size="9.6" fill="#B03A2E">若 undo 已被覆盖，链条断了：ORA-01555 snapshot too old</text>
+  <rect x="40" y="440" width="440" height="190" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="455" font-size="10.5" fill="#D9822B" font-weight="700">提交路径（四步）</text>
+  <text x="60" y="478" font-size="9.6" fill="#33414F">① 提交记录 + SCN 进 redo log buffer</text>
+  <text x="60" y="504" font-size="9.6" fill="#33414F">② 分配 SCN，写进事务表</text>
+  <text x="60" y="530" font-size="9.6" fill="#B03A2E">③ LGWR 刷 redo，返回后才算提交成功</text>
+  <text x="60" y="556" font-size="9.6" fill="#33414F">④ 释放锁，唤醒等待者</text>
+  <text x="60" y="588" font-size="9.2" fill="#6C7A88">数据块此时还是脏的，块头 SCN 都可能没写 →</text>
+  <text x="60" y="610" font-size="9.2" fill="#6C7A88">第一次访问触发延迟块清除（会读 undo，可能慢）</text>
+  <rect x="500" y="440" width="440" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="455" font-size="10.5" fill="#3C6E9F" font-weight="700">隔离级别只两档是真的</text>
+  <text x="518" y="478" font-size="9.2" fill="#33414F">READ COMMITTED（默认）：语句级快照，会有不可重复读</text>
+  <text x="518" y="504" font-size="9.2" fill="#33414F">SERIALIZABLE：事务级快照，冲突报 ORA-08177</text>
+  <text x="518" y="536" font-size="9.2" fill="#6C7A88">两事务改同一行：后到者阻塞（不是报错），提交后继续</text>
+  <text x="518" y="562" font-size="9.2" fill="#6C7A88">没有间隙锁、没有锁升级；行锁就是 ITL 槽 + 行标记</text>
+  <text x="518" y="594" font-size="9.2" fill="#B03A2E">丢更新要靠 SELECT FOR UPDATE 或版本列防</text>
+  <text x="40" y="672" font-size="10.2" fill="#B03A2E">长查询止于 undo 保留时间，不是止于超时：要救它就拉长 UNDO_RETENTION / 开 RETENTION GUARANTEE</text>
+  <text x="40" y="700" font-size="10.2" fill="#6C7A88">闪回查询与闪回版本查询共用这套 undo；闪回数据库是另一套机制（闪回日志），不能替代前者</text>
+</svg>

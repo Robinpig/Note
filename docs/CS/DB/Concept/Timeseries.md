@@ -50,7 +50,7 @@ series_key  ──▶  (timestamp, value)  的有序流
 | [GreptimeDB](/docs/CS/DB/Timeseries/GreptimeDB.md) | **Mito**（Rust），LSM + Parquet SST + TWCS compaction | Tag + Timestamp + Field 模型；Region 路由；时间范围 / row-group 统计 / 索引三层 scan pruning |
 | [VictoriaMetrics](/docs/CS/DB/Timeseries/VictoriaMetrics.md) | 自研（Go），按月分区 LSM + 自研压缩格式 | 轻量、PromQL 兼容、无 WAL；vminsert/vmstorage/vmselect 三组件 |
 | [TDengine](/docs/CS/DB/TDengine/TDengine.md) | 自研（C），列式 LSM + 每列独立压缩 | Supertable/subtable 两级表模型；一设备一表 |
-| [DolphinDB](/docs/CS/DB/DolphinDB.md) | 自研（C++），TSDB 引擎 LSM + PAX 行列混存，另配 OLAP/PKEY/IMOLTP/VECTORDB | sortKey 索引 + block 列存 + Level File 尾部 zonemap；五引擎多模并存 |
+| [DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md) | 自研（C++），TSDB 引擎 LSM + PAX 行列混存，另配 OLAP/PKEY/IMOLTP/VECTORDB/TextDB/IOT | sortKey 索引 + block 列存 + Level File 尾部 zonemap；七引擎多模并存 |
 
 这条路线的共同语言是 [LSM Tree](/docs/CS/Algorithms/tree/LSM.md)，但每个产品在以下两点做出了不同选择：
 
@@ -114,7 +114,7 @@ series_key  ──▶  (timestamp, value)  的有序流
 | **GreptimeDB** | 独立引擎（Rust，Mito LSM） | Tag + Timestamp + Field | SQL + PromQL | 可观测 metrics/logs/traces 统一 + 对象存储 + Flow | [GreptimeDB](/docs/CS/DB/Timeseries/GreptimeDB.md) |
 | **TimescaleDB** | PostgreSQL C 扩展 | hypertable + chunk 分区 | PostgreSQL SQL | 需要关系能力 + 时序能力混合的 IoT / 金融 | [TimescaleDB](/docs/CS/DB/Timeseries/TimescaleDB.md) |
 | **TDengine** | 独立引擎（C，列式 LSM） | supertable + subtable（一设备一表） | TDengine SQL | 国内 IoT、工业物联网、电力场景 | [TDengine](/docs/CS/DB/TDengine/TDengine.md) |
-| **DolphinDB** | 独立引擎（C++，五引擎多模） | TSDB sortKey 分区 + OLAP/PKEY/IMOLTP/VECTORDB | SQL-92 + Oracle/MySQL 方言 | 金融量化、电力与工业高频数据、流批一体 | [DolphinDB](/docs/CS/DB/DolphinDB.md) |
+| **DolphinDB** | 独立引擎（C++，七引擎多模） | TSDB sortKey 分区 + OLAP/PKEY/IMOLTP/VECTORDB/TextDB/IOT | SQL-92 + Oracle/MySQL 方言 | 金融量化、电力与工业高频数据、流批一体 | [DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md) |
 | **QuestDB** | 独立引擎（Java+C+++Rust，WAL+本地列式+Parquet 冷层） | symbol + timestamp + 多列 | 普通 SQL + SAMPLE BY + ASOF JOIN | 交易地板、任务控制、极致低延迟 | [QuestDB](/docs/CS/DB/Timeseries/QuestDB.md) |
 | **Apache IoTDB** | 独立引擎（Java，列式 LSM + Apache TsFile） | 双模型：tree（路径）+ table（TAG/FIELD） | 类 SQL | Apache 顶级、工业 IoT、百万设备 | [IoTDB](/docs/CS/DB/Timeseries/IoTDB.md) |
 | **OpenTSDB（legacy）** | HBase 之上（Java，AsyncHBase 客户端） | metric + uid + timestamp + tag | metric expression string | 2010 年开源、理解时序库基础设计范式 | [OpenTSDB](/docs/CS/DB/Timeseries/OpenTSDB.md) |
@@ -141,7 +141,7 @@ series_key  ──▶  (timestamp, value)  的有序流
 - [VictoriaMetrics](/docs/CS/DB/Timeseries/VictoriaMetrics.md)
 - [TimescaleDB](/docs/CS/DB/Timeseries/TimescaleDB.md)
 - [TDengine](/docs/CS/DB/TDengine/TDengine.md)
-- [DolphinDB](/docs/CS/DB/DolphinDB.md)
+- [DolphinDB](/docs/CS/DB/DolphinDB/DolphinDB.md)
 - [QuestDB](/docs/CS/DB/Timeseries/QuestDB.md)
 - [IoTDB](/docs/CS/DB/Timeseries/IoTDB.md)
 - [OpenTSDB](/docs/CS/DB/Timeseries/OpenTSDB.md)

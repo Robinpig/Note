@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1207" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1224" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">缓存姿态下的内存闭环</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">从写入到 OOM 守卫，一共四道闸</text>
+  <rect x="40" y="92" width="900" height="104" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="11" fill="#D9822B" font-weight="700">闸 1 · 插入</text>
+  <text x="60" y="140" font-size="11" fill="#33414F">cache_mode=false 时满了直接 OOM</text>
+  <text x="60" y="170" font-size="10.5" fill="#6C7A88">cache_mode=true 才允许淘汰</text>
+  <rect x="40" y="210" width="900" height="104" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="225" font-size="11" fill="#3C6E9F" font-weight="700">闸 2 · 心跳淘汰</text>
+  <text x="60" y="258" font-size="11" fill="#33414F">预算低于 10% 才动手，单轮最多 100 键</text>
+  <text x="60" y="288" font-size="10.5" fill="#6C7A88">在哈希桶尾找候选：不是 LRU</text>
+  <rect x="40" y="328" width="900" height="104" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="343" font-size="11" fill="#D9822B" font-weight="700">闸 3 · RSS 守卫</text>
+  <text x="60" y="376" font-size="11" fill="#33414F">RSS &gt; maxmemory × 1.25</text>
+  <text x="60" y="406" font-size="10.5" fill="#6C7A88">拒绝写入 + 拒新连接</text>
+  <rect x="40" y="446" width="900" height="104" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="461" font-size="11" fill="#3C6E9F" font-weight="700">闸 4 · defrag</text>
+  <text x="60" y="494" font-size="11" fill="#33414F">阈值触发的段级搬迁</text>
+  <text x="60" y="524" font-size="10.5" fill="#6C7A88">需要段内无活跃迭代器</text>
+  <path d="M490 568 L490 586" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="566" width="900" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="581" font-size="10.5" fill="#D9822B" font-weight="700">sticky：确定性的保护</text>
+  <text x="60" y="604" font-size="10.5" fill="#33414F">STICK key 置位后 IsSticky() 恒真：淘汰跳过它，COPY / RESTORE 会把该位带过去</text>
+  <text x="60" y="632" font-size="10.5" fill="#6C7A88">比调策略更可靠——把「别动这些键」从概率问题变成确定问题</text>
+  <text x="60" y="660" font-size="10" fill="#6C7A88">淘汰与 defrag 是两条独立路径：一个删键，一个搬键</text>
+</svg>

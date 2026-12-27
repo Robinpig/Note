@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1305" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1322" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">分区剪枝与 2PC/MVCC 的提交流程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">左边决定「读哪些分区」，右边决定「读哪个版本」</text>
+  <rect x="40" y="84" width="440" height="230" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">六种分区：建完不可改</text>
+  <rect x="60" y="120" width="130" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="125.0" y="139.4" font-size="9.5" fill="#495057" text-anchor="middle">SEQ 顺序</text>
+  <rect x="200" y="120" width="130" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="265.0" y="139.4" font-size="9.5" fill="#495057" text-anchor="middle">RANGE 范围</text>
+  <rect x="340" y="120" width="130" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="405.0" y="139.4" font-size="9.5" fill="#495057" text-anchor="middle">HASH 哈希</text>
+  <rect x="60" y="166" width="130" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="125.0" y="185.4" font-size="9.5" fill="#495057" text-anchor="middle">VALUE 值</text>
+  <rect x="200" y="166" width="130" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="265.0" y="185.4" font-size="9.5" fill="#495057" text-anchor="middle">LIST 列表</text>
+  <rect x="340" y="166" width="130" height="32" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="405.0" y="185.4" font-size="9.5" fill="#495057" text-anchor="middle">COMPO 组合</text>
+  <text x="60" y="238" font-size="9.6" fill="#6C7A88">只有 VALUE 可 addValuePartitions、RANGE 可尾部 addRangePartitions</text>
+  <text x="60" y="264" font-size="9.6" fill="#6C7A88">同一库所有表共用一套分区方案；分区大小建议 100MB–1GB</text>
+  <text x="60" y="292" font-size="9.6" fill="#B03A2E">分区列必须是常用过滤列，否则剪枝失效</text>
+  <rect x="504" y="84" width="436" height="230" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="99" font-size="10.5" fill="#D9822B" font-weight="700">写入侧版本号生成</text>
+  <text x="522" y="120" font-size="9.6" fill="#495057">申请 tid → 首次 commit 生成 cid</text>
+  <text x="522" y="150" font-size="9.6" fill="#495057">数据节点建 CHUNK 副本（表名_cid）</text>
+  <text x="522" y="180" font-size="9.6" fill="#495057">2PC 提交，生成全局 sid</text>
+  <text x="522" y="210" font-size="9.6" fill="#495057">sid 写入版本链</text>
+  <text x="522" y="250" font-size="9.6" fill="#B03A2E">每节点最多保留 5 个旧版本 CHUNK</text>
+  <text x="522" y="278" font-size="9.6" fill="#6C7A88">版本链定期回收，不能拿老 sid 做时间旅行</text>
+  <rect x="40" y="344" width="900" height="210" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="359" font-size="10.5" fill="#D9822B" font-weight="700">为什么需要 sid：cid 不保证「比我小的都已完成」</text>
+  <text x="62" y="382" font-size="10.2" fill="#495057">若直接按最大 cid 读：某个 cid 更小的事务仍在提交中，会漏掉「已完成但 cid 较小」的数据</text>
+  <text x="62" y="414" font-size="10.5" fill="#33414F">查询路径：版本链上取 ≤ 当前 sid 的最大 cid → 去数据节点读该 cid 的 CHUNK</text>
+  <text x="62" y="446" font-size="10.2" fill="#6C7A88">隔离语义：分布式引擎 = 基于 sid 的快照隔离（2PC + MVCC）</text>
+  <text x="62" y="474" font-size="10.2" fill="#6C7A88">IMOLTP = 本地事务 + WAL/checkpoint，默认 snapshot isolation，不参与跨分区 2PC</text>
+  <text x="62" y="510" font-size="10.5" fill="#B03A2E">两套事务不能跨库混在一个事务里：跨引擎一致性靠应用补偿或异步同步</text>
+  <rect x="40" y="584" width="900" height="92" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="599" font-size="10.5" fill="#3C6E9F" font-weight="700">事务粒度</text>
+  <text x="62" y="622" font-size="10.5" fill="#33414F">一次 append! / update / delete 就是一个分布式事务——5 万行是 1 个事务，不是 5 万个</text>
+  <text x="62" y="650" font-size="10" fill="#6C7A88">原子性覆盖所有分区与所有副本：任一副本失败整体回滚</text>
+  <text x="40" y="704" font-size="10.5" fill="#495057">长事务 + 高频写入会挤掉旧版本 CHUNK；容量规划要把「版本保留 5 份」算进去</text>
+</svg>

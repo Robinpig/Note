@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一写多读：redo 与 LogIndex 如何把状态送到只读节点</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——主库只送日志，RO 按页并行回放；代理按 SQL 类型分流</text>
+  <rect x="44" y="92" width="320" height="120" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="204.0" y="156.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">RW 主库</text>
+  <text x="204.0" y="173.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">改页 → redo → LogIndex
+→ binlog</text>
+  <rect x="500" y="92" width="200" height="120" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="600.0" y="156.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">redo + LogIndex</text>
+  <text x="600.0" y="173.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">页 → 日志记录的索引</text>
+  <rect x="760" y="92" width="180" height="120" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="850.0" y="156.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">RO 只读节点</text>
+  <text x="850.0" y="173.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">按页并行回放</text>
+  <path d="M366 152 L496 152" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M702 152 L756 152" fill="none" stroke="#B03A2E" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="44" y="240" width="900" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="255" font-size="10.5" fill="#3C6E9F" font-weight="700">LogIndex 解决的三个问题</text>
+  <text x="66" y="278" font-size="9.4" fill="#33414F">① 回放不必「为改一页而读一页」：只回放自己必须访问的页，省掉大量存储读</text>
+  <text x="66" y="304" font-size="9.4" fill="#33414F">② 并行回放有明确冲突边界：不同页互不冲突，可以多线程安全推进</text>
+  <text x="66" y="330" font-size="9.4" fill="#33414F">③ RO 提升为主更快：内存状态已接近主库，切换窗口从分钟级压到秒级</text>
+  <text x="66" y="362" font-size="9.2" fill="#B03A2E">代价：主库多生成一份索引，RO 侧多一份索引内存——是「用空间换追平速度」</text>
+  <rect x="44" y="414" width="440" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="429" font-size="10.5" fill="#D9822B" font-weight="700">三档读语义</text>
+  <text x="62" y="452" font-size="9.2" fill="#33414F">最终一致（默认）：直接读 RO，可能读到旧值</text>
+  <text x="62" y="478" font-size="9.2" fill="#33414F">会话一致：代理记住已写位点，路由到已追平的 RO</text>
+  <text x="62" y="504" font-size="9.2" fill="#33414F">强一致：写后读与事务内都走 RW</text>
+  <text x="62" y="536" font-size="9" fill="#6C7A88">事务内一律走主库：否则同一事务两次读可能落在</text>
+  <text x="62" y="558" font-size="9" fill="#6C7A88">延迟不同的节点上，产生「事务内不一致」</text>
+  <rect x="504" y="414" width="440" height="170" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="429" font-size="10.5" fill="#3C6E9F" font-weight="700">代理层的职责</text>
+  <text x="522" y="452" font-size="9.2" fill="#33414F">连接复用：应用连接数与节点连接数解耦</text>
+  <text x="522" y="478" font-size="9.2" fill="#33414F">读写分离：按 SQL 类型、是否在事务中判定</text>
+  <text x="522" y="504" font-size="9.2" fill="#33414F">故障摘流：节点不可达即摘除，不等客户端超时</text>
+  <text x="522" y="536" font-size="9" fill="#6C7A88">注意：只读节点故障通常无感，主库故障有秒级中断</text>
+  <text x="522" y="558" font-size="9" fill="#B03A2E">切换后旧主库不会自动回来当 RO，需要重建</text>
+  <text x="44" y="626" font-size="10.4" fill="#B03A2E">只读延迟是常态不是故障：RO 落后几十毫秒到数秒都正常，敏感业务必须显式选择语义</text>
+  <text x="44" y="654" font-size="10.2" fill="#6C7A88">RO 内存决定回放能力：buffer pool 太小，回放要频繁读页，延迟被放大</text>
+  <text x="44" y="682" font-size="10.2" fill="#6C7A88">并行回放不是越高越好：会争抢 buffer pool 与存储带宽，需要限流</text>
+</svg>

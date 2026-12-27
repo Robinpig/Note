@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="664" viewBox="0 0 980 664" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1218" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="664" fill="#FCFBF6"/>
+  <rect width="980" height="664" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Dragonfly 的四层账本</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">每一层的失败长得都不一样：先定位层，再翻对应分册</text>
+  <rect x="40" y="92" width="900" height="118" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="107" font-size="12" fill="#D9822B" font-weight="700">接口层</text>
+  <text x="60" y="142" font-size="12.5" fill="#33414F">RESP2/RESP3 · 命令表 · 集群伪装 · Memcached 端口</text>
+  <text x="60" y="174" font-size="11.5" fill="#6C7A88">出问题的表象：客户端不兼容 / 命令缺 / 槽位对不上</text>
+  <rect x="790" y="112" width="130" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="855.0" y="128.4" font-size="9.5" fill="#495057" text-anchor="middle">Compatibility</text>
+  <rect x="40" y="230" width="900" height="118" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="245" font-size="12" fill="#3C6E9F" font-weight="700">调度层</text>
+  <text x="60" y="280" font-size="12.5" fill="#33414F">连接 fiber · 按 key 定位 shard · 压扁 · 事务与挂起</text>
+  <text x="60" y="312" font-size="11.5" fill="#6C7A88">出问题的表象：延迟尖刺 / 队列告警 / 跨 shard 争锁</text>
+  <rect x="790" y="250" width="130" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="855.0" y="266.4" font-size="9.5" fill="#495057" text-anchor="middle">Transactions</text>
+  <rect x="40" y="368" width="900" height="118" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="383" font-size="12" fill="#D9822B" font-weight="700">存储层</text>
+  <text x="60" y="418" font-size="12.5" fill="#33414F">DashTable 段 · CompactObj 编码 · TTL 编进 key · 淘汰</text>
+  <text x="60" y="450" font-size="11.5" fill="#6C7A88">出问题的表象：内存不降 / 命中率差 / 编码意外转换</text>
+  <rect x="790" y="388" width="130" height="26" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="855.0" y="404.4" font-size="9.5" fill="#495057" text-anchor="middle">DashTable</text>
+  <rect x="40" y="506" width="900" height="118" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="521" font-size="12" fill="#3C6E9F" font-weight="700">持久层</text>
+  <text x="60" y="556" font-size="12.5" fill="#33414F">版本化快照 · 分片段式 AOF · 每 shard 复制流 · tiering</text>
+  <text x="60" y="588" font-size="11.5" fill="#6C7A88">出问题的表象：恢复变慢 / 副本落后 / SSD 打满</text>
+  <rect x="790" y="526" width="130" height="26" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="855.0" y="542.4" font-size="9.5" fill="#495057" text-anchor="middle">Persistence</text>
+  <text x="40" y="620" font-size="12" fill="#B03A2E" font-weight="700">记法：连不上看接口 · 抖看调度 · 涨看存储 · 恢复慢看持久</text>
+  <text x="40" y="646" font-size="11" fill="#6C7A88">四层单向依赖：上层决定下层做什么，下层把代价顶回上层</text>
+</svg>

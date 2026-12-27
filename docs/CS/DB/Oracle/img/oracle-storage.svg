@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">逻辑四层、物理两类与块内结构</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——左侧一路向下收窄到块，右侧拆开一个块；热块排队与行迁移都只能在右半边解释</text>
+  <rect x="40" y="84" width="330" height="340" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">逻辑层（从容器到最小单位）</text>
+  <rect x="60" y="124" width="290" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="159.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">表空间</text>
+  <text x="205.0" y="176.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">逻辑容器，决定数据落哪组文件</text>
+  <path d="M205 186 L205 198" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="60" y="198" width="290" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="233.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">段</text>
+  <text x="205.0" y="250.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">一个表 / 一个索引 = 一个段</text>
+  <path d="M205 260 L205 272" fill="none" stroke="#6C7A88" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="60" y="272" width="290" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="307.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">区</text>
+  <text x="205.0" y="324.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">连续的一批块，段按区扩张</text>
+  <rect x="60" y="346" width="290" height="62" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="205.0" y="381.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">块</text>
+  <text x="205.0" y="398.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">I/O 最小单位，默认 8KB</text>
+  <rect x="400" y="84" width="540" height="340" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="410" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">块内：一个 8KB 块的排布</text>
+  <rect x="418" y="122" width="78" height="44" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="457.0" y="147.4" font-size="8.8" fill="#495057" text-anchor="middle">块头</text>
+  <rect x="502" y="122" width="138" height="44" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="571.0" y="147.4" font-size="8.8" fill="#495057" text-anchor="middle">ITL 事务槽</text>
+  <rect x="646" y="122" width="92" height="44" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="692.0" y="147.4" font-size="8.8" fill="#495057" text-anchor="middle">行目录</text>
+  <rect x="744" y="122" width="88" height="44" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="788.0" y="147.4" font-size="8.8" fill="#495057" text-anchor="middle">空闲空间</text>
+  <rect x="838" y="122" width="82" height="44" rx="4" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="879.0" y="147.4" font-size="8.8" fill="#495057" text-anchor="middle">行数据</text>
+  <text x="418" y="190" font-size="8.8" fill="#33414F">块头：地址、SCN、表目录；ITL：哪些事务在改这个块 → undo 段</text>
+  <text x="418" y="216" font-size="8.8" fill="#33414F">行目录：每行偏移与长度；PCTFREE 留给后续更新，不留给插入</text>
+  <text x="418" y="252" font-size="9" fill="#B03A2E">ITL 槽不够 → enq: TX - allocate ITL entry / buffer busy waits</text>
+  <text x="418" y="278" font-size="9" fill="#B03A2E">行变长且块内放不下 → 行迁移（整行搬家，原位置留指针）</text>
+  <text x="418" y="304" font-size="8.8" fill="#6C7A88">→ 一次逻辑读多跳一块，table fetch continued row 上涨</text>
+  <text x="418" y="336" font-size="8.8" fill="#495057">对策：调 INITRANS 分散并发；MOVE 重整表消除迁移</text>
+  <text x="418" y="366" font-size="8.8" fill="#6C7A88">注意：MAXTRANS 自 10g 起已废弃，别再照旧文档调它</text>
+  <rect x="40" y="448" width="440" height="200" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="463" font-size="10.5" fill="#D9822B" font-weight="700">物理侧两类</text>
+  <text x="60" y="486" font-size="9.4" fill="#33414F">数据文件：小文件表空间可含多个，单文件有上限</text>
+  <text x="60" y="512" font-size="9.4" fill="#33414F">大文件表空间（bigfile）：单文件、上限极大，26ai 新库默认</text>
+  <text x="60" y="544" font-size="9.4" fill="#33414F">ASM：磁盘组 + 条带 + 冗余，加盘即扩容、自动重平衡</text>
+  <text x="60" y="570" font-size="9.2" fill="#6C7A88">ASM 的代价：文件不能被 OS 工具直接访问，备份必须走 RMAN</text>
+  <text x="60" y="596" font-size="9.2" fill="#6C7A88">非默认块大小（2K/4K/16K）各有独立 buffer pool，不能复用</text>
+  <text x="60" y="622" font-size="9.2" fill="#495057">表空间不是越多越好：每套段头与元数据都吃解析与统计开销</text>
+  <rect x="500" y="448" width="440" height="200" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="463" font-size="10.5" fill="#3C6E9F" font-weight="700">分区：同一个逻辑表、多个物理段</text>
+  <text x="518" y="486" font-size="9.2" fill="#33414F">RANGE 时间 / LIST 枚举 / HASH 打散 / COMPOSITE / INTERVAL 自动</text>
+  <text x="518" y="514" font-size="9.2" fill="#B03A2E">分区键必须出现在高频谓词里，否则裁剪失效退化全扫</text>
+  <text x="518" y="540" font-size="9.2" fill="#33414F">本地索引随分区维护不失效；全局索引 drop 分区会整体 UNUSABLE</text>
+  <text x="518" y="566" font-size="9.2" fill="#6C7A88">分区数上千后，解析、统计收集、段管理都会明显变慢</text>
+  <text x="518" y="596" font-size="9.2" fill="#6C7A88">压缩分 BASIC/OLTP/QUERY：省 IO 不省 CPU，更新压缩块代价高</text>
+  <text x="518" y="622" font-size="9.2" fill="#495057">LOB 单独占段：表不大多大却占几个 T，多半是 LOB</text>
+  <text x="40" y="692" font-size="10.2" fill="#B03A2E">ROWID = 文件号 + 块号 + 行号 + 对象号，最快的定位方式，但会随 MOVE 与分区维护变化——不要当主键持久化</text>
+  <text x="40" y="718" font-size="10.2" fill="#6C7A88">空字符串等于 NULL（'' IS NULL 为真）：迁移时最容易被忽略的语义差异</text>
+</svg>

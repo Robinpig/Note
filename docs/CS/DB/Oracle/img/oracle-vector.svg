@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2111" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2128" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次混合检索的正确顺序</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——先用关系条件把行集裁小，再在候选集上做近邻，最后排序取 TopN；顺序颠倒就是「先取后滤」</text>
+  <rect x="50" y="96" width="190" height="88" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="145.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">① 过滤</text>
+  <text x="145.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">where tenant_id=?</text>
+  <text x="58" y="200" font-size="8.6" fill="#6C7A88">and dt&gt;=?</text>
+  <rect x="280" y="96" width="190" height="88" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="375.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">② 候选集</text>
+  <text x="375.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">分区裁剪后</text>
+  <text x="288" y="200" font-size="8.6" fill="#6C7A88">的行子集</text>
+  <rect x="510" y="96" width="190" height="88" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="605.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">③ 近邻</text>
+  <text x="605.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">IVF / HNSW</text>
+  <text x="518" y="200" font-size="8.6" fill="#6C7A88">只在小集合上走</text>
+  <rect x="740" y="96" width="190" height="88" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="835.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">④ 排序</text>
+  <text x="835.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">distance 升序</text>
+  <text x="748" y="200" font-size="8.6" fill="#6C7A88">fetch first N</text>
+  <path d="M242 140 L276 140" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M472 140 L506 140" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <path d="M702 140 L736 140" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="400" y="78" font-size="9.5" fill="#6C7A88" text-anchor="middle">裁剪在前，近邻在后</text>
+  <rect x="40" y="238" width="440" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="253" font-size="10.5" fill="#3C6E9F" font-weight="700">四种索引的前置条件</text>
+  <text x="60" y="276" font-size="9.2" fill="#33414F">IVF：建索引时必须给训练数据（k-means 聚类）</text>
+  <text x="60" y="302" font-size="9.2" fill="#33414F">HNSW：要独立向量内存 VECTOR_MEMORY_SIZE，非 SGA</text>
+  <text x="60" y="328" font-size="9.2" fill="#33414F">Hybrid：Oracle Text 全文 + 向量合一，一条 SQL 双路</text>
+  <text x="60" y="354" font-size="9.2" fill="#33414F">量化 IVF / 分区本地索引：用少量召回换内存与构建时间</text>
+  <text x="60" y="378" font-size="9.2" fill="#B03A2E">数据量小时别建索引：精确全扫更准也更快</text>
+  <rect x="500" y="238" width="440" height="150" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="253" font-size="10.5" fill="#D9822B" font-weight="700">向量格式决定容量</text>
+  <text x="518" y="276" font-size="9.2" fill="#33414F">FLOAT32 4B/维 · FLOAT64 8B/维</text>
+  <text x="518" y="302" font-size="9.2" fill="#33414F">INT8 1B/维 · BINARY 1/8B/维（只能 HAMMING）</text>
+  <text x="518" y="328" font-size="9.2" fill="#33414F">1 亿 × 1024 维：FLOAT32 约 400GB，BINARY 约 12.5GB</text>
+  <text x="518" y="354" font-size="9.2" fill="#B03A2E">距离函数与格式必须匹配：选错不报错，只是排序全错</text>
+  <text x="518" y="378" font-size="9.2" fill="#495057">门槛：部分新特性要求 COMPATIBLE=23.6.0（只升不降）</text>
+  <rect x="40" y="408" width="900" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="423" font-size="10.5" fill="#D9822B" font-weight="700">把文本变成向量的三条路</text>
+  <text x="62" y="446" font-size="9.4" fill="#33414F">库内 ONNX：DBMS_VECTOR.LOAD_ONNX_MODEL，数据不出库，适合批量离线向量化</text>
+  <text x="62" y="472" font-size="9.4" fill="#33414F">ONNX Pipeline：文本 / 图像 / CLIP / 重排打包成一个可调用管道，适合多模态</text>
+  <text x="62" y="498" font-size="9.4" fill="#33414F">外部服务：DBMS_VECTOR_CHAIN 调外部 API，向量落回库 —— 要自己管双写与延迟</text>
+  <text x="62" y="524" font-size="9.2" fill="#B03A2E">被忽略的一环：分块（UTL_TO_CHUNKS）。切太碎丢上下文、切太大向量被稀释，RAG 效果差异多来自这里</text>
+  <rect x="40" y="558" width="900" height="96" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="573" font-size="10.5" fill="#3C6E9F" font-weight="700">JSON 的两种用法</text>
+  <text x="62" y="596" font-size="9.2" fill="#33414F">JSON 列（OSON 二进制）：整篇文档一列，值索引 + json_value/json_table</text>
+  <text x="62" y="622" font-size="9.2" fill="#33414F">Duality View：仍存规范化关系表，对外是文档，内置 ETag 乐观并发 → 取代 ORM 的读-改-写</text>
+  <text x="40" y="684" font-size="10" fill="#495057">取舍判据：向量检索要不要与业务数据强一致。要 → 放库内（同事务、同备份、同权限）；弱一致推荐场景 → 专用向量库更便宜</text>
+</svg>

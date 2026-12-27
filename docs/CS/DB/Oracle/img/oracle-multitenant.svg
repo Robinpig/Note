@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2107" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2124" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一个实例，多个 PDB</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——上面是共享的实例资源，下面是各自一套文件的容器；字典视图按「当前容器」与「跨容器」两套前缀分开</text>
+  <rect x="40" y="84" width="900" height="96" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="136.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">CDB：一套 SGA + 一组后台进程 + 一套数据文件</text>
+  <text x="490.0" y="153.0" font-size="9" fill="#6C7A88" text-anchor="middle">实例资源被所有 PDB 共享，这是隔离只能靠「份额」的根源</text>
+  <path d="M490 180 L490 206" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="40" y="212" width="216" height="84" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="148.0" y="258.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">CDB$ROOT</text>
+  <text x="148.0" y="275.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">共用字典与公共对象</text>
+  <rect x="268" y="212" width="216" height="84" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="376.0" y="258.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">PDB$SEED</text>
+  <text x="376.0" y="275.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">只读模板，建 PDB 时拷贝</text>
+  <rect x="496" y="212" width="216" height="84" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="604.0" y="258.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">PDB1 生产</text>
+  <text x="604.0" y="275.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">本地用户 / 本地 undo</text>
+  <rect x="724" y="212" width="216" height="84" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="832.0" y="258.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">PDB2 测试</text>
+  <text x="832.0" y="275.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">本地用户 / 本地 undo</text>
+  <rect x="40" y="320" width="440" height="170" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="335" font-size="10.5" fill="#3C6E9F" font-weight="700">字典：两套前缀</text>
+  <text x="60" y="358" font-size="9.6" fill="#33414F">DBA_ / USER_ / ALL_ ：只看当前容器</text>
+  <text x="60" y="384" font-size="9.6" fill="#33414F">CDB_ ：穿透所有容器（需权限）</text>
+  <text x="60" y="410" font-size="9.6" fill="#6C7A88">V$DATAFILE 是当前容器，V$CONTAINERS 才是全局</text>
+  <text x="60" y="440" font-size="9.6" fill="#B03A2E">脚本写死 DBA_ 前缀 → 多租户下静默少算</text>
+  <text x="60" y="466" font-size="9.2" fill="#495057">切容器：ALTER SESSION SET CONTAINER = pdb1</text>
+  <rect x="500" y="320" width="440" height="170" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="335" font-size="10.5" fill="#D9822B" font-weight="700">用户：公共 vs 本地</text>
+  <text x="518" y="358" font-size="9.6" fill="#33414F">公共用户：必须 C## 前缀，只能在 root 建</text>
+  <text x="518" y="384" font-size="9.6" fill="#33414F">本地用户：任意名字，只活在所属 PDB</text>
+  <text x="518" y="410" font-size="9.6" fill="#B03A2E">业务账号一律本地用户：PDB 拔插时跟着走</text>
+  <text x="518" y="440" font-size="9.2" fill="#6C7A88">应用公共用户：在应用容器内建，覆盖该应用全部 PDB</text>
+  <text x="518" y="466" font-size="9.2" fill="#6C7A88">公共用户不随 PDB 迁移——拔插后常见「账号没了」</text>
+  <rect x="40" y="512" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="527" font-size="10.5" fill="#D9822B" font-weight="700">隔离只有三层，且都很粗</text>
+  <text x="62" y="550" font-size="9.6" fill="#33414F">资源计划（CPU 份额、并行上限、PGA 上限）· PDB 级 SGA 上限 · profile 限会话数</text>
+  <text x="62" y="578" font-size="9.6" fill="#B03A2E">份额不是硬上限：空闲时别的 PDB 可以用满 → 一个坏 SQL 仍能拖垮整实例</text>
+  <text x="40" y="652" font-size="10.2" fill="#495057">PDB 级 PITR 与拔插的前提是 local undo（12.2 起新建 CDB 默认）：共用一套 undo 就做不到独立闪回</text>
+  <text x="40" y="680" font-size="10.2" fill="#6C7A88">21c 起不再支持非 CDB，所以「单库单实例」在 26ai 里就是「CDB + 一个 PDB」</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1303" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1320" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">七套引擎的定位与共同底座</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先按写入模式选引擎，再看它与 SQL / 分布式层的公共边界</text>
+  <rect x="40" y="84" width="900" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">七套引擎：布局决定读写路径</text>
+  <rect x="62" y="118" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272.0" y="145.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">TSDB · PAX 行列混存 + 分级 Level File</text>
+  <text x="272.0" y="162.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">分析 + 点查兼顾</text>
+  <rect x="62" y="172" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272.0" y="199.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">PKEY · 列式 + LSM + delete bitmap</text>
+  <text x="272.0" y="216.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">主键唯一 + 实时更新</text>
+  <rect x="62" y="226" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272.0" y="253.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">VECTORDB · TSDB 上的向量列 + ANN 索引</text>
+  <text x="272.0" y="270.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">相似检索、库内 RAG</text>
+  <rect x="62" y="280" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="272.0" y="307.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">TextDB · 全文索引</text>
+  <text x="272.0" y="324.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">情绪分析、日志检索</text>
+  <rect x="504" y="118" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="714.0" y="145.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">OLAP · 列式，一分区一列一文件</text>
+  <text x="714.0" y="162.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">大跨度扫描，无索引无去重</text>
+  <rect x="504" y="172" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="714.0" y="199.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">IMOLTP · 内存行存 + B+ 树索引</text>
+  <text x="714.0" y="216.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">高并发事务，装得进内存</text>
+  <rect x="504" y="226" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="714.0" y="253.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">IOT · 面向海量点位</text>
+  <text x="714.0" y="270.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">电网、车联网、工业设备</text>
+  <rect x="40" y="350" width="900" height="110" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="365" font-size="10.5" fill="#3C6E9F" font-weight="700">选型主线：先问写入模式，再问查询模式</text>
+  <text x="62" y="388" font-size="10.2" fill="#33414F">追加写 + 范围扫 → TSDB（要 point lookup）或 OLAP（只要整段扫）</text>
+  <text x="62" y="414" font-size="10.2" fill="#33414F">按主键频繁改 → PKEY；纯内存高并发事务 → IMOLTP；找相似向量 → VECTORDB</text>
+  <text x="62" y="442" font-size="10.2" fill="#B03A2E">引擎是建库参数、整库共用、不可修改：选错只能建新库迁数据</text>
+  <rect x="40" y="476" width="900" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="491" font-size="10.5" fill="#D9822B" font-weight="700">共同底座（所有引擎共享）</text>
+  <rect x="62" y="512" width="164" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="144.0" y="530.4" font-size="9.2" fill="#495057" text-anchor="middle">同一套 SQL</text>
+  <rect x="238" y="512" width="164" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="320.0" y="530.4" font-size="9.2" fill="#495057" text-anchor="middle">同一套分区</text>
+  <rect x="414" y="512" width="164" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="496.0" y="530.4" font-size="9.2" fill="#495057" text-anchor="middle">同一套 2PC/MVCC</text>
+  <rect x="590" y="512" width="164" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="672.0" y="530.4" font-size="9.2" fill="#495057" text-anchor="middle">同一套 DFS</text>
+  <rect x="766" y="512" width="164" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="848.0" y="530.4" font-size="9.2" fill="#495057" text-anchor="middle">同一套许可与监控</text>
+  <text x="40" y="606" font-size="10.4" fill="#495057">PKEY 用 Merge-on-Write 把去重从读路径搬到写路径，换来「能用非主键索引」的查询能力</text>
+  <text x="40" y="634" font-size="10.4" fill="#495057">IMOLTP 走 oltp:// 入口，事务本地定序，不参与跨分区 2PC</text>
+  <text x="40" y="662" font-size="10.4" fill="#6C7A88">压缩是列级可选：时间列 delta、浮点 chimp、低基数文本 SYMBOL 字典——错选只慢不报错</text>
+  <text x="40" y="690" font-size="10.4" fill="#6C7A88">TextDB 与 IOT 是场景化引擎，与 TSDB 共用 SQL 与调度，不是另一套产品</text>
+</svg>

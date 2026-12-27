@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3107" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3124" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">ePQ：把一条查询切成 slice 摊到多个只读节点</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——QC 切计划、PX worker 各扫一段存储、Motion 交换中间结果，亲和性决定派给谁</text>
+  <rect x="44" y="92" width="200" height="96" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="144.0" y="144.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">QC</text>
+  <text x="144.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">接收 SQL、生成计划、切片</text>
+  <rect x="300" y="92" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="400.0" y="144.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">slice 1</text>
+  <text x="400.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">扫描 + 局部聚合</text>
+  <rect x="540" y="92" width="200" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="640.0" y="144.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">slice 2</text>
+  <text x="640.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">扫描 + 局部聚合</text>
+  <rect x="780" y="92" width="160" height="96" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="860.0" y="144.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">slice N</text>
+  <text x="860.0" y="161.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">按并行度切分</text>
+  <path d="M244 140 L296 140" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="44" y="216" width="900" height="120" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="231" font-size="10.5" fill="#3C6E9F" font-weight="700">虚拟分区：不搬数据也能并行</text>
+  <text x="66" y="254" font-size="9.4" fill="#33414F">数据物理上没有按节点分区，ePQ 在扫描时按块范围/条件切出逻辑分片</text>
+  <text x="66" y="280" font-size="9.4" fill="#33414F">与 MPP 相反：MPP 先按哈希把数据分布到各节点，ePQ 靠共享存储让每个节点都能读全量</text>
+  <text x="66" y="308" font-size="9.4" fill="#B03A2E">收益：没有哈希倾斜导致的节点空转；代价：中间结果交换仍走网络</text>
+  <rect x="44" y="356" width="440" height="160" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="371" font-size="10.5" fill="#D9822B" font-weight="700">三条设计取舍</text>
+  <text x="62" y="394" font-size="9.2" fill="#33414F">① 调度考虑 buffer pool 亲和性：尽量派给已缓存这些页的节点</text>
+  <text x="62" y="420" font-size="9.2" fill="#33414F">② 可在任意 RO 发起；弹的是参与节点范围与单机并行度</text>
+  <text x="62" y="446" font-size="9.2" fill="#33414F">③ 只适合大表扫描 + 聚合/连接；短查询调度开销大于收益</text>
+  <text x="62" y="478" font-size="9" fill="#B03A2E">写操作与事务内查询不走 ePQ，AP/TP 边界靠账号或代理区分</text>
+  <text x="62" y="502" font-size="9" fill="#6C7A88">连接键分布极不均时，Motion 会成为瓶颈</text>
+  <rect x="504" y="356" width="440" height="160" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="371" font-size="10.5" fill="#3C6E9F" font-weight="700">IMCI：另一条路线（MySQL 版）</text>
+  <text x="522" y="394" font-size="9.2" fill="#33414F">为指定表在内存建列存副本，优化器按代价自动路由</text>
+  <text x="522" y="420" font-size="9.2" fill="#33414F">只有建了列存索引的表享受列式扫描，其余仍走行存</text>
+  <text x="522" y="446" font-size="9.2" fill="#33414F">内存规格决定能加速多少表 → 加规格而非加节点</text>
+  <text x="522" y="478" font-size="9" fill="#B03A2E">高频更新的大表要权衡：列存副本维护有额外开销</text>
+  <text x="522" y="502" font-size="9" fill="#6C7A88">与 ePQ 的共同瓶颈：存储读带宽</text>
+  <rect x="44" y="542" width="900" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="557" font-size="10.5" fill="#D9822B" font-weight="700">什么时候上 HTAP</text>
+  <text x="66" y="578" font-size="9.4" fill="#33414F">该上：运营实时看板（秒级新鲜度）、大表关联扫描、TP/AP 需物理隔离</text>
+  <text x="66" y="604" font-size="9.4" fill="#B03A2E">不该上：T+1 可接受的报表（走离线数仓更便宜）、数百 TB 的重分析（专用列存更划算）</text>
+  <text x="66" y="630" font-size="9.2" fill="#495057">判据不是「能不能跑」，而是「大查询打满 RO 时业务读还有没有余量」</text>
+  <text x="44" y="690" font-size="10.2" fill="#6C7A88">HTAP 的真实价值是省掉一条同步链路，不是替代数仓：中等分析负载 + 业务库，总成本最低</text>
+</svg>

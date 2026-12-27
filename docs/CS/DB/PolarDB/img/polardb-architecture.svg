@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="760" viewBox="0 0 980 760" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3102" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3119" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="760" fill="#FCFBF6"/>
+  <rect width="980" height="760" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">架构全景：计算节点 + RDMA 网络 + 多副本存储</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——上排节点各自缓存不共享，下排 chunk 多副本，中间网络是新的关键路径也是新的故障源</text>
+  <rect x="40" y="84" width="900" height="70" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">接入层：数据库代理（读写分离、路由、摘流）</text>
+  <rect x="40" y="168" width="900" height="200" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="183" font-size="10.5" fill="#3C6E9F" font-weight="700">计算层：每个节点独立 buffer pool，不共享缓存</text>
+  <rect x="60" y="204" width="400" height="130" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260.0" y="273.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">RW 读写节点</text>
+  <text x="260.0" y="290.0" font-size="9" fill="#6C7A88" text-anchor="middle">承接全部写；生成 redo 与 binlog；脏页异步刷回存储</text>
+  <rect x="500" y="204" width="200" height="130" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="600.0" y="273.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">RO 只读节点</text>
+  <text x="600.0" y="290.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">回放 redo + LogIndex
+在内存重建页</text>
+  <rect x="720" y="204" width="200" height="130" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="273.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">RO 只读节点</text>
+  <text x="820.0" y="290.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">各自缓存热点
+延迟取决于回放速度</text>
+  <path d="M490 300 L490 392" fill="none" stroke="#6C7A88" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="500" y="380" font-size="9.5" fill="#6C7A88" text-anchor="middle">RDMA / libpfs</text>
+  <rect x="40" y="396" width="900" height="220" rx="6" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="411" font-size="10.5" fill="#D9822B" font-weight="700">存储层：PolarStore（数据只存一份，副本由存储自己做）</text>
+  <rect x="62" y="432" width="270" height="100" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="197.0" y="486.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">chunk server</text>
+  <text x="197.0" y="503.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">存若干 chunk</text>
+  <rect x="352" y="432" width="270" height="100" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="487.0" y="486.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">chunk server</text>
+  <text x="487.0" y="503.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">副本 1 / 2 / 3</text>
+  <rect x="642" y="432" width="270" height="100" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="777.0" y="486.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">chunk server</text>
+  <text x="777.0" y="503.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">自动重平衡</text>
+  <rect x="62" y="552" width="270" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="197.0" y="570.4" font-size="8.8" fill="#495057" text-anchor="middle">ParallelRaft：副本间顺序与多数派</text>
+  <rect x="352" y="552" width="270" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="487.0" y="570.4" font-size="8.8" fill="#495057" text-anchor="middle">PolarSwitch：按 chunk 路由</text>
+  <rect x="642" y="552" width="270" height="30" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="777.0" y="570.4" font-size="8.8" fill="#495057" text-anchor="middle">PolarCtl：集群元数据</text>
+  <rect x="40" y="636" width="900" height="84" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="651" font-size="10.5" fill="#D9822B" font-weight="700">红利与新故障源</text>
+  <text x="62" y="672" font-size="9.4" fill="#33414F">红利：加 RO 不拷数据 · 备份走快照秒级 · RO 可提升为主（LogIndex 追平）</text>
+  <text x="62" y="698" font-size="9.4" fill="#B03A2E">新故障源：网络与存储集群——通常更可靠，但表现是「整体变慢」而非报错，必须看时延分位</text>
+  <text x="40" y="744" font-size="10" fill="#495057">内存成本是这套架构的隐性账：热点数据要在每个 RO 各存一份，装不下时加节点不涨 QPS</text>
+</svg>

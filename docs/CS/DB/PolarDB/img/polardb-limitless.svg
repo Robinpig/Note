@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3108" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3125" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">多主集群：把写按库/表摊到多个节点</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——代理按路由表送 SQL，CC 管元数据与全局 binlog，每个对象只在一个 RW 上写</text>
+  <rect x="44" y="92" width="180" height="100" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="146.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">PolarProxy</text>
+  <text x="134.0" y="163.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">按库/表路由</text>
+  <rect x="300" y="92" width="180" height="100" rx="9" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="390.0" y="146.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">Cache Coordinator</text>
+  <text x="390.0" y="163.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">元数据 + 事务协调 + 全局 binlog</text>
+  <path d="M224 142 L296 142" fill="none" stroke="#6C7A88" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="226" y="126" font-size="9.5" fill="#6C7A88" text-anchor="middle">路由表</text>
+  <rect x="44" y="220" width="900" height="160" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="235" font-size="10.5" fill="#3C6E9F" font-weight="700">对称 RW 节点：每个都是完整数据库</text>
+  <rect x="66" y="256" width="272" height="100" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="202.0" y="310.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">RW 1</text>
+  <text x="202.0" y="327.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">库 A · 表 a1</text>
+  <rect x="358" y="256" width="272" height="100" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="494.0" y="310.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">RW 2</text>
+  <text x="494.0" y="327.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">库 B · 表 b1</text>
+  <rect x="650" y="256" width="272" height="100" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="786.0" y="310.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">RW 3</text>
+  <text x="786.0" y="327.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">库 C · 表 c1</text>
+  <text x="66" y="372" font-size="9" fill="#6C7A88">每个 RW 自带 buffer pool 与 WAL；跨节点事务经 RDMA/CXL 协调，不靠 2PC 广播</text>
+  <rect x="44" y="404" width="440" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="419" font-size="10.5" fill="#D9822B" font-weight="700">三条硬限制</text>
+  <text x="62" y="442" font-size="9.2" fill="#33414F">① 不支持跨 RW 节点查询：一个 SQL 引用两个节点的对象就报错</text>
+  <text x="62" y="468" font-size="9.2" fill="#33414F">② 一个对象只能有一个写节点（冲突在路由层消灭）</text>
+  <text x="62" y="494" font-size="9.2" fill="#33414F">③ 全局只读节点只读，用于跨节点聚合</text>
+  <text x="62" y="526" font-size="9" fill="#B03A2E">因此适合「天然按租户/库隔离、跨租户查询少」的系统</text>
+  <rect x="504" y="404" width="440" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="419" font-size="10.5" fill="#3C6E9F" font-weight="700">多主互备：省掉热备的一半成本</text>
+  <text x="522" y="442" font-size="9.2" fill="#33414F">每个 RW 都在接流量，故障时把负载切到低负载节点</text>
+  <text x="522" y="468" font-size="9.2" fill="#33414F">切换秒级：代理改路由 + 目标节点接管数据对象</text>
+  <text x="522" y="494" font-size="9.2" fill="#B03A2E">代价：故障瞬间目标节点负载上升 → 容量按 N-1 算</text>
+  <text x="522" y="526" font-size="9" fill="#6C7A88">多主省的钱，是用「故障时性能下降」换来的</text>
+  <rect x="44" y="574" width="900" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="589" font-size="10.5" fill="#D9822B" font-weight="700">隔离粒度：默认库级，可切对象级</text>
+  <text x="66" y="606" font-size="9.2" fill="#495057">ALTER DATABASE mydb TO TABLE_LOCK POLARDB_WRITE_NODE &lt;master_id&gt;;</text>
+  <text x="66" y="632" font-size="9.2" fill="#495057">—— 让同一个库里的不同表落到不同 RW；最多 63 个节点同时写</text>
+  <text x="66" y="664" font-size="9" fill="#6C7A88">对象包括表、视图、触发器、定时任务、存储过程、函数</text>
+  <text x="44" y="710" font-size="10" fill="#495057">分片键就是路由键：先把「必须在一个事务里改的表」归为同一隔离单元，再按写入量摊到各节点</text>
+</svg>
