@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="618" viewBox="0 0 980 618" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5566" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5583" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="618" fill="#FCFBF6"/>
+  <rect width="980" height="618" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">协处理器：把代码插进 RegionServer 的缝隙</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 3.0 —— Observer 拦事件，Endpoint 做下推，Phoenix 两者都用</text>
+  <rect x="34" y="92" width="912" height="188" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 两类扩展点</text>
+  <rect x="48" y="118" width="260" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Observer（钩子）</text>
+  <text x="178.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">随写随做：权限、索引维护</text>
+  <rect x="336" y="118" width="260" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="466.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Endpoint（RPC）</text>
+  <text x="466.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">把聚合下推到数据节点</text>
+  <rect x="624" y="118" width="308" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">装载点</text>
+  <text x="778.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">region / master / WAL classes</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">Observer 的四个面向：Region、RegionServer、Master、WAL——分别拦数据读写、机器级事件、管理动作与日志追加。</text>
+  <text x="48" y="228" font-size="9.2" fill="#B03A2E">钩子是同步调用，跑在 RegionServer 的关键路径上：一次慢回调会直接抬升写延迟，且没有“稍后重试”的机会。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">所以索引维护类逻辑要么极轻，要么改成异步（写 WAL → 后台补），否则协处理器就是新的故障点。</text>
+  <rect x="34" y="300" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="315" font-size="10.5" fill="#D9822B" font-weight="700">② 两个版本断点</text>
+  <text x="48" y="326" font-size="9.2" fill="#495057">2.0 起只实现 `RegionObserver` 不再够：必须同时实现 `RegionCoprocessor` 并在 `getRegionObserver()` 返回自身。</text>
+  <text x="48" y="350" font-size="9.2" fill="#B03A2E">3.0 移除了 `hbase-protocol` 模块，旧 Endpoint 的 protobuf 依赖随之断掉——升级前必须重编译，不能只换 jar。</text>
+  <text x="48" y="374" font-size="9.2" fill="#D9822B">这两条决定了“协处理器是升级最大的不确定项”：它编译在用户侧，却运行在服务端进程里。</text>
+  <text x="48" y="398" font-size="9.2" fill="#495057">排查协处理器异常的入口是 RegionServer 日志里的装载顺序——按声明顺序调用，前一个抛异常会打断后一个。</text>
+  <text x="48" y="422" font-size="9.2" fill="#495057">另一个常见坑：同一个协处理器同时配在全局与表级，会被加载两次，逻辑执行两遍。</text>
+  <text x="48" y="446" font-size="9.2" fill="#495057">卸载协处理器需要重启 RegionServer 才能彻底生效，因此它属于“上线容易、下线难”的扩展。</text>
+  <rect x="34" y="486" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="501" font-size="10.5" fill="#D9822B" font-weight="700">③ Phoenix 的两种索引：写读代价互换</text>
+  <text x="48" y="512" font-size="9.2" fill="#495057">全局索引：索引写进另一张表，读不扇出、写入要跨表更新——写放大换读延迟。</text>
+  <text x="48" y="536" font-size="9.2" fill="#495057">本地索引：索引与数据同 Region，写入便宜、读要 region 内再查一次——读放大换写延迟。</text>
+  <text x="48" y="560" font-size="9.2" fill="#D9822B">两种索引的一致性都由 Phoenix 的写路径（协处理器）保证，不是 HBase 内核能力。</text>
+  <text x="48" y="608" font-size="9.8" fill="#33414F">读法：先问“这段逻辑能不能离开关键路径”，再决定用它做 Observer 还是 Endpoint。</text>
+</svg>

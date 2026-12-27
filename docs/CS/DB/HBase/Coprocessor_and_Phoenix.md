@@ -2,6 +2,8 @@
 
 本页覆盖 HBase 注入式扩展的两块：Coprocessor（把用户代码注入 RegionServer / Master 的 Observer 钩子与 Endpoint RPC）与 Phoenix（构建在 HBase 之上的 SQL 层与 JDBC 驱动、二级索引的工业级实现）。Phoenix 正是 Coprocessor 最大的生产消费者——它的查询下推与索引维护全部靠注入 RegionServer 的 Observer / Endpoint。跨行事务的边界见 [Replication](/docs/CS/DB/HBase/Replication.md) 分册。
 
+![图 1. 协处理器的两类扩展点：Observer 同步拦在关键路径上，Endpoint 把计算下推到数据节点，Phoenix 的索引维护依赖前者。](./img/hbase-coprocessor.svg)
+
 ## Coprocessors
 
 Coprocessor 把用户代码注入 RegionServer / Master 进程，分两类：
