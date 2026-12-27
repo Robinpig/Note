@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="47" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="64" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维四件套</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">备份、检查点、远端压实、命令行工具：各自解决不同的问题</text>
+  <rect x="48" y="88" width="432" height="190" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">Checkpoint</text>
+  <text x="62" y="130" font-size="9.6" fill="#495057">· 硬链接 SST + 复制必要元数据</text>
+  <text x="62" y="156" font-size="9.6" fill="#495057">· 秒级、几乎不占额外空间</text>
+  <text x="62" y="182" font-size="9.6" fill="#495057">· 同一文件系统内有效</text>
+  <rect x="500" y="88" width="432" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="103" font-size="10.5" fill="#D9822B" font-weight="700">BackupEngine</text>
+  <text x="514" y="130" font-size="9.6" fill="#495057">· 增量备份：share_files_with_checksum</text>
+  <text x="514" y="156" font-size="9.6" fill="#495057">· 可限速（backup_rate_limiter）</text>
+  <text x="514" y="182" font-size="9.6" fill="#495057">· 恢复时校验 checksum，可跨机</text>
+  <rect x="48" y="302" width="432" height="190" rx="6" fill="#F8FAFC" stroke="#5B8C99" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="317" font-size="10.5" fill="#5B8C99" font-weight="700">Remote compaction</text>
+  <text x="62" y="344" font-size="9.6" fill="#495057">· OpenAndCompact + CompactionService</text>
+  <text x="62" y="370" font-size="9.6" fill="#495057">· 压实搬到独立进程/机器</text>
+  <text x="62" y="396" font-size="9.6" fill="#495057">· 失败可回落本地（HandleFailure）</text>
+  <rect x="500" y="302" width="432" height="190" rx="6" fill="#F4F7F2" stroke="#5B8C5A" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="510" y="317" font-size="10.5" fill="#5B8C5A" font-weight="700">命令行</text>
+  <text x="514" y="344" font-size="9.6" fill="#495057">· ldb：读写、dump、manifest 操作</text>
+  <text x="514" y="370" font-size="9.6" fill="#495057">· sst_dump：块级检查与 recompress</text>
+  <text x="514" y="396" font-size="9.6" fill="#495057">· db_bench：压测与回归</text>
+  <rect x="48" y="512" width="884" height="52" rx="6" fill="#FDF1E4" stroke="#B7791F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="527" font-size="10.5" fill="#B7791F" font-weight="700">共同的边界</text>
+  <text x="64" y="544" font-size="9.6" fill="#495057">它们都不修改 LSM 语义：Checkpoint/Backup 复制文件，Remote compaction 只是把「重写」搬到别处，工具只读或离线修。</text>
+  <text x="48" y="592" font-size="10" fill="#6C7A88">读法：备份关心「能不能恢复」，Checkpoint 关心「能不能瞬间拿到一致视图」，远端压实关心「CPU 与 IO 能不能外移」。</text>
+</svg>

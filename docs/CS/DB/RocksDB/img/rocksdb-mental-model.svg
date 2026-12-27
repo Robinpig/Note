@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="48" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">RocksDB 的五层账本</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">从对外接口到设备文件：每一层只回答一个问题</text>
+  <rect x="40" y="84" width="900" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">接口层</text>
+  <text x="150" y="124" font-size="10" fill="#6C7A88">调用方看到什么</text>
+  <rect x="181.0" y="112" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="250.0" y="133.4" font-size="9.5" fill="#495057" text-anchor="middle">DB / DBWithTTL</text>
+  <rect x="331.0" y="112" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="400.0" y="133.4" font-size="9.5" fill="#495057" text-anchor="middle">ColumnFamilyHandle</text>
+  <rect x="481.0" y="112" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="133.4" font-size="9.5" fill="#495057" text-anchor="middle">WriteBatch / WBWI</text>
+  <rect x="631.0" y="112" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="700.0" y="133.4" font-size="9.5" fill="#495057" text-anchor="middle">ReadOptions / WriteOptions</text>
+  <rect x="781.0" y="112" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="133.4" font-size="9.5" fill="#495057" text-anchor="middle">Snapshot / Transaction</text>
+  <rect x="40" y="184" width="900" height="92" rx="6" fill="#FDF1E4" stroke="#B7791F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="199" font-size="10.5" fill="#B7791F" font-weight="700">一致性与序号</text>
+  <text x="150" y="224" font-size="10" fill="#6C7A88">谁可见、谁能活下来</text>
+  <rect x="181.0" y="212" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="250.0" y="233.4" font-size="9.5" fill="#495057" text-anchor="middle">SequenceNumber</text>
+  <rect x="331.0" y="212" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="400.0" y="233.4" font-size="9.5" fill="#495057" text-anchor="middle">LastPublishedSequence</text>
+  <rect x="481.0" y="212" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="233.4" font-size="9.5" fill="#495057" text-anchor="middle">SnapshotList</text>
+  <rect x="631.0" y="212" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="700.0" y="233.4" font-size="9.5" fill="#495057" text-anchor="middle">WAL（可选 sync）</text>
+  <rect x="781.0" y="212" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="233.4" font-size="9.5" fill="#495057" text-anchor="middle">WriteController 限速</text>
+  <rect x="40" y="284" width="900" height="92" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="299" font-size="10.5" fill="#3C6E9F" font-weight="700">内存层</text>
+  <text x="150" y="324" font-size="10" fill="#6C7A88">可丢的那部分</text>
+  <rect x="256.0" y="312" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="325.0" y="333.4" font-size="9.5" fill="#495057" text-anchor="middle">Active MemTable</text>
+  <rect x="406.0" y="312" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="475.0" y="333.4" font-size="9.5" fill="#495057" text-anchor="middle">Immutable MemTable 队列</text>
+  <rect x="556.0" y="312" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="625.0" y="333.4" font-size="9.5" fill="#495057" text-anchor="middle">MergeOperator operand</text>
+  <rect x="706.0" y="312" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="775.0" y="333.4" font-size="9.5" fill="#495057" text-anchor="middle">WriteBufferManager</text>
+  <rect x="40" y="384" width="900" height="92" rx="6" fill="#F8FAFC" stroke="#5B7C99" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="399" font-size="10.5" fill="#5B7C99" font-weight="700">版本层</text>
+  <text x="150" y="424" font-size="10" fill="#6C7A88">文件集合的账</text>
+  <rect x="256.0" y="412" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="325.0" y="433.4" font-size="9.5" fill="#495057" text-anchor="middle">VersionSet</text>
+  <rect x="406.0" y="412" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="475.0" y="433.4" font-size="9.5" fill="#495057" text-anchor="middle">Version / VersionEdit</text>
+  <rect x="556.0" y="412" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="625.0" y="433.4" font-size="9.5" fill="#495057" text-anchor="middle">MANIFEST + CURRENT</text>
+  <rect x="706.0" y="412" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="775.0" y="433.4" font-size="9.5" fill="#495057" text-anchor="middle">SuperVersion（读视图）</text>
+  <rect x="40" y="484" width="900" height="92" rx="6" fill="#F4F7F2" stroke="#5B8C5A" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="499" font-size="10.5" fill="#5B8C5A" font-weight="700">文件与设备</text>
+  <text x="150" y="524" font-size="10" fill="#6C7A88">磁盘上真正的东西</text>
+  <rect x="181.0" y="512" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="250.0" y="533.4" font-size="9.5" fill="#495057" text-anchor="middle">SST（BlockBased）</text>
+  <rect x="331.0" y="512" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="400.0" y="533.4" font-size="9.5" fill="#495057" text-anchor="middle">Blob files</text>
+  <rect x="481.0" y="512" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="550.0" y="533.4" font-size="9.5" fill="#495057" text-anchor="middle">WAL .log / archive</text>
+  <rect x="631.0" y="512" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="700.0" y="533.4" font-size="9.5" fill="#495057" text-anchor="middle">OPTIONS-*</text>
+  <rect x="781.0" y="512" width="138" height="36" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="850.0" y="533.4" font-size="9.5" fill="#495057" text-anchor="middle">Env（FS / 限速）</text>
+  <text x="48" y="596" font-size="10" fill="#6C7A88">读法：上层不直接碰下层——调用方只拿 SuperVersion 与序号，文件与设备由 VersionSet 与 Env 代理；崩溃后能重建的只有 WAL 与 MANIFEST。</text>
+</svg>

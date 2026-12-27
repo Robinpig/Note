@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="32" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="49" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">进程内的角色与所有权</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">谁持有锁、谁只读视图、谁在后台干活</text>
+  <rect x="40" y="84" width="268" height="520" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">调用线程（前台）</text>
+  <rect x="340" y="84" width="300" height="520" rx="6" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="350" y="99" font-size="10.5" fill="#3C6E9F" font-weight="700">共享结构（有锁或无锁）</text>
+  <rect x="672" y="84" width="268" height="520" rx="6" fill="#EAF2F8" stroke="#5B7C99" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="682" y="99" font-size="10.5" fill="#5B7C99" font-weight="700">后台线程组</text>
+  <rect x="56" y="118" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="174.0" y="153.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Write() 调用者</text>
+  <text x="174.0" y="170.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">进 WriteThread 队列</text>
+  <rect x="56" y="194" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="174.0" y="229.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Batch group leader</text>
+  <text x="174.0" y="246.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">写 WAL、插 memtable</text>
+  <rect x="56" y="270" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="174.0" y="305.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Follower writer</text>
+  <text x="174.0" y="322.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">等 leader 完成</text>
+  <rect x="56" y="346" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="174.0" y="381.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Get / Iterator</text>
+  <text x="174.0" y="398.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">pin SuperVersion</text>
+  <rect x="56" y="422" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="174.0" y="457.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Snapshot 持有者</text>
+  <text x="174.0" y="474.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">只记住一个序号</text>
+  <rect x="356" y="108" width="268" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="141.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">WriteThread</text>
+  <text x="490.0" y="158.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">排队与组提交</text>
+  <rect x="356" y="176" width="268" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="209.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">WriteController</text>
+  <text x="490.0" y="226.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">delay / stop 仲裁</text>
+  <rect x="356" y="244" width="268" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="277.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">MemTableList</text>
+  <text x="490.0" y="294.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">imm 队列与 flush 请求</text>
+  <rect x="356" y="312" width="268" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="345.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">VersionSet + MANIFEST</text>
+  <text x="490.0" y="362.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">文件集合的唯一致者</text>
+  <rect x="356" y="380" width="268" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="413.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">SuperVersion</text>
+  <text x="490.0" y="430.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">mem + imm + Version 的原子视图</text>
+  <rect x="356" y="448" width="268" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="481.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">TableCache + BlockCache</text>
+  <text x="490.0" y="498.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">SST 句柄与块缓存（默认 AutoHCC）</text>
+  <rect x="688" y="118" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="153.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Flush 线程</text>
+  <text x="806.0" y="170.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">imm → L0 SST</text>
+  <rect x="688" y="194" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="229.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Compaction 线程</text>
+  <text x="806.0" y="246.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">按分数挑文件重写</text>
+  <rect x="688" y="270" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="305.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Subcompaction</text>
+  <text x="806.0" y="322.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">按锚点切分并行</text>
+  <rect x="688" y="346" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="381.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Background error handler</text>
+  <text x="806.0" y="398.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">重试或转硬错误</text>
+  <rect x="688" y="422" width="236" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="806.0" y="457.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Service thread</text>
+  <text x="806.0" y="474.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">周期任务/统计</text>
+  <path d="M292 200 L356 150" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M356 470 L292 420" fill="none" stroke="#6C7A88" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+  <path d="M624 150 L688 200" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <path d="M624 300 L688 420" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="48" y="636" font-size="10" fill="#6C7A88">读法：前台只做「入队 + 一次 WAL 写 + 插 memtable」，其余全在后台；两侧交界处是两个全局仲裁者——WriteController 管快慢，VersionSet 管账本。</text>
+  <text x="48" y="656" font-size="10" fill="#6C7A88">注意：SuperVersion 是读侧唯一入口，安装新版本时旧视图仍可被引用，直到最后一个持有者归还。</text>
+</svg>

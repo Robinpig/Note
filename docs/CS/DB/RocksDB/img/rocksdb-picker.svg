@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="137" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="154" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">压实挑选：分数、优先级、范围三道闸</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分数决定「先看哪层」，阶梯决定「实际压哪个原因」，clean cut 决定「范围到哪」</text>
+  <rect x="34" y="78" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 分数：≥ 1 触发，&gt; 1 再乘 10</text>
+  <rect x="50" y="104" width="280" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">L0：按文件数</text>
+  <text x="190.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">未压实文件数 / trigger（默认 4）</text>
+  <rect x="346" y="104" width="280" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">L1+：按字节</text>
+  <text x="486.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">未压实字节 / 目标字节</text>
+  <rect x="642" y="104" width="284" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">kScoreScale = 10</text>
+  <text x="784.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">把「刚过线」与「严重超标」拉开</text>
+  <text x="50" y="186" font-size="9.2" fill="#495057">动态层级时 L0 还比 base level：L0 总量 ≥ max_bytes_for_level_base → 分数至少 1.01</text>
+  <text x="50" y="208" font-size="9.2" fill="#D9822B">L1+ 已超目标时，分母加上游即将压下的字节（total_downcompact_bytes）：暂时超标先别急</text>
+  <text x="50" y="230" font-size="9.2" fill="#495057">空层排空优先级 10 × (1.001 + 0.001 × 深度)：越靠下越先排，但整体低于 L0 达标</text>
+  <rect x="34" y="258" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="273" font-size="10.5" fill="#D9822B" font-weight="700">② 原因阶梯：前一档挑不出才落到下一档</text>
+  <rect x="50" y="284" width="176" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="138.0" y="300.4" font-size="9.5" fill="#495057" text-anchor="middle">1 分数：L0/层超量</text>
+  <rect x="240" y="284" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="320.0" y="300.4" font-size="9.5" fill="#495057" text-anchor="middle">2 被标记文件</text>
+  <rect x="414" y="284" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="494.0" y="300.4" font-size="9.5" fill="#495057" text-anchor="middle">3 最底层墓碑多</text>
+  <rect x="588" y="284" width="130" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="653.0" y="300.4" font-size="9.5" fill="#495057" text-anchor="middle">4 TTL 到期</text>
+  <rect x="732" y="284" width="124" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="300.4" font-size="9.5" fill="#495057" text-anchor="middle">5 periodic</text>
+  <rect x="50" y="320" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="125.0" y="336.4" font-size="9.5" fill="#495057" text-anchor="middle">6 强制 blob GC</text>
+  <rect x="214" y="320" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="289.0" y="336.4" font-size="9.5" fill="#495057" text-anchor="middle">7 读放大触发</text>
+  <text x="388" y="340" font-size="9.2" fill="#D9822B">两个防饿死：跳过 L0 后不许从 base 往下压；L0 只允许一个压实，退而做 intra-L0</text>
+  <rect x="34" y="388" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="403" font-size="10.5" fill="#D9822B" font-weight="700">③ 层内选文件：compaction_pri</text>
+  <text x="50" y="414" font-size="9.3" fill="#495057">kMinOverlappingRatio（默认）：与下一层重叠字节 × 1024 / 补偿大小 / TTL 加成 —— 写放大最小</text>
+  <text x="50" y="436" font-size="9.3" fill="#495057">kRoundRobin：游标轮转保证每个文件有机会；要求 L0 非重叠，游标要持久化进 MANIFEST</text>
+  <text x="50" y="458" font-size="9.3" fill="#495057">kOldestSmallestSeqFirst / kOldestLargestSeqFirst：按序号老嫩排序，偏「先清最老的数据」</text>
+  <text x="50" y="484" font-size="9.3" fill="#D9822B">只对前 kNumberFilesToSort 个文件排序：文件上万时全排会让每次版本变更都变慢</text>
+  <rect x="34" y="528" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="543" font-size="10.5" fill="#D9822B" font-weight="700">④ 范围与 trivial move</text>
+  <rect x="50" y="554" width="270" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="185.0" y="587.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">ExpandInputsToCleanCut</text>
+  <text x="185.0" y="604.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">边界键相同必须一起压</text>
+  <rect x="346" y="554" width="270" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="481.0" y="587.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">输出层重叠全部纳入</text>
+  <text x="481.0" y="604.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">并与在跑压实做冲突检查</text>
+  <rect x="642" y="554" width="284" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="587.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">TrivialMove</text>
+  <text x="784.0" y="604.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">下一层零重叠：只搬元数据，最多连搬 4 个</text>
+  <text x="50" y="634" font-size="9.3" fill="#495057">trivial move 是写放大的头号杀手：随机写受益最大，单调递增键（时间序列）几乎享受不到</text>
+  <text x="34" y="690" font-size="9.6" fill="#33414F">读法——先看 levelstats 的分数分布（该压哪层），再看日志里的 reason（实际压了哪层）；两者不一致，就是阶梯在起作用。</text>
+</svg>

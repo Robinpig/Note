@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="67" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="84" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两条不重写数据的搬运路径</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Ingest：把外部 SST 塞进 LSM；Checkpoint：把整库硬链接成可打开的一份</text>
+  <rect x="34" y="80" width="442" height="246" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="95" font-size="10.5" fill="#D9822B" font-weight="700">① IngestExternalFile 流水</text>
+  <text x="52" y="110" font-size="9.6" fill="#495057">SstFileWriter 生成外部 SST</text>
+  <text x="52" y="130" font-size="9.6" fill="#495057">verify_checksums_before_ingest</text>
+  <text x="52" y="150" font-size="9.6" fill="#495057">link / copy（move 用硬链接）</text>
+  <text x="52" y="170" font-size="9.6" fill="#495057">检查快照 + memtable 重叠</text>
+  <text x="52" y="190" font-size="9.6" fill="#495057">必要时 flush 或分配 global seqno</text>
+  <text x="52" y="210" font-size="9.6" fill="#495057">写一条 VersionEdit 安装</text>
+  <text x="52" y="256" font-size="9.5" fill="#495057">关键开关：link_files / move_files 互斥、</text>
+  <text x="52" y="276" font-size="9.5" fill="#495057">failed_move_fall_back_to_copy=true、</text>
+  <text x="52" y="296" font-size="9.5" fill="#495057">snapshot_consistency=true、allow_global_seqno=true</text>
+  <rect x="504" y="80" width="442" height="246" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="95" font-size="10.5" fill="#D9822B" font-weight="700">② CreateCheckpoint 流水</text>
+  <text x="522" y="110" font-size="9.6" fill="#495057">触发 flush（log_size_for_flush=0）</text>
+  <text x="522" y="130" font-size="9.6" fill="#495057">SST / blob 同盘 → 硬链接</text>
+  <text x="522" y="150" font-size="9.6" fill="#495057">跨盘 → 逐文件拷贝</text>
+  <text x="522" y="170" font-size="9.6" fill="#495057">MANIFEST / CURRENT / OPTIONS 必拷贝</text>
+  <text x="522" y="190" font-size="9.6" fill="#495057">产出「可独立打开」的目录</text>
+  <text x="522" y="256" font-size="9.5" fill="#495057">硬链接默认开（use_link_file_when_available），</text>
+  <text x="522" y="276" font-size="9.5" fill="#495057">拷贝的是元数据而不是全部数据字节；</text>
+  <text x="522" y="296" font-size="9.5" fill="#495057">log_size_for_flush 非 0 时可能少最近写入</text>
+  <rect x="34" y="346" width="442" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="361" font-size="10.5" fill="#D9822B" font-weight="700">③ ingest_behind：垫在最底层</text>
+  <text x="52" y="374" font-size="9.5" fill="#495057">文件全部落在最底层、seqno=0</text>
+  <text x="52" y="394" font-size="9.5" fill="#495057">已有的新数据永远赢，适合历史回填</text>
+  <text x="52" y="414" font-size="9.5" fill="#495057">前提：CF 自创建起就 cf_allow_ingest_behind=true</text>
+  <text x="52" y="434" font-size="9.5" fill="#6C7A88">fail_if_not_bottommost_level 与它冲突时，前者让位</text>
+  <rect x="504" y="346" width="442" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="361" font-size="10.5" fill="#D9822B" font-weight="700">④ 局部 checkpoint 与导出</text>
+  <text x="522" y="374" font-size="9.5" fill="#495057">可只给部分列族：其余列族在 MANIFEST 里记为 dropped</text>
+  <text x="522" y="394" font-size="9.5" fill="#495057">默认列族永远包含，不能被排除</text>
+  <text x="522" y="414" font-size="9.5" fill="#495057">ExportColumnFamily：只导出一个 CF 的 SST + 元数据</text>
+  <text x="522" y="434" font-size="9.5" fill="#6C7A88">CheckpointEngine：可复用、后台线程池并行搬运</text>
+  <rect x="34" y="518" width="912" height="76" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="533" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 两者不该混用</text>
+  <text x="54" y="546" font-size="9.5" fill="#495057">checkpoint 产出的是「另一个库」；ingest 的输入是「一个 SST」。需要增量就找 BackupEngine，而不是拿 checkpoint 当增量备份。</text>
+  <text x="34" y="622" font-size="10" fill="#33414F">读法——ingest 只改账本不搬数据，checkpoint 只搬文件不改正本；两者都靠「硬链接 + 一条元数据」把拷贝降到最低。</text>
+</svg>

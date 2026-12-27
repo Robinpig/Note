@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="143" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="160" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条 user key 的折叠流水</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">输入是一个版本堆，输出是「读时不必再判断」的最小集合；每一步丢弃都要有快照层面的理由</text>
+  <rect x="34" y="78" width="300" height="322" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 输入：同键版本堆</text>
+  <text x="50" y="104" font-size="9.3" fill="#495057">内部键，同 key 按 seqno 降序</text>
+  <rect x="50" y="124" width="266" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="150.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">seq 900 put "v3"</text>
+  <text x="183.0" y="167.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">当前值：所有快照可见</text>
+  <rect x="50" y="178" width="266" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="204.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">seq 700 put "v2"</text>
+  <text x="183.0" y="221.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">只被旧快照看见</text>
+  <rect x="50" y="232" width="266" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="258.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">seq 500 deletions</text>
+  <text x="183.0" y="275.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">墓碑：下方还有 v1</text>
+  <rect x="50" y="286" width="266" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="183.0" y="312.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">seq 300 put "v1"</text>
+  <text x="183.0" y="329.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">最老版本：无人需要即可丢</text>
+  <text x="50" y="356" font-size="9.2" fill="#B03A2E">同键内 seqno 乱序 → 视为损坏，整个压实失败</text>
+  <text x="50" y="378" font-size="9.2" fill="#495057">区间墓碑用独立哨兵键，不走这条链</text>
+  <rect x="352" y="78" width="300" height="322" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="362" y="93" font-size="10.5" fill="#D9822B" font-weight="700">② 六道判定</text>
+  <rect x="368" y="100" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="116.4" font-size="9.5" fill="#495057" text-anchor="middle">1 解析内部键（坏即失败）</text>
+  <rect x="368" y="138" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="154.4" font-size="9.5" fill="#495057" text-anchor="middle">2 快照可见性三类</text>
+  <rect x="368" y="176" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="192.4" font-size="9.5" fill="#495057" text-anchor="middle">3 删除 / 单删裁决</text>
+  <rect x="368" y="214" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="230.4" font-size="9.5" fill="#495057" text-anchor="middle">4 merge 链结算</text>
+  <rect x="368" y="252" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="268.4" font-size="9.5" fill="#495057" text-anchor="middle">5 压实过滤器</text>
+  <rect x="368" y="290" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="306.4" font-size="9.5" fill="#495057" text-anchor="middle">6 PrepareOutput 改编码</text>
+  <text x="368" y="340" font-size="9.2" fill="#495057">过滤器只在每个键第一条已提交版本上跑</text>
+  <text x="368" y="362" font-size="9.2" fill="#495057">事务未提交版本：不可见、不可丢</text>
+  <text x="368" y="384" font-size="9.2" fill="#D9822B">跳过用 Seek → 输入计数失真</text>
+  <rect x="670" y="78" width="276" height="322" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="680" y="93" font-size="10.5" fill="#D9822B" font-weight="700">③ 输出与丢弃</text>
+  <rect x="686" y="124" width="244" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="808.0" y="150.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">put "v3"（seq→0）</text>
+  <text x="808.0" y="167.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">最底层且无旧快照才清零</text>
+  <rect x="686" y="178" width="244" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="808.0" y="204.0" font-size="9.4" fill="#22303C" text-anchor="middle" font-weight="700">剩余 merge 操作数</text>
+  <text x="808.0" y="221.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">无基值时原样留给读路径</text>
+  <text x="686" y="246" font-size="9.3" fill="#22303C">丢弃计数分门别类：</text>
+  <text x="686" y="268" font-size="9.2" fill="#495057">drop_hidden：被新版本遮住</text>
+  <text x="686" y="290" font-size="9.2" fill="#495057">drop_obsolete：墓碑已无键可删</text>
+  <text x="686" y="312" font-size="9.2" fill="#495057">single_del_mismatch：单删没配上 put</text>
+  <text x="686" y="334" font-size="9.2" fill="#495057">single_del_fallthru：单删落空</text>
+  <text x="686" y="362" font-size="9.2" fill="#D9822B">计数是排障入口：异常增量指向写入端</text>
+  <rect x="34" y="418" width="912" height="146" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="433" font-size="10.5" fill="#D9822B" font-weight="700">④ 三处只靠「条件窄」保命的地方</text>
+  <text x="50" y="444" font-size="9.3" fill="#495057">墓碑只在最底层消失，且必须 KeyNotExistsBeyondOutputLevel 与「下一条不是同键」双重确认</text>
+  <text x="50" y="466" font-size="9.3" fill="#D9822B">单删可与配对 put 一起丢，但前提是上一条输出的键已清零 seqno（同属最后快照可见版本）</text>
+  <text x="50" y="488" font-size="9.3" fill="#D9822B">IgnoreSnapshots 的过滤器碰到快照可见版本 → 直接报 kFilterViolation，不静默放宽（否则快照读到新值）</text>
+  <text x="50" y="516" font-size="9.3" fill="#495057">allow_ingest_behind 会在最底层塞进 ingest 文件，「最底层」判定放宽，seqno 清零条件必须重新核对</text>
+  <text x="50" y="544" font-size="9.2" fill="#495057">blob 拆分放在折叠之后：先判可见性再拆，否则会给即将丢弃的键白写一份 blob</text>
+  <rect x="34" y="580" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="595" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 顺序为什么不能换</text>
+  <text x="50" y="606" font-size="9.3" fill="#495057">先可见性、再删除裁决、再 merge、最后过滤器：过滤器必须在「这个键确实是当前值」的前提下才允许判死</text>
+  <text x="50" y="628" font-size="9.3" fill="#495057">PrepareOutput 永远最后：它改的是键的编码（seqno、blob 引用），不改「这条记录存不存在」</text>
+  <text x="50" y="652" font-size="9.2" fill="#D9822B">has_accurate_num_input_records 为假时，作业级记录核对会放宽——这是设计留的缺口，不是漏检</text>
+  <text x="34" y="700" font-size="9.6" fill="#33414F">读法——看到「数据不该消失却消失」，先查第 3 步的墓碑与单删；看到「值还是旧值」，查第 4 步 merge 与第 2 步快照。</text>
+</svg>

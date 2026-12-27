@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="85" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="102" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两种「不打墓碑的删除」：CompactionFilter 与 DBWithTTL</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一个在压实建表时逐条裁决，一个在写值时埋时间戳、等压实来收尸</text>
+  <rect x="34" y="78" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① CompactionFilter 的裁决面</text>
+  <rect x="50" y="104" width="90" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="95.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">kKeep</text>
+  <rect x="156" y="104" width="90" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="201.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">kRemove</text>
+  <rect x="262" y="104" width="120" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="322.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">kChangeValue</text>
+  <rect x="398" y="104" width="180" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="488.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">kRemoveAndSkipUntil</text>
+  <rect x="594" y="104" width="176" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="682.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">kChangeWideColumnEntity</text>
+  <rect x="786" y="104" width="140" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="856.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">kPurge / kUndetermined</text>
+  <text x="50" y="152" font-size="9.3" fill="#495057">决策作用于「正在生成的表文件」，输入可以是普通值、合并算子、宽列实体；旧 stacked BlobDB 的 kBlobIndex 不会传进应用代码</text>
+  <text x="50" y="174" font-size="9.3" fill="#495057">kRemove 视类型而变：普通值与宽列转成 Delete 墓碑，合并算子则直接丢弃（TransactionDB 下不建议这么做）</text>
+  <text x="50" y="196" font-size="9.3" fill="#B03A2E">kRemoveAndSkipUntil 直接丢弃 [key, skip_until)：不看快照、不转墓碑，也可能只删掉新值而把旧值露出来</text>
+  <text x="50" y="218" font-size="9.3" fill="#495057">每个建表线程拿一个 filter 实例（工厂负责线程安全）；IgnoreSnapshots 已废弃——快照一律被忽略</text>
+  <text x="50" y="240" font-size="9.3" fill="#495057">异常绝不能穿出回调：RocksDB 不是异常安全的；开启用户时间戳时，传给过滤器的 key 带时间戳尾</text>
+  <rect x="34" y="268" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="283" font-size="10.5" fill="#D9822B" font-weight="700">② 与合并算子的先后（v11.14.0 新增 MergeOrder）</text>
+  <rect x="50" y="296" width="400" height="100" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="250.0" y="350.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">kFilterBeforeMerge（默认）</text>
+  <text x="250.0" y="367.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">逐条过过滤器；合并结果不再送检，与旧版一致</text>
+  <rect x="474" y="296" width="438" height="100" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="693.0" y="350.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">kMergeBeforeFilter</text>
+  <text x="693.0" y="367.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先合并再看结果；只有本次输入里的条目参与</text>
+  <text x="50" y="408" font-size="9.3" fill="#495057">限制：kMergeBeforeFilter 与用户时间戳、WritePrepared / WriteUnprepared、stacked BlobDB 互斥，Open 或建 CF 时直接拒</text>
+  <rect x="34" y="432" width="912" height="136" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="447" font-size="10.5" fill="#D9822B" font-weight="700">③ DBWithTTL：把过期判定塞进值尾</text>
+  <text x="50" y="460" font-size="9.4" fill="#495057">Put(k, v)   →   value = v | int32(created_ts)</text>
+  <text x="50" y="478" font-size="9.4" fill="#495057">压实判定    →   created_ts + ttl &lt; now 才丢</text>
+  <text x="50" y="496" font-size="9.4" fill="#495057">Get / 迭代  →   仍可能读到「已过期但还没压实」的值</text>
+  <text x="470" y="468" font-size="9.3" fill="#495057">ttl 单位秒；非正数等于永不过期</text>
+  <text x="470" y="490" font-size="9.3" fill="#495057">read_only 打开不跑压实，等于永不清理</text>
+  <text x="470" y="512" font-size="9.3" fill="#B03A2E">必须始终用 DBWithTTL::Open 重开：直连 DB::Open 会把值尾当数据</text>
+  <text x="470" y="534" font-size="9.3" fill="#D9822B">FIFO 的 ttl 是「整文件按年龄」，DBWithTTL 是「每个值按出生时间」</text>
+  <text x="34" y="604" font-size="9.6" fill="#33414F">读法——两者都在绕开「写墓碑」的代价：过滤器换来灵活裁决但要自己承担丢失语义的风险，TTL 换来写入零成本但把删除拖到下一次压实。</text>
+  <text x="34" y="634" font-size="9.6" fill="#33414F">共同的边界：读路径都不保证看不见过期数据；共同的前提：只有压实真的跑到，删除才真的发生。</text>
+</svg>

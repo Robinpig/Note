@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="88" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">BackupEngine：目录、增量与恢复</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">共享文件让每次备份只搬运新增部分；meta 是账本，private 是自有文件</text>
+  <rect x="34" y="78" width="912" height="122" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① backup_dir 下的四类目录</text>
+  <rect x="50" y="104" width="200" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">private/&lt;id&gt;/</text>
+  <text x="150.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">该备份独有的文件</text>
+  <rect x="266" y="104" width="190" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="361.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">meta/&lt;id&gt;</text>
+  <text x="361.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">备份账本（文件清单）</text>
+  <rect x="472" y="104" width="190" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="567.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">shared/</text>
+  <text x="567.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按文件号共享</text>
+  <rect x="678" y="104" width="250" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="803.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">shared_checksum/</text>
+  <text x="803.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认：按 session id 命名</text>
+  <text x="50" y="186" font-size="9.4" fill="#495057">创建过程中用 &lt;id&gt;.tmp / meta/.&lt;id&gt;.tmp 占位，成功后一次改名发布；失败留下的残骸由下一次 GarbageCollect 清掉</text>
+  <rect x="34" y="216" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="231" font-size="10.5" fill="#D9822B" font-weight="700">② 一次增量备份的流水</text>
+  <text x="50" y="244" font-size="9.5" fill="#495057">CreateNewBackup(options, db)</text>
+  <text x="50" y="263" font-size="9.5" fill="#495057">① 可选：flush_before_backup / atomic_flush</text>
+  <text x="50" y="282" font-size="9.5" fill="#495057">② 取活文件清单（SST + blob + WAL）</text>
+  <text x="50" y="301" font-size="9.5" fill="#495057">③ 逐个判定：已在 shared 中 → 跳过</text>
+  <text x="50" y="320" font-size="9.5" fill="#495057">④ 新文件：链接或拷贝进私有/共享目录</text>
+  <text x="50" y="339" font-size="9.5" fill="#495057">⑤ 写 meta/&lt;new_id&gt;，改名发布</text>
+  <text x="470" y="250" font-size="9.6" fill="#33414F" font-weight="600">share_table_files = true（默认）</text>
+  <text x="470" y="272" font-size="9.4" fill="#495057">→ 备份之间共享 SST 与 blob，增量只搬新增</text>
+  <text x="470" y="294" font-size="9.6" fill="#33414F" font-weight="600">share_files_with_checksum = true（默认）</text>
+  <text x="470" y="316" font-size="9.4" fill="#495057">→ 同号不同内容的文件视为不同文件</text>
+  <text x="470" y="338" font-size="9.4" fill="#B03A2E">false 已 DEPRECATED：从非最新备份恢复后再写，</text>
+  <text x="470" y="356" font-size="9.4" fill="#B03A2E">再备份会把不同历史的同号文件混为一谈</text>
+  <rect x="34" y="400" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="415" font-size="10.5" fill="#D9822B" font-weight="700">③ 共享文件怎么命名（shared_checksum/）</text>
+  <text x="50" y="428" font-size="9.5" fill="#495057">默认 kUseDbSessionId + kFlagIncludeFileSize：&lt;file_number&gt;_s&lt;db_session_id&gt;_&lt;size&gt;.sst</text>
+  <text x="50" y="448" font-size="9.5" fill="#495057">老文件没有 session id，或命名选 kLegacyCrc32cAndFileSize 时：&lt;file_number&gt;_&lt;crc32c十进制&gt;_&lt;size&gt;.sst</text>
+  <text x="50" y="468" font-size="9.5" fill="#495057">blob 文件暂时只能用 legacy 命名（blob 格式不带 db_session_id）</text>
+  <text x="50" y="492" font-size="9.5" fill="#D9822B">换命名方案不会破坏兼容：同一个 backup_dir 可以混用新旧名字，代价是同一文件可能被再存一份</text>
+  <rect x="34" y="544" width="912" height="66" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="559" font-size="10.5" fill="#D9822B" font-weight="700">④ 恢复的三档（RestoreOptions::Mode）</text>
+  <rect x="50" y="566" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="150.0" y="582.4" font-size="9.5" fill="#495057" text-anchor="middle">kKeepLatestDbSessionIdFiles</text>
+  <rect x="266" y="566" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="341.0" y="582.4" font-size="9.5" fill="#495057" text-anchor="middle">kVerifyChecksum</text>
+  <rect x="432" y="566" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="512.0" y="582.4" font-size="9.5" fill="#495057" text-anchor="middle">kPurgeAllFiles</text>
+  <text x="608" y="584" font-size="9.4" fill="#495057">默认档最省；怀疑损坏时用校验档；零信任全清重放</text>
+  <text x="34" y="628" font-size="9.8" fill="#33414F">读法——备份的增量性来自「文件号 + 内容校验」这两个键；恢复的三档是同一件事在「速度 vs 信任」上的三个取舍点。</text>
+</svg>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="138" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">选项的四层作用域与两个可变性等级</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">上面按调用走，中间按对象走；底部是「可变项怎么被安装」</text>
+  <rect x="34" y="78" width="912" height="116" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 四层作用域</text>
+  <rect x="50" y="104" width="216" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="158.0" y="145.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">调用选项</text>
+  <text x="158.0" y="162.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">单次调用，栈上，用完即弃</text>
+  <rect x="280" y="104" width="216" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="388.0" y="145.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">库选项 DBOptions</text>
+  <text x="388.0" y="162.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">一个 DB 实例，所有列族共享</text>
+  <rect x="510" y="104" width="216" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="618.0" y="145.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">列族选项 CFOptions</text>
+  <text x="618.0" y="162.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">一个列族一份，可各调各的</text>
+  <rect x="740" y="104" width="186" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="833.0" y="145.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">嵌套对象</text>
+  <text x="833.0" y="162.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">表工厂 / MemTable 工厂</text>
+  <text x="50" y="186" font-size="9.2" fill="#495057">作用域决定「谁能看见」：调用选项只活一次调用；库选项改一处全库受影响；列族选项可以冷热分治</text>
+  <rect x="34" y="206" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="221" font-size="10.5" fill="#D9822B" font-weight="700">② 每个作用域都拆成不可变 + 可变两个结构体</text>
+  <rect x="50" y="232" width="430" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="265.0" y="256.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">ImmutableDBOptions + ImmutableCFOptions</text>
+  <text x="265.0" y="273.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">比较器 / 压实风格 / num_levels / cf_paths</text>
+  <rect x="50" y="278" width="430" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="265.0" y="302.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">MutableDBOptions（28 字段）</text>
+  <text x="265.0" y="319.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">max_background_jobs / max_open_files / 统计节奏</text>
+  <rect x="500" y="232" width="426" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="713.0" y="256.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">MutableCFOptions（67 字段）</text>
+  <text x="713.0" y="273.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">MemTable / 压实 / 层级 / blob / 压缩 / 杂项</text>
+  <rect x="500" y="278" width="426" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="713.0" y="302.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">RefreshDerivedOptions</text>
+  <text x="713.0" y="319.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">把基础量展开成逐层 max_file_size / max_bytes</text>
+  <text x="50" y="338" font-size="9.2" fill="#D9822B">「能不能动态改」不靠记忆：MutableCFOptions 的字段表本身就是权威清单</text>
+  <rect x="34" y="348" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="363" font-size="10.5" fill="#D9822B" font-weight="700">③ SetOptions 五步：改的是内存值，安装要等 SuperVersion</text>
+  <rect x="50" y="374" width="168" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="134.0" y="390.4" font-size="9.5" fill="#495057" text-anchor="middle">1 重建完整选项</text>
+  <rect x="232" y="374" width="168" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="316.0" y="390.4" font-size="9.5" fill="#495057" text-anchor="middle">2 mutable_options_only</text>
+  <rect x="414" y="374" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="494.0" y="390.4" font-size="9.5" fill="#495057" text-anchor="middle">3 FromMap 按名解析</text>
+  <rect x="588" y="374" width="140" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="658.0" y="390.4" font-size="9.5" fill="#495057" text-anchor="middle">4 ValidateOptions</text>
+  <rect x="742" y="374" width="184" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="834.0" y="390.4" font-size="9.5" fill="#495057" text-anchor="middle">5 pending=true 待安装</text>
+  <text x="50" y="420" font-size="9.2" fill="#495057">第 1 步从「打开时的不可变初值 + 当前可变值」重建完整结构——只改一个字段不会把其他字段打回默认值</text>
+  <text x="50" y="440" font-size="9.2" fill="#D9822B">第 5 步只写进 mutable_cf_options_ 并置 options_install_pending_；下一次 SuperVersion 安装后才对外可见</text>
+  <text x="50" y="460" font-size="9.2" fill="#495057">11.14 起 SetOptionsIsNoOp 短路：无待安装、map 不改变任何值且仍可校验 → 直接 OK，不写 OPTIONS、不换 SuperVersion</text>
+  <rect x="50" y="478" width="280" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">正在跑的作业</text>
+  <text x="190.0" y="522.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">用自己启动时的快照，看不到新值</text>
+  <rect x="346" y="478" width="280" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">新调度的作业 / 新迭代器</text>
+  <text x="486.0" y="522.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">看到新值</text>
+  <rect x="642" y="478" width="284" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="505.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">之后写出的 SST / OPTIONS</text>
+  <text x="784.0" y="522.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">产物属性变化滞后</text>
+  <text x="34" y="560" font-size="9.6" fill="#33414F">读法——先问「这个选项在哪一层、可不可变」，再问「新值何时被安装」，最后才问「产物何时重写」；三层都答上，才解释得了「改了一半」。</text>
+  <rect x="34" y="578" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="593" font-size="10.5" fill="#D9822B" font-weight="700">④ 两个高频误判</text>
+  <text x="50" y="604" font-size="9.2" fill="#495057">prefix_extractor 可替换，但 kHashSearch 索引与老文件不匹配会读错——要么重建索引，要么等文件重写</text>
+  <text x="50" y="626" font-size="9.2" fill="#495057">memtable_factory 不可变；可变的只是它内嵌过滤器的密度（prefix_bloom_size_ratio / whole_key_filtering）</text>
+  <text x="50" y="648" font-size="9.2" fill="#D9822B">fail_if_options_file_error 默认 true：内存改了但文件写失败直接报错，避免「重启后配置回退」</text>
+</svg>

@@ -1,139 +1,123 @@
+> [!IMPORTANT]
+> 本篇符号与默认值取 RocksDB v11.14.0（2026-12-02 发布）。
+
 ## Introduction
 
-RocksDB 的读路径要解决的是 LSM 的固有问题：**一个 key 的多个版本散落在内存与多层不可变文件里，还要按快照判定可见性**。因此一次点查的成本 = 查了几个结构 + 每个结构里跳过了多少无用 KV。读放大与它的缓解手段是本页主线，符号与默认值取 v11.8.1。
+LSM 的写放大是被设计者主动接受的代价，读放大则是它必须偿还的债：同一个 user key 的多个版本散落在 memtable、若干 L0 文件和各层的 SST 里，一次点查理论上要碰到「mem + 每层一个文件」。
 
-## The Get Lookup Order
+RocksDB 对付这件事的手段是三层过滤：**先用文件的 key range 排掉不可能命中的文件，再用 Bloom/索引排掉不可能命中的块，最后才真正读 data block 做二分**。理解读路径，就是理解这三个过滤器分别在哪一层生效、以及它们各自失效时会发生什么。
 
-`DBImpl::GetImpl` 声明在 `db_impl.h:734`，实现体在 **`db/db_impl/db_impl_sync_and_async.h:70`**——v11 把同步与协程两个版本用同一个头文件生成，按旧路径 `db_impl.cc` 去找会找不到（这条适用于多个读函数）。查找顺序严格从新到旧：
+读有三种形态，代价差异很大：`Get`（单点）、`MultiGet`（批量点查，按文件归并 IO）、迭代器（顺序扫，靠 readahead 摊薄）。三者共用同一个查找骨架，但调优手段完全不同。
 
-1. `sv->mem->Get`（:240）——活跃 memtable；
-2. `sv->imm->Get`（:257）——已封存待 flush 的 memtable；
-3. `sv->current->Get`（:301）——SST 层，由 `FilePicker` 逐层挑文件（`db/version_set.cc:313`，注释「level by level」）：L0 **必须全扫**且从新到旧（:465-478），L1 及以上按 key 范围二分 + `FileIndexer` 收窄边界。
+## Get: 查找顺序
 
-每个候选文件在进入块读取之前先过 Bloom filter：`TableCache::Get` → `BlockBasedTable::Get`，其中 `FullFilterKeyMayMatch`（:533）**排在 `NewIndexIterator`（:545）之前**——filter 的意义就是省掉索引与数据块的 IO。命中与有效性分别记在 `BLOOM_FILTER_FULL_POSITIVE` 与 `BLOOM_FILTER_USEFUL` 两个 ticker 上（`block_based_table_reader.cc:2671/2674`）。
+一次 `Get` 的固定顺序是：
 
-两个工程细节值得单独记：
+1. **pin `SuperVersion`**：拿到 `{mem, imm, current version}` 的原子快照，之后全程无锁。
+2. **Active MemTable → Immutable MemTables**（新的在前）：memtable 内是有序结构，二分即可命中。
+3. **L0 文件**：L0 的文件之间**区间重叠**，无法二分，只能按文件从新到旧逐个尝试。这是 L0 越多读越慢的直接原因，也是 `level0_file_num_compaction_trigger` 存在的意义。
+4. **L1 及以下**：同一层内文件区间**互不重叠**，先用二分定位「可能包含该 key 的那个文件」，再进文件内部找。
+5. **版本裁决**：文件里可能有多个版本（甚至只有删除标记），只有序号 ≤ 读快照序号的最新一条才算数；所以「找到 key」不等于「找到值」，`kTypeDeletion` 与 `kTypeSingleDeletion` 都表示「到此为止，返回 NotFound」。
 
-- **可见序号必须在 ref 住 SuperVersion 之后再取**。取快照序号或用 `GetLastPublishedSequence()`，都发生在拿到视图之后（:148-182 的注释解释了原因）——反序会读到比视图更新的序号，出现「视图里没有但序号认为应该可见」的错乱。
-- **SuperVersion 的取用在命中时是无锁的**：`ColumnFamilyData::GetThreadLocalSuperVersion`（`column_family.cc:1385`）对 `ThreadLocalPtr` 做一次 `Swap(kSVInUse)`，只有被 `InstallSuperVersion` 标记为 `kSVObsolete` 时才走 mutex + 引用计数（:1407），归还用 `CompareAndSwap`（:1419）。这是高频点查路径能扛住并发的关键。
+![图 1. 读路径：读法——上半是「先内存后磁盘、L0 逐个试、Ln 二分」，下半是「进入单个 SST 之后的顺序」](./img/rocksdb-read-path.svg)
 
-还有一条提前退出：一旦发现有范围墓碑覆盖（`max_covering_tombstone_seq > 0`）就 break 文件遍历（`version_set_sync_and_async.h:65`），因为更旧的文件不可能改变结论。
+这条顺序有一个容易被忽视的后果：**读的耗时由「最深的命中位置」决定，而不是由「最新版本在哪」决定**。热 key 若只在最底层有数据，前四层全部白跑，每次都要付 Index/Bloom 的查询开销——这也是「热点数据不要被压实挤到底层」这类经验的由来。
 
-## Internal Key and Sequence Number
+## Inside One SST
 
-用户键之上叠一层内部键（`db/dbformat.h`）：
+进入一个 SST 之后，顺序是 `footer → index block →（二级索引）→ 过滤器 → data block`：
 
-```
-PackSequenceAndType(sequence, type) = (sequence << 8) | type   // :185
-ParsedInternalKey { user_key, sequence, type }                  // :141
-kNumInternalBytes = 8                                           // :134
-kMaxSequenceNumber = (1ull << 56) - 1                           // :129 = 72057594037927935
-```
+- **index block** 把每个 data block 的 last key 映射到偏移，二分得到目标块；`index_type` 默认 `kBinarySearch`。
+- **分区索引**（`index_type = kTwoLevelIndexSearch`）把索引本身切成多个 block，适合超大 SST；此时 `partition_filters` 才可能生效，且要求 `cache_index_and_filter_blocks` 打开——否则过滤器不驻留缓存，分区没有意义。
+- **过滤器**：`filter_policy` 默认 **`nullptr`，即默认不建 Bloom**。要开就用 `NewBloomFilterPolicy(bits_per_key, use_block_based_builder)`；`whole_key_filtering` 默认 true，`prefix_extractor` 为空时只能对整 key 做 filter。
+- **data block**：`block_restart_interval` 默认 16 个 key 共享一段前缀、每 16 个留一个 restart point，块内查找 = 先在 restart 数组上二分、再线性扫 ≤16 条。
 
-`ValueType` 是 `unsigned char`（:41），实测取值：`kTypeDeletion = 0x0`、`kTypeValue = 0x1`、`kTypeMerge = 0x2`、`kTypeSingleDeletion = 0x7`、`kTypeColumnFamilyRangeDeletion = 0xE`（仅存在于 WAL）、`kTypeRangeDeletion = 0xF`（只进 meta block）、`kTypeBlobIndex = 0x11`、`kTypeDeletionWithTimestamp = 0x14`、`kTypeWideColumnEntity = 0x16`、`kTypeValuePreferredSeqno = 0x18`。
+一套默认值决定了「读一次到底读几块」：
 
-一个容易踩的版本差异：**`kValueTypeForSeek` 现在是 `kTypeValuePreferredSeqno`，不再是 `kTypeValue`**（`dbformat.cc:28-29`；`kValueTypeForSeekForPrev` 仍是 `kTypeDeletion`）。Seek 时拼出的那个「哨兵内部键」决定了能否落到该 user key 的最新版本上。
-
-`LookupKey` 已独立到 `db/lookup_key.h:20`（布局 `klength | userkey | tag`，自带 `space_[200]` 避免小键分配）；`LookupContext` 这个类**不存在**，读上下文类是 `table/get_context.{h,cc}`（已不在 `db/` 下）。
-
-## ReadOptions
-
-`ReadOptions` 的字段（`include/rocksdb/options.h:2137-2506`）比多数文章写的多，实测默认值如下：
-
-| 字段 | 默认 | 说明 |
+| 选项 | 默认 | 对读的影响 |
 | :--- | :--- | :--- |
-| `snapshot` | `nullptr` | 为 null 时用最后发布序号，即读最新已提交状态 |
-| `verify_checksums` | **`true`** | 关它能省 CRC，但等于放弃静默损坏检测 |
-| `fill_cache` | `true` | 全表扫描类读应设 false，避免冲掉 block cache |
-| `read_tier` | `kReadAllTier` | 枚举见 `options.h:1934` |
-| `iterate_upper_bound` / `iterate_lower_bound` | `nullptr` | 半开区间上/下界 |
-| `total_order_seek` | `false` | 见迭代器一节 |
-| `auto_prefix_mode` | `false` | 前缀语义的另一开关 |
-| `prefix_same_as_start` | `false` | 只在配了 `prefix_extractor` 时生效 |
-| `pin_data` | `false` | pin 住数据块（配合 `kBlockCacheTier` 可做「只读缓存」探针） |
-| `readahead_size` | `0` | 顺序读预读 |
-| `auto_readahead_size` | **`true`** | 自动决定预读大小 |
-| `adaptive_readahead` | `false` | 跨文件自适应预读 |
-| `max_skippable_internal_keys` | `0` | 超限返回 `Incomplete("Too many internal keys skipped.")` |
-| `tailing` | `false` | 尾随迭代器 |
-| `async_io` | `false` | 异步读 |
-| `optimize_multiget_for_io` | `true` | MultiGet 的 IO 合并优化 |
-| `value_size_soft_limit` | `UINT64_MAX` | 累计读到的 value 字节软上限 |
-| `merge_operand_count_threshold` | `nullopt` | Merge operand 数量阈值 |
-| `allow_unprepared_value` | `false` | 只对 BlobDB 大值与多列族迭代有意义（:2403-2414） |
-| `table_filter` | 空 | 按表属性跳过 SST |
-| `auto_refresh_iterator_with_snapshot` | `false` | 10.0 起 |
-| `rate_limiter_priority` | `Env::IO_TOTAL` | 走哪条限速通道 |
-| `deadline` / `io_timeout` | `0` | 超时 |
-| `ignore_range_deletions` | `false` | **已标 DEPRECATED** |
+| `block_size` | 4 KiB | 块越大，单块比较越多、缓存粒度越粗 |
+| `block_cache` | `nullptr` → 内部 32 MB AutoHCC | 没配缓存就是 32 MB，多 CF 时按 shard 分 |
+| `cache_index_and_filter_blocks` | false | 索引/过滤器常驻堆内存，不占块缓存 |
+| `pin_top_level_index_and_filter` | true | 二级索引的顶层常驻，免一次缓存查找 |
+| `optimize_filters_for_hits` | false | 置 true 时最底层不建 filter，省空间但增加底部读 |
+| `format_version` | 7 | 8 才有「每块只存一次公共前缀」（`optimize_key_common_prefix`） |
 
-**不存在的字段**（旧文章里常出现，别写）：`read_tailing_mode`、`background_error_on_iter_creation`、`read_user_time`、`io_budget`、`auto_stop_updates`、`allow_unprepared_value_read`（实名 `allow_unprepared_value`）、`max_snapshot_requests`。
+## Iterator and DBIter
 
-## Iterator
+迭代器看上去是「顺序读」，实际是「把 memtable + 所有 L0 文件 + 每层一个文件」的多个子迭代器合并成一条有序流：
 
-内部迭代器类名是 **`DBIter`**（`db/db_iter.cc:65`），不是 `DBIterator`。构造链在 `DBImpl::NewInternalIterator`（`db_impl.cc:2558`）：`MergeIteratorBuilder`（以 `prefix_seek_mode = !total_order_seek && prefix_extractor != nullptr` 决定前缀模式，:2568）→ mem 的点迭代器 + 每个文件的 `TruncatedRangeDelIterator`（:2583-2598）→ `imm->AddIterators`（:2611）→ 当 `read_tier != kMemtableTier` 时 `current->AddIterators`（:2621）→ `Finish`（:2625）。
+- **内层**：`NewInternalIterator` 用 `MergeIteratorBuilder` 把各子迭代器组装成 `MergingIterator`；`MinHeap` 决定下一个最小 key，所以「合并」本身就是一次堆操作。
+- **外层**：`DBIter` 负责三件事——**跳过旧版本**（序号大于快照的丢弃）、**跳过墓碑**（连同其覆盖的旧值一起丢）、**拼接 merge 链**（遇到 `kTypeMerge` 先缓存 operand，直到遇到 base value 再按 `MergeOperator` 反序求值，沿途的删除标记会截断链）。
+- **方向**：正向靠 `Next`，反向靠 `Prev`。反向迭代在 LSM 上是昂贵操作（块内需从 restart 点重新定位），这也是很多系统只用正向扫的原因。
 
-归并器有个省开销的细节：`NewMergingIterator`（`table/merging_iterator.cc:1655`）在子迭代器数为 0 时返回空、**为 1 时直接返回那一个子迭代器**，只有 ≥2 才真的建 `MergingIterator`（:1691）。
+`ReadOptions` 里有几个直接影响读放大的开关：
 
-Seek 语义有四种，代价差别很大：
+| 字段 | 默认 | 用途 |
+| :--- | :--- | :--- |
+| `snapshot` | `nullptr` | 空则隐含「读最新已发布序号」 |
+| `verify_checksums` | true | 每次读块都校验，可关掉换吞吐（仅在信任介质时） |
+| `fill_cache` | true | 扫描型读建议置 false，避免污染块缓存 |
+| `iterate_upper_bound` | `nullptr` | 前缀/范围扫描必给，能省掉大量越界 seek |
+| `total_order_seek` | false | 置 true 时忽略前缀 Bloom，退化为全序查找 |
+| `prefix_same_as_start` | false | 前缀迭代：保证前缀不变，可用 prefix Bloom |
+| `auto_prefix_mode` | false | 自动判断能否用前缀 seek，推荐替代手工 prefix 模式 |
+| `tailing` | false | 追尾模式，用于「只读新写入」的流式消费 |
+| `async_io` | false | 走异步 IO 读完整个文件的块，利于大范围扫描 |
+| `table_filter` | `nullptr` | v11.9 起改为指针，可在文件级做裁剪 |
 
-- 默认 `Seek` 走**前缀 Seek**（若配了 `prefix_extractor`），可以只查落在该前缀内的文件；
-- `total_order_seek = true` 关闭前缀假设，保证不漏 key，但要扫更多文件；`expect_total_order_inner_iter_` 的条件是「无 prefix_extractor ‖ total_order_seek ‖ auto_prefix_mode」（`db_iter.cc:115`）；
-- `prefix_same_as_start = true` 需要 `prefix_extractor` 才生效，迭代越出起始前缀即停（:112/:543）；
-- `SeekForPrev` 反向定位，内部键类型用 `kTypeDeletion` 作哨兵。
+## MultiGet
 
-DB 层还有一个全局开关 `DBOptions::prefix_seek_opt_in_only = false`（`options.h:1631`）：置 true 时**所有迭代器视同 total order seek**，只有显式开了 `auto_prefix_mode` 或 `prefix_same_as_start` 的才享受前缀优化——这是给「忘了配 prefix_extractor 却依赖前缀语义」的历史行为准备的收紧开关。
+`MultiGet` 不是「循环调用 Get」，而是**先按 key 定位到文件、再按文件聚合成批**：同一文件的多个 key 共用一次 Index/Bloom 查询，data block 读取可以并发（`ReadOptions::async_io` 或 IO 线程池）。命中同一块的多个 key 在一次块读里解出，这是批量点查比逐条点查快数倍的原因。
 
-`tailing = true` 的迭代器由 `ForwardIterator`（`db/forward_iterator.cc`，在 `db_impl.cc:4159` 挂载）实现：序号取 `kMaxSequenceNumber`、内部 `allow_unprepared_value = true`，可持续观察新写入；普通无快照迭代则取 `versions_->LastSequence()`（:4189-4199）。`iterate_lower_bound` 只管反向下界，与前缀模式无耦合（注释要求它和 seek key 同前缀，:2263-2274）。
+它的代价是**排序与归并**：跨文件的 key 需要重新组织，结果顺序与输入顺序一致由库负责，但内部会做一次分组。因此 `MultiGet` 的甜点区是「同一批 key 密集落在少数文件上」，如果 key 完全随机散落在整个 key 空间，收益会退化到接近逐条读。
 
-## Snapshots and MVCC
+## 观测读放大
 
-`GetSnapshot()` → `GetSnapshotImpl(false)`（`db_impl.cc:4404`）拿的是 **`GetLastPublishedSequence()`**（:4472），节点挂进 `SnapshotList snapshots_`（`db_impl.h:3376`，实现是 `db/snapshot_impl.h:54` 的双向循环链表，提供 `count()` / `oldest()`）。
+判断「读慢在哪一层」靠计数器，不是靠猜。`PerfContext`（`get_perf_level() >= kEnableCount` 时生效）提供了最直接的证据：
 
-快照真正的影响体现在 compaction 侧：压实通过 `SnapshotChecker`（`db/snapshot_checker.h:18`，返回 `kInSnapshot / kNotInSnapshot / kSnapshotReleased`）与 `earliest_snapshot_` 判断某个旧版本是否还被引用，被引用就保留——**长期不释放的快照 = 空间放大与读放大的共同来源**。
+| 计数器 | 含义 | 什么时候看 |
+| :--- | :--- | :--- |
+| `block_cache_hit_count` | 块缓存命中次数 | 命中率低说明缓存不够或工作集太大 |
+| `bloom_filter_useful` | Bloom 挡掉的查询次数 | 接近 0 说明 Bloom 没起作用或没开 |
+| `internal_key_skipped_count` | 被跳过的旧版本数 | 高说明版本多、压实不及时 |
+| `internal_delete_skipped_count` | 被跳过的删除标记数 | 高说明墓碑堆积，考虑 `CompactRange` 或调 `periodic_compaction_seconds` |
+| `seek_on_memtable_count` / `next_on_memtable_count` | memtable 上的定位与遍历次数 | 判断热数据是否真的在内存 |
+| `get_read_bytes` / `iter_read_bytes` | 实际读出的字节 | 与逻辑数据量对比即读放大倍数 |
+| `user_key_comparison_count` | 比较次数 | 定位比较器/前缀配置是否合理 |
 
-反过来也有个容易被忽略的动作：`ReleaseSnapshot`（:4602）会用新的 oldest 序号调 `UpdateOldestSnapshot` 并 `BottommostFilesMarkedForCompaction`，再 `EnqueuePendingCompaction`（:4615-4640）——**释放快照会主动触发底部压实去回收那些之前不能删的版本**。
+另外 `Statistics::getTickerCount(BLOCK_CACHE_MISS)` 与 `rocksdb.block.cache.*` 属性、`DB::GetProperty("rocksdb.estimate-num-keys")` 组合起来，可以粗算「一次点查平均碰了几个文件」。
 
-可见性判定本身很朴素：`DBIter::IsVisible` 即 `sequence <= sequence_`，事务另走 `ReadCallback`（`db_iter.cc:1812`）。观测用属性：`rocksdb.num-snapshots`、`rocksdb.oldest-snapshot-time`、`rocksdb.oldest-snapshot-sequence`（`db.h:1428-1436`）。注意 `GetSnapshotListSize` 这个符号在本版本**不存在**。
+## 11.9–11.14 的读侧变化
 
-## MergeOperator
+- **11.9**：`ReadOptions::table_filter` 从对象改为指针；新增 `CoroDB` 与 `read_io_executor_threads`（默认 1），把异步读的线程池纳入配置。
+- **11.10**：`format_version = 8` 引入 key 公共前缀优化，块内不再重复存前缀。
+- **11.11**：新增 `MultiGetEntityLazy`、异步读统计 API；外部表可用 DB 分配的 global seqno，读外部 SST 不再受限。
+- **11.14**：`CompactRangeOptions::skip_missing_blob_files` 让 blob 文件缺失时读不直接报错；`SstFileMetaData` 增加 `db_ownership_start_time` 与 `data_file_provenance`，便于判断某文件是本地产生还是外部摄入；主库 `GetSnapshot()` 在常见路径上不再抢 DB mutex，长迭代的视图获取成本下降。
 
-`MergeOperator` 的读侧合并有三个演进中的接口：`FullMerge`（`merge_operator.h:79`）、`FullMergeV2`（:161）、`FullMergeV3(const MergeOperationInputV3&, MergeOperationOutputV3*)`（:209）。V3 的 `existing_value` 是 `variant<monostate, Slice, WideColumns>`（:165）、`new_value` 是 `variant<string, NewColumns, Slice>`（:191），以支持宽列。部分合并是 `PartialMerge`（:243）与 `PartialMergeMulti`（:271）。
+## Pitfalls
 
-一个语义要点：**合并发生在读取或压实的时候，而不是写入的时候**。`kTypeMerge` 只是往 LSM 里追加一个 operand，`DBIter::MergeValuesNewToOld`（`db_iter.cc:773`）在迭代时把它和已有值交给 `MergeHelper::TimedFullMerge`（:1556/1569/1625）算出结果。所以 merge 用得越多，读放大越明显。
-
-失败范围由 `OpFailureScope` 决定（`merge_operator.h:110-141`）：`kTryMerge` 下合并失败会把库置为只读，`kMustMerge` 允许 flush/compaction 原样搬运 operand。要只看 operand 不做合并，用 `DB::GetMergeOperands`（走 `GetImplOptions::get_value = false` 的同一实现，`db_impl_sync_and_async.h:276-289`），可传 `expected_max_number_of_operands` 与 `continue_cb`（`db.h:125-146`），容量不足返回 `Incomplete`；或用 `ReadOptions::merge_operand_count_threshold`，超阈值返回 OK + 子码 `kMergeOperandThresholdExceeded`（:328-332）。
-
-## Range Tombstone
-
-范围删除的实现位置换过：`struct RangeTombstone` 现在在 **`db/dbformat.h:1091`**（仓库里已没有 `db/range_tombstone.h`），碎片化在 `db/range_tombstone_fragmenter.{h,cc}`，读取时用 `TruncatedRangeDelIterator` 把覆盖当前区间的墓碑接进归并链；哨兵键 `kRangeTombstoneSentinel = PackSequenceAndType(kMaxSequenceNumber, kTypeRangeDeletion)`（`dbformat.h:201`）。
-
-代价是双向的：点查每个文件要先算 `MaxCoveringTombstoneSeqnum`，迭代要维护一个 active 堆（约 `O(log K)`）。
-
-**「范围墓碑必须手工 `CompactRange` 才能清掉」这句话已经过时**：8.4.0 起在安全前提下非底部压实也会丢弃范围墓碑（`HISTORY.md:943`，PR #11459），9.8.0 起只含范围墓碑的文件会被主动标记进压实（:485）。11.2.0 另给了 `min_tombstones_for_range_conversion`（`AdvancedColumnFamilyOptions`，:121，迭代侧 `db_iter.cc:124-129`），用于把点删积累转成范围删除，但它与 `table_filter`、非全前缀可见迭代互斥。
-
-## Read Amplification: Causes and Knobs
-
-按影响从大到小：
-
-1. **没开 Bloom filter**。`filter_policy` 默认是 `nullptr`，即默认完全没有 filter（`table.h:590`），每个点查都要逐文件走索引。见 [Table_Format](/docs/CS/DB/RocksDB/Table_Format.md)。
-2. **L0 文件太多**。L0 必须全扫，`level0_file_num_compaction_trigger` 与压实能力决定其稳态高度。
-3. **未合并的 Merge operand** 与**未清理的删除标记**（版本堆积 + 墓碑跳过）。
-4. **`optimize_filters_for_hits`**（默认 false，`advanced_options.h:816`）：为 true 时对**最底层**文件跳过 filter（判定式 `optimize_filters_for_hits && (level > 0 || is_last_in_level) && level == num_non_empty_levels - 1`，`version_set.cc:3147-3152`）——适合「数据基本都在最后一层、且读以不存在 key 为主」的场景，用省掉的 filter 空间换更小的底部文件。
-5. **`cache_index_and_filter_blocks`**（默认 false，`table.h:238`）：为 true 时索引与过滤器进入 block cache、可被逐出，读放大上升换来内存可控；配套 `..._with_high_priority = true`（:244）与 `pin_l0_filter_and_index_blocks_in_cache = false`（:267）。
+- **默认没有 Bloom**：`filter_policy` 是 `nullptr`，不开 Bloom 时点查必须真读 index + data block，`bloom_filter_useful` 恒为 0 不代表配置错误，而是根本没建。
+- **L0 是线性扫描**：L0 文件数直接乘在读延迟上；`level0_slowdown_writes_trigger` 保护的是写，读的保护只能靠及时压实。
+- **反向迭代与 `Prev` 在大 SST 上很贵**，能用正向范围扫就不要反向。
+- `total_order_seek = true` 会关掉前缀 Bloom 的捷径，前缀查询场景下这是性能自杀。
+- 扫描时 `fill_cache = true` 会把一次性数据塞满块缓存，把热数据挤出去。
+- 二级索引与 `partition_filters` 必须成对考虑 `cache_index_and_filter_blocks`，否则过滤器进不了缓存、分区反而增加查找层级。
 
 ## Links
 
 - [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)
+- [Table Format](/docs/CS/DB/RocksDB/Table_Format.md)
 - [Write Path](/docs/CS/DB/RocksDB/Write_Path.md)
 - [Compaction](/docs/CS/DB/RocksDB/Compaction.md)
-- [Table Format](/docs/CS/DB/RocksDB/Table_Format.md)
 - [Bloom Filter](/docs/CS/Algorithms/struct/BloomFilter.md)
-- [Transactions](/docs/CS/DB/RocksDB/Transactions.md)
+- [LSM Tree](/docs/CS/Algorithms/tree/LSM.md)
 
 ## References
 
-1. [RocksDB Wiki: Iterator](https://github.com/facebook/rocksdb/wiki/Iterator)
-2. [RocksDB Wiki: Snapshot](https://github.com/facebook/rocksdb/wiki/Snapshot)
-3. [RocksDB source: db/dbformat.h](https://github.com/facebook/rocksdb/blob/v11.8.1/db/dbformat.h)
-4. [RocksDB source: include/rocksdb/options.h](https://github.com/facebook/rocksdb/blob/v11.8.1/include/rocksdb/options.h)
+1. [Wiki: Iterator](https://github.com/facebook/rocksdb/wiki/Iterator)
+2. [Wiki: RocksDB Bloom Filter](https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter)
+3. [Wiki: Block Cache](https://github.com/facebook/rocksdb/wiki/Block-Cache)
+4. [Wiki: Performance Benchmarks](https://github.com/facebook/rocksdb/wiki/Performance-Benchmarks)
+5. [Source: include/rocksdb/perf_context.h @ v11.14.0](https://github.com/facebook/rocksdb/blob/v11.14.0/include/rocksdb/perf_context.h)
+6. [Source: db/memtable.cc @ v11.14.0](https://github.com/facebook/rocksdb/blob/v11.14.0/db/memtable.cc)

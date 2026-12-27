@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="91" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="108" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">废弃文件的两阶段清理</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先在锁内算「谁不再被引用」，再在不持锁的情况下按限速真删</text>
+  <rect x="34" y="78" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 两阶段</text>
+  <rect x="50" y="106" width="300" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="143.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">FindObsoleteFiles</text>
+  <text x="200.0" y="160.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">持 db mutex：活文件 − 磁盘文件 = 候选</text>
+  <rect x="382" y="106" width="300" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="532.0" y="143.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">PurgeObsoleteFiles</text>
+  <text x="532.0" y="160.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不持锁：删候选 + 待删队列</text>
+  <rect x="714" y="106" width="212" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="143.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">SchedulePurge</text>
+  <text x="820.0" y="160.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">丢到后台作业队列</text>
+  <path d="M352 139 L380 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M684 139 L712 139" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="50" y="196" font-size="9.3" fill="#495057">Find 受 delete_obsolete_files_period_micros 节流（默认 6 小时）；force 可绕过，no_full_scan 只做增量差集</text>
+  <text x="50" y="214" font-size="9.3" fill="#D9822B">只要 Find 跑过，就必须配一次 Purge——即使此刻正处在「禁止删除」状态，否则候选会一直挂着</text>
+  <rect x="34" y="236" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="251" font-size="10.5" fill="#D9822B" font-weight="700">② 三道保护线：文件号单调增长，用它挡住「刚造出来还没记账」的文件</text>
+  <rect x="50" y="264" width="280" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="299.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">pending_outputs_</text>
+  <text x="190.0" y="316.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">后台作业起点的文件号；更大的号一律不删</text>
+  <rect x="346" y="264" width="280" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="299.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">pending_ingestion_outputs_</text>
+  <text x="486.0" y="316.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">摄入预留的号段，提交或清理前受保护</text>
+  <rect x="642" y="264" width="284" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="299.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">min_options_file_numbers_</text>
+  <text x="784.0" y="316.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">OPTIONS 文件的保留下界</text>
+  <text x="50" y="350" font-size="9.3" fill="#495057">作业结束时把号从 pending_outputs_ 摘掉，那一刻起它才可能被清；11.14 起 prepared 摄入只保护自己暂存的文件</text>
+  <text x="50" y="372" font-size="9.3" fill="#495057">另有 MinObsoleteSstNumberToKeep() / MinOptionsFileNumberToKeep() 两个下界接口，供「必须保住某个号以下」的场景</text>
+  <rect x="34" y="412" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="427" font-size="10.5" fill="#D9822B" font-weight="700">③ 真删：限速、垃圾目录与配额</text>
+  <rect x="50" y="440" width="270" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="185.0" y="477.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">DeleteScheduler</text>
+  <text x="185.0" y="494.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">rate_bytes_per_sec = 0 时立即删</text>
+  <rect x="336" y="440" width="270" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="471.0" y="477.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">trash 目录</text>
+  <text x="471.0" y="494.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先改名再延迟删，可被配额拦住</text>
+  <rect x="622" y="440" width="304" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="477.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">max_trash_db_ratio 与删除块上限</text>
+  <text x="774.0" y="494.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">垃圾占比与单次删除块上限</text>
+  <text x="50" y="528" font-size="9.3" fill="#495057">删除顺序：先 rename 进 trash，再由调度器按字节速率慢慢删；SstFileManager 接管后连 DB::Open 阶段的删除也走限速</text>
+  <rect x="34" y="568" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="583" font-size="10.5" fill="#D9822B" font-weight="700">④ 两个计数器与一条事件</text>
+  <text x="50" y="594" font-size="9.3" fill="#495057">disable_delete_obsolete_files_：可嵌套的计数器，&gt;0 时叶节点不删文件——备份、checkpoint 期间靠它保住文件</text>
+  <text x="50" y="616" font-size="9.3" fill="#495057">pending_purge_obsolete_files_：Find 找到可删文件但 Purge 还没跑完的次数，是「删除堵住」的第一手信号</text>
+  <text x="50" y="640" font-size="9.3" fill="#D9822B">OnTableFileDeleted / OnBlobFileDeleted：真正删掉之后才回调，带 db 名、路径、job id 与删除状态</text>
+  <text x="34" y="700" font-size="9.6" fill="#33414F">读法——「谁还引用」是正确性问题，只在锁内算；「删得多快」是性能问题，只在锁外做；文件号是两者之间唯一的公共语言。</text>
+</svg>

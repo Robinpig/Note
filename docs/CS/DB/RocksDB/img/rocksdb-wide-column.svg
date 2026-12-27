@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="57" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="74" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">宽列实体：一个 key 下的有序列集合</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">kTypeWideColumnEntity=0x16 · V1/V2 两代序列化 · 列名严格递增</text>
+  <rect x="34" y="82" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="97" font-size="10.5" fill="#D9822B" font-weight="700">① 语义模型</text>
+  <text x="54" y="112" font-size="9.5" fill="#495057">实体 = 有序的 (列名, 列值) 列表；读出来是一个 PinnableWideColumns 视图，不是 map</text>
+  <text x="54" y="134" font-size="9.5" fill="#495057">空列名（kDefaultWideColumnName）就是默认列：普通 Put 的 value 等价于「只有默认列」的实体</text>
+  <text x="54" y="156" font-size="9.5" fill="#495057">GetEntity 返回实体；Get 只返回默认列；同一个 key 在 Put/Get 与 PutEntity/GetEntity 之间可互读</text>
+  <text x="54" y="178" font-size="9.5" fill="#6C7A88">列名按字节序严格递增：不允许重复、不允许乱序，写入即校验</text>
+  <rect x="34" y="216" width="442" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="231" font-size="10.5" fill="#D9822B" font-weight="700">② V1 布局（无 blob 列）</text>
+  <text x="52" y="248" font-size="9.6" fill="#495057">[ver=1][n]</text>
+  <text x="52" y="266" font-size="9.6" fill="#495057">(len 前缀 name, varint value_size) × n</text>
+  <text x="52" y="284" font-size="9.6" fill="#495057">紧跟 n 个 value 的字节体</text>
+  <text x="52" y="316" font-size="9.5" fill="#6C7A88">优点：简单；缺点：取某一列要扫全部 name</text>
+  <text x="52" y="338" font-size="9.5" fill="#6C7A88">serialized_size() 仍按 V1 估算，已 DEPRECATED</text>
+  <rect x="504" y="216" width="442" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="231" font-size="10.5" fill="#D9822B" font-weight="700">③ V2 布局（支持 blob 列）</text>
+  <text x="522" y="248" font-size="9.6" fill="#495057">[ver=2][n][3 个 skip varint]</text>
+  <text x="522" y="266" font-size="9.6" fill="#495057">列类型字节 × n</text>
+  <text x="522" y="284" font-size="9.6" fill="#495057">name 长度段 / value 长度段</text>
+  <text x="522" y="302" font-size="9.6" fill="#495057">name 区 / value 区</text>
+  <text x="522" y="316" font-size="9.5" fill="#6C7A88">skip info 让「直接跳到 value 区」不必扫段</text>
+  <text x="522" y="338" font-size="9.5" fill="#6C7A88">blob 列在 value 区存 BlobIndex，可惰性解析</text>
+  <rect x="34" y="384" width="912" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="399" font-size="10.5" fill="#D9822B" font-weight="700">④ 读：多 buffer 零拷贝</text>
+  <text x="54" y="412" font-size="9.5" fill="#495057">PinnableWideColumns 用 forward_list&lt;PinnableSlice&gt; 做底层：节点单独分配、永不搬移，Slice 因此长期有效</text>
+  <text x="54" y="434" font-size="9.5" fill="#495057">一次读可能由多个 buffer 拼成（如 blob 列各自解析后），对外仍是一组按序列，payload_size() 是统一的计量口径</text>
+  <text x="54" y="456" font-size="9.5" fill="#495057">V2 里未解析的 blob 列先记下标，但读到它们时才真正去取 blob —— 这就是 11.9 起的「惰性实体读」</text>
+  <text x="54" y="478" font-size="9.5" fill="#6C7A88">MultiGetEntityLazy 把多个 key 的实体读合并成一次批处理，减少每 key 的 SuperVersion pin 与 blob 往返</text>
+  <rect x="34" y="532" width="912" height="76" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="547" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 约束与错误</text>
+  <text x="54" y="558" font-size="9.3" fill="#495057">组件（列数、单列名长、单列值长、元数据总量）上限是 uint32：超了返回 InvalidArgument，不是静默截断</text>
+  <text x="34" y="630" font-size="10" fill="#33414F">读法——宽列不是「列存」，它仍是一个 key 的一个 value，只是 value 内部带了列结构。</text>
+</svg>

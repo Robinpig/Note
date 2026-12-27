@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="81" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="98" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Iterator：两层折叠与四道边界</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">合并层只认得内部键，DB 层才把同一 key 的多个版本折成一个用户可见值</text>
+  <rect x="34" y="78" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 两层：InternalIterator 之上才是 Iterator</text>
+  <rect x="50" y="106" width="250" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="175.0" y="141.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MergingIterator</text>
+  <text x="175.0" y="158.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">多个子迭代器按内部键归并</text>
+  <rect x="316" y="106" width="250" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="441.0" y="141.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">DBIter</text>
+  <text x="441.0" y="158.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">折叠版本 / 墓碑 / 合并算子</text>
+  <rect x="582" y="106" width="330" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="747.0" y="141.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Iterator（用户视角）</text>
+  <text x="747.0" y="158.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一个 key 一个值；Valid/Next/Seek</text>
+  <path d="M300 137 L314 137" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M566 137 L580 137" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="50" y="190" font-size="9.3" fill="#495057">MergeIteratorBuilder：AddIterator 加纯点键；AddPointAndTombstoneIterator 同时挂区间墓碑（LevelIterator 借它回写）</text>
+  <text x="50" y="210" font-size="9.3" fill="#495057">Finish(db_iter) 会把 memtable 区间墓碑的地址交回 DB 层，供扫描中刷新；子迭代器一律从 arena 分配</text>
+  <rect x="34" y="252" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="267" font-size="10.5" fill="#D9822B" font-weight="700">② DBIter 折叠：同一 key 的多版本只留「快照可见的最新一个」</text>
+  <text x="50" y="280" font-size="9.4" fill="#495057">AAA / v3 / seq100          snapshot &gt;= 100  →  AAA = v3</text>
+  <text x="50" y="298" font-size="9.4" fill="#495057">AAA / v2 / seq97           snapshot in [97,99) → AAA = v2</text>
+  <text x="50" y="316" font-size="9.4" fill="#495057">AAA / v1 / seq95           snapshot &lt; 97      →  AAA = v1</text>
+  <text x="50" y="334" font-size="9.4" fill="#495057">BBC / Delete / seq98       snapshot &gt;= 98   →  BBC 不可见</text>
+  <text x="50" y="352" font-size="9.4" fill="#495057">BBC / v1 / seq95           snapshot in [95,97) → BBC = v1</text>
+  <text x="560" y="288" font-size="9.3" fill="#495057">方向由 direction_ 记录（kForward / kReverse）</text>
+  <text x="560" y="310" font-size="9.3" fill="#495057">反向扫描要自己维护「上一个 key」才能判重</text>
+  <text x="560" y="332" font-size="9.3" fill="#495057">合并算子在这里求值：读到 Merge 就向左找基底</text>
+  <rect x="34" y="400" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="415" font-size="10.5" fill="#D9822B" font-weight="700">③ 四道边界：把「扫多少」写进 ReadOptions</text>
+  <rect x="50" y="428" width="210" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="461.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">iterate_lower_bound</text>
+  <text x="155.0" y="478.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">闭区间；反向扫的终点</text>
+  <rect x="272" y="428" width="210" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="461.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">iterate_upper_bound</text>
+  <text x="377.0" y="478.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">开区间；SeekToLast 也受它约束</text>
+  <rect x="494" y="428" width="210" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="599.0" y="461.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">read_tier</text>
+  <text x="599.0" y="478.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 kReadAllTier</text>
+  <rect x="716" y="428" width="210" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="821.0" y="461.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">table_filter</text>
+  <text x="821.0" y="478.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按表属性跳过整张表</text>
+  <text x="50" y="512" font-size="9.3" fill="#495057">有 prefix_extractor 时：Seek 目标与 lower_bound 必须同前缀；upper_bound 只有同前缀才生效，除非 auto_prefix_mode</text>
+  <text x="50" y="534" font-size="9.3" fill="#495057">两个 bound 都指向「不含时间戳的 key」；kMemtableTier / kBlockCacheTier / kPersistedTier 决定能看见哪层数据</text>
+  <rect x="34" y="568" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="583" font-size="10.5" fill="#D9822B" font-weight="700">④ 预读与异步：迭代器的 IO 也不再是一问一答</text>
+  <text x="50" y="594" font-size="9.4" fill="#495057">adaptive_readahead：连续读超过两次就自动预读，从 8 KB 起翻倍，跨文件时按层重置</text>
+  <text x="50" y="616" font-size="9.4" fill="#495057">auto_readahead_size（默认 true）：有块缓存 +（upper_bound 或 prefix_same_as_start）才生效，且只服务正向扫描</text>
+  <text x="50" y="638" font-size="9.4" fill="#495057">async_io：MultiGet 走 ReadAsync 取数据块，每个块单独对齐，读完的字节照样计进 rate_limiter</text>
+  <text x="50" y="662" font-size="9.4" fill="#D9822B">min_tombstones_for_range_conversion &gt; 0：连续点墓碑够数就转成区间墓碑，且只在 kReadAllTier 上做</text>
+  <text x="34" y="706" font-size="9.8" fill="#33414F">读法——先看「谁在归并、谁在折叠」，再看四道边界怎样把一次扫描限制在一个 key 区间、一层存储和一批可预读的块上。</text>
+</svg>

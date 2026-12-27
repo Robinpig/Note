@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="93" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="110" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">EventListener：RocksDB 唯一的同步事件面</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">所有回调都在库内部线程上同步执行；能拿到什么、不能做什么，都由这一点决定</text>
+  <rect x="34" y="78" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 一次压实会依次触发哪些回调</text>
+  <rect x="50" y="104" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="125.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">OnCompactionBegin</text>
+  <rect x="216" y="104" width="130" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="281.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">OnSubcompactionBegin</text>
+  <rect x="362" y="104" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="437.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">OnTableFileCreationStarted</text>
+  <rect x="528" y="104" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="603.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">OnTableFileCreated</text>
+  <rect x="694" y="104" width="120" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="754.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">OnCompactionPreCommit</text>
+  <rect x="830" y="104" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="880.0" y="120.4" font-size="9.5" fill="#495057" text-anchor="middle">…Completed</text>
+  <text x="50" y="152" font-size="9.3" fill="#495057">PreCommit 在作业结束、输入文件仍未释放（being_compacted 还是 true）时触发，专给「自己记账哪些文件在压实」的监听器用</text>
+  <text x="50" y="174" font-size="9.3" fill="#495057">建表两个回调成对出现：Started 只有 brief 信息，Created 才带文件大小、表属性、状态与整文件校验和</text>
+  <text x="50" y="196" font-size="9.3" fill="#495057">flush 侧对称：OnFlushBegin / OnManualFlushScheduled / OnFlushCompleted；OnMemTableSealed 记「这块表封口了」</text>
+  <text x="50" y="218" font-size="9.3" fill="#D9822B">FlushOptions::listener_wait 默认 false：wait=true 只等结果提交，不等 OnFlushCompleted 回调跑完</text>
+  <text x="50" y="240" font-size="9.3" fill="#495057">摄入、blob 文件、列族句柄销毁、DB 关闭各有专用回调；OnDBShutdownBegin 每次关闭只打一次</text>
+  <rect x="34" y="268" width="912" height="154" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="283" font-size="10.5" fill="#D9822B" font-weight="700">② 文件 IO 回调：拿到的是「一次操作」的全部事实</text>
+  <rect x="50" y="296" width="220" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="328.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">FileOperationType</text>
+  <text x="160.0" y="345.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">读/写/追加/同步/关闭…共 12 种</text>
+  <rect x="286" y="296" width="220" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="396.0" y="328.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">path + offset + length</text>
+  <text x="396.0" y="345.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">哪一段、多长</text>
+  <rect x="522" y="296" width="220" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="632.0" y="328.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">duration + start_ts</text>
+  <text x="632.0" y="345.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">纳秒时长 + 系统/单调双时钟</text>
+  <rect x="758" y="296" width="168" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="842.0" y="328.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">status + temperature</text>
+  <text x="842.0" y="345.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">成功与否、冷热层</text>
+  <text x="50" y="378" font-size="9.3" fill="#495057">ShouldBeNotifiedOnFileIO() 默认 false——每个块读都回调一次会把读路径直接拖死，只在调试/采样时打开</text>
+  <text x="50" y="400" font-size="9.3" fill="#495057">OnFileReadFinish / WriteFinish / FlushFinish / SyncFinish / RangeSyncFinish / TruncateFinish / CloseFinish 七个入口</text>
+  <rect x="34" y="436" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="451" font-size="10.5" fill="#D9822B" font-weight="700">③ 错误、停顿与压力：这三类回调是排障的入口</text>
+  <text x="50" y="462" font-size="9.3" fill="#495057">OnBackgroundError(reason, status)：reason 覆盖 flush / compaction / write callback / memtable / manifest 写 / 无 WAL 的变体 / 异步打开文件</text>
+  <text x="50" y="484" font-size="9.3" fill="#495057">OnErrorRecoveryBegin / Completed / End：软错误恢复的三个阶段，配合 max_bgerror_resume_count 判断能不能自愈</text>
+  <text x="50" y="506" font-size="9.3" fill="#495057">OnStallConditionsChanged：带 cf 名与 cur/prev 两个 WriteStallCondition，能直接画出「什么时候进了哪一级减速」</text>
+  <text x="50" y="528" font-size="9.3" fill="#495057">OnIOError 与 OnBackgroundJobPressureChanged 是较新的两个入口：一个盯单次 IO 失败，一个盯后台压力</text>
+  <text x="50" y="552" font-size="9.3" fill="#D9822B">CompactionJobInfo 里还有 separate_remote_compaction_pool_selected——这个作业是不是被分到了远端压实池</text>
+  <text x="34" y="632" font-size="9.4" fill="#33414F">读法——把回调当成「库内线程上的钩子」：可以读它们带来的数据，可以改自己的统计，但不要在回调里再进库、不要做重活、不要让异常穿出去。</text>
+  <text x="34" y="664" font-size="9.4" fill="#B03A2E">两条硬规则：回调与库共享线程与锁的边界，递归调用会死锁；回调抛异常属于未定义行为。</text>
+</svg>

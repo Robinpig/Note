@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="35" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="52" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="580" fill="#FCFBF6"/>
+  <rect width="980" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">写停顿的六级判定</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ColumnFamilyData::GetWriteStallConditionAndCause：自上而下，先命中先生效</text>
+  <rect x="48" y="82" width="44" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="98.4" font-size="9.5" fill="#495057" text-anchor="middle">序</text>
+  <text x="112" y="100" font-size="10.5" fill="#33414F" font-weight="700">归因</text>
+  <text x="255" y="100" font-size="10.5" fill="#33414F" font-weight="700">触发条件（按源码顺序）</text>
+  <text x="760" y="100" font-size="10.5" fill="#33414F" font-weight="700">动作</text>
+  <rect x="48" y="116" width="44" height="40" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="139.4" font-size="9.5" fill="#495057" text-anchor="middle">1</text>
+  <rect x="108" y="116" width="132" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="174.0" y="140.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">memtable 积压</text>
+  <rect x="250" y="116" width="490" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="262" y="141" font-size="9.6" fill="#495057">imm 数 ≥ max_write_buffer_number</text>
+  <rect x="756" y="116" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="139.4" font-size="9.5" fill="#B03A2E" text-anchor="middle">STOP</text>
+  <rect x="48" y="166" width="44" height="40" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="189.4" font-size="9.5" fill="#495057" text-anchor="middle">2</text>
+  <rect x="108" y="166" width="132" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="174.0" y="190.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">L0 文件数</text>
+  <rect x="250" y="166" width="490" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="262" y="191" font-size="9.6" fill="#495057">L0 ≥ level0_stop_writes_trigger（36）</text>
+  <rect x="756" y="166" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="189.4" font-size="9.5" fill="#B03A2E" text-anchor="middle">STOP</text>
+  <rect x="48" y="216" width="44" height="40" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="239.4" font-size="9.5" fill="#495057" text-anchor="middle">3</text>
+  <rect x="108" y="216" width="132" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="174.0" y="240.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">压实积压字节</text>
+  <rect x="250" y="216" width="490" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="262" y="241" font-size="9.6" fill="#495057">≥ hard_pending_compaction_bytes_limit（256 GiB）</text>
+  <rect x="756" y="216" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="239.4" font-size="9.5" fill="#B03A2E" text-anchor="middle">STOP</text>
+  <rect x="48" y="266" width="44" height="40" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="289.4" font-size="9.5" fill="#495057" text-anchor="middle">4</text>
+  <rect x="108" y="266" width="132" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="174.0" y="290.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">memtable 积压</text>
+  <rect x="250" y="266" width="490" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="262" y="291" font-size="9.6" fill="#495057">max_write_buffer_number &gt; 3 且 imm ≥ max-1</text>
+  <rect x="756" y="266" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="289.4" font-size="9.5" fill="#D9822B" text-anchor="middle">DELAY</text>
+  <rect x="48" y="316" width="44" height="40" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="339.4" font-size="9.5" fill="#495057" text-anchor="middle">5</text>
+  <rect x="108" y="316" width="132" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="174.0" y="340.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">L0 文件数</text>
+  <rect x="250" y="316" width="490" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="262" y="341" font-size="9.6" fill="#495057">L0 ≥ level0_slowdown_writes_trigger（20）</text>
+  <rect x="756" y="316" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="339.4" font-size="9.5" fill="#D9822B" text-anchor="middle">DELAY</text>
+  <rect x="48" y="366" width="44" height="40" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="70.0" y="389.4" font-size="9.5" fill="#495057" text-anchor="middle">6</text>
+  <rect x="108" y="366" width="132" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="174.0" y="390.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">压实积压字节</text>
+  <rect x="250" y="366" width="490" height="40" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="262" y="391" font-size="9.6" fill="#495057">≥ soft_pending_compaction_bytes_limit（64 GiB）</text>
+  <rect x="756" y="366" width="76" height="40" rx="4" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="794.0" y="389.4" font-size="9.5" fill="#D9822B" text-anchor="middle">DELAY</text>
+  <rect x="48" y="430" width="784" height="74" rx="6" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="58" y="445" font-size="10.5" fill="#3C6E9F" font-weight="700">两条边界</text>
+  <text x="62" y="456" font-size="9.6" fill="#495057">第 2、3、5、6 项都以「自动压实开启」为前提：关掉自动压实不是消除停写，而是把风险挪到 memtable。</text>
+  <text x="62" y="478" font-size="9.6" fill="#495057">判定按列族做，限速由全实例共享的 WriteController 执行——一个冷列族积压，热列族一起变慢。</text>
+  <text x="48" y="540" font-size="10" fill="#6C7A88">读法：先看是哪一级命中（L0 文件数 / 待压实字节 / imm 数），再决定加后台线程还是调触发阈值；不要一上来就调 stop_writes_trigger。</text>
+</svg>

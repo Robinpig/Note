@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="60" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">列族、WAL 与 flush 的所有权</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一个 DB 一份 WAL，每个列族自己的 memtable 与压实</text>
+  <rect x="56" y="96" width="240" height="150" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="176.0" y="175.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">CF: default</text>
+  <rect x="72" y="136" width="208" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="176.0" y="162.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">Active MemTable</text>
+  <rect x="72" y="186" width="208" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="176.0" y="212.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">Immutable 队列</text>
+  <rect x="324" y="96" width="240" height="150" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="444.0" y="175.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">CF: meta</text>
+  <rect x="340" y="136" width="208" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="444.0" y="162.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">Active MemTable</text>
+  <rect x="340" y="186" width="208" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="444.0" y="212.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">Immutable 队列</text>
+  <rect x="592" y="96" width="240" height="150" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="712.0" y="175.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">CF: index</text>
+  <rect x="608" y="136" width="208" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="712.0" y="162.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">Active MemTable</text>
+  <rect x="608" y="186" width="208" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="712.0" y="212.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">Immutable 队列</text>
+  <rect x="56" y="286" width="500" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="306.0" y="338.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">WAL（每 DB 一份，追加写）</text>
+  <text x="306.0" y="355.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">记录里带列族 id；同一次批量写只追加一次</text>
+  <rect x="584" y="286" width="340" height="96" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="754.0" y="338.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">WriteBufferManager（可选）</text>
+  <text x="754.0" y="355.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">跨 CF / 跨 DB 的内存总闸，可 stall</text>
+  <rect x="56" y="416" width="868" height="130" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="431" font-size="10.5" fill="#D9822B" font-weight="700">flush：把 imm 换成 L0 文件</text>
+  <text x="72" y="448" font-size="9.6" fill="#495057">· 单 CF：imm 数或字节到阈值就排 flush；每个 imm 出一批 L0 文件（可切多个 target_file_size）</text>
+  <text x="72" y="470" font-size="9.6" fill="#495057">· 多 CF：atomic_flush 让一组 CF 的 memtable 一起落盘，保证跨 CF 的原子视图不被拆开</text>
+  <text x="72" y="492" font-size="9.6" fill="#495057">· 11.12 起 WriteBufferManager 支持刷「最旧」或「最大」列族（WriteBufferFlushPolicy），可批量刷最大者</text>
+  <text x="72" y="514" font-size="9.6" fill="#495057">· 产物：SST + VersionEdit → MANIFEST；旧 WAL 只有在所有 CF 都 flush 过之后才能删</text>
+  <text x="48" y="578" font-size="10" fill="#6C7A88">读法：CF 是「独立调参与独立压实」的单位，不是「独立持久性」的单位——持久性由共享 WAL 承担。</text>
+</svg>

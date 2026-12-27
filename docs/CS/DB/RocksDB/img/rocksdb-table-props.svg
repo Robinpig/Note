@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="724" viewBox="0 0 980 724" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="95" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="724" fill="#FCFBF6"/>
+  <rect width="980" height="724" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">TableProperties：每张 SST 的自描述头</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">建表时写、读取时当索引、排障时当证据；三类来源拼出同一张表</text>
+  <rect x="34" y="78" width="912" height="146" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 三类来源</text>
+  <rect x="50" y="106" width="280" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="140.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">库内直接填</text>
+  <text x="190.0" y="157.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">尺寸、块数、条目数、时间戳</text>
+  <rect x="346" y="106" width="280" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="140.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">属性收集器填</text>
+  <text x="486.0" y="157.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">user collected properties</text>
+  <rect x="642" y="106" width="284" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="140.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">配置与身份回填</text>
+  <text x="784.0" y="157.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">db_id / CF 名 / 比较器 / 压缩</text>
+  <text x="50" y="192" font-size="9.3" fill="#495057">身份三元组 orig_file_number + db_session_id 唯一确定一个文件；跨库搬文件时这两个字段是判断「是不是同一个文件」的唯一依据</text>
+  <text x="50" y="214" font-size="9.3" fill="#495057">开关也会留痕：user_defined_timestamps_persisted、format_version、restart interval、指标索引形态都写在里面</text>
+  <rect x="34" y="244" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="259" font-size="10.5" fill="#D9822B" font-weight="700">② 字段按用途分四组</text>
+  <rect x="50" y="272" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="265.0" y="309.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">规模与结构</text>
+  <text x="265.0" y="326.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">data_size / index_size / filter_size / 块数</text>
+  <rect x="500" y="272" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="309.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">内容成分</text>
+  <text x="715.0" y="326.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">num_deletions / merge_operands / range_dels</text>
+  <rect x="50" y="348" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="265.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">时间轴</text>
+  <text x="265.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">oldest / newest_key_time / creation_time</text>
+  <rect x="500" y="348" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">版本与压缩决策</text>
+  <text x="715.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">key_largest_seqno / lsm_info_at_creation / 压缩估算</text>
+  <text x="50" y="412" font-size="9.3" fill="#495057">lsm_info_at_creation 是压缩过的 uint64，解码后有三态：kUnknown（老文件没记）、kApplicable（档位与是否底层有效）、kNotApplicable（SstFileWriter 这类没有 LSM 位置的文件）</text>
+  <rect x="34" y="450" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="465" font-size="10.5" fill="#D9822B" font-weight="700">③ 收集器链：建表线程里逐个喂键</text>
+  <text x="50" y="478" font-size="9.4" fill="#495057">InternalTblPropCollFactory（线程安全）</text>
+  <text x="50" y="497" font-size="9.4" fill="#495057">  → CreateInternalTblPropColl(cf_id, level, num_levels, …)</text>
+  <text x="50" y="516" font-size="9.4" fill="#495057">     → InternalAdd(key, value, file_size)</text>
+  <text x="50" y="535" font-size="9.4" fill="#495057">     → BlockAdd(uncomp, fast, slow)</text>
+  <text x="50" y="554" font-size="9.4" fill="#495057">     → Finish(user_props) / NeedCompact()</text>
+  <text x="492" y="486" font-size="9.3" fill="#495057">CompactOnDeletionCollectorFactory(N, D, ratio, min_file_size)</text>
+  <text x="492" y="508" font-size="9.3" fill="#495057">→ 任意 N 条连续条目里出现 D 条墓碑，</text>
+  <text x="492" y="530" font-size="9.3" fill="#495057">或全文件墓碑占比超过 ratio，就标记「该压」</text>
+  <text x="492" y="556" font-size="9.3" fill="#D9822B">N 设为 0 等于关掉这个触发；min_file_size 让太小的文件不被标记</text>
+  <rect x="34" y="616" width="912" height="66" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="631" font-size="10.5" fill="#D9822B" font-weight="700">④ 读侧的两种用法</text>
+  <text x="50" y="642" font-size="9.3" fill="#495057">table_filter 按属性跳表：回调拿到每张表的属性，返回 false 就不扫——只影响迭代器，不影响点查</text>
+  <text x="50" y="664" font-size="9.3" fill="#495057">num_range_deletions 决定要不要为这张表建区间墓碑迭代器；为 0 时整段逻辑可以直接跳过</text>
+  <text x="34" y="712" font-size="9.4" fill="#33414F">读法——表属性是文件自己的简历：建表时填，读取时由它决定「这张表值不值得打开」。</text>
+</svg>

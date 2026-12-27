@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="217" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="234" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">HashLinkList 的四态桶与跃迁</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">用「单节点直连」省掉每个条目的 12 字节头；用「头节点指自己」无锁地区分链表与跳表</text>
+  <rect x="34" y="78" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 桶数组：5 万个原子指针，空桶不占额外结构</text>
+  <rect x="50" y="104" width="96" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="98.0" y="130.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">b[0]</text>
+  <text x="98.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">空</text>
+  <rect x="158" y="104" width="96" height="44" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="130.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">b[1]</text>
+  <text x="206.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">单节点</text>
+  <rect x="266" y="104" width="96" height="44" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="314.0" y="130.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">b[2]</text>
+  <text x="314.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">链表</text>
+  <rect x="374" y="104" width="96" height="44" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="422.0" y="130.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">b[3]</text>
+  <text x="422.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">跳表</text>
+  <rect x="482" y="104" width="96" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="530.0" y="130.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">b[4]</text>
+  <text x="530.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">空</text>
+  <rect x="590" y="104" width="96" height="44" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="638.0" y="130.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">b[5]</text>
+  <text x="638.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">单节点</text>
+  <text x="702" y="124" font-size="9.3" fill="#495057">hash = MurmurHash(prefix) % bucket_count</text>
+  <text x="702" y="144" font-size="9.2" fill="#495057">桶少（5 万）换低指针开销</text>
+  <rect x="34" y="190" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="205" font-size="10.5" fill="#D9822B" font-weight="700">② 四态：结构差异就是内存账</text>
+  <rect x="50" y="216" width="214" height="80" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="157.0" y="260.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">Case 1 空桶</text>
+  <text x="157.0" y="277.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">nullptr
+查找直接 false</text>
+  <rect x="278" y="216" width="214" height="80" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="385.0" y="260.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">Case 2 单节点</text>
+  <text x="385.0" y="277.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">桶指针直指节点
+省 12 字节计数头</text>
+  <rect x="506" y="216" width="214" height="80" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="613.0" y="260.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">Case 3 链表</text>
+  <text x="613.0" y="277.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">计数头 + next 为首节点
+count 供调试与阈值</text>
+  <rect x="734" y="216" width="192" height="80" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="830.0" y="260.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">Case 4 跳表</text>
+  <text x="830.0" y="277.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">头 next 指向自身
+以此区分 Case 3/4</text>
+  <text x="50" y="318" font-size="9.3" fill="#495057">阈值 threshold_use_skiplist 默认 256，内部夹到最小 3：条目一多，链表退化成线性，必须升跳表</text>
+  <text x="50" y="340" font-size="9.3" fill="#495057">Case 4 仍保留 count，但对读路径无用 —— 它只为「桶偏斜」的排查服务</text>
+  <rect x="50" y="358" width="214" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="157.0" y="374.4" font-size="9.5" fill="#495057" text-anchor="middle">logging_threshold 默认 4096</text>
+  <rect x="276" y="358" width="226" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="389.0" y="374.4" font-size="9.5" fill="#495057" text-anchor="middle">log_when_flash 默认 true</text>
+  <rect x="34" y="420" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="435" font-size="10.5" fill="#D9822B" font-weight="700">③ 跃迁：只挂新结构，不改旧节点</text>
+  <text x="50" y="446" font-size="9.3" fill="#495057">空 → 单节点：release store 节点指针。旧值仍是空桶，读者不会看到半个结构</text>
+  <text x="50" y="468" font-size="9.3" fill="#495057">单节点 → 链表：先建计数头并挂好既有节点，再 release store 换桶指针 —— 旧指针读者仍能读到原节点</text>
+  <text x="50" y="490" font-size="9.3" fill="#495057">链表 → 跳表：建头 + 跳表指向既有数据，再 acquire store 换桶指针；旧头与旧节点永不变更</text>
+  <text x="50" y="512" font-size="9.3" fill="#D9822B">链表中插入会改头的 next，但 next 永不等于自身 —— 新旧值混读时仍能正确判定 case</text>
+  <text x="50" y="542" font-size="9.3" fill="#B03A2E">前提是「同一 memtable 只串行插入」：两种哈希 rep 都不声明 IsInsertConcurrentlySupported，省下的正是 CAS</text>
+  <text x="50" y="570" font-size="9.3" fill="#495057">全量迭代不便宜：GetIterator 新建 Arena + 新建跳表，把所有桶的键重插一遍，等价于临时重建有序副本</text>
+  <text x="34" y="646" font-size="9.5" fill="#33414F">读法——哈希 rep 的收益全在「省比较、省指针」，代价全在「跨前缀无序、全量迭代要重建」，选型就看这两笔账谁大。</text>
+  <text x="34" y="672" font-size="9.3" fill="#495057">配套：必须配 prefix_extractor；它同时决定前缀过滤器语义，换提取器等于换整套前缀语义。</text>
+</svg>

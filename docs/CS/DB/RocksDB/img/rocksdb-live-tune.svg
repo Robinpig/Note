@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="144" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Live Tuning：一次可验证、可回滚的调参闭环</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">上一半是「测 → 采 → 荐 → 验并应用」，下一半是「逐窗口观察」的两条出口</text>
+  <rect x="34" y="78" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 五步</text>
+  <rect x="50" y="104" width="170" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="135.0" y="136.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Baseline</text>
+  <text x="135.0" y="153.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">3 窗 × 600 s，取均值</text>
+  <rect x="238" y="104" width="170" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="323.0" y="136.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Trace</text>
+  <text x="323.0" y="153.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">采 10 s 查询轨迹并汇总</text>
+  <rect x="426" y="104" width="170" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="511.0" y="136.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Recommend</text>
+  <text x="511.0" y="153.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">顾问拿到意图+基线+轨迹+历史</text>
+  <rect x="614" y="104" width="170" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="699.0" y="136.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Check &amp; Apply</text>
+  <text x="699.0" y="153.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">校验后走 SetOptions</text>
+  <rect x="802" y="104" width="124" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="864.0" y="136.0" font-size="10" fill="#22303C" text-anchor="middle" font-weight="700">Watch</text>
+  <text x="864.0" y="153.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">逐窗口判定</text>
+  <text x="50" y="186" font-size="9.2" fill="#495057">窗口默认 600 s、基线 3 窗——先跑半小时再动手；轨迹文件 LIVE_TUNE_TRACE 用完即删</text>
+  <text x="50" y="208" font-size="9.2" fill="#495057">应用自己已用 StartTrace 起轨迹时本轮不采；本轮在采时应用起轨迹则周期的让路</text>
+  <rect x="34" y="240" width="452" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="255" font-size="10.5" fill="#D9822B" font-weight="700">② 输入：意图与允许项</text>
+  <rect x="50" y="266" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260.0" y="293.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">LiveTuneIntent</text>
+  <text x="260.0" y="310.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">goal 一句人话 + constraints + allowed_options</text>
+  <rect x="50" y="320" width="420" height="46" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="260.0" y="347.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">allowed_options</text>
+  <text x="260.0" y="364.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">显式上下界 / "*" 全放开但无界 / 点号写嵌套字段</text>
+  <text x="50" y="388" font-size="9.2" fill="#D9822B">约束必须落在基线测过的指标上，否则基线一结束就 rejected</text>
+  <text x="50" y="410" font-size="9.2" fill="#495057">基线为 0 的指标：任何增长都破 max_increase_pct——stall_micros 常为 0</text>
+  <rect x="506" y="240" width="440" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="516" y="255" font-size="10.5" fill="#D9822B" font-weight="700">③ 应用前五道闸</text>
+  <text x="522" y="268" font-size="9.2" fill="#495057">1 只碰 allowed_options 里的名字</text>
+  <text x="522" y="290" font-size="9.2" fill="#495057">2 在给定上下界内</text>
+  <text x="522" y="312" font-size="9.2" fill="#495057">3 单项变动不超过 max_step_ratio（默认 2 倍）</text>
+  <text x="522" y="334" font-size="9.2" fill="#495057">4 涉及 0 / 负值的跳变只能在意图给的范围里</text>
+  <text x="522" y="356" font-size="9.2" fill="#495057">5 objectives / constraints 的指标必须基线里存在</text>
+  <text x="522" y="386" font-size="9.2" fill="#D9822B">产物属性（block_size 一类）标 requires_compaction：先压实再观察</text>
+  <text x="522" y="408" font-size="9.2" fill="#495057">skip_apply=true 时停在「校验通过」，outcome 为 recommended</text>
+  <rect x="34" y="448" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="463" font-size="10.5" fill="#D9822B" font-weight="700">④ 观察期：三个出口</text>
+  <rect x="50" y="474" width="264" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="182.0" y="504.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">破约束</text>
+  <text x="182.0" y="521.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">立即回滚，理由 constraint: &lt;name&gt;</text>
+  <rect x="346" y="474" width="264" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="478.0" y="504.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">置信度达标</text>
+  <text x="478.0" y="521.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">win/windows 的 95% Wilson 下界 ≥ min_confidence → 保留</text>
+  <rect x="642" y="474" width="284" height="52" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="504.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">到窗口上限仍未达标</text>
+  <text x="784.0" y="521.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">回滚，理由 inconclusive</text>
+  <text x="50" y="552" font-size="9.2" fill="#495057">每窗都赢时，min_confidence=0.8 需要 11 个窗口；默认上限 20——留给「不是每窗都赢但稳定改善」的方案机会</text>
+  <text x="50" y="574" font-size="9.2" fill="#D9822B">回滚是恢复到应用前记录的 previous，不是回默认值；回滚失败则 outcome 追加 revert failed 且改动仍在生效清单里</text>
+  <rect x="34" y="606" width="912" height="74" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="621" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 生命周期两条重入规则</text>
+  <text x="50" y="632" font-size="9.2" fill="#495057">事件回调里 StartLiveTuneCycle 必然 Busy：想连跑要等 done 事件、换线程再来</text>
+  <text x="50" y="654" font-size="9.2" fill="#495057">OnCycleDone 在 done 之前调用且仍算运行中，用途是把保留的改动推给其他 DB 或中心配置</text>
+  <text x="34" y="704" font-size="9.6" fill="#33414F">读法——它把「调参」从一次性动作变成带回滚的实验：先问能不能改，再问怎么判赢，最后问输了怎么退。</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="78" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两种「刹车」：带宽限速 vs 空间配额</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">RateLimiter 管后台 IO 速度；SstFileManager 管磁盘总量与删除节奏</text>
+  <rect x="34" y="80" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="95" font-size="10.5" fill="#D9822B" font-weight="700">① RateLimiter：令牌桶</text>
+  <rect x="54" y="112" width="250" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="179.0" y="129.4" font-size="9.5" fill="#495057" text-anchor="middle">每 refill_period_us 补一批 token</text>
+  <rect x="320" y="112" width="220" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="430.0" y="129.4" font-size="9.5" fill="#495057" text-anchor="middle">single_burst_bytes 单次上限</text>
+  <rect x="556" y="112" width="210" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="661.0" y="129.4" font-size="9.5" fill="#495057" text-anchor="middle">fairness=10 防饿死</text>
+  <text x="54" y="162" font-size="9.5" fill="#495057">高优先级给 flush、低优先级给压实：低优先级只有 1/fairness 的机会插队，避免压实被 flush 长期压制</text>
+  <text x="54" y="180" font-size="9.5" fill="#6C7A88">auto_tuned 时实际速率在 [rate/20, rate] 之间浮动，按近期需求自动收敛</text>
+  <rect x="34" y="206" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="221" font-size="10.5" fill="#D9822B" font-weight="700">② 作用范围与模式</text>
+  <rect x="54" y="238" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="154.0" y="254.4" font-size="9.5" fill="#495057" text-anchor="middle">kWritesOnly（默认）</text>
+  <rect x="270" y="238" width="180" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="360.0" y="254.4" font-size="9.5" fill="#495057" text-anchor="middle">kReadsOnly</text>
+  <rect x="466" y="238" width="170" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="551.0" y="254.4" font-size="9.5" fill="#495057" text-anchor="middle">kAllIo</text>
+  <text x="660" y="256" font-size="9.5" fill="#D9822B">只管 flush / compaction，不管 WAL 写</text>
+  <text x="54" y="288" font-size="9.5" fill="#495057">请求拿不到 token 就阻塞（不是失败）；direct IO 下 RequestToken 会按 alignment 折算实际授予字节</text>
+  <rect x="34" y="316" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="331" font-size="10.5" fill="#D9822B" font-weight="700">③ SstFileManager：空间软配额</text>
+  <text x="54" y="344" font-size="9.5" fill="#495057">SetMaxAllowedSpaceUsage：跟踪 SST + blob 总量，超过后「写」被阻塞（0 表示关闭）</text>
+  <text x="54" y="364" font-size="9.5" fill="#495057">SetCompactionBufferSize：给压实预留的余量，避免「刚压完又触顶」的抖动</text>
+  <text x="54" y="384" font-size="9.5" fill="#495057">IsMaxAllowedSpaceReached 与 IncludingCompactions 两个判定：后者把「将要产生的压实输出」也算进去</text>
+  <text x="54" y="404" font-size="9.5" fill="#6C7A88">注意它不跟踪 WAL 的体积，但会控制 WAL 的删除速率</text>
+  <rect x="34" y="442" width="912" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="457" font-size="10.5" fill="#D9822B" font-weight="700">④ 删除节流：DeleteScheduler</text>
+  <text x="54" y="470" font-size="9.5" fill="#495057">rate_bytes_per_sec：删除也限速，防止「一次性 unlink 几千文件」把前台 IO 打满</text>
+  <text x="54" y="490" font-size="9.5" fill="#495057">max_trash_db_ratio = 0.25：垃圾区超过 DB 总大小四分之一就不再排队，直接删</text>
+  <text x="54" y="510" font-size="9.5" fill="#495057">bytes_max_delete_chunk = 64 MB：大文件分块 ftruncate 逐步缩，代价是「盘上可能出现被截断的半文件」</text>
+  <text x="54" y="530" font-size="9.5" fill="#D9822B">这条截断正是二级实例读不了共享 SST 的根因（见 Secondary_Instance）</text>
+  <text x="34" y="580" font-size="10" fill="#33414F">读法——限速是「慢一点但都做完」，配额是「做不完就拦下来」；前者调延迟，后者保可用性。</text>
+</svg>

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="131" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="148" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">blob 垃圾的三本账</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写入时记总量、压实中算差分、版本层判「谁该被强制压实」；GC 寄生在普通压实上</text>
+  <rect x="34" y="78" width="292" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 写入时：每文件元数据</text>
+  <text x="50" y="108" font-size="9.4" fill="#22303C">SharedBlobFileMetaData</text>
+  <text x="50" y="130" font-size="9.2" fill="#495057">文件号 / 大小 / 总 blob 数 / 总字节</text>
+  <text x="50" y="152" font-size="9.2" fill="#495057">checksum 方法 + 校验值</text>
+  <text x="50" y="180" font-size="9.4" fill="#22303C">BlobFileMetaData</text>
+  <text x="50" y="202" font-size="9.2" fill="#D9822B">linked_ssts：谁还引用我（反向索引）</text>
+  <text x="50" y="224" font-size="9.2" fill="#495057">garbage_blob_count / bytes</text>
+  <text x="50" y="246" font-size="9.2" fill="#495057">垃圾只会增不会减（除 GC 搬移）</text>
+  <rect x="344" y="78" width="292" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="354" y="93" font-size="10.5" fill="#D9822B" font-weight="700">② 压实中：流入 − 流出</text>
+  <text x="360" y="108" font-size="9.4" fill="#22303C">BlobGarbageMeter</text>
+  <text x="360" y="132" font-size="9.2" fill="#495057">in_flow  += 输入侧引用的 blob 数/字节</text>
+  <text x="360" y="154" font-size="9.2" fill="#495057">out_flow += 输出侧引用的 blob 数/字节</text>
+  <text x="360" y="176" font-size="9.2" fill="#D9822B">garbage_delta = in − out   （必须 ≥ 0）</text>
+  <text x="360" y="204" font-size="9.2" fill="#495057">AddGarbage：只有流入没有流出</text>
+  <text x="360" y="226" font-size="9.2" fill="#495057">ProcessOutFlow(inflow)：导入子作业/远端结果</text>
+  <text x="360" y="248" font-size="9.2" fill="#495057">宽列实体：一个实体可跨多个 blob 文件</text>
+  <rect x="654" y="78" width="292" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="664" y="93" font-size="10.5" fill="#D9822B" font-weight="700">③ 判定：强制 GC 名单</text>
+  <text x="670" y="106" font-size="9.4" fill="#22303C">四个条件缺一不可：</text>
+  <text x="670" y="128" font-size="9.2" fill="#495057">开关 true / cutoff &gt; 0 / 阈值 &lt; 1</text>
+  <text x="670" y="150" font-size="9.2" fill="#495057">合法文件数 floor(cutoff × N) &gt; 0</text>
+  <text x="670" y="172" font-size="9.2" fill="#495057">最老那批的垃圾率 ≥ 阈值</text>
+  <text x="670" y="200" font-size="9.2" fill="#495057">满足后：把最老 blob 文件的 linked_ssts</text>
+  <text x="670" y="222" font-size="9.2" fill="#D9822B">全部标记（跳过 being_compacted）</text>
+  <text x="670" y="248" font-size="9.2" fill="#495057">只取「最老」而非「垃圾率最高」</text>
+  <rect x="34" y="268" width="912" height="106" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="283" font-size="10.5" fill="#D9822B" font-weight="700">④ 默认值组合 = 「空间不降」</text>
+  <text x="50" y="296" font-size="9.3" fill="#495057">enable_blob_garbage_collection 默认 false —— 总开关关着</text>
+  <text x="50" y="316" font-size="9.3" fill="#495057">age_cutoff 默认 0.25 —— 只有最老 25% 有资格；文件少时 floor 直接变 0</text>
+  <text x="50" y="336" font-size="9.3" fill="#495057">force_threshold 默认 1.0 —— 合格文件整体垃圾率要 100% 才触发</text>
+  <text x="50" y="358" font-size="9.3" fill="#D9822B">9.7 起阈值语义是「合格文件整体」而非逐文件：换来更好空间控制、略高写放大</text>
+  <rect x="34" y="388" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="403" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 回收其实是搬家：读放大 = 1 / 存活率</text>
+  <rect x="50" y="414" width="270" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="185.0" y="448.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">读整个 blob 文件</text>
+  <text x="185.0" y="465.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">1 GB 文件读满，即使只留 10%</text>
+  <rect x="346" y="414" width="270" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="481.0" y="448.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">活着的值写新文件</text>
+  <text x="481.0" y="465.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">SST 里换成新 BlobIndex</text>
+  <rect x="642" y="414" width="284" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="784.0" y="448.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">旧文件等引用清零</text>
+  <text x="784.0" y="465.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">linked_ssts 不空就删不掉</text>
+  <text x="50" y="500" font-size="9.3" fill="#495057">GC 作业本体仍是普通压实：与普通压实抢后台槽位，因此空闲库永远不会回收</text>
+  <text x="50" y="522" font-size="9.3" fill="#495057">blob_compaction_readahead_size 默认 0；顺序扫大 blob 文件时调到 1~2 MB 有明显收益</text>
+  <rect x="34" y="552" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="567" font-size="10.5" fill="#D9822B" font-weight="700">⑥ 观测</text>
+  <text x="50" y="578" font-size="9.3" fill="#495057">rocksdb.blob-stats：总量 / 垃圾量 / 文件数，最直接的健康度</text>
+  <text x="50" y="600" font-size="9.3" fill="#495057">rocksdb.live-blob-file-garbage-size：当前版本的垃圾字节总数，适合做告警</text>
+  <text x="50" y="622" font-size="9.3" fill="#D9822B">判据：垃圾率高于阈值却不跑 → 先查「有没有资格文件」，再查后台槽位是否被占满</text>
+  <text x="34" y="690" font-size="9.6" fill="#33414F">读法——先问「垃圾算在哪本账上」，再问「谁有资格被回收」，最后问「搬一次值不值」；三问答完，空间问题自然归位。</text>
+</svg>

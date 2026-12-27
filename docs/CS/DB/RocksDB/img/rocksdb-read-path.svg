@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="680" viewBox="0 0 980 680" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="36" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="680" fill="#FCFBF6"/>
+  <rect width="980" height="680" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次 Get 的查找顺序</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">从内存到磁盘：谁新谁先查，过滤器排在索引之前</text>
+  <rect x="56" y="92" width="430" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="271.0" y="127.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Active MemTable</text>
+  <text x="271.0" y="144.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">最新写入，skiplist 查找</text>
+  <rect x="56" y="174" width="430" height="62" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="271.0" y="209.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Immutable MemTable</text>
+  <text x="271.0" y="226.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">已封存待 flush，可能多个</text>
+  <path d="M271 150 L271 172" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="56" y="256" width="430" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="271.0" y="291.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">L0 文件（全扫）</text>
+  <text x="271.0" y="308.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">区间重叠，按新到旧逐个查</text>
+  <path d="M271 232 L271 254" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="56" y="338" width="430" height="62" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="271.0" y="373.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">L1..Ln（二分）</text>
+  <text x="271.0" y="390.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">层内不重叠，按 key 范围挑文件</text>
+  <path d="M271 314 L271 336" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="56" y="420" width="430" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="271.0" y="455.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Blob 文件（可选）</text>
+  <text x="271.0" y="472.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">SST 里是 kTypeBlobIndex 时再取值</text>
+  <path d="M271 396 L271 418" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="520" y="92" width="420" height="250" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="530" y="107" font-size="10.5" fill="#3C6E9F" font-weight="700">单个 SST 内部的顺序</text>
+  <rect x="536" y="124" width="388" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="152.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">1  Bloom filter</text>
+  <text x="730.0" y="169.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">先排除「肯定不在」的文件与分区</text>
+  <rect x="536" y="180" width="388" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="208.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">2  Index block</text>
+  <text x="730.0" y="225.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">二分定位数据块偏移</text>
+  <rect x="536" y="236" width="388" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="264.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">3  Data block</text>
+  <text x="730.0" y="281.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">解压 + 前缀/重启点扫描</text>
+  <rect x="536" y="292" width="388" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="730.0" y="320.0" font-size="10.8" fill="#22303C" text-anchor="middle" font-weight="700">4  checksum 校验</text>
+  <text x="730.0" y="337.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">默认 XXH3，verify_checksums 默认开</text>
+  <rect x="520" y="362" width="420" height="236" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="530" y="377" font-size="10.5" fill="#D9822B" font-weight="700">迭代器：把多个来源合成一条有序流</text>
+  <text x="536" y="392" font-size="10.2" fill="#495057">DBIter 负责三件事：</text>
+  <text x="536" y="412" font-size="10" fill="#D9822B">·</text>
+  <text x="548" y="412" font-size="9.3" fill="#495057">归并：MergingIterator 按 internal key 排序（子</text>
+  <text x="548" y="426" font-size="9.3" fill="#495057">迭代器只有 1 个时直接复用）</text>
+  <text x="536" y="448" font-size="10" fill="#D9822B">·</text>
+  <text x="548" y="448" font-size="9.3" fill="#495057">可见性：sequence ≤ 快照序号才返回，删除标记就地吞掉旧值</text>
+  <text x="548" y="462" font-size="9.3" fill="#495057"></text>
+  <text x="536" y="484" font-size="10" fill="#D9822B">·</text>
+  <text x="548" y="484" font-size="9.3" fill="#495057">合并：遇到 kTypeMerge 时取 operand 链交给 MergeH</text>
+  <text x="548" y="498" font-size="9.3" fill="#495057">elper 求值</text>
+  <text x="48" y="560" font-size="10" fill="#6C7A88">读法：读放大的三个来源按顺序是「文件数（L0 全扫）→ 每文件是否被 bloom 挡掉 → 块是否命中缓存」；</text>
+  <text x="48" y="580" font-size="10" fill="#6C7A88">所以调优的先后顺序是开 filter、压 L0 高度、再谈缓存大小——反过来先加缓存往往只是把 IO 推迟。</text>
+  <text x="48" y="616" font-size="10" fill="#6C7A88">注意：filter_policy 默认是 nullptr，即默认不建 Bloom；block_cache 默认 nullptr，内部才建 32 MB 的 AutoHCC。</text>
+</svg>

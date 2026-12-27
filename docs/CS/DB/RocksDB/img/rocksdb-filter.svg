@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="213" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="230" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">过滤器：从按层选策略到前缀语义成立</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写侧生成位图或带状矩阵并切分区，读侧先命中即省钱，前缀语义不成立时再好的过滤器也用不上</text>
+  <rect x="34" y="78" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 写侧：按层混用 Bloom 与 Ribbon</text>
+  <rect x="50" y="104" width="268" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="184.0" y="145.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">Bloom</text>
+  <text x="184.0" y="162.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">10 bits ≈ 0.95% 误判
+查询快，构建便宜</text>
+  <rect x="336" y="104" width="268" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="470.0" y="145.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">Ribbon</text>
+  <text x="470.0" y="162.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">同误判只需 ~7 bits（省 30%）
+构建 CPU 3–4×，临时空间 3×</text>
+  <rect x="622" y="104" width="304" height="74" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="774.0" y="145.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">bloom_before_level</text>
+  <text x="774.0" y="162.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">0 默认只用 flush（视作 level −1）
+1 含 L0 / −1 全 Ribbon / INT_MAX 全 Bloom</text>
+  <text x="50" y="196" font-size="9.3" fill="#495057">兼容靠 CompatibilityName 这个「族名」：Bloom 与 Ribbon 共享族名，可以互读对方写下的过滤器</text>
+  <rect x="50" y="214" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="150.0" y="230.4" font-size="9.5" fill="#495057" text-anchor="middle">Ribbon 需 ≥ 6.15</text>
+  <rect x="306" y="214" width="232" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="422.0" y="230.4" font-size="9.5" fill="#495057" text-anchor="middle">bloom_before_level 可运行时改</text>
+  <rect x="34" y="262" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="277" font-size="10.5" fill="#D9822B" font-weight="700">② 分区：让小过滤器也能被切片缓存</text>
+  <text x="50" y="288" font-size="9.3" fill="#495057">partition_filters 默认 false；打开后按 metadata_block_size（4096）切块，命中只读一个分区</text>
+  <text x="50" y="310" font-size="9.3" fill="#495057">cache_index_and_filter_blocks 默认 false；pin_top_level_index_and_filter 默认 true —— 顶层索引很小，钉住它抵掉多一跳</text>
+  <text x="50" y="332" font-size="9.3" fill="#D9822B">format_version 默认 7：≥5 才写整文件/分区过滤器，更老的文件仍是块内过滤器 —— 「配了没生效」可能是文件太老</text>
+  <rect x="50" y="352" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="150.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">整键过滤默认开启</text>
+  <rect x="262" y="352" width="244" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="384.0" y="368.4" font-size="9.5" fill="#495057" text-anchor="middle">memtable 前缀布隆默认 0（关闭）</text>
+  <rect x="34" y="422" width="912" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="437" font-size="10.5" fill="#D9822B" font-weight="700">③ 读侧：前缀优化要三个条件同时成立</text>
+  <text x="50" y="448" font-size="9.4" fill="#D9822B">前提：prefix_extractor 非空。没有前缀定义，前缀过滤与哈希 rep 都无从下手</text>
+  <text x="50" y="470" font-size="9.3" fill="#495057">条件二：迭代器没有被禁掉前缀优化 —— total_order_seek=false，或 auto_prefix_mode=true 由库自行推断</text>
+  <text x="50" y="492" font-size="9.3" fill="#495057">条件三：上界落在同一前缀内。auto_prefix_mode=false 而上界越出前缀 → 返回键未定义，等价于没有上界</text>
+  <text x="50" y="514" font-size="9.3" fill="#495057">prefix_seek_opt_in_only=true 时等价每个迭代器都设 total_order_seek，只有 auto_prefix_mode / prefix_same_as_start 能拿回优化</text>
+  <text x="50" y="540" font-size="9.3" fill="#495057">optimize_filters_for_memory 默认 true：构建时按内存预算裁位数，配 10 bits 实测误判偏高是正常的</text>
+  <rect x="50" y="562" width="218" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="159.0" y="578.4" font-size="9.5" fill="#495057" text-anchor="middle">for_hits 默认 false</text>
+  <text x="34" y="636" font-size="9.5" fill="#33414F">读法——「过滤器没加速」按这个顺序排查：有没有 prefix_extractor → 迭代器是不是全序 → 上界是否同前缀 → 文件 format_version 够不够。</text>
+  <text x="34" y="662" font-size="9.3" fill="#495057">注意：块内过滤器形态在 v11.14 已不可选，NewBloomFilterPolicy 的第二个参数被忽略，老配置会静默变成整文件过滤器。</text>
+</svg>

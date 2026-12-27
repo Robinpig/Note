@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="133" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="150" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">DB::Open：从参数校验到「可服务」</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">恢复逻辑决定「能不能读到数据」，收尾顺序决定「开得快不快、开完卡不卡」</text>
+  <rect x="34" y="78" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 五个阶段</text>
+  <rect x="50" y="104" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="130.0" y="137.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">0 Validate</text>
+  <text x="130.0" y="154.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">三轮检查，只读内存</text>
+  <rect x="226" y="104" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="306.0" y="137.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">1 Prepare</text>
+  <text x="306.0" y="154.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">目录 + LOCK + 日志</text>
+  <rect x="402" y="104" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="482.0" y="137.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">2 Identity</text>
+  <text x="482.0" y="154.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">新库还是旧库</text>
+  <rect x="578" y="104" width="160" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="658.0" y="137.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">3 Ledger</text>
+  <text x="658.0" y="154.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">MANIFEST + 号修正</text>
+  <rect x="754" y="104" width="172" height="58" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="840.0" y="137.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">4 WAL 与收尾</text>
+  <text x="840.0" y="154.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">重放已归 Recovery，收尾归本篇</text>
+  <text x="50" y="190" font-size="9.2" fill="#495057">自动恢复只在单路径部署时打开：多路径下「空间不足」无法判断该清哪块盘，自动清理会变成乱删</text>
+  <rect x="34" y="218" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="233" font-size="10.5" fill="#D9822B" font-weight="700">② 身份：两个信号</text>
+  <rect x="50" y="244" width="300" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="200.0" y="272.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">CURRENT 是否存在</text>
+  <text x="200.0" y="289.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">best-efforts 下改看「有没有非空 MANIFEST」</text>
+  <rect x="376" y="244" width="300" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="526.0" y="272.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">NewDB / 进入账本重建</text>
+  <text x="526.0" y="289.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">create_if_missing、error_if_exists 决定分支</text>
+  <rect x="702" y="244" width="226" height="48" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="815.0" y="272.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">IDENTITY 与 db_id 对照</text>
+  <text x="815.0" y="289.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">不一致＝目录被整体复制过</text>
+  <text x="50" y="322" font-size="9.2" fill="#495057">write_identity_file=false 时，开库成功会主动删掉 IDENTITY，避免旧 ID 误导下一次打开</text>
+  <rect x="34" y="352" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="367" font-size="10.5" fill="#D9822B" font-weight="700">③ 账本之后三个易被当成「恢复失败」的修正</text>
+  <text x="50" y="378" font-size="9.3" fill="#495057">MaybeUpdateNextFileNumber：跳过「号已分配但未记账」的文件，避免覆盖</text>
+  <text x="50" y="400" font-size="9.3" fill="#495057">ResolveOptionsFileNumber：11.13 起 MANIFEST 记 OPTIONS 号，据此确定「当前配置是哪一份」</text>
+  <text x="50" y="422" font-size="9.3" fill="#495057">AddDirectories：先建每层目录句柄，后续 fsync 目录才有对象可用</text>
+  <text x="50" y="452" font-size="9.3" fill="#D9822B">恢复期还依赖两件小事：新 WAL 里写一条 dummy 空批（钉住 seqno 连续性）、async_wal_precreate 预建下一个 WAL</text>
+  <rect x="34" y="500" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="515" font-size="10.5" fill="#D9822B" font-weight="700">④ 收尾顺序（顺序即语义）</text>
+  <rect x="50" y="526" width="168" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="134.0" y="542.4" font-size="9.5" fill="#495057" text-anchor="middle">LogAndApplyForRecovery</text>
+  <rect x="232" y="526" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="307.0" y="542.4" font-size="9.5" fill="#495057" text-anchor="middle">建缺失列族</text>
+  <rect x="396" y="526" width="150" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="471.0" y="542.4" font-size="9.5" fill="#495057" text-anchor="middle">装第一版 SuperVersion</text>
+  <rect x="560" y="526" width="140" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="630.0" y="542.4" font-size="9.5" fill="#495057" text-anchor="middle">WriteOptionsFile</text>
+  <rect x="714" y="526" width="212" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="820.0" y="542.4" font-size="9.5" fill="#495057" text-anchor="middle">TrackExistingDataFiles</text>
+  <text x="50" y="570" font-size="9.3" fill="#495057">然后才是：ReserveDiskBuffer → 清 .trash → DeleteObsoleteFiles（全扫）→ 排压实 → 异步开 SST → 周期任务</text>
+  <text x="50" y="592" font-size="9.3" fill="#D9822B">TrackExistingDataFiles 必须早于任何删除，否则配额与限速失效（max_trash_db_ratio 变空话）</text>
+  <text x="34" y="646" font-size="9.6" fill="#33414F">读法——五个阶段各自有独立的错误面：参数错在毫秒级暴露、锁冲突在 Phase 1、账本坏在 Phase 3、</text>
+  <text x="34" y="668" font-size="9.6" fill="#33414F">配置写不下在 Phase 5。先把「卡在哪一段」定准，再谈原因。</text>
+  <text x="34" y="700" font-size="9.2" fill="#495057">成本 ≈ MANIFEST 回放（∝ 账本） + WAL 重放（∝ 未落盘） + 全量废弃扫描（∝ 文件数）；前两者看字节，后者看 inode。</text>
+</svg>

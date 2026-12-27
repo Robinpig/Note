@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="73" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="90" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">外部 SST 的生成侧与整文件校验和</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SstFileWriter 写出的每个 key 序号都是 0；校验和靠工厂算、靠 MANIFEST 记</text>
+  <rect x="34" y="78" width="440" height="244" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 写入流水</text>
+  <text x="50" y="106" font-size="9.4" fill="#495057">SstFileWriter(env_options, options,</text>
+  <text x="50" y="125" font-size="9.4" fill="#495057">               cf_handle = nullptr)</text>
+  <text x="50" y="144" font-size="9.4" fill="#495057">Open(path, temperature)</text>
+  <text x="50" y="163" font-size="9.4" fill="#495057">Put / Put(ts) / PutEntity</text>
+  <text x="50" y="182" font-size="9.4" fill="#495057">Merge / Delete / DeleteRange</text>
+  <text x="50" y="201" font-size="9.4" fill="#495057">Finish(&amp;ExternalSstFileInfo)</text>
+  <text x="50" y="244" font-size="9.4" fill="#495057">约束：key 必须严格递增；非时间戳重载要求</text>
+  <text x="50" y="264" font-size="9.4" fill="#495057">comparator 不感知 timestamp；DeleteRange 可与点</text>
+  <text x="50" y="284" font-size="9.4" fill="#495057">键任意交织，且不删同文件内的点键；对象非线程安全</text>
+  <text x="50" y="306" font-size="9.4" fill="#6C7A88">OpenWithEmbeddedBlobs（实验）：format_version ≥ 7，</text>
+  <text x="50" y="320" font-size="9.4" fill="#6C7A88">把 ≥ 2 KB 的 value 以内嵌 blob 形式写进同一文件</text>
+  <rect x="504" y="78" width="442" height="244" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="93" font-size="10.5" fill="#D9822B" font-weight="700">② 产出物：ExternalSstFileInfo</text>
+  <text x="520" y="106" font-size="9.4" fill="#495057">smallest_key / largest_key</text>
+  <text x="520" y="126" font-size="9.4" fill="#495057">smallest/largest_range_del_key</text>
+  <text x="520" y="146" font-size="9.4" fill="#495057">sequence_number（恒为 0）、num_entries</text>
+  <text x="520" y="166" font-size="9.4" fill="#495057">file_checksum + file_checksum_func_name</text>
+  <text x="520" y="186" font-size="9.4" fill="#495057">file_size、version、num_range_del_entries</text>
+  <text x="520" y="210" font-size="9.4" fill="#33414F" font-weight="600">prepared_file_info：喂给 IngestExternalFileArg::</text>
+  <text x="520" y="228" font-size="9.4" fill="#33414F">file_infos 后，摄入不必重开文件重新扫描</text>
+  <text x="520" y="254" font-size="9.4" fill="#6C7A88">排除范围：file-size 目标不会切分 SstFileWriter</text>
+  <text x="520" y="272" font-size="9.4" fill="#6C7A88">的输出；trie 索引在 offset/size 超 4 GiB 时 Finish 失败</text>
+  <text x="520" y="296" font-size="9.4" fill="#6C7A88">11.9 起该写法的创建原因记为 kSstFileWriter</text>
+  <rect x="34" y="340" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="355" font-size="10.5" fill="#D9822B" font-weight="700">③ 整文件校验和：从生成到 MANIFEST</text>
+  <rect x="50" y="366" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="398.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">FileChecksumGenFactory</text>
+  <text x="150.0" y="415.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">CreateFileChecksumGenerator</text>
+  <rect x="268" y="366" width="190" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="363.0" y="398.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">FileChecksumGenerator</text>
+  <text x="363.0" y="415.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Update / Finalize / GetChecksum</text>
+  <rect x="476" y="366" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="581.0" y="398.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">函数名 + 值</text>
+  <text x="581.0" y="415.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">存进 MANIFEST 与 info</text>
+  <rect x="704" y="366" width="226" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="817.0" y="398.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">verify / 比对</text>
+  <text x="817.0" y="415.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">DB::GetLiveFilesChecksumInfo</text>
+  <path d="M250 394 L266 394" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M458 394 L474 394" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M686 394 L702 394" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="50" y="446" font-size="9.4" fill="#495057">默认 file_checksum_gen_factory = nullptr → 根本不产生整文件校验和；标准实现是 FileChecksumCrc32c（名字 FileChecksumCrc32c）。</text>
+  <text x="50" y="466" font-size="9.4" fill="#495057">缺省名有三种：Unknown（写时没配工厂）、Unavailable（打开时没有元数据可传）、空串（未知校验和）。</text>
+  <rect x="34" y="500" width="912" height="82" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="515" font-size="10.5" fill="#D9822B" font-weight="700">④ 摄入侧怎么用这个值</text>
+  <text x="50" y="528" font-size="9.4" fill="#495057">verify_file_checksum = true（默认）：现算一遍文件校验和，比对函数名与值，不符则拒绝摄入；相符则写入 MANIFEST</text>
+  <text x="50" y="550" font-size="9.4" fill="#495057">= false：只比对函数名，信任外部给的校验和并直接记进 MANIFEST；文件没带校验信息时才自己算一个</text>
+  <text x="34" y="606" font-size="9.8" fill="#33414F">读法——SstFileWriter 决定「文件长什么样」，校验和工厂决定「文件凭什么可信」，两者在 MANIFEST 里合流。</text>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="772" viewBox="0 0 980 772" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="83" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="100" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="772" fill="#FCFBF6"/>
+  <rect width="980" height="772" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Env 与 FileSystem：一次 IO 的交接面</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Env 管时间、线程与限速；FileSystem 管文件、目录与读写；两者之间靠 IOOptions 传话</text>
+  <rect x="34" y="78" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 分层</text>
+  <rect x="50" y="104" width="250" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="175.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Env</text>
+  <text x="175.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">NowMicros / 线程池 / 限速优先级</text>
+  <rect x="316" y="104" width="250" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="441.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">FileSystem</text>
+  <text x="441.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">kDefaultName = DefaultFileSystem</text>
+  <rect x="582" y="104" width="330" height="60" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="747.0" y="138.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">PosixFileSystem 等实现</text>
+  <text x="747.0" y="155.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">可被 FileSystemWrapper 包裹 / 改写</text>
+  <path d="M300 134 L314 134" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M566 134 L580 134" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="50" y="186" font-size="9.3" fill="#495057">四个文件句柄角色：FSDirectory（目录与 fsync）、FSSequentialFile、FSRandomAccessFile、FSWritableFile</text>
+  <rect x="34" y="210" width="912" height="186" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="225" font-size="10.5" fill="#D9822B" font-weight="700">② IOOptions：每次调用都带一份「意图」</text>
+  <rect x="50" y="238" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="155.0" y="270.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">timeout</text>
+  <text x="155.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">微秒；尽力而为</text>
+  <rect x="272" y="238" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="377.0" y="270.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">io_activity</text>
+  <text x="377.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 kUnknown</text>
+  <rect x="494" y="238" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="599.0" y="270.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">rate_limiter_priority</text>
+  <text x="599.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 IO_TOTAL</text>
+  <rect x="716" y="238" width="210" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="821.0" y="270.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">verify_and_reconstruct</text>
+  <text x="821.0" y="287.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">坏块重放，需 FS 声明支持</text>
+  <text x="50" y="316" font-size="9.3" fill="#495057">还有 force_dir_fsync（btrfs 会跳目录 fsync）、do_not_recurse（GetChildren 只列当层）、property_bag（对 RocksDB 不透明的约定）</text>
+  <text x="50" y="338" font-size="9.3" fill="#495057">prio 字段已 DEPRECATED，保留兼容；IOActivity 取值覆盖 flush / compaction / DBOpen / Get / MultiGet / DBIterator / 各类校验 / kLazyResolve</text>
+  <text x="50" y="360" font-size="9.3" fill="#D9822B">FileOptions = EnvOptions + io_options + open_contract + handoff_checksum_type（默认 CRC32c）</text>
+  <text x="50" y="382" font-size="9.3" fill="#495057">open_contract 是「我不这么用」的承诺：kNoReopenForWrite、kNoReadersWhileOpenForWrite，按位组合</text>
+  <rect x="34" y="420" width="912" height="202" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="435" font-size="10.5" fill="#D9822B" font-weight="700">③ 直连 IO：四个开关各管一段</text>
+  <rect x="50" y="448" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="265.0" y="485.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">use_direct_reads</text>
+  <text x="265.0" y="502.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">用户读 + 压实读全部 O_DIRECT</text>
+  <rect x="500" y="448" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="485.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">use_direct_io_for_compaction_reads</text>
+  <text x="715.0" y="502.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只压实输入走 O_DIRECT，热点页缓存不被冲掉</text>
+  <rect x="50" y="524" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="265.0" y="561.0" font-size="10.5" fill="#22303C" text-anchor="middle" font-weight="700">use_direct_io_for_flush_and_compaction</text>
+  <text x="265.0" y="578.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">写侧：flush 与压实输出都直连</text>
+  <rect x="500" y="524" width="430" height="66" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="715.0" y="561.0" font-size="10.2" fill="#22303C" text-anchor="middle" font-weight="700">allow_mmap_reads / allow_mmap_writes</text>
+  <text x="715.0" y="578.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">零拷贝、不进块缓存；写侧开则 SyncWAL 失效</text>
+  <text x="50" y="612" font-size="9.3" fill="#495057">互斥与探测：与 allow_mmap_reads 同时开会在 DB::Open 被拒；文件系统不支持 O_DIRECT 时，Open 用 MANIFEST 探一次就失败</text>
+  <rect x="34" y="640" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="655" font-size="10.5" fill="#D9822B" font-weight="700">④ 异步读与预读</text>
+  <text x="50" y="666" font-size="9.3" fill="#495057">ReadAsync（回调 + Poll）是最早的异步入口；SubmitReadAsync 把「何时回调」交给文件系统，返回值说明是否真的走了异步</text>
+  <text x="50" y="688" font-size="9.3" fill="#495057">压实读预读由 OptimizeForCompactionTableRead 统一给出，Posix 只额外做 Linux 的预读上限收敛</text>
+  <text x="50" y="710" font-size="9.3" fill="#D9822B">异步读从 v11.14.0 起也计入 rate_limiter：文件系统接受请求时就记一次，不再只算同步路径</text>
+  <text x="50" y="732" font-size="9.3" fill="#495057">compaction_readahead_size 默认 2 MB；压实时 L0 会一次开全部重叠文件，注意 RLIMIT_NOFILE</text>
+  <text x="34" y="762" font-size="9.6" fill="#33414F">读法——把 Env 想成「谁来跑、跑多久、算谁的额度」，把 FileSystem 想成「怎么落到文件」，两者之间的全部约定都收在 IOOptions 与 FileOptions 里。</text>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="580" viewBox="0 0 980 580" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="53" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="70" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="580" fill="#FCFBF6"/>
+  <rect width="980" height="580" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层观测：Ticker → Histogram → PerfContext</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">从「永远在记的计数」到「按线程开的细粒度耗时」</text>
+  <rect x="34" y="82" width="292" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="97" font-size="10.5" fill="#D9822B" font-weight="700">① Ticker：累计计数</text>
+  <text x="52" y="110" font-size="9.5" fill="#495057">进程级、几乎无开销</text>
+  <text x="52" y="132" font-size="9.5" fill="#495057">BLOCK_CACHE_HIT / MISS</text>
+  <text x="52" y="152" font-size="9.5" fill="#495057">STALL_MICROS</text>
+  <text x="52" y="172" font-size="9.5" fill="#495057">BYTES_WRITTEN</text>
+  <text x="52" y="194" font-size="9.5" fill="#6C7A88">问题：只有总和，没有分布</text>
+  <text x="52" y="216" font-size="9.5" fill="#6C7A88">答案：拿它做趋势与告警</text>
+  <rect x="344" y="82" width="292" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="354" y="97" font-size="10.5" fill="#D9822B" font-weight="700">② Histogram：分布</text>
+  <text x="362" y="110" font-size="9.5" fill="#495057">DB 级，按桶统计</text>
+  <text x="362" y="132" font-size="9.5" fill="#495057">DB_GET / DB_WRITE</text>
+  <text x="362" y="152" font-size="9.5" fill="#495057">COMPACTION_TIME</text>
+  <text x="362" y="172" font-size="9.5" fill="#495057">取 P50 / P99 / P999</text>
+  <text x="362" y="194" font-size="9.5" fill="#6C7A88">问题：采样受 StatsLevel 控制</text>
+  <text x="362" y="216" font-size="9.5" fill="#6C7A88">答案：看得到长尾</text>
+  <rect x="654" y="82" width="292" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="664" y="97" font-size="10.5" fill="#D9822B" font-weight="700">③ PerfContext：线程级细节</text>
+  <text x="672" y="110" font-size="9.5" fill="#495057">线程本地，默认不采</text>
+  <text x="672" y="132" font-size="9.5" fill="#495057">block_cache_hit_count</text>
+  <text x="672" y="152" font-size="9.5" fill="#495057">get_from_table_nanos</text>
+  <text x="672" y="172" font-size="9.5" fill="#495057">按 level 拆分（ByLevel）</text>
+  <text x="672" y="194" font-size="9.5" fill="#6C7A88">问题：要手工开关 + Reset</text>
+  <text x="672" y="216" font-size="9.5" fill="#6C7A88">答案：一次慢请求的内部账</text>
+  <rect x="34" y="266" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="281" font-size="10.5" fill="#D9822B" font-weight="700">④ 两个「档位」决定记多少</text>
+  <text x="54" y="294" font-size="9.3" fill="#495057">StatsLevel：kDisableAll &lt; kExceptTickers &lt; kExceptHistogramOrTimers &lt; kExceptTimers &lt; kExceptDetailedTimers &lt; kExceptTimeForMutex &lt; kAll</text>
+  <text x="54" y="316" font-size="9.5" fill="#495057">Statistics 默认档位是 kExceptDetailedTimers：不测「锁内耗时」与「压缩耗时」，其余都记</text>
+  <text x="54" y="340" font-size="9.5" fill="#495057">PerfLevel（线程级、增量）：kEnableCount → kEnableWait → kEnableTimeExceptForMutex → kEnableTime</text>
+  <text x="54" y="362" font-size="9.5" fill="#495057">PerfLevel 默认 kUninitialized；每升级一档只增加该档新增的指标，不会把贵的定时器悄悄打开</text>
+  <text x="54" y="384" font-size="9.5" fill="#6C7A88">IOStatsContext 是第四层：线程级 IO 分解（读/写/排队），与 PerfContext 一起看才完整</text>
+  <rect x="34" y="422" width="912" height="86" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="437" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 落盘与导出</text>
+  <text x="54" y="450" font-size="9.5" fill="#495057">stats_dump_period_sec = 600：每 10 分钟把 rocksdb.stats 打进 LOG；stats_persist_period_sec 同理写回 DB</text>
+  <text x="54" y="472" font-size="9.5" fill="#495057">persist_stats_to_disk 默认 false：真正持久化要显式打开，并按列族分别配置</text>
+  <text x="34" y="544" font-size="10" fill="#33414F">读法——先用 Ticker 看趋势，再用 Histogram 找长尾，最后用 PerfContext 拆一次具体请求；顺序反了会很贵。</text>
+</svg>

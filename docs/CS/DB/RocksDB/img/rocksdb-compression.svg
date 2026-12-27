@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="211" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="228" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">压缩的三层决策与 AutoSkip</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">先按层选算法，再按文件练字典，最后逐块判断「这 4 KB 值不值得压」</text>
+  <rect x="34" y="78" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 第一层：按层选算法</text>
+  <rect x="50" y="104" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="150.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">compression</text>
+  <text x="150.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">默认 LZ4，兜底值</text>
+  <rect x="268" y="104" width="216" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="376.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">compression_per_level</text>
+  <text x="376.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">[0] 定 L0，其余按相对层</text>
+  <rect x="502" y="104" width="200" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="602.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">bottommost_compression</text>
+  <text x="602.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">默认不覆盖（哨兵）</text>
+  <rect x="720" y="104" width="206" height="56" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="823.0" y="136.0" font-size="9.8" fill="#22303C" text-anchor="middle" font-weight="700">blob_compression_type</text>
+  <text x="823.0" y="153.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">键值分离时独立配置</text>
+  <text x="50" y="188" font-size="9.3" fill="#495057">LZ4 与 LZ4HC 共用同一在盘格式，被合并成一条 level 轴：level ≤ 0 走 fast，≥ 1 走 HC</text>
+  <rect x="34" y="214" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="229" font-size="10.5" fill="#D9822B" font-weight="700">② 第二层：每文件一套 ZSTD 字典</text>
+  <text x="50" y="240" font-size="9.3" fill="#495057">max_dict_bytes 决定字典大小；max_dict_buffer_bytes 决定训练前缓冲多少原始数据；use_zstd_dict_trainer 关掉即走快路径</text>
+  <text x="50" y="262" font-size="9.3" fill="#495057">字典只覆盖「单文件内的重复」：宽表收益大，窄键值几乎无用；缓冲占的是写缓冲之外的内存</text>
+  <rect x="50" y="282" width="226" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="163.0" y="298.4" font-size="9.5" fill="#495057" text-anchor="middle">并行压缩 three-stage 流水线</text>
+  <rect x="288" y="282" width="240" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="408.0" y="298.4" font-size="9.5" fill="#495057" text-anchor="middle">11.5 起快压缩器禁用并行</text>
+  <text x="50" y="330" font-size="9.3" fill="#D9822B">parallel_threads 默认 1；并行后目标文件大小变成近似值，块还在飞行中时无法准确计数</text>
+  <rect x="34" y="372" width="912" height="232" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="387" font-size="10.5" fill="#D9822B" font-weight="700">③ 第三层：逐块判据 + AutoSkip 估算</text>
+  <text x="50" y="398" font-size="9.4" fill="#495057">max_compressed_bytes_per_kb = 1024 × 7/8 = 896</text>
+  <text x="50" y="414" font-size="9.4" fill="#495057">→ 每 1 KB 输入最多输出 896 B，最小可接受压缩比 ≈ 1.143</text>
+  <text x="50" y="430" font-size="9.4" fill="#495057">→ 省不到 12.5% 就存原始字节（解压 CPU 不值）</text>
+  <text x="50" y="462" font-size="9.3" fill="#D9822B">AutoSkip：把「最近几个块的存储比」做成非对称 EWMA，估计不可压就整段停手</text>
+  <text x="50" y="484" font-size="9.3" fill="#495057">α_fast = 1/8（变好时快跟），α_slow = 1/16（变差时慢信）：故意不对称，防一块样本就翻转结论</text>
+  <text x="50" y="506" font-size="9.3" fill="#495057">首块必试（估计初值 = 最可压）→ 跳过期间每 64 块仍采样一个 → 类型不符不继承线程本地槽</text>
+  <text x="50" y="528" font-size="9.3" fill="#495057">只管数据块，索引与元数据块不受影响；放弃上界正好等于阈值那 12.5%</text>
+  <rect x="50" y="548" width="214" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="157.0" y="564.4" font-size="9.5" fill="#495057" text-anchor="middle">复位：recompress 清估计</text>
+  <rect x="276" y="548" width="224" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="388.0" y="564.4" font-size="9.5" fill="#495057" text-anchor="middle">11.9 起 auto_skip 一等特性</text>
+  <text x="34" y="636" font-size="9.6" fill="#33414F">读法——先看 compression_name 对不对，再看 BYTES_COMPRESSED_FROM/TO 比值，最后才怀疑阈值把块打回原始存储。</text>
+  <text x="34" y="660" font-size="9.4" fill="#495057">坑：配了 compression_per_level 却没生效 → 多半是按相对层映射，索引对的是「第几层」，不是绝对层号。</text>
+</svg>

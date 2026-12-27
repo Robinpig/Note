@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="42" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="59" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">BlockBased SST 的布局</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">从尾部的 Footer 反向读：索引、过滤器、属性、数据块</text>
+  <rect x="56" y="84" width="380" height="470" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <rect x="68" y="96" width="356" height="176" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="188.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Data block 0 .. N</text>
+  <text x="76" y="270" font-size="8.6" fill="#6C7A88">← 读路径先在 index 里定位，再取 block</text>
+  <rect x="68" y="278" width="356" height="56" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="310.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Compression dictionary</text>
+  <rect x="68" y="340" width="356" height="44" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="366.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Meta index block</text>
+  <rect x="68" y="390" width="356" height="44" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="416.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Properties block</text>
+  <rect x="68" y="440" width="356" height="44" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="466.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Filter block(s)</text>
+  <rect x="68" y="490" width="356" height="44" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="516.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Index block(s)</text>
+  <rect x="68" y="540" width="356" height="44" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="246.0" y="566.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">Footer</text>
+  <rect x="470" y="84" width="470" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="705.0" y="126.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">format_version = 7</text>
+  <text x="705.0" y="143.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">默认值；8 为可选（common prefix 每块只存一次）</text>
+  <rect x="470" y="172" width="470" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="705.0" y="214.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">checksum 默认 XXH3</text>
+  <text x="705.0" y="231.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">可换 CRC32c / xxHash / xxHash64；无校验需显式关</text>
+  <rect x="470" y="260" width="470" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="705.0" y="302.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">index_type 默认 二分</text>
+  <text x="705.0" y="319.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">可选 hash、两级分区（分区索引必须两项都开）</text>
+  <rect x="470" y="348" width="470" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="705.0" y="390.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">filter_policy 默认 null</text>
+  <text x="705.0" y="407.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">即默认不建 Bloom：读放大的头号原因</text>
+  <rect x="470" y="436" width="470" height="76" rx="9" fill="#F8FAFC" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="705.0" y="478.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">block_cache 默认 null</text>
+  <text x="705.0" y="495.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">内部建 32 MB AutoHCC（一个 shard）</text>
+  <text x="48" y="596" font-size="10" fill="#6C7A88">读法：SST 是「按块随机读 + 全表顺序读」两种访问共存的格式——块是读单位、索引是定位器、过滤器是提前否证器。</text>
+  <text x="48" y="616" font-size="10" fill="#6C7A88">同一份数据的三层保护：filter 挡掉整张表、index 挡住块扫描、block cache 挡住重复 IO。</text>
+</svg>

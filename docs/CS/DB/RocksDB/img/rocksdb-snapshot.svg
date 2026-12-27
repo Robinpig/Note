@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="51" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="68" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">快照就是「一个序号」，不是一份数据拷贝</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读取时跳过 seq &gt; snapshot 的版本；11.14 起快照列表按 CPU 分 16 片</text>
+  <rect x="34" y="84" width="290" height="118" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="50" y="110" font-size="12.5" fill="#22303C" font-weight="700">① 写入推进 last_sequence</text>
+  <text x="50" y="134" font-size="9.5" fill="#495057">每条记录带 (seq, type)</text>
+  <text x="50" y="151" font-size="9.5" fill="#495057">组提交后序号整体前移</text>
+  <text x="50" y="168" font-size="9.5" fill="#495057">seq 也是 MVCC 的版本号</text>
+  <path d="M324 143 L344 143" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="344" y="84" width="290" height="118" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="360" y="110" font-size="12.5" fill="#22303C" font-weight="700">② GetSnapshot()</text>
+  <text x="360" y="134" font-size="9.5" fill="#495057">读当前 last_sequence</text>
+  <text x="360" y="151" font-size="9.5" fill="#495057">把该 seq 记进 SnapshotImpl</text>
+  <text x="360" y="168" font-size="9.5" fill="#495057">O(1)：不拷贝数据、不建索引</text>
+  <path d="M634 143 L654 143" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="654" y="84" width="292" height="118" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="670" y="110" font-size="12.5" fill="#22303C" font-weight="700">③ 读时按 seq 过滤</text>
+  <text x="670" y="134" font-size="9.5" fill="#495057">seq &gt; snapshot → 跳过</text>
+  <text x="670" y="151" font-size="9.5" fill="#495057">找到第一个 ≤ 的版本</text>
+  <text x="670" y="168" font-size="9.5" fill="#495057">迭代器/Get 共用同一判定</text>
+  <rect x="34" y="226" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="241" font-size="10.5" fill="#D9822B" font-weight="700">④ 16 片快照列表：让创建/释放不再抢同一把锁</text>
+  <text x="54" y="254" font-size="9.5" fill="#495057">PhysicalCoreID &amp; 15 → 选定 shard；每个 shard 一把 mutex、一条按序号升序的双向链表</text>
+  <rect x="54" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="104.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 0</text>
+  <rect x="164" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="214.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 1</text>
+  <rect x="274" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="324.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 2</text>
+  <rect x="384" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="434.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 3</text>
+  <rect x="494" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="544.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 4</text>
+  <rect x="604" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="654.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 5</text>
+  <rect x="714" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="764.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 6</text>
+  <rect x="824" y="268" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="874.0" y="284.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 7</text>
+  <rect x="54" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="104.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 8</text>
+  <rect x="164" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="214.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 9</text>
+  <rect x="274" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="324.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 10</text>
+  <rect x="384" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="434.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 11</text>
+  <rect x="494" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="544.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 12</text>
+  <rect x="604" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="654.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 13</text>
+  <rect x="714" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="764.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 14</text>
+  <rect x="824" y="300" width="100" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="874.0" y="316.4" font-size="9.5" fill="#495057" text-anchor="middle">shard 15</text>
+  <text x="54" y="348" font-size="9.5" fill="#6C7A88">锁序：shard 锁是叶子锁，可持 DB mutex 再拿；多片时按下标顺序加锁</text>
+  <text x="54" y="366" font-size="9.5" fill="#6C7A88">OldestOr()：锁全片取最旧序号，供可见性判断与压实保护</text>
+  <rect x="34" y="396" width="912" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="411" font-size="10.5" fill="#D9822B" font-weight="700">⑤ BlockNew 门闸：外部文件摄入的串行化</text>
+  <text x="54" y="424" font-size="9.5" fill="#495057">外部 SST 摄入期间置位 BlockNew()：不持 DB mutex 的创建者被要求「带锁重试」</text>
+  <text x="54" y="444" font-size="9.5" fill="#495057">这样恢复出 LogAndApply 短暂放锁前的那种串行语义，又不会卡住整个写路径</text>
+  <text x="54" y="464" font-size="9.5" fill="#6C7A88">AnySnapshotWhileNewBlocked()：持锁逐片检查，给摄入阶段做一次保守判定</text>
+  <text x="34" y="552" font-size="10" fill="#33414F">读法——快照只是把「当时的 last_sequence」记下来；所有可见性判断都是「seq 比它大就跳过」。</text>
+  <text x="34" y="578" font-size="9.5" fill="#6C7A88">它不阻止压实删旧版本：是「最旧快照」在替压实划线，最旧快照不放，旧文件就删不掉。</text>
+</svg>

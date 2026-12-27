@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="682" viewBox="0 0 980 682" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="44" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="61" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="682" fill="#FCFBF6"/>
+  <rect width="980" height="682" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三种事务写策略的可见性时点</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">TxnDBWritePolicy：序号在什么时候分配、数据在什么时候可见</text>
+  <rect x="40" y="88" width="900" height="158" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">WRITE_COMMITTED（默认）</text>
+  <rect x="56" y="122" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="66" y="148" font-size="9.4" fill="#495057">写：序号即刻分配</text>
+  <rect x="272" y="122" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="282" y="148" font-size="9.4" fill="#495057">commit：一次原子 batch 落 WAL</text>
+  <path d="M258 170 L270 170" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="488" y="122" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="498" y="148" font-size="9.4" fill="#495057">可见：提交后立刻可见</text>
+  <path d="M474 170 L486 170" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="704" y="122" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="714" y="148" font-size="9.4" fill="#495057">代价：冲突检测靠锁，长事务占锁</text>
+  <path d="M690 170 L702 170" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="260" width="900" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="275" font-size="10.5" fill="#D9822B" font-weight="700">WRITE_PREPARED</text>
+  <rect x="56" y="294" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="66" y="320" font-size="9.4" fill="#495057">prepare：先用占位序号写数据</text>
+  <rect x="272" y="294" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="282" y="320" font-size="9.4" fill="#495057">commit：追加提交标记 + commit cache</text>
+  <path d="M258 342 L270 342" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="488" y="294" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="498" y="320" font-size="9.4" fill="#495057">可见：按快照排除未提交序号</text>
+  <path d="M474 342 L486 342" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="704" y="294" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="714" y="320" font-size="9.4" fill="#495057">代价：commit cache 淘汰后读要回查</text>
+  <path d="M690 342 L702 342" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="432" width="900" height="158" rx="6" fill="#F8FAFC" stroke="#5B8C99" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="447" font-size="10.5" fill="#5B8C99" font-weight="700">WRITE_UNPREPARED</text>
+  <rect x="56" y="466" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="66" y="492" font-size="9.4" fill="#495057">写入：每次写都进 WBWI 并落 WAL</text>
+  <rect x="272" y="466" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="282" y="492" font-size="9.4" fill="#495057">commit：逐条转正 + 结尾标记</text>
+  <path d="M258 514 L270 514" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="488" y="466" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="498" y="492" font-size="9.4" fill="#495057">可见：未提交数据一律不可见</text>
+  <path d="M474 514 L486 514" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="704" y="466" width="202" height="96" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6"/>
+  <text x="714" y="492" font-size="9.4" fill="#495057">代价：回滚要撤销已落盘的写</text>
+  <path d="M690 514 L702 514" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="604" width="434" height="44" rx="6" fill="#FDF1E4" stroke="#B7791F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="619" font-size="10.5" fill="#B7791F" font-weight="700">锁</text>
+  <text x="56" y="632" font-size="9.2" fill="#495057">点锁按 key hash 分 16 条 stripe；默认锁超时 1 s；可选 range 锁</text>
+  <rect x="490" y="604" width="450" height="44" rx="6" fill="#FDF1E4" stroke="#B7791F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="500" y="619" font-size="10.5" fill="#B7791F" font-weight="700">读己之写</text>
+  <text x="506" y="632" font-size="9.2" fill="#495057">WBWI 让事务读到自己未提交的写；提交时整批进 DB</text>
+  <text x="48" y="668" font-size="10" fill="#6C7A88">读法：三者的差别只在「序号何时分配、数据何时可见」；默认策略最简单但长事务占锁最久，Prepared/Unprepared 用序号与 cache 换并发。</text>
+</svg>

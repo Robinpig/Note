@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="480" viewBox="0 0 980 480" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="48" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="480" fill="#FCFBF6"/>
+  <rect width="980" height="480" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Merge：写入只追加，读时才折叠</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">kTypeMerge=0x2 · MergeContext 内部新→旧 · FullMergeV2 收到旧→新</text>
+  <rect x="34" y="82" width="300" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="97" font-size="10.5" fill="#D9822B" font-weight="700">① 写入：只追加 operand</text>
+  <rect x="56" y="110" width="256" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="127.4" font-size="9.5" fill="#495057" text-anchor="middle">Merge C · seq 105（最新）</text>
+  <rect x="56" y="145" width="256" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="162.4" font-size="9.5" fill="#495057" text-anchor="middle">Merge B · seq 104</text>
+  <rect x="56" y="180" width="256" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="197.4" font-size="9.5" fill="#495057" text-anchor="middle">Merge A · seq 103</text>
+  <rect x="56" y="215" width="256" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="232.4" font-size="9.5" fill="#495057" text-anchor="middle">Put base · seq 102</text>
+  <text x="56" y="268" font-size="9.5" fill="#6C7A88">同一个 user key 的多条记录</text>
+  <path d="M336 180 L354 180" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="356" y="82" width="270" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="366" y="97" font-size="10.5" fill="#D9822B" font-weight="700">② 收集：内部按新→旧</text>
+  <rect x="372" y="110" width="238" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="491.0" y="126.4" font-size="9.5" fill="#495057" text-anchor="middle">front: C（105）</text>
+  <rect x="372" y="142" width="238" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="491.0" y="158.4" font-size="9.5" fill="#495057" text-anchor="middle">B（104）</text>
+  <rect x="372" y="174" width="238" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="491.0" y="190.4" font-size="9.5" fill="#495057" text-anchor="middle">A（103）</text>
+  <text x="372" y="216" font-size="9.5" fill="#6C7A88">GetOperands() 反转为旧→新</text>
+  <text x="372" y="240" font-size="9" fill="#6C7A88">（operands_reversed_ 标记）</text>
+  <path d="M628 180 L646 180" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="648" y="82" width="298" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="658" y="97" font-size="10.5" fill="#D9822B" font-weight="700">③ 求值：base 从左往右折叠</text>
+  <text x="668" y="116" font-size="10" fill="#495057">base = Put 的 value</text>
+  <text x="668" y="134" font-size="10" fill="#495057">apply A → base</text>
+  <text x="668" y="152" font-size="10" fill="#495057">apply B → base</text>
+  <text x="668" y="170" font-size="10" fill="#495057">apply C → base</text>
+  <text x="668" y="188" font-size="10" fill="#495057">result 成为新的 base</text>
+  <text x="668" y="250" font-size="9.5" fill="#6C7A88">没有 base 时：operand 之间自行折叠</text>
+  <text x="668" y="268" font-size="9.5" fill="#6C7A88">FullMergeV3 可处理宽列实体</text>
+  <rect x="34" y="300" width="300" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="315" font-size="10.5" fill="#D9822B" font-weight="700">④ 半合并（Partial Merge）</text>
+  <text x="52" y="330" font-size="9.5" fill="#495057">PartialMergeMulti 先把多个 operand</text>
+  <text x="52" y="348" font-size="9.5" fill="#495057">合成一个，减少链长</text>
+  <text x="52" y="372" font-size="9.5" fill="#6C7A88">max_successive_merges 默认 0：</text>
+  <text x="52" y="390" font-size="9.5" fill="#6C7A88">写时不合并，只在读/压实时合成</text>
+  <rect x="350" y="300" width="300" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="360" y="315" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 截断与覆盖</text>
+  <text x="368" y="330" font-size="9.5" fill="#495057">Put 作为 base，更旧 operand 丢弃</text>
+  <text x="368" y="348" font-size="9.5" fill="#495057">Delete 截断整条链，更旧的都丢</text>
+  <text x="368" y="372" font-size="9.5" fill="#6C7A88">SingleDelete 同理，且只配一次 Put</text>
+  <rect x="666" y="300" width="280" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="676" y="315" font-size="10.5" fill="#D9822B" font-weight="700">⑥ 契约</text>
+  <text x="684" y="330" font-size="9.5" fill="#495057">结合律必须成立</text>
+  <text x="684" y="348" font-size="9.5" fill="#495057">交换律不要求</text>
+  <text x="684" y="372" font-size="9.5" fill="#6C7A88">顺序由库保证：旧 → 新</text>
+  <text x="34" y="452" font-size="10" fill="#33414F">读法——写入只追加 operand；读时把「新→旧」反转成「旧→新」，再以 base 为起点折叠出结果。</text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="71" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="88" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">二级实例：只读跟随，靠 MANIFEST 追赶</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">OpenAsSecondary(..., max_open_files=-1) + TryCatchUpWithPrimary()</text>
+  <rect x="34" y="80" width="300" height="220" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="95" font-size="10.5" fill="#D9822B" font-weight="700">① Primary（可写）</text>
+  <rect x="54" y="112" width="260" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="129.4" font-size="9.5" fill="#495057" text-anchor="middle">memtable / WAL / SST</text>
+  <rect x="54" y="148" width="260" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="165.4" font-size="9.5" fill="#495057" text-anchor="middle">flush 与压实只有它做</text>
+  <rect x="54" y="184" width="260" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="184.0" y="201.4" font-size="9.5" fill="#495057" text-anchor="middle">发布新 Version → MANIFEST</text>
+  <text x="54" y="232" font-size="9.5" fill="#495057">可选：DisableFileDeletions()</text>
+  <text x="54" y="252" font-size="9.5" fill="#495057">把「删文件」暂停给二级用</text>
+  <text x="54" y="276" font-size="9.5" fill="#6C7A88">或换一个延迟删除的 Env</text>
+  <path d="M338 190 L372 190" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="340" y="176" font-size="9" fill="#6C7A88">MANIFEST 增量</text>
+  <rect x="376" y="80" width="300" height="220" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="386" y="95" font-size="10.5" fill="#D9822B" font-weight="700">② Secondary（只读）</text>
+  <rect x="396" y="112" width="260" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="526.0" y="129.4" font-size="9.5" fill="#495057" text-anchor="middle">OpenAsSecondary</text>
+  <rect x="396" y="148" width="260" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="526.0" y="165.4" font-size="9.5" fill="#495057" text-anchor="middle">TryCatchUpWithPrimary()</text>
+  <rect x="396" y="184" width="260" height="28" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="526.0" y="201.4" font-size="9.5" fill="#495057" text-anchor="middle">改数据接口一律报错</text>
+  <text x="396" y="232" font-size="9.5" fill="#495057">automatic flush / compaction 关闭</text>
+  <text x="396" y="252" font-size="9.5" fill="#495057">max_open_files = -1 预开 SST</text>
+  <text x="396" y="276" font-size="9.5" fill="#6C7A88">multiple secondaries 可共存</text>
+  <path d="M680 190 L714 190" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="718" y="80" width="228" height="220" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="728" y="95" font-size="10.5" fill="#D9822B" font-weight="700">③ 读侧</text>
+  <text x="736" y="112" font-size="9.5" fill="#495057">点查 / 迭代 / 快照</text>
+  <text x="736" y="134" font-size="9.5" fill="#495057">看到的都是 primary</text>
+  <text x="736" y="154" font-size="9.5" fill="#495057">已发布的 Version</text>
+  <text x="736" y="182" font-size="9.5" fill="#D9822B">未 flush 的写不保证可见</text>
+  <text x="736" y="210" font-size="9.5" fill="#495057">追赶后可见性才前移</text>
+  <text x="736" y="238" font-size="9.5" fill="#6C7A88">只读副本不能反写</text>
+  <rect x="34" y="322" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="337" font-size="10.5" fill="#D9822B" font-weight="700">④ 三类必须知道的坑</text>
+  <text x="54" y="350" font-size="9.5" fill="#495057">① 主库能删掉二级还在引用的文件：靠 DisableFileDeletions()/延迟删除的 Env 协调，否则读到「文件消失」</text>
+  <text x="54" y="372" font-size="9.5" fill="#495057">② 被截断的 SST 读不了：主库开 bytes_max_delete_chunk 时，二级可能拿到「只剩前半段」的文件</text>
+  <text x="54" y="394" font-size="9.5" fill="#495057">③ 列族语义有延迟：主库新建的 CF 被忽略；主库 drop 的 CF 要到下一次追赶才 drop，但已持有 handle 仍可读旧数据</text>
+  <text x="54" y="416" font-size="9.5" fill="#6C7A88">max_open_files=-1 只保护 SST；open_files_async=true 时连这层保护都没有，缺失文件可能表现为后台错误</text>
+  <rect x="34" y="468" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="483" font-size="10.5" fill="#D9822B" font-weight="700">⑤ 适合与不适合</text>
+  <text x="54" y="496" font-size="9.5" fill="#495057">适合：读扩展、离线分析、备份源、跨机房只读副本（延迟可接受时）</text>
+  <text x="54" y="518" font-size="9.5" fill="#495057">不适合：需要强一致读最新写、需要写、需要独立压实策略的场景</text>
+  <text x="54" y="540" font-size="9.5" fill="#6C7A88">追赶成本 ≈ 重放 MANIFEST 增量 + 打开新 SST，与「距上次追赶多久」正相关，所以要有节奏地调</text>
+  <text x="34" y="600" font-size="10" fill="#33414F">读法——二级实例不是「复制」，是「共享同一份文件 + 各自独立视图」；所有风险都来自这句话。</text>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="45" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="62" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">BlobDB：把大 value 挪出 LSM</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SST 只留指针，写放大与空间放大一起下降，读多一次跳转</text>
+  <rect x="56" y="96" width="300" height="120" rx="9" fill="#FFFDF4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="206.0" y="160.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Put(key, big value)</text>
+  <text x="206.0" y="177.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">value ≥ min_blob_size 才分离（默认 0 ⇒ 全分离）</text>
+  <rect x="400" y="96" width="240" height="120" rx="9" fill="#FDF1E4" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="520.0" y="160.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">Blob 文件</text>
+  <text x="520.0" y="177.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">默认 256 MB/个；可压缩；按 blob 粒度回收</text>
+  <rect x="684" y="96" width="240" height="120" rx="9" fill="#EAF2F8" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="804.0" y="160.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">SST</text>
+  <text x="804.0" y="177.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">存 blob 文件号 + 偏移 + 长度</text>
+  <path d="M356 156 L398 156" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M640 156 L682 156" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <text x="660" y="140" font-size="8.8" fill="#D9822B" text-anchor="end">只留指针</text>
+  <rect x="56" y="250" width="868" height="130" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="265" font-size="10.5" fill="#3C6E9F" font-weight="700">读：多一跳，但省的更多</text>
+  <text x="72" y="282" font-size="9.6" fill="#495057">· 点查先按原路径找到 SST 里的 kTypeBlobIndex，再按指针读 blob 文件（可只读需要的字节区间，惰性宽列读）</text>
+  <text x="72" y="304" font-size="9.6" fill="#495057">· 迭代器默认把 blob 值取回给用户；allow_unprepared_value / 惰性 API 可推迟到真正需要时再读</text>
+  <text x="72" y="326" font-size="9.6" fill="#495057">· 好处：compaction 只搬指针，不再重写大 value —— 写放大与空间放大同时下降</text>
+  <text x="72" y="348" font-size="9.6" fill="#495057">· 代价：一次读变成两次 IO；blob 文件本身也需要 GC 才能回收空间</text>
+  <rect x="56" y="396" width="868" height="122" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="66" y="411" font-size="10.5" fill="#D9822B" font-weight="700">GC：什么时候可以删 blob</text>
+  <text x="72" y="428" font-size="9.6" fill="#495057">· 触发：压实过程中按「最旧 blob 比例」判断（blob_garbage_collection_age_cutoff 默认 0.25，即最旧 25% 的 blob 文件参与）</text>
+  <text x="72" y="450" font-size="9.6" fill="#495057">· 前置：enable_blob_garbage_collection = true；FIFO 与部分遗留组合不支持</text>
+  <text x="72" y="472" font-size="9.6" fill="#495057">· 11.14：BlobDB 支持远端压实（remote compaction），主库拒绝远端结果时本地重跑；skip_missing_blob_files 可离线修复缺失 blob</text>
+  <text x="48" y="556" font-size="10" fill="#6C7A88">读法：键值分离把「LSM 写放大」换成「一次额外跳转 + 一套 GC 逻辑」；它适合大 value 多更新，不适合小 value 高频点查。</text>
+</svg>

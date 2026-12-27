@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="147" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="164" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">InlineSkipList：把指针藏在节点两侧</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">一次分配 = 高层指针区 + Node + key；插入靠 splice 复用路径，并发靠每层 CAS 发布</text>
+  <rect x="34" y="78" width="912" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 一个高度为 3 的节点，内存里是这样</text>
+  <rect x="50" y="104" width="180" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="130.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">next_[-2]（第 3 层）</text>
+  <text x="140.0" y="147.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">&amp;next_[0] - 2</text>
+  <rect x="50" y="156" width="180" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="182.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">next_[-1]（第 2 层）</text>
+  <text x="140.0" y="199.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">&amp;next_[0] - 1</text>
+  <rect x="50" y="208" width="180" height="44" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="140.0" y="234.0" font-size="9.2" fill="#22303C" text-anchor="middle" font-weight="700">next_[0]（第 1 层）</text>
+  <text x="140.0" y="251.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">sizeof(Node) 只算这一格</text>
+  <rect x="246" y="104" width="196" height="148" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="344.0" y="182.0" font-size="9.6" fill="#22303C" text-anchor="middle" font-weight="700">key 字节</text>
+  <text x="344.0" y="199.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">Key() = &amp;next_[1]：紧跟节点之后，无长度字段</text>
+  <text x="50" y="262" font-size="9.3" fill="#495057">分配长度 = 8 × (height − 1) + sizeof(Node) + key_size；节点是「指向自定义内存的指针」，不是独立 new 出来的 struct</text>
+  <text x="468" y="120" font-size="9.4" fill="#22303C">为什么反着放：</text>
+  <text x="468" y="142" font-size="9.2" fill="#495057">1 next_[0] 落在固定偏移，代码只需一个基址</text>
+  <text x="468" y="164" font-size="9.2" fill="#495057">2 高度不必存：从第几层走进来就证明有该层</text>
+  <text x="468" y="186" font-size="9.2" fill="#495057">3 AllocateKey → Insert 之间借 next_[0] 暂存高度</text>
+  <text x="468" y="208" font-size="9.2" fill="#D9822B">4 平均开销：分支 4 → 期望高度 1.33，多付约 0.33 个指针</text>
+  <text x="468" y="234" font-size="9.2" fill="#495057">节点链接后永不变更 key 与高度，只有 next 指针被替换</text>
+  <text x="468" y="256" font-size="9.2" fill="#D9822B">→ 读者看到指针时，被指节点必然已完整初始化</text>
+  <rect x="34" y="290" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="305" font-size="10.5" fill="#D9822B" font-weight="700">② 高度与随机数</text>
+  <text x="50" y="316" font-size="9.0" fill="#33414F">kMaxHeight = 12（默认）   kMaxPossibleHeight = 32（栈上临时数组上限）</text>
+  <text x="50" y="338" font-size="9.0" fill="#33414F">kBranching = 4            kScaledInverseBranching = (Random::kMaxNext + 1) / kBranching</text>
+  <text x="50" y="360" font-size="9.0" fill="#33414F">RandomHeight(): h = 1; while (h &lt; kMaxHeight &amp;&amp; rnd.Next() &lt; kScaledInverseBranching) ++h;</text>
+  <text x="50" y="400" font-size="9.2" fill="#495057">写成「随机数与缩放阈值比较」而非取模：省掉除法与浮点；头节点按 kMaxHeight 分配，最高层永远有哨兵</text>
+  <text x="50" y="422" font-size="9.2" fill="#D9822B">max_height_ 是 RelaxedAtomic：并发插入更高节点时读者不加锁，最坏只是暂时少走一层</text>
+  <rect x="34" y="456" width="912" height="148" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="471" font-size="10.5" fill="#D9822B" font-weight="700">③ Splice 与并发插入</text>
+  <text x="50" y="482" font-size="9.3" fill="#495057">Splice 不变量：prev_[i+1] ≤ prev_[i] &lt; next_[i] ≤ next_[i+1] —— 被第 i 层夹住就必被更高层夹住</text>
+  <text x="50" y="504" font-size="9.3" fill="#495057">不要求 prev_[i]→Next(i) == next_[i]：中间可能已被别人插入，所以只重算「实测失效」的层</text>
+  <text x="50" y="526" font-size="9.3" fill="#D9822B">InsertWithHint + allow_partial_splice_fix：成本从 O(log N) 摊薄到 O(log D)，顺序写时 D 很小</text>
+  <text x="50" y="552" font-size="9.3" fill="#495057">并发路径（UseCAS）：第 0 层先查重复键 → 逐层 NoBarrier 写新 next → CAS 发布 → 失败则从本层重找</text>
+  <text x="50" y="574" font-size="9.3" fill="#495057">任一高层重找过 → splice_is_valid = false → 本次结束不更新 splice（否则会把错误夹逼传给下一批）</text>
+  <rect x="34" y="622" width="912" height="74" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="637" font-size="10.5" fill="#D9822B" font-weight="700">④ 迭代与估算</text>
+  <text x="50" y="648" font-size="9.3" fill="#495057">Next() 即 Next(0)；Prev 走节点前的指针；Seek 从当前 max_height 逐层收缩；RandomSeek 造均匀采样</text>
+  <text x="50" y="670" font-size="9.3" fill="#D9822B">ApproximateNumEntries：找条目够多的层，用观测数 × kBranching^level 反推第 0 层（Poisson，P99 误差约 50%）</text>
+  <text x="34" y="712" font-size="9.4" fill="#33414F">读法——先看内存布局（省了多少），再看 splice（快在哪），最后看 CAS（并发代价在哪）。</text>
+</svg>

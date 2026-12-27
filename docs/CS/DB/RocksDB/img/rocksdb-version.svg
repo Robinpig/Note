@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="43" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="60" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="600" fill="#FCFBF6"/>
+  <rect width="980" height="600" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">版本账本：VersionEdit → MANIFEST → SuperVersion</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">LogAndApply 串行提交；先落账本，再让读侧看见</text>
+  <rect x="34" y="88" width="250" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="50" y="114" font-size="12.5" fill="#22303C" font-weight="700">① 变更来源</text>
+  <text x="50" y="138" font-size="9.4" fill="#495057">flush / compaction 产出新文件</text>
+  <text x="50" y="155" font-size="9.4" fill="#495057">列族增删、blob 文件登记</text>
+  <text x="50" y="172" font-size="9.4" fill="#495057">WAL 新增与作废</text>
+  <path d="M284 152 L314 152" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="316" y="88" width="250" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="332" y="114" font-size="12.5" fill="#22303C" font-weight="700">② VersionEdit（增量）</text>
+  <text x="332" y="138" font-size="9.4" fill="#495057">kNewFile4 = 103</text>
+  <text x="332" y="155" font-size="9.4" fill="#495057">kDeletedFile = 6</text>
+  <text x="332" y="172" font-size="9.4" fill="#495057">kBlobFileAddition = 400</text>
+  <text x="332" y="189" font-size="9.4" fill="#495057">kInAtomicGroup = 300</text>
+  <path d="M566 152 L596 152" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="598" y="88" width="250" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="614" y="114" font-size="12.5" fill="#22303C" font-weight="700">③ MANIFEST（append）</text>
+  <text x="614" y="138" font-size="9.4" fill="#495057">LogAndApply 串行提交</text>
+  <text x="614" y="155" font-size="9.4" fill="#495057">记录带 SafeIgnore 位</text>
+  <text x="614" y="172" font-size="9.4" fill="#495057">CURRENT 指向当前文件</text>
+  <path d="M723 216 L723 248" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="598" y="250" width="250" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="614" y="276" font-size="12.5" fill="#22303C" font-weight="700">④ 安装 SuperVersion</text>
+  <text x="614" y="300" font-size="9.4" fill="#495057">{mem, imm, current,</text>
+  <text x="614" y="317" font-size="9.4" fill="#495057"> mutable_cf_options}</text>
+  <text x="614" y="334" font-size="9.4" fill="#495057">引用计数 +1 的原子视图</text>
+  <path d="M598 314 L568 314" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="316" y="250" width="250" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="332" y="276" font-size="12.5" fill="#22303C" font-weight="700">⑤ 旧版本引用计数</text>
+  <text x="332" y="300" font-size="9.4" fill="#495057">读线程持有则延后释放</text>
+  <text x="332" y="317" font-size="9.4" fill="#495057">为 0 才允许删旧文件</text>
+  <text x="332" y="334" font-size="9.4" fill="#495057">避免读到已删 SST</text>
+  <path d="M316 314 L286 314" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="34" y="250" width="250" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="50" y="276" font-size="12.5" fill="#22303C" font-weight="700">⑥ obsolete 文件清理</text>
+  <text x="50" y="300" font-size="9.4" fill="#495057">PurgeObsoleteFiles</text>
+  <text x="50" y="317" font-size="9.4" fill="#495057">SST / blob / WAL / OPTIONS</text>
+  <text x="50" y="334" font-size="9.4" fill="#495057">按 Version 引用集合判定</text>
+  <rect x="34" y="404" width="912" height="104" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="419" font-size="10.5" fill="#D9822B" font-weight="700">⑦ 两条必须记住的顺序</text>
+  <text x="54" y="432" font-size="9.5" fill="#495057">① 先 LogAndApply 落 MANIFEST，再安装 SuperVersion：崩溃后账本永远不落后于可见数据。</text>
+  <text x="54" y="452" font-size="9.5" fill="#495057">② MANIFEST 达到阈值就滚动新文件；旧 MANIFEST 保留，best-efforts 恢复靠它回退到历史时点。</text>
+  <text x="54" y="472" font-size="9.5" fill="#6C7A88">※ max_manifest_file_size 是「自动调优下限」，实际滚动大小还会按压缩后体积放大。</text>
+  <text x="34" y="548" font-size="10" fill="#33414F">读法——任何一次 flush 或压实，都只是「造一条 VersionEdit、追加进 MANIFEST、换一个 SuperVersion」。</text>
+</svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="79" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="96" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">MemTable：一块可写的跳表 + 一个待 flush 的队列</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写入先进 mutable，再被标记 immutable，最后由 flush 落成 L0 文件</text>
+  <rect x="34" y="78" width="912" height="146" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="93" font-size="10.5" fill="#D9822B" font-weight="700">① 一个 MemTable 里有什么</text>
+  <rect x="50" y="104" width="205" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="152.5" y="139.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">ConcurrentArena</text>
+  <text x="152.5" y="156.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 arena_block_size 分块</text>
+  <rect x="272" y="104" width="205" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.5" y="139.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">MemTableRep</text>
+  <text x="374.5" y="156.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 SkipListRep</text>
+  <rect x="494" y="104" width="215" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="601.5" y="139.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">range_del_table</text>
+  <text x="601.5" y="156.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">区间墓碑单独一张表</text>
+  <rect x="726" y="104" width="204" height="62" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="828.0" y="139.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">edits_（VersionEdit）</text>
+  <text x="828.0" y="156.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">flush 时交付给账本</text>
+  <text x="50" y="190" font-size="9.4" fill="#495057">arena_block_size 默认 0 → 取 write_buffer_size/10 向上取整到 4 KB，且不超过 1 MB；取值范围 [4 KB, 2 GB]，需按字长对齐</text>
+  <text x="50" y="210" font-size="9.4" fill="#495057">ApproximateMemoryUsage() 把 rep、range_del、arena 三部分相加；ShouldFlushNow() 用它判断是否该封口</text>
+  <rect x="34" y="240" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="255" font-size="10.5" fill="#D9822B" font-weight="700">② Rep 家族：同一份数据的不同装法</text>
+  <rect x="50" y="266" width="280" height="108" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="190.0" y="324.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">SkipListRep（默认）</text>
+  <text x="190.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">并发插入 + 重复 &lt;key,seq&gt; 检测</text>
+  <rect x="346" y="266" width="280" height="108" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="324.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">HashSkipListRep</text>
+  <text x="486.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">prefix:suffix，桶内跳表，前缀迭代快</text>
+  <rect x="642" y="266" width="288" height="108" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="786.0" y="324.0" font-size="11.5" fill="#22303C" text-anchor="middle" font-weight="700">VectorRep</text>
+  <text x="786.0" y="341.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">无序 vector，MarkReadOnly 后只排一次</text>
+  <text x="50" y="372" font-size="9.3" fill="#495057">allow_concurrent_memtable_write 默认 true，但只对 SkipListFactory 生效；VectorRep 靠每批线程本地缓冲支持并发，配合 unordered_write 更合适。</text>
+  <rect x="34" y="408" width="912" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="423" font-size="10.5" fill="#D9822B" font-weight="700">③ MemTableList：mutable + 一串 immutable</text>
+  <rect x="50" y="434" width="160" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="130.0" y="450.4" font-size="9.5" fill="#495057" text-anchor="middle">mutable（当前可写）</text>
+  <rect x="226" y="434" width="170" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="311.0" y="450.4" font-size="9.5" fill="#495057" text-anchor="middle">immutable 队列</text>
+  <rect x="412" y="434" width="190" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="507.0" y="450.4" font-size="9.5" fill="#495057" text-anchor="middle">imm_flush_needed 原子位</text>
+  <rect x="618" y="434" width="200" height="26" rx="4" fill="#F8FAFC" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="718.0" y="450.4" font-size="9.5" fill="#495057" text-anchor="middle">num_flush_not_started_</text>
+  <text x="50" y="480" font-size="9.4" fill="#495057">写入把 mutable 写满后：切换新 mutable → 旧表 MarkImmutable → 置 imm_flush_needed → 由 FlushScheduler 唤醒 flush</text>
+  <text x="50" y="502" font-size="9.4" fill="#495057">IsFlushPending() 只在 num_flush_not_started_ &gt; 0 时才看 imm_flush_needed，避免「已有人在 flush」时重复排队</text>
+  <text x="50" y="524" font-size="9.4" fill="#D9822B">v11.14.0 里「该 flush 哪个列族」由 FlushInitiator 按各 CF 的可 flush 内存挑最大者，而不是按 CF 顺序轮转</text>
+  <rect x="34" y="556" width="912" height="82" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="571" font-size="10.5" fill="#D9822B" font-weight="700">④ 为什么要这么多状态</text>
+  <text x="50" y="584" font-size="9.4" fill="#495057">flush 成因用 FlushReason 记录（kOthers、恢复类 kErrorRecoveryRetryFlush 等），IsRecoveryFlush 据此区分「恢复重试」与普通 flush</text>
+  <text x="50" y="606" font-size="9.4" fill="#495057">写停顿的判定顺序里，memtable 停写与 memtable 延迟都看这一层：可写表数量、immutable 队列长度决定要不要刹车</text>
+  <text x="34" y="652" font-size="9.8" fill="#33414F">读法——MemTable 是「可写区的唯一入口」，MemTableList 是「把它变成 L0 文件的队列」，两者用 imm_flush_needed 这一个原子位解耦。</text>
+</svg>

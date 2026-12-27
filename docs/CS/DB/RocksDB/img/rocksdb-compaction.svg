@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="58" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">压实怎么被触发、怎么挑文件</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">分数决定「哪层该压」，优先序决定「挑哪个文件」</text>
+  <rect x="40" y="84" width="900" height="132" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="99" font-size="10.5" fill="#D9822B" font-weight="700">第一问：谁超了？</text>
+  <rect x="56" y="112" width="208" height="88" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="160.0" y="160.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">L0：文件数</text>
+  <text x="160.0" y="177.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">L0 数 / trigger（4）</text>
+  <rect x="276" y="112" width="208" height="88" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="380.0" y="160.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">L1+：层大小</text>
+  <text x="380.0" y="177.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">层字节 / 该层目标</text>
+  <rect x="496" y="112" width="208" height="88" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="600.0" y="160.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">积压字节</text>
+  <text x="600.0" y="177.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">soft 64 GiB / hard 256 GiB</text>
+  <rect x="716" y="112" width="208" height="88" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="820.0" y="160.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">时间</text>
+  <text x="820.0" y="177.0" font-size="8.6" fill="#6C7A88" text-anchor="middle">ttl / periodic（auto=30 天）</text>
+  <rect x="40" y="232" width="900" height="200" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="247" font-size="10.5" fill="#3C6E9F" font-weight="700">第二问：挑谁？按分数降序逐层尝试</text>
+  <rect x="56" y="262" width="160" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="136.0" y="308.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">SetupInitialFiles</text>
+  <text x="136.0" y="325.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">取 CompactionScore 最高层</text>
+  <rect x="228" y="262" width="160" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="308.0" y="308.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">PickFileToCompact</text>
+  <text x="308.0" y="325.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">按 compaction_pri 排序游标</text>
+  <path d="M216 304 L226 304" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="400" y="262" width="160" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="480.0" y="308.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">trivial move?</text>
+  <text x="480.0" y="325.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">只改元数据，不重写</text>
+  <path d="M388 304 L398 304" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="572" y="262" width="160" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="652.0" y="308.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">intra-L0?</text>
+  <text x="652.0" y="325.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">L0 数 ≥ trigger+2 时</text>
+  <path d="M560 304 L570 304" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="744" y="262" width="160" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="824.0" y="308.0" font-size="10.6" fill="#22303C" text-anchor="middle" font-weight="700">输出层重叠</text>
+  <text x="824.0" y="325.0" font-size="8.2" fill="#6C7A88" text-anchor="middle">ExpandInputsToCleanCut</text>
+  <path d="M732 304 L742 304" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="56" y="386" font-size="9.4" fill="#495057">同一时刻 L0 只允许一个 compaction；若 L0→base 在途，base 层不再被挑，避免饿死。文件游标（NextCompactionIndex）按层持久，下次从断点继续。</text>
+  <text x="56" y="406" font-size="9.4" fill="#495057">默认 compaction_pri = kMinOverlappingRatio：挑与下一层重叠最小的文件，直接压低写放大；另有 kRoundRobin 等策略。</text>
+  <rect x="40" y="448" width="900" height="176" rx="6" fill="#F4F7F2" stroke="#5B8C5A" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="463" font-size="10.5" fill="#5B8C5A" font-weight="700">第三问：用哪种风格？三轴取舍</text>
+  <rect x="56" y="478" width="276" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="194.0" y="546.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Leveled（默认）</text>
+  <text x="194.0" y="563.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">写放大高 / 读放大低 / 空间低</text>
+  <text x="194" y="590" font-size="9.2" fill="#6C7A88" text-anchor="middle">读多、要稳定延迟</text>
+  <rect x="348" y="478" width="276" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="486.0" y="546.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">Universal</text>
+  <text x="486.0" y="563.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">写放大低 / 读放大高 / 空间高</text>
+  <text x="486" y="590" font-size="9.2" fill="#6C7A88" text-anchor="middle">写多、能忍偶发大压实</text>
+  <rect x="640" y="478" width="276" height="128" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="778.0" y="546.0" font-size="11.2" fill="#22303C" text-anchor="middle" font-weight="700">FIFO</text>
+  <text x="778.0" y="563.0" font-size="8.8" fill="#6C7A88" text-anchor="middle">写放大极低 / 空间有界</text>
+  <text x="778" y="590" font-size="9.2" fill="#6C7A88" text-anchor="middle">时序、TTL、按大小淘汰</text>
+  <text x="48" y="652" font-size="10" fill="#6C7A88">读法：写放大来自「同一份数据被逐层重写」，读放大来自「一次读要碰多层」，空间放大来自「旧版本与墓碑迟迟不清」。</text>
+  <text x="48" y="672" font-size="10" fill="#6C7A88">调参的实质是在这三轴之间选边：加后台资源降写停顿、改风格换写放大、动底部压实与 TTL 控空间。</text>
+</svg>

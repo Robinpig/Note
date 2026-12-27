@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="33" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="50" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三条链路，一个 LSM</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">写走日志、读走视图、压实走账本</text>
+  <rect x="40" y="80" width="900" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="95" font-size="10.5" fill="#D9822B" font-weight="700">写：追加，不查旧值</text>
+  <rect x="50" y="110" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="127.6" y="156.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Put / Delete / Merge</text>
+  <text x="127.6" y="173.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">进 WriteBatch</text>
+  <rect x="231.2" y="110" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="308.79999999999995" y="156.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">PreprocessWrite</text>
+  <text x="308.79999999999995" y="173.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">限速、切 WAL、排 flush</text>
+  <path d="M205.2 152 L229.2 152" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="412.4" y="110" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="156.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">组提交写 WAL</text>
+  <text x="490.0" y="173.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">一次写入 + 一次 fsync</text>
+  <path d="M386.4 152 L410.4 152" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="593.5999999999999" y="110" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="671.1999999999999" y="156.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">插 memtable</text>
+  <text x="671.1999999999999" y="173.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">skiplist 并发插入</text>
+  <path d="M567.5999999999999 152 L591.5999999999999 152" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="774.8" y="110" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="852.4" y="156.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">发布序号</text>
+  <text x="852.4" y="173.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">读侧这才可见</text>
+  <path d="M748.8 152 L772.8 152" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="250" width="900" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="265" font-size="10.5" fill="#3C6E9F" font-weight="700">读：从新到旧找第一个可见版本</text>
+  <rect x="50" y="280" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="127.6" y="326.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Get / Seek</text>
+  <text x="127.6" y="343.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">pin SuperVersion</text>
+  <rect x="231.2" y="280" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="308.79999999999995" y="326.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">Active → Immutable</text>
+  <text x="308.79999999999995" y="343.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">先查内存两层</text>
+  <path d="M205.2 322 L229.2 322" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="412.4" y="280" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="326.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">SST 逐层挑文件</text>
+  <text x="490.0" y="343.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">L0 全扫，Ln 二分</text>
+  <path d="M386.4 322 L410.4 322" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="593.5999999999999" y="280" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="671.1999999999999" y="326.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">bloom → index → block</text>
+  <text x="671.1999999999999" y="343.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">顺序决定省多少 IO</text>
+  <path d="M567.5999999999999 322 L591.5999999999999 322" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="774.8" y="280" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="852.4" y="326.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">快照可见性 + merge</text>
+  <text x="852.4" y="343.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">得到最终值</text>
+  <path d="M748.8 322 L772.8 322" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="420" width="900" height="150" rx="6" fill="#F4F7F2" stroke="#5B8C5A" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="50" y="435" font-size="10.5" fill="#5B8C5A" font-weight="700">压实：把旧版本换成账本变更</text>
+  <rect x="50" y="450" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="127.6" y="496.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">触发</text>
+  <text x="127.6" y="513.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">分数 / 积压字节 / 时间</text>
+  <rect x="231.2" y="450" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="308.79999999999995" y="496.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">挑输入</text>
+  <text x="308.79999999999995" y="513.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">分数最高 + 重叠最小</text>
+  <path d="M205.2 492 L229.2 492" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="412.4" y="450" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="490.0" y="496.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">归并重写</text>
+  <text x="490.0" y="513.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">可并行、可 trivial move</text>
+  <path d="M386.4 492 L410.4 492" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="593.5999999999999" y="450" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="671.1999999999999" y="496.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">写新 SST</text>
+  <text x="671.1999999999999" y="513.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">旧文件进 trash</text>
+  <path d="M567.5999999999999 492 L591.5999999999999 492" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="774.8" y="450" width="155.2" height="84" rx="9" fill="#FFFFFF" stroke="#33414F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="852.4" y="496.0" font-size="11" fill="#22303C" text-anchor="middle" font-weight="700">VersionEdit → 账本</text>
+  <text x="852.4" y="513.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">落 MANIFEST + 新视图</text>
+  <path d="M748.8 492 L772.8 492" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="600" font-size="10" fill="#6C7A88">读法：三条链路共用同一份「序号 + 文件集合」；写只追加、读只观察、压实只改账本——这就是 LSM 把随机写换成顺序写之后，代价被分摊的三处。</text>
+</svg>
