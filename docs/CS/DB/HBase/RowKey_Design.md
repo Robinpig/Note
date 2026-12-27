@@ -2,6 +2,8 @@
 
 RowKey 是 HBase 唯一的查询主键，也是唯一的分区键——分布是否均匀、前缀扫描是否可用、能否定位到单 Region，三件事全压在这一个字段上。本页讲热点（hotspotting）的成因与四类官方缓解手段（salting / 哈希 / 复合前缀 / 预分裂），以及二级索引的三类补偿方案。它是 [HBase](/docs/CS/DB/HBase/HBase.md) 数据模型之后最该先读的一页。
 
+![图 1. RowKey 热点的形成：字典序与写入时间序对齐后，所有新写都落在末位 Region，预分裂并不能解决。](./img/hbase-rowkey.svg)
+
 ## RowKey Design
 
 RowKey 是 HBase 唯一的查询主键，也是唯一的分区键，三件事同时压在这一个字段上：分布是否均匀、前缀扫描是否可用、能否定位到单 Region。
