@@ -47,6 +47,8 @@ Cassandra 的骨架是**无主 P2P**：每个节点角色完全相同，都能�
 
 一次客户端请求在单节点内的代码路径，是理解「为什么 Cassandra 这样设计」的钥匙：
 
+![图 1. 一次请求的七个站点：写路径由 coordinator 路由并在副本落盘后按 CL 等 ack，读路径先比 digest 再决定是否传全量。](./img/cass-request-lifecycle.svg)
+
 1. **协议解析**：native protocol v5 请求经 `org.apache.cassandra.transport` 进入 `org.apache.cassandra.cql3.QueryProcessor`；编译缓存把 CQL 变成 `ModificationStatement` / `SelectStatement`，最终形成 `Mutation` / `ReadCommand`。
 2. **构造副本计划**：`StorageProxy` 根据 partition key、keyspace 复制策略、DC/rack、CL 与 pending ranges 构造 `ReplicaPlan`；full、transient、pending replica 的参与规则不同。
 3. **协调写**：`StorageProxy.mutate`（`StorageProxy`）创建响应处理器并投递 mutation；`AbstractWriteResponseHandler.blockFor` 按 CL 等待 ack，失败时在允许的条件下写 hint。
@@ -76,6 +78,24 @@ Cassandra 的骨架是**无主 P2P**：每个节点角色完全相同，都能�
 | 依赖 | 自带（仅依赖自身 + 可选 JMX 工具） | 强依赖 HDFS + ZooKeeper |
 | 运维复杂度 | 节点对等、线性扩缩 | 组件多、运维更重 |
 | 典型场景 | 写多、多地域、AP 容忍 | 强一致、Hadoop 生态内 |
+
+## Reading Path
+
+按问题定位入口，而不是按目录顺序读：
+
+| 想问的问题 | 该去的一页 |
+| :--- | :--- |
+| 什么样的一行数据能放进一个分区？主键怎么写？ | [Data Model](/docs/CS/DB/Cassandra/DataModel.md) |
+| 这条写到底算不算成功？CL 与 NRW 怎么选？ | [Consistency](/docs/CS/DB/Cassandra/Consistency.md) |
+| 副本放几个、放哪个 DC、repair 多久一次？ | [Replication](/docs/CS/DB/Cassandra/Replication.md) |
+| 写进去先到哪、崩了会不会丢？ | [Storage Engine](/docs/CS/DB/Cassandra/StorageEngine.md) |
+| 磁盘越来越大、读越来越慢，是不是合并策略的问题？ | [Compaction](/docs/CS/DB/Cassandra/Compaction.md) |
+| token 环、gossip、注意故障检测与 repair 的实现细节 | [Distributed](/docs/CS/DB/Cassandra/Distributed.md) |
+| batch 能不能当事务用？CQL 有哪些硬限制？ | [CQL](/docs/CS/DB/Cassandra/CQL.md) |
+| 二级索引什么时候会炸？SAI 能替代什么？ | [Indexing](/docs/CS/DB/Cassandra/Indexing.md) |
+| 线上报警了，先看哪个指标？ | [Operations](/docs/CS/DB/Cassandra/Operations.md) |
+| 认证授权、TLS、TDE、脱敏怎么配？ | [Security](/docs/CS/DB/Cassandra/Security.md) |
+| 和 HBase / 关系库怎么选？ | [Comparison](/docs/CS/DB/Cassandra/Comparison.md) |
 
 ## Core Mechanisms
 

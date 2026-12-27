@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="664" viewBox="0 0 980 664" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9021" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9038" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="664" fill="#FCFBF6"/>
+  <rect width="980" height="664" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一次请求的七个站点：写靠等 ack，读靠比摘要</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Cassandra 5.0.9 枢纽页 —— 协议解析在 coordinator，持久化在 replica，中间隔着一次 CL 等待</text>
+  <rect x="34" y="92" width="912" height="236" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 写路径：coordinator 只做路由与等待，落盘发生在副本</text>
+  <rect x="48" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">协议解析</text>
+  <text x="148.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">CQL → Mutation</text>
+  <rect x="276" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">构造 ReplicaPlan</text>
+  <text x="376.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 token / RF / CL 选副本</text>
+  <rect x="504" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">协调写</text>
+  <text x="604.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">mutate 投递到副本</text>
+  <rect x="732" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">按 CL 等待</text>
+  <text x="832.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">blockFor 收 ack</text>
+  <path d="M248 148 L274 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 148 L502 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 148 L730 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="48" y="208" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="242.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CommitLog 追加</text>
+  <text x="148.0" y="259.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">durable write 先落 WAL</text>
+  <rect x="276" y="208" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="242.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">memtable apply</text>
+  <text x="376.0" y="259.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">写入可变有序表</text>
+  <rect x="504" y="208" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="242.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">ack 回协调者</text>
+  <text x="604.0" y="259.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不足 CL 时写 hint</text>
+  <path d="M248 238 L274 238" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 238 L502 238" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M832 178 L640 276" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="732" y="210" font-size="8.8" fill="#495057">副本侧顺序不可交换：先 CommitLog 后 memtable，</text>
+  <text x="732" y="228" font-size="8.8" fill="#6C7A88">换过来就出现「内存有、磁盘无」的窗口。</text>
+  <rect x="34" y="344" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="359" font-size="10.5" fill="#D9822B" font-weight="700">② 读路径：摘要一致才省掉一次数据传输</text>
+  <rect x="48" y="370" width="200" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="403.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">构造读命令</text>
+  <text x="148.0" y="420.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">读命令体</text>
+  <rect x="276" y="370" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="403.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">digest 请求</text>
+  <text x="376.0" y="420.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">各副本只算摘要</text>
+  <rect x="504" y="370" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="403.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">DigestResolver 比对</text>
+  <text x="604.0" y="420.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一致则直接返回</text>
+  <rect x="732" y="370" width="200" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="403.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">不一致</text>
+  <text x="832.0" y="420.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">拉全量并触发 read repair</text>
+  <path d="M248 399 L274 399" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 399 L502 399" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 399 L730 399" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="456" font-size="9.2" fill="#495057">本地读的固定顺序：索引查找 → storage query → 过滤墓碑 → row filter → limit，任何一步先做都会白白解出被丢弃的数据。</text>
+  <text x="48" y="480" font-size="9.2" fill="#495057">digest 省的是带宽而不是延迟：它仍然等每个副本算完摘要，所以尾延迟依旧由最慢的副本决定。</text>
+  <text x="48" y="504" font-size="9.2" fill="#D9822B">这也是 `speculative_retry` 存在的理由——等不来就向第四个副本再发一次，代价是可能多读一次。</text>
+  <rect x="34" y="538" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="553" font-size="10.5" fill="#D9822B" font-weight="700">③ 枢纽页的判断口径</text>
+  <text x="48" y="564" font-size="9.4" fill="#495057">节点对等只说明没有单点，不说明永远可用：可用性 = RF、CL 与健康副本数的交集。</text>
+  <text x="48" y="588" font-size="9.4" fill="#495057">5.0.9 的默认仍是 BIG SSTable + SkipList memtable + STCS；Trie、UCS、BTI 都要显式选择。</text>
+  <text x="48" y="612" font-size="9.4" fill="#B03A2E">元数据仍由 gossip + TokenMetadata + Schema 维护，TCM 计划在 5.1，不在 5.0.9 源码里。</text>
+  <text x="48" y="654" font-size="9.8" fill="#33414F">读法：先分清自己站在哪个站点——协调者、副本，还是客户端驱动的 TokenAware 层。</text>
+</svg>
