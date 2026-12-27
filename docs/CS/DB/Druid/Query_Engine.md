@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> 基线：Apache Druid 39.0.0（2026-11-19；运行需 Java 25）。
+
 ## Introduction
 
 Druid 的查询面是「一套 SQL 方言 + 三套执行引擎」：SQL 基于 Apache Calcite 做解析与计划，落到三选一的引擎上——传统 **native** 引擎（Broker scatter/gather，查询推给 Historical 单线程执行）、**MSQ task 引擎**（多阶段查询跑在摄取任务里，35.0.0 起为核心能力）、实验性的 **Dart** 引擎（Broker 当控制器、Historical 多线程当 worker）。原生 JSON 查询 API 保留六种查询类型，SQL 层把它们重写成物理计划。本页按「查什么 → 怎么跑 → 怎么加速」展开：查询类型与 SQL 能力、三引擎的分工、join 的两条路、缓存与近似聚合。集群侧的缓存与分片加载见 [Data_Management](/docs/CS/DB/Druid/Data_Management.md)。
@@ -37,6 +40,24 @@ Druid 的查询面是「一套 SQL 方言 + 三套执行引擎」：SQL 基于 A
 - **MSQ 不是插件而是核心**：35.0.0 起从 `druid.extensions.loadList` 删掉 `druid-multi-stage-query`，否则未来版本无法启动。SQL-based ingestion（`INSERT INTO ... SELECT` / `REPLACE`）就长在 MSQ 上。
 - **Dart 的并发旋钮**：`druid.msq.dart.controller.concurrentQueries`（Broker 侧，默认 1）、`druid.msq.dart.worker.concurrentQueries`（Historical 侧，默认等于 merge buffer 数）、`druid.msq.dart.worker.heapFraction`（默认 0.35）。38.0.0 起支持 worker 段预取（`segmentLoadAheadCount`）与后台拉取云存储输入文件（`backgroundFetchExternalFiles`，默认开）。36.0.0 起 Dart 有查询报告（`/druid/v2/sql/queries/<id>/reports`），37.0.0 起有 `sys.queries` 系统表（默认关，`druid.sql.planner.enableSysQueriesTable=true` 开启）。
 - **查询上下文是一等公民**：`priority`（优先级，配合 laning）、`timeout`、`useCache`、`realtimeSegmentsMode`（38.0.0 取代 `realtimeSegmentsOnly`，取值 `include`/`exclude`/`exclusive`，用于蓝绿部署时只查新副本）等。Broker 侧 37.0.0 起还支持动态查询黑名单（`queryBlocklist`，按数据源/查询类型/上下文匹配，无需重启）。
+
+![图 5. 三套引擎的三种拓扑：读法——差别不在语法而在执行位置与并行单位，同一份 SQL 换引擎等于换一套失败模式](./img/druid-engines.svg)
+
+## 39.0.0 在查询面的八处变化
+
+1. **官方 JDBC 驱动**：走 `/druid/v2/sql/`，官方建议替换 Avatica 驱动。三个实际收益——驱动侧连接管理（不再要求 sticky 负载均衡）、流式结果、支持 `SET` 与非 native 引擎。对 BI 工具而言，这意味着「换驱动即可，不用改连接模式」。
+2. **查询上下文参数改为强类型**：整数/长整型参数拒绝非整数（`1.5` 直接报 "Query context parameter [x] should be ..."，`5.0` 仍接受），不再截断或回绕。`maxSubqueryBytes` 也是强类型字符串参数（`auto` / `disabled` / 字节数）。
+3. **null 不再清掉服务端默认值**：过去查询上下文里的 `null`（或 `SET x = NULL`）会一路传到读侧、用内建默认；现在等同于「没设置」，`druid.query.default.context` 与 Broker 动态配置的默认值继续生效。要覆盖默认必须给显式值。
+4. **Dart worker 的公告/发现换了机制**：39.0.0 起由 Broker 侧的 `DartWorkerService` 承担。启用 Dart 的集群升级要按「先 Historical、后 Broker」，降级反向——顺序错了会出现「Historical 已是新版本但 Broker 找不到 worker」的空窗。
+
+强类型化是这版最容易被低估的变更：它把「悄悄生效的错误参数」变成显式失败。好处是不再被静默截断误导，代价是老脚本里 `SET` 的脏值会突然报错。
+
+还有几条同版本的查询面变化，按「会不会咬到你」排序：
+
+5. **规划阶段有了时间预算**：`druid.sql.planner.maxPlanningTimeMs`（运行时属性，默认 `0` 即不限）与同名查询上下文参数。超预算直接返回 HTTP 504，而不是让一个 Broker 线程被复杂 SQL 的规划拖住——这是「一条烂 SQL 拖垮整个 Broker」的止损阀。
+6. **可见性错误语义变了**：没有 READ 权限的表，查询报「表不存在」而不是「禁止访问」（恢复旧行为设 `druid.sql.planner.authorizeTableVisibility=false`）。同时 `INSERT` / `REPLACE` 需要目标表的 READ + WRITE 双权限；`INFORMATION_SCHEMA` 里也只列有 READ 权限的表。副作用是排障时的错误信息不再告诉你「其实你有表但没权限」。
+7. **响应尾部的协商**：`X-Druid-Response-Complete` 与 `X-Error-Message` 两个 HTTP trailer 现在只在请求带 `TE: trailers` 时才发。这修掉了 JDK 17.0.21 / 21.0.13 / 25.0.5 上 `java.net.http.HttpClient` 报 `ProtocolException: CR expected` 的老问题（Druid 自己的 JDBC 驱动也吃这个修复）。**自研客户端若要读这两个 trailer，必须显式发头**。
+8. **零散但好用的**：`CAST(x AS LONG)` 成为 `CAST(x AS BIGINT)` 的别名；`sys.segments` 支持 `datasource` 过滤下推（大集群上查段不再全表扫）；Dart 可以直接查 `sys` 等元数据表；`mergeBuffer/maxSpillProximity` 指标用 `[0,1]` 表示「最近的 groupBy 离落盘有多近」，是 spill 风险的早期预警。
 
 ## Joins
 

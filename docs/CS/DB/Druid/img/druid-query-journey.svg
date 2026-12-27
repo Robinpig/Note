@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4103" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4120" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条查询的四段旅程</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——先查缓存、再拆段、再 scatter、最后 gather；每一段都有独立的超时与失败语义</text>
+  <rect x="44" y="96" width="180" height="92" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="134.0" y="146.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">① 入口</text>
+  <text x="134.0" y="163.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">Router 按数据源路由到 Broker</text>
+  <rect x="254" y="96" width="240" height="92" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="374.0" y="146.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">② 拆段</text>
+  <text x="374.0" y="163.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">按段时间线切成子查询</text>
+  <rect x="464" y="96" width="240" height="92" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="584.0" y="146.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">③ scatter</text>
+  <text x="584.0" y="163.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">发到持有相关段的节点</text>
+  <rect x="674" y="96" width="240" height="92" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="794.0" y="146.0" font-size="10.4" fill="#22303C" text-anchor="middle" font-weight="700">④ gather</text>
+  <text x="794.0" y="163.0" font-size="8.4" fill="#6C7A88" text-anchor="middle">合并、截断、返回</text>
+  <path d="M228 142 L250 142" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M500 142 L518 142" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M710 142 L728 142" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="44" y="216" width="900" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="231" font-size="10.5" fill="#D9822B" font-weight="700">短路：结果缓存</text>
+  <text x="66" y="252" font-size="9.4" fill="#33414F">Broker 与 Historical 都按「段 ID」缓存中间与最终结果，所以同一看板的重复查询几乎免费</text>
+  <text x="66" y="278" font-size="9.4" fill="#B03A2E">缓存按段 ID 管理 → 段换版本即失效，这也是「版本号」存在的另一个理由；useCache=false 可关</text>
+  <rect x="44" y="328" width="440" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="343" font-size="10.5" fill="#3C6E9F" font-weight="700">等，还是不等</text>
+  <text x="62" y="366" font-size="9.2" fill="#33414F">默认：block 不完整就等——查询会挂到段加载完</text>
+  <text x="62" y="392" font-size="9.2" fill="#33414F">线性分片（linear shardSpec）例外：不完整即返回</text>
+  <text x="62" y="418" font-size="9.2" fill="#B03A2E">所以「偶发变慢」的第一嫌疑是段加载，不是 SQL</text>
+  <text x="62" y="450" font-size="9" fill="#6C7A88">查 sys.segments 看 block 完整性与加载节点</text>
+  <text x="62" y="472" font-size="9" fill="#6C7A88">看 Historical 的加载队列与本地盘余量</text>
+  <rect x="504" y="328" width="440" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="343" font-size="10.5" fill="#D9822B" font-weight="700">三套引擎，三种拓扑</text>
+  <text x="522" y="366" font-size="9.2" fill="#33414F">native：段内单线程，Broker 合并（默认）</text>
+  <text x="522" y="392" font-size="9.2" fill="#33414F">MSQ task：多 stage + shuffle，跑在任务里</text>
+  <text x="522" y="418" font-size="9.2" fill="#33414F">Dart：Broker 当控制器、Historical 多线程</text>
+  <text x="522" y="450" font-size="9" fill="#B03A2E">同一份 SQL 换引擎 = 换一套失败模式</text>
+  <text x="522" y="472" font-size="9" fill="#6C7A88">先用 EXPLAIN PLAN FOR 看它选了哪个</text>
+  <rect x="44" y="498" width="900" height="110" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="513" font-size="10.5" fill="#3C6E9F" font-weight="700">四个常见症状的定位顺序</text>
+  <text x="66" y="534" font-size="9.4" fill="#33414F">查询慢 → 段是否在加载 → 缓存是否命中 → laning/优先级 → 查询黑名单是否误伤</text>
+  <text x="66" y="560" font-size="9.4" fill="#33414F">结果少 → 时间过滤是否命中段 → 实时段是否发布 → rollup 是否吞了明细</text>
+  <text x="66" y="586" font-size="9.4" fill="#33414F">报错 → 广播表超限（BroadcastTablesTooLarge）→ 同键行超限（TooManyRowsWithSameKey）</text>
+  <text x="44" y="646" font-size="10.2" fill="#495057">Broker 不存段这件事决定了它的扩缩容：加 Broker 只加并发入口，不加数据容量；容量要加 Historical</text>
+  <text x="44" y="674" font-size="10.2" fill="#6C7A88">反过来说，Broker 上的段元数据缓存与结果缓存都是「每个实例各一份」，加实例不等于加缓存命中率</text>
+</svg>

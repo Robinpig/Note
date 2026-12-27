@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4112" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4129" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">六类角色、三个外部依赖、三处边界</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——写路径从 Overlord 到深存储，读路径从 Broker 到 Historical，两条路径只在元数据库汇合</text>
+  <rect x="320" y="88" width="200" height="44" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="420.0" y="114.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Router（可选）</text>
+  <path d="M420 132 L420 152" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="44" y="152" width="600" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="167" font-size="10.5" fill="#D9822B" font-weight="700">查询侧</text>
+  <rect x="60" y="176" width="270" height="76" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="198" font-size="10.4" fill="#22303C" font-weight="700">Broker ×N</text>
+  <text x="76" y="218" font-size="8.8" fill="#495057">拆段、scatter/gather、合并结果</text>
+  <text x="76" y="236" font-size="8.8" fill="#6C7A88">持结果缓存；自己不存段</text>
+  <rect x="400" y="176" width="228" height="76" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="416" y="198" font-size="10.4" fill="#22303C" font-weight="700">Historical ×N</text>
+  <text x="416" y="218" font-size="8.8" fill="#495057">加载段、mmap、按段执行</text>
+  <text x="416" y="236" font-size="8.8" fill="#6C7A88">按 tier 分组，本地盘是硬约束</text>
+  <path d="M330 214 L400 214" fill="none" stroke="#3C6E9F" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="365" y="206" font-size="8.6" fill="#3C6E9F" text-anchor="middle">查询</text>
+  <rect x="44" y="276" width="600" height="112" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="291" font-size="10.5" fill="#D9822B" font-weight="700">摄取侧</text>
+  <rect x="60" y="300" width="270" height="76" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="322" font-size="10.4" fill="#22303C" font-weight="700">Overlord ×2</text>
+  <text x="76" y="342" font-size="8.8" fill="#495057">接任务、派给 worker、管 supervisor</text>
+  <text x="76" y="360" font-size="8.8" fill="#6C7A88">任务锁与 compaction supervisor 在这</text>
+  <rect x="400" y="300" width="228" height="76" rx="9" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="416" y="322" font-size="10.4" fill="#22303C" font-weight="700">MiddleManager / Peon</text>
+  <text x="416" y="342" font-size="8.8" fill="#495057">一任务一进程（Peon）</text>
+  <text x="416" y="360" font-size="8.8" fill="#6C7A88">K8s 可绕开 MM 直接起 pod</text>
+  <path d="M330 338 L400 338" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="365" y="330" font-size="8.6" fill="#D9822B" text-anchor="middle">写段</text>
+  <rect x="44" y="388" width="600" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="403" font-size="10.5" fill="#D9822B" font-weight="700">协调侧</text>
+  <rect x="60" y="412" width="568" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="76" y="436" font-size="9.6" fill="#33414F">Coordinator ×2  决定每段该落在哪台 Historical 上</text>
+  <text x="76" y="456" font-size="9.6" fill="#6C7A88">规则计算、负载/淘汰调度、压实与均衡都长在这条线上</text>
+  <rect x="660" y="152" width="276" height="328" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="670" y="167" font-size="10.5" fill="#D9822B" font-weight="700">三处最容易混淆的边界</text>
+  <text x="676" y="190" font-size="8.8" fill="#33414F">① Coordinator 不服务查询，</text>
+  <text x="676" y="206" font-size="8.8" fill="#33414F">Broker 不服务段——查不到数</text>
+  <text x="676" y="222" font-size="8.8" fill="#B03A2E">先确认段到底有没有加载上</text>
+  <text x="676" y="256" font-size="8.8" fill="#33414F">② 实时任务在发布前也服务查询，</text>
+  <text x="676" y="272" font-size="8.8" fill="#33414F">这就是「实时段」；发布之后</text>
+  <text x="676" y="288" font-size="8.8" fill="#B03A2E">责任交给 Historical</text>
+  <text x="676" y="322" font-size="8.8" fill="#33414F">③ 一个 MiddleManager 挂掉，</text>
+  <text x="676" y="338" font-size="8.8" fill="#33414F">只损失它手上的 Peon，任务</text>
+  <text x="676" y="354" font-size="8.8" fill="#B03A2E">重跑即可，数据不丢</text>
+  <text x="676" y="392" font-size="8.8" fill="#6C7A88">↑ 三条都源于「角色各管一段，</text>
+  <text x="676" y="408" font-size="8.8" fill="#6C7A88">不互相兜底」这个设计前提</text>
+  <text x="676" y="446" font-size="8.8" fill="#6C7A88">六类角色 = 同一个发行包 +</text>
+  <text x="676" y="462" font-size="8.8" fill="#6C7A88">六份 runtime.properties</text>
+  <rect x="44" y="508" width="290" height="76" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="58" y="532" font-size="10.4" fill="#22303C" font-weight="700">元数据库</text>
+  <text x="58" y="552" font-size="8.8" fill="#495057">段记录/任务/规则/压实状态</text>
+  <text x="58" y="570" font-size="8.8" fill="#6C7A88">唯一事实来源，挂了集群只读</text>
+  <rect x="348" y="508" width="290" height="76" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="362" y="532" font-size="10.4" fill="#22303C" font-weight="700">深存储</text>
+  <text x="362" y="552" font-size="8.8" fill="#495057">只放段文件本体</text>
+  <text x="362" y="570" font-size="8.8" fill="#6C7A88">任务写、Historical 读，互不通信</text>
+  <rect x="652" y="508" width="290" height="76" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="666" y="532" font-size="10.4" fill="#22303C" font-weight="700">协调层</text>
+  <text x="666" y="552" font-size="8.8" fill="#495057">ZooKeeper（可换 Consul 扩展）</text>
+  <text x="666" y="570" font-size="8.8" fill="#6C7A88">只做选主与服务发现</text>
+  <text x="44" y="620" font-size="10" fill="#B03A2E">段是唯一需要对齐的事实：摄取产出段、服务加载段、查询消费段——三者只通过段耦合</text>
+  <text x="44" y="648" font-size="9.4" fill="#6C7A88">扩容也是按段算的：Historical 按「能放多少段」扩，Broker 按 QPS 扩，MiddleManager 按任务并发扩</text>
+</svg>

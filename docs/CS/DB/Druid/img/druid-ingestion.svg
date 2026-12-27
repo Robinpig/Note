@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4106" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">摄取：一份规格、两条路径、一个发布边界</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——规格五段决定「变成什么段」，批与流只决定「怎么读」，发布决定「什么时候可查」</text>
+  <rect x="44" y="88" width="300" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">规格五段</text>
+  <text x="66" y="128" font-size="9.4" fill="#22303C" font-weight="700">dataSchema</text>
+  <text x="66" y="148" font-size="8.6" fill="#6C7A88">时间列 / 维度 / 度量 / 转换 / 粒度</text>
+  <text x="66" y="188" font-size="9.4" fill="#22303C" font-weight="700">ioConfig</text>
+  <text x="66" y="208" font-size="8.6" fill="#6C7A88">inputSource + inputFormat</text>
+  <text x="66" y="248" font-size="9.4" fill="#22303C" font-weight="700">tuningConfig</text>
+  <text x="66" y="268" font-size="8.6" fill="#6C7A88">段大小 / 内存 / 分区</text>
+  <text x="66" y="308" font-size="9.4" fill="#22303C" font-weight="700">SQL 子句</text>
+  <text x="66" y="328" font-size="8.6" fill="#6C7A88">PARTITIONED / CLUSTERED / OVERWRITE</text>
+  <text x="66" y="368" font-size="9.4" fill="#22303C" font-weight="700">catalog DDL（39 实验）</text>
+  <text x="66" y="388" font-size="8.6" fill="#6C7A88">把列与布局声明到表上</text>
+  <rect x="372" y="88" width="260" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="382" y="103" font-size="10.5" fill="#D9822B" font-weight="700">批：一次性任务</text>
+  <text x="392" y="124" font-size="9" fill="#33414F">native batch（index_parallel）</text>
+  <text x="392" y="148" font-size="9" fill="#33414F">SQL 摄取 INSERT/REPLACE</text>
+  <text x="392" y="176" font-size="9" fill="#B03A2E">Hadoop 摄取 37.0.0 已移除</text>
+  <text x="392" y="202" font-size="8.6" fill="#6C7A88">替代：读 Parquet/ORC 或外部预写</text>
+  <rect x="372" y="244" width="260" height="144" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="382" y="259" font-size="10.5" fill="#D9822B" font-weight="700">流：常驻 supervisor</text>
+  <text x="392" y="280" font-size="9" fill="#33414F">Kafka / Kinesis，exactly-once</text>
+  <text x="392" y="304" font-size="9" fill="#33414F">37.0.0 起用 ioConfig 的</text>
+  <text x="392" y="326" font-size="8.8" fill="#6C7A88">inputSource/inputFormat（parser 已删）</text>
+  <text x="392" y="352" font-size="9" fill="#B03A2E">39.0.0：按 header / 分区过滤</text>
+  <rect x="660" y="88" width="284" height="300" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="670" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">发布边界</text>
+  <text x="680" y="124" font-size="9" fill="#33414F">内存/本地盘累积 → 攒满即发布</text>
+  <text x="680" y="152" font-size="9" fill="#33414F">写深存储 → 写元数据库 → 通知加载</text>
+  <text x="680" y="180" font-size="9" fill="#33414F">发布前：实时段也参与查询</text>
+  <text x="680" y="208" font-size="9" fill="#33414F">发布后：Historical 接管、任务退出</text>
+  <text x="680" y="244" font-size="9" fill="#B03A2E">所以「数据到哪了」先问发布</text>
+  <text x="680" y="272" font-size="8.8" fill="#6C7A88">realtimeSegmentsMode 控制查不查实时段</text>
+  <text x="680" y="300" font-size="8.8" fill="#6C7A88">（include / exclude / exclusive）</text>
+  <text x="680" y="332" font-size="8.8" fill="#6C7A88">exclusive 就是蓝绿切换期只查新副本</text>
+  <rect x="44" y="412" width="900" height="118" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="427" font-size="10.5" fill="#D9822B" font-weight="700">摄取期决定、事后难改的三件事</text>
+  <text x="66" y="448" font-size="9.2" fill="#33414F">① rollup：同一时间粒度 + 维度组合合成一行，存储远小于原始事件，但明细永久丢失 —— 只能 reindex 找回</text>
+  <text x="66" y="474" font-size="9.2" fill="#33414F">② segmentGranularity：决定段的时间粒度，直接影响段数量与大小；粗了查得慢，细了段太碎</text>
+  <text x="66" y="500" font-size="9.2" fill="#B03A2E">③ 时间列解析：timestampSpec 解析失败的行会被丢弃 —— 「数据少了」最常见的原因</text>
+  <rect x="44" y="550" width="900" height="100" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="565" font-size="10.5" fill="#3C6E9F" font-weight="700">39.0.0 的三处摄取变化</text>
+  <text x="66" y="586" font-size="9.2" fill="#33414F">Kafka 头过滤（headerBasedFilterConfig，过滤掉的记录偏移仍前进）与按分区摄取（ioConfig.partitionIds）</text>
+  <text x="66" y="612" font-size="9.2" fill="#33414F">Protobuf 保留 proto3 非 optional 字段的默认值（此前 0/''/false 被写成 null）；regex 输入支持 RE2/J</text>
+  <text x="66" y="638" font-size="9.2" fill="#B03A2E">INSERT/REPLACE 需要对目标表的 READ 权限（除非关掉 druid.sql.planner.authorizeTableVisibility）</text>
+  <text x="44" y="690" font-size="10" fill="#495057">排 lag 的顺序：supervisor 状态 → 任务数是否够 → Kafka 消费 lag → 成本扩缩是否把任务数压得太低</text>
+</svg>

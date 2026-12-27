@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="720" viewBox="0 0 980 720" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="720" fill="#FCFBF6"/>
+  <rect width="980" height="720" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三套引擎：同一份 SQL，三种拓扑</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——差别不在语法，在执行位置与并行单位；选错引擎的表现是「慢得没道理」或「根本跑不动」</text>
+  <rect x="44" y="88" width="292" height="268" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">native</text>
+  <text x="64" y="132" font-size="9.2" fill="#33414F">· Broker 拆段、Historical 执行</text>
+  <text x="64" y="176" font-size="9.2" fill="#33414F">· 段内单线程，段间并行</text>
+  <text x="64" y="220" font-size="9.2" fill="#33414F">· 擅长固定形状、高 QPS 看板</text>
+  <text x="64" y="264" font-size="9.2" fill="#33414F">· GA，默认</text>
+  <rect x="344" y="88" width="292" height="268" rx="6" fill="#FFFFFF" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="354" y="103" font-size="10.5" fill="#D9822B" font-weight="700">MSQ task</text>
+  <text x="364" y="132" font-size="9.2" fill="#33414F">· 跑在摄取任务的 worker 里</text>
+  <text x="364" y="176" font-size="9.2" fill="#33414F">· stage 级多 worker + shuffle</text>
+  <text x="364" y="220" font-size="9.2" fill="#33414F">· 擅长 SQL 摄取与大 join</text>
+  <text x="364" y="264" font-size="9.2" fill="#33414F">· 35.0.0 起核心</text>
+  <rect x="644" y="88" width="292" height="268" rx="6" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="654" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">Dart</text>
+  <text x="664" y="132" font-size="9.2" fill="#33414F">· Broker 当控制器</text>
+  <text x="664" y="176" font-size="9.2" fill="#33414F">· Historical 多线程 + 内存 shuffle</text>
+  <text x="664" y="220" font-size="9.2" fill="#33414F">· 擅长高基数精确 groupBy</text>
+  <text x="664" y="264" font-size="9.2" fill="#33414F">· 实验性</text>
+  <rect x="44" y="376" width="900" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="391" font-size="10.5" fill="#D9822B" font-weight="700">join 的两条路</text>
+  <text x="66" y="412" font-size="9.2" fill="#33414F">broadcast（默认）：维表广播进内存，主表逐行探测；要求广播侧够小，超了报 BroadcastTablesTooLarge，且只支持等值 + LEFT/INNER/CROSS</text>
+  <text x="66" y="438" font-size="9.2" fill="#33414F">sortMerge：两侧按键分区排序后归并，无总规模上限，但单键行数有上限（TooManyRowsWithSameKey）；支持 FULL/RIGHT</text>
+  <text x="66" y="470" font-size="9" fill="#B03A2E">lookup join：小维表注册成 lookup 当内存字典，不走 join 引擎 —— 星型模型的标准姿势</text>
+  <rect x="44" y="514" width="440" height="124" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="529" font-size="10.5" fill="#3C6E9F" font-weight="700">缓存三层</text>
+  <text x="62" y="550" font-size="9.2" fill="#33414F">段级结果缓存：按段 ID 存中间/最终结果</text>
+  <text x="62" y="576" font-size="9.2" fill="#33414F">段元数据缓存：Broker 侧，37 起默认开</text>
+  <text x="62" y="602" font-size="9.2" fill="#33414F">摄取期预聚合：rollup / projections</text>
+  <text x="62" y="628" font-size="9" fill="#B03A2E">最彻底的缓存是不算 —— 也是事后最难改的</text>
+  <rect x="504" y="514" width="440" height="124" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="529" font-size="10.5" fill="#D9822B" font-weight="700">近似聚合的代价</text>
+  <text x="522" y="550" font-size="9.2" fill="#33414F">theta：可集合运算；HLL：超大规模去重</text>
+  <text x="522" y="576" font-size="9.2" fill="#33414F">quantiles：分位数；可在摄取时存中间态</text>
+  <text x="522" y="602" font-size="9.2" fill="#33414F">histogram 扩展已废弃，迁到 datasketches</text>
+  <text x="522" y="628" font-size="9" fill="#B03A2E">报数前先对齐：近似结果不能当精确去重</text>
+  <text x="44" y="672" font-size="10" fill="#B03A2E">39.0.0 的两个查询面变化：官方 JDBC 驱动取代 Avatica（驱动侧连接管理、流式结果、支持 SET）；查询上下文参数改为强类型</text>
+  <text x="44" y="700" font-size="10" fill="#495057">强类型意味着 1.5 这类值不再被截断成 1 —— 过去「悄悄变了」的查询参数，现在会直接报错</text>
+</svg>

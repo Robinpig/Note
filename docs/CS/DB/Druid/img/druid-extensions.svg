@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4108" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4125" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">扩展：两级体系与进程级装载</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——core 随包分发、contrib 用 pull-deps 拉、classpath 直接放；装不装、装哪些按角色而定</text>
+  <rect x="44" y="88" width="900" height="96" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">core extensions：随 tarball 分发，community 维护</text>
+  <text x="66" y="124" font-size="9.2" fill="#33414F">在 extensions/ 目录里，写进 druid.extensions.loadList 即可生效；深存储、元数据库、Kafka/Kinesis 摄取、安全、部分查询函数都在这一级</text>
+  <text x="66" y="152" font-size="9.2" fill="#B03A2E">MSQ 自 35.0.0 起已升为核心能力 —— loadList 里残留 druid-multi-stage-query 反而是必须删掉的误配</text>
+  <rect x="44" y="200" width="900" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="215" font-size="10.5" fill="#D9822B" font-weight="700">contrib extensions：需 pull-deps 拉取</text>
+  <text x="66" y="232" font-size="8.8" fill="#495057">java -cp "lib/*" -Ddruid.extensions.directory="extensions" \</text>
+  <text x="66" y="256" font-size="8.8" fill="#495057">  org.apache.druid.cli.Main tools pull-deps \</text>
+  <text x="66" y="280" font-size="8.8" fill="#495057">  -c "org.apache.druid.extensions.contrib:&lt;NAME&gt;:&lt;VERSION&gt;"</text>
+  <text x="66" y="296" font-size="8.8" fill="#6C7A88">groupId 几乎都是 org.apache.druid.extensions.contrib；拉完仍要加进 loadList</text>
+  <rect x="44" y="326" width="900" height="84" rx="6" fill="#F8FAFC" stroke="#495057" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="341" font-size="10.5" fill="#495057" font-weight="700">classpath：直接放 jar 也能加载</text>
+  <text x="66" y="362" font-size="9.2" fill="#33414F">没有类加载器隔离，依赖冲突自己兜底；只适合「临时验证」或「自研扩展」</text>
+  <text x="66" y="388" font-size="9.2" fill="#6C7A88">生产上更稳的做法是自建 contrib 仓库，用统一版本锁定</text>
+  <rect x="44" y="426" width="440" height="140" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="441" font-size="10.5" fill="#3C6E9F" font-weight="700">按角色最小化</text>
+  <text x="62" y="462" font-size="9.2" fill="#33414F">Broker：不需要深存储扩展</text>
+  <text x="62" y="488" font-size="9.2" fill="#33414F">Historical：不需要 kerberos 之外的写侧扩展</text>
+  <text x="62" y="514" font-size="9.2" fill="#33414F">Peon：需要输入格式 + 深存储写权限</text>
+  <text x="62" y="544" font-size="9" fill="#B03A2E">装载是进程级的：一个角色起不来，先看它的 loadList</text>
+  <rect x="504" y="426" width="440" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="441" font-size="10.5" fill="#D9822B" font-weight="700">39.0.0 的扩展新增</text>
+  <text x="522" y="462" font-size="9.2" fill="#33414F">druid-opa-authorizer：用 Rego 策略做授权</text>
+  <text x="522" y="488" font-size="9.2" fill="#33414F">支持 Basic 与 LDAP 身份，按资源×动作判定</text>
+  <text x="522" y="514" font-size="9.2" fill="#33414F">k8sNodeLabel：从节点标签取配置值</text>
+  <text x="522" y="544" font-size="9" fill="#6C7A88">LDAP 组授权：兼容不返回 memberOf 的服务器</text>
+  <text x="44" y="606" font-size="10.2" fill="#495057">「Druid 支持 X 吗」的正确问法是「装哪个扩展、装在哪些角色上」——同一集群里不同角色的 loadList 本来就可以不同</text>
+  <text x="44" y="634" font-size="10" fill="#6C7A88">反过来，扩展也是升级风险源：contrib 跟着大版本走，跨版本升级时它往往比 core 更晚就绪</text>
+</svg>

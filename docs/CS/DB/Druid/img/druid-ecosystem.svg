@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4109" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4126" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="700" fill="#FCFBF6"/>
+  <rect width="980" height="700" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">生态位：围绕「段」的三面接口</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——左边进、右边出、上面被别的引擎反查；它不是数据湖格式，而是一个被查询的服务</text>
+  <rect x="44" y="88" width="240" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#D9822B" font-weight="700">写入侧</text>
+  <text x="64" y="124" font-size="9.4" fill="#22303C" font-weight="700">Kafka / Kinesis</text>
+  <text x="64" y="148" font-size="8.6" fill="#6C7A88">原生 supervisor，exactly-once</text>
+  <text x="64" y="184" font-size="9.4" fill="#22303C" font-weight="700">文件 / 对象存储</text>
+  <text x="64" y="208" font-size="8.6" fill="#6C7A88">CSV / JSON / Parquet / ORC</text>
+  <text x="64" y="244" font-size="9.4" fill="#22303C" font-weight="700">湖仓表</text>
+  <text x="64" y="268" font-size="8.6" fill="#6C7A88">Iceberg / Delta（contrib）</text>
+  <text x="64" y="304" font-size="9.4" fill="#22303C" font-weight="700">上游加工</text>
+  <text x="64" y="326" font-size="8.6" fill="#6C7A88">Spark / Flink / CDC 的输出</text>
+  <rect x="340" y="88" width="300" height="250" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="350" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">Druid</text>
+  <text x="360" y="124" font-size="9.6" fill="#22303C" font-weight="700">不可变段 + 深存储</text>
+  <text x="360" y="152" font-size="9.6" fill="#22303C" font-weight="700">多角色集群</text>
+  <text x="360" y="180" font-size="9.6" fill="#22303C" font-weight="700">SQL 与原生 JSON 双入口</text>
+  <text x="360" y="216" font-size="9" fill="#B03A2E">定位：实时摄取 + 高并发查询</text>
+  <text x="360" y="244" font-size="9" fill="#6C7A88">代价：段管理与六角色运维</text>
+  <text x="360" y="280" font-size="9" fill="#33414F">39.0.0：官方 JDBC 驱动</text>
+  <text x="360" y="306" font-size="9" fill="#33414F">native / MSQ / Dart 三引擎</text>
+  <rect x="696" y="88" width="240" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="706" y="103" font-size="10.5" fill="#D9822B" font-weight="700">读取侧</text>
+  <text x="716" y="124" font-size="9.4" fill="#22303C" font-weight="700">SQL API / JDBC</text>
+  <text x="716" y="148" font-size="8.6" fill="#6C7A88">BI 工具的标准接法</text>
+  <text x="716" y="184" font-size="9.4" fill="#22303C" font-weight="700">Superset / Grafana</text>
+  <text x="716" y="208" font-size="8.6" fill="#6C7A88">Metabase / Tableau 有驱动</text>
+  <text x="716" y="244" font-size="9.4" fill="#22303C" font-weight="700">sys.* 系统表</text>
+  <text x="716" y="268" font-size="8.6" fill="#6C7A88">segments / servers / tasks / queries</text>
+  <text x="716" y="304" font-size="9.4" fill="#22303C" font-weight="700">控制台</text>
+  <text x="716" y="326" font-size="8.6" fill="#6C7A88">Router 托管的运维与调试界面</text>
+  <rect x="44" y="356" width="900" height="110" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="371" font-size="10.5" fill="#3C6E9F" font-weight="700">反向：别的引擎来查 Druid</text>
+  <text x="66" y="392" font-size="9.2" fill="#33414F">Trino / Presto 的 druid 连接器把数据源当外表联邦查询 —— 能下推的只有时间过滤与简单投影，重聚合仍在引擎侧</text>
+  <text x="66" y="418" font-size="9.2" fill="#33414F">Flink / Spark 有写侧连接器，但生产更常见的是「写到 Kafka/Parquet 再由 Druid 摄取」的间接路线</text>
+  <text x="66" y="446" font-size="9.2" fill="#B03A2E">共同限制：段是私有格式，跨引擎共享必须显式导出（或走湖仓扩展反向入湖）</text>
+  <rect x="44" y="482" width="900" height="120" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="497" font-size="10.5" fill="#D9822B" font-weight="700">与邻居的分界</text>
+  <text x="66" y="518" font-size="9.2" fill="#33414F">vs ClickHouse：Druid 多角色 + 松耦合摄取，卖实时与弹性；ClickHouse 单体极致扫描、部署极简</text>
+  <text x="66" y="544" font-size="9.2" fill="#33414F">vs Pinot：架构最近亲（都是实时 OLAP + 段）；Pinot 与 Kafka 耦合更深、部署面更窄</text>
+  <text x="66" y="570" font-size="9.2" fill="#33414F">vs Doris：Doris 兼容 MySQL、join 强；Druid 时序分区、摄取实时性强。vs Presto：Presto 不存数据</text>
+  <text x="44" y="640" font-size="10.2" fill="#B03A2E">选型的真实分界线不是功能清单，而是「你愿意为实时摄取与高并发付出多少运维复杂度」</text>
+  <text x="44" y="668" font-size="10" fill="#495057">反过来，如果团队已经在运维 Kafka + K8s，Druid 的边际成本会显著低于自建一套 MPP 数仓</text>
+</svg>

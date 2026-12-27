@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> 基线：Apache Druid 39.0.0（2026-11-19；运行需 Java 25）。
+
 ## Introduction
 
 Druid 的摄取面回答一个问题：**外部数据怎么变成深存储里的分片**。所有摄取最终都收敛到同一份「摄取规格」（ingestion spec），区别只在谁执行：批摄取是一次性任务（native batch 或 MSQ/SQL），流摄取是常驻 supervisor（Kafka/Kinesis）。37.0.0 是一次大断代——Hadoop 摄取整体移除、流摄取的 `parser` 被 `inputSource`/`inputFormat` 取代。本页按规格结构、批、流、输入矩阵四条线展开；摄取产生的分片长什么样在 [Storage_Format](/docs/CS/DB/Druid/Storage_Format.md)，之后的管理在 [Data_Management](/docs/CS/DB/Druid/Data_Management.md)。
@@ -18,6 +21,8 @@ SQL 上下文
 - **`timestampSpec` 决定 `__time`**：没解析出时间的行会被丢弃（或按配置落到别的列），这是「数据量少了」最常见的根因。
 - **`transformSpec` 是行级表达式转换**：过滤、派生列、类型转换都在摄取时完成，落段即最终形态——摄取期转换比查询期转换便宜一个量级。
 - **schema 自动发现**：不显式声明列时，Druid 从采样数据推断列名与类型；混合类型列默认按 `auto` 处理（31.0.0 起数组摄入默认走 `array` 模式）。
+
+![图 6. 摄取的三件套：读法——左边规格五段决定「变成什么段」，中间批与流决定「怎么读」，右边发布决定「何时可查」](./img/druid-ingestion.svg)
 
 ## Batch Ingestion
 
@@ -64,6 +69,19 @@ CLUSTERED BY channel
 ### Realtime Segments and Publishing
 
 流任务先在内存/本地盘累积行（`maxRowsInMemory` 控制），攒满一个段就发布：写深存储、进元数据库、通知 Historical 加载，之后实时任务不再持有这段数据。发布前的「实时段」也参与查询（38.0.0 起用 `realtimeSegmentsMode` 控制查不查它们）。**发布是查询可见性的边界**——这也是流摄取「数据到哪了」这类问题的排查点。
+
+## 39.0.0 在摄取面的四处变化
+
+- **Kafka 头过滤**：supervisor 的 `ioConfig` 加 `headerBasedFilterConfig`，用 `in` 过滤器按消息头挑记录（`dimension` 是头名、`values` 是允许值）。被过滤掉的记录**偏移仍然前进**，所以不会卡住消费；过滤是宽松语义——没这个头、头值为 null/空、解码失败、求值异常，一律照常摄入。新增 `ingest/events/filtered` 指标统计丢弃量。收益是「只订一个 topic 里的一类消息」时，CPU 与内存直接省下来。
+- **按分区摄取**：`ioConfig.partitionIds` 可只订指定分区，用于独立诊断或灰度验数。
+- **目录 DDL（实验）**：`CREATE` / `ALTER` 声明表的列、时间分区、聚簇、聚合 projections 与物理布局，替代在每个摄取规格里重复写。默认关闭，开 `druid.sql.planner.enableCatalogDdl=true`。它的意义是把「表的形状」从「每次任务的参数」提升成「一份可以被版本控制的定义」。
+- **两处语义修正**：Protobuf 不再把 proto3 非 optional 字段的默认值（`0` / `""` / `false` / 枚举首值）写成 null；regex 输入格式支持 RE2/J。前者会让老任务的空值统计悄悄变化，后者只是多一个引擎可选。
+
+另外三条与权限、规模相关的硬变更：
+
+- **`INSERT` / `REPLACE` 需要对目标数据源的 READ 权限**（除非显式关掉 `druid.sql.planner.authorizeTableVisibility`）。只授了写权限的账号升级后会失败。
+- **成本型自动扩缩更稳了**：决策从「瞬时指标」改为「运行平均」，并新增 critical lag 阈值——lag 到阈值 75% 时绕过扩容边界，到 100% 直接拉满任务数；也可以用 `minScaleUpDelay` / `minScaleDownDelay` 与 `taskDuration` 的比例来选「高敏/低敏」两种冷却形态。副作用是趋势突变时的响应会稍慢。
+- **S3 客户端改用 AWS 推荐的标准重试策略**，用 `druid.s3.retryMode` / `druid.s3.maxAttempts` 调；S3 兼容存储若要求 MD5 校验和，开 `druid.s3.enableLegacyMd5=true`。
 
 ## Input Sources and Formats
 

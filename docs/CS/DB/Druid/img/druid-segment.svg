@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4104" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">段文件的解剖：三层命名与列内三件套</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——左边从数据源切到段，右边看维度列如何被拆成字典、列表、位图三件套</text>
+  <rect x="44" y="88" width="420" height="250" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">从数据源到文件</text>
+  <text x="64" y="124" font-size="9.6" fill="#22303C" font-weight="700">datasource（逻辑表）</text>
+  <text x="84" y="152" font-size="9.2" fill="#33414F">interval（时间区间，由 segmentGranularity 决定）</text>
+  <text x="104" y="180" font-size="9.2" fill="#33414F">segment（不可变文件目录）</text>
+  <text x="124" y="208" font-size="8.8" fill="#6C7A88">version.bin（4 字节格式版本，v9 = 0x09）</text>
+  <text x="124" y="234" font-size="8.8" fill="#6C7A88">meta.smoosh（其他 smoosh 文件的目录）</text>
+  <text x="124" y="260" font-size="8.8" fill="#6C7A88">XXXX.smoosh（列数据，单文件 ≤ 2 GB）</text>
+  <text x="124" y="286" font-size="8.8" fill="#6C7A88">index.drd（schema / 区间 / 分片规格）</text>
+  <text x="64" y="320" font-size="9" fill="#B03A2E">段 ID = datasource_interval_version_partitionNum</text>
+  <rect x="488" y="88" width="456" height="250" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="498" y="103" font-size="10.5" fill="#D9822B" font-weight="700">维度列的三个数据结构</text>
+  <text x="508" y="124" font-size="9.6" fill="#22303C" font-weight="700">Dictionary  值 → 整数 ID</text>
+  <text x="528" y="148" font-size="9" fill="#6C7A88">Justin Bieber → 0 ，Ke$ha → 1</text>
+  <text x="508" y="180" font-size="9.6" fill="#22303C" font-weight="700">List  每行的字典 ID</text>
+  <text x="528" y="204" font-size="9" fill="#6C7A88">[0, 0, 1, 1]（第 3、4 行是 Ke$ha）</text>
+  <text x="508" y="236" font-size="9.6" fill="#22303C" font-weight="700">Bitmap  每个值一个位图（倒排索引）</text>
+  <text x="528" y="260" font-size="9" fill="#6C7A88">Ke$ha → [0,0,1,1]；与/或/非都是位图运算</text>
+  <text x="508" y="300" font-size="9" fill="#B03A2E">过滤只碰位图，聚合可绕开 List —— 这就是「按维度过滤」便宜的原因</text>
+  <rect x="44" y="356" width="900" height="128" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="371" font-size="10.5" fill="#3C6E9F" font-weight="700">null 与多值：两处语义暗礁</text>
+  <text x="66" y="392" font-size="9.4" fill="#33414F">字符串 null 固定在字典 ID 0：只要出现过 null，它就占首位并有位图 → IS NULL 与 = '' 结果不同</text>
+  <text x="66" y="418" font-size="9.4" fill="#33414F">数值列的 null 单独一张位图，聚合时据此跳过</text>
+  <text x="66" y="444" font-size="9.4" fill="#33414F">多值列：List 项是数组、位图一行多个非零位；SQL 侧用 UNNEST 摊平，去重语义随之变化</text>
+  <text x="66" y="472" font-size="9.2" fill="#B03A2E">schema 可跨段不一致：缺列在默认模式像空值、在 SQL 兼容模式像 null —— 换集群跑出不同结果多半是这个开关</text>
+  <rect x="44" y="502" width="440" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="517" font-size="10.5" fill="#D9822B" font-weight="700">压缩是段级的</text>
+  <text x="62" y="538" font-size="9.2" fill="#33414F">值块默认 LZ4（可切 ZSTD）</text>
+  <text x="62" y="564" font-size="9.2" fill="#33414F">位图默认 Roaring（低基数可换 Concise）</text>
+  <text x="62" y="590" font-size="9.2" fill="#33414F">字符串 front-coded，37.0.0 起默认 v1</text>
+  <text x="62" y="618" font-size="9" fill="#B03A2E">换压缩 = reindex：indexSpec 作用于整个段</text>
+  <rect x="504" y="502" width="440" height="128" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="517" font-size="10.5" fill="#3C6E9F" font-weight="700">两道格式单向门</text>
+  <text x="522" y="538" font-size="9.2" fill="#33414F">v9 是当前默认；v10 自 36.0.0 起实验（buildV10）</text>
+  <text x="522" y="564" font-size="9.2" fill="#33414F">v10 与旧版不兼容：开了就降不回去，只能 reindex</text>
+  <text x="522" y="590" font-size="9.2" fill="#33414F">front-coded v0 → v1 同理，26.x 直升要重写</text>
+  <text x="522" y="618" font-size="9" fill="#6C7A88">检查工具：bin/dump-segment 看段元数据与版本</text>
+  <text x="44" y="664" font-size="10" fill="#B03A2E">段大小甜点区 300–700 MB：超了先调粗 segmentGranularity，再加 partitionsSpec；39.0.0 起超限会告警并上报 oversized 指标</text>
+  <text x="44" y="692" font-size="10" fill="#495057">段太小同样有害：元数据与加载开销按段数增长，加载队列会被成千上万个碎段塞满</text>
+</svg>

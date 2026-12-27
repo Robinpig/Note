@@ -1,6 +1,11 @@
+> [!IMPORTANT]
+> 基线：Apache Druid 39.0.0（2026-11-19；运行需 Java 25）。
+
 ## Introduction
 
-Druid 的运维关键词是**进程角色 + 外部依赖 + 在线配置**：集群形态从单机 micro-quickstart 到多角色集群到 K8s，配置以 `common.runtime.properties` 为中心、多数管理操作走 HTTP API 无需重启。本页按「部署形态 → 容量与内存 → 监控 → 安全 → 升级 → 排障」的顺序给出可落地的那一层；机制原理在 [Architecture](/docs/CS/DB/Druid/Architecture.md)，数据生命周期在 [Data_Management](/docs/CS/DB/Druid/Data_Management.md)，扩展装配在 [Extensions](/docs/CS/DB/Druid/Extensions.md)。
+Druid 的运维关键词是**进程角色 + 外部依赖 + 在线配置**：集群形态从单机 micro-quickstart 到多角色集群到 K8s，配置以 `common.runtime.properties` 为中心、多数管理操作走 HTTP API 无需重启。本页按「部署形态 → 容量与内存 → 监控 → 安全 → 升级 → 排障」的顺序给出可落地的那一层；集群形状与角色分工在[枢纽页](/docs/CS/DB/Druid/Druid.md)，数据生命周期在 [Data_Management](/docs/CS/DB/Druid/Data_Management.md)，扩展装配在 [Extensions](/docs/CS/DB/Druid/Extensions.md)。
+
+![图 10. 运维的三本账：读法——左边是内存两套账（堆与直接内存），右侧是升级断点与排障六步，先分清「起不来」和「跑得慢」两类问题](./img/druid-ops.svg)
 
 ## Deployment Shapes
 
@@ -35,18 +40,33 @@ Druid 的运维关键词是**进程角色 + 外部依赖 + 在线配置**：集�
 
 1. **必须开认证授权**：未配置时 Web 控制台权限 = 运行 Druid 的系统用户。`druid-basic-security`（Basic + RBAC）或 `druid-pac4j`（OIDC）；MSQ 读外部数据记得授 `EXTERNAL READ`。
 2. **进程间 TLS**：`simple-client-sslcontext` 或自建；对公网暴露的 Router 尤其要配。
-3. **收紧管理面**：Coordinator/Overlord 的管理 API（规则、kill、supervisor）不要对公网开放；37.0.0 的查询黑名单是紧急刹车，不是访问控制。
+3. **收紧管理面**：Coordinator/Overlord 的管理 API（规则、kill、supervisor）不要对公网开放；37.0.0 的查询黑名单是紧急刹车，不是访问控制。39.0.0 起可开 Coordinator 的 QoS 限流：`druid.coordinator.server.maxConcurrentRequests`（默认 `max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8))`，设 `0` 关闭），避免一波慢 API 请求占满线程池、连健康检查都超时；leader 状态类端点不计入上限，所以负载均衡与监控不会被误判。
 4. **审计**：`druid.audit.manager.type=sql|log` 落审计事件（29.0.0 引入）。
-5. **多租户隔离**：RBAC 的数据源级权限 + 37.0.0 的 `ReadOnly` authorizer（注意它对部分只读端点也要求 WRITE 的已知限制）。
+5. **多租户隔离**：RBAC 的数据源级权限 + 37.0.0 的 `ReadOnly` authorizer（注意它对部分只读端点也要求 WRITE 的已知限制）；39.0.0 另有 contrib 的 `druid-opa-authorizer`，用 Rego 策略按「身份 × 动作 × 资源类型」判定。
+6. **别顺手暴露拓扑**：39.0.0 新增 `druid.server.http.enableResponseIdentityHeaders`（默认关），开了会在响应里带 `X-Druid-Server` / `X-Druid-Service` / `X-Druid-Version`。对外服务的集群别开——它等于把进程名与版本号直接告诉扫描器。
+
+### CVE-2026-111799：37.0.0–38.0.0 的 MSQ 查询上下文 RCE
+
+这是 Druid 近几版里最需要写进升级清单的一条（CVSS 3.1 8.8，CWE-15「外部可控的系统或配置设置」，Apache 官方安全公告标注 severity: important）：
+
+- **成因**：MSQ 把用户的整份查询上下文复制进每个 worker 任务的上下文，而任务运行器历来会读 `druid.indexer.runner.javaOpts`、`druid.indexer.runner.javaOptsArray`、`druid.indexer.fork.property.*` 这类键，把它们变成新 JVM 的参数与系统属性。于是一个**只有数据源读权限**的认证用户可以借查询上下文让集群起一个带任意 JVM 参数的 worker —— 在任务进程用户身份下执行代码。攻击路径是网络、低复杂度、无需用户交互。
+- **影响面**：Apache Druid 37.0.0 与 38.0.0（含 Maven Central 上 `org.apache.druid:druid-multi-stage-query` 的同版本构件）；36.0.0 及更早不受影响。官方公开放出的利用代码暂无，KEV 未收录，但入口只是「读权限」。
+- **修复**：39.0.0 —— worker 只接收必要的上下文，不再整包转发（发布说明的原文口径是 "Workers now only pass the necessary worker context instead of the entire worker context to the task context"）。
+- **升不上去时的缓解**（官方给出）：至少在 Broker 上设 `druid.auth.authorizeQueryContextParams=true`，并在 `druid.auth.unsecuredContextKeys` 里只放白名单，**绝不能把 `druid.indexer.runner.javaOpts`、`druid.indexer.runner.javaOptsArray` 或任何以 `druid.indexer.fork.property` 开头的键放进去**。开启后，用户提供的上下文键若不在白名单，必须对同名 `QUERY_CONTEXT` 资源有 WRITE 权限，否则查询直接被拒。注意默认值是 `authorizeQueryContextParams=false`，也就是**默认处于受影响状态**。
+- **排查**：`/status` 看各节点版本；任务表里翻 `query_controller` / `query_worker` 任务的 payload，grep `druid.indexer.runner.javaOpts` 与 `druid.indexer.fork.property.`；MiddleManager 日志里 grep `Running command[` 看有没有意外的 `-javaagent` / `-agentpath` / `-XX:On...`。
 
 ## Upgrades
 
 顺序与断点比步骤更重要：
 
 - **滚动升级下限**：37.0.0 起明确**不能从 0.23 以前的版本直接滚动升级**，先离线跳到 0.23+。
-- **跨版本升级先读 upgrade notes 的「多版本合并清单」**，每个大版本都有不兼容变更，容易踩的几处：28.0.0 元数据表要加 `used_status_last_updated` 列；31.0.0 `arrayIngestMode` 默认 `array`；37.0.0 流摄取 `parser` 移除 + front-coding v1 默认 + 压实元数据表变更；38.0.0 Java 17 移除 + 残留 ZK 属性直接启动失败。
+- **跨版本升级先读 upgrade notes 的「多版本合并清单」**，每个大版本都有不兼容变更，容易踩的几处：28.0.0 元数据表要加 `used_status_last_updated` 列；31.0.0 `arrayIngestMode` 默认 `array`；37.0.0 流摄取 `parser` 移除 + front-coding v1 默认 + 压实元数据表变更；38.0.0 Java 17 移除 + 残留 ZK 属性直接启动失败；**39.0.0 Java 21 移除（只留 25）+ 查询上下文强类型化 + 指标改名 + `INSERT/REPLACE` 需要目标表 READ 权限**。
 - **段格式是硬门**：36.0.0 的 v10 段与旧版互不兼容，开了 `buildV10` 就降不回去（必须 reindex）；front-coding v1 同理。
-- **升级顺序**：先 Coordinator/Overlord（管理面），再 Historical/Broker（数据面），最后 Router；ZK 属性清理放在滚动升级前（38.0.0 启动即校验）。
+- **升级顺序**：先 Coordinator/Overlord（管理面），再 Historical/Broker（数据面），最后 Router；ZK 属性清理放在滚动升级前（38.0.0 启动即校验）。**启用 Dart 的集群另有一条约束**：39.0.0 起 Dart worker 由 Broker 的 `DartWorkerService` 公告发现，升级时先重启 Historical 再重启 Broker，降级相反。
+- **39.0.0 的 HTTP 客户端换栈要单独评估**：Netty 3 → Netty 4.2 之后，客户端侧多了一份直接内存与池化缓冲，常驻内存会看起来变高（池化分配器的正常表现），跑在 `-XX:MaxDirectMemorySize` 边缘的进程要提前调大；旋钮是 `druid.global.http.*` / `druid.broker.http.*` 的 `connectTimeout` 与 `allocator`。连接池默认 `druid.global.http.poolImplementation=retaining`（保留所有开过的连接，坏一条补一条，池子停在历史高点）；要「用完即还」的形态改成 `caching` 之类的实现再观察。
+- **两个容易漏的 39.0.0 破坏点**：
+  - **MariaDB 元数据库 URI**：MariaDB Connector/J 从 2.7.3 升到 3.5.10，`druid.metadata.storage.connector.connectURI` 若用 `org.mariadb.jdbc.Driver`，必须改成 `jdbc:mariadb:` 前缀；老的 `jdbc:mysql:` 只有在 URI 里带 `permitMysqlScheme` 时才凑效（元数据库驱动是直连，不经过 Druid 的属性白名单，所以 `jdbc:mysql:` + 白名单那套给 SQL 输入源用的写法在这里不适用）。用 MySQL Connector/J 的集群完全不受影响。
+  - **`SysMonitor` 被删**：它在 27 就已废弃，39.0.0 移除了，监控配置里还写着的集群启动就会报类找不到，改用 `OshiSysMonitor`。
 
 ## Troubleshooting Order
 
@@ -68,7 +88,6 @@ Druid 的运维关键词是**进程角色 + 外部依赖 + 在线配置**：集�
 ## Links
 
 - [Druid](/docs/CS/DB/Druid/Druid.md)
-- [Architecture](/docs/CS/DB/Druid/Architecture.md)
 - [Data Management](/docs/CS/DB/Druid/Data_Management.md)
 - [Extensions](/docs/CS/DB/Druid/Extensions.md)
 - [cgroup](/docs/CS/OS/Linux/cgroup.md)
@@ -78,4 +97,5 @@ Druid 的运维关键词是**进程角色 + 外部依赖 + 在线配置**：集�
 1. [Druid Operations: Cluster Tuning](https://druid.apache.org/docs/latest/operations/tuning/)
 2. [Druid Operations: Security Overview](https://druid.apache.org/docs/latest/operations/security-overview.html)
 3. [Druid Upgrade Notes](https://druid.apache.org/docs/latest/release-info/upgrade-notes)
-4. [Apache Druid Operator](https://github.com/apache/druid-operator)
+4. [CVE-2026-111799 官方公告（Apache 邮件列表）](https://lists.apache.org/thread/dmhpq4bh2lkg5qv3hs5pzxtfnpvwg5k8)
+5. [Apache Druid Operator](https://github.com/apache/druid-operator)

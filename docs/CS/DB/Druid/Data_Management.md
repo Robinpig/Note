@@ -1,6 +1,11 @@
+> [!IMPORTANT]
+> 基线：Apache Druid 39.0.0（2026-11-19；运行需 Java 25）。
+
 ## Introduction
 
 分片一旦写进深存储，Druid 的日常工作就变成了「把它们管好」：**哪些段加载到哪些 Historical（负载规则）、哪些段该淘汰（kill 规则）、太碎的段怎么合并（压实）、坏了的数据怎么换版本（reindex）**。这套机制全部由 Coordinator 驱动，配置形态是「规则（rules）+ 动态配置（dynamic configuration）」，可以在线改、秒级生效——不需要重启集群。这是 Druid 运维面的主战场，也是 [Operations](/docs/CS/DB/Druid/Operations.md) 排障时最常翻的一页。
+
+![图 7. 段的一生：读法——写入、加载、压实、淘汰四个阶段串成一条链，横轴是时间，纵轴是「这一段的版本与副本」](./img/druid-lifecycle.svg)
 
 ## Load Rules and Kill Rules
 
@@ -41,6 +46,8 @@ Coordinator 按数据源上的两组规则做决策，规则按顺序匹配、�
 
 压实与流摄取可以并发（concurrent append and replace，31.0.0 GA）——**例行压实不再要求流任务停顿**，这是它相对老方案最大的运维收益。
 
+39.0.0 给压实补了两个实用的口子：**`skipIntervals`** 在数据源压实配置里排除指定区间（回填任务正在写的区间、或者反复压实失败的区间，别让 auto 一遍遍撞它）；**超限段可见化**——range/hash 分区配置不当会产生「热点大段」，原生批摄取现在会记警告并上报 `ingest/segments/oversized`（判定线：超过 `maxRowsPerSegment` 两倍，或 range 分区下超过 `targetRowsPerSegment` 三倍），任务完成报告里对应字段是 `oversizedSegments`。这条指标是分区设计写错的唯一早期信号。
+
 ## Reindexing and Updates
 
 **Druid 没有行级更新**。「改数据」的合法姿势只有换版本分片：
@@ -54,8 +61,16 @@ Coordinator 按数据源上的两组规则做决策，规则按顺序匹配、�
 
 - **均衡策略**：Coordinator 按 `cost` 策略（老 `cachingCost` 在 28.0.0 移除）决定段怎么在 Historical 间铺；加载有节流（`replicationThrottleLimit`，28.0.0 默认 500）与队列上限（`maxSegmentsInNodeLoadingQueue` 默认 500）。
 - **加载模式**：27.0.0 起默认批采样（`useBatchedSegmentSampler` 相关配置在 27.0.0 移除，成为标准行为），28.0.0 起推荐 smart segment loading；33.0.0 改过段元数据缓存配置（降级前需设 `druid.manager.segments.useCache=false`）。
-- **38.0.0 的加载加速**：`druid.segment.timeline.fastIntervalSearch=true` 用区间树在内存里维护段时间线，加速元数据检索（默认关）。
+- **39.0.0 的加载变化**：
+  - **virtual storage 的部分下载默认开启**：查询只按需拉取段里真正要用的部分；关掉要设 `druid.indexer.task.virtualStoragePartialDownloadsEnabled=false`，或按查询上下文 `virtualStoragePartialDownloadsEnabled=false` 逐条关。
+  - **tier 间请求分散**：用 virtual storage 时，加载算法改为把下载请求更均匀地摊到各个 Historical tier 上，避免某一层被打成瓶颈。
+  - **timeline 区间树**：`druid.segment.timeline.fastIntervalSearch=true` 用区间树索引维护内存中的段时间线，加速段的检索与加载决策（默认关，段特别多时收益明显）。
+  - **已加载段的堆占用下降**：段元数据的内存结构被压缩了一层，段数量大的 Historical 升级后堆曲线会明显下移——注意这会让旧的「堆使用率」告警阈值偏松。
 - **Historical 下线**：decommissioning 模式下 Coordinator 会把该节点的段优雅搬走后放行，控制台 Services 视图可见状态（37.0.0 起展示 cloning/turbo loading/decommissioning）。
+
+### 39.0.0 的指标改名
+
+tier 容量类的两个指标在 39.0.0 被替换：`tier/required/capacity` → `tier/storage/required`，`tier/total/capacity` → `tier/storage/capacity`（旧名弃用但暂未删除）。同时 `task/run/time` 增加了 `taskStatus` 维度——这是破坏性变更，按旧维度聚合的告警会直接没有数据。升级前先改看板，比升级后排查「指标为什么是空的」便宜得多。
 
 ## Retention in Practice
 
@@ -64,7 +79,6 @@ Coordinator 按数据源上的两组规则做决策，规则按顺序匹配、�
 ## Links
 
 - [Druid](/docs/CS/DB/Druid/Druid.md)
-- [Architecture](/docs/CS/DB/Druid/Architecture.md)
 - [Storage Format](/docs/CS/DB/Druid/Storage_Format.md)
 - [Ingestion](/docs/CS/DB/Druid/Ingestion.md)
 - [Operations](/docs/CS/DB/Druid/Operations.md)

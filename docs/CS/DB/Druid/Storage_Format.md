@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> 基线：Apache Druid 39.0.0（2026-11-19；运行需 Java 25）。
+
 ## Introduction
 
 Druid 的存储可以用一句话概括：**按时间切分的不可变列存分片**。一个数据源（datasource）在时间轴上被切成若干区间（interval），每个区间一个或多个分片（segment）；分片内部按列组织，字符串列做字典编码 + 位图倒排，数值列直接压缩存储。这个设计把「分析型查询」的两种主要操作——按维度过滤、按度量聚合——都压到了最低的 I/O 上：只读查询涉及的列，只扫该列的位图与字典。本页讲清分片从数据源到文件的层级、列内部的三件套、压缩选择、格式版本的单向门，以及摄取期预计算（rollup 与 projections）的边界。分片在集群里的生命周期（加载、压实、淘汰）在 [Data_Management](/docs/CS/DB/Druid/Data_Management.md)。
@@ -36,6 +39,8 @@ datasource（逻辑表，如 "wikipedia"）
 - **聚合可绕开 List**：只按过滤条件聚合度量的查询（timeseries/topN 的纯过滤形态）可以不读 List，直接对命中的行做算术聚合。
 - **位图体积 ≈ 行数 × 基数**：每列一个位图，高基数列（用户 ID）的位图稀疏但可压缩；这就是为什么「高基数维度即席 groupBy」在 Druid 上是强项，也是为什么段大小必须盯紧。
 - **多值列（multi-value）**：一行可含一个字符串数组，List 对应项是数组，位图中该行有 n 个非零位。多值语义影响去重计数与分组结果，SQL 侧常用 `UNNEST` 摊平。
+
+![图 4. 段文件的解剖：读法——左边是从数据源切到段的四层命名与四个文件，右边是维度列如何被拆成字典、列表、位图三件套](./img/druid-segment.svg)
 
 ### Null and Missing Columns
 
@@ -77,12 +82,12 @@ datasource（逻辑表，如 "wikipedia"）
 
 - **段大小甜点区 300–700 MB**。超过优先调粗 `segmentGranularity`（小时→天），其次用 `partitionsSpec` 加分区（`targetRowsPerSegment` 建议从 500 万行起步）。
 - 段太小的代价是元数据与加载开销爆炸；太大的代价是单段加载慢、查询并行度受限。
+- **39.0.0 起超限不再静默**：原生批摄取在哈希/范围分区下会把「行数超过 `maxRowsPerSegment` 两倍、或范围分区下超过 `targetRowsPerSegment` 三倍」的段记为过大，日志告警并上报 `ingest/segments/oversized` 指标，任务完成报告里给出 `oversizedSegments` 计数。这是把「段大小纪律」变成可观测项，而不是靠人盯。
 - 区间分配有一个 29.0.0 起的行为变化：请求粒度为月及以上且无法分配时，直接跳到按天分区，不再尝试周粒度（除非显式指定 `WEEK`）。
 
 ## Links
 
 - [Druid](/docs/CS/DB/Druid/Druid.md)
-- [Architecture](/docs/CS/DB/Druid/Architecture.md)
 - [Data Management](/docs/CS/DB/Druid/Data_Management.md)
 - [Query Engine](/docs/CS/DB/Druid/Query_Engine.md)
 - [Table Format](/docs/CS/BigData/Table_Format.md)

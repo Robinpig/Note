@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4111" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4128" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#FCFBF6"/>
+  <rect width="980" height="620" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">五层账本：段是唯一的硬通货</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——上面三层管「段怎么产生、怎么服务」，下面两层管「段长什么样、由谁调度」；先定位层，再谈调优</text>
+  <rect x="44" y="96" width="540" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="111" font-size="10.5" fill="#D9822B" font-weight="700">查询面</text>
+  <text x="56" y="136" font-size="9.4" fill="#33414F">Broker 拆段、scatter/gather、合并结果</text>
+  <text x="56" y="156" font-size="9.2" fill="#B03A2E">查询慢，但每台 Historical 都不忙</text>
+  <rect x="446" y="140" width="122" height="19" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="507.0" y="152.9" font-size="8.6" fill="#495057" text-anchor="middle">Query_Engine</text>
+  <rect x="44" y="178" width="540" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="193" font-size="10.5" fill="#D9822B" font-weight="700">服务面</text>
+  <text x="56" y="218" font-size="9.4" fill="#33414F">Historical 加载段、mmap、按段执行</text>
+  <text x="56" y="238" font-size="9.2" fill="#B03A2E">段加载排队、缓存命中率低、本地盘打满</text>
+  <rect x="446" y="222" width="122" height="19" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="507.0" y="234.9" font-size="8.6" fill="#495057" text-anchor="middle">Data_Management</text>
+  <rect x="44" y="260" width="540" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="275" font-size="10.5" fill="#D9822B" font-weight="700">摄取面</text>
+  <text x="56" y="300" font-size="9.4" fill="#33414F">Overlord 派任务、Peon 生成段、发布</text>
+  <text x="56" y="320" font-size="9.2" fill="#B03A2E">摄取 lag、任务反复失败、段过大过小</text>
+  <rect x="446" y="304" width="122" height="19" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="507.0" y="316.9" font-size="8.6" fill="#495057" text-anchor="middle">Ingestion</text>
+  <rect x="44" y="342" width="540" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="357" font-size="10.5" fill="#D9822B" font-weight="700">存储面</text>
+  <text x="56" y="382" font-size="9.4" fill="#33414F">段文件格式与编码、深存储布局</text>
+  <text x="56" y="402" font-size="9.2" fill="#B03A2E">段读不了、格式降级失败、压缩不生效</text>
+  <rect x="446" y="386" width="122" height="19" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="507.0" y="398.9" font-size="8.6" fill="#495057" text-anchor="middle">Storage_Format</text>
+  <rect x="44" y="424" width="540" height="72" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="439" font-size="10.5" fill="#D9822B" font-weight="700">协调面</text>
+  <text x="56" y="464" font-size="9.4" fill="#33414F">元数据库、选主、规则计算</text>
+  <text x="56" y="484" font-size="9.2" fill="#B03A2E">集群只读、段分配不动、任务锁卡住</text>
+  <rect x="446" y="468" width="122" height="19" rx="4" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.2" filter="url(#soft)"/>
+  <text x="507.0" y="480.9" font-size="8.6" fill="#495057" text-anchor="middle">Operations</text>
+  <rect x="610" y="96" width="326" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="624" y="120" font-size="10.2" fill="#22303C" font-weight="700">① 摄取产出段</text>
+  <text x="624" y="140" font-size="8.8" fill="#6C7A88">Peon 写完推深存储，元数据库登记一条目录</text>
+  <path d="M773 154 L773 172" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="610" y="172" width="326" height="58" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="624" y="196" font-size="10.2" fill="#22303C" font-weight="700">② 段文件成型</text>
+  <text x="624" y="216" font-size="8.8" fill="#6C7A88">列式 + 字典/位图 + LZ4，甜点 300–700 MB</text>
+  <path d="M773 230 L773 248" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="610" y="248" width="326" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="624" y="272" font-size="10.2" fill="#22303C" font-weight="700">③ 服务加载段</text>
+  <text x="624" y="292" font-size="8.8" fill="#6C7A88">Coordinator 定去向，Historical 拉回本地盘</text>
+  <path d="M773 306 L773 324" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="610" y="324" width="326" height="58" rx="9" fill="#FFFFFF" stroke="#3C6E9F" stroke-width="1.6" filter="url(#rough)"/>
+  <text x="624" y="348" font-size="10.2" fill="#22303C" font-weight="700">④ 查询消费段</text>
+  <text x="624" y="368" font-size="8.8" fill="#6C7A88">Broker 按时间线拆段、scatter/gather 合并</text>
+  <rect x="610" y="404" width="326" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="620" y="419" font-size="10.5" fill="#D9822B" font-weight="700">协调面在背后</text>
+  <text x="624" y="432" font-size="8.8" fill="#33414F">算规则、定去向、排加载队列</text>
+  <text x="624" y="452" font-size="8.8" fill="#6C7A88">它不碰查询结果，只决定「谁该有哪段」</text>
+  <text x="624" y="472" font-size="8.8" fill="#B03A2E">于是协调面挂了：查询照旧，分配停摆</text>
+  <text x="44" y="546" font-size="10.2" fill="#B03A2E">记法：查询慢看段完整性与缓存，摄取慢看任务数与段大小，数据查不到看发布与版本，集群不动看协调面</text>
+  <text x="44" y="574" font-size="9.6" fill="#6C7A88">三层之外只有一件事需要对齐——段；所以段大小、段完整性、段版本会同时在三层留下表象</text>
+</svg>

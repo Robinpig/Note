@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="740" viewBox="0 0 980 740" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4110" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4127" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="740" fill="#FCFBF6"/>
+  <rect width="980" height="740" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维：两套内存账、四个升级断点、六步排障</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">读法——升级先看断点（起不来），日常先看内存（被 kill），排障按链路顺序而不是随机翻日志</text>
+  <rect x="44" y="88" width="440" height="170" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="103" font-size="10.5" fill="#3C6E9F" font-weight="700">内存是两套账</text>
+  <text x="62" y="124" font-size="9.2" fill="#33414F">JVM 堆：查询合并、缓存、元数据</text>
+  <text x="62" y="150" font-size="9.2" fill="#33414F">直接内存：处理缓冲、merge buffer、mmap 段</text>
+  <text x="62" y="176" font-size="9.2" fill="#33414F">容器 limit 必须同时覆盖两者</text>
+  <text x="62" y="202" font-size="9.2" fill="#B03A2E">只设 -Xmx → cgroup OOM kill（不是 OOM 异常）</text>
+  <text x="62" y="228" font-size="9" fill="#6C7A88">39.0.0 换 Netty 4.2 后，HTTP 客户端也吃直接内存</text>
+  <rect x="504" y="88" width="440" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="103" font-size="10.5" fill="#D9822B" font-weight="700">四个升级断点</text>
+  <text x="522" y="124" font-size="9.2" fill="#33414F">Java：38 删 17、39 删 21（只留 25）</text>
+  <text x="522" y="150" font-size="9.2" fill="#33414F">残留 ZK 属性：38 起直接启动失败</text>
+  <text x="522" y="176" font-size="9.2" fill="#33414F">流摄取 parser：37 起必须改 inputSource/Format</text>
+  <text x="522" y="202" font-size="9.2" fill="#33414F">段格式 v10 / front-coding v1：开了就降不回去</text>
+  <text x="522" y="228" font-size="9" fill="#B03A2E">升级顺序：协调 → 数据面 → 入口；Dart 另加 Historical 先于 Broker</text>
+  <rect x="44" y="278" width="900" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="293" font-size="10.5" fill="#D9822B" font-weight="700">安全：39.0.0 必须处理的那一条</text>
+  <text x="66" y="314" font-size="9.2" fill="#33414F">CVE-2026-111799：37–38 的 MSQ 把查询上下文透传给 worker，读权限用户可借 javaOpts 键在 MiddleManager 上执行代码</text>
+  <text x="66" y="340" font-size="9.2" fill="#B03A2E">缓解：authorizeQueryContextParams=true + unsecuredContextKeys 白名单（排除 druid.indexer.*），并收回 QUERY_CONTEXT 通配授权</text>
+  <rect x="44" y="390" width="900" height="150" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="405" font-size="10.5" fill="#3C6E9F" font-weight="700">排障六步</text>
+  <text x="66" y="426" font-size="9.2" fill="#33414F">① 查询慢：段是否完整加载 → 缓存命中 → 优先级/laning → 黑名单误伤</text>
+  <text x="66" y="452" font-size="9.2" fill="#33414F">② 摄取 lag：supervisor 状态 → 任务数 → Kafka lag → 成本扩缩压太低</text>
+  <text x="66" y="478" font-size="9.2" fill="#33414F">③ 数据查不到：实时段是否发布 → 是否被 overshadow → 时间列解析 → rollup 粒度</text>
+  <text x="66" y="504" font-size="9.2" fill="#33414F">④ 磁盘不释放：kill 任务是否跑 → 段是否标记 unused → 深存储与本地盘两头查</text>
+  <text x="66" y="526" font-size="9.2" fill="#33414F">⑤ 任务反复失败：数据类型/日志上传的历史误报 → 自定义 InputFormat 兼容</text>
+  <rect x="44" y="560" width="440" height="110" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="54" y="575" font-size="10.5" fill="#D9822B" font-weight="700">监控要盯的三类</text>
+  <text x="62" y="596" font-size="9.2" fill="#33414F">段侧：加载队列、tier 容量、压实候选</text>
+  <text x="62" y="622" font-size="9.2" fill="#33414F">查询侧：QPS、P99、缓存命中、超时</text>
+  <text x="62" y="648" font-size="9.2" fill="#33414F">摄取侧：lag、任务失败率、段大小分布</text>
+  <rect x="504" y="560" width="440" height="110" rx="6" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="514" y="575" font-size="10.5" fill="#3C6E9F" font-weight="700">升级后「指标没了」</text>
+  <text x="522" y="596" font-size="9.2" fill="#33414F">tier/* 指标改名（39.0.0）</text>
+  <text x="522" y="622" font-size="9.2" fill="#33414F">task/run/time 增加 taskStatus 维度</text>
+  <text x="522" y="648" font-size="9.2" fill="#B03A2E">emitter 与看板两侧都要跟着改</text>
+  <text x="44" y="702" font-size="10.2" fill="#495057">一句话：Druid 的运维难点不在单机参数，而在「六个角色 × 三个依赖 × 段生命周期」的组合状态</text>
+</svg>
