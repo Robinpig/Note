@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="8080" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="8097" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维四个循环：compaction、副本、内存、扩缩容</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Apache Doris 4.1.6 —— 稳定性的关键在后台任务跟不跟得上</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四个循环各管什么</text>
+  <rect x="48" y="118" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Compaction</text>
+  <text x="153.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">版本收敛、空间回收</text>
+  <rect x="286" y="118" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">副本修复</text>
+  <text x="391.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">tablet 一致性</text>
+  <rect x="524" y="118" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">内存管理</text>
+  <text x="629.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">BE mem_limit 与 spill</text>
+  <rect x="762" y="118" width="170" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">扩缩容</text>
+  <text x="847.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">tablet 迁移</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">Compaction 是磁盘型列存的“心跳”：停摆则查询变慢（版本多）、空间不回收（旧版本还在）。</text>
+  <text x="48" y="230" font-size="9.2" fill="#D9822B">副本修复慢的典型原因是网络或磁盘打满——修复本身是大量数据搬运，会和 compaction 抢 IO。</text>
+  <text x="48" y="254" font-size="9.2" fill="#495057">BE 内存超限时查询会被取消，先看是否大查询并发、是否有算子 spill 配置可开。</text>
+  <text x="48" y="278" font-size="9.2" fill="#495057">扩缩容的代价与形态有关：一体形态要搬 tablet，存算分离只影响缓存与算力。</text>
+  <rect x="34" y="330" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="345" font-size="10.5" fill="#D9822B" font-weight="700">② 三个最该看的信号</text>
+  <rect x="48" y="356" width="300" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="198.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">版本数与 pending compaction</text>
+  <text x="198.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">最直接的积压证据</text>
+  <rect x="376" y="356" width="300" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="526.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">tablet 数与单表分桶</text>
+  <text x="526.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">过度分片的证据</text>
+  <rect x="704" y="356" width="228" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="818.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">查询 profile</text>
+  <text x="818.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">逐算子耗时与行数</text>
+  <text x="48" y="442" font-size="9.2" fill="#495057">看版本数就知道 compaction 是否跟得上：版本持续增长说明后台能力不足或写入过碎。</text>
+  <text x="48" y="466" font-size="9.2" fill="#D9822B">看 tablet 数就知道分桶是否过度：单个 tablet 太小会让元数据与 compaction 都不经济。</text>
+  <text x="48" y="490" font-size="9.2" fill="#495057">profile 里看“扫描行数 vs 返回行数”：差距过大说明裁剪没生效，先修排序键与谓词下推。</text>
+  <rect x="34" y="524" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="539" font-size="10.5" fill="#D9822B" font-weight="700">③ 升级与格式迁移</text>
+  <text x="48" y="550" font-size="9.2" fill="#495057">同一大版本内的小版本升级通常兼容；跨大版本前核对存储格式（如 Segment V2 → V3）与默认参数变化。</text>
+  <text x="48" y="574" font-size="9.2" fill="#D9822B">Segment V3 是建表属性，不是集群开关：新旧表可以共存，按表逐步迁移比一次性切换安全。</text>
+  <text x="48" y="598" font-size="9.2" fill="#495057">升级顺序：先升级 FE 的 Observer、再切 Leader，最后滚动升级 BE，观察版本数与查询延迟。</text>
+  <text x="48" y="632" font-size="9.8" fill="#33414F">读法：先看后台任务是否健康，再看查询本身——大多数“突然变慢”是后台先病了。</text>
+</svg>

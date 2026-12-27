@@ -66,7 +66,7 @@ Druid 的甜点区可以用一句话概括：**事件流数据、按时间切片
 
 ## Links
 
-- [Doris](/docs/CS/DB/Doris.md)
+- [Doris](/docs/CS/DB/Doris/Doris.md)
 - [DB](/docs/CS/DB/DB.md)
 - [Kafka](/docs/CS/MQ/Kafka/Kafka.md)
 - [ZooKeeper](/docs/CS/Framework/ZooKeeper/ZooKeeper.md)

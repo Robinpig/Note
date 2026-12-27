@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2020" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2037" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">两种部署形态：本地盘一体 与 存算分离</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Apache Doris 4.1.6 —— 变的只是数据的落点与元数据的归属</text>
+  <rect x="34" y="92" width="912" height="206" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 存算一体（经典形态）</text>
+  <rect x="48" y="118" width="260" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">FE 集群</text>
+  <text x="178.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Leader / Follower / Observer</text>
+  <rect x="336" y="118" width="260" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="466.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">BE 集群</text>
+  <text x="466.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">本地盘存 tablet</text>
+  <rect x="624" y="118" width="308" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Broker（可选）</text>
+  <text x="778.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">访问 HDFS / 对象存储</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">FE 用 BDB JE 做元数据的一致性与选主：Leader 只有一个，Follower 参与选举，Observer 只读扩展查询能力。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">BE 存数据也算数据：tablet 落在本地盘，副本之间靠一致性协议同步，扩容就是搬 tablet。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">扩容的代价在“搬数据”：加 BE 之后要等副本迁移完成，容量才真正可用。</text>
+  <text x="48" y="278" font-size="9.2" fill="#495057">这套形态的好处是延迟低、链路短；坏处是容量与计算绑死，闲时也不能把存储退掉。</text>
+  <rect x="34" y="322" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="337" font-size="10.5" fill="#D9822B" font-weight="700">② 存算分离（3.0 起的 cloud mode）</text>
+  <rect x="48" y="348" width="240" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="383.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">FE（无状态）</text>
+  <text x="168.0" y="400.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">元数据不落在本地</text>
+  <rect x="316" y="348" width="240" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="436.0" y="383.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">BE（计算）</text>
+  <text x="436.0" y="400.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">本地仅做缓存</text>
+  <rect x="584" y="348" width="348" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="758.0" y="383.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Meta Service + 对象存储</text>
+  <text x="758.0" y="400.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">元数据与数据分离持久化</text>
+  <text x="48" y="436" font-size="9.2" fill="#495057">存算分离把“数据在哪”从 BE 本地盘换成对象存储，BE 退化成带缓存的算力节点。</text>
+  <text x="48" y="460" font-size="9.2" fill="#D9822B">好处是计算可以按需伸缩、存储可以单独付费；代价是每次未命中缓存都要走对象存储，延迟变高且更看网络。</text>
+  <text x="48" y="484" font-size="9.2" fill="#495057">所以 4.1 的 Segment V3 在分离形态里价值更大：元数据外置后，随机读不必先解析整个 footer。</text>
+  <rect x="34" y="546" width="912" height="88" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="561" font-size="10.5" fill="#D9822B" font-weight="700">③ 选哪种</text>
+  <text x="48" y="572" font-size="9.2" fill="#495057">延迟敏感、数据量可控、要极致稳定：一体形态；容量弹性、多租户、冷热分层明显：存算分离。</text>
+  <text x="48" y="596" font-size="9.2" fill="#33414F">两者共用 SQL 与存储格式，迁移不是重写，但缓存命中率与 compaction 策略要重新调。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：先确认部署形态，再谈参数——同一个参数在两种形态下的最优值不同。</text>
+</svg>

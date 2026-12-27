@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1001" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1018" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Doris 的四层账本：SQL、执行、存储、湖仓</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Apache Doris 4.1.6 —— 每层各有一套“贵在哪”的答案</text>
+  <rect x="34" y="92" width="912" height="232" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四层与各自的关键对象</text>
+  <rect x="48" y="118" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SQL 层（FE）</text>
+  <text x="153.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">解析、优化、元数据</text>
+  <rect x="286" y="118" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">执行层（BE）</text>
+  <text x="391.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Fragment、Pipeline</text>
+  <rect x="524" y="118" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">存储层</text>
+  <text x="629.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Tablet / Rowset / Segment</text>
+  <rect x="762" y="118" width="170" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">湖仓与存算分离</text>
+  <text x="847.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Catalog / MS / 对象存储</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">SQL 层在 FE（Java）：一条 SQL 在这里被解析、改写、选出执行计划，决定“读多少、怎么分发”。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">执行层在 BE（C++）：计划被切成 Fragment 下发，向量化 + Pipeline 决定“读多快、能不能跑满核”。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">存储层是 Doris 自己的列存格式：Tablet 分片、Rowset 多版本、Segment 落盘，compaction 负责收敛。</text>
+  <text x="48" y="278" font-size="9.2" fill="#495057">湖仓层把外部 Catalog 与存算分离接进来：数据可以不在 BE 本地盘上，元数据也可以不在 FE 里。</text>
+  <text x="48" y="304" font-size="9.2" fill="#B03A2E">排障时先定位层：慢在“扫太多”是 SQL 层，慢在“扫不快”是执行层，慢在“版本太多”是存储层。</text>
+  <rect x="34" y="340" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="355" font-size="10.5" fill="#D9822B" font-weight="700">② 三个版本拐点</text>
+  <rect x="48" y="366" width="280" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="399.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">2.0</text>
+  <text x="188.0" y="416.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Nereids 优化器默认、MoW 主键</text>
+  <rect x="348" y="366" width="280" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="488.0" y="399.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">3.0</text>
+  <text x="488.0" y="416.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">存算分离（cloud mode）</text>
+  <rect x="648" y="366" width="284" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="790.0" y="399.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">4.1</text>
+  <text x="790.0" y="416.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Segment V3、AI + Search</text>
+  <text x="48" y="448" font-size="9.2" fill="#495057">2.0 把“能不能写好 SQL”解决掉；3.0 把“存算能不能拆开”解决掉；4.1 把“宽表与混合检索”解决掉。</text>
+  <text x="48" y="472" font-size="9.2" fill="#D9822B">但每一版都保留了同一套骨架：FE 管元数据、BE 管执行与本地列存、Tablet 是分片单位。</text>
+  <text x="48" y="496" font-size="9.2" fill="#495057">所以读旧资料不会完全失效，失效的是参数的默认值与格式的细节。</text>
+  <rect x="34" y="532" width="912" height="88" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="547" font-size="10.5" fill="#D9822B" font-weight="700">③ 与 ClickHouse 的一句话区别</text>
+  <text x="48" y="558" font-size="9.2" fill="#495057">ClickHouse 强在单表扫描与稀疏索引，Doris 强在“多表 join + 分布式 + 运维一体化”，两者都列存但出发不同。</text>
+  <text x="48" y="582" font-size="9.2" fill="#33414F">本库的两条路线对照见 ClickHouse 子树与本页 Comparison，别拿单机压测数字替代架构判断。</text>
+  <text x="48" y="632" font-size="9.8" fill="#33414F">读法：先问这个瓶颈属于哪一层，再决定翻哪一册。</text>
+</svg>

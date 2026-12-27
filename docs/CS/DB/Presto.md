@@ -19,7 +19,7 @@ Presto 是一个**分布式 SQL 查询引擎**，最初由 Facebook（现 Meta�
 
 - **Coordinator**：SQL 解析、成本优化、把计划切成 Stage/Task，向 worker 分发可并行的最小调度单元 **split**（如一个文件、一个分片）；
 - **Worker**：执行扫描、聚合、join，Stage 之间通过 exchange 流式传输页面（page）；
-- **无状态**：worker 不持久化数据（spill 到磁盘只是内存溢出保护），存储完全交给 connector 背后的系统——这与 [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris.md) 这种"存算一体"的 MPP 库形成鲜明对比。
+- **无状态**：worker 不持久化数据（spill 到磁盘只是内存溢出保护），存储完全交给 connector 背后的系统——这与 [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris/Doris.md) 这种"存算一体"的 MPP 库形成鲜明对比。
 
 ## Execution Model Key Points
 
@@ -43,7 +43,7 @@ Presto 是一个**分布式 SQL 查询引擎**，最初由 Facebook（现 Meta�
 
 - [DataBases](/docs/CS/DB/DB.md)
 - [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
-- [Doris](/docs/CS/DB/Doris.md)
+- [Doris](/docs/CS/DB/Doris/Doris.md)
 - [HBase](/docs/CS/DB/HBase/HBase.md)
 - [Analytics](/docs/CS/DB/DB.md?id=analytics)
 - [SQL Engine](/docs/CS/BigData/SQL_Engine.md)

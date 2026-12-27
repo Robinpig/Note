@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5050" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5067" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">一条 SQL 的四个关卡：改写、选计划、并行、裁剪</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Apache Doris 4.1.6 —— 先决定读多少，再决定读多快</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四个关卡各管什么</text>
+  <rect x="48" y="118" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">解析与改写</text>
+  <text x="153.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">MV 透明改写、谓词下推</text>
+  <rect x="286" y="118" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Nereids 优化</text>
+  <text x="391.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">CBO 选 join 顺序与分布</text>
+  <rect x="524" y="118" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Pipeline 执行</text>
+  <text x="629.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">算子并行、向量化</text>
+  <rect x="762" y="118" width="170" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Runtime Filter</text>
+  <text x="847.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">边跑边裁剪</text>
+  <path d="M258 149 L284 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M496 149 L522 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M734 149 L760 149" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="206" font-size="9.2" fill="#495057">改写阶段最先见效：同步物化视图能透明替换基表扫描，谓词下推能让分区与索引在存储层就发挥作用。</text>
+  <text x="48" y="230" font-size="9.2" fill="#D9822B">Nereids（2.0 起默认）用 CBO 决定 join 顺序与数据分布方式，统计信息不准时选错计划，表现是“数据没变但突然慢了”。</text>
+  <text x="48" y="254" font-size="9.2" fill="#495057">Pipeline 执行引擎把算子拆成可并行任务，向量化按批处理，两者共同决定能不能跑满核。</text>
+  <text x="48" y="278" font-size="9.2" fill="#495057">Runtime Filter 在 build 侧拿到值后回推给 probe 侧，把大表扫描提前裁掉——join 查询快不快，很大程度看它。</text>
+  <rect x="34" y="330" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="345" font-size="10.5" fill="#D9822B" font-weight="700">② 分布方式决定网络成本</text>
+  <rect x="48" y="356" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Colocate Join</text>
+  <text x="183.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同分布直接本地 join</text>
+  <rect x="336" y="356" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="471.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Bucket Shuffle</text>
+  <text x="471.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只搬一个表的分桶</text>
+  <rect x="624" y="356" width="308" height="62" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Shuffle</text>
+  <text x="778.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">两表都按 join key 重分布</text>
+  <text x="48" y="442" font-size="9.2" fill="#495057">三者的差别只在“搬多少数据”：colocate 几乎不搬，bucket shuffle 搬一边，shuffle 两边都搬。</text>
+  <text x="48" y="466" font-size="9.2" fill="#D9822B">代价是前置约束：colocate 要求建表时分组与分桶数一致，改分桶数就要重建 colocation group。</text>
+  <text x="48" y="490" font-size="9.2" fill="#33414F">所以“join 慢”先问分布是否对齐，再问是否缺 runtime filter，最后才看 BE 资源。</text>
+  <rect x="34" y="524" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="539" font-size="10.5" fill="#D9822B" font-weight="700">③ 物化视图的两条路</text>
+  <text x="48" y="550" font-size="9.2" fill="#495057">同步 MV：单表、实时、透明改写，适合“固定几个聚合维度”的看板；本质是写入时多维护一份聚合结果。</text>
+  <text x="48" y="574" font-size="9.2" fill="#D9822B">异步 MV（2.1 起）：支持多表 join 与分区增量刷新，适合宽表加工；代价是要管理刷新策略与数据新鲜度。</text>
+  <text x="48" y="598" font-size="9.2" fill="#33414F">判据：查询模式稳定且重复 → MV；查询高度即席 → 优化排序键与索引，别硬套 MV。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：慢查询先看计划里“扫了多少行”，再看“并行度够不够”。</text>
+</svg>

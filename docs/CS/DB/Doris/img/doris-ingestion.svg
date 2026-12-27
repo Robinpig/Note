@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6060" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6077" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">四条导入路：批量、流式、常驻、直接写</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Apache Doris 4.1.6 —— 事务语义全靠 label 与版本</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四条路各自适合什么</text>
+  <rect x="48" y="118" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Stream Load</text>
+  <text x="153.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">HTTP 推一批文件</text>
+  <rect x="286" y="118" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Broker Load</text>
+  <text x="391.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">从 HDFS/对象存储拉</text>
+  <rect x="524" y="118" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Routine Load</text>
+  <text x="629.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">常驻消费 Kafka</text>
+  <rect x="762" y="118" width="170" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Insert Into</text>
+  <text x="847.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SQL 直接写入</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">Stream Load 是最常用的一批推：一次请求带一个文件，同步返回结果，适合应用侧批量写入。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">Broker Load 让 Doris 主动去拉大文件，适合历史数据搬迁；Routine Load 常驻消费 Kafka，适合持续流入。</text>
+  <text x="48" y="254" font-size="9.2" fill="#B03A2E">Insert Into 最方便但最容易被滥用：小批量高频 insert 会产生大量小 Rowset，直接推高 compaction 压力。</text>
+  <text x="48" y="278" font-size="9.2" fill="#D9822B">Group Commit（2.1 起）就是为这条滥用路径准备的：把高频小写入合并成批，代价是提交延迟变高。</text>
+  <rect x="34" y="330" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="345" font-size="10.5" fill="#D9822B" font-weight="700">② 事务语义：label 与版本</text>
+  <rect x="48" y="356" width="300" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="198.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">label 幂等</text>
+  <text x="198.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同 label 重复提交被忽略</text>
+  <rect x="376" y="356" width="300" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="526.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">版本原子可见</text>
+  <text x="526.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">整批成功或整批不可见</text>
+  <rect x="704" y="356" width="228" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="818.0" y="391.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">2PC</text>
+  <text x="818.0" y="408.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">跨系统提交</text>
+  <text x="48" y="442" font-size="9.2" fill="#495057">Doris 的导入不是“逐行插入”：一批数据对应一个事务、一个版本，失败则整批不生效。</text>
+  <text x="48" y="466" font-size="9.2" fill="#D9822B">label 让重试安全：客户端超时重发同一 label，Doris 直接返回已成功，不会写两遍。</text>
+  <text x="48" y="490" font-size="9.2" fill="#495057">2PC 用于“Doris 与外部系统要么都成功、要么都失败”的场景，代价是协调开销与超时处理。</text>
+  <rect x="34" y="524" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="539" font-size="10.5" fill="#D9822B" font-weight="700">③ 导入侧最常见的三个坑</text>
+  <text x="48" y="550" font-size="9.2" fill="#B03A2E">小文件太多：每批几百 KB 也发一次，版本与 segment 数量暴涨，compaction 永远追不上。</text>
+  <text x="48" y="574" font-size="9.2" fill="#D9822B">分区键没对齐：导入数据跨了几百个分区，单次导入的分片数被放大，事务开销随之上升。</text>
+  <text x="48" y="598" font-size="9.2" fill="#495057">MoW 主键太长：每次写入都要维护主键索引，主键列越多越宽，写放大越明显。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：导入问题先看“一次写多大”，再看“写了多少个版本”。</text>
+</svg>

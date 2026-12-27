@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3030" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3047" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三种模型、两级切分：表怎么写决定后面怎么疼</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Apache Doris 4.1.6 —— 模型决定去重语义，分区分桶决定并行度</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三种数据模型</text>
+  <rect x="48" y="118" width="270" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Duplicate</text>
+  <text x="183.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不去重，明细原样存</text>
+  <rect x="336" y="118" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="471.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Aggregate</text>
+  <text x="471.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同 key 按聚合函数合并</text>
+  <rect x="624" y="118" width="308" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Unique（MoW）</text>
+  <text x="778.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同 key 只保留最新一行</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">Duplicate 适合日志与明细：不去重、写入最快，代价是存储与后续聚合成本全落在查询侧。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">Aggregate 适合报表：写入时就按 key 预聚合，查询快，但只能表达“可聚合”的语义（sum/max/replace 等）。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">Unique 用 merge-on-write：写入时就把同 key 的旧行标记失效，读取只取最新版本，等价于“可更新的宽表”。</text>
+  <text x="48" y="278" font-size="9.2" fill="#B03A2E">MoW 的代价在写入侧：每次写都要处理同 key 的旧行索引，主键越长、更新越频繁，写放大越明显。</text>
+  <rect x="34" y="326" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="341" font-size="10.5" fill="#D9822B" font-weight="700">② 两级切分：分区与分桶</text>
+  <rect x="48" y="352" width="240" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="387.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Partition</text>
+  <text x="168.0" y="404.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按时间/范围切大块</text>
+  <rect x="316" y="352" width="240" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="436.0" y="387.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Bucket</text>
+  <text x="436.0" y="404.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 hash 切并行单元</text>
+  <rect x="584" y="352" width="348" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="758.0" y="387.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Tablet = 分区 × 分桶</text>
+  <text x="758.0" y="404.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">副本与 compaction 的单位</text>
+  <text x="48" y="440" font-size="9.2" fill="#495057">分区决定“能裁掉多少数据”（时间范围查询只扫命中的分区），分桶决定“一个分区能被多少 BE 并行处理”。</text>
+  <text x="48" y="464" font-size="9.2" fill="#D9822B">tablet 是副本、compaction、迁移的最小单位：分桶太多则元数据与 compaction 压力上升，太少则并行度不足。</text>
+  <text x="48" y="488" font-size="9.2" fill="#33414F">经验口径：单 tablet 控制在几 GB 量级，分区按生命周期规划，避免“几万个极小的 tablet”。</text>
+  <rect x="34" y="534" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="549" font-size="10.5" fill="#D9822B" font-weight="700">③ 模型选错的典型症状</text>
+  <text x="48" y="560" font-size="9.2" fill="#495057">该用 Aggregate 却建了 Duplicate：查询时天天 `group by`，扫描量翻倍、延迟随数据量线性恶化。</text>
+  <text x="48" y="584" font-size="9.2" fill="#495057">该用 Unique 却建了 Aggregate：更新靠 replace 聚合，历史中间值不可见，回溯纠错很麻烦。</text>
+  <text x="48" y="632" font-size="9.8" fill="#33414F">读法：先定语义（去重/聚合/明细），再定切分（分区/分桶），最后才调参数。</text>
+</svg>
