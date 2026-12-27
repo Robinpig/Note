@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="632" viewBox="0 0 980 632" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="8808" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="8825" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="632" fill="#FCFBF6"/>
+  <rect width="980" height="632" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">HTAP 与 AI：同一份数据，两种读法</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">社区版 4.4.2 LTS 为主，4.6 / 5.0 的增补单列</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 大融合 LTS 的含义</text>
+  <rect x="48" y="118" width="270" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">事务能力</text>
+  <text x="183.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">继承 4.2.5 LTS</text>
+  <rect x="346" y="118" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="481.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分析能力</text>
+  <text x="481.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">继承 4.3.5 LTS</text>
+  <rect x="644" y="118" width="288" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="788.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">4.4.2</text>
+  <text x="788.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">TP/AP 大融合</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">4.4.2 把两条 LTS 线的事务与分析能力合到一条版本线上，但“同一集群既能 TP 又能 AP”不等于“两者互不影响”。</text>
+  <text x="48" y="230" font-size="9.2" fill="#D9822B">AP 查询会占 CPU 与内存，与 TP 争资源；隔离手段仍是租户与资源池，靠 Unit 的 CPU/内存配额把两类负载分开。</text>
+  <text x="48" y="254" font-size="9.2" fill="#495057">所以“HTAP”的落地形态通常是：TP 租户 + AP 租户，或者不同 Zone 承担不同负载。</text>
+  <rect x="34" y="326" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="341" font-size="10.5" fill="#D9822B" font-weight="700">② 4.6 / 5.0 的增量</text>
+  <rect x="48" y="352" width="424" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">列存副本</text>
+  <text x="260.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">分析走列存，路由按负载</text>
+  <rect x="508" y="352" width="424" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Skip Index</text>
+  <text x="720.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">跳过不可能命中的块</text>
+  <text x="48" y="434" font-size="9.2" fill="#495057">列存副本让同一份数据有行存与列存两种物理形态，分析查询不必再全走行存扫描。</text>
+  <text x="48" y="458" font-size="9.2" fill="#495057">4.6 还引入 Append-Only 表与 Compaction TTL 模型，降低分析场景的合并负担。</text>
+  <text x="48" y="482" font-size="9.2" fill="#B03A2E">这些能力在 LTS 之外，生产采用前要确认所用版本线是否包含。</text>
+  <rect x="34" y="524" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="539" font-size="10.5" fill="#D9822B" font-weight="700">③ AI 检索</text>
+  <text x="48" y="550" font-size="9.2" fill="#D9822B">4.6 起提供原生 SQL 混合检索接口，支持多模态融合查询，并增强 HNSW / IVF 向量索引。</text>
+  <text x="48" y="574" font-size="9.2" fill="#495057">与 Doris、Valkey 的路线类似：把结构化过滤与向量召回放进同一个计划，顺序决定成本。</text>
+  <text x="48" y="624" font-size="9.8" fill="#33414F">读法：先看能力在不在你的版本线里，再看资源隔离是否真的把两类负载分开。</text>
+</svg>

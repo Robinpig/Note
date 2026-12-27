@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2202" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2219" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">集群、Zone、Tablet 与日志流</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">社区版 4.4.2 LTS —— 对等节点 + 可用区布局 + 日志流复制</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三层物理与逻辑</text>
+  <rect x="48" y="118" width="270" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Zone</text>
+  <text x="183.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">同机房/同可用性的一组节点</text>
+  <rect x="346" y="118" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="481.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">OBServer</text>
+  <text x="481.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单进程跑 SQL + 事务 + 存储</text>
+  <rect x="644" y="118" width="288" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="788.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Tablet</text>
+  <text x="788.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">分区数据的物理载体</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">Zone 带 Region 与 IDC 属性，容灾布局（同城三 Zone、两地三中心）就是围绕 Zone 表达的。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">节点是对等的：每个 OBServer 都能接 SQL、跑事务、存数据，没有专门的角色分工。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">表按分区拆，每个物理分区是一个 Tablet；分区键的选择直接决定一次查询要不要跨节点。</text>
+  <rect x="34" y="326" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="341" font-size="10.5" fill="#D9822B" font-weight="700">② 日志流：复制的单位</text>
+  <rect x="48" y="352" width="240" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="387.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">日志流</text>
+  <text x="168.0" y="404.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一组 Tablet 共用一条日志</text>
+  <rect x="316" y="352" width="240" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="436.0" y="387.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Paxos 组</text>
+  <text x="436.0" y="404.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">多副本分布在不同 Zone</text>
+  <rect x="584" y="352" width="348" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="758.0" y="387.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">主副本（Leader）</text>
+  <text x="758.0" y="404.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">唯一接受写入</text>
+  <text x="48" y="440" font-size="9.2" fill="#495057">写入要等多数派副本持久化成功才确认——RPO=0 就是这条规则；主副本故障后重新选举，RTO&lt;8 秒。</text>
+  <text x="48" y="464" font-size="9.2" fill="#D9822B">与 MySQL“一个实例一条 binlog”不同：OceanBase 的复制单位是日志流，粒度介于实例与分区之间。</text>
+  <text x="48" y="488" font-size="9.2" fill="#495057">均衡靠日志流的分裂与合并完成，这也是“扩容要搬家”的具体形态。</text>
+  <rect x="34" y="536" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="551" font-size="10.5" fill="#D9822B" font-weight="700">③ 接入与端口</text>
+  <text x="48" y="562" font-size="9.2" fill="#495057">OBProxy 无状态：2883 是应用入口，2884 暴露 Prometheus 指标；OBServer 侧 2881 是 SQL、2882 是节点间 RPC。</text>
+  <text x="48" y="586" font-size="9.2" fill="#B03A2E">生产应连代理而不是直连节点；用户名写法也不同（直连 `user@tenant`，经代理 `user@tenant#cluster`）。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：先看 Zone 布局，再看 Tablet 分布，最后看日志流的主副本在哪。</text>
+</svg>

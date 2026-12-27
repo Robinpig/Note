@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="632" viewBox="0 0 980 632" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5505" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5522" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="632" fill="#FCFBF6"/>
+  <rect width="980" height="632" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层资源模型：Unit、Pool、Tenant</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">社区版 4.4.2 LTS —— 隔离做在容器里，不是做在实例里</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三层怎么套</text>
+  <rect x="48" y="118" width="270" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Unit</text>
+  <text x="183.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单节点上的资源切片</text>
+  <rect x="346" y="118" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="481.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Pool</text>
+  <text x="481.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">跨节点的 Unit 集合</text>
+  <rect x="644" y="118" width="288" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="788.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Tenant</text>
+  <text x="788.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">绑定 Pool 的隔离实例</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">Unit 是 observer 进程内按租户切出的虚拟容器，含 CPU、内存、日志盘配额：隔离发生在进程内部。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">Pool 把分布在各节点的 Unit 收成一个集合，Tenant 绑 Pool 就得到一个可用的逻辑实例。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">对使用者而言，一个租户就是一个独立数据库；对物理机而言，一套集群承载了很多个租户。</text>
+  <text x="48" y="278" font-size="9.2" fill="#B03A2E">这也是 OceanBase 与 MySQL 的根本差别：MySQL 是“一库一实例”，OceanBase 是“多租户共享进程”。</text>
+  <rect x="34" y="326" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="341" font-size="10.5" fill="#D9822B" font-weight="700">② 建租户的三步（顺序不能乱）</text>
+  <rect x="48" y="352" width="280" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CREATE RESOURCE UNIT</text>
+  <text x="188.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">CPU/内存/日志盘</text>
+  <rect x="348" y="352" width="280" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="488.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CREATE RESOURCE POOL</text>
+  <text x="488.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">UNIT_NUM + ZONE_LIST</text>
+  <rect x="648" y="352" width="284" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="790.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CREATE TENANT</text>
+  <text x="790.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">绑定 Pool</text>
+  <text x="48" y="434" font-size="9.2" fill="#495057">UNIT_NUM 决定这个租户在每个 Zone 里铺几个 Unit：它同时也是该租户的分区并行上限来源。</text>
+  <text x="48" y="458" font-size="9.2" fill="#D9822B">ZONE_LIST 决定数据落在哪些 Zone；漏配 Zone 会让租户副本数不足，影响可用性。</text>
+  <rect x="34" y="524" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="539" font-size="10.5" fill="#D9822B" font-weight="700">③ 两个必踩的坑</text>
+  <text x="48" y="550" font-size="9.2" fill="#B03A2E">`ob_tcp_invited_nodes` 是租户级 IP 白名单，漏配的表现是“能连 sys，连不上业务租户”。</text>
+  <text x="48" y="574" font-size="9.2" fill="#495057">不要在 sys 租户上跑业务：sys 承载元数据与集群管理，业务负载会直接威胁整个集群。</text>
+  <text x="48" y="624" font-size="9.8" fill="#33414F">读法：先看租户绑了哪些 Zone、每个 Zone 几个 Unit，再看它在集群里能并行到什么程度。</text>
+</svg>

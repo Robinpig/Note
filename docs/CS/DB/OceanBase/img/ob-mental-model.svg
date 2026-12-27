@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1118" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">OceanBase 的四层账本：接入、事务、日志流、存储</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">社区版 4.4.2 LTS —— 强一致靠日志流，扩展性靠 Tablet，隔离靠租户</text>
+  <rect x="34" y="92" width="912" height="226" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四层与各自的关键对象</text>
+  <rect x="48" y="118" width="210" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">接入层</text>
+  <text x="153.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">OBProxy（ODP）</text>
+  <rect x="286" y="118" width="210" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">事务层</text>
+  <text x="391.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">GTS + 两阶段提交</text>
+  <rect x="524" y="118" width="210" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">日志流</text>
+  <text x="629.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Paxos 多副本</text>
+  <rect x="762" y="118" width="170" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">存储层</text>
+  <text x="847.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">MemTable / SSTable</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">接入层把 SQL 路由到正确的节点，主副本切换与扩缩容对应用透明。</text>
+  <text x="48" y="230" font-size="9.2" fill="#495057">事务层决定“什么时候算提交成功”：取一个 GTS 时间戳，跨分区再走两阶段提交。</text>
+  <text x="48" y="254" font-size="9.2" fill="#D9822B">日志流是复制的单位：一个 Tablet 归属一个日志流，多数派持久化成功才确认写入。</text>
+  <text x="48" y="278" font-size="9.2" fill="#495057">存储层是 LSM 式增量 + 基线分层：转储产生小 SSTable，合并产出只读基线。</text>
+  <text x="48" y="302" font-size="9.2" fill="#B03A2E">RPO=0 来自日志流，RTO&lt;8s 来自重新选举，扩展性来自 Tablet 分区，隔离来自租户。</text>
+  <rect x="34" y="334" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="349" font-size="10.5" fill="#D9822B" font-weight="700">② 两种部署形态</text>
+  <rect x="48" y="360" width="424" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="393.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Shared-Nothing</text>
+  <text x="260.0" y="410.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">数据在本地盘，日志流承载复制</text>
+  <rect x="508" y="360" width="424" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="393.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Shared-Storage（4.4 起）</text>
+  <text x="720.0" y="410.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">数据在共享存储，LogService 独立</text>
+  <text x="48" y="442" font-size="9.2" fill="#495057">前者是经典形态：算与存绑在 OBServer 上，扩容要搬数据；后者把 OBServer 变成无状态计算节点。</text>
+  <text x="48" y="466" font-size="9.2" fill="#D9822B">两种形态共用 SQL、事务与多租户语义，差别在“数据落在哪、日志谁来持久化”。</text>
+  <text x="48" y="490" font-size="9.2" fill="#495057">所以看资料时先确认它讲的是哪种形态，否则“日志流”“副本”的含义会对不上。</text>
+  <rect x="34" y="526" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="541" font-size="10.5" fill="#D9822B" font-weight="700">③ 版本线怎么读</text>
+  <text x="48" y="552" font-size="9.2" fill="#495057">4.4.2 是当前 TP/AP 大融合 LTS（4.2.5 的事务 + 4.3.5 的分析）；4.5.0 / 4.6.0 / 5.0.1 是后续敏捷线。</text>
+  <text x="48" y="576" font-size="9.2" fill="#D9822B">敏捷线的新能力（列存副本、混合检索、Skip Index）会逐步回合，但生产建议先按 LTS 口径核对。</text>
+  <text x="48" y="632" font-size="9.8" fill="#33414F">读法：先判断形态（SN / SS），再判断层（接入 / 事务 / 日志流 / 存储）。</text>
+</svg>

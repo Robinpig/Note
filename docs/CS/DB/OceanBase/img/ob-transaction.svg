@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4404" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4421" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">事务：一个时间戳决定可见性，两阶段提交决定原子性</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">社区版 4.4.2 LTS —— 快照读不阻塞写入，靠的是版本号比较</text>
+  <rect x="34" y="92" width="912" height="214" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① GTS 的作用</text>
+  <rect x="48" y="118" width="270" height="62" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">GTS</text>
+  <text x="183.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">租户内连续递增时间戳</text>
+  <rect x="346" y="118" width="270" height="62" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="481.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">提交版本号</text>
+  <text x="481.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">事务提交时取一次</text>
+  <rect x="644" y="118" width="288" height="62" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="788.0" y="153.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">读版本号</text>
+  <text x="788.0" y="170.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">读时跳过更大版本</text>
+  <text x="48" y="206" font-size="9.2" fill="#495057">GTS 是租户内的全局时间戳服务，自身多副本保证可用；它把“谁先提交”变成一次单调递增的取号。</text>
+  <text x="48" y="230" font-size="9.2" fill="#D9822B">读数据时跳过版本号大于本次读取版本的数据，于是快照读与写入互不阻塞——这是它相对行锁方案最大的收益。</text>
+  <text x="48" y="254" font-size="9.2" fill="#B03A2E">代价是 GTS 成为一条关键路径：取号变慢，所有事务提交都变慢。</text>
+  <rect x="34" y="326" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="341" font-size="10.5" fill="#D9822B" font-weight="700">② 单分区与跨分区</text>
+  <rect x="48" y="352" width="424" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="260.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">单分区 DML</text>
+  <text x="260.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">本地提交，成本低</text>
+  <rect x="508" y="352" width="424" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="720.0" y="385.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">跨分区 DML</text>
+  <text x="720.0" y="402.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">优化过的两阶段提交</text>
+  <text x="48" y="434" font-size="9.2" fill="#495057">跨分区提交要协调多个日志流：参与者先持久化，协调者再决定提交——两阶段提交的经典代价。</text>
+  <text x="48" y="458" font-size="9.2" fill="#D9822B">所以“把相关数据放在同一个分区”在 OceanBase 上不只是性能优化，而是直接降低事务成本。</text>
+  <text x="48" y="482" font-size="9.2" fill="#495057">分区键选得散，跨分区事务比例就高；这部分开销不会体现在单条 SQL 的耗时上，而体现在整体吞吐。</text>
+  <rect x="34" y="524" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="539" font-size="10.5" fill="#D9822B" font-weight="700">③ 隔离级别差异</text>
+  <text x="48" y="550" font-size="9.2" fill="#B03A2E">MySQL 默认 REPEATABLE-READ，OceanBase 租户默认 READ-COMMITTED：依赖 RR 语义规避不可重复读的业务要显式设置。</text>
+  <text x="48" y="574" font-size="9.2" fill="#D9822B">迁移时这一项最容易被忽略：业务在 MySQL 上“碰巧正确”，换到 RC 后读到新值，逻辑就变了。</text>
+  <text x="48" y="632" font-size="9.8" fill="#33414F">读法：先看事务跨了几个分区，再看隔离级别是否与源库一致。</text>
+</svg>

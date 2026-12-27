@@ -37,7 +37,7 @@ MySQL 结果报文 ── 客户端看到的是一个单库单表的世界
 三个结构性事实：
 
 - **后端不挑数据库**：前端协议只有一种，后端只要是 JDBC 可达即可——MySQL、Oracle、DB2、SQL Server、PostgreSQL（1.6 起有 native 协议）、MongoDB 都可作为存储节点。MyCAT2 进一步内置了 ClickHouse 后端数据源（仅 select/insert，无自增值返回）。
-- **中间件不持有数据**：元数据、事务、持久化全部在后端 MySQL 集群，MyCAT 挂掉不丢数据，重启即恢复——这是它与 [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase.md) 这类 NewSQL 的本质区别，也是它扩容/缩容时数据要搬家的原因。
+- **中间件不持有数据**：元数据、事务、持久化全部在后端 MySQL 集群，MyCAT 挂掉不丢数据，重启即恢复——这是它与 [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) 这类 NewSQL 的本质区别，也是它扩容/缩容时数据要搬家的原因。
 - **MyCAT1 与 MyCAT2 的执行内核不同**：1.x 的路由与归并逻辑内建于 `io.mycat.route` 与 `io.mycat.server`；2.x 把这部分交给 Calcite 的 rule+cost 优化器和自研物理执行引擎，还支持用自研 DSL 直接改写物理执行计划。跨库 join 的能力上限因此完全不同。
 
 ## Map of This Section

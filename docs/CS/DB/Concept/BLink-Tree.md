@@ -48,7 +48,7 @@ B-Link-Tree 是 B+Tree 面向**多线程并发访问**的工程化改良，由 L
 
 - 右链只朝右：搜索者可以追赶"向右分裂"，但无法处理"向左合并"，因此删除合并仍是难点；
 - 高并发热点页（如自增主键的最右叶子）仍会串行化，实践中常用前缀反转、hash 分区索引缓解；
-- B-Link 解决的是单机多核并发，分布式 B+Tree（如 [OceanBase](/docs/CS/DB/OceanBase.md) 的合并树）需要额外处理跨节点的分裂与路由。
+- B-Link 解决的是单机多核并发，分布式 B+Tree（如 [OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) 的合并树）需要额外处理跨节点的分裂与路由。
 
 ## Links
 

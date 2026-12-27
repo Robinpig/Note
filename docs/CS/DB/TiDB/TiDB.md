@@ -43,7 +43,7 @@ TiDB 的知识可以顺着一条「一条 SQL 的一生」的路径读下去，�
 - [MySQL](/docs/CS/DB/MySQL/MySQL.md)
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
 - [Cassandra](/docs/CS/DB/Cassandra/Cassandra.md)
-- [OceanBase](/docs/CS/DB/OceanBase.md)
+- [OceanBase](/docs/CS/DB/OceanBase/OceanBase.md)
 
 ## References
 

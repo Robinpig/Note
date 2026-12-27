@@ -131,7 +131,7 @@
 | 数据模型 | 存储与索引路线 | 本库入口 |
 | :-- | :-- | :-- |
 | 关系（行式） | B+Tree 聚簇 + WAL + MVCC | [MySQL](/docs/CS/DB/MySQL/MySQL.md)、[PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)、[Oracle](/docs/CS/DB/Oracle/Oracle.md)、[h2](/docs/CS/DB/h2/H2.md) |
-| 关系 · 分布式 | 分片 + 共识日志，兼容 MySQL 生态 | [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase.md)、[PolarDB](/docs/CS/DB/PolarDB/PolarDB.md) |
+| 关系 · 分布式 | 分片 + 共识日志，兼容 MySQL 生态 | [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md)、[PolarDB](/docs/CS/DB/PolarDB/PolarDB.md) |
 | 键值 / 缓存 | 内存 hashtable + skiplist | [Redis](/docs/CS/DB/Redis/Redis.md)、[Memcached](/docs/CS/DB/Memcached.md)、[Valkey](/docs/CS/DB/Valkey/Valkey.md)、[Dragonfly](/docs/CS/DB/Dragonfly.md) |
 | 键值 · 磁盘引擎 | LSM Tree，可嵌入进程 | [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)、[RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)、[SSDB](/docs/CS/DB/SSDB.md)、[Pika](/docs/CS/DB/Pika/Pika.md) |
 | 文档 | BSON 嵌套树 + 二级索引 | [MongoDB](/docs/CS/DB/MongoDB/MongoDB.md) |
@@ -763,7 +763,7 @@ OCC 通常用在 [数据争用](https://en.wikipedia.org/wiki/Block_contention) 
 - **热点**：bucket split——一个哈希桶承载多个分区，桶内再按负载动态拆分；或对热 key 做拆分/读写分离。
 - **二级索引**：terminating 方式在索引里存匹配记录的主键（索引分片要回查数据分片），global 方式由索引自己按主键分片（写时要跨片更新，但读不再扇出）。
 
-对应用透明地做这件事，就是中间件的定位：[ShardingSphere](/docs/CS/DB/Middleware/ShardingSphere.md) 与 [TDDL](/docs/CS/DB/Middleware/TDDL.md) 在 JDBC/Proxy 层分库分表，[canal](/docs/CS/DB/Middleware/canal.md) 伪装从库把 binlog 增量订阅出去喂缓存与数仓；而 [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase.md) 把分片与再均衡做进内核。术语与算法细节见 [Shard](/docs/CS/DB/Concept/Shard.md)。
+对应用透明地做这件事，就是中间件的定位：[ShardingSphere](/docs/CS/DB/Middleware/ShardingSphere.md) 与 [TDDL](/docs/CS/DB/Middleware/TDDL.md) 在 JDBC/Proxy 层分库分表，[canal](/docs/CS/DB/Middleware/canal.md) 伪装从库把 binlog 增量订阅出去喂缓存与数仓；而 [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) 把分片与再均衡做进内核。术语与算法细节见 [Shard](/docs/CS/DB/Concept/Shard.md)。
 
 ### Atomic Commit and Consensus
 
@@ -771,12 +771,12 @@ OCC 通常用在 [数据争用](https://en.wikipedia.org/wiki/Block_contention) 
 
 - **2PC**（two-phase commit）：协调者先让所有参与者 prepare（写满 redo 并持锁），全部同意后再广播 commit。它是阻塞的——协调者在 prepare 之后、commit 之前崩溃，参与者只能一直等，锁也不能放。
 - **3PC** 用超时与 can-commit 状态缓解，但建立在「网络故障可被超时区分」的假设上，真实异步系统里并不成立，工业界主流仍是 2PC + 更强的容灾。
-- **共识（Paxos/Raft）**解决的不是「一次事务要不要提交」，而是「这条日志该不该被写下」，从而构造复制状态机并顺带选出 leader。分片 × 共识 = 每个分区/region 一组副本各自跑共识：[TiDB](/docs/CS/DB/TiDB/TiDB.md) 的 Region + Raft、[OceanBase](/docs/CS/DB/OceanBase.md) 的日志流 + 自研 Paxos（多数派持久化成功才算写成功，因此 RPO = 0）。
+- **共识（Paxos/Raft）**解决的不是「一次事务要不要提交」，而是「这条日志该不该被写下」，从而构造复制状态机并顺带选出 leader。分片 × 共识 = 每个分区/region 一组副本各自跑共识：[TiDB](/docs/CS/DB/TiDB/TiDB.md) 的 Region + Raft、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) 的日志流 + 自研 Paxos（多数派持久化成功才算写成功，因此 RPO = 0）。
 - 单分片内的原子性仍由 WAL + 崩溃恢复保证（见上文 Recovery），共识只负责把同一份日志复制到多副本——两者不要混为一谈。
 
 跨节点事务的实现路径（Percolator 式的 2PC 加状态表、Google Spanner 的 TrueTime 外部一致性）与共识协议本身，见 [Distributed](/docs/CS/Distributed/Distributed.md) 与 [Consensus](/docs/CS/Distributed/Consensus/Consensus.md)。
 
-往下读：分片算法与再均衡见 [Shard](/docs/CS/DB/Concept/Shard.md)；MySQL 复制见 [replica](/docs/CS/DB/MySQL/replica.md)，Redis 侧见 [Replication](/docs/CS/DB/Redis/Replication.md)、[cluster](/docs/CS/DB/Redis/cluster.md) 与 [sentinel](/docs/CS/DB/Redis/sentinel.md)；共识协议本身见 [Consensus](/docs/CS/Distributed/Consensus/Consensus.md)；「分片交给中间件」与「分片做进内核」两条路，分别是 [ShardingSphere](/docs/CS/DB/Middleware/ShardingSphere.md) / [TDDL](/docs/CS/DB/Middleware/TDDL.md) 与 [TiDB](/docs/CS/DB/TiDB/TiDB.md) / [OceanBase](/docs/CS/DB/OceanBase.md) / [PolarDB](/docs/CS/DB/PolarDB/PolarDB.md)。TiDB 的组件级细节已拆为分册：[Architecture](/docs/CS/DB/TiDB/Architecture.md)、[TiDB_Server](/docs/CS/DB/TiDB/TiDB_Server.md)、[TiKV](/docs/CS/DB/TiDB/TiKV.md)、[Transaction](/docs/CS/DB/TiDB/Transaction.md)、[PD](/docs/CS/DB/TiDB/PD.md)、[TiFlash](/docs/CS/DB/TiDB/TiFlash.md)、[Tools](/docs/CS/DB/TiDB/Tools.md)。
+往下读：分片算法与再均衡见 [Shard](/docs/CS/DB/Concept/Shard.md)；MySQL 复制见 [replica](/docs/CS/DB/MySQL/replica.md)，Redis 侧见 [Replication](/docs/CS/DB/Redis/Replication.md)、[cluster](/docs/CS/DB/Redis/cluster.md) 与 [sentinel](/docs/CS/DB/Redis/sentinel.md)；共识协议本身见 [Consensus](/docs/CS/Distributed/Consensus/Consensus.md)；「分片交给中间件」与「分片做进内核」两条路，分别是 [ShardingSphere](/docs/CS/DB/Middleware/ShardingSphere.md) / [TDDL](/docs/CS/DB/Middleware/TDDL.md) 与 [TiDB](/docs/CS/DB/TiDB/TiDB.md) / [OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) / [PolarDB](/docs/CS/DB/PolarDB/PolarDB.md)。TiDB 的组件级细节已拆为分册：[Architecture](/docs/CS/DB/TiDB/Architecture.md)、[TiDB_Server](/docs/CS/DB/TiDB/TiDB_Server.md)、[TiKV](/docs/CS/DB/TiDB/TiKV.md)、[Transaction](/docs/CS/DB/TiDB/Transaction.md)、[PD](/docs/CS/DB/TiDB/PD.md)、[TiFlash](/docs/CS/DB/TiDB/TiFlash.md)、[Tools](/docs/CS/DB/TiDB/Tools.md)。
 
 ## Analytics
 
@@ -944,7 +944,9 @@ Redis 与 Couchbase 则通过异步写盘提供弱持久性。
 ### MySQL
 
 [MySQL Server](/docs/CS/DB/MySQL/MySQL.md) 是全球最受欢迎的开源数据库，MySQL Cluster 则是实时的开源事务数据库。
-围绕 MySQL 协议与生态，还长出了一批分布式与云原生实现：[TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase.md) 与 [PolarDB](/docs/CS/DB/PolarDB/PolarDB.md)。
+围绕 MySQL 协议与生态，还长出了一批分布式与云原生实现：[TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase/OceanBase.md) 与 [PolarDB](/docs/CS/DB/PolarDB/PolarDB.md)。
+
+其中 OceanBase 是「日志流 + 自研 Paxos + 进程内多租户」的路线，本库以它为枢纽拆出七个分册（架构 / 存储 / 事务 / 租户 / 部署 / 迁移 / HTAP 与 AI），版本锚点 4.4.2 LTS。
 
 ### Redis
 
