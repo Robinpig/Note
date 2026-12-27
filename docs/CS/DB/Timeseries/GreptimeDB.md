@@ -403,7 +403,7 @@ GreptimeDB 的数据模型原生支持三种信号，但并不强制你按 pilla
 - [DataBases](/docs/CS/DB/DB.md)
 - [Timeseries](/docs/CS/DB/Concept/Timeseries.md)
 - [InfluxDB](/docs/CS/DB/InfluxDB/InfluxDB.md)
-- [ClickHouse](/docs/CS/DB/ClickHouse.md)
+- [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
 - [Cassandra](/docs/CS/DB/Cassandra/Cassandra.md)
 - [QuestDB](/docs/CS/DB/Timeseries/QuestDB.md)
 - [IoTDB](/docs/CS/DB/Timeseries/IoTDB.md)

@@ -102,7 +102,7 @@ DolphinDB 内置一门图灵完备的脚本语言，支持命令式、函数式�
 - [Timeseries](/docs/CS/DB/Concept/Timeseries.md)
 - [LSM Tree](/docs/CS/Algorithms/tree/LSM.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md)
-- [ClickHouse](/docs/CS/DB/ClickHouse.md)
+- [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
 - [TDengine](/docs/CS/DB/TDengine/TDengine.md)
 - [InfluxDB](/docs/CS/DB/InfluxDB/InfluxDB.md)
 - [vector](/docs/CS/DB/Concept/vector.md)

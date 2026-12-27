@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6602" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6619" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维五问：谁在排队、谁在合并、谁在落后</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ClickHouse 26.8 LTS —— 四张 system 表覆盖绝大多数线上问题</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四张表各管一段</text>
+  <rect x="48" y="118" width="210" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">system.query_log</text>
+  <text x="153.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">慢查询与资源去向</text>
+  <rect x="286" y="118" width="210" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">system.parts</text>
+  <text x="391.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">part 数与大小</text>
+  <rect x="524" y="118" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">system.merges</text>
+  <text x="629.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">合并进度</text>
+  <rect x="762" y="118" width="170" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">system.replicas</text>
+  <text x="847.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">副本队列</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">慢查询先看 `read_rows / 结果行数`：比值大是“读多了”（裁剪失败），比值小是“算慢了”（聚合或 join）。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">`system.parts` 只看 active 数与单 part 行数：active 很多说明合并跟不上，单 part 很小说明插入太碎。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">`system.merges` 看进度与 `num_parts`：合并长时间不动，通常是磁盘 IO 打满或合并池额度用尽。</text>
+  <text x="48" y="276" font-size="9.2" fill="#495057">`system.replicas` 看 `queue_size` 与 `absolute_delay`：两者同时涨才是真落后，只涨队列可能是突发。</text>
+  <rect x="34" y="314" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="329" font-size="10.5" fill="#D9822B" font-weight="700">② 三类告警与处置</text>
+  <rect x="48" y="340" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="373.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Too many parts</text>
+  <text x="178.0" y="390.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">插入被拒或降速</text>
+  <rect x="336" y="340" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="466.0" y="373.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Memory limit exceeded</text>
+  <text x="466.0" y="390.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单查询或整机超限</text>
+  <rect x="624" y="340" width="308" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="373.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Readonly replica</text>
+  <text x="778.0" y="390.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Keeper 失联或磁盘满</text>
+  <text x="48" y="422" font-size="9.2" fill="#495057">Too many parts：不要调阈值，去查“是不是每行一插”与“合并是否被限速”；必要时先停写入侧的重试风暴。</text>
+  <text x="48" y="446" font-size="9.2" fill="#495057">内存超限：先定位是聚合基数高还是 join 未下推；临时手段是调小 `max_threads` 降低并发内存峰值。</text>
+  <text x="48" y="470" font-size="9.2" fill="#D9822B">只读副本：先看 Keeper；`SYSTEM RESTART REPLICA` 只解决本地状态问题，不解决 Keeper 不可用。</text>
+  <rect x="34" y="504" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="519" font-size="10.5" fill="#D9822B" font-weight="700">③ 备份与迁移</text>
+  <text x="48" y="530" font-size="9.2" fill="#495057">备份用 `BACKUP TABLE ... TO Disk(...)` 或文件系统快照；表是自洽的不可变 part，快照一致性比行存库更容易保证。</text>
+  <text x="48" y="554" font-size="9.2" fill="#495057">迁移优先用 `remoteSecure` 表函数或 `clickhouse-client ... | clickhouse-client` 管道，按分片分批走，避免一次拉全量。</text>
+  <text x="48" y="578" font-size="9.2" fill="#D9822B">升级前读 changelog 里的 breaking changes 与默认值反转，尤其异步插入、聚合器、join 相关设置。</text>
+  <text x="48" y="628" font-size="9.8" fill="#33414F">读法：先定级（插入 / 查询 / 副本 / 合并），再选表，最后才动参数。</text>
+</svg>

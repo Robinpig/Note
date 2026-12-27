@@ -31,7 +31,7 @@
 - **向量化**：一批列值一起运算，摊薄解释开销。
 - **牺牲容错换延迟**：查询失败就重跑，不做细粒度 checkpoint。这是 Trino / [Presto](/docs/CS/DB/Presto.md) 与 Spark 的根本分歧点——Spark 靠 lineage 重算换取了批处理下极好的容错，代价是不适合交互式；Trino 反过来。
 
-典型实现是 Coordinator + Worker 的 MPP 拓扑，通过 connector 把异构数据源接成一张虚拟的联邦表。它**不存数据**，这是它与 [Doris](/docs/CS/DB/Doris.md)、[ClickHouse](/docs/CS/DB/ClickHouse.md) 这类自带存储的 OLAP 引擎的分界。
+典型实现是 Coordinator + Worker 的 MPP 拓扑，通过 connector 把异构数据源接成一张虚拟的联邦表。它**不存数据**，这是它与 [Doris](/docs/CS/DB/Doris.md)、[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) 这类自带存储的 OLAP 引擎的分界。
 
 ## Graph
 

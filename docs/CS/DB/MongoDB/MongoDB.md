@@ -91,7 +91,7 @@ WiredTiger 是唯一的生产存储引擎（MMAPv1 已在 4.2 移除）。它的
 
 ## Applicable Boundaries
 
-适合：schema 多变、聚合结构数据、高写入吞吐、需要水平扩展的场景；不适合：强事务跨实体（银行核心账务）、大量复杂 ad-hoc join、严格范式化报表分析（这类更适合关系库或 [ClickHouse](/docs/CS/DB/ClickHouse.md)）。与 PostgreSQL JSONB、Cassandra、HBase、Elasticsearch、Redis 的逐项对照见 [Comparison](/docs/CS/DB/MongoDB/Comparison.md)。
+适合：schema 多变、聚合结构数据、高写入吞吐、需要水平扩展的场景；不适合：强事务跨实体（银行核心账务）、大量复杂 ad-hoc join、严格范式化报表分析（这类更适合关系库或 [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)）。与 PostgreSQL JSONB、Cassandra、HBase、Elasticsearch、Redis 的逐项对照见 [Comparison](/docs/CS/DB/MongoDB/Comparison.md)。
 
 ## Install
 

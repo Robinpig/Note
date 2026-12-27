@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="628" viewBox="0 0 980 628" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1199" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1216" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="628" fill="#FCFBF6"/>
+  <rect width="980" height="628" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">分布式查询：两阶段聚合，一次跨网络</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ClickHouse 26.8 LTS —— 局部聚合在分片内完成，只有中间结果过网络</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 两阶段怎么走</text>
+  <rect x="48" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">发起节点</text>
+  <text x="148.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">接收 SQL</text>
+  <rect x="276" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">下发到各分片</text>
+  <text x="376.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Distributed 路由</text>
+  <rect x="504" y="118" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分片局部聚合</text>
+  <text x="604.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">扫本地 part</text>
+  <rect x="732" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">归并最终结果</text>
+  <text x="832.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">再聚合一层</text>
+  <path d="M248 148 L274 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 148 L502 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 148 L730 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">过网络的不是原始行，是“每个分片的部分聚合结果”——这就是 `GROUP BY` 在分布式下仍然便宜的原因。</text>
+  <text x="48" y="228" font-size="9.2" fill="#B03A2E">但 `SELECT *` 或高基数分组会把中间结果撑大，此时网络成为瓶颈，聚合下推的收益消失。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">分片键决定数据怎么散：散得均匀才能并行；按业务维度散（如租户）会让大租户压在一个分片上。</text>
+  <text x="48" y="276" font-size="9.2" fill="#495057">`Distributed` 表不存数据：它只是一张“指向各分片本地表”的路由表，删它不删数据。</text>
+  <rect x="34" y="308" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="323" font-size="10.5" fill="#D9822B" font-weight="700">② join 与去重的三种代价</text>
+  <rect x="48" y="334" width="280" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="367.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">GLOBAL JOIN</text>
+  <text x="188.0" y="384.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">右表只拉一次</text>
+  <rect x="356" y="334" width="280" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="496.0" y="367.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">普通 JOIN</text>
+  <text x="496.0" y="384.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每分片各拉一次</text>
+  <rect x="664" y="334" width="268" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="798.0" y="367.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">字典 / dictGet</text>
+  <text x="798.0" y="384.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">完全避开 join</text>
+  <text x="48" y="416" font-size="9.2" fill="#B03A2E">普通 join 在分布式下会把右表在每个分片重建一遍：数据量小时看不出，维表一大就是灾难。</text>
+  <text x="48" y="440" font-size="9.2" fill="#D9822B">维表优先做成字典（`dictGet`），其次用 `GLOBAL JOIN`；把大表 join 大表放在 ClickHouse 里本来就是逆着设计走。</text>
+  <text x="48" y="464" font-size="9.2" fill="#495057">去重同理：`uniq` 是近似（HyperLogLog），`uniqExact` 精确但要搬全部键——按精度需求选，不要默认精确。</text>
+  <rect x="34" y="498" width="912" height="92" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="513" font-size="10.5" fill="#D9822B" font-weight="700">③ 建表的正确顺序</text>
+  <text x="48" y="524" font-size="9.2" fill="#495057">先在各节点建本地表（`ON CLUSTER`），再建 `Distributed` 逻辑表指向它们；写入可以打逻辑表，也可以直写本地表。</text>
+  <text x="48" y="548" font-size="9.2" fill="#D9822B">查询一律走逻辑表，DDL 一律走 `ON CLUSTER`——两条纪律能避免“某台机器表结构不一致”这类经典故障。</text>
+  <text x="48" y="616" font-size="9.8" fill="#33414F">读法：分布式慢先分清“分片不均衡”与“中间结果过大”，两者的解法完全相反。</text>
+</svg>

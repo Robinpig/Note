@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="626" viewBox="0 0 980 626" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1201" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1218" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="626" fill="#FCFBF6"/>
+  <rect width="980" height="626" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">列存为什么快：少读、能压、可并行</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ClickHouse 26.8 LTS —— 三个收益各自有前提，缺一个就退化成“带列存格式的慢库”</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三个收益与它们的前提</text>
+  <rect x="48" y="118" width="268" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="182.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">少读：按列裁剪</text>
+  <text x="182.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只读查询涉及的列</text>
+  <rect x="344" y="118" width="268" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="478.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">能压：列内同质</text>
+  <text x="478.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">LZ4 起步，ZSTD 换比率</text>
+  <rect x="640" y="118" width="292" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="786.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">可并行：向量化 + 多核</text>
+  <text x="786.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 part / granule 切分</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">前提一：查询要“宽表窄取”。`SELECT *` 会让列存退化回行存，收益立刻消失。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">前提二：列内类型一致、值域有规律。高基数字符串列压缩比低，且排序键选错会让压缩失效。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">前提三：数据按查询条件排序（`ORDER BY` 即主键）。顺序对了才能靠稀疏索引跳过大段数据。</text>
+  <rect x="34" y="300" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="315" font-size="10.5" fill="#D9822B" font-weight="700">② 一次点查与一次聚合走的路完全不同</text>
+  <rect x="48" y="326" width="300" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="198.0" y="359.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">点查：几乎是最差场景</text>
+  <text x="198.0" y="376.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">要解码整块 granule</text>
+  <rect x="376" y="326" width="260" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="506.0" y="359.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">大范围聚合：主场</text>
+  <text x="506.0" y="376.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">流式扫描 + 向量化计算</text>
+  <rect x="664" y="326" width="268" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="798.0" y="359.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">高并发小查询：拼线程</text>
+  <text x="798.0" y="376.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每查询吃满核，靠副本分摊</text>
+  <text x="48" y="410" font-size="9.2" fill="#495057">所以“ClickHouse 快不快”这个问题没有意义：它的快是“扫描吞吐”的快，不是“单行延迟”的快。</text>
+  <text x="48" y="434" font-size="9.2" fill="#B03A2E">把它当 KV 或 OLTP 用，会得到“一个查询打满所有核”的体验——这是设计使然，不是配置问题。</text>
+  <rect x="34" y="472" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="487" font-size="10.5" fill="#D9822B" font-weight="700">③ 存算一体的取舍</text>
+  <text x="48" y="498" font-size="9.2" fill="#495057">存算一体：数据与计算在同一批节点上，扫描不经网络，单机性能极致；扩缩容要搬数据。</text>
+  <text x="48" y="522" font-size="9.2" fill="#D9822B">它不负责事务，也不擅长多表复杂 join——这两件事要交给别的系统，而不是硬调 ClickHouse。</text>
+  <text x="48" y="546" font-size="9.2" fill="#495057">`Distributed` 表把多分片拼成一张逻辑表，聚合分两阶段做：分片局部聚合、协调节点再合并。</text>
+  <text x="48" y="614" font-size="9.8" fill="#33414F">读法：先问“我的查询是宽表窄取的大扫描吗”，是就继续读；不是就先换系统。</text>
+</svg>

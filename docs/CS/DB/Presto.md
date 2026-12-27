@@ -19,7 +19,7 @@ Presto 是一个**分布式 SQL 查询引擎**，最初由 Facebook（现 Meta�
 
 - **Coordinator**：SQL 解析、成本优化、把计划切成 Stage/Task，向 worker 分发可并行的最小调度单元 **split**（如一个文件、一个分片）；
 - **Worker**：执行扫描、聚合、join，Stage 之间通过 exchange 流式传输页面（page）；
-- **无状态**：worker 不持久化数据（spill 到磁盘只是内存溢出保护），存储完全交给 connector 背后的系统——这与 [ClickHouse](/docs/CS/DB/ClickHouse.md)、[Doris](/docs/CS/DB/Doris.md) 这种"存算一体"的 MPP 库形成鲜明对比。
+- **无状态**：worker 不持久化数据（spill 到磁盘只是内存溢出保护），存储完全交给 connector 背后的系统——这与 [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris.md) 这种"存算一体"的 MPP 库形成鲜明对比。
 
 ## Execution Model Key Points
 
@@ -37,12 +37,12 @@ Presto 是一个**分布式 SQL 查询引擎**，最初由 Facebook（现 Meta�
 ## Version and Ecosystem
 
 - **PrestoDB**（Facebook/Presto Foundation）与 **Trino**（原 PrestoSQL，核心团队出走后的社区主线）两个分支协议/语法基本兼容，选型时 Trino 迭代更快、connector 生态更活跃；
-- 同类引擎对照：Spark SQL 偏批处理与 ETL（同思路但 stage 落盘、面向大吞吐）、Impala（C++、Hadoop 生态）、StarRocks/Doris（存算一体 MPP）、[ClickHouse](/docs/CS/DB/ClickHouse.md)（单机向量化、单表聚合强）。
+- 同类引擎对照：Spark SQL 偏批处理与 ETL（同思路但 stage 落盘、面向大吞吐）、Impala（C++、Hadoop 生态）、StarRocks/Doris（存算一体 MPP）、[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)（单机向量化、单表聚合强）。
 
 ## Links
 
 - [DataBases](/docs/CS/DB/DB.md)
-- [ClickHouse](/docs/CS/DB/ClickHouse.md)
+- [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
 - [Doris](/docs/CS/DB/Doris.md)
 - [HBase](/docs/CS/DB/HBase/HBase.md)
 - [Analytics](/docs/CS/DB/DB.md?id=analytics)

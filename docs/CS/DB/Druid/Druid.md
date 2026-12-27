@@ -44,7 +44,7 @@ Druid 的甜点区可以用一句话概括：**事件流数据、按时间切片
 | 条件 | 选择 |
 | :--- | :--- |
 | 事件流实时摄取 + 亚秒级即席聚合 | Druid |
-| 极速扫描、部署简单、批量为先 | [ClickHouse](/docs/CS/DB/ClickHouse.md) |
+| 极速扫描、部署简单、批量为先 | [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) |
 | 纯时序、开源生态优先 | [Timeseries](/docs/CS/DB/Concept/Timeseries.md) 各产品 |
 | 联邦查询、不搬数据 | [Presto](/docs/CS/DB/Presto.md) |
 | 单机/嵌入式分析 | [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md) |

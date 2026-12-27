@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3311" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3328" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">查询生命周期：从 SQL 到流水线</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">ClickHouse 26.8 LTS —— 解析、分析、规划、执行四段，真正决定性能的是最后一段的并行度</text>
+  <rect x="34" y="92" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四段处理</text>
+  <rect x="48" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Parser</text>
+  <text x="148.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SQL → AST</text>
+  <rect x="276" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Interpreter / Analyzer</text>
+  <text x="376.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">AST → QueryTree</text>
+  <rect x="504" y="118" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Planner</text>
+  <text x="604.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">选择索引、join 算法、下推</text>
+  <rect x="732" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Pipeline 执行</text>
+  <text x="832.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">processor + 线程池</text>
+  <path d="M248 148 L274 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 148 L502 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 148 L730 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">解析与分析在单线程里完成，几乎不花时间；性能分水岭在后两段——规划和执行。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">规划阶段决定“读多少”：能不能用主键裁剪 part、能不能用跳过索引裁 granule、join 走哪种算法。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">执行阶段决定“读多快”：数据被切成 block 在 processor 之间流动，`max_threads` 决定并发。</text>
+  <rect x="34" y="286" width="912" height="182" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="301" font-size="10.5" fill="#D9822B" font-weight="700">② 执行时的三个量</text>
+  <rect x="48" y="312" width="240" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="345.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">block</text>
+  <text x="168.0" y="362.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">列式内存块，处理单位</text>
+  <rect x="316" y="312" width="240" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="436.0" y="345.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">max_threads</text>
+  <text x="436.0" y="362.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认按核数</text>
+  <rect x="584" y="312" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="684.0" y="345.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">max_block_size</text>
+  <text x="684.0" y="362.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">每次读多少行</text>
+  <rect x="812" y="312" width="120" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="872.0" y="345.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">结果流</text>
+  <text x="872.0" y="362.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">边算边吐</text>
+  <text x="48" y="396" font-size="9.2" fill="#495057">block 是行数与字节数的双重约束：行数到 `max_block_size` 或字节到阈值就切一块，块越小调度越细、开销越大。</text>
+  <text x="48" y="420" font-size="9.2" fill="#B03A2E">`max_threads` 不是越大越好：一个查询吃满核时，并发进来的第二个查询只能排队——高并发要靠副本与分片，不是加线程。</text>
+  <text x="48" y="444" font-size="9.2" fill="#D9822B">同理 `max_memory_usage` 是每查询上限，超了直接报错而不是降速，这是它“宁失败不拖慢”的一贯风格。</text>
+  <rect x="34" y="488" width="912" height="90" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="503" font-size="10.5" fill="#D9822B" font-weight="700">③ 两条容易被忽略的分支</text>
+  <text x="48" y="514" font-size="9.2" fill="#495057">物化视图：在写入路径上做一次聚合，查询时读小表——本质是“把计算挪到写入侧”。</text>
+  <text x="48" y="538" font-size="9.2" fill="#495057">投影（projection）：在同一张表内换一种排序或预聚合，规划器自动选择，查询无需改 SQL。</text>
+  <text x="48" y="620" font-size="9.8" fill="#33414F">读法：慢查询先看规划（读了多少 part/granule），再看执行（线程是否跑满、是否 spill）。</text>
+</svg>

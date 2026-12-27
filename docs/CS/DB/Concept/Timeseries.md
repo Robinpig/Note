@@ -73,7 +73,7 @@ series_key  ──▶  (timestamp, value)  的有序流
 
 | 产品 | 说明 |
 | :-- | :-- |
-| [ClickHouse](/docs/CS/DB/ClickHouse.md) | MergeTree 按时间排序主键 + 分区 + 数据跳过索引，被大量拿来做时序分析 |
+| [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) | MergeTree 按时间排序主键 + 分区 + 数据跳过索引，被大量拿来做时序分析 |
 | [Doris](/docs/CS/DB/Doris.md) | 同理 |
 
 这条路的定位是"时序只是 OLAP 的一个负载"，**没有自动 TTL、没有连续聚合、没有原生 PromQL**——如果你的数据既要做时序分析又要做复杂 JOIN 和跨业务分析，这条路最顺。
@@ -145,7 +145,7 @@ series_key  ──▶  (timestamp, value)  的有序流
 - [QuestDB](/docs/CS/DB/Timeseries/QuestDB.md)
 - [IoTDB](/docs/CS/DB/Timeseries/IoTDB.md)
 - [OpenTSDB](/docs/CS/DB/Timeseries/OpenTSDB.md)
-- [ClickHouse](/docs/CS/DB/ClickHouse.md)
+- [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
 - [Cassandra](/docs/CS/DB/Cassandra/Cassandra.md)
 - [HBase](/docs/CS/DB/HBase/HBase.md)
 

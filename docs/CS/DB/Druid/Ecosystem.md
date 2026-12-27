@@ -44,7 +44,7 @@ Druid 的生态位可以这样理解：**它不是数据湖格式，而是一个
 
 | 对比 | 关键差异 |
 | :--- | :--- |
-| vs [ClickHouse](/docs/CS/DB/ClickHouse.md) | Druid：多角色集群 + 松耦合摄取，实时摄取与弹性是卖点；ClickHouse：单体极致扫描性能 + 极简部署 |
+| vs [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md) | Druid：多角色集群 + 松耦合摄取，实时摄取与弹性是卖点；ClickHouse：单体极致扫描性能 + 极简部署 |
 | vs Apache Pinot | 架构最近亲（都是实时 OLAP + 段存储）；Pinot 与 Kafka 耦合更深、部署面更窄 |
 | vs [Timeseries](/docs/CS/DB/Concept/Timeseries.md) 系（InfluxDB/GreptimeDB 等） | Druid 是通用事件 OLAP，时序只是其一种数据；TSDB 在时序函数与压缩上更专 |
 | vs [Presto](/docs/CS/DB/Presto.md) / Trino | Presto 不存数据只做联邦；Druid 存算一体、为固定形状高 QPS 查询优化 |
