@@ -25,7 +25,28 @@ HBase 是 Bigtable 的开源实现，组件一一对应：GFS→HDFS、Chubby→
 
 集群角色分工、Region 数量治理、以及 3.0 把客户端引导从 ZooKeeper 改为 RPC registry 的断点，见 [Architecture](/docs/CS/DB/HBase/Architecture.md)。
 
+## Reading Path
+
+按问题找页，而不是按目录顺序读：
+
+| 想问的问题 | 该去的一页 |
+| :--- | :--- |
+| 表怎么建、列族怎么切、值多大该开 MOB？ | [Data Model](/docs/CS/DB/HBase/Data_Model.md) |
+| RowKey 怎么写才不热？二级索引怎么办？ | [RowKey Design](/docs/CS/DB/HBase/RowKey_Design.md) |
+| Put 一次到底写了哪些地方？为什么突然写不动？ | [Write Path](/docs/CS/DB/HBase/Write_Path.md) |
+| Get/Scan 慢，先看什么？缓存怎么配？ | [Read Path](/docs/CS/DB/HBase/Read_Path.md) |
+| 磁盘涨、读抖动，是不是合并策略问题？ | [Compaction](/docs/CS/DB/HBase/Compaction.md) |
+| 文件格式、块大小、编码与标签 | [HFile](/docs/CS/DB/HBase/HFile.md) |
+| Region 太多/太少、要不要预分裂、怎么合并？ | [Region Management](/docs/CS/DB/HBase/Region_Management.md) |
+| 主从集群、集群角色、客户端怎么引导 | [Architecture](/docs/CS/DB/HBase/Architecture.md) |
+| 跨机房容灾、副本读、能不能跨行事务 | [Replication](/docs/CS/DB/HBase/Replication.md) |
+| 认证授权、标签脱敏、配额 | [Security](/docs/CS/DB/HBase/Security.md) |
+| 不一致怎么修、快照怎么备 | [Operations](/docs/CS/DB/HBase/Operations.md) |
+| 要 SQL 与二级索引 | [Coprocessor and Phoenix](/docs/CS/DB/HBase/Coprocessor_and_Phoenix.md) |
+
 ## Core Mechanisms
+
+![图 1. 五层栈：客户端路由、Region 负载、内存与 WAL、文件与合并、一致性与复制，每层各自解决一个问题也各自留下一处放大。](./img/hbase-mental-model.svg)
 
 理解 HBase 性能，先抓住它「稀疏、多维、有序 map」的本质与 RowKey 这一唯一主键：数据模型决定列族即物理文件、RowKey 全局有序既是扫描快的原因也是二级索引弱的根因，详见 [Data Model](/docs/CS/DB/HBase/Data_Model.md)（含列族默认值与 MOB 这条独立 IO 路径）。
 

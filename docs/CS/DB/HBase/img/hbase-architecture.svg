@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6103" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6120" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">角色分工与引导路径：谁记账、谁干活、谁先说路</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 2.x 与 3.0 —— 客户端引导从 ZK 换成 RPC，是写设计文档时最容易踩的版本陷阱</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三个角色，两种职责</text>
+  <rect x="48" y="118" width="210" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">HMaster</text>
+  <text x="153.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">调度与记账，不碰数据</text>
+  <rect x="286" y="118" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">HRegionServer</text>
+  <text x="391.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">读写、flush、compaction</text>
+  <rect x="524" y="118" width="210" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Region → Store</text>
+  <text x="629.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 RowKey 切区间，按列族分文件</text>
+  <rect x="762" y="118" width="170" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">hbase:meta</text>
+  <text x="847.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">路由权威</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">Master 挂了不影响在线读写，只影响建表、分配、迁移这类管理动作——这是“元数据与控制面分离”的直接收益。</text>
+  <text x="48" y="228" font-size="9.2" fill="#B03A2E">meta 挂了则一切停摆：客户端不知道怎么找到 Region，恢复的第一步永远是先把 meta 开起来。</text>
+  <text x="48" y="252" font-size="9.2" fill="#495057">Region 是均衡单位而不是性能单位；Store（每列族一个）才是文件与内存的单位。</text>
+  <rect x="34" y="302" width="912" height="178" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="317" font-size="10.5" fill="#D9822B" font-weight="700">② 客户端引导：两条路，别混写</text>
+  <rect x="48" y="328" width="200" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="361.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">2.x 默认</text>
+  <text x="148.0" y="378.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">ZK znode 拿 master / meta</text>
+  <rect x="276" y="328" width="220" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="386.0" y="361.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">3.0 默认</text>
+  <text x="386.0" y="378.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">RPC registry，配 hbase.masters</text>
+  <rect x="524" y="328" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="624.0" y="361.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">MasterRegistry</text>
+  <text x="624.0" y="378.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只问 master，2.3+</text>
+  <rect x="752" y="328" width="180" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="842.0" y="361.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">RPC 组合</text>
+  <text x="842.0" y="378.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">任意节点都能引导，2.5+</text>
+  <text x="48" y="412" font-size="9.2" fill="#495057">三种元数据必须拿到才能开工：active master 地址、meta 所在 Region 位置、cluster ID。改的是来源，不是内容。</text>
+  <text x="48" y="436" font-size="9.2" fill="#495057">ZK 没有退出集群：主从存活检测、选主、跨集群复制仍依赖它，只是不再挡在客户端引导路径上。</text>
+  <text x="48" y="460" font-size="9.2" fill="#B03A2E">因此“客户端必须能访问 ZK”这句话只对 2.x 成立；写成恒真命题，到了 3.x 就是错的。</text>
+  <rect x="34" y="496" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="511" font-size="10.5" fill="#D9822B" font-weight="700">③ Region 规模预算：内存先于磁盘成为约束</text>
+  <text x="48" y="522" font-size="9.2" fill="#495057">每个 MemStore 预留固定大小的写缓冲（MSLAB chunk），Region 数 × 列族数 就是这笔固定开销的倍数。</text>
+  <text x="48" y="546" font-size="9.2" fill="#D9822B">所以“Region 越多并发越好”是幻觉：内存先被这些固定缓冲吃掉，留给真实数据的堆反而变小。</text>
+  <text x="48" y="570" font-size="9.2" fill="#495057">经验区间是每台 RegionServer 上百个 Region 量级、单 Region 数 GB；超出这个量级先看是不是预分裂过度。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：先分清“控制面（Master + meta）”与“数据面（RS + Region + Store）”，再看客户端从哪条路进来。</text>
+</svg>

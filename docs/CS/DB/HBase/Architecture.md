@@ -2,6 +2,8 @@
 
 HBase 的集群由 HMaster（管调度、不碰数据）、HRegionServer（干活的节点）、Region（按 RowKey 范围切分、均衡单位）、hbase:meta（路由权威）组成。本页讲清角色分工、Region 数量治理，以及 3.0 把客户端引导从 ZooKeeper 改成 RPC registry 这一关键断点——这是写设计文档时最容易踩的版本陷阱。深入 RowKey 与写路径见 [HBase](/docs/CS/DB/HBase/HBase.md) 的其它分册。
 
+![图 1. 角色分工与引导路径：Master 管记账、RS 干活、meta 说路；2.x 从 ZK 引导，3.0 换成 RPC registry 但 ZK 仍在集群里。](./img/hbase-architecture.svg)
+
 ## Architecture
 
 - **HMaster**：管元数据与调度（建表/删表、列族变更、Region 分配与迁移、负载均衡），**不参与实际数据读写**，所以 Master 宕机不影响在线读写，只短时影响管理操作。

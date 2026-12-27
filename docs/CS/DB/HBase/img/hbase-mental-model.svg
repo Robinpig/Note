@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="7021" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7038" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">HBase 的五层栈：每层都有一个绕不开的权衡</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 3.0 / 2.x —— 从客户端到 HDFS，五层各自解决一个问题，也各自留下一处放大</text>
+  <rect x="34" y="92" width="912" height="400" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 五层栈与每层的代价</text>
+  <rect x="48" y="116" width="186" height="56" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">客户端与路由</text>
+  <text x="256" y="138" font-size="9.1" fill="#495057">TokenAware 式寻址：registry 拿 master/meta → meta 拿 Region → 直连 RS</text>
+  <text x="256" y="158" font-size="9.1" fill="#6C7A88">多一跳寻址就有一次缓存失效的风险；3.0 换 registry 后 ZK 不再是客户端依赖</text>
+  <rect x="48" y="188" width="186" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="220.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Region 与负载</text>
+  <text x="256" y="210" font-size="9.1" fill="#495057">按 RowKey 区间切 Region，按请求量均衡；分裂在 RS 本地完成</text>
+  <text x="256" y="230" font-size="9.1" fill="#6C7A88">分裂便宜（引用父文件），代价是读放大暂时翻倍；Region 数是管理单位</text>
+  <rect x="48" y="260" width="186" height="56" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="292.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">内存与 WAL</text>
+  <text x="256" y="282" font-size="9.1" fill="#495057">先追加 WAL 再写 MemStore，随即返回；flush 阈值决定文件增长</text>
+  <text x="256" y="302" font-size="9.1" fill="#6C7A88">三道闸门（文件数 / 单 Store / 全机内存）才是“写入突然停住”的真凶</text>
+  <rect x="48" y="332" width="186" height="56" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="364.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">文件与合并</text>
+  <text x="256" y="354" font-size="9.1" fill="#495057">HFile 不可变，靠 compaction 收殓版本与墓碑</text>
+  <text x="256" y="374" font-size="9.1" fill="#6C7A88">写放大、读放大、空间放大三者只能选两个；minor 不回收空间</text>
+  <rect x="48" y="404" width="186" height="56" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="141.0" y="436.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">一致性与复制</text>
+  <text x="256" y="426" font-size="9.1" fill="#495057">单行原子 + CAS；跨集群复制 WAL，集群内副本共享文件</text>
+  <text x="256" y="446" font-size="9.1" fill="#6C7A88">没有跨行事务；复制是异步，顺序要靠串行复制保证</text>
+  <rect x="34" y="512" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="527" font-size="10.5" fill="#D9822B" font-weight="700">② 一句话定位</text>
+  <text x="48" y="538" font-size="9.4" fill="#495057">它是“按 RowKey 取宽行”的在线存储：查询形态必须先定，表是为查询建的，不是为实体建的。</text>
+  <text x="48" y="562" font-size="9.4" fill="#495057">强依赖 HDFS 与 ZooKeeper，换来与 Hadoop 生态（Hive、Spark、Phoenix）的紧耦合。</text>
+  <text x="48" y="586" font-size="9.4" fill="#D9822B">要 SQL 与二级索引就上 Phoenix；要跨行事务就别选它——这是选型阶段就该做的判断。</text>
+  <text x="48" y="630" font-size="9.8" fill="#33414F">读法：从下往上问“这一层放大了什么”，比横向比吞吐数字更能定位自己的瓶颈。</text>
+</svg>
