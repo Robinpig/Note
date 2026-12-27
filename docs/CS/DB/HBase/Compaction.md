@@ -2,6 +2,20 @@
 
 compaction 是 HBase 读放大、写放大、空间放大三者分配的核心旋钮。本页分两层：①内存侧的 Accordion（In-Memory Compaction，2.0 引入，把合并思想搬进 MemStore）；②磁盘侧的 CompactionPolicy 家族（Exploring 默认、DateTiered、Stripe、FIFO 等）。它与 [Write Path](/docs/CS/DB/HBase/Write_Path.md) 里 `compactionThreshold` / `blockingStoreFiles` 这些触发参数是两套不同的旋钮。
 
+![图 1. Compaction 的三方权衡：minor 压读放大、major 才回收空间、策略决定选哪几个文件，代价都记在写放大上。](./img/hbase-compaction.svg)
+
+## Three Amplifications
+
+合并这件事的难点不在"怎么合并"，而在"预算分给谁"。三种放大共用同一份 IO 与 CPU：
+
+| 放大 | 由什么决定 | 涨上去的表现 |
+| :--- | :--- | :--- |
+| 写放大 | 每次合并重写的数据量 | compaction 队列积压、磁盘带宽打满 |
+| 读放大 | 一个 Store 里未合并的文件数 | P99 抖动、Bloom 与索引命中率下降 |
+| 空间放大 | 墓碑与旧版本占用的空间 | 磁盘用量与写入量不成比例 |
+
+关键的不对称在于：**minor 只压低读放大，不释放空间**。墓碑要等到 major compaction 才真正被丢弃，所以"删了很多数据但磁盘没降"是正常现象，不是删除失败。反过来，把 major 调频繁就会周期性重写全量数据，写带宽直接翻倍——多数生产集群把自动 major 关掉（周期设 0），改在低峰手工触发。
+
 ## In Memory Compaction
 
 **Accordion**，2.0 引入：把 LSM 的合并思想搬进 MemStore，数据还在 RAM 时就消除冗余版本与重复，从而降低 flush 频次、写放大和磁盘足迹。它是列族属性 `IN_MEMORY_COMPACTION`，四个取值：

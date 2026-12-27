@@ -2,6 +2,8 @@
 
 本页合并 HBase 的「跨集群复制」与「一致性 / 事务」两条线：集群复制把 WAL 编辑异步投递到 peer 集群（最终一致、建议串行复制），Region 副本读是集群内共享文件的复制；一致性一侧讲清 HBase 只保证单行原子、CAS 是官方推荐的事务边界、跨行一致性要靠外部框架或迁 TiDB / OceanBase。写路径与 WAL 重放见 [Write Path](/docs/CS/DB/HBase/Write_Path.md)。
 
+![图 1. 两条复制线：跨集群把 WAL 编辑异步投给 peer（防机房级故障），集群内让副本 Region 共享文件只复制内存态（防单机故障）。](./img/hbase-replication.svg)
+
 ## Cluster Replication
 
 跨集群复制把源集群 WAL 中的编辑**异步**投递到 peer 集群，开关在列族级：`REPLICATION_SCOPE`（默认 `0` 关闭，设正整数开启）。它是**最终一致**的，主备之间存在可见性延迟；「写入顺序」在复制场景是正确性问题——官方明确建议开复制就用**串行复制**（HBASE-9465，2.0 之后进入 2.x），保证 Mutation 按提交顺序到达 peer。

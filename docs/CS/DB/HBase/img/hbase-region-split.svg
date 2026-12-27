@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="596" viewBox="0 0 980 596" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="6421" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="6438" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="596" fill="#FCFBF6"/>
+  <rect width="980" height="596" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Region 分裂：先引用父文件，再各走各的</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 3.0 / 2.x —— 分裂便宜是因为不拷数据，代价是读放大暂时翻倍</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次分裂的五个动作</text>
+  <rect x="48" y="118" width="170" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="133.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">RS 判定超限</text>
+  <text x="133.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SteppingSplitPolicy</text>
+  <rect x="240" y="118" width="190" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="335.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">建两个子 Region</text>
+  <text x="335.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">只写引用，不拷文件</text>
+  <rect x="452" y="118" width="170" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="537.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">子 Region 上线</text>
+  <text x="537.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先开在父所在 RS</text>
+  <rect x="644" y="118" width="140" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="714.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">写 hbase:meta</text>
+  <text x="714.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">新边界落账</text>
+  <rect x="806" y="118" width="126" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="869.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">上报 Master</text>
+  <text x="869.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">更新分配表</text>
+  <path d="M218 147 L238 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M430 147 L450 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M622 147 L642 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M784 147 L804 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">顺序不可颠倒：meta 写完之前 Master 不知道新边界，任何“先通知 Master 再写 meta”的实现都会出现寻址空洞。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">子 Region 先开在父所在的 RS，是为了让 split 期间的本地引用可用，之后再被 balancer 搬走。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">这也是“分裂几乎瞬间完成”的原因：两个子 Region 引用同一批 HFile，磁盘上并没有多一份数据。</text>
+  <text x="48" y="276" font-size="9.2" fill="#B03A2E">代价是读放大暂时翻倍——直到子 Region 各自 compaction 把无关区间的数据清出去，才真正分家。</text>
+  <rect x="34" y="312" width="912" height="160" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="327" font-size="10.5" fill="#D9822B" font-weight="700">② 分裂策略在回答哪个问题</text>
+  <text x="48" y="338" font-size="9.2" fill="#495057">新表铺开：SteppingSplitPolicy 在“该表只有一个 Region”时用更小的阈值，先快速铺开再回到 10GB 上限。</text>
+  <text x="48" y="362" font-size="9.2" fill="#495057">前缀不能劈开：KeyPrefix / DelimitedKeyPrefix 让同前缀数据留在同一 Region，配合 RowKey 设计。</text>
+  <text x="48" y="386" font-size="9.2" fill="#495057">热点要切开：BusyRegionSplitPolicy 按请求繁忙度分裂，专治单点热 Region。</text>
+  <text x="48" y="410" font-size="9.2" fill="#D9822B">合并与规范化：`merge_region` 收拾碎 Region，Normalizer 按读请求量与大小自动规划合并。</text>
+  <text x="48" y="434" font-size="9.2" fill="#B03A2E">关掉自动分裂（Disabled）会连手工 split 一起拦下，这是很多人踩过的坑。</text>
+  <text x="48" y="520" font-size="9.8" fill="#33414F">读法：Region 数是“均衡单位”，不是“性能单位”——碎 Region 增加的是管理开销与 meta 压力，不是吞吐。</text>
+  <text x="48" y="556" font-size="9.2" fill="#495057">一个表 Region 数上到几千时，先怀疑预分裂过度与 RowKey 设计，而不是加机器。</text>
+</svg>
