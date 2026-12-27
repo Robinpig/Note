@@ -72,7 +72,7 @@ ATTACH 'host=pg user=... dbname=...' AS pg (TYPE postgres);
 SELECT * FROM pg.public.events WHERE ts > now() - INTERVAL 1 DAY;
 ```
 
-典型用法有两类：**周期性 ETL**（把 OLTP 库的数据拉进 DuckDB / Parquet 做分析）与**联邦查询**（跨库 join 一次）。2.0 的 `CONNECT` 语句与 remote pushdown 优化器甚至能把查询推到远端 Postgres/MySQL 上执行，只取回结果。`sqlite_scanner` 与 [SQLite](/docs/CS/DB/SQLite.md) 的互通也走这条路。
+典型用法有两类：**周期性 ETL**（把 OLTP 库的数据拉进 DuckDB / Parquet 做分析）与**联邦查询**（跨库 join 一次）。2.0 的 `CONNECT` 语句与 remote pushdown 优化器甚至能把查询推到远端 Postgres/MySQL 上执行，只取回结果。`sqlite_scanner` 与 [SQLite](/docs/CS/DB/SQLite/SQLite.md) 的互通也走这条路。
 
 ## MotherDuck
 

@@ -1,3 +1,8 @@
+# Query_Planner
+
+> [!IMPORTANT]
+> 本文以 **SQLite 3.55.0** 为基线。
+
 ## Introduction
 
 一条 SQL 在 SQLite 里的生命线是：解析成语法树 → 规划器选出执行策略 → 代码生成器产出 VDBE 字节码 → 虚拟机执行。规划器是其中唯一「做决策」的部件，也是慢查询调优的唯一入口。它的一切决策都是**基于统计信息的估计**，估计会错——所以这页的重点不是「它怎么选」，而是「怎么观测它选了什么、怎么把估计校准」。
@@ -9,6 +14,8 @@
 - 3.x 的 VDBE 每条指令带 5 个操作数（opcode + P1~P4 + P5）；游标、寄存器、跳转目标都编码在操作数里。
 - `EXPLAIN <SQL>` 打印程序不执行；`PRAGMA vdbe_trace=ON` 逐指令跟踪执行过程。两者是读汇编级真相的手段，日常调优用不上，但怀疑「规划器到底生了什么」时没有替代品。
 - 文档坑：官方 `vdbe.html` 描述的是 **2.8.0 的栈式 VDBE**（每指令 3 个操作数、无寄存器），与现行实现有本质区别；引用其中结论前先看页面自己的版本声明。
+
+![图 4. 从 SQL 到字节码：读法——慢查询先看 EQP 的循环顺序与索引，再按需下沉到 EXPLAIN 的指令级](./img/sqlite-vdbe.svg)
 
 ## Query Planning Basics
 
@@ -42,6 +49,17 @@
 
 日常维护就一条：**`PRAGMA optimize`**（连接关闭前自动跑，长跑应用约每天一次，schema 变更后也跑）。注意 STAT4 会违反查询规划器稳定性保证（QPSG），要用它与要「同一 SQL 永远同一计划」是互斥的。
 
+## Recent Planner Changes
+
+3.54 与 3.55 两版在计划器上的增量，方向都是「少读一点」：
+
+| 版本 | 变化 | 影响 |
+| :-- | :-- | :-- |
+| 3.54.0 | 表达式索引在值未变时不重建；优化 `expr OR TRUE/FALSE`；忽略 IN 右侧的 DISTINCT；LIMIT 1 的 UNION 更快更省内存 | 更新与短路查询变便宜 |
+| 3.55.0 | **tree-tracker 连接优化**；**部分索引可作覆盖索引**；LIKE/GLOB 更快；MATERIALIZED CTE 更快 | 少一次回表、少一次扫描 |
+
+「部分索引可作覆盖索引」值得单独记：以前带 `WHERE` 条件的部分索引即使包含所有查询列，也仍要回表；3.55 起它可以直接供列值，等于用更小的索引换掉一次查找。
+
 ## The Next-Generation Query Planner
 
 3.8.0（2013-08-26）起重写，NN 启发式（每步选最便宜弧）换成 **N3**（每步保留 N 条最优路径）：存储 O(N)、计算 O(K·N)，远快于穷举 O(K!)。动因是 TPC-H Q8（8 路连接）：NN 得到成本 36.92 的计划而最优 27.38，**实际性能差近 750 倍**。N 的取值随连接数涨：二元 5、三元以上 10（后提至 12，星型 schema 18）。
@@ -58,7 +76,7 @@ N3 仍是贪心，星型 schema（大事实表 + 多个小维度表）会在搜�
 
 ## Links
 
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [DataBases](/docs/CS/DB/DB.md)
 - [Indexes](/docs/CS/DB/Concept/Index.md)
 - [MySQL Optimizer](/docs/CS/DB/MySQL/Optimizer.md)

@@ -1,3 +1,8 @@
+# Transactions_and_Locking
+
+> [!IMPORTANT]
+> 本文以 **SQLite 3.55.0** 为基线。
+
 ## Introduction
 
 SQLite 的并发形状一句话能说完：**任意多个读者、至多一个写者**。这不是缺陷而是设计选择——它换来的是零配置、无守护进程、崩溃自恢复，以及「数据库就是一个文件」的全部便利。本页讲清楚这个形状是怎么落地的：回滚日志模式下的五档文件锁、WAL 模式下的读者快照，以及两者共用的 `SQLITE_BUSY` 家族错误码。默认隔离级别是 **SERIALIZABLE**（官方 pragma 文档原话），读事务看到的是开始时刻的一致快照。
@@ -32,6 +37,8 @@ SQLite 的并发形状一句话能说完：**任意多个读者、至多一个�
 
 两个设计细节值得记住。**PENDING 锁是为消灭写者饥饿**：若读者络绎不绝，只靠 SHARED 锁写者永远等不到机会，PENDING 挡住新读者即可保证既有读者终将排空（v2 曾在这里翻车，v3 的解法）。**锁升级被压到最后一刻**：首个 SELECT 才取 SHARED、首个写才取 RESERVED、直到 spill 或提交才升 EXCLUSIVE——把阻塞读方的窗口缩到最小。
 
+![图 3. 两种并发形状：读法——先确认 journal 模式，再判断冲突属于跨连接（BUSY）还是连接内（LOCKED）](./img/sqlite-locking.svg)
+
 崩溃留下的是**热日志**：文件存在、大于 512 字节、头部合法、其上无 RESERVED 锁。之后任何连接**读之前必先回滚**：取 SHARED → 发现热日志 → PENDING + EXCLUSIVE → 回滚 → 等落盘 → 删日志 → 释放、保留 SHARED。回滚完成后多数场景自动把 journal 模式体现为三种提交收尾：DELETE（删文件）、TRUNCATE（截为零）、PERSIST（用零覆写头）。ATTACH 多库事务另有一个只记文件名的 super-journal，提交时刻 = 删 super-journal。
 
 ## WAL Mode
@@ -60,17 +67,20 @@ Checkpoint 把 WAL 搬回数据库文件，四种强度：PASSIVE（尽力而为
 
 BUSY 与 LOCKED 的分界线就是「跨连接」与「连接内」：前者等一等能好，后者基本是代码写错了。
 
+3.55.0 把这一类冲突又收紧了一步：**同一连接里若另一条语句正在写某张表，针对该表的 DDL 会被直接拒绝**；`sqlite3_prepare` 进行中（例如虚表 `xBestIndex` 回调里重入）也不允许执行 DDL。动机是修 AI 发现的一批竞态，效果是把原本偶发的 `SQLITE_LOCKED` 变成确定性的报错——这对排查是好事，对「在回调里顺手建表」的代码是破坏性变更。
+
 ## Facts Worth Pinning Down
 
 1. **`BEGIN` 本身不取锁**；`BEGIN IMMEDIATE` 才立刻占写位。并发写场景下的第一条军规。
 2. **`COMMIT` 失败不等于事务结束**——事务还活着，可以重试；但应用必须知道自己在重试什么。
 3. **自动回滚只覆盖四类错误**，且未来版本可能扩展清单；正确姿势是事后显式 `ROLLBACK` 归一，别赌 SQLite 撤到了哪一步。
 4. **「删 journal = 提交」是回滚模式的字面事实**：管理员把 `-journal` 当垃圾删掉，等于替 SQLite 做了它永远不会做的「提交」，数据库直接损坏。
-5. **WAL 下 `synchronous=NORMAL` 提交不 fsync**，掉电可能丢最近提交；要全持久用 FULL，代价是每次提交一次 fsync。跨模式语义见 [Configuration](/docs/CS/DB/SQLite/Configuration.md)。
+5. **3.55 起同连接内 DDL 与进行中的写语句互斥**：报错是设计，不是环境问题。
+6. **WAL 下 `synchronous=NORMAL` 提交不 fsync**，掉电可能丢最近提交；要全持久用 FULL，代价是每次提交一次 fsync。跨模式语义见 [Configuration](/docs/CS/DB/SQLite/Configuration.md)。
 
 ## Links
 
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [DataBases](/docs/CS/DB/DB.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md)
 - [File_Format](/docs/CS/DB/SQLite/File_Format.md)

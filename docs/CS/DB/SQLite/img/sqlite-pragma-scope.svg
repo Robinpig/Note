@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9106" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9123" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层作用域</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SQLite 3.55.0 —— 设过却没生效，多半是设错了层</text>
+  <rect x="34" y="92" width="912" height="140" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 持久：写进数据库文件</text>
+  <rect x="48" y="118" width="216" height="52" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="156.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">journal_mode</text>
+  <text x="156.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">1↔2 写进头 18/19</text>
+  <rect x="278" y="118" width="216" height="52" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="386.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">page_size</text>
+  <text x="386.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">仅建库或 VACUUM 可改</text>
+  <rect x="508" y="118" width="216" height="52" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="616.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">auto_vacuum</text>
+  <text x="616.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">建表之前决定</text>
+  <rect x="738" y="118" width="194" height="52" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="835.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">encoding</text>
+  <text x="835.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">ATTACH 库须一致</text>
+  <text x="48" y="202" font-size="9.4" fill="#495057">这四项跨连接、跨重启生效，任何进程打开都认——所以一次设置，全库长期有效。</text>
+  <rect x="34" y="248" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="263" font-size="10.5" fill="#D9822B" font-weight="700">② 每连接：换连接就重置</text>
+  <rect x="48" y="274" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="303.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">foreign_keys</text>
+  <text x="153.0" y="320.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 OFF</text>
+  <rect x="272" y="274" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="377.0" y="303.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">synchronous</text>
+  <text x="377.0" y="320.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 FULL</text>
+  <rect x="496" y="274" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="601.0" y="303.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">busy_timeout</text>
+  <text x="601.0" y="320.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 0</text>
+  <rect x="720" y="274" width="212" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="826.0" y="303.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">cache_size</text>
+  <text x="826.0" y="320.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认约 2 MB</text>
+  <rect x="48" y="340" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="369.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">mmap_size</text>
+  <text x="153.0" y="386.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 0（3.55 上限 64 GiB）</text>
+  <rect x="272" y="340" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="377.0" y="369.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">wal_autocheckpoint</text>
+  <text x="377.0" y="386.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 1000 页</text>
+  <rect x="496" y="340" width="210" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="601.0" y="369.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">secure_delete</text>
+  <text x="601.0" y="386.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 OFF</text>
+  <rect x="720" y="340" width="212" height="50" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="826.0" y="369.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">locking_mode</text>
+  <text x="826.0" y="386.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">EXCLUSIVE 可省 shm</text>
+  <text x="48" y="414" font-size="9.4" fill="#B03A2E">ORM 连接池每换一次连接就重置一遍——「明明设过却像没设」的根源都在这一层。</text>
+  <rect x="34" y="440" width="912" height="152" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="455" font-size="10.5" fill="#D9822B" font-weight="700">③ 编译期：事后只能重编</text>
+  <rect x="48" y="466" width="280" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="495.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SQLITE_THREADSAFE</text>
+  <text x="188.0" y="512.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">0/1/2，定线程模型基调</text>
+  <rect x="342" y="466" width="280" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="482.0" y="495.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SQLITE_DQS</text>
+  <text x="482.0" y="512.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">0 是文档推荐值</text>
+  <rect x="636" y="466" width="296" height="50" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="784.0" y="495.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">ENABLE_FTS5 / RTREE / STAT4</text>
+  <text x="784.0" y="512.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按需开，带依赖</text>
+  <text x="48" y="540" font-size="9.2" fill="#495057">SQLITE_OMIT_* 官方明言 mostly unsupported，只在与规范源码构建合用时可靠；配 amalgamation 不保证有效。</text>
+  <text x="48" y="564" font-size="9.2" fill="#D9822B">3.55 新增 SQLITE_LIMIT_CTES 与扩展后的 SQLITE_LIMIT_EXPR_DEPTH（把嵌套子查询与生成列链也算进去），是给敌意 SQL 上的闸。</text>
+  <text x="48" y="606" font-size="9.4" fill="#D9822B">④ 一条经验：先问「这个开关影响文件还是一段代码」，再决定写进建库脚本、连接初始化，还是构建脚本。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：层对了，默认值才有意义；层错了，调什么都没用。</text>
+</svg>

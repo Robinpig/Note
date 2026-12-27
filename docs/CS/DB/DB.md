@@ -994,7 +994,7 @@ Dragonfly 与 Valkey 代表了同一目标下的两种工程取舍：前者用�
 
 嵌入式数据库跑在应用进程内，「服务器」作为部署单位消失了：不需要准备连接池，没有端口要开防火墙，备份就是一次文件拷贝。
 代价是单写者的进程模型——一个 JVM 或一个地址空间独占文件——因此这类引擎买来的是测试与边缘部署的便利，而不是横向扩展。
-[H2](/docs/CS/DB/h2/H2.md) 是 Java 侧的代表（纯 Java、嵌入式 *与* server 双模式、可选项 in-memory、以及叫 MVStore 的 copy-on-write 日志结构存储）；[SQLite](/docs/CS/DB/SQLite.md) 是它的 C 语言对应物，也是这一格里生态最宽的一个——公有领域许可、冻结了二十年的单文件格式、五档文件锁与 WAL 两种并发模型，以及「竞争对手是 `fopen()`」的部署量；本库以它为枢纽拆了六个分册（文件格式 / 事务与锁 / 查询规划 / 类型系统 / 配置 / 运维）；Derby 与 HSQLDB 是更老的纯 Java 引擎。负载换成分析型时，同一格里坐着 [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md)——进程内、向量化、直接对 Parquet/CSV 跑 SQL，单写者进程的文件模型与 SQLite 同构，被官方称作 "the SQLite for analytics"。
+[H2](/docs/CS/DB/h2/H2.md) 是 Java 侧的代表（纯 Java、嵌入式 *与* server 双模式、可选项 in-memory、以及叫 MVStore 的 copy-on-write 日志结构存储）；[SQLite](/docs/CS/DB/SQLite/SQLite.md) 是它的 C 语言对应物，也是这一格里生态最宽的一个——公有领域许可、冻结了二十年的单文件格式、五档文件锁与 WAL 两种并发模型，以及「竞争对手是 `fopen()`」的部署量；本库以它为枢纽拆了八个分册（文件格式 / 事务与锁 / 查询规划 / 类型系统 / 配置 / 运维 / 扩展 / C API），版本锚点 3.55.0；Derby 与 HSQLDB 是更老的纯 Java 引擎。负载换成分析型时，同一格里坐着 [DuckDB](/docs/CS/DB/DuckDB/DuckDB.md)——进程内、向量化、直接对 Parquet/CSV 跑 SQL，单写者进程的文件模型与 SQLite 同构，被官方称作 "the SQLite for analytics"。
 Spring Boot 的 `@DataJpaTest` 会悄悄换成内存 H2，这正是「厂商专有 SQL 测试全绿、上线即炸」的原因。
 
 ### Sharding and CDC Middleware
@@ -1108,7 +1108,7 @@ Dgraph 是一个分布式图数据库，使用 Go 语言开发，支持 GraphQL 
 - [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)
 - [Cassandra](/docs/CS/DB/Cassandra/Cassandra.md)
 - [H2](/docs/CS/DB/h2/H2.md)
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [Milvus](/docs/CS/DB/Milvus/Milvus.md) / [vector](/docs/CS/DB/Concept/vector.md)
 - [NebulaGraph](/docs/CS/DB/graph/NebulaGraph.md)
 - [Druid](/docs/CS/DB/Druid/Druid.md)

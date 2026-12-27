@@ -89,7 +89,7 @@ DuckDB 的甜点区可以用一句话概括：**数据在一台机器的磁盘�
 
 ## Links
 
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)
 - [DB](/docs/CS/DB/DB.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md)

@@ -1,8 +1,12 @@
+# Configuration
+
+> [!IMPORTANT]
+> 本文以 **SQLite 3.55.0** 为基线。
+
 ## Introduction
 
 SQLite 的默认值没有一条是随便定的，但也没有一条替你考虑了应用场景。本页把「值得拧的开关」分三类摆清楚：**PRAGMA**（运行时可调，但要分清哪些写进数据库文件、哪些只活一个连接）、**线程模型**（编译期定基调、运行时可改档）、**编译期选项**（构建那一刻的决定，事后只能重编）。
 
-版本锚点 3.54.1（2026-10-16）。
 
 ## PRAGMA Defaults
 
@@ -24,6 +28,8 @@ SQLite 的默认值没有一条是随便定的，但也没有一条替你考虑�
 | `read_uncommitted` | SERIALIZABLE | 每连接 | 除共享缓存连接之间外，选了也不生效 |
 
 「持久」四项（`journal_mode`、`page_size`、`auto_vacuum`、`encoding`）写进数据库文件，任何连接、任何重启都认；其余只活在当前连接里——ORM 连接池每换一次连接就重置一遍，这是「明明设过却像没设」的根源。另有一批**信息类 PRAGMA**（`freelist_count`、`page_count`、`table_list`、`function_list`、`compile_options`、`database_list`）只读不写，自 3.16.0 起还能加 `pragma_` 前缀当表值函数用（`SELECT * FROM pragma_table_info('t1')`），可直接 WHERE 过滤与 JOIN，排障时比点命令好用。
+
+![图 6. 三层作用域：读法——层对了默认值才有意义，层错了调什么都没用](./img/sqlite-pragma-scope.svg)
 
 ## Threading Modes
 
@@ -55,13 +61,26 @@ SQLite 的默认值没有一条是随便定的，但也没有一条替你考虑�
 
 文档的「推荐编译选项」清单（全用上约小 3% 库、少 5% CPU 周期）：`SQLITE_DQS=0`、`SQLITE_THREADSAFE=0`（仅单线程场景）、`SQLITE_DEFAULT_MEMSTATUS=0`、`SQLITE_DEFAULT_WAL_SYNCHRONOUS=1`（WAL 下用 NORMAL 同步，兼得速度与不损坏）、`SQLITE_LIKE_DOESNT_MATCH_BLOBS`、`SQLITE_MAX_EXPR_DEPTH=0`、`SQLITE_OMIT_DECLTYPE`、`SQLITE_OMIT_DEPRECATED`、`SQLITE_OMIT_PROGRESS_CALLBACK`、`SQLITE_OMIT_SHARED_CACHE`、`SQLITE_OMIT_AUTOINIT`（**须先手动 `sqlite3_initialize()`，否则可能段错误**）、`SQLITE_STRICT_SUBTYPE=1`。这些库级选项可写进自定义头文件，经 `-DSQLITE_CUSTOM_INCLUDE=myconfig.h` 一次引入，不必逐条传编译器。启用非标准组合后，官方建议先跑测试套件。
 
+## Limits
+
+`sqlite3_limit()` 一类上限在 3.55 有实质变化，它们防的是「敌意 SQL 把进程拖死」，不是正常业务：
+
+| 上限 | 变化 | 说明 |
+| :-- | :-- | :-- |
+| `SQLITE_LIMIT_CTES` | 3.55 新增 | 限制单条语句里的 CTE 数量，挡 `WITH` 递归膨胀式 DoS |
+| `SQLITE_LIMIT_EXPR_DEPTH` | 3.55 扩围 | 现在也计入嵌套子查询与生成列链 |
+| `SQLITE_MAX_MMAP_SIZE` 默认值 | 3.55 提到 64 GiB | 只是上限，实际生效仍取决于 `mmap_size` PRAGMA |
+| `SQLITE_LIMIT_SCHEMA` / `SQLITE_LIMIT_TRIGGER_STEPS` | 3.54 新增 | schema 规模与触发器级联步数 |
+
+另外两条 3.55 的接口变化：`SQLITE_DBCONFIG_VDBE_TRACE` 成为 `PRAGMA vdbe_trace` 的等价开关；`SQLITE_DBCONFIG_FP_DIGITS` 变成 no-op（被证明误用时不安全）。
+
 ## Distribution Forms
 
 **amalgamation**：100 多个源文件拼成单个 `sqlite3.c`（内含 `sqlite3.h`），截至 3.37.0 约 238K 行、8.4 MB；单翻译单元带来 5%~10% 的跨过程内联收益。**split amalgamation**（`sqlite3-1.c`…`sqlite3-7.c` + `sqlite3-all.c`）是为绕开调试器 32768 行号限制的等价形态，功能完全相同。对调试器行号不敏感就用单文件，少一个编译单元是一个编译单元。
 
 ## Links
 
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [DataBases](/docs/CS/DB/DB.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md)
 - [H2](/docs/CS/DB/h2/H2.md)

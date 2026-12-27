@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9102" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9119" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">文件的三层结构</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SQLite 3.55.0 —— 100 字节头、定长页、页内从尾向前分配</text>
+  <rect x="34" y="92" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 第 1 页的前 100 字节</text>
+  <rect x="48" y="118" width="150" height="54" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="123.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">魔数 16B</text>
+  <text x="123.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SQLite format 3</text>
+  <rect x="210" y="118" width="130" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="275.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">页大小 16/17</text>
+  <text x="275.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">默认 4096</text>
+  <rect x="352" y="118" width="140" height="54" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="422.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">读写版本 18/19</text>
+  <text x="422.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">1=日志 2=WAL</text>
+  <rect x="504" y="118" width="150" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="579.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">变更计数 24</text>
+  <text x="579.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">缓存失效依据</text>
+  <rect x="666" y="118" width="130" height="54" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="731.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">页数 28</text>
+  <text x="731.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">要配 92 才可信</text>
+  <rect x="808" y="118" width="124" height="54" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="870.0" y="149.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">编码 56</text>
+  <text x="870.0" y="166.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">建库后不可改</text>
+  <text x="48" y="200" font-size="9.4" fill="#495057">偏移 92（version-valid-for）与偏移 24 相等时，偏移 28 的页数才可信——老版本写入只更新 24，这是兼容设计。</text>
+  <text x="48" y="216" font-size="9" fill="#495057"></text>
+  <rect x="34" y="236" width="560" height="268" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="251" font-size="10.5" fill="#D9822B" font-weight="700">② 一个 B-tree 页的内部</text>
+  <rect x="48" y="262" width="532" height="34" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="283.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">页头 8 字节（叶子）/ 12 字节（内部）</text>
+  <text x="314.0" y="300.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">类型 2/5/10/13、cell 数、内容区起点</text>
+  <rect x="48" y="306" width="532" height="34" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="327.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">cell 指针数组（2 字节 × cell 数）</text>
+  <text x="314.0" y="344.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 key 有序，指到页尾方向的 cell</text>
+  <rect x="48" y="350" width="250" height="60" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="384.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">未分配空间</text>
+  <text x="173.0" y="401.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">插入时优先吃这里</text>
+  <rect x="330" y="350" width="250" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="455.0" y="384.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">freeblock 链</text>
+  <text x="455.0" y="401.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">删除留下的空洞，头偏移 1</text>
+  <rect x="48" y="420" width="532" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="453.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">cell 内容区（从页尾向前长）</text>
+  <text x="314.0" y="470.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">记录头 varint + serial type + 主体；超长走溢出页</text>
+  <path d="M120 410 L120 430" fill="none" stroke="#D9822B" stroke-width="1.5" marker-end="url(#ar3)"/>
+  <rect x="618" y="236" width="328" height="268" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="628" y="251" font-size="10.5" fill="#D9822B" font-weight="700">③ 溢出与结构页</text>
+  <text x="634" y="262" font-size="9.4" fill="#D9822B" font-weight="700">溢出阈值（U = 可用页大小）：</text>
+  <text x="634" y="284" font-size="9.0" fill="#495057">表叶子  X = U − 35</text>
+  <text x="634" y="300" font-size="9.0" fill="#495057">索引页  X = ((U−12)×64/255) − 23</text>
+  <text x="634" y="316" font-size="9.0" fill="#495057">下限    M = ((U−12)×32/255) − 23</text>
+  <text x="634" y="344" font-size="9.2" fill="#495057">P ≤ X 全放页内；否则页内至少留 M，</text>
+  <text x="634" y="362" font-size="9.2" fill="#495057">余下进溢出页单向链（前 4 字节下一页号）。</text>
+  <text x="634" y="392" font-size="9.4" fill="#D9822B" font-weight="700">结构性页：</text>
+  <text x="634" y="412" font-size="9.0" fill="#495057">· freelist trunk / leaf</text>
+  <text x="634" y="427" font-size="9.0" fill="#495057">· ptrmap（auto_vacuum 时）</text>
+  <text x="634" y="442" font-size="9.0" fill="#495057">· 锁字节页（遗留 VFS）</text>
+  <text x="634" y="476" font-size="9.2" fill="#B03A2E">这些页不属于任何表，手工拼库最易错。</text>
+  <rect x="34" y="520" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="535" font-size="10.5" fill="#D9822B" font-weight="700">④ 两种伴随文件</text>
+  <text x="48" y="546" font-size="9.4" fill="#495057">-journal：28 字节头 + 原始页记录，存旧页（undo）——删除它是提交动作。</text>
+  <text x="48" y="570" font-size="9.4" fill="#495057">-wal：32 字节头 + 帧（24 字节帧头 + 整页），存新页（redo）；魔数决定校验和字节序。</text>
+  <text x="48" y="594" font-size="9.4" fill="#D9822B">-shm：wal-index 的 mmap 载体，瞬态结构，崩溃后重建，从不 fsync。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：先认头（页大小、编码、版本），再认页（类型、cell 数），最后才看记录。</text>
+</svg>

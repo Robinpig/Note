@@ -1,3 +1,8 @@
+# Operations
+
+> [!IMPORTANT]
+> 本文以 **SQLite 3.55.0** 为基线。
+
 ## Introduction
 
 SQLite 的运维面小到容易让人忘记它存在，但该有的都有：在线备份、空间回收、检查点、完整性检查、崩溃恢复。这一页按「备份 → 空间 → checkpoint → 体检 → CLI」排下来，覆盖日常养护的完整回路。核心提示先说：**任何「拷贝文件」式的备份在 WAL 模式下都是错的**，见下节。
@@ -11,6 +16,8 @@ SQLite 的运维面小到容易让人忘记它存在，但该有的都有：在�
 - 内存库当目标时，若源与目标页大小不同会以 `SQLITE_READONLY` 失败；先把空的内存目标 `PRAGMA page_size` 对齐即可。
 
 **`VACUUM INTO 'file'`**（3.27.0 起）是 SQL 层的替代：产出的是**清理过**的副本——体积最小、无取证残留；备份 API 则省 CPU、可增量。两者取舍就是「要干净还是要快」。`sqlite3_rsync` 程序走 SSH 做远程复制，是第三种选择。CLI 侧对应 `.backup` / `.restore` 点命令。
+
+![图 7. 备份、空间、体检：读法——备份看代价，空间看碎片，体检看顺序](./img/sqlite-operations.svg)
 
 ## VACUUM and Space Reclamation
 
@@ -33,8 +40,8 @@ WAL 模式下的日常：默认自动 checkpoint（1000 页）多数场景够用
 
 | 工具 | 作用 |
 | :--- | :--- |
-| `PRAGMA integrity_check` | 底层格式与一致性全查：记录错序、页缺失、索引条目缺失或多余、UNIQUE/CHECK/NOT NULL 违例、freelist 完整性、区域重复使用。O(N log N)，最多报 N 个错误（默认 100）后停；**不查外键**（那是 `foreign_key_check`）。3.33.0 起可带表名只查单表 |
-| `PRAGMA quick_check` | 同上但不验 UNIQUE 与索引-表匹配，O(N)，快得多 |
+| `PRAGMA integrity_check` | 底层格式与一致性全查（3.55 起还能查出部分索引里的多余条目）：记录错序、页缺失、索引条目缺失或多余、UNIQUE/CHECK/NOT NULL 违例、freelist 完整性、区域重复使用。O(N log N)，最多报 N 个错误（默认 100）后停；**不查外键**（那是 `foreign_key_check`）。3.33.0 起可带表名只查单表 |
+| `PRAGMA quick_check` | 同上但不验 UNIQUE 与索引-表匹配，O(N)，快得多；3.55 起能查出 WITHOUT ROWID 表主键乱序 |
 | CLI `.recover` | 绕过 SQL 接口直接解析页面，从损坏库里尽可能捞数据；`.dump` 遇损即停，`.recover` 不会。捞不动的孤儿行进 `lost_and_found` 表 |
 | CLI `.dbinfo` / `.stats` | 页大小、页数、freelist、编码等文件级状态与语句级统计 |
 
@@ -55,11 +62,13 @@ WAL 模式下的日常：默认自动 checkpoint（1000 页）多数场景够用
 | `.archive`（`-A`） | SQLAR/ZIP 归档管理，接口像 tar；`.ar -c` 创建、`-x` 解包、`-t` 列表 |
 | `.recover` | 见上节 |
 | `.diskused` | 空间占用分析（3.54.0 新增，替代 sqlite3_analyzer） |
+| `.safe` | 3.55.0 起可运行时进入安全模式；`.recover` 生成的脚本也以它开头 |
+| `.if` / `.elseif` / `.else` / `.endif` | 条件分支，配 `capable(X)` 写「按特性分支」的脚本 |
 | `.expert` | 实验性索引推荐 |
 | `.connection` / `.conn` | 多连接管理（3.37.0 起，编号 0~9） |
 | `.parameter set` | 命名参数绑定管理（经 `sqlite_parameters` 临时表） |
 
-命令行侧：`-readonly`、`-init FILE`、`-batch`、`-json`、`-A ARGS`。**`--safe` 模式**禁掉一切可能改动宿主机的功能（`.open`、ATTACH、`load_extension`、`readfile`/`writefile`、`.backup`/`.import`/`.shell` 等），用于跑来源不明的 SQL 脚本；确需放行单条已审计命令时用 `--nonce NONCE` + `.nonce NONCE` 精确解禁——滥用它有风险，当最后手段。
+命令行侧：`-readonly`、`-init FILE`、`-batch`、`-json`、`-A ARGS`、`-v`（回显每条通过的 `.check`）、`--runtests`（跑一组 `.sql` 并报测试数与失败数）。**`--safe` 模式**禁掉一切可能改动宿主机的功能（`.open`、ATTACH、`load_extension`、`readfile`/`writefile`、`.backup`/`.import`/`.shell` 等），用于跑来源不明的 SQL 脚本；确需放行单条已审计命令时用 `--nonce NONCE` + `.nonce NONCE` 精确解禁——滥用它有风险，当最后手段。
 
 另一个 CLI 特有技巧：ZIP/JAR/DOCX 可直接当库打开，呈现为 `zip(name, mode, mtime, sz, rawdata, data, method)` 虚表——排障时翻 Office 文档结构比解压快。
 
@@ -69,7 +78,7 @@ WAL 模式下的日常：默认自动 checkpoint（1000 页）多数场景够用
 
 ## Links
 
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [DataBases](/docs/CS/DB/DB.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md)
 - [Transactions_and_Locking](/docs/CS/DB/SQLite/Transactions_and_Locking.md)

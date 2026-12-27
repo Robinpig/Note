@@ -1,3 +1,8 @@
+# File_Format
+
+> [!IMPORTANT]
+> 本文以 **SQLite 3.55.0** 为基线；文件格式自 3.0.0（2004-06-18）起冻结，小版本不改变格式。
+
 ## Introduction
 
 SQLite 的数据库文件格式自 3.0.0（2004-06-18）起冻结，**向后兼容是硬承诺**：今天写的文件二十年前的库必须能读。理解它有三个直接收益：敢用十六进制编辑器排障、敢把库文件当跨系统的数据交换格式、能准确评估「拷贝文件就算备份」在什么模式下是错的（WAL 模式下是错的，因为 `-wal` 里可能有已提交事务）。
@@ -42,6 +47,8 @@ SQLite 的数据库文件格式自 3.0.0（2004-06-18）起冻结，**向后兼�
 页头之后是**按键序排列的 cell 指针数组**（2 字节偏移 × cell 数），中间夹着未分配空间；cell 从页尾向前分配。freeblock 是页内被删除 cell 留下的空洞，链在页头偏移 1 上，insert 时优先复用，复用不了才动内容区。
 
 **第 1 页同时是 `sqlite_schema` 表的根页**——schema 本身就是一张表（`type, name, tbl_name, rootpage, sql`），`.schema` 命令读的就是它。这意味着「数据库的结构」与「数据库的数据」在文件里是同一种东西，这也是「数据库文件即数据交换格式」的根基。`sqlite_schema` 的别名 `sqlite_master` 仍可用。
+
+![图 2. 文件的三层结构：读法——先认头（页大小、编码、版本），再认页（类型、cell 数），最后才看记录](./img/sqlite-file-layout.svg)
 
 ## Record Format and Varint
 
@@ -117,7 +124,7 @@ payload 超过页内容放得下的部分进溢出页链。设可用大小 `U`�
 
 ## Links
 
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 - [DataBases](/docs/CS/DB/DB.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md)
 - [Indexes](/docs/CS/DB/Concept/Index.md)

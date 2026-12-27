@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9105" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9122" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">柔性类型的三段路</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SQLite 3.55.0 —— 声明类型只影响亲和性，值自带存储类</text>
+  <rect x="34" y="92" width="400" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 五条亲和性规则（按序命中）</text>
+  <rect x="48" y="118" width="372" height="40" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="234.0" y="142.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">1. 含 INT → INTEGER</text>
+  <text x="234.0" y="159.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">CHARINT 也命中这条</text>
+  <rect x="48" y="166" width="372" height="40" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="234.0" y="190.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">2. 含 CHAR / CLOB / TEXT → TEXT</text>
+  <text x="234.0" y="207.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="48" y="214" width="372" height="40" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="234.0" y="238.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">3. 含 BLOB 或无类型 → BLOB</text>
+  <text x="234.0" y="255.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="48" y="262" width="372" height="40" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="234.0" y="286.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">4. 含 REAL / FLOA / DOUB → REAL</text>
+  <text x="234.0" y="303.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="48" y="310" width="372" height="40" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="234.0" y="334.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">5. 其它 → NUMERIC</text>
+  <text x="234.0" y="351.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="48" y="376" font-size="9.2" fill="#B03A2E">顺序制造意外：FLOATING POINT 以 INT 结尾 → INTEGER；STRING → NUMERIC。</text>
+  <rect x="452" y="92" width="494" height="300" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="462" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② 比较时的存储类顺序</text>
+  <rect x="468" y="118" width="462" height="42" rx="9" fill="#FFFFFF" stroke="#6C7A88" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="699.0" y="143.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">NULL（最小，NULL 之间也小于）</text>
+  <text x="699.0" y="160.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="468" y="168" width="462" height="42" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="699.0" y="193.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">INTEGER / REAL（按数值比较，互比时）</text>
+  <text x="699.0" y="210.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="468" y="218" width="462" height="42" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="699.0" y="243.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">TEXT（按 collation 比较）</text>
+  <text x="699.0" y="260.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <rect x="468" y="268" width="462" height="42" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="699.0" y="293.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">BLOB（按 memcmp 比较，最大）</text>
+  <text x="699.0" y="310.0" font-size="9.5" fill="#6C7A88" text-anchor="middle"></text>
+  <text x="468" y="336" font-size="9.2" fill="#495057">比较前先按亲和性转换，但只在「不丢本质信息」时转换；</text>
+  <text x="468" y="356" font-size="9.2" fill="#B03A2E">所以 SELECT 1='1' 是 false，而主流引擎返回 true。</text>
+  <rect x="34" y="408" width="912" height="128" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="423" font-size="10.5" fill="#D9822B" font-weight="700">③ 三种行模型</text>
+  <rect x="48" y="434" width="286" height="82" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="191.0" y="479.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">rowid 表（默认）</text>
+  <text x="191.0" y="496.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">隐式 64 位 rowid，主键即别名</text>
+  <rect x="352" y="434" width="286" height="82" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="495.0" y="479.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">WITHOUT ROWID</text>
+  <text x="495.0" y="496.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按主键聚簇，主键必须 NOT NULL</text>
+  <rect x="656" y="434" width="276" height="82" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="794.0" y="479.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">STRICT 表（3.37 起）</text>
+  <text x="794.0" y="496.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">六种类型名，不做亲和性转换</text>
+  <text x="48" y="526" font-size="9.2" fill="#495057">AUTOINCREMENT 只保证不重用（维护 sqlite_sequence），与 MySQL 语义不同；普通主键删掉最大行后会重用。</text>
+  <rect x="34" y="552" width="912" height="66" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="567" font-size="10.5" fill="#D9822B" font-weight="700">④ 迁移自检三条</text>
+  <text x="48" y="578" font-size="9.4" fill="#495057">开 foreign_keys=ON 跑一遍；把建表语句的类型按目标方言过一遍；用 STRICT 表提前暴露「文本塞进整数列」。</text>
+  <text x="48" y="602" font-size="9.2" fill="#D9822B">补一条 3.55 的变化：ALTER TABLE RENAME COLUMN 在 USING / NATURAL JOIN 无法正确重命名时会直接报错，不再静默产生错结果。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：先问「这个值是哪个存储类」，再问「这一列是什么亲和性」，最后才问「比较规则是什么」。</text>
+</svg>

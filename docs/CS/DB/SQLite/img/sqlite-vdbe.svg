@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9104" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9121" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">从 SQL 到字节码</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SQLite 3.55.0 —— 编译器产出程序，VDBE 只负责执行</text>
+  <rect x="34" y="92" width="912" height="150" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 编译流水线</text>
+  <rect x="48" y="118" width="150" height="52" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="123.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SQL 文本</text>
+  <text x="123.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">参数用 ? 占位</text>
+  <rect x="226" y="118" width="150" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="301.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">tokenizer</text>
+  <text x="301.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">词法切分</text>
+  <rect x="404" y="118" width="160" height="52" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="484.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Lemon 解析器</text>
+  <text x="484.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">LALR(1)，parse.y</text>
+  <rect x="592" y="118" width="150" height="52" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="667.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">代码生成</text>
+  <text x="667.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">选访问路径、发指令</text>
+  <rect x="770" y="118" width="162" height="52" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="851.0" y="148.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">VDBE 程序</text>
+  <text x="851.0" y="165.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">OP_* 指令序列</text>
+  <path d="M198 144 L224 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M376 144 L402 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M564 144 L590 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M742 144 L768 144" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="198" font-size="9.4" fill="#495057">同一连接里反复执行同一条 SQL 只需编译一次：prepared statement 缓存的是这段程序，不是 SQL 文本。</text>
+  <text x="48" y="222" font-size="9.4" fill="#D9822B">schema cookie 变化会让预编译语句失效——这是「改了表结构，老进程行为变了」的机制来源。</text>
+  <rect x="34" y="258" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="273" font-size="10.5" fill="#D9822B" font-weight="700">② 执行侧：寄存器机</text>
+  <rect x="48" y="284" width="280" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="188.0" y="318.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">指令 0..n</text>
+  <text x="188.0" y="335.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">opcode + P1~P4 + P5</text>
+  <rect x="356" y="284" width="280" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="496.0" y="318.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">寄存器 / 游标</text>
+  <text x="496.0" y="335.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">值暂存在寄存器，游标指向 B-tree</text>
+  <rect x="664" y="284" width="268" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="798.0" y="318.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">OP_Halt</text>
+  <text x="798.0" y="335.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">结束即关游标、释放内存</text>
+  <path d="M328 314 L354 314" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M636 314 L662 314" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="372" font-size="9.4" fill="#495057">程序结束自动收尾，所以不存在「忘了释放游标」这类泄漏；但语句未 reset 前仍持着读事务。</text>
+  <text x="48" y="396" font-size="9.4" fill="#B03A2E">增量 BLOB I/O 句柄同样让语句悬着——这是 VACUUM 莫名其妙失败的常见原因。</text>
+  <rect x="34" y="450" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="465" font-size="10.5" fill="#D9822B" font-weight="700">③ 三个观测口</text>
+  <text x="48" y="476" font-size="9.4" fill="#495057">EXPLAIN QUERY PLAN：树状访问计划（SCAN / SEARCH / USE INDEX / COVERING INDEX），日常调优主界面。</text>
+  <text x="48" y="500" font-size="9.4" fill="#495057">EXPLAIN：VDBE 程序本身，回答「规划器到底生了什么」。</text>
+  <text x="48" y="524" font-size="9.4" fill="#D9822B">PRAGMA vdbe_trace=ON（3.55 起也可用 SQLITE_DBCONFIG_VDBE_TRACE）：逐指令跟踪，最后手段。</text>
+  <rect x="34" y="566" width="912" height="52" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="581" font-size="10.5" fill="#D9822B" font-weight="700">④ 规划器在做什么</text>
+  <text x="48" y="592" font-size="9.4" fill="#495057">把 JOIN 拆成嵌套循环：先定循环顺序（组合爆炸），再为每层选索引（顺序定了通常显然）。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：慢查询先看 EQP 的循环顺序与索引，再按需下沉到 EXPLAIN 的指令级。</text>
+</svg>

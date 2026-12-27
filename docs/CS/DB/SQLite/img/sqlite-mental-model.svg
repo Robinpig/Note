@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="9101" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="9118" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">四层全在一个进程里</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">SQLite 3.55.0 —— 没有网络边界，所以「慢」只可能是 CPU、IO 或锁</text>
+  <rect x="34" y="92" width="560" height="396" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 一次查询的落点</text>
+  <rect x="60" y="118" width="508" height="46" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="145.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">应用代码（你的进程）</text>
+  <text x="314.0" y="162.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">sqlite3_prepare_v2 / step / bind</text>
+  <path d="M314 164 L314 186" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="60" y="186" width="508" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="213.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SQL 编译器</text>
+  <text x="314.0" y="230.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">tokenizer → Lemon LALR(1) → 代码生成</text>
+  <path d="M314 232 L314 254" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="60" y="254" width="508" height="46" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="281.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">VDBE</text>
+  <text x="314.0" y="298.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">寄存器虚拟机，逐条执行 OP_*</text>
+  <path d="M314 300 L314 322" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="60" y="322" width="508" height="46" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="349.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">B-tree + Pager</text>
+  <text x="314.0" y="366.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">页缓存、文件锁、日志</text>
+  <path d="M314 368 L314 390" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="60" y="390" width="508" height="46" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="417.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">VFS</text>
+  <text x="314.0" y="434.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">可替换：文件、内存、加密、自定义</text>
+  <path d="M314 436 L314 456" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="60" y="456" width="508" height="46" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="314.0" y="483.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">数据库文件 + -wal / -journal</text>
+  <text x="314.0" y="500.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单文件即数据库，伴随文件属于它的一部分</text>
+  <rect x="618" y="92" width="328" height="396" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="628" y="107" font-size="10.5" fill="#D9822B" font-weight="700">② 与客户端/服务器差在哪</text>
+  <text x="636" y="120" font-size="10.4" fill="#D9822B" font-weight="700">没有这些层：</text>
+  <text x="636" y="144" font-size="9.6" fill="#495057">· 监听端口 / 连接握手</text>
+  <text x="636" y="161" font-size="9.6" fill="#495057">· 查询解析服务器侧缓存</text>
+  <text x="636" y="178" font-size="9.6" fill="#495057">· 网络往返与序列化</text>
+  <text x="636" y="195" font-size="9.6" fill="#495057">· 用户与权限体系</text>
+  <text x="636" y="212" font-size="9.6" fill="#495057"></text>
+  <text x="636" y="229" font-size="9.6" fill="#495057">多出来的是：</text>
+  <text x="636" y="254" font-size="9.6" fill="#495057">· 每条语句都是本进程的</text>
+  <text x="636" y="271" font-size="9.6" fill="#495057">  函数调用</text>
+  <text x="636" y="288" font-size="9.6" fill="#495057">· 锁是文件锁，不是行锁</text>
+  <text x="636" y="305" font-size="9.6" fill="#495057">· 崩溃恢复在下次开库时做</text>
+  <text x="636" y="322" font-size="9.6" fill="#495057"></text>
+  <text x="636" y="339" font-size="9.6" fill="#495057">所以「慢查询」只剩三种</text>
+  <text x="636" y="356" font-size="9.6" fill="#495057">可能：CPU、IO、锁等待。</text>
+  <text x="636" y="424" font-size="9.6" fill="#B03A2E">这条差别决定了排障顺序：</text>
+  <text x="636" y="444" font-size="9.6" fill="#B03A2E">先看锁，再看计划，最后看磁盘。</text>
+  <text x="636" y="468" font-size="9.6" fill="#495057">不存在「网络抖动」这个选项。</text>
+  <rect x="34" y="512" width="912" height="108" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="527" font-size="10.5" fill="#D9822B" font-weight="700">③ 四问定位</text>
+  <text x="48" y="538" font-size="9.6" fill="#495057">读/写慢？  先分是「等锁」（BUSY / 长事务）还是「真干活」（扫描行数、页数）。</text>
+  <text x="48" y="562" font-size="9.6" fill="#495057">并发冲突？  看是回滚日志的五档锁，还是 WAL 的快照升级失败（BUSY_SNAPSHOT）。</text>
+  <text x="48" y="586" font-size="9.6" fill="#D9822B">类型不对？  柔性类型让「本地全绿、上线炸」发生在迁移那一步，不在运行期。</text>
+  <text x="48" y="640" font-size="9.8" fill="#33414F">读法：任何一层出问题都会体现为 SQL 变慢，所以先定位层，再谈优化。</text>
+</svg>

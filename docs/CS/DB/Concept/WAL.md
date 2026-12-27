@@ -76,7 +76,7 @@ WAL 的形态在各系统里不同，但顺序约束一致：
 - [H2 MVStore](/docs/CS/DB/h2/MVStore.md)
 - [Milvus WAL and StreamingNode](/docs/CS/DB/Milvus/WAL_and_StreamingNode.md)
 - [Redo Log](/docs/CS/DB/MySQL/redolog.md)
-- [SQLite](/docs/CS/DB/SQLite.md)
+- [SQLite](/docs/CS/DB/SQLite/SQLite.md)
 
 ## References
 
