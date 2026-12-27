@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="648" viewBox="0 0 980 648" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="2211" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="2228" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="648" fill="#FCFBF6"/>
+  <rect width="980" height="648" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Nemo 编码：把集合类型拆成多行 KV</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Pika 3.5.7 —— 元数据 key 记长度，成员 key 记内容，范围操作靠编码有序性</text>
+  <rect x="34" y="92" width="912" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 五种类型各自怎么落</text>
+  <rect x="48" y="118" width="270" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="183.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">String</text>
+  <text x="183.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">一个 key 一行 KV</text>
+  <rect x="336" y="118" width="270" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="471.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Hash / Set</text>
+  <text x="471.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">元数据 + 成员两段式</text>
+  <rect x="624" y="118" width="308" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">List / ZSet</text>
+  <text x="778.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">成员 key 带序号或分数</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">RocksDB 只有单值 KV，所以 Nemo 的第一件事是“给每类复合结构设计 key 编码”，第二件才是命令语义。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">元数据 key 存元素个数与类型标记，成员 key 存实际内容——`hlen` 读元数据即可，不必数成员。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">`List` 把下标编进 key，`ZSet` 把分数编进 key，于是“按下标取”“按分数范围取”都能变成一次前缀扫描。</text>
+  <text x="48" y="276" font-size="9.2" fill="#B03A2E">代价是范围操作要扫前缀：`LRANGE` 的本质是一次 RocksDB 迭代，元素多就慢。</text>
+  <rect x="34" y="316" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="331" font-size="10.5" fill="#D9822B" font-weight="700">② 三处“看起来兼容、实际不同”的地方</text>
+  <rect x="48" y="342" width="260" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="178.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">SCAN</text>
+  <text x="178.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">要遍历全量 key 再过滤</text>
+  <rect x="336" y="342" width="260" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="466.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">TTL</text>
+  <text x="466.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">靠 compaction filter 清理</text>
+  <rect x="624" y="342" width="308" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="778.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">大 key</text>
+  <text x="778.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">无法拆分，只能整体搬</text>
+  <text x="48" y="424" font-size="9.2" fill="#495057">`SCAN` 在 Redis 是增量游标；在 Pika 上跨越多个前缀与类型，成本高得多，业务侧应避免频繁全量 scan。</text>
+  <text x="48" y="448" font-size="9.2" fill="#D9822B">TTL 不是“到点删除”，而是过期后靠后台 compaction 过滤掉——所以 `ttl` 能读到、空间却不会立刻释放。</text>
+  <rect x="34" y="492" width="912" height="100" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="507" font-size="10.5" fill="#D9822B" font-weight="700">③ 版本演进补的两块</text>
+  <text x="48" y="518" font-size="9.2" fill="#495057">TTL 一致性：`incr`/`append` 这类会丢掉过期时间的命令，3.5.5 起在 binlog 里携带过期时间同步，避免从库复活脏数据。</text>
+  <text x="48" y="542" font-size="9.2" fill="#D9822B">大 key 治理：3.5.7 的 BigKey Analyzer 直接分析 RocksDB 数据文件，离线找出超大的 key 与元素分布。</text>
+  <text x="48" y="566" font-size="9.2" fill="#495057">这两块都指向同一个现实：Pika 的“兼容 Redis”是命令层兼容，数据布局与存储语义是自己的。</text>
+  <text x="48" y="630" font-size="9.8" fill="#33414F">读法：把每个命令翻译成“扫哪段前缀、碰几行 KV”，就能预判它在 Pika 上贵不贵。</text>
+</svg>

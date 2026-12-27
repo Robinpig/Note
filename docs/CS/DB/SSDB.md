@@ -24,12 +24,12 @@
 
 - 适合：海量中小 KV 的读写（标签、计数器历史、用户关系冷数据），预算敏感、容量优先于延迟；
 - 不适合：不能容忍 compaction 写放大与读放大抖动的链路、依赖 Redis 新特性（Lua 完整版、stream、ACL）、需要成熟集群运维方案的场景；
-- 定位上它更接近同类的 [Pika](/docs/CS/DB/Pika.md)（360 开源、同样是 Redis 协议 + RocksDB 的磁盘方案，社区更活跃）和 [Dragonfly](/docs/CS/DB/Dragonfly.md)（内存路线，目标是高性能替代），选型时三者应一起比较。
+- 定位上它更接近同类的 [Pika](/docs/CS/DB/Pika/Pika.md)（360 开源、同样是 Redis 协议 + RocksDB 的磁盘方案，社区更活跃）和 [Dragonfly](/docs/CS/DB/Dragonfly.md)（内存路线，目标是高性能替代），选型时三者应一起比较。
 
 ## Links
 
 - [Redis](/docs/CS/DB/Redis/Redis.md)
-- [Pika](/docs/CS/DB/Pika.md)
+- [Pika](/docs/CS/DB/Pika/Pika.md)
 - [Dragonfly](/docs/CS/DB/Dragonfly.md)
 - [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)
 - [DataBases](/docs/CS/DB/DB.md)

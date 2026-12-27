@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="624" viewBox="0 0 980 624" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="3388" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3405" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="624" fill="#FCFBF6"/>
+  <rect width="980" height="624" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维四件事：大 key、空间、限速、扩容</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Pika 3.5.7 —— 磁盘型 Redis 的问题都不在 CPU 上</text>
+  <rect x="34" y="92" width="912" height="190" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 四个高频问题</text>
+  <rect x="48" y="118" width="210" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">大 key</text>
+  <text x="153.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">单个 key 无法拆分</text>
+  <rect x="286" y="118" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">空间放大</text>
+  <text x="391.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">删除不立刻释放</text>
+  <rect x="524" y="118" width="210" height="60" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">磁盘打满</text>
+  <text x="629.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">全量同步/compact 冲高</text>
+  <rect x="762" y="118" width="170" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">单实例上限</text>
+  <text x="847.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">容量与 QPS</text>
+  <text x="48" y="204" font-size="9.2" fill="#495057">大 key：一个 hash 上千万 field 会落在一处，读它等于一次长迭代；先用 BigKey Analyzer 离线找出来再拆。</text>
+  <text x="48" y="228" font-size="9.2" fill="#D9822B">空间放大：deleted key 只写墓碑，空间要等 compaction 才释放，所以“删了不降盘”是正常现象。</text>
+  <text x="48" y="252" font-size="9.2" fill="#B03A2E">磁盘打满：全量同步与 compact 都会把 IO 顶到上限，必须限速，否则会连锁触发超时与主从断连。</text>
+  <text x="48" y="276" font-size="9.2" fill="#495057">单实例上限：3.x 一个 DB 一个 RocksDB，容量与 QPS 都压在单实例上；4.0 的 Floyd 用多实例按 key 哈希分摊。</text>
+  <rect x="34" y="308" width="912" height="158" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="323" font-size="10.5" fill="#D9822B" font-weight="700">② 限速是必备项，不是优化项</text>
+  <rect x="48" y="334" width="300" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="198.0" y="367.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">rate-limiter-mode</text>
+  <text x="198.0" y="384.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">OnlyWrite 默认</text>
+  <rect x="376" y="334" width="300" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="526.0" y="367.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">OnlyRead / ReadAndWrite</text>
+  <text x="526.0" y="384.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按场景切换</text>
+  <rect x="704" y="334" width="228" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="818.0" y="367.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">同步限速</text>
+  <text x="818.0" y="384.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">throttle-bytes-per-second</text>
+  <text x="48" y="416" font-size="9.2" fill="#495057">默认只对写限速；读放大严重或网卡质量差时要显式改成读限速或读写都限。</text>
+  <text x="48" y="440" font-size="9.2" fill="#D9822B">判据是“磁盘 util 与请求延迟同时抬升”——只延迟高而上游没压力，通常是 compaction 或全量同步在抢 IO。</text>
+  <rect x="34" y="490" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="505" font-size="10.5" fill="#D9822B" font-weight="700">③ 观测与工具</text>
+  <text x="48" y="516" font-size="9.2" fill="#495057">`info` 暴露的指标由 Pika-Exporter 采集进 Prometheus，重点看延迟分位、连接数、binlog 偏移差、磁盘与 compact 状态。</text>
+  <text x="48" y="540" font-size="9.2" fill="#D9822B">迁移与升级用官方热迁工具，扩容优先“加实例 + 客户端分片”，而不是指望单机无限扩。</text>
+  <text x="48" y="564" font-size="9.2" fill="#495057">换机器前确认新盘的写放大与 IOPS：Pika 的瓶颈几乎总在磁盘，而不是 CPU 核数。</text>
+  <text x="48" y="612" font-size="9.8" fill="#33414F">读法：先看磁盘，再看内存，最后才看 CPU——这是磁盘型 Redis 的固定顺序。</text>
+</svg>

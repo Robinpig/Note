@@ -133,7 +133,7 @@
 | 关系（行式） | B+Tree 聚簇 + WAL + MVCC | [MySQL](/docs/CS/DB/MySQL/MySQL.md)、[PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)、[Oracle](/docs/CS/DB/Oracle/Oracle.md)、[h2](/docs/CS/DB/h2/H2.md) |
 | 关系 · 分布式 | 分片 + 共识日志，兼容 MySQL 生态 | [TiDB](/docs/CS/DB/TiDB/TiDB.md)、[OceanBase](/docs/CS/DB/OceanBase.md)、[PolarDB](/docs/CS/DB/PolarDB/PolarDB.md) |
 | 键值 / 缓存 | 内存 hashtable + skiplist | [Redis](/docs/CS/DB/Redis/Redis.md)、[Memcached](/docs/CS/DB/Memcached.md)、[Valkey](/docs/CS/DB/Valkey.md)、[Dragonfly](/docs/CS/DB/Dragonfly.md) |
-| 键值 · 磁盘引擎 | LSM Tree，可嵌入进程 | [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)、[RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)、[SSDB](/docs/CS/DB/SSDB.md)、[Pika](/docs/CS/DB/Pika.md) |
+| 键值 · 磁盘引擎 | LSM Tree，可嵌入进程 | [LevelDB](/docs/CS/DB/LevelDB/LevelDB.md)、[RocksDB](/docs/CS/DB/RocksDB/RocksDB.md)、[SSDB](/docs/CS/DB/SSDB.md)、[Pika](/docs/CS/DB/Pika/Pika.md) |
 | 文档 | BSON 嵌套树 + 二级索引 | [MongoDB](/docs/CS/DB/MongoDB/MongoDB.md) |
 | 宽列 | 多维 map、列族内行存、LSM 后端 | [HBase](/docs/CS/DB/HBase/HBase.md)、[Cassandra](/docs/CS/DB/Cassandra/Cassandra.md) |
 | 列式 / 时序 | 按列连续存 + 压缩 + 向量化执行 | [Timeseries](/docs/CS/DB/Concept/Timeseries.md)、[ClickHouse](/docs/CS/DB/ClickHouse/ClickHouse.md)、[Doris](/docs/CS/DB/Doris.md)、[Druid](/docs/CS/DB/Druid/Druid.md)、[Presto](/docs/CS/DB/Presto.md)、[DolphinDB](/docs/CS/DB/DolphinDB.md)、[DuckDB](/docs/CS/DB/DuckDB/DuckDB.md) |
@@ -961,7 +961,7 @@ LevelDB 支持范围查询、快照等现代应用需要的能力。
 
 [RocksDB](/docs/CS/DB/RocksDB/RocksDB.md) 是 Facebook 对 LevelDB 的改造：保留 log-structured merge tree，但几乎把每一条策略都变成旋钮。column family 让一个进程拥有多个独立调优、共享同一份 write-ahead log 的键空间；compaction 可选 leveled、universal 或 FIFO；读路径由 Bloom 或 Ribbon filter、partitioned index 与 block cache 守护。引擎之上还有 merge operator、基于快照的 MVCC、事务数据库、做键值分离的 BlobDB，以及嵌入式存储通常欠缺的运维面——checkpoint、备份引擎与外部 SST 导入。[Write_Path](/docs/CS/DB/RocksDB/Write_Path.md)、[Read_Path](/docs/CS/DB/RocksDB/Read_Path.md)、[Compaction](/docs/CS/DB/RocksDB/Compaction.md)、[Table_Format](/docs/CS/DB/RocksDB/Table_Format.md)、[Transactions](/docs/CS/DB/RocksDB/Transactions.md) 与 [Operations](/docs/CS/DB/RocksDB/Operations.md) 逐个展开这些轴，[Column_Families](/docs/CS/DB/RocksDB/Column_Families.md) 则讲清键空间之间的隔离边界。
 
-需要在高速本地存储上做多机本地状态存储的系统通常直接选这个引擎：[Pika](/docs/CS/DB/Pika.md) 与 [SSDB](/docs/CS/DB/SSDB.md) 在它之上做 Redis 兼容，[TiDB](/docs/CS/DB/TiDB/TiDB.md) 拿它当 KV 层，[NebulaGraph](/docs/CS/DB/graph/NebulaGraph.md) 拿它做图存储。CockroachDB 与 MyRocks 也是使用者，只是本库暂未单列笔记。
+需要在高速本地存储上做多机本地状态存储的系统通常直接选这个引擎：[Pika](/docs/CS/DB/Pika/Pika.md) 与 [SSDB](/docs/CS/DB/SSDB.md) 在它之上做 Redis 兼容——Pika 本库以它为枢纽拆出四个分册（架构 / 存储模型 / 复制 / 运维），版本锚点 3.5.7，涉及引擎结构差异时对照 4.0 的 Floyd，[TiDB](/docs/CS/DB/TiDB/TiDB.md) 拿它当 KV 层，[NebulaGraph](/docs/CS/DB/graph/NebulaGraph.md) 拿它做图存储。CockroachDB 与 MyRocks 也是使用者，只是本库暂未单列笔记。
 
 
 ### Column Store
@@ -984,7 +984,7 @@ Redis 之外的内存键值路线分三支，面对「单节点怎么垂直扩�
 
 - **[Dragonfly](/docs/CS/DB/Dragonfly.md)**：从零重写、不沿用 Redis 内部实现的「垂直扩展」路线。它用 shared-nothing 的 thread-per-core 分片（每个核独占一段 CRC16 槽、自己跑 fiber 协程，底层靠 helio + io_uring），把单节点吞吐量随核数近似线性拉满；数据结构与缓存淘汰都是自研（段式开放寻址的 DashTable、基于 2Q 的 LFRU）。代价是采用 BSL 1.1 许可（禁 DBaaS 转售、4 年转 Apache 2.0）、与 Redis 只保证协议层兼容而非内部兼容。适合「一台大机器顶一个集群」的部署。
 - **[Valkey](/docs/CS/DB/Valkey.md)**：Redis 7.2 分叉出来的社区延续项目，走「fork + 演进」路线。它保留 Redis 的单线程命令执行语义以保证无锁正确性，只把网络读写与持久化 offload 到 I/O 线程，因此迁移成本近乎为零、RDB/AOF 与客户端生态直接复用。8.x 起持续做内存效率重写（64 B 缓存行哈希表取消 `dictEntry`、embstr 阈值 64→128 B、复用 `ptr` 字段），单实例内存相对 7.2 最多可降约 37%。
-- **磁盘后端兼容**：[SSDB](/docs/CS/DB/SSDB.md) 与 [Pika](/docs/CS/DB/Pika.md) 在 LSM 引擎（LevelDB / RocksDB）之上做 Redis 协议兼容，把内存放不下的数据集落到磁盘；纯缓存、不要持久化的鼻祖仍是 [Memcached](/docs/CS/DB/Memcached.md)。
+- **磁盘后端兼容**：[SSDB](/docs/CS/DB/SSDB.md) 与 [Pika](/docs/CS/DB/Pika/Pika.md) 在 LSM 引擎（LevelDB / RocksDB）之上做 Redis 协议兼容，把内存放不下的数据集落到磁盘；纯缓存、不要持久化的鼻祖仍是 [Memcached](/docs/CS/DB/Memcached.md)。
 
 Dragonfly 与 Valkey 代表了同一目标下的两种工程取舍：前者用「重写内核 + 每核独占」换取极限单节点吞吐，后者用「守住单线程语义 + 多线程 I/O」换取零摩擦迁移与生态延续——两者都可在 [Redis](/docs/CS/DB/Redis/Redis.md) 协议边界上替换它。
 
@@ -1097,7 +1097,7 @@ Dgraph 是一个分布式图数据库，使用 Go 语言开发，支持 GraphQL 
 - [Oracle](/docs/CS/DB/Oracle/Oracle.md)
 - [PostgreSQL](/docs/CS/DB/PostgreSQL/PostgreSQL.md)
 - [Redis](/docs/CS/DB/Redis/Redis.md)
-- [SSDB](/docs/CS/DB/SSDB.md) / [Pika](/docs/CS/DB/Pika.md) / [Dragonfly](/docs/CS/DB/Dragonfly.md)
+- [SSDB](/docs/CS/DB/SSDB.md) / [Pika](/docs/CS/DB/Pika/Pika.md) / [Dragonfly](/docs/CS/DB/Dragonfly.md)
 - [BLink-Tree](/docs/CS/DB/Concept/BLink-Tree.md)
 - [WAL](/docs/CS/DB/Concept/WAL.md) / [Indexes](/docs/CS/DB/Concept/Index.md)
 - [Shard](/docs/CS/DB/Concept/Shard.md)

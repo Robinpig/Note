@@ -99,7 +99,7 @@
 
 - [DataBases](/docs/CS/DB/DB.md?id=redis)
 - [Valkey](/docs/CS/DB/Valkey.md)
-- [Pika](/docs/CS/DB/Pika.md)
+- [Pika](/docs/CS/DB/Pika/Pika.md)
 - [Dragonfly](/docs/CS/DB/Dragonfly.md)
 
 ## References

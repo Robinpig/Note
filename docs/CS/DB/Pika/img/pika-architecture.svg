@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="8813" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="8830" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="640" fill="#FCFBF6"/>
+  <rect width="980" height="640" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">Pika 的线程账本：谁收包、谁干活、谁落盘</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Pika 3.5.7 —— 同 key 必须串行，所以命令按 key 分派到固定线程</text>
+  <rect x="34" y="92" width="912" height="206" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三层线程与它们的分工</text>
+  <rect x="48" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="148.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">网络线程</text>
+  <text x="148.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">收包、解析命令</text>
+  <rect x="276" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="376.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">分发</text>
+  <text x="376.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按 key 选 worker</text>
+  <rect x="504" y="118" width="200" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="604.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">worker 线程</text>
+  <text x="604.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">执行命令、访问存储</text>
+  <rect x="732" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">线程池</text>
+  <text x="832.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">后台落盘、compact</text>
+  <path d="M248 148 L274 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M476 148 L502 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 148 L730 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">同一个 key 必须落在同一个 worker 上：否则两个客户端并发改同一个 hash，会写出互相覆盖的结果。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">这是它与 Redis 单线程模型的关键差异——Redis 用“一个线程处理所有命令”换取简单，Pika 用“key 亲和分派”换取多核。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">管理命令曾跑在主线程上，一条耗时的 `info`/`compact` 会卡住全局；3.5 起把管理命令移出主线程。</text>
+  <text x="48" y="276" font-size="9.2" fill="#B03A2E">所以排障时先分清是“worker 打满”（数据面）还是“主线程被管理命令占住”（控制面）。</text>
+  <rect x="34" y="316" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="331" font-size="10.5" fill="#D9822B" font-weight="700">② 读的两条近路</text>
+  <rect x="48" y="342" width="240" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="168.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">热数据缓存</text>
+  <text x="168.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">3.5.2 起点查缓存</text>
+  <rect x="316" y="342" width="240" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="436.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">RTC</text>
+  <text x="436.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">网络线程直接回读命中</text>
+  <rect x="584" y="342" width="348" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="758.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">批量查询缓存</text>
+  <text x="758.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">3.5.x 补齐 mget</text>
+  <text x="48" y="424" font-size="9.2" fill="#495057">点查缓存把 `get`/`hget` 这类请求挡在 RocksDB 之前；RTC 进一步省掉“交给 worker”这一步，命中即可回包。</text>
+  <text x="48" y="448" font-size="9.2" fill="#B03A2E">代价是一致性边界变复杂：缓存失效与主从切换、TTL 过期之间存在窗口，读到的可能是略旧的值。</text>
+  <text x="48" y="472" font-size="9.2" fill="#495057">这也是 Pika 与 Redis 的取舍差异：Redis 数据全在内存、天然一致；Pika 用磁盘换容量，就要用缓存换延迟。</text>
+  <rect x="34" y="510" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="525" font-size="10.5" fill="#D9822B" font-weight="700">③ 与 4.0 的结构差异</text>
+  <text x="48" y="536" font-size="9.2" fill="#495057">3.x：一个 DB 一个 RocksDB 实例；4.0 的 Floyd 引擎允许一个 DB 挂多个 RocksDB 实例，按 key 哈希分配。</text>
+  <text x="48" y="560" font-size="9.2" fill="#D9822B">多实例的意义是缩小单实例的写放大与读放大，也让 compact 的抖动被分散到多个实例。</text>
+  <text x="48" y="584" font-size="9.2" fill="#495057">代价是跨实例操作变复杂：`SCAN`、多 key 事务、范围查询都要跨实例合并，能力边界反而更窄。</text>
+  <text x="48" y="630" font-size="9.8" fill="#33414F">读法：先问“这个请求走的是缓存还是 RocksDB”，再问“它落在哪个 worker 上”。</text>
+</svg>

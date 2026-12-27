@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="636" viewBox="0 0 980 636" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="5511" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="5528" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="636" fill="#FCFBF6"/>
+  <rect width="980" height="636" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">主从复制：binlog 是唯一的真相</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">Pika 3.5.7 —— 全量靠文件同步，增量靠 binlog，切换靠 Sentinel</text>
+  <rect x="34" y="92" width="912" height="200" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 两条同步路径</text>
+  <rect x="48" y="118" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="153.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">主库写命令</text>
+  <text x="153.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">先落 RocksDB 再写 binlog</text>
+  <rect x="286" y="118" width="210" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="391.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">binlog</text>
+  <text x="391.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">顺序文件 + 索引</text>
+  <rect x="524" y="118" width="210" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="629.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">从库拉取</text>
+  <text x="629.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">按偏移增量重放</text>
+  <rect x="762" y="118" width="170" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="847.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">全量同步</text>
+  <text x="847.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">文件级 rsync</text>
+  <path d="M258 148 L284 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M496 148 L522 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">增量同步靠 binlog 偏移：从库记住自己读到哪，主库持续追加，断了就从断点续上。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">全量同步是文件级搬运，所以它能被限速（`throttle-bytes-per-second`）与超时控制（`rsync-timeout-ms`）——不限速会把主库磁盘打满。</text>
+  <text x="48" y="252" font-size="9.2" fill="#D9822B">重建从库前先确认 binlog 是否还在：过期被清掉就只能走全量，全量期间主库 IO 会明显上升。</text>
+  <text x="48" y="276" font-size="9.2" fill="#B03A2E">binlog 是“写命令日志”而不是“行变更日志”，因此重放的语义依赖命令实现，命令行为改动会影响复制兼容。</text>
+  <rect x="34" y="312" width="912" height="176" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="327" font-size="10.5" fill="#D9822B" font-weight="700">② 一致性边界</text>
+  <rect x="48" y="338" width="250" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="173.0" y="371.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">默认异步</text>
+  <text x="173.0" y="388.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">主库返回即成功</text>
+  <rect x="326" y="338" width="250" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="451.0" y="371.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">切换可能丢写</text>
+  <text x="451.0" y="388.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">未同步的尾部丢失</text>
+  <rect x="604" y="338" width="328" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="768.0" y="371.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">Sentinel 兼容</text>
+  <text x="768.0" y="388.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">3.5 起支持 failover</text>
+  <text x="48" y="420" font-size="9.2" fill="#495057">与 Redis 异步复制一样，主库确认的写不一定已经到从库；切换时“丢多少”取决于 binlog 落后多少。</text>
+  <text x="48" y="444" font-size="9.2" fill="#495057">所以先看 `info replication` 的偏移差，再决定是否切；差额大时宁可等同步追上。</text>
+  <text x="48" y="468" font-size="9.2" fill="#D9822B">Sentinel 兼容解决的是“谁来判活与改配置”，不解决“数据丢不丢”——那是复制模式决定的。</text>
+  <rect x="34" y="512" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="527" font-size="10.5" fill="#D9822B" font-weight="700">③ 迁移与新版本</text>
+  <text x="48" y="538" font-size="9.2" fill="#495057">跨版本迁移用官方热迁工具（3.2.2 / 3.3.6 / 3.5 / 4.0 互通）：它像一个特殊从库，边同步边转发给目标。</text>
+  <text x="48" y="562" font-size="9.2" fill="#D9822B">版本升级前先核对 binlog 格式与命令语义变化，尤其是会丢 TTL 的命令与集合类型的编码。</text>
+  <text x="48" y="586" font-size="9.2" fill="#B03A2E">从 Redis 迁到 Pika 时，最大的风险不是协议，而是“哪些命令在 Pika 上代价完全不同”（如 scan、大 key 操作）。</text>
+  <text x="48" y="626" font-size="9.8" fill="#33414F">读法：复制问题先看偏移差，再看 binlog 是否连续，最后才怀疑数据本身。</text>
+</svg>
