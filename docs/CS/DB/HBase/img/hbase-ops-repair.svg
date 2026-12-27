@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="626" viewBox="0 0 980 626" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="4488" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="4505" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="626" fill="#FCFBF6"/>
+  <rect width="980" height="626" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">运维两条链：先修 meta，再谈备份</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 3.0 / 2.x —— hbck 只读、HBCK2 才动手，快照只覆盖已 flush 的文件</text>
+  <rect x="34" y="92" width="912" height="204" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 修复链：诊断在 Master，动作在 HBCK2</text>
+  <rect x="48" y="118" width="190" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">HBCK Report</text>
+  <text x="143.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">Master UI 的不一致清单</text>
+  <rect x="266" y="118" width="200" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="366.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">CatalogJanitor</text>
+  <text x="366.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">对比 meta 与实际</text>
+  <rect x="494" y="118" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="594.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">判定 meta 健康</text>
+  <text x="594.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不健康就停手</text>
+  <rect x="722" y="118" width="210" height="58" rx="9" fill="#FFFFFF" stroke="#B03A2E" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="827.0" y="151.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">HBCK2 执行动作</text>
+  <text x="827.0" y="168.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">assign / unassign / fixMeta</text>
+  <path d="M238 147 L264 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M466 147 L492 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M694 147 L720 147" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">`hbck`（HBCK1）自 2.0 起只读，它读不懂 hbase2 的内部状态；修复必须用独立发布的 HBCK2。</text>
+  <text x="48" y="228" font-size="9.2" fill="#B03A2E">顺序不能反：meta 不健康时做任何“修复”都是在放大损坏，`catalogjanitor_run` 是开工前的体检。</text>
+  <text x="48" y="252" font-size="9.2" fill="#495057">孤儿 region 目录是常见的“看起来不均衡”：目录在 HDFS 上，但 meta 里没有对应条目，先确认再清。</text>
+  <text x="48" y="276" font-size="9.2" fill="#D9822B">region 长期 RIT（in transition）时，先看 Master 日志里的 procedure，而不是反复无脑 assign。</text>
+  <rect x="34" y="316" width="912" height="170" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="331" font-size="10.5" fill="#D9822B" font-weight="700">② 备份链：快照是元数据，导出才是数据</text>
+  <rect x="48" y="342" width="190" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">snapshot</text>
+  <text x="143.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">记录 HFile 列表</text>
+  <rect x="266" y="342" width="200" height="58" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="366.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">零拷贝</text>
+  <text x="366.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">不复制、不阻塞读写</text>
+  <rect x="494" y="342" width="200" height="58" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="594.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">ExportSnapshot</text>
+  <text x="594.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">MR 作业搬到别处</text>
+  <rect x="722" y="342" width="210" height="58" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="827.0" y="375.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">restore / clone</text>
+  <text x="827.0" y="392.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">回滚或秒级建表</text>
+  <path d="M238 371 L264 371" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M466 371 L492 371" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M694 371 L720 371" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="428" font-size="9.2" fill="#B03A2E">快照只捕获**已 flush 的 HFile 集合**，MemStore 里未 flush 的数据不在其中：它不等于时间点一致的备份。</text>
+  <text x="48" y="452" font-size="9.2" fill="#495057">clone_snapshot 复用底层 HFile，秒级建表，之后各自 compaction 才逐步分家——和 Region 分裂是同一套思路。</text>
+  <text x="48" y="476" font-size="9.2" fill="#D9822B">restore 在 2.x 需要表先 disable，属于“短时不可用”操作；把它当在线回滚工具会踩到表不可写。</text>
+  <text x="48" y="546" font-size="9.8" fill="#33414F">读法：修复看“谁在记账”（meta 是否可信），备份看“谁在时间线上”（flush 边界在哪）。</text>
+  <text x="48" y="582" font-size="9.2" fill="#495057">两条链都指向同一个前提：`hbase:meta` 健康。它坏了，修复无从下手，快照也恢复不出正确的寻址。</text>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="'Xingkai SC','Kaiti SC',KaiTi,'STKaiti','Songti SC',serif">
+  <defs>
+    <filter id="rough" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="1187" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="1204" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L0 0 0 26" fill="none" stroke="#8FA3B8" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4B5B6B"/>
+    </marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3C6E9F"/>
+    </marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B03A2E"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="660" fill="#FCFBF6"/>
+  <rect width="980" height="660" fill="url(#grid)"/>
+
+  <rect x="34" y="24" width="4" height="20" rx="2" fill="#D9822B"/>
+  <text x="48" y="41" font-size="19" fill="#22303C" font-weight="700">三层安全：认证、授权、可见性各管一段</text>
+  <text x="48" y="63" font-size="11.5" fill="#6C7A88">HBase 3.0 / 2.x —— 授权默认关闭，是把“开了 Kerberos”当成“已经安全”的根源</text>
+  <rect x="34" y="92" width="912" height="196" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="107" font-size="10.5" fill="#D9822B" font-weight="700">① 三层防线与它们的落点</text>
+  <rect x="48" y="118" width="190" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="143.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">认证 Kerberos</text>
+  <text x="143.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">SPNEGO / SASL</text>
+  <rect x="266" y="118" width="200" height="60" rx="9" fill="#EAF2F8" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="366.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">授权 ACL</text>
+  <text x="366.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">AccessController 协处理器</text>
+  <rect x="494" y="118" width="210" height="60" rx="9" fill="#FDF1E4" stroke="#D9822B" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="599.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">可见性标签</text>
+  <text x="599.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">VisibilityController</text>
+  <rect x="732" y="118" width="200" height="60" rx="9" fill="#F8FAFC" stroke="#3C6E9F" stroke-width="1.6" stroke-dasharray="5 4" filter="url(#rough)"/>
+  <text x="832.0" y="152.0" font-size="12" fill="#22303C" text-anchor="middle" font-weight="700">配额</text>
+  <text x="832.0" y="169.0" font-size="9.5" fill="#6C7A88" text-anchor="middle">QuotaManager 限流/限量</text>
+  <path d="M238 148 L264 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M466 148 L492 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M704 148 L730 148" fill="none" stroke="#6C7A88" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="48" y="204" font-size="9.2" fill="#495057">认证只回答“你是哪个 principal”；授权回答“能不能读这张表这一列”；可见性回答“这一行里的这个 cell 你能不能看见”。</text>
+  <text x="48" y="228" font-size="9.2" fill="#495057">三层的元数据落在不同地方：ACL 存 `hbase:acl` 表，标签存 Cell 的 Tags（依赖 HFile v3），配额由 Master 的 QuotaManager 维护。</text>
+  <text x="48" y="252" font-size="9.2" fill="#B03A2E">所以 `hbase:acl` 一旦不可用，授权判定会整体退化——它的可用性等级应当与 `hbase:meta` 同级对待。</text>
+  <text x="48" y="276" font-size="9.2" fill="#D9822B">长期运行的作业不要一直用 keytab：走 delegation token，避免凭据过期让作业中途失败。</text>
+  <rect x="34" y="308" width="912" height="168" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="323" font-size="10.5" fill="#D9822B" font-weight="700">② 权限位与它们真正的含义</text>
+  <text x="48" y="334" font-size="9.2" fill="#495057">R / W / X / C / A 五个字母：读、写、执行（协处理器端点）、建删表、管理（改 ACL、split/compact、flush）。</text>
+  <text x="48" y="358" font-size="9.2" fill="#495057">只给 R 不给 W，`checkAndPut` 依然会失败——CAS 是读 + 写，不是一次读。</text>
+  <text x="48" y="382" font-size="9.2" fill="#D9822B">X 常被忽略：自定义协处理器端点没有 X 就调不通，而 R/W 齐全也不会自动获得 X。</text>
+  <text x="48" y="406" font-size="9.2" fill="#B03A2E">A 是权限放大器：能改 ACL 就能把自己没有的权限授给自己，通常只给运维角色。</text>
+  <text x="48" y="430" font-size="9.2" fill="#495057">命名空间级 ACL 优先于表级继承关系要按实际实现验证；不要把“继承”当成可以省略逐表授权的理由。</text>
+  <text x="48" y="454" font-size="9.2" fill="#495057">标签过滤发生在读路径，因此它挡的是“看得到”，不是“读得到字节”——有文件访问权的人仍可直接读 HFile。</text>
+  <rect x="34" y="498" width="912" height="96" rx="6" fill="#FFFDF4" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="6 4" filter="url(#soft)"/>
+  <text x="44" y="513" font-size="10.5" fill="#D9822B" font-weight="700">③ 配额与多租户</text>
+  <text x="48" y="524" font-size="9.2" fill="#495057">配额默认关闭；开启后可按 user / table / namespace 做 THROTTLE，区分 READ / WRITE，窗口粒度到 sec / min / hour / day。</text>
+  <text x="48" y="548" font-size="9.2" fill="#D9822B">空间配额按 namespace / table 限制总量，超限后拒绝写入而不是降速，这一点与流量配额的行为不同。</text>
+  <text x="48" y="572" font-size="9.2" fill="#495057">namespace 只是表的编组，本身不提供隔离——隔离要靠 ACL + 配额 + 队列/RS Group 一起配。</text>
+  <text x="48" y="618" font-size="9.8" fill="#33414F">读法：先问谁登录进来了，再问他有没有这一列的权限，最后才问这个 cell 该不该给他看。</text>
+</svg>
