@@ -4,6 +4,27 @@ Cassandra 不是“万能数据库”，选它意味着接受其设计权衡。�
 
 > 基线：Cassandra 5.0.9。对照项含 HBase、MongoDB、DynamoDB、ScyllaDB、TiDB/CockroachDB。
 
+## One Table, Six Systems
+
+先看总表，再看后面的逐项差异。横向读这一张，比逐篇读六份介绍更快定位"我到底缺哪一条能力"：
+
+| 系统 | 数据模型 | 分区与扩展 | 一致性能力 | 事务边界 | 二级索引 | 运维形态 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Cassandra 5.0.9 | 宽列（partition + clustering） | 哈希 token 环 + vnode，无主 | 可调 CL；LWT 单分区线性一致 | 单分区 LWT，无跨分区 ACID | 本地索引 + SAI（不支持 `LIKE`） | 自建，节点对等 |
+| HBase | 宽列，按 rowkey 有序 | rowkey 区间切 region，有主 | 行级强一致 | 单行原子，跨行需自建 | 弱，常外挂 Phoenix / ES | 依赖 HDFS + ZooKeeper |
+| MongoDB | 文档（BSON） | 分片集群，mongos + config server | 副本集，可调 read/write concern | 多文档 ACID 事务 | 丰富（复合、多键、文本、地理） | 自建或 Atlas |
+| DynamoDB | KV / 文档 | 托管哈希分区 | 最终一致或强一致读 | 单表事务与有限批量事务 | GSI / LSI，能力受限 | 全托管，受配额约束 |
+| ScyllaDB | 宽列，CQL 兼容 | shard-per-core，无主 | 与 Cassandra 同语义 | 同 Cassandra 路线 | 跟随 Cassandra 版本进度 | 自建或商业版 |
+| TiDB | 关系表（KV 底座） | region 分片 + PD 调度 | 快照隔离 | 完整 ACID，含跨行 | 完整二级索引 | 类 MySQL 运维 |
+
+这张表的读法是**先删后比**：先划掉事务边界不够的，再划掉查询表达力不够的，最后剩下的才比性能和成本。
+
+## Where the Write Amplification Lands
+
+同为 LSM 家族，Cassandra / HBase / ScyllaDB 的放大点几乎一致：写放大来自 compaction，读放大来自"要合并的版本数"。差别只在合并的实现与调参自由度——Cassandra 用 STCS/LCS/TWCS/UCS 表达策略，HBase 用 minor/major compaction 与 stripe，ScyllaDB 用 shard 内更少锁竞争的合并线程。
+
+文档库与分布式 SQL 的放大点不同：MongoDB 的写放大更多来自索引数量与 WiredTiger 的 checkpoints，TiDB 则来自 MVCC 版本链与 region 分裂迁移。**"谁更快"这个问题必须先固定成"在哪种放大上更省"，否则横向数字没有可比性。**
+
 ## Cassandra vs HBase
 
 | 维度 | Cassandra | HBase |
@@ -50,6 +71,16 @@ Cassandra 不是“万能数据库”，选它意味着接受其设计权衡。�
 - **UCS 统一 compaction 参数空间**——CEP-26 让 STCS/LCS/TWCS 的选择更连续，但标准 profile 默认仍是 STCS；采用 `cassandra_latest.yaml` 或表级配置才会默认使用 UCS，见 [Compaction](/docs/CS/DB/Cassandra/Compaction.md)。
 - **Trie/BTI 不是版本号自动解锁**——Trie memtable 由 profile/表选项选择，BTI 由全局 `sstable.selected_format` 选择；滚动升级还要核对 `storage_compatibility_mode`，该模式不统一门控 SAI。
 - **Vector Search 仍 experimental**——5.0.9 ANN 限制 CL、分页、聚合、过滤与数据目录布局，不能按成熟向量数据库评估。
+
+## Three Questions Before Choosing
+
+选型可以用三个问题收敛，顺序不能换：
+
+1. **一致性边界在哪？** 只有单分区需要原子性 → Cassandra 的 LWT 够用；需要跨行跨表事务 → 直接排除 Cassandra 与 DynamoDB。
+2. **查询是"按主键取"还是"按条件找"？** 按主键取是 Cassandra 的主场；需要 ad-hoc 组合条件、聚合、join → 要么前置搜索/OLAP 系统，要么选分布式 SQL。
+3. **谁来运维、要不要跨云？** 没有专职 SRE 或希望按量付费 → 托管（DynamoDB / Atlas）；要求跨云、混合部署、数据主权 → 自建 Cassandra 系列。
+
+三个问题都通过之后，才轮到比较延迟与成本；在这之前比性能，等于拿不同放大模型下的数字互相证明。
 
 ## Selection Framework
 
